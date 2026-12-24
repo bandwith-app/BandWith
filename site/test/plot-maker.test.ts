@@ -9,6 +9,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { englishPage } from '../tools/pages';
 import { finalizePage } from '../tools/i18n';
 import { initPlotMaker } from '../src/ui/plotMaker';
+import { initInAppBar } from '../src/ui/inAppBar';
+import { inAppBar } from '../src/content/render';
 import { makerHtml } from '../src/ui/plotMaker/view';
 import * as M from '../src/ui/plotMaker/model';
 import { fileName, fit, sheetPage, widthOf, wrap, type Op } from '../src/ui/plotMaker/sheet';
@@ -75,6 +77,18 @@ describe('what you do to it', () => {
     expect(strip(r)).toEqual(strip(rock()));
     const q = rock(), g = q.items.find((i) => i.key === 'guitar')!;
     expect(list(M.rename(q, g.id, 'Nico', en)).at(-1)).toBe('Vox (Nico)/SM58');
+  });
+  it('a name typed again from nothing still goes on the mix', () => {
+    let s = rock();
+    const g = s.items.find((i) => i.key === 'guitar')!;
+    for (const v of ['Gu', 'G', '', 'N', 'Ni', 'Nico']) s = M.rename(s, g.id, v, en);
+    expect(M.mixes(s).map((i) => i.who)).toEqual(['Lead vox', 'Nico', 'Bass', 'Drums']);
+    expect(M.mixes(M.rename(rock(), rock().items[0].id, '', en)).map((i) => i.who)).toEqual(['Lead vox', 'Guitar', 'Bass', 'Drums']);
+  });
+  it('notes past the sixth line join it: no word is lost', () => {
+    const v = M.cleanNotes('1\n\n2\n3\n4\n5\n6\tsix');
+    expect(v.split('\n')).toHaveLength(6);
+    expect(v.replace(/\s+/g, ' ')).toBe('1 2 3 4 5 6 six');
   });
   it('"Other musician" has no channel and takes its letters from the name', () => {
     const a = M.add(M.emptySheet(), { key: '' }, en)!;
@@ -147,6 +161,14 @@ describe('the plots kept in this browser', () => {
     expect(keep(b, 'p3', c, 100)).toBe('ok');
     expect(keep(box({}, true), 'a', c, 1)).toBe('blocked');
   });
+  it('a plot this version can’t read is never thrown away, and a date that isn’t one stops nothing', () => {
+    const odd = { id: 'later', at: 5, code: 'AAAA' }, c = M.encode(rock());
+    const b = box({ [SHELF]: JSON.stringify([odd, { id: 'far', at: 1e300, code: c }, { id: 'none', code: c }]) });
+    expect(kept(b).map((k) => [k.id, k.at])).toEqual([['far', 0], ['none', 0]]);
+    keep(b, 'a', c, 9); drop(b, 'far');
+    expect(JSON.parse(b.m[SHELF])).toContainEqual(odd);
+    expect(kept(b).map((k) => k.id)).toEqual(['a', 'none']);
+  });
   it('what isn’t a shelf is an empty one', () => {
     for (const bad of ['', '{}', 'null', '[1,{"id":"x"},{"id":"<b>","at":1,"code":"AA"}]', 'nope']) expect(kept(box({ [SHELF]: bad }))).toEqual([]);
   });
@@ -214,6 +236,9 @@ describe('the sheet and its PDF', () => {
 });
 
 describe('in Italian and in Spanish', () => {
+  it('the lead singer and the other voices never read the same', () => {
+    for (const [lang, dict] of [['it', IT], ['es', ES]] as const) { const t = makeTranslator(lang, dict, SAME); expect(new Set(['Lead vox', 'Vocals', 'Drums'].map((w) => t.text(w))).size, lang).toBe(3); }
+  });
   const words = [...M.MUSICIANS.map((m) => m[1]), ...M.GEAR.map((g) => g[1]), ...M.TEMPLATES.map((t) => t.name), 'Lead vox', 'Vox', 'Stage plot', 'Contact', 'Audience', 'ft', 'Input list', 'Ch', 'Source', 'Mic / DI', 'Monitor mixes', 'Notes'];
   for (const [lang, dict] of [['it', IT], ['es', ES]] as const) {
     const t = makeTranslator(lang, dict, SAME);
@@ -233,6 +258,7 @@ describe('in Italian and in Spanish', () => {
     for (const [lang, dict] of [['it', IT], ['es', ES]] as const) {
       const t = makeTranslator(lang, dict, SAME);
       expect([...new Set(said)].filter((x) => !t.skip(x) && t.text(x) == null), lang).toEqual([]);
+      expect(t.text('Bass: 16% from the left, 40% from the back'), lang).toMatch(/: 16%.* 40%/);
       expect(t.text('Bass is on stage'), lang).not.toMatch(/Bass\b|stage/);
     }
   });
@@ -309,6 +335,115 @@ describe('in the page', () => {
     expect(p.$('[data-say]').textContent).toMatch(/doesn’t hold a plot/);
     expect(p.names()).toContain('Drums');
   });
+  it('the message sits with the buttons that stay on screen, and a broken link brings the page there', () => {
+    const seen = vi.fn(); Element.prototype.scrollIntoView = seen;
+    start();
+    expect(seen).not.toHaveBeenCalled();
+    (window as { __bwPlot?: string }).__bwPlot = '#plot=cut';
+    const p = start();
+    expect(p.$('[data-say]').parentElement).toBe(p.$('.pm-bar').parentElement);
+    expect(getComputedStyle(p.$('[data-say]')).display).not.toBe('none');
+    expect(seen).toHaveBeenCalled();
+  });
+  it('typing a new name through a colleague’s takes the mix along', () => {
+    const p = start(), id = [...p.root.querySelectorAll<HTMLElement>('.pmk')].find((x) => x.textContent!.includes('Guitar'))!.dataset.id;
+    p.click(`[data-id="${id}"]`);
+    for (const v of ['', 'B', 'Bass', 'Basse', 'Basset']) p.type('[data-name]', v);
+    expect([...p.root.querySelectorAll<HTMLInputElement>('[data-mixes] [data-who]')].map((x) => x.value)).toEqual(['Lead vox', 'Basset', 'Bass', 'Drums']);
+  });
+  it('a screen reader’s click picks an item; the arrows say where it is once you stop, in the same button', () => {
+    const p = start(), drums = () => [...p.root.querySelectorAll<HTMLElement>('.pmk')].find((x) => x.textContent!.includes('Drums'))!;
+    drums().click();
+    expect([drums().getAttribute('aria-pressed'), !!p.root.querySelector('[data-name]')]).toEqual(['true', true]);
+    const el = drums(); el.focus();
+    for (let i = 0; i < 5; i++) el.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true }));
+    expect([p.$('[data-where]').textContent, drums() === el, el.style.left]).toEqual(['', true, '55%']);
+    vi.advanceTimersByTime(1000);
+    expect(p.$('[data-where]').textContent).toBe('Drums: 55% from the left, 25% from the back');
+    expect(p.$('[data-where]').getAttribute('role')).toBe('status');
+    p.click('[data-undo]');
+    expect(drums().style.left).toMatch(/^50/);
+  });
+  it('notes: a seventh line is refused, and what is under your fingers is never rewritten', () => {
+    const p = start(), f = p.$('[data-f=notes]') as HTMLTextAreaElement, six = 'a\nb\nc\nd\ne\nf';
+    f.focus(); p.type('[data-f=notes]', six); f.setSelectionRange(1, 1);
+    const enter = () => { const e = new InputEvent('beforeinput', { inputType: 'insertLineBreak', bubbles: true, cancelable: true }); f.dispatchEvent(e); return e.defaultPrevented; };
+    expect([enter(), p.$('[data-say]').textContent]).toEqual([true, 'Notes take six lines.']);
+    f.setSelectionRange(0, 3);
+    expect(enter()).toBe(false);
+    p.type('[data-f=notes]', `${six}\ng`); // pasted
+    expect(f.value).toBe(`${six}\ng`);
+    vi.runAllTimers();
+    expect(M.decode(kept({ get: (k) => localStorage.getItem(k), set: () => false })[0].code)!.notes).toBe(`${six} g`);
+    f.dispatchEvent(new Event('change', { bubbles: true }));
+    expect(f.value).toBe(`${six} g`);
+  });
+  it('leaving somebody’s plot for another one, the page loaded again keeps the one you were on', () => {
+    start().type('[data-f=band]', 'Mine');
+    vi.runAllTimers();
+    (window as { __bwPlot?: string }).__bwPlot = link({ ...rock(), band: 'Theirs' });
+    let p = start();
+    p.click('[data-open]'); p.type('[data-f=band]', 'Mine, again');
+    vi.runAllTimers();
+    p = start();
+    expect((p.$('[data-f=band]') as HTMLInputElement).value).toBe('Mine, again');
+  });
+  it('the first change to somebody’s plot, undone, leaves no copy behind; your own plot stays', () => {
+    start().type('[data-f=band]', 'Mine');
+    vi.runAllTimers();
+    (window as { __bwPlot?: string }).__bwPlot = link({ ...rock(), band: 'Theirs' });
+    const p = start();
+    p.click('[data-add=keys]'); vi.runAllTimers();
+    expect(bands()).toHaveLength(2);
+    p.click('[data-undo]'); vi.runAllTimers();
+    expect([bands(), p.$('[data-shared]').hidden, M.fromHash(sessionStorage.getItem(SHARED))?.band]).toEqual([['Mine'], false, 'Theirs']);
+    p.click('[data-back]'); p.click('[data-undo]'); vi.runAllTimers();
+    expect(bands()).toEqual(['Mine']);
+  });
+  it('the keyboard is never dropped: after every button that goes away, the focus is on something of the tool', () => {
+    const p = start(), press = (q: string) => { const b = p.$(q); b.focus(); b.click(); return document.activeElement as HTMLElement; };
+    const nth = (n: number) => p.root.querySelectorAll<HTMLElement>('[data-ch]')[n];
+    let b = nth(2); b.focus(); b.click();
+    expect(document.activeElement).toBe(nth(2));
+    b = nth(6); b.focus(); b.click();
+    expect(document.activeElement).toBe(nth(5));
+    while (nth(0)) { nth(0).focus(); nth(0).click(); }
+    expect(document.activeElement).toBe(p.$('[data-newch]'));
+    p.type('[data-f=band]', 'One'); vi.runAllTimers();
+    expect(press('[data-new]')).toBe(p.$('[data-new]'));
+    p.type('[data-f=band]', 'Two'); vi.runAllTimers();
+    expect(press('[data-open]').dataset.open).toBeTruthy();
+    press('[data-drop]'); expect(press('[data-drop]').dataset.open).toBeTruthy();
+    press('[data-drop]'); expect(press('[data-drop]')).toBe(p.$('[data-new]'));
+    p.$('[data-undo]').focus();
+    while (!(p.$('[data-undo]') as HTMLButtonElement).disabled) p.click('[data-undo]');
+    expect(p.root.contains(document.activeElement) && document.activeElement !== p.$('[data-undo]')).toBe(true);
+    (window as { __bwPlot?: string }).__bwPlot = link(rock());
+    const q = start(); q.$('[data-back]').focus(); q.click('[data-back]');
+    expect(document.activeElement).toBe(q.$('[data-stage]'));
+  });
+  it('out of Facebook’s browser with the plot: Copy and Open in Chrome carry it, the page’s links never do', async () => {
+    const write = vi.fn((_: string) => Promise.resolve()), go = vi.fn();
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText: write }, configurable: true });
+    const host = document.createElement('div');
+    const p = start();
+    host.innerHTML = inAppBar().replace(/<script>[\s\S]*/, ''); document.body.prepend(host);
+    const bar = host.querySelector<HTMLElement>('[data-inapp-bar]')!; bar.hidden = false;
+    initInAppBar(() => {}, go);
+    const chrome = () => { const a = bar.querySelector<HTMLAnchorElement>('[data-iab-chrome]')!, e = new MouseEvent('click', { bubbles: true, cancelable: true }); a.dispatchEvent(e); return e.defaultPrevented; };
+    const copy = () => { bar.querySelector<HTMLElement>('[data-iab-copy]')!.click(); return write.mock.calls.at(-1)![0]; };
+    // Nothing drawn yet: the page's own address.
+    expect(copy()).toBe(location.href);
+    expect(chrome()).toBe(false);
+    p.type('[data-f=band]', 'Velvet Static');
+    expect(M.fromHash(new URL(copy()).hash)?.band).toBe('Velvet Static');
+    expect(chrome()).toBe(true);
+    const to = go.mock.calls[0][0] as string;
+    expect(to).toMatch(/^intent:\/\/[^#]+#plot=[\w-]+#Intent;scheme=https;package=com\.android\.chrome;S\.browser_fallback_url=[^#;]+;end$/);
+    expect(M.fromHash(new URL(decodeURIComponent(/fallback_url=([^;]+)/.exec(to)![1])).hash)?.band).toBe('Velvet Static');
+    expect(document.documentElement.outerHTML).not.toContain('#plot=');
+    expect(location.href).not.toContain('plot=');
+  });
   it('deleting asks twice, and only then', () => {
     const p = start();
     p.type('[data-f=band]', 'Mine');
@@ -329,6 +464,14 @@ describe('in the page', () => {
       dom.window.eval(/<script data-plot-link[^>]*>([\s\S]*?)<\/script>/.exec(html)![1]);
       expect(dom.window.location.href, lang).toBe('https://bandwith.fun/stage-plot-maker/?utm_source=a');
       expect(M.fromHash((dom.window as unknown as { __bwPlot: string }).__bwPlot), lang).not.toBeNull();
+      // Pasted into the open page: popstate comes before hashchange, and whoever listens to it next already finds a clean address.
+      const w = dom.window, seen: string[] = [];
+      for (const e of ['popstate', 'hashchange']) w.addEventListener(e, () => seen.push(w.location.href));
+      delete (w as unknown as { __bwPlot?: string }).__bwPlot;
+      w.location.hash = link(rock());
+      w.dispatchEvent(new w.PopStateEvent('popstate'));
+      expect(seen, lang).toEqual(['https://bandwith.fun/stage-plot-maker/?utm_source=a']);
+      expect((w as unknown as { __bwPlot?: string }).__bwPlot, lang).toMatch(/^#plot=/);
     }
   });
 });
