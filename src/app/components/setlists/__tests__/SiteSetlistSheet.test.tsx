@@ -10,6 +10,7 @@ const svc = vi.hoisted(() => ({
   findAddedSiteSetlist: vi.fn(),
   applySiteSetlist: vi.fn(),
   undoSiteSetlist: vi.fn(),
+  siteUndoAlone: vi.fn(async () => true),
 }));
 vi.mock('@/lib/services/siteSetlistApply', () => ({ ...svc, siteSetlistName: () => 'Spring Fair · Montclair' }));
 
@@ -57,7 +58,7 @@ describe('Your setlist is here', () => {
     render(<SiteSetlistSheet {...props} />);
     fireEvent.click(await screen.findByRole('button', { name: 'Add to Hudson Street Band' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Undo' }));
-    await waitFor(() => expect(svc.undoSiteSetlist).toHaveBeenCalledWith(result, 'me'));
+    await waitFor(() => expect(svc.undoSiteSetlist).toHaveBeenCalledWith(result, 'me', { keepSongs: false }));
     expect(svc.applySiteSetlist).toHaveBeenCalledWith('b3', {});
   });
 

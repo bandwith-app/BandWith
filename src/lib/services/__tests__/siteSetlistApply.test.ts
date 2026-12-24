@@ -37,6 +37,9 @@ beforeEach(async () => {
     await (supabase as any).from('songs').insert([{ band_id: bandId, title: 'Valerie', artist: 'Amy Winehouse' }]);
   window.history.replaceState(null, '', `/#setlist=${SMALL}`);
   captureSiteSetlist();
+  // Alone in the band, so Undo may take the songs too.
+  const me = (await supabase.auth.getUser()).data.user!.id;
+  await (supabase as any).from('band_members').update({ is_active: false }).eq('band_id', bandId).neq('user_id', me);
 });
 
 const before = async () => ({ songs: (await library()).length, setlists: (await setlists()).length });

@@ -8008,6 +8008,14 @@ const dict: Dictionary = {
   "The setlist was removed.": "Se quitó la setlist.",
   "We couldn’t check what’s in use, so nothing was removed. Try again.": "No pudimos comprobar qué está en uso, así que no se quitó nada. Inténtalo de nuevo.",
   "{count} min break": "descanso de {count} min",
+  "Add to another band": "Añadir a otra banda",
+  "Remove these lines?": "¿Quitar estas líneas?",
+  "They are removed for everyone in the band. Songs and their notes don’t change.": "Se quitan para toda la banda. Las canciones y sus notas no cambian.",
+  "The new songs stay in the repertoire.": "Las canciones nuevas se quedan en el repertorio.",
+  "Undo removes only the setlist. The new songs stay in the repertoire.": "Deshacer quita solo la setlist. Las canciones nuevas se quedan en el repertorio.",
+  "Undo removes the setlist and the new songs you haven’t used since.": "Deshacer quita la setlist y las canciones nuevas que no hayas usado desde entonces.",
+  "Undo removes the setlist.": "Deshacer quita la setlist.",
+  "Restored songs go back to the archive.": "Las canciones recuperadas vuelven al archivo.",
 };
 
 export default dict;

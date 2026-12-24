@@ -12,7 +12,7 @@ vi.mock('@/lib/supabase', async () => {
 import { supabase } from '@/lib/supabase';
 import { setDeviceAccount } from '@/lib/deviceAccount';
 import * as songs from '@/lib/services/songs';
-import { applySiteSetlist, previewSiteSetlist, undoSiteSetlist } from '../siteSetlistApply';
+import { applySiteSetlist, previewSiteSetlist, siteUndoAlone, undoSiteSetlist } from '../siteSetlistApply';
 
 type Row = Record<string, any>;
 const db = () => supabase as any;
@@ -38,8 +38,15 @@ beforeEach(async () => {
   for (const title of TITLES) await db().from('songs').delete().eq('band_id', bandId).eq('title', title);
   window.history.replaceState(null, '', `/#setlist=${SMALL}`);
   captureSiteSetlist();
+  await alone();
 });
 afterEach(() => delete faults.__bwDemoReads);
+
+/** Only the signed-in person left as an active member. */
+async function alone() {
+  const me = (await supabase.auth.getUser()).data.user!.id;
+  await (supabase as any).from('band_members').update({ is_active: false }).eq('band_id', bandId).neq('user_id', me);
+}
 
 async function added(options?: Parameters<typeof applySiteSetlist>[1]) {
   const res = await applySiteSetlist(bandId, options);
@@ -209,5 +216,92 @@ describe('M7: guards', () => {
     const spy = vi.spyOn(songs, 'deleteSetlist');
     expect((await undoSiteSetlist(res, 'me')).error?.message).toBe('offline');
     expect(spy).not.toHaveBeenCalled();
+  });
+});
+
+describe('N2: a teammate may have written on a song', () => {
+  const together = () => db().from('band_members').update({ is_active: true }).eq('band_id', bandId);
+
+  it('with another active member Undo removes the setlist only', async () => {
+    const res = await added();
+    await together();
+    expect(await undoSiteSetlist(res, 'me')).toEqual({ error: null, keptSongs: 0, keptSetlist: false, songsStay: true });
+    expect(await setlists()).not.toContainEqual(expect.objectContaining({ id: res.setlistId }));
+    for (const title of TITLES) expect(await song(title)).toBeTruthy();
+  });
+
+  it('a member list that cannot be read counts as not alone', async () => {
+    const res = await added();
+    faults.__bwDemoReads = { band_members: 'fail' };
+    expect(await undoSiteSetlist(res, 'me')).toMatchObject({ error: null, songsStay: true });
+    delete faults.__bwDemoReads;
+    for (const title of TITLES) expect(await song(title)).toBeTruthy();
+  });
+
+  it('what was promised holds: told the songs stay, they stay', async () => {
+    const res = await added();
+    expect(await undoSiteSetlist(res, 'me', { keepSongs: true })).toMatchObject({ songsStay: true });
+    for (const title of TITLES) expect(await song(title)).toBeTruthy();
+  });
+
+  it('says whether the person is alone', async () => {
+    expect(await siteUndoAlone(bandId)).toBe(true);
+    await together();
+    expect(await siteUndoAlone(bandId)).toBe(false);
+    faults.__bwDemoReads = { band_members: 'fail' };
+    expect(await siteUndoAlone(bandId)).toBe(false);
+  });
+});
+
+describe('N4: archived songs restored by a save that then failed', () => {
+  const archive = async () => {
+    await songs.createSong({ band_id: bandId, title: 'Valerie', status: 'archived' } as never);
+    return (await song('Valerie')).id as string;
+  };
+
+  it('their ids are kept before anything is updated, the failure says it, the retry and Undo know them', async () => {
+    const id = await archive();
+    let keptFirst: string[] | undefined;
+    const update = songs.updateSong;
+    vi.spyOn(songs, 'updateSong').mockImplementationOnce((...args) => {
+      keptFirst = waitingSiteSetlist()!.progress[bandId].restored;
+      return update(...args);
+    });
+    vi.spyOn(songs, 'createSetlist').mockResolvedValueOnce({ data: null, error: new Error('down') });
+    const failed = await applySiteSetlist(bandId, { restore: true });
+    expect(keptFirst).toEqual([id]);
+    expect(failed).toMatchObject({ ok: false, restored: 1 });
+
+    const res = await added();
+    expect(res.restoredIds).toEqual([id]);
+    await undoSiteSetlist(res, 'me');
+    expect((await song('Valerie')).status).toBe('archived');
+  });
+
+  it('one that could not be restored is not counted', async () => {
+    await archive();
+    vi.spyOn(songs, 'updateSong').mockResolvedValueOnce({ data: null, error: new Error('down') });
+    expect(await applySiteSetlist(bandId, { restore: true })).not.toHaveProperty('restored');
+  });
+});
+
+describe('N8: long id lists go in hundreds', () => {
+  it('in Undo', async () => {
+    const res = await added();
+    const many = { ...res, createdIds: Array.from({ length: 250 }, (_, i) => `gone-${i}`) };
+    const sizes: number[] = [];
+    const from = db().from.bind(db());
+    vi.spyOn(db(), 'from').mockImplementation((...args: unknown[]) => {
+      const query = from(...args);
+      const within = query.in.bind(query);
+      query.in = (column: string, values: unknown[]) => {
+        sizes.push(values.length);
+        return within(column, values);
+      };
+      return query;
+    });
+    await undoSiteSetlist(many, 'me');
+    expect(sizes.length).toBeGreaterThan(5);
+    expect(Math.max(...sizes)).toBe(100);
   });
 });

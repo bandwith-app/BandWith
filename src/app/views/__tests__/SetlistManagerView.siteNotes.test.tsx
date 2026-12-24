@@ -30,7 +30,7 @@ const songs = [
   { id: 'song-a', band_id: 'band-1', title: 'Empire State of Mind', artist: 'Jay-Z', duration_seconds: 200, status: 'ready', genre: null },
   { id: 'song-b', band_id: 'band-1', title: 'Brooklyn Bridge', artist: 'Trad.', duration_seconds: 180, status: 'ready', genre: null },
 ];
-const svc = vi.hoisted(() => ({ replaceSetlistSongs: vi.fn(), about: '' }));
+const svc = vi.hoisted(() => ({ replaceSetlistSongs: vi.fn(), about: '', update: vi.fn() }));
 vi.mock('@/lib/services/songs', () => ({
   getSongs: vi.fn(async () => ({ data: songs, error: null })),
   getSetlists: vi.fn(async () => ({ data: [{ id: 'sl-a', band_id: 'band-1', name: 'Rooftop Session', song_count: 2 }], error: null })),
@@ -42,7 +42,7 @@ vi.mock('@/lib/services/songs', () => ({
     error: null,
   })),
   createSong: vi.fn(), deleteSong: vi.fn(), updateSong: vi.fn(),
-  createSetlist: vi.fn(), updateSetlist: vi.fn(), deleteSetlist: vi.fn(),
+  createSetlist: vi.fn(), updateSetlist: svc.update, deleteSetlist: vi.fn(),
   replaceSetlistSongs: svc.replaceSetlistSongs, bulkCreateSongs: vi.fn(),
 }));
 
@@ -53,6 +53,7 @@ globalThis.ResizeObserver = class {
 } as unknown as typeof ResizeObserver;
 
 import { SetlistManagerView } from '../SetlistManagerView';
+import { siteAbout } from '@/lib/siteSetlist';
 import { setOfflineQueueUser } from '@/lib/offline/syncQueue';
 // The signed-in account, as the app sets it (saves look at its offline queue first, 317).
 setOfflineQueueUser('me');
@@ -71,7 +72,7 @@ const openSetlist = async () => {
 
 describe('M3: what came from the website is on the setlist’s screen', () => {
   it('the description under the title, the whole of it on request, and the notes under their songs', async () => {
-    svc.about = '\u2063The Late Trains\nSpring Fair\nSet 1 · Dinner · 60 min\nSet 2 · Dance · 45 min\nSet 3 · Encore';
+    svc.about = siteAbout(1, ['The Late Trains', 'Spring Fair'], ['Set 1 · Dinner · 60 min', 'Set 2 · Dance · 45 min', 'Set 3 · Encore']);
     await openSetlist();
     expect(screen.getByTestId('setlist-about').textContent).toContain('Set 1 · Dinner · 60 min');
     expect(screen.getByText('Count in 2')).toBeTruthy();
@@ -84,5 +85,27 @@ describe('M3: what came from the website is on the setlist’s screen', () => {
     await openSetlist();
     expect(screen.queryByText(/Private words/)).toBeNull();
     expect(screen.queryByText('Count in 2')).toBeNull();
+  });
+});
+
+describe('N7: the block under the title', () => {
+  it('drops the set lines once the sets are not the ones that came', async () => {
+    svc.about = siteAbout(3, ['The Late Trains'], ['Set 1 · Dinner · 60 min']);
+    await openSetlist();
+    expect(screen.getByTestId('setlist-about').textContent).toContain('The Late Trains');
+    expect(screen.queryByText(/Dinner/)).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Remove' })).toBeNull();
+  });
+
+  it('an admin removes it while editing; the notes stay', async () => {
+    svc.update.mockResolvedValue({ data: {}, error: null });
+    svc.about = siteAbout(1, ['The Late Trains'], ['Set 1 · Dinner']);
+    await openSetlist();
+    fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Remove' }));
+    fireEvent.click((await screen.findAllByRole('button', { name: 'Remove' })).slice(-1)[0]);
+    await waitFor(() => expect(svc.update).toHaveBeenCalledWith('sl-a', { description: siteAbout(0, [], []) }));
+    await waitFor(() => expect(screen.queryByTestId('setlist-about')).toBeNull());
+    expect(screen.getByText('Count in 2')).toBeTruthy();
   });
 });

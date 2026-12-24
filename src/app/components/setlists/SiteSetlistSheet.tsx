@@ -30,6 +30,7 @@ import {
   findAddedSiteSetlist,
   previewSiteSetlist,
   siteSetlistName,
+  siteUndoAlone,
   undoSiteSetlist,
   type AddedFound,
   type SiteApplyResult,
@@ -120,22 +121,27 @@ export const SiteSetlistSheet: React.FC<SiteSetlistSheetProps> = ({ userId, band
   const [error, setError] = useState<string | null>(null);
   const [restore, setRestore] = useState(false);
   const [preview, setPreview] = useState<(SitePreview & { of: string }) | null>(null);
-  const [added, setAdded] = useState<{ of: string; found: AddedFound | null; error?: Error } | null>(null);
+  const [added, setAdded] = useState<{ of: string; found: AddedFound | null; added: string[]; error?: Error } | null>(null);
   const [again, setAgain] = useState(0);
+  /** "Add to another band": the bands that have this list already, left out of the choice. */
+  const [another, setAnother] = useState<string[] | null>(null);
+  const [alone, setAlone] = useState<{ of: string; yes: boolean } | null>(null);
   const choices = useRef<(HTMLButtonElement | null)[]>([]);
 
-  const bandId = [picked, currentBandId].find((id) => id && admin.some((b) => b.id === id)) ?? admin[0]?.id ?? null;
-  const band = admin.find((b) => b.id === bandId);
   const auto = !!entry && !entry.later.includes(userId) && !closedNow.has(entry.id);
-  const open = !hidden && (!!done || !!undone || (!!entry && (asked || auto) && !(creating && !band)));
 
   // The same link as a setlist already added to one of these bands.
   const memberIds = bands.map((b) => b.id);
   const before = entry ? addedSiteSetlists(entry.hash).filter((r) => memberIds.includes(r.b)) : [];
   const addedOf = `${entry?.id}:${before.map((r) => r.s).join()}:${again}`;
   const check = added?.of === addedOf ? added : null;
-  const already = !done && !undone ? (check?.found ?? null) : null;
-  const checking = !done && !undone && before.length > 0 && !(check && !check.error);
+  const already = !done && !undone && !another ? (check?.found ?? null) : null;
+  const checking = !done && !undone && !another && before.length > 0 && !(check && !check.error);
+  const others = already ? admin.filter((b) => !check!.added.includes(b.id)) : [];
+  const choosable = another ? admin.filter((b) => !another.includes(b.id)) : admin;
+  const bandId = [picked, currentBandId].find((id) => id && choosable.some((b) => b.id === id)) ?? choosable[0]?.id ?? null;
+  const band = choosable.find((b) => b.id === bandId);
+  const open = !hidden && (!!done || !!undone || (!!entry && (asked || auto) && !(creating && !band)));
 
   const of = `${entry?.id}:${bandId}:${again}`;
   const counts = preview?.of === of ? preview : null;
@@ -180,13 +186,46 @@ export const SiteSetlistSheet: React.FC<SiteSetlistSheetProps> = ({ userId, band
     setAsked(false);
     setError(null);
     setRestore(false);
+    setAnother(null);
   };
 
-  /** The X, a tap outside, Back: for now, not an answer. */
+  /** The restore tick is for the band it was given for. */
+  const choose = (id: string) => {
+    setError(null);
+    setRestore(false);
+    setPicked(id);
+  };
+
+  // What Undo will do, known before it is offered.
+  const doneOf = done ? `${done.bandId}:${done.setlistId}` : '';
+  useEffect(() => {
+    if (!done?.createdIds.length) return;
+    let alive = true;
+    void siteUndoAlone(done.bandId).then((yes) => {
+      if (alive) setAlone({ of: doneOf, yes });
+    });
+    return () => {
+      alive = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per save
+  }, [doneOf]);
+  const aloneNow = alone?.of === doneOf ? alone.yes : null;
+  const undoSays = !done
+    ? ''
+    : !done.createdIds.length
+      ? t('Undo removes the setlist.')
+      : aloneNow === null
+        ? ''
+        : aloneNow
+          ? t('Undo removes the setlist and the new songs you haven’t used since.')
+          : [t('Undo removes only the setlist. The new songs stay in the repertoire.'), done.restoredIds.length ? t('Restored songs go back to the archive.') : '']
+              .filter(Boolean)
+              .join(' ');
+
+  /** The X, a tap outside, Back: for now, not an answer. The list is never thrown away here. */
   const close = () => {
     if (working.current) return;
-    if (already) clearSiteSetlist(entry?.id);
-    else if (entry && !done && !undone) {
+    if (entry && !done && !undone) {
       closedNow.add(entry.id);
       if (!asked) closeSiteSetlistForNow(userId);
     }
@@ -211,8 +250,13 @@ export const SiteSetlistSheet: React.FC<SiteSetlistSheetProps> = ({ userId, band
       setDone(result);
       return;
     }
+    const restored = !result.restored
+      ? ''
+      : result.restored === 1
+        ? t('1 archived song is back in the repertoire')
+        : t('{count} archived songs are back in the repertoire', { count: result.restored });
     setError(
-      result.emptyLeft
+      [result.emptyLeft
         ? result.songsAdded
           ? t('Your songs were added and an empty setlist “{name}” was left. Try again to fill it.', { name: result.emptyLeft })
           : t('An empty setlist “{name}” was left. Try again to fill it.', { name: result.emptyLeft })
@@ -221,6 +265,7 @@ export const SiteSetlistSheet: React.FC<SiteSetlistSheetProps> = ({ userId, band
           : result.offline
             ? t('No connection. Nothing was added.')
             : t('We couldn’t add your setlist. Try again.'),
+        restored && `${restored}.`].filter(Boolean).join(' '),
     );
   };
 
@@ -229,7 +274,7 @@ export const SiteSetlistSheet: React.FC<SiteSetlistSheetProps> = ({ userId, band
     working.current = true;
     setBusy(true);
     setError(null);
-    const out = await undoSiteSetlist(done, userId);
+    const out = await undoSiteSetlist(done, userId, { keepSongs: !!done.createdIds.length && !aloneNow });
     working.current = false;
     setBusy(false);
     if (out.error) {
@@ -242,7 +287,7 @@ export const SiteSetlistSheet: React.FC<SiteSetlistSheetProps> = ({ userId, band
     }
     // Put off, not asked about again by itself.
     if (entry) closedNow.add(entry.id);
-    if (!out.keptSetlist && !out.keptSongs) {
+    if (!out.keptSetlist && !out.keptSongs && !out.songsStay) {
       reset();
       showAppToast(t('Removed. Your setlist is still waiting in Songs & setlists.'), 'info');
       return;
@@ -285,6 +330,7 @@ export const SiteSetlistSheet: React.FC<SiteSetlistSheetProps> = ({ userId, band
         ...(undone.keptSongs
           ? [undone.keptSongs === 1 ? t('1 song kept: it’s already in use.') : t('{count} songs kept: they’re already in use.', { count: undone.keptSongs })]
           : []),
+        ...(undone.songsStay ? [t('The new songs stay in the repertoire.')] : []),
       ]
     : [];
   const announce = undone ? [title, ...kept].join('. ') : done ? `${t('Added to {band}', { band: doneBand })}. ${newSongs}` : '';
@@ -299,6 +345,7 @@ export const SiteSetlistSheet: React.FC<SiteSetlistSheetProps> = ({ userId, band
       footer={
         <div className="flex flex-col gap-2">
           {error && <FormError>{error}</FormError>}
+          {done && !undone && undoSays && <p className="bw-body-sm text-sheet-foreground/80 text-center">{undoSays}</p>}
           {undone ? (
             <PillButton onClick={close}>{t('Done')}</PillButton>
           ) : done || already ? (
@@ -314,8 +361,20 @@ export const SiteSetlistSheet: React.FC<SiteSetlistSheetProps> = ({ userId, band
                 {t('Open setlist')}
               </PillButton>
               {done && (
-                <PillButton variant="ghost" className="text-sheet-foreground" loading={busy} onClick={() => void undo()}>
+                <PillButton variant="ghost" className="text-sheet-foreground" loading={busy} disabled={!undoSays} onClick={() => void undo()}>
                   {t('Undo')}
+                </PillButton>
+              )}
+              {others.length > 0 && (
+                <PillButton
+                  variant="ghost"
+                  className="text-sheet-foreground"
+                  onClick={() => {
+                    setRestore(false);
+                    setAnother(check!.added);
+                  }}
+                >
+                  {t('Add to another band')}
                 </PillButton>
               )}
             </>
@@ -384,8 +443,8 @@ export const SiteSetlistSheet: React.FC<SiteSetlistSheetProps> = ({ userId, band
 
         {!done && !undone && !already && !checking && band && (
           <>
-            {admin.length === 1 && long && <p className="bw-body-md line-clamp-3 [overflow-wrap:anywhere]">{band.name}</p>}
-            {admin.length > 1 && (
+            {choosable.length === 1 && long && <p className="bw-body-md line-clamp-3 [overflow-wrap:anywhere]">{band.name}</p>}
+            {choosable.length > 1 && (
               <div
                 role="radiogroup"
                 aria-label={t('Band')}
@@ -394,13 +453,12 @@ export const SiteSetlistSheet: React.FC<SiteSetlistSheetProps> = ({ userId, band
                   const step = e.key === 'ArrowDown' || e.key === 'ArrowRight' ? 1 : e.key === 'ArrowUp' || e.key === 'ArrowLeft' ? -1 : 0;
                   if (!step || busy) return;
                   e.preventDefault();
-                  const next = (admin.findIndex((b) => b.id === bandId) + step + admin.length) % admin.length;
-                  setError(null);
-                  setPicked(admin[next].id);
+                  const next = (choosable.findIndex((b) => b.id === bandId) + step + choosable.length) % choosable.length;
+                  choose(choosable[next].id);
                   choices.current[next]?.focus();
                 }}
               >
-                {admin.map((b, i) => (
+                {choosable.map((b, i) => (
                   <button
                     key={b.id}
                     ref={(el) => {
@@ -411,10 +469,7 @@ export const SiteSetlistSheet: React.FC<SiteSetlistSheetProps> = ({ userId, band
                     aria-checked={b.id === bandId}
                     tabIndex={b.id === bandId ? 0 : -1}
                     disabled={busy}
-                    onClick={() => {
-                      setError(null);
-                      setPicked(b.id);
-                    }}
+                    onClick={() => b.id !== bandId && choose(b.id)}
                     className={cn(
                       'w-full min-h-12 flex items-center gap-3 px-4 py-2 rounded-[16px] text-left border',
                       b.id === bandId ? 'border-sheet-foreground' : 'border-sheet-foreground/20',

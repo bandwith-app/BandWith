@@ -15,13 +15,13 @@ import { newUuid } from '../uuid';
 import { t } from '../i18n';
 import { listIdentity } from '../songListImport';
 import {
-  SITE_MARK,
   addedSiteSetlists,
   clearSiteSetlist,
   forgetAddedSiteSetlist,
   rememberAddedSiteSetlist,
   restoreSiteSetlist,
   saveSiteProgress,
+  siteAbout,
   siteSetlistRows,
   siteTitleKey,
   siteTitles,
@@ -65,8 +65,11 @@ export type SiteApplyResult =
       written: SiteWritten;
       entry: WaitingSiteSetlist;
     }
-  /** `songsAdded`: the new songs are in, the setlist is not. `emptyLeft`: an empty setlist of that name stayed behind. */
-  | { ok: false; offline: boolean; songsAdded: boolean; emptyLeft?: string; error: Error };
+  /**
+   * `songsAdded`: the new songs are in, the setlist is not. `emptyLeft`: an empty
+   * setlist of that name stayed behind. `restored`: archived songs already back.
+   */
+  | { ok: false; offline: boolean; songsAdded: boolean; emptyLeft?: string; restored?: number; error: Error };
 
 /** The setlist's name: the event, else the band written over the list. */
 export const siteSetlistName = (list: SiteList): string => list.event || list.band || t('My setlist');
@@ -89,7 +92,7 @@ function description(list: SiteList, include?: ReadonlySet<string>): string {
     const said = bits.filter(Boolean);
     return said.length ? [[t('Set {n}', { n: number }), ...said].join(' · ')] : [];
   });
-  return SITE_MARK + [...[list.band, list.event].filter((x) => x && x !== name), ...lines].join('\n');
+  return siteAbout(new Set(rows.map((r) => r.set)).size, [list.band, list.event].filter((x) => x && x !== name), lines);
 }
 
 type Known = { id: string; title: string; artist?: string | null; status?: string | null };
@@ -199,6 +202,7 @@ export function keepSiteChoices(bandId: string, options: SiteApplyOptions, userI
     songIds: { ...before?.songIds },
     ...(include ? { include } : {}),
     ...(own ? { own } : {}),
+    ...(before?.restored ? { restored: before.restored } : {}),
   };
   saveSiteProgress(entry.id, bandId, progress, userId);
   return progress;
@@ -207,8 +211,10 @@ export function keepSiteChoices(bandId: string, options: SiteApplyOptions, userI
 async function save(bandId: string, options: SiteApplyOptions): Promise<SiteApplyResult> {
   let songsAdded = false;
   let emptyLeft: string | undefined;
+  /** Songs of the list this save, or one before it, took out of the archive. */
+  const back = new Set<string>();
   const fail = (error: unknown): SiteApplyResult => ({
-    ok: false, offline: offline(), songsAdded, ...(emptyLeft ? { emptyLeft } : {}), error: error as Error,
+    ok: false, offline: offline(), songsAdded, ...(emptyLeft ? { emptyLeft } : {}), ...(back.size ? { restored: back.size } : {}), error: error as Error,
   });
   try {
     const entry = waitingSiteSetlist();
@@ -250,14 +256,19 @@ async function save(bandId: string, options: SiteApplyOptions): Promise<SiteAppl
     // Songs a try before this one added count as well.
     songsAdded = songsAdded || Object.values(progress.songIds).some((id) => ids.has(id));
 
-    const restoredIds: string[] = [];
+    for (const s of library) if (progress.restored?.includes(s.id) && s.status !== 'archived') back.add(s.id);
     if (options.restore) {
-      for (const { key } of titles) {
+      const archived = [...new Set(titles.flatMap(({ key }) => {
         const there = existing(key);
-        if (there?.status !== 'archived') continue;
-        const { error } = await songs.updateSong(there.id, { status: 'learning' });
+        return there?.status === 'archived' ? [there.id] : [];
+      }))];
+      // On the device before the first update: a half-done restore is still known.
+      progress.restored = [...new Set([...(progress.restored ?? []), ...archived])];
+      saveSiteProgress(entry.id, bandId, progress, userId);
+      for (const id of archived) {
+        const { error } = await songs.updateSong(id, { status: 'learning' });
         if (error) throw error;
-        restoredIds.push(there.id);
+        back.add(id);
         left();
       }
     }
@@ -293,7 +304,7 @@ async function save(bandId: string, options: SiteApplyOptions): Promise<SiteAppl
       name,
       keys: titles.map((x) => x.key),
       createdIds: made.map((x) => progress.songIds[x.key]),
-      restoredIds,
+      restoredIds: [...back],
       written: {
         setlist: { name, description: about, rows: order.map((r) => ({ song_id: idOf(r.key), set_number: r.set, notes: r.song.note ?? null })) },
         songs: Object.fromEntries(made.map((x) => [progress.songIds[x.key], rowOf(x)])),
@@ -308,6 +319,13 @@ async function save(bandId: string, options: SiteApplyOptions): Promise<SiteAppl
 /* ── Undo ── */
 
 type Row = Record<string, unknown>;
+
+/** `.in()` lists go in hundreds, as everywhere in the app. */
+const inHundreds = async (ids: string[], query: (some: string[]) => PromiseLike<{ data: unknown; error: unknown }>): Promise<Row[]> => {
+  const out: Row[] = [];
+  for (let i = 0; i < ids.length; i += 100) out.push(...(await read(query(ids.slice(i, i + 100)))));
+  return out;
+};
 
 const read = async (query: PromiseLike<{ data: unknown; error: unknown }>): Promise<Row[]> => {
   const { data, error } = await query;
@@ -348,14 +366,36 @@ export interface SiteUndone {
   keptSongs?: number;
   /** The setlist stayed: edited since, or on a gig or rehearsal. */
   keptSetlist?: boolean;
+  /** The new songs stayed: others in the band may have written on them. */
+  songsStay?: boolean;
 }
 
 /**
- * Removes the setlist and the songs that save added, except what has been used
- * or changed since. Everything is read again first: if that fails, nothing is
- * deleted. The list waits again, unless its setlist stayed.
+ * Whether the signed-in person is the band's only active member, read now. A
+ * teammate's private notes and files on a song can't be seen from here, so
+ * with anyone else (or no answer) Undo leaves the songs.
  */
-export async function undoSiteSetlist(result: Extract<SiteApplyResult, { ok: true }>, userId: string): Promise<SiteUndone> {
+export async function siteUndoAlone(bandId: string): Promise<boolean> {
+  try {
+    const { data: auth } = await supabase.auth.getUser();
+    const members = await read(supabase.from('band_members').select('user_id').eq('band_id', bandId).eq('is_active', true));
+    return !!auth?.user?.id && members.length === 1 && members[0].user_id === auth.user.id;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Removes the setlist, and for a person alone in the band the songs that save
+ * added, except what has been used or changed since. Everything is read again
+ * first: if that fails, nothing is deleted. The list waits again, unless its
+ * setlist stayed. `keepSongs`: the person was told the songs stay.
+ */
+export async function undoSiteSetlist(
+  result: Extract<SiteApplyResult, { ok: true }>,
+  userId: string,
+  options: { keepSongs?: boolean } = {},
+): Promise<SiteUndone> {
   if (offline()) return { error: new Error('offline'), untouched: true };
   let removing = false;
   try {
@@ -368,11 +408,12 @@ export async function undoSiteSetlist(result: Extract<SiteApplyResult, { ok: tru
 
     const unused: string[] = [];
     let keptSongs = 0;
-    if (createdIds.length) {
-      const now = await read(supabase.from('songs').select('*').in('id', createdIds));
+    const alone = !!createdIds.length && !options.keepSongs && (await siteUndoAlone(bandId));
+    if (alone) {
+      const now = await inHundreds(createdIds, (some) => supabase.from('songs').select('*').in('id', some));
       const hanging = await Promise.all(
         (['setlist_songs', 'song_suggestions', 'rehearsal_notes', 'song_personal_notes', 'song_personal_files'] as const).map((table) =>
-          read(supabase.from(table).select(table === 'setlist_songs' ? 'song_id, setlist_id' : 'song_id').in('song_id', createdIds))),
+          inHundreds(createdIds, (some) => supabase.from(table).select(table === 'setlist_songs' ? 'song_id, setlist_id' : 'song_id').in('song_id', some))),
       );
       const polls = await read(supabase.from('rehearsal_polls').select('focus_song_ids').eq('band_id', bandId));
       const used = new Set<unknown>([
@@ -404,7 +445,7 @@ export async function undoSiteSetlist(result: Extract<SiteApplyResult, { ok: tru
       forgetAddedSiteSetlist(result.entry.hash, bandId);
       restoreSiteSetlist(result.entry, userId);
     }
-    return { error: null, keptSongs, keptSetlist };
+    return { error: null, keptSongs, keptSetlist, ...(createdIds.length && !alone ? { songsStay: true } : {}) };
   } catch (error) {
     return { error: error as Error, ...(removing ? {} : { untouched: true }) };
   }
@@ -419,12 +460,22 @@ export interface AddedFound {
 }
 
 /** The setlist this list was already added as, in one of these bands; a deleted one is forgotten. */
-export async function findAddedSiteSetlist(entry: WaitingSiteSetlist, bandIds: readonly string[]): Promise<{ found: AddedFound | null; error?: Error }> {
+export async function findAddedSiteSetlist(
+  entry: WaitingSiteSetlist,
+  bandIds: readonly string[],
+): Promise<{ found: AddedFound | null; added: string[]; error?: Error }> {
+  let found: AddedFound | null = null;
+  /** The bands that still have it. */
+  const added: string[] = [];
   for (const record of addedSiteSetlists(entry.hash).filter((r) => bandIds.includes(r.b)).reverse()) {
     const { data, error } = await supabase.from('setlists').select('id, name').eq('id', record.s).maybeSingle();
-    if (error) return { found: null, error: error as unknown as Error };
-    if (data) return { found: { bandId: record.b, setlistId: record.s, name: (data as { name: string }).name } };
-    forgetAddedSiteSetlist(entry.hash, record.b);
+    if (error) return { found: null, added, error: error as unknown as Error };
+    if (!data) {
+      forgetAddedSiteSetlist(entry.hash, record.b);
+      continue;
+    }
+    added.push(record.b);
+    found ??= { bandId: record.b, setlistId: record.s, name: (data as { name: string }).name };
   }
-  return { found: null };
+  return { found, added };
 }

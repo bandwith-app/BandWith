@@ -3,13 +3,14 @@ import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { SMALL } from '@/lib/__fixtures__/siteSetlistCodes';
-import { captureSiteSetlist, clearSiteSetlist, putOffSiteSetlist, waitingSiteSetlist } from '@/lib/siteSetlist';
+import { captureSiteSetlist, clearSiteSetlist, putOffSiteSetlist, rememberAddedSiteSetlist, waitingSiteSetlist } from '@/lib/siteSetlist';
 
 const svc = vi.hoisted(() => ({
   previewSiteSetlist: vi.fn(),
   applySiteSetlist: vi.fn(),
   undoSiteSetlist: vi.fn(),
   findAddedSiteSetlist: vi.fn(),
+  siteUndoAlone: vi.fn(),
 }));
 vi.mock('@/lib/services/siteSetlistApply', () => ({ ...svc, siteSetlistName: () => 'Spring Fair · Montclair' }));
 
@@ -35,7 +36,8 @@ beforeEach(() => {
   vi.clearAllMocks();
   open();
   svc.previewSiteSetlist.mockResolvedValue(counts);
-  svc.findAddedSiteSetlist.mockResolvedValue({ found: null });
+  svc.findAddedSiteSetlist.mockResolvedValue({ found: null, added: [] });
+  svc.siteUndoAlone.mockResolvedValue(true);
 });
 afterEach(cleanup);
 
@@ -78,14 +80,15 @@ describe('M4: archived and suggested', () => {
 
 describe('M6: the same link after adding', () => {
   it('offers Open setlist instead of a second one', async () => {
-    svc.findAddedSiteSetlist.mockResolvedValue({ found: { bandId: 'b3', setlistId: 's9', name: 'Spring Fair · Montclair' } });
+    svc.findAddedSiteSetlist.mockResolvedValue({ found: { bandId: 'b3', setlistId: 's9', name: 'Spring Fair · Montclair' }, added: ['b3'] });
     const { rememberAddedSiteSetlist } = await import('@/lib/siteSetlist');
     rememberAddedSiteSetlist(waitingSiteSetlist()!.hash, 'b3', 's9');
     render(<SiteSetlistSheet {...props} />);
     fireEvent.click(await button('Open setlist'));
     expect(props.onOpenSetlist).toHaveBeenCalledWith('b3', 's9');
-    expect(screen.queryByRole('button', { name: /^Add to/ })).toBeNull();
-    expect(waitingSiteSetlist()).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Add to The Late Trains' })).toBeNull();
+    // N1: the list stays, for another band.
+    expect(waitingSiteSetlist()).not.toBeNull();
   });
 });
 
@@ -209,5 +212,93 @@ describe('L4: one way of counting', () => {
     captureSiteSetlist();
     render(<SiteSetlistCard userId="me" bandId="b1" />);
     expect(screen.getByText(/2 songs/)).toBeTruthy();
+  });
+});
+
+describe('N1: the same link for a second band', () => {
+  const there = { found: { bandId: 'b1', setlistId: 's1', name: 'Spring Fair · Montclair' }, added: ['b1'] };
+  beforeEach(() => {
+    rememberAddedSiteSetlist(waitingSiteSetlist()!.hash, 'b1', 's1');
+    svc.findAddedSiteSetlist.mockResolvedValue(there);
+  });
+
+  it('offers the band that has not got it', async () => {
+    svc.applySiteSetlist.mockResolvedValue({ ...done, bandId: 'b3' });
+    render(<SiteSetlistSheet {...props} />);
+    fireEvent.click(await button('Add to another band'));
+    expect(screen.queryByRole('radio', { name: 'The Late Trains' })).toBeNull();
+    fireEvent.click(await button('Add to Hudson Street Band'));
+    await waitFor(() => expect(svc.applySiteSetlist).toHaveBeenCalledWith('b3', {}));
+  });
+
+  it('closing keeps the list', async () => {
+    render(<SiteSetlistSheet {...props} />);
+    await button('Add to another band');
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    expect(waitingSiteSetlist()).not.toBeNull();
+  });
+
+  it('nothing to offer when every band has it', async () => {
+    svc.findAddedSiteSetlist.mockResolvedValue({ ...there, added: ['b1', 'b3'] });
+    render(<SiteSetlistSheet {...props} />);
+    await button('Open setlist');
+    expect(screen.queryByRole('button', { name: 'Add to another band' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Open setlist' }));
+    expect(waitingSiteSetlist()).not.toBeNull();
+  });
+});
+
+describe('N2: what Undo will do is said before', () => {
+  const add = async () => {
+    svc.applySiteSetlist.mockResolvedValue(done);
+    render(<SiteSetlistSheet {...props} />);
+    fireEvent.click(await button('Add to The Late Trains'));
+  };
+
+  it('alone in the band', async () => {
+    svc.undoSiteSetlist.mockResolvedValue({ error: null, keptSongs: 0, keptSetlist: false });
+    await add();
+    expect(await screen.findByText('Undo removes the setlist and the new songs you haven’t used since.')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    await waitFor(() => expect(svc.undoSiteSetlist).toHaveBeenCalledWith(done, 'me', { keepSongs: false }));
+  });
+
+  it('with others: the setlist only, and afterwards it says the songs stay', async () => {
+    svc.siteUndoAlone.mockResolvedValue(false);
+    svc.undoSiteSetlist.mockResolvedValue({ error: null, keptSongs: 0, keptSetlist: false, songsStay: true });
+    await add();
+    expect(await screen.findByText('Undo removes only the setlist. The new songs stay in the repertoire.')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    await waitFor(() => expect(svc.undoSiteSetlist).toHaveBeenCalledWith(done, 'me', { keepSongs: true }));
+    expect(await screen.findByText('The new songs stay in the repertoire.')).toBeTruthy();
+  });
+});
+
+describe('N4, N5', () => {
+  it('a failed save says the archived songs are back', async () => {
+    svc.applySiteSetlist.mockResolvedValue({ ok: false, offline: false, songsAdded: false, restored: 2, error: new Error('x') });
+    render(<SiteSetlistSheet {...props} />);
+    fireEvent.click(await button('Add to The Late Trains'));
+    expect(await screen.findByText('We couldn’t add your setlist. Try again. 2 archived songs are back in the repertoire.')).toBeTruthy();
+  });
+
+  it('the restore tick goes when the band changes', async () => {
+    svc.previewSiteSetlist.mockResolvedValue({ ...counts, archived: 1 });
+    render(<SiteSetlistSheet {...props} />);
+    const box = () => screen.findByRole('checkbox');
+    fireEvent.click(await box());
+    fireEvent.click(screen.getByRole('radio', { name: 'Hudson Street Band' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'The Late Trains' }));
+    expect((await box()).getAttribute('aria-checked')).toBe('false');
+  });
+});
+
+describe('N2: restored songs and a band of more than one', () => {
+  it('says they go back to the archive', async () => {
+    svc.siteUndoAlone.mockResolvedValue(false);
+    svc.applySiteSetlist.mockResolvedValue({ ...done, restoredIds: ['r1'] });
+    render(<SiteSetlistSheet {...props} />);
+    fireEvent.click(await button('Add to The Late Trains'));
+    expect(await screen.findByText('Undo removes only the setlist. The new songs stay in the repertoire. Restored songs go back to the archive.')).toBeTruthy();
   });
 });

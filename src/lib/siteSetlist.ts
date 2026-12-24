@@ -22,11 +22,31 @@ import { listIdentity } from './songListImport';
 import type { SongChart } from './ireal';
 
 export const SITE_SETLIST_KEY = 'bw-site-setlist';
+/** The code between index.html and the app (the same name is written there). */
+const CODE_KEY = 'bw-site-setlist-code';
 export const SITE_SETLIST_HASH = '#setlist=';
 /** Lists already added: hashes and ids, never a title. */
 export const SITE_SETLIST_ADDED_KEY = 'bw-site-setlist-added';
 /** First in the description of a setlist that came from the website (invisible): only those show it. */
 export const SITE_MARK = '\u2063';
+
+/**
+ * The description of such a setlist: how many sets came in, who the list was
+ * for, then one line per set, each part behind the mark.
+ */
+export const siteAbout = (sets: number, header: readonly string[], lines: readonly string[]): string =>
+  SITE_MARK + [String(sets), header.join('\n'), lines.join('\n')].join(SITE_MARK);
+
+/**
+ * What the setlist's screen shows of it: the set lines only while there are
+ * still as many sets. Null when the description is not from the website.
+ */
+export function siteAboutText(description: unknown, setsNow: number): string | null {
+  if (typeof description !== 'string' || !description.startsWith(SITE_MARK)) return null;
+  const [sets, header = '', lines = ''] = description.slice(SITE_MARK.length).split(SITE_MARK);
+  return [header, Number(sets) === setsNow ? lines : ''].filter(Boolean).join('\n').trim();
+}
+
 /** The waiting list changed (arrived, answered, used). */
 export const SITE_SETLIST_EVENT = 'bw:site-setlist';
 /** "Add" in Songs & setlists: the sheet again, though it was put off. */
@@ -82,6 +102,8 @@ export interface SiteProgress {
   include?: string[];
   /** What was typed about them, by title key. */
   own?: Record<string, SiteSongDetails>;
+  /** Archived songs a save brought back (or was about to). */
+  restored?: string[];
 }
 
 export interface WaitingSiteSetlist {
@@ -317,6 +339,14 @@ export function offeredSiteSetlist(userId: string | null | undefined): WaitingSi
   return entry && userId && (!entry.owner || entry.owner === userId) ? entry : null;
 }
 
+/** Signing out, or deleting the account: what that person typed for the songs leaves the device. */
+export function forgetSiteSetlistTyped(userId: string | null | undefined): void {
+  const entry = waitingSiteSetlist();
+  if (!entry || (entry.owner && entry.owner !== userId)) return;
+  if (!Object.values(entry.progress).some((p) => p?.own)) return;
+  write({ ...entry, progress: Object.fromEntries(Object.entries(entry.progress).map(([band, { own: _gone, ...rest }]) => [band, rest])) });
+}
+
 export const clearSiteSetlist = (id?: string): void => {
   if (!id || waitingSiteSetlist()?.id === id) remove();
 };
@@ -401,6 +431,14 @@ function hashOf(code: string): string {
   return `${(a >>> 0).toString(36)}-${(b >>> 0).toString(36)}-${code.length.toString(36)}`;
 }
 
+const taken = (): void => {
+  try {
+    window.sessionStorage.removeItem(CODE_KEY);
+  } catch {
+    /* storage blocked */
+  }
+};
+
 /** Takes `#setlist=` off the address and keeps what it holds. Never throws. */
 export function captureSiteSetlist(now = Date.now()): void {
   try {
@@ -408,6 +446,11 @@ export function captureSiteSetlist(now = Date.now()): void {
     const held = window as { __bwSiteSetlist?: string };
     let code = held.__bwSiteSetlist;
     delete held.__bwSiteSetlist;
+    try {
+      code ??= window.sessionStorage.getItem(CODE_KEY) ?? undefined;
+    } catch {
+      /* storage blocked */
+    }
     const { hash, pathname, search } = window.location;
     if (hash.startsWith(SITE_SETLIST_HASH)) {
       window.history.replaceState(window.history.state, '', pathname + search);
@@ -415,11 +458,12 @@ export function captureSiteSetlist(now = Date.now()): void {
     }
     if (!code) return;
     const list = decodeSiteSetlist(code);
-    if (!list) return;
+    if (!list) return taken();
     const before = waitingSiteSetlist(now);
     // The same link opened again: the same entry, with what it had already begun.
     const same = before && JSON.stringify(before.list) === JSON.stringify(list) ? before : null;
     write({ v: 1, id: same?.id ?? `${now.toString(36)}-${Math.floor(Math.random() * 1e9).toString(36)}`, at: now, hash: hashOf(code), list, later: [], progress: same?.progress ?? {} });
+    taken();
   } catch {
     /* a link we can't read is only a link */
   }

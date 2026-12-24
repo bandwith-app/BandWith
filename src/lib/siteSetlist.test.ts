@@ -11,6 +11,10 @@ import {
   rememberAddedSiteSetlist,
   saveSiteProgress,
   captureSiteSetlist,
+  forgetSiteSetlistTyped,
+  siteAbout,
+  siteAboutText,
+  SITE_MARK,
   clearSiteSetlist,
   decodeSiteSetlist,
   siteSetlistRows,
@@ -243,10 +247,76 @@ describe('review: the text, the device and the other account', () => {
     localStorage.clear();
     clearSiteSetlist();
     window.history.replaceState(null, '', `/?src=tool-setlist#setlist=${SMALL}`);
+    sessionStorage.clear();
     new Function(first.textContent!)();
     expect(window.location.href).not.toContain(SMALL);
     captureSiteSetlist();
     expect(waitingSiteSetlist()!.list.band).toBe('The Late Trains');
     expect((window as { __bwSiteSetlist?: string }).__bwSiteSetlist).toBeUndefined();
+  });
+});
+
+describe('second review', () => {
+  const arrive = () => {
+    localStorage.clear();
+    sessionStorage.clear();
+    clearSiteSetlist();
+    window.history.replaceState(null, '', `/?src=tool-setlist#setlist=${SMALL}`);
+  };
+
+  it('N9: a reload before the app has taken it loses nothing, and then it is cleared', () => {
+    arrive();
+    new Function(new DOMParser().parseFromString(indexHtml, 'text/html').querySelector('script')!.textContent!)();
+    // The reload: the window is new, the address clean.
+    delete (window as { __bwSiteSetlist?: string }).__bwSiteSetlist;
+    captureSiteSetlist();
+    expect(waitingSiteSetlist()!.list.band).toBe('The Late Trains');
+    expect(sessionStorage.length).toBe(0);
+  });
+
+  it('N9: blocked session storage does not stop the link', () => {
+    arrive();
+    const set = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('blocked');
+    });
+    try {
+      new Function(new DOMParser().parseFromString(indexHtml, 'text/html').querySelector('script')!.textContent!)();
+      expect(window.location.href).not.toContain(SMALL);
+      captureSiteSetlist();
+    } finally {
+      set.mockRestore();
+    }
+    expect(waitingSiteSetlist()!.list.band).toBe('The Late Trains');
+  });
+
+  it('N6: typed words and chords leave with their owner, not with anyone else', () => {
+    arrive();
+    captureSiteSetlist();
+    const id = waitingSiteSetlist()!.id;
+    saveSiteProgress(id, 'b1', { setlistId: 's', songIds: {}, own: { 'valerie|': { lyrics: 'Lanterns on the pier', chordChart: { sections: [] } as never } } }, 'a');
+    forgetSiteSetlistTyped('b');
+    expect(waitingSiteSetlist()!.progress.b1.own).toBeDefined();
+    forgetSiteSetlistTyped('a');
+    expect(waitingSiteSetlist()!.progress.b1).toEqual({ setlistId: 's', songIds: {} });
+    expect(localStorage.getItem(SITE_SETLIST_KEY)).not.toContain('Lanterns');
+  });
+
+  it('N6: an expired list is removed at start-up', async () => {
+    arrive();
+    captureSiteSetlist(Date.now() - 31 * 86_400_000);
+    expect(localStorage.getItem(SITE_SETLIST_KEY)).not.toBeNull();
+    vi.resetModules();
+    await import('./siteSetlistCapture');
+    expect(localStorage.getItem(SITE_SETLIST_KEY)).toBeNull();
+  });
+
+  it('N7: the set lines go once the sets differ, the names stay', () => {
+    const about = siteAbout(2, ['The Late Trains'], ['Set 1 · Dinner', 'Set 2 · Encore']);
+    expect(about.startsWith(SITE_MARK)).toBe(true);
+    expect(siteAboutText(about, 2)).toBe('The Late Trains\nSet 1 · Dinner\nSet 2 · Encore');
+    expect(siteAboutText(about, 3)).toBe('The Late Trains');
+    expect(siteAboutText(siteAbout(0, [], []), 1)).toBe('');
+    expect(siteAboutText('Ours', 1)).toBeNull();
+    expect(siteAboutText(null, 1)).toBeNull();
   });
 });

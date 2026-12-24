@@ -38,28 +38,38 @@ test.beforeEach(() => {
   test.skip(!PROFILES.includes(test.info().project.name), 'phone, tablet and the open Duo are enough');
 });
 
-test.describe('a new person', () => {
-  test.use({ autoOpen: false });
+/**
+ * A new person on this device: signed out, no band, the email code on. Set
+ * before the app's own scripts on the next load (once): the app already open
+ * keeps the demo data in memory and would write its band back.
+ */
+async function asNewPerson(app: App) {
+  await app.page.addInitScript(
+    ({ k, me }) => {
+      if (sessionStorage.getItem('bw-e2e-new')) return;
+      sessionStorage.setItem('bw-e2e-new', '1');
+      const d = JSON.parse(localStorage.getItem(k) || '{}');
+      d.band_members = (d.band_members || []).filter((m: { user_id: string }) => m.user_id !== me);
+      d.demo_deputy_gigs = [];
+      d.band_deputies = (d.band_deputies || []).filter((x: { user_id?: string }) => x.user_id !== me);
+      for (const p of d.profiles || []) if (p.id === me) Object.assign(p, { role: 'member', user_mode: null });
+      localStorage.setItem(k, JSON.stringify(d));
+      for (const key of Object.keys(localStorage)) if (key.startsWith('bw:')) localStorage.removeItem(key);
+      indexedDB.deleteDatabase('bandwith_offline_db');
+      localStorage.removeItem('bw-demo-session');
+      localStorage.setItem('bw-demo-confirm-email', '1');
+    },
+    { k: DB_KEY, me: DEMO_USER_ID },
+  );
+}
 
+test.describe('a new person', () => {
   test('@smoke signs up with a setlist link: its songs are in the step, and the band has the setlist', async ({ app }) => {
-    // A new person on this device: signed out, no band yet, the email code on.
-    await app.page.goto('/');
-    await app.page.evaluate(
-      ({ k, me }) => {
-        const d = JSON.parse(localStorage.getItem(k) || '{}');
-        d.band_members = (d.band_members || []).filter((m: { user_id: string }) => m.user_id !== me);
-        d.demo_deputy_gigs = [];
-        d.band_deputies = (d.band_deputies || []).filter((x: { user_id?: string }) => x.user_id !== me);
-        localStorage.setItem(k, JSON.stringify(d));
-        for (const key of Object.keys(localStorage)) if (key.startsWith('bw:')) localStorage.removeItem(key);
-        indexedDB.deleteDatabase('bandwith_offline_db');
-        localStorage.removeItem('bw-demo-session');
-        localStorage.setItem('bw-demo-confirm-email', '1');
-      },
-      { k: DB_KEY, me: DEMO_USER_ID },
-    );
+    await asNewPerson(app);
     await app.page.goto(LINK);
     await expect(heading(app, 'Create account')).toBeVisible();
+    const mine = ((await app.readDb()).band_members as Row[]).filter((m) => m.user_id === DEMO_USER_ID);
+    expect(mine, 'setup: the new person must have no band').toEqual([]);
     // The list is off the address at once.
     expect(app.page.url()).not.toContain('setlist=');
     await app.page.getByPlaceholder(app.t('Your name'), { exact: true }).fill('Alex Rivera');
@@ -120,9 +130,13 @@ test('@smoke an account with some of the songs already: one sheet, no song twice
   expect(added.rows).toEqual(ORDER);
   expect(added.songs).toHaveLength(before.songs.length + titles.length - known.length);
 
+  // Others play in this band: Undo takes the setlist only, and says so first.
+  await expect(app.page.getByText(app.t('Undo removes only the setlist. The new songs stay in the repertoire.'))).toBeVisible();
   await button(app, 'Undo').click();
   await expect.poll(async () => (await onServer(app, band)).lists).toBe(0);
-  expect((await onServer(app, band)).songs.sort()).toEqual([...before.songs].sort());
+  expect((await onServer(app, band)).songs).toHaveLength(added.songs.length);
+  await expect(app.page.getByText(app.t('The new songs stay in the repertoire.')).first()).toBeVisible();
+  await button(app, 'Done').click();
 
   // Put off by the Undo: it waits in Songs & setlists; added again, its page opens.
   await app.page.reload();

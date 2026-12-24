@@ -51,8 +51,7 @@ import {
   getSong, getSongs, createSong, deleteSong, updateSong,
   getSetlists, getSetlist, createSetlist, deleteSetlist,
   replaceSetlistSongs, bulkCreateSongs, deleteSongs, songsThere,
-  getSongUsage, getUpcomingGigsForSetlists,
-} from '@/lib/services/songs';
+  getSongUsage, getUpcomingGigsForSetlists, updateSetlist } from '@/lib/services/songs';
 import { flushDeletes, scheduleDelete } from '@/lib/deferredDelete';
 import { showAppToast } from '@/lib/appToast';
 import { needsDeleteConfirm, setlistDeleteText, songDeleteText } from '@/lib/deleteImpact';
@@ -66,9 +65,9 @@ import { notifySetlistSaved } from '@/lib/services/setlistNotify';
 import { ScreenHeader, IconButton, SearchField, Card, Tag, BwSheet, ListRow } from '@/app/components/bw/Screen';
 import { ToPractiseRow } from '@/app/components/songs/ToPractiseRow';
 import { SiteSetlistCard } from '@/app/components/setlists/SiteSetlistSheet';
-import { SITE_MARK, SITE_SETLIST_EVENT } from '@/lib/siteSetlist';
+import { SITE_SETLIST_EVENT, siteAbout, siteAboutText } from '@/lib/siteSetlist';
 import { NewBadge, useNewBadge } from '@/app/components/onboarding/NewBadge';
-import { OptionsButton, OptionsSheet } from '@/app/components/bw/Sheets';
+import { ConfirmSheet, OptionsButton, OptionsSheet } from '@/app/components/bw/Sheets';
 import { LoadFailed } from '@/app/components/bw/LoadFailed';
 import { HubLayout, useHubShell, type HubTab } from '@/app/components/bw/HubLayout';
 import { PillButton, PillField, Selector, FormError } from '@/app/components/bw/Form';
@@ -1034,6 +1033,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
   /** A setlist from the website: what came with it, the only text of a setlist shown. */
   const [fromSite, setFromSite] = useState<{ id: string; about: string; notes: Map<string, string> } | null>(null);
   const [allAbout, setAllAbout] = useState(false);
+  const [removingAbout, setRemovingAbout] = useState(false);
 
   // A loaded setlist into the editor, in play order. A song played twice
   // (a reprise) stays twice.
@@ -1052,10 +1052,10 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
       })),
     };
     const about = (data as { description?: string | null }).description;
-    setFromSite(about?.startsWith(SITE_MARK)
+    setFromSite(siteAboutText(about, 0) !== null
       ? {
           id: setlistId,
-          about: about.slice(SITE_MARK.length).trim(),
+          about: about!,
           notes: new Map(ordered.flatMap((s) => {
             const note = (s as { notes?: string | null }).notes?.trim();
             return s.id && note ? [[s.id, note] as [string, string]] : [];
@@ -1536,6 +1536,20 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
   // Reading the setlist (everyone) or changing it (admins, after Edit): case 51.
   // One that couldn't be loaded has nothing to change yet: Try again first.
   const editMode = canEditThis && setlistEditing && !editorLoadFailed;
+  /** The website's lines under the title, as far as they still hold. */
+  const aboutText = fromSite && fromSite.id === editingSetlistId
+    ? siteAboutText(fromSite.about, editorBlocks.filter((b) => b.songs.length).length)
+    : '';
+  const removeAbout = async () => {
+    const id = fromSite?.id;
+    setRemovingAbout(false);
+    if (!id) return;
+    // The mark stays: the songs' notes are still the website's.
+    const about = siteAbout(0, [], []);
+    const { error } = await updateSetlist(id, { description: about });
+    if (error) setEditorError(errorText(error, t('Could not save the setlist')));
+    else setFromSite((was) => (was?.id === id ? { ...was, about } : was));
+  };
   /** Practice setlist (case 51): its songs in order in the reader, the next one starting by itself (52). */
   const practiceSetlist = () => {
     if (!editorSongs.length) return;
@@ -2276,16 +2290,31 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                       />
                     )}
 
-                    {fromSite?.id === editingSetlistId && fromSite.about && !editorLoadFailed && (
+                    {aboutText && !editorLoadFailed && (
                       <div className="flex flex-col items-start gap-1" data-testid="setlist-about">
                         <p className={cn('bw-body-sm text-muted-foreground whitespace-pre-line [overflow-wrap:anywhere]', !allAbout && 'line-clamp-3')}>
-                          {fromSite.about}
+                          {aboutText}
                         </p>
-                        {(fromSite.about.split('\n').length > 3 || fromSite.about.length > 140) && (
-                          <button type="button" aria-expanded={allAbout} className="min-h-11 bw-label-sm text-muted-foreground" onClick={() => setAllAbout((v) => !v)}>
-                            {allAbout ? t('Show less') : t('Show all')}
-                          </button>
-                        )}
+                        <div className="flex flex-wrap gap-4">
+                          {(aboutText.split('\n').length > 3 || aboutText.length > 140) && (
+                            <button type="button" aria-expanded={allAbout} className="min-h-11 bw-label-sm text-muted-foreground" onClick={() => setAllAbout((v) => !v)}>
+                              {allAbout ? t('Show less') : t('Show all')}
+                            </button>
+                          )}
+                          {editMode && (
+                            <button type="button" className="min-h-11 bw-label-sm text-muted-foreground" onClick={() => setRemovingAbout(true)}>
+                              {t('Remove')}
+                            </button>
+                          )}
+                        </div>
+                        <ConfirmSheet
+                          open={removingAbout}
+                          title={t('Remove these lines?')}
+                          body={t('They are removed for everyone in the band. Songs and their notes don’t change.')}
+                          confirmLabel={t('Remove')}
+                          onConfirm={() => void removeAbout()}
+                          onCancel={() => setRemovingAbout(false)}
+                        />
                       </div>
                     )}
 

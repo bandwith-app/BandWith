@@ -8008,6 +8008,14 @@ const dict: Dictionary = {
   "The setlist was removed.": "La setlist a été retirée.",
   "We couldn’t check what’s in use, so nothing was removed. Try again.": "Impossible de vérifier ce qui est utilisé, donc rien n’a été retiré. Réessaie.",
   "{count} min break": "pause de {count} min",
+  "Add to another band": "Ajouter à un autre groupe",
+  "Remove these lines?": "Retirer ces lignes ?",
+  "They are removed for everyone in the band. Songs and their notes don’t change.": "Elles sont retirées pour tout le groupe. Les morceaux et leurs notes ne changent pas.",
+  "The new songs stay in the repertoire.": "Les nouveaux morceaux restent dans le répertoire.",
+  "Undo removes only the setlist. The new songs stay in the repertoire.": "Annuler retire seulement la setlist. Les nouveaux morceaux restent dans le répertoire.",
+  "Undo removes the setlist and the new songs you haven’t used since.": "Annuler retire la setlist et les nouveaux morceaux que tu n’as pas utilisés depuis.",
+  "Undo removes the setlist.": "Annuler retire la setlist.",
+  "Restored songs go back to the archive.": "Les morceaux restaurés retournent dans les archives.",
 };
 
 export default dict;
