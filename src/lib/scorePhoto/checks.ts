@@ -53,7 +53,7 @@ export type DoubtReason =
   | 'missing'
   /** On a new page: which instrument this staff is for is a guess. */
   | 'line'
-  /** Neither reading was sure of this bar. One alone says so far too often (measured, Dec 2026). */
+  /** One of the readings was not sure of this bar. Both can make the same mistake, and then this is all there is to go by (measured, Dec 2026). */
   | 'unsure';
 
 export type ContextField = keyof Context;
@@ -396,8 +396,8 @@ export function checkPages(first: readonly PageReading[], second: readonly (Page
           add(p, i, ['missing'], null);
           continue;
         }
-        // Both can make the same mistake: when both had trouble with a bar it is looked at, equal or not.
-        if (!part.bars[i].sure && !twin.bars[j].sure) add(p, i, ['unsure'], null);
+        // Both can make the same mistake: when one had trouble with a bar it is looked at, equal or not.
+        if (!part.bars[i].sure || !twin.bars[j].sure) add(p, i, ['unsure'], null);
         const { reasons: diff, turns } = differences(part, i, twin, j, p === 0);
         if (!diff.length) continue;
         const mine = part.bars[i];

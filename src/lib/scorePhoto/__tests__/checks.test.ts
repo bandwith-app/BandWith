@@ -149,11 +149,11 @@ it('reads chord symbols', () => {
 describe('a bar a reading was not sure of', () => {
   const twice = (first: boolean, second: boolean) =>
     checkPages([plain([bar(Q4), bar('G5:w', { sure: first })])], [plain([bar(Q4), bar('G5:w', { sure: second })])]).doubts.map((d) => [d.bar, d.reasons]);
-  it('is let through when the other reading was sure and found the same', () => {
-    expect(twice(false, true)).toEqual([]);
-    expect(twice(true, false)).toEqual([]);
+  // Dec 24: both readings had the same wrong notes in a bar, and one of them had said it wasn't sure.
+  it('is asked about when one of them says so, also when both found the same', () => {
+    for (const [first, second] of [[false, true], [true, false], [false, false]]) expect(twice(first, second)).toEqual([[1, ['unsure']]]);
+    expect(twice(true, true)).toEqual([]);
   });
-  it('is asked about when neither was sure, equal or not', () => expect(twice(false, false)).toEqual([[1, ['unsure']]]));
 });
 
 describe('low trombone notes', () => {
