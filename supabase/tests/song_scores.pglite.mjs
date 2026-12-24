@@ -1,0 +1,124 @@
+// Migration 320 (owner, Dec 24): digital scores, a part for each player.
+//
+//   cd <dir with @electric-sql/pglite@0.5.15> && node song_scores.pglite.mjs <repo> [320-file]
+import { PGlite } from '@electric-sql/pglite';
+import { readFileSync } from 'node:fs';
+
+const REPO = process.argv[2];
+const MIG = process.argv[3] ?? `${REPO}/supabase/migrations/320_song_scores.sql`;
+const db = new PGlite();
+process.on('unhandledRejection', (e) => { console.log('ERROR', e.message); process.exit(2); });
+let fails = 0;
+const ok = (cond, msg) => { if (!cond) { fails++; console.log('FAIL', msg); } else console.log('ok  ', msg); };
+const id = (n) => `00000000-0000-0000-0000-${String(n).padStart(12, '0')}`;
+const [BAND, OTHER, ADMIN, SAM, LENA, LEFT, OUTSIDER, SONG, THEIRS] = [1, 2, 3, 4, 5, 6, 7, 8, 9].map(id);
+
+await db.exec(`
+CREATE ROLE anon; CREATE ROLE authenticated;
+CREATE SCHEMA auth; CREATE SCHEMA storage;
+GRANT USAGE ON SCHEMA public, auth, storage TO authenticated, anon;
+CREATE TABLE auth.users (id uuid PRIMARY KEY);
+CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$
+  SELECT (nullif(current_setting('request.jwt.claims', true), '')::json ->> 'sub')::uuid $$;
+CREATE TABLE storage.buckets (id text PRIMARY KEY, name text, public boolean, file_size_limit bigint, allowed_mime_types text[]);
+CREATE TABLE storage.objects (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), bucket_id text, name text, UNIQUE (bucket_id, name));
+ALTER TABLE storage.objects ENABLE ROW LEVEL SECURITY;
+GRANT SELECT, INSERT, UPDATE, DELETE ON storage.objects TO authenticated, anon;
+CREATE TABLE public.bands (id uuid PRIMARY KEY);
+CREATE TABLE public.songs (id uuid PRIMARY KEY, band_id uuid REFERENCES public.bands(id) ON DELETE CASCADE);
+CREATE TABLE public.band_members (band_id uuid, user_id uuid, role text);
+CREATE FUNCTION public.bw_is_band_member(p_band_id uuid, p_user_id uuid DEFAULT auth.uid()) RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER AS $$
+  SELECT EXISTS (SELECT 1 FROM public.band_members m WHERE m.band_id = p_band_id AND m.user_id = p_user_id) $$;
+CREATE FUNCTION public.bw_is_band_admin(p_band_id uuid, p_user_id uuid DEFAULT auth.uid()) RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER AS $$
+  SELECT EXISTS (SELECT 1 FROM public.band_members m WHERE m.band_id = p_band_id AND m.user_id = p_user_id AND m.role = 'admin') $$;
+INSERT INTO auth.users SELECT unnest(ARRAY['${ADMIN}','${SAM}','${LENA}','${LEFT}','${OUTSIDER}']::uuid[]);
+INSERT INTO public.bands VALUES ('${BAND}'), ('${OTHER}');
+INSERT INTO public.songs VALUES ('${SONG}','${BAND}'), ('${THEIRS}','${OTHER}');
+INSERT INTO public.band_members VALUES ('${BAND}','${ADMIN}','admin'), ('${BAND}','${SAM}','member'), ('${BAND}','${LENA}','member'), ('${OTHER}','${OUTSIDER}','admin');
+`);
+const mig = readFileSync(MIG, 'utf8');
+await db.exec(mig);
+await db.exec(mig); // twice: safe to run again
+
+/** One statement as a signed-in person (null: signed out): its rows, or the error's code. */
+const as = async (who, sql) => {
+  await db.exec(`BEGIN; SET LOCAL ROLE ${who ? 'authenticated' : 'anon'}; SELECT set_config('request.jwt.claims', '${who ? JSON.stringify({ sub: who }) : ''}', true);`);
+  try {
+    const r = await db.query(sql);
+    await db.exec('COMMIT');
+    return r.affectedRows && !r.rows.length ? r.affectedRows : r.rows;
+  } catch (e) {
+    await db.exec('ROLLBACK');
+    return e.code ?? e.message;
+  }
+};
+const one = (r) => (Array.isArray(r) ? Object.values(r[0] ?? {})[0] : r);
+const file = (name, band = BAND, song = SONG) => `${band}/${song}/${name}.mxl`;
+const upload = (who, path) => as(who, `INSERT INTO storage.objects (bucket_id, name) VALUES ('song-scores', '${path}')`);
+const objects = async () => (await db.query(`SELECT name FROM storage.objects ORDER BY name`)).rows.map((r) => r.name);
+const PARTS = JSON.stringify([{ id: 'P1', name: 'Trumpet 1' }, { id: 'P2', name: 'Bass' }]);
+const save = (who, path, { song = SONG, parts = PARTS, players = null, source = 'file' } = {}) =>
+  as(who, `SELECT public.bw_save_score('${song}', '${path}', 'tune.mxl', '${parts}'::jsonb, '{"measures":[0]}'::jsonb, '${source}', ${players ? `'${JSON.stringify(players)}'::jsonb` : 'NULL'})`);
+const players = async () => (await db.query(`SELECT user_id, part_id FROM song_score_players ORDER BY user_id`)).rows.map((r) => `${r.user_id.slice(-1)}:${r.part_id}`).join(' ');
+
+// Files
+ok((await upload(ADMIN, file('a'))) === 1, 'an admin uploads a score');
+ok((await upload(SAM, file('m'))) === '42501', 'a member does not');
+ok((await upload(OUTSIDER, file('o'))) === '42501', "another band's admin does not");
+ok((await upload(null, file('n'))) === '42501', 'nor someone signed out');
+ok((await upload(ADMIN, `${BAND}/loose.mxl`)) === '42501', 'a file outside a song folder is refused');
+ok((await upload(ADMIN, 'nonsense/x/y.mxl')) === '42501', 'a folder that is no band is refused, without an error of its own');
+ok((await as(SAM, `SELECT name FROM storage.objects`)).length === 1, 'a member reads the file');
+ok((await as(OUTSIDER, `SELECT name FROM storage.objects`)).length === 0, 'another band does not');
+
+// Saving
+ok((await save(SAM, file('a'))) === '42501', 'a member cannot save a score');
+ok((await save(OUTSIDER, file('a'))) === '42501', "another band's admin cannot either");
+ok((await save(ADMIN, file('missing'))) === '22023', 'a file that is not there is refused');
+ok((await save(ADMIN, file('a'), { song: THEIRS })) === '42501', "nor a score on another band's song");
+await db.query(`INSERT INTO storage.objects (bucket_id, name) VALUES ('song-scores', '${file('t', OTHER, THEIRS)}')`);
+ok((await save(ADMIN, file('t', OTHER, THEIRS))) === '22023', "another band's file is refused");
+ok((await save(ADMIN, file('a'), { source: 'fax' })) === '23514', 'an unknown source is refused');
+ok(one(await save(ADMIN, file('a'), { players: { P1: [SAM], P2: [LENA, ADMIN] } }))?.unused === null, 'an admin saves it, with its players');
+ok((await players()) === '3:P2 4:P1 5:P2', 'two people can share a part');
+ok((await as(SAM, `SELECT path FROM song_scores`)).length === 1 && (await as(SAM, `SELECT * FROM song_score_players`)).length === 3, 'members see the score and who plays what');
+ok((await as(OUTSIDER, `SELECT path FROM song_scores`)).length === 0 && (await as(OUTSIDER, `SELECT * FROM song_score_players`)).length === 0, 'another band sees neither');
+ok((await as(null, `SELECT path FROM song_scores`)) === '42501', 'signed out: no access');
+ok((await as(ADMIN, `UPDATE song_scores SET file_name = 'x'`)) === '42501', 'nobody writes the table directly');
+ok((await as(ADMIN, `SELECT public.bw_set_score_players('${SONG}', '{}'::jsonb)`)) === '42501', 'nor calls the inner function');
+
+// Giving out the parts
+const assign = (who, p) => as(who, `SELECT public.bw_assign_score_parts('${SONG}', '${JSON.stringify(p)}'::jsonb)`);
+ok((await assign(SAM, { P2: [SAM] })) === '42501', 'a member cannot give out the parts');
+ok((await assign(ADMIN, { P9: [SAM] })) === '22023', 'a part the score does not have is refused');
+ok((await assign(ADMIN, { P1: SAM })) === '22023', 'a wrong shape is refused');
+ok((await assign(ADMIN, [])) === '22023' && (await players()) === '3:P2 4:P1 5:P2', 'and what was there stays');
+await assign(ADMIN, { P1: [LEFT, LENA, 'nobody'], P2: [LENA] });
+ok((await players()) === '5:P1', 'who is not in the band is skipped, and nobody plays two parts');
+
+// A corrected file
+await assign(ADMIN, { P1: [SAM], P2: [LENA] });
+await upload(ADMIN, file('b'));
+ok(one(await save(ADMIN, file('b'), { parts: JSON.stringify([{ id: 'P1', name: 'Trumpet 1' }]) }))?.unused === file('a'), 'a new file answers with the old one');
+ok((await players()) === '4:P1', 'who plays a part it still has keeps it');
+const drop = (who, name) => as(who, `DELETE FROM storage.objects WHERE name = '${name}'`);
+await drop(ADMIN, file('b'));
+ok((await objects()).includes(file('b')), 'a file in use is not deleted');
+await drop(SAM, file('a'));
+ok((await objects()).includes(file('a')), 'nor by a member');
+await drop(ADMIN, file('a'));
+ok(!(await objects()).includes(file('a')), 'the old one is');
+
+// Removing
+ok((await as(SAM, `SELECT public.bw_remove_score('${SONG}')`)) === '42501', 'a member cannot remove it');
+ok(one(await as(ADMIN, `SELECT public.bw_remove_score('${SONG}')`))?.unused === file('b'), 'an admin can, and gets the file back');
+ok((await players()) === '', 'the players go with it');
+ok(one(await as(ADMIN, `SELECT public.bw_remove_score('${SONG}')`))?.unused === null, 'twice is fine');
+await save(ADMIN, file('b'), { players: { P1: [SAM] } });
+await db.query(`DELETE FROM songs WHERE id = '${SONG}'`);
+ok((await db.query(`SELECT 1 FROM song_scores`)).rows.length === 0, 'a deleted song takes its score along');
+await drop(ADMIN, file('b'));
+ok(!(await objects()).includes(file('b')), 'and its file can go');
+
+console.log(fails ? `\n${fails} FAILED` : '\nall passed');
+process.exit(fails ? 1 : 0);
