@@ -8,9 +8,10 @@
  * Whatever comes from a link or from storage goes through clean(): counts,
  * lengths, numbers and names are checked there and nowhere else.
  */
+import type { Say } from '../maker/about';
+import { arr, line, linkTo, num, ODD, pack, unpack } from '../maker/code';
 import { channelsForItem, deskGroup, freeSpot, insertChannels, CODE, PRESET_NAME } from '../stagePlotRules';
 
-export type Say = (english: string) => string;
 export const KINDS = ['player', 'wedge', 'iem', 'speaker', 'di', 'amp', 'riser', 'power'] as const;
 export type MakerKind = (typeof KINDS)[number];
 
@@ -188,11 +189,11 @@ export function fromTemplate(id: string, say: Say, metric: boolean, keep?: PlotS
   return s;
 }
 
+/** A starting point nobody has changed yet, whatever is written around the stage. */
+export const isExample = (s: PlotSheet, say: Say, metric: boolean) => TEMPLATES.some((t) => encode(fromTemplate(t.id, say, metric, s)) === encode(s));
+
 /* ── in a link, in this browser ── */
 
-// Control characters and the marks that turn text around: never part of a name.
-const ODD = /[\u0000-\u0009\u000b-\u001f\u007f-\u009f\u200b\u200e\u200f\u2028-\u202e\u2066-\u2069\ufeff]/g;
-const line = (v: unknown, max: number) => (typeof v === 'string' ? [...v.slice(0, max * 4).replace(ODD, '').replace(/\n/g, ' ')].slice(0, max).join('') : '');
 /** Notes: six lines at most, so they always fit on the page. What comes after the sixth joins it: nobody's words are dropped. */
 export const cleanNotes = (v: unknown) => {
   if (typeof v !== 'string') return '';
@@ -200,11 +201,8 @@ export const cleanNotes = (v: unknown) => {
   if (lines.length > top.length) top.push(lines.slice(top.length).filter((x, i) => !i || x).join(' '));
   return [...top.join('\n')].slice(0, MAX.notes).join('');
 };
-const num = (v: unknown, lo: number, hi: number, def: number) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : def);
-const arr = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
-
 /** A sheet as a short list: positions in thousandths, a channel's item by its place. */
-const pack = (s: PlotSheet) => [1, s.band, s.event, s.contact, s.notes, s.width, s.depth,
+const short = (s: PlotSheet) => [1, s.band, s.event, s.contact, s.notes, s.width, s.depth,
   s.items.map((i) => [KINDS.indexOf(i.kind), i.key, i.label, Math.round(i.x * 1000), Math.round(i.y * 1000), i.rot, (i.lead ? 1 : 0) + (i.sings ? 2 : 0), ...(i.kind === 'wedge' || i.kind === 'iem' ? [i.who ?? '', i.wants ?? ''] : [])]),
   s.inputs.map((c) => [c.source, c.mic, s.items.findIndex((i) => i.id === c.itemId), c.group])];
 
@@ -232,19 +230,9 @@ export function clean(v: unknown): PlotSheet | null {
   return { band: line(v[1], MAX.line), event: line(v[2], MAX.line), contact: line(v[3], MAX.line), notes: cleanNotes(v[4]), width: Math.round(num(v[5], SIZE.min, SIZE.max, 732)), depth: Math.round(num(v[6], SIZE.min, SIZE.max, 488)), items, inputs };
 }
 
-export function encode(s: PlotSheet): string {
-  let bin = '';
-  for (const b of new TextEncoder().encode(JSON.stringify(pack(s)))) bin += String.fromCharCode(b);
-  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-}
-export function decode(code: unknown): PlotSheet | null {
-  if (typeof code !== 'string' || !code || code.length > MAX.code || !/^[\w-]+$/.test(code)) return null;
-  try {
-    const bin = atob(code.replace(/-/g, '+').replace(/_/g, '/'));
-    return clean(JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(Uint8Array.from(bin, (c) => c.charCodeAt(0)))));
-  } catch { return null; }
-}
-/** "#plot=…" is the plot itself. A browser never sends what follows a # to the server; the first script of stage-plot-maker/index.html takes it off the address before anything else runs. */
+export const encode = (s: PlotSheet) => pack(short(s));
+export const decode = (code: unknown): PlotSheet | null => clean(unpack(code, MAX.code));
+/** "#plot=…" is the plot itself. A browser never sends what follows a # to the server; the page's first script (content/render.ts, own-link) takes it off the address before anything else runs. */
 export const HASH = '#plot=';
-export const linkOf = (page: string, s: PlotSheet) => page.replace(/[?#].*$/, '') + HASH + encode(s);
+export const linkOf = (page: string, s: PlotSheet) => linkTo(page, HASH, encode(s));
 export const fromHash = (hash: unknown) => (typeof hash === 'string' && hash.startsWith(HASH) ? decode(hash.slice(HASH.length)) : null);

@@ -52,7 +52,21 @@ export const PLANS_START = '2027-01-01';
 /** The day the pages that answer a search went online. */
 export const GUIDES_PUBLISHED = '2026-12-23';
 /** The ones that came after the first five. */
-export const PUBLISHED: Record<string, string> = { 'stage-plot-maker/index.html': '2026-12-24' };
+/** The day the pages of this round go online: change it here. */
+export const ROUND_PUBLISHED = '2026-12-24';
+export const PUBLISHED: Record<string, string> = {
+  'stage-plot-maker/index.html': '2026-12-24',
+  ...Object.fromEntries(['setlist-maker', 'templates', 'templates/tech-rider', 'templates/band-contract', 'templates/band-invoice', 'guides/how-to-start-a-band', 'compare/onsong', 'bring-your-band'].map((p) => [`${p}/index.html`, ROUND_PUBLISHED])),
+};
+/** The pages that are a free tool, with its name. */
+export const TOOLS: Record<string, { name: string; category: string }> = {
+  'stage-plot-maker/index.html': { name: 'Stage plot maker', category: 'MusicApplication' }, 'setlist-maker/index.html': { name: 'Setlist maker', category: 'MusicApplication' },
+  'templates/tech-rider/index.html': { name: 'Tech rider template', category: 'MusicApplication' },
+  'templates/band-contract/index.html': { name: 'Band contract template', category: 'BusinessApplication' }, 'templates/band-invoice/index.html': { name: 'Band invoice template', category: 'BusinessApplication' },
+};
+
+/** The pages that are a service we do, with its name. */
+const SERVICES: Record<string, string> = { 'bring-your-band/index.html': 'We type your song list' };
 
 /** The pages whose Q&A carries FAQPage markup (every question marked up on one URL only). */
 /** The film on Home (videos/film/one-gig.mp4, 3:04; the same v7 cut went up on YouTube on 12-14). */
@@ -191,7 +205,7 @@ export function applySeo(doc: Document, enRel: string, lang: Lang, tr: (s: strin
     });
   }
   // The pages that answer a search: who wrote them and when.
-  if (GUIDE_FILES[enRel]) {
+  if (GUIDE_FILES[enRel] && !SERVICES[enRel]) {
     if (shown.length) throw new Error(`${enRel}: one main entity per page, the article or the questions`);
     page.mainEntity = { '@id': `${url}#article` };
     nodes.push({
@@ -199,13 +213,21 @@ export function applySeo(doc: Document, enRel: string, lang: Lang, tr: (s: strin
       description, inLanguage: lang, image, datePublished: PUBLISHED[enRel] ?? GUIDES_PUBLISHED, dateModified: gitLastmod(enRel, lang),
       author: { '@id': ORG }, publisher: { '@id': ORG }, mainEntityOfPage: { '@id': `${url}#webpage` },
       ...(enRel === 'compare/index.html' ? { mainEntity: { '@id': `${url}#apps` } } : {}),
-      ...(enRel === 'stage-plot-maker/index.html' ? { mainEntity: { '@id': `${url}#tool` } } : {}),
+      ...(TOOLS[enRel] ? { mainEntity: { '@id': `${url}#tool` } } : {}),
+    });
+  }
+  // A thing we do for bands, free: a Service, not an article.
+  if (SERVICES[enRel]) {
+    page.mainEntity = { '@id': `${url}#service` };
+    nodes.push({
+      '@type': 'Service', '@id': `${url}#service`, name: tr(SERVICES[enRel]), url, description, provider: { '@id': ORG }, isRelatedTo: { '@id': APP },
+      offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
     });
   }
   // The free tool of the page: what it is, that it runs in the browser and costs nothing.
-  if (enRel === 'stage-plot-maker/index.html') {
+  if (TOOLS[enRel]) {
     nodes.push({
-      '@type': 'WebApplication', '@id': `${url}#tool`, name: tr('Stage plot maker'), url, description, inLanguage: lang, applicationCategory: 'MusicApplication',
+      '@type': 'WebApplication', '@id': `${url}#tool`, name: tr(TOOLS[enRel].name), url, description, inLanguage: lang, applicationCategory: TOOLS[enRel].category,
       operatingSystem: 'Any', browserRequirements: 'Requires JavaScript', isAccessibleForFree: true, offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' }, publisher: { '@id': ORG },
     });
   }
@@ -263,7 +285,10 @@ function paidOffers(url: string) {
 const PAGE_NAMES: Record<string, string> = { 'app/index.html': 'The app', 'community/index.html': 'Community', 'agencies/index.html': 'Agencies', 'get/index.html': 'Get the app', 'faq/index.html': 'Questions & answers', 'pricing/index.html': 'Pricing',
   // The pages that answer a search (content/guides/).
   'band-management-app/index.html': 'Band management app', 'compare/index.html': 'Compare apps', 'compare/bandhelper/index.html': 'BandWith vs BandHelper',
-  'guides/split-band-pay/index.html': 'How to split band pay', 'guides/how-many-songs-in-a-setlist/index.html': 'How many songs in a setlist', 'stage-plot-maker/index.html': 'Stage plot maker' };
+  'guides/split-band-pay/index.html': 'How to split band pay', 'guides/how-many-songs-in-a-setlist/index.html': 'How many songs in a setlist',
+  'templates/index.html': 'Free templates',
+  'guides/how-to-start-a-band/index.html': 'How to start a band', 'compare/onsong/index.html': 'An alternative to OnSong', 'bring-your-band/index.html': 'Bring your band',
+  ...Object.fromEntries(Object.entries(TOOLS).map(([page, t]) => [page, t.name])) };
 
 /** The second breadcrumb step: the channel's name, or the page's short name (Get, FAQ). Home has none. */
 function crumbName(enRel: string, title: string, tr: (s: string) => string): string | null {
@@ -289,6 +314,10 @@ const GUIDE_FILES: Record<string, string[]> = {
   'band-management-app/index.html': ['bandManagementApp'], 'compare/index.html': ['compare', 'compareData'], 'compare/bandhelper/index.html': ['compareBandhelper'],
   'guides/split-band-pay/index.html': ['splitBandPay'], 'guides/how-many-songs-in-a-setlist/index.html': ['songsInASetlist'],
   'stage-plot-maker/index.html': ['stagePlotMaker'],
+  'setlist-maker/index.html': ['setlistMaker'],
+  'templates/index.html': ['templates'], 'templates/tech-rider/index.html': ['techRider', 'templateParts'], 'templates/band-contract/index.html': ['bandContract', 'templateParts'], 'templates/band-invoice/index.html': ['bandInvoice', 'templateParts'],
+  'guides/how-to-start-a-band/index.html': ['startABand', 'startABandList'], 'compare/onsong/index.html': ['compareOnsong'],
+  'bring-your-band/index.html': ['bringYourBand', 'templateParts'],
 };
 
 /** The last commit that touched a page's sources (YYYY-MM-DD), or today outside git. */

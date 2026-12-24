@@ -11,9 +11,24 @@ export const APP_URL = 'https://app.bandwith.fun';
  * along in the address (src/lib/authCallback.ts). A new spot goes in this list
  * first: test/conversion.test.ts refuses any other value on a page.
  */
-export const SIGNUP_SPOTS = ['site-hero', 'site-nav', 'site-menu', 'site-get-web', 'site-get-ios', 'site-footer', 'site-poll', 'site-pricing'] as const;
+export const SIGNUP_SPOTS = ['site-hero', 'site-nav', 'site-menu', 'site-get-web', 'site-get-ios', 'site-footer', 'site-poll', 'site-pricing',
+  'tool-setlist', 'tool-stage-plot', 'tool-rider', 'tool-contract', 'tool-invoice', 'tool-setlist-link', 'tool-stage-plot-link'] as const;
 export type SignupSpot = (typeof SIGNUP_SPOTS)[number];
 export const signupUrl = (spot: SignupSpot) => `${APP_URL}/?start=signup&src=${spot}`;
+
+/** The free tools that lead to the app after a file or a copy, and over a sheet opened from a link (ui/maker/invite.ts). */
+export type ToolSpot = Extract<SignupSpot, `tool-${string}`>;
+export type Tool = 'setlist' | 'stage-plot' | 'rider' | 'contract' | 'invoice';
+
+/**
+ * Can the app take a setlist along at sign-up? OFF until the app that reads it
+ * is out. On, the setlist maker's card and strip say "Bring this setlist with
+ * you", and their button opens
+ *   https://app.bandwith.fun/?start=signup&src=tool-setlist#setlist=<code>
+ * with the code of a shared link (ui/setlistMaker/model.ts, encode), written at
+ * the click from the list as it is then. Off, no page says it.
+ */
+export const SETLIST_HANDOFF_LIVE: boolean = false;
 
 /** "Try it first, no account": the Live demo, landing on "You lead. They follow." with the demo under it (content/pageRender.ts, id="try"). */
 export const STAGE_DEMO_URL = '/features/stage/#try';

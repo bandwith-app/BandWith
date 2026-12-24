@@ -59,4 +59,4 @@ export const stagePlotMaker = () => hero({
   sheet('b', 'send', 'How to send it', '', steps(SEND)) +
   sheet('k', 'app', 'Or keep it with the gig', '', `<div class="gtx"><p class="big">In BandWith the stage plot sits on the gig, next to the times and the setlist.</p><p>The input list and who brings what are there too. You send the venue one link: they open it without an account, and they never see the client or a fee. When something changes, share the new version and the same page shows it.</p><p><a class="allq" href="/features/stage-plot-rider/">See the rider in the app<i data-i="right"></i></a> <a class="allq" href="/pricing/">What’s free<i data-i="right"></i></a></p></div>`) +
   questions(QA) +
-  nextPage('/guides/how-many-songs-in-a-setlist/', 'How many songs in a setlist', 'A table from 30 minutes to four hours, and a calculator.');
+  nextPage('/setlist-maker/', 'Setlist maker', 'Paste your songs, put them in order, print a page for the stage floor.');

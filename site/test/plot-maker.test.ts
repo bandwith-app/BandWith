@@ -11,10 +11,11 @@ import { finalizePage } from '../tools/i18n';
 import { initPlotMaker } from '../src/ui/plotMaker';
 import { initInAppBar } from '../src/ui/inAppBar';
 import { inAppBar } from '../src/content/render';
-import { makerHtml } from '../src/ui/plotMaker/view';
+import { makerHtml, stageHtml } from '../src/ui/plotMaker/view';
 import * as M from '../src/ui/plotMaker/model';
-import { fileName, fit, sheetPage, widthOf, wrap, type Op } from '../src/ui/plotMaker/sheet';
-import { picturePdf, wordsPdf, writable } from '../src/ui/plotMaker/pdf';
+import { fileName, sheetPage } from '../src/ui/plotMaker/sheet';
+import { fit, widthOf, wrap, type Op } from '../src/ui/maker/paper';
+import { picturePdf, wordsPdf, writable } from '../src/ui/maker/pdf';
 import { drop, keep, kept, open, ROOM, SHARED, SHELF, type Box } from '../src/ui/plotMaker/shelf';
 import { makeTranslator } from '../src/i18n/translate';
 import { SAME } from '../src/i18n/same';
@@ -443,6 +444,68 @@ describe('in the page', () => {
     expect(M.fromHash(new URL(decodeURIComponent(/fallback_url=([^;]+)/.exec(to)![1])).hash)?.band).toBe('Velvet Static');
     expect(document.documentElement.outerHTML).not.toContain('#plot=');
     expect(location.href).not.toContain('plot=');
+  });
+  it('a starting point never takes the place of a plot you worked on; Undo takes the new one off again', () => {
+    const store = { get: (k: string) => localStorage.getItem(k), set: () => false }, on = () => kept(store).map((k) => M.decode(k.code)!.items.length).sort();
+    const p = start();
+    p.click('[data-add=keys]');
+    const n = p.root.querySelectorAll('.pmk').length;
+    p.click('[data-t=blank]');
+    expect(p.$('[data-say]').textContent).toMatch(/is kept in Your plots here/);
+    vi.runAllTimers();
+    expect(on()).toEqual([0, n]);
+    p.click('[data-undo]'); vi.runAllTimers();
+    expect([on(), p.names().includes('Keys')]).toEqual([[n], true]);
+  });
+  it('looking at the starting points leaves no trail', () => {
+    const p = start();
+    p.type('[data-f=band]', 'Mine'); vi.runAllTimers();
+    for (const t of M.TEMPLATES) { p.click(`[data-t=${t.id}]`); vi.runAllTimers(); }
+    expect(bands()).toEqual(['Mine']);
+  });
+  it('with nowhere to save it, a plot goes away only when you ask twice', () => {
+    for (let i = 0; i < ROOM; i++) keep({ get: (k) => localStorage.getItem(k), set: (k, v) => { localStorage.setItem(k, v); return true; } }, `k${i}`, M.encode({ ...rock(), band: `Kept ${i}` }), i);
+    const p = start();
+    p.click('[data-new]'); p.click('[data-add=keys]'); vi.runAllTimers();
+    p.click('[data-t=blank]');
+    expect([p.names().includes('Keys'), p.$('[data-say]').textContent]).toEqual([true, 'This plot isn’t saved here. Copy the link or download the PDF to keep it, or tap again to go on.']);
+    p.click('[data-t=blank]');
+    expect(p.names()).toEqual([]);
+    expect(bands()).toHaveLength(ROOM);
+  });
+  it('a screen reader hears the names as they were written, in every language', () => {
+    for (const [lang, dict] of [['it', IT], ['es', ES]] as const) {
+      const tr = makeTranslator(lang, dict, SAME), say: M.Say = (x) => tr.text(x) ?? x, s = rock();
+      for (const name of ['Drums', 'Notes', 'Audience', '$& {x}']) {
+        const box = document.createElement('div');
+        box.innerHTML = stageHtml({ ...s, items: s.items.map((i) => ({ ...i, label: name })) }, say);
+        for (const b of box.querySelectorAll('.pmk')) expect(b.getAttribute('aria-label'), lang).toMatch(new RegExp(`^${name.replace(/[\\^$.*+?()[\]{}|]/g, '\\$&')}(?: \\d)?\\. `));
+      }
+    }
+  });
+  it('a link opened over a plot that isn’t saved says where that plot is; over a saved one it says nothing old', () => {
+    for (let i = 0; i < ROOM; i++) keep({ get: (k) => localStorage.getItem(k), set: (k, v) => { localStorage.setItem(k, v); return true; } }, `k${i}`, M.encode({ ...rock(), band: `Kept ${i}` }), i);
+    const on = vi.spyOn(globalThis, 'addEventListener'), p = start(), arrive = on.mock.calls.filter(([k]) => k === 'bw-plot').at(-1)![1] as () => void;
+    on.mockRestore();
+    const come = () => { (window as { __bwPlot?: string }).__bwPlot = link({ ...rock(), band: 'Theirs' }); arrive(); };
+    p.click('[data-new]'); p.click('[data-add=keys]'); vi.runAllTimers();
+    expect(p.$('[data-say]').textContent).toMatch(/isn’t saved/);
+    come();
+    expect(p.$('[data-say]').textContent).toBe('The plot you had wasn’t saved here. Undo brings it back.');
+    p.click('[data-undo]'); expect(p.names()).toContain('Keys');
+    p.click('[data-t=blank]'); p.click('[data-t=blank]'); vi.runAllTimers(); come();
+    expect(p.$('[data-say]').textContent).toBe('');
+  });
+  it('a new depth, and Tab: what the keyboard is going to is still there', () => {
+    const p = start();
+    p.root.querySelectorAll<HTMLElement>('.pmk')[1].click();
+    const next = p.$('[data-name]'), f = p.$('[data-dim=depth]') as HTMLInputElement;
+    f.focus(); f.value = '18'; f.blur(); // a browser says "change" when the field has already let go, before the next one has it
+    f.dispatchEvent(new Event('change', { bubbles: true }));
+    expect(p.$('[data-name]')).toBe(next);
+    next.focus(); vi.runAllTimers();
+    expect([document.activeElement, f.value]).toEqual([p.$('[data-name]'), '18']);
+    expect(p.$('[data-stage]').style.getPropertyValue('--r')).toBe(String(24 / 18));
   });
   it('deleting asks twice, and only then', () => {
     const p = start();

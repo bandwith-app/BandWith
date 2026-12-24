@@ -54,9 +54,9 @@ export const songsInASetlist = () => hero({
 }) +
   sheet('b', 'table', 'The short answer', 'Breaks are 15 minutes and they’re already taken out.', answer) +
   sheet('l', 'sum', 'How we count', '', sum) +
-  sheet('k', 'calculator', 'Count yours', '', calc) +
+  sheet('k', 'calculator', 'Count yours', '', `${calc}<p class="gmore"><a class="allq" href="/setlist-maker/">Now write it: free setlist maker<i data-i="right"></i></a></p>`) +
   sheet('c', 'nights', 'Three nights in New York', 'Sets drawn to scale, with the songs in each one.', nights) +
   sheet('b', 'spare', 'Songs to keep spare', 'The set you wrote is never quite the set you play.', spare) +
-  sheet('c', 'app', 'Let the setlist do the adding', '', `<div class="gtx"><p class="big">In BandWith every song has its length, so each set shows its total while you build it.</p><p>Drag a song in or out and the minutes change. On the night, Live keeps every phone on the same song.</p><p><a class="allq" href="/features/songs/">How setlists work<i data-i="right"></i></a> <a class="allq" href="/features/stage/">How Live works<i data-i="right"></i></a></p></div>`) +
+  sheet('c', 'app', 'Let the setlist do the adding', '', `<div class="gtx"><p class="big">In BandWith every song has its length, so each set shows its total while you build it.</p><p>Drag a song in or out and the minutes change. On the night, Live keeps every phone on the same song.</p><p><a class="allq" href="/features/songs/">How setlists work<i data-i="right"></i></a> <a class="allq" href="/features/stage/">How Live works<i data-i="right"></i></a> <a class="allq" href="/bring-your-band/">Send us your list and we’ll type it, free<i data-i="right"></i></a></p></div>`) +
   questions(QA) +
   nextPage('/guides/split-band-pay/', 'How to split band pay', 'Four fair ways, one example worked out and a calculator.');

@@ -21,3 +21,5 @@
 .try:target{padding-top:calc(var(--nav-h,72px) + var(--iab-h,0px) + 10px)}.try:target h2{font-size:clamp(34px,min(7vw,7vh),96px)}.try:target .lead{margin-top:10px;font-size:16px;line-height:1.4}.try:target .old{margin-top:16px}
 /* only a few lines tall (the Duo's laptop pose shows its top half, 951×334; a phone on its side): heading and line share one row */
 @media(max-height:460px) and (min-width:560px){.try:target{padding-top:calc(var(--nav-h,72px) + var(--iab-h,0px) + 2px)}.try:target .in{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:28px;align-items:center}.try:target h2{font-size:clamp(22px,8vh,34px)}.try:target .lead{margin:0;max-width:46em;font-size:13px;line-height:1.35}.try:target .old{grid-column:1/-1;margin-top:8px}}
+/* two links side by side under the Academy list */
+#guide .allq{margin-right:22px}

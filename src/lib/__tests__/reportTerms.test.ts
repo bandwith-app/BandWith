@@ -16,7 +16,7 @@ describe('Terms: no tolerance for objectionable content or abusive people', () =
     // The app opens the Italian and Spanish pages too: the same bullets and the same date.
     for (const page of [privacy, privacyIt, privacyEs]) {
       expect(page).toMatch(/id="reports"/);
-      expect(page).toMatch(/23 (December|dicembre|de diciembre de) 2026/);
+      expect(page).toMatch(/24 (December|dicembre|de diciembre de) 2026/);
     }
     expect(privacyIt).toMatch(/Segnalazioni di contenuti o persone/);
     expect(privacyEs).toMatch(/Denuncias de contenido o de personas/);

@@ -7,9 +7,9 @@
  */
 // Demo year: 2027 (the hint's Saturday, Jan 16)
 import { ic } from '../../look/icons';
-import { calledOf, codeOf, GEAR, KINDS, MAX, mixes, mixNumber, MUSICIANS, RISER, TEMPLATES, type MakerKind, type PlotSheet, type PlotThing, type Say } from './model';
+import { about, esc, type Say } from '../maker/about';
+import { calledOf, codeOf, GEAR, KINDS, MAX, mixes, mixNumber, MUSICIANS, RISER, TEMPLATES, type MakerKind, type PlotSheet, type PlotThing } from './model';
 
-export const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const TURNS: MakerKind[] = KINDS.filter((k) => k !== 'player' && k !== 'iem');
 const isMix = (i: PlotThing) => i.kind === 'wedge' || i.kind === 'iem';
 
@@ -21,7 +21,7 @@ function mark(s: PlotSheet, i: PlotThing, say: Say, on: boolean) {
     : `<span class="pmk-s"${turn}></span>${i.kind === 'wedge' ? `<b>${n}</b>` : i.kind === 'di' ? '<b>DI</b>' : i.kind === 'power' ? '<b>AC</b>' : i.kind === 'amp' ? `<b>${esc(say('Amp'))}</b>` : ''}`;
   const caption = i.kind === 'riser' ? i.label || say('Riser') : i.label;
   const size = i.kind === 'riser' ? `;width:${((RISER / s.width) * 100).toFixed(2)}%` : '';
-  return `<button type="button" class="pmk pmk-${i.kind}${on ? ' on' : ''}" style="left:${(i.x * 100).toFixed(2)}%;top:${(i.y * 100).toFixed(2)}%${size}" data-id="${i.id}" data-k="m-${i.id}" aria-pressed="${on}" aria-label="${esc(say(`${n ? `${name} ${n}` : name}. Drag it, or use the arrow keys, to move it.`))}">${shape}${caption ? `<small>${esc(caption)}</small>` : ''}</button>`;
+  return `<button type="button" class="pmk pmk-${i.kind}${on ? ' on' : ''}" style="left:${(i.x * 100).toFixed(2)}%;top:${(i.y * 100).toFixed(2)}%${size}" data-id="${i.id}" data-k="m-${i.id}" aria-pressed="${on}" aria-label="${esc(about(say, (it) => `${it}. Drag it, or use the arrow keys, to move it.`, n ? `${name} ${n}` : name))}">${shape}${caption ? `<small>${esc(caption)}</small>` : ''}</button>`;
 }
 /** Risers first: whoever stands on one is drawn over it. */
 export const stageHtml = (s: PlotSheet, say: Say, selected: string | null = null) =>
@@ -63,6 +63,7 @@ export const makerHtml = (s: PlotSheet, say: Say) => `<div class="pm" id="try-de
 <div class="pm-two"><label><span>${esc(say('Band'))}</span><input type="text" data-f="band" data-k="f-band" maxlength="${MAX.line}" autocomplete="off" placeholder="${esc(say('Your band’s name'))}"></label><label><span>${esc(say('Event or date'))}</span><input type="text" data-f="event" data-k="f-event" maxlength="${MAX.line}" autocomplete="off" placeholder="${esc(say('Sat, Jan 16 · Glenwood Manor'))}"></label></div>
 <div class="pm-stw"><div class="pm-st" data-stage style="--r:${(s.width / s.depth).toFixed(4)}" role="group" aria-label="${esc(say('The stage, seen from above. The audience is at the bottom.'))}">${stageHtml(s, say)}</div></div>
 <div class="pm-au"><b>${esc(say('Audience'))}</b><div><label>${esc(say('Width'))}<input type="text" inputmode="decimal" autocomplete="off" data-dim="width" data-k="d-w"></label><label>${esc(say('Depth'))}<input type="text" inputmode="decimal" autocomplete="off" data-dim="depth" data-k="d-d"></label><span>${esc(say('ft'))}</span></div></div>
+<div class="pm-next" data-next hidden></div>
 <div class="pm-pick" data-pick>${pickedHtml(s, say, null)}</div>
 <div class="pm-cs" role="group" aria-label="${esc(say('Add musicians'))}"><span>${esc(say('Add musicians'))}</span>${chips(MUSICIANS.map(([k, name]) => ({ attr: `data-add="${k}"`, name })), say)}</div>
 <div class="pm-cs" role="group" aria-label="${esc(say('Add gear'))}"><span>${esc(say('Add gear'))}</span>${chips(GEAR.map(([k, name]) => ({ attr: `data-gear="${k}"`, name })), say)}</div>
@@ -73,5 +74,5 @@ export const makerHtml = (s: PlotSheet, say: Say) => `<div class="pm" id="try-de
 <section class="pm-card"><h3>${esc(say('For the sound engineer'))}</h3><label><span>${esc(say('Contact'))}</span><input type="text" data-f="contact" data-k="f-contact" maxlength="${MAX.line}" autocomplete="off" placeholder="${esc(say('Name and phone'))}"></label><label><span>${esc(say('Notes'))}</span><textarea data-f="notes" data-k="f-notes" rows="3" maxlength="${MAX.notes}" placeholder="${esc(say('We bring our own mics. Sax changes to flute on two songs.'))}"></textarea></label></section>
 </div></div>
 <p class="vh" data-where role="status"></p>
-<div class="pm-dock"><p class="pm-say" data-say role="status"></p><div class="pm-bar"><button type="button" class="pm-b" data-undo disabled>${ic('undo')}<span>${esc(say('Undo'))}</span></button><button type="button" class="pm-b" data-png>${ic('down')}<span>PNG</span></button><button type="button" class="pm-b" data-link>${ic('link')}<span>${esc(say('Copy link'))}</span></button><button type="button" class="btn" data-pdf>${ic('down')}<span>${esc(say('Download PDF'))}</span></button></div></div>
+<div class="pm-dock"><div class="pm-bar"><button type="button" class="pm-b" data-undo disabled>${ic('undo')}<span>${esc(say('Undo'))}</span></button><button type="button" class="pm-b" data-png>${ic('down')}<span>PNG</span></button><button type="button" class="pm-b" data-link>${ic('link')}<span>${esc(say('Copy link'))}</span></button><button type="button" class="btn" data-pdf>${ic('down')}<span>${esc(say('Download PDF'))}</span></button></div><p class="pm-say" data-say role="status"></p></div>
 </div>`;

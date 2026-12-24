@@ -53,7 +53,8 @@ export function localizeHref(href: string, lang: Lang): string {
     return `/${lang}${href}`;
   }
   // The privacy policy has Italian and Spanish versions (the terms are English only).
-  if (href === 'https://app.bandwith.fun/legal/privacy.html') return `https://app.bandwith.fun/legal/privacy-${lang}.html`;
+  const policy = /^https:\/\/app\.bandwith\.fun\/legal\/privacy\.html(#[\w-]+)?$/.exec(href);
+  if (policy) return `https://app.bandwith.fun/legal/privacy-${lang}.html${policy[1] ?? ''}`;
   // The Academy's static pages: /academy/en/… → /academy/<lang>/… (the home, or one article).
   const academy = /^(https:\/\/app\.bandwith\.fun\/academy\/)(?:en\/)?((?:a\/[a-z0-9-]+\/)?)$/.exec(href);
   if (academy) return `${academy[1]}${lang}/${academy[2]}`;

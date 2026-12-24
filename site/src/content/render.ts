@@ -23,7 +23,15 @@ import { compare } from './guides/compare';
 import { compareBandhelper } from './guides/compareBandhelper';
 import { splitBandPay } from './guides/splitBandPay';
 import { songsInASetlist } from './guides/songsInASetlist';
+import { setlistMaker } from './guides/setlistMaker';
 import { stagePlotMaker } from './guides/stagePlotMaker';
+import { templates } from './guides/templates';
+import { techRider } from './guides/techRider';
+import { bandContract } from './guides/bandContract';
+import { bandInvoice } from './guides/bandInvoice';
+import { startABand } from './guides/startABand';
+import { compareOnsong } from './guides/compareOnsong';
+import { bringYourBand } from './guides/bringYourBand';
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const accentVar = (c: Channel) => `var(--${c.accent === 'rehearsal' ? 'rehearsal-ink' : c.accent})`;
@@ -193,6 +201,25 @@ export function inAppBar() {
   );
 }
 
+/**
+ * The first script of a free maker's page (<!--@own-link:plot-->): a shared sheet travels after the "#", and is taken
+ * off the address here, before anything else on the page (analytics included) can read it. ui/maker/desk.ts opens it.
+ */
+export const ownLink = (name = '') => `<script data-${name}-link>
+      (function () {
+        function take() {
+          if (location.hash.indexOf('#${name}=') !== 0) return;
+          window.__bw${name[0].toUpperCase()}${name.slice(1)} = location.hash;
+          history.replaceState(history.state, '', location.pathname + location.search);
+          dispatchEvent(new Event('bw-${name}'));
+        }
+        take();
+        // A link pasted over the open page: popstate comes first, and analytics listens to it.
+        addEventListener('popstate', take);
+        addEventListener('hashchange', take);
+      })();
+    </script>`;
+
 export const GENERATED: Record<string, (arg?: string) => string> = {
   page: (slug) => pageMain(slug ?? ''),
   'page-head': (slug) => pageHead(slug ?? ''),
@@ -242,4 +269,7 @@ export const GENERATED: Record<string, (arg?: string) => string> = {
   'split-band-pay': splitBandPay,
   'songs-in-a-setlist': songsInASetlist,
   'stage-plot-maker': stagePlotMaker,
+  templates, 'tech-rider': techRider, 'band-contract': bandContract, 'band-invoice': bandInvoice, 'start-a-band': startABand, 'compare-onsong': compareOnsong, 'bring-your-band': bringYourBand,
+  'setlist-maker': setlistMaker,
+  'own-link': ownLink,
 };

@@ -15,6 +15,8 @@ Sent by `site/src/core/track.ts`.
 | `demo_start` | First tap on a control of the page's "Try it" demo (`#try-demo`), once per page view | `demo_type` |
 | `demo_complete` | The demo reached its point, once per page view: a rehearsal date locked in, the leader moved the song and the band followed (Live) | `demo_type` |
 | `platform_click` | A click on a way into the app: the web sign-up, TestFlight or the Android APK | `platform`, `link_spot` |
+| `tool_cta_show` | A free tool's way to the app was on the screen (`site/src/ui/maker/invite.ts`), once per page view and spot | `tool`, `spot` |
+| `tool_cta_click` | Its button was pressed. A `platform_click` goes too, with the link's `src` | `tool`, `spot` |
 
 Every event also carries:
 
@@ -30,7 +32,24 @@ Values:
 - `link_spot`: for the web sign-up the link's `src` (`site-hero`, `site-nav`,
   `site-menu`, `site-get-web`, `site-footer`, `site-poll`; the list is
   `SIGNUP_SPOTS` in `site/src/content/site.ts`); for TestFlight and the APK
-  the Get page's door (`ios`, `android`) or the nearest section id.
+  the Get page's door (`ios`, `android`) or the nearest section id. The free
+  tools have a `src` each: `tool-setlist`, `tool-stage-plot`, `tool-rider`,
+  `tool-contract`, `tool-invoice` (the card) and `tool-setlist-link`,
+  `tool-stage-plot-link` (the strip).
+- `tool`: `setlist`, `stage-plot`, `rider`, `contract`, `invoice`.
+- `spot`: `done`, the card under the sheet after a file or a copy, counted once
+  it can really be seen (its title and its two buttons between the header and
+  the bar, with nothing over them and no cookie question open); `bubble`, only for `tool_cta_show`, the button over the bar that
+  leads to the card when the card came off the screen; `link`, the strip over a
+  setlist or a stage plot opened from somebody else's link. Of the people with a
+  `bubble`, the ones who also have a `done` went to the card or scrolled to it.
+
+What is made in a free tool never reaches analytics. A shared link holds it
+after the `#`: the page's first script takes it off the address before gtag.js
+can read it (`ownLink`, `site/src/content/render.ts`), so `page_location` is the
+plain page. GA4's own outbound `click` event reads the address of the link
+pressed: no link on the page holds the code. With `SETLIST_HANDOFF_LIVE` on,
+the button adds it on the way out, after the click has been counted.
 
 ### One-time setup in GA4
 
@@ -44,6 +63,8 @@ Data display → Custom definitions → Create custom dimension, scope **Event**
 | Demo type | `demo_type` |
 | Platform | `platform` |
 | Link spot | `link_spot` |
+| Tool | `tool` |
+| Tool spot | `spot` |
 
 Then mark `platform_click` (and, if useful, `demo_complete`) as a key event.
 Registered dimensions only collect from the day they are created.

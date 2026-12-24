@@ -28,9 +28,9 @@ const walk = (d) => readdirSync(d).flatMap((f) => {
 });
 
 /** Only the logo stays in the header; the cards that come up (language, cookies, store) stay away. */
-const CARD_CSS = `.nav nav,.nav .btn,#burger,.lsg,.cns,.sb,.iab{display:none!important}.nav{transform:none!important}html{scrollbar-width:none}` +
-  // the maker's first screen is short, with the tool right under it: on its card, the headline and the pads alone
-  `[data-page=stage-plot-maker] .hero.fh{min-height:100vh!important}`;
+const CARD_CSS = `.nav nav,.nav .btn,#burger,.lsg,.cns,.sb,.iab,.gaddr button{display:none!important}.nav{transform:none!important}html{scrollbar-width:none}` +
+  // the makers' first screen is short, with the tool right under it: on their cards, the headline and the pads alone
+  `[data-tool] .hero.fh{min-height:100vh!important}`;
 
 const only = process.argv.slice(2);
 const pages = walk(DIST).filter((f) => !f.includes(`${path.sep}404`));

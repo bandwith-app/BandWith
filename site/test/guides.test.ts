@@ -14,9 +14,15 @@ import { makeTranslator } from '../src/i18n/translate';
 import { playing, songsIn, spares, split } from '../src/content/guides/math';
 import { APPS, CHECKED } from '../src/content/guides/compareData';
 import { FIGURES } from '../src/content/pricing';
+import * as plotNames from '../src/ui/plotMaker/shelf';
+import * as listNames from '../src/ui/setlistMaker/shelf';
+import { PAPERS } from '../src/ui/paper/view';
 import { RESULTS, initCalculators, parseAmount } from '../src/ui/guideCalc';
 
-const GUIDES = ['band-management-app/index.html', 'compare/index.html', 'compare/bandhelper/index.html', 'guides/split-band-pay/index.html', 'guides/how-many-songs-in-a-setlist/index.html', 'stage-plot-maker/index.html'];
+const GUIDES = ['band-management-app/index.html', 'compare/index.html', 'compare/bandhelper/index.html', 'guides/split-band-pay/index.html', 'guides/how-many-songs-in-a-setlist/index.html', 'stage-plot-maker/index.html', 'setlist-maker/index.html',
+  'templates/index.html', 'templates/tech-rider/index.html', 'templates/band-contract/index.html', 'templates/band-invoice/index.html', 'guides/how-to-start-a-band/index.html', 'compare/onsong/index.html', 'bring-your-band/index.html'];
+/** Not in the footer: the page that leads to each. */
+const FROM: Record<string, string> = { 'compare/bandhelper/index.html': 'compare/index.html', 'compare/onsong/index.html': 'compare/index.html', 'templates/tech-rider/index.html': 'templates/index.html', 'templates/band-contract/index.html': 'templates/index.html', 'templates/band-invoice/index.html': 'templates/index.html' };
 const page = (rel: string, lang: 'en' | 'it' | 'es' = 'en') => new JSDOM(finalizePage(englishPage(rel), rel, lang)).window.document;
 const text = (el: Element | null | undefined) => (el?.textContent ?? '').replace(/\s+/g, ' ').trim();
 
@@ -67,6 +73,30 @@ describe('one gig’s money', () => {
   it('every bar on the page adds up to its night', () => {
     const doc = page('guides/split-band-pay/index.html');
     for (const b of doc.querySelectorAll('#ways .gb')) expect([...b.querySelectorAll('b')].reduce((t, x) => t + Number(text(x).replace(/[$,]/g, '')), 0)).toBe(1980);
+  });
+});
+
+describe('the free tools', () => {
+  const TOOL_PAGES = ['stage-plot-maker', 'setlist-maker', 'templates/tech-rider', 'templates/band-contract', 'templates/band-invoice'];
+  it('a short first screen, and no 3D pads in it on a phone', () => {
+    for (const p of TOOL_PAGES) expect(page(`${p}/index.html`).body.hasAttribute('data-tool'), p).toBe(true);
+    expect(readFileSync('site/src/look/maker.css', 'utf8')).toContain('@media(max-aspect-ratio:19/20){[data-tool] .hero>#gl{display:none}}');
+    for (const f of ['stagePlotMaker', 'setlistMaker', 'template']) expect(readFileSync(`site/src/pages/${f}.ts`, 'utf8'), f).toContain("'../look/maker.css'");
+  });
+  it('what each one keeps in the browser has a name of its own', () => {
+    const names = [plotNames.SHELF, plotNames.SHARED, listNames.SHELF, listNames.SHARED, ...Object.keys(PAPERS).flatMap((id) => [`bw-paper-${id}`, `bw-paper-${id}-before`])];
+    expect(new Set(names).size).toBe(names.length);
+    expect(readFileSync('site/src/ui/paper/index.ts', 'utf8')).toContain('KEY = `bw-paper-${p.id}`, OLD = `${KEY}-before`');
+  });
+  it('one drawing of an icon: a tool never changes the one another page shows', () => {
+    const src = readFileSync('site/src/look/icons.ts', 'utf8'), named = [...src.matchAll(/^I\.([a-z]+) = /gm)].map((m) => m[1]);
+    expect(new Set(named).size).toBe(named.length);
+    for (const n of named) expect(src, n).not.toMatch(new RegExp(`[{,]\\s*${n}:`));
+  });
+  it('the setlist maker, the guides and the page that types the list lead to each other', () => {
+    const links = (rel: string) => [...page(rel).querySelectorAll('main a[href]')].map((a) => a.getAttribute('href'));
+    expect(links('setlist-maker/index.html')).toEqual(expect.arrayContaining(['/guides/how-many-songs-in-a-setlist/', '/guides/how-to-start-a-band/', '/bring-your-band/']));
+    for (const g of ['how-many-songs-in-a-setlist', 'how-to-start-a-band']) expect(links(`guides/${g}/index.html`), g).toEqual(expect.arrayContaining(['/setlist-maker/', '/bring-your-band/']));
   });
 });
 
@@ -160,10 +190,10 @@ describe('every page that answers a search', () => {
       expect(new Set(ids).size, 'every id once').toBe(ids.length);
     });
   }
-  it('the footer of every page leads to them (BandHelper: from /compare/)', () => {
+  it('the footer of every page leads to them (some from the page above them)', () => {
     const foot = page('pricing/index.html').querySelector('footer')!;
-    for (const rel of GUIDES.filter((r) => r !== 'compare/bandhelper/index.html')) expect(foot.querySelector(`a[href="/${rel.replace('index.html', '')}"]`), rel).not.toBeNull();
-    expect(page('compare/index.html').querySelector('main a[href="/compare/bandhelper/"]')).not.toBeNull();
+    for (const rel of GUIDES.filter((r) => !FROM[r])) expect(foot.querySelector(`a[href="/${rel.replace('index.html', '')}"]`), rel).not.toBeNull();
+    for (const [rel, from] of Object.entries(FROM)) expect(page(from).querySelector(`main a[href="/${rel.replace('index.html', '')}"]`), rel).not.toBeNull();
   });
 });
 

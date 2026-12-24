@@ -11,6 +11,10 @@
  * On /it/ and /es/ the text is translated (i18n/translate.ts), site links
  * keep the prefix and Guide links open the Academy in that language.
  */
+import { paperHtml } from '../src/ui/paper/view';
+import type { Paper } from '../src/ui/paper/form';
+import { fromTemplate } from '../src/ui/setlistMaker/model';
+import { makerHtml as setlistHtml } from '../src/ui/setlistMaker/view';
 import { JSDOM } from 'jsdom';
 import { mkdirSync, writeFileSync, existsSync, readFileSync } from 'fs';
 import path from 'path';
@@ -21,6 +25,7 @@ import { it } from '../src/i18n/dict/it';
 import { es } from '../src/i18n/dict/es';
 import { applySeo, UNLISTED } from './seo';
 import { IOS_LIVE } from '../src/content/store';
+import { listMailto } from '../src/content/guides/bringYourBand';
 
 export const MIRROR_LANGS = LANGS.filter((l): l is Exclude<Lang, 'en'> => l !== 'en');
 export const STUB = '<!--bw:mirror-->';
@@ -99,6 +104,19 @@ export function finalizePage(html: string, enRel: string, lang: Lang, misses?: M
       const out = localizeHref(h, lang);
       if (out !== h) a.setAttribute('href', out);
     });
+  }
+
+  // An email link carries its subject and lines in the address: written again in the page's language.
+  if (lang !== 'en') doc.querySelectorAll('a[data-list-mail]').forEach((a) => a.setAttribute('href', listMailto(tr)));
+
+  // The example of a free template: its amounts, dates and sums are the language's own, so it is written again, not translated.
+  doc.querySelectorAll<HTMLElement>('[data-paper]').forEach((el) => { el.innerHTML = paperHtml(el.dataset.paper as Paper['id'], tr, lang); });
+
+  // The setlist maker too: its songs are not sentences, and no pattern of the dictionaries should have to read them.
+  if (lang !== 'en') {
+    const t = translatorFor(lang);
+    const say = (x: string) => { const o = t.text(x); if (o == null && !t.skip(x) && misses) (misses.get(x) ?? misses.set(x, new Set()).get(x)!).add(`/${lang}${enPath}`); return o ?? x; };
+    doc.querySelectorAll<HTMLElement>('[data-sl]').forEach((el) => { el.outerHTML = setlistHtml(fromTemplate('original', say), say); });
   }
 
   const head = doc.head;

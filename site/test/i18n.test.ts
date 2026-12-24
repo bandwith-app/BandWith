@@ -31,8 +31,8 @@ const FILES = Object.values(PAGES);
 function scriptText(): Map<string, string> {
   const walk = (d: string): string[] => readdirSync(d).flatMap((f) => {
     const p = path.join(d, f);
-    // pdf.ts writes a PDF's own language (/Type /Page…): the words on the sheet come from sheet.ts.
-    return statSync(p).isDirectory() ? walk(p) : p.endsWith('.ts') && !p.endsWith(path.join('plotMaker', 'pdf.ts')) ? [p] : [];
+    // pdf.ts writes a PDF's own language (/Type /Page…): the words on the sheet come from each maker's sheet.ts.
+    return statSync(p).isDirectory() ? walk(p) : p.endsWith('.ts') && !p.endsWith(path.join('maker', 'pdf.ts')) ? [p] : [];
   });
   const out = new Map<string, string>();
   for (const f of walk(path.resolve(__dirname, '../src/ui'))) {
@@ -62,7 +62,7 @@ const NOT_SENTENCES = new Set([
   'Leo cancelled the request · Ivo reads', 'Oct 12,', 'Accepted by', 'Client opens the link · Leo’s quote moves to', 'Leo taps',
   'Message sent · Leo’s quote moves to', 'Leo taps Lock in on', 'Rehearsal locked in for', 'Sara can make', 'Sara takes back',
   'Key of', 'Original key,', 'Your screen is back in', 'Your screen: key of', 'Beta 52', 'We’ll write to', 'You’re', 'You’re already',
-  'Leo →', '% from the left,', '% from the back', 'Auto in', '14px sans-serif', 'BPM on every phone', 'BPM over Bluetooth · the web app misses it', 's phone (admin) and Ivo M.',
+  'Leo →', '% from the left,', '% from the back', 'Auto in', '14px sans-serif', 'PDF ready, on', 'Moved to', 'Place', 'Write a whole number from', 'Break,', 'Length, song', 'BPM on every phone', 'BPM over Bluetooth · the web app misses it', 's phone (admin) and Ivo M.',
 ]);
 
 describe('text written by scripts', () => {
@@ -92,6 +92,37 @@ describe('text written by scripts', () => {
     test(`${lang}: the rehearsal poll's sentences with every set of dates`, () => {
       const t = makeTranslator(lang, dict, SAME);
       expect(pollSentences.filter((p) => t.text(p) == null)).toEqual([]);
+    });
+  }
+});
+
+// 12-24: "{x} · {num} BPM", added for the setlist maker's songs, took "Count-in · {n} BPM" on the Live demo: it went back to English.
+describe('one pattern never takes the words of another', () => {
+  const SLOT = /\{(n|num|usd|x|t|d)\}/g, FILL: Record<string, string> = { n: '12', num: '100', usd: '$1,900', x: 'Valerie', t: '8:30 PM', d: 'Tue, Dec 8' };
+  const said = (key: string) => key.replace(SLOT, (_, s: string) => FILL[s]);
+  /** A pattern with no words of its own around its slots, or whose translation is itself. */
+  const empty = (key: string, value: string) => key === value || !/\p{L}{2}/u.test(key.replace(SLOT, ' ').replace(/<[^>]*>/g, ' ').replace(/\b(BPM|AM|PM|min)\b/g, ' '));
+  for (const [lang, dict] of [['it', IT], ['es', ES]] as const) {
+    const keys = Object.keys(dict), patterns = keys.filter((k) => k.search(SLOT) >= 0);
+    const asked = makeTranslator(lang, dict, SAME), skipped = (k: string) => asked.skip(said(k));
+    test(`${lang}: one with no words, or that says the same thing, matches no other entry`, () => {
+      const bad = patterns.filter((k) => empty(k, dict[k])).flatMap((k) => {
+        const t = makeTranslator(lang, { [k]: dict[k] }), hits = (o: string) => { t.hits.clear(); t.text(said(o)); return t.hits.has(k); };
+        return keys.filter((o) => o !== k && hits(o)).map((o) => `"${k}" takes "${o}"`);
+      });
+      expect(bad).toEqual([]);
+    });
+    test(`${lang}: every pattern translates its own sentence`, () => {
+      // The pattern's own translation around the samples, each written the language's way. One translator for all of them: one apiece took CI over its limit.
+      const local = Object.fromEntries(Object.entries(FILL).map(([slot, x]) => [slot, 'nx'.includes(slot) || slot === 'num' ? x : asked.text(x)!]));
+      const flat = (x: string | null) => (x ?? '').replace(/\s+/g, ' ').trim();
+      const lost = patterns.filter((k) => flat((k.includes('<') ? asked.html : asked.text)(said(k))) !== flat(dict[k].replace(SLOT, (_, slot: string) => local[slot])));
+      expect(lost).toEqual([]);
+    });
+    // What the browser asks first: is this already in the language? A yes for an English sentence leaves it in English.
+    test(`${lang}: no English sentence with a translation is taken for one already translated`, () => {
+      const left = patterns.filter((k) => said(dict[k]) !== said(k) && skipped(k)).map((k) => `"${k}"`);
+      expect(left).toEqual([]);
     });
   }
 });
