@@ -298,6 +298,15 @@ describe('removal', () => {
     expect(signedForgot).toEqual([`${me}:e1`]);
   });
 
+  it('takes the digital scores along: the left band\'s, and all of them with "Delete all"', async () => {
+    const kept = (b: string) => getCacheKey(me, b, 'score:s1');
+    for (const b of ['b1', 'b2']) await setOfflineItem(kept(b), { songId: 's1' });
+    await sweepPacks(me, ['b2']);
+    expect([await getOfflineItem(kept('b1')), await getOfflineItem(kept('b2'))]).toEqual([null, { songId: 's1' }]);
+    await deleteAllPacks(me);
+    expect(await getOfflineItem(kept('b2'))).toBeNull();
+  });
+
   it('"Delete all" and deleting one take along the gig\'s kept keys, the private signing key included (Codex on #288)', async () => {
     keysForgot.length = 0;
     await savePackSongs({ userId: me, event: gig(), songs });

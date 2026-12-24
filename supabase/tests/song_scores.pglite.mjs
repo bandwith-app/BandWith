@@ -137,6 +137,8 @@ await told();
 // Room for a few uploads per song, for a song of the band.
 await db.exec(`INSERT INTO storage.objects (bucket_id, name) SELECT 'song-scores', '${BAND}/${SONG}/x' || n || '.mxl' FROM generate_series(1, 20) n`);
 ok((await upload(ADMIN, file('more'))) === '42501', 'a song’s folder is not filled without end');
+await db.exec(`UPDATE storage.objects SET created_at = now() - interval '2 hours' WHERE name LIKE '%/x%'`);
+ok((await upload(ADMIN, file('later'))) === 1, 'and can again an hour later: files left behind never lock a song');
 await db.exec(`DELETE FROM storage.objects WHERE name LIKE '%/x%' OR name IN ('${file('half')}', '${file('now')}')`);
 ok((await upload(ADMIN, file('t', BAND, THEIRS))) === '42501', 'nor a file kept under a song that is not the band’s');
 const drop = (who, name) => as(who, `DELETE FROM storage.objects WHERE name = '${name}'`);

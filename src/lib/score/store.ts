@@ -254,7 +254,7 @@ export async function keepScores(userId: string, bandId: string, songIds: string
     const score = heldScore(userId, id);
     if (!score) continue;
     // On the web what draws it comes down only when needed (shellWorker isOnDemandChunk): now, for a venue with no signal.
-    if (typeof navigator !== 'undefined' && navigator.serviceWorker?.controller) await import('opensheetmusicdisplay');
+    if (typeof navigator !== 'undefined' && navigator.serviceWorker?.controller) await import('opensheetmusicdisplay').catch(() => (all = false));
     try {
       const key = fileKey(userId, score.path);
       if (!(await getOfflineItem<string>(key))) {

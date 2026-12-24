@@ -17,13 +17,27 @@ export function barNumbers(xml: string): string[] {
   return from < 0 || to < 0 ? [] : [...xml.slice(from, to).matchAll(/<measure\b[^>]*?\bnumber\s*=\s*["']([^"']*)["']/g)].map((m) => m[1]);
 }
 
-/** The chart cell a printed bar number is; null when the score hasn't got it. */
-export function cellOfBar(form: ScoreForm, numbers: string[], bar: string): string | null {
-  const measure = numbers.indexOf(String(Number(bar)));
-  if (measure < 0) return null;
+/** The chart cell a measure of the file is. */
+function cellOf(form: ScoreForm, measure: number): string | null {
   let n = 0;
   for (const [s, section] of form.chart.sections.entries()) for (let b = 0; b < section.bars.length; b++) if (form.measures[n++] === measure) return `${s}:${b}`;
   return null;
+}
+
+/** The chart cell a printed bar number is; null when the score hasn't got it. */
+export function cellOfBar(form: ScoreForm, numbers: string[], bar: string): string | null {
+  const measure = numbers.indexOf(String(Number(bar)));
+  return measure < 0 ? null : cellOf(form, measure);
+}
+
+/** The letters of the score, each with the cell the song follows there (`form`): the song's own chart may have no letters. */
+export function scoreLetters(score: ScoreForm, form: ScoreForm): { label: string; cell: string }[] {
+  let n = 0;
+  return score.chart.sections.flatMap((s) => {
+    const cell = s.bars.length ? cellOf(form, score.measures[n]) : null;
+    n += s.bars.length;
+    return s.label && cell ? [{ label: s.label, cell }] : [];
+  });
 }
 
 /** "From B!": the letters of the score, or a bar number, and the whole band is there. */
@@ -31,10 +45,13 @@ export const ScoreJumpSheet: React.FC<{
   open: boolean;
   onClose: () => void;
   title?: string;
+  /** The score's own form, with its letters. */
+  score: ScoreForm;
+  /** The bars the song follows (followedForm). */
   form: ScoreForm;
   xml: string;
   jump: (cell: string) => boolean;
-}> = ({ open, onClose, title, form, xml, jump }) => {
+}> = ({ open, onClose, title, score, form, xml, jump }) => {
   const t = useT();
   const numbers = React.useMemo(() => barNumbers(xml), [xml]);
   const [bar, setBar] = React.useState('');
@@ -44,7 +61,7 @@ export const ScoreJumpSheet: React.FC<{
     setBar('');
     setMissing(null);
   }, [open]);
-  const letters = form.chart.sections.flatMap((s, i) => (s.label && s.bars.length ? [{ label: s.label, cell: `${i}:0` }] : []));
+  const letters = scoreLetters(score, form);
   const last = numbers[numbers.length - 1];
   const go = (cell: string | null) => {
     if (!cell || !jump(cell)) {

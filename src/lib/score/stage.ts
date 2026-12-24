@@ -22,9 +22,12 @@ export function withScore<S extends { songId?: string }>(song: S, scores: Readon
 export function followedForm(score: SongScore, song: { chart?: SongChart | null; lyrics?: string | null }): ScoreForm | null {
   if (!score.form) return null;
   if (song.chart) {
-    if (!scoreBarIndex(song.chart, score.form)) return null;
+    const at = scoreBarIndex(song.chart, score.form);
+    if (!at) return null;
     // The cells are the song's chart's, also when it has no sections.
-    return song.chart.sections.length === score.form.chart.sections.length ? score.form : { chart: song.chart, measures: score.form.measures };
+    const measures = song.chart.sections.flatMap((s, i) => s.bars.flatMap((_, b) => at(i, b) ?? []));
+    const same = song.chart.sections.length === score.form.chart.sections.length && `${measures}` === `${score.form.measures}`;
+    return same ? score.form : { chart: song.chart, measures };
   }
   return song.lyrics?.trim() ? null : score.form;
 }

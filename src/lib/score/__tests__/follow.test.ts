@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { barNumbers, cellOfBar } from '@/app/components/score/ScoreJump';
+import { barNumbers, cellOfBar, scoreLetters } from '@/app/components/score/ScoreJump';
 import { buildTimeline, canFollow } from '@/lib/playhead';
 import type { SongChart } from '@/lib/ireal';
 import type { SongScore } from '../store';
@@ -39,6 +39,11 @@ describe('a song with nothing but its score', () => {
 });
 
 describe('take everyone to a bar', () => {
+  it('has the letters of the score, also when the song’s own chart has none', () => {
+    const plain = { ...chart('C'), sections: [{ label: null, bars: bars(6, 'C') }] } as unknown as SongChart;
+    expect(scoreLetters(form, followedForm(score, { chart: plain })!)).toEqual([{ label: 'A', cell: '0:0' }, { label: 'B', cell: '0:4' }]);
+    expect(scoreLetters(form, form)).toEqual([{ label: 'A', cell: '0:0' }, { label: 'B', cell: '1:0' }]);
+  });
   // A pickup (bar 0), then bars 1 to 6; a second part is not counted again.
   const part = (id: string) => `<part id="${id}">${[0, 1, 2, 3, 4, 5, 6].map((n) => `<measure ${n === 0 ? 'implicit="yes" ' : ''}number="${n}"/>`).join('')}</part>`;
   const xml = `<score-partwise><part-list><score-part id="P1"/></part-list>${part('P1')}${part('P2')}</score-partwise>`;

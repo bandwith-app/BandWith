@@ -29,12 +29,13 @@ function shellWorkerPlugin(): Plugin {
     apply: 'build',
     generateBundle(_options, bundle) {
       const precache = precacheList(Object.keys(bundle).filter((f) => !isOnDemandChunk(bundle[f])))
+      const onDemand = precacheList(Object.keys(bundle).filter((f) => isOnDemandChunk(bundle[f])))
       // The build minute plus the file list: two builds in one minute get their own cache.
       const version = `${webBuild}-${createHash('sha256').update(precache.join('\n')).digest('hex').slice(0, 8)}`
       this.emitFile({
         type: 'asset',
         fileName: 'sw.js',
-        source: shellWorkerSource({ version, precache, off: process.env.VITE_SHELL_WORKER === 'off' }),
+        source: shellWorkerSource({ version, precache, onDemand, off: process.env.VITE_SHELL_WORKER === 'off' }),
       })
     },
   }

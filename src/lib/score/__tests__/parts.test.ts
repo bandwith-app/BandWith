@@ -145,6 +145,25 @@ describe('the form of a score whose chords are not on its top part', () => {
     expect([0, 1, 2, 3].map((b) => at(0, b))).toEqual([0, 1, 2, 3]);
     expect(scoreBarIndex({ ...chart, sections: [{ label: null, bars: chart.sections[0].bars.slice(1) }] }, musicXmlForm(xml))).toBeNull();
   });
+  it('lights them also when the chart counts a pickup with a letter', () => {
+    const up = two([flat + note('C'), note('D'), note('E')], [attrs() + letter('A') + note('C'), chord('C') + note('C'), chord('F') + note('D')], true);
+    const chart = parseMusicXml(up);
+    const form = musicXmlForm(up);
+    expect([chart.sections[0].bars.length, form.chart.sections[0].bars.length]).toEqual([3, 2]);
+    const at = scoreBarIndex(chart, form)!;
+    expect([0, 1, 2].map((b) => at(0, b))).toEqual([0, 1, 2]);
+    expect(form.charted).toEqual({ bars: [3], measures: [0, 1, 2] });
+  });
+  it('leaves the chord chart as it was: words written twice stay', () => {
+    const say = '<direction><direction-type><words>Swing</words></direction-type></direction>';
+    expect(parseMusicXml(two([note('C')], [attrs() + say + say + chord('C') + note('C')])).sections[0].bars[0].text).toBe('Swing Swing');
+  });
+  it('keeps a change of time written on a bar split in two', () => {
+    const x = two([attrs() + note('C'), note('D'), note('E')], [note('C'), note('D'), note('E')]).replace(/<measure number="2">/g, '<measure number="X1" implicit="yes"><attributes><time><beats>3</beats><beat-type>4</beat-type></time></attributes>');
+    const { chart, measures } = musicXmlForm(x);
+    expect(measures).toEqual([0, 2]);
+    expect(chart.sections[0].bars[1].time).toBe('3/4');
+  });
   it('keeps what is written on a pickup bar, on the bar next to it', () => {
     const up = two([flat + letter('A') + '<barline location="left"><repeat direction="forward"/></barline>' + note('C'), note('D'), note('E')], [attrs() + note('C'), chord('C') + note('C'), note('D')], true);
     const { chart, measures } = musicXmlForm(up);

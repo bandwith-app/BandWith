@@ -171,7 +171,7 @@ export const ScorePane: React.FC<{
           <Loader2 className={cn('w-6 h-6 animate-spin', muted)} />
         </div>
       )}
-      {form && text && <ScoreJumpSheet open={jumping && !!jump} onClose={() => setJumping(false)} title={title} form={form} xml={text} jump={jump ?? (() => false)} />}
+      {form && digital.form && text && <ScoreJumpSheet open={jumping && !!jump} onClose={() => setJumping(false)} title={title} score={digital.form} form={form} xml={text} jump={jump ?? (() => false)} />}
       <ActionSheet open={open} onClose={() => setOpen(false)} title={t('Parts')} overline={title} actions={actions} zIndex={140} />
     </div>
   );

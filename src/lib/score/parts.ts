@@ -134,27 +134,25 @@ export interface ScoreForm {
   chart: SongChart;
   /** The measure of the file each bar of the form is, in order. */
   measures: number[];
+  /** The chord chart the same file gives, when its bars are others: bars by section, and their measures. */
+  charted?: { bars: number[]; measures: number[] };
 }
 
 /**
  * The score measure a chart cell is. The song's chart must have the form of
- * the score, section by section, or as many bars with no sections at all (its
- * chords' part had no letters): null when it is another one (edited, or from
- * iReal Pro), and then the score does not pretend to follow.
+ * the score, section by section, or be the chart its file gives, or have as
+ * many bars with no sections at all: null when it is another one (edited, or
+ * from iReal Pro), and then the score does not pretend to follow.
  */
 export function scoreBarIndex(chart: SongChart | null | undefined, form: ScoreForm): ((section: number, bar: number) => number | null) | null {
-  const mine = form.chart.sections;
   if (!chart?.sections.length) return null;
-  const plain = chart.sections.length === 1 && !chart.sections[0].label;
-  if (plain ? chart.sections[0].bars.length !== form.measures.length : chart.sections.length !== mine.length) return null;
-  const starts: number[] = [];
-  let n = 0;
-  for (const [i, s] of chart.sections.entries()) {
-    if (!plain && s.bars.length !== mine[i].bars.length) return null;
-    starts.push(n);
-    n += s.bars.length;
-  }
-  return (section, bar) => (bar >= 0 && bar < (chart.sections[section]?.bars.length ?? 0) ? (form.measures[starts[section] + bar] ?? null) : null);
+  const bars = chart.sections.map((s) => s.bars.length);
+  const shape = [{ bars: form.chart.sections.map((s) => s.bars.length), measures: form.measures }, ...(form.charted ? [form.charted] : [])].find((x) => `${x.bars}` === `${bars}`);
+  const plain = bars.length === 1 && !chart.sections[0].label && bars[0] === form.measures.length;
+  const measures = shape?.measures ?? (plain ? form.measures : null);
+  if (!measures) return null;
+  const starts = bars.map((_, i) => bars.slice(0, i).reduce((n, b) => n + b, 0));
+  return (section, bar) => (bar >= 0 && bar < (bars[section] ?? 0) ? (measures[starts[section] + bar] ?? null) : null);
 }
 
 /** A song's digital score, as the app reads it (store.ts). */

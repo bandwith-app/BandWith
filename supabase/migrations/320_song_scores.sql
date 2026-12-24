@@ -272,7 +272,7 @@ $$;
 REVOKE ALL ON FUNCTION public.bw_score_file_used(text) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.bw_score_file_used(text) TO authenticated;
 
--- A band admin may add a file under a song of the band, a few at a time (the unused ones go at the next save).
+-- A band admin may add a file under a song of the band, ten in an hour at most (the unused ones go at the next save).
 CREATE OR REPLACE FUNCTION public.bw_score_file_allowed(p_name text)
 RETURNS boolean
 LANGUAGE sql
@@ -282,7 +282,7 @@ AS $$
   SELECT public.bw_is_band_admin(public.bw_score_file_band(p_name))
      AND EXISTS (SELECT 1 FROM songs g WHERE g.id::text = split_part(p_name, '/', 2) AND g.band_id = public.bw_score_file_band(p_name))
      AND (SELECT count(*) FROM storage.objects o
-           WHERE o.bucket_id = 'song-scores' AND starts_with(o.name, split_part(p_name, '/', 1) || '/' || split_part(p_name, '/', 2) || '/')) < 10;
+           WHERE o.bucket_id = 'song-scores' AND o.created_at > now() - interval '1 hour' AND starts_with(o.name, split_part(p_name, '/', 1) || '/' || split_part(p_name, '/', 2) || '/')) < 10;
 $$;
 REVOKE ALL ON FUNCTION public.bw_score_file_allowed(text) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.bw_score_file_allowed(text) TO authenticated;

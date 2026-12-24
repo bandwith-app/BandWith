@@ -29,6 +29,8 @@ export interface ShellWorkerConfig {
   version: string;
   /** Same-origin paths of the build's files to keep (besides /index.html). */
   precache: string[];
+  /** Files loaded only when needed: a new build brings the ones this device already had. */
+  onDemand?: string[];
   /** Kill switch: unregister and delete the caches. */
   off: boolean;
 }
@@ -121,10 +123,22 @@ export function shellWorker(sw: any, config: ShellWorkerConfig): void {
     await Promise.all(names.filter((n) => n.startsWith(PREFIX) && n !== keep).map((n) => sw.caches.delete(n)));
   };
 
+  /** A gig saved here keeps opening offline after a release: what drew its score, or its PDF, is renewed too. */
+  const renewUsed = async (cache: any) => {
+    // "/assets/name-<8 characters>.js": the same file in another build.
+    const stem = (path: string) => path.replace(/-[^/]{8}\.\w+$/, '');
+    const had = new Set<string>();
+    for (const name of await sw.caches.keys()) {
+      if (!name.startsWith(PREFIX) || name === CACHE) continue;
+      for (const r of await (await sw.caches.open(name)).keys()) had.add(stem(new URL(r.url).pathname));
+    }
+    await cache.addAll((config.onDemand || []).filter((f) => had.has(stem(f))));
+  };
+
   sw.addEventListener('install', (event: any) => {
     sw.skipWaiting();
     if (config.off) return;
-    event.waitUntil(sw.caches.open(CACHE).then((c: any) => c.addAll([SHELL, ...config.precache])));
+    event.waitUntil(sw.caches.open(CACHE).then((c: any) => c.addAll([SHELL, ...config.precache]).then(() => renewUsed(c).catch(() => {}))));
   });
 
   sw.addEventListener('activate', (event: any) => {
