@@ -3,6 +3,7 @@
  * moving songs with Undo, the list inside a link (round trip, and whatever a stranger may put there), the sheets
  * (every title whole, one page a set), the text and the table to paste elsewhere.
  */
+import { readFileSync } from 'fs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { it as IT } from '../src/i18n/dict/it';
 import { es as ES } from '../src/i18n/dict/es';
@@ -887,5 +888,16 @@ describe('in the page', () => {
       expect(html).toContain('"WebApplication"');
       for (const l of ['en', 'it', 'es']) expect(html).toContain(`hreflang="${l}"`);
     }
+  });
+});
+
+describe('the columns of a song', () => {
+  const css = readFileSync('site/src/look/setlistMaker.css', 'utf8'), row = /\.sl-row\{grid-template-columns:([^;}]+)/;
+  it('a phone whose browser doesn’t know @container has the phone’s; a list of 600 px has the wide ones, after them', () => {
+    // Such a browser skips a whole @container line. Each of ours is on a line of its own.
+    const old = css.split('\n').filter((l) => !l.startsWith('@container')).join('\n'), phone = old.split('\n').find((l) => l.startsWith('@media(max-width:700px)') && row.test(l));
+    expect(phone && row.exec(phone)![1]).toBe('46px minmax(0,1fr) 62px 44px');
+    const wide = css.split('\n').filter((l) => l.startsWith('@container') && row.test(l));
+    expect(wide).toHaveLength(1); expect(wide[0]).toMatch(/^@container\(min-width:600px\)/); expect(css.indexOf(wide[0])).toBeGreaterThan(css.indexOf(phone!));
   });
 });

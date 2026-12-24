@@ -374,22 +374,53 @@ describe('the card came where nobody is looking: the bubble over the bar leads t
       dispatchEvent(new Event('scroll')); await frame(); expect(events()).toHaveLength(2);
     } finally { document.elementFromPoint = undefined as never; }
   });
-  it('beside the form, a column taller than the room between header and bar lets go of the screen while the card is in it', async () => {
-    for (const [tool, q] of [['setlist', '.sl-r'], ['rider', '.pp-side'], ['invoice', '.pp-side']] as const) for (const [tall, yes] of [[700, true], [400, false]] as const) {
-      localStorage.clear(); const p = open(tool, -900), side = p.$(q); let h: number = tall;
-      side.style.cssText = 'position:sticky;top:84px'; p.$('.pm-dock').style.bottom = '10px';
-      Object.defineProperty(side, 'offsetHeight', { get: () => h }); Object.defineProperty(p.$('.pm-dock'), 'offsetHeight', { value: 78 });
-      expect(side.classList.contains('tall')).toBe(false);
-      // What is at the middle of the screen is in that column: it goes up with it, and the page doesn't go after it.
-      const by = vi.fn(), sheet = side.firstElementChild!; vi.stubGlobal('scrollBy', by);
-      sheet.getBoundingClientRect = () => ({ top: side.classList.contains('tall') ? -900 : 84, bottom: 500 }) as DOMRect;
-      document.elementFromPoint = () => sheet;
+  /** The column beside the form: `height` is all that is in it, the screen has 768 px, the header line is at 84 and the bar takes 88: 590 are left for it. */
+  const beside = (tool: Tool, height: () => number) => {
+    const p = open(tool, -900), side = p.$(tool === 'setlist' ? '.sl-r' : '.pp-side'), dock = p.$('.pm-dock');
+    side.style.cssText = 'position:sticky;top:84px'; dock.style.bottom = '10px';
+    Object.defineProperty(side, 'scrollHeight', { get: height }); Object.defineProperty(dock, 'offsetHeight', { value: 78 });
+    side.scrollTo = vi.fn(((o: ScrollToOptions) => { side.scrollTop = o.top!; }) as typeof side.scrollTo);
+    return { ...p, side, tall: () => side.classList.contains('tall') };
+  };
+  it('beside the form, a column taller than the room between header and bar stays there and scrolls in itself while the card is in it', async () => {
+    for (const tool of ['setlist', 'rider', 'contract', 'invoice'] as const) for (const [height, yes] of [[700, true], [400, false]] as const) {
+      localStorage.clear(); let h: number = height; const p = beside(tool, () => h), by = vi.fn(); vi.stubGlobal('scrollBy', by);
+      expect(p.tall()).toBe(false);
+      // What is at the middle of the screen is in that column: the page doesn't move for it.
+      const sheet = p.side.firstElementChild!; document.elementFromPoint = () => sheet;
       await p.press('[data-pdf]'); document.elementFromPoint = undefined as never;
-      expect([tool, tall, side.classList.contains('tall'), by.mock.calls]).toEqual([tool, tall, yes, []]);
-      h = yes ? 400 : 700; dispatchEvent(new Event('resize')); await frame(); expect(side.classList.contains('tall')).toBe(!yes);
-      h = 700; dispatchEvent(new Event('resize')); await frame();
-      await p.press('[data-next-no=done]'); expect(side.classList.contains('tall')).toBe(false);
+      expect([tool, height, p.tall(), p.side.style.getPropertyValue('--room'), by.mock.calls]).toEqual([tool, height, yes, '590px', []]);
+      expect(getComputedStyle(p.side).position).toBe('sticky');
+      p.side.scrollTop = 40;
+      h = yes ? 400 : 700; dispatchEvent(new Event('resize')); await frame(); expect(p.tall()).toBe(!yes);
+      h = 700; dispatchEvent(new Event('resize')); await frame(); expect([p.tall(), p.side.scrollTop]).toEqual([true, 40]);
+      await p.press('[data-next-no=done]'); expect(p.tall()).toBe(false);
     }
+  });
+  it('the way there goes inside that column, and back in the form the sheet is where it was', async () => {
+    const p = beside('contract', () => 700), by = vi.fn(), into = vi.fn(); vi.stubGlobal('scrollBy', by); p.card().scrollIntoView = into;
+    p.side.getBoundingClientRect = () => ({ top: 84, bottom: 674 }) as DOMRect;
+    p.$('.pm-dock').getBoundingClientRect = () => ({ top: 680, bottom: 758 }) as DOMRect;
+    p.card().getBoundingClientRect = () => ({ top: 500 - p.side.scrollTop, bottom: 700 - p.side.scrollTop, height: 200 }) as DOMRect;
+    p.side.scrollTop = 12;
+    await p.press('[data-pdf]'); await p.press('[data-next-see]');
+    expect(p.side.scrollTop).toBe(416); expect(document.activeElement).toBe(p.card().querySelector('h3'));
+    // The form is where it was: only the column moved.
+    expect([by.mock.calls, into.mock.calls]).toEqual([[], []]);
+    p.$('.pp-form input').focus(); expect(p.side.scrollTop).toBe(12);
+    p.side.scrollTop = 300; p.$('.pp-form textarea').focus(); expect(p.side.scrollTop).toBe(300); // where they put it themselves
+  });
+  it('the card scrolled to inside that column has been seen, and there it doesn’t push the message away while it is out of sight', async () => {
+    document.documentElement.setAttribute('data-consent', 'granted');
+    const p = beside('rider', () => 700), box = p.$('[data-say]'); let top = 720;
+    p.side.getBoundingClientRect = () => ({ top: 84, bottom: 674, left: 500, right: 900 }) as DOMRect;
+    p.$('.pm-dock').getBoundingClientRect = () => ({ top: 680, bottom: 758, left: 0, right: 900 }) as DOMRect;
+    const all = vi.mocked(Element.prototype.getBoundingClientRect), rect = all.getMockImplementation()!;
+    all.mockImplementation(function (this: Element) { return p.card().contains(this) ? ({ top, bottom: top + 40, left: 500, right: 700, width: 200, height: 40 }) as DOMRect : this === box ? ({ top: 600, bottom: 780, left: 0, right: 900, width: 900, height: 80 }) as DOMRect : rect.call(this); });
+    await p.press('[data-pdf]');
+    expect(p.$('[data-next-see]')).toBeTruthy(); expect(box.classList.contains('vh')).toBe(false); expect(events()).toContainEqual(['tool_cta_show', 'rider', 'bubble']); expect(events()).not.toContainEqual(['tool_cta_show', 'rider', 'done']);
+    top = 300; p.side.dispatchEvent(new Event('scroll')); await frame(); // it doesn't bubble
+    expect(events()).toContainEqual(['tool_cta_show', 'rider', 'done']);
   });
   it('never over the field you are in: the message alone, as before', async () => {
     const p = open('setlist', -900), f = p.$('[data-f=band]');

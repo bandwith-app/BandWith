@@ -95,7 +95,7 @@ export function openBubble(root: HTMLElement) {
 
   let due = 0;
   const again = (e: Event) => { if (box.textContent) due ||= requestAnimationFrame(() => { due = 0; place(e.type === 'resize'); }); };
-  addEventListener('scroll', again, { passive: true });
+  addEventListener('scroll', again, { passive: true, capture: true });
   addEventListener('resize', again);
   box.addEventListener('pointerenter', (e) => { if (e.pointerType !== 'touch') over = true; });
   box.addEventListener('pointerleave', () => { over = false; });

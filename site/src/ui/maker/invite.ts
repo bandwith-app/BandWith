@@ -86,7 +86,12 @@ export function openInvite(root: HTMLElement, tool: Tool, bubble: Bubble, o: { c
   /* Whether the card has been seen, all that matters of it: its title and its buttons, between the header (away while the page goes down) and the bar, with nothing over them and no cookie question open. */
   let met = false;
   const parts = () => (slot.hidden ? [] : [...slot.querySelectorAll('h3,h3~div')]);
-  bubble.keepOff(() => (slot.hidden ? [] : [...slot.querySelectorAll('h3,h3~div>*')]));
+  bubble.keepOff(() => {
+    if (slot.hidden) return [];
+    // What is out of sight in the column that scrolls can't be covered.
+    const c = tall() ? side!.getBoundingClientRect() : null, there = (x: Element) => { const r = x.getBoundingClientRect(); return !c || (r.top < c.bottom && r.bottom > c.top); };
+    return [...slot.querySelectorAll('h3,h3~div>*')].filter(there);
+  });
   /** Not covered, where a finger would go (a browser says so; a test need not). */
   const free = (x: Element, at = 0.5) => { const r = x.getBoundingClientRect(), hit = document.elementFromPoint?.(r.left + r.width * at, r.top + r.height / 2); return !document.elementFromPoint || (!!hit && x.contains(hit)); };
   const room = () => [Math.max(0, document.querySelector('.nav')?.getBoundingClientRect().bottom ?? 0), dock.getBoundingClientRect().top];
@@ -98,28 +103,45 @@ export function openInvite(root: HTMLElement, tool: Tool, bubble: Bubble, o: { c
     return h.top >= top - 1 && (big ? h : a).bottom <= end + 1 /* a pixel for the rounding */ && free(title, 0.1) && (big || [...buttons.children].every((x) => free(x)));
   };
   /**
-   * Beside the form the card's column stays on the screen, and what doesn't fit
-   * between the header and the bar can't be scrolled to: such a column goes
-   * with the page while the card is in it.
+   * Beside the form the column with the sheet stays on the screen, so with the
+   * card in it, it has to fit between the header and the bar. When it doesn't,
+   * it keeps its place and scrolls in itself (.tall): the sheet stays in sight
+   * and the card is under it.
    */
   const side = slot.closest<HTMLElement>('.sl-r,.pp-side'), beside = () => !!side && getComputedStyle(side).position === 'sticky';
+  const tall = () => !!side && side.classList.contains('tall');
+  /** Its own padding, there when it scrolls: room for the ring of what the keyboard is on. */
+  const RING = 6, pad = () => parseFloat(getComputedStyle(side!).paddingTop) || 0;
   const fit = () => {
     if (!side) return;
-    side.classList.remove('tall');
-    const s = getComputedStyle(side), d = getComputedStyle(dock);
-    side.classList.toggle('tall', !slot.hidden && beside() && side.offsetHeight > innerHeight - (parseFloat(d.bottom) || 0) - dock.offsetHeight - (parseFloat(s.top) || 0));
+    if (slot.hidden || !beside()) { side.classList.remove('tall'); return; }
+    const d = getComputedStyle(dock), edge = pad(), top = (parseFloat(getComputedStyle(side).top) || 0) + edge;
+    const room = innerHeight - (parseFloat(d.bottom) || 0) - dock.offsetHeight - top - RING;
+    side.style.setProperty('--room', `${Math.max(160, room)}px`);
+    side.classList.toggle('tall', side.scrollHeight - 2 * edge > room);
   };
-  addEventListener('resize', () => { if (!slot.hidden) fit(); });
-  // What is written in the form makes the sheet and its note longer: then too.
-  if (side && window.ResizeObserver) new ResizeObserver(() => { if (!slot.hidden && !side.classList.contains('tall')) fit(); }).observe(side);
+  addEventListener('resize', fit);
+  // What is written in the form makes the sheet and its note longer or shorter: then too.
+  if (side && window.ResizeObserver) new ResizeObserver(fit).observe(side);
   let due = 0;
   const look = () => { due ||= requestAnimationFrame(() => { due = 0; if (slot.hidden || met || !root.isConnected) return; if (inView()) meet(); else if (bubble.onField()) bubble.words(); }); };
-  const watch = (on: boolean) => { for (const e of ['scroll', 'resize']) if (on) addEventListener(e, look, { passive: true }); else removeEventListener(e, look); };
+  const watch = (on: boolean) => { for (const e of ['scroll', 'resize']) if (on) addEventListener(e, look, { passive: true, capture: true }); else removeEventListener(e, look, true); }; // capture: that column's own scroll too
   const meet = () => { met = true; watch(false); shown('done'); if (!bubble.held()) bubble.drop(); };
+  /** Where that column was before the way to the card moved it. Back in the form, it shows the sheet again. */
+  let was: number | null = null;
+  const back = (e: Event) => { if (was === null || side!.contains(e.target as Element) || dock.contains(e.target as Element)) return; if (tall()) side!.scrollTo({ top: was, behavior: 'instant' }); was = null; };
+  root.addEventListener('focusin', back);
+  root.addEventListener('input', back);
   /** Asked for: the page goes to the card and the keyboard with it. */
   const visit = () => {
-    const h = slot.querySelector<HTMLElement>('h3')!, [top, end] = room();
-    slot.scrollIntoView({ block: slot.getBoundingClientRect().height > end - top ? 'start' : 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+    const h = slot.querySelector<HTMLElement>('h3')!, [top, end] = room(), behavior = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth';
+    if (tall()) {
+      // Only the column moves, and the page as far as the column needs to be all on the screen (the start or the end of the tool).
+      const c = side!.getBoundingClientRect(), line = parseFloat(getComputedStyle(side!).top) || 0, by = c.bottom > end ? c.bottom - end : Math.min(0, c.top - line);
+      was ??= side!.scrollTop;
+      side!.scrollTo({ top: side!.scrollTop + slot.getBoundingClientRect().top - c.top - pad(), behavior });
+      if (Math.abs(by) >= 1) scrollBy({ top: by, behavior });
+    } else slot.scrollIntoView({ block: slot.getBoundingClientRect().height > end - top ? 'start' : 'center', behavior });
     h.tabIndex = -1;
     h.focus({ preventScroll: true });
     bubble.drop();
@@ -131,7 +153,7 @@ export function openInvite(root: HTMLElement, tool: Tool, bubble: Bubble, o: { c
     const on = (x: Element | null) => { const r = x?.getBoundingClientRect(); return !!x && !!r && root.contains(x) && !dock.contains(x) && r.bottom > 0 && r.top < innerHeight; };
     return [document.activeElement, pressed].find(on) ?? null;
   };
-  const hide = () => { watch(false); wait = null; clearTimeout(tell); heard.textContent = ''; slot.hidden = true; slot.innerHTML = ''; fit(); bubble.place(); };
+  const hide = () => { watch(false); wait = null; clearTimeout(tell); heard.textContent = ''; slot.hidden = true; slot.innerHTML = ''; was = null; fit(); bubble.place(); };
 
   /** They have it, and the word about the file is over the bar. The card comes under the sheet, once; until it has been seen, each file says where it is. */
   const done = () => {
@@ -176,7 +198,7 @@ export function openInvite(root: HTMLElement, tool: Tool, bubble: Bubble, o: { c
     const a = ask('done'), held = still();
     // The bar in its place at the end of the tool, not over it: it would go down, from under the finger. It stays, and the card is right there over what it was.
     const end = () => root.getBoundingClientRect().bottom, resting = Math.abs(end() - dock.getBoundingClientRect().bottom) < 24, keep = held ?? (resting ? end : null);
-    // Beside the form only that column changes: the form is where it was, and the page doesn't go after the sheet.
+    // Beside the form only that column changes: the page doesn't go after the sheet.
     steady(keep ?? (beside() ? null : document.elementFromPoint?.(innerWidth / 2, innerHeight / 2)), () => {
       slot.innerHTML = `<h3>${esc(t(a.title))}</h3><p>${esc(t(a.text))}</p><div>${go('done', a)}<button type="button" class="pm-b" data-next-no="done">${esc(t('No thanks'))}</button></div>${a.plan ? `<small>${esc(t(a.plan))}</small>` : ''}`;
       slot.hidden = false;

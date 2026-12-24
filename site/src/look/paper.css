@@ -29,6 +29,6 @@
 /* four columns are too many for a phone: the invoice's item and the rider's contact go on two lines */
 @media(max-width:560px){.pp-t.c4 :is(thead,tbody){display:block}.pp-t.c4 tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-bottom:1px solid #dedcd9;padding:3px 0}.pp-t.c4 thead tr{border-color:#777}.pp-t.c4 :is(th,td){border:0;padding-block:1px}.pp-paper[data-kind=invoice] .pp-t.c4 tr{grid-template-columns:minmax(0,.700fr) minmax(0,1fr) minmax(0,1.100fr)}.pp-paper[data-kind=invoice] .pp-t.c4 :is(th,td):first-child{grid-column:1/-1;width:auto}.pp-t.c4 :is(th,td):nth-child(2).r{text-align:left;padding-left:0}}
 /* beside the form the sheet gives the card under it its room */
-@media(min-width:961px){.pp-side:not(.tall):has(.pm-next:not([hidden])) .pp-paper{max-height:calc(100svh - 470px)}}
-/* a column that doesn't fit the screen with the card in it (invite.ts measures it) goes with the page */
-.pp-side.tall{position:static}
+@media(min-width:961px){.pp-side:has(.pm-next:not([hidden])) .pp-paper{max-height:calc(100svh - 470px)}}
+/* a column that doesn't fit the screen with the card in it (invite.ts measures the room) scrolls in itself; the 6px keep the keyboard's ring whole */
+.pp-side.tall{top:78px;margin:-6px;padding:6px;box-sizing:border-box;max-height:calc(var(--room) + 12px);overflow:hidden auto;scrollbar-width:thin;scrollbar-color:#5a5856 transparent}
