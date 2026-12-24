@@ -13,14 +13,17 @@
  *   platform_click  a click on a way into the app: the web sign-up, TestFlight,
  *                   the App Store or Google Play         { platform, link_spot }
  *                   (link_spot store_banner: the smart banner's badge)
- *   tool_cta_show   a free tool's way to the app came on the page
+ *   tool_cta_show   a free tool's way to the app was on the screen
  *                   (ui/maker/invite.ts), once per page view and spot
  *                                                         { tool, spot }
  *   tool_cta_click  its button was pressed; a platform_click goes too, with
  *                   the link's src (tool-setlist, tool-setlist-link, …)
  *                                                         { tool, spot }
  *                   tool: setlist | stage-plot | rider | contract | invoice
- *                   spot: done (under the sheet, after a file or a copy)
+ *                   spot: done (the card under the sheet, after a file or a
+ *                         copy, once it is between the header and the bar)
+ *                         bubble (show only: the button over the bar that
+ *                         leads to the card, when it came off the screen)
  *                         link (over a sheet opened from somebody's link)
  *   store_banner_dismiss  the smart banner's X (ui/storeBanner.ts) { platform }
  * Nothing made in a free tool is in any of them, the code after a shared

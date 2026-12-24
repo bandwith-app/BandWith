@@ -17,6 +17,7 @@ import { storageGet } from '../../core/storage';
 import { copyText, setPageAddress } from '../inAppBar';
 import { esc } from './about';
 import { openInvite, steady } from './invite';
+import { openBubble } from './say';
 import { linkTo } from './code';
 import type { Box, Shelf } from './shelf';
 
@@ -73,9 +74,8 @@ export function openDesk<S extends { band: string; event: string }>(m: Maker<S>)
   let now: Step<S> = { id: newId(), s: m.first(), shared: false };
   let last = '', warned = false;
   const past: Step<S>[] = [];
-  let hush = 0;
-  /** Said over the buttons, which stay on screen; gone after a while, unless there is something to do about it (`ms` 0). */
-  const say = (msg: string, ms = 8000) => { clearTimeout(hush); note.textContent = msg; if (ms) hush = window.setTimeout(() => { note.textContent = ''; }, ms); };
+  /** Said over the buttons, which stay on screen. */
+  const bubble = openBubble(root), { say } = bubble;
 
   /* ── saving ── */
   let timer = 0;
@@ -122,7 +122,7 @@ export function openDesk<S extends { band: string; event: string }>(m: Maker<S>)
   /* ── the way to the app: after a file or a copy, and over somebody else's sheet ── */
   /** The strip over somebody else's sheet was sent away. */
   let shut = false;
-  const next = openInvite(root, m.tool, { carry: () => m.link.hash + m.encode(now.s), closed: () => { shut = true; draw(); focus(stage); } });
+  const next = openInvite(root, m.tool, bubble, { carry: () => m.link.hash + m.encode(now.s), closed: () => { shut = true; draw(); focus(stage); } });
 
   /* ── drawing ── */
   /** Somebody else's sheet is remembered only while it is the one on the page. */

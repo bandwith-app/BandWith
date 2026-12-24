@@ -3,7 +3,9 @@
  * they came for (a file, a link, a copy), and one strip over a sheet that came
  * from somebody else's link. Both say one thing the app does with it, with one
  * button. Neither opens over the page, takes the keyboard or asks for anything,
- * and "No thanks" is good for 30 days.
+ * and "No thanks" is good for 30 days. When the card comes where nobody is
+ * looking (the bar with Download is on the screen everywhere in the tool), the
+ * word over the bar gets a button that leads to it (say.ts).
  *
  * What they promise is what the page's own "app" section says
  * (content/guides/*); what a plan limits comes from content/limits.ts.
@@ -15,19 +17,21 @@ import { LIMITS } from '../../content/limits';
 import { SETLIST_HANDOFF_LIVE, signupUrl, type Tool, type ToolSpot } from '../../content/site';
 import { ic } from '../../look/icons';
 import { esc } from './about';
+import type { Bubble } from './say';
 
 /** Where it asks: after the file or the copy, or over somebody else's sheet. */
 type Spot = 'done' | 'link';
-type Ask = { title: string; text: string; button?: string; plan?: string };
+/** `see`: the button over the bar, one line on the smallest phone. */
+type Ask = { title: string; text: string; see?: string; button?: string; plan?: string };
 
-const VENUE: Ask = { title: 'Send it to the venue with one link.', text: 'Change something, share the new version, and the link stays the same. They open it without an account.' };
+const VENUE: Ask = { title: 'Send it to the venue with one link.', text: 'Change something, share the new version, and the link stays the same. They open it without an account.', see: 'Send it with one link' };
 const FREE = LIMITS.free.clientEvents;
 export const ASKS: Record<`${Tool}:done` | 'setlist:link' | 'stage-plot:link', Ask> = {
-  'setlist:done': { title: 'Want it on every bandmate’s phone?', text: 'In BandWith the setlist sits on the gig, and everyone opens the same one.' },
+  'setlist:done': { title: 'Want it on every bandmate’s phone?', text: 'In BandWith the setlist sits on the gig, and everyone opens the same one.', see: 'Put it on everyone’s phone' },
   'stage-plot:done': VENUE,
   'rider:done': VENUE,
-  'contract:done': { title: 'Next time, let the quote fill it in.', text: 'The client accepts your quote from a link, and Prepare contract fills in the gig, the client and the date.', plan: `Free plan. Quotes and contracts: ${FREE} new client event a month. No limit with Pro.` },
-  'invoice:done': { title: 'Next time, the gig does the math.', text: 'The fee, the deposit and what’s left are already on it.', plan: `Free plan. Asking a client for the balance: ${FREE} new client event a month. No limit with Pro.` },
+  'contract:done': { title: 'Next time, let the quote fill it in.', text: 'The client accepts your quote from a link, and Prepare contract fills in the gig, the client and the date.', see: 'Fill the next one from the quote', plan: `Free plan. Quotes and contracts: ${FREE} new client event a month. No limit with Pro.` },
+  'invoice:done': { title: 'Next time, the gig does the math.', text: 'The fee, the deposit and what’s left are already on it.', see: 'Next time from the gig', plan: `Free plan. Asking a client for the balance: ${FREE} new client event a month. No limit with Pro.` },
   'setlist:link': { title: 'Someone sent you this setlist.', text: 'Playing it together? Make the band on BandWith and everyone has it.' },
   'stage-plot:link': { title: 'Someone sent you this stage plot.', text: 'On BandWith the band’s plot is always the latest one.' },
 };
@@ -60,7 +64,7 @@ export function steady(at: Element | (() => number) | null | undefined, change: 
  * `carry`: the sheet as a link holds it ("#setlist=…"), as it is when asked.
  * `closed`: the strip was sent away.
  */
-export function openInvite(root: HTMLElement, tool: Tool, o: { carry?: () => string; closed?: () => void } = {}) {
+export function openInvite(root: HTMLElement, tool: Tool, bubble: Bubble, o: { carry?: () => string; closed?: () => void } = {}) {
   const slot = root.querySelector<HTMLElement>('[data-next]')!, dock = root.querySelector<HTMLElement>('.pm-dock')!;
   const brings = SETLIST_HANDOFF_LIVE && tool === 'setlist' && !!o.carry;
   const heard = document.createElement('p');
@@ -76,7 +80,28 @@ export function openInvite(root: HTMLElement, tool: Tool, o: { carry?: () => str
   const src = (spot: Spot): ToolSpot => (spot === 'link' ? `tool-${tool as 'setlist' | 'stage-plot'}-link` : `tool-${tool}`);
   // The list never sits in the link: analytics reads the address of the links it sees clicked. It is added on the way out.
   const go = (spot: Spot, a: Ask) => `<a class="btn" href="${esc(signupUrl(src(spot)))}" data-web-cta data-next-go="${spot}"><span>${esc(t(a.button ?? 'Start free'))}</span></a>`;
-  const shown = (spot: Spot) => track('tool_cta_show', { tool, spot }, `tool_cta_show ${spot}`);
+  const shown = (spot: Spot | 'bubble') => track('tool_cta_show', { tool, spot }, `tool_cta_show ${spot}`);
+
+  /* Whether the card has been on the screen, all that matters of it: from its title to its button, between the header (away while the page goes down) and the bar. */
+  let met = false;
+  const room = () => [Math.max(0, document.querySelector('.nav')?.getBoundingClientRect().bottom ?? 0), dock.getBoundingClientRect().top];
+  const inView = () => {
+    const box = (q: string) => slot.querySelector(q)!.getBoundingClientRect(), h = box('h3'), a = box('a'), [top, end] = room();
+    // Taller than the room there is (a phone on its side, the keyboard open): its title is enough.
+    return h.top >= top - 1 && (a.bottom - h.top > end - top ? h.bottom : a.bottom) <= end + 1; // a pixel for the rounding
+  };
+  let due = 0;
+  const look = () => { due ||= requestAnimationFrame(() => { due = 0; if (slot.hidden || met) return; if (inView()) meet(); else if (bubble.onField()) bubble.drop(); }); };
+  const watch = (on: boolean) => { for (const e of ['scroll', 'resize']) if (on) addEventListener(e, look, { passive: true }); else removeEventListener(e, look); };
+  const meet = () => { met = true; watch(false); shown('done'); if (!bubble.held()) bubble.drop(); };
+  /** Asked for: the page goes to the card and the keyboard with it. */
+  const visit = () => {
+    const h = slot.querySelector<HTMLElement>('h3')!, [top, end] = room();
+    slot.scrollIntoView({ block: slot.getBoundingClientRect().height > end - top ? 'start' : 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+    h.tabIndex = -1;
+    h.focus({ preventScroll: true });
+    bubble.drop();
+  };
 
   /** The button the person pressed last: the keyboard goes back there from "No thanks". */
   let pressed: HTMLElement | null = null, tell = 0;
@@ -84,11 +109,27 @@ export function openInvite(root: HTMLElement, tool: Tool, o: { carry?: () => str
     const on = (x: Element | null) => { const r = x?.getBoundingClientRect(); return !!x && !!r && root.contains(x) && !dock.contains(x) && r.bottom > 0 && r.top < innerHeight; };
     return [document.activeElement, pressed].find(on) ?? null;
   };
-  const hide = () => { clearTimeout(tell); heard.textContent = ''; slot.hidden = true; slot.innerHTML = ''; };
+  const hide = () => { watch(false); clearTimeout(tell); heard.textContent = ''; slot.hidden = true; slot.innerHTML = ''; };
 
-  /** They have it. The card comes under the sheet, once, and is read out after the word about the file. */
+  /** They have it, and the word about the file is over the bar. The card comes under the sheet, once; until it has been seen, each file says where it is. */
   const done = () => {
-    if (!slot.hidden || quiet('done')) return;
+    if (quiet('done')) return;
+    const fresh = slot.hidden;
+    if (fresh) bring();
+    if (met) return;
+    if (inView()) meet();
+    else {
+      watch(true);
+      if (bubble.offer(t(ASKS[`${tool}:done`].see!), visit)) { shown('bubble'); return; }
+    }
+    // Nothing on the screen moved to say it is there: it is read out after the word about the file.
+    if (fresh) tell = window.setTimeout(() => {
+      heard.textContent = cardWords();
+      tell = window.setTimeout(() => { heard.textContent = ''; }, 10000);
+    }, 2000);
+  };
+  const cardWords = () => { const a = ask('done'); return `${t(a.title)} ${t(a.text)}`; };
+  const bring = () => {
     const a = ask('done'), held = still();
     // The bar in its place at the end of the tool, not over it: it would go down, from under the finger. It stays, and the card is right there over what it was.
     const end = () => root.getBoundingClientRect().bottom, resting = Math.abs(end() - dock.getBoundingClientRect().bottom) < 24, keep = held ?? (resting ? end : null);
@@ -97,11 +138,6 @@ export function openInvite(root: HTMLElement, tool: Tool, o: { carry?: () => str
       slot.hidden = false;
       // Over what is on the screen, it comes in quietly: the page stays where it was.
     }, () => !!keep || slot.getBoundingClientRect().top < 70);
-    shown('done');
-    tell = window.setTimeout(() => {
-      heard.textContent = `${t(a.title)} ${t(a.text)}`;
-      tell = window.setTimeout(() => { heard.textContent = ''; }, 10000);
-    }, 2000);
   };
 
   /** The strip's inside, with the way back to your own sheet; null when it has been sent away. */
@@ -114,7 +150,7 @@ export function openInvite(root: HTMLElement, tool: Tool, o: { carry?: () => str
 
   root.addEventListener('click', (e) => {
     const b = (e.target as Element).closest<HTMLElement>('button');
-    if (b && !b.closest('[data-next]')) pressed = b;
+    if (b && !b.closest('[data-next],[data-say]')) pressed = b;
   }, true);
   const leave = (e: MouseEvent) => {
     const a = (e.target as Element).closest<HTMLAnchorElement>('[data-next-go]');

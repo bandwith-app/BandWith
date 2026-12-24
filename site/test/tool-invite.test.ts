@@ -173,6 +173,118 @@ describe('the card once you have it', () => {
   });
 });
 
+describe('the card came where nobody is looking: the bubble over the bar leads to it', () => {
+  /** Where things are on a phone: the header down to 74, the bar from 712, the card at `y`. */
+  let y = 0, field: [number, number] | null = null;
+  const on = (reduced: boolean) => {
+    vi.stubGlobal('matchMedia', (q: string) => ({ matches: reduced && /reduce/.test(q) }));
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+      const r = (top: number, h: number) => ({ top, bottom: top + h, height: h, left: 0, right: 300, width: 300 }) as DOMRect;
+      if (this.matches('.nav')) return r(8, 66);
+      if (this.matches('.pm-dock')) return r(712, 58);
+      if (this.matches('[data-say]')) return r(610, 94);
+      if (this.matches('[data-next]')) return r(y, 200);
+      if (this.matches('[data-next] h3')) return r(y + 18, 26);
+      if (this.matches('[data-next] a')) return r(y + 130, 44);
+      if (this.matches('input,textarea') && field) return r(...field);
+      return r(5000, 40);
+    });
+  };
+  const open = (tool: Tool, at: number, reduced = false) => { vi.mocked(Element.prototype.getBoundingClientRect).mockRestore?.(); y = at; field = null; on(reduced); const p = start(tool); document.body.insertAdjacentHTML('afterbegin', '<header class="nav"></header>'); return p; };
+  const see = (p: { root: HTMLElement }) => p.root.querySelector<HTMLElement>('[data-say] [data-next-see]');
+  const frame = () => vi.advanceTimersByTimeAsync(50);
+
+  for (const tool of TOOLS) {
+    it(`${tool}: the message first, then one button to the card; nothing moves until it is pressed`, async () => {
+      const scroll = vi.fn(), by = vi.fn(); vi.stubGlobal('scrollBy', by); Element.prototype.scrollIntoView = scroll;
+      for (const [at, reduced] of [[-900, false], [1400, true]] as const) {
+        const p = open(tool, at, reduced), words = ASKS[`${tool}:done`].see;
+        await p.press('[data-pdf]');
+        expect([p.card().hidden, text(see(p)), document.activeElement]).toEqual([false, words, p.$('[data-pdf]')]);
+        expect([p.said()!.startsWith('PDF ready'), p.$('[data-say]').lastElementChild]).toEqual([true, see(p)]);
+        expect([scroll.mock.calls, by.mock.calls]).toEqual([[], []]);
+        see(p)!.focus(); see(p)!.click();
+        expect(scroll.mock.contexts[0]).toBe(p.card());
+        expect(scroll.mock.calls).toEqual([[{ block: 'center', behavior: reduced ? 'instant' : 'smooth' }]]);
+        expect([document.activeElement, p.said()]).toEqual([p.$('[data-next] h3'), '']);
+        scroll.mockClear();
+      }
+    });
+  }
+  it('less room than the card needs (a phone on its side): the page goes to its title, not to its middle', async () => {
+    const scroll = vi.fn(); Element.prototype.scrollIntoView = scroll;
+    const p = open('setlist', -900); await p.press('[data-pdf]');
+    p.$('.pm-dock').getBoundingClientRect = () => ({ top: 174, bottom: 232, height: 58, left: 0, right: 300, width: 300 }) as DOMRect;
+    see(p)!.click();
+    expect(scroll.mock.calls).toEqual([[{ block: 'start', behavior: 'smooth' }]]);
+  });
+  it('no button when the card is on the screen; there is one when the bar or the header hides it', async () => {
+    for (const [at, hidden] of [[300, false], [74, false], [500, false], [560, true], [40, true]] as const) {
+      const p = open('setlist', at); await p.press('[data-pdf]');
+      expect([at, !!see(p)]).toEqual([at, hidden]);
+    }
+  });
+  it('after a copy too, and not after No thanks, a blank PDF or totals to fix', async () => {
+    for (const way of ['[data-link]', '[data-text]', '[data-table]', '[data-band]']) { const p = open('setlist', -900); await p.press(way); expect([way, !!see(p)]).toEqual([way, true]); }
+    const p = open('invoice', -900);
+    await p.press('[data-blank]'); expect(see(p)).toBeNull();
+    p.type('[data-k="items.0.price"]', 'lots'); await p.press('[data-pdf]'); expect(see(p)).toBeNull();
+    p.type('[data-k="items.0.price"]', '9'); await p.press('[data-copy]'); expect(see(p)).not.toBeNull();
+    await p.press('[data-next-no=done]'); await p.press('[data-pdf]');
+    expect([see(p), p.said()]).toEqual([null, expect.stringMatching(/^PDF ready/)]);
+  });
+  it('stays 12 seconds, 8 without the button; longer while the keyboard or the mouse is on it', async () => {
+    for (const tool of ['setlist', 'invoice'] as const) {
+      const q = open(tool, 300); await q.press('[data-pdf]');
+      await vi.advanceTimersByTimeAsync(7800); expect(q.said()).not.toBe('');
+      await vi.advanceTimersByTimeAsync(400); expect(q.said()).toBe('');
+      let p = open(tool, -900); await p.press('[data-pdf]');
+      await vi.advanceTimersByTimeAsync(11800); expect(see(p)).not.toBeNull();
+      await vi.advanceTimersByTimeAsync(400); expect(p.said()).toBe('');
+      p = open(tool, -900); await p.press('[data-pdf]'); see(p)!.focus();
+      await vi.advanceTimersByTimeAsync(40000); expect(see(p)).not.toBeNull();
+      see(p)!.blur(); await vi.advanceTimersByTimeAsync(3000); expect(p.said()).toBe('');
+      p = open(tool, -900); await p.press('[data-pdf]');
+      const mouse = (type: string) => p.$('[data-say]').dispatchEvent(Object.assign(new Event(type), { pointerType: 'mouse' }));
+      mouse('pointerenter'); await vi.advanceTimersByTimeAsync(40000); expect(see(p)).not.toBeNull();
+      mouse('pointerleave'); await vi.advanceTimersByTimeAsync(3000); expect(p.said()).toBe('');
+    }
+  });
+  it('goes with the next thing you do: a button, a field, a letter in the one you were in', async () => {
+    const ways: [Tool, (p: ReturnType<typeof start>) => unknown][] = [
+      ['setlist', (p) => p.press('[data-flag=notes]')], ['setlist', (p) => p.$('[data-f=band]').focus()], ['stage-plot', (p) => p.press('[data-add]')],
+      ['rider', (p) => p.$('[data-k]').focus()], ['setlist', (p) => p.$('[data-f=event]').dispatchEvent(new Event('input', { bubbles: true }))],
+    ];
+    for (const [tool, act] of ways) { const p = open(tool, -900); await p.press('[data-pdf]'); expect(see(p)).not.toBeNull(); await act(p); expect(see(p)).toBeNull(); expect(p.said()).not.toMatch(/PDF/); }
+  });
+  it('never over the field you are in: the message alone, as before', async () => {
+    const p = open('setlist', -900), f = p.$('[data-f=band]');
+    const pdf = async () => { p.$('[data-pdf]').click(); await frame(); };
+    f.focus(); field = [640, 46]; await pdf();
+    expect([see(p), p.said(), document.activeElement]).toEqual([null, 'PDF ready, on one page.', f]);
+    field = [300, 46]; await pdf();
+    expect(see(p)).not.toBeNull();
+  });
+  it('the way there is offered until the card has been seen, not after; and it is not read out twice', async () => {
+    const p = open('setlist', -900); await p.press('[data-pdf]');
+    await vi.advanceTimersByTimeAsync(3000); expect(p.heard()).toBe('');
+    await vi.advanceTimersByTimeAsync(20000); await p.press('[data-pdf]'); expect(see(p)).not.toBeNull();
+    y = 300; dispatchEvent(new Event('scroll')); await frame();
+    expect(p.said()).toBe('');
+    y = -900; await p.press('[data-pdf]');
+    expect([see(p), p.said()]).toEqual([null, 'PDF ready, on one page.']);
+  });
+  it('counted when somebody can see it: the button as "bubble", the card as "done" once it is on the screen', async () => {
+    document.documentElement.setAttribute('data-consent', 'granted');
+    const p = open('setlist', -900); await p.press('[data-pdf]'); await p.press('[data-link]');
+    expect(events()).toEqual([['tool_cta_show', 'setlist', 'bubble']]);
+    dispatchEvent(new Event('scroll')); await frame();
+    expect(events()).toHaveLength(1);
+    y = 300; dispatchEvent(new Event('scroll')); dispatchEvent(new Event('scroll')); await frame();
+    expect(events()).toEqual([['tool_cta_show', 'setlist', 'bubble'], ['tool_cta_show', 'setlist', 'done']]);
+  });
+});
+
 describe('the strip over somebody else’s sheet', () => {
   const link = { setlist: (b = 'Theirs') => { win.__bwSetlist = L.HASH + L.encode(list(b)); }, 'stage-plot': (b = 'Theirs') => { win.__bwPlot = P.HASH + P.encode(plot(b)); } };
   for (const tool of ['setlist', 'stage-plot'] as const) {
@@ -229,7 +341,7 @@ describe('what it says is true', () => {
   });
   for (const [lang, dict] of [['it', IT], ['es', ES]] as const) {
     it(`${lang}: every word has its translation; the balance is never an invoice`, () => {
-      const t = makeTranslator(lang, dict, SAME), all = [...Object.values(ASKS), HANDOFF].flatMap((a) => [a.title, a.text, a.button ?? 'Start free', a.plan ?? 'No thanks']);
+      const t = makeTranslator(lang, dict, SAME), all = [...Object.values(ASKS), HANDOFF].flatMap((a) => [a.title, a.text, a.button ?? 'Start free', a.plan ?? 'No thanks', a.see ?? 'No thanks']);
       expect(all.filter((s) => t.text(s) == null)).toEqual([]);
       const mine = [ASKS['invoice:done'].title, ASKS['invoice:done'].text, ASKS['invoice:done'].plan!].map((s) => t.text(s)).join(' ');
       expect(mine).toMatch(lang === 'it' ? /[Rr]ichieste di saldo/ : /[Ss]olicitudes de saldo/);

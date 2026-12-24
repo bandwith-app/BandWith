@@ -15,7 +15,7 @@ Sent by `site/src/core/track.ts`.
 | `demo_start` | First tap on a control of the page's "Try it" demo (`#try-demo`), once per page view | `demo_type` |
 | `demo_complete` | The demo reached its point, once per page view: a rehearsal date locked in, the leader moved the song and the band followed (Live) | `demo_type` |
 | `platform_click` | A click on a way into the app: the web sign-up, TestFlight or the Android APK | `platform`, `link_spot` |
-| `tool_cta_show` | A free tool's way to the app came on the page (`site/src/ui/maker/invite.ts`), once per page view and spot | `tool`, `spot` |
+| `tool_cta_show` | A free tool's way to the app was on the screen (`site/src/ui/maker/invite.ts`), once per page view and spot | `tool`, `spot` |
 | `tool_cta_click` | Its button was pressed. A `platform_click` goes too, with the link's `src` | `tool`, `spot` |
 
 Every event also carries:
@@ -37,8 +37,12 @@ Values:
   `tool-contract`, `tool-invoice` (the card) and `tool-setlist-link`,
   `tool-stage-plot-link` (the strip).
 - `tool`: `setlist`, `stage-plot`, `rider`, `contract`, `invoice`.
-- `spot`: `done`, the card under the sheet after a file or a copy; `link`, the
-  strip over a setlist or a stage plot opened from somebody else's link.
+- `spot`: `done`, the card under the sheet after a file or a copy, counted once
+  it is really on the screen (its title and its button between the header and
+  the bar); `bubble`, only for `tool_cta_show`, the button over the bar that
+  leads to the card when the card came off the screen; `link`, the strip over a
+  setlist or a stage plot opened from somebody else's link. Of the people with a
+  `bubble`, the ones who also have a `done` went to the card or scrolled to it.
 
 What is made in a free tool never reaches analytics. A shared link holds it
 after the `#`: the page's first script takes it off the address before gtag.js

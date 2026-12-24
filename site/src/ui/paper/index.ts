@@ -14,6 +14,7 @@ import { storageGet } from '../../core/storage';
 import { copyText } from '../inAppBar';
 import { give, pdfOf } from '../maker/files';
 import { openInvite } from '../maker/invite';
+import { openBubble } from '../maker/say';
 import { docHtml, docText, toPages } from './doc';
 import { clean, emptyValues, list, str, tidy, type Ctx, type Field, type Paper, type Row, type Values } from './form';
 import { flaw } from './money';
@@ -40,7 +41,7 @@ export function initPaper(root: HTMLElement | null) {
   const p: Paper | undefined = PAPERS[root?.dataset.paper as Paper['id']];
   if (!root || !p) return;
   const $ = <T extends HTMLElement = HTMLElement>(q: string) => root.querySelector<T>(q)!;
-  const [form, sheet, note, said, live] = ['[data-form]', '[data-sheet]', '[data-note]', '[data-say]', '[data-live]'].map((q) => $(q));
+  const [form, sheet, note, live] = ['[data-form]', '[data-sheet]', '[data-note]', '[data-live]'].map((q) => $(q));
   // Everything here is already in the page's language, and what is typed belongs to whoever typed it.
   root.setAttribute('data-i18n-skip', '');
   const c: Ctx = { say: t, lang: LANG }, KEY = `bw-paper-${p.id}`, OLD = `${KEY}-before`;
@@ -54,9 +55,9 @@ export function initPaper(root: HTMLElement | null) {
   const EXAMPLE = 'example', DELETED = 'deleted';
   /** Somebody's words: not the example as it comes, not a form with nothing in it. */
   const real = (x: Values) => id(x) !== example && Object.entries(x).some(([k, s]) => !menus.includes(k) && (typeof s === 'string' ? s.trim() : s.some((r) => Object.values(r).some((y) => y.trim()))));
-  let v: Values = stored(KEY) ?? p.example(t, LANG), last = '', warned = false, hush = 0, timer = 0, tell = 0, seen = storageGet(KEY);
+  let v: Values = stored(KEY) ?? p.example(t, LANG), last = '', warned = false, timer = 0, tell = 0, seen = storageGet(KEY);
   const past: Values[] = [];
-  const say = (msg: string, ms = 8000) => { clearTimeout(hush); said.textContent = msg; if (ms) hush = window.setTimeout(() => { said.textContent = ''; }, ms); };
+  const bubble = openBubble(root), { say } = bubble;
 
   /* ── saving: from the first change on. The example alone is not kept. ── */
   const put = (key: string, x: Values | Values[] | string | null) => {
@@ -200,7 +201,7 @@ export function initPaper(root: HTMLElement | null) {
   form.addEventListener('change', (e) => { const k = (e.target as HTMLElement).dataset.k ?? ''; last = ''; if (pressed) later = k; else tellAt(k); });
 
   /* ── the files ── */
-  const next = openInvite(root, p.id);
+  const next = openInvite(root, p.id, bubble);
   /** The field that leaves the totals blank, if one does: its name for the message, and the focus on it. */
   const blanks = () => {
     const k = p.stop?.(v)[0];
