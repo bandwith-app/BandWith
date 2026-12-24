@@ -207,8 +207,8 @@ const QuoteCreationWizard = lazyLayer(() => import("@/app/components/quotes/Quot
 type NewQuoteCreate = import("@/app/components/quotes/QuoteCreationWizard").QuoteCreationWizardProps['onCreate'];
 type NewQuoteInput = Parameters<NewQuoteCreate>[0];
 type NewQuoteOptions = Parameters<NewQuoteCreate>[1];
-// Development only: the photo flow by itself, with the demo's made-up page (`?score-photo=1`).
-const ScorePhotoDemo = import.meta.env.DEV ? lazyLayer(() => import("@/app/components/score-photo/ScorePhotoDemo")) : null;
+// Development only: the photo flow by itself, with the demo's made-up page, and loaded only for `?score-photo=1`.
+const ScorePhotoDemo = import.meta.env.DEV && new URLSearchParams(window.location.search).get('score-photo') === '1' ? lazyLayer(() => import("@/app/components/score-photo/ScorePhotoDemo")) : null;
 const BandPricingModal = lazyLayer(() => import("@/app/components/quotes/BandPricingModal").then(m => ({ default: m.BandPricingModal })));
 const QuoteShareModal = lazyLayer(() => import("@/app/components/quotes/QuoteShareModal").then(m => ({ default: m.QuoteShareModal })));
 /** A quote save that found no connection (nothing saved, nothing queued). */

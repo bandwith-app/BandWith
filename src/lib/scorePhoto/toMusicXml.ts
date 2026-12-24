@@ -4,7 +4,7 @@
  * worked out here, so any program draws the page the way it was printed.
  */
 import { isNoChord, parseChord, splitChord, type ChordSymbol } from './chordSymbol';
-import { barTicks, beatTicks, countTicks, GROUP_OF, keyAlter, midi, noteTicks, parseVoice, QUARTER, staffPlace, syllables, tiedInto, tiedOut, type NoteItem, type Pitch } from './notes';
+import { barTicks, beatTicks, countTicks, GROUP_OF, keyAlter, midi, noteTicks, parseVoice, QUARTER, staffPlace, joinedOver, syllables, tiedInto, tiedOut, type NoteItem, type Pitch } from './notes';
 import { hasMark, markValue, pickupTicks, type Bar, type Part, type Score } from './score';
 
 const esc = (s: string) =>
@@ -155,8 +155,8 @@ interface VoiceContext {
   signs: ReadonlySet<string>;
   /** Pitches tied into this voice from the bar before. */
   into: ReadonlySet<number>;
-  /** The first sound of the bar after, for what is tied over the bar line. */
-  next: NoteItem | undefined;
+  /** Is this pitch of the last note tied over the bar line? */
+  over: (pitch: number) => boolean;
   /** The word of each note, and whether the last one goes on ("hel-"). */
   words: readonly (string | null)[];
   open: boolean;
@@ -175,8 +175,9 @@ function voiceXml(notes: readonly Timed[], c: VoiceContext): { xml: string; tick
   // Of a tied chord, only the notes that go on are tied: a tie that ends nowhere confuses other programs.
   const goesOn = (i: number, p: Pitch) => {
     if (!notes[i].n.tied) return false;
-    const to = notes.slice(i + 1).find((x) => x.n.kind !== 'grace')?.n ?? c.next;
-    const held = new Set(to?.pitches.map(midi));
+    const to = notes.slice(i + 1).find((x) => x.n.kind !== 'grace')?.n;
+    if (!to) return c.over(midi(p));
+    const held = new Set(to.pitches.map(midi));
     return held.has(midi(p)) || !notes[i].n.pitches.some((q) => held.has(midi(q)));
   };
   const stem = c.two ? `<stem>${c.number === 1 ? 'up' : 'down'}</stem>` : '';
@@ -333,6 +334,8 @@ export function toMusicXml(score: Score, options: MusicXmlOptions = {}): string 
     const to = Math.min(options.to ?? part.bars.length, part.bars.length);
     xml += `<part id="P${k + 1}">`;
     let into: Set<number>[] = [new Set(), new Set()];
+    /** Of those, the ones that really come from the bar before, voice by voice. */
+    let ends: Set<number>[] = [new Set(), new Set()];
     let wordOpen = false;
     let endingOpen: string | null = null;
     for (let i = from; i < to; i++) {
@@ -381,13 +384,18 @@ export function toMusicXml(score: Score, options: MusicXmlOptions = {}): string 
       const signs = signsOf(bar.key, [upperNotes, lowerNotes], [into[0], intoLower]);
       const counted = upperItems.filter((n) => n.kind !== 'grace').length;
       const holds = new Set(bar.marks.filter((m) => m === 'fermata' || m.startsWith('fermata:')).map((m) => Math.min(counted, Number(m.slice(8)) || counted)));
-      const first = (notes: readonly string[]) => parseVoice(notes).find((n) => n.kind !== 'grace');
+      const voices = [upperItems, lowerNotes.map((x) => x.n)];
+      const after = next ? [parseVoice(next.notes), parseVoice(next.voice2)] : [];
+      const joins = joinedOver(voices, after);
+      const sounds = new Set(after.flatMap((v) => v.find((n) => n.kind !== 'grace')?.pitches.map(midi) ?? []));
+      // Tied to nothing at all (a page that wasn't photographed, a misread note): as it is written.
+      const over = (v: number) => (pitch: number) => joins.some((x) => x.from === v && x.pitch === pitch) || ![...tiedOut(voices[v])].some((m) => sounds.has(m));
       const common = { two, bar, div, signs };
       const upper = voiceXml(upperNotes, {
         ...common,
         number: 1,
-        into: into[0],
-        next: next && first(next.notes),
+        into: ends[0],
+        over: over(0),
         words: syllables(upperItems, bar.lyrics, into[0]),
         open: wordOpen,
         holds,
@@ -398,9 +406,10 @@ export function toMusicXml(score: Score, options: MusicXmlOptions = {}): string 
       xml += upper.xml;
       if (two) {
         if (upper.ticks) xml += `<backup><duration>${div(upper.ticks)}</duration></backup>`;
-        xml += voiceXml(lowerNotes, { ...common, number: 2, into: intoLower, next: next && first(next.voice2.length ? next.voice2 : next.notes), words: [], open: false, holds: new Set() }).xml;
+        xml += voiceXml(lowerNotes, { ...common, number: 2, into: ends[1], over: over(1), words: [], open: false, holds: new Set() }).xml;
       }
-      into = [tiedOut(upperItems), tiedOut(lowerNotes.map((x) => x.n))];
+      into = voices.map(tiedOut);
+      ends = [0, 1].map((v) => new Set(joins.filter((x) => x.to === v).map((x) => x.pitch)));
 
       for (const [mark, [words, sound]] of Object.entries(JUMP_WORDS)) {
         if (k === 0 && hasMark(bar, mark)) xml += above(`<words>${words}</words>`, sound);

@@ -279,6 +279,43 @@ describe('a tie joins one sound', () => {
     expect(notes(next)).toEqual(['E5:h G5:h~', 'F5+G5:w']);
     expect(next.items.map((i) => [i.bar, i.reasons])).toEqual([[1, ['tied']]]);
   });
+  it('one note of a tied chord cut off in the next bar: the bar with the tie is asked about, until it is mended', () => {
+    const s = start([bar('C5+E5:w~'), bar('C5+E5:w')]);
+    const second = (st: edit.CheckState) => st.score.parts[0].bars[1];
+    const low = { ...at(0), pitch: 0 };
+    const high = { ...at(0), pitch: 1 };
+    for (const to of [edit.removeNote(second(s), high), edit.movePitch(second(s), high, 1), edit.setAccidental(second(s), low, 1)]) {
+      const next = edit.checkReducer(s, { type: 'edit', part: 0, bar: 1, to });
+      expect(next.items.map((i) => [i.bar, i.reasons])).toEqual([[0, ['tie']]]);
+    }
+    const moved = edit.checkReducer(s, { type: 'edit', part: 0, bar: 1, to: edit.movePitch(second(s), high, 1) });
+    const back = edit.checkReducer(moved, { type: 'edit', part: 0, bar: 1, to: edit.movePitch(second(moved), high, -1) });
+    expect(back.items).toEqual([]);
+  });
+  it('a bar taken out that held a whole tied chord, or the end of a tie: asked about', () => {
+    const chord = edit.checkReducer(start([bar('C5+E5:w~'), bar('C5+E5:w'), bar('C5:w')]), { type: 'remove-bar', bar: 1 });
+    expect(chord.items.map((i) => [i.bar, i.reasons])).toEqual([[0, ['tie']]]);
+    const last = edit.checkReducer(start([bar('C5:w'), bar('F5:w~'), bar('F5:w')]), { type: 'remove-bar', bar: 2 });
+    expect(last.items.map((i) => [i.bar, i.reasons])).toEqual([[1, ['tie']]]);
+  });
+  it('another key: what is tied goes along, in the bar and over the bar lines', () => {
+    const next = edit.checkReducer(start([bar('C5:w'), bar('F5:h~ F5:h~'), bar('F5:w~'), bar('F5:h F5:h')]), { type: 'context', part: 0, bar: 0, to: { key: 1 } });
+    expect(next.score.parts[0].bars.map((b) => b.notes.join(' '))).toEqual(['C5:w', 'F#5:h~ F#5:h~', 'F#5:w~', 'F#5:h F#5:h']);
+    expect(next.items).toEqual([]);
+    // From the second bar on: the note held from before keeps its sound.
+    const late = edit.checkReducer(start([bar('F5:w~'), bar('F5:h F5:h')]), { type: 'context', part: 0, bar: 1, to: { key: 1 } });
+    expect(late.score.parts[0].bars[1].notes).toEqual(['F5:h', 'F#5:h']);
+  });
+  it('a tied chord that splits into two voices is followed into both', () => {
+    const s = edit.startCheck({ score: joinPages([plain([bar('C5+E5:w~'), bar('E5:w', { voice2: ['C5:w'] })])]), doubts: [] });
+    const next = edit.checkReducer(s, { type: 'edit', part: 0, bar: 0, to: edit.movePitch(s.score.parts[0].bars[0], { ...at(0), pitch: 0 }, 1) });
+    expect(next.score.parts[0].bars[1]).toMatchObject({ notes: ['E5:w'], voice2: ['D5:w'] });
+    expect(next.items.map((i) => [i.bar, i.reasons])).toEqual([[1, ['tied']]]);
+    // Two voices that each hold their own note don't mix.
+    const two = edit.startCheck({ score: joinPages([plain([bar('C5:w~', { voice2: ['C5:w~'] }), bar('C5:w', { voice2: ['C5:w'] })])]), doubts: [] });
+    const one = edit.checkReducer(two, { type: 'edit', part: 0, bar: 0, to: edit.movePitch(two.score.parts[0].bars[0], at(0), 1) });
+    expect(one.score.parts[0].bars[1]).toMatchObject({ notes: ['D5:w'], voice2: ['C5:w'] });
+  });
   it('moving the second note away ends a tie inside the bar', () => {
     expect(edit.movePitch(one('F5:h~ F5:h'), at(1), 1).notes).toEqual(['F5:h', 'G5:h']);
     expect(edit.toggleRest(one('F5:h~ F5:h'), at(1)).notes).toEqual(['F5:h', 'r:h']);

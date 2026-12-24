@@ -4,7 +4,6 @@ import { BackButton } from '@/app/components/bw';
 import { cn } from '@/app/components/ui/utils';
 import { useSystemBack } from '@/lib/backStack';
 import { useFocusTrap } from '@/lib/focusTrap';
-import './score-photo.css';
 
 /** The page around every step: header, the photo when there is one, the content, the main button. */
 export const ScanShell: React.FC<{

@@ -4,11 +4,12 @@
  * in place, so undo is only the value before.
  */
 import type { CheckedScore, ContextField, Doubt, DoubtReason } from './checks';
-import { marksOf, checkBar, CONTEXT_FIELDS, intoBar } from './checks';
+import { marksOf, checkBar, CONTEXT_FIELDS, intoBar, joinedAfter } from './checks';
 import { typedChord } from './chordSymbol';
 import {
   barTicks,
   countTicks,
+  joinedOver,
   keyAlter,
   midi,
   noteText,
@@ -58,6 +59,7 @@ function inTime(voices: Record<VoiceKey, NoteItem[]>, full: number): Event[] {
   return out.sort((a, b) => a.at - b.at || (a.voice === b.voice ? a.index - b.index : a.voice === 'notes' ? -1 : 1));
 }
 
+const VOICES: readonly VoiceKey[] = ['notes', 'voice2'];
 const shares = (a: NoteItem, b: NoteItem | undefined) => !!b && a.pitches.some((p) => b.pitches.some((q) => midi(p) === midi(q)));
 const NOTHING: ReadonlySet<number> = new Set();
 type Voices = Record<VoiceKey, NoteItem[]>;
@@ -350,28 +352,47 @@ function reach(bars: readonly Bar[], bar: number, f: ContextField): number {
 /** The staff places a clef moves the same note head by, against the treble clef. */
 const clefShift = (from: string, to: string) => (MIDDLE[to] ?? MIDDLE.treble) - (MIDDLE[from] ?? MIDDLE.treble);
 
+/** Notes that are tied on: what they were (midi) → what they are now. */
+type Held = ReadonlyMap<number, Pitch>;
+function heldOver(old: Bar | undefined, now: Bar | undefined): Held {
+  const out = new Map<number, Pitch>();
+  if (!old || !now) return out;
+  const last = (v: NoteItem[]) => v.filter((n) => n.kind !== 'grace').pop();
+  const [was, is] = [read(old), read(now)];
+  for (const voice of ['notes', 'voice2'] as const) {
+    const a = last(was[voice]);
+    if (a?.tied) a.pitches.forEach((p, k) => out.set(midi(p), last(is[voice])?.pitches[k] ?? p));
+  }
+  return out;
+}
+
 /**
  * The same marks on paper under another key or clef: a note head keeps its
- * line and a sign printed in front of it, the rest follows the new key.
+ * line and a sign printed in front of it, the rest follows the new key. What
+ * is tied stays the sound it is tied from (`into`: from the bar before).
  */
-function rewrite(bar: Bar, to: Pick<Context, 'key' | 'clef'>, into: ReadonlySet<number>): Bar {
+function rewrite(bar: Bar, to: Pick<Context, 'key' | 'clef'>, into: Held): Bar {
   const shift = clefShift(bar.clef, to.clef);
   const under = { ...bar, ...to };
   if (!shift && bar.key === to.key) return under;
   const voices = read(bar);
-  const tied = { notes: tiedInto(voices.notes, into), voice2: tiedInto(voices.voice2, into) };
+  const open: Record<VoiceKey, Held> = { notes: into, voice2: into };
   const inForce = new Map<number, number>();
-  for (const { n, voice, index } of inTime(voices, barTicks(bar.time))) {
+  for (const { n, voice } of inTime(voices, barTicks(bar.time))) {
+    const going = new Map<number, Pitch>();
     for (const p of n.pitches) {
-      const holds = tied[voice][index].has(midi(p));
+      if (n.tied) going.set(midi(p), p);
+      const from = n.kind === 'grace' ? undefined : open[voice].get(midi(p));
       const old = staffPlace(p);
       const place = Math.min(HIGHEST_PLACE, Math.max(LOWEST_PLACE, old + shift));
-      const follows = !p.printed && !holds && !inForce.has(old) && p.alter === keyAlter(bar.key, p.step);
+      const follows = !p.printed && !from && !inForce.has(old) && p.alter === keyAlter(bar.key, p.step);
       if (p.printed) inForce.set(old, p.alter);
       p.step = STEPS[place % 7];
       p.octave = Math.floor(place / 7);
       if (follows) p.alter = keyAlter(to.key, p.step);
+      else if (from && !p.printed && staffPlace(from) === place) p.alter = from.alter;
     }
+    if (n.kind !== 'grace') open[voice] = going;
   }
   return { ...under, notes: voices.notes.map(noteText), voice2: voices.voice2.map(noteText) };
 }
@@ -397,10 +418,21 @@ function recheck(was: CheckState['score'], { score, items }: Now, from: number, 
       if (!before || [i - 1, i, i + 1].every((k) => part.bars[k] === before.bars[k])) continue;
       const here = p === seen.part && i === seen.bar;
       if (here && !own) continue;
-      next = askAbout(next, p, i, rules(before, i), rules(part, i), here);
+      const { then, now, cut } = withTies(rules(before, i), rules(part, i), joinedAfter(before, i), joinedAfter(part, i));
+      next = askAbout(next, p, i, then, now, here && !cut);
     }
   });
   return { score, items: [...next].sort((a, b) => a.bar - b.bar || a.part - b.part) };
+}
+
+/**
+ * A chord can lose the tie of one note and still be tied: fewer notes that go
+ * on into the next bar than before is a question too, and as many again ends it.
+ */
+function withTies(then: DoubtReason[], now: DoubtReason[], before: number, after: number): { then: DoubtReason[]; now: DoubtReason[]; cut: boolean } {
+  const plus = (list: DoubtReason[]): DoubtReason[] => [...list.filter((r) => r !== 'tie'), 'tie'];
+  if (after < before) return { then: then.filter((r) => r !== 'tie'), now: plus(now), cut: true };
+  return { then: after > before ? plus(then) : then, now, cut: false };
 }
 
 /** One bar's question after a change: rules it broke `then`, rules it breaks `now`. `here`: the person is looking at it. */
@@ -427,7 +459,10 @@ function askSeams(score: CheckState['score'], items: CheckItem[], seams: Seam[])
   const owes = (part: Part, i: number): DoubtReason[] => checkBar(part, i).filter((r) => r === 'tie' || r === 'accidental' || r === 'length');
   let next = items;
   for (const { part, bar, was } of seams) {
-    if (score.parts[part]?.bars[bar] && was.part.bars[was.bar]) next = askAbout(next, part, bar, owes(was.part, was.bar), owes(score.parts[part], bar));
+    const here = score.parts[part];
+    if (!here?.bars[bar] || !was.part.bars[was.bar]) continue;
+    const { then, now } = withTies(owes(was.part, was.bar), owes(here, bar), joinedAfter(was.part, was.bar), joinedAfter(here, bar));
+    next = askAbout(next, part, bar, then, now);
   }
   return [...next].sort((x, y) => x.bar - y.bar || x.part - y.part);
 }
@@ -446,10 +481,11 @@ function turn(score: CheckState['score'], part: number, bar: number, to: Partial
       if (f !== 'time' && k !== part) return p;
       if (p.bars[bar][f] === value) return p;
       const end = reach(p.bars, bar, f);
-      const bars = p.bars.map((b, i) => {
-        if (i < bar || i >= end) return b;
-        if (f === 'time' || !redo) return { ...b, [f]: value };
-        return rewrite(b, f === 'key' ? { key: value as number, clef: b.clef } : { key: b.key, clef: value as string }, intoBar(p, i));
+      const bars: Bar[] = [];
+      p.bars.forEach((b, i) => {
+        if (i < bar || i >= end) bars.push(b);
+        else if (f === 'time' || !redo) bars.push({ ...b, [f]: value });
+        else bars.push(rewrite(b, f === 'key' ? { key: value as number, clef: b.clef } : { key: b.key, clef: value as string }, heldOver(p.bars[i - 1], bars[i - 1])));
       });
       return { ...p, bars };
     });
@@ -465,7 +501,7 @@ function turn(score: CheckState['score'], part: number, bar: number, to: Partial
 function overTheLine(parts: Part[], part: number, bar: number, old: Bar, now: Bar): { parts: Part[]; unsure: number[] } {
   let out = parts;
   const unsure: number[] = [];
-  for (const voice of ['notes', 'voice2'] as const) {
+  for (const voice of VOICES) {
     const sounding = (b: Bar) => read(b)[voice].filter((n) => n.kind !== 'grace');
     const before = sounding(old);
     const after = sounding(now);
@@ -474,20 +510,30 @@ function overTheLine(parts: Part[], part: number, bar: number, old: Bar, now: Ba
     const was = before[before.length - 1];
     const is = after[after.length - 1];
     if (!was?.tied || !is?.tied || !is.pitches.length || is.pitches.length > was.pitches.length || alike(was.pitches, is.pitches)) continue;
-    for (let i = bar + 1; i < out[part].bars.length; i++) {
-      const b = out[part].bars[i];
-      const voices = read(b);
-      const into = voices[b[voice].length ? voice : 'notes'];
-      const { any, on } = follow(into, 0, was.pitches, is.pitches);
-      if (!any) {
-        const first = into.find((n) => n.kind !== 'grace');
-        if (shares(was, first) && shares(is, first)) unsure.push(i);
-        break;
-      }
-      const next = { ...write(b, voices), sure: b.sure };
+    // A chord can go on in both voices of the next bar, and a voice in the other one.
+    let going: VoiceKey[] = [voice];
+    let last = old;
+    for (let i = bar + 1; i < out[part].bars.length && going.length; i++) {
+      const b = parts[part].bars[i];
+      const voices = read(out[part].bars[i]);
+      const [left, right] = [read(last), read(b)];
+      const joins = joinedOver([left.notes, left.voice2], [right.notes, right.voice2]).filter((j) => going.includes(VOICES[j.from]));
+      const into = VOICES.filter((_, v) => joins.some((j) => j.to === v));
+      const firsts = into.map((v) => voices[v].find((n) => n.kind !== 'grace'));
+      const stays = firsts.some((n) => shares(is, n));
+      const next: VoiceKey[] = [];
+      let moved = false;
+      into.forEach((v, k) => {
+        const { any, on } = follow(voices[v], 0, was.pitches, is.pitches);
+        if (any) moved = true;
+        else if (stays && shares(was, firsts[k])) unsure.push(i);
+        if (on) next.push(v);
+      });
+      const to = { ...write(b, voices), sure: b.sure };
       // Already the right note: that bar stays as it is, and nobody is asked.
-      if (next[voice].join(' ') !== b[voice].join(' ') || next.notes.join(' ') !== b.notes.join(' ')) out = withBar(out, part, i, next);
-      if (!on) break;
+      if (moved && VOICES.some((v) => to[v].join(' ') !== out[part].bars[i][v].join(' '))) out = withBar(out, part, i, to);
+      last = b;
+      going = next;
     }
   }
   return { parts: out, unsure };

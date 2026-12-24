@@ -142,6 +142,7 @@ check (`app.check`) on each screen it reaches.
 | A paper score from a photo: left half-way it is there after a restart, deleting lets go of it; not available or no pages left is said and the photos stay; switched off nothing opens | `score-photo` | full |
 | A paper score from a photo: a bar's signs (repeat, ending), its words, a chord symbol on another beat (a text that is no chord is refused), a note added to a chord; all of it is in the accepted score | `score-photo` | all |
 | A paper score from a photo: two songs half-way at once keep their own pages; a page taken again keeps its place; a photo chosen and not used changes nothing | `score-photo` | full |
+| A paper score from a photo: any other page has its styles from the start and none of its code (a stylesheet that came late made every iPad page report an error) | `score-photo` | all |
 
 ## Settings, assets, chat
 

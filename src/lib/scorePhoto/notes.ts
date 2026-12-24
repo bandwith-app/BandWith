@@ -146,6 +146,34 @@ export function tiedOut(notes: readonly NoteItem[]): Set<number> {
   return new Set(last?.tied ? last.pitches.map(midi) : []);
 }
 
+/** One note tied over a bar line: from which voice (0 or 1), into which. */
+export interface Joined {
+  from: number;
+  to: number;
+  pitch: number;
+}
+/**
+ * The ties over a bar line that lead to the same note: each start meets one
+ * end, in its own voice when it can, else in the other one.
+ */
+export function joinedOver(before: readonly (readonly NoteItem[])[], after: readonly (readonly NoteItem[])[]): Joined[] {
+  const free = after.map((v) => new Set(v.find((n) => n.kind !== 'grace')?.pitches.map(midi)));
+  const open = before.map(tiedOut);
+  const out: Joined[] = [];
+  for (const own of [true, false]) {
+    open.forEach((pitches, from) => {
+      for (const pitch of [...pitches]) {
+        const to = free.findIndex((f, v) => (v === from) === own && f.has(pitch));
+        if (to < 0) continue;
+        free[to].delete(pitch);
+        pitches.delete(pitch);
+        out.push({ from, to, pitch });
+      }
+    });
+  }
+  return out;
+}
+
 /**
  * The words of a bar, each on its note (by its place in the voice). A note
  * tied from the one before has an empty text of its own; readings that skip

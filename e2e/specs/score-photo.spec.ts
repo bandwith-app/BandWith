@@ -220,7 +220,7 @@ test('signs, words and chords of a bar can be put right @smoke', async ({ app })
 
 for (const [fault, says] of [
   ['off', 'Reading photos isn’t available right now.'],
-  ['allowance', 'No pages left this month.'],
+  ['allowance', 'No pages left right now.'],
 ] as const)
   test(`the reading says why it can't go on: ${fault}`, async ({ app }) => {
     await open(app, fault);
@@ -231,6 +231,28 @@ for (const [fault, says] of [
     await button(app, 'Back to the photos').click();
     await expect(app.page.locator('[data-scan-page]')).toBeVisible();
   });
+
+// It came late, with the screens, and WebKit said "ResizeObserver loop…" all over the iPad.
+test('the photo screens: their styles come with the page, their code only when they open @smoke', async ({ app }) => {
+  await flag(app, true);
+  await app.settle();
+  const seen = await app.page.evaluate(async () => {
+    const page = new DOMParser().parseFromString(await (await fetch('/')).text(), 'text/html');
+    const first = [...page.querySelectorAll('link[rel="stylesheet"]')].map((l) => new URL(l.getAttribute('href')!, location.origin).href);
+    const mine = [...document.styleSheets].filter((s) => {
+      try {
+        return [...s.cssRules].some((r) => r.cssText.includes('.bw-scan'));
+      } catch {
+        return false; // another site's
+      }
+    });
+    return {
+      styles: mine.map((s) => (first.includes(s.href ?? '') ? 'with the page' : 'late')),
+      code: performance.getEntriesByType('resource').map((r) => r.name).filter((n) => /ScorePhoto|opensheetmusicdisplay/i.test(n)),
+    };
+  });
+  expect(seen).toEqual({ styles: ['with the page'], code: [] });
+});
 
 test('switched off: nothing opens', async ({ app }) => {
   await flag(app, false);

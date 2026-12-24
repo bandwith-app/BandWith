@@ -51,6 +51,22 @@ describe('MusicXML', () => {
     // Tied to a page that was not photographed: kept.
     expect(count(xml([plain([bar('C5+E5:w~')])]), /<tie type="start"\/>/g)).toBe(2);
   });
+  it('every tie over the bar line has one start and one end, whichever voice it goes on in', () => {
+    const ties = (from: ReturnType<typeof bar>, to: ReturnType<typeof bar>) => {
+      const [one, two] = xml([plain([from, to])]).split('</measure>');
+      const of = (s: string, type: string) =>
+        [...s.matchAll(/<note.*?<\/note>/g)].filter(([n]) => n.includes(`<tie type="${type}"/>`)).map(([n]) => n.match(/<step>(.)<\/step>/)![1]).sort().join('');
+      return [of(one, 'start'), of(two, 'stop')];
+    };
+    // A chord that splits, both ways round.
+    expect(ties(bar('C5+E5:w~'), bar('E5:w', { voice2: ['C5:w'] }))).toEqual(['CE', 'CE']);
+    expect(ties(bar('C5+E5:w~'), bar('C5:w', { voice2: ['E5:w'] }))).toEqual(['CE', 'CE']);
+    // Two voices into one chord, or into one note.
+    expect(ties(bar('C5:w~', { voice2: ['E4:w~'] }), bar('E4+C5:w'))).toEqual(['CE', 'CE']);
+    expect(ties(bar('C5:w', { voice2: ['E4:w~'] }), bar('E4:w'))).toEqual(['E', 'E']);
+    expect(ties(bar('C5:w~', { voice2: ['C5:w~'] }), bar('C5:w'))).toEqual(['C', 'C']);
+    expect(ties(bar('C5:w~'), bar('C5:w', { voice2: ['C5:w'] }))).toEqual(['C', 'C']);
+  });
   it('beams inside the beat and brackets a triplet once', () => {
     const out = xml([plain([bar('C5:e D5:e E5:e/3 F5:e/3 G5:e/3 C5:h')])]);
     expect(count(out, /<beam number="1">begin/g)).toBe(2);
