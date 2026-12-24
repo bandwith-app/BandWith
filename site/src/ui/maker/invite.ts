@@ -16,6 +16,7 @@ import { storageGet, storageSet } from '../../core/storage';
 import { LIMITS } from '../../content/limits';
 import { SETLIST_HANDOFF_LIVE, signupUrl, type Tool, type ToolSpot } from '../../content/site';
 import { ic } from '../../look/icons';
+import { consentOpen } from '../consent';
 import { esc } from './about';
 import type { Bubble } from './say';
 
@@ -32,8 +33,8 @@ export const ASKS: Record<`${Tool}:done` | 'setlist:link' | 'stage-plot:link', A
   'rider:done': VENUE,
   'contract:done': { title: 'Next time, let the quote fill it in.', text: 'The client accepts your quote from a link, and Prepare contract fills in the gig, the client and the date.', see: 'Fill the next one from the quote', plan: `Free plan. Quotes and contracts: ${FREE} new client event a month. No limit with Pro.` },
   'invoice:done': { title: 'Next time, the gig does the math.', text: 'The fee, the deposit and what’s left are already on it.', see: 'Next time from the gig', plan: `Free plan. Asking a client for the balance: ${FREE} new client event a month. No limit with Pro.` },
-  'setlist:link': { title: 'Someone sent you this setlist.', text: 'Playing it together? Make the band on BandWith and everyone has it.' },
-  'stage-plot:link': { title: 'Someone sent you this stage plot.', text: 'On BandWith the band’s plot is always the latest one.' },
+  'setlist:link': { title: 'This setlist came with a link.', text: 'Playing it together? Make the band on BandWith and everyone has it.' },
+  'stage-plot:link': { title: 'This stage plot came with a link.', text: 'On BandWith the band’s plot is always the latest one.' },
 };
 /** The setlist's words once the app can take the list along (SETLIST_HANDOFF_LIVE). */
 export const HANDOFF: Ask = { title: 'Bring this setlist with you.', text: 'Create the account and its songs are already there: titles, keys, tempos and lengths.', button: 'Bring it to BandWith' };
@@ -82,16 +83,37 @@ export function openInvite(root: HTMLElement, tool: Tool, bubble: Bubble, o: { c
   const go = (spot: Spot, a: Ask) => `<a class="btn" href="${esc(signupUrl(src(spot)))}" data-web-cta data-next-go="${spot}"><span>${esc(t(a.button ?? 'Start free'))}</span></a>`;
   const shown = (spot: Spot | 'bubble') => track('tool_cta_show', { tool, spot }, `tool_cta_show ${spot}`);
 
-  /* Whether the card has been on the screen, all that matters of it: from its title to its button, between the header (away while the page goes down) and the bar. */
+  /* Whether the card has been seen, all that matters of it: its title and its buttons, between the header (away while the page goes down) and the bar, with nothing over them and no cookie question open. */
   let met = false;
+  const parts = () => (slot.hidden ? [] : [...slot.querySelectorAll('h3,h3~div')]);
+  bubble.keepOff(parts);
+  /** Not covered, where a finger would go (a browser says so; a test need not). */
+  const free = (x: Element, at = 0.5) => { const r = x.getBoundingClientRect(), hit = document.elementFromPoint?.(r.left + r.width * at, r.top + r.height / 2); return !document.elementFromPoint || (!!hit && x.contains(hit)); };
   const room = () => [Math.max(0, document.querySelector('.nav')?.getBoundingClientRect().bottom ?? 0), dock.getBoundingClientRect().top];
   const inView = () => {
-    const box = (q: string) => slot.querySelector(q)!.getBoundingClientRect(), h = box('h3'), a = box('a'), [top, end] = room();
+    if (consentOpen()) return false;
+    const [title, buttons] = parts(), h = title.getBoundingClientRect(), a = buttons.getBoundingClientRect(), [top, end] = room();
     // Taller than the room there is (a phone on its side, the keyboard open): its title is enough.
-    return h.top >= top - 1 && (a.bottom - h.top > end - top ? h.bottom : a.bottom) <= end + 1; // a pixel for the rounding
+    const big = a.bottom - h.top > end - top;
+    return h.top >= top - 1 && (big ? h : a).bottom <= end + 1 /* a pixel for the rounding */ && free(title, 0.1) && (big || [...buttons.children].every((x) => free(x)));
   };
+  /**
+   * Beside the form the card's column stays on the screen, and what doesn't fit
+   * between the header and the bar can't be scrolled to: such a column goes
+   * with the page while the card is in it.
+   */
+  const side = slot.closest<HTMLElement>('.sl-r,.pp-side'), beside = () => !!side && getComputedStyle(side).position === 'sticky';
+  const fit = () => {
+    if (!side) return;
+    side.classList.remove('tall');
+    const s = getComputedStyle(side), d = getComputedStyle(dock);
+    side.classList.toggle('tall', !slot.hidden && beside() && side.offsetHeight > innerHeight - (parseFloat(d.bottom) || 0) - dock.offsetHeight - (parseFloat(s.top) || 0));
+  };
+  addEventListener('resize', () => { if (!slot.hidden) fit(); });
+  // What is written in the form makes the sheet and its note longer: then too.
+  if (side && window.ResizeObserver) new ResizeObserver(() => { if (!slot.hidden && !side.classList.contains('tall')) fit(); }).observe(side);
   let due = 0;
-  const look = () => { due ||= requestAnimationFrame(() => { due = 0; if (slot.hidden || met) return; if (inView()) meet(); else if (bubble.onField()) bubble.drop(); }); };
+  const look = () => { due ||= requestAnimationFrame(() => { due = 0; if (slot.hidden || met || !root.isConnected) return; if (inView()) meet(); else if (bubble.onField()) bubble.words(); }); };
   const watch = (on: boolean) => { for (const e of ['scroll', 'resize']) if (on) addEventListener(e, look, { passive: true }); else removeEventListener(e, look); };
   const meet = () => { met = true; watch(false); shown('done'); if (!bubble.held()) bubble.drop(); };
   /** Asked for: the page goes to the card and the keyboard with it. */
@@ -109,33 +131,56 @@ export function openInvite(root: HTMLElement, tool: Tool, bubble: Bubble, o: { c
     const on = (x: Element | null) => { const r = x?.getBoundingClientRect(); return !!x && !!r && root.contains(x) && !dock.contains(x) && r.bottom > 0 && r.top < innerHeight; };
     return [document.activeElement, pressed].find(on) ?? null;
   };
-  const hide = () => { watch(false); clearTimeout(tell); heard.textContent = ''; slot.hidden = true; slot.innerHTML = ''; };
+  const hide = () => { watch(false); wait = null; clearTimeout(tell); heard.textContent = ''; slot.hidden = true; slot.innerHTML = ''; fit(); bubble.place(); };
 
   /** They have it, and the word about the file is over the bar. The card comes under the sheet, once; until it has been seen, each file says where it is. */
   const done = () => {
     if (quiet('done')) return;
     const fresh = slot.hidden;
     if (fresh) bring();
+    bubble.place();
     if (met) return;
-    if (inView()) meet();
-    else {
-      watch(true);
-      if (bubble.offer(t(ASKS[`${tool}:done`].see!), visit)) { shown('bubble'); return; }
-    }
-    // Nothing on the screen moved to say it is there: it is read out after the word about the file.
-    if (fresh) tell = window.setTimeout(() => {
+    if (consentOpen()) { watch(true); hold(); return; }
+    if (!lead() && fresh) announce();
+  };
+  /** Nothing on the screen moved to say it is there: it is read out after the word about the file. */
+  const announce = () => {
+    clearTimeout(tell);
+    tell = window.setTimeout(() => {
       heard.textContent = cardWords();
       tell = window.setTimeout(() => { heard.textContent = ''; }, 10000);
     }, 2000);
   };
+  /** The card is there to be seen, or the button over the bar leads to it. True with the button. */
+  const lead = () => {
+    if (inView()) { meet(); return false; }
+    watch(true);
+    if (!bubble.offer(t(ASKS[`${tool}:done`].see!), visit)) return false;
+    shown('bubble');
+    return true;
+  };
+  /** The cookie question is on the screen, maybe over the bar: the way to the card waits for the answer, with the word about the file, unless something else is done first. */
+  let wait: { said: string; acts: number } | null = null;
+  const hold = () => { wait = { said: bubble.said, acts: bubble.acts }; bubble.words(); };
+  document.addEventListener('bw-consent', () => {
+    if (slot.hidden || met || !root.isConnected) return;
+    if (consentOpen()) { if (bubble.offered) hold(); return; }
+    const w = wait;
+    wait = null;
+    if (!w || w.acts !== bubble.acts) { look(); return; }
+    if (!inView()) bubble.say(w.said);
+    if (!lead()) announce();
+  });
   const cardWords = () => { const a = ask('done'); return `${t(a.title)} ${t(a.text)}`; };
   const bring = () => {
     const a = ask('done'), held = still();
     // The bar in its place at the end of the tool, not over it: it would go down, from under the finger. It stays, and the card is right there over what it was.
     const end = () => root.getBoundingClientRect().bottom, resting = Math.abs(end() - dock.getBoundingClientRect().bottom) < 24, keep = held ?? (resting ? end : null);
-    steady(keep ?? document.elementFromPoint?.(innerWidth / 2, innerHeight / 2), () => {
+    // Beside the form only that column changes: the form is where it was, and the page doesn't go after the sheet.
+    steady(keep ?? (beside() ? null : document.elementFromPoint?.(innerWidth / 2, innerHeight / 2)), () => {
       slot.innerHTML = `<h3>${esc(t(a.title))}</h3><p>${esc(t(a.text))}</p><div>${go('done', a)}<button type="button" class="pm-b" data-next-no="done">${esc(t('No thanks'))}</button></div>${a.plan ? `<small>${esc(t(a.plan))}</small>` : ''}`;
       slot.hidden = false;
+      fit();
       // Over what is on the screen, it comes in quietly: the page stays where it was.
     }, () => !!keep || slot.getBoundingClientRect().top < 70);
   };

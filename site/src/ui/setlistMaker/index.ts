@@ -44,7 +44,7 @@ export function initSetlistMaker(root: HTMLElement | null) {
   if (PAPER.metric) paper.classList.add('a4');
 
   const desk = openDesk<M.Show>({
-    root, tool: 'setlist', stage: sets, shelf: setlists, shared: SHARED, encode: M.encode, decode: M.decode, example: (s) => M.isExample(s, t),
+    root, tool: 'setlist', stage: sets, shelf: setlists, shared: SHARED, encode: M.encode, decode: M.decode, example: (s) => M.isExample(s, t), nothing: (s) => !M.showTime(s).songs,
     link: { hash: M.HASH, left: '__bwSetlist', event: 'bw-setlist' },
     first: () => M.fromTemplate('original', t),
     leave: () => { out = { ...SHUT }; page = 0; },

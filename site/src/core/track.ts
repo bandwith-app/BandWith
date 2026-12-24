@@ -21,7 +21,8 @@
  *                                                         { tool, spot }
  *                   tool: setlist | stage-plot | rider | contract | invoice
  *                   spot: done (the card under the sheet, after a file or a
- *                         copy, once it is between the header and the bar)
+ *                         copy, once it is between the header and the bar
+ *                         with nothing over it)
  *                         bubble (show only: the button over the bar that
  *                         leads to the card, when it came off the screen)
  *                         link (over a sheet opened from somebody's link)

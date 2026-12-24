@@ -1382,9 +1382,7 @@
   "Next time, the gig does the math.": "La próxima vez, las cuentas las hace el concierto.",
   "The fee, the deposit and what’s left are already on it.": "El caché, el anticipo y lo que queda ya están ahí.",
   "Free plan. Asking a client for the balance: 1 new client event a month. No limit with Pro.": "Plan Free. Solicitudes de saldo: 1 evento con cliente nuevo al mes. Con Pro, sin límite.",
-  "Someone sent you this setlist.": "Alguien te ha enviado este setlist.",
   "Playing it together? Make the band on BandWith and everyone has it.": "¿Lo tocáis juntos? Crea la banda en BandWith y todos lo tenéis.",
-  "Someone sent you this stage plot.": "Alguien te ha enviado este plano de escenario.",
   "On BandWith the band’s plot is always the latest one.": "En BandWith el plano de la banda es siempre el último.",
   "Bring this setlist with you.": "Llévate este setlist.",
   "Create the account and its songs are already there: titles, keys, tempos and lengths.": "Crea la cuenta y las canciones ya están ahí: títulos, tonos, BPM y duraciones.",
@@ -1392,6 +1390,8 @@
   "No thanks": "No, gracias",
   "Put it on everyone’s phone": "Ponlo en el teléfono de todos",
   "Send it with one link": "Envíalo con un enlace",
-  "Fill the next one from the quote": "El próximo, del presupuesto",
-  "Next time from the gig": "La próxima, desde el concierto"
+  "Fill the next one from the quote": "Rellénalo desde el presupuesto",
+  "Next time from the gig": "La próxima, desde el concierto",
+  "This setlist came with a link.": "Este setlist llegó con un enlace.",
+  "This stage plot came with a link.": "Este plano de escenario llegó con un enlace."
 }

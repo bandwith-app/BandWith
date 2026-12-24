@@ -17,6 +17,7 @@ import { storageGet } from '../../core/storage';
 import { copyText, setPageAddress } from '../inAppBar';
 import { esc } from './about';
 import { openInvite, steady } from './invite';
+import { sentBefore, sentNow } from './sent';
 import { openBubble } from './say';
 import { linkTo } from './code';
 import type { Box, Shelf } from './shelf';
@@ -41,6 +42,8 @@ type Maker<S> = {
   shelf: Shelf<S>; shared: string;
   /** A starting point nobody has changed: another one may take its place. */
   example: (s: S) => boolean;
+  /** Nothing on it yet. */
+  nothing: (s: S) => boolean;
   encode: (s: S) => string; decode: (code: unknown) => S | null;
   /** The sheet the page opens with. */
   first: () => S;
@@ -122,7 +125,10 @@ export function openDesk<S extends { band: string; event: string }>(m: Maker<S>)
   /* ── the way to the app: after a file or a copy, and over somebody else's sheet ── */
   /** The strip over somebody else's sheet was sent away. */
   let shut = false;
-  const next = openInvite(root, m.tool, bubble, { carry: () => m.link.hash + m.encode(now.s), closed: () => { shut = true; draw(); focus(stage); } });
+  const next = openInvite(root, m.tool, bubble, { carry: () => { sent(); return m.link.hash + m.encode(now.s); }, closed: () => { shut = true; draw(); focus(stage); } });
+
+  /** With nothing on it, it is one more blank page: nothing to take along. */
+  const taken = () => { if (m.nothing(now.s)) next.hide(); else next.done(); };
 
   /* ── drawing ── */
   /** Somebody else's sheet is remembered only while it is the one on the page. */
@@ -131,8 +137,10 @@ export function openDesk<S extends { band: string; event: string }>(m: Maker<S>)
     m.draw(typing);
     $<HTMLButtonElement>('[data-undo]').disabled = !past.length;
     const hide = !now.shared || shut, on = document.activeElement;
-    // It goes with your first change: the field you are in stays where it is.
-    if (hide !== shared.hidden) steady(root.contains(on) && !shared.contains(on) && !$('.pm-dock').contains(on) ? on : null, () => { shared.hidden = hide; });
+    if (hide === shared.hidden) return;
+    // It goes with your first change: the field you are in stays where it is, and without one (a button of the bar) what is at the middle of the screen, all of it under the strip.
+    const below = shared.nextElementSibling!, held = root.contains(on) && !shared.contains(on) && !$('.pm-dock').contains(on);
+    steady(held ? on : below.getBoundingClientRect().top < innerHeight / 2 ? below : null, () => { shared.hidden = hide; });
   };
   const when = new Intl.DateTimeFormat(INTL_LOCALE[LANG], { month: 'short', day: 'numeric' });
   function drawMine() {
@@ -192,7 +200,7 @@ export function openDesk<S extends { band: string; event: string }>(m: Maker<S>)
     if (!s) return null;
     // One of your own, opened from its link, is only that; somebody else's says what the app does with it.
     const kept = shelf.kept(box), back = kept.length ? words.back : words.own, code1 = m.encode(s);
-    const ask = kept.some((k) => m.encode(m.decode(k.code)!) === code1) ? null : next.strip(back);
+    const ask = kept.some((k) => m.encode(m.decode(k.code)!) === code1) || sentBefore(m.tool, code1) ? null : next.strip(back);
     shut = false;
     shared.className = ask ? 'pm-from' : 'pm-note';
     shared.innerHTML = ask ?? `<p><b>${esc(words.came)}</b> ${esc(words.cameMore)}</p><button type="button" class="pm-b" data-back>${esc(back)}</button>`;
@@ -207,15 +215,17 @@ export function openDesk<S extends { band: string; event: string }>(m: Maker<S>)
   /* ── the link ── */
   /** On the clipboard; where the browser refuses, in a field to copy it from. */
   const copy = async (text: string, done: string, name: string, ask = t('Copy the link from here:')) => {
-    if (await copyText(text)) { say(done); demoComplete(root); next.done(); return; }
+    if (await copyText(text)) { say(done); demoComplete(root); taken(); return; }
     say(ask, 0);
     const f = document.createElement(text.includes('\n') ? 'textarea' : 'input');
     f.readOnly = true; f.value = text; f.setAttribute('aria-label', name);
     note.append(f); f.focus(); f.select();
   };
   const address = () => linkTo(location.href, m.link.hash, m.encode(now.s));
+  /** The link leaves this page, with a sheet of yours: opened here again, it is yours. */
+  const sent = () => { if (!now.shared) sentNow(m.tool, m.encode(now.s)); };
   /** The page's own bar in Facebook's and Instagram's browser: what is made here goes along to the real one. */
-  setPageAddress(() => (now.shared || m.encode(now.s) !== m.encode(m.first()) ? address() : location.href));
+  setPageAddress(() => { if (!now.shared && m.encode(now.s) === m.encode(m.first())) return location.href; sent(); return address(); });
 
   /* ── the keyboard ── */
   const focus = (el: HTMLElement | null | undefined) => (el ?? stage).focus({ preventScroll: true });
@@ -228,7 +238,7 @@ export function openDesk<S extends { band: string; event: string }>(m: Maker<S>)
   const press = (b: HTMLButtonElement): boolean => {
     const d = b.dataset;
     if ('undo' in d) undo();
-    else if ('link' in d) void copy(address(), words.copied, words.link);
+    else if ('link' in d) { sent(); void copy(address(), words.copied, words.link); }
     else if ('back' in d) { show(own()); focus(stage); }
     else if ('new' in d) { if (mayLeave()) show({ id: newId(), s: m.first(), shared: false }); }
     else if ('open' in d) { const s = shelf.open(box, d.open!); if (s && mayLeave()) { seen.set(d.open!, onShelf(d.open!)!); show({ id: d.open!, s, shared: false }); } }
@@ -308,7 +318,7 @@ export function openDesk<S extends { band: string; event: string }>(m: Maker<S>)
     /** What comes next is a change of its own, with an Undo of its own. */
     settle: () => { last = ''; },
     /** They have their file or their copy. */
-    done: () => next.done(),
+    done: () => taken(),
     $, say, change, begin, draw, undo, copy, focus, nextOf, placeOf, keepFocus, press, start,
   };
 }

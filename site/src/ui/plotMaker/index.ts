@@ -22,7 +22,7 @@ export function initPlotMaker(root: HTMLElement | null) {
   let picked: string | null = null, fresh = new Set<string>();
 
   const desk = openDesk<M.PlotSheet>({
-    root, tool: 'stage-plot', stage, shelf: plots, shared: SHARED, encode: M.encode, decode: M.decode, example: (s) => M.isExample(s, t, METRIC),
+    root, tool: 'stage-plot', stage, shelf: plots, shared: SHARED, encode: M.encode, decode: M.decode, example: (s) => M.isExample(s, t, METRIC), nothing: (s) => !s.items.length && !s.inputs.length,
     link: { hash: M.HASH, left: '__bwPlot', event: 'bw-plot' },
     first: () => M.fromTemplate('rock4', t, METRIC),
     leave: () => { picked = null; },

@@ -67,6 +67,9 @@ export function setConsent(c: Choice) {
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 let open: HTMLElement | null = null;
+/** The question is on the screen; `bw-consent` on the document says when it comes and when it is answered. */
+export const consentOpen = () => !!open;
+const tell = () => document.dispatchEvent(new Event('bw-consent'));
 
 export function showConsent() {
   if (open) return;
@@ -99,6 +102,7 @@ export function showConsent() {
     removeEventListener('resize', room);
     root.style.removeProperty('--cns-room');
     window.setTimeout(() => card.remove(), 400);
+    tell();
   };
   card.querySelector('[data-consent="accept"]')!.addEventListener('click', () => done('granted'));
   card.querySelector('[data-consent="reject"]')!.addEventListener('click', () => done('denied'));
@@ -107,6 +111,7 @@ export function showConsent() {
   room();
   addEventListener('resize', room);
   requestAnimationFrame(() => requestAnimationFrame(() => card.classList.add('is-in')));
+  tell();
 }
 
 /** After the language suggestion: ask once; the footer link asks again. */

@@ -38,8 +38,8 @@ Values:
   `tool-stage-plot-link` (the strip).
 - `tool`: `setlist`, `stage-plot`, `rider`, `contract`, `invoice`.
 - `spot`: `done`, the card under the sheet after a file or a copy, counted once
-  it is really on the screen (its title and its button between the header and
-  the bar); `bubble`, only for `tool_cta_show`, the button over the bar that
+  it can really be seen (its title and its two buttons between the header and
+  the bar, with nothing over them and no cookie question open); `bubble`, only for `tool_cta_show`, the button over the bar that
   leads to the card when the card came off the screen; `link`, the strip over a
   setlist or a stage plot opened from somebody else's link. Of the people with a
   `bubble`, the ones who also have a `done` went to the card or scrolled to it.

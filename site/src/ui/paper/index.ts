@@ -53,8 +53,9 @@ export function initPaper(root: HTMLElement | null) {
   const id = (x: Values) => JSON.stringify(clean(p, x)), example = id(p.example(t, LANG)), menus = [...fields.values()].filter((f) => f.kind === 'pick').map((f) => f.k);
   /** Two marks other tabs read: the example is back, the old copies are deleted. */
   const EXAMPLE = 'example', DELETED = 'deleted';
+  const written = (x: Values) => Object.entries(x).some(([k, s]) => !menus.includes(k) && (typeof s === 'string' ? s.trim() : s.some((r) => Object.values(r).some((y) => y.trim()))));
   /** Somebody's words: not the example as it comes, not a form with nothing in it. */
-  const real = (x: Values) => id(x) !== example && Object.entries(x).some(([k, s]) => !menus.includes(k) && (typeof s === 'string' ? s.trim() : s.some((r) => Object.values(r).some((y) => y.trim()))));
+  const real = (x: Values) => id(x) !== example && written(x);
   let v: Values = stored(KEY) ?? p.example(t, LANG), last = '', warned = false, timer = 0, tell = 0, seen = storageGet(KEY);
   const past: Values[] = [];
   const bubble = openBubble(root), { say } = bubble;
@@ -202,6 +203,8 @@ export function initPaper(root: HTMLElement | null) {
 
   /* ── the files ── */
   const next = openInvite(root, p.id, bubble);
+  /** With nothing typed in it, it is one more blank page: nothing to take along. */
+  const taken = () => { if (written(v)) next.done(); else next.hide(); };
   /** The field that leaves the totals blank, if one does: its name for the message, and the focus on it. */
   const blanks = () => {
     const k = p.stop?.(v)[0];
@@ -219,7 +222,7 @@ export function initPaper(root: HTMLElement | null) {
       const fix = blank ? '' : blanks();
       if (fix) { next.hide(); say((p.id === 'contract' ? t('PDF ready, but the balance is blank. To fix: {field}.') : t('PDF ready, but the totals are blank. To fix: {field}.')).replace('{field}', () => fix), 20000); return; }
       say(blank ? t('Blank PDF ready: print it and write on the lines.') : none.length ? `${t('PDF ready. Still empty:')} ${none.map(t).join(', ')}.` : t('PDF ready.'));
-      if (!blank) next.done();
+      if (!blank) taken();
     }).catch(() => say(t('That didn’t work. Load the page again and retry.')));
   };
   const copy = async () => {
@@ -233,7 +236,7 @@ export function initPaper(root: HTMLElement | null) {
     const fix = how && blanks();
     if (fix) { next.hide(); say((p.id === 'contract' ? t('Copied, but the balance is blank. To fix: {field}.') : t('Copied, but the totals are blank. To fix: {field}.')).replace('{field}', () => fix), 20000); return; }
     say(how === 'rich' ? t('Copied. Paste it into Word, Google Docs or an email.') : how ? t('Copied without the formatting. Paste it where you write.') : t('This browser doesn’t let the page copy. Download the PDF.'));
-    if (how) next.done();
+    if (how) taken();
   };
 
   /* ── buttons ── */

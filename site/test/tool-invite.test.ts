@@ -13,6 +13,7 @@ import { SAME } from '../src/i18n/same';
 import { makeTranslator } from '../src/i18n/translate';
 import { LIMITS } from '../src/content/limits';
 import { SETLIST_HANDOFF_LIVE, SIGNUP_SPOTS, signupUrl, type Tool } from '../src/content/site';
+import { showConsent } from '../src/ui/consent';
 import { ASKS, HANDOFF, door, quietKey } from '../src/ui/maker/invite';
 import { initPaper } from '../src/ui/paper';
 import { paperHtml } from '../src/ui/paper/view';
@@ -99,6 +100,27 @@ describe('the card once you have it', () => {
     await r.press('[data-link]');
     expect([r.card().hidden, r.said()]).toEqual([true, 'Copy the link from here:']);
   });
+  it('not when there is nothing in it: an empty form, an empty stage; one word is enough', async () => {
+    for (const id of ['rider', 'contract', 'invoice'] as const) {
+      const q = start(id);
+      await q.press('[data-pdf]'); await q.press('[data-empty]'); await q.press('[data-pdf]');
+      expect([id, q.card().hidden, q.said()]).toEqual([id, true, expect.stringMatching(/^PDF ready/)]);
+      await q.press('[data-copy]'); expect([id, q.card().hidden]).toEqual([id, true]);
+      q.type('[data-k]', 'Late Trains'); await q.press('[data-pdf]');
+      expect([id, q.card().hidden]).toEqual([id, false]);
+    }
+    const p = start('stage-plot');
+    await p.press('[data-t=blank]'); await p.press('[data-pdf]'); expect(p.card().hidden).toBe(true);
+    await p.press('[data-add]'); await p.press('[data-pdf]'); expect(p.card().hidden).toBe(false);
+  });
+  it('nor after a copy the browser refused in the templates; one that was there goes when a copy has blank totals', async () => {
+    const p = start('invoice');
+    await p.press('[data-pdf]'); expect(p.card().hidden).toBe(false);
+    p.type('[data-k="items.0.price"]', 'lots'); await p.press('[data-copy]');
+    expect([p.card().hidden, p.said()]).toEqual([true, expect.stringMatching(/^Copied, but/)]);
+    Object.defineProperty(navigator, 'clipboard', { value: undefined, configurable: true });
+    for (const id of ['rider', 'contract', 'invoice'] as const) { const q = start(id); await q.press('[data-copy]'); expect([id, q.card().hidden, q.said()]).toEqual([id, true, expect.stringMatching(/doesn’t let the page copy/)]); }
+  });
   it('not while the totals are blank and a field needs fixing: one that was there goes, and comes back once it is right', async () => {
     const p = start('invoice');
     p.type('[data-k="items.0.price"]', 'lots');
@@ -175,22 +197,22 @@ describe('the card once you have it', () => {
 
 describe('the card came where nobody is looking: the bubble over the bar leads to it', () => {
   /** Where things are on a phone: the header down to 74, the bar from 712, the card at `y`. */
-  let y = 0, field: [number, number] | null = null;
+  let y = 0, field: [number, number] | null = null, bubble: [number, number] = [610, 94];
   const on = (reduced: boolean) => {
     vi.stubGlobal('matchMedia', (q: string) => ({ matches: reduced && /reduce/.test(q) }));
     vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
       const r = (top: number, h: number) => ({ top, bottom: top + h, height: h, left: 0, right: 300, width: 300 }) as DOMRect;
       if (this.matches('.nav')) return r(8, 66);
       if (this.matches('.pm-dock')) return r(712, 58);
-      if (this.matches('[data-say]')) return r(610, 94);
+      if (this.matches('[data-say]')) return r(bubble[0] + Number(/-?[\d.]+(?=px$)/.exec((this as HTMLElement).style.translate)?.[0] ?? 0), bubble[1]);
       if (this.matches('[data-next]')) return r(y, 200);
       if (this.matches('[data-next] h3')) return r(y + 18, 26);
-      if (this.matches('[data-next] a')) return r(y + 130, 44);
+      if (this.matches('[data-next]>div,[data-next]>div *')) return r(y + 130, 44);
       if (this.matches('input,textarea') && field) return r(...field);
       return r(5000, 40);
     });
   };
-  const open = (tool: Tool, at: number, reduced = false) => { vi.mocked(Element.prototype.getBoundingClientRect).mockRestore?.(); y = at; field = null; on(reduced); const p = start(tool); document.body.insertAdjacentHTML('afterbegin', '<header class="nav"></header>'); return p; };
+  const open = (tool: Tool, at: number, reduced = false) => { vi.mocked(Element.prototype.getBoundingClientRect).mockRestore?.(); y = at; field = null; bubble = [610, 94]; on(reduced); const p = start(tool); document.body.insertAdjacentHTML('afterbegin', '<header class="nav"></header>'); return p; };
   const see = (p: { root: HTMLElement }) => p.root.querySelector<HTMLElement>('[data-say] [data-next-see]');
   const frame = () => vi.advanceTimersByTimeAsync(50);
 
@@ -250,12 +272,110 @@ describe('the card came where nobody is looking: the bubble over the bar leads t
       mouse('pointerleave'); await vi.advanceTimersByTimeAsync(3000); expect(p.said()).toBe('');
     }
   });
-  it('goes with the next thing you do: a button, a field, a letter in the one you were in', async () => {
-    const ways: [Tool, (p: ReturnType<typeof start>) => unknown][] = [
-      ['setlist', (p) => p.press('[data-flag=notes]')], ['setlist', (p) => p.$('[data-f=band]').focus()], ['stage-plot', (p) => p.press('[data-add]')],
-      ['rider', (p) => p.$('[data-k]').focus()], ['setlist', (p) => p.$('[data-f=event]').dispatchEvent(new Event('input', { bubbles: true }))],
+  it('goes with the next thing you do: another button takes all of it, a field only the way to the card', async () => {
+    const buttons: [Tool, string][] = [['setlist', '[data-flag=notes]'], ['stage-plot', '[data-add]'], ['rider', '[data-add]']];
+    for (const [tool, q] of buttons) { const p = open(tool, -900); await p.press('[data-pdf]'); expect(see(p)).not.toBeNull(); await p.press(q); expect(see(p)).toBeNull(); expect(p.said()).not.toMatch(/PDF/); }
+    const fields: [Tool, (p: ReturnType<typeof start>) => unknown][] = [
+      ['setlist', (p) => p.$('[data-f=band]').focus()], ['rider', (p) => p.$('[data-k]').focus()], ['setlist', (p) => p.$('[data-f=event]').dispatchEvent(new Event('input', { bubbles: true }))],
     ];
-    for (const [tool, act] of ways) { const p = open(tool, -900); await p.press('[data-pdf]'); expect(see(p)).not.toBeNull(); await act(p); expect(see(p)).toBeNull(); expect(p.said()).not.toMatch(/PDF/); }
+    for (const [tool, act] of fields) {
+      const p = open(tool, -900); await p.press('[data-pdf]'); const all = p.said()!, words = ASKS[`${tool}:done`].see!;
+      expect(all.endsWith(` ${words}`)).toBe(true);
+      await vi.advanceTimersByTimeAsync(5000); act(p);
+      // What was said about the file keeps the time it has without the button.
+      expect([see(p), p.said()]).toEqual([null, all.slice(0, -words.length - 1)]);
+      await vi.advanceTimersByTimeAsync(2800); expect(p.said()).toMatch(/^PDF ready/);
+      await vi.advanceTimersByTimeAsync(400); expect(p.said()).toBe('');
+      const q = open(tool, -900); await q.press('[data-pdf]'); await vi.advanceTimersByTimeAsync(9000); act(q); expect(q.said()).toBe('');
+    }
+    // What is still empty, said while you go and fill it in.
+    const p = open('contract', -900); p.type('[data-k=client]', ''); await p.press('[data-pdf]');
+    expect([!!see(p), p.said()]).toEqual([true, expect.stringMatching(/^PDF ready\. Still empty: /)]);
+    p.$('[data-k=client]').focus(); expect([see(p), p.said()]).toEqual([null, expect.stringMatching(/^PDF ready\. Still empty: /)]);
+  });
+  it('comes right after Download with Tab, and is said once with the message', async () => {
+    for (const tool of TOOLS) {
+      const p = open(tool, -900); await p.press('[data-pdf]');
+      const keys = [...p.root.querySelectorAll<HTMLElement>('button:not([disabled]),a,input,textarea,select,[tabindex="0"]')];
+      expect([tool, keys[keys.indexOf(p.$('[data-pdf]')) + 1]]).toEqual([tool, see(p)]);
+      await vi.advanceTimersByTimeAsync(3000);
+      const live = [...p.root.querySelectorAll('[role=status]')].map((x) => x.textContent).join(' ');
+      expect([tool, live.split(ASKS[`${tool}:done`].see!).length - 1, p.heard()]).toEqual([tool, 1, '']);
+    }
+  });
+  it('never on the card’s title or buttons: beside them, over the card, or heard and not seen', async () => {
+    const hits = (p: ReturnType<typeof start>) => { const b = p.$('[data-say]').getBoundingClientRect(); return ['[data-next] h3', '[data-next]>div'].some((q) => { const x = p.$(q).getBoundingClientRect(); return x.top < b.bottom && x.bottom > b.top; }); };
+    // The card on the screen with its buttons where the message goes; then the message with its own button, over a card whose buttons are under the bar.
+    for (const [at, way] of [[500, false], [560, true], [600, true]] as const) {
+      const p = open('stage-plot', at); await p.press('[data-pdf]');
+      expect([at, !!see(p), hits(p), p.$('[data-say]').classList.contains('vh'), p.$('[data-say]').getBoundingClientRect().bottom]).toEqual([at, way, false, false, at - 8]);
+      // The page goes on under it.
+      y = bubble[0] - 130 - 100; dispatchEvent(new Event('scroll')); await frame(); expect(hits(p)).toBe(false);
+    }
+    const p = open('rider', 150); bubble = [240, 94]; await p.press('[data-pdf]');
+    expect([p.$('[data-say]').classList.contains('vh'), p.said()]).toEqual([true, expect.stringMatching(/^PDF ready/)]);
+    y = -900; dispatchEvent(new Event('scroll')); await frame();
+    expect(p.$('[data-say]').classList.contains('vh')).toBe(false);
+  });
+  it('the cookie question first: with it open nothing counts as seen and the way there waits for the answer', async () => {
+    const answer = async (x: 'accept' | 'reject') => { document.querySelector<HTMLElement>(`[data-consent-banner] [data-consent=${x}]`)!.click(); await vi.advanceTimersByTimeAsync(1000); };
+    let p = open('setlist', -900); showConsent();
+    await p.press('[data-pdf]');
+    expect([p.card().hidden, see(p), p.said()]).toEqual([false, null, 'PDF ready, on one page.']);
+    await vi.advanceTimersByTimeAsync(9000); expect(p.said()).toBe('');
+    await answer('accept');
+    expect([text(see(p)), p.said()]).toEqual([ASKS['setlist:done'].see, `PDF ready, on one page. ${ASKS['setlist:done'].see}`]);
+    expect(events()).toEqual([['tool_cta_show', 'setlist', 'bubble']]);
+    // It came up over the button: that waits too.
+    p = open('setlist', -900); await p.press('[data-pdf]'); showConsent(); expect(see(p)).toBeNull(); await answer('reject'); expect(see(p)).not.toBeNull();
+    // However late it came up, with the words about the file.
+    p = open('setlist', -900); await p.press('[data-pdf]'); await vi.advanceTimersByTimeAsync(10000); showConsent(); await answer('reject');
+    expect(p.said()).toBe(`PDF ready, on one page. ${ASKS['setlist:done'].see}`);
+    // Something else was done meanwhile: nobody asked for it any more.
+    p = open('setlist', -900); showConsent(); await p.press('[data-pdf]'); await p.press('[data-flag=notes]'); await answer('reject'); expect(see(p)).toBeNull();
+    // The card on the screen, seen once the answer is in.
+    const { newPageView } = await import('../src/core/track'); newPageView(); gtag.mockClear();
+    p = open('setlist', 300); showConsent(); await p.press('[data-pdf]'); dispatchEvent(new Event('scroll')); await frame();
+    expect(events()).toEqual([]);
+    await answer('accept');
+    expect([see(p), events()]).toEqual([null, [['tool_cta_show', 'setlist', 'done']]]);
+    await vi.advanceTimersByTimeAsync(2000); expect(p.heard()).toBe(`${ASKS['setlist:done'].title} ${ASKS['setlist:done'].text}`);
+  });
+  it('a field to copy from, in the message, never goes out of sight', async () => {
+    const p = open('setlist', 150); bubble = [240, 94]; await p.press('[data-pdf]');
+    Object.defineProperty(navigator, 'clipboard', { value: undefined, configurable: true });
+    await p.press('[data-link]');
+    expect([document.activeElement, p.$('[data-say]').classList.contains('vh')]).toEqual([p.$('[data-say] input'), false]);
+    dispatchEvent(new Event('scroll')); await frame(); expect(p.$('[data-say]').classList.contains('vh')).toBe(false);
+  });
+  it('a card with something over it has not been seen', async () => {
+    document.documentElement.setAttribute('data-consent', 'granted');
+    const p = open('setlist', 300), over = document.body.appendChild(document.createElement('aside'));
+    document.elementFromPoint = () => over;
+    try {
+      await p.press('[data-pdf]'); expect(events()).toEqual([['tool_cta_show', 'setlist', 'bubble']]);
+      document.elementFromPoint = (_x: number, at: number) => (at < y + 100 ? p.$('[data-next] h3') : p.$('[data-next] a'));
+      dispatchEvent(new Event('scroll')); await frame(); expect(events()).toHaveLength(1); // a button is still under it
+      document.elementFromPoint = undefined as never;
+      dispatchEvent(new Event('scroll')); await frame(); expect(events()).toHaveLength(2);
+    } finally { document.elementFromPoint = undefined as never; }
+  });
+  it('beside the form, a column taller than the room between header and bar lets go of the screen while the card is in it', async () => {
+    for (const [tool, q] of [['setlist', '.sl-r'], ['rider', '.pp-side'], ['invoice', '.pp-side']] as const) for (const [tall, yes] of [[700, true], [400, false]] as const) {
+      localStorage.clear(); const p = open(tool, -900), side = p.$(q); let h: number = tall;
+      side.style.cssText = 'position:sticky;top:84px'; p.$('.pm-dock').style.bottom = '10px';
+      Object.defineProperty(side, 'offsetHeight', { get: () => h }); Object.defineProperty(p.$('.pm-dock'), 'offsetHeight', { value: 78 });
+      expect(side.classList.contains('tall')).toBe(false);
+      // What is at the middle of the screen is in that column: it goes up with it, and the page doesn't go after it.
+      const by = vi.fn(), sheet = side.firstElementChild!; vi.stubGlobal('scrollBy', by);
+      sheet.getBoundingClientRect = () => ({ top: side.classList.contains('tall') ? -900 : 84, bottom: 500 }) as DOMRect;
+      document.elementFromPoint = () => sheet;
+      await p.press('[data-pdf]'); document.elementFromPoint = undefined as never;
+      expect([tool, tall, side.classList.contains('tall'), by.mock.calls]).toEqual([tool, tall, yes, []]);
+      h = yes ? 400 : 700; dispatchEvent(new Event('resize')); await frame(); expect(side.classList.contains('tall')).toBe(!yes);
+      h = 700; dispatchEvent(new Event('resize')); await frame();
+      await p.press('[data-next-no=done]'); expect(side.classList.contains('tall')).toBe(false);
+    }
   });
   it('never over the field you are in: the message alone, as before', async () => {
     const p = open('setlist', -900), f = p.$('[data-f=band]');
@@ -325,7 +445,55 @@ describe('the strip over somebody else’s sheet', () => {
   }
 });
 
+describe('the strip comes and goes without moving what you are looking at', () => {
+  /** The strip is 131 px tall, over everything else in the tool, which starts at `top`. */
+  const at = (p: ReturnType<typeof start>, top: number) => {
+    const by = vi.fn(); vi.stubGlobal('scrollBy', by); Object.defineProperty(window, 'innerHeight', { value: 768, configurable: true });
+    const strip = () => (p.strip().hidden ? 0 : 131);
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+      const y = this === p.strip() ? top : this.closest('.pm-dock') ? 690 : top + strip() + (this === p.strip().nextElementSibling ? 0 : 400);
+      return { top: y, bottom: y + 40, height: 40, left: 0, right: 300, width: 300 } as DOMRect;
+    });
+    return by;
+  };
+  for (const tool of ['setlist', 'stage-plot'] as const) it(`${tool}: from the bar, from a field, and at the top of the tool`, async () => {
+    if (tool === 'setlist') win.__bwSetlist = L.HASH + L.encode(list('Theirs')); else win.__bwPlot = P.HASH + P.encode(plot('Theirs'));
+    const p = start(tool), by = at(p, -500);
+    p.type('[data-f=band]', 'Mine now');
+    expect([p.strip().hidden, by.mock.calls]).toEqual([true, [[{ top: -131, behavior: 'instant' }]]]);
+    by.mockClear(); await p.press('[data-undo]');
+    expect([p.strip().hidden, by.mock.calls]).toEqual([false, [[{ top: 131, behavior: 'instant' }]]]);
+    // The tool starts under the middle of the screen: what you read is over it, and stays.
+    const q = start(tool), none = at(q, 600);
+    await q.press('[data-next-no=link]');
+    expect([q.strip().hidden, none.mock.calls]).toEqual([true, []]);
+  });
+});
+
+describe('a link of your own', () => {
+  /** Everything goes but the marks. */
+  const marks = (tool: string) => localStorage.getItem(`bw-sent-${tool}`) ?? '';
+  const forget = () => { const kept = ['setlist', 'stage-plot'].map((x) => [x, marks(x)]); localStorage.clear(); sessionStorage.clear(); for (const [x, v] of kept) if (v) localStorage.setItem(`bw-sent-${x}`, v); };
+  const link = (tool: 'setlist' | 'stage-plot', b: string) => { if (tool === 'setlist') win.__bwSetlist = L.HASH + L.encode(list(b)); else win.__bwPlot = P.HASH + P.encode(plot(b)); };
+  for (const tool of ['setlist', 'stage-plot'] as const) it(`${tool}: this browser knows the last 20 it copied, off the shelf too; by a mark that says nothing`, async () => {
+    const p = start(tool);
+    for (let i = 0; i < 21; i++) { p.type('[data-f=band]', `Mine ${i}`); await p.press('[data-link]'); }
+    forget();
+    const kept = marks(tool);
+    expect([(JSON.parse(kept) as string[]).length, kept.length < 400]).toEqual([20, true]);
+    const asks = (b: string) => { link(tool, b); const n = start(tool).strip().querySelectorAll('a').length; forget(); return n; };
+    expect([asks('Mine 20'), asks('Mine 1'), asks('Mine 0'), asks('Theirs')]).toEqual([0, 0, 1, 1]);
+  });
+  it('somebody else’s, passed on, does not become yours', async () => {
+    link('setlist', 'Theirs'); const p = start('setlist'); await p.press('[data-link]'); forget();
+    link('setlist', 'Theirs'); expect(start('setlist').strip().querySelectorAll('a')).toHaveLength(1);
+  });
+});
+
 describe('what it says is true', () => {
+  it('the strip is true for whoever opens the link, its author on another phone too', () => {
+    expect([ASKS['setlist:link'].title, ASKS['stage-plot:link'].title]).toEqual(['This setlist came with a link.', 'This stage plot came with a link.']);
+  });
   const app = (rel: string) => text(new DOMParser().parseFromString(englishPage(rel), 'text/html').querySelector('#app'));
   it('each promise is on the page already, in its own section about the app', () => {
     expect(app('setlist-maker/index.html')).toMatch(/sits on the gig.*every phone on the same song/);
