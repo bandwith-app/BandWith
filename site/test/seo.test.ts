@@ -274,14 +274,14 @@ describe('every built page', () => {
   test('the pricing page marks up Free, Pro and Bandleader with the amounts it shows, paid ones from the day they start', () => {
     for (const b of BUILT.filter((x) => x.rel === 'pricing/index.html')) {
       const [app] = ofType(graph(b.doc), 'SoftwareApplication') as Node[];
-      const offers = app.offers as { name: string; price: string; priceCurrency: string; availability?: string; availabilityStarts?: string; priceSpecification?: { billingDuration: string } }[];
+      const offers = app.offers as { name: string; price: string; priceCurrency: string; availability?: string; availabilityStarts?: string; priceSpecification?: { billingDuration: string; price: string; priceCurrency: string } }[];
       expect(offers.map((o) => [o.name, '$' + o.price, o.priceSpecification?.billingDuration]), b.url).toEqual([
         ['Free', '$0', undefined],
         ['Pro', FIGURES.pro.month, 'P1M'], ['Pro', FIGURES.pro.year, 'P1Y'],
         ['Bandleader', FIGURES.bandleader.month, 'P1M'], ['Bandleader', FIGURES.bandleader.year, 'P1Y'],
       ]);
       // Nobody can buy before the plans start: no "in stock" on them, a start date instead.
-      for (const o of offers.slice(1)) { expect(o.availability).toBeUndefined(); expect(o.availabilityStarts).toBe(PLANS_START); }
+      for (const o of offers.slice(1)) { expect([o.priceSpecification!.price, o.priceSpecification!.priceCurrency, o.priceCurrency]).toEqual([o.price, 'USD', 'USD']); expect(o.availability).toBeUndefined(); expect(o.availabilityStarts).toBe(PLANS_START); }
       expect(PLANS_START).toBe('2027-01-01');
       if (b.lang === 'en') expect(b.doc.body.textContent).toMatch(/from January/);
     }
@@ -296,6 +296,8 @@ describe('every built page', () => {
       expect(art, b.url).toBeDefined();
       expect(art.headline).toBe(b.doc.querySelector('h1')!.textContent!.replace(/\s+/g, ' ').trim());
       expect(art.author).toEqual({ '@id': `${SITE_ORIGIN}/#organization` });
+      expect(art.mainEntityOfPage).toEqual({ '@id': `${b.url}#webpage` });
+      expect(ofType(g, 'WebPage')[0].mainEntity).toEqual({ '@id': art['@id'] });
       expect(art.datePublished).toBe(GUIDES_PUBLISHED);
       expect(String(art.dateModified)).toMatch(/^\d{4}-\d{2}-\d{2}$/);
       expect(String(art.dateModified) >= GUIDES_PUBLISHED, `${art.dateModified}`).toBe(true);
@@ -303,6 +305,7 @@ describe('every built page', () => {
       if (b.rel !== 'compare/index.html') { expect(lists).toHaveLength(0); continue; }
       const names = [...b.doc.querySelectorAll('#table tbody tr th')].map((th) => th.querySelector('a')!.textContent!.trim());
       expect(names).toHaveLength(10);
+      expect(art.mainEntity).toEqual({ '@id': lists[0]['@id'] });
       expect(lists[0].itemListElement.map((x) => x.name)).toEqual(names);
       for (const x of lists[0].itemListElement) expect(x.url).toMatch(/^https:\/\//);
     }
@@ -434,6 +437,10 @@ describe('llms.txt', () => {
     expect(ACADEMY_GUIDE).toBe('https://app.bandwith.fun/academy/en/');
     expect(llmsTxt()).not.toContain('/academy/#/');
   });
+  test('a numbered step keeps its words whole', () => {
+    const rel = 'pricing/index.html';
+    expect(llmsFullTxt([{ rel, html: finalizePage(englishPage(rel), rel, 'en') }])).toContain('- **At the launch**: 3 months of Pro, free, until March 31, 2027.');
+  }, 60_000);
   test('no plan prices or payment providers', () => {
     expect(txt + llmsFullTxt([])).not.toMatch(/Paddle|Stripe|Maestro|€\s?\d/);
   });

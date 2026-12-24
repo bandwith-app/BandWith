@@ -190,6 +190,7 @@ export function applySeo(doc: Document, enRel: string, lang: Lang, tr: (s: strin
   }
   // The pages that answer a search: who wrote them and when.
   if (GUIDE_FILES[enRel]) {
+    if (shown.length) throw new Error(`${enRel}: one main entity per page, the article or the questions`);
     page.mainEntity = { '@id': `${url}#article` };
     nodes.push({
       '@type': 'Article', '@id': `${url}#article`, headline: norm(doc.querySelector('h1')?.textContent),
@@ -414,7 +415,8 @@ function markdownOf(main: Element): string[] {
       else if (c.tagName === 'H3' || c.tagName === 'H4' || c.tagName === 'SUMMARY') lines.push('', `### ${t}`, '');
       else if (c.tagName === 'LI') {
         const b = c.querySelector(':scope > b, :scope > a > b, :scope > .stp');
-        const rest = b ? norm(t.slice(textOf(b).length)) : '';
+        // What comes after the bold words: a step's number sits before them.
+        const rest = b ? norm(t.slice(t.indexOf(textOf(b)) + textOf(b).length)) : '';
         lines.push(b && rest ? `- **${textOf(b)}**: ${rest}` : `- ${t}`);
       } else lines.push('', t, '');
     }

@@ -148,7 +148,7 @@ export const FOUNDING = {
   who: 'A band that created at least one rehearsal or gig before paid plans start is a founding band. No minimum number of members.',
   /** The three steps, [when, what]. */
   steps: [
-    ['At the launch', `${F.founding.months} months of Pro, free, like the bands of everyone who signed up before January.`],
+    ['At the launch', `${F.founding.months} months of Pro, free, until March 31, 2027.`],
     [`Within ${F.founding.months} months`, `Choose Pro or Bandleader within those ${F.founding.months} months. The first payment is the day you subscribe.`],
     ['While you’re subscribed', 'The founding price stays as long as the subscription is active.'],
   ] as [string, string][],
