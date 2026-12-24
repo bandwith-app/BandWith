@@ -187,10 +187,10 @@ export function intoBar(part: Part, i: number): Set<number> {
   return new Set(before ? [before.notes, before.voice2].flatMap((v) => [...tiedOut(parseVoice(v))]) : []);
 }
 
-/** How many notes are tied from this bar into the next one. */
-export function joinedAfter(part: Part, i: number): number {
+/** The ties from this bar into the next one, by pitch; both voices on one note are two (+128). */
+export function joinedAfter(part: Part, i: number): number[] {
   const [a, b] = [part.bars[i], part.bars[i + 1]];
-  return a && b ? joinedOver([parseVoice(a.notes), parseVoice(a.voice2)], [parseVoice(b.notes), parseVoice(b.voice2)]).length : 0;
+  return a && b ? joinedOver([parseVoice(a.notes), parseVoice(a.voice2)], [parseVoice(b.notes), parseVoice(b.voice2)]).map((j, k, all) => j.pitch + (all.findIndex((x) => x.pitch === j.pitch) < k ? 128 : 0)) : [];
 }
 
 /** Everything one reading gets wrong by the rules of notation, bar by bar. */

@@ -133,19 +133,23 @@ function carried(n: readonly Pitch[], was: readonly Pitch[], to: readonly Pitch[
  * What a tie joins is one sound: the notes tied to a changed one change with
  * it. → true when the tie goes on over the bar line.
  */
-function follow(notes: NoteItem[], from: number, was: readonly Pitch[], to: readonly Pitch[]): { any: boolean; on: boolean } {
+function follow(notes: NoteItem[], from: number, was: readonly Pitch[], to: readonly Pitch[]): { any: boolean; on: boolean; was: readonly Pitch[]; to: readonly Pitch[] } {
   let any = false;
   for (let k = from; k < notes.length; k++) {
     const n = notes[k];
     if (n.kind === 'grace') continue;
     const next = n.kind === 'note' ? carried(n.pitches, was, to) : null;
-    if (!next) return { any, on: false };
+    if (!next) return { any, on: false, was, to };
+    // Only what this note holds goes on from here: another note of the chord starts anew later.
+    const held = was.map((w, i) => n.pitches.some((p) => samePitch(p, w) || (was.length === to.length && samePitch(p, to[i]))));
+    to = was.length === to.length ? to.filter((_, i) => held[i]) : to.filter((t) => n.pitches.some((p) => samePitch(p, t)));
+    was = was.filter((_, i) => held[i]);
     // Already the right notes: they stay as printed.
     if (!alike(n.pitches, next)) n.pitches = next.map((p) => ({ ...p, printed: false, touched: false }));
     any = true;
-    if (!n.tied) return { any, on: false };
+    if (!n.tied) return { any, on: false, was, to };
   }
-  return { any, on: any };
+  return { any, on: any, was, to };
 }
 
 /** One line or space up (1) or down (-1); every note of a chord moves. The key and the signs before it decide sharps and flats. */
@@ -307,6 +311,8 @@ export function offBy(bar: Bar): number {
 export interface CheckItem extends Doubt {
   /** The person looked at it and said it is right (now). */
   done: boolean;
+  /** The ties into the next bar before a change cut some off (joinedAfter): the question ends when they all are there again. */
+  owed?: number[];
 }
 
 export interface CheckState {
@@ -418,21 +424,35 @@ function recheck(was: CheckState['score'], { score, items }: Now, from: number, 
       if (!before || [i - 1, i, i + 1].every((k) => part.bars[k] === before.bars[k])) continue;
       const here = p === seen.part && i === seen.bar;
       if (here && !own) continue;
-      const { then, now, cut } = withTies(rules(before, i), rules(part, i), joinedAfter(before, i), joinedAfter(part, i));
-      next = askAbout(next, p, i, then, now, here && !cut);
+      next = askWithTies(next, p, i, { part: before, bar: i }, part, rules, here);
     }
   });
   return { score, items: [...next].sort((a, b) => a.bar - b.bar || a.part - b.part) };
 }
 
 /**
- * A chord can lose the tie of one note and still be tied: fewer notes that go
- * on into the next bar than before is a question too, and as many again ends it.
+ * A bar's question, ties into the next bar included. A chord can lose the tie
+ * of one note and still be tied: that is asked about too, until it is mended.
  */
-function withTies(then: DoubtReason[], now: DoubtReason[], before: number, after: number): { then: DoubtReason[]; now: DoubtReason[]; cut: boolean } {
-  const plus = (list: DoubtReason[]): DoubtReason[] => [...list.filter((r) => r !== 'tie'), 'tie'];
-  if (after < before) return { then: then.filter((r) => r !== 'tie'), now: plus(now), cut: true };
-  return { then: after > before ? plus(then) : then, now, cut: false };
+function askWithTies(items: CheckItem[], part: number, bar: number, was: { part: Part; bar: number }, is: Part, rules: (part: Part, i: number) => DoubtReason[], here = false): CheckItem[] {
+  const [before, after] = [joinedAfter(was.part, was.bar), joinedAfter(is, bar)];
+  const [old, now] = [was.part.bars[was.bar], is.bars[bar]];
+  // With other notes in the bar itself (they went along with a tie) only the number says something.
+  const same = VOICES.every((v) => old[v].join(' ') === now[v].join(' '));
+  const all = (list: readonly number[]) => (same ? list.every((p) => after.includes(p)) : list.length <= after.length);
+  const cut = !all(before);
+  const owed = items.find((x) => x.part === part && x.bar === bar)?.owed;
+  const but = (list: DoubtReason[]) => list.filter((r) => r !== 'tie');
+  let then = rules(was.part, was.bar);
+  let next = rules(is, bar);
+  if (cut) [then, next] = [but(then), [...but(next), 'tie']];
+  else if (owed && all(owed)) then = [...but(then), 'tie'];
+  // Asked already, and still not mended: that question stays as it is, answered or not.
+  else if (owed) [then, next] = [but(then), but(next)];
+  const out = askAbout(items, part, bar, then, next, here && !cut);
+  if (!cut && !(owed && all(owed))) return out;
+  const owes = cut ? (same ? [...new Set([...(owed ?? []), ...before])] : before) : undefined;
+  return out.map((x) => (x.part === part && x.bar === bar ? { ...x, owed: owes } : x));
 }
 
 /** One bar's question after a change: rules it broke `then`, rules it breaks `now`. `here`: the person is looking at it. */
@@ -461,8 +481,7 @@ function askSeams(score: CheckState['score'], items: CheckItem[], seams: Seam[])
   for (const { part, bar, was } of seams) {
     const here = score.parts[part];
     if (!here?.bars[bar] || !was.part.bars[was.bar]) continue;
-    const { then, now } = withTies(owes(was.part, was.bar), owes(here, bar), joinedAfter(was.part, was.bar), joinedAfter(here, bar));
-    next = askAbout(next, part, bar, then, now);
+    next = askWithTies(next, part, bar, was, here, owes);
   }
   return [...next].sort((x, y) => x.bar - y.bar || x.part - y.part);
 }
@@ -493,6 +512,9 @@ function turn(score: CheckState['score'], part: number, bar: number, to: Partial
   return parts === score.parts ? score : { ...score, parts };
 }
 
+/** The voices a changed note goes on in, with the pitches still held: before and now. */
+type Going = Partial<Record<VoiceKey, { was: readonly Pitch[]; to: readonly Pitch[] }>>;
+
 /**
  * A last note tied over the bar line that changed: what it is tied to changes
  * too, for as many bars as it lasts. → `unsure`: bars where a held note could
@@ -511,23 +533,25 @@ function overTheLine(parts: Part[], part: number, bar: number, old: Bar, now: Ba
     const is = after[after.length - 1];
     if (!was?.tied || !is?.tied || !is.pitches.length || is.pitches.length > was.pitches.length || alike(was.pitches, is.pitches)) continue;
     // A chord can go on in both voices of the next bar, and a voice in the other one.
-    let going: VoiceKey[] = [voice];
+    let going: Going = { [voice]: { was: was.pitches, to: is.pitches } };
     let last = old;
-    for (let i = bar + 1; i < out[part].bars.length && going.length; i++) {
+    for (let i = bar + 1; i < out[part].bars.length && Object.keys(going).length; i++) {
       const b = parts[part].bars[i];
       const voices = read(out[part].bars[i]);
       const [left, right] = [read(last), read(b)];
-      const joins = joinedOver([left.notes, left.voice2], [right.notes, right.voice2]).filter((j) => going.includes(VOICES[j.from]));
+      const joins = joinedOver([left.notes, left.voice2], [right.notes, right.voice2]).filter((j) => going[VOICES[j.from]]);
       const into = VOICES.filter((_, v) => joins.some((j) => j.to === v));
       const firsts = into.map((v) => voices[v].find((n) => n.kind !== 'grace'));
       const stays = firsts.some((n) => shares(is, n));
-      const next: VoiceKey[] = [];
+      // From which voice each one is held.
+      const from = into.map((v) => joins.find((j) => VOICES[j.to] === v)!.from);
+      const next: Going = {};
       let moved = false;
       into.forEach((v, k) => {
-        const { any, on } = follow(voices[v], 0, was.pitches, is.pitches);
+        const { any, on, ...goes } = follow(voices[v], 0, going[VOICES[from[k]]]!.was, going[VOICES[from[k]]]!.to);
         if (any) moved = true;
         else if (stays && shares(was, firsts[k])) unsure.push(i);
-        if (on) next.push(v);
+        if (on) next[v] = goes;
       });
       const to = { ...write(b, voices), sure: b.sure };
       // Already the right note: that bar stays as it is, and nobody is asked.
