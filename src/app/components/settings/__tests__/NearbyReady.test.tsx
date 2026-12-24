@@ -3,8 +3,8 @@ import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 
-const m = vi.hoisted(() => ({ states: {} as Record<string, { state: string; missing: string[] }>, download: vi.fn(), online: true }));
-vi.mock('@/lib/offline/nearbyReady', async (original) => ({ ...(await original<typeof import('@/lib/offline/nearbyReady')>()), readinessOf: async (d: { eventId: string }) => m.states[d.eventId], downloadDate: m.download }));
+const m = vi.hoisted(() => ({ states: {} as Record<string, { state: string; missing: string[] }>, download: vi.fn(), online: true, size: { bytes: 34_000_000, unknown: 0 } }));
+vi.mock('@/lib/offline/nearbyReady', async (original) => ({ ...(await original<typeof import('@/lib/offline/nearbyReady')>()), readinessOf: async (d: { eventId: string }) => m.states[d.eventId], downloadDate: m.download, missingSize: async () => m.size }));
 vi.mock('@/lib/offline/useOnline', () => ({ useOnline: () => m.online }));
 vi.mock('@/lib/livePackStore', () => ({ LIVE_PACK_CHANGED: 'bw:live-pack-changed' }));
 import { NearbyReady } from '../NearbyReady';
@@ -43,6 +43,44 @@ describe('Offline & live: the next dates', () => {
     expect(await screen.findByText(/2 recordings missing/)).toBeTruthy();
     expect(screen.queryByRole('button')).toBeNull();
     expect(screen.getByText('Connect to the internet to download what’s missing.')).toBeTruthy();
+  });
+  describe('"Wi-Fi only" is on', () => {
+    const on = (type?: string) => {
+      localStorage.setItem('bw-live-pack:u', JSON.stringify({ auto: true, events: [], wifiOnly: true }));
+      Object.defineProperty(navigator, 'connection', { value: type ? { type } : undefined, configurable: true });
+    };
+    afterEach(() => {
+      localStorage.clear();
+      Reflect.deleteProperty(navigator, 'connection');
+    });
+    const tap = async () => fireEvent.click(await screen.findByRole('button', { name: 'Download what’s missing' }));
+    it('on mobile data: how many MB, and nothing comes down until asked; wait, or now', async () => {
+      on('cellular');
+      render(<NearbyReady dates={dates} userId="u" />);
+      await tap();
+      expect(await screen.findByText('You’re on mobile data. Download now?')).toBeTruthy();
+      expect(await screen.findByText('About 34.0 MB.')).toBeTruthy();
+      expect(m.download).not.toHaveBeenCalled();
+      fireEvent.click(screen.getByRole('button', { name: 'Wait for Wi-Fi' }));
+      expect(screen.getByText('Nothing was downloaded. Come back here when you’re on Wi-Fi.')).toBeTruthy();
+      expect(m.download).not.toHaveBeenCalled();
+      await tap();
+      fireEvent.click(await screen.findByRole('button', { name: 'Download now' }));
+      await waitFor(() => expect(m.download).toHaveBeenCalledTimes(1));
+    });
+    it('an iPhone doesn’t say what it is on: asked too, and why', async () => {
+      on();
+      render(<NearbyReady dates={dates} userId="u" />);
+      await tap();
+      expect(await screen.findByText('This device can’t tell if you’re on Wi-Fi.')).toBeTruthy();
+      expect(m.download).not.toHaveBeenCalled();
+    });
+    it('on Wi-Fi: it just downloads', async () => {
+      on('wifi');
+      render(<NearbyReady dates={dates} userId="u" />);
+      await tap();
+      await waitFor(() => expect(m.download).toHaveBeenCalledTimes(1));
+    });
   });
   it('no date in the next 7 days: nothing is shown', () => {
     const { container } = render(<NearbyReady dates={[]} userId="u" />);

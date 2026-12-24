@@ -8064,6 +8064,18 @@ const dict: Dictionary = {
   "This gig was deleted meanwhile.": "Nel frattempo questo gig è stato eliminato.",
   "No songs in the setlist yet": "Ancora nessun brano in scaletta",
   "Songs ready. Files and charts open only online here": "Brani pronti. File e spartiti qui si aprono solo online",
+  "{title} was corrected by someone else too, so yours wasn’t saved. Pick the one to keep in {place}.": "{title}: l’ha corretta anche qualcun altro, quindi la tua non è stata salvata. Scegli quale tenere in {place}.",
+  "Not sent yet: {changes}": "Non ancora inviato: {changes}",
+  "This device can’t read some of your changes right now, so they can’t be sent. Close the app and open it again: don’t sign out or uninstall it.": "Questo dispositivo ora non riesce a leggere alcune tue modifiche, quindi non può inviarle. Chiudi l’app e riaprila: non uscire dall’account e non disinstallarla.",
+  "Nothing was downloaded. Come back here when you’re on Wi-Fi.": "Non è stato scaricato niente. Torna qui quando sei sul Wi-Fi.",
+  "You’re on mobile data. Download now?": "Stai usando i dati mobili. Scaricare ora?",
+  "Wi-Fi only is on. Download now?": "“Solo con Wi-Fi” è attivo. Scaricare ora?",
+  "Wait for Wi-Fi": "Aspetta il Wi-Fi",
+  "Download now": "Scarica ora",
+  "About {size} MB.": "Circa {size} MB.",
+  "At least {size} MB: some files don’t say their size.": "Almeno {size} MB: alcuni file non dicono quanto pesano.",
+  "These files don’t say their size.": "Questi file non dicono quanto pesano.",
+  "This device can’t tell if you’re on Wi-Fi.": "Questo dispositivo non sa dire se sei sul Wi-Fi.",
 };
 
 export default dict;

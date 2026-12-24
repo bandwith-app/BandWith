@@ -18,7 +18,7 @@ import {
   type RefusedLiveOp,
 } from '@/lib/liveOutbox';
 import { applyMyOrder, liveOutboxApi } from '@/lib/services/liveOutboxApi';
-import { actionAgain, actionWhy, refusedText } from '@/app/components/settings/RefusedLiveChanges';
+import { actionAgain, actionLeave, actionWhy, refusedText } from '@/app/components/settings/RefusedLiveChanges';
 import { sendMineAgain } from '@/lib/offline/mineAgain';
 import { sendActionAgain } from '@/lib/offline/keptActions';
 import { ClashVersions } from '@/app/components/event/edit/ChangedMeanwhileSheet';
@@ -328,7 +328,7 @@ export const WaitingChangesTag: React.FC<{ userId?: string | null; stage?: boole
                         </PillButton>
                       )}
                       <PillButton variant="ghost" size="sm" fullWidth={false} className={TAP_44} disabled={busy === rid} onClick={() => remove(item)}>
-                        {t('Remove')}
+                        {actionLeave(item, t)}
                       </PillButton>
                     </>
                   )}

@@ -8064,6 +8064,18 @@ const dict: Dictionary = {
   "This gig was deleted meanwhile.": "Entre-temps, ce concert a été supprimé.",
   "No songs in the setlist yet": "Pas encore de morceaux dans la setlist",
   "Songs ready. Files and charts open only online here": "Morceaux prêts. Ici, fichiers et partitions s’ouvrent seulement en ligne",
+  "{title} was corrected by someone else too, so yours wasn’t saved. Pick the one to keep in {place}.": "{title} : quelqu’un d’autre l’a aussi corrigé, donc ta version n’a pas été enregistrée. Choisis laquelle garder dans {place}.",
+  "Not sent yet: {changes}": "Pas encore envoyé : {changes}",
+  "This device can’t read some of your changes right now, so they can’t be sent. Close the app and open it again: don’t sign out or uninstall it.": "Cet appareil n’arrive pas à lire certaines de tes modifications pour le moment et ne peut donc pas les envoyer. Ferme l’app et rouvre-la : ne te déconnecte pas et ne la désinstalle pas.",
+  "Nothing was downloaded. Come back here when you’re on Wi-Fi.": "Rien n’a été téléchargé. Reviens ici quand tu es en Wi-Fi.",
+  "You’re on mobile data. Download now?": "Tu utilises les données mobiles. Télécharger maintenant ?",
+  "Wi-Fi only is on. Download now?": "« Wi-Fi uniquement » est activé. Télécharger maintenant ?",
+  "Wait for Wi-Fi": "Attendre le Wi-Fi",
+  "Download now": "Télécharger maintenant",
+  "About {size} MB.": "Environ {size} Mo.",
+  "At least {size} MB: some files don’t say their size.": "Au moins {size} Mo : certains fichiers n’indiquent pas leur taille.",
+  "These files don’t say their size.": "Ces fichiers n’indiquent pas leur taille.",
+  "This device can’t tell if you’re on Wi-Fi.": "Cet appareil ne peut pas savoir si tu es en Wi-Fi.",
 };
 
 export default dict;

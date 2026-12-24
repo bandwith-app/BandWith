@@ -2,6 +2,8 @@ import { useEffect, useRef } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { supabase } from '@/lib/supabase';
 import { cachedAudio, downloadAudio } from '@/lib/regiaAudio';
+import { onCellular, onConnectionChange } from '@/lib/connection';
+import { LIVE_PACK_CHOICE_EVENT, readChoice } from '@/lib/livePackConsent';
 import { localToday, prefetchSetlistIds, type PrefetchEvent } from '@/lib/audioPrefetch';
 
 const isOnline = () => (typeof navigator === 'undefined' ? true : navigator.onLine !== false);
@@ -13,7 +15,7 @@ const isOnline = () => (typeof navigator === 'undefined' ? true : navigator.onLi
  * (lib/audioPrefetch), so the stage manager plays them with no signal. Native apps only
  * (the files go to the app's own storage; on the web the gig's
  * "Download audio" button does it). One file at a time; once per set of gigs,
- * and again when the internet comes back.
+ * and again when the internet comes back. With "Wi-Fi only" on, never on mobile data.
  */
 export function useAudioPrefetch(events: PrefetchEvent[], isAdmin: (bandId?: string) => boolean, userId?: string | null) {
   const native = Capacitor.isNativePlatform();
@@ -29,12 +31,13 @@ export function useAudioPrefetch(events: PrefetchEvent[], isAdmin: (bandId?: str
   useEffect(() => {
     if (!key) return;
     let stopped = false;
+    const waitForWifi = () => readChoice(userId).wifiOnly && onCellular();
     const run = async () => {
       if (running.current) {
         again.current = run;
         return;
       }
-      if (stopped || !isOnline() || done.current === key) return;
+      if (stopped || !isOnline() || waitForWifi() || done.current === key) return;
       running.current = true;
       try {
         const { data, error } = await supabase.from('setlist_songs').select('setlist_id, song:songs(audio_url)').in('setlist_id', idsRef.current);
@@ -51,6 +54,7 @@ export function useAudioPrefetch(events: PrefetchEvent[], isAdmin: (bandId?: str
         for (const ref of refs) {
           if (stopped) return;
           if (have.has(ref)) continue;
+          if (waitForWifi()) return;
           const result = await downloadAudio(ref);
           if (!result.ok && result.reason === 'offline') offline = true;
         }
@@ -69,10 +73,14 @@ export function useAudioPrefetch(events: PrefetchEvent[], isAdmin: (bandId?: str
     const timer = window.setTimeout(() => void run(), 0);
     const back = () => void run();
     window.addEventListener('online', back);
+    window.addEventListener(LIVE_PACK_CHOICE_EVENT, back);
+    const offConnection = onConnectionChange(back);
     return () => {
       stopped = true;
       window.clearTimeout(timer);
       window.removeEventListener('online', back);
+      window.removeEventListener(LIVE_PACK_CHOICE_EVENT, back);
+      offConnection();
     };
-  }, [key]);
+  }, [key, userId]);
 }

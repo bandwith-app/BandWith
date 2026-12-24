@@ -128,8 +128,10 @@ export async function sendOrKeep<K extends Type, R>(type: K, payload: Payloads[K
   wish(key);
   let mine: unknown = null;
   const keep = async (sent = false): Promise<{ kept: true }> => {
-    const before = (await waitingAction(type, payload)) as { sent?: true } | null;
-    mine = sent || before?.sent ? { ...payload, sent: true } : payload;
+    const before = (await waitingAction(type, payload)) as ({ sent?: true } & Partial<KeptExpense>) | null;
+    // Any version kept before may have got there: compared with what is there when this one is sent.
+    const versions = type === 'add_expense' && before?.row ? { mine: [...(before.mine ?? []), before.row].slice(-10) } : null;
+    mine = { ...payload, ...versions, ...(sent || before?.sent ? { sent: true } : {}) };
     await enqueueMutation(type, mine, undefined, owner !== undefined ? { owner } : {});
     if (getIsNetworkOnline()) requestSync();
     return { kept: true };
@@ -185,7 +187,8 @@ export async function lineupForOff(eventId: string, ids: readonly string[] | und
 /** "Try again", "Delete anyway", "Cancel anyway": sent again whatever changed. Queued first; only then out of "Not saved". */
 export async function sendActionAgain(userId: string, op: RefusedLiveOp): Promise<void> {
   if (op.kind !== 'action') return;
-  const { opened: _asked, ...payload } = op.mutation.payload as KeptGigOff;
+  const { opened: _asked, ...payload } = op.mutation.payload as KeptGigOff & { overTheirs?: true };
+  if (op.what === 'expense' && op.reason === 'changed') payload.overTheirs = true;
   wish(actionKey(op.mutation.type, payload));
   await enqueueMutation(op.mutation.type as OfflineMutation['type'], payload, undefined, { owner: userId });
   removeRefusedLiveOp(userId, refusedId(op));

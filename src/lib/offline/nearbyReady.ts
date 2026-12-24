@@ -3,11 +3,12 @@
  * their Live opens with no signal on this device: the songs with my notes and files, and, for who
  * leads the stage, the recordings to play.
  */
-import { isPackReady, packFileList, LIVE_PACK_WINDOW_DAYS, packAutoFor, packRowFromItem, upcomingOccurrences, type LivePackItem } from '@/lib/livePack';
+import { bandChartFile, estimatePackBytes, isPackReady, packFileList, LIVE_PACK_WINDOW_DAYS, packAutoFor, packRowFromItem, songFromRow, upcomingOccurrences, type LivePackItem } from '@/lib/livePack';
 import { chooseThisEvent, packAllowed, readChoice } from '@/lib/livePackConsent';
-import { packFilesAvailable } from '@/lib/livePackFiles';
-import { fetchSetlistRows, readPack, refreshPack, resetFileRetries } from '@/lib/livePackStore';
+import { PACK_CHART_MAX_BYTES, packFilesAvailable, remoteFileSize } from '@/lib/livePackFiles';
+import { fetchPersonal, fetchSetlistRows, readPack, refreshPack, resetFileRetries } from '@/lib/livePackStore';
 import { packIsBehind } from './keptLiveSetlist';
+import { beforeCutoff } from './cutoff';
 import { getIsNetworkOnline } from './networkState';
 import { keptSetlist, readRepertoire } from './repertoire';
 import { inPrefetchWindow, localToday } from '@/lib/audioPrefetch';
@@ -90,6 +91,47 @@ export async function readinessOf(d: NearbyDate, userId: string): Promise<Readin
   const missing = refs.filter((r) => !have.has(r));
   if (!isPackReady(pack)) return { state: 'files', missing };
   return missing.length > 0 ? { state: 'recordings', missing } : { state: !packFilesAvailable() && packFileList(pack).length > 0 ? 'ready_songs' : 'ready', missing };
+}
+
+/** How long the sizes are asked for before saying what is known. */
+const SIZE_WAIT_MS = 6000;
+
+/** How much "Download what's missing" would bring down. `unknown`: files that don't say their size. */
+export async function missingSize(dates: readonly NearbyDate[], userId: string): Promise<{ bytes: number; unknown: number }> {
+  let bytes = 0;
+  let unknown = 0;
+  /** What to ask the size of: recordings and files, each once, whatever dates want it. */
+  const ask = new Map<string, 'chart' | 'other'>();
+  const until = Date.now() + SIZE_WAIT_MS;
+  const inTime = async <R>(read: Promise<R>): Promise<R | null> => {
+    const out = await beforeCutoff(read.catch(() => null), until);
+    return out.done ? out.value : null;
+  };
+  await Promise.all(dates.map(async (d) => {
+    const now = await readinessOf(d, userId);
+    for (const ref of now.missing) ask.set(ref, 'other');
+    if ((now.state !== 'songs' && now.state !== 'files') || !d.setlistId) return;
+    const got = await inTime(fetchSetlistRows(d.setlistId));
+    if (!got?.rows) return void unknown++;
+    const songs = got.rows.map((r) => songFromRow(r, ''));
+    bytes += estimatePackBytes(songs);
+    const refs = d.plays ? [...new Set(songs.map((s) => s.audio).filter((r): r is string => !!r))] : [];
+    const have = refs.length > 0 ? await cachedAudio(refs) : new Set<string>();
+    refs.filter((r) => !have.has(r)).forEach((r) => ask.set(r, 'other'));
+    if (!packFilesAvailable()) return;
+    const here = new Set(packFileList(await readPack(userId, d.bandId, d.eventId).catch(() => null)).filter((f) => f.local).map((f) => f.ref));
+    const personal = await inTime(fetchPersonal(userId, [...new Set(songs.map((s) => s.songId).filter((x): x is string => !!x))]));
+    if (!personal) unknown++;
+    for (const f of Object.values(personal ?? {}).flatMap((p) => p.files)) if (!here.has(f.ref)) ask.set(f.ref, 'other');
+    for (const s of songs) if (s.songId && s.chartRef && !here.has(bandChartFile(s.songId, s.chartRef).ref)) ask.set(s.chartRef, 'chart');
+  }));
+  await Promise.all([...ask].map(async ([ref, what]) => {
+    const size = await inTime(remoteFileSize(ref));
+    if (size === null) unknown++;
+    // A chart bigger than that stays online only.
+    else if (what === 'other' || size <= PACK_CHART_MAX_BYTES) bytes += size;
+  }));
+  return { bytes, unknown };
 }
 
 /** Downloads what one date misses. False: something didn't come down. */

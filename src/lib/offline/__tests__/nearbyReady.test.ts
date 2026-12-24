@@ -1,14 +1,14 @@
 /** Case 4 (offline, Dec 24): Offline & live says, for each near date, ready or what is missing. */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const m = vi.hoisted(() => ({ pack: null as unknown, have: new Set<string>(), refresh: vi.fn(), audio: vi.fn(), reset: vi.fn(), native: true, rows: null as unknown[] | null, behind: false, kept: null as unknown }));
-vi.mock('@/lib/livePackFiles', () => ({ packFilesAvailable: () => m.native }));
-vi.mock('@/lib/livePackStore', () => ({ readPack: async () => m.pack, refreshPack: m.refresh, resetFileRetries: m.reset, fetchSetlistRows: async () => ({ rows: m.rows, error: null }) }));
+const m = vi.hoisted(() => ({ pack: null as unknown, have: new Set<string>(), refresh: vi.fn(), audio: vi.fn(), reset: vi.fn(), native: true, rows: null as unknown[] | null, behind: false, kept: null as unknown, sizes: {} as Record<string, number>, personal: {} as unknown }));
+vi.mock('@/lib/livePackFiles', () => ({ packFilesAvailable: () => m.native, PACK_CHART_MAX_BYTES: 5e6, remoteFileSize: async (ref: string) => m.sizes[ref] ?? null }));
+vi.mock('@/lib/livePackStore', () => ({ readPack: async () => m.pack, refreshPack: m.refresh, resetFileRetries: m.reset, fetchSetlistRows: async () => ({ rows: m.rows, error: null }), fetchPersonal: async () => m.personal }));
 vi.mock('@/lib/offline/repertoire', () => ({ readRepertoire: async () => (m.kept ? { savedAt: 1 } : null), keptSetlist: () => m.kept }));
 vi.mock('@/lib/offline/keptLiveSetlist', () => ({ packIsBehind: async () => m.behind }));
 vi.mock('@/lib/regiaAudio', () => ({ cachedAudio: async (refs: string[]) => new Set(refs.filter((r) => m.have.has(r))), downloadAudio: m.audio }));
 vi.mock('@/lib/livePackStatus', () => ({ saveProfileChoice: vi.fn(async () => undefined) }));
-import { downloadDate, nearbyDates, readinessOf, type NearbyItem } from '../nearbyReady';
+import { downloadDate, missingSize, nearbyDates, readinessOf, type NearbyItem } from '../nearbyReady';
 import { packAllowed, readChoice } from '@/lib/livePackConsent';
 
 const now = new Date(2026, 11, 24, 15, 0);
@@ -113,5 +113,21 @@ describe('ready, or what is missing', () => {
   it('something didn’t come down: said', async () => {
     m.audio.mockResolvedValue({ ok: false, reason: 'offline' });
     expect(await downloadDate(date(), 'me', 'Unknown Song')).toBe(false);
+  });
+});
+
+describe('how much it would bring down', () => {
+  it('the recordings missing, each once; one that doesn’t say its size is told apart', async () => {
+    m.pack = pack;
+    m.sizes = { 'a.mp3': 6_000_000 };
+    expect(await missingSize([date(), date(true, { eventId: 'g2' })], 'me')).toEqual({ bytes: 6_000_000, unknown: 1 });
+  });
+  it('songs not here yet: words, recordings, my files and the charts; a chart that stays online doesn’t count', async () => {
+    m.rows = [{ song_id: 's1', song: { title: 'Valerie', audio_url: 'a.mp3', chart_url: 'sb://song-files/b1/small.pdf' } }, { song_id: 's2', song: { title: 'Superstition', chart_url: 'sb://song-files/b1/big.pdf' } }];
+    m.personal = { s1: { notes: [], files: [{ id: 'f', song_id: 's1', name: 'x', kind: 'pdf', ref: 'mine.pdf' }] } };
+    m.sizes = { 'a.mp3': 6_000_000, 'sb://song-files/b1/small.pdf': 1_000_000, 'sb://song-files/b1/big.pdf': 9_000_000, 'mine.pdf': 2_000_000 };
+    const out = await missingSize([date()], 'me');
+    expect(out.unknown).toBe(0);
+    expect(Math.round(out.bytes / 1_000_000)).toBe(9);
   });
 });

@@ -52,14 +52,19 @@ export const PACK_CHART_MAX_BYTES = 5 * 1024 * 1024;
  * Content-Length). Unknown (no link, no header, offline): false.
  */
 export async function packFileTooBig(file: Pick<LivePackFile, 'ref'>, max = PACK_CHART_MAX_BYTES): Promise<boolean> {
-  const url = await resolveSongFileUrl(file.ref).catch(() => null);
-  if (!url) return false;
+  return ((await remoteFileSize(file.ref)) ?? 0) > max;
+}
+
+/** The size of a stored file, without downloading it. Null: it doesn't say. */
+export async function remoteFileSize(ref: string): Promise<number | null> {
+  const url = await resolveSongFileUrl(ref).catch(() => null);
+  if (!url) return null;
   try {
     const res = await fetch(url, { method: 'HEAD' });
     const n = Number(res.headers.get('content-length'));
-    return res.ok && Number.isFinite(n) && n > max;
+    return res.ok && Number.isFinite(n) && n > 0 ? n : null;
   } catch {
-    return false;
+    return null;
   }
 }
 

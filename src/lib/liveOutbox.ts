@@ -197,6 +197,8 @@ export type RefusedAction = {
   eventId?: string;
   title: string;
   words?: string;
+  /** An expense someone else corrected too: what it is now. */
+  theirs?: string;
   entry?: string;
   mutation: { type: string; payload: unknown };
 };

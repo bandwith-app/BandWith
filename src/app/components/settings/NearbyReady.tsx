@@ -1,13 +1,17 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { CheckCircle2, Download } from '@/app/components/icons';
 import { PillButton } from '@/app/components/bw';
+import { BwSheet } from '@/app/components/bw/Screen';
 import { useOnline } from '@/lib/offline/useOnline';
 import { haptic } from '@/lib/haptics';
-import { dateName, useT } from '@/lib/i18n';
+import { dateName, localDecimal, useT } from '@/lib/i18n';
 import { localToday } from '@/lib/audioPrefetch';
 import { parseLocalDate } from '@/lib/dates';
+import { connectionNow } from '@/lib/connection';
+import { packSizeMb } from '@/lib/livePack';
+import { readChoice } from '@/lib/livePackConsent';
 import { LIVE_PACK_CHANGED } from '@/lib/livePackStore';
-import { downloadDate, nothingMissing, readinessOf, type NearbyDate, type Readiness } from '@/lib/offline/nearbyReady';
+import { downloadDate, missingSize, nothingMissing, readinessOf, type NearbyDate, type Readiness } from '@/lib/offline/nearbyReady';
 import { SAVED_AUDIO_CHANGED } from '@/lib/savedAudioEvent';
 import { useAlive } from '@/lib/useAlive';
 
@@ -48,6 +52,10 @@ export const NearbyReady: React.FC<{ dates: NearbyDate[]; userId?: string }> = (
   const [states, setStates] = useState<Record<string, Readiness>>({});
   const [busy, setBusy] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
+  /** "Wi-Fi only" is on, and this isn't surely Wi-Fi: how much it is, and now or later. */
+  const [asking, setAsking] = useState<'cellular' | 'unknown' | null>(null);
+  const [size, setSize] = useState<Awaited<ReturnType<typeof missingSize>> | null>(null);
+  const [waits, setWaits] = useState(false);
   const key = dates.map((d) => `${d.eventId}@${d.date}@${d.setlistId ?? ''}@${d.plays ? 1 : 0}`).join('|');
   const datesRef = useRef(dates);
   datesRef.current = dates;
@@ -72,9 +80,23 @@ export const NearbyReady: React.FC<{ dates: NearbyDate[]; userId?: string }> = (
   if (dates.length === 0) return null;
   const missing = dates.filter((d) => states[d.eventId] && !nothingMissing(states[d.eventId]));
 
-  const download = async () => {
+  const start = () => {
     if (!userId || busy) return;
     haptic.tap();
+    setWaits(false);
+    const on = connectionNow();
+    if (on === 'wifi' || !readChoice(userId).wifiOnly) return void download();
+    setAsking(on);
+    setSize(null);
+    void missingSize(missing, userId).catch(() => ({ bytes: 0, unknown: 1 })).then((s) => alive.current && setSize(s));
+  };
+  const wait = () => {
+    setAsking(null);
+    setWaits(true);
+  };
+  const download = async () => {
+    if (!userId || busy) return;
+    setAsking(null);
     setFailed(false);
     let all = true;
     for (const d of missing) {
@@ -119,12 +141,48 @@ export const NearbyReady: React.FC<{ dates: NearbyDate[]; userId?: string }> = (
       )}
       {missing.length > 0 &&
         (online || busy ? (
-          <PillButton variant="dark" size="md" loading={!!busy} onClick={() => void download()} icon={<Download className="w-4 h-4" />}>
+          <PillButton variant="dark" size="md" loading={!!busy} onClick={start} icon={<Download className="w-4 h-4" />}>
             {t('Download what’s missing')}
           </PillButton>
         ) : (
           <p className="bw-body-sm text-muted-foreground">{t('Connect to the internet to download what’s missing.')}</p>
         ))}
+      {waits && !busy && missing.length > 0 && (
+        <p role="status" className="bw-body-sm text-muted-foreground">{t('Nothing was downloaded. Come back here when you’re on Wi-Fi.')}</p>
+      )}
+      <BwSheet
+        open={!!asking}
+        onClose={wait}
+        overline={t('Offline & live')}
+        title={asking === 'cellular' ? t('You’re on mobile data. Download now?') : t('Wi-Fi only is on. Download now?')}
+        closeLabel={t('Close')}
+        zIndex={160}
+        portal
+        footer={
+          <div className="dark flex flex-col gap-2">
+            <PillButton onClick={wait}>{t('Wait for Wi-Fi')}</PillButton>
+            <PillButton variant="outline" icon={<Download className="w-4 h-4" />} onClick={() => void download()} disabled={!online}>
+              {t('Download now')}
+            </PillButton>
+          </div>
+        }
+      >
+        <div className="dark flex flex-col gap-4">
+          <div className="flex flex-col gap-1">
+            <p className="bw-label-sm text-muted-foreground">{t('Size')}</p>
+            <p className="bw-body-md" aria-live="polite">
+              {!size
+                ? t('Checking…')
+                : size.unknown === 0
+                  ? t('About {size} MB.', { size: localDecimal(packSizeMb(size.bytes)) })
+                  : size.bytes > 0
+                    ? t('At least {size} MB: some files don’t say their size.', { size: localDecimal(packSizeMb(size.bytes)) })
+                    : t('These files don’t say their size.')}
+            </p>
+          </div>
+          {asking === 'unknown' && <p className="bw-body-sm text-muted-foreground">{t('This device can’t tell if you’re on Wi-Fi.')}</p>}
+        </div>
+      </BwSheet>
     </section>
   );
 };

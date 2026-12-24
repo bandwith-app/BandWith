@@ -46,6 +46,11 @@ export function actionWhy(op: RefusedLiveOp, t: T): string | null {
   if (op.kind !== 'action' || op.reason !== 'changed') return null;
   if (op.what === 'delete') return t('Someone changed it meanwhile, so it wasn’t deleted. Check it, then decide.');
   if (op.what === 'cancel') return t('Someone changed it meanwhile, so it wasn’t cancelled. Check it, then decide.');
+  if (op.what === 'expense') {
+    return op.theirs
+      ? t('This was changed elsewhere too, so yours wasn’t saved. Now it’s: {value}', { value: op.theirs })
+      : t('This was changed elsewhere too, so yours wasn’t saved. Pick the one to keep.');
+  }
   return t('Someone else changed this stage too. Open the gig’s stage to pick what to keep.');
 }
 
@@ -53,8 +58,12 @@ export function actionWhy(op: RefusedLiveOp, t: T): string | null {
 export function actionAgain(op: RefusedLiveOp, t: T): string | null {
   if (op.kind !== 'action') return null;
   if (op.reason !== 'changed') return t('Try again');
-  return op.what === 'delete' ? t('Delete anyway') : op.what === 'cancel' ? t('Cancel it anyway') : null;
+  return op.what === 'delete' ? t('Delete anyway') : op.what === 'cancel' ? t('Cancel it anyway') : op.what === 'expense' ? t('Use mine') : null;
 }
+
+/** What leaves it as it is now. */
+export const actionLeave = (op: RefusedLiveOp, t: T): string =>
+  op.kind === 'action' && op.what === 'expense' && op.reason === 'changed' ? t('Keep theirs') : t('Remove');
 
 /** What the person wrote or did, in words they can copy. `titles`: song id → title, for an order. */
 export function refusedText(op: LiveOp | RefusedLiveOp, t: T, titles: Record<string, string> = {}): string {
@@ -252,6 +261,7 @@ export const RefusedLiveChanges: React.FC<{ userId?: string | null }> = ({ userI
           const text = refusedText(op, t, titles);
           const songClash = op.kind === 'repertoire' && op.what === 'songEdit' && op.reason === 'changed';
           const pick = (op.kind === 'eventChange' && !!op.clash) || songClash;
+          const leave = pick ? t('Keep theirs') : actionLeave(op, t);
           const short = text.length > 60 ? `${text.slice(0, 59)}…` : text;
           return (
             <li key={rid} className={cn('flex flex-col gap-2 py-2 border-b border-border last:border-b-0 min-w-0')}>
@@ -283,8 +293,8 @@ export const RefusedLiveChanges: React.FC<{ userId?: string | null }> = ({ userI
                     {actionAgain(op, t)}
                   </button>
                 )}
-                <button type="button" className={pill} aria-label={pick ? `${t('Keep theirs')}: ${short}` : t('Remove change: {change}', { change: short })} onClick={() => remove(op, i)}>
-                  {pick ? t('Keep theirs') : t('Remove')}
+                <button type="button" className={pill} aria-label={leave !== t('Remove') ? `${leave}: ${short}` : t('Remove change: {change}', { change: short })} onClick={() => remove(op, i)}>
+                  {leave}
                 </button>
               </span>
               <span className="bw-body-sm text-destructive" aria-live="polite">

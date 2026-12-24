@@ -770,7 +770,7 @@ export const resetExtrasProbe = () => {
   extrasMissingAt = null;
 };
 
-async function fetchPersonal(userId: string, songIds: string[]): Promise<Record<string, LivePackPersonal> | null> {
+export async function fetchPersonal(userId: string, songIds: string[]): Promise<Record<string, LivePackPersonal> | null> {
   if (!songIds.length) return {};
   const [n, f] = await Promise.all([
     supabase.from('song_personal_notes').select('id, song_id, anchor, body, created_at, updated_at').eq('user_id', userId).in('song_id', songIds),

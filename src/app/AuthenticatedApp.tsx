@@ -893,6 +893,8 @@ export default function AuthenticatedApp() {
           ? t('{title} was changed by someone else meanwhile, so it wasn’t deleted. Decide in {place}.', { title: askedTitle, place })
           : asked.type === 'cancel_gig'
           ? t('{title} was changed by someone else meanwhile, so it wasn’t cancelled. Decide in {place}.', { title: askedTitle, place })
+          : asked.type === 'add_expense'
+          ? t('{title} was corrected by someone else too, so yours wasn’t saved. Pick the one to keep in {place}.', { title: asked.payload?.words || askedTitle, place })
           : t('Someone else changed the stage of {title} meanwhile. Open it to pick what to keep.', { title: askedTitle })
         : cancelledOf
         ? t('{title} was cancelled meanwhile, so your changes weren’t saved. They’re kept in {place}.', { title: cancelledOf, place })

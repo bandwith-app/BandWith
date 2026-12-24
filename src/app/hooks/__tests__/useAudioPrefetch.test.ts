@@ -54,6 +54,20 @@ describe('audio pre-download when the app opens', () => {
     expect(downloadAudio).not.toHaveBeenCalled();
   });
 
+  it('"Wi-Fi only" on mobile data: no recording comes down; on Wi-Fi they do', async () => {
+    const connection = Object.assign(new EventTarget(), { type: 'cellular' });
+    Object.defineProperty(navigator, 'connection', { value: connection, configurable: true });
+    localStorage.setItem('bw-live-pack:me', JSON.stringify({ auto: true, events: [], wifiOnly: true }));
+    renderHook(() => useAudioPrefetch([gig], () => true, 'me'));
+    await new Promise((r) => setTimeout(r, 30));
+    expect(downloadAudio).not.toHaveBeenCalled();
+    connection.type = 'wifi';
+    connection.dispatchEvent(new Event('change'));
+    await waitFor(() => expect(downloadAudio).toHaveBeenCalledTimes(1));
+    Reflect.deleteProperty(navigator, 'connection');
+    localStorage.clear();
+  });
+
   it('runs once per set of gigs, not on every render', async () => {
     const { rerender } = renderHook(({ list }) => useAudioPrefetch(list, () => true), { initialProps: { list: [gig] } });
     await waitFor(() => expect(downloadAudio).toHaveBeenCalledTimes(1));

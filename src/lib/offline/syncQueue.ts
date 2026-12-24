@@ -80,6 +80,8 @@ export interface DroppedMutation {
   reason: 'max_retries' | 'orphaned' | 'refused';
   /** Refused because someone else changed the gig's fees meanwhile (282), cancelled it while it was being edited, or changed the same of its own fields (`row`: only those were refused). */
   changed?: 'fee' | 'cancelled' | 'row' | 'since';
+  /** `since`, an expense: what it is now, in words. */
+  theirs?: string;
   /** Filed in the not-saved list by the pass itself (a song or setlist, 317; a gig or rehearsal change). */
   kept?: boolean;
   /** `row`: the event's name as the server has it. */
@@ -408,10 +410,42 @@ const retryTimes = (m: OfflineMutation[]): number[] => m.flatMap((x) => (x.nextR
 const waitingNow = (mutations: OfflineMutation[]): OfflineMutation[] =>
   mutations.filter((m) => !(m.type === 'rsvp' && isAnswerSending(m.payload?.requestId)));
 
+/** How many waited when the queue could last be read: said when it can't be. */
+const seenKey = (userId: string): string => `bw:${userId}:waiting_seen`;
+/**
+ * How many changes wait in a queue this device can't read now (its storage is broken): nothing of it
+ * is sent, and that has to be seen. 0: it can be read.
+ */
+export const unreadableWaiting = async (): Promise<number> => {
+  const userId = await resolveUser();
+  if (!userId || (await joined(getOfflineQueueKey(userId), getOfflineItemOrThrow).then(() => true, () => false))) return 0;
+  try {
+    return Number(localStorage.getItem(seenKey(userId))) || 0;
+  } catch {
+    return 0;
+  }
+};
+
+/** What the bar counts, and when the refused ones go again. */
+const countWaiting = async (): Promise<[count: number, retryAt: number[]]> => {
+  const userId = currentUserId;
+  const mutations = waitingNow(await getPendingMutations());
+  const unread = await unreadableWaiting();
+  if (!unread && userId && userId === currentUserId) {
+    try {
+      if (mutations.length > 0) localStorage.setItem(seenKey(userId), String(mutations.length));
+      else localStorage.removeItem(seenKey(userId));
+    } catch {
+      // Only a count.
+    }
+  }
+  return [Math.max(mutations.length, unread), retryTimes(mutations)];
+};
+
 const notifySubscribers = async () => {
   try {
-    const mutations = waitingNow(await getPendingMutations());
-    subscribers.forEach((cb) => cb(mutations.length, retryTimes(mutations)));
+    const now = await countWaiting();
+    subscribers.forEach((cb) => cb(...now));
   } catch {
     // Ignore
   }
@@ -422,7 +456,7 @@ export const rereadSyncQueue = (): void => void notifySubscribers();
 
 export const subscribeToSyncQueue = (cb: SyncCallback): (() => void) => {
   subscribers.add(cb);
-  getPendingMutations().then((all) => { const m = waitingNow(all); cb(m.length, retryTimes(m)); }).catch(() => cb(0, []));
+  countWaiting().then((now) => cb(...now)).catch(() => cb(0, []));
   return () => subscribers.delete(cb);
 };
 
@@ -1610,7 +1644,7 @@ export const processSyncQueue = async (
      */
     const fileChange = (d: DroppedMutation): boolean => {
       const action = isAction(d.mutation) ? refusedAction(d.mutation, eventTitleOf) : null;
-      if (action) return keepRefused(userId, action, 'refused', d.changed ? 'changed' : undefined);
+      if (action) return keepRefused(userId, d.theirs ? { ...action, theirs: d.theirs } : action, 'refused', d.changed ? 'changed' : undefined);
       return keepRefused(userId, { ...refusedEventChange(d, t, eventTitleOf), entry: d.mutation.id }, 'refused', refusedReason(d));
     };
     /** Goes to "Not saved" when it is refused. */
@@ -1810,6 +1844,7 @@ export const processSyncQueue = async (
         }
         const code = errorCode(outcome.error);
         const changed = code === CHANGED_SINCE ? 'since' as const : code === EVENT_CANCELLED ? 'cancelled' as const : code === FEE_CHANGED && !mutation.payload?.feeSave?.afterGivenUp ? 'fee' as const : null;
+        const theirs = (outcome.error as { theirs?: string } | null)?.theirs;
         // Cancelled before the retry of its lineup: only the lineup is refused, the setlist and the
         // to-dos left with it stay to send.
         const left = mutation.payload?.extrasOnly && changed === 'cancelled' ? extrasOf(mutation.payload) : undefined;
@@ -1817,7 +1852,7 @@ export const processSyncQueue = async (
         const kept: QueuedEventExtras = { ...(left?.lineup ? part(false) : {}), ...(outcome.orphaned ? {} : untoldOf(mutation)) };
         const rest = Object.keys(kept).length > 0 ? kept : null;
         const gone: OfflineMutation = rest ? { ...mutation, id: `${mutation.id}_lineup`, payload: left ? { ...mutation.payload, extras: part(true) } : withoutNotice(mutation).payload } : mutation;
-        const dropped: DroppedMutation = { mutation: gone, error: message, reason: outcome.refused ? 'refused' : 'orphaned', ...(changed ? { changed } : {}), ...(repertoire ? { kept: true } : {}) };
+        const dropped: DroppedMutation = { mutation: gone, error: message, reason: outcome.refused ? 'refused' : 'orphaned', ...(changed ? { changed } : {}), ...(theirs ? { theirs } : {}), ...(repertoire ? { kept: true } : {}) };
         if (filed(mutation)) {
           if (!fileChange(dropped)) {
             waitForRoom(mutation, target);

@@ -54,6 +54,12 @@ vi.mock('@/lib/services/transactions', () => ({
     srv.ledger.set(row.id, row);
     return { error: null };
   },
+  correctSentExpense: async (row: { id: string }, earlier: object[]) => {
+    const now = srv.ledger.get(row.id)!;
+    if (!earlier.some((v) => JSON.stringify(v) === JSON.stringify(now))) return { error: null, changed: { title: 'Parking', currency: 'USD', ...now } };
+    srv.ledger.set(row.id, row);
+    return { error: null };
+  },
   updateTransaction: async (id: string, values: object) => {
     srv.ledger.set(id, { ...srv.ledger.get(id), ...values });
     return { error: null };
@@ -69,7 +75,8 @@ vi.mock('@/lib/services/eventStage', () => ({
 }));
 
 import { replayDelete, replayKeptAction, refusedAction, setGigOffTeller, actionKey, CHANGED_SINCE } from '../keptActionReplay';
-import { dropAction, putBackByHand, sendOrKeep, takeBack, undoGigOff, undoSettled, waitingAction, lineupForOff, openedForOff } from '../keptActions';
+import { readRefusedLiveOps } from '@/lib/liveOutbox';
+import { dropAction, putBackByHand, sendActionAgain, sendOrKeep, takeBack, undoGigOff, undoSettled, waitingAction, lineupForOff, openedForOff } from '../keptActions';
 import { enqueueMutation, getPendingMutations, setOfflineQueueUser, processSyncQueue } from '../syncQueue';
 import * as events from '@/lib/services/events';
 import { reportNetworkStatus } from '../networkState';
@@ -129,6 +136,23 @@ describe('sent now, or kept', () => {
     expect(send).not.toHaveBeenCalled();
     const queue = await getPendingMutations();
     expect(queue.filter((m) => m.type === 'add_expense').map((m) => m.payload.row.amount)).toEqual([45]);
+  });
+  it('corrected here and by another admin too: "Not saved" asks, and "Use mine" goes over theirs', async () => {
+    const row = { id: 'x7', amount: 40 };
+    srv.ledger.set('x7', { ...row, amount: 60 });
+    reportNetworkStatus(false);
+    await sendOrKeep('add_expense', { eventId: 'g1', row, words: 'Parking: $40' }, vi.fn());
+    await sendOrKeep('add_expense', { eventId: 'g1', row: { ...row, amount: 45 }, words: 'Parking: $45', edited: true }, vi.fn());
+    reportNetworkStatus(true);
+    const out = await processSyncQueue(undefined, { force: true });
+    expect(out.droppedMutations[0]).toMatchObject({ changed: 'since', kept: true });
+    expect(srv.ledger.get('x7')).toMatchObject({ amount: 60 });
+    const [op] = readRefusedLiveOps('u-1');
+    expect(op).toMatchObject({ what: 'expense', reason: 'changed', theirs: 'Parking: $60' });
+    await sendActionAgain('u-1', op);
+    await processSyncQueue(undefined, { force: true });
+    expect(srv.ledger.get('x7')).toMatchObject({ amount: 45 });
+    expect(readRefusedLiveOps('u-1')).toEqual([]);
   });
   it('two gigs, two expenses: each its own', () => {
     expect(actionKey('cancel_gig', { eventId: 'a' })).not.toBe(actionKey('cancel_gig', { eventId: 'b' }));
@@ -225,7 +249,7 @@ describe('sent later', () => {
   it('an expense sent twice is one; corrected meanwhile, the last value stays', async () => {
     const row = { id: 'x1', amount: 40 };
     await replayKeptAction('add_expense', { eventId: 'g1', row, words: '' });
-    await replayKeptAction('add_expense', { eventId: 'g1', row: { ...row, amount: 45 }, words: '', edited: true });
+    await replayKeptAction('add_expense', { eventId: 'g1', row: { ...row, amount: 45 }, words: '', edited: true, mine: [row] });
     expect([...srv.ledger.values()].map((x) => x.amount)).toEqual([45]);
   });
   it('an expense of a gig made with no signal goes on that gig, by the id it has now', async () => {

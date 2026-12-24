@@ -6,7 +6,7 @@ vi.mock('@capacitor/core', () => ({ Capacitor: { isNativePlatform: () => m.nativ
 vi.mock('@/lib/appResume', () => ({ onAppResume: () => () => {} }));
 vi.mock('@/lib/livePackConsent', () => ({ LIVE_PACK_CHOICE_EVENT: 'x', readChoice: () => m.choice }));
 vi.mock('@/lib/offline/repertoire', () => ({ refreshKeptRepertoire: m.refresh }));
-vi.mock('../useLivePackPrefetch', () => ({ onCellular: () => m.cellular }));
+vi.mock('@/lib/connection', () => ({ onCellular: () => m.cellular }));
 import { useRepertoirePrefetch } from '../useRepertoirePrefetch';
 
 beforeEach(() => {

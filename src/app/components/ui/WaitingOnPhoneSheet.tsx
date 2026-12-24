@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { BwSheet } from '@/app/components/bw/Screen';
 import { PillButton } from '@/app/components/bw/Form';
 import { useT } from '@/lib/i18n';
-import { getPendingMutations, subscribeToSyncQueue, type OfflineMutation } from '@/lib/offline/syncQueue';
+import { getPendingMutations, subscribeToSyncQueue, unreadableWaiting, type OfflineMutation } from '@/lib/offline/syncQueue';
 import { isKeptAction } from '@/lib/offline/keptActionReplay';
 import { LIVE_OUTBOX_EVENT, readLiveOutbox, type LiveOp } from '@/lib/liveOutbox';
 import { readChatOutboxCount } from '@/lib/offline/storage';
@@ -90,12 +90,15 @@ export const WaitingOnPhoneSheet: React.FC<{
   const [mutations, setMutations] = useState<OfflineMutation[]>([]);
   const [live, setLive] = useState<LiveOp[]>([]);
   const [chat, setChat] = useState(0);
+  /** This device can't read them: they can be neither listed nor sent. */
+  const [unread, setUnread] = useState(false);
 
   useEffect(() => {
     if (!open) return;
     let alive = true;
     const read = () => {
       void getPendingMutations().then((m) => alive && setMutations(m)).catch(() => undefined);
+      void unreadableWaiting().then((n) => alive && setUnread(n > 0)).catch(() => undefined);
       setLive(readLiveOutbox(userId));
       void readChatOutboxCount(userId).then((n) => alive && setChat(n)).catch(() => undefined);
     };
@@ -113,7 +116,7 @@ export const WaitingOnPhoneSheet: React.FC<{
   const events = items.filter((i) => i.group === 'event');
   const repertoire = items.filter((i) => i.group === 'repertoire');
   const liveItems = items.filter((i) => i.group === 'live');
-  const nothing = items.length === 0 && chat === 0;
+  const nothing = items.length === 0 && chat === 0 && !unread;
 
   const section = (title: string, list: WaitingItem[]) =>
     list.length > 0 && (
@@ -151,7 +154,9 @@ export const WaitingOnPhoneSheet: React.FC<{
     >
       <div className="flex flex-col gap-5">
         <p className="bw-body-sm text-muted-foreground">
-          {online ? t('These go to the band as soon as the server answers.') : t('These go to the band when you’re back online.')}
+          {unread
+            ? t('This device can’t read some of your changes right now, so they can’t be sent. Close the app and open it again: don’t sign out or uninstall it.')
+            : online ? t('These go to the band as soon as the server answers.') : t('These go to the band when you’re back online.')}
         </p>
         {nothing && <p className="bw-body-md">{t('Nothing is waiting any more')}</p>}
         {section(t('Gigs and rehearsals'), events)}

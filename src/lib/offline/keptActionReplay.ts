@@ -7,6 +7,7 @@
 import { supabase } from '@/lib/supabase';
 import { t } from '@/lib/i18n';
 import { sameUnit, type EventRow } from '@/lib/eventRowChange';
+import { money } from '@/lib/currency';
 import { mapEventStatus } from '@/lib/eventStatus';
 import { eventStartTime } from '@/lib/inviteWhen';
 import { deleteBandEvent, EventNotDeleted } from '@/lib/services/eventDelete';
@@ -14,7 +15,7 @@ import { getEventPrivate } from '@/lib/services/eventPrivate';
 import { deletePersonalGig } from '@/lib/services/events';
 import { changeGigStatus } from '@/lib/services/gigStatus';
 import { clearPollUnavailable, markPollUnavailable, setPollVote } from '@/lib/services/rehearsalPolls';
-import { addGigExpense, updateTransaction, type Transaction } from '@/lib/services/transactions';
+import { addGigExpense, correctSentExpense, updateTransaction, type Transaction } from '@/lib/services/transactions';
 import { saveEventStageChecked } from '@/lib/services/eventStage';
 import { asKept, mineFields, sameSection, STAGE_FIELDS } from '@/lib/stageMerge';
 import type { StageData } from '@/lib/stagePlot';
@@ -35,6 +36,10 @@ export interface KeptExpense {
   words: string;
   /** Corrected while it waited: an earlier version may be on the server already. */
   edited?: true;
+  /** The versions kept before this one: one may be on the server already. */
+  mine?: Record<string, unknown>[];
+  /** Asked again after someone else had corrected it too: mine, over theirs. */
+  overTheirs?: true;
 }
 /** The gig as it was when it was cancelled or deleted here. `opened` gone: decided again, whatever changed. */
 export interface KeptGigOff {
@@ -261,12 +266,16 @@ export async function replayKeptAction(type: KeptActionType, payload: unknown): 
     case 'poll_vote':
       return replayVotes(payload as KeptPollVote);
     case 'add_expense': {
-      const { row: made, edited, eventId } = payload as KeptExpense;
+      const { row: made, edited, eventId, mine, overTheirs } = payload as KeptExpense;
       // A gig made with no signal has its real id by now.
       const row = 'event_id' in made && eventId ? { ...made, event_id: eventId } : made;
       const { error, already } = await addGigExpense(row);
       if (error) return { ok: false, error };
-      if (already && edited) {
+      if (already && edited && !overTheirs) {
+        const out = await correctSentExpense(row, mine ?? []);
+        if (out.changed) return { ok: false, refused: true, error: Object.assign(coded(CHANGED_SINCE), { theirs: `${out.changed.title}: ${money(out.changed.amount, 'auto', out.changed.currency)}` }) };
+        if (out.error) return { ok: false, error: out.error };
+      } else if (already && edited) {
         const { id, ...values } = row;
         const again = await updateTransaction(id, values as Partial<Transaction>);
         if (again.error) return { ok: false, error: again.error };
