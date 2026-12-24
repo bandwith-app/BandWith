@@ -88,9 +88,9 @@ export interface Readiness {
   all: ReadinessItem[];
 }
 
-/** A song counts as covered with lyrics or a chord chart (iReal import). */
-export const hasLyricsOrChart = (lyrics?: string | null, chart?: unknown): boolean =>
-  !!(lyrics && lyrics.trim()) || (!!chart && typeof chart === 'object' && Array.isArray((chart as { sections?: unknown }).sections));
+/** A song counts as covered with lyrics, a chord chart (iReal import) or a digital score. */
+export const hasLyricsOrChart = (lyrics?: string | null, chart?: unknown, score?: unknown): boolean =>
+  !!score || !!(lyrics && lyrics.trim()) || (!!chart && typeof chart === 'object' && Array.isArray((chart as { sections?: unknown }).sections));
 
 /**
  * Case 259: the stage changed after the venue agreed (the server's mark, 300),

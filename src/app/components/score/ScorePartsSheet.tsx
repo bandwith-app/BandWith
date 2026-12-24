@@ -10,7 +10,7 @@ import { useT } from '@/lib/i18n';
 import { suggestPlayers } from '@/lib/score/players';
 import type { ScorePart } from '@/lib/score/parts';
 import type { SongScore } from '@/lib/score/store';
-import { assignParts, readScoreFile, removeScore, saveScore, type ScoreFile, type ScorePlayers, type ScoreProblem } from '@/lib/services/songScores';
+import { assignParts, readScoreFile, removeScore, saveScore, type readScoreText, type ScoreFile, type ScorePlayers, type ScoreProblem, type ScoreSource } from '@/lib/services/songScores';
 import { updateSong, type Song, type SongChanges } from '@/lib/services/songs';
 
 const problemText = (p: ScoreProblem, t: ReturnType<typeof useT>): string =>
@@ -54,6 +54,7 @@ export const ScorePartsSheet: React.FC<{
   );
   const input = React.useRef<HTMLInputElement>(null);
   const [file, setFile] = React.useState<ScoreFile | null>(null);
+  const [source, setSource] = React.useState<ScoreSource>('file');
   const [players, setPlayers] = React.useState<Record<string, string>>({});
   const [choosing, setChoosing] = React.useState<string | null>(null);
   const [busy, setBusy] = React.useState<'reading' | 'saving' | 'removing' | null>(null);
@@ -78,13 +79,18 @@ export const ScorePartsSheet: React.FC<{
     if (!f) return;
     setBusy('reading');
     setProblem(null);
-    const read = await readScoreFile(f);
+    take(await readScoreFile(f), 'file');
     setBusy(null);
+  };
+
+  /** A score read, from a file or from a photo: its parts, and who may play them. */
+  const take = (read: ReturnType<typeof readScoreText>, from: ScoreSource) => {
     if (!read.file) {
       setProblem(read.problem);
       return;
     }
     setFile(read.file);
+    setSource(from);
     // Who plays a part it still has keeps it; the others are a guess from the instruments, to check here.
     const has = new Set(read.file.parts.map((p) => p.id));
     const kept = Object.fromEntries(Object.entries(score?.players ?? {}).filter(([, part]) => has.has(part)));
@@ -113,7 +119,7 @@ export const ScorePartsSheet: React.FC<{
     setBusy('saving');
     setProblem(null);
     const saved = file
-      ? await saveScore({ userId, bandId: song.band_id, songId: song.id }, file, { source: 'file', players: byPart(players), was: score })
+      ? await saveScore({ userId, bandId: song.band_id, songId: song.id }, file, { source, players: byPart(players), was: score })
       : await assignParts(userId, score!, byPart(players));
     if (saved.problem) {
       setBusy(null);

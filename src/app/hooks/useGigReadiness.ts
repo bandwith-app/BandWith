@@ -5,6 +5,7 @@ import { computeReadiness, hasLyricsOrChart, riderReadinessInput, stageChangedAf
 import { getEventRider, getEventStage } from '@/lib/services/eventStage';
 import { eventContractState } from '@/lib/services/contracts';
 import { listCoveredMembers } from '@/lib/services/deputies';
+import { useSongScores } from '@/lib/score/store';
 import { startSafetyNetPoll } from '@/lib/safetyNetPoll';
 import { useEventLiveRefresh } from '@/app/components/event/useEventLiveRefresh';
 
@@ -56,8 +57,10 @@ export function useGigReadinessState(
   const [coveredTurn, setCoveredTurn] = useState(0);
   const [failed, setFailed] = useState({ docs: false, songs: false, covered: false });
   const mark = useCallback((key: 'docs' | 'songs' | 'covered', v: boolean) => setFailed((f) => (f[key] === v ? f : { ...f, [key]: v })), []);
-  const [songs, setSongs] = useState<{ setlistId: string | null; count: number; covered: number } | null>(null);
+  const [songs, setSongs] = useState<{ setlistId: string | null; count: number; covered: number; bare: string[] } | null>(null);
   const bandId = gig?.band_id ?? null;
+  // A song with nothing but its digital score is covered too.
+  const scores = useSongScores(bandId, useMemo(() => songs?.bare ?? [], [songs]));
   // Rider (members may read it) and, for admins, the contract.
   const [docs, setDocs] = useState<{ eventId: string; rider: ReadinessInput['rider']; contract: ReadinessInput['contract'] } | null>(null);
 
@@ -119,7 +122,7 @@ export function useGigReadinessState(
 
   useEffect(() => {
     if (!setlistId) {
-      setSongs({ setlistId: null, count: 0, covered: 0 });
+      setSongs({ setlistId: null, count: 0, covered: 0, bare: [] });
       mark('songs', false);
       return;
     }
@@ -127,14 +130,15 @@ export function useGigReadinessState(
     setSongs((s) => (s?.setlistId === setlistId ? s : null));
     supabase
       .from('setlist_songs')
-      .select('id, song:songs(lyrics, chord_chart)')
+      .select('id, song_id, song:songs(lyrics, chord_chart)')
       .eq('setlist_id', setlistId)
       .then(({ data, error }) => {
         if (cancelled) return;
         // On an error the count stays unknown: no readiness rather than a wrong one.
-        const rows = (data ?? []) as unknown as { song?: { lyrics?: string | null; chord_chart?: unknown } | null }[];
+        const rows = (data ?? []) as unknown as { song_id?: string | null; song?: { lyrics?: string | null; chord_chart?: unknown } | null }[];
         mark('songs', !!error);
-        setSongs((s) => (error ? s : { setlistId, count: rows.length, covered: rows.filter((r) => hasLyricsOrChart(r.song?.lyrics, r.song?.chord_chart)).length }));
+        const bare = rows.filter((r) => !hasLyricsOrChart(r.song?.lyrics, r.song?.chord_chart));
+        setSongs((s) => (error ? s : { setlistId, count: rows.length, covered: rows.length - bare.length, bare: bare.flatMap((r) => r.song_id ?? []) }));
       });
     return () => {
       cancelled = true;
@@ -167,14 +171,14 @@ export function useGigReadinessState(
       lineup,
       coveredIds: someoneDeclined ? covered?.ids : undefined,
       setlistSongs: songs.count,
-      lyricsCovered: songs.covered,
+      lyricsCovered: songs.covered + songs.bare.filter((id) => scores.has(id)).length,
       rider: docs.rider,
       contract: docs.contract,
       tasks,
       deposit: isAdmin ? { amount: Number(gig.deposit_amount) || 0, paid: !!gig.deposit_paid } : undefined,
       notNeeded: gig.not_needed,
     });
-  }, [gig, lineup, tasksLoading, songs, setlistId, tasks, isAdmin, docs, someoneDeclined, covered]);
+  }, [gig, lineup, tasksLoading, songs, scores, setlistId, tasks, isAdmin, docs, someoneDeclined, covered]);
 
   // While something is read again, the last answer for this gig stays.
   const last = useRef<{ eventId: string; readiness: Readiness } | null>(null);

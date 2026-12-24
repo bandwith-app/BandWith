@@ -237,6 +237,7 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
   const score = current.chart_url || null;
   // The digital score (320), with a part for each player; admins add it while the band has the feature.
   const digital = useSongScore(song.band_id, song.id);
+  const scored = React.useMemo(() => (digital?.form ? { ...current, form: digital.form.chart } : current), [current, digital]);
   const scoresOn = useBandFlag(song.band_id, 'digital_scores');
   const [partsOpen, setPartsOpen] = React.useState(false);
   const views: PageView[] = [...textViews, ...(score || digital ? (['score'] as const) : [])];
@@ -576,7 +577,7 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
           {/* Live-ready songs (§4): what Live needs to follow it; each warning opens its step. */}
           {liveV2 && (
             <SongReadinessRow
-              song={current}
+              song={scored}
               isAdmin={isAdmin}
               onFix={(key) => {
                 const step = LIVE_STEP_OF_CHECK[key];

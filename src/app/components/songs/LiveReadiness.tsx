@@ -45,6 +45,8 @@ const checkStatus = (t: Translate, c: ReadinessCheck): string => {
       return t('Not set: the track and the screen can be off by the count-in.');
     case 'chart':
       return t('From the chord chart.');
+    case 'score':
+      return t('From the digital score.');
     case 'inline':
       return t('Written over the words: they light as you sing.');
     case 'rows':
