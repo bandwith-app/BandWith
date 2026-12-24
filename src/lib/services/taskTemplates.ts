@@ -4,6 +4,7 @@ import { planRefusal, UserError } from '@/lib/userError';
 import { RefusedError } from '@/lib/saveAction';
 import { serverErrorText } from '@/lib/deletionRefusal';
 import { builtinText } from '@/lib/i18n/builtins';
+import { newUuid } from '@/lib/uuid';
 
 /* ─────────────────────────────────────────────────────────────────────────
  * Task templates (table `task_templates`, migrations 006 / 008).
@@ -208,7 +209,7 @@ export const listFromTodos = (
   eventDate: string | null,
 ): TemplateTask[] =>
   tasks.map((task) => ({
-    id: crypto.randomUUID(),
+    id: newUuid(),
     title: task.title,
     required: task.required,
     ...(task.due_date && eventDate ? { dueOffset: Math.round((Date.parse(task.due_date) - Date.parse(eventDate)) / 86_400_000) } : {}),

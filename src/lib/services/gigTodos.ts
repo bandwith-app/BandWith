@@ -17,6 +17,7 @@ import { subscribeToSyncQueue, waitingTaskChanges } from '@/lib/offline/syncQueu
 import { userMessage } from '@/lib/userError';
 import { dueDateFor } from '@/lib/todos';
 import { tasksSavedByHand } from '@/lib/unsavedEventParts';
+import { newUuid } from '@/lib/uuid';
 import type { EditedAs } from './cancelledMeanwhile';
 import { saveTasksEdit } from './eventEdits';
 import { peopleAfter, useEventTasks, type EventTask, type EventTaskDraft } from './eventTasks';
@@ -249,8 +250,6 @@ async function takeOut(gig: Gig, ids: string[]): Promise<{ error: Error | null }
   return { error };
 }
 
-const newId = (): string => crypto.randomUUID();
-
 export interface GigTodos {
   /** Everything on the page, taken-out ones aside. */
   tasks: GigTodo[];
@@ -404,7 +403,7 @@ export function useGigTodos(eventId: string | null | undefined, event: { date?: 
     const g = gig.current;
     const k = kept(g.eventId);
     const ids = todos.map((todo) => {
-      const id = newId();
+      const id = newUuid();
       const people = todo.assigneeIds ?? [];
       k.local.set(id, {
         now: {
