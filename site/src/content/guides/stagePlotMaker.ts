@@ -39,12 +39,12 @@ const SEND: [string, string][] = [
 
 const QA: [string, string][] = [
   ['Is this stage plot maker really free?', 'Yes. There’s no account, no email to leave and no logo on your PDF. We make BandWith, an app for bands, and this is a piece of it anyone can use.'],
-  ['Where is my plot saved?', 'In this browser, on this device. We don’t receive it. It goes if you clear the site’s data, and some browsers clear it by themselves after a few weeks away. Keep the PDF or the link.'],
+  ['Where is my plot saved?', 'In this browser, on this device: another browser doesn’t see it, and we don’t receive it. It goes if you clear the site’s data, and Safari clears it after about seven days of use without a visit here. Keep the PDF or the link.'],
   ['How does the link work?', 'The whole plot is written inside the link. Anyone who has it can open the plot, with the contact you wrote on it, and download it. If you change something later, copy a new link.'],
   ['Can I make a stage plot on my phone?', 'Yes. Drag with your finger, tap an item to rename it, and download the PDF.'],
   ['Does a small band need a stage plot?', 'For a bar with one speaker on a pole, a text is enough. As soon as somebody else runs the sound, send one: even a duo has channels and monitors.'],
   ['What order should an input list follow?', 'Drums first, starting from the kick, then bass, guitars, keys, horns, and voices last. The list here fills in that way, and you can change any source or microphone.'],
-  ['Can I keep more than one plot?', 'Yes, up to 20 on each device. Start a new one from Your plots here.'],
+  ['Can I keep more than one plot?', 'Yes, up to 20 in each browser. Start a new one from Your plots here.'],
 ];
 
 export const stagePlotMaker = () => hero({

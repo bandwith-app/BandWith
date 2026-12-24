@@ -457,7 +457,7 @@
   "Name": "Nombre",
   "Sings": "Canta",
   "Turn": "Girar",
-  "Add musicians": "Añade músicos",
+  "Add musicians": "Añadir músicos",
   "Acoustic guitar": "Guitarra acústica",
   "Upright bass": "Contrabajo",
   "Trombone": "Trombón",
@@ -569,7 +569,7 @@
   "Is this stage plot maker really free?": "¿Es gratis de verdad?",
   "Yes. There’s no account, no email to leave and no logo on your PDF. We make BandWith, an app for bands, and this is a piece of it anyone can use.": "Sí. No hace falta cuenta, no tienes que dejar un email y en tu PDF no hay ningún logo. Hacemos BandWith, una app para bandas, y esta es una parte que puede usar cualquiera.",
   "Where is my plot saved?": "¿Dónde se guarda mi plano?",
-  "In this browser, on this device. We don’t receive it. It goes if you clear the site’s data, and some browsers clear it by themselves after a few weeks away. Keep the PDF or the link.": "En este navegador, en este dispositivo. A nosotros no nos llega. Desaparece si borras los datos del sitio, y algunos navegadores los borran solos tras unas semanas sin volver. Guarda el PDF o el enlace.",
+  "In this browser, on this device: another browser doesn’t see it, and we don’t receive it. It goes if you clear the site’s data, and Safari clears it after about seven days of use without a visit here. Keep the PDF or the link.": "En este navegador, en este dispositivo: otro navegador no lo ve, y a nosotros no nos llega. Desaparece si borras los datos del sitio, y Safari lo borra tras unos siete días de uso sin una visita aquí. Guarda el PDF o el enlace.",
   "How does the link work?": "¿Cómo funciona el enlace?",
   "The whole plot is written inside the link. Anyone who has it can open the plot, with the contact you wrote on it, and download it. If you change something later, copy a new link.": "Todo el plano va escrito dentro del enlace. Quien lo tenga puede abrirlo, con el contacto que hayas puesto, y descargarlo. Si luego cambias algo, copia un enlace nuevo.",
   "Can I make a stage plot on my phone?": "¿Puedo hacer un stage plot con el móvil?",
@@ -579,10 +579,13 @@
   "What order should an input list follow?": "¿En qué orden va la lista de canales?",
   "Drums first, starting from the kick, then bass, guitars, keys, horns, and voices last. The list here fills in that way, and you can change any source or microphone.": "Primero la batería, empezando por el bombo, luego bajo, guitarras, teclados, vientos y las voces al final. Aquí se rellena así, y puedes cambiar cualquier fuente o micro.",
   "Can I keep more than one plot?": "¿Puedo guardar más de uno?",
-  "Yes, up to 20 on each device. Start a new one from Your plots here.": "Sí, hasta 20 en cada dispositivo. Empieza otro desde Tus planos aquí.",
+  "Yes, up to 20 in each browser. Start a new one from Your plots here.": "Sí, hasta 20 en cada navegador. Empieza otro desde Tus planos aquí.",
   "A table from 30 minutes to four hours, and a calculator.": "Una tabla de 30 minutos a cuatro horas, y una calculadora.",
   "Your first change is saved here.": "Tu primer cambio se guarda aquí.",
   "Draw yours": "Dibuja el tuyo",
   "Mix": "Mez.",
-  "See the rider in the app": "Mira el rider en la app"
+  "See the rider in the app": "Mira el rider en la app",
+  "Notes take six lines.": "Las notas caben en seis líneas.",
+  "Notes take six lines: what comes after goes on the sixth.": "Las notas caben en seis líneas: lo que viene después va en la sexta.",
+  "{x}: {n}% from the left, {n}% from the back": "{x}: {n}% desde la izquierda, {n}% desde el fondo"
 }
