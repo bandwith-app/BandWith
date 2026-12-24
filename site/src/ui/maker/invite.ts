@@ -86,7 +86,7 @@ export function openInvite(root: HTMLElement, tool: Tool, bubble: Bubble, o: { c
   /* Whether the card has been seen, all that matters of it: its title and its buttons, between the header (away while the page goes down) and the bar, with nothing over them and no cookie question open. */
   let met = false;
   const parts = () => (slot.hidden ? [] : [...slot.querySelectorAll('h3,h3~div')]);
-  bubble.keepOff(parts);
+  bubble.keepOff(() => (slot.hidden ? [] : [...slot.querySelectorAll('h3,h3~div>*')]));
   /** Not covered, where a finger would go (a browser says so; a test need not). */
   const free = (x: Element, at = 0.5) => { const r = x.getBoundingClientRect(), hit = document.elementFromPoint?.(r.left + r.width * at, r.top + r.height / 2); return !document.elementFromPoint || (!!hit && x.contains(hit)); };
   const room = () => [Math.max(0, document.querySelector('.nav')?.getBoundingClientRect().bottom ?? 0), dock.getBoundingClientRect().top];

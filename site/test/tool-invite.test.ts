@@ -341,6 +341,20 @@ describe('the card came where nobody is looking: the bubble over the bar leads t
     expect([see(p), events()]).toEqual([null, [['tool_cta_show', 'setlist', 'done']]]);
     await vi.advanceTimersByTimeAsync(2000); expect(p.heard()).toBe(`${ASKS['setlist:done'].title} ${ASKS['setlist:done'].text}`);
   });
+  it('beside the buttons when there is room: a wide card has its buttons on one side only', async () => {
+    const p = open('rider', 500); await p.press('[data-pdf]');
+    const all = Element.prototype.getBoundingClientRect, box = p.$('[data-say]');
+    // 800 px wide: the row of buttons is as wide as the card, the buttons themselves end at 250.
+    vi.mocked(all).mockImplementation(function (this: Element) {
+      const r = (top: number, h: number, left: number, width: number) => ({ top, bottom: top + h, height: h, left, right: left + width, width }) as DOMRect;
+      if (this === box) return r(610, 94, box.style.left === 'auto' ? 600 : 0, 200);
+      if (this.matches('[data-next]>div')) return r(630, 44, 0, 800);
+      if (this.matches('[data-next]>div *')) return r(630, 44, this.matches('a') ? 0 : 130, 120);
+      return r(this.matches('[data-next] h3') ? 518 : this.matches('.pm-dock') ? 712 : this.matches('.nav') ? 8 : 500, 26, 0, 300);
+    });
+    dispatchEvent(new Event('resize')); await frame();
+    expect([box.style.right, box.style.translate, box.classList.contains('vh')]).toEqual(['0px', '', false]);
+  });
   it('a field to copy from, in the message, never goes out of sight', async () => {
     const p = open('setlist', 150); bubble = [240, 94]; await p.press('[data-pdf]');
     Object.defineProperty(navigator, 'clipboard', { value: undefined, configurable: true });
