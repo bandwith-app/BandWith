@@ -1357,7 +1357,9 @@ const markSent = (action: OfflineMutation, key: string): Promise<boolean> =>
     const at = stored?.findIndex((m) => m.id === action.id && (m.rev ?? 0) === (action.rev ?? 0)) ?? -1;
     if (!stored || at < 0) return false;
     if (stored[at].payload?.sent) return true;
-    return setOfflineItem(key, stored.map((m, i) => (i === at ? { ...m, payload: { ...m.payload, sent: true } } : m)));
+    // Not stored (the device is full): it goes all the same.
+    await setOfflineItem(key, stored.map((m, i) => (i === at ? { ...m, payload: { ...m.payload, sent: true } } : m)));
+    return true;
   });
 
 /** The gigs made offline that still wait, by the id they have here, each with its edits so far in it. */
@@ -1660,6 +1662,8 @@ export const processSyncQueue = async (
         await sendsSettled(kept, FIRST_SEND_MS);
         if (currentUserId !== userId || pass.lost()) break;
         if (!(await markSent(mutation, key).catch(() => false))) continue;
+        // Tried again later, it is written back from here.
+        mutation.payload = { ...mutation.payload, sent: true };
       }
       let outcome: ExecOutcome;
       try {

@@ -211,7 +211,8 @@ const putBackLeft = (p: KeptStage, theirs: StageData): boolean => {
 };
 
 async function replayStage(p: KeptStage): Promise<KeptOutcome> {
-  const agreedTouched = !p.from || p.from.venueAgreed !== p.next.venueAgreed;
+  // Ticked and put back: the tick may be on the server.
+  const agreedTouched = !p.from || [p.from, ...(p.mine ?? [])].some((v) => v.venueAgreed !== p.next.venueAgreed);
   let expected = p.expected;
   for (let tries = 0; ; tries++) {
     const res = await saveEventStageChecked(p.eventId, p.bandId, p.next, expected, agreedTouched);

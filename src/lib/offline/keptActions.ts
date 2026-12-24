@@ -59,10 +59,16 @@ export async function takeBack<K extends Type>(type: K, like: Partial<Payloads[K
   return { was: (await sendsSettled(key, UNDO_WAIT_MS)) ? 'sent' : null, payload };
 }
 
+/** Taken back while a send was still on its way: if it lands after all, what goes with it is still to do. */
+const takenBackLate = new Set<string>();
+
 /** Undo of a gig cancelled or deleted here. 'back': it stands, nobody was told. 'off': it had gone already. Null: it can't be told now. */
 export async function undoGigOff(type: 'cancel_gig' | 'delete_event', eventId: string): Promise<'back' | 'off' | null> {
   const { was } = await takeBack(type, { eventId });
   if (was === 'dropped') return 'back';
+  // Made here, and nothing of it waits: it went with its gig before it was ever sent.
+  if (isOfflineEventId(eventId)) return 'off';
+  if (was === null) takenBackLate.add(actionKey(type, { eventId })!);
   const now = was && (await gigStanding(eventId));
   return now ? (now === 'on' || (type === 'delete_event' && now === 'cancelled') ? 'back' : 'off') : null;
 }
@@ -73,8 +79,9 @@ export type Sent<R> = { sent: R } | { kept: true };
  * Sends it (`send` throws what goes wrong), or keeps it: no signal, no answer in 4 s, or the same
  * thing already waits (the newer one takes its place, never sent around it). Throws a real refusal,
  * and when it could not be kept. `late`: kept, then the first send was answered after all: done.
+ * `landed`: the answer says it is done (a send that answers with a refusal instead of throwing).
  */
-export async function sendOrKeep<K extends Type, R>(type: K, payload: Payloads[K], send: () => Promise<R>, owner: string | null | undefined = deviceAccount() ?? undefined, late?: (value: R) => void): Promise<Sent<R>> {
+export async function sendOrKeep<K extends Type, R>(type: K, payload: Payloads[K], send: () => Promise<R>, owner: string | null | undefined = deviceAccount() ?? undefined, { late, landed = () => true }: { late?: (value: R) => void; landed?: (value: R) => boolean } = {}): Promise<Sent<R>> {
   const key = actionKey(type, payload);
   let mine: unknown = null;
   const keep = async (sent = false): Promise<{ kept: true }> => {
@@ -91,15 +98,16 @@ export async function sendOrKeep<K extends Type, R>(type: K, payload: Payloads[K
   const going = Promise.resolve().then(send).then((value) => ({ ok: true as const, value }), (error: unknown) => ({ ok: false as const, error }));
   let kept: Promise<{ kept: true }> | null = null;
   const settled = going.then(async (out) => {
-    if (!kept || !out.ok || !(await kept.catch(() => null))) return;
+    // Refused, late: it stays, and its next send says what is wrong.
+    if (!kept || !out.ok || !landed(out.value) || !(await kept.catch(() => null))) return;
     // Answered after all: what waits is done, unless it was changed or taken back since.
-    let done = false;
+    let done = !!key && takenBackLate.has(key);
     await removeQueuedMutations((m) => {
       if (actionKey(m.type, m.payload) !== key || JSON.stringify({ ...m.payload, sent: true }) !== JSON.stringify({ ...(mine as object), sent: true })) return false;
       return (done = true);
     });
     if (done) late?.(out.value);
-  });
+  }).finally(() => key && takenBackLate.delete(key));
   void trackSend(key, settled);
   const answer = await beforeCutoff(going, Date.now() + SEND_CUTOFF_MS);
   if (!answer.done) return (kept = keep(true));

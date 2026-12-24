@@ -61,10 +61,14 @@ export function nearbyDates(events: readonly NearbyItem[], userId: string, isAdm
 /** Nothing to download: ready, or no songs to have ready. `ready_songs`: files stay online in a browser. */
 export const nothingMissing = (r: Readiness): boolean => ['ready', 'ready_songs', 'no_setlist', 'empty'].includes(r.state);
 
-/** Setlists the server said have no songs, while the app is open. */
-const knownEmpty = new Set<string>();
-const isEmptySetlist = async (d: NearbyDate, userId: string): Promise<boolean> =>
-  knownEmpty.has(d.setlistId!) || keptSetlist(await readRepertoire(userId, d.bandId), d.setlistId!)?.songs?.length === 0;
+/** Setlists the server said have no songs, and when, while the app is open. */
+const knownEmpty = new Map<string, number>();
+const isEmptySetlist = async (d: NearbyDate, userId: string): Promise<boolean> => {
+  const repertoire = await readRepertoire(userId, d.bandId);
+  const songs = keptSetlist(repertoire, d.setlistId!)?.songs?.length;
+  // The newer of the two: songs put in since are in the repertoire read after.
+  return songs === 0 || ((knownEmpty.get(d.setlistId!) ?? 0) > (songs ? repertoire!.savedAt : 0));
+};
 
 export async function readinessOf(d: NearbyDate, userId: string): Promise<Readiness> {
   if (!d.setlistId) return { state: 'no_setlist', missing: [] };
@@ -89,7 +93,7 @@ export async function downloadDate(d: NearbyDate, userId: string, unknownTitle: 
     now = await readinessOf(d, userId);
     if (now.state === 'songs' && d.setlistId) {
       const { rows } = await fetchSetlistRows(d.setlistId).catch(() => ({ rows: null }));
-      if (rows?.length === 0) knownEmpty.add(d.setlistId);
+      if (rows?.length === 0) knownEmpty.set(d.setlistId, Date.now());
     }
   }
   // One at a time, as the phone does by itself.

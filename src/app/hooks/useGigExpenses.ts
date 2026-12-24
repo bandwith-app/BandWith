@@ -94,11 +94,11 @@ export function useGigExpenses(eventId: string | undefined, enabled: boolean) {
     // Sent once with no answer: it may be on the server, so it is deleted there too, not only here.
     if (waits?.sent && !getIsNetworkOnline()) return noAnswer();
     if (waits) {
-      const { was } = await takeBack('add_expense', like);
+      const { was, payload } = await takeBack('add_expense', like);
       if (was !== 'dropped') {
         const { error: err } = was ? await deleteTransaction(id) : { error: { refused: false } };
         if (err && !err.refused) {
-          await enqueueMutation('add_expense', waits);
+          await enqueueMutation('add_expense', { ...(payload ?? waits), sent: true });
           return noAnswer();
         }
         setReloadKey((k) => k + 1);

@@ -4464,7 +4464,7 @@ export default function AuthenticatedApp() {
             if (error) throw error;
           },
           user?.id,
-          () => void fireTellAfterDelete(deletedId),
+          { late: () => void fireTellAfterDelete(deletedId) },
         );
         if ('kept' in out) {
           setSaveToast({
@@ -4475,6 +4475,7 @@ export default function AuthenticatedApp() {
               label: t('Undo'),
               onClick: async () => {
                 const undone = await undoGigOff('delete_event', deletedId);
+                if (undone === 'off') void fireTellAfterDelete(deletedId);
                 setSaveToast(
                   undone === 'back' ? { message: t('Not deleted. It’s back in your calendar.'), type: 'success' }
                   : undone === 'off' ? { message: t('Too late: it was already deleted.'), type: 'error' }
@@ -4599,7 +4600,7 @@ export default function AuthenticatedApp() {
           await setGigStatus(eventId, 'cancelled');
         },
         user?.id,
-        () => void tellSubs?.(),
+        { late: () => void tellSubs?.() },
       );
       if ('kept' in out) {
         haptic.confirm();

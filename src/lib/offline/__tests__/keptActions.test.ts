@@ -11,6 +11,7 @@ const srv = vi.hoisted(() => ({
   poll: { status: 'polling' } as { status: string } | null,
   ledger: new Map<string, Record<string, unknown>>(),
   stage: { data: null as unknown, revision: 0 },
+  agreedTouched: false as boolean | undefined,
   deleted: vi.fn(),
   cancelled: vi.fn(),
   vote: vi.fn(async () => ({ error: null as unknown })),
@@ -50,7 +51,8 @@ vi.mock('@/lib/services/transactions', () => ({
   },
 }));
 vi.mock('@/lib/services/eventStage', () => ({
-  saveEventStageChecked: async (_e: string, _b: string, next: unknown, expected: number | null) => {
+  saveEventStageChecked: async (_e: string, _b: string, next: unknown, expected: number | null, agreedTouched?: boolean) => {
+    srv.agreedTouched = agreedTouched;
     if ((expected ?? 0) !== srv.stage.revision) return { status: 'conflict', theirs: srv.stage.data, revision: srv.stage.revision };
     srv.stage = { data: next, revision: srv.stage.revision + 1 };
     return { status: 'saved', revision: srv.stage.revision };
@@ -188,6 +190,12 @@ describe('sent later', () => {
       expect(await replayKeptAction('save_stage', { ...p, next: base, mine: [mine] })).toEqual({ ok: true });
       expect(srv.stage.data).toMatchObject({ mixer: base.mixer });
     });
+    it('"the venue agreed" ticked, landed, then taken off: it goes off there too', async () => {
+      const ticked = { ...base, venueAgreed: true };
+      srv.stage = { data: ticked, revision: 1 };
+      await replayKeptAction('save_stage', { ...p, next: { ...base, venueAgreed: false }, from: { ...base, venueAgreed: false }, mine: [ticked] });
+      expect(srv.agreedTouched).toBe(true);
+    });
     it('the same, with somebody else’s change on top: asked, never taken as done', async () => {
       srv.stage = { data: { ...mine, bandBrings: ['PA'] }, revision: 2 };
       expect(await replayKeptAction('save_stage', { ...p, next: base, mine: [mine] })).toMatchObject({ ok: false, refused: true });
@@ -211,7 +219,7 @@ describe('a send with no answer yet', () => {
   async function slow(late?: () => void) {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
     let land!: () => void;
-    const out = sendOrKeep('cancel_gig', cancel, () => new Promise<void>((r) => { land = () => { srv.gig = { ...srv.gig, status: 'cancelled' }; r(); }; }), 'u-1', late);
+    const out = sendOrKeep('cancel_gig', cancel, () => new Promise<void>((r) => { land = () => { srv.gig = { ...srv.gig, status: 'cancelled' }; r(); }; }), 'u-1', { late });
     await vi.advanceTimersByTimeAsync(4100);
     vi.useRealTimers();
     expect(await out).toEqual({ kept: true });
@@ -251,6 +259,39 @@ describe('a send with no answer yet', () => {
     await pass;
     expect(srv.cancelled).not.toHaveBeenCalled();
     expect(await getPendingMutations()).toEqual([]);
+  });
+  it('Undo gave up on it, then it landed: the booked subs are asked about all the same', async () => {
+    const late = vi.fn();
+    const land = await slow(late);
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
+    const undone = undoGigOff('cancel_gig', 'g1');
+    await vi.advanceTimersByTimeAsync(6100);
+    vi.useRealTimers();
+    expect(await undone).toBeNull();
+    land();
+    await vi.waitFor(() => expect(late).toHaveBeenCalledTimes(1));
+  });
+  it('refused late (a stage somebody else changed): it stays to be sent, never thrown away', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
+    let answer!: (v: { status: string }) => void;
+    const p = { eventId: 'g1', bandId: 'b1', next: EMPTY_STAGE, expected: 0, from: EMPTY_STAGE };
+    const out = sendOrKeep('save_stage', p, () => new Promise<{ status: string }>((r) => { answer = r; }), 'u-1', { landed: (v) => v.status === 'saved' });
+    await vi.advanceTimersByTimeAsync(4100);
+    vi.useRealTimers();
+    await out;
+    answer({ status: 'conflict' });
+    await new Promise((r) => setTimeout(r, 30));
+    expect(await waitingAction('save_stage', { eventId: 'g1' })).toMatchObject({ eventId: 'g1' });
+  });
+  it('sent by the queue with no clear answer: it is still known as sent, so Undo asks the server', async () => {
+    await enqueueMutation('cancel_gig', cancel, undefined, { owner: 'u-1' });
+    srv.readError = { code: '57014', message: 'canceling statement due to statement timeout' };
+    await processSyncQueue(undefined, { force: true });
+    expect(await waitingAction('cancel_gig', { eventId: 'g1' })).toMatchObject({ sent: true });
+  });
+  it('a gig made here and deleted with it, sent or not: too late, with no question to the server', async () => {
+    srv.readError = lost;
+    expect(await undoGigOff('delete_event', 'offline_ev_9')).toBe('off');
   });
   it('its answer lost for good: found done, the booked subs are still asked about', async () => {
     const late = vi.fn();

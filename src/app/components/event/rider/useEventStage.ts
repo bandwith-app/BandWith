@@ -314,7 +314,7 @@ export function useEventStage({ eventId, bandId, eventTitle, eventDate, venueNam
         const answer = await saveEventStageChecked(eventId, bandId, next, expected, agreedTouched);
         if (answer.status === 'failed' && isKeepable(answer.error)) throw answer.error;
         return answer;
-      }).catch((e: unknown) => ({ sent: { status: 'failed' as const, error: e } }));
+      }, undefined, { landed: (answer) => answer.status === 'saved' }).catch((e: unknown) => ({ sent: { status: 'failed' as const, error: e } }));
       if ('kept' in out) {
         setKept(payload);
         setConflict(null);
