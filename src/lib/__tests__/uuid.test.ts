@@ -86,3 +86,28 @@ describe('newOfflineId (CodeQL js/insecure-randomness on #744)', () => {
     expect(setlistSets).toMatch(/newRowKey\(/);
   });
 });
+
+/**
+ * 1.1.0, Android with an old system WebView (before Chrome 92): adding a to-do on a gig's page
+ * stopped with "crypto.randomUUID is not a function" (client_errors, 12-24).
+ */
+describe('nothing calls crypto.randomUUID without checking that it is there', () => {
+  const sources = import.meta.glob('/src/**/*.{ts,tsx}', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
+
+  it('every file that calls it checks for it first', () => {
+    const bare = Object.entries(sources)
+      .filter(([file]) => !file.includes('/__tests__/') && !file.startsWith('/src/test/'))
+      .filter(([, code]) => /\bcrypto\.randomUUID\(\)/.test(code))
+      .filter(([, code]) => !/'randomUUID' in crypto|typeof (crypto|c)\.randomUUID === 'function'/.test(code))
+      .map(([file]) => file);
+    // The venue search runs it in a try: without it, the search goes on with no session token.
+    expect(bare).toEqual(['/src/app/components/ui/VenueAutocomplete.tsx']);
+  });
+
+  it('a gig\'s to-dos become a list on a WebView without it', async () => {
+    Object.defineProperty(globalThis, 'crypto', { value: { getRandomValues: (a: Uint8Array) => a.fill(9) }, configurable: true, writable: true });
+    const { listFromTodos } = await import('../services/taskTemplates');
+    const [row] = listFromTodos([{ title: 'Pack the PA', due_date: null, required: false, assignee_ids: [] }], null);
+    expect(row.id).toMatch(V4);
+  });
+});

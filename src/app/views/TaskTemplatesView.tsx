@@ -47,6 +47,7 @@ import { UserError } from '@/lib/userError';
 import { useLeaveGuard } from '@/app/components/bw/LeaveGuard';
 import { SaveStatus } from '@/app/components/bw/SaveStatus';
 import { useSaveAction } from '@/lib/saveAction';
+import { newUuid } from '@/lib/uuid';
 
 export type { TaskTemplate, TemplateTask } from '@/lib/services/taskTemplates';
 
@@ -203,7 +204,7 @@ const BandTaskTemplates: React.FC<TaskTemplatesViewProps> = ({ onBack, bandId, o
     if (!formName.trim() || tasksToSave.length === 0) throw new UserError(t('Give the list a name and at least one to-do.'));
     // Texts corrected in place (238): trimmed; a task emptied out is dropped.
     const tasks = tasksToSave
-      .map((task) => ({ ...task, title: task.title.trim(), ...(task.id === 'pending' ? { id: crypto.randomUUID() } : {}) }))
+      .map((task) => ({ ...task, title: task.title.trim(), ...(task.id === 'pending' ? { id: newUuid() } : {}) }))
       .filter((task) => task.title);
     if (tasks.length === 0) throw new UserError(t('Give the list a name and at least one to-do.'));
     const input = { name: formName, description: formDescription, category: formCategory, tasks };
@@ -716,7 +717,7 @@ const BandTaskTemplates: React.FC<TaskTemplatesViewProps> = ({ onBack, bandId, o
                   liveTitles
                   hint={t('What has to be done, who does it and by when.')}
                   onAdd={(titles) => {
-                    const add = titles.map((title): TaskItem => ({ id: crypto.randomUUID(), title, required: false }));
+                    const add = titles.map((title): TaskItem => ({ id: newUuid(), title, required: false }));
                     setFormTasks((prev) => [...prev, ...add]);
                     return add.map((task) => task.id);
                   }}
