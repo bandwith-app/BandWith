@@ -220,7 +220,10 @@ const isNewKind = (m: OfflineMutation): boolean => isAction(m) || (m.type === 's
 /** The two as one list, in the order they were made. Null: nothing stored. */
 const joined = async (key: string, get: (key: string) => Promise<OfflineMutation[] | null>): Promise<OfflineMutation[] | null> => {
   const keptKey = keptQueueOf(key);
-  const [main, kept] = [await get(key), keptKey ? await get(keptKey) : null].map((x) => (Array.isArray(x) ? x : null));
+  const [main, all] = [await get(key), keptKey ? await get(keptKey) : null].map((x) => (Array.isArray(x) ? x : null));
+  // Moved to the first one, the app closed before it left the second (writeQueue): the first has it.
+  const inMain = new Set(main?.map((m) => m.id));
+  const kept = all?.filter((m) => !inMain.has(m.id)) ?? null;
   if (!main || !kept?.length) return main ?? kept;
   const out: OfflineMutation[] = [];
   let next = 0;
@@ -235,12 +238,22 @@ const joined = async (key: string, get: (key: string) => Promise<OfflineMutation
 const writeQueue = async (key: string, items: OfflineMutation[]): Promise<boolean> => {
   const keptKey = keptQueueOf(key);
   if (!keptKey) return setOfflineItem(key, items);
-  const before = await getOfflineItem<OfflineMutation[]>(keptKey);
-  const kept = items.filter(isNewKind);
-  const changed = kept.length > 0 || !!before?.length;
-  if (changed && !(await setOfflineItem(keptKey, kept))) return false;
-  if (await setOfflineItem(key, items.filter((m) => !isNewKind(m)))) return true;
-  if (changed) await setOfflineItem(keptKey, before ?? []).catch(() => false);
+  let had: Record<string, OfflineMutation[] | null>;
+  try {
+    had = { [key]: await getOfflineItemOrThrow<OfflineMutation[]>(key), [keptKey]: await getOfflineItemOrThrow<OfflineMutation[]>(keptKey) };
+  } catch {
+    // One of the two can't be read: nothing is written, or what it holds would go.
+    return false;
+  }
+  const next = { [key]: items.filter((m) => !isNewKind(m)), [keptKey]: items.filter(isNewKind) };
+  // The one an entry moves to goes first: closed in between, it is in both, never in none.
+  const moved = next[key].some((m) => had[keptKey]?.some((x) => x.id === m.id));
+  const [first, second] = moved ? [key, keptKey] : [keptKey, key];
+  const store = async (k: string) => (next[k].length === 0 && !had[k]?.length && k === keptKey) || setOfflineItem(k, next[k]);
+  if (!(await store(first))) return false;
+  if (await store(second)) return true;
+  if (had[first]) await setOfflineItem(first, had[first]).catch(() => false);
+  else await removeOfflineItem(first).catch(() => undefined);
   return false;
 };
 
@@ -260,6 +273,9 @@ const readQueueToChange = async (key: string): Promise<OfflineMutation[]> => {
   }
   return Array.isArray(items) ? items : [];
 };
+
+/** The queue to take something out of, or change: null when none is stored, or it can't all be read (then nothing is written). */
+const readWholeQueue = (key: string): Promise<OfflineMutation[] | null> => joined(key, getOfflineItemOrThrow).catch(() => null);
 
 /** Best-effort owner of a queued mutation, from fields callers already put in the payload. */
 const ownerHint = (m: OfflineMutation): string | undefined =>
@@ -622,7 +638,7 @@ export const removeAnswerRequest = async (requestId: string, owner?: string | nu
     const userId = owner !== undefined ? owner : await resolveUser();
     await withQueueLock(async () => {
       const key = getOfflineQueueKey(userId);
-      const current = await readQueue(key);
+      const current = await readWholeQueue(key);
       if (current === null || !current.some((m) => m.type === 'rsvp' && m.payload?.requestId === requestId)) return;
       answersLeft++;
       await writeQueue(key, current.filter((m) => !(m.type === 'rsvp' && m.payload?.requestId === requestId)));
@@ -746,7 +762,7 @@ export const removeMutation = async (id: string): Promise<void> => {
   const userId = await resolveUser();
   await withQueueLock(async () => {
     const key = getOfflineQueueKey(userId);
-    const current = await readQueue(key);
+    const current = await readWholeQueue(key);
     if (current === null) return;
     if (current.some((m) => m.id === id && m.type === 'rsvp')) answersLeft++;
     if (!(await writeQueue(key, current.filter((m) => m.id !== id)))) console.warn('[SyncQueue] could not store the queue without', id);
@@ -787,7 +803,7 @@ export const removeQueuedMutations = async (pick: (m: OfflineMutation) => boolea
   const userId = await resolveUser();
   await withQueueLock(async () => {
     const key = getOfflineQueueKey(userId);
-    const current = await readQueue(key);
+    const current = await readWholeQueue(key);
     if (current === null || !current.some(pick)) return;
     await writeQueue(key, current.filter((m) => !pick(m)));
   }).catch(() => undefined);
@@ -916,7 +932,7 @@ const resolveEventId = (eventId: any): { id: any; orphaned: boolean } => {
 const keepPayload = (mutation: OfflineMutation, owner: string | null, keys: readonly string[]) =>
   withQueueLock(async () => {
     const key = getOfflineQueueKey(owner);
-    const stored = await readQueue(key);
+    const stored = await readWholeQueue(key);
     if (!stored) return;
     const next = stored.map((m) => (m.id === mutation.id ? { ...m, payload: { ...m.payload, ...Object.fromEntries(keys.filter((k) => mutation.payload[k] !== undefined).map((k) => [k, mutation.payload[k]])) } } : m));
     if (!(await writeQueue(key, next))) throw new Error(OFFLINE_SAVE_FAILED);
@@ -1384,7 +1400,7 @@ const editsOfLanded = ({ create, edits }: FoldedCreate, realId: string): Offline
 /** Stores a create as it is about to be sent (FoldedCreate). False: not stored (no room, or taken out meanwhile), so it is not sent. */
 const keepAsSent = (create: OfflineMutation, edits: OfflineMutation[], key: string): Promise<boolean> =>
   withQueueLock(async () => {
-    const stored = await readQueue(key);
+    const stored = await readWholeQueue(key);
     if (!stored?.some((m) => m.id === create.id)) return false;
     const inIt = new Map(edits.map((e) => [e.id, e.rev ?? 0]));
     const next = stored
@@ -1400,7 +1416,7 @@ export const wasSent = (m: OfflineMutation): boolean => !!m.payload?.sent || sen
 /** A kept action is about to be sent: written on it first, so an Undo knows. False: taken back or changed since; it is looked at again. */
 const markSent = (action: OfflineMutation, key: string): Promise<boolean> =>
   withQueueLock(async () => {
-    const stored = await readQueue(key);
+    const stored = await readWholeQueue(key);
     const at = stored?.findIndex((m) => m.id === action.id && (m.rev ?? 0) === (action.rev ?? 0)) ?? -1;
     if (!stored || at < 0) return false;
     if (stored[at].payload?.sent) return true;
@@ -1905,7 +1921,7 @@ export const processSyncQueue = async (
     }
     if (snapshot.some((m) => m.type === 'rsvp' && processed.has(m.id))) answersLeft++;
     await withQueueLock(async () => {
-      const stored = await readQueue(key);
+      const stored = await readWholeQueue(key);
       // Not read (or cleared by a sign-out meanwhile): the applied answers are told now; replayed
       // later, an answer's notice is there already (265's index, Codex rev4 of #703 #7).
       if (stored === null) return;

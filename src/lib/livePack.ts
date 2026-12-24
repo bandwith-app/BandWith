@@ -282,6 +282,8 @@ export interface LivePack {
   version: string;
   /** When it was downloaded (ISO). */
   savedAt: string;
+  /** When its songs were read: the files after them can take minutes. */
+  rowsAt?: string;
   /** Removed after this (ISO): 24 h after the event ends. */
   expiresAt: string;
   /**

@@ -1,4 +1,5 @@
 import { songFromRow, type LivePack, type LiveSong } from '../livePack';
+import { bar1For } from '../trackBar1';
 import { keptSetlist, readRepertoire } from './repertoire';
 
 const BARE = ['songId', 'setNumber', 'title', 'artist'];
@@ -36,22 +37,36 @@ export async function keptLiveSetlist(
 
 const at = (iso: string | undefined): number => Date.parse(iso ?? '') || 0;
 
+/** The repertoire's copy has no tempo map (too big to read for every song): the pack's, for the recording it was made on. */
+const withTempoOf = (pack: LiveSong[], songs: LiveSong[]): LiveSong[] => {
+  const maps = new Map(pack.filter((s) => s.songId && s.tempoMap).map((s) => [s.songId, s.tempoMap]));
+  return songs.map((s) => {
+    const tempoMap = maps.get(s.songId);
+    if (!tempoMap || s.tempoMap) return s;
+    return { ...s, tempoMap, firstDownbeatMs: bar1For(tempoMap, s.firstDownbeatMs ?? null, s.audio) ?? undefined };
+  });
+};
+const order = (songs: LiveSong[]) => songs.map((s) => `${s.setNumber ?? 1}:${s.songId}`).join();
+type PackSongs = Pick<LivePack, 'setlistId' | 'songs' | 'savedAt' | 'rowsAt'>;
+
 /**
- * The gig's songs on this device: its live pack's, or the repertoire's when that was read after it (the
- * setlist changed since, and the pack was not refreshed). My notes and files are the pack's either way.
+ * The gig's songs on this device: its live pack's, which has everything. Only when the setlist changed
+ * since (other songs or another order, read after it), the repertoire's. My notes and files are the pack's either way.
  */
 export async function savedLiveSongs(
-  pack: Pick<LivePack, 'setlistId' | 'songs' | 'savedAt'> | null,
+  pack: PackSongs | null,
   ...[userId, bandId, setlistId, unknownTitle]: Parameters<typeof keptLiveSetlist>
 ): Promise<{ songs: LiveSong[]; savedAt: string } | null> {
   const own = pack?.setlistId === setlistId ? pack : null;
   const kept = bandId ? await keptLiveSetlist(userId, bandId, setlistId, unknownTitle).catch(() => null) : null;
-  return !own || (kept && kept.whole && at(kept.savedAt) > at(own.savedAt)) ? kept : own;
+  if (!own) return kept;
+  return kept?.whole && changedSince(own, kept) ? { ...kept, songs: withTempoOf(own.songs, kept.songs) } : own;
 }
+const changedSince = (pack: PackSongs, kept: { songs: LiveSong[]; savedAt: string }): boolean =>
+  at(kept.savedAt) > at(pack.rowsAt ?? pack.savedAt) && order(kept.songs) !== order(pack.songs);
 
 /** The songs of the setlist changed after this pack was downloaded? */
-export async function packIsBehind(pack: Pick<LivePack, 'setlistId' | 'songs' | 'savedAt'>, userId: string, bandId: string): Promise<boolean> {
-  const now = await savedLiveSongs(pack, userId, bandId, pack.setlistId, '');
-  const order = (songs: LiveSong[]) => songs.map((s) => `${s.setNumber ?? 1}:${s.songId}`).join();
-  return !!now && order(now.songs) !== order(pack.songs);
+export async function packIsBehind(pack: PackSongs, userId: string, bandId: string): Promise<boolean> {
+  const kept = await keptLiveSetlist(userId, bandId, pack.setlistId, '').catch(() => null);
+  return !!kept && changedSince(pack, kept);
 }

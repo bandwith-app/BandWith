@@ -7,6 +7,8 @@ vi.mock('../storage', () => ({
   setOfflineItem: async (k: string, v: unknown) => void store.set(k, v),
 }));
 vi.mock('../../supabase', () => ({ supabase: {}, isDemoMode: false }));
+import { rowsInOrder } from '../repertoire';
+import { audioKey, songTempo } from '../../tempoMap';
 import { keptLiveSetlist, packIsBehind, savedLiveSongs, withKeptSongs } from '../keptLiveSetlist';
 
 const row = (id: string, song_id: string, position: number, set_number = 1) => ({ id, setlist_id: 'sl', song_id, position, set_number, created_at: '' });
@@ -48,9 +50,34 @@ describe('the setlist of a gig never opened with a signal', () => {
     expect(await packIsBehind(pack, 'u', 'b')).toBe(true);
     // Downloaded after the repertoire was read, or the only one that has every song: the pack.
     expect(await savedLiveSongs({ ...pack, savedAt: '2026-12-24T20:00:00Z' }, 'u', 'b', 'sl', '?')).toMatchObject({ songs: pack.songs });
+    expect(await packIsBehind({ ...pack, savedAt: '2026-12-24T20:00:00Z', rowsAt: '2026-12-24T18:40:00Z' }, 'u', 'b')).toBe(true);
+    // One of its songs isn't on this device: the pack plays, and it still isn't up to date.
     rows.push(row('r4', 'gone', 3));
-    expect(await packIsBehind(pack, 'u', 'b')).toBe(false);
+    expect(await savedLiveSongs(pack, 'u', 'b', 'sl', '?')).toBe(pack);
+    expect(await packIsBehind(pack, 'u', 'b')).toBe(true);
     expect((await savedLiveSongs(null, 'u', 'b', 'sl', '?'))?.songs).toHaveLength(4);
+  });
+  it('the repertoire read after the pack, the setlist the same: the pack; another order: its songs keep their tempo map', async () => {
+    const audio = 'sb://song-files/b/one.mp3';
+    const tempoMap = { v: 1, audio: audioKey(audio), source: 'click', segments: [{ at: 0, bpm: 100 }, { at: 60_000, bpm: 120 }] };
+    const kept = store.get('bw:u:b:repertoire') as { songs: { audio_url?: string }[]; setlists: { rows: { position: number }[] }[] };
+    kept.songs[0].audio_url = audio;
+    kept.setlists[0].rows.pop();
+    const pack = { setlistId: 'sl', savedAt: '2026-12-21T12:00:00Z', songs: [
+      { songId: 's1', title: 'Superstition', setNumber: 1, audio, tempoMap }, { songId: 's2', title: 'Ferry Lights', setNumber: 1 }, { songId: 's3', title: 'Valerie', setNumber: 2 },
+    ] };
+    expect(songTempo(pack.songs[0])?.segments).toHaveLength(2);
+    expect(await savedLiveSongs(pack, 'u', 'b', 'sl', '?')).toBe(pack);
+    kept.setlists[0].rows[1].position = 0;
+    const live = await savedLiveSongs(pack, 'u', 'b', 'sl', '?');
+    expect(live?.songs.map((s) => s.songId)).toEqual(['s2', 's1', 's3']);
+    expect(songTempo(live!.songs[1])?.segments).toHaveLength(2);
+  });
+  it('the order saved in the setlist editor: every song keeps this gig’s note and who sings', () => {
+    const before = [{ ...row('r1', 's1', 1), notes: 'Half step down' }, row('r2', 's2', 2)] as never;
+    expect(rowsInOrder('sl', [{ id: 'r2', song_id: 's2', set_number: 1 }, { id: 'r1', song_id: 's1', set_number: 1 }, { id: 'r5', song_id: 's3', set_number: 1 }], before)).toMatchObject([
+      { id: 'r2', position: 1 }, { id: 'r1', position: 2, notes: 'Half step down' }, { id: 'r5', position: 3 },
+    ]);
   });
   it('a setlist not read last time is as old as its songs; an archived song still in it is there', async () => {
     const kept = store.get('bw:u:b:repertoire') as { setlists: { rowsAt?: number }[]; archived?: unknown[] };

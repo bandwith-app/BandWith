@@ -100,7 +100,7 @@ import { OfflineAudioCard } from '@/app/components/event/OfflineAudioCard';
 import { SetBlocks } from '@/app/components/ui/SetBlocks';
 import { SongPicker, type PickedSong } from '@/app/components/ui/SongPicker';
 import { addSongsToSet, moveSet, moveSongToSet, removeSet, setNamesBySong } from '@/lib/setBlocks';
-import { keepRepertoire, keptSetlist, readRepertoire, type KeptSetlist } from '@/lib/offline/repertoire';
+import { keepRepertoire, keptSetlist, readRepertoire, rowsInOrder, type KeptSetlist } from '@/lib/offline/repertoire';
 import { beforeCutoff, createSetlistOrQueue, keptOnPhoneText, saveSetlistOrQueue, saveSongEditOrQueue, SEND_CUTOFF_MS, songsWithEdits, usePendingRepertoire, waitingSongEdit } from '@/lib/offline/repertoireQueue';
 import { asEdited, draftOf } from '@/lib/songDraft';
 import { enqueueMutation, getPendingMutations, removeQueuedMutations, type OfflineMutation } from '@/lib/offline/syncQueue';
@@ -1347,7 +1347,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
               name,
               song_count: editorItems.length,
               // The order kept for offline: as saved, or read again next time.
-              rows: savedRows?.map((r, i) => ({ ...r, setlist_id: sl.id, position: i + 1 }) as NonNullable<KeptSetlist['rows']>[number]),
+              rows: savedRows && rowsInOrder(sl.id, savedRows, (sl as KeptSetlist).rows),
             }
           : sl
       ));

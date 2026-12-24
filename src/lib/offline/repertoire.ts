@@ -45,6 +45,10 @@ export async function keepRepertoire(userId: string | null | undefined, bandId: 
   await setOfflineItem(keyOf(userId, bandId), { ...kept, setlists, archived: kept.archived ?? before?.archived }).catch(() => undefined);
 }
 
+/** A setlist's rows after its order was saved: each song keeps what this setlist says of it (its note, who sings, its start). */
+export const rowsInOrder = (setlistId: string, saved: readonly Partial<SetlistSong>[], before: readonly SetlistSong[] | undefined): SetlistSong[] =>
+  saved.map((r, i) => ({ ...before?.find((x) => x.id === r.id), ...r, setlist_id: setlistId, position: i + 1 }) as SetlistSong);
+
 /** A kept setlist with its songs, as getSetlist gives it; null when it wasn't kept whole. */
 export function keptSetlist(kept: KeptRepertoire | null, setlistId: string): (SetlistWithSongs & Pick<KeptSetlist, 'rowsAt'>) | null {
   const found = kept?.setlists.find((s) => s.id === setlistId);

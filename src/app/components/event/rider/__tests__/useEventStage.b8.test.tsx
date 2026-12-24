@@ -511,4 +511,27 @@ describe('offline, Dec 24: a stage saved with no signal', () => {
     await act(async () => void (await result.current.save({ ...theirs, mixer: 'M32' }, theirs)));
     expect(readRefusedLiveOps('u-1')).toHaveLength(0);
   });
+
+  it('"Use mine" on another question leaves the refused change in "Not saved"; the same change made by Marta meanwhile takes it out', async () => {
+    setDeviceAccount('u-1');
+    svc.getEventStage.mockResolvedValue({ data: { data: stored, saved: true, updatedAt: null, revision: 6, agreedResetAt: null }, error: null });
+    const payload = { eventId: 'gig-1', bandId: 'band-1', next: { ...stored, mixer: 'M32' }, expected: 4, from: stored };
+    const refuse = () => keepRefused('u-1', { kind: 'action', what: 'stage', eventId: 'gig-1', title: 'Rooftop Session', entry: 'm1', mutation: { type: 'save_stage', payload } } as never, 'refused', 'changed');
+    const conflict = (theirs: StageData) => ({ status: 'conflict', theirs, revision: 7, by: 'u-marta', byName: 'Marta Reyes' });
+    refuse();
+    svc.saveEventStageChecked.mockResolvedValueOnce(conflict({ ...stored, mixer: 'X32' }));
+    const first = renderHook(() => useEventStage(opts));
+    await waitFor(() => expect(first.result.current.conflict).toBeTruthy());
+    act(() => first.result.current.closeConflict!());
+    svc.saveEventStageChecked.mockResolvedValueOnce(conflict({ ...stored, mixer: 'X32', bandBrings: ['Lights'] }));
+    await act(async () => void (await first.result.current.save({ ...stored, venueProvides: ['Two wedges'] }, stored)));
+    await act(async () => void (await first.result.current.resolveConflict!('mine')));
+    expect(readRefusedLiveOps('u-1')).toHaveLength(1);
+    first.unmount();
+    // Marta made the same change: nothing to ask, nothing left in "Not saved".
+    svc.saveEventStageChecked.mockResolvedValueOnce(conflict({ ...stored, mixer: 'M32' }));
+    const again = renderHook(() => useEventStage(opts));
+    await waitFor(() => expect(readRefusedLiveOps('u-1')).toHaveLength(0));
+    expect(again.result.current.conflict).toBeNull();
+  });
 });

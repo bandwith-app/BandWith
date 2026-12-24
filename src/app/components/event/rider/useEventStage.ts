@@ -141,7 +141,7 @@ export function useEventStage({ eventId, bandId, eventTitle, eventDate, venueNam
   const saved = savedThere || !!kept;
   // The server's "changed after the venue agreed" mark (300).
   const [agreedResetAt, setAgreedResetAt] = useState<string | null>(null);
-  const [conflict, setConflict] = useState<(StageConflict & { revision: number | null; from: StageData | null; firstSave: boolean; agreedResetAt: string | null }) | null>(null);
+  const [conflict, setConflict] = useState<(StageConflict & { revision: number | null; from: StageData | null; firstSave: boolean; agreedResetAt: string | null; refused?: string }) | null>(null);
   // What the next save goes over, current even between two saves of one tap
   // (Save, then + New layout): the stored revision, and the stage my edits
   // started from. While a conflict waits, that stays the stage from before
@@ -296,7 +296,7 @@ export function useEventStage({ eventId, bandId, eventTitle, eventDate, venueNam
    * change meanwhile writes nothing and opens `conflict`.
    */
   const write = useCallback(
-    async (next: StageData, expected: number | null, from: StageData | null, /** "Use mine": decided. */ settled = false): Promise<boolean> => {
+    async (next: StageData, expected: number | null, from: StageData | null, /** The one in "Not saved" this is about. */ refused?: string, /** "Use mine": decided. */ settled = false): Promise<boolean> => {
       if (!eventId || !bandId) return false;
       setError(null);
       // "The venue agreed" goes with the save only when this screen changed it: a
@@ -309,7 +309,7 @@ export function useEventStage({ eventId, bandId, eventTitle, eventDate, venueNam
         for (const op of refusedStages(eventId)) {
           const was = op.kind === 'action' ? (op.mutation.payload as KeptStage) : null;
           const inIt = !!was?.from && mineFields(asKept(was.from), asKept(was.next), asKept(next))?.length === 0;
-          if (settled || inIt || (was && STAGE_FIELDS.every((f) => sameSection(f, asKept(was.next)[f], asKept(next)[f])))) removeRefusedLiveOp(me, refusedId(op));
+          if ((settled && refusedId(op) === refused) || inIt || (was && STAGE_FIELDS.every((f) => sameSection(f, asKept(was.next)[f], asKept(next)[f])))) removeRefusedLiveOp(me, refusedId(op));
         }
       };
       const waits = await waitingAction('save_stage', { eventId });
@@ -359,6 +359,7 @@ export function useEventStage({ eventId, bandId, eventTitle, eventDate, venueNam
           ownStage();
           setAgreedResetAt(res.agreedResetAt);
           setConflict(null);
+          forget();
           stageSavedByHand(eventId);
           return true;
         }
@@ -384,6 +385,7 @@ export function useEventStage({ eventId, bandId, eventTitle, eventDate, venueNam
           from,
           firstSave,
           agreedResetAt: res.agreedResetAt,
+          refused,
         });
         return false;
       }
@@ -425,7 +427,7 @@ export function useEventStage({ eventId, bandId, eventTitle, eventDate, venueNam
     if (!op || op.kind !== 'action' || op.reason !== 'changed' || keptRef.current || asked.current === refusedId(op)) return;
     asked.current = refusedId(op);
     const { next, expected, from } = op.mutation.payload as KeptStage;
-    void write(next, expected, from);
+    void write(next, expected, from, refusedId(op));
   };
 
   /**
@@ -451,11 +453,11 @@ export function useEventStage({ eventId, bandId, eventTitle, eventDate, venueNam
         // Their stage is the one on screen now: the next save goes over it.
         known.current = { saved: true, revision: c.revision, base: c.theirs };
         const me = deviceAccount();
-        if (me && eventId) refusedStages(eventId).forEach((op) => removeRefusedLiveOp(me, refusedId(op)));
+        if (me && eventId) refusedStages(eventId).filter((op) => refusedId(op) === c.refused).forEach((op) => removeRefusedLiveOp(me, refusedId(op)));
         setConflict(null);
         return true;
       }
-      return write(mergeMine(c.from, c.mine, c.theirs, c.firstSave), c.revision, c.theirs, true);
+      return write(mergeMine(c.from, c.mine, c.theirs, c.firstSave), c.revision, c.theirs, c.refused, true);
     },
     [conflict, eventId, write],
   );

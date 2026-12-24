@@ -115,6 +115,10 @@ describe('Save again after an answer that was lost', () => {
     // The musicians never made it: still mine.
     db.row = storedAs(second, { musicians: [] });
     expect((await finishEarlierQuoteSave(ID, third, 'b1')).error).toBeNull();
+    // Sent with no country: the database puts its own.
+    const nowhere = { ...(second as object), venueCountry: '' } as never;
+    db.row = storedAs(second, { venue_country: 'IT' });
+    expect((await finishEarlierQuoteSave(ID, { ...(third as object), sentBefore: [nowhere] } as never, 'b1')).error).toBeNull();
   });
   it('the same, but another admin changed the client or the musicians since: left alone', async () => {
     const third = { ...(second as object), sentBefore: [typed(), second] } as never;

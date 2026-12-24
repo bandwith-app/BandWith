@@ -14,7 +14,7 @@ vi.mock('../storage', async (orig) => {
   };
 });
 
-import { clearOfflineCache, KEEP_ON_SIGN_OUT_PREFIXES, CHAT_OUTBOX_PREFIX, readChatOutboxCount } from '../storage';
+import { chatFileKey, clearOfflineCache, KEEP_ON_SIGN_OUT_PREFIXES, CHAT_OUTBOX_PREFIX, readChatOutboxCount } from '../storage';
 import { discardAccountWrites } from '../../accountWrites';
 
 // Audit review round 5 (Codex B1, Claude BLOCKER): changes the server refused
@@ -56,6 +56,13 @@ describe('KEEP_ON_SIGN_OUT_PREFIXES', () => {
     await discardAccountWrites(UID);
     expect(mine.filter((k) => localStorage.getItem(k) !== null)).toEqual([]);
     expect(others.filter((k) => localStorage.getItem(k) === null)).toEqual([]);
+  });
+
+  it('the bytes of a chat file waiting to be sent go with the deleted account, wherever it was deleted from', async () => {
+    for (const u of [UID, OTHER]) localStorage.setItem(chatFileKey(u, 'm1'), '1');
+    await discardAccountWrites(UID);
+    expect(localStorage.getItem(chatFileKey(UID, 'm1'))).toBeNull();
+    expect(localStorage.getItem(chatFileKey(OTHER, 'm1'))).toBe('1');
   });
 
   // The chat outbox (#291): `bw:chat_outbox:<uid>` = [{ chatId, clientId, body, createdAt }].

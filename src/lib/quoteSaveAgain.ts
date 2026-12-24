@@ -53,6 +53,8 @@ const plain = (v: unknown): string => {
   if (/^\d{2}:\d{2}:\d{2}$/.test(s)) return s.slice(0, 5);
   return /^-?\d+(\.\d+)?$/.test(s) ? String(Math.round(Number(s) * 100) / 100) : s;
 };
+/** What the database puts for a quote sent with no country. */
+const COUNTRY_BY_DEFAULT = 'IT';
 /**
  * The quote there is what one of this draft's own tries sent, its answer lost each time. The musicians go in
  * after the quote: there, they are the ones of any try, or none yet.
@@ -61,7 +63,7 @@ function isOwnSave(sent: readonly Partial<AppQuote>[], row: Quote, before: AppQu
   const stored = row as unknown as Record<string, unknown>;
   const lineup = !before.musicians?.length || sent.some((s) => !changedQuoteLineup(s.musicians ?? [], before.musicians));
   return lineup && sent.some((s) =>
-    Object.entries(quoteUpdateRecord(s, bandId, before)).every(([k, v]) => k === 'edit_base_at' || k === 'converted_to_event_id' || plain(v) === plain(stored[k])));
+    Object.entries(quoteUpdateRecord(s, bandId, before)).every(([k, v]) => k === 'edit_base_at' || k === 'converted_to_event_id' || (k === 'venue_country' && !plain(v) && stored[k] === COUNTRY_BY_DEFAULT) || plain(v) === plain(stored[k])));
 }
 
 export async function finishEarlierQuoteSave(quoteId: string, q: Partial<AppQuote>, bandId: string): Promise<SavedBefore> {

@@ -26,8 +26,10 @@ vi.mock('../offline/storage', () => ({
     if (ms) await new Promise((r) => setTimeout(r, ms));
     return idb.has(k) ? idb.get(k) : null;
   }),
+  getOfflineItemOrThrow: vi.fn(async (k: string) => (idb.has(k) ? idb.get(k) : null)),
   setOfflineItem: vi.fn(async (k: string, v: unknown) => {
     idb.set(k, v);
+    return true;
   }),
   removeOfflineItem: vi.fn(async (k: string) => {
     idb.delete(k);

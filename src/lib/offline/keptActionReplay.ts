@@ -120,7 +120,7 @@ let tellLate: ((ctx: never, deleted: boolean) => void) | null = null;
 export const setGigOffTeller = (fn: TellSubs | null, late: typeof tellLate = null): void => { tellSubs = fn; tellLate = late; };
 
 const WHEN_AND_WHERE = ['event_date', 'start_time', 'venue_name', 'venue_address'];
-const ROW = 'id, status, event_type, quote_id, title, event_date, date, start_time, time, end_time, load_in_time, soundcheck_time, venue_name, venue_address, venue_city, notes';
+const ROW = 'id, status, event_type, quote_id, title, event_date, date, start_time, time, end_time, load_in_time, soundcheck_time, venue_name, venue_address, venue_city, notes, indoor_outdoor, estimated_guests, performance_minutes, not_needed, dress_code';
 
 /** Where the gig stands on the server; null: it can't be asked. */
 export async function gigStanding(eventId: string): Promise<'on' | 'cancelled' | 'gone' | null> {
@@ -145,15 +145,17 @@ async function gigNow(p: KeptGigOff, columns: readonly string[]): Promise<EventR
 }
 const changedSince = () => Object.assign(coded(CHANGED_SINCE), { refused: true });
 
-/** Somebody has worked on it since it was deleted here: booked (or put back on), another fee, somebody added to its lineup. */
+const PRIVATE = ['fee', 'client_name', 'client_phone', 'client_email'];
+/** Somebody has worked on it since it was deleted here: booked (or put back on), another fee or client, somebody added to its lineup. */
 async function workedOnSince(p: KeptDelete, row: EventRow): Promise<boolean> {
   if (!p.opened) return false;
   if (p.status && String(p.status).toUpperCase() !== 'CONFIRMED' && mapEventStatus(row) === 'CONFIRMED') return true;
-  if ('fee' in p.opened) {
+  const seen = PRIVATE.filter((c) => c in p.opened!);
+  if (seen.length > 0) {
     const { data, error } = await getEventPrivate([p.eventId]);
     if (error) throw error;
     const now = data.find((r) => r.event_id === p.eventId)?.private;
-    if (now && !sameUnit('fee', p.opened, now)) return true;
+    if (now && seen.some((c) => c in now && !sameUnit(c, p.opened!, now))) return true;
   }
   if (!p.lineup) return false;
   const { data, error } = await supabase.from('event_members').select('user_id').eq('event_id', p.eventId);
@@ -169,7 +171,7 @@ async function withSubsTold(ctx: unknown, off: () => Promise<void>): Promise<voi
 
 export async function replayDelete(p: KeptDelete): Promise<KeptOutcome> {
   // Gone already (an earlier send, or another admin): done.
-  const row = await gigNow(p, ['title', ...WHEN_AND_WHERE, 'end_time', 'load_in_time', 'soundcheck_time', 'notes']);
+  const row = await gigNow(p, ['title', ...WHEN_AND_WHERE, 'venue_city', 'end_time', 'load_in_time', 'soundcheck_time', 'notes', 'indoor_outdoor', 'estimated_guests', 'performance_minutes', 'not_needed', 'dress_code']);
   if (!row) {
     if (p.sent && p.subs) tellLate?.(p.subs as never, true);
     return { ok: true };

@@ -183,6 +183,10 @@ describe('sent later', () => {
     srv.fee = 1200;
     srv.lineup = [{ user_id: 'u-1' }, { user_id: 'u-2' }];
     await expect(replayDelete(gig)).rejects.toMatchObject(since);
+    srv.lineup = [];
+    srv.gig = { ...GIG, dress_code: 'Black tie' };
+    await expect(replayDelete({ ...gig, opened: { ...gig.opened, dress_code: '' } })).rejects.toMatchObject(since);
+    srv.gig = { ...GIG };
     expect(srv.deleted).not.toHaveBeenCalled();
     // "Delete anyway".
     const { opened: _seen, ...again } = draft;
