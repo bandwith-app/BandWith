@@ -22,7 +22,7 @@ export function initPlotMaker(root: HTMLElement | null) {
   let picked: string | null = null, fresh = new Set<string>();
 
   const desk = openDesk<M.PlotSheet>({
-    root, stage, shelf: plots, shared: SHARED, encode: M.encode, decode: M.decode, example: (s) => M.isExample(s, t, METRIC),
+    root, tool: 'stage-plot', stage, shelf: plots, shared: SHARED, encode: M.encode, decode: M.decode, example: (s) => M.isExample(s, t, METRIC),
     link: { hash: M.HASH, left: '__bwPlot', event: 'bw-plot' },
     first: () => M.fromTemplate('rock4', t, METRIC),
     leave: () => { picked = null; },
@@ -71,7 +71,7 @@ export function initPlotMaker(root: HTMLElement | null) {
     pdf: () => pdfOf([page()]),
     png: async () => { const { paint, blobOf } = await import('../maker/paint'); return blobOf(paint(page()), 'image/png'); },
   };
-  const file = (kind: 'pdf' | 'png') => files[kind]().then((blob) => { give(blob, `${fileName(desk.s)}.${kind}`); demoComplete(root); say(t(kind === 'pdf' ? 'PDF ready, on one page.' : 'PNG ready.')); }).catch(() => say(t('That didn’t work. Load the page again and retry: your plot is saved.')));
+  const file = (kind: 'pdf' | 'png') => files[kind]().then((blob) => { give(blob, `${fileName(desk.s)}.${kind}`); demoComplete(root); say(t(kind === 'pdf' ? 'PDF ready, on one page.' : 'PNG ready.')); desk.done(); }).catch(() => say(t('That didn’t work. Load the page again and retry: your plot is saved.')));
 
   /* ── buttons ── */
   root.addEventListener('click', (e) => {

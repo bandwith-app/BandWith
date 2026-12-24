@@ -55,6 +55,6 @@ export function paperHtml(id: Paper['id'], say: Say, lang: Lang) {
   return `<noscript><p class="pm-note">${esc(say('The template needs JavaScript. Turn it on in your browser and load the page again.'))}</p></noscript>
 <div class="pp-top"><p>${esc(say('This is an example. Write over it.'))}</p><div>${`<button type="button" class="pm-b" data-empty>${esc(say('Empty the form'))}</button><button type="button" class="pm-b" data-example>${esc(say('Back to the example'))}</button><button type="button" class="pm-b" data-forget hidden>${esc(say('Delete the old copy'))}</button>`}</div></div>
 <div class="pp-g"><div class="pp-form" data-form>${formHtml(p, v, c)}</div>
-<div class="pp-side"><div class="pp-paper" data-sheet data-kind="${id}" role="region" aria-label="${esc(say('The sheet'))}" tabindex="0">${docHtml(p.doc(v, c), 'page')}</div><div class="pp-note" data-note>${noteHtml(p, v, c)}</div><p class="vh" data-live role="status"></p></div></div>
+<div class="pp-side"><div class="pp-paper" data-sheet data-kind="${id}" role="region" aria-label="${esc(say('The sheet'))}" tabindex="0">${docHtml(p.doc(v, c), 'page')}</div><div class="pp-note" data-note>${noteHtml(p, v, c)}</div><div class="pm-next" data-next hidden></div><p class="vh" data-live role="status"></p></div></div>
 <div class="pm-dock"><p class="pm-say" data-say role="status"></p><div class="pm-bar">${btn('data-undo disabled', 'undo', 'Undo')}${btn('data-blank', 'doc', 'Blank PDF')}${btn('data-copy', 'copy', 'Copy')}${btn('data-pdf', 'down', 'Download PDF', 'btn')}</div></div>`;
 }

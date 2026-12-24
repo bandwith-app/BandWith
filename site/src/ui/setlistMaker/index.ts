@@ -44,7 +44,7 @@ export function initSetlistMaker(root: HTMLElement | null) {
   if (PAPER.metric) paper.classList.add('a4');
 
   const desk = openDesk<M.Show>({
-    root, stage: sets, shelf: setlists, shared: SHARED, encode: M.encode, decode: M.decode, example: (s) => M.isExample(s, t),
+    root, tool: 'setlist', stage: sets, shelf: setlists, shared: SHARED, encode: M.encode, decode: M.decode, example: (s) => M.isExample(s, t),
     link: { hash: M.HASH, left: '__bwSetlist', event: 'bw-setlist' },
     first: () => M.fromTemplate('original', t),
     leave: () => { out = { ...SHUT }; page = 0; },
@@ -145,11 +145,12 @@ export function initSetlistMaker(root: HTMLElement | null) {
       give(blob, `${fileName(desk.s, kind)}.pdf`);
       demoComplete(root);
       say(t(pages.length === 1 ? 'PDF ready, on one page.' : kind === 'stage' ? 'PDF ready, with one page for each set.' : `PDF ready, on ${pages.length} pages.`));
+      if (kind !== 'blank') desk.done();
     }).catch(oops);
   };
   const copyTable = async () => {
-    const { html, text } = tableOf(desk.s, t);
-    if (await copyRich(html, text)) { say(t('Table copied. Paste it into a document or a spreadsheet.')); demoComplete(root); } else await desk.copy(text, '', t('The setlist as a table'), t('Copy it from here:'));
+    const { html, text } = tableOf(desk.s, t), copied = t('Table copied. Paste it into a document or a spreadsheet.');
+    if (await copyRich(html, text)) { say(copied); demoComplete(root); desk.done(); } else await desk.copy(text, copied, t('The setlist as a table'), t('Copy it from here:'));
   };
 
   /* ── buttons ── */

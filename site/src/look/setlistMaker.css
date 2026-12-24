@@ -33,6 +33,7 @@
 @media(hover:hover){.sl-row .sl-f input:hover{background:#242424!important}}
 @media(prefers-reduced-motion:no-preference){.sl-row.new{animation:sl-new 1.400s ease-out}@keyframes sl-new{from{background:rgba(213,251,70,.5)}}}
 /* the paper */
+@media(min-width:961px){.sl-r:has(.pm-next:not([hidden])) .sl-paper{width:min(100%,calc((100svh - 460px)*var(--p)))}}
 .sl-r{display:grid;gap:14px;position:sticky;top:78px;min-width:0}
 .sl-sheet{background:#171717;border-radius:26px;padding:12px 14px 16px}.sl-head{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:10px;padding-left:6px}.sl-head h3,.sl-more h3{font-size:22px}.sl-head>div{display:flex;gap:6px}
 .sl-tabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin-bottom:10px}.sl-tabs::-webkit-scrollbar{display:none}.sl-tabs:empty{display:none}.sl-tabs .pm-c{flex:none}.sl .pm-c[aria-pressed=true]{background:#fff;color:#000}

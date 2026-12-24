@@ -93,6 +93,7 @@ export const makerHtml = (s: Show, say: Say) => `<div class="pm sl" id="try-demo
 </div><div class="sl-r">
 <section class="sl-sheet" aria-label="${esc(say('Stage sheet'))}"><div class="sl-head"><h3>${esc(say('Stage sheet'))}</h3><div role="group" aria-label="${esc(say('On the stage sheet'))}"><button type="button" class="pm-c" data-flag="keys" aria-pressed="${s.keys}">${esc(say('Key'))}</button><button type="button" class="pm-c" data-flag="notes" aria-pressed="${s.notes}">${esc(say('Notes'))}</button></div></div>
 <div class="sl-tabs" data-tabs role="group" aria-label="${esc(say('Pages'))}"></div><div class="sl-paper" data-onpaper></div></section>
+<div class="pm-next" data-next hidden></div>
 </div></div>
 <section class="pm-card sl-more"><h3>${esc(say('Other copies'))}</h3><ul>${other('data-band', 'down', 'Band sheet, PDF', 'Key, BPM, length and notes, for the band and the sound engineer.', say)}${other('data-blank', 'down', 'Empty template, PDF', 'A setlist template to fill in by hand.', say)}${other('data-text', 'copy', 'Copy as text', 'For the band’s chat.', say)}${other('data-table', 'copy', 'Copy as a table', 'For a document or a spreadsheet.', say)}</ul></section>
 <p class="vh" data-where role="status"></p>

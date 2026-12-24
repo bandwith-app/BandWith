@@ -13,6 +13,7 @@ import { demoComplete } from '../../core/track';
 import { storageGet } from '../../core/storage';
 import { copyText } from '../inAppBar';
 import { give, pdfOf } from '../maker/files';
+import { openInvite } from '../maker/invite';
 import { docHtml, docText, toPages } from './doc';
 import { clean, emptyValues, list, str, tidy, type Ctx, type Field, type Paper, type Row, type Values } from './form';
 import { flaw } from './money';
@@ -199,6 +200,7 @@ export function initPaper(root: HTMLElement | null) {
   form.addEventListener('change', (e) => { const k = (e.target as HTMLElement).dataset.k ?? ''; last = ''; if (pressed) later = k; else tellAt(k); });
 
   /* ── the files ── */
+  const next = openInvite(root, p.id);
   /** The field that leaves the totals blank, if one does: its name for the message, and the focus on it. */
   const blanks = () => {
     const k = p.stop?.(v)[0];
@@ -214,8 +216,9 @@ export function initPaper(root: HTMLElement | null) {
       give(blob, `${name}.pdf`);
       demoComplete(root);
       const fix = blank ? '' : blanks();
-      if (fix) { say((p.id === 'contract' ? t('PDF ready, but the balance is blank. To fix: {field}.') : t('PDF ready, but the totals are blank. To fix: {field}.')).replace('{field}', () => fix), 20000); return; }
+      if (fix) { next.hide(); say((p.id === 'contract' ? t('PDF ready, but the balance is blank. To fix: {field}.') : t('PDF ready, but the totals are blank. To fix: {field}.')).replace('{field}', () => fix), 20000); return; }
       say(blank ? t('Blank PDF ready: print it and write on the lines.') : none.length ? `${t('PDF ready. Still empty:')} ${none.map(t).join(', ')}.` : t('PDF ready.'));
+      if (!blank) next.done();
     }).catch(() => say(t('That didn’t work. Load the page again and retry.')));
   };
   const copy = async () => {
@@ -227,8 +230,9 @@ export function initPaper(root: HTMLElement | null) {
     } catch { how = copyHtml(html) ? 'rich' : (await copyText(text)) ? 'plain' : ''; }
     if (how) demoComplete(root);
     const fix = how && blanks();
-    if (fix) { say((p.id === 'contract' ? t('Copied, but the balance is blank. To fix: {field}.') : t('Copied, but the totals are blank. To fix: {field}.')).replace('{field}', () => fix), 20000); return; }
+    if (fix) { next.hide(); say((p.id === 'contract' ? t('Copied, but the balance is blank. To fix: {field}.') : t('Copied, but the totals are blank. To fix: {field}.')).replace('{field}', () => fix), 20000); return; }
     say(how === 'rich' ? t('Copied. Paste it into Word, Google Docs or an email.') : how ? t('Copied without the formatting. Paste it where you write.') : t('This browser doesn’t let the page copy. Download the PDF.'));
+    if (how) next.done();
   };
 
   /* ── buttons ── */

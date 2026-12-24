@@ -63,6 +63,7 @@ export const makerHtml = (s: PlotSheet, say: Say) => `<div class="pm" id="try-de
 <div class="pm-two"><label><span>${esc(say('Band'))}</span><input type="text" data-f="band" data-k="f-band" maxlength="${MAX.line}" autocomplete="off" placeholder="${esc(say('Your band’s name'))}"></label><label><span>${esc(say('Event or date'))}</span><input type="text" data-f="event" data-k="f-event" maxlength="${MAX.line}" autocomplete="off" placeholder="${esc(say('Sat, Jan 16 · Glenwood Manor'))}"></label></div>
 <div class="pm-stw"><div class="pm-st" data-stage style="--r:${(s.width / s.depth).toFixed(4)}" role="group" aria-label="${esc(say('The stage, seen from above. The audience is at the bottom.'))}">${stageHtml(s, say)}</div></div>
 <div class="pm-au"><b>${esc(say('Audience'))}</b><div><label>${esc(say('Width'))}<input type="text" inputmode="decimal" autocomplete="off" data-dim="width" data-k="d-w"></label><label>${esc(say('Depth'))}<input type="text" inputmode="decimal" autocomplete="off" data-dim="depth" data-k="d-d"></label><span>${esc(say('ft'))}</span></div></div>
+<div class="pm-next" data-next hidden></div>
 <div class="pm-pick" data-pick>${pickedHtml(s, say, null)}</div>
 <div class="pm-cs" role="group" aria-label="${esc(say('Add musicians'))}"><span>${esc(say('Add musicians'))}</span>${chips(MUSICIANS.map(([k, name]) => ({ attr: `data-add="${k}"`, name })), say)}</div>
 <div class="pm-cs" role="group" aria-label="${esc(say('Add gear'))}"><span>${esc(say('Add gear'))}</span>${chips(GEAR.map(([k, name]) => ({ attr: `data-gear="${k}"`, name })), say)}</div>

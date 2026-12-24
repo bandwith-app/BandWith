@@ -13,7 +13,20 @@
  *   platform_click  a click on a way into the app: the web sign-up, TestFlight,
  *                   the App Store or Google Play         { platform, link_spot }
  *                   (link_spot store_banner: the smart banner's badge)
+ *   tool_cta_show   a free tool's way to the app came on the page
+ *                   (ui/maker/invite.ts), once per page view and spot
+ *                                                         { tool, spot }
+ *   tool_cta_click  its button was pressed; a platform_click goes too, with
+ *                   the link's src (tool-setlist, tool-setlist-link, …)
+ *                                                         { tool, spot }
+ *                   tool: setlist | stage-plot | rider | contract | invoice
+ *                   spot: done (under the sheet, after a file or a copy)
+ *                         link (over a sheet opened from somebody's link)
  *   store_banner_dismiss  the smart banner's X (ui/storeBanner.ts) { platform }
+ * Nothing made in a free tool is in any of them, the code after a shared
+ * link's "#" included: the page's first script takes it off the address before
+ * gtag.js can read it (content/render.ts, own-link), and no link on the page
+ * holds it (the button adds it on the way out).
  * Every event also carries { site_page: the path without the language
  * prefix, site_language: en | it | es } (not `page` / `language`: gtag reads
  * `language` as the browser's own). GA4 needs them registered as custom
@@ -29,6 +42,8 @@ declare global {
 
 const granted = () => document.documentElement.getAttribute('data-consent') === 'granted';
 const sent = new Set<string>();
+/** What counts once a page counts again (the tests: each one is a page). */
+export const newPageView = () => sent.clear();
 
 /** Sends one event when the visitor said yes; `once` keeps it to one per page view. */
 export function track(name: string, params: Record<string, string>, once?: string): boolean {

@@ -16,6 +16,7 @@ import { demoComplete } from '../../core/track';
 import { storageGet } from '../../core/storage';
 import { copyText, setPageAddress } from '../inAppBar';
 import { esc } from './about';
+import { openInvite, steady } from './invite';
 import { linkTo } from './code';
 import type { Box, Shelf } from './shelf';
 
@@ -30,6 +31,8 @@ type Words = {
 };
 type Maker<S> = {
   root: HTMLElement;
+  /** Which one it is, for the way to the app (invite.ts). */
+  tool: 'setlist' | 'stage-plot';
   /** Takes the keyboard when a button goes away. */
   stage: HTMLElement;
   /** The part after the "#" up to the sheet ("#plot="), where the page's first script leaves it, and what it calls when it does. */
@@ -116,13 +119,20 @@ export function openDesk<S extends { band: string; event: string }>(m: Maker<S>)
     return false;
   };
 
+  /* ── the way to the app: after a file or a copy, and over somebody else's sheet ── */
+  /** The strip over somebody else's sheet was sent away. */
+  let shut = false;
+  const next = openInvite(root, m.tool, { carry: () => m.link.hash + m.encode(now.s), closed: () => { shut = true; draw(); focus(stage); } });
+
   /* ── drawing ── */
   /** Somebody else's sheet is remembered only while it is the one on the page. */
   const remember = () => write(m.shared, now.shared ? m.link.hash + m.encode(now.s) : '', true);
   const draw = (typing = false) => {
     m.draw(typing);
     $<HTMLButtonElement>('[data-undo]').disabled = !past.length;
-    shared.hidden = !now.shared;
+    const hide = !now.shared || shut, on = document.activeElement;
+    // It goes with your first change: the field you are in stays where it is.
+    if (hide !== shared.hidden) steady(root.contains(on) && !shared.contains(on) && !$('.pm-dock').contains(on) ? on : null, () => { shared.hidden = hide; });
   };
   const when = new Intl.DateTimeFormat(INTL_LOCALE[LANG], { month: 'short', day: 'numeric' });
   function drawMine() {
@@ -180,7 +190,12 @@ export function openDesk<S extends { band: string; event: string }>(m: Maker<S>)
   const shareIn = (code: unknown): Step<S> | null => {
     const s = typeof code === 'string' && code.startsWith(m.link.hash) ? m.decode(code.slice(m.link.hash.length)) : null;
     if (!s) return null;
-    shared.innerHTML = `<p><b>${esc(words.came)}</b> ${esc(words.cameMore)}</p><button type="button" class="pm-b" data-back>${esc(shelf.kept(box).length ? words.back : words.own)}</button>`;
+    // One of your own, opened from its link, is only that; somebody else's says what the app does with it.
+    const kept = shelf.kept(box), back = kept.length ? words.back : words.own, code1 = m.encode(s);
+    const ask = kept.some((k) => m.encode(m.decode(k.code)!) === code1) ? null : next.strip(back);
+    shut = false;
+    shared.className = ask ? 'pm-from' : 'pm-note';
+    shared.innerHTML = ask ?? `<p><b>${esc(words.came)}</b> ${esc(words.cameMore)}</p><button type="button" class="pm-b" data-back>${esc(back)}</button>`;
     return { id: newId(), s, shared: true };
   };
   const own = (): Step<S> => {
@@ -192,7 +207,7 @@ export function openDesk<S extends { band: string; event: string }>(m: Maker<S>)
   /* ── the link ── */
   /** On the clipboard; where the browser refuses, in a field to copy it from. */
   const copy = async (text: string, done: string, name: string, ask = t('Copy the link from here:')) => {
-    if (await copyText(text)) { say(done); demoComplete(root); return; }
+    if (await copyText(text)) { say(done); demoComplete(root); next.done(); return; }
     say(ask, 0);
     const f = document.createElement(text.includes('\n') ? 'textarea' : 'input');
     f.readOnly = true; f.value = text; f.setAttribute('aria-label', name);
@@ -292,6 +307,8 @@ export function openDesk<S extends { band: string; event: string }>(m: Maker<S>)
     justTaken: () => !!past.at(-1)?.shared,
     /** What comes next is a change of its own, with an Undo of its own. */
     settle: () => { last = ''; },
+    /** They have their file or their copy. */
+    done: () => next.done(),
     $, say, change, begin, draw, undo, copy, focus, nextOf, placeOf, keepFocus, press, start,
   };
 }
