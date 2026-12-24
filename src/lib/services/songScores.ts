@@ -3,7 +3,7 @@
  * given out, taken away. Band admins only (the database checks it).
  */
 import { supabase } from '@/lib/supabase';
-import { newUuid } from '@/lib/uuid';
+import { newRowKey } from '@/lib/uuid';
 import { musicXmlForm, musicXmlText } from '@/lib/musicxml';
 import { scoreParts, type ScoreForm, type ScorePart } from '@/lib/score/parts';
 import { zipScore } from '@/lib/score/mxl';
@@ -89,7 +89,7 @@ export async function saveScore(
   const zipped = await zipScore(file.xml);
   const body = new Blob([(zipped ?? file.xml) as BlobPart], { type: zipped ? MIME_MXL : MIME_XML });
   if (body.size > MAX_BYTES) return { score: null, problem: 'too-large' };
-  const path = `${bandId}/${songId}/${newUuid()}.${zipped ? 'mxl' : 'musicxml'}`;
+  const path = `${bandId}/${songId}/${newRowKey('score')}.${zipped ? 'mxl' : 'musicxml'}`;
   try {
     const up = await supabase.storage.from(SCORE_BUCKET).upload(path, body, { contentType: body.type, upsert: false });
     if (up.error) return { score: null, problem: refusal(up.error as { message?: string }) };
