@@ -380,7 +380,8 @@ describe('the card came where nobody is looking: the bubble over the bar leads t
     side.style.cssText = 'position:sticky;top:84px'; dock.style.bottom = '10px';
     Object.defineProperty(side, 'scrollHeight', { get: height }); Object.defineProperty(dock, 'offsetHeight', { value: 78 });
     side.scrollTo = vi.fn(((o: ScrollToOptions) => { side.scrollTop = o.top!; }) as typeof side.scrollTo);
-    return { ...p, side, tall: () => side.classList.contains('tall') };
+    // Lenis takes the wheel for the page everywhere but in what says so: the column that scrolls has to say it, always and only then.
+    return { ...p, side, tall: () => { const yes = side.classList.contains('tall'); expect(side.hasAttribute('data-lenis-prevent')).toBe(yes); return yes; } };
   };
   it('beside the form, a column taller than the room between header and bar stays there and scrolls in itself while the card is in it', async () => {
     for (const tool of ['setlist', 'rider', 'contract', 'invoice'] as const) for (const [height, yes] of [[700, true], [400, false]] as const) {

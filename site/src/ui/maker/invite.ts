@@ -112,13 +112,15 @@ export function openInvite(root: HTMLElement, tool: Tool, bubble: Bubble, o: { c
   const tall = () => !!side && side.classList.contains('tall');
   /** Its own padding, there when it scrolls: room for the ring of what the keyboard is on. */
   const RING = 6, pad = () => parseFloat(getComputedStyle(side!).paddingTop) || 0;
+  /** With it, Lenis leaves the wheel to the column (and to the page at its two ends). */
+  const scrolls = (on: boolean) => { side!.classList.toggle('tall', on); side!.toggleAttribute('data-lenis-prevent', on); };
   const fit = () => {
     if (!side) return;
-    if (slot.hidden || !beside()) { side.classList.remove('tall'); return; }
+    if (slot.hidden || !beside()) { scrolls(false); return; }
     const d = getComputedStyle(dock), edge = pad(), top = (parseFloat(getComputedStyle(side).top) || 0) + edge;
     const room = innerHeight - (parseFloat(d.bottom) || 0) - dock.offsetHeight - top - RING;
     side.style.setProperty('--room', `${Math.max(160, room)}px`);
-    side.classList.toggle('tall', side.scrollHeight - 2 * edge > room);
+    scrolls(side.scrollHeight - 2 * edge > room);
   };
   addEventListener('resize', fit);
   // What is written in the form makes the sheet and its note longer or shorter: then too.
