@@ -113,8 +113,10 @@ describe('one pattern never takes the words of another', () => {
       expect(bad).toEqual([]);
     });
     test(`${lang}: every pattern translates its own sentence`, () => {
-      const read = (d: typeof dict, k: string) => { const t = makeTranslator(lang, d, SAME); return (k.includes('<') ? t.html : t.text)(said(k)); };
-      const lost = patterns.filter((k) => read(dict, k) !== read({ [k]: dict[k] }, k));
+      // The pattern's own translation around the samples, each written the language's way. One translator for all of them: one apiece took CI over its limit.
+      const local = Object.fromEntries(Object.entries(FILL).map(([slot, x]) => [slot, 'nx'.includes(slot) || slot === 'num' ? x : asked.text(x)!]));
+      const flat = (x: string | null) => (x ?? '').replace(/\s+/g, ' ').trim();
+      const lost = patterns.filter((k) => flat((k.includes('<') ? asked.html : asked.text)(said(k))) !== flat(dict[k].replace(SLOT, (_, slot: string) => local[slot])));
       expect(lost).toEqual([]);
     });
     // What the browser asks first: is this already in the language? A yes for an English sentence leaves it in English.

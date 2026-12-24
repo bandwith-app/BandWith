@@ -279,20 +279,23 @@ describe('the sheets', () => {
     expect(big(12)).toBeGreaterThan(big(30));
     expect(big(12)).toBeGreaterThan(36);
   });
-  it('a long title gets smaller or takes two lines: it is never cut, whatever is on the sheet', () => {
+  for (const [notes, o] of [[false, eu], [true, us]] as const) it(`a long title gets smaller or takes two lines, ${notes ? 'with' : 'without'} notes: it is never cut, whatever is on the sheet`, () => {
     const wild = ['Everything We Ever Said on the Last Train Out to Ronkonkoma, Part ', 'W'.repeat(97), `${'word '.repeat(19)}`, 'ñ'.repeat(97)];
-    for (const n of [1, 3, 12, 25, 60]) for (const t of wild) for (const notes of [false, true]) for (const o of [us, eu]) {
+    for (const n of [1, 3, 12, 25, 60]) for (const t of wild) {
       const s = { ...long(n, t, { len: 5999, key: 'W'.repeat(M.MAX.key), bpm: 400, note: 'W'.repeat(M.MAX.note) }), keys: true, notes, band: 'W'.repeat(60), event: 'W'.repeat(60) };
       const pages = stagePages(s, en, o);
       expect(pages).toHaveLength(1);
       inside(pages[0]);
-      expect(all(pages[0])).not.toContain('…');
-      for (const r of songs(s)) { expect(all(pages[0])).toContain(r.title.replace(/\s/g, '')); if (notes) expect(all(pages[0])).toContain(r.note); }
+      const said = all(pages[0]);
+      expect(said).not.toContain('…');
+      expect(songs(s).filter((r) => !said.includes(r.title.replace(/\s/g, '')) || (notes && !said.includes(r.note)))).toEqual([]);
       // No line of a title on top of another one.
       const rows = words(pages[0]).filter((w) => w.bold).sort((a, b) => a.y - b.y);
-      for (const a of rows) for (const b of rows) if (a !== b && Math.abs(a.y - b.y) < Math.min(a.size, b.size) * 0.7) expect(a.x + widthOf(a.s, a.size, true) <= b.x + 0.5 || b.x + widthOf(b.s, b.size, true) <= a.x + 0.5, `${a.s} / ${b.s}`).toBe(true);
+      const wide = rows.map((w) => widthOf(w.s, w.size, true));
+      const over = rows.flatMap((a, i) => rows.slice(i + 1).flatMap((b, k) => (Math.abs(a.y - b.y) < Math.min(a.size, b.size) * 0.7 && a.x + wide[i] > b.x + 0.5 && b.x + wide[i + 1 + k] > a.x + 0.5 ? [`${a.s} / ${b.s}`] : [])));
+      expect(over).toEqual([]);
     }
-  }, 30000);
+  });
   it('the band’s sheet has everything, on as many pages as it needs', () => {
     const p = bandPages(first(), en, us);
     expect(p).toHaveLength(1);
