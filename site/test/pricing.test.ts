@@ -168,9 +168,9 @@ describe('pricing page: founding bands', () => {
     expect(found?.querySelectorAll('input')).toHaveLength(0);
   });
 
-  it('the head note: paid plans in January, founding = a gig or rehearsal before paid plans start (owner, 12-11)', () => {
+  it('the head note: paid plans in January, the free months for everyone who signs up before (owner, 12-23)', () => {
     expect(doc.querySelector('.prhead__note')?.textContent).toBe(
-      `Start free, no card. Paid plans start in January. Founding bands (a gig or rehearsal before paid plans start) get ${FIGURES.founding.months} months of Pro free when they do.`,
+      `Start free, no card. Paid plans start in January. Sign up before they do and the bands you run get ${FIGURES.founding.months} months of Pro free.`,
     );
   });
 
@@ -179,7 +179,7 @@ describe('pricing page: founding bands', () => {
     expect(found?.textContent).toMatch(/No minimum number of members/);
     const steps = [...(found?.querySelectorAll('.prfound__steps > li') ?? [])].map((li) => li.textContent);
     expect(steps).toHaveLength(3);
-    expect(steps[0]).toMatch(new RegExp(`${FIGURES.founding.months} months of Pro, free`));
+    expect(steps[0]).toMatch(new RegExp(`${FIGURES.founding.months} months of Pro, free, like the bands of everyone who signed up before January`));
     expect(steps[1]).toMatch(/within those/);
     expect(steps[2]).toMatch(/stays as long as/);
   });
