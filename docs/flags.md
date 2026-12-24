@@ -165,3 +165,32 @@ UPDATE public.platform_switches SET enabled = false, note = 'why, who, when', up
 The phones read it with the band's other flags (memory, then the device, refreshed every 10 minutes). Mixing phones with and without it in one band is safe: the peek only changes what *this* phone shows.
 
 **Test devices** (emulator gate, two-phone checks) can force it whatever the band says: in the web inspector, `localStorage.setItem('bw-live-v2', 'on')` (or `'off'`; remove the key to follow the band again), then reopen Stage.
+
+## Per band: `score_photo` (OFF by default, costs money)
+
+Reading a score from photos (migration 322, edge function `score-photo`). Same two tables as `live_v2` (130), but the **server decides twice**: the button asks it, and every reading asks it again (`bw_score_photo_on(band)`).
+
+- No row in either table (as shipped): **off**.
+- The band has a `true` row in `band_features` (it is on the list): **on for this band only**.
+- `platform_switches` says `false`: **off for everybody, the list included**.
+- `platform_switches` says `true`: on for everybody, except a band whose own row says `false`.
+
+- The app reads it with `useScorePhotoOn(bandId)` (`src/lib/scorePhoto/available.ts`), not `useBandFlag`: an answer kept on the device doesn't count. No answer or no signal: no button. It decides the button only: a flow already open stays open.
+- Every band counts in the monthly total for everybody (`score_photo_settings.tries_total_month`), test bands too.
+- Taken off the list half-way: no new page is read. A page already read can still be checked and accepted on the screen that is open (with several pages: take out the ones not read yet, then tap Read). Once it is closed the button is gone, and the photos and readings go after two days.
+- Scores added from a file don't change.
+- **Before the first band**: the key on the server and its spending limit, the function deployed, the privacy text published (`docs/score-photo-privacy.md`). Without the key the function answers `{ configured: false }`.
+
+As the service role. Band ids never go into git, a pull request or a log.
+
+```sql
+-- One band on the list, and off it again:
+INSERT INTO public.band_features (band_id, key, enabled) VALUES ('<band uuid>', 'score_photo', true)
+ON CONFLICT (band_id, key) DO UPDATE SET enabled = excluded.enabled, updated_at = now();
+DELETE FROM public.band_features WHERE band_id = '<band uuid>' AND key = 'score_photo';
+-- Everything off at once, the list included:
+INSERT INTO public.platform_switches (key, enabled, note) VALUES ('score_photo', false, 'why, who, when')
+ON CONFLICT (key) DO UPDATE SET enabled = excluded.enabled, note = excluded.note, updated_at = now();
+-- Back to "only the bands on the list":
+DELETE FROM public.platform_switches WHERE key = 'score_photo';
+```

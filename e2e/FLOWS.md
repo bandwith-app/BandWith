@@ -138,6 +138,11 @@ check (`app.check`) on each screen it reaches.
 | Duo rail: every button on screen, clear of the camera block and on top, on Home, Calendar, Chat and a gig, in every Duo posture and closed with the camera top-left (landscape-primary) | `duo-rail` | Duo profiles |
 | Duo rail: Open profile shows the Account hub on top from the inbox, a notification and Calendar's Search events (they close), in every Duo posture | `rail-profile-on-top` | Duo profiles |
 | Duo Laptop, keyboard up: the field being typed in rests on the Deck strip (or whole on the Display), never on the fold or under a pinned header: Deputy gigs (home and in the app), new contract, gig wizard, Sign in, Create account | `fold-layers` | laptop |
+| A paper score from a photo (`score_photo`, off for everyone; the demo's own page and readings): corners, right to use the music, both readings, each doubtful bar next to its photo (the other reading, a note fixed, undo), the whole score, accepted; in English and German | `score-photo` | all + computer |
+| A paper score from a photo: left half-way it is there after a restart, deleting lets go of it; not available or no pages left is said and the photos stay; switched off nothing opens | `score-photo` | full |
+| A paper score from a photo: a bar's signs (repeat, ending), its words, a chord symbol on another beat (a text that is no chord is refused), a note added to a chord; all of it is in the accepted score | `score-photo` | all |
+| A paper score from a photo: two songs half-way at once keep their own pages; a page taken again keeps its place; a photo chosen and not used changes nothing | `score-photo` | full |
+| A paper score from a photo: any other page has its styles from the start and none of its code (a stylesheet that came late made every iPad page report an error) | `score-photo` | all |
 
 ## Settings, assets, chat
 

@@ -1,0 +1,186 @@
+/* Photo to notes: one page for every step. Phone: photo, notes and keys under
+   each other. Wide windows: the photo beside the notes. iPhone Duo open like a
+   book: the photo on the left half, the notes on the right one, nothing on the
+   fold. Laptop pose (.bw-fold-form, index.css): the photo on the Display, the
+   notes and the keys on the Deck. */
+.bw-scan-aside {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding-inline: 1rem;
+}
+.bw-scan-top {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.bw-scan-top--picture {
+  flex: 1 1 42%;
+}
+.bw-scan-top--picture > .bw-scan-aside {
+  flex: 1 1 0;
+}
+.bw-scan-bottom {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 58%;
+  min-height: 0;
+}
+.bw-scan-main {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0.75rem 1rem;
+}
+.bw-scan-foot {
+  flex-shrink: 0;
+  padding: 0.5rem 1rem calc(var(--safe-bottom, 0px) + 16px);
+}
+.bw-scan-column {
+  width: 100%;
+  max-width: 640px;
+  margin-inline: auto;
+}
+/* The big picture of the page while its corners are set. */
+.bw-scan--crop .bw-scan-top--picture {
+  flex: 1 1 100%;
+}
+.bw-scan--crop .bw-scan-bottom {
+  flex: 0 0 auto;
+}
+.bw-scan--crop .bw-scan-main {
+  flex: 0 1 auto;
+}
+/* Changing a bar: the keys need the room more than the photo. */
+.bw-scan--edit .bw-scan-top--picture {
+  flex: 1 1 30%;
+}
+.bw-scan--edit .bw-scan-bottom {
+  flex: 1 1 70%;
+}
+
+/* Side by side: a tablet, a computer, a phone on its side. */
+@media (min-width: 740px), (orientation: landscape) and (min-width: 560px) {
+  :root:not([data-bw-posture='tabletop']) .bw-scan--picture {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  :root:not([data-bw-posture='tabletop']) .bw-scan--picture > .bw-scan-top {
+    display: contents;
+  }
+  :root:not([data-bw-posture='tabletop']) .bw-scan--picture .bw-scan-head {
+    grid-column: 1 / -1;
+  }
+  :root:not([data-bw-posture='tabletop']) .bw-scan--picture .bw-scan-aside {
+    grid-column: 1;
+    grid-row: 2;
+    padding-bottom: calc(var(--safe-bottom, 0px) + 16px);
+  }
+  :root:not([data-bw-posture='tabletop']) .bw-scan--picture > .bw-scan-bottom {
+    grid-column: 2;
+    grid-row: 2;
+  }
+}
+/* A tablet held upright has the height for photo over notes, each as wide as the page. */
+@media (min-width: 740px) and (max-width: 1100px) and (min-aspect-ratio: 1/100) and (max-aspect-ratio: 1/1) {
+  :root:not([data-bw-posture='tabletop']):not([data-bw-two-pane]) .bw-scan--picture {
+    display: flex;
+  }
+  :root:not([data-bw-posture='tabletop']):not([data-bw-two-pane]) .bw-scan--picture > .bw-scan-top {
+    display: flex;
+  }
+}
+/* Open like a book: the columns end where the fold starts. */
+:root[data-bw-two-pane] .bw-scan--picture {
+  grid-template-columns: var(--bw-pane-leading-w) minmax(0, 1fr);
+}
+:root[data-bw-two-pane] .bw-scan--picture > .bw-scan-bottom {
+  margin-left: calc(var(--bw-pane-trailing-x) - var(--bw-pane-leading-w));
+}
+/* A phone or a closed Duo on its side is short: the notes and keys get more of
+   the width, and the keys start right under the bar. */
+@media (orientation: landscape) and (max-height: 500px) {
+  :root:not([data-bw-posture='tabletop']):not([data-bw-two-pane]) .bw-scan--picture {
+    grid-template-columns: minmax(0, 40fr) minmax(0, 60fr);
+  }
+  :root:not([data-bw-posture='tabletop']):not([data-bw-two-pane]) .bw-scan:not(.bw-scan--picture) > .bw-scan-bottom {
+    display: grid;
+    grid-template-columns: minmax(0, 56fr) minmax(0, 44fr);
+    grid-template-rows: minmax(0, 1fr);
+  }
+  .bw-scan:not(.bw-scan--picture) .bw-scan-foot {
+    align-self: end;
+  }
+  .bw-scan--edit .bw-scan-main {
+    padding-block: 0;
+  }
+  .bw-scan--edit .bw-scan-foot {
+    padding-block: 0.375rem calc(var(--safe-bottom, 0px) + 8px);
+  }
+  .bw-scan--edit .bw-scan-notes {
+    min-height: 84px;
+  }
+  .bw-scan--edit [data-bar-note='name'] {
+    display: none;
+  }
+}
+/* Changing a bar: it stays in sight while the keys scroll under it. */
+.bw-scan--edit .bw-scan-notes {
+  position: sticky;
+  top: -0.75rem;
+  z-index: 1;
+  background: var(--bg);
+}
+/* The steps without a photo don't cross the fold either: the pages or the score
+   on the left, what there is to press on the right. */
+:root[data-bw-two-pane]:not([data-bw-wide]) .bw-scan:not(.bw-scan--picture) > .bw-scan-bottom {
+  display: grid;
+  grid-template-columns: var(--bw-pane-leading-w) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+}
+:root[data-bw-two-pane]:not([data-bw-wide]) .bw-scan:not(.bw-scan--picture) .bw-scan-foot {
+  align-self: end;
+  margin-left: calc(var(--bw-pane-trailing-x) - var(--bw-pane-leading-w));
+}
+/* Like a composer, it covers the window: the tablet's tab bar steps away and the
+   page keeps no room for it (tablet.css pads and shortens layers by these). */
+.bw-scan,
+body:has(.bw-scan) > * {
+  --bw-nav-left: 0px;
+  --bw-nav-bottom: 0px;
+}
+body:has(.bw-scan) .bw-nav-bar {
+  display: none !important;
+}
+/* Laptop pose: the rail lies along the bottom of the Deck, the button stays above it. */
+:root[data-bw-rail-host][data-bw-posture='tabletop'] .bw-scan-foot {
+  padding-bottom: var(--content-bottom-clearance);
+}
+
+.bw-scan-key {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  /* Seven in a row on a closed Duo on its side; as wide as there is room for everywhere else. */
+  min-width: 36px;
+  height: 44px;
+  flex: 1 1 36px;
+  border-radius: 14px;
+  background: var(--card);
+  color: var(--card-fg);
+}
+.bw-scan-key[aria-pressed='true'],
+.bw-scan-key[aria-checked='true'] {
+  background: var(--surface-inverse);
+  color: var(--surface-inverse-fg);
+}
+.bw-scan-key:disabled {
+  opacity: 0.35;
+}
+.bw-scan-key:focus-visible {
+  outline: 2px solid var(--fg);
+  outline-offset: 2px;
+}

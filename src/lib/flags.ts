@@ -30,6 +30,12 @@ export const FLAG_DEFAULTS = {
    * everyone; turned on per band (test bands first). See docs/flags.md.
    */
   live_v2: false,
+  /**
+   * Reading a score from photos (322). Costs money for each page, so OFF until
+   * the owner says so, for test bands first. Read it with `useScorePhotoOn`
+   * (src/lib/scorePhoto/available.ts), never from a kept answer.
+   */
+  score_photo: false,
 } as const satisfies Record<string, boolean>;
 
 export type FlagKey = keyof typeof FLAG_DEFAULTS;

@@ -72,6 +72,9 @@ import "./styles/tablet.css";
 import "./styles/home-day.css";
 import "./styles/large-text.css";
 import "./styles/store-banner.css";
+// With the others, not with its screens: a stylesheet that comes late on a page being drawn makes WebKit
+// report "ResizeObserver loop…" (an iPad, Dec 2026; one rule that matches nothing was enough).
+import "./styles/score-photo.css";
 
 // The first screen renders once the app language's dictionary is in (only that
 // one is loaded; English needs none). The launch splash covers the wait.

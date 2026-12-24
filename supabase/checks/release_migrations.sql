@@ -586,6 +586,7 @@ marker(m, f, txt) AS (VALUES
   ('314', 'bw_trg_message_words', 'RAISE EXCEPTION ''message_words'' USING ERRCODE = ''23514'', HINT = ''bw_message_words'';'),
   ('314', 'bw_icon_unread', 'AND NOT EXISTS (SELECT 1 FROM public.user_blocks b WHERE b.blocker_id = p_user AND b.blocked_id = m.sender_id)) u'),
   ('315', 'bw_billing_apply', 'AND e.type <> ''TRANSFER'' AND COALESCE(e.payload ->> ''keep_status'', '''') <> ''true'''),
+  ('322', 'bw_score_photo_limits', 's.tries_user_month - (SELECT count(*) FROM public.score_photo_tries t WHERE t.user_id = p_user'),
   ('302', 'bw_quote_deposit_received', 'IF v_gig_status = ''cancelled'' AND v_received THEN'),
   ('305', 'bw_trg_event_stays_cancelled', 'IF current_user = ''authenticated'' THEN NEW.status := OLD.status; END IF;'),
   ('284', 'bw_copy_song_to_band', 'RAISE EXCEPTION ''Only an admin of both bands can copy a song'' USING ERRCODE = ''42501'';'),
@@ -733,7 +734,8 @@ source(m, pr) AS (VALUES
   ('313', '#788'),
   ('313 rules', '#788'),
   ('314', '#787'),
-  ('315', '#791')
+  ('315', '#791'),
+  ('322', '#802')
 ),
 marked(m, ok, fns) AS (
   SELECT k.m,
@@ -1420,6 +1422,20 @@ FROM (VALUES
   -- 315 (Dec 23): an App Store subscription bought again after it ended (the proof is its line, marker above).
   ('315', NOT coalesce(has_function_privilege('authenticated', to_regprocedure('public.bw_billing_apply(text,jsonb,boolean)'), 'EXECUTE'), true),
           'bw_billing_apply, closed to signed-in users'),
+  -- 322 (1.2.0: a paper score read from photos, off): four tables and their functions, server only.
+  ('322', to_regclass('public.score_photo_settings') IS NOT NULL
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_score_photo_on' AND strpos(src, 'f.band_id = p_band') > 0)
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_score_photo_start' AND strpos(src, 'bw_score_photo_member(') < strpos(src, 'bw_score_photo_on('))
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_score_photo_claim' AND strpos(src, 'bw_score_photo_member(') < strpos(src, 'bw_score_photo_on('))
+          AND to_regclass('public.score_photo_pages') IS NOT NULL
+          AND (SELECT count(*) FROM pg_class c WHERE c.relnamespace = 'public'::regnamespace AND c.relrowsecurity
+                 AND c.relname IN ('score_photo_settings', 'score_photo_jobs', 'score_photo_pages', 'score_photo_tries')
+                 AND NOT has_table_privilege('authenticated', c.oid, 'SELECT') AND NOT has_table_privilege('anon', c.oid, 'SELECT')) = 4
+          AND coalesce(has_function_privilege('service_role', to_regprocedure('public.bw_score_photo_claim(uuid, uuid, integer)'), 'EXECUTE'), false)
+          AND NOT coalesce(has_function_privilege('authenticated', to_regprocedure('public.bw_score_photo_start(uuid, uuid, integer)'), 'EXECUTE'), true)
+          AND NOT coalesce(has_function_privilege('authenticated', to_regprocedure('public.bw_score_photo_claim(uuid, uuid, integer)'), 'EXECUTE'), true)
+          AND EXISTS (SELECT 1 FROM cron.job WHERE jobname = 'bw-score-photo-purge'),
+          'score_photo_settings, _jobs, _pages, _tries with RLS on and closed to users; bw_score_photo_start and _claim for the service role only; bw_score_photo_on asks band by band, bw_score_photo_start and _claim ask for a member first; hourly job bw-score-photo-purge'),
   -- 290 (Dec 20 feedback #74, #75): a past gig removed from the archive tells nobody; a cancelled
   -- gig put back tells its lineup and subs (the proof is its lines, markers above).
   ('290', EXISTS (SELECT 1 FROM body WHERE n = 'bw_trg_event_changed' AND strpos(src, 'Dec 20 feedback #74') > 0)
