@@ -48,7 +48,7 @@ export function actionWhy(op: RefusedLiveOp, t: T): string | null {
   if (op.what === 'cancel') return t('Someone changed it meanwhile, so it wasn’t cancelled. Check it, then decide.');
   if (op.what === 'expense') {
     return op.theirs
-      ? t('This was changed elsewhere too, so yours wasn’t saved. Now it’s: {value}', { value: op.theirs })
+      ? t('This was changed elsewhere too, so yours wasn’t saved. Now it’s: {value}', { value: op.theirs.words })
       : t('This was changed elsewhere too, so yours wasn’t saved. Pick the one to keep.');
   }
   return t('Someone else changed this stage too. Open the gig’s stage to pick what to keep.');

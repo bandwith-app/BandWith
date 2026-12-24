@@ -54,9 +54,9 @@ vi.mock('@/lib/services/transactions', () => ({
     srv.ledger.set(row.id, row);
     return { error: null };
   },
-  correctSentExpense: async (row: { id: string }, earlier: object[]) => {
-    const now = srv.ledger.get(row.id)!;
-    if (!earlier.some((v) => JSON.stringify(v) === JSON.stringify(now))) return { error: null, changed: { title: 'Parking', currency: 'USD', ...now } };
+  correctSentExpense: async (row: { id: string }, earlier: object[], seen?: { amount?: number }) => {
+    const now = srv.ledger.get(row.id)! as { amount?: number };
+    if (!(seen && seen.amount === now.amount) && !earlier.some((v) => JSON.stringify(v) === JSON.stringify(now))) return { error: null, changed: { title: 'Parking', currency: 'USD', ...now } };
     srv.ledger.set(row.id, row);
     return { error: null };
   },
@@ -148,7 +148,7 @@ describe('sent now, or kept', () => {
     expect(out.droppedMutations[0]).toMatchObject({ changed: 'since', kept: true });
     expect(srv.ledger.get('x7')).toMatchObject({ amount: 60 });
     const [op] = readRefusedLiveOps('u-1');
-    expect(op).toMatchObject({ what: 'expense', reason: 'changed', theirs: 'Parking: $60' });
+    expect(op).toMatchObject({ what: 'expense', reason: 'changed', theirs: { words: 'Parking: $60' } });
     await sendActionAgain('u-1', op);
     await processSyncQueue(undefined, { force: true });
     expect(srv.ledger.get('x7')).toMatchObject({ amount: 45 });

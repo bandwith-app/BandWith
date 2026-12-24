@@ -17,7 +17,7 @@ import {
   type DistanceUnit,
   type GigExpenseCategory,
 } from '@/lib/gigExpenses';
-import { addGigExpense, updateGigExpense, type GigExpense } from '@/lib/services/transactions';
+import { addGigExpense, correctSentExpense, updateGigExpense, type GigExpense } from '@/lib/services/transactions';
 import { sendOrKeep, waitingAction } from '@/lib/offline/keptActions';
 import { generateClientId, isOfflineEventId } from '@/lib/offline/syncQueue';
 import { Trash2 } from '@/app/components/icons';
@@ -222,6 +222,14 @@ export const GigExpenseSheet: React.FC<{
     const row = mileage
       ? expenseRow({ bandId, eventId, date: day, category, title: name, distance: num(distance), unit: distUnit, rate: num(rate) })
       : expenseRow({ bandId, eventId, date: day, category, title: name, amount: total });
+    /** Someone else corrected it meanwhile: theirs is shown, and why mine isn't saved yet. */
+    const askOver = (opened: GigExpense, changed: object) => {
+      const now: GigExpense = { ...opened, ...(changed as GigExpense), amount: Number((changed as GigExpense).amount) || 0 };
+      takeNewer(opened, now);
+      onSaved();
+      const details = [now.title, labels[chipOf(now.category)], formatMoney(now.amount)].join(' · ');
+      return new UserError(t('Someone else changed this transaction meanwhile. It’s now {details}. Yours isn’t saved yet: save again to keep yours.', { details }));
+    };
     // Added with no signal and corrected before it was sent; sent meanwhile, it is corrected as any other.
     const stillWaits = !!expense?.waiting && !!(await waitingAction('add_expense', { row: { id: expense.id } }));
     if (expense && !stillWaits) {
@@ -230,22 +238,21 @@ export const GigExpenseSheet: React.FC<{
       const mine = unanswered.current?.id === expense.id ? unanswered.current.values : undefined;
       const res = await updateGigExpense(expense, row, mine);
       unanswered.current = res.error && !isRefusal(res.error) ? { id: expense.id, values: { ...mine, ...res.sent } } : null;
-      if (res.changed) {
-        const now: GigExpense = { ...expense, ...(res.changed as unknown as GigExpense), amount: Number(res.changed.amount) || 0 };
-        takeNewer(expense, now);
-        onSaved();
-        const details = [now.title, labels[chipOf(now.category)], formatMoney(now.amount)].join(' · ');
-        throw new UserError(t('Someone else changed this transaction meanwhile. It’s now {details}. Yours isn’t saved yet: save again to keep yours.', { details }));
-      }
+      if (res.changed) throw askOver(expense, res.changed);
       requireWritten(res);
     } else {
       const mine = { ...row, id: expense?.id ?? newId.current };
       const out = await sendOrKeep(
         'add_expense',
-        { eventId, row: mine, words: `${name}: ${formatMoney(Number(row.amount) || 0)}`, ...(expense ? { edited: true as const } : {}) },
+        { eventId, row: mine, words: `${name}: ${formatMoney(Number(row.amount) || 0)}`, ...(expense ? { edited: true as const, mine: [{ ...expense }] } : {}) },
         async () => {
-          const { error: err } = await addGigExpense(mine);
+          const { error: err, already } = await addGigExpense(mine);
           if (err) throw err;
+          // It left the queue a moment ago, as it was before this correction.
+          if (!already || !expense) return;
+          const out = await correctSentExpense(mine, [{ ...expense }]);
+          if (out.error) throw out.error;
+          if (out.changed) throw askOver(expense, out.changed);
         },
       );
       if (!expense) newId.current = generateClientId();

@@ -198,7 +198,7 @@ export type RefusedAction = {
   title: string;
   words?: string;
   /** An expense someone else corrected too: what it is now. */
-  theirs?: string;
+  theirs?: { words: string; row: Record<string, unknown> };
   entry?: string;
   mutation: { type: string; payload: unknown };
 };

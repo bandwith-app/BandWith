@@ -440,10 +440,12 @@ const EXPENSE_UNITS: readonly (readonly string[])[] = [['title'], ['category'], 
  * An expense corrected while it waited on this device, when an `earlier` version of it had already got
  * here. Only what I corrected is written, and only over a value of mine: what another admin corrected
  * meanwhile stays, and the same thing corrected by both writes nothing (`changed`: the expense as it is now).
+ * `seen`: theirs, as it was when I chose mine over it. Changed again since, it is asked again.
  */
 export const correctSentExpense = async (
   row: Record<string, unknown> & { id: string },
   earlier: readonly Record<string, unknown>[],
+  seen?: Record<string, unknown>,
 ): Promise<{ error: Error | null; changed?: Transaction }> => {
   const { data, error } = await supabase.from('transactions').select('*').eq('id', row.id).maybeSingle();
   if (error) return { error };
@@ -451,12 +453,12 @@ export const correctSentExpense = async (
   if (!data) return refused;
   const now = data as Record<string, unknown>;
   const clash = async (as: Transaction) => ({ error: null, changed: { ...as, currency: (await gigCurrencies([as.event_id])).get(String(as.event_id)) ?? null } });
-  const same = (unit: readonly string[], a: Record<string, unknown>, b: Record<string, unknown>) => unit.every((k) => sameColumn(k, a[k], b[k]));
+  const same = (unit: readonly string[], a: Record<string, unknown>, b: Record<string, unknown>) => unit.every((k) => !(k in now) || sameColumn(k, a[k], b[k]));
   const next: Record<string, unknown> = { ...row };
   for (const unit of EXPENSE_UNITS) {
     if (same(unit, now, row)) continue;
     const corrected = earlier.length === 0 || earlier.some((v) => !same(unit, v, row));
-    if (corrected && !earlier.some((v) => same(unit, v, now))) return clash(data as Transaction);
+    if (corrected && ![...earlier, ...(seen ? [seen] : [])].some((v) => same(unit, v, now))) return clash(data as Transaction);
     // Theirs, on something I never touched: it stays.
     if (!corrected) for (const k of unit) if (now[k] == null) delete next[k]; else next[k] = now[k];
   }

@@ -6,8 +6,15 @@
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react';
 
-const addGigExpense = vi.fn(async (_row: Record<string, unknown>): Promise<{ error: unknown }> => ({ error: null }));
-vi.mock('@/lib/services/transactions', () => ({ addGigExpense: (row: Record<string, unknown>) => addGigExpense(row), updateTransaction: async () => ({ error: null }) }));
+const addGigExpense = vi.fn(async (_row: Record<string, unknown>): Promise<{ error: unknown; already?: true }> => ({ error: null }));
+const correctSentExpense = vi.fn(async (_row: Record<string, unknown>, _earlier: unknown[]): Promise<{ error: unknown; changed?: object }> => ({ error: null }));
+vi.mock('@/lib/services/transactions', () => ({ addGigExpense: (row: Record<string, unknown>) => addGigExpense(row), correctSentExpense: (row: Record<string, unknown>, earlier: unknown[]) => correctSentExpense(row, earlier) }));
+const left = vi.hoisted(() => ({ on: false }));
+vi.mock('@/lib/offline/keptActions', async (orig) => {
+  const real = await orig<typeof import('@/lib/offline/keptActions')>();
+  // It waits when the sheet looks, and has left when it is sent.
+  return { ...real, waitingAction: async (...a: Parameters<typeof real.waitingAction>) => (left.on ? { row: {} } : real.waitingAction(...a)) };
+});
 vi.mock('@/lib/haptics', () => ({ haptic: { tap: vi.fn(), medium: vi.fn(), confirm: vi.fn(), delete: vi.fn(), selection: vi.fn() } }));
 
 import { GigExpenseSheet } from '../GigExpenseSheet';
@@ -52,6 +59,19 @@ describe('adding a gig expense offline', () => {
     await waitFor(() => expect(onClose).toHaveBeenCalled());
     const [m] = await getPendingMutations();
     expect(m.payload.row.id).toBe(addGigExpense.mock.calls[0][0].id);
+  });
+
+  it('corrected while the first one leaves: the correction is written on it, not lost', async () => {
+    left.on = true;
+    addGigExpense.mockResolvedValueOnce({ error: null, already: true });
+    const onClose = vi.fn();
+    const expense = { id: 'x1', title: 'Parking', amount: 40, category: 'PARKING', date: '2026-07-04', waiting: true };
+    render(<GigExpenseSheet open expense={expense as never} onClose={onClose} onSaved={() => {}} bandId="b1" eventId="e1" date="2026-07-04" fee={3600} unit="mi" formatMoney={money} />);
+    fireEvent.change(screen.getByLabelText('Amount'), { target: { value: '45' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(correctSentExpense).toHaveBeenCalledWith(expect.objectContaining({ id: 'x1', amount: 45 }), [expect.objectContaining({ amount: 40 })]);
+    left.on = false;
   });
 
   it('refused by the server: nothing is kept', async () => {

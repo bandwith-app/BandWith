@@ -18,7 +18,7 @@ vi.mock('../storage', async (orig) => {
   };
 });
 vi.mock('@/lib/supabase', async () => (await import('./keptStore')).supabaseMock());
-import { enqueueMutation, setOfflineQueueUser, subscribeToSyncQueue, unreadableWaiting } from '../syncQueue';
+import { enqueueMutation, processSyncQueue, setOfflineQueueUser, subscribeToSyncQueue, unreadableWaiting } from '../syncQueue';
 
 it('the storage breaks with a change waiting: it is still counted, and told apart', async () => {
   setOfflineQueueUser('me');
@@ -32,6 +32,11 @@ it('the storage breaks with a change waiting: it is still counted, and told apar
   let seen = -1;
   const off2 = subscribeToSyncQueue((n) => void (seen = n));
   await vi.waitFor(() => expect(seen).toBe(1));
+  // Sent, with the last read failing for a moment: the next pass sets the count right.
+  st.broken = false;
+  for (const k of [...st.m.keys()]) if (JSON.stringify(st.m.get(k)).includes('add_expense')) st.m.set(k, []);
+  await processSyncQueue(undefined, { force: true });
+  await vi.waitFor(() => expect(seen).toBe(0));
   off();
   off2();
 });

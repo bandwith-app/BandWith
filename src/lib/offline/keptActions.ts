@@ -187,8 +187,9 @@ export async function lineupForOff(eventId: string, ids: readonly string[] | und
 /** "Try again", "Delete anyway", "Cancel anyway": sent again whatever changed. Queued first; only then out of "Not saved". */
 export async function sendActionAgain(userId: string, op: RefusedLiveOp): Promise<void> {
   if (op.kind !== 'action') return;
-  const { opened: _asked, ...payload } = op.mutation.payload as KeptGigOff & { overTheirs?: true };
-  if (op.what === 'expense' && op.reason === 'changed') payload.overTheirs = true;
+  const { opened: _asked, ...payload } = op.mutation.payload as KeptGigOff & { seen?: Record<string, unknown> };
+  // Over theirs as it was shown, never over what is corrected after.
+  if (op.what === 'expense' && op.theirs) payload.seen = op.theirs.row;
   wish(actionKey(op.mutation.type, payload));
   await enqueueMutation(op.mutation.type as OfflineMutation['type'], payload, undefined, { owner: userId });
   removeRefusedLiveOp(userId, refusedId(op));

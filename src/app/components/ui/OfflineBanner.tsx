@@ -49,6 +49,13 @@ export const OfflineBanner: React.FC<OfflineBannerProps> = ({
   // never a silent wait.
   const [stuck, setStuck] = useState(false);
   const held = isOnline && pendingCount > 0;
+  // One of them went: they are leaving, the wait starts again.
+  const [went, setWent] = useState(0);
+  const before = useRef(pendingCount);
+  useEffect(() => {
+    if (pendingCount < before.current) setWent((n) => n + 1);
+    before.current = pendingCount;
+  }, [pendingCount]);
   useEffect(() => {
     if (!held) return;
     const timer = setTimeout(() => setStuck(true), NOT_LEAVING_MS);
@@ -56,7 +63,7 @@ export const OfflineBanner: React.FC<OfflineBannerProps> = ({
       clearTimeout(timer);
       setStuck(false);
     };
-  }, [held]);
+  }, [held, went]);
   const notLeaving = held && stuck && !showReconnected;
 
   const visible = !isOnline || showReconnected || notLeaving;

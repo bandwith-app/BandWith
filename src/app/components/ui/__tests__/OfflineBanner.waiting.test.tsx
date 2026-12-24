@@ -118,6 +118,18 @@ describe('the offline bar counts every change waiting on this phone', () => {
 
 describe('online, and a change that doesn’t leave', () => {
   afterEach(() => vi.useRealTimers());
+  it('a long queue that is leaving is not "not sent yet"', () => {
+    vi.useFakeTimers();
+    const bar = (n: number) => <AppOfflineBanner userId={ME} isOnline wasOffline={false} pendingCount={n} onSyncNow={() => {}} />;
+    const { rerender } = render(bar(9));
+    for (let n = 8; n > 4; n--) {
+      act(() => void vi.advanceTimersByTime(20_000));
+      rerender(bar(n));
+    }
+    expect(screen.queryByRole('status')).toBeNull();
+    act(() => void vi.advanceTimersByTime(31_000));
+    expect(screen.getByRole('status')).toHaveTextContent('Not sent yet: 5 changes');
+  });
   it('half a minute later the bar says it and stays, with the list and Send now; sent, it goes', () => {
     vi.useFakeTimers();
     const onSyncNow = vi.fn();

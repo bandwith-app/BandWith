@@ -15,12 +15,14 @@ import { getEventPrivate } from '@/lib/services/eventPrivate';
 import { deletePersonalGig } from '@/lib/services/events';
 import { changeGigStatus } from '@/lib/services/gigStatus';
 import { clearPollUnavailable, markPollUnavailable, setPollVote } from '@/lib/services/rehearsalPolls';
-import { addGigExpense, correctSentExpense, updateTransaction, type Transaction } from '@/lib/services/transactions';
+import { addGigExpense, correctSentExpense, type Transaction } from '@/lib/services/transactions';
 import { saveEventStageChecked } from '@/lib/services/eventStage';
 import { asKept, mineFields, sameSection, STAGE_FIELDS } from '@/lib/stageMerge';
 import type { StageData } from '@/lib/stagePlot';
 import type { VoteOverlay } from '@/lib/pollVoteSync';
 import type { RefusedAction } from '@/lib/liveOutbox';
+import { EXPENSE_LABELS } from '@/lib/gigExpenses';
+import { shortDay } from '@/lib/pollDay';
 import { beforeCutoff } from './cutoff';
 
 export const KEPT_ACTIONS = ['poll_vote', 'add_expense', 'cancel_gig', 'save_stage'] as const;
@@ -38,8 +40,8 @@ export interface KeptExpense {
   edited?: true;
   /** The versions kept before this one: one may be on the server already. */
   mine?: Record<string, unknown>[];
-  /** Asked again after someone else had corrected it too: mine, over theirs. */
-  overTheirs?: true;
+  /** "Use mine", after someone else had corrected it too: theirs, as it was when I chose. */
+  seen?: Record<string, unknown>;
 }
 /** The gig as it was when it was cancelled or deleted here. `opened` gone: decided again, whatever changed. */
 export interface KeptGigOff {
@@ -261,24 +263,28 @@ async function replayStage(p: KeptStage): Promise<KeptOutcome> {
   }
 }
 
+/** "Parking: $60", with its kind and its day when those differ. */
+const expenseWords = (now: Transaction, mine: Record<string, unknown>): string => {
+  const kind = now.category && now.category !== mine.category ? (EXPENSE_LABELS as Record<string, string>)[now.category] : undefined;
+  const day = now.date && mine.date && now.date !== mine.date ? shortDay(now.date) : '';
+  return [`${now.title}: ${money(now.amount, 'auto', now.currency)}`, kind && t(kind), day].filter(Boolean).join(' · ');
+};
+
 export async function replayKeptAction(type: KeptActionType, payload: unknown): Promise<KeptOutcome> {
   switch (type) {
     case 'poll_vote':
       return replayVotes(payload as KeptPollVote);
     case 'add_expense': {
-      const { row: made, edited, eventId, mine, overTheirs } = payload as KeptExpense;
+      const { row: made, edited, eventId, mine, seen } = payload as KeptExpense;
       // A gig made with no signal has its real id by now.
       const row = 'event_id' in made && eventId ? { ...made, event_id: eventId } : made;
-      const { error, already } = await addGigExpense(row);
+      // "Use mine" corrects the one that is there: deleted since, it isn't made again.
+      const { error, already } = seen ? { error: null, already: true } : await addGigExpense(row);
       if (error) return { ok: false, error };
-      if (already && edited && !overTheirs) {
-        const out = await correctSentExpense(row, mine ?? []);
-        if (out.changed) return { ok: false, refused: true, error: Object.assign(coded(CHANGED_SINCE), { theirs: `${out.changed.title}: ${money(out.changed.amount, 'auto', out.changed.currency)}` }) };
+      if (already && edited) {
+        const out = await correctSentExpense(row, mine ?? [], seen);
+        if (out.changed) return { ok: false, refused: true, error: Object.assign(coded(CHANGED_SINCE), { theirs: { words: expenseWords(out.changed, row), row: out.changed } }) };
         if (out.error) return { ok: false, error: out.error };
-      } else if (already && edited) {
-        const { id, ...values } = row;
-        const again = await updateTransaction(id, values as Partial<Transaction>);
-        if (again.error) return { ok: false, error: again.error };
       }
       return { ok: true };
     }

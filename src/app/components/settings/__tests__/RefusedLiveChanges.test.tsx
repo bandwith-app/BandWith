@@ -67,7 +67,7 @@ describe('Settings › Offline & live: changes the band refused', () => {
   });
 
   it('an expense another admin corrected too: what it is now, and the two choices', () => {
-    refuse([{ kind: 'action', what: 'expense', eventId: 'g1', title: 'Rooftop Session', words: 'Parking: $45', theirs: 'Parking: $60', reason: 'changed', rid: 'r1', mutation: { type: 'add_expense', payload: {} } }]);
+    refuse([{ kind: 'action', what: 'expense', eventId: 'g1', title: 'Rooftop Session', words: 'Parking: $45', theirs: { words: 'Parking: $60', row: {} }, reason: 'changed', rid: 'r1', mutation: { type: 'add_expense', payload: {} } }]);
     render(<OfflineLiveSection userId="u-1" />);
     const list = screen.getByRole('region', { name: 'Changes not sent' });
     expect(within(list).getByText('Parking: $45 · Rooftop Session')).toBeTruthy();

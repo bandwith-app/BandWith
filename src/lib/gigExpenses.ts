@@ -70,6 +70,17 @@ export interface GigExpenseInput {
 }
 
 /** The transactions row to insert. */
+/** Their names, in English (t() translates them). */
+export const EXPENSE_LABELS: Record<GigExpenseCategory, string> = {
+  TRAVEL: 'Mileage',
+  RENTAL: 'Rental',
+  COMMISSION: 'Commission',
+  PARKING: 'Parking & tolls',
+  FOOD: 'Food',
+  EQUIPMENT: 'Gear',
+  OTHER: 'Other',
+};
+
 export function expenseRow(x: GigExpenseInput): Record<string, unknown> {
   const base = { band_id: x.bandId, event_id: x.eventId, date: x.date, type: 'expense', category: x.category, title: x.title.trim() };
   if (x.distance && x.distance > 0 && x.unit && x.rate != null) {

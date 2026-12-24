@@ -18,7 +18,7 @@ import { supabase } from '@/lib/supabase';
 import { t } from '@/lib/i18n';
 import { occursOn } from '@/lib/recurrenceSkips';
 import type { SeriesSeen } from '@/lib/inviteWhen';
-import { isStuck, keepRefused, LIVE_REFUSED_EVENT, readRefusedLiveOps, refusedId, removeRefusedLiveOp } from '@/lib/liveOutbox';
+import { isStuck, keepRefused, LIVE_REFUSED_EVENT, readRefusedLiveOps, refusedId, removeRefusedLiveOp, type RefusedAction } from '@/lib/liveOutbox';
 import { newOfflineId } from '@/lib/uuid';
 import { takePass } from './oneTabPass';
 import { requestSync } from './syncNow';
@@ -80,8 +80,8 @@ export interface DroppedMutation {
   reason: 'max_retries' | 'orphaned' | 'refused';
   /** Refused because someone else changed the gig's fees meanwhile (282), cancelled it while it was being edited, or changed the same of its own fields (`row`: only those were refused). */
   changed?: 'fee' | 'cancelled' | 'row' | 'since';
-  /** `since`, an expense: what it is now, in words. */
-  theirs?: string;
+  /** `since`, an expense: what it is now, in words and as it is stored. */
+  theirs?: RefusedAction['theirs'];
   /** Filed in the not-saved list by the pass itself (a song or setlist, 317; a gig or rehearsal change). */
   kept?: boolean;
   /** `row`: the event's name as the server has it. */
@@ -412,6 +412,13 @@ const waitingNow = (mutations: OfflineMutation[]): OfflineMutation[] =>
 
 /** How many waited when the queue could last be read: said when it can't be. */
 const seenKey = (userId: string): string => `bw:${userId}:waiting_seen`;
+const seenCount = (userId: string): number => {
+  try {
+    return Number(localStorage.getItem(seenKey(userId))) || 0;
+  } catch {
+    return 0;
+  }
+};
 /**
  * How many changes wait in a queue this device can't read now (its storage is broken): nothing of it
  * is sent, and that has to be seen. 0: it can be read.
@@ -419,11 +426,7 @@ const seenKey = (userId: string): string => `bw:${userId}:waiting_seen`;
 export const unreadableWaiting = async (): Promise<number> => {
   const userId = await resolveUser();
   if (!userId || (await joined(getOfflineQueueKey(userId), getOfflineItemOrThrow).then(() => true, () => false))) return 0;
-  try {
-    return Number(localStorage.getItem(seenKey(userId))) || 0;
-  } catch {
-    return 0;
-  }
+  return seenCount(userId);
 };
 
 /** What the bar counts, and when the refused ones go again. */
@@ -1556,7 +1559,11 @@ export const processSyncQueue = async (
     await queueLock; // let a pending orphan-queue migration land first
     // Half of it read (the gig without its expense, or the other way round) would send the wrong things: the next pass.
     const snapshot = (await readWholeQueue(key)) ?? [];
-    if (snapshot.length === 0) return result;
+    if (snapshot.length === 0) {
+      // Said as waiting after a read that failed for a moment: nothing does.
+      if (seenCount(userId) > 0) void notifySubscribers();
+      return result;
+    }
     noteMade(snapshot);
     // All of it waits for the token: the next pass looks again.
     if (!(await signedInAs(userId))) return result;
@@ -1844,7 +1851,7 @@ export const processSyncQueue = async (
         }
         const code = errorCode(outcome.error);
         const changed = code === CHANGED_SINCE ? 'since' as const : code === EVENT_CANCELLED ? 'cancelled' as const : code === FEE_CHANGED && !mutation.payload?.feeSave?.afterGivenUp ? 'fee' as const : null;
-        const theirs = (outcome.error as { theirs?: string } | null)?.theirs;
+        const theirs = (outcome.error as Pick<DroppedMutation, 'theirs'> | null)?.theirs;
         // Cancelled before the retry of its lineup: only the lineup is refused, the setlist and the
         // to-dos left with it stay to send.
         const left = mutation.payload?.extrasOnly && changed === 'cancelled' ? extrasOf(mutation.payload) : undefined;
