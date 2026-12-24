@@ -1,4 +1,4 @@
-import { keptRead } from '@/lib/offline/keptCopy';
+import { keepCopy, keptRead } from '@/lib/offline/keptCopy';
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { BLOCKS_CHANGED, withoutBlocked } from '@/lib/blockedPeople';
 import { chatsGone, isGone, onChatsGone, type ChatsGone } from '@/lib/chatsGone';
@@ -249,6 +249,10 @@ export const useEvents = (
           const { status: _status, ...updates } = m.payload.updates;
           updatesMap.set(m.payload.eventId, { ...prev, ...updates, _isPendingSync: true });
         });
+      // Cancelled with no signal: shown as cancelled, on this device alone.
+      mutations
+        .filter(m => m.type === 'cancel_gig')
+        .forEach(m => updatesMap.set(m.payload.eventId, { ...updatesMap.get(m.payload.eventId), status: 'cancelled', _isPendingSync: true } as Partial<eventsService.Event>));
 
       const pendingEvents = mutations
         .filter(m => m.type === 'create_event' && m.payload?.eventData)
@@ -1985,7 +1989,11 @@ export const useRehearsalPolls = (bandId: string | null, userId?: string | null,
     setLoading(true);
     const { data, error: fetchErr, savedAt: at } = await keptRead(`polls:${viewerIsAdmin ? 'admin' : 'member'}`, bandId, () => rehearsalPollsService.getRehearsalPolls(bandId, userId, viewerIsAdmin), () => freshForRef.current === bandId);
     if (request !== requestRef.current) return;
-    if (data && !at) freshForRef.current = bandId;
+    if (data && !at) {
+      freshForRef.current = bandId;
+      // Each one on its own too: its sheet opens with no signal.
+      for (const p of data) void keepCopy(`poll:${p.id}`, null, p);
+    }
     setSavedAt(at ?? null);
     // A failed refresh keeps the polls already read.
     if (data) setPolls(data);

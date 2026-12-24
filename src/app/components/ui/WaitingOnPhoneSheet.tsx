@@ -3,6 +3,7 @@ import { BwSheet } from '@/app/components/bw/Screen';
 import { PillButton } from '@/app/components/bw/Form';
 import { useT } from '@/lib/i18n';
 import { getPendingMutations, subscribeToSyncQueue, type OfflineMutation } from '@/lib/offline/syncQueue';
+import { isKeptAction } from '@/lib/offline/keptActionReplay';
 import { LIVE_OUTBOX_EVENT, readLiveOutbox, type LiveOp } from '@/lib/liveOutbox';
 import { readChatOutboxCount } from '@/lib/offline/storage';
 
@@ -36,7 +37,19 @@ export function waitingItems(mutations: readonly OfflineMutation[], live: readon
       const title = titleOf(p.updates?.title);
       out.push({ key: m.id, group: 'event', text: title ? t('Changed: {title}', { title }) : t('Changes to a gig or rehearsal') });
     } else if (m.type === 'delete_event') {
-      out.push({ key: m.id, group: 'event', text: t('A gig or rehearsal deleted') });
+      const title = titleOf(m.payload?.title);
+      out.push({ key: m.id, group: 'event', text: title ? t('Deleted: {title}', { title }) : t('A gig or rehearsal deleted') });
+    } else if (isKeptAction(m.type)) {
+      const title = titleOf(m.payload?.title);
+      out.push({
+        key: m.id,
+        group: 'event',
+        text:
+          m.type === 'poll_vote' ? t('Your votes on rehearsal dates')
+          : m.type === 'add_expense' ? t('New expense: {what}', { what: m.payload?.words ?? '' })
+          : m.type === 'cancel_gig' ? (title ? t('Cancelled: {title}', { title }) : t('A gig cancelled'))
+          : title ? t('Stage & inputs of {title}', { title }) : t('A gig’s stage & inputs'),
+      });
     } else if (m.type === 'rsvp') {
       out.push({ key: m.id, group: 'event', text: t('Your answer to an invite') });
     } else {

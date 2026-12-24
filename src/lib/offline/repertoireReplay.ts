@@ -54,6 +54,8 @@ export interface QueuedSetlist {
   bandId: string;
   owner?: string;
   name: string;
+  /** save_setlist from a gig's page: only the songs are saved, the setlist's own name stays (`name` is for the lists of what waits). */
+  keepName?: true;
   songs: QueuedSetlistSong[];
   /** save_setlist: the setlist as it was loaded; it is saved only over that (188). */
   expected?: SetlistState;
@@ -176,14 +178,15 @@ export async function replayRepertoire(type: RepertoireMutationType, payload: un
   }
 
   // An existing setlist: only over the setlist as it was loaded.
-  const target = { name: p.name, songs };
-  let res = await replaceSetlistSongs(p.setlistId, songs, { name: p.name, ...(p.expected ? { expected: p.expected } : {}) });
+  const name = p.keepName ? {} : { name: p.name };
+  const named = <V extends { name: string }>(v: V, stored: SetlistState): V => (p.keepName ? { ...v, name: stored.name } : v);
+  let res = await replaceSetlistSongs(p.setlistId, songs, { ...name, ...(p.expected ? { expected: p.expected } : {}) });
   if (!res.error && res.conflict) {
     // It is already this (the first try went through, its reply lost).
-    if (sameOrder(res.conflict, target)) return { ok: true };
+    if (sameOrder(res.conflict, named({ name: p.name, songs }, res.conflict))) return { ok: true };
     // An earlier version of this same save went through: this one goes over it.
-    if ((p.mine ?? []).some((v) => isMine(res.conflict!, v))) {
-      res = await replaceSetlistSongs(p.setlistId, songs, { name: p.name, expected: res.conflict });
+    if ((p.mine ?? []).some((v) => isMine(res.conflict!, named(v, res.conflict!)))) {
+      res = await replaceSetlistSongs(p.setlistId, songs, { ...name, expected: p.keepName ? { songs: res.conflict.songs } : res.conflict });
       if (!res.error && res.conflict) return changed();
     } else {
       // Someone else changed it meanwhile: never written over (kept as not saved, with its words).

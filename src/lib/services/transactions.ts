@@ -342,6 +342,8 @@ export interface GigExpense {
   distance?: number | null;
   distance_unit?: 'mi' | 'km' | null;
   distance_rate?: number | null;
+  /** Added with no signal: on this device until it is sent. */
+  waiting?: true;
 }
 
 const GIG_EXPENSE_COLUMNS = 'id, title, amount, category, date, description';
@@ -377,7 +379,7 @@ export const getGigExpenses = async (eventId: string): Promise<{ data: GigExpens
  * database before 204 the distance columns are dropped: the amount and the
  * description ("120 mi × 0.76") still say it all.
  */
-export const addGigExpense = async (row: Record<string, unknown>): Promise<{ error: Error | null }> => {
+export const addGigExpense = async (row: Record<string, unknown>): Promise<{ error: Error | null; already?: true }> => {
   const { data: { user } } = await getSafeUser();
   if (!user) return { error: new Error(t('Not authenticated')) };
   const insert = (r: Record<string, unknown>) => supabase.from('transactions').insert({ ...r, created_by: user.id });
@@ -386,7 +388,9 @@ export const addGigExpense = async (row: Record<string, unknown>): Promise<{ err
     const { distance: _d, distance_unit: _u, distance_rate: _r, ...rest } = row;
     ({ error } = await insert(rest));
   }
-  return { error: error ? new Error(error.message) : null };
+  // Its own id, there already: an earlier send whose answer was lost. It is saved, once.
+  if (error?.code === '23505' && row.id) return { error: null, already: true };
+  return { error: error ? Object.assign(new Error(error.message), { code: error.code }) : null };
 };
 
 /** Its distance, its rate and the amount they make: one thing. */

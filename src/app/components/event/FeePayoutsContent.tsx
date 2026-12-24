@@ -462,6 +462,7 @@ export const FeePayoutsContent: React.FC<{
                 )}
               </span>
             </div>
+            {e.waiting && <p className="bw-body-sm px-4">{t('Saved on this phone, sent when you’re back online.')}</p>}
             {once && (
               <p id={onceId} className="bw-body-sm px-4 [overflow-wrap:anywhere]" data-testid="expense-once">{onceWords('expense', once)}</p>
             )}

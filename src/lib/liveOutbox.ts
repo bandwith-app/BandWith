@@ -183,10 +183,24 @@ export type RefusedRepertoireChange = {
   mutation: { type: 'create_song' | 'create_setlist' | 'save_setlist' | 'edit_song'; payload: unknown };
 };
 /**
+ * A gig cancelled or deleted, an expense or a stage made with no signal, that the server did not
+ * take: no longer admin, or (`reason` changed) someone changed the same gig meanwhile, so it is
+ * asked again. `words`: an expense, to copy. `mutation`: as it was queued, to send it again.
+ */
+export type RefusedAction = {
+  kind: 'action';
+  what: 'delete' | 'cancel' | 'expense' | 'stage';
+  eventId?: string;
+  title: string;
+  words?: string;
+  entry?: string;
+  mutation: { type: string; payload: unknown };
+};
+/**
  * A refused change, with its own id in the list (`rid`). `why`: refused by
  * the server, or `stuck` (it never answered, the stuck cap).
  */
-export type RefusedLiveOp = (LiveOp | RefusedGigSetlist | RefusedEventChange | RefusedRepertoireChange) & {
+export type RefusedLiveOp = (LiveOp | RefusedGigSetlist | RefusedEventChange | RefusedRepertoireChange | RefusedAction) & {
   rid?: string;
   why?: 'refused' | 'stuck';
   /**
@@ -263,7 +277,7 @@ const newRid = () => `r-${Date.now().toString(36)}-${Math.random().toString(36).
 /** Kept in the refused list; true only when really written (full list or storage: false). */
 export function keepRefused(
   userId: string,
-  op: LiveOp | RefusedGigSetlist | RefusedEventChange | RefusedRepertoireChange,
+  op: LiveOp | RefusedGigSetlist | RefusedEventChange | RefusedRepertoireChange | RefusedAction,
   why?: 'refused' | 'stuck',
   reason?: 'changed' | 'cancelled',
 ): boolean {
@@ -273,7 +287,7 @@ export function keepRefused(
   // The same song or setlist filed by two tabs (one took the other's pass over): once.
   if (op.kind === 'repertoire' && list.some((o) => o.kind === 'repertoire' && o.what === op.what && o.itemId === op.itemId && JSON.stringify(o.mutation) === JSON.stringify(op.mutation))) return true;
   // Filed before the app was closed: the newer one takes its place (it has the edits made since).
-  const again = (op.kind === 'eventChange' || op.kind === 'repertoire') && op.entry ? list.findIndex((o) => o.kind === op.kind && (o as { entry?: string }).entry === op.entry) : -1;
+  const again = (op.kind === 'eventChange' || op.kind === 'repertoire' || op.kind === 'action') && op.entry ? list.findIndex((o) => o.kind === op.kind && (o as { entry?: string }).entry === op.entry) : -1;
   if (again < 0 && list.length >= REFUSED_LIMIT) return false;
   const kept = { ...withoutTries(op as LiveOpTries & typeof op), rid: newRid(), ...(why ? { why } : {}), ...(reason ? { reason } : {}) } as RefusedLiveOp;
   if (again >= 0) return writeRefused(userId, list.map((o, i) => (i === again ? { ...kept, rid: refusedId(o) } : o)), op.kind);

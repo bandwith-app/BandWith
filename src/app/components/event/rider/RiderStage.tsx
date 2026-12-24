@@ -425,6 +425,11 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
             )
           ) : (
           <>
+          {riderUnread && !rider && state.reload && (
+            <PillButton size="sm" fullWidth={false} variant="outline" loading={state.loading} onClick={() => void state.reload?.()}>
+              {t('Try again')}
+            </PillButton>
+          )}
           {isAdmin && !rider && !riderUnread && (
             <PillButton size="sm" fullWidth={false} variant="dark" loading={busy === 'create'} onClick={() => run('create', state.createRider)}>
               <Plus className="w-4 h-4" />
@@ -461,7 +466,13 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
                   <Link className="w-4 h-4" />
                   {t('SHARE LINK WITH THE VENUE')}
                 </PillButton>
-              ) : riderUnread ? null : (
+              ) : riderUnread ? (
+                state.reload && (
+                  <PillButton variant="outline" size="md" loading={state.loading} onClick={() => void state.reload?.()}>
+                    {t('Try again')}
+                  </PillButton>
+                )
+              ) : (
                 <PillButton variant="primary" size="md" loading={busy === 'create'} onClick={() => run('create', state.createRider)}>
                   <Plus className="w-4 h-4" />
                   {t('CREATE RIDER')}
@@ -767,6 +778,11 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
 
   const feedback = (
     <>
+      {state.waiting && (
+        <p role="status" data-testid="stage-waiting" className="bw-body-sm text-muted-foreground">
+          {t('Saved on this phone, sent when you’re back online.')}
+        </p>
+      )}
       {state.error && (
         <p role="alert" className="bw-body-sm text-destructive">
           {state.error}

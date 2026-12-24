@@ -51,9 +51,22 @@ describe('a read with no internet', () => {
   });
 
   it('online: a failed read is still tried again', async () => {
+    // Only this read fails: the server answers the app's own question (readDeadline.ts).
+    net.mockImplementation(async (url) => {
+      if (url.includes('/rest/v1/band_members')) throw new TypeError('Failed to fetch');
+      return new Response('[]', { status: 200, headers: { 'content-type': 'application/json' } });
+    });
     const { supabase } = await import('../supabase');
     const got = await within(Promise.resolve(supabase.from('band_members').select('band_id')), 10000);
     expect((got as { error: unknown }).error).toBeTruthy();
     expect(reads()).toBe(4);
+  });
+
+  // Dec 24: a Wi-Fi with no internet behind it. The phone says online, nothing answers.
+  it('a Wi-Fi with no internet: over at once, as with no signal', async () => {
+    const { supabase } = await import('../supabase');
+    const got = await within(Promise.resolve(supabase.from('band_members').select('band_id')), 200);
+    expect(got).not.toBe('waiting');
+    expect(reads()).toBe(1);
   });
 });

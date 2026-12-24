@@ -133,7 +133,7 @@ describe('Rehearsal subs hear of a delete and a change (#743 H3)', () => {
     expect(await screen.findByText('Sam Okafor has no account. Tell them the rehearsals are off.')).toBeTruthy();
     expect(onDelete).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: 'Confirm delete' }));
-    expect(onDelete).toHaveBeenCalledWith('series');
+    expect(onDelete).toHaveBeenCalledWith('series', expect.anything());
   });
 
   it('a new time: only the sub the change email did not go to', async () => {
@@ -189,7 +189,7 @@ describe('Deleting a rehearsal or its series (#743 round 2)', () => {
     expect(((await screen.findByRole('button', { name: 'Confirm delete' })) as HTMLButtonElement).disabled).toBe(true);
     page.unmount();
     await act(async () => release({ data: [request('r1', 'd1')], error: null }));
-    await vi.waitFor(() => expect(onDelete).toHaveBeenCalledWith('series'));
+    await vi.waitFor(() => expect(onDelete).toHaveBeenCalledWith('series', expect.anything()));
   });
 });
 

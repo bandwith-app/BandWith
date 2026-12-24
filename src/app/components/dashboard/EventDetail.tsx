@@ -164,6 +164,8 @@ import { useEventStage } from '@/app/components/event/rider/useEventStage';
 import { RiderStageCard } from '@/app/components/event/rider/RiderParts';
 import { RiderStageContent, RiderStageScreen } from '@/app/components/event/rider/RiderStage';
 import { useRailLayout } from '@/lib/deviceRegions';
+import { waitingGigSetlist, withWaitingSongs } from '@/lib/offline/gigSetlistKept';
+import { subscribeToSyncQueue } from '@/lib/offline/syncQueue';
 import { GigSetlistEditor, useGigSetlistDraft } from '@/app/components/event/GigSetlistEditor';
 import { SetlistPreviewCard, SetlistReadOnly, type PreviewSong } from '@/app/components/event/SetlistPreview';
 import { UnsavedChangesBar, UnsavedChangesSheet } from '@/app/components/bw/UnsavedChanges';
@@ -209,7 +211,7 @@ interface EventDetailProps {
    * Delete. On a repeating rehearsal the admin picks: 'date' takes only this
    * date out of the series, 'series' deletes every date (audit 05 #4).
    */
-  onDelete?: (scope?: 'date' | 'series') => void;
+  onDelete?: (scope?: 'date' | 'series', subs?: DeputyRequestContext) => void;
   /**
    * Admins: "Cancel gig" (Dec 20 feedback #75): the gig stays, with its lineup,
    * money and notes; the lineup is told. Undone with onRestoreGig.
@@ -863,14 +865,42 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     return () => window.removeEventListener(SETLIST_ORDER_SAVED, onSaved);
   }, [event.setlistId]);
 
+  // Its setlist changed here with no signal: read again once that is sent (or refused).
+  const setlistWaits = useRef(false);
+  const onEventUpdatedRef = useRef(onEventUpdated);
+  onEventUpdatedRef.current = onEventUpdated;
+  useEffect(() => {
+    if (!event.eventId || isPersonalGig) return;
+    let alive = true;
+    const off = subscribeToSyncQueue(() => {
+      void waitingGigSetlist(event.eventId, event.setlistId).then((waits) => {
+        if (!alive) return;
+        if (setlistWaits.current && !waits) {
+          if (event.setlistId) setSetlistReloadKey((k) => k + 1);
+          else onEventUpdatedRef.current?.();
+        }
+        setlistWaits.current = !!waits;
+      });
+    });
+    return () => {
+      alive = false;
+      off();
+    };
+  }, [event.eventId, event.setlistId, isPersonalGig]);
+
   // Fetch setlist songs
   useEffect(() => {
+    const waiting = async (songs: LiveSong[]) => withWaitingSongs(songs, await waitingGigSetlist(event.eventId, event.setlistId));
+    let cancelled = false;
     if (!event.setlistId || isPersonalGig) {
       setSetlistSongs([]);
       setSetlistError(false);
-      return;
+      // Its first setlist, made with no signal: on this device until it is sent.
+      if (!isPersonalGig) void waiting([]).then((songs) => { if (!cancelled && songs.length > 0) setSetlistSongs(songs); });
+      return () => {
+        cancelled = true;
+      };
     }
-    let cancelled = false;
     // A live reload keeps the songs on screen while it fetches.
     if (setlistReloadKey === 0) setSetlistLoading(true);
     const fetchSetlist = async () => {
@@ -896,10 +926,11 @@ export const EventDetail: React.FC<EventDetailProps> = ({
       let answered = false;
       const showSaved = async () => {
         const pack = await readSaved();
+        const songs = pack ? await waiting(pack.songs) : [];
         // An empty saved setlist waits for the network (no empty flash).
-        if (cancelled || !pack?.songs.length || answered) return;
+        if (cancelled || !pack || !songs.length || answered) return;
         shownFromPack = true;
-        setSetlistSongs(pack.songs);
+        setSetlistSongs(songs);
         setSetlistError(false);
         setSongsFromPack(pack.savedAt);
         setSetlistLoading(false);
@@ -908,8 +939,9 @@ export const EventDetail: React.FC<EventDetailProps> = ({
       const fromPack = async () => {
         if (shownFromPack) return;
         const pack = await readSaved();
+        const songs = await waiting(pack?.songs ?? []);
         if (cancelled) return;
-        setSetlistSongs(pack?.songs ?? []);
+        setSetlistSongs(songs);
         setSetlistError(!pack);
         setSongsFromPack(pack ? pack.savedAt : null);
       };
@@ -927,7 +959,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
         setSongsFromPack(null);
         // An empty or failed query clears the list instead of keeping the
         // songs of the setlist shown before.
-        const songs = rows.map((r: any) => songFromRow(r, t('Unknown Song')));
+        const songs = await waiting(rows.map((r: any) => songFromRow(r, t('Unknown Song'))));
+        if (cancelled) return;
         setSetlistSongs(songs);
         if (currentUserId && event.band_id && event.eventId) {
           // Songs at once; my notes and files, band notes, the key at most
@@ -1596,7 +1629,9 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   const deleteGig = (scope?: 'series') => {
     const ctx = deputyCtx && (scope && isRehearsal ? { ...deputyCtx, series: true } : deputyCtx);
     if (event.eventId && ctx) armTellAfterDelete({ eventId: event.eventId, ctx, subs: emailSubs.current });
-    if (scope) onDelete?.(scope);
+    // The subs are read again when it is sent, if it waits for the signal.
+    if (canTellSubs && ctx) onDelete?.(scope, ctx);
+    else if (scope) onDelete?.(scope);
     else onDelete?.();
   };
   // Dec 20 feedback #74: what goes with it, and who hears of it. A past gig leaves
@@ -1614,7 +1649,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     setSubsTold(0);
     setDeleteCheck('idle');
     // A repeating rehearsal asks which dates first: the subs are read for the series.
-    if (!canTellSubs || repeatingRehearsal || !event.eventId || !event.band_id) return setAsk('delete');
+    if (!canTellSubs || repeatingRehearsal || !event.eventId || !event.band_id || !online) return setAsk('delete');
     // N4: the sheet opens at once and waits for the read; a failed read is said, never "nobody is booked".
     const seq = ++deleteSeq.current;
     setDeleteCheck('loading');
@@ -1637,6 +1672,10 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     if (!canTellSubs || !event.eventId || !event.band_id) {
       setAsk(null);
       return onDelete?.('series');
+    }
+    if (!online) {
+      setAsk(null);
+      return deleteGig('series');
     }
     // R2-8: the sheet stays, busy, while the subs are read.
     const seq = ++deleteSeq.current;
@@ -4362,6 +4401,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                     {t('Try again')}
                   </PillButton>
                 </div>
+              ) : !online && !isQuote ? (
+                [deleteSentence, t('You’re offline: it’s deleted when you’re back online.')].filter(Boolean).join(' ')
               ) : (
                 deleteSentence
               )

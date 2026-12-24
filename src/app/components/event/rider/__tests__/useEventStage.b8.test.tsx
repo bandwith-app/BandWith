@@ -9,6 +9,7 @@
  * - 260: a save over another admin's change writes nothing and offers both;
  *   "Use mine" writes my changes over theirs, keeping theirs elsewhere.
  */
+import { setOfflineQueueUser } from '@/lib/offline/syncQueue';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderHook, waitFor, act } from '@testing-library/react';
 import { asStageData, toStageRow, type StageData } from '@/lib/stagePlot';
@@ -48,6 +49,9 @@ const lineup = [
 const opts = { eventId: 'gig-1', bandId: 'band-1', eventTitle: 'Rooftop Session', lineup, isAdmin: true, units: 'imperial' as const };
 
 beforeEach(() => {
+  // Nothing left waiting by the test before; who is signed in is known.
+  localStorage.clear();
+  setOfflineQueueUser('u-1');
   calls.length = 0;
   vi.clearAllMocks();
   svc.getEventRider.mockResolvedValue({ data: rider, error: null });
@@ -88,7 +92,7 @@ describe('258: share the link of a suggested stage', () => {
     svc.getEventStage.mockResolvedValue({ data: { data: EMPTY, saved: false, updatedAt: null, revision: null, agreedResetAt: null }, error: null });
     svc.saveEventStageChecked.mockImplementation(async () => {
       calls.push('save');
-      return { status: 'failed', error: new Error('offline') };
+      return { status: 'failed', error: Object.assign(new Error('refused'), { code: '42501' }) };
     });
     const { result } = renderHook(() => useEventStage(opts));
     await waitFor(() => expect(svc.getEventStage).toHaveBeenCalled());
@@ -340,7 +344,7 @@ describe('260: a save that landed but whose reply was lost', () => {
     svc.getEventStage.mockResolvedValue(load);
     const next = { ...stored, bandBrings: ['PA', 'Lights'] };
     svc.saveEventStageChecked
-      .mockResolvedValueOnce({ status: 'failed', error: new Error('Failed to fetch') })
+      .mockResolvedValueOnce({ status: 'failed', error: Object.assign(new Error('refused'), { code: '42501' }) })
       .mockResolvedValueOnce(conflictWith(next));
     const { result } = renderHook(() => useEventStage(opts));
     await waitFor(() => expect(result.current.saved).toBe(true));
@@ -373,7 +377,7 @@ describe('260: a lost reply, compared in the form the database keeps', () => {
     const next: StageData = { ...stored, plots: [{ ...PLOT, items }] };
     const kept = asStageData(toStageRow(next));
     svc.saveEventStageChecked
-      .mockResolvedValueOnce({ status: 'failed', error: new Error('Failed to fetch') })
+      .mockResolvedValueOnce({ status: 'failed', error: Object.assign(new Error('refused'), { code: '42501' }) })
       .mockResolvedValueOnce({ status: 'conflict', theirs: kept, revision: 5, by: 'me', byName: 'Leo M.', agreedResetAt: null });
     const { result } = renderHook(() => useEventStage(opts));
     await waitFor(() => expect(result.current.saved).toBe(true));
@@ -428,7 +432,7 @@ describe("260: a suggestion saved or shared while another admin saved the gig's 
     const result = await suggested();
     const shown = result.current.stage!;
     svc.saveEventStageChecked
-      .mockResolvedValueOnce({ status: 'failed', error: new Error('Failed to fetch') })
+      .mockResolvedValueOnce({ status: 'failed', error: Object.assign(new Error('refused'), { code: '42501' }) })
       .mockResolvedValueOnce(conflictWith(asStageData(toStageRow(shown))));
     await act(async () => {
       await result.current.save(shown);
@@ -460,5 +464,32 @@ describe('307: the first read failed, then this screen saves', () => {
     svc.saveEventStageChecked.mockResolvedValue({ status: 'conflict', theirs: stored, revision: 2, by: 'u-2', byName: 'Marta Reyes', agreedResetAt: null });
     await act(async () => void (await result.current.save({ ...stored, mixer: 'X32' })));
     expect([result.current.stageRead, result.current.edited]).toEqual([true, true]);
+  });
+});
+
+describe('offline, Dec 24: a stage saved with no signal', () => {
+  it('stays on this device, is shown as waiting, and is never shared before it is sent', async () => {
+    svc.getEventStage.mockResolvedValue({ data: { data: stored, saved: true, updatedAt: null, revision: 4, agreedResetAt: null }, error: null });
+    svc.saveEventStageChecked.mockResolvedValue({ status: 'failed', error: new Error('Failed to fetch') });
+    const { result } = renderHook(() => useEventStage(opts));
+    await waitFor(() => expect(result.current.saved).toBe(true));
+    let ok: boolean | undefined;
+    await act(async () => {
+      ok = await result.current.save({ ...stored, mixer: 'X32' });
+    });
+    expect(ok).toBe(true);
+    expect(result.current.waiting).toBe(true);
+    expect(result.current.error).toBeNull();
+    expect(result.current.stage?.mixer).toBe('X32');
+    let shared: string | undefined;
+    await act(async () => {
+      shared = await result.current.shareRiderLink();
+    });
+    expect(shared).toBe('failed');
+    expect(svc.riderShareLink).not.toHaveBeenCalled();
+    // Opened again before it is sent: still the version saved here.
+    const again = renderHook(() => useEventStage(opts));
+    await waitFor(() => expect(again.result.current.waiting).toBe(true));
+    expect(again.result.current.stage?.mixer).toBe('X32');
   });
 });

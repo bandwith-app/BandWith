@@ -44,10 +44,13 @@ vi.mock('@/lib/supabase', () => ({
 
 import { GigSetlistEditor, useGigSetlistDraft, type GigSetlistDraft } from '../GigSetlistEditor';
 import { keepUnsavedParts, unsavedParts } from '@/lib/unsavedEventParts';
+import { getPendingMutations, setOfflineQueueUser } from '@/lib/offline/syncQueue';
 
 const picked = [{ id: 'S', title: 'Superstition', artist: 'Stevie Wonder' }];
 
 beforeEach(() => {
+  localStorage.clear();
+  setOfflineQueueUser('u-1');
   svc.createSetlist.mockReset();
   svc.createSetlist.mockResolvedValue({ data: { id: 'sl-new' }, error: null });
   svc.replaceSetlistSongs.mockReset();
@@ -64,7 +67,7 @@ const hook = (onSaved = vi.fn()) => {
 
 describe('A new gig setlist is made once (case 250)', () => {
   it('the link fails three times: one setlist in the library, the songs kept in it, and the link tried again', async () => {
-    svc.link.mockReturnValue({ data: null, error: { message: 'Failed to fetch' } });
+    svc.link.mockReturnValue({ data: null, error: { code: '42501', message: 'permission denied' } });
     const { result, onSaved } = hook();
     for (let i = 0; i < 3; i++) {
       let ok = true;
@@ -86,6 +89,18 @@ describe('A new gig setlist is made once (case 250)', () => {
     expect(svc.createSetlist).toHaveBeenCalledTimes(1);
     expect(onSaved).toHaveBeenCalledWith(expect.any(Array), 'sl-new');
     expect(result.current.linkPending).toBe(false);
+  });
+
+  it('no signal at the link: kept with that one setlist, linked when it is back (offline, case 19)', async () => {
+    svc.link.mockReturnValue({ data: null, error: { message: 'Failed to fetch' } });
+    const { result, onSaved } = hook();
+    await act(async () => {
+      expect(await result.current.save()).toBe(true);
+    });
+    const [made] = svc.createSetlist.mock.calls[0];
+    expect(onSaved).toHaveBeenCalledWith(expect.any(Array), made.id);
+    const [m] = await getPendingMutations();
+    expect(m).toMatchObject({ type: 'update_event', payload: { eventId: 'gig-1', extras: { setlist: { clientId: made.id, songs: [{ song_id: 'S' }] } } } });
   });
 
   it('a link that touched no row is not saved: "Saved, but not linked to the gig yet"', async () => {

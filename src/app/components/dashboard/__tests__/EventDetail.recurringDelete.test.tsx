@@ -125,7 +125,7 @@ describe('Event detail: deleting a repeating rehearsal (audit 05 #4)', () => {
     await openOption('Delete this rehearsal');
     fireEvent.click(screen.getByRole('button', { name: 'Delete the whole series' }));
     // The subs asked are read first (#743).
-    await waitFor(() => expect(onDelete).toHaveBeenCalledWith('series'));
+    await waitFor(() => expect(onDelete).toHaveBeenCalledWith('series', expect.anything()));
   });
 
   it('a one-off rehearsal keeps the single confirm', async () => {
@@ -142,7 +142,7 @@ describe('Event detail: deleting a repeating rehearsal (audit 05 #4)', () => {
     const start = appSource.indexOf('const handleEventDelete = async');
     const body = appSource.slice(start, appSource.indexOf("from('events')\n          .delete()", start));
     expect(body).toMatch(/scope === 'date'[\s\S]*deleteRehearsalDate\(selectedEvent\)[\s\S]*return;/);
-    expect(appSource).toMatch(/onDelete=\{\(scope\) => inItemBand\(selectedEvent\.band_id, "delete this event", \(\) => handleEventDelete\(scope\)\)\}/);
+    expect(appSource).toMatch(/onDelete=\{\(scope, subs\) => inItemBand\(selectedEvent\.band_id, "delete this event", \(\) => handleEventDelete\(scope, subs\)\)\}/);
   });
 });
 

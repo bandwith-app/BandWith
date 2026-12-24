@@ -85,7 +85,8 @@ describe('EventDetail · delete reads the subs first (N4)', () => {
     await waitFor(() => expect(within(ask).getByRole('button', { name: 'Confirm delete' })).toBeTruthy());
     expect(within(ask).queryByText(unread)).toBeNull();
     fireEvent.click(within(ask).getByRole('button', { name: 'Confirm delete' }));
-    expect(onDelete).toHaveBeenCalledWith();
+    expect(onDelete).toHaveBeenCalledTimes(1);
+    expect(onDelete.mock.calls[0][0]).toBeUndefined();
   });
 
   it('a list that stays unreadable never blocks the delete (#743 R2-1)', async () => {
@@ -94,7 +95,8 @@ describe('EventDetail · delete reads the subs first (N4)', () => {
     render(<EventDetail onClose={vi.fn()} isAdmin currentUserId="u-1" event={ev()} onDelete={onDelete} />);
     const ask = await openDelete();
     fireEvent.click(await within(ask).findByRole('button', { name: 'Delete anyway' }));
-    expect(onDelete).toHaveBeenCalledWith();
+    expect(onDelete).toHaveBeenCalledTimes(1);
+    expect(onDelete.mock.calls[0][0]).toBeUndefined();
   });
 
   it('while the subs are being read the delete button is busy (it can not be tapped)', async () => {

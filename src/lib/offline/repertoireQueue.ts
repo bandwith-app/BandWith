@@ -199,6 +199,8 @@ export async function saveSetlistOrQueue(opts: {
   setlistId: string;
   bandId: string;
   name: string;
+  /** From a gig's page: the setlist's own name isn't touched (`name` says which gig, while it waits). */
+  keepName?: true;
   songs: QueuedSetlistSong[];
   /** The setlist as loaded: saved only over it (188). */
   expected?: SetlistState;
@@ -213,7 +215,9 @@ export async function saveSetlistOrQueue(opts: {
   const withThis = (m: OfflineMutation) => {
     const p = m.payload as QueuedSetlist;
     const before = { name: p.name, songs: p.songs.map(({ song_id, set_number }) => ({ song_id, set_number })) };
-    return { ...p, name, songs, mine: [...(p.mine ?? []), before] };
+    const { keepName: _keep, ...rest } = p;
+    // Its name as set in Songs & setlists stays, whoever changes the songs after.
+    return { ...(opts.keepName ? p : { ...rest, name }), songs, mine: [...(p.mine ?? []), before] };
   };
   // A new setlist still waiting: its create carries the songs.
   if (await changeQueuedMutation(isSetlistOp(setlistId, 'create_setlist'), withThis, opts.owner)) return { queued: true };
@@ -224,6 +228,7 @@ export async function saveSetlistOrQueue(opts: {
     bandId: opts.bandId,
     ...(opts.owner ? { owner: opts.owner } : {}),
     name,
+    ...(opts.keepName ? { keepName: opts.keepName } : {}),
     songs,
     ...(opts.expected ? { expected: opts.expected } : {}),
     ...(opts.previousName !== undefined ? { previousName: opts.previousName } : {}),
@@ -242,7 +247,7 @@ export async function saveSetlistOrQueue(opts: {
   if (offlineNow() || songs.some((s) => waitingSongs.has(s.song_id))) return keep(false);
   const sent = songs.map(({ title: _title, ...s }) => s);
   const answer = await beforeCutoff(
-    replaceSetlistSongs(setlistId, sent, { name, ...(opts.expected ? { expected: opts.expected } : {}) }),
+    replaceSetlistSongs(setlistId, sent, { ...(opts.keepName ? {} : { name }), ...(opts.expected ? { expected: opts.expected } : {}) }),
     cutoffAt,
   );
   // Late, it may still land: the queued copy then meets the setlist already so, and counts as saved.
@@ -342,7 +347,7 @@ export interface PendingRepertoire {
   /** New setlists waiting, with their songs. */
   setlists: KeptSetlist[];
   /** Existing setlists saved with no signal: their name and songs as saved here. */
-  saves: Record<string, { name: string; songs: QueuedSetlistSong[] }>;
+  saves: Record<string, { name?: string; songs: QueuedSetlistSong[] }>;
   /** Changes to songs of the band made with no signal, as wanted (withSongEdit). */
   edits: Record<string, QueuedSongEdit>;
   /** Ids shown as "Waiting to send". */
@@ -386,7 +391,7 @@ export async function pendingRepertoire(bandId: string, userId?: string | null):
       out.waiting.add(p.setlistId);
     } else if (m.type === 'save_setlist') {
       const p = m.payload as QueuedSetlist;
-      out.saves[p.setlistId] = { name: p.name, songs: p.songs };
+      out.saves[p.setlistId] = { ...(p.keepName ? {} : { name: p.name }), songs: p.songs };
       out.waiting.add(p.setlistId);
     } else if (m.type === 'edit_song') {
       const p = m.payload as QueuedSongEdit;

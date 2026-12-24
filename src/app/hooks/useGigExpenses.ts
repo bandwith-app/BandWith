@@ -1,7 +1,9 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { deleteTransaction, getGigExpenses, type GigExpense } from '@/lib/services/transactions';
 import { t } from '@/lib/i18n';
 import { keptRead } from '@/lib/offline/keptCopy';
+import { dropAction, waitingAction, waitingActions } from '@/lib/offline/keptActions';
+import { subscribeToSyncQueue } from '@/lib/offline/syncQueue';
 import { useBackOnline } from './useBackOnline';
 
 /**
@@ -44,11 +46,47 @@ export function useGigExpenses(eventId: string | undefined, enabled: boolean) {
   }, [eventId, enabled, reloadKey]);
 
   const reload = useCallback(() => setReloadKey((k) => k + 1), []);
+
+  // Added with no signal: shown with the others until they are sent, then as the server has them.
+  const [waiting, setWaiting] = useState<GigExpense[]>([]);
+  const waited = useRef(0);
+  useEffect(() => {
+    if (!enabled || !eventId) {
+      setWaiting([]);
+      return;
+    }
+    let alive = true;
+    const off = subscribeToSyncQueue(() => {
+      void waitingActions('add_expense').then(async (all) => {
+        const mine = all.filter((x) => x.eventId === eventId).map((x) => ({ ...(x.row as unknown as GigExpense), waiting: true as const }));
+        // Sent: read first, or it would blink off the list.
+        if (mine.length < waited.current) {
+          const { data, error: err } = await getGigExpenses(eventId);
+          if (alive && !err) setExpenses(data);
+        }
+        waited.current = mine.length;
+        if (alive) setWaiting(mine);
+      });
+    });
+    return () => {
+      alive = false;
+      off();
+    };
+  }, [eventId, enabled]);
+  const shown = useMemo(() => {
+    const ids = new Set(waiting.map((x) => x.id));
+    return waiting.length > 0 ? [...expenses.filter((x) => !ids.has(x.id)), ...waiting] : expenses;
+  }, [expenses, waiting]);
   useBackOnline(reload, savedAt !== null || !!error);
 
   const remove = useCallback(async (id: string) => {
     setDeleting(id);
     setDeleteError(null);
+    if (await waitingAction('add_expense', { row: { id } })) {
+      await dropAction('add_expense', { row: { id } });
+      setDeleting(null);
+      return true;
+    }
     const { error: err } = await deleteTransaction(id);
     setDeleting(null);
     if (err) {
@@ -64,5 +102,5 @@ export function useGigExpenses(eventId: string | undefined, enabled: boolean) {
 
   const clearDeleteError = useCallback(() => setDeleteError(null), []);
 
-  return { expenses, savedAt, unread, reload, remove, deleting, error, deleteError, clearDeleteError };
+  return { expenses: shown, savedAt, unread, reload, remove, deleting, error, deleteError, clearDeleteError };
 }

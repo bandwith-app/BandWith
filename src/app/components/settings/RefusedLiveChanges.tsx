@@ -2,13 +2,14 @@ import React, { useEffect, useRef, useState } from 'react';
 import { eventChangeText } from '@/lib/offline/droppedEventChange';
 import { unitText } from '@/lib/eventRowWords';
 import { sendMineAgain } from '@/lib/offline/mineAgain';
+import { sendActionAgain } from '@/lib/offline/keptActions';
 import { queueRefusedAgain } from '@/lib/offline/repertoireQueue';
 import { requestSync } from '@/lib/offline/syncNow';
 import { cn } from '@/app/components/ui/utils';
 import { useT } from '@/lib/i18n';
 import {
   LIVE_REFUSED_EVENT, readRefusedLiveOps, REFUSED_LIMIT, refusedId, refusedKey, removeRefusedLiveOp, restoreRefusedLiveOp,
-  type LiveOp, type RefusedLiveOp,
+  type LiveOp, type RefusedAction, type RefusedLiveOp,
 } from '@/lib/liveOutbox';
 import { getSongTitles } from '@/lib/services/songs';
 import { asSongChart } from '@/lib/ireal';
@@ -23,6 +24,36 @@ function chartText(raw: unknown): string | null {
   const head = [chart.title, chart.key].filter(Boolean).join(' · ');
   const body = chart.sections.map((s) => `${s.label ? `${s.label} ` : ''}| ${chartSectionChords(s).map((bar) => bar.join(' ')).join(' | ')} |`);
   return [head, ...body, chart.link ?? ''].filter(Boolean).join('\n');
+}
+
+/** Done with no signal and not taken by the server (keptActionReplay.ts): what it was, for which gig. */
+export function actionText(op: RefusedAction, t: T): string {
+  const { title } = op;
+  switch (op.what) {
+    case 'delete':
+      return t('Deleting {title}', { title });
+    case 'cancel':
+      return t('Cancelling {title}', { title });
+    case 'expense':
+      return `${op.words ?? t('Expense')} · ${title}`;
+    case 'stage':
+      return t('Stage & inputs of {title}', { title });
+  }
+}
+
+/** Why it is asked again: someone changed the same gig meanwhile. */
+export function actionWhy(op: RefusedLiveOp, t: T): string | null {
+  if (op.kind !== 'action' || op.reason !== 'changed') return null;
+  if (op.what === 'delete') return t('Someone changed it meanwhile, so it wasn’t deleted. Check it, then decide.');
+  if (op.what === 'cancel') return t('Someone changed it meanwhile, so it wasn’t cancelled. Check it, then decide.');
+  return t('Someone else changed this stage too. Open the gig’s stage to pick what to keep.');
+}
+
+/** The button that sends it again; none for a stage changed on both sides (picked on the gig's page). */
+export function actionAgain(op: RefusedLiveOp, t: T): string | null {
+  if (op.kind !== 'action') return null;
+  if (op.reason !== 'changed') return t('Try again');
+  return op.what === 'delete' ? t('Delete anyway') : op.what === 'cancel' ? t('Cancel it anyway') : null;
 }
 
 /** What the person wrote or did, in words they can copy. `titles`: song id → title, for an order. */
@@ -41,6 +72,8 @@ export function refusedText(op: LiveOp | RefusedLiveOp, t: T, titles: Record<str
     }
     case 'eventChange':
       return eventChangeText(op, t);
+    case 'action':
+      return actionText(op, t);
     case 'repertoire':
       // A song or setlist made with no signal (317): its own words.
       return op.words;
@@ -158,6 +191,13 @@ export const RefusedLiveChanges: React.FC<{ userId?: string | null }> = ({ userI
     await sendMineAgain(userId, op).catch(() => setNotSent(refusedId(op)));
     sending.current = false;
   };
+  const again = async (op: RefusedLiveOp) => {
+    if (sending.current || !userId) return;
+    sending.current = true;
+    setNotSent(null);
+    await sendActionAgain(userId, op).catch(() => setNotSent(refusedId(op)));
+    sending.current = false;
+  };
   // A song's field a bandmate changed too (Dec 23): mine goes again, over theirs.
   const songMine = async (op: RefusedLiveOp) => {
     if (sending.current || op.kind !== 'repertoire' || !userId) return;
@@ -225,6 +265,7 @@ export const RefusedLiveChanges: React.FC<{ userId?: string | null }> = ({ userI
               {op.kind === 'eventChange' && op.reason === 'changed' && !op.clash && (
                 <span className="bw-body-sm text-muted-foreground">{t('Someone else changed the fees of this gig meanwhile, so yours weren’t saved.')}</span>
               )}
+              {actionWhy(op, t) && <span className="bw-body-sm text-muted-foreground">{actionWhy(op, t)}</span>}
               {op.kind === 'eventChange' && op.reason === 'cancelled' && (
                 <span className="bw-body-sm text-muted-foreground">{t('This event was cancelled meanwhile, so your changes weren’t saved.')}</span>
               )}
@@ -235,6 +276,11 @@ export const RefusedLiveChanges: React.FC<{ userId?: string | null }> = ({ userI
                 {pick && (
                   <button type="button" className={pill} aria-label={`${t('Use mine')}: ${short}`} onClick={() => void (songClash ? songMine(op) : keepMine(op))}>
                     {t('Use mine')}
+                  </button>
+                )}
+                {actionAgain(op, t) && (
+                  <button type="button" className={pill} aria-label={`${actionAgain(op, t)}: ${short}`} onClick={() => void again(op)}>
+                    {actionAgain(op, t)}
                   </button>
                 )}
                 <button type="button" className={pill} aria-label={pick ? `${t('Keep theirs')}: ${short}` : t('Remove change: {change}', { change: short })} onClick={() => remove(op, i)}>

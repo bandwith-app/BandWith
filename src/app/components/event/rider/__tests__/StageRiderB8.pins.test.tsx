@@ -2,6 +2,7 @@
 // screen: each editor saves over what it opened with, a failed "Use mine" says
 // so in its sheet, and "Layout deleted" goes once the layout is back.
 import React from 'react';
+import { setOfflineQueueUser } from '@/lib/offline/syncQueue';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, within, waitFor, act } from '@testing-library/react';
 import { useEventStage } from '../useEventStage';
@@ -30,6 +31,9 @@ const marta = (patch: object) => {
 };
 
 beforeEach(() => {
+  // Nothing left waiting by the test before; who is signed in is known.
+  localStorage.clear();
+  setOfflineQueueUser('u-1');
   offline = false;
   lose = false;
   hold = null;
@@ -41,14 +45,15 @@ beforeEach(() => {
     const q: any = { select: () => q, eq: () => q, maybeSingle: async () => ({ data: { ...db }, error: null }) };
     return q;
   });
+  // An error the server answers with. With no answer at all the save waits on the device (useEventStage.b8, keptActions).
   svc.rpc.mockImplementation(async (fn: string, args: any) => {
     if (fn !== 'bw_save_event_stage') return { data: null, error: null };
-    if (offline) return { data: null, error: { message: 'Failed to fetch' } };
+    if (offline) return { data: null, error: { message: 'refused', code: 'P0001' } };
     if (args.p_expected !== db.revision) return { data: { saved: false, stage: db, by: db.updated_by, by_name: 'Marta R' }, error: null };
     db = { ...db, ...args.p_stage, revision: db.revision + 1, updated_by: 'me' };
     if (lose) {
       lose = false;
-      return { data: null, error: { message: 'Failed to fetch' } };
+      return { data: null, error: { message: 'refused', code: 'P0001' } };
     }
     const reply = { data: { saved: true, revision: db.revision, stage: db }, error: null };
     await hold;

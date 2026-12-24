@@ -30,6 +30,8 @@ import { useSystemBack } from '@/lib/backStack';
 import { useFocusTrap } from '@/lib/focusTrap';
 import { useT, intlLocale } from '@/lib/i18n';
 import { UserError } from '@/lib/userError';
+import { beforeCutoff, SEND_CUTOFF_MS } from '@/lib/offline/cutoff';
+import { isKeepable } from '@/lib/offline/keptActions';
 import { useOnline } from '@/lib/offline/useOnline';
 import { pendingRsvps } from '@/lib/offline/rsvpQueue';
 import { residencyOfflineRefusal } from '@/lib/residency';
@@ -46,9 +48,10 @@ export interface EventRSVPSheetProps {
    * GOING. The optional note is also saved by the sheet itself (event_members.notes).
    * `shown`: the day and time the sheet showed, the ones the answer is for (H12).
    */
-  onAccept: (note?: string, shown?: InviteWhen) => Promise<void>;
+  /** `keep`: the note found no signal, so the answer waits on this phone with it and both go together. */
+  onAccept: (note?: string, shown?: InviteWhen, keep?: boolean) => Promise<void>;
   /** CAN'T MAKE IT. */
-  onDecline: (note?: string, shown?: InviteWhen) => Promise<void>;
+  onDecline: (note?: string, shown?: InviteWhen, keep?: boolean) => Promise<void>;
   /**
    * Optional single handler for both answers (GOING / CAN'T MAKE IT). When
    * given it is used instead of onAccept / onDecline. Maybe is no longer offered.
@@ -328,14 +331,14 @@ export const EventRSVPSheet: React.FC<EventRSVPSheetProps> = ({
     : '';
 
   /** Writes the note on the member's own row. */
-  const saveOwnRow = async (patch: Record<string, unknown>): Promise<string | null> => {
+  const saveOwnRow = async (patch: Record<string, unknown>): Promise<string | null | 'no signal'> => {
     if (!eventId || !currentUserId) return t('Could not find your invitation for this event.');
-    const { data: rows, error: upErr } = await supabase
-      .from('event_members')
-      .update(patch)
-      .eq('event_id', eventId)
-      .eq('user_id', currentUserId)
-      .select('id');
+    const answer = await beforeCutoff(
+      Promise.resolve(supabase.from('event_members').update(patch).eq('event_id', eventId).eq('user_id', currentUserId).select('id')),
+      Date.now() + SEND_CUTOFF_MS,
+    ).catch((error: unknown) => ({ done: true as const, value: { data: null, error } }));
+    if (!answer.done || (answer.value.error && isKeepable(answer.value.error))) return 'no signal';
+    const { data: rows, error: upErr } = answer.value;
     // Never the raw server text (offline, permissions): a sentence the user can act on.
     if (upErr) return t('Check your connection and try again.');
     if (!rows || rows.length === 0) return t('Could not find your invitation for this event.');
@@ -352,12 +355,19 @@ export const EventRSVPSheet: React.FC<EventRSVPSheetProps> = ({
     setIsSubmitting(true);
     setError(null);
     const trimmed = note.trim();
+    let keep = false;
     try {
       // Save the note first: the parent closes the sheet once it has the answer.
       // Offline the answer waits on the phone (C-14) and the note waits with it (case 116).
       if (trimmed && online) {
         const err = await saveOwnRow({ notes: trimmed });
-        if (err) {
+        // A residency's answer is never kept for later: its note doesn't either.
+        keep = err === 'no signal' && !residencyOfflineRefusal(notification.data) && when.source === 'event' && !onRespond;
+        if (err === 'no signal' && !keep) {
+          setError(t('Your note was not saved: {error}', { error: t('Check your connection and try again.') }));
+          return;
+        }
+        if (err && !keep) {
           setError(t('Your note was not saved: {error}', { error: err }));
           return;
         }
@@ -438,8 +448,8 @@ export const EventRSVPSheet: React.FC<EventRSVPSheetProps> = ({
         return;
       }
       if (onRespond) await onRespond(choice, trimmed || undefined, at);
-      else if (choice === 'confirmed') await onAccept(trimmed || undefined, at);
-      else await onDecline(trimmed || undefined, at);
+      else if (choice === 'confirmed') await onAccept(trimmed || undefined, at, ...(keep ? [true] : []));
+      else await onDecline(trimmed || undefined, at, ...(keep ? [true] : []));
     } catch (err: any) {
       console.error('RSVP action error:', err);
       // Only words written for people (188, 316): anything else is the server's own.

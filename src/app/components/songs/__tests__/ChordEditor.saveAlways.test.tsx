@@ -41,7 +41,7 @@ vi.mock('@/lib/supabase', () => ({
     }),
     rpc: async (fn: string, args: { p_lyrics: string; p_expected: string | null }) => {
       if (fn !== 'bw_save_song_lyrics') return { data: null, error: { code: 'PGRST202', message: 'Could not find the function' } };
-      if (server.fail) return { data: null, error: { message: 'Failed to fetch' } };
+      if (server.fail) return { data: null, error: { code: '42501', message: 'permission denied' } };
       if (server.lyrics !== args.p_expected) return { data: { saved: false, lyrics: server.lyrics }, error: null };
       server.lyrics = args.p_lyrics;
       return { data: { saved: true, lyrics: args.p_lyrics }, error: null };

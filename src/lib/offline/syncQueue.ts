@@ -10,6 +10,7 @@ import { extrasOf, mergeExtras, remainingExtras, lineupDiff, replayEventExtras, 
 import * as eventsService from '@/lib/services/events';
 import { afterGivenUp, FEE_COLUMNS, sendFeeSave, splitFeePatch, type FeeSave, type WaitingFees } from '@/lib/services/eventFees';
 import { clashedEventChange, eventTitleOf, isEventMutation, refusedEventChange, refusedReason } from './droppedEventChange';
+import { actionKey, CHANGED_SINCE, isKeptAction, refusedAction, replayDelete, replayKeptAction, type KeptActionType, type KeptOutcome } from './keptActionReplay';
 import { sameUnit, settleClash, type EventRow, type RowEdit } from '@/lib/eventRowChange';
 import { saveEventRow } from '@/lib/services/eventRowSave';
 import { EVENT_CANCELLED, isCancelledNow } from '@/lib/services/cancelledMeanwhile';
@@ -51,8 +52,9 @@ export interface OfflineMutation {
    * repertoireReplay.ts), with ids made on the phone.
    * edit_song: changes to a song of the band made with no signal (songEditReplay.ts).
    * pack_gear: an item of a gig's gear ticked or unticked with no signal (310, useGigPacked.ts).
+   * poll_vote, add_expense, cancel_gig, save_stage: done with no signal (keptActionReplay.ts).
    */
-  type: 'create_event' | 'update_event' | 'delete_event' | 'rsvp' | 'create_song' | 'create_setlist' | 'save_setlist' | 'edit_song' | 'pack_gear';
+  type: 'create_event' | 'update_event' | 'delete_event' | 'rsvp' | 'create_song' | 'create_setlist' | 'save_setlist' | 'edit_song' | 'pack_gear' | KeptActionType;
   timestamp: number;
   payload: any;
   retryCount: number;
@@ -77,7 +79,7 @@ export interface DroppedMutation {
    */
   reason: 'max_retries' | 'orphaned' | 'refused';
   /** Refused because someone else changed the gig's fees meanwhile (282), cancelled it while it was being edited, or changed the same of its own fields (`row`: only those were refused). */
-  changed?: 'fee' | 'cancelled' | 'row';
+  changed?: 'fee' | 'cancelled' | 'row' | 'since';
   /** Filed in the not-saved list by the pass itself (a song or setlist, 317; a gig or rehearsal change). */
   kept?: boolean;
   /** `row`: the event's name as the server has it. */
@@ -282,6 +284,8 @@ export const setOfflineQueueUser = (userId: string | null): void => {
 };
 
 let authBound = false;
+/** Nobody will say who is signed in: not waited for. */
+let authSilent = false;
 const ensureAuthBinding = () => {
   if (authBound) return;
   authBound = true;
@@ -293,13 +297,14 @@ const ensureAuthBinding = () => {
       setOfflineQueueUser(session?.user?.id ?? null);
     });
   } catch (err) {
+    authSilent = true;
     console.warn('[SyncQueue] Could not subscribe to auth changes:', err);
   }
 };
 
 const resolveUser = async (): Promise<string | null> => {
   ensureAuthBinding();
-  if (!userResolved) {
+  if (!userResolved && !authSilent) {
     await Promise.race([
       userReady,
       new Promise<void>((resolve) => setTimeout(resolve, USER_RESOLVE_TIMEOUT_MS)),
@@ -546,6 +551,9 @@ export const enqueueMutation = async (
     }
     // An item ticked, then unticked: only how it is now is sent.
     if (type === 'pack_gear') current = current.filter((m) => !(m.type === type && m.payload?.gigId === payload.gigId && m.payload?.itemId === payload.itemId));
+    // Done again before it was sent: only the last one goes.
+    const again = actionKey(type, payload);
+    if (again) current = current.filter((m) => actionKey(m.type, m.payload) !== again);
     // A form opened on a gig made offline, sent since: kept with its real id (the map of the two is
     // lost when the app closes).
     const waiting = new Set(current.filter((m) => m.type === 'create_event').flatMap(tempIdsOf));
@@ -852,6 +860,9 @@ const extrasOnlyMutation = (from: OfflineMutation, left: ExtrasLeft): OfflineMut
   retryCount: 0,
 });
 
+/** Cancelled, deleted as it was seen, an expense, a stage: "Not saved" keeps the whole of it, to send again. */
+const isAction = (m: OfflineMutation): boolean => isKeptAction(m.type) || (m.type === 'delete_event' && !!m.payload?.asSeen);
+
 const resolveEventId = (eventId: any): { id: any; orphaned: boolean } => {
   if (!isTempId(eventId)) return { id: eventId, orphaned: false };
   const real = tempIdMap.get(eventId);
@@ -914,11 +925,32 @@ const sendRow = async (mutation: OfflineMutation, eventId: string, owner: string
   return { ok: false, error: new Error('The event keeps changing') };
 };
 
+/** Sent with keptActionReplay: with no answer it waits; anything else the server says is its answer. */
+const sendKept = async (send: () => Promise<KeptOutcome>): Promise<ExecOutcome> => {
+  let error: unknown;
+  try {
+    const out = await send();
+    if (out.ok) return { ok: true };
+    if (out.refused) return { ok: false, error: out.error, refused: true };
+    error = out.error;
+  } catch (err) {
+    error = err;
+  }
+  const refused = !!(error as { refused?: unknown } | null)?.refused || !isTransientSyncError(error);
+  return { ok: false, error, ...(refused ? { refused } : {}) };
+};
+
 /** `made`: a band gig's create as it is stored, when edits made while it waited are folded into `mutation`. */
 const executeMutation = async (mutation: OfflineMutation, owner: string | null = null, clashed: DroppedMutation[] = [], made?: OfflineMutation): Promise<ExecOutcome> => {
   if (isRepertoireMutation(mutation.type)) {
     const out = await replayRepertoire(mutation.type, mutation.payload, owner);
     return out.ok ? { ok: true } : { ok: false, error: out.error, ...(out.refused ? { refused: true } : {}) };
+  }
+  if (isKeptAction(mutation.type)) {
+    const { type, payload } = mutation;
+    const target = resolveEventId(payload?.eventId);
+    if (target.orphaned) return { ok: false, orphaned: true, error: new Error(`Offline event ${payload?.eventId} no longer pending`) };
+    return sendKept(() => replayKeptAction(type, payload?.eventId ? { ...payload, eventId: target.id } : payload));
   }
   if (mutation.type === 'pack_gear') {
     // Refused: off the lineup since, or the gig or the item is gone.
@@ -1198,6 +1230,7 @@ const executeMutation = async (mutation: OfflineMutation, owner: string | null =
     if (target.orphaned) {
       return { ok: false, orphaned: true, error: new Error(`Offline event ${mutation.payload?.eventId} no longer pending`) };
     }
+    if (mutation.payload?.asSeen) return sendKept(() => replayDelete({ ...mutation.payload, eventId: target.id }));
     const { error } = await eventsService.deleteEvent(target.id);
     return error ? { ok: false, error } : { ok: true };
   }
@@ -1489,8 +1522,13 @@ export const processSyncQueue = async (
      * A gig or rehearsal change refused or given up: kept in "Not saved" here, whoever runs the pass
      * (final audit M1: the sign-out's, "Send now"'s and "Try again"'s were in no list).
      */
-    const fileChange = (d: DroppedMutation): boolean =>
-      keepRefused(userId, { ...refusedEventChange(d, t, eventTitleOf), entry: d.mutation.id }, 'refused', refusedReason(d));
+    const fileChange = (d: DroppedMutation): boolean => {
+      const action = isAction(d.mutation) ? refusedAction(d.mutation, eventTitleOf) : null;
+      if (action) return keepRefused(userId, action, 'refused', d.changed ? 'changed' : undefined);
+      return keepRefused(userId, { ...refusedEventChange(d, t, eventTitleOf), entry: d.mutation.id }, 'refused', refusedReason(d));
+    };
+    /** Goes to "Not saved" when it is refused. */
+    const filed = (m: OfflineMutation): boolean => isEventMutation(m.type) || (isKeptAction(m.type) && m.type !== 'poll_vote');
     /** Creates refused, and not on the server: their edits go in them again, one of them may be what makes them pass. */
     const notThere = new Set<string>();
     /** Gigs that were on the server, or are now, with edits still to go: the edits, then what goes with the gig. */
@@ -1553,7 +1591,7 @@ export const processSyncQueue = async (
         const needs = ((mutation.payload as QueuedSetlist)?.songs ?? []).some((x) => songsWaiting.has(x.song_id) && !gone.has(x.song_id));
         if (needs) continue;
       }
-      if (target && (feeQueued(mutation) ? feesPending.has(target) : extrasPending.has(target) || (mutation.type === 'update_event' && rowsPending.has(target)))) {
+      if (target && (feeQueued(mutation) ? feesPending.has(target) : extrasPending.has(target) || (['update_event', 'cancel_gig', 'delete_event'].includes(mutation.type) && rowsPending.has(target)))) {
         if (carriesFees(mutation)) feesPending.add(target);
         continue;
       }
@@ -1671,7 +1709,7 @@ export const processSyncQueue = async (
           continue;
         }
         const code = errorCode(outcome.error);
-        const changed = code === EVENT_CANCELLED ? 'cancelled' as const : code === FEE_CHANGED && !mutation.payload?.feeSave?.afterGivenUp ? 'fee' as const : null;
+        const changed = code === CHANGED_SINCE ? 'since' as const : code === EVENT_CANCELLED ? 'cancelled' as const : code === FEE_CHANGED && !mutation.payload?.feeSave?.afterGivenUp ? 'fee' as const : null;
         // Cancelled before the retry of its lineup: only the lineup is refused, the setlist and the
         // to-dos left with it stay to send.
         const left = mutation.payload?.extrasOnly && changed === 'cancelled' ? extrasOf(mutation.payload) : undefined;
@@ -1680,7 +1718,7 @@ export const processSyncQueue = async (
         const rest = Object.keys(kept).length > 0 ? kept : null;
         const gone: OfflineMutation = rest ? { ...mutation, id: `${mutation.id}_lineup`, payload: left ? { ...mutation.payload, extras: part(true) } : withoutNotice(mutation).payload } : mutation;
         const dropped: DroppedMutation = { mutation: gone, error: message, reason: outcome.refused ? 'refused' : 'orphaned', ...(changed ? { changed } : {}), ...(repertoire ? { kept: true } : {}) };
-        if (isEventMutation(mutation.type)) {
+        if (filed(mutation)) {
           if (!fileChange(dropped)) {
             waitForRoom(mutation, target);
             // No room in "Not saved": it waits, with what was typed (as a song or a setlist does).
@@ -1747,7 +1785,7 @@ export const processSyncQueue = async (
         }
         const untold = untoldOf(retried);
         const dropped: DroppedMutation = { mutation: untold.removal ? { ...withoutNotice(retried), id: `${retried.id}_edit` } : retried, error: message, reason: 'max_retries', ...(repertoire ? { kept: true } : {}) };
-        if (isEventMutation(retried.type)) {
+        if (filed(retried)) {
           if (!fileChange(dropped)) {
             waitForRoom(mutation, target);
             updated.set(mutation.id, { ...retried, retryCount: mutation.retryCount || 0, lastError: 'BW_REFUSED_FULL' });

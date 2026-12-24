@@ -188,7 +188,8 @@ export async function saveEventStageChecked(
       const old = await saveEventStage(eventId, bandId, stage);
       return old.error ? { status: 'failed', error: old.error } : { status: 'saved', revision: null };
     }
-    return { status: 'failed', error: new Error(error.message) };
+    // Its code too: with no answer from the server the change waits on the device.
+    return { status: 'failed', error: Object.assign(new Error(error.message), { code: error.code }) };
   }
   const res = (data ?? null) as { saved?: boolean; revision?: unknown; stage?: Record<string, unknown>; by?: string | null; by_name?: string | null } | null;
   if (!res || typeof res !== 'object') return { status: 'failed', error: new Error(t("This change wasn't saved: only band admins can edit the rider & stage.")) };

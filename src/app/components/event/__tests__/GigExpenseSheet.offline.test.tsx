@@ -1,32 +1,65 @@
 /**
- * Audit 12-15 C-15: an expense can't wait in the offline queue. Offline, the
- * sheet said so only after Save ("not saved, check your connection"). Now the
- * button is off and the line says why before the tap.
+ * Case 18 (offline, Dec 24): a new expense written with no signal waits on this
+ * phone and is sent by itself, once. (Before, audit 12-15 C-15: the button was off.)
+ * One already on the server still needs internet to be changed.
  */
-import { describe, it, expect, vi, afterEach } from 'vitest';
-import { render, screen, fireEvent, act } from '@testing-library/react';
+import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
+import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react';
 
-const addGigExpense = vi.fn(async (_row: Record<string, unknown>) => ({ error: null }));
-vi.mock('@/lib/services/transactions', () => ({ addGigExpense: (row: Record<string, unknown>) => addGigExpense(row) }));
+const addGigExpense = vi.fn(async (_row: Record<string, unknown>): Promise<{ error: unknown }> => ({ error: null }));
+vi.mock('@/lib/services/transactions', () => ({ addGigExpense: (row: Record<string, unknown>) => addGigExpense(row), updateTransaction: async () => ({ error: null }) }));
+vi.mock('@/lib/haptics', () => ({ haptic: { tap: vi.fn(), medium: vi.fn(), confirm: vi.fn(), delete: vi.fn(), selection: vi.fn() } }));
 
 import { GigExpenseSheet } from '../GigExpenseSheet';
 import { reportNetworkStatus } from '@/lib/offline/networkState';
+import { getPendingMutations, setOfflineQueueUser } from '@/lib/offline/syncQueue';
 
 const money = (n: number) => `$${n.toFixed(2)}`;
-afterEach(() => reportNetworkStatus(true));
+const show = (onClose = vi.fn()) => {
+  render(<GigExpenseSheet open onClose={onClose} onSaved={() => {}} bandId="b1" eventId="e1" date="2026-07-04" fee={3600} unit="mi" formatMoney={money} />);
+  fireEvent.click(screen.getByRole('button', { name: 'Parking & tolls' }));
+  fireEvent.change(screen.getByLabelText('Amount'), { target: { value: '40' } });
+  return onClose;
+};
+const add = () => fireEvent.click(screen.getByRole('button', { name: 'Add $40.00' }));
+
+beforeEach(() => {
+  localStorage.clear();
+  setOfflineQueueUser('u-1');
+  addGigExpense.mockClear();
+});
+afterEach(() => {
+  cleanup();
+  reportNetworkStatus(true);
+});
 
 describe('adding a gig expense offline', () => {
-  it('says it needs internet and keeps the button off; back online it works', () => {
+  it('no signal: kept on this phone with its own id, and the sheet closes', async () => {
     reportNetworkStatus(false);
-    render(<GigExpenseSheet open onClose={() => {}} onSaved={() => {}} bandId="b1" eventId="e1" date="2026-07-04" fee={3600} unit="mi" formatMoney={money} />);
-    fireEvent.change(screen.getByLabelText('Miles'), { target: { value: '120' } });
-    expect(screen.getByText('Needs internet: you’re offline.')).toBeTruthy();
-    const add = screen.getByRole('button', { name: 'Add $91.20' }) as HTMLButtonElement;
-    expect(add.disabled).toBe(true);
-    fireEvent.click(add);
+    const onClose = show();
+    add();
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
     expect(addGigExpense).not.toHaveBeenCalled();
-    act(() => reportNetworkStatus(true));
-    expect(screen.queryByText('Needs internet: you’re offline.')).toBeNull();
-    expect((screen.getByRole('button', { name: 'Add $91.20' }) as HTMLButtonElement).disabled).toBe(false);
+    const [m, ...more] = await getPendingMutations();
+    expect(more).toEqual([]);
+    expect(m).toMatchObject({ type: 'add_expense', payload: { eventId: 'e1', row: { id: expect.any(String), amount: expect.anything() } } });
+  });
+
+  it('online with no answer from the server: kept with the very id that was sent', async () => {
+    addGigExpense.mockResolvedValueOnce({ error: { message: 'Failed to fetch' } });
+    const onClose = show();
+    add();
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    const [m] = await getPendingMutations();
+    expect(m.payload.row.id).toBe(addGigExpense.mock.calls[0][0].id);
+  });
+
+  it('refused by the server: nothing is kept', async () => {
+    addGigExpense.mockResolvedValueOnce({ error: { code: '42501', message: 'permission denied' } });
+    const onClose = show();
+    add();
+    await screen.findByRole('alert');
+    expect(onClose).not.toHaveBeenCalled();
+    expect(await getPendingMutations()).toEqual([]);
   });
 });

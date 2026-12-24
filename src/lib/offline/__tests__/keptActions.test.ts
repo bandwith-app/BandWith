@@ -1,0 +1,196 @@
+/**
+ * What is done with no signal is kept and sent once (offline, Dec 24, cases 15-19): a new expense, a
+ * gig cancelled or deleted, its stage, votes on rehearsal dates. Sent twice it counts once; changed by
+ * someone else meanwhile, nothing is written over it.
+ */
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+const srv = vi.hoisted(() => ({
+  gig: null as Record<string, unknown> | null,
+  readError: null as unknown,
+  poll: { status: 'polling' } as { status: string } | null,
+  ledger: new Map<string, Record<string, unknown>>(),
+  stage: { data: null as unknown, revision: 0 },
+  deleted: vi.fn(),
+  cancelled: vi.fn(),
+  vote: vi.fn(async () => ({ error: null as unknown })),
+  none: vi.fn(async () => ({ error: null })),
+  clear: vi.fn(async () => ({ error: null })),
+}));
+vi.mock('@/lib/supabase', () => ({
+  isDemoMode: false,
+  getSafeUser: async () => ({ data: { user: { id: 'u-1' } } }),
+  supabase: {
+    auth: { onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }), getSession: async () => ({ data: { session: { user: { id: 'u-1' } } } }) },
+    from: (table: string) => ({
+      select: () => ({
+        eq: () => ({ maybeSingle: async () => ({ data: srv.readError ? null : structuredClone(table === 'events' ? srv.gig : srv.poll), error: srv.readError }) }),
+      }),
+    }),
+  },
+}));
+vi.mock('@/lib/services/eventDelete', () => ({ deleteBandEvent: async (p: unknown) => { srv.deleted(p); srv.gig = null; } }));
+vi.mock('@/lib/services/gigStatus', () => ({
+  changeGigStatus: async () => {
+    srv.cancelled();
+    srv.gig = { ...srv.gig, status: 'cancelled' };
+    return 'done';
+  },
+}));
+vi.mock('@/lib/services/rehearsalPolls', () => ({ setPollVote: srv.vote, markPollUnavailable: srv.none, clearPollUnavailable: srv.clear }));
+vi.mock('@/lib/services/transactions', () => ({
+  addGigExpense: async (row: { id: string }) => {
+    if (srv.ledger.has(row.id)) return { error: null, already: true };
+    srv.ledger.set(row.id, row);
+    return { error: null };
+  },
+  updateTransaction: async (id: string, values: object) => {
+    srv.ledger.set(id, { ...srv.ledger.get(id), ...values });
+    return { error: null };
+  },
+}));
+vi.mock('@/lib/services/eventStage', () => ({
+  saveEventStageChecked: async (_e: string, _b: string, next: unknown, expected: number | null) => {
+    if ((expected ?? 0) !== srv.stage.revision) return { status: 'conflict', theirs: srv.stage.data, revision: srv.stage.revision };
+    srv.stage = { data: next, revision: srv.stage.revision + 1 };
+    return { status: 'saved', revision: srv.stage.revision };
+  },
+}));
+
+import { replayDelete, replayKeptAction, refusedAction, actionKey, CHANGED_SINCE } from '../keptActionReplay';
+import { dropAction, sendOrKeep, waitingAction, openedForOff } from '../keptActions';
+import { enqueueMutation, getPendingMutations, setOfflineQueueUser } from '../syncQueue';
+import { reportNetworkStatus } from '../networkState';
+import { EMPTY_STAGE } from '@/lib/stagePlot';
+
+const GIG = { id: 'g1', status: 'confirmed', title: 'Rooftop, Hoboken', event_date: '2026-12-31', start_time: '20:00', venue_name: 'Pier A', venue_address: null, end_time: null, load_in_time: null, soundcheck_time: null, notes: null };
+const opened = { title: 'Rooftop, Hoboken', event_date: '2026-12-31', start_time: '20:00', venue_name: 'Pier A' };
+const no = { code: '42501', message: 'permission denied' };
+const lost = { message: 'TypeError: Failed to fetch', code: '' };
+
+beforeEach(() => {
+  localStorage.clear();
+  setOfflineQueueUser('u-1');
+  reportNetworkStatus(true);
+  srv.gig = { ...GIG };
+  srv.readError = null;
+  srv.poll = { status: 'polling' };
+  srv.ledger.clear();
+  srv.stage = { data: null, revision: 0 };
+  vi.clearAllMocks();
+});
+
+describe('sent now, or kept', () => {
+  const p = { eventId: 'g1', row: { id: 'x1', amount: 40 }, words: 'Parking: $40' };
+  it('sent: nothing is kept', async () => {
+    expect(await sendOrKeep('add_expense', p, async () => 'ok')).toEqual({ sent: 'ok' });
+    expect(await getPendingMutations()).toEqual([]);
+  });
+  it('refused by the server: said, never taken as sent, never kept', async () => {
+    await expect(sendOrKeep('add_expense', p, async () => { throw no; })).rejects.toBe(no);
+    expect(await getPendingMutations()).toEqual([]);
+  });
+  it('no signal, or a request that is lost: kept', async () => {
+    reportNetworkStatus(false);
+    const send = vi.fn();
+    expect(await sendOrKeep('add_expense', p, send)).toEqual({ kept: true });
+    expect(send).not.toHaveBeenCalled();
+    await dropAction('add_expense', p);
+    reportNetworkStatus(true);
+    expect(await sendOrKeep('add_expense', p, async () => { throw lost; })).toEqual({ kept: true });
+    expect(await waitingAction('add_expense', p)).toMatchObject(p);
+  });
+  it('no answer in four seconds: kept', async () => {
+    vi.useFakeTimers();
+    const out = sendOrKeep('add_expense', p, () => new Promise(() => {}));
+    await vi.advanceTimersByTimeAsync(4100);
+    vi.useRealTimers();
+    expect(await out).toEqual({ kept: true });
+  });
+  it('the same thing again while it waits: one entry, with the newer values, never sent around it', async () => {
+    await enqueueMutation('add_expense', p, undefined, { owner: 'u-1' });
+    const send = vi.fn();
+    expect(await sendOrKeep('add_expense', { ...p, row: { id: 'x1', amount: 45 }, edited: true }, send)).toEqual({ kept: true });
+    expect(send).not.toHaveBeenCalled();
+    const queue = await getPendingMutations();
+    expect(queue.filter((m) => m.type === 'add_expense').map((m) => m.payload.row.amount)).toEqual([45]);
+  });
+  it('two gigs, two expenses: each its own', () => {
+    expect(actionKey('cancel_gig', { eventId: 'a' })).not.toBe(actionKey('cancel_gig', { eventId: 'b' }));
+    expect(actionKey('update_event', { eventId: 'a' })).toBeNull();
+  });
+  it('my own edits that still wait are not somebody else’s change', async () => {
+    await enqueueMutation('update_event', { eventId: 'g1', updates: { venue_name: 'Pier B' } }, undefined, { owner: 'u-1' });
+    const seen = await openedForOff('g1', opened);
+    expect(seen).not.toHaveProperty('venue_name');
+    expect(seen).toMatchObject({ event_date: '2026-12-31' });
+  });
+});
+
+describe('sent later', () => {
+  it('a gig deleted: once, and a second send finds it gone', async () => {
+    const p = { eventId: 'g1', opened, asSeen: true as const };
+    expect(await replayDelete(p)).toEqual({ ok: true });
+    expect(await replayDelete(p)).toEqual({ ok: true });
+    expect(srv.deleted).toHaveBeenCalledTimes(1);
+  });
+  it('moved by someone else since: neither deleted nor cancelled, asked again', async () => {
+    srv.gig = { ...GIG, event_date: '2027-01-02' };
+    await expect(replayDelete({ eventId: 'g1', opened, asSeen: true })).rejects.toMatchObject({ code: CHANGED_SINCE, refused: true });
+    await expect(replayKeptAction('cancel_gig', { eventId: 'g1', opened })).rejects.toMatchObject({ code: CHANGED_SINCE });
+    expect(srv.deleted).not.toHaveBeenCalled();
+    expect(srv.cancelled).not.toHaveBeenCalled();
+  });
+  it('decided again ("Delete anyway" sends no opened): done', async () => {
+    srv.gig = { ...GIG, event_date: '2027-01-02' };
+    expect(await replayDelete({ eventId: 'g1', asSeen: true })).toEqual({ ok: true });
+  });
+  it('a gig cancelled: once; already cancelled by another admin, nobody is told twice', async () => {
+    expect(await replayKeptAction('cancel_gig', { eventId: 'g1', opened })).toEqual({ ok: true });
+    expect(await replayKeptAction('cancel_gig', { eventId: 'g1', opened })).toEqual({ ok: true });
+    expect(srv.cancelled).toHaveBeenCalledTimes(1);
+  });
+  it('the gig can’t be read: nothing is decided, it is tried again', async () => {
+    srv.readError = lost;
+    await expect(replayDelete({ eventId: 'g1', opened, asSeen: true })).rejects.toBe(lost);
+    expect(srv.deleted).not.toHaveBeenCalled();
+  });
+  it('an expense sent twice is one; corrected meanwhile, the last value stays', async () => {
+    const row = { id: 'x1', amount: 40 };
+    await replayKeptAction('add_expense', { eventId: 'g1', row, words: '' });
+    await replayKeptAction('add_expense', { eventId: 'g1', row: { ...row, amount: 45 }, words: '', edited: true });
+    expect([...srv.ledger.values()].map((x) => x.amount)).toEqual([45]);
+  });
+  it('votes: each one as it was left; a closed vote refuses them', async () => {
+    const p = { pollId: 'p1', userId: 'u-1', overlay: { votes: { a: true, b: false } } };
+    expect(await replayKeptAction('poll_vote', p)).toEqual({ ok: true });
+    expect(srv.vote.mock.calls).toEqual([['p1', 'a', 'u-1', true], ['p1', 'b', 'u-1', false]]);
+    srv.poll = { status: 'confirmed' };
+    expect(await replayKeptAction('poll_vote', p)).toMatchObject({ ok: false, refused: true });
+    expect(srv.vote).toHaveBeenCalledTimes(2);
+  });
+  describe('the stage', () => {
+    const base = { ...EMPTY_STAGE };
+    const mine = { ...base, mixer: 'XR18' };
+    const p = { eventId: 'g1', bandId: 'b1', next: mine, expected: 0, from: base };
+    it('saved; sent again after a lost answer, it finds its own', async () => {
+      expect(await replayKeptAction('save_stage', p)).toEqual({ ok: true });
+      expect(await replayKeptAction('save_stage', p)).toEqual({ ok: true });
+      expect(srv.stage.revision).toBe(1);
+    });
+    it('someone else changed it: theirs stays, asked again', async () => {
+      srv.stage = { data: { ...base, mixer: 'X32' }, revision: 1 };
+      expect(await replayKeptAction('save_stage', p)).toMatchObject({ ok: false, refused: true, error: { code: CHANGED_SINCE } });
+      expect(srv.stage.data).toMatchObject({ mixer: 'X32' });
+    });
+    it('over an earlier version of mine that did land: the newer one goes in', async () => {
+      srv.stage = { data: mine, revision: 1 };
+      expect(await replayKeptAction('save_stage', { ...p, next: { ...base, mixer: 'X32' }, mine: [mine] })).toEqual({ ok: true });
+      expect(srv.stage.data).toMatchObject({ mixer: 'X32' });
+    });
+  });
+  it('not sent, it is named in "Not saved" with its gig', () => {
+    expect(refusedAction({ id: 'm1', type: 'delete_event', payload: { eventId: 'g1' } }, () => 'Rooftop, Hoboken')).toMatchObject({ kind: 'action', what: 'delete', title: 'Rooftop, Hoboken' });
+    expect(refusedAction({ id: 'm2', type: 'poll_vote', payload: {} }, () => undefined)).toBeNull();
+  });
+});

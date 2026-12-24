@@ -254,7 +254,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
   const shownSetlists = useMemo(() => {
     const base = setlists.map((sl) => {
       const save = pending.saves[sl.id];
-      return save ? { ...sl, name: save.name, song_count: save.songs.length } : sl;
+      return save ? { ...sl, name: save.name ?? sl.name, song_count: save.songs.length } : sl;
     });
     const here = new Set(base.map((s) => s.id));
     const extra = [...pending.setlists, ...pending.refusedSetlists].filter((s) => !here.has(s.id) && !hiddenWaiting.has(s.id) && (here.add(s.id), true));

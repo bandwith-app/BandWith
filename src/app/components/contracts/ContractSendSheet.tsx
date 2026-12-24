@@ -11,6 +11,7 @@ import { ChangedCard } from './ContractGets';
 import { openExternal, openFile, shareFile } from '@/lib/nativeFiles';
 import { showAppToast } from '@/lib/appToast';
 import { showPlanLimit } from '@/lib/planLimit';
+import { useOnline } from '@/lib/offline/useOnline';
 import { buildLinkMessage, buildSendMessage, contractFileName, isRider, isValidEmail, mailtoUrl, sameDocument, type Contract } from '@/lib/services/contracts';
 
 /**
@@ -99,6 +100,8 @@ export const ContractSendSheet: React.FC<ContractSendSheetProps> = ({ contract, 
   const [email, setEmail] = useState('');
   const [lang, setLang] = useState<Locale>('en');
   useLocaleReady(lang);
+  // It goes out now or not at all (the plan check, the link, the record of the send): said before the tap.
+  const online = useOnline();
   const [busy, setBusy] = useState<Channel | 'preview' | 'link' | 'confirm' | null>(null);
   const [error, setError] = useState<string | null>(null);
   /** Handed to the mail app / WhatsApp on a computer: did it go? */
@@ -469,7 +472,12 @@ export const ContractSendSheet: React.FC<ContractSendSheetProps> = ({ contract, 
                   </PillButton>
                 </ChangedCard>
               )}
-              <SendChannels label={t('How to send it')} channels={channels} />
+              {!online && (
+                <p className="bw-body-sm text-sheet-foreground/85" data-testid="contract-send-offline">
+                  {t('Sending needs internet: you’re offline. The document stays here, ready to send.')}
+                </p>
+              )}
+              <SendChannels label={t('How to send it')} channels={online ? channels : channels.map((c) => ({ ...c, disabled: true }))} />
               <PillButton
                 variant="ghost"
                 className="text-sheet-foreground"

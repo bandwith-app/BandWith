@@ -371,6 +371,30 @@ export interface ChatOutboxEntry {
   createdAt: string;
   replyToId?: string | null;
   refused?: string;
+  /** A photo or a file (its bytes: chatFileKey), and where it goes. */
+  file?: { path: string; name: string; size: number; mime: string };
+}
+
+/** The bytes of a file waiting in the chat outbox, until it is sent or deleted. */
+export const CHAT_FILE_PREFIX = 'bw:chat_file:';
+export const chatFileKey = (userId: string, clientId: string): string => `${CHAT_FILE_PREFIX}${userId}:${clientId}`;
+/** False: the device has no room for it (nothing half kept is left). */
+export async function keepChatFile(userId: string, clientId: string, file: Blob): Promise<boolean> {
+  const key = chatFileKey(userId, clientId);
+  try {
+    // Without IndexedDB it would be written as text, and be no file any more.
+    if (!isIndexedDBAvailable()) return false;
+    const bytes = await new Response(file).arrayBuffer();
+    if ((await setOfflineItem(key, bytes)) && (await readChatFile(userId, clientId))?.byteLength === bytes.byteLength) return true;
+  } catch {
+    // Not kept.
+  }
+  await removeOfflineItem(key);
+  return false;
+}
+export async function readChatFile(userId: string, clientId: string): Promise<ArrayBuffer | null> {
+  const bytes = await getOfflineItem<ArrayBuffer>(chatFileKey(userId, clientId));
+  return typeof bytes?.byteLength === 'number' ? bytes : null;
 }
 
 const isChatOutboxEntry = (x: unknown): x is ChatOutboxEntry => {
@@ -426,6 +450,8 @@ export const readChatOutboxCount = async (userId: string | null | undefined): Pr
 /** Deletes one message (by client id) from the account's chat outbox, in both stores. */
 export const deleteChatOutboxEntry = async (userId: string | null | undefined, clientId: string): Promise<void> => {
   if (!userId) return;
+  const gone = readChatOutbox(userId).find((e) => e.clientId === clientId);
+  if (!gone || gone.file) await removeOfflineItem(chatFileKey(userId, clientId));
   const local = readChatOutbox(userId).filter((e) => e.clientId !== clientId);
   try {
     const copy = await getOfflineItem<unknown>(chatOutboxKey(userId));
@@ -448,7 +474,7 @@ export const deleteChatOutboxEntry = async (userId: string | null | undefined, c
  * calendar (quoteHoldFailed.ts). No bulk wipe takes them,
  * sign-out included; only deleting the account erases them (accountWrites.ts).
  */
-export const KEEP_ON_SIGN_OUT_PREFIXES = ['bw:live_refused:', 'bw:rehearsal_notes_rejected:', CHAT_OUTBOX_PREFIX, 'bw:quote-hold:'] as const;
+export const KEEP_ON_SIGN_OUT_PREFIXES = ['bw:live_refused:', 'bw:rehearsal_notes_rejected:', CHAT_OUTBOX_PREFIX, CHAT_FILE_PREFIX, 'bw:quote-hold:'] as const;
 export const isKeptOnSignOut = (key: string): boolean => KEEP_ON_SIGN_OUT_PREFIXES.some((p) => key.startsWith(p));
 
 /**
