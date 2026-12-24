@@ -33,6 +33,8 @@ interface Box {
   top: number;
   width: number;
   height: number;
+  /** A bar inside a rest of several: which one, and of how many. */
+  rest?: [number, number];
 }
 
 const inkOptions = (ink: string) => ({
@@ -52,13 +54,14 @@ function measureBoxes(osmd: Osmd): Box[] {
   const k = UNIT * osmd.Zoom;
   let rest: Box | null = null;
   let left = 0;
+  let bars = 0;
   list.forEach((staves, measure) => {
     const drawn = staves.filter((s) => s?.PositionAndShape && s.isVisible?.() !== false);
     const first = drawn[0];
     const last = drawn[drawn.length - 1];
     if (left > 0 && rest) {
       left--;
-      out.push({ ...rest, measure });
+      out.push({ ...rest, measure, rest: [bars - left, bars] });
       return;
     }
     if (!first || !last) return;
@@ -72,10 +75,10 @@ function measureBoxes(osmd: Osmd): Box[] {
       top: (y - 2) * k,
       height: (last.PositionAndShape.AbsolutePosition.y - y + 4 + 4) * k,
     };
-    const bars = first.parentSourceMeasure?.multipleRestMeasures ?? 0;
+    bars = first.parentSourceMeasure?.multipleRestMeasures ?? 0;
     rest = bars > 1 ? box : null;
     left = bars > 1 ? bars - 1 : 0;
-    out.push(box);
+    out.push(bars > 1 ? { ...box, rest: [1, bars] } : box);
   });
   return out;
 }
@@ -161,6 +164,9 @@ export const ScoreSheet: React.FC<{
         });
         o.TransposeCalculator = new lib.TransposeCalculator();
         const rules = o.EngravingRules;
+        // Every bit of a phone's width is for the notes; a piano's brace needs a little.
+        rules.PageLeftMargin = 1.5;
+        rules.PageRightMargin = 0.5;
         rules.resetChordAccidentalTexts?.(rules.ChordAccidentalTexts, true);
         const kinds = lib.ChordSymbolEnum as unknown as Record<string, number>;
         for (const [name, text] of Object.entries(engraverChordNames())) {
@@ -220,7 +226,10 @@ export const ScoreSheet: React.FC<{
           data-measure={b.measure}
           className="absolute rounded-[6px]"
           style={{ left: b.left, top: b.top, width: b.width, height: b.height }}
-        />
+        >
+          {/* Counting a long rest: seen on the bar being played (follow.css). */}
+          {b.rest && <span className="bw-rest-count bw-label-sm">{b.rest.join('/')}</span>}
+        </span>
       ))}
       {!ready && (
         <p role={failed ? 'alert' : 'status'} className={cn('bw-body-md py-4', muted)}>

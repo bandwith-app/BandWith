@@ -191,6 +191,8 @@ async function readFile(userId: string | null | undefined, path: string): Promis
   const { data, error } = await supabase.storage.from(SCORE_BUCKET).download(path);
   if (error || !data) throw new Error('offline');
   const xml = await musicXmlText(new Uint8Array(await data.arrayBuffer()));
+  // A venue's Wi-Fi sign-in page answers for the file: never kept as the score.
+  if (!/<score-(partwise|timewise)\b/.test(xml)) throw new Error('offline');
   await setOfflineItem(key, xml);
   return xml;
 }

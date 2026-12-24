@@ -18,6 +18,7 @@ import { reportPlanLimit } from '@/lib/planLimit';
 import { isDateHoldType, isQuoteStageEvent } from '@/lib/dateHoldRules';
 import { isCancelledStatus } from '@/lib/eventStatus';
 import { applyDemoFixtures, demoFileUrl } from './fixtures/tempoTestSong';
+import { demoScoreFiles, demoScoreRpc } from './fixtures/demoScores';
 import { realName } from '@/lib/personName';
 import { demoResidencyRpc } from './demoResidency';
 import { demoStageRpc, demoStageVersion } from './demoStage';
@@ -129,6 +130,7 @@ const BACK_FK: Record<string, string> = {
   quotes: 'quote_id',
   song_proposals: 'proposal_id',
   rehearsal_notes: 'note_id',
+  song_scores: 'song_id',
 };
 
 const KNOWN_TABLES = new Set([...Object.values(FK_TABLE), ...Object.keys(BACK_FK)]);
@@ -222,7 +224,8 @@ const resolveRelation = (srcTable: string, row: Row, f: SelectField): Row | Row[
 
   // One-to-many: target rows point back at this row.
   const back = BACK_FK[srcTable];
-  if (back) return table(target).filter((r) => r[back] === row.id);
+  // A table whose key is the song itself (song_scores) has no id.
+  if (back) return table(target).filter((r) => r[back] === (row.id ?? row[back]));
   return null;
 };
 
@@ -1101,15 +1104,19 @@ const storage = {
   from: (bucket: string) => ({
     upload: async (path: string, body?: unknown) => {
       keepDemoFile(bucket, path, body);
+      if (bucket === 'song-scores') demoScoreFiles.keep(path, body);
       return { data: { path, id: uuid(), fullPath: `${bucket}/${path}` }, error: null };
     },
     move: async () => ({ data: { message: 'Successfully moved' }, error: null }),
     copy: async (_from: string, to: string) => ({ data: { path: to }, error: null }),
     update: async (path: string) => ({ data: { path }, error: null }),
     // As Storage: the objects it removed (nothing is stored in the demo, so all of them).
-    remove: async (paths: string[]) => ({ data: (paths ?? []).map((name) => ({ name, bucket_id: bucket })), error: null }),
+    remove: async (paths: string[]) => {
+      if (bucket === 'song-scores') demoScoreFiles.drop(paths ?? []);
+      return { data: (paths ?? []).map((name) => ({ name, bucket_id: bucket })), error: null };
+    },
     list: async () => ({ data: [], error: null }),
-    download: async () => ({ data: null, error: { message: 'Not available in demo mode' } }),
+    download: async (path: string) => (bucket === 'song-scores' ? demoScoreFiles.read(path) : { data: null, error: { message: 'Not available in demo mode' } }),
     getPublicUrl: () => ({ data: { publicUrl: '' } }),
     // A test fixture's files (fixtures/tempoTestSong.ts) are on the dev server; nothing else is.
     createSignedUrl: async (path: string) => ({ data: { signedUrl: (bucket === 'chat-files' && demoChatFiles.get(path)) || demoFileUrl(bucket, path) }, error: null }),
@@ -1823,6 +1830,12 @@ const rpcOnline = (fn: string, args: Row = {}) => {
   if (stage.handled) {
     const res = { data: stage.data ?? null, error: stage.error ?? null, count: null, status: stage.error ? 400 : 200, statusText: stage.error ? 'Bad Request' : 'OK' };
     return chainable(Promise.resolve(res));
+  }
+  // Digital scores (320).
+  const scored = demoScoreRpc(fn, args, table, demoUid());
+  if (scored) {
+    if (!scored.error) persist();
+    return chainable(Promise.resolve({ ...scored, count: null, status: scored.error ? 400 : 200, statusText: scored.error ? 'Bad Request' : 'OK' }));
   }
   switch (fn) {
     case 'generate_quote_number': {

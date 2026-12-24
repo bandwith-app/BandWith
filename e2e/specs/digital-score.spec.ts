@@ -1,0 +1,96 @@
+import { test, expect } from '../fixtures';
+import { caseShot } from '../support/practice';
+import { drawnScore, openWithScores, SCORE_FILE } from '../support/scores';
+import { big, member, state } from '../support/liveBand';
+import { openEvent, SEED } from '../support/flows';
+import { openRepertoire, openSong, songPage } from '../support/songs';
+
+/**
+ * Digital scores (320): each player's own part in the song, the sheet where
+ * an admin gives the parts out, and the part in Live.
+ */
+test.describe('Digital scores: the song page', () => {
+  test('@smoke a song opens on my part; the other parts and the full score are one tap away', async ({ app }, info) => {
+    await openWithScores(app);
+    await openRepertoire(app);
+    await openSong(app, 'Night Ferry');
+    const mine = await drawnScore(app, 'P1');
+    await expect(mine.locator('[data-cell]')).toHaveCount(16);
+    await caseShot(app, info.project.name, 'score-song');
+    await app.check('song page, my part');
+
+    const part = mine.getByRole('button', { name: app.t('Part: {name}. Change', { name: 'Voice' }) });
+    await part.click();
+    await app.settle();
+    await caseShot(app, info.project.name, 'score-song-parts');
+    await app.page.getByRole('dialog', { name: app.t('Parts') }).getByRole('button', { name: 'Trumpet in Bb' }).click();
+    await drawnScore(app, 'P2');
+    await mine.getByRole('button', { name: app.t('Part: {name}. Change', { name: 'Trumpet in Bb' }) }).click();
+    await app.page.getByRole('dialog', { name: app.t('Parts') }).getByRole('button', { name: app.t('Full score') }).click();
+    await drawnScore(app, '*full');
+    await caseShot(app, info.project.name, 'score-song-full');
+    await app.check('song page, full score');
+  });
+
+  test('@smoke an admin adds a score, checks who plays what and shares the parts', async ({ app }, info) => {
+    await openWithScores(app);
+    await openRepertoire(app);
+    await openSong(app, 'Superstition');
+    await songPage(app).getByRole('button', { name: app.t('Add a digital score') }).click();
+    const sheet = app.page.getByRole('dialog').filter({ has: app.page.getByTestId('score-parts') });
+    await expect(sheet).toBeVisible();
+    await app.settle();
+    await caseShot(app, info.project.name, 'score-add');
+    await sheet.getByTestId('score-file').setInputFiles(SCORE_FILE);
+    await expect(sheet.getByText(app.t('{n} parts found', { n: 6 }))).toBeVisible();
+    // Filled in from each member's instrument; nobody plays the trumpet.
+    await expect(sheet.getByRole('button', { name: /^Piano/ })).toContainText('Lena P.');
+    await expect(sheet.getByRole('button', { name: /^Trumpet in Bb/ })).toContainText(app.t('Choose a player'));
+    await sheet.getByRole('button', { name: /^Trumpet in Bb/ }).click();
+    await app.settle();
+    await caseShot(app, info.project.name, 'score-parts');
+    await app.check('who plays what');
+    await sheet.getByRole('button', { name: /^Lena P\./ }).click();
+    await expect(sheet.getByRole('button', { name: /^Piano/ })).toContainText(app.t('Choose a player'));
+    await sheet.getByRole('button', { name: app.t('Share the parts'), exact: true }).click();
+    await expect(sheet).toBeHidden();
+    await drawnScore(app, 'P1');
+    await expect
+      .poll(async () => ((await app.readDb()).song_score_players as { part_id: string; song_id: string }[]).filter((p) => !p.song_id.startsWith('ce')).map((p) => p.part_id).sort())
+      .toEqual(['P1', 'P2', 'P3', 'P5', 'P6']);
+  });
+});
+
+test.describe('Digital scores: Live', () => {
+  test('@smoke the bar being played lights on everyone’s own part, though the song has no chords', async ({ app }, info) => {
+    test.slow();
+    await openWithScores(app);
+    await app.page.evaluate(() => localStorage.setItem('bw-live-v2', 'on'));
+    await app.page.reload();
+    await app.settle();
+    await openEvent(app, SEED.gigToday);
+    await app.button('Open Live', { exact: true }).first().click();
+    await app.settle();
+    const mine = await drawnScore(app, 'P1');
+    await caseShot(app, info.project.name, 'score-live-stopped');
+    await app.check('Live, my part');
+
+    await big(app.page).click();
+    await state(app.page, 'stop');
+    const lit = mine.locator('[data-cell][data-follow-now]');
+    await expect(lit).toHaveAttribute('data-cell', '0:2', { timeout: 25_000 });
+    await expect(lit).toHaveCount(1);
+    // The second of three bars of rest.
+    await expect(lit.getByText('2/3', { exact: true })).toBeVisible();
+    await caseShot(app, info.project.name, 'score-live-playing');
+    await expect(lit).toHaveAttribute('data-cell', '0:4', { timeout: 10_000 });
+
+    // A bandmate's phone: the same bar.
+    const page = await member(app, SEED.gigToday);
+    await state(page, 'following');
+    const theirs = page.locator('[data-cell][data-follow-now]').filter({ visible: true }).first();
+    await expect(theirs).toBeAttached({ timeout: 15_000 });
+    await expect.poll(async () => (await theirs.getAttribute('data-cell')) === (await lit.getAttribute('data-cell')), { timeout: 15_000 }).toBe(true);
+    await page.close();
+  });
+});

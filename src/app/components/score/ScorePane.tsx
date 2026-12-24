@@ -143,6 +143,11 @@ export const ScorePane: React.FC<{
           form={form}
           muted={muted}
         />
+      ) : text ? (
+        // The file no longer has this part.
+        <p role="alert" className="bw-body-md py-4">
+          {t('This part isn’t in the score any more. Choose another one.')}
+        </p>
       ) : failed ? (
         <div role="alert" className="flex flex-col items-start gap-3 py-4">
           <p className="bw-body-md">{t('This score isn’t on this device yet. It opens as soon as you’re online.')}</p>

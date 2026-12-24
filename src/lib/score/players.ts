@@ -13,6 +13,8 @@ export interface ScorePlayer {
 /** Longest names first, so "bass clarinet" is not a bass and "English horn" is not a horn. */
 const FAMILIES: [string, RegExp][] = [
   ['double-bass', /\b(double ?bass|contrabass|contrabbasso|contrebasse|kontrabass|contrabajo|contrabaixo|upright bass)\b/],
+  // Before "guitar": a bass guitar is the bass player's.
+  ['bass', /\b(bass guitar|basso elettrico|bajo electrico|guitare basse|bassgitarre)\b/],
   ['bass-clarinet', /\b(bass clarinet|clarinetto basso|clarinete bajo)\b/],
   ['bass-trombone', /\b(bass trombone|trombone basso)\b/],
   ['english-horn', /\b(english horn|cor anglais|corno inglese)\b/],

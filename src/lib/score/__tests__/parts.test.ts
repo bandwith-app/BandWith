@@ -96,6 +96,9 @@ describe('who plays what', () => {
     expect(instrumentOf('Bass Clarinet')).toEqual({ family: 'bass-clarinet', chair: null });
     expect(instrumentOf('Sax contralto')).toEqual({ family: 'sax-alto', chair: null });
     expect(instrumentOf('Bass Trombone')?.family).toBe('bass-trombone');
+    // Not a guitar's: the bass player's part.
+    expect(instrumentOf('Bass Guitar')).toEqual({ family: 'bass', chair: null });
+    expect(instrumentOf('Electric Guitar 2')).toEqual({ family: 'guitar', chair: 2 });
     expect(instrumentOf('Strings')).toBeNull();
     expect(instrumentOf(null)).toBeNull();
   });

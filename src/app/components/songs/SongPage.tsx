@@ -29,6 +29,7 @@ import { PillButton } from '@/app/components/bw/Form';
 import { cn } from '@/app/components/ui/utils';
 import { useT } from '@/lib/i18n';
 import { useBandFlag } from '@/lib/flags';
+import { useOptionalAuth } from '@/lib/AuthContext';
 import { loadScores, useSongScore } from '@/lib/score/store';
 import { followedForm } from '@/lib/score/stage';
 import { ScorePane } from '@/app/components/score/ScorePane';

@@ -337,7 +337,10 @@ function scoreChart(score: XmlElement, fileName?: string, measures?: number[]): 
 /** The MusicXML text of a file, plain or zipped (.mxl). Throws 'too-large' or 'not-musicxml'. */
 export async function musicXmlText(bytes: Uint8Array): Promise<string> {
   if (bytes.length > MAX_BYTES) throw new Error('too-large');
-  return isZip(bytes) ? mxlScore(bytes) : new TextDecoder().decode(bytes);
+  if (isZip(bytes)) return mxlScore(bytes);
+  // Some notation programs write UTF-16, with its byte order mark.
+  const utf16 = bytes[0] === 0xff && bytes[1] === 0xfe ? 'utf-16le' : bytes[0] === 0xfe && bytes[1] === 0xff ? 'utf-16be' : null;
+  return new TextDecoder(utf16 ?? 'utf-8').decode(bytes);
 }
 
 /** A picked or shared file (.musicxml, .xml or .mxl) → a chord chart. */

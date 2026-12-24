@@ -42,6 +42,7 @@ import { fetchOccurrenceNotes, fetchOpenBandNotes } from './services/rehearsalNo
 import type { RehearsalNote } from './rehearsalNotes';
 import { fetchStageKey, forgetStageKeys, stageBleAvailable } from './stageBleNative';
 import { forgetSignedMemory } from './stageSignedMemory';
+import { keepScores } from './score/store';
 
 export const LIVE_PACK_CHANGED = 'bw:live-pack-changed';
 const PACK = 'live_pack:';
@@ -1065,6 +1066,11 @@ async function refreshOnce(args: RefreshArgs, ticket: Ticket): Promise<LivePack 
       // ready" without it.
       else if (packFilesAvailable()) fileMissing = true;
     }
+  }
+
+  // The digital scores (320): my part opens with no signal. Off for the band: nothing asked.
+  if (!args.partial && event.band_id && canWrite(ticket)) {
+    if (!(await keepScores(args.userId, event.band_id, songIds).catch(() => false))) complete = false;
   }
 
   // A newer request or "Delete all" meanwhile: nothing more is fetched; what came down is left over.
