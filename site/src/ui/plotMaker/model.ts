@@ -131,7 +131,7 @@ export function rename(s: PlotSheet, id: string, label: string, say: Say): PlotS
   const mic = (i: PlotThing) => `${say('Vox')} (${calledOf(i, say)})`.slice(0, MAX.text);
   const now: PlotThing = { ...was, label: label.slice(0, MAX.text) };
   const old = calledOf(was, say), mine = was.kind === 'player' && s.items.filter((i) => i.kind === 'player' && calledOf(i, say) === old).length === 1;
-  const items = s.items.map((i) => (i.id === id ? now : mine && now.label && i.who === old ? { ...i, who: now.label } : i));
+  const items = s.items.map((i) => (i.id === id ? now : mine && i.who === old ? { ...i, who: calledOf(now, say) } : i));
   return { ...s, items, inputs: s.inputs.map((c) => (c.itemId === id && c.source === mic(was) ? { ...c, source: mic(now) } : c)) };
 }
 /** A player who also sings gets a microphone; the first voice on the stage is the lead. */
@@ -193,8 +193,13 @@ export function fromTemplate(id: string, say: Say, metric: boolean, keep?: PlotS
 // Control characters and the marks that turn text around: never part of a name.
 const ODD = /[\u0000-\u0009\u000b-\u001f\u007f-\u009f\u200b\u200e\u200f\u2028-\u202e\u2066-\u2069\ufeff]/g;
 const line = (v: unknown, max: number) => (typeof v === 'string' ? [...v.slice(0, max * 4).replace(ODD, '').replace(/\n/g, ' ')].slice(0, max).join('') : '');
-/** Notes: six lines at most, so they always fit on the page. */
-export const cleanNotes = (v: unknown) => (typeof v === 'string' ? [...v.slice(0, MAX.notes * 4).replace(/\r\n?/g, '\n').replace(ODD, '').split('\n').slice(0, MAX.noteLines).join('\n')].slice(0, MAX.notes).join('') : '');
+/** Notes: six lines at most, so they always fit on the page. What comes after the sixth joins it: nobody's words are dropped. */
+export const cleanNotes = (v: unknown) => {
+  if (typeof v !== 'string') return '';
+  const lines = v.slice(0, MAX.notes * 4).replace(/\r\n?/g, '\n').replace(/\t/g, ' ').replace(ODD, '').split('\n'), top = lines.slice(0, MAX.noteLines - 1);
+  if (lines.length > top.length) top.push(lines.slice(top.length).filter((x, i) => !i || x).join(' '));
+  return [...top.join('\n')].slice(0, MAX.notes).join('');
+};
 const num = (v: unknown, lo: number, hi: number, def: number) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : def);
 const arr = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
 
@@ -239,7 +244,7 @@ export function decode(code: unknown): PlotSheet | null {
     return clean(JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(Uint8Array.from(bin, (c) => c.charCodeAt(0)))));
   } catch { return null; }
 }
-/** "#plot=…" is the plot itself. A browser never sends what follows a # to the server; partials/head.html takes it off the address before anything else runs. */
+/** "#plot=…" is the plot itself. A browser never sends what follows a # to the server; the first script of stage-plot-maker/index.html takes it off the address before anything else runs. */
 export const HASH = '#plot=';
 export const linkOf = (page: string, s: PlotSheet) => page.replace(/[?#].*$/, '') + HASH + encode(s);
 export const fromHash = (hash: unknown) => (typeof hash === 'string' && hash.startsWith(HASH) ? decode(hash.slice(HASH.length)) : null);
