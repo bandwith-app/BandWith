@@ -4,9 +4,11 @@
  * venue with no signal.
  *
  * - A file never changes at its path (a corrected score is another file), so
- *   the copy kept is always the right one.
- * - Everything is kept under the person and the band in the offline cache, so
- *   signing out, or leaving the band, clears it like the rest.
+ *   the copy kept is always the right one. When the score is corrected, the
+ *   new file comes down at once, and the old one stays until it is here.
+ * - Everything is kept under the person and the band in the offline cache:
+ *   signing out clears it like the rest, leaving the band or "Delete all"
+ *   through dropScores.
  * - With `digital_scores` off for the band, nothing is asked and nothing shows.
  */
 import { useEffect, useMemo, useState } from 'react';
@@ -16,23 +18,11 @@ import { getCacheKey, getOfflineItem, listOfflineKeys, removeOfflineItem, setOff
 import { useOptionalAuth } from '@/lib/AuthContext';
 import { musicXmlText } from '@/lib/musicxml';
 import { playableChart } from '@/lib/practiceFollow';
-import type { ScoreForm, ScorePart } from './parts';
+import type { ScoreForm, ScorePart, SongScore } from './parts';
+
+export type { SongScore };
 
 export const SCORE_BUCKET = 'song-scores';
-
-export interface SongScore {
-  songId: string;
-  bandId: string;
-  /** Where the file is in the bucket: `<band>/<song>/<name>`. */
-  path: string;
-  fileName: string | null;
-  parts: ScorePart[];
-  form: ScoreForm | null;
-  source: 'file' | 'photo';
-  updatedAt: string;
-  /** Member → the part they play. */
-  players: Record<string, string>;
-}
 
 const COLUMNS = 'song_id, band_id, path, file_name, parts, form, source, updated_at, song_score_players(user_id, part_id)';
 
@@ -79,31 +69,74 @@ async function fetchScores(songIds: string[]): Promise<SongScore[]> {
   return out;
 }
 
-/** Reads these songs' scores from the server, else from the device. True when the server answered. */
+/** Is this file of the song on the device? */
+const hasFile = async (userId: string | null | undefined, score: SongScore) =>
+  (await listOfflineKeys(getCacheKey(userId, score.bandId, `score_file:${score.bandId}/${score.songId}/`))).includes(fileKey(userId, score.path));
+
+/**
+ * Reads these songs' scores: the device's own first (a venue's signal can hang
+ * for a minute), then the server's. True when the server answered and every
+ * file that took the place of one kept here is here too.
+ */
 export async function loadScores(userId: string | null | undefined, bandId: string, songIds: string[]): Promise<boolean> {
   const ids = [...new Set(songIds)];
   if (!ids.length) return true;
+  let shown = false;
+  for (const id of ids) {
+    if (known.has(seen(userId, id))) continue;
+    const kept = await getOfflineItem<SongScore>(rowKey(userId, bandId, id));
+    if (!kept || known.has(seen(userId, id))) continue;
+    known.set(seen(userId, id), kept);
+    shown = true;
+  }
+  if (shown) tell();
+  let found: Map<string, SongScore>;
   try {
-    const found = new Map((await fetchScores(ids)).map((s) => [s.songId, s]));
-    for (const id of ids) {
-      const score = found.get(id) ?? null;
-      const had = known.get(seen(userId, id));
-      known.set(seen(userId, id), score);
-      if (score) await setOfflineItem(rowKey(userId, bandId, id), score);
-      // Never seen this session: only when the device still holds one.
-      else if (had || (had === undefined && (await getOfflineItem(rowKey(userId, bandId, id))))) await forget(userId, bandId, id);
-    }
-    tell();
-    return true;
+    found = new Map((await fetchScores(ids)).map((s) => [s.songId, s]));
   } catch {
-    // No signal: what the device has, for the songs not read yet.
-    for (const id of ids) {
-      if (known.has(seen(userId, id))) continue;
-      const kept = await getOfflineItem<SongScore>(rowKey(userId, bandId, id));
-      if (kept) known.set(seen(userId, id), kept);
-    }
-    tell();
     return false;
+  }
+  const renewed: Promise<boolean>[] = [];
+  for (const id of ids) {
+    const score = found.get(id) ?? null;
+    const had = known.get(seen(userId, id));
+    if (score && had && had.path !== score.path && (await hasFile(userId, had))) {
+      renewed.push(renew(userId, had, score));
+      continue;
+    }
+    known.set(seen(userId, id), score);
+    if (score) await setOfflineItem(rowKey(userId, bandId, id), score);
+    else if (had) await forget(userId, bandId, id);
+  }
+  tell();
+  return (await Promise.all(renewed)).every(Boolean);
+}
+
+/** A corrected score takes the place of the one kept here, once its file is here. */
+async function renew(userId: string | null | undefined, had: SongScore, score: SongScore): Promise<boolean> {
+  try {
+    await scoreText(userId, score.path);
+  } catch {
+    return false;
+  }
+  const k = seen(userId, score.songId);
+  // Meanwhile this device changed it, or a second look did the same.
+  if (known.get(k)?.path !== had.path) return known.get(k)?.path === score.path;
+  known.set(k, score);
+  await setOfflineItem(rowKey(userId, score.bandId, score.songId), score);
+  await dropFiles(userId, score.bandId, score.songId, score.path);
+  tell();
+  return true;
+}
+
+/** A song's score as this session knows it. */
+export const heldScore = (userId: string | null | undefined, songId: string): SongScore | null => known.get(seen(userId, songId)) ?? null;
+
+/** The copies kept on this device go: those of the bands not in `keepBands` (left), or all of them. */
+export async function dropScores(userId: string, keepBands: string[] = []): Promise<void> {
+  const keep = keepBands.map((b) => getCacheKey(userId, b, ''));
+  for (const k of await listOfflineKeys(`bw:${userId}:`)) {
+    if (/:score(?:_file)?:/.test(k) && !keep.some((b) => k.startsWith(b))) await removeOfflineItem(k);
   }
 }
 
@@ -218,8 +251,10 @@ export async function keepScores(userId: string, bandId: string, songIds: string
   if (!(await loadScores(userId, bandId, songIds))) return false;
   let all = true;
   for (const id of new Set(songIds)) {
-    const score = known.get(seen(userId, id));
+    const score = heldScore(userId, id);
     if (!score) continue;
+    // On the web what draws it comes down only when needed (shellWorker isOnDemandChunk): now, for a venue with no signal.
+    if (typeof navigator !== 'undefined' && navigator.serviceWorker?.controller) await import('opensheetmusicdisplay');
     try {
       const key = fileKey(userId, score.path);
       if (!(await getOfflineItem<string>(key))) {

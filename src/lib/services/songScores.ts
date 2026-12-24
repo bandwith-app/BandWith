@@ -3,10 +3,11 @@
  * given out, taken away. Band admins only (the database checks it).
  */
 import { supabase } from '@/lib/supabase';
+import { newUuid } from '@/lib/uuid';
 import { musicXmlForm, musicXmlText } from '@/lib/musicxml';
 import { scoreParts, type ScoreForm, type ScorePart } from '@/lib/score/parts';
 import { zipScore } from '@/lib/score/mxl';
-import { noteScore, SCORE_BUCKET, type SongScore } from '@/lib/score/store';
+import { noteScore, SCORE_BUCKET, scoresOn, type SongScore } from '@/lib/score/store';
 
 export type ScoreSource = 'file' | 'photo';
 export type ScoreProblem = 'not-musicxml' | 'too-large' | 'no-parts' | 'offline' | 'refused' | 'failed';
@@ -53,9 +54,28 @@ export async function readScoreFile(file: File): Promise<ReturnType<typeof readS
 const refusal = (error: { code?: string; message?: string }): ScoreProblem =>
   error.code === '42501' ? 'refused' : /fetch|network|load failed/i.test(error.message ?? '') ? 'offline' : 'failed';
 
-const removeFile = async (path: string | null | undefined) => {
-  if (path) await supabase.storage.from(SCORE_BUCKET).remove([path]).catch(() => undefined);
+/** What bw_save_score and bw_remove_score answer: the song's files no score uses any more. */
+type Unused = { unused?: string[] } | null;
+const removeFiles = async (paths: string[] | null | undefined) => {
+  if (paths?.length) await supabase.storage.from(SCORE_BUCKET).remove(paths).catch(() => undefined);
 };
+
+/** The score files of songs about to be deleted, by song: they go once the songs are gone (removeScoreFiles). */
+export async function scoreFilesOf(songs: { id: string; band_id?: string | null }[]): Promise<Map<string, string>> {
+  const out = new Map<string, string>();
+  try {
+    const bands = new Set(songs.map((s) => s.band_id).filter((b): b is string => !!b));
+    const on = new Set((await Promise.all([...bands].map(async (b) => ((await scoresOn(b)) ? b : null)))).filter(Boolean));
+    const ids = songs.filter((s) => on.has(s.band_id ?? null)).map((s) => s.id);
+    if (!ids.length) return out;
+    const { data } = await supabase.from('song_scores').select('song_id, path').in('song_id', ids);
+    for (const r of (data ?? []) as { song_id: string; path: string }[]) out.set(r.song_id, r.path);
+  } catch {
+    // The song goes all the same.
+  }
+  return out;
+}
+export const removeScoreFiles = removeFiles;
 
 type Saved = { score: SongScore; problem: null } | { score: null; problem: ScoreProblem };
 
@@ -63,13 +83,13 @@ type Saved = { score: SongScore; problem: null } | { score: null; problem: Score
 export async function saveScore(
   who: { userId: string | null | undefined; bandId: string; songId: string },
   file: ScoreFile,
-  opts: { source: ScoreSource; players?: ScorePlayers | null; was?: SongScore | null },
+  opts: { source: ScoreSource; players: ScorePlayers },
 ): Promise<Saved> {
   const { userId, bandId, songId } = who;
   const zipped = await zipScore(file.xml);
   const body = new Blob([(zipped ?? file.xml) as BlobPart], { type: zipped ? MIME_MXL : MIME_XML });
   if (body.size > MAX_BYTES) return { score: null, problem: 'too-large' };
-  const path = `${bandId}/${songId}/${crypto.randomUUID()}.${zipped ? 'mxl' : 'musicxml'}`;
+  const path = `${bandId}/${songId}/${newUuid()}.${zipped ? 'mxl' : 'musicxml'}`;
   try {
     const up = await supabase.storage.from(SCORE_BUCKET).upload(path, body, { contentType: body.type, upsert: false });
     if (up.error) return { score: null, problem: refusal(up.error as { message?: string }) };
@@ -80,22 +100,19 @@ export async function saveScore(
       p_parts: file.parts,
       p_form: file.form,
       p_source: opts.source,
-      p_players: opts.players ?? null,
+      p_players: opts.players,
     });
     if (error) {
       // The song keeps the score it had; the file nobody uses goes.
-      await removeFile(path);
+      await removeFiles([path]);
       return { score: null, problem: refusal(error) };
     }
-    const has = new Set(file.parts.map((p) => p.id));
-    const players = opts.players
-      ? Object.fromEntries(Object.entries(opts.players).flatMap(([part, users]) => users.map((u) => [u, part])))
-      : Object.fromEntries(Object.entries(opts.was?.players ?? {}).filter(([, part]) => has.has(part)));
+    const players = Object.fromEntries(Object.entries(opts.players).flatMap(([part, users]) => users.map((u) => [u, part])));
     const score: SongScore = {
       songId, bandId, path, fileName: file.fileName, parts: file.parts, form: file.form, source: opts.source, updatedAt: new Date().toISOString(), players,
     };
     await noteScore(userId, bandId, songId, score, file.xml);
-    void removeFile((data as { unused?: string | null } | null)?.unused);
+    void removeFiles((data as Unused)?.unused);
     return { score, problem: null };
   } catch {
     return { score: null, problem: 'offline' };
@@ -119,7 +136,7 @@ export async function removeScore(userId: string | null | undefined, score: Song
     const { data, error } = await supabase.rpc('bw_remove_score', { p_song_id: score.songId });
     if (error) return refusal(error);
     await noteScore(userId, score.bandId, score.songId, null);
-    void removeFile((data as { unused?: string | null } | null)?.unused);
+    void removeFiles((data as Unused)?.unused);
     return null;
   } catch {
     return 'offline';

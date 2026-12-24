@@ -7,9 +7,8 @@ import { Capacitor } from '@capacitor/core';
 import { useOptionalAuth } from '@/lib/AuthContext';
 import { useOptionalBand } from '@/lib/BandContext';
 import { useT } from '@/lib/i18n';
-import { suggestPlayers } from '@/lib/score/players';
-import type { ScorePart } from '@/lib/score/parts';
-import type { SongScore } from '@/lib/score/store';
+import { carryPlayers, suggestPlayers } from '@/lib/score/players';
+import type { ScorePart, SongScore } from '@/lib/score/parts';
 import { assignParts, readScoreFile, removeScore, saveScore, type readScoreText, type ScoreFile, type ScorePlayers, type ScoreProblem, type ScoreSource } from '@/lib/services/songScores';
 import { updateSong, type Song, type SongChanges } from '@/lib/services/songs';
 
@@ -91,9 +90,8 @@ export const ScorePartsSheet: React.FC<{
     }
     setFile(read.file);
     setSource(from);
-    // Who plays a part it still has keeps it; the others are a guess from the instruments, to check here.
-    const has = new Set(read.file.parts.map((p) => p.id));
-    const kept = Object.fromEntries(Object.entries(score?.players ?? {}).filter(([, part]) => has.has(part)));
+    // Who plays a part it still has keeps it (someone who left the band doesn't); the others are a guess from the instruments, to check here.
+    const kept = Object.fromEntries(Object.entries(score ? carryPlayers(score, read.file.parts) : {}).filter(([user]) => names.has(user)));
     const taken = new Set(Object.values(kept));
     const guess = suggestPlayers(
       read.file.parts.filter((p) => !taken.has(p.id)),
@@ -119,7 +117,7 @@ export const ScorePartsSheet: React.FC<{
     setBusy('saving');
     setProblem(null);
     const saved = file
-      ? await saveScore({ userId, bandId: song.band_id, songId: song.id }, file, { source, players: byPart(players), was: score })
+      ? await saveScore({ userId, bandId: song.band_id, songId: song.id }, file, { source, players: byPart(players) })
       : await assignParts(userId, score!, byPart(players));
     if (saved.problem) {
       setBusy(null);

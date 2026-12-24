@@ -21,7 +21,7 @@ CREATE TABLE auth.users (id uuid PRIMARY KEY);
 CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$
   SELECT (nullif(current_setting('request.jwt.claims', true), '')::json ->> 'sub')::uuid $$;
 CREATE TABLE storage.buckets (id text PRIMARY KEY, name text, public boolean, file_size_limit bigint, allowed_mime_types text[]);
-CREATE TABLE storage.objects (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), bucket_id text, name text, UNIQUE (bucket_id, name));
+CREATE TABLE storage.objects (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), bucket_id text, name text, created_at timestamptz DEFAULT now(), UNIQUE (bucket_id, name));
 ALTER TABLE storage.objects ENABLE ROW LEVEL SECURITY;
 GRANT SELECT, INSERT, UPDATE, DELETE ON storage.objects TO authenticated, anon;
 CREATE TABLE public.bands (id uuid PRIMARY KEY);
@@ -83,7 +83,7 @@ ok((await save(ADMIN, file('a'), { song: THEIRS })) === '42501', "nor a score on
 await db.query(`INSERT INTO storage.objects (bucket_id, name) VALUES ('song-scores', '${file('t', OTHER, THEIRS)}')`);
 ok((await save(ADMIN, file('t', OTHER, THEIRS))) === '22023', "another band's file is refused");
 ok((await save(ADMIN, file('a'), { source: 'fax' })) === '23514', 'an unknown source is refused');
-ok(one(await save(ADMIN, file('a'), { players: { P1: [SAM], P2: [LENA, ADMIN] } }))?.unused === null, 'an admin saves it, with its players');
+ok(one(await save(ADMIN, file('a'), { players: { P1: [SAM], P2: [LENA, ADMIN] } }))?.unused.length === 0, 'an admin saves it, with its players');
 ok((await players()) === '3:P2 4:P1 5:P2', 'two people can share a part');
 ok((await as(SAM, `SELECT path FROM song_scores`)).length === 1 && (await as(SAM, `SELECT * FROM song_score_players`)).length === 3, 'members see the score and who plays what');
 ok((await as(OUTSIDER, `SELECT path FROM song_scores`)).length === 0 && (await as(OUTSIDER, `SELECT * FROM song_score_players`)).length === 0, 'another band sees neither');
@@ -116,9 +116,29 @@ ok((await players()) === '5:P1', 'who is not in the band is skipped, and nobody 
 
 // A corrected file
 await assign(ADMIN, { P1: [SAM], P2: [LENA] });
+await told();
 await upload(ADMIN, file('b'));
-ok(one(await save(ADMIN, file('b'), { parts: JSON.stringify([{ id: 'P1', name: 'Trumpet 1' }]) }))?.unused === file('a'), 'a new file answers with the old one');
+await upload(ADMIN, file('half'));
+await upload(ADMIN, file('now'));
+await db.query(`UPDATE storage.objects SET created_at = now() - interval '2 hours' WHERE name = '${file('half')}'`);
+ok(one(await save(ADMIN, file('b'), { parts: JSON.stringify([{ id: 'P1', name: 'Trumpet 1' }]) }))?.unused.join() === [file('a'), file('half')].join(), 'a new file answers with the old one, and with an upload that was never saved (not one of a moment ago)');
 ok((await players()) === '4:P1', 'who plays a part it still has keeps it');
+// The same id is another instrument now: nobody finds a flute under their name.
+await save(ADMIN, file('b'), { parts: JSON.stringify([{ id: 'P1', name: 'Flute' }, { id: 'P2', name: 'Trumpet 1' }]) });
+ok((await players()) === '', 'a part id that is another instrument now is nobody’s');
+await save(ADMIN, file('b'), { parts: JSON.stringify([{ id: 'P1', name: 'Trumpet 1' }, { id: 'P2', name: 'Bass' }]), players: { P1: [SAM] } });
+await told();
+await save(ADMIN, file('b'), { parts: JSON.stringify([{ id: 'P1', name: 'Flute' }, { id: 'P2', name: 'Trumpet 1' }]), players: { P2: [SAM] } });
+ok((await told()).length === 0, 'the same part under another id tells nobody');
+await save(ADMIN, file('b'), { parts: JSON.stringify([{ id: 'P1', name: 'Trumpet 1' }, { id: 'P2', name: 'Bass' }]), players: { P2: [SAM] } });
+ok((await told()).length === 1, 'another part under the same id tells them');
+await save(ADMIN, file('b'), { players: { P1: [SAM] } });
+await told();
+// Room for a few uploads per song, for a song of the band.
+await db.exec(`INSERT INTO storage.objects (bucket_id, name) SELECT 'song-scores', '${BAND}/${SONG}/x' || n || '.mxl' FROM generate_series(1, 20) n`);
+ok((await upload(ADMIN, file('more'))) === '42501', 'a song’s folder is not filled without end');
+await db.exec(`DELETE FROM storage.objects WHERE name LIKE '%/x%' OR name IN ('${file('half')}', '${file('now')}')`);
+ok((await upload(ADMIN, file('t', BAND, THEIRS))) === '42501', 'nor a file kept under a song that is not the band’s');
 const drop = (who, name) => as(who, `DELETE FROM storage.objects WHERE name = '${name}'`);
 await drop(ADMIN, file('b'));
 ok((await objects()).includes(file('b')), 'a file in use is not deleted');
@@ -129,9 +149,9 @@ ok(!(await objects()).includes(file('a')), 'the old one is');
 
 // Removing
 ok((await as(SAM, `SELECT public.bw_remove_score('${SONG}')`)) === '42501', 'a member cannot remove it');
-ok(one(await as(ADMIN, `SELECT public.bw_remove_score('${SONG}')`))?.unused === file('b'), 'an admin can, and gets the file back');
+ok(one(await as(ADMIN, `SELECT public.bw_remove_score('${SONG}')`))?.unused.join() === file('b'), 'an admin can, and gets the file back');
 ok((await players()) === '', 'the players go with it');
-ok(one(await as(ADMIN, `SELECT public.bw_remove_score('${SONG}')`))?.unused === null, 'twice is fine');
+ok(one(await as(ADMIN, `SELECT public.bw_remove_score('${SONG}')`))?.unused.length === 0, 'twice is fine');
 await save(ADMIN, file('b'), { players: { P1: [SAM] } });
 await db.query(`DELETE FROM songs WHERE id = '${SONG}'`);
 ok((await db.query(`SELECT 1 FROM song_scores`)).rows.length === 0, 'a deleted song takes its score along');

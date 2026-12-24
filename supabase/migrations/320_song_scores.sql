@@ -50,6 +50,8 @@ CREATE TABLE IF NOT EXISTS public.song_score_players (
   song_id uuid NOT NULL REFERENCES public.song_scores(song_id) ON DELETE CASCADE,
   user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
   part_id text NOT NULL CHECK (char_length(part_id) BETWEEN 1 AND 60),
+  -- As it was when given: in a corrected file the same id can be another instrument.
+  part_name text NOT NULL DEFAULT '',
   PRIMARY KEY (song_id, user_id)
 );
 CREATE INDEX IF NOT EXISTS idx_song_score_players_user_id ON public.song_score_players(user_id);
@@ -106,11 +108,12 @@ BEGIN
               WHERE NOT EXISTS (SELECT 1 FROM jsonb_array_elements(s.parts) p WHERE p ->> 'id' = k)) THEN
     RAISE EXCEPTION 'No such part' USING ERRCODE = '22023';
   END IF;
-  SELECT coalesce(jsonb_object_agg(user_id::text, part_id), '{}') INTO v_had FROM song_score_players WHERE song_id = p_song_id;
+  SELECT coalesce(jsonb_object_agg(user_id::text, jsonb_build_array(part_id, part_name)), '{}') INTO v_had FROM song_score_players WHERE song_id = p_song_id;
   DELETE FROM song_score_players WHERE song_id = p_song_id;
   -- Someone who left the band meanwhile is skipped, the others keep their part.
-  INSERT INTO song_score_players (song_id, user_id, part_id)
-  SELECT DISTINCT ON (m.user_id) p_song_id, m.user_id, e.key
+  INSERT INTO song_score_players (song_id, user_id, part_id, part_name)
+  SELECT DISTINCT ON (m.user_id) p_song_id, m.user_id, e.key,
+         coalesce((SELECT left(x ->> 'name', 60) FROM jsonb_array_elements(s.parts) x WHERE x ->> 'id' = e.key LIMIT 1), '')
     FROM jsonb_each(p_players) e
     CROSS JOIN LATERAL jsonb_array_elements_text(e.value) u(id)
     JOIN band_members m ON m.band_id = s.band_id AND m.user_id::text = u.id
@@ -124,13 +127,33 @@ BEGIN
                             'tag', 'song-' || p_song_id, 'channel_id', 'bandwith_general'),
          false, p_song_id, 'song'
     FROM (SELECT g.user_id, coalesce(nullif(lower(left(btrim(p.preferred_language), 2)), ''), 'en') AS lang,
-                 (SELECT left(x ->> 'name', 60) FROM jsonb_array_elements(s.parts) x WHERE x ->> 'id' = g.part_id LIMIT 1) AS part
+                 g.part_name AS part
             FROM song_score_players g
             LEFT JOIN profiles p ON p.id = g.user_id
-           WHERE g.song_id = p_song_id AND g.user_id IS DISTINCT FROM v_uid AND (v_had ->> g.user_id::text) IS DISTINCT FROM g.part_id) r;
+           WHERE g.song_id = p_song_id AND g.user_id IS DISTINCT FROM v_uid
+             -- Another part: by its name, or by its id among parts of the same name ("Violin", "Violin").
+             AND ((v_had -> g.user_id::text ->> 1) IS DISTINCT FROM g.part_name
+                  OR ((v_had -> g.user_id::text ->> 0) IS DISTINCT FROM g.part_id
+                      AND (SELECT count(*) FROM jsonb_array_elements(s.parts) x WHERE left(x ->> 'name', 60) = g.part_name) > 1))) r;
 END;
 $$;
 REVOKE ALL ON FUNCTION public.bw_set_score_players(uuid, jsonb) FROM PUBLIC, anon, authenticated;
+
+-- The song's files no score uses: the one just replaced, and uploads never saved
+-- (the signal went). One of the last hour may be another admin's, being saved now.
+CREATE OR REPLACE FUNCTION public.bw_score_files_unused(p_band_id uuid, p_song_id uuid, p_old text)
+RETURNS jsonb
+LANGUAGE sql
+STABLE SECURITY DEFINER
+SET search_path TO 'public'
+AS $$
+  SELECT coalesce(jsonb_agg(o.name ORDER BY o.name), '[]')
+    FROM storage.objects o
+   WHERE o.bucket_id = 'song-scores' AND starts_with(o.name, p_band_id::text || '/' || p_song_id::text || '/')
+     AND (o.name = p_old OR o.created_at < now() - interval '1 hour')
+     AND NOT EXISTS (SELECT 1 FROM song_scores c WHERE c.path = o.name);
+$$;
+REVOKE ALL ON FUNCTION public.bw_score_files_unused(uuid, uuid, text) FROM PUBLIC, anon, authenticated;
 
 CREATE OR REPLACE FUNCTION public.bw_save_score(
   p_song_id uuid, p_path text, p_file_name text, p_parts jsonb, p_form jsonb,
@@ -162,11 +185,11 @@ BEGIN
   IF p_players IS NOT NULL THEN
     PERFORM public.bw_set_score_players(p_song_id, p_players);
   ELSE
-    -- A corrected file: who plays a part it still has keeps it.
+    -- A corrected file: who plays a part it still has, the same instrument, keeps it.
     DELETE FROM song_score_players g
-     WHERE g.song_id = p_song_id AND NOT EXISTS (SELECT 1 FROM jsonb_array_elements(p_parts) p WHERE p ->> 'id' = g.part_id);
+     WHERE g.song_id = p_song_id AND NOT EXISTS (SELECT 1 FROM jsonb_array_elements(p_parts) p WHERE p ->> 'id' = g.part_id AND left(p ->> 'name', 60) = g.part_name);
   END IF;
-  RETURN jsonb_build_object('unused', CASE WHEN v_old IS DISTINCT FROM p_path THEN v_old END);
+  RETURN jsonb_build_object('unused', public.bw_score_files_unused(v_band, p_song_id, v_old));
 END;
 $$;
 
@@ -201,14 +224,14 @@ BEGIN
   IF v_band IS NULL THEN
     -- Removed already, by another admin: nothing to do.
     IF EXISTS (SELECT 1 FROM songs WHERE id = p_song_id AND public.bw_is_band_admin(band_id)) THEN
-      RETURN jsonb_build_object('unused', NULL);
+      RETURN jsonb_build_object('unused', '[]'::jsonb);
     END IF;
   END IF;
   IF v_band IS NULL OR NOT public.bw_is_band_admin(v_band) THEN
     RAISE EXCEPTION 'Only band admins can remove a score' USING ERRCODE = '42501';
   END IF;
   DELETE FROM song_scores WHERE song_id = p_song_id;
-  RETURN jsonb_build_object('unused', v_path);
+  RETURN jsonb_build_object('unused', public.bw_score_files_unused(v_band, p_song_id, v_path));
 END;
 $$;
 
@@ -249,6 +272,21 @@ $$;
 REVOKE ALL ON FUNCTION public.bw_score_file_used(text) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.bw_score_file_used(text) TO authenticated;
 
+-- A band admin may add a file under a song of the band, a few at a time (the unused ones go at the next save).
+CREATE OR REPLACE FUNCTION public.bw_score_file_allowed(p_name text)
+RETURNS boolean
+LANGUAGE sql
+STABLE SECURITY DEFINER
+SET search_path TO 'public'
+AS $$
+  SELECT public.bw_is_band_admin(public.bw_score_file_band(p_name))
+     AND EXISTS (SELECT 1 FROM songs g WHERE g.id::text = split_part(p_name, '/', 2) AND g.band_id = public.bw_score_file_band(p_name))
+     AND (SELECT count(*) FROM storage.objects o
+           WHERE o.bucket_id = 'song-scores' AND starts_with(o.name, split_part(p_name, '/', 1) || '/' || split_part(p_name, '/', 2) || '/')) < 10;
+$$;
+REVOKE ALL ON FUNCTION public.bw_score_file_allowed(text) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.bw_score_file_allowed(text) TO authenticated;
+
 DROP POLICY IF EXISTS bw_song_scores_select ON storage.objects;
 CREATE POLICY bw_song_scores_select ON storage.objects
   FOR SELECT TO authenticated
@@ -256,7 +294,7 @@ CREATE POLICY bw_song_scores_select ON storage.objects
 DROP POLICY IF EXISTS bw_song_scores_insert ON storage.objects;
 CREATE POLICY bw_song_scores_insert ON storage.objects
   FOR INSERT TO authenticated
-  WITH CHECK (bucket_id = 'song-scores' AND public.bw_is_band_admin(public.bw_score_file_band(name)));
+  WITH CHECK (bucket_id = 'song-scores' AND public.bw_score_file_allowed(name));
 DROP POLICY IF EXISTS bw_song_scores_delete ON storage.objects;
 CREATE POLICY bw_song_scores_delete ON storage.objects
   FOR DELETE TO authenticated

@@ -14,7 +14,7 @@ export const ScoreJumpContext = React.createContext<((cell: string) => boolean) 
 export function barNumbers(xml: string): string[] {
   const from = xml.search(/<part\s/);
   const to = xml.indexOf('</part>', from);
-  return from < 0 || to < 0 ? [] : [...xml.slice(from, to).matchAll(/<measure\b[^>]*?\bnumber="([^"]*)"/g)].map((m) => m[1]);
+  return from < 0 || to < 0 ? [] : [...xml.slice(from, to).matchAll(/<measure\b[^>]*?\bnumber\s*=\s*["']([^"']*)["']/g)].map((m) => m[1]);
 }
 
 /** The chart cell a printed bar number is; null when the score hasn't got it. */
@@ -38,17 +38,17 @@ export const ScoreJumpSheet: React.FC<{
   const t = useT();
   const numbers = React.useMemo(() => barNumbers(xml), [xml]);
   const [bar, setBar] = React.useState('');
-  const [missing, setMissing] = React.useState(false);
+  const [missing, setMissing] = React.useState<'bar' | 'now' | null>(null);
   React.useEffect(() => {
     if (!open) return;
     setBar('');
-    setMissing(false);
+    setMissing(null);
   }, [open]);
   const letters = form.chart.sections.flatMap((s, i) => (s.label && s.bars.length ? [{ label: s.label, cell: `${i}:0` }] : []));
   const last = numbers[numbers.length - 1];
   const go = (cell: string | null) => {
     if (!cell || !jump(cell)) {
-      setMissing(true);
+      setMissing(cell ? 'now' : 'bar');
       return;
     }
     onClose();
@@ -83,7 +83,7 @@ export const ScoreJumpSheet: React.FC<{
             value={bar}
             onChange={(e) => {
               setBar(e.target.value.replace(/\D/g, '').slice(0, 4));
-              setMissing(false);
+              setMissing(null);
             }}
             onKeyDown={(e) => e.key === 'Enter' && bar && go(cellOfBar(form, numbers, bar))}
             inputMode="numeric"
@@ -91,7 +91,7 @@ export const ScoreJumpSheet: React.FC<{
             className="min-h-14 w-full rounded-[16px] bg-sheet-foreground/[0.08] px-4 bw-body-lg"
           />
           <span className="bw-body-sm text-sheet-foreground/70" role={missing ? 'alert' : undefined}>
-            {missing ? t('Bar {n} isn’t in this score.', { n: bar }) : last ? t('This score ends at bar {n}.', { n: last }) : null}
+            {missing === 'now' ? t('Not possible now: the song isn’t playing, or this version skips that part.') : missing ? t('Bar {n} isn’t in this score.', { n: bar }) : last ? t('This score ends at bar {n}.', { n: last }) : null}
           </span>
         </label>
       </div>

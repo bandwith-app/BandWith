@@ -1,4 +1,5 @@
 import { readAllPages } from './allPages';
+import { removeScoreFiles, scoreFilesOf } from './songScores';
 import { supabase, getSafeUser } from '../supabase';
 import { removeSongFiles } from './songFiles';
 import type { SongChart } from '../ireal';
@@ -339,9 +340,10 @@ export const deleteSong = async (songId: string): Promise<{ error: Error | null 
   try {
     const { data: existing } = await supabase
       .from('songs')
-      .select('audio_url, chart_url')
+      .select('audio_url, chart_url, band_id')
       .eq('id', songId)
       .maybeSingle();
+    const scores = await scoreFilesOf([{ id: songId, band_id: existing?.band_id }]);
 
     // RLS lets only band admins delete songs; for anyone else the delete
     // "succeeds" with zero rows, so ask for the deleted ids back.
@@ -357,6 +359,7 @@ export const deleteSong = async (songId: string): Promise<{ error: Error | null 
     }
     // Files in storage go with the song (only once it is really gone).
     await removeSongFiles([existing?.audio_url, existing?.chart_url]);
+    await removeScoreFiles([...scores.values()]);
 
     return { error: null };
   } catch (error: any) {
@@ -376,13 +379,15 @@ export const deleteSongs = async (ids: string[]): Promise<{ deleted: number; err
   try {
     for (let i = 0; i < unique.length; i += 100) {
       const chunk = unique.slice(i, i + 100);
-      const { data: files } = await supabase.from('songs').select('id, audio_url, chart_url').in('id', chunk);
+      const { data: files } = await supabase.from('songs').select('id, audio_url, chart_url, band_id').in('id', chunk);
+      const scores = await scoreFilesOf((files ?? []) as { id: string; band_id?: string | null }[]);
       const { data: gone, error } = await supabase.from('songs').delete().in('id', chunk).select('id');
       if (error) throw error;
       const goneIds = new Set(((gone ?? []) as { id: string }[]).map((r) => r.id));
       deleted += goneIds.size;
       const rows = ((files ?? []) as { id: string; audio_url?: string | null; chart_url?: string | null }[]).filter((r) => goneIds.has(r.id));
       await removeSongFiles(rows.flatMap((r) => [r.audio_url, r.chart_url]));
+      await removeScoreFiles([...scores].filter(([id]) => goneIds.has(id)).map(([, path]) => path));
     }
     if (unique.length > 0 && deleted === 0) throw permissionError('Only band admins can delete songs.');
     return { deleted, error: null };

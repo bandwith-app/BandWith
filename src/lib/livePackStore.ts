@@ -42,7 +42,7 @@ import { fetchOccurrenceNotes, fetchOpenBandNotes } from './services/rehearsalNo
 import type { RehearsalNote } from './rehearsalNotes';
 import { fetchStageKey, forgetStageKeys, stageBleAvailable } from './stageBleNative';
 import { forgetSignedMemory } from './stageSignedMemory';
-import { keepScores } from './score/store';
+import { dropScores, keepScores } from './score/store';
 
 export const LIVE_PACK_CHANGED = 'bw:live-pack-changed';
 const PACK = 'live_pack:';
@@ -526,6 +526,7 @@ export async function deleteAllPacks(userId: string) {
         // A transfer already under way lands its file in the folder: the folder goes after it (#2).
         await transfersEnded(a, TRANSFER_WAIT_MS);
         await removeUserPackFiles(userId);
+        await dropScores(userId);
       },
       false,
     );
@@ -578,6 +579,7 @@ export async function sweepPacks(userId: string, bandIds: string[], now: Date = 
       if (await dropPack(k, { userId, eventId: p.eventId }, { expired: p })) removed++;
     }
   }
+  await dropScores(userId, bandIds);
   return removed;
 }
 

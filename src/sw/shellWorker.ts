@@ -158,11 +158,11 @@ export function precacheList(fileNames: string[]): string[] {
 }
 
 /**
- * A chunk that is only loaded when it is needed (pdf.js, when a PDF opens):
- * not downloaded when the app installs or first opens.
+ * A chunk that is only loaded when it is needed (pdf.js, when a PDF opens; what
+ * draws a digital score): not downloaded when the app installs or first opens.
  */
 export function isOnDemandChunk(file: { type: string; moduleIds?: readonly string[] }): boolean {
-  return file.type === 'chunk' && !!file.moduleIds?.some((id) => /[\\/]node_modules[\\/]pdfjs-dist[\\/]/.test(id));
+  return file.type === 'chunk' && !!file.moduleIds?.some((id) => /[\\/]node_modules[\\/](?:pdfjs-dist|opensheetmusicdisplay)[\\/]/.test(id));
 }
 
 /** The /sw.js source for a build. */

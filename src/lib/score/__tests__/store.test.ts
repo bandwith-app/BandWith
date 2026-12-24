@@ -7,6 +7,7 @@ const h = vi.hoisted(() => ({
   on: true,
   asked: 0,
   downloads: 0,
+  wait: null as Promise<void> | null,
   device: new Map<string, unknown>(),
 }));
 vi.mock('@/lib/supabase', () => ({
@@ -16,6 +17,7 @@ vi.mock('@/lib/supabase', () => ({
       select: () => ({
         in: async (_c: string, ids: string[]) => {
           h.asked++;
+          await h.wait;
           return h.online ? { data: h.rows.filter((r) => ids.includes(r.song_id as string)), error: null } : { data: null, error: new Error('Failed to fetch') };
         },
       }),
@@ -32,20 +34,20 @@ vi.mock('@/lib/supabase', () => ({
 }));
 vi.mock('@/lib/flags', () => ({ fetchBandFlags: async () => null, resolveFlag: () => h.on, useBandFlag: () => h.on }));
 vi.mock('@/lib/offline/storage', () => ({
-  getCacheKey: (u: string, b: string, k: string) => `${u}/${b}/${k}`,
+  getCacheKey: (u: string, b: string, k: string) => `bw:${u}:${b}:${k}`,
   getOfflineItem: async (k: string) => h.device.get(k) ?? null,
   setOfflineItem: async (k: string, v: unknown) => void h.device.set(k, v),
   removeOfflineItem: async (k: string) => void h.device.delete(k),
   listOfflineKeys: async (p: string) => [...h.device.keys()].filter((k) => k.startsWith(p)),
 }));
 
-import { keepScores, resetScores, scoreText } from '../store';
+import { dropScores, heldScore, keepScores, loadScores, resetScores, scoreText } from '../store';
 
 const row = (path: string) => ({ song_id: 's1', band_id: 'b', path, parts: [{ id: 'P1', name: 'Bass' }], form: null, song_score_players: [{ user_id: 'u', part_id: 'P1' }] });
 const files = () => [...h.device.keys()].filter((k) => k.includes('score_file:'));
 
 beforeEach(() => {
-  Object.assign(h, { rows: [row('b/s1/one.mxl')], file: '<score-partwise><part id="P1"/></score-partwise>', online: true, on: true, asked: 0, downloads: 0 });
+  Object.assign(h, { rows: [row('b/s1/one.mxl')], file: '<score-partwise><part id="P1"/></score-partwise>', online: true, on: true, wait: null, asked: 0, downloads: 0 });
   h.device.clear();
   resetScores();
 });
@@ -66,11 +68,46 @@ describe('the scores of a gig on the device', () => {
     expect(h.downloads).toBe(1);
     h.rows = [row('b/s1/two.mxl')];
     expect(await keepScores('u', 'b', ['s1'])).toBe(true);
-    expect(files()).toEqual(['u/b/score_file:b/s1/two.mxl']);
+    expect(files()).toEqual(['bw:u:b:score_file:b/s1/two.mxl']);
   });
   it('are not complete while a file is missing', async () => {
     h.file = null;
     expect(await keepScores('u', 'b', ['s1'])).toBe(false);
+  });
+  it('corrected by an admin: the new one comes down at once, and until then the old one stays', async () => {
+    await keepScores('u', 'b', ['s1']);
+    h.rows = [row('b/s1/two.mxl')];
+    const good = h.file;
+    h.file = null;
+    // The signal goes before the new file is here.
+    expect(await loadScores('u', 'b', ['s1'])).toBe(false);
+    expect(files()).toEqual(['bw:u:b:score_file:b/s1/one.mxl']);
+    expect(h.device.get('bw:u:b:score:s1')).toMatchObject({ path: 'b/s1/one.mxl' });
+    h.file = good;
+    expect(await loadScores('u', 'b', ['s1'])).toBe(true);
+    expect(files()).toEqual(['bw:u:b:score_file:b/s1/two.mxl']);
+    expect(h.device.get('bw:u:b:score:s1')).toMatchObject({ path: 'b/s1/two.mxl' });
+  });
+  it('show from the device before a slow answer', async () => {
+    await keepScores('u', 'b', ['s1']);
+    resetScores();
+    let answer = () => {};
+    h.wait = new Promise<void>((r) => (answer = r));
+    const done = loadScores('u', 'b', ['s1']);
+    await vi.waitFor(() => expect(heldScore('u', 's1')?.path).toBe('b/s1/one.mxl'));
+    answer();
+    await done;
+  });
+  it('go with the band left, and with everything kept offline', async () => {
+    await keepScores('u', 'b', ['s1']);
+    await dropScores('u', ['b']);
+    expect(files()).toHaveLength(1);
+    await dropScores('u', ['other']);
+    expect(h.device.size).toBe(0);
+    resetScores();
+    await keepScores('u', 'b', ['s1']);
+    await dropScores('u');
+    expect(h.device.size).toBe(0);
   });
   it('go when the score is removed', async () => {
     await keepScores('u', 'b', ['s1']);

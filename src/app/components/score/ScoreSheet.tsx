@@ -103,7 +103,7 @@ export const ScoreSheet: React.FC<{
   const host = React.useRef<HTMLDivElement | null>(null);
   const osmd = React.useRef<Osmd | null>(null);
   const [loaded, setLoaded] = React.useState<string | null>(null);
-  const [failed, setFailed] = React.useState(false);
+  const [failed, setFailed] = React.useState<'file' | 'engraver' | null>(null);
   const [boxes, setBoxes] = React.useState<Box[]>([]);
   const [look, setLook] = React.useState({ ink: '', width: 0 });
   const zoom = scoreZoom(size);
@@ -139,12 +139,17 @@ export const ScoreSheet: React.FC<{
     if (!el) return;
     let live = true;
     setLoaded(null);
-    setFailed(false);
+    setFailed(null);
     setBoxes([]);
     void (async () => {
       try {
-        const lib = await import('opensheetmusicdisplay');
+        // Not on this device yet, and no signal: the file is fine.
+        const lib = await import('opensheetmusicdisplay').catch(() => null);
         if (!live) return;
+        if (!lib) {
+          setFailed('engraver');
+          return;
+        }
         const o = new lib.OpenSheetMusicDisplay(el, {
           backend: 'svg',
           autoResize: false,
@@ -179,7 +184,7 @@ export const ScoreSheet: React.FC<{
         osmd.current = o;
         setLoaded(xml);
       } catch {
-        if (live) setFailed(true);
+        if (live) setFailed('file');
       }
     })();
     return () => {
@@ -202,7 +207,7 @@ export const ScoreSheet: React.FC<{
       host.current?.querySelectorAll('svg').forEach((svg) => svg.setAttribute('aria-hidden', 'true'));
       setBoxes(measureBoxes(o));
     } catch {
-      setFailed(true);
+      setFailed('file');
     }
   }, [loaded, xml, look, zoom, semitones]);
 
@@ -224,7 +229,8 @@ export const ScoreSheet: React.FC<{
           aria-hidden
           data-cell={cells.get(b.measure)}
           data-measure={b.measure}
-          className="absolute rounded-[6px]"
+          // The bars of a long rest lie one on the other: held, it is its first bar.
+          className={cn('absolute rounded-[6px]', b.rest && b.rest[0] > 1 && 'pointer-events-none')}
           style={{ left: b.left, top: b.top, width: b.width, height: b.height }}
         >
           {/* Counting a long rest: seen on the bar being played (follow.css). */}
@@ -233,7 +239,7 @@ export const ScoreSheet: React.FC<{
       ))}
       {!ready && (
         <p role={failed ? 'alert' : 'status'} className={cn('bw-body-md py-4', muted)}>
-          {failed ? t('This score couldn’t be shown. Check that the file is MusicXML (.musicxml or .mxl).') : t('Loading score…')}
+          {failed === 'engraver' ? t('This score isn’t on this device yet. It opens as soon as you’re online.') : failed ? t('This score couldn’t be shown. Check that the file is MusicXML (.musicxml or .mxl).') : t('Loading score…')}
         </p>
       )}
     </div>

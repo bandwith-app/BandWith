@@ -17,7 +17,7 @@ import {
 import { ChordChartView } from './ChordChart';
 import { ScoreView } from './ScoreView';
 import { ScorePane } from '@/app/components/score/ScorePane';
-import type { SongScore } from '@/lib/score/store';
+import type { SongScore } from '@/lib/score/parts';
 import { LyricsText } from './LyricsViewer';
 import { useTranspose } from './Transpose';
 import { cn } from './utils';

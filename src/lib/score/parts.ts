@@ -95,7 +95,12 @@ function putMarks(measure: string, marks: string[]): string {
  * or its player would not find "from letter B". Null when there is no such part.
  */
 export function partXml(xml: string, partId: string): string | null {
-  const src = xml.replace(/<!--[\s\S]*?-->/g, '');
+  let src = xml;
+  // Until none is left: taking one out can put another together.
+  for (let was = ''; was !== src; ) {
+    was = src;
+    src = src.replace(/<!--[\s\S]*?(?:-->|$)/g, '');
+  }
   const all = src.match(PARTS) ?? [];
   const mine = all.find((p) => new RegExp(`^<part${ID(partId)}`).test(p));
   if (!mine) return null;
@@ -133,18 +138,36 @@ export interface ScoreForm {
 
 /**
  * The score measure a chart cell is. The song's chart must have the form of
- * the score, section by section: null when it is another one (edited, or
- * from iReal Pro), and then the score does not pretend to follow.
+ * the score, section by section, or as many bars with no sections at all (its
+ * chords' part had no letters): null when it is another one (edited, or from
+ * iReal Pro), and then the score does not pretend to follow.
  */
 export function scoreBarIndex(chart: SongChart | null | undefined, form: ScoreForm): ((section: number, bar: number) => number | null) | null {
   const mine = form.chart.sections;
-  if (!chart?.sections.length || chart.sections.length !== mine.length) return null;
+  if (!chart?.sections.length) return null;
+  const plain = chart.sections.length === 1 && !chart.sections[0].label;
+  if (plain ? chart.sections[0].bars.length !== form.measures.length : chart.sections.length !== mine.length) return null;
   const starts: number[] = [];
   let n = 0;
   for (const [i, s] of chart.sections.entries()) {
-    if (s.bars.length !== mine[i].bars.length) return null;
+    if (!plain && s.bars.length !== mine[i].bars.length) return null;
     starts.push(n);
     n += s.bars.length;
   }
-  return (section, bar) => (bar >= 0 && bar < (mine[section]?.bars.length ?? 0) ? (form.measures[starts[section] + bar] ?? null) : null);
+  return (section, bar) => (bar >= 0 && bar < (chart.sections[section]?.bars.length ?? 0) ? (form.measures[starts[section] + bar] ?? null) : null);
+}
+
+/** A song's digital score, as the app reads it (store.ts). */
+export interface SongScore {
+  songId: string;
+  bandId: string;
+  /** Where the file is in the bucket: `<band>/<song>/<name>`. */
+  path: string;
+  fileName: string | null;
+  parts: ScorePart[];
+  form: ScoreForm | null;
+  source: 'file' | 'photo';
+  updatedAt: string;
+  /** Member → the part they play. */
+  players: Record<string, string>;
 }

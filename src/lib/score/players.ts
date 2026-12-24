@@ -89,3 +89,32 @@ export function suggestPlayers(parts: Pick<ScorePart, 'id' | 'name'>[], players:
   pass((part, plays) => plays.chair === null && plays.family === 'sax' && wide(part.family) === 'sax');
   return out;
 }
+
+/**
+ * Who plays what once a corrected file is in: by the part's name, since a
+ * notation app numbers the parts again when one is added on top ("P2" is
+ * then another instrument). A part only renamed keeps its player when it is
+ * still the same instrument; anyone else is left without, to check.
+ */
+export function carryPlayers(was: { parts: Pick<ScorePart, 'id' | 'name'>[]; players: Record<string, string> }, parts: Pick<ScorePart, 'id' | 'name'>[]): Record<string, string> {
+  // Two "Violin": the first is the first.
+  const numbered = (list: Pick<ScorePart, 'id' | 'name'>[]) => {
+    const seen = new Map<string, number>();
+    return list.map((p) => {
+      const n = (seen.get(p.name) ?? 0) + 1;
+      seen.set(p.name, n);
+      return { id: p.id, name: p.name, key: `${n} ${p.name}` };
+    });
+  };
+  const old = numbered(was.parts);
+  const now = numbered(parts);
+  const to = new Map<string, string>();
+  for (const o of old) {
+    const same = now.find((p) => p.key === o.key);
+    const renamed = now.find((p) => p.id === o.id && !old.some((x) => x.key === p.key));
+    const family = instrumentOf(o.name)?.family;
+    if (same) to.set(o.id, same.id);
+    else if (renamed && family && instrumentOf(renamed.name)?.family === family) to.set(o.id, renamed.id);
+  }
+  return Object.fromEntries(Object.entries(was.players).flatMap(([user, part]) => (to.has(part) ? [[user, to.get(part)!]] : [])));
+}

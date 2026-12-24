@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { musicXmlForm, parseMusicXml } from '../../musicxml';
 import { unrollChart } from '../../unrollChart';
 import { partXml, scoreBarIndex, scoreParts } from '../parts';
-import { instrumentOf, suggestPlayers } from '../players';
+import { carryPlayers, instrumentOf, suggestPlayers } from '../players';
 
 const bar = (n: number, inside: string) => `<measure number="${n}">${inside}</measure>`;
 const note = (step: string) => `<note><pitch><step>${step}</step><octave>4</octave></pitch><duration>4</duration><type>whole</type></note>`;
@@ -66,7 +66,7 @@ describe('following the leader', () => {
     expect(at(5, 0)).toBeNull();
   });
   it('steps over a pick-up bar and a bar split in two', () => {
-    const split = SCORE.replace('<part id="P1">', '<part id="P1"><measure number="0" implicit="yes">' + note('C') + '</measure>').replace('<measure number="3">', '<measure number="X1" implicit="yes">' + note('E') + '</measure><measure number="3">');
+    const split = SCORE.replace(/<part id="P\d+">(?=<m)/g, (p) => `${p}<measure number="0" implicit="yes">${note('C')}</measure>`).replace(/<measure number="3"/g, (m) => `<measure number="X1" implicit="yes">${note('E')}</measure>${m}`);
     const form = musicXmlForm(split);
     expect(form.measures).toEqual([1, 2, 4]);
     expect(scoreBarIndex(parseMusicXml(split), form)!(1, 0)).toBe(4);
@@ -115,5 +115,52 @@ describe('who plays what', () => {
   });
   it('leaves a part empty rather than guess', () => {
     expect(suggestPlayers(parts, [{ userId: 'a', instrument: 'Guitar' }, { userId: 'b', instrument: null }, { userId: 'c', instrument: 'Trumpet 3' }])).toEqual({});
+  });
+});
+
+describe('the form of a score whose chords are not on its top part', () => {
+  const measure = (n: string, inside: string, more = '') => `<measure number="${n}"${more}>${inside}</measure>`;
+  const tempo = '<direction><direction-type><metronome><beat-unit>quarter</beat-unit><per-minute>92</per-minute></metronome></direction-type></direction>';
+  const flat = '<attributes><key><fifths>2</fifths></key><time><beats>4</beats><beat-type>4</beat-type></time><transpose><chromatic>-2</chromatic></transpose></attributes>';
+  const two = (top: string[], piano: string[], pickup = false) => {
+    const ms = (list: string[]) => list.map((m, i) => measure(String(pickup ? i : i + 1), m, pickup && i === 0 ? ' implicit="yes"' : '')).join('');
+    return `<score-partwise><part-list><score-part id="P1"><part-name>Trumpet</part-name></score-part><score-part id="P2"><part-name>Piano</part-name></score-part></part-list><part id="P1">${ms(top)}</part><part id="P2">${ms(piano)}</part></score-partwise>`;
+  };
+  const xml = two(
+    [flat + letter('A') + tempo + note('D'), note('E'), letter('B') + '<direction><direction-type><segno/></direction-type></direction>' + note('F'), note('G') + '<direction><direction-type><words>D.S.</words></direction-type><sound dalsegno="segno"/></direction>'],
+    [attrs() + chord('C') + note('C'), chord('F') + note('F'), chord('G') + note('G'), note('C')],
+  );
+  it('has the letters, the tempo and the signs written over the top part', () => {
+    const { chart } = musicXmlForm(xml);
+    expect(chart).toMatchObject({ bpm: 92, time: '4/4', key: 'C' });
+    expect(chart.sections.map((s) => [s.label, s.bars.length])).toEqual([['A', 2], ['B', 2]]);
+    expect(chart.sections[1].bars[0].segno).toBe(true);
+    expect(chart.sections[1].bars[1].text).toBe('D.S.');
+    expect(chart.sections[0].bars[1].chords).toEqual(['F']);
+  });
+  it('still lights the bars of the chart imported from the same file, which has no letters', () => {
+    const chart = parseMusicXml(xml);
+    expect(chart.sections).toHaveLength(1);
+    const at = scoreBarIndex(chart, musicXmlForm(xml))!;
+    expect([0, 1, 2, 3].map((b) => at(0, b))).toEqual([0, 1, 2, 3]);
+    expect(scoreBarIndex({ ...chart, sections: [{ label: null, bars: chart.sections[0].bars.slice(1) }] }, musicXmlForm(xml))).toBeNull();
+  });
+  it('keeps what is written on a pickup bar, on the bar next to it', () => {
+    const up = two([flat + letter('A') + '<barline location="left"><repeat direction="forward"/></barline>' + note('C'), note('D'), note('E')], [attrs() + note('C'), chord('C') + note('C'), note('D')], true);
+    const { chart, measures } = musicXmlForm(up);
+    expect(measures).toEqual([1, 2]);
+    expect(chart.sections.map((s) => s.label)).toEqual(['A']);
+    expect(chart.sections[0].bars[0].repeatStart).toBe(true);
+    expect(chart.key).toBe('C');
+  });
+});
+
+describe('carryPlayers', () => {
+  const was = { parts: [{ id: 'P1', name: 'Trumpet' }, { id: 'P2', name: 'Violin' }, { id: 'P3', name: 'Violin' }, { id: 'P4', name: 'Bass' }], players: { ann: 'P1', bo: 'P2', cy: 'P3', di: 'P4' } };
+  it('goes by the name of the part: a flute added on top moves nobody', () => {
+    expect(carryPlayers(was, [{ id: 'P1', name: 'Flute' }, { id: 'P2', name: 'Trumpet' }, { id: 'P3', name: 'Violin' }, { id: 'P4', name: 'Violin' }, { id: 'P5', name: 'Bass' }])).toEqual({ ann: 'P2', bo: 'P3', cy: 'P4', di: 'P5' });
+  });
+  it('keeps a part renamed for the same instrument, and gives nobody another one', () => {
+    expect(carryPlayers(was, [{ id: 'P1', name: 'Trumpet in Bb' }, { id: 'P2', name: 'Oboe' }])).toEqual({ ann: 'P1' });
   });
 });

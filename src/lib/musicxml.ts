@@ -210,17 +210,27 @@ export const parseMusicXml = (xml: string, fileName?: string): SongChart => scor
 /**
  * The form of a score, with or without chord symbols (an orchestra's has
  * none): its bars, sections, repeats, times and tempo, and the measure of
- * the file each bar is. Throws 'not-musicxml' or 'too-large'.
+ * the file each bar is. Letters, tempo and signs come from every part: they
+ * are often written over the top staff alone, and the chords somewhere else.
+ * Throws 'not-musicxml' or 'too-large'.
  */
 export function musicXmlForm(xml: string): { chart: SongChart; measures: number[] } {
   const measures: number[] = [];
   return { chart: scoreChart(readScore(xml), undefined, measures), measures };
 }
 
+/** What counts for the whole band wherever it is written (parts.ts SHARED), in a part that is not the one read. */
+const BAND_WIDE = new Set(['rehearsal', 'sound', 'per-minute', 'segno', 'coda']);
+const JUMP_WORDS = /\b(?:d\.? ?[cs]\b|da capo|dal segno|al (?:fine|coda)|fine|to coda)/i;
+
 /** `measures`: filled with each bar's measure, and then a score without chords is fine too. */
 function scoreChart(score: XmlElement, fileName?: string, measures?: number[]): SongChart {
   const parts = Array.from(score.getElementsByTagName('part'));
-  const part = parts.find((p) => p.getElementsByTagName('harmony').length > 0) ?? (measures && parts[0]);
+  const withChords = parts.find((p) => p.getElementsByTagName('harmony').length > 0);
+  // The form is the top part's: its letters win over another part's own.
+  const part = measures ? parts[0] : withChords;
+  // The key as it sounds: not a trumpet's.
+  const inKey = measures && (withChords ?? parts.find((p) => !p.getElementsByTagName('transpose').length) ?? part);
   if (!part) throw new Error('no-chords');
 
   let time: string | undefined;
@@ -230,12 +240,24 @@ function scoreChart(score: XmlElement, fileName?: string, measures?: number[]): 
   let current: ChartSection = { label: null, bars: [] };
   let prevChords: string[] = [];
   let lastTime: string | undefined;
+  const others = measures ? parts.filter((p) => p !== part).map((p) => ({ p, bars: p.children.filter((c) => c.nodeName === 'measure') })) : [];
+  /** Written on a pickup bar, which is no bar of the form: it goes to the next one. */
+  let carried: { bar: Partial<ChartBar>; mark: string | null } | null = null;
 
   for (const [index, m] of part.children.filter((c) => c.nodeName === 'measure').entries()) {
     const bar: ChartBar = { chords: [] };
     const words: string[] = [];
     let mark: string | null = null;
-    for (const el of Array.from(m.getElementsByTagName('*'))) {
+    const own = Array.from(m.getElementsByTagName('*')).filter((el) => el.nodeName !== 'key' || !inKey || inKey === part);
+    const has = new Set(own.map((el) => el.nodeName));
+    const shared = others.flatMap(({ p, bars }) =>
+      (bars[index]?.getElementsByTagName('*') ?? []).filter((el) =>
+        BAND_WIDE.has(el.nodeName)
+          ? !has.has(el.nodeName)
+          : (el.nodeName === 'words' && JUMP_WORDS.test(el.textContent)) || (el.nodeName === 'harmony' && p === withChords) || (el.nodeName === 'key' && p === inKey),
+      ),
+    );
+    for (const el of [...own, ...shared]) {
       switch (el.nodeName) {
         case 'harmony': {
           const tok = harmonyToken(el);
@@ -271,11 +293,11 @@ function scoreChart(score: XmlElement, fileName?: string, measures?: number[]): 
           break;
         }
         case 'rehearsal':
-          mark = el.textContent?.trim() || mark;
+          mark = (measures && mark) || el.textContent?.trim() || mark;
           break;
         case 'words': {
           const w = el.textContent?.trim();
-          if (w) words.push(w);
+          if (w && !words.includes(w)) words.push(w);
           break;
         }
         case 'segno':
@@ -301,7 +323,21 @@ function scoreChart(score: XmlElement, fileName?: string, measures?: number[]): 
     }
     if (words.length) bar.text = clip(words.join(' '));
     // A pick-up measure with no chord is not a bar of the form.
-    if (!bar.chords.length && m.getAttribute('implicit') === 'yes' && !mark) continue;
+    if (!bar.chords.length && m.getAttribute('implicit') === 'yes' && (!mark || measures)) {
+      if (measures) {
+        const last = current.bars[current.bars.length - 1] ?? sections[sections.length - 1]?.bars.slice(-1)[0];
+        const { repeatStart, segno, coda, ending, repeatEnd, final } = bar;
+        if (last && repeatEnd) last.repeatEnd = true;
+        if (last && final) last.final = true;
+        carried = { bar: { ...(repeatStart && { repeatStart }), ...(segno && { segno }), ...(coda && { coda }), ...(ending && { ending }) }, mark };
+      }
+      continue;
+    }
+    if (carried) {
+      Object.assign(bar, { ...carried.bar, ...bar });
+      mark ??= carried.mark;
+      carried = null;
+    }
     // A bar without a chord symbol keeps the previous chord.
     if (!bar.chords.length && prevChords.length) bar.chords = ['%'];
     else if (bar.chords.length) prevChords = bar.chords;

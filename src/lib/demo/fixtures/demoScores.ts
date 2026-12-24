@@ -60,14 +60,14 @@ export function demoScoreRpc(fn: string, args: Row, table: (name: string) => Row
   if (had) scores.splice(scores.indexOf(had), 1);
   if (fn === 'bw_remove_score') {
     setPlayers({});
-    return { data: { unused: had?.path ?? null }, error: null };
+    return { data: { unused: had ? [had.path] : [] }, error: null };
   }
   scores.push({
     song_id: song.id, band_id: song.band_id, path: args.p_path, file_name: args.p_file_name ?? null, parts: args.p_parts, form: args.p_form ?? null,
     source: args.p_source ?? 'file', updated_by: uid, updated_at: new Date().toISOString(),
   });
   if (args.p_players) setPlayers(args.p_players);
-  return { data: { unused: had?.path ?? null }, error: null };
+  return { data: { unused: had ? [had.path] : [] }, error: null };
 }
 
 const part = (id: string, name: string, index: number, more: Row = {}) => ({ id, name, index, bars: 16, transpose: 0, staves: 1, plays: true, ...more });

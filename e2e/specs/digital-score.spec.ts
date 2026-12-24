@@ -108,6 +108,12 @@ test.describe('Digital scores: Live', () => {
     const lit = mine.locator('[data-cell][data-follow-now]');
     await expect(lit).toHaveAttribute('data-cell', '0:2', { timeout: 25_000 });
     await expect(lit).toHaveCount(1);
+    // Held anywhere, the rest is its first bar.
+    const rest = mine.locator('[data-cell="0:1"]');
+    expect(await rest.evaluate((el) => {
+      const b = el.getBoundingClientRect();
+      return document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2)?.closest('[data-cell]')?.getAttribute('data-cell');
+    })).toBe('0:1');
     // The second of three bars of rest.
     await expect(lit.getByText('2/3', { exact: true })).toBeVisible();
     await caseShot(app, info.project.name, 'score-live-playing');

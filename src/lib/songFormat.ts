@@ -5,7 +5,7 @@
  * reads it word by word for the chord editor, and checks it against the
  * song's iReal chart and key. Pure: no React, no network.
  */
-import type { SongScore } from './score/store';
+import type { SongScore } from './score/parts';
 import { chordLabel, type ChartSection, type SongChart } from './ireal';
 import { chordRow, chordRowText, isChordToken, parseJsonLyrics, parseLyrics, sungVowels, withRowChords, type ChordRowPart, type LyricsSection } from './lyrics';
 import { foldSemitones, parseKey, pitchClass, transposeLyrics, prefersFlats } from './transpose';

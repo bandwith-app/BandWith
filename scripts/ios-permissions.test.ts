@@ -48,6 +48,7 @@ const EXPRESSIONS: Record<string, () => Promise<string | undefined>> = {
   // QuickAddSong: songFileAccept() with nothing added while there is no filter.
   'fileAccept === undefined ? undefined : `${fileAccept},${SONG_FILE_ACCEPT}`': async () => (await import('../src/lib/services/songFiles')).songFileAccept(),
   "Capacitor.getPlatform() === 'ios' ? undefined : SONG_FILE_ACCEPT": async () => undefined,
+  "Capacitor.getPlatform() === 'ios' ? undefined : '.musicxml,.mxl,.xml'": async () => undefined,
   CHAT_FILE_ACCEPT: async () => (await import('../src/lib/chatFiles')).CHAT_FILE_ACCEPT,
   BAND_FILE_ACCEPT: async () => (await import('../src/lib/services/bandFiles')).BAND_FILE_ACCEPT,
   SONG_LIST_ACCEPT: async () => (await import('../src/lib/songListImport')).SONG_LIST_ACCEPT,

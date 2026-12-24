@@ -1,6 +1,5 @@
 import type { SongChart } from '../ireal';
-import type { SongScore } from './store';
-import { scoreBarIndex, type ScoreForm } from './parts';
+import { scoreBarIndex, type ScoreForm, type SongScore } from './parts';
 
 /** What a song in Live or in Practice has when it has a digital score. */
 export interface WithScore {
@@ -22,6 +21,10 @@ export function withScore<S extends { songId?: string }>(song: S, scores: Readon
  */
 export function followedForm(score: SongScore, song: { chart?: SongChart | null; lyrics?: string | null }): ScoreForm | null {
   if (!score.form) return null;
-  if (song.chart) return scoreBarIndex(song.chart, score.form) ? score.form : null;
+  if (song.chart) {
+    if (!scoreBarIndex(song.chart, score.form)) return null;
+    // The cells are the song's chart's, also when it has no sections.
+    return song.chart.sections.length === score.form.chart.sections.length ? score.form : { chart: song.chart, measures: score.form.measures };
+  }
   return song.lyrics?.trim() ? null : score.form;
 }

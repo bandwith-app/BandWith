@@ -48,6 +48,7 @@ import { keyLabel } from '@/lib/ireal';
 import { VoiceAssignmentScope } from '@/app/components/songs/WhoSingsWhat';
 import { MyNotesBar, PersonalLayerScope } from '@/app/components/songs/PersonalLayer';
 import { FromRehearsalStrip } from '@/app/components/songs/FromRehearsalStrip';
+import { useMemberNames } from '@/app/components/ui/VoiceParts';
 import { SongReadinessRow } from '@/app/components/songs/LiveReadiness';
 import { LIVE_STEP_OF_CHECK, type LiveStep } from '@/app/components/songs/SongLiveSection';
 import { fileNameOf, SongEditor, type SetStatusResult } from '@/app/components/songs/SongEditor';
@@ -239,6 +240,7 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
   const digital = useSongScore(song.band_id, song.id);
   const scored = React.useMemo(() => (digital?.form ? { ...current, form: digital.form.chart } : current), [current, digital]);
   const scoresOn = useBandFlag(song.band_id, 'digital_scores');
+  const memberNames = useMemberNames();
   const [partsOpen, setPartsOpen] = React.useState(false);
   const views: PageView[] = [...textViews, ...(score || digital ? (['score'] as const) : [])];
   const isThisTrack = player.track?.id === song.id;
@@ -478,7 +480,7 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
             name: t('Digital score'),
             use: [
               digital.parts.length === 1 ? t('1 part') : t('{n} parts', { n: digital.parts.length }),
-              t('{n} of {total} with a player', { n: new Set(Object.values(digital.players)).size, total: digital.parts.length }),
+              t('{n} of {total} with a player', { n: new Set(Object.entries(digital.players).flatMap(([user, p]) => (!memberNames.size || memberNames.has(user) ? [p] : []))).size, total: digital.parts.length }),
             ].join(' · '),
             action: isAdmin
               ? { label: t('Parts'), icon: <Users className="w-4 h-4" />, onClick: () => setPartsOpen(true) }

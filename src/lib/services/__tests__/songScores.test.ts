@@ -13,7 +13,7 @@ const who = { userId: 'u', bandId: 'b', songId: 's' };
 const was = { songId: 's', bandId: 'b', path: 'b/s/old.mxl', players: { jonah: 'P1', gone: 'P9' } } as never;
 
 beforeEach(() => {
-  h.rpc.mockReset().mockResolvedValue({ data: { unused: 'b/s/old.mxl' }, error: null });
+  h.rpc.mockReset().mockResolvedValue({ data: { unused: ['b/s/old.mxl', 'b/s/half.mxl'] }, error: null });
   h.upload.mockReset().mockResolvedValue({ error: null });
   h.remove.mockReset().mockResolvedValue({ error: null });
   h.note.mockReset().mockResolvedValue(undefined);
@@ -21,18 +21,15 @@ beforeEach(() => {
 
 describe('a song’s digital score', () => {
   it('is uploaded, saved with its players, and the one it replaces goes', async () => {
-    const { score } = await saveScore(who, file, { source: 'file', players: { P1: ['jonah', 'lena'] }, was });
+    const { score } = await saveScore(who, file, { source: 'file', players: { P1: ['jonah', 'lena'] } });
     expect(score).toMatchObject({ players: { jonah: 'P1', lena: 'P1' }, fileName: 'song.musicxml' });
     expect(score!.path).toMatch(/^b\/s\/.+\.mxl$/);
     expect(h.rpc).toHaveBeenCalledWith('bw_save_score', expect.objectContaining({ p_song_id: 's', p_path: score!.path, p_players: { P1: ['jonah', 'lena'] } }));
-    expect(h.remove).toHaveBeenCalledWith(['b/s/old.mxl']);
-  });
-  it('keeps who plays the parts it still has when nobody was picked', async () => {
-    expect((await saveScore(who, file, { source: 'photo', was })).score!.players).toEqual({ jonah: 'P1' });
+    expect(h.remove).toHaveBeenCalledWith(['b/s/old.mxl', 'b/s/half.mxl']);
   });
   it('refused by the server: the old one stays, the new file goes', async () => {
     h.rpc.mockResolvedValue({ data: null, error: { code: '42501', message: 'Not allowed' } });
-    expect(await saveScore(who, file, { source: 'file', was })).toEqual({ score: null, problem: 'refused' });
+    expect(await saveScore(who, file, { source: 'photo', players: {} })).toEqual({ score: null, problem: 'refused' });
     expect(h.remove).toHaveBeenCalledTimes(1);
     expect(h.remove).not.toHaveBeenCalledWith(['b/s/old.mxl']);
     expect(h.note).not.toHaveBeenCalled();
@@ -40,7 +37,7 @@ describe('a song’s digital score', () => {
   it('says what went wrong with a file or the connection', async () => {
     expect(readScoreText('hello', null).problem).toBe('not-musicxml');
     h.upload.mockResolvedValue({ error: { message: 'Failed to fetch' } });
-    expect((await saveScore(who, file, { source: 'file' })).problem).toBe('offline');
+    expect((await saveScore(who, file, { source: 'file', players: {} })).problem).toBe('offline');
     h.rpc.mockRejectedValue(new TypeError('Load failed'));
     expect((await assignParts('u', was, {})).problem).toBe('offline');
     expect(await removeScore('u', was)).toBe('offline');

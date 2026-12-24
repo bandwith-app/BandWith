@@ -8079,6 +8079,7 @@ const dict: Dictionary = {
   "You’re offline. This setlist stays on this device: add it when you’re back online.": "Tu es hors ligne. La setlist reste sur cet appareil : ajoute-la quand tu es de nouveau en ligne.",
   "Undo needs internet: you’re offline.": "Il faut internet pour annuler : tu es hors ligne.",
   // Digital scores (320)
+  "Not possible now: the song isn’t playing, or this version skips that part.": "Impossible pour l’instant : le morceau ne joue pas, ou cette version saute cette partie.",
   "From the digital score.": "D’après la partition numérique.",
   "Score|music": "Partition",
   "1 part found": "1 partie trouvée",

@@ -49,5 +49,6 @@ describe('take everyone to a bar', () => {
     expect(cellOfBar(form, numbers, '05')).toBe('1:0');
     expect(cellOfBar(form, numbers, '40')).toBeNull();
     expect(cellOfBar(form, numbers, '0')).toBeNull();
+    expect(barNumbers(xml.replace(/number="(\d)"/g, "number='$1'"))).toEqual(numbers);
   });
 });
