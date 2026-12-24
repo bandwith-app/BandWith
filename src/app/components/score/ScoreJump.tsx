@@ -1,0 +1,100 @@
+import React from 'react';
+import { FormSheet } from '@/app/components/bw';
+import { useT } from '@/lib/i18n';
+import type { ScoreForm } from '@/lib/score/parts';
+
+/**
+ * Whoever leads, while the song plays or is paused: moves the band to a chart
+ * cell ("section:bar"), like holding that bar. Null for everyone else.
+ * Given by StageFollow's FollowArea.
+ */
+export const ScoreJumpContext = React.createContext<((cell: string) => boolean) | null>(null);
+
+/** The bar numbers printed in a score, by measure: "0" or "X1" for a pickup, as its first part has them. */
+export function barNumbers(xml: string): string[] {
+  const from = xml.search(/<part\s/);
+  const to = xml.indexOf('</part>', from);
+  return from < 0 || to < 0 ? [] : [...xml.slice(from, to).matchAll(/<measure\b[^>]*?\bnumber="([^"]*)"/g)].map((m) => m[1]);
+}
+
+/** The chart cell a printed bar number is; null when the score hasn't got it. */
+export function cellOfBar(form: ScoreForm, numbers: string[], bar: string): string | null {
+  const measure = numbers.indexOf(String(Number(bar)));
+  if (measure < 0) return null;
+  let n = 0;
+  for (const [s, section] of form.chart.sections.entries()) for (let b = 0; b < section.bars.length; b++) if (form.measures[n++] === measure) return `${s}:${b}`;
+  return null;
+}
+
+/** "From B!": the letters of the score, or a bar number, and the whole band is there. */
+export const ScoreJumpSheet: React.FC<{
+  open: boolean;
+  onClose: () => void;
+  title?: string;
+  form: ScoreForm;
+  xml: string;
+  jump: (cell: string) => boolean;
+}> = ({ open, onClose, title, form, xml, jump }) => {
+  const t = useT();
+  const numbers = React.useMemo(() => barNumbers(xml), [xml]);
+  const [bar, setBar] = React.useState('');
+  const [missing, setMissing] = React.useState(false);
+  React.useEffect(() => {
+    if (!open) return;
+    setBar('');
+    setMissing(false);
+  }, [open]);
+  const letters = form.chart.sections.flatMap((s, i) => (s.label && s.bars.length ? [{ label: s.label, cell: `${i}:0` }] : []));
+  const last = numbers[numbers.length - 1];
+  const go = (cell: string | null) => {
+    if (!cell || !jump(cell)) {
+      setMissing(true);
+      return;
+    }
+    onClose();
+  };
+  return (
+    <FormSheet
+      open={open}
+      onClose={onClose}
+      overline={title}
+      title={t('Take everyone to')}
+      zIndex={140}
+      primary={{ label: bar ? t('Go to bar {n}', { n: bar }) : t('Go to bar'), onClick: () => go(cellOfBar(form, numbers, bar)), disabled: !bar }}
+    >
+      <div className="flex flex-col gap-5">
+        {letters.length > 0 && (
+          <div role="group" aria-label={t('Parts of the song')} className="flex flex-wrap gap-2">
+            {letters.map((l) => (
+              <button
+                key={l.cell}
+                type="button"
+                onClick={() => go(l.cell)}
+                className="min-h-14 min-w-14 max-w-full px-5 rounded-full border border-sheet-foreground/30 bw-body-lg font-semibold truncate"
+              >
+                {l.label}
+              </button>
+            ))}
+          </div>
+        )}
+        <label className="flex flex-col gap-2">
+          <span className="bw-label-md">{t('Bar number')}</span>
+          <input
+            value={bar}
+            onChange={(e) => {
+              setBar(e.target.value.replace(/\D/g, '').slice(0, 4));
+              setMissing(false);
+            }}
+            onKeyDown={(e) => e.key === 'Enter' && bar && go(cellOfBar(form, numbers, bar))}
+            inputMode="numeric"
+            enterKeyHint="go"
+            className="min-h-14 w-full rounded-[16px] bg-sheet-foreground/[0.08] px-4 bw-body-lg"
+          />
+          <span className="bw-body-sm text-sheet-foreground/70" role={missing ? 'alert' : undefined}>
+            {missing ? t('Bar {n} isn’t in this score.', { n: bar }) : last ? t('This score ends at bar {n}.', { n: last }) : null}
+          </span>
+        </label>
+      </div>
+    </FormSheet>
+  );
+};

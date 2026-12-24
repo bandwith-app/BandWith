@@ -151,6 +151,7 @@ export const ScorePartsSheet: React.FC<{
     else onClose();
   };
 
+  const without = people.filter((m) => !parts.some((p) => p.id === players[m.userId]));
   const empty = parts.filter((p) => !Object.values(players).includes(p.id)).length;
   const title = !parts.length
     ? t('Add a digital score')
@@ -255,6 +256,7 @@ export const ScorePartsSheet: React.FC<{
                   {empty === 1 ? t('1 part has no player yet. Anyone can still open it.') : t('{n} parts have no player yet. Anyone can still open them.', { n: empty })}
                 </p>
               )}
+              {without.length > 0 && <p className="bw-body-sm text-sheet-foreground/70">{t('No part yet: {names}', { names: without.map((m) => m.name).join(', ') })}</p>}
               <div className="flex flex-wrap gap-2">
                 <PillButton size="md" variant="outline" fullWidth={false} className="text-sheet-foreground border-sheet-foreground/40" icon={<Upload className="w-4 h-4" />} loading={busy === 'reading'} onClick={() => input.current?.click()}>
                   {file && !score ? t('Choose another file') : t('Replace the file')}

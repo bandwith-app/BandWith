@@ -85,6 +85,19 @@ test.describe('Digital scores: Live', () => {
     await caseShot(app, info.project.name, 'score-live-playing');
     await expect(lit).toHaveAttribute('data-cell', '0:4', { timeout: 10_000 });
 
+    // "From B!": everyone is there.
+    await mine.getByRole('button', { name: app.t('Take everyone to…') }).click();
+    const to = app.page.getByRole('dialog', { name: app.t('Take everyone to') });
+    await expect(to).toBeVisible();
+    await app.settle();
+    await caseShot(app, info.project.name, 'score-live-jump');
+    await to.getByRole('button', { name: 'B', exact: true }).click();
+    await expect(lit).toHaveAttribute('data-cell', /^1:[01]$/, { timeout: 5_000 });
+    await mine.getByRole('button', { name: app.t('Take everyone to…') }).click();
+    await to.getByLabel(app.t('Bar number')).fill('3');
+    await to.getByRole('button', { name: app.t('Go to bar {n}', { n: 3 }) }).click();
+    await expect(lit).toHaveAttribute('data-cell', /^0:[23]$/, { timeout: 5_000 });
+
     // A bandmate's phone: the same bar.
     const page = await member(app, SEED.gigToday);
     await state(page, 'following');

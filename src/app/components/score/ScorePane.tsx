@@ -10,6 +10,7 @@ import { followedForm } from '@/lib/score/stage';
 import { partXml } from '@/lib/score/parts';
 import { scoreText, type SongScore } from '@/lib/score/store';
 import type { SongContent } from '@/lib/songFormat';
+import { ScoreJumpContext, ScoreJumpSheet } from './ScoreJump';
 import { ScoreSheet } from './ScoreSheet';
 
 /** What the Score view shows: a part's id, the whole score, or the PDF or picture the song also has. */
@@ -42,6 +43,8 @@ export const ScorePane: React.FC<{
   const { digital } = song;
   const { semitones } = useTranspose();
   const [open, setOpen] = React.useState(false);
+  const jump = React.useContext(ScoreJumpContext);
+  const [jumping, setJumping] = React.useState(false);
   /** A look at another part lasts as long as this song's page; only who has none of their own keeps the pick. */
   const [look, setLook] = React.useState<{ songId: string; what: string } | null>(null);
   const mine = userId ? digital.players[userId] : undefined;
@@ -105,6 +108,7 @@ export const ScorePane: React.FC<{
 
   return (
     <div data-testid="score-pane" data-part={shown ?? ''} className="w-full flex flex-col gap-3 pt-1">
+      <div className="flex flex-wrap items-center gap-2 empty:hidden">
       {actions.length > 1 && shown && (
         <button
           type="button"
@@ -118,6 +122,13 @@ export const ScorePane: React.FC<{
           <ChevronDown className="w-4 h-4 shrink-0" aria-hidden />
         </button>
       )}
+      {/* Whoever leads: "From B!", and everyone's part is there. */}
+      {jump && form && drawn && (
+        <button type="button" onClick={() => setJumping(true)} aria-haspopup="dialog" className="min-h-11 px-4 rounded-full border border-current/30 bw-label-md normal-case">
+          {t('Take everyone to…')}
+        </button>
+      )}
+      </div>
       {!shown ? (
         <section aria-label={t('Which part do you play?')} className="flex flex-col gap-3 pt-2">
           <h3 className="bw-h3">{t('Which part do you play?')}</h3>
@@ -160,6 +171,7 @@ export const ScorePane: React.FC<{
           <Loader2 className={cn('w-6 h-6 animate-spin', muted)} />
         </div>
       )}
+      {form && text && <ScoreJumpSheet open={jumping && !!jump} onClose={() => setJumping(false)} title={title} form={form} xml={text} jump={jump ?? (() => false)} />}
       <ActionSheet open={open} onClose={() => setOpen(false)} title={t('Parts')} overline={title} actions={actions} zIndex={140} />
     </div>
   );
