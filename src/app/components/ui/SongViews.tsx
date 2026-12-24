@@ -16,11 +16,15 @@ import {
 } from '@/lib/songFormat';
 import { ChordChartView } from './ChordChart';
 import { ScoreView } from './ScoreView';
+import { ScorePane } from '@/app/components/score/ScorePane';
+import type { SongScore } from '@/lib/score/store';
 import { LyricsText } from './LyricsViewer';
 import { useTranspose } from './Transpose';
 import { cn } from './utils';
 
 const VIEW_KEY = 'bw-song-view';
+/** On songs with a digital score: 'score', or 'text' for the view kept in VIEW_KEY. */
+const DIGITAL_KEY = 'bw-song-view-digital';
 const listeners = new Set<() => void>();
 
 const readChoice = (): SongView | null => {
@@ -32,26 +36,56 @@ const readChoice = (): SongView | null => {
   }
 };
 
+const readDigital = (): 'score' | 'text' | null => {
+  try {
+    const v = localStorage.getItem(DIGITAL_KEY);
+    return v === 'score' || v === 'text' ? v : null;
+  } catch {
+    return null;
+  }
+};
+
 /**
  * The song view this person reads: the one they last picked on this device,
  * else the one for their instrument in the band (singers: lyrics; guitar,
  * keys, bass: chords; drums and horns: structure). Shared by the lyrics
  * reader and Stage mode, so one tap changes both.
+ *
+ * `digital`: the song's digital score. Who has a part in it starts on the
+ * score; a pick between the score and the text is then kept for every song
+ * with a digital score, apart from the pick between the views of the text.
  */
-export function useSongViewPreference(): [SongView, (v: SongView) => void] {
+export function useSongViewPreference(digital?: SongScore | null): [SongView, (v: SongView) => void] {
   const band = useOptionalBand();
   const auth = useOptionalAuth();
   const uid = auth?.user?.id;
   const instrument = band?.selectedBand?.members?.find((m) => m.user_id === uid)?.instrument ?? null;
   const [choice, setChoice] = React.useState<SongView | null>(readChoice);
+  const [digitalChoice, setDigitalChoice] = React.useState(readDigital);
+  const hasDigital = !!digital;
   React.useEffect(() => {
-    const l = () => setChoice(readChoice());
+    const l = () => {
+      setChoice(readChoice());
+      setDigitalChoice(readDigital());
+    };
     listeners.add(l);
     return () => {
       listeners.delete(l);
     };
   }, []);
   const set = React.useCallback((v: SongView) => {
+    if (hasDigital) {
+      try {
+        localStorage.setItem(DIGITAL_KEY, v === 'score' ? 'score' : 'text');
+      } catch {
+        /* per-device preference */
+      }
+      setDigitalChoice(v === 'score' ? 'score' : 'text');
+      if (v === 'score') {
+        listeners.forEach((l) => l());
+        return;
+      }
+    }
     // The score belongs to the one song that has it: not kept as the view for every other song (review M9).
     if (v === 'score') {
       setChoice(v);
@@ -64,8 +98,9 @@ export function useSongViewPreference(): [SongView, (v: SongView) => void] {
     }
     setChoice(v);
     listeners.forEach((l) => l());
-  }, []);
-  return [choice ?? defaultSongView(instrument), set];
+  }, [hasDigital]);
+  const own = digital && (digitalChoice ? digitalChoice === 'score' : !!uid && !!digital.players[uid]);
+  return [own ? 'score' : choice ?? defaultSongView(instrument), set];
 }
 
 /**
@@ -154,6 +189,8 @@ const LyricsStructure: React.FC<{ lyrics: string; size: number; muted: string; l
 export function bodyChordSource(song: SongContent, view: SongView): 'chart' | 'lyric' | null {
   const shown = resolveView(view, song);
   if (!shown) return null;
+  // The score has the chart's own bars: the chords to play are the chart's.
+  if (shown === 'score') return song.digital && song.chart ? 'chart' : null;
   if (shown === 'structure') return song.chart ? 'chart' : 'lyric';
   if (shown === 'chords') return !/\[[A-G]/.test(song.lyrics || '') && song.chart ? 'chart' : 'lyric';
   return null;
@@ -177,6 +214,7 @@ export const SongBody: React.FC<{
   const t = useT();
   const shown = resolveView(view, song);
   if (!shown) return <p className={cn('bw-body-lg', muted)}>{t('No lyrics for this song yet.')}</p>;
+  if (shown === 'score' && song.digital) return <ScorePane song={{ ...song, digital: song.digital }} size={size} muted={muted} songId={songId} title={title} />;
   // The score uploaded to the song (case 46): the file itself.
   if (shown === 'score' && song.score) return <ScoreView score={song.score} songId={songId} title={title} />;
   if (shown === 'structure') {

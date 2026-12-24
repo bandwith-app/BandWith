@@ -1,0 +1,161 @@
+import React from 'react';
+import { Check, ChevronDown, FileText, FileMusic, Loader2, Users } from '@/app/components/icons';
+import { ActionSheet, PillButton, type SheetAction } from '@/app/components/bw';
+import { cn } from '@/app/components/ui/utils';
+import { ScoreView } from '@/app/components/ui/ScoreView';
+import { useTranspose } from '@/app/components/ui/Transpose';
+import { useOptionalAuth } from '@/lib/AuthContext';
+import { useT } from '@/lib/i18n';
+import { followedForm } from '@/lib/score/stage';
+import { partXml } from '@/lib/score/parts';
+import { scoreText, type SongScore } from '@/lib/score/store';
+import type { SongContent } from '@/lib/songFormat';
+import { ScoreSheet } from './ScoreSheet';
+
+/** What the Score view shows: a part's id, the whole score, or the PDF or picture the song also has. */
+const FULL = '*full';
+const UPLOADED = '*uploaded';
+const pickKey = (songId: string) => `bw-score-part:${songId}`;
+
+const readPick = (songId: string): string | null => {
+  try {
+    return localStorage.getItem(pickKey(songId));
+  } catch {
+    return null;
+  }
+};
+
+/**
+ * A song's digital score, on the reader's own part: the one the band gave
+ * them, else the one they picked here, else they are asked which. Any other
+ * part and the full score are one tap away.
+ */
+export const ScorePane: React.FC<{
+  song: SongContent & { digital: SongScore };
+  size: number;
+  muted: string;
+  songId?: string | null;
+  title?: string;
+}> = ({ song, size, muted, songId, title }) => {
+  const t = useT();
+  const userId = useOptionalAuth()?.user?.id ?? null;
+  const { digital } = song;
+  const { semitones } = useTranspose();
+  const [open, setOpen] = React.useState(false);
+  /** A look at another part lasts as long as this song's page; only who has none of their own keeps the pick. */
+  const [look, setLook] = React.useState<{ songId: string; what: string } | null>(null);
+  const mine = userId ? digital.players[userId] : undefined;
+  const valid = (what: string | null | undefined) =>
+    !!what && (what === FULL || (what === UPLOADED && !!song.score) || digital.parts.some((p) => p.id === what)) ? what : null;
+  const shown =
+    valid(look?.songId === digital.songId ? look.what : null) ??
+    valid(mine) ??
+    valid(readPick(digital.songId)) ??
+    (digital.parts.length === 1 ? digital.parts[0].id : null);
+  const pick = (what: string) => {
+    setLook({ songId: digital.songId, what });
+    if (mine) return;
+    try {
+      localStorage.setItem(pickKey(digital.songId), what);
+    } catch {
+      /* kept for this visit only */
+    }
+  };
+
+  const [xml, setXml] = React.useState<{ path: string; text: string | null } | null>(null);
+  const [again, setAgain] = React.useState(0);
+  const needsFile = !!shown && shown !== UPLOADED;
+  React.useEffect(() => {
+    if (!needsFile) return;
+    let live = true;
+    scoreText(userId, digital.path).then(
+      (text) => live && setXml({ path: digital.path, text }),
+      () => live && setXml({ path: digital.path, text: null }),
+    );
+    return () => {
+      live = false;
+    };
+  }, [needsFile, userId, digital.path, again]);
+  // Back online: tried again without a tap.
+  const failed = xml?.path === digital.path && xml.text === null;
+  React.useEffect(() => {
+    if (!failed) return;
+    const on = () => setAgain((n) => n + 1);
+    window.addEventListener('online', on);
+    return () => window.removeEventListener('online', on);
+  }, [failed]);
+  const text = xml?.path === digital.path ? xml.text : null;
+  const drawn = React.useMemo(() => (!text || !shown ? null : shown === FULL ? text : partXml(text, shown)), [text, shown]);
+  const form = React.useMemo(() => followedForm(digital, song), [digital, song]);
+
+  const part = digital.parts.find((p) => p.id === shown);
+  const name = shown === FULL ? t('Full score') : shown === UPLOADED ? t('Uploaded score') : (part?.name ?? t('Choose a part'));
+  const check = (what: string) => (shown === what ? <Check /> : undefined);
+  const actions: SheetAction[] = [
+    ...digital.parts.map((p) => ({
+      key: p.id,
+      label: p.name,
+      hint: p.id === mine ? t('Your part') : undefined,
+      icon: check(p.id) ?? <FileMusic />,
+      onSelect: () => pick(p.id),
+    })),
+    ...(digital.parts.length > 1 ? [{ key: FULL, label: t('Full score'), icon: check(FULL) ?? <Users />, onSelect: () => pick(FULL) }] : []),
+    ...(song.score ? [{ key: UPLOADED, label: t('Uploaded score'), hint: t('PDF or picture'), icon: check(UPLOADED) ?? <FileText />, onSelect: () => pick(UPLOADED) }] : []),
+  ];
+
+  return (
+    <div data-testid="score-pane" data-part={shown ?? ''} className="w-full flex flex-col gap-3 pt-1">
+      {actions.length > 1 && shown && (
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          aria-haspopup="dialog"
+          aria-label={t('Part: {name}. Change', { name })}
+          className="self-start min-h-11 max-w-full inline-flex items-center gap-2 px-4 rounded-full border border-current/30 bw-label-md normal-case"
+        >
+          <span className="truncate">{name}</span>
+          {part && part.id === mine && <span className={cn('shrink-0', muted)}>{t('Your part')}</span>}
+          <ChevronDown className="w-4 h-4 shrink-0" aria-hidden />
+        </button>
+      )}
+      {!shown ? (
+        <section aria-label={t('Which part do you play?')} className="flex flex-col gap-3 pt-2">
+          <h3 className="bw-h3">{t('Which part do you play?')}</h3>
+          <ul className="flex flex-wrap gap-2">
+            {actions.map((a) => (
+              <li key={a.key} className="max-w-full">
+                <button type="button" onClick={a.onSelect} className="min-h-12 max-w-full px-4 rounded-full border border-current/30 bw-label-md normal-case truncate">
+                  {a.label}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : shown === UPLOADED && song.score ? (
+        <ScoreView score={song.score} songId={songId} title={title} />
+      ) : drawn ? (
+        <ScoreSheet
+          xml={drawn}
+          label={t('Score: {title}, {part}, {bars} bars', { title: title ?? digital.fileName ?? '', part: name, bars: part?.bars ?? digital.parts[0]?.bars ?? 0 })}
+          size={shown === FULL ? size * 0.65 : size}
+          names={shown === FULL}
+          semitones={semitones}
+          form={form}
+          muted={muted}
+        />
+      ) : failed ? (
+        <div role="alert" className="flex flex-col items-start gap-3 py-4">
+          <p className="bw-body-md">{t('This score isn’t on this device yet. It opens as soon as you’re online.')}</p>
+          <PillButton size="md" fullWidth={false} onClick={() => setAgain((n) => n + 1)}>
+            {t('Try again')}
+          </PillButton>
+        </div>
+      ) : (
+        <div className="flex items-center justify-center py-16" role="status" aria-label={t('Loading score…')}>
+          <Loader2 className={cn('w-6 h-6 animate-spin', muted)} />
+        </div>
+      )}
+      <ActionSheet open={open} onClose={() => setOpen(false)} title={t('Parts')} overline={title} actions={actions} zIndex={140} />
+    </div>
+  );
+};

@@ -19,6 +19,9 @@
 -- functions. Save and remove answer with the file no longer used, which the app
 -- then deletes; a file a score still uses can't be deleted.
 --
+-- A member given a part (or another one) is told once, in their language: a
+-- song_updated summary (107), so it is pushed and opens the song.
+--
 -- Why a bucket of its own: the sweep of song-files (197) deletes what no
 -- audio_url or chart_url names, and a score is named by neither.
 --
@@ -65,6 +68,23 @@ CREATE POLICY "Members can view who plays what" ON public.song_score_players
   FOR SELECT TO authenticated
   USING (EXISTS (SELECT 1 FROM public.song_scores s WHERE s.song_id = song_score_players.song_id AND public.bw_is_band_member(s.band_id)));
 
+-- "Your part in Harbor Lights": the notice of a part given, in the member's language.
+CREATE OR REPLACE FUNCTION public.bw_score_part_text(p_what text, p_lang text, p_song text, p_part text, p_who text)
+RETURNS text
+LANGUAGE sql
+IMMUTABLE
+SET search_path TO 'public'
+AS $$
+  SELECT replace(replace(replace(coalesce(t.j ->> p_lang, t.j ->> 'en'), '{song}', coalesce(p_song, '')), '{part}', coalesce(p_part, '')),
+                 '{who}', coalesce(p_who, t.j ->> (p_lang || '.someone'), t.j ->> 'en.someone', ''))
+    FROM (SELECT (CASE p_what
+      WHEN 'title' THEN '{"en":"Your part · {song}","it":"La tua parte · {song}","es":"Tu parte · {song}","fr":"Ta partie · {song}","de":"Deine Stimme · {song}","pt":"Sua parte · {song}"}'
+      ELSE '{"en":"{who} gave you {part}. It’s ready to play in the song.","it":"{who} ti ha dato {part}. È pronta nel brano.","es":"{who} te ha dado {part}. Está lista en la canción.","fr":"{who} t’a donné {part}. Elle est prête dans le morceau.","de":"{who} hat dir {part} gegeben. Sie ist im Song bereit.","pt":"{who} deu {part} para você. Está pronta na música.",
+             "en.someone":"A bandmate","it.someone":"Un membro della band","es.someone":"Un compañero de banda","fr.someone":"Un membre du groupe","de.someone":"Ein Bandmitglied","pt.someone":"Um colega de banda"}'
+      END)::jsonb AS j) t;
+$$;
+REVOKE ALL ON FUNCTION public.bw_score_part_text(text, text, text, text, text) FROM PUBLIC, anon, authenticated;
+
 -- The players of a score, all of them: who isn't in `p_players` plays no part.
 CREATE OR REPLACE FUNCTION public.bw_set_score_players(p_song_id uuid, p_players jsonb)
 RETURNS void
@@ -74,8 +94,10 @@ SET search_path TO 'public'
 AS $$
 DECLARE
   s record;
+  v_uid uuid := auth.uid();
+  v_had jsonb;
 BEGIN
-  SELECT band_id, parts INTO s FROM song_scores WHERE song_id = p_song_id;
+  SELECT c.band_id, c.parts, g.title INTO s FROM song_scores c JOIN songs g ON g.id = c.song_id WHERE c.song_id = p_song_id;
   IF jsonb_typeof(p_players) IS DISTINCT FROM 'object'
      OR EXISTS (SELECT 1 FROM jsonb_each(p_players) e WHERE jsonb_typeof(e.value) <> 'array') THEN
     RAISE EXCEPTION 'players: an object of lists' USING ERRCODE = '22023';
@@ -84,6 +106,7 @@ BEGIN
               WHERE NOT EXISTS (SELECT 1 FROM jsonb_array_elements(s.parts) p WHERE p ->> 'id' = k)) THEN
     RAISE EXCEPTION 'No such part' USING ERRCODE = '22023';
   END IF;
+  SELECT coalesce(jsonb_object_agg(user_id::text, part_id), '{}') INTO v_had FROM song_score_players WHERE song_id = p_song_id;
   DELETE FROM song_score_players WHERE song_id = p_song_id;
   -- Someone who left the band meanwhile is skipped, the others keep their part.
   INSERT INTO song_score_players (song_id, user_id, part_id)
@@ -92,6 +115,19 @@ BEGIN
     CROSS JOIN LATERAL jsonb_array_elements_text(e.value) u(id)
     JOIN band_members m ON m.band_id = s.band_id AND m.user_id::text = u.id
    ORDER BY m.user_id, e.key;
+
+  INSERT INTO notifications (user_id, band_id, type, title, body, data, read, reference_id, reference_type)
+  SELECT r.user_id, s.band_id, 'song_updated',
+         left(public.bw_score_part_text('title', r.lang, s.title, r.part, NULL), 255),
+         public.bw_score_part_text('body', r.lang, s.title, r.part, public.bw_display_name(v_uid)),
+         jsonb_build_object('kind', 'summary', 'song_id', p_song_id, 'song_title', s.title, 'fields', jsonb_build_array('score'),
+                            'tag', 'song-' || p_song_id, 'channel_id', 'bandwith_general'),
+         false, p_song_id, 'song'
+    FROM (SELECT g.user_id, coalesce(nullif(lower(left(btrim(p.preferred_language), 2)), ''), 'en') AS lang,
+                 (SELECT left(x ->> 'name', 60) FROM jsonb_array_elements(s.parts) x WHERE x ->> 'id' = g.part_id LIMIT 1) AS part
+            FROM song_score_players g
+            LEFT JOIN profiles p ON p.id = g.user_id
+           WHERE g.song_id = p_song_id AND g.user_id IS DISTINCT FROM v_uid AND (v_had ->> g.user_id::text) IS DISTINCT FROM g.part_id) r;
 END;
 $$;
 REVOKE ALL ON FUNCTION public.bw_set_score_players(uuid, jsonb) FROM PUBLIC, anon, authenticated;

@@ -160,6 +160,8 @@ import {
   timeTileParts,
 } from '@/app/components/event/format';
 import { stageSongOf } from '@/lib/stageSongs';
+import { useSongScores } from '@/lib/score/store';
+import { withScore } from '@/lib/score/stage';
 import { useEventStage } from '@/app/components/event/rider/useEventStage';
 import { RiderStageCard } from '@/app/components/event/rider/RiderParts';
 import { RiderStageContent, RiderStageScreen } from '@/app/components/event/rider/RiderStage';
@@ -1306,7 +1308,9 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   const sessionBridge = useRef<StageSessionBridge>({});
   const regiaBridge = useRef<StageRegiaBridge>({});
   // Follow the tempo and the count-in read the checked line timing and the length in seconds.
-  const stageSongs = useMemo(() => setlistSongs.map(stageSongOf), [setlistSongs]);
+  // A song's digital score comes with it, with the player's own part (320).
+  const scores = useSongScores(event.band_id, useMemo(() => setlistSongs.map((s) => s.songId), [setlistSongs]));
+  const stageSongs = useMemo(() => setlistSongs.map((s) => withScore(stageSongOf(s), scores)), [setlistSongs, scores]);
   // Live closed (or the app) and opened again tonight: on the song where it was. By date too: a
   // weekly rehearsal's nights share the event.
   const liveResume = useMemo(

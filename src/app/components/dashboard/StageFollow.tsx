@@ -80,6 +80,8 @@ export interface FollowSong {
   id?: string;
   bpm?: number | null;
   chart?: SongChart | null;
+  /** The bars of its digital score, for a song with no chart and no words (playhead.ts). */
+  form?: SongChart | null;
   /** Shown as drawn: normalizeLyrics() of songs.lyrics (the line keys match the screen). */
   lyrics?: string | null;
   timeSignature?: string | null;
@@ -365,13 +367,14 @@ export function useFollowTempo(opts: {
   // (`on`) is kept for when it is back.
   const flagOn = useFlag('follow_tempo');
   const available = flagOn && !!playhead;
-  const canFollow = !!song && songCanFollow({ bpm: song.bpm, chart: song.chart, lyrics: song.lyrics });
+  const canFollow = !!song && songCanFollow({ bpm: song.bpm, chart: song.chart, lyrics: song.lyrics, form: song.form });
   const needsBpm = !!song && !(song.bpm && song.bpm > 0);
   const timeline = useMemo(() => {
     const tl =
       song && canFollow
         ? buildTimeline({
             chart: song.chart,
+            form: song.form,
             lyrics: song.lyrics,
             timeSignature: song.timeSignature,
             bpm: song.bpm,

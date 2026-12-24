@@ -14,6 +14,7 @@ import { VoiceAssignmentScope } from '@/app/components/songs/WhoSingsWhat';
 import { TransposeControl, TransposeProvider, useSongTranspose } from '@/app/components/ui/Transpose';
 import { normalizeLyrics, resolveView } from '@/lib/songFormat';
 import { keyLabel, type SongChart } from '@/lib/ireal';
+import type { WithScore } from '@/lib/score/stage';
 import { useT } from '@/lib/i18n';
 import { ConfirmSheet } from '@/app/components/bw/Sheets';
 import { exitBrowserFullScreen, requestBrowserFullScreen, useStageBarHidden, useStageSongOnly } from '@/lib/stageChrome';
@@ -41,7 +42,7 @@ import { NoteSheetsHost, WedgeNotesPad, useNoteSheets, type LiveNotes } from '@/
  * also step, so Bluetooth page-turner pedals work.
  */
 
-export interface WedgeSong {
+export interface WedgeSong extends WithScore {
   /** setlist_songs row id (the click belongs to a song). */
   id?: string;
   /** songs.id: transpose and My notes are kept per song. */
@@ -248,7 +249,7 @@ export const FloorWedgeMode: React.FC<FloorWedgeModeProps> = ({
   // Song view as in Stage mode (Lyrics / Chords / Structure, transpose, My
   // notes): the same per-device preference and per-song transpose, so folding
   // from Book keeps what the player picked there.
-  const hasLyrics = songs.some((s) => !!s.lyrics?.trim() || !!s.chart);
+  const hasLyrics = songs.some((s) => !!s.lyrics?.trim() || !!s.chart || !!s.digital);
   const [ownLyricsOn, setOwnLyricsOn] = useState(false);
   const lyricsOn = lyricsOnProp ?? ownLyricsOn;
   const setLyricsOn = (on: boolean) => {
@@ -266,8 +267,8 @@ export const FloorWedgeMode: React.FC<FloorWedgeModeProps> = ({
     if (!barHidden) void exitBrowserFullScreen();
   };
   const lyricsSize = useLyricsSize();
-  const [songView, setSongView] = useSongViewPreference();
-  const content = useMemo(() => ({ lyrics: normalizeLyrics(song?.lyrics), chart: song?.chart ?? undefined }), [song?.lyrics, song?.chart]);
+  const [songView, setSongView] = useSongViewPreference(song?.digital);
+  const content = useMemo(() => ({ lyrics: normalizeLyrics(song?.lyrics), chart: song?.chart ?? undefined, digital: song?.digital }), [song?.lyrics, song?.chart, song?.digital]);
   const shownView = resolveView(songView, content);
   const [semitones, setSemitones] = useSongTranspose(song?.songId);
   const songKey = song?.key || keyLabel(song?.chart?.key) || null;

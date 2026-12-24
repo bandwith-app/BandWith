@@ -116,7 +116,7 @@ async function mxlScore(buf: Uint8Array): Promise<string> {
 
 // ── Chords ──
 
-const KIND = new Map(Object.entries({
+export const KIND = new Map(Object.entries({
   major: '',
   minor: '-',
   augmented: '+',
@@ -334,12 +334,14 @@ function scoreChart(score: XmlElement, fileName?: string, measures?: number[]): 
   };
 }
 
-/** A picked or shared file (.musicxml, .xml or .mxl) → a chord chart. */
-export async function readMusicXml(bytes: Uint8Array, fileName?: string): Promise<SongChart> {
+/** The MusicXML text of a file, plain or zipped (.mxl). Throws 'too-large' or 'not-musicxml'. */
+export async function musicXmlText(bytes: Uint8Array): Promise<string> {
   if (bytes.length > MAX_BYTES) throw new Error('too-large');
-  const xml = isZip(bytes) ? await mxlScore(bytes) : new TextDecoder().decode(bytes);
-  return parseMusicXml(xml, fileName);
+  return isZip(bytes) ? mxlScore(bytes) : new TextDecoder().decode(bytes);
 }
+
+/** A picked or shared file (.musicxml, .xml or .mxl) → a chord chart. */
+export const readMusicXml = async (bytes: Uint8Array, fileName?: string): Promise<SongChart> => parseMusicXml(await musicXmlText(bytes), fileName);
 
 /** Files the "From file" import accepts, by name. */
 export const isMusicXmlName = (name: string) => /\.(musicxml|mxl|xml)$/i.test(name);

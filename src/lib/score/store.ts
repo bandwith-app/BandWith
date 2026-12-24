@@ -1,0 +1,239 @@
+/**
+ * The band's digital scores on this device (320): which songs have one, who
+ * plays what, and the files, read from the device first so a part opens at a
+ * venue with no signal.
+ *
+ * - A file never changes at its path (a corrected score is another file), so
+ *   the copy kept is always the right one.
+ * - Everything is kept under the person and the band in the offline cache, so
+ *   signing out, or leaving the band, clears it like the rest.
+ * - With `digital_scores` off for the band, nothing is asked and nothing shows.
+ */
+import { useEffect, useMemo, useState } from 'react';
+import { supabase } from '@/lib/supabase';
+import { fetchBandFlags, resolveFlag, useBandFlag } from '@/lib/flags';
+import { getCacheKey, getOfflineItem, listOfflineKeys, removeOfflineItem, setOfflineItem } from '@/lib/offline/storage';
+import { useOptionalAuth } from '@/lib/AuthContext';
+import { musicXmlText } from '@/lib/musicxml';
+import { playableChart } from '@/lib/practiceFollow';
+import type { ScoreForm, ScorePart } from './parts';
+
+export const SCORE_BUCKET = 'song-scores';
+
+export interface SongScore {
+  songId: string;
+  bandId: string;
+  /** Where the file is in the bucket: `<band>/<song>/<name>`. */
+  path: string;
+  fileName: string | null;
+  parts: ScorePart[];
+  form: ScoreForm | null;
+  source: 'file' | 'photo';
+  updatedAt: string;
+  /** Member → the part they play. */
+  players: Record<string, string>;
+}
+
+const COLUMNS = 'song_id, band_id, path, file_name, parts, form, source, updated_at, song_score_players(user_id, part_id)';
+
+/** A stored form Live can play out (as playableChart: anything else is not followed). */
+const asForm = (v: unknown): ScoreForm | null =>
+  !!v && typeof v === 'object' && Array.isArray((v as ScoreForm).measures) && playableChart((v as ScoreForm).chart) ? (v as ScoreForm) : null;
+
+export function scoreFromRow(row: Record<string, unknown>): SongScore {
+  const players = Array.isArray(row.song_score_players) ? (row.song_score_players as { user_id: string; part_id: string }[]) : [];
+  return {
+    songId: String(row.song_id),
+    bandId: String(row.band_id),
+    path: String(row.path),
+    fileName: (row.file_name as string | null) ?? null,
+    parts: Array.isArray(row.parts) ? (row.parts as ScorePart[]) : [],
+    form: asForm(row.form),
+    source: row.source === 'photo' ? 'photo' : 'file',
+    updatedAt: String(row.updated_at ?? ''),
+    players: Object.fromEntries(players.map((p) => [p.user_id, p.part_id])),
+  };
+}
+
+// ── Which songs have one ──
+
+const rowKey = (userId: string | null | undefined, bandId: string, songId: string) => getCacheKey(userId, bandId, `score:${songId}`);
+const fileKey = (userId: string | null | undefined, path: string) => getCacheKey(userId, path.split('/')[0], `score_file:${path}`);
+
+/** Read this session: person:song → its score, or null when it has none. */
+const known = new Map<string, SongScore | null>();
+const seen = (userId: string | null | undefined, songId: string) => `${userId ?? ''}:${songId}`;
+const listeners = new Set<() => void>();
+const tell = () => listeners.forEach((l) => l());
+
+/** Supabase answers a filter in the address: this many songs at a time. */
+const CHUNK = 60;
+
+async function fetchScores(songIds: string[]): Promise<SongScore[]> {
+  const out: SongScore[] = [];
+  for (let i = 0; i < songIds.length; i += CHUNK) {
+    const { data, error } = await supabase.from('song_scores').select(COLUMNS).in('song_id', songIds.slice(i, i + CHUNK));
+    if (error) throw error;
+    out.push(...((data ?? []) as Record<string, unknown>[]).map(scoreFromRow));
+  }
+  return out;
+}
+
+/** Reads these songs' scores from the server, else from the device. True when the server answered. */
+export async function loadScores(userId: string | null | undefined, bandId: string, songIds: string[]): Promise<boolean> {
+  const ids = [...new Set(songIds)];
+  if (!ids.length) return true;
+  try {
+    const found = new Map((await fetchScores(ids)).map((s) => [s.songId, s]));
+    for (const id of ids) {
+      const score = found.get(id) ?? null;
+      const had = known.get(seen(userId, id));
+      known.set(seen(userId, id), score);
+      if (score) await setOfflineItem(rowKey(userId, bandId, id), score);
+      // Never seen this session: only when the device still holds one.
+      else if (had || (had === undefined && (await getOfflineItem(rowKey(userId, bandId, id))))) await forget(userId, bandId, id);
+    }
+    tell();
+    return true;
+  } catch {
+    // No signal: what the device has, for the songs not read yet.
+    for (const id of ids) {
+      if (known.has(seen(userId, id))) continue;
+      const kept = await getOfflineItem<SongScore>(rowKey(userId, bandId, id));
+      if (kept) known.set(seen(userId, id), kept);
+    }
+    tell();
+    return false;
+  }
+}
+
+/** The song has no score any more: its copies go. */
+async function forget(userId: string | null | undefined, bandId: string, songId: string) {
+  await removeOfflineItem(rowKey(userId, bandId, songId));
+  await dropFiles(userId, bandId, songId, null);
+}
+
+/** The song's files kept here, but the one in use. */
+async function dropFiles(userId: string | null | undefined, bandId: string, songId: string, keep: string | null) {
+  const keys = await listOfflineKeys(getCacheKey(userId, bandId, `score_file:${bandId}/${songId}/`));
+  for (const k of keys) if (!keep || k !== fileKey(userId, keep)) await removeOfflineItem(k);
+}
+
+/** This device changed a song's score: everyone showing it sees it at once. */
+export async function noteScore(userId: string | null | undefined, bandId: string, songId: string, score: SongScore | null, xml?: string): Promise<void> {
+  known.set(seen(userId, songId), score);
+  if (score) {
+    if (xml) {
+      texts.set(score.path, Promise.resolve(xml));
+      await setOfflineItem(fileKey(userId, score.path), xml);
+    }
+    await setOfflineItem(rowKey(userId, bandId, songId), score);
+    await dropFiles(userId, bandId, songId, score.path);
+  } else await forget(userId, bandId, songId);
+  tell();
+}
+
+export const scoresOn = async (bandId: string): Promise<boolean> => resolveFlag('digital_scores', await fetchBandFlags(bandId));
+
+const NONE: ReadonlyMap<string, SongScore> = new Map();
+
+/** The digital scores of these songs. Empty while `digital_scores` is off for the band. */
+export function useSongScores(bandId: string | null | undefined, songIds: (string | null | undefined)[]): ReadonlyMap<string, SongScore> {
+  const userId = useOptionalAuth()?.user?.id;
+  const on = useBandFlag(bandId, 'digital_scores');
+  const [version, setVersion] = useState(0);
+  const key = songIds.filter(Boolean).join(',');
+  useEffect(() => {
+    if (!on) return;
+    const l = () => setVersion((v) => v + 1);
+    listeners.add(l);
+    return () => {
+      listeners.delete(l);
+    };
+  }, [on]);
+  useEffect(() => {
+    if (!on || !bandId || !key) return;
+    const read = () => void loadScores(userId, bandId, key.split(','));
+    read();
+    // A part given or corrected while the app was in the background shows when it comes back.
+    const back = () => document.visibilityState === 'visible' && read();
+    window.addEventListener('online', read);
+    document.addEventListener('visibilitychange', back);
+    return () => {
+      window.removeEventListener('online', read);
+      document.removeEventListener('visibilitychange', back);
+    };
+  }, [on, bandId, userId, key]);
+  return useMemo(() => {
+    if (!on || !key) return NONE;
+    const out = new Map<string, SongScore>();
+    for (const id of key.split(',')) {
+      const s = known.get(seen(userId, id));
+      if (s) out.set(id, s);
+    }
+    return out.size ? out : NONE;
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- version: `known` changed
+  }, [on, key, userId, version]);
+}
+
+export const useSongScore = (bandId: string | null | undefined, songId: string | null | undefined): SongScore | null =>
+  useSongScores(bandId, [songId]).get(songId ?? '') ?? null;
+
+// ── The files ──
+
+/** Path → its text, read this session. */
+const texts = new Map<string, Promise<string>>();
+
+async function readFile(userId: string | null | undefined, path: string): Promise<string> {
+  const key = fileKey(userId, path);
+  const kept = await getOfflineItem<string>(key);
+  if (typeof kept === 'string' && kept) return kept;
+  const { data, error } = await supabase.storage.from(SCORE_BUCKET).download(path);
+  if (error || !data) throw new Error('offline');
+  const xml = await musicXmlText(new Uint8Array(await data.arrayBuffer()));
+  await setOfflineItem(key, xml);
+  return xml;
+}
+
+/** A score's MusicXML. Throws 'offline' (no copy, no signal), 'not-musicxml', 'too-large'. */
+export function scoreText(userId: string | null | undefined, path: string): Promise<string> {
+  let p = texts.get(path);
+  if (!p) {
+    p = readFile(userId, path);
+    texts.set(path, p);
+    // One failure is not kept: the next look tries again.
+    p.catch(() => texts.delete(path));
+  }
+  return p;
+}
+
+/**
+ * The scores of a setlist on this device, before the gig (the live pack).
+ * True when every song that has one has its file here too.
+ */
+export async function keepScores(userId: string, bandId: string, songIds: string[]): Promise<boolean> {
+  if (!(await scoresOn(bandId))) return true;
+  if (!(await loadScores(userId, bandId, songIds))) return false;
+  let all = true;
+  for (const id of new Set(songIds)) {
+    const score = known.get(seen(userId, id));
+    if (!score) continue;
+    try {
+      const key = fileKey(userId, score.path);
+      if (!(await getOfflineItem<string>(key))) {
+        await readFile(userId, score.path);
+        if (!(await getOfflineItem<string>(key))) all = false;
+      }
+      await dropFiles(userId, bandId, id, score.path);
+    } catch {
+      all = false;
+    }
+  }
+  return all;
+}
+
+/** Tests: a new session. */
+export const resetScores = () => {
+  known.clear();
+  texts.clear();
+};

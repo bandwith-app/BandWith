@@ -25,7 +25,10 @@ CREATE TABLE storage.objects (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), buc
 ALTER TABLE storage.objects ENABLE ROW LEVEL SECURITY;
 GRANT SELECT, INSERT, UPDATE, DELETE ON storage.objects TO authenticated, anon;
 CREATE TABLE public.bands (id uuid PRIMARY KEY);
-CREATE TABLE public.songs (id uuid PRIMARY KEY, band_id uuid REFERENCES public.bands(id) ON DELETE CASCADE);
+CREATE TABLE public.songs (id uuid PRIMARY KEY, band_id uuid REFERENCES public.bands(id) ON DELETE CASCADE, title text);
+CREATE TABLE public.profiles (id uuid PRIMARY KEY, full_name text, preferred_language text);
+CREATE TABLE public.notifications (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), user_id uuid, band_id uuid, type text, title varchar(255), body text, data jsonb, read boolean, reference_id uuid, reference_type text, created_at timestamptz DEFAULT now());
+CREATE FUNCTION public.bw_display_name(p uuid) RETURNS text LANGUAGE sql STABLE SECURITY DEFINER AS $$ SELECT full_name FROM public.profiles WHERE id = p $$;
 CREATE TABLE public.band_members (band_id uuid, user_id uuid, role text);
 CREATE FUNCTION public.bw_is_band_member(p_band_id uuid, p_user_id uuid DEFAULT auth.uid()) RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER AS $$
   SELECT EXISTS (SELECT 1 FROM public.band_members m WHERE m.band_id = p_band_id AND m.user_id = p_user_id) $$;
@@ -33,7 +36,8 @@ CREATE FUNCTION public.bw_is_band_admin(p_band_id uuid, p_user_id uuid DEFAULT a
   SELECT EXISTS (SELECT 1 FROM public.band_members m WHERE m.band_id = p_band_id AND m.user_id = p_user_id AND m.role = 'admin') $$;
 INSERT INTO auth.users SELECT unnest(ARRAY['${ADMIN}','${SAM}','${LENA}','${LEFT}','${OUTSIDER}']::uuid[]);
 INSERT INTO public.bands VALUES ('${BAND}'), ('${OTHER}');
-INSERT INTO public.songs VALUES ('${SONG}','${BAND}'), ('${THEIRS}','${OTHER}');
+INSERT INTO public.songs VALUES ('${SONG}','${BAND}','Harbor Lights'), ('${THEIRS}','${OTHER}','Theirs');
+INSERT INTO public.profiles VALUES ('${ADMIN}','Jonah R.','en'), ('${SAM}','Sam O.','it'), ('${LENA}','Lena P.',NULL);
 INSERT INTO public.band_members VALUES ('${BAND}','${ADMIN}','admin'), ('${BAND}','${SAM}','member'), ('${BAND}','${LENA}','member'), ('${OTHER}','${OUTSIDER}','admin');
 `);
 const mig = readFileSync(MIG, 'utf8');
@@ -87,6 +91,17 @@ ok((await as(null, `SELECT path FROM song_scores`)) === '42501', 'signed out: no
 ok((await as(ADMIN, `UPDATE song_scores SET file_name = 'x'`)) === '42501', 'nobody writes the table directly');
 ok((await as(ADMIN, `SELECT public.bw_set_score_players('${SONG}', '{}'::jsonb)`)) === '42501', 'nor calls the inner function');
 
+// Who is told
+const told = async () => {
+  const r = (await db.query(`SELECT user_id, title, body, data FROM notifications ORDER BY user_id, created_at`)).rows;
+  await db.exec('DELETE FROM notifications');
+  return r;
+};
+const first = await told();
+ok(first.length === 2 && first.every((n) => n.user_id !== ADMIN), 'the members given a part are told, not who gave it');
+ok(first[0].title === 'La tua parte · Harbor Lights' && first[0].body === 'Jonah R. ti ha dato Trumpet 1. È pronta nel brano.', 'in their language');
+ok(first[1].body === 'Jonah R. gave you Bass. It’s ready to play in the song.' && first[1].data.kind === 'summary' && first[1].data.song_id === SONG, 'pushed as a song summary, which opens the song');
+
 // Giving out the parts
 const assign = (who, p) => as(who, `SELECT public.bw_assign_score_parts('${SONG}', '${JSON.stringify(p)}'::jsonb)`);
 ok((await assign(SAM, { P2: [SAM] })) === '42501', 'a member cannot give out the parts');
@@ -94,6 +109,9 @@ ok((await assign(ADMIN, { P9: [SAM] })) === '22023', 'a part the score does not 
 ok((await assign(ADMIN, { P1: SAM })) === '22023', 'a wrong shape is refused');
 ok((await assign(ADMIN, [])) === '22023' && (await players()) === '3:P2 4:P1 5:P2', 'and what was there stays');
 await assign(ADMIN, { P1: [LEFT, LENA, 'nobody'], P2: [LENA] });
+ok((await told()).map((n) => n.user_id).join() === LENA, 'only who has another part now is told');
+await assign(ADMIN, { P1: [LENA] });
+ok((await told()).length === 0, 'the same part again tells nobody');
 ok((await players()) === '5:P1', 'who is not in the band is skipped, and nobody plays two parts');
 
 // A corrected file

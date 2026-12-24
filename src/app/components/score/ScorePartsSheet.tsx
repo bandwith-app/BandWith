@@ -1,0 +1,280 @@
+import React from 'react';
+import { Check, ChevronDown, FileMusic, Loader2, Trash2, Upload } from '@/app/components/icons';
+import { FormSheet, PillButton, useConfirm } from '@/app/components/bw';
+import { cn } from '@/app/components/ui/utils';
+import { useMemberNames } from '@/app/components/ui/VoiceParts';
+import { Capacitor } from '@capacitor/core';
+import { useOptionalAuth } from '@/lib/AuthContext';
+import { useOptionalBand } from '@/lib/BandContext';
+import { useT } from '@/lib/i18n';
+import { suggestPlayers } from '@/lib/score/players';
+import type { ScorePart } from '@/lib/score/parts';
+import type { SongScore } from '@/lib/score/store';
+import { assignParts, readScoreFile, removeScore, saveScore, type ScoreFile, type ScorePlayers, type ScoreProblem } from '@/lib/services/songScores';
+import { updateSong, type Song, type SongChanges } from '@/lib/services/songs';
+
+const problemText = (p: ScoreProblem, t: ReturnType<typeof useT>): string =>
+  ({
+    'not-musicxml': t('This isn’t a digital score. Choose a .musicxml or .mxl file.'),
+    'too-large': t('This file is too big: max 20 MB.'),
+    'no-parts': t('There are no parts in this file.'),
+    offline: t('You’re offline. Try again when you have signal.'),
+    refused: t('Only the band’s admins can change this.'),
+    failed: t('It didn’t save. Try again.'),
+  })[p];
+
+/** member → part, as part → members. */
+const byPart = (players: Record<string, string>): ScorePlayers => {
+  const out: ScorePlayers = {};
+  for (const [user, part] of Object.entries(players)) (out[part] ??= []).push(user);
+  return out;
+};
+
+/**
+ * A song's digital score, for the band's admins: choose the file, check who
+ * plays what (filled in from each member's instrument), share. The same sheet
+ * changes the players later, puts a corrected file in its place, or removes it.
+ */
+export const ScorePartsSheet: React.FC<{
+  open: boolean;
+  onClose: () => void;
+  song: Song;
+  score: SongScore | null;
+  /** The song took its tempo or time signature from the score. */
+  onSongChanged?: (song: Song) => void;
+  onAdded?: () => void;
+}> = ({ open, onClose, song, score, onSongChanged, onAdded }) => {
+  const t = useT();
+  const userId = useOptionalAuth()?.user?.id ?? null;
+  const members = useOptionalBand()?.selectedBand?.members;
+  const names = useMemberNames();
+  const people = React.useMemo(
+    () => (members ?? []).filter((m) => names.has(m.user_id)).map((m) => ({ userId: m.user_id, name: names.get(m.user_id)!, instrument: m.instrument || m.profile?.instrument || null })),
+    [members, names],
+  );
+  const input = React.useRef<HTMLInputElement>(null);
+  const [file, setFile] = React.useState<ScoreFile | null>(null);
+  const [players, setPlayers] = React.useState<Record<string, string>>({});
+  const [choosing, setChoosing] = React.useState<string | null>(null);
+  const [busy, setBusy] = React.useState<'reading' | 'saving' | 'removing' | null>(null);
+  const [problem, setProblem] = React.useState<ScoreProblem | null>(null);
+  const [confirmNode, confirm] = useConfirm();
+
+  // Opened: what the song has now, nothing left from last time.
+  React.useEffect(() => {
+    if (!open) return;
+    setFile(null);
+    setPlayers(score?.players ?? {});
+    setChoosing(null);
+    setProblem(null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- when it opens
+  }, [open]);
+
+  const parts: ScorePart[] = file?.parts ?? score?.parts ?? [];
+
+  const pick = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const f = e.target.files?.[0];
+    e.target.value = '';
+    if (!f) return;
+    setBusy('reading');
+    setProblem(null);
+    const read = await readScoreFile(f);
+    setBusy(null);
+    if (!read.file) {
+      setProblem(read.problem);
+      return;
+    }
+    setFile(read.file);
+    // Who plays a part it still has keeps it; the others are a guess from the instruments, to check here.
+    const has = new Set(read.file.parts.map((p) => p.id));
+    const kept = Object.fromEntries(Object.entries(score?.players ?? {}).filter(([, part]) => has.has(part)));
+    const taken = new Set(Object.values(kept));
+    const guess = suggestPlayers(
+      read.file.parts.filter((p) => !taken.has(p.id)),
+      people.filter((p) => !kept[p.userId]),
+    );
+    setPlayers({ ...kept, ...Object.fromEntries(Object.entries(guess).map(([part, user]) => [user, part])) });
+    setChoosing(null);
+  };
+
+  /** One part per person: tapped on another part, they move to it. */
+  const toggle = (user: string, part: string) =>
+    setPlayers((now) => {
+      const { [user]: had, ...rest } = now;
+      return had === part ? rest : { ...rest, [user]: part };
+    });
+
+  const save = async () => {
+    if (busy) return;
+    if (!file && !score) {
+      input.current?.click();
+      return;
+    }
+    setBusy('saving');
+    setProblem(null);
+    const saved = file
+      ? await saveScore({ userId, bandId: song.band_id, songId: song.id }, file, { source: 'file', players: byPart(players), was: score })
+      : await assignParts(userId, score!, byPart(players));
+    if (saved.problem) {
+      setBusy(null);
+      setProblem(saved.problem);
+      return;
+    }
+    if (file) {
+      // Live follows the song's own tempo and time signature: a song without them takes the score's.
+      const { bpm, time } = file.form.chart;
+      const fill: SongChanges = { ...(!song.bpm && bpm ? { bpm: Math.round(bpm) } : {}), ...(!song.time_signature && time ? { time_signature: time } : {}) };
+      if (Object.keys(fill).length) {
+        const { data } = await updateSong(song.id, fill);
+        if (data) onSongChanged?.({ ...song, ...(fill as Partial<Song>) });
+      }
+      if (!score) onAdded?.();
+    }
+    setBusy(null);
+    onClose();
+  };
+
+  const remove = async () => {
+    if (!score) return;
+    const ok = await confirm({
+      title: t('Remove the digital score?'),
+      body: t('Everyone in the band loses their part of this song. It can’t be undone.'),
+      confirmLabel: t('Remove the score'),
+      destructive: true,
+      zIndex: 130,
+    });
+    if (!ok) return;
+    setBusy('removing');
+    const p = await removeScore(userId, score);
+    setBusy(null);
+    if (p) setProblem(p);
+    else onClose();
+  };
+
+  const empty = parts.filter((p) => !Object.values(players).includes(p.id)).length;
+  const title = !parts.length
+    ? t('Add a digital score')
+    : file
+      ? parts.length === 1
+        ? t('1 part found')
+        : t('{n} parts found', { n: parts.length })
+      : t('Who plays what');
+  return (
+    <>
+      <FormSheet
+        open={open}
+        onClose={onClose}
+        overline={song.title}
+        title={title}
+        zIndex={120}
+        primary={{
+          label: !parts.length ? t('Choose a file') : file ? t('Share the parts') : t('Save'),
+          icon: !parts.length ? <Upload /> : undefined,
+          onClick: () => void save(),
+          loading: busy === 'saving' || busy === 'reading',
+          disabled: busy === 'removing',
+        }}
+      >
+        <input
+          ref={input}
+          type="file"
+          className="hidden"
+          data-testid="score-file"
+          // iOS greys out files whose type it can't map: there any file is offered, and checked once read.
+          accept={Capacitor.getPlatform() === 'ios' ? undefined : '.musicxml,.mxl,.xml'}
+          onChange={(e) => void pick(e)}
+        />
+        <div className="flex flex-col gap-4" data-testid="score-parts">
+          {!parts.length ? (
+            <div className="flex flex-col gap-3">
+              <p className="bw-body-lg">{t('Each player gets their own part, big enough to read on stage, and it follows the band bar by bar.')}</p>
+              <p className="bw-body-md text-sheet-foreground/70">{t('Use a MusicXML file (.musicxml or .mxl). MuseScore, Sibelius, Finale, and Dorico all export it.')}</p>
+              {busy === 'reading' && (
+                <p role="status" className="flex items-center gap-2 bw-body-md">
+                  <Loader2 className="w-5 h-5 animate-spin" aria-hidden />
+                  {t('Reading the score…')}
+                </p>
+              )}
+            </div>
+          ) : (
+            <>
+              <p className="bw-body-md text-sheet-foreground/70">
+                {file
+                  ? t('Check who plays what. We filled it in from each member’s instrument.')
+                  : t('Tap a part to change who plays it. More than one person can share a part.')}
+              </p>
+              <ul className="flex flex-col gap-2" aria-label={t('Parts')}>
+                {parts.map((p) => {
+                  const who = people.filter((m) => players[m.userId] === p.id);
+                  const on = choosing === p.id;
+                  return (
+                    <li key={p.id} className="rounded-[16px] bg-sheet-foreground/[0.08]">
+                      <button
+                        type="button"
+                        aria-expanded={on}
+                        onClick={() => setChoosing(on ? null : p.id)}
+                        className="w-full min-h-14 flex items-center gap-3 px-4 py-2 text-left"
+                      >
+                        <FileMusic className="w-5 h-5 shrink-0" aria-hidden />
+                        <span className="flex-1 min-w-0 flex flex-col">
+                          <span className="bw-body-lg font-medium truncate">{p.name}</span>
+                          <span className={cn('bw-body-sm truncate', who.length ? 'text-sheet-foreground/70' : 'text-primary')}>
+                            {who.length ? who.map((m) => m.name).join(', ') : t('Choose a player')}
+                          </span>
+                        </span>
+                        <ChevronDown className={cn('w-5 h-5 shrink-0 transition-transform', on && 'rotate-180')} aria-hidden />
+                      </button>
+                      {on && (
+                        <div role="group" aria-label={t('Who plays {part}', { part: p.name })} className="flex flex-wrap gap-2 px-4 pb-4 pt-1">
+                          {people.map((m) => {
+                            const here = players[m.userId] === p.id;
+                            return (
+                              <button
+                                key={m.userId}
+                                type="button"
+                                aria-pressed={here}
+                                onClick={() => toggle(m.userId, p.id)}
+                                className={cn(
+                                  'min-h-11 max-w-full inline-flex items-center gap-2 px-4 rounded-full bw-label-md normal-case',
+                                  here ? 'bg-primary text-primary-foreground' : 'border border-sheet-foreground/30',
+                                )}
+                              >
+                                {here && <Check className="w-4 h-4 shrink-0" aria-hidden />}
+                                <span className="truncate">{m.instrument ? `${m.name} · ${m.instrument}` : m.name}</span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+              {empty > 0 && (
+                <p className="bw-body-sm text-sheet-foreground/70" role="status">
+                  {empty === 1 ? t('1 part has no player yet. Anyone can still open it.') : t('{n} parts have no player yet. Anyone can still open them.', { n: empty })}
+                </p>
+              )}
+              <div className="flex flex-wrap gap-2">
+                <PillButton size="md" variant="outline" fullWidth={false} className="text-sheet-foreground border-sheet-foreground/40" icon={<Upload className="w-4 h-4" />} loading={busy === 'reading'} onClick={() => input.current?.click()}>
+                  {file && !score ? t('Choose another file') : t('Replace the file')}
+                </PillButton>
+                {score && !file && (
+                  <PillButton size="md" variant="danger" fullWidth={false} icon={<Trash2 className="w-4 h-4" />} loading={busy === 'removing'} onClick={() => void remove()}>
+                    {t('Remove the score')}
+                  </PillButton>
+                )}
+              </div>
+            </>
+          )}
+          {problem && (
+            <p role="alert" className="bw-body-md text-destructive">
+              {problemText(problem, t)}
+            </p>
+          )}
+        </div>
+      </FormSheet>
+      {confirmNode}
+    </>
+  );
+};

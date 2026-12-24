@@ -18,6 +18,7 @@ export interface CueSong {
   id?: string;
   bpm?: number | null;
   chart?: SongChart | null;
+  form?: SongChart | null;
   lyrics?: string | null;
   timeSignature?: string | null;
   lineTiming?: unknown;
@@ -40,6 +41,7 @@ export function regiaCueOf(state: PlayheadState | null | undefined, offset: numb
   if (!song) return null;
   const timeline = buildTimeline({
     chart: song.chart,
+    form: song.form,
     lyrics: normalizeLyrics(song.lyrics),
     timeSignature: song.timeSignature,
     bpm: song.bpm,

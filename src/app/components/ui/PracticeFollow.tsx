@@ -33,6 +33,7 @@ import { stopCountIn, type CountInState } from '@/lib/countIn';
 import { haptic } from '@/lib/haptics';
 import { useT } from '@/lib/i18n';
 import { unlockAudio } from '@/lib/liveAudio';
+import type { SongChart } from '@/lib/ireal';
 import type { LyricsDoc } from '@/lib/lyrics';
 import { songMeter, type Meter } from '@/lib/meter';
 import { pausePlayhead, startPlayhead, stopPlayhead, type PlayheadState } from '@/lib/playhead';
@@ -86,7 +87,7 @@ const SAME_TAP_MS = 400;
  * The reader's follow for `doc` (null: closed). `lyrics` is the song as the
  * reader draws it (normalizeLyrics), so the line keys match the screen.
  */
-export function usePracticeFollow(doc: LyricsDoc | null, lyrics: string, opts: { big?: boolean; onEnded?: () => void } = {}): PracticeFollow {
+export function usePracticeFollow(doc: LyricsDoc | null, lyrics: string, opts: { big?: boolean; onEnded?: () => void; form?: SongChart | null } = {}): PracticeFollow {
   const songId = doc?.songId ?? null;
   const ps = songId ? (doc?.practice ?? null) : null;
   const bpm = ps?.bpm && ps.bpm > 0 ? ps.bpm : null;
@@ -137,6 +138,7 @@ export function usePracticeFollow(doc: LyricsDoc | null, lyrics: string, opts: {
       id: songId,
       bpm: ps.bpm ?? null,
       chart,
+      form: opts.form,
       lyrics,
       timeSignature: ps.timeSignature ?? null,
       lineTiming: lineTiming ?? null,
@@ -146,7 +148,7 @@ export function usePracticeFollow(doc: LyricsDoc | null, lyrics: string, opts: {
     return recording
       ? { ...base, backingTrack: true, audio, tempoMap: loaded?.tempoMap ?? null, firstDownbeatMs: downbeat, trackArrangement: trackArrangement ?? null }
       : { ...base, arrangement: ps.arrangement ?? null };
-  }, [songId, ps, chart, lyrics, lineTiming, fileSeconds, recording, audio, loaded?.tempoMap, downbeat, trackArrangement]);
+  }, [songId, ps, chart, opts.form, lyrics, lineTiming, fileSeconds, recording, audio, loaded?.tempoMap, downbeat, trackArrangement]);
 
   // ── The recording as the clock ──
   const [recState, setRecState] = React.useState<PlayheadState | null>(null);
