@@ -207,9 +207,20 @@ export function readScore(xml: string): XmlElement {
 /** A MusicXML score (partwise) → a chord chart. Throws 'not-musicxml', 'no-chords' or 'too-large'. */
 export const parseMusicXml = (xml: string, fileName?: string): SongChart => scoreChart(readScore(xml), fileName);
 
-function scoreChart(score: XmlElement, fileName?: string): SongChart {
+/**
+ * The form of a score, with or without chord symbols (an orchestra's has
+ * none): its bars, sections, repeats, times and tempo, and the measure of
+ * the file each bar is. Throws 'not-musicxml' or 'too-large'.
+ */
+export function musicXmlForm(xml: string): { chart: SongChart; measures: number[] } {
+  const measures: number[] = [];
+  return { chart: scoreChart(readScore(xml), undefined, measures), measures };
+}
+
+/** `measures`: filled with each bar's measure, and then a score without chords is fine too. */
+function scoreChart(score: XmlElement, fileName?: string, measures?: number[]): SongChart {
   const parts = Array.from(score.getElementsByTagName('part'));
-  const part = parts.find((p) => p.getElementsByTagName('harmony').length > 0);
+  const part = parts.find((p) => p.getElementsByTagName('harmony').length > 0) ?? (measures && parts[0]);
   if (!part) throw new Error('no-chords');
 
   let time: string | undefined;
@@ -220,7 +231,7 @@ function scoreChart(score: XmlElement, fileName?: string): SongChart {
   let prevChords: string[] = [];
   let lastTime: string | undefined;
 
-  for (const m of Array.from(part.children).filter((c) => c.nodeName === 'measure')) {
+  for (const [index, m] of part.children.filter((c) => c.nodeName === 'measure').entries()) {
     const bar: ChartBar = { chords: [] };
     const words: string[] = [];
     let mark: string | null = null;
@@ -299,10 +310,11 @@ function scoreChart(score: XmlElement, fileName?: string): SongChart {
       current = { label: clip(mark), bars: [] };
     }
     current.bars.push(bar);
+    measures?.push(index);
     if (sections.reduce((n, s) => n + s.bars.length, current.bars.length) >= MAX_BARS) break;
   }
   if (current.bars.length) sections.push(current);
-  if (!sections.some((s) => s.bars.some((b) => b.chords.some((c) => c !== '%')))) throw new Error('no-chords');
+  if (!measures && !sections.some((s) => s.bars.some((b) => b.chords.some((c) => c !== '%')))) throw new Error('no-chords');
 
   const creator = score.getElementsByTagName('creator').find((c) => c.getAttribute('type') === 'composer');
   const title =
