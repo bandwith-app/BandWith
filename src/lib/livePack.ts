@@ -177,15 +177,15 @@ export interface LivePackEvent {
   setlist_id: string;
 }
 
-const EVENT_FIELDS = [
+export const PACK_EVENT_FIELDS: readonly string[] = [
   'id', 'band_id', 'title', 'event_type', 'status', 'event_date', 'start_time', 'end_time',
   'load_in_time', 'soundcheck_time', 'venue_name', 'venue_city', 'venue_address', 'setlist_id',
-] as const;
+];
 
 /** Only the listed fields: anything else on the row (fee, client, deposit, contract) stays out. */
 export function packEventFrom(row: Record<string, unknown>): LivePackEvent {
   const out: Record<string, unknown> = {};
-  for (const k of EVENT_FIELDS) {
+  for (const k of PACK_EVENT_FIELDS) {
     const v = row[k];
     if (typeof v === 'string' && v) out[k] = v;
   }

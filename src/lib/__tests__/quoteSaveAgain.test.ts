@@ -20,7 +20,7 @@ vi.mock('@/lib/services/quotes', async (orig) => ({
 
 import appSource from '@/app/AuthenticatedApp.tsx?raw';
 import { appMusiciansToDb, appQuoteToDbRecord } from '@/lib/services/quotes';
-import { finishEarlierQuoteSave, isSavedAlready, QuoteChangedSince } from '../quoteSaveAgain';
+import { finishEarlierQuoteSave, isSavedAlready, QuoteChangedSince, withThisTry } from '../quoteSaveAgain';
 
 const ID = '22222222-2222-4222-8222-222222222222';
 const GIG = '33333333-3333-4333-8333-333333333333';
@@ -119,6 +119,11 @@ describe('Save again after an answer that was lost', () => {
     const nowhere = { ...(second as object), venueCountry: '' } as never;
     db.row = storedAs(second, { venue_country: 'IT' });
     expect((await finishEarlierQuoteSave(ID, { ...(third as object), sentBefore: [nowhere] } as never, 'b1')).error).toBeNull();
+  });
+  it('pressed again and again with no signal: the try that landed is still among them', () => {
+    let sent: object[] = withThisTry([], { clientName: 'Emma', updatedAt: '1' });
+    for (let i = 0; i < 12; i++) sent = withThisTry(sent, { clientName: 'Emma Stone', updatedAt: `t${i}`, createdAt: `c${i}` });
+    expect(sent).toMatchObject([{ clientName: 'Emma' }, { clientName: 'Emma Stone' }]);
   });
   it('the same, but another admin changed the client or the musicians since: left alone', async () => {
     const third = { ...(second as object), sentBefore: [typed(), second] } as never;

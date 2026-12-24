@@ -100,7 +100,7 @@ import { OfflineAudioCard } from '@/app/components/event/OfflineAudioCard';
 import { SetBlocks } from '@/app/components/ui/SetBlocks';
 import { SongPicker, type PickedSong } from '@/app/components/ui/SongPicker';
 import { addSongsToSet, moveSet, moveSongToSet, removeSet, setNamesBySong } from '@/lib/setBlocks';
-import { keepRepertoire, keptSetlist, readRepertoire, rowsInOrder, type KeptSetlist } from '@/lib/offline/repertoire';
+import { keepRepertoire, keptSetlist, readRepertoire, savedOrder, type KeptSetlist } from '@/lib/offline/repertoire';
 import { beforeCutoff, createSetlistOrQueue, keptOnPhoneText, saveSetlistOrQueue, saveSongEditOrQueue, SEND_CUTOFF_MS, songsWithEdits, usePendingRepertoire, waitingSongEdit } from '@/lib/offline/repertoireQueue';
 import { asEdited, draftOf } from '@/lib/songDraft';
 import { enqueueMutation, getPendingMutations, removeQueuedMutations, type OfflineMutation } from '@/lib/offline/syncQueue';
@@ -1306,6 +1306,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
       const expected = over ?? editorLoadedStateRef.current ?? undefined;
       // 317: with no signal (or no answer in 4 s, or a song of it still waiting) it waits on the phone.
       const previousName = setlists.find((sl) => sl.id === editingSetlistId)?.name ?? editorLoadedStateRef.current?.name;
+      const askedAt = Date.now();
       const res = await saveSetlistOrQueue({
         setlistId: editingSetlistId,
         bandId: editorBandRef.current.id ?? '',
@@ -1347,7 +1348,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
               name,
               song_count: editorItems.length,
               // The order kept for offline: as saved, or read again next time.
-              rows: savedRows && rowsInOrder(sl.id, savedRows, (sl as KeptSetlist).rows),
+              ...savedOrder(sl as KeptSetlist, savedRows, askedAt),
             }
           : sl
       ));

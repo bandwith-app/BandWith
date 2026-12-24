@@ -145,7 +145,7 @@ async function gigNow(p: KeptGigOff, columns: readonly string[]): Promise<EventR
 }
 const changedSince = () => Object.assign(coded(CHANGED_SINCE), { refused: true });
 
-const PRIVATE = ['fee', 'client_name', 'client_phone', 'client_email'];
+export const PRIVATE = ['fee', 'client_name', 'client_phone', 'client_email'];
 /** Somebody has worked on it since it was deleted here: booked (or put back on), another fee or client, somebody added to its lineup. */
 async function workedOnSince(p: KeptDelete, row: EventRow): Promise<boolean> {
   if (!p.opened) return false;

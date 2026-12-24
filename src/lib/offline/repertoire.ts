@@ -49,6 +49,10 @@ export async function keepRepertoire(userId: string | null | undefined, bandId: 
 export const rowsInOrder = (setlistId: string, saved: readonly Partial<SetlistSong>[], before: readonly SetlistSong[] | undefined): SetlistSong[] =>
   saved.map((r, i) => ({ ...before?.find((x) => x.id === r.id), ...r, setlist_id: setlistId, position: i + 1 }) as SetlistSong);
 
+/** The same, with when it was sent (another admin's order may come before the answer): newer than the rest of the repertoire, and than a gig's pack downloaded before it. */
+export const savedOrder = (sl: KeptSetlist, saved: readonly Partial<SetlistSong>[] | undefined, at: number): Pick<KeptSetlist, 'rows' | 'rowsAt'> =>
+  saved ? { rows: rowsInOrder(sl.id, saved, sl.rows), rowsAt: at } : { rows: undefined, rowsAt: undefined };
+
 /** A kept setlist with its songs, as getSetlist gives it; null when it wasn't kept whole. */
 export function keptSetlist(kept: KeptRepertoire | null, setlistId: string): (SetlistWithSongs & Pick<KeptSetlist, 'rowsAt'>) | null {
   const found = kept?.setlists.find((s) => s.id === setlistId);

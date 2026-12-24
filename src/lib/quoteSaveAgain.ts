@@ -66,6 +66,11 @@ function isOwnSave(sent: readonly Partial<AppQuote>[], row: Quote, before: AppQu
     Object.entries(quoteUpdateRecord(s, bandId, before)).every(([k, v]) => k === 'edit_base_at' || k === 'converted_to_event_id' || (k === 'venue_country' && !plain(v) && stored[k] === COUNTRY_BY_DEFAULT) || plain(v) === plain(stored[k])));
 }
 
+const typedIn = ({ createdAt: _c, updatedAt: _u, sentBefore: _s, saveId: _i, saveAgain: _a, notKept: _n, ...q }: Record<string, unknown>) => JSON.stringify(q);
+/** The different tries of a new quote, the last ten: the same again (pressed twice with no signal) counts once, so the one that landed is still among them. */
+export const withThisTry = <T extends object>(sent: readonly T[], q: T): T[] =>
+  sent.some((s) => typedIn(s as never) === typedIn(q as never)) ? [...sent] : [...sent.slice(-9), { ...q }];
+
 export async function finishEarlierQuoteSave(quoteId: string, q: Partial<AppQuote>, bandId: string): Promise<SavedBefore> {
   const { data, error } = await supabase.from('quotes').select('*, musicians:quote_musicians(*)').eq('id', quoteId).maybeSingle();
   if (error) return { quote: null, error };

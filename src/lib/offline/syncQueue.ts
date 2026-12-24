@@ -1519,8 +1519,11 @@ export const processSyncQueue = async (
     if (!userId) return result;
     result.owner = userId;
     const key = getOfflineQueueKey(userId);
-    const snapshot = (await getPendingMutations()) || [];
+    await queueLock; // let a pending orphan-queue migration land first
+    // Half of it read (the gig without its expense, or the other way round) would send the wrong things: the next pass.
+    const snapshot = (await readWholeQueue(key)) ?? [];
     if (snapshot.length === 0) return result;
+    noteMade(snapshot);
     // All of it waits for the token: the next pass looks again.
     if (!(await signedInAs(userId))) return result;
     if (!(await findSentElsewhere(snapshot).catch(() => false))) return result;

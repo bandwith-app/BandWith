@@ -150,6 +150,18 @@ describe('sent now, or kept', () => {
     await expect(replayKeptAction('cancel_gig', { eventId: 'g1', opened: seen })).rejects.toMatchObject({ code: CHANGED_SINCE });
     expect(srv.deleted).not.toHaveBeenCalled();
   });
+  it('opened from its live pack: what the pack doesn’t have is not somebody else’s change', async () => {
+    const blank = { ...opened, notes: null, dress_code: null };
+    const seen = await openedForOff('g1', blank, true);
+    expect(seen).toEqual(opened);
+    expect(await openedForOff('g1', blank)).toHaveProperty('notes');
+    srv.gig = { ...GIG, notes: 'Park behind', dress_code: 'Black tie' };
+    expect(await replayDelete({ eventId: 'g1', opened: seen, asSeen: true })).toEqual({ ok: true });
+    // The pack never has the fee: a gig with a price is asked about.
+    srv.gig = { ...GIG };
+    const priced = await openedForOff('g1', { ...blank, fee: null }, true);
+    await expect(replayDelete({ eventId: 'g1', opened: priced, asSeen: true })).rejects.toMatchObject({ code: CHANGED_SINCE });
+  });
   it('a fee of mine that waits is not compared, who I add is not somebody else', async () => {
     await enqueueMutation('update_event', { eventId: 'g1', updates: { fee: 1500 }, extras: { lineup: [{ user_id: 'u-2', fee: 100 }], lineupBase: ['u-1'] } }, undefined, { owner: 'u-1' });
     expect(await openedForOff('g1', { ...opened, fee: 1200 })).not.toHaveProperty('fee');

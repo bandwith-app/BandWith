@@ -7,7 +7,7 @@ vi.mock('../storage', () => ({
   setOfflineItem: async (k: string, v: unknown) => void store.set(k, v),
 }));
 vi.mock('../../supabase', () => ({ supabase: {}, isDemoMode: false }));
-import { rowsInOrder } from '../repertoire';
+import { rowsInOrder, savedOrder } from '../repertoire';
 import { audioKey, songTempo } from '../../tempoMap';
 import { keptLiveSetlist, packIsBehind, savedLiveSongs, withKeptSongs } from '../keptLiveSetlist';
 
@@ -78,6 +78,15 @@ describe('the setlist of a gig never opened with a signal', () => {
     expect(rowsInOrder('sl', [{ id: 'r2', song_id: 's2', set_number: 1 }, { id: 'r1', song_id: 's1', set_number: 1 }, { id: 'r5', song_id: 's3', set_number: 1 }], before)).toMatchObject([
       { id: 'r2', position: 1 }, { id: 'r1', position: 2, notes: 'Half step down' }, { id: 'r5', position: 3 },
     ]);
+  });
+  it('reordered in Repertoire after a pack that is newer than the repertoire: Live has the order just saved', async () => {
+    const kept = store.get('bw:u:b:repertoire') as { setlists: Record<string, unknown>[] };
+    const pack = { setlistId: 'sl', savedAt: '2026-12-24T19:00:00Z', songs: ['s1', 's2'].map((songId) => ({ songId, title: songId, setNumber: 1 })) };
+    Object.assign(kept.setlists[0], savedOrder(kept.setlists[0] as never, [{ id: 'r2', song_id: 's2', set_number: 1 }, { id: 'r1', song_id: 's1', set_number: 1 }], Date.parse('2026-12-24T19:10:00Z')));
+    expect((await savedLiveSongs(pack, 'u', 'b', 'sl', '?'))?.songs.map((s) => s.songId)).toEqual(['s2', 's1']);
+    expect(await packIsBehind(pack, 'u', 'b')).toBe(true);
+    // Downloaded again after it: the pack.
+    expect(await savedLiveSongs({ ...pack, savedAt: '2026-12-24T19:20:00Z' }, 'u', 'b', 'sl', '?')).toMatchObject({ songs: pack.songs });
   });
   it('a setlist not read last time is as old as its songs; an archived song still in it is there', async () => {
     const kept = store.get('bw:u:b:repertoire') as { setlists: { rowsAt?: number }[]; archived?: unknown[] };

@@ -1446,7 +1446,7 @@ export default function AuthenticatedApp() {
     // `next.date` / `next.seriesDate`: one date of a repeating rehearsal stays
     // on that date, and follows the series when it moves.
     setSelectedEvent(prev =>
-      prev && eventKeyOf(prev) === openEventKey ? { ...prev, ...(fresh as Partial<EventData>), date: next?.date ?? prev.date, seriesDate: next?.seriesDate ?? prev.seriesDate } : prev,
+      prev && eventKeyOf(prev) === openEventKey ? { ...prev, fromPack: undefined, ...(fresh as Partial<EventData>), date: next?.date ?? prev.date, seriesDate: next?.seriesDate ?? prev.seriesDate } : prev,
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [events, openEventKey, openEventLayerKey]);
@@ -1908,6 +1908,7 @@ export default function AuthenticatedApp() {
           if (!pack) return false;
           const item = eventToEventItem(pack.event as unknown as Event);
           item.band_id = pack.bandId;
+          item.fromPack = true;
           item.band_name = bandsByIdRef.current[pack.bandId];
           openAt(item);
           return true;
@@ -4457,7 +4458,7 @@ export default function AuthenticatedApp() {
           'delete_event',
           {
             asSeen: true, eventId: deletedId, title, status, setlistId, subs,
-            opened: await openedForOff(deletedId, openedRow(selectedEvent as EditableEvent)),
+            opened: await openedForOff(deletedId, openedRow(selectedEvent as EditableEvent), selectedEvent.fromPack),
             lineup: await lineupForOff(deletedId, eventMembersMap[deletedId]?.map((m) => m.userId) ?? (lineupsRead.ids.has(deletedId) ? [] : undefined)),
             ...(bandId ? {} : { personalOf: user?.id }),
           },
@@ -4619,7 +4620,7 @@ export default function AuthenticatedApp() {
     try {
       const out = await sendOrKeep(
         'cancel_gig',
-        { eventId, title: ev.title, subs: ctx, opened: await openedForOff(eventId, openedRow(ev as EditableEvent)) },
+        { eventId, title: ev.title, subs: ctx, opened: await openedForOff(eventId, openedRow(ev as EditableEvent), ev.fromPack) },
         async () => {
           tellSubs = ctx ? await readSubsBeforeCancel(ctx) : null;
           await setGigStatus(eventId, 'cancelled');

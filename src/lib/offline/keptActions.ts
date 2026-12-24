@@ -1,12 +1,13 @@
 /** Sent now, or kept on this device until the signal is back: what keptActionReplay.ts sends. */
 import { CHECKED_COLUMNS, type EventRow } from '@/lib/eventRowChange';
+import { PACK_EVENT_FIELDS } from '@/lib/livePack';
 import { refusedId, removeRefusedLiveOp, type RefusedLiveOp } from '@/lib/liveOutbox';
 import { deviceAccount, sameAccount } from '@/lib/deviceAccount';
 import { isNoAnswer, isOfflineError } from './networkErrors';
 import { getIsNetworkOnline } from './networkState';
 import { beforeCutoff, SEND_CUTOFF_MS } from './cutoff';
 import { requestSync } from './syncNow';
-import { actionKey, gigStanding, sendsSettled, trackSend, type KeptActionType, type KeptDelete, type KeptExpense, type KeptGigOff, type KeptPollVote, type KeptStage } from './keptActionReplay';
+import { actionKey, gigStanding, PRIVATE, sendsSettled, trackSend, type KeptActionType, type KeptDelete, type KeptExpense, type KeptGigOff, type KeptPollVote, type KeptStage } from './keptActionReplay';
 import { enqueueMutation, getPendingMutations, isOfflineEventId, isTransientSyncError, realEventId, removeQueuedMutations, waitingFees, wasSent, type OfflineMutation } from './syncQueue';
 
 interface Payloads {
@@ -163,14 +164,15 @@ export async function sendOrKeep<K extends Type, R>(type: K, payload: Payloads[K
 /**
  * The gig as it is seen here, with what waits to be changed on it: that goes first. Refused (somebody
  * else changed the same), the gig isn't as it was seen, and it is asked about too. The fee waiting may
- * be worked out again as it is sent: not compared.
+ * be worked out again as it is sent: not compared. Opened from the gig's live pack: only what the pack has, and its fee and client,
+ * never in a pack: a gig with a price is asked about.
  */
-export async function openedForOff(eventId: string, opened: EventRow): Promise<EventRow> {
+export async function openedForOff(eventId: string, opened: EventRow, fromPack = false): Promise<EventRow> {
   const queue = await getPendingMutations().catch(() => [] as OfflineMutation[]);
   const own = queue.filter((m) => m.type === 'update_event' && realEventId(m.payload?.eventId) === realEventId(eventId)).map((m) => (m.payload?.updates ?? {}) as EventRow);
   const seen: EventRow = Object.assign({}, opened, ...own);
   const fees = await waitingFees(eventId).catch(() => null);
-  return Object.fromEntries(CHECKED_COLUMNS.filter((c) => c in opened && !(c === 'fee' && fees)).map((c) => [c, seen[c]]));
+  return Object.fromEntries(CHECKED_COLUMNS.filter((c) => c in opened && !(c === 'fee' && fees) && (!fromPack || PACK_EVENT_FIELDS.includes(c) || PRIVATE.includes(c))).map((c) => [c, seen[c]]));
 }
 
 /** Who is on its lineup as seen here, with who waits to be added to it. */

@@ -108,6 +108,7 @@ import { clockRange } from '@/lib/clock';
 import { useDeckActionsHeight } from '@/app/hooks/useDeckActionsHeight';
 import { clientInstrument, lineupName } from '@/lib/clientText';
 import { quoteBandSize } from '@/lib/quoteFacts';
+import { withThisTry } from '@/lib/quoteSaveAgain';
 
 /** The last look before sending: every page of the client's PDF (it brings the PDF code, so it loads on demand). */
 const QuoteSendPreview = lazyLayer(() => import('./QuoteSendPreview').then(m => ({ default: m.QuoteSendPreview })));
@@ -2500,8 +2501,7 @@ const QuoteWizardForm: React.FC<
     const saveAs = saveAsRef.current!;
     if (!quoteData.id) {
       const sent = saveAs.sent ?? [];
-      // The same again (pressed twice with no signal) counts once: the one that landed must still be among them.
-      if (JSON.stringify(sent[sent.length - 1]) !== JSON.stringify(quoteData)) saveAs.sent = [...sent.slice(-9), { ...quoteData }];
+      saveAs.sent = withThisTry(sent, quoteData);
       quoteData.sentBefore = sent;
       quoteData.saveId = saveAs.id;
       // A draft brought back may have been sent just before the app was closed.
