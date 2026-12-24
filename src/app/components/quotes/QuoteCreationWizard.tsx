@@ -513,6 +513,8 @@ interface QuoteWizardDraft {
 interface SaveAs {
   id: string;
   tried?: boolean;
+  /** What the last tries sent. */
+  sent?: Partial<Quote>[];
 }
 
 /**
@@ -2497,6 +2499,9 @@ const QuoteWizardForm: React.FC<
     const quoteData = buildQuoteData();
     const saveAs = saveAsRef.current!;
     if (!quoteData.id) {
+      const sent = saveAs.sent ?? [];
+      saveAs.sent = [...sent.slice(-2), { ...quoteData }];
+      quoteData.sentBefore = sent;
       quoteData.saveId = saveAs.id;
       // A draft brought back may have been sent just before the app was closed.
       quoteData.saveAgain = !!saveAs.tried || !!restored?.saveAs;

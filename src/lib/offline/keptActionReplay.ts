@@ -7,8 +7,10 @@
 import { supabase } from '@/lib/supabase';
 import { t } from '@/lib/i18n';
 import { sameUnit, type EventRow } from '@/lib/eventRowChange';
+import { mapEventStatus } from '@/lib/eventStatus';
 import { eventStartTime } from '@/lib/inviteWhen';
 import { deleteBandEvent, EventNotDeleted } from '@/lib/services/eventDelete';
+import { getEventPrivate } from '@/lib/services/eventPrivate';
 import { deletePersonalGig } from '@/lib/services/events';
 import { changeGigStatus } from '@/lib/services/gigStatus';
 import { clearPollUnavailable, markPollUnavailable, setPollVote } from '@/lib/services/rehearsalPolls';
@@ -51,6 +53,8 @@ export interface KeptDelete extends KeptGigOff {
   asSeen: true;
   status?: string | null;
   setlistId?: string | null;
+  /** Who was on its lineup, when it was known. */
+  lineup?: string[];
 }
 export interface KeptStage {
   eventId: string;
@@ -116,7 +120,7 @@ let tellLate: ((ctx: never, deleted: boolean) => void) | null = null;
 export const setGigOffTeller = (fn: TellSubs | null, late: typeof tellLate = null): void => { tellSubs = fn; tellLate = late; };
 
 const WHEN_AND_WHERE = ['event_date', 'start_time', 'venue_name', 'venue_address'];
-const ROW = 'id, status, title, event_date, date, start_time, time, end_time, load_in_time, soundcheck_time, venue_name, venue_address, venue_city, notes';
+const ROW = 'id, status, event_type, quote_id, title, event_date, date, start_time, time, end_time, load_in_time, soundcheck_time, venue_name, venue_address, venue_city, notes';
 
 /** Where the gig stands on the server; null: it can't be asked. */
 export async function gigStanding(eventId: string): Promise<'on' | 'cancelled' | 'gone' | null> {
@@ -136,8 +140,25 @@ async function gigNow(p: KeptGigOff, columns: readonly string[]): Promise<EventR
   const { date, time, ...stored } = data as unknown as EventRow;
   const row: EventRow = { ...stored, event_date: stored.event_date ?? date ?? null, start_time: eventStartTime({ start_time: stored.start_time as string | null, time: time as string | null }) };
   const opened = p.opened;
-  if (opened && columns.some((c) => c in opened && !sameUnit(c, opened, row))) throw Object.assign(coded(CHANGED_SINCE), { refused: true });
+  if (opened && columns.some((c) => c in opened && !sameUnit(c, opened, row))) throw changedSince();
   return row;
+}
+const changedSince = () => Object.assign(coded(CHANGED_SINCE), { refused: true });
+
+/** Somebody has worked on it since it was deleted here: booked (or put back on), another fee, somebody added to its lineup. */
+async function workedOnSince(p: KeptDelete, row: EventRow): Promise<boolean> {
+  if (!p.opened) return false;
+  if (p.status && String(p.status).toUpperCase() !== 'CONFIRMED' && mapEventStatus(row) === 'CONFIRMED') return true;
+  if ('fee' in p.opened) {
+    const { data, error } = await getEventPrivate([p.eventId]);
+    if (error) throw error;
+    const now = data.find((r) => r.event_id === p.eventId)?.private;
+    if (now && !sameUnit('fee', p.opened, now)) return true;
+  }
+  if (!p.lineup) return false;
+  const { data, error } = await supabase.from('event_members').select('user_id').eq('event_id', p.eventId);
+  if (error) throw error;
+  return ((data ?? []) as { user_id: string | null }[]).some((m) => m.user_id && !p.lineup!.includes(m.user_id));
 }
 
 async function withSubsTold(ctx: unknown, off: () => Promise<void>): Promise<void> {
@@ -153,6 +174,7 @@ export async function replayDelete(p: KeptDelete): Promise<KeptOutcome> {
     if (p.sent && p.subs) tellLate?.(p.subs as never, true);
     return { ok: true };
   }
+  if (!p.personalOf && (await workedOnSince(p, row))) throw changedSince();
   if (p.personalOf) {
     const { error } = await deletePersonalGig(p.eventId, p.personalOf);
     return error ? { ok: false, error } : { ok: true };
@@ -176,7 +198,7 @@ async function replayCancel(p: KeptGigOff): Promise<KeptOutcome> {
   }
   await withSubsTold(p.subs, async () => {
     const out = await changeGigStatus(p.eventId, 'cancelled');
-    if (out === 'changed') throw Object.assign(coded(CHANGED_SINCE), { refused: true });
+    if (out === 'changed') throw changedSince();
     if (out === 'refused') throw Object.assign(new Error(t('Only band admins can do this.')), { refused: true });
   });
   return { ok: true };
@@ -237,7 +259,9 @@ export async function replayKeptAction(type: KeptActionType, payload: unknown): 
     case 'poll_vote':
       return replayVotes(payload as KeptPollVote);
     case 'add_expense': {
-      const { row, edited } = payload as KeptExpense;
+      const { row: made, edited, eventId } = payload as KeptExpense;
+      // A gig made with no signal has its real id by now.
+      const row = 'event_id' in made && eventId ? { ...made, event_id: eventId } : made;
       const { error, already } = await addGigExpense(row);
       if (error) return { ok: false, error };
       if (already && edited) {

@@ -130,6 +130,10 @@ export const REFUSED_LIMIT = 100;
 /** The refused list changed (Settings › Offline & live shows it). */
 export const LIVE_REFUSED_EVENT = 'bw:live-refused';
 export const refusedKey = (userId: string) => `${REFUSED_PREFIX}${userId}`;
+/** Kept apart: a web page still open on the version before can't show these, and stopped at the first. */
+const refusedActionsKey = (userId: string) => `${REFUSED_PREFIX}actions:${userId}`;
+/** A `storage` event about this account's list (null: everything was cleared). */
+export const isRefusedKey = (key: string | null, userId: string) => key === null || key === refusedKey(userId) || key === refusedActionsKey(userId);
 
 /**
  * A gig setlist edited offline (the gig wizard) that met someone else's newer
@@ -214,12 +218,14 @@ export const refusedId = (op: RefusedLiveOp): string => op.rid ?? JSON.stringify
 
 export function readRefusedLiveOps(userId: string | null | undefined): RefusedLiveOp[] {
   if (!userId) return [];
-  try {
-    const v = JSON.parse(localStorage.getItem(refusedKey(userId)) || '[]');
-    return Array.isArray(v) ? (v as RefusedLiveOp[]) : [];
-  } catch {
-    return [];
-  }
+  return [refusedKey(userId), refusedActionsKey(userId)].flatMap((key) => {
+    try {
+      const v = JSON.parse(localStorage.getItem(key) || '[]');
+      return Array.isArray(v) ? (v as RefusedLiveOp[]) : [];
+    } catch {
+      return [];
+    }
+  });
 }
 export const refusedListFull = (userId: string | null | undefined) => readRefusedLiveOps(userId).length >= REFUSED_LIMIT;
 /**
@@ -249,7 +255,8 @@ export function refusedRehearsalNotes(userId: string | null | undefined): number
 export function discardRefusedChanges(userId: string | null | undefined): void {
   if (!userId) return;
   try {
-    localStorage.removeItem(`bw:live_refused:${userId}`);
+    localStorage.removeItem(refusedKey(userId));
+    localStorage.removeItem(refusedActionsKey(userId));
     localStorage.removeItem(`bw:rehearsal_notes_rejected:${userId}`);
   } catch {
     /* storage blocked */
@@ -265,8 +272,11 @@ export function discardRefusedChanges(userId: string | null | undefined): void {
 function writeRefused(userId: string, ops: RefusedLiveOp[], kind?: RefusedLiveOp['kind']): boolean {
   let ok = true;
   try {
-    if (ops.length) localStorage.setItem(refusedKey(userId), JSON.stringify(ops));
-    else localStorage.removeItem(refusedKey(userId));
+    const actions = ops.filter((o) => o.kind === 'action');
+    for (const [key, list] of [[refusedKey(userId), ops.filter((o) => o.kind !== 'action')], [refusedActionsKey(userId), actions]] as const) {
+      if (!list.length) localStorage.removeItem(key);
+      else if (localStorage.getItem(key) !== JSON.stringify(list)) localStorage.setItem(key, JSON.stringify(list));
+    }
   } catch {
     ok = false; /* storage full or blocked */
   }

@@ -11,6 +11,7 @@ export const storageMock = async () => ({
     return true;
   },
   removeOfflineItem: async (k: string) => void keptStore.delete(k),
+  listOfflineKeys: async (p: string) => [...keptStore.keys()].filter((k) => k.startsWith(p)),
   onCachedRolesChanged: () => () => {},
 });
 

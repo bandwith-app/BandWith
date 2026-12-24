@@ -7,7 +7,7 @@ import { getIsNetworkOnline } from './networkState';
 import { beforeCutoff, SEND_CUTOFF_MS } from './cutoff';
 import { requestSync } from './syncNow';
 import { actionKey, gigStanding, sendsSettled, trackSend, type KeptActionType, type KeptDelete, type KeptExpense, type KeptGigOff, type KeptPollVote, type KeptStage } from './keptActionReplay';
-import { enqueueMutation, getPendingMutations, isOfflineEventId, isTransientSyncError, realEventId, removeQueuedMutations, wasSent, type OfflineMutation } from './syncQueue';
+import { enqueueMutation, getPendingMutations, isOfflineEventId, isTransientSyncError, realEventId, removeQueuedMutations, waitingFees, wasSent, type OfflineMutation } from './syncQueue';
 
 interface Payloads {
   poll_vote: KeptPollVote;
@@ -160,11 +160,24 @@ export async function sendOrKeep<K extends Type, R>(type: K, payload: Payloads[K
   return keep(true);
 }
 
-/** The gig as it is seen here, without what waits to be changed on it: that goes first, and is not somebody else's change. */
+/**
+ * The gig as it is seen here, with what waits to be changed on it: that goes first. Refused (somebody
+ * else changed the same), the gig isn't as it was seen, and it is asked about too. The fee waiting may
+ * be worked out again as it is sent: not compared.
+ */
 export async function openedForOff(eventId: string, opened: EventRow): Promise<EventRow> {
   const queue = await getPendingMutations().catch(() => [] as OfflineMutation[]);
-  const own = queue.filter((m) => m.type === 'update_event' && m.payload?.eventId === eventId).map((m) => (m.payload?.updates ?? {}) as EventRow);
-  return Object.fromEntries(CHECKED_COLUMNS.filter((c) => c in opened && !own.some((u) => c in u)).map((c) => [c, opened[c]]));
+  const own = queue.filter((m) => m.type === 'update_event' && realEventId(m.payload?.eventId) === realEventId(eventId)).map((m) => (m.payload?.updates ?? {}) as EventRow);
+  const seen: EventRow = Object.assign({}, opened, ...own);
+  const fees = await waitingFees(eventId).catch(() => null);
+  return Object.fromEntries(CHECKED_COLUMNS.filter((c) => c in opened && !(c === 'fee' && fees)).map((c) => [c, seen[c]]));
+}
+
+/** Who is on its lineup as seen here, with who waits to be added to it. */
+export async function lineupForOff(eventId: string, ids: readonly string[] | undefined): Promise<string[] | undefined> {
+  if (!ids) return undefined;
+  const waiting = await waitingFees(eventId).catch(() => null);
+  return [...new Set([...ids, ...(waiting?.members.keys() ?? [])])];
 }
 
 /** "Try again", "Delete anyway", "Cancel anyway": sent again whatever changed. Queued first; only then out of "Not saved". */

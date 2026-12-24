@@ -1,10 +1,11 @@
 /** Case 4 (offline, Dec 24): Offline & live says, for each near date, ready or what is missing. */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const m = vi.hoisted(() => ({ pack: null as unknown, have: new Set<string>(), refresh: vi.fn(), audio: vi.fn(), reset: vi.fn(), native: true, rows: null as unknown[] | null }));
+const m = vi.hoisted(() => ({ pack: null as unknown, have: new Set<string>(), refresh: vi.fn(), audio: vi.fn(), reset: vi.fn(), native: true, rows: null as unknown[] | null, behind: false, kept: null as unknown }));
 vi.mock('@/lib/livePackFiles', () => ({ packFilesAvailable: () => m.native }));
 vi.mock('@/lib/livePackStore', () => ({ readPack: async () => m.pack, refreshPack: m.refresh, resetFileRetries: m.reset, fetchSetlistRows: async () => ({ rows: m.rows, error: null }) }));
-vi.mock('@/lib/offline/repertoire', () => ({ readRepertoire: async () => null, keptSetlist: () => null }));
+vi.mock('@/lib/offline/repertoire', () => ({ readRepertoire: async () => (m.kept ? { savedAt: 1 } : null), keptSetlist: () => m.kept }));
+vi.mock('@/lib/offline/keptLiveSetlist', () => ({ packIsBehind: async () => m.behind }));
 vi.mock('@/lib/regiaAudio', () => ({ cachedAudio: async (refs: string[]) => new Set(refs.filter((r) => m.have.has(r))), downloadAudio: m.audio }));
 vi.mock('@/lib/livePackStatus', () => ({ saveProfileChoice: vi.fn(async () => undefined) }));
 import { downloadDate, nearbyDates, readinessOf, type NearbyItem } from '../nearbyReady';
@@ -20,6 +21,8 @@ beforeEach(() => {
   m.pack = null;
   m.native = true;
   m.rows = null;
+  m.behind = false;
+  m.kept = null;
   m.have = new Set();
   m.refresh.mockReset().mockImplementation(async () => (m.pack = pack));
   m.audio.mockReset().mockImplementation(async (r: string) => (m.have.add(r), { ok: true }));
@@ -76,6 +79,19 @@ describe('ready, or what is missing', () => {
     const empty = date(true, { setlistId: 'sl-empty' });
     expect(await downloadDate(empty, 'me', 'Unknown Song')).toBe(true);
     expect((await readinessOf(empty, 'me')).state).toBe('empty');
+  });
+  it('the setlist changed since the download: not ready', async () => {
+    m.pack = pack;
+    m.behind = true;
+    expect((await readinessOf(date(false), 'me')).state).toBe('songs');
+  });
+  it('an old copy with no songs, songs put in since: not said to be empty', async () => {
+    m.kept = { songs: [] };
+    m.rows = [{}];
+    const d = date(true, { setlistId: 'sl-filled' });
+    expect((await readinessOf(d, 'me')).state).toBe('songs');
+    m.rows = [];
+    expect((await readinessOf(d, 'me')).state).toBe('empty');
   });
   it('the songs could not be read: not taken for an empty setlist', async () => {
     m.refresh.mockResolvedValue(null);

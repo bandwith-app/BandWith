@@ -19,6 +19,7 @@ vi.mock('@/lib/services/quotes', async (orig) => ({
 }));
 
 import appSource from '@/app/AuthenticatedApp.tsx?raw';
+import { appMusiciansToDb, appQuoteToDbRecord } from '@/lib/services/quotes';
 import { finishEarlierQuoteSave, isSavedAlready, QuoteChangedSince } from '../quoteSaveAgain';
 
 const ID = '22222222-2222-4222-8222-222222222222';
@@ -99,6 +100,34 @@ describe('Save again after an answer that was lost', () => {
     expect((await finishEarlierQuoteSave(id, typed(), 'b1')).error).toBeTruthy();
     db.row = stored({ id, created_at: '2026-12-24T18:46:00Z', updated_at: '2026-12-24T19:10:00Z' });
     expect((await finishEarlierQuoteSave(id, typed(), 'b1')).quote).toBeTruthy();
+  });
+
+  /** The row as the database gives it back for what was sent. */
+  const storedAs = (q: never, over = {}) => ({
+    ...stored(), ...appQuoteToDbRecord(q, 'b1'), id: ID, quote_number: 'Q-2026-0005', created_at: '2026-12-24T18:30:00Z', updated_at: '2026-12-24T18:51:00Z',
+    event_time_start: '20:00:00', base_fee: '4700.00', converted_to_event_id: GIG, musicians: appMusiciansToDb((q as { musicians: never }).musicians), ...over,
+  });
+  const second = typed({ clientName: 'Emma Stone Parker', eventTimeStart: '20:00', notes: 'Load-in by the back door', customItems: [{ id: 'x', name: 'Extra set', price: 300 }] });
+  it('saved twice, both answers lost: the third save is still this quote\'s own, also after the app was closed', async () => {
+    db.row = storedAs(second);
+    const third = { ...(typed({ clientName: 'Emma Stone Parker', baseFee: 4900 }) as object), sentBefore: [typed(), second] } as never;
+    expect(await finishEarlierQuoteSave(ID, third, 'b1')).toMatchObject({ quote: { quote_number: 'Q-2026-0005' }, error: null });
+    // The musicians never made it: still mine.
+    db.row = storedAs(second, { musicians: [] });
+    expect((await finishEarlierQuoteSave(ID, third, 'b1')).error).toBeNull();
+  });
+  it('the same, but another admin changed the client or the musicians since: left alone', async () => {
+    const third = { ...(second as object), sentBefore: [typed(), second] } as never;
+    db.row = storedAs(second, { client_name: 'Emma P.' });
+    expect((await finishEarlierQuoteSave(ID, third, 'b1')).error).toBeInstanceOf(QuoteChangedSince);
+    db.row = storedAs(second, { musicians: [{ name: 'Leo', instrument: 'Bass', fee: 200 }] });
+    expect((await finishEarlierQuoteSave(ID, third, 'b1')).error).toBeInstanceOf(QuoteChangedSince);
+    expect(svc.save).not.toHaveBeenCalled();
+  });
+  it('another band\'s quote (the band was changed with it open): never written over', async () => {
+    const r = await finishEarlierQuoteSave(ID, typed(), 'b2');
+    expect(r.error).toBeInstanceOf(QuoteChangedSince);
+    expect(svc.save).not.toHaveBeenCalled();
   });
 
   it('its gig was confirmed by hand: that gig is its date', async () => {

@@ -7,7 +7,7 @@ vi.mock('../storage', () => ({
   setOfflineItem: async (k: string, v: unknown) => void store.set(k, v),
 }));
 vi.mock('../../supabase', () => ({ supabase: {}, isDemoMode: false }));
-import { keptLiveSetlist, withKeptSongs } from '../keptLiveSetlist';
+import { keptLiveSetlist, packIsBehind, savedLiveSongs, withKeptSongs } from '../keptLiveSetlist';
 
 const row = (id: string, song_id: string, position: number, set_number = 1) => ({ id, setlist_id: 'sl', song_id, position, set_number, created_at: '' });
 const song = (id: string, title: string, more = {}) => ({ id, band_id: 'b', title, status: 'ready', ...more });
@@ -35,6 +35,30 @@ describe('the setlist of a gig never opened with a signal', () => {
     const out = await withKeptSongs([there, { songId: 's1', title: 'Superstition', setNumber: 2 }], 'u', 'b');
     expect(out[0]).toBe(there);
     expect(out[1]).toMatchObject({ songId: 's1', title: 'Superstition', key: 'Em', lyrics: 'la la', setNumber: 2 });
+  });
+  it('the order changed with no signal: every song keeps this gig’s note, who sings and its newer words', async () => {
+    const mine = { songId: 's1', title: 'Superstition', setNumber: 1, lyrics: 'the new words', setlistNotes: 'Half step down', setlistVocalParts: { a: 1 } };
+    expect((await withKeptSongs([mine], 'u', 'b'))[0]).toBe(mine);
+  });
+  it('the setlist changed after the pack was downloaded: Live has the songs read last, and the pack isn’t up to date', async () => {
+    const pack = { setlistId: 'sl', songs: [{ songId: 's1', title: 'Superstition', setNumber: 1 }], savedAt: '2026-12-21T12:00:00Z' };
+    const rows = (store.get('bw:u:b:repertoire') as { setlists: { rows: unknown[] }[] }).setlists[0].rows;
+    rows.pop();
+    expect((await savedLiveSongs(pack, 'u', 'b', 'sl', '?'))?.songs).toHaveLength(3);
+    expect(await packIsBehind(pack, 'u', 'b')).toBe(true);
+    // Downloaded after the repertoire was read, or the only one that has every song: the pack.
+    expect(await savedLiveSongs({ ...pack, savedAt: '2026-12-24T20:00:00Z' }, 'u', 'b', 'sl', '?')).toMatchObject({ songs: pack.songs });
+    rows.push(row('r4', 'gone', 3));
+    expect(await packIsBehind(pack, 'u', 'b')).toBe(false);
+    expect((await savedLiveSongs(null, 'u', 'b', 'sl', '?'))?.songs).toHaveLength(4);
+  });
+  it('a setlist not read last time is as old as its songs; an archived song still in it is there', async () => {
+    const kept = store.get('bw:u:b:repertoire') as { setlists: { rowsAt?: number }[]; archived?: unknown[] };
+    kept.setlists[0].rowsAt = Date.parse('2026-12-20T12:00:00Z');
+    kept.archived = [song('gone', 'Old Friend')];
+    const live = await keptLiveSetlist('u', 'b', 'sl', '?');
+    expect(live).toMatchObject({ savedAt: '2026-12-20T12:00:00.000Z', whole: true });
+    expect(live?.songs[2].title).toBe('Old Friend');
   });
   it('nothing kept, or not whole: null, so the page says it could not be loaded', async () => {
     expect(await keptLiveSetlist('u', 'b', 'half', '?')).toBeNull();

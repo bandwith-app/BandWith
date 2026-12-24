@@ -598,8 +598,21 @@ describe('done on a gig made with no signal (review of the offline work)', () =>
     await expense('offline_ev_1');
     mocks.createEvent.mockResolvedValue({ data: null, error: pgError('XX000', 'internal') });
     for (let i = 0; i < 2; i++) await q.processSyncQueue();
-    expect(stored().map((m: any) => m.type)).toEqual(['create_event', 'add_expense']);
+    expect((await q.getPendingMutations()).map((m) => m.type)).toEqual(['create_event', 'add_expense']);
     expect(localStorage.getItem(`bw:live_refused:${USER}`)).toBeNull();
+  });
+  it('a web page still open on the version before reads its own list only: nothing of the new kinds is in it', async () => {
+    await expense('g-1');
+    await q.enqueueMutation('update_event', { eventId: 'g-1', updates: { title: 'Loft' } });
+    await q.enqueueMutation('delete_event', { eventId: 'g-1', asSeen: true });
+    await q.enqueueMutation('save_setlist', { setlistId: 'sl', keepName: true, songs: [] });
+    expect(stored().map((m: any) => m.type)).toEqual(['update_event']);
+    expect((await q.getPendingMutations()).map((m) => m.type)).toEqual(['add_expense', 'update_event', 'delete_event', 'save_setlist']);
+    // That page sends what it knows and stores the rest of its list: the others are still here.
+    localStorage.setItem(queueKey(), '[]');
+    expect((await q.getPendingMutations()).map((m) => m.type)).toEqual(['add_expense', 'delete_event', 'save_setlist']);
+    await q.clearOfflineQueue(USER);
+    expect(await q.getPendingMutations()).toEqual([]);
   });
   it('the gig deleted before it was sent: what was done on it goes with it', async () => {
     await enqueueOfflineCreate('offline_ev_1');

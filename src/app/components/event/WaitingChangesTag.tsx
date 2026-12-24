@@ -11,7 +11,7 @@ import {
   queueLiveOp,
   readRefusedLiveOps,
   refusedId,
-  refusedKey,
+  isRefusedKey,
   removeRefusedLiveOp,
   restoreRefusedLiveOp,
   type LiveOp,
@@ -41,7 +41,7 @@ function useLiveRefused(userId?: string | null): RefusedLiveOp[] {
     update();
     // Another tab changed the list (it removed one, or one more was refused).
     const fromOtherTab = (e: StorageEvent) => {
-      if (!userId || e.key === null || e.key === refusedKey(userId)) update();
+      if (!userId || isRefusedKey(e.key, userId)) update();
     };
     window.addEventListener(LIVE_REFUSED_EVENT, update);
     window.addEventListener('storage', fromOtherTab);

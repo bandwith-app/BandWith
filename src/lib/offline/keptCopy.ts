@@ -1,5 +1,5 @@
 import { accountEpoch, deviceAccount } from '../deviceAccount';
-import { getCacheKey, getOfflineItem, removeOfflineItem, setOfflineItem } from './storage';
+import { getCacheKey, getOfflineItem, listOfflineKeys, removeOfflineItem, setOfflineItem } from './storage';
 import { getIsNetworkOnline } from './networkState';
 import { causeOf, isAnsweredLate, isNoAnswer, isOfflineError, isServerUnreachable } from './networkErrors';
 
@@ -33,9 +33,29 @@ const keyOf = (name: string, bandId: string | null | undefined): string | null =
   return me ? getCacheKey(me, bandId, `kept:${name}`) : null;
 };
 
+/** A page not opened for this long: its copy goes, or a gig a week for years would fill the device. */
+export const COPY_MAX_AGE_MS = 60 * 24 * 60 * 60_000;
+let tidied: string | null = null;
+/** Once per account while the app is open. */
+export const tidyCopies = async (now = Date.now()): Promise<void> => {
+  const me = deviceAccount();
+  if (!me || tidied === me) return;
+  tidied = me;
+  try {
+    for (const key of (await listOfflineKeys(`bw:${me}:`)).filter((k) => k.includes(':kept:'))) {
+      const at = (await getOfflineItem<Copy<unknown>>(key))?.at;
+      if (typeof at === 'number' && now - at > COPY_MAX_AGE_MS) await removeOfflineItem(key);
+    }
+  } catch {
+    // Next time the app opens.
+  }
+};
+
 export const keepCopy = async <T>(name: string, bandId: string | null | undefined, value: T, /** Not read now: a change made here on the copy, as old as it was. */ at = Date.now()): Promise<void> => {
   const key = keyOf(name, bandId);
-  if (key) await setOfflineItem<Copy<T>>(key, { v: value, at }).catch(() => false);
+  if (!key) return;
+  await setOfflineItem<Copy<T>>(key, { v: value, at }).catch(() => false);
+  void tidyCopies();
 };
 
 export const readCopy = async <T>(name: string, bandId: string | null | undefined): Promise<{ value: T; savedAt: number } | null> => {

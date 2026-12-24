@@ -112,7 +112,7 @@ import { prefetchStageKey } from '@/lib/stageBleNative';
 import { isPackReady, packRowFromItem, songFromRow, type LiveSong } from '@/lib/livePack';
 import { fetchSetlistRows, packOpenedEvent, readPack, readPackBySetlist } from '@/lib/livePackStore';
 import { packAllowed, readChoice } from '@/lib/livePackConsent';
-import { keptLiveSetlist, withKeptSongs } from '@/lib/offline/keptLiveSetlist';
+import { savedLiveSongs, withKeptSongs } from '@/lib/offline/keptLiveSetlist';
 import { useLivePack, useOnline } from '@/app/components/event/useLivePack';
 import { OfflineReadyRow } from '@/app/components/event/OfflineReadyRow';
 import { RsvpWaitingLine } from '@/app/components/event/RsvpWaitingLine';
@@ -911,13 +911,12 @@ export const EventDetail: React.FC<EventDetailProps> = ({
       // Stage mode must have the songs (and Bluetooth sync) at once. The
       // server's answer replaces them when it comes; a failure keeps them.
       // No pack (this gig was never opened with a signal): the setlist as the band's repertoire
-      // kept on this phone has it, with its lyrics and chords (offline study, Dec 24).
+      // kept on this phone has it, with its lyrics and chords (offline study, Dec 24). So does one read after the pack.
       const readSaved = async (): Promise<{ songs: LiveSong[]; savedAt: string } | null> => {
         try {
           const pack =
             (await readPack(currentUserId, event.band_id, event.eventId)) ?? (await readPackBySetlist(currentUserId, setlistId));
-          if (pack?.setlistId === setlistId) return pack;
-          return event.band_id ? await keptLiveSetlist(currentUserId, event.band_id, setlistId, t('Unknown Song')) : null;
+          return await savedLiveSongs(pack, currentUserId, event.band_id ?? '', setlistId, t('Unknown Song'));
         } catch {
           return null;
         }

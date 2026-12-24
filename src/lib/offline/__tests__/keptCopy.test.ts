@@ -3,7 +3,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { keptStore } from './keptStore';
 vi.mock('../storage', async () => (await import('./keptStore')).storageMock());
-import { keepCopy, keptRead, readCopy } from '../keptCopy';
+import { COPY_MAX_AGE_MS, keepCopy, keptRead, readCopy } from '../keptCopy';
 import { __resetDeviceAccount, setDeviceAccount } from '../../deviceAccount';
 
 const settle = () => new Promise((r) => setTimeout(r, 0));
@@ -18,6 +18,15 @@ beforeEach(() => {
 afterEach(() => __resetDeviceAccount());
 
 describe('keptRead', () => {
+  it('a page not opened for two months: its copy goes, the others stay', async () => {
+    setDeviceAccount('someone');
+    keptStore.set('bw:someone:b1:kept:lineup:old', { v: [], at: Date.now() - COPY_MAX_AGE_MS - 1 });
+    keptStore.set('bw:someone:b1:kept:lineup:new', { v: [], at: Date.now() - 1000 });
+    keptStore.set('bw:me:b1:kept:lineup:old', { v: [], at: 1 });
+    await keepCopy('subs', 'b1', []);
+    await settle();
+    expect([...keptStore.keys()].sort()).toEqual(['bw:me:b1:kept:lineup:old', 'bw:someone:b1:kept:lineup:new', 'bw:someone:b1:kept:subs']);
+  });
   it('no signal: the last answer, with when it is from', async () => {
     const before = Date.now();
     expect((await keptRead('subs', 'b1', ok(['Marta']))).savedAt).toBeUndefined();

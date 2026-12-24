@@ -10,6 +10,8 @@
  *   "Use mine" writes my changes over theirs, keeping theirs elsewhere.
  */
 import { setOfflineQueueUser } from '@/lib/offline/syncQueue';
+import { setDeviceAccount } from '@/lib/deviceAccount';
+import { keepRefused, readRefusedLiveOps } from '@/lib/liveOutbox';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderHook, waitFor, act } from '@testing-library/react';
 import { asStageData, toStageRow, type StageData } from '@/lib/stagePlot';
@@ -491,5 +493,22 @@ describe('offline, Dec 24: a stage saved with no signal', () => {
     const again = renderHook(() => useEventStage(opts));
     await waitFor(() => expect(again.result.current.waiting).toBe(true));
     expect(again.result.current.stage?.mixer).toBe('X32');
+  });
+
+  it('refused because Marta changed it, question closed: another edit does not take mine out of "Not saved"; saved with mine in it, it goes', async () => {
+    setDeviceAccount('u-1');
+    const theirs: StageData = { ...stored, mixer: 'X32' };
+    svc.getEventStage.mockResolvedValue({ data: { data: theirs, saved: true, updatedAt: null, revision: 6, agreedResetAt: null }, error: null });
+    const payload = { eventId: 'gig-1', bandId: 'band-1', next: { ...stored, mixer: 'M32' }, expected: 4, from: stored };
+    keepRefused('u-1', { kind: 'action', what: 'stage', eventId: 'gig-1', title: 'Rooftop Session', entry: 'm1', mutation: { type: 'save_stage', payload } } as never, 'refused', 'changed');
+    svc.saveEventStageChecked.mockResolvedValueOnce({ status: 'conflict', theirs, revision: 6, by: 'u-marta', byName: 'Marta Reyes' });
+    const { result } = renderHook(() => useEventStage(opts));
+    await waitFor(() => expect(result.current.conflict).toBeTruthy());
+    act(() => result.current.closeConflict!());
+    await act(async () => void (await result.current.save({ ...theirs, bandBrings: ['PA', 'Lights'] }, theirs)));
+    expect(readRefusedLiveOps('u-1')).toHaveLength(1);
+    // Saved with my change in it: nothing is left to decide.
+    await act(async () => void (await result.current.save({ ...theirs, mixer: 'M32' }, theirs)));
+    expect(readRefusedLiveOps('u-1')).toHaveLength(0);
   });
 });

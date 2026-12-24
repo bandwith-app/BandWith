@@ -8,7 +8,7 @@ import { requestSync } from '@/lib/offline/syncNow';
 import { cn } from '@/app/components/ui/utils';
 import { useT } from '@/lib/i18n';
 import {
-  LIVE_REFUSED_EVENT, readRefusedLiveOps, REFUSED_LIMIT, refusedId, refusedKey, removeRefusedLiveOp, restoreRefusedLiveOp,
+  LIVE_REFUSED_EVENT, readRefusedLiveOps, REFUSED_LIMIT, refusedId, isRefusedKey, removeRefusedLiveOp, restoreRefusedLiveOp,
   type LiveOp, type RefusedAction, type RefusedLiveOp,
 } from '@/lib/liveOutbox';
 import { getSongTitles } from '@/lib/services/songs';
@@ -124,7 +124,7 @@ export const RefusedLiveChanges: React.FC<{ userId?: string | null }> = ({ userI
     setCopyFailed(null);
     // Another tab changed the list (it removed one, or one more was refused).
     const fromOtherTab = (e: StorageEvent) => {
-      if (!userId || e.key === null || e.key === refusedKey(userId)) sync();
+      if (!userId || isRefusedKey(e.key, userId)) sync();
     };
     window.addEventListener(LIVE_REFUSED_EVENT, sync);
     window.addEventListener('storage', fromOtherTab);

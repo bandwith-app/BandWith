@@ -296,15 +296,21 @@ export function useEventStage({ eventId, bandId, eventTitle, eventDate, venueNam
    * change meanwhile writes nothing and opens `conflict`.
    */
   const write = useCallback(
-    async (next: StageData, expected: number | null, from: StageData | null): Promise<boolean> => {
+    async (next: StageData, expected: number | null, from: StageData | null, /** "Use mine": decided. */ settled = false): Promise<boolean> => {
       if (!eventId || !bandId) return false;
       setError(null);
       // "The venue agreed" goes with the save only when this screen changed it: a
       // stale tick never turns the agreement back on (259).
       const agreedTouched = !from || from.venueAgreed !== next.venueAgreed;
+      // Out of "Not saved": decided, or all of it is in what is saved now. Anything else still waits for an answer.
       const forget = () => {
         const me = deviceAccount();
-        if (me) refusedStages(eventId).forEach((op) => removeRefusedLiveOp(me, refusedId(op)));
+        if (!me) return;
+        for (const op of refusedStages(eventId)) {
+          const was = op.kind === 'action' ? (op.mutation.payload as KeptStage) : null;
+          const inIt = !!was?.from && mineFields(asKept(was.from), asKept(was.next), asKept(next))?.length === 0;
+          if (settled || inIt || (was && STAGE_FIELDS.every((f) => sameSection(f, asKept(was.next)[f], asKept(next)[f])))) removeRefusedLiveOp(me, refusedId(op));
+        }
       };
       const waits = await waitingAction('save_stage', { eventId });
       const payload: KeptStage = waits
@@ -449,7 +455,7 @@ export function useEventStage({ eventId, bandId, eventTitle, eventDate, venueNam
         setConflict(null);
         return true;
       }
-      return write(mergeMine(c.from, c.mine, c.theirs, c.firstSave), c.revision, c.theirs);
+      return write(mergeMine(c.from, c.mine, c.theirs, c.firstSave), c.revision, c.theirs, true);
     },
     [conflict, eventId, write],
   );

@@ -160,7 +160,7 @@ import { isNoAnswer } from "@/lib/offline/networkErrors";
 import { subscribeNetworkStatus } from "@/lib/offline/networkState";
 import { isAnswerSending, enqueueMutation, eventChangeWaiting, OFFLINE_SAVE_FAILED, rereadSyncQueue, waitingFees, waitingGigs, type QueuedRsvp } from "@/lib/offline/syncQueue";
 import { requestSync } from "@/lib/offline/syncNow";
-import { openedForOff, putBackByHand, sendOrKeep, undoGigOff, undoSettled, waitingAction, type Undone } from "@/lib/offline/keptActions";
+import { lineupForOff, openedForOff, putBackByHand, sendOrKeep, undoGigOff, undoSettled, waitingAction, type Undone } from "@/lib/offline/keptActions";
 import { setGigOffTeller } from "@/lib/offline/keptActionReplay";
 import { madeOnWaiting } from "@/lib/services/eventFees";
 import { editedAs, isCancelledNow } from "@/lib/services/cancelledMeanwhile";
@@ -4157,8 +4157,9 @@ export default function AuthenticatedApp() {
           setSaveToast({
             message: quoteErr instanceof QuoteChangedSince
               ? t('Quote {number} is already saved, and was sent or changed since. Open it from Quotes to change it.', { number: quoteErr.number })
-              : t('Quote not saved. Check your connection and try again.'),
+              : [t('Quote not saved. Check your connection and try again.'), ...(q.notKept ? [t('This device couldn’t keep the draft: it may be out of space. Keep this open, or copy your text.')] : [])].join(' '),
             type: 'error',
+            ...(q.notKept ? { duration: 10000 } : {}),
           });
         } else {
           // Review (3) M3: a dated quote saved without its gig on hold (the event was not made):
@@ -4457,6 +4458,7 @@ export default function AuthenticatedApp() {
           {
             asSeen: true, eventId: deletedId, title, status, setlistId, subs,
             opened: await openedForOff(deletedId, openedRow(selectedEvent as EditableEvent)),
+            lineup: await lineupForOff(deletedId, eventMembersMap[deletedId]?.map((m) => m.userId) ?? (lineupsRead.ids.has(deletedId) ? [] : undefined)),
             ...(bandId ? {} : { personalOf: user?.id }),
           },
           async () => {

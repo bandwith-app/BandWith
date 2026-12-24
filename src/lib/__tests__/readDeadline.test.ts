@@ -5,7 +5,7 @@
  * copies on the phone were not used.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { READ_SLOW_MS, readDeadlineFetch, resetReadDeadlineForTests } from '../readDeadline';
+import { READ_FUNCTIONS, READ_SLOW_MS, readDeadlineFetch, resetReadDeadlineForTests } from '../readDeadline';
 import { SERVER_BACK, answerNotingFetch, getIsNetworkOnline, reportNetworkStatus, setServerProbe } from '../offline/networkState';
 import { isOfflineError } from '../offline/networkErrors';
 
@@ -35,6 +35,29 @@ describe('a read on a Wi-Fi with no internet', () => {
     await vi.advanceTimersByTimeAsync(1);
     expect(isOfflineError(await said)).toBe(true);
     expect(getIsNetworkOnline()).toBe(false);
+  });
+
+  it('a function that only reads ends the same way; one that writes does not', async () => {
+    const f = readDeadlineFetch(hung() as never);
+    const rpc = (name: string) => f(`https://x.supabase.co/rest/v1/rpc/${name}`, { method: 'POST', body: '{}' });
+    let wrote = 'waiting';
+    void rpc('bw_save_event_stage').then(() => (wrote = 'done'), () => (wrote = 'given up'));
+    const said = rpc('bw_event_rider').catch((e) => e);
+    await vi.advanceTimersByTimeAsync(READ_SLOW_MS);
+    expect(isOfflineError(await said)).toBe(true);
+    // Offline already: over at once.
+    expect(isOfflineError(await rpc('bw_my_deputy_gigs').catch((e) => e))).toBe(true);
+    expect(wrote).toBe('waiting');
+  });
+  it('every one of those functions writes nothing (STABLE in the last migration that has it)', () => {
+    const files = import.meta.glob('/supabase/migrations/*.sql', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
+    const last = new Map<string, boolean>();
+    for (const name of Object.keys(files).sort()) {
+      for (const m of files[name].matchAll(/create\s+(?:or\s+replace\s+)?function\s+(?:public\.)?(\w+)\s*\([\s\S]*?\bas\s+(\$\w*\$)/gi)) {
+        if (READ_FUNCTIONS.has(m[1])) last.set(m[1], /\b(stable|immutable)\b/i.test(m[0]));
+      }
+    }
+    expect([...READ_FUNCTIONS].filter((f) => !last.get(f))).toEqual([]);
   });
 
   it('an answer that comes after the app stopped waiting: back online, and the next reads wait longer', async () => {

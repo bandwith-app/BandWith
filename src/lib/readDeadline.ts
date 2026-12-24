@@ -7,7 +7,7 @@ import { getIsNetworkOnline, noteServerAnswer, probeServer, reportNetworkStatus 
  * either: the app is offline, says so, and the read ends as with no signal, so the kept copies show.
  * A slow answer from a server that is there is waited for.
  *
- * Only `/rest/v1/`. Reads are given up; anything else (a save, a function that writes) is only asked
+ * Only `/rest/v1/`. Reads (and the functions that only read) are given up; anything else (a save, a function that writes) is only asked
  * about: its own limit is in writeDeadline.ts. Coming back: any answer (networkState.ts).
  */
 export const READ_SLOW_MS = 3_500;
@@ -15,6 +15,17 @@ export const READ_SLOW_MS = 3_500;
 export const ASK_AGAIN_MS = 5_000;
 
 const urlOf = (input: RequestInfo | URL): string => (typeof input === 'string' ? input : input instanceof URL ? input.href : input.url);
+/** Functions of the server that write nothing (STABLE in the migrations; checked by the test): asked as a POST, but a read. */
+export const READ_FUNCTIONS: ReadonlySet<string> = new Set([
+  'bw_band_entitlements', 'bw_band_features', 'bw_band_free_slots', 'bw_band_invitations', 'bw_band_member_fees', 'bw_band_private',
+  'bw_date_hold_answers', 'bw_deputy_polls', 'bw_deputy_request_rehearsal', 'bw_deputy_request_view', 'bw_event_booked_subs',
+  'bw_event_member_money', 'bw_event_member_payouts', 'bw_event_payout_prefs', 'bw_event_private', 'bw_event_rider', 'bw_event_rider_answer',
+  'bw_gear_packed', 'bw_gig_hidden_from_subs', 'bw_gig_series_defaults', 'bw_gig_series_fees', 'bw_gig_subs_for_rehearsal',
+  'bw_inventory_private', 'bw_lineup_names', 'bw_member_statement', 'bw_member_stats', 'bw_money_overview', 'bw_my_blocks',
+  'bw_my_date_holds', 'bw_my_deputy_gigs', 'bw_my_pending_invitations', 'bw_my_quote_reminders', 'bw_payout_notes', 'bw_payout_receipts',
+  'bw_poll_sub_answers', 'bw_poll_vote_deadlines', 'bw_rehearsal_new_date_subs', 'bw_rehearsal_poll_costs', 'bw_sub_email_results',
+]);
+const readFunction = (url: string): boolean => READ_FUNCTIONS.has(/\/rpc\/(\w+)/.exec(url)?.[1] ?? '');
 const deviceOnline = () => typeof navigator === 'undefined' || navigator.onLine !== false;
 
 /**
@@ -58,7 +69,7 @@ export const readDeadlineFetch =
   async (input, init) => {
     if (!urlOf(input).includes('/rest/v1/') || !deviceOnline()) return inner(input, init);
     const method = String(init?.method ?? (typeof input === 'object' && 'method' in input ? input.method : 'GET')).toUpperCase();
-    const read = method === 'GET' || method === 'HEAD';
+    const read = method === 'GET' || method === 'HEAD' || readFunction(urlOf(input));
     if (!read) {
       const timer = setTimeout(() => void serverReachable(), slowMs);
       try {

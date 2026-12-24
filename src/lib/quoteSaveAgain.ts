@@ -43,6 +43,27 @@ const BEING_MADE_MS = 2 * 60_000;
 /** What this device wrote last on a quote, as the server dated it: its own changes are not somebody else's. */
 const ownChange = new Map<string, string | null | undefined>();
 
+/** One value in one shape, however it is stored: "20:00:00" and "20:00", 250 and "250.00", null and "" are the same. */
+const plain = (v: unknown): string => {
+  if (v === null || v === undefined || v === '') return '';
+  // The database keeps an object's keys in its own order.
+  if (typeof v === 'object') return JSON.stringify(v, (_k, x) => (x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.entries(x).sort(([a], [b]) => (a < b ? -1 : 1))) : x));
+  const s = String(v).trim();
+  if (/^\d{4}-\d{2}-\d{2}T00:00:00/.test(s)) return s.slice(0, 10);
+  if (/^\d{2}:\d{2}:\d{2}$/.test(s)) return s.slice(0, 5);
+  return /^-?\d+(\.\d+)?$/.test(s) ? String(Math.round(Number(s) * 100) / 100) : s;
+};
+/**
+ * The quote there is what one of this draft's own tries sent, its answer lost each time. The musicians go in
+ * after the quote: there, they are the ones of any try, or none yet.
+ */
+function isOwnSave(sent: readonly Partial<AppQuote>[], row: Quote, before: AppQuote, bandId: string): boolean {
+  const stored = row as unknown as Record<string, unknown>;
+  const lineup = !before.musicians?.length || sent.some((s) => !changedQuoteLineup(s.musicians ?? [], before.musicians));
+  return lineup && sent.some((s) =>
+    Object.entries(quoteUpdateRecord(s, bandId, before)).every(([k, v]) => k === 'edit_base_at' || k === 'converted_to_event_id' || plain(v) === plain(stored[k])));
+}
+
 export async function finishEarlierQuoteSave(quoteId: string, q: Partial<AppQuote>, bandId: string): Promise<SavedBefore> {
   const { data, error } = await supabase.from('quotes').select('*, musicians:quote_musicians(*)').eq('id', quoteId).maybeSingle();
   if (error) return { quote: null, error };
@@ -52,9 +73,12 @@ export async function finishEarlierQuoteSave(quoteId: string, q: Partial<AppQuot
   // Sent, answered or edited since (from the Quotes list, another phone, another admin).
   // Only the server's times are compared: the device's clock may be minutes off.
   const edited = Date.parse(row.updated_at ?? '') - Date.parse(row.created_at ?? '') > BEING_MADE_MS && ownChange.get(quoteId) !== row.updated_at;
-  if (row.status !== 'draft' || edited) return { quote: null, error: new QuoteChangedSince(row.quote_number) };
-
   const before = dbQuoteToAppQuote(row);
+  // Another band's: the page changed band with the quote open. Never written over.
+  if (row.status !== 'draft' || row.band_id !== bandId || (edited && !isOwnSave(q.sentBefore ?? [], row, before, bandId))) {
+    return { quote: null, error: new QuoteChangedSince(row.quote_number) };
+  }
+
   // Its musicians go in after the quote itself: with the answer lost they may be missing.
   const saved = await saveQuoteWithLineup(quoteId, quoteUpdateRecord(q, bandId, before), changedQuoteLineup(q.musicians, before.musicians));
   if (saved.error || !saved.data) return { quote: null, error: saved.error ?? new Error('Quote not saved') };

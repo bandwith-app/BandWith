@@ -7,6 +7,8 @@ import { isPackReady, packFileList, LIVE_PACK_WINDOW_DAYS, packAutoFor, packRowF
 import { chooseThisEvent, packAllowed, readChoice } from '@/lib/livePackConsent';
 import { packFilesAvailable } from '@/lib/livePackFiles';
 import { fetchSetlistRows, readPack, refreshPack, resetFileRetries } from '@/lib/livePackStore';
+import { packIsBehind } from './keptLiveSetlist';
+import { getIsNetworkOnline } from './networkState';
 import { keptSetlist, readRepertoire } from './repertoire';
 import { inPrefetchWindow, localToday } from '@/lib/audioPrefetch';
 import { cachedAudio, downloadAudio } from '@/lib/regiaAudio';
@@ -63,9 +65,16 @@ export const nothingMissing = (r: Readiness): boolean => ['ready', 'ready_songs'
 
 /** Setlists the server said have no songs, and when, while the app is open. */
 const knownEmpty = new Map<string, number>();
+const EMPTY_FOR_MS = 60_000;
 const isEmptySetlist = async (d: NearbyDate, userId: string): Promise<boolean> => {
   const repertoire = await readRepertoire(userId, d.bandId);
   const songs = keptSetlist(repertoire, d.setlistId!)?.songs?.length;
+  // The copy may be hours old: with a signal the server says it, songs may have been put in since.
+  if (songs === 0 && getIsNetworkOnline() && Date.now() - (knownEmpty.get(d.setlistId!) ?? 0) > EMPTY_FOR_MS) {
+    const { rows } = await fetchSetlistRows(d.setlistId!).catch(() => ({ rows: null }));
+    if (rows?.length === 0) knownEmpty.set(d.setlistId!, Date.now());
+    return !rows?.length;
+  }
   // The newer of the two: songs put in since are in the repertoire read after.
   return songs === 0 || ((knownEmpty.get(d.setlistId!) ?? 0) > (songs ? repertoire!.savedAt : 0));
 };
@@ -74,6 +83,8 @@ export async function readinessOf(d: NearbyDate, userId: string): Promise<Readin
   if (!d.setlistId) return { state: 'no_setlist', missing: [] };
   const pack = await readPack(userId, d.bandId, d.eventId).catch(() => null);
   if (!pack || pack.setlistId !== d.setlistId || pack.songs.length === 0) return { state: (await isEmptySetlist(d, userId)) ? 'empty' : 'songs', missing: [] };
+  // The setlist changed since it was downloaded: the songs may be here, my notes and files on the new ones aren't.
+  if (await packIsBehind(pack, userId, d.bandId)) return { state: 'songs', missing: [] };
   const refs = d.plays ? [...new Set(pack.songs.map((s) => s.audio).filter((r): r is string => !!r))] : [];
   const have = refs.length > 0 ? await cachedAudio(refs) : new Set<string>();
   const missing = refs.filter((r) => !have.has(r));

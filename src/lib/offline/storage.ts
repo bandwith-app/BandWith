@@ -363,6 +363,11 @@ export const listOfflineKeys = async (prefix: string, opts: { strict?: boolean }
  */
 export const CHAT_OUTBOX_PREFIX = 'bw:chat_outbox:';
 export const chatOutboxKey = (userId: string): string => `${CHAT_OUTBOX_PREFIX}${userId}`;
+/**
+ * Photos and files waiting, in a list of their own: a web page still open on the version before would send
+ * them as a plain text and take them out. Its sign-out keeps these keys, and the bytes' (chatFileKey).
+ */
+const chatFilesKey = (userId: string): string => `${CHAT_OUTBOX_PREFIX}files:${userId}`;
 
 export interface ChatOutboxEntry {
   chatId: string;
@@ -376,7 +381,7 @@ export interface ChatOutboxEntry {
 }
 
 /** The bytes of a file waiting in the chat outbox, until it is sent or deleted. */
-export const CHAT_FILE_PREFIX = 'bw:chat_file:';
+const CHAT_FILE_PREFIX = `${CHAT_OUTBOX_PREFIX}file:`;
 export const chatFileKey = (userId: string, clientId: string): string => `${CHAT_FILE_PREFIX}${userId}:${clientId}`;
 /** False: the device has no room for it (nothing half kept is left). */
 export async function keepChatFile(userId: string, clientId: string, file: Blob): Promise<boolean> {
@@ -406,21 +411,28 @@ const chatOutboxEntries = (v: unknown): ChatOutboxEntry[] => (Array.isArray(v) ?
 /** The account's chat outbox (extra fields kept, malformed entries skipped). Never throws. */
 export function readChatOutbox(userId: string | null | undefined): ChatOutboxEntry[] {
   if (!userId) return [];
-  try {
-    return chatOutboxEntries(JSON.parse(localStorage.getItem(chatOutboxKey(userId)) || '[]'));
-  } catch {
-    return [];
-  }
+  const read = (key: string): ChatOutboxEntry[] => {
+    try {
+      return chatOutboxEntries(JSON.parse(localStorage.getItem(key) || '[]'));
+    } catch {
+      return [];
+    }
+  };
+  const files = read(chatFilesKey(userId));
+  const texts = read(chatOutboxKey(userId));
+  return files.length ? [...texts, ...files].sort((a, b) => (a.createdAt < b.createdAt ? -1 : a.createdAt > b.createdAt ? 1 : 0)) : texts;
 }
 
 /** Replaces the account's chat outbox; empty removes the key. Storage full or blocked: nothing written. */
 export function writeChatOutbox(userId: string | null | undefined, entries: ChatOutboxEntry[]): void {
   if (!userId) return;
-  try {
-    if (entries.length) localStorage.setItem(chatOutboxKey(userId), JSON.stringify(entries));
-    else localStorage.removeItem(chatOutboxKey(userId));
-  } catch {
-    // Ignore
+  for (const [key, list] of [[chatOutboxKey(userId), entries.filter((e) => !e.file)], [chatFilesKey(userId), entries.filter((e) => e.file)]] as const) {
+    try {
+      if (list.length) localStorage.setItem(key, JSON.stringify(list));
+      else localStorage.removeItem(key);
+    } catch {
+      // Ignore
+    }
   }
 }
 
@@ -474,7 +486,7 @@ export const deleteChatOutboxEntry = async (userId: string | null | undefined, c
  * calendar (quoteHoldFailed.ts). No bulk wipe takes them,
  * sign-out included; only deleting the account erases them (accountWrites.ts).
  */
-export const KEEP_ON_SIGN_OUT_PREFIXES = ['bw:live_refused:', 'bw:rehearsal_notes_rejected:', CHAT_OUTBOX_PREFIX, CHAT_FILE_PREFIX, 'bw:quote-hold:'] as const;
+export const KEEP_ON_SIGN_OUT_PREFIXES = ['bw:live_refused:', 'bw:rehearsal_notes_rejected:', CHAT_OUTBOX_PREFIX, 'bw:quote-hold:'] as const;
 export const isKeptOnSignOut = (key: string): boolean => KEEP_ON_SIGN_OUT_PREFIXES.some((p) => key.startsWith(p));
 
 /**

@@ -8,6 +8,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const srv = vi.hoisted(() => ({
   gig: null as Record<string, unknown> | null,
   readError: null as unknown,
+  lineup: [] as { user_id: string }[],
+  fee: 1200 as number | null,
   poll: { status: 'polling' } as { status: string } | null,
   ledger: new Map<string, Record<string, unknown>>(),
   full: false,
@@ -24,9 +26,10 @@ vi.mock('@/lib/supabase', () => ({
   getSafeUser: async () => ({ data: { user: { id: 'u-1' } } }),
   supabase: {
     auth: { onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }), getSession: async () => ({ data: { session: { user: { id: 'u-1' } } } }) },
+    rpc: async () => ({ data: [{ event_id: 'g1', private: { fee: srv.fee } }], error: null }),
     from: (table: string) => ({
       select: () => ({
-        eq: () => ({ maybeSingle: async () => ({ data: srv.readError ? null : structuredClone(table === 'events' ? srv.gig : srv.poll), error: srv.readError }) }),
+        eq: () => table === 'event_members' ? Promise.resolve({ data: srv.lineup, error: null }) : ({ maybeSingle: async () => ({ data: srv.readError ? null : structuredClone(table === 'events' ? srv.gig : srv.poll), error: srv.readError }) }),
       }),
     }),
   },
@@ -66,7 +69,7 @@ vi.mock('@/lib/services/eventStage', () => ({
 }));
 
 import { replayDelete, replayKeptAction, refusedAction, setGigOffTeller, actionKey, CHANGED_SINCE } from '../keptActionReplay';
-import { dropAction, putBackByHand, sendOrKeep, takeBack, undoGigOff, undoSettled, waitingAction, openedForOff } from '../keptActions';
+import { dropAction, putBackByHand, sendOrKeep, takeBack, undoGigOff, undoSettled, waitingAction, lineupForOff, openedForOff } from '../keptActions';
 import { enqueueMutation, getPendingMutations, setOfflineQueueUser, processSyncQueue } from '../syncQueue';
 import * as events from '@/lib/services/events';
 import { reportNetworkStatus } from '../networkState';
@@ -83,6 +86,8 @@ beforeEach(() => {
   reportNetworkStatus(true);
   srv.gig = { ...GIG };
   srv.readError = null;
+  srv.lineup = [{ user_id: 'u-1' }];
+  srv.fee = 1200;
   srv.full = false;
   srv.poll = { status: 'polling' };
   srv.ledger.clear();
@@ -132,8 +137,24 @@ describe('sent now, or kept', () => {
   it('my own edits that still wait are not somebody else’s change', async () => {
     await enqueueMutation('update_event', { eventId: 'g1', updates: { venue_name: 'Pier B' } }, undefined, { owner: 'u-1' });
     const seen = await openedForOff('g1', opened);
-    expect(seen).not.toHaveProperty('venue_name');
-    expect(seen).toMatchObject({ event_date: '2026-12-31' });
+    expect(seen).toMatchObject({ event_date: '2026-12-31', venue_name: 'Pier B' });
+    // Sent before it: the gig is as I left it.
+    srv.gig = { ...GIG, venue_name: 'Pier B' };
+    expect(await replayKeptAction('cancel_gig', { eventId: 'g1', opened: seen })).toEqual({ ok: true });
+  });
+  it('my own edit refused because somebody moved the gig too: neither deleted nor cancelled', async () => {
+    await enqueueMutation('update_event', { eventId: 'g1', updates: { event_date: '2027-01-01' } }, undefined, { owner: 'u-1' });
+    const seen = await openedForOff('g1', opened);
+    srv.gig = { ...GIG, event_date: '2027-01-08' };
+    await expect(replayDelete({ eventId: 'g1', opened: seen, asSeen: true })).rejects.toMatchObject({ code: CHANGED_SINCE });
+    await expect(replayKeptAction('cancel_gig', { eventId: 'g1', opened: seen })).rejects.toMatchObject({ code: CHANGED_SINCE });
+    expect(srv.deleted).not.toHaveBeenCalled();
+  });
+  it('a fee of mine that waits is not compared, who I add is not somebody else', async () => {
+    await enqueueMutation('update_event', { eventId: 'g1', updates: { fee: 1500 }, extras: { lineup: [{ user_id: 'u-2', fee: 100 }], lineupBase: ['u-1'] } }, undefined, { owner: 'u-1' });
+    expect(await openedForOff('g1', { ...opened, fee: 1200 })).not.toHaveProperty('fee');
+    expect(await lineupForOff('g1', ['u-1'])).toEqual(['u-1', 'u-2']);
+    expect(await lineupForOff('g1', undefined)).toBeUndefined();
   });
 });
 
@@ -150,6 +171,26 @@ describe('sent later', () => {
     await expect(replayKeptAction('cancel_gig', { eventId: 'g1', opened })).rejects.toMatchObject({ code: CHANGED_SINCE });
     expect(srv.deleted).not.toHaveBeenCalled();
     expect(srv.cancelled).not.toHaveBeenCalled();
+  });
+  it('booked, priced or staffed by someone else since: not deleted, asked again', async () => {
+    const draft = { eventId: 'g1', opened: { ...opened, fee: 1200 }, status: 'DRAFT', lineup: ['u-1'], asSeen: true as const };
+    const since = { code: CHANGED_SINCE, refused: true };
+    // A draft booked, or a cancelled gig put back on.
+    await expect(replayDelete(draft)).rejects.toMatchObject(since);
+    const gig = { ...draft, status: 'CONFIRMED' };
+    srv.fee = 1500;
+    await expect(replayDelete(gig)).rejects.toMatchObject(since);
+    srv.fee = 1200;
+    srv.lineup = [{ user_id: 'u-1' }, { user_id: 'u-2' }];
+    await expect(replayDelete(gig)).rejects.toMatchObject(since);
+    expect(srv.deleted).not.toHaveBeenCalled();
+    // "Delete anyway".
+    const { opened: _seen, ...again } = draft;
+    expect(await replayDelete(again)).toEqual({ ok: true });
+  });
+  it('as it was seen, or cancelled meanwhile: deleted', async () => {
+    srv.gig = { ...GIG, status: 'cancelled' };
+    expect(await replayDelete({ eventId: 'g1', opened: { ...opened, fee: 1200 }, status: 'CONFIRMED', lineup: ['u-1', 'u-9'], asSeen: true })).toEqual({ ok: true });
   });
   it('decided again ("Delete anyway" sends no opened): done', async () => {
     srv.gig = { ...GIG, event_date: '2027-01-02' };
@@ -170,6 +211,10 @@ describe('sent later', () => {
     await replayKeptAction('add_expense', { eventId: 'g1', row, words: '' });
     await replayKeptAction('add_expense', { eventId: 'g1', row: { ...row, amount: 45 }, words: '', edited: true });
     expect([...srv.ledger.values()].map((x) => x.amount)).toEqual([45]);
+  });
+  it('an expense of a gig made with no signal goes on that gig, by the id it has now', async () => {
+    await replayKeptAction('add_expense', { eventId: 'g1', row: { id: 'x9', event_id: 'offline_1', amount: 40 } });
+    expect(srv.ledger.get('x9')).toMatchObject({ event_id: 'g1' });
   });
   it('votes: each one as it was left; a closed vote refuses them', async () => {
     const p = { pollId: 'p1', userId: 'u-1', overlay: { votes: { a: true, b: false } } };
