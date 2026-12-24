@@ -33,6 +33,7 @@ export const PAGES: Record<string, string> = {
   compareBandhelper: 'compare/bandhelper/index.html',
   splitBandPay: 'guides/split-band-pay/index.html',
   songsInASetlist: 'guides/how-many-songs-in-a-setlist/index.html',
+  stagePlotMaker: 'stage-plot-maker/index.html',
 };
 
 const read = (name: string) => readFileSync(path.resolve(SITE_ROOT, 'partials', `${name}.html`), 'utf8');

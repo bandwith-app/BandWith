@@ -1,0 +1,33 @@
+/** The sheet on a canvas: the PNG, and the picture inside a PDF whose names Helvetica can't write (pdf.ts). */
+import type { Ink, Page } from './sheet';
+
+const css = (c: Ink) => `rgb(${c.join(',')})`;
+export function paint(p: Page, scale = 2.5): HTMLCanvasElement {
+  const cv = document.createElement('canvas');
+  cv.width = Math.round(p.w * scale);
+  cv.height = Math.round(p.h * scale);
+  const g = cv.getContext('2d')!;
+  g.scale(scale, scale);
+  g.fillStyle = '#fff';
+  g.fillRect(0, 0, p.w, p.h);
+  for (const o of p.ops) {
+    if (o.k === 'text') {
+      g.font = `${o.bold ? '700' : '400'} ${o.size}px Helvetica, Arial, sans-serif`;
+      g.fillStyle = css(o.ink ?? [0, 0, 0]);
+      g.fillText(o.s, o.x, o.y);
+      continue;
+    }
+    g.beginPath();
+    if (o.k === 'dot') g.arc(o.x, o.y, o.r, 0, Math.PI * 2);
+    else if (o.k === 'poly') { o.at.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); if (o.at.length > 2) g.closePath(); }
+    else if (o.r && g.roundRect) g.roundRect(o.x, o.y, o.w, o.h, o.r);
+    else g.rect(o.x, o.y, o.w, o.h);
+    g.setLineDash('dash' in o && o.dash ? o.dash : []);
+    g.lineJoin = 'round';
+    if (o.fill) { g.fillStyle = css(o.fill); g.fill(); }
+    if (o.line) { g.strokeStyle = css(o.line); g.lineWidth = o.lw ?? 1; g.stroke(); }
+  }
+  return cv;
+}
+export const blobOf = (cv: HTMLCanvasElement, type: string, quality?: number) =>
+  new Promise<Blob>((ok, no) => cv.toBlob((b) => (b ? ok(b) : no(new Error('no picture'))), type, quality));

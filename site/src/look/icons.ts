@@ -8,6 +8,8 @@ export const I: Record<string, string> = { left: 'M19 12H5M11 6l-6 6 6 6', right
 I.check = I.ck;
 I.plus = 'M12 5v14M5 12h14';
 I.minus = 'M5 12h14';
+I.undo = 'M8 5 4 9l4 4M4 9h10a5.500 5.500 0 0 1 0 11H9';
+I.turn = 'M19.500 12a7.500 7.500 0 1 1-2.200-5.300L20 9.400M20 4.500v4.900h-4.900';
 
 export const ic = (n: string) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${I[n] ?? ''}"/></svg>`;
 /** Every <i data-i="name"></i> in a piece of HTML, as its icon. */

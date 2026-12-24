@@ -23,6 +23,7 @@ import { compare } from './guides/compare';
 import { compareBandhelper } from './guides/compareBandhelper';
 import { splitBandPay } from './guides/splitBandPay';
 import { songsInASetlist } from './guides/songsInASetlist';
+import { stagePlotMaker } from './guides/stagePlotMaker';
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const accentVar = (c: Channel) => `var(--${c.accent === 'rehearsal' ? 'rehearsal-ink' : c.accent})`;
@@ -240,4 +241,5 @@ export const GENERATED: Record<string, (arg?: string) => string> = {
   'compare-bandhelper': compareBandhelper,
   'split-band-pay': splitBandPay,
   'songs-in-a-setlist': songsInASetlist,
+  'stage-plot-maker': stagePlotMaker,
 };
