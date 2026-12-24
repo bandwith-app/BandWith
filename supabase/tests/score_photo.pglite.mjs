@@ -66,6 +66,7 @@ ok(!!listed, 'off for everybody, but the band is on the list: it works');
 ok((await start(ANNA, OTHER)).error === 'off', 'a member of two bands: only for the one on the list');
 ok((await start(OUT, OTHER)).error === 'off', 'and nobody else in a band that is not');
 ok((await start(OUT, BAND)).error === 'member', 'the list opens nothing to people outside the band');
+ok((await start(LEFT, OTHER)).error === 'member' && (await start(LEFT, BAND)).error === 'member', 'and people outside cannot tell which band is on it');
 const mid = await claim(ANNA, listed, 1);
 await list(BAND, null);
 ok((await claim(ANNA, listed, 2)).error === 'off' && (await start(ANNA, BAND)).error === 'off', 'taken off the list half-way: no new page, no new part');

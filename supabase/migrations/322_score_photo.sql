@@ -179,8 +179,9 @@ DECLARE
   v_left int;
   v_job uuid;
 BEGIN
-  IF NOT public.bw_score_photo_on(p_band) THEN RETURN jsonb_build_object('error', 'off'); END IF;
+  -- Members first: nobody else learns which band is on the list.
   IF NOT public.bw_score_photo_member(p_user, p_band) THEN RETURN jsonb_build_object('error', 'member'); END IF;
+  IF NOT public.bw_score_photo_on(p_band) THEN RETURN jsonb_build_object('error', 'off'); END IF;
   PERFORM public.bw_score_photo_refund();
   v_left := coalesce(public.bw_score_photo_left(p_band, p_user), 0);
   IF v_left < p_pages THEN RETURN jsonb_build_object('error', 'allowance', 'left', v_left); END IF;

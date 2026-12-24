@@ -112,6 +112,21 @@ const LOWEST_PLACE = 0;
 const HIGHEST_PLACE = 9 * 7 + 6;
 
 const alike = (a: readonly Pitch[], b: readonly Pitch[]) => a.length === b.length && a.every((p, k) => staffPlace(p) === staffPlace(b[k]) && p.alter === b[k].alter);
+const samePitch = (a: Pitch, b: Pitch) => staffPlace(a) === staffPlace(b) && a.alter === b.alter;
+/** A note or chord that `was` is tied to, once that has become `to`. → null when they have nothing in common, or it would double a note. */
+function carried(n: readonly Pitch[], was: readonly Pitch[], to: readonly Pitch[]): readonly Pitch[] | null {
+  if (alike(n, was) || alike(n, to)) return to;
+  if (!n.some((p) => was.some((w) => samePitch(p, w)))) return null;
+  // Part of the chord is tied: those notes move, or go when they were taken out.
+  const next = n.flatMap((p) => {
+    const k = was.findIndex((w) => samePitch(p, w));
+    if (k < 0) return [p];
+    return was.length === to.length ? [to[k]] : to.filter((t) => samePitch(t, p));
+  });
+  const places = next.map(staffPlace);
+  if (!next.length || new Set(places).size !== places.length) return null;
+  return [...next].sort((a, b) => midi(a) - midi(b));
+}
 /**
  * What a tie joins is one sound: the notes tied to a changed one change with
  * it. → true when the tie goes on over the bar line.
@@ -121,8 +136,9 @@ function follow(notes: NoteItem[], from: number, was: readonly Pitch[], to: read
   for (let k = from; k < notes.length; k++) {
     const n = notes[k];
     if (n.kind === 'grace') continue;
-    if (n.kind !== 'note' || !(alike(n.pitches, was) || alike(n.pitches, to))) return { any, on: false };
-    n.pitches = to.map((p) => ({ ...p, printed: false, touched: false }));
+    const next = n.kind === 'note' ? carried(n.pitches, was, to) : null;
+    if (!next) return { any, on: false };
+    n.pitches = next.map((p) => ({ ...p, printed: false, touched: false }));
     any = true;
     if (!n.tied) return { any, on: false };
   }
@@ -427,13 +443,15 @@ function overTheLine(parts: Part[], part: number, bar: number, old: Bar, now: Ba
     const last = (b: Bar) => read(b)[voice].filter((n) => n.kind !== 'grace').pop();
     const was = last(old);
     const is = last(now);
-    if (!was?.tied || !is?.tied || !is.pitches.length || was.pitches.length !== is.pitches.length || alike(was.pitches, is.pitches)) continue;
+    if (!was?.tied || !is?.tied || !is.pitches.length || is.pitches.length > was.pitches.length || alike(was.pitches, is.pitches)) continue;
     for (let i = bar + 1; i < out[part].bars.length; i++) {
       const b = out[part].bars[i];
       const voices = read(b);
       const { any, on } = follow(voices[b[voice].length ? voice : 'notes'], 0, was.pitches, is.pitches);
       if (!any) break;
-      out = withBar(out, part, i, { ...write(b, voices), sure: b.sure });
+      const next = { ...write(b, voices), sure: b.sure };
+      // Already the right note: that bar stays as it is, and nobody is asked.
+      if (next[voice].join(' ') !== b[voice].join(' ') || next.notes.join(' ') !== b.notes.join(' ')) out = withBar(out, part, i, next);
       if (!on) break;
     }
   }

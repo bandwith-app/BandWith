@@ -216,6 +216,22 @@ describe('a tie joins one sound', () => {
     s = edit.checkReducer(s, { type: 'right', part: 0, bar: 1 });
     expect(edit.leftToCheck(go(s, 0, (b) => edit.movePitch(b, at(0), 1)))).toBe(0);
   });
+  it('a note taken out of a tied chord goes in the next bar too, and that bar is asked about', () => {
+    const next = go(start([bar('E5:h F5+A5:h~'), bar('F5+A5:w')]), 0, (b) => edit.removeNote(b, { ...at(1), pitch: 1 }));
+    expect(notes(next)).toEqual(['E5:h F5:h~', 'F5:w']);
+    expect(next.items.map((i) => [i.bar, i.reasons])).toEqual([[1, ['tied']]]);
+  });
+  it('the right note already across the line: nothing changes there, nothing is asked', () => {
+    const next = go(start([bar('E5:h F5:h~'), bar('G5:h G5:h')]), 0, (b) => edit.movePitch(b, at(1), 1));
+    expect(notes(next)[1]).toBe('G5:h G5:h');
+    expect(next.items.filter((i) => i.bar === 1)).toEqual([]);
+  });
+  it('one note of a chord is tied on: moving it moves what it is tied to', () => {
+    let s = go(start([bar('E5:h F5:h~'), bar('F5:w')]), 0, (b) => edit.stackNote(b, at(1)));
+    s = go(s, 0, (b) => edit.movePitch(b, { ...at(1), pitch: 0 }, 1));
+    expect(notes(s)).toEqual(['E5:h G5+A5:h~', 'G5:w']);
+    expect(s.items.map((i) => i.bar)).toEqual([1]);
+  });
   it('a note put on top of a tied one stays in its bar', () => {
     const next = go(start([bar('E5:h F5:h~'), bar('F5:w')]), 0, (b) => edit.stackNote(b, at(1)));
     expect(notes(next)).toEqual(['E5:h F5+A5:h~', 'F5:w']);

@@ -69,7 +69,7 @@ export const PagesStep: React.FC<{
               {t('I may use this music with my band: I wrote it, it’s in the public domain, or I have the rights holder’s permission.')}
             </span>
           </button>
-          <p className="bw-body-sm text-muted-foreground">{t('Claude, an AI service by Anthropic, reads the photos. Anthropic normally deletes them within 30 days.')}</p>
+          <p className="bw-body-sm text-muted-foreground">{t('Tapping Read sends the photos to Claude, an AI service by Anthropic, to read them. Anthropic normally deletes them within 30 days.')}</p>
           {error && <FormError>{error}</FormError>}
           <PillButton onClick={onRead} disabled={!pages.length || !rights || opening > 0}>
             {pages.length > 1 ? t('Read {count} pages', { count: pages.length }) : t('Read the page')}

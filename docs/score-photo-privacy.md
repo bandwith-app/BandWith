@@ -1,6 +1,6 @@
 # Reading a score from photos: privacy text (draft)
 
-**Draft. Not published, waiting for the owner's approval.** It goes into `public/legal/privacy.html`, `privacy-it.html` and `privacy-es.html` before `score_photo` is turned on, never while it is off (the policy describes the app people have). PR 799 changes the same three files: add this after it has merged.
+**Draft. Not published, waiting for the owner's approval.** It goes into `public/legal/privacy.html`, `privacy-it.html` and `privacy-es.html` before the first band is allowed (`score_photo`, docs/flags.md), never while it is off for every band (the policy describes the app people have). PR 799 changes the same three files: add this after it has merged.
 
 What the text says comes from the code: photos stay on the device (`src/lib/scorePhoto/draft.ts`, 48 hours), pass through the `score-photo` function without being stored, and the readings and the page count are in migration 322 (48 hours, 400 days; who asked, until the hourly job after the month ends). "Within 30 days" is Anthropic's default for its commercial API, checked on Dec 24, 2026: https://privacy.claude.com/en/articles/7996866-how-long-do-you-store-my-organization-s-data. Check it again before publishing, along with the data processing agreement of the account that will hold the key.
 
@@ -56,5 +56,5 @@ What the text says comes from the code: photos stay on the device (`src/lib/scor
 
 ## Also to update before turning it on
 
-- The privacy answers in App Store Connect and Google Play (photos, sent to a provider, only on the person's action).
+- App Store Connect: Photos or Videos and Other User Content are already declared for app functionality, so no answer changes. Google Play: check that Photos and other user content are "collected", optional, not "shared" (a provider on our behalf), not "ephemeral".
 - The date at the top of the three pages.

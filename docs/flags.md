@@ -177,7 +177,7 @@ Reading a score from photos (migration 322, edge function `score-photo`). Same t
 
 - The app reads it with `useScorePhotoOn(bandId)` (`src/lib/scorePhoto/available.ts`), not `useBandFlag`: an answer kept on the device doesn't count. No answer or no signal: no button. It decides the button only: a flow already open stays open.
 - Every band counts in the monthly total for everybody (`score_photo_settings.tries_total_month`), test bands too.
-- Taken off the list half-way: no new page is read. A page already read can still be checked and accepted on the screen that is open. Once it is closed the button is gone, and the photos and readings go after two days.
+- Taken off the list half-way: no new page is read. A page already read can still be checked and accepted on the screen that is open (with several pages: take out the ones not read yet, then tap Read). Once it is closed the button is gone, and the photos and readings go after two days.
 - Scores added from a file don't change.
 - **Before the first band**: the key on the server and its spending limit, the function deployed, the privacy text published (`docs/score-photo-privacy.md`). Without the key the function answers `{ configured: false }`.
 

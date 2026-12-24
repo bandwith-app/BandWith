@@ -1424,6 +1424,8 @@ FROM (VALUES
           'bw_billing_apply, closed to signed-in users'),
   -- 322 (1.2.0: a paper score read from photos, off): four tables and their functions, server only.
   ('322', to_regclass('public.score_photo_settings') IS NOT NULL
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_score_photo_on' AND strpos(src, 'f.band_id = p_band') > 0)
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_score_photo_start' AND strpos(src, 'bw_score_photo_member(') < strpos(src, 'bw_score_photo_on('))
           AND to_regclass('public.score_photo_pages') IS NOT NULL
           AND (SELECT count(*) FROM pg_class c WHERE c.relnamespace = 'public'::regnamespace AND c.relrowsecurity
                  AND c.relname IN ('score_photo_settings', 'score_photo_jobs', 'score_photo_pages', 'score_photo_tries')
@@ -1432,7 +1434,7 @@ FROM (VALUES
           AND NOT coalesce(has_function_privilege('authenticated', to_regprocedure('public.bw_score_photo_start(uuid, uuid, integer)'), 'EXECUTE'), true)
           AND NOT coalesce(has_function_privilege('authenticated', to_regprocedure('public.bw_score_photo_claim(uuid, uuid, integer)'), 'EXECUTE'), true)
           AND EXISTS (SELECT 1 FROM cron.job WHERE jobname = 'bw-score-photo-purge'),
-          'score_photo_settings, _jobs, _pages, _tries with RLS on and closed to users; bw_score_photo_start and _claim for the service role only; hourly job bw-score-photo-purge'),
+          'score_photo_settings, _jobs, _pages, _tries with RLS on and closed to users; bw_score_photo_start and _claim for the service role only; bw_score_photo_on asks band by band, bw_score_photo_start asks for a member first; hourly job bw-score-photo-purge'),
   -- 290 (Dec 20 feedback #74, #75): a past gig removed from the archive tells nobody; a cancelled
   -- gig put back tells its lineup and subs (the proof is its lines, markers above).
   ('290', EXISTS (SELECT 1 FROM body WHERE n = 'bw_trg_event_changed' AND strpos(src, 'Dec 20 feedback #74') > 0)
