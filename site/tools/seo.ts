@@ -20,6 +20,8 @@ import { DEFINITION } from '../src/content/answers';
 import { operatingSystems } from '../src/content/store';
 import { PLAY_URL, APP_URL, ACADEMY_HOME, shot } from '../src/content/site';
 import { CHAPTERS, FILM_END, FILM_YT } from '../src/content/homeData';
+import { FIGURES } from '../src/content/pricing';
+import { APPS } from '../src/content/guides/compareData';
 
 /** Indexed pages (English source files); each one also exists under /it/ and /es/. */
 export const INDEXED: string[] = Object.values(PAGES);
@@ -33,9 +35,22 @@ export const SITEMAPS = ['sitemap.xml', 'sitemap-pages.xml'];
 /** Pages outside the index: no canonical, no sitemap entry, no schema. */
 export const UNLISTED = [NOT_FOUND, GIG_PAGE];
 
-/** Public contact and official profiles for the Organization (sameAs: none yet, 11-21). */
+/** Public contact and official profiles for the Organization. Only pages that are BandWith's own and
+ *  open to everyone (owner's OK 12-23): the founders' personal channels stay out, whatever they post. */
 export const ORG_EMAIL = 'ciao@bandwith.fun';
-export const SAME_AS: string[] = [];
+export const SAME_AS: string[] = [
+  'https://www.instagram.com/bandwith.fun/',
+  'https://www.facebook.com/people/BandWith/61596970770140/',
+  'https://x.com/BandWithFun',
+  'https://www.tiktok.com/@getbandwith',
+];
+/** The app's own store pages: the same app, somewhere else. */
+export const APP_SAME_AS: string[] = [PLAY_URL];
+
+/** The day Pro and Bandleader start (the pricing page says it in words). */
+export const PLANS_START = '2027-01-01';
+/** The day the pages that answer a search went online. */
+export const GUIDES_PUBLISHED = '2026-12-23';
 
 /** The pages whose Q&A carries FAQPage markup (every question marked up on one URL only). */
 /** The film on Home (videos/film/one-gig.mp4, 3:04; the same v7 cut went up on YouTube on 12-14). */
@@ -128,6 +143,7 @@ export function applySeo(doc: Document, enRel: string, lang: Lang, tr: (s: strin
     '@type': 'WebSite', '@id': WEBSITE, name: 'BandWith', url: `${SITE_ORIGIN}/`,
     inLanguage: LANGS, publisher: { '@id': ORG },
   };
+  const free = { '@type': 'Offer', ...(enRel === 'pricing/index.html' ? { name: 'Free' } : {}), price: '0', priceCurrency: 'USD', availability: OFFER_AVAILABILITY, url: SITE_ORIGIN + pathIn('/get/', lang) };
   const app = {
     '@type': 'SoftwareApplication', '@id': APP, name: 'BandWith', url: home,
     description: tr(DEFINITION),
@@ -137,9 +153,10 @@ export function applySeo(doc: Document, enRel: string, lang: Lang, tr: (s: strin
     availableOnDevice: 'Phone, tablet, dual-screen phone, web browser',
     inLanguage: APP_LANGS,
     isAccessibleForFree: true,
-    offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD', availability: OFFER_AVAILABILITY, url: SITE_ORIGIN + pathIn('/get/', lang) },
+    offers: enRel === 'pricing/index.html' ? [free, ...paidOffers(url)] : free,
     downloadUrl: [PLAY_URL, APP_URL],
     featureList: CHANNELS.map((c) => tr(c.name)),
+    sameAs: APP_SAME_AS,
     screenshot: ['gig-workspace-admin', 'calendar-month', 'live-v2-screen'].map((id) => `${SITE_ORIGIN}${shot(id)}`),
     publisher: { '@id': ORG },
   };
@@ -171,6 +188,25 @@ export function applySeo(doc: Document, enRel: string, lang: Lang, tr: (s: strin
       ],
     });
   }
+  // The pages that answer a search: who wrote them and when.
+  if (GUIDE_FILES[enRel]) {
+    if (shown.length) throw new Error(`${enRel}: one main entity per page, the article or the questions`);
+    page.mainEntity = { '@id': `${url}#article` };
+    nodes.push({
+      '@type': 'Article', '@id': `${url}#article`, headline: norm(doc.querySelector('h1')?.textContent),
+      description, inLanguage: lang, image, datePublished: GUIDES_PUBLISHED, dateModified: gitLastmod(enRel, lang),
+      author: { '@id': ORG }, publisher: { '@id': ORG }, mainEntityOfPage: { '@id': `${url}#webpage` },
+      ...(enRel === 'compare/index.html' ? { mainEntity: { '@id': `${url}#apps` } } : {}),
+    });
+  }
+  // The comparison: the apps in the order of its table. Names and official sites only, no scores.
+  if (enRel === 'compare/index.html') {
+    const list = APPS;
+    nodes.push({
+      '@type': 'ItemList', '@id': `${url}#apps`, itemListOrder: 'https://schema.org/ItemListOrderAscending', numberOfItems: list.length,
+      itemListElement: list.map((a, i) => ({ '@type': 'ListItem', position: i + 1, name: a.name, url: a.url ?? `${SITE_ORIGIN}/` })),
+    });
+  }
   // The film on Home: the site's own file (the same cut as on YouTube), with its six chapters.
   const vid = doc.querySelector('#film video');
   if (vid) {
@@ -196,6 +232,18 @@ export function applySeo(doc: Document, enRel: string, lang: Lang, tr: (s: strin
   script.setAttribute('type', 'application/ld+json');
   script.textContent = JSON.stringify({ '@context': 'https://schema.org', '@graph': nodes }).replace(/</g, '\\u003c');
   head.appendChild(script);
+}
+
+/** Pro and Bandleader by month and by year, from the figures the pricing page shows. */
+function paidOffers(url: string) {
+  return ([['Pro', FIGURES.pro], ['Bandleader', FIGURES.bandleader]] as const).flatMap(([name, p]) =>
+    ([['P1M', p.month], ['P1Y', p.year]] as const).map(([period, shown]) => {
+      const price = shown.replace('$', '');
+      return {
+        '@type': 'Offer', name, price, priceCurrency: 'USD', availabilityStarts: PLANS_START, url,
+        priceSpecification: { '@type': 'UnitPriceSpecification', price, priceCurrency: 'USD', billingDuration: period },
+      };
+    }));
 }
 
 /**
@@ -367,7 +415,8 @@ function markdownOf(main: Element): string[] {
       else if (c.tagName === 'H3' || c.tagName === 'H4' || c.tagName === 'SUMMARY') lines.push('', `### ${t}`, '');
       else if (c.tagName === 'LI') {
         const b = c.querySelector(':scope > b, :scope > a > b, :scope > .stp');
-        const rest = b ? norm(t.slice(textOf(b).length)) : '';
+        // What comes after the bold words: a step's number sits before them.
+        const rest = b ? norm(t.slice(t.indexOf(textOf(b)) + textOf(b).length)) : '';
         lines.push(b && rest ? `- **${textOf(b)}**: ${rest}` : `- ${t}`);
       } else lines.push('', t, '');
     }

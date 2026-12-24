@@ -66,7 +66,7 @@ export function pricingPage() {
       `<p class="label"><span class="led"></span>Plans</p>` +
       `<h1 class="h1 prhead__title" id="pr-h" data-split>Pay only to work with clients.</h1>` +
       `<p class="lead prhead__lead">Music, the stage, your people and your money are free on every plan. A band pays when it works with clients like a business.</p>` +
-      `<p class="prhead__note"><span class="cap-line__led" aria-hidden="true"></span><span>Start free, no card. Paid plans start in January. Founding bands (a gig or rehearsal before paid plans start) get ${F.founding.months} months of Pro free when they do.</span></p>` +
+      `<p class="prhead__note"><span class="cap-line__led" aria-hidden="true"></span><span>Start free, no card. Paid plans start in January. Sign up before they do and every band you create gets Pro free until March 31, 2027.</span></p>` +
     `</div></section>`;
 
   const plans =
