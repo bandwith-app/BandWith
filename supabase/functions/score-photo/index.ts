@@ -13,8 +13,8 @@
 //
 // The key is the server secret ANTHROPIC_API_KEY and never reaches the app.
 // Without it the function answers { configured: false }. It also refuses
-// everything while app_flags `score_photo` is off (322: it is, until the
-// owner turns it on). SCORE_PHOTO_MODEL (optional) names another model.
+// every band that is not on the list (322, docs/flags.md: nobody is, until the
+// owner says so). SCORE_PHOTO_MODEL (optional) names another model.
 //
 // Deploy with: supabase functions deploy score-photo --no-verify-jwt
 // (the caller is checked in code, see _shared/auth.ts).

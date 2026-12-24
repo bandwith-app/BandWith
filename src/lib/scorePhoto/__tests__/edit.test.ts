@@ -196,7 +196,8 @@ describe('a tie joins one sound', () => {
     const s = start([bar('E5:h F5:h~'), bar('F5:h G5:h')]);
     const next = go(s, 0, (b) => edit.movePitch(b, at(1), 1));
     expect(notes(next)).toEqual(['E5:h G5:h~', 'G5:h G5:h']);
-    expect(next.items).toEqual([]);
+    // The tie may have been misread: the bar that changed is looked at.
+    expect(next.items.map((i) => [i.bar, i.reasons, i.done])).toEqual([[1, ['tied'], false]]);
     expect(edit.checkReducer(next, { type: 'undo' }).score).toBe(s.score);
     expect(edit.movePitch(one('F5:h~ F5:h'), at(0), 1).notes).toEqual(['G5:h~', 'G5:h']);
   });
@@ -204,7 +205,20 @@ describe('a tie joins one sound', () => {
     const s = start([bar('E5:h F5:h~'), bar('F5:h F5:h')]);
     const next = go(s, 0, (b) => edit.setAccidental(b, at(1), 1));
     expect(notes(next)[1]).toBe('F#5:h F5:h');
-    expect(next.items).toEqual([]);
+  });
+  it('a bar already checked is asked about again when the tie changes it', () => {
+    let s = start([bar('E5:h F5:h~'), bar('F5:w', { sure: false })]);
+    s = edit.checkReducer(s, { type: 'right', part: 0, bar: 1 });
+    expect(edit.leftToCheck(s)).toBe(0);
+    s = go(s, 0, (b) => edit.movePitch(b, at(1), 1));
+    expect(s.items.map((i) => [i.bar, i.done])).toEqual([[1, false]]);
+    // Later changes that leave that bar alone don't ask again.
+    s = edit.checkReducer(s, { type: 'right', part: 0, bar: 1 });
+    expect(edit.leftToCheck(go(s, 0, (b) => edit.movePitch(b, at(0), 1)))).toBe(0);
+  });
+  it('a note put on top of a tied one stays in its bar', () => {
+    const next = go(start([bar('E5:h F5:h~'), bar('F5:w')]), 0, (b) => edit.stackNote(b, at(1)));
+    expect(notes(next)).toEqual(['E5:h F5+A5:h~', 'F5:w']);
   });
   it('moving the second note away ends a tie inside the bar', () => {
     expect(edit.movePitch(one('F5:h~ F5:h'), at(1), 1).notes).toEqual(['F5:h', 'G5:h']);

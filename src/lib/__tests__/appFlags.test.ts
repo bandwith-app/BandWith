@@ -49,12 +49,9 @@ beforeEach(() => {
 });
 
 describe('app flags', () => {
-  it('every feature of the release is on by default, photo reading only once its row says so', async () => {
-    for (const k of Object.keys(APP_FLAG_DEFAULTS) as (keyof typeof APP_FLAG_DEFAULTS)[]) expect(isFlagOn(k)).toBe(k !== 'score_photo');
-    expect(Object.keys(APP_FLAG_DEFAULTS).sort()).toEqual(['ble_live', 'count_in', 'follow_tempo', 'live_pack', 'score_photo', 'voice_parts']);
-    h.result = { data: [{ key: 'score_photo', enabled: true, min_app_version: null }], error: null };
-    await refreshAppFlags();
-    expect(isFlagOn('score_photo')).toBe(true);
+  it('every feature of the release is on by default', () => {
+    for (const k of Object.keys(APP_FLAG_DEFAULTS) as (keyof typeof APP_FLAG_DEFAULTS)[]) expect(isFlagOn(k)).toBe(true);
+    expect(Object.keys(APP_FLAG_DEFAULTS).sort()).toEqual(['ble_live', 'count_in', 'follow_tempo', 'live_pack', 'voice_parts']);
   });
 
   it('a row turned off hides the feature after the next read', async () => {

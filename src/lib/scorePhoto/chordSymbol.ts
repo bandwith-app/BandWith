@@ -28,7 +28,8 @@ const plainWords = (s: string) =>
     .replace(/MAJ|Maj|maj|MA(?![a-z])|Ma(?![a-z])|ma(?![a-z])|major|Major/g, 'maj')
     .replace(/MIN|Min|min|MI(?![a-z])|Mi(?![a-z])|mi(?![a-z])/g, 'm')
     .replace(/M(?=7|9|11|13|[()/]|$)/g, 'maj')
-    .replace(/\((maj7|\^7?)\)/g, '$1');
+    .replace(/\((maj7|\^7?)\)/g, '$1')
+    .replace(/maj\((7|9|11|13)\)/g, 'maj$1');
 
 // Longest first: "maj7" before "m". [after plainWords, MusicXML kind, tones]
 const KINDS: [RegExp, string, number[]][] = [

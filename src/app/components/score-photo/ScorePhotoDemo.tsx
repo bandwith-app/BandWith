@@ -1,5 +1,6 @@
 import React from 'react';
-import { useFlag } from '@/lib/appFlags';
+import { useOptionalBand } from '@/lib/BandContext';
+import { useScorePhotoOn } from '@/lib/scorePhoto/available';
 import { isDemoMode } from '@/lib/supabase';
 import { ScorePhotoFlow, type ScorePhotoResult } from './ScorePhotoFlow';
 
@@ -7,13 +8,16 @@ const wanted = () => isDemoMode && new URLSearchParams(window.location.search).g
 
 /**
  * Development only (AuthenticatedApp leaves it out of real builds): opens the
- * flow over the demo with `?score-photo=1`, when the switch is on. What was
+ * flow over the demo with `?score-photo=1`, when its band may. What was
  * accepted is left on `window.__bwScorePhoto` for the end-to-end test.
  */
 const ScorePhotoDemo: React.FC = () => {
-  const on = useFlag('score_photo');
+  const on = useScorePhotoOn(useOptionalBand()?.selectedBand?.id);
   const [open, setOpen] = React.useState(wanted);
-  if (!on || !open) return null;
+  // The answer opens the way in. Losing it later (no signal, off the list) doesn't close what is being checked.
+  const [began, setBegan] = React.useState(false);
+  React.useEffect(() => void (on && setBegan(true)), [on]);
+  if (!began || !open) return null;
   const accept = async (r: ScorePhotoResult) => {
     (window as unknown as { __bwScorePhoto?: ScorePhotoResult }).__bwScorePhoto = r;
     setOpen(false);

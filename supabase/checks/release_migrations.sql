@@ -1422,7 +1422,7 @@ FROM (VALUES
   -- 315 (Dec 23): an App Store subscription bought again after it ended (the proof is its line, marker above).
   ('315', NOT coalesce(has_function_privilege('authenticated', to_regprocedure('public.bw_billing_apply(text,jsonb,boolean)'), 'EXECUTE'), true),
           'bw_billing_apply, closed to signed-in users'),
-  -- 322 (1.2.0: a paper score read from photos, off): its flag row, four tables and six functions, server only.
+  -- 322 (1.2.0: a paper score read from photos, off): four tables and their functions, server only.
   ('322', to_regclass('public.score_photo_settings') IS NOT NULL
           AND to_regclass('public.score_photo_pages') IS NOT NULL
           AND (SELECT count(*) FROM pg_class c WHERE c.relnamespace = 'public'::regnamespace AND c.relrowsecurity

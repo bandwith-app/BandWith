@@ -1,14 +1,15 @@
 import { test, expect, type App } from '../fixtures';
 
 /**
- * A paper score read from a photo (score_photo, off for everyone until its row
- * says otherwise): the made-up page "Porch Light" of the demo and its two
+ * A paper score read from a photo (score_photo, off for every band that
+ * is not on the list): the made-up page "Porch Light" of the demo and its two
  * stored readings (src/lib/demo/demoScorePhoto.ts). They differ in bar 3, both
  * miss the dot in bar 5, and in bar 7 one chord is read differently.
  */
-const flag = (app: App, enabled: boolean) =>
+const flag = (app: App, listed: boolean) =>
   app.editDb((db) => {
-    (db as unknown as Record<string, unknown>).app_flags = [{ key: 'score_photo', enabled, min_app_version: null }];
+    const d = db as unknown as Record<string, { id: string }[] | unknown[]>;
+    d.band_features = listed ? (d.bands as { id: string }[]).map((b) => ({ band_id: b.id, key: 'score_photo', enabled: true })) : [];
   });
 
 const open = async (app: App, fault?: string, song = '') => {
@@ -219,7 +220,7 @@ test('signs, words and chords of a bar can be put right @smoke', async ({ app })
 
 for (const [fault, says] of [
   ['off', 'Reading photos isn’t available right now.'],
-  ['allowance', 'Your band has no pages left this month.'],
+  ['allowance', 'No pages left this month.'],
 ] as const)
   test(`the reading says why it can't go on: ${fault}`, async ({ app }) => {
     await open(app, fault);

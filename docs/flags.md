@@ -32,7 +32,7 @@ SELECT key, enabled, min_app_version, note, updated_at FROM public.app_flags ORD
 
 ## The keys
 
-All are **ON** by default (built into the app) and the table can only turn them off, except `score_photo`: **OFF** by default, and the table turns it on.
+All are **ON** by default (built into the app). The table can only turn things off.
 
 **`follow_tempo` and `count_in` work from the build with #311** (count-in over Bluetooth). Builds before it (Android 1.0.14, TestFlight 202611222310) don't read these two switches: there, no switch stops the features, `ble_live` only takes them off Bluetooth. A leader on a build that reads them stops the band's phones when the switch goes off (it sends a normal Stop), older builds included. `scripts/flags-doc.test.ts` fails when this table and the code disagree.
 
@@ -43,14 +43,13 @@ All are **ON** by default (built into the app) and the table can only turn them 
 | `follow_tempo` | Follow the tempo on Stage and on the floor wedge: the "Follow the tempo" switch, the strip above the song ("Next: Chorus in 3 bars"), the lit bar / line / section, the wedge's big countdown, the leader's Start / Hold / Let go / Go on / Stop and its tap-to-move. No playhead is sent or taken, on the Realtime channel or over Bluetooth. **Switched off mid-song**: the leader's phone sends a normal Stop on both paths (phones that have not read the switch yet stop following too), then every phone forgets the playhead | The song stays on screen as it is; the click and the count-in go on (the count-in just doesn't start Follow the tempo at bar 1). Each device's own "Follow the tempo" choice is kept for when it is back on | yes (#311) |
 | `count_in` | The count-in before a song: the leader's Count in button (Stage and floor wedge), the Count-in options button and its sheet (so "Count in anyway" and this phone's vibration / sound choices too), and the countdown itself. No count-in is sent or taken, on the Realtime channel or over Bluetooth. **Switched off mid-count**: it ends like "Stop the count-in": the leader's phone sends a normal Stop on both paths (phones that have not read the switch yet stop too), then every phone forgets the count | The click and Follow the tempo; the band's count direction and each phone's count-in choices stay saved | yes (#311) |
 | `ble_live` | Leader: the clock and live characteristics over Bluetooth (read when Stage starts). Members: the clock reads over Bluetooth, a read in flight brings no clock back | The song and order over Bluetooth (#93); the click uses the Realtime clock. **Turned off mid-show the leader's Bluetooth is not restarted** (that would drop every member's link): it stops recalibrating, members stop reading the clock. Turned on mid-show: from the next time the leader opens Stage. A restarted leader serves the last song again at once. **The click and playhead over Bluetooth follow the switch as it is now**: turned off mid-show, the leader sends one last frame saying they stopped and then serves no more, and a member reads none. A phone with no internet stops; a phone online keeps the beat (the leader sends what runs again on the Realtime channel). Back on mid-show, what runs is served again | clock: yes (#265 #268). click / playhead on the live characteristic: yes (#274, `release-fix/ble-live-flag`) |
-| `score_photo` | Reading a score from photos: the way in, the photos, the reading, the check. The server refuses new work too (`bw_score_photo_start` reads the same row), and a page already sent is still finished and deleted | Scores added from a file. Photos and readings not finished are deleted after two days, switch or no switch. **Off by default**: it needs the function's key on the server and costs money for each page, so it goes on only when the owner says so (`UPDATE public.app_flags SET enabled = true, updated_at = now() WHERE key = 'score_photo';`) | yes |
 
 ## How it works
 
 - Read at app start, on every resume, back online, and every 10 minutes while in front.
-  Six rows, a few hundred bytes.
+  Five rows, a few hundred bytes.
 - Kept on the device (`localStorage` key `bandwith.app_flags.v1`). This survives sign-out, so a gig with no signal uses the last answer.
-- It **fails open**. The app uses its built-in default (ON; OFF for `score_photo`), so it behaves exactly as without flags, when:
+- It **fails open**. The app uses its built-in default (ON), so it behaves exactly as without flags, when:
   - nothing is cached and the table is missing (migration not applied), there is no signal or the answer is bad,
   - an answer comes back without the row.
 - An error, "no table" included (PGRST205, 42P01: a cached "off" survives a rollback of the table), keeps the cached value. Only an answer replaces it.
@@ -166,3 +165,32 @@ UPDATE public.platform_switches SET enabled = false, note = 'why, who, when', up
 The phones read it with the band's other flags (memory, then the device, refreshed every 10 minutes). Mixing phones with and without it in one band is safe: the peek only changes what *this* phone shows.
 
 **Test devices** (emulator gate, two-phone checks) can force it whatever the band says: in the web inspector, `localStorage.setItem('bw-live-v2', 'on')` (or `'off'`; remove the key to follow the band again), then reopen Stage.
+
+## Per band: `score_photo` (OFF by default, costs money)
+
+Reading a score from photos (migration 322, edge function `score-photo`). Same two tables as `live_v2` (130), but the **server decides twice**: the button asks it, and every reading asks it again (`bw_score_photo_on(band)`).
+
+- No row in either table (as shipped): **off**.
+- The band has a `true` row in `band_features` (it is on the list): **on for this band only**.
+- `platform_switches` says `false`: **off for everybody, the list included**.
+- `platform_switches` says `true`: on for everybody, except a band whose own row says `false`.
+
+- The app reads it with `useScorePhotoOn(bandId)` (`src/lib/scorePhoto/available.ts`), not `useBandFlag`: an answer kept on the device doesn't count. No answer or no signal: no button. It decides the button only: a flow already open stays open.
+- Every band counts in the monthly total for everybody (`score_photo_settings.tries_total_month`), test bands too.
+- Taken off the list half-way: no new page is read. A page already read can still be checked and accepted on the screen that is open. Once it is closed the button is gone, and the photos and readings go after two days.
+- Scores added from a file don't change.
+- **Before the first band**: the key on the server and its spending limit, the function deployed, the privacy text published (`docs/score-photo-privacy.md`). Without the key the function answers `{ configured: false }`.
+
+As the service role. Band ids never go into git, a pull request or a log.
+
+```sql
+-- One band on the list, and off it again:
+INSERT INTO public.band_features (band_id, key, enabled) VALUES ('<band uuid>', 'score_photo', true)
+ON CONFLICT (band_id, key) DO UPDATE SET enabled = excluded.enabled, updated_at = now();
+DELETE FROM public.band_features WHERE band_id = '<band uuid>' AND key = 'score_photo';
+-- Everything off at once, the list included:
+INSERT INTO public.platform_switches (key, enabled, note) VALUES ('score_photo', false, 'why, who, when')
+ON CONFLICT (key) DO UPDATE SET enabled = excluded.enabled, note = excluded.note, updated_at = now();
+-- Back to "only the bands on the list":
+DELETE FROM public.platform_switches WHERE key = 'score_photo';
+```

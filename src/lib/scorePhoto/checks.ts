@@ -53,6 +53,8 @@ export type DoubtReason =
   | 'missing'
   /** The person put this bar in: it is empty until they fill it. */
   | 'added'
+  /** It changed with the note before the bar line it is tied to. */
+  | 'tied'
   /** On a new page: which instrument this staff is for is a guess. */
   | 'line'
   /** One of the readings was not sure of this bar. Both can make the same mistake, and then this is all there is to go by (measured, Dec 2026). */

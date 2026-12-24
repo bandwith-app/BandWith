@@ -302,6 +302,9 @@ describe('chord symbols in other ways of writing', () => {
     expect(chordKey('C7M')).toBe(chordKey('Cmaj7'));
     expect(chordKey('Cm7M')).toBe(chordKey('CmMaj7'));
     expect(chordKey('C7M')).not.toBe(chordKey('C7'));
+    expect(chordKey('CM(7)')).toBe(chordKey('Cmaj7'));
+    expect(chordKey('CmM(7)')).toBe(chordKey('CmMaj7'));
+    expect(chordKey('CM(add9)')).toBe(chordKey('Cadd9'));
   });
   it.each([['C', 'Cx'], ['Cm7', 'Cm7?'], ['C', 'C/H'], ['C7', 'C7M']])('%s and %s are not the same', (a, b) => {
     expect(chordKey(a)).not.toBe(chordKey(b));

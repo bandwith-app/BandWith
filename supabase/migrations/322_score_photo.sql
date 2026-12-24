@@ -5,8 +5,10 @@
 -- (score-photo) to the reader and is gone. Here are only the notes that came
 -- back, until the person accepts or discards them, 48 hours at most.
 --
---  1. app_flags 'score_photo', OFF. This one also has to be ON for the server
---     to read anything: no row, no table or an error means off.
+--  1. Which bands may: 130's band_features, key 'score_photo' (the list), with
+--     platform_switches over it: a row there set to false stops everybody, the
+--     list included; set to true it is on for every band. As this ships there
+--     is no row in either: off for everybody.
 --  2. score_photo_settings: how many pages a band has a month and how many
 --     tries everybody together may cost a month. One row, service role only.
 --  3. score_photo_jobs / score_photo_pages: one photographed part, its pages.
@@ -19,15 +21,11 @@ BEGIN;
 
 DO $guard$
 BEGIN
-  IF to_regclass('public.app_flags') IS NULL THEN
-    RAISE EXCEPTION '322 needs 173 (app_flags)';
+  IF to_regclass('public.band_features') IS NULL OR to_regclass('public.platform_switches') IS NULL THEN
+    RAISE EXCEPTION '322 needs 130 (band_features, platform_switches)';
   END IF;
 END
 $guard$;
-
-INSERT INTO public.app_flags (key, enabled, note) VALUES
-  ('score_photo', false, 'Photo to notes: off until the owner decides key, spending cap and allowance')
-ON CONFLICT (key) DO NOTHING;
 
 -- 2 · Limits ------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS public.score_photo_settings (
@@ -89,13 +87,20 @@ REVOKE ALL ON TABLE public.score_photo_settings, public.score_photo_jobs, public
   FROM PUBLIC, anon, authenticated;
 
 -- 5 · The functions -----------------------------------------------------------
-CREATE OR REPLACE FUNCTION public.bw_score_photo_on()
+-- The same answer the app works out from bw_band_features (src/lib/flags.ts resolveFlag).
+CREATE OR REPLACE FUNCTION public.bw_score_photo_on(p_band uuid)
 RETURNS boolean
 LANGUAGE sql
 STABLE SECURITY DEFINER
 SET search_path = public
 AS $$
-  SELECT coalesce((SELECT f.enabled FROM public.app_flags f WHERE f.key = 'score_photo'), false)
+  SELECT CASE
+    WHEN EXISTS (SELECT 1 FROM public.platform_switches s WHERE s.key = 'score_photo' AND NOT s.enabled) THEN false
+    ELSE coalesce(
+      (SELECT f.enabled FROM public.band_features f WHERE f.band_id = p_band AND f.key = 'score_photo'),
+      (SELECT s.enabled FROM public.platform_switches s WHERE s.key = 'score_photo'),
+      false)
+  END
 $$;
 
 CREATE OR REPLACE FUNCTION public.bw_score_photo_member(p_user uuid, p_band uuid)
@@ -174,7 +179,7 @@ DECLARE
   v_left int;
   v_job uuid;
 BEGIN
-  IF NOT public.bw_score_photo_on() THEN RETURN jsonb_build_object('error', 'off'); END IF;
+  IF NOT public.bw_score_photo_on(p_band) THEN RETURN jsonb_build_object('error', 'off'); END IF;
   IF NOT public.bw_score_photo_member(p_user, p_band) THEN RETURN jsonb_build_object('error', 'member'); END IF;
   PERFORM public.bw_score_photo_refund();
   v_left := coalesce(public.bw_score_photo_left(p_band, p_user), 0);
@@ -202,12 +207,12 @@ DECLARE
   v_left int;
   v_try uuid := gen_random_uuid();
 BEGIN
-  IF NOT public.bw_score_photo_on() THEN RETURN jsonb_build_object('error', 'off'); END IF;
   PERFORM pg_advisory_xact_lock(hashtextextended('bw_score_photo', 0));
   SELECT * INTO v_job FROM public.score_photo_jobs WHERE id = p_job AND user_id = p_user FOR UPDATE;
   IF NOT FOUND OR v_job.created_at < now() - interval '48 hours' OR p_page NOT BETWEEN 1 AND v_job.pages THEN
     RETURN jsonb_build_object('error', 'gone');
   END IF;
+  IF NOT public.bw_score_photo_on(v_job.band_id) THEN RETURN jsonb_build_object('error', 'off'); END IF;
   IF NOT public.bw_score_photo_member(p_user, v_job.band_id) THEN RETURN jsonb_build_object('error', 'member'); END IF;
 
   PERFORM public.bw_score_photo_refund();
@@ -294,7 +299,7 @@ END;
 $$;
 
 REVOKE ALL ON FUNCTION
-  public.bw_score_photo_on(),
+  public.bw_score_photo_on(uuid),
   public.bw_score_photo_member(uuid, uuid),
   public.bw_score_photo_month(),
   public.bw_score_photo_left(uuid, uuid),

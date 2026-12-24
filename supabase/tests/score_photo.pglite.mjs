@@ -27,11 +27,12 @@ CREATE FUNCTION cron.unschedule(p_name text) RETURNS boolean LANGUAGE sql AS $f$
 CREATE TABLE public.bands (id uuid PRIMARY KEY);
 CREATE TABLE public.profiles (id uuid PRIMARY KEY);
 CREATE TABLE public.band_members (band_id uuid, user_id uuid, is_active boolean);
+CREATE FUNCTION public.bw_is_band_member(p uuid) RETURNS boolean LANGUAGE sql AS $f$ SELECT false $f$;
 INSERT INTO public.bands VALUES ('${BAND}'), ('${OTHER}');
 INSERT INTO public.profiles VALUES ('${ANNA}'), ('${BEN}'), ('${LEFT}'), ('${OUT}');
 INSERT INTO public.band_members VALUES ('${BAND}', '${ANNA}', true), ('${BAND}', '${BEN}', true), ('${BAND}', '${LEFT}', false), ('${OTHER}', '${OUT}', true);
 `);
-await db.exec(readFileSync(`${REPO}/supabase/migrations/173_app_flags.sql`, 'utf8'));
+await db.exec(readFileSync(`${REPO}/supabase/migrations/130_feature_flags.sql`, 'utf8'));
 // As in production: new functions and tables come with grants unless the migration takes them away.
 await db.exec(`ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO anon, authenticated, service_role;
 ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT EXECUTE ON FUNCTIONS TO anon, authenticated, service_role;`);
@@ -48,10 +49,42 @@ const status = (user, job) => call('public.bw_score_photo_status($1, $2)', [user
 const count = async (t) => { try { return Number((await db.query(`SELECT count(*) AS n FROM public.${t}`)).rows[0].n); } catch { return -1; } };
 
 // Off.
-ok((await start(ANNA, BAND)).error === 'off', 'off until the flag is turned on');
-await db.query(`DELETE FROM public.app_flags WHERE key = 'score_photo'`);
-ok((await start(ANNA, BAND)).error === 'off', 'no flag row: off, not on');
-await db.query(`INSERT INTO public.app_flags (key, enabled) VALUES ('score_photo', true)`);
+ok((await start(ANNA, BAND)).error === 'off', 'as it ships: off for every band');
+ok(Number((await db.query(`SELECT (SELECT count(*) FROM public.band_features) + (SELECT count(*) FROM public.platform_switches) AS n`)).rows[0].n) === 0, 'the migration puts no band on the list and turns nothing on');
+
+// The list of allowed bands (130's band_features) and the one switch over it (platform_switches).
+const list = (band, on) => on === null
+  ? db.query(`DELETE FROM public.band_features WHERE band_id = $1 AND key = 'score_photo'`, [band])
+  : db.query(`INSERT INTO public.band_features (band_id, key, enabled) VALUES ($1, 'score_photo', $2) ON CONFLICT (band_id, key) DO UPDATE SET enabled = excluded.enabled`, [band, on]);
+const everybody = (on) => on === null
+  ? db.query(`DELETE FROM public.platform_switches WHERE key = 'score_photo'`)
+  : db.query(`INSERT INTO public.platform_switches (key, enabled) VALUES ('score_photo', $1) ON CONFLICT (key) DO UPDATE SET enabled = excluded.enabled`, [on]);
+await db.query(`INSERT INTO public.band_members VALUES ($1, $2, true)`, [OTHER, ANNA]);
+await list(BAND, true);
+const listed = (await start(ANNA, BAND, 2)).job;
+ok(!!listed, 'off for everybody, but the band is on the list: it works');
+ok((await start(ANNA, OTHER)).error === 'off', 'a member of two bands: only for the one on the list');
+ok((await start(OUT, OTHER)).error === 'off', 'and nobody else in a band that is not');
+ok((await start(OUT, BAND)).error === 'member', 'the list opens nothing to people outside the band');
+const mid = await claim(ANNA, listed, 1);
+await list(BAND, null);
+ok((await claim(ANNA, listed, 2)).error === 'off' && (await start(ANNA, BAND)).error === 'off', 'taken off the list half-way: no new page, no new part');
+ok((await save(mid.try, { n: 1 }, { n: 2 })) === true && (await status(ANNA, listed)).pages?.[0]?.first?.n === 1, 'what was already read can still be fetched and checked');
+ok((await call('public.bw_score_photo_close($1, $2)', [ANNA, listed])) === true, 'and let go of');
+await list(BAND, true);
+await db.query(`UPDATE public.score_photo_settings SET tries_total_month = (SELECT count(*) FROM public.score_photo_tries)`).catch(() => {});
+ok((await start(ANNA, BAND)).error === 'allowance', "a band on the list counts in everybody's total too");
+await db.query(`UPDATE public.score_photo_settings SET tries_total_month = 500`).catch(() => {});
+await everybody(false);
+ok((await start(ANNA, BAND)).error === 'off', 'the one switch turns it off for the list too');
+await everybody(true);
+ok(!!(await start(ANNA, BAND)).job && !!(await start(OUT, OTHER)).job, 'on for everybody');
+await list(BAND, false);
+ok((await start(ANNA, BAND)).error === 'off' && !!(await start(OUT, OTHER)).job, 'except a band that is held back');
+await list(BAND, null);
+await db.query(`DELETE FROM public.score_photo_jobs`).catch(() => {});
+await db.query(`DELETE FROM public.score_photo_tries`).catch(() => {});
+await db.query(`DELETE FROM public.band_members WHERE band_id = $1 AND user_id = $2`, [OTHER, ANNA]);
 
 // Who.
 ok((await start(OUT, BAND)).error === 'member', 'someone from another band cannot start');
@@ -138,9 +171,9 @@ ok(!!(await start(OUT, OTHER)).job, 'another band still can');
 await db.query(`DELETE FROM public.score_photo_tries WHERE NOT counts AND at > now() - interval '1 day'`).catch(() => {});
 
 // Off in the middle, and leaving the band.
-await db.query(`UPDATE public.app_flags SET enabled = false WHERE key = 'score_photo'`);
+await everybody(false);
 ok((await claim(ANNA, last)).error === 'off', 'switched off: nothing more is read');
-await db.query(`UPDATE public.app_flags SET enabled = true WHERE key = 'score_photo'`);
+await everybody(true);
 await db.query(`UPDATE public.band_members SET is_active = false WHERE user_id = $1`, [BEN]);
 ok((await status(BEN, dead)).error === 'member' && (await claim(BEN, dead)).error === 'member', 'out of the band: no readings, no reading');
 
@@ -158,12 +191,19 @@ ok((await count('score_photo_jobs')) === 0, 'an account that is deleted takes it
 
 // Nobody from outside.
 for (const role of ['anon', 'authenticated']) {
-  for (const t of ['score_photo_settings', 'score_photo_jobs', 'score_photo_pages', 'score_photo_tries']) {
+  for (const t of ['score_photo_settings', 'score_photo_jobs', 'score_photo_pages', 'score_photo_tries', 'band_features', 'platform_switches']) {
     let refused = false;
     await db.exec(`SET ROLE ${role}`);
     try { await db.query(`SELECT * FROM public.${t}`); } catch (e) { refused = /permission denied/.test(e.message); }
     await db.exec('RESET ROLE');
     ok(refused, `${role} cannot read ${t}`);
+    if (t === 'band_features') {
+      let kept = false;
+      await db.exec(`SET ROLE ${role}`);
+      try { await db.query(`INSERT INTO public.band_features (band_id, key, enabled) VALUES ('${OTHER}', 'score_photo', true)`); } catch (e) { kept = /permission denied/.test(e.message); }
+      await db.exec('RESET ROLE');
+      ok(kept, `${role} cannot put a band on the list`);
+    }
   }
   const open = (await db.query(`SELECT p.proname FROM pg_proc p WHERE p.proname LIKE 'bw_score_photo%' AND has_function_privilege($1, p.oid, 'EXECUTE')`, [role])).rows;
   const all = (await db.query(`SELECT count(*) AS n FROM pg_proc WHERE proname LIKE 'bw_score_photo%'`)).rows[0].n;

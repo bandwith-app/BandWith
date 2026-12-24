@@ -24,6 +24,7 @@ export const reasonText = (reason: DoubtReason, bar: Bar, t: T): string =>
     line: t('Which instrument is this line for? Check it.'),
     missing: t('Only one reading found this bar.'),
     added: t('You added this bar. Fill it in.'),
+    tied: t('This bar changed with the note tied to it.'),
     unsure: t('This bar was hard to read.'),
     page: t('Much of this page was hard to read.'),
   })[reason];
@@ -41,7 +42,7 @@ export const readProblemText = (p: ReadProblem, t: T): string =>
   ({
     off: t('Reading photos isn’t available right now.'),
     member: t('You’re not a member of this band anymore.'),
-    allowance: t('Your band has no pages left this month.'),
+    allowance: t('No pages left this month.'),
     gone: t('This took too long. Start again.'),
     offline: t('You’re offline. Try again when you have signal.'),
     tries: t('This page couldn’t be read. Take the photo again.'),

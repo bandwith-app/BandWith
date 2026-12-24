@@ -1,9 +1,8 @@
 /**
  * Remote kill switches for a release (migration 173, docs/flags.md). Every
- * new feature has a key here with its built-in default: ON, or OFF for one that
- * waits for the owner's word (`score_photo`). The server table `app_flags`
- * turns a feature on or off for everyone, or keeps it from installs older than
- * `min_app_version`. (Per-band rollout of a feature is the other flag
+ * new feature has a key here with its built-in default (ON). The server
+ * table `app_flags` turns a feature OFF for everyone, or for installs older
+ * than `min_app_version`. (Per-band rollout of a feature is the other flag
  * system, src/lib/flags.ts with platform_switches / band_features, 130.)
  *
  * - Read at start, on every resume, back online and every 10 minutes while
@@ -31,8 +30,6 @@ export const APP_FLAG_DEFAULTS = {
   count_in: true,
   /** Click / playhead clock over Bluetooth on Stage. */
   ble_live: true,
-  /** Reading a score from photos (322): costs money per page, so OFF until the owner switches it on. */
-  score_photo: false,
 } as const satisfies Record<string, boolean>;
 
 export type AppFlagKey = keyof typeof APP_FLAG_DEFAULTS;

@@ -427,7 +427,7 @@ function overTheLine(parts: Part[], part: number, bar: number, old: Bar, now: Ba
     const last = (b: Bar) => read(b)[voice].filter((n) => n.kind !== 'grace').pop();
     const was = last(old);
     const is = last(now);
-    if (!was?.tied || !is?.tied || !was.pitches.length || !is.pitches.length || alike(was.pitches, is.pitches)) continue;
+    if (!was?.tied || !is?.tied || !is.pitches.length || was.pitches.length !== is.pitches.length || alike(was.pitches, is.pitches)) continue;
     for (let i = bar + 1; i < out[part].bars.length; i++) {
       const b = out[part].bars[i];
       const voices = read(b);
@@ -488,7 +488,15 @@ export function checkReducer(s: CheckState, a: CheckAction): CheckState {
       const shared = shareSigns(withBar(s.score.parts, a.part, a.bar, a.to), a.part, a.bar);
       const parts = overTheLine(shared, a.part, a.bar, old, a.to);
       // A note tied to this bar may not fit any more: then the next bar is asked about.
-      const next = recheck(s.score, { score: { ...s.score, parts }, items: s.items }, a.bar - 1, a);
+      const items = [...s.items];
+      // Bars that changed along with a tie are looked at, also when they were done: the tie may have been misread.
+      parts[a.part].bars.forEach((b, i) => {
+        if (b === shared[a.part].bars[i]) return;
+        const k = items.findIndex((x) => x.part === a.part && x.bar === i);
+        if (k < 0) items.push({ part: a.part, bar: i, reasons: ['tied'], other: null, done: false });
+        else items[k] = { ...items[k], done: false, reasons: items[k].reasons.includes('tied') ? items[k].reasons : [...items[k].reasons, 'tied'] };
+      });
+      const next = recheck(s.score, { score: { ...s.score, parts }, items }, a.bar - 1, a);
       return step(next.score, next.items);
     }
     case 'context': {
