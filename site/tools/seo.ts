@@ -51,6 +51,8 @@ export const APP_SAME_AS: string[] = [PLAY_URL];
 export const PLANS_START = '2027-01-01';
 /** The day the pages that answer a search went online. */
 export const GUIDES_PUBLISHED = '2026-12-23';
+/** The ones that came after the first five. */
+export const PUBLISHED: Record<string, string> = { 'stage-plot-maker/index.html': '2026-12-24' };
 
 /** The pages whose Q&A carries FAQPage markup (every question marked up on one URL only). */
 /** The film on Home (videos/film/one-gig.mp4, 3:04; the same v7 cut went up on YouTube on 12-14). */
@@ -194,9 +196,17 @@ export function applySeo(doc: Document, enRel: string, lang: Lang, tr: (s: strin
     page.mainEntity = { '@id': `${url}#article` };
     nodes.push({
       '@type': 'Article', '@id': `${url}#article`, headline: norm(doc.querySelector('h1')?.textContent),
-      description, inLanguage: lang, image, datePublished: GUIDES_PUBLISHED, dateModified: gitLastmod(enRel, lang),
+      description, inLanguage: lang, image, datePublished: PUBLISHED[enRel] ?? GUIDES_PUBLISHED, dateModified: gitLastmod(enRel, lang),
       author: { '@id': ORG }, publisher: { '@id': ORG }, mainEntityOfPage: { '@id': `${url}#webpage` },
       ...(enRel === 'compare/index.html' ? { mainEntity: { '@id': `${url}#apps` } } : {}),
+      ...(enRel === 'stage-plot-maker/index.html' ? { mainEntity: { '@id': `${url}#tool` } } : {}),
+    });
+  }
+  // The free tool of the page: what it is, that it runs in the browser and costs nothing.
+  if (enRel === 'stage-plot-maker/index.html') {
+    nodes.push({
+      '@type': 'WebApplication', '@id': `${url}#tool`, name: tr('Stage plot maker'), url, description, inLanguage: lang, applicationCategory: 'MusicApplication',
+      operatingSystem: 'Any', browserRequirements: 'Requires JavaScript', isAccessibleForFree: true, offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' }, publisher: { '@id': ORG },
     });
   }
   // The comparison: the apps in the order of its table. Names and official sites only, no scores.
@@ -253,7 +263,7 @@ function paidOffers(url: string) {
 const PAGE_NAMES: Record<string, string> = { 'app/index.html': 'The app', 'community/index.html': 'Community', 'agencies/index.html': 'Agencies', 'get/index.html': 'Get the app', 'faq/index.html': 'Questions & answers', 'pricing/index.html': 'Pricing',
   // The pages that answer a search (content/guides/).
   'band-management-app/index.html': 'Band management app', 'compare/index.html': 'Compare apps', 'compare/bandhelper/index.html': 'BandWith vs BandHelper',
-  'guides/split-band-pay/index.html': 'How to split band pay', 'guides/how-many-songs-in-a-setlist/index.html': 'How many songs in a setlist' };
+  'guides/split-band-pay/index.html': 'How to split band pay', 'guides/how-many-songs-in-a-setlist/index.html': 'How many songs in a setlist', 'stage-plot-maker/index.html': 'Stage plot maker' };
 
 /** The second breadcrumb step: the channel's name, or the page's short name (Get, FAQ). Home has none. */
 function crumbName(enRel: string, title: string, tr: (s: string) => string): string | null {
@@ -278,6 +288,7 @@ export function robotsTxt(): string {
 const GUIDE_FILES: Record<string, string[]> = {
   'band-management-app/index.html': ['bandManagementApp'], 'compare/index.html': ['compare', 'compareData'], 'compare/bandhelper/index.html': ['compareBandhelper'],
   'guides/split-band-pay/index.html': ['splitBandPay'], 'guides/how-many-songs-in-a-setlist/index.html': ['songsInASetlist'],
+  'stage-plot-maker/index.html': ['stagePlotMaker'],
 };
 
 /** The last commit that touched a page's sources (YYYY-MM-DD), or today outside git. */

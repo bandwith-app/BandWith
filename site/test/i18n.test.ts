@@ -31,7 +31,8 @@ const FILES = Object.values(PAGES);
 function scriptText(): Map<string, string> {
   const walk = (d: string): string[] => readdirSync(d).flatMap((f) => {
     const p = path.join(d, f);
-    return statSync(p).isDirectory() ? walk(p) : p.endsWith('.ts') ? [p] : [];
+    // pdf.ts writes a PDF's own language (/Type /Page…): the words on the sheet come from sheet.ts.
+    return statSync(p).isDirectory() ? walk(p) : p.endsWith('.ts') && !p.endsWith(path.join('plotMaker', 'pdf.ts')) ? [p] : [];
   });
   const out = new Map<string, string>();
   for (const f of walk(path.resolve(__dirname, '../src/ui'))) {

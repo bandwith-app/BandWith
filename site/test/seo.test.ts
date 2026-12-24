@@ -13,7 +13,7 @@ import path from 'path';
 import { PAGES, englishPage } from '../tools/pages';
 import { finalizePage, pagePath } from '../tools/i18n';
 import { LANGS, SITE_ORIGIN, pathIn, type Lang } from '../src/i18n/langs';
-import { INDEXED, NOT_FOUND, FAQ_SCHEMA, OFFER_AVAILABILITY, SAME_AS, APP_SAME_AS, PLANS_START, GUIDES_PUBLISHED, SITEMAPS, robotsTxt, seoFiles, sitemapXml, llmsTxt, llmsFullTxt, hostingConfig, AI_CRAWLERS } from '../tools/seo';
+import { INDEXED, NOT_FOUND, FAQ_SCHEMA, OFFER_AVAILABILITY, SAME_AS, APP_SAME_AS, PLANS_START, GUIDES_PUBLISHED, PUBLISHED, SITEMAPS, robotsTxt, seoFiles, sitemapXml, llmsTxt, llmsFullTxt, hostingConfig, AI_CRAWLERS } from '../tools/seo';
 import { ANSWERS, DEFINITION, HOME_ANSWERS } from '../src/content/answers';
 import { FIGURES, PLAN_ANSWERS } from '../src/content/pricing';
 import { CHANNELS } from '../src/content/features';
@@ -288,8 +288,8 @@ describe('every built page', () => {
   });
 
   test('the pages that answer a search say who wrote them and when; the comparison lists the apps of its table', () => {
-    const guides = BUILT.filter((x) => /^(band-management-app|compare|guides)\//.test(x.rel));
-    expect(guides).toHaveLength(5 * LANGS.length);
+    const guides = BUILT.filter((x) => /^(band-management-app|compare|guides|stage-plot-maker)\//.test(x.rel));
+    expect(guides).toHaveLength(6 * LANGS.length);
     for (const b of guides) {
       const g = graph(b.doc);
       const [art] = ofType(g, 'Article') as Node[];
@@ -298,7 +298,7 @@ describe('every built page', () => {
       expect(art.author).toEqual({ '@id': `${SITE_ORIGIN}/#organization` });
       expect(art.mainEntityOfPage).toEqual({ '@id': `${b.url}#webpage` });
       expect(ofType(g, 'WebPage')[0].mainEntity).toEqual({ '@id': art['@id'] });
-      expect(art.datePublished).toBe(GUIDES_PUBLISHED);
+      expect(art.datePublished).toBe(PUBLISHED[b.rel] ?? GUIDES_PUBLISHED);
       expect(String(art.dateModified)).toMatch(/^\d{4}-\d{2}-\d{2}$/);
       expect(String(art.dateModified) >= GUIDES_PUBLISHED, `${art.dateModified}`).toBe(true);
       const lists = ofType(g, 'ItemList') as (Node & { itemListElement: { name: string; url: string }[] })[];

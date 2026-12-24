@@ -7,6 +7,7 @@ const PADS = {
   compare: [['', '@cal'], ['', '@note'], ['', '@cash'], ['Plans', '$0', 'Pro', '~Bandleader'], ['', '@people'], ['', '@doc'], ['', '@chat'], ['', '@ck']],
   'compare-bandhelper': [['', '@cal'], ['Quote', 'Sent'], ['', '@people'], ['Live', 'Valerie', '~My Girl', '~Sir Duke'], ['', '@mic'], ['Tempo', '104'], ['', '@cash'], ['', '@ck']],
   'split-band-pay': [['Leo', '$396'], ['Sara', '$396'], ['Nico', '$396'], ['After the show', 'Leo paid', 'Sara paid', 'Nico paid', '~Tom', '~Lena'], ['Tom', '$396'], ['Lena', '$396'], ['', '@cash'], ['PAID', '3']],
+  'stage-plot-maker': [['Drums', '4 ch'], ['Bass', 'DI'], ['Keys', 'L/R'], ['Input list', 'Kick', 'Snare', 'OH L', '~OH R', '~Bass'], ['Lead vox', 'Beta 58'], ['Wedge', '1'], ['Stage', '24 ft'], ['', '@mic']],
   'songs-in-a-setlist': [['1 hour', '12'], ['Length', '3:35'], ['Tempo', '104'], ['Second set', 'September', 'Superstition', 'Valerie', '~My Girl', '~Sir Duke'], ['Key', 'Eb'], ['90 minutes', '18'], ['', '@mic'], ['', '@note']],
 };
 

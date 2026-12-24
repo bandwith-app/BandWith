@@ -10,7 +10,7 @@ import { storageSet } from '../core/storage';
 import { INAPP_CLOSED_KEY } from '../core/inApp';
 
 /** Copies text with the Clipboard API, or the older way where a web view refuses it. */
-async function copyText(text: string): Promise<boolean> {
+export async function copyText(text: string): Promise<boolean> {
   try {
     await navigator.clipboard.writeText(text);
     return true;

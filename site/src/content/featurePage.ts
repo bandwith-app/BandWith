@@ -44,6 +44,7 @@ const lines = (h: { lines: string[] }) => h.lines.map(esc).join('<br>');
 const READ: Record<string, [href: string, name: string]> = {
   money: ['/guides/split-band-pay/', 'How to split band pay'], songs: ['/guides/how-many-songs-in-a-setlist/', 'How many songs in a setlist'],
   'calendar-gigs': ['/band-management-app/', 'What a band management app does'], 'quotes-contracts': ['/compare/', 'Ten band apps compared'],
+  'stage-plot-rider': ['/stage-plot-maker/', 'Free stage plot maker'],
 };
 
 export const FEATURE_ORDER = MENU.flatMap((g) => g.slugs);
