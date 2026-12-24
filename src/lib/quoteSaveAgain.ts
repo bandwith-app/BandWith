@@ -38,8 +38,10 @@ export class QuoteChangedSince extends Error {
     super('Quote changed since it was saved');
   }
 }
-/** The phone's clock and the server's are never quite the same. */
-const CLOCKS_APART_MS = 2 * 60_000;
+/** Making a quote is more than one write (its musicians, its date): changes this soon after are its own. */
+const BEING_MADE_MS = 2 * 60_000;
+/** What this device wrote last on a quote, as the server dated it: its own changes are not somebody else's. */
+const ownChange = new Map<string, string | null | undefined>();
 
 export async function finishEarlierQuoteSave(quoteId: string, q: Partial<AppQuote>, bandId: string): Promise<SavedBefore> {
   const { data, error } = await supabase.from('quotes').select('*, musicians:quote_musicians(*)').eq('id', quoteId).maybeSingle();
@@ -48,14 +50,15 @@ export async function finishEarlierQuoteSave(quoteId: string, q: Partial<AppQuot
   const row = data as Quote & { musicians?: QuoteMusician[] };
   const linked = row.converted_to_event_id ?? null;
   // Sent, answered or edited since (from the Quotes list, another phone, another admin).
-  const lastTry = q.saveTriedAt ? Date.parse(q.saveTriedAt) : NaN;
-  const changed = row.updated_at ? Date.parse(row.updated_at) : NaN;
-  if (row.status !== 'draft' || changed - lastTry > CLOCKS_APART_MS) return { quote: null, error: new QuoteChangedSince(row.quote_number) };
+  // Only the server's times are compared: the device's clock may be minutes off.
+  const edited = Date.parse(row.updated_at ?? '') - Date.parse(row.created_at ?? '') > BEING_MADE_MS && ownChange.get(quoteId) !== row.updated_at;
+  if (row.status !== 'draft' || edited) return { quote: null, error: new QuoteChangedSince(row.quote_number) };
 
   const before = dbQuoteToAppQuote(row);
   // Its musicians go in after the quote itself: with the answer lost they may be missing.
   const saved = await saveQuoteWithLineup(quoteId, quoteUpdateRecord(q, bandId, before), changedQuoteLineup(q.musicians, before.musicians));
   if (saved.error || !saved.data) return { quote: null, error: saved.error ?? new Error('Quote not saved') };
+  ownChange.set(quoteId, saved.data.updated_at);
   if (saved.lineupError) return { quote: null, error: saved.lineupError };
 
   // Written for a gig that was there already: that gig is not the quote's to change.

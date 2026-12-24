@@ -545,7 +545,7 @@ export interface MyDeputyGigs {
 const EMPTY_DEPUTY_GIGS: MyDeputyGigs = { bands: [], gigs: [] };
 
 /** The caller's deputy gigs across bands (from 30 days ago on). With no signal the ones read last on this device, with `savedAt`. */
-export const listMyDeputyGigs = () => keptRead('sub-gigs', null, readMyDeputyGigs);
+export const listMyDeputyGigs = (shown?: () => boolean) => keptRead('sub-gigs', null, readMyDeputyGigs, shown);
 
 async function readMyDeputyGigs() {
   const { data, error } = await supabase.rpc('bw_my_deputy_gigs');

@@ -623,6 +623,9 @@ export const syncCachedRoles = async (userId: string, roles: BandRoles): Promise
     Object.keys(previous).length === Object.keys(roles).length &&
     Object.keys(roles).every((band) => previous[band] === roles[band]);
   if (previous && !changed) {
+    // A band left (or left by it): what pages kept of it goes (keptCopy.ts). A gig's or a chat's copy doesn't say
+    // whose band it is, so all of them do: the next read keeps them again.
+    if (Object.keys(previous).some((band) => !(band in roles))) await removeOfflineItemsWhere((k) => k.startsWith(`bw:${userId}:`) && k.includes(':kept:'));
     if (!sameRecord) await setOfflineItem(key, roles);
     return false;
   }

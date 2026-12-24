@@ -58,6 +58,8 @@ export async function keptRead<R extends Answer>(
   name: string,
   bandId: string | null | undefined,
   read: () => Promise<R>,
+  /** The page shows a real answer already (with what was done on it since): a copy would only take it back, so the failure is told instead. */
+  shown?: () => boolean,
 ): Promise<R & { savedAt?: number }> {
   const key = keyOf(name, bandId);
   const epoch = accountEpoch();
@@ -66,7 +68,7 @@ export async function keptRead<R extends Answer>(
   try {
     res = await read();
   } catch (error) {
-    if (!key || !readUnanswered(error)) throw error;
+    if (!key || shown?.() || !readUnanswered(error)) throw error;
     const copy = await readCopy<R['data']>(name, bandId);
     if (!copy || epoch !== accountEpoch()) throw error;
     return { data: copy.value, error: null, savedAt: copy.savedAt } as unknown as R & { savedAt: number };
@@ -84,7 +86,7 @@ export async function keptRead<R extends Answer>(
     void dropCopy(name, bandId);
     return res;
   }
-  if (!readUnanswered(res.error)) return res;
+  if (shown?.() || !readUnanswered(res.error)) return res;
   const copy = await readCopy<R['data']>(name, bandId);
   if (!copy || epoch !== accountEpoch()) return res;
   return { ...res, data: copy.value, error: null, savedAt: copy.savedAt };

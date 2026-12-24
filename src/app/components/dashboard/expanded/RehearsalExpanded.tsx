@@ -11,7 +11,7 @@ import {
 import { Card, IconButton, Tag } from '@/app/components/bw/Screen';
 import { PillButton } from '@/app/components/bw/Form';
 import { DotText, EventMark, Metric } from '@/app/components/bw';
-import { LoadFailed } from '@/app/components/bw/LoadFailed';
+import { LoadFailed, SavedCopyLine } from '@/app/components/bw/LoadFailed';
 import { cn } from '@/app/components/ui/utils';
 import { DotCheckbox } from '@/app/components/ui/DotCheckbox';
 import { ExpandedCardWrapper, ExpandedTopBar } from './ExpandedCardWrapper';
@@ -87,7 +87,7 @@ export const RehearsalExpanded: React.FC<RehearsalExpandedProps> = ({
   };
 
   // Real data of the rehearsal shown: its saved tasks and setlist.
-  const { tasks, toggle: toggleTask, error: tasksError } = useEventTasks(currentRehearsal?.eventId);
+  const { tasks, toggle: toggleTask, error: tasksError, savedAt: tasksSavedAt } = useEventTasks(currentRehearsal?.eventId);
   // Dec 20 feedback 232: a setlist that couldn't be read says so, never "No setlist yet".
   const { songs: setlist, failed: setlistFailed, loading: setlistLoading, retry: retrySetlist } = useRehearsalSetlist(currentRehearsal?.setlistId);
 
@@ -365,6 +365,7 @@ export const RehearsalExpanded: React.FC<RehearsalExpandedProps> = ({
               className="flex flex-col gap-4"
             >
               <span className="bw-label-sm text-muted-foreground">{t('{count} pending', { count: pendingTasks })}</span>
+              <SavedCopyLine savedAt={tasksSavedAt} />
               {tasksError && <p role="alert" className="bw-body-sm text-destructive">{tasksError}</p>}
               {tasks.length === 0 ? (
                 <Card className="items-center text-center py-8">

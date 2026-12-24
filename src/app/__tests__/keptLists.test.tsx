@@ -1,0 +1,84 @@
+// @vitest-environment jsdom
+/** Offline study, Dec 24: the band's people, gear, to-do lists and documents could not be opened with no signal. */
+import React from 'react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { db, keptStore } from '@/lib/offline/__tests__/keptStore';
+
+vi.mock('@/lib/offline/storage', async () => (await import('@/lib/offline/__tests__/keptStore')).storageMock());
+vi.mock('@/lib/supabase', async () => (await import('@/lib/offline/__tests__/keptStore')).supabaseMock());
+const band = vi.hoisted(() => ({ id: 'b1', name: 'Hudson Line', user_role: 'admin', members: [] }));
+vi.mock('@/lib/BandContext', () => ({
+  useBand: () => ({ selectedBand: band, bands: [band], loading: false, error: null, isAdmin: true, refreshBands: async () => {}, refreshMembers: () => {} }),
+  useOptionalBand: () => ({ selectedBand: band, bands: [band], isAdmin: true }),
+}));
+vi.mock('@/lib/AuthContext', () => ({ useAuth: () => ({ isAuthenticated: true, user: { id: 'me' }, profile: { id: 'me' } }), useOptionalAuth: () => ({ user: { id: 'me' } }) }));
+vi.mock('@/app/components/academy/AcademyHelpButton', () => ({ AcademyHelpButton: () => null }));
+vi.mock('@/app/components/money/MyMoneySheet', () => ({ MyMoneySheet: () => null }));
+vi.mock('@/app/components/band/PendingInvitesSection', () => ({ PendingInvitesSection: () => null }));
+globalThis.ResizeObserver = class { observe() {} unobserve() {} disconnect() {} } as unknown as typeof ResizeObserver;
+
+import { BandMembersView } from '@/app/views/BandMembersView';
+import { InventoryView } from '@/app/views/InventoryView';
+import { TaskTemplatesView } from '@/app/views/TaskTemplatesView';
+import { ContractsView } from '@/app/views/ContractsView';
+import { NewChatModal } from '@/app/components/chat/NewChatModal';
+import { __resetDeviceAccount, setDeviceAccount } from '@/lib/deviceAccount';
+
+const settle = () => act(async () => { await new Promise((r) => setTimeout(r, 60)); });
+beforeEach(() => {
+  localStorage.clear();
+  keptStore.clear();
+  setDeviceAccount('me');
+  db.online = true;
+  db.rpc = {};
+  db.tables = {
+    band_members: [{ id: 'm2', user_id: 'u2', band_id: 'b1', role: 'member', is_active: true, instrument: 'Bass', profile: { id: 'u2', full_name: 'Marta Reyes', email: 'marta@example.com', phone: '(201) 555-0142' } }],
+    inventory: [{ id: 'i1', band_id: 'b1', name: 'PA speakers', category: 'pa', quantity: 2, status: 'ready' }],
+    task_templates: [{ id: 't1', band_id: 'b1', name: 'Wedding prep', tasks: [], created_at: '2026-12-01T12:00:00Z' }],
+    contracts: [{ id: 'c1', band_id: 'b1', title: 'Pier Night contract', client_name: 'Emma Parker', status: 'draft', content: 'Terms', created_at: '2026-12-01T12:00:00Z', updated_at: '2026-12-01T12:00:00Z' }],
+  };
+});
+afterEach(() => { cleanup(); __resetDeviceAccount(); });
+
+const pages: [string, () => React.ReactElement, RegExp, RegExp][] = [
+  ['the people in the band', () => <BandMembersView onClose={() => {}} />, /Marta Reyes/, /No members yet/],
+  ['the gear', () => <InventoryView onBack={() => {}} bandId="b1" />, /PA speakers/, /No gear yet/],
+  ['the to-do lists', () => <TaskTemplatesView onBack={() => {}} bandId="b1" />, /Wedding prep/, /No to-do lists yet/],
+  ['the documents', () => <ContractsView onBack={() => {}} bandId="b1" />, /Pier Night contract|Emma Parker/, /No documents yet/],
+];
+
+describe.each(pages)('%s with no signal', (_name, page, there, empty) => {
+  it('as read last on this device, with when; read again when the signal is back', async () => {
+    const first = render(page());
+    expect((await screen.findAllByText(there)).length).toBeGreaterThan(0);
+    await settle();
+    expect(screen.queryAllByText(/^Saved copy from/)).toEqual([]);
+    first.unmount();
+    db.online = false;
+    render(page());
+    expect((await screen.findAllByText(there)).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/^Saved copy from/).length).toBeGreaterThan(0);
+    db.online = true;
+    await act(async () => { window.dispatchEvent(new Event('online')); });
+    await waitFor(() => expect(screen.queryAllByText(/^Saved copy from/)).toEqual([]));
+  });
+
+  it('never read here: not told as empty', async () => {
+    db.online = false;
+    render(page());
+    await settle();
+    expect(screen.queryByText(empty)).toBeNull();
+  });
+});
+
+it('a new chat with no signal: never "No one else is in your bands yet"', async () => {
+  db.online = false;
+  render(<NewChatModal onClose={() => {}} onChatCreated={() => {}} />);
+  await settle();
+  fireEvent.click(screen.getAllByRole('tab')[0]);
+  await settle();
+  expect(screen.queryByText('No one else is in your bands yet.')).toBeNull();
+  expect(screen.queryByText('NO BANDS FOUND')).toBeNull();
+  expect(screen.getByRole('button', { name: /Try again/ })).toBeTruthy();
+});

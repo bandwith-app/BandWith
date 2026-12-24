@@ -1,4 +1,6 @@
-import React, { useState, useEffect, useMemo, useCallback, useId } from 'react';
+import { keptRead } from '@/lib/offline/keptCopy';
+import { useBackOnline } from '@/app/hooks/useBackOnline';
+import React, { useState, useEffect, useMemo, useCallback, useId, useRef } from 'react';
 import { useSystemBack } from '@/lib/backStack';
 import { AnchoredMenu } from '@/app/components/bw/AnchoredMenu';
 import { Capacitor } from '@capacitor/core';
@@ -110,7 +112,7 @@ import { bandWithFooter } from '@/lib/planText';
 import { notePlanUse } from '@/lib/planNudge';
 import { useOptionalAuth } from '@/lib/AuthContext';
 import { useLeaveGuard } from '@/app/components/bw/LeaveGuard';
-import { LoadFailed } from '@/app/components/bw/LoadFailed';
+import { LoadFailed, SavedCopyLine } from '@/app/components/bw/LoadFailed';
 import { SaveStatus } from '@/app/components/bw/SaveStatus';
 import { isRefusal, useSaveAction } from '@/lib/saveAction';
 import { clearFormDraft, formDraftKey, keepFormDraft, listFormDraftKeys, moveFormDraft, readFormDraft, useFormDraft, writeFormDraft } from '@/lib/formDraft';
@@ -1060,18 +1062,26 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
   useSystemBack(!!picking && !showCreateModal, () => setPicking(null));
   useSystemBack(showCreateModal, () => formGuard.leave(closeForm));
 
+  /** The documents on screen are the copy kept on this device, from then (no signal). */
+  const [savedAt, setSavedAt] = useState<number | null>(null);
+  const freshFor = useRef<string | null>(null);
   const loadContracts = useCallback(async () => {
     setLoading(true);
     setLoadError(null);
-    const { data, error } = await listContracts(bandId);
+    const { data, error, savedAt: at } = await keptRead('contracts', bandId, () => listContracts(bandId), () => freshFor.current === bandId);
     if (error) setLoadError(error.message);
-    else setContracts(data || []);
+    else {
+      if (!at) freshFor.current = bandId;
+      setSavedAt(at ?? null);
+      setContracts(data || []);
+    }
     setLoading(false);
   }, [bandId]);
 
   useEffect(() => {
     loadContracts();
   }, [loadContracts]);
+  useBackOnline(loadContracts, savedAt !== null || !!loadError);
 
   // #169: opened from a gig with its contract: that contract opens, not the bare list.
   const focusedFor = React.useRef<string | null>(null);
@@ -1770,6 +1780,7 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
         )}
 
         {/* Documents */}
+        <SavedCopyLine savedAt={savedAt} />
         {loading ? (
           <div role="status" aria-label={t('Loading…')} className="flex items-center justify-center py-20">
             <Loader2 className="w-8 h-8 animate-spin motion-reduce:animate-none text-muted-foreground" aria-hidden />

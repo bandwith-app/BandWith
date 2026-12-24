@@ -199,7 +199,7 @@ describe('a quote keeps its id from one Save to the next', () => {
     first.unmount();
     await openNew(onCreate);
     await save();
-    expect(sent(onCreate, 2)).toMatchObject({ saveId: sent(onCreate, 0).saveId, saveAgain: true, saveTriedAt: expect.any(String) });
+    expect(sent(onCreate, 2)).toMatchObject({ saveId: sent(onCreate, 0).saveId, saveAgain: true });
   });
 
   // Review of part 1: the saved quote's draft came back while the editor was closing, and saving it made a second quote.

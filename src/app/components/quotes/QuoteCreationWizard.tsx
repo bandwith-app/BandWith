@@ -509,10 +509,10 @@ interface QuoteWizardDraft {
   /** The id it is saved with: the same after the app was closed, so a save whose answer was lost is found. */
   saveAs?: SaveAs;
 }
-/** `triedAt`: when a save with this id was last sent. */
+/** `tried`: a save with this id was sent. */
 interface SaveAs {
   id: string;
-  triedAt?: string;
+  tried?: boolean;
 }
 
 /**
@@ -2499,9 +2499,8 @@ const QuoteWizardForm: React.FC<
     if (!quoteData.id) {
       quoteData.saveId = saveAs.id;
       // A draft brought back may have been sent just before the app was closed.
-      quoteData.saveAgain = !!saveAs.triedAt || !!restored?.saveAs;
-      quoteData.saveTriedAt = saveAs.triedAt;
-      saveAs.triedAt = new Date().toISOString();
+      quoteData.saveAgain = !!saveAs.tried || !!restored?.saveAs;
+      saveAs.tried = true;
       deviceDraftRef.current?.store();
     }
     const w = leaveSaveRef.current;

@@ -1,3 +1,6 @@
+import { keptRead } from '@/lib/offline/keptCopy';
+import { SavedCopyLine } from '@/app/components/bw/LoadFailed';
+import { useBackOnline } from '@/app/hooks/useBackOnline';
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useSystemBack } from '@/lib/backStack';
 import { createPortal } from 'react-dom';
@@ -280,13 +283,18 @@ const BandTaskTemplates: React.FC<TaskTemplatesViewProps> = ({ onBack, bandId, o
   }, [formName, formDescription, formCategory, formTasks, typed, resetSave]);
 
   const alive = useAlive();
+  /** The lists on screen are the copy kept on this device, from then (no signal). */
+  const [savedAt, setSavedAt] = useState<number | null>(null);
+  const freshFor = useRef<string | null>(null);
   const loadTemplates = useCallback(async () => {
     setLoading(true);
     setLoadError(null);
-    const { data, error } = await listTemplates(bandId);
+    const { data, error, savedAt: at } = await keptRead('todo-lists', bandId, () => listTemplates(bandId), () => freshFor.current === bandId);
     if (!alive.current) return;
     if (error) setLoadError(error.message);
     else {
+      if (!at) freshFor.current = bandId;
+      setSavedAt(at ?? null);
       // One just removed, its Undo still offered.
       const going = new Set(pendingDeletes().map((d) => d.key));
       setTemplates((data || []).filter((tpl) => !going.has(`todo-list:${tpl.id}`)));
@@ -297,6 +305,7 @@ const BandTaskTemplates: React.FC<TaskTemplatesViewProps> = ({ onBack, bandId, o
   useEffect(() => {
     loadTemplates();
   }, [loadTemplates]);
+  useBackOnline(loadTemplates, savedAt !== null || !!loadError);
 
   const handleAddStarters = async () => {
     if (seeding) return;
@@ -458,6 +467,7 @@ const BandTaskTemplates: React.FC<TaskTemplatesViewProps> = ({ onBack, bandId, o
         {templates.length > 6 && <SearchField value={searchQuery} onChange={setSearchQuery} label={t('Search to-do lists')} placeholder={t('Search to-do lists…')} />}
 
         {listError && <FormError>{listError}</FormError>}
+        <SavedCopyLine savedAt={savedAt} />
 
         {loading ? (
           <div className="flex items-center justify-center py-20">

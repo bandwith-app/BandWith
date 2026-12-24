@@ -1156,10 +1156,14 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     reload: reloadGigRehearsals,
     savedAt: gigRehearsalsSavedAt,
   } = useGigRehearsals(event.eventId, showGigRehearsals);
+  const subsShown = React.useRef(false);
   const loadDeputyRequests = React.useCallback(async () => {
     if (!canSeeSubs || !event.eventId) return;
-    const { data, error, savedAt } = await keptRead(`gig-subs:${event.eventId}`, event.band_id, () => listDeputyRequests(event.eventId!));
-    if (!error) setDeputyRequests(data);
+    const { data, error, savedAt } = await keptRead(`gig-subs:${event.eventId}`, event.band_id, () => listDeputyRequests(event.eventId!), () => subsShown.current);
+    if (!error) {
+      if (!savedAt) subsShown.current = true;
+      setDeputyRequests(data);
+    }
     // The copy on this device is shown; a notification about a sub waits for the real answer.
     setSubsRead(error || savedAt ? 'failed' : true);
   }, [canSeeSubs, event.eventId, event.band_id]);
@@ -1204,6 +1208,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   const riderPending = riderLeftOut && !riderStage.settled;
   const riderHidden = riderFolded || riderPending;
   // Show readiness: the gig's contract (contracts are admin-only).
+  const [contractTurn, setContractTurn] = useState(0);
+  const [contractUnread, setContractUnread] = useState(false);
   const [gigContract, setGigContract] = useState<{ signed: boolean } | null | undefined>(undefined);
   useEffect(() => {
     if (!isAdmin || !hasRiderStage || !event.eventId) {
@@ -1211,13 +1217,17 @@ export const EventDetail: React.FC<EventDetailProps> = ({
       return;
     }
     let cancelled = false;
-    void keptRead(`gig-contract:${event.eventId}`, event.band_id, () => eventContractState(event.eventId!)).then((r) => {
-      if (!cancelled) setGigContract(r.error ? undefined : r.data);
+    // Signed since? A copy can't tell, and "No contract yet" would start a second one: not known, and read again.
+    void eventContractState(event.eventId!).then((r) => {
+      if (cancelled) return;
+      setContractUnread(!!r.error);
+      setGigContract(r.error ? undefined : r.data);
     });
     return () => {
       cancelled = true;
     };
-  }, [isAdmin, hasRiderStage, event.eventId]);
+  }, [isAdmin, hasRiderStage, event.eventId, contractTurn]);
+  useBackOnline(() => setContractTurn((n) => n + 1), contractUnread);
   const lineupFirstNames = useMemo(
     () => [...new Set(activeMembers.map((m) => m.name.split(/\s+/)[0]).filter(Boolean))],
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -2086,7 +2096,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   // A fee that never loaded: no total is told, and the band fund with it.
   const feesNotRead = activeMembers.some((m) => m.feeNotRead);
   // The expenses neither: the band fund would leave them out ("$1,200" with $400 spent).
-  const fundNotRead = feesNotRead || gigExpenses.unread;
+  // An older list of expenses may miss one: no band fund is told from it.
+  const fundNotRead = feesNotRead || gigExpenses.unread || !!gigExpenses.savedAt;
   const payoutTotal = activeMembers.reduce((sum, m) => sum + (Number(m.fee) || 0), 0);
   // Plan F2: the band fund also pays the gig's expenses (admins only), and
   // can go below zero.
@@ -2120,6 +2131,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     ? {
         expenses: gigExpenses.expenses,
         expensesUnread: gigExpenses.unread,
+        expensesSavedAt: gigExpenses.savedAt,
         countedOnce,
         onAddExpense: () => setExpenseOpen(true),
         onDeleteExpense: deleteExpense,

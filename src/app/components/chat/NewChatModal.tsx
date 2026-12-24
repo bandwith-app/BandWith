@@ -1,4 +1,7 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import { LoadFailed } from '@/app/components/bw/LoadFailed';
+import { keptRead } from '@/lib/offline/keptCopy';
+import { useBackOnline } from '@/app/hooks/useBackOnline';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { 
   X, 
@@ -63,13 +66,29 @@ export const NewChatModal: React.FC<NewChatModalProps> = ({ onClose, onChatCreat
   const [selectedBandChat, setSelectedBandChat] = useState<BandWithMembers | null>(null);
   const [selectedEvent, setSelectedEvent] = useState<EventWithBand | null>(null);
 
+  /** Something could not be read, now or before: an empty list is not "nobody". */
+  const [notRead, setNotRead] = useState(false);
+  const alive = useRef(true);
   useEffect(() => {
+    alive.current = true;
+    return () => {
+      alive.current = false;
+    };
+  }, []);
     const loadAllData = async () => {
       setIsLoading(true);
-      
+      setError(null);
+      let missing = false;
+      // With no signal, what this device read last: a chat with somebody can still be picked.
+      const read = async <T,>(name: string, bandId: string | null, ask: () => Promise<{ data: T | null; error: unknown }>): Promise<T | null> => {
+        const res = await keptRead(name, bandId, ask);
+        if (res.error || !res.data) missing = true;
+        return res.data;
+      };
+
       try {
-        const { data: { user } } = await supabase.auth.getUser();
-        const { data: bandsData } = await getBands();
+        const user = (await supabase.auth.getSession()).data.session?.user;
+        const bandsData = await read<BandWithMembers[]>('chat-bands', null, getBands);
         
         if (bandsData) {
           setAllBands(bandsData);
@@ -77,10 +96,10 @@ export const NewChatModal: React.FC<NewChatModalProps> = ({ onClose, onChatCreat
           // Fetch event memberships for the current user to restrict event chats
           let myEventIdSet = new Set<string>();
           if (user?.id) {
-            const { data: myMemberships } = await supabase
-              .from('event_members')
-              .select('event_id, status')
-              .eq('user_id', user.id);
+            const myMemberships = await read<{ event_id: string; status: string }[]>('chat-my-events', null, async () => {
+              const { data, error: failed } = await supabase.from('event_members').select('event_id, status').eq('user_id', user.id);
+              return { data, error: failed };
+            });
             myEventIdSet = new Set(
               (myMemberships || [])
                 .filter((m: any) => m.status !== 'declined')
@@ -89,7 +108,7 @@ export const NewChatModal: React.FC<NewChatModalProps> = ({ onClose, onChatCreat
           }
           
           const membersPromises = bandsData.map(async (band) => {
-            const { data: members } = await getBandMembersForChat(band.id);
+            const members = await read('chat-members', band.id, () => getBandMembersForChat(band.id));
             const isUserAdminInBand = band.user_role === 'admin';
 
             // Members can ONLY text band admins. Admins can text anyone in their band.
@@ -110,7 +129,7 @@ export const NewChatModal: React.FC<NewChatModalProps> = ({ onClose, onChatCreat
           
           const eventsPromises = bandsData.map(async (band) => {
             // Band events only: a personal event has no chat (B-4).
-            const { data: events } = await getEvents(band.id, { includePersonal: false });
+            const events = await read('chat-events', band.id, () => getEvents(band.id, { includePersonal: false }));
             const isUserAdminInBand = band.user_role === 'admin';
 
             // Members can ONLY text in events they're participating in. Admins can access all band events.
@@ -131,14 +150,17 @@ export const NewChatModal: React.FC<NewChatModalProps> = ({ onClose, onChatCreat
         }
       } catch (err) {
         console.error('Error loading data:', err);
-        setError(t('Failed to load data'));
+        missing = true;
       }
-      
+      if (!alive.current) return;
+      setNotRead(missing);
       setIsLoading(false);
     };
-    
-    loadAllData();
+  useEffect(() => {
+    void loadAllData();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, and again below
   }, []);
+  useBackOnline(loadAllData, notRead);
 
   const filteredMembers = useMemo(() => {
     if (!searchQuery) return allMembers;
@@ -403,6 +425,9 @@ export const NewChatModal: React.FC<NewChatModalProps> = ({ onClose, onChatCreat
               <div className="flex items-center justify-center py-16">
                 <Loader2 className="w-6 h-6 text-foreground/50 animate-spin" />
               </div>
+            ) : notRead && (chatType === 'direct' ? allMembers : chatType === 'band' ? allBands : allEvents).length === 0 ? (
+              // Not read, so not "No one else is in your bands yet".
+              <LoadFailed message={t('Couldn’t load your band')} onRetry={() => void loadAllData()} />
             ) : (
               <>
                 {/* DIRECT TAB */}

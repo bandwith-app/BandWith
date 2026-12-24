@@ -1965,6 +1965,9 @@ export const useRehearsalPolls = (bandId: string | null, userId?: string | null,
   // are still loading must not show them on the new band's Home.
   const requestRef = useRef(0);
   const shownBandRef = useRef(bandId);
+  const freshForRef = useRef<string | null>(null);
+  /** The polls are the copy kept on this device, from then (no signal): read again when it is back. */
+  const [savedAt, setSavedAt] = useState<number | null>(null);
   const fetchPolls = useCallback(async () => {
     const request = ++requestRef.current;
     if (!isAuthenticated || !bandId) {
@@ -1980,8 +1983,10 @@ export const useRehearsalPolls = (bandId: string | null, userId?: string | null,
       setError(null);
     }
     setLoading(true);
-    const { data, error: fetchErr } = await keptRead(`polls:${viewerIsAdmin ? 'admin' : 'member'}`, bandId, () => rehearsalPollsService.getRehearsalPolls(bandId, userId, viewerIsAdmin));
+    const { data, error: fetchErr, savedAt: at } = await keptRead(`polls:${viewerIsAdmin ? 'admin' : 'member'}`, bandId, () => rehearsalPollsService.getRehearsalPolls(bandId, userId, viewerIsAdmin), () => freshForRef.current === bandId);
     if (request !== requestRef.current) return;
+    if (data && !at) freshForRef.current = bandId;
+    setSavedAt(at ?? null);
     // A failed refresh keeps the polls already read.
     if (data) setPolls(data);
     setError(fetchErr);
@@ -2003,7 +2008,7 @@ export const useRehearsalPolls = (bandId: string | null, userId?: string | null,
     return unsubscribe;
   }, [isAuthenticated, bandId, fetchPolls]);
 
-  useCatchUpWhen(!!error, fetchPolls);
+  useCatchUpWhen(!!error || savedAt !== null, fetchPolls);
 
-  return { polls, loading, error, refetch: fetchPolls };
+  return { polls, loading, error, savedAt, refetch: fetchPolls };
 };

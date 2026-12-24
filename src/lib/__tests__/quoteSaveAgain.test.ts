@@ -25,7 +25,7 @@ const ID = '22222222-2222-4222-8222-222222222222';
 const GIG = '33333333-3333-4333-8333-333333333333';
 const stored = (over = {}) => ({
   id: ID, band_id: 'b1', quote_number: 'Q-2026-0005', status: 'draft', client_name: 'Emma Parker', event_name: 'Year-End Gala',
-  event_date: '2027-02-14', base_fee: 4700, converted_to_event_id: GIG, updated_at: '2026-12-24T18:46:00Z', musicians: [], ...over,
+  event_date: '2027-02-14', base_fee: 4700, converted_to_event_id: GIG, created_at: '2026-12-24T18:45:50Z', updated_at: '2026-12-24T18:46:00Z', musicians: [], ...over,
 });
 const typed = (over = {}) => ({
   clientName: 'Emma Parker', eventName: 'Year-End Gala', eventDate: '2027-02-14', baseFee: 4700, total: 4700,
@@ -86,11 +86,19 @@ describe('Save again after an answer that was lost', () => {
   });
 
   it('edited from the Quotes list after the save that got no answer: an old draft does not replace it', async () => {
-    const r = await finishEarlierQuoteSave(ID, typed({ saveTriedAt: '2026-12-24T18:30:00Z' }), 'b1');
+    db.row = stored({ created_at: '2026-12-24T18:30:00Z', updated_at: '2026-12-24T18:51:00Z' });
+    const r = await finishEarlierQuoteSave(ID, typed(), 'b1');
     expect(r.error).toBeInstanceOf(QuoteChangedSince);
     expect(svc.save).not.toHaveBeenCalled();
-    // The save itself, seen by a phone whose clock is half a minute behind: it is that save, not an edit.
-    expect((await finishEarlierQuoteSave(ID, typed({ saveTriedAt: '2026-12-24T18:45:25Z' }), 'b1')).quote).toBeTruthy();
+  });
+
+  it('its musicians did not make it: this device\'s own change is not taken for somebody else\'s', async () => {
+    const id = '55555555-5555-4555-8555-555555555555';
+    db.row = stored({ id, created_at: '2026-12-24T18:46:00Z' });
+    svc.save.mockResolvedValueOnce({ data: stored({ id, updated_at: '2026-12-24T19:10:00Z' }), lineupError: new Error('no answer'), error: null });
+    expect((await finishEarlierQuoteSave(id, typed(), 'b1')).error).toBeTruthy();
+    db.row = stored({ id, created_at: '2026-12-24T18:46:00Z', updated_at: '2026-12-24T19:10:00Z' });
+    expect((await finishEarlierQuoteSave(id, typed(), 'b1')).quote).toBeTruthy();
   });
 
   it('its gig was confirmed by hand: that gig is its date', async () => {

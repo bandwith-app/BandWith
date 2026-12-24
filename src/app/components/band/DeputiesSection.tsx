@@ -74,11 +74,13 @@ export const DeputiesSection: React.FC<{
   /** The list is the copy kept on this device, from then (no signal); or it was never read: not "No subs yet". */
   const [savedAt, setSavedAt] = React.useState<number | null>(null);
   const [notRead, setNotRead] = React.useState(false);
+  const freshFor = React.useRef<string | null>(null);
   const load = React.useCallback(async () => {
-    const { data, error: e, savedAt: at } = await keptRead('subs', bandId, () => listDeputies(bandId));
+    const { data, error: e, savedAt: at } = await keptRead('subs', bandId, () => listDeputies(bandId), () => freshFor.current === bandId);
     setNotRead(!!e && !deputiesUnavailable(e));
     if (deputiesUnavailable(e)) setUnavailable(true);
     else if (!e) {
+      if (!at) freshFor.current = bandId;
       setSavedAt(at ?? null);
       setDeputies(data);
       onCount?.(data.length);

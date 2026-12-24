@@ -1,3 +1,4 @@
+import { keepCopy, readCopy } from '@/lib/offline/keptCopy';
 import { SavedCopyLine } from '@/app/components/bw/LoadFailed';
 import { useBackOnline } from '@/app/hooks/useBackOnline';
 import React from 'react';
@@ -33,15 +34,17 @@ export function useMyDeputyGigs(enabled = true) {
   const [error, setError] = React.useState(false);
   /** The gigs are the copy kept on this device, from then (no signal). */
   const [savedAt, setSavedAt] = React.useState<number | null>(null);
+  const fresh = React.useRef(false);
   const load = React.useCallback(async () => {
-    const { data: d, error: e, savedAt: at } = await listMyDeputyGigs();
+    const { data: d, error: e, savedAt: at } = await listMyDeputyGigs(() => fresh.current);
     if (e) setError(true);
     else {
+      if (!at) fresh.current = true;
       setSavedAt(at ?? null);
       setError(false);
       setData(d);
     }
-    return !e;
+    return !e && !at;
   }, []);
   React.useEffect(() => {
     if (!enabled) return;
@@ -60,6 +63,8 @@ export function useMyDeputyGigs(enabled = true) {
   useBackOnline(load, enabled && (savedAt !== null || error));
   const update = React.useCallback((g: DeputyGig) => {
     setData((d) => (d ? { ...d, gigs: d.gigs.map((x) => (x.id === g.id ? g : x)) } : d));
+    // The answer is in the copy too: opened again with no signal, the gig isn't asked about once more.
+    void readCopy<MyDeputyGigs>('sub-gigs', null).then((c) => c && keepCopy('sub-gigs', null, { ...c.value, gigs: c.value.gigs.map((x) => (x.id === g.id ? g : x)) }));
   }, []);
   return { data, error, savedAt, reload: load, update };
 }
@@ -80,7 +85,7 @@ export const DeputyGigsScreen: React.FC<{
   const { data, error, savedAt, reload, update } = useMyDeputyGigs(true);
 
   // The request a notification is about: its card is lit (spot('request')).
-  useSpotRead('request', !!data && !error, reload);
+  useSpotRead('request', !!data && !error && !savedAt, reload);
   // Gone: one line. Inside the app its toast says it.
   const [gone, setGone] = React.useState<string | null>(null);
   React.useEffect(() => {

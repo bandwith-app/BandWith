@@ -80,6 +80,12 @@ describe('keptRead', () => {
     expect((await readCopy('subs', 'b1'))?.value).toEqual(['Marta', 'Luis']);
   });
 
+  it('a real answer is on the page already: the copy never takes back what was done on it', async () => {
+    await keptRead('subs', 'b1', ok(['Marta']));
+    await settle();
+    expect(await keptRead('subs', 'b1', failed(NO_SIGNAL), () => true)).toEqual({ data: null, error: NO_SIGNAL });
+  });
+
   it('signed out: nothing is kept', async () => {
     setDeviceAccount(null);
     await keepCopy('subs', 'b1', ['Marta']);

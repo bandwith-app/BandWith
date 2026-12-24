@@ -242,6 +242,9 @@ export function useEventStage({ eventId, bandId, eventTitle, eventDate, venueNam
   useBackOnline(reload, !!eventId && !disabled && (fromDevice !== null || unread));
   /** The event read at least once: a later read that fails leaves what is on the page. */
   const readFor = useRef<string | null>(null);
+  /** The gig whose stage, and rider, the server has given here: a copy never takes their place. */
+  const stageFor = useRef<string | null>(null);
+  const riderFor = useRef<string | null>(null);
 
   useEffect(() => {
     if (!eventId || !bandId || disabled) {
@@ -256,10 +259,12 @@ export function useEventStage({ eventId, bandId, eventTitle, eventDate, venueNam
     setLoading(true);
     (async () => {
       const [s, r] = await Promise.all([
-        keptRead(`stage:${eventId}`, bandId, () => getEventStage(eventId)),
-        keptRead(`rider:${eventId}`, bandId, () => getEventRider(eventId)),
+        keptRead(`stage:${eventId}`, bandId, () => getEventStage(eventId), () => stageFor.current === eventId),
+        keptRead(`rider:${eventId}`, bandId, () => getEventRider(eventId), () => riderFor.current === eventId),
       ]);
       if (cancelled) return;
+      if (!s.error && !s.savedAt) stageFor.current = eventId;
+      if (!r.error && !r.savedAt) riderFor.current = eventId;
       setFromDevice(s.savedAt || r.savedAt ? Math.min(s.savedAt ?? Infinity, r.savedAt ?? Infinity) : null);
       setUnread(!!s.error || !!r.error);
       const again = readFor.current === eventId;

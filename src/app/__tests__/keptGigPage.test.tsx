@@ -6,27 +6,10 @@
 import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, render, renderHook, screen, waitFor } from '@testing-library/react';
-import { keptStore } from '@/lib/offline/__tests__/keptStore';
+import { db, keptStore } from '@/lib/offline/__tests__/keptStore';
 
-const db = vi.hoisted(() => ({ online: true, tables: {} as Record<string, unknown>, rpc: {} as Record<string, unknown> }));
 vi.mock('@/lib/offline/storage', async () => (await import('@/lib/offline/__tests__/keptStore')).storageMock());
-vi.mock('@/lib/supabase', () => {
-  const answer = (data: unknown) => (db.online ? { data: structuredClone(data ?? []), error: null } : { data: null, error: { message: 'TypeError: Failed to fetch', code: '' } });
-  const from = (table: string) => {
-    let one = false;
-    const chain: any = new Proxy(function () {}, {
-      get: (_t, prop) => {
-        if (prop === 'then') return (res: (v: unknown) => void) => res(answer(one ? ((db.tables[table] as unknown[]) ?? [])[0] ?? null : db.tables[table]));
-        if (prop === 'maybeSingle' || prop === 'single') one = true;
-        return chain;
-      },
-      apply: () => chain,
-    });
-    return chain;
-  };
-  const supabase = { from, rpc: async (name: string) => answer(db.rpc[name]), channel: () => ({ on() { return this; }, subscribe() { return this; } }), removeChannel: () => {}, auth: { onAuthStateChange: (cb: (e: string, s: unknown) => void) => { cb('INITIAL_SESSION', { user: { id: 'me' } }); return { data: { subscription: { unsubscribe: () => {} } } }; }, getSession: async () => ({ data: { session: { user: { id: 'me' } } } }), getUser: async () => ({ data: { user: { id: 'me' } } }) } };
-  return { supabase, isDemoMode: false, getSafeUser: async () => ({ data: { user: { id: 'me' } } }) };
-});
+vi.mock('@/lib/supabase', async () => (await import('@/lib/offline/__tests__/keptStore')).supabaseMock());
 vi.mock('@/lib/services/payouts', async (o) => ({
   ...(await o<object>()),
   getEventMemberPayouts: vi.fn(async () => (db.online ? { data: [], error: null, detailsSupported: true, receiptsSupported: true } : { data: [], error: new Error('TypeError: Failed to fetch') })),
@@ -37,7 +20,7 @@ import { useEventMembers } from '@/app/components/event/useEventMembers';
 import { useGigRehearsals } from '@/lib/services/rehearsalSubs';
 import { useEventTasks } from '@/lib/services/eventTasks';
 import { useGigExpenses } from '@/app/hooks/useGigExpenses';
-import { DeputyGigsScreen } from '@/app/components/deputy/DeputyGigsScreen';
+import { DeputyGigsScreen, useMyDeputyGigs } from '@/app/components/deputy/DeputyGigsScreen';
 import { DeputiesSection } from '@/app/components/band/DeputiesSection';
 import { __resetDeviceAccount, setDeviceAccount } from '@/lib/deviceAccount';
 
@@ -144,5 +127,23 @@ describe('subs with no signal', () => {
     render(<DeputyGigsScreen onClose={() => {}} />);
     expect((await screen.findAllByText(/Pier Night/)).length).toBeGreaterThan(0);
     expect(screen.getByText(/^Saved copy from/)).toBeTruthy();
+  });
+
+  it('an answer just given stays, now and when opened again with no signal', async () => {
+    const gig = { id: 'r1', token: 't', band_name: 'Hudson Line', event_title: 'Pier Night', event_date: '2099-01-10', status: 'pending', changes: [], closed: false };
+    db.rpc.bw_my_deputy_gigs = { bands: [], gigs: [gig] };
+    const { result, unmount } = renderHook(() => useMyDeputyGigs());
+    await waitFor(() => expect(result.current.data?.gigs[0].status).toBe('pending'));
+    await settle();
+    act(() => result.current.update({ ...gig, status: 'accepted' } as never));
+    signal(false);
+    let read = true;
+    await act(async () => { read = await result.current.reload(); });
+    expect(read).toBe(false);
+    expect(result.current.data?.gigs[0].status).toBe('accepted');
+    unmount();
+    const again = renderHook(() => useMyDeputyGigs());
+    await waitFor(() => expect(again.result.current.data?.gigs[0].status).toBe('accepted'));
+    expect(again.result.current.savedAt).toBeGreaterThan(0);
   });
 });

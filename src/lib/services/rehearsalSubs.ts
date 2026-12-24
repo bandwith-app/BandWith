@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { supabase } from '../supabase';
 import { todayLocal } from '../dates';
 import { accountEpoch } from '../deviceAccount';
@@ -177,6 +177,7 @@ export function useGigRehearsals(gigId: string | null | undefined, enabled = tru
   const [tick, setTick] = useState(0);
   const reload = useCallback(() => setTick((n) => n + 1), []);
   const [savedAt, setSavedAt] = useState<number | null>(null);
+  const freshFor = useRef<string | null>(null);
   useBackOnline(reload, savedAt !== null || error);
   useEffect(() => {
     if (!gigId || !enabled) {
@@ -185,9 +186,10 @@ export function useGigRehearsals(gigId: string | null | undefined, enabled = tru
     }
     let live = true;
     setLoading(true);
-    keptRead(`rehearsals:${gigId}`, null, () => listGigRehearsals(gigId))
+    keptRead(`rehearsals:${gigId}`, null, () => listGigRehearsals(gigId), () => freshFor.current === gigId)
       .then(({ data, error: e, savedAt: at }) => {
         if (!live) return;
+        if (!e && !at) freshFor.current = gigId;
         setSavedAt(at ?? null);
         setError(!!e);
         if (!e) setRehearsals(data);

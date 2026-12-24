@@ -83,6 +83,8 @@ export const FeePayoutsContent: React.FC<{
   savedAt?: number | null;
   /** The expenses were never read: said, and no band fund is told without them. */
   expensesUnread?: boolean;
+  /** The expenses are the copy kept on this device, from then (no signal): one may be missing. */
+  expensesSavedAt?: number | null;
   /** Admins, a gig whose quote the client accepted (F1): the agreed amount. */
   agreed?: AgreedAmount | null;
   /** The gig amount as a number, compared with `agreed`. */
@@ -133,6 +135,7 @@ export const FeePayoutsContent: React.FC<{
   error,
   savedAt,
   expensesUnread = false,
+  expensesSavedAt = null,
   agreed,
   feeAmount,
   feeNote,
@@ -465,6 +468,7 @@ export const FeePayoutsContent: React.FC<{
             </div>
             );
           })}
+          <SavedCopyLine savedAt={expensesSavedAt} />
           {expensesUnread && <p className="bw-body-sm text-muted-foreground">{t('Couldn’t load the expenses. They show up when you’re back online.')}</p>}
           {expenseError && (
             <p role="alert" className="bw-body-sm text-destructive">
@@ -484,7 +488,7 @@ export const FeePayoutsContent: React.FC<{
         </div>
       )}
 
-      {isAdmin && (members.length > 0 || expenses.length > 0 || subs.length > 0) && bandFund !== 0 && !someNotRead && !expensesUnread && (
+      {isAdmin && (members.length > 0 || expenses.length > 0 || subs.length > 0) && bandFund !== 0 && !someNotRead && !expensesUnread && !expensesSavedAt && (
         <div
           className={cn(
             'flex items-center justify-between gap-3 rounded-full border-[1.5px] pl-4 pr-4 py-2 min-h-12',
