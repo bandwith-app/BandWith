@@ -154,6 +154,15 @@ describe('the form of a score whose chords are not on its top part', () => {
     expect([0, 1, 2].map((b) => at(0, b))).toEqual([0, 1, 2]);
     expect(form.charted).toEqual({ bars: [3], measures: [0, 1, 2] });
   });
+  it('keeps what is written on the first of two dropped bars in a row', () => {
+    const x = two([attrs() + note('C'), note('D'), note('E'), note('F')], [note('C'), note('D'), note('E'), note('F')])
+      .replace(/<measure number="2">/, `<measure number="X1" implicit="yes">${letter('B')}<barline location="left"><repeat direction="forward"/></barline>`)
+      .replace(/<measure number="3">/, '<measure number="X2" implicit="yes">');
+    const { chart, measures } = musicXmlForm(x);
+    expect(measures).toEqual([0, 3]);
+    expect(chart.sections.map((s) => s.label)).toEqual([null, 'B']);
+    expect(chart.sections[1].bars[0].repeatStart).toBe(true);
+  });
   it('leaves the chord chart as it was: words written twice stay', () => {
     const say = '<direction><direction-type><words>Swing</words></direction-type></direction>';
     expect(parseMusicXml(two([note('C')], [attrs() + say + say + chord('C') + note('C')])).sections[0].bars[0].text).toBe('Swing Swing');

@@ -253,7 +253,7 @@ function scoreChart(score: XmlElement, fileName?: string, measures?: number[], a
   let lastTime: string | undefined;
   const others = !asChart ? parts.filter((p) => p !== part).map((p) => ({ p, bars: p.children.filter((c) => c.nodeName === 'measure') })) : [];
   /** Written on a pickup bar, which is no bar of the form: it goes to the next one. */
-  let carried: { bar: Partial<ChartBar>; mark: string | null } | null = null;
+  let carried = null as { bar: Partial<ChartBar>; mark: string | null } | null;
 
   for (const [index, m] of part.children.filter((c) => c.nodeName === 'measure').entries()) {
     const bar: ChartBar = { chords: [] };
@@ -341,7 +341,7 @@ function scoreChart(score: XmlElement, fileName?: string, measures?: number[], a
         if (last && repeatEnd) last.repeatEnd = true;
         if (last && final) last.final = true;
         if (last && fermata) last.fermata = true;
-        carried = { bar: next, mark };
+        carried = { bar: { ...carried?.bar, ...next }, mark: mark ?? carried?.mark ?? null };
       }
       continue;
     }
