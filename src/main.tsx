@@ -1,3 +1,5 @@
+// First: takes a setlist from the website off the address before anything reads it.
+import "./lib/siteSetlistCapture";
 import { createRoot } from "react-dom/client";
 import { MotionConfig } from "motion/react";
 import { Capacitor } from "@capacitor/core";

@@ -31,7 +31,7 @@ export const CompletionScreen: React.FC<CompletionScreenProps> = ({
   error = null,
 }) => {
   const t = useT();
-  const { bandData, bandId, invites, sentInvites, songs, savedSongIds = [], failedSongIds = [], failedInvites = [], profileData, path, inviteNow, retryUnsaved } = useOnboarding();
+  const { bandData, bandId, invites, sentInvites, songs, savedSongIds = [], failedSongIds = [], failedInvites = [], profileData, path, inviteNow, retryUnsaved, siteSetlistName, siteSetlistFailed, siteListNotice } = useOnboarding();
   const { user } = useAuth();
   const [showContent, setShowContent] = useState(false);
   // A band of one (UX review 12-13, #7): the bandmates are what's missing, so
@@ -174,12 +174,27 @@ export const CompletionScreen: React.FC<CompletionScreenProps> = ({
       </div>
 
       {/* 222 / 200: what did not save, with Try again (never "all set" in silence). */}
-      {(unsavedSongs > 0 || unsentInvites > 0) && (
+      {siteListNotice && !siteSetlistName && (
+        <p role="status" className="bw-body-lg text-foreground">
+          {siteListNotice === 'gone'
+            ? t('The setlist from the website has expired, so its songs were taken off.')
+            : t('A newer setlist from the website replaced the earlier one.')}
+        </p>
+      )}
+
+      {siteSetlistName && !siteSetlistFailed && (
+        <p role="status" className="bw-body-lg text-foreground [overflow-wrap:anywhere]" data-testid="onboarding-setlist">
+          {t('Your setlist “{name}” is ready, in Songs & setlists.', { name: siteSetlistName })}
+        </p>
+      )}
+
+      {(unsavedSongs > 0 || unsentInvites > 0 || siteSetlistFailed) && (
         <div role="alert" className="flex items-center gap-3 rounded-[20px] bg-muted px-4 py-3 min-w-0" data-testid="onboarding-unsaved">
           <AlertTriangle className="w-[18px] h-[18px] shrink-0 text-warning" aria-hidden />
           <p className="flex-1 min-w-0 bw-label-md text-foreground">
             {[
               unsavedSongs > 0 ? (unsavedSongs === 1 ? t('1 song not saved') : t('{count} songs not saved', { count: unsavedSongs })) : null,
+              siteSetlistFailed ? t('Setlist not saved') : null,
               unsentInvites > 0 ? (unsentInvites === 1 ? t('1 invite not sent') : t('{count} invites not sent', { count: unsentInvites })) : null,
             ].filter(Boolean).join(' · ')}
           </p>

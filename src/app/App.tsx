@@ -9,6 +9,7 @@ import { App as CapacitorApp } from "@capacitor/app";
 import { isOpenedFileUrl, receiveChartFile } from '@/lib/chartInbox';
 import { inviteTokenFromUrl } from "@/lib/services/invitations";
 import { INVITE_EVENT } from "@/lib/inviteOpen";
+import { CREATE_BAND_EVENT } from "@/lib/createBandAsk";
 import { START_PARAM, dropUrlParams } from "@/lib/authCallback";
 import { useOnboarding } from "@/lib/OnboardingContext";
 import { loadOnboardingResume, shouldResumeOnboarding } from '@/lib/onboardingResume';
@@ -40,6 +41,7 @@ const DeputyHome = lazyScreen(() => import("./components/deputy/DeputyHome"));
 const AppLockScreen = lazyScreen(() => import("./components/onboarding/AppLockScreen"));
 const BandsLoadError = lazyScreen(() => import("./components/onboarding/BandsLoadError"));
 const InviteLinkNotice = lazyScreen(() => import("./components/notifications/InviteLinkNotice"));
+const SiteSetlistSheet = lazyScreen(() => import("./components/setlists/SiteSetlistSheet").then((m) => ({ default: m.SiteSetlistSheet })));
 
 // Remembers that this account has deputy gigs and no band, so the next
 // launch opens "Sub gigs" straight away (checked again in the background).
@@ -101,7 +103,7 @@ export default function App() {
   // band list now has it, but the onboarding's next steps come first.
   const onboardingMidway = onboardingPath === 'creator' && !!onboardingBandId && !onboardingDone;
   const deputyClaim = useDeputyClaim();
-  const { bands, loading: bandsLoading, refreshBands, error: bandsError } = useBand();
+  const { bands, selectedBand, selectBand, loading: bandsLoading, refreshBands, error: bandsError } = useBand();
   const [showOnboarding, setShowOnboarding] = useState(true);
   const prevAuthRef = useRef(isAuthenticated);
   // The last account seen here: the signed-in screens belong to it and start again for another
@@ -448,12 +450,33 @@ export default function App() {
     );
   }
 
+  // The setlist made on the website, added: its band, then its page (as from a notification).
+  const openSiteSetlist = (bandId: string, setlistId: string) => {
+    void Promise.resolve(selectedBand?.id === bandId ? undefined : selectBand(bandId)).then(() => {
+      window.setTimeout(() => {
+        window.dispatchEvent(new CustomEvent('push-navigate', { detail: { screen: 'repertoire', focus: { kind: 'setlist', id: setlistId } } }));
+      }, 150);
+    });
+  };
+
   // Default: show the main authenticated app
   return (
     <Suspense fallback={<BlackScreen />}>
       <AuthenticatedApp key={screensOf.current} />
       {/* "Enable Face ID?" after a password sign-in that worked (E-17). */}
       <QuickSignInOffer />
+      {/* A setlist from the website waits on this device (an invite comes first). */}
+      {user?.id && (
+        <SiteSetlistSheet
+          key={`site-setlist:${user.id}`}
+          userId={user.id}
+          bands={bands}
+          currentBandId={selectedBand?.id ?? null}
+          hidden={!!inviteToken || deputyClaim.pending || !!deputyClaim.result}
+          onCreateBand={() => window.dispatchEvent(new Event(CREATE_BAND_EVENT))}
+          onOpenSetlist={openSiteSetlist}
+        />
+      )}
       {/* An invite link opened while signed in (onboarding is not shown). */}
       {inviteToken && (
         <InviteLinkNotice

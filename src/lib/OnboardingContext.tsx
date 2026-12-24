@@ -10,6 +10,9 @@ import React, {
 } from 'react';
 import { useAuth } from './AuthContext';
 import { isDeviceAccount } from './deviceAccount';
+import { offeredSiteSetlist, putOffSiteSetlist, siteTitleKey, siteTitles, type SiteList, type SiteSongDetails } from './siteSetlist';
+import { applySiteSetlist, keepSiteChoices } from './services/siteSetlistApply';
+import { listIdentity } from './songListImport';
 import { t } from './i18n';
 import {
   supabase,
@@ -120,6 +123,8 @@ export interface OnboardingSong {
   /** Imported from iReal Pro (song editor redesign, 12-15): kept on the song. */
   chordChart?: SongChart;
   lyrics?: string;
+  /** From the setlist made on the website (siteSetlist.ts). */
+  siteKey?: string;
 }
 
 /** songs.source (199) for a song added during onboarding. */
@@ -192,6 +197,13 @@ interface OnboardingState {
    */
   failedSongIds: string[];
   failedInvites: string[];
+  /** The setlist from the website whose songs the songs step was given (its entry's id). */
+  siteListId: string | null;
+  /** Its setlist, once made in the band; or that it could not be saved yet. */
+  siteSetlistName: string | null;
+  siteSetlistFailed: boolean;
+  /** The list those songs came from expired, or a newer one took its place. */
+  siteListNotice: 'gone' | 'replaced' | null;
 
   // Checklist
   checklistDismissed: boolean;
@@ -246,6 +258,8 @@ interface OnboardingContextType extends OnboardingState {
   addSong: (song: OnboardingSong) => void;
   removeSong: (id: string) => void;
   addSongs: (songs: OnboardingSong[]) => void;
+  /** Puts the waiting website setlist's songs in the songs step, once. */
+  seedSiteSetlist: () => void;
 
   // Invite flow
   setInviteToken: (token: string) => void;
@@ -300,11 +314,43 @@ const initialState: OnboardingState = {
   savedSongIds: [],
   failedSongIds: [],
   failedInvites: [],
+  siteListId: null,
+  siteSetlistName: null,
+  siteSetlistFailed: false,
+  siteListNotice: null,
   checklistDismissed: false,
 };
 
 /** Profile tiers that may create a band (the P0001 guard on bands). */
 const BAND_TIERS = ['single_band', 'multi_band', 'unlimited'];
+
+/**
+ * The step's songs that are songs of the website's list: what the list's save
+ * keeps of it, with what was typed. The same title by another artist is not
+ * one of them (it is saved as its own song).
+ */
+function siteChoices(list: SiteList, songs: OnboardingSong[]) {
+  const include = new Set<string>();
+  const own = new Map<string, SiteSongDetails>();
+  const ids = new Set<string>();
+  for (const { key } of siteTitles(list)) {
+    // The list's own row first: what was typed wins over it.
+    const same = songs.filter((x) => siteTitleKey(x.title) === key).sort((a, b) => Number(!a.siteKey) - Number(!b.siteKey));
+    if (!same.length) continue;
+    const artist = same.find((x) => x.artist?.trim())?.artist;
+    const details: SiteSongDetails = {};
+    for (const x of same) {
+      if (x.artist?.trim() && listIdentity('', x.artist) !== listIdentity('', artist)) continue;
+      ids.add(x.id);
+      for (const f of ['artist', 'key', 'bpm', 'duration', 'genre', 'lyrics', 'chordChart'] as const) {
+        if (x[f]) Object.assign(details, { [f]: x[f] });
+      }
+    }
+    include.add(key);
+    own.set(key, details);
+  }
+  return { include, own, ids };
+}
 
 export const OnboardingProvider: React.FC<OnboardingProviderProps> = ({
   children,
@@ -639,9 +685,30 @@ export const OnboardingProvider: React.FC<OnboardingProviderProps> = ({
     const run = (async () => {
       const s = stateRef.current;
       if (!user || !s.bandId) return;
-      for (const song of s.songs) {
+      // A setlist from the website: its songs are saved with it (deduped, ids remembered for a retry).
+      const waiting = s.siteListId ? offeredSiteSetlist(user.id) : null;
+      const site = waiting && waiting.id === s.siteListId ? waiting : null;
+      let songs = s.songs;
+      // It expired, or another took its place: its songs not saved yet go with it.
+      if (s.siteListId && !site && !s.siteSetlistName) {
+        const stale = new Set(songs.filter((x) => x.siteKey && !s.savedSongIds.includes(x.id)).map((x) => x.id));
+        if (stale.size) {
+          songs = songs.filter((x) => !stale.has(x.id));
+          const drop = (now: OnboardingState): OnboardingState => ({
+            ...now,
+            songs: now.songs.filter((x) => !stale.has(x.id)),
+            siteListNotice: waiting ? 'replaced' : 'gone',
+          });
+          setMine(drop);
+          stateRef.current = drop(stateRef.current);
+        }
+      }
+      const listed = site ? siteChoices(site.list, songs) : null;
+      // Before anything is sent: what was taken off and typed, for a later try.
+      if (site && listed?.include.size) keepSiteChoices(s.bandId, listed, user.id);
+      for (const song of songs) {
         if (!isDeviceAccount(user.id)) return;
-        if (stateRef.current.savedSongIds.includes(song.id)) continue;
+        if (stateRef.current.savedSongIds.includes(song.id) || listed?.ids.has(song.id)) continue;
         const { error } = await insertSongRows([
           {
             band_id: s.bandId,
@@ -674,6 +741,28 @@ export const OnboardingProvider: React.FC<OnboardingProviderProps> = ({
           failedSongIds: ok(stateRef.current.failedSongIds),
         };
       }
+      if (!site || !listed || !isDeviceAccount(user.id)) return;
+      // Every song of it taken off: no setlist, and no question about it later on.
+      if (!listed.include.size) {
+        putOffSiteSetlist(user.id);
+        return;
+      }
+      const withList = listed.ids;
+      const result = await applySiteSetlist(s.bandId, { include: listed.include, own: listed.own });
+      if (!isDeviceAccount(user.id)) return;
+      if (!result.ok) console.warn('[Onboarding] Saving the setlist failed (tried again at the end)');
+      const songsIn = result.ok || result.songsAdded;
+      const settle = (now: OnboardingState): OnboardingState => ({
+        ...now,
+        savedSongIds: songsIn ? [...new Set([...now.savedSongIds, ...withList])] : now.savedSongIds,
+        failedSongIds: songsIn
+          ? now.failedSongIds.filter((id) => !withList.has(id))
+          : [...new Set([...now.failedSongIds, ...[...withList].filter((id) => !now.savedSongIds.includes(id))])],
+        siteSetlistName: result.ok ? result.name : now.siteSetlistName,
+        siteSetlistFailed: !result.ok,
+      });
+      setMine(settle);
+      stateRef.current = settle(stateRef.current);
     })().finally(() => {
       if (savingSongsRef.current === run) savingSongsRef.current = null;
     });
@@ -717,6 +806,7 @@ export const OnboardingProvider: React.FC<OnboardingProviderProps> = ({
       sentInvites: state.sentInvites,
       songs: state.songs,
       savedSongIds: state.savedSongIds,
+      ...(state.siteListId ? { siteListId: state.siteListId } : {}),
       startedAt: state.startedAt ? state.startedAt.toISOString() : null,
       savedAt: Date.now(),
     });
@@ -736,6 +826,7 @@ export const OnboardingProvider: React.FC<OnboardingProviderProps> = ({
       sentInvites: saved.sentInvites ?? {},
       songs: saved.songs ?? [],
       savedSongIds: saved.savedSongIds ?? [],
+      siteListId: saved.siteListId ?? null,
     }));
   }, []);
 
@@ -977,23 +1068,8 @@ export const OnboardingProvider: React.FC<OnboardingProviderProps> = ({
       }
     }
 
-    for (const song of state.songs) {
-      await insertSongRows([
-        {
-          band_id: band.id,
-          added_by: user.id,
-          title: song.title,
-          artist: song.artist,
-          duration_seconds: song.duration,
-          bpm: song.bpm,
-          key: song.key,
-          genre: song.genre,
-          source: onboardingSongSource(song.source),
-          ...(song.chordChart ? { chord_chart: song.chordChart } : {}),
-          ...(song.lyrics ? { lyrics: song.lyrics } : {}),
-        },
-      ]);
-    }
+    stateRef.current = { ...stateRef.current, bandId: band.id };
+    await saveSongs();
 
     // Mark onboarding complete
     await updateOnboardingProgress(user.id, {
@@ -1091,6 +1167,39 @@ export const OnboardingProvider: React.FC<OnboardingProviderProps> = ({
     }));
   }, []);
 
+  const seedSiteSetlist = useCallback(() => {
+    const entry = offeredSiteSetlist(user?.id);
+    setState((prev) => {
+      if (entry && prev.siteListId === entry.id) return prev;
+      // Songs of a list that expired, or that a newer one replaced, leave the step.
+      const stale = new Set(
+        prev.siteListId
+          ? prev.songs.filter((s) => s.siteKey && s.id.startsWith(`site-${prev.siteListId}-`) && !prev.savedSongIds.includes(s.id))
+          : [],
+      );
+      if (!entry && !stale.size) return prev;
+      const kept = prev.songs.filter((s) => !stale.has(s));
+      const have = new Set(kept.map((s) => siteTitleKey(s.title)));
+      const fresh = (entry ? siteTitles(entry.list) : [])
+        .filter(({ key }) => !have.has(key))
+        .map(({ key, song }, i): OnboardingSong => ({
+          id: `site-${entry!.id}-${i}`,
+          title: song.title,
+          key: song.key,
+          bpm: song.bpm,
+          duration: song.duration,
+          source: 'import',
+          siteKey: key,
+        }));
+      return {
+        ...prev,
+        siteListId: entry?.id ?? null,
+        siteListNotice: stale.size ? (entry ? 'replaced' : 'gone') : prev.siteListNotice,
+        songs: [...fresh, ...kept],
+      };
+    });
+  }, [user?.id]);
+
   // Invite flow
   const setInviteToken = useCallback((token: string) => {
     setState((prev) => ({ ...prev, inviteToken: token }));
@@ -1174,6 +1283,7 @@ export const OnboardingProvider: React.FC<OnboardingProviderProps> = ({
     addSong,
     removeSong,
     addSongs,
+    seedSiteSetlist,
     setInviteToken,
     loadInviteData,
     dismissChecklist,

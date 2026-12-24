@@ -41,6 +41,8 @@ export interface SavedOnboarding {
   songs: OnboardingSong[];
   /** Songs already in the band's repertoire, by onboarding id. */
   savedSongIds: string[];
+  /** The website setlist the songs step was given (its songs are saved with it). */
+  siteListId?: string;
   startedAt: string | null;
   savedAt: number;
 }

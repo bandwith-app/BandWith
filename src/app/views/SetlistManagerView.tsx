@@ -51,8 +51,7 @@ import {
   getSong, getSongs, createSong, deleteSong, updateSong,
   getSetlists, getSetlist, createSetlist, deleteSetlist,
   replaceSetlistSongs, bulkCreateSongs, deleteSongs, songsThere,
-  getSongUsage, getUpcomingGigsForSetlists,
-} from '@/lib/services/songs';
+  getSongUsage, getUpcomingGigsForSetlists, updateSetlist } from '@/lib/services/songs';
 import { flushDeletes, scheduleDelete } from '@/lib/deferredDelete';
 import { showAppToast } from '@/lib/appToast';
 import { needsDeleteConfirm, setlistDeleteText, songDeleteText } from '@/lib/deleteImpact';
@@ -65,8 +64,10 @@ import { diffSetlist, entriesFromRows } from '@/lib/setlistChanges';
 import { notifySetlistSaved } from '@/lib/services/setlistNotify';
 import { ScreenHeader, IconButton, SearchField, Card, Tag, BwSheet, ListRow } from '@/app/components/bw/Screen';
 import { ToPractiseRow } from '@/app/components/songs/ToPractiseRow';
+import { SiteSetlistCard } from '@/app/components/setlists/SiteSetlistSheet';
+import { SITE_SETLIST_EVENT, siteAbout, siteAboutText } from '@/lib/siteSetlist';
 import { NewBadge, useNewBadge } from '@/app/components/onboarding/NewBadge';
-import { OptionsButton, OptionsSheet } from '@/app/components/bw/Sheets';
+import { ConfirmSheet, OptionsButton, OptionsSheet } from '@/app/components/bw/Sheets';
 import { LoadFailed } from '@/app/components/bw/LoadFailed';
 import { HubLayout, useHubShell, type HubTab } from '@/app/components/bw/HubLayout';
 import { PillButton, PillField, Selector, FormError } from '@/app/components/bw/Form';
@@ -497,6 +498,13 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     setLoading(false);
   };
   fetchDataRef.current = fetchData;
+
+  // The website's setlist added, or taken back: the lists are read again.
+  useEffect(() => {
+    const again = () => void fetchDataRef.current();
+    window.addEventListener(SITE_SETLIST_EVENT, again);
+    return () => window.removeEventListener(SITE_SETLIST_EVENT, again);
+  }, []);
 
   // 317: something waiting left the queue (sent, or a change of a song refused): the lists are read again.
   const waitingBefore = useRef<Set<string>>(new Set());
@@ -1022,6 +1030,11 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     });
   }
 
+  /** A setlist from the website: what came with it, the only text of a setlist shown. */
+  const [fromSite, setFromSite] = useState<{ id: string; about: string; notes: Map<string, string> } | null>(null);
+  const [allAbout, setAllAbout] = useState(false);
+  const [removingAbout, setRemovingAbout] = useState(false);
+
   // A loaded setlist into the editor, in play order. A song played twice
   // (a reprise) stays twice.
   function applyLoadedSetlist(setlistId: string, data: NonNullable<Awaited<ReturnType<typeof getSetlist>>['data']>) {
@@ -1038,6 +1051,18 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
         vocal_parts: (s as { vocal_parts?: unknown }).vocal_parts ?? null,
       })),
     };
+    const about = (data as { description?: string | null }).description;
+    setFromSite(siteAboutText(about, 0) !== null
+      ? {
+          id: setlistId,
+          about: about!,
+          notes: new Map(ordered.flatMap((s) => {
+            const note = (s as { notes?: string | null }).notes?.trim();
+            return s.id && note ? [[s.id, note] as [string, string]] : [];
+          })),
+        }
+      : null);
+    setAllAbout(false);
     setEditingSetlistName(data.name);
     setEditorBlocks(blocksOf(ordered.map((s) => ({ uid: s.id || newEditorKey(), songId: s.song_id, ...(s.id ? { rowId: s.id } : {}) })), ordered.map((s) => s.set_number ?? 1)));
     setEditorBaseline(editorSnapshot(data.name, ordered.map((s) => s.song_id), ordered.map((s) => s.set_number ?? 1), ordered.map((s) => s.id || undefined)));
@@ -1511,6 +1536,20 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
   // Reading the setlist (everyone) or changing it (admins, after Edit): case 51.
   // One that couldn't be loaded has nothing to change yet: Try again first.
   const editMode = canEditThis && setlistEditing && !editorLoadFailed;
+  /** The website's lines under the title, as far as they still hold. */
+  const aboutText = fromSite && fromSite.id === editingSetlistId
+    ? siteAboutText(fromSite.about, editorBlocks.filter((b) => b.songs.length).length)
+    : '';
+  const removeAbout = async () => {
+    const id = fromSite?.id;
+    setRemovingAbout(false);
+    if (!id) return;
+    // The mark stays: the songs' notes are still the website's.
+    const about = siteAbout(0, [], []);
+    const { error } = await updateSetlist(id, { description: about });
+    if (error) setEditorError(errorText(error, t('Could not save the setlist')));
+    else setFromSite((was) => (was?.id === id ? { ...was, about } : was));
+  };
   /** Practice setlist (case 51): its songs in order in the reader, the next one starting by itself (52). */
   const practiceSetlist = () => {
     if (!editorSongs.length) return;
@@ -1696,6 +1735,9 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
 
             {/* Songs with open rehearsal notes, also the ones hidden from Home (live v2 Q4). */}
             {viewMode === 'songs' && <ToPractiseRow bandId={selectedBand?.id} userId={user?.id} />}
+
+            {/* A setlist from the website put off with "Not now". */}
+            {user?.id && <SiteSetlistCard userId={user.id} bandId={selectedBand?.id ?? null} />}
 
             {/* List */}
             {/* What waits on this phone (317) still shows under it. */}
@@ -2248,6 +2290,34 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                       />
                     )}
 
+                    {aboutText && !editorLoadFailed && (
+                      <div className="flex flex-col items-start gap-1" data-testid="setlist-about">
+                        <p className={cn('bw-body-sm text-muted-foreground whitespace-pre-line [overflow-wrap:anywhere]', !allAbout && 'line-clamp-3')}>
+                          {aboutText}
+                        </p>
+                        <div className="flex flex-wrap gap-4">
+                          {(aboutText.split('\n').length > 3 || aboutText.length > 140) && (
+                            <button type="button" aria-expanded={allAbout} className="min-h-11 bw-label-sm text-muted-foreground" onClick={() => setAllAbout((v) => !v)}>
+                              {allAbout ? t('Show less') : t('Show all')}
+                            </button>
+                          )}
+                          {editMode && (
+                            <button type="button" className="min-h-11 bw-label-sm text-muted-foreground" onClick={() => setRemovingAbout(true)}>
+                              {t('Remove')}
+                            </button>
+                          )}
+                        </div>
+                        <ConfirmSheet
+                          open={removingAbout}
+                          title={t('Remove these lines?')}
+                          body={t('They are removed for everyone in the band. Songs and their notes don’t change.')}
+                          confirmLabel={t('Remove')}
+                          onConfirm={() => void removeAbout()}
+                          onCancel={() => setRemovingAbout(false)}
+                        />
+                      </div>
+                    )}
+
                     {/* Its recordings on this device, for every member (nothing without recordings). */}
                     <OfflineAudioCard personal songs={editorAudio} />
 
@@ -2305,6 +2375,9 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                               <span data-setlist-row={item.rowId} className="flex-1 min-w-0 flex flex-col">
                                 <span className={cn('bw-body-md text-foreground truncate', item.uid === practicedRow && 'font-semibold')}>{song?.title || t('Untitled song')}</span>
                                 <span className="bw-label-xs text-muted-foreground truncate mt-1">{song?.artist || t('Unknown artist')}</span>
+                                {fromSite?.id === editingSetlistId && item.rowId && fromSite.notes.has(item.rowId) && (
+                                  <span className="bw-body-sm text-muted-foreground mt-1 [overflow-wrap:anywhere]">{fromSite.notes.get(item.rowId)}</span>
+                                )}
                               </span>
                               <span className="bw-label-sm shrink-0 tabular-nums">{formatClock(song?.duration_seconds)}</span>
                             </>

@@ -145,6 +145,7 @@ import { EventsView } from "@/app/views/EventsView";
 import { PastEventsView } from "@/app/views/PastEventsView";
 import { ResidencyScreen } from "@/app/components/residency/ResidencyScreen";
 import { showAppToast } from "@/lib/appToast";
+import { CREATE_BAND_EVENT } from "@/lib/createBandAsk";
 import { closeLyricsToLeave, formTakesAll, useMusicCovered, useMusicHost } from "@/lib/musicPlace";
 import { deleteBandEvent, deleteLinkedQuotes } from "@/lib/services/eventDelete";
 import { QuoteLeftSheet } from "@/app/components/event/QuoteLeftSheet";
@@ -2635,6 +2636,10 @@ export default function AuthenticatedApp() {
       else setShowCreateBand(true);
     });
   }, [realBands]);
+  useEffect(() => {
+    window.addEventListener(CREATE_BAND_EVENT, handleRequestCreateBand);
+    return () => window.removeEventListener(CREATE_BAND_EVENT, handleRequestCreateBand);
+  }, [handleRequestCreateBand]);
 
   const [entityCounts, setEntityCounts] = useState<AssetCounts>({ templates: 0, documents: 0, inventory: 0, repertoire: 0, status: EMPTY_ASSET_STATUS });
 

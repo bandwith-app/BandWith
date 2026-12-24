@@ -254,14 +254,14 @@ export async function moveRehearsalDateOnly(
   let setlistId: string | null = null;
   if (row.setlist_id) {
     const [{ data: sl, error: slErr }, { data: songs, error: songsErr }] = await Promise.all([
-      supabase.from('setlists').select('name, band_id').eq('id', row.setlist_id).maybeSingle(),
+      supabase.from('setlists').select('name, band_id, description').eq('id', row.setlist_id).maybeSingle(),
       supabase.from('setlist_songs').select('song_id, position, set_number, notes').eq('setlist_id', row.setlist_id),
     ]);
     if (slErr || songsErr) return { error: (slErr || songsErr) as unknown as Error };
-    const own = sl as { name?: string; band_id?: string } | null;
+    const own = sl as { name?: string; band_id?: string; description?: string | null } | null;
     if (own && own.band_id === row.band_id) {
       const { data: copy, error: copyErr } = await createSetlist(
-        { band_id: row.band_id, name: own.name || t('Rehearsal setlist') },
+        { band_id: row.band_id, name: own.name || t('Rehearsal setlist'), ...(own.description ? { description: own.description } : {}) },
         ((songs || []) as { song_id: string; position: number; set_number?: number | null; notes?: string | null }[])
           .map((x) => ({ song_id: x.song_id, position: x.position, set_number: x.set_number ?? 1, ...(x.notes ? { notes: x.notes } : {}) })),
       );

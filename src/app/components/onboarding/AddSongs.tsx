@@ -23,6 +23,8 @@ import { useSheetDrag } from '@/app/components/bw/useSheetDrag';
 import { useT } from '@/lib/i18n';
 import { useCatalogSearch } from '@/app/components/songs/CatalogSuggestions';
 import { catalogKey } from '@/lib/songCatalog';
+import { siteEncoreSets, siteTitleKey, waitingSiteSetlist } from '@/lib/siteSetlist';
+import { siteSetlistName } from '@/lib/services/siteSetlistApply';
 
 // Popular songs suggestions (would come from API in production)
 const SUGGESTED_SONGS: OnboardingSong[] = [
@@ -90,13 +92,22 @@ export const AddSongs: React.FC<AddSongsProps> = ({
   const t = useT();
   const importDrag = useSheetDrag(() => setShowImportModal(false));
   const addDrag = useSheetDrag(() => setShowAddModal(false));
-  const { songs, addSong, removeSong, addSongs, path } = useOnboarding();
+  const { songs, addSong, removeSong, addSongs, path, seedSiteSetlist, siteListNotice } = useOnboarding();
+
+  // A setlist made on the website waits: the step starts with its songs.
+  useEffect(() => {
+    if (path === 'creator') seedSiteSetlist?.();
+  }, [path, seedSiteSetlist]);
+  const fromSite = songs.filter((s) => s.siteKey).length;
+  const siteList = fromSite > 0 ? waitingSiteSetlist()?.list : undefined;
+  const encores = siteList ? siteEncoreSets(siteList, new Set(songs.map((s) => siteTitleKey(s.title)))) : [];
 
   const [searchQuery, setSearchQuery] = useState('');
   const [showAddModal, setShowAddModal] = useState(false);
   const [showImportModal, setShowImportModal] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [showAllSongs, setShowAllSongs] = useState(false);
+  // Null until the person says: a list from the website shows whole.
+  const [showAll, setShowAllSongs] = useState<boolean | null>(null);
 
   useEffect(() => {
     if (closeModalRef) {
@@ -128,11 +139,15 @@ export const AddSongs: React.FC<AddSongsProps> = ({
     return `${mins}:${secs.toString().padStart(2, '0')}`;
   };
 
-  const isSongAdded = (id: string) => songs.some((s) => s.id === id);
+  /** Picked by this pill, or the same title from the website's list (never twice). */
+  const added = (song: OnboardingSong) =>
+    songs.find((s) => s.id === song.id || (!!s.siteKey && s.siteKey === siteTitleKey(song.title)));
+  const isSongAdded = (song: OnboardingSong) => !!added(song);
 
   const toggleSuggestion = (song: OnboardingSong) => {
-    if (isSongAdded(song.id)) {
-      removeSong(song.id);
+    const there = added(song);
+    if (there) {
+      removeSong(there.id);
     } else {
       addSong({ source: 'catalog', ...song });
     }
@@ -277,6 +292,7 @@ export const AddSongs: React.FC<AddSongsProps> = ({
 
   const { step, total } = wizardStep(path, 'songs');
   const COLLAPSED_COUNT = 2;
+  const showAllSongs = showAll ?? fromSite > 0;
   const visibleSongs = showAllSongs ? songs : songs.slice(0, COLLAPSED_COUNT);
   const hiddenCount = songs.length - visibleSongs.length;
 
@@ -304,6 +320,31 @@ export const AddSongs: React.FC<AddSongsProps> = ({
     >
       <Kicker overline={t('Repertoire')} title={t('Build your repertoire')} className={CLOCK_CLEAR_END} />
 
+      {siteListNotice && (
+        <p role="status" className="px-4 py-3 rounded-[16px] bg-card bw-body-md text-foreground">
+          {siteListNotice === 'gone'
+            ? t('The setlist from the website has expired, so its songs were taken off.')
+            : t('A newer setlist from the website replaced the earlier one.')}
+        </p>
+      )}
+
+      {fromSite > 0 && siteList && (
+        <div role="status" className="flex items-center gap-3 px-4 py-3 rounded-[16px] bg-card min-w-0">
+          <ListMusic className="w-5 h-5 shrink-0" aria-hidden />
+          <p className="flex-1 min-w-0 flex flex-col gap-0.5">
+            <span className="bw-body-lg font-medium text-foreground">
+              {fromSite === 1 ? t('{count} song from your setlist', { count: fromSite }) : t('{count} songs from your setlist', { count: fromSite })}
+            </span>
+            <span className="bw-body-sm text-muted-foreground [overflow-wrap:anywhere]">{siteSetlistName(siteList)}</span>
+            {encores.length > 0 && (
+              <span className="bw-body-sm text-muted-foreground">
+                {encores.length === 1 ? t('The encore becomes Set {n}.', { n: encores[0] }) : t('The encores become sets {list}.', { list: encores.join(', ') })}
+              </span>
+            )}
+          </p>
+        </div>
+      )}
+
       {/* Search */}
       <PillField
         label={t('Search songs')}
@@ -329,7 +370,7 @@ export const AddSongs: React.FC<AddSongsProps> = ({
             <ChoicePill
               key={song.id}
               tone="inverse"
-              selected={isSongAdded(song.id)}
+              selected={isSongAdded(song)}
               onClick={() => toggleSuggestion(song)}
               aria-label={t('{title} by {artist}', { title: song.title, artist: song.artist ?? '' })}
             >
@@ -380,7 +421,7 @@ export const AddSongs: React.FC<AddSongsProps> = ({
                   type="button"
                   onClick={() => removeSong(song.id)}
                   aria-label={t('Remove {title}', { title: song.title })}
-                  className="-my-2 -mr-2 p-2 text-muted-foreground hover:text-foreground transition-colors shrink-0"
+                  className="-my-3 -mr-3 w-11 h-11 flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors shrink-0"
                 >
                   <X className="w-4 h-4" strokeWidth={2} />
                 </button>
@@ -390,9 +431,9 @@ export const AddSongs: React.FC<AddSongsProps> = ({
           {(hiddenCount > 0 || showAllSongs) && songs.length > COLLAPSED_COUNT && (
             <button
               type="button"
-              onClick={() => setShowAllSongs((v) => !v)}
+              onClick={() => setShowAllSongs(!showAllSongs)}
               aria-expanded={showAllSongs}
-              className="self-start bw-label-sm text-muted-foreground py-2"
+              className="self-start min-h-11 bw-label-sm text-muted-foreground py-2"
             >
               {showAllSongs
                 ? t('Show less')

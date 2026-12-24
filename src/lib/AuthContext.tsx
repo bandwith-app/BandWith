@@ -20,6 +20,7 @@ import { flushQueuedPushRevocations, forgetPushAccount, subscribeToPush, unregis
 import { clearRecoveryProof, hasAnyRecoveryProof, hasRecoveryProof, updatePasswordForProvenAccount } from './recoveryProof';
 import { syncAppBadge } from './services/appBadge';
 import { realName } from '@/lib/personName';
+import { forgetSiteSetlistTyped } from './siteSetlist';
 
 export type SubTier = 'free_member' | 'single_band' | 'multi_band' | 'unlimited';
 
@@ -537,6 +538,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       // (Usually told already, by the SIGNED_OUT event. Changed since: whoever is in by now stays.)
       if (before === accountEpoch()) setDeviceAccount(null);
       leftAt = deviceAccount() ? -1 : accountEpoch();
+      forgetSiteSetlistTyped(user?.id);
       // The band's private recordings downloaded for Stage go too, downloads on their way included
       // (audit 06 #2). Awaited: the app navigates as soon as this returns (#296 B4); 3 s at most.
       await Promise.race([
@@ -641,6 +643,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     if (opts?.discardPendingWrites) {
       const { discardAccountWrites } = await import('./accountWrites');
       await discardAccountWrites(user?.id);
+      forgetSiteSetlistTyped(user?.id);
     } else {
       const asked = user?.id ?? null;
       const { askSignOutChoice } = await import('./signOutGate');
