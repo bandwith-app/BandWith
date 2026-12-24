@@ -13,6 +13,8 @@
  */
 import { paperHtml } from '../src/ui/paper/view';
 import type { Paper } from '../src/ui/paper/form';
+import { fromTemplate } from '../src/ui/setlistMaker/model';
+import { makerHtml as setlistHtml } from '../src/ui/setlistMaker/view';
 import { JSDOM } from 'jsdom';
 import { mkdirSync, writeFileSync, existsSync, readFileSync } from 'fs';
 import path from 'path';
@@ -109,6 +111,13 @@ export function finalizePage(html: string, enRel: string, lang: Lang, misses?: M
 
   // The example of a free template: its amounts, dates and sums are the language's own, so it is written again, not translated.
   doc.querySelectorAll<HTMLElement>('[data-paper]').forEach((el) => { el.innerHTML = paperHtml(el.dataset.paper as Paper['id'], tr, lang); });
+
+  // The setlist maker too: its songs are not sentences, and no pattern of the dictionaries should have to read them.
+  if (lang !== 'en') {
+    const t = translatorFor(lang);
+    const say = (x: string) => { const o = t.text(x); if (o == null && !t.skip(x) && misses) (misses.get(x) ?? misses.set(x, new Set()).get(x)!).add(`/${lang}${enPath}`); return o ?? x; };
+    doc.querySelectorAll<HTMLElement>('[data-sl]').forEach((el) => { el.outerHTML = setlistHtml(fromTemplate('original', say), say); });
+  }
 
   const head = doc.head;
   head.querySelectorAll('link[rel="canonical"], link[rel="alternate"][hreflang], meta[property="og:locale"], meta[property="og:locale:alternate"], meta[property="og:url"]').forEach((n) => n.remove());

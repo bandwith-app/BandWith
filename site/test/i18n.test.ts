@@ -96,6 +96,35 @@ describe('text written by scripts', () => {
   }
 });
 
+// 12-24: "{x} · {num} BPM", added for the setlist maker's songs, took "Count-in · {n} BPM" on the Live demo: it went back to English.
+describe('one pattern never takes the words of another', () => {
+  const SLOT = /\{(n|num|usd|x|t|d)\}/g, FILL: Record<string, string> = { n: '12', num: '100', usd: '$1,900', x: 'Valerie', t: '8:30 PM', d: 'Tue, Dec 8' };
+  const said = (key: string) => key.replace(SLOT, (_, s: string) => FILL[s]);
+  /** A pattern with no words of its own around its slots, or whose translation is itself. */
+  const empty = (key: string, value: string) => key === value || !/\p{L}{2}/u.test(key.replace(SLOT, ' ').replace(/<[^>]*>/g, ' ').replace(/\b(BPM|AM|PM|min)\b/g, ' '));
+  for (const [lang, dict] of [['it', IT], ['es', ES]] as const) {
+    const keys = Object.keys(dict), patterns = keys.filter((k) => k.search(SLOT) >= 0);
+    const asked = makeTranslator(lang, dict, SAME), skipped = (k: string) => asked.skip(said(k));
+    test(`${lang}: one with no words, or that says the same thing, matches no other entry`, () => {
+      const bad = patterns.filter((k) => empty(k, dict[k])).flatMap((k) => {
+        const t = makeTranslator(lang, { [k]: dict[k] }), hits = (o: string) => { t.hits.clear(); t.text(said(o)); return t.hits.has(k); };
+        return keys.filter((o) => o !== k && hits(o)).map((o) => `"${k}" takes "${o}"`);
+      });
+      expect(bad).toEqual([]);
+    });
+    test(`${lang}: every pattern translates its own sentence`, () => {
+      const read = (d: typeof dict, k: string) => { const t = makeTranslator(lang, d, SAME); return (k.includes('<') ? t.html : t.text)(said(k)); };
+      const lost = patterns.filter((k) => read(dict, k) !== read({ [k]: dict[k] }, k));
+      expect(lost).toEqual([]);
+    });
+    // What the browser asks first: is this already in the language? A yes for an English sentence leaves it in English.
+    test(`${lang}: no English sentence with a translation is taken for one already translated`, () => {
+      const left = patterns.filter((k) => said(dict[k]) !== said(k) && skipped(k)).map((k) => `"${k}"`);
+      expect(left).toEqual([]);
+    });
+  }
+});
+
 // 12-11: the home's kit prints its pads' faces on a canvas (look3d/home-more.ts KIT), where the
 // page check cannot read them: "Every date", "Price a show"… stayed English over "Calendario".
 describe('the kit pads on the home', () => {

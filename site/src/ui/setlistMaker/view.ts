@@ -79,8 +79,8 @@ export const tabsHtml = (s: Show, at: number, say: Say) => (s.sets.length < 2 ? 
 
 const chips = (say: Say) => TEMPLATES.map((c) => `<button type="button" class="pm-c" data-t="${c.id}">${esc(say(c.name))}</button>`).join('');
 const other = (attr: string, icon: string, name: string, what: string, say: Say) => `<li><button type="button" class="pm-b" ${attr}>${ic(icon)}${esc(say(name))}</button><p>${esc(say(what))}</p></li>`;
-/** The whole tool, with a list in it. */
-export const makerHtml = (s: Show, say: Say) => `<div class="pm sl" id="try-demo" data-sl>
+/** The whole tool, with a list in it, in the language of `say`. The songs are somebody's words: the page's translator never reads them (the build writes the tool again in each language, tools/i18n.ts). */
+export const makerHtml = (s: Show, say: Say) => `<div class="pm sl" id="try-demo" data-sl data-i18n-skip>
 <noscript><p class="pm-note">${esc(say('The maker needs JavaScript. Turn it on in your browser and load the page again.'))}</p></noscript>
 <div class="pm-note" data-shared hidden></div>
 <div class="pm-top"><div class="pm-cs" role="group" aria-label="${esc(say('Start from'))}"><span>${esc(say('Start from'))}</span>${chips(say)}</div></div>

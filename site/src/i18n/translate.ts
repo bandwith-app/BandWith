@@ -92,8 +92,9 @@ function compilePatterns(dict: Dict): Pattern[] {
     }).join('');
     out.push({ key: k, re: new RegExp(`^${src}$`, 'u'), slots, out: v });
   }
-  // The most specific (longest literal text) first.
-  return out.sort((a, b) => b.re.source.length - a.re.source.length);
+  // The most specific first: the one with the most text of its own ("1 of 5 voted" before "{n} of 5 voted").
+  const own = (p: Pattern) => p.key.replace(/\{(?:n|num|usd|x|t|d)\}/g, '').length;
+  return out.sort((a, b) => own(b) - own(a) || b.re.source.length - a.re.source.length);
 }
 
 /** An amount on its own, with a minus when it is taken away ("–$300"), or a range of two ("$900–$1,200"). */
@@ -181,7 +182,8 @@ export function makeTranslator(lang: Lang, dict: Dict, same: Iterable<string> = 
   // Both as HTML and as plain text: the observer meets either.
   const numShapes = patterns.filter((p) => p.slots.length && !p.slots.every((x) => x === 'x'))
     .flatMap((p) => [p.out, plainOf(p.out)])
-    .map((out) => new RegExp(`^${out.split(/\{(?:n|num|usd|x|t|d)\}/).map((part) => norm(part).replace(ESC_RE, '\\$&')).join('(.+?)')}$`, 'u'));
+    // A number's place holds a number: "{n} set" is not the shape of "Valerie is back in the set".
+    .map((out) => new RegExp(`^${out.split(/(\{(?:n|num|usd|x|t|d)\})/).map((part, i) => (i % 2 ? (part === '{n}' ? '\\s*\\d+\\s*' : part === '{num}' ? '\\s*\\d[\\d.,]*\\s*' : '.+?') : norm(part).replace(ESC_RE, '\\$&'))).join('')}$`, 'u'));
   const produced = (s: string) => numShapes.some((re) => re.test(s)) || outShapes.some((re) => {
     const m = re.exec(s);
     return !!m && m.slice(1).every((x) => values.has(norm(x)) || fixed(x));
