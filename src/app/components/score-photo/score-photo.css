@@ -105,6 +105,14 @@
   :root:not([data-bw-posture='tabletop']):not([data-bw-two-pane]) .bw-scan--picture {
     grid-template-columns: minmax(0, 40fr) minmax(0, 60fr);
   }
+  :root:not([data-bw-posture='tabletop']):not([data-bw-two-pane]) .bw-scan:not(.bw-scan--picture) > .bw-scan-bottom {
+    display: grid;
+    grid-template-columns: minmax(0, 56fr) minmax(0, 44fr);
+    grid-template-rows: minmax(0, 1fr);
+  }
+  .bw-scan:not(.bw-scan--picture) .bw-scan-foot {
+    align-self: end;
+  }
   .bw-scan--edit .bw-scan-main {
     padding-block: 0;
   }

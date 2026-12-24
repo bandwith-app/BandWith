@@ -5767,7 +5767,7 @@ const dict: Dictionary = {
   "Take a photo": "Hacer una foto",
   "Choose photos": "Elegir fotos",
   "Use a sample page": "Usar una hoja de ejemplo",
-  "Claude, an AI service by Anthropic, reads the photos.": "Las fotos las lee Claude, un servicio de inteligencia artificial de Anthropic.",
+  "Claude, an AI service by Anthropic, reads the photos. Anthropic normally deletes them within 30 days.": "Las fotos las lee Claude, un servicio de inteligencia artificial de Anthropic. Anthropic normalmente las elimina en un plazo de 30 días.",
   "BandWith keeps the photos only on this device and deletes them when you’re done, or after two days. Slurs, dynamics and accents aren’t read yet.": "BandWith solo guarda las fotos en este dispositivo y las elimina cuando terminas, o a los dos días. Las ligaduras de expresión, la dinámica y los acentos aún no se leen.",
   "Show only this bar": "Mostrar solo este compás",
   "Show the whole line": "Mostrar toda la línea",
