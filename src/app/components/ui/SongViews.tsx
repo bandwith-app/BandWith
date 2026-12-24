@@ -137,7 +137,7 @@ export const SongViewTabs: React.FC<{
           onClick={() => onChange(v)}
           className={cn('min-h-9 px-3 rounded-full bw-label-sm transition-colors whitespace-nowrap', view === v ? on : off)}
         >
-          {songViewLabel(v, t)}
+          {v === 'score' && song.digital ? t('Score', { context: 'music' }) : songViewLabel(v, t)}
         </button>
       ))}
     </div>

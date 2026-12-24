@@ -434,7 +434,7 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
   ];
 
   const bandNotes = splitChordsLink(current.notes);
-  const viewLabel = (v: PageView) => (v === 'lyrics' ? t('Lyrics') : v === 'chords' ? t('Chords') : v === 'structure' ? t('Chart') : t('Score'));
+  const viewLabel = (v: PageView) => (v === 'lyrics' ? t('Lyrics') : v === 'chords' ? t('Chords') : v === 'structure' ? t('Chart') : digital ? t('Score', { context: 'music' }) : t('Score'));
   const pickView = (v: PageView) => {
     pickedView.current = true;
     setSpotView(null);

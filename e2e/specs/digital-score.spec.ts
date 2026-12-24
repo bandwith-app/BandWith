@@ -1,5 +1,5 @@
 import { test, expect } from '../fixtures';
-import { caseShot } from '../support/practice';
+import { caseShot, practiceReader } from '../support/practice';
 import { drawnScore, openWithScores, SCORE_FILE } from '../support/scores';
 import { big, member, state } from '../support/liveBand';
 import { openEvent, SEED } from '../support/flows';
@@ -58,6 +58,34 @@ test.describe('Digital scores: the song page', () => {
     await expect
       .poll(async () => ((await app.readDb()).song_score_players as { part_id: string; song_id: string }[]).filter((p) => !p.song_id.startsWith('ce')).map((p) => p.part_id).sort())
       .toEqual(['P1', 'P2', 'P3', 'P5', 'P6']);
+  });
+});
+
+test.describe('Digital scores: Practice and no signal', () => {
+  test('@smoke Practice opens on my part and follows it', async ({ app }, info) => {
+    await openWithScores(app);
+    await openRepertoire(app);
+    await openSong(app, 'Night Ferry');
+    await songPage(app).getByRole('button', { name: new RegExp(`^${app.t('Practice')}`) }).click();
+    const reader = practiceReader(app, 'Night Ferry');
+    await expect(reader).toBeVisible();
+    await drawnScore(app, 'P1');
+    await caseShot(app, info.project.name, 'score-practice');
+    await app.check('Practice, my part');
+  });
+
+  test('a score seen once opens with no signal', async ({ app }) => {
+    await openWithScores(app);
+    await openRepertoire(app);
+    await openSong(app, 'Night Ferry');
+    await drawnScore(app, 'P1');
+    await app.page.context().unroute('**/e2e/assets/scores/*');
+    await app.page.context().route('**/e2e/assets/scores/*', (r) => r.abort());
+    await app.page.reload();
+    await app.settle();
+    await openRepertoire(app);
+    await openSong(app, 'Night Ferry');
+    await drawnScore(app, 'P1');
   });
 });
 
