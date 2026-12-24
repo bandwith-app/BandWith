@@ -1,0 +1,129 @@
+/**
+ * A setlist from the website saved into a band, on the demo's in-memory
+ * backend: the real services, songs deduped, safe to run again.
+ */
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { SMALL } from '@/lib/__fixtures__/siteSetlistCodes';
+import { captureSiteSetlist, clearSiteSetlist, siteTitleKey, waitingSiteSetlist } from '@/lib/siteSetlist';
+
+vi.mock('@/lib/supabase', async () => {
+  const { createDemoClient } = await import('@/lib/demo/demoClient');
+  const supabase = createDemoClient();
+  return { supabase, getSafeUser: () => supabase.auth.getUser(), isDemoMode: true };
+});
+
+import { supabase } from '@/lib/supabase';
+import * as songs from '@/lib/services/songs';
+import { applySiteSetlist, previewSiteSetlist, undoSiteSetlist } from '../siteSetlistApply';
+
+type Row = Record<string, unknown>;
+const rows = async (table: string, column: string, value: unknown) =>
+  ((await (supabase as any).from(table).select('*').eq(column, value)).data ?? []) as Row[];
+
+let bandId = '';
+const library = () => rows('songs', 'band_id', bandId);
+const setlists = () => rows('setlists', 'band_id', bandId);
+
+beforeEach(async () => {
+  vi.restoreAllMocks();
+  // A fresh demo database for every test.
+  await supabase.auth.signOut();
+  localStorage.clear();
+  localStorage.setItem('bw-demo-session', '1');
+  clearSiteSetlist();
+  bandId = (await (supabase as any).from('bands').select('*').eq('name', 'Velvet Static')).data[0].id;
+  // The demo band plays some of the list already (Valerie, under its artist).
+  if (!(await library()).some((s) => s.title === 'Valerie'))
+    await (supabase as any).from('songs').insert([{ band_id: bandId, title: 'Valerie', artist: 'Amy Winehouse' }]);
+  window.history.replaceState(null, '', `/#setlist=${SMALL}`);
+  captureSiteSetlist();
+});
+
+const before = async () => ({ songs: (await library()).length, setlists: (await setlists()).length });
+
+describe('a setlist from the website, into a band', () => {
+  it('says what is new and what is there already', async () => {
+    const known = new Set((await library()).map((s) => siteTitleKey(String(s.title))));
+    const preview = await previewSiteSetlist(bandId, waitingSiteSetlist()!);
+    expect(preview.error).toBeUndefined();
+    expect(preview.total).toBe(4);
+    expect(preview.known).toBe(['Superstition', 'Valerie', 'Caffè Città', 'September'].filter((x) => known.has(siteTitleKey(x))).length);
+    expect(preview.added).toBe(4 - preview.known);
+  });
+
+  it('adds only the new songs and makes the setlist in order, the encore as its own set', async () => {
+    const was = await before();
+    const preview = await previewSiteSetlist(bandId, waitingSiteSetlist()!);
+    const valeries = async () => (await library()).filter((s) => s.title === 'Valerie').length;
+    const had = await valeries();
+    const res = await applySiteSetlist(bandId);
+    expect(res.ok).toBe(true);
+    if (!res.ok) return;
+    expect((await library()).length).toBe(was.songs + preview.added);
+    expect(await valeries()).toBe(had);
+    expect((await setlists()).length).toBe(was.setlists + 1);
+    const made = (await setlists()).find((s) => s.id === res.setlistId)!;
+    expect(made.name).toBe('Spring Fair · Montclair');
+    const entries = (await rows('setlist_songs', 'setlist_id', res.setlistId)).sort((a, b) => Number(a.position) - Number(b.position));
+    const byId = new Map((await library()).map((s) => [s.id, s]));
+    expect(entries.map((e) => [byId.get(e.song_id)!.title, e.set_number])).toEqual([
+      ['Superstition', 1], ['Valerie', 1], ['Caffè Città', 1], ['September', 2],
+    ]);
+    expect(entries[0].notes).toBe('Count in 2');
+    // Used: nothing waits any more.
+    expect(waitingSiteSetlist()).toBeNull();
+  });
+
+  it('carries key, tempo, length and notes to the new songs', async () => {
+    await (supabase as any).from('songs').delete().eq('band_id', bandId).eq('title', 'Superstition');
+    await applySiteSetlist(bandId);
+    expect((await library()).find((s) => s.title === 'Superstition')).toMatchObject({
+      key: 'Eb', bpm: 95, duration_seconds: 225, notes: 'Count in 2',
+    });
+  });
+
+  it('a save that fails half way says so, and again makes nothing twice', async () => {
+    const was = await before();
+    const preview = await previewSiteSetlist(bandId, waitingSiteSetlist()!);
+    const spy = vi.spyOn(songs, 'replaceSetlistSongs').mockResolvedValueOnce({ error: new Error('boom') });
+    const first = await applySiteSetlist(bandId);
+    expect(first).toMatchObject({ ok: false, songsAdded: true });
+    expect(waitingSiteSetlist()).not.toBeNull();
+    spy.mockRestore();
+    const second = await applySiteSetlist(bandId);
+    expect(second.ok).toBe(true);
+    expect((await library()).length).toBe(was.songs + preview.added);
+    expect((await setlists()).length).toBe(was.setlists + 1);
+    // Undo takes the songs of both tries.
+    if (second.ok) expect(second.createdIds).toHaveLength(preview.added);
+  });
+
+  it('offline: nothing is written', async () => {
+    const was = await before();
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    expect(await applySiteSetlist(bandId)).toMatchObject({ ok: false, offline: true, songsAdded: false });
+    vi.restoreAllMocks();
+    expect(await before()).toEqual(was);
+  });
+
+  it('Undo removes only what was made now, and the list waits again', async () => {
+    const was = await before();
+    const res = await applySiteSetlist(bandId);
+    if (!res.ok) throw new Error('not saved');
+    expect(await undoSiteSetlist(res, 'me')).toEqual({ error: null, keptSongs: 0, keptSetlist: false });
+    expect(await before()).toEqual(was);
+    expect((await library()).some((s) => s.title === 'Valerie')).toBe(true);
+    expect(waitingSiteSetlist()?.later).toContain('me');
+  });
+
+  it('only the songs kept in the onboarding, and what the person typed about them', async () => {
+    const res = await applySiteSetlist(bandId, {
+      include: new Set([siteTitleKey('September')]),
+      own: new Map([[siteTitleKey('September'), { artist: 'Earth, Wind & Fire' }]]),
+    });
+    if (!res.ok) throw new Error('not saved');
+    const entries = await rows('setlist_songs', 'setlist_id', res.setlistId);
+    expect(entries).toHaveLength(1);
+    expect(entries[0].set_number).toBe(1);
+  });
+});

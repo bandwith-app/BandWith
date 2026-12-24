@@ -65,6 +65,8 @@ import { diffSetlist, entriesFromRows } from '@/lib/setlistChanges';
 import { notifySetlistSaved } from '@/lib/services/setlistNotify';
 import { ScreenHeader, IconButton, SearchField, Card, Tag, BwSheet, ListRow } from '@/app/components/bw/Screen';
 import { ToPractiseRow } from '@/app/components/songs/ToPractiseRow';
+import { SiteSetlistCard } from '@/app/components/setlists/SiteSetlistSheet';
+import { SITE_MARK, SITE_SETLIST_EVENT } from '@/lib/siteSetlist';
 import { NewBadge, useNewBadge } from '@/app/components/onboarding/NewBadge';
 import { OptionsButton, OptionsSheet } from '@/app/components/bw/Sheets';
 import { LoadFailed } from '@/app/components/bw/LoadFailed';
@@ -497,6 +499,13 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     setLoading(false);
   };
   fetchDataRef.current = fetchData;
+
+  // The website's setlist added, or taken back: the lists are read again.
+  useEffect(() => {
+    const again = () => void fetchDataRef.current();
+    window.addEventListener(SITE_SETLIST_EVENT, again);
+    return () => window.removeEventListener(SITE_SETLIST_EVENT, again);
+  }, []);
 
   // 317: something waiting left the queue (sent, or a change of a song refused): the lists are read again.
   const waitingBefore = useRef<Set<string>>(new Set());
@@ -1022,6 +1031,10 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     });
   }
 
+  /** A setlist from the website: what came with it, the only text of a setlist shown. */
+  const [fromSite, setFromSite] = useState<{ id: string; about: string; notes: Map<string, string> } | null>(null);
+  const [allAbout, setAllAbout] = useState(false);
+
   // A loaded setlist into the editor, in play order. A song played twice
   // (a reprise) stays twice.
   function applyLoadedSetlist(setlistId: string, data: NonNullable<Awaited<ReturnType<typeof getSetlist>>['data']>) {
@@ -1038,6 +1051,18 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
         vocal_parts: (s as { vocal_parts?: unknown }).vocal_parts ?? null,
       })),
     };
+    const about = (data as { description?: string | null }).description;
+    setFromSite(about?.startsWith(SITE_MARK)
+      ? {
+          id: setlistId,
+          about: about.slice(SITE_MARK.length).trim(),
+          notes: new Map(ordered.flatMap((s) => {
+            const note = (s as { notes?: string | null }).notes?.trim();
+            return s.id && note ? [[s.id, note] as [string, string]] : [];
+          })),
+        }
+      : null);
+    setAllAbout(false);
     setEditingSetlistName(data.name);
     setEditorBlocks(blocksOf(ordered.map((s) => ({ uid: s.id || newEditorKey(), songId: s.song_id, ...(s.id ? { rowId: s.id } : {}) })), ordered.map((s) => s.set_number ?? 1)));
     setEditorBaseline(editorSnapshot(data.name, ordered.map((s) => s.song_id), ordered.map((s) => s.set_number ?? 1), ordered.map((s) => s.id || undefined)));
@@ -1697,6 +1722,9 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
             {/* Songs with open rehearsal notes, also the ones hidden from Home (live v2 Q4). */}
             {viewMode === 'songs' && <ToPractiseRow bandId={selectedBand?.id} userId={user?.id} />}
 
+            {/* A setlist from the website put off with "Not now". */}
+            {user?.id && <SiteSetlistCard userId={user.id} bandId={selectedBand?.id ?? null} />}
+
             {/* List */}
             {/* What waits on this phone (317) still shows under it. */}
             {listNotRead && <LoadFailed message={t('Could not load your songs and setlists')} onRetry={() => (retryAsk.current?.kind === 'song' ? askAgain(retryAsk.current) : void fetchData())} />}
@@ -2248,6 +2276,19 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                       />
                     )}
 
+                    {fromSite?.id === editingSetlistId && fromSite.about && !editorLoadFailed && (
+                      <div className="flex flex-col items-start gap-1" data-testid="setlist-about">
+                        <p className={cn('bw-body-sm text-muted-foreground whitespace-pre-line [overflow-wrap:anywhere]', !allAbout && 'line-clamp-3')}>
+                          {fromSite.about}
+                        </p>
+                        {(fromSite.about.split('\n').length > 3 || fromSite.about.length > 140) && (
+                          <button type="button" aria-expanded={allAbout} className="min-h-11 bw-label-sm text-muted-foreground" onClick={() => setAllAbout((v) => !v)}>
+                            {allAbout ? t('Show less') : t('Show all')}
+                          </button>
+                        )}
+                      </div>
+                    )}
+
                     {/* Its recordings on this device, for every member (nothing without recordings). */}
                     <OfflineAudioCard personal songs={editorAudio} />
 
@@ -2305,6 +2346,9 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                               <span data-setlist-row={item.rowId} className="flex-1 min-w-0 flex flex-col">
                                 <span className={cn('bw-body-md text-foreground truncate', item.uid === practicedRow && 'font-semibold')}>{song?.title || t('Untitled song')}</span>
                                 <span className="bw-label-xs text-muted-foreground truncate mt-1">{song?.artist || t('Unknown artist')}</span>
+                                {fromSite?.id === editingSetlistId && item.rowId && fromSite.notes.has(item.rowId) && (
+                                  <span className="bw-body-sm text-muted-foreground mt-1 [overflow-wrap:anywhere]">{fromSite.notes.get(item.rowId)}</span>
+                                )}
                               </span>
                               <span className="bw-label-sm shrink-0 tabular-nums">{formatClock(song?.duration_seconds)}</span>
                             </>

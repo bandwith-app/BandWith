@@ -2,6 +2,18 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
+    <script>
+      // A setlist from the website (#setlist=…) leaves the address before any
+      // other script reads it; src/lib/siteSetlist.ts takes it from here.
+      (function () {
+        try {
+          var h = window.location.hash;
+          if (h.indexOf('#setlist=') !== 0) return;
+          window.__bwSiteSetlist = h.slice(9);
+          window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search);
+        } catch (e) {}
+      })();
+    </script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />

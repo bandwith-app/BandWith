@@ -180,7 +180,7 @@ export interface AnalyzedSongList {
 type Known = { title: string; artist?: string | null };
 
 /** "Don’t Stop Me Now" and "dont stop me now - QUEEN" are the same song. */
-const identity = (title: string, artist?: string | null) =>
+export const listIdentity = (title: string, artist?: string | null) =>
   songIdentity(title.replace(/['’‘`´]/g, ''), (artist || '').replace(/['’‘`´]/g, ''));
 
 /** Read a list for the import preview; `existing`: the band's library. */
@@ -195,9 +195,9 @@ export const analyzeSongList = (input: string, existing: Known[] = []): Analyzed
 
   // Numbers on lines of their own, more than a song or two: list marks.
   const numbered = lines.filter((l) => LONE_NUMBER.test(l)).length >= 3;
-  const known = new Set(existing.map((s) => identity(s.title, s.artist)));
+  const known = new Set(existing.map((s) => listIdentity(s.title, s.artist)));
   // A line with no artist is the library's song of that title, whoever plays it.
-  const knownTitles = new Set(existing.map((s) => identity(s.title)));
+  const knownTitles = new Set(existing.map((s) => listIdentity(s.title)));
   const seen = new Set<string>();
   const out = result.songs;
   const push = (song: ParsedSong | null, line: string) => {
@@ -207,10 +207,10 @@ export const analyzeSongList = (input: string, existing: Known[] = []): Analyzed
       result.skipped.push(line);
       return;
     }
-    const id = identity(title, song.artist);
+    const id = listIdentity(title, song.artist);
     if (seen.has(id)) return;
     seen.add(id);
-    if (known.has(id) || (!clean(song.artist) && knownTitles.has(identity(title)))) {
+    if (known.has(id) || (!clean(song.artist) && knownTitles.has(listIdentity(title)))) {
       result.duplicates.push(title);
       return;
     }

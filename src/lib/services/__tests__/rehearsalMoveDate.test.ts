@@ -12,6 +12,7 @@ const db = vi.hoisted(() => ({
   moveRpc: { data: { event_id: 'req-1', series_id: 'ev', skip_dates: ['2099-12-08'] }, error: null } as { data: any; error: any },
   // Codex #297 B1 / B3 (before 195).
   setlistBand: 'b1',
+  about: null as string | null,
   existing: null as null | { id: string; parent_event_id: string },
   existingAfterCreate: null as null | { id: string; parent_event_id: string },
   createError: null as null | { code: string; message: string },
@@ -34,7 +35,7 @@ vi.mock('@/lib/supabase', () => {
             return res({ data: [], error: null });
           };
         }
-        if (prop === 'maybeSingle' && table === 'setlists') return async () => ({ data: { name: 'Weekly setlist', band_id: db.setlistBand }, error: null });
+        if (prop === 'maybeSingle' && table === 'setlists') return async () => ({ data: { name: 'Weekly setlist', band_id: db.setlistBand, ...(db.about ? { description: db.about } : {}) }, error: null });
         if (prop === 'maybeSingle' && table === 'events' && filters.id && filters.id !== 'ev') {
           return async () => ({ data: db.created.length ? db.existingAfterCreate : db.existing, error: null });
         }
@@ -83,6 +84,7 @@ beforeEach(() => {
   db.created.length = 0;
   setlists.created.length = 0;
   db.setlistBand = 'b1';
+  db.about = null;
   db.existing = null;
   db.existingAfterCreate = null;
   db.createError = null;
@@ -259,5 +261,14 @@ describe('Only this date before 195, Codex #297 r6', () => {
     const out = await moveRehearsalDateOnly(series, values);
     expect(out.error).toBeTruthy();
     expect(db.rpc.map((r) => r.fn)).toEqual(['bw_move_rehearsal_date']);
+  });
+});
+
+describe('a setlist from the website, moved to another date', () => {
+  it('the copy keeps its description (what its screen shows)', async () => {
+    db.moveRpc = { data: null, error: { code: 'PGRST202', message: 'could not find the function' } };
+    db.about = '\u2063Spring Fair';
+    await moveRehearsalDateOnly({ eventId: 'ev', band_id: 'b1', date: '2099-12-08' }, { title: 'x', date: '2099-12-10', startTime: '19:00', endTime: '', clientId: 'r' });
+    expect(setlists.created[0].sl).toEqual({ band_id: 'b1', name: 'Weekly setlist', description: '\u2063Spring Fair' });
   });
 });
