@@ -119,7 +119,11 @@ export const readDeadlineFetch =
       // Not cut off at once when given up: an answer that comes after all says the server is there, only far.
       const answer = inner(input, ctrl ? { ...init, signal: ctrl.signal } : init).then((res) => {
         clearTimeout(close);
-        if (givenUp) noteLateAnswer();
+        if (givenUp) {
+          noteLateAnswer();
+          // Nobody reads it any more.
+          ctrl?.abort();
+        }
         return res;
       });
       return await Promise.race([answer, unreachable]);

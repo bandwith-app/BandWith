@@ -48,6 +48,17 @@ describe('a read on a Wi-Fi with no internet', () => {
     await vi.advanceTimersByTimeAsync(LATE_ANSWER_MS);
     expect(signals[0]?.aborted).toBe(true);
   });
+  it('its answer comes late: it is noted, and the rest of it is not waited for', async () => {
+    let answer!: (r: Response) => void;
+    let signal: AbortSignal | null | undefined;
+    const slow = (_i: unknown, init?: RequestInit) => ((signal = init?.signal), new Promise<Response>((ok) => (answer = ok)));
+    void readDeadlineFetch(slow as never)(REST).catch(() => undefined);
+    await vi.advanceTimersByTimeAsync(READ_SLOW_MS);
+    answer(new Response('[]'));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(getIsNetworkOnline()).toBe(true);
+    expect(signal?.aborted).toBe(true);
+  });
   it('the screen that asked goes away: the request is closed with it', async () => {
     const own = new AbortController();
     const said = readDeadlineFetch(hung() as never)(REST, { signal: own.signal }).catch((e) => e);
