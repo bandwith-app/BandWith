@@ -13,11 +13,11 @@ import path from 'path';
 import { PAGES, englishPage } from '../tools/pages';
 import { finalizePage, pagePath } from '../tools/i18n';
 import { LANGS, SITE_ORIGIN, pathIn, type Lang } from '../src/i18n/langs';
-import { INDEXED, NOT_FOUND, FAQ_SCHEMA, OFFER_AVAILABILITY, SAME_AS, SITEMAPS, robotsTxt, seoFiles, sitemapXml, llmsTxt, llmsFullTxt, hostingConfig, AI_CRAWLERS } from '../tools/seo';
+import { INDEXED, NOT_FOUND, FAQ_SCHEMA, OFFER_AVAILABILITY, SAME_AS, APP_SAME_AS, PLANS_START, GUIDES_PUBLISHED, SITEMAPS, robotsTxt, seoFiles, sitemapXml, llmsTxt, llmsFullTxt, hostingConfig, AI_CRAWLERS } from '../tools/seo';
 import { ANSWERS, DEFINITION, HOME_ANSWERS } from '../src/content/answers';
-import { PLAN_ANSWERS } from '../src/content/pricing';
+import { FIGURES, PLAN_ANSWERS } from '../src/content/pricing';
 import { CHANNELS } from '../src/content/features';
-import { academyArticle, ACADEMY_GUIDE } from '../src/content/site';
+import { academyArticle, ACADEMY_GUIDE, PLAY_URL } from '../src/content/site';
 import { BY_ID } from '../../academy/content';
 import { SAME } from '../src/i18n/same';
 import { operatingSystems } from '../src/content/store';
@@ -257,15 +257,56 @@ describe('every built page', () => {
     expect(faq.mainEntity.map((q) => q.name).sort()).toEqual([...HOME_ANSWERS, ...PLAN_ANSWERS, ...Object.values(ANSWERS).flat()].map((x) => x.q).sort());
   });
 
-  test('the offer: free and in stock (official, no capped spots since 12-11); no invented profiles', () => {
+  test('the offer: free and in stock (official, no capped spots since 12-11); the profiles are BandWith’s own', () => {
     expect(OFFER_AVAILABILITY).toBe('https://schema.org/InStock');
     for (const b of BUILT.filter((x) => x.rel === 'index.html')) {
       const [app] = ofType(graph(b.doc), 'SoftwareApplication') as Node[];
       expect((app.offers as { availability: string }).availability).toBe(OFFER_AVAILABILITY);
-      // sameAs only with a real official profile (none in the repo yet).
-      expect(SAME_AS).toEqual([]);
-      expect(ofType(graph(b.doc), 'Organization')[0].sameAs).toBeUndefined();
+      // Only BandWith's own public pages: never a founder's personal channel.
+      expect(SAME_AS.map((u) => new URL(u).hostname.replace('www.', ''))).toEqual(['instagram.com', 'facebook.com', 'x.com', 'tiktok.com']);
+      for (const u of SAME_AS) expect(u.toLowerCase(), u).toContain('bandwith');
+      expect(ofType(graph(b.doc), 'Organization')[0].sameAs).toEqual(SAME_AS);
+      expect(APP_SAME_AS).toEqual([PLAY_URL]);
+      expect(app.sameAs).toEqual(APP_SAME_AS);
     }
+  });
+
+  test('the pricing page marks up Free, Pro and Bandleader with the amounts it shows, paid ones from the day they start', () => {
+    for (const b of BUILT.filter((x) => x.rel === 'pricing/index.html')) {
+      const [app] = ofType(graph(b.doc), 'SoftwareApplication') as Node[];
+      const offers = app.offers as { name: string; price: string; priceCurrency: string; availability?: string; availabilityStarts?: string; priceSpecification?: { billingDuration: string } }[];
+      expect(offers.map((o) => [o.name, '$' + o.price, o.priceSpecification?.billingDuration]), b.url).toEqual([
+        ['Free', '$0', undefined],
+        ['Pro', FIGURES.pro.month, 'P1M'], ['Pro', FIGURES.pro.year, 'P1Y'],
+        ['Bandleader', FIGURES.bandleader.month, 'P1M'], ['Bandleader', FIGURES.bandleader.year, 'P1Y'],
+      ]);
+      // Nobody can buy before the plans start: no "in stock" on them, a start date instead.
+      for (const o of offers.slice(1)) { expect(o.availability).toBeUndefined(); expect(o.availabilityStarts).toBe(PLANS_START); }
+      expect(PLANS_START).toBe('2027-01-01');
+      if (b.lang === 'en') expect(b.doc.body.textContent).toMatch(/from January/);
+    }
+  });
+
+  test('the pages that answer a search say who wrote them and when; the comparison lists the apps of its table', () => {
+    const guides = BUILT.filter((x) => /^(band-management-app|compare|guides)\//.test(x.rel));
+    expect(guides).toHaveLength(5 * LANGS.length);
+    for (const b of guides) {
+      const g = graph(b.doc);
+      const [art] = ofType(g, 'Article') as Node[];
+      expect(art, b.url).toBeDefined();
+      expect(art.headline).toBe(b.doc.querySelector('h1')!.textContent!.replace(/\s+/g, ' ').trim());
+      expect(art.author).toEqual({ '@id': `${SITE_ORIGIN}/#organization` });
+      expect(art.datePublished).toBe(GUIDES_PUBLISHED);
+      expect(String(art.dateModified)).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      expect(String(art.dateModified) >= GUIDES_PUBLISHED, `${art.dateModified}`).toBe(true);
+      const lists = ofType(g, 'ItemList') as (Node & { itemListElement: { name: string; url: string }[] })[];
+      if (b.rel !== 'compare/index.html') { expect(lists).toHaveLength(0); continue; }
+      const names = [...b.doc.querySelectorAll('#table tbody tr th')].map((th) => th.querySelector('a')!.textContent!.trim());
+      expect(names).toHaveLength(10);
+      expect(lists[0].itemListElement.map((x) => x.name)).toEqual(names);
+      for (const x of lists[0].itemListElement) expect(x.url).toMatch(/^https:\/\//);
+    }
+    for (const b of BUILT.filter((x) => !guides.includes(x))) expect(ofType(graph(b.doc), 'Article'), b.url).toHaveLength(0);
   });
 
   test('the Get page: no waitlist or counter; the Apple door says "on its way" until the store switch turns it to the App Store', () => {
@@ -297,10 +338,11 @@ describe('every built page', () => {
     }
   });
 
-  test('no plan prices or payment providers anywhere in the structured data', () => {
+  test('plan prices are in the structured data of the pricing page only; payment providers nowhere', () => {
     for (const b of BUILT) {
       const ld = [...b.doc.querySelectorAll('script[type="application/ld+json"]')].map((s) => s.textContent).join('');
-      expect(ld).not.toMatch(/Paddle|Stripe|Maestro|€|"price":"(?!0")/);
+      expect(ld, b.url).not.toMatch(/Paddle|Stripe|Maestro|€/);
+      if (b.rel !== 'pricing/index.html') expect(ld, b.url).not.toMatch(/"price":"(?!0")/);
     }
   });
 });
