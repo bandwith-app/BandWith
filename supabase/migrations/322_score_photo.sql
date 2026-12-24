@@ -122,20 +122,41 @@ AS $$
   SELECT date_trunc('month', now() AT TIME ZONE 'America/New_York') AT TIME ZONE 'America/New_York'
 $$;
 
+-- What is left under each limit. `why` is the limit's name: the refusal says it, for apps that will tell them apart.
+CREATE OR REPLACE FUNCTION public.bw_score_photo_limits(p_band uuid, p_user uuid)
+RETURNS TABLE (ord int, why text, n int)
+LANGUAGE sql
+STABLE SECURITY DEFINER
+SET search_path = public
+AS $$
+  SELECT v.ord, v.why, v.n::int
+  FROM public.score_photo_settings s, LATERAL (VALUES
+    (1, 'band', s.pages_band_month - (SELECT count(*) FROM public.score_photo_tries t WHERE t.band_id = p_band AND t.counts AND t.at >= public.bw_score_photo_month())),
+    -- Tries that gave nothing are free for the band, but not without end: one band can't use up everybody's.
+    (2, 'band_tries', s.pages_band_month * 3 - (SELECT count(*) FROM public.score_photo_tries t WHERE t.band_id = p_band AND t.at >= public.bw_score_photo_month())),
+    (3, 'person', s.tries_user_month - (SELECT count(*) FROM public.score_photo_tries t WHERE t.user_id = p_user AND t.at >= public.bw_score_photo_month())),
+    (4, 'everybody', s.tries_total_month - (SELECT count(*) FROM public.score_photo_tries t WHERE t.at >= public.bw_score_photo_month()))
+  ) AS v (ord, why, n)
+$$;
+
 CREATE OR REPLACE FUNCTION public.bw_score_photo_left(p_band uuid, p_user uuid)
 RETURNS int
 LANGUAGE sql
 STABLE SECURITY DEFINER
 SET search_path = public
 AS $$
-  SELECT greatest(0, least(
-    s.pages_band_month - (SELECT count(*) FROM public.score_photo_tries t WHERE t.band_id = p_band AND t.counts AND t.at >= public.bw_score_photo_month()),
-    -- Tries that gave nothing are free for the band, but not without end: one band can't use up everybody's.
-    s.pages_band_month * 3 - (SELECT count(*) FROM public.score_photo_tries t WHERE t.band_id = p_band AND t.at >= public.bw_score_photo_month()),
-    s.tries_user_month - (SELECT count(*) FROM public.score_photo_tries t WHERE t.user_id = p_user AND t.at >= public.bw_score_photo_month()),
-    s.tries_total_month - (SELECT count(*) FROM public.score_photo_tries t WHERE t.at >= public.bw_score_photo_month())
-  ))::int
-  FROM public.score_photo_settings s
+  SELECT greatest(0, min(l.n)) FROM public.bw_score_photo_limits(p_band, p_user) l
+$$;
+
+-- The refusal: how many are left, and the limit that is nearest.
+CREATE OR REPLACE FUNCTION public.bw_score_photo_short(p_band uuid, p_user uuid)
+RETURNS jsonb
+LANGUAGE sql
+STABLE SECURITY DEFINER
+SET search_path = public
+AS $$
+  SELECT jsonb_build_object('error', 'allowance', 'left', coalesce(public.bw_score_photo_left(p_band, p_user), 0),
+    'why', (SELECT l.why FROM public.bw_score_photo_limits(p_band, p_user) l ORDER BY l.n, l.ord LIMIT 1))
 $$;
 
 -- A reader that never came back gave nothing: the page is the band's again.
@@ -184,7 +205,7 @@ BEGIN
   IF NOT public.bw_score_photo_on(p_band) THEN RETURN jsonb_build_object('error', 'off'); END IF;
   PERFORM public.bw_score_photo_refund();
   v_left := coalesce(public.bw_score_photo_left(p_band, p_user), 0);
-  IF v_left < p_pages THEN RETURN jsonb_build_object('error', 'allowance', 'left', v_left); END IF;
+  IF v_left < p_pages THEN RETURN public.bw_score_photo_short(p_band, p_user); END IF;
   -- A person works on a few parts at once at most: the oldest open ones go.
   DELETE FROM public.score_photo_jobs j
   WHERE j.user_id = p_user
@@ -213,8 +234,8 @@ BEGIN
   IF NOT FOUND OR v_job.created_at < now() - interval '48 hours' OR p_page NOT BETWEEN 1 AND v_job.pages THEN
     RETURN jsonb_build_object('error', 'gone');
   END IF;
-  IF NOT public.bw_score_photo_on(v_job.band_id) THEN RETURN jsonb_build_object('error', 'off'); END IF;
   IF NOT public.bw_score_photo_member(p_user, v_job.band_id) THEN RETURN jsonb_build_object('error', 'member'); END IF;
+  IF NOT public.bw_score_photo_on(v_job.band_id) THEN RETURN jsonb_build_object('error', 'off'); END IF;
 
   PERFORM public.bw_score_photo_refund();
   SELECT * INTO v_page FROM public.score_photo_pages WHERE job_id = p_job AND page = p_page;
@@ -227,7 +248,7 @@ BEGIN
   END IF;
 
   v_left := coalesce(public.bw_score_photo_left(v_job.band_id, p_user), 0);
-  IF v_left < 1 THEN RETURN jsonb_build_object('error', 'allowance', 'left', 0); END IF;
+  IF v_left < 1 THEN RETURN public.bw_score_photo_short(v_job.band_id, p_user); END IF;
 
   INSERT INTO public.score_photo_tries (id, band_id, user_id) VALUES (v_try, v_job.band_id, p_user);
   INSERT INTO public.score_photo_pages AS p (job_id, page, try_id) VALUES (p_job, p_page, v_try)
@@ -303,7 +324,9 @@ REVOKE ALL ON FUNCTION
   public.bw_score_photo_on(uuid),
   public.bw_score_photo_member(uuid, uuid),
   public.bw_score_photo_month(),
+  public.bw_score_photo_limits(uuid, uuid),
   public.bw_score_photo_left(uuid, uuid),
+  public.bw_score_photo_short(uuid, uuid),
   public.bw_score_photo_refund(),
   public.bw_score_photo_purge(),
   public.bw_score_photo_start(uuid, uuid, int),

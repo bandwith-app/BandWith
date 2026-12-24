@@ -144,19 +144,20 @@ ok((await status(ANNA, job)).left === before, 'and also when the part is thrown 
 // One person in many bands can't use up everybody's readings.
 await db.query(`UPDATE public.score_photo_settings SET tries_user_month = 10`).catch(() => {});
 await db.query(`INSERT INTO public.score_photo_tries (id, band_id, user_id) SELECT gen_random_uuid(), $1, $2 FROM generate_series(1, 10)`, [OTHER, ANNA]).catch(() => {});
-ok((await start(ANNA, BAND)).error === 'allowance', 'tries in another band count for the same person');
+const full = await start(ANNA, BAND);
+ok(full.error === 'allowance' && full.why === 'person' && full.left === 0, 'tries in another band count for the same person, and the refusal says which limit it was');
 ok(!!(await start(BEN, BAND)).job, 'not for the others');
 await db.query(`UPDATE public.score_photo_settings SET tries_user_month = 60`).catch(() => {});
 await db.query(`DELETE FROM public.score_photo_tries WHERE band_id = $1 AND user_id = $2`, [OTHER, ANNA]).catch(() => {});
 
 // The limits.
 await db.query(`UPDATE public.score_photo_settings SET pages_band_month = 5`).catch(() => {});
-ok((await start(ANNA, BAND, 3)).error === 'allowance', 'more pages than the band has left: said before anything is sent');
+ok((await start(ANNA, BAND, 3)).why === 'band', 'more pages than the band has left: said before anything is sent');
 const last = (await start(ANNA, BAND, 1)).job;
 await db.query(`UPDATE public.score_photo_settings SET pages_band_month = (SELECT count(*) FROM public.score_photo_tries WHERE counts AND band_id = $1)`, [BAND]).catch(() => {});
 ok((await claim(ANNA, last)).error === 'allowance', 'the last page is gone: refused at the moment of reading');
 await db.query(`UPDATE public.score_photo_settings SET pages_band_month = 20, tries_total_month = (SELECT count(*) FROM public.score_photo_tries)`).catch(() => {});
-ok((await start(OUT, OTHER)).error === 'allowance', "everybody's cap counts failed tries too, and stops other bands");
+ok((await start(OUT, OTHER)).why === 'everybody', "everybody's cap counts failed tries too, and stops other bands");
 await db.query(`UPDATE public.score_photo_settings SET tries_total_month = 500`).catch(() => {});
 await db.query(`UPDATE public.score_photo_tries SET at = now() - interval '40 days'`).catch(() => {});
 ok((await call('public.bw_score_photo_left($1, $2)', [BAND, ANNA])) === 20, 'a new month starts full');
@@ -167,7 +168,7 @@ ok(Number((await db.query(`SELECT count(*) AS n FROM public.score_photo_tries WH
 await db.query(`INSERT INTO public.score_photo_tries (id, band_id, counts) SELECT gen_random_uuid(), $1, false FROM generate_series(1, 59)`, [BAND]).catch(() => {});
 ok((await call('public.bw_score_photo_left($1, $2)', [BAND, ANNA])) === 1, 'after 59 failed tries one is left');
 await db.query(`INSERT INTO public.score_photo_tries (id, band_id, counts) VALUES (gen_random_uuid(), $1, false)`, [BAND]).catch(() => {});
-ok((await start(ANNA, BAND)).error === 'allowance', 'and after 60 none, for this band');
+ok((await start(ANNA, BAND)).why === 'band_tries', 'and after 60 none, for this band');
 ok(!!(await start(OUT, OTHER)).job, 'another band still can');
 await db.query(`DELETE FROM public.score_photo_tries WHERE NOT counts AND at > now() - interval '1 day'`).catch(() => {});
 
@@ -177,6 +178,9 @@ ok((await claim(ANNA, last)).error === 'off', 'switched off: nothing more is rea
 await everybody(true);
 await db.query(`UPDATE public.band_members SET is_active = false WHERE user_id = $1`, [BEN]);
 ok((await status(BEN, dead)).error === 'member' && (await claim(BEN, dead)).error === 'member', 'out of the band: no readings, no reading');
+await everybody(false);
+ok((await claim(BEN, dead)).error === 'member', 'and they cannot tell whether the band is on the list');
+await everybody(true);
 
 // Going away.
 ok((await call('public.bw_score_photo_close($1, $2)', [BEN, job])) === false && (await count('score_photo_pages')) > 0, "nobody closes someone else's");
@@ -208,7 +212,7 @@ for (const role of ['anon', 'authenticated']) {
   }
   const open = (await db.query(`SELECT p.proname FROM pg_proc p WHERE p.proname LIKE 'bw_score_photo%' AND has_function_privilege($1, p.oid, 'EXECUTE')`, [role])).rows;
   const all = (await db.query(`SELECT count(*) AS n FROM pg_proc WHERE proname LIKE 'bw_score_photo%'`)).rows[0].n;
-  ok(open.length === 0 && Number(all) === 11, `${role} cannot call any of the eleven functions`);
+  ok(open.length === 0 && Number(all) === 13, `${role} cannot call any of the thirteen functions`);
 }
 
 console.log(fails ? `\n${fails} FAILED` : '\nall ok');

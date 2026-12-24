@@ -128,7 +128,7 @@ describe('from the photos to checked notes', () => {
     h.fail = 'allowance';
     await open();
     await press('Read the page');
-    expect(await screen.findByText('No pages left this month.')).toBeInTheDocument();
+    expect(await screen.findByText('No pages left right now.')).toBeInTheDocument();
     await press('Back to the photos');
     expect(screen.getByText('Page 1')).toBeInTheDocument();
   });

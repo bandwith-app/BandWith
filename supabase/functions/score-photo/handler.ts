@@ -39,7 +39,7 @@ export async function handleScorePhoto(req: Request, deps: Deps): Promise<Respon
   const ask = async (fn: string, args: Record<string, unknown>) => {
     const r = await deps.rpc(fn, args);
     if (isObj(r) && typeof r.error === "string") {
-      return { refused: json({ error: "Refused", code: r.error, left: r.left }, REFUSED[r.error] ?? 403), data: null };
+      return { refused: json({ error: "Refused", code: r.error, left: r.left, why: r.why }, REFUSED[r.error] ?? 403), data: null };
     }
     return { refused: null, data: isObj(r) ? r : {} };
   };

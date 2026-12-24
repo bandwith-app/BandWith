@@ -236,6 +236,49 @@ describe('a tie joins one sound', () => {
     const next = go(start([bar('E5:h F5:h~'), bar('F5:w')]), 0, (b) => edit.stackNote(b, at(1)));
     expect(notes(next)).toEqual(['E5:h F5+A5:h~', 'F5:w']);
   });
+  it('adding after a tied last note: the tie goes on from the new one', () => {
+    const next = go(start([bar('E5:h F5:q~'), bar('F5:w')]), 0, (b) => edit.addAfter(b, at(1)));
+    expect(notes(next)).toEqual(['E5:h F5:q F5:q~', 'F5:w']);
+  });
+  it('a bar taken out or put in under a tie: the bar with the tie is asked about', () => {
+    const s = start([bar('F5:w~'), bar('F5:w'), bar('C5:w')]);
+    expect(s.items).toEqual([]);
+    const out = edit.checkReducer(s, { type: 'remove-bar', bar: 1 });
+    expect(out.items.map((i) => [i.bar, i.reasons])).toEqual([[0, ['tie']]]);
+    let put = edit.checkReducer(s, { type: 'add-bar', after: 0 });
+    expect(put.items.map((i) => [i.bar, i.reasons])).toEqual([[0, ['tie']], [1, ['added']]]);
+    // Filled in with the note that is held, nothing is left to ask there.
+    put = go(put, 1, (b) => ({ ...b, notes: ['F5:w~'] }));
+    expect(put.items.filter((i) => i.bar === 0)).toEqual([]);
+  });
+  it('a bar too many between tied notes: taken out, its question goes', () => {
+    const s = start([bar('F5:w~'), bar('C5:w'), bar('F5:w')]);
+    expect(s.items.map((i) => [i.bar, i.reasons])).toEqual([[0, ['tie']]]);
+    expect(edit.checkReducer(s, { type: 'remove-bar', bar: 1 }).items).toEqual([]);
+  });
+  it('a staff given to another part: ties cut at the page are asked about', () => {
+    const p1 = page([part([bar('F5:w~')], { name: 'Trumpet' }), part([bar('C5:w')], { name: 'Sax' })]);
+    const p2 = page([part([bar('F5:w')], { name: 'Trumpet' }), part([bar('C5:w')], { name: 'Sax' })]);
+    const s = edit.startCheck(checkPages([p1, p2], [p1, p2]));
+    expect(s.items).toEqual([]);
+    const next = edit.checkReducer(s, { type: 'line', part: 0, bar: 1, to: 1 });
+    expect(next.score.parts.map((p) => p.bars.map((b) => b.notes[0]))).toEqual([['F5:w~', 'C5:w'], ['C5:w', 'F5:w']]);
+    expect(next.items.map((i) => [i.part, i.bar, i.reasons])).toEqual([[0, 0, ['tie']]]);
+  });
+  it('the next bar has the right note with its sign printed: it stays, and nobody is asked', () => {
+    const next = go(start([bar('E5:h F5:h~'), bar('F#5!:w')]), 0, (b) => edit.setAccidental(b, at(1), 1));
+    expect(notes(next)[1]).toBe('F#5!:w');
+    expect(next.items.filter((i) => i.bar === 1)).toEqual([]);
+  });
+  it('a tied last note taken out does not move the notes of the next bar', () => {
+    const next = go(start([bar('C5:h D5:q~ E5:q~'), bar('E5:w')]), 0, (b) => edit.removeNote(b, at(2)));
+    expect(notes(next)).toEqual(['C5:h D5:q~', 'E5:w']);
+  });
+  it('a held note that cannot follow into the next chord: that bar is asked about', () => {
+    const next = go(start([bar('E5:h F5:h~'), bar('F5+G5:w')]), 0, (b) => edit.movePitch(b, at(1), 1));
+    expect(notes(next)).toEqual(['E5:h G5:h~', 'F5+G5:w']);
+    expect(next.items.map((i) => [i.bar, i.reasons])).toEqual([[1, ['tied']]]);
+  });
   it('moving the second note away ends a tie inside the bar', () => {
     expect(edit.movePitch(one('F5:h~ F5:h'), at(1), 1).notes).toEqual(['F5:h', 'G5:h']);
     expect(edit.toggleRest(one('F5:h~ F5:h'), at(1)).notes).toEqual(['F5:h', 'r:h']);

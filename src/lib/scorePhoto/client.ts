@@ -13,7 +13,7 @@ export type ReadProblem =
   | 'off'
   /** Not a member of this band (any more). */
   | 'member'
-  /** No pages left this month. */
+  /** No pages left right now. */
   | 'allowance'
   /** The work was started too long ago: the server forgot it. */
   | 'gone'

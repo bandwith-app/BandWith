@@ -5860,7 +5860,7 @@ const dict: Dictionary = {
   "No staff lines found. Is this a page of music?": "Keine Notenlinien gefunden. Ist das ein Notenblatt?",
   "Reading photos isn’t available right now.": "Das Lesen von Fotos ist gerade nicht verfügbar.",
   "You’re not a member of this band anymore.": "Du bist nicht mehr in dieser Band.",
-  "No pages left this month.": "Für diesen Monat sind keine Seiten mehr übrig.",
+  "No pages left right now.": "Im Moment sind keine Seiten übrig.",
   "This took too long. Start again.": "Das hat zu lange gedauert. Fang neu an.",
   "You’re offline. Try again when you have signal.": "Du bist offline. Versuch es wieder, wenn du Empfang hast.",
   "This page couldn’t be read. Take the photo again.": "Diese Seite konnte nicht gelesen werden. Nimm das Foto neu auf.",

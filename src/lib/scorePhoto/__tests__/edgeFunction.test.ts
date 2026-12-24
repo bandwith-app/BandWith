@@ -68,6 +68,10 @@ describe('score-photo function', () => {
     expect(deps.read).not.toHaveBeenCalled();
     expect(work).toHaveLength(0);
   });
+  it('says which limit was reached', async () => {
+    const { send } = setup({}, { bw_score_photo_claim: { error: 'allowance', left: 0, why: 'person' } });
+    expect((await send(READ)).body).toMatchObject({ code: 'allowance', left: 0, why: 'person' });
+  });
   it('answers at once, reads the page twice and saves both', async () => {
     const { deps, send, work } = setup();
     expect(await send(READ)).toEqual({ status: 202, body: { reading: true, left: 19 } });

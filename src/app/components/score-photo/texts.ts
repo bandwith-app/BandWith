@@ -42,7 +42,7 @@ export const readProblemText = (p: ReadProblem, t: T): string =>
   ({
     off: t('Reading photos isn’t available right now.'),
     member: t('You’re not a member of this band anymore.'),
-    allowance: t('No pages left this month.'),
+    allowance: t('No pages left right now.'),
     gone: t('This took too long. Start again.'),
     offline: t('You’re offline. Try again when you have signal.'),
     tries: t('This page couldn’t be read. Take the photo again.'),

@@ -44,6 +44,13 @@ describe('MusicXML', () => {
     expect(count(out, /<tie type="stop"\/>/g)).toBe(1);
     expect(count(out, /<accidental>/g)).toBe(1);
   });
+  it('of a tied chord only the notes that go on are tied', () => {
+    const out = xml([plain([bar('C5+E5:h~ C5+F5:h~'), bar('F5:w')])]);
+    expect(count(out, /<tie type="start"\/>/g)).toBe(2);
+    expect(count(out, /<tie type="stop"\/>/g)).toBe(2);
+    // Tied to a page that was not photographed: kept.
+    expect(count(xml([plain([bar('C5+E5:w~')])]), /<tie type="start"\/>/g)).toBe(2);
+  });
   it('beams inside the beat and brackets a triplet once', () => {
     const out = xml([plain([bar('C5:e D5:e E5:e/3 F5:e/3 G5:e/3 C5:h')])]);
     expect(count(out, /<beam number="1">begin/g)).toBe(2);

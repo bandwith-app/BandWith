@@ -138,7 +138,8 @@ function follow(notes: NoteItem[], from: number, was: readonly Pitch[], to: read
     if (n.kind === 'grace') continue;
     const next = n.kind === 'note' ? carried(n.pitches, was, to) : null;
     if (!next) return { any, on: false };
-    n.pitches = next.map((p) => ({ ...p, printed: false, touched: false }));
+    // Already the right notes: they stay as printed.
+    if (!alike(n.pitches, next)) n.pitches = next.map((p) => ({ ...p, printed: false, touched: false }));
     any = true;
     if (!n.tied) return { any, on: false };
   }
@@ -221,12 +222,12 @@ function nearPitch(bar: Bar, voices: Voices, to: NoteAt): Pitch {
   return { step: STEPS[place % 7], octave: Math.floor(place / 7), alter: signBefore(bar, voices, to, place), printed: false, touched: true };
 }
 
-/** The same note once more, right after. */
+/** The same note once more, right after. A tie goes on from the new one. */
 export const addAfter = (bar: Bar, to: NoteAt): Bar =>
   change(bar, to, (n) => {
     if (n.kind === 'bar-rest') return [{ kind: 'rest', pitches: [], length: 'q', dots: 0, group: 0, tied: false }, { kind: 'rest', pitches: [], length: 'q', dots: 0, group: 0, tied: false }];
-    const plain: NoteItem = { ...n, kind: n.kind === 'grace' ? 'note' : n.kind, tied: false, pitches: n.pitches.map((p) => ({ ...p, printed: false })) };
-    return [n, plain];
+    const plain: NoteItem = { ...n, kind: n.kind === 'grace' ? 'note' : n.kind, pitches: n.pitches.map((p) => ({ ...p, printed: false })) };
+    return [{ ...n, tied: false }, plain];
   });
 
 /** One more note on the same stem, a third above the top one. */
@@ -388,27 +389,47 @@ interface Now {
  */
 function recheck(was: CheckState['score'], { score, items }: Now, from: number, seen: { part: number; bar: number }, own = false): Now {
   let next = items;
+  const rules = (part: Part, i: number): DoubtReason[] => checkBar(part, i).filter((r) => r !== 'unsure');
   score.parts.forEach((part, p) => {
     const before = was.parts[p];
     for (let i = Math.max(0, from); i < part.bars.length; i++) {
       // A bar can also break by what its neighbours have now: a tie, the rest of a pick-up.
       if (!before || [i - 1, i, i + 1].every((k) => part.bars[k] === before.bars[k])) continue;
-      const now: DoubtReason[] = checkBar(part, i).filter((r) => r !== 'unsure');
-      const then: DoubtReason[] = checkBar(before, i).filter((r) => r !== 'unsure');
-      const item = next.find((x) => x.part === p && x.bar === i);
       const here = p === seen.part && i === seen.bar;
       if (here && !own) continue;
-      const fresh = now.filter((r) => !then.includes(r));
-      const kept = (item?.reasons ?? []).filter((r) => !(then.includes(r) && !now.includes(r)));
-      if (item && !here && !item.done && !kept.length && !fresh.length) next = next.filter((x) => x !== item);
-      else if (item) {
-        const reasons = [...kept, ...fresh.filter((r) => !kept.includes(r))];
-        const changed: CheckItem = { ...item, reasons: reasons.length ? reasons : item.reasons, done: item.done && !(fresh.length && !here) };
-        next = next.map((x) => (x === item ? changed : x));
-      } else if (fresh.length && !here) next = [...next, { part: p, bar: i, reasons: fresh, other: null, done: false }];
+      next = askAbout(next, p, i, rules(before, i), rules(part, i), here);
     }
   });
   return { score, items: [...next].sort((a, b) => a.bar - b.bar || a.part - b.part) };
+}
+
+/** One bar's question after a change: rules it broke `then`, rules it breaks `now`. `here`: the person is looking at it. */
+function askAbout(items: CheckItem[], part: number, bar: number, then: DoubtReason[], now: DoubtReason[], here = false): CheckItem[] {
+  const item = items.find((x) => x.part === part && x.bar === bar);
+  const fresh = now.filter((r) => !then.includes(r));
+  const kept = (item?.reasons ?? []).filter((r) => !(then.includes(r) && !now.includes(r)));
+  if (item && !here && !item.done && !kept.length && !fresh.length) return items.filter((x) => x !== item);
+  if (item) {
+    const reasons = [...kept, ...fresh.filter((r) => !kept.includes(r))];
+    const changed: CheckItem = { ...item, reasons: reasons.length ? reasons : item.reasons, done: item.done && !(fresh.length && !here) };
+    return items.map((x) => (x === item ? changed : x));
+  }
+  return fresh.length && !here ? [...items, { part, bar, reasons: fresh, other: null, done: false }] : items;
+}
+
+/** Bars with a new neighbour, and where each was before. What a bar owes its neighbours is asked again. */
+interface Seam {
+  part: number;
+  bar: number;
+  was: { part: Part; bar: number };
+}
+function askSeams(score: CheckState['score'], items: CheckItem[], seams: Seam[]): CheckItem[] {
+  const owes = (part: Part, i: number): DoubtReason[] => checkBar(part, i).filter((r) => r === 'tie' || r === 'accidental' || r === 'length');
+  let next = items;
+  for (const { part, bar, was } of seams) {
+    if (score.parts[part]?.bars[bar] && was.part.bars[was.bar]) next = askAbout(next, part, bar, owes(was.part, was.bar), owes(score.parts[part], bar));
+  }
+  return [...next].sort((x, y) => x.bar - y.bar || x.part - y.part);
 }
 
 /**
@@ -436,26 +457,40 @@ function turn(score: CheckState['score'], part: number, bar: number, to: Partial
   return parts === score.parts ? score : { ...score, parts };
 }
 
-/** A last note tied over the bar line that changed: what it is tied to changes too, for as many bars as it lasts. */
-function overTheLine(parts: Part[], part: number, bar: number, old: Bar, now: Bar): Part[] {
+/**
+ * A last note tied over the bar line that changed: what it is tied to changes
+ * too, for as many bars as it lasts. → `unsure`: bars where a held note could
+ * not follow, though the tie still joins something.
+ */
+function overTheLine(parts: Part[], part: number, bar: number, old: Bar, now: Bar): { parts: Part[]; unsure: number[] } {
   let out = parts;
+  const unsure: number[] = [];
   for (const voice of ['notes', 'voice2'] as const) {
-    const last = (b: Bar) => read(b)[voice].filter((n) => n.kind !== 'grace').pop();
-    const was = last(old);
-    const is = last(now);
+    const sounding = (b: Bar) => read(b)[voice].filter((n) => n.kind !== 'grace');
+    const before = sounding(old);
+    const after = sounding(now);
+    // The last note was taken out: the one before it now ends the bar, which changes nothing in the next.
+    if (after.length < before.length) continue;
+    const was = before[before.length - 1];
+    const is = after[after.length - 1];
     if (!was?.tied || !is?.tied || !is.pitches.length || is.pitches.length > was.pitches.length || alike(was.pitches, is.pitches)) continue;
     for (let i = bar + 1; i < out[part].bars.length; i++) {
       const b = out[part].bars[i];
       const voices = read(b);
-      const { any, on } = follow(voices[b[voice].length ? voice : 'notes'], 0, was.pitches, is.pitches);
-      if (!any) break;
+      const into = voices[b[voice].length ? voice : 'notes'];
+      const { any, on } = follow(into, 0, was.pitches, is.pitches);
+      if (!any) {
+        const first = into.find((n) => n.kind !== 'grace');
+        if (shares(was, first) && shares(is, first)) unsure.push(i);
+        break;
+      }
       const next = { ...write(b, voices), sure: b.sure };
       // Already the right note: that bar stays as it is, and nobody is asked.
       if (next[voice].join(' ') !== b[voice].join(' ') || next.notes.join(' ') !== b.notes.join(' ')) out = withBar(out, part, i, next);
       if (!on) break;
     }
   }
-  return out;
+  return { parts: out, unsure };
 }
 
 /** Repeats, endings and jumps are everybody's: what one staff says holds for all. */
@@ -504,12 +539,12 @@ export function checkReducer(s: CheckState, a: CheckAction): CheckState {
       const old = s.score.parts[a.part]?.bars[a.bar];
       if (!old || old === a.to) return s;
       const shared = shareSigns(withBar(s.score.parts, a.part, a.bar, a.to), a.part, a.bar);
-      const parts = overTheLine(shared, a.part, a.bar, old, a.to);
+      const { parts, unsure } = overTheLine(shared, a.part, a.bar, old, a.to);
       // A note tied to this bar may not fit any more: then the next bar is asked about.
       const items = [...s.items];
       // Bars that changed along with a tie are looked at, also when they were done: the tie may have been misread.
       parts[a.part].bars.forEach((b, i) => {
-        if (b === shared[a.part].bars[i]) return;
+        if (b === shared[a.part].bars[i] && !unsure.includes(i)) return;
         const k = items.findIndex((x) => x.part === a.part && x.bar === i);
         if (k < 0) items.push({ part: a.part, bar: i, reasons: ['tied'], other: null, done: false });
         else items[k] = { ...items[k], done: false, reasons: items[k].reasons.includes('tied') ? items[k].reasons : [...items[k].reasons, 'tied'] };
@@ -540,13 +575,23 @@ export function checkReducer(s: CheckState, a: CheckAction): CheckState {
       const moves = linesToMove({ ...s.score, parts: all }, part, a.bar, to);
       const swapped = (one: Part, two: Part): Part => ({ ...one, bars: one.bars.map((b, i) => (moves[i] ? two.bars[i] : b)) });
       let parts = all.map((p, k) => (k === part ? swapped(p, all[to]) : k === to ? swapped(p, mine) : p));
+      // On both sides of the page turn where the staff changes part.
+      const other = to;
+      let seams: Seam[] = [part, other].flatMap((k) =>
+        moves.flatMap((m, i) => {
+          if ((moves[i - 1] ?? m) === m && (moves[i + 1] ?? m) === m) return [];
+          return [{ part: k, bar: i, was: { part: all[m ? (k === part ? other : part) : k], bar: i } }];
+        }),
+      );
       let items = s.items.map((i) => (!moves[i.bar] ? i : i.part === part ? { ...i, part: to } : i.part === to ? { ...i, part } : i));
       // A part that was only there because of this staff is gone with it.
       if (parts[part].bars.every((b) => isSilent(b) && !b.chords.length)) {
         parts = parts.filter((_, k) => k !== part);
         items = items.filter((i) => i.part !== part).map((i) => (i.part > part ? { ...i, part: i.part - 1 } : i));
+        seams = seams.filter((i) => i.part !== part).map((i) => (i.part > part ? { ...i, part: i.part - 1 } : i));
       }
-      return step({ ...s.score, parts }, items.sort((x, y) => x.bar - y.bar || x.part - y.part));
+      const score = { ...s.score, parts };
+      return step(score, askSeams(score, items, seams));
     }
     case 'other': {
       const item = s.items.find((i) => i.part === a.part && i.bar === a.bar);
@@ -593,15 +638,23 @@ export function checkReducer(s: CheckState, a: CheckAction): CheckState {
       const moved = s.items.map((i) => (i.bar >= at ? { ...i, bar: i.bar + 1 } : i));
       // The new bar is empty: it has to be filled in and looked at too.
       const added: CheckItem[] = parts.map((_, part) => ({ part, bar: at, reasons: ['added'] as DoubtReason[], other: null, done: false }));
-      return step({ ...s.score, parts, places, pages }, [...moved, ...added].sort((x, y) => x.bar - y.bar || x.part - y.part));
+      const score = { ...s.score, parts, places, pages };
+      const seams = s.score.parts.flatMap((p, part): Seam[] => [
+        { part, bar: at - 1, was: { part: p, bar: at - 1 } },
+        { part, bar: at + 1, was: { part: p, bar: at } },
+      ]);
+      return step(score, askSeams(score, [...moved, ...added], seams));
     }
     case 'remove-bar': {
       if (s.score.places.length <= 1) return s;
       const without = <T,>(list: readonly T[]) => list.filter((_, i) => i !== a.bar);
-      return step(
-        { ...s.score, parts: s.score.parts.map((p) => ({ ...p, bars: without(p.bars) })), places: without(s.score.places), pages: without(s.score.pages) },
-        s.items.filter((i) => i.bar !== a.bar).map((i) => (i.bar > a.bar ? { ...i, bar: i.bar - 1 } : i)),
-      );
+      const score = { ...s.score, parts: s.score.parts.map((p) => ({ ...p, bars: without(p.bars) })), places: without(s.score.places), pages: without(s.score.pages) };
+      const moved = s.items.filter((i) => i.bar !== a.bar).map((i) => (i.bar > a.bar ? { ...i, bar: i.bar - 1 } : i));
+      const seams = s.score.parts.flatMap((p, part): Seam[] => [
+        { part, bar: a.bar - 1, was: { part: p, bar: a.bar - 1 } },
+        { part, bar: a.bar, was: { part: p, bar: a.bar + 1 } },
+      ]);
+      return step(score, askSeams(score, moved, seams));
     }
   }
 }

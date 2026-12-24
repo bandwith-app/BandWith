@@ -4,7 +4,7 @@
  * worked out here, so any program draws the page the way it was printed.
  */
 import { isNoChord, parseChord, splitChord, type ChordSymbol } from './chordSymbol';
-import { barTicks, beatTicks, countTicks, GROUP_OF, keyAlter, midi, noteTicks, parseVoice, QUARTER, staffPlace, syllables, tiedInto, tiedOut, type NoteItem } from './notes';
+import { barTicks, beatTicks, countTicks, GROUP_OF, keyAlter, midi, noteTicks, parseVoice, QUARTER, staffPlace, syllables, tiedInto, tiedOut, type NoteItem, type Pitch } from './notes';
 import { hasMark, markValue, pickupTicks, type Bar, type Part, type Score } from './score';
 
 const esc = (s: string) =>
@@ -155,6 +155,8 @@ interface VoiceContext {
   signs: ReadonlySet<string>;
   /** Pitches tied into this voice from the bar before. */
   into: ReadonlySet<number>;
+  /** The first sound of the bar after, for what is tied over the bar line. */
+  next: NoteItem | undefined;
   /** The word of each note, and whether the last one goes on ("hel-"). */
   words: readonly (string | null)[];
   open: boolean;
@@ -170,6 +172,13 @@ function voiceXml(notes: readonly Timed[], c: VoiceContext): { xml: string; tick
   const beams = beamsOf(notes, beatTicks(c.bar.time));
   const groups = groupEnds(notes);
   const ties = tiedInto(notes.map((x) => x.n), c.into);
+  // Of a tied chord, only the notes that go on are tied: a tie that ends nowhere confuses other programs.
+  const goesOn = (i: number, p: Pitch) => {
+    if (!notes[i].n.tied) return false;
+    const to = notes.slice(i + 1).find((x) => x.n.kind !== 'grace')?.n ?? c.next;
+    const held = new Set(to?.pitches.map(midi));
+    return held.has(midi(p)) || !notes[i].n.pitches.some((q) => held.has(midi(q)));
+  };
   const stem = c.two ? `<stem>${c.number === 1 ? 'up' : 'down'}</stem>` : '';
   let open = c.open;
   let counted = 0;
@@ -201,9 +210,10 @@ function voiceXml(notes: readonly Timed[], c: VoiceContext): { xml: string; tick
     const grace = n.kind === 'grace';
     n.pitches.forEach((p, k) => {
       const stop = !grace && ties[i].has(midi(p));
+      const on = !grace && goesOn(i, p);
       const needs = c.signs.has(`${c.number - 1}:${i}:${k}`);
-      const tie = grace ? '' : `${stop ? '<tie type="stop"/>' : ''}${n.tied ? '<tie type="start"/>' : ''}`;
-      const notations = `${stop ? '<tied type="stop"/>' : ''}${n.tied && !grace ? '<tied type="start"/>' : ''}${k === 0 ? tuplet + hold : ''}`;
+      const tie = grace ? '' : `${stop ? '<tie type="stop"/>' : ''}${on ? '<tie type="start"/>' : ''}`;
+      const notations = `${stop ? '<tied type="stop"/>' : ''}${on ? '<tied type="start"/>' : ''}${k === 0 ? tuplet + hold : ''}`;
       let lyric = '';
       if (k === 0 && c.words[i]) {
         const s = c.words[i]!;
@@ -371,11 +381,13 @@ export function toMusicXml(score: Score, options: MusicXmlOptions = {}): string 
       const signs = signsOf(bar.key, [upperNotes, lowerNotes], [into[0], intoLower]);
       const counted = upperItems.filter((n) => n.kind !== 'grace').length;
       const holds = new Set(bar.marks.filter((m) => m === 'fermata' || m.startsWith('fermata:')).map((m) => Math.min(counted, Number(m.slice(8)) || counted)));
+      const first = (notes: readonly string[]) => parseVoice(notes).find((n) => n.kind !== 'grace');
       const common = { two, bar, div, signs };
       const upper = voiceXml(upperNotes, {
         ...common,
         number: 1,
         into: into[0],
+        next: next && first(next.notes),
         words: syllables(upperItems, bar.lyrics, into[0]),
         open: wordOpen,
         holds,
@@ -386,7 +398,7 @@ export function toMusicXml(score: Score, options: MusicXmlOptions = {}): string 
       xml += upper.xml;
       if (two) {
         if (upper.ticks) xml += `<backup><duration>${div(upper.ticks)}</duration></backup>`;
-        xml += voiceXml(lowerNotes, { ...common, number: 2, into: intoLower, words: [], open: false, holds: new Set() }).xml;
+        xml += voiceXml(lowerNotes, { ...common, number: 2, into: intoLower, next: next && first(next.voice2.length ? next.voice2 : next.notes), words: [], open: false, holds: new Set() }).xml;
       }
       into = [tiedOut(upperItems), tiedOut(lowerNotes.map((x) => x.n))];
 
