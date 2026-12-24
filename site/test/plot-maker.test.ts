@@ -427,7 +427,7 @@ describe('in the page', () => {
     Object.defineProperty(navigator, 'clipboard', { value: { writeText: write }, configurable: true });
     const host = document.createElement('div');
     const p = start();
-    host.innerHTML = inAppBar().replace(/<script>[\s\S]*/, ''); document.body.prepend(host);
+    host.innerHTML = inAppBar().split('<script>')[0]; document.body.prepend(host);
     const bar = host.querySelector<HTMLElement>('[data-inapp-bar]')!; bar.hidden = false;
     initInAppBar(() => {}, go);
     const chrome = () => { const a = bar.querySelector<HTMLAnchorElement>('[data-iab-chrome]')!, e = new MouseEvent('click', { bubbles: true, cancelable: true }); a.dispatchEvent(e); return e.defaultPrevented; };
