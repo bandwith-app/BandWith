@@ -130,7 +130,9 @@ export async function sendOrKeep<K extends Type, R>(type: K, payload: Payloads[K
   const keep = async (sent = false): Promise<{ kept: true }> => {
     const before = (await waitingAction(type, payload)) as ({ sent?: true } & Partial<KeptExpense>) | null;
     // Any version kept before may have got there: compared with what is there when this one is sent.
-    const versions = type === 'add_expense' && before?.row ? { mine: [...(before.mine ?? []), before.row].slice(-10) } : null;
+    // The first one always: it says what I corrected. What I chose to write over stays chosen.
+    const all = type === 'add_expense' && before?.row ? [...(before.mine ?? []), before.row] : [];
+    const versions = all.length > 0 ? { mine: all.length > 10 ? [all[0], ...all.slice(-9)] : all, ...(before?.seen ? { seen: before.seen } : {}) } : null;
     mine = { ...payload, ...versions, ...(sent || before?.sent ? { sent: true } : {}) };
     await enqueueMutation(type, mine, undefined, owner !== undefined ? { owner } : {});
     if (getIsNetworkOnline()) requestSync();

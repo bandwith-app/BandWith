@@ -14,6 +14,13 @@ export const READ_SLOW_MS = 3_500;
 /** After a question with no answer, the next reads don't ask again for this long: they end at once. */
 export const ASK_AGAIN_MS = 5_000;
 
+/**
+ * A read given up is left open this long, for the answer that says the server is there, only far. Then it
+ * is closed: left open for good on a dead Wi-Fi, they took every connection the browser allows, the
+ * question itself never left, and the app said offline until it was opened again (Dec 24).
+ */
+export const LATE_ANSWER_MS = 25_000;
+
 const urlOf = (input: RequestInfo | URL): string => (typeof input === 'string' ? input : input instanceof URL ? input.href : input.url);
 /** Functions of the server that write nothing (STABLE in the migrations; checked by the test): asked as a POST, but a read. */
 export const READ_FUNCTIONS: ReadonlySet<string> = new Set([
@@ -82,9 +89,14 @@ export const readDeadlineFetch =
     if (!getIsNetworkOnline() && !(await serverReachable())) throw noInternet();
 
     const own = init?.signal;
+    const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const passOn = () => ctrl?.abort(own?.reason);
+    if (own?.aborted) passOn();
+    own?.addEventListener('abort', passOn, { once: true });
     let timer: ReturnType<typeof setTimeout> | undefined;
     let over = false;
     let givenUp = false;
+    let close: ReturnType<typeof setTimeout> | undefined;
     const wait = slowMs * patience();
     const unreachable = new Promise<never>((_, reject) => {
       const check = () => {
@@ -96,6 +108,7 @@ export const readDeadlineFetch =
             return;
           }
           givenUp = true;
+          close = setTimeout(() => ctrl?.abort(), LATE_ANSWER_MS);
           reject(noInternet());
         });
       };
@@ -103,8 +116,9 @@ export const readDeadlineFetch =
     });
     unreachable.catch(() => undefined);
     try {
-      // Not cut off when given up: an answer that comes after all says the server is there, only far.
-      const answer = inner(input, init).then((res) => {
+      // Not cut off at once when given up: an answer that comes after all says the server is there, only far.
+      const answer = inner(input, ctrl ? { ...init, signal: ctrl.signal } : init).then((res) => {
+        clearTimeout(close);
         if (givenUp) noteLateAnswer();
         return res;
       });

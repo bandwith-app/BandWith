@@ -154,6 +154,16 @@ describe('sent now, or kept', () => {
     expect(srv.ledger.get('x7')).toMatchObject({ amount: 45 });
     expect(readRefusedLiveOps('u-1')).toEqual([]);
   });
+  it('corrected many times while it waits: the first version stays known, and what was chosen over theirs too', async () => {
+    const row = { id: 'x8', amount: 40 };
+    reportNetworkStatus(false);
+    await sendOrKeep('add_expense', { eventId: 'g1', row, words: 'Parking: $40', seen: { id: 'x8', amount: 60 } }, vi.fn());
+    for (let i = 0; i < 12; i++) await sendOrKeep('add_expense', { eventId: 'g1', row: { ...row, amount: 45, title: `v${i}` }, words: 'Parking: $45', edited: true }, vi.fn());
+    const [m] = (await getPendingMutations()).filter((q) => q.payload?.row?.id === 'x8');
+    expect(m.payload.mine).toHaveLength(10);
+    expect(m.payload).toMatchObject({ mine: [{ amount: 40 }, ...Array(9).fill({ amount: 45 })], seen: { amount: 60 } });
+    reportNetworkStatus(true);
+  });
   it('two gigs, two expenses: each its own', () => {
     expect(actionKey('cancel_gig', { eventId: 'a' })).not.toBe(actionKey('cancel_gig', { eventId: 'b' }));
     expect(actionKey('update_event', { eventId: 'a' })).toBeNull();

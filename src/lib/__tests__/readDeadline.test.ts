@@ -5,7 +5,7 @@
  * copies on the phone were not used.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { READ_FUNCTIONS, READ_SLOW_MS, readDeadlineFetch, resetReadDeadlineForTests } from '../readDeadline';
+import { LATE_ANSWER_MS, READ_FUNCTIONS, READ_SLOW_MS, readDeadlineFetch, resetReadDeadlineForTests } from '../readDeadline';
 import { SERVER_BACK, answerNotingFetch, getIsNetworkOnline, reportNetworkStatus, setServerProbe } from '../offline/networkState';
 import { isOfflineError } from '../offline/networkErrors';
 
@@ -35,6 +35,24 @@ describe('a read on a Wi-Fi with no internet', () => {
     await vi.advanceTimersByTimeAsync(1);
     expect(isOfflineError(await said)).toBe(true);
     expect(getIsNetworkOnline()).toBe(false);
+  });
+
+  it('is closed in the end: left open, dead reads took every connection and the app stayed offline (Dec 24)', async () => {
+    const signals: (AbortSignal | null | undefined)[] = [];
+    const never = vi.fn((_i: unknown, init?: RequestInit) => (signals.push(init?.signal), new Promise<Response>((_, no) => init?.signal?.addEventListener('abort', () => no(new DOMException('aborted', 'AbortError'))))));
+    void readDeadlineFetch(never as never)(REST).catch(() => undefined);
+    await vi.advanceTimersByTimeAsync(READ_SLOW_MS);
+    expect(getIsNetworkOnline()).toBe(false);
+    // For a while a late answer still counts.
+    expect(signals[0]?.aborted).toBe(false);
+    await vi.advanceTimersByTimeAsync(LATE_ANSWER_MS);
+    expect(signals[0]?.aborted).toBe(true);
+  });
+  it('the screen that asked goes away: the request is closed with it', async () => {
+    const own = new AbortController();
+    const said = readDeadlineFetch(hung() as never)(REST, { signal: own.signal }).catch((e) => e);
+    own.abort();
+    expect((await said).name).toBe('AbortError');
   });
 
   it('a function that only reads ends the same way; one that writes does not', async () => {
