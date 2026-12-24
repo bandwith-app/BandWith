@@ -471,6 +471,21 @@ describe('404 and hosting', () => {
     expect(assets?.headers).toContainEqual({ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' });
   });
 
+  test('no other site can show ours inside a page of its own; the browser never guesses a file type', () => {
+    const all = hostingConfig().headers.find((h) => h.source === '/(.*)');
+    expect(all?.headers).toContainEqual({ key: 'Content-Security-Policy', value: "frame-ancestors 'self'" });
+    expect(all?.headers).toContainEqual({ key: 'X-Content-Type-Options', value: 'nosniff' });
+    expect(all?.headers).toContainEqual({ key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' });
+    // The gig page's own, stricter rule comes after the general one: the last match wins.
+    const cfg = hostingConfig().headers.map((h) => h.source);
+    expect(cfg.indexOf('/g/(.*)')).toBeGreaterThan(cfg.indexOf('/(.*)'));
+  });
+
+  test("the hosting's own address goes to bandwith.fun, private previews do not", () => {
+    const [first] = hostingConfig().redirects;
+    expect(first).toEqual({ source: '/:path(.*)', has: [{ type: 'host', value: 'bandwith-site.vercel.app' }], destination: 'https://bandwith.fun/:path', permanent: true });
+  });
+
   test('the new site keeps every URL the old one had indexed, and the old tools index moves to the app page', () => {
     // bandwith.fun before the redesign (12-11): every one of these stays a page
     const before = ['index.html', 'get/index.html', 'faq/index.html', 'pricing/index.html',

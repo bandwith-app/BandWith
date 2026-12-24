@@ -165,4 +165,11 @@ describe('vercel.json', () => {
     // Only that path: the static pages (deputy.html, quote.html, academy/…) stay as they are.
     expect(cfg.rewrites).toHaveLength(1);
   });
+
+  it('no other site can show the app inside a page of its own (its own guide and legal pages can)', () => {
+    const all = JSON.parse(vercelJson).headers.find((h: { source: string }) => h.source === '/(.*)');
+    expect(all?.headers).toContainEqual({ key: 'Content-Security-Policy', value: "frame-ancestors 'self'" });
+    expect(all?.headers).toContainEqual({ key: 'X-Content-Type-Options', value: 'nosniff' });
+    expect(all?.headers).toContainEqual({ key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' });
+  });
 });

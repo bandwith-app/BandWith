@@ -443,7 +443,7 @@ export function llmsFullTxt(pages: { rel: string; html: string }[]): string {
   return parts.join('\n').replace(/\n{3,}/g, '\n\n') + '\n';
 }
 
-type Redirect = { source: string; destination: string; permanent: true };
+type Redirect = { source: string; has?: { type: 'host'; value: string }[]; destination: string; permanent: true };
 type Header = { source: string; headers: { key: string; value: string }[] };
 type Rewrite = { source: string; destination: string };
 
@@ -453,7 +453,10 @@ type Rewrite = { source: string; destination: string };
  * files. No trailingSlash switch: it would also redirect /api/geo.
  */
 export function hostingConfig(): { redirects: Redirect[]; rewrites: Rewrite[]; headers: Header[] } {
-  const redirects: Redirect[] = [];
+  const redirects: Redirect[] = [
+    // The hosting's own address of this site is a copy of it: it goes to the real one. Private previews have other addresses.
+    { source: '/:path(.*)', has: [{ type: 'host', value: 'bandwith-site.vercel.app' }], destination: `${SITE_ORIGIN}/:path`, permanent: true },
+  ];
   for (const rel of INDEXED) {
     for (const l of LANGS) {
       const p = pathIn(pathOf(rel), l);
@@ -472,6 +475,13 @@ export function hostingConfig(): { redirects: Redirect[]; rewrites: Rewrite[]; h
     // Every gig code is the one gig page; its script reads the code from the path.
     rewrites: [{ source: '/g/:code', destination: '/g/index.html' }],
     headers: [
+      // No other site can show ours inside a page of its own, and the browser never guesses a file's type.
+      // First: a rule below that sets the same header wins (the gig page's referrer).
+      { source: '/(.*)', headers: [
+        { key: 'Content-Security-Policy', value: "frame-ancestors 'self'" },
+        { key: 'X-Content-Type-Options', value: 'nosniff' },
+        { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+      ] },
       // The link is the key to the page: never in a search index, never sent on as a referrer.
       { source: '/g/(.*)', headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }, { key: 'Referrer-Policy', value: 'no-referrer' }] },
       { source: '/assets/(.*)', headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }] },
