@@ -117,7 +117,7 @@ export const ScorePartsSheet: React.FC<{
     setBusy('saving');
     setProblem(null);
     const saved = file
-      ? await saveScore({ userId, bandId: song.band_id, songId: song.id }, file, { source, players: byPart(players) })
+      ? await saveScore(userId, song.band_id, song.id, file, { source, players: byPart(players) })
       : await assignParts(userId, score!, byPart(players));
     if (saved.problem) {
       setBusy(null);

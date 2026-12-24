@@ -81,11 +81,12 @@ type Saved = { score: SongScore; problem: null } | { score: null; problem: Score
 
 /** Uploads a score and makes it the song's, with who plays what. The one it replaces goes. */
 export async function saveScore(
-  who: { userId: string | null | undefined; bandId: string; songId: string },
+  userId: string | null | undefined,
+  bandId: string,
+  songId: string,
   file: ScoreFile,
   opts: { source: ScoreSource; players: ScorePlayers },
 ): Promise<Saved> {
-  const { userId, bandId, songId } = who;
   const zipped = await zipScore(file.xml);
   const body = new Blob([(zipped ?? file.xml) as BlobPart], { type: zipped ? MIME_MXL : MIME_XML });
   if (body.size > MAX_BYTES) return { score: null, problem: 'too-large' };
