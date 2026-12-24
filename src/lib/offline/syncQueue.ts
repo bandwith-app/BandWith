@@ -1663,7 +1663,7 @@ export const processSyncQueue = async (
       }
       const kept = isAction(mutation) ? actionKey(mutation.type, mutation.payload) : null;
       // Sent as it was: only what an earlier try left may be found done as ours.
-      const toSend = { ...mutation };
+      const toSend = wasSent(mutation) ? { ...mutation, payload: { ...mutation.payload, sent: true } } : { ...mutation };
       if (kept) {
         // Its first send may still be on its way: its answer first, or the two would cross.
         await sendsSettled(kept, FIRST_SEND_MS);

@@ -326,6 +326,19 @@ describe('a send with no answer yet', () => {
     expect(srv.cancelled).toHaveBeenCalledTimes(1);
     expect((await undone)?.was).toBe('sent');
   });
+  it('the device is full and the answer is lost: found done at the next try, the booked subs are asked about', async () => {
+    const late = vi.fn();
+    setGigOffTeller(null, late);
+    await enqueueMutation('cancel_gig', { ...cancel, subs: { eventId: 'g1' } }, undefined, { owner: 'u-1' });
+    srv.full = true;
+    srv.readError = lost;
+    await processSyncQueue(undefined, { force: true });
+    srv.readError = null;
+    srv.gig = { ...GIG, status: 'cancelled' };
+    await processSyncQueue(undefined, { force: true });
+    expect(late).toHaveBeenCalledTimes(1);
+    setGigOffTeller(null);
+  });
   it.each(['cancel_gig', 'delete_event'] as const)('%s on a gig made here, Undo while its create has just gone: it stays on', async (type) => {
     const temp = `offline_ev_${type}`;
     const off = type === 'cancel_gig' ? { eventId: temp, opened: {} } : { eventId: temp, asSeen: true, personalOf: 'u-1', opened: {} };

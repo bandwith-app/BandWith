@@ -4537,7 +4537,7 @@ export default function AuthenticatedApp() {
   // on again and the lineup is told it is back on (290).
   /** The open gig and the lists, cancelled or on again. */
   const showGigAs = (eventId: string, cancelled: boolean) => {
-    setSelectedEvent((cur) => (cur?.eventId === eventId ? { ...cur, cancelled, status: cancelled ? 'DRAFT' : 'CONFIRMED' } : cur));
+    setSelectedEvent((cur) => (cur?.eventId && realEventId(cur.eventId) === eventId ? { ...cur, cancelled, status: cancelled ? 'DRAFT' : 'CONFIRMED' } : cur));
     refetchEvents();
     refetchDashboard?.();
   };
@@ -4557,18 +4557,18 @@ export default function AuthenticatedApp() {
     }
     throw new UserError(t('Only band admins can do this.'));
   };
-  const handleGigRestore = async (id: string, ctx?: DeputyRequestContext) => {
+  const handleGigRestore = async (id: string, about?: DeputyRequestContext) => {
     // Made with no signal and sent since: by its real id.
     const eventId = realEventId(id);
+    const ctx = about && { ...about, eventId };
     // Cancelled with no signal and not sent yet: nobody was told, it is simply not cancelled.
     if (await waitingAction('cancel_gig', { eventId })) {
       const undone = await undoGigOff('cancel_gig', eventId);
       const off = (more = '') => ({ message: `${t('This gig was cancelled')}${more}`, type: 'info' as const, duration: 12000, action: { label: t('Put the gig back'), onClick: () => handleGigRestore(eventId, ctx) } });
-      const say = (now: Undone) => {
+      const say = async (now: Undone) => {
         // Went off with no answer, so nobody was asked about the booked subs.
-        if (now === 'off') void listDeputyRequests(eventId).then((r) => {
-          if (r.error || r.data.length > 0) setSaveToast(off(`. ${t('Couldn’t check the booked subs: tell them about the change yourself.')}`));
-        });
+        const subs = now === 'off' ? await listDeputyRequests(eventId) : null;
+        const unasked = subs && (subs.error || subs.data.length > 0);
         if (now === 'back') {
           showGigAs(eventId, false);
           setSaveToast({ message: t('Gig back on. Nobody was told it was off.'), type: 'success' });
@@ -4578,12 +4578,12 @@ export default function AuthenticatedApp() {
         // Off, found later: maybe another admin's choice, so it is not put back without asking.
         setSaveToast(
           now === 'gone' ? { message: t('This gig was deleted meanwhile.'), type: 'info', duration: 8000 }
-          : now === 'off' ? off()
+          : now === 'off' ? off(unasked ? `. ${t('Couldn’t check the booked subs: tell them about the change yourself.')}` : '')
           : { message: t('No answer yet: the gig may be off already. It’s checked again as soon as the server answers.'), type: 'info', duration: 8000 },
         );
       };
       if (undone !== 'off') {
-        say(undone);
+        void say(undone);
         if (!undone) void undoSettled('cancel_gig', eventId).then((now) => now && say(now));
         return;
       }
