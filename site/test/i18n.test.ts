@@ -31,8 +31,8 @@ const FILES = Object.values(PAGES);
 function scriptText(): Map<string, string> {
   const walk = (d: string): string[] => readdirSync(d).flatMap((f) => {
     const p = path.join(d, f);
-    // pdf.ts writes a PDF's own language (/Type /Page…): the words on the sheet come from sheet.ts.
-    return statSync(p).isDirectory() ? walk(p) : p.endsWith('.ts') && !p.endsWith(path.join('plotMaker', 'pdf.ts')) ? [p] : [];
+    // pdf.ts writes a PDF's own language (/Type /Page…): the words on the sheet come from each maker's sheet.ts.
+    return statSync(p).isDirectory() ? walk(p) : p.endsWith('.ts') && !p.endsWith(path.join('maker', 'pdf.ts')) ? [p] : [];
   });
   const out = new Map<string, string>();
   for (const f of walk(path.resolve(__dirname, '../src/ui'))) {
@@ -62,7 +62,7 @@ const NOT_SENTENCES = new Set([
   'Leo cancelled the request · Ivo reads', 'Oct 12,', 'Accepted by', 'Client opens the link · Leo’s quote moves to', 'Leo taps',
   'Message sent · Leo’s quote moves to', 'Leo taps Lock in on', 'Rehearsal locked in for', 'Sara can make', 'Sara takes back',
   'Key of', 'Original key,', 'Your screen is back in', 'Your screen: key of', 'Beta 52', 'We’ll write to', 'You’re', 'You’re already',
-  'Leo →', '% from the left,', '% from the back', 'Auto in', '14px sans-serif', 'BPM on every phone', 'BPM over Bluetooth · the web app misses it', 's phone (admin) and Ivo M.',
+  'Leo →', '% from the left,', '% from the back', 'Auto in', '14px sans-serif', 'PDF ready, on', 'Moved to', 'Place', 'Write a whole number from', 'Break,', 'Length, song', 'BPM on every phone', 'BPM over Bluetooth · the web app misses it', 's phone (admin) and Ivo M.',
 ]);
 
 describe('text written by scripts', () => {

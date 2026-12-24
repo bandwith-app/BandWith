@@ -7,9 +7,9 @@
  */
 // Demo year: 2027 (the hint's Saturday, Jan 16)
 import { ic } from '../../look/icons';
-import { calledOf, codeOf, GEAR, KINDS, MAX, mixes, mixNumber, MUSICIANS, RISER, TEMPLATES, type MakerKind, type PlotSheet, type PlotThing, type Say } from './model';
+import { about, esc, type Say } from '../maker/about';
+import { calledOf, codeOf, GEAR, KINDS, MAX, mixes, mixNumber, MUSICIANS, RISER, TEMPLATES, type MakerKind, type PlotSheet, type PlotThing } from './model';
 
-export const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const TURNS: MakerKind[] = KINDS.filter((k) => k !== 'player' && k !== 'iem');
 const isMix = (i: PlotThing) => i.kind === 'wedge' || i.kind === 'iem';
 
@@ -21,7 +21,7 @@ function mark(s: PlotSheet, i: PlotThing, say: Say, on: boolean) {
     : `<span class="pmk-s"${turn}></span>${i.kind === 'wedge' ? `<b>${n}</b>` : i.kind === 'di' ? '<b>DI</b>' : i.kind === 'power' ? '<b>AC</b>' : i.kind === 'amp' ? `<b>${esc(say('Amp'))}</b>` : ''}`;
   const caption = i.kind === 'riser' ? i.label || say('Riser') : i.label;
   const size = i.kind === 'riser' ? `;width:${((RISER / s.width) * 100).toFixed(2)}%` : '';
-  return `<button type="button" class="pmk pmk-${i.kind}${on ? ' on' : ''}" style="left:${(i.x * 100).toFixed(2)}%;top:${(i.y * 100).toFixed(2)}%${size}" data-id="${i.id}" data-k="m-${i.id}" aria-pressed="${on}" aria-label="${esc(say(`${n ? `${name} ${n}` : name}. Drag it, or use the arrow keys, to move it.`))}">${shape}${caption ? `<small>${esc(caption)}</small>` : ''}</button>`;
+  return `<button type="button" class="pmk pmk-${i.kind}${on ? ' on' : ''}" style="left:${(i.x * 100).toFixed(2)}%;top:${(i.y * 100).toFixed(2)}%${size}" data-id="${i.id}" data-k="m-${i.id}" aria-pressed="${on}" aria-label="${esc(about(say, (it) => `${it}. Drag it, or use the arrow keys, to move it.`, n ? `${name} ${n}` : name))}">${shape}${caption ? `<small>${esc(caption)}</small>` : ''}</button>`;
 }
 /** Risers first: whoever stands on one is drawn over it. */
 export const stageHtml = (s: PlotSheet, say: Say, selected: string | null = null) =>

@@ -2,27 +2,14 @@
 <html lang="en">
   <head>
     <!-- A shared plot travels after the "#". Taken off the address here, before anything else on the page (analytics included) can read it. -->
-    <script data-plot-link>
-      (function () {
-        function take() {
-          if (location.hash.indexOf('#plot=') !== 0) return;
-          window.__bwPlot = location.hash;
-          history.replaceState(history.state, '', location.pathname + location.search);
-          dispatchEvent(new Event('bw-plot'));
-        }
-        take();
-        // A link pasted over the open page: popstate comes first, and analytics listens to it.
-        addEventListener('popstate', take);
-        addEventListener('hashchange', take);
-      })();
-    </script>
+    <!--@own-link:plot-->
     <!--#head-->
     <title>Free Stage Plot Maker and Template for Bands | BandWith</title>
     <meta name="description" content="Free stage plot maker: pick a band template, drag everyone into place and get the input list with it. PDF, PNG or link, no account needed." />
     <meta property="og:title" content="Free stage plot maker" />
     <meta property="og:description" content="Pick a band template, drag, download the PDF. The input list fills itself in. No account." />
   </head>
-  <body data-page="stage-plot-maker">
+  <body data-page="stage-plot-maker" data-tool>
     <!--#nav-->
     <main id="main"><!--@stage-plot-maker--></main>
     <!--#foot-->

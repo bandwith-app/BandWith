@@ -83,7 +83,7 @@ describe('the footer', () => {
     const groups = [...doc.querySelectorAll('footer.ft .ft1 > section')];
     expect(groups.slice(0, MENU.length).map((g) => [text(g.querySelector('h2')), [...g.querySelectorAll('a')].map((a) => a.getAttribute('href'))]))
       .toEqual(MENU.map((g) => [g.name, channelsOf(g).map((c) => `/features/${c.slug}/`)]));
-    expect(text(groups[MENU.length].querySelector('h2'))).toBe('BandWith');
+    expect(groups.slice(MENU.length).map((g) => text(g.querySelector('h2')))).toEqual(['Free tools and guides', 'BandWith']);
   });
 });
 

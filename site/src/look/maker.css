@@ -1,0 +1,25 @@
+/* What the free tools share: the stage plot (plotMaker.css), the setlist (setlistMaker.css) and the templates (paper.css). The tool on black, the sheet on paper. */
+/* The first screen is short, so the tool is already in sight. On a phone held upright there is no room there for the 3D pads: not drawn at all (look3d/kit.ts). */
+[data-tool] .hero.fh{height:auto;min-height:0;padding-bottom:clamp(22px,3vw,40px)}
+@media(min-aspect-ratio:19/20){[data-tool] .hero.fh{min-height:min(58vh,560px)}}
+@media(max-aspect-ratio:19/20){[data-tool] .hero>#gl{display:none}}
+.gs.pm-s{padding-top:clamp(26px,3vw,48px);scroll-margin-top:60px}
+.pm{color:#fff}.pm button,.pm input,.pm textarea,.pm summary{font:inherit;color:inherit}.pm button{cursor:pointer}.pm button:disabled{opacity:.4;cursor:default}
+.pm-note{background:var(--lime);color:#000;border-radius:24px;padding:16px 20px;margin-bottom:18px;display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between;font-size:17px;line-height:1.35}.pm-note[hidden]{display:none}.pm-note .pm-b{background:#000;color:#fff}
+.pm-top{display:grid;gap:12px;margin-bottom:18px}
+.pm-cs{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.pm-cs>span{flex:0 0 100%;font-size:15px;font-weight:700;color:var(--dim)}
+.pm-c,.pm-b{border:0;min-height:44px;border-radius:99px;background:#242424;padding:0 16px;font-size:16px;font-weight:500;display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap}.pm .pm-c{font-weight:500}.pm .pm-b{font-weight:700}.pm .btn{color:#000;font-weight:700}.pm-b .ic{width:18px;height:18px}
+@media(hover:hover){.pm-c:not(:disabled):hover,.pm-b:not(:disabled):hover{background:#3a3a3a}.pm-note .pm-b:hover{background:#242424}}.pm-c:not(:disabled):active,.pm-b:not(:disabled):active,.pm-b[aria-pressed=true]{background:var(--lime);color:#000}
+.pm-mine{background:#171717;border-radius:24px}.pm-mine summary{min-height:48px;padding:0 20px;display:flex;align-items:center;gap:8px;font-weight:700;cursor:pointer;list-style:none}.pm-mine summary::-webkit-details-marker{display:none}.pm-mine summary b{background:#fff;color:#000;border-radius:99px;min-width:26px;text-align:center;font-size:14px;line-height:26px;padding:0 7px}
+.pm-mine>div{padding:4px 14px 14px}.pm-mine>div>p:only-of-type:not(:has(button)){border:0;color:var(--dim);padding:0 6px 12px}.pm-mine p{display:flex;gap:8px;align-items:center;border-top:1px solid #333;padding:8px 0}.pm-mine p>button:first-child{flex:1;min-width:0;min-height:48px;background:none;border:0;text-align:left;padding:0 6px;display:grid;font-size:17px;line-height:1.25;align-content:center}.pm-mine p span{color:var(--dim);font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pm-mine p b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pm-mine [aria-current] b::before{content:"";display:inline-block;width:9px;height:9px;border-radius:9px;background:var(--lime);margin-right:8px}
+.pm-two{display:grid;grid-template-columns:1fr 1fr;gap:10px}.pm label>span{display:block;font-size:15px;font-weight:700;color:var(--dim);margin-bottom:6px}
+.pm input,.pm textarea{width:100%;min-width:0;height:46px;border:0;border-radius:16px;background:#242424;padding:0 14px;font-size:17px;font-weight:500}.pm textarea{height:auto;padding:12px 14px;line-height:1.35;resize:vertical;display:block}.pm ::placeholder{color:#9a9894;opacity:1;font-weight:400}
+.pm-card{background:#171717;border-radius:26px;padding:18px 18px 20px}.pm-card h3{font-size:22px;margin-bottom:12px}.pm-card label{display:block;margin-top:12px}.pm-card>.pm-b{margin-top:12px}
+.pm-x{width:44px;height:44px;border:0;background:none;display:grid;place-items:center;color:var(--dim)}.pm-x .ic{width:16px;height:16px}@media(hover:hover){.pm-x:hover{color:#fff}}
+/* what you take away */
+.pm-dock{position:sticky;bottom:calc(10px + env(safe-area-inset-bottom));z-index:6;margin-top:24px}
+.pm-say{position:absolute;left:0;bottom:calc(100% + 8px);max-width:100%;font-size:17px;line-height:1.35;font-weight:500;color:var(--lime)}.pm-say:not(:empty){background:#171717;border-radius:22px;padding:11px 18px;box-shadow:0 0 0 1px #333}.pm-say:has(input){width:100%}.pm-say input{margin-top:8px;color:#fff}
+.pm-bar{display:flex;gap:8px;align-items:center;background:#171717;border-radius:99px;padding:8px;box-shadow:0 0 0 1px #333}
+.pm-priv{margin-top:18px;color:var(--dim);font-size:16px;max-width:64ch}
+@media(max-width:700px){.pm-top .pm-cs,.pm-l .pm-cs{flex-wrap:nowrap;overflow-x:auto;margin-inline:calc(var(--g)*-1);padding-inline:var(--g);scrollbar-width:none;position:relative}.pm-cs::-webkit-scrollbar{display:none}.pm-cs>span{flex:none;margin-right:4px}.pm-c{flex:none}
+.pm-bar{gap:5px;padding:6px}.pm-bar .pm-b{padding:0 13px}.pm-bar .btn{padding:0 16px;min-height:46px;flex:1;gap:8px;font-size:14px}.pm-bar .btn .ic{display:none}.pm-bar [data-undo] span,.pm-bar [data-link] span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}

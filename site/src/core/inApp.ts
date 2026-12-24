@@ -29,13 +29,13 @@ export function inAppBrowser(ua: string): InApp | null {
 /**
  * An Android link that opens the same address in Chrome. If Chrome isn't
  * there, Android follows the plain https address given as the fallback. The
- * page's #fragment is left out, but for a stage plot (#plot=…), which is the
- * page's content: Android reads the intent from the last "#" of the link, and
+ * page's #fragment is left out, but for a stage plot or a setlist (#plot=…, #setlist=…),
+ * which is the page's content: Android reads the intent from the last "#" of the link, and
  * what comes before it is the address. Anything that isn't an http(s) address comes back as it is.
  */
 export function chromeIntentUrl(href: string): string {
   var m = /^https?:\/\/([^#]+)/.exec(href);
   if (!m) return href;
-  var plot = /#plot=[\w-]+$/.exec(href), to = m[1] + (plot ? plot[0] : '');
+  var own = /#(?:plot|setlist)=[\w-]+$/.exec(href), to = m[1] + (own ? own[0] : '');
   return 'intent://' + to + '#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=' + encodeURIComponent('https://' + to) + ';end';
 }

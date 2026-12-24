@@ -31,7 +31,7 @@ export const compare = () => hero({
   sheet('b', 'how', 'BandWith is ours', '', `<div class="gtx"><p class="big">So here’s how we kept it fair.</p><p>On ${CHECKED} we read the public pages of every app here. The prices and features come from there, not from reviews. If a price wasn’t on the maker’s site, we say so. There are no stars and no scores, because we haven’t tested all ten on a real tour.</p><p>Is something wrong or out of date? Write to <a href="mailto:ciao@bandwith.fun">ciao@bandwith.fun</a> and we’ll fix it.</p></div>`) +
   sheet('l', 'picks', 'The quick answer', 'Start from the job that costs you the most time.', picks) +
   sheet('c', 'table', 'All ten, side by side', `In alphabetical order. Checked on ${CHECKED}. Prices can be different in the app stores.`, all) +
-  sheet('b', 'apps', 'One by one', 'One strength and one limit each, ours too.', cards) +
+  sheet('b', 'apps', 'One by one', 'One strength and one limit each, ours too.', `${cards}<p class="gmore"><a href="/compare/onsong/">Looking for an alternative to OnSong?</a></p>`) +
   sheet('k', 'spreadsheet', 'When a spreadsheet is enough', '', `<div class="gtx"><p class="big">You play once a month, always with the same people, and nobody asks you for a contract.</p><p>A shared calendar, a note with the setlist and a group chat will do. Move to an app when you’ve paid someone twice, played with the wrong version of a song, or found out at soundcheck that the drummer never saw the date.</p></div>`) +
   questions(QA) +
   nextPage('/compare/bandhelper/', 'BandWith vs BandHelper', 'The two compared line by line, and when to choose the other one.');

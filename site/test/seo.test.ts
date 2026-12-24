@@ -288,8 +288,8 @@ describe('every built page', () => {
   });
 
   test('the pages that answer a search say who wrote them and when; the comparison lists the apps of its table', () => {
-    const guides = BUILT.filter((x) => /^(band-management-app|compare|guides|stage-plot-maker)\//.test(x.rel));
-    expect(guides).toHaveLength(6 * LANGS.length);
+    const guides = BUILT.filter((x) => /^(band-management-app|compare|guides|stage-plot-maker|setlist-maker|templates)\//.test(x.rel));
+    expect(guides).toHaveLength(13 * LANGS.length);
     for (const b of guides) {
       const g = graph(b.doc);
       const [art] = ofType(g, 'Article') as Node[];

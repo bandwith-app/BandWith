@@ -23,6 +23,7 @@ export async function copyText(text: string): Promise<boolean> {
     await navigator.clipboard.writeText(text);
     return true;
   } catch { /* no Clipboard API here, or not allowed: the selection way */ }
+  const had = document.activeElement as HTMLElement | null;
   const field = document.createElement('textarea');
   field.value = text;
   field.setAttribute('readonly', '');
@@ -33,6 +34,7 @@ export async function copyText(text: string): Promise<boolean> {
   let ok = false;
   try { ok = document.execCommand('copy'); } catch { ok = false; }
   field.remove();
+  had?.focus?.({ preventScroll: true }); // selecting took the focus away
   return ok;
 }
 

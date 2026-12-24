@@ -2,6 +2,7 @@
 import { frame } from '../core/frame';
 import '../look/qa.css';
 import '../look/guide.css';
+import '../look/maker.css';
 import '../look/plotMaker.css';
 import { initPlotMaker } from '../ui/plotMaker';
 

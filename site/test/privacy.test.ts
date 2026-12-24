@@ -177,9 +177,9 @@ describe('Privacy Policy covers Google Analytics on the website (consent only)',
 describe('Privacy Policy covers error reports', () => {
   const LEGAL = path.resolve(SITE, '../public/legal');
   const policies: Record<string, { file: string; setting: string; days: string; updated: string }> = {
-    en: { file: 'privacy.html', setting: 'Send crash reports', days: '14 days', updated: 'Last updated: 23 December 2026' },
-    it: { file: 'privacy-it.html', setting: 'Invia segnalazioni di errore', days: '14 giorni', updated: 'Ultimo aggiornamento: 23 dicembre 2026' },
-    es: { file: 'privacy-es.html', setting: 'Enviar informes de errores', days: '14 días', updated: 'Última actualización: 23 de diciembre de 2026' },
+    en: { file: 'privacy.html', setting: 'Send crash reports', days: '14 days', updated: 'Last updated: 24 December 2026' },
+    it: { file: 'privacy-it.html', setting: 'Invia segnalazioni di errore', days: '14 giorni', updated: 'Ultimo aggiornamento: 24 dicembre 2026' },
+    es: { file: 'privacy-es.html', setting: 'Enviar informes de errores', days: '14 días', updated: 'Última actualización: 24 de diciembre de 2026' },
   };
 
   for (const [lang, p] of Object.entries(policies)) {

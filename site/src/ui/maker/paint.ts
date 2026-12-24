@@ -1,8 +1,9 @@
 /** The sheet on a canvas: the PNG, and the picture inside a PDF whose names Helvetica can't write (pdf.ts). */
-import type { Ink, Page } from './sheet';
+import { widthOf, type Ink, type Page } from './paper';
 
 const css = (c: Ink) => `rgb(${c.join(',')})`;
-export function paint(p: Page, scale = 2.5): HTMLCanvasElement {
+/** `snug`: no word wider than paper.ts measured it, for the names in alphabets it can only guess. */
+export function paint(p: Page, scale = 2.5, snug = false): HTMLCanvasElement {
   const cv = document.createElement('canvas');
   cv.width = Math.round(p.w * scale);
   cv.height = Math.round(p.h * scale);
@@ -14,7 +15,7 @@ export function paint(p: Page, scale = 2.5): HTMLCanvasElement {
     if (o.k === 'text') {
       g.font = `${o.bold ? '700' : '400'} ${o.size}px Helvetica, Arial, sans-serif`;
       g.fillStyle = css(o.ink ?? [0, 0, 0]);
-      g.fillText(o.s, o.x, o.y);
+      if (snug) g.fillText(o.s, o.x, o.y, widthOf(o.s, o.size, o.bold)); else g.fillText(o.s, o.x, o.y);
       continue;
     }
     g.beginPath();

@@ -1,8 +1,12 @@
-/** The arithmetic of the two guides, shared by the page (its tables) and the calculators in the browser. */
+/** The arithmetic of the guides and of the setlist maker, shared by the page (its tables) and the calculators in the browser. */
 
 /** Songs that fit: every song takes its own length plus the gap after it. Minutes in, whole songs out. */
 export const songsIn = (minutes: number, song: number, gap: number) =>
   song + gap > 0 && minutes > 0 ? Math.floor(minutes / (song + gap) + 1e-9) : 0;
+
+/** Seconds from the first note to the last: the songs, and the gap between one and the next (none after the last). */
+export const running = (lengths: number[], gap: number) =>
+  lengths.reduce((n, x) => n + x, 0) + gap * Math.max(0, lengths.length - 1);
 
 /** Minutes of music in a night: the booked time less the breaks. */
 export const playing = (total: number, breaks: number, each: number) => Math.max(0, total - breaks * each);

@@ -14,10 +14,10 @@ export const screen = (shot: string, [t, b]: [number, number], alt: string) =>
   `<div class="crop" style="aspect-ratio:${W}/${((b - t) * H).toFixed(0)};background:${(TOPS as Record<string, string>)[`${shot}@phone`] ?? '#313131'}"><div style="width:100%;left:0;top:${(-t / (b - t) * 100).toFixed(2)}%"><img src="/shots/${shot}@phone.webp" alt="${esc(alt)}" loading="lazy" decoding="async" width="${W}" height="${H}"></div></div>`;
 
 /** The first screen: the page's phrase as the headline, the answer under it, one thing to do. */
-export const hero = (p: { lines: string[]; lead: string; to: [href: string, label: string] }) => `
+export const hero = (p: { lines: string[]; lead: string; to: [href: string, label: string]; icon?: string; attrs?: string; under?: string }) => `
 <section class="hero fh" id="top"><canvas id="gl" aria-hidden="true"></canvas><div class="ht">
   <h1>${p.lines.map((l, i) => `<span class="l${i ? ' w' : ''}"><b>${esc(l)}</b></span>`).join(' ')}</h1></div>
-  <div class="say"><p>${esc(p.lead)}</p><div class="cta"><a class="btn big" href="${p.to[0]}"><span>${esc(p.to[1])}</span><i data-i="down"></i></a><a class="btn big g" href="${signupUrl('site-hero')}" data-web-cta><span>Start free</span></a></div></div>
+  <div class="say"><p>${esc(p.lead)}</p><div class="cta"><a class="btn big" href="${p.to[0]}"${p.attrs ?? ''}><span>${esc(p.to[1])}</span><i data-i="${p.icon ?? 'down'}"></i></a><a class="btn big g" href="${signupUrl('site-hero')}" data-web-cta><span>Start free</span></a></div>${p.under ?? ''}</div>
 </section>`;
 
 /** A sheet of the page. tone: b (bone), c (card), k (ink), l (lime). */
