@@ -11,6 +11,7 @@
  *   · a recording is uploaded (a member's in their own folder) and removed
  *     again when the song isn't saved.
  */
+import { getIsNetworkOnline } from '@/lib/offline/networkState';
 import { supabase } from '@/lib/supabase';
 import { NOT_ARCHIVED, type Song } from '@/lib/services/songs';
 import { beforeCutoff, createSongOrQueue, editQueuedSong, findDuplicateNearby, findWaitingDuplicate, SEND_CUTOFF_MS } from '@/lib/offline/repertoireQueue';
@@ -147,7 +148,7 @@ async function addSong(input: QuickAddInput): Promise<QuickAddResult> {
 
   // 317: an answer within 4 s from the tap, or the song is kept on the phone.
   const cutoffAt = Date.now() + SEND_CUTOFF_MS;
-  const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
+  const offline = !getIsNetworkOnline();
   let unchecked: { unchecked?: true } = {};
   if (!input.allowDuplicate && !input.waitingId) {
     // The songs waiting on this phone first: the server doesn't know them, and one sent meanwhile is found there next.

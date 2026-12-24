@@ -37,6 +37,7 @@ import { RailCover, useRailAction } from '@/lib/railActions';
 import { useSystemBack } from '@/lib/backStack';
 import { useLeaveGuard } from '@/app/components/bw/LeaveGuard';
 import { formDraftKey, useFormDraft } from '@/lib/formDraft';
+import { newLocalId } from '@/lib/sessionUser';
 import { showAppToast } from '@/lib/appToast';
 import { leaveQuoteDraft, openQuoteDraft } from '@/lib/quoteDraftSlots';
 import type { QuoteTemplateTask } from './newQuoteHost';
@@ -505,6 +506,8 @@ interface QuoteWizardDraft {
   feeByHand: boolean;
   validityPicked: boolean;
   templateTasks?: QuoteTemplateTask[];
+  /** The id it is saved with: the same after the app was closed, so a save whose answer was lost is found. */
+  saveId?: string;
 }
 
 /**
@@ -608,6 +611,9 @@ const QuoteWizardForm: React.FC<
   const restoredDraft = draftRef.current?.restored ?? null;
   const waitingDrafts = [...(draftRef.current?.others ?? [])].sort((a, b) => Number(b.key === leftKey) - Number(a.key === leftKey));
   const restored = restoredDraft?.value ?? null;
+  // Kept for every Save of this quote: one whose answer was lost is never made twice (lib/quoteSaveAgain).
+  const saveAsRef = useRef<{ id: string; tried: boolean } | null>(null);
+  saveAsRef.current ??= { id: restored?.saveId ?? newLocalId(), tried: !!restored?.saveId };
   // A restored draft keeps its own to-do list (the parent's catches up after mount).
   const draftTasks = restored ? restored.templateTasks : templateTasks;
   useEffect(() => {
@@ -2483,6 +2489,12 @@ const QuoteWizardForm: React.FC<
   const saveQuote = (sendImmediately: boolean, sendToClient: boolean) => {
     setPricingMissing(false);
     const quoteData = buildQuoteData();
+    const saveAs = saveAsRef.current!;
+    if (!quoteData.id) {
+      quoteData.saveId = saveAs.id;
+      quoteData.saveAgain = saveAs.tried;
+      saveAs.tried = true;
+    }
     const w = leaveSaveRef.current;
     if (w) w.inFlight = true;
     const pending = onCreate(quoteData, {
@@ -2493,7 +2505,10 @@ const QuoteWizardForm: React.FC<
     // Saved: the draft kept on the device goes (124). The parent answers false
     // when nothing was saved (the wizard stays open with everything typed).
     const done = (ok: boolean) => {
-      if (ok) deviceDraftRef.current?.clear();
+      if (ok) {
+        deviceDraftRef.current?.clear();
+        saveAsRef.current = { id: newLocalId(), tried: false };
+      }
       settleLeaveSave(w, ok);
     };
     if (pending && typeof (pending as Promise<unknown>).then === 'function') {
@@ -4589,7 +4604,7 @@ const QuoteWizardForm: React.FC<
   }
   const deviceDraft = useFormDraft<QuoteWizardDraft>(
     draftKey,
-    { quote: draftQuote, step, packageId: selectedPackageId, feeByHand: baseFeeManuallyEdited, validityPicked, templateTasks: draftTasks },
+    { quote: draftQuote, step, packageId: selectedPackageId, feeByHand: baseFeeManuallyEdited, validityPicked, templateTasks: draftTasks, saveId: saveAsRef.current.id },
     typedDirty
   );
   deviceDraftRef.current = deviceDraft;

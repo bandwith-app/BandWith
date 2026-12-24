@@ -8016,6 +8016,9 @@ const dict: Dictionary = {
   "Undo removes the setlist and the new songs you haven’t used since.": "Desfazer remove a setlist e as músicas novas que você não usou desde então.",
   "Undo removes the setlist.": "Desfazer remove a setlist.",
   "Restored songs go back to the archive.": "As músicas restauradas voltam para o arquivo.",
+  "No internet · updated {when}": "Sem internet · atualizado {when}",
+  "{title}, only on this device · Undo": "{title}, só neste aparelho · Desfazer",
+  "Couldn’t read the rider. Try again when you’re back online.": "Não foi possível ler o rider. Tente de novo quando estiver online.",
 };
 
 export default dict;

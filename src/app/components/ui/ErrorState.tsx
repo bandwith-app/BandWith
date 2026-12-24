@@ -4,6 +4,7 @@ import { AlertTriangle, WifiOff } from '@/app/components/icons';
 import { PillButton } from '@/app/components/bw/Form';
 import { cn } from '@/app/components/ui/utils';
 import { t } from '@/lib/i18n';
+import { getIsNetworkOnline, subscribeNetworkStatus } from '@/lib/offline/networkState';
 
 export interface ErrorStateProps {
   /** Default: "Couldn't load this". */
@@ -25,14 +26,17 @@ export interface ErrorStateProps {
 }
 
 const subscribeOnline = (cb: () => void) => {
+  const off = subscribeNetworkStatus(cb);
   window.addEventListener('online', cb);
   window.addEventListener('offline', cb);
   return () => {
+    off();
     window.removeEventListener('online', cb);
     window.removeEventListener('offline', cb);
   };
 };
-const isOnline = () => (typeof navigator === 'undefined' ? true : navigator.onLine !== false);
+// A Wi-Fi with no internet behind it counts as no signal (readDeadline.ts).
+const isOnline = getIsNetworkOnline;
 
 /**
  * Figma "State / Error": icon tile, title, body, primary "Try again" and

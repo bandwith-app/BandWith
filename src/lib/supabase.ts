@@ -10,7 +10,8 @@ import { authStorageKey, supabaseClientUrl } from './supabaseEndpoint';
 import { capacitorSecureStore, createNativeSessionStorage } from './nativeSessionStorage';
 import { syncedFetch } from './lastSynced';
 import { writeDeadlineFetch } from './writeDeadline';
-import { answerNotingFetch, setServerProbe } from './offline/networkState';
+import { readDeadlineFetch } from './readDeadline';
+import { answerNotingFetch, getIsNetworkOnline, setServerProbe } from './offline/networkState';
 
 // The project host (<ref>.supabase.co): native apps connect here, and the
 // session's storage key is always derived from it.
@@ -73,8 +74,9 @@ export const supabase = isDemoMode
     // Offline phase 1: every database answer notes the time, for the offline bar (lastSynced.ts).
     // Codex review 12-13 A4: any answer from the server ends an "offline"
     // that a hung request reported (networkState.ts).
+    // Dec 24: a read with no answer on a Wi-Fi without internet ends, and the app says offline (readDeadline.ts).
     // Dec 23: a write with no answer ends after 15 s, never a form that stays closed (writeDeadline.ts).
-    global: { fetch: planAwareFetch(recoveryExchangeFetch(refreshDeadlineFetch(syncedFetch(answerNotingFetch(writeDeadlineFetch(fetch.bind(globalThis))))))) },
+    global: { fetch: planAwareFetch(recoveryExchangeFetch(refreshDeadlineFetch(syncedFetch(readDeadlineFetch(answerNotingFetch(writeDeadlineFetch(fetch.bind(globalThis)))))))) },
   }
 );
 
@@ -111,7 +113,7 @@ try {
   if (rest) {
     Object.defineProperty(rest, 'retry', {
       configurable: true,
-      get: () => (typeof navigator !== 'undefined' && navigator.onLine === false ? false : undefined),
+      get: () => (getIsNetworkOnline() ? undefined : false),
       set: () => {},
     });
   }

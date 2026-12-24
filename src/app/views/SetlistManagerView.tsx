@@ -1,3 +1,4 @@
+import { getIsNetworkOnline } from '@/lib/offline/networkState';
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { raiseAboveOpenPanes, revealMenu, MENU_SCROLL_MARGIN } from '@/lib/raiseLayer';
 import { useLaptopPose } from '@/app/components/duo/FoldSplit';
@@ -645,7 +646,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
    */
   const handleSetSongStatus = async (song: Song, status: Song['status'], how?: { quiet?: boolean }): Promise<boolean | 'queued' | 'timedOut'> => {
     const previous = song.status;
-    const offline = navigator.onLine === false;
+    const offline = !getIsNetworkOnline();
     // Accepting a suggested song whose files don't fit in the band's storage:
     // it stays suggested (its move would fail; Codex review of #295).
     if (!offline && previous === 'suggested' && status !== 'suggested'
@@ -941,7 +942,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
       }
     }
     const copy = async () => (bandId ? keptSetlist(await readRepertoire(userId, bandId), setlistId) : null);
-    if (navigator.onLine === false) {
+    if (!getIsNetworkOnline()) {
       const kept = await copy();
       if (kept) return { data: kept, error: null, kept: true };
     }
@@ -1483,7 +1484,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
   };
   /** A song just added to the library, read alone (never the whole list, which could undo a save made meanwhile). */
   const readNewSong = async (id: string) => {
-    if (navigator.onLine === false) return; // listed from the queue
+    if (!getIsNetworkOnline()) return; // listed from the queue
     const { data } = await getSong(id);
     if (!data || !alive.current) return;
     if (data.band_id === bandIdRef.current) setSongs((prev) => (prev.some((x) => x.id === id) ? prev : [data, ...prev]));

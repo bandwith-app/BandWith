@@ -1,0 +1,105 @@
+/**
+ * Offline study, Dec 24: the signal went while a quote was being saved. The server had it, the app
+ * said "Quote not saved", and Save again made a second quote: two numbers, two dates on the calendar.
+ */
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+const db = vi.hoisted(() => ({ row: null as Record<string, unknown> | null, error: null as unknown }));
+const svc = vi.hoisted(() => ({ save: vi.fn(), sync: vi.fn(), hold: vi.fn() }));
+vi.mock('@/lib/supabase', () => {
+  const chain: Record<string, unknown> = {};
+  Object.assign(chain, { select: () => chain, eq: () => chain, maybeSingle: async () => ({ data: db.row, error: db.error }) });
+  return { supabase: { from: () => chain }, isDemoMode: false };
+});
+vi.mock('@/lib/services/quotes', async (orig) => ({
+  ...(await orig<typeof import('@/lib/services/quotes')>()),
+  saveQuoteWithLineup: svc.save,
+  syncQuoteHoldEvent: svc.sync,
+  holdQuoteDate: svc.hold,
+}));
+
+import appSource from '@/app/AuthenticatedApp.tsx?raw';
+import { finishEarlierQuoteSave, isSavedAlready } from '../quoteSaveAgain';
+
+const ID = '22222222-2222-4222-8222-222222222222';
+const GIG = '33333333-3333-4333-8333-333333333333';
+const stored = (over = {}) => ({
+  id: ID, band_id: 'b1', quote_number: 'Q-2026-0005', status: 'draft', client_name: 'Emma Parker', event_name: 'Year-End Gala',
+  event_date: '2027-02-14', base_fee: 4700, converted_to_event_id: GIG, updated_at: '2026-12-24T18:46:00Z', musicians: [], ...over,
+});
+const typed = (over = {}) => ({
+  clientName: 'Emma Parker', eventName: 'Year-End Gala', eventDate: '2027-02-14', baseFee: 4700, total: 4700,
+  musicians: [{ id: 'm1', userId: '44444444-4444-4444-8444-444444444444', name: 'Marta', instrument: 'Drums', fee: 250 }], ...over,
+}) as never;
+
+beforeEach(() => {
+  db.row = stored();
+  db.error = null;
+  svc.save.mockReset().mockImplementation(async () => ({ data: stored(), lineup: null, error: null }));
+  svc.sync.mockReset().mockResolvedValue({ data: GIG, error: null });
+  svc.hold.mockReset().mockResolvedValue({ data: 'new-gig', error: null });
+});
+
+describe('Save again after an answer that was lost', () => {
+  it('the quote is there: the same one, with its number and its date, and the musicians it was missing', async () => {
+    const r = await finishEarlierQuoteSave(ID, typed(), 'b1');
+    expect(r).toMatchObject({ quote: { quote_number: 'Q-2026-0005' }, eventId: GIG, miss: null });
+    expect(svc.save.mock.calls[0][0]).toBe(ID);
+    expect(svc.save.mock.calls[0][2].musicians).toHaveLength(1);
+    expect(svc.hold).not.toHaveBeenCalled();
+  });
+
+  it('what was changed between the two taps is saved', async () => {
+    await finishEarlierQuoteSave(ID, typed({ clientName: 'Emma Stone Parker' }), 'b1');
+    expect(svc.save.mock.calls[0][1]).toMatchObject({ client_name: 'Emma Stone Parker' });
+    expect(svc.sync.mock.calls[0][1]).toMatchObject({ clientName: 'Emma Stone Parker' });
+  });
+
+  it('it never got there: saved as new', async () => {
+    db.row = null;
+    expect(await finishEarlierQuoteSave(ID, typed(), 'b1')).toEqual({ quote: null, error: null });
+    expect(svc.save).not.toHaveBeenCalled();
+  });
+
+  it('still no answer: not known, so nothing is made', async () => {
+    db.row = null;
+    db.error = { message: 'TypeError: Failed to fetch', code: '' };
+    const r = await finishEarlierQuoteSave(ID, typed(), 'b1');
+    expect(r.quote).toBeNull();
+    expect(r.error).toBeTruthy();
+  });
+
+  it('its date was not held the first time: held now, once', async () => {
+    db.row = stored({ converted_to_event_id: null });
+    svc.sync.mockResolvedValue({ data: null, error: null });
+    expect(await finishEarlierQuoteSave(ID, typed(), 'b1')).toMatchObject({ eventId: 'new-gig', miss: null });
+    expect(svc.hold).toHaveBeenCalledTimes(1);
+  });
+
+  it('sent meanwhile from another phone: left as it is', async () => {
+    db.row = stored({ status: 'sent' });
+    expect(await finishEarlierQuoteSave(ID, typed(), 'b1')).toMatchObject({ quote: { status: 'sent' }, eventId: GIG });
+    expect(svc.save).not.toHaveBeenCalled();
+  });
+
+  it('written for a gig already on the calendar: that gig is not touched', async () => {
+    expect(await finishEarlierQuoteSave(ID, typed({ eventId: GIG }), 'b1')).toMatchObject({ eventId: GIG, miss: null });
+    expect(svc.sync).not.toHaveBeenCalled();
+  });
+});
+
+it('tells "already there" from any other refusal', () => {
+  expect(isSavedAlready({ code: '23505', message: 'duplicate key value violates unique constraint "quotes_pkey"' })).toBe(true);
+  expect(isSavedAlready({ code: '23505', message: 'duplicate key value violates unique constraint "quotes_band_id_quote_number_key"' })).toBe(false);
+  expect(isSavedAlready({ message: 'Failed to fetch' })).toBe(false);
+});
+
+it('the app looks for the earlier save before it holds a date or makes a quote, and saves with that id', () => {
+  const body = appSource.slice(appSource.indexOf('const saveNewQuote'), appSource.indexOf('const handleLinkedQuoteSave'));
+  const looks = body.indexOf('await finishEarlierQuoteSave(q.saveId');
+  expect(looks).toBeGreaterThan(0);
+  expect(looks).toBeLessThan(body.indexOf('await holdNewQuoteDate('));
+  expect(body).toContain('q.saveId ? { id: q.saveId } : {}');
+  // The gig of this save goes when the quote already has its own.
+  expect(body).toContain('?.(saved && !savedBefore)');
+});

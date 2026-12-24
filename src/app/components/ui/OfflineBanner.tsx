@@ -119,7 +119,8 @@ export const OfflineBanner: React.FC<OfflineBannerProps> = ({
                   {pendingCount > 0
                     ? t('You’re offline · {changes} waiting for signal', { changes })
                     : lastSyncedAt
-                      ? t('Offline · updated {when}', { when: updatedWhen(lastSyncedAt) })
+                      ? // The device is connected, to a Wi-Fi with nothing behind it: that is what to look at.
+                        t(navigator.onLine === false ? 'Offline · updated {when}' : 'No internet · updated {when}', { when: updatedWhen(lastSyncedAt) })
                       : t('You’re offline · showing cached info')}
                 </span>
               )}

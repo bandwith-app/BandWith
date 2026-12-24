@@ -9,6 +9,7 @@
  * the rows show "Waiting to send", and "Not saved" once the server refused one
  * (it is then in the not-saved list, Settings › Offline & live).
  */
+import { getIsNetworkOnline } from './networkState';
 import { t } from '@/lib/i18n';
 import { UserError } from '@/lib/userError';
 import { useEffect, useState } from 'react';
@@ -39,7 +40,7 @@ import { DRAFT_FIELDS, draftAsStored, draftOf, sameField, type SongDraft } from 
 export type { QueuedSetlistSong } from './repertoireReplay';
 export { beforeCutoff, SEND_CUTOFF_MS } from './cutoff';
 
-const offlineNow = () => typeof navigator !== 'undefined' && navigator.onLine === false;
+const offlineNow = () => !getIsNetworkOnline();
 /** No answer, a network error, or the server out of reach: kept on the phone, not an error. */
 const keepable = (err: unknown) => isOfflineError(err) || isNoAnswer(err) || isTransientSyncError(err);
 

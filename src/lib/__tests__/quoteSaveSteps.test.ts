@@ -130,7 +130,7 @@ describe('#160: what was saved, and what was not', () => {
     expect(body).toContain('savedQuoteMessage(savedQuote.quote_number, hold.miss, t)');
     expect(body).not.toContain("t('Quote {number} saved', { number: savedQuote.quote_number })");
     // Settled once, whatever the way out.
-    expect(body.slice(body.lastIndexOf('} finally {'))).toMatch(/settleHold[\s\S]*\(saved\)/);
+    expect(body.slice(body.lastIndexOf('} finally {'))).toMatch(/settleHold[\s\S]*\(saved\b/);
   });
 });
 

@@ -182,6 +182,9 @@ export interface Quote {
   id: string;
   bandId: string;
   quoteNumber: string; // e.g., BW-2026-0042
+  /** A new quote's id, picked before it is sent; `saveAgain`: a save with it was tried before (lib/quoteSaveAgain). */
+  saveId?: string;
+  saveAgain?: boolean;
   status: QuoteStatus;
 
   // Step 1: Client Info

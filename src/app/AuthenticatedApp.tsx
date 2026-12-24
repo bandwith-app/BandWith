@@ -243,6 +243,7 @@ import {
   sweepHolds,
   type QuoteHoldMiss,
 } from '@/lib/quoteSaveSteps';
+import { finishEarlierQuoteSave, isSavedAlready, type SavedBefore } from '@/lib/quoteSaveAgain';
 import { isGigMismatchError, republishClientQuote, type QuoteMessageKind } from "@/lib/services/quoteLinks";
 import { shareStepAfterEdit } from "@/lib/quoteUpdateStep";
 import type { Quote as AppQuote } from "@/app/data/quotes";
@@ -4006,6 +4007,8 @@ export default function AuthenticatedApp() {
     // False: nothing was saved (the wizard stays open with the quote as typed).
     if (quoteSaveRunningRef.current) return false;
     let saved = false;
+    /** It was there from an earlier save, with its own gig: one made in this save goes. */
+    let savedBefore = false;
     /** The gig made for it is settled once the quote's own save is over (quoteSaveSteps). */
     let settleHold: ((saved: boolean) => Promise<void>) | null = null;
     const templateTasks = ctx.templateTasks;
@@ -4024,41 +4027,45 @@ export default function AuthenticatedApp() {
       // (An object: TypeScript keeps a `let` set in the closure below narrowed to null.)
       const hold: { miss: QuoteHoldMiss; retry: { event: Record<string, unknown>; lineup: LineupRow[] } | null } = { miss: null, retry: null };
       // 121: a quote with no day picked holds no date (no tentative event, no hold card).
-      const createdEventId = q.eventId || (!q.eventDate ? null : await (async () => {
-        const evD: Record<string, any> = {
-          band_id: realBand.id,
-          title: q.eventName || q.clientName || t('Quote Event'),
-          event_type: q.eventType || 'other',
-          status: 'tentative' as const,
-          event_date: q.eventDate || todayLocal(),
-          start_time: q.eventTimeStart || null,
-          end_time: q.eventTimeEnd || null,
-          venue_name: q.venueName || null,
-          venue: q.venueName || null,
-          venue_city: q.venueCity || null,
-          venue_address: q.venueAddress || null,
-          indoor_outdoor: q.indoorOutdoor || null,
-          fee: q.total || 0,
-          // The fee is in the quote's currency (the gig defaults to EUR).
-          ...(/^[A-Za-z]{3}$/.test(String(q.currency || '')) ? { currency: String(q.currency).toUpperCase() } : {}),
-          client_name: q.clientName || null,
-        };
-        const memberRows = Array.isArray(q.musicians)
-          ? q.musicians
-              .map((m: any) => {
-                const bandMember = realBand.members?.find((bm: any) => bm.id === m.id || bm.user_id === m.id);
-                const resolvedUserId = bandMember?.user_id || m.user_id || null;
-                if (!resolvedUserId) return null;
-                return {
-                  user_id: resolvedUserId,
-                  status: resolvedUserId === user?.id ? 'confirmed' : 'pending',
-                  fee: quoteMusicianFee(m),
-                  role: m.instrument || bandMember?.role || 'Musician',
-                };
-              })
-              .filter(Boolean)
-          : [];
-
+      const evD: Record<string, any> = {
+        band_id: realBand.id,
+        title: q.eventName || q.clientName || t('Quote Event'),
+        event_type: q.eventType || 'other',
+        status: 'tentative' as const,
+        event_date: q.eventDate || todayLocal(),
+        start_time: q.eventTimeStart || null,
+        end_time: q.eventTimeEnd || null,
+        venue_name: q.venueName || null,
+        venue: q.venueName || null,
+        venue_city: q.venueCity || null,
+        venue_address: q.venueAddress || null,
+        indoor_outdoor: q.indoorOutdoor || null,
+        fee: q.total || 0,
+        // The fee is in the quote's currency (the gig defaults to EUR).
+        ...(/^[A-Za-z]{3}$/.test(String(q.currency || '')) ? { currency: String(q.currency).toUpperCase() } : {}),
+        client_name: q.clientName || null,
+      };
+      const memberRows = Array.isArray(q.musicians)
+        ? q.musicians
+            .map((m: any) => {
+              const bandMember = realBand.members?.find((bm: any) => bm.id === m.id || bm.user_id === m.id);
+              const resolvedUserId = bandMember?.user_id || m.user_id || null;
+              if (!resolvedUserId) return null;
+              return {
+                user_id: resolvedUserId,
+                status: resolvedUserId === user?.id ? 'confirmed' : 'pending',
+                fee: quoteMusicianFee(m),
+                role: m.instrument || bandMember?.role || 'Musician',
+              };
+            })
+            .filter(Boolean)
+        : [];
+      // The gig a Try again would still have to make.
+      hold.retry = { event: evD, lineup: memberRows as LineupRow[] };
+      // A Save after one that failed: its answer may be all that was lost. Then the quote is there
+      // already, with its number and its date: it gets what is typed now, never a second one.
+      let before: SavedBefore = q.saveId && q.saveAgain ? await finishEarlierQuoteSave(q.saveId, q, realBand.id) : { quote: null, error: null };
+      const createdEventId = before.quote ? before.eventId : before.error ? null : q.eventId || (!q.eventDate ? null : await (async () => {
         // Quotes need a database number, so they can't be queued
         // offline; their tentative event isn't queued either (it would
         // hold the date with no quote behind it).
@@ -4071,7 +4078,6 @@ export default function AuthenticatedApp() {
           return await saveQuoteEventOffline();
         }
 
-        hold.retry = { event: evD, lineup: memberRows as LineupRow[] };
         const held = await holdNewQuoteDate(evD, memberRows as LineupRow[]);
         if (held.offline) return await saveQuoteEventOffline();
         settleHold = held.settle;
@@ -4085,10 +4091,19 @@ export default function AuthenticatedApp() {
         // An event saved just before the connection dropped goes too (below: now, or once it is back).
         setSaveToast({ message: t('You’re offline. Quotes need a connection: nothing was saved, try again when you’re back online.'), type: 'error' });
       } else {
-        const { data: savedQuote, error: quoteErr } = await createQuoteDB(
-          { ...appQuoteToDbRecord(q, realBand.id), converted_to_event_id: createdEventId || undefined },
-          appMusiciansToDb(q.musicians)
-        );
+        const made = before.quote || before.error
+          ? { data: before.quote, error: before.error }
+          : await createQuoteDB(
+              { ...appQuoteToDbRecord(q, realBand.id), ...(q.saveId ? { id: q.saveId } : {}), converted_to_event_id: createdEventId || undefined },
+              appMusiciansToDb(q.musicians)
+            );
+        // The earlier save landed while this one was on its way.
+        if (q.saveId && isSavedAlready(made.error)) before = await finishEarlierQuoteSave(q.saveId, q, realBand.id);
+        const savedQuote = before.quote ?? made.data;
+        const quoteErr = before.quote ? null : made.error;
+        if (before.quote) hold.miss = before.miss;
+        savedBefore = !!before.quote;
+        const gigId = before.quote ? before.eventId : createdEventId;
         if (quoteErr || !savedQuote) {
           // (Its tentative event doesn't stay without it: below.) The wizard stays open with the quote as typed.
           console.warn('[quotes] quote not saved:', quoteErr);
@@ -4096,7 +4111,7 @@ export default function AuthenticatedApp() {
         } else {
           // Review (3) M3: a dated quote saved without its gig on hold (the event was not made):
           // its next save holds the date, even after Quotes was closed and opened.
-          markHoldIfEventMissing(savedQuote.id, { createdEventId, quoteEventId: q.eventId, eventDate: q.eventDate });
+          markHoldIfEventMissing(savedQuote.id, { createdEventId: gigId, quoteEventId: q.eventId, eventDate: q.eventDate });
           if (hold.miss === 'lineup') markLineupOwed(savedQuote.id);
           saved = true;
           ctx.close();
@@ -4126,19 +4141,19 @@ export default function AuthenticatedApp() {
               refetchEvents().catch(() => {});
               refetchExpandedQuotes();
             };
-            showAppToast(said.message, 'error', { label: t('Try again'), onClick: () => tryAgain(first, createdEventId || null) });
-          } else if (!templateTasks?.length || createdEventId) {
+            showAppToast(said.message, 'error', { label: t('Try again'), onClick: () => tryAgain(first, gigId || null) });
+          } else if (!templateTasks?.length || gigId) {
             // Dec 20 feedback 113: the saved quote opens from its toast.
             const savedQuoteId = String(savedQuote.id);
             setSaveToast(createdToast(t, 'quote', () => runGuarded(() => { closeLayersFor("card"); setQuoteFocus(savedQuoteId); setExpandedCard("quotes"); }), { number: savedQuote.quote_number }));
           } else {
             // Review M3: a to-do list with no date to hold it is said, not dropped in silence.
-            setSaveToast(quoteSavedNotice(savedQuote.quote_number, { tasks: templateTasks?.length ?? 0, hasEvent: !!createdEventId }));
+            setSaveToast(quoteSavedNotice(savedQuote.quote_number, { tasks: templateTasks?.length ?? 0, hasEvent: !!gigId }));
           }
           // Started from a to-do list: the quote's event gets its tasks.
-          if (templateTasks?.length && createdEventId) {
+          if (templateTasks?.length && gigId) {
             const { error: taskErr } = await syncEventTasks(
-              createdEventId,
+              gigId,
               quoteTodos(),
               q.eventDate || todayLocal(),
               [],
@@ -4165,7 +4180,7 @@ export default function AuthenticatedApp() {
     } finally {
       quoteSaveRunningRef.current = false;
       // Not saved, or an error on the way: a gig made for the quote doesn't stay without it.
-      void (settleHold as ((saved: boolean) => Promise<void>) | null)?.(saved);
+      void (settleHold as ((saved: boolean) => Promise<void>) | null)?.(saved && !savedBefore);
     }
     return saved;
   };

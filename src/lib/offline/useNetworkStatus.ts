@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { offlineQueueUser, processSyncQueue, subscribeToSyncQueue, syncPassDone, type AnswerRow, type DroppedMutation, type QueuedRsvp, type SyncResult } from './syncQueue';
 import { SYNC_NOW_EVENT, type SyncNowRequest } from './syncNow';
-import { getIsNetworkOnline, probeServer, setDeviceNetworkState, subscribeNetworkStatus } from './networkState';
+import { SERVER_BACK, getIsNetworkOnline, probeServer, setDeviceNetworkState, subscribeNetworkStatus } from './networkState';
 
 export { isOfflineError } from './networkErrors';
 
@@ -123,7 +123,9 @@ export const useNetworkStatus = (
     };
     const unsubscribeStatus = subscribeNetworkStatus(handleStatusChange);
 
-    const handleOnline = async () => {
+    const handleOnline = async (e: Event) => {
+      // Our own, after a hung request: handleStatusChange has run the waiting changes.
+      if ((e as CustomEvent<unknown>).detail === SERVER_BACK) return;
       setDeviceNetworkState(true);
       reported = true;
       setIsOnline(true);

@@ -112,6 +112,7 @@ import { prefetchStageKey } from '@/lib/stageBleNative';
 import { isPackReady, packRowFromItem, songFromRow, type LiveSong } from '@/lib/livePack';
 import { fetchSetlistRows, packOpenedEvent, readPack, readPackBySetlist } from '@/lib/livePackStore';
 import { packAllowed, readChoice } from '@/lib/livePackConsent';
+import { keptLiveSetlist } from '@/lib/offline/keptLiveSetlist';
 import { useLivePack, useOnline } from '@/app/components/event/useLivePack';
 import { OfflineReadyRow } from '@/app/components/event/OfflineReadyRow';
 import { RsvpWaitingLine } from '@/app/components/event/RsvpWaitingLine';
@@ -874,11 +875,14 @@ export const EventDetail: React.FC<EventDetailProps> = ({
       // A12): at a venue the connection often hangs instead of failing, and
       // Stage mode must have the songs (and Bluetooth sync) at once. The
       // server's answer replaces them when it comes; a failure keeps them.
-      const readSaved = async () => {
+      // No pack (this gig was never opened with a signal): the setlist as the band's repertoire
+      // kept on this phone has it, with its lyrics and chords (offline study, Dec 24).
+      const readSaved = async (): Promise<{ songs: LiveSong[]; savedAt: string } | null> => {
         try {
           const pack =
             (await readPack(currentUserId, event.band_id, event.eventId)) ?? (await readPackBySetlist(currentUserId, setlistId));
-          return pack?.setlistId === setlistId ? pack : null;
+          if (pack?.setlistId === setlistId) return pack;
+          return event.band_id ? await keptLiveSetlist(currentUserId, event.band_id, setlistId, t('Unknown Song')) : null;
         } catch {
           return null;
         }
@@ -3369,6 +3373,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                   <RiderStageCard
                     rider={riderStage.rider}
                     changed={!!riderStage.changedAfterAgreed}
+                    unread={!!riderStage.settled && !riderStage.riderRead}
                     stage={riderStage.stage}
                     thumb={rail}
                     onOpen={() => {
