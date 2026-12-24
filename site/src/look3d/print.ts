@@ -10,8 +10,8 @@ let common = 0;
 export const fitSet = (x, set) => { common = BIG; for (const d of set) if (d.length === 2 && d[0] && d[0] !== 'MAY') { font(x, 700, common, -.034); while (wide(x, d[1]) > 512 - IN * 2 && common > 84) font(x, 700, --common, -.034); } };
 export function faces(x, d, w, h, lime) {
   x.textAlign = 'left'; x.textBaseline = 'alphabetic'; x.fillStyle = x.strokeStyle = '#f00';
+  if (d[1]?.[0] === '@') { const k = 12.5; x.save(); x.translate(w / 2 - 12 * k, h / 2 - 12 * k); x.scale(k, k); x.lineWidth = 2; x.lineCap = x.lineJoin = 'round'; x.stroke(new Path2D(path[d[1].slice(1)])); x.restore(); return; }
   if (lime) {
-    if (d[1][0] === '@') { const k = 12.5; x.save(); x.translate(w / 2 - 12 * k, h / 2 - 12 * k); x.scale(k, k); x.lineWidth = 2; x.lineCap = x.lineJoin = 'round'; x.stroke(new Path2D(path[d[1].slice(1)])); x.restore(); return; }
     font(x, 700, 92, -.028); const capA = x.measureText('M').actualBoundingBoxAscent, wa = wide(x, d[0]); font(x, 700, 300, -.055); const capB = x.measureText(d[1]).actualBoundingBoxAscent, wb = wide(x, d[1]), gap = 38, top = (h - capA - gap - capB) / 2;
     put(x, d[1], (w - wb) / 2, top + capA + gap + capB); font(x, 700, 92, -.028); put(x, d[0], (w - wa) / 2, top + capA); return;
   }
