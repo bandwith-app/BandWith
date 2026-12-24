@@ -230,12 +230,21 @@ describe('N2: a teammate may have written on a song', () => {
     for (const title of TITLES) expect(await song(title)).toBeTruthy();
   });
 
-  it('a member list that cannot be read counts as not alone', async () => {
+  it('promised the songs go and the members cannot be read: nothing is touched, and it can be tried again', async () => {
     const res = await added();
     faults.__bwDemoReads = { band_members: 'fail' };
-    expect(await undoSiteSetlist(res, 'me')).toMatchObject({ error: null, songsStay: true });
+    expect(await undoSiteSetlist(res, 'me')).toMatchObject({ untouched: true, error: expect.anything() });
     delete faults.__bwDemoReads;
+    expect(await setlists()).toContainEqual(expect.objectContaining({ id: res.setlistId }));
     for (const title of TITLES) expect(await song(title)).toBeTruthy();
+    expect(await undoSiteSetlist(res, 'me')).toMatchObject({ error: null, keptSongs: 0 });
+    for (const title of TITLES) expect(await song(title)).toBeFalsy();
+  });
+
+  it('a member whose active flag is empty is still a member', async () => {
+    const me = (await supabase.auth.getUser()).data.user!.id;
+    await db().from('band_members').update({ is_active: null }).eq('band_id', bandId).neq('user_id', me);
+    expect(await siteUndoAlone(bandId)).toBe(false);
   });
 
   it('what was promised holds: told the songs stay, they stay', async () => {

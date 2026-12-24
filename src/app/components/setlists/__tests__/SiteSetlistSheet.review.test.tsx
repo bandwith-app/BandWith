@@ -302,3 +302,16 @@ describe('N2: restored songs and a band of more than one', () => {
     expect(await screen.findByText('Undo removes only the setlist. The new songs stay in the repertoire. Restored songs go back to the archive.')).toBeTruthy();
   });
 });
+
+describe('N2: the restored line goes with every variant', () => {
+  it.each([
+    ['no new songs', [] as string[], true, 'Undo removes the setlist. Restored songs go back to the archive.'],
+    ['alone in the band', ['a'], true, 'Undo removes the setlist and the new songs you haven’t used since. Restored songs go back to the archive.'],
+  ])('%s', async (_, createdIds, yes, text) => {
+    svc.siteUndoAlone.mockResolvedValue(yes);
+    svc.applySiteSetlist.mockResolvedValue({ ...done, createdIds, restoredIds: ['r1'] });
+    render(<SiteSetlistSheet {...props} />);
+    fireEvent.click(await button('Add to The Late Trains'));
+    expect(await screen.findByText(text)).toBeTruthy();
+  });
+});

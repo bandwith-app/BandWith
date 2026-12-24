@@ -375,14 +375,15 @@ export interface SiteUndone {
  * teammate's private notes and files on a song can't be seen from here, so
  * with anyone else (or no answer) Undo leaves the songs.
  */
-export async function siteUndoAlone(bandId: string): Promise<boolean> {
-  try {
-    const { data: auth } = await supabase.auth.getUser();
-    const members = await read(supabase.from('band_members').select('user_id').eq('band_id', bandId).eq('is_active', true));
-    return !!auth?.user?.id && members.length === 1 && members[0].user_id === auth.user.id;
-  } catch {
-    return false;
-  }
+export const siteUndoAlone = (bandId: string): Promise<boolean> => readAlone(bandId).catch(() => false);
+
+/** The same, throwing when it can't be read. */
+async function readAlone(bandId: string): Promise<boolean> {
+  const { data: auth, error } = await supabase.auth.getUser();
+  if (error || !auth?.user?.id) throw error ?? new Error('Not authenticated');
+  // An empty flag counts as active, as in the database rules.
+  const members = (await read(supabase.from('band_members').select('user_id, is_active').eq('band_id', bandId))).filter((m) => m.is_active !== false);
+  return members.length === 1 && members[0].user_id === auth.user.id;
 }
 
 /**
@@ -408,7 +409,8 @@ export async function undoSiteSetlist(
 
     const unused: string[] = [];
     let keptSongs = 0;
-    const alone = !!createdIds.length && !options.keepSongs && (await siteUndoAlone(bandId));
+    // Promised that the songs go: not knowing who else is in the band stops it all, to be tried again.
+    const alone = !!createdIds.length && !options.keepSongs && (await readAlone(bandId));
     if (alone) {
       const now = await inHundreds(createdIds, (some) => supabase.from('songs').select('*').in('id', some));
       const hanging = await Promise.all(

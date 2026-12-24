@@ -210,7 +210,7 @@ export const SiteSetlistSheet: React.FC<SiteSetlistSheetProps> = ({ userId, band
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once per save
   }, [doneOf]);
   const aloneNow = alone?.of === doneOf ? alone.yes : null;
-  const undoSays = !done
+  const undoRemoves = !done
     ? ''
     : !done.createdIds.length
       ? t('Undo removes the setlist.')
@@ -218,9 +218,8 @@ export const SiteSetlistSheet: React.FC<SiteSetlistSheetProps> = ({ userId, band
         ? ''
         : aloneNow
           ? t('Undo removes the setlist and the new songs you haven’t used since.')
-          : [t('Undo removes only the setlist. The new songs stay in the repertoire.'), done.restoredIds.length ? t('Restored songs go back to the archive.') : '']
-              .filter(Boolean)
-              .join(' ');
+          : t('Undo removes only the setlist. The new songs stay in the repertoire.');
+  const undoSays = undoRemoves && done?.restoredIds.length ? `${undoRemoves} ${t('Restored songs go back to the archive.')}` : undoRemoves;
 
   /** The X, a tap outside, Back: for now, not an answer. The list is never thrown away here. */
   const close = () => {
