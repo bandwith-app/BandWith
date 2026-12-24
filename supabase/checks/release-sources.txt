@@ -133,4 +133,4 @@
 313 #788 b7-plans-shown e9161af8
 314 #787 feat/report-block-filter dccc9d02
 315 #791 fix/store-restart-band 7413b6ee
-322 #802 feat/score-photo 52beb997
+322 #802 feat/score-photo a514c97b
