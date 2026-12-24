@@ -18,7 +18,9 @@ const ScorePhotoDemo: React.FC = () => {
     (window as unknown as { __bwScorePhoto?: ScorePhotoResult }).__bwScorePhoto = r;
     setOpen(false);
   };
-  return <ScorePhotoFlow songTitle="Porch Light" onCancel={() => setOpen(false)} onAccept={accept} />;
+  // `&song=` opens it for another song: its pages are its own.
+  const song = new URLSearchParams(window.location.search).get('song') ?? 'Porch Light';
+  return <ScorePhotoFlow songTitle={song} onCancel={() => setOpen(false)} onAccept={accept} />;
 };
 
 export default ScorePhotoDemo;

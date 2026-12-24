@@ -42,7 +42,7 @@ function reading(second: boolean, width: number, height: number): PageReading {
         clef: 'treble',
         key: 1,
         time: '4/4',
-        tempo: 96,
+        tempo: 'q=96',
         bars: [
           bar('G4:q B4:q D5:h', ['G@1']),
           bar('E5:q D5:e B4:e G4:h', ['Em@1']),

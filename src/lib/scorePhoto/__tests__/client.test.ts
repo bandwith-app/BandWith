@@ -10,11 +10,11 @@ vi.mock('../pagePicture', () => ({ base64Of: async () => 'AAAA' }));
 import { readPages, ReadError } from '../client';
 
 const reading = plain([bar('C5:w')]);
-const photo = { jpeg: new Blob(['x']), width: 100, height: 200 };
+const photo = (id: string) => ({ id, jpeg: new Blob(['x']), width: 100, height: 200 });
 const ok = (data: unknown) => ({ data, error: null });
 const refuse = (status: number, body: unknown) => ({ data: null, error: Object.assign(new Error('x'), { context: new Response(JSON.stringify(body), { status }) }) });
 const run = (more: Partial<Parameters<typeof readPages>[0]> = {}) =>
-  readPages({ bandId: 'b1', jobId: null, pages: [photo], signal: new AbortController().signal, onJob: () => undefined, onProgress: () => undefined, every: 1, ...more });
+  readPages({ bandId: 'b1', job: null, pages: [photo('p1')], signal: new AbortController().signal, onJob: () => undefined, onProgress: () => undefined, every: 1, ...more });
 const ops = () => h.calls.map((c) => c.op);
 
 beforeEach(() => {
@@ -30,12 +30,12 @@ describe('having pages read', () => {
       const done = ++looks > 1;
       return ok({ pages: [1, 2].map((page) => (done ? { page, state: 'done', first: reading, second: reading } : { page, state: 'reading' })) });
     };
-    const jobs: string[] = [];
-    const all = await run({ pages: [photo, photo], onJob: (j) => jobs.push(j) });
-    expect(jobs).toEqual(['j1']);
+    const jobs: unknown[] = [];
+    const all = await run({ pages: [photo('p1'), photo('p2')], onJob: (j) => jobs.push(j) });
+    expect(jobs).toEqual([{ id: 'j1', pages: ['p1', 'p2'] }]);
     expect(ops()).toEqual(['start', 'read', 'read', 'status', 'status']);
     expect(h.calls[0]).toMatchObject({ name: 'score-photo', bandId: 'b1', pages: 2, rights: true });
-    expect(all.map((p) => [p.state, !!p.first, !!p.second])).toEqual([['done', true, true], ['done', true, true]]);
+    expect(Object.entries(all).map(([id, p]) => [id, p.state, !!p.first, !!p.second])).toEqual([['p1', 'done', true, true], ['p2', 'done', true, true]]);
   });
 
   it('goes on after a restart with only the page the server does not have', async () => {
@@ -44,10 +44,19 @@ describe('having pages read', () => {
       if (b.op === 'read') return (sent = true), ok({ state: 'reading' });
       return ok({ pages: [{ page: 1, state: 'done', first: reading, second: null }, ...(sent ? [{ page: 2, state: 'done', first: reading, second: reading }] : [])] });
     };
-    const all = await run({ jobId: 'j1', pages: [photo, photo] });
+    const all = await run({ job: { id: 'j1', pages: ['p1', 'p2'] }, pages: [photo('p1'), photo('p2')] });
     expect(ops()).toEqual(['status', 'read', 'status']);
     expect(h.calls[1]).toMatchObject({ page: 2 });
-    expect(all.every((p) => p.state === 'done')).toBe(true);
+    expect(Object.values(all).every((p) => p.state === 'done')).toBe(true);
+  });
+
+  it('asks only for the pages still wanted, by their place in the job', async () => {
+    let sent = false;
+    h.answer = (b) => (b.op === 'read' ? ((sent = true), ok({})) : ok({ pages: [{ page: 1, state: 'reading' }, ...(sent ? [{ page: 3, state: 'done', first: reading, second: reading }] : [])] }));
+    const all = await run({ job: { id: 'j1', pages: ['gone', 'p1', 'p2'] }, pages: [photo('p2')] });
+    expect(h.calls[1]).toMatchObject({ op: 'read', page: 3 });
+    expect(all).toMatchObject({ p2: { state: 'done' } });
+    expect(Object.keys(all)).toEqual(['p2']);
   });
 
   it('starts over when the server forgot the work', async () => {
@@ -56,7 +65,7 @@ describe('having pages read', () => {
       if (b.op === 'start') return ok({ jobId: 'new' });
       return b.op === 'read' ? ok({}) : ok({ pages: [{ page: 1, state: 'done', first: reading, second: reading }] });
     };
-    expect((await run({ jobId: 'old' }))[0].state).toBe('done');
+    expect((await run({ job: { id: 'old', pages: ['x', 'p1'] } })).p1.state).toBe('done');
     expect(ops()).toEqual(['status', 'start', 'read', 'status']);
   });
 
@@ -80,12 +89,12 @@ describe('having pages read', () => {
       if (b.op === 'read') return ok({});
       return ++looks < 3 ? { data: null, error: new Error('fetch') } : ok({ pages: [{ page: 1, state: 'done', first: reading, second: reading }] });
     };
-    expect((await run())[0].state).toBe('done');
+    expect((await run()).p1.state).toBe('done');
     expect(looks).toBe(3);
   });
 
   it('a reading that is not one counts as failed, never as an empty score', async () => {
     h.answer = (b) => (b.op === 'status' ? ok({ pages: [{ page: 1, state: 'done', first: { nonsense: 1 }, second: null }] }) : ok({ jobId: 'j1' }));
-    expect((await run())[0]).toMatchObject({ state: 'failed', first: null });
+    expect((await run()).p1).toMatchObject({ state: 'failed', first: null });
   });
 });

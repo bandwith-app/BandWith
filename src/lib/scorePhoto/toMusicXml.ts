@@ -3,9 +3,9 @@
  * app imports. Pitches stay as written on the page. Beams and accidentals are
  * worked out here, so any program draws the page the way it was printed.
  */
-import { parseChord, splitChord, type ChordSymbol } from './chordSymbol';
-import { barTicks, beatTicks, GROUP_OF, keyAlter, noteTicks, parseVoice, QUARTER, staffPlace, voiceTicks, type NoteItem } from './notes';
-import { hasMark, markValue, type Bar, type Part, type Score } from './score';
+import { isNoChord, parseChord, splitChord, type ChordSymbol } from './chordSymbol';
+import { barTicks, beatTicks, countTicks, GROUP_OF, keyAlter, midi, noteTicks, parseVoice, QUARTER, staffPlace, syllables, tiedInto, tiedOut, type NoteItem } from './notes';
+import { hasMark, markValue, pickupTicks, type Bar, type Part, type Score } from './score';
 
 const esc = (s: string) =>
   s
@@ -32,9 +32,11 @@ const alterTag = (name: string, alter: number) => (alter ? `<${name}>${alter}</$
 
 function harmonyXml(symbol: string, offset: number): string {
   const at = offset ? `<offset>${offset}</offset>` : '';
-  if (/^N\.?C\.?$/i.test(symbol)) return `<harmony><root><root-step text="">C</root-step></root><kind text="N.C.">none</kind>${at}</harmony>`;
+  if (isNoChord(symbol)) return `<harmony><root><root-step text="">C</root-step></root><kind text="N.C.">none</kind>${at}</harmony>`;
   const c: ChordSymbol | null = parseChord(symbol);
   if (!c) return '';
+  // Writing nobody can make sense of: the root and the text as printed, no invented notes.
+  if (!c.known) return `<harmony><root><root-step>${c.root.step}</root-step>${alterTag('root-alter', c.root.alter)}</root><kind text="${esc(c.text)}">other</kind>${at}</harmony>`;
   const degrees = c.degrees
     .map((d) => `<degree><degree-value>${d.value}</degree-value><degree-alter>${d.alter}</degree-alter><degree-type>${d.type}</degree-type></degree>`)
     .join('');
@@ -111,35 +113,66 @@ function groupEnds(notes: readonly Timed[]): Map<number, 'start' | 'stop'> {
   return out;
 }
 
+const timed = (items: readonly NoteItem[], full: number): Timed[] => {
+  let at = 0;
+  return items.map((n) => {
+    const t = { n, at, ticks: noteTicks(n, full) };
+    at += t.ticks;
+    return t;
+  });
+};
+
+/**
+ * Which notes get a sharp, flat or natural printed ("voice:note:pitch"): the
+ * ones that had it, and the ones that wouldn't be read right without. A sign
+ * holds for the rest of the bar in both voices, so in time order.
+ */
+function signsOf(key: number, voices: readonly (readonly Timed[])[], into: readonly ReadonlySet<number>[]): Set<string> {
+  const out = new Set<string>();
+  const inForce = new Map<number, number>();
+  const events = voices.flatMap((notes, v) => {
+    const tied = tiedInto(notes.map((x) => x.n), into[v]);
+    return notes.map(({ n, at }, i) => ({ n, at, v, i, tied: tied[i] }));
+  });
+  events.sort((a, b) => a.at - b.at || a.v - b.v || a.i - b.i);
+  for (const { n, v, i, tied } of events) {
+    n.pitches.forEach((p, k) => {
+      const place = staffPlace(p);
+      // A tied note keeps its sign without printing it again.
+      if (!p.printed && (tied.has(midi(p)) || p.alter === (inForce.get(place) ?? keyAlter(key, p.step)))) return;
+      inForce.set(place, p.alter);
+      out.add(`${v}:${i}:${k}`);
+    });
+  }
+  return out;
+}
+
 interface VoiceContext {
   number: 1 | 2;
   two: boolean;
   bar: Bar;
   div: (ticks: number) => number;
-  /** place → the sign in force, shared by the voices of a bar. */
-  signs: Map<number, number>;
-  /** Pitches tied into this voice from the bar before ("place:alter"). */
-  tiedIn: Set<string>;
+  signs: ReadonlySet<string>;
+  /** Pitches tied into this voice from the bar before. */
+  into: ReadonlySet<number>;
+  /** The word of each note, and whether the last one goes on ("hel-"). */
+  words: readonly (string | null)[];
+  open: boolean;
   /** Note numbers (in the voice) drawn in the accent color. */
   color?: (index: number) => string | null;
   /** Chord symbols by the moment they stand on: written right before the note there. */
   chords?: { at: number; symbol: string }[];
+  /** Holds, by the number of the note or rest they stand over (grace notes don't count). */
+  holds: ReadonlySet<number>;
 }
 
-function voiceXml(items: readonly NoteItem[], c: VoiceContext): { xml: string; ticks: number; tiedOut: Set<string> } {
-  const full = barTicks(c.bar.time);
-  let at = 0;
-  const notes: Timed[] = items.map((n) => {
-    const t = { n, at, ticks: noteTicks(n, full) };
-    at += t.ticks;
-    return t;
-  });
+function voiceXml(notes: readonly Timed[], c: VoiceContext): { xml: string; ticks: number; open: boolean } {
   const beams = beamsOf(notes, beatTicks(c.bar.time));
   const groups = groupEnds(notes);
+  const ties = tiedInto(notes.map((x) => x.n), c.into);
   const stem = c.two ? `<stem>${c.number === 1 ? 'up' : 'down'}</stem>` : '';
-  let tied = c.tiedIn;
-  let syllable = 0;
-  let open = false;
+  let open = c.open;
+  let counted = 0;
   let xml = '';
   const chords = [...(c.chords ?? [])].sort((a, b) => a.at - b.at);
   notes.forEach(({ n, at: start, ticks }, i) => {
@@ -149,10 +182,11 @@ function voiceXml(items: readonly NoteItem[], c: VoiceContext): { xml: string; t
       const { at: on, symbol } = chords.shift()!;
       xml += harmonyXml(symbol, c.div(Math.max(0, on - start)));
     }
+    const hold = n.kind !== 'grace' && c.holds.has(++counted) ? '<fermata/>' : '';
     const color = c.color?.(i);
     const tag = color ? `<note color="${color}">` : '<note>';
     if (n.kind === 'bar-rest') {
-      xml += `${tag}<rest measure="yes"/><duration>${c.div(ticks)}</duration><voice>${c.number}</voice></note>`;
+      xml += `${tag}<rest measure="yes"/><duration>${c.div(ticks)}</duration><voice>${c.number}</voice>${hold ? `<notations>${hold}</notations>` : ''}</note>`;
       return;
     }
     const type = `<type>${TYPE[n.length]}</type>${'<dot/>'.repeat(n.dots)}`;
@@ -161,26 +195,18 @@ function voiceXml(items: readonly NoteItem[], c: VoiceContext): { xml: string; t
       : '';
     const tuplet = groups.has(i) ? `<tuplet type="${groups.get(i)}"${groups.get(i) === 'start' ? ' bracket="yes"' : ''}/>` : '';
     if (n.kind === 'rest') {
-      xml += `${tag}<rest/><duration>${c.div(ticks)}</duration><voice>${c.number}</voice>${type}${modification}${tuplet ? `<notations>${tuplet}</notations>` : ''}</note>`;
-      tied = new Set();
+      xml += `${tag}<rest/><duration>${c.div(ticks)}</duration><voice>${c.number}</voice>${type}${modification}${tuplet || hold ? `<notations>${tuplet}${hold}</notations>` : ''}</note>`;
       return;
     }
     const grace = n.kind === 'grace';
-    const out = new Set<string>();
     n.pitches.forEach((p, k) => {
-      const place = staffPlace(p);
-      const id = `${place}:${p.alter}`;
-      const stop = !grace && tied.has(id);
-      const inForce = c.signs.get(place) ?? keyAlter(c.bar.key, p.step);
-      // A tied note keeps its sign without printing it again.
-      const needs = p.printed || (p.alter !== inForce && !stop);
-      if (needs) c.signs.set(place, p.alter);
-      if (n.tied) out.add(id);
-      const ties = grace ? '' : `${stop ? '<tie type="stop"/>' : ''}${n.tied ? '<tie type="start"/>' : ''}`;
-      const notations = `${stop ? '<tied type="stop"/>' : ''}${n.tied ? '<tied type="start"/>' : ''}${k === 0 ? tuplet : ''}`;
+      const stop = !grace && ties[i].has(midi(p));
+      const needs = c.signs.has(`${c.number - 1}:${i}:${k}`);
+      const tie = grace ? '' : `${stop ? '<tie type="stop"/>' : ''}${n.tied ? '<tie type="start"/>' : ''}`;
+      const notations = `${stop ? '<tied type="stop"/>' : ''}${n.tied && !grace ? '<tied type="start"/>' : ''}${k === 0 ? tuplet + hold : ''}`;
       let lyric = '';
-      if (k === 0 && c.number === 1 && !grace && c.bar.lyrics.length && !stop) {
-        const s = c.bar.lyrics[syllable++] ?? '';
+      if (k === 0 && c.words[i]) {
+        const s = c.words[i]!;
         const word = s.replace(/-+$/, '');
         if (word) {
           const more = s.endsWith('-');
@@ -194,7 +220,7 @@ function voiceXml(items: readonly NoteItem[], c: VoiceContext): { xml: string; t
         (k ? '<chord/>' : '') +
         `<pitch><step>${p.step}</step>${alterTag('alter', p.alter)}<octave>${p.octave}</octave></pitch>` +
         (grace ? '' : `<duration>${c.div(ticks)}</duration>`) +
-        ties +
+        tie +
         `<voice>${c.number}</voice>${type}` +
         (needs ? `<accidental>${ACCIDENTAL[p.alter]}</accidental>` : '') +
         modification +
@@ -204,24 +230,24 @@ function voiceXml(items: readonly NoteItem[], c: VoiceContext): { xml: string; t
         lyric +
         '</note>';
     });
-    if (!grace) tied = out;
   });
   // Symbols past the last note of a bar that is too short.
   for (const { symbol } of chords) xml += harmonyXml(symbol, 0);
-  return { xml, ticks: at, tiedOut: tied };
+  const end = notes[notes.length - 1];
+  return { xml, ticks: end ? end.at + end.ticks : 0, open };
 }
 
 const gcd = (a: number, b: number): number => (b ? gcd(b, a % b) : a);
 
 /** The coarsest grid that still holds every length of the score, so files stay readable. */
-function gridOf(parts: readonly Part[]): number {
-  let g = QUARTER;
+function gridOf(parts: readonly Part[], pickup: number): number {
+  let g = pickup ? gcd(QUARTER, pickup) : QUARTER;
   for (const part of parts) {
     for (const bar of part.bars) {
       const full = barTicks(bar.time);
       g = gcd(g, full);
       for (const v of [bar.notes, bar.voice2]) for (const n of parseVoice(v)) g = gcd(g, noteTicks(n, full));
-      for (const c of bar.chords) g = gcd(g, Math.round((splitChord(c).beat - 1) * QUARTER));
+      for (const c of bar.chords) g = gcd(g, Math.round((splitChord(c).beat - 1) * countTicks(bar.time)));
     }
   }
   return g || QUARTER;
@@ -247,6 +273,22 @@ function goesBack(bars: readonly Bar[], from: number): boolean {
   return false;
 }
 
+const UNIT: Record<string, string> = { w: 'whole', h: 'half', q: 'quarter', e: 'eighth', s: '16th' };
+/** "q.=60": the note as printed, and how many quarters a minute that is for playing it. */
+function tempoXml(tempo: string): string {
+  const m = /^([whqes])(\.)?=(\d+)$/.exec(tempo) ?? /^()()(\d+)$/.exec(tempo);
+  if (!m) return '';
+  const unit = m[1] || 'q';
+  const quarters = { w: 4, h: 2, q: 1, e: 0.5, s: 0.25 }[unit]! * (m[2] ? 1.5 : 1);
+  return above(
+    `<metronome><beat-unit>${UNIT[unit]}</beat-unit>${m[2] ? '<beat-unit-dot/>' : ''}<per-minute>${m[3]}</per-minute></metronome>`,
+    `tempo="${Math.round(Number(m[3]) * quarters * 100) / 100}"`,
+  );
+}
+
+/** "1-3" → "1,2,3": the endings this bracket is for. */
+const endings = (v: string) => v.replace(/(\d)-(\d)/g, (_, a: string, b: string) => Array.from({ length: Math.max(1, Number(b) - Number(a) + 1) }, (_x, i) => Number(a) + i).join(','));
+
 const above = (inner: string, sound = '') => `<direction placement="above"><direction-type>${inner}</direction-type>${sound ? `<sound ${sound}/>` : ''}</direction>`;
 
 /** Shown when a page names no part. */
@@ -265,7 +307,8 @@ export interface MusicXmlOptions {
 export function toMusicXml(score: Score, options: MusicXmlOptions = {}): string {
   const from = options.from ?? 0;
   const chosen = score.parts.map((part, index) => ({ part, index })).filter(({ index }) => options.only === undefined || index === options.only);
-  const grid = gridOf(chosen.map((c) => c.part));
+  const pickup = pickupTicks(score.parts);
+  const grid = gridOf(chosen.map((c) => c.part), pickup);
   const div = (ticks: number) => Math.round(ticks / grid);
   const title = options.title ?? score.title;
   let xml = '<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE score-partwise PUBLIC "-//Recordare//DTD MusicXML 4.0 Partwise//EN" "http://www.musicxml.org/dtds/partwise.dtd">\n<score-partwise version="4.0">';
@@ -279,15 +322,14 @@ export function toMusicXml(score: Score, options: MusicXmlOptions = {}): string 
   chosen.forEach(({ part, index }, k) => {
     const to = Math.min(options.to ?? part.bars.length, part.bars.length);
     xml += `<part id="P${k + 1}">`;
-    let tiedIn = [new Set<string>(), new Set<string>()];
-    const first = part.bars[0];
-    const pickup = !!first && voiceTicks(parseVoice(first.notes), barTicks(first.time)) < barTicks(first.time);
+    let into: Set<number>[] = [new Set(), new Set()];
+    let wordOpen = false;
     let endingOpen: string | null = null;
     for (let i = from; i < to; i++) {
       const bar = part.bars[i];
       const before = i > from ? part.bars[i - 1] : null;
       const next = part.bars[i + 1];
-      const implicit = i === 0 && pickup;
+      const implicit = i === 0 && pickup > 0;
       xml += `<measure number="${pickup ? i : i + 1}"${implicit ? ' implicit="yes"' : ''}>`;
 
       let attributes = before ? '' : `<divisions>${div(QUARTER)}</divisions>`;
@@ -298,7 +340,8 @@ export function toMusicXml(score: Score, options: MusicXmlOptions = {}): string 
       }
       if (!before || before.clef !== bar.clef) attributes += `<clef>${CLEF[bar.clef] ?? CLEF.treble}</clef>`;
 
-      const ending = markValue(bar, 'ending');
+      const printed = markValue(bar, 'ending');
+      const ending = printed && endings(printed);
       const repeatStart = hasMark(bar, 'repeat-start');
       if (ending) endingOpen = ending;
       let left = '';
@@ -308,39 +351,47 @@ export function toMusicXml(score: Score, options: MusicXmlOptions = {}): string 
       if (left) xml += `<barline location="left">${left}</barline>`;
       if (attributes) xml += `<attributes>${attributes}</attributes>`;
 
-      const tempo = k > 0 ? null : markValue(bar, 'tempo') ?? (i === 0 && part.tempo ? String(part.tempo) : null);
-      if (tempo) {
-        xml += above(`<metronome><beat-unit>quarter</beat-unit><per-minute>${tempo}</per-minute></metronome>`, `tempo="${tempo}"`);
+      // Over the first staff, as on paper: they count for all of them.
+      if (k === 0) {
+        const tempo = markValue(bar, 'tempo');
+        if (tempo) xml += tempoXml(tempo);
+        const letter = markValue(bar, 'rehearsal');
+        if (letter) xml += above(`<rehearsal>${esc(letter)}</rehearsal>`);
+        if (hasMark(bar, 'segno')) xml += above('<segno/>', 'segno="segno"');
+        if (hasMark(bar, 'coda')) xml += above('<coda/>', 'coda="coda"');
       }
-      const letter = markValue(bar, 'rehearsal');
-      if (letter) xml += above(`<rehearsal>${esc(letter)}</rehearsal>`);
-      if (hasMark(bar, 'segno')) xml += above('<segno/>', 'segno="segno"');
-      if (hasMark(bar, 'coda')) xml += above('<coda/>', 'coda="coda"');
 
-      const signs = new Map<number, number>();
-      const two = bar.voice2.length > 0;
-      const upper = voiceXml(parseVoice(bar.notes), {
+      // "A whole bar of rest" is as long as the bar is, also when it is a pick-up.
+      const full = implicit ? pickup : barTicks(bar.time);
+      const upperItems = parseVoice(bar.notes);
+      const upperNotes = timed(upperItems, full);
+      const lowerNotes = timed(parseVoice(bar.voice2), full);
+      const two = lowerNotes.length > 0;
+      const intoLower = into[1].size ? into[1] : into[0];
+      const signs = signsOf(bar.key, [upperNotes, lowerNotes], [into[0], intoLower]);
+      const counted = upperItems.filter((n) => n.kind !== 'grace').length;
+      const holds = new Set(bar.marks.filter((m) => m === 'fermata' || m.startsWith('fermata:')).map((m) => Math.min(counted, Number(m.slice(8)) || counted)));
+      const common = { two, bar, div, signs };
+      const upper = voiceXml(upperNotes, {
+        ...common,
         number: 1,
-        two,
-        bar,
-        div,
-        signs,
-        tiedIn: tiedIn[0],
-        chords: bar.chords.map(splitChord).map(({ symbol, beat }) => ({ symbol, at: Math.max(0, Math.round((beat - 1) * QUARTER)) })),
+        into: into[0],
+        words: syllables(upperItems, bar.lyrics, into[0]),
+        open: wordOpen,
+        holds,
+        chords: bar.chords.map(splitChord).map(({ symbol, beat }) => ({ symbol, at: Math.max(0, Math.round((beat - 1) * countTicks(bar.time))) })),
         color: options.color && ((note) => options.color!(index, i, note)),
       });
+      wordOpen = upper.open;
       xml += upper.xml;
-      let lowerTies = new Set<string>();
       if (two) {
-        xml += `<backup><duration>${div(upper.ticks)}</duration></backup>`;
-        const lower = voiceXml(parseVoice(bar.voice2), { number: 2, two, bar, div, signs, tiedIn: tiedIn[1].size ? tiedIn[1] : tiedIn[0] });
-        xml += lower.xml;
-        lowerTies = lower.tiedOut;
+        if (upper.ticks) xml += `<backup><duration>${div(upper.ticks)}</duration></backup>`;
+        xml += voiceXml(lowerNotes, { ...common, number: 2, into: intoLower, words: [], open: false, holds: new Set() }).xml;
       }
-      tiedIn = [upper.tiedOut, lowerTies];
+      into = [tiedOut(upperItems), tiedOut(lowerNotes.map((x) => x.n))];
 
       for (const [mark, [words, sound]] of Object.entries(JUMP_WORDS)) {
-        if (hasMark(bar, mark)) xml += above(`<words>${words}</words>`, sound);
+        if (k === 0 && hasMark(bar, mark)) xml += above(`<words>${words}</words>`, sound);
       }
       const repeatEnd = hasMark(bar, 'repeat-end');
       const last = i === part.bars.length - 1;

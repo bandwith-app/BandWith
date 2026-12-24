@@ -27,6 +27,24 @@ export const HalfNote = note('HalfNote', true, true);
 export const QuarterNote = note('QuarterNote', false, true);
 export const EighthNote = note('EighthNote', false, true, 1);
 export const SixteenthNote = note('SixteenthNote', false, true, 2);
+/** Three and four flags sit closer, as on paper. */
+const many = (name: string, n: number) =>
+  createIcon(name, (sw) => (
+    <>
+      {head(false)(sw)}
+      <path d={`M15 16V2${Array.from({ length: n }, (_, i) => `M15 ${2 + i * 3}C15.5 ${4 + i * 3} 19 ${4 + i * 3} 19 ${6.5 + i * 3}`).join('')}`} fill="none" />
+    </>
+  ));
+export const ThirtySecondNote = many('ThirtySecondNote', 3);
+export const SixtyFourthNote = many('SixtyFourthNote', 4);
+/** One more note on the same stem. */
+export const StackedNotes = createIcon('StackedNotes', () => (
+  <>
+    <ellipse cx="9" cy="18.5" rx="3.9" ry="2.9" transform="rotate(-18 9 18.5)" fill="currentColor" stroke="none" />
+    <ellipse cx="9" cy="12" rx="3.9" ry="2.9" transform="rotate(-18 9 12)" fill="currentColor" stroke="none" />
+    <path d="M12.6 17.5V3M16.5 7.5H21.5M19 5V10" fill="none" />
+  </>
+));
 export const DottedNote = createIcon('DottedNote', () => (
   <>
     <ellipse cx="8" cy="17" rx="4.4" ry="3.3" transform="rotate(-18 8 17)" fill="currentColor" stroke="none" />

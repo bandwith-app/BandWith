@@ -11,13 +11,13 @@ const flag = (app: App, enabled: boolean) =>
     (db as unknown as Record<string, unknown>).app_flags = [{ key: 'score_photo', enabled, min_app_version: null }];
   });
 
-const open = async (app: App, fault?: string) => {
+const open = async (app: App, fault?: string, song = '') => {
   await flag(app, true);
   await app.page.evaluate((f) => {
     if (f) localStorage.setItem('bw-e2e-fn-faults', JSON.stringify({ 'score-photo': f }));
     else localStorage.removeItem('bw-e2e-fn-faults');
   }, fault);
-  await app.page.goto('/?score-photo=1');
+  await app.page.goto(`/?score-photo=1${song && `&song=${encodeURIComponent(song)}`}`);
   await expect(app.page.locator('[data-rights]')).toBeVisible({ timeout: 30_000 });
   await app.settle();
 };
@@ -128,6 +128,93 @@ test('left half-way: the page and what was checked are there after a restart; de
   await app.page.goto('/?score-photo=1');
   await expect(app.page.locator('[data-rights]')).toBeVisible({ timeout: 30_000 });
   await expect(app.page.locator('[data-scan-page]')).toHaveCount(0);
+});
+
+test('two songs at once: each keeps its own pages', async ({ app }) => {
+  await open(app);
+  await onePage(app);
+  await read(app);
+  await app.page.waitForTimeout(900);
+  await open(app, undefined, 'Second Song');
+  await expect(app.page.locator('[data-scan-page]')).toHaveCount(0);
+  await app.page.goto('/?score-photo=1');
+  await expect(app.page.locator('[data-check-bar]')).toHaveAttribute('data-check-bar', '0:2', { timeout: 30_000 });
+});
+
+test('a page taken again keeps its place, and a photo not used changes nothing', async ({ app }) => {
+  await open(app);
+  await onePage(app);
+  await button(app, 'Use a sample page').click();
+  await button(app, 'Use this page').click();
+  const page = app.page.locator('[data-scan-page]');
+  await expect(page).toHaveCount(2);
+  const picture = (n: number) => page.nth(n).locator('img').getAttribute('src');
+  const [first, second] = [await picture(0), await picture(1)];
+
+  await button(app, 'Use a sample page').click();
+  await expect(app.page.locator('[data-corners]')).toBeVisible({ timeout: 20_000 });
+  await button(app, 'Back').first().click();
+  await expect(page).toHaveCount(2);
+
+  await app.page.getByRole('button', { name: app.t('Change the corners of page {number}', { number: 1 }) }).click();
+  await expect(app.page.locator('[data-corners]')).toBeVisible({ timeout: 20_000 });
+  const chooser = app.page.waitForEvent('filechooser');
+  await button(app, 'Take again').click();
+  await (await chooser).setFiles('src/lib/demo/fixtures/score-page.jpg');
+  await expect(app.page.locator('[data-corners]')).toBeVisible({ timeout: 20_000 });
+  await button(app, 'Use this page').click();
+  await expect(page).toHaveCount(2);
+  expect(await picture(0)).not.toBe(first);
+  expect(await picture(1)).toBe(second);
+});
+
+test('signs, words and chords of a bar can be put right @smoke', async ({ app }) => {
+  await open(app);
+  await onePage(app);
+  await read(app);
+  await button(app, 'Fix the note').click();
+  await drawn(app);
+
+  await button(app, 'Signs').click();
+  await expect(app.page.locator('[data-signs]')).toBeVisible();
+  await app.settle();
+  await app.check('score photo: signs of a bar');
+  await app.page.locator('[data-sign="repeat-start"]').click();
+  await app.page.locator('select[data-sign="ending"]').selectOption('1');
+  await button(app, 'Done').click();
+  await expect(app.page.locator('[data-signs]')).toHaveCount(0);
+
+  await button(app, 'Words').click();
+  await app.page.locator('[data-word="0"]').fill('hel-');
+  await app.page.locator('[data-word="1"]').fill('lo');
+  await app.check('score photo: words of a bar');
+  await button(app, 'Done').click();
+  await expect(app.page.locator('[data-words]')).toHaveCount(0);
+
+  const chord = app.page.locator('[data-chord="1"]');
+  await chord.fill('hello');
+  await chord.press('Enter');
+  await expect(app.page.locator('#bw-scan-chord-error')).toBeVisible();
+  await button(app, 'Bar done').click();
+  await expect(app.page.locator('[data-edit-bar]')).toBeVisible();
+  await chord.fill('am7');
+  await chord.press('Enter');
+  await expect(chord).toHaveValue('Am7');
+  await app.page.locator('select[data-chord-beat="1"]').selectOption('4');
+  await button(app, 'Add a note to the chord').click();
+  await expect(app.page.locator('[data-chord-note]')).toHaveCount(3);
+  await drawn(app);
+  await app.check('score photo: a chord of notes');
+  await button(app, 'Bar done').click();
+
+  for (let i = 0; i < 2; i++) await button(app, 'It’s right').click();
+  await button(app, 'Use this score').click();
+  const got = await app.page.waitForFunction(() => (window as unknown as { __bwScorePhoto?: { xml: string } }).__bwScorePhoto);
+  const xml = (await got.jsonValue())!.xml;
+  expect(xml).toContain('<repeat direction="forward"/>');
+  expect(xml).toContain('<ending number="1" type="start"/>');
+  expect(xml).toMatch(/<syllabic>begin<\/syllabic><text>hel</);
+  expect(xml).toContain('<kind text="m7">minor-seventh</kind>');
 });
 
 for (const [fault, says] of [

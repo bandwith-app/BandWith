@@ -1,9 +1,12 @@
 import React from 'react';
 import { ArrowDown, ArrowLeftRight, ArrowUp, Plus, RotateCcw, Trash2 } from '@/app/components/icons';
 import { IconButton, PillButton, SegmentedTabs } from '@/app/components/bw';
+import { SelectPill } from '@/app/components/bw/SelectPill';
 import { useT } from '@/lib/i18n';
 import {
   addAfter,
+  chordBeats,
+  isNewLine,
   leftToCheck,
   movePitch,
   offBy,
@@ -11,6 +14,7 @@ import {
   setAccidental,
   setChord,
   setLength,
+  stackNote,
   stillOdd,
   toggleDot,
   toggleRest,
@@ -21,19 +25,21 @@ import {
   type NoteAt,
 } from '@/lib/scorePhoto/edit';
 import { beatTicks, parseNote, type LengthLetter } from '@/lib/scorePhoto/notes';
-import type { Bar } from '@/lib/scorePhoto/score';
+import { barNumber, type Bar } from '@/lib/scorePhoto/score';
 import { toMusicXml } from '@/lib/scorePhoto/toMusicXml';
-import { DottedNote, EighthNote, FlatSign, HalfNote, NaturalSign, QuarterNote, RestSign, SharpSign, SixteenthNote, TieSign, WholeNote } from './noteIcons';
+import { DottedNote, EighthNote, FlatSign, HalfNote, NaturalSign, QuarterNote, RestSign, SharpSign, SixteenthNote, SixtyFourthNote, StackedNotes, ThirtySecondNote, TieSign, WholeNote } from './noteIcons';
+import { SignsSheet, WordsSheet } from './BarSheets';
+import { LateInput } from './LateInput';
 import { NotesPicture } from './NotesPicture';
 import { PhotoStrip, type PageImage } from './PhotoStrip';
 import { ScanShell } from './ScanShell';
-import { noteName, partName, reasonText } from './texts';
+import { barName, beatName, noteName, partName, reasonText, spokenPitch } from './texts';
 
 const oneBar = (s: CheckState, part: number, bar: number) => toMusicXml(s.score, { only: part, from: bar, to: bar + 1 });
 
 /** "Bar 12 · Trumpet" (the instrument only when there are several). */
 const barTitle = (s: CheckState, part: number, bar: number, t: ReturnType<typeof useT>) =>
-  s.score.parts.length > 1 ? t('Bar {number} · {part}', { number: bar + 1, part: partName(s.score.parts[part], part, t) }) : t('Bar {number}', { number: bar + 1 });
+  [barName(barNumber(s.score, bar), t), ...(s.score.parts.length > 1 ? [partName(s.score.parts[part], part, t)] : [])].join(' · ');
 
 const UndoButton: React.FC<{ state: CheckState; dispatch: (a: CheckAction) => void }> = ({ state, dispatch }) => {
   const t = useT();
@@ -101,6 +107,16 @@ export const CheckStep: React.FC<{
           </p>
         </div>
         <NotesPicture one className="flex-1" xml={oneBar(state, part, bar)} label={t('{bar} as read', { bar: title })} />
+        {item.reasons.includes('line') && (
+          <SelectPill className="shrink-0" size="md" aria-label={t('Which instrument plays this line?')} value={part} data-line onChange={(e) => dispatch({ type: 'line', part, bar, to: Number(e.target.value) })}>
+            {state.score.parts.map((p, i) => (
+              <option key={i} value={i}>
+                {partName(p, i, t)}
+              </option>
+            ))}
+            {!isNewLine(state.score, part, bar) && <option value={-1}>{item.line ? t('{name}, a new part', { name: item.line }) : t('A new part')}</option>}
+          </SelectPill>
+        )}
         {item.other && (
           <SegmentedTabs
             label={t('The two readings')}
@@ -138,14 +154,20 @@ export const EditStep: React.FC<{
   const t = useT();
   const b = state.score.parts[part]?.bars[bar];
   const [picked, setPicked] = React.useState<NoteAt>({ voice: 'notes', index: 0 });
+  const [sheet, setSheet] = React.useState<'signs' | 'words' | null>(null);
+  /** A text over the bar that is no chord: the bar isn't done with it. */
+  const [badChord, setBadChord] = React.useState(false);
   if (!b) return null;
   // Undo, or taking a note out, may leave the choice behind the end.
-  const at: NoteAt = b[picked.voice].length ? { voice: picked.voice, index: Math.min(picked.index, b[picked.voice].length - 1) } : { voice: 'notes', index: 0 };
-  const n = parseNote(b[at.voice][at.index] ?? '');
+  const near: NoteAt = b[picked.voice].length ? { voice: picked.voice, index: Math.min(picked.index, b[picked.voice].length - 1) } : { voice: 'notes', index: 0 };
+  const n = parseNote(b[near.voice][near.index] ?? '');
+  const chord = n && n.pitches.length > 1 ? n.pitches : null;
+  const at: NoteAt = chord && picked.pitch !== undefined && picked.pitch < chord.length ? { ...near, pitch: picked.pitch } : near;
   const to = (next: Bar) => dispatch({ type: 'edit', part, bar, to: next });
   const place = state.score.places[bar] ?? null;
   const title = barTitle(state, part, bar, t);
-  const top = n?.pitches[n.pitches.length - 1];
+  /** What the pitch keys show: the chosen note of a chord, else the top one. */
+  const top = n?.pitches[at.pitch ?? n.pitches.length - 1];
   const plain = n && n.kind !== 'grace' && n.kind !== 'bar-rest';
 
   const off = offBy(b);
@@ -161,6 +183,8 @@ export const EditStep: React.FC<{
     ['q', t('Quarter note'), <QuarterNote key="q" />],
     ['e', t('Eighth note'), <EighthNote key="e" />],
     ['s', t('Sixteenth note'), <SixteenthNote key="s" />],
+    ['t', t('Thirty-second note'), <ThirtySecondNote key="t" />],
+    ['x', t('Sixty-fourth note'), <SixtyFourthNote key="x" />],
   ];
   return (
     <ScanShell
@@ -172,7 +196,7 @@ export const EditStep: React.FC<{
       backLabel={t('Back to checking')}
       actions={<UndoButton state={state} dispatch={dispatch} />}
       picture={<PhotoStrip key={bar} page={place ? pageOf(place.page) : null} place={place} label={t('{bar} in your photo', { bar: title })} />}
-      footer={<PillButton onClick={onDone}>{t('Bar done')}</PillButton>}
+      footer={<PillButton onClick={() => !badChord && onDone()}>{t('Bar done')}</PillButton>}
     >
       <div className="min-h-full flex flex-col gap-2" data-edit-bar={`${part}:${bar}`}>
         <NotesPicture
@@ -187,6 +211,23 @@ export const EditStep: React.FC<{
         <p className="bw-body-sm text-muted-foreground text-center min-h-[1.4em]" role="status" data-bar-note={note ? 'odd' : 'name'}>
           {note ?? noteName(b, at, t)}
         </p>
+        {chord && (
+          <div className="flex gap-1.5 overflow-x-auto shrink-0" role="radiogroup" aria-label={t('Notes of the chord')}>
+            {[undefined, ...chord.keys()].map((k) => (
+              <button
+                key={k ?? 'all'}
+                type="button"
+                role="radio"
+                aria-checked={at.pitch === k}
+                data-chord-note={k ?? 'all'}
+                className="bw-scan-key bw-body-md font-medium px-3 whitespace-nowrap"
+                onClick={() => setPicked({ voice: at.voice, index: at.index, pitch: k })}
+              >
+                {k === undefined ? t('Whole chord') : spokenPitch(chord[k], t)}
+              </button>
+            ))}
+          </div>
+        )}
         <div className="flex gap-1.5" role="group" aria-label={t('Pitch')}>
           <Key label={t('One step down')} disabled={!top} onClick={() => to(movePitch(b, at, -1))}>
             <ArrowDown />
@@ -210,11 +251,11 @@ export const EditStep: React.FC<{
               {icon}
             </Key>
           ))}
+        </div>
+        <div className="flex gap-1.5" role="group" aria-label={t('This note')}>
           <Key label={t('Dotted')} on={!!n?.dots} disabled={!plain} onClick={() => to(toggleDot(b, at))}>
             <DottedNote />
           </Key>
-        </div>
-        <div className="flex gap-1.5" role="group" aria-label={t('This note')}>
           <Key label={t('Triplet')} on={!!n?.group} disabled={!plain} onClick={() => to(toggleTriplet(b, at))}>
             <span className="bw-body-lg font-semibold">3</span>
           </Key>
@@ -223,6 +264,9 @@ export const EditStep: React.FC<{
           </Key>
           <Key label={t('Rest')} on={n?.kind === 'rest' || n?.kind === 'bar-rest'} disabled={!n || n.kind === 'grace'} onClick={() => to(toggleRest(b, at))}>
             <RestSign />
+          </Key>
+          <Key label={t('Add a note to the chord')} disabled={n?.kind !== 'note'} onClick={() => to(stackNote(b, at))}>
+            <StackedNotes />
           </Key>
           <Key
             label={t('Add a note after')}
@@ -241,8 +285,14 @@ export const EditStep: React.FC<{
             <Trash2 size={20} />
           </Key>
         </div>
-        <Chords bar={b} onChange={to} />
+        <Chords bar={b} onChange={to} onBad={setBadChord} />
         <div className="flex flex-wrap gap-2 pt-1">
+          <PillButton size="sm" variant="outline" fullWidth={false} onClick={() => setSheet('signs')}>
+            {t('Signs')}
+          </PillButton>
+          <PillButton size="sm" variant="outline" fullWidth={false} onClick={() => setSheet('words')}>
+            {t('Words')}
+          </PillButton>
           <PillButton size="sm" variant="outline" fullWidth={false} onClick={() => dispatch({ type: 'add-bar', after: bar })}>
             {t('Add a bar after')}
           </PillButton>
@@ -265,35 +315,62 @@ export const EditStep: React.FC<{
           )}
         </div>
       </div>
+      <SignsSheet open={sheet === 'signs'} onClose={() => setSheet(null)} over={title} state={state} part={part} bar={bar} dispatch={dispatch} at={at} />
+      <WordsSheet open={sheet === 'words'} onClose={() => setSheet(null)} over={title} state={state} part={part} bar={bar} dispatch={dispatch} />
     </ScanShell>
   );
 };
 
-/** The bar's chord symbols: what is printed above it. Kept when the field is left, so undo takes back a word, not a letter. */
-const Chords: React.FC<{ bar: Bar; onChange: (b: Bar) => void }> = ({ bar, onChange }) => {
+/** The bar's chord symbols, each with the beat it stands on: what is printed above the staff. */
+const Chords: React.FC<{ bar: Bar; onChange: (b: Bar) => void; onBad: (bad: boolean) => void }> = ({ bar, onChange, onBad }) => {
   const t = useT();
-  const symbols = bar.chords.map((c) => c.slice(0, c.lastIndexOf('@')));
+  const [wrong, setWrong] = React.useState<number | null>(null);
+  const chords = bar.chords.map((c) => ({ symbol: c.slice(0, c.lastIndexOf('@')), beat: Number(c.slice(c.lastIndexOf('@') + 1)) }));
+  const beats = chordBeats(bar);
+  const say = (i: number | null) => {
+    setWrong(i);
+    onBad(i !== null);
+  };
+  const write = (i: number, text: string) => {
+    const next = setChord(bar, i, text);
+    say(next ? null : i);
+    if (next && next !== bar) onChange(next);
+    return !!next;
+  };
   return (
-    <div className="flex gap-1.5 overflow-x-auto" role="group" aria-label={t('Chords')}>
-      {[...symbols, ''].map((symbol, i) => (
-        <input
-          key={`${i}:${symbol}`}
-          defaultValue={symbol}
-          placeholder={symbols.length ? t('Add a chord') : t('Chord')}
-          aria-label={symbol ? t('Chord {number}', { number: i + 1 }) : t('Add a chord')}
-          autoCapitalize="characters"
-          autoCorrect="off"
-          spellCheck={false}
-          maxLength={24}
-          onBlur={(e) => {
-            if (e.target.value.trim() !== symbol) onChange(setChord(bar, i, e.target.value));
-          }}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') e.currentTarget.blur();
-          }}
-          className="h-11 min-w-[104px] flex-1 rounded-[14px] bg-card text-card-foreground px-3 bw-body-lg outline-none focus-visible:outline-2 focus-visible:outline-foreground"
-        />
-      ))}
+    <div className="flex flex-col gap-1">
+      <div className="flex gap-1.5 overflow-x-auto" role="group" aria-label={t('Chords')}>
+        {[...chords, null].map((c, i) => (
+          <span key={i} className="flex gap-1 flex-1 min-w-fit">
+            <LateInput
+              value={c?.symbol ?? ''}
+              onCommit={(text) => write(i, text)}
+              placeholder={t('Chord')}
+              aria-label={c ? t('Chord {number}', { number: i + 1 }) : t('Add a chord')}
+              aria-invalid={wrong === i || undefined}
+              aria-describedby={wrong === i ? 'bw-scan-chord-error' : undefined}
+              autoCapitalize="characters"
+              maxLength={24}
+              data-chord={i}
+              className="h-11 w-[84px] min-w-[84px] flex-1 rounded-[14px] bg-card text-card-foreground px-3 bw-body-lg outline-none focus-visible:outline-2 focus-visible:outline-foreground aria-[invalid]:outline-2 aria-[invalid]:outline-destructive"
+            />
+            {c && (
+              <SelectPill className="w-[124px] shrink-0" value={c.beat} aria-label={t('Beat of chord {number}', { number: i + 1 })} data-chord-beat={i} onChange={(e) => onChange(setChord(bar, i, c.symbol, Number(e.target.value)) ?? bar)}>
+                {(beats.includes(c.beat) ? beats : [c.beat, ...beats]).map((x) => (
+                  <option key={x} value={x}>
+                    {beatName(x, t)}
+                  </option>
+                ))}
+              </SelectPill>
+            )}
+          </span>
+        ))}
+      </div>
+      {wrong !== null && (
+        <p id="bw-scan-chord-error" role="alert" className="bw-body-sm text-destructive">
+          {t('This isn’t a chord symbol. Write it like Bb7 or F#m7, or clear the field.')}
+        </p>
+      )}
     </div>
   );
 };

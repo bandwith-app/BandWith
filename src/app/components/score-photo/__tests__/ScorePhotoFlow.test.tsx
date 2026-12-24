@@ -1,6 +1,6 @@
 import React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { bar, plain } from '@/lib/scorePhoto/__tests__/helpers';
 import type { PageReading } from '@/lib/scorePhoto/format';
 
@@ -11,8 +11,10 @@ const h = vi.hoisted(() => ({
   fail: null as string | null,
   closed: [] as boolean[],
   dropped: 0,
-  saved: [] as { jobId: string | null; pages: unknown[] }[],
+  saved: [] as { pages: { id: string }[]; results: Record<string, unknown>; check: unknown }[],
   draft: null as unknown,
+  boxes: [] as string[],
+  asked: [] as string[][],
 }));
 vi.mock('@/lib/scorePhoto/client', async (real) => {
   const actual = await real<typeof import('@/lib/scorePhoto/client')>();
@@ -20,8 +22,9 @@ vi.mock('@/lib/scorePhoto/client', async (real) => {
     ...actual,
     readPages: async (o: Parameters<typeof actual.readPages>[0]) => {
       if (h.fail) throw new actual.ReadError(h.fail as 'allowance');
-      o.onJob('j1');
-      const all = o.pages.map(() => ({ state: 'done' as const, canRetry: false, first: h.first as PageReading, second: h.second as PageReading }));
+      h.asked.push(o.pages.map((p) => p.id));
+      o.onJob({ id: `j${h.asked.length}`, pages: o.pages.map((p) => p.id) });
+      const all = Object.fromEntries(o.pages.map((p) => [p.id, { state: 'done' as const, canRetry: false, first: h.first as PageReading, second: h.second as PageReading }]));
       o.onProgress(all);
       return all;
     },
@@ -30,9 +33,23 @@ vi.mock('@/lib/scorePhoto/client', async (real) => {
 });
 vi.mock('@/lib/scorePhoto/draft', async (real) => ({
   ...(await real<typeof import('@/lib/scorePhoto/draft')>()),
-  loadDraft: async () => h.draft,
-  saveDraft: async (_: string, d: { jobId: string | null; pages: unknown[] }) => (h.saved.push(d), true),
-  dropDraft: async () => void h.dropped++,
+  draftBox: (...of: string[]) => (
+    h.boxes.push(of.join('/')),
+    {
+      load: async () => (h.draft === 'broken' ? { state: 'error' } : h.draft ? { state: 'found', draft: h.draft } : { state: 'none' }),
+      save: async (d: (typeof h.saved)[number]) => (h.saved.push(d), true),
+      drop: async () => void h.dropped++,
+    }
+  ),
+}));
+vi.mock('../CropStep', () => ({
+  CropStep: ({ onUse, onRetake, onCancel }: { onUse: (p: unknown) => void; onRetake: () => void; onCancel: () => void }) => (
+    <div data-scan-step="crop">
+      <button onClick={() => onUse({ jpeg: new Blob(['new']), width: 100, height: 140, look: { problems: [] } })}>Use it</button>
+      <button onClick={onRetake}>Again</button>
+      <button onClick={onCancel}>Never mind</button>
+    </div>
+  ),
 }));
 vi.mock('../NotesPicture', () => ({ NotesPicture: ({ label }: { label: string }) => <div role="img" aria-label={label} /> }));
 vi.mock('../PhotoStrip', () => ({ PhotoStrip: () => <div /> }));
@@ -41,9 +58,9 @@ import { ScorePhotoFlow, type ScorePhotoResult } from '../ScorePhotoFlow';
 
 const right = plain([bar('C5:q D5:q E5:q F5:q'), bar('G5:h G5:h')], { name: 'Flute' });
 const other = plain([bar('C5:q D5:q E5:q F5:q'), bar('G5:h A5:h')], { name: 'Flute' });
-const pageDraft = (more = {}) => ({
-  bandId: 'b1', songTitle: 'Porch Light', startedAt: Date.now(), rights: true, jobId: null, results: [], check: null,
-  pages: [{ id: 'p1', jpeg: new ArrayBuffer(4), width: 100, height: 140, problems: [] }], ...more,
+const pageDraft = (more = {}, ids = ['p1']) => ({
+  startedAt: Date.now(), rights: true, jobs: [], results: {}, check: null,
+  pages: ids.map((id) => ({ id, jpeg: new ArrayBuffer(4), width: 100, height: 140, problems: [] })), ...more,
 });
 
 const open = async (onAccept: (r: ScorePhotoResult) => Promise<void> = async () => undefined, onCancel = () => undefined) => {
@@ -53,7 +70,7 @@ const open = async (onAccept: (r: ScorePhotoResult) => Promise<void> = async () 
 const press = (name: string | RegExp) => act(async () => void fireEvent.click(screen.getByRole('button', { name })));
 
 beforeEach(() => {
-  Object.assign(h, { first: right, second: other, fail: null, closed: [], dropped: 0, saved: [], draft: pageDraft() });
+  Object.assign(h, { first: right, second: other, fail: null, closed: [], dropped: 0, saved: [], draft: pageDraft(), boxes: [], asked: [] });
   URL.createObjectURL ??= () => 'blob:x';
   URL.revokeObjectURL ??= () => undefined;
 });
@@ -129,5 +146,100 @@ describe('from the photos to checked notes', () => {
     await waitFor(() => expect(cancel).toHaveBeenCalledTimes(2));
     expect(h.closed).toEqual([false]);
     expect(h.dropped).toBe(1);
+  });
+});
+
+describe('what was paid for or checked is not lost', () => {
+  const last = () => h.saved[h.saved.length - 1];
+  const ids = () => last().pages.map((p: { id: string }) => p.id);
+  const choose = (which: 'library' | 'retake') =>
+    act(async () => void fireEvent.change(document.querySelector(`[data-scan-${which}]`)!, { target: { files: [new File(['x'], 'x.jpg', { type: 'image/jpeg' })] } }));
+  /** Two pages read, the first of two doubtful bars checked. */
+  const halfChecked = async () => {
+    h.draft = pageDraft({}, ['p1', 'p2']);
+    await open();
+    await press('Read 2 pages');
+    await press('It’s right');
+  };
+
+  it('the last change is kept when the page closes right after it', async () => {
+    await halfChecked();
+    cleanup();
+    await waitFor(() => expect((last()?.check as { items: { done: boolean }[] } | null)?.items.map((x) => x.done)).toEqual([true, false]));
+    expect(Object.keys(last().results)).toEqual(['p1', 'p2']);
+  });
+
+  it('nothing is deleted from the device by a page that never had anything', async () => {
+    h.draft = 'broken';
+    await open();
+    expect(await screen.findByText('The pages you kept couldn’t be opened. Close this and try again.')).toBeInTheDocument();
+    await act(async () => void (await new Promise((r) => setTimeout(r, 450))));
+    cleanup();
+    expect(h.dropped).toBe(0);
+    expect(h.saved).toEqual([]);
+  });
+
+  it('two songs with the same title are kept apart by their id', async () => {
+    render(<ScorePhotoFlow songTitle="Porch Light" songId="s7" bandId="b1" onAccept={async () => undefined} onCancel={() => undefined} />);
+    await act(async () => undefined);
+    expect(h.boxes[0]).toBe('demo/b1/s7');
+  });
+
+  const result = () => ({ first: right, second: other });
+  it('choosing a photo and thinking better of it changes nothing', async () => {
+    h.draft = pageDraft({ results: { p1: result() } });
+    await open();
+    await choose('library');
+    await press('Never mind');
+    await press('Read the page');
+    expect(h.asked).toEqual([]);
+    expect(await screen.findByText('The two readings found different notes.')).toBeInTheDocument();
+  });
+
+  it('a page taken again keeps its place, and only that page is read again', async () => {
+    h.draft = pageDraft({ results: { p1: result(), p2: result() }, jobs: [{ id: 'old', pages: ['p1', 'p2'] }] }, ['p1', 'p2']);
+    await open();
+    await press('Change the corners of page 1');
+    await press('Again');
+    // The picker was closed without a photo: the page is still there.
+    expect(document.querySelector('[data-scan-step="crop"]')).not.toBeNull();
+    await choose('retake');
+    await press('Use it');
+    await press('Read 2 pages');
+    expect(h.asked).toHaveLength(1);
+    expect(h.asked[0]).toHaveLength(1);
+    expect(h.asked[0][0]).not.toMatch(/^p[12]$/);
+    cleanup();
+    await waitFor(() => expect(ids()).toEqual([h.asked[0][0], 'p2']));
+    // The other page of that job is still wanted.
+    expect(h.closed).toEqual([]);
+  });
+
+  it('asks before the checking starts over, and keeps what was read', async () => {
+    await halfChecked();
+    await press('Take it again');
+    await press('Remove page 2');
+    expect(screen.getByText('Check the bars again?')).toBeInTheDocument();
+    await act(async () => void fireEvent.click(screen.getAllByRole('button', { name: 'Cancel' })[1]));
+    expect(screen.getByText('Page 2')).toBeInTheDocument();
+    await press('Remove page 2');
+    await press('Change the pages');
+    expect(screen.queryByText('Page 2')).toBeNull();
+    await press('Read the page');
+    expect(await screen.findByText('The two readings found different notes.')).toBeInTheDocument();
+    expect(h.asked).toHaveLength(1);
+  });
+
+  it('while the score is on its way to the band nobody can walk out', async () => {
+    let done = () => undefined as void;
+    const cancel = vi.fn();
+    h.second = right;
+    await open(() => new Promise<void>((r) => (done = r)), cancel);
+    await press('Read the page');
+    await press('Use this score');
+    await press('Back');
+    expect(screen.queryByText('Stop here?')).toBeNull();
+    await act(async () => done());
+    await waitFor(() => expect(h.dropped).toBe(1));
   });
 });

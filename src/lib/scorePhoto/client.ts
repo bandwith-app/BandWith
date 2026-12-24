@@ -4,6 +4,7 @@
  * on its own and the app asks how far it is.
  */
 import { supabase } from '@/lib/supabase';
+import type { Job } from './draft';
 import { parseReading, type PageReading } from './format';
 import { base64Of } from './pagePicture';
 
@@ -105,12 +106,14 @@ const sleep = (ms: number, signal: AbortSignal) =>
 
 export interface ReadPagesOptions {
   bandId: string;
-  /** From an earlier try: goes on with the same job. */
-  jobId: string | null;
-  pages: { jpeg: Blob; width: number; height: number }[];
+  /** From an earlier try, with these pages in it: goes on with the same job. */
+  job: Job | null;
+  /** The pages still to be read. All of them are in the job when there is one. */
+  pages: { id: string; jpeg: Blob; width: number; height: number }[];
   signal: AbortSignal;
-  onJob: (jobId: string) => void;
-  onProgress: (pages: PageState[]) => void;
+  /** Another job than the one given: a first one, or the server forgot the old one. */
+  onJob: (job: Job) => void;
+  onProgress: (pages: Record<string, PageState>) => void;
   /** Milliseconds between two looks (tests, demo). */
   every?: number;
 }
@@ -120,38 +123,42 @@ export interface ReadPagesOptions {
  * a restart sends only what the server doesn't have. A lost connection is
  * waited out: the server goes on reading meanwhile.
  */
-export async function readPages(o: ReadPagesOptions): Promise<PageState[]> {
+export async function readPages(o: ReadPagesOptions): Promise<Record<string, PageState>> {
   const every = o.every ?? 4000;
-  let jobId = o.jobId;
-  let states = Array.from({ length: o.pages.length }, waitingPage);
-  if (jobId) {
+  let job = o.job;
+  let states: Record<string, PageState> = Object.fromEntries(o.pages.map((p) => [p.id, waitingPage()]));
+  const look = async (j: Job) => {
+    const all = await readingState(j.id, j.pages.length);
+    states = Object.fromEntries(o.pages.map((p) => [p.id, all[j.pages.indexOf(p.id)] ?? waitingPage()]));
+  };
+  if (job) {
     try {
-      states = await readingState(jobId, o.pages.length);
+      await look(job);
     } catch (e) {
       // Forgotten by the server: from the start, as a new one.
       if (!(e instanceof ReadError) || e.problem !== 'gone') throw e;
-      jobId = null;
+      job = null;
     }
   }
-  if (!jobId) {
-    jobId = (await startReading(o.bandId, o.pages.length)).jobId;
-    o.onJob(jobId);
+  if (!job) {
+    job = { id: (await startReading(o.bandId, o.pages.length)).jobId, pages: o.pages.map((p) => p.id) };
+    o.onJob(job);
   }
-  for (let i = 0; i < o.pages.length; i++) {
+  for (const page of o.pages) {
     if (o.signal.aborted) return states;
-    const s = states[i];
+    const s = states[page.id];
     if (s.state === 'done' || s.state === 'reading' || (s.state === 'failed' && !s.canRetry)) continue;
-    await sendPage(jobId, i + 1, o.pages[i]);
-    states = states.map((x, k) => (k === i ? { ...waitingPage(), state: 'reading' } : x));
+    await sendPage(job.id, job.pages.indexOf(page.id) + 1, page);
+    states = { ...states, [page.id]: { ...waitingPage(), state: 'reading' } };
     o.onProgress(states);
   }
   o.onProgress(states);
   let misses = 0;
-  while (!o.signal.aborted && states.some((s) => s.state === 'reading' || s.state === 'waiting')) {
+  while (!o.signal.aborted && Object.values(states).some((s) => s.state === 'reading' || s.state === 'waiting')) {
     await sleep(every, o.signal);
     if (o.signal.aborted) break;
     try {
-      states = await readingState(jobId, o.pages.length);
+      await look(job);
       misses = 0;
       o.onProgress(states);
     } catch (e) {

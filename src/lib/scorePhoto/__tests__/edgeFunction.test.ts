@@ -40,6 +40,11 @@ describe('score-photo function', () => {
     expect((await send(START)).body).toEqual({ configured: false });
     expect(deps.rpc).not.toHaveBeenCalled();
   });
+  it('without a key the readings can still be let go', async () => {
+    const { deps, send } = setup({ read: null });
+    expect((await send({ op: 'close', jobId: JOB, accepted: false })).body).toEqual({ closed: true });
+    expect(deps.rpc).toHaveBeenCalledWith('bw_score_photo_close', { p_user: 'anna', p_job: JOB });
+  });
   it('does not start before the person says they may use the music', async () => {
     const { deps, send } = setup();
     for (const rights of [undefined, false, 'true', 1]) expect((await send({ ...START, rights })).status).toBe(400);

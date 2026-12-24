@@ -3,8 +3,8 @@
  * read and how far the person got with checking. So a phone call, an app
  * update or two days in between lose nothing.
  *
- * Private: one draft per account, never uploaded from here, gone when the
- * score is accepted or discarded, at sign-out, and after two days whatever
+ * Private: one draft per account and song, never uploaded from here, gone when
+ * the score is accepted or discarded, at sign-out, and after two days whatever
  * happens (the server forgets its readings after the same time).
  */
 import type { PageReading } from './format';
@@ -14,7 +14,7 @@ export const DRAFT_HOURS = 48;
 const DRAFT_MS = DRAFT_HOURS * 3600_000;
 const DB = 'bw-score-photo';
 const STORE = 'drafts';
-/** Says there is something to clear, so a start without any draft never opens the database. */
+/** When the first draft is due to go; not there at all when there is none, so a start without drafts never opens the database. */
 const MARK = 'bandwith.score_photo.draft';
 
 export interface DraftPage {
@@ -31,17 +31,24 @@ export interface PageResult {
   second: PageReading | null;
 }
 
+/** Pages sent to the server together, by their ids: page 1 of the job is the first one. */
+export interface Job {
+  id: string;
+  pages: string[];
+}
+
 export interface Draft {
-  bandId: string;
-  songTitle: string;
   /** First kept: the two days count from here. */
   startedAt: number;
   pages: DraftPage[];
   rights: boolean;
-  jobId: string | null;
-  results: (PageResult | null)[];
+  jobs: Job[];
+  /** What was read, by page id: a page that stays is never read (and paid) again. */
+  results: Record<string, PageResult>;
   check: Omit<CheckState, 'past'> | null;
 }
+
+export type Loaded = { state: 'found'; draft: Draft } | { state: 'none' } | { state: 'error' };
 
 const open = (): Promise<IDBDatabase> =>
   new Promise((resolve, reject) => {
@@ -92,51 +99,66 @@ const inLine = <R>(work: () => Promise<R>): Promise<R> => {
   line = next.catch(() => undefined);
   return next;
 };
+/** Goes up at every sign-out: a screen that was open before it keeps nothing after it. */
+let wipes = 0;
 
-const sameWork = (d: Draft, bandId: string, songTitle: string) => d.bandId === bandId && d.songTitle === songTitle;
+const remove = async (key: string) => {
+  await store('readwrite', (s) => s.delete(key));
+  if (!(await store('readonly', (s) => s.getAllKeys())).length) mark(null);
+};
+const isDue = (d: Draft, now: number) => !(now - d.startedAt < DRAFT_MS && d.startedAt <= now + 60_000);
 
-/** What this account left unfinished for this song, or null. Expired work is deleted on the way. */
-export async function loadDraft(owner: string, bandId: string, songTitle: string, now = Date.now()): Promise<Draft | null> {
-  try {
-    return await inLine(async () => {
-      const d = (await store('readonly', (s) => s.get(owner) as IDBRequest<Draft | undefined>)) ?? null;
-      if (!d) return null;
-      if (!(now - d.startedAt < DRAFT_MS && d.startedAt <= now + 60_000)) {
-        await store('readwrite', (s) => s.delete(owner));
-        mark(null);
-        return null;
+export interface DraftBox {
+  /** What this account left unfinished for this song. 'error': there may be something, it can't be read now. */
+  load(now?: number): Promise<Loaded>;
+  /** False when the device wouldn't keep it (private window, disk full): the work goes on, only not across a restart. */
+  save(draft: Draft): Promise<boolean>;
+  drop(): Promise<void>;
+}
+
+/** The place of one account's work on one song (its id; the title when it has none). */
+export function draftBox(owner: string, bandId: string, song: string): DraftBox {
+  const key = JSON.stringify([owner, bandId, song]);
+  const since = wipes;
+  return {
+    async load(now = Date.now()) {
+      if (marked() === null) return { state: 'none' };
+      try {
+        return await inLine(async (): Promise<Loaded> => {
+          const d = await store('readonly', (s) => s.get(key) as IDBRequest<Draft | undefined>);
+          if (!d) return { state: 'none' };
+          if (!isDue(d, now)) return { state: 'found', draft: d };
+          await remove(key);
+          return { state: 'none' };
+        });
+      } catch {
+        return { state: 'error' };
       }
-      return sameWork(d, bandId, songTitle) ? d : null;
-    });
-  } catch {
-    return null;
-  }
-}
-
-/** False when the device wouldn't keep it (private window, disk full): the work goes on, only not across a restart. */
-export async function saveDraft(owner: string, draft: Draft): Promise<boolean> {
-  try {
-    await inLine(async () => {
-      mark(draft.startedAt + DRAFT_MS);
-      await store('readwrite', (s) => s.put(draft, owner));
-    });
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-export async function dropDraft(owner: string): Promise<void> {
-  await inLine(async () => {
-    await store('readwrite', (s) => s.delete(owner));
-    mark(null);
-  }).catch(() => undefined);
+    },
+    async save(draft) {
+      try {
+        return await inLine(async () => {
+          if (since !== wipes) return false;
+          mark(Math.min(marked() ?? Infinity, draft.startedAt + DRAFT_MS));
+          await store('readwrite', (s) => s.put(draft, key));
+          return true;
+        });
+      } catch {
+        return false;
+      }
+    },
+    async drop() {
+      if (marked() === null) return;
+      await inLine(() => remove(key)).catch(() => undefined);
+    },
+  };
 }
 
 /** Sign-out: every photo on this device goes, whoever took it. */
 export async function clearScorePhotos(): Promise<void> {
-  if (marked() === null) return;
+  wipes++;
   await inLine(async () => {
+    if (marked() === null) return;
     await store('readwrite', (s) => s.clear());
     mark(null);
   });
@@ -146,5 +168,14 @@ export async function clearScorePhotos(): Promise<void> {
 export async function clearOldScorePhotos(now = Date.now()): Promise<void> {
   const until = marked();
   if (until === null || now < until) return;
-  await clearScorePhotos().catch(() => undefined);
+  await inLine(async () => {
+    let next = Infinity;
+    for (const key of await store('readonly', (s) => s.getAllKeys())) {
+      const d = await store('readonly', (s) => s.get(key) as IDBRequest<Draft | undefined>);
+      if (!d) continue;
+      if (isDue(d, now)) await store('readwrite', (s) => s.delete(key));
+      else next = Math.min(next, d.startedAt + DRAFT_MS);
+    }
+    mark(next === Infinity ? null : next);
+  }).catch(() => undefined);
 }

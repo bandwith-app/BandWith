@@ -16,6 +16,9 @@ export interface PageView {
   problems: string[];
 }
 
+/** A computer has no page camera worth using: only the files. */
+export const hasPageCamera = () => Capacitor.isNativePlatform() || (typeof window !== 'undefined' && !!window.matchMedia?.('(pointer: coarse)').matches);
+
 /** The pages, in order, and the word that the music may be used. */
 export const PagesStep: React.FC<{
   songTitle: string;
@@ -37,8 +40,7 @@ export const PagesStep: React.FC<{
   const camera = React.useRef<HTMLInputElement | null>(null);
   const library = React.useRef<HTMLInputElement | null>(null);
   const full = pages.length + opening >= MAX_PAGES_PER_JOB;
-  // A computer has no page camera worth using: only the files.
-  const withCamera = Capacitor.isNativePlatform() || (typeof window !== 'undefined' && !!window.matchMedia?.('(pointer: coarse)').matches);
+  const withCamera = hasPageCamera();
   const picked = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = [...(e.target.files ?? [])].slice(0, MAX_PAGES_PER_JOB - pages.length);
     e.target.value = '';

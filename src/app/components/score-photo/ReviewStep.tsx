@@ -3,10 +3,11 @@ import { RotateCcw } from '@/app/components/icons';
 import { FormError, IconButton, PillButton } from '@/app/components/bw';
 import { useT } from '@/lib/i18n';
 import type { CheckAction, CheckState } from '@/lib/scorePhoto/edit';
+import { barNumber } from '@/lib/scorePhoto/score';
 import { toMusicXml } from '@/lib/scorePhoto/toMusicXml';
 import { NotesPicture } from './NotesPicture';
 import { ScanShell } from './ScanShell';
-import { partName } from './texts';
+import { barName, partName } from './texts';
 
 /** Everything doubtful was seen: the whole score once, any bar can still be opened, then it goes to the band. */
 export const ReviewStep: React.FC<{
@@ -46,9 +47,9 @@ export const ReviewStep: React.FC<{
         <NotesPicture
           xml={xml}
           label={bars === 1 ? t('The score, 1 bar') : t('The score, {count} bars', { count: bars })}
-          onBar={onFix}
+          onBar={busy ? undefined : onFix}
           barLabel={(part, bar) => {
-            const at = t('Fix bar {number}', { number: bar + 1 });
+            const at = t('Fix {bar}', { bar: barName(barNumber(state.score, bar), t) });
             return state.score.parts.length > 1 ? `${at}, ${partName(state.score.parts[part], part, t)}` : at;
           }}
         />

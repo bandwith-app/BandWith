@@ -91,9 +91,9 @@ describe('two readings', () => {
     expect(d[0].other?.notes).toHaveLength(3);
   });
   it('knows the same chord written two ways', () => {
-    const one = joinPages([plain([bar(Q4, { chords: ['Cmin7@1'] })])]).parts[0].bars[0];
-    const two = joinPages([plain([bar(Q4, { chords: ['C-7@1'] })])]).parts[0].bars[0];
-    expect(differences(one, two)).toEqual([]);
+    const one = joinPages([plain([bar(Q4, { chords: ['Cmin7@1'] })])]).parts[0];
+    const two = joinPages([plain([bar(Q4, { chords: ['C-7@1'] })])]).parts[0];
+    expect(differences(one, 0, two, 0).reasons).toEqual([]);
     expect(chordKey('Cm7')).not.toBe(chordKey('C7'));
     expect(chordKey('F/A')).not.toBe(chordKey('F'));
   });
@@ -124,7 +124,7 @@ describe('pages', () => {
   });
   it('a meter or key said again where nothing changes is no sign', () => {
     const s = joinPages([plain([bar(Q4, { marks: ['time:4/4', 'key:0', 'rehearsal:A'] }), bar('C5:h.', { marks: ['time:3/4'] })])]);
-    expect(s.parts[0].bars.map((b) => b.marks)).toEqual([['rehearsal:A'], ['time:3/4']]);
+    expect(s.parts[0].bars.map((b) => [b.time, ...b.marks])).toEqual([['4/4', 'rehearsal:A'], ['3/4']]);
   });
   it('knows where a bar is in the photo', () => {
     const systems = [{ top: 100, bottom: 200, left: 50, barlines: [300, 500] }];
@@ -160,4 +160,87 @@ describe('low trombone notes', () => {
   const low = (note: string) => reasons([bar(`${note}:w`)], 0, { name: 'Trombone', clef: 'bass' });
   it('allows the valve notes under E2', () => expect(low('C2')).not.toContain('range'));
   it('still sees what nobody writes', () => expect(low('G1')).toContain('range'));
+});
+
+describe('what the top of the page says is compared too', () => {
+  const two = (a: object, b: object) => checkPages([plain([bar('C5:h.'), bar('D5:h.')], a)], [plain([bar('C5:h.'), bar('D5:h.')], b)]).doubts.map((d) => [d.bar, d.reasons.includes('signs'), d.turns]);
+  it.each([
+    ['meter', { time: '3/4' }, { time: '6/8' }, ['time']],
+    ['key', { time: '3/4', key: 0 }, { time: '3/4', key: 1 }, ['key']],
+    ['clef', { time: '3/4' }, { time: '3/4', clef: 'percussion' }, ['clef']],
+  ])('%s', (_, a, b, turns) => expect(two(a, b)).toEqual([[0, true, turns]]));
+  it('tempo, and a repeat sign', () => {
+    expect(two({ time: '3/4', tempo: 'q=60' }, { time: '3/4', tempo: 'q=160' })).toEqual([[0, true, undefined]]);
+    expect(checkPages([plain([bar(Q4), bar(Q4)])], [plain([bar(Q4), bar(Q4, { marks: ['repeat-end'] })])]).doubts.map((d) => d.reasons)).toEqual([['signs']]);
+  });
+  it('asks once, on the first staff, about what is everybody’s', () => {
+    const both = (time: string) => page([part([bar('C5:h.')], { time }), part([bar('C3:h.')], { name: 'Trombone', clef: 'bass', time })]);
+    expect(checkPages([both('3/4')], [both('6/8')]).doubts.map((d) => d.part)).toEqual([0]);
+  });
+});
+
+describe('chords and words have a place', () => {
+  const bars = (more: object) => [plain([bar(Q4, more)])];
+  it('the same chord on another beat', () => {
+    expect(checkPages(bars({ chords: ['C@3'] }), bars({ chords: ['C@4'] })).doubts.map((d) => d.reasons)).toEqual([['chords']]);
+  });
+  it('the same words one note later', () => {
+    expect(checkPages(bars({ lyrics: ['love', 'me'] }), bars({ lyrics: ['', 'love', 'me'] })).doubts.map((d) => d.reasons)).toEqual([['words']]);
+  });
+  it('a tied note counted in one reading and skipped in the other is no difference', () => {
+    const b = (lyrics: string[]) => [plain([bar('C5:h~ C5:q D5:q', { lyrics })])];
+    expect(checkPages(b(['hel-', '', 'lo']), b(['hel-', 'lo'])).doubts).toEqual([]);
+  });
+  it('a symbol that is no chord writing', () => {
+    expect(reasons([bar(Q4, { chords: ['C7xyz@1'] })])).toEqual(['symbol']);
+    expect(reasons([bar(Q4, { chords: ['N.C.@1', 'C7alt@2', 'Bb6/9@3', 'F#m7(b5)/C@4'] })])).toEqual([]);
+  });
+});
+
+it.each([
+  ['Cma7', 'Cmaj7'], ['CMA7', 'Cmaj7'], ['CM7', 'Cmaj7'], ['C△7', 'Cmaj7'], ['C∆7', 'Cmaj7'], ['CΔ', 'Cmaj7'], ['C^7', 'Cmaj7'],
+  ['C–7', 'Cm7'], ['C−7', 'Cm7'], ['Cmi7', 'Cm7'], ['CMI7', 'Cm7'], ['Cm(maj7)', 'CmM7'], ['C-Δ7', 'Cmmaj7'], ['Cma9', 'Cmaj9'], ['Cø', 'Cm7b5'],
+])('%s is %s', (a, b) => {
+  expect(chordKey(a)).toBe(chordKey(b));
+  expect(parseChord(a)?.known).toBe(true);
+  expect(chordKey(a)).not.toBe(chordKey('C7'));
+});
+
+it('a sign the reading writes in another way is kept, one it cannot be makes the bar unsure', () => {
+  const of = (marks: string[]) => parseReading({ isMusic: true, parts: [{ name: '', clef: 'treble', key: 0, time: '4/4', tempo: 96, bars: [{ notes: ['C5:w'], voice2: [], chords: [], lyrics: [], marks, sure: true }] }] })!.parts[0];
+  expect(of(['ending:1,2', 'key:+2', 'tempo:120', 'fermata:1']).bars[0]).toMatchObject({ marks: ['ending:1,2', 'key:2', 'tempo:q=120', 'fermata:1'], sure: true });
+  expect(of(['time:3/7']).bars[0]).toMatchObject({ marks: [], sure: false });
+  expect(of([]).tempo).toBe('q=96');
+});
+
+it('a tie into a bar and on inside it keeps the sign', () => {
+  expect(reasons([bar('F#5!:w~'), bar('F#5:q~ F#5:q G5:h')], 1)).toEqual([]);
+});
+
+describe('the staves of the next page', () => {
+  const names = (...n: string[]) => page(n.map((name) => part([bar('C5:w')], { name, time: null })));
+  const parts = (...pages: ReturnType<typeof page>[]) => {
+    const { score, doubts } = checkPages(pages, pages);
+    return { names: score.parts.map((p) => p.name), notes: score.parts.map((p) => p.bars.map((b) => b.notes[0][0]).join('')), lines: doubts.filter((d) => d.reasons.includes('line')).map((d) => [d.part, d.bar]) };
+  };
+  it('shortened names are the same parts', () => {
+    expect(parts(names('Violin I', 'Violin II', 'Flute'), names('Vln. I', 'Fl.'))).toEqual({ names: ['Violin I', 'Violin II', 'Flute'], notes: ['CC', 'CR', 'CC'], lines: [] });
+    expect(parts(names('Trumpet in Bb', 'Alto Sax', 'Trombone', 'Cello'), names('Tpt.', 'A. Sx.', 'Tbn.', 'Vc.')).lines).toEqual([]);
+  });
+  it('no names, as many staves: in order', () => {
+    expect(parts(names('Piano (right hand)', 'Piano (left hand)'), names('', ''))).toMatchObject({ notes: ['CC', 'CC'], lines: [] });
+  });
+  it('a guess is asked about: a staff less without a name, a name that was not there', () => {
+    expect(parts(names('Flute', 'Oboe'), names('')).lines).toEqual([[0, 1]]);
+    expect(parts(names('Flute', 'Oboe'), names('Flute', 'Oboe', 'Horn'))).toMatchObject({ notes: ['CC', 'CC', 'RC'], lines: [[2, 1]] });
+    expect(parts(names('Violin I', 'Violin II', 'Flute'), names('Vln.', 'Fl.')).lines).toEqual([[0, 1]]);
+  });
+});
+
+it('twelve full pages are compared in the time of a tap', () => {
+  const long = Array.from({ length: 50 }, (_, i) => bar(`C5:e D5:e E5:e F${i % 2 ? '' : '#'}5!:e G5:e A5:e B5:e C${4 + (i % 3)}:e`));
+  const pages = Array.from({ length: 12 }, () => plain(long, { time: null }));
+  const from = performance.now();
+  expect(checkPages(pages, pages).score.places).toHaveLength(600);
+  expect(performance.now() - from).toBeLessThan(1500);
 });

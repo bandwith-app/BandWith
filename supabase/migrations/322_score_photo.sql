@@ -120,6 +120,8 @@ SET search_path = public
 AS $$
   SELECT greatest(0, least(
     s.pages_band_month - (SELECT count(*) FROM public.score_photo_tries t WHERE t.band_id = p_band AND t.counts AND t.at >= public.bw_score_photo_month()),
+    -- Tries that gave nothing are free for the band, but not without end: one band can't use up everybody's.
+    s.pages_band_month * 3 - (SELECT count(*) FROM public.score_photo_tries t WHERE t.band_id = p_band AND t.at >= public.bw_score_photo_month()),
     s.tries_total_month - (SELECT count(*) FROM public.score_photo_tries t WHERE t.at >= public.bw_score_photo_month())
   ))::int
   FROM public.score_photo_settings s

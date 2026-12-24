@@ -29,6 +29,11 @@ export async function handleScorePhoto(req: Request, deps: Deps): Promise<Respon
   const user = await deps.caller(req);
   const parsed = parseScorePhotoRequest(await req.json().catch(() => null));
   if ("error" in parsed) return json({ error: parsed.error, code: "bad" }, 400);
+  // Letting go of the readings works whatever else is switched off.
+  if (parsed.op === "close") {
+    await deps.rpc("bw_score_photo_close", { p_user: user, p_job: parsed.jobId });
+    return json({ closed: true });
+  }
   if (!deps.read) return json({ configured: false });
 
   const ask = async (fn: string, args: Record<string, unknown>) => {
@@ -48,9 +53,6 @@ export async function handleScorePhoto(req: Request, deps: Deps): Promise<Respon
       const { refused, data } = await ask("bw_score_photo_status", { p_user: user, p_job: parsed.jobId });
       return refused ?? json(data);
     }
-    case "close":
-      await deps.rpc("bw_score_photo_close", { p_user: user, p_job: parsed.jobId });
-      return json({ closed: true });
     case "read": {
       const { refused, data } = await ask("bw_score_photo_claim", { p_user: user, p_job: parsed.jobId, p_page: parsed.page });
       if (refused) return refused;

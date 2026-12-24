@@ -3,23 +3,28 @@
  * right what was misread. Everything is a plain value and nothing is changed
  * in place, so undo is only the value before.
  */
-import type { CheckedScore, Doubt, DoubtReason } from './checks';
-import { checkBar } from './checks';
+import type { CheckedScore, ContextField, Doubt, DoubtReason } from './checks';
+import { checkBar, CONTEXT_FIELDS, intoBar } from './checks';
+import { typedChord } from './chordSymbol';
 import {
   barTicks,
+  countTicks,
   keyAlter,
+  midi,
   noteText,
   noteTicks,
   parseNote,
   parseVoice,
   staffPlace,
   STEPS,
+  syllables,
+  tiedInto,
   voiceTicks,
   type LengthLetter,
   type NoteItem,
   type Pitch,
 } from './notes';
-import { emptyBar, type Bar, type Part } from './score';
+import { emptyBar, isEveryones, isSilent, markName, type Bar, type Context, type Part } from './score';
 
 export type VoiceKey = 'notes' | 'voice2';
 
@@ -27,6 +32,8 @@ export type VoiceKey = 'notes' | 'voice2';
 export interface NoteAt {
   voice: VoiceKey;
   index: number;
+  /** One pitch of a chord, lowest first. Without it the whole chord moves and the top note takes a sharp or flat. */
+  pitch?: number;
 }
 
 // ------------------------------------------------------------- one bar --
@@ -51,6 +58,7 @@ function inTime(voices: Record<VoiceKey, NoteItem[]>, full: number): Event[] {
   return out.sort((a, b) => a.at - b.at || (a.voice === b.voice ? a.index - b.index : a.voice === 'notes' ? -1 : 1));
 }
 
+const NOTHING: ReadonlySet<number> = new Set();
 type Voices = Record<VoiceKey, NoteItem[]>;
 const read = (bar: Bar): Voices => {
   const list = (v: readonly string[]) => v.map(parseNote).filter((n): n is NoteItem => !!n);
@@ -60,12 +68,14 @@ const read = (bar: Bar): Voices => {
 /** Back to texts. A note that no longer follows from the key and the signs before it gets its own sign. */
 function write(bar: Bar, voices: Voices): Bar {
   const inForce = new Map<number, number>();
-  for (const { at, n } of inTime(voices, barTicks(bar.time))) {
+  const tied = { notes: tiedInto(voices.notes, NOTHING), voice2: tiedInto(voices.voice2, NOTHING) };
+  for (const { at, n, voice, index } of inTime(voices, barTicks(bar.time))) {
     for (const p of n.pitches) {
       const place = staffPlace(p);
       const now = inForce.get(place) ?? keyAlter(bar.key, p.step);
-      // A first note may be tied over from the bar before and keep its sign from there.
-      if (p.alter !== now && !p.printed && !(at === 0 && !inForce.has(place) && !p.touched)) p.printed = true;
+      // A first note may be tied over from the bar before and keep its sign from there, and so does what is tied to it.
+      const keeps = !p.touched && ((at === 0 && !inForce.has(place)) || tied[voice][index].has(midi(p)));
+      if (p.alter !== now && !p.printed && !keeps) p.printed = true;
       if (p.printed) inForce.set(place, p.alter);
       delete p.touched;
     }
@@ -100,20 +110,25 @@ const HIGHEST_PLACE = 9 * 7 + 6;
 export const movePitch = (bar: Bar, to: NoteAt, by: 1 | -1): Bar =>
   change(bar, to, (n, voices) => {
     if (!n.pitches.length) return null;
-    const pitches = n.pitches.map((p): Pitch | null => {
+    const pitches = n.pitches.map((p, k): Pitch | null => {
+      if (to.pitch !== undefined && to.pitch !== k) return p;
       const place = staffPlace(p) + by;
       if (place < LOWEST_PLACE || place > HIGHEST_PLACE) return null;
       return { step: STEPS[place % 7], octave: Math.floor(place / 7), alter: signBefore(bar, voices, to, place), printed: false, touched: true };
     });
-    return pitches.some((p) => !p) ? null : { ...n, pitches: pitches as Pitch[], tied: false };
+    const places = pitches.map((p) => p && staffPlace(p));
+    // Off the staff, or onto the next note of the chord.
+    if (places.some((p, k) => p === null || places.indexOf(p) !== k)) return null;
+    return { ...n, pitches: (pitches as Pitch[]).sort((a, b) => midi(a) - midi(b)), tied: false };
   });
 
 /** Natural (0), sharp (1) or flat (-1). Later notes on the same line that had no sign of their own go along. */
 export const setAccidental = (bar: Bar, to: NoteAt, alter: number): Bar =>
   change(bar, to, (n, voices) => {
     if (!n.pitches.length) return null;
-    // In a chord the top note is the one people mean.
-    const top = n.pitches[n.pitches.length - 1];
+    // In a chord the top note is the one people mean, unless one was picked.
+    const which = to.pitch !== undefined && to.pitch < n.pitches.length ? to.pitch : n.pitches.length - 1;
+    const top = n.pitches[which];
     if (top.alter === alter) return null;
     const place = staffPlace(top);
     const old = top.alter;
@@ -131,7 +146,7 @@ export const setAccidental = (bar: Bar, to: NoteAt, alter: number): Bar =>
       same.touched = true;
     }
     const changed: Pitch = { ...top, alter, printed: alter !== signBefore(bar, voices, to, place), touched: true };
-    return { ...n, pitches: [...n.pitches.slice(0, -1), changed], tied: false };
+    return { ...n, pitches: n.pitches.map((p, k) => (k === which ? changed : p)), tied: false };
   });
 
 export const setLength = (bar: Bar, to: NoteAt, length: LengthLetter): Bar =>
@@ -170,20 +185,67 @@ export const addAfter = (bar: Bar, to: NoteAt): Bar =>
     return [n, plain];
   });
 
-/** Takes the note out. The last one leaves a whole bar of rest. */
+/** One more note on the same stem, a third above the top one. */
+export const stackNote = (bar: Bar, to: NoteAt): Bar =>
+  change(bar, to, (n, voices) => {
+    if (n.kind !== 'note' || n.pitches.length >= 6) return null;
+    const place = staffPlace(n.pitches[n.pitches.length - 1]) + 2;
+    if (place > HIGHEST_PLACE) return null;
+    const added: Pitch = { step: STEPS[place % 7], octave: Math.floor(place / 7), alter: signBefore(bar, voices, to, place), printed: false, touched: true };
+    return { ...n, pitches: [...n.pitches, added] };
+  });
+
+/** Takes the note out, or only the picked one of a chord. The last one leaves a whole bar of rest. */
 export const removeNote = (bar: Bar, to: NoteAt): Bar => {
-  const next = change(bar, to, () => []);
+  const next = change(bar, to, (n) => (to.pitch !== undefined && n.pitches.length > 1 ? { ...n, pitches: n.pitches.filter((_, k) => k !== to.pitch) } : []));
   return next !== bar && !next.notes.length ? { ...next, notes: ['R'] } : next;
 };
 
-/** A chord symbol on a beat; empty takes it away. */
-export function setChord(bar: Bar, index: number, symbol: string): Bar {
+/** The beats a chord symbol can stand on in this meter: each one and the halfway points. */
+export function chordBeats(bar: Pick<Bar, 'time'>): number[] {
+  const counts = Math.round(barTicks(bar.time) / countTicks(bar.time));
+  const half = Number(bar.time.split('/')[1]) <= 4;
+  return Array.from({ length: half ? counts * 2 : counts }, (_, i) => (half ? 1 + i / 2 : 1 + i));
+}
+
+/** A chord symbol and its beat; an empty text takes it away. null when the text is no chord. */
+export function setChord(bar: Bar, index: number, symbol: string, beat?: number): Bar | null {
   const chords = [...bar.chords];
-  const clean = symbol.replace(/♭/g, 'b').replace(/♯/g, '#').replace(/[@\s]+/g, '').slice(0, 24);
-  const beat = chords[index]?.slice(chords[index].lastIndexOf('@') + 1) ?? '1';
-  if (!clean) chords.splice(index, 1);
-  else chords[index] = `${clean}@${beat}`;
-  return { ...bar, chords };
+  const was = chords[index];
+  if (!symbol.trim()) {
+    if (!was) return bar;
+    chords.splice(index, 1);
+    return { ...bar, chords };
+  }
+  const written = was && symbol === was.slice(0, was.lastIndexOf('@')) ? symbol : typedChord(symbol);
+  if (!written) return null;
+  // A new one goes to the next free strong beat.
+  const taken = new Set(chords.filter((_, i) => i !== index).map((c) => Number(c.slice(c.lastIndexOf('@') + 1))));
+  const free = [1, Math.floor(chordBeats(bar).length / (Number(bar.time.split('/')[1]) <= 4 ? 4 : 2)) + 1, ...chordBeats(bar)].find((b) => !taken.has(b)) ?? 1;
+  const on = beat ?? (was ? Number(was.slice(was.lastIndexOf('@') + 1)) : free);
+  chords[index] = `${written}@${on}`;
+  const at = (c: string) => Number(c.slice(c.lastIndexOf('@') + 1));
+  return { ...bar, chords: chords.sort((a, b) => at(a) - at(b)) };
+}
+
+/** Puts one sign on the bar, in place of the one with the same name; null takes it away. */
+export function setSign(bar: Bar, name: string, mark: string | null): Bar {
+  const marks = bar.marks.filter((m) => markName(m) !== name);
+  if (mark) marks.push(mark);
+  return marks.length === bar.marks.length && marks.every((m, i) => m === bar.marks[i]) ? bar : { ...bar, marks };
+}
+
+/** The words of a bar, one field for each note of the upper voice. */
+export function wordsOf(part: Part, bar: number): { index: number; word: string }[] {
+  const b = part.bars[bar];
+  const notes = parseVoice(b.notes);
+  const on = syllables(notes, b.lyrics, intoBar(part, bar));
+  return notes.flatMap((n, index) => (n.kind === 'note' ? [{ index, word: on[index] ?? '' }] : []));
+}
+export function setWords(bar: Bar, words: readonly string[]): Bar {
+  // eslint-disable-next-line no-control-regex
+  const lyrics = words.map((w) => w.replace(/[\u0000-\u001f\u007f]+/g, ' ').trim().slice(0, 40));
+  return { ...bar, lyrics: lyrics.some(Boolean) ? lyrics : [] };
 }
 
 /** Too much (+) or too little (-) in the bar, in ticks; the second voice only when the first is right. */
@@ -198,8 +260,6 @@ export function offBy(bar: Bar): number {
 export interface CheckItem extends Doubt {
   /** The person looked at it and said it is right (now). */
   done: boolean;
-  /** The other reading is the one in the score now; `other` holds the first. */
-  swapped?: boolean;
 }
 
 export interface CheckState {
@@ -213,6 +273,10 @@ export type CheckAction =
   | { type: 'right'; part: number; bar: number }
   | { type: 'edit'; part: number; bar: number; to: Bar }
   | { type: 'other'; part: number; bar: number }
+  /** Another meter, key or clef from this bar on. */
+  | { type: 'context'; part: number; bar: number; to: Partial<Context> }
+  /** From this bar's page on, this staff is another part; -1: one that wasn't there before. */
+  | { type: 'line'; part: number; bar: number; to: number }
   | { type: 'add-bar'; after: number }
   | { type: 'remove-bar'; bar: number }
   | { type: 'undo' };
@@ -230,6 +294,128 @@ export const leftToCheck = (s: Pick<CheckState, 'items'>) => s.items.filter((i) 
 
 const withBar = (parts: readonly Part[], part: number, bar: number, to: Bar): Part[] =>
   parts.map((p, k) => (k === part ? { ...p, bars: p.bars.map((b, i) => (i === bar ? to : b)) } : p));
+
+/** Where a meter, key or clef that starts at `bar` ends: at the next change, or with the score. */
+function reach(bars: readonly Bar[], bar: number, f: ContextField): number {
+  let end = bar + 1;
+  while (end < bars.length && bars[end][f] === bars[end - 1][f]) end++;
+  return end;
+}
+
+/** The staff places a clef moves the same note head by, against the treble clef. */
+const clefShift = (from: string, to: string) => (MIDDLE[to] ?? MIDDLE.treble) - (MIDDLE[from] ?? MIDDLE.treble);
+
+/**
+ * The same marks on paper under another key or clef: a note head keeps its
+ * line and a sign printed in front of it, the rest follows the new key.
+ */
+function rewrite(bar: Bar, to: Pick<Context, 'key' | 'clef'>, into: ReadonlySet<number>): Bar {
+  const shift = clefShift(bar.clef, to.clef);
+  const under = { ...bar, ...to };
+  if (!shift && bar.key === to.key) return under;
+  const voices = read(bar);
+  const tied = { notes: tiedInto(voices.notes, into), voice2: tiedInto(voices.voice2, into) };
+  const inForce = new Map<number, number>();
+  for (const { n, voice, index } of inTime(voices, barTicks(bar.time))) {
+    for (const p of n.pitches) {
+      const holds = tied[voice][index].has(midi(p));
+      const old = staffPlace(p);
+      const place = Math.min(HIGHEST_PLACE, Math.max(LOWEST_PLACE, old + shift));
+      const follows = !p.printed && !holds && !inForce.has(old) && p.alter === keyAlter(bar.key, p.step);
+      if (p.printed) inForce.set(old, p.alter);
+      p.step = STEPS[place % 7];
+      p.octave = Math.floor(place / 7);
+      if (follows) p.alter = keyAlter(to.key, p.step);
+    }
+  }
+  return { ...under, notes: voices.notes.map(noteText), voice2: voices.voice2.map(noteText) };
+}
+
+type Items = CheckItem[];
+interface Now {
+  score: CheckState['score'];
+  items: Items;
+}
+
+/**
+ * After a change that reaches further than one bar, the rules once more: bars
+ * that now break one are asked about (again), bars asked about only for a rule
+ * they keep now are not.
+ */
+function recheck(was: CheckState['score'], { score, items }: Now, from: number, seen: { part: number; bar: number }): Now {
+  let next = items;
+  score.parts.forEach((part, p) => {
+    const before = was.parts[p];
+    for (let i = from; i < part.bars.length; i++) {
+      if (!before || part.bars[i] === before.bars[i]) continue;
+      const now: DoubtReason[] = checkBar(part, i).filter((r) => r !== 'unsure');
+      const then: DoubtReason[] = checkBar(before, i).filter((r) => r !== 'unsure');
+      const item = next.find((x) => x.part === p && x.bar === i);
+      const here = p === seen.part && i === seen.bar;
+      const fresh = now.filter((r) => !then.includes(r));
+      const kept = (item?.reasons ?? []).filter((r) => !(then.includes(r) && !now.includes(r)));
+      if (item && !here && !item.done && !kept.length && !fresh.length) next = next.filter((x) => x !== item);
+      else if (item) {
+        const reasons = [...kept, ...fresh.filter((r) => !kept.includes(r))];
+        const changed: CheckItem = { ...item, reasons: reasons.length ? reasons : item.reasons, done: item.done && !(fresh.length && !here) };
+        next = next.map((x) => (x === item ? changed : x));
+      } else if (fresh.length && !here) next = [...next, { part: p, bar: i, reasons: fresh, other: null, done: false }];
+    }
+  });
+  return { score, items: [...next].sort((a, b) => a.bar - b.bar || a.part - b.part) };
+}
+
+/**
+ * Gives this bar, and the ones after it up to the next change, another meter
+ * (everybody), key or clef (this part). `redo`: the notes are read again under
+ * it, as the same marks on paper; otherwise they stay as the readings had them.
+ */
+function turn(score: CheckState['score'], part: number, bar: number, to: Partial<Context>, redo: boolean): CheckState['score'] {
+  let parts = score.parts;
+  for (const f of CONTEXT_FIELDS) {
+    const value = to[f];
+    if (value === undefined) continue;
+    parts = parts.map((p, k) => {
+      if (f !== 'time' && k !== part) return p;
+      if (p.bars[bar][f] === value) return p;
+      const end = reach(p.bars, bar, f);
+      const bars = p.bars.map((b, i) => {
+        if (i < bar || i >= end) return b;
+        if (f === 'time' || !redo) return { ...b, [f]: value };
+        return rewrite(b, f === 'key' ? { key: value as number, clef: b.clef } : { key: b.key, clef: value as string }, intoBar(p, i));
+      });
+      return { ...p, bars };
+    });
+  }
+  return parts === score.parts ? score : { ...score, parts };
+}
+
+/** Repeats, endings and jumps are everybody's: what one staff says holds for all. */
+function shareSigns(parts: readonly Part[], part: number, bar: number): Part[] {
+  const said = parts[part].bars[bar].marks.filter(isEveryones);
+  return parts.map((p, k) => {
+    if (k === part) return p;
+    const own = p.bars[bar].marks.filter((m) => !isEveryones(m));
+    const marks = [...said, ...own];
+    if (marks.join(' ') === p.bars[bar].marks.join(' ')) return p;
+    return { ...p, bars: p.bars.map((b, i) => (i === bar ? { ...b, marks } : b)) };
+  });
+}
+
+/** This part starts on this page: nothing sounds before. */
+export const isNewLine = (score: CheckState['score'], part: number, bar: number): boolean =>
+  score.parts[part].bars.slice(0, score.pages.indexOf(score.pages[bar])).every(isSilent);
+
+/** The bars of this staff from the page of `bar` on that go to another part: that page, and later ones only where the other part is silent and this one is new. */
+function linesToMove(score: CheckState['score'], part: number, bar: number, to: number): boolean[] {
+  const from = score.pages.indexOf(score.pages[bar]);
+  const p = score.parts[part].bars;
+  const q = score.parts[to].bars;
+  const isNew = isNewLine(score, part, bar);
+  const free = new Map<number, boolean>();
+  score.pages.forEach((page, i) => free.set(page, (free.get(page) ?? true) && isSilent(q[i])));
+  return score.pages.map((page, i) => i >= from && (page === score.pages[bar] || (isNew && !!free.get(page))));
+}
 
 export function checkReducer(s: CheckState, a: CheckAction): CheckState {
   if (a.type === 'undo') {
@@ -249,17 +435,66 @@ export function checkReducer(s: CheckState, a: CheckAction): CheckState {
     case 'edit': {
       const old = s.score.parts[a.part]?.bars[a.bar];
       if (!old || old === a.to) return s;
-      return step({ ...s.score, parts: withBar(s.score.parts, a.part, a.bar, a.to) }, s.items);
+      return step({ ...s.score, parts: shareSigns(withBar(s.score.parts, a.part, a.bar, a.to), a.part, a.bar) }, s.items);
+    }
+    case 'context': {
+      const score = turn(s.score, a.part, a.bar, a.to, true);
+      if (score === s.score) return s;
+      const next = recheck(s.score, { score, items: s.items }, a.bar, a);
+      return step(next.score, next.items);
+    }
+    case 'line': {
+      const { part } = a;
+      const mine = s.score.parts[part];
+      if (part === a.to || !mine) return s;
+      let all = s.score.parts;
+      let to = a.to;
+      if (to === -1) {
+        // The staves of the pages before had none for it: it rested there.
+        if (isNewLine(s.score, part, a.bar)) return s;
+        const name = s.items.find((i) => i.part === part && i.bar === a.bar)?.line ?? '';
+        to = all.length;
+        all = [...all, { name, bars: mine.bars.map((b) => ({ ...emptyBar(), marks: b.marks.filter(isEveryones), time: b.time, key: b.key, clef: b.clef })) }];
+      }
+      if (!all[to]) return s;
+      const moves = linesToMove({ ...s.score, parts: all }, part, a.bar, to);
+      const swapped = (one: Part, two: Part): Part => ({ ...one, bars: one.bars.map((b, i) => (moves[i] ? two.bars[i] : b)) });
+      let parts = all.map((p, k) => (k === part ? swapped(p, all[to]) : k === to ? swapped(p, mine) : p));
+      let items = s.items.map((i) => (!moves[i.bar] ? i : i.part === part ? { ...i, part: to } : i.part === to ? { ...i, part } : i));
+      // A part that was only there because of this staff is gone with it.
+      if (parts[part].bars.every((b) => isSilent(b) && !b.chords.length)) {
+        parts = parts.filter((_, k) => k !== part);
+        items = items.filter((i) => i.part !== part).map((i) => (i.part > part ? { ...i, part: i.part - 1 } : i));
+      }
+      return step({ ...s.score, parts }, items.sort((x, y) => x.bar - y.bar || x.part - y.part));
     }
     case 'other': {
       const item = s.items.find((i) => i.part === a.part && i.bar === a.bar);
       const mine = s.score.parts[a.part]?.bars[a.bar];
       if (!item?.other || !mine) return s;
       // The two change places, so tapping again brings the first one back.
-      return step(
-        { ...s.score, parts: withBar(s.score.parts, a.part, a.bar, item.other) },
-        s.items.map((i) => (i === item ? { ...i, other: mine, swapped: !i.swapped } : i)),
-      );
+      const turns = item.turns ?? [];
+      const pick = (from: Bar): Partial<Context> => Object.fromEntries(turns.map((f) => [f, from[f]]));
+      const now: Bar = { ...item.other, time: mine.time, key: mine.key, clef: mine.clef };
+      let parts = shareSigns(withBar(s.score.parts, a.part, a.bar, now), a.part, a.bar);
+      let items = s.items.map((i) => (i === item ? { ...i, other: mine, swapped: !i.swapped } : i));
+      if (!turns.length) return step({ ...s.score, parts }, items);
+      const context = pick(item.other);
+      const score = turn({ ...s.score, parts }, a.part, a.bar, context, false);
+      parts = score.parts;
+      // The reading that has the right key or clef has the notes that go with it:
+      // bars not checked yet, where it read other ones, follow it (and are still asked about).
+      if (context.key !== undefined || context.clef !== undefined) {
+        const end = Math.max(...turns.filter((f) => f !== 'time').map((f) => reach(s.score.parts[a.part].bars, a.bar, f)));
+        items = items.map((i) => {
+          if (i.part !== a.part || i.bar <= a.bar || i.bar >= end || i.done || !i.other || !i.reasons.includes('notes') || !!i.swapped === !item.swapped) return i;
+          const b = parts[i.part].bars[i.bar];
+          parts = withBar(parts, i.part, i.bar, { ...i.other, time: b.time, key: b.key, clef: b.clef });
+          return { ...i, other: s.score.parts[i.part].bars[i.bar], swapped: !i.swapped };
+        });
+      }
+      const next = recheck(s.score, { score: { ...score, parts }, items }, a.bar, a);
+      return step(next.score, next.items);
     }
     case 'add-bar': {
       const at = a.after + 1;
@@ -269,16 +504,17 @@ export function checkReducer(s: CheckState, a: CheckAction): CheckState {
         return { ...p, bars: [...p.bars.slice(0, at), fresh, ...p.bars.slice(at)] };
       });
       const places = [...s.score.places.slice(0, at), s.score.places[a.after] ?? null, ...s.score.places.slice(at)];
+      const pages = [...s.score.pages.slice(0, at), s.score.pages[a.after] ?? 0, ...s.score.pages.slice(at)];
       const moved = s.items.map((i) => (i.bar >= at ? { ...i, bar: i.bar + 1 } : i));
       // The new bar is empty: it has to be filled in and looked at too.
       const added: CheckItem[] = parts.map((_, part) => ({ part, bar: at, reasons: ['missing'] as DoubtReason[], other: null, done: false }));
-      return step({ ...s.score, parts, places }, [...moved, ...added].sort((x, y) => x.bar - y.bar || x.part - y.part));
+      return step({ ...s.score, parts, places, pages }, [...moved, ...added].sort((x, y) => x.bar - y.bar || x.part - y.part));
     }
     case 'remove-bar': {
       if (s.score.places.length <= 1) return s;
       const without = <T,>(list: readonly T[]) => list.filter((_, i) => i !== a.bar);
       return step(
-        { ...s.score, parts: s.score.parts.map((p) => ({ ...p, bars: without(p.bars) })), places: without(s.score.places) },
+        { ...s.score, parts: s.score.parts.map((p) => ({ ...p, bars: without(p.bars) })), places: without(s.score.places), pages: without(s.score.pages) },
         s.items.filter((i) => i.bar !== a.bar).map((i) => (i.bar > a.bar ? { ...i, bar: i.bar - 1 } : i)),
       );
     }

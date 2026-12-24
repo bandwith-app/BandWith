@@ -19,7 +19,9 @@ export const ReadingStep: React.FC<{
 }> = ({ songTitle, pages, states, error, running, onRetry, onPages, onBack }) => {
   const t = useT();
   const noMusic = (s: PageState | undefined) => s?.state === 'done' && !s.first?.isMusic;
-  const failed = !running && pages.some((_, i) => states[i]?.state === 'failed');
+  /** Trying again can help: three tries on the same photo can't. */
+  const failed = !running && states.some((s) => s.state === 'failed' && s.canRetry);
+  const worn = states.some((s) => s.state === 'failed' && !s.canRetry);
   const wrong = states.some(noMusic);
   const done = states.filter((s) => s.state === 'done').length;
   return (
@@ -46,7 +48,7 @@ export const ReadingStep: React.FC<{
             ? pages.length > 1
               ? t('{done} of {count} pages read. Each page is read twice, to catch mistakes.', { done, count: pages.length })
               : t('The page is read twice, to catch mistakes. This takes a minute or two.')
-            : wrong
+            : wrong || worn
               ? t('Take the photo again, or remove the page.')
               : t('Not every page could be read.')}
         </p>
@@ -83,7 +85,7 @@ export const ReadingStep: React.FC<{
             );
           })}
         </ol>
-        {running && <p className="bw-body-sm text-muted-foreground">{t('You can leave this page and come back later: the reading goes on.')}</p>}
+        {running && states.every((s) => s.state !== 'waiting') && <p className="bw-body-sm text-muted-foreground">{t('You can leave this page and come back later: the reading goes on.')}</p>}
       </div>
     </ScanShell>
   );

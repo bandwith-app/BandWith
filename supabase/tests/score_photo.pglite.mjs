@@ -106,6 +106,14 @@ await db.query(`UPDATE public.score_photo_settings SET tries_total_month = 500`)
 await db.query(`UPDATE public.score_photo_tries SET at = now() - interval '40 days'`).catch(() => {});
 ok((await call('public.bw_score_photo_left($1)', [BAND])) === 20, 'a new month starts full');
 
+// Failed tries are free for a band, but three times its pages at most.
+await db.query(`INSERT INTO public.score_photo_tries (id, band_id, counts) SELECT gen_random_uuid(), $1, false FROM generate_series(1, 59)`, [BAND]).catch(() => {});
+ok((await call('public.bw_score_photo_left($1)', [BAND])) === 1, 'after 59 failed tries one is left');
+await db.query(`INSERT INTO public.score_photo_tries (id, band_id, counts) VALUES (gen_random_uuid(), $1, false)`, [BAND]).catch(() => {});
+ok((await start(ANNA, BAND)).error === 'allowance', 'and after 60 none, for this band');
+ok(!!(await start(OUT, OTHER)).job, 'another band still can');
+await db.query(`DELETE FROM public.score_photo_tries WHERE NOT counts AND at > now() - interval '1 day'`).catch(() => {});
+
 // Off in the middle, and leaving the band.
 await db.query(`UPDATE public.app_flags SET enabled = false WHERE key = 'score_photo'`);
 ok((await claim(ANNA, last)).error === 'off', 'switched off: nothing more is read');

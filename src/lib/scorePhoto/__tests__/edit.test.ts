@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { checkPages } from '../checks';
 import * as edit from '../edit';
 import { joinPages, type Bar } from '../score';
-import { bar, plain } from './helpers';
+import { bar, page, part, plain } from './helpers';
 
 const one = (notes: string, more = {}, key = 0): Bar => joinPages([plain([bar(notes, more)], { key })]).parts[0].bars[0];
 const at = (index: number) => ({ voice: 'notes' as const, index });
@@ -48,8 +48,39 @@ describe('fixing one bar', () => {
   });
   it('changes a chord symbol, keeps its beat', () => {
     const b = one(Q4, { chords: ['C7@1', 'F7@3'] });
-    expect(edit.setChord(b, 1, 'F♯ m7').chords).toEqual(['C7@1', 'F#m7@3']);
-    expect(edit.setChord(b, 0, '').chords).toEqual(['F7@3']);
+    expect(edit.setChord(b, 1, 'F♯ m7')?.chords).toEqual(['C7@1', 'F#m7@3']);
+    expect(edit.setChord(b, 0, '')?.chords).toEqual(['F7@3']);
+  });
+  it('a typed chord: any case, any beat, and never one that means nothing', () => {
+    const b = one(Q4, { chords: ['C7@1'] });
+    expect(edit.setChord(b, 1, 'am7')?.chords).toEqual(['C7@1', 'Am7@3']);
+    expect(edit.setChord(b, 1, 'bb7/d', 2.5)?.chords).toEqual(['C7@1', 'Bb7/D@2.5']);
+    expect(edit.setChord(b, 0, 'C7', 4)?.chords).toEqual(['C7@4']);
+    expect(edit.setChord(b, 0, 'nc')?.chords).toEqual(['N.C.@1']);
+    for (const no of ['hello', 'Xm7', 'C7?', '7']) expect(edit.setChord(b, 1, no)).toBeNull();
+    // 6/8: counted in eighths.
+    const six = joinPages([plain([bar('C5:q. D5:q.')], { time: '6/8' })]).parts[0].bars[0];
+    expect(edit.chordBeats(six)).toEqual([1, 2, 3, 4, 5, 6]);
+    expect(edit.setChord({ ...six, chords: ['C@1'] }, 1, 'G')?.chords).toEqual(['C@1', 'G@4']);
+  });
+  it('one note of a chord moves, changes or goes alone', () => {
+    const b = one('C5+E5+G5:w');
+    const low = { ...at(0), pitch: 0 };
+    expect(edit.movePitch(b, low, -1).notes).toEqual(['B4+E5+G5:w']);
+    expect(edit.setAccidental(b, { ...at(0), pitch: 1 }, -1).notes).toEqual(['C5+Eb5!+G5:w']);
+    expect(edit.removeNote(b, low).notes).toEqual(['E5+G5:w']);
+    expect(edit.movePitch(one('C5+D5:w'), low, 1).notes).toEqual(['C5+D5:w']);
+    expect(edit.stackNote(one('C5:w', {}, 2), at(0)).notes).toEqual(['C5+E5:w']);
+  });
+  it('signs take each other’s place and words stay on their note', () => {
+    const b = one(Q4, { marks: ['ending:1', 'repeat-end'] });
+    expect(edit.setSign(b, 'ending', 'ending:2').marks).toEqual(['repeat-end', 'ending:2']);
+    expect(edit.setSign(b, 'repeat-end', null).marks).toEqual(['ending:1']);
+    const part = joinPages([plain([bar('C5:h~ C5:q D5:q', { lyrics: ['hel-', 'lo'] })])]).parts[0];
+    const words = edit.wordsOf(part, 0).map((w) => w.word);
+    expect(words).toEqual(['hel-', '', 'lo']);
+    expect(edit.setWords(part.bars[0], words).lyrics).toEqual(words);
+    expect(edit.setWords(part.bars[0], ['', ' ', '']).lyrics).toEqual([]);
   });
 });
 
@@ -80,5 +111,74 @@ describe('going through the doubtful bars', () => {
     const less = edit.checkReducer(s, { type: 'remove-bar', bar: 1 });
     expect(less.items.map((i) => i.bar)).toEqual([1]);
     expect(edit.checkReducer(less, { type: 'undo' }).score).toBe(s.score);
+  });
+});
+
+describe('what reaches further than one bar', () => {
+  const H3 = 'C5:h.';
+  const notes = (s: edit.CheckState, p = 0) => s.score.parts[p].bars.map((b) => b.notes.join(' '));
+  const all = (s: edit.CheckState, f: 'time' | 'key' | 'clef', p = 0) => s.score.parts[p].bars.map((b) => b[f]);
+  const start = (a: Parameters<typeof checkPages>[0], b: Parameters<typeof checkPages>[1]) => edit.startCheck(checkPages(a, b));
+
+  it('the other reading’s meter counts for every bar after it, and is one step to undo', () => {
+    const bars = () => [bar(H3), bar(H3), bar(H3)];
+    const s = start([plain(bars(), { time: '4/4' })], [plain(bars(), { time: '3/4' })]);
+    // In 4/4 every bar is too short.
+    expect(s.items.map((i) => i.bar)).toEqual([0, 1, 2]);
+    const next = edit.checkReducer(s, { type: 'other', part: 0, bar: 0 });
+    expect(all(next, 'time')).toEqual(['3/4', '3/4', '3/4']);
+    // The others were asked about only because of the meter.
+    expect(next.items.map((i) => i.bar)).toEqual([0]);
+    const back = edit.checkReducer(next, { type: 'other', part: 0, bar: 0 });
+    expect(all(back, 'time')).toEqual(['4/4', '4/4', '4/4']);
+    expect(edit.leftToCheck(back)).toBe(3);
+    expect(edit.checkReducer(next, { type: 'undo' }).score).toBe(s.score);
+  });
+  it('the other reading’s key brings its notes, up to the next change of key', () => {
+    const s = start(
+      [plain([bar('F5:w'), bar('F5:w'), bar('F5:w', { marks: ['key:-1'] })], { key: 0 })],
+      [plain([bar('F#5:w'), bar('F#5:w'), bar('F5:w', { marks: ['key:-1'] })], { key: 1 })],
+    );
+    const next = edit.checkReducer(s, { type: 'other', part: 0, bar: 0 });
+    expect(all(next, 'key')).toEqual([1, 1, -1]);
+    expect(notes(next)).toEqual(['F#5:w', 'F#5:w', 'F5:w']);
+  });
+  it('a key set by hand: notes without a sign follow it, printed ones stay', () => {
+    const s = start([plain([bar('F5:h F#5!:h'), bar('F5:w')])], [null]);
+    const next = edit.checkReducer(s, { type: 'context', part: 0, bar: 0, to: { key: 1 } });
+    expect(notes(next)).toEqual(['F#5:h F#5!:h', 'F#5:w']);
+    expect(notes(edit.checkReducer(next, { type: 'context', part: 0, bar: 1, to: { key: 0 } }))).toEqual(['F#5:h F#5!:h', 'F5:w']);
+  });
+  it('a clef set by hand reads the same note heads', () => {
+    const s = start([plain([bar('B4:w')])], [null]);
+    expect(notes(edit.checkReducer(s, { type: 'context', part: 0, bar: 0, to: { clef: 'bass' } }))).toEqual(['D3:w']);
+  });
+  it('a meter that breaks a bar asks about it, also when it was done', () => {
+    const pages = [plain([bar(Q4), bar(Q4, { sure: false })])];
+    let s = edit.checkReducer(start(pages, pages), { type: 'right', part: 0, bar: 1 });
+    expect(edit.leftToCheck(s)).toBe(0);
+    s = edit.checkReducer(s, { type: 'context', part: 0, bar: 0, to: { time: '3/4' } });
+    expect(all(s, 'time')).toEqual(['3/4', '3/4']);
+    expect(s.items.map((i) => [i.bar, i.reasons, i.done])).toEqual([[1, ['unsure', 'length'], false]]);
+  });
+  it('a repeat put on one staff closes all of them', () => {
+    const two = [page([part([bar(Q4)]), part([bar('C3:w')], { name: 'Trombone', clef: 'bass' })])];
+    const s = start(two, two);
+    const next = edit.checkReducer(s, { type: 'edit', part: 1, bar: 0, to: edit.setSign(s.score.parts[1].bars[0], 'repeat-end', 'repeat-end') });
+    expect(next.score.parts.map((p) => p.bars[0].marks)).toEqual([['repeat-end'], ['repeat-end']]);
+  });
+  it('a line goes to another instrument, or to a new one, from its page on', () => {
+    const p1 = page([part([bar('C5:w')], { name: 'Flute' }), part([bar('D5:w')], { name: 'Oboe' })]);
+    const p2 = page([part([bar('E5:w')], { name: '', time: null })]);
+    const s = start([p1, p2], [p1, p2]);
+    const item = s.items.find((i) => i.reasons.includes('line'))!;
+    expect(notes(s)).toEqual(['C5:w', 'E5:w']);
+    const other = edit.checkReducer(s, { type: 'line', part: item.part, bar: item.bar, to: 1 });
+    expect([notes(other), notes(other, 1)]).toEqual([['C5:w', 'R'], ['D5:w', 'E5:w']]);
+    expect(other.items.find((i) => i.reasons.includes('line'))).toMatchObject({ part: 1, bar: 1 });
+    const fresh = edit.checkReducer(s, { type: 'line', part: item.part, bar: item.bar, to: -1 });
+    expect(fresh.score.parts.map((_, p) => notes(fresh, p))).toEqual([['C5:w', 'R'], ['D5:w', 'R'], ['R', 'E5:w']]);
+    // Changed their mind: the part made for it goes again.
+    expect(edit.checkReducer(fresh, { type: 'line', part: 2, bar: 1, to: 0 }).score.parts).toHaveLength(2);
   });
 });

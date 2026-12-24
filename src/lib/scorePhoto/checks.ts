@@ -6,10 +6,11 @@
  * photo before the band sees anything.
  */
 import type { PageReading } from './format';
-import { chordKey, chordTones, parseChord, pitchClass, splitChord } from './chordSymbol';
+import { chordKey, chordTones, isNoChord, parseChord, pitchClass, splitChord } from './chordSymbol';
 import {
   barTicks,
   beatTicks,
+  countTicks,
   GROUP_OF,
   keyAlter,
   midi,
@@ -17,11 +18,15 @@ import {
   parseVoice,
   QUARTER,
   staffPlace,
+  syllables,
+  tiedInto,
+  tiedOut,
   voiceTicks,
   type NoteItem,
 } from './notes';
 import { outOfRange } from './ranges';
-import { hasMark, joinPages, type Bar, type PageSize, type Part, type Score } from './score';
+import { sameName } from './partNames';
+import { hasMark, isEveryones, join, joinPages, type Bar, type Context, type PageSize, type Part, type Score } from './score';
 
 export type DoubtReason =
   /** The bar doesn't add up to its meter. */
@@ -36,16 +41,23 @@ export type DoubtReason =
   | 'group'
   /** The two readings heard different notes. */
   | 'notes'
-  /** The two readings saw another chord symbol. */
+  /** The two readings saw another chord symbol, or saw it on another beat. */
   | 'chords'
-  /** The two readings saw other signs: a repeat, a key, a meter. */
+  /** A chord symbol that isn't chord writing we know. */
+  | 'symbol'
+  /** The two readings saw other signs: a repeat, a key, a meter, a clef, a tempo. */
   | 'signs'
-  /** The two readings saw other words. */
+  /** The two readings saw other words, or put them under other notes. */
   | 'words'
   /** Only one of the readings has this bar. */
   | 'missing'
+  /** On a new page: which instrument this staff is for is a guess. */
+  | 'line'
   /** Neither reading was sure of this bar. One alone says so far too often (measured, Dec 2026). */
   | 'unsure';
+
+export type ContextField = keyof Context;
+export const CONTEXT_FIELDS: readonly ContextField[] = ['time', 'key', 'clef'];
 
 export interface Doubt {
   part: number;
@@ -53,6 +65,12 @@ export interface Doubt {
   reasons: DoubtReason[];
   /** What the other reading has here, when it differs and could be the right one. */
   other: Bar | null;
+  /** The meter, key or clef starts another way in the other reading: choosing it counts from this bar on. */
+  turns?: ContextField[];
+  /** With the reason 'line': the name printed on this staff, if any. */
+  line?: string;
+  /** The second reading is the one in the score; `other` holds the first. */
+  swapped?: boolean;
 }
 
 export interface CheckedScore {
@@ -95,27 +113,28 @@ function lengthOk(part: Part, i: number): boolean {
  * The pitch of every note, worked out again from the key and the signs
  * printed in the bar, against the pitch the reading gave it.
  */
-export function accidentalsOk(bar: Pick<Bar, 'key'>, voices: readonly (readonly NoteItem[])[], tiedIn: ReadonlySet<number>): boolean {
+export function accidentalsOk(bar: Pick<Bar, 'key'>, voices: readonly (readonly NoteItem[])[], into: ReadonlySet<number>): boolean {
   // Signs hold for the whole bar, in every voice: in time order.
-  const events: { at: number; order: number; n: NoteItem }[] = [];
+  const events: { at: number; order: number; n: NoteItem; tied: ReadonlySet<number> }[] = [];
   voices.forEach((notes, v) => {
     let at = 0;
+    const tied = tiedInto(notes, into);
     notes.forEach((n, k) => {
-      events.push({ at, order: v * 1000 + k, n });
+      events.push({ at, order: v * 1000 + k, n, tied: tied[k] });
       at += noteTicks(n, QUARTER * 4);
     });
   });
   events.sort((a, b) => a.at - b.at || a.order - b.order);
   const inForce = new Map<number, number>();
-  for (const { at, n } of events) {
+  for (const { n, tied } of events) {
     for (const p of n.pitches) {
       const place = staffPlace(p);
       if (p.printed) {
         inForce.set(place, p.alter);
         continue;
       }
-      // Tied over the bar line: it keeps the sign of the bar before, which ends with it.
-      if (at === 0 && tiedIn.has(midi(p))) continue;
+      // Tied from the note before, over the bar line too: it keeps that note's sign, which ends with it.
+      if (tied.has(midi(p))) continue;
       if (p.alter !== (inForce.get(place) ?? keyAlter(bar.key, p.step))) return false;
     }
   }
@@ -155,6 +174,12 @@ function tiesOk(notes: readonly NoteItem[], next: readonly NoteItem[] | null): b
   });
 }
 
+/** The pitches tied over the bar line into this bar. */
+export function intoBar(part: Part, i: number): Set<number> {
+  const before = part.bars[i - 1];
+  return new Set(before ? [before.notes, before.voice2].flatMap((v) => [...tiedOut(parseVoice(v))]) : []);
+}
+
 /** Everything one reading gets wrong by the rules of notation, bar by bar. */
 export function checkBar(part: Part, i: number): DoubtReason[] {
   const bar = part.bars[i];
@@ -162,17 +187,8 @@ export function checkBar(part: Part, i: number): DoubtReason[] {
   const voices = [parseVoice(bar.notes), parseVoice(bar.voice2)];
   if (!lengthOk(part, i)) out.push('length');
   if (voices.some((v) => v.some((n) => n.pitches.some((p) => outOfRange(p, part.name, bar.clef))))) out.push('range');
-  const before = part.bars[i - 1];
-  const tiedIn = new Set(
-    before
-      ? [before.notes, before.voice2].flatMap((v) => {
-          const all = parseVoice(v);
-          const last = all[all.length - 1];
-          return last?.tied ? last.pitches.map(midi) : [];
-        })
-      : [],
-  );
-  if (bar.clef !== 'percussion' && !accidentalsOk(bar, voices, tiedIn)) out.push('accidental');
+  if (bar.clef !== 'percussion' && !accidentalsOk(bar, voices, intoBar(part, i))) out.push('accidental');
+  if (bar.chords.map((c) => splitChord(c).symbol).some((c) => !isNoChord(c) && !parseChord(c)?.known)) out.push('symbol');
   if (!voices.every(groupsOk)) out.push('group');
   const after = part.bars[i + 1];
   if (!voices.every((v, k) => tiesOk(v, after ? parseVoice(k && after.voice2.length ? after.voice2 : after.notes) : null))) out.push('tie');
@@ -198,7 +214,7 @@ export function oddness(bar: Bar): number {
       const place = staffPlace(n.pitches[0]);
       if (last !== null && Math.abs(place - last) >= DIATONIC_JUMP) odd++;
       last = place;
-      const now = [...chords].reverse().find((c) => (c.beat - 1) * QUARTER <= at)?.chord;
+      const now = [...chords].reverse().find((c) => (c.beat - 1) * countTicks(bar.time) <= at)?.chord;
       if (now && at % beat === 0 && ticks >= beat) {
         const tones = chordTones(now);
         const pc = (p: NoteItem['pitches'][number]) => pitchClass(p);
@@ -235,61 +251,94 @@ const soundOf = (tokens: readonly string[], bar: number) => {
   return out;
 };
 
-const SIGNS = /^(?:time|key|clef|ending):|^(?:repeat-start|repeat-end|segno|coda|to-coda|fine|dc|ds)/;
-
 /** The notes of a bar whatever voice they were put in, for comparing. */
 export const notesKey = (b: Bar) => {
   const bar = barTicks(b.time);
   const voices = [soundOf(b.notes, bar), soundOf(b.voice2, bar)].filter((v) => v.length && !(v.length === 1 && v[0].startsWith('r')));
   return voices.map((v) => v.join(' ')).join(' | ');
 };
-const chordsKey = (b: Bar) => b.chords.map((c) => chordKey(splitChord(c).symbol)).join(' ');
-const signsKey = (b: Bar) => b.marks.filter((m) => SIGNS.test(m)).sort().join(' ');
-const wordsKey = (b: Bar) => b.lyrics.join('').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
+const chordsKey = (b: Bar) => b.chords.map(splitChord).map((c) => `${chordKey(c.symbol)}@${c.beat}`).join(' ');
+/** The words with their places: "love" one note later is another reading. */
+const wordsKey = (part: Part, i: number) => {
+  const b = part.bars[i];
+  if (!b.lyrics.length) return '';
+  const notes = parseVoice(b.notes);
+  const on = syllables(notes, b.lyrics, intoBar(part, i)).filter((_, k) => notes[k].kind === 'note');
+  return on.map((w) => (w ?? '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '')).join('|').replace(/\|+$/, '');
+};
 
-export function differences(a: Bar, b: Bar): DoubtReason[] {
-  const out: DoubtReason[] = [];
-  if (notesKey(a) !== notesKey(b)) out.push('notes');
-  if (chordsKey(a) !== chordsKey(b)) out.push('chords');
-  if (signsKey(a) !== signsKey(b)) out.push('signs');
-  if (wordsKey(a) !== wordsKey(b)) out.push('words');
-  return out;
+/** Meter, key and clef that start at this bar; all of them at the first one. */
+const turnsAt = (part: Part, i: number, f: ContextField) => (i === 0 || part.bars[i][f] !== part.bars[i - 1][f] ? String(part.bars[i][f]) : '');
+/** A closing bar line says nothing about how it is played. */
+const QUIET = /^(?:double|final)$/;
+/** The signs of a bar. What holds for everybody is only asked about on the first staff. */
+const signsKey = (part: Part, i: number, first: boolean) =>
+  part.bars[i].marks.filter((m) => !QUIET.test(m) && (first || !isEveryones(m))).sort().join(' ');
+
+export interface Difference {
+  reasons: DoubtReason[];
+  turns: ContextField[];
 }
-
-/** 0 (nothing in common) … 1 (the same). */
-function likeness(a: Bar, b: Bar): number {
-  const x = soundOf(a.notes, barTicks(a.time));
-  const y = soundOf(b.notes, barTicks(b.time));
-  if (!x.length && !y.length) return 1;
-  const row = Array.from({ length: y.length + 1 }, () => 0);
-  for (const t of x) {
-    let diagonal = 0;
-    for (let j = 1; j <= y.length; j++) {
-      const up = row[j];
-      row[j] = t === y[j - 1] ? diagonal + 1 : Math.max(up, row[j - 1]);
-      diagonal = up;
-    }
-  }
-  return row[y.length] / Math.max(x.length, y.length);
+/** What two readings of the same bar don't agree on. */
+export function differences(a: Part, i: number, b: Part, j: number, first = true): Difference {
+  const x = a.bars[i];
+  const y = b.bars[j];
+  const reasons: DoubtReason[] = [];
+  if (notesKey(x) !== notesKey(y)) reasons.push('notes');
+  if (chordsKey(x) !== chordsKey(y)) reasons.push('chords');
+  const turns = CONTEXT_FIELDS.filter((f) => (first || f !== 'time') && turnsAt(a, i, f) !== turnsAt(b, j, f));
+  if (turns.length || signsKey(a, i, first) !== signsKey(b, j, first)) reasons.push('signs');
+  if (wordsKey(a, i) !== wordsKey(b, j)) reasons.push('words');
+  return { reasons, turns };
 }
 
 /** Pairs of bars that belong together, in order; -1 where one reading has nothing. */
 export function alignBars(a: readonly Bar[], b: readonly Bar[]): [number, number][] {
   const GAP = -0.4;
-  const best = Array.from({ length: a.length + 1 }, () => new Float64Array(b.length + 1));
-  for (let i = 1; i <= a.length; i++) best[i][0] = i * GAP;
-  for (let j = 1; j <= b.length; j++) best[0][j] = j * GAP;
-  for (let i = 1; i <= a.length; i++) {
-    for (let j = 1; j <= b.length; j++) {
-      best[i][j] = Math.max(best[i - 1][j - 1] + likeness(a[i - 1], b[j - 1]), best[i - 1][j] + GAP, best[i][j - 1] + GAP);
+  // Every sound once, as a number: a long score compares a lot of bars.
+  const ids = new Map<string, number>();
+  const sounds = (bars: readonly Bar[]) =>
+    bars.map((bar) => soundOf(bar.notes, barTicks(bar.time)).map((t) => ids.get(t) ?? (ids.set(t, ids.size), ids.size - 1)));
+  const x = sounds(a);
+  const y = sounds(b);
+  const row = new Uint16Array(Math.max(0, ...y.map((v) => v.length)) + 1);
+  /** 0 (nothing in common) … 1 (the same). */
+  const likeness = (p: readonly number[], q: readonly number[]): number => {
+    if (!p.length && !q.length) return 1;
+    row.fill(0);
+    for (const t of p) {
+      let diagonal = 0;
+      for (let j = 1; j <= q.length; j++) {
+        const up = row[j];
+        row[j] = t === q[j - 1] ? diagonal + 1 : Math.max(up, row[j - 1]);
+        diagonal = up;
+      }
+    }
+    return row[q.length] / Math.max(p.length, q.length);
+  };
+  // Two readings of a page are never many bars apart.
+  const width = b.length + 1;
+  const reach = Math.abs(a.length - b.length) + 40;
+  const best = new Float64Array((a.length + 1) * width).fill(-Infinity);
+  const alike = new Float64Array((a.length + 1) * width);
+  for (let i = 0; i <= a.length; i++) {
+    for (let j = Math.max(0, i - reach); j <= Math.min(b.length, i + reach); j++) {
+      const at = i * width + j;
+      if (!i || !j) {
+        best[at] = (i + j) * GAP;
+        continue;
+      }
+      alike[at] = likeness(x[i - 1], y[j - 1]);
+      best[at] = Math.max(best[at - width - 1] + alike[at], best[at - width] + GAP, best[at - 1] + GAP);
     }
   }
   const out: [number, number][] = [];
   let i = a.length;
   let j = b.length;
   while (i || j) {
-    if (i && j && best[i][j] === best[i - 1][j - 1] + likeness(a[i - 1], b[j - 1])) out.push([--i, --j]);
-    else if (i && best[i][j] === best[i - 1][j] + GAP) out.push([--i, -1]);
+    const at = i * width + j;
+    if (i && j && best[at] === best[at - width - 1] + alike[at]) out.push([--i, --j]);
+    else if (i && best[at] === best[at - width] + GAP) out.push([--i, -1]);
     else out.push([-1, --j]);
   }
   return out.reverse();
@@ -304,16 +353,16 @@ const faults = (reasons: readonly DoubtReason[]) => reasons.reduce((n, r) => n +
  */
 export function checkPages(first: readonly PageReading[], second: readonly (PageReading | null)[], sizes: readonly PageSize[] = []): CheckedScore {
   const doubts = new Map<string, Doubt>();
-  const add = (part: number, bar: number, reasons: readonly DoubtReason[], other: Bar | null) => {
+  const add = (part: number, bar: number, reasons: readonly DoubtReason[], other: Bar | null, turns: ContextField[] = []) => {
     if (!reasons.length) return;
     const key = `${part}:${bar}`;
     const d = doubts.get(key) ?? { part, bar, reasons: [], other: null };
     for (const r of reasons) if (!d.reasons.includes(r)) d.reasons.push(r);
-    d.other ??= other;
+    if (other && !d.other) Object.assign(d, { other }, turns.length ? { turns } : {});
     doubts.set(key, d);
   };
 
-  const score = joinPages(first, sizes);
+  const { score, guessed } = join(first, sizes);
   // A page read only once has nothing to be compared with: all of it needs a
   // look. The first reading stands in, so that the pages after it stay in line.
   const single = new Set<number>();
@@ -331,7 +380,7 @@ export function checkPages(first: readonly PageReading[], second: readonly (Page
   score.parts.forEach((part, p) => {
     // With another number of staves the readings can't be laid side by side:
     // every bar of a staff the other one doesn't have needs a look.
-    const twin = other.parts.length === score.parts.length ? other.parts[p] : other.parts.find((q) => q.name && q.name === part.name);
+    const twin = other.parts.length === score.parts.length ? other.parts[p] : other.parts.find((q) => sameName(q.name, part.name) >= 3);
     if (!twin) {
       part.bars.forEach((_, i) => add(p, i, ['missing'], null));
     } else {
@@ -349,21 +398,29 @@ export function checkPages(first: readonly PageReading[], second: readonly (Page
         }
         // Both can make the same mistake: when both had trouble with a bar it is looked at, equal or not.
         if (!part.bars[i].sure && !twin.bars[j].sure) add(p, i, ['unsure'], null);
-        const diff = differences(part.bars[i], twin.bars[j]);
+        const { reasons: diff, turns } = differences(part, i, twin, j, p === 0);
         if (!diff.length) continue;
         const mine = part.bars[i];
         const theirs = twin.bars[j];
+        // Where only the notes differ, the meter, key and clef stay those of the bars around it.
+        const other: Bar = { ...theirs, time: mine.time, key: mine.key, clef: mine.clef };
+        for (const f of turns) Object.assign(other, { [f]: theirs[f] });
         const swap = faults(checkBar(twin, j)) + oddness(theirs) * 0.1 < faults(checkBar(part, i)) + oddness(mine) * 0.1;
-        // The context (meter, key, clef) stays the first reading's: the bars around it were read with it.
-        if (swap && (diff.includes('notes') || diff.includes('chords'))) {
-          part.bars[i] = { ...theirs, time: mine.time, key: mine.key, clef: mine.clef, marks: mine.marks };
+        // Other signs change other bars too: then the first reading stays until the person chooses.
+        if (swap && !diff.includes('signs')) {
+          part.bars[i] = other;
           add(p, i, diff, mine);
+          doubts.get(`${p}:${i}`)!.swapped = true;
         } else {
-          add(p, i, diff, { ...theirs, time: mine.time, key: mine.key, clef: mine.clef });
+          add(p, i, diff, other, turns);
         }
       }
     }
   });
+  for (const g of guessed) {
+    add(g.part, g.bar, ['line'], null);
+    doubts.get(`${g.part}:${g.bar}`)!.line = g.name;
+  }
   score.parts.forEach((part, p) => part.bars.forEach((_, i) => single.has(i) && add(p, i, ['missing'], null)));
   // After choosing: the rules, on what is kept.
   score.parts.forEach((part, p) => part.bars.forEach((_, i) => add(p, i, checkBar(part, i).filter((r) => r !== 'unsure'), null)));

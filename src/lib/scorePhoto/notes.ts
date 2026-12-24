@@ -112,6 +112,9 @@ export function beatTicks(time: string): number {
   return type >= 8 && beats >= 6 && beats % 3 === 0 ? unit * 3 : unit;
 }
 
+/** The ticks of the meter's lower number: what chord symbols and beats are counted in. */
+export const countTicks = (time: string) => (QUARTER * 4) / Number(time.split('/')[1]);
+
 export const midi = (p: Pitch) => (p.octave + 1) * 12 + SEMITONES[p.step] + p.alter;
 /** Lines and spaces, counted from C0: one more is one place higher on the staff. */
 export const staffPlace = (p: Pick<Pitch, 'step' | 'octave'>) => p.octave * 7 + STEPS.indexOf(p.step);
@@ -124,4 +127,40 @@ export function keyAlter(key: number, step: Step): number {
   if (key > 0) return at < key ? 1 : 0;
   if (key < 0) return 6 - at < -key ? -1 : 0;
   return 0;
+}
+
+/** For every note of a voice, the pitches tied into it from the note before (`into`: from the bar before). */
+export function tiedInto(notes: readonly NoteItem[], into: ReadonlySet<number>): Set<number>[] {
+  let open: ReadonlySet<number> = into;
+  return notes.map((n) => {
+    if (n.kind === 'grace') return new Set();
+    const now = new Set(n.pitches.map(midi).filter((m) => open.has(m)));
+    open = new Set(n.tied ? n.pitches.map(midi) : []);
+    return now;
+  });
+}
+
+/** What a voice leaves tied to the next bar. */
+export function tiedOut(notes: readonly NoteItem[]): Set<number> {
+  const last = notes.filter((n) => n.kind !== 'grace').pop();
+  return new Set(last?.tied ? last.pitches.map(midi) : []);
+}
+
+/**
+ * The words of a bar, each on its note (by its place in the voice). A note
+ * tied from the one before has an empty text of its own; readings that skip
+ * it are understood too.
+ */
+export function syllables(notes: readonly NoteItem[], lyrics: readonly string[], into: ReadonlySet<number>): (string | null)[] {
+  const tied = tiedInto(notes, into);
+  const sung = notes.map((n, i) => ({ n, i })).filter(({ n }) => n.kind === 'note');
+  const holds = (i: number) => tied[i].size > 0;
+  const own = sung.every(({ i }, k) => !holds(i) || !lyrics[k]);
+  const out: (string | null)[] = notes.map(() => null);
+  let k = 0;
+  for (const { i } of sung) {
+    if (!own && holds(i)) continue;
+    out[i] = lyrics[k++] || null;
+  }
+  return out;
 }

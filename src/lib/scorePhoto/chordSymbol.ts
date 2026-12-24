@@ -12,31 +12,44 @@ export interface ChordSymbol {
   degrees: { value: number; alter: number; type: 'add' | 'alter' | 'subtract' }[];
   /** Semitones above the root. */
   tones: number[];
+  /** false: something in the symbol isn't chord writing we know. */
+  known: boolean;
 }
 
 const NATURAL: Record<Step, number> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
 export const pitchClass = (p: { step: Step; alter: number }) => (NATURAL[p.step] + p.alter + 24) % 12;
 
-// Longest first: "maj7" before "m". [printed forms, MusicXML kind, tones]
+/** The many ways to write "major" and "minor", brought to "maj" and "m"; any dash is a minus, any triangle a major seventh. */
+const plainWords = (s: string) =>
+  s
+    .replace(/[△∆Δ▵]/g, '^')
+    .replace(/[–−—‑‐]/g, '-')
+    .replace(/MAJ|Maj|maj|MA(?![a-z])|Ma(?![a-z])|ma(?![a-z])|major|Major/g, 'maj')
+    .replace(/MIN|Min|min|MI(?![a-z])|Mi(?![a-z])|mi(?![a-z])/g, 'm')
+    .replace(/M(?=7|9|11|13|\)|$)/g, 'maj')
+    .replace(/\((maj7|\^7?)\)/g, '$1');
+
+// Longest first: "maj7" before "m". [after plainWords, MusicXML kind, tones]
 const KINDS: [RegExp, string, number[]][] = [
-  [/^(?:m|min|-)(?:\(?maj|\(?Maj|\(?M|\^|Δ)7?\)?/, 'major-minor', [0, 3, 7, 11]],
-  [/^(?:m7b5|min7b5|-7b5|m7\(b5\)|-7\(b5\)|min7\(b5\)|ø7?|h7)/, 'half-diminished', [0, 3, 6, 10]],
+  [/^(?:m|-)(?:maj7?|\^7?)/, 'major-minor', [0, 3, 7, 11]],
+  [/^(?:[m-]7\(?b5\)?|ø7?|h7)/, 'half-diminished', [0, 3, 6, 10]],
   [/^(?:dim7|o7|°7)/, 'diminished-seventh', [0, 3, 6, 9]],
   [/^(?:dim|o|°)/, 'diminished', [0, 3, 6]],
-  [/^(?:maj13|Maj13|M13|\^13|Δ13)/, 'major-13th', [0, 4, 7, 11, 14, 21]],
-  [/^(?:maj9|Maj9|M9|\^9|Δ9)/, 'major-ninth', [0, 4, 7, 11, 14]],
-  [/^(?:maj7|Maj7|MAJ7|M7|\^7?|Δ7?|j7)/, 'major-seventh', [0, 4, 7, 11]],
+  [/^(?:maj|\^)13/, 'major-13th', [0, 4, 7, 11, 14, 21]],
+  [/^(?:maj|\^)11/, 'major-11th', [0, 4, 7, 11, 14, 17]],
+  [/^(?:maj|\^)9/, 'major-ninth', [0, 4, 7, 11, 14]],
+  [/^(?:maj7|\^7?|j7)/, 'major-seventh', [0, 4, 7, 11]],
   [/^(?:aug7|\+7|7\+|7#5|7\(#5\))/, 'augmented-seventh', [0, 4, 8, 10]],
   [/^(?:aug|\+)/, 'augmented', [0, 4, 8]],
-  [/^(?:m|min|-)13/, 'minor-13th', [0, 3, 7, 10, 14, 17, 21]],
-  [/^(?:m|min|-)11/, 'minor-11th', [0, 3, 7, 10, 14, 17]],
-  [/^(?:m|min|-)9/, 'minor-ninth', [0, 3, 7, 10, 14]],
-  [/^(?:m|min|-)7/, 'minor-seventh', [0, 3, 7, 10]],
-  [/^(?:m|min|-)6/, 'minor-sixth', [0, 3, 7, 9]],
-  [/^(?:sus2)/, 'suspended-second', [0, 2, 7]],
-  [/^(?:sus4|sus)/, 'suspended-fourth', [0, 5, 7]],
-  [/^(?:maj(?![0-9])|Maj(?![0-9])|M(?![0-9a-z]))/, 'major', [0, 4, 7]],
-  [/^(?:min|m(?!a)|-)/, 'minor', [0, 3, 7]],
+  [/^[m-]13/, 'minor-13th', [0, 3, 7, 10, 14, 17, 21]],
+  [/^[m-]11/, 'minor-11th', [0, 3, 7, 10, 14, 17]],
+  [/^[m-]9/, 'minor-ninth', [0, 3, 7, 10, 14]],
+  [/^[m-]7/, 'minor-seventh', [0, 3, 7, 10]],
+  [/^[m-]6/, 'minor-sixth', [0, 3, 7, 9]],
+  [/^sus2/, 'suspended-second', [0, 2, 7]],
+  [/^sus4?/, 'suspended-fourth', [0, 5, 7]],
+  [/^maj/, 'major', [0, 4, 7]],
+  [/^[m-]/, 'minor', [0, 3, 7]],
   [/^13/, 'dominant-13th', [0, 4, 7, 10, 14, 21]],
   [/^11/, 'dominant-11th', [0, 4, 7, 10, 14, 17]],
   [/^9/, 'dominant-ninth', [0, 4, 7, 10, 14]],
@@ -62,6 +75,7 @@ export function parseChord(symbol: string): ChordSymbol | null {
     rest = rest.slice(0, slash.index);
   }
   const text = rest;
+  rest = plainWords(rest);
   let kind = 'major';
   let tones = [0, 4, 7];
   for (const [re, name, t] of KINDS) {
@@ -81,7 +95,10 @@ export function parseChord(symbol: string): ChordSymbol | null {
     tones = tones.filter((t) => t !== 4 && t !== 3).concat(DEGREE_TONE[to]);
     rest = rest.replace(sus[0], '');
   }
-  for (const d of rest.matchAll(/(add|no|omit)?\s*(b|#|-|\+)?(13|11|9|7|6|5|4|2|3)/g)) {
+  const DEGREE = /(add|no|omit)?\s*(b|#|-|\+)?(13|11|9|7|6|5|4|2|3)/g;
+  // "7alt" leaves the altered notes to the player: known, nothing to add.
+  const known = !rest.replace(/^alt/, '').replace(DEGREE, '').replace(/[(),/\s]+/g, '');
+  for (const d of rest.matchAll(DEGREE)) {
     const value = Number(d[3]);
     const alter = d[2] === 'b' || d[2] === '-' ? -1 : d[2] ? 1 : 0;
     if (d[1] === 'no' || d[1] === 'omit') {
@@ -96,7 +113,7 @@ export function parseChord(symbol: string): ChordSymbol | null {
     if (altersFifth) tones = tones.filter((t) => t !== 7);
     tones.push(base + alter);
   }
-  return { root: note(m[1]), bass, kind, text, degrees, tones };
+  return { root: note(m[1]), bass, kind, text, degrees, tones, known };
 }
 
 /** The same chord however it is written: "Cmin7", "C-7" and "Cm7" are one. */
@@ -120,4 +137,14 @@ export function chordTones(c: ChordSymbol): Set<number> {
 export function splitChord(token: string): { symbol: string; beat: number } {
   const at = token.lastIndexOf('@');
   return { symbol: token.slice(0, at), beat: Number(token.slice(at + 1)) || 1 };
+}
+
+export const isNoChord = (symbol: string) => /^N\.?C\.?$/i.test(symbol);
+
+/** A symbol the person typed ("am7", "bb7", "nc") → as it is written on paper, or null when it is no chord. */
+export function typedChord(text: string): string | null {
+  const s = text.replace(/♭/g, 'b').replace(/♯/g, '#').replace(/[@\s]+/g, '');
+  if (isNoChord(s)) return 'N.C.';
+  const up = s.slice(0, 1).toUpperCase() + s.slice(1).replace(/\/([a-g])(?=[#b]?$)/, (_, b: string) => `/${b.toUpperCase()}`);
+  return up.length <= 25 && parseChord(up)?.known ? up : null;
 }

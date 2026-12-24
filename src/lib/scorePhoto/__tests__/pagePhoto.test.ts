@@ -70,7 +70,8 @@ describe('making it straight', () => {
   it('turns a quarter to the right, four times is where it was', () => {
     const once = turned(page);
     expect([once.width, once.height]).toEqual([800, 600]);
-    expect(turned(turned(turned(once))).data).toEqual(page.data);
+    // Compared by hand: a matcher walks two million numbers one by one.
+    expect(turned(turned(turned(once))).data.every((v, i) => v === page.data[i])).toBe(true);
   });
 });
 

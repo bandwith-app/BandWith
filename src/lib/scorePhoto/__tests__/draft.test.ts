@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { clearOldScorePhotos, clearScorePhotos, dropDraft, DRAFT_HOURS, loadDraft, saveDraft, type Draft } from '../draft';
+import { clearOldScorePhotos, clearScorePhotos, DRAFT_HOURS, draftBox, type Draft } from '../draft';
 
 /** Just enough IndexedDB: one store, answers a moment later, as the real one. */
 const rows = new Map<string, unknown>();
@@ -20,6 +20,7 @@ const fake = {
           put: (v: unknown, k: string) => done(rows.set(k, structuredClone(v)) && k),
           delete: (k: string) => done(void rows.delete(k)),
           clear: () => done(void rows.clear()),
+          getAllKeys: () => done([...rows.keys()]),
         });
         return tx;
       },
@@ -31,9 +32,10 @@ const fake = {
 
 const HOUR = 3600_000;
 const draft = (more: Partial<Draft> = {}): Draft => ({
-  bandId: 'b1', songTitle: 'Porch Light', startedAt: Date.now(), rights: true, jobId: 'j1', results: [], check: null,
+  startedAt: Date.now(), rights: true, jobs: [{ id: 'j1', pages: ['p1'] }], results: {}, check: null,
   pages: [{ id: 'p1', jpeg: new Uint8Array([1, 2, 3]).buffer, width: 10, height: 20, problems: [] }], ...more,
 });
+const has = async (owner: string, band: string, song: string) => (await draftBox(owner, band, song).load()).state === 'found';
 
 beforeEach(() => {
   rows.clear();
@@ -44,41 +46,69 @@ beforeEach(() => {
 
 describe('work in progress stays on this device', () => {
   it('comes back for the same person, band and song only', async () => {
-    expect(await saveDraft('u1', draft())).toBe(true);
-    expect((await loadDraft('u1', 'b1', 'Porch Light'))?.pages[0].width).toBe(10);
-    expect(await loadDraft('u2', 'b1', 'Porch Light')).toBeNull();
-    expect(await loadDraft('u1', 'b1', 'Another')).toBeNull();
-    expect(await loadDraft('u1', 'b2', 'Porch Light')).toBeNull();
+    expect(await draftBox('u1', 'b1', 's1').save(draft())).toBe(true);
+    const back = await draftBox('u1', 'b1', 's1').load();
+    expect(back.state === 'found' && back.draft.pages[0].width).toBe(10);
+    for (const of of [['u2', 'b1', 's1'], ['u1', 'b1', 's2'], ['u1', 'b2', 's1']] as const) expect(await has(of[0], of[1], of[2])).toBe(false);
   });
-  it('is gone once accepted or discarded, and a save on its way does not bring it back', async () => {
-    void saveDraft('u1', draft());
-    await dropDraft('u1');
+  it('another song has its own: opening, finishing or deleting one leaves the other', async () => {
+    const one = draftBox('u1', 'b1', 's1');
+    const two = draftBox('u1', 'b1', 's2');
+    await one.save(draft());
+    await two.load();
+    await two.save(draft());
+    await two.drop();
+    expect(await has('u1', 'b1', 's1')).toBe(true);
+    expect(await has('u1', 'b1', 's2')).toBe(false);
+  });
+  it('is gone once accepted or discarded, also when a save was on its way', async () => {
+    const box = draftBox('u1', 'b1', 's1');
+    void box.save(draft());
+    await box.drop();
     expect(rows.size).toBe(0);
+    await clearScorePhotos();
+    expect(localStorage.length).toBe(0);
   });
   it('is deleted after two days', async () => {
-    await saveDraft('u1', draft({ startedAt: Date.now() - (DRAFT_HOURS + 1) * HOUR }));
-    expect(await loadDraft('u1', 'b1', 'Porch Light')).toBeNull();
+    const box = draftBox('u1', 'b1', 's1');
+    await box.save(draft({ startedAt: Date.now() - (DRAFT_HOURS + 1) * HOUR }));
+    expect((await box.load()).state).toBe('none');
     expect(rows.size).toBe(0);
   });
   it('the start of the app deletes only what is past its two days', async () => {
-    await saveDraft('u1', draft());
-    await clearOldScorePhotos(Date.now() + (DRAFT_HOURS - 1) * HOUR);
+    const now = Date.now();
+    await draftBox('u1', 'b1', 'new').save(draft());
+    await draftBox('u1', 'b1', 'old').save(draft({ startedAt: now - 40 * HOUR }));
+    await clearOldScorePhotos(now + 7 * HOUR);
+    expect(rows.size).toBe(2);
+    await clearOldScorePhotos(now + 9 * HOUR);
+    expect(await has('u1', 'b1', 'new')).toBe(true);
     expect(rows.size).toBe(1);
-    await clearOldScorePhotos(Date.now() + (DRAFT_HOURS + 1) * HOUR);
+    await clearOldScorePhotos(now + (DRAFT_HOURS + 1) * HOUR);
     expect(rows.size).toBe(0);
   });
   it('sign-out deletes everyone’s, and opens nothing when there is nothing', async () => {
     await clearScorePhotos();
     expect(opened).toBe(0);
-    await saveDraft('u1', draft());
-    await saveDraft('u2', draft());
+    await draftBox('u1', 'b1', 's1').save(draft());
+    await draftBox('u2', 'b1', 's1').save(draft());
     await clearScorePhotos();
     expect(rows.size).toBe(0);
   });
-  it('a device that keeps nothing is no reason to stop', async () => {
+  it('a screen still open at sign-out writes nothing after it', async () => {
+    const box = draftBox('u1', 'b1', 's1');
+    await box.save(draft());
+    const out = clearScorePhotos();
+    expect(await box.save(draft())).toBe(false);
+    await out;
+    expect(rows.size).toBe(0);
+  });
+  it('a device that keeps nothing is no reason to stop; one that can’t open what it has says so', async () => {
+    const box = draftBox('u1', 'b1', 's1');
     Object.defineProperty(globalThis, 'indexedDB', { value: undefined, configurable: true });
-    expect(await saveDraft('u1', draft())).toBe(false);
-    expect(await loadDraft('u1', 'b1', 'Porch Light')).toBeNull();
-    await expect(dropDraft('u1')).resolves.toBeUndefined();
+    expect((await box.load()).state).toBe('none');
+    expect(await box.save(draft())).toBe(false);
+    expect((await box.load()).state).toBe('error');
+    await expect(box.drop()).resolves.toBeUndefined();
   });
 });
