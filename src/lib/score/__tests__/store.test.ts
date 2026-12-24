@@ -41,7 +41,7 @@ vi.mock('@/lib/offline/storage', () => ({
   listOfflineKeys: async (p: string) => [...h.device.keys()].filter((k) => k.startsWith(p)),
 }));
 
-import { dropScores, heldScore, keepScores, loadScores, resetScores, scoreText } from '../store';
+import { dropScores, heldScore, keepScores, loadScores, resetScores, scoresSpace, scoreText } from '../store';
 
 const row = (path: string) => ({ song_id: 's1', band_id: 'b', path, parts: [{ id: 'P1', name: 'Bass' }], form: null, song_score_players: [{ user_id: 'u', part_id: 'P1' }] });
 const files = () => [...h.device.keys()].filter((k) => k.includes('score_file:'));
@@ -108,6 +108,14 @@ describe('the scores of a gig on the device', () => {
     await keepScores('u', 'b', ['s1']);
     await dropScores('u');
     expect(h.device.size).toBe(0);
+  });
+  it('count in the space used, for this person only', async () => {
+    expect(await scoresSpace('u')).toBe(0);
+    await keepScores('u', 'b', ['s1']);
+    h.device.set('bw:u:b:repertoire', { songs: [] });
+    const row = JSON.stringify(heldScore('u', 's1')).length;
+    expect(await scoresSpace('u')).toBe(h.file!.length + row);
+    expect(await scoresSpace('someone')).toBe(0);
   });
   it('go when the score is removed', async () => {
     await keepScores('u', 'b', ['s1']);

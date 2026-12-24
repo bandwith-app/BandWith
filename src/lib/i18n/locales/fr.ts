@@ -8079,6 +8079,9 @@ const dict: Dictionary = {
   "You’re offline. This setlist stays on this device: add it when you’re back online.": "Tu es hors ligne. La setlist reste sur cet appareil : ajoute-la quand tu es de nouveau en ligne.",
   "Undo needs internet: you’re offline.": "Il faut internet pour annuler : tu es hors ligne.",
   // Digital scores (320)
+  "Digital scores · {size} MB": "Partitions numériques · {size} Mo",
+  "Delete the digital scores kept on this device?": "Supprimer les partitions numériques gardées sur cet appareil ?",
+  "They download again when you open the song with signal.": "Elles se téléchargent à nouveau quand tu ouvres le morceau avec du réseau.",
   "This isn’t a MusicXML file. Open the score in your notation app, export it as MusicXML, then choose that file.": "Ce n’est pas un fichier MusicXML. Ouvre la partition dans ton logiciel de notation, exporte-la en MusicXML, puis choisis ce fichier.",
   "The file you need": "Le fichier qu’il te faut",
   "A MusicXML file (.musicxml or .mxl). Open the score in MuseScore, Sibelius, Finale, or Dorico and export it as MusicXML. The app’s own files (.mscz, .sib) don’t work here.": "Un fichier MusicXML (.musicxml ou .mxl). Ouvre la partition dans MuseScore, Sibelius, Finale ou Dorico et exporte-la en MusicXML. Les fichiers propres à ces logiciels (.mscz, .sib) ne fonctionnent pas ici.",

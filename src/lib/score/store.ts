@@ -132,11 +132,23 @@ async function renew(userId: string | null | undefined, had: SongScore, score: S
 /** A song's score as this session knows it. */
 export const heldScore = (userId: string | null | undefined, songId: string): SongScore | null => known.get(seen(userId, songId)) ?? null;
 
+const isScoreKey = (k: string) => /:score(?:_file)?:/.test(k);
+
+/** Bytes this device keeps for the digital scores (Offline & live, "Space used"). */
+export async function scoresSpace(userId: string): Promise<number> {
+  let bytes = 0;
+  for (const k of (await listOfflineKeys(`bw:${userId}:`)).filter(isScoreKey)) {
+    const v = await getOfflineItem<unknown>(k);
+    if (v != null) bytes += new TextEncoder().encode(typeof v === 'string' ? v : JSON.stringify(v)).length;
+  }
+  return bytes;
+}
+
 /** The copies kept on this device go: those of the bands not in `keepBands` (left), or all of them. */
 export async function dropScores(userId: string, keepBands: string[] = []): Promise<void> {
   const keep = keepBands.map((b) => getCacheKey(userId, b, ''));
   for (const k of await listOfflineKeys(`bw:${userId}:`)) {
-    if (/:score(?:_file)?:/.test(k) && !keep.some((b) => k.startsWith(b))) await removeOfflineItem(k);
+    if (isScoreKey(k) && !keep.some((b) => k.startsWith(b))) await removeOfflineItem(k);
   }
 }
 
