@@ -8,7 +8,8 @@ import type { Row } from './seed';
  *
  * e2e only (dev builds; the public demo never reads it): localStorage
  * bw-e2e-fn-faults = {"send-email": "fail"} makes that function refuse, as
- * an email that did not go.
+ * an email that did not go. `score-photo` also takes "off", "allowance" and
+ * "failed".
  */
 type Helpers = {
   table: (name: string) => Row[];
@@ -17,14 +18,15 @@ type Helpers = {
   me: string;
 };
 
-const fnFault = (fn: string): boolean => {
-  if (!import.meta.env.DEV) return false;
+const fnFaultOf = (fn: string): unknown => {
+  if (!import.meta.env.DEV) return undefined;
   try {
-    return (JSON.parse(localStorage.getItem('bw-e2e-fn-faults') || '{}') as Record<string, unknown>)[fn] === 'fail';
+    return (JSON.parse(localStorage.getItem('bw-e2e-fn-faults') || '{}') as Record<string, unknown>)[fn];
   } catch {
-    return false;
+    return undefined;
   }
 };
+const fnFault = (fn: string): boolean => fnFaultOf(fn) === 'fail';
 
 const refused = (status: number, message: string) => ({
   data: null,
@@ -37,6 +39,11 @@ const refused = (status: number, message: string) => ({
 export async function demoInvoke(name: string, opts: { body?: Record<string, unknown> } | undefined, h: Helpers) {
   const body = opts?.body ?? {};
   if (fnFault(name)) return refused(500, name === 'send-email' ? 'Could not send email' : 'Server error');
+  // Reading a score from photos (switched off in the app; dev builds only).
+  if (import.meta.env.DEV && name === 'score-photo') {
+    const { demoScorePhoto } = await import('./demoScorePhoto');
+    return demoScorePhoto(body, h.uuid, fnFaultOf(name));
+  }
   if (name === 'invite-member') {
     const bandId = String(body.bandId ?? '');
     let email = typeof body.email === 'string' && body.email.includes('@') && !body.email.includes('•') ? body.email.trim().toLowerCase() : '';

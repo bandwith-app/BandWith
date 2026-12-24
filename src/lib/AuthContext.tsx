@@ -363,6 +363,8 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         setProfile(null);
         // Any sign-out (an expired or revoked session too): the Stage recordings go (#296 round 3).
         void import('./regiaAudio').then((m) => m.clearDownloadedAudio()).catch(() => {});
+        // Photos of a score not finished yet: they are one person's.
+        void import('./scorePhoto/draft').then((m) => m.clearScorePhotos()).catch(() => {});
       }
     });
 
@@ -540,7 +542,10 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       // The band's private recordings downloaded for Stage go too, downloads on their way included
       // (audit 06 #2). Awaited: the app navigates as soon as this returns (#296 B4); 3 s at most.
       await Promise.race([
-        import('./regiaAudio').then((m) => m.clearDownloadedAudio()).catch(() => {}),
+        Promise.all([
+          import('./regiaAudio').then((m) => m.clearDownloadedAudio()).catch(() => {}),
+          import('./scorePhoto/draft').then((m) => m.clearScorePhotos()).catch(() => {}),
+        ]),
         new Promise((r) => setTimeout(r, 3000)),
       ]);
       if (!someoneElse()) {

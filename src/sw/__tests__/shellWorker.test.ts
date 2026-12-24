@@ -273,6 +273,7 @@ describe('isOnDemandChunk', () => {
   it('a chunk holding pdf.js stays out of the precache; the app’s own chunks don’t', () => {
     expect(isOnDemandChunk({ type: 'chunk', moduleIds: ['/repo/node_modules/pdfjs-dist/legacy/build/pdf.mjs'] })).toBe(true);
     expect(isOnDemandChunk({ type: 'chunk', moduleIds: ['C:\\repo\\node_modules\\.pnpm\\pdfjs-dist@6.5.438\\node_modules\\pdfjs-dist\\legacy\\build\\pdf.mjs'] })).toBe(true);
+    expect(isOnDemandChunk({ type: 'chunk', moduleIds: ['/repo/node_modules/.pnpm/opensheetmusicdisplay@3.0.0/node_modules/opensheetmusicdisplay/build/opensheetmusicdisplay.min.js'] })).toBe(true);
     expect(isOnDemandChunk({ type: 'chunk', moduleIds: ['/repo/src/main.tsx'] })).toBe(false);
     expect(isOnDemandChunk({ type: 'asset' })).toBe(false);
   });

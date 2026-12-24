@@ -11,6 +11,9 @@ vi.mock('../regiaAudio', () => ({
   }),
 }));
 
+const photosGone = vi.hoisted(() => vi.fn(async () => undefined));
+vi.mock('../scorePhoto/draft', () => ({ clearScorePhotos: photosGone }));
+
 import { keptOnSignOut, wipeAfterFailedSignOut } from '../signOutWipe';
 import { supabase } from '../supabase';
 import { ANALYTICS_CONSENT_KEY, ANALYTICS_CONSENT_VERSION_KEY } from '../appAnalytics';
@@ -33,6 +36,7 @@ describe('a sign-out that failed: wiped, but not what sign-out keeps', () => {
     await wipeAfterFailedSignOut();
     expect(localStorage.getItem(ANALYTICS_CONSENT_KEY)).toBe('denied');
     expect(seenAtCleanup).toEqual([JSON.stringify([UID])]);
+    expect(photosGone).toHaveBeenCalled();
     expect(localStorage.getItem('sb-project-auth-token')).toBeNull();
     expect(localStorage.getItem(`bw:${UID}:global:songs`)).toBeNull();
     expect(localStorage.getItem(`bw:rehearsal_notes_rejected:${UID}`)).toContain('Outro: four bars');

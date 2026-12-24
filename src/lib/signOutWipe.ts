@@ -191,6 +191,7 @@ export async function wipeAfterFailedSignOut(): Promise<void> {
   await step(() => supabase.auth.signOut({ scope: 'local' }));
   await step(() => settleRefusedNotes());
   await step(() => import('./regiaAudio').then((m) => m.clearDownloadedAudio()));
+  await step(() => import('./scorePhoto/draft').then((m) => m.clearScorePhotos()));
   // Read, clear and write back with the offline queues held (round 11): a sync pass still running
   // lands first (what it sent is out of the queue), and none interleaves, so nothing it sent
   // comes back. If the module can't load, the same steps run unheld.

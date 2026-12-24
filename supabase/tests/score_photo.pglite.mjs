@@ -1,0 +1,143 @@
+// Migration 322: photo to notes. Only an active member starts a job, only its
+// owner sees it, the month's allowance is used once per page and given back
+// when nothing came of it, readings go when the person is done or after 48
+// hours, and nobody reaches the tables or functions except the service role.
+// Off until the flag is turned on.
+//
+//   cd <dir with @electric-sql/pglite@0.5.15> && node score_photo.pglite.mjs <repo> [322-file]
+//   node score_photo.pglite.mjs <repo> /dev/null    # before: FAILs expected
+import { PGlite } from '@electric-sql/pglite';
+import { readFileSync } from 'node:fs';
+
+const REPO = process.argv[2];
+const MIG = process.argv[3] ?? `${REPO}/supabase/migrations/322_score_photo.sql`;
+const db = new PGlite();
+process.on('unhandledRejection', (e) => { console.log('ERROR', e.message); process.exit(2); });
+let fails = 0;
+const ok = (cond, msg) => { if (!cond) { fails++; console.log('FAIL', msg); } else console.log('ok  ', msg); };
+const id = (n) => `00000000-0000-0000-0000-${String(n).padStart(12, '0')}`;
+const [BAND, OTHER, ANNA, BEN, LEFT, OUT] = [1, 2, 3, 4, 5, 6].map(id);
+
+await db.exec(`
+CREATE ROLE anon; CREATE ROLE authenticated; CREATE ROLE service_role;
+CREATE SCHEMA cron; CREATE TABLE cron.job (jobid serial, jobname text, schedule text, command text);
+CREATE FUNCTION cron.schedule(p_name text, p_sched text, p_cmd text) RETURNS bigint LANGUAGE sql AS
+  $f$ INSERT INTO cron.job (jobname, schedule, command) VALUES (p_name, p_sched, p_cmd) RETURNING jobid::bigint $f$;
+CREATE FUNCTION cron.unschedule(p_name text) RETURNS boolean LANGUAGE sql AS $f$ DELETE FROM cron.job WHERE jobname = p_name RETURNING true $f$;
+CREATE TABLE public.bands (id uuid PRIMARY KEY);
+CREATE TABLE public.profiles (id uuid PRIMARY KEY);
+CREATE TABLE public.band_members (band_id uuid, user_id uuid, is_active boolean);
+INSERT INTO public.bands VALUES ('${BAND}'), ('${OTHER}');
+INSERT INTO public.profiles VALUES ('${ANNA}'), ('${BEN}'), ('${LEFT}'), ('${OUT}');
+INSERT INTO public.band_members VALUES ('${BAND}', '${ANNA}', true), ('${BAND}', '${BEN}', true), ('${BAND}', '${LEFT}', false), ('${OTHER}', '${OUT}', true);
+`);
+await db.exec(readFileSync(`${REPO}/supabase/migrations/173_app_flags.sql`, 'utf8'));
+// As in production: new functions and tables come with grants unless the migration takes them away.
+await db.exec(`ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO anon, authenticated, service_role;
+ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT EXECUTE ON FUNCTIONS TO anon, authenticated, service_role;`);
+await db.exec(readFileSync(MIG, 'utf8'));
+await db.exec(readFileSync(MIG, 'utf8')); // twice: idempotent
+
+const call = async (sql, args = []) => {
+  try { return Object.values((await db.query(`SELECT ${sql} AS r`, args)).rows[0])[0]; } catch (e) { return { thrown: e.message }; }
+};
+const start = (user, band, pages = 1) => call('public.bw_score_photo_start($1, $2, $3)', [user, band, pages]);
+const claim = (user, job, page = 1) => call('public.bw_score_photo_claim($1, $2, $3)', [user, job, page]);
+const save = (t, a, b) => call('public.bw_score_photo_save($1, $2, $3)', [t, a && JSON.stringify(a), b && JSON.stringify(b)]);
+const status = (user, job) => call('public.bw_score_photo_status($1, $2)', [user, job]);
+const count = async (t) => { try { return Number((await db.query(`SELECT count(*) AS n FROM public.${t}`)).rows[0].n); } catch { return -1; } };
+
+// Off.
+ok((await start(ANNA, BAND)).error === 'off', 'off until the flag is turned on');
+await db.query(`DELETE FROM public.app_flags WHERE key = 'score_photo'`);
+ok((await start(ANNA, BAND)).error === 'off', 'no flag row: off, not on');
+await db.query(`INSERT INTO public.app_flags (key, enabled) VALUES ('score_photo', true)`);
+
+// Who.
+ok((await start(OUT, BAND)).error === 'member', 'someone from another band cannot start');
+ok((await start(LEFT, BAND)).error === 'member', 'someone who left cannot start');
+const job = (await start(ANNA, BAND, 2)).job;
+ok(!!job, 'a member starts a part of two pages');
+ok((await claim(BEN, job)).error === 'gone', "another member cannot read Anna's pages");
+ok((await status(BEN, job)).error === 'gone', "another member cannot see Anna's readings");
+ok((await claim(ANNA, job, 3)).error === 'gone', 'a page the part does not have');
+
+// One page.
+const one = await claim(ANNA, job, 1);
+ok(!!one.try && one.left === 19, 'the page is taken and counted');
+ok((await claim(ANNA, job, 1)).error === 'busy', 'a page being read is not read twice');
+ok((await save(one.try, { n: 1 }, { n: 2 })) === true, 'the readings are saved');
+ok((await save(one.try, { n: 9 }, null)) === false, 'a late answer does not overwrite them');
+const seen = await status(ANNA, job);
+ok(seen.pages?.[0]?.state === 'done' && seen.pages[0].first.n === 1 && seen.pages[0].second.n === 2, 'the owner gets both readings');
+
+// Nothing came of it.
+const two = await claim(ANNA, job, 2);
+await save(two.try, null, null);
+ok((await status(ANNA, job)).pages?.[1]?.state === 'failed', 'a page that gave nothing says so');
+ok((await status(ANNA, job)).left === 19, 'and is given back to the band');
+const again = await claim(ANNA, job, 2);
+await save(again.try, null, { n: 3 });
+const half = (await status(ANNA, job)).pages?.[1];
+ok(half?.first?.n === 3 && half.second === null, 'one reading only: it is the first, there is no second');
+ok(!!(await claim(ANNA, job, 2)).try, 'a third try (another photo)');
+await db.query(`UPDATE public.score_photo_pages SET state = 'done' WHERE page = 2`).catch(() => {});
+ok((await claim(ANNA, job, 2)).error === 'tries', 'not a fourth');
+
+// A reader that died.
+const dead = (await start(BEN, BAND)).job;
+const lost = await claim(BEN, dead);
+await db.query(`UPDATE public.score_photo_pages SET started_at = now() - interval '8 minutes' WHERE job_id = $1`, [dead]).catch(() => {});
+ok((await status(BEN, dead)).pages?.[0]?.state === 'failed', 'a page still "reading" after seven minutes counts as failed');
+const left = (await status(BEN, dead)).left;
+const retry = await claim(BEN, dead);
+ok(!!retry.try && retry.left === left, 'and its page is given back when it is tried again');
+ok((await save(lost.try, { n: 1 }, { n: 1 })) === false, 'the dead reader cannot write any more');
+
+// The limits.
+await db.query(`UPDATE public.score_photo_settings SET pages_band_month = 5`).catch(() => {});
+ok((await start(ANNA, BAND, 3)).error === 'allowance', 'more pages than the band has left: said before anything is sent');
+const last = (await start(ANNA, BAND, 1)).job;
+await db.query(`UPDATE public.score_photo_settings SET pages_band_month = (SELECT count(*) FROM public.score_photo_tries WHERE counts AND band_id = $1)`, [BAND]).catch(() => {});
+ok((await claim(ANNA, last)).error === 'allowance', 'the last page is gone: refused at the moment of reading');
+await db.query(`UPDATE public.score_photo_settings SET pages_band_month = 20, tries_total_month = (SELECT count(*) FROM public.score_photo_tries)`).catch(() => {});
+ok((await start(OUT, OTHER)).error === 'allowance', "everybody's cap counts failed tries too, and stops other bands");
+await db.query(`UPDATE public.score_photo_settings SET tries_total_month = 500`).catch(() => {});
+await db.query(`UPDATE public.score_photo_tries SET at = now() - interval '40 days'`).catch(() => {});
+ok((await call('public.bw_score_photo_left($1)', [BAND])) === 20, 'a new month starts full');
+
+// Off in the middle, and leaving the band.
+await db.query(`UPDATE public.app_flags SET enabled = false WHERE key = 'score_photo'`);
+ok((await claim(ANNA, last)).error === 'off', 'switched off: nothing more is read');
+await db.query(`UPDATE public.app_flags SET enabled = true WHERE key = 'score_photo'`);
+await db.query(`UPDATE public.band_members SET is_active = false WHERE user_id = $1`, [BEN]);
+ok((await status(BEN, dead)).error === 'member' && (await claim(BEN, dead)).error === 'member', 'out of the band: no readings, no reading');
+
+// Going away.
+ok((await call('public.bw_score_photo_close($1, $2)', [BEN, job])) === false && (await count('score_photo_pages')) > 0, "nobody closes someone else's");
+ok((await call('public.bw_score_photo_close($1, $2)', [ANNA, job])) === true && (await status(ANNA, job)).error === 'gone', 'done: the readings are gone at once');
+await db.query(`UPDATE public.score_photo_jobs SET created_at = now() - interval '49 hours'`).catch(() => {});
+ok((await status(ANNA, last)).error === 'gone', 'after 48 hours nobody can open it');
+await call('public.bw_score_photo_purge()');
+ok((await count('score_photo_jobs')) === 0 && (await count('score_photo_pages')) === 0, 'and the hourly job removes it');
+ok(Number((await db.query(`SELECT count(*) AS n FROM cron.job WHERE jobname = 'bw-score-photo-purge'`)).rows[0].n) === 1, 'one hourly job, also after running the migration twice');
+await start(ANNA, BAND);
+await db.query(`DELETE FROM public.profiles WHERE id = $1`, [ANNA]);
+ok((await count('score_photo_jobs')) === 0, 'an account that is deleted takes its readings along');
+
+// Nobody from outside.
+for (const role of ['anon', 'authenticated']) {
+  for (const t of ['score_photo_settings', 'score_photo_jobs', 'score_photo_pages', 'score_photo_tries']) {
+    let refused = false;
+    await db.exec(`SET ROLE ${role}`);
+    try { await db.query(`SELECT * FROM public.${t}`); } catch (e) { refused = /permission denied/.test(e.message); }
+    await db.exec('RESET ROLE');
+    ok(refused, `${role} cannot read ${t}`);
+  }
+  const open = (await db.query(`SELECT p.proname FROM pg_proc p WHERE p.proname LIKE 'bw_score_photo%' AND has_function_privilege($1, p.oid, 'EXECUTE')`, [role])).rows;
+  const all = (await db.query(`SELECT count(*) AS n FROM pg_proc WHERE proname LIKE 'bw_score_photo%'`)).rows[0].n;
+  ok(open.length === 0 && Number(all) === 10, `${role} cannot call any of the ten functions`);
+}
+
+console.log(fails ? `\n${fails} FAILED` : '\nall ok');
+process.exit(fails ? 1 : 0);

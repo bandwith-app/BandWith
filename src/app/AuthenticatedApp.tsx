@@ -207,6 +207,8 @@ const QuoteCreationWizard = lazyLayer(() => import("@/app/components/quotes/Quot
 type NewQuoteCreate = import("@/app/components/quotes/QuoteCreationWizard").QuoteCreationWizardProps['onCreate'];
 type NewQuoteInput = Parameters<NewQuoteCreate>[0];
 type NewQuoteOptions = Parameters<NewQuoteCreate>[1];
+// Development only: the photo flow by itself, with the demo's made-up page (`?score-photo=1`).
+const ScorePhotoDemo = import.meta.env.DEV ? lazyLayer(() => import("@/app/components/score-photo/ScorePhotoDemo")) : null;
 const BandPricingModal = lazyLayer(() => import("@/app/components/quotes/BandPricingModal").then(m => ({ default: m.BandPricingModal })));
 const QuoteShareModal = lazyLayer(() => import("@/app/components/quotes/QuoteShareModal").then(m => ({ default: m.QuoteShareModal })));
 /** A quote save that found no connection (nothing saved, nothing queued). */
@@ -1378,6 +1380,8 @@ export default function AuthenticatedApp() {
   useRepertoirePrefetch(user?.id, myBandIds);
   // Remote kill switches (app_flags, docs/flags.md): read at start, on resume and back online.
   useEffect(() => startAppFlags(), []);
+  // Photos of a score nobody came back for: deleted after two days, whatever the switch says.
+  useEffect(() => void import('@/lib/scorePhoto/draft').then((m) => m.clearOldScorePhotos()).catch(() => {}), []);
 
   // Calendar band filter: offered from two bands on (plus Personal when there
   // are personal gigs). A choice that is no longer offered goes back to All,
@@ -6805,6 +6809,7 @@ export default function AuthenticatedApp() {
             />
           )}
 
+          {ScorePhotoDemo && <ScorePhotoDemo key="score-photo-demo" />}
           {showEditProfile && <EditProfileModal key="edit-profile" isOpen={showEditProfile && (!nav.top.detail || nav.top.detail.id === 'profile')} onClose={() => setShowEditProfile(false)} onDirtyChange={onProfileDirtyChange} />}
           {showPricingModal && isAdmin && (
             <BandPricingModal

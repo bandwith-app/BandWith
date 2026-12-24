@@ -10,7 +10,7 @@ import { render, act, waitFor } from '@testing-library/react';
  */
 const U = 'aaaaaaaa-1111-4111-8111-111111111111';
 const LIST = `bw:rehearsal_notes_rejected:${U}`;
-const q = vi.hoisted(() => ({ pending: [] as unknown[], put: [] as string[] }));
+const q = vi.hoisted(() => ({ pending: [] as unknown[], put: [] as string[], photos: 0 }));
 const chain: Record<string, unknown> = {};
 for (const m of ['select', 'eq', 'update', 'insert', 'upsert']) chain[m] = () => chain;
 chain.single = async () => ({ data: { id: U, email: 'a@example.test', full_name: 'A' }, error: null });
@@ -50,6 +50,12 @@ vi.mock('../regiaAudio', () => ({
   clearDownloadedAudio: async () => {},
   finishPendingAudioCleanup: async () => {},
   legacyAudioSignedIn: async () => {},
+}));
+vi.mock('../scorePhoto/draft', () => ({
+  clearScorePhotos: async () => {
+    await new Promise((r) => setTimeout(r, 30));
+    q.photos++;
+  },
 }));
 vi.mock('../offline/syncQueue', () => ({
   processSyncQueue: async () => {},
@@ -126,6 +132,25 @@ describe('#296 round 8: sign-out is awaited end to end', () => {
     });
     expect(localStorage.getItem(LIST)).toBeNull();
     expect(localStorage.getItem(`bw:rehearsal_notes_rejected:${V}`)).toBe('[{"id":"y"}]');
+  });
+
+  it('photos of a score not finished yet are off the device before signOut() resolves', async () => {
+    let auth!: ReturnType<typeof useAuth>;
+    const Probe = () => {
+      auth = useAuth();
+      return null;
+    };
+    render(
+      <AuthProvider>
+        <Probe />
+      </AuthProvider>,
+    );
+    await waitFor(() => expect(auth.user?.id).toBe(U));
+    q.photos = 0;
+    await act(async () => {
+      await auth.signOut();
+      expect(q.photos).toBeGreaterThan(0);
+    });
   });
 
   // Final audit M4: a copy put back undid what a pass still sending had written meanwhile. The clear
