@@ -65,11 +65,15 @@ export interface KeptStage {
 }
 
 /** The same thing done again before it was sent: only the last one goes. */
+/** A gig made here, by the id it has once it is created: what waits on it may still have the one from before. */
+let realId = (id: string): string => id;
+export const setRealGigIds = (fn: (id: string) => string): void => { realId = fn; };
+
 export const actionKey = (type: string, payload: unknown): string | null => {
   const p = (payload ?? {}) as { pollId?: string; eventId?: string; row?: { id?: string } };
   if (type === 'poll_vote') return `${type}:${p.pollId}`;
   if (type === 'add_expense') return `${type}:${p.row?.id}`;
-  if (type === 'cancel_gig' || type === 'save_stage' || type === 'delete_event') return `${type}:${p.eventId}`;
+  if (type === 'cancel_gig' || type === 'save_stage' || type === 'delete_event') return `${type}:${p.eventId && realId(p.eventId)}`;
   return null;
 };
 

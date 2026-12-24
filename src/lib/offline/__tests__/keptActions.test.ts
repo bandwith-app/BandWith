@@ -68,6 +68,7 @@ vi.mock('@/lib/services/eventStage', () => ({
 import { replayDelete, replayKeptAction, refusedAction, setGigOffTeller, actionKey, CHANGED_SINCE } from '../keptActionReplay';
 import { dropAction, putBackByHand, sendOrKeep, takeBack, undoGigOff, undoSettled, waitingAction, openedForOff } from '../keptActions';
 import { enqueueMutation, getPendingMutations, setOfflineQueueUser, processSyncQueue } from '../syncQueue';
+import * as events from '@/lib/services/events';
 import { reportNetworkStatus } from '../networkState';
 import { EMPTY_STAGE } from '@/lib/stagePlot';
 
@@ -262,6 +263,7 @@ describe('a send with no answer yet', () => {
   });
   it.each(['cancelled again', 'put back by hand'])('%s while an Undo still asks: the later choice stands, the Undo is over', async (what) => {
     srv.readError = lost;
+    await undoGigOff('cancel_gig', 'g1');
     const later = undoSettled('cancel_gig', 'g1', 20);
     await new Promise((r) => setTimeout(r, 5));
     if (what === 'cancelled again') await sendOrKeep('cancel_gig', cancel, async () => { srv.gig = { ...GIG, status: 'cancelled' }; }, 'u-1');
@@ -323,6 +325,35 @@ describe('a send with no answer yet', () => {
     await processSyncQueue(undefined, { force: true });
     expect(srv.cancelled).toHaveBeenCalledTimes(1);
     expect((await undone)?.was).toBe('sent');
+  });
+  it.each(['cancel_gig', 'delete_event'] as const)('%s on a gig made here, Undo while its create has just gone: it stays on', async (type) => {
+    const temp = `offline_ev_${type}`;
+    const off = type === 'cancel_gig' ? { eventId: temp, opened: {} } : { eventId: temp, asSeen: true, personalOf: 'u-1', opened: {} };
+    const gone = vi.spyOn(events, 'deletePersonalGig').mockImplementation(async () => { srv.gig = null; return { error: null } as never; });
+    const made = vi.spyOn(events, 'createPersonalGig').mockImplementation(async () => {
+      await enqueueMutation(type, off, undefined, { owner: 'u-1' });
+      return { data: { id: 'g1' }, error: null } as never;
+    });
+    await enqueueMutation('create_event', { isPersonalGig: true, personalGigInput: { userId: 'u-1', title: 'x' }, eventData: { title: 'x' } }, temp, { owner: 'u-1' });
+    await enqueueMutation('poll_vote', { pollId: 'p1', userId: 'u-1', overlay: { votes: { o1: true } } }, undefined, { owner: 'u-1' });
+    let undone: unknown;
+    srv.vote.mockImplementationOnce(async () => { undone = await undoGigOff(type, temp); return { error: null }; });
+    await processSyncQueue(undefined, { force: true });
+    await processSyncQueue(undefined, { force: true });
+    expect(undone).toBe('back');
+    expect(srv.gig?.status).toBe('confirmed');
+    gone.mockRestore();
+    made.mockRestore();
+  });
+  it('sent for the first time, off already by another admin: not taken as mine', async () => {
+    const late = vi.fn();
+    setGigOffTeller(null, late);
+    srv.gig = { ...GIG, status: 'cancelled' };
+    await enqueueMutation('cancel_gig', { ...cancel, subs: { eventId: 'g1' } }, undefined, { owner: 'u-1' });
+    await processSyncQueue(undefined, { force: true });
+    expect(await getPendingMutations()).toEqual([]);
+    expect(late).not.toHaveBeenCalled();
+    setGigOffTeller(null);
   });
   it('a gig made here and deleted with it, sent or not: too late, with no question to the server', async () => {
     srv.readError = lost;

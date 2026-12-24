@@ -10,7 +10,7 @@ import { extrasOf, mergeExtras, remainingExtras, lineupDiff, replayEventExtras, 
 import * as eventsService from '@/lib/services/events';
 import { afterGivenUp, FEE_COLUMNS, sendFeeSave, splitFeePatch, type FeeSave, type WaitingFees } from '@/lib/services/eventFees';
 import { clashedEventChange, eventTitleOf, isEventMutation, refusedEventChange, refusedReason } from './droppedEventChange';
-import { actionKey, CHANGED_SINCE, isKeptAction, refusedAction, replayDelete, replayKeptAction, sendsSettled, trackSend, type KeptActionType, type KeptOutcome } from './keptActionReplay';
+import { actionKey, CHANGED_SINCE, isKeptAction, refusedAction, replayDelete, replayKeptAction, sendsSettled, setRealGigIds, trackSend, type KeptActionType, type KeptOutcome } from './keptActionReplay';
 import { sameUnit, settleClash, type EventRow, type RowEdit } from '@/lib/eventRowChange';
 import { saveEventRow } from '@/lib/services/eventRowSave';
 import { EVENT_CANCELLED, isCancelledNow } from '@/lib/services/cancelledMeanwhile';
@@ -434,6 +434,7 @@ const touches: Record<EventPart, (payload: any) => boolean> = {
  */
 export const isOfflineEventId = (id: unknown): boolean => isTempId(id);
 export const realEventId = (id: string): string => tempIdMap.get(id) ?? id;
+setRealGigIds(realEventId);
 
 /**
  * Does an earlier change of the same `parts` of this event still wait in this account's queue (or
@@ -1661,6 +1662,8 @@ export const processSyncQueue = async (
         if (currentUserId !== userId) break;
       }
       const kept = isAction(mutation) ? actionKey(mutation.type, mutation.payload) : null;
+      // Sent as it was: only what an earlier try left may be found done as ours.
+      const toSend = { ...mutation };
       if (kept) {
         // Its first send may still be on its way: its answer first, or the two would cross.
         await sendsSettled(kept, FIRST_SEND_MS);
@@ -1671,7 +1674,7 @@ export const processSyncQueue = async (
       }
       let outcome: ExecOutcome;
       try {
-        outcome = await trackSend(kept, executeMutation(mutation, userId, result.droppedMutations, made));
+        outcome = await trackSend(kept, executeMutation(kept ? toSend : mutation, userId, result.droppedMutations, made));
       } catch (err) {
         console.warn(`[SyncQueue] Error executing mutation ${mutation.id}:`, err);
         outcome = { ok: false, error: err };

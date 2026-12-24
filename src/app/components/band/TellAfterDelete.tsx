@@ -52,13 +52,14 @@ export const armTellAfterDelete = (pending: Pending): void => {
 /** Asked about another way (the queue sent it), or the gig stands after all. */
 export const disarmTellAfterDelete = (eventId: string): void => void armed.delete(eventId);
 
-export async function fireTellAfterDelete(eventId: string): Promise<void> {
+export async function fireTellAfterDelete(eventId: string): Promise<boolean> {
   const pending = armed.get(eventId);
-  if (!pending) return;
+  if (!pending) return false;
   armed.delete(eventId);
   const same = sameAccount();
   const subs = await notEmailed(pending.subs);
   if (subs.length > 0 && same()) show?.({ ...pending, subs });
+  return true;
 }
 
 /**

@@ -812,15 +812,15 @@ export default function AuthenticatedApp() {
   // A gig cancelled or deleted with no signal, now sent: the booked subs our email doesn't reach are asked for, as at once.
   useEffect(() => {
     setGigOffTeller(async (ctx: DeputyRequestContext) => {
-      disarmTellAfterDelete(ctx.eventId);
       const tell = await readSubsBeforeCancel(ctx);
       return async () => {
+        disarmTellAfterDelete(ctx.eventId);
         if ((await tell()) === 'unread') setSaveToast({ message: t('Couldn’t check the booked subs: tell them about the change yourself.'), type: 'info', duration: 8000 });
       };
     }, (ctx: DeputyRequestContext, deleted: boolean) => {
       const ask = () => setSaveToast({ message: t('Couldn’t check the booked subs: tell them about the change yourself.'), type: 'info', duration: 8000 });
       // A deleted gig came with its subs only when it had some; a cancelled one still has their requests.
-      if (deleted) ask();
+      if (deleted) void fireTellAfterDelete(ctx.eventId).then((armed) => { if (!armed) ask(); });
       else void listDeputyRequests(ctx.eventId).then((r) => { if (r.error || r.data.length > 0) ask(); });
     });
     return () => setGigOffTeller(null);
@@ -4563,7 +4563,12 @@ export default function AuthenticatedApp() {
     // Cancelled with no signal and not sent yet: nobody was told, it is simply not cancelled.
     if (await waitingAction('cancel_gig', { eventId })) {
       const undone = await undoGigOff('cancel_gig', eventId);
+      const off = (more = '') => ({ message: `${t('This gig was cancelled')}${more}`, type: 'info' as const, duration: 12000, action: { label: t('Put the gig back'), onClick: () => handleGigRestore(eventId, ctx) } });
       const say = (now: Undone) => {
+        // Went off with no answer, so nobody was asked about the booked subs.
+        if (now === 'off') void listDeputyRequests(eventId).then((r) => {
+          if (r.error || r.data.length > 0) setSaveToast(off(`. ${t('Couldn’t check the booked subs: tell them about the change yourself.')}`));
+        });
         if (now === 'back') {
           showGigAs(eventId, false);
           setSaveToast({ message: t('Gig back on. Nobody was told it was off.'), type: 'success' });
@@ -4573,7 +4578,7 @@ export default function AuthenticatedApp() {
         // Off, found later: maybe another admin's choice, so it is not put back without asking.
         setSaveToast(
           now === 'gone' ? { message: t('This gig was deleted meanwhile.'), type: 'info', duration: 8000 }
-          : now === 'off' ? { message: t('This gig was cancelled'), type: 'info', duration: 12000, action: { label: t('Put the gig back'), onClick: () => handleGigRestore(eventId, ctx) } }
+          : now === 'off' ? off()
           : { message: t('No answer yet: the gig may be off already. It’s checked again as soon as the server answers.'), type: 'info', duration: 8000 },
         );
       };
@@ -4584,7 +4589,6 @@ export default function AuthenticatedApp() {
       }
       // It had gone off already: put back on as any other, and whoever was told hears it.
     }
-    putBackByHand(eventId);
     const tellSubs = await (ctx ? readSubsBeforeBackOn(ctx) : readSubsBeforeBackOnById(eventId, (id) => realBands?.find((b) => b.id === id)?.name));
     try {
       await setGigStatus(eventId, 'confirmed');
@@ -4592,6 +4596,7 @@ export default function AuthenticatedApp() {
       setSaveToast({ message: userMessage(err, t('Could not put the gig back.')), type: 'error' });
       return;
     }
+    putBackByHand(eventId);
     showGigAs(eventId, false);
     // A booked sub our email doesn't reach would go on believing it is off: as for a cancel.
     const told = await tellSubs();

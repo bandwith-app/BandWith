@@ -65,6 +65,8 @@ const firstSends = new Map<string, { takenBack?: true }>();
 /** What was last asked of a gig, or of anything kept, here: a later choice ends what an earlier Undo waits for. */
 const wishes = new Map<string, number>();
 const wish = (key: string | null): void => void (key && wishes.set(key, (wishes.get(key) ?? 0) + 1));
+/** The last Undo of each, counted among them. */
+const undos = new Map<string, number | undefined>();
 /** The gig put back on by hand. */
 export const putBackByHand = (eventId: string): void => wish(actionKey('cancel_gig', { eventId }));
 
@@ -82,6 +84,7 @@ export async function undoGigOff(type: 'cancel_gig' | 'delete_event', id: string
   const eventId = realEventId(id);
   const key = actionKey(type, { eventId });
   wish(key);
+  if (key) undos.set(key, wishes.get(key));
   const { was } = await takeBack(type, { eventId });
   if (was === 'dropped') return 'back';
   // Made here, and nothing of it waits: it went with its gig before it was ever sent.
@@ -102,7 +105,7 @@ export async function undoSettled(type: 'cancel_gig' | 'delete_event', id: strin
   const eventId = realEventId(id);
   const same = sameAccount();
   const key = actionKey(type, { eventId });
-  const asked = key && wishes.get(key);
+  const asked = key && undos.get(key);
   for (let wait = everyMs; ; wait = Math.min(wait * 1.5, 60_000)) {
     const now = getIsNetworkOnline() && (await sendsSettled(key, 60_000)) ? await standing(type, eventId) : null;
     if (!same() || (key && wishes.get(key) !== asked)) return null;
@@ -168,6 +171,7 @@ export async function openedForOff(eventId: string, opened: EventRow): Promise<E
 export async function sendActionAgain(userId: string, op: RefusedLiveOp): Promise<void> {
   if (op.kind !== 'action') return;
   const { opened: _asked, ...payload } = op.mutation.payload as KeptGigOff;
+  wish(actionKey(op.mutation.type, payload));
   await enqueueMutation(op.mutation.type as OfflineMutation['type'], payload, undefined, { owner: userId });
   removeRefusedLiveOp(userId, refusedId(op));
   requestSync(true);
