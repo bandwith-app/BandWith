@@ -5,9 +5,17 @@
  * right under it (--iab-h follows the bar's height), closes it for the visit
  * and, where the real browser can't be opened from a link (iPhone), copies
  * the page's address so the visitor can paste it there.
+ *
+ * A page whose work isn't in its address (the stage plot maker) gives one that
+ * holds it with setPageAddress(). It is asked for at the tap and never written
+ * in the page: analytics reads the links it sees clicked.
  */
 import { storageSet } from '../core/storage';
-import { INAPP_CLOSED_KEY } from '../core/inApp';
+import { chromeIntentUrl, INAPP_CLOSED_KEY } from '../core/inApp';
+
+let address = () => location.href;
+/** What Copy and Open in Chrome take along instead of the plain address. */
+export const setPageAddress = (f: () => string) => { address = f; };
 
 /** Copies text with the Clipboard API, or the older way where a web view refuses it. */
 export async function copyText(text: string): Promise<boolean> {
@@ -28,8 +36,8 @@ export async function copyText(text: string): Promise<boolean> {
   return ok;
 }
 
-/** `onResize`: the bar changed height or went away (the page under it moved). */
-export function initInAppBar(onResize: () => void = () => {}) {
+/** `onResize`: the bar changed height or went away (the page under it moved). `go` opens an address. */
+export function initInAppBar(onResize: () => void = () => {}, go: (url: string) => void = (url) => { location.href = url; }) {
   const bar = document.querySelector<HTMLElement>('[data-inapp-bar]');
   if (!bar || bar.hidden) return;
   const root = document.documentElement;
@@ -55,12 +63,19 @@ export function initInAppBar(onResize: () => void = () => {}) {
     size();
   });
 
+  bar.querySelector('[data-iab-chrome]')?.addEventListener('click', (e) => {
+    const to = address();
+    if (to === location.href) return; // the link itself is right
+    e.preventDefault();
+    go(chromeIntentUrl(to));
+  });
+
   const copy = bar.querySelector<HTMLButtonElement>('[data-iab-copy]');
   const label = copy?.querySelector<HTMLElement>('[data-iab-copy-label]');
   const copied = copy?.querySelector<HTMLElement>('[data-iab-copied]');
   let back = 0;
   copy?.addEventListener('click', async () => {
-    if (!(await copyText(location.href)) || !label || !copied) return;
+    if (!(await copyText(address())) || !label || !copied) return;
     label.hidden = true;
     copied.hidden = false;
     window.clearTimeout(back);

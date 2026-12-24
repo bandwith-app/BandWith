@@ -12,7 +12,7 @@ import { t, LANG } from '../../i18n/runtime';
 import { INTL_LOCALE } from '../../i18n/langs';
 import { demoComplete } from '../../core/track';
 import { storageGet } from '../../core/storage';
-import { copyText } from '../inAppBar';
+import { copyText, setPageAddress } from '../inAppBar';
 import * as M from './model';
 import { drop, keep, kept, open, SHARED, type Box } from './shelf';
 import { fileName, sheetPage } from './sheet';
@@ -163,6 +163,9 @@ export function initPlotMaker(root: HTMLElement | null) {
     f.readOnly = true; f.value = url; f.setAttribute('aria-label', t('Link to this plot'));
     note.append(f); f.focus(); f.select();
   };
+
+  /** The page's own bar in Facebook's and Instagram's browser: what is drawn here goes along to the real one. */
+  setPageAddress(() => (now.shared || M.encode(now.s) !== M.encode(M.fromTemplate('rock4', t, METRIC)) ? M.linkOf(location.href, now.s) : location.href));
 
   /* ── buttons ── */
   root.addEventListener('click', (e) => {

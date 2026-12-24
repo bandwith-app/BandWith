@@ -11,6 +11,8 @@
           dispatchEvent(new Event('bw-plot'));
         }
         take();
+        // A link pasted over the open page: popstate comes first, and analytics listens to it.
+        addEventListener('popstate', take);
         addEventListener('hashchange', take);
       })();
     </script>

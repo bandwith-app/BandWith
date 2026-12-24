@@ -57,7 +57,9 @@ describe('the Android link that opens the same address in Chrome', () => {
     );
   });
 
-  it('keeps the path and the query; the #fragment can’t ride in an intent link', () => {
+  it('keeps the path and the query; a section of the page (#web) stays behind, a stage plot goes along', () => {
+    expect(chromeIntentUrl('https://bandwith.fun/stage-plot-maker/#plot=Ab_-9')).toBe('intent://bandwith.fun/stage-plot-maker/#plot=Ab_-9#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=https%3A%2F%2Fbandwith.fun%2Fstage-plot-maker%2F%23plot%3DAb_-9;end');
+    expect(chromeIntentUrl('https://bandwith.fun/#plot=a;end#x')).toMatch(/^intent:\/\/bandwith\.fun\/#Intent;/);
     expect(chromeIntentUrl('https://bandwith.fun/it/get/?capacity=open#web')).toBe(
       'intent://bandwith.fun/it/get/?capacity=open#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=https%3A%2F%2Fbandwith.fun%2Fit%2Fget%2F%3Fcapacity%3Dopen;end',
     );
