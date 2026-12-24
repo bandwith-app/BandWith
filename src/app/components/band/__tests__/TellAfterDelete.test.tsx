@@ -22,7 +22,7 @@ vi.mock('@/lib/services/deputies', async (orig) => ({
 const savedGig = vi.fn();
 vi.mock('@/lib/services/events', async (orig) => ({ ...(await orig<typeof import('@/lib/services/events')>()), getEvent: (...a: unknown[]) => savedGig(...a) }));
 
-import { TellAfterDeleteHost, armTellAfterDelete, fireTellAfterDelete, readSubsBeforeBackOn, readSubsBeforeBackOnById, readSubsBeforeCancel, subsOfNightsOff, tellSubsNow } from '../TellAfterDelete';
+import { TellAfterDeleteHost, armTellAfterDelete, disarmTellAfterDelete, fireTellAfterDelete, readSubsBeforeBackOn, readSubsBeforeBackOnById, readSubsBeforeCancel, subsOfNightsOff, tellSubsNow } from '../TellAfterDelete';
 import { __resetDeviceAccount, sameAccount, setDeviceAccount } from '@/lib/deviceAccount';
 import { NavProvider, emitNavigate, useNavStore, type Nav } from '@/app/nav/useNav';
 import { subsToTell, type SubToTell } from '../TellSubsSheet';
@@ -50,6 +50,19 @@ describe('M3: deleting a gig', () => {
     expect(screen.queryByText(/Nina Alvarez/)).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Done' }));
     await waitFor(() => expect(screen.queryByText(/Sam Okafor/)).toBeNull());
+  });
+
+  it('an Undo answered late: its own gig is asked about, though another was deleted since; once', async () => {
+    emailed.mockResolvedValue(new Set());
+    render(<TellAfterDeleteHost />);
+    armTellAfterDelete({ eventId: 'e1', ctx, subs: [sub('r1', 'Sam Okafor')] });
+    armTellAfterDelete({ eventId: 'e2', ctx: { ...ctx, eventId: 'e2' }, subs: [sub('r2', 'Nina Alvarez')] });
+    await act(() => fireTellAfterDelete('e1'));
+    expect((await screen.findAllByText(/Sam Okafor/)).length).toBeGreaterThan(0);
+    // The queue asked about this one already.
+    disarmTellAfterDelete('e2');
+    await act(() => fireTellAfterDelete('e2'));
+    expect(emailed).toHaveBeenCalledTimes(1);
   });
 
   it('everyone emailed, or nobody to email: no sheet', async () => {

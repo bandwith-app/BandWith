@@ -8060,7 +8060,8 @@ const dict: Dictionary = {
   "Sending needs internet: you’re offline. The document stays here, ready to send.": "Para enviar hace falta internet: estás sin conexión. El documento se queda aquí, listo para enviar.",
   "You’re offline. This quote stays on this device as a draft: save it when you’re back online to get its number.": "Estás sin conexión. El presupuesto queda en este dispositivo como borrador: guárdalo cuando vuelvas a tener conexión y tendrá su número.",
   "No answer yet: it may be deleted already. It’s checked again as soon as the server answers.": "Aún no hay respuesta: puede que ya se haya eliminado. Se vuelve a comprobar en cuanto responda el servidor.",
-  "No answer yet: the gig may be off already. It’s put back as soon as the server answers.": "Aún no hay respuesta: puede que el concierto ya esté cancelado. Se reactiva en cuanto responda el servidor.",
+  "No answer yet: the gig may be off already. It’s checked again as soon as the server answers.": "Aún no hay respuesta: puede que el concierto ya esté cancelado. Se vuelve a comprobar en cuanto responda el servidor.",
+  "This gig was deleted meanwhile.": "Mientras tanto, este concierto se eliminó.",
   "No songs in the setlist yet": "Aún no hay canciones en el setlist",
   "Songs ready. Files and charts open only online here": "Canciones listas. Aquí los archivos y partituras solo se abren con conexión",
 };

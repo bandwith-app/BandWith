@@ -433,7 +433,7 @@ const touches: Record<EventPart, (payload: any) => boolean> = {
  * server never knew it, only the queue can turn it into the real one.
  */
 export const isOfflineEventId = (id: unknown): boolean => isTempId(id);
-const realEventId = (id: string): string => tempIdMap.get(id) ?? id;
+export const realEventId = (id: string): string => tempIdMap.get(id) ?? id;
 
 /**
  * Does an earlier change of the same `parts` of this event still wait in this account's queue (or
@@ -1350,6 +1350,10 @@ const keepAsSent = (create: OfflineMutation, edits: OfflineMutation[], key: stri
     return setOfflineItem(key, next);
   });
 
+/** Sent, but with no room on the device to write it on the entry. */
+const sentUnwritten = new Set<string>();
+export const wasSent = (m: OfflineMutation): boolean => !!m.payload?.sent || sentUnwritten.has(m.id);
+
 /** A kept action is about to be sent: written on it first, so an Undo knows. False: taken back or changed since; it is looked at again. */
 const markSent = (action: OfflineMutation, key: string): Promise<boolean> =>
   withQueueLock(async () => {
@@ -1358,7 +1362,7 @@ const markSent = (action: OfflineMutation, key: string): Promise<boolean> =>
     if (!stored || at < 0) return false;
     if (stored[at].payload?.sent) return true;
     // Not stored (the device is full): it goes all the same.
-    await setOfflineItem(key, stored.map((m, i) => (i === at ? { ...m, payload: { ...m.payload, sent: true } } : m)));
+    if (!(await setOfflineItem(key, stored.map((m, i) => (i === at ? { ...m, payload: { ...m.payload, sent: true } } : m))))) sentUnwritten.add(action.id);
     return true;
   });
 

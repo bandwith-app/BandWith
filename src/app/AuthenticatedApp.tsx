@@ -6,7 +6,7 @@ import { RehearsalSubsToTellSheet } from '@/app/components/rehearsal/RehearsalSu
 import { settleProductUpdatesDefault } from '@/lib/services/notificationPrefs';
 import { handleBackFromStack, setAppBack, type BackMode } from '@/lib/backStack';
 import type { DeputyRequestContext } from '@/app/components/band/AskDeputySheet';
-import { TellAfterDeleteHost, fireTellAfterDelete, readSubsBeforeBackOn, readSubsBeforeBackOnById, readSubsBeforeCancel } from '@/app/components/band/TellAfterDelete';
+import { TellAfterDeleteHost, disarmTellAfterDelete, fireTellAfterDelete, readSubsBeforeBackOn, readSubsBeforeBackOnById, readSubsBeforeCancel } from '@/app/components/band/TellAfterDelete';
 import { UndoDeleteToast } from '@/app/components/ui/UndoDeleteToast';
 import { allowAndroidInstalls, androidInstallMessage, openAndroidUpdate, useAndroidInstallState, useAndroidUpdate } from '@/lib/androidUpdate';
 import { askAgainIfTyped, runGuarded, type Guard } from '@/lib/unsavedGuard';
@@ -160,14 +160,14 @@ import { isNoAnswer } from "@/lib/offline/networkErrors";
 import { subscribeNetworkStatus } from "@/lib/offline/networkState";
 import { isAnswerSending, enqueueMutation, eventChangeWaiting, OFFLINE_SAVE_FAILED, rereadSyncQueue, waitingFees, waitingGigs, type QueuedRsvp } from "@/lib/offline/syncQueue";
 import { requestSync } from "@/lib/offline/syncNow";
-import { openedForOff, sendOrKeep, undoGigOff, undoSettled, waitingAction } from "@/lib/offline/keptActions";
+import { openedForOff, putBackByHand, sendOrKeep, undoGigOff, undoSettled, waitingAction, type Undone } from "@/lib/offline/keptActions";
 import { setGigOffTeller } from "@/lib/offline/keptActionReplay";
 import { madeOnWaiting } from "@/lib/services/eventFees";
 import { editedAs, isCancelledNow } from "@/lib/services/cancelledMeanwhile";
 import { addedAgain, lineupMovedHere, moneySavedHere, pageLineupSave, pageMoneyChange, queuedPageLineup, type PageMoneyChange, type PageMoneySaved } from "@/lib/services/editPageSave";
 import { usePageAnswers, type PageAnswer } from '@/lib/usePageAnswers';
 import { lineupAnswerChanged, openedMembership, pageAnswerAfterDropped, pageAnswerFromServer, pendingRsvps, queueOwnInviteAnswer, newAnswerRequestId, rollBackUnsentAnswers, sendOrQueueRsvp, unhideServerAnswered, unhideUnsentDeclines, waitingSince, withServerAnswers, withWaitingAnswers } from "@/lib/offline/rsvpQueue";
-import { answersLeftCount, subscribeToSyncQueue } from "@/lib/offline/syncQueue";
+import { answersLeftCount, realEventId, subscribeToSyncQueue } from "@/lib/offline/syncQueue";
 import { answeredDate, eventStartTime, inviteWhen, isResidencyInvite, movedSinceNotice, seriesSeen, type InviteWhen } from "@/lib/inviteWhen";
 import { deleteRehearsalDate, moveRehearsalDateOnly, restoreRehearsalDate } from "@/lib/services/rehearsalSkip";
 import { withSkippedDate } from "@/lib/recurrenceSkips";
@@ -812,6 +812,7 @@ export default function AuthenticatedApp() {
   // A gig cancelled or deleted with no signal, now sent: the booked subs our email doesn't reach are asked for, as at once.
   useEffect(() => {
     setGigOffTeller(async (ctx: DeputyRequestContext) => {
+      disarmTellAfterDelete(ctx.eventId);
       const tell = await readSubsBeforeCancel(ctx);
       return async () => {
         if ((await tell()) === 'unread') setSaveToast({ message: t('Couldn’t check the booked subs: tell them about the change yourself.'), type: 'info', duration: 8000 });
@@ -4475,8 +4476,9 @@ export default function AuthenticatedApp() {
               label: t('Undo'),
               onClick: async () => {
                 const undone = await undoGigOff('delete_event', deletedId);
-                const say = (now: typeof undone) => {
+                const say = (now: Undone) => {
                   if (now === 'off') void fireTellAfterDelete(deletedId);
+                  if (now === 'back') disarmTellAfterDelete(deletedId);
                   setSaveToast(
                     now === 'back' ? { message: t('Not deleted. It’s back in your calendar.'), type: 'success' }
                     : now === 'off' ? { message: t('Too late: it was already deleted.'), type: 'error' }
@@ -4555,23 +4557,34 @@ export default function AuthenticatedApp() {
     }
     throw new UserError(t('Only band admins can do this.'));
   };
-  const handleGigRestore = async (eventId: string, ctx?: DeputyRequestContext) => {
+  const handleGigRestore = async (id: string, ctx?: DeputyRequestContext) => {
+    // Made with no signal and sent since: by its real id.
+    const eventId = realEventId(id);
     // Cancelled with no signal and not sent yet: nobody was told, it is simply not cancelled.
     if (await waitingAction('cancel_gig', { eventId })) {
       const undone = await undoGigOff('cancel_gig', eventId);
-      const neverOff = () => {
-        showGigAs(eventId, false);
-        setSaveToast({ message: t('Gig back on. Nobody was told it was off.'), type: 'success' });
-      };
-      if (undone === 'back') return neverOff();
-      if (!undone) {
+      const say = (now: Undone) => {
+        if (now === 'back') {
+          showGigAs(eventId, false);
+          setSaveToast({ message: t('Gig back on. Nobody was told it was off.'), type: 'success' });
+          return;
+        }
         refetchEvents();
-        setSaveToast({ message: t('No answer yet: the gig may be off already. It’s put back as soon as the server answers.'), type: 'info', duration: 8000 });
-        void undoSettled('cancel_gig', eventId).then((now) => (now === 'back' ? neverOff() : now && handleGigRestore(eventId, ctx)));
+        // Off, found later: maybe another admin's choice, so it is not put back without asking.
+        setSaveToast(
+          now === 'gone' ? { message: t('This gig was deleted meanwhile.'), type: 'info', duration: 8000 }
+          : now === 'off' ? { message: t('This gig was cancelled'), type: 'info', duration: 12000, action: { label: t('Put the gig back'), onClick: () => handleGigRestore(eventId, ctx) } }
+          : { message: t('No answer yet: the gig may be off already. It’s checked again as soon as the server answers.'), type: 'info', duration: 8000 },
+        );
+      };
+      if (undone !== 'off') {
+        say(undone);
+        if (!undone) void undoSettled('cancel_gig', eventId).then((now) => now && say(now));
         return;
       }
       // It had gone off already: put back on as any other, and whoever was told hears it.
     }
+    putBackByHand(eventId);
     const tellSubs = await (ctx ? readSubsBeforeBackOn(ctx) : readSubsBeforeBackOnById(eventId, (id) => realBands?.find((b) => b.id === id)?.name));
     try {
       await setGigStatus(eventId, 'confirmed');

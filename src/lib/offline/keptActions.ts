@@ -7,7 +7,7 @@ import { getIsNetworkOnline } from './networkState';
 import { beforeCutoff, SEND_CUTOFF_MS } from './cutoff';
 import { requestSync } from './syncNow';
 import { actionKey, gigStanding, sendsSettled, trackSend, type KeptActionType, type KeptDelete, type KeptExpense, type KeptGigOff, type KeptPollVote, type KeptStage } from './keptActionReplay';
-import { enqueueMutation, getPendingMutations, isOfflineEventId, isTransientSyncError, removeQueuedMutations, type OfflineMutation } from './syncQueue';
+import { enqueueMutation, getPendingMutations, isOfflineEventId, isTransientSyncError, realEventId, removeQueuedMutations, wasSent, type OfflineMutation } from './syncQueue';
 
 interface Payloads {
   poll_vote: KeptPollVote;
@@ -51,7 +51,7 @@ export async function takeBack<K extends Type>(type: K, like: Partial<Payloads[K
   // Read as it is taken out: a pass sending it marks it first, under the same lock.
   await removeQueuedMutations((m) => {
     if (actionKey(m.type, m.payload) !== key) return false;
-    taken = m.payload as Payloads[K];
+    taken = (wasSent(m) ? { ...m.payload, sent: true } : m.payload) as Payloads[K];
     return true;
   });
   const payload = taken as (Payloads[K] & { sent?: true }) | null;
@@ -59,32 +59,56 @@ export async function takeBack<K extends Type>(type: K, like: Partial<Payloads[K
   return { was: (await sendsSettled(key, UNDO_WAIT_MS)) ? 'sent' : null, payload };
 }
 
-/** Taken back while a send was still on its way: if it lands after all, what goes with it is still to do. */
-const takenBackLate = new Set<string>();
+/** The first send of a thing still on its way. `takenBack`: Undo did not wait for it, so what goes with it is still to do if it lands. */
+const firstSends = new Map<string, { takenBack?: true }>();
 
-/** Undo of a gig cancelled or deleted here. 'back': it stands, nobody was told. 'off': it had gone already. Null: it can't be told now. */
-export async function undoGigOff(type: 'cancel_gig' | 'delete_event', eventId: string): Promise<'back' | 'off' | null> {
+/** What was last asked of a gig, or of anything kept, here: a later choice ends what an earlier Undo waits for. */
+const wishes = new Map<string, number>();
+const wish = (key: string | null): void => void (key && wishes.set(key, (wishes.get(key) ?? 0) + 1));
+/** The gig put back on by hand. */
+export const putBackByHand = (eventId: string): void => wish(actionKey('cancel_gig', { eventId }));
+
+/** 'back': it stands. 'off': it had gone already. 'gone': the gig cancelled is not there any more. Null: it can't be told now. */
+export type Undone = 'back' | 'off' | 'gone' | null;
+const standing = async (type: 'cancel_gig' | 'delete_event', eventId: string): Promise<Undone> => {
+  const now = await gigStanding(eventId);
+  if (!now || now === 'on') return now && 'back';
+  if (type === 'delete_event') return now === 'gone' ? 'off' : 'back';
+  return now === 'gone' ? 'gone' : 'off';
+};
+
+/** Undo of a gig cancelled or deleted here. */
+export async function undoGigOff(type: 'cancel_gig' | 'delete_event', id: string): Promise<Undone> {
+  const eventId = realEventId(id);
+  const key = actionKey(type, { eventId });
+  wish(key);
   const { was } = await takeBack(type, { eventId });
   if (was === 'dropped') return 'back';
   // Made here, and nothing of it waits: it went with its gig before it was ever sent.
-  if (isOfflineEventId(eventId)) return 'off';
-  if (was === null) takenBackLate.add(actionKey(type, { eventId })!);
-  const now = was && (await gigStanding(eventId));
-  return now ? (now === 'on' || (type === 'delete_event' && now === 'cancelled') ? 'back' : 'off') : null;
+  if (isOfflineEventId(eventId)) return type === 'delete_event' ? 'off' : 'gone';
+  if (was === null) {
+    const first = key && firstSends.get(key);
+    if (first) first.takenBack = true;
+    return null;
+  }
+  return standing(type, eventId);
 }
 
-/** After an Undo with no answer: asks until the server says where the gig stands. Null: called off again here, signed out, or half an hour gone. */
-export async function undoSettled(type: 'cancel_gig' | 'delete_event', eventId: string, everyMs = 5000): Promise<'back' | 'off' | null> {
+/**
+ * After an Undo with no answer: asks, less and less often, until the server says where the gig stands.
+ * It only reads: off by now, it may have been somebody else. Null: decided again here since, or signed out.
+ */
+export async function undoSettled(type: 'cancel_gig' | 'delete_event', id: string, everyMs = 4000): Promise<Undone> {
+  const eventId = realEventId(id);
   const same = sameAccount();
   const key = actionKey(type, { eventId });
-  for (const until = Date.now() + 30 * 60_000; Date.now() < until; ) {
-    const settled = await sendsSettled(key, 60_000);
-    if (!same() || (await waitingAction(type, { eventId }))) return null;
-    const now = settled ? await gigStanding(eventId) : null;
-    if (now) return now === 'on' || (type === 'delete_event' && now === 'cancelled') ? 'back' : 'off';
-    await new Promise((r) => setTimeout(r, everyMs));
+  const asked = key && wishes.get(key);
+  for (let wait = everyMs; ; wait = Math.min(wait * 1.5, 60_000)) {
+    const now = getIsNetworkOnline() && (await sendsSettled(key, 60_000)) ? await standing(type, eventId) : null;
+    if (!same() || (key && wishes.get(key) !== asked)) return null;
+    if (now) return now;
+    await new Promise((r) => setTimeout(r, wait));
   }
-  return null;
 }
 
 export type Sent<R> = { sent: R } | { kept: true };
@@ -97,6 +121,7 @@ export type Sent<R> = { sent: R } | { kept: true };
  */
 export async function sendOrKeep<K extends Type, R>(type: K, payload: Payloads[K], send: () => Promise<R>, owner: string | null | undefined = deviceAccount() ?? undefined, { late, landed = () => true }: { late?: (value: R) => void; landed?: (value: R) => boolean } = {}): Promise<Sent<R>> {
   const key = actionKey(type, payload);
+  wish(key);
   let mine: unknown = null;
   const keep = async (sent = false): Promise<{ kept: true }> => {
     const before = (await waitingAction(type, payload)) as { sent?: true } | null;
@@ -111,17 +136,19 @@ export async function sendOrKeep<K extends Type, R>(type: K, payload: Payloads[K
   // Late, it may still land: sent again, it counts once.
   const going = Promise.resolve().then(send).then((value) => ({ ok: true as const, value }), (error: unknown) => ({ ok: false as const, error }));
   let kept: Promise<{ kept: true }> | null = null;
+  const first: { takenBack?: true } = {};
+  if (key) firstSends.set(key, first);
   const settled = going.then(async (out) => {
     // Refused, late: it stays, and its next send says what is wrong.
     if (!kept || !out.ok || !landed(out.value) || !(await kept.catch(() => null))) return;
     // Answered after all: what waits is done, unless it was changed or taken back since.
-    let done = !!key && takenBackLate.has(key);
+    let done = !!first.takenBack;
     await removeQueuedMutations((m) => {
       if (actionKey(m.type, m.payload) !== key || JSON.stringify({ ...m.payload, sent: true }) !== JSON.stringify({ ...(mine as object), sent: true })) return false;
       return (done = true);
     });
     if (done) late?.(out.value);
-  }).finally(() => key && takenBackLate.delete(key));
+  }).finally(() => key && firstSends.get(key) === first && firstSends.delete(key));
   void trackSend(key, settled);
   const answer = await beforeCutoff(going, Date.now() + SEND_CUTOFF_MS);
   if (!answer.done) return (kept = keep(true));

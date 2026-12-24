@@ -10,6 +10,7 @@ const srv = vi.hoisted(() => ({
   readError: null as unknown,
   poll: { status: 'polling' } as { status: string } | null,
   ledger: new Map<string, Record<string, unknown>>(),
+  full: false,
   stage: { data: null as unknown, revision: 0 },
   agreedTouched: false as boolean | undefined,
   deleted: vi.fn(),
@@ -30,6 +31,11 @@ vi.mock('@/lib/supabase', () => ({
     }),
   },
 }));
+vi.mock('../storage', async (orig) => {
+  const real = await orig<typeof import('../storage')>();
+  // A full device: nothing longer than before fits.
+  return { ...real, setOfflineItem: (k: string, v: unknown, ...a: []) => (srv.full && JSON.stringify(v).includes('"sent":true') ? Promise.resolve(false) : real.setOfflineItem(k, v, ...a)) };
+});
 vi.mock('@/lib/services/eventDelete', () => ({ EventNotDeleted: class extends Error {}, deleteBandEvent: async (p: unknown) => { srv.deleted(p); srv.gig = null; } }));
 vi.mock('@/lib/services/gigStatus', () => ({
   changeGigStatus: async () => {
@@ -60,7 +66,7 @@ vi.mock('@/lib/services/eventStage', () => ({
 }));
 
 import { replayDelete, replayKeptAction, refusedAction, setGigOffTeller, actionKey, CHANGED_SINCE } from '../keptActionReplay';
-import { dropAction, sendOrKeep, takeBack, undoGigOff, undoSettled, waitingAction, openedForOff } from '../keptActions';
+import { dropAction, putBackByHand, sendOrKeep, takeBack, undoGigOff, undoSettled, waitingAction, openedForOff } from '../keptActions';
 import { enqueueMutation, getPendingMutations, setOfflineQueueUser, processSyncQueue } from '../syncQueue';
 import { reportNetworkStatus } from '../networkState';
 import { EMPTY_STAGE } from '@/lib/stagePlot';
@@ -76,6 +82,7 @@ beforeEach(() => {
   reportNetworkStatus(true);
   srv.gig = { ...GIG };
   srv.readError = null;
+  srv.full = false;
   srv.poll = { status: 'polling' };
   srv.ledger.clear();
   srv.stage = { data: null, revision: 0 };
@@ -246,6 +253,21 @@ describe('a send with no answer yet', () => {
     const later = undoSettled('cancel_gig', 'g1', 5);
     setTimeout(() => { srv.readError = null; }, 20);
     expect(await later).toBe('back');
+    // Cancelled or deleted by somebody else meanwhile: said, never written over.
+    srv.gig = { ...GIG, status: 'cancelled' };
+    expect(await undoSettled('cancel_gig', 'g1', 5)).toBe('off');
+    srv.gig = null;
+    expect(await undoSettled('cancel_gig', 'g1', 5)).toBe('gone');
+    expect(srv.cancelled).not.toHaveBeenCalled();
+  });
+  it.each(['cancelled again', 'put back by hand'])('%s while an Undo still asks: the later choice stands, the Undo is over', async (what) => {
+    srv.readError = lost;
+    const later = undoSettled('cancel_gig', 'g1', 20);
+    await new Promise((r) => setTimeout(r, 5));
+    if (what === 'cancelled again') await sendOrKeep('cancel_gig', cancel, async () => { srv.gig = { ...GIG, status: 'cancelled' }; }, 'u-1');
+    else putBackByHand('g1');
+    srv.readError = null;
+    expect(await later).toBeNull();
   });
   it('answered late: what waited is done, and what goes with it is asked once', async () => {
     const late = vi.fn();
@@ -292,6 +314,15 @@ describe('a send with no answer yet', () => {
     srv.readError = { code: '57014', message: 'canceling statement due to statement timeout' };
     await processSyncQueue(undefined, { force: true });
     expect(await waitingAction('cancel_gig', { eventId: 'g1' })).toMatchObject({ sent: true });
+  });
+  it('the device is full: it goes all the same, and an Undo meanwhile knows it went', async () => {
+    await enqueueMutation('cancel_gig', cancel, undefined, { owner: 'u-1' });
+    srv.full = true;
+    let undone: ReturnType<typeof takeBack> | undefined;
+    srv.cancelled.mockImplementationOnce(() => { undone = takeBack('cancel_gig', { eventId: 'g1' }); });
+    await processSyncQueue(undefined, { force: true });
+    expect(srv.cancelled).toHaveBeenCalledTimes(1);
+    expect((await undone)?.was).toBe('sent');
   });
   it('a gig made here and deleted with it, sent or not: too late, with no question to the server', async () => {
     srv.readError = lost;
