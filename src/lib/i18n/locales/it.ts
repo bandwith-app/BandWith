@@ -5800,6 +5800,8 @@ const dict: Dictionary = {
   "Place to jump to": "Punto a cui saltare",
   "Ending|repeat": "Volta",
   "None|sign": "Niente",
+  "You added this bar. Fill it in.": "Hai aggiunto questa battuta. Riempila.",
+  "Add a bar before": "Aggiungi una battuta prima",
   "Jump": "Salto",
   "Letter or section": "Lettera o sezione",
   "The note the tempo counts": "La nota che conta il tempo",

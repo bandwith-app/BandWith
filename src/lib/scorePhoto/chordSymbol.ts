@@ -1,5 +1,6 @@
 /** A chord symbol as printed ("Bb7", "F#m7b5/C", "CΔ7") → its root, kind, degrees and bass. */
 import { STEPS, type Step } from './notes';
+import { inLetters } from './format';
 
 export interface ChordSymbol {
   root: { step: Step; alter: number };
@@ -26,11 +27,13 @@ const plainWords = (s: string) =>
     .replace(/[–−—‑‐]/g, '-')
     .replace(/MAJ|Maj|maj|MA(?![a-z])|Ma(?![a-z])|ma(?![a-z])|major|Major/g, 'maj')
     .replace(/MIN|Min|min|MI(?![a-z])|Mi(?![a-z])|mi(?![a-z])/g, 'm')
-    .replace(/M(?=7|9|11|13|\)|$)/g, 'maj')
+    .replace(/M(?=7|9|11|13|[()/]|$)/g, 'maj')
     .replace(/\((maj7|\^7?)\)/g, '$1');
 
 // Longest first: "maj7" before "m". [after plainWords, MusicXML kind, tones]
 const KINDS: [RegExp, string, number[]][] = [
+  [/^[m-]7maj/, 'major-minor', [0, 3, 7, 11]],
+  [/^7maj/, 'major-seventh', [0, 4, 7, 11]],
   [/^(?:m|-)(?:maj7?|\^7?)/, 'major-minor', [0, 3, 7, 11]],
   [/^(?:[m-]7\(?b5\)?|ø7?|h7)/, 'half-diminished', [0, 3, 6, 10]],
   [/^(?:dim7|o7|°7)/, 'diminished-seventh', [0, 3, 6, 9]],
@@ -97,7 +100,8 @@ export function parseChord(symbol: string): ChordSymbol | null {
   }
   const DEGREE = /(add|no|omit)?\s*(b|#|-|\+)?(13|11|9|7|6|5|4|2|3)/g;
   // "7alt" leaves the altered notes to the player: known, nothing to add.
-  const known = !rest.replace(/^alt/, '').replace(DEGREE, '').replace(/[(),/\s]+/g, '');
+  // "Do7": D diminished, or C7 in a book that writes Do Re Mi (inLetters knows when the page says so).
+  const known = !/^Do7?$/.test(m[1] + text) && !rest.replace(/^alt/, '').replace(DEGREE, '').replace(/[(),/\s]+/g, '');
   for (const d of rest.matchAll(DEGREE)) {
     const value = Number(d[3]);
     const alter = d[2] === 'b' || d[2] === '-' ? -1 : d[2] ? 1 : 0;
@@ -122,7 +126,7 @@ export function chordKey(symbol: string): string {
   if (!c) return symbol.replace(/\s+/g, '').toUpperCase();
   const root = pitchClass(c.root);
   const tones = [...new Set(c.tones.map((t) => t % 12))].sort((a, b) => a - b).join('.');
-  return `${root}:${tones}${c.bass && pitchClass(c.bass) !== root ? `/${pitchClass(c.bass)}` : ''}`;
+  return `${root}:${tones}${c.bass && pitchClass(c.bass) !== root ? `/${pitchClass(c.bass)}` : ''}${c.known ? '' : `?${plainWords(c.text)}`}`;
 }
 
 /** Pitch classes of the chord, the bass note included. */
@@ -143,7 +147,8 @@ export const isNoChord = (symbol: string) => /^N\.?C\.?$/i.test(symbol);
 
 /** A symbol the person typed ("am7", "bb7", "nc") → as it is written on paper, or null when it is no chord. */
 export function typedChord(text: string): string | null {
-  const s = text.replace(/♭/g, 'b').replace(/♯/g, '#').replace(/[@\s]+/g, '');
+  const typed = text.replace(/♭/g, 'b').replace(/♯/g, '#').replace(/[@\s]+/g, '');
+  const s = inLetters([typed.slice(0, 1).toUpperCase() + typed.slice(1)])[0];
   if (isNoChord(s)) return 'N.C.';
   const up = s.slice(0, 1).toUpperCase() + s.slice(1).replace(/\/([a-g])(?=[#b]?$)/, (_, b: string) => `/${b.toUpperCase()}`);
   return up.length <= 25 && parseChord(up)?.known ? up : null;

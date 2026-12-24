@@ -33,6 +33,8 @@ ON CONFLICT (key) DO NOTHING;
 CREATE TABLE IF NOT EXISTS public.score_photo_settings (
   id                  boolean PRIMARY KEY DEFAULT true CHECK (id),
   pages_band_month    int NOT NULL DEFAULT 20 CHECK (pages_band_month >= 0),
+  -- One person, in however many bands.
+  tries_user_month    int NOT NULL DEFAULT 60 CHECK (tries_user_month >= 0),
   tries_total_month   int NOT NULL DEFAULT 500 CHECK (tries_total_month >= 0),
   updated_at          timestamptz NOT NULL DEFAULT now()
 );
@@ -69,11 +71,14 @@ CREATE TABLE IF NOT EXISTS public.score_photo_pages (
 CREATE TABLE IF NOT EXISTS public.score_photo_tries (
   id          uuid PRIMARY KEY,
   band_id     uuid NOT NULL,
+  -- Who asked, for this month's limit only: emptied when the month is over.
+  user_id     uuid REFERENCES public.profiles(id) ON DELETE SET NULL,
   at          timestamptz NOT NULL DEFAULT now(),
   -- false: it gave nothing, so it doesn't count for the band. It cost something, so it counts for the total.
   counts      boolean NOT NULL DEFAULT true
 );
 CREATE INDEX IF NOT EXISTS score_photo_tries_band_idx ON public.score_photo_tries (band_id, at);
+CREATE INDEX IF NOT EXISTS score_photo_tries_user_idx ON public.score_photo_tries (user_id, at) WHERE user_id IS NOT NULL;
 CREATE INDEX IF NOT EXISTS score_photo_tries_at_idx ON public.score_photo_tries (at);
 
 ALTER TABLE public.score_photo_settings ENABLE ROW LEVEL SECURITY;
@@ -112,7 +117,7 @@ AS $$
   SELECT date_trunc('month', now() AT TIME ZONE 'America/New_York') AT TIME ZONE 'America/New_York'
 $$;
 
-CREATE OR REPLACE FUNCTION public.bw_score_photo_left(p_band uuid)
+CREATE OR REPLACE FUNCTION public.bw_score_photo_left(p_band uuid, p_user uuid)
 RETURNS int
 LANGUAGE sql
 STABLE SECURITY DEFINER
@@ -122,9 +127,22 @@ AS $$
     s.pages_band_month - (SELECT count(*) FROM public.score_photo_tries t WHERE t.band_id = p_band AND t.counts AND t.at >= public.bw_score_photo_month()),
     -- Tries that gave nothing are free for the band, but not without end: one band can't use up everybody's.
     s.pages_band_month * 3 - (SELECT count(*) FROM public.score_photo_tries t WHERE t.band_id = p_band AND t.at >= public.bw_score_photo_month()),
+    s.tries_user_month - (SELECT count(*) FROM public.score_photo_tries t WHERE t.user_id = p_user AND t.at >= public.bw_score_photo_month()),
     s.tries_total_month - (SELECT count(*) FROM public.score_photo_tries t WHERE t.at >= public.bw_score_photo_month())
   ))::int
   FROM public.score_photo_settings s
+$$;
+
+-- A reader that never came back gave nothing: the page is the band's again.
+CREATE OR REPLACE FUNCTION public.bw_score_photo_refund()
+RETURNS void
+LANGUAGE sql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+  UPDATE public.score_photo_tries t SET counts = false
+  FROM public.score_photo_pages p
+  WHERE p.try_id = t.id AND t.counts AND p.state = 'reading' AND p.started_at <= now() - interval '7 minutes'
 $$;
 
 -- Readings nobody came back for: 48 hours. The counting rows: over a year.
@@ -137,6 +155,8 @@ AS $$
 DECLARE
   v_n int;
 BEGIN
+  PERFORM public.bw_score_photo_refund();
+  UPDATE public.score_photo_tries SET user_id = NULL WHERE user_id IS NOT NULL AND at < public.bw_score_photo_month();
   DELETE FROM public.score_photo_jobs WHERE created_at < now() - interval '48 hours';
   GET DIAGNOSTICS v_n = ROW_COUNT;
   DELETE FROM public.score_photo_tries WHERE at < now() - interval '400 days';
@@ -156,7 +176,8 @@ DECLARE
 BEGIN
   IF NOT public.bw_score_photo_on() THEN RETURN jsonb_build_object('error', 'off'); END IF;
   IF NOT public.bw_score_photo_member(p_user, p_band) THEN RETURN jsonb_build_object('error', 'member'); END IF;
-  v_left := coalesce(public.bw_score_photo_left(p_band), 0);
+  PERFORM public.bw_score_photo_refund();
+  v_left := coalesce(public.bw_score_photo_left(p_band, p_user), 0);
   IF v_left < p_pages THEN RETURN jsonb_build_object('error', 'allowance', 'left', v_left); END IF;
   -- A person works on a few parts at once at most: the oldest open ones go.
   DELETE FROM public.score_photo_jobs j
@@ -189,6 +210,7 @@ BEGIN
   END IF;
   IF NOT public.bw_score_photo_member(p_user, v_job.band_id) THEN RETURN jsonb_build_object('error', 'member'); END IF;
 
+  PERFORM public.bw_score_photo_refund();
   SELECT * INTO v_page FROM public.score_photo_pages WHERE job_id = p_job AND page = p_page;
   IF FOUND THEN
     -- Being read now. After seven minutes the reader is gone: try again.
@@ -196,15 +218,12 @@ BEGIN
       RETURN jsonb_build_object('error', 'busy');
     END IF;
     IF v_page.tries >= 3 THEN RETURN jsonb_build_object('error', 'tries'); END IF;
-    IF v_page.state = 'reading' THEN
-      UPDATE public.score_photo_tries SET counts = false WHERE id = v_page.try_id;
-    END IF;
   END IF;
 
-  v_left := coalesce(public.bw_score_photo_left(v_job.band_id), 0);
+  v_left := coalesce(public.bw_score_photo_left(v_job.band_id, p_user), 0);
   IF v_left < 1 THEN RETURN jsonb_build_object('error', 'allowance', 'left', 0); END IF;
 
-  INSERT INTO public.score_photo_tries (id, band_id) VALUES (v_try, v_job.band_id);
+  INSERT INTO public.score_photo_tries (id, band_id, user_id) VALUES (v_try, v_job.band_id, p_user);
   INSERT INTO public.score_photo_pages AS p (job_id, page, try_id) VALUES (p_job, p_page, v_try)
   ON CONFLICT (job_id, page) DO UPDATE
     SET state = 'reading', try_id = v_try, tries = p.tries + 1, started_at = now(), first = NULL, second = NULL;
@@ -248,7 +267,7 @@ BEGIN
   IF NOT FOUND THEN RETURN jsonb_build_object('error', 'gone'); END IF;
   IF NOT public.bw_score_photo_member(p_user, v_job.band_id) THEN RETURN jsonb_build_object('error', 'member'); END IF;
   RETURN jsonb_build_object(
-    'left', public.bw_score_photo_left(v_job.band_id),
+    'left', public.bw_score_photo_left(v_job.band_id, p_user),
     'pages', coalesce((
       SELECT jsonb_agg(jsonb_build_object(
         'page', p.page,
@@ -268,6 +287,7 @@ SECURITY DEFINER
 SET search_path = public
 AS $$
 BEGIN
+  PERFORM public.bw_score_photo_refund();
   DELETE FROM public.score_photo_jobs WHERE id = p_job AND user_id = p_user;
   RETURN FOUND;
 END;
@@ -277,7 +297,8 @@ REVOKE ALL ON FUNCTION
   public.bw_score_photo_on(),
   public.bw_score_photo_member(uuid, uuid),
   public.bw_score_photo_month(),
-  public.bw_score_photo_left(uuid),
+  public.bw_score_photo_left(uuid, uuid),
+  public.bw_score_photo_refund(),
   public.bw_score_photo_purge(),
   public.bw_score_photo_start(uuid, uuid, int),
   public.bw_score_photo_claim(uuid, uuid, int),

@@ -26,6 +26,8 @@ export const PagesStep: React.FC<{
   opening: number;
   rights: boolean;
   error: string | null;
+  /** The pages kept on the device couldn't be opened: nothing can be added over them. */
+  locked: boolean;
   onRights: (v: boolean) => void;
   onFiles: (files: File[]) => void;
   onOpen: (id: string) => void;
@@ -35,11 +37,11 @@ export const PagesStep: React.FC<{
   onBack: () => void;
   /** Demo only: a made-up page, without a camera. */
   onSample?: () => void;
-}> = ({ songTitle, pages, opening, rights, error, onRights, onFiles, onOpen, onMove, onRemove, onRead, onBack, onSample }) => {
+}> = ({ songTitle, pages, opening, rights, error, locked, onRights, onFiles, onOpen, onMove, onRemove, onRead, onBack, onSample }) => {
   const t = useT();
   const camera = React.useRef<HTMLInputElement | null>(null);
   const library = React.useRef<HTMLInputElement | null>(null);
-  const full = pages.length + opening >= MAX_PAGES_PER_JOB;
+  const full = locked || pages.length + opening >= MAX_PAGES_PER_JOB;
   const withCamera = hasPageCamera();
   const picked = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = [...(e.target.files ?? [])].slice(0, MAX_PAGES_PER_JOB - pages.length);

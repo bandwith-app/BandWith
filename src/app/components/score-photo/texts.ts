@@ -23,6 +23,7 @@ export const reasonText = (reason: DoubtReason, bar: Bar, t: T): string =>
     words: t('The two readings found different words.'),
     line: t('Which instrument is this line for? Check it.'),
     missing: t('Only one reading found this bar.'),
+    added: t('You added this bar. Fill it in.'),
     unsure: t('This bar was hard to read.'),
   })[reason];
 

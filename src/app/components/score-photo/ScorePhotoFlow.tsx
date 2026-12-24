@@ -12,7 +12,8 @@ import { checkReducer, leftToCheck, startCheck, type CheckAction, type CheckStat
 import { cornersOf, openPhoto, preparePage, type PreparedPage } from '@/lib/scorePhoto/pagePicture';
 import { toMusicXml } from '@/lib/scorePhoto/toMusicXml';
 import { CheckStep, EditStep } from './CheckStep';
-import { CropStep } from './CropStep';
+import { wholePicture } from '@/lib/scorePhoto/pagePhoto';
+import { CropStep, type PageCut } from './CropStep';
 import { hasPageCamera, PagesStep, type PageView } from './PagesStep';
 import type { PageImage } from './PhotoStrip';
 import { ReadingStep } from './ReadingStep';
@@ -44,7 +45,7 @@ interface Page extends PageView {
   jpeg: Blob;
 }
 
-type Step = { at: 'loading' } | { at: 'pages' } | { at: 'crop'; n: number; file: Blob; replaces: string | null } | { at: 'reading' } | { at: 'check' } | { at: 'edit'; part: number; bar: number };
+type Step = { at: 'loading' } | { at: 'pages' } | { at: 'crop'; n: number; file: Blob; replaces: string | null; start?: PageCut } | { at: 'reading' } | { at: 'check' } | { at: 'edit'; part: number; bar: number };
 
 /** Above this share of doubtful bars a better photo is quicker than checking them all. */
 const POOR_SHARE = 0.4;
@@ -74,13 +75,15 @@ export const ScorePhotoFlow: React.FC<ScorePhotoFlowProps> = ({ songTitle, songI
   const [check, setCheck] = React.useState<CheckState | null>(null);
   const [busy, setBusy] = React.useState(false);
   const [leaving, setLeaving] = React.useState(false);
+  /** The kept pages couldn't be opened: nothing may take their place. */
+  const [locked, setLocked] = React.useState(false);
   const [confirmSheet, confirm] = useConfirm();
 
   // The song and the band don't change while the flow is open.
   const [box] = React.useState(() => draftBox(owner, bandId, songId ?? songTitle));
   const startedAt = React.useRef(Date.now());
   /** The photos as taken, for moving the corners again. Only while this page is open. */
-  const originals = React.useRef(new Map<string, Blob>());
+  const originals = React.useRef(new Map<string, { file: Blob; cut: PageCut }>());
   const urls = React.useRef(new Set<string>());
   const stop = React.useRef<AbortController | null>(null);
   const over = React.useRef(false);
@@ -111,7 +114,10 @@ export const ScorePhotoFlow: React.FC<ScorePhotoFlowProps> = ({ songTitle, songI
       let found = await box.load();
       if (found.state === 'error') found = await box.load();
       if (!live) return;
-      if (found.state === 'error') setError(t('The pages you kept couldn’t be opened. Close this and try again.'));
+      if (found.state === 'error') {
+        setLocked(true);
+        setError(t('The pages you kept couldn’t be opened. Close this and try again.'));
+      }
       if (found.state !== 'found' || !found.draft.pages.length) return setStep({ at: 'pages' });
       const d = found.draft;
       startedAt.current = d.startedAt;
@@ -127,7 +133,8 @@ export const ScorePhotoFlow: React.FC<ScorePhotoFlowProps> = ({ songTitle, songI
       if (d.check) {
         setCheck({ ...d.check, past: [] });
         setStep({ at: 'check' });
-      } else if (d.jobs.length && was.some((p) => !had[p.id])) resume.current(was, d.jobs, had);
+      } // Only pages the person already sent: one added since waits for their tap.
+      else if (was.some((p) => !had[p.id]) && was.every((p) => had[p.id] || d.jobs.some((j) => j.pages.includes(p.id)))) resume.current(was, d.jobs, had);
       else setStep({ at: 'pages' });
     })();
     return () => {
@@ -220,13 +227,13 @@ export const ScorePhotoFlow: React.FC<ScorePhotoFlowProps> = ({ songTitle, songI
   };
 
   /** A new page at the end, or in the place of another one: always with an id of its own, nothing was read from it yet. */
-  const put = (file: Blob, p: PreparedPage, replaces: string | null) => {
+  const put = (file: Blob, p: PreparedPage, cut: PageCut, replaces: string | null) => {
     const page: Page = { id: newId(), jpeg: p.jpeg, url: urlOf(p.jpeg), width: p.width, height: p.height, problems: p.look.problems };
     if (replaces) forget(replaces);
-    originals.current.set(page.id, file);
+    originals.current.set(page.id, { file, cut });
     setPages((was) => (replaces && was.some((x) => x.id === replaces) ? was.map((x) => (x.id === replaces ? page : x)) : [...was, page]));
   };
-  const crop = (file: Blob, replaces: string | null) => setStep({ at: 'crop', n: ++cropped.current, file, replaces });
+  const crop = (file: Blob, replaces: string | null, start?: PageCut) => setStep({ at: 'crop', n: ++cropped.current, file, replaces, start });
 
   const onFiles = async (files: File[]) => {
     setError(null);
@@ -238,9 +245,10 @@ export const ScorePhotoFlow: React.FC<ScorePhotoFlowProps> = ({ songTitle, songI
     for (const file of files) {
       try {
         const photo = await openPhoto(file);
-        const page = await preparePage(photo, cornersOf(photo).quad);
+        const cut = { quad: cornersOf(photo).quad, turns: 0 };
+        const page = await preparePage(photo, cut.quad);
         if (over.current) return;
-        put(file, page, null);
+        put(file, page, cut, null);
       } catch {
         bad++;
       } finally {
@@ -377,12 +385,14 @@ export const ScorePhotoFlow: React.FC<ScorePhotoFlowProps> = ({ songTitle, songI
         opening={opening}
         rights={rights}
         error={error}
+        locked={locked}
         onRights={setRights}
         onFiles={(f) => void onFiles(f)}
         onOpen={(id) => {
           // After a restart only the straightened page is left: its corners are its own.
-          const file = originals.current.get(id) ?? pages.find((p) => p.id === id)?.jpeg;
-          if (file) crop(file, id);
+          const page = pages.find((p) => p.id === id);
+          const taken = originals.current.get(id) ?? (page && { file: page.jpeg, cut: { quad: wholePicture(page.width, page.height), turns: 0 } });
+          if (taken) crop(taken.file, id, taken.cut);
         }}
         onMove={async (id, by) => {
           if (!(await mayChange())) return;
@@ -410,9 +420,11 @@ export const ScorePhotoFlow: React.FC<ScorePhotoFlowProps> = ({ songTitle, songI
       <CropStep
         key={step.n}
         file={step.file}
-        onUse={async (p) => {
+        start={step.start}
+        onKeep={() => setStep({ at: 'pages' })}
+        onUse={async (p, cut) => {
           if (!(await mayChange())) return;
-          put(step.file, p, step.replaces);
+          put(step.file, p, cut, step.replaces);
           setStep({ at: 'pages' });
         }}
         onRetake={() => retake.current?.click()}

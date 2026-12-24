@@ -244,3 +244,66 @@ it('twelve full pages are compared in the time of a tap', () => {
   expect(checkPages(pages, pages).score.places).toHaveLength(600);
   expect(performance.now() - from).toBeLessThan(1500);
 });
+
+describe('nothing the second reading saw gets lost', () => {
+  const voice = () => part([bar(Q4), bar(Q4)], { name: 'Voice' });
+  const piano = () => part([bar('E4:w'), bar('F4:w')], { name: 'Piano', clef: 'treble' });
+  it.each([
+    ['second', [page([voice()])], [page([voice(), piano()])]],
+    ['first', [page([voice(), piano()])], [page([voice()])]],
+  ])('a staff only the %s reading has is there, and every bar of it is asked about', (_, a, b) => {
+    const { score, doubts } = checkPages(a, b);
+    expect(score.parts.map((p) => p.name)).toEqual(['Voice', 'Piano']);
+    expect(score.parts[1].bars.map((x) => x.notes)).toEqual([['E4:w'], ['F4:w']]);
+    expect(doubts.filter((d) => d.part === 1).map((d) => [d.bar, d.reasons])).toEqual([[0, ['missing']], [1, ['missing']]]);
+  });
+  it('a page only the second reading took for music is asked about', () => {
+    const { score, doubts } = checkPages([page([], { isMusic: false })], [page([voice()])]);
+    expect(score.parts).toHaveLength(1);
+    expect(doubts.map((d) => d.bar)).toEqual([0, 1]);
+  });
+  it('a repeat goes with the first staff, not with another staff’s notes', () => {
+    const two = (second: string, marks: string[]) => [page([part([bar(Q4, { marks }), bar(Q4)]), part([bar(second), bar('C3:w')], { name: 'Trombone', clef: 'bass' })])];
+    const { doubts } = checkPages(two('C3:w', []), two('D3:w', ['repeat-end']));
+    const lower = doubts.find((d) => d.part === 1)!;
+    expect(lower.other!.marks).toEqual([]);
+    expect(doubts.find((d) => d.part === 0)!.reasons).toContain('signs');
+  });
+  it('a word that goes on is not a word that ends', () => {
+    const sung = (w: string) => [plain([bar('C5:h D5:h', { lyrics: [w, 'lo'] })])];
+    expect(checkPages(sung('hel-'), sung('hel')).doubts[0]?.reasons).toEqual(['words']);
+    expect(checkPages(sung('Hel-'), sung('hel-')).doubts).toEqual([]);
+  });
+});
+
+describe('chord symbols in other ways of writing', () => {
+  const read = (chords: string[]) => parseReading({ ...plain([]), parts: [{ ...part([bar(Q4)]), bars: [bar(Q4, { chords })] }] })!.parts[0].bars[0];
+  it('Do Re Mi become C D E, when the page says so', () => {
+    expect(read(['Do7@1', 'Sol7@2', 'La-7@3', 'Sib/Re@4']).chords).toEqual(['C7@1', 'G7@2', 'A-7@3', 'Bb/D@4']);
+    expect(read(['Fa#m7@1']).chords).toEqual(['F#m7@1']);
+  });
+  it('alone, "Do7" could be two chords: it is asked about', () => {
+    const b = read(['Do7@1']);
+    expect(b.chords).toEqual(['Do7@1']);
+    expect(parseChord('Do7')?.known).toBe(false);
+    expect(parseChord('Do')?.known).toBe(false);
+    expect(parseChord('Co7')?.known).toBe(true);
+    expect(parseChord('Ddim7')?.known).toBe(true);
+  });
+  it('H is B, and then B is B flat', () => {
+    expect(read(['H7@1', 'B@2', 'Bb7@3', 'Em/H@4']).chords).toEqual(['B7@1', 'Bb@2', 'Bb7@3', 'Em/B@4']);
+    expect(read(['B7@1', 'Em/B@3']).chords).toEqual(['B7@1', 'Em/B@3']);
+  });
+  it('F chords are not Fa', () => {
+    const f = ['Faug@1', 'Fadd9@2', 'Dm7@3', 'Ddim@4'];
+    expect(read(f).chords).toEqual(f);
+  });
+  it('7M is a major seventh', () => {
+    expect(chordKey('C7M')).toBe(chordKey('Cmaj7'));
+    expect(chordKey('Cm7M')).toBe(chordKey('CmMaj7'));
+    expect(chordKey('C7M')).not.toBe(chordKey('C7'));
+  });
+  it.each([['C', 'Cx'], ['Cm7', 'Cm7?'], ['C', 'C/H'], ['C7', 'C7M']])('%s and %s are not the same', (a, b) => {
+    expect(chordKey(a)).not.toBe(chordKey(b));
+  });
+});

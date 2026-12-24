@@ -236,6 +236,9 @@ describe('release order with 192–197, 177 out of this release (main, 11-22)', 
     // 315 re-creates 311's billing writer (a subscription bought again after it ended): hard.
     before('311', '315');
     expect(orderDoc).toMatch(/\*\*311 → 315\*\*, \*\*hard\*\*/);
+    // 322's guard raises without 173's app_flags.
+    before('173', '322');
+    expect(orderDoc).toMatch(/\*\*173 → 322\*\*, \*\*hard\*\*/);
     // 281 adds the member's undo of "Received" over 221's receipts (12-20 #176): its guard raises without 221.
     before('221', '281');
     expect(orderDoc).toMatch(/\*\*221 → 281\*\*, \*\*hard\*\*/);

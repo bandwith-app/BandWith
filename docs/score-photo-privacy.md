@@ -2,7 +2,7 @@
 
 **Draft. Not published, waiting for the owner's approval.** It goes into `public/legal/privacy.html`, `privacy-it.html` and `privacy-es.html` before `score_photo` is turned on, never while it is off (the policy describes the app people have). PR 799 changes the same three files: add this after it has merged.
 
-What the text says comes from the code: photos stay on the device (`src/lib/scorePhoto/draft.ts`, 48 hours), pass through the `score-photo` function without being stored, and the readings and the page count are in migration 322 (48 hours, 400 days). "Within 30 days" is Anthropic's default for its commercial API, checked on Dec 24, 2026: https://privacy.claude.com/en/articles/7996866-how-long-do-you-store-my-organization-s-data. Check it again before publishing, along with the data processing agreement of the account that will hold the key.
+What the text says comes from the code: photos stay on the device (`src/lib/scorePhoto/draft.ts`, 48 hours), pass through the `score-photo` function without being stored, and the readings and the page count are in migration 322 (48 hours, 400 days; who asked, until the hourly job after the month ends). "Within 30 days" is Anthropic's default for its commercial API, checked on Dec 24, 2026: https://privacy.claude.com/en/articles/7996866-how-long-do-you-store-my-organization-s-data. Check it again before publishing, along with the data processing agreement of the account that will hold the key.
 
 ## English
 
@@ -24,7 +24,7 @@ What the text says comes from the code: photos stay on the device (`src/lib/scor
 
 **Section 6**
 
-> **Photos of a score:** on your device until you accept or discard the score or sign out, and at most two days; if the app is closed then, they go the next time you open it. The notes read from them stay on our server for about two days. We keep a count of the pages each band has read, without photos or music, for up to 400 days. Anthropic normally deletes what it receives within 30 days, and keeps it longer only where the law or the enforcement of its usage policy requires it. The score you accept is kept like the rest of your band's data.
+> **Photos of a score:** on your device until you accept or discard the score or sign out, and at most two days; if the app is closed then, they go the next time you open it. The notes read from them stay on our server for about two days. We keep a count of the pages each band has read, without photos or music, for up to 400 days; who asked for them is kept only until the month is over, for the monthly limit. Anthropic normally deletes what it receives within 30 days, and keeps it longer only where the law or the enforcement of its usage policy requires it. The score you accept is kept like the rest of your band's data.
 
 ## Italiano
 
@@ -38,7 +38,7 @@ What the text says comes from the code: photos stay on the device (`src/lib/scor
 
 **Sezione 6**
 
-> **Foto di uno spartito:** sul tuo dispositivo finché accetti o scarti lo spartito o esci dall'account, e al massimo due giorni; se in quel momento l'app è chiusa, vengono eliminate alla prossima apertura. Le note lette restano sul nostro server per circa due giorni. Conserviamo il numero di pagine lette da ogni band, senza foto né musica, fino a 400 giorni. Di norma Anthropic elimina ciò che riceve entro 30 giorni, e lo conserva più a lungo solo se lo richiedono la legge o l'applicazione delle sue regole d'uso. Lo spartito che accetti viene conservato come gli altri dati della band.
+> **Foto di uno spartito:** sul tuo dispositivo finché accetti o scarti lo spartito o esci dall'account, e al massimo due giorni; se in quel momento l'app è chiusa, vengono eliminate alla prossima apertura. Le note lette restano sul nostro server per circa due giorni. Conserviamo il numero di pagine lette da ogni band, senza foto né musica, fino a 400 giorni; chi le ha chieste resta segnato solo fino alla fine del mese, per il limite mensile. Di norma Anthropic elimina ciò che riceve entro 30 giorni, e lo conserva più a lungo solo se lo richiedono la legge o l'applicazione delle sue regole d'uso. Lo spartito che accetti viene conservato come gli altri dati della band.
 
 ## Español
 
@@ -52,7 +52,7 @@ What the text says comes from the code: photos stay on the device (`src/lib/scor
 
 **Sección 6**
 
-> **Fotos de una partitura:** en tu dispositivo hasta que aceptes o descartes la partitura o cierres sesión, y como máximo dos días; si en ese momento la app está cerrada, se eliminan la próxima vez que la abras. Las notas leídas permanecen en nuestro servidor unos dos días. Guardamos el número de páginas leídas por cada banda, sin fotos ni música, hasta 400 días. Anthropic normalmente elimina lo que recibe en un plazo de 30 días, y lo conserva más tiempo solo cuando lo exigen la ley o la aplicación de sus normas de uso. La partitura que aceptas se guarda como el resto de los datos de tu banda.
+> **Fotos de una partitura:** en tu dispositivo hasta que aceptes o descartes la partitura o cierres sesión, y como máximo dos días; si en ese momento la app está cerrada, se eliminan la próxima vez que la abras. Las notas leídas permanecen en nuestro servidor unos dos días. Guardamos el número de páginas leídas por cada banda, sin fotos ni música, hasta 400 días; quién las pidió se guarda solo hasta que termina el mes, para el límite mensual. Anthropic normalmente elimina lo que recibe en un plazo de 30 días, y lo conserva más tiempo solo cuando lo exigen la ley o la aplicación de sus normas de uso. La partitura que aceptas se guarda como el resto de los datos de tu banda.
 
 ## Also to update before turning it on
 

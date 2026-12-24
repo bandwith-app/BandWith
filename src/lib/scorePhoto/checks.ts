@@ -51,6 +51,8 @@ export type DoubtReason =
   | 'words'
   /** Only one of the readings has this bar. */
   | 'missing'
+  /** The person put this bar in: it is empty until they fill it. */
+  | 'added'
   /** On a new page: which instrument this staff is for is a guess. */
   | 'line'
   /** One of the readings was not sure of this bar. Both can make the same mistake, and then this is all there is to go by (measured, Dec 2026). */
@@ -264,7 +266,7 @@ const wordsKey = (part: Part, i: number) => {
   if (!b.lyrics.length) return '';
   const notes = parseVoice(b.notes);
   const on = syllables(notes, b.lyrics, intoBar(part, i)).filter((_, k) => notes[k].kind === 'note');
-  return on.map((w) => (w ?? '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '')).join('|').replace(/\|+$/, '');
+  return on.map((w) => `${(w ?? '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '')}${/\p{L}-\s*$/u.test(w ?? '') ? '-' : ''}`).join('|').replace(/\|+$/, '');
 };
 
 /** Meter, key and clef that start at this bar; all of them at the first one. */
@@ -274,6 +276,9 @@ const QUIET = /^(?:double|final)$/;
 /** The signs of a bar. What holds for everybody is only asked about on the first staff. */
 const signsKey = (part: Part, i: number, first: boolean) =>
   part.bars[i].marks.filter((m) => !QUIET.test(m) && (first || !isEveryones(m))).sort().join(' ');
+
+/** This staff's own signs from one bar, everybody's from another. */
+export const marksOf = (everyones: Pick<Bar, 'marks'>, own: Pick<Bar, 'marks'>): string[] => [...everyones.marks.filter(isEveryones), ...own.marks.filter((m) => !isEveryones(m))];
 
 export interface Difference {
   reasons: DoubtReason[];
@@ -351,7 +356,11 @@ const faults = (reasons: readonly DoubtReason[]) => reasons.reduce((n, r) => n +
  * Two readings of the same page → one, plus the bars to look at. The first
  * reading is kept, unless it breaks a rule and the second doesn't.
  */
-export function checkPages(first: readonly PageReading[], second: readonly (PageReading | null)[], sizes: readonly PageSize[] = []): CheckedScore {
+export function checkPages(one: readonly PageReading[], two: readonly (PageReading | null)[], sizes: readonly PageSize[] = []): CheckedScore {
+  // A staff only the second reading saw must not get lost: on that page it goes first.
+  const staves = (p: PageReading | null | undefined) => (p?.isMusic ? p.parts.length : 0);
+  const first = one.map((p, k) => (staves(two[k]) > staves(p) ? two[k]! : p));
+  const second = one.map((p, k) => (first[k] === p ? two[k] : p));
   const doubts = new Map<string, Doubt>();
   const add = (part: number, bar: number, reasons: readonly DoubtReason[], other: Bar | null, turns: ContextField[] = []) => {
     if (!reasons.length) return;
@@ -403,7 +412,9 @@ export function checkPages(first: readonly PageReading[], second: readonly (Page
         const mine = part.bars[i];
         const theirs = twin.bars[j];
         // Where only the notes differ, the meter, key and clef stay those of the bars around it.
+        // Signs that hold for everybody are the first staff's to choose.
         const other: Bar = { ...theirs, time: mine.time, key: mine.key, clef: mine.clef };
+        if (p || !diff.includes('signs')) other.marks = marksOf(mine, theirs);
         for (const f of turns) Object.assign(other, { [f]: theirs[f] });
         const swap = faults(checkBar(twin, j)) + oddness(theirs) * 0.1 < faults(checkBar(part, i)) + oddness(mine) * 0.1;
         // Other signs change other bars too: then the first reading stays until the person chooses.

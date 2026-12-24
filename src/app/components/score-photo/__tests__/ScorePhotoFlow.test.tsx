@@ -43,9 +43,10 @@ vi.mock('@/lib/scorePhoto/draft', async (real) => ({
   ),
 }));
 vi.mock('../CropStep', () => ({
-  CropStep: ({ onUse, onRetake, onCancel }: { onUse: (p: unknown) => void; onRetake: () => void; onCancel: () => void }) => (
+  CropStep: ({ onUse, onKeep, onRetake, onCancel }: { onUse: (p: unknown) => void; onKeep: () => void; onRetake: () => void; onCancel: () => void }) => (
     <div data-scan-step="crop">
       <button onClick={() => onUse({ jpeg: new Blob(['new']), width: 100, height: 140, look: { problems: [] } })}>Use it</button>
+      <button onClick={onKeep}>Leave as it was</button>
       <button onClick={onRetake}>Again</button>
       <button onClick={onCancel}>Never mind</button>
     </div>
@@ -241,5 +242,48 @@ describe('what was paid for or checked is not lost', () => {
     expect(screen.queryByText('Stop here?')).toBeNull();
     await act(async () => done());
     await waitFor(() => expect(h.dropped).toBe(1));
+  });
+
+  it('a page looked at and left as it was is not read again', async () => {
+    h.draft = pageDraft({ results: { p1: result() } });
+    await open();
+    await press('Change the corners of page 1');
+    await press('Leave as it was');
+    await press('Read the page');
+    expect(await screen.findByText('The two readings found different notes.')).toBeInTheDocument();
+    expect(h.asked).toEqual([]);
+  });
+
+  it('opened again, a page that was being read goes on by itself', async () => {
+    h.draft = pageDraft({ jobs: [{ id: 'old', pages: ['p1', 'p2'] }], results: { p1: result() } }, ['p1', 'p2']);
+    await open();
+    await waitFor(() => expect(h.asked).toEqual([['p2']]));
+  });
+
+  it('but a page added since is not sent without a tap', async () => {
+    h.draft = pageDraft({ jobs: [{ id: 'old', pages: ['p1'] }], results: { p1: result() } }, ['p1', 'p2']);
+    await open();
+    await act(async () => void (await new Promise((r) => setTimeout(r, 50))));
+    expect(h.asked).toEqual([]);
+    expect(screen.getByRole('button', { name: 'Read 2 pages' })).toBeEnabled();
+  });
+
+  it('nothing can be put over kept pages that would not open', async () => {
+    h.draft = 'broken';
+    await open();
+    await screen.findByText('The pages you kept couldn’t be opened. Close this and try again.');
+    expect(screen.getByRole('button', { name: 'Choose photos' })).toBeDisabled();
+  });
+
+  it('tapping the reading that is already shown does nothing', async () => {
+    await open();
+    await press('Read the page');
+    const tab = (name: string) => screen.queryByRole('tab', { name }) ?? screen.getByRole('radio', { name });
+    const on = (name: string) => tab(name).getAttribute('aria-selected') ?? tab(name).getAttribute('aria-checked');
+    await screen.findByText('The two readings found different notes.');
+    await act(async () => void fireEvent.click(tab('First reading')));
+    expect(on('First reading')).toBe('true');
+    await act(async () => void fireEvent.click(tab('Second reading')));
+    expect(on('Second reading')).toBe('true');
   });
 });

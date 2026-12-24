@@ -10,6 +10,14 @@ import { problemText } from './texts';
 const LOUPE = 104;
 const LOUPE_ZOOM = 2.4;
 
+/** Where the page was cut out of its photo. */
+export interface PageCut {
+  quad: Quad;
+  /** Quarter turns to the right. */
+  turns: number;
+}
+const sameCut = (a: PageCut, b: PageCut) => a.turns % 4 === b.turns % 4 && a.quad.every((p, i) => p.x === b.quad[i].x && p.y === b.quad[i].y);
+
 /**
  * One photo: the four corners of the page, already found, moved by hand where
  * they are off. Then it is straightened and looked at: too dark, blurred, cut
@@ -17,10 +25,14 @@ const LOUPE_ZOOM = 2.4;
  */
 export const CropStep: React.FC<{
   file: Blob;
-  onUse: (page: PreparedPage) => void;
+  /** The corners and turns it was used with, when this page is already in the score. */
+  start?: PageCut;
+  onUse: (page: PreparedPage, cut: PageCut) => void;
+  /** Looked at and left as it was. */
+  onKeep: () => void;
   onRetake: () => void;
   onCancel: () => void;
-}> = ({ file, onUse, onRetake, onCancel }) => {
+}> = ({ file, start, onUse, onKeep, onRetake, onCancel }) => {
   const t = useT();
   const [photo, setPhoto] = React.useState<OpenPhoto | null>(null);
   const [quad, setQuad] = React.useState<Quad | null>(null);
@@ -31,8 +43,12 @@ export const CropStep: React.FC<{
   /** Straightened, but something is wrong with it: said before it is used. */
   const [weak, setWeak] = React.useState<PreparedPage | null>(null);
 
-  const show = React.useCallback(async (p: OpenPhoto, live: () => boolean) => {
-    const corners = cornersOf(p);
+  const [turns, setTurns] = React.useState(start?.turns ?? 0);
+  // Read once: the page can't change while its corners are open.
+  const [began] = React.useState(start);
+
+  const show = React.useCallback(async (p: OpenPhoto, live: () => boolean, quad?: Quad) => {
+    const corners = quad ? { quad, found: true } : cornersOf(p);
     const jpeg = await toJpeg(p, 0.8);
     if (!live()) return;
     setPhoto(p);
@@ -46,33 +62,40 @@ export const CropStep: React.FC<{
   React.useEffect(() => {
     let live = true;
     openPhoto(file)
-      .then((p) => show(p, () => live))
+      .then((p) => {
+        let turned = p;
+        for (let i = 0; i < (began?.turns ?? 0) % 4; i++) turned = turnPhoto(turned);
+        return show(turned, () => live, began?.quad);
+      })
       .catch(() => live && setUnreadable(true));
     return () => {
       live = false;
     };
-  }, [file, show]);
+  }, [file, show, began]);
 
   const turn = async () => {
     if (!photo) return;
     setBusy(true);
     try {
       await show(turnPhoto(photo), () => true);
+      setTurns((n) => n + 1);
     } finally {
       setBusy(false);
     }
   };
 
   const use = async () => {
-    if (weak) return onUse(weak);
     if (!photo || !quad) return;
+    const cut = { quad, turns: turns % 4 };
+    if (began && sameCut(began, cut)) return onKeep();
+    if (weak) return onUse(weak, cut);
     setBusy(true);
     // The button's spinner shows before the pixels keep the phone busy.
     await new Promise((r) => setTimeout(r, 30));
     try {
       const page = await preparePage(photo, quad);
       if (page.look.problems.length) setWeak(page);
-      else onUse(page);
+      else onUse(page, cut);
     } catch {
       setUnreadable(true);
     } finally {

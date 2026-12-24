@@ -145,7 +145,7 @@ export const READING_SCHEMA = {
 } as const;
 
 const FORMAT = `Notes are short texts, in the order they are played:
-- pitch as WRITTEN on the page (never transposed for the instrument): letter, sharp or flat, octave. Middle C is C4. "Bb4", "F#5", "C5".
+- pitch as WRITTEN on the page (never transposed for the instrument): letter, sharp or flat, octave. Middle C is C4. "Bb4", "F#5", "C5". Under a treble clef with a small 8 below it, write the octave that sounds: the third space is C4.
 - The pitch already includes the key signature and any accidental earlier in the same bar. With one sharp in the key, a plain note on the top line is "F#5".
 - Add "!" right after the octave ONLY when a sharp, flat or natural sign is printed right in front of that very note: "F#5!", "F5!".
 - ":" and the length: w whole, h half, q quarter, e eighth, s sixteenth, t thirty-second, x sixty-fourth. Add "." for a dot, ".." for two.
@@ -156,7 +156,7 @@ const FORMAT = `Notes are short texts, in the order they are played:
 - "g:D5" is a grace note.
 Two voices on one staff (stems up and stems down at the same time): upper voice in "notes", lower in "voice2".
 
-Chord symbols: "Bb7@1" is Bb7 on beat 1, "Gm7@3" on beat 3, "D7@2.5" on the "and" of 2. Beats are counted in the lower number of the meter: in 6/8 the second half of the bar starts on beat 4. Copy the symbol as printed, with b and #. Only symbols that are printed.
+Chord symbols: "Bb7@1" is Bb7 on beat 1, "Gm7@3" on beat 3, "D7@2.5" on the "and" of 2. Beats are counted in the lower number of the meter: in 6/8 the second half of the bar starts on beat 4. Copy the symbol as printed, with b and #; write a small circle as "dim" ("Cdim7"). Only symbols that are printed.
 Lyrics: one text per note of the upper voice (rests don't count), "hel-" when the word goes on, "" for a note without a syllable, also for a note tied from the one before. Leave the list empty when the bar has no words.
 Marks, only on the bar where they are printed: "time:3/4", "key:-2" (two flats), "clef:bass", "tempo:q=96" (the printed note and its number; "q." is a dotted quarter), "rehearsal:A", "repeat-start", "repeat-end", "ending:1" or "ending:1,2", "segno", "coda", "to-coda", "fine", "dc", "ds", "dc-coda", "ds-coda", "dc-fine", "ds-fine", "double", "final", "fermata:2" (a hold sign over the second note or rest of the upper voice).
 "sure": false when something in the bar was blurred, hidden, crowded or could be read in two ways.`;
@@ -232,11 +232,30 @@ const plainMarks = (v: unknown) =>
       })
     : v;
 
-function cleanBar(v: unknown): BarReading {
+const LETTER: Record<string, string> = { do: 'C', re: 'D', mi: 'E', fa: 'F', sol: 'G', la: 'A', si: 'B' };
+// "Faug", "Fadd9" and "Falt" are F.
+const DO_RE_MI = '(D[oó]|R[eé]|Mi|F[aá](?!ug|dd|lt)|Sol|L[aá]|Si)';
+const letter = (name: string) => LETTER[name.toLowerCase().normalize('NFD').replace(/[^a-z]/g, '')];
+/**
+ * Chord symbols of one page → C D E F G A B. A book may write Do Re Mi, or H
+ * for B and B for B flat. "Do" and "Do7" alone could also be D diminished:
+ * they are only taken for C when the page writes other chords that way.
+ */
+export function inLetters(symbols: readonly string[]): string[] {
+  const named = new RegExp(`^${DO_RE_MI}`);
+  const bass = new RegExp(`/${DO_RE_MI}(?=[#b]?(?:@|$))`);
+  const clear = (s: string) => (named.test(s) && !/^Do7?(?:[@/]|$)/.test(s)) || bass.test(s);
+  if (symbols.some(clear)) return symbols.map((s) => s.replace(named, letter).replace(bass, (_, n: string) => `/${letter(n)}`));
+  if (symbols.some((s) => /^H|\/H(?:@|$)/.test(s)))
+    return symbols.map((s) => s.replace(/^B(?!b)/, 'Bb').replace(/\/B(?=@|$)/, '/Bb').replace(/^H/, 'B').replace(/\/H(?=@|$)/, '/B'));
+  return [...symbols];
+}
+
+function cleanBar(v: unknown, letters: ReadonlyMap<string, string>): BarReading {
   const o = isObj(v) ? v : {};
   const notes = kept(plain(o.notes), NOTE_RE, MAX_TOKENS_PER_BAR);
   const voice2 = kept(plain(o.voice2), NOTE_RE, MAX_TOKENS_PER_BAR);
-  const chords = kept(plain(o.chords), CHORD_RE, 16);
+  const chords = kept(Array.isArray(o.chords) ? (plain(o.chords) as unknown[]).map((c) => (typeof c === 'string' ? (letters.get(c) ?? c) : c)) : o.chords, CHORD_RE, 16);
   const marks = kept(plainMarks(o.marks), MARK_RE, 16);
   const lyrics = Array.isArray(o.lyrics) ? o.lyrics.slice(0, MAX_TOKENS_PER_BAR).map((x) => line(x, 40) ?? '') : [];
   return {
@@ -253,6 +272,10 @@ function cleanBar(v: unknown): BarReading {
 export function parseReading(v: unknown): PageReading | null {
   if (!isObj(v) || typeof v.isMusic !== 'boolean' || !Array.isArray(v.parts)) return null;
   const parts: PartReading[] = [];
+  const bars = v.parts.slice(0, MAX_PARTS).flatMap((p) => (isObj(p) && Array.isArray(p.bars) ? p.bars.slice(0, MAX_BARS) : []));
+  const symbols = bars.flatMap((b) => (isObj(b) && Array.isArray(b.chords) ? (plain(b.chords) as unknown[]).filter((c): c is string => typeof c === 'string') : []));
+  const written = inLetters(symbols);
+  const letters = new Map(symbols.map((s, i) => [s, written[i]]));
   for (const p of v.parts.slice(0, MAX_PARTS)) {
     if (!isObj(p) || !Array.isArray(p.bars)) return null;
     const clef = (CLEFS as readonly string[]).includes(String(p.clef)) ? String(p.clef) : 'treble';
@@ -263,7 +286,7 @@ export function parseReading(v: unknown): PageReading | null {
       key: int(p.key, -7, 7) ?? 0,
       time,
       tempo: tempoText(p.tempo),
-      bars: p.bars.slice(0, MAX_BARS).map(cleanBar),
+      bars: p.bars.slice(0, MAX_BARS).map((b) => cleanBar(b, letters)),
     });
   }
   const systems: SystemBox[] = [];

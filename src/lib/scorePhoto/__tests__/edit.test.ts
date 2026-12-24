@@ -182,3 +182,68 @@ describe('what reaches further than one bar', () => {
     expect(edit.checkReducer(fresh, { type: 'line', part: 2, bar: 1, to: 0 }).score.parts).toHaveLength(2);
   });
 });
+
+describe('a tie joins one sound', () => {
+  const start = (bars: Parameters<typeof plain>[0], more = {}) => edit.startCheck(checkPages([plain(bars, more)], [plain(bars, more)]));
+  const notes = (s: edit.CheckState) => s.score.parts[0].bars.map((b) => b.notes.join(' '));
+  const go = (s: edit.CheckState, i: number, how: (b: Bar) => Bar) => edit.checkReducer(s, { type: 'edit', part: 0, bar: i, to: how(s.score.parts[0].bars[i]) });
+
+  it('a sharp goes over the bar line with the tie, as far as it lasts', () => {
+    const s = start([bar('E5:h F5:h~'), bar('F5:w~'), bar('F5:h G5:h')]);
+    expect(notes(go(s, 0, (b) => edit.setAccidental(b, at(1), 1)))).toEqual(['E5:h F#5!:h~', 'F#5:w~', 'F#5:h G5:h']);
+  });
+  it('a moved note takes the one it is tied to along', () => {
+    const s = start([bar('E5:h F5:h~'), bar('F5:h G5:h')]);
+    const next = go(s, 0, (b) => edit.movePitch(b, at(1), 1));
+    expect(notes(next)).toEqual(['E5:h G5:h~', 'G5:h G5:h']);
+    expect(next.items).toEqual([]);
+    expect(edit.checkReducer(next, { type: 'undo' }).score).toBe(s.score);
+    expect(edit.movePitch(one('F5:h~ F5:h'), at(0), 1).notes).toEqual(['G5:h~', 'G5:h']);
+  });
+  it('after the tied note the bar goes on as it was printed', () => {
+    const s = start([bar('E5:h F5:h~'), bar('F5:h F5:h')]);
+    const next = go(s, 0, (b) => edit.setAccidental(b, at(1), 1));
+    expect(notes(next)[1]).toBe('F#5:h F5:h');
+    expect(next.items).toEqual([]);
+  });
+  it('moving the second note away ends a tie inside the bar', () => {
+    expect(edit.movePitch(one('F5:h~ F5:h'), at(1), 1).notes).toEqual(['F5:h', 'G5:h']);
+    expect(edit.toggleRest(one('F5:h~ F5:h'), at(1)).notes).toEqual(['F5:h', 'r:h']);
+  });
+  it('and over the bar line the bar before is asked about', () => {
+    const s = start([bar('E5:h F5:h~'), bar('F5:h G5:h')]);
+    expect(s.items).toEqual([]);
+    const next = go(s, 1, (b) => edit.movePitch(b, at(0), 1));
+    expect(next.items.map((i) => [i.bar, i.reasons])).toEqual([[0, ['tie']]]);
+  });
+});
+
+describe('signs that are everybody’s', () => {
+  it('another staff’s other reading leaves them alone', () => {
+    const two = (low: string, marks: string[]) => [page([part([bar(Q4, { marks })]), part([bar(low)], { name: 'Trombone', clef: 'bass' })])];
+    const s = edit.startCheck(checkPages(two('C3:w', ['repeat-end']), two('D3:w', [])));
+    const marks = (x: edit.CheckState) => x.score.parts.map((p) => p.bars[0].marks);
+    const low = edit.checkReducer(s, { type: 'other', part: 1, bar: 0 });
+    expect(low.score.parts[1].bars[0].notes).toEqual(['D3:w']);
+    expect(marks(low)).toEqual([['repeat-end'], ['repeat-end']]);
+    // Chosen on the first staff, where they are asked about, they change for all.
+    expect(marks(edit.checkReducer(s, { type: 'other', part: 0, bar: 0 }))).toEqual([[], []]);
+  });
+});
+
+describe('a bar put in by hand', () => {
+  it('can come before the first, and says it is empty', () => {
+    const pages = [plain([bar('C5:q'), bar(Q4)])];
+    const next = edit.checkReducer(edit.startCheck(checkPages(pages, pages)), { type: 'add-bar', after: -1 });
+    expect(next.score.parts[0].bars.map((b) => b.notes[0] ?? 'R')).toEqual(['R', 'C5:q', 'C5:q']);
+    expect(next.items.find((i) => i.bar === 0)?.reasons).toEqual(['added']);
+    expect(next.score.pages).toHaveLength(3);
+  });
+});
+
+it('a chord typed as Do Re Mi', () => {
+  const b = one(Q4);
+  expect(edit.setChord(b, 0, 'sol7')?.chords[0]).toMatch(/^G7@/);
+  expect(edit.setChord(b, 0, 'fadd9')?.chords[0]).toMatch(/^Fadd9@/);
+  expect(edit.setChord(b, 0, 'Do7')).toBeNull();
+});

@@ -121,7 +121,7 @@ export const CheckStep: React.FC<{
           <SegmentedTabs
             label={t('The two readings')}
             value={item.swapped ? 'b' : 'a'}
-            onChange={() => dispatch({ type: 'other', part, bar })}
+            onChange={(to) => to !== (item.swapped ? 'b' : 'a') && dispatch({ type: 'other', part, bar })}
             tabs={[
               { value: 'a', label: t('First reading') },
               { value: 'b', label: t('Second reading') },
@@ -293,6 +293,11 @@ export const EditStep: React.FC<{
           <PillButton size="sm" variant="outline" fullWidth={false} onClick={() => setSheet('words')}>
             {t('Words')}
           </PillButton>
+          {bar === 0 && (
+            <PillButton size="sm" variant="outline" fullWidth={false} onClick={() => dispatch({ type: 'add-bar', after: -1 })}>
+              {t('Add a bar before')}
+            </PillButton>
+          )}
           <PillButton size="sm" variant="outline" fullWidth={false} onClick={() => dispatch({ type: 'add-bar', after: bar })}>
             {t('Add a bar after')}
           </PillButton>

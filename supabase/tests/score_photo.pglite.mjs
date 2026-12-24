@@ -94,6 +94,27 @@ const retry = await claim(BEN, dead);
 ok(!!retry.try && retry.left === left, 'and its page is given back when it is tried again');
 ok((await save(lost.try, { n: 1 }, { n: 1 })) === false, 'the dead reader cannot write any more');
 
+// A reader that died and nobody tries again: the page is given back all the same.
+await save(retry.try, { n: 1 }, { n: 1 });
+const before = (await status(ANNA, job)).left;
+const gone = (await start(BEN, BAND)).job;
+await claim(BEN, gone);
+await db.query(`UPDATE public.score_photo_pages SET started_at = now() - interval '8 minutes' WHERE job_id = $1`, [gone]).catch(() => {});
+await call('public.bw_score_photo_purge()');
+ok((await status(ANNA, job)).left === before, 'a page nobody came back for is given back by the hourly job');
+await claim(BEN, gone);
+await db.query(`UPDATE public.score_photo_pages SET started_at = now() - interval '8 minutes' WHERE job_id = $1`, [gone]).catch(() => {});
+await call('public.bw_score_photo_close($1, $2)', [BEN, gone]);
+ok((await status(ANNA, job)).left === before, 'and also when the part is thrown away first');
+
+// One person in many bands can't use up everybody's readings.
+await db.query(`UPDATE public.score_photo_settings SET tries_user_month = 10`).catch(() => {});
+await db.query(`INSERT INTO public.score_photo_tries (id, band_id, user_id) SELECT gen_random_uuid(), $1, $2 FROM generate_series(1, 10)`, [OTHER, ANNA]).catch(() => {});
+ok((await start(ANNA, BAND)).error === 'allowance', 'tries in another band count for the same person');
+ok(!!(await start(BEN, BAND)).job, 'not for the others');
+await db.query(`UPDATE public.score_photo_settings SET tries_user_month = 60`).catch(() => {});
+await db.query(`DELETE FROM public.score_photo_tries WHERE band_id = $1 AND user_id = $2`, [OTHER, ANNA]).catch(() => {});
+
 // The limits.
 await db.query(`UPDATE public.score_photo_settings SET pages_band_month = 5`).catch(() => {});
 ok((await start(ANNA, BAND, 3)).error === 'allowance', 'more pages than the band has left: said before anything is sent');
@@ -104,11 +125,13 @@ await db.query(`UPDATE public.score_photo_settings SET pages_band_month = 20, tr
 ok((await start(OUT, OTHER)).error === 'allowance', "everybody's cap counts failed tries too, and stops other bands");
 await db.query(`UPDATE public.score_photo_settings SET tries_total_month = 500`).catch(() => {});
 await db.query(`UPDATE public.score_photo_tries SET at = now() - interval '40 days'`).catch(() => {});
-ok((await call('public.bw_score_photo_left($1)', [BAND])) === 20, 'a new month starts full');
+ok((await call('public.bw_score_photo_left($1, $2)', [BAND, ANNA])) === 20, 'a new month starts full');
+await call('public.bw_score_photo_purge()');
+ok(Number((await db.query(`SELECT count(*) AS n FROM public.score_photo_tries WHERE user_id IS NOT NULL`)).rows[0].n) === 0, 'and who asked last month is forgotten');
 
 // Failed tries are free for a band, but three times its pages at most.
 await db.query(`INSERT INTO public.score_photo_tries (id, band_id, counts) SELECT gen_random_uuid(), $1, false FROM generate_series(1, 59)`, [BAND]).catch(() => {});
-ok((await call('public.bw_score_photo_left($1)', [BAND])) === 1, 'after 59 failed tries one is left');
+ok((await call('public.bw_score_photo_left($1, $2)', [BAND, ANNA])) === 1, 'after 59 failed tries one is left');
 await db.query(`INSERT INTO public.score_photo_tries (id, band_id, counts) VALUES (gen_random_uuid(), $1, false)`, [BAND]).catch(() => {});
 ok((await start(ANNA, BAND)).error === 'allowance', 'and after 60 none, for this band');
 ok(!!(await start(OUT, OTHER)).job, 'another band still can');
@@ -144,7 +167,7 @@ for (const role of ['anon', 'authenticated']) {
   }
   const open = (await db.query(`SELECT p.proname FROM pg_proc p WHERE p.proname LIKE 'bw_score_photo%' AND has_function_privilege($1, p.oid, 'EXECUTE')`, [role])).rows;
   const all = (await db.query(`SELECT count(*) AS n FROM pg_proc WHERE proname LIKE 'bw_score_photo%'`)).rows[0].n;
-  ok(open.length === 0 && Number(all) === 10, `${role} cannot call any of the ten functions`);
+  ok(open.length === 0 && Number(all) === 11, `${role} cannot call any of the eleven functions`);
 }
 
 console.log(fails ? `\n${fails} FAILED` : '\nall ok');
