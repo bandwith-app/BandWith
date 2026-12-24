@@ -60,7 +60,7 @@ vi.mock('@/lib/services/eventStage', () => ({
 }));
 
 import { replayDelete, replayKeptAction, refusedAction, setGigOffTeller, actionKey, CHANGED_SINCE } from '../keptActionReplay';
-import { dropAction, sendOrKeep, takeBack, undoGigOff, waitingAction, openedForOff } from '../keptActions';
+import { dropAction, sendOrKeep, takeBack, undoGigOff, undoSettled, waitingAction, openedForOff } from '../keptActions';
 import { enqueueMutation, getPendingMutations, setOfflineQueueUser, processSyncQueue } from '../syncQueue';
 import { reportNetworkStatus } from '../networkState';
 import { EMPTY_STAGE } from '@/lib/stagePlot';
@@ -242,6 +242,10 @@ describe('a send with no answer yet', () => {
     await sendOrKeep('cancel_gig', cancel, async () => { throw lost; });
     srv.readError = lost;
     expect(await undoGigOff('cancel_gig', 'g1')).toBeNull();
+    // Then it answers: the Undo is finished by itself.
+    const later = undoSettled('cancel_gig', 'g1', 5);
+    setTimeout(() => { srv.readError = null; }, 20);
+    expect(await later).toBe('back');
   });
   it('answered late: what waited is done, and what goes with it is asked once', async () => {
     const late = vi.fn();

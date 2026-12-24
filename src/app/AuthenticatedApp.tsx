@@ -160,7 +160,7 @@ import { isNoAnswer } from "@/lib/offline/networkErrors";
 import { subscribeNetworkStatus } from "@/lib/offline/networkState";
 import { isAnswerSending, enqueueMutation, eventChangeWaiting, OFFLINE_SAVE_FAILED, rereadSyncQueue, waitingFees, waitingGigs, type QueuedRsvp } from "@/lib/offline/syncQueue";
 import { requestSync } from "@/lib/offline/syncNow";
-import { openedForOff, sendOrKeep, undoGigOff, waitingAction } from "@/lib/offline/keptActions";
+import { openedForOff, sendOrKeep, undoGigOff, undoSettled, waitingAction } from "@/lib/offline/keptActions";
 import { setGigOffTeller } from "@/lib/offline/keptActionReplay";
 import { madeOnWaiting } from "@/lib/services/eventFees";
 import { editedAs, isCancelledNow } from "@/lib/services/cancelledMeanwhile";
@@ -4475,13 +4475,17 @@ export default function AuthenticatedApp() {
               label: t('Undo'),
               onClick: async () => {
                 const undone = await undoGigOff('delete_event', deletedId);
-                if (undone === 'off') void fireTellAfterDelete(deletedId);
-                setSaveToast(
-                  undone === 'back' ? { message: t('Not deleted. It’s back in your calendar.'), type: 'success' }
-                  : undone === 'off' ? { message: t('Too late: it was already deleted.'), type: 'error' }
-                  : { message: t('No answer from the server: it may be deleted already. Check your calendar when you’re back online.'), type: 'info', duration: 8000 },
-                );
-                refetchEvents();
+                const say = (now: typeof undone) => {
+                  if (now === 'off') void fireTellAfterDelete(deletedId);
+                  setSaveToast(
+                    now === 'back' ? { message: t('Not deleted. It’s back in your calendar.'), type: 'success' }
+                    : now === 'off' ? { message: t('Too late: it was already deleted.'), type: 'error' }
+                    : { message: t('No answer yet: it may be deleted already. It’s checked again as soon as the server answers.'), type: 'info', duration: 8000 },
+                  );
+                  refetchEvents();
+                };
+                say(undone);
+                if (!undone) void undoSettled('delete_event', deletedId).then((now) => now && say(now));
               },
             },
           });
@@ -4555,14 +4559,15 @@ export default function AuthenticatedApp() {
     // Cancelled with no signal and not sent yet: nobody was told, it is simply not cancelled.
     if (await waitingAction('cancel_gig', { eventId })) {
       const undone = await undoGigOff('cancel_gig', eventId);
-      if (undone === 'back') {
+      const neverOff = () => {
         showGigAs(eventId, false);
         setSaveToast({ message: t('Gig back on. Nobody was told it was off.'), type: 'success' });
-        return;
-      }
+      };
+      if (undone === 'back') return neverOff();
       if (!undone) {
         refetchEvents();
-        setSaveToast({ message: t('No answer from the server: it may be cancelled already. Check the gig when you’re back online.'), type: 'info', duration: 8000 });
+        setSaveToast({ message: t('No answer yet: the gig may be off already. It’s put back as soon as the server answers.'), type: 'info', duration: 8000 });
+        void undoSettled('cancel_gig', eventId).then((now) => (now === 'back' ? neverOff() : now && handleGigRestore(eventId, ctx)));
         return;
       }
       // It had gone off already: put back on as any other, and whoever was told hears it.

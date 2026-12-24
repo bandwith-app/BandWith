@@ -1,7 +1,7 @@
 /** Sent now, or kept on this device until the signal is back: what keptActionReplay.ts sends. */
 import { CHECKED_COLUMNS, type EventRow } from '@/lib/eventRowChange';
 import { refusedId, removeRefusedLiveOp, type RefusedLiveOp } from '@/lib/liveOutbox';
-import { deviceAccount } from '@/lib/deviceAccount';
+import { deviceAccount, sameAccount } from '@/lib/deviceAccount';
 import { isNoAnswer, isOfflineError } from './networkErrors';
 import { getIsNetworkOnline } from './networkState';
 import { beforeCutoff, SEND_CUTOFF_MS } from './cutoff';
@@ -71,6 +71,20 @@ export async function undoGigOff(type: 'cancel_gig' | 'delete_event', eventId: s
   if (was === null) takenBackLate.add(actionKey(type, { eventId })!);
   const now = was && (await gigStanding(eventId));
   return now ? (now === 'on' || (type === 'delete_event' && now === 'cancelled') ? 'back' : 'off') : null;
+}
+
+/** After an Undo with no answer: asks until the server says where the gig stands. Null: called off again here, signed out, or half an hour gone. */
+export async function undoSettled(type: 'cancel_gig' | 'delete_event', eventId: string, everyMs = 5000): Promise<'back' | 'off' | null> {
+  const same = sameAccount();
+  const key = actionKey(type, { eventId });
+  for (const until = Date.now() + 30 * 60_000; Date.now() < until; ) {
+    const settled = await sendsSettled(key, 60_000);
+    if (!same() || (await waitingAction(type, { eventId }))) return null;
+    const now = settled ? await gigStanding(eventId) : null;
+    if (now) return now === 'on' || (type === 'delete_event' && now === 'cancelled') ? 'back' : 'off';
+    await new Promise((r) => setTimeout(r, everyMs));
+  }
+  return null;
 }
 
 export type Sent<R> = { sent: R } | { kept: true };
