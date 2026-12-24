@@ -311,7 +311,7 @@ export function offBy(bar: Bar): number {
 export interface CheckItem extends Doubt {
   /** The person looked at it and said it is right (now). */
   done: boolean;
-  /** The ties into the next bar before a change cut some off (joinedAfter): the question ends when they all are there again. */
+  /** The ties into the next bar before a change cut some off (joinedAfter): the question ends when they all are there again, or are said to be right. */
   owed?: number[];
 }
 
@@ -437,21 +437,23 @@ function recheck(was: CheckState['score'], { score, items }: Now, from: number, 
 function askWithTies(items: CheckItem[], part: number, bar: number, was: { part: Part; bar: number }, is: Part, rules: (part: Part, i: number) => DoubtReason[], here = false): CheckItem[] {
   const [before, after] = [joinedAfter(was.part, was.bar), joinedAfter(is, bar)];
   const [old, now] = [was.part.bars[was.bar], is.bars[bar]];
-  // With other notes in the bar itself (they went along with a tie) only the number says something.
+  // With other notes in the bar itself (they went along with a tie) only the number says something:
+  // enough to ask, never to end a question.
   const same = VOICES.every((v) => old[v].join(' ') === now[v].join(' '));
   const all = (list: readonly number[]) => (same ? list.every((p) => after.includes(p)) : list.length <= after.length);
   const cut = !all(before);
   const owed = items.find((x) => x.part === part && x.bar === bar)?.owed;
+  const mended = same && !!owed && all(owed);
   const but = (list: DoubtReason[]) => list.filter((r) => r !== 'tie');
   let then = rules(was.part, was.bar);
   let next = rules(is, bar);
   if (cut) [then, next] = [but(then), [...but(next), 'tie']];
-  else if (owed && all(owed)) then = [...but(then), 'tie'];
+  else if (mended) then = [...but(then), 'tie'];
   // Asked already, and still not mended: that question stays as it is, answered or not.
   else if (owed) [then, next] = [but(then), but(next)];
   const out = askAbout(items, part, bar, then, next, here && !cut);
-  if (!cut && !(owed && all(owed))) return out;
-  const owes = cut ? (same ? [...new Set([...(owed ?? []), ...before])] : before) : undefined;
+  if (!cut && !mended) return out;
+  const owes = cut ? [...new Set([...(owed ?? []), ...before])] : undefined;
   return out.map((x) => (x.part === part && x.bar === bar ? { ...x, owed: owes } : x));
 }
 
@@ -603,7 +605,7 @@ export function checkReducer(s: CheckState, a: CheckAction): CheckState {
   switch (a.type) {
     case 'right': {
       if (!s.items.some((i) => i.part === a.part && i.bar === a.bar && !i.done)) return s;
-      return step(s.score, s.items.map((i) => (i.part === a.part && i.bar === a.bar ? { ...i, done: true } : i)));
+      return step(s.score, s.items.map((i) => (i.part === a.part && i.bar === a.bar ? { ...i, done: true, owed: undefined } : i)));
     }
     case 'edit': {
       const old = s.score.parts[a.part]?.bars[a.bar];

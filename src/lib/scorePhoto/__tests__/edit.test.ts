@@ -307,6 +307,29 @@ describe('a tie joins one sound', () => {
     const up = go(go(start([bar('C5+E5:w~'), bar('C5:w')]), 1, (b) => edit.movePitch(b, at(0), 1)), 1, (b) => edit.movePitch(b, at(0), 1));
     expect(asked(up)).toEqual([[0, ['tie']]]);
   });
+  it('another tie instead of the lost one does not end the question, also when the bar with the tie changes', () => {
+    const asks = (s: edit.CheckState) => s.items.find((i) => i.bar === 1)?.reasons;
+    const up = (b: Bar) => edit.movePitch(b, at(0), 1);
+    const down = (b: Bar) => edit.movePitch(b, at(0), -1);
+    let s = go(go(start([bar('r:w'), bar('C5+E5:w~'), bar('E5:w')]), 2, down), 2, down);
+    expect(asks(s)).toContain('tie');
+    s = edit.checkReducer(s, { type: 'context', part: 0, bar: 1, to: { key: -2 } });
+    expect(notes(s)).toEqual(['r:w', 'C5+Eb5:w~', 'C5:w']);
+    expect(asks(s)).toContain('tie');
+    // The bar before takes the chord along.
+    expect(asks(go(go(go(start([bar('C5:w~'), bar('C5+E5:w~'), bar('E5:w')]), 2, down), 2, down), 0, up))).toContain('tie');
+    // A second tie lost does not make the first one forgotten.
+    const g = (b: Bar) => edit.movePitch(b, { ...at(0), pitch: 3 }, 1);
+    expect(asks(go(go(go(start([bar('C5:w~'), bar('C5+E5+G5:w~'), bar('C5+D#5!+E5+G5:w')]), 2, g), 0, up), 0, down))).toContain('tie');
+  });
+  it('a cut said to be right is not part of the next question', () => {
+    const [low, top] = [{ ...at(0), pitch: 0 }, { ...at(0), pitch: 1 }];
+    let s = go(start([bar('C5+E5:w~'), bar('C5+E5:w')]), 1, (b) => edit.movePitch(b, top, 1));
+    s = edit.checkReducer(s, { type: 'right', part: 0, bar: 0 });
+    s = go(s, 1, (b) => edit.movePitch(b, low, -1));
+    expect(s.items[0].done).toBe(false);
+    expect(go(s, 1, (b) => edit.movePitch(b, low, 1)).items).toEqual([]);
+  });
   it('both voices tied on the same note: one of the two cut off is asked about', () => {
     const next = go(start([bar('C5:w~', { voice2: ['C5:w~'] }), bar('C5:w', { voice2: ['C5:w'] })]), 1, (b) => edit.movePitch(b, at(0), 1));
     expect(next.items.map((i) => [i.bar, i.reasons])).toContainEqual([0, ['tie']]);
