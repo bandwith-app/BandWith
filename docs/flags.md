@@ -172,7 +172,7 @@ Digital scores with a part per player (migration 320), in the same flag system a
 
 On:
 
-- **Song page**: an admin adds a MusicXML file (`.musicxml`, `.mxl`), checks who plays what and shares the parts. Each player opens the song on their own part; any other part and the full score are one tap away. Members given a part get one notice, in their language, which opens the song.
+- **Song page**: an admin adds a MusicXML file (`.musicxml`, `.mxl`; the page says which apps export it, and what to do with only a PDF or paper), checks who plays what and shares the parts. Each player opens the song on their own part; any other part and the full score are one tap away. Members given a part get one notice, in their language, which opens the song.
 - **Live, Practice and the floor wedge**: the Score view is the player's part, the bar being played lights, a long press moves the band, and whoever leads has "Take everyone to…" (a letter or a bar number). A song with no chart and no lyrics follows the bars of its score, on every phone of the band. A score whose bars are not the song's chart stays still.
 - **Offline**: the parts come down with the live pack; the pack is partial until they are all there.
 

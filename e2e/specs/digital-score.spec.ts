@@ -36,11 +36,24 @@ test.describe('Digital scores: the song page', () => {
     await openWithScores(app);
     await openRepertoire(app);
     await openSong(app, 'Superstition');
-    await songPage(app).getByRole('button', { name: app.t('Add a digital score') }).click();
+    const add = songPage(app).getByRole('button', { name: app.t('Add a digital score') });
+    await add.scrollIntoViewIfNeeded();
+    await caseShot(app, info.project.name, 'score-song-file');
+    await add.click();
     const sheet = app.page.getByRole('dialog').filter({ has: app.page.getByTestId('score-parts') });
     await expect(sheet).toBeVisible();
     await app.settle();
     await caseShot(app, info.project.name, 'score-add');
+    await app.check('add a digital score');
+    // Only a PDF: to where the song takes it.
+    await sheet.getByRole('button', { name: app.t('Add a PDF') }).click();
+    await expect(sheet).toBeHidden();
+    await expect(app.page.getByText(app.t('PDF or photo · max 20 MB'))).toBeInViewport();
+    await app.page.keyboard.press('Escape');
+    await songPage(app).getByRole('button', { name: app.t('Add a digital score') }).click();
+    // A notation app's own file: what to do instead.
+    await sheet.getByTestId('score-file').setInputFiles({ name: 'tune.mscz', mimeType: 'application/octet-stream', buffer: Buffer.from('PK\u0003\u0004 not a score') });
+    await expect(sheet.getByRole('alert')).toContainText('MusicXML');
     await sheet.getByTestId('score-file').setInputFiles(SCORE_FILE);
     await expect(sheet.getByText(app.t('{n} parts found', { n: 6 }))).toBeVisible();
     // Filled in from each member's instrument; nobody plays the trumpet.

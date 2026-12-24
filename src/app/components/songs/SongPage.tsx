@@ -715,9 +715,12 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
               </PillButton>
             )}
             {isAdmin && scoresOn && !digital && (
-              <PillButton size="md" variant="outline" fullWidth={false} className="self-start" icon={<FileMusic className="w-4 h-4" />} onClick={() => setPartsOpen(true)}>
-                {t('Add a digital score')}
-              </PillButton>
+              <div className="flex flex-col gap-2">
+                <PillButton size="md" variant="outline" fullWidth={false} className="self-start" icon={<FileMusic className="w-4 h-4" />} onClick={() => setPartsOpen(true)}>
+                  {t('Add a digital score')}
+                </PillButton>
+                <p className="bw-body-sm text-muted-foreground">{t('A MusicXML file, exported from MuseScore, Sibelius, Finale, or Dorico. For a PDF, use “Add a file”.')}</p>
+              </div>
             )}
           </section>
         )}
@@ -757,7 +760,10 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
       <OptionsSheet open={optionsOpen} onClose={() => setOptionsOpen(false)} title={current.title} actions={actions} zIndex={110} />
       {copyTo.sheet}
       {isAdmin && (scoresOn || digital) && (
-        <ScorePartsSheet open={partsOpen} onClose={() => setPartsOpen(false)} song={current} score={digital} onSongChanged={saved} onAdded={() => pickView('score')} />
+        <ScorePartsSheet open={partsOpen} onClose={() => setPartsOpen(false)} song={current} score={digital} onSongChanged={saved} onAdded={() => pickView('score')} onAddPdf={() => {
+          setPartsOpen(false);
+          edit('files');
+        }} />
       )}
     </PersonalLayerScope>
   );

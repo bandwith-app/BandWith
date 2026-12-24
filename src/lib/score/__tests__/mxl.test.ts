@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { musicXmlText } from '../../musicxml';
 import { engraverChordNames, engraverRenames } from '../labels';
 import { zipScore } from '../mxl';
+import { readScoreFile } from '../../services/songScores';
 
 const SCORE = `<?xml version="1.0"?><score-partwise><!-- ♭ “é” --><part id="P1">${'<measure number="1"/>'.repeat(400)}</part></score-partwise>`;
 
@@ -16,6 +17,12 @@ describe('a score as .mxl', () => {
     bytes.set([0xff, 0xfe]);
     [...SCORE].forEach((c, i) => bytes.set([c.charCodeAt(0) & 255, c.charCodeAt(0) >> 8], 2 + i * 2));
     expect(await musicXmlText(bytes)).toBe(SCORE);
+  });
+  it('is not a PDF, nor a notation app’s own file (.mscz: a zip with something else)', async () => {
+    const pdf = new File(['%PDF-1.7 pages'], 'tune.pdf');
+    expect((await readScoreFile(pdf)).problem).toBe('not-musicxml');
+    const mscz = (await zipScore('<?xml version="1.0"?><museScore version="4.20"/>'))!;
+    expect((await readScoreFile(new File([mscz as BlobPart], 'tune.mscz'))).problem).toBe('not-musicxml');
   });
 });
 

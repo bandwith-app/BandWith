@@ -1,5 +1,5 @@
 import React from 'react';
-import { Check, ChevronDown, FileMusic, Loader2, Trash2, Upload } from '@/app/components/icons';
+import { Check, ChevronDown, FileMusic, FileText, Loader2, Trash2, Upload } from '@/app/components/icons';
 import { FormSheet, PillButton, useConfirm } from '@/app/components/bw';
 import { cn } from '@/app/components/ui/utils';
 import { useMemberNames } from '@/app/components/ui/VoiceParts';
@@ -14,7 +14,7 @@ import { updateSong, type Song, type SongChanges } from '@/lib/services/songs';
 
 const problemText = (p: ScoreProblem, t: ReturnType<typeof useT>): string =>
   ({
-    'not-musicxml': t('This isn’t a digital score. Choose a .musicxml or .mxl file.'),
+    'not-musicxml': t('This isn’t a MusicXML file. Open the score in your notation app, export it as MusicXML, then choose that file.'),
     'too-large': t('This file is too big: max 20 MB.'),
     'no-parts': t('There are no parts in this file.'),
     offline: t('You’re offline. Try again when you have signal.'),
@@ -42,7 +42,9 @@ export const ScorePartsSheet: React.FC<{
   /** The song took its tempo or time signature from the score. */
   onSongChanged?: (song: Song) => void;
   onAdded?: () => void;
-}> = ({ open, onClose, song, score, onSongChanged, onAdded }) => {
+  /** Only a PDF or paper: to where the song's own PDF is added. */
+  onAddPdf?: () => void;
+}> = ({ open, onClose, song, score, onSongChanged, onAdded, onAddPdf }) => {
   const t = useT();
   const userId = useOptionalAuth()?.user?.id ?? null;
   const members = useOptionalBand()?.selectedBand?.members;
@@ -191,9 +193,25 @@ export const ScorePartsSheet: React.FC<{
         />
         <div className="flex flex-col gap-4" data-testid="score-parts">
           {!parts.length ? (
-            <div className="flex flex-col gap-3">
+            <div className="flex flex-col gap-5">
               <p className="bw-body-lg">{t('Each player gets their own part, big enough to read on stage, and it follows the band bar by bar.')}</p>
-              <p className="bw-body-md text-sheet-foreground/70">{t('Use a MusicXML file (.musicxml or .mxl). MuseScore, Sibelius, Finale, and Dorico all export it.')}</p>
+              <section className="flex flex-col gap-1">
+                <h3 className="bw-body-lg font-medium">{t('The file you need')}</h3>
+                <p className="bw-body-md text-sheet-foreground/70">
+                  {t('A MusicXML file (.musicxml or .mxl). Open the score in MuseScore, Sibelius, Finale, or Dorico and export it as MusicXML. The app’s own files (.mscz, .sib) don’t work here.')}
+                </p>
+              </section>
+              <section className="flex flex-col gap-1">
+                <h3 className="bw-body-lg font-medium">{t('Only a PDF or paper?')}</h3>
+                <p className="bw-body-md text-sheet-foreground/70">
+                  {t('Add it to the song as a PDF: the band opens it there and in Live. It isn’t split into parts and doesn’t follow the band. For paper, scan the pages into one PDF first.')}
+                </p>
+                {onAddPdf && !song.chart_url && (
+                  <PillButton size="md" variant="outline" fullWidth={false} className="self-start mt-2 text-sheet-foreground border-sheet-foreground/40" icon={<FileText className="w-4 h-4" />} onClick={onAddPdf}>
+                    {t('Add a PDF')}
+                  </PillButton>
+                )}
+              </section>
               {busy === 'reading' && (
                 <p role="status" className="flex items-center gap-2 bw-body-md">
                   <Loader2 className="w-5 h-5 animate-spin" aria-hidden />
