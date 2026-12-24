@@ -5,7 +5,7 @@ import { useOptionalAuth } from '@/lib/AuthContext';
 import { useOptionalBand } from '@/lib/BandContext';
 import { useT } from '@/lib/i18n';
 import { isDemoMode } from '@/lib/supabase';
-import { checkPages } from '@/lib/scorePhoto/checks';
+import { checkPages, POOR_SHARE } from '@/lib/scorePhoto/checks';
 import { closeReading, readPages, ReadError, waitingPage, type PageState, type ReadProblem } from '@/lib/scorePhoto/client';
 import { draftBox, type Job } from '@/lib/scorePhoto/draft';
 import { checkReducer, leftToCheck, startCheck, type CheckAction, type CheckState } from '@/lib/scorePhoto/edit';
@@ -46,9 +46,6 @@ interface Page extends PageView {
 }
 
 type Step = { at: 'loading' } | { at: 'pages' } | { at: 'crop'; n: number; file: Blob; replaces: string | null; start?: PageCut } | { at: 'reading' } | { at: 'check' } | { at: 'edit'; part: number; bar: number };
-
-/** Above this share of doubtful bars a better photo is quicker than checking them all. */
-const POOR_SHARE = 0.4;
 
 const newId = () => (typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `p${Date.now()}${Math.random()}`);
 

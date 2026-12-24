@@ -307,3 +307,21 @@ describe('chord symbols in other ways of writing', () => {
     expect(chordKey(a)).not.toBe(chordKey(b));
   });
 });
+
+describe('a page that gave trouble all over', () => {
+  const bars = (n: number, unsure: number) => Array.from({ length: n }, (_, i) => bar(Q4, { sure: i >= unsure }));
+  const asked = (n: number, unsure: number) => checkPages([plain(bars(n, unsure))], [plain(bars(n, unsure))]).doubts;
+  it('is asked about bar by bar, also where both readings agree', () => {
+    const doubts = asked(12, 6);
+    expect(doubts).toHaveLength(12);
+    expect(doubts[11].reasons).toEqual(['page']);
+  });
+  it('a page with a few doubtful bars, or a very short one, is not', () => {
+    expect(asked(20, 6)).toHaveLength(6);
+    expect(asked(4, 3)).toHaveLength(3);
+  });
+  it('the good page next to it stays out of it', () => {
+    const pages = () => [plain(bars(12, 6)), plain(bars(12, 0))];
+    expect(checkPages(pages(), pages()).doubts).toHaveLength(12);
+  });
+});

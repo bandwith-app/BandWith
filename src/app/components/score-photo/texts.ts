@@ -25,6 +25,7 @@ export const reasonText = (reason: DoubtReason, bar: Bar, t: T): string =>
     missing: t('Only one reading found this bar.'),
     added: t('You added this bar. Fill it in.'),
     unsure: t('This bar was hard to read.'),
+    page: t('Much of this page was hard to read.'),
   })[reason];
 
 export const problemText = (p: PageProblem | string, t: T): string =>

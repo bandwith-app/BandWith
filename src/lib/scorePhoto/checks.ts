@@ -26,7 +26,7 @@ import {
 } from './notes';
 import { outOfRange } from './ranges';
 import { sameName } from './partNames';
-import { hasMark, isEveryones, join, joinPages, type Bar, type Context, type PageSize, type Part, type Score } from './score';
+import { hasMark, isEveryones, isSilent, join, joinPages, type Bar, type Context, type PageSize, type Part, type Score } from './score';
 
 export type DoubtReason =
   /** The bar doesn't add up to its meter. */
@@ -56,7 +56,9 @@ export type DoubtReason =
   /** On a new page: which instrument this staff is for is a guess. */
   | 'line'
   /** One of the readings was not sure of this bar. Both can make the same mistake, and then this is all there is to go by (measured, Dec 2026). */
-  | 'unsure';
+  | 'unsure'
+  /** Nothing wrong with this bar itself, but much of its page was hard to read. */
+  | 'page';
 
 export type ContextField = keyof Context;
 export const CONTEXT_FIELDS: readonly ContextField[] = ['time', 'key', 'clef'];
@@ -349,6 +351,11 @@ export function alignBars(a: readonly Bar[], b: readonly Bar[]): [number, number
   return out.reverse();
 }
 
+/** More than this share of the bars to look at: a poor photo, or a hard page. */
+export const POOR_SHARE = 0.4;
+/** On a few bars a share says nothing. */
+const HARD_PAGE_BARS = 6;
+
 /** Reasons the rules of notation give; "unsure" weighs less than a bar that can't be. */
 const faults = (reasons: readonly DoubtReason[]) => reasons.reduce((n, r) => n + (r === 'unsure' ? 0.5 : 1), 0);
 
@@ -435,6 +442,16 @@ export function checkPages(one: readonly PageReading[], two: readonly (PageReadi
   score.parts.forEach((part, p) => part.bars.forEach((_, i) => single.has(i) && add(p, i, ['missing'], null)));
   // After choosing: the rules, on what is kept.
   score.parts.forEach((part, p) => part.bars.forEach((_, i) => add(p, i, checkBar(part, i).filter((r) => r !== 'unsure'), null)));
+  // On a page that gave this much trouble both readings also make the same mistakes, unnoticed: all of it is asked about.
+  for (const page of new Set(score.pages)) {
+    const bars = score.parts.flatMap((part, p) => {
+      const here = score.pages.flatMap((k, i) => (k === page ? [i] : []));
+      return here.every((i) => isSilent(part.bars[i])) ? [] : here.map((i) => [p, i] as const);
+    });
+    const asked = bars.filter(([p, i]) => doubts.has(`${p}:${i}`)).length;
+    if (asked < HARD_PAGE_BARS || asked <= bars.length * POOR_SHARE) continue;
+    for (const [p, i] of bars) if (!doubts.has(`${p}:${i}`)) add(p, i, ['page'], null);
+  }
 
   return {
     score,

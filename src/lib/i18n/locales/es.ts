@@ -5850,6 +5850,7 @@ const dict: Dictionary = {
   "The two readings found different signs.": "Las dos lecturas encontraron signos distintos.",
   "The two readings found different words.": "Las dos lecturas encontraron palabras distintas.",
   "Only one reading found this bar.": "Solo una lectura encontró este compás.",
+  "Much of this page was hard to read.": "Gran parte de esta página era difícil de leer.",
   "This bar was hard to read.": "Este compás era difícil de leer.",
   "Too dark. Take it again with more light.": "Demasiado oscura. Repítela con más luz.",
   "Blurred. Hold still and take it again.": "Borrosa. No te muevas y repítela.",
