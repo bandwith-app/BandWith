@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useReload } from '../useReload';
+import { keptRead } from '@/lib/offline/keptCopy';
+import { useBackOnline } from '@/app/hooks/useBackOnline';
 import { stageSavedByHand } from '@/lib/unsavedEventParts';
 import { getLocale, useT } from '@/lib/i18n';
 import { supabase } from '@/lib/supabase';
@@ -234,6 +236,10 @@ export function useEventStage({ eventId, bandId, eventTitle, eventDate, venueNam
   const [error, setError] = useState<string | null>(null);
   const { key: reloadKey, reload, ended } = useReload();
   const band = useBandRiderOf(bandId, isAdmin && !disabled);
+  /** Shown from the copy kept on this device, read then (no signal). */
+  const [fromDevice, setFromDevice] = useState<number | null>(null);
+  const [unread, setUnread] = useState(false);
+  useBackOnline(reload, !!eventId && !disabled && (fromDevice !== null || unread));
   /** The event read at least once: a later read that fails leaves what is on the page. */
   const readFor = useRef<string | null>(null);
 
@@ -249,8 +255,13 @@ export function useEventStage({ eventId, bandId, eventTitle, eventDate, venueNam
     let read = false;
     setLoading(true);
     (async () => {
-      const [s, r] = await Promise.all([getEventStage(eventId), getEventRider(eventId)]);
+      const [s, r] = await Promise.all([
+        keptRead(`stage:${eventId}`, bandId, () => getEventStage(eventId)),
+        keptRead(`rider:${eventId}`, bandId, () => getEventRider(eventId)),
+      ]);
       if (cancelled) return;
+      setFromDevice(s.savedAt || r.savedAt ? Math.min(s.savedAt ?? Infinity, r.savedAt ?? Infinity) : null);
+      setUnread(!!s.error || !!r.error);
       const again = readFor.current === eventId;
       readFor.current = eventId;
       if (s.error) console.warn('[rider] load:', s.error);
@@ -270,7 +281,8 @@ export function useEventStage({ eventId, bandId, eventTitle, eventDate, venueNam
       }
       setSettled(true);
       setLoading(false);
-      read = !s.error && !r.error;
+      // A copy from the device is no fresh read: whoever asked for one isn't told it came.
+      read = !s.error && !r.error && !s.savedAt && !r.savedAt;
     })()
       .catch((e) => {
         if (cancelled) return;
@@ -607,6 +619,8 @@ export function useEventStage({ eventId, bandId, eventTitle, eventDate, venueNam
     edited,
     stageRead,
     riderRead,
+    /** Shown from the copy kept on this device, read then (no signal). */
+    savedAt: fromDevice,
     settled,
     isSuggestion,
     suggestionFrom,
@@ -643,6 +657,7 @@ export interface EventStageShape {
   /** The stage, and the rider, were read: false while loading and when it failed. */
   stageRead?: boolean;
   riderRead?: boolean;
+  savedAt?: number | null;
   /** The first read is over, well or badly. */
   settled?: boolean;
   isSuggestion: boolean;

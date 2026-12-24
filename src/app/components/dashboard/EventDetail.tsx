@@ -140,6 +140,9 @@ import { isGigOver, isLiveDay, wallClockIn } from '@/lib/gigTiming';
 import { liveKind } from '@/lib/liveMode';
 import { computeReadiness, hasLyricsOrChart, notNeededOf, riderReadinessInput } from '@/lib/readiness';
 import { eventContractState } from '@/lib/services/contracts';
+import { keptRead } from '@/lib/offline/keptCopy';
+import { useBackOnline } from '@/app/hooks/useBackOnline';
+import { SavedCopyLine } from '@/app/components/bw/LoadFailed';
 import { READINESS_ROW_ACTION, ReadinessSection } from '@/app/components/event/ReadinessSection';
 import { eventPrimary } from '@/lib/eventPrimary';
 import type { ReadinessKey } from '@/lib/readiness';
@@ -682,6 +685,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     loading: membersLoading,
     error: membersError,
     stale: membersStale,
+    savedAt: lineupSavedAt,
     payoutsOld,
     paidSupported,
     payoutDetailsSupported,
@@ -1150,13 +1154,16 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     loading: gigRehearsalsLoading,
     error: gigRehearsalsError,
     reload: reloadGigRehearsals,
+    savedAt: gigRehearsalsSavedAt,
   } = useGigRehearsals(event.eventId, showGigRehearsals);
   const loadDeputyRequests = React.useCallback(async () => {
     if (!canSeeSubs || !event.eventId) return;
-    const { data, error } = await listDeputyRequests(event.eventId);
+    const { data, error, savedAt } = await keptRead(`gig-subs:${event.eventId}`, event.band_id, () => listDeputyRequests(event.eventId!));
     if (!error) setDeputyRequests(data);
-    setSubsRead(error ? 'failed' : true);
-  }, [canSeeSubs, event.eventId]);
+    // The copy on this device is shown; a notification about a sub waits for the real answer.
+    setSubsRead(error || savedAt ? 'failed' : true);
+  }, [canSeeSubs, event.eventId, event.band_id]);
+  useBackOnline(loadDeputyRequests, subsRead === 'failed');
   // Reload when the lineup opens: answers arrive from the reply page.
   useEffect(() => {
     if (activeSheet === 'lineup' || activeSheet === null) void loadDeputyRequests();
@@ -1204,7 +1211,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
       return;
     }
     let cancelled = false;
-    eventContractState(event.eventId).then((r) => {
+    void keptRead(`gig-contract:${event.eventId}`, event.band_id, () => eventContractState(event.eventId!)).then((r) => {
       if (!cancelled) setGigContract(r.error ? undefined : r.data);
     });
     return () => {
@@ -2078,6 +2085,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   const feeShownValue = feeExactValue === 'TBD' ? t('TBD') : feeExactValue;
   // A fee that never loaded: no total is told, and the band fund with it.
   const feesNotRead = activeMembers.some((m) => m.feeNotRead);
+  // The expenses neither: the band fund would leave them out ("$1,200" with $400 spent).
+  const fundNotRead = feesNotRead || gigExpenses.unread;
   const payoutTotal = activeMembers.reduce((sum, m) => sum + (Number(m.fee) || 0), 0);
   // Plan F2: the band fund also pays the gig's expenses (admins only), and
   // can go below zero.
@@ -2110,6 +2119,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   const expenseProps = canAddExpense
     ? {
         expenses: gigExpenses.expenses,
+        expensesUnread: gigExpenses.unread,
         countedOnce,
         onAddExpense: () => setExpenseOpen(true),
         onDeleteExpense: deleteExpense,
@@ -3077,7 +3087,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                     {...payoutProps}
                     settingPaid={settingPaid}
                     old={payoutsOld}
-                    error={markError || membersError}
+                    savedAt={lineupSavedAt}
+                    error={markError || (lineupSavedAt ? null : membersError)}
                   />
                   {paidSupported && activeMembers.length > 0 && !allPaid && !payoutsLocked && (
                     <PillButton
@@ -3237,7 +3248,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                           value={`−${formatMoneyCents(expenseTotal)}`}
                         />
                       )}
-                      {(activeMembers.length > 0 || expenseTotal > 0) && bandFund !== 0 && !feesNotRead && (
+                      {(activeMembers.length > 0 || expenseTotal > 0) && bandFund !== 0 && !fundNotRead && (
                         <KeyValueRow
                           label={bandFund < 0 ? t('Band fund · loss') : t('Band fund')}
                           value={bandFund < 0 ? `−${formatMoneyCents(-bandFund)}` : formatMoneyCents(bandFund)}
@@ -3293,7 +3304,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                   />
                   <div className="bg-card rounded-[16px] p-4 flex flex-col gap-4">
                     {/* Reading it again failed: the lineup stays, and says it is not the latest. */}
-                    {(membersError || membersStale) && dbMembers && (
+                    {lineupSavedAt && dbMembers && <SavedCopyLine savedAt={lineupSavedAt} />}
+                    {(membersError || membersStale) && !lineupSavedAt && dbMembers && (
                       <span role="status" className="bw-body-sm text-destructive">
                         {membersError || t("Couldn't load the lineup. Trying again in a moment.")}
                       </span>
@@ -3370,6 +3382,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                   className="flex flex-col gap-6"
                 >
                   <SectionTitle title={t('RIDER & STAGE')} actionLabel={t('OPEN')} onAction={() => setRiderOpen(true)} />
+                  <SavedCopyLine savedAt={riderStage.savedAt} />
                   <RiderStageCard
                     rider={riderStage.rider}
                     changed={!!riderStage.changedAfterAgreed}
@@ -3581,6 +3594,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
               {inOverview && showGigRehearsals && (
                 <section className="flex flex-col gap-6" aria-label={t('Rehearsals for this gig')}>
                   <SectionTitle title={t('Rehearsals for this gig')} />
+                  <SavedCopyLine savedAt={gigRehearsalsSavedAt} />
                   {gigRehearsalsError ? (
                     <div role="alert" className="flex items-center justify-between gap-3">
                       <p className="bw-body-sm text-destructive">{t("Couldn't load the rehearsals.")}</p>
@@ -3627,6 +3641,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                       </span>
                     )}
                   </div>
+                  <SavedCopyLine savedAt={todos.savedAt} />
                   {eventTasksError && (
                     <div role="alert" className="flex items-center justify-between gap-3">
                       <p className="bw-body-sm text-destructive">{eventTasksError}</p>
@@ -3996,7 +4011,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                 old={payoutsOld}
                 ownPaidAt={!isAdmin && currentUserId ? dbMembers?.find((m) => m.userId === currentUserId)?.paidAt : undefined}
                 ownPayout={!isAdmin && currentUserId ? dbMembers?.find((m) => m.userId === currentUserId) : undefined}
-                error={markError || membersError}
+                savedAt={lineupSavedAt}
+                    error={markError || (lineupSavedAt ? null : membersError)}
               />
             )}
 

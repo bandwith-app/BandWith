@@ -40,6 +40,7 @@ globalThis.ResizeObserver = class {
   disconnect() {}
 } as unknown as typeof ResizeObserver;
 
+import { listFormDraftKeys, readFormDraft } from '@/lib/formDraft';
 import { QuoteCreationWizard } from '../QuoteCreationWizard';
 import { runGuarded } from '@/lib/unsavedGuard';
 
@@ -198,6 +199,29 @@ describe('a quote keeps its id from one Save to the next', () => {
     first.unmount();
     await openNew(onCreate);
     await save();
-    expect(sent(onCreate, 2)).toMatchObject({ saveId: sent(onCreate, 0).saveId, saveAgain: true });
+    expect(sent(onCreate, 2)).toMatchObject({ saveId: sent(onCreate, 0).saveId, saveAgain: true, saveTriedAt: expect.any(String) });
+  });
+
+  // Review of part 1: the saved quote's draft came back while the editor was closing, and saving it made a second quote.
+  it('saved: no draft is left on the device, while the editor closes and after', async () => {
+    const drafts = () => listFormDraftKeys('quote-new').filter((k) => readFormDraft(k));
+    const onCreate = vi.fn(async () => {
+      await new Promise((r) => setTimeout(r, 30));
+      return true;
+    });
+    const first = await openNew(onCreate);
+    fireEvent.change(screen.getByPlaceholderText('Client full name'), { target: { value: 'Emma Parker' } });
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 700));
+    });
+    expect(drafts()).toHaveLength(1);
+    await save();
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 700));
+    });
+    expect(onCreate).toHaveBeenCalledTimes(1);
+    expect(drafts()).toEqual([]);
+    first.unmount();
+    expect(drafts()).toEqual([]);
   });
 });

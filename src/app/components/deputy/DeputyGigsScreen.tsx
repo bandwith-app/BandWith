@@ -1,3 +1,5 @@
+import { SavedCopyLine } from '@/app/components/bw/LoadFailed';
+import { useBackOnline } from '@/app/hooks/useBackOnline';
 import React from 'react';
 import { BackButton, PillButton } from '@/app/components/bw/Form';
 import { AcademyHelpButton } from '@/app/components/academy/AcademyHelpButton';
@@ -29,10 +31,13 @@ export function deputyClaimMessage(r: DeputyClaimResult | null, t: (s: string, v
 export function useMyDeputyGigs(enabled = true) {
   const [data, setData] = React.useState<MyDeputyGigs | null>(null);
   const [error, setError] = React.useState(false);
+  /** The gigs are the copy kept on this device, from then (no signal). */
+  const [savedAt, setSavedAt] = React.useState<number | null>(null);
   const load = React.useCallback(async () => {
-    const { data: d, error: e } = await listMyDeputyGigs();
+    const { data: d, error: e, savedAt: at } = await listMyDeputyGigs();
     if (e) setError(true);
     else {
+      setSavedAt(at ?? null);
       setError(false);
       setData(d);
     }
@@ -52,10 +57,11 @@ export function useMyDeputyGigs(enabled = true) {
       window.removeEventListener('bw:refresh-deputy-gigs', onRefresh);
     };
   }, [enabled, load]);
+  useBackOnline(load, enabled && (savedAt !== null || error));
   const update = React.useCallback((g: DeputyGig) => {
     setData((d) => (d ? { ...d, gigs: d.gigs.map((x) => (x.id === g.id ? g : x)) } : d));
   }, []);
-  return { data, error, reload: load, update };
+  return { data, error, savedAt, reload: load, update };
 }
 
 /**
@@ -71,7 +77,7 @@ export const DeputyGigsScreen: React.FC<{
 }> = ({ onClose, standalone = false, footer }) => {
   const t = useT();
   const { result, pending, failed, retry, dismiss } = useDeputyClaim();
-  const { data, error, reload, update } = useMyDeputyGigs(true);
+  const { data, error, savedAt, reload, update } = useMyDeputyGigs(true);
 
   // The request a notification is about: its card is lit (spot('request')).
   useSpotRead('request', !!data && !error, reload);
@@ -135,6 +141,7 @@ export const DeputyGigsScreen: React.FC<{
           {t('Bands that call you as a sub: {bands}', { bands: bands.join(', ') })}
         </p>
       )}
+      <SavedCopyLine savedAt={savedAt} />
       <DeputyGigsList gigs={data?.gigs ?? null} onChanged={update} error={error && !data} onRetry={() => void reload()} />
       {footer}
     </div>

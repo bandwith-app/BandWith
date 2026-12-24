@@ -3,6 +3,8 @@ import { supabase } from '../supabase';
 import { todayLocal } from '../dates';
 import { accountEpoch } from '../deviceAccount';
 import { fetchSetlistRows } from '../livePackStore';
+import { keptRead } from '../offline/keptCopy';
+import { useBackOnline } from '@/app/hooks/useBackOnline';
 
 /* ─────────────────────────────────────────────────────────────────────────
  * Rehearsals with subs (migration 291, block 4-5 H1):
@@ -174,6 +176,8 @@ export function useGigRehearsals(gigId: string | null | undefined, enabled = tru
   const [error, setError] = useState(false);
   const [tick, setTick] = useState(0);
   const reload = useCallback(() => setTick((n) => n + 1), []);
+  const [savedAt, setSavedAt] = useState<number | null>(null);
+  useBackOnline(reload, savedAt !== null || error);
   useEffect(() => {
     if (!gigId || !enabled) {
       setLoading(false);
@@ -181,9 +185,10 @@ export function useGigRehearsals(gigId: string | null | undefined, enabled = tru
     }
     let live = true;
     setLoading(true);
-    listGigRehearsals(gigId)
-      .then(({ data, error: e }) => {
+    keptRead(`rehearsals:${gigId}`, null, () => listGigRehearsals(gigId))
+      .then(({ data, error: e, savedAt: at }) => {
         if (!live) return;
+        setSavedAt(at ?? null);
         setError(!!e);
         if (!e) setRehearsals(data);
         setLoading(false);
@@ -197,7 +202,7 @@ export function useGigRehearsals(gigId: string | null | undefined, enabled = tru
       live = false;
     };
   }, [gigId, enabled, tick]);
-  return { rehearsals, loading, error, reload };
+  return { rehearsals, loading, error, reload, savedAt };
 }
 
 /** What the sub sees on top of the request: the gig it is for, its songs. */

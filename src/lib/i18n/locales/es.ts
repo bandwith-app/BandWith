@@ -8019,6 +8019,10 @@ const dict: Dictionary = {
   "No internet · updated {when}": "Sin internet · actualizado {when}",
   "{title}, only on this device · Undo": "{title}, solo en este dispositivo · Deshacer",
   "Couldn’t read the rider. Try again when you’re back online.": "No se pudo leer el rider. Inténtalo cuando vuelvas a tener conexión.",
+  "Couldn’t load the expenses. They show up when you’re back online.": "No se pudieron cargar los gastos. Aparecen cuando vuelvas a tener conexión.",
+  "Quote {number} is already saved, and was sent or changed since. Open it from Quotes to change it.": "El presupuesto {number} ya está guardado y desde entonces se envió o se cambió. Ábrelo desde Presupuestos para cambiarlo.",
+  "Couldn’t load the notes from rehearsals": "No se pudieron cargar las notas de los ensayos",
+  "Saved copy from {when}": "Copia guardada: {when}",
 };
 
 export default dict;

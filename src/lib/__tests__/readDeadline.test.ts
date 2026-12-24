@@ -35,7 +35,23 @@ describe('a read on a Wi-Fi with no internet', () => {
     await vi.advanceTimersByTimeAsync(1);
     expect(isOfflineError(await said)).toBe(true);
     expect(getIsNetworkOnline()).toBe(false);
-    expect(inner.mock.calls[0][1]?.signal?.aborted).toBe(true);
+  });
+
+  it('an answer that comes after the app stopped waiting: back online, and the next reads wait longer', async () => {
+    let answer!: (r: Response) => void;
+    const slow = vi.fn(() => new Promise<Response>((ok) => (answer = ok)));
+    const said = readDeadlineFetch(slow as never)(REST).catch((e) => e);
+    await vi.advanceTimersByTimeAsync(READ_SLOW_MS);
+    expect(isOfflineError(await said)).toBe(true);
+    expect(getIsNetworkOnline()).toBe(false);
+    answer(new Response('[]'));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(getIsNetworkOnline()).toBe(true);
+    const next = readDeadlineFetch(slow as never)(REST);
+    await vi.advanceTimersByTimeAsync(READ_SLOW_MS * 3);
+    expect(getIsNetworkOnline()).toBe(true);
+    answer(new Response('[1]'));
+    expect((await next).status).toBe(200);
   });
 
   it('many at once ask the server one question', async () => {

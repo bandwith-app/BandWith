@@ -118,7 +118,7 @@ export interface IdentityHubProps {
   onNotificationClick?: (ids: number[], actionType: string) => void;
   onMarkAsRead?: (id: number) => void;
   onMarkGroupAsRead?: (ids: number[]) => void;
-  entityCounts?: { templates: number; documents: number; inventory: number; repertoire: number; status?: AssetStatusCounts };
+  entityCounts?: { templates: number; documents: number; inventory: number; repertoire: number; status?: AssetStatusCounts; unread?: AssetId[] };
   onEntityDetailClick?: (label: string) => void;
   onEditProfile?: () => void;
   onEditBand?: () => void;
@@ -669,6 +669,8 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
     templates: entityCounts?.templates ?? 0,
   });
   const partText = statusPartText;
+  /** Could not be counted (no signal, never counted here): no number, never "0 songs". */
+  const uncounted = (id: string) => !!entityCounts?.unread?.includes(id as AssetId);
   const assetShortcuts = isAdmin
     ? allAssetShortcuts
     : allAssetShortcuts.filter((item) => item.id !== 'DOCUMENTS');
@@ -1262,7 +1264,7 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
                     onClick={() => {
                       onEntityDetailClick?.(item.id);
                     }}
-                    aria-label={[`${item.label}: ${item.count} ${item.unit}`, ...(statusParts[item.id as AssetId] ?? []).map(partText)].join(', ')}
+                    aria-label={[uncounted(item.id) ? item.label : `${item.label}: ${item.count} ${item.unit}`, ...(statusParts[item.id as AssetId] ?? []).map(partText)].join(', ')}
                     className={cn(
                       'p-4 rounded-[24px] flex flex-col gap-3 text-left min-w-0 active:scale-[0.98] transition-transform focus:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                       HUB_CARD,
@@ -1274,10 +1276,12 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
                       <ArrowUpRight aria-hidden className="w-4 h-4 text-foreground" />
                     </span>
                     <span className="bw-label-md text-foreground truncate w-full">{item.label}</span>
-                    <span className="flex items-end gap-1.5 min-w-0">
-                      <DotText text={item.count} size={24} />
-                      <span className="bw-body-lg leading-none truncate">{item.unit}</span>
-                    </span>
+                    {!uncounted(item.id) && (
+                      <span className="flex items-end gap-1.5 min-w-0">
+                        <DotText text={item.count} size={24} />
+                        <span className="bw-body-lg leading-none truncate">{item.unit}</span>
+                      </span>
+                    )}
                     {(statusParts[item.id as AssetId] ?? []).length > 0 && (
                       <span aria-hidden className="flex items-center gap-1.5 min-w-0 w-full bw-body-sm text-muted-foreground">
                         {statusParts[item.id as AssetId].some((p) => p.attention) && (

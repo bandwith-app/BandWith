@@ -190,6 +190,7 @@ import { MyMoneySheet } from '@/app/components/money/MyMoneySheet';
 import { getActiveSymbol, useCurrency } from '@/lib/currency';
 import { moneyWithCents } from '@/lib/gigExpenses';
 import { effectiveStatus, type Contract } from '@/lib/services/contracts';
+import { keepCopy, readCopy } from '@/lib/offline/keptCopy';
 import { addDaysLocal, countDueTasks, EMPTY_ASSET_STATUS, mergeAssetCounts, type AssetCounts } from '@/lib/assetStatus';
 
 import { lazyLayer } from '@/app/components/ui/lazyLayer';
@@ -243,7 +244,7 @@ import {
   sweepHolds,
   type QuoteHoldMiss,
 } from '@/lib/quoteSaveSteps';
-import { finishEarlierQuoteSave, isSavedAlready, type SavedBefore } from '@/lib/quoteSaveAgain';
+import { finishEarlierQuoteSave, QuoteChangedSince, isSavedAlready, type SavedBefore } from '@/lib/quoteSaveAgain';
 import { isGigMismatchError, republishClientQuote, type QuoteMessageKind } from "@/lib/services/quoteLinks";
 import { shareStepAfterEdit } from "@/lib/quoteUpdateStep";
 import type { Quote as AppQuote } from "@/app/data/quotes";
@@ -982,7 +983,7 @@ export default function AuthenticatedApp() {
   const markRowsOpenedRef = useRef<(ids: string[]) => void>(() => {});
   // Opened since the app started: the pop-up at the start doesn't ask about them again before the next one.
   const openedThisVisit = useRef(new Set<string>());
-  const { notifications: realNotifications, loading: notificationsLoading, error: notificationsError, refetch: refetchNotifications, setNotifications: setRealNotifications, readAt: notificationsReadAt } = useNotifications({
+  const { notifications: realNotifications, loading: notificationsLoading, error: notificationsError, savedAt: notificationsSavedAt, refetch: refetchNotifications, setNotifications: setRealNotifications, readAt: notificationsReadAt } = useNotifications({
     // The inbox: chat messages are not in it (the Chat tab has them), so 20
     // means 20 inbox items however busy the band chat is.
     limit: 20,
@@ -3089,6 +3090,10 @@ export default function AuthenticatedApp() {
   // Effects
   useBodyScrollLock([!!expandedCard, isIdentityOpen, isControlDeckOpen]);
 
+  // The last true numbers, for the menu with no signal ("0 songs" there was never counted).
+  useEffect(() => {
+    if (entityCounts.bandId && !entityCounts.unread?.length) void keepCopy('menu-counts', entityCounts.bandId, entityCounts);
+  }, [entityCounts]);
   useEffect(() => {
     if (!realBand?.id) return;
     const bandId = realBand.id;
@@ -3130,8 +3135,10 @@ export default function AuthenticatedApp() {
       const songsRead = repertoire === null || songsReady === null || songsLearning === null ? null : { all: repertoire, ready: songsReady, learning: songsLearning };
       // No signal: the songs kept on this phone, the ones Repertoire opens with.
       const songs = songsRead ?? (await keptSongCounts(user?.id, bandId));
+      const notRead = songs === null || [inventory, documents, templates].includes(null) || [gear, contractRows, taskRows].some(failed);
+      const kept = notRead ? await readCopy<AssetCounts>('menu-counts', bandId) : null;
       if (!alive) return; // another band is open by now
-      setEntityCounts((prev) => mergeAssetCounts(prev, bandId, {
+      setEntityCounts((prev) => mergeAssetCounts(kept && (prev.bandId !== bandId || prev.unread?.length) ? kept.value : prev, bandId, {
         REPERTOIRE: songs && { total: songs.all, status: { songsReady: songs.ready, songsLearning: songs.learning } },
         INVENTORY: inventory === null || failed(gear) ? null : {
           total: inventory,
@@ -4085,7 +4092,8 @@ export default function AuthenticatedApp() {
         return held.eventId;
       })());
 
-      const stillOnline = isOnline && (typeof navigator === 'undefined' || navigator.onLine);
+      // Found and brought up to date: the server answered, whatever the app thought of the signal.
+      const stillOnline = !!before.quote || before.error instanceof QuoteChangedSince || (isOnline && (typeof navigator === 'undefined' || navigator.onLine));
       if (createdEventId === QUOTE_NEEDS_CONNECTION || !stillOnline) {
         // Nothing saved: the wizard stays open with the quote as typed.
         // An event saved just before the connection dropped goes too (below: now, or once it is back).
@@ -4100,14 +4108,19 @@ export default function AuthenticatedApp() {
         // The earlier save landed while this one was on its way.
         if (q.saveId && isSavedAlready(made.error)) before = await finishEarlierQuoteSave(q.saveId, q, realBand.id);
         const savedQuote = before.quote ?? made.data;
-        const quoteErr = before.quote ? null : made.error;
+        const quoteErr = before.quote ? null : before.error ?? made.error;
         if (before.quote) hold.miss = before.miss;
         savedBefore = !!before.quote;
         const gigId = before.quote ? before.eventId : createdEventId;
         if (quoteErr || !savedQuote) {
           // (Its tentative event doesn't stay without it: below.) The wizard stays open with the quote as typed.
           console.warn('[quotes] quote not saved:', quoteErr);
-          setSaveToast({ message: t('Quote not saved. Check your connection and try again.'), type: 'error' });
+          setSaveToast({
+            message: quoteErr instanceof QuoteChangedSince
+              ? t('Quote {number} is already saved, and was sent or changed since. Open it from Quotes to change it.', { number: quoteErr.number })
+              : t('Quote not saved. Check your connection and try again.'),
+            type: 'error',
+          });
         } else {
           // Review (3) M3: a dated quote saved without its gig on hold (the event was not made):
           // its next save holds the date, even after Quotes was closed and opened.
@@ -7104,6 +7117,7 @@ export default function AuthenticatedApp() {
             notifications={shownSelectedNotifications}
             loadFailed={!!notificationsError && !notificationsReadAt()}
             retrying={notificationsLoading}
+            savedAt={notificationsSavedAt}
             onRetry={() => void refetchNotifications()}
             // Conflicts: the member's calendar (not declined, theirs). The invite's own event, for
             // its day and time: every event this phone has, a declined one too (Codex rev4 of #703 #8).

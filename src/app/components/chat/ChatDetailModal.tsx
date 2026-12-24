@@ -1,3 +1,6 @@
+import { keepCopy, readCopy, readUnanswered } from '@/lib/offline/keptCopy';
+import { SavedCopyLine } from '@/app/components/bw/LoadFailed';
+import { useBackOnline } from '@/app/hooks/useBackOnline';
 import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { 
@@ -245,6 +248,10 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
   const [bandAdminIds, setBandAdminIds] = useState<Set<string>>(() => new Set());
   // The thread could not be loaded (offline): not the same as an empty chat.
   const [loadError, setLoadError] = useState(false);
+  // The messages on screen are the copy kept on this device, from then (no signal). And whose messages the
+  // server gave since this chat was opened: only those are kept, as they are on screen (a deleted one leaves the copy too).
+  const [savedAt, setSavedAt] = useState<number | null>(null);
+  const freshChatRef = useRef<string | null>(null);
   // Shown above the composer when a message was not sent (the text stays).
   const [sendError, setSendError] = useState('');
   const [deleteError, setDeleteError] = useState('');
@@ -865,6 +872,8 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
       if (!live()) return;
       if (data) {
         setLoadError(false);
+        freshChatRef.current = id;
+        setSavedAt(null);
         // More than a page arrived meanwhile: fetch forward from the newest
         // message on screen so no block of history goes missing (07 #7).
         const caught = await catchUpPage(messagesRef.current, data, async (after) =>
@@ -1022,19 +1031,29 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
   const loadMessages = async () => {
     const id = chat.id;
     setLoading(true);
-    const { data } = await getMessages(id, { limit: CHAT_PAGE_SIZE });
+    const { data, error } = await getMessages(id, { limit: CHAT_PAGE_SIZE });
     const outbox = await listChatOutbox(user?.id);
+    const kept = !data && freshChatRef.current !== id && readUnanswered(error) ? await readCopy<Message[]>(`chat:${id}`, null) : null;
     if (chatIdRef.current !== id) return;
-    if (data) setMessages(withOutbox(data, outbox, id));
+    if (data) freshChatRef.current = id;
+    setSavedAt(kept?.savedAt ?? null);
+    if (data ?? kept) setMessages(withOutbox(data ?? kept!.value, outbox, id));
     else setMessages(prev => withOutbox(prev, outbox, id));
     // Opened online: what waited goes now.
     if (data) void flushRef.current();
-    setLoadError(!data);
+    setLoadError(!data && !kept);
     setHasOlder((data?.length ?? 0) >= CHAT_PAGE_SIZE);
     setLoading(false);
     loadedChatRef.current = id;
     if (focusPendingRef.current) void jumpToFocus(id, data ?? []);
   };
+
+  useBackOnline(loadMessages, savedAt !== null || (loadError && messages.length === 0));
+  // The last page as it is on screen: what this chat opens with when there is no signal.
+  useEffect(() => {
+    if (loading || freshChatRef.current !== chat.id) return;
+    void keepCopy(`chat:${chat.id}`, null, messages.filter((m) => !m.id.startsWith('temp-') && m.chat_id === chat.id).slice(-CHAT_PAGE_SIZE));
+  }, [messages, loading, chat.id]);
 
   const loadMessagesRef = useRef(loadMessages);
   loadMessagesRef.current = loadMessages;
@@ -1896,6 +1915,7 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
           </div>
         ) : (
           <div className="flex flex-col gap-3">
+            <SavedCopyLine savedAt={savedAt} className="text-center" />
             {hasOlder && (
               <div className="flex justify-center">
                 <PillButton

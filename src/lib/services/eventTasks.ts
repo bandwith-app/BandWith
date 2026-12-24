@@ -6,6 +6,8 @@ import { t } from '@/lib/i18n';
 import { serverErrorText } from '@/lib/deletionRefusal';
 import { UserError } from '@/lib/userError';
 import type { QueuedTasks } from '@/lib/offline/eventExtras';
+import { keptRead } from '@/lib/offline/keptCopy';
+import { useBackOnline } from '@/app/hooks/useBackOnline';
 
 /* ─────────────────────────────────────────────────────────────────────────
  * Event tasks (table `rehearsal_tasks`, migration 008: despite the name it
@@ -185,7 +187,10 @@ export function withWaitingTasks(saved: EventTask[], waiting: QueuedTasks[], eve
 }
 
 /** `waiting`: with a read that failed, this person's own changes still to be sent. */
-export async function listEventTasks(id: string): Promise<{ data: EventTask[]; error: Error | null; waiting?: QueuedTasks[] }> {
+type TaskList = { data: EventTask[]; error: Error | null; waiting?: QueuedTasks[]; savedAt?: number };
+
+/** `kept`: with no signal, the list this device read last, with `savedAt` (pages that show it; a form that compares wants the server's). */
+export async function listEventTasks(id: string, kept = false): Promise<TaskList> {
   let eventId = id;
   // Loaded here: the queue uses this file.
   const queue = () => import('@/lib/offline/syncQueue');
@@ -198,8 +203,12 @@ export async function listEventTasks(id: string): Promise<{ data: EventTask[]; e
     supabase.from('rehearsal_tasks').select(columns).eq('event_id', eventId).order('created_at', { ascending: true });
   // The queue first: a change sent between the two reads is in the list, never in neither.
   const waiting = await queue().then((q) => q.waitingTaskChanges(eventId)).catch(() => []);
-  let { data, error } = await read(COLUMNS);
-  if (before291(error)) ({ data, error } = await read(OLD_COLUMNS));
+  const rows = async () => {
+    const res = await read(COLUMNS);
+    return before291(res.error) ? await read(OLD_COLUMNS) : res;
+  };
+  const { data, error, savedAt }: { data: unknown[] | null; error: DbError; savedAt?: number } = kept ? await keptRead(`tasks:${eventId}`, null, rows) : await rows();
+  if (savedAt) return { data: withWaitingTasks((data || []).map(normalizeTask), waiting, eventId), error: null, waiting, savedAt };
   if (error) return { data: withWaitingTasks([], waiting, eventId), error: asError(error, t('Could not load the to-dos.')), waiting };
   return { data: withWaitingTasks((data || []).map(normalizeTask), waiting, eventId), error: null };
 }
@@ -367,6 +376,8 @@ export function useEventTasks(eventId: string | null | undefined, ownUnread = fa
   const [error, setError] = useState<string | null>(null);
   /** The event whose list was read, whatever happened after. */
   const [readFor, setReadFor] = useState<string | null>(null);
+  /** The list on screen is the copy kept on this device, read then (no signal): `loaded` stays false. */
+  const [savedAt, setSavedAt] = useState<number | null>(null);
   const known = useRef<string | null>(null);
   /** The event asked for last: the rows on screen are its. */
   const of = useRef<string | null>(null);
@@ -375,17 +386,21 @@ export function useEventTasks(eventId: string | null | undefined, ownUnread = fa
     const waiting = res.waiting ?? [];
     const own = res.error && ownUnread && known.current !== id ? await import('./myTodos').then((m) => m.myTodosOf(id, waiting)).catch(() => []) : [];
     if (!still()) return false;
-    if (!res.error) known.current = id;
+    const fresh = !res.error && !res.savedAt;
+    // Read since the page opened: what is on screen is newer than the copy.
+    const old = !!res.savedAt && known.current === id;
+    if (fresh) known.current = id;
     // Drawn before the caller hears of it: it then lets go of its own copy, and a row in neither
     // would leave the page for a moment, with the focus and what is typed in it (gigTodos).
     flushSync(() => {
       // A read that failed leaves what is on screen (with what waits to be sent).
-      setTasks((prev) => (res.error ? withWaitingTasks([...own.filter((x) => !prev.some((p) => p.id === x.id)), ...prev], waiting, id) : res.data));
+      setTasks((prev) => (old ? withWaitingTasks(prev, waiting, id) : res.error ? withWaitingTasks([...own.filter((x) => !prev.some((p) => p.id === x.id)), ...prev], waiting, id) : res.data));
       setError(res.error ? res.error.message : null);
-      if (!res.error) setReadFor(id);
+      if (fresh) setReadFor(id);
+      setSavedAt((v) => (fresh ? null : old ? v : res.savedAt ?? v));
       setLoading(false);
     });
-    return !res.error;
+    return fresh;
   }, [ownUnread]);
 
   // Of several reads on their way, the last one asked for is the one shown.
@@ -397,8 +412,9 @@ export function useEventTasks(eventId: string | null | undefined, ownUnread = fa
     }
     setLoading(true);
     const mine = ++turn.current;
-    return show(eventId, await listEventTasks(eventId), () => mine === turn.current);
+    return show(eventId, await listEventTasks(eventId, true), () => mine === turn.current);
   }, [eventId, show]);
+  useBackOnline(reload, !!eventId && (savedAt !== null || !!error));
 
   useEffect(() => {
     let cancelled = false;
@@ -411,11 +427,12 @@ export function useEventTasks(eventId: string | null | undefined, ownUnread = fa
     // Another event's are no part of this one.
     if (of.current !== eventId) {
       if (of.current) setTasks([]);
+      setSavedAt(null);
       known.current = null;
       setReadFor(null);
     }
     of.current = eventId;
-    void listEventTasks(eventId).then((res) => show(eventId, res, () => !cancelled && mine === turn.current));
+    void listEventTasks(eventId, true).then((res) => show(eventId, res, () => !cancelled && mine === turn.current));
     return () => {
       cancelled = true;
     };
@@ -440,5 +457,5 @@ export function useEventTasks(eventId: string | null | undefined, ownUnread = fa
     }
   }, [tasks, eventId]);
 
-  return { tasks, loading, error, loaded: !!eventId && readFor === eventId, toggle, reload };
+  return { tasks, loading, error, loaded: !!eventId && readFor === eventId, savedAt, toggle, reload };
 }

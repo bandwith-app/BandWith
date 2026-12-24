@@ -10,6 +10,8 @@ import { PAYOUTS_CHANGED } from '@/lib/payoutsDue';
 import type { PayoutDetails } from '@/lib/payouts';
 import { useT } from '@/lib/i18n';
 import { userMessage } from '@/lib/userError';
+import { keepCopy, readCopy, readUnanswered } from '@/lib/offline/keptCopy';
+import { getIsNetworkOnline } from '@/lib/offline/networkState';
 
 interface BandLike {
   id?: string;
@@ -43,7 +45,14 @@ interface Options {
  */
 const paidFields = (r: PayoutStamp) => ({ paidAt: r.paid_at, paidMethod: r.paid_method, paidOn: r.paid_on, paidNote: r.paid_note });
 
-const NOTHING_SHOWN = { rows: null, lineupOld: false, payoutsOld: false };
+type Shown = {
+  rows: ResolvedMember[] | null;
+  lineupOld: boolean;
+  payoutsOld: boolean;
+  /** The rows are the copy kept on this device, from then (no signal): to read, never to pay from. */
+  savedAt?: number;
+};
+const NOTHING_SHOWN: Shown = { rows: null, lineupOld: false, payoutsOld: false };
 
 export function useEventMembers({
   eventId,
@@ -59,7 +68,7 @@ export function useEventMembers({
    * The rows on screen, with what is known about them. In one value on purpose: only new rows
    * can say "current" again, so nothing pays from old ones however many reads there are.
    */
-  const [shown, setShown] = useState<{ rows: ResolvedMember[] | null; lineupOld: boolean; payoutsOld: boolean }>(NOTHING_SHOWN);
+  const [shown, setShown] = useState<Shown>(NOTHING_SHOWN);
   const members = shown.rows;
   /** What was just saved from here, on the rows as they are. */
   const setMembers = useCallback(
@@ -135,7 +144,7 @@ export function useEventMembers({
     const writesBefore = writes.current;
     // Never the raw error ("TypeError: Failed to fetch"): what happened and what happens next.
     const failedText = () =>
-      typeof navigator !== 'undefined' && !navigator.onLine
+      !getIsNetworkOnline()
         ? t("You're offline. The lineup loads when you're back online.")
         : t("Couldn't load the lineup. Trying again in a moment.");
     const load = async () => {
@@ -152,10 +161,14 @@ export function useEventMembers({
         .eq('event_id', eventId);
       if (cancelled) return;
       if (res.error) {
-        setError(failedText());
-        // Read again and failed: the lineup of this event stays on screen.
+        // Read again and failed: the lineup of this event stays on screen. Never read since the app
+        // opened, and no signal: the one kept on this device, with the time it was read.
         const keep = shownForRef.current === eventId;
-        setShown((v) => ({ ...v, rows: keep ? v.rows : null, lineupOld: true }));
+        const kept = !keep && readUnanswered(res.error) ? await readCopy<ResolvedMember[]>(`lineup:${eventId}`, bandId) : null;
+        if (cancelled) return;
+        setError(failedText());
+        setShown((v) =>
+          kept ? { rows: kept.value, lineupOld: true, payoutsOld: true, savedAt: kept.savedAt } : { ...v, rows: keep ? v.rows : null, lineupOld: true, savedAt: keep ? v.savedAt : undefined });
         setLoading(false);
         return;
       }
@@ -245,7 +258,10 @@ export function useEventMembers({
         });
         return { rows, lineupOld: false, payoutsOld: feesUnknown };
       });
-      if (!feesUnknown) setMoneyFailed(0);
+      if (!feesUnknown) {
+        setMoneyFailed(0);
+        void keepCopy(`lineup:${eventId}`, bandId, resolved);
+      }
       retries.current = 0;
       read = true;
       shownForRef.current = eventId;
@@ -426,6 +442,8 @@ export function useEventMembers({
     loading,
     error,
     stale,
+    /** The lineup is the copy kept on this device, read then. */
+    savedAt: shown.savedAt ?? null,
     payoutsOld: old,
     paidSupported,
     payoutDetailsSupported,

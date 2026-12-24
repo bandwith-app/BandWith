@@ -19,7 +19,7 @@ vi.mock('@/lib/services/quotes', async (orig) => ({
 }));
 
 import appSource from '@/app/AuthenticatedApp.tsx?raw';
-import { finishEarlierQuoteSave, isSavedAlready } from '../quoteSaveAgain';
+import { finishEarlierQuoteSave, isSavedAlready, QuoteChangedSince } from '../quoteSaveAgain';
 
 const ID = '22222222-2222-4222-8222-222222222222';
 const GIG = '33333333-3333-4333-8333-333333333333';
@@ -76,10 +76,27 @@ describe('Save again after an answer that was lost', () => {
     expect(svc.hold).toHaveBeenCalledTimes(1);
   });
 
-  it('sent meanwhile from another phone: left as it is', async () => {
+  it('sent meanwhile: left as it is, and what is typed here is not told as saved', async () => {
     db.row = stored({ status: 'sent' });
-    expect(await finishEarlierQuoteSave(ID, typed(), 'b1')).toMatchObject({ quote: { status: 'sent' }, eventId: GIG });
+    const r = await finishEarlierQuoteSave(ID, typed(), 'b1');
+    expect(r.quote).toBeNull();
+    expect(r.error).toBeInstanceOf(QuoteChangedSince);
+    expect((r.error as QuoteChangedSince).number).toBe('Q-2026-0005');
     expect(svc.save).not.toHaveBeenCalled();
+  });
+
+  it('edited from the Quotes list after the save that got no answer: an old draft does not replace it', async () => {
+    const r = await finishEarlierQuoteSave(ID, typed({ saveTriedAt: '2026-12-24T18:30:00Z' }), 'b1');
+    expect(r.error).toBeInstanceOf(QuoteChangedSince);
+    expect(svc.save).not.toHaveBeenCalled();
+    // The save itself, seen by a phone whose clock is half a minute behind: it is that save, not an edit.
+    expect((await finishEarlierQuoteSave(ID, typed({ saveTriedAt: '2026-12-24T18:45:25Z' }), 'b1')).quote).toBeTruthy();
+  });
+
+  it('its gig was confirmed by hand: that gig is its date', async () => {
+    svc.sync.mockResolvedValue({ data: null, error: null });
+    svc.hold.mockResolvedValue({ data: null, error: null });
+    expect(await finishEarlierQuoteSave(ID, typed(), 'b1')).toMatchObject({ eventId: GIG, miss: null });
   });
 
   it('written for a gig already on the calendar: that gig is not touched', async () => {

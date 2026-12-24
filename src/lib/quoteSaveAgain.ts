@@ -32,14 +32,25 @@ export const isSavedAlready = (error: unknown): boolean => {
   return e?.code === '23505' && /quotes_pkey|\(id\)=/.test(`${e.message ?? ''} ${e.details ?? ''}`);
 };
 
+/** It is saved, and somebody has sent or changed it since: what is typed here must not replace that, nor be told as saved. */
+export class QuoteChangedSince extends Error {
+  constructor(readonly number: string) {
+    super('Quote changed since it was saved');
+  }
+}
+/** The phone's clock and the server's are never quite the same. */
+const CLOCKS_APART_MS = 2 * 60_000;
+
 export async function finishEarlierQuoteSave(quoteId: string, q: Partial<AppQuote>, bandId: string): Promise<SavedBefore> {
   const { data, error } = await supabase.from('quotes').select('*, musicians:quote_musicians(*)').eq('id', quoteId).maybeSingle();
   if (error) return { quote: null, error };
   if (!data) return { quote: null, error: null };
   const row = data as Quote & { musicians?: QuoteMusician[] };
   const linked = row.converted_to_event_id ?? null;
-  // Sent or answered since, from another phone: it is saved, and theirs to change now.
-  if (row.status !== 'draft') return { quote: row, error: null, eventId: linked, miss: null };
+  // Sent, answered or edited since (from the Quotes list, another phone, another admin).
+  const lastTry = q.saveTriedAt ? Date.parse(q.saveTriedAt) : NaN;
+  const changed = row.updated_at ? Date.parse(row.updated_at) : NaN;
+  if (row.status !== 'draft' || changed - lastTry > CLOCKS_APART_MS) return { quote: null, error: new QuoteChangedSince(row.quote_number) };
 
   const before = dbQuoteToAppQuote(row);
   // Its musicians go in after the quote itself: with the answer lost they may be missing.
@@ -55,5 +66,5 @@ export async function finishEarlierQuoteSave(quoteId: string, q: Partial<AppQuot
   if (held.error) return { quote: saved.data, error: null, eventId: linked, miss: held.gigFound || linked ? 'lineup' : 'date' };
   if (!q.eventDate) return { quote: saved.data, error: null, eventId: null, miss: null };
   const now = await holdQuoteDate(quoteId, bandId, q, lineup);
-  return { quote: saved.data, error: null, eventId: now.data, miss: now.error ? 'date' : now.lineupError ? 'lineup' : null };
+  return { quote: saved.data, error: null, eventId: now.data ?? linked, miss: now.error ? 'date' : now.lineupError ? 'lineup' : null };
 }

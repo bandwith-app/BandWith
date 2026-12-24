@@ -185,6 +185,8 @@ export interface Quote {
   /** A new quote's id, picked before it is sent; `saveAgain`: a save with it was tried before (lib/quoteSaveAgain). */
   saveId?: string;
   saveAgain?: boolean;
+  /** When that save was sent (ISO). */
+  saveTriedAt?: string;
   status: QuoteStatus;
 
   // Step 1: Client Info

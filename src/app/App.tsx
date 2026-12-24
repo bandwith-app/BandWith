@@ -1,3 +1,4 @@
+import { useBackOnline } from "@/app/hooks/useBackOnline";
 import { useState, useEffect, useRef, Suspense, useCallback } from "react";
 import { useAuth } from "@/lib/AuthContext";
 import { useBand } from "@/lib/BandContext";
@@ -253,6 +254,7 @@ export default function App() {
   const isSolo = userMode === 'solo' || profile?.user_mode === 'solo';
   const [deputyHome, setDeputyHome] = useState<boolean>(() => readDeputyHome(user?.id));
   const [skipDeputyHome, setSkipDeputyHome] = useState(false);
+  useBackOnline(refreshBands, isAuthenticated && !!bandsError && bands.length === 0 && deputyHome);
   // "Set up your band" from Deputy gigs, then Back out of the onboarding: Deputy gigs again.
   useEffect(() => {
     if (skipDeputyHome && !onboardingPath) setSkipDeputyHome(false);
@@ -400,6 +402,8 @@ export default function App() {
     bands.length === 0 &&
     bandsError &&
     !isSolo &&
+    // An account that only plays as a sub: its gigs are on this device (no signal), not "your bands haven't been saved".
+    !(deputyHome && !skipDeputyHome) &&
     !onboardingCompletedRef.current
   ) {
     return (

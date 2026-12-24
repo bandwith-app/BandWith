@@ -12,6 +12,7 @@ import { cn } from './utils';
 import { parseLocalDate } from '@/lib/dates';
 import { formatSpeed, formatTemperature, useDistanceUnit } from '@/lib/units';
 import { useT } from '@/lib/i18n';
+import { getIsNetworkOnline } from '@/lib/offline/networkState';
 
 export type WeatherCondition = 'sun' | 'cloud' | 'rain';
 
@@ -103,6 +104,9 @@ export function pickGeocodeResult(results: GeocodeResult[] | undefined): Geocode
   return results.reduce((best, r) => ((r.population ?? 0) > (best.population ?? 0) ? r : best), results[0]);
 }
 
+/** Places asked about with no answer (no signal). */
+const noAnswer = new Set<string>();
+
 async function geocodeLocation(locationStr: string): Promise<{ lat: number; lng: number; name: string } | null> {
   const normalizedKey = locationStr.trim().toLowerCase();
   if (geoCache.has(normalizedKey)) {
@@ -110,6 +114,7 @@ async function geocodeLocation(locationStr: string): Promise<{ lat: number; lng:
   }
 
   const candidates = extractLocationCandidates(locationStr);
+  noAnswer.delete(normalizedKey);
 
   for (const candidate of candidates) {
     try {
@@ -130,7 +135,9 @@ async function geocodeLocation(locationStr: string): Promise<{ lat: number; lng:
         }
       }
     } catch {
-      // Continue to next candidate
+      // No answer: not known whether the place exists, so nothing is remembered and it is asked again.
+      noAnswer.add(normalizedKey);
+      return null;
     }
   }
 
@@ -243,7 +250,7 @@ export const WeatherWidget: React.FC<WeatherWidgetProps> = ({
       if (isCancelled) return;
 
       if (!coords) {
-        setState({ status: 'error', message: 'Location not found' });
+        setState({ status: 'error', message: getIsNetworkOnline() && !noAnswer.has(cleanLoc.toLowerCase()) ? 'Location not found' : 'No internet' });
         return;
       }
 
@@ -251,7 +258,7 @@ export const WeatherWidget: React.FC<WeatherWidgetProps> = ({
       if (isCancelled) return;
 
       if (!forecast) {
-        setState({ status: 'error', message: 'Forecast unavailable' });
+        setState({ status: 'error', message: getIsNetworkOnline() ? 'Forecast unavailable' : 'No internet' });
         return;
       }
 
@@ -323,7 +330,7 @@ export const WeatherWidget: React.FC<WeatherWidgetProps> = ({
 
       {state.status === 'past' && note(<Calendar strokeWidth={1.5} />, tr('Past event'))}
 
-      {state.status === 'error' && note(<Cloud strokeWidth={1.5} />, state.message === 'Location not found' ? tr('Location not found') : tr('Forecast unavailable'))}
+      {state.status === 'error' && note(<Cloud strokeWidth={1.5} />, state.message === 'Location not found' ? tr('Location not found') : state.message === 'No internet' ? tr('No internet') : tr('Forecast unavailable'))}
     </div>
   );
 };

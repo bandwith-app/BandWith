@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { deleteTransaction, getGigExpenses, type GigExpense } from '@/lib/services/transactions';
 import { t } from '@/lib/i18n';
+import { keptRead } from '@/lib/offline/keptCopy';
+import { useBackOnline } from './useBackOnline';
 
 /**
  * A gig's expenses (plan F2), admins only: loaded when `enabled`, reloaded
@@ -15,6 +17,10 @@ export function useGigExpenses(eventId: string | undefined, enabled: boolean) {
   const [deleteError, setDeleteError] = useState<{ id: string; message: string } | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
   const loadedFor = useRef<string | null>(null);
+  /** The list is the copy kept on this device, read then (no signal). */
+  const [savedAt, setSavedAt] = useState<number | null>(null);
+  /** Not known what was spent: no total and no band fund may be told ("$0 spent" was never read). */
+  const [unread, setUnread] = useState(false);
 
   useEffect(() => {
     if (!enabled || !eventId) {
@@ -22,11 +28,14 @@ export function useGigExpenses(eventId: string | undefined, enabled: boolean) {
       return;
     }
     let alive = true;
-    getGigExpenses(eventId).then(({ data, error: err }) => {
+    void keptRead(`expenses:${eventId}`, null, () => getGigExpenses(eventId)).then(({ data, error: err, savedAt: at }) => {
       if (!alive) return;
+      setUnread(!!err && loadedFor.current !== eventId);
+      if (at && loadedFor.current === eventId) return;
+      setSavedAt(at ?? null);
       // A reload with no answer keeps the list, and the expense open on it; another gig's never stays.
       if (!err || loadedFor.current !== eventId) setExpenses(data);
-      if (!err) loadedFor.current = eventId;
+      if (!err && !at) loadedFor.current = eventId;
       setError(err ? err.message : null);
     });
     return () => {
@@ -35,6 +44,7 @@ export function useGigExpenses(eventId: string | undefined, enabled: boolean) {
   }, [eventId, enabled, reloadKey]);
 
   const reload = useCallback(() => setReloadKey((k) => k + 1), []);
+  useBackOnline(reload, savedAt !== null || !!error);
 
   const remove = useCallback(async (id: string) => {
     setDeleting(id);
@@ -54,5 +64,5 @@ export function useGigExpenses(eventId: string | undefined, enabled: boolean) {
 
   const clearDeleteError = useCallback(() => setDeleteError(null), []);
 
-  return { expenses, reload, remove, deleting, error, deleteError, clearDeleteError };
+  return { expenses, savedAt, unread, reload, remove, deleting, error, deleteError, clearDeleteError };
 }

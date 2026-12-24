@@ -88,6 +88,8 @@ describe('useBandNotes after the screen is gone (A7)', () => {
     await waitFor(() => expect(result.current.loaded).toBe(true));
     await settle();
     expect(result.current.notes).toEqual([]);
+    // Offline study, Dec 24: "Nothing to practice" was said when nothing could be read.
+    expect(result.current.unread).toBe(true);
     expect(unhandled).toEqual([]);
   });
 

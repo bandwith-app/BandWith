@@ -1,4 +1,4 @@
-import { getIsNetworkOnline, probeServer, reportNetworkStatus } from './offline/networkState';
+import { getIsNetworkOnline, noteServerAnswer, probeServer, reportNetworkStatus } from './offline/networkState';
 
 /**
  * A venue's Wi-Fi with no internet behind it: the phone says it is online, a read never answers, and
@@ -16,6 +16,19 @@ export const ASK_AGAIN_MS = 5_000;
 
 const urlOf = (input: RequestInfo | URL): string => (typeof input === 'string' ? input : input instanceof URL ? input.href : input.url);
 const deviceOnline = () => typeof navigator === 'undefined' || navigator.onLine !== false;
+
+/**
+ * A signal so weak that answers come, but later than the waits above: once one is seen, everything waits
+ * longer for a while. Else each read would be given up just before its answer, for ever.
+ */
+export const PATIENT_FOR_MS = 5 * 60_000;
+let patientUntil = 0;
+export const patience = (): number => (Date.now() < patientUntil ? 4 : 1);
+/** An answer came after the app had stopped waiting for it: the server is there. */
+export const noteLateAnswer = () => {
+  patientUntil = Date.now() + PATIENT_FOR_MS;
+  noteServerAnswer();
+};
 
 let asking: Promise<boolean> | null = null;
 let failedAt = 0;
@@ -57,31 +70,34 @@ export const readDeadlineFetch =
     // Offline already: asked now and then, else over at once.
     if (!getIsNetworkOnline() && !(await serverReachable())) throw noInternet();
 
-    const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
     const own = init?.signal;
-    const passOn = () => ctrl?.abort();
-    if (own?.aborted) passOn();
-    own?.addEventListener('abort', passOn, { once: true });
     let timer: ReturnType<typeof setTimeout> | undefined;
     let over = false;
+    let givenUp = false;
+    const wait = slowMs * patience();
     const unreachable = new Promise<never>((_, reject) => {
       const check = () => {
         void serverReachable().then((ok) => {
           if (over) return;
           if (ok) {
             // It is there, only slow: looked at again later (the signal may go meanwhile).
-            timer = setTimeout(check, slowMs * 2);
+            timer = setTimeout(check, wait * 2);
             return;
           }
+          givenUp = true;
           reject(noInternet());
-          ctrl?.abort();
         });
       };
-      timer = setTimeout(check, slowMs);
+      timer = setTimeout(check, wait);
     });
     unreachable.catch(() => undefined);
     try {
-      return await Promise.race([inner(input, ctrl ? { ...init, signal: ctrl.signal } : init), unreachable]);
+      // Not cut off when given up: an answer that comes after all says the server is there, only far.
+      const answer = inner(input, init).then((res) => {
+        if (givenUp) noteLateAnswer();
+        return res;
+      });
+      return await Promise.race([answer, unreachable]);
     } catch (e) {
       // Refused at once (a sign-in page in front of the Wi-Fi): the same question, before the library tries three more times.
       if (own?.aborted || (e as { code?: string })?.code === 'ABORT_ERR' || (e as { name?: string })?.name === 'AbortError') throw e;
@@ -97,4 +113,5 @@ export const readDeadlineFetch =
 export const resetReadDeadlineForTests = () => {
   asking = null;
   failedAt = 0;
+  patientUntil = 0;
 };

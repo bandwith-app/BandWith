@@ -15,7 +15,9 @@ import { useBandFlag } from '@/lib/flags';
 import { splitHidden, toPractise, type PractiseGroup } from '@/lib/toPractise';
 import { closeToPractise, openToPractise, showToPractise, useToPractisePage, type PractiseFilter } from '@/lib/toPractisePage';
 import { openPracticeSong } from '@/lib/practiceOpen';
-import { useBandNotes } from '@/app/components/event/useBandNotes';
+import { LoadFailed } from '@/app/components/bw/LoadFailed';
+import { useBackOnline } from '@/app/hooks/useBackOnline';
+import { BAND_NOTES_CHANGED, useBandNotes } from '@/app/components/event/useBandNotes';
 import { PractiseNoteRow, notesCount, shortDay } from './ToPractiseCard';
 import { useCardOpen } from '@/app/hooks/useCardOpen';
 import { useMusicPage } from '@/lib/musicPlace';
@@ -61,7 +63,9 @@ const PractiseScreen: React.FC<{ filter: PractiseFilter; bandId?: string | null 
   const bandId = forBand ?? band?.selectedBand?.id ?? null;
   const bandName = band?.bands?.find((b) => b.id === bandId)?.name ?? (band?.selectedBand?.id === bandId ? band?.selectedBand?.name : undefined);
   const on = useBandFlag(bandId, 'rehearsal_notes');
-  const { notes, hidden, practised, hide, loaded } = useBandNotes(bandId, userId, on);
+  const { notes, hidden, practised, hide, loaded, unread } = useBandNotes(bandId, userId, on);
+  const again = () => window.dispatchEvent(new CustomEvent(BAND_NOTES_CHANGED, { detail: { bandId } }));
+  useBackOnline(again, !!unread);
   // What's new (Part N): the page is opened, its "New" badges go (Home, Repertoire).
   useEffect(() => {
     if (userId) markPlaceSeen(userId, 'to-practise');
@@ -111,7 +115,10 @@ const PractiseScreen: React.FC<{ filter: PractiseFilter; bandId?: string | null 
         </div>
       </ScreenHeader>
       <div className="flex flex-col gap-3 px-4 pt-3 w-full" style={{ paddingBottom: 'calc(var(--safe-bottom) + 32px)' }}>
-        {loaded && shown.length === 0 && (
+        {loaded && unread && shown.length === 0 && (
+          <LoadFailed message={t('Couldn’t load the notes from rehearsals')} onRetry={again} />
+        )}
+        {loaded && !unread && shown.length === 0 && (
           <Card className="items-center text-center py-10 gap-3">
             <StickyNote className="w-9 h-9 text-muted-foreground" aria-hidden />
             <p className="bw-body-md text-muted-foreground max-w-sm">

@@ -51,6 +51,8 @@ export interface BandNotes {
   /** The band's notes that weren't OK when read, with this device's waiting changes (an OK just given stays, to take back). */
   notes: RehearsalNote[];
   loaded: boolean;
+  /** Could not be read, now or before (no signal, no pack on this device): not "nothing to practice". */
+  unread?: boolean;
   /** Notes I hid from Home (200, plan live v2 Q4), with this device's waiting changes. */
   hidden: ReadonlySet<string>;
   practised: (id: string, value: boolean) => void;
@@ -68,6 +70,7 @@ export function useBandNotes(bandId: string | null | undefined, userId: string |
   const on = enabled && !!bandId && !!userId;
   const [saved, setSaved] = useState<RehearsalNote[]>(() => (bandId ? cache.get(bandId)?.notes ?? [] : []));
   const [loaded, setLoaded] = useState(() => !!bandId && cache.has(bandId));
+  const [unread, setUnread] = useState(false);
   const [ops, setOps] = useState<NoteOp[]>(() => readOutbox(userId));
   const [savedHidden, setSavedHidden] = useState<Set<string>>(() => readHiddenCopy(userId));
   // OK given here: kept on screen after the next read (which leaves OK notes out), to take it back.
@@ -99,6 +102,7 @@ export function useBandNotes(bandId: string | null | undefined, userId: string |
       } else setSavedHidden(new Set(hiddenHit.ids));
       if (hit && !force && Date.now() - hit.at < FRESH_MS) {
         setSaved(withOkHere(hit.notes));
+        setUnread(false);
         setLoaded(true);
         return;
       }
@@ -113,7 +117,11 @@ export function useBandNotes(bandId: string | null | undefined, userId: string |
         const kept = await openBandNotesFromPacks(userId, bandId!).catch(() => null);
         if (!here()) return;
         if (kept) setSaved(withOkHere(kept));
+        setUnread(!kept);
+        setLoaded(true);
+        return;
       }
+      setUnread(false);
       setLoaded(true);
     },
     [on, bandId, userId, withOkHere],
@@ -178,6 +186,7 @@ export function useBandNotes(bandId: string | null | undefined, userId: string |
   return {
     notes,
     loaded,
+    unread,
     hidden,
     hide: (ids, value) => {
       if (!on || !ids.length) return;
