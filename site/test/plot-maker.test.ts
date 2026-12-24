@@ -479,7 +479,7 @@ describe('in the page', () => {
       for (const name of ['Drums', 'Notes', 'Audience', '$& {x}']) {
         const box = document.createElement('div');
         box.innerHTML = stageHtml({ ...s, items: s.items.map((i) => ({ ...i, label: name })) }, say);
-        for (const b of box.querySelectorAll('.pmk')) expect(b.getAttribute('aria-label'), lang).toMatch(new RegExp(`^${name.replace(/[$&{}]/g, '\\$&')}(?: \\d)?\\. `));
+        for (const b of box.querySelectorAll('.pmk')) expect(b.getAttribute('aria-label'), lang).toMatch(new RegExp(`^${name.replace(/[\\^$.*+?()[\]{}|]/g, '\\$&')}(?: \\d)?\\. `));
       }
     }
   });

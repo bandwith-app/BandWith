@@ -864,7 +864,8 @@ describe('in the page', () => {
     const write = vi.fn((_: string) => Promise.resolve()), go = vi.fn();
     Object.defineProperty(navigator, 'clipboard', { value: { writeText: write }, configurable: true });
     const host = document.createElement('div'), p = start();
-    host.innerHTML = inAppBar().replace(/<script>[\s\S]*/, ''); document.body.prepend(host);
+    // The bar alone: its script, which decides whether it shows, is not run here.
+    host.innerHTML = inAppBar(); host.querySelectorAll('script').forEach((x) => x.remove()); document.body.prepend(host);
     host.querySelector<HTMLElement>('[data-inapp-bar]')!.hidden = false;
     initInAppBar(() => {}, go);
     const copy = () => { host.querySelector<HTMLElement>('[data-iab-copy]')!.click(); return write.mock.calls.at(-1)![0]; };
