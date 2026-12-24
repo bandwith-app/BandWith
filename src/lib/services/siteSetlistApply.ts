@@ -12,6 +12,8 @@
 import { supabase } from '../supabase';
 import { deviceAccount, sameAccount } from '../deviceAccount';
 import { newUuid } from '../uuid';
+import { syncAll } from '../offline/syncAll';
+import { getPendingMutations } from '../offline/syncQueue';
 import { t } from '../i18n';
 import { listIdentity } from '../songListImport';
 import {
@@ -105,6 +107,12 @@ async function readLibrary(bandId: string): Promise<Known[]> {
   return data;
 }
 
+/** Songs added to this band on this device with no signal, not on the server yet. */
+async function waitingSongs(bandId: string): Promise<Known[]> {
+  const queue = await getPendingMutations().catch(() => []);
+  return queue.filter((m) => m.type === 'create_song' && m.payload?.bandId === bandId).map((m) => m.payload.row as Known);
+}
+
 const rank = (s: Known) => (s.status === 'archived' ? 2 : s.status === 'suggested' ? 1 : 0);
 const artistKey = (artist?: string | null) => listIdentity('', artist);
 
@@ -142,7 +150,7 @@ export async function previewSiteSetlist(bandId: string, entry: WaitingSiteSetli
   const out: SitePreview = { total: titles.length, added: 0, known: 0, archived: 0, suggested: 0 };
   try {
     const library = await readLibrary(bandId);
-    const find = matches(library, []);
+    const find = matches([...library, ...(await waitingSongs(bandId))], []);
     // What a save already began adding still counts as new.
     const mine = new Set(Object.values(before?.songIds ?? {}));
     for (const { key } of titles) {
@@ -237,6 +245,13 @@ async function save(bandId: string, options: SiteApplyOptions): Promise<SiteAppl
     if (!order.length) return fail(new Error('No songs'));
     const titles = siteTitles(entry.list).filter((x) => !include || include.has(x.key));
 
+    // Added here with no signal and still waiting: they go first, or the same song would come in twice.
+    const waits = async () => (await waitingSongs(bandId)).some((s) => titles.some((x) => x.key === siteTitleKey(s.title)));
+    if (await waits()) {
+      await syncAll();
+      left();
+      if (await waits()) throw new Error('A song of the list is still waiting to be sent');
+    }
     const library = await readLibrary(bandId);
     left();
     const ids = new Set(library.map((s) => s.id));

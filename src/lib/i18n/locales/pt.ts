@@ -8076,6 +8076,8 @@ const dict: Dictionary = {
   "At least {size} MB: some files don’t say their size.": "Pelo menos {size} MB: alguns arquivos não informam o tamanho.",
   "These files don’t say their size.": "Estes arquivos não informam o tamanho.",
   "This device can’t tell if you’re on Wi-Fi.": "Este dispositivo não consegue saber se você está no Wi-Fi.",
+  "You’re offline. This setlist stays on this device: add it when you’re back online.": "Você está offline. O setlist fica neste dispositivo: adicione quando voltar a ficar online.",
+  "Undo needs internet: you’re offline.": "Para desfazer precisa de internet: você está offline.",
 };
 
 export default dict;

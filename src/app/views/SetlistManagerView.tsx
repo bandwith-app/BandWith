@@ -60,7 +60,7 @@ import { DeleteChatSheet } from '@/app/components/chat/DeleteChatSheet';
 import { analyzeSongList, decodeSongListBytes, SONG_LIST_ACCEPT, type AnalyzedSongList } from '@/lib/songListImport';
 import { SongChecklistSheet } from '@/app/components/songs/SongChecklistSheet';
 import { useConfirm } from '@/app/components/bw/Sheets';
-import type { Song, Setlist, SetlistState } from '@/lib/services/songs';
+import type { Song, Setlist, SetlistSong, SetlistState } from '@/lib/services/songs';
 import { diffSetlist, entriesFromRows } from '@/lib/setlistChanges';
 import { notifySetlistSaved } from '@/lib/services/setlistNotify';
 import { ScreenHeader, IconButton, SearchField, Card, Tag, BwSheet, ListRow } from '@/app/components/bw/Screen';
@@ -100,7 +100,7 @@ import { OfflineAudioCard } from '@/app/components/event/OfflineAudioCard';
 import { SetBlocks } from '@/app/components/ui/SetBlocks';
 import { SongPicker, type PickedSong } from '@/app/components/ui/SongPicker';
 import { addSongsToSet, moveSet, moveSongToSet, removeSet, setNamesBySong } from '@/lib/setBlocks';
-import { keepRepertoire, keptSetlist, readRepertoire, savedOrder, type KeptSetlist } from '@/lib/offline/repertoire';
+import { keepRepertoire, keptSetlist, readRepertoire, rowsInOrder, savedOrder, type KeptSetlist } from '@/lib/offline/repertoire';
 import { beforeCutoff, createSetlistOrQueue, keptOnPhoneText, saveSetlistOrQueue, saveSongEditOrQueue, SEND_CUTOFF_MS, songsWithEdits, usePendingRepertoire, waitingSongEdit } from '@/lib/offline/repertoireQueue';
 import { asEdited, draftOf } from '@/lib/songDraft';
 import { enqueueMutation, getPendingMutations, removeQueuedMutations, type OfflineMutation } from '@/lib/offline/syncQueue';
@@ -934,8 +934,9 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     if (waitingNew || saved) {
       const kept = waitingNew ?? (bandId ? keptSetlist(await readRepertoire(userId, bandId), setlistId) : null) ?? setlists.find((s) => s.id === setlistId);
       if (kept) {
+        const before = (kept as { songs?: SetlistSong[] }).songs;
         const rows = saved
-          ? saved.songs.map((x, i) => ({ id: x.id ?? '', setlist_id: setlistId, song_id: x.song_id, set_number: x.set_number, position: i + 1, created_at: '' }))
+          ? rowsInOrder(setlistId, saved.songs, before).map((r) => ({ ...r, id: r.id ?? '' }))
           : (waitingNew?.rows ?? []);
         const byId = new Map(shownSongsRef.current.map((s) => [s.id, s]));
         return { data: { ...kept, name: saved?.name ?? kept.name, songs: rows.map((r) => ({ ...r, song: byId.get(r.song_id) })) } as never, error: null };
@@ -1550,7 +1551,11 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     const about = siteAbout(0, [], []);
     const { error } = await updateSetlist(id, { description: about });
     if (error) setEditorError(errorText(error, t('Could not save the setlist')));
-    else setFromSite((was) => (was?.id === id ? { ...was, about } : was));
+    else {
+      setFromSite((was) => (was?.id === id ? { ...was, about } : was));
+      // The copy kept for offline too.
+      setSetlists((prev) => prev.map((sl) => (sl.id === id ? { ...sl, description: about } : sl)));
+    }
   };
   /** Practice setlist (case 51): its songs in order in the reader, the next one starting by itself (52). */
   const practiceSetlist = () => {

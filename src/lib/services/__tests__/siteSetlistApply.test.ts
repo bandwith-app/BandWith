@@ -14,6 +14,7 @@ vi.mock('@/lib/supabase', async () => {
 
 import { supabase } from '@/lib/supabase';
 import * as songs from '@/lib/services/songs';
+import { enqueueMutation, getPendingMutations, setOfflineQueueUser } from '@/lib/offline/syncQueue';
 import { applySiteSetlist, previewSiteSetlist, undoSiteSetlist } from '../siteSetlistApply';
 
 type Row = Record<string, unknown>;
@@ -128,5 +129,20 @@ describe('a setlist from the website, into a band', () => {
     const entries = await rows('setlist_songs', 'setlist_id', res.setlistId);
     expect(entries).toHaveLength(1);
     expect(entries[0].set_number).toBe(1);
+  });
+
+  it('a song of it added here with no signal, still waiting: known already, sent first, never twice', async () => {
+    const me = (await supabase.auth.getUser()).data.user!.id;
+    setOfflineQueueUser(me);
+    await (supabase as any).from('songs').delete().eq('band_id', bandId).eq('title', 'September');
+    const id = '55555555-5555-4555-8555-555555555555';
+    await enqueueMutation('create_song', { clientId: id, bandId, owner: me, suggested: false, row: { id, band_id: bandId, title: 'September', added_by: me, status: 'learning' } } as never, undefined, { owner: me });
+    const was = (await previewSiteSetlist(bandId, waitingSiteSetlist()!)).known;
+    const out = await applySiteSetlist(bandId);
+    expect(out.ok).toBe(true);
+    const there = (await library()).filter((s) => s.title === 'September');
+    expect(there.map((s) => s.id)).toEqual([id]);
+    expect(await getPendingMutations()).toEqual([]);
+    expect(was).toBeGreaterThan(0);
   });
 });

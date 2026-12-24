@@ -13,6 +13,7 @@ import { Check, ListMusic } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
 import { showAppToast } from '@/lib/appToast';
 import { useT } from '@/lib/i18n';
+import { useOnline } from '@/lib/offline/useOnline';
 import {
   SITE_SETLIST_EVENT,
   SITE_SETLIST_OPEN_EVENT,
@@ -110,6 +111,7 @@ type Done = Extract<SiteApplyResult, { ok: true }>;
 export const SiteSetlistSheet: React.FC<SiteSetlistSheetProps> = ({ userId, bands, currentBandId, hidden, onCreateBand, onOpenSetlist }) => {
   const t = useT();
   const entry = useWaitingSiteSetlist(userId);
+  const online = useOnline();
   const admin = bands.filter((b) => b.user_role === 'admin');
   const [asked, setAsked] = useState(false);
   const [creating, setCreating] = useState(false);
@@ -128,7 +130,9 @@ export const SiteSetlistSheet: React.FC<SiteSetlistSheetProps> = ({ userId, band
   const [alone, setAlone] = useState<{ of: string; yes: boolean } | null>(null);
   const choices = useRef<(HTMLButtonElement | null)[]>([]);
 
-  const auto = !!entry && !entry.later.includes(userId) && !closedNow.has(entry.id);
+  // With no signal it can't be added: it doesn't open by itself, over a gig maybe. Open already, it stays.
+  const [startedOnline] = useState(online);
+  const auto = startedOnline && !!entry && !entry.later.includes(userId) && !closedNow.has(entry.id);
 
   // The same link as a setlist already added to one of these bands.
   const memberIds = bands.map((b) => b.id);
@@ -157,7 +161,7 @@ export const SiteSetlistSheet: React.FC<SiteSetlistSheetProps> = ({ userId, band
   }, []);
 
   useEffect(() => {
-    if (!open || !entry || done || undone || !before.length) return;
+    if (!open || !online || !entry || done || undone || !before.length) return;
     let alive = true;
     void findAddedSiteSetlist(entry, memberIds).then((r) => {
       if (alive) setAdded({ ...r, of: addedOf });
@@ -166,10 +170,10 @@ export const SiteSetlistSheet: React.FC<SiteSetlistSheetProps> = ({ userId, band
       alive = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once per list and try
-  }, [open, addedOf]);
+  }, [open, online, addedOf]);
 
   useEffect(() => {
-    if (!open || !entry || !bandId || done || undone) return;
+    if (!open || !online || !entry || !bandId || done || undone) return;
     let alive = true;
     void previewSiteSetlist(bandId, entry).then((p) => {
       if (alive) setPreview({ ...p, of });
@@ -178,7 +182,7 @@ export const SiteSetlistSheet: React.FC<SiteSetlistSheetProps> = ({ userId, band
       alive = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once per list, band and try
-  }, [open, of, done, undone]);
+  }, [open, online, of, done, undone]);
 
   const reset = () => {
     setDone(null);
@@ -199,7 +203,7 @@ export const SiteSetlistSheet: React.FC<SiteSetlistSheetProps> = ({ userId, band
   // What Undo will do, known before it is offered.
   const doneOf = done ? `${done.bandId}:${done.setlistId}` : '';
   useEffect(() => {
-    if (!done?.createdIds.length) return;
+    if (!online || !done?.createdIds.length) return;
     let alive = true;
     void siteUndoAlone(done.bandId).then((yes) => {
       if (alive) setAlone({ of: doneOf, yes });
@@ -208,7 +212,7 @@ export const SiteSetlistSheet: React.FC<SiteSetlistSheetProps> = ({ userId, band
       alive = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once per save
-  }, [doneOf]);
+  }, [doneOf, online]);
   const aloneNow = alone?.of === doneOf ? alone.yes : null;
   const undoRemoves = !done
     ? ''
@@ -344,7 +348,9 @@ export const SiteSetlistSheet: React.FC<SiteSetlistSheetProps> = ({ userId, band
       footer={
         <div className="flex flex-col gap-2">
           {error && <FormError>{error}</FormError>}
-          {done && !undone && undoSays && <p className="bw-body-sm text-sheet-foreground/80 text-center">{undoSays}</p>}
+          {done && !undone && (undoSays || !online) && (
+            <p className="bw-body-sm text-sheet-foreground/80 text-center">{online ? undoSays : t('Undo needs internet: you’re offline.')}</p>
+          )}
           {undone ? (
             <PillButton onClick={close}>{t('Done')}</PillButton>
           ) : done || already ? (
@@ -360,7 +366,7 @@ export const SiteSetlistSheet: React.FC<SiteSetlistSheetProps> = ({ userId, band
                 {t('Open setlist')}
               </PillButton>
               {done && (
-                <PillButton variant="ghost" className="text-sheet-foreground" loading={busy} disabled={!undoSays} onClick={() => void undo()}>
+                <PillButton variant="ghost" className="text-sheet-foreground" loading={busy} disabled={!undoSays || !online} onClick={() => void undo()}>
                   {t('Undo')}
                 </PillButton>
               )}
@@ -380,7 +386,7 @@ export const SiteSetlistSheet: React.FC<SiteSetlistSheetProps> = ({ userId, band
           ) : (
             <>
               {checking ? null : band ? (
-                <PillButton loading={busy} onClick={() => void add()}>
+                <PillButton loading={busy} disabled={!online} onClick={() => void add()}>
                   {long ? t('Add to this band') : t('Add to {band}', { band: band.name })}
                 </PillButton>
               ) : (
@@ -434,7 +440,12 @@ export const SiteSetlistSheet: React.FC<SiteSetlistSheetProps> = ({ userId, band
           </p>
         )}
 
-        {checking && !check?.error && <p role="status" className={line}>{t('Checking your repertoire…')}</p>}
+        {!online && !done && !undone && !already && !checking && (
+          <p role="status" className="bw-body-md">{t('You’re offline. This setlist stays on this device: add it when you’re back online.')}</p>
+        )}
+
+        {!online && checking && <p role="status" className={line}>{t('Couldn’t check your repertoire.')}</p>}
+        {online && checking && !check?.error && <p role="status" className={line}>{t('Checking your repertoire…')}</p>}
 
         {!done && !undone && !already && !checking && !band && (
           <p className="bw-body-md">{t('You need a band where you’re an admin to add it.')}</p>
@@ -481,7 +492,7 @@ export const SiteSetlistSheet: React.FC<SiteSetlistSheetProps> = ({ userId, band
               </div>
             )}
 
-            <div className="flex flex-col gap-1">
+            {online && <div className="flex flex-col gap-1">
               {counts?.error ? (
                 <div className="flex flex-wrap items-center gap-3">
                   <p role="alert" className={cn(line, 'flex-1 min-w-0')}>{t('Couldn’t check your repertoire.')}</p>
@@ -547,10 +558,10 @@ export const SiteSetlistSheet: React.FC<SiteSetlistSheetProps> = ({ userId, band
                     : t('The encores become sets {list}.', { list: encores.join(', ') })}
                 </p>
               )}
-            </div>
+            </div>}
           </>
         )}
-        {check?.error && (
+        {online && check?.error && (
           <div className="flex flex-wrap items-center gap-3">
             <p role="alert" className={cn(line, 'flex-1 min-w-0')}>{t('Couldn’t check your repertoire.')}</p>
             <PillButton size="sm" variant="ghost" fullWidth={false} className="min-h-11 text-sheet-foreground" onClick={() => setAgain((n) => n + 1)}>

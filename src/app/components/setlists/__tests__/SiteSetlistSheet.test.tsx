@@ -1,8 +1,9 @@
 /** "Your setlist is here": the sheet a signed-in person gets for a list from the website. */
 import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { SMALL } from '@/lib/__fixtures__/siteSetlistCodes';
+import { reportNetworkStatus } from '@/lib/offline/networkState';
 import { captureSiteSetlist, clearSiteSetlist, waitingSiteSetlist } from '@/lib/siteSetlist';
 
 const svc = vi.hoisted(() => ({
@@ -29,6 +30,7 @@ beforeEach(() => {
   localStorage.clear();
   clearSiteSetlist();
   vi.clearAllMocks();
+  reportNetworkStatus(true);
   window.history.replaceState(null, '', `/#setlist=${SMALL}`);
   captureSiteSetlist();
   svc.previewSiteSetlist.mockResolvedValue({ total: 4, added: 3, known: 1, archived: 0, suggested: 0 });
@@ -84,6 +86,38 @@ describe('Your setlist is here', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Create a band' }));
     expect(props.onCreateBand).toHaveBeenCalled();
     expect(svc.applySiteSetlist).not.toHaveBeenCalled();
+  });
+
+  it('no signal: it doesn’t open by itself; asked for, it says the list stays here; back online, it can be added', async () => {
+    reportNetworkStatus(false);
+    render(<><SiteSetlistSheet {...props} /><SiteSetlistCard userId="me" bandId="b3" /></>);
+    expect(screen.queryByText('Your setlist is here')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Add' }));
+    expect(await screen.findByText('You’re offline. This setlist stays on this device: add it when you’re back online.')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Add to Hudson Street Band' })).toHaveProperty('disabled', true);
+    expect(screen.queryByText('Couldn’t check your repertoire.')).toBeNull();
+    expect(svc.previewSiteSetlist).not.toHaveBeenCalled();
+    act(() => reportNetworkStatus(true));
+    expect(await screen.findByText('3 new songs')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Add to Hudson Street Band' })).toHaveProperty('disabled', false);
+    expect(waitingSiteSetlist()).toBeTruthy();
+  });
+
+  it('the app was opened with no signal: the signal coming back doesn’t open it over what is on screen (Live)', async () => {
+    reportNetworkStatus(false);
+    render(<SiteSetlistSheet {...props} />);
+    act(() => reportNetworkStatus(true));
+    await act(async () => {});
+    expect(screen.queryByText('Your setlist is here')).toBeNull();
+  });
+
+  it('the signal goes with it open: it stays open and says so', async () => {
+    render(<SiteSetlistSheet {...props} />);
+    await screen.findByText('3 new songs');
+    act(() => reportNetworkStatus(false));
+    expect(screen.getByText('Your setlist is here')).toBeTruthy();
+    expect(screen.getByText(/^You’re offline\. This setlist stays/)).toBeTruthy();
+    expect(screen.queryByText('3 new songs')).toBeNull();
   });
 
   it('nothing while an invite is in front', () => {
