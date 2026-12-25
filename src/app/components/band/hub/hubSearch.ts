@@ -40,7 +40,7 @@ const matches = (text: string, words: string[]): boolean => {
   return words.every((w) => parts.some((p) => p.startsWith(w)));
 };
 
-/** Pages first, then what is inside them, then what is known by another word. */
+/** Pages first, then what is inside them, then what is known by another word; locked ones last. */
 function find(places: HubPlace[], words: string[]): HubMatch[] {
   const pages: HubMatch[] = [];
   const inside: HubMatch[] = [];
@@ -57,7 +57,9 @@ function find(places: HubPlace[], words: string[]): HubMatch[] {
       else if (also && matches(`${title} ${also}`, words)) byWord.push(match);
     }
   }
-  return [...pages, ...inside, ...byWord];
+  const all = [...pages, ...inside, ...byWord];
+  // What they can open first; what is somebody else's after it.
+  return [...all.filter((m) => !m.place.locked), ...all.filter((m) => m.place.locked)];
 }
 
 /** By every word typed; a whole sentence ("how do I change my password") by the word that says most. */

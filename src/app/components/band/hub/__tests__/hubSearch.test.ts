@@ -39,4 +39,11 @@ describe('searchHub', () => {
     expect(first('how do I change my password')).toBe('Password');
     expect(first('zebra')).toBeUndefined();
   });
+  it('what they can open comes before what is an admin’s', () => {
+    const two: HubPlace[] = [
+      { id: 'prices', title: 'Prices & quotes', words: 'pay', open: vi.fn(), locked: 'Ask Marta C.' },
+      { id: 'money', title: 'My money', words: 'pay', open: vi.fn() },
+    ];
+    expect(searchHub(two, 'pay').map((m) => m.title)).toEqual(['My money', 'Prices & quotes']);
+  });
 });

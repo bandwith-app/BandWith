@@ -21,6 +21,7 @@ import { useGigTodos } from '@/lib/services/gigTodos';
 import { daysTo, groupTodos, type ShownTodo } from '@/lib/bandTodoList';
 import { dismissAppToast, showAppToast } from '@/lib/appToast';
 import { userMessage } from '@/lib/userError';
+import { isRefusal } from '@/lib/saveAction';
 import { haptic } from '@/lib/haptics';
 import { parseLocalDate, todayLocal } from '@/lib/dates';
 import { intlLocale, useT } from '@/lib/i18n';
@@ -154,7 +155,7 @@ export const BandTodosView: React.FC<{
     const error = await setDone(todo, done);
     if (error) {
       dismissAppToast(undo);
-      showAppToast(userMessage(error, t('Not saved')), 'error', { label: t('Try again'), onClick: () => tick(todo) });
+      showAppToast(userMessage(error, t('Not saved')), 'error', isRefusal(error) ? undefined : { label: t('Try again'), onClick: () => tick(todo) });
     }
   };
 
@@ -182,7 +183,7 @@ export const BandTodosView: React.FC<{
       <ScreenHeader
         sticky
         onBack={onBack}
-        overline={groups ? (open === 0 ? t('Nothing open') : t('{count} open', { count: open })) : t('Ready for every gig')}
+        overline={groups ? (open === 0 ? t('Nothing open') : t('{count} open', { count: open })) : t('For each gig and rehearsal')}
         title={t('To-dos')}
         actions={<AcademyHelpButton article="todo-and-task-templates" />}
       />

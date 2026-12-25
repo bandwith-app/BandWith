@@ -65,6 +65,14 @@ describe('To-dos', () => {
     expect(toasts[toasts.length - 1]?.action?.label).toBe('Try again');
   });
 
+  it('refused: no Try again, it could never work', async () => {
+    setDone.mockResolvedValue(Object.assign(new Error('refused'), { code: '42501' }) as never);
+    show();
+    await act(async () => { fireEvent.click(screen.getByRole('checkbox', { name: 'Bring the in-ear mixer' })); });
+    expect(toasts[toasts.length - 1]?.type).toBe('error');
+    expect(toasts[toasts.length - 1]?.action).toBeUndefined();
+  });
+
   it('a row opens its gig at that to-do', () => {
     show();
     fireEvent.click(screen.getByRole('button', { name: /^Book the van\./ }));

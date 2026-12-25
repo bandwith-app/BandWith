@@ -7658,7 +7658,7 @@ const dict: Dictionary = {
   "Saved on every night.": "Salvo em todas as noites.",
   "The nights are created, but what they don’t need wasn’t saved. Open a night and tap Skip, then “All upcoming nights”.": "As noites foram criadas, mas aquilo de que elas não precisam não foi salvo. Abra uma noite e toque em Pular, depois em “Todas as próximas noites”.",
   "The nights are added, but what they don’t need wasn’t saved. Open a night and tap Skip, then “All upcoming nights”.": "As noites foram adicionadas, mas aquilo de que elas não precisam não foi salvo. Abra uma noite e toque em Pular, depois em “Todas as próximas noites”.",
-  "For your fees and quotes. You can change it later in Settings.": "Para seus cachês e orçamentos. Você pode mudar depois em Ajustes.",
+  "For your fees and quotes. You can change it later.": "Para seus cachês e orçamentos. Você pode mudar depois.",
   "No fees yet. Type them here, or set your usual rates in Settings.": "Ainda sem cachês. Digite aqui ou defina seus valores habituais em Ajustes.",
   "Booked|money": "Fechado",
   "Expected profit": "Lucro previsto",
@@ -8325,6 +8325,7 @@ const dict: Dictionary = {
   "contact, problem, question, how to, guide, tour": "contato, problema, dúvida, pergunta, como fazer, guia, tour",
   "version, update": "versão, atualização",
   "log out, change account, exit": "sair, desconectar, mudar de conta",
+  "For each gig and rehearsal": "Para cada show e ensaio",
 };
 
 export default dict;
