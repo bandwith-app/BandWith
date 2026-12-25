@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
-import { motion } from 'motion/react';
-import { Check, Lock } from '@/app/components/icons';
-import { DotText, PillButton } from '@/app/components/bw';
+import { ChevronDown, Lock } from '@/app/components/icons';
+import { cn } from '@/app/components/ui/utils';
+import { ROW_TITLE } from '@/app/components/home/HomeLabel';
+import { MoneyHead } from '@/app/components/money/MoneyOverviewCards';
 import { currencySymbol, money } from '@/lib/currency';
 import { intlLocale, useT } from '@/lib/i18n';
 import { moneyWithCents } from '@/lib/gigExpenses';
@@ -44,15 +45,17 @@ export interface PayoutPerson {
 export const AnalyticsPayoutsCard: React.FC<{
   gigs: GigPayouts[];
   people: Record<string, PayoutPerson>;
-  /** "Mark all as paid" in the band's accent (Duo open trailing page). */
-  accentButton?: boolean;
-}> = ({ gigs, people, accentButton }) => {
+  /** Nothing above it asks for something: its first button is the filled one. */
+  first?: boolean;
+}> = ({ gigs, people, first }) => {
   const t = useT();
   const [marking, setMarking] = useState<string | null>(null);
   const [errorFor, setErrorFor] = useState<string | null>(null);
   const [refusedLocked, setRefusedLocked] = useState(false);
   // The gig whose "Mark all as sent" sheet is open.
   const [asking, setAsking] = useState<string | null>(null);
+  // The gig whose musicians are listed.
+  const [shown, setShown] = useState<string | null>(null);
   const askingGig = gigs.find((g) => g.eventId === asking) ?? null;
 
   const ask = (eventId: string) => {
@@ -90,85 +93,86 @@ export const AnalyticsPayoutsCard: React.FC<{
     if (results.some((r) => r.error)) showAppToast(t('Couldn’t undo every payout. Open the gig to check them.'), 'error');
   };
 
+  // One total per currency (180): dollars and euros are never added up.
+  const sums = new Map<string, number>();
+  for (const g of gigs) sums.set(g.currency ?? '', (sums.get(g.currency ?? '') ?? 0) + Math.round(g.total * 100));
+  // The band's own currency first, as in what clients owe.
+  const total = [...sums.entries()].sort(([a], [b]) => (a === '' ? -1 : b === '' ? 1 : 0)).map(([currency, c]) => gigMoney(c / 100, currency || null)).join(' · ');
+
   return (
-    <div className="flex flex-col gap-3">
-      {gigs.map((gig, gi) => {
-        const total = gigMoney(gig.total, gig.currency);
-        return (
-          <motion.section
-            key={gig.eventId}
-            initial={{ opacity: 0, y: 6 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.35 + gi * 0.05 }}
-            className="rounded-[24px] p-5 flex flex-col gap-4 bg-surface-inverse text-surface-inverse-foreground min-w-0"
-            aria-label={t('Payouts due · {title}', { title: gig.title })}
-          >
-            <div className="flex flex-col gap-2 min-w-0">
-              <div className="flex items-start justify-between gap-3 min-w-0">
-                <span className="bw-label-sm line-clamp-2 break-words min-w-0">
-                  {t('Payouts due')}
-                  {gig.title ? ` · ${gig.title}` : ''}
+    <section className="flex flex-col gap-3 min-w-0" data-testid="money-payouts" aria-label={t('You owe musicians')}>
+      <MoneyHead title={t('You owe musicians')} total={total} />
+      <ul className="rounded-[24px] bg-card text-card-foreground overflow-hidden divide-y divide-border">
+        {gigs.map((gig, gi) => {
+          const open = shown === gig.eventId;
+          const listId = `payouts-${gig.eventId}`;
+          return (
+            <li key={gig.eventId} className="flex flex-col px-4 py-3 min-w-0" aria-label={t('Payouts due · {title}', { title: gig.title })}>
+              <button
+                type="button"
+                aria-expanded={open}
+                aria-controls={listId}
+                onClick={() => setShown(open ? null : gig.eventId)}
+                className="w-full min-w-0 min-h-11 flex items-start gap-3 text-left rounded-[16px] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
+              >
+                <span className="flex-1 min-w-0 flex flex-col gap-1">
+                  <span className="flex items-baseline gap-2 bw-label-xs text-muted-foreground">
+                    <span aria-hidden className={cn('w-2 h-2 rounded-full shrink-0', gig.locked ? 'bg-muted-foreground/60' : 'bg-accent')} />
+                    {gig.locked ? t('Payouts locked') : t('Payouts due')}
+                  </span>
+                  <span className={ROW_TITLE}>{gig.title || t('Untitled')}</span>
+                  <span className="bw-label-sm text-muted-foreground">
+                    {gig.payouts.length === 1 ? t('{count} musician', { count: 1 }) : t('{count} musicians', { count: gig.payouts.length })}
+                  </span>
                 </span>
-                <span
-                  className="shrink-0 min-w-6 h-6 px-2 rounded-full bg-accent text-accent-foreground bw-label-xs flex items-center justify-center"
-                  aria-label={t('{count} pending', { count: gig.payouts.length })}
+                <span className="shrink-0 flex items-center gap-1 pt-4">
+                  <span className="bw-label-md whitespace-nowrap tabular-nums">{gigMoney(gig.total, gig.currency)}</span>
+                  <ChevronDown className={cn('w-5 h-5 text-muted-foreground transition-transform motion-reduce:transition-none', open && 'rotate-180')} aria-hidden />
+                </span>
+              </button>
+              {open && (
+                <ul id={listId} className="mt-2 flex flex-col" aria-label={t('Who is owed')}>
+                  {gig.payouts.map((p) => {
+                    const who = people[p.userId];
+                    return (
+                      <li key={p.userId} className="flex items-center gap-3 py-2.5 min-w-0 border-t border-border">
+                        <span className="w-8 h-8 rounded-full bg-background text-foreground flex items-center justify-center bw-label-xs shrink-0" aria-hidden>
+                          {who?.initials ?? '?'}
+                        </span>
+                        <span className="bw-body-md flex-1 min-w-0 [overflow-wrap:anywhere]">
+                          {who?.name ?? t('Member')}
+                          {who?.instrument ? <span className="text-muted-foreground"> · {instrumentText(who.instrument)}</span> : null}
+                        </span>
+                        <span className="bw-label-md shrink-0 tabular-nums">{gigMoney(p.fee, gig.currency)}</span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+              {gig.locked ? (
+                <p className="mt-2 flex items-start gap-2 bw-body-sm text-muted-foreground" data-testid="shares-locked">
+                  <Lock className="w-4 h-4 mt-0.5 shrink-0" aria-hidden />
+                  {t('They unlock when the client has paid in full.')}
+                </p>
+              ) : (
+                <button
+                  type="button"
+                  disabled={marking !== null}
+                  onClick={() => ask(gig.eventId)}
+                  // D-5: since 221 a payout is sent until the musician taps Received. The app only records it.
+                  aria-label={`${t('Mark as sent')}: ${gig.title}`}
+                  className={cn(
+                    'self-end mt-2 min-h-11 px-4 rounded-full bw-label-sm transition-transform active:scale-[var(--press-scale,0.97)] disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground',
+                    gi === 0 && first ? 'bg-surface-inverse text-surface-inverse-foreground' : 'border-[1.5px] border-foreground/40 text-foreground',
+                  )}
                 >
-                  {gig.payouts.length}
-                </span>
-              </div>
-              <span className="text-accent">
-                <DotText text={total} size={32} label={t('Total due: {amount}', { amount: total })} />
-              </span>
-            </div>
-
-            <ul className="flex flex-col" aria-label={t('Who is owed')}>
-              {gig.payouts.map((p) => {
-                const who = people[p.userId];
-                return (
-                  <li
-                    key={p.userId}
-                    className="flex items-center gap-3 py-2.5 min-w-0 border-t border-white/10"
-                  >
-                    <span
-                      className="w-8 h-8 rounded-full bg-background text-foreground flex items-center justify-center bw-label-xs shrink-0"
-                      aria-hidden
-                    >
-                      {who?.initials ?? '?'}
-                    </span>
-                    <span className="bw-body-md flex-1 min-w-0 truncate">
-                      {who?.name ?? t('Member')}
-                      {who?.instrument ? <span className="opacity-60"> · {instrumentText(who.instrument)}</span> : null}
-                    </span>
-                    <span className="bw-label-md shrink-0 tabular-nums">{gigMoney(p.fee, gig.currency)}</span>
-                  </li>
-                );
-              })}
-            </ul>
-
-            {gig.locked ? (
-              <div className="flex items-start gap-3 rounded-[20px] border-[1.5px] border-white/25 px-4 py-3" data-testid="shares-locked">
-                <Lock className="w-4 h-4 mt-0.5 shrink-0" />
-                <span className="flex flex-col gap-0.5 min-w-0">
-                  <span className="bw-label-sm">{t('SHARES LOCKED')}</span>
-                  <span className="bw-body-sm opacity-70">{t('They unlock when the client has paid in full.')}</span>
-                </span>
-              </div>
-            ) : (
-            <PillButton
-              variant={accentButton ? 'primary' : 'white'}
-              size="md"
-              disabled={marking !== null && marking !== gig.eventId}
-              loading={marking === gig.eventId}
-              icon={<Check className="w-4 h-4" />}
-              onClick={() => ask(gig.eventId)}
-            >
-              {/* D-5: since 221 a payout is sent until the musician taps Received. */}
-              {t('Mark all as sent')}
-            </PillButton>
-            )}
-          </motion.section>
-        );
-      })}
+                  {t('Mark as sent')}
+                </button>
+              )}
+            </li>
+          );
+        })}
+      </ul>
       {/* 12-20 #175: who gets what and when, before anyone is told. */}
       <PayoutSheet
         open={!!askingGig}
@@ -193,6 +197,6 @@ export const AnalyticsPayoutsCard: React.FC<{
             : null
         }
       />
-    </div>
+    </section>
   );
 };

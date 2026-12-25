@@ -1,5 +1,5 @@
 import { test, expect, type App } from '../fixtures';
-import { escapeRe, isWide, openCreate, pickQuoteDate } from '../support/flows';
+import { escapeRe, openCreate, pickQuoteDate } from '../support/flows';
 
 /**
  * Before a new quote goes out (owner, Dec 15): Preview & send shows every page
@@ -10,15 +10,8 @@ import { escapeRe, isWide, openCreate, pickQuoteDate } from '../support/flows';
 async function openPreview(app: App) {
   await openCreate(app, 'New quote');
   await app.page.getByPlaceholder(app.t('Client full name')).filter({ visible: true }).first().fill('Rachel Kim');
-  await app.page.getByPlaceholder('client@example.com').filter({ visible: true }).first().fill('rachel@example.com');
-  const next = async () => {
-    await app.page.getByRole('button', { name: new RegExp(`^${escapeRe(app.t('NEXT'))}$`, 'i') }).filter({ visible: true }).last().click();
-    await app.settle();
-  };
-  const wide = await isWide(app);
-  if (!wide) await next();
+  await app.page.getByLabel(app.t('Client email')).filter({ visible: true }).first().fill('rachel@example.com');
   await pickQuoteDate(app);
-  if (!wide) await next();
   await app.page.getByRole('button', { name: app.t('Preview & send') }).filter({ visible: true }).last().click();
   const preview = app.page.getByTestId('quote-send-preview');
   await expect(preview.getByRole('img').first()).toBeVisible({ timeout: 20_000 });

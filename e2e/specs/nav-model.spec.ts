@@ -1,7 +1,7 @@
 import { test, expect, type App } from '../fixtures';
 import type { Locator, Page } from '@playwright/test';
 import path from 'node:path';
-import { escapeRe, eventDetail, isWide, openCreate, SEED, systemBack } from '../support/flows';
+import { escapeRe, eventDetail, isWide, openCreate, SEED, systemBack, quoteMore } from '../support/flows';
 import { hubRow, openHub, openHubPage } from '../support/hub';
 
 /**
@@ -249,10 +249,10 @@ test.describe('navigation model', () => {
     await systemBack(app);
     await expect(paneWith(app, /Rachel Kim/i)).toHaveCount(0);
     await expect(app.page.getByRole('button', { name: /RACHEL KIM/i }).filter({ visible: true })).not.toHaveCount(0);
-    await expect(app.page.getByRole('heading', { name: app.t('All quotes'), exact: true }).filter({ visible: true })).not.toHaveCount(0);
+    await expect(app.page.getByRole('heading', { name: app.t('Quotes'), exact: true }).filter({ visible: true })).not.toHaveCount(0);
     await systemBack(app);
     // Home again: the quotes list has gone (Home's own rows may name her too).
-    await expect(app.page.getByRole('heading', { name: app.t('All quotes'), exact: true }).filter({ visible: true })).toHaveCount(0);
+    await expect(app.page.getByRole('heading', { name: app.t('Quotes'), exact: true }).filter({ visible: true })).toHaveCount(0);
     expect((await lit(app.page)).join(' ')).toMatch(new RegExp(app.t('Home')));
   });
 
@@ -320,7 +320,7 @@ test.describe('navigation model', () => {
 
   test('17: Upgrade from a quote being sent opens the plan in front; Back returns to the quote', async ({ app }) => {
     await openQuote(app);
-    await app.page.getByRole('button', { name: new RegExp(`^${app.t('Share quote')}$`, 'i') }).filter({ visible: true }).last().click();
+    await quoteMore(app, 'Share quote');
     await app.settle();
     await expect(app.page.locator('[data-bw-quote-share]')).toBeVisible();
     await limitMessage(app.page);

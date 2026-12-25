@@ -1,6 +1,6 @@
 import type { Locator } from '@playwright/test';
 import { test, expect, type App } from '../fixtures';
-import { escapeRe, eventDetail, isWide, leaveBand, openCreate, openEvent, SEED } from '../support/flows';
+import { escapeRe, eventDetail, isWide, leaveBand, openCreate, openEvent, SEED, quoteMore, quotePage } from '../support/flows';
 import { hubRow, openHub, openHubPage } from '../support/hub';
 import { DUO_KEYBOARD_DECK_H, focusedField, showKeyboard } from '../support/keyboard';
 import { editSongSection } from '../support/songs';
@@ -247,9 +247,9 @@ test.describe('Duo Laptop pose: the field being typed in stays in sight', () => 
   /** A saved quote (the birthday, a draft) in the editor. */
   async function openQuoteEditor(app: App) {
     await app.page.evaluate(() => window.dispatchEvent(new CustomEvent('push-navigate', { detail: { screen: 'quotes', quoteId: '10000384-0000-4000-8000-000000000900' } })));
-    await expect(app.button('Edit quote').first()).toBeVisible();
+    await expect(quotePage(app)).toBeVisible();
     await app.settle();
-    await app.button('Edit quote').first().click();
+    await quoteMore(app, 'Edit quote');
     await expect(app.page.locator('[data-wizard-type=quote]').filter({ visible: true }).last()).toBeVisible();
     await app.settle();
   }

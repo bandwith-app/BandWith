@@ -89,7 +89,7 @@ describe('gigNextStepText', () => {
   });
 });
 
-describe('the review step', () => {
+describe('before Create', () => {
   it('says what happens next, from the lineup', () => {
     render(
       <CreateEventModal
@@ -108,7 +108,7 @@ describe('the review step', () => {
   it('an untitled gig is named after its venue, never "New gig"', async () => {
     const onCreate = vi.fn(async () => true);
     render(<CreateEventModal onClose={vi.fn()} onCreate={onCreate} draft={draftAt(2) as any} currentUserId="me" bandMembers={roster} />);
-    expect(screen.getByRole('heading', { name: 'Gig at Blue Lantern' })).toBeTruthy();
+    expect(screen.getByPlaceholderText('Gig at Blue Lantern')).toBeTruthy();
     fireEvent.click(screen.getByText('Create gig'));
     await waitFor(() => expect(onCreate).toHaveBeenCalledTimes(1));
     expect(((onCreate.mock.calls[0] as unknown[])[0] as any).details.title).toBe('Gig at Blue Lantern');
@@ -118,35 +118,31 @@ describe('the review step', () => {
     const d = draftAt(2);
     (d.state.details as any).venue = '';
     render(<CreateEventModal onClose={vi.fn()} onCreate={vi.fn()} draft={d as any} currentUserId="me" bandMembers={roster} />);
-    expect(screen.getByRole('heading', { name: 'New gig', level: 3 })).toBeTruthy();
+    expect(screen.getByPlaceholderText('New gig')).toBeTruthy();
   });
 });
 
-describe('what (step 1) and who and fees (step 3)', () => {
+describe('the kind of gig, the client and who plays', () => {
   it('plain words: event type chips, who is playing, what the extra fee is', () => {
-    // Step 1, What (Dec 20 feedback 96): the type and the client, in the open.
     render(<CreateEventModal onClose={vi.fn()} onCreate={vi.fn()} draft={draftAt(0, { wizard: 4 }) as any} currentUserId="me" bandMembers={roster} />);
+    for (const row of [/^Kind of gig/, /^Client/, /^Who plays/]) fireEvent.click(screen.getByRole('button', { name: row }));
     expect(screen.queryByText('Ceremony & reception')).toBeNull();
     expect(screen.getByRole('button', { name: 'Wedding' })).toBeTruthy();
     expect(screen.getByPlaceholderText('e.g. Sarah Miller or Brooklyn Bowl')).toBeTruthy();
-    cleanup();
-    // Step 3, Who and fees: the fees are optional, folded: open them to read them.
-    render(<CreateEventModal onClose={vi.fn()} onCreate={vi.fn()} draft={draftAt(2, { wizard: 4 }) as any} currentUserId="me" bandMembers={roster} />);
-    fireEvent.click(screen.getByRole('button', { name: /^Fees/ }));
     expect(screen.getAllByText("Who’s playing").length).toBeGreaterThan(0);
     expect(screen.queryByText('Lineup preset')).toBeNull();
-    expect(screen.getByText('Musicians · 1 of 3')).toBeTruthy();
+    expect(screen.getByRole('button', { name: /^Who plays/ }).textContent).toContain('1 musician');
     expect(
       screen.getByText("On top of the musicians’ fees: what the band keeps for gear, travel or extras. Members don’t see it."),
     ).toBeTruthy();
   });
 });
 
-describe('when and where (step 2)', () => {
+describe('when and where', () => {
   it('asks for the date and times before the venue', () => {
     render(<CreateEventModal onClose={vi.fn()} onCreate={vi.fn()} draft={draftAt(0) as any} currentUserId="me" bandMembers={roster} />);
-    const date = screen.getByText('Event date');
-    const venue = screen.getByText('Venue / location');
+    const date = screen.getByText('Date');
+    const venue = screen.getByText('Place');
     expect(date.compareDocumentPosition(venue) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 });

@@ -68,7 +68,7 @@ test('@smoke @desktop Analytics and Money flow say the same: in, out, left', asy
   await notConfirmed(app);
   const sent = usd(Number(paid(await app.readDb()).pay.fee));
   await openAnalytics(app);
-  for (const text of ['$3,160.00', '$2,300.00', '$860.00', app.t('Left')]) await expect(cash(app)).toContainText(text);
+  for (const text of ['$3,160', '$2,300', '$860', app.t('Left')]) await expect(cash(app)).toContainText(text);
   await expect(cash(app)).toContainText(app.t('Money out includes {amount} sent to musicians and not confirmed yet.', { amount: sent }));
   await expect(seen(app, 'money-tile-net')).toContainText(app.t('Expected profit'));
   const tile = async (id: string) => Number((await seen(app, `money-tile-${id}`).innerText()).match(/\$([\d,.]+)/)![1].replace(/,/g, ''));
@@ -80,9 +80,9 @@ test('@smoke @desktop Analytics and Money flow say the same: in, out, left', asy
   await app.check('Analytics, money in and out');
 
   await openMoneyFlow(app);
-  await expect(seen(app, 'flow-in')).toContainText('$3,160.00');
-  await expect(seen(app, 'flow-out')).toContainText('$2,300.00');
-  await expect(seen(app, 'flow-left')).toContainText('$860.00');
+  await expect(seen(app, 'flow-in')).toContainText('$3,160');
+  await expect(seen(app, 'flow-out')).toContainText('$2,300');
+  await expect(seen(app, 'flow-left')).toContainText('$860');
   await expect(seen(app, 'flow-notes')).toContainText(sent);
   await shot(app, 's3-flow');
   await app.check('Money flow, in, out and left');
@@ -115,10 +115,10 @@ test('@smoke a pay typed by hand too: it counts once and says so, one too many i
   await sheet.getByRole('button', { name: app.t('Delete'), exact: true }).click();
   await app.page.getByRole('dialog', { name: app.t('Delete this transaction?') }).getByRole('button', { name: app.t('Delete'), exact: true }).click();
   await expect(list).toHaveCount(0);
-  await expect(seen(app, 'flow-out')).toContainText('$2,300.00');
+  await expect(seen(app, 'flow-out')).toContainText('$2,300');
   // A list caught halfway through a scroll can have a row on the fold: the test ends on Analytics.
   await app.page.getByRole('button', { name: app.t('Back'), exact: true }).filter({ visible: true }).last().click();
-  await expect(cash(app)).toContainText('$2,300.00');
+  await expect(cash(app)).toContainText('$2,300');
   await expect(cash(app)).not.toContainText(app.t('Some entries may be counted twice: check them in Money flow.'));
   await app.settle();
 });

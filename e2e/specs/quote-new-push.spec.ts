@@ -42,7 +42,7 @@ const PUSHES = [
   {
     name: 'about another quote',
     detail: async () => ({ screen: 'quotes', quoteId: BIRTHDAY }),
-    opened: (app: App) => app.button('Mark as sent').first(),
+    opened: (app: App) => app.page.getByTestId('quote-state').filter({ visible: true }).first(),
   },
   {
     name: 'about a gig',

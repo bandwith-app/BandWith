@@ -38,8 +38,19 @@ afterEach(() => {
   mocks.email.mockReset();
 });
 
+/** 2.0: a question from the client opens the reply; else "Write to …" does. A draft left is open already. */
+const replyBox = async () => {
+  const start = await waitFor(() => {
+    const el = screen.queryByLabelText('Reply to the client') ?? screen.queryByRole('button', { name: /^(Reply|Write) to / });
+    expect(el).toBeTruthy();
+    return el!;
+  });
+  if (start.tagName !== 'TEXTAREA') fireEvent.click(start);
+  return (await screen.findByLabelText('Reply to the client')) as HTMLTextAreaElement;
+};
+
 const typeDraft = async (text: string) =>
-  fireEvent.change(await screen.findByLabelText('Reply to the client'), { target: { value: text } });
+  fireEvent.change(await replyBox(), { target: { value: text } });
 
 describe('QuoteClientLink: the draft stays with its client', () => {
   it('the quote goes to another client mid-draft: says so, never sends, Copy and Discard', async () => {
@@ -80,16 +91,26 @@ describe('QuoteClientLink: the draft stays with its client', () => {
     expect(mocks.email).toHaveBeenCalledWith(quote.id, 'reply', 'link-b');
   });
 
-  it('a divider where the current client’s conversation starts, and who the reply goes to', async () => {
+  it('the current client’s question on top, the previous client’s words apart and named so, and who the reply goes to', async () => {
     mocks.state.mockResolvedValue({ data: { link: linkB, activity }, error: null });
     render(<QuoteClientLink quote={quote} onSend={() => {}} />);
-    await screen.findByText('Is parking included?');
-    const divider = screen.getByRole('separator');
-    expect(divider.textContent).toContain('From here: Jordan Lee');
-    const items = [...document.querySelectorAll('ol > li')].map((li) => li.textContent || '');
-    expect(items.findIndex((x) => x.includes('two sets'))).toBeLessThan(items.findIndex((x) => x.includes('From here')));
-    expect(items.findIndex((x) => x.includes('From here'))).toBeLessThan(items.findIndex((x) => x.includes('parking')));
+    expect((await screen.findByText('Is parking included?')).textContent).toContain('Jordan Lee');
+    const before = screen.getByTestId('quote-conversation');
+    expect(before.textContent).toContain('Can you do two sets?Previous client');
+    expect(before.textContent).not.toContain('parking');
+    await replyBox();
     expect(screen.getByText('You’re writing to Jordan Lee')).toBeTruthy();
+  });
+
+  it('a divider where the current client’s conversation starts, once they were answered', async () => {
+    const more = [...activity, { ...activity[2], id: 'a4', kind: 'band_reply', body: 'Yes, two spaces.', created_at: at(12) }];
+    mocks.state.mockResolvedValue({ data: { link: linkB, activity: more }, error: null });
+    render(<QuoteClientLink quote={quote} onSend={() => {}} />);
+    await screen.findByText('Yes, two spaces.');
+    expect(screen.getByRole('separator').textContent).toContain('From here: Jordan Lee');
+    const items = [...document.querySelectorAll('[data-testid=quote-conversation] ol > li')].map((li) => li.textContent || '');
+    const where = (w: string) => items.findIndex((x) => x.includes(w));
+    expect([where('two sets') < where('From here'), where('From here') < where('parking')]).toEqual([true, true]);
   });
 
   // Round 6 (Codex, QuoteClientLink.tsx:268): "New link" for the same client
