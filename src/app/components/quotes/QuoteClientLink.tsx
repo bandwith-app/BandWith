@@ -1,19 +1,24 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
+  ArrowUpRight,
   Bell,
   CalendarPlus,
   Check,
   Copy,
-  Eye,
   FileSignature,
   Loader2,
+  MessageSquare,
   RefreshCw,
   Receipt,
   Send,
   Wallet,
   X,
 } from '@/app/components/icons';
-import { Card, Tag } from '@/app/components/bw/Screen';
+import { Card } from '@/app/components/bw/Screen';
+import { FoldCard } from '@/app/components/bw/FoldCard';
+import { ROW_TITLE } from '@/app/components/home/HomeLabel';
+import { quoteStateText, quoteTurn, signalsOf } from '@/lib/quoteTurn';
 import { PillButton } from '@/app/components/bw/Form';
 import { cn } from '@/app/components/ui/utils';
 import { clockTime, useT, intlLocale } from '@/lib/i18n';
@@ -39,7 +44,7 @@ import { formDraftKey, readFormDraft, useFormDraft } from '@/lib/formDraft';
 import { useLoad } from '@/lib/loadState';
 import { LoadFailed } from '@/app/components/bw/LoadFailed';
 import { isQuoteExpired } from '@/lib/quoteExpiry';
-import { parseLocalDate } from '@/lib/dates';
+import { parseLocalDate, todayLocal } from '@/lib/dates';
 import { quoteDepositPercent } from '@/lib/services/quoteMath';
 import { noteQuoteGigStatus, useQuoteConfirmFailure } from '@/lib/quoteConfirmFailures';
 import { askSpot, spot, useSpotAsk, useSpotLoaded, type SpotAsk } from '@/lib/spotlight';
@@ -75,9 +80,30 @@ export interface QuoteClientLinkProps {
   notify?: (text: string, tone?: 'ok' | 'error') => void;
   /** 156: an expired quote goes out again with a new date (the editor offers the renewal). */
   onRenew?: () => void;
+  /** 2.0: a declined quote starts again from a copy. */
+  onCopy?: () => void;
+  /** 2.0: the bar fixed at the bottom of the quote: its one button, the next step, goes there. */
+  bar?: HTMLElement | null;
+  /** 2.0: opened from the list to answer the client: the reply is ready to type. */
+  startReply?: boolean;
+  /** 2.0: the band's own record of an answer given by phone, under where it stands. */
+  answeredElsewhere?: React.ReactNode;
+  /** 2.0: the quote's own parts (prices, client), between its history and the link's tools. */
+  children?: React.ReactNode;
 }
 
 const POLL_MS = 20_000;
+
+/** The page's one main button. */
+interface PageAct {
+  label: string;
+  icon: React.ReactNode;
+  onClick: () => void;
+  loading?: boolean;
+}
+
+/** History rows shown before "Show all". */
+const HISTORY_ROWS = 3;
 
 /** 147: the reply typed to the client, kept on the device until it is sent. */
 interface ReplyDraft {
@@ -100,6 +126,11 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
   onDeposit,
   notify,
   onRenew,
+  onCopy,
+  bar,
+  startReply,
+  answeredElsewhere,
+  children,
 }) => {
   const t = useT();
   const [link, setLink] = useState<QuoteLinkRow | null>(null);
@@ -141,6 +172,12 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
     setDraftTo(d?.to ?? null);
   }, [draftKey]);
   const [replying, setReplying] = useState(false);
+  // 2.0: the box to write in opens from the page's button; a draft waiting there keeps it open.
+  const [replyOpen, setReplyOpen] = useState(!!startReply);
+  const replyBox = useRef<HTMLTextAreaElement | null>(null);
+  const writing = replyOpen || !!reply.trim();
+  const focusReply = useRef(!!startReply);
+  const [allHistory, setAllHistory] = useState(false);
   const [confirm, setConfirm] = useState<'rotate' | 'revoke' | null>(null);
   const [copied, setCopied] = useState(false);
   const lastStatus = useRef<string | null>(null);
@@ -286,31 +323,37 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
   // 148: after the yes, one step at a time, each with its state; the next one is the button.
   // linkKnown (review M2): the link was read, so what the balance is is known.
   // heading (review L6): off where the section's own title already says "Next steps".
-  const nextSteps = (onDark: boolean, { linkKnown = true, heading = true }: { linkKnown?: boolean; heading?: boolean } = {}) => {
-    const line = onDark ? 'border-sheet-foreground/15' : 'border-border';
-    const muted = onDark ? 'text-sheet-foreground/70' : 'text-muted-foreground';
-    const outline = onDark ? 'border-sheet-foreground text-sheet-foreground' : undefined;
+  // 2.0: the button is not drawn here but handed back: it is the page's one main button.
+  const nextSteps = ({ linkKnown = true }: { linkKnown?: boolean } = {}): { body: React.ReactNode; act: PageAct | null } => {
+    const line = 'border-border';
+    const muted = 'text-muted-foreground';
     const contract = onPrepareContract ? (
-      <PillButton variant="outline" size="md" className={outline} icon={<FileSignature className="w-4 h-4" />} onClick={onPrepareContract}>
+      <PillButton variant="outline" size="md" icon={<FileSignature className="w-4 h-4" />} onClick={onPrepareContract}>
         {t('Prepare contract')}
       </PillButton>
     ) : null;
-    if (!wantsSteps) return contract;
+    if (!wantsSteps) return { body: contract, act: null };
     // 182: a gig that couldn't be read offers nothing to mark.
     if (gigLoad.status === 'error' && gigLoad.data === undefined) {
-      return (
-        <div className="flex flex-col gap-2">
-          <LoadFailed compact message={t('Couldn’t check the gig and the deposit')} onRetry={gigLoad.retry} />
-          {contract}
-        </div>
-      );
+      return {
+        act: null,
+        body: (
+          <div className="flex flex-col gap-2">
+            <LoadFailed compact message={t('Couldn’t check the gig and the deposit')} onRetry={gigLoad.retry} />
+            {contract}
+          </div>
+        ),
+      };
     }
     if (gigLoad.data === undefined) {
-      return (
-        <div className="flex justify-center py-2" aria-busy="true">
-          <Loader2 className="w-4 h-4 animate-spin" />
-        </div>
-      );
+      return {
+        act: null,
+        body: (
+          <div className="flex justify-center py-2" aria-busy="true">
+            <Loader2 className="w-4 h-4 animate-spin" />
+          </div>
+        ),
+      };
     }
     const gig = gigLoad.data;
     const gigStatus = String(gig?.status || '').toLowerCase();
@@ -321,6 +364,9 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
     const depositDone = !!gig?.deposit_paid;
     const balancePaid = !!link?.balance_paid_at || gig?.payment_status === 'paid';
     const balanceAsked = !!link?.balance_sent_at;
+    // Before the gig a booked quote leads to its gig; the balance is asked for once it was played (or from its row).
+    const gigDay = String(gig?.event_date || quote.eventDate || '').slice(0, 10);
+    const gigPlayed = !onOpenGig || !gig || (!!gigDay && gigDay <= todayLocal());
     const depositFirst = !!onDeposit && depositAsked && !depositDone && gigState !== 'cancelled';
     const rows: { key: string; label: string; value: string; done: boolean; warn?: boolean; action?: { label: string; onClick: () => void; loading?: boolean } }[] = [];
     // A deposit recorded on the gig always has its row, asked for or not (review L3).
@@ -371,7 +417,7 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
         value: balancePaid ? t('Paid') : balanceAsked ? t('Asked') : t('Not asked yet'),
         done: balancePaid,
         // L-5: a cancelled or missing gig has no balance to open; one paid before it was cancelled does (Undo, for money given back).
-        action: (gigState === 'cancelled' && !balancePaid) || gigState === 'none' ? undefined : { label: t('Open', { context: 'verb' }), onClick: onBalance },
+        action: (gigState === 'cancelled' && !balancePaid) || gigState === 'none' ? undefined : { label: balancePaid || balanceAsked ? t('Open', { context: 'verb' }) : t('Ask for the balance'), onClick: onBalance },
       });
     }
     const primary =
@@ -381,12 +427,14 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
           ? { label: t('Create gig from quote'), icon: <CalendarPlus className="w-4 h-4" />, onClick: onCreateGig, loading: !!creatingGig }
           : onCreateGig && gigState === 'pending' && !gigFailed
             ? { label: t('Confirm & open gig'), icon: <CalendarPlus className="w-4 h-4" />, onClick: onCreateGig, loading: !!creatingGig }
-            : onBalance && linkKnown && !balancePaid && !balanceAsked && gigState !== 'cancelled'
+            : onBalance && linkKnown && !balancePaid && !balanceAsked && gigState !== 'cancelled' && gigPlayed
               ? { label: t('Ask for the balance'), icon: <Wallet className="w-4 h-4" />, onClick: onBalance, loading: false }
-              : null;
-    return (
+              : // Nothing left to do on the quote: it leads to its gig.
+                onOpenGig && gig
+                ? { label: t('Open gig'), icon: <ArrowUpRight className="w-4 h-4" />, onClick: onOpenGig, loading: false }
+                : null;
+    const body = (
       <div className="flex flex-col gap-3" data-testid="quote-next-steps">
-        {heading && <h3 className={cn('bw-label-sm', muted)}>{t('Next steps')}</h3>}
         <ul className="flex flex-col">
           {rows.map((r, i) => (
             <li key={r.key} className={cn('flex items-center gap-3 py-2 min-h-11 flex-wrap', i > 0 && `border-t ${line}`)}>
@@ -396,21 +444,17 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
                 {r.value}
               </span>
               {r.action && (
-                <PillButton size="sm" variant="outline" fullWidth={false} className={cn('shrink-0', outline)} loading={r.action.loading} onClick={r.action.onClick}>
+                <PillButton size="sm" variant="outline" fullWidth={false} className="shrink-0" loading={r.action.loading} onClick={r.action.onClick}>
                   {r.action.label}
                 </PillButton>
               )}
             </li>
           ))}
         </ul>
-        {primary && (
-          <PillButton variant={onDark ? 'white' : 'primary'} size="md" loading={primary.loading} icon={primary.icon} onClick={primary.onClick}>
-            {primary.label}
-          </PillButton>
-        )}
         {contract}
       </div>
     );
+    return { body, act: primary };
   };
 
   const channelName = (c: string | null) =>
@@ -550,6 +594,7 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
     setDraftLink(null);
     setDraftTo(null);
     draft.clear();
+    setReplyOpen(false);
     let emailed = false;
     // Round 4: the email of that same link (the server sends nothing if it was replaced).
     if (recipientEmail) emailed = (await sendQuoteEmail(quote.id, 'reply', on?.id)).ok;
@@ -601,122 +646,198 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
     return place === here ? spot('quote', wanted.id) : {};
   };
 
+  // ── 2.0: where it stands, then its one next step ──────────────────────────
+  const clientName = (quote.clientCompany || quote.clientName || '').trim();
+  const toClient = (named: string, plain: string) => (clientName ? t(named, { name: clientName }) : t(plain));
+
+  /** The page's main button: in the bar at the bottom of the quote, or here when it has none (a test, an embed). */
+  const mainButton = (act: PageAct | null) => {
+    if (!act) return null;
+    const button = (
+      <PillButton size="lg" loading={act.loading} disabled={act.loading} icon={act.icon} onClick={act.onClick} data-testid="quote-main-action">
+        {act.label}
+      </PillButton>
+    );
+    return bar ? createPortal(button, bar) : button;
+  };
+  const openReply = () => {
+    focusReply.current = true;
+    setReplyOpen(true);
+  };
+
   if (!loaded) {
     return (
-      <section className="flex flex-col gap-4" aria-busy="true">
-        <h2 className="bw-h1">{t('Client confirmation')}</h2>
-        <Card className="items-center py-6">
+      <>
+        <Card className="items-center py-6" aria-busy="true">
           <Loader2 className="w-5 h-5 animate-spin" />
         </Card>
-      </section>
+        {children}
+      </>
     );
   }
 
   // 146: the link couldn't be read: say so, never "send the quote" for one already out.
   if (readFailed) {
+    const steps = quote.status === 'ACCEPTED' && (wantsSteps || onPrepareContract) ? nextSteps({ linkKnown: false }) : null;
     return (
-      <section className="@container flex flex-col gap-4">
-        <h2 className="bw-h1">{t('Client confirmation')}</h2>
-        <LoadFailed message={t('Couldn’t load the link')} onRetry={() => void retryRead()} retrying={retrying} />
-        {quote.status === 'ACCEPTED' && (wantsSteps || onPrepareContract) && <Card className="gap-2">{nextSteps(false, { linkKnown: false })}</Card>}
-      </section>
+      <>
+        <section className="@container flex flex-col gap-3" aria-label={t('Client confirmation')}>
+          <LoadFailed message={t('Couldn’t load the link')} onRetry={() => void retryRead()} retrying={retrying} />
+          {steps && <Card className="gap-2">{steps.body}</Card>}
+          {mainButton(steps?.act ?? null)}
+        </section>
+        {answeredElsewhere}
+        {children}
+      </>
     );
   }
+
+  const gig = gigLoad.data ?? null;
+  const known = signalsOf(link, activity, gig, gig);
+  // An answer recorded in the app (by phone, in person) counts as the
+  // client's answer here too, even before the link itself shows it.
+  const linkFinal = link?.status === 'accepted' || link?.status === 'declined';
+  const status = linkFinal ? link!.status : quote.status === 'ACCEPTED' ? 'accepted' : quote.status === 'DECLINED' ? 'declined' : link?.status ?? 'draft';
+  const answeredInApp = !linkFinal && status !== link?.status;
+  const final = status === 'accepted' || status === 'declined';
+  const turn = quoteTurn(
+    { ...quote, status: status === 'accepted' ? 'ACCEPTED' : status === 'declined' ? 'DECLINED' : status === 'discussing' ? 'NEGOTIATING' : status === 'viewed' ? 'VIEWED' : quote.status },
+    quote.status === 'ACCEPTED' && gigLoad.data === undefined ? { ...known, gig: 'unknown' } : known,
+  );
+  const tone = turn.group === 'turn' ? 'bg-accent' : turn.group === 'booked' ? 'bg-foreground' : turn.group === 'waiting' ? 'bg-accent-quote' : 'bg-muted-foreground/60';
+  const stateLabel = (
+    <h2 className="flex items-baseline gap-2 bw-label-sm text-muted-foreground" data-testid="quote-state">
+      <span aria-hidden className={cn('w-2 h-2 rounded-full shrink-0', tone)} />
+      {quoteStateText(turn.state, t)}
+    </h2>
+  );
 
   if (!link || link.status === 'draft') {
     // Answered outside the link (by phone, in person) or closed: nothing to
     // send; an accepted quote still gets its next steps.
     if (['ACCEPTED', 'DECLINED', 'EXPIRED', 'ARCHIVED'].includes(quote.status)) {
-      if (quote.status !== 'ACCEPTED' || (!onCreateGig && !onPrepareContract && !onBalance && !onDeposit)) return null;
+      const steps = quote.status === 'ACCEPTED' && (onCreateGig || onPrepareContract || onBalance || onDeposit) ? nextSteps() : null;
+      const again = quote.status === 'DECLINED' && onCopy ? { label: t('Make a copy'), icon: <Copy className="w-4 h-4" />, onClick: onCopy } : null;
       return (
-        <section className="@container flex flex-col gap-4">
-          <h2 className="bw-h1">{t('Next steps')}</h2>
-          <Card className="gap-2" {...spotAt('steps', { accepted: false, declined: false })}>{nextSteps(false, { heading: false })}</Card>
-        </section>
+        <>
+          <section className="@container flex flex-col gap-3" aria-label={t('Next steps')}>
+            <Card className="gap-3" {...spotAt('steps', { accepted: false, declined: false })}>
+              {stateLabel}
+              {steps?.body}
+            </Card>
+            {mainButton(steps?.act ?? again)}
+          </section>
+          {children}
+        </>
       );
     }
     return (
-      <section className="flex flex-col gap-4">
-        <h2 className="bw-h1">{t('Client confirmation')}</h2>
-        {orphanNotice}
-        <Card>
-          <p className="bw-body-md">
-            {t('Send the quote with a personal link: the client accepts it, declines it or asks you questions without an account, and you see it here.')}
-          </p>
-          <PillButton size="md" icon={<Send className="w-4 h-4" />} onClick={() => onSend('sent')}>
-            {t('Send to client')}
-          </PillButton>
-        </Card>
-      </section>
+      <>
+        <section className="flex flex-col gap-3" aria-label={t('Client confirmation')}>
+          {orphanNotice}
+          <Card className="gap-2">
+            {stateLabel}
+            <p className="bw-body-md">
+              {t('The client gets a personal link: they accept it, decline it or ask you a question without an account, and you see it here.')}
+            </p>
+          </Card>
+          {mainButton({ label: toClient('Send to {name}', 'Send to client'), icon: <Send className="w-4 h-4" />, onClick: () => onSend('sent') })}
+        </section>
+        {answeredElsewhere}
+        {children}
+      </>
     );
   }
 
-  // An answer recorded in the app (by phone, in person) counts as the
-  // client's answer here too, even before the link itself shows it.
-  const linkFinal = link.status === 'accepted' || link.status === 'declined';
-  const status = linkFinal ? link.status : quote.status === 'ACCEPTED' ? 'accepted' : quote.status === 'DECLINED' ? 'declined' : link.status;
-  const answeredInApp = !linkFinal && status !== link.status;
   // 245: the option the client chose on the page (the server keeps its id on the quote).
   const chosen = quote.acceptedOptionId ? quote.quoteOptions?.find((o) => o.id === quote.acceptedOptionId) : undefined;
   const chosenOption = chosen ? chosen.name || chosen.label || chosen.lineupLabel || null : null;
-  const final = status === 'accepted' || status === 'declined';
-  const steps: { key: string; label: string; done: boolean; current: boolean }[] = [
-    { key: 'sent', label: t('Sent'), done: true, current: status === 'sent' },
-    { key: 'viewed', label: t('Viewed'), done: !!link.first_viewed_at, current: status === 'viewed' },
-    {
-      key: 'discussing',
-      label: t('Discussing'),
-      done: messages.some((m) => m.kind === 'client_message'),
-      current: status === 'discussing',
-    },
-    {
-      key: 'answer',
-      label: status === 'declined' ? t('Declined') : t('Accepted'),
-      done: final,
-      current: final,
-    },
-  ];
   const revoked = !!link.revoked_at;
   const declineReason = status === 'declined' ? link.decline_reason : null;
   const answer = { accepted: status === 'accepted', declined: !!declineReason };
+  const asking = turn.state === 'question' && !!lastFromClient;
+  const lastSent = activity.filter((a) => a.kind === 'sent' || a.kind === 'resent').slice(-1)[0]?.created_at ?? link.sent_at;
+  const lastReplyAt = messages.filter((m) => m.kind === 'band_reply').slice(-1)[0]?.created_at ?? null;
+  const steps = status === 'accepted' ? nextSteps() : null;
 
-  return (
-    <section className="@container flex flex-col gap-4" aria-labelledby="client-confirmation">
-      <div className="flex items-center justify-between gap-3">
-        <h2 id="client-confirmation" className="bw-h1">{t('Client confirmation')}</h2>
-        <Tag variant={status === 'accepted' ? 'solid' : status === 'declined' || (expired && !final) ? 'outline' : 'quote'}>
-          {expired && !final ? t('Expired') : steps.find((s) => s.current)?.label ?? t('Sent')}
-        </Tag>
-      </div>
+  const act: PageAct | null = revoked && !final
+    ? { label: t('Create a new link'), icon: <RefreshCw className="w-4 h-4" />, onClick: () => setConfirm('rotate') }
+    : steps
+      ? steps.act
+      : status === 'declined'
+        ? onCopy ? { label: t('Make a copy'), icon: <Copy className="w-4 h-4" />, onClick: onCopy } : null
+        : asking
+          ? { label: toClient('Reply to {name}', 'Reply to the client'), icon: <MessageSquare className="w-4 h-4" />, onClick: openReply }
+          : expired
+            ? onRenew ? { label: t('Send with a new date'), icon: <Send className="w-4 h-4" />, onClick: onRenew } : null
+            : unannounced
+              ? { label: t('Send the update'), icon: <Send className="w-4 h-4" />, onClick: () => onSend('updated') }
+              : { label: toClient('Remind {name}', 'Remind client'), icon: <Bell className="w-4 h-4" />, onClick: () => onSend('reminder') };
 
-      {/* Sent → Viewed → Discussing → Accepted / Declined */}
-      <ol className="grid grid-cols-4 gap-1.5" aria-label={t('Client confirmation')} data-spot-around="" {...spotAt('steps', answer)}>
-        {steps.map((s) => (
-          <li key={s.key} className="flex flex-col gap-1.5 min-w-0" aria-current={s.current ? 'step' : undefined}>
-            <span
-              className={cn(
-                'h-1.5 rounded-full',
-                s.done ? (s.key === 'answer' && status === 'declined' ? 'bg-foreground/40' : 'bg-foreground') : 'bg-foreground/[0.12]',
-              )}
-            />
-            <span className={cn('bw-label-xs truncate', s.done ? 'text-foreground' : 'text-muted-foreground')}>{s.label}</span>
-          </li>
-        ))}
-      </ol>
-
-      {revoked && (
-        <Card className="gap-2">
-          <p className="bw-body-sm">{t('The link of this quote is turned off.')}</p>
-          <PillButton variant="outline" size="sm" fullWidth={false} icon={<RefreshCw className="w-3.5 h-3.5" />} onClick={() => setConfirm('rotate')}>
-            {t('Create a new link')}
-          </PillButton>
-        </Card>
+  const said = (m: QuoteActivity) => (
+    <li
+      key={m.id}
+      {...(m === lastFromClient ? spotAt('message', answer) : {})}
+      className={cn(
+        'max-w-[92%] rounded-[18px] px-4 py-3 bw-body-md whitespace-pre-wrap [overflow-wrap:anywhere]',
+        m.kind === 'band_reply' ? 'self-end bg-surface-inverse text-surface-inverse-foreground rounded-br-[6px]' : 'self-start bg-foreground/[0.06] rounded-bl-[6px]',
       )}
+    >
+      {m.body}
+      <span className="block mt-1 bw-label-xs opacity-60">
+        {(m.kind === 'band_reply' ? t('You') : fromPrevious(m) ? t('Previous client') : recipientName) + ' · ' + when(m.created_at)}
+      </span>
+    </li>
+  );
 
-      {status === 'accepted' && (
-        // The spot is on the wrapper, its outline around it in the page's ink: inside, dark on the dark card, it could not be seen.
-        <div className="rounded-[24px]" data-spot-around="" {...spotAt('accepted', answer)}>
-        <Card className="dark bg-sheet text-sheet-foreground">
+  const replyForm = !revoked && writing && (
+    <div className="flex flex-col gap-2">
+      <label htmlFor={`quote-reply-${quote.id}`} className="bw-label-sm text-muted-foreground">
+        {t('Reply to the client')}
+      </label>
+      <textarea
+        id={`quote-reply-${quote.id}`}
+        ref={(el) => {
+          replyBox.current = el;
+          if (el && focusReply.current) {
+            focusReply.current = false;
+            el.focus({ preventScroll: true });
+            el.scrollIntoView?.({ block: 'center' });
+          }
+        }}
+        value={reply}
+        onChange={(e) => {
+          // Erased by hand: the box stays open.
+          setReplyOpen(true);
+          editReply(e.target.value);
+        }}
+        maxLength={2000}
+        rows={3}
+        placeholder={t('e.g. Sure, I added the DJ set: the quote is updated.')}
+        className="w-full rounded-[20px] bg-field border border-border p-4 bw-body-md text-foreground placeholder:text-muted-foreground/60 outline-none focus:border-foreground resize-none"
+      />
+      {reply.trim() && draftKey && !draftOrphaned && (
+        <p className="bw-label-xs text-muted-foreground">{t('Draft · kept on this device until you send it.')}</p>
+      )}
+      {orphanNotice}
+      {readdressNotice}
+      <PillButton size="lg" loading={replying} disabled={!reply.trim() || draftOrphaned || draftReaddressed} icon={<Send className="w-4 h-4" />} onClick={() => void sendReply()}>
+        {t('Send reply')}
+      </PillButton>
+      {hadPrevious && !draftOrphaned && <p className="bw-body-sm">{t('You’re writing to {name}', { name: recipientName })}</p>}
+      <p className="bw-body-sm text-muted-foreground">
+        {recipientEmail
+          ? t('Your reply shows on the client’s page, and {email} gets it by email.', { email: recipientEmail })
+          : t('Your reply shows on the client’s page.')}
+      </p>
+    </div>
+  );
+
+  const dayText = (iso: string | null | undefined) => (iso ? dayOf(iso) : '');
+  const stateLine = (): React.ReactNode => {
+    if (status === 'accepted') {
+      return (
+        <>
           <p className="bw-body-md">
             {answeredInApp
               ? t('You marked this quote as accepted.')
@@ -732,176 +853,165 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
               {t('The client chose {option}', { option: chosenOption })}
             </p>
           )}
-          {!answeredInApp && <p className="bw-body-sm text-sheet-foreground/70">{t('A recorded acceptance, not a signature: formal signing stays in Contracts.')}</p>}
-          {nextSteps(true)}
-        </Card>
-        </div>
-      )}
+        </>
+      );
+    }
+    if (declineReason) return <p className="bw-body-md">{t('Declined: “{reason}”', { reason: declineReason })}</p>;
+    if (status === 'declined') return answeredInApp ? <p className="bw-body-md">{t('You marked this quote as declined.')}</p> : null;
+    if (revoked) return <p className="bw-body-md">{t('The link of this quote is turned off.')}</p>;
+    // 156: past its date the client can't accept it: the way on is a new date, not a reminder.
+    if (expired) {
+      return (
+        <p className="bw-body-md">
+          {validDay && !isNaN(validDay.getTime())
+            ? t('Expired: it was valid until {date}. The client can no longer accept it.', { date: validDay.toLocaleDateString(intlLocale(), { month: 'short', day: 'numeric' }) })
+            : t('Expired: the client can no longer accept it.')}
+        </p>
+      );
+    }
+    if (asking) return null;
+    if (unannounced) return <p className="bw-body-md">{t('The client’s page already shows version {n}. Let them know.', { n: link.version })}</p>;
+    if (turn.state === 'replied' && lastReplyAt) return <p className="bw-body-md">{t('You replied on {date}. No answer yet.', { date: dayText(lastReplyAt) })}</p>;
+    if (link.first_viewed_at) {
+      return <p className="bw-body-md">{t('{name} opened it on {date}. No answer yet.', { name: recipientName, date: dayText(link.first_viewed_at) })}</p>;
+    }
+    return lastSent ? <p className="bw-body-md">{t('Sent on {date}. {name} hasn’t opened it yet.', { name: recipientName, date: dayText(lastSent) })}</p> : null;
+  };
 
-      {/* 156: past its date the client can't accept it: the way on is a new date, not a reminder. */}
-      {expired && !final && !revoked && (
-        <Card className="gap-2">
-          <p className="bw-body-sm">
-            {validDay && !isNaN(validDay.getTime())
-              ? t('Expired: it was valid until {date}. The client can no longer accept it.', { date: validDay.toLocaleDateString(intlLocale(), { month: 'short', day: 'numeric' }) })
-              : t('Expired: the client can no longer accept it.')}
-          </p>
-          {onRenew && (
-            <PillButton size="md" icon={<Send className="w-4 h-4" />} onClick={onRenew}>
-              {t('Send with a new date')}
+  const confirmCard = confirm && (
+    <Card role="alertdialog" aria-labelledby="quote-link-confirm" className="gap-3 border border-foreground">
+      <p id="quote-link-confirm" className="bw-body-md">
+        {confirm === 'rotate'
+          ? t('Create a new link? The one the client has stops working; send them the new one.')
+          : t('Turn off the link? The client can no longer open the quote until you create a new link.')}
+      </p>
+      <div className="grid grid-cols-2 gap-2">
+        <PillButton variant="outline" size="md" onClick={() => setConfirm(null)}>
+          {t('Cancel')}
+        </PillButton>
+        <PillButton variant={confirm === 'revoke' ? 'danger' : 'primary'} size="md" onClick={() => void runConfirm()}>
+          {confirm === 'rotate' ? t('New link') : t('Turn off')}
+        </PillButton>
+      </div>
+    </Card>
+  );
+
+  // The question is in the card above: the rest of the conversation under it, whole.
+  const others = asking ? messages.filter((m) => m !== lastFromClient) : messages;
+  const shownHistory = allHistory ? timeline : timeline.slice(0, HISTORY_ROWS);
+
+  return (
+    <>
+      <section className="@container flex flex-col gap-3" aria-label={t('Client confirmation')}>
+        {/* The outline of a notification's spot goes around the card, in the page's ink. */}
+        <div className="rounded-[24px]" data-spot-around="" {...(answer.accepted ? spotAt('accepted', answer) : answer.declined ? spotAt('declined', answer) : {})} {...spotAt('steps', answer)}>
+          <Card className="gap-3">
+            {stateLabel}
+            {stateLine()}
+            {asking && lastFromClient && <ol className="flex flex-col" aria-live="polite">{said(lastFromClient)}</ol>}
+            {steps?.body}
+            {status === 'accepted' && !answeredInApp && (
+              <p className="bw-body-sm text-muted-foreground">{t('A recorded acceptance, not a signature: formal signing stays in Contracts.')}</p>
+            )}
+            {asking && replyForm}
+          </Card>
+        </div>
+        {/* While a reply is being written, Send reply is the button. */}
+        {!(writing && asking) && mainButton(act)}
+      </section>
+
+      {revoked && confirmCard}
+
+      {/* Conversation: what was said before, and a way to write first. */}
+      {(others.length > 0 || (!asking && !revoked)) && (
+        <Card className="gap-3" data-testid="quote-conversation">
+          <h3 className={ROW_TITLE}>{t('Conversation')}</h3>
+          {others.length > 0 && (
+            <ol className="flex flex-col gap-2" aria-live="polite">
+              {others.map((m, i) => (
+                <React.Fragment key={m.id}>
+                  {/* Round 4: where the conversation with the current client starts. */}
+                  {i > 0 && fromPrevious(others[i - 1]) && !fromPrevious(m) && (
+                    <li role="separator" className="self-stretch flex items-center gap-2 bw-label-xs text-muted-foreground">
+                      <span className="h-px flex-1 bg-border" />
+                      {t('From here: {name}', { name: recipientName })}
+                      <span className="h-px flex-1 bg-border" />
+                    </li>
+                  )}
+                  {said(m)}
+                </React.Fragment>
+              ))}
+            </ol>
+          )}
+          {!asking && replyForm}
+          {!asking && !revoked && !writing && (
+            <PillButton size="md" variant="outline" fullWidth={false} className="self-start" icon={<MessageSquare className="w-4 h-4" />} onClick={openReply}>
+              {toClient('Write to {name}', 'Write to the client')}
             </PillButton>
           )}
         </Card>
       )}
 
-      {declineReason && (
-        <Card {...spotAt('declined', answer)}>
-          <p className="bw-body-md">{t('Declined: “{reason}”', { reason: declineReason })}</p>
-        </Card>
-      )}
-
-      {unannounced && !final && !revoked && !expired && (
-        <Card className="gap-2">
-          <p className="bw-body-sm">{t('The client’s page already shows version {n}. Let them know.', { n: link.version })}</p>
-          <PillButton size="md" icon={<Send className="w-4 h-4" />} onClick={() => onSend('updated')}>
-            {t('Send the update')}
-          </PillButton>
-        </Card>
-      )}
-
-      {/* Conversation */}
-      <Card className="gap-3">
-        <h3 className="bw-label-md">{t('Conversation')}</h3>
-        {messages.length === 0 ? (
-          <p className="bw-body-sm text-muted-foreground">{t('No messages yet. The client can write to you from the quote page.')}</p>
-        ) : (
-          <ol className="flex flex-col gap-2" aria-live="polite">
-            {messages.map((m, i) => (
-              <React.Fragment key={m.id}>
-              {/* Round 4: where the conversation with the current client starts. */}
-              {i > 0 && fromPrevious(messages[i - 1]) && !fromPrevious(m) && (
-                <li role="separator" className="self-stretch flex items-center gap-2 bw-label-xs text-muted-foreground">
-                  <span className="h-px flex-1 bg-border" />
-                  {t('From here: {name}', { name: recipientName })}
-                  <span className="h-px flex-1 bg-border" />
-                </li>
-              )}
-              <li
-                {...(m === lastFromClient ? spotAt('message', answer) : {})}
-                className={cn(
-                  'max-w-[88%] rounded-[18px] px-4 py-3 bw-body-md whitespace-pre-wrap [overflow-wrap:anywhere]',
-                  m.kind === 'band_reply' ? 'self-end bg-surface-inverse text-surface-inverse-foreground rounded-br-[6px]' : 'self-start bg-foreground/[0.06] rounded-bl-[6px]',
-                )}
-              >
-                {m.body}
-                <span className="block mt-1 bw-label-xs opacity-60">
-                  {(m.kind === 'band_reply'
-                    ? t('You')
-                    : fromPrevious(m)
-                      ? t('Previous client')
-                      : recipientName) +
-                    ' · ' +
-                    when(m.created_at)}
-                </span>
+      {/* What happened, the latest first */}
+      {timeline.length > 0 && (
+        <Card className="gap-2" data-testid="quote-history">
+          <h3 className={ROW_TITLE}>{t('What happened')}</h3>
+          <ol className="flex flex-col">
+            {shownHistory.map((a, i) => (
+              <li key={a.id} className={cn('flex items-baseline justify-between gap-3 py-2', i > 0 && 'border-t border-border')}>
+                <span className="bw-body-sm min-w-0 [overflow-wrap:anywhere]">{activityText(a)}</span>
+                <span className="bw-label-xs text-muted-foreground shrink-0">{when(a.created_at)}</span>
               </li>
-              </React.Fragment>
             ))}
           </ol>
-        )}
-        {!revoked && (
-          <div className="flex flex-col gap-2">
-            <label htmlFor={`quote-reply-${quote.id}`} className="bw-label-sm text-muted-foreground">
-              {t('Reply to the client')}
-            </label>
-            <textarea
-              id={`quote-reply-${quote.id}`}
-              value={reply}
-              onChange={(e) => editReply(e.target.value)}
-              maxLength={2000}
-              rows={3}
-              placeholder={t('e.g. Sure, I added the DJ set: the quote is updated.')}
-              className="w-full rounded-[20px] bg-field border border-border p-4 bw-body-md text-foreground placeholder:text-muted-foreground/60 outline-none focus:border-foreground resize-none"
-            />
-            {reply.trim() && draftKey && !draftOrphaned && (
-              <p className="bw-label-xs text-muted-foreground">{t('Draft · kept on this device until you send it.')}</p>
-            )}
-            {orphanNotice}
-            {readdressNotice}
-            <PillButton size="md" loading={replying} disabled={!reply.trim() || draftOrphaned || draftReaddressed} icon={<Send className="w-4 h-4" />} onClick={() => void sendReply()}>
-              {t('Send reply')}
-            </PillButton>
-            {hadPrevious && !draftOrphaned && (
-              <p className="bw-body-sm">{t('You’re writing to {name}', { name: recipientName })}</p>
-            )}
-            <p className="bw-body-sm text-muted-foreground">
-              {recipientEmail
-                ? t('Your reply shows on the client’s page, and {email} gets it by email.', { email: recipientEmail })
-                : t('Your reply shows on the client’s page.')}
-            </p>
-          </div>
-        )}
-      </Card>
+          {timeline.length > HISTORY_ROWS && !allHistory && (
+            <button type="button" onClick={() => setAllHistory(true)} className="self-start min-h-11 bw-label-sm text-muted-foreground underline-offset-4 hover:underline">
+              {t('{count} more', { count: timeline.length - HISTORY_ROWS })}
+            </button>
+          )}
+        </Card>
+      )}
 
-      {/* Link actions */}
+      {answeredElsewhere}
+
       {!revoked && (
+        <button
+          type="button"
+          onClick={() => void openExternal(quoteLinkUrl(link.token, { preview: true }))}
+          className="w-full min-h-[64px] rounded-[24px] bg-card text-card-foreground px-4 py-3 flex items-center gap-3 text-left cursor-pointer focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foreground"
+        >
+          <span className={cn(ROW_TITLE, 'flex-1 min-w-0')}>{t('What the client sees')}</span>
+          <ArrowUpRight className="w-5 h-5 shrink-0 text-muted-foreground" aria-hidden />
+        </button>
+      )}
+
+      {children}
+
+      {/* The link's tools */}
+      <FoldCard title={t('The client’s link')} summary={revoked ? t('Turned off') : t('Copy it, replace it or turn it off')} testId="quote-link-tools">
         <div className="grid grid-cols-2 gap-2">
-          {!final && !expired && (
+          {!revoked && (
+            <PillButton variant="outline" size="md" className="col-span-2" icon={copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />} onClick={copyLink}>
+              {copied ? t('Copied!') : t('Copy link')}
+            </PillButton>
+          )}
+          {/* Not the page's own button now (a question comes first): still one tap here. */}
+          {!revoked && !final && !expired && (asking || unannounced) && (
             <PillButton variant="outline" size="md" className="col-span-2" icon={<Bell className="w-4 h-4" />} onClick={() => onSend('reminder')}>
               {t('Remind client')}
             </PillButton>
           )}
-          <PillButton variant="outline" size="sm" icon={<Eye className="w-3.5 h-3.5" />} onClick={() => void openExternal(quoteLinkUrl(link.token, { preview: true }))}>
-            {t('Preview page')}
-          </PillButton>
-          <PillButton variant="outline" size="sm" icon={copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />} onClick={copyLink}>
-            {copied ? t('Copied!') : t('Copy link')}
-          </PillButton>
-        </div>
-      )}
-
-      {/* Timeline */}
-      <Card className="gap-2">
-        <h3 className="bw-label-md">{t('Quote history')}</h3>
-        <ol className="flex flex-col">
-          {timeline.map((a, i) => (
-            <li key={a.id} className={cn('flex items-baseline justify-between gap-3 py-2', i > 0 && 'border-t border-border')}>
-              <span className="bw-body-sm min-w-0 [overflow-wrap:anywhere]">{activityText(a)}</span>
-              <span className="bw-label-xs text-muted-foreground shrink-0">{when(a.created_at)}</span>
-            </li>
-          ))}
-        </ol>
-      </Card>
-
-      {!revoked && (
-        <div className="flex items-center justify-center gap-2 flex-wrap">
-          <button type="button" onClick={() => setConfirm('rotate')} className="inline-flex items-center gap-1.5 min-h-11 px-3 bw-button-sm text-foreground">
-            <RefreshCw className="w-3.5 h-3.5" />
+          <PillButton variant="outline" size="md" className={cn(revoked && 'col-span-2')} icon={<RefreshCw className="w-4 h-4" />} onClick={() => setConfirm('rotate')}>
             {t('New link')}
-          </button>
-          <button type="button" onClick={() => setConfirm('revoke')} className="inline-flex items-center gap-1.5 min-h-11 px-3 bw-button-sm text-destructive">
-            <X className="w-3.5 h-3.5" />
-            {t('Turn off link')}
-          </button>
+          </PillButton>
+          {!revoked && (
+            <PillButton variant="outline" size="md" icon={<X className="w-4 h-4" />} onClick={() => setConfirm('revoke')}>
+              {t('Turn off link')}
+            </PillButton>
+          )}
         </div>
-      )}
-
-      {confirm && (
-        <Card role="alertdialog" aria-labelledby="quote-link-confirm" className="gap-3 border border-foreground">
-          <p id="quote-link-confirm" className="bw-body-md">
-            {confirm === 'rotate'
-              ? t('Create a new link? The one the client has stops working; send them the new one.')
-              : t('Turn off the link? The client can no longer open the quote until you create a new link.')}
-          </p>
-          <div className="grid grid-cols-2 gap-2">
-            <PillButton variant="outline" size="md" onClick={() => setConfirm(null)}>
-              {t('Cancel')}
-            </PillButton>
-            <PillButton variant={confirm === 'revoke' ? 'danger' : 'primary'} size="md" onClick={() => void runConfirm()}>
-              {confirm === 'rotate' ? t('New link') : t('Turn off')}
-            </PillButton>
-          </div>
-        </Card>
-      )}
-    </section>
+        {!revoked && confirmCard}
+      </FoldCard>
+    </>
   );
 };
