@@ -1,5 +1,5 @@
 import React from 'react';
-import { Check, Play } from '@/app/components/icons';
+import { Check } from '@/app/components/icons';
 import { IconButton } from '@/app/components/bw/Screen';
 import { PillButton } from '@/app/components/bw/Form';
 import { cn } from '@/app/components/ui/utils';
@@ -32,14 +32,16 @@ export interface QuickItem {
   id: string;
   label: string;
   value: React.ReactNode;
-  control: React.ReactNode;
+  /** Opens in the row. Without it a tap is the change itself (`onTap`). */
+  control?: React.ReactNode;
+  onTap?: () => void;
 }
 
 /** What changes most often, one tap away; the rest is in My setup. A tap puts the item's own control in the row. */
 export const QuickRow: React.FC<{ items: QuickItem[] }> = ({ items }) => {
   const t = useT();
   const [open, setOpen] = React.useState<string | null>(null);
-  const item = items.find((x) => x.id === open);
+  const item = items.find((x) => x.id === open && x.control);
   const row = React.useRef<HTMLDivElement | null>(null);
   const back = React.useRef<string | null>(null);
   React.useEffect(() => {
@@ -67,7 +69,7 @@ export const QuickRow: React.FC<{ items: QuickItem[] }> = ({ items }) => {
   ) : (
     <div ref={row} data-quick role="group" aria-label={t('Quick settings')} className="flex gap-1.5 overflow-x-auto scrollbar-hide -mx-4 px-4">
       {items.map((x) => (
-        <button key={x.id} type="button" data-q={x.id} onClick={() => setOpen(x.id)} className="h-11 px-3.5 rounded-full border border-border shrink-0 inline-flex items-center gap-2 bw-label-sm">
+        <button key={x.id} type="button" data-q={x.id} onClick={() => (x.onTap ? x.onTap() : setOpen(x.id))} className="h-11 px-3.5 rounded-full border border-border shrink-0 inline-flex items-center gap-2 bw-label-sm">
           <span className="text-muted-foreground">{x.label}</span>
           <span className="normal-case">{x.value}</span>
         </button>
@@ -76,7 +78,7 @@ export const QuickRow: React.FC<{ items: QuickItem[] }> = ({ items }) => {
   );
 };
 
-/** A tab's name on this page, short: the row holds three, Am and Play. */
+/** A tab's name on this page, short: the row holds three, Chords and Play. */
 export const useTabLabel = () => {
   const t = useT();
   return React.useCallback((v: SongTab) => (v === 'lyrics' ? t('Lyrics') : v === 'structure' ? t('Chart', { context: 'song' }) : t('Score', { context: 'song' })), [t]);
@@ -85,7 +87,7 @@ export const useTabLabel = () => {
 /**
  * The last row: the views, the chords' button and Play. It is laid out by the room there is, not
  * by the width of the screen: where a language or the phone's text size is too long, Play keeps only its icon,
- * then the views get closer, then they scroll. Am and Play are always whole.
+ * then the views get closer, then they scroll. Chords and Play are always whole.
  */
 export const SongMainRow: React.FC<{
   tabs: SongTab[];
@@ -94,15 +96,16 @@ export const SongMainRow: React.FC<{
   /** Undefined: no chords over these words. */
   chords?: boolean;
   onChords: (on: boolean) => void;
-  onPlay?: () => void;
+  /** Undefined: nothing to play. */
+  play?: { is: string; label: string; short: string; icon: React.ReactNode; onPress: () => void };
   panelId: string;
-}> = ({ tabs, tab, onPick, chords, onChords, onPlay, panelId }) => {
+}> = ({ tabs, tab, onPick, chords, onChords, play, panelId }) => {
   const t = useT();
   const label = useTabLabel();
   const row = React.useRef<HTMLDivElement | null>(null);
   const list = React.useRef<HTMLDivElement | null>(null);
   const ruler = React.useRef<HTMLSpanElement | null>(null);
-  const words = tabs.map(label).join('  ') + (chords === undefined ? '' : ' Am');
+  const words = tabs.map(label).join('  ') + (chords === undefined ? '' : `  ${t('Chords')}`);
   const [room, setRoom] = React.useState('');
   const [fit, setFit] = React.useState({ room: '', level: 0 });
   const level = fit.room === room ? fit.level : 0;
@@ -172,19 +175,22 @@ export const SongMainRow: React.FC<{
           </div>
         )}
         {chords !== undefined && (
-          <button type="button" aria-label={t('Chords')} aria-pressed={chords} title={t('Chords')} onClick={() => onChords(!chords)} className="w-11 h-11 shrink-0 flex items-center justify-center">
+          // A switch, not a view: outlined, with the app's check while the chords are over the words.
+          <button type="button" data-chords aria-pressed={chords} title={chords ? t('Hide the chords') : t('Show the chords')} onClick={() => onChords(!chords)} className="h-11 shrink-0 flex items-center">
             <span
-              aria-hidden
-              className={cn('w-9 h-9 rounded-full border-[1.5px] flex items-center justify-center bw-label-sm normal-case', chords ? 'border-foreground bg-card text-card-foreground' : 'border-border text-muted-foreground')}
+              className={cn('h-9 rounded-full border-[1.5px] inline-flex items-center gap-1.5 bw-label-sm whitespace-nowrap', // As wide on as off (the check and its gap, 20 px): nothing beside it moves.
+                chords ? (level >= 2 ? 'px-2' : 'px-3') : level >= 2 ? 'px-[18px]' : 'px-[22px]', chords ? 'border-foreground bg-card text-card-foreground' : 'border-border text-muted-foreground')}
             >
-              Am
+              {chords && <Check aria-hidden className="w-3.5 h-3.5 shrink-0" />}
+              {t('Chords')}
             </span>
           </button>
         )}
       </div>
-      {onPlay && (
-        <PillButton data-play size="md" fullWidth={false} aria-label={t('Play', { context: 'song' })} className={cn('shrink-0', level >= 1 && 'w-11 px-0')} icon={<Play className="w-[18px] h-[18px] shrink-0" />} onClick={onPlay}>
-          {level >= 1 ? null : t('Play', { context: 'song' })}
+      {play && (
+        // Playing, its icon says it all, and the views keep their room.
+        <PillButton data-play={play.is} size="md" fullWidth={false} aria-label={play.label} title={play.label} className={cn('shrink-0', (level >= 1 || play.is === 'playing' || play.is === 'loading') && 'w-11 px-0')} icon={play.icon} onClick={play.onPress}>
+          {level >= 1 || play.is === 'playing' || play.is === 'loading' ? null : play.short}
         </PillButton>
       )}
     </div>

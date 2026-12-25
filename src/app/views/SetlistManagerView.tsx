@@ -284,7 +284,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
       if (!target) return;
       setViewMode('songs');
       setOpenSongId(target.id);
-      setSongOpenAt({ id: target.id, step: target.step });
+      setSongOpenAt({ id: target.id, step: target.step, page: target.page });
     };
     take();
     window.addEventListener(OPEN_SONG_AT, take);
@@ -697,7 +697,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     // mini player; only Spotify / YouTube open outside.
     if (song.audio_url) {
       if (fromList) playsFrom('songs', 'repertoire');
-      void playTrack({ id: song.id, title: song.title, artist: song.artist, lyrics: song.lyrics }, song.audio_url);
+      void playTrack({ id: song.id, title: song.title, artist: song.artist, lyrics: song.lyrics, bandId: song.band_id }, song.audio_url);
       return;
     }
     const opened = await openSongResource([

@@ -1,9 +1,9 @@
 import React from 'react';
 import { createPortal } from 'react-dom';
-import { ChevronDown, FileMusic, MessageSquare, MoreHorizontal, Play, Plus, RotateCcw, Sliders, StickyNote } from '@/app/components/icons';
+import { ChevronDown, FileMusic, MessageSquare, Minus, MoreHorizontal, Pencil, Play, Plus, RotateCcw, Sliders, StickyNote } from '@/app/components/icons';
 import { BwSheet, IconButton, NavBackButton } from '@/app/components/bw/Screen';
 import { PillButton } from '@/app/components/bw/Form';
-import { OptionsSheet, type SheetAction } from '@/app/components/bw/Sheets';
+import type { SheetAction } from '@/app/components/bw/Sheets';
 import { useLaptopPose } from '@/app/components/duo/FoldSplit';
 import { cn } from '@/app/components/ui/utils';
 import { AccText } from '@/app/components/ui/Accidentals';
@@ -17,6 +17,7 @@ import { FromRehearsalStrip } from '@/app/components/songs/FromRehearsalStrip';
 import { MyNotesBar, usePersonalScope } from '@/app/components/songs/PersonalLayer';
 import { useToastClear } from '@/app/hooks/useToastClear';
 import { useRailLayout } from '@/lib/deviceRegions';
+import { usePlayerSide } from '@/lib/musicPlace';
 import { useT } from '@/lib/i18n';
 import type { SongContent } from '@/lib/songFormat';
 import type { SongScore } from '@/lib/score/parts';
@@ -27,6 +28,14 @@ import { useFit } from '@/lib/songPage/useFit';
 import { SongMainRow, SongMenuBar, QuickRow, useTabLabel, type QuickItem } from './SongMenus';
 import { SizeControl, SongSetupSheet } from './SongSetupSheet';
 import { byAssist, useSongMenus } from './useSongMenus';
+import { FollowArea } from '@/app/components/dashboard/StageFollow';
+import { isOutside } from '@/lib/songPage/sources';
+import { HoldToPlay } from './HoldToPlay';
+import { useBarsName } from './ListenSettings';
+import { SongOptions, type OptionsPage, type SongOptionsProps } from './SongOptions';
+import { PlayPointSheet } from './PlayPointSheet';
+import { CountCard, OutsideFrame, PlayError, SongTransport, usePlayButton, useSourceName } from './SongPlayParts';
+import { FOLLOW_ACCENT, type SongPlay } from './useSongPlay';
 import type { ReadingView } from './useReadingView';
 
 /** Fit the screen: on until switched off (this device). */
@@ -54,16 +63,18 @@ export interface SongReadingProps {
   songKey: string | null;
   hasChords: boolean;
   statusLabel: string;
+  /** One line about whose song it is, under the title (My songs). */
+  state?: string | null;
   bandNote: string | null;
-  /** Practice, as it is today. Undefined: there is nothing to play or read. */
-  onPlay?: () => void;
-  onEdit: (step: 'lyrics' | 'files') => void;
+  /** Playing, here in the page. */
+  play: SongPlay;
+  /** Nothing to play and nothing to read: no Play. */
+  canPlay: boolean;
+  onEdit: (step: 'lyrics' | 'files' | null) => void;
   onSuggest: () => void;
   onSaved: (patch: { bpm?: number; key?: string; line_timing?: LineTiming }) => void;
   /** The ••• menu. */
-  overline: string;
-  chips: React.ReactNode[];
-  actions: SheetAction[];
+  options: Omit<SongOptionsProps, 'title'>;
   /** The song's files, with what each does. */
   files: React.ReactNode;
   hasFiles: boolean;
@@ -73,38 +84,14 @@ export interface SongReadingProps {
   parts: { title: React.RefObject<HTMLDivElement | null>; set: (part: 'details' | 'notes' | 'words') => (el: HTMLElement | null) => void };
 }
 
-/** The band's note: one line before the music, whole with a tap. */
+/** The band's note, whole, before the music: nobody has to know there is more of it. */
 const BandNote: React.FC<{ text: string }> = ({ text }) => {
   const t = useT();
-  const [open, setOpen] = React.useState(false);
-  const [long, setLong] = React.useState(false);
-  const line = React.useRef<HTMLSpanElement | null>(null);
-  React.useLayoutEffect(() => {
-    const el = line.current;
-    if (!el || open) return;
-    const see = () => setLong(el.scrollWidth > el.clientWidth + 1 || text.trim().includes('\n'));
-    see();
-    if (typeof ResizeObserver === 'undefined') return;
-    const ro = new ResizeObserver(see);
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, [text, open]);
-  const body = (
-    <>
-      <StickyNote className={cn('w-5 h-5 shrink-0', open && 'mt-px')} aria-hidden />
-      <span ref={line} className={cn('flex-1 min-w-0 bw-body-md', open ? 'whitespace-pre-wrap [overflow-wrap:anywhere]' : 'truncate')}>
-        {text}
-      </span>
-      {long && <ChevronDown aria-hidden className={cn('w-5 h-5 shrink-0 transition-transform', open && 'rotate-180')} />}
-    </>
-  );
-  const look = cn('w-full min-h-11 px-4 rounded-[20px] bg-card text-card-foreground flex gap-3 text-left', open ? 'items-start py-3' : 'items-center py-1');
-  return long ? (
-    <button type="button" aria-expanded={open} aria-label={open ? undefined : t('Band note: {text}', { text })} onClick={() => setOpen(!open)} className={look}>
-      {body}
-    </button>
-  ) : (
-    <div className={look}>{body}</div>
+  return (
+    <div role="note" aria-label={t('Band note')} className="w-full min-h-11 px-4 py-3 rounded-[20px] bg-card text-card-foreground flex items-start gap-3">
+      <StickyNote className="w-5 h-5 shrink-0 mt-px" aria-hidden />
+      <span className="flex-1 min-w-0 bw-body-md whitespace-pre-wrap [overflow-wrap:anywhere]">{text}</span>
+    </div>
   );
 };
 
@@ -115,21 +102,28 @@ const ON_ITS_OWN = 'button, a, input, textarea, select, summary, label, iframe, 
 
 /**
  * The song page that opens on the music (Repertoire 2.0, block 1): the title, then the first
- * line. Back, My setup and Options are in the menu at the top, the views and the quick settings
- * in the one at the bottom; both lie over the words and come with a tap on the page. Play is
- * always there. Two columns and the Duo's Laptop pose have room: there the menus stay.
+ * line. Back, My setup and Options are in the menu at the top, the views, the quick settings and Play
+ * in the one at the bottom; both lie over the words and come with a tap on the page, or on the
+ * button at the top right. Two columns and the Duo's Laptop pose have room: there the menus stay.
  */
 export const SongReading: React.FC<SongReadingProps> = (p) => {
-  const { song, isAdmin, pane, read, semitones, songKey, digital, content } = p;
+  const { song, isAdmin, pane, read, semitones, songKey, digital, content, play } = p;
   const t = useT();
   const tabLabel = useTabLabel();
   const { twoPane } = useRailLayout();
   const laptop = useLaptopPose();
+  /** Another song's player is over the list beside this page, not over it. */
+  const beside = usePlayerSide() === 'lead' && pane && twoPane;
   const picking = !!usePersonalScope()?.picking;
-  const [sheet, setSheet] = React.useState<'setup' | 'options' | null>(null);
+  const [sheet, setSheet] = React.useState<'setup' | 'points' | OptionsPage | null>(null);
   const empty = !read.view;
   const over = !empty && !laptop && !(pane && twoPane);
-  const menus = useSongMenus(song.id, over, !!sheet || p.filesOpen);
+  const phase = play.phase;
+  const outside = isOutside(play.source);
+  /** The count, or the file on its way to it: its card is the only thing at the bottom. */
+  const counting = phase === 'counting' || (phase === 'loading' && !outside);
+  const live = counting || phase === 'loading' || phase === 'playing';
+  const menus = useSongMenus(over, !!sheet || p.filesOpen, phase === 'playing');
   const away = !menus.shown;
   const panelId = React.useId();
 
@@ -200,6 +194,28 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
     if (picking) hideMenus();
   }, [picking]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Playing, the page is the song's: the menus go, and come back when it stops.
+  const phaseWas = React.useRef(phase);
+  React.useEffect(() => {
+    const was = phaseWas.current;
+    phaseWas.current = phase;
+    if (was === phase) return;
+    const wasLive = was === 'loading' || was === 'counting' || was === 'playing';
+    if (live && !wasLive && !menus.assist) menus.hide();
+    if (!live && wasLive) menus.bring();
+    // Back at the start: so is the page, unless this person moves it alone.
+    if (phase === 'stopped' && was !== 'error' && !outside && play.follow.on && play.follow.canFollow) body.current?.scrollTo?.({ top: 0, behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    // The keyboard goes on from the button that took the place of the one pressed.
+    const at = document.activeElement;
+    if (menus.assist && (!at || at === document.body || at.closest('[data-play], [data-song-count]')))
+      root.current?.querySelector<HTMLElement>('[data-song-count] button, [data-main-row] [data-play]')?.focus({ preventScroll: true });
+  }, [phase]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Spotify's player folds with the menu it is in: it is there when it needs a tap.
+  const tapIt = play.outside.tapIt;
+  React.useEffect(() => {
+    if (tapIt) menus.bring();
+  }, [tapIt]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const resize = (d: 1 | -1) => {
     // A size chosen by hand is wanted: the chart stops fitting itself.
     if (chartHere && fitOn) keepFit(false);
@@ -232,6 +248,8 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
   );
 
   const sizeValue = chartHere && fit != null ? t('Fit') : shownSize;
+  const barsName = useBarsName();
+  const sourceName = useSourceName();
   const quick: QuickItem[] = empty
     ? []
     : [
@@ -269,14 +287,43 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
                 ),
               },
             ]),
+        ...(p.canPlay && play.canCount
+          ? [
+              {
+                id: 'count',
+                label: t('Count-in'),
+                value: barsName(play.bars),
+                control: (
+                  <span className="flex items-center gap-2">
+                    <IconButton size="sm" className="border-border" icon={<Minus />} label={t('Fewer bars')} disabled={play.bars === 0} onClick={() => play.setBars((play.bars - 1) as 0 | 1)} />
+                    <span className="bw-label-md min-w-[4.5em] text-center" aria-live="polite">
+                      {barsName(play.bars)}
+                    </span>
+                    <IconButton size="sm" className="border-border" icon={<Plus />} label={t('More bars')} disabled={play.bars === 2} onClick={() => play.setBars((play.bars + 1) as 1 | 2)} />
+                  </span>
+                ),
+              },
+            ]
+          : []),
+        ...(play.sources.length > 1
+          ? [
+              {
+                id: 'listen',
+                label: t('Listen', { context: 'song' }),
+                value: sourceName(play.source),
+                onTap: () => play.pick(play.sources[(play.sources.indexOf(play.source) + 1) % play.sources.length]),
+              },
+            ]
+          : []),
       ];
 
   // A full page: the keyboard and the screen reader start on it, at its title, not on the list it covers.
   React.useEffect(() => {
-    if (!pane && !root.current?.contains(document.activeElement)) root.current?.querySelector<HTMLElement>('[data-song-title]')?.focus({ preventScroll: true });
+    if (!pane && !root.current?.contains(document.activeElement)) root.current?.querySelector<HTMLElement>('h1')?.focus({ preventScroll: true });
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const firstButton = () => window.setTimeout(() => top.current?.querySelector<HTMLElement>('button')?.focus(), 0);
+  /** Playing, Pause is what they came for. */
+  const firstButton = () => window.setTimeout(() => (phase === 'playing' ? root.current?.querySelector<HTMLElement>('[data-main-row] [data-play]') : top.current?.querySelector<HTMLElement>('button'))?.focus(), 0);
   const openMenus = (e: React.MouseEvent) => {
     e.stopPropagation();
     if (byAssist(e)) {
@@ -285,26 +332,99 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
     } else menus.toggle();
   };
   const tapPage = (e: React.MouseEvent) => {
-    if (!over || picking || (e.target as HTMLElement).closest(ON_ITS_OWN)) return;
+    if (!over || picking || counting || (e.target as HTMLElement).closest(ON_ITS_OWN)) return;
     // Words selected with the mouse: they were copying, not calling the menus.
     if (window.getSelection?.()?.toString()) return;
     menus.toggle();
   };
 
-  const footer = !empty || p.onPlay;
+  const footer = !empty || p.canPlay;
+  const button = usePlayButton(play);
+  const playButton = p.canPlay ? { ...button, onPress: play.press } : undefined;
+  /** Its own player is on the page: YouTube's always in sight, over the music and never under anything. */
+  const video = play.source === 'youtube' && !!play.outside.src;
+  const frame = <OutsideFrame play={play} title={song.title} video={song.youtube_url} />;
+  const headHeight = p.state ? 74 : 60;
+  const stateLine = p.state && <span data-song-state className="bw-label-xs normal-case truncate">{p.state}</span>;
+  const wayIn = phase === 'playing' ? t('Tap for pause') : isAdmin ? t('Tap for play and edit') : t('Tap for play and more');
+  // The menu lies exactly over it: opening one moves nothing, and no word ever passes under the button.
+  const title = over && (
+    <div data-song-head ref={p.parts.title} aria-hidden={menus.shown || undefined} className="shrink-0 px-4" style={{ paddingTop: 'var(--safe-top)' }}>
+      <div className="flex items-center gap-3" style={{ height: headHeight }}>
+        <div onClick={tapPage} className="flex-1 min-w-0 flex flex-col gap-0.5">
+          <h1 tabIndex={-1} className={cn(TITLE, 'outline-none')}>
+            {song.title}
+          </h1>
+          <span ref={p.parts.set('details')} className="bw-label-xs normal-case text-muted-foreground w-full">{line(facts)}</span>
+          {stateLine}
+        </div>
+        <button
+          type="button"
+          data-way-in={menus.words ? 'words' : 'icon'}
+          tabIndex={menus.shown ? -1 : 0}
+          aria-label={menus.words ? undefined : phase === 'playing' ? t('Open the menu: pause and more') : isAdmin ? t('Open the menu: play, edit, and more') : t('Open the menu: play and more')}
+          aria-expanded={menus.shown}
+          onClick={openMenus}
+          className={cn(
+            'shrink-0 h-11 rounded-full border border-border flex items-center justify-center active:scale-[var(--press-scale,0.97)] transition-transform',
+            // The count has its own button; the room stays, so the title never wraps anew.
+            counting && 'invisible',
+            menus.words ? 'pl-3.5 pr-3 gap-2 text-left' : 'w-11 text-muted-foreground',
+          )}
+        >
+          {menus.words && <span className="bw-label-xs normal-case max-w-[15ch] text-balance">{wayIn}</span>}
+          <ChevronDown aria-hidden className={cn('shrink-0', menus.words ? 'w-4 h-4' : 'w-5 h-5')} />
+        </button>
+      </div>
+    </div>
+  );
+  const points: SheetAction | null = p.canPlay && play.timeline
+    ? { key: 'points', label: t('Play from a point'), hint: t('A part, a line, or a bar'), icon: <Play />, more: true, onSelect: () => setSheet('points') }
+    : null;
+  // The words, the chart or the score: drawn again when they change, not at every bar that lights in them.
+  const music = React.useMemo(
+    () =>
+      read.tab === 'score' && digital ? (
+        <ScorePane song={{ ...content, digital }} size={size} muted="text-muted-foreground" songId={song.id} title={song.title} />
+      ) : read.view ? (
+        <VoiceAssignmentScope songId={song.id} songTitle={song.title} lyrics={content.lyrics}>
+          <div data-fit={chartHere || undefined}>
+            <SongBody
+              page
+              song={content}
+              view={read.view}
+              size={shownSize}
+              // Who sings what comes after the words: the first line is the first thing.
+              className={cn('w-full flex flex-col pt-2', chartHere ? 'gap-6' : 'gap-8 [&>[data-voice-legend]]:order-last')}
+              chartClassName="w-full flex flex-col gap-6 pt-2"
+            />
+          </div>
+        </VoiceAssignmentScope>
+      ) : null,
+    [read.tab, read.view, digital, content, size, shownSize, chartHere, song.id, song.title],
+  );
+  const followed = (
+    <TransposeProvider semitones={semitones} songKey={songKey}>
+      <FollowArea page follow={play.follow} accent={FOLLOW_ACCENT}>
+        <HoldToPlay>{music}</HoldToPlay>
+      </FollowArea>
+    </TransposeProvider>
+  );
   return (
-    <div ref={root} data-testid="song-reading" className="bw-song-reading relative flex-1 min-h-0 w-full flex flex-col overflow-hidden">
+    <div ref={root} data-testid="song-reading" data-player-beside={beside || undefined} className="bw-song-reading relative flex-1 min-h-0 w-full flex flex-col overflow-hidden">
       <SongMenuBar ref={top} side="top" away={away} over={over} onTouch={menus.touched}>
-        <header className="px-4 flex items-center gap-3" style={{ paddingTop: 'var(--safe-top)', minHeight: 'calc(var(--safe-top) + 60px)' }}>
+        <header className="px-4 flex items-center gap-3" style={{ paddingTop: 'var(--safe-top)', minHeight: `calc(var(--safe-top) + ${headHeight}px)` }}>
           <span data-item style={{ ['--i' as string]: 1 }} className="shrink-0 flex empty:hidden">
             <NavBackButton pane={pane} onClick={p.onClose} label={t('Back')} size="sm" />
           </span>
           <div ref={over ? undefined : p.parts.title} data-item className="flex-1 min-w-0 flex flex-col gap-0.5">
             {over ? <span className={TITLE}>{song.title}</span> : <h1 className={TITLE}>{song.title}</h1>}
             <span ref={over ? undefined : p.parts.set('details')} className="bw-label-xs normal-case text-muted-foreground min-w-0">{line([...facts, ...(song.status !== 'ready' ? [p.statusLabel] : [])])}</span>
+            {stateLine}
           </div>
           {!empty && (
-            <span data-item style={{ ['--i' as string]: 2 }} className="shrink-0 flex">
+            <span data-item style={{ ['--i' as string]: 2 }} className="shrink-0 flex gap-3">
+              {isAdmin && <IconButton label={t('Edit song')} size="sm" icon={<Pencil />} onClick={() => p.onEdit(null)} />}
               <IconButton label={t('My setup')} size="sm" icon={<Sliders />} onClick={() => setSheet('setup')} aria-haspopup="dialog" />
             </span>
           )}
@@ -312,7 +432,11 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
             <IconButton label={t('Options')} size="sm" icon={<MoreHorizontal />} onClick={() => setSheet('options')} aria-haspopup="dialog" />
           </span>
         </header>
+        {(!video || !over) && frame}
       </SongMenuBar>
+
+      {title}
+      {video && over && frame}
 
       <div
         ref={body}
@@ -323,23 +447,6 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
         className={cn('flex-1 min-h-0 overflow-y-auto overflow-x-hidden px-4', !over && 'pb-6')}
         style={{ overscrollBehavior: 'contain' }}
       >
-        {over && (
-          <div ref={p.parts.title} aria-hidden={menus.shown || undefined} style={{ paddingTop: 'var(--safe-top)' }}>
-            <h1 className="h-[60px]">
-              <button
-                type="button"
-                data-song-title
-                tabIndex={menus.shown ? -1 : 0}
-                aria-label={t('Show the menus · {title}', { title: song.title })}
-                onClick={openMenus}
-                className="w-full h-full flex flex-col justify-center gap-0.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring rounded-[12px]"
-              >
-                <span className={cn(TITLE, 'w-full')}>{song.title}</span>
-                <span ref={p.parts.set('details')} className="bw-label-xs normal-case text-muted-foreground w-full">{line(facts)}</span>
-              </button>
-            </h1>
-          </div>
-        )}
         <div className="w-full max-w-3xl flex flex-col">
           <div ref={p.parts.set('notes')} className="flex flex-col gap-2 [&:not(:empty)]:pt-2 [&:not(:empty)]:pb-1">
             {p.bandNote && <BandNote text={p.bandNote} />}
@@ -349,28 +456,14 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
           </div>
           <div ref={p.parts.set('words')} id={panelId} role="tabpanel" aria-label={read.tab ? tabLabel(read.tab) : t('Lyrics')} data-view={read.view ?? 'empty'} className="flex flex-col">
             {read.tab === 'score' && digital ? (
-              <TransposeProvider semitones={semitones} songKey={songKey}>
-                <ScorePane song={{ ...content, digital }} size={size} muted="text-muted-foreground" songId={song.id} title={song.title} />
+              <>
+                {followed}
                 {isAdmin && p.stillInLive && <p className="bw-body-sm text-muted-foreground pt-4">{t('In Live this score stays still: its bars aren’t the ones the song follows.')}</p>}
-              </TransposeProvider>
+              </>
             ) : read.tab === 'score' && content.score ? (
               <ScoreView score={content.score} songId={song.id} title={song.title} />
             ) : read.view ? (
-              <TransposeProvider semitones={semitones} songKey={songKey}>
-                <VoiceAssignmentScope songId={song.id} songTitle={song.title} lyrics={content.lyrics}>
-                  <div data-fit={chartHere || undefined}>
-                    <SongBody
-                      page
-                      song={content}
-                      view={read.view}
-                      size={shownSize}
-                      // Who sings what comes after the words: the first line is the first thing.
-                      className={cn('w-full flex flex-col pt-2', chartHere ? 'gap-6' : 'gap-8 [&>[data-voice-legend]]:order-last')}
-                      chartClassName="w-full flex flex-col gap-6 pt-2"
-                    />
-                  </div>
-                </VoiceAssignmentScope>
-              </TransposeProvider>
+              followed
             ) : (
               <div className="flex flex-col items-start gap-4 pt-6">
                 <p className="bw-body-lg text-muted-foreground">{t('No lyrics for this song yet.')}</p>
@@ -398,39 +491,31 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
         </div>
       </div>
 
-      {over && <div data-song-cap aria-hidden className="absolute inset-x-0 top-0 z-20 bg-background" />}
-      {over && (
-        <div data-song-dock ref={away ? toastClear : undefined} className="absolute inset-x-0 z-20 h-11 px-4 flex items-end justify-end pointer-events-none" aria-hidden={menus.shown || undefined}>
-          {menus.tip && (
-            <p role="status" className="absolute inset-x-0 bottom-14 flex justify-center px-4">
-              <span className="px-4 py-3 rounded-full bg-surface-inverse text-surface-inverse-foreground bw-label-sm text-center">{t('Tap the page for Back, views, and options')}</span>
-            </p>
-          )}
-          <button type="button" tabIndex={menus.shown ? -1 : 0} aria-label={t('Show the menus')} onClick={openMenus} className="pointer-events-auto absolute left-1/2 -translate-x-1/2 bottom-0 w-16 h-11 flex items-end justify-center">
-            <span aria-hidden className="w-8 h-1 rounded-full bg-border" />
-          </button>
-          {p.onPlay && (
-            <PillButton data-play-dock size="md" fullWidth={false} tabIndex={menus.shown ? -1 : 0} aria-label={t('Play', { context: 'song' })} title={t('Play', { context: 'song' })} className="pointer-events-auto w-11 px-0" icon={<Play className="w-[18px] h-[18px]" />} onClick={p.onPlay} />
-          )}
+      {over && !menus.shown && (
+        // The words fade before the edge; during the count its card is there.
+        <div data-song-dock ref={counting ? toastClear : undefined} className="absolute inset-x-0 z-20 px-4 pointer-events-none">
+          {counting && <CountCard play={play} className="relative pointer-events-auto" />}
         </div>
       )}
 
       {footer && (
         <SongMenuBar ref={away ? undefined : toastClear} side="bottom" away={away} over={over} onTouch={menus.touched}>
           <div data-song-foot className="px-4 pt-2 flex flex-col gap-1.5">
-            {quick.length > 0 && (
-              <div data-item style={{ ['--i' as string]: 1 }}>
-                <QuickRow items={quick} />
+            {counting ? (
+              <CountCard play={play} />
+            ) : (
+              <div data-item style={{ ['--i' as string]: 1 }} className="empty:hidden">
+                {phase === 'error' ? <PlayError play={play} /> : !outside && (phase === 'playing' || phase === 'paused') ? <SongTransport play={play} /> : quick.length > 0 ? <QuickRow items={quick} /> : null}
               </div>
             )}
-            <div data-item>
+            <div data-item className={cn(counting && 'hidden')}>
               <SongMainRow
                 tabs={read.tabs}
                 tab={read.tab}
                 onPick={read.pick}
                 chords={read.tab === 'lyrics' && read.chordsHere ? read.chords : undefined}
                 onChords={read.setChords}
-                onPlay={p.onPlay}
+                play={playButton}
                 panelId={panelId}
               />
             </div>
@@ -438,7 +523,7 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
         </SongMenuBar>
       )}
 
-      {read.learned && !sheet && createPortal(
+      {read.learned && !sheet && !p.filesOpen && createPortal(
         <div
           role="status"
           data-learned
@@ -461,16 +546,12 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
         size={paper ? null : { value: sizeValue, step: resize, min, max: max || full }}
         fit={chartHere ? { on: fitOn, tooLong: fit == null, set: keepFit } : null}
         songKey={canKey ? { key: songKey, semitones, set: p.onSemitones } : null}
+        play={p.canPlay ? play : null}
+        isAdmin={isAdmin}
+        hasBpm={!!song.bpm}
       />
-      <OptionsSheet open={sheet === 'options'} onClose={() => setSheet(null)} overline={p.overline} title={song.title} actions={p.actions} zIndex={110}>
-        <ul className="flex flex-wrap gap-2 pb-4" aria-label={t('Song details')}>
-          {p.chips.map((c, i) => (
-            <li key={i} className="min-h-9 px-3 rounded-full border border-sheet-foreground/20 text-sheet-foreground bw-label-sm normal-case flex items-center gap-1.5">
-              {c}
-            </li>
-          ))}
-        </ul>
-      </OptionsSheet>
+      <SongOptions {...p.options} more={points ? [points, ...p.options.more] : p.options.more} title={song.title} page={sheet === 'options' || sheet === 'notes' || sheet === 'more' ? sheet : null} go={setSheet} />
+      <PlayPointSheet open={sheet === 'points'} onClose={() => setSheet(null)} play={play} title={song.title} byBars={read.tab !== 'lyrics'} />
       <BwSheet open={p.filesOpen} onClose={p.onFilesClose} title={t('Files')} overline={song.title} zIndex={110}>
         <div className="dark text-foreground flex flex-col gap-3 pb-2">{p.files}</div>
       </BwSheet>
