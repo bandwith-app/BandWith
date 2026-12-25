@@ -321,6 +321,8 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
   const [loadingOlder, setLoadingOlder] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const nearBottomRef = useRef(true);
+  // How far from the newest message, in px: kept when the box changes size.
+  const gapRef = useRef(0);
   const lastIdRef = useRef<string | null>(null);
   const prependAnchorRef = useRef<{ height: number; top: number } | null>(null);
   // Read by async handlers: what is on screen and in the composer right now.
@@ -603,6 +605,7 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
     typeResolvedRef.current = false;
     lastIdRef.current = null;
     nearBottomRef.current = true;
+    gapRef.current = 0;
     loadedChatRef.current = null;
     setViewerFile(null);
     setFileNotice(null);
@@ -950,7 +953,7 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
     const el = scrollRef.current;
     if (!el || typeof ResizeObserver === 'undefined') return;
     const seen = new ResizeObserver(() => {
-      if (nearBottomRef.current && !scrollToIdRef.current && !focusPendingRef.current) el.scrollTop = el.scrollHeight;
+      if (nearBottomRef.current && !scrollToIdRef.current && !focusPendingRef.current) el.scrollTop = el.scrollHeight - el.clientHeight - gapRef.current;
     });
     seen.observe(el);
     return () => seen.disconnect();
@@ -1890,7 +1893,8 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
         className="flex-1 overflow-y-auto px-4 pt-2 pb-4 bg-background"
         onScroll={(e) => {
           const el = e.currentTarget;
-          nearBottomRef.current = el.scrollHeight - el.scrollTop - el.clientHeight < 120;
+          gapRef.current = Math.max(0, el.scrollHeight - el.scrollTop - el.clientHeight);
+          nearBottomRef.current = gapRef.current < 120;
         }}
         onTouchStart={(e) => {
           swipeStartY.current = e.touches[0]?.clientY ?? null;

@@ -145,7 +145,13 @@ describe('ChatDetailModal', () => {
       fireEvent.scroll(el);
       sizes(300);
       act(() => box.fire());
-      expect(el.scrollTop).toBe(2000); // the end: the browser stops at its own maximum
+      expect(el.scrollTop).toBe(1700);
+      // A few lines up, reading: the same lines stay above the composer.
+      el.scrollTop = 1620;
+      fireEvent.scroll(el);
+      sizes(260);
+      act(() => box.fire());
+      expect(el.scrollTop).toBe(1660);
       el.scrollTop = 200;
       fireEvent.scroll(el);
       act(() => box.fire());

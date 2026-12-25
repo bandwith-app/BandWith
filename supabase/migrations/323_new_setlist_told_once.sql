@@ -80,10 +80,10 @@ BEGIN
 
   v_def := pg_get_functiondef('public.bw_trg_app_notification_text()'::regprocedure);
   IF strpos(v_def, $old$coalesce(' @ ' || nullif(d ->> 'venue', ''), '')$old$) = 0
-     AND strpos(v_def, $new$coalesce(' ' || nullif(d ->> 'venue', '') || '.', '')$new$) = 0 THEN
+     AND strpos(v_def, $new$coalesce(' ' || nullif(rtrim(d ->> 'venue', ' .'), '') || '.', '')$new$) = 0 THEN
     RAISE EXCEPTION '323: the invite''s place is not where 288 left it';
   END IF;
-  EXECUTE replace(v_def, $old$coalesce(' @ ' || nullif(d ->> 'venue', ''), '')$old$, $new$coalesce(' ' || nullif(d ->> 'venue', '') || '.', '')$new$);
+  EXECUTE replace(v_def, $old$coalesce(' @ ' || nullif(d ->> 'venue', ''), '')$old$, $new$coalesce(' ' || nullif(rtrim(d ->> 'venue', ' .'), '') || '.', '')$new$);
 
   -- The English text of a cancelled, changed or back-on gig (089 writes the other languages from the data).
   v_def := pg_get_functiondef('public.bw_trg_event_changed()'::regprocedure);

@@ -84,6 +84,8 @@ ok(/ · 8 PM · Blue Note/.test(await hours('en', "'20:00'", 'NULL')), 'English,
 ok(/ · 22:00–01:30 · /.test(await hours('it', "'22:00'", "'01:30'")), `Italian keeps the 24-hour clock: ${await hours('it', "'22:00'", "'01:30'")}`);
 ok(!/PM|AM|:/.test(await hours('en', 'NULL', 'NULL')), 'no time, none said');
 
+const live = (await db.query(readFileSync(`${REPO}/supabase/checks/323_told_once.sql`, 'utf8'))).rows;
+ok(live.length === 5 && live.every((r) => r.ok), `the check reads 323 as live: ${live.filter((r) => !r.ok).map((r) => r.fn)}`);
 const body = (await db.query(`SELECT prosrc s FROM pg_proc WHERE proname = 'bw_trg_event_changed'`)).rows[0].s;
 ok(body.includes(`replace(to_char(coalesce(ev.start_time, ev."time"), 'FMHH12:MI AM'), ':00 ', ' ')`) && !/v_when := [^;]*HH24/.test(body), 'a cancelled or changed gig: the English clock');
 
@@ -94,6 +96,7 @@ ok(body.includes(`replace(to_char(coalesce(ev.start_time, ev."time"), 'FMHH12:MI
   await db.query(`INSERT INTO public.events (id, title, event_type, event_date, start_time, currency) VALUES ($1, 'Rooftop Session', 'gig', '2026-12-13', '21:00', 'USD')`, [id(40)]);
   const invite = async (lang, extra) => (await db.query(`INSERT INTO public.notifications (user_id, type, title, body, data) VALUES ($1, 'event_invite', 'New Gig', 'x', $2) RETURNING body`,
     [LANGS[lang], JSON.stringify({ event_id: id(40), event_type: 'gig', creator_name: 'Leo M.', ...extra })])).rows[0].body;
+  ok(/ St\. Mark's Pl\. \S/.test(await invite('it', { venue: "St. Mark's Pl.", member_fee: 300 })), 'a place that ends with a period keeps one');
   const it = await invite('it', { venue: 'Blue Note', member_fee: 300 });
   ok(it === 'Leo M. ha messo in calendario "Rooftop Session" per dom 13 dic alle 21:00. Blue Note. Il tuo compenso: $300. Conferma la tua disponibilità.', `it: ${it}`);
   for (const l of Object.keys(LANGS)) {
