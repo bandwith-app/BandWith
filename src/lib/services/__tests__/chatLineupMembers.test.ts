@@ -157,6 +157,22 @@ describe('sendMessage keeps the gig chat to the current lineup', () => {
   });
 });
 
+// A row the send makes for someone new counted the chat's whole history on their icon.
+describe('sendMessage adds the band to its chat', () => {
+  it('with read up to the day they joined the band', async () => {
+    h.resolve = (table, calls) => {
+      if (table === 'chats' && has(calls, 'single'))
+        return { data: { id: 'band-chat', type: 'band', band_id: 'band-1', name: 'The Band', created_by: 'admin' }, error: null };
+      if (table === 'band_members' && !has(calls, 'maybeSingle'))
+        return { data: [{ user_id: 'me', joined_at: '2026-01-05T10:00:00Z' }, { user_id: 'new-1', joined_at: '2026-12-20T18:00:00Z' }, { user_id: 'old-1', joined_at: null }], error: null };
+      return resolver()(table, calls);
+    };
+    await sendMessage('band-chat', 'Load-in at 6');
+    const rows = writes('chat_participants', 'upsert').find((r) => r.length > 1) as { user_id: string; last_read_at?: string | null }[];
+    expect(rows.map((r) => [r.user_id, r.last_read_at])).toEqual([['me', '2026-01-05T10:00:00Z'], ['new-1', '2026-12-20T18:00:00Z'], ['old-1', null]]);
+  });
+});
+
 describe('createChat without 193', () => {
   it('adds the creator on their own, then the lineup still in the band', async () => {
     h.resolve = (table, calls) => {
