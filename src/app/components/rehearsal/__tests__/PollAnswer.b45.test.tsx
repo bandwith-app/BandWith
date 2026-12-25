@@ -154,7 +154,7 @@ describe('274: "None of these dates" fails', () => {
     expect(toast).not.toHaveBeenCalledWith('Cleared your availability for this poll.', 'info');
     // Saved: then it is said.
     svc.noneError = null;
-    fireEvent.click(screen.getByRole('button', { name: 'None of these dates' }));
+    fireEvent.click(screen.getByRole('button', { name: 'None work' }));
     await waitFor(() => expect(toast).toHaveBeenCalledWith('Cleared your availability for this poll.', 'info'));
   });
 });
