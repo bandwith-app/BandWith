@@ -2,7 +2,7 @@ import type { Locator } from '@playwright/test';
 import { test, expect, type App } from '../fixtures';
 import { escapeRe, eventDetail, isWide, openCreate, openEvent, SEED } from '../support/flows';
 import { EVENT_IDS, openEditor, sectionEdit } from '../support/event';
-import { ME, openPollDetails } from '../models/poll.steps';
+import { ME, openPoll } from '../models/poll.steps';
 
 /**
  * Block 4 E2 "Answer and vote" (Dec 20 feedback): a member answers a gig or a rehearsal with one
@@ -241,7 +241,7 @@ test.describe('member', () => {
 
   test('84: Vote now opens the vote @smoke', async ({ app }) => {
     await app.tab('Calendar');
-    await app.page.getByRole('button', { name: app.t('Vote now'), exact: true }).filter({ visible: true }).first().click();
+    await app.page.getByRole('button', { name: new RegExp(`^${app.t('Vote')}: `) }).filter({ visible: true }).last().click();
     await expect(app.page.getByRole('dialog').filter({ hasText: app.t('Select the dates that work for you') }).last()).toBeVisible();
     await shot(app, '84');
   });
@@ -249,7 +249,7 @@ test.describe('member', () => {
   test('274: None work not saved: the votes stay, said with Try again @smoke', async ({ app }) => {
     // The vote is given in the sheet first (a vote seeded before hides "Vote now" on the Laptop desk).
     await app.tab('Calendar');
-    await app.page.getByRole('button', { name: app.t('Vote now'), exact: true }).filter({ visible: true }).first().click();
+    await app.page.getByRole('button', { name: new RegExp(`^${app.t('Vote')}: `) }).filter({ visible: true }).last().click();
     const dialog = app.page.getByRole('dialog').filter({ hasText: app.t('Select the dates that work for you') }).last();
     await expect(dialog).toBeVisible();
     // Laptop pose: the sheet is under the split; the pads and "None work" are on its Deck.
@@ -414,8 +414,7 @@ test.describe('admin', () => {
     const votes = before.rehearsal_poll_votes.filter((v) => v.poll_id === poll.id).length;
     const options = before.rehearsal_poll_options.filter((o) => o.poll_id === poll.id).length;
     await app.page.evaluate(() => { (window as unknown as { __bwDemoWrites?: Record<string, string> }).__bwDemoWrites = { rehearsal_polls: 'fail' }; });
-    await app.tab('Calendar');
-    await openPollDetails(app, SEED.poll);
+    await openPoll(app, SEED.poll);
     await app.page.getByRole('button', { name: app.t('Delete poll'), exact: true }).first().click();
     await expect(app.page.getByText(app.t('Delete rehearsal poll?'))).toBeVisible();
     await app.page.getByRole('button', { name: app.t('Delete poll'), exact: true }).last().click();
