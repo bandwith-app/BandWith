@@ -1074,6 +1074,11 @@ export const EventsView: React.FC<EventsViewProps> = ({
     closeDay();
     setOffsetNow(0);
   };
+  /** "Nov 23 – Nov 29": the week an arrow goes to, in its name (a poll's own "Next week" can lie over the calendar). */
+  const weekDates = (offset: number) => {
+    const week = weekOf(offset);
+    return [week[0], week[6]].map((d) => d.toLocaleDateString(intlLocale(), { month: 'short', day: 'numeric' })).join(' – ');
+  };
   /** "November 2026"; a week across two months names both. */
   const periodName = (() => {
     if (monthOpen) return `${monthName} ${calendarYear}`;
@@ -1667,8 +1672,8 @@ export const EventsView: React.FC<EventsViewProps> = ({
             {/* Which week or month, and back to today */}
             <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-2 min-w-0">
-                <IconButton label={monthOpen ? t('Previous month') : t('Previous week')} size="sm" icon={<ArrowLeft />} onClick={() => turnTo(offsetNow - 1)} />
-                <IconButton label={monthOpen ? t('Next month') : t('Next week')} size="sm" icon={<ArrowRight />} onClick={() => turnTo(offsetNow + 1)} />
+                <IconButton label={monthOpen ? t('Previous month') : `${t('Previous week')}, ${weekDates(offsetNow - 1)}`} size="sm" icon={<ArrowLeft />} onClick={() => turnTo(offsetNow - 1)} />
+                <IconButton label={monthOpen ? t('Next month') : `${t('Next week')}, ${weekDates(offsetNow + 1)}`} size="sm" icon={<ArrowRight />} onClick={() => turnTo(offsetNow + 1)} />
                 <h2 className="bw-h3 truncate" aria-live="polite">
                   {periodName}
                 </h2>

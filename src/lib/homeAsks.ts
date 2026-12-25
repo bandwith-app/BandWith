@@ -1,9 +1,10 @@
 /**
- * The questions on Home's own rows right now. The pop-up at launch asks about
- * one unanswered invitation or poll: when Home already shows that question,
- * answers and all, the pop-up would only cover it.
+ * The questions on Home's own rows right now. Rule (2.0): no pop-up opens by
+ * itself, at launch or later, for something that has a row on Home: it would
+ * only cover it. That goes for a row under "2 more" too: Home counts it.
  */
-import { useEffect, useRef, useSyncExternalStore } from 'react';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { onDeviceAccountLeaves } from '@/lib/deviceAccount';
 import { notificationBandId } from '@/lib/notificationRouting';
 import type { TurnItem } from '@/lib/yourTurn';
 
@@ -28,6 +29,9 @@ export function publishHomeAsks(next: HomeAsks | null): void {
   listeners.forEach((l) => l());
 }
 
+// The questions were theirs: the next account's Home says its own.
+onDeviceAccountLeaves(() => publishHomeAsks(null));
+
 export const homeAsks = (): HomeAsks | null => now;
 
 export const useHomeAsks = (): HomeAsks | null =>
@@ -42,7 +46,7 @@ export const useHomeAsks = (): HomeAsks | null =>
     homeAsks,
   );
 
-/** What the rows shown on Home ask. */
+/** What Home's rows ask. */
 export function askKeysOf(items: readonly TurnItem[]): Set<string> {
   const keys = new Set<string>();
   for (const i of items) {
@@ -52,6 +56,7 @@ export function askKeysOf(items: readonly TurnItem[]): Set<string> {
       if (i.event.seriesId) keys.add(`series:${i.event.seriesId}`);
     } else if (i.kind === 'hold') keys.add(`event:${i.eventId}`);
     else if (i.kind === 'vote' || i.kind === 'proposal') keys.add(`poll:${i.pollId}`);
+    else if (i.kind === 'accepted') keys.add(`quote:${i.quoteId}`);
   }
   return keys;
 }
@@ -63,7 +68,8 @@ interface AskNotice {
   data?: Record<string, unknown> | null;
 }
 
-const keysOfNotice = (n: AskNotice): string[] => [
+/** A payment recorded is news, not a question: it has no row, whatever Home asks of its gig. */
+const keysOfNotice = (n: AskNotice): string[] => n.type === 'payment_received' ? [] : n.type === 'quote_accepted' ? (n.data?.quote_id ? [`quote:${n.data.quote_id}`] : []) : [
   ...(n.data?.event_id ? [`event:${n.data.event_id}`] : []),
   ...(n.data?.series_id ? [`series:${n.data.series_id}`] : []),
   ...(n.data?.poll_id ? [`poll:${n.data.poll_id}`] : []),
@@ -74,15 +80,17 @@ export const isOnHome = (n: AskNotice, home: HomeAsks | null): boolean => !!home
 /** How long a question of this band may take to show on Home after its dates. */
 export const HOME_ROW_MS = 3000;
 
+/** It may still get a row here: Home shows its band, or doesn't know its band yet (the bands are being read). */
+const mayCome = (n: AskNotice, home: HomeAsks | null): boolean => !!home && (!home.bandId || notificationBandId(n as never) === home.bandId);
+
 /**
  * The launch question, sent the right way: `onHome` when Home's row asks it,
- * `onPopUp` when nothing on the screen does (another page, another band, a row
- * under "2 more"). While Home is still reading, it waits.
+ * `onPopUp` when nothing on the screen does (another page, another band). While Home is still reading, it waits.
  */
 export function useLaunchAsk<N extends AskNotice>(ask: N | null, onHome: (n: N) => void, onPopUp: (n: N) => void): void {
   const home = useHomeAsks();
   const here = isOnHome(ask ?? { id: '', type: '' }, home);
-  const waits = !!ask && !here && !!home && !!home.bandId && notificationBandId(ask as never) === home.bandId;
+  const waits = !!ask && !here && mayCome(ask, home);
   const settled = !!home?.settled;
   const go = useRef({ onHome, onPopUp });
   go.current = { onHome, onPopUp };
@@ -100,4 +108,32 @@ export function useLaunchAsk<N extends AskNotice>(ask: N | null, onHome: (n: N) 
     const id = setTimeout(() => go.current.onPopUp(ask), HOME_ROW_MS);
     return () => clearTimeout(id);
   }, [ask, here, waits, settled]);
+}
+
+/**
+ * News with a card of its own (an accepted quote, a payment recorded): what is
+ * left for the card once Home's rows are known. `onHome` gets the ones a row
+ * already shows, so their card doesn't come later on another page either.
+ */
+export function useOffHome<N extends AskNotice>(items: readonly N[], onHome: (ids: string[]) => void): N[] {
+  const home = useHomeAsks();
+  // Which band's Home has had its time to show its rows.
+  const [waited, setWaited] = useState<string | null | undefined>(undefined);
+  const settled = !!home?.settled;
+  const bandId = home?.bandId;
+  useEffect(() => {
+    if (!settled) return;
+    const id = setTimeout(() => setWaited(bandId), HOME_ROW_MS);
+    return () => clearTimeout(id);
+  }, [settled, bandId]);
+  const go = useRef(onHome);
+  go.current = onHome;
+  const here = items.filter((n) => isOnHome(n, home)).map((n) => n.id).join('|');
+  useEffect(() => {
+    if (here) go.current(here.split('|'));
+  }, [here]);
+  return useMemo(
+    () => items.filter((n) => !isOnHome(n, home) && !(keysOfNotice(n).length > 0 && mayCome(n, home) && waited !== home?.bandId)),
+    [items, home, waited],
+  );
 }

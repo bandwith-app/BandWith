@@ -50,7 +50,7 @@ test.describe('poll builder', () => {
     test(`${b.name}: with several dates added it asks first (Keep editing / Discard), then returns to the rehearsal wizard`, async ({ app }) => {
       await openPollBuilder(app);
       await builderTitle(app).fill('Horn section run-through');
-      await app.page.getByRole('button', { name: app.t('Next week'), exact: true }).click();
+      await app.page.getByRole('group', { name: app.t('Week of'), exact: true }).getByRole('button', { name: app.t('Next week'), exact: true }).click();
       await app.page.getByRole('button', { name: app.t('Add selected days to poll') }).click();
       await app.settle();
       await b.go(app);

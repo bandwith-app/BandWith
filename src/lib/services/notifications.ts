@@ -5,6 +5,7 @@ import { forgetSaved, markSaved, noteSeen, seenIds, unsavedSeen, withSeen } from
 import { inviteKey, inviteRowId } from '@/lib/inviteIds';
 import { supabase, getSafeUser } from '../supabase';
 import { parseLocalDate } from '@/lib/dates';
+import { isDeviceAccount } from '@/lib/deviceAccount';
 import { getActiveSymbol } from '@/lib/currency';
 import { LANGUAGES, intlLocale, loadLocale, translate, type Locale } from '@/lib/i18n';
 
@@ -1221,6 +1222,8 @@ const answerRecipients = async (bandId: string, eventId: string, memberUserId: s
       if (a.user_id && a.user_id !== memberUserId) ids.add(a.user_id);
     });
   }
+  // The account changed while this was read: the answer isn't told as somebody else.
+  if (!isDeviceAccount(memberUserId)) throw new Error('Signed out before the admins were told');
   return { recipients: Array.from(ids), band };
 };
 

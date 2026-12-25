@@ -223,7 +223,7 @@ export const proposalSteps = stepsFor(proposal, {
       await app.settle();
     },
     PUBLISH: async ({ app }) => {
-      await app.page.getByRole('button', { name: app.t('Next week'), exact: true }).click();
+      await app.page.getByRole('group', { name: app.t('Week of'), exact: true }).getByRole('button', { name: app.t('Next week'), exact: true }).click();
       await app.page.getByRole('button', { name: app.t('Add selected days to poll') }).click();
       await publishBtn(app).click();
       await app.settle();
