@@ -16,11 +16,11 @@ const SECRETS = [SEED.tentativeGig, '1,400', '1.400', '$1400', 'Availability che
  * sheet its desk action item opens.
  */
 async function holdCard(app: App) {
-  // Part U: Home lists it in "Your turn"; Answer opens the hold card in a sheet. Duo Laptop: the
+  // Part U: Home lists it in "Your turn"; it is answered there, and its name opens the hold card in a sheet. Duo Laptop: the
   // Band desk shows the same list (UX audit 12-15 A-2), after Home's own in the page.
   const card = app.page.getByRole('dialog').getByTestId('date-hold-card');
   if (!(await card.isVisible())) {
-    await app.page.getByRole('button', { name: `${app.t('Answer')}: ${app.t('Possible gig')}` }).filter({ visible: true }).last().click();
+    await app.page.locator('[data-turn="hold"] [data-card-primary]').filter({ visible: true }).last().click();
     await expect(card).toBeVisible();
   }
   return card;
@@ -55,7 +55,7 @@ test.describe('member: a possible gig is only a hold card', () => {
     // Part U: answered, it is no longer my turn (the Calendar keeps the card to change it). The
     // Duo Laptop's Band desk shows the same list.
     await expect(app.page.getByTestId('your-turn').filter({ visible: true }).first()).toBeVisible();
-    await expect(app.page.getByRole('button', { name: `${app.t('Answer')}: ${app.t('Possible gig')}` }).filter({ visible: true })).toHaveCount(0);
+    await expect(app.page.locator('[data-turn="hold"]').filter({ visible: true })).toHaveCount(0);
     expect(await myAnswer(app)).toBe('busy');
   });
 
@@ -111,7 +111,7 @@ test.describe('member: a possible gig is only a hold card', () => {
 
     await app.tab('Home');
     await app.page.getByRole('button', { name: new RegExp(`^${app.t('Notifications')}`) }).filter({ visible: true }).first().click();
-    await expect(app.page.getByText(app.t('Possible gig – keep the date free')).first()).toBeVisible();
+    await expect(app.page.locator('[data-inbox-row="ask"]').filter({ hasText: app.t('Possible gig') }).filter({ visible: true }).first()).toBeVisible();
     const text = (await readableText(app)).toLowerCase();
     expect(text).not.toContain(SEED.tentativeGig.toLowerCase());
     expect(text).not.toContain('availability check');
