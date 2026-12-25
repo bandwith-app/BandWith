@@ -115,6 +115,8 @@ export const RehearsalPollVoteSheet: React.FC<RehearsalPollVoteSheetProps> = ({
   // "None work": stored since migration 102 (rehearsal_poll_unavailable);
   // before it, only the votes are cleared and the answer lasts this session.
   const [declinedAll, setDeclinedAll] = useState(false);
+  // Laptop pose: this sheet itself, instead of "Find a date" over it.
+  const [detailsOpen, setDetailsOpen] = useState(false);
 
   const effectivePollId = useMemo(() => {
     return pollId || (notification?.data as any)?.poll_id || '';
@@ -232,6 +234,9 @@ export const RehearsalPollVoteSheet: React.FC<RehearsalPollVoteSheetProps> = ({
   };
 
   // Admin finalize option into confirmed rehearsal
+  // The last date's place and Confirm opened below the sheet's edge.
+  const showLockIn = useCallback((box: HTMLDivElement | null) => box?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' }), []);
+
   const handleFinalize = async (optionId: string) => {
     if (!poll) return;
     setIsFinalizing(true);
@@ -250,7 +255,8 @@ export const RehearsalPollVoteSheet: React.FC<RehearsalPollVoteSheetProps> = ({
     if (error) {
       // Locked in meanwhile (another admin or device): say so and refresh.
       const closed = (error as { code?: string }).code === POLL_CLOSED;
-      onShowToast?.(closed ? error.message : t('Failed to finalize rehearsal. Please try again.'), 'error');
+      // In words, never the server's own text (Dec 20 feedback 316).
+      onShowToast?.(closed ? error.message : userMessage(error, t('Failed to finalize rehearsal. Please try again.')), 'error');
       if (closed) {
         onPollUpdated?.();
         void loadPoll({ silent: true });
@@ -708,9 +714,10 @@ export const RehearsalPollVoteSheet: React.FC<RehearsalPollVoteSheetProps> = ({
                         {/* Admin location prompt */}
                         {isAdmin && isSelectingLocation && (
                           <motion.div
+                            ref={showLockIn}
                             initial={{ opacity: 0, y: -5 }}
                             animate={{ opacity: 1, y: 0 }}
-                            className="flex flex-col gap-3"
+                            className="flex flex-col gap-3 scroll-mb-4"
                           >
                             <PillField
                               tone="sheet"
@@ -831,7 +838,7 @@ export const RehearsalPollVoteSheet: React.FC<RehearsalPollVoteSheetProps> = ({
 
       {/* Laptop pose (Figma "Duo · 11"): members × days on the Display, your
           day pads and Lock / Done on the Deck. Renders nothing otherwise. */}
-      {(loading || isActivePoll) && (
+      {(loading || isActivePoll) && !detailsOpen && (
         <FindADateMode
           poll={isActivePoll ? poll : null}
           currentUserId={currentUserId}
@@ -842,6 +849,7 @@ export const RehearsalPollVoteSheet: React.FC<RehearsalPollVoteSheetProps> = ({
           onLock={isAdmin ? handleFinalize : undefined}
           locking={isFinalizing}
           onDone={onClose}
+          onDetails={() => setDetailsOpen(true)}
           onClose={onClose}
           onNoneWork={handleNoneWork}
           noneWorkOn={declinedAll}

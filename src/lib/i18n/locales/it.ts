@@ -1196,6 +1196,10 @@ const dict: Dictionary = {
   "Nothing needs you right now": "Al momento non serve niente da te",
   "Pay": "Paga",
   "Pick a rehearsal date": "Scegli la data della prova",
+  "All types": "Tutti i tipi",
+  "Full month": "Tutto il mese",
+  "One week": "Una settimana",
+  "You picked {dates}": "Hai scelto {dates}",
   "Lock in a rehearsal date": "Fissa la data della prova",
   "Quote: no reply": "Preventivo: nessuna risposta",
   "To practice: {title}": "Da studiare: {title}",
@@ -2309,7 +2313,6 @@ const dict: Dictionary = {
   "Answer sent: you're going": "Risposta inviata: ci sei",
   "Answer sent: can't make it": "Risposta inviata: non puoi esserci",
   "You can't make it": "Non ci sei",
-  "You declined “{title}”, so it's not on your calendar. Ask an admin if you'd like to join after all.": "Hai rifiutato “{title}”, quindi non è nel tuo calendario. Chiedi a un admin se alla fine vuoi partecipare.",
   "this event": "questo evento",
   "This event": "Questo evento",
   "Could not delete the notifications.": "Impossibile eliminare le notifiche.",
@@ -2327,7 +2330,6 @@ const dict: Dictionary = {
   "Failed to revert quote: {error}": "Impossibile ripristinare il preventivo: {error}",
   "Failed to accept. Please check your connection and try again.": "Impossibile accettare. Controlla la connessione e riprova.",
   "You're confirmed!": "Sei confermato!",
-  "Failed to drop out. Please check your connection and try again.": "Impossibile ritirarti. Controlla la connessione e riprova.",
   "You dropped out of this event.": "Ti sei ritirato da questo evento.",
   "No band selected": "Nessuna band selezionata",
   "Saved offline · Will sync when connected": "Salvato offline · Si sincronizza appena connesso",
@@ -8163,6 +8165,15 @@ const dict: Dictionary = {
   "Played {year}": "Suonato {year}",
   "The admins weren’t told yet": "Gli admin non sono ancora stati avvisati",
   "Note sent to the admins": "Nota inviata agli admin",
+  // App 2.0, Calendar: dates I said no to
+  "I can make it": "Posso esserci",
+  "You can't make it. The band's admins will be told.": "Non ci sei. Gli admin della band verranno avvisati.",
+  "You're in. The band's admins will be told.": "Ci sei. Gli admin della band verranno avvisati.",
+  "If you can make it after all, say so here: the band's admins will be told.": "Se alla fine puoi esserci, dillo qui: gli admin della band verranno avvisati.",
+  "{name} is playing in your place. If you can make it after all, write to the admin.": "{name} suona al posto tuo. Se alla fine puoi esserci, scrivi all’admin.",
+  "The band's admins haven't been told yet.": "Gli admin della band non sono ancora stati avvisati.",
+  "This date has passed.": "Questa data è passata.",
+  "Your answer to “{title}” wasn’t saved. Check your connection and try again.": "La tua risposta a “{title}” non è stata salvata. Controlla la connessione e riprova.",
 };
 
 export default dict;

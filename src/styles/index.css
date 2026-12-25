@@ -1306,16 +1306,6 @@ span.bw-voice-bv[data-voice-cont='true'] {
   opacity: 0.5;
 }
 
-/* Closed iPhone Duo: the Calendar's type filters wrap instead of running
-   into the clock / camera block (84 × 174 pt on the device), where Drafts
-   was cut off beside the clock (release checklist P8). The band filter of
-   someone who plays in several bands does the same. */
-:root[data-bw-rail-host][data-bw-posture="closed"] .bw-type-pills,
-:root[data-bw-rail-host][data-bw-posture="closed"] .bw-band-pills {
-  flex-wrap: wrap;
-  overflow-x: visible;
-}
-
 /* ── Whole-card tap (hooks/useCardOpen) ─────────────────────────────────────
    A card that opens its detail on a tap anywhere. `scale` (not `transform`)
    so it never fights Motion's layout transforms. The focus ring shows on the

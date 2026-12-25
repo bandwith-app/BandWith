@@ -64,7 +64,8 @@ test.describe('member: a possible gig is only a hold card', () => {
     // while Home was still leaving this test took that one, which then went
     // away under it: "Element is not attached to the DOM", CI 11-23.)
     await app.tab('Calendar');
-    let card = app.page.getByTestId('date-hold-card').filter({ visible: true }).first();
+    // Its row in the list; in the sheet, the whole card.
+    let card = app.page.getByTestId('hold-row').filter({ visible: true }).first();
     if (test.info().project.name === 'duo-laptop') {
       // Laptop pose: the Planner. Its day (a neutral dot), then the agenda row opens the hold's sheet.
       const ev = (await app.readDb()).events.find((e) => e.title === SEED.tentativeGig)!;

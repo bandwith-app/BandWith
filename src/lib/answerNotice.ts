@@ -218,7 +218,7 @@ async function statusOrUnknown(eventId: string, memberUserId: string): Promise<s
 async function sendOnce(r: AnswerNoticeInput): Promise<Sent> {
   const note = r.note?.trim() || undefined;
   const once = { answerRequest: r.requestId, ...(note ? { note } : {}) };
-  // No event: nobody to tell. (No band: answerRecipients tells the event's creator.)
+  // No event: nobody to tell. (No band given: answerRecipients reads the event's.)
   if (!r.eventId) return { kind: 'none' };
   try {
     // The answer itself was told the first time: only a note written since is new (case 116).

@@ -34,7 +34,7 @@ import { money } from '@/lib/currency';
 import { isSkippedOccurrence } from '@/lib/recurrenceSkips';
 import { LaunchNoticeCard } from '@/app/components/plans/LaunchNoticeCard';
 import { PlanEndingCard } from '@/app/components/plans/PlanEndingCard';
-import { DateHoldCard } from '@/app/components/dashboard/DateHoldCard';
+import { DateHoldSheet } from '@/app/components/dashboard/DateHoldCard';
 import { useMyDateHolds, useMyQuoteReminders } from '@/app/hooks/useDateHolds';
 import { ackQuoteReminder, confirmedEventIds, shownReminders } from '@/lib/quoteReminders';
 import { holdDay, holdPlace, holdTime } from '@/lib/dateHolds';
@@ -811,15 +811,12 @@ export const HomeView: React.FC<HomeViewProps> = ({
   // Each create button shows only when the host passes its handler (role rules live there).
   const bandDesk = (
     <>
-    <BwSheet
-      open={!!holdInSheet}
+    <DateHoldSheet
+      hold={holdInSheet}
       onClose={() => setHoldSheetId(null)}
-      overline={holdInSheet?.bandName || undefined}
-      title={t('Possible gig')}
-      portal
-    >
-      {holdInSheet && <DateHoldCard hold={holdInSheet} onShowToast={onShowToast} onGone={() => setHoldSheetId(null)} />}
-    </BwSheet>
+      onNote={onAnswerNote ? (id, answer) => { setHoldSheetId(null); onAnswerNote(id, answer, 'hold'); } : undefined}
+      onShowToast={onShowToast}
+    />
     <BandDeskMode
       nextGig={deskNextGig}
       isAdmin={!!isAdmin}
