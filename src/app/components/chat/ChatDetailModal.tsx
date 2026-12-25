@@ -50,6 +50,7 @@ import { markChatNotificationsAsRead } from '@/lib/services/notifications';
 import { setActiveChat } from '@/lib/services/activeChatTracker';
 import { useAuth } from '@/lib/AuthContext';
 import { useOnlinePresence } from '@/lib/services/presence';
+import { getBandMembersForChat } from '@/lib/services/bands';
 import { Capacitor } from '@capacitor/core';
 import { useT, intlLocale, clockTime } from '@/lib/i18n';
 import { CHAT_EVENT_COLUMNS, chatEventContext, type ChatEventContext } from '@/lib/chatEventContext';
@@ -239,6 +240,8 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
   const [restrictionReason, setRestrictionReason] = useState<string>('');
   // Band admins (user ids) for the chat's band: drives the " · Admin" sender label.
   const [bandAdminIds, setBandAdminIds] = useState<Set<string>>(() => new Set());
+  // Band chats: everyone in the band. A participant row only appears once someone has opened the chat.
+  const [bandMates, setBandMates] = useState<Array<{id: string; name: string}>>([]);
   // The thread could not be loaded (offline): not the same as an empty chat.
   const [loadError, setLoadError] = useState(false);
   // The messages on screen are the copy kept on this device, from then (no signal). And whose messages the
@@ -598,6 +601,7 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
     setCanText(true);
     setRestrictionReason('');
     setBandAdminIds(new Set());
+    setBandMates([]);
     setOtherParticipants([]);
     setChatParticipants([]);
     setChatType(chat.type);
@@ -839,6 +843,12 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
             .or(ACTIVE_MEMBER);
           if (!live()) return;
           setBandAdminIds(new Set((admins || []).map((a: { user_id: string }) => a.user_id)));
+        }
+
+        if (fullChat.type === 'band' && fullChat.band_id) {
+          const { data: mates } = await getBandMembersForChat(fullChat.band_id);
+          if (!live()) return;
+          setBandMates((mates || []).map((m) => ({ id: m.id, name: personName(m) })));
         }
 
         await checkPermission(fullChat);
@@ -1641,10 +1651,12 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
   const chatTypeLabel = chatType === 'direct' ? t('DM') : chatType === 'band' ? t('BAND') : t('EVENT');
   // Group chats: "N members · N online". Online comes from realtime presence and is
   // only shown once presence has synced (our own id is tracked) and participants are loaded.
-  const memberCount = chatParticipants.length > 0 ? chatParticipants.length + 1 : (chat.members ?? 0) > 1 ? chat.members : 0; // a list saved before the others came in: "1 member" is never true of a band
+  // Who is in the chat: its participants and, in a band chat, the rest of the band.
+  const inChat = [...chatParticipants, ...bandMates.filter((m) => !chatParticipants.some((p) => p.id === m.id))];
+  const memberCount = inChat.length > 0 ? inChat.length + 1 : (chat.members ?? 0) > 1 ? chat.members : 0; // a list saved before the others came in: "1 member" is never true of a band
   const onlineCount =
-    user?.id && onlineUserIds.has(user.id) && chatParticipants.length > 0
-      ? 1 + chatParticipants.filter(p => onlineUserIds.has(p.id)).length
+    user?.id && onlineUserIds.has(user.id) && inChat.length > 0
+      ? 1 + inChat.filter(p => onlineUserIds.has(p.id)).length
       : null;
   // Read the others' status live from presence. chat.isOnline is the list's
   // snapshot from when the chat was opened and never updates.
@@ -1668,7 +1680,7 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
   });
   const chatPeople: ChatPerson[] = [
     ...(user?.id ? [toPerson(user.id, t('You'), true)] : []),
-    ...chatParticipants.map(p => toPerson(p.id, p.name)),
+    ...inChat.map(p => toPerson(p.id, p.name)),
   ];
   // UX audit B-6: who read one of my messages (band and gig chats).
   const nameOf = (id: string) => chatParticipants.find(p => p.id === id)?.name || t('Member');

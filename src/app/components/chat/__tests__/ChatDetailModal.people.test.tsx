@@ -61,6 +61,8 @@ vi.mock('@/lib/supabase', () => {
   });
   return { supabase: new Proxy({}, { get: () => () => b }), getSafeUser: async () => ({ data: { user: who.id ? { id: who.id } : null } }) };
 });
+const mates = vi.hoisted(() => ({ list: [] as { id: string; email: string; full_name: string }[] }));
+vi.mock('@/lib/services/bands', () => ({ getBandMembersForChat: vi.fn(async () => ({ data: mates.list, error: null })) }));
 vi.mock('@/lib/services/notifications', () => ({ markChatNotificationsAsRead: vi.fn() }));
 vi.mock('@/lib/services/activeChatTracker', () => ({ setActiveChat: vi.fn() }));
 vi.mock('@/lib/AuthContext', () => ({ useAuth: () => ({ user: { id: 'me' } }) }));
@@ -108,6 +110,7 @@ beforeEach(() => {
   });
   svc.sendMessage.mockReset().mockResolvedValue({ data: null, error: null });
   sb.result = { data: null, error: null };
+  mates.list = [];
   who.id = 'me';
   try { localStorage.clear(); } catch { /* none */ }
   Element.prototype.scrollIntoView = vi.fn();
@@ -140,6 +143,21 @@ describe('band chat: people, read by, composer, mentions', () => {
     await settle();
     const options = screen.getByRole('dialog', { name: 'Options' });
     expect(within(options).getByRole('button', { name: /People in this chat/ })).toBeTruthy();
+  });
+
+  it('a band member who has never opened the chat is counted and listed', async () => {
+    svc.getChat.mockResolvedValue({ data: { id: 'c1', type: 'band', name: 'Velvet Static', band_id: 'b1', participants: [] }, error: null });
+    svc.getChatParticipants.mockResolvedValue({ data: [person('me', 'Me', 10, 10), person('u1', 'Leo M.', 5, 5)] });
+    mates.list = [{ id: 'u1', email: 'leo@example.com', full_name: 'Leo M.' }, { id: 'u2', email: 'jose@example.com', full_name: 'José R.' }];
+    // One answer for every direct query here: a list (the admins) that is also a row (my membership).
+    sb.result.data = Object.assign([], { id: 'bm1' });
+    render(<ChatDetailModal chat={{ ...bandProp, members: 0 }} onClose={() => {}} />);
+    await settle();
+    const people = screen.getByRole('button', { name: 'People in this chat' });
+    expect(people).toHaveTextContent(/3 members/);
+    fireEvent.click(people);
+    await settle();
+    expect(within(screen.getByRole('list', { name: 'People in this chat' })).getByText('José R.')).toBeTruthy();
   });
 
   // Audit 12-17 (05 #11): only the unpadded count line took the tap, ~20 px.
