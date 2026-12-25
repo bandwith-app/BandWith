@@ -54,9 +54,10 @@ for (const role of ['admin', 'member'] as const) {
       await app.page.getByRole('button', { name: new RegExp(`^${app.t('Notifications')}`) }).first().click();
       const inbox = app.page.getByRole('button', { name: app.t('Close notifications'), exact: true }).first();
       await expect(inbox).toBeVisible();
-      await expect(app.page.getByText(/Vote on rehearsal dates/i).first()).toBeVisible();
+      const pollRow = app.page.locator('[data-inbox-row="poll"]').filter({ hasText: SEED.poll }).filter({ visible: true }).first();
+      await expect(pollRow).toBeVisible();
       await app.check('notifications');
-      await app.page.getByRole('button', { name: /Vote on rehearsal dates/i }).first().click();
+      await pollRow.locator('[data-card-primary]').click();
       // The poll's vote sheet opens on its dates.
       const sheet = app.page.getByRole('dialog').filter({ has: app.page.locator('#poll-vote-title') });
       await expect(sheet.getByRole('button', { name: /25/ }).first()).toBeVisible();
@@ -90,8 +91,8 @@ test.describe('Home actions (admin)', () => {
     await expect(app.page.getByRole('button', { name: new RegExp(`Quote · Draft ${SEED.quoteDraft}`, 'i') }).first()).toBeVisible();
   });
 
-  test('Pay (Your turn) opens the payouts of the past gig', async ({ app }) => {
-    await app.page.getByRole('button', { name: `${app.t('Pay')}: ${app.t('Payouts due')}` }).first().click();
+  test('Mark as sent (Your turn) opens the payouts of the past gig', async ({ app }) => {
+    await app.page.getByRole('button', { name: new RegExp(`^${app.t('Mark as sent')}: .*${app.t('Payouts due')}$`) }).first().click();
     await expect(app.page.getByText(/Summer Fest Opening/i).first()).toBeVisible();
     await app.check('payouts');
     await systemBack(app);

@@ -60,9 +60,9 @@ export async function dbPoll(app: App, title: string) {
   return db.rehearsal_polls.find((p) => p.title === title);
 }
 
-/** The lock-in toast: the poll card's, or the vote sheet's (Duo Laptop "Find a date"). */
+/** The lock-in toast of the poll's sheet. */
 export const lockedToast = (app: App) =>
-  app.page.getByText(app.t('Rehearsal scheduled and added to the calendar!')).or(app.page.getByText(app.t('Rehearsal scheduled and confirmed!'))).first();
+  app.page.getByText(app.t('Rehearsal scheduled and confirmed!')).first();
 
 /**
  * Opens the poll's sheet from its row (from the Band desk's on the Duo Laptop). In the
@@ -111,8 +111,7 @@ export const pollSteps = stepsFor(poll, {
     home: async ({ app }) => {
       // Home's "Your turn" row (Part U), or on the Duo Laptop the Band desk's
       // action item (the Home under the desk is out of reach there).
-      const row = app.page.getByRole('button', { name: `${app.t('Vote')}: ${app.t('Pick a rehearsal date')}` });
-      await expect(row.or(actionItem(app, SEED.poll)).filter({ visible: true }).first()).toBeVisible();
+      await expect(actionItem(app, SEED.poll).filter({ visible: true })).toBeVisible();
     },
     builderEmpty: async ({ app }) => {
       // The usual title is only offered (12-02 #6): empty field, the suggestion as

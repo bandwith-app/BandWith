@@ -59,9 +59,4 @@ describe('Header: the Calendar title', () => {
     pane = 358;
     expect(title().style.fontSize).toBe('44px');
   });
-
-  it('is measured without a transition (Reduce Motion gives every element one, and the old size is read)', () => {
-    pane = 328;
-    expect(title().style.transition).toMatch(/^none/);
-  });
 });

@@ -4,7 +4,7 @@
 
 A member answers a band gig invitation, changes the answer, and a past gig is read-only.
 
-Starts as **member**. States 8/8 and transitions 12/12 covered by 7 generated paths (7 Playwright tests).
+Starts as **member**. States 9/9 and transitions 13/13 covered by 7 generated paths (7 Playwright tests).
 
 ```mermaid
 stateDiagram-v2
@@ -21,7 +21,8 @@ stateDiagram-v2
   goingOpen --> dropPrompt : DROP_OUT
   dropPrompt --> out : CONFIRM_DROP
   dropPrompt --> goingOpen : KEEP
-  out --> [*]
+  out --> backIn : CHANGE_MIND
+  backIn --> [*]
   past --> [*]
 ```
 
@@ -35,7 +36,8 @@ stateDiagram-v2
 | `going` | The gig stays open with "You're in" and "Your RSVP · Going", and the answer is saved as confirmed. *(AuthenticatedApp.tsx handleEventAccept)* |
 | `goingOpen` | No ACCEPT / GOING any more: EVENT CHAT, and Drop out in Options. *(EventDetail.tsx member view (accepted gig))* |
 | `dropPrompt` | "Drop out?" with Confirm drop and Cancel. |
-| `out` | The gig closes with "Done. The band’s admins were told." (after a Going: "You dropped out of this event."), leaves the member's calendar, and the answer is saved as declined. *(AuthenticatedApp.tsx handleEventDecline; eventVisibility.ts canSeeEvent)* |
+| `out` | The gig closes with "You can't make it. The band's admins will be told." and Undo, stays in the member's calendar as a quiet row ("You can't make it"), and ten seconds later the answer is saved as declined and the admins are told. *(AuthenticatedApp.tsx handleEventDecline and sendDecline; lib/rowAnswer.ts; lib/declinedDates.ts)* |
+| `backIn` | The row says "You're in" with Undo, then takes its color back; the answer is saved as confirmed. *(AuthenticatedApp.tsx changeMind; EventsView.tsx renderDeclined)* |
 | `past` | A past gig with an unanswered invite: no ACCEPT / DECLINE / GOING / CAN'T, only VIEW SETLIST and EVENT CHAT. *(EventDetail.tsx isPast branches)* |
 
 ## Events
@@ -54,6 +56,7 @@ stateDiagram-v2
 | `DROP_OUT` | Options → Drop out of this gig. |
 | `CONFIRM_DROP` | Tap Confirm drop. |
 | `KEEP` | Tap Cancel on "Drop out?". |
+| `CHANGE_MIND` | In the calendar, tap "I can make it" on the quiet row. |
 
 ## Generated paths
 
@@ -62,7 +65,7 @@ stateDiagram-v2
 | RSVP (gig): ALREADY_GOING → DROP_OUT → CONFIRM_DROP | phone-portrait |
 | RSVP (gig): ALREADY_GOING → DROP_OUT → KEEP | phone-portrait |
 | RSVP (gig): INVITED → ACCEPT → REOPEN | phone-portrait |
-| RSVP (gig): INVITED → DECLINE | phone-portrait |
+| RSVP (gig): INVITED → DECLINE → CHANGE_MIND | phone-portrait |
 | RSVP (gig): OLD_MAYBE → CANT | phone-portrait |
 | RSVP (gig): OLD_MAYBE → GOING | phone-portrait |
 | RSVP (gig): PAST_GIG | phone-portrait |

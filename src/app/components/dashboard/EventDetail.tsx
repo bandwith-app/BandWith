@@ -187,6 +187,7 @@ import { useWaitingFees } from '@/app/hooks/useWaitingFees';
 import { withWaitingFees } from '@/lib/services/eventFees';
 import { useOverviewEdit, type OverviewToast } from '@/app/components/event/edit/useOverviewEdit';
 import { EventSpots, LINEUP_ON_PAGE, oneFrame, useEventSpotsReady } from '@/app/components/event/EventSpots';
+import { WhyYouAreHere } from '@/app/components/notifications/WhyYouAreHere';
 import { spot, spotScope, type SpotLoaded } from '@/lib/spotlight';
 import { EDIT_CARDS, type EditCard, type EditKind } from '@/lib/eventOverviewEdit';
 import { editedAs } from '@/lib/services/cancelledMeanwhile';
@@ -3927,6 +3928,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                   onEditVenue={canEditOverview ? () => openEdit('venue') : isPersonalGig ? onEdit : undefined}
                 />
               )}
+              {/* ─── THE NOTICE THAT OPENED IT (2.0) ─── */}
+              <WhyYouAreHere eventId={event.eventId} />
               {/* ─── PARTS OF A NEW OR EDITED EVENT NOT SAVED (Dec 20 feedback 78, 79) ─── */}
               <UnsavedPartsCard
                 eventId={event.eventId}

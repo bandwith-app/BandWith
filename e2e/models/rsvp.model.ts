@@ -57,11 +57,16 @@ export const rsvpGig = defineLifecycle({
       on: { CONFIRM_DROP: 'out', KEEP: 'goingOpen' },
     },
     out: {
-      see: 'The gig closes with "Done. The band’s admins were told." (after a Going: "You dropped out of this event."), leaves the member\'s calendar, and the answer is saved as declined.',
-      source: 'AuthenticatedApp.tsx handleEventDecline; eventVisibility.ts canSeeEvent',
+      see: 'The gig closes with "You can\'t make it. The band\'s admins will be told." and Undo, stays in the member\'s calendar as a quiet row ("You can\'t make it"), and ten seconds later the answer is saved as declined and the admins are told.',
+      source: 'AuthenticatedApp.tsx handleEventDecline and sendDecline; lib/rowAnswer.ts; lib/declinedDates.ts',
+      on: { CHANGE_MIND: 'backIn' },
+    },
+    backIn: {
+      see: 'The row says "You\'re in" with Undo, then takes its color back; the answer is saved as confirmed.',
+      source: 'AuthenticatedApp.tsx changeMind; EventsView.tsx renderDeclined',
     },
     past: {
-      see: 'A past gig with an unanswered invite: no I\'m in / I can\'t / I\'m in / I can\'t, only VIEW SETLIST and EVENT CHAT.',
+      see: 'A past gig with an unanswered invite: no I\'m in / I can\'t, only VIEW SETLIST and EVENT CHAT.',
       source: 'EventDetail.tsx isPast branches',
     },
   },
@@ -78,6 +83,7 @@ export const rsvpGig = defineLifecycle({
     DROP_OUT: { do: 'Options → Drop out of this gig.' },
     CONFIRM_DROP: { do: 'Tap Confirm drop.' },
     KEEP: { do: 'Tap Cancel on "Drop out?".' },
+    CHANGE_MIND: { do: 'In the calendar, tap "I can make it" on the quiet row.' },
   },
   wide: [],
   knownBugs: [],
@@ -120,8 +126,13 @@ export const rsvpRehearsal = defineLifecycle({
       on: { SAME_ANSWER: 'changing', CANT: 'out' },
     },
     out: {
-      see: 'The rehearsal closes with "Done. The band’s admins were told." (after a Going: "You dropped out of this event."), leaves the member\'s calendar, and the answer is saved as declined.',
-      source: 'AuthenticatedApp.tsx handleEventDecline; eventVisibility.ts canSeeEvent',
+      see: 'The rehearsal closes with "You can\'t make it. The band\'s admins will be told." and Undo, stays in the member\'s calendar as a quiet row ("You can\'t make it"), and ten seconds later the answer is saved as declined and the admins are told.',
+      source: 'AuthenticatedApp.tsx handleEventDecline and sendDecline; lib/rowAnswer.ts; lib/declinedDates.ts',
+      on: { CHANGE_MIND: 'backIn' },
+    },
+    backIn: {
+      see: 'The row says "You\'re in" with Undo, then takes its color back; the answer is saved as confirmed.',
+      source: 'AuthenticatedApp.tsx changeMind; EventsView.tsx renderDeclined',
     },
     past: {
       see: 'A past rehearsal with an unanswered invite: no I\'m in / I can\'t.',
@@ -136,6 +147,7 @@ export const rsvpRehearsal = defineLifecycle({
     CANT: { do: 'Tap I can\'t.' },
     REOPEN: { do: 'Open the rehearsal again from the calendar.' },
     CHANGE: { do: 'Tap Change.' },
+    CHANGE_MIND: { do: 'In the calendar, tap "I can make it" on the quiet row.' },
     SAME_ANSWER: { do: 'Tap I\'m in (already the answer): nothing is saved again.' },
   },
   wide: ['INVITED GOING REOPEN CHANGE CANT'],

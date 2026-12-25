@@ -1,0 +1,155 @@
+import React from 'react';
+import { AlertTriangle, Check, Loader2, X } from '@/app/components/icons';
+import { cn } from '@/app/components/ui/utils';
+import { PillButton } from '@/app/components/bw/Form';
+import { AnswerPair } from '@/app/components/answers/AnswerPair';
+import { PollPads } from '@/app/components/answers/PollPads';
+import { MetaLine } from '@/app/components/ui/MetaLine';
+import { ROW_TITLE } from '@/app/components/home/HomeLabel';
+import { useCardOpen } from '@/app/hooks/useCardOpen';
+import type { OverWhy, RowState } from '@/lib/inboxAsk';
+import type { GivenAnswer, RowAnswer } from '@/lib/rowAnswer';
+import { useT } from '@/lib/i18n';
+
+/**
+ * One notice of the inbox (2.0). A question has its answers on it; a tap on its
+ * words opens the real thing. One answered or over says so and has no button.
+ */
+export interface InboxRowProps {
+  state: RowState;
+  icon: React.ReactNode;
+  iconClass: string;
+  typeLine: string;
+  time: string;
+  title: string;
+  /** Day, time and place as they are now: "Mon, Nov 30 · 10 PM–1 AM · Blue Lantern". */
+  facts?: string;
+  /** The day before it moved: "Was Fri, Nov 27". */
+  was?: string;
+  body?: string;
+  /** What someone wrote with their answer. */
+  note?: string;
+  /** Something else that day: "Rooftop Session · 9 PM". */
+  alsoThatDay?: string;
+  unread: boolean;
+  /** An answer kept on this phone, with no signal. */
+  waiting?: 'confirmed' | 'declined';
+  given?: GivenAnswer;
+  onOpen: () => void;
+  onAnswer: (a: RowAnswer) => void;
+  onUndo: () => void;
+  onNote?: (a: RowAnswer) => void;
+  /** The answer is saved but the admins weren't told: says so, and sends the notice again. */
+  onTellAdmins?: () => void;
+  /** The one button of a question that needs its page. */
+  openLabel?: string;
+  poll?: Pick<React.ComponentProps<typeof PollPads>, 'userId' | 'onTouched' | 'touched' | 'onDone' | 'onOpen' | 'onUpdated' | 'onShowToast'>;
+}
+
+export const InboxRow: React.FC<InboxRowProps> = ({
+  state, icon, iconClass, typeLine, time, title, facts, was, body, note, alsoThatDay, unread, waiting, given,
+  onOpen, onAnswer, onUndo, onNote, onTellAdmins, openLabel, poll,
+}) => {
+  const t = useT();
+  const card = useCardOpen(onOpen);
+  const over: Record<OverWhy, string> = {
+    cancelled: t('Canceled'),
+    past: t('This date has passed'),
+    free: t('The date is free again'),
+    closed: t('Voting closed'),
+    gone: t('No longer needed'),
+  };
+  const said = (answer: 'yes' | 'no', maybe: boolean) => (answer === 'no' ? t("You said you can't") : maybe ? t("You said you're free") : t("You said you're in"));
+  // The words of the question asked: a possible gig is "free", never "in".
+  const possible = (state.kind === 'ask' && state.ask === 'possible') || (state.kind === 'answered' && state.possible);
+  const asking = !waiting && (state.kind === 'ask' || state.kind === 'poll' || state.kind === 'open');
+  const status = waiting
+    ? { icon: <Loader2 className="w-4 h-4 shrink-0" aria-hidden />, text: said(waiting === 'confirmed' ? 'yes' : 'no', possible) }
+    : state.kind === 'answered'
+      ? {
+          icon: state.answer === 'yes' ? <Check className="w-4 h-4 shrink-0" aria-hidden /> : <X className="w-4 h-4 shrink-0" aria-hidden />,
+          text: said(state.answer, state.possible),
+        }
+      : state.kind === 'voted'
+        ? { icon: <Check className="w-4 h-4 shrink-0" aria-hidden />, text: t('You voted') }
+        : state.kind === 'over'
+          ? { icon: null, text: over[state.why] }
+          : null;
+
+  return (
+    <div
+      {...card}
+      data-inbox-row={state.kind}
+      className={cn(
+        '@container w-full rounded-[24px] text-foreground',
+        asking || unread ? 'bg-card' : 'border border-border',
+      )}
+    >
+      <div className={cn('flex flex-col gap-3 p-4', asking && '@min-[560px]:flex-row @min-[560px]:items-center')}>
+        <button
+          type="button"
+          data-card-primary
+          onClick={onOpen}
+          className="flex-1 min-w-0 min-h-11 text-left flex items-start gap-3 rounded-[16px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
+        >
+          <span aria-hidden className={cn('w-11 h-11 rounded-full flex items-center justify-center shrink-0 [&_svg]:w-5 [&_svg]:h-5', state.kind === 'over' ? 'bg-foreground/10 text-foreground' : iconClass)}>
+            {icon}
+          </span>
+          <span className="flex-1 min-w-0 flex flex-col gap-1">
+            <span className="flex items-start gap-2">
+              <span className="flex-1 min-w-0 bw-label-xs text-muted-foreground [overflow-wrap:break-word]">{typeLine}</span>
+              <span className="bw-label-xs text-muted-foreground shrink-0">{time}</span>
+              {unread && <span role="img" className="mt-[0.2em] w-2 h-2 rounded-full bg-destructive shrink-0" aria-label={t('Unread')} />}
+            </span>
+            <span className={cn(ROW_TITLE, 'line-clamp-3')}>{title}</span>
+            {facts && <MetaLine text={facts} className="bw-label-sm text-muted-foreground" />}
+            {was && <span className="bw-body-sm text-muted-foreground">{was}</span>}
+            {note ? (
+              <span className="bw-body-sm text-foreground line-clamp-3" data-testid="inbox-note">{`“${note}”`}</span>
+            ) : (
+              body && <span className="bw-body-sm text-muted-foreground line-clamp-2">{body}</span>
+            )}
+            {alsoThatDay && (
+              <span className="flex items-start gap-1.5 bw-body-sm text-foreground" data-testid="inbox-conflict">
+                <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-warning" aria-hidden />
+                <span className="min-w-0">{t('Also that day: {what}', { what: alsoThatDay })}</span>
+              </span>
+            )}
+            {status && (
+              <span className="flex items-center gap-1.5 pt-1 bw-label-sm text-foreground" data-testid={waiting ? 'inbox-answer-sending' : 'inbox-row-status'}>
+                {status.icon}
+                <span className="min-w-0">{status.text}</span>
+              </span>
+            )}
+          </span>
+        </button>
+        {onTellAdmins && (
+          <div className="flex flex-wrap items-center justify-between gap-3 min-w-0" data-card-ignore data-testid="inbox-untold">
+            <span className="flex items-start gap-2 bw-body-sm text-foreground min-w-0">
+              <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-warning" aria-hidden />
+              <span className="min-w-0">{t('The admins weren’t told yet')}</span>
+            </span>
+            <PillButton size="md" variant="outline" fullWidth={false} className="ml-auto" onClick={onTellAdmins} aria-label={`${t('Try again')}: ${title}`}>
+              {t('Try again')}
+            </PillButton>
+          </div>
+        )}
+        {asking && (
+          <div className="min-w-0 @min-[560px]:w-[280px] @min-[560px]:shrink-0">
+            {state.kind === 'ask' ? (
+              <AnswerPair ask={state.ask} subject={title} given={given} onAnswer={onAnswer} onUndo={onUndo} onNote={onNote} />
+            ) : state.kind === 'poll' && state.poll && poll ? (
+              <PollPads poll={state.poll} {...poll} />
+            ) : (
+              openLabel && (
+                <PillButton size="md" onClick={onOpen} data-card-ignore aria-label={`${openLabel}: ${title}`}>
+                  {openLabel}
+                </PillButton>
+              )
+            )}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};

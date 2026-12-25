@@ -6,7 +6,7 @@
  * the button that gives it.
  */
 import React from 'react';
-import { Check, X } from '@/app/components/icons';
+import { Check, Loader2, X } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
 import { EventMark, type EventKind } from '@/app/components/bw';
 import { ROW_TITLE } from '@/app/components/home/HomeLabel';
@@ -82,6 +82,8 @@ export interface DateRowProps {
   meta: (string | null)[];
   answer?: MyAnswer;
   onAnswer?: () => void;
+  /** What a date I said no to offers instead: change my mind, or Undo. `name` is read in place of the label. */
+  action?: { label: string; name: string; busy?: boolean; onClick: () => void };
   /** More facts after the answer (band, who is in, what is missing…). */
   facts?: React.ReactNode;
   /** At the end of the facts: the fee. */
@@ -92,7 +94,7 @@ export interface DateRowProps {
   onOpen: () => void;
 }
 
-export const DateRow: React.FC<DateRowProps> = ({ domId, series, kind, neutral, draft, typeLabel, title, date, meta, answer, onAnswer, facts, value, selected, label, onOpen }) => {
+export const DateRow: React.FC<DateRowProps> = ({ domId, series, kind, neutral, draft, typeLabel, title, date, meta, answer, onAnswer, action, facts, value, selected, label, onOpen }) => {
   const t = useT();
   const bg = neutral ? 'var(--muted)' : `var(--accent-${kind})`;
   const fg = neutral ? 'var(--fg)' : `var(--accent-${kind}-fg)`;
@@ -150,6 +152,24 @@ export const DateRow: React.FC<DateRowProps> = ({ domId, series, kind, neutral, 
             </span>
           )}
         </div>
+        {/* Under the facts, as the possible gig's answers are: beside them it left the title and the chip no room at 360 px. */}
+        {action && (
+          <button
+            type="button"
+            data-testid="change-answer"
+            // Busy, not disabled: focus stays on it.
+            aria-busy={action.busy || undefined}
+            onClick={(e) => {
+              e.stopPropagation();
+              if (!action.busy) action.onClick();
+            }}
+            aria-label={action.name}
+            className="relative self-start mt-1 max-w-full min-h-11 px-4 py-2 rounded-full inline-flex items-center justify-center gap-1.5 bw-label-sm text-center border-[1.5px] border-current/40 cursor-pointer active:scale-[var(--press-scale,0.97)] transition-transform focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
+          >
+            {action.busy && <Loader2 className="w-3.5 h-3.5 shrink-0 animate-spin motion-reduce:animate-none" aria-hidden />}
+            {action.label}
+          </button>
+        )}
       </div>
       {answer === 'ask' && onAnswer && (
         <button

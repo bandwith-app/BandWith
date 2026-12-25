@@ -1427,7 +1427,7 @@ const gigs: AreaModule = {
           title: 'From the RSVP sheet',
           items: [
             'In **Can you make it?**, check the date, time, **Timings**, venue and **Your fee**.',
-            'Look at **Lineup so far · {count} of {total} in**: who else plays, with their instrument and answer.',
+            'Look at **Lineup · {done} of {total} confirmed**: who plays, with their instrument and answer.',
             'Choose **GOING** or **CAN’T MAKE IT**.',
             'Add a **Note for the band (optional)** and tap **Send RSVP**. Offline, your answer and your note are kept on the device and sent together when you are back online.',
           ],

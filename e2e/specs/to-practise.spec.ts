@@ -28,7 +28,7 @@ for (const role of ['admin', 'member'] as const) {
         const deskMore = desk.getByRole('button', { name: /^\d+ / }).filter({ hasText: /\d/ }).last();
         if (await deskMore.isVisible()) await deskMore.click();
         await expect(desk.locator('[data-turn="practise"]', { hasText: FOCUS[0] })).toBeVisible();
-        await desk.getByRole('button', { name: `${app.t('Open')}: ${app.t('To practice: {title}', { title: FOCUS[1] })}` }).click();
+        await desk.getByRole('button', { name: `${app.t('Open')}: ${FOCUS[1]}, ${app.t('To practice')}` }).click();
         await app.settle();
         await expect(app.page.getByRole('group', { name: app.t('From rehearsals') })).toBeVisible();
         await app.check('Band desk → song page, From rehearsals');
@@ -37,14 +37,13 @@ for (const role of ['admin', 'member'] as const) {
       // Part U: Home's "Your turn" has one row per song to practise; Open goes
       // to the song page, where Practised is ticked.
       const turn = app.page.getByTestId('your-turn');
-      const title1 = app.t('To practice: {title}', { title: FOCUS[1] });
       const more = turn.getByRole('button', { name: /^\d+ / }).filter({ hasText: /\d/ }).last();
       if (await turn.locator('[data-turn]').count() >= 5 && (await more.isVisible())) await more.click();
       await expect(turn.locator('[data-turn="practise"]', { hasText: FOCUS[1] })).toBeVisible();
       await expect(turn.locator('[data-turn="practise"]', { hasText: FOCUS[0] })).toBeVisible();
       await app.check('Home, Your turn, To practice');
 
-      await turn.getByRole('button', { name: `${app.t('Open')}: ${title1}` }).click();
+      await turn.getByRole('button', { name: `${app.t('Open')}: ${FOCUS[1]}, ${app.t('To practice')}` }).click();
       await app.settle();
       const strip = app.page.getByRole('group', { name: app.t('From rehearsals') });
       await expect(strip).toBeVisible();
