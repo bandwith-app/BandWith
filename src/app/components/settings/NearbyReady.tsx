@@ -57,6 +57,9 @@ export const NearbyReady: React.FC<{ dates: NearbyDate[]; userId?: string }> = (
   const [size, setSize] = useState<Awaited<ReturnType<typeof missingSize>> | null>(null);
   const [waits, setWaits] = useState(false);
   const key = dates.map((d) => `${d.eventId}@${d.date}@${d.setlistId ?? ''}@${d.plays ? 1 : 0}`).join('|');
+  /** The dates of the last download asked here: what became of them is said, and the button goes from under the focus. */
+  const [asked, setAsked] = useState<string[]>([]);
+  const title = useRef<HTMLHeadingElement>(null);
   const datesRef = useRef(dates);
   datesRef.current = dates;
 
@@ -76,6 +79,13 @@ export const NearbyReady: React.FC<{ dates: NearbyDate[]; userId?: string }> = (
       window.removeEventListener(SAVED_AUDIO_CHANGED, again);
     };
   }, [look, key]);
+
+  const left = dates.some((d) => states[d.eventId] && !nothingMissing(states[d.eventId]));
+  const over = asked.length > 0 && !busy && !left;
+  useEffect(() => {
+    const on = document.activeElement;
+    if (over && (!on || on === document.body)) title.current?.focus({ preventScroll: true });
+  }, [over]);
 
   if (dates.length === 0) return null;
   const missing = dates.filter((d) => states[d.eventId] && !nothingMissing(states[d.eventId]));
@@ -99,6 +109,7 @@ export const NearbyReady: React.FC<{ dates: NearbyDate[]; userId?: string }> = (
     setAsking(null);
     setFailed(false);
     let all = true;
+    setAsked(missing.map((d) => d.eventId));
     for (const d of missing) {
       if (!alive.current) return;
       setBusy(d.eventId);
@@ -110,9 +121,16 @@ export const NearbyReady: React.FC<{ dates: NearbyDate[]; userId?: string }> = (
     await look();
   };
 
+  /** For a screen reader: how it goes, then how it ended (what didn't come down is said by the alert). */
+  const said = dates
+    .filter((d) => (busy ? d.eventId === busy : !failed && asked.includes(d.eventId) && states[d.eventId]))
+    .map((d) => `${d.title}: ${busy ? t('Downloading…') : stateText(states[d.eventId], t)}`)
+    .join('. ');
+
   return (
     <section className="bg-card text-card-foreground rounded-[24px] p-4 flex flex-col gap-4" aria-label={t('Your next 7 days')}>
-      <h3 className="bw-label-md text-foreground">{t('Your next 7 days')}</h3>
+      <h3 ref={title} tabIndex={-1} className="bw-label-md text-foreground outline-none">{t('Your next 7 days')}</h3>
+      <p role="status" className="sr-only">{said}</p>
       <ul className="flex flex-col gap-4">
         {dates.map((d) => {
           const r = states[d.eventId];

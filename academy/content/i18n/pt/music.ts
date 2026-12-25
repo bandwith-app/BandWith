@@ -291,7 +291,7 @@ const music: AreaText = {
           type: "list",
           title: "Bom saber",
           items: [
-            "Se não der para salvar (sem sinal, por exemplo), logo acima de **Salvar** aparece “Não foi salvo. Nada se perdeu.” com **Tentar de novo**. O editor continua aberto com as suas alterações.",
+            "Sem sinal, suas mudanças ficam no aparelho e são enviadas depois; um arquivo escolhido precisa de conexão. Se o servidor recusar, logo acima de **Salvar** aparece “Não foi salvo. Nada se perdeu.” com **Tentar de novo**. O editor continua aberto com as suas alterações.",
             "Se outro admin salvou a mesma música enquanto você editava, as alterações dele são mantidas. Se os dois mudaram a mesma coisa, o editor pergunta, por exemplo “Marta alterou estas notas”: mostra **A sua** e **De Marta**, e depois **Manter as duas** (nas notas da banda: primeiro as dela, depois as suas), **Usar a minha** ou **Usar a de Marta**. Nada se perde.",
             "O que o Live precisa (o andamento, o compasso, a contagem) fica em **Avançado** › **Tempos**: veja [[song-live-settings]].",
           ],
@@ -782,7 +782,7 @@ const music: AreaText = {
             "O BandWith lê a área de transferência só quando você toca em colar. O que você estava digitando fica neste dispositivo enquanto você busca, mesmo se o celular fechar o app; um arquivo escolhido precisa ser escolhido de novo.",
             "Um arquivo **.lrc** tem a letra com um tempo para cada linha. A prévia oferece **Usar letra e tempos**, **Usar só a letra** e, quando a música já tem esta letra, **Adicionar só os tempos**: sua letra e seus acordes ficam. Depois de salvar, o Live acende cada linha no seu momento sem ninguém tocar.",
             "O Live conta em batidas, então os tempos precisam do BPM da música: se faltar, o app pede, ou o estima pela gravação da música para você conferir. Os tempos são de uma gravação: se a sua tem outra duração, ou se as linhas já têm seus tempos, a prévia avisa antes.",
-            "**Buscar a letra** precisa de sinal. Colar funciona sem ele, assim como adicionar uma música nova; para salvar uma mudança numa música é preciso sinal.",
+            "**Buscar a letra** precisa de sinal. Colar funciona sem ele, assim como adicionar uma música nova. Uma mudança numa música feita sem sinal fica no aparelho e é enviada quando o sinal volta.",
             "Do iReal Pro no seu dispositivo: Compartilhar › Exportar › MusicXML, salve no app Arquivos e depois use **De um arquivo**.",
           ],
         },
@@ -1235,6 +1235,7 @@ const music: AreaText = {
           text: "Depois que você salva, os membros ativos da banda recebem um único push com o que mudou, por exemplo “Setlist atualizada · Rooftop set” e “Leo M.: 2 músicas movidas, 1 adicionada.” Uma mudança de nome só é mencionada quando nenhuma música mudou.",
         },
         { type: "p", text: "Para passar tudo, abra a setlist e toque em **Ensaiar a setlist**: as músicas abrem no leitor na ordem da setlist (veja [[read-a-song]]). Qualquer pessoa da banda pode fazer isso." },
+        { type: "p", text: "Você também pode começar no bandwith.fun, com o criador de setlists gratuito: toque lá em **Bring it to BandWith**. Com conta nova, as músicas ficam no seu repertório e a setlist fica pronta quando a banda é criada. Com uma conta que você já tem, o app mostra **Sua setlist está aqui**: adicione ali à sua banda (você precisa ser admin), ou em **Agora não** e encontre depois em Músicas e setlists." },
         {
           type: "note",
           tone: "tip",
@@ -1936,7 +1937,7 @@ const music: AreaText = {
           items: [
             "Dê a cada música uma **Gravação** (um arquivo de áudio) no **Editor** dela: em **Fácil**, ou em **Avançado** › **Palavras** › **Arquivos**. Músicas sem gravação movem a banda do mesmo jeito, mas nada toca.",
             "Ligue o aparelho na mesa (veja as dicas de cabo abaixo) e ative o Não perturbe, para as notificações não saírem no PA.",
-            "Nos dias antes, com internet, abra o show ou o ensaio: embaixo do setlist, **Áudio neste dispositivo** conta as músicas que já estão aqui (por exemplo 3/11). Toque em **Baixar o áudio** para baixar o resto. No app do celular começa sozinho quando você abre o app com internet nos 3 dias antes de um show confirmado ou de um ensaio. Os arquivos ficam no aparelho e não vão para o backup do celular.",
+            "Nos dias antes, com internet, abra o show ou o ensaio: embaixo do setlist, **Áudio neste dispositivo** conta as músicas que já estão aqui (por exemplo 3/11). Toque em **Baixar o áudio** para baixar o resto. No app do celular começa sozinho quando você abre o app com internet nos 3 dias antes de um show confirmado ou de um ensaio. Com **Só com Wi-Fi** ativado, espera o Wi-Fi. Os arquivos ficam no aparelho e não vão para o backup do celular.",
             "Abra o show com internet, abra o Live e toque em **Opções** › **Cabine: áudio daqui** (com uma setlist sem letras nem grades, o mesmo botão é uma barra na tela do Live). O aparelho baixa o áudio da noite: uma barra mostra o andamento, e o anel em volta do :play: de cada música se enche enquanto baixa.",
             "Espere até **Áudio pronto** contar todas as músicas (por exemplo 11/11): a partir daí ele toca sem internet. Se uma música não baixar, a cabine avisa (veja abaixo).",
           ],
@@ -2075,7 +2076,7 @@ const music: AreaText = {
             "Para cada música: título, artista, tom, BPM, a letra com acordes e partes vocais, a grade de acordes e quem canta o quê.",
             "As suas próprias notas e arquivos nessas músicas. As notas dos outros, não.",
             "A partitura em PDF que a banda enviou para cada música, para que **Abrir a partitura** funcione sem sinal.",
-            "Nunca cachês, contratos ou orçamentos.",
+            "Esse download nunca traz cachês, contratos nem orçamentos.",
           ],
         },
         {
@@ -2104,8 +2105,9 @@ const music: AreaText = {
           items: [
             "Abra o show ou o ensaio como sempre e toque em **Abrir o Live**, ou em **Live** no Início, no dia do evento. Ele abre a partir da cópia no seu dispositivo.",
             "Uma etiqueta no alto diz **Offline · conteúdo de …**, com a hora em que a cópia foi salva.",
+            "Nos apps de celular e tablet, um show que você nunca abriu também funciona: o Live o monta com as músicas da banda guardadas no aparelho, com letras e cifras. Suas notas e arquivos não estão nessa cópia.",
             "As mudanças de música do líder continuam chegando por Bluetooth: veja [[stage-bluetooth-sync]].",
-            "As notas e mudanças que você faz esperam no seu celular e saem quando o sinal voltar: veja [[changes-without-signal]].",
+            "As notas e mudanças que você faz esperam no seu aparelho e saem quando o sinal voltar: veja [[changes-without-signal]].",
           ],
         },
         {
@@ -2113,7 +2115,7 @@ const music: AreaText = {
           title: "Ela se atualiza sozinha",
           items: [
             "Quando um admin muda a setlist ou uma das músicas dela, a sua cópia se atualiza quando você abre o app, quando volta para ele e em segundo plano quando o celular permite.",
-            "A cópia é apagada no dia seguinte ao show, quando você sai da banda ou o seu papel muda, e quando você sai da conta.",
+            "A cópia é apagada no dia seguinte ao show, quando você sai da banda ou o seu papel muda, e quando você sai da conta, com os arquivos dela.",
           ],
         },
         {
@@ -2126,7 +2128,7 @@ const music: AreaText = {
           rows: [
             { role: "admin", text: "Recebe a mesma pergunta na primeira vez, e também vê quem na banda está pronto: veja [[offline-members-ready]]." },
             { role: "member", text: "Diz sim uma vez; depois as setlists são baixadas sozinhas." },
-            { role: "deputy", text: "Nada é guardado para os substitutos: quem está confirmado lê a setlist do show com conexão." },
+            { role: "deputy", text: "Nada é baixado antes para substitutos: um substituto contratado lê a setlist do show com conexão e pode reler sem sinal um show já aberto." },
           ],
         },
         {
@@ -2143,7 +2145,7 @@ const music: AreaText = {
       summary: "Ligue ou desligue os downloads automáticos, espere pelo Wi-Fi, veja o espaço usado e apague o que está guardado.",
       roles: ["admin", "member"],
       kind: "task",
-      keywords: ["ajustes", "configurações", "offline", "só wi-fi", "apagar offline", "armazenamento", "espaço", "download automático", "dados móveis"],
+      keywords: ["ajustes", "configurações", "offline", "só wi-fi", "apagar offline", "armazenamento", "espaço", "download automático", "dados móveis", "ponto de acesso", "limitado"],
       related: ["live-mode-offline", "settings-overview"],
       body: [
         {
@@ -2151,9 +2153,9 @@ const music: AreaText = {
           items: [
             "Abra o menu, toque em **Ajustes e conta** e depois em **Offline e ao vivo**.",
             "Ligue o **Download automático** para receber sozinho todas as setlists dos seus próximos 7 dias, com os arquivos. Desligue para receber a pergunta a cada show.",
-            "Ligue **Só com Wi-Fi** se os downloads automáticos devem esperar pelo Wi-Fi neste dispositivo.",
-            "Olhe o **Espaço usado**: ele mostra quantas setlists estão guardadas e quanto espaço ocupam, por exemplo “2 setlists · 1,4 MB”.",
+            "Ative **Só com Wi-Fi** se o que é baixado sozinho deve esperar o Wi-Fi: as setlists com seus arquivos, as gravações, as músicas e os arquivos e gravações que chegam ao abrir um show. Dados móveis, um ponto de acesso pessoal e um Wi-Fi que o aparelho marca como limitado não contam como Wi-Fi. Abrir um show com dados móveis ainda salva a letra, os acordes e as notas (poucos KB). O que você pede na mão sempre chega. No navegador nenhum arquivo é baixado com antecedência; quando ele não sabe dizer se você está no Wi-Fi, **Baixar o que falta** pergunta antes.",
             "Para liberar o espaço, toque em **Apagar tudo** e de novo em **Apagar tudo** para confirmar. As setlists voltam quando você abre o show com sinal. **Gravações** mostra o áudio das músicas salvo neste dispositivo; **Apagar gravações** remove só daqui.",
+            "**Seus próximos 7 dias** lista os shows e ensaios que vêm aí, cada um com o que está neste aparelho: por exemplo **Pronto sem sinal**, **Músicas ainda não baixadas** ou **Ainda sem setlist**. Toque em **Baixar o que falta** para pegar o resto. Com **Só com Wi-Fi** ativado e sem um Wi-Fi certo, mostra o tamanho e pergunta: **Baixar agora** ou **Esperar o Wi-Fi**.",
           ],
         },
         {
@@ -2162,7 +2164,7 @@ const music: AreaText = {
             "O **Download automático** segue a sua conta em todos os dispositivos. **Só com Wi-Fi** e o que está guardado valem só para este dispositivo.",
             "O texto de uma setlist é pequeno. Os seus próprios arquivos nas músicas ocupam a maior parte do espaço.",
             "O Repertório também abre sem sinal. Os apps de celular e tablet mantêm sozinhos em dia as músicas, letras e setlists das suas bandas, mesmo com o **Download automático** desligado; na web você encontra o que foi carregado da última vez neste dispositivo.",
-            "Os admins podem mudar uma música ou uma setlist sem sinal: aparece “Aguardando envio” e chega à banda quando o sinal volta.",
+            "Admins podem mudar uma música ou uma setlist sem sinal: a mudança fica no aparelho e chega à banda quando o sinal volta.",
           ],
         },
         { type: "shot", id: "settings-offline-live", caption: "Ajustes › Offline e ao vivo: Download automático, Só com Wi-Fi e Espaço usado." },
@@ -2204,7 +2206,7 @@ const music: AreaText = {
     {
       id: "changes-without-signal",
       title: "Mudanças feitas sem sinal",
-      summary: "As suas notas, as sugestões e a nova ordem do líder esperam no celular e saem sozinhas quando o sinal voltar.",
+      summary: "O que você muda sem sinal espera no seu aparelho e é enviado sozinho quando o sinal volta.",
       roles: ["admin", "member"],
       kind: "reference",
       keywords: ["mudanças offline", "alterações offline", "aguardando sinal", "enviar agora", "sincronizar", "fila", "pendente", "caixa de saída"],
@@ -2212,17 +2214,19 @@ const music: AreaText = {
       body: [
         {
           type: "p",
-          text: "Sem sinal você pode continuar trabalhando no Live. O que você escreve é salvo no seu celular na hora e enviado assim que o sinal voltar.",
+          text: "Sem sinal você pode continuar trabalhando, no Live e no resto do app. O que você escreve é salvo na hora no aparelho e enviado assim que o sinal voltar.",
         },
         {
           type: "list",
-          title: "O que espera no seu celular",
+          title: "O que espera no seu aparelho",
           items: [
             "As suas próprias notas numa música ([[my-notes-and-files]]).",
             "Uma **Nota para a banda** e sugestões de alteração numa música.",
             "Notas e marcas de ensaio.",
             "A nova ordem da setlist feita pelo líder no Live.",
             "Músicas e setlists novas criadas no Repertório, e as alterações nas setlists: cada uma mostra **Aguardando envio** na lista até chegar à banda. Arquivos precisam de conexão: **Adicionar sem o arquivo** adiciona a música agora e o arquivo depois. Sem sinal, o app não consegue verificar se uma música já está na sua biblioteca, e avisa.",
+            "Mudanças numa música (no editor, nas cifras) e mudanças de setlist feitas na página de um show.",
+            "Votos em datas de ensaio, uma despesa nova de um show, cancelar ou excluir um show e mudanças no mapa de palco e nos canais: veja [[offline-mode]].",
           ],
         },
         {
@@ -2233,6 +2237,7 @@ const music: AreaText = {
             "A barra conta essas mudanças junto com shows e ensaios criados ou alterados sem sinal (veja [[offline-mode]]). As mensagens de chat não entram no número: cada mensagem diz **Aguardando conexão** ou **Não enviada** no seu chat.",
             "Uma etiqueta conta só a parte do Live e dos ensaios, por exemplo **2 alterações aguardando sinal**: se uma alteração de show também espera, o número da barra é maior. No Live a etiqueta fica na setlist (toque na faixa), abaixo do título; a própria faixa diz “Offline · conteúdo de …” com a hora em que as músicas foram salvas no dispositivo. Na página do show ou do ensaio ela fica abaixo da setlist, na linha do offline.",
             "Depois que o líder arrasta uma música sem sinal, o status diz **Salvo neste dispositivo** e depois **Salvo** quando chega à setlist da banda.",
+            "Se você está online e algo não saiu depois de meio minuto, a barra diz **Ainda não enviado: 1 alteração**, com **Enviar agora**. Se outra pessoa mudou a mesma coisa nesse meio-tempo, você escolhe: **Excluir mesmo assim** ou **Cancelar mesmo assim** para um show, **Usar o meu** ou **Manter a deles** para uma despesa.",
             "Quando o sinal volta, a barra diz **Online de novo · enviando 2 alterações**, depois **Online de novo · tudo em dia**, e a etiqueta some. Para enviar na hora, toque em **Enviar agora** na barra: ele envia os dois tipos. Se uma alteração de show ou de ensaio espera uma nova tentativa, a barra diz **Online de novo · envio de 1 alteração em breve**. Enquanto o servidor não responde, a etiqueta diz **2 alterações aguardando envio**.",
             "Uma nota, uma sugestão ou uma nova ordem que o servidor recusa fica no celular: a etiqueta diz **1 alteração não foi salva**. Toque nela para ver, com **Copiar** (diz **Copiado**), **Tentar de novo** e **Remover** (diz **Removida** com **Desfazer**).",
             "Uma nova ordem de músicas feita enquanto outra pessoa alterava a setlist (também se você toca em Sair logo depois de mover) diz “Sua nova ordem de músicas não foi salva. Alguém alterou a setlist.”: **Usar minha ordem** salva a sua, mantendo depois das suas as músicas que adicionaram; **Manter a deles** descarta a sua.",
@@ -2313,7 +2318,7 @@ const music: AreaText = {
     },
     {
       q: "O Live funciona sem internet?",
-      a: "Sim. Nos apps de celular e tablet, aceite o download uma vez e as setlists dos seus próximos 7 dias ficam no seu celular; o celular do líder mantém a banda na mesma música por Bluetooth, com a luz do tempo e a contagem. Na web nada é baixado sozinho e não há sincronização por Bluetooth, mas um show que você abriu com internet ainda abre no Live a partir da cópia dele.",
+      a: "Sim. Os apps de celular e tablet guardam as músicas e setlists da banda, então o Live as tem mesmo sem sinal; aceite o download uma vez para guardar também suas notas e arquivos dos próximos 7 dias. O celular do líder mantém a banda na mesma música por Bluetooth, com a luz do tempo e a contagem. Na web nada é baixado sozinho e não há sincronização por Bluetooth, mas o que você abriu com internet ainda abre no Live.",
     },
     {
       q: "O meu celular baixa as setlists sem perguntar?",

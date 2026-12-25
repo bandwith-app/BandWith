@@ -1,4 +1,5 @@
-import { keptRead } from '@/lib/offline/keptCopy';
+import { changeCopy, keptRead } from '@/lib/offline/keptCopy';
+import { useCopyAsShown } from '@/lib/offline/useCopyAsShown';
 import { useBackOnline } from '@/app/hooks/useBackOnline';
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { createPortal } from 'react-dom';
@@ -35,7 +36,7 @@ import { EMPTY_GEAR, useAddGear, useGearForKit } from '@/app/components/gear/use
 import { HubLayout, useHubShell } from '@/app/components/bw/HubLayout';
 import { KitDetail } from '@/app/components/gear/KitDetail';
 import { KitEditorSheet, UseKitSheet, type KitEditorValue } from '@/app/components/gear/KitSheets';
-import { flushDeletes, scheduleDelete } from '@/lib/deferredDelete';
+import { flushDeletes, isDeleting, scheduleDelete } from '@/lib/deferredDelete';
 import { gearDeleteText, gearUpcomingGigs, needsDeleteConfirm, type ImpactGig } from '@/lib/deleteImpact';
 import { DeleteChatSheet } from '@/app/components/chat/DeleteChatSheet';
 import { showAppToast } from '@/lib/appToast';
@@ -172,6 +173,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
   /** The gear on screen is the copy kept on this device, from then (no signal). */
   const [savedAt, setSavedAt] = useState<number | null>(null);
   const freshFor = useRef<string | null>(null);
+  useCopyAsShown('gear', bandId, items, { fresh: () => freshFor.current === bandId, keep: (was, now) => [...now, ...was.filter((i) => isDeleting(`gear:${i.id}`) && !now.some((n) => n.id === i.id))] });
   const fetchItems = useCallback(async () => {
     setLoading(true);
     setLoadError(false);
@@ -193,6 +195,18 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
   }, [fetchItems]);
 
   const kitsFor = useRef<string | null>(null);
+  const kitsShown = useMemo(() => ({ kits, links, uses }), [kits, links, uses]);
+  useCopyAsShown('kits', bandId, kitsShown, {
+    fresh: () => kitsFor.current === bandId,
+    keep: (was, now) => {
+      const going = (id: string) => isDeleting(`kit:${id}`) && !now.kits.some((k) => k.id === id);
+      return {
+        kits: [...now.kits, ...was.kits.filter((k) => going(k.id))],
+        links: [...now.links, ...was.links.filter((l) => going(l.kit_id))],
+        uses: [...now.uses, ...was.uses.filter((u) => going(u.kit_id))],
+      };
+    },
+  });
   const fetchKits = useCallback(async () => {
     setKitsLoading(true);
     setKitsError(false);
@@ -302,7 +316,12 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
     scheduleDelete({
       key: `kit:${kit.id}`,
       label: kit.name,
-      run: () => deleteKit(kit.id),
+      // The page may have closed by the time it is deleted.
+      run: async () => {
+        const out = await deleteKit(kit.id);
+        if (!out.error) void changeCopy<typeof kitsShown>('kits', bandId, (was) => ({ kits: was.kits.filter((k) => k.id !== kit.id), links: was.links.filter((l) => l.kit_id !== kit.id), uses: was.uses.filter((u) => u.kit_id !== kit.id) }));
+        return out;
+      },
       restore: () => {
         setKits((prev) => (prev.some((k) => k.id === kit.id) ? prev : [...prev, kit].sort((a, b) => a.name.localeCompare(b.name))));
         setLinks((prev) => [...prev.filter((l) => l.kit_id !== kit.id), ...kitLinks]);
@@ -482,7 +501,12 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
     scheduleDelete({
       key: `gear:${item.id}`,
       label: item.name,
-      run: () => deleteInventoryItem(item.id),
+      // The page may have closed by the time it is deleted.
+      run: async () => {
+        const out = await deleteInventoryItem(item.id);
+        if (!out.error) void changeCopy<InventoryItem[]>('gear', bandId, (was) => was.filter((i) => i.id !== item.id));
+        return out;
+      },
       restore: () =>
         setItems((prev) =>
           prev.some((i) => i.id === item.id) ? prev : [...prev, item].sort((a, b) => a.name.localeCompare(b.name)),

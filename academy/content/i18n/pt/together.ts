@@ -539,7 +539,7 @@ const together: AreaText = {
         {
           type: "note",
           tone: "tip",
-          text: "Os votos se atualizam ao vivo para todos. Sem conexão, o voto não é salvo e você vê “Não foi possível registrar o voto. Tente de novo.”",
+          text: "Os votos se atualizam ao vivo para todos. Sem sinal, seu voto fica no aparelho (**Salvo neste dispositivo, enviado quando você voltar a ficar online.**) e é enviado quando a conexão volta. Se a votação fechou nesse meio-tempo, ele não conta e o app avisa.",
         },
         { type: "shot", id: "shot-poll-card", caption: "Uma enquete ativa, com as datas e os detalhes." },
         {
@@ -793,7 +793,7 @@ const together: AreaText = {
             "A conversa carrega as 50 mensagens mais recentes. Role para cima e toque em **Carregar mensagens anteriores** para ver mais.",
             "Ainda não há reações nem edição. Para apagar uma mensagem sua para todos, mantenha-a pressionada (com mouse, passe o cursor sobre ela e clique no botão …), toque em **Apagar para todos** e confirme. Todos passam a ver **Mensagem apagada** no lugar dela.",
             "Para nos denunciar uma mensagem ou um arquivo de outra pessoa, mantenha pressionado (com mouse, clique com o botão direito) e toque em **Denunciar**: ninguém na banda sabe quem denunciou. Para não receber mais as mensagens de uma pessoa, abra a ficha dela em **Membros** e toque em **Bloquear**. Para desfazer: Ajustes › **Privacidade e conta** › **Pessoas bloqueadas**.",
-            "Sem conexão, a mensagem fica na conversa marcada como **Aguardando conexão** e é enviada sozinha quando você volta a ficar online, mesmo que feche a conversa. Uma mensagem que não pôde ser enviada diz **Não enviada**: toque em **Tentar de novo** ou **Excluir**.",
+            "Sem conexão, mensagens, fotos e arquivos ficam na conversa marcados como **Aguardando conexão** e são enviados sozinhos quando você volta a ficar online, mesmo que feche a conversa ou o app. O que não pôde ser enviado diz **Não enviada**: toque em **Tentar de novo** ou **Excluir**. As últimas mensagens de uma conversa que você abriu podem ser lidas de novo sem sinal.",
             "A pessoa que você menciona recebe uma notificação “{name} mencionou você”.",
           ],
         },

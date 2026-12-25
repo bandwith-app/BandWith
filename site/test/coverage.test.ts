@@ -52,7 +52,8 @@ const FEATURES: [string, string, RegExp[]][] = [
   ['date on hold (#294)', 'quotes-contracts', [/Possible gig – keep the date free/, /I’m free/, /I can’t/, /No client, no fee/]],
   ['one date of a repeating rehearsal (#297)', 'rehearsals-polls', [/Delete this date/, /Delete the whole series/]],
   ['error reports, on by default (#277)', 'privacy', [/Send crash reports/, /on by default/i, /no name, email or account id/i, /14 days/, /Firebase Crashlytics only with that yes/]],
-  ['the hold and the offline copies are private (#294, #267)', 'privacy', [/Possible gig – keep the date free/, /never fees or contracts/]],
+  // Since 1.2.0 the copies hold what was opened, contracts too: what stays true is where they are and when they go (#803, #805).
+  ['the hold is private, the offline copies stay on the device (#294, #803)', 'privacy', [/Possible gig – keep the date free/, /is kept on this device/, /Sign out and BandWith takes the copies off/]],
 ];
 
 /**

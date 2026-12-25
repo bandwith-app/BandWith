@@ -343,7 +343,7 @@ export const deleteSong = async (songId: string): Promise<{ error: Error | null 
       .select('audio_url, chart_url, band_id')
       .eq('id', songId)
       .maybeSingle();
-    const scores = await scoreFilesOf([{ id: songId, band_id: existing?.band_id }]);
+    const scores = await scoreFilesOf([{ id: songId }]);
 
     // RLS lets only band admins delete songs; for anyone else the delete
     // "succeeds" with zero rows, so ask for the deleted ids back.
@@ -380,7 +380,7 @@ export const deleteSongs = async (ids: string[]): Promise<{ deleted: number; err
     for (let i = 0; i < unique.length; i += 100) {
       const chunk = unique.slice(i, i + 100);
       const { data: files } = await supabase.from('songs').select('id, audio_url, chart_url, band_id').in('id', chunk);
-      const scores = await scoreFilesOf((files ?? []) as { id: string; band_id?: string | null }[]);
+      const scores = await scoreFilesOf((files ?? []) as { id: string }[]);
       const { data: gone, error } = await supabase.from('songs').delete().in('id', chunk).select('id');
       if (error) throw error;
       const goneIds = new Set(((gone ?? []) as { id: string }[]).map((r) => r.id));

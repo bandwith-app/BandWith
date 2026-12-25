@@ -291,7 +291,7 @@ const music: AreaText = {
           type: "list",
           title: "Bon à savoir",
           items: [
-            "Si l’enregistrement échoue (pas de réseau, par exemple), « Pas enregistré. Rien n’est perdu. » s’affiche juste au-dessus d’**Enregistrer**, avec **Réessayer**. L’éditeur reste ouvert avec tes modifications.",
+            "Sans réseau, tes modifications restent sur l’appareil et partent plus tard ; un fichier choisi demande une connexion. Si le serveur refuse l’enregistrement, « Pas enregistré. Rien n’est perdu. » s’affiche juste au-dessus d’**Enregistrer**, avec **Réessayer**. L’éditeur reste ouvert avec tes modifications.",
             "Si un autre admin a enregistré le même morceau pendant que tu le modifiais, ses modifications sont gardées. Si vous avez changé la même chose tous les deux, l’éditeur demande, par exemple « Marta a modifié ces notes » : il montre **La tienne** et **Celle de Marta**, puis **Garder les deux** (pour les notes du groupe : les siennes, puis les tiennes), **Garder la mienne** ou **Prendre celle de Marta**. Rien n’est perdu.",
             "Ce dont Live a besoin (le tempo, la mesure, le décompte) est dans **Expert** › **Minutage** : voir [[song-live-settings]].",
           ],
@@ -782,7 +782,7 @@ const music: AreaText = {
             "BandWith ne lit le presse-papiers que quand tu touches coller. Ce que tu étais en train d’écrire reste sur cet appareil pendant la recherche, même si le téléphone ferme l’app ; un fichier choisi est à choisir à nouveau.",
             "Un fichier **.lrc** contient les paroles avec un temps pour chaque ligne. L’aperçu propose **Utiliser paroles et temps**, **Utiliser seulement les paroles** et, quand le morceau a déjà ces paroles, **Ajouter seulement les temps** : tes paroles et tes accords restent. Une fois enregistré, Live allume chaque ligne au bon moment sans que personne ne tape.",
             "Live compte en temps musicaux, donc les temps ont besoin du BPM du morceau : s’il manque, l’app le demande, ou l’estime d’après l’enregistrement du morceau, à vérifier. Les temps valent pour un enregistrement : si le tien a une autre durée, ou si les lignes ont déjà leurs temps, l’aperçu le dit avant.",
-            "**Chercher les paroles** a besoin de réseau. Coller marche sans, tout comme ajouter un nouveau morceau ; pour enregistrer une modification d’un morceau, il faut du réseau.",
+            "**Chercher les paroles** a besoin de réseau. Coller marche sans, tout comme ajouter un nouveau morceau. Une modification d’un morceau faite sans réseau reste sur ton appareil et part quand le réseau revient.",
             "Depuis iReal Pro sur ton appareil : Partager › Exporter › MusicXML, enregistre-le dans Fichiers, puis utilise **Depuis un fichier**.",
           ],
         },
@@ -1235,6 +1235,7 @@ const music: AreaText = {
           text: "Après l’enregistrement, les membres actifs du groupe reçoivent un seul push avec ce qui a changé, par exemple « Setlist mise à jour · Rooftop set » et « Leo M. : 2 morceaux déplacés, 1 ajouté. » Un changement de nom n’est signalé que si aucun morceau n’a changé.",
         },
         { type: "p", text: "Pour la travailler d’un bout à l’autre, ouvre la setlist et touche **Répéter la setlist** : les morceaux s’ouvrent dans le lecteur, dans l’ordre de la setlist (voir [[read-a-song]]). Tout le groupe peut le faire." },
+        { type: "p", text: "Tu peux aussi commencer sur bandwith.fun, avec le créateur de setlists gratuit : touches-y **Bring it to BandWith**. Avec un nouveau compte, ses morceaux sont dans ton répertoire et la setlist est prête dès que le groupe est créé. Avec un compte existant, l’app affiche **Ta setlist est là** : ajoute-la à ton groupe (il faut en être admin), ou **Pas maintenant** et retrouve-la plus tard dans Morceaux et setlists." },
         {
           type: "note",
           tone: "tip",
@@ -1936,7 +1937,7 @@ const music: AreaText = {
           items: [
             "Donnez à chaque morceau un **Enregistrement** (un fichier audio) dans son **Éditeur** : dans **Simple**, ou dans **Expert** › **Paroles** › **Fichiers**. Les morceaux sans enregistrement font quand même avancer le groupe, mais rien ne joue.",
             "Branchez l’appareil à la console (voir les conseils sur le câble plus bas) et activez Ne pas déranger, pour que les notifications ne sortent pas dans la sono.",
-            "Les jours d’avant, avec internet, ouvrez le concert ou la répétition : sous la setlist, **Audio sur cet appareil** compte les morceaux déjà là (par exemple 3/11). Touchez **Télécharger l’audio** pour récupérer les autres. Dans l’app sur le téléphone, ça démarre tout seul quand vous ouvrez l’app avec internet dans les 3 jours avant un concert confirmé ou une répétition. Les fichiers restent sur l’appareil et ne vont pas dans la sauvegarde du téléphone.",
+            "Les jours d’avant, avec internet, ouvrez le concert ou la répétition : sous la setlist, **Audio sur cet appareil** compte les morceaux déjà là (par exemple 3/11). Touchez **Télécharger l’audio** pour récupérer les autres. Dans l’app sur le téléphone, ça démarre tout seul quand vous ouvrez l’app avec internet dans les 3 jours avant un concert confirmé ou une répétition. Avec **Wi-Fi uniquement** activé, il attend le Wi-Fi. Les fichiers restent sur l’appareil et ne vont pas dans la sauvegarde du téléphone.",
             "Ouvrez le concert en ligne, ouvrez le Live et touchez **Options** › **Régie : audio d’ici** (avec une setlist sans paroles ni grilles, le même bouton est une barre sur l’écran du Live). L’appareil télécharge l’audio de la soirée : une barre montre où il en est, et l’anneau autour du :play: de chaque morceau se remplit pendant le téléchargement.",
             "Attendez que **Audio prêt** compte tous les morceaux (par exemple 11/11) : dès lors il joue sans internet. Si un morceau ne peut pas être téléchargé, la régie vous le dit (voir plus bas).",
           ],
@@ -2075,7 +2076,7 @@ const music: AreaText = {
             "Pour chaque morceau : titre, artiste, tonalité, BPM, les paroles avec accords et parties vocales, la grille d’accords, et qui chante quoi.",
             "Tes propres notes et fichiers sur ces morceaux. Pas les notes des autres.",
             "La partition PDF que le groupe a ajoutée à chaque morceau, pour que **Ouvrir la partition** marche sans réseau.",
-            "Jamais les cachets, les contrats ni les devis.",
+            "Ce téléchargement ne contient jamais de cachets, de contrats ni de devis.",
           ],
         },
         {
@@ -2104,8 +2105,9 @@ const music: AreaText = {
           items: [
             "Ouvre le concert ou la répétition comme d’habitude et touche **Ouvrir Live**, ou **Live** sur l’accueil le jour même. Il s’ouvre depuis la copie sur ton appareil.",
             "Une étiquette en haut indique **Hors ligne · contenu de …**, avec l’heure à laquelle la copie a été enregistrée.",
+            "Dans les apps téléphone et tablette, un concert jamais ouvert marche aussi : le Live le compose à partir des morceaux du groupe gardés sur ton appareil, avec paroles et accords. Tes notes et tes fichiers ne sont pas dans cette copie.",
             "Les changements de morceau du leader t’arrivent quand même en Bluetooth : voir [[stage-bluetooth-sync]].",
-            "Les notes et les modifications que tu fais attendent sur ton téléphone et partent au retour du réseau : voir [[changes-without-signal]].",
+            "Les notes et les modifications que tu fais attendent sur ton appareil et partent au retour du réseau : voir [[changes-without-signal]].",
           ],
         },
         {
@@ -2113,7 +2115,7 @@ const music: AreaText = {
           title: "Elle se met à jour toute seule",
           items: [
             "Quand un admin change la setlist ou un de ses morceaux, ta copie se met à jour quand tu ouvres l’app, quand tu y reviens, et en arrière-plan quand le téléphone le permet.",
-            "La copie est supprimée le lendemain du concert, quand tu quittes le groupe ou que ton rôle change, et quand tu te déconnectes.",
+            "La copie est supprimée le lendemain du concert, quand tu quittes le groupe ou que ton rôle change, et quand tu te déconnectes, avec ses fichiers.",
           ],
         },
         {
@@ -2126,7 +2128,7 @@ const music: AreaText = {
           rows: [
             { role: "admin", text: "Reçoit la même question la première fois, et voit aussi qui dans le groupe est prêt : voir [[offline-members-ready]]." },
             { role: "member", text: "Dit oui une fois ; ensuite, les setlists arrivent toutes seules." },
-            { role: "deputy", text: "Rien n’est gardé pour les remplaçants : une fois confirmés, ils lisent la setlist du concert en ligne." },
+            { role: "deputy", text: "Rien n’est téléchargé à l’avance pour les remplaçants : un remplaçant réservé lit la setlist du concert avec une connexion, et peut relire sans réseau une date déjà ouverte." },
           ],
         },
         {
@@ -2143,7 +2145,7 @@ const music: AreaText = {
       summary: "Active ou désactive les téléchargements automatiques, attends le Wi-Fi, vois l’espace utilisé et supprime ce qui est gardé.",
       roles: ["admin", "member"],
       kind: "task",
-      keywords: ["réglages", "hors ligne", "wi-fi uniquement", "supprimer hors ligne", "stockage", "espace", "téléchargement automatique", "données mobiles", "forfait"],
+      keywords: ["réglages", "hors ligne", "wi-fi uniquement", "supprimer hors ligne", "stockage", "espace", "téléchargement automatique", "données mobiles", "forfait", "partage de connexion", "limité"],
       related: ["live-mode-offline", "settings-overview"],
       body: [
         {
@@ -2151,9 +2153,9 @@ const music: AreaText = {
           items: [
             "Ouvre le menu, touche **Réglages et compte**, puis **Hors ligne et live**.",
             "Active **Téléchargement automatique** pour recevoir automatiquement chaque setlist de tes 7 prochains jours, avec ses fichiers. Désactive-le pour qu’on te demande à chaque concert.",
-            "Active **Wi-Fi uniquement** si les téléchargements automatiques doivent attendre le Wi-Fi sur cet appareil.",
-            "**Espace utilisé** indique combien de setlists sont gardées et la place qu’elles prennent, par exemple « 2 setlists · 1,4 Mo ».",
+            "Active **Wi-Fi uniquement** si ce qui se télécharge tout seul doit attendre le Wi-Fi : les setlists avec leurs fichiers, les enregistrements, les morceaux et les fichiers et enregistrements qui arrivent à l’ouverture d’un concert. Les données mobiles, un partage de connexion et un Wi-Fi que l’appareil signale comme limité ne comptent pas comme Wi-Fi. Ouvrir un concert en données mobiles garde quand même les paroles, les accords et les notes (quelques Ko). Ce que tu demandes à la main arrive toujours. Dans un navigateur, aucun fichier n’est téléchargé à l’avance ; quand il ne sait pas si tu es en Wi-Fi, **Télécharger ce qui manque** demande d’abord.",
             "Pour libérer la place, touche **Tout supprimer**, puis de nouveau **Tout supprimer** pour confirmer. Les setlists reviennent quand tu ouvres le concert avec du réseau. **Enregistrements** montre l’audio des morceaux gardé sur cet appareil ; **Supprimer les enregistrements** le retire d’ici seulement.",
+            "**Tes 7 prochains jours** liste les concerts et répétitions à venir, chacun avec ce qui est sur cet appareil : par exemple **Prêt sans réseau**, **Morceaux pas encore téléchargés** ou **Pas encore de setlist**. Touche **Télécharger ce qui manque** pour avoir le reste. Avec **Wi-Fi uniquement** activé et sans Wi-Fi certain, l’app montre la taille et demande : **Télécharger maintenant** ou **Attendre le Wi-Fi**.",
           ],
         },
         {
@@ -2162,7 +2164,7 @@ const music: AreaText = {
             "**Téléchargement automatique** suit ton compte sur tous tes appareils. **Wi-Fi uniquement** et ce qui est gardé ne valent que pour cet appareil.",
             "Le texte d’une setlist est léger. Ce sont tes propres fichiers sur les morceaux qui prennent le plus de place.",
             "Le Répertoire s’ouvre aussi sans réseau. Les apps pour téléphone et tablette gardent à jour toutes seules les morceaux, paroles et setlists de tes groupes, même avec **Téléchargement automatique** désactivé ; sur le web, tu retrouves ce qui a été chargé la dernière fois sur cet appareil.",
-            "Les admins peuvent modifier un morceau ou une setlist sans réseau : « En attente d’envoi » s’affiche, et le groupe le reçoit au retour du réseau.",
+            "Les admins peuvent modifier un morceau ou une setlist sans réseau : la modification reste sur l’appareil et arrive au groupe quand le réseau revient.",
           ],
         },
         { type: "shot", id: "settings-offline-live", caption: "Réglages › Hors ligne et live : Téléchargement automatique, Wi-Fi uniquement et Espace utilisé." },
@@ -2204,7 +2206,7 @@ const music: AreaText = {
     {
       id: "changes-without-signal",
       title: "Les modifications faites sans réseau",
-      summary: "Tes notes, tes suggestions et le nouvel ordre du leader attendent sur le téléphone et partent tout seuls au retour du réseau.",
+      summary: "Ce que tu changes sans réseau attend sur ton appareil et part tout seul quand le réseau revient.",
       roles: ["admin", "member"],
       kind: "reference",
       keywords: ["modifications hors ligne", "en attente de réseau", "envoyer maintenant", "synchro", "file d’attente", "en attente", "boîte d’envoi"],
@@ -2212,17 +2214,19 @@ const music: AreaText = {
       body: [
         {
           type: "p",
-          text: "Sans réseau, tu peux continuer à travailler dans le Live. Ce que tu écris est enregistré tout de suite sur ton téléphone et envoyé dès que le réseau revient.",
+          text: "Sans réseau, tu peux continuer à travailler, dans le Live comme dans le reste de l’app. Ce que tu écris est enregistré tout de suite sur ton appareil et envoyé dès que le réseau revient.",
         },
         {
           type: "list",
-          title: "Ce qui attend sur ton téléphone",
+          title: "Ce qui attend sur ton appareil",
           items: [
             "Tes propres notes sur un morceau ([[my-notes-and-files]]).",
             "Une **Note pour le groupe** et les modifications suggérées sur un morceau.",
             "Les notes et les marques de répétition.",
             "Le nouvel ordre de la setlist du leader dans le Live.",
             "Les morceaux et setlists créés dans Répertoire, et les modifications de setlist : chacun affiche **En attente d’envoi** dans la liste jusqu’à ce qu’il arrive au groupe. Les fichiers demandent une connexion : **Ajouter sans le fichier** ajoute le morceau maintenant et le fichier plus tard. Sans réseau, l’app ne peut pas vérifier si un morceau est déjà dans votre bibliothèque, et elle le dit.",
+            "Les modifications d’un morceau (son éditeur, ses accords) et les changements de setlist faits sur la page d’un concert.",
+            "Les votes sur les dates de répétition, une nouvelle dépense d’un concert, l’annulation ou la suppression d’un concert et les changements du plan de scène et des canaux : voir [[offline-mode]].",
           ],
         },
         {
@@ -2233,6 +2237,7 @@ const music: AreaText = {
             "La barre compte ces modifications avec les concerts et les répétitions créés ou modifiés sans réseau (voir [[offline-mode]]). Les messages de chat ne sont pas dans le compte : chaque message indique **En attente de connexion** ou **Non envoyé** dans son chat.",
             "Une étiquette ne compte que la partie scène, live et répétitions, par exemple **2 modifications en attente de réseau** : si une modification de concert attend aussi, le nombre de la barre est plus élevé. Dans le Live, l’étiquette est dans la setlist (touche le bandeau), sous le titre ; le bandeau lui-même indique « Hors ligne · contenu de … » avec l’heure à laquelle les morceaux ont été enregistrés sur l’appareil. Sur la page du concert ou de la répétition, elle est sous la setlist, dans la ligne hors ligne.",
             "Après que le leader a fait glisser un morceau sans réseau, le statut indique **Gardé sur cet appareil**, puis **Enregistré** une fois arrivé dans la setlist du groupe.",
+            "Si tu es en ligne et que quelque chose n’est pas parti après une demi-minute, la barre indique **Pas encore envoyé : 1 modification**, avec **Envoyer maintenant**. Si quelqu’un a changé la même chose entre-temps, tu choisis : **Supprimer quand même** ou **Annuler quand même** pour un concert, **Garder la mienne** ou **Garder le leur** pour une dépense.",
             "Au retour du réseau, la barre indique **De retour en ligne · envoi de 2 modifications**, puis **De retour en ligne · tout est à jour**, et l’étiquette disparaît. Pour envoyer tout de suite, touche **Envoyer maintenant** dans la barre : il envoie les deux types. Si une modification de concert ou de répétition attend un nouvel essai, la barre indique **De retour en ligne · envoi de 1 modification sous peu**. Tant que le serveur n’a pas répondu, l’étiquette indique **2 modifications en attente d’envoi**.",
             "Une note, une suggestion ou un nouvel ordre que le serveur refuse reste sur le téléphone : l’étiquette indique **1 modification non enregistrée**. Touche-la pour le voir, avec **Copier** (il indique **Copié**), **Réessayer** et **Retirer** (il indique **Retirée** avec **Annuler**).",
             "Un nouvel ordre des morceaux fait pendant que quelqu’un d’autre modifiait la setlist (aussi quand tu touches Quitter juste après un déplacement) indique « Ton nouvel ordre des morceaux n’a pas été enregistré. Quelqu’un a modifié la setlist. » : **Utiliser mon ordre** enregistre le tien, en gardant après les tiens les morceaux ajoutés ; **Garder le leur** abandonne le tien.",
@@ -2313,7 +2318,7 @@ const music: AreaText = {
     },
     {
       q: "Le Live marche-t-il sans internet ?",
-      a: "Oui. Dans les apps téléphone et tablette, dis oui une fois au téléchargement et les setlists de tes 7 prochains jours restent sur ton téléphone ; le téléphone du leader garde le groupe sur le même morceau en Bluetooth, avec la lumière du tempo et le décompte. Sur le web, rien n’est téléchargé tout seul et il n’y a pas de synchro Bluetooth, mais un concert que tu as ouvert en ligne s’ouvre quand même dans le Live à partir de sa copie.",
+      a: "Oui. Les apps téléphone et tablette gardent les morceaux et setlists de ton groupe, donc le Live les a même sans réseau ; dis oui une fois au téléchargement pour garder aussi tes notes et fichiers des 7 prochains jours. Le téléphone du leader garde le groupe sur le même morceau en Bluetooth, avec la lumière du tempo et le décompte. Sur le web, rien n’est téléchargé tout seul et il n’y a pas de synchro Bluetooth, mais ce que tu as ouvert en ligne s’ouvre quand même dans le Live.",
     },
     {
       q: "Mon téléphone télécharge-t-il les setlists sans demander ?",

@@ -47,7 +47,7 @@ export function waitingItems(mutations: readonly OfflineMutation[], live: readon
         text:
           m.type === 'poll_vote' ? t('Your votes on rehearsal dates')
           : m.type === 'add_expense' ? t('New expense: {what}', { what: m.payload?.words ?? '' })
-          : m.type === 'cancel_gig' ? (title ? t('Cancelled: {title}', { title }) : t('A gig cancelled'))
+          : m.type === 'cancel_gig' ? (title ? t('Canceled: {title}', { title }) : t('A gig canceled'))
           : title ? t('Stage & inputs of {title}', { title }) : t('A gig’s stage & inputs'),
       });
     } else if (m.type === 'rsvp') {

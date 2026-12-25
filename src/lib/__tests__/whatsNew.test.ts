@@ -3,6 +3,7 @@
  * this release. Cards once, the Academy page, a "New" badge per changed place.
  */
 import { beforeEach, describe, expect, it } from 'vitest';
+import { DOCS_SWITCHES } from '../../../academy/content/switches';
 import {
   CURRENT,
   MAX_CARDS,
@@ -25,6 +26,8 @@ import {
 const LIVE = RELEASES.find((r) => r.id === '2026-12-live-v2')!;
 /** Out since Dec 22: people closed these cards. */
 const BEFORE = RELEASES.find((r) => r.id === '2026-12-no-signal')!;
+/** 1.1.0, out since Dec 23: the last release with a "New" badge (Add song). */
+const TODOS = RELEASES.find((r) => r.id === '2026-12-todos-gear')!;
 const NOW = Date.parse('2026-12-10T12:00:00Z');
 const OLD = '2026-10-01T10:00:00Z';
 const FRESH = '2026-12-09T10:00:00Z';
@@ -66,7 +69,7 @@ describe('cards follow what is on main and switched on (owner, 29 Nov)', () => {
   });
 
   it('a feature not on main has no card, and no line in the smaller things', () => {
-    expect(itemsFor(LIVE, { hasBand: true, shipped: none, flags: { live_v2: true } })).toEqual([]);
+    expect(itemsFor(LIVE, { hasBand: true, shipped: none, flags: { live_v2: true, digital_scores: DOCS_SWITCHES.scores } })).toEqual([]);
     const some = itemsFor(LIVE, { hasBand: true, shipped: { 'event-chat-colours': true, 'guided-tour': true } });
     expect(some.map((i) => i.id)).toEqual(['smaller', 'tour']);
     expect(some[0].lines!.map((l) => l.feature)).toEqual(['event-chat-colours']);
@@ -74,7 +77,7 @@ describe('cards follow what is on main and switched on (owner, 29 Nov)', () => {
 
   it('the new Live only where the band has live_v2 on', () => {
     const off = itemsFor(LIVE, { hasBand: true, shipped: all, flags: { live_v2: false } });
-    const on = itemsFor(LIVE, { hasBand: true, shipped: all, flags: { live_v2: true } });
+    const on = itemsFor(LIVE, { hasBand: true, shipped: all, flags: { live_v2: true, digital_scores: DOCS_SWITCHES.scores } });
     expect(off.map((i) => i.id)).not.toContain('live');
     expect(on[0].id).toBe('live');
     expect(on).toHaveLength(LIVE.items.length);
@@ -98,30 +101,29 @@ describe('cards follow what is on main and switched on (owner, 29 Nov)', () => {
   });
 });
 
-describe('this release (1.0.37): to-dos and gear first, seven cards', () => {
-  it('the cards, in order; only Add song carries "New"', () => {
-    expect(CURRENT.items.map((i) => i.id)).toEqual(['todos', 'gear-list', 'contract-ready', 'not-needed', 'timed-lyrics', 'pause', 'home-wide']);
-    expect(itemsFor(CURRENT, { hasBand: true })).toHaveLength(7);
+describe('this release (1.2.0): no signal first, then the setlist from the website', () => {
+  it('four cards, in order (five where digital scores are on: docsScores.test.ts); no place carries "New"', () => {
+    expect(CURRENT.items.map((i) => i.id)).toEqual(['digital-scores', 'no-signal-everywhere', 'sent-later', 'next-7-days', 'site-setlist']);
+    expect(itemsFor(CURRENT, { hasBand: true })).toHaveLength(4);
     const who = { userId: 'u8', createdAt: OLD, now: NOW };
-    expect(badgeShown('add-song', who)).toBe(true);
+    expect(badgeShown('add-song', who)).toBe(false);
     expect(badgeShown('tour', who)).toBe(false);
     expect(badgeShown('to-practise', who)).toBe(false);
   });
 
   // A card added to a release already out is never seen by who closed its cards: a new release, a new entry.
   it('a release already out keeps the cards it went out with', () => {
-    expect(RELEASES.map((r) => r.id)).toEqual(['2026-12-todos-gear', '2026-12-no-signal', '2026-12-live-v2']);
+    expect(RELEASES.map((r) => r.id)).toEqual(['2026-12-offline', '2026-12-todos-gear', '2026-12-no-signal', '2026-12-live-v2']);
+    expect(TODOS.items.map((i) => i.id)).toEqual(['todos', 'gear-list', 'contract-ready', 'not-needed', 'timed-lyrics', 'pause', 'home-wide']);
     expect(BEFORE.items.map((i) => i.id)).toEqual(['no-signal', 'song-editor', 'one-tap-answer', 'cancel-undo', 'subs-rehearsals', 'in-front']);
     const ids = RELEASES.flatMap((r) => r.items.map((i) => i.id)).filter((id) => id !== 'practice');
     expect(new Set(ids).size, 'a card is in one release only').toBe(ids.length);
   });
 
-  it.each([BEFORE, LIVE])('who closed the cards of $id gets these once; a new account none', (before) => {
+  it.each([TODOS, BEFORE, LIVE])('who closed the cards of $id gets these once; a new account none', (before) => {
     const who = { userId: 'u8', createdAt: OLD, hasBand: true, tourRunning: false, now: NOW };
     markCardsSeen('u8', before);
-    markPlaceSeen('u8', 'add-song', before);
     expect(shouldShowCards(who)).toBe(true);
-    expect(badgeShown('add-song', who)).toBe(true);
     markCardsSeen('u8');
     expect(shouldShowCards(who)).toBe(false);
     expect(shouldShowCards({ ...who, userId: 'u7', createdAt: FRESH })).toBe(false);
@@ -154,10 +156,11 @@ describe('the cards: once per release, never over the tour', () => {
 
   it('off on the demo backend (tests, crawls, captures) unless turned on there', () => {
     expect(shouldShowCards({ ...base, demo: true })).toBe(false);
-    expect(badgeShown('add-song', { userId: 'u1', createdAt: OLD, now: NOW, demo: true })).toBe(false);
+    const badge = { userId: 'u1', createdAt: OLD, now: NOW, demo: true, release: TODOS };
+    expect(badgeShown('add-song', badge)).toBe(false);
     localStorage.setItem(DEMO_ON_KEY, '1');
     expect(shouldShowCards({ ...base, demo: true })).toBe(true);
-    expect(badgeShown('add-song', { userId: 'u1', createdAt: OLD, now: NOW, demo: true })).toBe(true);
+    expect(badgeShown('add-song', badge)).toBe(true);
   });
 
   it('"all" on the demo previews every card; never outside the demo', () => {
@@ -171,16 +174,17 @@ describe('the cards: once per release, never over the tour', () => {
 });
 
 describe('"New" badges', () => {
-  const who = { userId: 'u1', createdAt: OLD, now: NOW };
+  const who = { userId: 'u1', createdAt: OLD, now: NOW, release: TODOS };
 
   it('on a changed place until it is opened, then gone for good', () => {
     expect(badgeShown('add-song', who)).toBe(true);
-    markPlaceSeen('u1', 'add-song');
+    markPlaceSeen('u1', 'add-song', TODOS);
     expect(badgeShown('add-song', who)).toBe(false);
   });
 
   it('none for a new account (everything is new to it)', () => {
-    expect(badgeShown('add-song', { ...who, createdAt: FRESH })).toBe(false);
+    // Made after that release came out.
+    expect(badgeShown('add-song', { ...who, createdAt: '2026-12-24T10:00:00Z' })).toBe(false);
   });
 
   it('a place this release did not change has no badge', () => {
@@ -239,7 +243,7 @@ describe('in step with the Academy', () => {
     const listed = list && list.type === 'list' ? list.items.join('\n') : '';
     // Every card on main, or line of the smaller-things card, is listed with
     // its title (in bold), and each listed title is something on main.
-    const shown = itemsFor(CURRENT, { hasBand: true, flags: { live_v2: true } });
+    const shown = itemsFor(CURRENT, { hasBand: true, flags: { live_v2: true, digital_scores: DOCS_SWITCHES.scores } });
     const titles = shown.flatMap((i) => (i.lines ? i.lines.map((l) => l.title) : [i.title]));
     // A card on main has its guide (hub 29 Nov): the PR that ships a feature
     // flips SHIPPED and adds the article and the card's link together.

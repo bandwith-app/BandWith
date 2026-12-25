@@ -725,6 +725,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   const { tasks: eventTasks, reload: reloadTasks } = todos;
   // Read before, no signal now (or being read again): the list on screen is good, and the offline bar already says so.
   const eventTasksError = todos.loaded && (!online || todos.loading) ? null : todos.error;
+  /** Not read now: what is here (nothing, theirs or this device's copy) is all there is. */
+  const todosAsKept = !todos.loading && (!!todos.error || !!todos.savedAt);
   const todosUnread = useRef(false);
   todosUnread.current = !!todos.error;
   // Before the paint: the error is not on screen for a moment as the signal comes back.
@@ -1815,7 +1817,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   const primaryBarRef = useToastClear();
 
   // A notification opens the page on one thing (EventSpots): not before what loads above it is there.
-  const pageSettled = !setlistLoading && !membersLoading && !riderStage.loading && (isPersonalGig || todos.loaded || (!!todos.error && !todos.loading));
+  const pageSettled = !setlistLoading && !membersLoading && !riderStage.loading && (isPersonalGig || todos.loaded || todosAsKept);
   const lineupFailed = (!!membersError || !!membersStale) && 'failed';
   const riderSays: SpotLoaded = riderStage.loading
     ? false
@@ -2917,7 +2919,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
             read={spotsRead}
             failed={spotsFailed}
             shown={{ tab, sheet: activeSheet, rider: riderOpen }}
-            loaded={{ answer: canRespond !== false, lineup: lineupReady && !membersLoading ? true : lineupFailed, subs: subsRead, todos: todos.error && !todos.loading ? 'failed' : todos.loaded, rider: riderSays, readiness: readinessLoaded || lineupFailed }}
+            loaded={{ answer: canRespond !== false, lineup: lineupReady && !membersLoading ? true : lineupFailed, subs: subsRead, todos: todosAsKept ? 'failed' : todos.loaded, rider: riderSays, readiness: readinessLoaded || lineupFailed }}
             onGo={(place) => {
               if (place.tab) setGigTab(place.tab);
               setActiveSheet(place.sheet ?? null);

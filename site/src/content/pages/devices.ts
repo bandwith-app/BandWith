@@ -21,7 +21,7 @@ export const page: ChannelPage = {
     steps: [
       { title: 'Sign in anywhere', body: 'Use the same account on your phone, a tablet or a browser. Your bands, gigs, setlists and settings are the same everywhere, and so is who sees what.', shot: 'basics-home-admin', region: [0, 0.32], badge: 'Same data' },
       { title: 'One screen at a time', body: 'On a phone you see one screen, with the tab bar at the bottom. Sheets slide up and swipe down. Turn the phone sideways and it keeps the phone layout.', shot: 'calendar-month', region: [0.6, 1], badge: 'Phone layout' },
-      { title: 'No signal, still there', body: 'Offline, the app shows what it last loaded: bands, gigs and setlists. In the phone apps, say yes once and the setlists of your next 7 days download by themselves. Create or edit a gig or rehearsal and it says Saved offline • Will sync when connected.', shot: 'live-offline-ready', region: [0.42, 0.9], badge: 'Cached' },
+      { title: 'No signal, still there', body: 'Offline, your gigs, songs and setlists open, and so do the pages you’ve already seen. In the phone apps, say yes once and the setlists of your next 7 days download by themselves. Most changes wait on the device and are sent when you’re back online.', shot: 'live-offline-ready', region: [0.42, 0.9], badge: 'Cached' },
       { title: 'Gig day on the phone', body: 'The phone apps add what the hardware gives: push, Face ID or fingerprint, app lock, and Bluetooth in Live when the venue has no signal. Live keeps the screen awake.', shot: 'live-v2-screen', region: [0, 0.4], badge: 'Screen awake' },
     ],
   },
@@ -51,7 +51,7 @@ export const page: ChannelPage = {
         title: 'Works without a connection',
         tag: 'Phone apps',
         body: 'In Settings › Offline & live, keep every setlist of your next 7 days, on Wi-Fi only if you like. Offline edits wait: 2 changes waiting for signal.',
-        ui: { shot: 'settings-offline-live', region: [0, 0.57], alt: 'Offline & live in Settings: Automatic download for every setlist of your next 7 days, Wi-Fi only, and the space used' },
+        ui: { shot: 'settings-offline-live', region: [0.07, 0.68], alt: 'Offline & live in Settings: what is ready with no signal in your next 7 days, Download what’s missing, Automatic download and Wi-Fi only' },
       },
       {
         title: 'Laptop pose',
@@ -78,7 +78,7 @@ export const page: ChannelPage = {
         label: 'How it behaves',
         items: [
           { title: 'Back does what you expect', line: 'Android’s Back closes the top layer first. On the web, Escape and the browser’s Back do the same.' },
-          { title: 'What still needs signal', line: 'Quotes and invites need a connection. A chat message typed offline waits: Waiting for connection.' },
+          { title: 'What still needs signal', line: 'Quotes, contracts, invites, payments, new song files. A chat message typed offline waits: Waiting for connection.' },
         ],
       },
     ],

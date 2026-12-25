@@ -38,7 +38,7 @@ const business: AreaText = {
         { type: "note", tone: "tip", text: "Los campos numéricos (invitados, sets, minutos por set, distancia, descuento, tipo de impuesto y músicos de cada opción) tienen una pequeña flecha hacia abajo que abre una lista de valores habituales. Puedes seguir escribiendo cualquier número." },
         { type: "note", tone: "tip", text: "Para guardar un presupuesto sin enviarlo, toca **Guardar borrador** arriba, en cada paso, o cierra el asistente con :x: y elige **Guardar borrador**. Consulta [[quote-drafts]]." },
         { type: "note", tone: "tip", text: "En **Más detalles**, en el paso 1, puedes añadir la **Empresa** del cliente, **Interior o exterior**, las **Peticiones especiales**, las **Comidas para la banda** (**Incluido**, **Coste aparte** con su precio, o **Las pone el cliente**) y las **Notas internas**, que solo ven los admins. En el paso 2, el **País** es el de tu banda, salvo que elijas el lugar en la búsqueda u otro país." },
-        { type: "note", tone: "warning", text: "Para guardar un presupuesto hace falta conexión, porque el número viene de la base de datos. Sin conexión no se guarda nada y la app dice: «Estás sin conexión. Los presupuestos necesitan conexión: no se ha guardado nada, inténtalo de nuevo cuando vuelvas a estar en línea.»" },
+        { type: "note", tone: "warning", text: "El presupuesto recibe su número de la base de datos, así que para guardarlo hace falta conexión. Sin conexión la app dice: «Estás sin conexión. El presupuesto queda en este dispositivo como borrador: guárdalo cuando vuelvas a tener conexión y tendrá su número.» No se envía solo. Si la conexión se corta mientras guardas, guarda otra vez: no crea un segundo presupuesto." },
         {
           type: "devices",
           rows: [
@@ -795,6 +795,7 @@ const business: AreaText = {
           title: "Elimina",
           items: ["Toca **⋯** > **Eliminar** y confirma. «El documento se elimina para toda la banda. Las copias ya enviadas al cliente no se ven afectadas.»"],
         },
+        { type: "note", tone: "tip", text: "Sin señal aún puedes leer los contratos ya cargados en este dispositivo. Enviar necesita conexión: **Para enviar hace falta internet: estás sin conexión. El documento se queda aquí, listo para enviar.**" },
         { type: "note", tone: "tip", text: "Un contrato firmado vinculado a un concierto cuenta como hecho en la preparación del show de ese concierto; consulta [[show-readiness]]." },
       ],
     },

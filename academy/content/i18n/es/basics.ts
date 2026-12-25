@@ -1,4 +1,5 @@
 import type { AreaText } from '../../types';
+import { DOCS_SWITCHES } from '../../switches';
 
 const basics: AreaText = {
   area: {
@@ -226,7 +227,7 @@ const basics: AreaText = {
             "En **Nombre de la banda**, escribe el **Nombre de la banda** (al menos 2 caracteres). En **Moneda**, comprueba la que ya está elegida: depende de dónde está tu dispositivo. Toca la foto redonda para añadir un **Avatar de la banda**, o sáltatelo. La tarjeta de vista previa muestra cómo la verán los miembros y los clientes. Toca **Continuar**: la banda se crea en ese momento.",
             "En **Cuéntanos de ti** ya aparece el nombre que diste al registrarte (toca **Cambiar** para editarlo). Toca al menos un instrumento en **Tu instrumento**. Toca **Otro…** para escribir uno que no esté en la lista. La tarjeta **Eres el admin de la banda** confirma que tienes control total. Toca **Continuar**.",
             "En **Invita a tus compañeros de banda**, escribe un **Correo electrónico** y toca el botón de añadir. En **Detalles de la invitación**, añade un **Nombre (opcional)**, su **Instrumento** y su **Acceso**: **Miembro** (ve conciertos, ensayos y canciones, y solo su propio caché) o **Admin** (edita todo, ve clientes y dinero). Toca **Añadir a la lista**. Repite con cada persona y toca el botón de enviar, que las cuenta (**Enviar 3 invitaciones**), o **Omitir por ahora**. Un correo escrito pero aún no añadido también se envía. Cada persona recibe un correo con un enlace para unirse.",
-            "En **Crea tu repertorio**, toca canciones de **Canciones populares**, toca **+ Añadir** para escribir las tuyas (título, artista, tono, BPM y duración) o toca **Importar** para cargar un archivo CSV o TXT, pegar una lista o traer canciones de iReal Pro. Toca **Continuar**, o **Omitir por ahora**.",
+            "En **Crea tu repertorio**, toca canciones de **Canciones populares**, toca **+ Añadir** para escribir las tuyas (título, artista, tono, BPM y duración) o toca **Importar** para cargar un archivo CSV o TXT, pegar una lista o traer canciones de iReal Pro. Toca **Continuar**, o **Omitir por ahora**. Si vienes del creador de setlists de bandwith.fun, sus canciones ya están ahí, y tu banda terminada tiene esa setlist.",
             "En **Listos para tocar.**, comprueba cuántos miembros y canciones hay. Si eres el único miembro, el botón principal es **Invita a tus compañeros de banda**: escribe un correo y toca **Enviar invitación**, luego **Compartir enlace** para enviar la invitación también por chat. Toca **Ir a Inicio** cuando termines. Hasta que se unan, las personas invitadas aparecen como Invitados en **Miembros de la banda**.",
           ],
         },
@@ -290,13 +291,12 @@ const basics: AreaText = {
           type: "list",
           title: "En esta versión",
           items: [
-            "**Tareas, más sencillas**: Cada concierto y cada ensayo dice qué hay que hacer, quién lo hace y para cuándo. Las tuyas están en Inicio (consulta [[event-tasks]]).",
-            "**Añade el equipo de una vez**: Pega o escribe tu lista y cada línea se convierte en un elemento. Con un kit en el concierto, marca lo que ya está cargado (consulta [[add-gear]]).",
-            "**Un contrato en pocos toques**: Para admins: elige el concierto y el contrato ya está relleno, a partir del presupuesto aceptado si lo hay. Léelo y envíalo (consulta [[create-a-contract]]).",
-            "**Solo lo que el concierto necesita**: Para admins: ¿este concierto va sin rider o sin contrato? Omítelo en la página del concierto y nada te lo vuelve a pedir. Puedes recuperarlo después (consulta [[show-readiness]]).",
-            "**Letras que siguen la canción**: Para admins: un archivo .lrc trae la letra con sus tiempos, y dos voces pueden iluminarse a la vez (consulta [[import-chords-and-lyrics]]).",
-            "**Pausa, y sigue desde ahí**: Cuando practicas y en los ensayos, Pausa guarda tu sitio. Reanudar sigue desde ahí (consulta [[read-a-song]]).",
-            "**La próxima fecha, junto a Inicio**: En un ordenador, una tablet en horizontal o un móvil de doble pantalla abierto, el lado derecho de Inicio muestra la próxima fecha en detalle y qué ha cambiado (consulta [[home-screen]]).",
+            // Digital scores: listed while the docs switch is on.
+            ...(DOCS_SWITCHES.scores ? ["**Partituras, una parte para cada uno**: Los admins añaden una partitura MusicXML a una canción y cada uno recibe su parte. En Live, cuando la partitura sigue a la canción, el compás que suena se ilumina (consulta [[read-a-digital-score]])."] : []),
+            "**Tu banda, también sin conexión**: Los conciertos, las canciones y las setlists se abren, y también las páginas que ya has visto, como la formación, el rider y el chat. En las apps de móvil y tablet, el Live tiene las canciones incluso de un concierto que nunca abriste (consulta [[offline-mode]]).",
+            "**Los cambios esperan a la conexión**: Los votos de fechas, los gastos nuevos, los archivos del chat, los cambios de escenario y la cancelación de un concierto se quedan en tu dispositivo y se envían cuando vuelves a tener conexión. Si algo no se puede guardar, decides tú (consulta [[changes-without-signal]]).",
+            "**Prepara tus próximos 7 días**: Sin conexión y en vivo muestra qué conciertos y ensayos están listos sin conexión, y te deja descargar lo que falta (consulta [[offline-and-live-settings]]).",
+            "**Trae tu setlist desde nuestra web**: ¿Hiciste una con el creador de setlists gratuito de bandwith.fun? Toca allí Llévalo a BandWith: sus canciones y la setlist pueden entrar directamente en tu banda (consulta [[build-a-setlist]]).",
           ],
         },
         { type: "note", tone: "tip", text: "Las cuentas nuevas reciben en su lugar el recorrido guiado: para ellas todo es nuevo." },
@@ -760,21 +760,26 @@ const basics: AreaText = {
       keywords: ["sin conexión", "offline", "sin internet", "sincronizar", "modo avión", "datos guardados"],
       related: ["drafts", "sign-in", "sign-out", "live-mode-offline", "changes-without-signal"],
       body: [
-        { type: "p", text: "Tus bandas, conciertos y setlists siguen disponibles sin conexión: la app muestra lo último que cargó en este dispositivo. Una franja bajo la barra de estado dice **Sin conexión · datos guardados**. Cuando la app ya cargó con conexión, dice cuándo: **Sin conexión · actualizado 19:05** (o **ayer 19:05**, o la fecha). Cuando vuelve la señal, todo se actualiza solo." },
-        { type: "p", text: "Crear o editar un concierto o un ensayo funciona sin conexión. La app dice **Guardado sin conexión · Se sincronizará al conectarte** y la franja cuenta los cambios pendientes: **Sin conexión · 2 cambios esperando señal**. Un mensaje de chat escrito sin conexión espera en su chat como **Esperando conexión** y se envía solo cuando vuelve la señal." },
-        { type: "p", text: "Las canciones y las setlists también funcionan sin conexión: una canción nueva, o una setlist nueva o una setlist cambiada, se queda en este dispositivo como **Pendiente de envío** y sale sola cuando vuelve la señal. En Inicio, Calendario, Estadísticas, Flujo de caja y Archivos de la banda, una pantalla que no se puede actualizar muestra la copia guardada aquí y dice de cuándo es, con **Reintentar**." },
-        { type: "p", text: "Cuando vuelve la conexión, los cambios se envían solos. La franja muestra **De nuevo en línea · enviando 2 cambios** con un botón **Enviar ahora** y luego **De nuevo en línea · todo al día**. Para el Live, consulta [[live-mode-offline]]." },
-        {
-          type: "list",
-          title: "Necesita conexión",
-          items: [
-            "Guardar un presupuesto: sin conexión no se guarda nada y la app te dice que lo intentes de nuevo cuando vuelvas a tener conexión.",
-            "Eliminar un concierto o un ensayo, y añadir un archivo a una canción.",
-            "Unirse a una banda o rechazar su invitación.",
-            "Entrar por primera vez en un dispositivo.",
-          ],
-        },
-        { type: "note", tone: "tip", text: "Al cerrar sesión se envían primero los cambios pendientes, lo que puede tardar unos segundos. Si quieres ir sobre seguro, cierra sesión cuando la franja diga todo al día." },
+        { type: "p", text: "Tus bandas, conciertos, canciones y setlists siguen disponibles sin conexión: la app muestra lo último que cargó en este dispositivo. Una franja bajo la barra de estado dice **Sin conexión · mostrando información guardada**. Cuando la app ya ha cargado con conexión, dice desde cuándo: **Sin conexión · actualizado 19:05** (o **ayer 19:05**, o la fecha). En una red sin internet detrás dice **Sin internet · actualizado 19:05**. Cuando vuelve la señal, todo se actualiza solo." },
+        { type: "p", text: "Las páginas que ya abriste se pueden volver a leer: la formación, el rider, el plano de escenario, las tareas, los ensayos y los gastos de un concierto, los últimos mensajes de un chat, tus notificaciones, los miembros de la banda, los sustitutos, el equipo, las listas de tareas, los contratos y las encuestas de ensayo, y para los sustitutos sus bolos. Una página guardada dice de cuándo es, por ejemplo **Copia guardada: 19:05**. Una página que no abres en 60 días no se conserva. En las apps de móvil y tablet, las canciones y setlists se guardan aunque nunca las abrieras; en la web, abre el Repertorio una vez con conexión. Inicio, Calendario, el flujo de dinero y la lista de archivos de la banda también muestran su última copia; abrir un archivo de la banda necesita conexión." },
+        { type: "list", title: "Espera en tu dispositivo y luego se envía", items: [
+            "Un concierto o ensayo nuevo, y sus cambios. La app dice **Guardado sin conexión · Se sincronizará al conectarte**.",
+            "Tus respuestas a las invitaciones y tus votos sobre fechas de ensayo.",
+            "Mensajes, fotos y archivos del chat: un mensaje dice **Esperando conexión**.",
+            "Canciones y setlists nuevas, sus cambios y los cambios de setlist hechos en la página de un concierto.",
+            "Para admins: un gasto nuevo de un concierto, cancelar o eliminar un concierto (con **Deshacer**) y los cambios del plano de escenario y los canales.",
+          ] },
+        { type: "p", text: "La franja cuenta lo que está pendiente, por ejemplo **Sin conexión · 2 cambios esperando señal**: tócala para ver la lista. Cuando vuelve la conexión se envía todo y la franja dice **De nuevo en línea · enviando 2 cambios** y después **De nuevo en línea · todo al día**. Si tienes conexión y algo sigue sin salir pasado medio minuto, dice **Aún sin enviar: 1 cambio**, con **Enviar ahora**." },
+        { type: "p", text: "Nada se descarta sin avisarte. Si el servidor rechaza un cambio, o alguien cambió lo mismo mientras tanto, ves **No guardado** y decides tú: por ejemplo **Eliminar de todos modos** o **Cancelar de todos modos** para un concierto que otra persona cambió, **Usar el mío** o **Quedarme con el suyo** para un gasto que corrigieron dos admins. También lo encuentras en **Ajustes y cuenta** › **Sin conexión y en vivo**." },
+        { type: "list", title: "Necesita conexión", items: [
+            "Guardar un presupuesto (sin conexión queda en tu dispositivo como borrador) y enviar presupuestos, contratos y solicitudes de saldo.",
+            "Pagos: marcar un caché como pagado o recibido. Cambiar o quitar un gasto ya guardado, y añadir uno a un concierto creado sin conexión.",
+            "Invitar a gente, crear una encuesta o una residencia, fijar la fecha de un ensayo, marcar un día ocupado.",
+            "Añadir una canción en mitad de un concierto, marcar una tarea en la tarjeta del ensayo, eliminar una sola fecha de un ensayo que se repite.",
+            "Añadir un archivo a una canción.",
+            "Crear una cuenta o una banda, aceptar o rechazar una invitación, entrar por primera vez en un dispositivo.",
+          ] },
+        { type: "note", tone: "tip", text: "Al cerrar sesión, primero se envían los cambios pendientes, lo que puede tardar unos segundos. Si quieres estar seguro, cierra sesión cuando la franja diga que está todo al día. Para el Live, consulta [[live-mode-offline]]." },
       ],
     },
     {
@@ -809,12 +814,12 @@ const basics: AreaText = {
       keywords: ["ajustes", "preferencias", "opciones", "configuración", "ajustes de la app"],
       related: ["calendar-sync", "offline-and-live-settings", "notification-settings", "appearance-and-units", "change-language", "privacy-and-account-settings", "help-and-about", "duo-laptop-pose"],
       body: [
-        { type: "p", text: "Abre el menú (la última pestaña) y toca **Ajustes y cuenta**. **Ajustes** muestra las secciones en grupos: **Tu cuenta**, **Este teléfono** y **Tu banda** (el plan)." },
+        { type: "p", text: "Abre el menú (la última pestaña) y toca **Ajustes y cuenta**. **Ajustes** muestra las secciones en grupos: **Tu cuenta**, **Este dispositivo** y **Tu banda** (el plan)." },
         {
           type: "table",
           head: ["Sección", "Qué contiene", "Se aplica a"],
           rows: [
-            ["**El plan de tu banda**", "Cuando estás en una banda, en **Tu banda**: para los admins, una tarjeta encima de las secciones que abre **Plan**; para los miembros, una línea después de **Este teléfono** con el plan de la banda", "La banda"],
+            ["**El plan de tu banda**", "Cuando estás en una banda, en **Tu banda**: para los admins, una tarjeta encima de las secciones que abre **Plan**; para los miembros, una línea después de **Este dispositivo** con el plan de la banda", "La banda"],
             ["**Notificaciones**", "**Notificaciones push**, **Notificaciones por correo**, **Novedades del producto**", "Tu cuenta (todos los dispositivos)"],
             ["**Sincronizar calendario**", "Un enlace privado a tus eventos para **Calendario de Apple**, **Google Calendar** u Outlook ([[calendar-sync]])", "Tu cuenta (todos los dispositivos)"],
             ["**Sin conexión y en vivo**", "**Descarga automática**, **Solo con Wi-Fi**, **Espacio usado** para las setlists guardadas para cuando no hay señal ([[offline-and-live-settings]])", "Depende: **Descarga automática** sigue a tu cuenta, el resto es de este dispositivo"],
@@ -1055,7 +1060,7 @@ const basics: AreaText = {
             "Baja hasta el final y toca **Cerrar sesión**.",
           ],
         },
-        { type: "p", text: "Los cambios que aún no se han enviado no se pierden al cerrar sesión. Si quedan algunos en espera, la app pregunta antes: **Enviar ahora** los envía, **Cerrar sesión igualmente** los conserva en este dispositivo para tu cuenta, y se envían cuando vuelvas a iniciar sesión. Los datos guardados de esta cuenta se borran del dispositivo, para que la siguiente persona no pueda verlos. Si falla, la app dice **No se pudo cerrar la sesión. Inténtalo de nuevo.**" },
+        { type: "p", text: "Los cambios que aún no se han enviado no se pierden al cerrar sesión. Si quedan algunos en espera, la app pregunta antes: **Enviar ahora** los envía, **Cerrar sesión igualmente** los conserva en este dispositivo para tu cuenta, y se envían cuando vuelvas a iniciar sesión. Al cerrar sesión también salen del dispositivo las setlists de la banda con sus archivos, las grabaciones y todo lo guardado para cuando no hay señal, así la siguiente persona no puede verlo. Si la app se cierra a medias, termina la próxima vez que se abre. Pasa lo mismo cuando es el servidor el que termina tu sesión, por ejemplo por una cuenta cerrada. Si falla, la app dice **No se pudo cerrar la sesión. Inténtalo de nuevo.**" },
         { type: "p", text: "Con el inicio rápido activado para esta cuenta, Face ID te hace entrar igualmente la próxima vez." },
         { type: "note", tone: "tip", text: "¿Sin internet? La app pregunta antes: para volver a entrar hace falta internet, y al cerrar sesión tus bandas, bolos y canciones se borran del dispositivo. **Seguir conectado** lo conserva todo; **Cerrar sesión igualmente** continúa." },
       ],
@@ -1396,7 +1401,7 @@ const basics: AreaText = {
     { q: "He abierto la invitación pero dice que es para otra dirección.", a: "Has entrado con otra cuenta. Toca **Cerrar sesión**, vuelve a abrir la invitación y entra o regístrate con la dirección a la que se envió. Consulta [[accept-a-band-invite]]." },
     { q: "¿Cómo cambio de una banda a otra?", a: "En Inicio, toca **Cambiar banda** bajo el nombre de la banda y elige la banda. Los miembros que están en una sola banda no tienen el botón. Consulta [[several-bands]]." },
     { q: "¿Puedo eliminar mi cuenta si dirijo una banda?", a: "Sí. Si eres el único admin de una banda con otros miembros, primero pasa la banda a uno de ellos: la app te lo ofrece antes de eliminar la cuenta. Consulta [[delete-your-account]].", roles: ["admin"] },
-    { q: "¿BandWith funciona sin conexión?", a: "Sí. Tus bandas, conciertos y setlists siguen disponibles, y los conciertos y ensayos que añadas o cambies, las canciones nuevas y las setlists que añadas o cambies sin conexión se envían cuando vuelve la conexión. Consulta [[offline-mode]]." },
+    { q: "¿BandWith funciona sin conexión?", a: "Sí. Tus bandas, conciertos, canciones y setlists siguen disponibles, las páginas que ya abriste se pueden volver a leer y gran parte de lo que haces espera en tu dispositivo y se envía cuando vuelve la conexión. Los pagos, los envíos a clientes, las invitaciones y las cuentas nuevas necesitan conexión. Consulta [[offline-mode]]." },
   ],
 
   glossary: [

@@ -108,7 +108,7 @@
     <li>On <b class="ui">Name your band</b>, type the <b class="ui">Band name</b> (at least 2 characters). Under <b class="ui">Currency</b>, check the one already picked: it follows where the device is. Tap the round photo to add a <b class="ui">Band avatar</b>, or skip it. The preview card shows how members and clients will see it. Tap <b class="ui">Continue</b>: your band is created now.</li>
     <li>On <b class="ui">Tell us about you</b>, the name you gave when you signed up is already there (tap <b class="ui">Change</b> to edit it). Tap at least one instrument under <b class="ui">Your instrument</b>. Tap <b class="ui">Other…</b> to type one that isn’t listed. The card <b class="ui">You’re the band admin</b> confirms you have full control. Tap <b class="ui">Continue</b>.</li>
     <li>On <b class="ui">Invite your bandmates</b>, type an <b class="ui">Email address</b> and tap the add button. In <b class="ui">Invite details</b>, add a <b class="ui">Name (optional)</b>, their <b class="ui">Instrument</b> and their <b class="ui">Access</b>: <b class="ui">Member</b> (sees gigs, rehearsals and songs, and only their own fee) or <b class="ui">Admin</b> (edits everything, sees clients and money). Tap <b class="ui">Add to list</b>. Repeat for everyone, then tap the send button, which counts them (<b class="ui">Send 3 invites</b>), or <b class="ui">Skip for now</b>. An email typed but not added yet goes too. Each person gets an email with a link to join.</li>
-    <li><b class="ui">Build your repertoire</b>: tap songs under <b class="ui">Popular songs</b>, use <b class="ui">+ Add song</b> to type your own (title, artist, key, BPM and length) or <b class="ui">Import</b> to load a CSV or TXT file, paste a list or bring songs in from iReal Pro. Tap <b class="ui">Continue</b>, or <b class="ui">Skip for now</b>.</li>
+    <li><b class="ui">Build your repertoire</b>: tap songs under <b class="ui">Popular songs</b>, use <b class="ui">+ Add song</b> to type your own (title, artist, key, BPM and length) or <b class="ui">Import</b> to load a CSV or TXT file, paste a list or bring songs in from iReal Pro. Tap <b class="ui">Continue</b>, or <b class="ui">Skip for now</b>. If you came from the setlist maker on bandwith.fun, its songs are already there, and your finished band has that setlist.</li>
     <li>On <b class="ui">Ready to rock.</b>, check the counts of members and songs. If you are the only member, <b class="ui">Invite your bandmates</b> is the main button: type an email and tap <b class="ui">Send invite</b>, then <b class="ui">Share link</b> to send the invite in a chat too. Tap <b class="ui">Go to Home</b> when you are done. Until they join, the people you invited show as Invited in <b class="ui">Band members</b>.</li>
   </ol>
   <aside class="note tip">Each step is saved as you go: invites are sent when you leave <b class="ui">Invite your bandmates</b>, songs when you leave <b class="ui">Build your repertoire</b>. If the app closes or the page reloads halfway, it opens again on the step you were on, with your band already there.</aside>
@@ -132,13 +132,10 @@
   <p>The first time you open a new version, a few cards show what changed; <b class="ui">Skip</b> or <b class="ui">Done</b> and they don't come back. A small <b class="ui">New</b> label stays on the places that changed until you open them.</p>
   <p class="steps-title">In this version</p>
   <ul>
-    <li><b class="ui">To-dos, made simple</b>: Each gig and rehearsal says what has to be done, who does it and by when. Everyone finds their own on Home (see <a data-ref="event-tasks">Write and tick off to-dos</a>).</li>
-    <li><b class="ui">Add gear in one go</b>: Paste or type your list and each line becomes an item. With a kit on the gig, tick what’s packed (see <a data-ref="add-gear">Add, edit or delete an item of gear</a>).</li>
-    <li><b class="ui">A contract in a few taps</b>: For admins: pick the gig and the contract is filled in, from the accepted quote if there is one. Read it, then send it (see <a data-ref="create-a-contract">Create or edit a contract</a>).</li>
-    <li><b class="ui">Only what a gig needs</b>: For admins: no rider or contract for this gig? Skip it on the gig’s page, and nothing asks for it again. You can bring it back later (see <a data-ref="show-readiness">Show readiness</a>).</li>
-    <li><b class="ui">Lyrics that follow the song</b>: For admins: a .lrc file brings in the lyrics with their times, and two voices can light up together (see <a data-ref="import-chords-and-lyrics">Import chords and lyrics into a song</a>).</li>
-    <li><b class="ui">Pause, and pick up from there</b>: In Practice and at a rehearsal, Pause keeps your place. Resume goes on from there (see <a data-ref="read-a-song">Read lyrics and chords</a>).</li>
-    <li><b class="ui">The next date, beside Home</b>: On a computer, a tablet on its side or an open dual-screen phone, Home’s right side shows the next date in detail and what changed (see <a data-ref="home-screen">The Home screen</a>).</li>
+    <li><b class="ui">Your band, with no signal</b>: Gigs, songs and setlists open, and so do pages you’ve already seen, like the lineup, the rider and the chat. In the phone and tablet apps, Live has the songs even for a gig you never opened (see <a data-ref="offline-mode">Using BandWith offline</a>).</li>
+    <li><b class="ui">Changes wait for the signal</b>: Date votes, new expenses, chat files, stage changes and canceling a gig stay on your device and are sent when you’re back online. If one can’t be saved, you decide what happens (see <a data-ref="changes-without-signal">Changes made without signal</a>).</li>
+    <li><b class="ui">Get your next 7 days ready</b>: Offline &amp; live shows which gigs and rehearsals are ready with no signal, and lets you download what’s missing (see <a data-ref="offline-and-live-settings">Change your offline choice in Settings</a>).</li>
+    <li><b class="ui">Bring your setlist from our website</b>: Made one with the free setlist maker on bandwith.fun? Tap Bring it to BandWith there: its songs and setlist can go straight into your band (see <a data-ref="build-a-setlist">Build a setlist</a>).</li>
   </ul>
   <aside class="note tip">New accounts get the guided tour instead: for them everything is new.</aside>
 
@@ -399,18 +396,28 @@
   <div class="devnote" data-devices="android">Pushes come through Google Play services. If none arrive, look at the <b class="ui">Notifications</b> settings in the app; the inbox and the urgent pop-up still show everything while the app is open.</div>
 
   <h3 id="art-offline-mode" data-roles="admin,member,deputy">Using BandWith offline</h3>
-  <p>Your bands, gigs and setlists stay available without a connection: the app shows what it last loaded on this device. A strip under the status bar says <b class="ui">You’re offline · showing cached info</b>. Once the app has loaded with a connection, it says when instead: <b class="ui">Offline · updated 7:05 PM</b> (or <b class="ui">yesterday 7:05 PM</b>, or the date). When the signal comes back, everything updates by itself.</p>
-  <p>Creating or editing a gig or rehearsal works offline. The app says <b class="ui">Saved offline · Will sync when connected</b> and the strip counts the waiting changes: <b class="ui">You’re offline · 2 changes waiting for signal</b>. A chat message written offline waits in its chat as <b class="ui">Waiting for connection</b> and is sent by itself when the signal is back.</p>
-  <p>Songs and setlists work offline too: a new song, a new setlist or a changed one stays on this device as <b class="ui">Waiting to send</b> and goes by itself when the signal is back. A screen that can’t be refreshed shows the copy kept here and says when it was saved, with <b class="ui">Try again</b>.</p>
-  <p>When the connection comes back, the changes are sent on their own: the strip shows <b class="ui">Back online · sending 2 changes</b> with a <b class="ui">Send now</b> button, then <b class="ui">Back online · up to date</b>. For Live, see <a data-ref="live-mode-offline">Use Live without signal</a>.</p>
+  <p>Your bands, gigs, songs and setlists stay available without a connection: the app shows what it last loaded on this device. A strip under the status bar says <b class="ui">You’re offline · showing cached info</b>. Once the app has loaded with a connection, it says when instead: <b class="ui">Offline · updated 7:05 PM</b> (or <b class="ui">yesterday 7:05 PM</b>, or the date). On a network that has no internet behind it, it says <b class="ui">No internet · updated 7:05 PM</b>. When the signal comes back, everything updates by itself.</p>
+  <p>Pages you have already opened can be read again: a gig’s lineup, rider, stage plot, to-dos, rehearsals and expenses, the latest messages of a chat, your notifications, the band’s members, subs, gear, to-do lists, contracts and rehearsal polls, and for subs their sub gigs. A saved page says how old it is, for example <b class="ui">Saved copy from 7:05 PM</b>. A page you haven’t opened for 60 days is not kept. In the phone and tablet apps, songs and setlists are kept even if you never opened them; on the web, open the Repertoire once with a connection. Home, Calendar, the money flow and the list of band files show their last copy too; opening a band file needs a connection.</p>
+  <p class="steps-title">Waits on your device, then is sent</p>
+  <ul>
+    <li>A new gig or rehearsal, and changes to one. The app says <b class="ui">Saved offline · Will sync when connected</b>.</li>
+    <li>Your answers to invitations, and your votes on rehearsal dates.</li>
+    <li>Chat messages, photos and files: a message says <b class="ui">Waiting for connection</b>.</li>
+    <li>New songs and setlists, changes to them, and setlist changes made on a gig’s page.</li>
+    <li>For admins: a new expense on a gig, canceling or deleting a gig (with <b class="ui">Undo</b>), and changes to the stage plot and inputs.</li>
+  </ul>
+  <p>The strip counts what is waiting, for example <b class="ui">You’re offline · 2 changes waiting for signal</b>: tap it to see the list. When the connection comes back it is all sent, and the strip says <b class="ui">Back online · sending 2 changes</b>, then <b class="ui">Back online · up to date</b>. If you are online and something still hasn’t left after half a minute, it says <b class="ui">Not sent yet: 1 change</b>, with <b class="ui">Send now</b>.</p>
+  <p>Nothing is dropped without telling you. If the server refuses a change, or someone else changed the same thing meanwhile, you see <b class="ui">Not saved</b> and you decide: for example <b class="ui">Delete anyway</b> or <b class="ui">Cancel it anyway</b> for a gig somebody else changed, <b class="ui">Use mine</b> or <b class="ui">Keep theirs</b> for an expense two admins corrected. You also find these in <b class="ui">Settings &amp; account</b> › <b class="ui">Offline &amp; live</b>.</p>
   <p class="steps-title">Needs a connection</p>
   <ul>
-    <li>Saving a quote: offline, nothing is saved and the app tells you to try again when you are back online.</li>
-    <li>Deleting a gig or rehearsal, and adding a file to a song.</li>
-    <li>Joining a band or declining its invite.</li>
-    <li>Signing in for the first time on a device.</li>
+    <li>Saving a quote (offline it stays on your device as a draft), and sending quotes, contracts and balance requests.</li>
+    <li>Payments: marking a payout paid or received. Changing or removing an expense already saved, and adding one to a gig you made offline.</li>
+    <li>Inviting people, creating a poll or a residency, locking in a rehearsal date, marking a busy day.</li>
+    <li>Adding a song in the middle of a show, ticking a to-do on the rehearsal card, deleting one date of a repeating rehearsal.</li>
+    <li>Adding a file to a song.</li>
+    <li>Creating an account or a band, joining or declining an invite, signing in for the first time on a device.</li>
   </ul>
-  <aside class="note tip">Signing out sends waiting changes first, which can take a few seconds. To be sure, sign out only once the strip says up to date.</aside>
+  <aside class="note tip">Signing out sends waiting changes first, which can take a few seconds. Sign out only once the strip says up to date if you want to be sure. For Live, see <a data-ref="live-mode-offline">Use Live without signal</a>.</aside>
 
   <h2>Profile and settings</h2>
 
@@ -554,7 +561,7 @@
     <li>Open the menu (the last tab).</li>
     <li>Scroll to the bottom and tap <b class="ui">Sign out</b>, which shows the address you are signed in with.</li>
   </ol>
-  <p>Changes not sent yet are not lost when you sign out. If some are still waiting, the app asks first: <b class="ui">Send now</b> sends them, <b class="ui">Sign out anyway</b> keeps them on this device for your account, and they are sent when you sign in again. The cached data of this account is removed from the device, so the next person can’t see it. If it fails, the app says <b class="ui">Couldn’t sign out. Try again.</b></p>
+  <p>Changes not sent yet are not lost when you sign out. If some are still waiting, the app asks first: <b class="ui">Send now</b> sends them, <b class="ui">Sign out anyway</b> keeps them on this device for your account, and they are sent when you sign in again. Signing out also takes off the device the band’s setlists and their files, the recordings and everything else kept for no signal, so the next person can’t see them. If the app is closed halfway, it finishes the next time it opens. The same happens when the server ends your session, for example for a closed account. If it fails, the app says <b class="ui">Couldn’t sign out. Try again.</b></p>
   <p>With quick sign-in on for this account, Face ID still signs you in next time.</p>
   <aside class="note tip">No internet? The app asks first: signing back in needs internet, and your bands, gigs and songs leave the device with the sign-out. <b class="ui">Stay signed in</b> keeps everything; <b class="ui">Sign out anyway</b> goes ahead.</aside>
 
@@ -620,6 +627,6 @@
     <dt>Can I delete my account if I run a band?</dt>
     <dd>Yes, once the band has another admin. If you are the only admin of a band with other members, make one of them admin first (<a data-ref="delete-your-account">Delete your account</a>).</dd>
     <dt>Does BandWith work without a connection?</dt>
-    <dd>Yes: your bands, gigs and setlists stay available, and gigs, rehearsals, songs and setlists you add or change offline are sent when the connection comes back (<a data-ref="offline-mode">Using BandWith offline</a>).</dd>
+    <dd>Yes. Your bands, gigs, songs and setlists stay available, pages you have already opened can be read again, and much of what you do waits on your device and is sent when the connection comes back. Payments, sending to clients, invites and new accounts need a connection. See <a data-ref="offline-mode">Using BandWith offline</a>.</dd>
   </dl>
 </section>

@@ -176,7 +176,8 @@ export async function openedForOff(eventId: string, opened: EventRow, fromPack =
   const own = queue.filter((m) => m.type === 'update_event' && realEventId(m.payload?.eventId) === realEventId(eventId)).map((m) => (m.payload?.updates ?? {}) as EventRow);
   const seen: EventRow = Object.assign({}, opened, ...own);
   const fees = await waitingFees(eventId).catch(() => null);
-  return Object.fromEntries(CHECKED_COLUMNS.filter((c) => c in opened && !(c === 'fee' && fees) && (!fromPack || PACK_EVENT_FIELDS.includes(c) || PRIVATE.includes(c))).map((c) => [c, seen[c]]));
+  const known = CHECKED_COLUMNS.filter((c) => c in opened && !(c === 'fee' && fees) && (!fromPack || PACK_EVENT_FIELDS.includes(c) || PRIVATE.includes(c)));
+  return { ...Object.fromEntries(known.map((c) => [c, seen[c]])), ...(opened.band_id ? { band_id: opened.band_id } : {}) };
 }
 
 /** Who is on its lineup as seen here, with who waits to be added to it. */
@@ -189,7 +190,8 @@ export async function lineupForOff(eventId: string, ids: readonly string[] | und
 /** "Try again", "Delete anyway", "Cancel anyway": sent again whatever changed. Queued first; only then out of "Not saved". */
 export async function sendActionAgain(userId: string, op: RefusedLiveOp): Promise<void> {
   if (op.kind !== 'action') return;
-  const { opened: _asked, ...payload } = op.mutation.payload as KeptGigOff & { seen?: Record<string, unknown> };
+  const { opened: asked, ...payload } = op.mutation.payload as KeptGigOff & { seen?: Record<string, unknown> };
+  if (asked?.band_id) payload.bandId = String(asked.band_id);
   // Over theirs as it was shown, never over what is corrected after.
   if (op.what === 'expense' && op.theirs) payload.seen = op.theirs.row;
   wish(actionKey(op.mutation.type, payload));

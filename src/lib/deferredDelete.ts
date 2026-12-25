@@ -50,6 +50,8 @@ interface Entry extends DeferredDelete {
 }
 
 const entries = new Map<string, Entry>();
+/** Asked of the server, no answer yet. */
+const asking = new Set<string>();
 let failure: DeleteFailure | null = null;
 let snapshot: { pending: PendingDelete[]; failure: DeleteFailure | null } = { pending: [], failure: null };
 const listeners = new Set<() => void>();
@@ -67,6 +69,7 @@ async function commit(key: string): Promise<void> {
   if (!entry) return;
   clearTimeout(entry.timer);
   entries.delete(key);
+  asking.add(key);
   emit();
   let error: Error | null;
   const asked = accountEpoch();
@@ -75,6 +78,7 @@ async function commit(key: string): Promise<void> {
   } catch (e) {
     error = e instanceof Error ? e : new Error(String(e));
   }
+  asking.delete(key);
   if (!error) return;
   try {
     entry.restore();
@@ -157,6 +161,9 @@ export const onDeletesChange = subscribe;
 export function useDeferredDeletes() {
   return useSyncExternalStore(subscribe, () => snapshot, () => snapshot);
 }
+
+/** Off the screen and not deleted yet: its Undo is still offered, or the server hasn't answered. */
+export const isDeleting = (key: string): boolean => entries.has(key) || asking.has(key);
 
 /**
  * Flushes when the app goes to the background or the page goes away

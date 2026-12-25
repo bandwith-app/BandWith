@@ -546,7 +546,7 @@ const together: AreaModule = {
         {
           type: 'note',
           tone: 'tip',
-          text: 'Votes update live for everyone. Without a connection the vote is not saved and you see "Failed to register vote. Please try again."',
+          text: 'Votes update live for everyone. With no signal your vote stays on your device (**Saved on this device, sent when you’re back online.**) and is sent when the connection is back. If the vote has closed meanwhile, it doesn’t count and the app tells you.',
         },
         { type: 'shot', id: 'shot-poll-card', caption: 'An active poll with its date pads and details.' },
         {
@@ -800,7 +800,7 @@ const together: AreaModule = {
             'The chat loads the latest 50 messages. Scroll up and tap **Load earlier messages** for more.',
             'There are no reactions or editing yet. To delete one of your own messages for everyone, hold it (with a mouse, hover over it and click the … button), tap **Delete for everyone** and confirm. Everyone then sees **Message deleted** in its place.',
             'To report somebody else\'s message or file to us, hold it (with a mouse, right-click it) and tap **Report**: nobody in the band is told who reported it. To stop getting a person\'s messages, open their card in **Members** and tap **Block**. To undo it: Settings › **Privacy & account** › **Blocked people**.',
-            'Without a connection, the message stays in the chat marked **Waiting for connection** and is sent by itself when you are back online, also if you close the chat. A message that could not be sent says **Not sent**: tap **Try again** or **Delete**.',
+            'Without a connection, messages, photos and files stay in the chat marked **Waiting for connection** and are sent by themselves when you are back online, also if you close the chat or the app. Something that could not be sent says **Not sent**: tap **Try again** or **Delete**. The latest messages of a chat you have opened can be read again with no signal.',
             'The person you mention gets a "{name} mentioned you" notification.',
           ],
         },

@@ -539,7 +539,7 @@ const together: AreaText = {
         {
           type: "note",
           tone: "tip",
-          text: "Die Stimmen aktualisieren sich für alle live. Ohne Verbindung wird die Stimme nicht gespeichert und du siehst „Deine Stimme konnte nicht gespeichert werden. Versuch es noch mal.“",
+          text: "Die Stimmen aktualisieren sich für alle live. Ohne Empfang bleibt deine Stimme auf dem Gerät (**Auf diesem Gerät gespeichert, wird gesendet, sobald du wieder online bist.**) und wird gesendet, sobald die Verbindung zurück ist. Wurde die Abstimmung inzwischen geschlossen, zählt sie nicht, und die App sagt es dir.",
         },
         { type: "shot", id: "shot-poll-card", caption: "Eine aktive Umfrage mit ihren Terminfeldern und Details." },
         {
@@ -793,7 +793,7 @@ const together: AreaText = {
             "Der Chat lädt die letzten 50 Nachrichten. Scroll nach oben und tippe auf **Frühere Nachrichten laden**, um mehr zu sehen.",
             "Reaktionen und Bearbeiten gibt es noch nicht. Um eine eigene Nachricht für alle zu löschen, halte sie gedrückt (mit der Maus fährst du darüber und klickst auf den …-Button), tippe auf **Für alle löschen** und bestätige. Danach sehen alle an ihrer Stelle **Nachricht gelöscht**.",
             "Um uns eine Nachricht oder Datei einer anderen Person zu melden, halte sie gedrückt (mit der Maus: Rechtsklick) und tippe auf **Melden**: Niemand in der Band erfährt, wer gemeldet hat. Willst du von jemandem keine Nachrichten mehr bekommen, öffne die Karte der Person unter **Mitglieder** und tippe auf **Blockieren**. Rückgängig machen: Einstellungen › **Datenschutz & Konto** › **Blockierte Personen**.",
-            "Ohne Verbindung bleibt die Nachricht im Chat mit dem Hinweis **Warte auf Verbindung** und wird von selbst gesendet, sobald du wieder online bist, auch wenn du den Chat schließt. Eine Nachricht, die nicht gesendet werden konnte, zeigt **Nicht gesendet**: Tippe auf **Erneut versuchen** oder **Löschen**.",
+            "Ohne Verbindung bleiben Nachrichten, Fotos und Dateien im Chat mit dem Hinweis **Warte auf Verbindung** und werden von selbst gesendet, sobald du wieder online bist, auch wenn du den Chat oder die App schließt. Was nicht gesendet werden konnte, zeigt **Nicht gesendet**: Tippe auf **Erneut versuchen** oder **Löschen**. Die neuesten Nachrichten eines geöffneten Chats kannst du ohne Empfang wieder lesen.",
             "Die erwähnte Person bekommt eine Mitteilung „{name} hat dich erwähnt“.",
           ],
         },

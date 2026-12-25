@@ -1,4 +1,5 @@
 import type { AreaModule } from './types';
+import { DOCS_SWITCHES } from './switches';
 
 /**
  * Getting started & settings: first run, sign-in, bands, the app shell,
@@ -231,7 +232,7 @@ const basics: AreaModule = {
             "On **Name your band**, type the **Band name** (at least 2 characters). Under **Currency**, check the one picked for you: it follows where your device is. Tap the round photo to add a **Band avatar**, or skip it. The preview card shows how members and clients will see it. Tap **Continue**: your band is created now.",
             "On **Tell us about you**, the name you gave when you signed up is already there (tap **Change** to edit it). Tap at least one instrument under **Your instrument**. Tap **Other…** to type one that isn't listed. The card **You’re the band admin** confirms you have full control. Tap **Continue**.",
             "On **Invite your bandmates**, type an **Email address** and tap the add button. In **Invite details**, add a **Name (optional)**, their **Instrument** and their **Access**: **Member** (sees gigs, rehearsals and songs, and only their own fee) or **Admin** (edits everything, sees clients and money). Tap **Add to list**. Repeat for everyone, then tap the send button, which counts them (**Send 3 invites**), or **Skip for now**. An email typed but not added yet goes too. Each person gets an email with a link to join.",
-            "On **Build your repertoire**, tap songs under **Popular songs**, tap **+ Add song** to type your own (title, artist, key, BPM and length), or tap **Import** to load a CSV or TXT file, paste a list or bring songs in from iReal Pro. Tap **Continue**, or **Skip for now**.",
+            "On **Build your repertoire**, tap songs under **Popular songs**, tap **+ Add song** to type your own (title, artist, key, BPM and length), or tap **Import** to load a CSV or TXT file, paste a list or bring songs in from iReal Pro. Tap **Continue**, or **Skip for now**. If you came from the setlist maker on bandwith.fun, its songs are already there, and your finished band has that setlist.",
             "On **Ready to rock.**, check the counts of members and songs. If you are the only member, **Invite your bandmates** is the main button: type an email and tap **Send invite**, then **Share link** to send the invite in a chat too. Tap **Go to Home** when you are done. Until they join, the people you invited show as Invited in **Band members**.",
           ],
         },
@@ -285,13 +286,12 @@ const basics: AreaModule = {
           type: "list",
           title: "In this version",
           items: [
-            "**To-dos, made simple**: Each gig and rehearsal says what has to be done, who does it and by when. Everyone finds their own on Home (see [[event-tasks]]).",
-            "**Add gear in one go**: Paste or type your list and each line becomes an item. With a kit on the gig, tick what’s packed (see [[add-gear]]).",
-            "**A contract in a few taps**: For admins: pick the gig and the contract is filled in, from the accepted quote if there is one. Read it, then send it (see [[create-a-contract]]).",
-            "**Only what a gig needs**: For admins: no rider or contract for this gig? Skip it on the gig’s page, and nothing asks for it again. You can bring it back later (see [[show-readiness]]).",
-            "**Lyrics that follow the song**: For admins: a .lrc file brings in the lyrics with their times, and two voices can light up together (see [[import-chords-and-lyrics]]).",
-            "**Pause, and pick up from there**: In Practice and at a rehearsal, Pause keeps your place. Resume goes on from there (see [[read-a-song]]).",
-            "**The next date, beside Home**: On a computer, a tablet on its side or an open dual-screen phone, Home’s right side shows the next date in detail and what changed (see [[home-screen]]).",
+            // Digital scores: listed while the docs switch is on.
+            ...(DOCS_SWITCHES.scores ? ["**Sheet music, a part for every player**: Admins add a MusicXML score to a song and each player gets their own part. In Live, when the score follows the song, the bar being played lights up (see [[read-a-digital-score]])."] : []),
+            "**Your band, with no signal**: Gigs, songs and setlists open, and so do pages you’ve already seen, like the lineup, the rider and the chat. In the phone and tablet apps, Live has the songs even for a gig you never opened (see [[offline-mode]]).",
+            "**Changes wait for the signal**: Date votes, new expenses, chat files, stage changes and canceling a gig stay on your device and are sent when you’re back online. If one can’t be saved, you decide what happens (see [[changes-without-signal]]).",
+            "**Get your next 7 days ready**: Offline & live shows which gigs and rehearsals are ready with no signal, and lets you download what’s missing (see [[offline-and-live-settings]]).",
+            "**Bring your setlist from our website**: Made one with the free setlist maker on bandwith.fun? Tap Bring it to BandWith there: its songs and setlist can go straight into your band (see [[build-a-setlist]]).",
           ],
         },
         { type: "note", tone: "tip", text: "New accounts get the guided tour instead: for them everything is new." },
@@ -757,21 +757,26 @@ const basics: AreaModule = {
       keywords: ["offline", "no connection", "sync", "airplane mode", "cached"],
       related: ["drafts", "sign-in", "sign-out", "live-mode-offline", "changes-without-signal"],
       body: [
-        { type: "p", text: "Your bands, gigs and setlists stay available without a connection: the app shows what it last loaded on this device. A strip under the status bar says **You’re offline · showing cached info**. Once the app has loaded with a connection, it says when instead: **Offline · updated 7:05 PM** (or **yesterday 7:05 PM**, or the date). When the signal comes back, everything updates by itself." },
-        { type: "p", text: "Creating or editing a gig or rehearsal works offline. The app says **Saved offline · Will sync when connected** and the strip counts the waiting changes: **You’re offline · 2 changes waiting for signal**. A chat message written offline waits in its chat as **Waiting for connection** and is sent by itself when the signal is back." },
-        { type: "p", text: "Songs and setlists work offline too: a new song, a new setlist or a changed setlist stays on this device as **Waiting to send** and goes by itself when the signal is back. On Home, Calendar, Analytics, Money flow and Band files, a screen that can’t be refreshed shows the copy kept here and says when it was saved, with **Try again**." },
-        { type: "p", text: "When the connection comes back, the changes are sent on their own. The strip shows **Back online · sending 2 changes** with a **Send now** button, then **Back online · up to date**. For Live, see [[live-mode-offline]]." },
-        {
-          type: "list",
-          title: "Needs a connection",
-          items: [
-            "Saving a quote: offline, nothing is saved and the app tells you to try again when you are back online.",
-            "Deleting a gig or rehearsal, and adding a file to a song.",
-            "Joining a band or declining its invite.",
-            "Signing in for the first time on a device.",
-          ],
-        },
-        { type: "note", tone: "tip", text: "Signing out sends waiting changes first, which can take a few seconds. Sign out only once the strip says up to date if you want to be sure." },
+        { type: "p", text: "Your bands, gigs, songs and setlists stay available without a connection: the app shows what it last loaded on this device. A strip under the status bar says **You’re offline · showing cached info**. Once the app has loaded with a connection, it says when instead: **Offline · updated 7:05 PM** (or **yesterday 7:05 PM**, or the date). On a network that has no internet behind it, it says **No internet · updated 7:05 PM**. When the signal comes back, everything updates by itself." },
+        { type: "p", text: "Pages you have already opened can be read again: a gig’s lineup, rider, stage plot, to-dos, rehearsals and expenses, the latest messages of a chat, your notifications, the band’s members, subs, gear, to-do lists, contracts and rehearsal polls, and for subs their sub gigs. A saved page says how old it is, for example **Saved copy from 7:05 PM**. A page you haven’t opened for 60 days is not kept. In the phone and tablet apps, songs and setlists are kept even if you never opened them; on the web, open the Repertoire once with a connection. Home, Calendar, the money flow and the list of band files show their last copy too; opening a band file needs a connection." },
+        { type: "list", title: "Waits on your device, then is sent", items: [
+            "A new gig or rehearsal, and changes to one. The app says **Saved offline · Will sync when connected**.",
+            "Your answers to invitations, and your votes on rehearsal dates.",
+            "Chat messages, photos and files: a message says **Waiting for connection**.",
+            "New songs and setlists, changes to them, and setlist changes made on a gig’s page.",
+            "For admins: a new expense on a gig, canceling or deleting a gig (with **Undo**), and changes to the stage plot and inputs.",
+          ] },
+        { type: "p", text: "The strip counts what is waiting, for example **You’re offline · 2 changes waiting for signal**: tap it to see the list. When the connection comes back it is all sent, and the strip says **Back online · sending 2 changes**, then **Back online · up to date**. If you are online and something still hasn’t left after half a minute, it says **Not sent yet: 1 change**, with **Send now**." },
+        { type: "p", text: "Nothing is dropped without telling you. If the server refuses a change, or someone else changed the same thing meanwhile, you see **Not saved** and you decide: for example **Delete anyway** or **Cancel it anyway** for a gig somebody else changed, **Use mine** or **Keep theirs** for an expense two admins corrected. You also find these in **Settings & account** › **Offline & live**." },
+        { type: "list", title: "Needs a connection", items: [
+            "Saving a quote (offline it stays on your device as a draft), and sending quotes, contracts and balance requests.",
+            "Payments: marking a payout paid or received. Changing or removing an expense already saved, and adding one to a gig you made offline.",
+            "Inviting people, creating a poll or a residency, locking in a rehearsal date, marking a busy day.",
+            "Adding a song in the middle of a show, ticking a to-do on the rehearsal card, deleting one date of a repeating rehearsal.",
+            "Adding a file to a song.",
+            "Creating an account or a band, joining or declining an invite, signing in for the first time on a device.",
+          ] },
+        { type: "note", tone: "tip", text: "Signing out sends waiting changes first, which can take a few seconds. Sign out only once the strip says up to date if you want to be sure. For Live, see [[live-mode-offline]]." },
       ],
     },
 
@@ -808,12 +813,12 @@ const basics: AreaModule = {
       keywords: ["settings", "preferences", "options", "app settings"],
       related: ["calendar-sync", "offline-and-live-settings", "notification-settings", "appearance-and-units", "change-language", "privacy-and-account-settings", "help-and-about", "duo-laptop-pose"],
       body: [
-        { type: "p", text: "Open the menu (the last tab), then tap **Settings & account**. **App settings** lists the sections in groups: **Your account**, **This phone** and **Your band** (the plan)." },
+        { type: "p", text: "Open the menu (the last tab), then tap **Settings & account**. **App settings** lists the sections in groups: **Your account**, **This device** and **Your band** (the plan)." },
         {
           type: "table",
           head: ["Section", "What's in it", "Applies to"],
           rows: [
-            ["**Your band’s plan**", "When you are in a band, under **Your band**: for admins a card above the sections that opens **Plan**; for members one line after **This phone** with the plan the band is on", "The band"],
+            ["**Your band’s plan**", "When you are in a band, under **Your band**: for admins a card above the sections that opens **Plan**; for members one line after **This device** with the plan the band is on", "The band"],
             ["**Notifications**", "**Push notifications**, **Email notifications**, **Product news**", "Your account (all devices)"],
             ["**Calendar sync**", "A private link to your events for **Apple Calendar**, **Google Calendar** or Outlook ([[calendar-sync]])", "Your account (all devices)"],
             ["**Offline & live**", "**Automatic download**, **Wi-Fi only**, **Space used** for the setlists kept for no signal ([[offline-and-live-settings]])", "Mixed: **Automatic download** follows your account, the rest is this device"],
@@ -1054,7 +1059,7 @@ const basics: AreaModule = {
             "Scroll to the bottom and tap **Sign out**.",
           ],
         },
-        { type: "p", text: "Changes not sent yet are not lost when you sign out. If some are still waiting, the app asks first: **Send now** sends them, **Sign out anyway** keeps them on this device for your account, and they are sent when you sign in again. The cached data of this account is removed from the device, so the next person can't see it. If it fails, the app says **Couldn’t sign out. Try again.**" },
+        { type: "p", text: "Changes not sent yet are not lost when you sign out. If some are still waiting, the app asks first: **Send now** sends them, **Sign out anyway** keeps them on this device for your account, and they are sent when you sign in again. Signing out also takes off the device the band’s setlists and their files, the recordings and everything else kept for no signal, so the next person can’t see them. If the app is closed halfway, it finishes the next time it opens. The same happens when the server ends your session, for example for a closed account. If it fails, the app says **Couldn’t sign out. Try again.**" },
         { type: "p", text: "With quick sign-in on for this account, Face ID still signs you in next time." },
         { type: "note", tone: "tip", text: "No internet? The app asks first: signing back in needs internet, and your bands, gigs and songs leave the device with the sign-out. **Stay signed in** keeps everything; **Sign out anyway** goes ahead." },
       ],
@@ -1401,7 +1406,7 @@ const basics: AreaModule = {
     { q: "I opened the invite but it says it is for another address.", a: "You are signed in with a different account. Tap **Sign out**, then open the invite again and sign in or sign up with the address it was sent to. See [[accept-a-band-invite]]." },
     { q: "How do I switch between my bands?", a: "On Home, tap **Switch band** under the band name and pick the band. Members who are in one band only don't have the button. See [[several-bands]]." },
     { q: "Can I delete my account if I run a band?", a: "Yes. If you are the only admin of a band with other members, hand the band over to one of them first: the app offers it before you delete. See [[delete-your-account]].", roles: ["admin"] },
-    { q: "Does BandWith work without a connection?", a: "Yes. Your bands, gigs and setlists stay available, and gigs and rehearsals you add or change, new songs, and setlists you add or change offline are sent when the connection comes back. See [[offline-mode]]." },
+    { q: "Does BandWith work without a connection?", a: "Yes. Your bands, gigs, songs and setlists stay available, pages you have already opened can be read again, and much of what you do waits on your device and is sent when the connection comes back. Payments, sending to clients, invites and new accounts need a connection. See [[offline-mode]]." },
   ],
 
   glossary: [

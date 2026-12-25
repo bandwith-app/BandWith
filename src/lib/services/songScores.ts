@@ -7,7 +7,7 @@ import { newRowKey } from '@/lib/uuid';
 import { musicXmlForm, musicXmlText } from '@/lib/musicxml';
 import { scoreParts, type ScoreForm, type ScorePart } from '@/lib/score/parts';
 import { zipScore } from '@/lib/score/mxl';
-import { noteScore, SCORE_BUCKET, scoresOn, type SongScore } from '@/lib/score/store';
+import { noteScore, SCORE_BUCKET, type SongScore } from '@/lib/score/store';
 
 export type ScoreSource = 'file' | 'photo';
 export type ScoreProblem = 'not-musicxml' | 'too-large' | 'no-parts' | 'offline' | 'refused' | 'failed';
@@ -61,12 +61,11 @@ const removeFiles = async (paths: string[] | null | undefined) => {
 };
 
 /** The score files of songs about to be deleted, by song: they go once the songs are gone (removeScoreFiles). */
-export async function scoreFilesOf(songs: { id: string; band_id?: string | null }[]): Promise<Map<string, string>> {
+export async function scoreFilesOf(songs: { id: string }[]): Promise<Map<string, string>> {
   const out = new Map<string, string>();
   try {
-    const bands = new Set(songs.map((s) => s.band_id).filter((b): b is string => !!b));
-    const on = new Set((await Promise.all([...bands].map(async (b) => ((await scoresOn(b)) ? b : null)))).filter(Boolean));
-    const ids = songs.filter((s) => on.has(s.band_id ?? null)).map((s) => s.id);
+    // Whatever the flag says: scores added while it was on leave their files too.
+    const ids = songs.map((s) => s.id);
     if (!ids.length) return out;
     const { data } = await supabase.from('song_scores').select('song_id, path').in('song_id', ids);
     for (const r of (data ?? []) as { song_id: string; path: string }[]) out.set(r.song_id, r.path);

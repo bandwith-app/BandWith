@@ -156,7 +156,7 @@
   <p>Only the fields you changed are saved, so a bandmate's change to another field at the same time is kept. The rest of the band gets one push, for example <b class="ui">“Song updated · Paper Boats”</b> with <b class="ui">“Leo M. changed: key, tempo.”</b></p>
   <p class="steps-title">Good to know</p>
   <ul>
-    <li>If the save fails (no signal, for example), “Not saved. Nothing is lost.” shows right above <b class="ui">Save</b>, with <b class="ui">Try again</b>. The editor stays open with your changes.</li>
+    <li>With no signal, your changes are kept on the device and sent later; a file you picked needs a connection. If the server refuses the save, “Not saved. Nothing is lost.” shows right above <b class="ui">Save</b>, with <b class="ui">Try again</b>. The editor stays open with your changes.</li>
     <li>If another admin saved the same song while you were editing, their changes are kept. If you both changed the same thing, the editor asks, for example “Marta changed these notes”: it shows <b class="ui">Yours</b> and <b class="ui">Marta’s</b>, then <b class="ui">Keep both</b> (for band notes: hers, then yours), <b class="ui">Use mine</b> or <b class="ui">Use Marta’s</b>. Nothing is lost.</li>
     <li>What Live needs (the tempo, the time signature, the count-in) is in <b class="ui">Expert</b> › <b class="ui">Timing</b> (see <a data-ref="song-live-settings">Set a song up for the count-in</a>).</li>
   </ul>
@@ -438,7 +438,7 @@
     <li>BandWith reads the clipboard only when you tap paste. What you were typing is kept on this device while you search, even if the phone closes the app; a file you picked has to be chosen again.</li>
     <li>A <b class="ui">.lrc</b> file has the words with a time for each line. The preview offers <b class="ui">Use lyrics and times</b>, <b class="ui">Use only the words</b> and, when the song has these words already, <b class="ui">Add only the times</b>: your words and chords stay. After you save, Live lights each line at its time with nobody tapping.</li>
     <li>Live counts in beats, so the times need the song's BPM: when it's missing the app asks for it, or estimates it from the song's recording for you to check. The times belong to one recording: if yours has another length, or the lines are timed already, the preview says so first.</li>
-    <li><b class="ui">Find lyrics</b> needs signal. Pasting works without it; so does adding a new song. Saving a change to a song needs signal: without it the app says it isn't saved, and what you typed stays to save again.</li>
+    <li><b class="ui">Find lyrics</b> needs signal. Pasting works without it; so does adding a new song. A change to a song made with no signal is kept on your device and sent when the signal is back.</li>
     <li>From iReal Pro on your device: Share › Export › MusicXML, save it to Files, then use <b class="ui">From file</b>.</li>
   </ul>
   <aside class="note privacy">Only your band sees the lyrics and charts you import. Import only what you have the right to use.</aside>
@@ -663,6 +663,7 @@
   </ul>
   <p>After you save, the band's active members get one push with what changed, for example <b class="ui">“Setlist updated · Rooftop set”</b> and <b class="ui">“Leo M.: 2 songs moved, 1 added.”</b> A rename is mentioned only when no song changed.</p>
   <p>To run through it, open the setlist and tap <b class="ui">Practice setlist</b>: the songs open in the reader in the setlist’s order (see <a data-ref="read-a-song">Read lyrics and chords</a>). Everyone in the band can do it.</p>
+  <p>You can also start on bandwith.fun, with the free setlist maker: tap <b class="ui">Bring it to BandWith</b> there. With a new account, its songs are in your repertoire and the setlist is ready once the band is created. With an account you already have, the app shows <b class="ui">Your setlist is here</b>: add it to your band there (you need to be its admin), or <b class="ui">Not now</b> and find it later in Songs &amp; setlists.</p>
   <aside class="note tip">Leaving the editor with changes not saved asks <b class="ui">“Save the setlist changes?”</b> with <b class="ui">Save</b>, <b class="ui">Discard</b> and <b class="ui">Keep editing</b>.</aside>
   <div class="roles">
     <div data-role="admin">Creates, edits, renames and deletes setlists.</div>
@@ -1057,7 +1058,7 @@
   <ol class="steps">
     <li>Give each song a <b class="ui">Recording</b> (an audio file) in its <b class="ui">Editor</b>: in <b class="ui">Easy</b>, or <b class="ui">Expert</b> › <b class="ui">Words</b> › <b class="ui">Files</b>. Songs without one still move the band, but nothing plays.</li>
     <li>Plug the device into the mixer (cable tips below) and turn on Do Not Disturb, so notifications don't come out of the PA.</li>
-    <li>Days before, with internet, open the gig or the rehearsal: under the setlist, <b class="ui">Audio on this device</b> counts the songs already on this device (for example 3/11). <b class="ui">Download audio</b> gets the rest. In the phone app it starts by itself when the app opens with internet in the 3 days before a confirmed gig or a rehearsal. The files stay on the device and aren’t in the phone’s backup.</li>
+    <li>Days before, with internet, open the gig or the rehearsal: under the setlist, <b class="ui">Audio on this device</b> counts the songs already on this device (for example 3/11). Tap <b class="ui">Download audio</b> to get the rest. In the phone app it starts by itself when you open the app with internet in the 3 days before a confirmed gig or a rehearsal. With <b class="ui">Wi-Fi only</b> on, it waits for Wi-Fi. The files stay on the device and aren't in the phone's backup.</li>
     <li>Open the gig while online, open Live and tap <b class="ui">Options</b> › <b class="ui">Stage manager: play audio here</b>. The device downloads the night's audio: a bar shows how far it is, and the ring around each song's ▶ fills up as it comes down.</li>
     <li>Wait until <b class="ui">Audio ready</b> counts every song (for example 11/11): from then on it plays with no internet. If a song can't be downloaded, the stage manager says so (see below).</li>
   </ol>
@@ -1143,7 +1144,7 @@
     <li>For each song: title, artist, key, BPM, the lyrics with chords and voice parts, the chord chart, and who sings what.</li>
     <li>The person's own notes and files on those songs. Nobody else's notes.</li>
     <li>The score PDF the band uploaded to each song, so <b class="ui">Open the score</b> works with no signal.</li>
-    <li>Never fees, contracts or quotes.</li>
+    <li>This download never holds fees, contracts or quotes.</li>
   </ul>
   <p class="steps-title">The first time, say yes once</p>
   <ol class="steps">
@@ -1163,19 +1164,20 @@
   <ul>
     <li>The gig or rehearsal opens as usual, and so do <b class="ui">Open Live</b> and <b class="ui">Live</b> on Home on the day, from the copy on the device.</li>
     <li>A tag at the top says <b class="ui">Offline · content from …</b>, with the time the copy was saved.</li>
+    <li>In the phone and tablet apps, a gig you never opened works too: Live builds it from the band’s songs kept on your device, with lyrics and chords. Your own notes and files aren’t in that copy.</li>
     <li>The leader's song changes still arrive over Bluetooth (see <a data-ref="stage-bluetooth-sync">Live without internet (Bluetooth)</a>).</li>
     <li>Notes and changes wait on the phone and go out when the signal is back (see <a data-ref="changes-without-signal">Changes made without signal</a>).</li>
   </ul>
   <p class="steps-title">It stays up to date by itself</p>
   <ul>
     <li>When an admin changes the setlist or one of its songs, the copy updates when the app opens, when it comes back to the front, and in the background when the phone allows it.</li>
-    <li>The copy is removed the day after the gig, when the person leaves the band or their role changes, and at sign-out.</li>
+    <li>The copy is removed the day after the gig, when the person leaves the band or their role changes, and at sign-out, with its files.</li>
   </ul>
   <aside class="note privacy">The copy is only on the device and only for its owner. Admins see whether a phone is ready, never what is in it.</aside>
   <div class="roles">
     <div data-role="admin">Gets the same question the first time, and also sees who in the band is ready (see <a data-ref="offline-members-ready">See who has the setlist for no signal</a>).</div>
     <div data-role="member">Says yes once; after that the setlists come down by themselves.</div>
-    <div data-role="deputy">Nothing is kept for subs: a booked sub reads the gig's setlist online.</div>
+    <div data-role="deputy">Nothing is downloaded ahead for subs: a booked sub reads the gig’s setlist with a connection, and can read a sub gig already opened again with no signal.</div>
   </div>
   <div class="devnote" data-devices="web">On the web the app also opens without signal, on a computer where you have already used it. Nothing is downloaded by itself, but a gig you opened while online is kept, and Live opens from that copy. Your files, Bluetooth sync and the automatic download are only in the phone and tablet apps: use those on stage.</div>
   <!-- SCREENSHOT PLACEHOLDER: live-pack-consent@phone (integrated pass) -->
@@ -1186,9 +1188,10 @@
   <ol class="steps">
     <li>Open the menu, tap <b class="ui">Settings &amp; account</b>, then <b class="ui">Offline &amp; live</b>.</li>
     <li><b class="ui">Automatic download</b> on: the bands’ songs and lyrics, and every setlist of the next 7 days, come down by themselves. Off: each gig asks first.</li>
-    <li><b class="ui">Wi-Fi only</b> on: automatic downloads wait for Wi-Fi on this device.</li>
+    <li>Turn <b class="ui">Wi-Fi only</b> on if what comes down by itself should wait for Wi-Fi: setlists with their files, recordings, songs, and the files and recordings that opening a gig brings down. Mobile data, a personal hotspot and a Wi-Fi the device marks as metered don’t count as Wi-Fi. Opening a gig on mobile data still saves its words, chords and notes (a few KB). What you ask for by hand always comes. In a browser no files are downloaded ahead of time; when it can’t tell you are on Wi-Fi, <b class="ui">Download what’s missing</b> asks first.</li>
     <li><b class="ui">Space used</b> shows how many setlists are kept and how much space they take, for example “2 setlists · 1.4 MB”.</li>
     <li>To free the space, tap <b class="ui">Delete all</b>, then <b class="ui">Delete all</b> again to confirm. The setlists come back when the gig is opened with signal. <b class="ui">Recordings</b> shows the songs’ audio saved on the device (from a song’s <b class="ui">Audio</b> tab or a setlist); <b class="ui">Delete recordings</b> takes it off that device only.</li>
+    <li><b class="ui">Your next 7 days</b> lists the gigs and rehearsals coming up, each with what is on this device: for example <b class="ui">Ready with no signal</b>, <b class="ui">Songs not downloaded yet</b> or <b class="ui">No setlist yet</b>. Tap <b class="ui">Download what’s missing</b> to get the rest. With <b class="ui">Wi-Fi only</b> on and no sure Wi-Fi, it shows the size and asks: <b class="ui">Download now</b> or <b class="ui">Wait for Wi-Fi</b>.</li>
   </ol>
   <ul>
     <li><b class="ui">Automatic download</b> follows the account on every device; <b class="ui">Wi-Fi only</b> and what is kept are for this device only.</li>
@@ -1212,14 +1215,16 @@
   <aside class="note privacy">Admins see only whether a phone is ready, never what is on it or anyone's notes.</aside>
 
   <h3 id="art-changes-without-signal" data-roles="admin,member">Changes made without signal</h3>
-  <p>With no signal, work goes on in Live. What is written is saved on the phone at once and sent as soon as the signal is back.</p>
-  <p class="steps-title">What waits on the phone</p>
+  <p>With no signal you can keep working, in Live and in the rest of the app. What you write is saved on your device at once and sent as soon as the signal is back.</p>
+  <p class="steps-title">What waits on your device</p>
   <ul>
     <li>Personal notes on a song (see <a data-ref="my-notes-and-files">My notes and files on a song</a>).</li>
     <li>A <b class="ui">Note for the band</b> and suggested changes to a song.</li>
     <li>Rehearsal notes and marks.</li>
     <li>The leader's new setlist order in Live.</li>
     <li>New songs and setlists made in Repertoire, and setlist edits: each shows <b class="ui">Waiting to send</b> in the list until it reaches the band. Files need a connection: <b class="ui">Add without the file</b> adds the song now and the file later. Without signal the app can’t check whether a song is already in your library, and it says so.</li>
+    <li>Changes to a song (its editor, its chords) and setlist changes made from a gig’s page.</li>
+    <li>Votes on rehearsal dates, a new gig expense, canceling or deleting a gig, and changes to the stage plot and inputs: see <a data-ref="offline-mode">Using BandWith offline</a>.</li>
   </ul>
   <p class="steps-title">What you see</p>
   <ul>
@@ -1227,6 +1232,7 @@
     <li>The bar counts these changes together with gigs and rehearsals created or edited with no signal (see <a data-ref="offline-mode">Using BandWith offline</a>). Chat messages are not in the count: each message says <b class="ui">Waiting for connection</b> or <b class="ui">Not sent</b> in its chat.</li>
     <li>A tag counts only the Live and rehearsal part, for example <b class="ui">2 changes waiting for signal</b>: with a gig edit also waiting, the bar's number is higher. In Live the tag is in the setlist (tap the strip), under the title; the strip itself says “Offline · content from …” with the time the songs were saved on the device. On the gig's or rehearsal's page it is under the setlist, in the offline row.</li>
     <li>After the leader drags a song with no signal, the status says <b class="ui">Saved on this device</b>, then <b class="ui">Saved</b> once it reaches the band's setlist.</li>
+    <li>If you are online and something hasn’t left after half a minute, the bar says <b class="ui">Not sent yet: 1 change</b>, with <b class="ui">Send now</b>. When someone else changed the same thing meanwhile, you choose: <b class="ui">Delete anyway</b> or <b class="ui">Cancel it anyway</b> for a gig, <b class="ui">Use mine</b> or <b class="ui">Keep theirs</b> for an expense.</li>
     <li>When the signal is back, the bar says <b class="ui">Back online · sending 2 changes</b>, then <b class="ui">Back online · up to date</b>, and the tag goes away. To send at once, tap <b class="ui">Send now</b> in the bar: it sends both kinds. If a gig or rehearsal change is waiting for another try, the bar says <b class="ui">Back online · 1 change will be sent shortly</b>. While the server hasn't answered yet, the tag says <b class="ui">2 changes waiting to send</b>.</li>
     <li>A note, a suggestion or a new order that the server refuses stays on the phone: the tag says <b class="ui">1 change wasn’t saved</b>. Tap it to see it, with <b class="ui">Copy</b> (it says <b class="ui">Copied</b>), <b class="ui">Try again</b> and <b class="ui">Remove</b> (it says <b class="ui">Removed</b> with <b class="ui">Undo</b>).</li>
     <li>A new song order made while someone else changed the setlist (also when you tap Exit right after a move) says “Your new song order wasn’t saved. Someone changed the setlist.”: <b class="ui">Use my order</b> saves yours, keeping any song they added after yours; <b class="ui">Keep theirs</b> lets yours go.</li>
@@ -1257,7 +1263,7 @@
     <dt>Does the band get a notification for every song I move?</dt>
     <dd>No. Nothing is sent until you save. Then each person gets one push summing up what changed.</dd>
     <dt>Does Live work without internet?</dt>
-    <dd>Yes. In the phone and tablet apps, say yes once to the download and the setlists of your next 7 days stay on your phone; the leader's phone keeps the band on the same song over Bluetooth, with the beat light and the count-in. On the web nothing is downloaded by itself and there is no Bluetooth sync, but a gig you opened while online still opens in Live from its copy.</dd>
+    <dd>Yes. The phone and tablet apps keep your band’s songs and setlists, so Live has them even with no signal; say yes once to the download to also keep your notes and files for the next 7 days. The leader’s phone keeps the band on the same song over Bluetooth, with the beat light and the count-in. On the web nothing is downloaded by itself and there is no Bluetooth sync, but what you opened while online still opens in Live.</dd>
     <dt>Does my phone download the setlists without asking?</dt>
     <dd>No. The first time, a sheet asks. Choose <b class="ui">Download and keep it automatic</b> and the next setlists come down by themselves. It can be changed anytime in Settings › <b class="ui">Offline &amp; live</b>.</dd>
     <dt>Do the setlists on my phone include fees or contracts?</dt>

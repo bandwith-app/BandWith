@@ -1,4 +1,5 @@
 import { keepCopy, keptRead } from '@/lib/offline/keptCopy';
+import { useCopyAsShown } from '@/lib/offline/useCopyAsShown';
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { BLOCKS_CHANGED, withoutBlocked } from '@/lib/blockedPeople';
 import { chatsGone, isGone, onChatsGone, type ChatsGone } from '@/lib/chatsGone';
@@ -877,6 +878,12 @@ export const useNotifications = (options?: {
   const readAtRef = useRef(0);
   /** The list is the copy kept on this device, from then (no signal). */
   const [savedAt, setSavedAt] = useState<number | null>(null);
+  const keptAs = `notifications:${JSON.stringify([options?.limit, options?.excludeChat, options?.unreadOnly, options?.withOlderUnread])}`;
+  // Read, removed or arrived since: with no signal the bell opens as it was left.
+  /** Whose list, and which, the one shown was read as: another account's is never kept as mine. */
+  const loadedAs = useRef<string | null>(null);
+  const readAs = `${user?.id}|${keptAs}`;
+  useCopyAsShown(keptAs, null, notifications, { fresh: () => loadedAs.current === readAs });
 
   const fetchNotifications = useCallback(async (isBackground = false) => {
     if (!isAuthenticated) { setLoading(false); return; }
@@ -887,7 +894,7 @@ export const useNotifications = (options?: {
     }
     const turn = ++askedRef.current;
     const askedAt = Date.now();
-    const { data, error, incomplete, savedAt: at } = await keptRead(`notifications:${JSON.stringify([options?.limit, options?.excludeChat, options?.unreadOnly, options?.withOlderUnread])}`, null, () => notificationsService.getNotifications(options));
+    const { data, error, incomplete, savedAt: at } = await keptRead(keptAs, null, () => notificationsService.getNotifications(options));
     if (turn < shownRef.current) return;
     if (at) {
       // No signal: the ones seen last on this device, unless this session has read newer ones. Never "read": readAt stays.
@@ -905,6 +912,7 @@ export const useNotifications = (options?: {
       // A list that isn't whole says nothing to the icon, also after one that was.
       readAtRef.current = incomplete ? 0 : askedAt;
       setNotifications(data);
+      loadedAs.current = readAs;
       hasLoadedOnce.current = true;
     }
     setError(error);

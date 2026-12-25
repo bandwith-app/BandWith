@@ -1,4 +1,5 @@
 import type { AreaText } from '../../types';
+import { DOCS_SWITCHES } from '../../switches';
 
 const basics: AreaText = {
   area: {
@@ -227,7 +228,7 @@ const basics: AreaText = {
             "In **Nome della band**, scrivi il **Nome della band** (almeno 2 caratteri). In **Valuta** controlla quella già scelta: segue il luogo in cui si trova il tuo dispositivo. Tocca la foto rotonda per aggiungere un **Avatar della band**, oppure salta. La scheda di anteprima mostra come la vedranno membri e clienti. Tocca **Continua**: la band viene creata adesso.",
             "In **Parlaci di te** c’è già il nome che hai dato alla registrazione (tocca **Cambia** per modificarlo). Tocca almeno uno strumento sotto **Il tuo strumento**. Tocca **Altro…** per scriverne uno che non è in elenco. La scheda **Sei l’admin della band** conferma che hai il controllo completo. Tocca **Continua**.",
             "In **Invita i tuoi compagni di band**, scrivi un **Indirizzo email** e tocca il pulsante per aggiungerlo. In **Dettagli invito** aggiungi **Nome (facoltativo)**, lo **Strumento** e l’**Accesso**: **Membro** (vede gig, prove e brani, e solo il proprio compenso) o **Admin** (modifica tutto, vede clienti e soldi). Tocca **Aggiungi alla lista**. Ripeti per tutti, poi tocca il pulsante di invio, che li conta (**Invia 3 inviti**), oppure **Salta per ora**. Parte anche un’email scritta ma non ancora aggiunta. Ognuno riceve un’email con un link per entrare.",
-            "In **Crea il repertorio**, tocca i brani sotto **Brani popolari**, tocca **+ Aggiungi** per scriverne di tuoi (titolo, artista, tonalità, BPM e durata), oppure **Importa** per caricare un file CSV o TXT, incollare una lista o portare brani da iReal Pro. Tocca **Continua** oppure **Salta per ora**.",
+            "In **Crea il repertorio**, tocca i brani sotto **Brani popolari**, tocca **+ Aggiungi** per scriverne di tuoi (titolo, artista, tonalità, BPM e durata), oppure **Importa** per caricare un file CSV o TXT, incollare una lista o portare brani da iReal Pro. Tocca **Continua** oppure **Salta per ora**. Se arrivi dal crea scalette di bandwith.fun, i suoi brani ci sono già, e la band finita ha quella scaletta.",
             "In **Pronti a suonare.**, controlla quanti membri e brani hai. Se sei l’unico membro, il pulsante principale è **Invita i tuoi compagni di band**: scrivi un’email e tocca **Invia invito**, poi **Condividi link** per mandare l’invito anche in chat. Tocca **Vai alla Home** quando hai finito. Finché non entrano, le persone invitate risultano tra gli Invitati in **Membri della band**.",
           ],
         },
@@ -291,13 +292,12 @@ const basics: AreaText = {
           type: "list",
           title: "In questa versione",
           items: [
-            "**Cose da fare, più semplici**: Ogni gig e ogni prova dice cosa c’è da fare, chi lo fa ed entro quando. Le tue le trovi in Home (vedi [[event-tasks]]).",
-            "**Attrezzatura, tutta in una volta**: Incolla o scrivi la tua lista: ogni riga diventa un elemento. Con un kit sul gig, spunta ciò che è caricato (vedi [[add-gear]]).",
-            "**Un contratto in pochi tocchi**: Per gli admin: scegli il gig e il contratto è già compilato, dal preventivo accettato, se c’è. Leggilo, poi invialo (vedi [[create-a-contract]]).",
-            "**Solo quello che serve al gig**: Per gli admin: questo gig va senza rider o contratto? Salta quella voce nella pagina del gig e nessuno la chiede più. Puoi rimetterla quando vuoi (vedi [[show-readiness]]).",
-            "**Testi che seguono il brano**: Per gli admin: un file .lrc porta il testo con i suoi tempi, e due voci possono accendersi insieme (vedi [[import-chords-and-lyrics]]).",
-            "**Pausa, e riprendi da lì**: Quando ti eserciti e alle prove, Pausa tiene il segno. Riprendi riparte da lì (vedi [[read-a-song]]).",
-            "**La prossima data, accanto alla Home**: Su computer, tablet in orizzontale o telefono a doppio schermo aperto, la parte destra della Home mostra la prossima data in dettaglio e cosa è cambiato (vedi [[home-screen]]).",
+            // Digital scores: listed while the docs switch is on.
+            ...(DOCS_SWITCHES.scores ? ["**Spartiti, una parte per ognuno**: Gli admin aggiungono uno spartito MusicXML a un brano e ognuno riceve la sua parte. In Live, quando lo spartito segue il brano, la battuta che si sta suonando si illumina (vedi [[read-a-digital-score]])."] : []),
+            "**La tua band, anche senza rete**: Gig, brani e scalette si aprono, e anche le pagine che hai già visto, come formazione, rider e chat. Nelle app per telefono e tablet, Live ha i brani anche di un gig che non hai mai aperto (vedi [[offline-mode]]).",
+            "**Le modifiche aspettano la rete**: Voti sulle date, nuove spese, file in chat, modifiche al palco e annullamento di un gig restano sul dispositivo e partono quando torni online. Se qualcosa non si può salvare, decidi tu (vedi [[changes-without-signal]]).",
+            "**Prepara i prossimi 7 giorni**: Offline e live mostra quali gig e prove sono pronti anche senza rete, e da lì scarichi quello che manca (vedi [[offline-and-live-settings]]).",
+            "**Porta la tua scaletta dal nostro sito**: Ne hai fatta una con il crea scalette gratuito di bandwith.fun? Lì tocca Portala in BandWith: brani e scaletta possono entrare subito nella tua band (vedi [[build-a-setlist]]).",
           ],
         },
         { type: "note", tone: "tip", text: "I nuovi account ricevono invece il tour guidato: per loro è tutto nuovo." },
@@ -763,21 +763,26 @@ const basics: AreaText = {
       keywords: ["offline", "senza connessione", "sincronizzazione", "modalità aereo", "cache", "senza rete"],
       related: ["drafts", "sign-in", "sign-out", "live-mode-offline", "changes-without-signal"],
       body: [
-        { type: "p", text: "Band, gig e scalette restano disponibili senza connessione: l’app mostra l’ultima versione caricata su questo dispositivo. Una striscia sotto la barra di stato dice **Sei offline · dati in cache**. Quando l’app ha caricato almeno una volta con la connessione, dice invece quando: **Offline · aggiornato 19:05** (oppure **ieri 19:05**, o la data). Quando torna il segnale, tutto si aggiorna da solo." },
-        { type: "p", text: "Creare o modificare un gig o una prova funziona anche offline. L’app dice **Salvato offline · Si sincronizza appena connesso** e la striscia conta le modifiche in attesa: **Sei offline · 2 modifiche in attesa di segnale**. Un messaggio di chat scritto offline aspetta nella sua chat come **In attesa di connessione** e parte da solo quando torna il segnale." },
-        { type: "p", text: "Anche brani e scalette funzionano offline: un brano nuovo, una scaletta nuova o una scaletta modificata resta su questo dispositivo come **In attesa di invio** e parte da solo quando torna il segnale. In Home, Calendario, Statistiche, Flusso di cassa e File della band, una schermata che non si può aggiornare mostra la copia tenuta qui e dice di quando è, con **Riprova**." },
-        { type: "p", text: "Quando la connessione torna, le modifiche vengono inviate da sole. La striscia mostra **Di nuovo online · invio di 2 modifiche** con un pulsante **Invia ora**, poi **Di nuovo online · tutto aggiornato**. Per Live, vedi [[live-mode-offline]]." },
-        {
-          type: "list",
-          title: "Serve la connessione per",
-          items: [
-            "Salvare un preventivo: offline non si salva nulla e l’app ti dice di riprovare quando torni online.",
-            "Eliminare un gig o una prova, e aggiungere un file a un brano.",
-            "Entrare in una band o rifiutare il suo invito.",
-            "Accedere per la prima volta su un dispositivo.",
-          ],
-        },
-        { type: "note", tone: "tip", text: "Uscendo dall’account, prima vengono inviate le modifiche in attesa, e possono servire alcuni secondi. Se vuoi essere sicuro, esci solo quando la striscia dice tutto aggiornato." },
+        { type: "p", text: "Band, gig, brani e scalette restano disponibili senza connessione: l’app mostra ciò che ha caricato l’ultima volta su questo dispositivo. Una striscia sotto la barra di stato dice **Sei offline · dati salvati in locale**. Dopo che l’app ha caricato con la connessione, dice invece quando: **Offline · aggiornato 19:05** (o **ieri 19:05**, o la data). Su una rete senza Internet dice **Senza Internet · aggiornato 19:05**. Quando torna il segnale, tutto si aggiorna da solo." },
+        { type: "p", text: "Le pagine che hai già aperto si possono rileggere: formazione, rider, stage plot, cose da fare, prove e spese di un gig, gli ultimi messaggi di una chat, le notifiche, i membri della band, i sostituti, l’attrezzatura, le liste di cose da fare, i contratti e i sondaggi delle prove, e per i sostituti le loro date. Una pagina salvata dice a quando risale, per esempio **Copia salvata: 19:05**. Una pagina che non apri da 60 giorni non viene conservata. Nelle app per telefono e tablet brani e scalette restano anche se non li hai mai aperti; sul web apri il Repertorio una volta con la connessione. Anche Home, Calendario, flusso di cassa ed elenco dei file della band mostrano l’ultima copia; per aprire un file della band serve la connessione." },
+        { type: "list", title: "Aspetta sul dispositivo, poi parte", items: [
+            "Un nuovo gig o una nuova prova, e le loro modifiche. L’app dice **Salvato offline · Si sincronizza appena connesso**.",
+            "Le tue risposte agli inviti e i tuoi voti sulle date di prova.",
+            "Messaggi, foto e file in chat: un messaggio dice **In attesa di connessione**.",
+            "Brani e scalette nuovi, le loro modifiche, e le modifiche alla scaletta fatte dalla pagina di un gig.",
+            "Per gli admin: una nuova spesa di un gig, l’annullamento o l’eliminazione di un gig (con **Annulla**), e le modifiche a stage plot e canali.",
+          ] },
+        { type: "p", text: "La striscia conta ciò che è in attesa, per esempio **Sei offline · 2 modifiche in attesa di segnale**: toccala per vedere l’elenco. Quando torna la connessione parte tutto, e la striscia dice **Di nuovo online · invio di 2 modifiche**, poi **Di nuovo online · tutto aggiornato**. Se sei online e dopo mezzo minuto qualcosa non è ancora partito, dice **Non ancora inviato: 1 modifica**, con **Invia ora**." },
+        { type: "p", text: "Niente viene scartato senza dirtelo. Se il server rifiuta una modifica, o intanto qualcun altro ha cambiato la stessa cosa, vedi **Non salvato** e decidi tu: per esempio **Elimina comunque** o **Annulla comunque** per un gig che qualcun altro ha cambiato, **Usa il mio** o **Tieni il loro** per una spesa corretta da due admin. Le trovi anche in **Impostazioni e account** › **Offline e live**." },
+        { type: "list", title: "Serve la connessione per", items: [
+            "Salvare un preventivo (offline resta sul dispositivo come bozza) e inviare preventivi, contratti e richieste di saldo.",
+            "Pagamenti: segnare un compenso pagato o ricevuto. Modificare o togliere una spesa già salvata, e aggiungerne una a un gig creato offline.",
+            "Invitare persone, creare un sondaggio o un ingaggio ricorrente, fissare la data di una prova, segnarti occupato.",
+            "Aggiungere un brano nel mezzo di un concerto, spuntare una cosa da fare dalla scheda della prova, eliminare una sola data di una prova che si ripete.",
+            "Aggiungere un file a un brano.",
+            "Creare un account o una band, accettare o rifiutare un invito, accedere per la prima volta su un dispositivo.",
+          ] },
+        { type: "note", tone: "tip", text: "Quando esci dall’account, prima partono le modifiche in attesa: può volerci qualche secondo. Se vuoi essere sicuro, esci solo quando la striscia dice che è tutto aggiornato. Per Live, vedi [[live-mode-offline]]." },
       ],
     },
 
@@ -814,12 +819,12 @@ const basics: AreaText = {
       keywords: ["impostazioni", "preferenze", "opzioni", "impostazioni dell’app"],
       related: ["calendar-sync", "offline-and-live-settings", "notification-settings", "appearance-and-units", "change-language", "privacy-and-account-settings", "help-and-about", "duo-laptop-pose"],
       body: [
-        { type: "p", text: "Apri il menu (l’ultima scheda), poi tocca **Impostazioni e account**. **Impostazioni** elenca le sezioni in gruppi: **Il tuo account**, **Questo telefono** e **La tua band** (il piano)." },
+        { type: "p", text: "Apri il menu (l’ultima scheda), poi tocca **Impostazioni e account**. **Impostazioni** elenca le sezioni in gruppi: **Il tuo account**, **Questo dispositivo** e **La tua band** (il piano)." },
         {
           type: "table",
           head: ["Sezione", "Cosa contiene", "Vale per"],
           rows: [
-            ["**Il piano della tua band**", "Quando sei in una band, sotto **La tua band**: per gli admin una scheda sopra le sezioni che apre **Piano**; per i membri una riga dopo **Questo telefono** con il piano della band", "La band"],
+            ["**Il piano della tua band**", "Quando sei in una band, sotto **La tua band**: per gli admin una scheda sopra le sezioni che apre **Piano**; per i membri una riga dopo **Questo dispositivo** con il piano della band", "La band"],
             ["**Notifiche**", "**Notifiche push**, **Notifiche email**, **Novità del prodotto**", "Il tuo account (tutti i dispositivi)"],
             ["**Sincronizza calendario**", "Un link privato ai tuoi eventi per **Calendario Apple**, **Google Calendar** o Outlook ([[calendar-sync]])", "Il tuo account (tutti i dispositivi)"],
             ["**Offline e live**", "**Download automatico**, **Solo con Wi-Fi**, **Spazio occupato** per le scalette salvate per quando non c’è campo ([[offline-and-live-settings]])", "Dipende: **Download automatico** segue il tuo account, il resto vale per questo dispositivo"],
@@ -1060,7 +1065,7 @@ const basics: AreaText = {
             "Scorri fino in fondo e tocca **Esci**.",
           ],
         },
-        { type: "p", text: "Le modifiche non ancora inviate non vanno perse quando esci. Se ce ne sono ancora in attesa, l’app chiede prima: **Invia ora** le invia, **Esci comunque** le tiene su questo dispositivo per il tuo account, e vengono inviate quando accedi di nuovo. I dati in cache di questo account vengono rimossi dal dispositivo, così la persona successiva non può vederli. Se qualcosa non va, l’app dice **Non è stato possibile uscire. Riprova.**" },
+        { type: "p", text: "Le modifiche non ancora inviate non vanno perse quando esci. Se ce ne sono ancora in attesa, l’app chiede prima: **Invia ora** le invia, **Esci comunque** le tiene su questo dispositivo per il tuo account, e vengono inviate quando accedi di nuovo. Uscendo si tolgono dal dispositivo anche le scalette della band con i loro file, le registrazioni e tutto quello che era conservato per quando manca il segnale, così la persona successiva non li vede. Se l’app viene chiusa a metà, finisce alla prossima apertura. Succede lo stesso quando è il server a chiudere la sessione, per esempio per un account chiuso. Se qualcosa non va, l’app dice **Non è stato possibile uscire. Riprova.**" },
         { type: "p", text: "Con l’accesso rapido attivo per questo account, la prossima volta Face ID ti fa entrare comunque." },
         { type: "note", tone: "tip", text: "Niente internet? L’app chiede prima: per rientrare serve internet, e uscendo band, gig e brani spariscono dal dispositivo. **Resta collegato** tiene tutto; **Esci comunque** procede." },
       ],
@@ -1407,7 +1412,7 @@ const basics: AreaText = {
     { q: "Ho aperto l’invito ma dice che è per un altro indirizzo.", a: "Hai fatto l’accesso con un altro account. Tocca **Esci**, poi riapri l’invito e accedi o registrati con l’indirizzo a cui è stato inviato. Vedi [[accept-a-band-invite]]." },
     { q: "Come passo da una band all’altra?", a: "Nella Home, tocca **Cambia band** sotto il nome della band e scegli la band. I membri che sono in una sola band non hanno il pulsante. Vedi [[several-bands]]." },
     { q: "Posso eliminare il mio account se gestisco una band?", a: "Sì. Se sei l’unico admin di una band con altri membri, prima passa la band a uno di loro: l’app te lo propone prima dell’eliminazione. Vedi [[delete-your-account]].", roles: ["admin"] },
-    { q: "BandWith funziona senza connessione?", a: "Sì. Band, gig e scalette restano disponibili, e i gig e le prove che aggiungi o cambi, i brani nuovi e le scalette che aggiungi o cambi offline vengono inviati quando torna la connessione. Vedi [[offline-mode]]." },
+    { q: "BandWith funziona senza connessione?", a: "Sì. Band, gig, brani e scalette restano disponibili, le pagine già aperte si possono rileggere, e molto di ciò che fai aspetta sul dispositivo e parte quando torna la connessione. Pagamenti, invii ai clienti, inviti e nuovi account richiedono la connessione. Vedi [[offline-mode]]." },
   ],
 
   glossary: [

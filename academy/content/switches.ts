@@ -13,6 +13,9 @@ import DOCS_SWITCHES from './switches.json';
  *            academy/content/i18n/<lang>/liveV2.ts, docs/handbook/<lang>/ch-live-v2.html
  *   plans    the paid plans (on at their launch, plan §0.7): academy/content/plans.ts,
  *            academy/content/i18n/<lang>/plans.ts, docs/handbook/<lang>/ch-plans.html
+ *   scores   digital scores (band flag digital_scores, on when it is on for everyone):
+ *            academy/content/scores.ts, academy/content/i18n/<lang>/scores.ts,
+ *            docs/handbook/<lang>/ch-scores.html, and the line in the "whats-new" article
  */
 export type DocsSwitch = keyof typeof DOCS_SWITCHES;
 export type DocsSwitches = Record<DocsSwitch, boolean>;

@@ -232,6 +232,7 @@ import {
 import { GuidedTour } from "@/app/components/onboarding/GuidedTour";
 import { resumeTour, tourAutoStart, tourRoleFor, type TourActionKind, type TourRole } from "@/lib/guidedTour";
 import { START_TOUR_EVENT, type StartTourDetail } from "@/lib/tourRole";
+import { useBandFlag } from "@/lib/flags";
 import { CURRENT as WHATS_NEW, itemsFor as whatsNewItems, markCardsSeen, shouldShowCards, demoPreview as demoWhatsNew } from "@/lib/whatsNew";
 import { WhatsNewCards } from "@/app/components/onboarding/WhatsNewCards";
 import { useLiveV2 } from "@/lib/liveV2";
@@ -315,6 +316,7 @@ import { findPack } from "@/lib/livePackStore";
 import { isFlagOn, startAppFlags } from "@/lib/appFlags";
 import { useLiveOutboxFlush } from "@/app/hooks/useLiveOutbox";
 import { useLayerOpen } from "@/app/hooks/useLayerOpen";
+import { useSiteSetlistFirst } from "@/app/hooks/useWaitingSiteSetlist";
 import { useChatOutboxFlush } from "@/app/hooks/useChatOutbox";
 import { chatEventLook } from "@/lib/chatEventLook";
 import { parseLocalDate } from "@/lib/dates";
@@ -1065,7 +1067,9 @@ export default function AuthenticatedApp() {
     if (user?.id) markFinanceSeen(user.id, ids);
     setFinanceSeenTick((n) => n + 1);
   }, [user?.id]);
-  const anyLayer = useLayerOpen(!!urgentNotification || financePending.length > 0 || analyticsAsk.due);
+  // A setlist brought from the website opens its own sheet (App.tsx): What's new comes after it.
+  const siteSetlistFirst = useSiteSetlistFirst(user?.id);
+  const anyLayer = useLayerOpen(!!urgentNotification || financePending.length > 0 || analyticsAsk.due || siteSetlistFirst.seen);
   // A page just opened from a notification counts as one: nothing comes up by itself over what was tapped.
   const { inFront: noticeInFront, mark: markNoticeInFront, clear: clearNoticeInFront } = useNoticeInFront(nav);
   const layerOpen = anyLayer || noticeInFront;
@@ -2612,16 +2616,17 @@ export default function AuthenticatedApp() {
     financePending.length > 0 && !urgentNotification && !rsvpNotification && !pollNotification && !showAdminTour && !whatsNewOpen && !layerOpen && !typing;
   // Cards of flagged features (the new Live) only where the band has the flag.
   const whatsNewLiveV2 = useLiveV2(realBand?.id);
+  const whatsNewScores = useBandFlag(realBand?.id, 'digital_scores');
   const whatsNewCtx = useMemo(
-    () => ({ hasBand: !!realBand?.id, flags: { live_v2: whatsNewLiveV2 }, ...demoWhatsNew(isDemoMode) }),
-    [realBand?.id, whatsNewLiveV2],
+    () => ({ hasBand: !!realBand?.id, flags: { live_v2: whatsNewLiveV2, digital_scores: whatsNewScores }, ...demoWhatsNew(isDemoMode) }),
+    [realBand?.id, whatsNewLiveV2, whatsNewScores],
   );
   useEffect(() => {
-    if (whatsNewOpen || showAdminTour || layerOpen || showFinanceAttention || !tourReady) return;
+    if (whatsNewOpen || showAdminTour || layerOpen || siteSetlistFirst.waits || showFinanceAttention || !tourReady) return;
     if (shouldShowCards({ userId: user?.id, createdAt: user?.created_at, ...whatsNewCtx, tourRunning: showAdminTour, demo: isDemoMode })) {
       setWhatsNewOpen(true);
     }
-  }, [whatsNewOpen, showAdminTour, layerOpen, showFinanceAttention, tourReady, user?.id, user?.created_at, whatsNewCtx]);
+  }, [whatsNewOpen, showAdminTour, layerOpen, siteSetlistFirst.waits, showFinanceAttention, tourReady, user?.id, user?.created_at, whatsNewCtx]);
   const closeWhatsNew = useCallback(() => {
     if (user?.id) markCardsSeen(user.id);
     setWhatsNewOpen(false);
@@ -4634,7 +4639,7 @@ export default function AuthenticatedApp() {
         haptic.confirm();
         showGigAs(eventId, true);
         setSaveToast({
-          message: t('Cancelled on this device. The lineup is told when you’re back online.'),
+          message: t('Canceled on this device. The lineup is told when you’re back online.'),
           type: 'info',
           duration: 8000,
           action: { label: t('Undo'), onClick: () => handleGigRestore(eventId, ctx) },

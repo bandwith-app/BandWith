@@ -1,3 +1,4 @@
+import { changeCopy } from '@/lib/offline/keptCopy';
 import { splitPlace } from '@/lib/contractPlace';
 import { supabase } from '../supabase';
 import { attachEventPrivate } from './eventPrivate';
@@ -135,6 +136,10 @@ export async function listContracts(bandId: string): Promise<Result<Contract[]>>
   return { data: (data || []) as Contract[], error: null };
 }
 
+/** Written from anywhere, the gig's page too: the documents kept on this device have it as it is stored now. */
+const keepWritten = (row: Contract): void =>
+  void changeCopy<Contract[]>('contracts', row.band_id, (list) => (list.some((c) => c.id === row.id) ? list.map((c) => (c.id === row.id ? row : c)) : [row, ...list]));
+
 /**
  * `id`: made on the device for this new document. A second try after a lost answer finds the first one instead of
  * making another: the same words, and it is that document; other words, and they are saved on it while nobody has
@@ -176,6 +181,7 @@ export async function createContract(input: NewContractInput & { id?: string }):
   }
   if (error) return { data: null, error: asError(error, t('Could not create the document.')) };
   if (!data) return { data: null, error: new RefusedError(noRowsMessage()) };
+  keepWritten(data as Contract);
   return { data: data as Contract, error: null };
 }
 
@@ -240,7 +246,10 @@ export async function updateContract(
     const { data, error } = await supabase.from('contracts').update(patch).eq('id', id).eq('updated_at', from.updated_at).select();
     if (error) return { data: null, error: asError(error, t('Could not update the document.')) };
     const written = Array.isArray(data) ? data[0] : data;
-    if (written) return { data: written as Contract, error: null, over: from };
+    if (written) {
+      keepWritten(written as Contract);
+      return { data: written as Contract, error: null, over: from };
+    }
     const { data: now, error: nowError } = await supabase.from('contracts').select('*').eq('id', id).maybeSingle();
     if (nowError) return { data: null, error: asError(nowError, t('Could not update the document.')) };
     const fresh = now as Contract | null;
@@ -254,6 +263,7 @@ export async function updateContract(
   if (error) return { data: null, error: asError(error, t('Could not update the document.')) };
   const row = Array.isArray(data) ? data[0] : data;
   if (!row) return { data: null, error: new RefusedError(noRowsMessage()) };
+  keepWritten(row as Contract);
   return { data: row as Contract, error: null };
 }
 

@@ -539,7 +539,7 @@ const together: AreaText = {
         {
           type: "note",
           tone: "tip",
-          text: "I voti si aggiornano in tempo reale per tutti. Senza connessione il voto non viene salvato e vedi “Impossibile registrare il voto. Riprova.”",
+          text: "I voti si aggiornano in tempo reale per tutti. Senza segnale il voto resta sul dispositivo (**Salvato su questo dispositivo, viene inviato quando torni online.**) e parte quando torna la connessione. Se intanto la votazione si è chiusa, non conta e l’app te lo dice.",
         },
         { type: "shot", id: "shot-poll-card", caption: "Un sondaggio attivo con i tasti delle date e i dettagli." },
         {
@@ -793,7 +793,7 @@ const together: AreaText = {
             "La chat carica gli ultimi 50 messaggi. Scorri verso l’alto e tocca **Carica messaggi precedenti** per vederne altri.",
             "Per ora niente reazioni o modifiche. Per eliminare un tuo messaggio per tutti, tienilo premuto (con il mouse, passaci sopra e fai clic sul pulsante …), tocca **Elimina per tutti** e conferma. Tutti vedranno al suo posto **Messaggio eliminato**.",
             "Per segnalarci un messaggio o un file di un’altra persona, tienilo premuto (con il mouse, clic destro) e tocca **Segnala**: nessuno nella band sa chi ha segnalato. Per non ricevere più i messaggi di una persona, apri la sua scheda in **Membri** e tocca **Blocca**. Per annullare: Impostazioni › **Privacy e account** › **Persone bloccate**.",
-            "Senza connessione, il messaggio resta nella chat con la scritta **In attesa di connessione** e viene inviato da solo quando torni online, anche se chiudi la chat. Un messaggio che non è stato possibile inviare dice **Non inviato**: tocca **Riprova** o **Elimina**.",
+            "Senza connessione, messaggi, foto e file restano nella chat con la scritta **In attesa di connessione** e partono da soli quando torni online, anche se chiudi la chat o l’app. Ciò che non è stato possibile inviare dice **Non inviato**: tocca **Riprova** o **Elimina**. Gli ultimi messaggi di una chat che hai aperto si possono rileggere senza segnale.",
             "La persona che menzioni riceve una notifica “{name} ti ha menzionato”.",
           ],
         },

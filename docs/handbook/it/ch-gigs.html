@@ -284,7 +284,7 @@
   </ul>
   <aside class="note warning">L'eliminazione è definitiva. Per disdire un gig tenendo soldi e note, usa <b class="ui">Cancel gig</b>.</aside>
   <aside class="note tip">Se il gig torna in trattativa, <b class="ui">Revert to quote</b> in <b class="ui">Options</b> lo toglie dai calendari dei musicisti ma ne conserva le risposte (<a data-ref="create-a-quote">preventivi</a>).</aside>
-  <p>Senza connessione l'eliminazione fallisce con <b class="ui">No connection. Try again when you are online.</b> e il gig resta aperto.</p>
+  <p>Senza segnale <b class="ui">Cancel gig</b> e l'eliminazione di un gig funzionano lo stesso: l'app lo mostra subito, con <b class="ui">Undo</b>, e lo invia al ritorno online. Un gig annullato riporta <b class="ui">Canceled on this device. The lineup is told when you’re back online.</b> Se intanto qualcun altro ha cambiato il gig (per esempio lo ha spostato), non viene eseguito: si sceglie cosa fare. Per eliminare una data che è ancora un preventivo, o una sola data di una prova che si ripete, serve la connessione.</p>
 
   <h3 id="art-share-a-gig" data-roles="admin,member">Condividere un gig sui social</h3>
   <p>Un gig confermato e ancora da suonare esce come card: un’immagine con la data, il titolo, il luogo e il nome della band. Prove, preventivi, bozze, date opzionate e gig personali non si condividono.</p>
@@ -381,7 +381,7 @@
     <div data-role="admin">Modifica qui: riordina, <b class="ui">Add songs</b> in un set, <b class="ui">New set</b>, oppure <b class="ui">Start from a saved setlist</b> (anche su un gig passato, nel foglio). Se la scaletta è salvata ma il gig non può ancora mostrarla, l'editor dice <b class="ui">Saved, but not linked to the gig yet</b> con <b class="ui">Try again</b>, che collega quella stessa scaletta.</div>
     <div data-role="member">Sola lettura. Senza scaletta: <b class="ui">The band admin has not attached a setlist yet.</b></div>
   </div>
-  <aside class="note tip">La scaletta resta sul telefono: in un locale senza segnale Live ha i brani. Se non è mai stata caricata, la sezione lo dice.</aside>
+  <aside class="note tip">In un locale senza segnale Live ha comunque i brani. Le app per telefono e tablet conservano brani e scalette della band, quindi vale anche per un gig mai aperto; sul web vale per ciò che si è aperto online. Senza segnale, le modifiche alla scaletta fatte da questa pagina aspettano sul dispositivo e partono dopo.</aside>
   <p>Scalette da zero, set e scalette salvate: <a data-ref="build-a-setlist">costruire una scaletta</a>.</p>
 
   <h3 id="art-rider-and-stage" data-roles="admin,member">Rider e stage plot</h3>
@@ -409,6 +409,7 @@
     <div data-role="member">Tutto in sola lettura, più <b class="ui">Share rider PDF</b>. Se nulla è pronto: <b class="ui">The band hasn't set up the stage for this gig yet.</b></div>
   </div>
   <div class="devnote" data-devices="tablet">Rider &amp; stage è una scheda del gig impaginata a bacheca; nel composer si prepara prima di creare il gig.</div>
+  <aside class="note tip">Senza segnale, rider e stage plot già aperti si leggono ancora, e gli admin possono modificarli: <b class="ui">Saved on this device, sent when you’re back online.</b> Se intanto un altro admin ha cambiato lo stesso palco, si apre e si sceglie cosa tenere. Il rider si condivide quando le modifiche sono partite.</aside>
 
   <h3 id="art-input-list-for-the-engineer" data-roles="admin,member">Input list per il fonico</h3>
   <p>Oltre a sorgente, microfono o DI e chi suona, ogni canale dice quale asta serve, se serve l'alimentazione phantom a 48V e cosa deve sapere il fonico.</p>
@@ -619,6 +620,7 @@
     <li>La × accanto a una spesa la elimina dopo <b class="ui">Delete this expense?</b>.</li>
   </ul>
   <aside class="note tip">Per una band negli Stati Uniti la tariffa per miglio parte dalla tariffa IRS per le attività alla data del gig: un aiuto, non una consulenza fiscale. Altrove parte vuota.</aside>
+  <aside class="note tip">Senza segnale <b class="ui">Add expense</b> funziona lo stesso: l'app indica <b class="ui">Saved on this device, sent when you’re back online.</b> Per modificare o togliere una spesa già salvata serve la connessione.</aside>
   <aside class="note privacy">Le spese sono per gli admin, come il compenso e la cassa della band; i membri vedono solo il proprio compenso.</aside>
   <figure class="shot" data-shot="gig-expense-mileage" data-device="phone"><figcaption>Aggiungere i chilometri: 120 miglia alla tariffa IRS, con l'importo sul pulsante.</figcaption></figure>
 
@@ -814,11 +816,11 @@
   <ul>
     <li>Se qualcuno cambia formazione, cose da fare o scaletta, il gig aperto ricarica subito quella parte; se qualcuno salva il gig, quello aperto prende i nuovi valori, conservando le modifiche alla scaletta non ancora salvate dall'utente.</li>
     <li>I pagamenti segnati come effettuati aggiornano subito la Home.</li>
-    <li>Un gig creato o modificato offline è salvato sul dispositivo con <b class="ui">Saved offline • Will sync when connected</b>; la scheda mostra <b class="ui">Sync</b> finché gig, scaletta, cose da fare, formazione e rider non raggiungono il server.</li>
+    <li>Un gig o una prova creati o modificati offline vengono salvati sul dispositivo con <b class="ui">Saved offline · Will sync when connected</b>; la scheda mostra <b class="ui">Sync</b> finché non arriva al server, con scaletta, cose da fare, formazione e rider.</li>
     <li>Le bozze stanno sul dispositivo e funzionano offline.</li>
-    <li>La scaletta di un gig già aperto resta sul telefono: Live funziona anche senza segnale.</li>
-    <li>Se nel frattempo qualcun altro ha cambiato compensi, scaletta o lo stesso campo del gig, la modifica fatta offline non viene salvata sopra la sua. La si ritrova in <b class="ui">Settings &amp; account</b> › <b class="ui">Offline &amp; live</b>, dove <b class="ui">Use mine</b> salva comunque la propria versione di un campo.</li>
-    <li>L'eliminazione di un gig richiede la connessione.</li>
+    <li>In un locale senza segnale Live ha i brani: nelle app per telefono e tablet anche per un gig mai aperto. Formazione, rider, stage plot e cose da fare già aperti si possono rileggere.</li>
+    <li>Anche le modifiche alla scaletta fatte dalla pagina del gig, quelle allo stage plot, una nuova spesa, <b class="ui">Cancel gig</b> e l'eliminazione di un gig aspettano sul dispositivo e partono una volta sola al ritorno del segnale.</li>
+    <li>Se intanto qualcun altro ha cambiato compensi, scaletta, palco o lo stesso campo del gig, o ha modificato un gig eliminato o annullato offline, la modifica non viene salvata sopra la sua. La si ritrova in <b class="ui">Settings &amp; account</b> › <b class="ui">Offline &amp; live</b>, dove si decide.</li>
   </ul>
 
   <h3 id="art-calendar-on-tablet-and-duo" data-roles="admin,member">Il calendario su iPad e dual screen</h3>

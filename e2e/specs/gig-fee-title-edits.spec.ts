@@ -179,8 +179,8 @@ test('71: Edit fee brought to $0 saves $0', async ({ app }) => {
 });
 
 test('73: a gig with no start time: a title edit changes the title only; 8 PM can be saved @smoke', async ({ app }) => {
-  // Two edits one after the other: every step works in the laptop pose, but on CI they need just over 60 s.
-  test.slow(test.info().project.name === 'duo-laptop', 'two edits, about a second a step');
+  // Two edits one after the other: every step works on the open Duo, but on a slow CI machine they need just over 60 s.
+  test.slow(['duo-laptop', 'duo-open'].includes(test.info().project.name), 'two edits, about a second a step');
   await app.editDb((db) => {
     const e = db.events.find((x) => x.id === TECH)!;
     e.start_time = null;

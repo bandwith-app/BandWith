@@ -42,13 +42,13 @@ describe('docs switch live-v2', () => {
   });
 
   it('off: the guide leaves the new Live out', () => {
-    const off = applySwitches(ALL_AREAS, SWITCHED, { ...DOCS_SWITCHES, 'live-v2': false, plans: false });
+    const off = applySwitches(ALL_AREAS, SWITCHED, { ...DOCS_SWITCHES, 'live-v2': false, plans: false, scores: false });
     expect(ids(off).filter((id) => LIVE_IDS.includes(id))).toEqual([]);
     expect(ids(off)).toEqual(ids(ALL_AREAS));
   });
 
   it('on: the guide has every article of the new Live, after the music articles', () => {
-    const on = applySwitches(ALL_AREAS, SWITCHED, { ...DOCS_SWITCHES, 'live-v2': true, plans: false });
+    const on = applySwitches(ALL_AREAS, SWITCHED, { ...DOCS_SWITCHES, 'live-v2': true, plans: false, scores: false });
     const music = on.find((m) => m.area.id === 'music')!;
     expect(music.articles.slice(-LIVE_IDS.length).map((a) => a.id)).toEqual(LIVE_IDS);
     expect(ids(on)).toHaveLength(ids(ALL_AREAS).length + LIVE_IDS.length);

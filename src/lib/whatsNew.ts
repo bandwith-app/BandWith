@@ -17,6 +17,7 @@
  */
 
 import type { FlagKey } from './flags';
+import DOCS_SWITCHES from '../../academy/content/switches.json';
 
 /** Places that can carry a "New" badge (each badge names one). */
 export type NewPlace = 'to-practise' | 'add-song' | 'tour';
@@ -121,8 +122,51 @@ export const MAX_LINES = 6;
  */
 export const RELEASES: WhatsNewRelease[] = [
   {
-    id: '2026-12-todos-gear',
+    id: '2026-12-offline',
     shippedAt: null,
+    items: [
+      {
+        // Only where the band has digital scores. Turn the Academy's switch `scores` on with the flag.
+        id: 'digital-scores',
+        title: 'Sheet music, a part for every player',
+        body: 'Admins add a MusicXML score to a song and each player gets their own part. In Live, when the score follows the song, the bar being played lights up.',
+        article: DOCS_SWITCHES.scores ? 'read-a-digital-score' : 'whats-new',
+        flag: 'digital_scores',
+        bandOnly: true,
+      },
+      {
+        id: 'no-signal-everywhere',
+        title: 'Your band, with no signal',
+        body: 'Gigs, songs and setlists open, and so do pages you’ve already seen, like the lineup, the rider and the chat. In the phone and tablet apps, Live has the songs even for a gig you never opened.',
+        article: 'offline-mode',
+        bandOnly: true,
+      },
+      {
+        id: 'sent-later',
+        title: 'Changes wait for the signal',
+        body: 'Date votes, new expenses, chat files, stage changes and canceling a gig stay on your device and are sent when you’re back online. If one can’t be saved, you decide what happens.',
+        article: 'changes-without-signal',
+        bandOnly: true,
+      },
+      {
+        id: 'next-7-days',
+        title: 'Get your next 7 days ready',
+        body: 'Offline & live shows which gigs and rehearsals are ready with no signal, and lets you download what’s missing.',
+        article: 'offline-and-live-settings',
+        bandOnly: true,
+      },
+      {
+        id: 'site-setlist',
+        title: 'Bring your setlist from our website',
+        body: 'Made one with the free setlist maker on bandwith.fun? Tap Bring it to BandWith there: its songs and setlist can go straight into your band.',
+        article: 'build-a-setlist',
+        bandOnly: true,
+      },
+    ],
+  },
+  {
+    id: '2026-12-todos-gear',
+    shippedAt: '2026-12-23',
     items: [
       {
         id: 'todos',
@@ -419,7 +463,7 @@ export function demoPreview(demo: boolean | undefined): Pick<WhatsNewContext, 's
   if (!demo || read(DEMO_ON_KEY) !== 'all') return null;
   return {
     shipped: Object.fromEntries(Object.keys(SHIPPED).map((k) => [k, true])) as Record<WhatsNewFeature, boolean>,
-    flags: { live_v2: true },
+    flags: { live_v2: true, digital_scores: true },
   };
 }
 

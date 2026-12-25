@@ -36,6 +36,7 @@ vi.mock('@/lib/supabase', () => ({
     }),
   },
   getSafeUser: async () => ({ data: { user: { id: 'me' } } }),
+  getSessionOfflineSafe: async () => ({ session: { user: { id: 'me' } } }),
 }));
 
 type Q = typeof import('../syncQueue');
@@ -431,5 +432,39 @@ describe('a gig’s setlist changed on its page', () => {
     mocks.replaceSetlistSongs.mockResolvedValue({ previous: [], rows: [] });
     await q.processSyncQueue();
     expect(mocks.notifySetlistSaved).toHaveBeenCalledWith(expect.objectContaining({ setlistId: 'sl-1', eventId: 'g1' }));
+  });
+});
+
+describe('the repertoire kept on this device (final review of 1.2.0)', () => {
+  const load = async () => {
+    const [kept, account] = [await import('../repertoire'), await import('../../deviceAccount')];
+    account.setDeviceAccount(USER);
+    await kept.keepRepertoire(USER, 'band-1', {
+      savedAt: 1,
+      songs: [{ id: 's1', title: 'Valerie' }, { id: 's2', title: 'Superstition' }],
+      setlists: [{ id: 'sl', name: 'Hoboken Set', rows: [{ song_id: 's1', position: 1 }, { song_id: 's2', position: 2 }] }],
+    } as never);
+    return async () => {
+      const now = await kept.readRepertoire(USER, 'band-1');
+      return { songs: now!.songs.map((s) => s.title), order: now!.setlists.map((l) => (l.rows ?? []).map((x) => x.song_id)) };
+    };
+  };
+  const save = () => r.saveSetlistOrQueue({ setlistId: 'sl', bandId: 'band-1', name: 'Rooftop', keepName: true, songs: [{ song_id: 's2', set_number: 1, title: 'Superstition' }, { song_id: 's1', set_number: 1, title: 'Valerie' }], owner: USER });
+
+  it('a setlist and a song that waited are in it as soon as they are sent', async () => {
+    const now = await load();
+    setOnline(false);
+    await save();
+    await r.createSongOrQueue(song('Hoboken Hustle'), { bandId: 'band-1', owner: USER });
+    expect(await now()).toEqual({ songs: ['Valerie', 'Superstition'], order: [['s1', 's2']] });
+    setOnline(true);
+    await q.processSyncQueue();
+    expect(queued()).toEqual([]);
+    expect(await now()).toEqual({ songs: ['Valerie', 'Superstition', 'Hoboken Hustle'], order: [['s2', 's1']] });
+  });
+  it('a setlist saved with a signal from the gig’s page too', async () => {
+    const now = await load();
+    expect((await save()).saved).toBeTruthy();
+    await vi.waitFor(async () => expect((await now()).order).toEqual([['s2', 's1']]));
   });
 });

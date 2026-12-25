@@ -3,12 +3,13 @@
  * gig cancelled or deleted, its stage, votes on rehearsal dates. Sent twice it counts once; changed by
  * someone else meanwhile, nothing is written over it.
  */
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const srv = vi.hoisted(() => ({
   gig: null as Record<string, unknown> | null,
   readError: null as unknown,
   lineup: [] as { user_id: string }[],
+  inBand: true,
   fee: 1200 as number | null,
   poll: { status: 'polling' } as { status: string } | null,
   ledger: new Map<string, Record<string, unknown>>(),
@@ -28,7 +29,7 @@ vi.mock('@/lib/supabase', () => ({
     auth: { onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }), getSession: async () => ({ data: { session: { user: { id: 'u-1' } } } }) },
     rpc: async () => ({ data: [{ event_id: 'g1', private: { fee: srv.fee } }], error: null }),
     from: (table: string) => ({
-      select: () => ({
+      select: () => table === 'band_members' ? { eq: () => ({ eq: () => ({ eq: () => ({ limit: async () => ({ data: srv.inBand ? [{ id: 'm1' }] : [], error: null }) }) }) }) } : ({
         eq: () => table === 'event_members' ? Promise.resolve({ data: srv.lineup, error: null }) : ({ maybeSingle: async () => ({ data: srv.readError ? null : structuredClone(table === 'events' ? srv.gig : srv.poll), error: srv.readError }) }),
       }),
     }),
@@ -81,6 +82,7 @@ import { enqueueMutation, getPendingMutations, setOfflineQueueUser, processSyncQ
 import * as events from '@/lib/services/events';
 import { reportNetworkStatus } from '../networkState';
 import { EMPTY_STAGE } from '@/lib/stagePlot';
+import { __resetDeviceAccount, setDeviceAccount } from '@/lib/deviceAccount';
 
 const GIG = { id: 'g1', status: 'confirmed', title: 'Rooftop, Hoboken', event_date: '2026-12-31', start_time: '20:00', venue_name: 'Pier A', venue_address: null, end_time: null, load_in_time: null, soundcheck_time: null, notes: null };
 const opened = { title: 'Rooftop, Hoboken', event_date: '2026-12-31', start_time: '20:00', venue_name: 'Pier A' };
@@ -94,6 +96,7 @@ beforeEach(() => {
   srv.gig = { ...GIG };
   srv.readError = null;
   srv.lineup = [{ user_id: 'u-1' }];
+  srv.inBand = true;
   srv.fee = 1200;
   srv.full = false;
   srv.poll = { status: 'polling' };
@@ -478,5 +481,31 @@ describe('a send with no answer yet', () => {
   it('taken back: what it was is given', async () => {
     await enqueueMutation('add_expense', { eventId: 'g1', row: { id: 'x9' }, words: '', sent: true }, undefined, { owner: 'u-1' });
     expect(await takeBack('add_expense', { row: { id: 'x9' } } as never)).toMatchObject({ was: 'sent', payload: { row: { id: 'x9' } } });
+  });
+});
+
+describe('the gig can’t be seen any more', () => {
+  const seen = { ...opened, band_id: 'b1' };
+  const send = (type: 'cancel_gig' | 'delete_event', p: object) =>
+    type === 'cancel_gig' ? replayKeptAction('cancel_gig', { eventId: 'g1', ...p }) : replayDelete({ asSeen: true, eventId: 'g1', ...p });
+  beforeEach(() => {
+    setDeviceAccount('u-1');
+    srv.gig = null;
+  });
+  afterEach(() => __resetDeviceAccount());
+  it.each(['cancel_gig', 'delete_event'] as const)('%s: gone from a band I am in is done', async (type) => {
+    expect(await send(type, { opened: seen })).toEqual({ ok: true });
+  });
+  it.each(['cancel_gig', 'delete_event'] as const)('%s: taken out of the band meanwhile, it was not done: refused, never said as sent', async (type) => {
+    srv.inBand = false;
+    await expect(send(type, { opened: seen })).rejects.toMatchObject({ refused: true });
+    // "Cancel anyway" from "Not saved": the same.
+    await expect(send(type, { bandId: 'b1' })).rejects.toMatchObject({ refused: true });
+  });
+  it('the band goes with the gig as it was seen, also when it is asked again', async () => {
+    expect(await openedForOff('g1', seen)).toMatchObject({ band_id: 'b1' });
+    const mutation = { type: 'cancel_gig', payload: { eventId: 'g1', opened: seen } };
+    await sendActionAgain('u-1', { kind: 'action', what: 'cancel', eventId: 'g1', title: 'x', entry: 'e1', mutation } as never);
+    expect((await waitingAction('cancel_gig', { eventId: 'g1' }))?.bandId).toBe('b1');
   });
 });

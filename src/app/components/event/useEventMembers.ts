@@ -11,6 +11,7 @@ import type { PayoutDetails } from '@/lib/payouts';
 import { useT } from '@/lib/i18n';
 import { userMessage } from '@/lib/userError';
 import { keepCopy, readCopy, readUnanswered } from '@/lib/offline/keptCopy';
+import { useCopyAsShown } from '@/lib/offline/useCopyAsShown';
 import { getIsNetworkOnline } from '@/lib/offline/networkState';
 
 interface BandLike {
@@ -82,6 +83,7 @@ export function useEventMembers({
   const [receiptsSupported, setReceiptsSupported] = useState(false);
   const receiptsRef = useRef(false);
   const [markingPaid, setMarkingPaid] = useState(false);
+  const [settingPaid, setSettingPaid] = useState<string | null>(null);
   const [markError, setMarkError] = useState<string | null>(null);
   // Bumped to reload the lineup (someone changed it while it's open).
   const { key: reloadKey, reload, ended } = useReload();
@@ -108,6 +110,12 @@ export function useEventMembers({
   const old = shown.lineupOld || shown.payoutsOld;
   const oldRef = useRef(old);
   oldRef.current = old;
+
+  // Paid, received or closed from here: the copy says it too, once the server has.
+  useCopyAsShown(`lineup:${eventId}`, bandId, members, {
+    fresh: () => !!eventId && shownForRef.current === eventId && !oldRef.current,
+    hold: settingPaid !== null,
+  });
 
   /** Counts the payments and receipts sent from here: a read begun before one of them says how things were. */
   const writes = useRef(0);
@@ -322,7 +330,6 @@ export function useEventMembers({
    * Marking a paid musician again corrects the details. Resolves to whether
    * it was saved.
    */
-  const [settingPaid, setSettingPaid] = useState<string | null>(null);
   const setPaid = useCallback(
     async (userId: string, paid: boolean, details?: PayoutDetails | null): Promise<boolean> => {
       if (!eventId || !paidSupported || settingPaid || oldRef.current) return false;

@@ -437,7 +437,7 @@ const together: AreaText = {
             "En **Respuestas**, quién ha votado qué fecha, en cuanto alguien vota.",
           ],
         },
-        { type: "note", tone: "tip", text: "Los votos se actualizan en directo para todos. Sin conexión el voto no se guarda y ves «No se pudo registrar el voto. Inténtalo de nuevo.»" },
+        { type: "note", tone: "tip", text: "Los votos se actualizan en directo para todos. Sin señal tu voto se queda en el dispositivo (**Guardado en este dispositivo, se envía cuando vuelvas a tener conexión.**) y se envía cuando vuelve la conexión. Si la votación se cerró mientras tanto, no cuenta y la app te lo dice." },
         { type: "shot", id: "shot-poll-card", caption: "Una encuesta activa con sus botones de fecha y sus detalles." },
         {
           type: "devices",
@@ -652,7 +652,7 @@ const together: AreaText = {
             "El chat carga los últimos 50 mensajes. Desplázate hacia arriba y toca **Cargar mensajes anteriores** para ver más.",
             "Todavía no hay reacciones ni edición. Para borrar un mensaje tuyo para todos, mantenlo pulsado (con un ratón, pasa el puntero por encima y haz clic en el botón …), toca **Eliminar para todos** y confirma. Entonces todos ven **Mensaje eliminado** en su lugar.",
             "Para denunciarnos un mensaje o un archivo de otra persona, mantenlo pulsado (con un ratón, clic derecho) y toca **Denunciar**: nadie de la banda sabe quién lo ha denunciado. Para dejar de recibir los mensajes de una persona, abre su ficha en **Miembros** y toca **Bloquear**. Para deshacerlo: Ajustes › **Privacidad y cuenta** › **Personas bloqueadas**.",
-            "Sin conexión, el mensaje se queda en el chat marcado como **Esperando conexión** y se envía solo cuando vuelves a estar en línea, también si cierras el chat. Un mensaje que no se pudo enviar dice **No enviado**: toca **Reintentar** o **Eliminar**.",
+            "Sin conexión, los mensajes, fotos y archivos se quedan en el chat marcados como **Esperando conexión** y se envían solos cuando vuelves a estar en línea, también si cierras el chat o la app. Lo que no se pudo enviar dice **No enviado**: toca **Reintentar** o **Eliminar**. Los últimos mensajes de un chat que abriste se pueden volver a leer sin señal.",
             "La persona que mencionas recibe una notificación «{name} te ha mencionado».",
           ],
         },

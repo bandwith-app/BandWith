@@ -291,7 +291,7 @@ const music: AreaText = {
           type: "list",
           title: "Buono a sapersi",
           items: [
-            "Se il salvataggio non va a buon fine (per esempio senza rete), subito sopra **Salva** compare “Non salvato. Non si è perso nulla.” con **Riprova**. L’editor resta aperto con le tue modifiche.",
+            "Senza segnale le modifiche restano sul dispositivo e partono dopo; per un file scelto serve la connessione. Se il server rifiuta il salvataggio, subito sopra **Salva** compare “Non salvato. Non si è perso nulla.” con **Riprova**. L’editor resta aperto con le tue modifiche.",
             "Se un altro admin ha salvato lo stesso brano mentre lo modificavi, le sue modifiche restano. Se avete cambiato tutti e due la stessa cosa, l’editor chiede, per esempio “Marta ha cambiato queste note”: mostra **La tua** e **Di Marta**, poi **Tieni entrambe** (per le note della band: prima le sue, poi le tue), **Usa la mia** o **Usa quella di Marta**. Non si perde niente.",
             "Ciò che serve a Live (il tempo, il metro, il conteggio) è in **Esperto** › **Tempi**: vedi [[song-live-settings]].",
           ],
@@ -782,7 +782,7 @@ const music: AreaText = {
             "BandWith legge gli appunti solo quando tocchi incolla. Quello che stavi scrivendo resta su questo dispositivo mentre cerchi, anche se il telefono chiude l’app; un file scelto va scelto di nuovo.",
             "Un file **.lrc** ha le parole con un tempo per ogni riga. L’anteprima propone **Usa testo e tempi**, **Usa solo il testo** e, quando il brano ha già queste parole, **Aggiungi solo i tempi**: le tue parole e i tuoi accordi restano. Dopo il salvataggio, Live accende ogni riga al suo momento senza che nessuno tocchi.",
             "Live conta in battiti, quindi ai tempi servono i BPM del brano: se mancano, l’app li chiede, o li stima dalla registrazione del brano e tu li controlli. I tempi valgono per una registrazione: se la tua ha un’altra durata, o se le righe hanno già i loro tempi, l’anteprima lo dice prima.",
-            "**Cerca il testo** ha bisogno di segnale. Incollare funziona anche senza, come aggiungere un brano nuovo; per salvare una modifica a un brano serve il segnale.",
+            "**Cerca il testo** ha bisogno di segnale. Incollare funziona anche senza, come aggiungere un brano nuovo. Una modifica a un brano fatta senza segnale resta sul dispositivo e parte quando il segnale torna.",
             "Da iReal Pro sul tuo dispositivo: Condividi › Esporta › MusicXML, salvalo in File, poi usa **Da file**.",
           ],
         },
@@ -1235,6 +1235,7 @@ const music: AreaText = {
           text: "Dopo il salvataggio, i membri attivi della band ricevono una sola push con cosa è cambiato, per esempio “Scaletta aggiornata · Rooftop set” e “Leo M.: 2 brani spostati, 1 aggiunto.” Un cambio di nome viene segnalato solo quando nessun brano è cambiato.",
         },
         { type: "p", text: "Per provarla tutta, apri la scaletta e tocca **Prova la setlist**: i brani si aprono nel lettore nell’ordine della scaletta (vedi [[read-a-song]]). Può farlo chiunque nella band." },
+        { type: "p", text: "Puoi anche partire da bandwith.fun, con il crea scalette gratuito: lì tocca **Portala in BandWith**. Con un account nuovo, i brani sono nel tuo repertorio e la scaletta è pronta quando la band è creata. Con un account che hai già, l’app mostra **La tua scaletta è qui**: da lì la aggiungi alla tua band (devi esserne admin), oppure **Non ora** e la ritrovi in Brani e scalette." },
         {
           type: "note",
           tone: "tip",
@@ -1940,7 +1941,7 @@ const music: AreaText = {
           items: [
             "Dai a ogni brano una **Registrazione** (un file audio) nel suo **Editor**: in **Facile**, oppure in **Esperto** › **Parole** › **File**. I brani senza muovono comunque la band, ma non suona niente.",
             "Collega il dispositivo al mixer (vedi i consigli sul cavo più sotto) e attiva Non disturbare, così le notifiche non escono dall’impianto.",
-            "Nei giorni prima, con internet, apri il gig o le prove: sotto la scaletta, **Audio su questo dispositivo** conta i brani già qui (per esempio 3/11). Tocca **Scarica l’audio** per scaricare gli altri. Nell’app sul telefono parte da solo quando apri l’app con internet nei 3 giorni prima di un gig confermato o delle prove. I file restano sul dispositivo e non finiscono nel backup del telefono.",
+            "Nei giorni prima, con internet, apri il gig o le prove: sotto la scaletta, **Audio su questo dispositivo** conta i brani già qui (per esempio 3/11). Tocca **Scarica l’audio** per scaricare gli altri. Nell’app sul telefono parte da solo quando apri l’app con internet nei 3 giorni prima di un gig confermato o delle prove. Con **Solo con Wi-Fi** attivo aspetta il Wi-Fi. I file restano sul dispositivo e non finiscono nel backup del telefono.",
             "Apri il gig mentre sei online, apri Live e tocca **Opzioni** › **Regia: audio da qui** (con una scaletta senza testi né griglie, lo stesso pulsante è una barra nella schermata Live). Il dispositivo scarica l’audio della serata: una barra mostra a che punto è, e l’anello attorno al :play: di ogni brano si riempie mentre scarica.",
             "Aspetta che **Audio pronto** conti tutti i brani (per esempio 11/11): da lì suona anche senza internet. Se un brano non si scarica, la regia te lo dice (vedi sotto).",
           ],
@@ -2079,7 +2080,7 @@ const music: AreaText = {
             "Per ogni brano: titolo, artista, tonalità, BPM, il testo con accordi e parti vocali, la griglia accordi e chi canta cosa.",
             "Le tue note e i tuoi file su quei brani. Non le note degli altri.",
             "La partitura PDF caricata dalla band su ogni brano, così **Apri la partitura** funziona senza segnale.",
-            "Mai compensi, contratti o preventivi.",
+            "In questo download non entrano mai compensi, contratti o preventivi.",
           ],
         },
         {
@@ -2108,8 +2109,9 @@ const music: AreaText = {
           items: [
             "Apri il gig o la prova come sempre e tocca **Apri Live**, oppure **Live** nella Home il giorno dell’evento. Si apre dalla copia sul tuo dispositivo.",
             "Un’etichetta in alto dice **Offline · contenuti di …**, con l’ora in cui la copia è stata salvata.",
+            "Nelle app per telefono e tablet funziona anche un gig che non hai mai aperto: Live lo compone dai brani della band salvati sul dispositivo, con testi e accordi. Le tue note e i tuoi file non ci sono in quella copia.",
             "I cambi di brano del leader ti arrivano comunque via Bluetooth: vedi [[stage-bluetooth-sync]].",
-            "Le note e le modifiche che fai aspettano sul telefono e partono quando torna il campo: vedi [[changes-without-signal]].",
+            "Le note e le modifiche che fai aspettano sul dispositivo e partono quando torna il campo: vedi [[changes-without-signal]].",
           ],
         },
         {
@@ -2117,7 +2119,7 @@ const music: AreaText = {
           title: "Si aggiorna da sola",
           items: [
             "Quando un admin cambia la scaletta o uno dei suoi brani, la tua copia si aggiorna quando apri l’app, quando ci torni, e in background quando il telefono lo permette.",
-            "La copia viene cancellata il giorno dopo il gig, quando lasci la band o cambia il tuo ruolo, e quando esci dall’account.",
+            "La copia viene cancellata il giorno dopo il gig, quando lasci la band o cambia il tuo ruolo, e quando esci dall’account, con i suoi file.",
           ],
         },
         {
@@ -2130,7 +2132,7 @@ const music: AreaText = {
           rows: [
             { role: "admin", text: "Riceve la stessa domanda la prima volta, e vede anche chi nella band è pronto: vedi [[offline-members-ready]]." },
             { role: "member", text: "Dice sì una volta; dopo, le scalette si scaricano da sole." },
-            { role: "deputy", text: "Per i sostituti non viene salvato niente: chi è confermato legge la scaletta del gig con la connessione." },
+            { role: "deputy", text: "Per i sostituti non si scarica nulla in anticipo: un sostituto prenotato legge la scaletta del gig con la connessione, e può rileggere senza segnale una data già aperta." },
           ],
         },
         {
@@ -2147,7 +2149,7 @@ const music: AreaText = {
       summary: "Attiva o spegni i download automatici, aspetta il Wi-Fi, guarda lo spazio occupato e cancella ciò che è salvato.",
       roles: ["admin", "member"],
       kind: "task",
-      keywords: ["impostazioni", "offline", "solo wifi", "cancellare offline", "memoria", "spazio", "download automatico", "dati mobili", "giga"],
+      keywords: ["impostazioni", "offline", "solo wifi", "cancellare offline", "memoria", "spazio", "download automatico", "dati mobili", "giga", "hotspot", "a consumo"],
       related: ["live-mode-offline", "settings-overview"],
       body: [
         {
@@ -2155,9 +2157,9 @@ const music: AreaText = {
           items: [
             "Apri il menu, tocca **Impostazioni e account**, poi **Offline e live**.",
             "Attiva **Download automatico** per ricevere da sola ogni scaletta dei tuoi prossimi 7 giorni, con i suoi file. Spegnilo perché te lo chieda per ogni gig.",
-            "Attiva **Solo con Wi-Fi** se su questo dispositivo i download automatici devono aspettare il Wi-Fi.",
-            "**Spazio occupato** mostra quante scalette sono salvate e quanto spazio occupano, per esempio “2 scalette · 1,4 MB”.",
+            "Attiva **Solo con Wi-Fi** se quello che si scarica da solo deve aspettare il Wi-Fi: le scalette con i loro file, le registrazioni, i brani e i file e le registrazioni che si scaricano aprendo un gig. La rete mobile, un hotspot personale e un Wi-Fi che il dispositivo segna come a consumo non contano come Wi-Fi. Aprendo un gig con la rete mobile si salvano comunque testi, accordi e note (pochi KB). Quello che chiedi tu arriva sempre. Nel browser nessun file viene scaricato in anticipo; quando non sa dire se sei in Wi-Fi, **Scarica quello che manca** chiede prima.",
             "Per liberare lo spazio, tocca **Elimina tutto**, poi di nuovo **Elimina tutto** per confermare. Le scalette tornano quando apri il gig con il campo. **Registrazioni** mostra gli audio dei brani salvati su questo dispositivo; **Elimina registrazioni** li toglie solo da qui.",
+            "**I tuoi prossimi 7 giorni** elenca i gig e le prove in arrivo, ognuno con ciò che c’è su questo dispositivo: per esempio **Pronto anche senza rete**, **Brani non ancora scaricati** o **Ancora nessuna scaletta**. Tocca **Scarica quello che manca** per avere il resto. Con **Solo con Wi-Fi** attivo e un Wi-Fi non certo, mostra quanto pesa e chiede: **Scarica ora** o **Aspetta il Wi-Fi**.",
           ],
         },
         {
@@ -2166,7 +2168,7 @@ const music: AreaText = {
             "**Download automatico** segue il tuo account su ogni dispositivo. **Solo con Wi-Fi** e ciò che è salvato valgono solo per questo dispositivo.",
             "Il testo di una scaletta occupa poco. Sono i tuoi file sui brani a prendere quasi tutto lo spazio.",
             "Anche il Repertorio si apre senza campo. Le app per telefono e tablet tengono aggiornati da sole i brani, i testi e le scalette delle tue band, anche con **Download automatico** spento; sul web trovi quelli caricati l’ultima volta su questo dispositivo.",
-            "Gli admin possono modificare un brano o una scaletta senza campo: compare “In attesa di invio” e arriva alla band quando torna il segnale.",
+            "Gli admin possono modificare un brano o una scaletta senza segnale: resta sul dispositivo e va alla band quando torna il segnale.",
           ],
         },
         { type: "shot", id: "settings-offline-live", caption: "Impostazioni › Offline e live: Download automatico, Solo con Wi-Fi e Spazio occupato." },
@@ -2208,7 +2210,7 @@ const music: AreaText = {
     {
       id: "changes-without-signal",
       title: "Modifiche fatte senza campo",
-      summary: "Le tue note, i suggerimenti e il nuovo ordine del leader aspettano sul telefono e partono da soli quando torna il campo.",
+      summary: "Ciò che cambi senza segnale aspetta sul dispositivo e parte da solo quando torna il segnale.",
       roles: ["admin", "member"],
       kind: "reference",
       keywords: ["modifiche offline", "in attesa di segnale", "invia ora", "sincronizzazione", "coda", "in sospeso", "da inviare"],
@@ -2216,17 +2218,19 @@ const music: AreaText = {
       body: [
         {
           type: "p",
-          text: "Senza campo puoi continuare a lavorare in Live. Quello che scrivi viene salvato subito sul telefono e inviato appena torna il campo.",
+          text: "Senza segnale puoi continuare a lavorare, in Live e nel resto dell’app. Ciò che scrivi viene salvato subito sul dispositivo e inviato appena torna il segnale.",
         },
         {
           type: "list",
-          title: "Cosa aspetta sul telefono",
+          title: "Cosa aspetta sul dispositivo",
           items: [
             "Le tue note su un brano ([[my-notes-and-files]]).",
             "Una **Nota per la band** e le modifiche suggerite a un brano.",
             "Le note e i segni della prova.",
             "Il nuovo ordine della scaletta del leader in Live.",
             "Brani e scalette nuovi creati in Repertorio, e le modifiche alle scalette: ognuno mostra **In attesa di invio** nell’elenco finché non arriva alla band. I file richiedono una connessione: **Aggiungi senza il file** aggiunge ora il brano e il file più tardi. Senza segnale l’app non può controllare se un brano è già nella tua libreria, e te lo dice.",
+            "Le modifiche a un brano (l’editor, gli accordi) e quelle alla scaletta fatte dalla pagina di un gig.",
+            "I voti sulle date di prova, una nuova spesa di un gig, l’annullamento o l’eliminazione di un gig e le modifiche a stage plot e canali: vedi [[offline-mode]].",
           ],
         },
         {
@@ -2237,6 +2241,7 @@ const music: AreaText = {
             "La barra conta queste modifiche insieme a gig e prove creati o modificati senza campo (vedi [[offline-mode]]). I messaggi di chat non sono nel numero: ogni messaggio dice **In attesa di connessione** o **Non inviato** nella sua chat.",
             "Un’etichetta conta solo la parte di Live e prove, per esempio **2 modifiche in attesa di segnale**: se aspetta anche una modifica a un gig, il numero della barra è più alto. In Live l’etichetta è nella scaletta (tocca la striscia), sotto il titolo; la striscia stessa dice “Offline · contenuti di …” con l’ora in cui i brani sono stati salvati sul dispositivo. Nella pagina del gig o della prova sta sotto la scaletta, nella riga dell’offline.",
             "Dopo che il leader trascina un brano senza campo, lo stato dice **Salvato su questo dispositivo**, poi **Salvato** quando arriva alla scaletta della band.",
+            "Se sei online e dopo mezzo minuto qualcosa non è partito, la barra dice **Non ancora inviato: 1 modifica**, con **Invia ora**. Se intanto qualcun altro ha cambiato la stessa cosa, scegli tu: **Elimina comunque** o **Annulla comunque** per un gig, **Usa il mio** o **Tieni il loro** per una spesa.",
             "Quando torna il campo, la barra dice **Di nuovo online · invio di 2 modifiche**, poi **Di nuovo online · tutto aggiornato**, e l’etichetta sparisce. Per inviare subito, tocca **Invia ora** nella barra: invia entrambi i tipi. Se una modifica a un gig o a una prova aspetta un nuovo tentativo, la barra dice **Di nuovo online · a breve l’invio di 1 modifica**. Finché il server non ha risposto, l’etichetta dice **2 modifiche in attesa di invio**.",
             "Una nota, un suggerimento o un nuovo ordine che il server rifiuta resta sul telefono: l’etichetta dice **1 modifica non salvata**. Toccala per vederlo, con **Copia** (dice **Copiato**), **Riprova** e **Rimuovi** (dice **Rimossa** con **Annulla**).",
             "Un nuovo ordine dei brani fatto mentre qualcun altro cambiava la scaletta (anche se tocchi Esci subito dopo uno spostamento) dice “Il tuo nuovo ordine dei brani non è stato salvato. Qualcuno ha modificato la scaletta.”: **Usa il mio ordine** salva il tuo, tenendo dopo i tuoi i brani che hanno aggiunto; **Tieni il loro** lascia perdere il tuo.",
@@ -2317,7 +2322,7 @@ const music: AreaText = {
     },
     {
       q: "Live funziona senza internet?",
-      a: "Sì. Nelle app per telefono e tablet, di’ sì una volta al download e le scalette dei tuoi prossimi 7 giorni restano sul telefono; il telefono del leader tiene la band sullo stesso brano via Bluetooth, con la luce del tempo e il conteggio. Sul web non si scarica nulla da solo e non c’è la sincronizzazione Bluetooth, ma un gig che hai aperto mentre eri online si apre comunque in Live dalla sua copia.",
+      a: "Sì. Le app per telefono e tablet conservano brani e scalette della band, così Live li ha anche senza campo; di’ sì una volta al download per tenere anche le tue note e i tuoi file dei prossimi 7 giorni. Il telefono del leader tiene la band sullo stesso brano via Bluetooth, con la luce del tempo e il conteggio. Sul web non si scarica nulla da solo e non c’è la sincronizzazione Bluetooth, ma ciò che hai aperto mentre eri online si apre comunque in Live.",
     },
     {
       q: "Il mio telefono scarica le scalette senza chiedere?",

@@ -33,6 +33,7 @@ import { songIdentity } from '@/lib/songPayload';
 import { carryLineTiming } from '@/lib/lineTimingCarry';
 import { lrcPlacedAgain, type ClockRow } from '@/lib/lrc';
 import { tellSongAdded, type QueuedSetlist, type QueuedSetlistSong, type QueuedSong } from './repertoireReplay';
+import { keepSentRepertoire } from './repertoireSent';
 
 import { MINE_KEPT, touchedFields, withSongEdit, type QueuedSongEdit } from './songEditReplay';
 import { DRAFT_FIELDS, draftAsStored, draftOf, sameField, type SongDraft } from '@/lib/songDraft';
@@ -257,6 +258,7 @@ export async function saveSetlistOrQueue(opts: {
   const res = answer.value;
   if (res.error) return keepable(res.error) ? keep(false) : { error: res.error };
   if (res.conflict) return { conflict: res.conflict };
+  void keepSentRepertoire('save_setlist', payload, res.rows).catch(() => undefined);
   return { saved: { previous: res.previous, ...(res.rows ? { rows: res.rows } : {}) } };
 }
 

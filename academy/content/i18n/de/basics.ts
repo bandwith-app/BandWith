@@ -1,4 +1,5 @@
 import type { AreaText } from '../../types';
+import { DOCS_SWITCHES } from '../../switches';
 
 const basics: AreaText = {
   area: {
@@ -227,7 +228,7 @@ const basics: AreaText = {
             "Gib bei **Bandname** den **Bandname** ein (mindestens 2 Zeichen). Prüfe unter **Währung** die vorausgewählte: Sie richtet sich danach, wo dein Gerät ist. Tippe auf das runde Foto, um einen **Band-Avatar** hinzuzufügen, oder lass es weg. Die Vorschaukarte zeigt, wie Mitglieder und Kunden die Band sehen. Tippe auf **Weiter**: Die Band wird jetzt erstellt.",
             "Bei **Erzähl uns von dir** steht schon der Name aus der Registrierung (mit **Ändern** passt du ihn an). Tippe unter **Dein Instrument** mindestens ein Instrument an. Mit **Andere…** tippst du eines ein, das nicht in der Liste steht. Die Karte **Du bist Admin der Band** bestätigt, dass du die volle Kontrolle hast. Tippe auf **Weiter**.",
             "Gib bei **Lade deine Mitmusiker ein** eine **E-Mail-Adresse** ein und tippe auf den Hinzufügen-Button. Ergänze unter **Einladungsdetails** einen **Name (optional)**, das **Instrument** und den **Zugriff**: **Mitglied** (sieht Gigs, Proben und Songs und nur die eigene Gage) oder **Admin** (bearbeitet alles, sieht Kunden und Geld). Tippe auf **Zur Liste hinzufügen**. Wiederhole das für alle und tippe dann auf den Senden-Button, der sie zählt (**3 Einladungen senden**), oder auf **Überspringen**. Eine eingetippte, noch nicht hinzugefügte E-Mail geht mit. Jede Person bekommt eine E-Mail mit einem Link zum Beitreten.",
-            "Tippe bei **Repertoire anlegen** Songs unter **Beliebte Songs** an, tippe auf **+ Song**, um eigene einzugeben (Titel, Interpret, Tonart, BPM und Länge), oder auf **Import**, um eine CSV- oder TXT-Datei zu laden, eine Liste einzufügen oder Songs aus iReal Pro zu holen. Tippe auf **Weiter** oder **Überspringen**.",
+            "Tippe bei **Repertoire anlegen** Songs unter **Beliebte Songs** an, tippe auf **+ Song**, um eigene einzugeben (Titel, Interpret, Tonart, BPM und Länge), oder auf **Import**, um eine CSV- oder TXT-Datei zu laden, eine Liste einzufügen oder Songs aus iReal Pro zu holen. Tippe auf **Weiter** oder **Überspringen**. Kommst du vom Setlist-Tool auf bandwith.fun, sind dessen Songs schon da, und deine fertige Band hat diese Setlist.",
             "Prüfe bei **Bereit zum Rocken.** die Zahl der Mitglieder und Songs. Bist du das einzige Mitglied, ist **Lade deine Mitmusiker ein** der Hauptbutton: Gib eine E-Mail ein und tippe auf **Einladung senden**, dann auf **Link teilen**, um die Einladung auch im Chat zu schicken. Tippe auf **Zur Startseite**, wenn du fertig bist. Bis sie beitreten, stehen die Eingeladenen unter **Bandmitglieder** als Eingeladen.",
           ],
         },
@@ -291,13 +292,12 @@ const basics: AreaText = {
           type: "list",
           title: "In dieser Version",
           items: [
-            "**Aufgaben, ganz einfach**: Bei jedem Gig und jeder Probe steht, was zu tun ist, wer es macht und bis wann. Deine eigenen findest du auf Start (siehe [[event-tasks]]).",
-            "**Equipment auf einmal hinzufügen**: Füge deine Liste ein oder tippe sie: Jede Zeile wird ein Teil. Mit einem Kit am Gig hakst du ab, was eingepackt ist (siehe [[add-gear]]).",
-            "**Ein Vertrag mit wenigen Tipps**: Für Admins: Wähle den Gig, und der Vertrag ist ausgefüllt, aus dem angenommenen Angebot, wenn es eins gibt. Lesen, dann senden (siehe [[create-a-contract]]).",
-            "**Nur, was der Gig braucht**: Für Admins: Kein Rider oder Vertrag für diesen Gig? Überspring den Punkt auf der Seite des Gigs, und nichts fragt mehr danach. Du kannst ihn später zurückholen (siehe [[show-readiness]]).",
-            "**Songtexte, die dem Song folgen**: Für Admins: Eine .lrc-Datei bringt den Songtext mit seinen Zeiten, und zwei Stimmen können zusammen aufleuchten (siehe [[import-chords-and-lyrics]]).",
-            "**Pause, und von da weiter**: Beim Üben und bei den Proben merkt sich Pause die Stelle. Mit Fortsetzen geht es von da weiter (siehe [[read-a-song]]).",
-            "**Der nächste Termin, neben Start**: Auf einem Computer, einem Tablet im Querformat oder einem aufgeklappten Dual-Screen-Handy zeigt die rechte Seite von Start den nächsten Termin im Detail und was sich geändert hat (siehe [[home-screen]]).",
+            // Digital scores: listed while the docs switch is on.
+            ...(DOCS_SWITCHES.scores ? ["**Noten, eine Stimme für alle**: Admins fügen einem Song MusicXML-Noten hinzu, und alle bekommen ihre Stimme. In Live leuchtet der gespielte Takt auf, wenn die Noten dem Song folgen (siehe [[read-a-digital-score]])."] : []),
+            "**Deine Band, auch ohne Netz**: Gigs, Songs und Setlists öffnen sich, ebenso schon gesehene Seiten wie Besetzung, Rider und Chat. In den Apps für Handy und Tablet hat Live die Songs auch für einen Gig, den du nie geöffnet hast (siehe [[offline-mode]]).",
+            "**Änderungen warten aufs Netz**: Terminstimmen, neue Ausgaben, Chat-Dateien, Bühnenänderungen und die Absage eines Gigs bleiben auf deinem Gerät und werden gesendet, sobald du wieder online bist. Lässt sich etwas nicht speichern, entscheidest du (siehe [[changes-without-signal]]).",
+            "**Mach deine nächsten 7 Tage bereit**: Offline & live zeigt, welche Gigs und Proben ohne Netz bereit sind, und lässt dich Fehlendes laden (siehe [[offline-and-live-settings]]).",
+            "**Bring deine Setlist von unserer Website mit**: Mit dem kostenlosen Setlist-Tool auf bandwith.fun eine erstellt? Tippe dort auf Bring it to BandWith: Songs und Setlist können direkt in deine Band (siehe [[build-a-setlist]]).",
           ],
         },
         { type: "note", tone: "tip", text: "Neue Konten bekommen stattdessen die geführte Tour: Für sie ist alles neu." },
@@ -763,21 +763,26 @@ const basics: AreaText = {
       keywords: ["offline", "keine Verbindung", "synchronisieren", "Flugmodus", "zwischengespeichert", "Sync"],
       related: ["drafts", "sign-in", "sign-out", "live-mode-offline", "changes-without-signal"],
       body: [
-        { type: "p", text: "Deine Bands, Gigs und Setlists bleiben auch ohne Verbindung verfügbar: Die App zeigt, was sie zuletzt auf diesem Gerät geladen hat. Ein Streifen unter der Statusleiste zeigt **Offline · gespeicherte Daten**. Sobald die App einmal mit Verbindung geladen hat, steht dort stattdessen, wann: **Offline · aktualisiert 19:05** (oder **gestern 19:05**, oder das Datum). Kommt der Empfang zurück, aktualisiert sich alles von selbst." },
-        { type: "p", text: "Einen Gig oder eine Probe erstellen oder bearbeiten klappt auch offline. Die App meldet **Offline gespeichert · Wird bei Verbindung synchronisiert** und der Streifen zählt die wartenden Änderungen: **Offline · wartet auf Empfang: 2 Änderungen**. Eine offline geschriebene Chatnachricht wartet in ihrem Chat als **Warte auf Verbindung** und wird von selbst gesendet, sobald der Empfang zurück ist." },
-        { type: "p", text: "Auch Songs und Setlists gehen offline: Ein neuer Song, eine neue Setlist oder eine geänderte Setlist bleibt als **Wartet auf Senden** auf diesem Gerät und geht von selbst raus, sobald das Signal zurück ist. Auf Start, Kalender, Statistiken, Cashflow und Band-Dateien zeigt ein Bildschirm, der sich nicht aktualisieren lässt, die hier gespeicherte Kopie und sagt, von wann sie ist, mit **Erneut versuchen**." },
-        { type: "p", text: "Kommt die Verbindung zurück, werden die Änderungen von selbst gesendet. Der Streifen zeigt **Wieder online · wird gesendet: 2 Änderungen** mit einem Button **Jetzt senden** und danach **Wieder online · alles aktuell**. Zum Live siehe [[live-mode-offline]]." },
-        {
-          type: "list",
-          title: "Braucht eine Verbindung",
-          items: [
-            "Ein Angebot speichern: Offline wird nichts gespeichert, und die App sagt dir, dass du es noch mal versuchen sollst, wenn du wieder online bist.",
-            "Einen Gig oder eine Probe löschen und eine Datei zu einem Song hinzufügen.",
-            "Einer Band beitreten oder ihre Einladung ablehnen.",
-            "Die erste Anmeldung auf einem Gerät.",
-          ],
-        },
-        { type: "note", tone: "tip", text: "Beim Abmelden werden wartende Änderungen zuerst gesendet, das kann ein paar Sekunden dauern. Wenn du sichergehen willst, melde dich erst ab, wenn der Streifen „alles aktuell“ zeigt." },
+        { type: "p", text: "Deine Bands, Gigs, Songs und Setlists bleiben auch ohne Verbindung verfügbar: Die App zeigt, was sie zuletzt auf diesem Gerät geladen hat. Ein Streifen unter der Statusleiste sagt **Du bist offline · gespeicherte Infos**. Sobald die App einmal mit Verbindung geladen hat, sagt er stattdessen, von wann: **Offline · Stand 19:05** (oder **gestern 19:05**, oder das Datum). In einem Netz ohne Internet dahinter steht **Kein Internet · aktualisiert 19:05**. Wenn der Empfang zurück ist, aktualisiert sich alles von selbst." },
+        { type: "p", text: "Schon geöffnete Seiten kannst du wieder lesen: Besetzung, Rider, Bühnenplan, Aufgaben, Proben und Ausgaben eines Gigs, die neuesten Nachrichten eines Chats, deine Mitteilungen, die Bandmitglieder, Vertretungen, Equipment, Aufgabenlisten, Verträge und Probenumfragen, und für Vertretungen ihre Vertretungs-Gigs. Eine gespeicherte Seite sagt, von wann sie ist, zum Beispiel **Gespeicherte Kopie: 19:05**. Eine Seite, die du 60 Tage nicht geöffnet hast, wird nicht behalten. In den Apps für Handy und Tablet bleiben Songs und Setlists auch dann, wenn du sie nie geöffnet hast; im Web öffne das Repertoire einmal mit Verbindung. Auch Start, Kalender, Geldfluss und die Liste der Banddateien zeigen ihre letzte Kopie; zum Öffnen einer Banddatei braucht es eine Verbindung." },
+        { type: "list", title: "Wartet auf deinem Gerät und wird dann gesendet", items: [
+            "Ein neuer Gig oder eine neue Probe und Änderungen daran. Die App sagt **Offline gespeichert · Wird bei Verbindung synchronisiert**.",
+            "Deine Antworten auf Einladungen und deine Stimmen zu Probenterminen.",
+            "Chatnachrichten, Fotos und Dateien: Eine Nachricht zeigt **Warte auf Verbindung**.",
+            "Neue Songs und Setlists, Änderungen daran und Setlist-Änderungen auf der Seite eines Gigs.",
+            "Für Admins: eine neue Ausgabe eines Gigs, das Absagen oder Löschen eines Gigs (mit **Rückgängig**) und Änderungen an Bühnenplan und Kanälen.",
+          ] },
+        { type: "p", text: "Der Streifen zählt, was wartet, zum Beispiel **Offline · wartet auf Empfang: 2 Änderungen**: Tippe darauf, um die Liste zu sehen. Ist die Verbindung zurück, wird alles gesendet, und der Streifen sagt **Wieder online · wird gesendet: 2 Änderungen**, dann **Wieder online · alles aktuell**. Bist du online und etwas ist nach einer halben Minute noch nicht raus, steht dort **Noch nicht gesendet: 1 Änderung**, mit **Jetzt senden**." },
+        { type: "p", text: "Nichts fällt weg, ohne dass du es erfährst. Lehnt der Server eine Änderung ab oder hat inzwischen jemand anders dasselbe geändert, siehst du **Nicht gespeichert** und entscheidest: zum Beispiel **Trotzdem löschen** oder **Trotzdem absagen** bei einem Gig, den jemand anders geändert hat, **Meine nehmen** oder **Ihre behalten** bei einer Ausgabe, die zwei Admins korrigiert haben. Du findest das auch unter **Einstellungen & Konto** › **Offline & live**." },
+        { type: "list", title: "Braucht eine Verbindung", items: [
+            "Ein Angebot speichern (offline bleibt es als Entwurf auf deinem Gerät) sowie Angebote, Verträge und Restzahlungsanfragen senden.",
+            "Zahlungen: eine Gage als bezahlt oder erhalten markieren. Eine schon gespeicherte Ausgabe ändern oder entfernen und eine zu einem offline erstellten Gig hinzufügen.",
+            "Leute einladen, eine Umfrage oder eine Residency erstellen, einen Probentermin festlegen, einen Tag als belegt markieren.",
+            "Mitten in der Show einen Song hinzufügen, eine Aufgabe auf der Probenkarte abhaken, einen einzelnen Termin einer wiederkehrenden Probe löschen.",
+            "Einem Song eine Datei hinzufügen.",
+            "Ein Konto oder eine Band erstellen, eine Einladung annehmen oder ablehnen, sich zum ersten Mal auf einem Gerät anmelden.",
+          ] },
+        { type: "note", tone: "tip", text: "Beim Abmelden werden wartende Änderungen zuerst gesendet, das kann ein paar Sekunden dauern. Um sicherzugehen, melde dich erst ab, wenn der Streifen sagt, dass alles aktuell ist. Zu Live siehe [[live-mode-offline]]." },
       ],
     },
 
@@ -814,12 +819,12 @@ const basics: AreaText = {
       keywords: ["Einstellungen", "Optionen", "Präferenzen", "App-Einstellungen"],
       related: ["calendar-sync", "offline-and-live-settings", "notification-settings", "appearance-and-units", "change-language", "privacy-and-account-settings", "help-and-about", "duo-laptop-pose"],
       body: [
-        { type: "p", text: "Öffne das Menü (den letzten Tab) und tippe auf **Einstellungen & Konto**. **Einstellungen** listet die Bereiche in Gruppen auf: **Dein Konto**, **Dieses Telefon** und **Deine Band** (der Tarif)." },
+        { type: "p", text: "Öffne das Menü (den letzten Tab) und tippe auf **Einstellungen & Konto**. **Einstellungen** listet die Bereiche in Gruppen auf: **Dein Konto**, **Dieses Gerät** und **Deine Band** (der Tarif)." },
         {
           type: "table",
           head: ["Bereich", "Was drin ist", "Gilt für"],
           rows: [
-            ["**Der Tarif deiner Band**", "Wenn du in einer Band bist, unter **Deine Band**: für Admins eine Karte über den Bereichen, die **Tarif** öffnet; für Mitglieder eine Zeile nach **Dieses Telefon** mit dem Tarif der Band", "Die Band"],
+            ["**Der Tarif deiner Band**", "Wenn du in einer Band bist, unter **Deine Band**: für Admins eine Karte über den Bereichen, die **Tarif** öffnet; für Mitglieder eine Zeile nach **Dieses Gerät** mit dem Tarif der Band", "Die Band"],
             ["**Mitteilungen**", "**Push-Mitteilungen**, **E-Mail-Mitteilungen**, **Produktneuigkeiten**", "Dein Konto (alle Geräte)"],
             ["**Kalender-Sync**", "Ein privater Link zu deinen Terminen für **Apple Kalender**, **Google Kalender** oder Outlook ([[calendar-sync]])", "Dein Konto (alle Geräte)"],
             ["**Offline & live**", "**Automatischer Download**, **Nur über WLAN**, **Belegter Speicher** für die Setlists, die für Orte ohne Empfang gespeichert sind ([[offline-and-live-settings]])", "Gemischt: **Automatischer Download** folgt deinem Konto, der Rest gilt für dieses Gerät"],
@@ -1060,7 +1065,7 @@ const basics: AreaText = {
             "Scroll ganz nach unten und tippe auf **Abmelden**.",
           ],
         },
-        { type: "p", text: "Noch nicht gesendete Änderungen gehen beim Abmelden nicht verloren. Warten noch welche, fragt die App zuerst: **Jetzt senden** sendet sie, **Trotzdem abmelden** behält sie auf diesem Gerät für dein Konto, und sie werden gesendet, wenn du dich wieder anmeldest. Die zwischengespeicherten Daten dieses Kontos werden vom Gerät entfernt, damit die nächste Person sie nicht sieht. Klappt es nicht, meldet die App **Abmelden hat nicht geklappt. Versuch es noch mal.**" },
+        { type: "p", text: "Noch nicht gesendete Änderungen gehen beim Abmelden nicht verloren. Warten noch welche, fragt die App zuerst: **Jetzt senden** sendet sie, **Trotzdem abmelden** behält sie auf diesem Gerät für dein Konto, und sie werden gesendet, wenn du dich wieder anmeldest. Beim Abmelden verschwinden auch die Setlists der Band samt Dateien, die Aufnahmen und alles, was für Zeiten ohne Empfang behalten wurde, vom Gerät, damit die nächste Person nichts davon sieht. Wird die App mittendrin geschlossen, macht sie beim nächsten Öffnen fertig. Dasselbe passiert, wenn der Server deine Sitzung beendet, zum Beispiel bei einem geschlossenen Konto. Klappt es nicht, meldet die App **Abmelden hat nicht geklappt. Versuch es noch mal.**" },
         { type: "p", text: "Ist die Schnellanmeldung für dieses Konto an, meldet dich Face ID beim nächsten Mal trotzdem an." },
         { type: "note", tone: "tip", text: "Kein Internet? Die App fragt zuerst: Zum erneuten Anmelden brauchst du Internet, und beim Abmelden werden deine Bands, Gigs und Songs vom Gerät entfernt. **Angemeldet bleiben** behält alles; **Trotzdem abmelden** macht weiter." },
       ],
@@ -1407,7 +1412,7 @@ const basics: AreaText = {
     { q: "Ich habe die Einladung geöffnet, aber sie ist für eine andere Adresse.", a: "Du bist mit einem anderen Konto angemeldet. Tippe auf **Abmelden**, öffne die Einladung erneut und melde dich mit der Adresse an (oder registriere dich), an die sie ging. Siehe [[accept-a-band-invite]]." },
     { q: "Wie wechsle ich zwischen meinen Bands?", a: "Tippe auf Start unter dem Bandnamen auf **Band wechseln** und wähle die Band. Mitglieder, die nur in einer Band sind, haben den Button nicht. Siehe [[several-bands]]." },
     { q: "Kann ich mein Konto löschen, wenn ich eine Band leite?", a: "Ja. Bist du der einzige Admin einer Band mit weiteren Mitgliedern, übergib die Band zuerst an eines davon: Die App bietet es dir vor dem Löschen an. Siehe [[delete-your-account]].", roles: ["admin"] },
-    { q: "Funktioniert BandWith ohne Verbindung?", a: "Ja. Deine Bands, Gigs und Setlists bleiben verfügbar, und Gigs und Proben, die du offline hinzufügst oder änderst, neue Songs sowie Setlists, die du offline hinzufügst oder änderst, werden gesendet, sobald die Verbindung zurück ist. Siehe [[offline-mode]]." },
+    { q: "Funktioniert BandWith ohne Verbindung?", a: "Ja. Deine Bands, Gigs, Songs und Setlists bleiben verfügbar, schon geöffnete Seiten kannst du wieder lesen, und vieles, was du tust, wartet auf deinem Gerät und wird gesendet, sobald die Verbindung zurück ist. Zahlungen, das Senden an Kunden, Einladungen und neue Konten brauchen eine Verbindung. Siehe [[offline-mode]]." },
   ],
 
   glossary: [

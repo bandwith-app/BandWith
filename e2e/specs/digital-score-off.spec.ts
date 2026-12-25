@@ -7,8 +7,9 @@ import { openRepertoire, openSong, songPage } from '../support/songs';
 
 /**
  * `digital_scores` off (every band until it is switched on): the app asks the
- * server for nothing of 320, so it works the same on a database where 320 is
- * not applied yet, and shows nothing of it.
+ * server for nothing of 320 and shows nothing of it. One thing only: a song
+ * deleted here asks for its score file, or one added while the flag was on
+ * would stay in the storage (final review of 1.2.0; 320 is applied since Dec 24, 2026).
  */
 const OF_320 = /score/i;
 
@@ -33,7 +34,7 @@ const nothingOf320 = ({ asked, said }: { asked: string[]; said: string[] }, has:
   expect(said.filter((s) => OF_320.test(s))).toEqual([]);
 };
 
-test('@smoke scores off: song page, Practice, Live and a deleted song ask nothing of 320 and show nothing of it', async ({ app }) => {
+test('@smoke scores off: song page, Practice and Live ask nothing of 320 and show nothing of it, a deleted song only for its file', async ({ app }) => {
   test.slow();
   const heard = await listen(app.page);
   await app.settle();
@@ -63,12 +64,14 @@ test('@smoke scores off: song page, Practice, Live and a deleted song ask nothin
   await openRepertoire(app);
   await openSong(app, 'Superstition');
   await songPage(app).getByRole('button', { name: app.t('Options'), exact: true }).click();
+  nothingOf320(heard, 'table songs');
   await app.page.getByRole('button', { name: new RegExp(`^${app.t('Delete')} `) }).click();
   // It is in a setlist: asked first.
   await app.page.getByRole('alertdialog').getByRole('button', { name: app.t('Delete'), exact: true }).click();
   // After its 10 seconds of Undo.
   await expect.poll(async () => ((await app.readDb()).songs as { title: string }[]).some((s) => s.title === 'Superstition'), { timeout: 20_000 }).toBe(false);
-  nothingOf320(heard, 'table songs');
+  expect([...new Set(heard.asked.filter((a) => OF_320.test(a)))]).toEqual(['table song_scores']);
+  expect(heard.said.filter((s) => OF_320.test(s))).toEqual([]);
 });
 
 test('scores off: the account is deleted as before', async ({ app }) => {

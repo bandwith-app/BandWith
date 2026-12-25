@@ -15,12 +15,10 @@ import { showAppToast } from '@/lib/appToast';
 import { useT } from '@/lib/i18n';
 import { useOnline } from '@/lib/offline/useOnline';
 import {
-  SITE_SETLIST_EVENT,
   SITE_SETLIST_OPEN_EVENT,
   addedSiteSetlists,
   clearSiteSetlist,
   closeSiteSetlistForNow,
-  offeredSiteSetlist,
   putOffSiteSetlist,
   siteEncoreSets,
   siteSongCount,
@@ -38,21 +36,7 @@ import {
   type SitePreview,
   type SiteUndone,
 } from '@/lib/services/siteSetlistApply';
-
-/** The list waiting on this device for this account, as it is now. */
-function useWaitingSiteSetlist(userId: string): WaitingSiteSetlist | null {
-  const [, setChanges] = useState(0);
-  useEffect(() => {
-    const read = () => setChanges((n) => n + 1);
-    read();
-    window.addEventListener(SITE_SETLIST_EVENT, read);
-    return () => window.removeEventListener(SITE_SETLIST_EVENT, read);
-  }, []);
-  return offeredSiteSetlist(userId);
-}
-
-/** Closed in this run of the app: not opened by itself again until the next one. */
-const closedNow = new Set<string>();
+import { siteSetlistClosedNow, siteSetlistOpensItself, useWaitingSiteSetlist } from '@/app/hooks/useWaitingSiteSetlist';
 
 /** Past this, a band's name is written above and the button says "this band". */
 const LONG_NAME = 22;
@@ -132,7 +116,7 @@ export const SiteSetlistSheet: React.FC<SiteSetlistSheetProps> = ({ userId, band
 
   // With no signal it can't be added: it doesn't open by itself, over a gig maybe. Open already, it stays.
   const [startedOnline] = useState(online);
-  const auto = startedOnline && !!entry && !entry.later.includes(userId) && !closedNow.has(entry.id);
+  const auto = siteSetlistOpensItself(entry, userId, startedOnline);
 
   // The same link as a setlist already added to one of these bands.
   const memberIds = bands.map((b) => b.id);
@@ -229,7 +213,7 @@ export const SiteSetlistSheet: React.FC<SiteSetlistSheetProps> = ({ userId, band
   const close = () => {
     if (working.current) return;
     if (entry && !done && !undone) {
-      closedNow.add(entry.id);
+      siteSetlistClosedNow(entry.id);
       if (!asked) closeSiteSetlistForNow(userId);
     }
     reset();
@@ -289,7 +273,7 @@ export const SiteSetlistSheet: React.FC<SiteSetlistSheetProps> = ({ userId, band
       return;
     }
     // Put off, not asked about again by itself.
-    if (entry) closedNow.add(entry.id);
+    if (entry) siteSetlistClosedNow(entry.id);
     if (!out.keptSetlist && !out.keptSongs && !out.songsStay) {
       reset();
       showAppToast(t('Removed. Your setlist is still waiting in Songs & setlists.'), 'info');

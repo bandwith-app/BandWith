@@ -9,6 +9,76 @@ import type { Dictionary } from '../index';
 type Locale = 'it' | 'es' | 'fr' | 'de' | 'pt';
 
 const rows: Record<string, Record<Locale, string>> = {
+  'Sheet music, a part for every player': {
+    it: 'Spartiti, una parte per ognuno',
+    es: 'Partituras, una parte para cada uno',
+    fr: 'Des partitions, une partie par personne',
+    de: 'Noten, eine Stimme für alle',
+    pt: 'Partituras, uma parte para cada um',
+  },
+  'Admins add a MusicXML score to a song and each player gets their own part. In Live, when the score follows the song, the bar being played lights up.': {
+    it: 'Gli admin aggiungono uno spartito MusicXML a un brano e ognuno riceve la sua parte. In Live, quando lo spartito segue il brano, la battuta che si sta suonando si illumina.',
+    es: 'Los admins añaden una partitura MusicXML a una canción y cada uno recibe su parte. En Live, cuando la partitura sigue a la canción, el compás que suena se ilumina.',
+    fr: 'Les admins ajoutent une partition MusicXML à un morceau et chacun reçoit sa partie. En Live, quand la partition suit le morceau, la mesure jouée s’allume.',
+    de: 'Admins fügen einem Song MusicXML-Noten hinzu, und alle bekommen ihre Stimme. In Live leuchtet der gespielte Takt auf, wenn die Noten dem Song folgen.',
+    pt: 'Os admins adicionam uma partitura MusicXML a uma música e cada um recebe a sua parte. No Live, quando a partitura acompanha a música, o compasso tocado se acende.',
+  },
+  'Your band, with no signal': {
+    it: 'La tua band, anche senza rete',
+    es: 'Tu banda, también sin conexión',
+    fr: 'Ton groupe, même sans réseau',
+    de: 'Deine Band, auch ohne Netz',
+    pt: 'Sua banda, mesmo sem sinal',
+  },
+  'Gigs, songs and setlists open, and so do pages you’ve already seen, like the lineup, the rider and the chat. In the phone and tablet apps, Live has the songs even for a gig you never opened.': {
+    it: 'Gig, brani e scalette si aprono, e anche le pagine che hai già visto, come formazione, rider e chat. Nelle app per telefono e tablet, Live ha i brani anche di un gig che non hai mai aperto.',
+    es: 'Los conciertos, las canciones y las setlists se abren, y también las páginas que ya has visto, como la formación, el rider y el chat. En las apps de móvil y tablet, el Live tiene las canciones incluso de un concierto que nunca abriste.',
+    fr: 'Les concerts, les morceaux et les setlists s’ouvrent, comme les pages déjà vues : la formation, le rider, la discussion. Dans les apps téléphone et tablette, le Live a les morceaux même pour un concert jamais ouvert.',
+    de: 'Gigs, Songs und Setlists öffnen sich, ebenso schon gesehene Seiten wie Besetzung, Rider und Chat. In den Apps für Handy und Tablet hat Live die Songs auch für einen Gig, den du nie geöffnet hast.',
+    pt: 'Shows, músicas e setlists abrem, e também as páginas que você já viu, como a formação, o rider e o chat. Nos apps de celular e tablet, o Live tem as músicas até de um show que você nunca abriu.',
+  },
+  'Changes wait for the signal': {
+    it: 'Le modifiche aspettano la rete',
+    es: 'Los cambios esperan a la conexión',
+    fr: 'Les changements attendent le réseau',
+    de: 'Änderungen warten aufs Netz',
+    pt: 'As mudanças esperam o sinal',
+  },
+  'Date votes, new expenses, chat files, stage changes and canceling a gig stay on your device and are sent when you’re back online. If one can’t be saved, you decide what happens.': {
+    it: 'Voti sulle date, nuove spese, file in chat, modifiche al palco e annullamento di un gig restano sul dispositivo e partono quando torni online. Se qualcosa non si può salvare, decidi tu.',
+    es: 'Los votos de fechas, los gastos nuevos, los archivos del chat, los cambios de escenario y la cancelación de un concierto se quedan en tu dispositivo y se envían cuando vuelves a tener conexión. Si algo no se puede guardar, decides tú.',
+    fr: 'Les votes sur les dates, les nouvelles dépenses, les fichiers de discussion, les changements de scène et l’annulation d’un concert restent sur ton appareil et partent quand tu es de nouveau en ligne. Si quelque chose ne peut pas être enregistré, c’est toi qui décides.',
+    de: 'Terminstimmen, neue Ausgaben, Chat-Dateien, Bühnenänderungen und die Absage eines Gigs bleiben auf deinem Gerät und werden gesendet, sobald du wieder online bist. Lässt sich etwas nicht speichern, entscheidest du.',
+    pt: 'Votos em datas, despesas novas, arquivos no chat, mudanças de palco e o cancelamento de um show ficam no seu aparelho e são enviados quando você volta a ficar online. Se algo não puder ser salvo, você decide.',
+  },
+  'Get your next 7 days ready': {
+    it: 'Prepara i prossimi 7 giorni',
+    es: 'Prepara tus próximos 7 días',
+    fr: 'Prépare tes 7 prochains jours',
+    de: 'Mach deine nächsten 7 Tage bereit',
+    pt: 'Prepare seus próximos 7 dias',
+  },
+  'Offline & live shows which gigs and rehearsals are ready with no signal, and lets you download what’s missing.': {
+    it: 'Offline e live mostra quali gig e prove sono pronti anche senza rete, e da lì scarichi quello che manca.',
+    es: 'Sin conexión y en vivo muestra qué conciertos y ensayos están listos sin conexión, y te deja descargar lo que falta.',
+    fr: 'Hors ligne et live montre quels concerts et répétitions sont prêts sans réseau, et permet de télécharger ce qui manque.',
+    de: 'Offline & live zeigt, welche Gigs und Proben ohne Netz bereit sind, und lässt dich Fehlendes laden.',
+    pt: 'Offline e ao vivo mostra quais shows e ensaios estão prontos sem sinal, e deixa você baixar o que falta.',
+  },
+  'Bring your setlist from our website': {
+    it: 'Porta la tua scaletta dal nostro sito',
+    es: 'Trae tu setlist desde nuestra web',
+    fr: 'Apporte ta setlist depuis notre site',
+    de: 'Bring deine Setlist von unserer Website mit',
+    pt: 'Traga seu setlist do nosso site',
+  },
+  'Made one with the free setlist maker on bandwith.fun? Tap Bring it to BandWith there: its songs and setlist can go straight into your band.': {
+    it: 'Ne hai fatta una con il crea scalette gratuito di bandwith.fun? Lì tocca Portala in BandWith: brani e scaletta possono entrare subito nella tua band.',
+    es: '¿Hiciste una con el creador de setlists gratuito de bandwith.fun? Toca allí Llévalo a BandWith: sus canciones y la setlist pueden entrar directamente en tu banda.',
+    fr: 'Tu en as fait une avec le créateur de setlists gratuit de bandwith.fun ? Touches-y Bring it to BandWith : ses morceaux et la setlist peuvent aller droit dans ton groupe.',
+    de: 'Mit dem kostenlosen Setlist-Tool auf bandwith.fun eine erstellt? Tippe dort auf Bring it to BandWith: Songs und Setlist können direkt in deine Band.',
+    pt: 'Fez uma com o criador de setlists gratuito do bandwith.fun? Toque lá em Bring it to BandWith: as músicas e o setlist podem ir direto para a sua banda.',
+  },
   // Cards and badge
   New: { it: 'Novità', es: 'Nuevo', fr: 'Nouveau', de: 'Neu', pt: 'Novo' },
   'New · {step} of {total}': {

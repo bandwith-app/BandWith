@@ -1,11 +1,10 @@
 import { test, expect, type App } from '../fixtures';
-import { openRepertoire } from '../support/songs';
 
 /**
  * What's new (Part N, src/lib/whatsNew.ts): the demo account dates from
  * January, so it is an account from before this release. Its cards come
- * once, never over the guided tour; the "New" badge on Repertoire › Add song
- * goes once it is opened.
+ * once, never over the guided tour. No place carries a "New" badge in this
+ * release (the badges are unit tested in src/lib/__tests__/whatsNew.test.ts).
  *
  * On the demo backend What's new is off unless `bw-whats-new-demo` is set
  * (so the rest of the suite never meets it): every test here turns it on.
@@ -74,13 +73,10 @@ test('@smoke an account from before the release sees What’s new once, card by 
     await press(app, app.t('Next'));
   }
   expect(titles).toEqual([
-    'To-dos, made simple',
-    'Add gear in one go',
-    'A contract in a few taps',
-    'Only what a gig needs',
-    'Lyrics that follow the song',
-    'Pause, and pick up from there',
-    'The next date, beside Home',
+    'Your band, with no signal',
+    'Changes wait for the signal',
+    'Get your next 7 days ready',
+    'Bring your setlist from our website',
   ].map((title) => app.t(title)));
   await expect(app.page.locator('[data-whats-new]')).toHaveCount(0);
 
@@ -99,13 +95,13 @@ test('@smoke who closed the cards of the release before sees the new ones, once'
   const seen = await app.page.evaluate(() => {
     const key = Object.keys(localStorage).find((k) => k.startsWith('bw:whats-new:'))!;
     const now = localStorage.getItem(key);
-    localStorage.setItem(key, '2026-12-no-signal');
+    localStorage.setItem(key, '2026-12-todos-gear');
     return now;
   });
-  expect(seen).not.toBe('2026-12-no-signal');
+  expect(seen).not.toBe('2026-12-todos-gear');
   await app.page.reload();
   await cardsUp(app);
-  expect((await readCard(app))!.title).toBe(app.t('To-dos, made simple'));
+  expect((await readCard(app))!.title).toBe(app.t('Your band, with no signal'));
   await press(app, app.t('Skip'));
   await app.page.reload();
   await app.settle();
@@ -124,22 +120,6 @@ test('@smoke the guided tour comes first; What’s new waits until it is closed'
   await cardsUp(app);
   await press(app, app.t('Skip'));
   await expect(app.page.locator('[data-whats-new]')).toHaveCount(0);
-});
-
-test('the "New" badge on Add song goes once it is opened', async ({ app }) => {
-  await turnOn(app);
-  await cardsUp(app);
-  await press(app, app.t('Skip'));
-  await openRepertoire(app);
-  const add = app.page.getByRole('button', { name: new RegExp(`^${app.t('Add song')}`) }).filter({ visible: true }).first();
-  await expect(add.locator('[data-new-badge]')).toBeVisible();
-  await add.click();
-  await expect(app.page.getByRole('dialog', { name: app.t('Add song', { context: 'title' }) }).filter({ visible: true })).toBeVisible();
-  // Gone for good, also at the next launch.
-  await app.page.reload();
-  await openRepertoire(app);
-  await expect(add).toBeVisible();
-  await expect(app.page.locator('[data-new-badge]')).toHaveCount(0);
 });
 
 /**

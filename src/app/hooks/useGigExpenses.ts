@@ -61,10 +61,13 @@ export function useGigExpenses(eventId: string | undefined, enabled: boolean) {
     const off = subscribeToSyncQueue(() => {
       void waitingActions('add_expense').then(async (all) => {
         const mine = all.filter((x) => x.eventId === eventId).map((x) => ({ ...(x.row as unknown as GigExpense), waiting: true as const }));
-        // Sent: read first, or it would blink off the list.
+        // Sent: read first, or it would blink off the list. The signal gone again: the copy has it (keepWritten).
         if (mine.length < waited.current) {
-          const { data, error: err } = await getGigExpenses(eventId);
-          if (alive && !err) setExpenses(data);
+          const { data, error: err, savedAt: at } = await keptRead(`expenses:${eventId}`, null, () => getGigExpenses(eventId));
+          if (alive && !err) {
+            setExpenses(data);
+            if (at) setSavedAt((v) => v ?? at);
+          }
         }
         waited.current = mine.length;
         if (alive) setWaiting(mine);

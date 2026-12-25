@@ -1,4 +1,5 @@
-import { keptRead } from '@/lib/offline/keptCopy';
+import { changeCopy, keptRead } from '@/lib/offline/keptCopy';
+import { useCopyAsShown } from '@/lib/offline/useCopyAsShown';
 import { SavedCopyLine } from '@/app/components/bw/LoadFailed';
 import { useBackOnline } from '@/app/hooks/useBackOnline';
 import React, { useState, useEffect, useCallback, useRef } from 'react';
@@ -42,7 +43,7 @@ import { useAlive } from '@/lib/useAlive';
 import { TodoEditor } from '@/app/components/tasks/TodoEditor';
 import { taskPeopleNames, type TaskPerson } from '@/app/components/tasks/people';
 import { useLaptopPose } from '@/app/components/duo/FoldSplit';
-import { pendingDeletes, scheduleDelete } from '@/lib/deferredDelete';
+import { isDeleting, pendingDeletes, scheduleDelete } from '@/lib/deferredDelete';
 import { dismissAppToast, showAppToast } from '@/lib/appToast';
 import { formDraftKey, readFormDraft, useFormDraft } from '@/lib/formDraft';
 import { patchedFormTodo } from '@/lib/todos';
@@ -286,6 +287,7 @@ const BandTaskTemplates: React.FC<TaskTemplatesViewProps> = ({ onBack, bandId, o
   /** The lists on screen are the copy kept on this device, from then (no signal). */
   const [savedAt, setSavedAt] = useState<number | null>(null);
   const freshFor = useRef<string | null>(null);
+  useCopyAsShown('todo-lists', bandId, templates, { fresh: () => freshFor.current === bandId, keep: (was, now) => [...now, ...was.filter((tpl) => isDeleting(`todo-list:${tpl.id}`) && !now.some((n) => n.id === tpl.id))] });
   const loadTemplates = useCallback(async () => {
     setLoading(true);
     setLoadError(null);
@@ -350,7 +352,12 @@ const BandTaskTemplates: React.FC<TaskTemplatesViewProps> = ({ onBack, bandId, o
       key: `todo-list:${template.id}`,
       label: template.name,
       message: t('“{title}” removed', { title: template.name }),
-      run: () => deleteTemplate(template.id),
+      // The page may have closed by the time it is deleted.
+      run: async () => {
+        const out = await deleteTemplate(template.id);
+        if (!out.error) void changeCopy<TaskTemplate[]>('todo-lists', bandId, (was) => was.filter((tpl) => tpl.id !== template.id));
+        return out;
+      },
       restore: () => setTemplates((prev) => (prev.some((tpl) => tpl.id === template.id) ? prev : [...prev.slice(0, at), template, ...prev.slice(at)])),
     });
   };

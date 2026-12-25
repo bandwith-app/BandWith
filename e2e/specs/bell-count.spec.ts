@@ -67,6 +67,8 @@ async function backToTheBell(app: App) {
 }
 
 test('@smoke opening takes an invitation, a poll and news off the number; the unanswered ones stay under "Needs your answer"', async ({ app }) => {
+  // Five times to the bell and back, and a reload: 43 s on the open Duo, over 60 s on a slow CI machine.
+  test.slow(['duo-laptop', 'duo-open'].includes(test.info().project.name), 'five visits to the notifications');
   await withThree(app);
   let left = 3;
   for (const title of [INVITE, POLL, NEWS]) {
