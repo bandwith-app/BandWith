@@ -65,6 +65,8 @@ export const RehearsalPollCard: React.FC<RehearsalPollCardProps> = ({
   const t = useT();
   const [expanded, setExpanded] = useState(defaultExpanded);
   const padsRef = useRef<HTMLDivElement>(null);
+  // The lock-in box opens low on the Calendar: brought up, clear of the tab bar (its scroll margin).
+  const showLockIn = useCallback((box: HTMLDivElement | null) => box?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' }), []);
   /** "None work" tapped and not saved yet: said once it is, never before (274). */
   const noneSentRef = useRef(false);
   // Taps show at once; the writes follow, and a failure undoes them.
@@ -621,9 +623,10 @@ export const RehearsalPollCard: React.FC<RehearsalPollCardProps> = ({
                       {/* Admin Location Prompt when clicking Lock In */}
                       {isAdmin && isSelectingLocation && (
                         <motion.div
+                          ref={showLockIn}
                           initial={{ opacity: 0, y: -5 }}
                           animate={{ opacity: 1, y: 0 }}
-                          className="flex flex-col gap-3 p-4 -mx-1 rounded-[16px] bg-sheet text-white"
+                          className="flex flex-col gap-3 p-4 -mx-1 rounded-[16px] bg-sheet text-white scroll-mb-[calc(var(--safe-bottom,0px)+112px)]"
                         >
                           <PillField
                             tone="sheet"

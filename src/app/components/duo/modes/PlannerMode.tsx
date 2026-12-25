@@ -257,7 +257,7 @@ export const PlannerMode: React.FC<PlannerModeProps> = ({
                   type="button"
                   role="gridcell"
                   aria-selected={isSel}
-                  aria-label={`${dayLabel(d, { weekday: 'long', month: 'long', day: 'numeric' })}${list.length ? `, ${list.length === 1 ? t('{count} event', { count: list.length }) : t('{count} events', { count: list.length })}` : ''}${list.length && list.every((e) => e.cancelled) ? `, ${t('CANCELLED')}` : ''}`}
+                  aria-label={`${dayLabel(d, { weekday: 'long', month: 'long', day: 'numeric' })}${list.length ? `, ${list.length === 1 ? t('{count} event', { count: list.length }) : t('{count} events', { count: list.length })}` : ''}${list.length && list.every((e) => e.cancelled) ? `, ${t('CANCELED')}` : ''}`}
                   onClick={() => select(d)}
                   className={cn(
                     'h-full max-h-11 self-center rounded-[12px] flex flex-col items-center justify-center gap-0.5 cursor-pointer',
@@ -331,7 +331,7 @@ export const PlannerMode: React.FC<PlannerModeProps> = ({
                       <span className="flex items-center gap-1.5 min-w-0 bw-body-sm">
                         {e.band && <BandDot color={e.band.color} size={8} />}
                         <span className="text-muted-foreground truncate">
-                          {[e.cancelled ? t('CANCELLED') : null, e.band?.name, e.hold ? t('Possible gig') : e.draft ? t('Draft · only you') : null, clockText(e.time) || (e.kind === 'past' ? null : t('Time TBD')), e.venue].filter(Boolean).join(' · ')}
+                          {[e.cancelled ? t('CANCELED') : null, e.band?.name, e.hold ? t('Possible gig') : e.draft ? t('Draft · only you') : null, clockText(e.time) || (e.kind === 'past' ? null : t('Time TBD')), e.venue].filter(Boolean).join(' · ')}
                         </span>
                       </span>
                     )}

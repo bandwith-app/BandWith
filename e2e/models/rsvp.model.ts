@@ -57,7 +57,7 @@ export const rsvpGig = defineLifecycle({
       on: { CONFIRM_DROP: 'out', KEEP: 'goingOpen' },
     },
     out: {
-      see: 'The gig closes with "You dropped out of this event.", leaves the member\'s calendar, and the answer is saved as declined.',
+      see: 'The gig closes with "Done. The band’s admins were told." (after a Going: "You dropped out of this event."), leaves the member\'s calendar, and the answer is saved as declined.',
       source: 'AuthenticatedApp.tsx handleEventDecline; eventVisibility.ts canSeeEvent',
     },
     past: {
@@ -120,7 +120,7 @@ export const rsvpRehearsal = defineLifecycle({
       on: { SAME_ANSWER: 'changing', CANT: 'out' },
     },
     out: {
-      see: 'The rehearsal closes with "You dropped out of this event.", leaves the member\'s calendar, and the answer is saved as declined.',
+      see: 'The rehearsal closes with "Done. The band’s admins were told." (after a Going: "You dropped out of this event."), leaves the member\'s calendar, and the answer is saved as declined.',
       source: 'AuthenticatedApp.tsx handleEventDecline; eventVisibility.ts canSeeEvent',
     },
     past: {

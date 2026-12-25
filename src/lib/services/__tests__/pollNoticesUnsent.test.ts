@@ -81,6 +81,11 @@ beforeEach(() => {
 });
 
 describe('notices not written (272)', () => {
+  it('the notice and the pop-up name the poll', async () => {
+    await createOrPublishAdminPoll(publishArgs);
+    expect((notify.mock.calls[0][0] as { title: string }[])[0].title).toBe('Vote on "Extra rehearsal"');
+  });
+
   it('publish: the poll is saved, the result says the band was not told; Publish again only sends them', async () => {
     notify.mockResolvedValueOnce({ error: { message: 'insert failed' } });
     const first = await createOrPublishAdminPoll(publishArgs);

@@ -377,25 +377,32 @@ export const getOnboardingProgress = async (userId: string) => {
   return { data, error };
 };
 
+/**
+ * Saves a person's onboarding progress (one row each). `path` goes with every
+ * save: the row may not exist yet and the column is NOT NULL, and the conflict
+ * is on user_id, not on the row's own id.
+ */
 export const updateOnboardingProgress = async (
   userId: string,
   updates: {
+    path: 'solo' | 'creator' | 'joiner';
     current_step?: number;
     completed_steps?: string[];
     skipped_steps?: string[];
     checklist_dismissed?: boolean;
     completed_at?: string;
     duration_seconds?: number;
-    pending_band_name?: string;
-    pending_band_avatar?: string;
   }
 ) => {
   const { data, error } = await supabase
     .from('onboarding_progress')
-    .upsert({
-      user_id: userId,
-      ...updates,
-    })
+    .upsert(
+      {
+        user_id: userId,
+        ...updates,
+      },
+      { onConflict: 'user_id' },
+    )
     .select()
     .single();
 

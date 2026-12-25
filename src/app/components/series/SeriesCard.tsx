@@ -134,7 +134,7 @@ export interface SeriesExceptionCardProps {
 
 /** A date of a series that is not like the others: cancelled, or moved. */
 export const SeriesExceptionCard: React.FC<SeriesExceptionCardProps> = ({ kind, exception, title, date, fromDate, timeLabel, domId, onOpen }) => {
-  const head = exception === 'cancelled' ? t('DATE CANCELLED') : t('MOVED TO {date}', { date: seriesDayLabel(date).toUpperCase() });
+  const head = exception === 'cancelled' ? t('DATE CANCELED') : t('MOVED TO {date}', { date: seriesDayLabel(date).toUpperCase() });
   const sub =
     exception === 'cancelled'
       ? seriesDayLabel(date)
