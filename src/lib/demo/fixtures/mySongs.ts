@@ -72,7 +72,7 @@ export function addMySongs(db: DemoDB, empty = false): boolean {
   const link = (n: number, mine: Row, of: Row, base: Row = fields(of)): Row => ({ id: id(n), song_id: mine.id, owner_id: IDS.me, band_id: of.band_id, band_name: of.band_id === NIGHT_OWLS ? 'Night Owls' : 'Velvet Static', source_song_id: of.id, base, created_at: old });
   db.song_links = [
     link(400, myLate, late),
-    link(401, myTide, tide),
+    { ...link(401, myTide, tide), suggestion_id: id(500) },
     // The band played it slower when I took it: it has changed since.
     link(402, myFerry, ferry, fields({ ...ferry, bpm: 112 })),
     link(403, myBoats, boats),
@@ -83,7 +83,7 @@ export function addMySongs(db: DemoDB, empty = false): boolean {
   const porch = song(110, IDS.band, 'Porch Song', 'Theo Castellan', 'E', 76, 231, { lyrics: PORCH });
   Object.assign(owlFerry, { lyrics: PORCH_OLD });
   const myPorch = song(305, MY_SPACE, 'Porch Song', 'Theo Castellan', 'E', 76, 231, { lyrics: PORCH });
-  db.song_links.push(link(404, myPorch, porch), link(405, myPorch, owlFerry));
+  db.song_links.push({ ...link(404, myPorch, porch), suggestion_id: id(502) }, { ...link(405, myPorch, owlFerry), suggestion_id: id(503) });
   db.song_suggestions.push(
     { id: id(502), band_id: IDS.band, song_id: porch.id, song_title: 'Porch Song', kind: 'version', proposed: { lyrics: PORCH, bpm: 76 }, original: { lyrics: PORCH_OLD, bpm: 72 }, message: null, status: 'accepted', reason: null, applied: { lyrics: PORCH, bpm: 76 }, created_by: IDS.me, created_at: at(6), reviewed_by: IDS.marta, reviewed_at: at(5) },
     { id: id(503), band_id: NIGHT_OWLS, song_id: owlFerry.id, song_title: 'Porch Song', kind: 'version', proposed: { lyrics: PORCH, bpm: 76 }, original: { lyrics: PORCH_OLD, bpm: 72 }, message: null, status: 'pending', reason: null, applied: null, created_by: IDS.me, created_at: at(1), reviewed_by: null, reviewed_at: null },

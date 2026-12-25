@@ -1,13 +1,13 @@
 import React from 'react';
-import { BwSheet } from '@/app/components/bw/Screen';
+import { BwSheet, IconButton } from '@/app/components/bw/Screen';
 import { FormError, PillButton, Selector } from '@/app/components/bw/Form';
-import { Check, ChevronRight } from '@/app/components/icons';
-import { cn } from '@/app/components/ui/utils';
+import { ArrowLeft, ChevronRight } from '@/app/components/icons';
 import { useBand } from '@/lib/BandContext';
 import { intlLocale, useT } from '@/lib/i18n';
 import { showAppToast } from '@/lib/appToast';
 import { userMessage } from '@/lib/userError';
 import type { Song } from '@/lib/services/songs';
+import { withdrawSongSuggestion } from '@/lib/services/songSuggestions';
 import { mySongsChanged, proposeSong, stateOfLink, takeBandSong, type SongLink } from '@/lib/services/mySongs';
 import { changesFor, newsFrom, type SongFields, type SongPart } from '@/lib/mySongs/versions';
 import { PartValue, partLabel, isLong, shortValue } from './PartValue';
@@ -37,7 +37,10 @@ export const SongStateRow: React.FC<{ song: Song; links: SongLink[]; onOpen: () 
   );
 };
 
-/** One song and my bands: what each has, and one thing to do with the picked one. */
+/**
+ * One song and my bands. With several, a line for each: where the song stands there and the one
+ * thing to do; that opens the band's own page of the sheet, with what differs. With one, just that.
+ */
 export const SongBandsSheet: React.FC<{
   open: boolean;
   song: Song;
@@ -48,7 +51,8 @@ export const SongBandsSheet: React.FC<{
 }> = ({ open, song, links, onClose, onSaved, onOpenInBand }) => {
   const t = useT();
   const { bands } = useBand();
-  const [picked, setPicked] = React.useState<string | null>(null);
+  /** The band looked at; null: the list of them. */
+  const [bandId, setBandId] = React.useState<string | null>(null);
   const [message, setMessage] = React.useState('');
   /** Parts both of us changed: whose stays. */
   const [whose, setWhose] = React.useState<Partial<Record<SongPart, 'mine' | 'theirs'>>>({});
@@ -56,37 +60,51 @@ export const SongBandsSheet: React.FC<{
   const [error, setError] = React.useState<string | null>(null);
   const linkOf = (id: string) => links.find((l) => l.band_id === id) ?? null;
   // The one that needs me first; the bands without it last.
-  const rank = (l: SongLink | null) => (l ? ORDER.indexOf(stateOfLink(l, song)) : ORDER.length);
   const rows = [
     ...bands.map((b) => ({ id: b.id, name: b.name, admin: b.user_role === 'admin', link: linkOf(b.id) })),
     ...links.filter((l) => !bands.some((b) => b.id === l.band_id)).map((l) => ({ id: l.band_id, name: l.band_name, admin: false, link: l as SongLink | null })),
-  ].sort((a, b) => rank(a.link) - rank(b.link));
-  React.useEffect(() => {
-    if (!open) return;
-    setPicked(null);
+  ]
+    .map((r) => ({ ...r, state: r.link ? stateOfLink(r.link, song) : null }))
+    .sort((a, b) => (a.state ? ORDER.indexOf(a.state) : ORDER.length) - (b.state ? ORDER.indexOf(b.state) : ORDER.length));
+  const go = (id: string | null) => {
+    setBandId(id);
     setMessage('');
     setWhose({});
     setError(null);
+  };
+  // In one band only, its own page at once: the line on the song was about it.
+  const first = links.length === 1 ? links[0].band_id : null;
+  React.useEffect(() => {
+    if (open) go(first);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- where it opens, not where it goes
   }, [open]);
-  const at = rows.find((r) => r.id === picked) ?? (rows.length === 1 || rows[0]?.link ? rows[0] : null);
+  const at = rows.length === 1 ? rows[0] : rows.find((r) => r.id === bandId) ?? null;
   const link = at?.link ?? null;
-  const state = link ? stateOfLink(link, song) : null;
+  const state = at?.state ?? null;
   const fields = song as SongFields;
   const mine = link?.song ? changesFor(link.base, fields, link.song) : [];
   const news = link?.song ? newsFrom(link.base, fields, link.song) : [];
-  const canSend = !!at && (!link || state === 'mine' || state === 'declined' || state === 'gone');
+  const canSend = !!at && (!state || state === 'mine' || state === 'declined' || state === 'refused' || state === 'gone');
 
-  const send = async () => {
-    if (!at || busy) return;
+  /** One call at a time; what goes wrong is said here. */
+  const run = async <T,>(ask: Promise<{ data: T | null; error: Error | null }>, wrong: string): Promise<T | null> => {
     setBusy(true);
     setError(null);
-    const { data, error: e } = await proposeSong(song.id, at.id, message, link?.song ?? null);
+    const { data, error: e } = await ask;
     setBusy(false);
-    if (e || !data) return setError(userMessage(e, t('Couldn’t send it. Try again.')));
-    if (data.status === 'conflict') {
-      mySongsChanged();
-      return setError(t('The song changed while you were looking. Check it again.'));
-    }
+    if (e || !data) setError(userMessage(e, wrong));
+    return e ? null : data;
+  };
+  const stale = () => {
+    mySongsChanged();
+    setError(t('The song changed while you were looking. Check it again.'));
+  };
+  const send = async () => {
+    if (!at || busy) return;
+    const data = await run(proposeSong(song.id, at.id, message, link?.song ?? null), t('Couldn’t send it. Try again.'));
+    if (!data) return;
+    if (data.status === 'conflict') return stale();
+    if (data.status === 'linked') return setError(t('{band} already has a song with this title. Look at what’s different, then send yours.', { band: at.name }));
     showAppToast(data.status === 'added' ? t('{band} has your version now.', { band: at.name }) : t('Sent to {band}’s admins.', { band: at.name }), 'success');
     onClose();
   };
@@ -94,72 +112,101 @@ export const SongBandsSheet: React.FC<{
   const taken = news.filter((c) => (c.clash ? whose[c.part] === 'theirs' : true)).map((c) => c.part);
   const take = async (parts: SongPart[]) => {
     if (!link?.song || busy) return;
+    const data = await run(takeBandSong(song.id, link.band_id, parts, link.song), t('Couldn’t save the song. Try again.'));
+    if (!data) return;
+    if (data.status === 'conflict') return stale();
+    if (data.song) onSaved(data.song);
+    onClose();
+  };
+  const withdraw = async () => {
+    if (!at || !link?.proposal || busy) return;
     setBusy(true);
     setError(null);
-    const { data, error: e } = await takeBandSong(song.id, link.band_id, parts);
+    const { error: e } = await withdrawSongSuggestion(link.proposal.id);
     setBusy(false);
-    if (e || !data) return setError(userMessage(e, t('Couldn’t save the song. Try again.')));
-    onSaved(data);
+    // Answered meanwhile: the list says how.
+    mySongsChanged();
+    if (e) return setError(userMessage(e, t('Couldn’t withdraw it. Try again.')));
+    showAppToast(t('{band}’s admins no longer see it.', { band: at.name }), 'success');
     onClose();
   };
 
-  const footer =
-    state === 'news' ? (
-      <div className="flex flex-col gap-2">
-        <PillButton onClick={() => void take(taken)} loading={busy} disabled={unanswered.length > 0}>
-          {unanswered.length > 0 ? t('Choose the {part} first', { part: partLabel(unanswered[0].part, t).toLowerCase() }) : news.length === 1 ? t('Take their change') : t('Take their changes')}
-        </PillButton>
-        <PillButton variant="ghost" size="md" onClick={() => void take([])} disabled={busy}>{t('Keep mine')}</PillButton>
-      </div>
-    ) : (state === 'accepted' || state === 'same') && link?.source_song_id ? (
-      <PillButton variant="outline" onClick={() => onOpenInBand(link.band_id, link.source_song_id!)}>{t('Open it in {band}', { band: link.band_name })}</PillButton>
-    ) : state === 'waiting' || state === 'left' ? null : (
-      <PillButton onClick={() => void send()} loading={busy} disabled={!canSend}>
-        {!at ? t('Choose a band') : at.admin ? (link?.song ? t('Update {band}’s song', { band: at.name }) : t('Add to {band}', { band: at.name })) : t('Propose to {band}', { band: at.name })}
+  type BandRow = (typeof rows)[number];
+  const sendLabel = (r: BandRow) => (r.admin ? (r.link?.song ? t('Update') : t('Add')) : t('Propose'));
+  /** What the line's button does. The band has it as mine: to its song; else to the page about it. */
+  const action = (r: BandRow): { label: string; run: () => void } | null =>
+    r.state === 'left'
+      ? null
+      : r.state === 'accepted' || r.state === 'same'
+        ? { label: t('Open'), run: () => onOpenInBand(r.id, r.link!.source_song_id!) }
+        : { label: r.state === 'news' || r.state === 'waiting' ? t('See') : sendLabel(r), run: () => go(r.id) };
+
+  const footer = !at ? null : state === 'news' ? (
+    <div className="flex flex-col gap-2">
+      <PillButton onClick={() => void take(taken)} loading={busy} disabled={unanswered.length > 0}>
+        {unanswered.length > 0 ? t('Choose the {part} first', { part: partLabel(unanswered[0].part, t).toLowerCase() }) : news.length === 1 ? t('Take their change') : t('Take their changes')}
       </PillButton>
-    );
-  const title = links.length > 1
-    ? t('In {count} bands', { count: links.length })
-    : state === 'accepted' || state === 'same'
-      ? t('In the band')
-      : state === 'news'
-        ? t('What’s new')
-        : state === 'waiting'
-          ? t('Waiting')
-          : at?.admin || (rows.length > 0 && rows.every((r) => r.admin))
-            ? t('Add to a band')
-            : t('Propose to a band');
+      <PillButton variant="ghost" size="md" onClick={() => void take([])} disabled={busy}>{t('Keep mine')}</PillButton>
+    </div>
+  ) : state === 'accepted' || state === 'same' ? (
+    <PillButton variant="outline" onClick={() => onOpenInBand(at.id, link!.source_song_id!)}>{t('Open it in {band}', { band: at.name })}</PillButton>
+  ) : state === 'waiting' ? (
+    <PillButton variant="outline" onClick={() => void withdraw()} loading={busy}>{t('Withdraw suggestion')}</PillButton>
+  ) : state === 'left' ? null : (
+    <PillButton onClick={() => void send()} loading={busy} disabled={!canSend}>
+      {at.admin ? (link?.song ? t('Update {band}’s song', { band: at.name }) : t('Add to {band}', { band: at.name })) : t('Propose to {band}', { band: at.name })}
+    </PillButton>
+  );
+  const title = at
+    ? at.name
+    : links.length > 1
+      ? t('In {count} bands', { count: links.length })
+      : rows.length > 0 && rows.every((r) => r.admin)
+        ? t('Add to a band')
+        : t('Propose to a band');
   const changes = state === 'news' ? news : canSend && link ? mine : [];
 
   return (
-    <BwSheet open={open} onClose={() => !busy && onClose()} overline={song.title} title={title} tone="light" zIndex={160} portal footer={footer ?? undefined}>
+    <BwSheet
+      open={open}
+      onClose={() => !busy && onClose()}
+      overline={song.title}
+      title={title}
+      tone="light"
+      zIndex={160}
+      portal
+      footer={footer ?? undefined}
+      headerAction={at && rows.length > 1 ? <IconButton label={t('All my bands')} icon={<ArrowLeft />} variant="outline" size="sm" onClick={() => !busy && go(null)} /> : undefined}
+    >
       <div className="flex flex-col gap-5" data-testid="song-bands-sheet">
         {!rows.length && <p className="bw-body-md text-muted-foreground">{t('When you play in a band, you can propose it from here.')}</p>}
-        <ul role="radiogroup" aria-label={t('Your bands')} className="flex flex-col gap-2">
-          {rows.map((r) => {
-            const on = at?.id === r.id;
-            const s = r.link ? stateOfLink(r.link, song) : null;
-            return (
-              <li key={r.id}>
-                <button
-                  type="button"
-                  role="radio"
-                  aria-checked={on}
-                  onClick={() => setPicked(r.id)}
-                  className={cn('w-full min-h-14 px-4 py-2 rounded-[20px] border-2 text-left flex items-center gap-3', on ? 'border-foreground' : 'border-border')}
-                >
+        {!at && rows.length > 0 && (
+          <ul aria-label={t('Your bands')} className="flex flex-col">
+            {rows.map((r) => {
+              const act = action(r);
+              return (
+                <li key={r.id} className="min-h-16 py-2 flex items-center gap-3 border-b border-border last:border-0">
+                  <StateIcon state={r.state} className="w-5 h-5 shrink-0" />
                   <span className="flex-1 min-w-0 flex flex-col gap-0.5">
                     <span className="bw-label-md truncate">{r.name}</span>
-                    <span className="bw-body-sm text-muted-foreground">
-                      {s ? bandStateText(s, t) : t('Not there yet')}
-                    </span>
+                    <span className="bw-body-sm text-muted-foreground">{r.state ? bandStateText(r.state, t) : t('Not there yet')}</span>
                   </span>
-                  {on && <Check className="w-5 h-5 shrink-0" aria-hidden />}
-                </button>
-              </li>
-            );
-          })}
-        </ul>
+                  {act && (
+                    <PillButton size="sm" variant="outline" fullWidth={false} onClick={act.run} aria-label={`${act.label} · ${r.name}`} className="relative shrink-0">
+                      {act.label}
+                    </PillButton>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+        {at && (
+          <p className="flex items-center gap-3 bw-body-md">
+            <StateIcon state={state} className="w-5 h-5 shrink-0" />
+            <span className="flex-1 min-w-0">{state ? bandStateText(state, t) : t('Not there yet')}</span>
+          </p>
+        )}
         {state === 'accepted' && link && (
           <p className="bw-body-md">
             {link.proposal?.reviewer
@@ -168,7 +215,7 @@ export const SongBandsSheet: React.FC<{
           </p>
         )}
         {state === 'waiting' && link?.proposal && <p className="bw-body-md">{t('Sent on {date}. You can keep changing yours.', { date: day(link.proposal.created_at) })}</p>}
-        {state === 'declined' && link?.proposal?.reason && <p className="bw-body-md">{link.proposal.reason}</p>}
+        {(state === 'declined' || state === 'refused') && link?.proposal?.reason && <p className="bw-body-md">{link.proposal.reason}</p>}
         {changes.length > 0 && link?.song && (
           <section className="flex flex-col gap-1">
             <h3 className="bw-label-sm text-muted-foreground">{state === 'news' ? t('What they changed') : t('What you changed')}</h3>

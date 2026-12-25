@@ -31,6 +31,14 @@ export function demoMySongsRpc(fn: string, args: Row, ctx: DemoMySongsCtx): Out 
     const s = songById(id);
     return s && space && s.band_id === space.id ? s : undefined;
   };
+  /** The band's song of a link, unless the band put it away. */
+  const bandSong = (l: Row | undefined) => {
+    const s = l && songById(l.source_song_id);
+    return s && s.status !== 'archived' ? s : undefined;
+  };
+  const asSeen = (seen: unknown, now: Row, fields: string[]) =>
+    !!seen && typeof seen === 'object' && fields.every((f) => f in (seen as Row) && JSON.stringify((seen as Row)[f] || null) === JSON.stringify(now[f] || null));
+  const ALL = SONG_PARTS.flatMap((p) => PART_FIELDS[p]) as string[];
   switch (fn) {
     case 'bw_my_space': {
       if (space || !args.p_create) return ok(space?.id ?? null);
@@ -45,19 +53,20 @@ export function demoMySongsRpc(fn: string, args: Row, ctx: DemoMySongsCtx): Out 
           .filter((l) => l.owner_id === uid && (!args.p_song_id || l.song_id === args.p_song_id))
           .map((l) => {
             const here = member(l.band_id);
-            const song = here ? songById(l.source_song_id) : undefined;
-            const g = table('song_suggestions')
-              .filter((x) => x.created_by === uid && x.song_id && x.song_id === l.source_song_id && ['version', 'new_song'].includes(x.kind))
-              .sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)))[0];
+            const song = here ? bandSong(l) : undefined;
+            const g = table('song_suggestions').find((x) => x.id === l.suggestion_id && x.created_by === uid);
             const by = g?.reviewed_by ? table('profiles').find((p) => p.id === g.reviewed_by) : null;
+            if (!song && g?.kind === 'new_song' && g.status === 'withdrawn') return null;
             return {
               ...l,
               member: here,
               band_name: table('bands').find((b) => b.id === l.band_id)?.name ?? l.band_name,
               song: song ? fieldsOf(song) : null,
-              proposal: g ? { id: g.id, status: g.status, reason: g.reason, created_at: g.created_at, reviewed_at: g.reviewed_at, reviewer: by?.full_name ?? null } : null,
+              files: song ? { audio_url: song.audio_url ?? null, chart_url: song.chart_url ?? null, score: false } : null,
+              proposal: g ? { id: g.id, kind: g.kind, status: g.status, reason: g.reason, created_at: g.created_at, reviewed_at: g.reviewed_at, reviewer: by?.full_name ?? null } : null,
             };
-          }),
+          })
+          .filter(Boolean),
       );
     case 'bw_bring_songs': {
       if (!space || !member(args.p_band_id)) return refused('Not your band');
@@ -75,7 +84,7 @@ export function demoMySongsRpc(fn: string, args: Row, ctx: DemoMySongsCtx): Out 
         if (!mine) {
           mine = table('songs').find((s) => s.band_id === space.id && nameKey(s) === nameKey(src));
           if (!mine) {
-            mine = { ...fieldsOf(src), id: ctx.uuid(), band_id: space.id, genre: src.genre ?? null, category: 'repertoire', status: 'ready', priority: 'normal', times_played: 0, youtube_url: src.youtube_url ?? null, spotify_id: src.spotify_id ?? null, added_by: uid, created_at: now, updated_at: now };
+            mine = { ...fieldsOf(src), id: ctx.uuid(), band_id: space.id, genre: src.genre ?? null, category: src.category ?? null, status: src.status === 'ready' ? 'ready' : 'learning', priority: src.priority ?? 'medium', times_played: 0, youtube_url: src.youtube_url ?? null, spotify_id: src.spotify_id ?? null, added_by: uid, created_at: now, updated_at: now };
             table('songs').push(mine);
             added++;
           }
@@ -98,48 +107,65 @@ export function demoMySongsRpc(fn: string, args: Row, ctx: DemoMySongsCtx): Out 
       const band = table('bands').find((b) => b.id === args.p_band_id && !b.is_personal);
       if (!mine || !band || !member(band.id)) return refused('Not your song or not your band');
       const link = table('song_links').find((l) => l.owner_id === uid && l.song_id === mine.id && l.band_id === band.id);
-      const there = (link && songById(link.source_song_id)) || table('songs').find((s) => s.band_id === band.id && nameKey(s) === nameKey(mine));
+      const relink = (to: Row) => {
+        if (link) Object.assign(link, to);
+        else table('song_links').push({ id: ctx.uuid(), song_id: mine.id, owner_id: uid, band_id: band.id, band_name: band.name, created_at: now, ...to });
+      };
       const admin = ctx.isAdmin(band.id);
+      // The one still waiting makes room for this one.
+      for (const g of table('song_suggestions')) {
+        if (g.created_by !== uid || g.status !== 'pending' || !link || g.id !== link.suggestion_id) continue;
+        g.status = 'withdrawn';
+        const songs = table('songs');
+        const at = g.kind === 'new_song' ? songs.findIndex((s) => s.id === g.song_id && s.status === 'suggested') : -1;
+        if (at >= 0) songs.splice(at, 1);
+      }
+      const send = (row: Row) => {
+        const g: Row = { id: ctx.uuid(), band_id: band.id, proposed: {}, original: {}, message: args.p_message || null, status: 'pending', reason: null, applied: null, from_my_songs: true, created_by: uid, created_at: now, reviewed_by: null, reviewed_at: null, ...row };
+        table('song_suggestions').push(g);
+        return g.id;
+      };
+      const there = bandSong(link);
       if (!there) {
-        const made: Row = { ...mine, id: ctx.uuid(), band_id: band.id, status: admin ? 'learning' : 'suggested', added_by: uid, created_at: now, updated_at: now };
+        const named = table('songs').find((s) => s.band_id === band.id && !['suggested', 'archived'].includes(s.status) && nameKey(s) === nameKey(mine) && !table('song_links').some((l) => l.owner_id === uid && l.source_song_id === s.id));
+        if (named) {
+          relink({ source_song_id: named.id, base: fieldsOf(named), suggestion_id: null });
+          ctx.persist();
+          return ok({ status: 'linked' });
+        }
+        const made: Row = { ...mine, id: ctx.uuid(), band_id: band.id, audio_url: null, chart_url: null, status: admin ? 'learning' : 'suggested', added_by: uid, created_at: now, updated_at: now };
         table('songs').push(made);
-        if (link) Object.assign(link, { source_song_id: made.id, base: fieldsOf(made) });
-        else table('song_links').push({ id: ctx.uuid(), song_id: mine.id, owner_id: uid, band_id: band.id, band_name: band.name, source_song_id: made.id, base: fieldsOf(made), created_at: now });
-        if (!admin) table('song_suggestions').push({ id: ctx.uuid(), band_id: band.id, song_id: made.id, song_title: mine.title, kind: 'new_song', proposed: {}, original: {}, message: args.p_message || null, status: 'pending', reason: null, applied: null, created_by: uid, created_at: now, reviewed_by: null, reviewed_at: null });
+        relink({ source_song_id: made.id, base: fieldsOf(made), suggestion_id: admin ? null : send({ song_id: made.id, song_title: mine.title, kind: 'new_song' }) });
         ctx.persist();
         return ok({ status: admin ? 'added' : 'pending' });
       }
-      const base = (link?.base ?? fieldsOf(there)) as SongFields;
-      const parts = (link ? changesFor(base, mine as SongFields, there as SongFields) : changesFor(fieldsOf(there), mine as SongFields, there as SongFields)).map((c) => c.part);
+      const base = link!.base as SongFields;
+      const parts = changesFor(base, mine as SongFields, there as SongFields).map((c) => c.part);
       if (!parts.length) return refused('Nothing to propose', '22023');
       // An admin's own goes straight in, unless the band's song isn't the one they were looking at.
       if (admin) {
-        const seen = (args.p_seen ?? {}) as Row;
-        if (Object.keys(seen).some((f) => JSON.stringify(seen[f] ?? null) !== JSON.stringify(there[f] ?? null))) return ok({ status: 'conflict' });
+        if (!asSeen(args.p_seen, there, ALL)) return ok({ status: 'conflict' });
         Object.assign(there, pickParts(mine as SongFields, parts), { updated_at: now });
-      }
-      if (!link) table('song_links').push({ id: ctx.uuid(), song_id: mine.id, owner_id: uid, band_id: band.id, band_name: band.name, source_song_id: there.id, base: fieldsOf(there), created_at: now });
-      if (admin) {
-        if (link) link.base = fieldsOf(there);
+        relink({ base: { ...base, ...pickParts(mine as SongFields, parts) }, suggestion_id: null });
         ctx.persist();
         return ok({ status: 'added' });
       }
-      for (const g of table('song_suggestions')) if (g.created_by === uid && g.song_id === there.id && g.kind === 'version' && g.status === 'pending') g.status = 'withdrawn';
-      const row: Row = { id: ctx.uuid(), band_id: band.id, song_id: there.id, song_title: there.title, kind: 'version', proposed: pickParts(mine as SongFields, parts), original: pickParts(base, parts), message: args.p_message || null, status: 'pending', reason: null, applied: null, created_by: uid, created_at: now, reviewed_by: null, reviewed_at: null };
-      table('song_suggestions').push(row);
+      const id = send({ song_id: there.id, song_title: there.title, kind: 'version', proposed: pickParts(mine as SongFields, parts), original: pickParts(base, parts) });
+      relink({ suggestion_id: id });
       ctx.persist();
-      return ok({ status: 'pending', suggestion_id: row.id });
+      return ok({ status: 'pending', suggestion_id: id });
     }
     case 'bw_take_band_song': {
       // The band's parts I picked, over mine; the rest of mine stays, and nothing is news any more.
       const mine = mineSong(args.p_song_id);
       const link = table('song_links').find((l) => l.owner_id === uid && l.song_id === args.p_song_id && l.band_id === args.p_band_id);
-      const song = link && member(link.band_id) ? songById(link.source_song_id) : undefined;
+      const song = link && member(link.band_id) ? bandSong(link) : undefined;
       if (!mine || !link || !song) return refused('Not your song or not your band');
+      if (!asSeen(args.p_seen, song, ALL)) return ok({ status: 'conflict' });
       Object.assign(mine, pickParts(song as SongFields, (args.p_parts ?? []) as SongPart[]), { updated_at: now });
       link.base = fieldsOf(song);
       ctx.persist();
-      return ok(mine);
+      return ok({ status: 'taken', song: mine });
     }
     case 'bw_review_song_version': {
       const g = table('song_suggestions').find((r) => r.id === args.p_id && r.kind === 'version');
@@ -155,12 +181,12 @@ export function demoMySongsRpc(fn: string, args: Row, ctx: DemoMySongsCtx): Out 
       if (!song) return refused('The song no longer exists', '55000');
       const parts = (Array.isArray(args.p_parts) ? args.p_parts : []).filter((x: SongPart) => PART_FIELDS[x]?.some((f) => f in g.proposed)) as SongPart[];
       if (!parts.length) return refused('Nothing chosen', '22023');
-      const seen = (args.p_seen ?? {}) as Row;
-      if (parts.some((x) => PART_FIELDS[x].some((f) => f in seen && JSON.stringify(seen[f] ?? null) !== JSON.stringify(song[f] ?? null)))) return ok({ conflict: true, current: fieldsOf(song) });
+      if (!asSeen(args.p_seen, song, parts.flatMap((x) => PART_FIELDS[x]))) return ok({ conflict: true, current: fieldsOf(song) });
       const apply = Object.fromEntries(parts.flatMap((x) => PART_FIELDS[x]).filter((f) => f in g.proposed).map((f) => [f, g.proposed[f]]));
       Object.assign(song, apply, { updated_at: now });
       const link = table('song_links').find((l) => l.owner_id === g.created_by && l.source_song_id === song.id);
-      if (link) link.base = fieldsOf(song);
+      // Those parts are the same on both sides now; the rest keeps its story.
+      if (link) link.base = { ...link.base, ...apply };
       const all = SONG_PARTS.filter((x) => PART_FIELDS[x].some((f) => f in g.proposed));
       return done(parts.length === all.length ? 'accepted' : 'accepted_edited', apply);
     }

@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { changedParts, changesFor, linkState, newsFrom, pickParts, type SongFields } from '../versions';
 
@@ -16,6 +17,12 @@ describe('what differs between two versions', () => {
     const b = { chord_chart: { time: '4/4', key: 'G' } } as unknown as SongFields;
     expect(changedParts(a, b)).toEqual([]);
   });
+});
+
+/* The database compares versions too (326): one list of cases for both, my_songs_links.pglite.mjs runs it there. */
+const shared = JSON.parse(readFileSync('supabase/tests/fixtures/song-parts.json', 'utf8')) as { from: SongFields; changed: { name: string; to: SongFields; parts: string[] }[] };
+it.each(shared.changed.map((c) => [c.name, c] as const))('as the database: %s', (_, c) => {
+  expect(changedParts(shared.from, { ...shared.from, ...c.to })).toEqual(c.parts);
 });
 
 describe('mine, the band’s, and the song both started from', () => {
@@ -50,6 +57,8 @@ describe('where my song stands with a band', () => {
     ['mine', { mine, proposal: { status: 'withdrawn' as const } }],
     ['news', { song: { ...base, bpm: 90 } }],
     ['gone', { song: null }],
+    ['refused', { song: null, proposal: { kind: 'new_song' as const, status: 'rejected' as const } }],
+    ['gone', { song: null, proposal: { kind: 'version' as const, status: 'rejected' as const } }],
     ['left', { member: false, song: null, proposal: { status: 'pending' as const } }],
   ])('%s', (want, facts) => {
     expect(at(facts)).toBe(want);

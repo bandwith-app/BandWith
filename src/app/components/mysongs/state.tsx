@@ -5,7 +5,7 @@ import { stateOfLink, type SongLink } from '@/lib/services/mySongs';
 import type { LinkState, SongFields } from '@/lib/mySongs/versions';
 
 /** What needs me first: something to answer, then to send, then to wait for. */
-export const ORDER: LinkState[] = ['news', 'declined', 'mine', 'gone', 'waiting', 'accepted', 'same', 'left'];
+export const ORDER: LinkState[] = ['news', 'refused', 'declined', 'mine', 'gone', 'waiting', 'accepted', 'same', 'left'];
 
 export const mainLink = (links: SongLink[], mine: SongFields): { link: SongLink; state: LinkState } | null =>
   links.map((link) => ({ link, state: stateOfLink(link, mine) })).sort((a, b) => ORDER.indexOf(a.state) - ORDER.indexOf(b.state))[0] ?? null;
@@ -13,6 +13,7 @@ export const mainLink = (links: SongLink[], mine: SongFields): { link: SongLink;
 export const stateText = (state: LinkState, band: string, t: ReturnType<typeof useT>): string =>
   ({
     news: t('{band} changed it', { band }),
+    refused: t('{band} said not this time', { band }),
     declined: t('{band} kept theirs', { band }),
     waiting: t('Waiting for {band}', { band }),
     mine: t('Changed by you · {band}', { band }),
@@ -26,6 +27,7 @@ export const stateText = (state: LinkState, band: string, t: ReturnType<typeof u
 export const bandStateText = (state: LinkState, t: ReturnType<typeof useT>): string =>
   ({
     news: t('Changed its song'),
+    refused: t('Not this time'),
     declined: t('Kept theirs'),
     waiting: t('Waiting for an answer'),
     mine: t('You changed yours'),
@@ -36,7 +38,7 @@ export const bandStateText = (state: LinkState, t: ReturnType<typeof useT>): str
   })[state];
 
 export const StateIcon: React.FC<{ state: LinkState | null; className?: string }> = ({ state, className }) => {
-  const Icon = state === null ? Lock : state === 'news' ? RefreshCw : state === 'waiting' ? Clock : state === 'accepted' ? Check : state === 'declined' || state === 'gone' ? AlertCircle : Users;
+  const Icon = state === null ? Lock : state === 'news' ? RefreshCw : state === 'waiting' ? Clock : state === 'accepted' ? Check : state === 'declined' || state === 'refused' || state === 'gone' ? AlertCircle : Users;
   return <Icon className={className} aria-hidden />;
 };
 

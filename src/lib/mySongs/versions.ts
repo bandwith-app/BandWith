@@ -77,6 +77,8 @@ export type LinkState =
   | 'declined'
   /** The band changed its song since. */
   | 'news'
+  /** A song the band never had: its admins said not this time. */
+  | 'refused'
   /** The band's song is gone from its repertoire. */
   | 'gone'
   /** I'm not in that band any more. */
@@ -87,14 +89,14 @@ export interface LinkFacts {
   song: SongFields | null;
   base: SongFields;
   mine: SongFields;
-  proposal?: { status: 'pending' | 'accepted' | 'accepted_edited' | 'rejected' | 'withdrawn' } | null;
+  proposal?: { kind?: 'new_song' | 'version'; status: 'pending' | 'accepted' | 'accepted_edited' | 'rejected' | 'withdrawn' } | null;
 }
 
 /** One state for a song and a band: the thing that most needs me comes first. */
 export function linkState({ member, song, base, mine, proposal }: LinkFacts): LinkState {
   if (!member) return 'left';
   if (proposal?.status === 'pending') return 'waiting';
-  if (!song) return 'gone';
+  if (!song) return proposal?.kind === 'new_song' && proposal.status === 'rejected' ? 'refused' : 'gone';
   if (newsFrom(base, mine, song).length) return 'news';
   const changed = changesFor(base, mine, song).length > 0;
   if (changed) return proposal?.status === 'rejected' ? 'declined' : 'mine';
