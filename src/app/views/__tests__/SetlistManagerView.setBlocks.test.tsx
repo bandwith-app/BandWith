@@ -6,9 +6,10 @@ import { render, cleanup, screen, fireEvent, waitFor } from '@testing-library/re
 // "New set" makes Set 2 and opens the picker for it; a song picked there
 // that is in Set 1 moves (a song is in a setlist once). Made-up band (New York).
 
-vi.mock('@/lib/BandContext', () => ({
-  useBand: () => ({ selectedBand: { id: 'band-1', name: 'Hudson Line' }, isAdmin: true }),
-}));
+vi.mock('@/lib/BandContext', () => {
+  const useBand = () => ({ selectedBand: { id: 'band-1', name: 'Hudson Line' }, isAdmin: true });
+  return { useBand, useOptionalBand: useBand };
+});
 vi.mock('@/lib/supabase', () => ({ supabase: {}, isDemoMode: false }));
 vi.mock('@/lib/AuthContext', () => ({ useAuth: () => ({ user: { id: 'me' } }) }));
 vi.mock('@/lib/haptics', () => ({

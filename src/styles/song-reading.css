@@ -5,6 +5,9 @@
   /* What the bottom edge takes: the home indicator, the app's bar, the mini player. */
   --song-clear: max(calc(var(--safe-bottom, 0px) + 8px), var(--bw-mini-player-clear, 0px));
 }
+.bw-song-reading[data-player-beside] {
+  --song-clear: calc(var(--safe-bottom, 0px) + 8px);
+}
 .bw-song-reading [data-menu][data-over] {
   transition: transform var(--duration-medium) cubic-bezier(0.32, 0.72, 0, 1), visibility 0s;
 }
@@ -39,10 +42,6 @@
 .bw-song-reading [data-quick-open] {
   animation: bw-song-quick var(--duration-moderate) var(--ease-out);
 }
-/* The clock and the camera: what scrolls never passes behind them. */
-[data-song-cap] {
-  height: var(--safe-top, 0px);
-}
 /* Whole pixels down the page, or words side by side are drawn on two baselines. */
 .bw-song-reading [data-song-body] :is(.bw-label-xs, .bw-label-sm) {
   line-height: 13px;
@@ -56,15 +55,61 @@
 .bw-song-reading [data-song-body] .bw-body-md {
   line-height: 23px;
 }
-/* Play, always there: in the same place as in the menu that covers it. */
+/* The bottom of the page: the count's card, or nothing. */
 .bw-song-reading [data-song-dock] {
   bottom: var(--song-clear);
 }
-/* The help beside "Who sings what", not at the far end: Play floats over that corner. */
-.bw-song-reading [data-voice-legend] > .ml-auto {
-  margin-left: 0;
+/* From a setlist: the page follows the finger, and the other song's name comes in (useSwipe.ts). */
+.bw-song-reading {
+  --dx: 0px;
+  --p: 0;
+  --dim: 0;
 }
-/* The words fade before the edge: the handle is never a line across them. */
+.bw-song-reading [data-swipeable] {
+  touch-action: pan-y;
+}
+.bw-song-reading[data-side] :is([data-slide], [data-song-head]) {
+  transform: translateX(var(--dx));
+  opacity: calc(1 - var(--dim) * 0.88);
+}
+.bw-song-reading[data-dragging] {
+  user-select: none;
+  -webkit-user-select: none;
+}
+.bw-song-reading[data-settle] :is([data-slide], [data-song-head], [data-swipe]) {
+  transition: transform var(--duration-moderate) var(--ease-out), opacity var(--duration-moderate) var(--ease-out);
+}
+.bw-song-reading [data-swipe] {
+  opacity: 0;
+  transform: translate(calc((1 - var(--p)) * var(--from)), -50%);
+}
+.bw-song-reading [data-swipe="next"] {
+  --from: 40px;
+}
+.bw-song-reading [data-swipe="prev"] {
+  --from: -40px;
+}
+.bw-song-reading[data-side="next"] [data-swipe="next"],
+.bw-song-reading[data-side="prev"] [data-swipe="prev"] {
+  opacity: clamp(0, (var(--p) - 0.35) * 1.8, 1);
+}
+.bw-song-reading[data-hint] [data-swipe="next"] {
+  opacity: 1;
+  padding: 0 1px;
+  transform: translateY(-50%);
+}
+.bw-song-reading[data-hint] [data-name] {
+  display: none;
+}
+.bw-song-reading [data-arrow] {
+  transition: background-color var(--duration-fast), color var(--duration-fast), border-color var(--duration-fast);
+}
+.bw-song-reading[data-armed] [data-arrow] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-fg);
+}
+/* The words fade before the edge. */
 .bw-song-reading [data-song-dock]::before {
   content: "";
   position: absolute;
@@ -76,10 +121,61 @@
   padding-bottom: var(--song-clear);
 }
 .bw-song-reading [data-song-body][data-dock] {
-  padding-bottom: calc(var(--song-clear) + 60px);
+  padding-bottom: calc(var(--song-clear) + 24px);
+}
+/* The part being played: its name in ink, not in the accent, which can't be read on the light page. */
+.bw-song-reading [data-follow-on] :is([data-chart-section], [data-structure-section])[data-follow-now] > h3 {
+  color: var(--fg);
+}
+/* The bar cursor: the app's own line and knob, a finger's height. */
+.bw-song-reading [data-song-cursor] {
+  -webkit-appearance: none;
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: 44px;
+  margin: -6px 0 -8px;
+  background: transparent;
+  cursor: pointer;
+  touch-action: none;
+}
+.bw-song-reading [data-song-cursor]::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 9999px;
+  background: linear-gradient(to right, var(--fg) var(--at, 0%), var(--border) var(--at, 0%));
+}
+.bw-song-reading [data-song-cursor]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 20px;
+  height: 20px;
+  margin-top: -8px;
+  border-radius: 9999px;
+  background: var(--fg);
+}
+.bw-song-reading [data-song-cursor]::-moz-range-track {
+  height: 4px;
+  border-radius: 9999px;
+  background: linear-gradient(to right, var(--fg) var(--at, 0%), var(--border) var(--at, 0%));
+}
+.bw-song-reading [data-song-cursor]::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  border: 0;
+  border-radius: 9999px;
+  background: var(--fg);
+}
+.bw-song-reading [data-song-cursor]:focus-visible {
+  outline: 2px solid var(--ring);
+  border-radius: 12px;
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .bw-song-reading[data-side] :is([data-slide], [data-song-head]) {
+    transform: none;
+  }
+  .bw-song-reading [data-swipe] {
+    transform: translateY(-50%);
+  }
   .bw-song-reading [data-menu][data-over] {
     transition: opacity var(--duration-normal) linear, visibility 0s;
   }

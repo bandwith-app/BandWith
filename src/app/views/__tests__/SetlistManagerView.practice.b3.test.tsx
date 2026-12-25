@@ -10,17 +10,18 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 
 const band = vi.hoisted(() => ({ isAdmin: false, id: 'band-1' }));
-vi.mock('@/lib/BandContext', () => ({
-  useBand: () => ({ selectedBand: { id: band.id, name: 'Velvet Static' }, isAdmin: band.isAdmin }),
-}));
+vi.mock('@/lib/BandContext', () => {
+  const useBand = () => ({ selectedBand: { id: band.id, name: 'Velvet Static' }, isAdmin: band.isAdmin });
+  return { useBand, useOptionalBand: useBand };
+});
 vi.mock('@/lib/supabase', () => ({ supabase: {}, isDemoMode: false }));
 vi.mock('@/lib/AuthContext', () => ({ useAuth: () => ({ user: { id: 'me' } }) }));
 vi.mock('@/lib/haptics', () => ({
   haptic: { tap: vi.fn(), medium: vi.fn(), confirm: vi.fn(), delete: vi.fn(), selection: vi.fn(), success: vi.fn(), error: vi.fn() },
 }));
 const practice = vi.hoisted(() => ({ start: vi.fn(), resume: vi.fn(), update: vi.fn(), toggle: vi.fn(), session: null as null | object, status: 'idle' }));
-vi.mock('@/lib/practiceSession', () => ({ startPractice: practice.start, resumePractice: practice.resume, updatePractice: practice.update, usePracticeSession: () => practice.session }));
-vi.mock('@/lib/audioPlayer', () => ({ playTrack: vi.fn(), togglePlay: practice.toggle, usePlayerStatus: () => practice.status }));
+vi.mock('@/lib/practiceSession', async (orig) => ({ ...(await orig<typeof import('@/lib/practiceSession')>()), startPractice: practice.start, resumePractice: practice.resume, updatePractice: practice.update, usePracticeSession: () => practice.session }));
+vi.mock('@/lib/audioPlayer', async (orig) => ({ ...(await orig<typeof import('@/lib/audioPlayer')>()), playTrack: vi.fn(), togglePlay: practice.toggle, usePlayerStatus: () => practice.status }));
 
 const songs = [
   { id: 's1', band_id: 'band-1', title: 'Superstition', artist: 'Stevie Wonder', duration_seconds: 245, status: 'ready', genre: null },

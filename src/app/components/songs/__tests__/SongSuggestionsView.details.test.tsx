@@ -66,3 +66,15 @@ describe('a key / tempo / length suggestion, for the admin', () => {
     expect(screen.getByRole('button', { name: 'Reject' })).toBeTruthy();
   });
 });
+
+describe('who suggested it', () => {
+  const show = (of: SongSuggestion) => render(<SuggestionDetail s={of} song={song} isAdmin isMine={false} onBack={vi.fn()} onDone={vi.fn()} />);
+
+  it('by name, or “Former member” once their account is deleted', () => {
+    show(suggestion);
+    expect(screen.getAllByText(/Dana/).length).toBeGreaterThan(0);
+    cleanup();
+    show({ ...suggestion, created_by: null, author: null } as unknown as SongSuggestion);
+    expect(screen.getAllByText(/Former member/).length).toBeGreaterThan(0);
+  });
+});

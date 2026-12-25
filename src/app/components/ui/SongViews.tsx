@@ -1,5 +1,7 @@
 import React from 'react';
-import { useOptionalBand } from '@/lib/BandContext';
+import { roleSongView } from '@/lib/songPage/opening';
+import { useSongPageV2 } from '@/lib/songPageV2';
+import { useSongBand } from '@/lib/songBand';
 import { useOptionalAuth } from '@/lib/AuthContext';
 import { useT } from '@/lib/i18n';
 import { transposeChord } from '@/lib/transpose';
@@ -18,6 +20,7 @@ import { ChordChartView } from './ChordChart';
 import { ScoreView } from './ScoreView';
 import { ScorePane } from '@/app/components/score/ScorePane';
 import type { SongScore } from '@/lib/score/parts';
+import { SONG_PREFS, songPrefsChanged } from '@/lib/songPage/prefs';
 import { LyricsText } from './LyricsViewer';
 import { useTranspose } from './Transpose';
 import { cn } from './utils';
@@ -70,7 +73,8 @@ export function keepSongViews(): () => void {
 /**
  * The song view this person reads: the one they last picked on this device,
  * else the one for their instrument in the band (singers: lyrics; guitar,
- * keys, bass: chords; drums and horns: structure). Shared by the lyrics
+ * keys, bass: chords; drums and horns: structure; with the new song page, its
+ * own rule, songPage/opening.ts). Shared by the lyrics
  * reader and Stage mode, so one tap changes both.
  *
  * `digital`: the song's digital score. Who has a part in it starts on the
@@ -78,7 +82,7 @@ export function keepSongViews(): () => void {
  * with a digital score, apart from the pick between the views of the text.
  */
 export function useSongViewPreference(digital?: SongScore | null): [SongView, (v: SongView) => void] {
-  const band = useOptionalBand();
+  const band = useSongBand();
   const auth = useOptionalAuth();
   const uid = auth?.user?.id;
   const instrument = band?.selectedBand?.members?.find((m) => m.user_id === uid)?.instrument ?? null;
@@ -91,7 +95,9 @@ export function useSongViewPreference(digital?: SongScore | null): [SongView, (v
       setDigitalChoice(readDigital());
     };
     listeners.add(l);
+    window.addEventListener(SONG_PREFS, l);
     return () => {
+      window.removeEventListener(SONG_PREFS, l);
       listeners.delete(l);
     };
   }, []);
@@ -105,6 +111,7 @@ export function useSongViewPreference(digital?: SongScore | null): [SongView, (v
       setDigitalChoice(v === 'score' ? 'score' : 'text');
       if (v === 'score') {
         listeners.forEach((l) => l());
+        songPrefsChanged();
         return;
       }
     }
@@ -120,9 +127,12 @@ export function useSongViewPreference(digital?: SongScore | null): [SongView, (v
     }
     setChoice(v);
     listeners.forEach((l) => l());
+    songPrefsChanged();
   }, [hasDigital]);
   const own = digital && (digitalChoice ? digitalChoice === 'score' : !!uid && !!digital.players[uid]);
-  return [own ? 'score' : choice ?? defaultSongView(instrument), set];
+  // With the new song page, Live and the reader start where the page does (opening.ts).
+  const byPage = useSongPageV2(band?.selectedBand?.id);
+  return [own ? 'score' : choice ?? (byPage ? roleSongView(instrument) : defaultSongView(instrument)), set];
 }
 
 /**

@@ -4,14 +4,19 @@ import { BwSheet, IconButton } from '@/app/components/bw/Screen';
 import { SegmentedTabs } from '@/app/components/bw/SegmentedTabs';
 import { Toggle } from '@/app/components/bw/Toggle';
 import { useT } from '@/lib/i18n';
+import { setShift } from '@/lib/songPage/setKeys';
+import { semitoneLabel } from '@/lib/transpose';
+import { drawnKey } from './SetKey';
 import { TransposeControl } from '@/app/components/ui/Transpose';
 import { MyNotesBar, usePersonalScope } from '@/app/components/songs/PersonalLayer';
 import { nearestTab, SONG_TABS } from '@/lib/songPage/opening';
 import type { ReadingView } from './useReadingView';
 import { useTabLabel } from './SongMenus';
+import { ListenSettings } from './ListenSettings';
+import type { SongPlay } from './useSongPlay';
 
 /** One thing to set: its name, what it does, its control. */
-const Setting: React.FC<{ label: string; hint?: string; children: React.ReactNode }> = ({ label, hint, children }) => (
+export const Setting: React.FC<{ label: string; hint?: string; children: React.ReactNode }> = ({ label, hint, children }) => (
   <div className="flex flex-wrap items-center gap-x-3 gap-y-2 min-h-14 py-1">
     <div className="flex-1 min-w-[9rem] flex flex-col gap-0.5">
       <span className="bw-body-lg">{label}</span>
@@ -53,11 +58,17 @@ export interface SongSetupProps {
   /** Null: the size does nothing here (an uploaded score). */
   size: { value: React.ReactNode; step: (d: 1 | -1) => void; min: boolean; max: boolean } | null;
   fit: { on: boolean; tooLong: boolean; set: (on: boolean) => void } | null;
-  songKey: { key: string | null; semitones: number; set: (n: number) => void } | null;
+  songKey: { key: string | null; semitones: number; set: (n: number) => void; /** The song's own key, when this setlist plays it in another. */ own?: string | null } | null;
+  /** Null: nothing to play. */
+  play: SongPlay | null;
+  isAdmin: boolean;
+  hasBpm: boolean;
+  /** Opened from a setlist: whether the next song starts by itself. */
+  goesOn?: { on: boolean; set: (on: boolean) => void } | null;
 }
 
 /** My setup: how this person reads, on this device. Nothing here changes the band's song. */
-export const SongSetupSheet: React.FC<SongSetupProps> = ({ open, onClose, read, size, fit, songKey }) => {
+export const SongSetupSheet: React.FC<SongSetupProps> = ({ open, onClose, read, size, fit, songKey, play, isAdmin, hasBpm, goesOn }) => {
   const t = useT();
   const label = useTabLabel();
   const opensOn = nearestTab(read.tabs, read.usual);
@@ -96,7 +107,7 @@ export const SongSetupSheet: React.FC<SongSetupProps> = ({ open, onClose, read, 
           </Setting>
         )}
         {songKey && (
-          <Setting label={t('My key')} hint={t('This song, only on this device')}>
+          <Setting label={t('My key')} hint={songKey.own && songKey.key ? t('The setlist plays it in {key}. Yours, only on this device', { key: `${drawnKey(songKey.key)} (${semitoneLabel(setShift(songKey.key, songKey.own))})` }) : t('This song, only on this device')}>
             <TransposeControl semitones={songKey.semitones} songKey={songKey.key} onChange={songKey.set} />
           </Setting>
         )}
@@ -110,10 +121,18 @@ export const SongSetupSheet: React.FC<SongSetupProps> = ({ open, onClose, read, 
           <SegmentedTabs label={t('Songs open on')} value={read.usual} onChange={read.setUsual} tabs={SONG_TABS.map((value) => ({ value, label: label(value) }))} />
           {why && <p className="bw-body-sm text-muted-foreground">{why}</p>}
         </div>
+        {goesOn && (
+          <div className="mt-5 pt-3 border-t border-border">
+            <Setting label={t('Next song starts by itself')} hint={t('In a setlist, when a song ends')}>
+              <Toggle aria-label={t('Next song starts by itself')} checked={goesOn.on} onCheckedChange={goesOn.set} />
+            </Setting>
+          </div>
+        )}
+        {play && <ListenSettings play={play} isAdmin={isAdmin} hasBpm={hasBpm} />}
         <div className="mt-5 pt-4 border-t border-border">
           <MyNotesBar parts="controls" className="[&_button:not([role=switch])]:min-h-11 [&_button[aria-label]]:min-w-11" />
         </div>
-        <p className="bw-body-sm text-muted-foreground pt-2">{t('Hold a line of the song to write a note on it. Only you see your notes.')}</p>
+        <p className="bw-body-sm text-muted-foreground pt-2">{play?.timeline ? t('Hold a line or a bar to play from there or write a note. Only you see your notes.') : t('Hold a line of the song to write a note on it. Only you see your notes.')}</p>
       </div>
     </BwSheet>
   );

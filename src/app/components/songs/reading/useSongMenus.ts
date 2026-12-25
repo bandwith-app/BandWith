@@ -1,33 +1,10 @@
 import React from 'react';
+import { keepOpenedByHand, openedByHand } from '@/lib/songPage/prefs';
 
-/** How many times this person opened the menus themselves, and the songs they were shown on (this device). */
-export const MENUS_KEY = 'bw-song-menus';
-/** Opened by hand this many times: they know the way, the menus aren't shown by themselves any more. */
+/** Opened by hand this many times: they know the way, the button that opens them no longer says it in words. */
 export const KNOWS_AFTER = 2;
-/** Shown by themselves on this many songs at most. */
-export const SHOWN_ON = 8;
-export const SHOWN_MS = 2200;
-export const TIP_MS = 3000;
-
-interface Seen {
-  opened: number;
-  songs: string[];
-}
-const read = (): Seen => {
-  try {
-    const x = JSON.parse(localStorage.getItem(MENUS_KEY) ?? '');
-    return { opened: Number(x.opened) || 0, songs: Array.isArray(x.songs) ? x.songs : [] };
-  } catch {
-    return { opened: 0, songs: [] };
-  }
-};
-const write = (s: Seen) => {
-  try {
-    localStorage.setItem(MENUS_KEY, JSON.stringify(s));
-  } catch {
-    /* shown again next time */
-  }
-};
+/** While the song plays they stay this long after the last touch. */
+export const PLAYING_MS = 4000;
 
 /** Opened by a keyboard or a screen reader: no finger or mouse made this click. */
 export const byAssist = (e: { detail: number }) => e.detail === 0;
@@ -38,52 +15,20 @@ export const byAssist = (e: { detail: number }) => e.detail === 0;
  * by keyboard or with a screen reader keeps them. `over` false (two columns, Laptop pose, a
  * song with nothing in it yet): the menus are simply there.
  */
-export function useSongMenus(songId: string, over: boolean, /** A sheet is open: what moves under it doesn't count. */ quiet: boolean) {
-  const [open, setOpen] = React.useState(false);
-  const [tip, setTip] = React.useState(false);
-  const [assist, setAssist] = React.useState(false);
+export function useSongMenus(over: boolean, /** A sheet is open: what moves under it doesn't count. */ quiet: boolean, /** The song plays: they go by themselves, and the page scrolls by itself. */ playing = false, /** As the page before left them (the setlist's next song). */ from0: { open?: boolean; assist?: boolean } = {}) {
+  const [open, setOpen] = React.useState(!!from0.open);
+  const [opened, setOpened] = React.useState(openedByHand);
+  const [assist, setAssist] = React.useState(!!from0.assist);
   const assisted = React.useRef(false);
   assisted.current = assist;
-  const timer = React.useRef<number | null>(null);
   /** Not the reader's scrolling: the size, the view or the key just changed and moved the page. */
   const still = React.useRef(0);
   const from = React.useRef<{ y: number; at: number } | null>(null);
-  const stop = () => {
-    if (timer.current != null) window.clearTimeout(timer.current);
-    timer.current = null;
-  };
-
-  // Shown by themselves for a moment, until they have been opened by hand twice.
-  React.useEffect(() => {
-    if (!over) return;
-    const seen = read();
-    if (seen.opened >= KNOWS_AFTER || seen.songs.includes(songId) || seen.songs.length >= SHOWN_ON) return;
-    setOpen(true);
-    timer.current = window.setTimeout(() => {
-      timer.current = null;
-      write({ ...read(), songs: [...read().songs, songId] });
-      setOpen(false);
-      setTip(true);
-    }, SHOWN_MS);
-    return () => {
-      stop();
-      setOpen(false);
-    };
-  }, [songId, over]);
-
-  React.useEffect(() => {
-    if (!tip) return;
-    const id = window.setTimeout(() => setTip(false), TIP_MS);
-    return () => window.clearTimeout(id);
-  }, [tip]);
-
   // Tab: somebody is on the keyboard. A finger or the mouse on the page again: they are not.
   React.useEffect(() => {
     if (!over) return;
     const key = (e: KeyboardEvent) => {
       if (e.key !== 'Tab') return;
-      stop();
-      setTip(false);
       setAssist(true);
     };
     const pointer = () => {
@@ -100,18 +45,25 @@ export function useSongMenus(songId: string, over: boolean, /** A sheet is open:
     };
   }, [over]);
 
+  const [touches, setTouches] = React.useState(0);
+  React.useEffect(() => {
+    if (!playing || !over || !open || assist || quiet) return;
+    const id = window.setTimeout(() => setOpen(false), PLAYING_MS);
+    return () => window.clearTimeout(id);
+  }, [playing, over, open, assist, quiet, touches]);
+
   const shown = !over || open || assist;
   const show = (how?: { assist?: boolean }) => {
-    stop();
-    setTip(false);
     if (how?.assist) setAssist(true);
     if (shown) return;
-    const seen = read();
-    if (seen.opened < KNOWS_AFTER) write({ ...seen, opened: seen.opened + 1 });
+    const n = openedByHand() + 1;
+    if (n <= KNOWS_AFTER) {
+      keepOpenedByHand(n);
+      setOpened(n);
+    }
     setOpen(true);
   };
   const hide = () => {
-    stop();
     setAssist(false);
     setOpen(false);
   };
@@ -119,24 +71,31 @@ export function useSongMenus(songId: string, over: boolean, /** A sheet is open:
   return {
     /** On screen now. */
     shown,
-    tip: tip && over && !shown,
+    /** The first times: the way in is said in words. */
+    words: opened < KNOWS_AFTER,
+    /** Kept for a keyboard or a screen reader. */
+    assist,
     show,
+    /** Back by themselves (the song stopped): not one of the times they were called by hand. */
+    bring: () => {
+      setOpen(true);
+    },
     hide,
     toggle: () => (shown ? hide() : show()),
-    /** A finger on a menu shown by itself: it stays. */
+    /** A finger on a menu: it stays a while longer. */
     touched: () => {
       if (assist) setOpen(true);
-      stop();
+        setTouches((n) => n + 1);
     },
     /** Call before a change that moves the page by itself. */
-    settle: () => {
-      still.current = performance.now() + 300;
+    settle: (ms = 300) => {
+      still.current = performance.now() + ms;
     },
     onScroll: (y: number) => {
       const now = performance.now();
       if (!from.current || now - from.current.at > 200) from.current = { y, at: now };
       from.current.at = now;
-      if (!over || !open || quiet || now < still.current) {
+      if (!over || !open || quiet || playing || now < still.current) {
         from.current.y = y;
         return;
       }

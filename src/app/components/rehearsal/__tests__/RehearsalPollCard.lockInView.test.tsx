@@ -23,7 +23,7 @@ describe('lock in on the Calendar card', () => {
     Element.prototype.scrollIntoView = function (this: Element) { shown.push(this); };
     render(<RehearsalPollCard poll={poll} currentUserId="u1" isAdmin defaultExpanded />);
     fireEvent.click(screen.getByRole('button', { name: 'Lock in' }));
-    const box = shown.at(-1)!;
+    const box = shown[shown.length - 1];
     expect(box.textContent).toContain('Confirm rehearsal');
     expect(box.className).toContain('scroll-mb-');
   });

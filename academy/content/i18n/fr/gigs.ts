@@ -1418,7 +1418,7 @@ const gigs: AreaText = {
           title: "Depuis la feuille de réponse",
           items: [
             "Dans **Tu seras là ?**, vérifie la date, l’heure, les **Horaires**, la salle et **Ton cachet**.",
-            "Regarde **Formation pour l’instant · {count} sur {total} partants** : qui d’autre joue, avec son instrument et sa réponse.",
+            "Regarde **Formation · {done} sur {total} confirmés** : qui joue, avec son instrument et sa réponse.",
             "Choisis **PRÉSENT** ou **JE NE PEUX PAS**.",
             "Ajoute une **Note pour le groupe (facultatif)** et touche **Envoyer la réponse**. Hors ligne, ta réponse et ta note restent sur l’appareil et partent ensemble dès que tu es de nouveau en ligne.",
           ],

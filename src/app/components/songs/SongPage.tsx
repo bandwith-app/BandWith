@@ -9,6 +9,7 @@ import {
   FileMusic,
   Guitar,
   Link as LinkIcon,
+  Loader2,
   Lock,
   MessageSquare,
   Mic,
@@ -30,6 +31,7 @@ import { PillButton } from '@/app/components/bw/Form';
 import { cn } from '@/app/components/ui/utils';
 import { useT } from '@/lib/i18n';
 import { useBandFlag } from '@/lib/flags';
+import { SongBandScope, useBandOf } from '@/lib/songBand';
 import { useOptionalAuth } from '@/lib/AuthContext';
 import { loadScores, useSongScore } from '@/lib/score/store';
 import { followedForm } from '@/lib/score/stage';
@@ -44,10 +46,10 @@ import { startPractice } from '@/lib/practiceSession';
 import { getSongUsage, type Song } from '@/lib/services/songs';
 import { useLyricsSize } from '@/app/components/ui/LyricsViewer';
 import { SongBody, useSongViewPreference } from '@/app/components/ui/SongViews';
-import { TransposeControl, TransposeProvider, useSongTranspose } from '@/app/components/ui/Transpose';
+import { TransposeControl, TransposeProvider, useKeyInSet } from '@/app/components/ui/Transpose';
 import { keyLabel } from '@/lib/ireal';
 import { VoiceAssignmentScope } from '@/app/components/songs/WhoSingsWhat';
-import { MyNotesBar, openNoteFor, PersonalLayerScope } from '@/app/components/songs/PersonalLayer';
+import { MyNotesBar, openNoteFor, PersonalLayerScope, type HeldPlace } from '@/app/components/songs/PersonalLayer';
 import { FromRehearsalStrip } from '@/app/components/songs/FromRehearsalStrip';
 import { useMemberNames } from '@/app/components/ui/VoiceParts';
 import { songReadinessLabel, SongReadinessRow, SongReadinessSheet } from '@/app/components/songs/LiveReadiness';
@@ -65,7 +67,17 @@ import { useLiveV2 } from '@/lib/liveV2';
 import { lightAround, songPartsOf } from '@/lib/repertoireSpot';
 import { useSongPageV2 } from '@/lib/songPageV2';
 import { SongReading } from '@/app/components/songs/reading/SongReading';
+import type { SongStatus } from '@/app/components/songs/reading/SongOptions';
+import { usePersonalLayer } from '@/lib/services/personalLayer';
+import { usePlaceName } from '@/app/components/songs/reading/SongPlayParts';
+import { useSongPlay } from '@/app/components/songs/reading/useSongPlay';
+import { useSayOnScreen } from '@/lib/songPage/onScreen';
+import { useSetlistStart } from '@/app/components/songs/reading/useSetlistStart';
+import type { SongInSetlist } from '@/lib/songPage/inSetlist';
+import { raiseAboveOpenPanes } from '@/lib/raiseLayer';
 import { useReadingView } from '@/app/components/songs/reading/useReadingView';
+import { drawnKey, useSetKeySpoken } from '@/app/components/songs/reading/SetKey';
+import { setShift } from '@/lib/songPage/setKeys';
 
 /** Ask an open song page to show a step (the chord editor's "Add the lyrics", openSongAt). */
 export { OPEN_SONG_SECTION };
@@ -96,6 +108,8 @@ export type SongOpenAt = {
   id?: string;
   step?: SongStep | LiveStep;
   section?: SongSection | 'live';
+  /** Everyone on the page, admins too. */
+  page?: boolean;
 } | null;
 
 /** A legacy section or Live step → the editor's step. */
@@ -132,8 +146,16 @@ export interface SongPageProps {
   onOpenExternal: (song: Song) => void;
   /** More options (e.g. "Copy to my bands"), after the page's own. */
   extraActions?: (song: Song) => SheetAction[];
-  /** My songs: a row in Options, and the line that says where this song stands. The song is mine alone: nothing here speaks of a band. */
-  mySongs?: { action?: SheetAction; state?: React.ReactNode };
+  /** Asked for from elsewhere and not read yet: the page is there at once, and says why when the song can't be shown. */
+  waiting?: { id: string; title: string | null; inSetlist?: boolean; failed: string | null; retry?: () => void } | null;
+  /** Opened from a setlist: its place there, what comes before and after (the new page). */
+  setlist?: SongInSetlist | null;
+  /**
+   * The person's own songs ("My songs" fills it in). `own`: the song is in their private list,
+   * where there is no band to suggest to, copy from or write a note for. `action`: its row in
+   * Options, right after editing. `state`: its card, first under the title, scrolling with the page.
+   */
+  mySongs?: { own?: boolean; action?: SheetAction | null; state?: React.ReactNode };
   /** A song of another of my bands than the open one: whose it is, over the words. */
   owner?: React.ReactNode;
 }
@@ -146,7 +168,11 @@ const isImage = (ref: string) => /\.(png|jpe?g|webp|gif|heic)(\?|$)/i.test(ref);
 
 export const SongPage: React.FC<SongPageProps> = (props) => {
   const { song, pane, onClose } = props;
-  useSystemBack(!!song, () => {
+  const waiting = song ? null : (props.waiting ?? null);
+  const t = useT();
+  // Its own band's people and role, whichever band is open.
+  const band = useBandOf(song?.band_id, props.isAdmin);
+  useSystemBack(!!song || !!waiting, () => {
     onClose();
     return true;
   });
@@ -163,9 +189,10 @@ export const SongPage: React.FC<SongPageProps> = (props) => {
   }, [song, reader]);
   return createPortal(
     <AnimatePresence>
-      {song && (
+      {(song || waiting) && (
         <motion.div
-          key={song.id}
+          // A setlist is one page: its songs change inside it.
+          key={props.setlist || waiting?.inSetlist ? 'setlist' : (song ?? waiting)!.id}
           initial={pane ? { x: '100%' } : { opacity: 0, y: 24 }}
           animate={pane ? { x: 0 } : { opacity: 1, y: 0 }}
           exit={pane ? { x: '100%' } : { opacity: 0, y: 24 }}
@@ -173,14 +200,50 @@ export const SongPage: React.FC<SongPageProps> = (props) => {
           className="bw-pane-detail bw-song-page fixed inset-0 z-[72] bg-background text-foreground flex flex-col overflow-y-auto overflow-x-hidden"
           style={{ overscrollBehaviorX: 'none', touchAction: 'pan-y' }}
           role="dialog"
-          aria-label={song.title}
+          aria-label={song?.title ?? waiting?.title ?? t('Song')}
           data-testid="song-page"
         >
-          <SongPageBody {...props} song={song} />
+          {(props.setlist || waiting) && <span ref={raiseAboveOpenPanes} hidden aria-hidden />}
+          {waiting && <SongWait {...waiting} pane={pane} onClose={onClose} />}
+          {song && props.setlist && (
+            <span role="status" className="sr-only">
+              {t('{n} of {total} · {name}', { n: props.setlist.index + 1, total: props.setlist.total, name: song.title })}
+            </span>
+          )}
+          {song && <SongBandScope band={band}>
+            <SongPageBody key={props.setlist ? `${song.id}:${props.setlist.index}` : undefined} {...props} song={song} isAdmin={band ? band.isAdmin : props.isAdmin} />
+          </SongBandScope>}
         </motion.div>
       )}
     </AnimatePresence>,
     document.body,
+  );
+};
+
+/** The song on its way (or why it isn't): its own page from the first moment, with the way back. */
+const SongWait: React.FC<{ title: string | null; failed: string | null; retry?: () => void; pane: boolean; onClose: () => void }> = ({ title, failed, retry, pane, onClose }) => {
+  const t = useT();
+  return (
+    <>
+      <ScreenHeader pane={pane} onBack={onClose} backLabel={t('Back')} title={title || t('Song')} titleSize="h1" />
+      <div className="px-4 pt-6 flex flex-col items-start gap-4">
+        {failed ? (
+          <>
+            <p role="alert" className="bw-body-lg">{failed}</p>
+            {retry && (
+              <PillButton fullWidth={false} onClick={retry}>
+                {t('Try again')}
+              </PillButton>
+            )}
+          </>
+        ) : (
+          <p role="status" className="bw-body-lg text-muted-foreground flex items-center gap-3">
+            <Loader2 className="w-5 h-5 animate-spin" aria-hidden />
+            {t('Loading…')}
+          </p>
+        )}
+      </div>
+    </>
   );
 };
 
@@ -202,6 +265,7 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
   extraActions,
   mySongs,
   owner,
+  setlist,
 }) => {
   const t = useT();
   const player = usePlayer();
@@ -272,13 +336,31 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
   const reading = useSongPageV2(song.band_id);
   const readable = React.useMemo(() => ({ lyrics, chart, score, digital }), [lyrics, chart, score, digital]);
   const read = useReadingView(song.id, readable);
+  // Playing, in the page itself (Repertoire 2.0): nothing of it runs on today's page, nor under the editor.
+  const play = useSongPlay({ song: current, lyrics, chart, form: digital?.form?.chart ?? null, on: reading && !(editing && isAdmin), onEnd: setlist?.ended });
+  const soon = useSetlistStart(reading && !(editing && isAdmin) ? setlist : null, play, views.length > 0 || play.sources.length > 0);
+  useSayOnScreen(reading ? song.id : null, editing && isAdmin ? 'editor' : 'page');
+  const placeName = usePlaceName();
+  const myNotes = usePersonalLayer(reading ? song.id : null).notes;
+  const fromRef = React.useRef(play.from);
+  fromRef.current = play.from;
+  const playFrom = React.useCallback(
+    (at: HeldPlace) => {
+      const f = fromRef.current(at);
+      return f && { place: placeName(f.place), go: f.go };
+    },
+    [placeName],
+  );
   /** The view that shows what a notification says changed, over the person's own until they pick one. */
   const [spotView, setSpotView] = React.useState<SongView | null>(null);
   const ownView: SongView | null = textViews.includes(preferred) ? preferred : textViews.includes('chords') && preferred === 'structure' ? 'chords' : textViews[0] ?? null;
   const textView = spotView && textViews.includes(spotView) ? spotView : ownView;
   const shownView: PageView | null = reading ? read.view : (scoreView && score) || (digital && preferred === 'score' && !spotView) ? 'score' : textView ?? (score || digital ? 'score' : null);
-  const [semitones, setSemitones] = useSongTranspose(song.id);
-  const songKey = current.key || keyLabel(chart?.key) || null;
+  const ownKey = current.key || keyLabel(chart?.key) || null;
+  // In a setlist that plays it in another key (330): that one first, then mine.
+  const setKeyMoved = ownKey && setShift(setlist?.key, ownKey) ? setlist!.key : null;
+  const { mine: semitones, setMine: setSemitones, semitones: written } = useKeyInSet(song.id, setKeyMoved ?? ownKey, ownKey);
+  const songKey = setKeyMoved ?? ownKey;
   // Live-ready songs (§4): with the new Live (bar 1, the lit chord and the tempo map are its own).
   const liveV2 = useLiveV2(song.band_id);
 
@@ -374,7 +456,7 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
     // Once, and only for its song: the page opened again later starts on the page.
     if (!openAt || openedAt.has(openAt) || (openAt.id && openAt.id !== song.id)) return;
     openedAt.add(openAt);
-    open(stepOf(openAt));
+    if (!openAt.page) open(stepOf(openAt));
     // eslint-disable-next-line react-hooks/exhaustive-deps -- when asked
   }, [openAt]);
   // openSongAt, the chord editor's "Add the lyrics" and other deep links.
@@ -385,11 +467,13 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
           id?: string;
           section?: SongSection | 'live';
           step?: SongStep | LiveStep;
+          page?: boolean;
         }>
       ).detail;
       if (d?.id !== song.id) return;
       e.preventDefault();
-      open(stepOf(d));
+      if (d.page) setEditing(null);
+      else open(stepOf(d));
     };
     window.addEventListener(OPEN_SONG_SECTION, on);
     return () => window.removeEventListener(OPEN_SONG_SECTION, on);
@@ -405,6 +489,7 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
     [song.id, song.band_id, current.title, lyrics],
   );
   const statusLabel = current.status === 'ready' ? t('Ready') : current.status === 'learning' ? t('Learning') : t('Suggested');
+  const spokenKey = useSetKeySpoken();
   const chips = [songKey, current.bpm ? `${current.bpm} BPM` : null, current.time_signature || chart?.time || null, formatLength(current.duration_seconds)].filter(Boolean) as string[];
   const overline = [current.artist || t('Unknown artist'), setlists && setlists.length > 0 ? (setlists.length === 1 ? t('In 1 setlist') : t('In {count} setlists', { count: setlists.length })) : null]
     .filter(Boolean)
@@ -433,7 +518,7 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
     });
 
   // Copy to my bands (case 55): an admin of another band too.
-  const copyTo = useCopyToBands(current, isAdmin && !mySongs);
+  const copyTo = useCopyToBands(current, isAdmin && !mySongs?.own);
   // Options: the status, the outside link, Delete. Editing is the Editor; members suggest from the bar.
   const actions: SheetAction[] = [
     // Members: always here; the bar shows it too where it fits (case 33).
@@ -517,7 +602,14 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
             action: {
               label: playing ? t('Pause') : t('Play'),
               icon: playing ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />,
-              onClick: () => (isThisTrack && player.status !== 'error' ? togglePlay() : onPlay(current)),
+              onClick: () => {
+                if (reading) {
+                  // The page's own player: what starts is on the page, not under its files.
+                  setFilesOpen(false);
+                  play.playFile();
+                } else if (isThisTrack && player.status !== 'error') togglePlay();
+                else onPlay(current);
+              },
             },
           },
         ]
@@ -649,32 +741,11 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
   if (reading) {
     const live = liveV2 ? songReadinessLabel(scored, t) : null;
     const none = !read.view;
-    const about: SheetAction[] = [
-      ...(isAdmin
-        ? [{ key: 'edit', label: t('Edit song'), hint: mySongs ? t('Only you see this song') : t('For the whole band'), icon: <Pencil />, more: true, onSelect: () => edit(null) }]
-        : []),
-      ...(mySongs?.action ? [mySongs.action] : []),
-      ...(files.length > 0 || isAdmin
-        ? [
-            {
-              key: 'files',
-              label: t('Files'),
-              hint: files.map((f) => f.kind).join(' · ') || t('Nothing yet'),
-              icon: <FileMusic />,
-              more: true,
-              onSelect: () => setFilesOpen(true),
-            },
-          ]
-        : []),
-      ...(isAdmin ? [{ key: 'bandnote', label: mySongs ? t('Song note') : t('Band note'), hint: mySongs ? t('Goes with the song if you propose it') : bandNotes.notes || t('Everyone in the band sees it'), icon: <StickyNote />, more: true, onSelect: () => edit('notes') }] : []),
-      { key: 'mynote', label: t('My note'), hint: mySongs ? t('Only you, always') : t('On the whole song, only you see it'), icon: <Lock />, more: true, onSelect: () => openNoteFor(mine, null) },
-      ...(live ? [{ key: 'live', label: t('Ready for Live'), hint: live.label, icon: live.ready ? <CheckCircle2 /> : <AlertCircle />, more: true, onSelect: () => setLiveOpen(true) }] : []),
-    ];
-    // A member's first: what to do about something wrong in the song.
-    const first = actions.filter((a) => a.key === 'suggest' || a.key === 'ready').map((a) => (a.key === 'suggest' ? { ...a, hint: t('To the admins, for the whole band'), more: true } : a));
-    const rest = actions.filter((a) => a.key !== 'suggest' && a.key !== 'ready');
+    const rare = actions.filter((a) => a.key !== 'suggest' && a.key !== 'ready' && a.key !== 'learning' && !(mySongs?.own && copyTo.actions.includes(a)));
+    const wholeSong = myNotes.find((n) => n.anchor.type === 'song');
     return (
-      <PersonalLayerScope song={mine}>
+      <PersonalLayerScope song={mine} playFrom={playFrom}>
+        {play.layer}
         <SongReading
           song={current}
           isAdmin={isAdmin}
@@ -687,27 +758,47 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
           semitones={semitones}
           onSemitones={setSemitones}
           songKey={songKey}
+          written={{ key: ownKey, semitones: written }}
           hasChords={hasChords}
           statusLabel={statusLabel}
+          state={mySongs?.state ?? owner ?? null}
           bandNote={bandNotes.notes || null}
-          state={mySongs?.state ?? owner}
-          onPlay={none && !current.audio_url ? undefined : practice}
+          play={play}
+          canPlay={!none || play.sources.length > 0}
           onEdit={edit}
           onSuggest={() => onSuggestChange(current)}
           onSaved={(patch) => saved({ ...current, ...patch })}
-          overline={overline}
-          chips={[
-            ...chips,
-            <>
-              {current.status === 'ready' && <Check className="w-3.5 h-3.5" aria-hidden />}
-              {statusLabel}
-            </>,
-          ]}
-          actions={[...first, ...about, ...rest]}
+          options={{
+            overline,
+            facts: chips.map((c) => (c === songKey ? drawnKey(c) : c)),
+            status: { now: current.status as SongStatus, ...(isAdmin ? { set: (s: 'learning' | 'ready') => onSetStatus(current, s) } : {}) },
+            main: [
+              ...(isAdmin
+              ? [{ key: 'edit', label: t('Edit song'), hint: mySongs?.own ? t('Only you see this song') : t('For the whole band'), icon: <Pencil />, more: true, onSelect: () => edit(null) }]
+              : actions.filter((a) => a.key === 'suggest' && !mySongs?.own).map((a) => ({ ...a, hint: t('To the admins, for the whole band'), more: true }))),
+              ...(setlist?.changeKey && ownKey ? [{ key: 'set-key', label: t('Key in this setlist'), hint: spokenKey(ownKey, setKeyMoved), icon: <Music2 />, more: true, onSelect: setlist.changeKey }] : []),
+              ...(mySongs?.action ? [mySongs.action] : []),
+            ],
+            notes: {
+              onlyMine: mySongs?.own,
+              band: mySongs?.own ? null : bandNotes.notes || null,
+              mine: wholeSong?.body ?? null,
+              count: myNotes.length,
+              ...(isAdmin ? { onBand: () => edit('notes') } : {}),
+              onMine: () => openNoteFor(mine, null, wholeSong),
+            },
+            files: files.length > 0 || isAdmin ? { hint: files.map((f) => f.kind).join(' · ') || t('Nothing yet'), onOpen: () => setFilesOpen(true) } : null,
+            more: [
+              ...(live ? [{ key: 'live', label: t('Ready for Live'), hint: live.label, icon: live.ready ? <CheckCircle2 /> : <AlertCircle />, more: true, onSelect: () => setLiveOpen(true) }] : []),
+              ...rare,
+            ],
+          }}
           files={filesList}
           hasFiles={files.length > 0}
           filesOpen={filesOpen}
           onFilesClose={() => setFilesOpen(false)}
+          setlist={setlist}
+          soon={soon}
           parts={{ title: headRef, set: setPart }}
         />
         {copyTo.sheet}

@@ -22,14 +22,15 @@ export function useSwipe(page: React.RefObject<HTMLElement | null>, o: { on: boo
     el.dataset.side = side; el.toggleAttribute('data-armed', !!has && p >= 1);
   };
   /** The one-time hint: the page leans and shows the arrow alone, the words stay full. */
-  const lean = () => { const el = page.current; if (!el) return; el.toggleAttribute('data-settle', true); el.toggleAttribute('data-hint', true); el.style.setProperty('--dx', '-38px'); };
-  const rest = () => { const el = page.current; if (!el) return; el.toggleAttribute('data-settle', true); el.removeAttribute('data-hint'); paint(0); window.setTimeout(() => el.removeAttribute('data-settle'), 260); };
+  const lean = () => { const el = page.current; if (!el) return; el.toggleAttribute('data-settle', true); el.toggleAttribute('data-hint', true); el.dataset.side = 'next'; el.style.setProperty('--dx', '-38px'); };
+  const rest = () => { const el = page.current; if (!el) return; el.toggleAttribute('data-settle', true); el.removeAttribute('data-hint'); paint(0); window.setTimeout(() => { if (el.hasAttribute('data-dragging') || el.hasAttribute('data-hint')) return; el.removeAttribute('data-settle'); el.removeAttribute('data-side'); }, 260); };
   const down = (e: React.PointerEvent) => {
     swiped.current = false;
     // A second finger: a pinch, not a swipe.
     if (!e.isPrimary) { if (st.current && !st.current.drag) st.current = null; return; }
     // The screen's edges belong to the system's own back gesture.
-    if (!live.current.on || e.button || e.clientX < EDGE_PX || e.clientX > window.innerWidth - EDGE_PX) return;
+    // A mouse selects words; it has the buttons and the arrow keys.
+    if (!live.current.on || e.pointerType === 'mouse' || e.button || e.clientX < EDGE_PX || e.clientX > window.innerWidth - EDGE_PX) return;
     st.current = { id: e.pointerId, x: e.clientX, y: e.clientY, at: e.timeStamp, drag: false, room: sidewaysRoom(e.target, e.currentTarget) };
   };
   const move = (e: React.PointerEvent) => {

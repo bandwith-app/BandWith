@@ -1,26 +1,25 @@
 import { describe, expect, it } from 'vitest';
-import { shiftIn, withShift } from '../setKeys';
+import { setKeyAt, setShift } from '../setKeys';
 
-const G = { id: 'a', key: 'G' }, Em = { id: 'b', key: 'Em' };
 describe('a key for one setlist', () => {
   it('says how far it is by the shortest way', () => {
-    expect(shiftIn({ a: 'A' }, G)).toBe(2);
-    expect(shiftIn({ a: 'E' }, G)).toBe(-3);
-    expect(shiftIn({ b: 'F#m' }, Em)).toBe(2);
-    expect(shiftIn({}, G)).toBe(0);
+    expect(setShift('A', 'G')).toBe(2);
+    expect(setShift('E', 'G')).toBe(-3);
+    expect(setShift('F#m', 'Em')).toBe(2);
+    expect(setShift(null, 'G')).toBe(0);
   });
   it('keeps the key, and nothing once it is the song’s own', () => {
-    const up = withShift({ z: 'C' }, G, 2);
-    expect(up).toEqual({ z: 'C', a: 'A' });
-    expect(withShift(up, G, 0)).toEqual({ z: 'C' });
-    expect(withShift(up, G, 12)).toEqual({ z: 'C' });
+    expect(setKeyAt('G', 2)).toBe('A');
+    expect(setKeyAt('Em', 2)).toBe('F#m');
+    expect(setKeyAt('G', 0)).toBeNull();
+    expect(setKeyAt('G', 12)).toBeNull();
   });
   it('stays in its key when the song’s changes', () => {
-    expect(shiftIn({ a: 'A' }, { id: 'a', key: 'A' })).toBe(0);
-    expect(shiftIn({ a: 'A' }, { id: 'a', key: 'Bb' })).toBe(-1);
+    expect(setShift('A', 'A')).toBe(0);
+    expect(setShift('A', 'Bb')).toBe(-1);
   });
   it('a song with no key can’t be moved', () => {
-    expect(withShift({}, { id: 'a', key: '' }, 2)).toEqual({});
-    expect(shiftIn({ a: 'A' }, { id: 'a', key: '' })).toBe(0);
+    expect(setKeyAt('', 2)).toBeNull();
+    expect(setShift('A', null)).toBe(0);
   });
 });

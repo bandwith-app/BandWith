@@ -1,6 +1,6 @@
 import React from 'react';
 import { Check } from '@/app/components/icons';
-import { useOptionalBand } from '@/lib/BandContext';
+import { useSongBand } from '@/lib/songBand';
 import { useOptionalAuth } from '@/lib/AuthContext';
 import { isHiddenAppleEmail } from '@/lib/appleAccount';
 import { t, useT } from '@/lib/i18n';
@@ -69,7 +69,7 @@ const asList = (v: VoicePart | VoicePart[] | null | undefined): VoicePart[] | nu
 export function useMyVoicePart(): VoicePart[] | null {
   const given = React.useContext(MyPartContext);
   const assignment = React.useContext(AssignmentContext);
-  const band = useOptionalBand();
+  const band = useSongBand();
   const auth = useOptionalAuth();
   const uid = auth?.user?.id;
   const instrument = band?.selectedBand?.members?.find((m) => m.user_id === uid)?.instrument ?? null;
@@ -79,7 +79,7 @@ export function useMyVoicePart(): VoicePart[] | null {
 
 /** Band members' names by user id (stage name first), for "who sings what". */
 export function useMemberNames(): Map<string, string> {
-  const band = useOptionalBand();
+  const band = useSongBand();
   const members = band?.selectedBand?.members;
   return React.useMemo(() => {
     const m = new Map<string, string>();

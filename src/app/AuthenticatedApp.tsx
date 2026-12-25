@@ -86,7 +86,7 @@ import { readSongCount, createSetlist, deleteSetlist } from "@/lib/services/song
 import { loadedAfterMove, saveExistingGigSetlist, SetlistConflictError } from "@/lib/services/gigSetlistSave";
 import { updateLinkedQuoteEvent, linkedQuoteSaveToast } from "@/lib/services/linkedQuoteEvent";
 import { readRefusedLiveOps, LIVE_REFUSED_EVENT, keepRefused } from "@/lib/liveOutbox";
-import { changedMeanwhile, eventChangeText, notSavedOnGig, refusedEventChange, setEventTitles } from "@/lib/offline/droppedEventChange";
+import { changedMeanwhile, eventChangeText, notSavedOnGig, refusedEventChange, setEventTitles, setlistNotSavedOnGig } from "@/lib/offline/droppedEventChange";
 import { diffSetlist, entriesFromRows, type SetlistChange } from "@/lib/setlistChanges";
 import { notifySetlistSaved } from "@/lib/services/setlistNotify";
 import { bandChatRows } from "@/lib/chatBandRows";
@@ -113,7 +113,8 @@ import { ChordEditor, closeChordEditor } from "@/app/components/songs/ChordEdito
 import { PersonalLayerSheets } from "@/app/components/songs/PersonalLayer";
 import { openSongSuggestions, closeSongSuggestions, closeSuggestChange, songSuggestionsOpen, type SuggestionsScreen } from "@/lib/services/songSuggestions";
 import type { PageInFrontRef } from "@/app/nav/useBeneath";
-import { REPERTOIRE_LIST, openSongAt } from "@/lib/songEdit";
+import { REPERTOIRE_LIST, openSongAt, type SongTarget } from "@/lib/songEdit";
+import { setSongPageOpener } from "@/lib/practiceOpen";
 import { closeLyrics } from "@/lib/lyrics";
 import { ReceivedChartSheet } from "@/app/components/rehearsal/ReceivedChartSheet";
 
@@ -314,6 +315,8 @@ import { useAudioPrefetch } from "@/app/hooks/useAudioPrefetch";
 import { useRepertoirePrefetch } from '@/app/hooks/useRepertoirePrefetch';
 import { useMySongsOn } from '@/lib/mySongs/flag';
 import { useMySpaceId } from '@/lib/mySongs/kept';
+import { useSongPageV2 } from '@/lib/songPageV2';
+import { startSongPrefs } from '@/lib/songPage/prefs';
 import { useLivePackPrefetch } from "@/app/hooks/useLivePackPrefetch";
 import { nearbyDates } from "@/lib/offline/nearbyReady";
 import { findPack } from "@/lib/livePackStore";
@@ -709,6 +712,8 @@ export default function AuthenticatedApp() {
   const [saveToast, setSaveToast] = useSaveToast();
   // The answer-notice toasts (#288): a resend that told everyone may replace them.
   const [answerToasts] = useState(() => new WeakSet<object>());
+  // openSettings is made further down.
+  const openSettingsRef = useRef<(section: string) => void>(() => {});
   // A gig setlist edited offline met someone else's newer one when sent: not
   // written over it, kept in Settings › Offline & live, and said here.
   useEffect(() => {
@@ -716,9 +721,11 @@ export default function AuthenticatedApp() {
       const d = (e as CustomEvent<{ userId?: string; kind?: string; full?: boolean }>).detail;
       if (d?.userId !== user?.id) return;
       const place = `${t('Settings & account')} › ${t('Offline & live')}`;
+      // A full list is cleared there: one tap away.
+      const review = { label: t('Review'), onClick: () => openSettingsRef.current('offline') };
       // Fees or a lineup the server refused, with no room to keep them there: they wait on this device.
       if (d?.kind === 'eventChange' && d.full) {
-        setSaveToast({ message: t('Too many unsaved changes: review them in {place}. Your gig change waits on this device until there’s room.', { place }), type: 'error' });
+        setSaveToast({ message: t('Too many unsaved changes: review them in {place}. Your gig change waits on this device until there’s room.', { place }), type: 'error', action: review });
         return;
       }
       if (d?.kind !== 'gigSetlist') return;
@@ -726,8 +733,9 @@ export default function AuthenticatedApp() {
       setSaveToast({
         message: d.full
           ? t('Too many unsaved changes: review them in {place}. Your gig setlist waits on this device until there’s room.', { place })
-          : t('Someone else changed a gig setlist meanwhile, so your offline changes were not saved. They’re kept in {place}.', { place }),
+          : t('Someone else changed a gig setlist meanwhile, so your offline changes were not saved. They’re kept in {place}.', { place: setlistNotSavedOnGig(readRefusedLiveOps(user?.id), t, (id) => eventTitleRef.current(id)) ?? place }),
         type: 'error',
+        ...(d.full ? { action: review } : {}),
       });
     };
     window.addEventListener(LIVE_REFUSED_EVENT, onRefused);
@@ -1426,6 +1434,9 @@ export default function AuthenticatedApp() {
   const mySpaceId = useMySpaceId(user?.id, useMySongsOn(realBand?.id));
   const keptPlaces = useMemo(() => myBandIds && (mySpaceId ? [...myBandIds, mySpaceId] : myBandIds), [myBandIds, mySpaceId]);
   useRepertoirePrefetch(user?.id, keptPlaces);
+  // How they read their songs, the same on every device of theirs (331).
+  const songPagesOn = useSongPageV2(realBand?.id);
+  useEffect(() => (songPagesOn && user?.id ? startSongPrefs(user.id) : undefined), [songPagesOn, user?.id]);
   // Remote kill switches (app_flags, docs/flags.md): read at start, on resume and back online.
   useEffect(() => startAppFlags(), []);
 
@@ -2064,6 +2075,27 @@ export default function AuthenticatedApp() {
     },
     [askBandFor],
   );
+  /** A song on its own page (Repertoire 2.0) from a gig, Home or To practice: the Repertoire comes in front with it, and its Back is where it was opened from. */
+  const openSongPageFrom = (bandId: string | null | undefined, target: SongTarget) =>
+    inItemBand(bandId, 'open it', async () => {
+      // A band just switched to: let it render first, as a notification does.
+      if (bandId && bandId !== realBand?.id) await new Promise((r) => setTimeout(r, 150));
+      // To practice is drawn over the app: closed, and there again on the way back.
+      const reopen = pageInFrontRef.current;
+      const from = nav.now();
+      const goes = nav.goes.current;
+      closeLayersFor('view');
+      nav.openHub('repertoire', undefined, { again: true });
+      const inFront = nav.now().stack.length > from.stack.length;
+      if (inFront && reopen) reopensRef.current.push({ depth: from.stack.length, place: placeKey(topOf(from)), goes, left: true, open: reopen });
+      openSongAt({ ...target, page: true, back: inFront ? () => nav.close('repertoire') : (reopen ?? undefined) });
+    });
+  const openSongPageFromRef = useRef(openSongPageFrom);
+  openSongPageFromRef.current = openSongPageFrom;
+  useEffect(() => {
+    setSongPageOpener((s) => void openSongPageFromRef.current(s.bandId, { id: s.id, title: s.title }));
+    return () => setSongPageOpener(null);
+  }, []);
   const askBandForRef = useRef(askBandFor);
   askBandForRef.current = askBandFor;
   const bandsReadRef = useRef({ again: refreshBands, error: bandsError });
@@ -2457,6 +2489,7 @@ export default function AuthenticatedApp() {
     nav.openHub('settings', section, front ? { over: true } : undefined);
   };
   const closeSettings = () => nav.close('settings');
+  openSettingsRef.current = openSettings;
   // In front of a page (opened over it, 17): from the model, so a page opened
   // from it and closed again leaves it in front (review L1).
   const settingsOver = nav.top.over?.id === 'settings';
@@ -5664,8 +5697,8 @@ export default function AuthenticatedApp() {
 
       // Persist setlist: one setlist per event. Editing reuses the event's
       // setlist (no orphan copies, one "setlist updated" notification).
-      const setlistSongs = (): { song_id: string; position: number; set_number: number }[] => {
-        let songs: { song_id: string; position: number; set_number: number }[] = [];
+      const setlistSongs = (): NonNullable<QueuedEventExtras['setlist']>['songs'] => {
+        let songs: NonNullable<QueuedEventExtras['setlist']>['songs'] = [];
         if (isRehearsalWizard) {
           const fromSnapshot = (data.setlistSnapshotFinal?.songs || [])
             .map((s: any) => s.songId)
@@ -5682,7 +5715,7 @@ export default function AuthenticatedApp() {
           let pos = 0;
           data.setlist.forEach((set: any, setIdx: number) => {
             for (const song of (set?.songs || [])) {
-              if (song?.songId) songs.push({ song_id: song.songId, position: pos++, set_number: setIdx + 1 });
+              if (song?.songId) songs.push({ song_id: song.songId, position: pos++, set_number: setIdx + 1, ...(song.key && song.uid ? { key: song.key } : {}) });
             }
           });
         }
@@ -5726,7 +5759,7 @@ export default function AuthenticatedApp() {
             // wizard loaded: someone else's newer setlist is never overwritten.
             const previous = await saveExistingGigSetlist(
               existingId,
-              songs.map(({ song_id, set_number }) => ({ song_id, set_number })),
+              songs.map(({ song_id, set_number, key }) => ({ song_id, set_number, ...(key ? { key } : {}) })),
               data._setlistExpected
             );
             setlistChange.current = {
@@ -7497,6 +7530,8 @@ export default function AuthenticatedApp() {
             onOpenSong={
               !selectedEvent.band_id || realBands.some((b) => b.id === selectedEvent.band_id)
                 ? (target) =>
+                    // The song itself, in the gig's setlist (Repertoire 2.0): its Back is this gig.
+                    target.page ? openSongPageFrom(selectedEvent.band_id, { setlistId: selectedEvent.setlistId, ...target }) :
                     inItemBand(selectedEvent.band_id, "open it", async () => {
                       // A band just switched to: let it render first, as a notification does.
                       if (selectedEvent.band_id && selectedEvent.band_id !== realBand?.id) await new Promise((r) => setTimeout(r, 150));

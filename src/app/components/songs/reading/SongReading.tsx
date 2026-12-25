@@ -1,9 +1,9 @@
 import React from 'react';
 import { createPortal } from 'react-dom';
-import { ChevronDown, FileMusic, MessageSquare, MoreHorizontal, Play, Plus, RotateCcw, Sliders, StickyNote } from '@/app/components/icons';
+import { ChevronDown, FileMusic, MessageSquare, Minus, MoreHorizontal, Pencil, Play, Plus, RotateCcw, Sliders, StickyNote } from '@/app/components/icons';
 import { BwSheet, IconButton, NavBackButton } from '@/app/components/bw/Screen';
 import { PillButton } from '@/app/components/bw/Form';
-import { OptionsSheet, type SheetAction } from '@/app/components/bw/Sheets';
+import type { SheetAction } from '@/app/components/bw/Sheets';
 import { useLaptopPose } from '@/app/components/duo/FoldSplit';
 import { cn } from '@/app/components/ui/utils';
 import { AccText } from '@/app/components/ui/Accidentals';
@@ -17,6 +17,7 @@ import { FromRehearsalStrip } from '@/app/components/songs/FromRehearsalStrip';
 import { MyNotesBar, usePersonalScope } from '@/app/components/songs/PersonalLayer';
 import { useToastClear } from '@/app/hooks/useToastClear';
 import { useRailLayout } from '@/lib/deviceRegions';
+import { usePlayerSide } from '@/lib/musicPlace';
 import { useT } from '@/lib/i18n';
 import type { SongContent } from '@/lib/songFormat';
 import type { SongScore } from '@/lib/score/parts';
@@ -27,6 +28,20 @@ import { useFit } from '@/lib/songPage/useFit';
 import { SongMainRow, SongMenuBar, QuickRow, useTabLabel, type QuickItem } from './SongMenus';
 import { SizeControl, SongSetupSheet } from './SongSetupSheet';
 import { byAssist, useSongMenus } from './useSongMenus';
+import { FollowArea } from '@/app/components/dashboard/StageFollow';
+import { isOutside } from '@/lib/songPage/sources';
+import { HoldToPlay } from './HoldToPlay';
+import { useBarsName } from './ListenSettings';
+import { SongOptions, type OptionsPage, type SongOptionsProps } from './SongOptions';
+import { PlayPointSheet } from './PlayPointSheet';
+import { CountCard, OutsideFrame, PlayError, SongTransport, usePlayButton, useSourceName } from './SongPlayParts';
+import { NextCard, SetRow, SoonCard, SwipeName, usePlaceInSet } from './SetlistParts';
+import { KeyTag, drawnKey } from './SetKey';
+import type { SetlistStart } from './useSetlistStart';
+import { useSwipe } from '@/lib/songPage/useSwipe';
+import type { SongInSetlist } from '@/lib/songPage/inSetlist';
+import { haptic } from '@/lib/haptics';
+import { FOLLOW_ACCENT, type SongPlay } from './useSongPlay';
 import type { ReadingView } from './useReadingView';
 
 /** Fit the screen: on until switched off (this device). */
@@ -49,89 +64,92 @@ export interface SongReadingProps {
   /** The digital score's bars aren't the ones the song follows in Live (said to admins). */
   stillInLive: boolean;
   read: ReadingView;
+  /** My key: counted from the key it is played in, the song's own or this setlist's. */
   semitones: number;
   onSemitones: (n: number) => void;
   songKey: string | null;
+  /** The key the song is written in, and how far everything drawn moves from it. */
+  written: { key: string | null; semitones: number };
   hasChords: boolean;
   statusLabel: string;
-  bandNote: string | null;
-  /** My songs: whose the song is and where it stands, over the notes. */
+  /** Whose song it is (My songs): a card of its own, first under the title. */
   state?: React.ReactNode;
-  /** Practice, as it is today. Undefined: there is nothing to play or read. */
-  onPlay?: () => void;
-  onEdit: (step: 'lyrics' | 'files') => void;
+  bandNote: string | null;
+  /** Playing, here in the page. */
+  play: SongPlay;
+  /** Nothing to play and nothing to read: no Play. */
+  canPlay: boolean;
+  onEdit: (step: 'lyrics' | 'files' | null) => void;
   onSuggest: () => void;
   onSaved: (patch: { bpm?: number; key?: string; line_timing?: LineTiming }) => void;
   /** The ••• menu. */
-  overline: string;
-  chips: React.ReactNode[];
-  actions: SheetAction[];
+  options: Omit<SongOptionsProps, 'title'>;
   /** The song's files, with what each does. */
   files: React.ReactNode;
   hasFiles: boolean;
   filesOpen: boolean;
   onFilesClose: () => void;
+  /** Opened from a setlist: its place there, and the song about to start by itself. */
+  setlist?: SongInSetlist | null;
+  soon?: SetlistStart | null;
   /** Where a notification lights what changed. */
   parts: { title: React.RefObject<HTMLDivElement | null>; set: (part: 'details' | 'notes' | 'words') => (el: HTMLElement | null) => void };
 }
 
-/** The band's note: one line before the music, whole with a tap. */
-const BandNote: React.FC<{ text: string }> = ({ text }) => {
+/** The band's note, whole, before the music: nobody has to know there is more of it. */
+const BandNote: React.FC<{ text: string; own?: boolean }> = ({ text, own }) => {
   const t = useT();
-  const [open, setOpen] = React.useState(false);
-  const [long, setLong] = React.useState(false);
-  const line = React.useRef<HTMLSpanElement | null>(null);
-  React.useLayoutEffect(() => {
-    const el = line.current;
-    if (!el || open) return;
-    const see = () => setLong(el.scrollWidth > el.clientWidth + 1 || text.trim().includes('\n'));
-    see();
-    if (typeof ResizeObserver === 'undefined') return;
-    const ro = new ResizeObserver(see);
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, [text, open]);
-  const body = (
-    <>
-      <StickyNote className={cn('w-5 h-5 shrink-0', open && 'mt-px')} aria-hidden />
-      <span ref={line} className={cn('flex-1 min-w-0 bw-body-md', open ? 'whitespace-pre-wrap [overflow-wrap:anywhere]' : 'truncate')}>
-        {text}
-      </span>
-      {long && <ChevronDown aria-hidden className={cn('w-5 h-5 shrink-0 transition-transform', open && 'rotate-180')} />}
-    </>
-  );
-  const look = cn('w-full min-h-11 px-4 rounded-[20px] bg-card text-card-foreground flex gap-3 text-left', open ? 'items-start py-3' : 'items-center py-1');
-  return long ? (
-    <button type="button" aria-expanded={open} aria-label={open ? undefined : t('Band note: {text}', { text })} onClick={() => setOpen(!open)} className={look}>
-      {body}
-    </button>
-  ) : (
-    <div className={look}>{body}</div>
+  return (
+    <div role="note" aria-label={own ? t('Notes') : t('Band note')} className="w-full min-h-11 px-4 py-3 rounded-[20px] bg-card text-card-foreground flex items-start gap-3">
+      <StickyNote className="w-5 h-5 shrink-0 mt-px" aria-hidden />
+      <span className="flex-1 min-w-0 bw-body-md whitespace-pre-wrap [overflow-wrap:anywhere]">{text}</span>
+    </div>
   );
 };
 
 /** Two lines before anything of the name is cut; both fit the 60 px of the bar. */
 const TITLE = 'bw-h3 !leading-[1.05] line-clamp-2 [overflow-wrap:anywhere]';
+/** A browser's own smooth scroll to the top, at its longest. */
+const GLIDE_MS = 1500;
+/** The setlist's song before this one: which way it was left, and whether its menus were up (they stay up). */
+let left: { dir: 1 | -1; open: boolean; assist: boolean } | null = null;
+/** The page leans once towards the next song: the only hint of the swipe. */
+let hinted = false;
+const calm = () => !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 /** A tap on something that does something of its own is not a tap on the page. */
 const ON_ITS_OWN = 'button, a, input, textarea, select, summary, label, iframe, [role="button"], [role="tab"], [role="switch"]';
 
 /**
  * The song page that opens on the music (Repertoire 2.0, block 1): the title, then the first
- * line. Back, My setup and Options are in the menu at the top, the views and the quick settings
- * in the one at the bottom; both lie over the words and come with a tap on the page. Play is
- * always there. Two columns and the Duo's Laptop pose have room: there the menus stay.
+ * line. Back, My setup and Options are in the menu at the top, the views, the quick settings and Play
+ * in the one at the bottom; both lie over the words and come with a tap on the page, or on the
+ * button at the top right. Two columns and the Duo's Laptop pose have room: there the menus stay.
  */
 export const SongReading: React.FC<SongReadingProps> = (p) => {
-  const { song, isAdmin, pane, read, semitones, songKey, digital, content } = p;
+  const { song, isAdmin, pane, read, semitones, songKey, digital, content, play } = p;
+  const set = p.setlist ?? null;
+  const soon = p.soon?.state ? p.soon : null;
+  const [came] = React.useState(() => {
+    const was = set ? left : null;
+    left = null;
+    return was ?? (set?.start?.wait ? { dir: 1 as const, open: false, assist: false } : null);
+  });
   const t = useT();
   const tabLabel = useTabLabel();
   const { twoPane } = useRailLayout();
   const laptop = useLaptopPose();
+  /** Another song's player is over the list beside this page, not over it. */
+  const beside = usePlayerSide() === 'lead' && pane && twoPane;
   const picking = !!usePersonalScope()?.picking;
-  const [sheet, setSheet] = React.useState<'setup' | 'options' | null>(null);
+  const [sheet, setSheet] = React.useState<'setup' | 'points' | OptionsPage | null>(null);
   const empty = !read.view;
   const over = !empty && !laptop && !(pane && twoPane);
-  const menus = useSongMenus(song.id, over, !!sheet || p.filesOpen);
+  const phase = play.phase;
+  const outside = isOutside(play.source);
+  /** The count, or the file on its way to it: its card is the only thing at the bottom. */
+  const counting = phase === 'counting' || (phase === 'loading' && !outside) || !!soon;
+  const live = counting || phase === 'loading' || phase === 'playing';
+  const menus = useSongMenus(over, !!sheet || p.filesOpen, phase === 'playing', came ?? {});
   const away = !menus.shown;
   const panelId = React.useId();
 
@@ -151,7 +169,7 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
     }
   };
   const chartHere = read.tab === 'structure';
-  const fit = useFit(body, fitOn && chartHere, `${song.id}|${semitones}|${song.updated_at ?? ''}`, false, over);
+  const fit = useFit(body, fitOn && chartHere, `${song.id}|${p.written.semitones}|${song.updated_at ?? ''}`, false, over);
   const shownSize = chartHere && fit != null ? fit : size;
   // An uploaded page has its own size and key.
   const paper = read.tab === 'score' && !digital;
@@ -174,7 +192,7 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
   }, [chartHere, shownSize, song.id]);
 
   // The page stays where it is when a size, a view or a key moves it: that isn't the reader scrolling.
-  React.useLayoutEffect(() => menus.settle(), [read.view, shownSize, semitones]); // eslint-disable-line react-hooks/exhaustive-deps
+  React.useLayoutEffect(() => menus.settle(), [read.view, shownSize, p.written.semitones]); // eslint-disable-line react-hooks/exhaustive-deps
   // Each view starts from its top.
   const tabNow = read.tab;
   const tabWas = React.useRef(tabNow);
@@ -202,6 +220,80 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
     if (picking) hideMenus();
   }, [picking]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // From a setlist: the song before or after, by swipe, by arrow or from the menu.
+  const turn = (dir: 1 | -1) => {
+    if (!set || !(dir > 0 ? set.next : set.prev)) return;
+    haptic.tap();
+    left = { dir, open: menus.shown && phase !== 'playing', assist: menus.assist };
+    set.go(dir, live && !soon);
+  };
+  const resting = !live && !sheet && !p.filesOpen && !picking;
+  const swipe = useSwipe(root, { on: !!set && resting, prev: !!set?.prev, next: !!set?.next, go: turn });
+  React.useLayoutEffect(() => {
+    if (!came) return;
+    const from = calm() ? 'none' : `translateX(${came.dir * 72}px)`;
+    root.current?.querySelectorAll('[data-slide], [data-song-head]').forEach((el) => el.animate?.([{ transform: from, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 250, easing: 'cubic-bezier(.22,1,.36,1)' }));
+    // The keyboard stays on the arrow it pressed.
+    if (came.assist) root.current?.querySelector<HTMLElement>(`[data-turn="${came.dir}"]:not(:disabled)`)?.focus({ preventScroll: true });
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const restingNow = React.useRef(resting);
+  restingNow.current = resting;
+  const canLean = !!set?.next && !set.start;
+  React.useEffect(() => {
+    if (!canLean || hinted || calm() || !window.matchMedia?.('(pointer: coarse)').matches) return;
+    const a = window.setTimeout(() => {
+      if (!restingNow.current || root.current?.hasAttribute('data-dragging')) return;
+      hinted = true;
+      swipe.lean();
+    }, 700);
+    const b = window.setTimeout(() => root.current?.hasAttribute('data-hint') && swipe.rest(), 1600);
+    return () => {
+      window.clearTimeout(a);
+      window.clearTimeout(b);
+    };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const turnRef = React.useRef(turn);
+  turnRef.current = turn;
+  const inSet = !!set;
+  React.useEffect(() => {
+    if (!inSet) return;
+    const key = (e: KeyboardEvent) => {
+      if (!restingNow.current || e.altKey || e.ctrlKey || e.metaKey || (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft')) return;
+      // A field, the views, a sheet: the arrows are theirs.
+      const at = e.target instanceof Element ? e.target : null;
+      if (at?.closest?.('input, textarea, select, [contenteditable], [role="tablist"]') || (at && at !== document.body && !root.current?.contains(at) && !at.contains?.(root.current))) return;
+      turnRef.current(e.key === 'ArrowRight' ? 1 : -1);
+    };
+    window.addEventListener('keydown', key);
+    return () => window.removeEventListener('keydown', key);
+  }, [inSet]);
+
+  // Playing, the page is the song's: the menus go, and come back when it stops.
+  const phaseWas = React.useRef(phase);
+  React.useEffect(() => {
+    const was = phaseWas.current;
+    phaseWas.current = phase;
+    if (was === phase) return;
+    const wasLive = was === 'loading' || was === 'counting' || was === 'playing';
+    if (live && !wasLive && !menus.assist) menus.hide();
+    if (!live && wasLive) menus.bring();
+    // Back at the start: so is the page, unless this person moves it alone.
+    if (phase === 'stopped' && was !== 'error' && !outside && play.follow.on && play.follow.canFollow) {
+      // Its way up isn't the reader scrolling: the menus stay.
+      menus.settle(GLIDE_MS);
+      body.current?.scrollTo?.({ top: 0, behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    }
+    // The keyboard goes on from the button that took the place of the one pressed.
+    const at = document.activeElement;
+    if (menus.assist && (!at || at === document.body || at.closest('[data-play], [data-song-count]')))
+      root.current?.querySelector<HTMLElement>('[data-song-count] button, [data-main-row] [data-play]')?.focus({ preventScroll: true });
+  }, [phase]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Spotify's player folds with the menu it is in: it is there when it needs a tap.
+  const tapIt = play.outside.tapIt;
+  React.useEffect(() => {
+    if (tapIt) menus.bring();
+  }, [tapIt]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const resize = (d: 1 | -1) => {
     // A size chosen by hand is wanted: the chart stops fitting itself.
     if (chartHere && fitOn) keepFit(false);
@@ -210,17 +302,35 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
     step(d, drawn ? Math.round(parseFloat(getComputedStyle(drawn).fontSize)) || undefined : undefined);
   };
   // "Ebm" → "E♭m": drawn with the app's own flat and sharp.
-  const keyNow = songKey ? transposeKey(songKey, semitones).replace(/^([A-G])b/, '$1♭').replace(/^([A-G])#/, '$1♯') : null;
+  const keyNow = songKey ? drawnKey(transposeKey(songKey, semitones)) : null;
   const keyText = keyNow && (
     <span className="whitespace-nowrap">
       <AccText text={keyNow} />
       {semitones !== 0 && ` (${semitoneLabel(semitones)})`}
     </span>
   );
+  /** Played in another key in this setlist: that one, framed, and mine next to it. */
+  const moved = set?.key && p.written.key && set.key !== p.written.key ? set.key : null;
+  const keyFact = moved ? (
+    <span className="inline-flex items-center gap-1.5 align-middle">
+      <KeyTag own={p.written.key!} inSet={moved} className="text-foreground" />
+      {semitones !== 0 && (
+        <span className="font-semibold text-[color:var(--accent-personal-ink)]">
+          <span className="sr-only">{t('My key')}: </span>
+          <AccText text={keyNow!} />
+        </span>
+      )}
+    </span>
+  ) : (
+    keyText
+  );
+  const placeInSet = usePlaceInSet();
   const facts = [
-    ...(keyText ? [<React.Fragment key="key">{keyText}</React.Fragment>] : []),
-    ...(song.bpm ? [<span key="bpm">{t('{bpm} BPM', { bpm: song.bpm })}</span>] : []),
+    ...(keyFact ? [<React.Fragment key="key">{keyFact}</React.Fragment>] : []),
     ...(!keyText && !song.bpm ? [<span key="artist">{song.artist || t('Unknown artist')}</span>] : []),
+    // From a setlist its place comes before the tempo: the line is cut at the end when the buttons are out.
+    ...(set ? [<span key="place" data-set-place>{placeInSet(set.index + 1, set.total)}</span>, <span key="set">{set.name}</span>] : []),
+    ...(song.bpm ? [<span key="bpm">{t('{bpm} BPM', { bpm: song.bpm })}</span>] : []),
   ];
   const line = (more: React.ReactNode[]) => (
     <span className="block truncate">
@@ -234,6 +344,8 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
   );
 
   const sizeValue = chartHere && fit != null ? t('Fit') : shownSize;
+  const barsName = useBarsName();
+  const sourceName = useSourceName();
   const quick: QuickItem[] = empty
     ? []
     : [
@@ -271,14 +383,43 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
                 ),
               },
             ]),
+        ...(p.canPlay && play.canCount
+          ? [
+              {
+                id: 'count',
+                label: t('Count-in'),
+                value: barsName(play.bars),
+                control: (
+                  <span className="flex items-center gap-2">
+                    <IconButton size="sm" className="border-border" icon={<Minus />} label={t('Fewer bars')} disabled={play.bars === 0} onClick={() => play.setBars((play.bars - 1) as 0 | 1)} />
+                    <span className="bw-label-md min-w-[4.5em] text-center" aria-live="polite">
+                      {barsName(play.bars)}
+                    </span>
+                    <IconButton size="sm" className="border-border" icon={<Plus />} label={t('More bars')} disabled={play.bars === 2} onClick={() => play.setBars((play.bars + 1) as 1 | 2)} />
+                  </span>
+                ),
+              },
+            ]
+          : []),
+        ...(play.sources.length > 1
+          ? [
+              {
+                id: 'listen',
+                label: t('Listen', { context: 'song' }),
+                value: sourceName(play.source),
+                onTap: () => play.pick(play.sources[(play.sources.indexOf(play.source) + 1) % play.sources.length]),
+              },
+            ]
+          : []),
       ];
 
   // A full page: the keyboard and the screen reader start on it, at its title, not on the list it covers.
   React.useEffect(() => {
-    if (!pane && !root.current?.contains(document.activeElement)) root.current?.querySelector<HTMLElement>('[data-song-title]')?.focus({ preventScroll: true });
+    if (!pane && !root.current?.contains(document.activeElement)) root.current?.querySelector<HTMLElement>('h1')?.focus({ preventScroll: true });
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const firstButton = () => window.setTimeout(() => top.current?.querySelector<HTMLElement>('button')?.focus(), 0);
+  /** Playing, Pause is what they came for. */
+  const firstButton = () => window.setTimeout(() => (phase === 'playing' ? root.current?.querySelector<HTMLElement>('[data-main-row] [data-play]') : top.current?.querySelector<HTMLElement>('button'))?.focus(), 0);
   const openMenus = (e: React.MouseEvent) => {
     e.stopPropagation();
     if (byAssist(e)) {
@@ -287,15 +428,84 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
     } else menus.toggle();
   };
   const tapPage = (e: React.MouseEvent) => {
-    if (!over || picking || (e.target as HTMLElement).closest(ON_ITS_OWN)) return;
+    if (!over || picking || counting || (e.target as HTMLElement).closest(ON_ITS_OWN)) return;
     // Words selected with the mouse: they were copying, not calling the menus.
     if (window.getSelection?.()?.toString()) return;
     menus.toggle();
   };
 
-  const footer = !empty || p.onPlay;
+  const footer = !empty || p.canPlay || !!set;
+  const button = usePlayButton(play);
+  const playButton = p.canPlay ? { ...button, onPress: play.press } : undefined;
+  /** Its own player is on the page: YouTube's always in sight, over the music and never under anything. */
+  const video = play.source === 'youtube' && !!play.outside.src;
+  const frame = <OutsideFrame play={play} title={song.title} video={song.youtube_url} />;
+  const wayIn = phase === 'playing' ? t('Tap for pause') : isAdmin ? t('Tap for play and edit') : t('Tap for play and more');
+  // The menu lies exactly over it: opening one moves nothing, and no word ever passes under the button.
+  const title = over && (
+    <div data-song-head ref={p.parts.title} aria-hidden={menus.shown || undefined} className="shrink-0 px-4" style={{ paddingTop: 'var(--safe-top)' }}>
+      <div className="h-[60px] flex items-center gap-3">
+        <div onClick={tapPage} className="flex-1 min-w-0 flex flex-col gap-0.5">
+          <h1 tabIndex={-1} className={cn(TITLE, 'outline-none')}>
+            {song.title}
+          </h1>
+          <span ref={p.parts.set('details')} className="bw-label-xs normal-case text-muted-foreground w-full">{line(facts)}</span>
+        </div>
+        <button
+          type="button"
+          data-way-in={menus.words ? 'words' : 'icon'}
+          tabIndex={menus.shown ? -1 : 0}
+          aria-label={menus.words ? undefined : phase === 'playing' ? t('Open the menu: pause and more') : isAdmin ? t('Open the menu: play, edit, and more') : t('Open the menu: play and more')}
+          aria-expanded={menus.shown}
+          onClick={openMenus}
+          className={cn(
+            'shrink-0 h-11 rounded-full border border-border flex items-center justify-center active:scale-[var(--press-scale,0.97)] transition-transform',
+            // The count has its own button; the room stays, so the title never wraps anew.
+            counting && 'invisible',
+            menus.words ? 'pl-3.5 pr-3 gap-2 text-left' : 'w-11 text-muted-foreground',
+          )}
+        >
+          {menus.words && <span className="bw-label-xs normal-case max-w-[15ch] text-balance">{wayIn}</span>}
+          <ChevronDown aria-hidden className={cn('shrink-0', menus.words ? 'w-4 h-4' : 'w-5 h-5')} />
+        </button>
+      </div>
+    </div>
+  );
+  const countCard = (cls?: string) => (soon && set ? <SoonCard set={set} start={{ ...soon, stop: () => { soon.stop(); menus.bring(); } }} className={cls} /> : <CountCard play={play} className={cls} stays={p.written.semitones && p.written.key && play.source !== 'none' && play.source !== 'track' ? drawnKey(p.written.key) : null} />);
+  const points: SheetAction | null = p.canPlay && play.timeline
+    ? { key: 'points', label: t('Play from a point'), hint: t('A part, a line, or a bar'), icon: <Play />, more: true, onSelect: () => setSheet('points') }
+    : null;
+  // The words, the chart or the score: drawn again when they change, not at every bar that lights in them.
+  const music = React.useMemo(
+    () =>
+      read.tab === 'score' && digital ? (
+        <ScorePane song={{ ...content, digital }} size={size} muted="text-muted-foreground" songId={song.id} title={song.title} />
+      ) : read.view ? (
+        <VoiceAssignmentScope songId={song.id} songTitle={song.title} lyrics={content.lyrics}>
+          <div data-fit={chartHere || undefined}>
+            <SongBody
+              page
+              song={content}
+              view={read.view}
+              size={shownSize}
+              // Who sings what comes after the words: the first line is the first thing.
+              className={cn('w-full flex flex-col pt-2', chartHere ? 'gap-6' : 'gap-8 [&>[data-voice-legend]]:order-last')}
+              chartClassName="w-full flex flex-col gap-6 pt-2"
+            />
+          </div>
+        </VoiceAssignmentScope>
+      ) : null,
+    [read.tab, read.view, digital, content, size, shownSize, chartHere, song.id, song.title],
+  );
+  const followed = (
+    <TransposeProvider semitones={p.written.semitones} songKey={p.written.key}>
+      <FollowArea page follow={play.follow} accent={FOLLOW_ACCENT}>
+        <HoldToPlay>{music}</HoldToPlay>
+      </FollowArea>
+    </TransposeProvider>
+  );
   return (
-    <div ref={root} data-testid="song-reading" className="bw-song-reading relative flex-1 min-h-0 w-full flex flex-col overflow-hidden">
+    <div ref={root} data-testid="song-reading" data-player-beside={beside || undefined} className="bw-song-reading relative flex-1 min-h-0 w-full flex flex-col overflow-hidden">
       <SongMenuBar ref={top} side="top" away={away} over={over} onTouch={menus.touched}>
         <header className="px-4 flex items-center gap-3" style={{ paddingTop: 'var(--safe-top)', minHeight: 'calc(var(--safe-top) + 60px)' }}>
           <span data-item style={{ ['--i' as string]: 1 }} className="shrink-0 flex empty:hidden">
@@ -306,7 +516,8 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
             <span ref={over ? undefined : p.parts.set('details')} className="bw-label-xs normal-case text-muted-foreground min-w-0">{line([...facts, ...(song.status !== 'ready' ? [p.statusLabel] : [])])}</span>
           </div>
           {!empty && (
-            <span data-item style={{ ['--i' as string]: 2 }} className="shrink-0 flex">
+            <span data-item style={{ ['--i' as string]: 2 }} className="shrink-0 flex gap-3">
+              {isAdmin && <IconButton label={t('Edit song')} size="sm" icon={<Pencil />} onClick={() => p.onEdit(null)} />}
               <IconButton label={t('My setup')} size="sm" icon={<Sliders />} onClick={() => setSheet('setup')} aria-haspopup="dialog" />
             </span>
           )}
@@ -314,66 +525,46 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
             <IconButton label={t('Options')} size="sm" icon={<MoreHorizontal />} onClick={() => setSheet('options')} aria-haspopup="dialog" />
           </span>
         </header>
+        {(!video || !over) && frame}
       </SongMenuBar>
+
+      {title}
+      {video && over && frame}
+      {set && <SwipeName side="prev" set={set} />}
+      {set && <SwipeName side="next" set={set} />}
 
       <div
         ref={body}
         data-song-body
+        data-swipeable={!!set || undefined}
+        {...(set ? swipe.props : {})}
         data-dock={over || undefined}
         onScroll={(e) => menus.onScroll(e.currentTarget.scrollTop)}
         onClick={tapPage}
         className={cn('flex-1 min-h-0 overflow-y-auto overflow-x-hidden px-4', !over && 'pb-6')}
         style={{ overscrollBehavior: 'contain' }}
       >
-        {over && (
-          <div ref={p.parts.title} aria-hidden={menus.shown || undefined} style={{ paddingTop: 'var(--safe-top)' }}>
-            <h1 className="h-[60px]">
-              <button
-                type="button"
-                data-song-title
-                tabIndex={menus.shown ? -1 : 0}
-                aria-label={t('Show the menus · {title}', { title: song.title })}
-                onClick={openMenus}
-                className="w-full h-full flex flex-col justify-center gap-0.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring rounded-[12px]"
-              >
-                <span className={cn(TITLE, 'w-full')}>{song.title}</span>
-                <span ref={p.parts.set('details')} className="bw-label-xs normal-case text-muted-foreground w-full">{line(facts)}</span>
-              </button>
-            </h1>
-          </div>
-        )}
-        <div className="w-full max-w-3xl flex flex-col">
+        <div data-slide className="w-full max-w-3xl flex flex-col">
           <div ref={p.parts.set('notes')} className="flex flex-col gap-2 [&:not(:empty)]:pt-2 [&:not(:empty)]:pb-1">
-            {p.state}
-            {p.bandNote && <BandNote text={p.bandNote} />}
+            {p.state && <div data-song-state>{p.state}</div>}
+            {p.bandNote && <BandNote text={p.bandNote} own={p.options.notes.onlyMine} />}
             <FromRehearsalStrip compact songId={song.id} bandId={song.band_id} title={song.title} lyrics={song.lyrics} onSaved={p.onSaved} />
             {/* My notes on the whole song and my files, whole, where I read them. */}
             <MyNotesBar parts="content" />
           </div>
           <div ref={p.parts.set('words')} id={panelId} role="tabpanel" aria-label={read.tab ? tabLabel(read.tab) : t('Lyrics')} data-view={read.view ?? 'empty'} className="flex flex-col">
             {read.tab === 'score' && digital ? (
-              <TransposeProvider semitones={semitones} songKey={songKey}>
-                <ScorePane song={{ ...content, digital }} size={size} muted="text-muted-foreground" songId={song.id} title={song.title} />
+              <>
+                {followed}
                 {isAdmin && p.stillInLive && <p className="bw-body-sm text-muted-foreground pt-4">{t('In Live this score stays still: its bars aren’t the ones the song follows.')}</p>}
-              </TransposeProvider>
+              </>
             ) : read.tab === 'score' && content.score ? (
-              <ScoreView score={content.score} songId={song.id} title={song.title} />
+              <>
+                {moved && <p className="bw-body-sm text-muted-foreground py-2">{t('Printed in {own}, the setlist plays it in {key}.', { own: drawnKey(p.written.key!), key: drawnKey(moved) })}</p>}
+                <ScoreView score={content.score} songId={song.id} title={song.title} />
+              </>
             ) : read.view ? (
-              <TransposeProvider semitones={semitones} songKey={songKey}>
-                <VoiceAssignmentScope songId={song.id} songTitle={song.title} lyrics={content.lyrics}>
-                  <div data-fit={chartHere || undefined}>
-                    <SongBody
-                      page
-                      song={content}
-                      view={read.view}
-                      size={shownSize}
-                      // Who sings what comes after the words: the first line is the first thing.
-                      className={cn('w-full flex flex-col pt-2', chartHere ? 'gap-6' : 'gap-8 [&>[data-voice-legend]]:order-last')}
-                      chartClassName="w-full flex flex-col gap-6 pt-2"
-                    />
-                  </div>
-                </VoiceAssignmentScope>
-              </TransposeProvider>
+              followed
             ) : (
               <div className="flex flex-col items-start gap-4 pt-6">
                 <p className="bw-body-lg text-muted-foreground">{t('No lyrics for this song yet.')}</p>
@@ -398,42 +589,36 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
               </div>
             )}
           </div>
+          {set && !live && <NextCard set={set} onTurn={turn} />}
         </div>
       </div>
 
-      {over && <div data-song-cap aria-hidden className="absolute inset-x-0 top-0 z-20 bg-background" />}
-      {over && (
-        <div data-song-dock ref={away ? toastClear : undefined} className="absolute inset-x-0 z-20 h-11 px-4 flex items-end justify-end pointer-events-none" aria-hidden={menus.shown || undefined}>
-          {menus.tip && (
-            <p role="status" className="absolute inset-x-0 bottom-14 flex justify-center px-4">
-              <span className="px-4 py-3 rounded-full bg-surface-inverse text-surface-inverse-foreground bw-label-sm text-center">{t('Tap the page for Back, views, and options')}</span>
-            </p>
-          )}
-          <button type="button" tabIndex={menus.shown ? -1 : 0} aria-label={t('Show the menus')} onClick={openMenus} className="pointer-events-auto absolute left-1/2 -translate-x-1/2 bottom-0 w-16 h-11 flex items-end justify-center">
-            <span aria-hidden className="w-8 h-1 rounded-full bg-border" />
-          </button>
-          {p.onPlay && (
-            <PillButton data-play-dock size="md" fullWidth={false} tabIndex={menus.shown ? -1 : 0} aria-label={t('Play', { context: 'song' })} title={t('Play', { context: 'song' })} className="pointer-events-auto w-11 px-0" icon={<Play className="w-[18px] h-[18px]" />} onClick={p.onPlay} />
-          )}
+      {over && !menus.shown && (
+        // The words fade before the edge; during the count its card is there.
+        <div data-song-dock ref={counting ? toastClear : undefined} className="absolute inset-x-0 z-20 px-4 pointer-events-none">
+          {counting && countCard('relative pointer-events-auto')}
         </div>
       )}
 
       {footer && (
         <SongMenuBar ref={away ? undefined : toastClear} side="bottom" away={away} over={over} onTouch={menus.touched}>
           <div data-song-foot className="px-4 pt-2 flex flex-col gap-1.5">
-            {quick.length > 0 && (
-              <div data-item style={{ ['--i' as string]: 1 }}>
-                <QuickRow items={quick} />
+            {counting ? (
+              countCard()
+            ) : (
+              <div data-item style={{ ['--i' as string]: 1 }} className="empty:hidden">
+                {phase === 'error' ? <PlayError play={play} /> : !outside && (phase === 'playing' || phase === 'paused') ? <SongTransport play={play} /> : quick.length > 0 ? <QuickRow items={quick} /> : null}
               </div>
             )}
-            <div data-item>
+            {set && !counting && <SetRow set={set} onTurn={turn} />}
+            <div data-item className={cn((counting || (empty && !p.canPlay)) && 'hidden')}>
               <SongMainRow
                 tabs={read.tabs}
                 tab={read.tab}
                 onPick={read.pick}
                 chords={read.tab === 'lyrics' && read.chordsHere ? read.chords : undefined}
                 onChords={read.setChords}
-                onPlay={p.onPlay}
+                play={playButton}
                 panelId={panelId}
               />
             </div>
@@ -441,7 +626,7 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
         </SongMenuBar>
       )}
 
-      {read.learned && !sheet && createPortal(
+      {read.learned && !sheet && !p.filesOpen && createPortal(
         <div
           role="status"
           data-learned
@@ -463,17 +648,14 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
         read={read}
         size={paper ? null : { value: sizeValue, step: resize, min, max: max || full }}
         fit={chartHere ? { on: fitOn, tooLong: fit == null, set: keepFit } : null}
-        songKey={canKey ? { key: songKey, semitones, set: p.onSemitones } : null}
+        songKey={canKey ? { key: songKey, semitones, set: p.onSemitones, own: moved ? p.written.key : null } : null}
+        play={p.canPlay ? play : null}
+        isAdmin={isAdmin}
+        hasBpm={!!song.bpm}
+        goesOn={set ? { on: set.goesOn, set: set.setGoesOn } : null}
       />
-      <OptionsSheet open={sheet === 'options'} onClose={() => setSheet(null)} overline={p.overline} title={song.title} actions={p.actions} zIndex={110}>
-        <ul className="flex flex-wrap gap-2 pb-4" aria-label={t('Song details')}>
-          {p.chips.map((c, i) => (
-            <li key={i} className="min-h-9 px-3 rounded-full border border-sheet-foreground/20 text-sheet-foreground bw-label-sm normal-case flex items-center gap-1.5">
-              {c}
-            </li>
-          ))}
-        </ul>
-      </OptionsSheet>
+      <SongOptions {...p.options} more={points ? [points, ...p.options.more] : p.options.more} title={song.title} page={sheet === 'options' || sheet === 'notes' || sheet === 'more' ? sheet : null} go={setSheet} />
+      <PlayPointSheet open={sheet === 'points'} onClose={() => setSheet(null)} play={play} title={song.title} byBars={read.tab !== 'lyrics'} />
       <BwSheet open={p.filesOpen} onClose={p.onFilesClose} title={t('Files')} overline={song.title} zIndex={110}>
         <div className="dark text-foreground flex flex-col gap-3 pb-2">{p.files}</div>
       </BwSheet>

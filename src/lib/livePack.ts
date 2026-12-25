@@ -13,11 +13,12 @@
  * personal notes.
  */
 import { bar1For } from './trackBar1';
-import { asSongChart, type SongChart } from './ireal';
+import { asSongChart, keyLabel, type SongChart } from './ireal';
 import type { PersonalNote } from './personalNotes';
 import type { RehearsalNote } from './rehearsalNotes';
 import { occurrenceOn } from './recurrenceSkips';
 import { sha256Hex } from './sha256';
+import { setShift } from './songPage/setKeys';
 
 /** Gigs and rehearsals this many days ahead come down by themselves (owner, 11-21). */
 export const LIVE_PACK_WINDOW_DAYS = 7;
@@ -76,7 +77,10 @@ export type LiveSong = LiveSongExtras & {
   title: string;
   artist?: string;
   duration?: string;
+  /** The key it is played in: this setlist's (setlist_songs.key, 330), else the song's. */
   key?: string;
+  /** Only when this setlist moves it: the song's own key, the one its lyrics and chart are written in. */
+  ownKey?: string;
   bpm?: number;
   lyrics?: string;
   chart?: SongChart;
@@ -154,6 +158,13 @@ export function songFromRow(row: any, unknownTitle: string): LiveSong {
   if (notes) out.songNotes = notes;
   const gigNotes = str(typeof row?.notes === 'string' ? row.notes.trim() : undefined);
   if (gigNotes) out.setlistNotes = gigNotes;
+  // Only here it is played in another key: the words and the chart stay as written, whoever draws them moves them (useKeyInSet).
+  const own = out.key ?? (out.chart ? keyLabel(out.chart.key) : undefined);
+  const inSet = str(row?.key);
+  if (own && inSet && setShift(inSet, own)) {
+    out.key = inSet;
+    out.ownKey = own;
+  }
   return out;
 }
 
@@ -341,7 +352,7 @@ export const isPackReady = (p: LivePack | null | undefined): boolean =>
  * so devices can report it (live_pack_status) and admins see who is behind.
  */
 export function packVersion(
-  songs: Array<Pick<LiveSong, 'id' | 'songId' | 'setNumber' | 'updatedAt' | 'setlistNotes' | 'setlistStartCue' | 'setlistArrangement'>>,
+  songs: Array<Pick<LiveSong, 'id' | 'songId' | 'setNumber' | 'updatedAt' | 'setlistNotes' | 'setlistStartCue' | 'setlistArrangement' | 'key' | 'ownKey'>>,
   personal: Record<string, { notes: Array<{ id: string; updated_at?: string }>; files: Array<{ id: string; created_at?: string }> }>,
 ): string {
   // This gig's note, start cue and arrangement live on the setlist row (no
@@ -350,7 +361,7 @@ export function packVersion(
     s.setlistNotes || s.setlistStartCue || s.setlistArrangement
       ? `:${fnv(`${s.setlistNotes ?? ''}|${s.setlistStartCue ? JSON.stringify(s.setlistStartCue) : ''}${s.setlistArrangement ? `|${JSON.stringify(s.setlistArrangement)}` : ''}`)}`
       : '';
-  const order = songs.map((s) => `${s.id ?? ''}:${s.songId ?? ''}:${s.setNumber ?? ''}:${s.updatedAt ?? ''}${gig(s)}`).join('|');
+  const order = songs.map((s) => `${s.id ?? ''}:${s.songId ?? ''}:${s.setNumber ?? ''}:${s.updatedAt ?? ''}${gig(s)}${s.ownKey ? `:in ${s.key}` : ''}`).join('|');
   const mine = Object.keys(personal)
     .sort()
     .map((id) => {

@@ -11,6 +11,10 @@ import { render, cleanup, screen, fireEvent, act } from '@testing-library/react'
 vi.mock('@/lib/supabase', () => ({ supabase: {} }));
 const lineup = vi.hoisted(() => ({
   value: {
+    people: [
+      { userId: 'u2', name: 'Maya Brooks', initials: 'MB', instrument: 'drums', status: 'in' },
+      { userId: 'u3', name: 'Theo Grant', initials: 'TG', instrument: 'bass', status: 'pending' },
+    ],
     total: 3,
     counts: { in: 1, maybe: 0, pending: 1, out: 0 },
     others: [
@@ -69,7 +73,7 @@ describe('EventRSVPSheet footer', () => {
 
   it('folds the lineup into one line that opens on tap', () => {
     open();
-    const row = screen.getByRole('button', { name: /Lineup so far/ });
+    const row = screen.getByRole('button', { name: /Lineup · / });
     expect(row.getAttribute('aria-expanded')).toBe('false');
     expect(screen.queryByText('Theo Grant')).toBeNull();
     fireEvent.click(row);
