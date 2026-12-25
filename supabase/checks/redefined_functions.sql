@@ -232,6 +232,10 @@ FROM (VALUES
   ('bw_deputy_request_extras', '298', '253', 'b8 12-20 #280: the gig''s notes for a sub who said yes or maybe.'),
   -- Final audit S2: the band's own songs only.
   ('bw_deputy_request_extras', '298', '253', 'JOIN public.songs s ON s.id = ss.song_id AND s.band_id = v_row.band_id'),
+  -- 330 re-creates 298's extras and 291's rehearsal page of a sub (298 → 330, 291 → 330): the key the setlist plays;
+  -- their lines stay, so the marker is 330's own.
+  ('bw_deputy_request_extras', '330', '253, 298', 'coalesce(ss.key,'),
+  ('bw_deputy_request_rehearsal', '330', '291', 'coalesce(ss.key,'),
   -- 302 re-creates 183's deposit received: on a cancelled gig a deposit can come off (183 → 302, hard:
   -- its guard raises without 183); 183's lines stay, so the marker is 302's own.
   ('bw_quote_deposit_received', '302', '168, 183', 'IF v_gig_status = ''cancelled'' AND v_received THEN'),
