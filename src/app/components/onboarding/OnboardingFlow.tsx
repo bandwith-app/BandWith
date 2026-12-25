@@ -159,6 +159,8 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
   // Signed in, no invite link: first how to start, then "Join my band" or "Your band". A band made
   // before (the app closed in between) opens on it.
   const [start, setStart] = useState<'choose' | 'band' | 'join' | null>(null);
+  // Somebody else signed in: they start from the question.
+  useEffect(() => setStart(null), [myId]);
   const startAt = start ?? (onboardingBandId ? 'band' : 'choose');
 
   // Modal and back handling refs

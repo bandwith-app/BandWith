@@ -167,6 +167,7 @@ describe('sign-up', () => {
 
   it('A’s band made once B is in: B is not taken Home with it', async () => {
     const view = await signedInAsA();
+    await tap('Create a band');
     const input = await waitFor(() => {
       const el = document.querySelector<HTMLInputElement>('input:not([type=file])');
       expect(el).toBeTruthy();
@@ -176,7 +177,7 @@ describe('sign-up', () => {
     await tap('Guitar');
     if (!document.querySelector('input[autocomplete=name]')) throw new Error('the name is asked');
     await act(async () => { fireEvent.change(document.querySelector('input[autocomplete=name]')!, { target: { value: 'Lena Moss' } }); });
-    await tap('Go to Home');
+    await tap('Create the band');
     await waitFor(() => expect(h.band).toBeTruthy());
     await be(view, 'B');
     await act(async () => { h.steps?.startOnboarding('creator'); h.steps?.goToStep(1); });
@@ -184,5 +185,8 @@ describe('sign-up', () => {
     await settle(300);
     expect(h.steps).toMatchObject({ currentStep: 1, bandId: null });
     expect(onComplete).not.toHaveBeenCalled();
+    // And B starts from the question, not in the form A was filling.
+    expect(await screen.findByText('How do you start?')).toBeInTheDocument();
+    expect(screen.queryByDisplayValue('Velvet Static')).toBeNull();
   }, 15_000);
 });
