@@ -49,16 +49,27 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
+/** 2.0: a question from the client opens the reply; else "Write to …" does. A draft left is open already. */
+const replyBox = async () => {
+  const start = await waitFor(() => {
+    const el = screen.queryByLabelText('Reply to the client') ?? screen.queryByRole('button', { name: /^(Reply|Write) to / });
+    expect(el).toBeTruthy();
+    return el!;
+  });
+  if (start.tagName !== 'TEXTAREA') fireEvent.click(start);
+  return (await screen.findByLabelText('Reply to the client')) as HTMLTextAreaElement;
+};
+
 describe('146 · the link couldn’t be read', () => {
   it('says so with Try again, never "Send the quote with a personal link"', async () => {
     mocks.state.mockResolvedValueOnce({ data: null, error: new Error('Failed to fetch') });
     render(<QuoteClientLink quote={sent} onSend={() => {}} />);
     expect(await screen.findByText('Couldn’t load the link')).toBeTruthy();
-    expect(screen.queryByText(/Send the quote with a personal link/)).toBeNull();
+    expect(screen.queryByText(/The client gets a personal link/)).toBeNull();
     expect(screen.queryByRole('button', { name: 'Send to client' })).toBeNull();
     mocks.state.mockResolvedValue({ data: { link: linkSent, activity: [] }, error: null });
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
-    expect(await screen.findByRole('button', { name: 'Send reply' })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: 'Write to Emma Parker' })).toBeTruthy();
     expect(screen.queryByText('Couldn’t load the link')).toBeNull();
   });
 });
@@ -67,20 +78,21 @@ describe('147 · the reply stays as a draft', () => {
   it('typed, quote closed and opened again: the text is back; sent: gone', async () => {
     mocks.state.mockResolvedValue({ data: { link: linkSent, activity: [] }, error: null });
     const first = render(<QuoteClientLink quote={sent} onSend={() => {}} />);
-    const box = (await screen.findByLabelText('Reply to the client')) as HTMLTextAreaElement;
+    const box = await replyBox();
     fireEvent.change(box, { target: { value: 'Yes, we can play until midnight.' } });
     first.unmount();
     render(<QuoteClientLink quote={sent} onSend={() => {}} notify={vi.fn()} />);
-    const again = (await screen.findByLabelText('Reply to the client')) as HTMLTextAreaElement;
+    const again = await replyBox();
     expect(again.value).toBe('Yes, we can play until midnight.');
     mocks.reply.mockResolvedValueOnce({ error: null });
     mocks.email.mockResolvedValueOnce({ ok: true });
     fireEvent.click(screen.getByRole('button', { name: 'Send reply' }));
     await waitFor(() => expect(mocks.reply).toHaveBeenCalledTimes(1));
-    await waitFor(() => expect(again.value).toBe(''));
+    // Sent: the box closes.
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Send reply' })).toBeNull());
     cleanup();
     render(<QuoteClientLink quote={sent} onSend={() => {}} />);
-    expect(((await screen.findByLabelText('Reply to the client')) as HTMLTextAreaElement).value).toBe('');
+    expect((await replyBox()).value).toBe('');
   });
 });
 
@@ -142,6 +154,21 @@ describe('142 · a gig not confirmed says so', () => {
   });
 });
 
+describe('2.0 · the gig first, as the list says', () => {
+  it('accepted with a deposit to wait for and no gig: the main button makes the gig, the deposit is marked from its row', async () => {
+    mocks.state.mockResolvedValue({ data: { link: linkAccepted, activity: [] }, error: null });
+    const onCreateGig = vi.fn();
+    const onDeposit = vi.fn();
+    render(<QuoteClientLink quote={accepted} onSend={() => {}} onCreateGig={onCreateGig} onDeposit={onDeposit} onBalance={vi.fn()} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Create gig from quote' }));
+    expect(onCreateGig).toHaveBeenCalledTimes(1);
+    const deposit = screen.getByRole('button', { name: 'Mark deposit received' });
+    expect(deposit.closest('li')?.textContent).toContain('Deposit');
+    fireEvent.click(deposit);
+    expect(onDeposit).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe('Review H1 · an accepted quote is not a failure', () => {
   it('tentative gig, nothing failed: neutral "Not confirmed yet", and "Confirm & open gig" comes before the balance', async () => {
     mocks.state.mockResolvedValue({ data: { link: linkAccepted, activity: [] }, error: null });
@@ -177,17 +204,18 @@ describe('Review M2 · the link couldn’t be read: nothing about the balance', 
 });
 
 describe('Review L3 · the balance and a recorded deposit always have their row', () => {
-  it('balance row has Open even before asking; a deposit recorded on a quote without one still shows', async () => {
+  it('the balance can be asked for, by one button; a deposit recorded on a quote without one still shows', async () => {
     mocks.state.mockResolvedValue({ data: { link: linkAccepted, activity: [] }, error: null });
     const onBalance = vi.fn();
     render(<QuoteClientLink quote={{ ...accepted, depositRequired: false }} onSend={() => {}} hasGig onCreateGig={vi.fn()} onDeposit={vi.fn()} onBalance={onBalance} />);
     expect(await screen.findByText('Not asked yet')).toBeTruthy();
     expect(screen.getByText('Received')).toBeTruthy();
+    // The page's main button asks for it: its row has no second one.
     const row = screen.getByText('Not asked yet').closest('li')!;
-    fireEvent.click(row.querySelector('button')!);
+    expect(row.querySelector('button')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Ask for the balance' }));
     expect(onBalance).toHaveBeenCalledTimes(1);
-    expect(row.querySelector('button')!.textContent).toBe('Open');
-  });
+      });
 });
 
 describe('Review L6 · one "Next steps" heading', () => {
@@ -195,7 +223,7 @@ describe('Review L6 · one "Next steps" heading', () => {
     mocks.state.mockResolvedValue({ data: { link: null, activity: [] }, error: null });
     render(<QuoteClientLink quote={accepted} onSend={() => {}} hasGig onCreateGig={vi.fn()} onDeposit={vi.fn()} onBalance={vi.fn()} />);
     await screen.findByText('Received');
-    expect(screen.getAllByText('Next steps')).toHaveLength(1);
+    expect(screen.getAllByRole('region', { name: 'Next steps' })).toHaveLength(1);
   });
 });
 
@@ -203,7 +231,7 @@ describe('Review L1 · an emptied reply leaves no draft', () => {
   it('typed then erased: the stored draft is gone', async () => {
     mocks.state.mockResolvedValue({ data: { link: linkSent, activity: [] }, error: null });
     render(<QuoteClientLink quote={sent} onSend={() => {}} />);
-    const box = (await screen.findByLabelText('Reply to the client')) as HTMLTextAreaElement;
+    const box = await replyBox();
     fireEvent.change(box, { target: { value: 'See you at 7.' } });
     const key = formDraftKey('quote-reply', 'user-1', QUOTE_ID)!;
     await waitFor(() => expect(readFormDraft(key)).not.toBeNull(), { timeout: 3000 });
@@ -217,9 +245,8 @@ describe('156 · expired here as in the list', () => {
     mocks.state.mockResolvedValue({ data: { link: linkSent, activity: [] }, error: null });
     const onRenew = vi.fn();
     render(<QuoteClientLink quote={{ ...sent, validUntil: '2026-11-30' }} onSend={() => {}} onRenew={onRenew} />);
-    await screen.findByRole('button', { name: 'Send reply' });
-    expect(screen.getAllByText('Expired').length).toBeGreaterThan(0);
-    expect(screen.queryByRole('button', { name: 'Remind client' })).toBeNull();
+    expect(await screen.findByText('Expired without an answer')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /^Remind/ })).toBeNull();
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'Send with a new date' }));
     });
@@ -251,7 +278,7 @@ describe('Review 3 · M-A a cancelled gig after a failed confirm still offers Op
     const onOpenGig = vi.fn();
     const onCreateGig = vi.fn();
     render(<QuoteClientLink quote={accepted} onSend={() => {}} hasGig onCreateGig={onCreateGig} onOpenGig={onOpenGig} onDeposit={vi.fn()} onBalance={vi.fn()} />);
-    await screen.findByText('Cancelled');
+    await screen.findByText('Canceled');
     fireEvent.click(screen.getByRole('button', { name: 'Open gig' }));
     expect(onOpenGig).toHaveBeenCalledTimes(1);
     expect(onCreateGig).not.toHaveBeenCalled();
@@ -301,7 +328,7 @@ describe('Round 2 · L-5 no "Open" on the balance of a cancelled or missing gig'
 });
 
 describe('Review 4 · L2 a stale "open" failure does not outrank a confirmed gig', () => {
-  it('failure marked while the gig reads confirmed: the normal Open, no Open gig', async () => {
+  it('failure marked while the gig reads confirmed: still confirmed, one Open gig', async () => {
     mocks.state.mockResolvedValue({ data: { link: linkAccepted, activity: [] }, error: null });
     mocks.gig.mockResolvedValue(gigRow({ status: 'confirmed' }));
     const onOpenGig = vi.fn();
@@ -309,8 +336,9 @@ describe('Review 4 · L2 a stale "open" failure does not outrank a confirmed gig
     render(<QuoteClientLink quote={accepted} onSend={() => {}} hasGig onCreateGig={onCreateGig} onOpenGig={onOpenGig} onDeposit={vi.fn()} onBalance={vi.fn()} />);
     await screen.findByText('Confirmed');
     act(() => markQuoteConfirmFailed(QUOTE_ID, 'open'));
-    expect(screen.queryByRole('button', { name: 'Open gig' })).toBeNull();
-    expect(screen.getAllByRole('button', { name: 'Open' }).length).toBeGreaterThan(0);
+    // Nothing left to do on the quote: its one main button leads to the gig.
+    expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
+    expect(screen.getAllByRole('button', { name: 'Open gig' })).toHaveLength(1);
     await waitFor(() => expect(isQuoteConfirmFailed(QUOTE_ID)).toBe(false));
   });
 });

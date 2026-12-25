@@ -1,9 +1,9 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
 import { useWayBack } from '@/app/hooks/useAfterClose';
 import { BalanceRequestSheet } from '@/app/components/quotes/BalanceRequestSheet';
 import { DepositReceivedSheet } from '@/app/components/quotes/DepositReceivedSheet';
-import { motion } from 'motion/react';
-import { ArrowLeft, Check, Copy, Edit2, RotateCcw, Send, Share2, Trash2, X } from '@/app/components/icons';
+import { AnimatePresence, motion } from 'motion/react';
+import { Check, Copy, Edit2, MoreHorizontal, RotateCcw, Share2, Trash2, X } from '@/app/components/icons';
 import { Quote, getEventTypeLabel } from '@/app/data/quotes';
 import { WeatherWidget } from '@/app/components/ui/WeatherWidget';
 import { useBand } from '@/lib/BandContext';
@@ -14,7 +14,9 @@ import { currencySymbol } from '@/lib/currency';
 import { DotText } from '@/app/components/bw';
 import { useRailOwnsChrome } from '@/lib/railActions';
 import { cn } from '@/app/components/ui/utils';
-import { IconButton, NavBackButton, Tag, Card } from '@/app/components/bw/Screen';
+import { AnchoredMenu } from '@/app/components/bw/AnchoredMenu';
+import { FoldCard } from '@/app/components/bw/FoldCard';
+import { Card, HeaderAction, NavBackButton } from '@/app/components/bw/Screen';
 import { PillButton } from '@/app/components/bw/Form';
 import { OnlineDepositLinks } from '@/app/components/quotes/OnlineDeposit';
 import { useT, dateName, intlLocale, getLocale } from '@/lib/i18n';
@@ -34,6 +36,8 @@ import { spotScope } from '@/lib/spotlight';
 
 interface QuoteDetailModalProps {
   quote: Quote;
+  /** 2.0: opened from the list's button on what it asked for: the reply, the deposit, the balance. */
+  start?: 'reply' | 'deposit' | 'balance';
   onClose: () => void;
   onEdit?: (quote: Quote) => void;
   onSend?: (quote: Quote) => void;
@@ -116,6 +120,7 @@ export const QuoteDetailModal: React.FC<QuoteDetailModalProps> = ({
   retryingGig,
   onUndoOutcome,
   undoing,
+  start,
 }) => {
   const t = useT();
   const { selectedBand } = useBand();
@@ -130,14 +135,18 @@ export const QuoteDetailModal: React.FC<QuoteDetailModalProps> = ({
     if (wasWorking.current && !working) setLinkRefresh((n) => n + 1);
     wasWorking.current = working;
   }, [working]);
-  const [isBalanceOpen, setIsBalanceOpen] = useState(false);
+  const [isBalanceOpen, setIsBalanceOpen] = useState(start === 'balance' && quote.status === 'ACCEPTED');
   // 183, review M2: a new value only when the balance sheet opens again on the way back from Pricing.
   const [balanceResume, setBalanceResume] = useState(0);
   const reopenBalance = useWayBack(`balance:quote:${quote.id}`, () => {
     setBalanceResume((n) => n + 1);
     setIsBalanceOpen(true);
   });
-  const [isDepositOpen, setIsDepositOpen] = useState(false);
+  const [isDepositOpen, setIsDepositOpen] = useState(start === 'deposit' && quote.status === 'ACCEPTED');
+  // The bar at the bottom: the client section puts its one main button there.
+  const [bar, setBar] = useState<HTMLElement | null>(null);
+  const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null);
+  const menuId = useId();
   // System Back and Escape close the quote, back to the list it was opened
   // from (12-20 case 8), not the whole Quotes page. Its own sheets, opened
   // later, take Back first.
@@ -194,14 +203,11 @@ export const QuoteDetailModal: React.FC<QuoteDetailModalProps> = ({
   // 156: the status the list shows (an open quote past its date is Expired), never another one here.
   const shownStatus = shownQuoteStatus(quote.status, quote.validUntil);
   const statusLabel = STATUS_LABEL[shownStatus] || shownStatus;
-  const venueName = quote.venueName || quote.venueCity || t('Venue TBD');
-  const venueAddress = [quote.venueAddress, quote.venueName ? quote.venueCity : ''].filter(Boolean).join(', ');
-
   const heroDay = hasDate ? String(eventDate!.getDate()).padStart(2, '0') : '--';
   const heroMonth = hasDate ? dateName(eventDate!, { month: 'short' }).toUpperCase() : t('TBD');
   const heroDateTime = [
     hasDate
-      ? eventDate!.toLocaleDateString(intlLocale(), { weekday: 'short', month: 'short', day: 'numeric' })
+      ? eventDate!.toLocaleDateString(intlLocale(), { weekday: 'short', month: 'short', day: 'numeric', ...(eventDate!.getFullYear() !== new Date().getFullYear() ? { year: 'numeric' } : {}) })
       : t('Date TBD'),
     clockRange(quote.eventTimeStart, quote.eventTimeEnd) || quote.eventTimeStart || '',
   ]
@@ -238,7 +244,8 @@ export const QuoteDetailModal: React.FC<QuoteDetailModalProps> = ({
       ? Math.ceil((validUntil.getTime() - new Date().setHours(0, 0, 0, 0)) / 86_400_000)
       : null;
   const validLabel =
-    validDays == null
+    // Answered: how long it was valid says nothing any more (12-25: "Expired" beside Accepted).
+    validDays == null || ['ACCEPTED', 'DECLINED'].includes(quote.status)
       ? null
       : validDays < 0
         ? t('Expired')
@@ -263,10 +270,12 @@ export const QuoteDetailModal: React.FC<QuoteDetailModalProps> = ({
         ? t('Draft · not sent yet')
         : null;
 
+  const place = [quote.venueName, quote.venueAddress, quote.venueCity].filter(Boolean).join(', ');
   const clientRows = [
     quote.clientCompany ? { label: t('Company'), value: quote.clientCompany } : null,
     { label: t('Contact'), value: quote.clientName || t('Client TBD') },
     quote.clientEmail ? { label: t('Email'), value: quote.clientEmail } : null,
+    place ? { label: t('Venue'), value: place } : null,
     { label: t('Guests'), value: quote.guestCount ? `~${quote.guestCount}` : t('TBD') },
     {
       label: t('Musicians'),
@@ -276,6 +285,85 @@ export const QuoteDetailModal: React.FC<QuoteDetailModalProps> = ({
 
   const heroChipStyle: React.CSSProperties = { backgroundColor: 'var(--accent-quote-fg)', color: 'var(--accent-quote)' };
   const heroTintStyle: React.CSSProperties = { backgroundColor: 'color-mix(in srgb, currentColor 8%, transparent)' };
+
+  const item = (label: string, icon: React.ReactNode, onClick: () => void, opts: { note?: string; danger?: boolean; off?: boolean } = {}) => (
+    <button
+      type="button"
+      role="menuitem"
+      disabled={opts.off}
+      onClick={() => {
+        setMenuAnchor(null);
+        onClick();
+      }}
+      className={cn(
+        'w-full min-h-11 px-3 py-2 rounded-[14px] flex items-center gap-3 text-left cursor-pointer hover:bg-foreground/[0.06] active:bg-foreground/[0.08] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foreground disabled:opacity-60 disabled:cursor-default [&_svg]:w-4 [&_svg]:h-4 [&_svg]:shrink-0',
+        opts.danger && 'text-destructive',
+      )}
+    >
+      {icon}
+      <span className="min-w-0 flex flex-col">
+        <span className="bw-label-md">{label}</span>
+        {opts.note && <span className="bw-body-sm text-muted-foreground">{opts.note}</span>}
+      </span>
+    </button>
+  );
+
+  /** An answer given by phone or in person: recorded by the band, never the page's main button. */
+  const byPhone = onSetOutcome && ['SENT', 'VIEWED', 'NEGOTIATING'].includes(quote.status) ? (
+    <section className="flex flex-col gap-2">
+      <span className="bw-label-sm text-muted-foreground">{t('Client answered by phone or in person?')}</span>
+      <div className="grid grid-cols-2 gap-2">
+        <PillButton variant="outline" size="md" icon={<Check className="w-4 h-4" />} disabled={answering} onClick={() => onSetOutcome(quote, 'ACCEPTED')}>
+          {t('Accepted')}
+        </PillButton>
+        <PillButton variant="outline" size="md" icon={<X className="w-4 h-4" />} disabled={answering} onClick={() => onSetOutcome(quote, 'DECLINED')}>
+          {t('Declined')}
+        </PillButton>
+      </div>
+    </section>
+  ) : null;
+
+  /** What the quote says: its prices, the client and the event, each folded to its one fact. */
+  const parts = (
+    <>
+      <FoldCard
+        title={t('Prices')}
+        testId="quote-prices"
+        summary={[money(displayTotal), dp > 0 ? t('Deposit {percent}% · {amount}', { percent: dp, amount: money(depositAmount) }) : t('No deposit')].join(' · ')}
+      >
+        {itemRows.map((row) => (
+          <KeyValueRow key={row.id} label={row.label} detail={row.detail} value={row.amount == null ? t('Included') : money(row.amount)} />
+        ))}
+        {itemRows.length > 0 && <hr className="border-0 h-px bg-border" />}
+        <KeyValueRow label={t('Subtotal')} value={money(hasMath ? totals.subtotal : displayTotal)} />
+        {hasMath && totals.discount > 0 && <KeyValueRow label={t('Discount')} value={`−${money(totals.discount)}`} />}
+        {hasMath && taxLabel && <KeyValueRow label={taxLabel} value={money(totals.vat)} />}
+        <KeyValueRow label={t('Total')} value={money(displayTotal)} strong />
+        {/* Online deposit (Stripe / PayPal): nothing while ONLINE_DEPOSITS_ENABLED is off */}
+        {dp > 0 && <OnlineDepositLinks amount={money(depositAmount)} />}
+      </FoldCard>
+      <FoldCard title={t('Client and event')} testId="quote-client" summary={[quote.clientName || t('Client TBD'), quote.venueName || quote.venueCity || t('Venue TBD')].join(' · ')}>
+        {clientRows.map((row) => (
+          <KeyValueRow key={row.label} label={row.label} value={row.value} />
+        ))}
+        <WeatherWidget
+          eventDate={quote.eventDate}
+          location={quote.venueCity || quote.venueName}
+          textColor="var(--fg)"
+          className="bg-transparent border-0 rounded-none p-0 min-w-0"
+        />
+      </FoldCard>
+      {/* Who can keep the date free (178): the members' answers to the hold. */}
+      {quote.convertedToEventId && isUuid(quote.convertedToEventId) && !['DECLINED', 'EXPIRED'].includes(String(quote.status)) && (
+        <DateHoldAnswers eventId={quote.convertedToEventId} />
+      )}
+      {(quote.quoteNumber || validLabel || sentLine) && (
+        <p className="bw-label-xs text-muted-foreground text-center [overflow-wrap:anywhere]">
+          {[quote.quoteNumber, validLabel, sentLine].filter(Boolean).join(' · ')}
+        </p>
+      )}
+    </>
+  );
 
   return (
     <>
@@ -293,7 +381,7 @@ export const QuoteDetailModal: React.FC<QuoteDetailModalProps> = ({
         {...spotScope(String(quote.id))}
         // iPhone Duo: the quote colour runs under the rail (Figma "Event detail / Quote").
         className={cn(
-          'bw-pane-detail fixed inset-0 z-[120] flex flex-col overflow-y-auto overscroll-contain text-foreground',
+          'bw-pane-detail fixed inset-0 z-[118] flex flex-col overflow-y-auto overscroll-contain scroll-pb-32 text-foreground',
           railChrome ? 'bg-accent-quote' : 'bg-background',
         )}
       >
@@ -305,6 +393,16 @@ export const QuoteDetailModal: React.FC<QuoteDetailModalProps> = ({
           >
             <div className="flex items-center justify-between gap-2 min-h-11 empty:hidden">
               <NavBackButton pane variant="event" onClick={onClose} />
+              <HeaderAction
+                pane
+                label={t('More')}
+                variant="event"
+                icon={<MoreHorizontal />}
+                aria-haspopup="menu"
+                aria-expanded={!!menuAnchor}
+                aria-controls={menuAnchor ? menuId : undefined}
+                onClick={(e) => setMenuAnchor((open) => (open ? null : (e.currentTarget as HTMLElement)))}
+              />
             </div>
 
             <div className="flex items-start justify-between gap-3">
@@ -335,20 +433,12 @@ export const QuoteDetailModal: React.FC<QuoteDetailModalProps> = ({
 
             <div className="flex items-end justify-between gap-3">
               <div className="flex-1 min-w-0 flex flex-col items-start gap-1.5">
-                <span className="bw-label-md truncate max-w-full">{venueName}</span>
-                {venueAddress && <span className="bw-label-xs opacity-85 truncate max-w-full">{venueAddress}</span>}
-                <span className="mt-1.5 min-h-6 px-2 py-1 rounded-[6px] bw-label-xs inline-block max-w-full leading-[16px]" style={heroTintStyle}>
+                <span className="bw-label-md max-w-full [overflow-wrap:anywhere]">{quote.clientCompany || quote.clientName || t('Client TBD')}</span>
+                <span className="mt-1 min-h-6 px-2 py-1 rounded-[6px] bw-label-xs inline-block max-w-full leading-[16px]" style={heroTintStyle}>
                   {heroDateTime}
                 </span>
               </div>
-              <div className="shrink-0">
-                <WeatherWidget
-                  eventDate={quote.eventDate}
-                  location={quote.venueCity || quote.venueName}
-                  textColor="var(--accent-quote-fg)"
-                  className="bg-transparent border-0 rounded-none p-0 min-w-0 max-w-[150px] justify-end"
-                />
-              </div>
+              <span className="bw-h2 shrink-0 whitespace-nowrap" data-testid="quote-total">{money(displayTotal)}</span>
             </div>
           </div>
         </header>
@@ -356,7 +446,7 @@ export const QuoteDetailModal: React.FC<QuoteDetailModalProps> = ({
         {/* ═══ CONTENT SHEET ═══ */}
         <div className="relative -mt-8 rounded-t-[32px] bg-background flex-1">
           <div
-            className="max-w-[640px] mx-auto w-full px-4 pt-5 flex flex-col gap-8"
+            className="max-w-[640px] mx-auto w-full px-4 pt-5 flex flex-col gap-4"
             style={{ paddingBottom: 'calc(var(--safe-bottom) + 32px)' }}
           >
             {/* 12-20 #142: "Accepted" is two steps; the gig's did not go through. */}
@@ -383,57 +473,16 @@ export const QuoteDetailModal: React.FC<QuoteDetailModalProps> = ({
               </section>
             )}
 
-            {/* Total */}
-            <section className="dark bg-sheet text-sheet-foreground rounded-[24px] p-5 flex flex-col gap-3">
-              <div className="flex items-center justify-between gap-3">
-                <span className="bw-label-xs text-sheet-foreground/85 truncate">
-                  {t('Quote')}{quote.quoteNumber ? ` ${quote.quoteNumber}` : ''}
-                </span>
-                {validLabel && <Tag variant={validDays != null && validDays < 0 ? 'subtle' : 'accent'}>{validLabel}</Tag>}
-              </div>
-              <DotText text={money(displayTotal)} size={34} label={money(displayTotal)} />
-              <p className="bw-body-sm text-sheet-foreground/80">
-                {[sentLine, dp > 0 ? t('Deposit {percent}% · {amount}', { percent: dp, amount: money(depositAmount) }) : null].filter(Boolean).join(' · ')}
-              </p>
-            </section>
-
             {/* Online deposit (Stripe / PayPal): nothing while ONLINE_DEPOSITS_ENABLED is off */}
             {dp > 0 && <OnlineDepositLinks amount={money(depositAmount)} />}
 
-            {/* Line items */}
-            <section className="flex flex-col gap-4">
-              <h2 className="bw-h1">{t('Line items')}</h2>
-              <Card>
-                {itemRows.map((row) => (
-                  <KeyValueRow key={row.id} label={row.label} detail={row.detail} value={row.amount == null ? t('Included') : money(row.amount)} />
-                ))}
-                {itemRows.length > 0 && <hr className="border-0 h-px bg-border" />}
-                <KeyValueRow label={t('Subtotal')} value={money(hasMath ? totals.subtotal : displayTotal)} />
-                {hasMath && totals.discount > 0 && <KeyValueRow label={t('Discount')} value={`−${money(totals.discount)}`} />}
-                {hasMath && taxLabel && <KeyValueRow label={taxLabel} value={money(totals.vat)} />}
-                <KeyValueRow label={t('Total')} value={money(displayTotal)} strong />
-              </Card>
-            </section>
-
-            {/* Client */}
-            <section className="flex flex-col gap-4">
-              <h2 className="bw-h1">{t('Client')}</h2>
-              <Card>
-                {clientRows.map((row) => (
-                  <KeyValueRow key={row.label} label={row.label} value={row.value} />
-                ))}
-              </Card>
-            </section>
-
-            {/* Who can keep the date free (178): the members' answers to the hold. */}
-            {quote.convertedToEventId && isUuid(quote.convertedToEventId) && !['DECLINED', 'EXPIRED'].includes(String(quote.status)) && (
-              <DateHoldAnswers eventId={quote.convertedToEventId} />
-            )}
-
-            {/* The client's confirmation link (099) */}
-            {isUuid(quote.id) && (
+            {/* The client: where it stands, the conversation, what happened (099) */}
+            {isUuid(quote.id) ? (
               <QuoteClientLink
+                key={quote.id}
                 quote={quote}
+                bar={bar}
+                startReply={start === 'reply'}
                 onSend={openShare}
                 refreshKey={linkRefresh}
                 onStatusSeen={(status) => onClientStatus?.(quote, status)}
@@ -448,92 +497,45 @@ export const QuoteDetailModal: React.FC<QuoteDetailModalProps> = ({
                 onDeposit={quote.status === 'ACCEPTED' && selectedBand?.id ? () => setIsDepositOpen(true) : undefined}
                 notify={notify}
                 onRenew={onEdit && canEdit ? () => onEdit(quote) : undefined}
-              />
+                onCopy={onDuplicate ? () => onDuplicate(quote) : undefined}
+                answeredElsewhere={byPhone}
+              >
+                {parts}
+              </QuoteClientLink>
+            ) : (
+              <>
+                {byPhone}
+                {parts}
+              </>
             )}
-
-            {/* Actions */}
-            <div className="flex flex-col gap-4">
-              <div className="grid grid-cols-2 gap-2">
-                <PillButton
-                  variant="outline"
-                  size="lg"
-                  icon={<Edit2 className="w-4 h-4" />}
-                  disabled={!canEdit || !onEdit}
-                  onClick={() => canEdit && onEdit?.(quote)}
-                >
-                  {t('Edit quote')}
-                </PillButton>
-                <PillButton size="lg" icon={<Share2 className="w-4 h-4" />} onClick={() => openShare('sent')}>
-                  {t('Share quote')}
-                </PillButton>
-              </div>
-              {editOffLine && (onDuplicate || onUndoOutcome) && (
-                <div className="flex flex-col gap-2" data-testid="quote-edit-off">
-                  <p className="bw-body-sm text-muted-foreground text-center [overflow-wrap:anywhere]">{editOffLine}</p>
-                  {/* Stacked: two labels side by side overflow a 320 px screen. */}
-                  <div className="flex flex-col gap-2">
-                    {onDuplicate && (
-                      <PillButton size="lg" icon={<Copy className="w-4 h-4" />} onClick={() => onDuplicate(quote)}>
-                        {t('Make a copy')}
-                      </PillButton>
-                    )}
-                    {onUndoOutcome && (
-                      <PillButton variant="outline" size="lg" icon={<RotateCcw className="w-4 h-4" />} loading={undoing} disabled={undoing} onClick={onUndoOutcome}>
-                        {t('Undo')}
-                      </PillButton>
-                    )}
-                  </div>
-                </div>
-              )}
-              {quote.status === 'DRAFT' && onSend && (
-                // Only records the status: sending is Share quote's job.
-                <div className="flex flex-col gap-1">
-                  <PillButton variant="outline" size="lg" icon={<Send className="w-4 h-4" />} onClick={() => onSend(quote)}>
-                    {t('Mark as sent')}
-                  </PillButton>
-                  <span className="bw-body-sm text-muted-foreground text-center">{t('Records it as sent; doesn’t send anything.')}</span>
-                </div>
-              )}
-              {onSetOutcome && ['SENT', 'VIEWED', 'NEGOTIATING'].includes(quote.status) && (
-                <div className="flex flex-col gap-2">
-                  <span className="bw-label-sm text-muted-foreground">{t('Client answered by phone or in person?')}</span>
-                  <div className="grid grid-cols-2 gap-2">
-                    <PillButton variant="outline" size="lg" icon={<X className="w-4 h-4" />} disabled={answering} onClick={() => onSetOutcome(quote, 'DECLINED')}>
-                      {t('Declined')}
-                    </PillButton>
-                    <PillButton size="lg" icon={<Check className="w-4 h-4" />} disabled={answering} onClick={() => onSetOutcome(quote, 'ACCEPTED')}>
-                      {t('Accepted')}
-                    </PillButton>
-                  </div>
-                </div>
-              )}
-              <div className="flex items-center justify-center gap-2 flex-wrap">
-                {/* Answered quotes have "Make a copy" above. */}
-                {onDuplicate && !editOffLine && (
-                  <button
-                    type="button"
-                    onClick={() => onDuplicate(quote)}
-                    className="inline-flex items-center gap-1.5 min-h-11 px-3 bw-button-sm text-foreground"
-                  >
-                    <Copy className="w-3.5 h-3.5" />
-                    {t('Duplicate')}
-                  </button>
-                )}
-                {onDelete && (
-                  <button
-                    type="button"
-                    onClick={() => onDelete(quote)}
-                    className="inline-flex items-center gap-1.5 min-h-11 px-3 bw-button-sm text-destructive"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                    {t('Delete this quote')}
-                  </button>
-                )}
-              </div>
-            </div>
           </div>
         </div>
+
+        {/* The one next step, always in reach */}
+        <div
+          ref={setBar}
+          role="region"
+          aria-label={t('Next step')}
+          data-testid="quote-bar"
+          className="bw-ed-primary-bar sticky bottom-0 z-10 dark bg-sheet text-sheet-foreground rounded-t-[24px] px-4 pt-3 shadow-[0_-8px_24px_rgba(0,0,0,0.18)] empty:hidden [&>*]:mx-auto [&>*]:max-w-[640px]"
+          style={{ paddingBottom: 'calc(var(--safe-bottom) + 12px)' }}
+        />
       </motion.div>
+
+      <AnimatePresence>
+        {menuAnchor && (
+          <AnchoredMenu id={menuId} anchor={menuAnchor} onClose={() => setMenuAnchor(null)} className="min-w-[230px] max-w-[300px] rounded-[20px] bg-popover text-popover-foreground border border-border shadow-lg p-1.5 flex flex-col">
+            {editOffLine && <p className="px-3 py-2 bw-body-sm text-muted-foreground [overflow-wrap:anywhere]" data-testid="quote-edit-off">{editOffLine}</p>}
+            {canEdit && onEdit && item(t('Edit quote'), <Edit2 />, () => onEdit(quote))}
+            {onUndoOutcome && item(t('Undo'), <RotateCcw />, onUndoOutcome, { off: undoing })}
+            {onDuplicate && item(t('Make a copy'), <Copy />, () => onDuplicate(quote))}
+            {item(t('Share quote'), <Share2 />, () => openShare('sent'))}
+            {/* Only records the status: sending is the page's button. */}
+            {quote.status === 'DRAFT' && onSend && item(t('Mark as sent'), <Check />, () => onSend(quote), { note: t('Records it as sent; doesn’t send anything.') })}
+            {onDelete && item(t('Delete this quote'), <Trash2 />, () => onDelete(quote), { danger: true })}
+          </AnchoredMenu>
+        )}
+      </AnimatePresence>
 
       <QuoteShareModal
         isOpen={isShareOpen}

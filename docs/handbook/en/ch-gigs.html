@@ -104,38 +104,25 @@
 
   <h3 id="art-create-a-gig" data-roles="admin">Create a gig</h3>
   <p>Only admins create gigs; members log their outside dates as <a data-ref="personal-gigs">personal gigs</a>.</p>
-  <p class="steps-title">Start</p>
   <ol class="steps">
-    <li><b class="ui">Create</b> (the + in the bottom bar) → <b class="ui">New gig</b>; or a free day → <b class="ui">Gig</b>, or <b class="ui">Gig</b> on an empty calendar.</li>
-    <li>The wizard asks in the same order as a new rehearsal: <b class="ui">What</b>, <b class="ui">When and where</b>, <b class="ui">Who and fees</b>, then <b class="ui">Check and create</b>. <b class="ui">Step 1 of 4 · What</b> opens. The four segments at the top show the step; tap one to go back to a step you have already reached.</li>
+    <li><b class="ui">Create</b> (the + in the bottom bar) → <b class="ui">New gig</b>; or a free day → <b class="ui">Gig</b>, or <b class="ui">Gig</b> on an empty calendar. Everything is on one page.</li>
+    <li><b class="ui">Date</b>: the only thing needed. The picked day shows how many members are free (<a data-ref="free-slots-and-conflicts">availability</a>).</li>
+    <li><b class="ui">Starts</b> and <b class="ui">Ends</b> (8 PM and 11:30 PM to start with); the length shows next to <b class="ui">Ends</b>.</li>
+    <li><b class="ui">Place</b>: search and pick a result, or <b class="ui">TBD</b>, or one of the band’s recent venues (from its gigs and quotes, latest first), which fills in the address and city too.</li>
+    <li><b class="ui">Name</b>: left empty, the app builds one ("Wedding - Emma Parker" from the kind and the client, "Gig at Blue Lantern" from the place, or "Club Gig").</li>
+    <li><b class="ui">Who plays</b> starts as the band’s usual lineup: the one of the last gig created, or else the core lineup. Tap it for <b class="ui">Solo</b>, <b class="ui">Duo</b>, <b class="ui">Trio</b> or <b class="ui">Full band</b>, the musicians each with their fee, <b class="ui">Fee to be discussed (TBD)</b>, and the <b class="ui">Extra band fee / services</b> the band keeps, which members don’t see (<a data-ref="gig-lineup-and-fees">lineup and fees</a>).</li>
+    <li><b class="ui">Create gig</b>. The line above it says what is still missing: only the date stops it, the rest can come later.</li>
   </ol>
-  <figure class="shot" data-shot="gig-wizard-step1" data-device="phone"><figcaption>Step 1 of the gig wizard: one night or residency, title, client and type.</figcaption></figure>
-  <p class="steps-title">Step 1 · What</p>
-  <ol class="steps">
-    <li><b class="ui">One night</b> or <b class="ui">Residency</b> (a residency books the same venue every week in one go: <a data-ref="gig-residency">residency</a>).</li>
-    <li><b class="ui">Event title</b> (left empty, the app builds one: "Wedding - Emma Parker" from the type and the client, "Gig at Blue Lantern" from the venue, or "Club Gig"), <b class="ui">Client / promoter</b> and <b class="ui">Event type</b> (<b class="ui">Club</b> to start with). All three are optional. Then <b class="ui">Next</b>.</li>
-    <li>Under <b class="ui">What does this gig need?</b>, turn off <b class="ui">Rider &amp; stage</b> or <b class="ui">Contract</b> if this gig goes without. What you turn off is listed above <b class="ui">Create gig</b>, and the next gig starts the same way.</li>
-  </ol>
-  <p class="steps-title">Step 2 · When and where</p>
-  <ol class="steps">
-    <li><b class="ui">Event date</b>: the calendar opens with no day picked; it is the only field the step needs, and <b class="ui">Next</b> without it says so. The picked day shows how many members are free (<a data-ref="free-slots-and-conflicts">availability</a>).</li>
-    <li><b class="ui">Start time</b> and <b class="ui">End time</b> (8 PM and 11:30 PM to start with); the length shows next to <b class="ui">End time</b>.</li>
-    <li><b class="ui">Add</b> under <b class="ui">Load-in (optional)</b> and <b class="ui">Soundcheck (optional)</b> for call times.</li>
-    <li><b class="ui">Venue / location</b>: search and pick a result, or <b class="ui">TBD</b>, or one of the band’s recent venues (from its gigs and quotes, latest first), which fills in the address and city too. Then <b class="ui">Next</b>.</li>
-  </ol>
-  <p class="steps-title">Step 3 · Who and fees</p>
-  <ol class="steps">
-    <li>The lineup starts as the band’s usual one: the lineup of the last gig created, or else the band’s core lineup. <b class="ui">Solo</b>, <b class="ui">Duo</b>, <b class="ui">Trio</b> or <b class="ui">Full band</b> under <b class="ui">Who’s playing</b>; <b class="ui">Customize</b> opens the musicians, each with their fee next to the name, <b class="ui">Done</b> folds it (<a data-ref="gig-lineup-and-fees">lineup and fees</a>).</li>
-    <li><b class="ui">Fees</b> (optional): <b class="ui">Fee to be discussed (TBD)</b>, or an <b class="ui">Extra band fee / services</b> the band keeps on top of the musicians’ fees, which members don’t see. Then <b class="ui">Next</b>.</li>
-  </ol>
-  <p class="steps-title">Step 4 · Check and create</p>
-  <ol class="steps">
-    <li><b class="ui">Setlist &amp; songs</b> (optional): a saved setlist with <b class="ui">Start from a saved setlist</b>, songs from the library with <b class="ui">Add songs</b>, more sets with <b class="ui">New set</b> (<a data-ref="build-a-setlist">build a setlist</a>).</li>
-    <li><b class="ui">Logistics, guests &amp; setting</b> (optional): <b class="ui">Setting</b> (<b class="ui">Indoor</b>/<b class="ui">Outdoor</b>), <b class="ui">Estimated guests</b>, <b class="ui">Performance duration</b>.</li>
-    <li><b class="ui">To-dos &amp; band notes</b> (optional): to-dos typed in <b class="ui">Add a to-do</b> and added with <b class="ui">+</b>, each with who does it and when, or a list from <b class="ui">Or use a list</b> (see <a data-ref="event-tasks">Write and tick off to-dos</a>); <b class="ui">Band notes</b> for directions.</li>
-    <li>The summary card (title, date and times, venue, lineup); <b class="ui">Edit date &amp; venue</b> goes back.</li>
-    <li>The line under the summary says who gets a notification and is asked if they’re in, and that each musician sees only their own fee. <b class="ui">Create gig</b>.</li>
-  </ol>
+  <figure class="shot" data-shot="gig-wizard-step1" data-device="phone"><figcaption>New gig: the date, the times, the place, the name and who plays, on one page.</figcaption></figure>
+  <p class="steps-title">Add only if you need it</p>
+  <ul>
+    <li><b class="ui">Client</b> and <b class="ui">Kind of gig</b> (<b class="ui">Club</b> to start with), with <b class="ui">Setting</b> (<b class="ui">Indoor</b>/<b class="ui">Outdoor</b>), <b class="ui">Estimated guests</b> and <b class="ui">Performance duration</b>.</li>
+    <li><b class="ui">Load-in and soundcheck</b> for call times.</li>
+    <li><b class="ui">Setlist</b>: a saved setlist with <b class="ui">Start from a saved setlist</b>, songs from the library with <b class="ui">Add songs</b>, more sets with <b class="ui">New set</b> (<a data-ref="build-a-setlist">build a setlist</a>).</li>
+    <li><b class="ui">To-dos &amp; band notes</b>: to-dos typed in <b class="ui">Add a to-do</b> and added with <b class="ui">+</b>, each with who does it and when, or a list from <b class="ui">Or use a list</b> (see <a data-ref="event-tasks">Write and tick off to-dos</a>); <b class="ui">Band notes</b> for directions.</li>
+    <li><b class="ui">What this gig needs</b>: turn off <b class="ui">Rider &amp; stage</b> or <b class="ui">Contract</b> if this gig goes without. The next gig starts the same way.</li>
+    <li><b class="ui">Repeats every week</b> books the same venue every week in one go (<a data-ref="gig-residency">residency</a>).</li>
+  </ul>
   <p class="steps-title">After Create gig</p>
   <ul>
     <li>The gig is saved as confirmed and appears on the calendar of the whole lineup.</li>
@@ -144,8 +131,8 @@
     <li>With no connection the gig is saved on the device: <b class="ui">Saved offline • Will sync when connected</b>.</li>
   </ul>
   <aside class="note tip">Closing the wizard after typing something asks <b class="ui">Save this gig as a draft?</b> (<a data-ref="gig-drafts">drafts</a>).</aside>
-  <div class="devnote" data-devices="tablet">A new gig opens as a one-screen composer with a live preview instead of the four steps (<a data-ref="create-a-gig-on-ipad">gigs on iPad</a>).</div>
-  <div class="devnote" data-devices="duoBook,duoLand">On every step the left page shows the gig as the band will see it, filling in as you type.</div>
+  <div class="devnote" data-devices="tablet">A new gig opens as a one-screen composer with a live preview instead of the one page (<a data-ref="create-a-gig-on-ipad">gigs on iPad</a>).</div>
+  <div class="devnote" data-devices="duoBook,duoLand">The left page shows the gig as the band will see it, filling in as you type.</div>
   <div class="devnote" data-devices="duoClosed"><b class="ui">Close gig wizard</b> sits in the rail, under the clock.</div>
   <div class="devnote" data-devices="android">The back gesture closes the open song picker first, then offers to save a draft.</div>
 
@@ -235,7 +222,7 @@
   <ul>
     <li>Each musician gets one invite and answers once: <b class="ui">I'm in for all nights</b> or <b class="ui">Some nights I can't</b>. Those nights go to the sub flow (<a data-ref="find-a-deputy">find a sub</a>).</li>
     <li>The calendar list shows the residency as one card (its days with the repeat icon, the next night and the two after it); Home lists only the next night; a night that needs a sub shows on its own. <b class="ui">Part of a residency: see every night</b> opens the residency page.</li>
-    <li>On the page (admins): <b class="ui">Edit all upcoming nights</b> (says how many change; nights edited on their own keep their values), <b class="ui">Cancel</b> one night (then <b class="ui">Undo</b>, or <b class="ui">Put it back</b> on its row), <b class="ui">End early</b> (pick the <b class="ui">Last night</b>; it says how many nights are cancelled and how many people are told, then <b class="ui">End residency</b>), <b class="ui">Extend</b>; fees take a comma or a point, and the confirmation shows old → new; per month the venue’s total, <b class="ui">Mark paid</b> per night or for the month.</li>
+    <li>On the page (admins): <b class="ui">Edit all upcoming nights</b> (says how many change; nights edited on their own keep their values), <b class="ui">Cancel</b> one night (then <b class="ui">Undo</b>, or <b class="ui">Put it back</b> on its row), <b class="ui">End early</b> (pick the <b class="ui">Last night</b>; it says how many nights are canceled and how many people are told, then <b class="ui">End residency</b>), <b class="ui">Extend</b>; fees take a comma or a point, and the confirmation shows old → new; per month the venue’s total, <b class="ui">Mark paid</b> per night or for the month.</li>
     <li>Two weeks before the last night, Your turn on Home asks whether to extend. One notice per person for any bulk change.</li>
   </ul>
   <aside class="note privacy">Members see only their own fee and the logistics; what the venue pays and who was paid stay with the admins.</aside>
@@ -266,18 +253,18 @@
     <li>A changed fee notifies only that musician.</li>
     <li>Setlist changes send the lineup one notification with what moved, was added or removed.</li>
   </ul>
-  <aside class="note warning">Another admin cancelled the gig while you were editing it? Nothing is saved, the gig stays cancelled, and what you typed is still there. To go on, put the gig back first (<b class="ui">Put the gig back</b>), then save again.</aside>
+  <aside class="note warning">Another admin canceled the gig while you were editing it? Nothing is saved, the gig stays canceled, and what you typed is still there. To go on, put the gig back first (<b class="ui">Put the gig back</b>), then save again.</aside>
   <aside class="note tip">Another admin changed something else on it meanwhile? Both changes stay. The same field on both sides (the notes, say, or the date and its times, which go together) is asked before anything is saved: <b class="ui">Which one stays?</b> shows yours and theirs, and <b class="ui">Go back</b> returns to what you typed.</aside>
   <aside class="note tip">Past gigs are edited the same way. Members see the page without the pencils and without <b class="ui">EDIT</b>.</aside>
   <p>A quote opens the <a data-ref="create-a-quote">quote</a> editor instead; a personal gig opens its own form (<a data-ref="personal-gigs">personal gigs</a>).</p>
 
   <h3 id="art-delete-a-gig" data-roles="admin">Cancel or delete a gig</h3>
   <ol class="steps">
-    <li>To call it off and keep it: <b class="ui">Options</b> (the … button at the top) → <b class="ui">Cancel gig</b> (the row says how many people are told). <b class="ui">Gig cancelled</b> comes with <b class="ui">Undo</b>; the gig stays, marked <b class="ui">CANCELLED</b>, with its lineup, fees, payouts and notes. <b class="ui">Put the gig back</b>: the lineup is told it is on again, and its subs are asked again for the rehearsals still to come before it.</li>
+    <li>To call it off and keep it: <b class="ui">Options</b> (the … button at the top) → <b class="ui">Cancel gig</b> (the row says how many people are told). <b class="ui">Gig canceled</b> comes with <b class="ui">Undo</b>; the gig stays, marked <b class="ui">CANCELED</b>, with its lineup, fees, payouts and notes. <b class="ui">Put the gig back</b>: the lineup is told it is on again, and its subs are asked again for the rehearsals still to come before it.</li>
     <li>To remove it (the question says what goes with it and who is told): <b class="ui">Options</b> → <b class="ui">Delete this gig</b> (on a past gig: <b class="ui">Remove from archive</b>), then <b class="ui">Confirm delete</b> (past gig: <b class="ui">Delete</b>, or <b class="ui">Keep it</b>).</li>
   </ol>
   <ul>
-    <li>Cancelled or deleted, an upcoming gig sends everyone on the lineup who had not declined <b class="ui">Gig cancelled</b>; the band’s other admins and the subs you asked are told too; a sub without an account gets an email. Put back, they hear it is on again. To postpone, change the date while the gig is off (nobody is told), then put it back: everyone is asked again for the new date.</li>
+    <li>Canceled or deleted, an upcoming gig sends everyone on the lineup who had not declined <b class="ui">Gig cancelled</b>; the band’s other admins and the subs you asked are told too; a sub without an account gets an email. Put back, they hear it is on again. To postpone, change the date while the gig is off (nobody is told), then put it back: everyone is asked again for the new date.</li>
     <li>A past gig removed from the archive goes quietly: nobody is told.</li>
     <li>The gig’s own setlist is deleted with it, unless another event uses it; the songs stay in the library.</li>
     <li>A quote the gig came from stays in Quotes as a record, without the link to the gig. A date still a quote takes its quote with it; if that fails: <b class="ui">Date deleted. The quote is still in Quotes.</b> with <b class="ui">Try again</b> and <b class="ui">Open the quote</b>.</li>
@@ -331,7 +318,7 @@
     <li><b class="ui">RIDER &amp; STAGE</b> with <b class="ui">OPEN</b> (<a data-ref="rider-and-stage">rider</a>); <b class="ui">SETLIST · {count} songs</b>: a read-only preview with <b class="ui">EDIT</b> for admins (<a data-ref="gig-setlist">setlist</a>).</li>
     <li><b class="ui">TO-DOS</b> with <b class="ui">{done} of {total} done</b>: each one with who does it and its due date; one marked <b class="ui">Required</b> says so and stays at the top until it is done. A tap ticks it. Members see this section only when there are to-dos.</li>
     <li><b class="ui">CLIENT &amp; NOTES</b> (admins) or <b class="ui">NOTES</b>: a tap opens <b class="ui">Logistics &amp; notes</b> (venue, copy address, client contacts, dress code, setting, guests, notes). Members have <b class="ui">DETAILS</b> next to the title; admins have <b class="ui">EDIT</b>, which changes the client, guests, length, dress code, client phone and email, and notes.</li>
-    <li>Actions. At the bottom: <b class="ui">EVENT CHAT</b> (<a data-ref="event-and-rehearsal-chats">chat</a>). In <b class="ui">Options</b> (…): admins have <b class="ui">Edit title, date &amp; times</b>, <b class="ui">Add to calendar</b>, <b class="ui">Share this gig</b> (when sharing is allowed), <b class="ui">Revert to quote</b> (not on a past gig), <b class="ui">Cancel gig</b> (on a cancelled gig, <b class="ui">Put the gig back</b>) and <b class="ui">Delete this gig</b>, and change everything else in its own section (<a data-ref="edit-a-gig">edit a gig</a>); members have <b class="ui">Add to calendar</b>, <b class="ui">Share this gig</b> (when sharing is allowed) and <b class="ui">Drop out of this gig</b>.</li>
+    <li>Actions. At the bottom: <b class="ui">EVENT CHAT</b> (<a data-ref="event-and-rehearsal-chats">chat</a>). In <b class="ui">Options</b> (…): admins have <b class="ui">Edit title, date &amp; times</b>, <b class="ui">Add to calendar</b>, <b class="ui">Share this gig</b> (when sharing is allowed), <b class="ui">Revert to quote</b> (not on a past gig), <b class="ui">Cancel gig</b> (on a canceled gig, <b class="ui">Put the gig back</b>) and <b class="ui">Delete this gig</b>, and change everything else in its own section (<a data-ref="edit-a-gig">edit a gig</a>); members have <b class="ui">Add to calendar</b>, <b class="ui">Share this gig</b> (when sharing is allowed) and <b class="ui">Drop out of this gig</b>.</li>
   </ul>
   <p>On a past gig the header turns gray with <b class="ui">PAST GIG</b> and <b class="ui">COMPLETED</b>; the actions become <b class="ui">VIEW SETLIST</b> and <b class="ui">EVENT CHAT</b> (admins, and members who accepted), plus <b class="ui">Remove from archive</b> in <b class="ui">Options</b> for admins, who still change the gig from its sections. Live, readiness and the find-a-sub button are gone.</p>
   <div class="devnote" data-devices="tablet">Under the time tiles, band gigs get the <b class="ui">OVERVIEW</b>, <b class="ui">SETLIST</b>, <b class="ui">RIDER &amp; STAGE</b> and, for admins, <b class="ui">MONEY</b> tabs; in a wide window the overview runs in two columns. The gig opens beside the calendar.</div>
@@ -662,7 +649,7 @@
     <li>From the inbox (the bell → <b class="ui">Gig invitation</b>): <b class="ui">Event specifications</b> with the date, <b class="ui">Timings</b>, venue and <b class="ui">Your fee</b>; <b class="ui">Schedule conflict</b> or <b class="ui">No schedule conflicts in your calendar</b>. Tap <b class="ui">Going</b>: one tap answers, and the invitation stays open with your answer, <b class="ui">Add a note</b> and <b class="ui">Change your answer</b>. If another event of yours is on the same day, the RSVP sheet opens instead, so you can check it first.</li>
     <li>Tap <b class="ui">Can't make it</b>: the RSVP sheet opens with your answer chosen, so you can add a note before you send it. <b class="ui">Add to calendar</b> adds the date to your calendar.</li>
     <li>Answered with no connection, the invitation sits under <b class="ui">Sending</b> with <b class="ui">Your answer: …</b> until it is sent, and its page says it <b class="ui">sends when you’re online</b>.</li>
-    <li>From the RSVP sheet <b class="ui">Can you make it?</b>: date, time, <b class="ui">Timings</b>, venue, <b class="ui">Your fee</b> and <b class="ui">Lineup so far · {count} of {total} in</b> (who plays, with instrument and answer). Choose <b class="ui">GOING</b> or <b class="ui">CAN’T MAKE IT</b>, add a <b class="ui">Note for the band (optional)</b> if you like, and send with <b class="ui">Send RSVP</b>. Offline, your answer and your note are kept on the device and sent together when you are back online.</li>
+    <li>From the RSVP sheet <b class="ui">Can you make it?</b>: date, time, <b class="ui">Timings</b>, venue, <b class="ui">Your fee</b> and <b class="ui">Lineup · {done} of {total} confirmed</b> (who plays, with instrument and answer). Choose <b class="ui">GOING</b> or <b class="ui">CAN’T MAKE IT</b>, add a <b class="ui">Note for the band (optional)</b> if you like, and send with <b class="ui">Send RSVP</b>. Offline, your answer and your note are kept on the device and sent together when you are back online.</li>
   </ul>
   <ul>
     <li>Accepting shows <b class="ui">You’re in</b> (from the inbox: <b class="ui">You’re going</b>) and tells the band’s admins.</li>
@@ -705,7 +692,7 @@
     <li>The day before the gig, a sub who said yes gets a reminder with load-in, start time and place (by email without an account).</li>
     <li>Once booked, they see the setlist of that gig.</li>
     <li>A sub booked for the gig sees the rehearsals made for it: the invite, a new date, time or place and a cancellation, in the app or by email. If the rehearsal repeats, they see how often and until when, and every date goes in their calendar. The songs are on their page; new songs reach subs on BandWith as a notification, with no email. They answer <b class="ui">I’ll be there</b> or <b class="ui">Can’t make it</b>. If they said no and the date changes, the band can ask them again. If the gig is canceled, its rehearsals are off for them too; when it is put back, they are asked again for the rehearsals still to come before it. Other band rehearsals stay hidden.</li>
-    <li>Cancelled or deleted gig: <b class="ui">Gig cancelled</b>; withdrawn request: <b class="ui">Request withdrawn</b>; finished gig: <b class="ui">Gig over</b>.</li>
+    <li>Canceled or deleted gig: <b class="ui">Gig canceled</b>; withdrawn request: <b class="ui">Request withdrawn</b>; finished gig: <b class="ui">Gig over</b>.</li>
   </ul>
   <aside class="note privacy">A sub sees only their own fee and the logistics: never the client, the band fee, other musicians’ fees or the band’s finances.</aside>
 
@@ -762,7 +749,7 @@
   </ol>
   <p>Events by month, most recent first; each row has the date, title, place and a status: for gigs <b class="ui">Client paid</b> / <b class="ui">Client unpaid</b> (admins) or <b class="ui">Paid to you</b> / <b class="ui">Not paid yet</b> (members); <b class="ui">Rehearsal</b>, <b class="ui">Quote</b> or <b class="ui">Draft</b> for the rest. The filters use the same words.</p>
   <div class="roles">
-    <div data-role="admin"><b class="ui">Received in {year}</b> is what clients paid during the year, on the day it was recorded: deposits of gigs still to play count too, and so does a deposit you kept from a cancelled gig. For one band, it is the part of <b class="ui">Money in {year}</b> in Analytics that comes from gigs: other income typed by hand is only there. <b class="ui">Still to collect</b> is the rest, unpaid gigs of earlier years included. <b class="ui">Client paid</b> and <b class="ui">Client unpaid</b> follow whether the client has paid the band.</div>
+    <div data-role="admin"><b class="ui">Received in {year}</b> is what clients paid during the year, on the day it was recorded: deposits of gigs still to play count too, and so does a deposit you kept from a canceled gig. For one band, it is the part of <b class="ui">Money in {year}</b> in Analytics that comes from gigs: other income typed by hand is only there. <b class="ui">Still to collect</b> is the rest, unpaid gigs of earlier years included. <b class="ui">Client paid</b> and <b class="ui">Client unpaid</b> follow whether the client has paid the band.</div>
     <div data-role="member"><b class="ui">Received in {year}</b> adds up their own fees once the payout is in and confirmed with <b class="ui">Received</b>; a payout sent and not confirmed is still to collect, as are earlier years’ unpaid fees; <b class="ui">Paid to you</b> / <b class="ui">Not paid yet</b> say whether their own fee was sent. Quotes never appear.</div>
   </div>
   <p>A gig saved in another currency than the band’s is never added in: a line under the figures lists each other currency apart.</p>
@@ -803,8 +790,8 @@
       <tr><td>The setlist is saved with changes</td><td>The lineup</td><td>One summary, for example "2 songs moved, 1 added".</td></tr>
       <tr><td>A quote is confirmed as a gig</td><td>The lineup and the band’s other admins</td><td><b class="ui">Gig confirmed</b>. Inbox.</td></tr>
       <tr><td>Someone gives you a to-do</td><td>The person it was given to; on a quote, members only once it is confirmed</td><td><b class="ui">A to-do for you</b> with the to-do and the gig, or <b class="ui">3 to-dos for you</b> when several arrive together. Push.</td></tr>
-      <tr><td>The gig is cancelled, or an upcoming gig is deleted</td><td>Everyone on the lineup who has not declined, the band’s other admins, and subs asked</td><td><b class="ui">Gig cancelled</b>. Push. A sub without an account gets an email.</td></tr>
-      <tr><td>A cancelled gig is put back</td><td>Everyone on the lineup who has not declined, the band’s other admins, and subs asked</td><td><b class="ui">Gig back on</b>. Push. A sub without an account gets an email.</td></tr>
+      <tr><td>The gig is canceled, or an upcoming gig is deleted</td><td>Everyone on the lineup who has not declined, the band’s other admins, and subs asked</td><td><b class="ui">Gig cancelled</b>. Push. A sub without an account gets an email.</td></tr>
+      <tr><td>A canceled gig is put back</td><td>Everyone on the lineup who has not declined, the band’s other admins, and subs asked</td><td><b class="ui">Gig back on</b>. Push. A sub without an account gets an email.</td></tr>
       <tr><td>The day before the gig, from 10 AM in the band’s time zone</td><td>The lineup who did not say no, and the subs who said yes</td><td><b class="ui">Tomorrow: Rooftop Session</b> with load-in, start time and place (The Roof, Brooklyn). Push. A sub without an account gets it by email. Once per date; rehearsals get one too (<a data-ref="rehearsal-and-chat-notifications">rehearsal and chat notifications</a>).</td></tr>
       <tr><td>A personal gig clashes and NOTIFY is tapped</td><td>The admins of that band</td><td><b class="ui">Schedule conflict</b>: the person is booked elsewhere.</td></tr>
 </tbody>

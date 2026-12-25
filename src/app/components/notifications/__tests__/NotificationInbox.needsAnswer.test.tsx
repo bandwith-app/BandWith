@@ -31,21 +31,21 @@ const invite = item('n-invite', 'event_invite', 'Gig invitation: Brooklyn Bowl',
 const poll = item('n-poll', 'rehearsal_poll', 'Vote on rehearsal times', false, 40);
 const old = item('n-old', 'event_update', 'Setlist updated', true, 60);
 
+const sections = () => screen.getAllByRole('group').map((g) => within(g).getAllByRole('heading')[0].textContent);
+
 describe('inbox: invites wait for an answer (B-16)', () => {
   it('pins unanswered invites and polls under "Needs your answer", newest news below', () => {
     render(<NotificationDetailModal isOpen onClose={() => {}} notification={null} notifications={[update, invite, poll, old]} />);
-    const list = screen.getByRole('list');
-    const titles = within(list).getAllByRole('heading').map((h) => h.textContent);
-    expect(titles).toEqual(['Needs your answer', 'Other notifications']);
-    const rows = within(list).getAllByRole('listitem').map((li) => li.textContent || '');
+    expect(sections()).toEqual(['Needs your answer', 'Other notifications']);
+    const rows = screen.getAllByRole('listitem').map((li) => li.textContent || '');
     expect(rows[0]).toContain('Brooklyn Bowl');
     expect(rows[1]).toContain('Vote on rehearsal times');
     expect(rows[2]).toContain('Load-in moved');
   });
 
-  it('no section titles when nothing needs an answer', () => {
+  it('one list, called Notifications, when nothing needs an answer', () => {
     render(<NotificationDetailModal isOpen onClose={() => {}} notification={null} notifications={[update, old]} />);
-    expect(within(screen.getByRole('list')).queryAllByRole('heading')).toHaveLength(0);
+    expect(sections()).toEqual(['Notifications']);
   });
 
   it('opening an item tells the app, an unanswered invite too', () => {
@@ -63,15 +63,14 @@ describe('inbox: invites wait for an answer (B-16)', () => {
     const onClearAll = vi.fn();
     const props = { isOpen: true, onClose: () => {}, notification: null, onClearAll, onMarkAllAsRead: vi.fn() };
     render(<NotificationDetailModal {...props} notifications={[{ ...invite, read_at: at }, { ...poll, read_at: at }, old]} />);
-    const rows = () => within(screen.getByRole('list')).getAllByRole('listitem').map((li) => li.textContent || '');
-    expect(within(screen.getByRole('list')).getAllByRole('heading').map((h) => h.textContent)).toEqual(['Needs your answer', 'Other notifications']);
+    const rows = () => screen.getAllByRole('listitem').map((li) => li.textContent || '');
+    expect(sections()).toEqual(['Needs your answer', 'Other notifications']);
     expect(rows()[0]).toContain('Brooklyn Bowl');
     expect(rows()[1]).toContain('Vote on rehearsal times');
     // No red dot, no "Mark all read", nothing under Unread.
     expect(screen.queryByLabelText('Unread')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Mark all read' })).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Clear all notifications' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Clear all' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Clear: Other notifications' }));
     expect(onClearAll).toHaveBeenCalledWith(['n-old']);
     fireEvent.click(screen.getByRole('button', { name: /^Unread/ }));
     expect(screen.getByText('All caught up')).toBeTruthy();
@@ -83,7 +82,8 @@ describe('inbox: invites wait for an answer (B-16)', () => {
     expect(screen.queryByRole('button', { name: 'Mark all read' })).toBeNull();
     rerender(<NotificationDetailModal isOpen onClose={() => {}} notification={null} notifications={[invite, poll, update, old]} onMarkAllAsRead={onMarkAllAsRead} />);
     fireEvent.click(screen.getByRole('button', { name: 'Mark all read' }));
-    expect(onMarkAllAsRead).toHaveBeenCalled();
+    // The rows it names, never an invite or a poll that still asks.
+    expect(onMarkAllAsRead).toHaveBeenCalledWith(['n-update']);
   });
 });
 
@@ -104,8 +104,8 @@ describe('the app keeps notifications it opens (B-16)', () => {
   it('"Mark all read" leaves invites and polls that still need an answer', () => {
     const markAll = appSource.slice(appSource.indexOf('onMarkAllAsRead={'), appSource.indexOf('onDelete={(id)'));
     expect(markAll).not.toMatch(/markAllNotificationsAsRead\(/);
-    // The inbox's own rule (src/lib/inboxClear.ts): invites, polls, anything asking for an RSVP.
-    expect(markAll).toMatch(/needsYourAnswer\(n\)/);
+    // Only the rows the inbox names (tested above): the app never widens them.
+    expect(markAll).toMatch(/onMarkAllAsRead=\{markRowsRead\}/);
   });
 
   it('opening the urgent pop-up is not an answer: the invite is opened, no more', () => {

@@ -365,7 +365,7 @@ export function SortableSongList<S extends SortableSong>({
         position: positionOf(String(over?.id ?? active.id), uids),
         total: uids.length,
       }),
-    onDragCancel: ({ active }) => t('Reordering cancelled: {title} stays where it was', { title: titleOf(active.id as string) }),
+    onDragCancel: ({ active }) => t('Reordering canceled: {title} stays where it was', { title: titleOf(active.id as string) }),
   };
 
   const activeSong = activeId ? songs.find((s) => s.uid === activeId) : undefined;

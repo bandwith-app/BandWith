@@ -1,21 +1,23 @@
 import React, { useState } from 'react';
-import { motion } from 'motion/react';
-import { Bell, ChevronRight, Wallet } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
-import { BwSheet, Card, Tag } from '@/app/components/bw/Screen';
+import { BwSheet, Card } from '@/app/components/bw/Screen';
+import { FoldCard } from '@/app/components/bw/FoldCard';
+import { ROW_TITLE } from '@/app/components/home/HomeLabel';
+import { MetaLine } from '@/app/components/ui/MetaLine';
 import { LoadFailed } from '@/app/components/bw/LoadFailed';
 import { ActionError } from '@/app/components/bw/SaveStatus';
 import { useLoad } from '@/lib/loadState';
 import { PillButton } from '@/app/components/bw/Form';
 import { useT, intlLocale } from '@/lib/i18n';
 import { currencySymbol, getActiveSymbol } from '@/lib/currency';
-import { formatMoneyExact } from '@/lib/services/quoteMath';
+import { moneyWithCents } from '@/lib/gigExpenses';
 import { invoiceNumber } from '@/lib/invoice';
 import { getLocale } from '@/lib/i18n';
 import type { MoneyOverview, MusicianYear, OtherCurrencyTotals, OverviewGigLine, OwingClient, OverviewTotals } from '@/lib/moneyOverview';
 import { fetchLinkedQuote } from '@/app/components/event/QuoteSections';
 import { BalanceRequestSheet } from '@/app/components/quotes/BalanceRequestSheet';
 import { useCardOpen } from '@/app/hooks/useCardOpen';
+import { RemindClientSheet } from './RemindClientSheet';
 import { useWayBack } from '@/app/hooks/useAfterClose';
 
 /**
@@ -28,9 +30,9 @@ import { useWayBack } from '@/app/hooks/useAfterClose';
  * gig saved in another one counted apart, and every line in its own.
  */
 
-/** Always two decimals, in the band's currency or, when given, the gig's own (180). */
+/** As on the quotes and the payouts beside it: cents only when there are some; in the band's currency or, when given, the gig's own (180). */
 export const overviewMoney = (v: number, currency?: string | null): string =>
-  formatMoneyExact(v, currency ? currencySymbol(currency) : getActiveSymbol(), intlLocale());
+  `${Math.round(v * 100) < 0 ? '−' : ''}${moneyWithCents(Math.abs(v), currency ? currencySymbol(currency) : getActiveSymbol(), intlLocale())}`;
 
 /** "$3,740.00 · €1,500.00": one sum per currency, the band's first (180). */
 const sumsByCurrency = (items: { amount: number; currency: string | null }[]): string => {
@@ -47,6 +49,14 @@ const shortDay = (ymd: string): string => {
   return new Date(y, (m || 1) - 1, d || 1).toLocaleDateString(intlLocale(), { month: 'short', day: 'numeric' });
 };
 
+/** A section of the money page: what it is, small, and its total, big (2.0). */
+export const MoneyHead: React.FC<{ title: string; total?: string | null }> = ({ title, total }) => (
+  <div className="flex flex-col gap-1 min-w-0" data-testid="money-head">
+    <h2 className="bw-label-md">{title}</h2>
+    {total && <span className="bw-h1 tabular-nums [overflow-wrap:anywhere]">{total}</span>}
+  </div>
+);
+
 /** The card's title and, beside it, its year or its totals; 2-3 currencies wrap under the title on a narrow screen (review L3). */
 const Head: React.FC<{ title: string; side?: React.ReactNode }> = ({ title, side }) => (
   <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 min-w-0" data-testid="money-card-head">
@@ -54,6 +64,22 @@ const Head: React.FC<{ title: string; side?: React.ReactNode }> = ({ title, side
     {side != null && <span className="bw-label-sm text-muted-foreground min-w-0 ml-auto text-right tabular-nums [overflow-wrap:anywhere]">{side}</span>}
   </div>
 );
+
+/**
+ * A part of the money page: a card with its title, or (`fold`, the phone's "More tools")
+ * one row with its name and its total, that opens in place.
+ */
+export const MoneyCard: React.FC<{ title: string; side?: React.ReactNode; fold?: boolean; testId?: string; children: React.ReactNode }> = ({ title, side, fold, testId, children }) =>
+  fold ? (
+    <FoldCard bare title={title} summary={side} testId={testId}>
+      <div className="flex flex-col gap-4">{children}</div>
+    </FoldCard>
+  ) : (
+    <Card className="p-5 gap-4" data-testid={testId}>
+      <Head title={title} side={side} />
+      {children}
+    </Card>
+  );
 
 // ------------------------------------------------------------------ the six numbers
 
@@ -78,12 +104,17 @@ const Tile: React.FC<{ id: keyof OverviewTotals; label: string; value: number; t
 );
 
 /** Booked · Collected · To collect · Musicians · Expenses · Expected profit. */
-export const MoneyTilesCard: React.FC<{ overview: MoneyOverview; threeAcross?: boolean }> = ({ overview, threeAcross }) => {
+export const MoneyTilesCard: React.FC<{ overview: MoneyOverview; threeAcross?: boolean; fold?: boolean; children?: React.ReactNode }> = ({ overview, threeAcross, fold, children }) => {
   const t = useT();
   const { totals } = overview;
+  const year = t('This year · {year}', { year: overview.year });
   return (
-    <Card className="p-4 gap-3" data-testid="money-overview">
-      <Head title={t('Money overview')} side={overview.year} />
+    <MoneyCard
+      title={year}
+      side={t('{booked} booked · {collected} collected', { booked: overviewMoney(totals.booked), collected: overviewMoney(totals.collected) })}
+      fold={fold}
+      testId="money-overview"
+    >
       <dl className={cn('grid gap-2', threeAcross ? 'grid-cols-3' : 'grid-cols-2')}>
         <Tile id="booked" label={t('Booked', { context: 'money' })} value={totals.booked} tone="accent" />
         <Tile id="collected" label={t('Collected')} value={totals.collected} />
@@ -101,7 +132,8 @@ export const MoneyTilesCard: React.FC<{ overview: MoneyOverview; threeAcross?: b
           ? ` ${t('Expenses: {gigs} on gigs, {other} for the band.', { gigs: overviewMoney(totals.gigExpenses), other: overviewMoney(totals.otherExpenses) })}`
           : ''}
       </p>
-    </Card>
+      {children}
+    </MoneyCard>
   );
 };
 
@@ -150,15 +182,14 @@ const ProfitRow: React.FC<{ g: OverviewGigLine; onOpenEvent?: (eventId: string) 
   );
 };
 
-export const ProfitPerGigCard: React.FC<{ gigs: OverviewGigLine[]; year: number; onOpenEvent?: (eventId: string) => void }> = ({ gigs, year, onOpenEvent }) => {
+export const ProfitPerGigCard: React.FC<{ gigs: OverviewGigLine[]; year: number; onOpenEvent?: (eventId: string) => void; fold?: boolean }> = ({ gigs, year, onOpenEvent, fold }) => {
   const t = useT();
   const [all, setAll] = useState(false);
   // The latest first: what just happened is what gets checked.
   const ordered = [...gigs].reverse();
   const rows = all ? ordered : ordered.slice(0, SHOWN);
   return (
-    <Card className="p-5 gap-4" data-testid="money-profit">
-      <Head title={t('Profit per gig')} side={year} />
+    <MoneyCard title={t('Profit per gig')} side={year} fold={fold} testId="money-profit">
       {gigs.length === 0 ? (
         <p className="bw-body-md text-muted-foreground">{t('No booked gigs this year yet.')}</p>
       ) : (
@@ -173,7 +204,7 @@ export const ProfitPerGigCard: React.FC<{ gigs: OverviewGigLine[]; year: number;
           {all ? t('Show fewer') : t('Show all {count}', { count: gigs.length })}
         </PillButton>
       )}
-    </Card>
+    </MoneyCard>
   );
 };
 
@@ -240,63 +271,55 @@ const BalanceLayer: React.FC<{ client: OwingClient; open: boolean; resume: numbe
 
 /**
  * A client who owes. A tap anywhere on the row opens the gig (178), where the balance is
- * asked too; "Ask for the balance" stays on a row with a quote to send it from. With no way to
- * open the gig, the row opens the balance sheet, as before.
+ * asked too. Every row can be asked from here: with a quote through its balance sheet, without
+ * one with a message (RemindClientSheet). With no way to open the gig, the row does the same.
  */
-const OwingRow: React.FC<{ c: OwingClient; i: number; number: string | null; onAsk: (c: OwingClient) => void; onOpenEvent?: (eventId: string) => void }> = ({ c, i, number, onAsk, onOpenEvent }) => {
+const OwingRow: React.FC<{ c: OwingClient; first: boolean; number: string | null; onAsk: (c: OwingClient) => void; onOpenEvent?: (eventId: string) => void }> = ({ c, first, number, onAsk, onOpenEvent }) => {
   const t = useT();
   const openGig = onOpenEvent ? () => onOpenEvent(c.eventId) : undefined;
-  const card = useCardOpen(openGig ?? (c.quoteId ? () => onAsk(c) : undefined));
+  const card = useCardOpen(openGig ?? (() => onAsk(c)));
+  // With no quote there is no balance page to send: a message of the admin's own (RemindClientSheet).
+  const action = c.asked || (c.late && !c.quoteId) ? t('Remind') : t('Ask for the balance');
+  const name = c.client || c.title || t('Untitled');
   return (
-    <motion.li
-      {...card}
-      initial={{ opacity: 0, y: 6 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ delay: 0.3 + i * 0.05 }}
-      className="flex flex-col gap-2 min-w-0"
-      data-testid="money-owing-row"
-      data-late={c.late ? 'true' : 'false'}
-    >
-      <div className="flex items-baseline justify-between gap-3 min-w-0">
-        <span className="bw-label-md truncate">{c.client || c.title || t('Untitled')}</span>
-        <span className={cn('bw-label-md shrink-0 tabular-nums', c.late && 'text-destructive')}>{overviewMoney(c.due, c.currency)}</span>
-      </div>
-      <p className="bw-body-sm text-muted-foreground [overflow-wrap:anywhere]">
-        {[c.client ? c.title : null, number, t('Due {date}', { date: shortDay(c.dueDate) })].filter(Boolean).join(' · ')}
-      </p>
-      <div className="flex flex-wrap items-center gap-2">
-        {c.late && (
-          <Tag className="bg-destructive text-white">
-            {c.daysLate === 1 ? t('{count} day late', { count: c.daysLate }) : t('{count} days late', { count: c.daysLate })}
-          </Tag>
-        )}
-        {!c.late && c.asked && <Tag>{t('Asked')}</Tag>}
-        {c.quoteId && (
-          <PillButton
-            variant="outline"
-            size="sm"
-            fullWidth={false}
-            icon={c.asked ? <Bell className="w-4 h-4" /> : <Wallet className="w-4 h-4" />}
-            data-card-primary={openGig ? undefined : true}
-            onClick={() => onAsk(c)}
-          >
-            {c.asked ? t('Send a reminder') : t('Ask for the balance')}
-          </PillButton>
-        )}
-        {openGig && (
-          <PillButton
-            variant={c.quoteId ? 'ghost' : 'outline'}
-            size="sm"
-            fullWidth={false}
-            icon={<ChevronRight className="w-4 h-4" />}
-            data-card-primary
-            onClick={openGig}
-          >
-            {t('Open the gig')}
-          </PillButton>
-        )}
-      </div>
-    </motion.li>
+    <li {...card} className="flex flex-col px-4 py-3 min-w-0" data-testid="money-owing-row" data-late={c.late ? 'true' : 'false'}>
+      <button
+        type="button"
+        data-card-primary
+        onClick={openGig ?? (() => onAsk(c))}
+        aria-label={openGig ? `${t('Open the gig')}: ${name}, ${overviewMoney(c.due, c.currency)}` : undefined}
+        className="w-full min-w-0 min-h-11 flex items-start gap-3 text-left rounded-[16px] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
+      >
+        <span className="flex-1 min-w-0 flex flex-col gap-1">
+          <span className={cn('flex items-baseline gap-2 bw-label-xs', c.late ? 'text-destructive' : 'text-muted-foreground')}>
+            <span aria-hidden className={cn('w-2 h-2 rounded-full shrink-0', c.late ? 'bg-destructive-solid' : 'bg-muted-foreground/60')} />
+            {c.late
+              ? c.daysLate === 1 ? t('{count} day late', { count: c.daysLate }) : t('{count} days late', { count: c.daysLate })
+              : t('Due {date}', { date: shortDay(c.dueDate) })}
+            {c.asked ? ` · ${t('Asked')}` : ''}
+          </span>
+          <span className={ROW_TITLE}>{name}</span>
+          <MetaLine
+            className="bw-label-sm text-muted-foreground"
+            text={[c.client ? c.title : null, number, c.late ? t('Due {date}', { date: shortDay(c.dueDate) }) : null].filter(Boolean).join(' · ')}
+          />
+        </span>
+        <span className="shrink-0 flex items-center gap-1 pt-4">
+          <span className="bw-label-md whitespace-nowrap tabular-nums">{overviewMoney(c.due, c.currency)}</span>
+        </span>
+      </button>
+      <button
+          type="button"
+          onClick={() => onAsk(c)}
+          aria-label={`${action}: ${name}`}
+          className={cn(
+            'self-end mt-2 min-h-11 px-4 rounded-full bw-label-sm transition-transform active:scale-[var(--press-scale,0.97)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground',
+            first ? 'bg-surface-inverse text-surface-inverse-foreground' : 'border-[1.5px] border-foreground/40 text-foreground',
+          )}
+        >
+          {action}
+        </button>
+    </li>
   );
 };
 
@@ -317,22 +340,27 @@ export const ClientsOweCard: React.FC<{
   const reopen = useWayBack<OwingClient>(`balance:owing:${bandId}`, (c) => setBalance((b) => ({ client: c, open: true, resume: (b?.client.eventId === c.eventId ? b.resume : 0) + 1 })));
   // One total per currency (180).
   const total = sumsByCurrency(owing.map((c) => ({ amount: c.due, currency: c.currency })));
+  // The one filled button: the client who is latest (the list's order).
+  const asks = owing[0];
   return (
-    <Card className="p-5 gap-4" data-testid="money-owing">
-      <Head title={t('Clients who owe')} side={owing.length > 0 ? total : undefined} />
+    <section className="flex flex-col gap-3 min-w-0" data-testid="money-owing" aria-label={t('Clients owe you')}>
+      <MoneyHead title={t('Clients owe you')} total={owing.length > 0 ? total : null} />
       {owing.length === 0 ? (
-        <p className="bw-body-md text-muted-foreground">{t('Nobody owes the band right now.')}</p>
+        <p className="rounded-[24px] bg-card text-card-foreground px-4 py-4 bw-body-md text-muted-foreground">{t('Nobody owes the band right now.')}</p>
       ) : (
-        <ul className="flex flex-col gap-4">
-          {owing.map((c, i) => {
+        <ul className="rounded-[24px] bg-card text-card-foreground overflow-hidden divide-y divide-border">
+          {owing.map((c) => {
             const number = invoiceNumber('invoice', c.invoice, getLocale());
             return (
-              <OwingRow key={c.eventId} c={c} i={i} number={number} onAsk={ask} onOpenEvent={onOpenEvent} />
+              <OwingRow key={c.eventId} c={c} first={c === asks} number={number} onAsk={ask} onOpenEvent={onOpenEvent} />
             );
           })}
         </ul>
       )}
-      {balance && (
+      {balance && !balance.client.quoteId && (
+        <RemindClientSheet key={balance.client.eventId} open={balance.open} onClose={() => setBalance(null)} client={balance.client} bandName={bandName} onOpenEvent={onOpenEvent} />
+      )}
+      {balance?.client.quoteId && (
         <BalanceLayer
           key={balance.client.eventId}
           client={balance.client}
@@ -348,53 +376,44 @@ export const ClientsOweCard: React.FC<{
           onOpenEvent={onOpenEvent}
         />
       )}
-    </Card>
+    </section>
   );
 };
 
 // ------------------------------------------------------------------ musicians' year totals
 
-export const MusicianTotalsCard: React.FC<{ musicians: MusicianYear[]; year: number; nameOf?: (userId: string) => string | null }> = ({ musicians, year, nameOf }) => {
+/** What one musician's gigs of the year are worth: the amount beside the name. */
+export const musicianAmount = (m: MusicianYear): string => {
+  const other = otherAmounts(m);
+  // Review L7: someone paid only on gigs in other currencies gets no "$0.00 · Paid $0.00" line.
+  return onlyOther(m) ? other : overviewMoney(m.total);
+};
+const otherAmounts = (m: MusicianYear) => (Object.keys(m.other ?? {}).length > 0 ? sumsByCurrency(Object.entries(m.other).map(([currency, amount]) => ({ amount, currency }))) : '');
+const onlyOther = (m: MusicianYear) => !!otherAmounts(m) && m.total === 0 && m.paid === 0;
+
+/** One total per currency (180): the fees on gigs in other currencies apart. */
+export const musiciansTotal = (musicians: MusicianYear[]): string =>
+  sumsByCurrency(musicians.flatMap((m) => [{ amount: m.total, currency: null }, ...Object.entries(m.other ?? {}).map(([currency, amount]) => ({ amount, currency }))]));
+
+/** Under the name: paid, sent and not confirmed, still to pay; the other currencies apart. */
+export const MusicianMoneyLines: React.FC<{ m: MusicianYear }> = ({ m }) => {
   const t = useT();
-  // One total per currency (180): the fees on gigs in other currencies apart.
-  const total = sumsByCurrency(musicians.flatMap((m) => [{ amount: m.total, currency: null }, ...Object.entries(m.other ?? {}).map(([currency, amount]) => ({ amount, currency }))]));
+  const other = otherAmounts(m);
+  const only = onlyOther(m);
   return (
-    <Card className="p-5 gap-4" data-testid="money-musicians">
-      <Head title={t('Musicians · year totals')} side={musicians.length > 0 ? total : year} />
-      {musicians.length === 0 ? (
-        <p className="bw-body-md text-muted-foreground">{t('No musician fees on this year’s gigs yet.')}</p>
-      ) : (
-        <ul className="flex flex-col gap-3">
-          {musicians.map((m) => {
-            const other = Object.keys(m.other ?? {}).length > 0 ? sumsByCurrency(Object.entries(m.other).map(([currency, amount]) => ({ amount, currency }))) : '';
-            // Review L7: someone paid only on gigs in other currencies gets no "$0.00 · Paid $0.00" line.
-            const onlyOther = !!other && m.total === 0 && m.paid === 0;
-            return (
-              <li key={m.userId} className="flex flex-col gap-1 min-w-0" data-testid="money-musician-row">
-                <div className="flex items-baseline justify-between gap-3 min-w-0">
-                  <span className="flex items-baseline gap-2 min-w-0">
-                    <span className="bw-label-md truncate">{nameOf?.(m.userId) || m.name || t('Unknown musician')}</span>
-                    <span className="bw-body-sm text-muted-foreground shrink-0">{m.gigs === 1 ? t('{count} gig', { count: m.gigs }) : t('{count} gigs', { count: m.gigs })}</span>
-                  </span>
-                  <span className={cn('bw-label-md tabular-nums', onlyOther ? 'min-w-0 text-right [overflow-wrap:anywhere]' : 'shrink-0')}>{onlyOther ? other : overviewMoney(m.total)}</span>
-                </div>
-                {!onlyOther && (
-                  <p className="bw-body-sm text-muted-foreground [overflow-wrap:anywhere]">
-                    {m.sent > 0
-                      ? t('Paid {paid} · sent, not confirmed {sent} · still to pay {due}', { paid: overviewMoney(m.paid), sent: overviewMoney(m.sent), due: overviewMoney(m.due) })
-                      : t('Paid {paid} · still to pay {due}', { paid: overviewMoney(m.paid), due: overviewMoney(m.due) })}
-                  </p>
-                )}
-                {other && !onlyOther && (
-                  <p className="bw-body-sm text-muted-foreground [overflow-wrap:anywhere]" data-testid="money-musician-other">
-                    {t('Also on gigs in other currencies: {amounts}', { amounts: other })}
-                  </p>
-                )}
-              </li>
-            );
-          })}
-        </ul>
+    <>
+      {!only && (
+        <p className="bw-body-sm text-muted-foreground [overflow-wrap:anywhere]">
+          {m.sent > 0
+            ? t('Paid {paid} · sent, not confirmed {sent} · still to pay {due}', { paid: overviewMoney(m.paid), sent: overviewMoney(m.sent), due: overviewMoney(m.due) })
+            : t('Paid {paid} · still to pay {due}', { paid: overviewMoney(m.paid), due: overviewMoney(m.due) })}
+        </p>
       )}
-    </Card>
+      {other && !only && (
+        <p className="bw-body-sm text-muted-foreground [overflow-wrap:anywhere]" data-testid="money-musician-other">
+          {t('Also on gigs in other currencies: {amounts}', { amounts: other })}
+        </p>
+      )}
+    </>
   );
 };

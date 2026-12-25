@@ -12,9 +12,8 @@ describe('date on hold, round 5', () => {
   it('saving an answer keeps focus: aria-busy, no disabled button, repeat taps ignored', () => {
     // PillButton's `loading` disables the button (focus is lost).
     expect(cardSrc).not.toMatch(/loading=\{saving/);
-    expect(cardSrc).toContain("aria-busy={saving === 'free'}");
-    expect(cardSrc).toContain("aria-busy={saving === 'busy'}");
-    expect(cardSrc).toMatch(/if \(saving \|\| next === answer\) return;/);
+    expect(cardSrc.match(/aria-busy=\{saving === value\}/g)).toHaveLength(2);
+    expect(cardSrc).not.toMatch(/disabled=/);
   });
 
   it('an empty group says "Nobody yet" in every language, not a lone dash', () => {

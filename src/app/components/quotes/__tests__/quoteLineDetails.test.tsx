@@ -4,7 +4,7 @@
  * has the colour of the other rows.
  */
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { render, cleanup, screen } from '@testing-library/react';
+import { render, cleanup, screen, fireEvent } from '@testing-library/react';
 
 const band = { id: 'b1', name: 'Velvet Static' };
 // The band's pricing as BandContext's load left it (admins only): its country.
@@ -78,6 +78,7 @@ describe('review L6: a custom line’s description under its name', () => {
 
   it('the quote’s page: the name of a line with a description is in the colour of the other rows', () => {
     render(<QuoteDetailModal quote={quote([CEREMONY])} onClose={vi.fn()} />);
+    fireEvent.click(screen.getByRole('button', { name: /^Prices/ }));
     const name = screen.getByText('CEREMONY LIVE MUSIC');
     const subtotal = screen.getByText('Subtotal');
     expect(name.className).toContain('text-muted-foreground');

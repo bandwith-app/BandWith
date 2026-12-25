@@ -1,5 +1,5 @@
 /**
- * 12-20 #175: Analytics "Mark all as sent" never pays in one tap. It opens
+ * 12-20 #175: Money, "Mark as sent" never pays in one tap. It opens
  * the gig's sheet: who gets what, how and when, then "Confirm and tell them";
  * the toast that follows has Undo, which takes every payout of that tap back
  * (the gig's own undo: bw_set_member_payout with paid = false).
@@ -57,10 +57,10 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
-describe('Analytics "Mark all as sent" asks first (12-20 #175)', () => {
+describe('Money, "Mark as sent" asks first (12-20 #175)', () => {
   it('one tap opens the sheet: nothing is marked, nobody is told', () => {
     render(<AnalyticsPayoutsCard gigs={[gig]} people={people} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Mark all as sent' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Mark as sent: / }));
     expect(payEventMembers).not.toHaveBeenCalled();
     const sheet = screen.getByRole('dialog');
     expect(within(sheet).getByText('Mark as sent?')).toBeTruthy();
@@ -84,7 +84,7 @@ describe('Analytics "Mark all as sent" asks first (12-20 #175)', () => {
     const changed = vi.fn();
     window.addEventListener(PAYOUTS_CHANGED, changed);
     render(<AnalyticsPayoutsCard gigs={[gig]} people={people} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Mark all as sent' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Mark as sent: / }));
     const sheet = within(screen.getByRole('dialog'));
     fireEvent.click(sheet.getByRole('button', { name: 'Confirm and tell them' }));
     await waitFor(() => expect(payEventMembers).toHaveBeenCalledWith('e1', { method: null, paidOn: '2026-12-20', note: null }));
@@ -107,7 +107,7 @@ describe('Analytics "Mark all as sent" asks first (12-20 #175)', () => {
     payEventMembers.mockResolvedValue({ data: [stamp('leo')], error: null });
     setMemberPayout.mockResolvedValue({ data: null, error: new Error('offline') });
     render(<AnalyticsPayoutsCard gigs={[gig]} people={people} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Mark all as sent' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Mark as sent: / }));
     fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Confirm and tell them' }));
     await waitFor(() => expect(showAppToast).toHaveBeenCalled());
     const action = showAppToast.mock.calls[0][2] as { onClick: () => Promise<void> };
@@ -120,7 +120,7 @@ describe('Analytics "Mark all as sent" asks first (12-20 #175)', () => {
   it('refused because the client has not paid: the sheet says why and nothing is marked', async () => {
     payEventMembers.mockResolvedValue({ data: [], error: Object.assign(new Error('locked'), { code: 'BW221' }) });
     render(<AnalyticsPayoutsCard gigs={[gig]} people={people} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Mark all as sent' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Mark as sent: / }));
     fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Confirm and tell them' }));
     expect((await within(screen.getByRole('dialog')).findByRole('alert')).textContent).toMatch(/client has not paid this gig in full/);
     expect(showAppToast).not.toHaveBeenCalled();
@@ -128,8 +128,8 @@ describe('Analytics "Mark all as sent" asks first (12-20 #175)', () => {
 
   it('review 12-21: a gig saved in another currency reads its own currency, on the card and in the sheet', () => {
     render(<AnalyticsPayoutsCard gigs={[{ ...gig, currency: 'EUR' }]} people={people} />);
-    expect(screen.getByLabelText(/€1,300/)).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Mark all as sent' }));
+    expect(screen.getAllByText('€1,300')[0]).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /^Mark as sent: / }));
     const who = within(within(screen.getByRole('dialog')).getByRole('list', { name: 'Who is paid' }));
     expect(who.getByText('€300')).toBeTruthy();
     expect(screen.queryByText('$300')).toBeNull();
@@ -138,14 +138,14 @@ describe('Analytics "Mark all as sent" asks first (12-20 #175)', () => {
   it('review 12-21: someone else sent them meanwhile: "Already sent", no Undo', async () => {
     payEventMembers.mockResolvedValue({ data: [], error: null });
     render(<AnalyticsPayoutsCard gigs={[gig]} people={people} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Mark all as sent' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Mark as sent: / }));
     fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Confirm and tell them' }));
     await waitFor(() => expect(showAppToast).toHaveBeenCalledWith('Already sent', 'info'));
   });
 
   it('review 12-21: "4 more" says it expands, and keyboard focus moves to the next musician', () => {
     render(<AnalyticsPayoutsCard gigs={[gig]} people={people} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Mark all as sent' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Mark as sent: / }));
     const who = within(within(screen.getByRole('dialog')).getByRole('list', { name: 'Who is paid' }));
     const more = who.getByRole('button', { name: /4 more/ });
     expect(more.getAttribute('aria-expanded')).toBe('false');

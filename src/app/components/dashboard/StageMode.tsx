@@ -11,6 +11,8 @@ import { AnimatePresence, motion, useIsPresent } from 'motion/react';
 import { ChevronLeft, ChevronRight, Maximize, Minimize, Minus, Plus, StickyNote, X } from '@/app/components/icons';
 import { useLyricsSize } from '@/app/components/ui/LyricsViewer';
 import { MyNotesBar, PersonalLayerScope } from '@/app/components/songs/PersonalLayer';
+import { ScoreWordsContext } from '@/app/components/score/ScoreJump';
+import { useWordsOnce } from '@/app/components/dashboard/useWordsOnce';
 import { SongBody, SongViewTabs, bodyChordSource, songViewLabel, useSongViewPreference } from '@/app/components/ui/SongViews';
 import { availableViews, normalizeLyrics, resolveView } from '@/lib/songFormat';
 import type { SongChart } from '@/lib/ireal';
@@ -428,7 +430,14 @@ export const StageMode: React.FC<StageModeProps> = ({
   };
   const showLyrics = view === 'song' && hasSong;
   const lyricsSong = songs[Math.max(0, current)];
-  const [songView, setSongView] = useSongViewPreference(lyricsSong?.digital);
+  const [savedView, setSavedView] = useSongViewPreference(lyricsSong?.digital);
+  // A score that can't follow: its words for this song, the saved view untouched.
+  const wordsOnce = useWordsOnce(current);
+  const songView = wordsOnce.words ? 'lyrics' : savedView;
+  const setSongView = (v: typeof savedView) => {
+    wordsOnce.end();
+    setSavedView(v);
+  };
   // The score uploaded to the song is a view like the others (case 46).
   const lyricsContent = useMemo(
     () => ({ lyrics: normalizeLyrics(lyricsSong?.lyrics), chart: lyricsSong?.chart, score: lyricsSong?.score ?? null, digital: lyricsSong?.digital }),
@@ -829,7 +838,12 @@ export const StageMode: React.FC<StageModeProps> = ({
   useEffect(() => {
     if (regiaFull) setOptionsOpen(false);
   }, [regiaFull]);
-  const [bigChords, setBigChords] = useBigChords();
+  const [savedBig, setSavedBig] = useBigChords();
+  const bigChords = wordsOnce.words ? false : savedBig;
+  const setBigChords = (v: boolean) => {
+    wordsOnce.end();
+    setSavedBig(v);
+  };
   const transport = transportState({
     live: !!live,
     isLeader: !!live?.isLeader,
@@ -1044,7 +1058,7 @@ export const StageMode: React.FC<StageModeProps> = ({
     const songBody = (
       <SongBody
         song={content}
-        view={bigChords ? 'chords' : songView}
+        view={song === lyricsSong ? (bigChords ? 'chords' : songView) : savedBig ? 'chords' : savedView}
         size={lyricsSize.size}
         muted="text-white/60"
         line="border-white/25"
@@ -1111,7 +1125,11 @@ export const StageMode: React.FC<StageModeProps> = ({
       />
     ) : null;
 
+  // A score that can't follow says so in Live, with the words one tap away (ScorePane).
+  const openWords = live ? wordsOnce.open : null;
+
   return (
+    <ScoreWordsContext.Provider value={openWords}>
     <motion.div
       ref={stageRef}
       role="dialog"
@@ -1234,7 +1252,7 @@ export const StageMode: React.FC<StageModeProps> = ({
                 ? t('Live · {date} · Show {time}', { date: dateLabel, time: showTime })
                 : t('Live · {date}', { date: dateLabel })}
             </span>
-            <FitText as="h1" text={title} sizes={compactHead ? FIT.stageCompact : FIT.stage} maxLines={compactHead ? 1 : 2} className="bw-display-lg text-white" />
+            <FitText as="h1" text={title} sizes={compactHead ? FIT.stageCompact : FIT.stage} maxLines={compactHead ? 1 : 2} wholeWords className="bw-display-lg text-white" />
             {(venue || city) && !compactHead && (
               <span className="bw-label-md text-white truncate">
                 {[venue, city && city !== venue ? city : ''].filter(Boolean).join(' · ')}
@@ -2234,6 +2252,7 @@ export const StageMode: React.FC<StageModeProps> = ({
         />
       )}
     </motion.div>
+    </ScoreWordsContext.Provider>
   );
 };
 

@@ -105,8 +105,12 @@ const open = (extra: Record<string, unknown> = {}) => {
   render(<CreateEventModal onClose={onClose} onCreate={vi.fn(async () => true)} bandMembers={members as any} currentUserId="u-me" {...extra} />);
   return onClose;
 };
-// The client field is on the first step, What (Dec 20 feedback 96).
-const client = () => screen.getAllByPlaceholderText('e.g. Sarah Miller or Brooklyn Bowl')[0];
+// The client is in its own row, folded until tapped (2.0); beside the fields on a big screen.
+const client = () => {
+  const row = screen.queryByRole('button', { name: /^Client/ });
+  if (row?.getAttribute('aria-expanded') === 'false') fireEvent.click(row);
+  return screen.getAllByPlaceholderText('e.g. Sarah Miller or Brooklyn Bowl')[0];
+};
 const saveDraft = () =>
   fireEvent.click(within(screen.getByRole('dialog', { name: 'Save this gig as a draft?' })).getByRole('button', { name: 'Save draft' }));
 const lastSaved = () => drafts.save.mock.calls[drafts.save.mock.calls.length - 1][0] as { state: Record<string, any> };
@@ -120,7 +124,12 @@ afterEach(() => {
 
 
 afterEach(() => void (last.keys = null));
-const needs = () => within(screen.getAllByTestId('gig-needs')[0]);
+const needs = () => {
+  // Folded on a phone's one page (2.0): a tap opens it.
+  const row = screen.queryByRole('button', { name: /^What this gig needs/ });
+  if (row?.getAttribute('aria-expanded') === 'false') fireEvent.click(row);
+  return within(screen.getAllByTestId('gig-needs')[0]);
+};
 const chip = (name: string) => needs().getByRole('button', { name });
 const isOn = (name: string) => chip(name).getAttribute('aria-pressed') === 'true';
 const details = { title: 'Friday at Harbor Bar', clientName: 'Harbor Bar', date: '2099-12-01', startTime: '20:00', endTime: '23:00', venue: 'Harbor Bar' };
@@ -208,7 +217,7 @@ describe('What does this gig need?', () => {
     const hear = (e: Event) => void toasts.push((e as CustomEvent).detail.message);
     window.addEventListener('bw:toast', hear);
     open();
-    fireEvent.click(screen.getAllByRole('radio', { name: 'Residency' })[0]);
+    fireEvent.click(screen.getByRole('button', { name: /^Repeats every week/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Made, not all saved' }));
     window.removeEventListener('bw:toast', hear);
     expect(toasts).toEqual([expect.stringMatching(/^The nights are created, but what they don’t need wasn’t saved/)]);

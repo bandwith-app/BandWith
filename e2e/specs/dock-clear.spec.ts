@@ -1,6 +1,6 @@
 import { test, expect, DB_KEY } from '../fixtures';
 import type { Locator } from '@playwright/test';
-import { SEED, escapeRe, openEvent, openEventOptions } from '../support/flows';
+import { SEED, escapeRe, openEvent, openEventOptions, openMonth } from '../support/flows';
 import { openHub } from '../support/hub';
 
 /**
@@ -130,6 +130,7 @@ test('@smoke Calendar day: no event of the day rests under the dock', async ({ a
   await app.page.reload();
   await app.tab('Calendar');
   await app.settle();
+  await openMonth(app);
   const several = new RegExp(`, ${escapeRe(app.t('{count} events')).replace(escapeRe('{count}'), '\\d+')}`);
   const day = app.page.getByRole('button', { name: several }).filter({ visible: true }).first();
   await day.scrollIntoViewIfNeeded();

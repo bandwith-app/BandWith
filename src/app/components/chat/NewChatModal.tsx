@@ -594,7 +594,7 @@ export const NewChatModal: React.FC<NewChatModalProps> = ({ onClose, onChatCreat
                             </p>
                           </div>
                           <Tag variant="subtle" className="bg-foreground/[0.12]">
-                            {event.event_type === 'rehearsal' ? t('Rehearsal') : isCancelledGig(event as { status?: string }) ? t('CANCELLED') : !event.band_id ? t('Personal') : isQuoteRow(event as { status?: string }) ? t('Quote') : t('Gig')}
+                            {event.event_type === 'rehearsal' ? t('Rehearsal') : isCancelledGig(event as { status?: string }) ? t('CANCELED') : !event.band_id ? t('Personal') : isQuoteRow(event as { status?: string }) ? t('Quote') : t('Gig')}
                           </Tag>
                         </motion.button>
                       );

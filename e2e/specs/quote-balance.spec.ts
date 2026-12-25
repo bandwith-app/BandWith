@@ -113,7 +113,7 @@ test.describe('Final balance as admin', () => {
     await app.page.evaluate((id) => window.dispatchEvent(new CustomEvent('push-navigate', { detail: { screen: 'quotes', quoteId: id } })), QUOTE_ID);
     await app.page.getByRole('button', { name: app.t('Change'), exact: true }).filter({ visible: true }).first().click();
     const deposit = sheetTitled(app, app.t('Deposit received'));
-    await expect(deposit.getByText(app.t('The gig is cancelled. If you gave the deposit back, mark it as not received: it leaves your money received.'))).toBeVisible();
+    await expect(deposit.getByText(app.t('The gig is canceled. If you gave the deposit back, mark it as not received: it leaves your money received.'))).toBeVisible();
     if (test.info().project.name === 'duo-laptop') {
       // The page stays in view above the sheet, stopped wherever it was scrolled (a control of it may
       // sit on the fold): here only the sheet counts, whole and on the lower half.
@@ -140,7 +140,7 @@ test.describe('Final balance as admin', () => {
     await expect(sheet.getByText(app.t('Balance received')).first()).toBeVisible();
     await checkWholeScreen(app, 'balance of a paid gig cancelled later');
     await sheet.getByRole('button', { name: app.t('Undo') }).click();
-    await expect(sheet.getByText(app.t('The gig is cancelled: there is no balance to ask. The deposit still counts as received: if you gave it back, tap Change.'))).toBeVisible();
+    await expect(sheet.getByText(app.t('The gig is canceled: there is no balance to ask. The deposit still counts as received: if you gave it back, tap Change.'))).toBeVisible();
     expect(await gig(app)).toMatchObject({ status: 'cancelled', payment_status: 'partial', deposit_paid: true });
   });
 

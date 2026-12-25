@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import * as holds from '@/lib/dateHolds';
-import cardSrc from '@/app/components/dashboard/DateHoldCard.tsx?raw';
+import sendSrc from '@/lib/sendHoldAnswer.ts?raw';
 import wizardSrc from '@/app/components/quotes/QuoteCreationWizard.tsx?raw';
 import demoSrc from '@/lib/demo/demoClient.ts?raw';
 import de from '@/lib/i18n/locales/de';
@@ -23,7 +23,7 @@ describe('date on hold, round 4', () => {
     expect(holds.answerRefusal('BWD02')).toBe('timeChanged');
     expect(holds.answerRefusal('BWD01')).toBe('changed');
     const key = 'The time changed. Check it and answer again.';
-    expect(cardSrc).toContain(`t('${key}')`);
+    expect(sendSrc).toContain(`t('${key}')`);
     for (const dict of [de, es, fr, it_, pt] as Record<string, string>[]) expect(dict[key], key).toBeTruthy();
     expect(demoSrc).toMatch(/BWD02/);
   });

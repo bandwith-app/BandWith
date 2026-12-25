@@ -96,9 +96,9 @@ describe('My money in two currencies', () => {
     expect(within(total).getByLabelText('€300')).toBeTruthy();
     expect(within(total).getByTestId('my-money-total-other').textContent).toBe('$200');
     expect(within(total).queryByLabelText(/500/)).toBeNull();
-    const due = screen.getByTestId('my-money-due').textContent || '';
-    expect(due).toContain('€300');
-    expect(due).toContain('$200');
+    const played = screen.getByTestId('my-money-played').textContent || '';
+    expect(played).toContain('€300');
+    expect(played).toContain('$200');
     const items = within(screen.getByRole('list', { name: 'Gigs' })).getAllByRole('listitem');
     expect(items[0].textContent).toContain('€300');
     expect(items[1].textContent).toContain('$200');
@@ -110,10 +110,11 @@ describe('My money', () => {
     render(<MyMoneySheet {...props} />);
     await waitFor(() => expect(getMemberStatement).toHaveBeenCalledWith('b1', 'me', '2026-01-01', '2026-12-31'));
     await screen.findByText('Summer Fest Opening');
-    // Year total = what the gigs played are worth: paid + due.
-    expect(within(screen.getByTestId('my-money-total')).getByLabelText('$500.50')).toBeTruthy();
+    // 2.0: what is still owed, first and big; then what the gigs played are worth (paid + due).
+    expect(screen.getByTestId('my-money-total').textContent).toContain('OWED TO YOU · 2026');
+    expect(within(screen.getByTestId('my-money-total')).getByLabelText('$250.50')).toBeTruthy();
+    expect(screen.getByTestId('my-money-played').textContent).toContain('$500.50');
     expect(screen.getByTestId('my-money-paid').textContent).toContain('$250.00');
-    expect(screen.getByTestId('my-money-due').textContent).toContain('$250.50');
     expect(screen.getByTestId('my-money-upcoming').textContent).toContain('$250.00');
   });
 
@@ -191,7 +192,8 @@ describe('My money: "Received" and how I get paid', () => {
     expect(screen.getByTestId('my-money-paid').textContent).toContain('$250.00');
     expect(screen.getByTestId('my-money-sent').textContent).toContain('$300.00');
     // The gig was played: its money counts in the year, confirmed or not.
-    expect(within(screen.getByTestId('my-money-total')).getByLabelText('$550.00')).toBeTruthy();
+    expect(screen.getByTestId('my-money-played').textContent).toContain('$550.00');
+    expect(within(screen.getByTestId('my-money-total')).getByLabelText('$0.00')).toBeTruthy();
     const open = list.getAllByRole('listitem')[1];
     expect(open.textContent).toContain('Sent · Venmo · Nov 27');
     fireEvent.click(within(open).getByRole('button', { name: 'Received: Summer Fest Opening' }));

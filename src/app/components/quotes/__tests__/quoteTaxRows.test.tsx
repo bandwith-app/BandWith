@@ -6,7 +6,7 @@
  * tax has no tax row.
  */
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
-import { render, cleanup, screen } from '@testing-library/react';
+import { render, cleanup, screen, fireEvent } from '@testing-library/react';
 
 const band = { id: 'b1', name: 'Velvet Static' };
 // The band's pricing as BandContext's load left it (admins only): its country.
@@ -116,6 +116,7 @@ describe('quote tax rows in the app', () => {
   it("the quote's page: a euro quote of a band whose country isn't known yet reads Tax, no VAT guessed", () => {
     setCountry(null);
     render(<QuoteDetailModal quote={quote({ currency: 'EUR', vatRate: 22 })} onClose={vi.fn()} />);
+    fireEvent.click(screen.getByRole('button', { name: /^Prices/ }));
     expect(document.body.textContent).not.toMatch(/VAT|Sales tax/);
     expect(screen.getByText('Tax 22%')).toBeTruthy();
   });
@@ -124,6 +125,7 @@ describe('quote tax rows in the app', () => {
     setCountry(null);
     pricingAnswer.country = 'IT';
     render(<QuoteDetailModal quote={quote({ currency: 'EUR', vatRate: 22 })} onClose={vi.fn()} />);
+    fireEvent.click(screen.getByRole('button', { name: /^Prices/ }));
     expect(screen.getByText('Tax 22%')).toBeTruthy();
     expect(await screen.findByText('VAT 22%')).toBeTruthy();
   });
@@ -149,15 +151,18 @@ describe('quote tax rows in the app', () => {
   it("the quote's page: a band in Italy reads VAT once its country is known", () => {
     setCountry('IT');
     render(<QuoteDetailModal quote={quote({ currency: 'EUR', vatRate: 22 })} onClose={vi.fn()} />);
+    fireEvent.click(screen.getByRole('button', { name: /^Prices/ }));
     expect(screen.getByText('VAT 22%')).toBeTruthy();
   });
 
   it("the quote's page: a US band reads Sales tax, never VAT 0%", () => {
     render(<QuoteDetailModal quote={quote({ vatExempt: true })} onClose={vi.fn()} />);
+    fireEvent.click(screen.getByRole('button', { name: /^Prices/ }));
     expect(document.body.textContent).not.toMatch(/VAT/);
     expect(screen.getByText('Sales tax (exempt)')).toBeTruthy();
     cleanup();
     render(<QuoteDetailModal quote={quote()} onClose={vi.fn()} />);
+    fireEvent.click(screen.getByRole('button', { name: /^Prices/ }));
     expect(document.body.textContent).not.toMatch(/VAT|Sales tax/);
   });
 

@@ -1265,7 +1265,7 @@ const executeMutation = async (mutation: OfflineMutation, owner: string | null =
     if (mutation.payload?.editedAs || sentStatus !== undefined) {
       try {
         if (await isCancelledNow(target.id)) {
-          return { ok: false, refused: true, error: Object.assign(new Error(t('This event was cancelled meanwhile, so your changes weren’t saved.')), { code: EVENT_CANCELLED }) };
+          return { ok: false, refused: true, error: Object.assign(new Error(t('This event was canceled meanwhile, so your changes weren’t saved.')), { code: EVENT_CANCELLED }) };
         }
       } catch (error) {
         return { ok: false, error };

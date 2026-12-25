@@ -4,7 +4,7 @@
  * stop asking. Nothing that exists is ever hidden.
  */
 import { test, expect, type App } from '../fixtures';
-import { eventDetail, openCreate, openEvent, pickGigDate, toGigCheckStep } from '../support/flows';
+import { eventDetail, openCreate, openEvent, openResidency, openRow, pickGigDate } from '../support/flows';
 
 const TITLE = 'Friday at Harbor Bar';
 const READY = 'section[aria-label="Show readiness"]';
@@ -106,12 +106,12 @@ test('New gig: what is turned off is said before Create, saved with the gig, and
   await app.open();
   const chip = (name: string) => app.page.getByTestId('gig-needs').filter({ visible: true }).first().getByRole('button', { name, exact: true });
   await openCreate(app, 'New gig');
+  await openRow(app, 'What this gig needs');
   await expect(chip('Rider & stage')).toHaveAttribute('aria-pressed', 'true');
   await chip('Rider & stage').click();
   await chip('Contract').click();
   await app.check('what this gig needs');
   await pickGigDate(app);
-  await toGigCheckStep(app);
   const line = app.page.getByTestId('gig-left-out').filter({ visible: true }).first();
   await line.scrollIntoViewIfNeeded();
   await expect(line).toHaveText('Not needed: Rider & stage, Contract');
@@ -194,7 +194,7 @@ test('a residency: Skip asks this night or all upcoming nights, and Undo takes b
 test('a new residency asks what its nights need, and saves it on every one', async ({ app }) => {
   await app.open();
   await openCreate(app, 'New gig');
-  await app.page.getByTestId('residency-entry').filter({ visible: true }).getByRole('radio', { name: app.t('Residency') }).click();
+  await openResidency(app);
   const layer = app.page.getByTestId('residency-layer');
   await layer.locator('#residency-venue').fill('Blue Note');
   // The venue search suggests places: pick one, as a user would.

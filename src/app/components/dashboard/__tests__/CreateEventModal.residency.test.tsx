@@ -82,7 +82,7 @@ describe('gig wizard · residency entry', () => {
     const onClose = vi.fn();
     const onResidencyCreated = vi.fn();
     render(<CreateEventModal onClose={onClose} onCreate={vi.fn(async () => true)} bandMembers={members as any} currentUserId="u-me" onResidencyCreated={onResidencyCreated} />);
-    fireEvent.click(within(screen.getAllByTestId('residency-entry')[0]).getByRole('radio', { name: 'Residency' }));
+    fireEvent.click(within(screen.getAllByTestId('residency-entry')[0]).getByRole('button', { name: /^Repeats every week/ }));
     fireEvent.click(screen.getByRole('button', { name: /Residency form band-1 u-me,u-leo/ }));
     expect(onResidencyCreated).toHaveBeenCalledWith(expect.objectContaining({ series_id: 's1', nights: 29 }));
     expect(onClose).toHaveBeenCalled();
@@ -92,24 +92,22 @@ describe('gig wizard · residency entry', () => {
     band.isAdmin = true;
     drafts.del.mockClear();
     render(<CreateEventModal onClose={vi.fn()} onCreate={vi.fn(async () => true)} bandMembers={members as any} currentUserId="u-me" onResidencyCreated={vi.fn()} />);
-    fireEvent.click(within(screen.getAllByTestId('residency-entry')[0]).getByRole('radio', { name: 'Residency' }));
+    fireEvent.click(within(screen.getAllByTestId('residency-entry')[0]).getByRole('button', { name: /^Repeats every week/ }));
     fireEvent.click(screen.getByRole('button', { name: /Residency form band-1 u-me,u-leo/ }));
     expect(drafts.del).toHaveBeenCalled();
   });
 
-  it('sits first in step 1, What, above the title (#660 slot, Dec 20 feedback 96)', () => {
+  it('is one of the optional parts, off until tapped (2.0)', () => {
     band.isAdmin = true;
     render(<CreateEventModal onClose={vi.fn()} onCreate={vi.fn(async () => true)} bandMembers={members as any} currentUserId="u-me" />);
-    expect(screen.getByText('Step 1 of 4')).toBeInTheDocument();
-    const entry = screen.getAllByTestId('residency-entry')[0];
-    const title = screen.getByRole('textbox', { name: 'Event title' });
-    expect(entry.compareDocumentPosition(title) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const entry = within(screen.getByTestId('gig-extras')).getByTestId('residency-entry');
+    expect(entry).toHaveTextContent('No · one night');
   });
 
   it('starts from the wizard’s lineup, the band’s usual one (#628), not the whole band', () => {
     band.isAdmin = true;
     render(<CreateEventModal onClose={vi.fn()} onCreate={vi.fn(async () => true)} bandMembers={members as any} currentUserId="u-me" />);
-    fireEvent.click(within(screen.getAllByTestId('residency-entry')[0]).getByRole('radio', { name: 'Residency' }));
+    fireEvent.click(within(screen.getAllByTestId('residency-entry')[0]).getByRole('button', { name: /^Repeats every week/ }));
     // No last gig and no price list yet: the usual lineup is just you.
     expect(screen.getByRole('button', { name: /Residency form band-1/ })).toHaveAttribute('data-default-lineup', 'u-me');
   });
@@ -117,13 +115,13 @@ describe('gig wizard · residency entry', () => {
   it('the residency’s lineup becomes the band’s usual one: the next gig starts from it', () => {
     band.isAdmin = true;
     render(<CreateEventModal onClose={vi.fn()} onCreate={vi.fn(async () => true)} bandMembers={members as any} currentUserId="u-me" onResidencyCreated={vi.fn()} />);
-    fireEvent.click(within(screen.getAllByTestId('residency-entry')[0]).getByRole('radio', { name: 'Residency' }));
+    fireEvent.click(within(screen.getAllByTestId('residency-entry')[0]).getByRole('button', { name: /^Repeats every week/ }));
     fireEvent.click(screen.getByRole('button', { name: /Residency form band-1 u-me,u-leo/ }));
     // Stored as band member ids, like a one-night gig's lineup.
     expect(JSON.parse(localStorage.getItem('bw-last-gig-lineup:band-1') ?? 'null')).toEqual(['m1', 'm2']);
     cleanup();
     render(<CreateEventModal onClose={vi.fn()} onCreate={vi.fn(async () => true)} bandMembers={members as any} currentUserId="u-me" />);
-    fireEvent.click(within(screen.getAllByTestId('residency-entry')[0]).getByRole('radio', { name: 'Residency' }));
+    fireEvent.click(within(screen.getAllByTestId('residency-entry')[0]).getByRole('button', { name: /^Repeats every week/ }));
     expect(screen.getByRole('button', { name: /Residency form band-1/ })).toHaveAttribute('data-default-lineup', 'u-me,u-leo');
   });
 
@@ -144,7 +142,7 @@ describe('gig wizard · residency entry', () => {
     try {
       render(<CreateEventModal onClose={vi.fn()} onCreate={vi.fn(async () => true)} bandMembers={members as any} currentUserId="u-me" />);
       expect(screen.getByRole('region', { name: 'Gig preview' })).toBeInTheDocument();
-      fireEvent.click(within(screen.getAllByTestId('residency-entry')[0]).getByRole('radio', { name: 'Residency' }));
+      fireEvent.click(within(screen.getAllByTestId('residency-entry')[0]).getByRole('button', { name: /^Repeats every week/ }));
       fireEvent.click(screen.getByRole('button', { name: 'Type the residency' }));
       const preview = screen.getByRole('region', { name: 'Residency preview' });
       expect(preview).toHaveTextContent('29 nights · every Fri & Sat · Dec 19 – Mar 27');
@@ -152,7 +150,7 @@ describe('gig wizard · residency entry', () => {
       expect(preview).toHaveTextContent('Ada Admin, Leo Drums');
       expect(preview).not.toHaveTextContent('Date TBD');
       // Back to one night: the gig preview again.
-      fireEvent.click(within(screen.getAllByTestId('residency-entry')[0]).getByRole('radio', { name: 'One night' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Back' }));
       expect(screen.queryByRole('region', { name: 'Residency preview' })).toBeNull();
       expect(screen.getByRole('region', { name: 'Gig preview' })).toBeInTheDocument();
     } finally {

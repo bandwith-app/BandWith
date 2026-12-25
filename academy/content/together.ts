@@ -192,7 +192,7 @@ const together: AreaModule = {
         },
         {
           type: 'p',
-          text: 'Members on the rehearsal get a "Rehearsal cancelled" notification and push. If they open it from an old notification, they see **Rehearsal cancelled** and a note that an admin removed it.',
+          text: 'Members on the rehearsal get a notification and a push that it is called off. If they open it from an old notification, they see **Rehearsal canceled** and a note that an admin removed it.',
         },
       ],
     },
@@ -240,7 +240,7 @@ const together: AreaModule = {
       body: [
         {
           type: 'p',
-          text: 'When you set a **Recurrence** other than **One time**, BandWith saves one rehearsal with a repeat rule. The **Upcoming** list shows the series once: one card with :refresh: and how often it repeats, the **NEXT** date big and the two after it. A date moved on its own (**MOVED TO …**) or cancelled (**DATE CANCELLED**) has its own card. Home shows only the next date. The month grid shows every date, up to two years ahead: the next one in the rehearsal color, the later ones outlined with :refresh: (**repeat** in the legend). On the rehearsal page, **UPCOMING DATES** lists the next 8 (**SHOW MORE** for the rest); tap a date to open it. Admins tap ⋯ on a date to **Move this date** or **Cancel this date** alone, or tap **EDIT THE WHOLE SERIES**. Under **Recurrence**, **Ends** sets when the series stops: **Never**, **On a date**, or **After…** a number of times. A new series ends after 3 months, and the line under it says what that makes, for example 13 rehearsals · EVERY TUESDAY · Dec 22 – Mar 16. Two weeks before a series ends, admins see “This series ends …” on Home: **Extend** adds 3 months.',
+          text: 'When you set a **Recurrence** other than **One time**, BandWith saves one rehearsal with a repeat rule. The **Upcoming** list shows the series once: one card with :refresh: and how often it repeats, the **NEXT** date big and the two after it. A date moved on its own (**MOVED TO …**) or canceled (**DATE CANCELED**) has its own card. Home shows only the next date. The month grid shows every date, up to two years ahead: the next one in the rehearsal color, the later ones outlined with :refresh: (**repeat** in the legend). On the rehearsal page, **UPCOMING DATES** lists the next 8 (**SHOW MORE** for the rest); tap a date to open it. Admins tap ⋯ on a date to **Move this date** or **Cancel this date** alone, or tap **EDIT THE WHOLE SERIES**. Under **Recurrence**, **Ends** sets when the series stops: **Never**, **On a date**, or **After…** a number of times. A new series ends after 3 months, and the line under it says what that makes, for example 13 rehearsals · EVERY TUESDAY · Dec 22 – Mar 16. Two weeks before a series ends, admins see “This series ends …” on Home: **Extend** adds 3 months.',
         },
         {
           type: 'table',
@@ -292,7 +292,7 @@ const together: AreaModule = {
           rows: [
             { role: 'admin', text: 'Sees everything above, including **STUDIO COST**, and can edit or delete the rehearsal.' },
             { role: 'member', text: 'Sees the rehearsal only when the admin put them on the roster. Sees times, room, attendance, focus songs, notes and to-dos. The studio cost section is not shown to members. Leaving is in **Options**.' },
-            { role: 'deputy', text: 'A sub booked for the gig sees the rehearsals made for it: the invite, a new date, time or place and a cancellation, in the app or by email. If the rehearsal repeats, they see how often and until when, and every date goes in their calendar. The songs are on their page; new songs reach subs on BandWith as a notification, with no email. They answer **I’ll be there** or **Can’t make it**. If they said no and the date changes, the band can ask them again. If the gig is cancelled, its rehearsals are off for them too; when it is put back, they are asked again for the rehearsals still to come before it. Other band rehearsals stay hidden.' },
+            { role: 'deputy', text: 'A sub booked for the gig sees the rehearsals made for it: the invite, a new date, time or place and a cancellation, in the app or by email. If the rehearsal repeats, they see how often and until when, and every date goes in their calendar. The songs are on their page; new songs reach subs on BandWith as a notification, with no email. They answer **I’ll be there** or **Can’t make it**. If they said no and the date changes, the band can ask them again. If the gig is canceled, its rehearsals are off for them too; when it is put back, they are asked again for the rehearsals still to come before it. Other band rehearsals stay hidden.' },
           ],
         },
         {
@@ -602,7 +602,7 @@ const together: AreaModule = {
       summary: 'Remove a poll and all its dates and votes.',
       roles: ['admin'],
       kind: 'task',
-      keywords: ['remove poll', 'cancel poll', 'poll cancelled'],
+      keywords: ['remove poll', 'cancel poll', 'poll canceled'],
       related: ['create-a-rehearsal-poll', 'handle-a-rehearsal-proposal'],
       body: [
         {
@@ -833,7 +833,7 @@ const together: AreaModule = {
         },
         {
           type: 'p',
-          text: 'A strip at the top shows the event: title, **Today** / **Tomorrow** or the date, **Load-in {time}** (or **Start {time}**) and the place, plus **Cancelled** or **Past event** when that applies. Tap it to open the event.',
+          text: 'A strip at the top shows the event: title, **Today** / **Tomorrow** or the date, **Load-in {time}** (or **Start {time}**) and the place, plus **Canceled** or **Past event** when that applies. Tap it to open the event.',
         },
         {
           type: 'note',
@@ -978,7 +978,7 @@ const together: AreaModule = {
       summary: 'Which actions notify whom, and which ones also send a push.',
       roles: ['admin', 'member'],
       kind: 'reference',
-      keywords: ['push', 'notification', 'alerts', 'bell', 'badge', 'reminder', 'day before', 'poll cancelled'],
+      keywords: ['push', 'notification', 'alerts', 'bell', 'badge', 'reminder', 'day before', 'poll canceled'],
       related: ['answer-a-rehearsal-invite', 'vote-in-a-rehearsal-poll', 'send-and-reply-to-messages'],
       body: [
         {

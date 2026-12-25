@@ -187,6 +187,27 @@ export async function eventOption(app: App, row: string) {
   await expect(sheet).toBeHidden();
 }
 
+/**
+ * App 2.0: on a phone the Calendar opens on one week. Opens the whole month
+ * (a no-op where the month is always there: wide screens, the Laptop's Planner).
+ */
+export async function openMonth(app: App) {
+  const toggle = app.page.getByTestId('toggle-month').filter({ visible: true }).first();
+  if ((await toggle.count()) && (await toggle.getAttribute('aria-expanded')) === 'false' && (await canBeTapped(toggle, 2500))) {
+    await toggle.click();
+    await app.settle();
+  }
+}
+
+/** The Calendar's type filter: a pill that names what is shown and opens its choices. */
+export const typeFilter = (app: App) =>
+  app.page.getByRole('group', { name: app.t('Filter by type'), exact: true }).filter({ visible: true }).last().getByRole('button').first();
+export async function pickType(app: App, label: 'All types' | 'Gigs' | 'Rehearsals' | 'Quotes' | 'Drafts') {
+  await typeFilter(app).click();
+  await app.page.getByRole('menuitemradio', { name: app.t(label) }).click();
+  await app.settle();
+}
+
 /** Tablet layout (src/lib/deviceRegions.ts sets data-bw-wide on <html>). */
 export const isWide = (app: App) => app.page.evaluate(() => document.documentElement.hasAttribute('data-bw-wide'));
 
@@ -198,13 +219,7 @@ export const isWide = (app: App) => app.page.evaluate(() => document.documentEle
  * beside it rendered for the slide. No calendar on screen: nothing to do.
  */
 export async function pickGigDate(app: App) {
-  let next = app.page.getByRole('button', { name: app.t('Next month'), exact: true }).filter({ visible: true }).last();
-  // The phone wizard opens on What (Dec 20 feedback 96): the date is on step 2.
-  if (!(await next.count()) && (await atGigWhatStep(app))) {
-    await app.page.getByRole('button', { name: app.t('Next'), exact: true }).filter({ visible: true }).last().click();
-    await app.settle();
-    next = app.page.getByRole('button', { name: app.t('Next month'), exact: true }).filter({ visible: true }).last();
-  }
+  const next = app.page.getByRole('button', { name: app.t('Next month'), exact: true }).filter({ visible: true }).last();
   if (!(await next.count())) return;
   const header = ((await next.locator('xpath=..').locator('span[aria-live]').first().textContent()) || '').trim();
   const [month, year] = [header.replace(/\s*\d{4}.*$/, '').trim(), (header.match(/\d{4}/) || [''])[0]];
@@ -213,20 +228,30 @@ export async function pickGigDate(app: App) {
   await app.settle();
 }
 
-/** The phone gig wizard on its first step, What: the event title shows, the date does not. */
-async function atGigWhatStep(app: App): Promise<boolean> {
-  const title = app.page.getByRole('textbox', { name: app.t('Event title'), exact: true }).filter({ visible: true });
-  return (await title.count()) > 0 && (await app.page.locator('[data-bw-composer]').filter({ visible: true }).count()) === 0;
+/** The name of a new gig: "Name" on the phone's one page (2.0), "Event title" in the tablet's composer. */
+export const gigTitle = (app: App) =>
+  app.page
+    .getByRole('textbox', { name: app.t('Event title'), exact: true })
+    .or(app.page.locator('#cem-title'))
+    .filter({ visible: true })
+    .first();
+
+/** Opens a folded row of the phone's one-page forms (New gig, New quote; 2.0). A no-op when it is open or not there. */
+export async function openRow(app: App, name: string) {
+  const row = app.page.getByRole('button', { name: new RegExp(`^${escapeRe(app.t(name))}`) }).and(app.page.locator('[aria-expanded="false"]')).filter({ visible: true }).first();
+  if (!(await row.count())) return;
+  await row.scrollIntoViewIfNeeded();
+  await row.click();
+  await app.settle();
 }
 
-/** Phone and Duo gig wizards: Next until the last step, Check and create (a no-op on the tablet composer). */
-export async function toGigCheckStep(app: App) {
-  const create = app.page.getByRole('button', { name: new RegExp(escapeRe(app.t('Create gig')), 'i') }).filter({ visible: true }).last();
-  const next = app.page.getByRole('button', { name: app.t('Next'), exact: true }).filter({ visible: true }).last();
-  for (let i = 0; i < 4 && !(await create.isVisible().catch(() => false)); i++) {
-    await next.click();
-    await app.settle();
-  }
+/** The residency form of a new gig: "Repeats every week" on the phone's one page, the Residency switch in the composer. */
+export async function openResidency(app: App) {
+  const entry = app.page.getByTestId('residency-entry').filter({ visible: true }).first();
+  const row = entry.getByRole('button', { name: new RegExp(`^${escapeRe(app.t('Repeats every week'))}`) });
+  if (await row.count()) await row.click();
+  else await entry.getByRole('radio', { name: app.t('Residency') }).click();
+  await app.settle();
 }
 
 export async function openCreate(app: App, item: string) {
@@ -234,6 +259,21 @@ export async function openCreate(app: App, item: string) {
   const menu = app.page.getByRole('dialog').last();
   await menu.getByRole('button', { name: new RegExp(`^${escapeRe(app.t(item))}`, 'i') }).first().click();
   await app.settle();
+}
+
+/** An open quote's page (2.0): its total is on it in every state. */
+export const quotePage = (app: App) => app.page.getByTestId('quote-total').filter({ visible: true }).last();
+
+/** What is not a quote's next step is under its More: Edit quote, Make a copy, Undo, Share quote, Mark as sent, Delete this quote. */
+export async function quoteMenu(app: App) {
+  await expect(quotePage(app)).toBeVisible();
+  await app.page.getByRole('button', { name: app.t('More'), exact: true }).filter({ visible: true }).last().click();
+  const menu = app.page.getByRole('menu').filter({ visible: true }).last();
+  await expect(menu).toBeVisible();
+  return menu;
+}
+export async function quoteMore(app: App, item: string) {
+  await (await quoteMenu(app)).getByRole('menuitem', { name: new RegExp(`^${escapeRe(app.t(item))}`) }).click();
 }
 
 /** A new quote starts with no date (12-20 #121): picks a free day, Monday Nov 23 in the demo. */

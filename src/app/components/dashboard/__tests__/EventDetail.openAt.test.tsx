@@ -366,7 +366,7 @@ describe('EventDetail opened from a notification', () => {
     ['a residency night I said yes to', { eventType: 'gig', seriesId: 'series-1' }, 'accepted'],
     ['a gig that is over, answered', { eventType: 'gig', date: '2020-06-12' }, 'accepted'],
     ['a gig that is over, never answered', { eventType: 'gig', date: '2020-06-12' }, 'pending'],
-    ['a cancelled gig, never answered', { eventType: 'gig', cancelled: true, status: 'DRAFT' }, 'pending'],
+    ['a canceled gig, never answered', { eventType: 'gig', cancelled: true, status: 'DRAFT' }, 'pending'],
     ['a rehearsal that is over, answered', { eventType: 'rehearsal', status: 'REHEARSAL', date: '2020-06-12' }, 'accepted'],
   ])('an old invitation, nothing left to answer (%s): its date is lit, and nobody is called gone', async (_name, over, userResponse) => {
     const base = page({ isAdmin: false, currentUserId: 'u-2', userResponse, canRespond: true, onAccept: vi.fn(), onDecline: vi.fn() });

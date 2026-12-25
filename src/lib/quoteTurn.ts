@@ -1,0 +1,286 @@
+/**
+ * 2.0: where a quote stands and whose turn it is, one rule for the Quotes list.
+ *
+ * Five groups, in the order the list shows them: what waits for the band, what
+ * waits for the client, drafts, booked, closed. Each quote has one state (its
+ * plain words are in quoteStateText) and at most one next step.
+ *
+ * `signals` is what the quote's row alone does not say: the client's page and
+ * the gig (lib/services/quoteSignals). Not read (offline): the state comes from
+ * the quote's own status, and nothing is claimed about a message, a deposit or
+ * a gig nobody read.
+ */
+import { shownQuoteStatus } from '@/lib/quoteExpiry';
+import { quoteDepositPercent } from '@/lib/services/quoteMath';
+import { todayLocal } from '@/lib/dates';
+import type { Quote } from '@/app/data/quotes';
+
+export type QuoteGroup = 'turn' | 'waiting' | 'drafts' | 'booked' | 'closed';
+export const QUOTE_GROUPS: QuoteGroup[] = ['turn', 'waiting', 'drafts', 'booked', 'closed'];
+
+export type QuoteStateKey =
+  | 'draft'
+  | 'new_client'
+  | 'question'
+  | 'changed'
+  | 'expired'
+  | 'link_off'
+  | 'sent'
+  | 'opened'
+  | 'discussing'
+  | 'replied'
+  | 'no_gig'
+  | 'gig_waiting'
+  | 'gig_cancelled'
+  | 'deposit_due'
+  | 'balance_due'
+  | 'balance_asked'
+  | 'deposit_received'
+  | 'paid'
+  | 'accepted'
+  | 'declined'
+  | 'past'
+  | 'archived';
+
+export type QuoteNextStep = 'send' | 'reply' | 'update' | 'renew' | 'link' | 'remind' | 'gig' | 'deposit' | 'balance';
+
+export interface QuoteSignals {
+  /** The client's last message, still without an answer. */
+  question: string | null;
+  /** The band had the last word. */
+  replied: boolean;
+  viewedAt: string | null;
+  /** The quote changed after it was last sent: the client was not told. */
+  changed: boolean;
+  /** It went to another client: the new one has nothing yet. */
+  newClient: boolean;
+  linkOff: boolean;
+  gig: 'none' | 'pending' | 'confirmed' | 'cancelled' | 'unknown';
+  gigDate: string | null;
+  depositReceived: boolean | null;
+  balanceAsked: boolean;
+  paid: boolean | null;
+}
+
+export interface QuoteLinkLike {
+  status: string | null;
+  first_viewed_at: string | null;
+  revoked_at: string | null;
+  balance_sent_at?: string | null;
+  balance_paid_at?: string | null;
+}
+/** A line of the quote's history, oldest first. */
+export interface QuoteLineLike {
+  kind: string;
+  body: string | null;
+  created_at: string;
+}
+
+/** From the client's page, the quote's history and its gig, as they were read. */
+export function signalsOf(
+  link: QuoteLinkLike | null,
+  activity: readonly QuoteLineLike[],
+  gig: { status?: string | null; event_date?: string | null } | null,
+  money: { deposit_paid?: unknown; payment_status?: unknown } | null,
+): QuoteSignals {
+  let question: string | null = null;
+  let replied = false;
+  let lastSend = -1;
+  let lastUpdate = -1;
+  let moved = false;
+  activity.forEach((a, i) => {
+    if (a.kind === 'client_message') {
+      question = a.body || '';
+      replied = false;
+    } else if (a.kind === 'band_reply') {
+      question = null;
+      replied = true;
+    } else if (a.kind === 'updated') lastUpdate = i;
+    else if (a.kind === 'link_rotated') {
+      // The conversation was the previous client's.
+      if (a.body === 'recipient_changed') {
+        moved = true;
+        question = null;
+        replied = false;
+      }
+    } else if (a.kind === 'sent' || a.kind === 'resent' || a.kind === 'reminded') {
+      lastSend = i;
+      // The quote sent again after the question is an answer; a reminder is not.
+      if (question !== null && a.kind !== 'reminded') {
+        question = null;
+        replied = true;
+      }
+    }
+  });
+  const status = String(gig?.status || '').toLowerCase();
+  return {
+    question: question === null ? null : question || '…',
+    replied,
+    viewedAt: link?.first_viewed_at ?? null,
+    changed: !!link && link.status !== 'draft' && lastUpdate > lastSend,
+    newClient: !!link && link.status === 'draft' && moved,
+    linkOff: !!link?.revoked_at,
+    gig: !gig ? 'none' : status === 'cancelled' || status === 'canceled' ? 'cancelled' : status === 'confirmed' || status === 'completed' ? 'confirmed' : 'pending',
+    gigDate: gig?.event_date ?? null,
+    depositReceived: money ? money.deposit_paid === true : null,
+    balanceAsked: !!link?.balance_sent_at,
+    paid: link?.balance_paid_at ? true : money ? String(money.payment_status || '') === 'paid' : null,
+  };
+}
+
+export interface QuoteTurn {
+  group: QuoteGroup;
+  state: QuoteStateKey;
+  step: QuoteNextStep | null;
+}
+
+type QuoteLike = Pick<Quote, 'status' | 'validUntil' | 'eventDate' | 'depositRequired' | 'depositPercentage'> & Partial<Quote>;
+
+const ymd = (d: unknown) => {
+  const s = String(d ?? '').slice(0, 10);
+  return /^\d{4}-\d{2}-\d{2}$/.test(s) ? s : null;
+};
+
+export function quoteTurn(q: QuoteLike, signals?: QuoteSignals | null, today: string = todayLocal()): QuoteTurn {
+  const status = shownQuoteStatus(String(q.status || 'DRAFT').toUpperCase(), q.validUntil, today);
+  const day = ymd(signals?.gigDate) ?? ymd(q.eventDate);
+  const past = !!day && day < today;
+  switch (status) {
+    case 'DRAFT':
+      return { group: 'drafts', state: signals?.newClient ? 'new_client' : 'draft', step: 'send' };
+    case 'DECLINED':
+      return { group: 'closed', state: 'declined', step: null };
+    case 'ARCHIVED':
+      return { group: 'closed', state: 'archived', step: null };
+    case 'ACCEPTED': {
+      if (!signals || signals.gig === 'unknown') return { group: 'booked', state: 'accepted', step: null };
+      if (signals.gig === 'cancelled') return { group: 'closed', state: 'gig_cancelled', step: null };
+      if (signals.paid) return { group: past ? 'closed' : 'booked', state: 'paid', step: null };
+      const asked = q.depositRequired !== false && quoteDepositPercent(q as Quote) > 0;
+      // The gig first: without it the musicians know nothing and the deposit has nowhere to go.
+      if (signals.gig === 'none') return { group: 'turn', state: 'no_gig', step: 'gig' };
+      if (signals.gig === 'pending') return { group: 'turn', state: 'gig_waiting', step: 'gig' };
+      if (past) {
+        return signals.balanceAsked
+          ? { group: 'waiting', state: 'balance_asked', step: 'balance' }
+          : { group: 'turn', state: 'balance_due', step: 'balance' };
+      }
+      if (signals.balanceAsked) return { group: 'waiting', state: 'balance_asked', step: 'balance' };
+      if (asked && signals.depositReceived === false) return { group: 'waiting', state: 'deposit_due', step: 'deposit' };
+      return { group: 'booked', state: signals.depositReceived ? 'deposit_received' : 'accepted', step: null };
+    }
+    default:
+      break;
+  }
+  // The gig's day went by without an answer: nothing is left to do about it.
+  if (past) return { group: 'closed', state: 'past', step: null };
+  if (signals?.question) return { group: 'turn', state: 'question', step: 'reply' };
+  if (status === 'EXPIRED') return { group: 'turn', state: 'expired', step: 'renew' };
+  if (signals?.newClient) return { group: 'turn', state: 'new_client', step: 'send' };
+  if (signals?.linkOff) return { group: 'turn', state: 'link_off', step: 'link' };
+  if (signals?.changed) return { group: 'turn', state: 'changed', step: 'update' };
+  if (signals?.replied) return { group: 'waiting', state: 'replied', step: 'remind' };
+  if (status === 'NEGOTIATING') return { group: 'waiting', state: 'discussing', step: signals ? 'remind' : null };
+  if (status === 'VIEWED' || signals?.viewedAt) return { group: 'waiting', state: 'opened', step: 'remind' };
+  return { group: 'waiting', state: 'sent', step: 'remind' };
+}
+
+type T = (s: string, vars?: Record<string, string | number>) => string;
+
+/** The state in plain words. */
+export function quoteStateText(state: QuoteStateKey, t: T): string {
+  switch (state) {
+    case 'draft':
+      return t('Not sent yet');
+    case 'new_client':
+      return t('New client, not sent yet');
+    case 'question':
+      return t('Asked you a question');
+    case 'changed':
+      return t('Changed, client not told');
+    case 'expired':
+      return t('Expired without an answer');
+    case 'link_off':
+      return t('Link turned off');
+    case 'sent':
+      return t('Sent, not opened yet');
+    case 'opened':
+      return t('Opened, no answer yet');
+    case 'discussing':
+      return t('Discussing it with you');
+    case 'replied':
+      return t('You replied, no answer yet');
+    case 'no_gig':
+      return t('Accepted, no gig yet');
+    case 'gig_waiting':
+      return t('Accepted, gig not confirmed');
+    case 'gig_cancelled':
+      return t('Accepted, gig canceled');
+    case 'deposit_due':
+      return t('Accepted, deposit not here yet');
+    case 'balance_due':
+      return t('Played, balance not asked');
+    case 'balance_asked':
+      return t('Balance asked, not paid yet');
+    case 'deposit_received':
+      return t('Deposit received');
+    case 'paid':
+      return t('Paid in full');
+    case 'accepted':
+      return t('Accepted');
+    case 'declined':
+      return t('Declined');
+    case 'past':
+      return t('Date passed without an answer');
+    case 'archived':
+      return t('Archived');
+  }
+}
+
+/** The next step's button. */
+export function quoteStepLabel(turn: QuoteTurn, t: T): string | null {
+  switch (turn.step) {
+    case 'send':
+      return t('Send');
+    case 'reply':
+      return t('Reply');
+    case 'update':
+      return t('Send the update');
+    case 'renew':
+      return t('Send with a new date');
+    case 'link':
+      return t('New link');
+    case 'remind':
+      return t('Remind');
+    case 'gig':
+      return turn.state === 'no_gig' ? t('Create gig') : t('Confirm gig');
+    case 'deposit':
+      return t('Mark as received');
+    case 'balance':
+      return turn.state === 'balance_asked' ? t('Open balance') : t('Ask for the balance');
+    default:
+      return null;
+  }
+}
+
+/** The quotes in their groups: what comes first is first in its group too. */
+export function groupQuotes<Q extends QuoteLike & { id: string }>(
+  quotes: readonly Q[],
+  signals?: Record<string, QuoteSignals> | null,
+  today: string = todayLocal(),
+): { group: QuoteGroup; rows: { quote: Q; turn: QuoteTurn }[] }[] {
+  const rows = quotes.map((quote) => ({ quote, turn: quoteTurn(quote, signals?.[quote.id] ?? null, today) }));
+  const far = '9999-12-31';
+  const byDay = (a: Q, b: Q) => (ymd(a.eventDate) ?? far).localeCompare(ymd(b.eventDate) ?? far);
+  return QUOTE_GROUPS.map((group) => ({
+    group,
+    rows: rows
+      .filter((r) => r.turn.group === group)
+      .sort((a, b) =>
+        group === 'closed'
+          ? byDay(b.quote, a.quote)
+          : // A client who asked comes before everything else.
+            Number(b.turn.state === 'question') - Number(a.turn.state === 'question') || byDay(a.quote, b.quote),
+      ),
+  })).filter((g) => g.rows.length > 0);
+}

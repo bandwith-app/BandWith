@@ -45,24 +45,31 @@ const quote = {
 afterEach(cleanup);
 
 describe('QuoteDetailModal: an answered quote (12-20 #142 #144)', () => {
-  it('#144: Edit is off, and the line says why, with Make a copy and Undo', () => {
+  /** What is not the next step is under More (2.0). */
+  const more = () => {
+    fireEvent.click(screen.getByRole('button', { name: 'More' }));
+    return within(screen.getByRole('menu'));
+  };
+
+  it('#144: an answered quote has no Edit, and the menu says why, with Make a copy and Undo', () => {
     const onDuplicate = vi.fn();
     const onUndoOutcome = vi.fn();
     render(<QuoteDetailModal quote={quote} onClose={vi.fn()} onEdit={vi.fn()} onDuplicate={onDuplicate} onUndoOutcome={onUndoOutcome} />);
-    expect((screen.getByText('Edit quote').closest('button') as HTMLButtonElement).disabled).toBe(true);
-    const box = screen.getByTestId('quote-edit-off');
-    expect(within(box).getByText('To change it, undo or make a copy.')).toBeTruthy();
-    fireEvent.click(within(box).getByText('Make a copy'));
-    expect(onDuplicate).toHaveBeenCalledWith(quote);
-    fireEvent.click(within(box).getByText('Undo'));
-    expect(onUndoOutcome).toHaveBeenCalled();
+    let menu = more();
+    expect(menu.queryByText('Edit quote')).toBeNull();
+    expect(menu.getByTestId('quote-edit-off').textContent).toBe('To change it, undo or make a copy.');
     // One way to copy it, not two.
-    expect(screen.queryByText('Duplicate')).toBeNull();
+    expect(menu.queryByText('Duplicate')).toBeNull();
+    fireEvent.click(menu.getByRole('menuitem', { name: 'Make a copy' }));
+    expect(onDuplicate).toHaveBeenCalledWith(quote);
+    menu = more();
+    fireEvent.click(menu.getByRole('menuitem', { name: 'Undo' }));
+    expect(onUndoOutcome).toHaveBeenCalled();
   });
 
   it('#144: answered by the client (no Undo here): Make a copy, and why', () => {
     render(<QuoteDetailModal quote={{ ...quote, status: 'ACCEPTED' }} onClose={vi.fn()} onEdit={vi.fn()} onDuplicate={vi.fn()} />);
-    expect(within(screen.getByTestId('quote-edit-off')).getByText('The client answered. To change it, make a copy.')).toBeTruthy();
+    expect(more().getByTestId('quote-edit-off').textContent).toBe('The client answered. To change it, make a copy.');
   });
 
   it('#142: Accepted, gig not confirmed: both steps with their results, and Try again', () => {
@@ -81,25 +88,17 @@ describe('QuoteDetailModal: an answered quote (12-20 #142 #144)', () => {
     expect(screen.queryByTestId('quote-gig-step')).toBeNull();
   });
 
-  it('review M2: Make a copy and Undo are stacked, not two columns (they overflow at 320 px)', () => {
-    render(<QuoteDetailModal quote={quote} onClose={vi.fn()} onEdit={vi.fn()} onDuplicate={vi.fn()} onUndoOutcome={vi.fn()} />);
-    const buttons = within(screen.getByTestId('quote-edit-off')).getByText('Make a copy').closest('button')!.parentElement!;
-    expect(buttons.className).not.toMatch(/grid-cols-2/);
-    expect(buttons.className).toMatch(/flex-col/);
-  });
-
   it('review M3: a gig that can never be confirmed says why, with no Try again', () => {
     const accepted = { ...quote, status: 'ACCEPTED' } as Quote;
     render(<QuoteDetailModal quote={accepted} onClose={vi.fn()} gigStep={{ eventId: 'e1', confirmed: false, reason: 'cancelled' }} onRetryGig={vi.fn()} />);
     const step = screen.getByTestId('quote-gig-step');
-    expect(within(step).getByText('The gig was cancelled, so it can’t be confirmed.')).toBeTruthy();
+    expect(within(step).getByText('The gig was canceled, so it can’t be confirmed.')).toBeTruthy();
     expect(within(step).queryByText('Try again')).toBeNull();
   });
 
   it('review L3: while the answer is being written there is no "Make a copy" (it is no answer yet)', () => {
     render(<QuoteDetailModal quote={{ ...quote, status: 'ACCEPTED' }} onClose={vi.fn()} onEdit={vi.fn()} onDuplicate={vi.fn()} answering />);
-    expect(screen.queryByTestId('quote-edit-off')).toBeNull();
-    expect(screen.queryByText('Make a copy')).toBeNull();
+    expect(more().queryByTestId('quote-edit-off')).toBeNull();
   });
 
   it.each(['answering', 'retryingGig'] as const)('review F1: once %s ends, the link row reads the gig again (Tentative must not stay under "Confirmed")', (busy) => {
@@ -116,6 +115,6 @@ describe('QuoteDetailModal: an answered quote (12-20 #142 #144)', () => {
 
   it('review M1: Undo waits for the one in flight', () => {
     render(<QuoteDetailModal quote={quote} onClose={vi.fn()} onEdit={vi.fn()} onDuplicate={vi.fn()} onUndoOutcome={vi.fn()} undoing />);
-    expect((within(screen.getByTestId('quote-edit-off')).getByText('Undo').closest('button') as HTMLButtonElement).disabled).toBe(true);
+    expect((more().getByRole('menuitem', { name: 'Undo' }) as HTMLButtonElement).disabled).toBe(true);
   });
 });

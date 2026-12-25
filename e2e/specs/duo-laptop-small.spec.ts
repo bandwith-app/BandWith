@@ -1,5 +1,5 @@
 import { test, expect, type App } from '../fixtures';
-import { eventDetail, openCreate, openEvent, pickGigDate, SEED } from '../support/flows';
+import { eventDetail, gigTitle, openCreate, openEvent, pickGigDate, SEED } from '../support/flows';
 import { DUO_LAPTOP } from '../support/devices';
 import { openHub, openHubPage } from '../support/hub';
 
@@ -99,27 +99,18 @@ test('@laptop Home: the clock is dark on the lime poster, light again under anot
   await expect.poll(tone, { message: 'another tab' }).toBe('#313131');
 });
 
-test('@duo-book New gig: the live preview stays on the other page up to the last step', async ({ app }) => {
+test('@duo-book New gig: the live preview stays on the other page', async ({ app }) => {
   await openCreate(app, 'New gig');
   const preview = app.page.locator('.bw-leading-companion');
-  const next = app.page.getByRole('button', { name: app.t('Next'), exact: true }).filter({ visible: true }).last();
-  const edit = app.page.getByRole('button', { name: app.t('Edit date & venue'), exact: true }).filter({ visible: true });
-  await app.page.getByRole('textbox', { name: app.t('Event title') }).filter({ visible: true }).first().fill('Hoboken Pier Night');
-  for (let step = 1; step <= 4; step++) {
-    await expect(preview, `step ${step}`).toBeVisible();
-    await expect(preview, `step ${step}`).toContainText('Hoboken Pier Night');
-    if (step === 2) await pickGigDate(app);
-    if (step === 3) await shot(app, 'new-gig-step-3');
-    if (step < 4) {
-      await next.click();
-      await app.settle();
-    }
-  }
-  await shot(app, 'new-gig-step-4');
-  // The gig stands beside: the last step keeps its button, not a second card.
-  await expect(edit).toHaveCount(1);
+  await expect(preview).toBeVisible();
+  await gigTitle(app).fill('Hoboken Pier Night');
+  await expect(preview).toContainText('Hoboken Pier Night');
+  await pickGigDate(app);
+  await expect(preview).toBeVisible();
+  await shot(app, 'new-gig');
+  // The gig stands beside: no second card of it in the form.
   await expect(app.page.getByRole('heading', { name: 'Hoboken Pier Night' }).filter({ visible: true })).toHaveCount(1);
-  await app.check('New gig, last step');
+  await app.check('New gig beside its preview');
 });
 
 test.describe('a gig answered yes, as a member', () => {

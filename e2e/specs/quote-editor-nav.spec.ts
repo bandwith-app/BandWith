@@ -1,6 +1,6 @@
 import type { Locator } from '@playwright/test';
 import { test, expect, type App } from '../fixtures';
-import { openEvent, eventOption, openCreate, SEED } from '../support/flows';
+import { openEvent, eventOption, openCreate, SEED, quoteMore, quotePage } from '../support/flows';
 import { EVENT_IDS } from '../support/event';
 
 /**
@@ -55,10 +55,9 @@ test('@smoke the quote editor opened from a gig: Cancel, Save and Save & share c
 
 test('@smoke the quote editor opened from Quotes: Cancel, Save and Save & share can be tapped', async ({ app }) => {
   await app.page.evaluate((id) => window.dispatchEvent(new CustomEvent('push-navigate', { detail: { screen: 'quotes', quoteId: id } })), GALA);
-  const edit = app.page.getByRole('button', { name: app.t('Edit quote'), exact: true }).filter({ visible: true }).first();
-  await expect(edit).toBeVisible();
+  await expect(quotePage(app)).toBeVisible();
   await app.settle();
-  await edit.click();
+  await quoteMore(app, 'Edit quote');
   await expect(editor(app)).toBeVisible();
   await app.settle();
   for (const name of ['Cancel', 'Save', 'Save & share']) {
@@ -71,10 +70,10 @@ test('@smoke a new quote: its actions can be tapped', async ({ app }) => {
   await openCreate(app, 'New quote');
   await expect(editor(app)).toBeVisible();
   await app.settle();
-  // A phone (and the Duo) walks steps with Cancel / Next; a tablet opens the
-  // composer, whose Share / Preview & send end the live PDF.
-  const steps = (await editor(app).getByRole('button', { name: app.t('Next'), exact: true }).filter({ visible: true }).count()) > 0;
-  for (const name of steps ? ['Cancel', 'Next'] : ['Share', 'Preview & send']) {
+  // A phone (and the Duo) has one page with Save draft on top and Preview & send
+  // below; a tablet opens the composer, whose Share / Preview & send end the live PDF.
+  const share = (await editor(app).getByRole('button', { name: app.t('Share'), exact: true }).filter({ visible: true }).count()) > 0;
+  for (const name of [share ? 'Share' : 'Save draft', 'Preview & send']) {
     await tappable(app, editor(app).getByRole('button', { name: app.t(name), exact: true }).filter({ visible: true }).last());
   }
   await shot(app, 'quote-editor-new');

@@ -1,5 +1,6 @@
 import { test, expect, type App } from '../fixtures';
-import { escapeRe, SEED, systemBack } from '../support/flows';
+import { escapeRe, SEED, systemBack, gigTitle } from '../support/flows';
+import { launchedOnCalendar, waitingInvite } from '../support/launchAsk';
 import { tabScreenUp } from '../support/tabs';
 
 /**
@@ -12,17 +13,6 @@ import { tabScreenUp } from '../support/tabs';
 // (#298 makes the pop-up a modal alert dialog: role alertdialog.)
 // UX audit B-15: the "Urgent" tag shows only within 7 days; every pop-up can be dismissed.
 const urgent = (app: App) => app.page.getByRole('alertdialog').filter({ has: app.page.getByRole('button', { name: app.t('Dismiss alert'), exact: true }) });
-
-/**
- * The suite closes the pop-up whenever it is in the way, also while the app
- * opens (before the test starts): stop that and open the app again, so the
- * invitation shows up waiting (it is only state: nothing was answered).
- */
-async function waitingInvite(app: App) {
-  await app.page.removeLocatorHandler(app.page.getByRole('button', { name: app.t('Dismiss alert'), exact: true }));
-  await app.page.reload();
-  await expect(urgent(app)).toBeVisible({ timeout: 20_000 });
-}
 
 async function gigId(app: App): Promise<string> {
   const db = await app.readDb();
@@ -98,7 +88,7 @@ for (const w of [
     await menu.getByRole('button', { name: new RegExp(`^${escapeRe(app.t(w.item))}`, 'i') }).first().click();
     await app.settle();
     // The editor is open (the menu has closed): the pop-up still waits, nothing covers the form.
-    const field = app.page
+    const field = w.item === 'New gig' ? gigTitle(app) : app.page
       .getByPlaceholder(app.t(w.field))
       .or(app.page.getByRole('textbox', { name: app.t(w.field), exact: true }))
       .filter({ visible: true })
@@ -120,54 +110,44 @@ for (const w of [
   });
 }
 
-test('@smoke an urgent item that arrives while a sheet is open never flashes over it', async ({ app }) => {
+test('@smoke Home already asks it on a row: no pop-up over it', async ({ app }) => {
   await app.page.removeLocatorHandler(app.page.getByRole('button', { name: app.t('Dismiss alert'), exact: true }));
-  // Next launch: a sheet opens before the urgent item arrives (a slow phone:
-  // the push opened it first). The page counts every pop-up card
-  // added while it is open: not one may show, even for a frame.
-  await app.page.addInitScript(() => {
+  await app.page.reload();
+  // The band's invitation, its two answers in sight.
+  await expect(app.page.getByRole('button', { name: `${app.t("I'm free")}: ${SEED.tentativeGig}` }).filter({ visible: true }).first()).toBeVisible({ timeout: 20_000 });
+  await app.page.waitForTimeout(5_000);
+  await expect(urgent(app)).toHaveCount(0);
+});
+
+test('@smoke an urgent item that arrives while a sheet is open never flashes over it', async ({ app }) => {
+  // A sheet opens before the urgent item arrives (a slow phone: the push opened it first). The page
+  // counts every pop-up card added while it is open: not one may show, even for a frame.
+  const { arrive } = await launchedOnCalendar(app);
+  await app.page.evaluate(() => {
     const w = window as unknown as { __urgentOverSheet: number; __urgentAt?: number };
     w.__urgentOverSheet = 0;
-    // Opened once the app is on screen (its Home button), before the urgent
-    // item has loaded.
-    const put = () => {
-      if (!document.body || document.getElementById('e2e-sheet')) return;
-      const home = Array.from(document.querySelectorAll('button')).some(
-        (x) => x.getAttribute('aria-label') === 'Home' || x.title === 'Home' || x.textContent?.trim() === 'Home',
-      );
-      if (!home) {
-        requestAnimationFrame(put);
-        return;
-      }
-      const d = document.createElement('div');
-      d.id = 'e2e-sheet';
-      d.setAttribute('role', 'dialog');
-      d.setAttribute('aria-label', 'Sheet open first');
-      document.body.appendChild(d);
-      new MutationObserver((records) => {
-        if (!document.getElementById('e2e-sheet')) return;
-        for (const r of records) {
-          for (const n of Array.from(r.addedNodes)) {
-            if (n instanceof Element && (n.matches('[role="alertdialog"]') || n.querySelector('[role="alertdialog"]'))) w.__urgentOverSheet += 1;
-          }
+    const d = document.createElement('div');
+    d.id = 'e2e-sheet';
+    d.setAttribute('role', 'dialog');
+    d.setAttribute('aria-label', 'Sheet open first');
+    document.body.appendChild(d);
+    new MutationObserver((records) => {
+      if (!document.getElementById('e2e-sheet')) return;
+      for (const r of records) {
+        for (const n of Array.from(r.addedNodes)) {
+          if (n instanceof Element && (n.matches('[role="alertdialog"]') || n.querySelector('[role="alertdialog"]'))) w.__urgentOverSheet += 1;
         }
-      }).observe(document.body, { childList: true, subtree: true });
-      // When the pop-up card shows up at all (to tell "it waited" from "it came late").
-      new MutationObserver(() => {
-        if (!w.__urgentAt && document.querySelector('[role="alertdialog"] [aria-label="Dismiss alert"]')) w.__urgentAt = performance.now();
-      }).observe(document.body, { childList: true, subtree: true });
-    };
-    document.addEventListener('DOMContentLoaded', put);
+      }
+    }).observe(document.body, { childList: true, subtree: true });
+    // When the pop-up card shows up at all (to tell "it waited" from "it came late").
+    new MutationObserver(() => {
+      if (!w.__urgentAt && document.querySelector('[role="alertdialog"] [aria-label="Dismiss alert"]')) w.__urgentAt = performance.now();
+    }).observe(document.body, { childList: true, subtree: true });
   });
-  await app.page.reload();
-  await expect(app.page.getByRole('button', { name: app.t('Home'), exact: true }).first()).toBeVisible();
   await expect(app.page.getByRole('dialog', { name: 'Sheet open first' })).toBeAttached();
-  // The inbox has loaded (the bell counts it): the urgent item is known and
-  // waits behind the sheet; a moment more for its own check.
-  await expect(
-    app.page.getByRole('button', { name: new RegExp(`^${escapeRe(app.t('Notifications'))}, `) }).first(),
-  ).toBeAttached({ timeout: 20_000 });
-  await app.page.waitForTimeout(1_500);
+  await arrive();
+  // The inbox has been read: the urgent item is known and waits behind the sheet; a moment for its own check.
+  await app.page.waitForTimeout(3_000);
   expect(await app.page.evaluate(() => (window as unknown as { __urgentOverSheet: number }).__urgentOverSheet)).toBe(0);
   await expect(urgent(app)).toHaveCount(0);
   // The sheet closes: now it shows, at once. It was waiting, not arriving late
