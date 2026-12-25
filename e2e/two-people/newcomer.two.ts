@@ -98,7 +98,11 @@ test('a new person joins, and the band asks and answers', async () => {
     for (const p of [toni, marta, nora]) { await p.reopen(); await chat(p); }
     await nora.page.getByRole('textbox', { name: nora.t('Message') }).fill('Hi all, Nora here');
     await btn(nora, 'Send message').or(btn(nora, 'Send')).first().click();
-    for (const p of [toni, marta]) await expect(p.page.getByText('Hi all, Nora here').first()).toBeVisible({ timeout: 15_000 });
+    for (const p of [toni, marta]) {
+      await expect(p.page.getByText('Hi all, Nora here').first()).toBeVisible({ timeout: 15_000 });
+      // Arrived live, and it says who wrote it.
+      await expect(p.page.getByText(/^Nora Lane/).filter({ visible: true }).first()).toBeVisible();
+    }
   });
 
   await step('P1 Toni asks for a rehearsal date with a poll', async () => {
