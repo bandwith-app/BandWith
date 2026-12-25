@@ -24,6 +24,8 @@ import { EditorWords } from './EditorWords';
 import { ImportSheet, type Taken } from './ImportSheet';
 import { EditorNote } from './parts';
 import { useDraftSteps } from './useDraftSteps';
+import { useWordsBox } from './useWordsBox';
+import { LostChords, SectionChords, WordsBar, WordsTools } from './WordsTools';
 
 /*
  * The song's editor, one for everyone (Repertoire 2.0, block 3; behind
@@ -118,7 +120,6 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({ edit, pane, step, st
   const [tempoOpen, setTempoOpen] = React.useState(() => wide || !!placeOf(step).tempo);
   const [asksTitle, setAsksTitle] = React.useState(false);
   const [importing, setImporting] = React.useState<'all' | 'chords' | null>(null);
-  const [writing, setWriting] = React.useState(false);
   const [analyzeOpen, setAnalyzeOpen] = React.useState(false);
   const body = React.useRef<HTMLDivElement>(null);
   // Laptop pose: what is edited has what the Display has left under the head.
@@ -147,10 +148,13 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({ edit, pane, step, st
     songKey: draft.key || null,
     chart: draft.chart,
     hint: false,
+    // Who sings is marked on the words selected.
+    voices: false,
   });
+  const words = useWordsBox({ text: draft.lyrics, onChange: (lyrics, typing) => steps.change({ lyrics }, typing), placer, chart: draft.chart, shown: tab === 'words' });
 
   const go = (to: EditorTab, first?: Parameters<typeof steps.reset>[0]) => {
-    placer.unpick();
+    words.stop(false);
     if (to !== tab || first) steps.reset(first);
     setTab(to);
     if (to !== tab) body.current?.scrollTo?.(0, 0);
@@ -195,7 +199,7 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({ edit, pane, step, st
 
   // One level at a time: the chord being picked, then the editor (its unsaved work asks first).
   const back = () => {
-    if (placer.picking) placer.unpick();
+    if (words.placing) words.stop(false);
     else edit.leave(onClose);
   };
   useSystemBack(true, () => {
@@ -222,7 +226,6 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({ edit, pane, step, st
       ...(recording ? { audio: { ...d.audio, file: recording } } : {}),
     }));
     // Each part goes where it is edited, and Undo there takes it out again.
-    setWriting(false);
     const to: EditorTab = song.lyrics || song.times ? 'words' : song.chart ? 'chart' : 'details';
     go(to, to === 'details' ? undefined : patch);
     showAppToast(t('Added. Save to keep it'), 'success');
@@ -283,7 +286,10 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({ edit, pane, step, st
     </div>
   );
 
-  const picker = tab === 'words' && !writing ? placer.picker : null;
+  const picker = tab !== 'words' ? null : words.head ? <SectionChords words={words} /> : placer.picker;
+  // Over the phone's keys while the words are written; a big screen has the tools over the page.
+  const bar = tab === 'words' && !wide && !picker && words.focused ? <WordsBar words={words} /> : null;
+  const foot = picker ? 'picker' : bar ? 'bar' : tabsInHead ? null : 'tabs';
   const notes = (edit.keptBack || thrown || notice) && (
       <div className={cn('flex flex-col gap-3 max-w-3xl', laptop ? 'px-4 pb-2' : 'pb-5')}>
         {edit.keptBack && (
@@ -333,7 +339,7 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({ edit, pane, step, st
             </span>
             <span className="flex-1 min-w-0 flex flex-col gap-0.5">
               <h1 className="bw-h3 !leading-[1.05] line-clamp-2 [overflow-wrap:anywhere]">{draft.title.trim() || loaded.title || t('New song')}</h1>
-              <span className="bw-label-xs normal-case text-muted-foreground truncate">{mine ? t('Only you') : isNew ? t('New, for the band') : t('Editing for the band')}</span>
+              <span className="bw-label-xs normal-case text-muted-foreground line-clamp-2">{mine ? t('Only you') : isNew ? t('New, for the band') : t('Editing for the band')}</span>
             </span>
             {tabsInHead && (
               <span className={cn('min-w-0 flex', low ? 'shrink-0' : 'order-last basis-full @min-[760px]:order-none @min-[760px]:basis-auto @min-[760px]:flex-1')}>{tablist}</span>
@@ -366,6 +372,11 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({ edit, pane, step, st
           <div data-editor-strip className="px-4 pb-2 empty:pb-0">
             <SaveStatus save={persist} />
           </div>
+          {wide && tab === 'words' && (
+            <div className="px-4 @min-[760px]:px-6 py-3 border-t border-border">
+              <WordsTools words={words} />
+            </div>
+          )}
           {/* The Display's part of the page ends at the fold: said with the head. */}
           {laptop && notes}
         </div>
@@ -407,12 +418,11 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({ edit, pane, step, st
             {tab === 'words' && (
               <EditorWords
                 edit={edit}
-                placer={placer}
-                writing={writing}
-                onWriting={setWriting}
-                onChange={(lyrics, typing) => steps.change({ lyrics }, typing)}
+                words={words}
+                onChange={(lyrics) => steps.change({ lyrics })}
                 onPaste={paste}
                 onImport={() => setImporting('all')}
+                onChart={draft.chart ? undefined : () => setImporting('chords')}
               />
             )}
             {tab === 'chart' && <EditorChart edit={edit} onImport={() => setImporting('chords')} onRemove={() => steps.change({ chart: null })} onAnalyze={analyze} />}
@@ -420,13 +430,15 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({ edit, pane, step, st
         </div>
         {edit.fileInputEl}
 
-        {(!tabsInHead || picker) && (
-          <div data-editor-foot={picker ? 'picker' : 'tabs'} className={cn('shrink-0 px-4 pt-3 flex flex-col gap-3 border-t border-border bg-background', picker && 'pt-4')}>
-            {picker ?? tablist}
+        {foot && (
+          <div data-editor-foot={foot} className={cn('shrink-0 px-4 pt-3 flex flex-col gap-3 border-t border-border bg-background', picker && 'pt-4')}>
+            {/* The tools over a big page say it there. */}
+            {picker && !wide && <LostChords lost={words.lost} />}
+            {picker ?? bar ?? tablist}
           </div>
         )}
       </div>
-      {placer.ghost}
+      {words.ghost}
       <ImportSheet
         open={!!importing}
         what={importing ?? 'all'}
