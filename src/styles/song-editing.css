@@ -82,6 +82,13 @@
 /* Lyrics & chords: two layers with the same words in the same place. The drawn
    one is seen; the text box over it holds the caret, its letters are clear. */
 .bw-words-typed {
+  font: inherit;
+  letter-spacing: inherit;
+  word-spacing: inherit;
+  text-rendering: inherit;
+  white-space: inherit;
+  overflow-wrap: inherit;
+  word-break: inherit;
   color: transparent;
   -webkit-text-fill-color: transparent;
   caret-color: var(--foreground);
@@ -151,4 +158,10 @@
 }
 .bw-song-editing > [data-editor-foot="picker"] form > input {
   min-width: 9rem;
+}
+/* 360 px: the whole example of a chord fits. */
+@container (max-width: 374px) {
+  .bw-song-editing > [data-editor-foot="picker"] form > button svg {
+    display: none;
+  }
 }

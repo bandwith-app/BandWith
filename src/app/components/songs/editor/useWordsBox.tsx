@@ -554,7 +554,9 @@ export function useWordsBox({
   const sectionOf = (line: number) => sections.find((s) => s.heading === line);
   const box = (
     <div className="bw-words relative min-h-[48vh] flex flex-col" data-words data-placing={placing || undefined}>
-      <div ref={drawn} aria-hidden className={cn(face, 'bw-words-drawn w-full')}>
+      {/* One face for both: the text box takes it from here (index.html gives every field 16 px). */}
+      <div className={cn(face, 'w-full')}>
+      <div ref={drawn} aria-hidden className="bw-words-drawn w-full">
         {m.plain ? (
           <>
             {words}
@@ -571,7 +573,7 @@ export function useWordsBox({
         value={m.plain}
         readOnly={placing}
         tabIndex={placing ? -1 : undefined}
-        className={cn(face, 'bw-words-typed absolute inset-0 w-full h-full block resize-none overflow-hidden bg-transparent outline-none border-0 rounded-none', placing && 'pointer-events-none')}
+        className={cn('bw-words-typed m-0 p-0 absolute inset-0 w-full h-full block resize-none overflow-hidden bg-transparent outline-none border-0 rounded-none', placing && 'pointer-events-none')}
         onFocus={() => setFocused(true)}
         onBlur={(e) => {
           setFocused(false);
@@ -624,6 +626,7 @@ export function useWordsBox({
           take(r);
         }}
       />
+      </div>
       <div ref={layer} data-spots tabIndex={-1} className="absolute inset-0 pointer-events-none outline-none">
         {boxes.map((b) => {
           if (b.kind === 'chord')
@@ -748,4 +751,4 @@ export function useWordsBox({
 }
 const PLACE = 'absolute pointer-events-auto rounded-[8px] scroll-my-6 hover:bg-foreground/5';
 // No frame: the words are too close for one.
-const ON = 'bg-foreground/15 border-b-[3px] border-foreground rounded-b-[3px]';
+const ON = 'outline-none bg-foreground/15 border-b-[3px] border-foreground rounded-b-[3px]';

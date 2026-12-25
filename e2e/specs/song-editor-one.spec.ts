@@ -76,6 +76,13 @@ test('Lyrics & chords: the words are edited and every chord stays on its word', 
   await editor.locator('[data-editor-tabs] [data-tab="words"]').click();
   const box = editor.getByRole('textbox', { name: app.t('Lyrics'), exact: true });
   const chords = editor.locator('[data-chord]');
+  // The caret stands on the letter that is seen: the clear layer is set as the drawn one.
+  const face = (what: string) =>
+    editor.locator(what).evaluate((e) => {
+      const s = getComputedStyle(e);
+      return [s.fontFamily, s.fontSize, s.fontWeight, s.letterSpacing, s.wordSpacing, s.lineHeight, s.textRendering, s.whiteSpace, s.overflowWrap, s.wordBreak].join();
+    });
+  expect(await face('.bw-words-typed')).toBe(await face('.bw-words-drawn'));
   const before = await chords.allTextContents();
   expect(before.length).toBeGreaterThan(1);
   const words = await box.inputValue();

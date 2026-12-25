@@ -48,7 +48,7 @@ vi.mock('@/lib/services/setlistNotify', () => ({ notifySetlistSaved: vi.fn(), no
 vi.mock('@/lib/services/songs', async (orig) => ({ ...(await orig<object>()), getBandGenres: vi.fn(async () => [{ genre: 'Soul' }]) }));
 vi.mock('@/lib/services/songFiles', async (orig) => ({ ...(await orig<object>()), removeSongFiles: vi.fn(async () => ({ error: null })) }));
 vi.mock('@/lib/services/lineTimings', async (orig) => ({ ...(await orig<object>()), loadLineSync: vi.fn(async () => ({ source: null })) }));
-const toast = vi.hoisted(() => vi.fn());
+const toast = vi.hoisted(() => vi.fn((..._: unknown[]) => 'kept-note'));
 vi.mock('@/lib/appToast', async (orig) => ({ ...(await orig<object>()), showAppToast: toast }));
 
 import { SongEditorPage } from '../SongEditorPage';
@@ -226,7 +226,11 @@ describe('closed with changes', () => {
     expect(db.writes).toEqual([]);
     cleanup();
 
+    // "Open the editor again": done, so the note goes.
+    const gone = vi.fn();
+    window.addEventListener('bw:toast-dismiss', gone, { once: true });
     open();
+    expect((gone.mock.calls[0][0] as CustomEvent).detail).toEqual({ id: 'kept-note' });
     expect((screen.getByLabelText('Artist') as HTMLInputElement).value).toBe('June Calloway');
     expect(screen.getByText('Your unsaved changes are back.')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Discard' }));

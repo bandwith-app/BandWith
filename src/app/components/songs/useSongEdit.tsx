@@ -6,7 +6,7 @@ import { chartSummary } from '@/app/components/ui/ChordChart';
 import { useMemberNames } from '@/app/components/ui/VoiceParts';
 import type { TimesFor } from '@/app/components/rehearsal/LineTimesNotes';
 import { trackArrangementFor } from '@/lib/arrangement';
-import { showAppToast } from '@/lib/appToast';
+import { dismissAppToast, showAppToast } from '@/lib/appToast';
 import { useOptionalAuth } from '@/lib/AuthContext';
 import { useFormDraft } from '@/lib/formDraft';
 import { useOnlyMine } from '@/lib/songBand';
@@ -44,6 +44,9 @@ import type { ImportedSong } from '@/lib/songImport';
 import { lyricsTooLong, MAX_LYRICS_LENGTH, savedLyricsLength } from '@/lib/songPayload';
 import { foldSemitones, parseKey, prefersFlats, transposeChart, transposeKey, transposeLyrics } from '@/lib/transpose';
 import { UserError } from '@/lib/userError';
+
+/** "Your changes are kept on this device": it goes when the editor is open again. */
+let leftToast: string | undefined;
 
 /** False: not written. 'queued' / 'timedOut': kept on the phone, sent when the signal is back. */
 export type SetStatusResult = boolean | 'queued' | 'timedOut' | void;
@@ -258,6 +261,9 @@ export function useSongEdit({
   }, [song.id]);
   const changed = changedFields(loaded, draft);
   const dirty = changed.length > 0;
+  React.useEffect(() => {
+    if (keeps) dismissAppToast(leftToast);
+  }, [keeps]);
   const toKeep = React.useMemo(() => keptEditOf(loaded, draft, keptBack?.fileLost), [loaded, draft, keptBack]);
   const kept = useFormDraft(keptKey, toKeep, dirty);
   const { clear: clearKept } = kept;
@@ -410,7 +416,7 @@ export function useSongEdit({
   const leave = (close: () => void) => {
     if (persist.saving) return;
     if (!keeps || !dirty || draft.audio.file || draft.score.file || !keptKey || !kept.store()) return guard.leave(close);
-    showAppToast(
+    leftToast = showAppToast(
       mine
         ? t('Not saved yet. Your changes are kept on this device: open the editor again to go on.')
         : t('Not saved for the band yet. Your changes are kept on this device: open the editor again to go on.'),

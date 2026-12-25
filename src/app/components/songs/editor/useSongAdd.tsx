@@ -1,6 +1,6 @@
 import React from 'react';
 import { useLeaveGuard } from '@/app/components/bw/LeaveGuard';
-import { showAppToast } from '@/lib/appToast';
+import { dismissAppToast, showAppToast } from '@/lib/appToast';
 import { useAuth } from '@/lib/AuthContext';
 import { clearFormDraft, formDraftKey, listFormDraftKeys, readFormDraft, useFormDraft } from '@/lib/formDraft';
 import { useOnlyMine } from '@/lib/songBand';
@@ -34,6 +34,9 @@ const blankSong = (bandId: string): Song => ({ id: '', band_id: bandId, title: '
 /** Songs being saved right now: their draft is not offered to another opening. */
 const saving = new Set<string>();
 const same = (a: string | undefined, b: string) => (a ?? '').trim().toLowerCase() === b.trim().toLowerCase();
+
+/** "What you typed is kept on this device": it goes when Add song is open again. */
+let leftToast: string | undefined;
 
 /**
  * Several songs can be typed and not added yet, one draft each: another song
@@ -77,6 +80,7 @@ export function useSongAdd({
   const form = formDraftKey('song-new', user?.id, bandId);
   const [blank] = React.useState(() => blankSong(bandId));
   const [atOpen] = React.useState(() => lastKept(form, initialTitle));
+  React.useEffect(() => dismissAppToast(leftToast), []);
   const [keptKey, setKeptKey] = React.useState(() => atOpen?.key ?? (form && `${form}:${newUuid()}`));
   const empty = React.useMemo(() => draftOf(blank), [blank]);
   const [draft, setDraft] = React.useState<SongDraft>(() => (atOpen ? { ...empty, ...atOpen.value.draft } : { ...empty, title: initialTitle }));
@@ -231,7 +235,7 @@ export function useSongAdd({
     // Being sent: it goes on by itself, and a toast says how it ended.
     if (persist.saving) return close();
     if (!dirty || draft.audio.file || draft.score.file || !keptKey || !store()) return guard.leave(close);
-    showAppToast(t('Not added yet. What you typed is kept on this device: Add song brings it back.'), 'info');
+    leftToast = showAppToast(t('Not added yet. What you typed is kept on this device: Add song brings it back.'), 'info');
     close();
   };
   /** To the song the band has already: a title alone was only a question. */
