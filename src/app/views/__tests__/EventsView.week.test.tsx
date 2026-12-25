@@ -168,3 +168,13 @@ describe('myAnswerOf', () => {
     expect(['a', 'b', 'c', 'z', undefined].map((id) => myAnswerOf(members, id))).toEqual(['in', 'out', 'ask', undefined, undefined]);
   });
 });
+
+describe('Calendar 2.0: the month beside the dates', () => {
+  it('a day is named with its date and the events it shows', () => {
+    const host = document.body.appendChild(document.createElement('div'));
+    Object.defineProperty(host, 'clientWidth', { value: 900 });
+    show([ev({ title: 'Rooftop Session', date: '2026-11-18' })], { monthPane: { host } });
+    expect(within(host).getByRole('button', { name: /^Wednesday, November 18.*Rooftop Session$/ })).toBeTruthy();
+    host.remove();
+  });
+});
