@@ -25,6 +25,7 @@ import { demoStageRpc, demoStageVersion } from './demoStage';
 import { demoModerationRpc, isDemoBlocked, demoWordsRefusal } from './demoModeration';
 import { demoAnswerOwnInvite } from './demoAnswerOwnInvite';
 import { demoCopySong } from './demoCopySong';
+import { demoMySongsRpc } from './demoMySongs';
 import { demoQuoteAnswersRpc } from './demoQuoteAnswers';
 
 // v5: song suggestions (108) refer to seed songs added with them.
@@ -1225,6 +1226,7 @@ function resetLineupAnswers(ev: Row) {
 /** The demo is always signed in as DEMO_USER (flip their band_members role to try a member). */
 const demoUid = (): string => DEMO_USER.id;
 const isDemoAdmin = (bandId: string, uid = demoUid()) =>
+  table('bands').some((b) => b.id === bandId && b.is_personal && b.personal_owner === uid) ||
   table('band_members').some((m) => m.band_id === bandId && m.user_id === uid && m.role === 'admin' && m.is_active !== false);
 
 // ------------------------------------------------------ date on hold (178) --
@@ -1890,6 +1892,15 @@ const rpcOnline = (fn: string, args: Row = {}) => {
       error = r.error;
       break;
     }
+    // My songs (325 and after).
+    case 'bw_my_space':
+    case 'bw_my_song_links':
+    case 'bw_bring_songs':
+    case 'bw_propose_song':
+    case 'bw_take_band_song':
+    case 'bw_review_song_version':
+      ({ data, error } = demoMySongsRpc(fn, args, { table, persist, uuid, uid: demoUid(), isAdmin: (b) => isDemoAdmin(b) })!);
+      break;
     // 284: Copy to my bands (case 55).
     case 'bw_copy_song_to_band':
       ({ data, error } = demoCopySong(args, { table, persist, uuid, uid: demoUid(), isAdmin: (b) => isDemoAdmin(b) }));

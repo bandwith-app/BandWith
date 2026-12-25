@@ -1,0 +1,86 @@
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { ChevronRight } from '@/app/components/icons';
+import { LoadFailed } from '@/app/components/bw/LoadFailed';
+import { ROW_TITLE } from '@/app/components/home/HomeLabel';
+import { getActiveSymbol } from '@/lib/currency';
+import { moneyWithCents } from '@/lib/gigExpenses';
+import { intlLocale, useT } from '@/lib/i18n';
+import { moneyByCurrency, statementTotalsByCurrency, type StatementRow } from '@/lib/payouts';
+import { PAYOUTS_CHANGED } from '@/lib/payoutsDue';
+import { getMemberStatement } from '@/lib/services/payouts';
+import { MoneyHead } from './MoneyOverviewCards';
+import { MyMoneySheet } from './MyMoneySheet';
+
+/**
+ * 2.0: the viewer's own part of the money page: what the band still owes them, big, and
+ * what their gigs of the year are worth; a tap opens My money. It asks the server for
+ * their own rows only (bw_member_statement), as My money does.
+ */
+export const MyEarningsCard: React.FC<{ bandId: string; bandName?: string | null; userId: string; name: string; today: string; bands?: React.ComponentProps<typeof MyMoneySheet>['bands'] }> = ({ bandId, bandName, userId, name, today, bands }) => {
+  const t = useT();
+  const year = today.slice(0, 4);
+  const [rows, setRows] = useState<StatementRow[] | null>(null);
+  // `off`: a database without statements. Nothing is said about money it can't read.
+  const [state, setState] = useState<'loading' | 'ready' | 'failed' | 'off'>('loading');
+  const [tick, setTick] = useState(0);
+  const [open, setOpen] = useState(false);
+  const reload = useCallback(() => setTick((n) => n + 1), []);
+  const format = (n: number) => moneyWithCents(n, getActiveSymbol(), intlLocale());
+
+  useEffect(() => {
+    let live = true;
+    void getMemberStatement(bandId, userId, `${year}-01-01`, `${year}-12-31`)
+      .then((res) => {
+        if (!live) return;
+        if (res.unavailable) setState('off');
+        else if (res.error) setState('failed');
+        else {
+          setRows(res.data);
+          setState('ready');
+        }
+      })
+      .catch(() => live && setState('failed'));
+    return () => {
+      live = false;
+    };
+  }, [bandId, userId, year, tick]);
+  useEffect(() => {
+    window.addEventListener(PAYOUTS_CHANGED, reload);
+    return () => window.removeEventListener(PAYOUTS_CHANGED, reload);
+  }, [reload]);
+
+  const sums = useMemo(() => (rows ? statementTotalsByCurrency(rows, today) : []), [rows, today]);
+  if (state === 'off' || (state === 'loading' && !rows)) return null;
+  if (!rows)
+    return (
+      <section className="flex flex-col gap-3">
+        <MoneyHead title={t('Owed to you')} />
+        <LoadFailed compact message={t('Couldn’t load your numbers')} onRetry={reload} />
+      </section>
+    );
+  const earned = moneyByCurrency(sums, (x) => Math.round((x.paid + x.sent + x.due) * 100) / 100, format);
+  const sent = sums.some((g) => g.totals.sent > 0);
+
+  return (
+    <section className="flex flex-col gap-3 min-w-0" data-testid="money-mine" aria-label={t('Owed to you')}>
+      <MoneyHead title={t('Owed to you')} total={moneyByCurrency(sums, (x) => x.due, format)} />
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className="w-full min-h-[64px] rounded-[24px] bg-card text-card-foreground px-4 py-3 flex items-center gap-3 text-left cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
+      >
+        <span className="flex-1 min-w-0 flex flex-col gap-1">
+          <span className={ROW_TITLE}>{t('My money')}</span>
+          <span className="bw-body-sm text-muted-foreground [overflow-wrap:anywhere]">
+            {[
+              t('{amount} from gigs played in {year}', { amount: earned, year }),
+              sent ? t('{amount} sent, to confirm', { amount: moneyByCurrency(sums, (x) => x.sent, format) }) : null,
+            ].filter(Boolean).join(' · ')}
+          </span>
+        </span>
+        <ChevronRight className="w-5 h-5 shrink-0 text-muted-foreground" aria-hidden />
+      </button>
+      <MyMoneySheet open={open} onClose={() => setOpen(false)} bandId={bandId} bandName={bandName} userId={userId} name={name} today={today} formatMoney={format} bands={bands} />
+    </section>
+  );
+};

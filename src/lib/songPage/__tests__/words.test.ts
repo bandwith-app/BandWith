@@ -1,0 +1,20 @@
+import { expect, it } from 'vitest';
+import { change, read, section, write, type Model } from '../words';
+// "|" is the caret; each step is one keystroke or one replacement [from, to, text].
+const run = (raw: string, ...steps: [number, number, string][]) => { let m: Model = read(raw); for (const [a, b, t] of steps) { const next = m.plain.slice(0, a) + t + m.plain.slice(b); m = change(m, next, a + t.length); } return write(m); };
+const type = (at: number, s: string): [number, number, string][] => [...s].map((c, i) => [at + i, at + i, c]);
+const back = (from: number, n: number): [number, number, string][] => Array.from({ length: n }, (_, i) => [from - i - 1, from - i, '']);
+const L = '[C]Ferry lights [G]across the water';
+it('round trip', () => { for (const x of [L, '# Verse 1\n' + L + '\n\n[C] [G]\nGood[G]night [Am]', 'a [F]b [G]']) expect(write(read(x))).toBe(x); expect(read(L).plain).toBe('Ferry lights across the water'); });
+it('a word typed before pushes the chord along', () => expect(run(L, ...type(0, 'Oh '))).toBe('Oh [C]Ferry lights [G]across the water'));
+it('letters typed in front stay under it', () => expect(run(L, ...type(13, 'x'))).toBe('[C]Ferry lights [G]xacross the water'));
+it('typing in the middle and after', () => { expect(run(L, ...type(12, ' all'))).toBe('[C]Ferry lights all [G]across the water'); expect(run(L, ...type(5, 's'))).toBe('[C]Ferrys lights [G]across the water'); });
+it('first letter fixed', () => { expect(run(L, [13, 14, ''], ...type(13, 'A'))).toBe('[C]Ferry lights [G]Across the water'); expect(run(L, [13, 14, 'A'])).toBe('[C]Ferry lights [G]Across the water'); });
+it('word deleted: its chord goes; retyped: it comes back', () => { expect(run(L, ...back(19, 6))).toBe('[C]Ferry lights  the water'); expect(run(L, ...back(19, 6), ...type(13, 'over'))).toBe('[C]Ferry lights [G]over the water'); });
+it('word replaced', () => { expect(run(L, [13, 19, 'o'], ...type(14, 'ver'))).toBe('[C]Ferry lights [G]over the water'); expect(run(L, [0, 31, 'Harbor lights along the shore'])).toBe('[C]Harbor lights [G]along the shore'); });
+it('line split and joined', () => { expect(run(L, [12, 13, '\n'])).toBe('[C]Ferry lights\n[G]across the water'); expect(run('[C]One\n[G]two', [3, 4, ''], ...type(3, ' '))).toBe('[C]One [G]two'); expect(run(L, ...type(13, '\n'))).toBe('[C]Ferry lights \n[G]across the water'); });
+it('other lines untouched', () => expect(run('[C]One\n[G]two\n[F]three', [4, 8, ''])).toBe('[C]One\n[F]three'));
+it('typed brackets become chords', () => { expect(run('Hello', ...type(0, '[Am]'))).toBe('[Am]Hello'); let m: Model = read('Hello'); let c = 0; for (const x of '[Am]') { const r = change(m, m.plain.slice(0, c) + x + m.plain.slice(c), c + 1); m = r; c = r.caret; } expect([m.plain, c]).toEqual(['Hello', 0]); });
+it('words after a chord at the end', () => expect(run('One [C]', ...type(4, 'two'))).toBe('One [C]two'));
+it('sections', () => { expect(section('# Verse 1\nOne\nTwo', 14, 'Verse').next).toBe('# Verse 1\nOne\n\n# Verse 2\nTwo'); expect(section('', 0, 'Chorus').next).toBe('# Chorus\n'); expect(section('# Verse 1\nOne', 3, 'Chorus').next).toBe('# Chorus\nOne'); expect(run('[C]One\n[G]Two', [4, 4, '\n# Chorus\n'])).toBe('[C]One\n\n# Chorus\n[G]Two'); });
+it('all cleared: no chord of the old text comes back', () => expect(run(L, [0, 31, ''], [0, 0, 'New words'])).toBe('New words'));

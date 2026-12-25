@@ -49,7 +49,7 @@ export async function openDetails(app: App, form: Locator) {
 
 /** The gig's kit: on tablets in the Rider & stage tab. */
 export async function gigKit(app: App): Promise<Locator> {
-  const region = eventDetail(app).getByRole('region', { name: new RegExp(`^${escapeRe(app.t('Gear kit'))}`) });
+  const region = eventDetail(app).getByRole('region', { name: new RegExp(`^(${['Gear kit', 'You bring', 'The band brings'].map((k) => escapeRe(app.t(k))).join('|')})`) });
   if (!(await region.count())) {
     const label = new RegExp(app.t('RIDER & STAGE'), 'i');
     const tab = seen(eventDetail(app).getByRole('tab', { name: label }));

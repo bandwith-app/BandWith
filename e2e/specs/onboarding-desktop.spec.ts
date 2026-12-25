@@ -178,7 +178,7 @@ for (const size of WINDOWS) {
       // The name typed on Create account is not asked again (UX review 12-13, #5).
       await expect(app.page.getByLabel(app.t('Your name'), { exact: true })).toHaveCount(0);
       // The way on is in the window without scrolling.
-      const box = (await button(app, 'Go to Home').boundingBox())!;
+      const box = (await button(app, 'Create the band').boundingBox())!;
       expect(box.y + box.height).toBeLessThanOrEqual(size.height);
       await makeBand(app, 'Night Owls');
     });

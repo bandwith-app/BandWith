@@ -67,6 +67,7 @@ vi.mock('@/lib/supabase', () => ({
 vi.mock('@/lib/services/setlistNotify', () => ({ notifySongUpdated: vi.fn() }));
 
 import { ChordEditor, openChordEditor, closeChordEditor } from '../ChordEditor';
+import { SongBandScope } from '@/lib/songBand';
 import { VoiceAssignmentScope, clearVocalPartsCache } from '../WhoSingsWhat';
 import { LyricsText } from '@/app/components/ui/LyricsViewer';
 
@@ -202,6 +203,18 @@ describe('who sings what', () => {
     expect(screen.getByText('Filled in from each member’s instrument. Change it and save.')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(saveSong).toHaveBeenCalledWith('s1', expect.objectContaining({ lead: [ME] })));
+  });
+
+  it('a private song: nobody else sings it, so nothing to hand out', async () => {
+    render(
+      <SongBandScope band={{ selectedBand: null, isAdmin: true, mine: true }}>
+        <VoiceAssignmentScope songId="s1" songTitle="Hudson Line" lyrics={LYRICS}>
+          <LyricsText lyrics={LYRICS} size={20} />
+        </VoiceAssignmentScope>
+      </SongBandScope>,
+    );
+    await waitFor(() => expect(fetchSong).toHaveBeenCalled());
+    expect(screen.queryByRole('button', { name: /Who sings what/ })).toBeNull();
   });
 
   it('members read it but get no button', async () => {

@@ -15,6 +15,7 @@ globalThis.ResizeObserver = class {
 } as unknown as typeof ResizeObserver;
 
 const svc = vi.hoisted(() => ({ load: vi.fn(), add: vi.fn(), remove: vi.fn() }));
+vi.mock('@/lib/AuthContext', () => ({ useAuth: () => ({ user: { id: 'u-1' } }), useOptionalAuth: () => ({ user: { id: 'u-1' } }) }));
 vi.mock('@/lib/services/gearPacked', () => ({
   NOBODY_PACKS: { may: false, rows: [] },
   loadGigPacked: vi.fn(async () => ({ data: { may: false, rows: [] }, error: null })),
@@ -60,5 +61,23 @@ describe('gig gear section', () => {
     const alert = await screen.findByRole('alert');
     expect(alert.textContent).toContain('Not saved. Only band admins can do this.');
     expect(document.body.textContent).not.toMatch(/row-level/);
+  });
+
+  // 2.0: "You bring" on the day and "Gear kit 0 of 15 packed" before it were one place, two names, two numbers.
+  it.each([true, false])('what I bring has the same name and the same count, on the day (%s) or not', async (day) => {
+    const item = (id: string, owner: string) => ({ id, band_id: 'b1', name: id, status: 'available', category: 'Other', quantity: 1, owner_id: owner });
+    svc.load.mockResolvedValue({
+      data: {
+        uses: [{ kit_id: 'k1', event_id: 'e1' }], kits: [kit],
+        links: ['Amp', 'Pedals', 'PA'].map((id, i) => ({ kit_id: 'k1', inventory_id: id, position: i })),
+        inventory: [item('Amp', 'u-1'), item('Pedals', 'u-1'), item('PA', 'u-2')],
+      },
+      error: null,
+    });
+    render(<GigKitSection eventId="e1" bandId="b1" canEdit day={day} tile />);
+    const tile = await screen.findByRole('button', { name: /^You bring/ });
+    expect(tile.textContent).toMatch(/2/);
+    expect(tile.textContent).not.toMatch(/3/);
+    expect(screen.queryByText('Gear kit')).toBeNull();
   });
 });

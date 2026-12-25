@@ -8,6 +8,9 @@ export type QuoteTemplateTask = { title: string; templateId?: string; dueOffset?
 export interface NewQuoteHost<Q, O extends { openSavedDraft?: boolean }, T> {
   date: string | null;
   tasks: T[] | undefined;
+  /** What was typed on the gig form ("Only a possible date?"): belongs to that quote only too. */
+  start?: Partial<Q> | null;
+  setStart?: (start: null) => void;
   setOpen: (open: boolean) => void;
   setDate: (date: string | null) => void;
   setTasks: (tasks: T[] | undefined) => void;
@@ -18,13 +21,14 @@ export function newQuoteEditorProps<Q, O extends { openSavedDraft?: boolean }, T
   const forgetStart = () => {
     host.setDate(null);
     host.setTasks(undefined);
+    host.setStart?.(null);
   };
   const close = () => {
     host.setOpen(false);
     forgetStart();
   };
   return {
-    initialData: host.date ? { eventDate: host.date } : undefined,
+    initialData: host.start ? { ...(host.date ? { eventDate: host.date } : {}), ...host.start } : host.date ? { eventDate: host.date } : undefined,
     startedWithTasks: !!host.tasks,
     templateTasks: host.tasks,
     onClose: close,

@@ -1,5 +1,6 @@
 import { inviteRehearsalSubs, loadRehearsalGigSeed, type InvitedSub, type RehearsalGigSeed } from '@/lib/services/rehearsalSubs';
 import { ModerationHost } from '@/app/components/moderation/ModerationHost';
+import { RepertoirePlaces } from '@/app/components/mysongs/RepertoirePlaces';
 import { UnsentTextSheet } from '@/app/components/chat/UnsentTextSheet';
 import { closeRehearsalTell, openRehearsalTell, rehearsalWhen, restoreAndTell, tellSubsNotEmailed, useNoNoticeOverTell, useRehearsalTell, useRehearsalTellCount } from '@/lib/rehearsalTell';
 import { RehearsalSubsToTellSheet } from '@/app/components/rehearsal/RehearsalSubsToTellSheet';
@@ -114,7 +115,8 @@ import { ChordEditor, closeChordEditor } from "@/app/components/songs/ChordEdito
 import { PersonalLayerSheets } from "@/app/components/songs/PersonalLayer";
 import { openSongSuggestions, closeSongSuggestions, closeSuggestChange, songSuggestionsOpen, type SuggestionsScreen } from "@/lib/services/songSuggestions";
 import type { PageInFrontRef } from "@/app/nav/useBeneath";
-import { REPERTOIRE_LIST, openSongAt } from "@/lib/songEdit";
+import { REPERTOIRE_LIST, openSongAt, type SongTarget } from "@/lib/songEdit";
+import { setSongPageOpener } from "@/lib/practiceOpen";
 import { closeLyrics } from "@/lib/lyrics";
 import { ReceivedChartSheet } from "@/app/components/rehearsal/ReceivedChartSheet";
 
@@ -326,6 +328,10 @@ import { AppLockAskSheet } from "@/app/components/settings/AppLockAskSheet";
 import { useAppLockAsk, useAppLockAskOpen } from "@/app/hooks/useAppLockAsk";
 import { useAudioPrefetch } from "@/app/hooks/useAudioPrefetch";
 import { useRepertoirePrefetch } from '@/app/hooks/useRepertoirePrefetch';
+import { useMySongsOn } from '@/lib/mySongs/flag';
+import { useMySpaceId } from '@/lib/mySongs/kept';
+import { useSongPageV2 } from '@/lib/songPageV2';
+import { startSongPrefs } from '@/lib/songPage/prefs';
 import { useLivePackPrefetch } from "@/app/hooks/useLivePackPrefetch";
 import { nearbyDates } from "@/lib/offline/nearbyReady";
 import { findPack } from "@/lib/livePackStore";
@@ -670,6 +676,8 @@ export default function AuthenticatedApp() {
   const [isCreateEventOpen, setIsCreateEventOpen] = useState(false);
   const [createEventType, setCreateEventType] = useState<CreateEventType>(null);
   const [createEventInitialDate, setCreateEventInitialDate] = useState<string | null>(null);
+  /** A new gig that is only a possible date yet: what was typed goes on as a quote. */
+  const [quoteFromGig, setQuoteFromGig] = useState<Partial<Quote> | null>(null);
   const putGigBackRef = React.useRef<(eventId: string) => Promise<void>>(async () => {});
   const [editingEventData, setEditingEventData] = useState<EventData | null>(null);
   /** The fees the open Edit page (`of`) has saved so far: a later step failed, and its next save starts from them. */
@@ -1468,8 +1476,14 @@ export default function AuthenticatedApp() {
   // Live packs (plan §3.2): tidied on open/resume, downloaded ahead once agreed.
   const myBandIds = useMemo(() => (bandsLoading ? null : (realBands ?? []).map((b) => b.id)), [bandsLoading, realBands]);
   useLivePackPrefetch(events, user?.id, myBandIds);
-  // The repertoire's lyrics and setlists, once a day (same choice).
-  useRepertoirePrefetch(user?.id, myBandIds);
+  // The repertoire's lyrics and setlists, once a day (same choice), and My songs with them.
+  const mySongs = useMySongsOn(realBand?.id);
+  const mySpaceId = useMySpaceId(user?.id, mySongs);
+  const keptPlaces = useMemo(() => myBandIds && (mySpaceId ? [...myBandIds, mySpaceId] : myBandIds), [myBandIds, mySpaceId]);
+  useRepertoirePrefetch(user?.id, keptPlaces);
+  // How they read their songs, the same on every device of theirs (331).
+  const songPagesOn = useSongPageV2(realBand?.id);
+  useEffect(() => (songPagesOn && user?.id ? startSongPrefs(user.id) : undefined), [songPagesOn, user?.id]);
   // Remote kill switches (app_flags, docs/flags.md): read at start, on resume and back online.
   useEffect(() => startAppFlags(), []);
 
@@ -2135,6 +2149,27 @@ export default function AuthenticatedApp() {
     },
     [askBandFor],
   );
+  /** A song on its own page (Repertoire 2.0) from a gig, Home or To practice: the Repertoire comes in front with it, and its Back is where it was opened from. */
+  const openSongPageFrom = (bandId: string | null | undefined, target: SongTarget) =>
+    inItemBand(bandId, 'open it', async () => {
+      // A band just switched to: let it render first, as a notification does.
+      if (bandId && bandId !== realBand?.id) await new Promise((r) => setTimeout(r, 150));
+      // To practice is drawn over the app: closed, and there again on the way back.
+      const reopen = pageInFrontRef.current;
+      const from = nav.now();
+      const goes = nav.goes.current;
+      closeLayersFor('view');
+      nav.openHub('repertoire', undefined, { again: true });
+      const inFront = nav.now().stack.length > from.stack.length;
+      if (inFront && reopen) reopensRef.current.push({ depth: from.stack.length, place: placeKey(topOf(from)), goes, left: true, open: reopen });
+      openSongAt({ ...target, page: true, back: inFront ? () => nav.close('repertoire') : (reopen ?? undefined) });
+    });
+  const openSongPageFromRef = useRef(openSongPageFrom);
+  openSongPageFromRef.current = openSongPageFrom;
+  useEffect(() => {
+    setSongPageOpener((s) => void openSongPageFromRef.current(s.bandId, { id: s.id, title: s.title }));
+    return () => setSongPageOpener(null);
+  }, []);
   const askBandForRef = useRef(askBandFor);
   askBandForRef.current = askBandFor;
   const bandsReadRef = useRef({ again: refreshBands, error: bandsError });
@@ -2502,6 +2537,17 @@ export default function AuthenticatedApp() {
 
   const [showBandMembers, setShowBandMembers] = useLayerFlag(nav, 'members');
   const [showSetlistManager, setShowSetlistManager] = useLayerFlag(nav, 'repertoire');
+  // My songs asked for by name: the Repertoire opens on them, and on the band's again the next time.
+  const [askedMine, setAskedMine] = useState(0);
+  useEffect(() => {
+    if (!showSetlistManager) setAskedMine(0);
+  }, [showSetlistManager]);
+  const openMySongs = () => runGuarded(() => {
+    closeLyrics();
+    closeChordEditor();
+    setAskedMine((n) => n + 1);
+    setShowSetlistManager(true);
+  });
   // Leaving the repertoire takes its suggestions screen with it: on the iPad
   // and the open Duo it would otherwise stay in the trailing pane, over the
   // next screen.
@@ -5938,8 +5984,8 @@ export default function AuthenticatedApp() {
 
       // Persist setlist: one setlist per event. Editing reuses the event's
       // setlist (no orphan copies, one "setlist updated" notification).
-      const setlistSongs = (): { song_id: string; position: number; set_number: number }[] => {
-        let songs: { song_id: string; position: number; set_number: number }[] = [];
+      const setlistSongs = (): NonNullable<QueuedEventExtras['setlist']>['songs'] => {
+        let songs: NonNullable<QueuedEventExtras['setlist']>['songs'] = [];
         if (isRehearsalWizard) {
           const fromSnapshot = (data.setlistSnapshotFinal?.songs || [])
             .map((s: any) => s.songId)
@@ -5956,7 +6002,7 @@ export default function AuthenticatedApp() {
           let pos = 0;
           data.setlist.forEach((set: any, setIdx: number) => {
             for (const song of (set?.songs || [])) {
-              if (song?.songId) songs.push({ song_id: song.songId, position: pos++, set_number: setIdx + 1 });
+              if (song?.songId) songs.push({ song_id: song.songId, position: pos++, set_number: setIdx + 1, ...(song.key && song.uid ? { key: song.key } : {}) });
             }
           });
         }
@@ -6000,7 +6046,7 @@ export default function AuthenticatedApp() {
             // wizard loaded: someone else's newer setlist is never overwritten.
             const previous = await saveExistingGigSetlist(
               existingId,
-              songs.map(({ song_id, set_number }) => ({ song_id, set_number })),
+              songs.map(({ song_id, set_number, key }) => ({ song_id, set_number, ...(key ? { key } : {}) })),
               data._setlistExpected
             );
             setlistChange.current = {
@@ -6921,7 +6967,7 @@ export default function AuthenticatedApp() {
             own content per band, so the new band still animates in. */}
         {isSolo && !isMenuOpen && (activeTab === "Home" || activeTab === "More") && !eventsLoading && !eventsError && !masterEventsList?.length && (
           <div className="pb-8">
-            <SoloStart onAddDate={() => { setEditingPersonalGig(null); setShowPersonalGigModal(true); }} onJoinBand={() => setIsBandSwitcherOpen(true)} onCreateBand={handleRequestCreateBand} />
+            <SoloStart onOpenMySongs={mySongs ? openMySongs : undefined} onAddDate={() => { setEditingPersonalGig(null); setShowPersonalGigModal(true); }} onJoinBand={() => setIsBandSwitcherOpen(true)} onCreateBand={handleRequestCreateBand} />
           </div>
         )}
         <AnimatePresence mode="wait">
@@ -7059,6 +7105,7 @@ export default function AuthenticatedApp() {
           }}
           deputyBandCount={deputyBandCount}
           onOpenMyMoney={isSolo ? undefined : () => openMyMoney()}
+          onOpenMySongs={mySongs ? openMySongs : undefined}
           // Like every other hub page: opened over the hub, so Back returns to it.
           onOpenDeputyGigs={() => runGuarded(() => {
             closeLyrics();
@@ -7199,7 +7246,7 @@ export default function AuthenticatedApp() {
       <React.Suspense fallback={null}>
         <AnimatePresence>
           {showBandMembers && <BandMembersView key="band-members" onClose={() => setShowBandMembers(false)} onCreateBand={handleRequestCreateBand} onOpenEvent={(eventId) => void navigateToEvent(eventId)} />}
-          {showSetlistManager && <SetlistManagerView key="setlist-manager" onClose={() => setShowSetlistManager(false)} onCreateBand={handleRequestCreateBand} />}
+          {showSetlistManager && <RepertoirePlaces key="setlist-manager" askedMine={askedMine}><SetlistManagerView onClose={() => setShowSetlistManager(false)} onCreateBand={handleRequestCreateBand} /></RepertoirePlaces>}
           {showSettings && (
             <SettingsView
               key="settings"
@@ -7448,6 +7495,7 @@ export default function AuthenticatedApp() {
                 bandMembers={memoizedBandMembers}
                 editingEvent={editingEventData}
                 onOpenPollBuilder={handleOpenPollBuilder}
+                onPossibleDate={isAdmin && !isSolo ? (start) => { setQuoteFromGig(start); setActiveEventDraft(null); setCreateEventType('quote'); } : undefined}
                 onOpenProposeRehearsal={() => {
                   setIsCreateEventOpen(false);
                   if (isSolo || !realBands || realBands.length === 0) {
@@ -7565,6 +7613,8 @@ export default function AuthenticatedApp() {
             {...newQuoteEditorProps({
               date: createEventInitialDate,
               tasks: createEventInitialTasks,
+              start: quoteFromGig,
+              setStart: setQuoteFromGig,
               setOpen: setIsCreateEventOpen,
               setDate: setCreateEventInitialDate,
               setTasks: setCreateEventInitialTasks,
@@ -7846,6 +7896,8 @@ export default function AuthenticatedApp() {
             onOpenSong={
               !selectedEvent.band_id || realBands.some((b) => b.id === selectedEvent.band_id)
                 ? (target) =>
+                    // The song itself, in the gig's setlist (Repertoire 2.0): its Back is this gig.
+                    target.page ? openSongPageFrom(selectedEvent.band_id, { setlistId: selectedEvent.setlistId, ...target }) :
                     inItemBand(selectedEvent.band_id, "open it", async () => {
                       // A band just switched to: let it render first, as a notification does.
                       if (selectedEvent.band_id && selectedEvent.band_id !== realBand?.id) await new Promise((r) => setTimeout(r, 150));

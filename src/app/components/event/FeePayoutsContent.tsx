@@ -317,14 +317,15 @@ export const FeePayoutsContent: React.FC<{
                         variant="primary"
                         size="sm"
                         fullWidth={false}
-                        aria-label={t('Pay {name}', { name: m.name })}
+                        // No money moves in the app: the same words as "Mark all as sent".
+                        aria-label={`${t('Mark as sent')}: ${m.name}`}
                         disabled={!!settingPaid || lockedNow || old}
                         onClick={() => {
                           haptic.tap();
                           onSetPaid!(m.userId!, true);
                         }}
                       >
-                        {t('Pay')}
+                        {t('Mark as sent')}
                       </PillButton>
                     )}
                     {/* D-6: a marked payout has no one-tap undo (it would wipe the musician's "Received"): its line opens Payout details. */}

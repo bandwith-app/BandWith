@@ -99,7 +99,7 @@ describe('EventRSVPSheet: a residency invite as it is now', () => {
     const onAccept = open();
     await vi.waitFor(() => expect(screen.getByTestId('rsvp-fee').textContent).toBe('€300'));
     setDb({ fees: [150, 150, 150] });
-    fireEvent.click(screen.getByRole('radio', { name: 'GOING' }));
+    fireEvent.click(screen.getByRole('radio', { name: "I'm in" }));
     fireEvent.click(screen.getByRole('button', { name: 'Send RSVP' }));
     await screen.findByText('Your pay changed. Check it and answer again.');
     expect(onAccept).not.toHaveBeenCalled();
@@ -112,7 +112,7 @@ describe('EventRSVPSheet: a residency invite as it is now', () => {
   it('103: the answer carries the day of every night it showed', async () => {
     const onAccept = open();
     await vi.waitFor(() => expect(screen.getByTestId('rsvp-fee').textContent).toBe('€300'));
-    fireEvent.click(screen.getByRole('radio', { name: 'GOING' }));
+    fireEvent.click(screen.getByRole('radio', { name: "I'm in" }));
     fireEvent.click(screen.getByRole('button', { name: 'Send RSVP' }));
     await vi.waitFor(() => expect(onAccept).toHaveBeenCalled());
     expect((onAccept.mock.calls[0] as unknown[])[1]).toMatchObject({ nightsSeen: { r1: DAYS[0], r2: DAYS[1], r3: DAYS[2] } });
@@ -122,21 +122,21 @@ describe('EventRSVPSheet: a residency invite as it is now', () => {
     setDb({ status: ['declined', 'declined', 'declined'] });
     open();
     expect((await screen.findByTestId('rsvp-declined-note')).textContent).toBe('You said you can’t make these nights, so Going isn’t available here. Ask an admin to add you back.');
-    expect((screen.getByRole('radio', { name: 'GOING' }) as HTMLButtonElement).disabled).toBe(true);
-    expect((screen.getByRole('radio', { name: "CAN'T MAKE IT" }) as HTMLButtonElement).disabled).toBe(false);
+    expect((screen.getByRole('radio', { name: "I'm in" }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole('radio', { name: "I can't" }) as HTMLButtonElement).disabled).toBe(false);
   });
 
   it('sim gate 12-18 #4: opened from Going with every night declined: Going is not left chosen', async () => {
     setDb({ status: ['declined', 'declined', 'declined'] });
     render(<EventRSVPSheet notification={residency} calendarEvents={[night(1), night(2), night(3)]} onAccept={vi.fn(async () => {})} onDecline={vi.fn(async () => {})} onClose={() => {}} currentUserId="u1" initialStatus="confirmed" />);
     await screen.findByTestId('rsvp-declined-note');
-    expect(screen.getByRole('radio', { name: 'GOING' }).getAttribute('aria-checked')).toBe('false');
+    expect(screen.getByRole('radio', { name: "I'm in" }).getAttribute('aria-checked')).toBe('false');
   });
 
   it('sim gate 12-18 #4: opened from Going: Going is chosen', async () => {
     render(<EventRSVPSheet notification={residency} calendarEvents={[night(1), night(2), night(3)]} onAccept={vi.fn(async () => {})} onDecline={vi.fn(async () => {})} onClose={() => {}} currentUserId="u1" initialStatus="confirmed" />);
     await vi.waitFor(() => expect(screen.getByTestId('rsvp-fee')).toBeTruthy());
-    expect(screen.getByRole('radio', { name: 'GOING' }).getAttribute('aria-checked')).toBe('true');
+    expect(screen.getByRole('radio', { name: "I'm in" }).getAttribute('aria-checked')).toBe('true');
   });
 
   it('#5: some nights declined: Going is for the others, and the sheet says so', async () => {
@@ -149,7 +149,7 @@ describe('EventRSVPSheet: a residency invite as it is now', () => {
     expect(marks[0].textContent).toBe("Can't make it");
     expect(marks[0].className).toContain('whitespace-nowrap');
     expect(marks[0].parentElement!.textContent).toBe(`${formatDayShort(DAYS[1])}Can't make it`);
-    expect((screen.getByRole('radio', { name: 'GOING' }) as HTMLButtonElement).disabled).toBe(false);
+    expect((screen.getByRole('radio', { name: "I'm in" }) as HTMLButtonElement).disabled).toBe(false);
   });
 });
 
@@ -175,7 +175,7 @@ describe('EventRSVPSheet: a one-night residency invite (Codex 12-18 F2)', () => 
     const onAccept = openOne();
     await vi.waitFor(() => expect(screen.getByTestId('rsvp-fee').textContent).toBe('€300'));
     oneNight({ fee: 150 });
-    fireEvent.click(screen.getByRole('radio', { name: 'GOING' }));
+    fireEvent.click(screen.getByRole('radio', { name: "I'm in" }));
     fireEvent.click(screen.getByRole('button', { name: 'Send RSVP' }));
     await screen.findByText('Your pay changed. Check it and answer again.');
     expect(onAccept).not.toHaveBeenCalled();
@@ -185,7 +185,7 @@ describe('EventRSVPSheet: a one-night residency invite (Codex 12-18 F2)', () => 
     oneNight({ status: 'declined' });
     openOne();
     await screen.findByTestId('rsvp-declined-note');
-    expect((screen.getByRole('radio', { name: 'GOING' }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole('radio', { name: "I'm in" }) as HTMLButtonElement).disabled).toBe(true);
     expect(screen.queryByTestId('rsvp-nights-scope')).toBeNull();
   });
 });

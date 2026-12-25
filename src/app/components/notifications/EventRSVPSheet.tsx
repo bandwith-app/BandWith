@@ -45,15 +45,15 @@ export type RsvpStatus = 'confirmed' | 'maybe' | 'declined';
 export interface EventRSVPSheetProps {
   notification: Notification;
   /**
-   * GOING. The optional note is also saved by the sheet itself (event_members.notes).
+   * I'm in. The optional note is also saved by the sheet itself (event_members.notes).
    * `shown`: the day and time the sheet showed, the ones the answer is for (H12).
    */
   /** `keep`: the note found no signal, so the answer waits on this phone with it and both go together. */
   onAccept: (note?: string, shown?: InviteWhen, keep?: boolean) => Promise<void>;
-  /** CAN'T MAKE IT. */
+  /** I can't. */
   onDecline: (note?: string, shown?: InviteWhen, keep?: boolean) => Promise<void>;
   /**
-   * Optional single handler for both answers (GOING / CAN'T MAKE IT). When
+   * Optional single handler for both answers (I'm in / I can't). When
    * given it is used instead of onAccept / onDecline. Maybe is no longer offered.
    */
   onRespond?: (status: RsvpStatus, note?: string, shown?: InviteWhen) => Promise<void>;
@@ -109,10 +109,6 @@ export const EventRSVPSheet: React.FC<EventRSVPSheetProps> = ({
   const [error, setError] = useState<string | null>(null);
   const { containerRef, maskStyle } = usePeekingScroll<HTMLDivElement>();
 
-  const CHOICES: { value: RsvpStatus; label: string }[] = [
-    { value: 'confirmed', label: t('GOING') },
-    { value: 'declined', label: t("CAN'T MAKE IT") },
-  ];
   const KIND_LABEL = { 'personal gig': t('personal gig'), rehearsal: t('rehearsal'), gig: t('gig') };
 
   const data = notification.data || {};
@@ -307,6 +303,11 @@ export const EventRSVPSheet: React.FC<EventRSVPSheetProps> = ({
 
   const isRehearsal = eventType === 'rehearsal';
   const isQuote = eventType === 'quote';
+  // The same two answers as everywhere: a booked date, or a possible one.
+  const CHOICES: { value: RsvpStatus; label: string }[] = [
+    { value: 'confirmed', label: isQuote ? t("I'm free") : t("I'm in") },
+    { value: 'declined', label: t("I can't") },
+  ];
   const label = isRehearsal ? t('Rehearsal') : isQuote ? t('Quote') : t('Gig');
 
   const dayLabel = formatDayShort(eventDate);

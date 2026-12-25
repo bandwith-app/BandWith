@@ -130,7 +130,11 @@ export interface ChordPlacer {
   /** A word or a line end is picked. */
   picking: boolean;
   /** Where: its data-line and data-word (null when none, or while copying chords). */
-  picked: { line: number; word: number } | null;
+  picked: { line: number; word: number; chord?: number } | null;
+  /** Pick a word (-1: the line's end), and which of its chords, from a page that draws its own lines. */
+  pick: (line: number, word: number, chord?: number) => void;
+  /** A chord dropped on another word there. */
+  move: (from: { line: number; word: number }, chord: number, to: { line: number; word: number }) => void;
   /** Unpick (Back closes the picker first). */
   unpick: () => void;
   /** Forget the undo steps and the pick (the text was replaced from outside). */
@@ -148,6 +152,11 @@ export function useChordPlacer({
   chart,
   empty,
   hint = true,
+  voices: withVoices = true,
+  signOf,
+  onSection,
+  sectionPicked,
+  side,
 }: {
   text: string;
   onChange: (next: string) => void;
@@ -157,6 +166,15 @@ export function useChordPlacer({
   empty?: React.ReactNode;
   /** The one-line "Tap a word…" hint above the lines. */
   hint?: boolean;
+  /** Voice parts have a tab of their own: nothing about them here. */
+  voices?: boolean;
+  /** The band's sign on a word, or on a heading (word -1), drawn over it. */
+  signOf?: (line: number, word: number) => React.ReactNode;
+  /** A section's name was tapped (its heading line). */
+  onSection?: (line: number) => void;
+  sectionPicked?: number | null;
+  /** Next to "Chord on …": what else this word can take. */
+  side?: React.ReactNode;
 }): ChordPlacer {
   const t = useT();
   const [history, setHistory] = React.useState<string[]>([]);
@@ -166,7 +184,7 @@ export function useChordPlacer({
   // Voice parts: the whole line of the selected word, or "just these words" (tap more words of that line).
   const [wordsMode, setWordsMode] = React.useState(false);
   // Voice parts off with the kill switch (docs/flags.md): no Voice row, no hint, words drawn plain (the markers stay in the text).
-  const voicesOn = useFlag('voice_parts');
+  const voicesOn = useFlag('voice_parts') && withVoices;
   const [rangeEnd, setRangeEnd] = React.useState<number | null>(null);
   const [drag, setDrag] = React.useState<{ from: Pos; idx: number; chord: string; x: number; y: number; moved: boolean } | null>(null);
   // Which chord of the selected word an edit changes (a word can hold several: "[C][D]Hello").
@@ -197,18 +215,17 @@ export function useChordPlacer({
 
   const edit = (next: string) => {
     if (next === textRef.current) return;
-    setHistory((h) => [...h.slice(-49), textRef.current]);
+    const was = textRef.current;
+    setHistory((h) => [...h.slice(-49), was]);
     textRef.current = next;
     onChange(next);
   };
   const undo = () => {
-    setHistory((h) => {
-      if (!h.length) return h;
-      const prev = h[h.length - 1];
-      textRef.current = prev;
-      onChange(prev);
-      return h.slice(0, -1);
-    });
+    if (!history.length) return;
+    const prev = history[history.length - 1];
+    textRef.current = prev;
+    setHistory(history.slice(0, -1));
+    onChange(prev);
   };
   const reset = React.useCallback(() => {
     setHistory([]);
@@ -401,6 +418,7 @@ export function useChordPlacer({
                 drag?.moved && 'outline-dashed outline-1 outline-foreground/20',
               )}
             >
+              {signOf?.(li, wi)}
               {chords.length ? (
                 <span className="inline-flex gap-0.5">
                   {chords.map((chord, k) => (
@@ -471,7 +489,22 @@ export function useChordPlacer({
       <section key={si} className="flex flex-col gap-2">
         {(s.name || sources.length > 0 || chartSection) && (
           <div className="flex flex-wrap items-center gap-2 pt-2">
-            <h3 className="bw-label-md uppercase text-muted-foreground basis-full">{s.name ? sectionLabel(s.name, t) : t('Untitled section')}</h3>
+            {onSection && s.name && s.heading >= 0 ? (
+              <h3 className="basis-full flex">
+                <button
+                  type="button"
+                  data-heading={s.heading}
+                  aria-pressed={sectionPicked === s.heading}
+                  onClick={() => onSection(s.heading)}
+                  className={cn('min-h-9 -mx-2 px-2 rounded-lg inline-flex items-center gap-2 bw-label-md uppercase', sectionPicked === s.heading ? 'bg-surface-inverse text-surface-inverse-foreground' : 'text-muted-foreground')}
+                >
+                  {sectionLabel(s.name, t)}
+                  {signOf?.(s.heading, -1)}
+                </button>
+              </h3>
+            ) : (
+              <h3 className="bw-label-md uppercase text-muted-foreground basis-full">{s.name ? sectionLabel(s.name, t) : t('Untitled section')}</h3>
+            )}
             {sources.length > 0 && (
               <PillButton size="sm" variant="outline" fullWidth={false} icon={<Copy className="w-4 h-4" />} onClick={() => setCopyTo(copyTo === si ? null : si)} aria-expanded={copyTo === si}>
                 {t('Copy chords from…')}
@@ -606,9 +639,18 @@ export function useChordPlacer({
                       </div>
                     </div>
                   )}
-                  <p className="bw-label-sm text-muted-foreground">
-                    {selWord ? t('Chord on “{word}”', { word: selWord.text }) : selModel?.row ? t('Line of chords') : t('Chords at the end of the line')}
-                  </p>
+                  {side ? (
+                    <div className="flex items-center gap-2">
+                      <p className="flex-1 min-w-0 truncate bw-label-sm text-muted-foreground">
+                        {selWord ? t('Chord on “{word}”', { word: selWord.text }) : selModel?.row ? t('Line of chords') : t('Chords at the end of the line')}
+                      </p>
+                      {selected.word >= 0 && side}
+                    </div>
+                  ) : (
+                    <p className="bw-label-sm text-muted-foreground">
+                      {selWord ? t('Chord on “{word}”', { word: selWord.text }) : selModel?.row ? t('Line of chords') : t('Chords at the end of the line')}
+                    </p>
+                  )}
                   {selWord && selWord.chords.length > 1 && (
                     // Several chords on this word: which one the next tap changes.
                     <div className="flex flex-wrap gap-2" role="group" aria-label={t('Chords on “{word}”', { word: selWord.text })}>
@@ -694,7 +736,14 @@ export function useChordPlacer({
     undo,
     canUndo: history.length > 0,
     picking: !!selected || copyTo !== null,
-    picked: selected,
+    picked: selected && { ...selected, chord: selIdx },
+    pick: (line, word, chord = 0) => {
+      setCopyTo(null);
+      setRangeEnd(null);
+      setSelIdx(chord);
+      setSelected({ line, word });
+    },
+    move: moveChord,
     unpick: () => {
       if (copyTo !== null) setCopyTo(null);
       else setSelected(null);

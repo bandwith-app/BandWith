@@ -5,7 +5,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { FormError, PillButton, Selector, Tag } from '@/app/components/bw';
 import { BwSheet, Card, ListRow, ScreenHeader } from '@/app/components/bw/Screen';
 import { LoadFailed } from '@/app/components/bw/LoadFailed';
-import { AlertTriangle, BookOpen, Check, ChevronRight, Edit3, FileText, Flag, Loader2, Mic, Music2, Play, RotateCcw, StickyNote, X } from '@/app/components/icons';
+import { AlertTriangle, BookOpen, Check, ChevronRight, Copy, Edit3, FileText, Flag, Loader2, Mic, Music2, Play, RotateCcw, StickyNote, X } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
 import { SongInfoSheet } from '@/app/components/songs/SongSectionSheets';
 import { SongDetailsChange } from '@/app/components/songs/SongDetailsChange';
@@ -26,11 +26,9 @@ import { playTrack } from '@/lib/audioPlayer';
 import { openSongResource } from '@/lib/services/songFiles';
 import type { Song } from '@/lib/services/songs';
 import {
-  diffHunks,
   diffLines,
   notesWithNote,
   songChangedSince,
-  type DiffLine,
   type SongSuggestion,
   type SuggestionKind,
   type SuggestionStatus,
@@ -52,15 +50,18 @@ import { hasVoiceMarkers, keepVoiceParts, stripVoiceMarkers } from '@/lib/voiceP
 import { useVoiceSafeText } from './VoiceSafeText';
 import { useToastClear } from '@/app/hooks/useToastClear';
 import { useMusicPage } from '@/lib/musicPlace';
+import { DiffView } from './DiffView';
+import { VersionReview } from './VersionReview';
 import { MiniPlayerEndSpacer } from '@/app/components/ui/MiniPlayerEndSpacer';
 
-type SongRow = Pick<Song, 'id' | 'band_id' | 'title' | 'artist' | 'key' | 'bpm' | 'duration_seconds' | 'status' | 'lyrics' | 'notes' | 'audio_url' | 'chart_url' | 'youtube_url' | 'genre' | 'chord_chart' | 'created_at' | 'updated_at' | 'priority'>;
+type SongRow = Pick<Song, 'id' | 'band_id' | 'title' | 'artist' | 'key' | 'bpm' | 'duration_seconds' | 'status' | 'lyrics' | 'notes' | 'audio_url' | 'chart_url' | 'youtube_url' | 'genre' | 'chord_chart' | 'time_signature' | 'created_at' | 'updated_at' | 'priority'>;
 
 const KIND_ICON: Record<SuggestionKind, React.ReactNode> = {
   new_song: <Music2 />,
   lyrics: <BookOpen />,
   chords: <Music2 />,
   note: <StickyNote />,
+  version: <Copy />,
 };
 
 /**
@@ -74,8 +75,12 @@ const KIND_ICON: Record<SuggestionKind, React.ReactNode> = {
 export const SongSuggestionsView: React.FC<{ /** The gig or chat on screen (its key): one opened after this page is in front of it. */ frontKey?: number | null; /** What this page shows while it is what the user sees, else false. */ pageInFrontRef?: React.MutableRefObject<false | SuggestionsScreen> }> = ({ frontKey, pageInFrontRef }) => {
   const t = useT();
   const screen = useSongSuggestionsScreen();
-  const { selectedBand, isAdmin } = useBand();
+  const ctx = useBand();
   const { user } = useAuth();
+  // The Repertoire can show another of my bands than the open one: its suggestions, with my role there.
+  const other = screen?.bandId && screen.bandId !== ctx.selectedBand?.id ? ctx.bands.find((b) => b.id === screen.bandId) : undefined;
+  const selectedBand = other ?? ctx.selectedBand;
+  const isAdmin = other ? other.user_role === 'admin' : ctx.isAdmin;
   const bandId = selectedBand?.id;
   const open = !!screen && !!bandId;
   const shownNow = !useBeneath(open ? screen : null, frontKey) && open;
@@ -91,7 +96,7 @@ export const SongSuggestionsView: React.FC<{ /** The gig or chat on screen (its 
   const [listFailed, setListFailed] = React.useState(false);
   const [selectedId, setSelectedId] = React.useState<string | null>(null);
   // Its recording belongs to the suggestion it was heard from.
-  useMusicPage(shownNow && selectedId ? `suggestion:${selectedId}` : null, { again: () => openSongSuggestions({ suggestionId: selectedId ?? undefined }) });
+  useMusicPage(shownNow && selectedId ? `suggestion:${selectedId}` : null, { again: () => openSongSuggestions({ suggestionId: selectedId ?? undefined, bandId }) });
 
   // Each tab asks the server for its own status, a page at a time (keyset:
   // older than the last one shown, so no row cap hides the oldest): an old
@@ -137,7 +142,7 @@ export const SongSuggestionsView: React.FC<{ /** The gig or chat on screen (its 
       chunks.map((chunk) =>
         supabase
           .from('songs')
-          .select('id, band_id, title, artist, key, bpm, duration_seconds, status, lyrics, notes, audio_url, chart_url, youtube_url, genre, chord_chart, created_at, updated_at, priority')
+          .select('id, band_id, title, artist, key, bpm, duration_seconds, status, lyrics, notes, audio_url, chart_url, youtube_url, genre, chord_chart, time_signature, created_at, updated_at, priority')
           .in('id', chunk),
       ),
     );
@@ -366,7 +371,18 @@ export const SongSuggestionsView: React.FC<{ /** The gig or chat on screen (its 
           role="dialog"
           aria-label={t('Suggestions')}
         >
-          {selected ? (
+          {selected?.kind === 'version' && isAdmin && selected.status === 'pending' && selected.song_id && songs[selected.song_id] ? (
+            <VersionReview
+              key={selected.id}
+              s={selected}
+              song={songs[selected.song_id]}
+              onBack={back}
+              onDone={() => {
+                setSelectedId(null);
+                void load();
+              }}
+            />
+          ) : selected ? (
             <SuggestionDetail
               key={selected.id}
               s={selected}
@@ -468,7 +484,7 @@ const olderThan = (a: Pick<SongSuggestion, 'created_at' | 'id'>, b: Pick<SongSug
   a.created_at < b.created_at || (a.created_at === b.created_at && a.id < b.id);
 
 const kindLabel = ({ kind: k, message }: Pick<SongSuggestion, 'kind' | 'message'>, t: (s: string) => string) =>
-  k === 'note' && parseDetailsMessage(message) ? t('Key, tempo or length') : k === 'new_song' ? t('New song') : k === 'lyrics' ? t('Lyrics correction') : k === 'chords' ? t('Chords correction') : t('Note for the band');
+  k === 'note' && parseDetailsMessage(message) ? t('Key, tempo or length') : k === 'new_song' ? t('New song') : k === 'lyrics' ? t('Lyrics correction') : k === 'chords' ? t('Chords correction') : k === 'version' ? t('Their own version') : t('Note for the band');
 
 const shortDate = (iso?: string | null) => {
   if (!iso) return '';
@@ -987,39 +1003,6 @@ const SongChangedSheet: React.FC<{ now: string; mine: string; edited: boolean; c
         {chart && <p className="bw-body-sm text-muted-foreground">{t('Also replaces the song’s chord chart.')}</p>}
       </div>
     </BwSheet>
-  );
-};
-
-const DiffView: React.FC<{ diff: DiffLine[] }> = ({ diff }) => {
-  const t = useT();
-  const hunks = diffHunks(diff, 2);
-  if (!diff.some((d) => d.op !== 'same')) {
-    return <p className="bw-body-sm text-muted-foreground">{t('No differences from the current version.')}</p>;
-  }
-  return (
-    <div className="rounded-[24px] bg-card text-card-foreground p-3 font-mono text-[14px] leading-6 overflow-x-auto" aria-label={t('Changes')}>
-      {hunks.map((h, i) =>
-        h === null ? (
-          <div key={`gap-${i}`} className="px-2 text-muted-foreground select-none" aria-hidden>
-            ⋯
-          </div>
-        ) : (
-          <div
-            key={i}
-            className={cn(
-              'flex gap-2 px-2 rounded-lg whitespace-pre-wrap [overflow-wrap:anywhere]',
-              h.op === 'add' && 'bg-accent/25',
-              h.op === 'del' && 'text-muted-foreground line-through decoration-1',
-            )}
-          >
-            <span className="w-3 shrink-0 select-none" aria-label={h.op === 'add' ? t('Added') : h.op === 'del' ? t('Removed') : undefined}>
-              {h.op === 'add' ? '+' : h.op === 'del' ? '−' : ' '}
-            </span>
-            <span className="min-w-0">{h.text || ' '}</span>
-          </div>
-        ),
-      )}
-    </div>
   );
 };
 

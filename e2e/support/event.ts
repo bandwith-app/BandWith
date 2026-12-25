@@ -24,6 +24,35 @@ export function sectionAction(app: App, action: string, section: string): Locato
 /** The EDIT next to a section title of the overview. */
 export const sectionEdit = (app: App, section: string) => sectionAction(app, 'EDIT', section);
 
+/** 2.0: the songs of a rehearsal are titled by its day ("SONGS FOR TOMORROW"): their EDIT, whatever the day. */
+export const songsEdit = (app: App) => {
+  const stem = escapeRe(app.t('SONGS'));
+  const titles = ['SONGS FOR TONIGHT', 'SONGS FOR TODAY', 'SONGS FOR TOMORROW'].map((k) => escapeRe(app.t(k)));
+  const dated = ['SONGS FOR {day}', 'SONGS FOR {date}'].map((k) => escapeRe(app.t(k)).replace(/\\\{\w+\\\}/, '.+'));
+  return eventDetail(app).getByRole('button', { name: new RegExp(`^${escapeRe(app.t('EDIT'))}: (${[...titles, ...dated, stem].join('|')})`) });
+};
+
+/**
+ * 2.0: on phones, and on the day of the gig, what is still open is behind one press: the page's own
+ * button ("See what's open") or, when that button is something else, the row that says how many.
+ * Tablets have the list on the page.
+ */
+export async function openReadiness(app: App): Promise<Locator> {
+  const list = eventDetail(app).getByRole('region', { name: app.t('Show readiness') });
+  const row = eventDetail(app).getByTestId('readiness-folded');
+  const button = eventDetail(app).getByRole('button', { name: app.t('See what’s open'), exact: true });
+  await expect(list.or(button).first()).toBeAttached();
+  if (await row.count()) {
+    if ((await row.getAttribute('aria-expanded')) !== 'true') await row.click();
+    await expect(row).toHaveAttribute('aria-expanded', 'true');
+  } else if (await button.count()) {
+    await button.click();
+    await expect(row).toHaveAttribute('aria-expanded', 'true');
+  }
+  await app.settle();
+  return list;
+}
+
 /** The to-dos of a gig or rehearsal, on its page: the block with the field that adds one. */
 export const todosOf = (app: App): Locator => eventDetail(app).locator('[data-todos]').filter({ visible: true }).first();
 /** One of them, by its words: the row is a checkbox. */

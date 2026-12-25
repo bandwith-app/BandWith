@@ -1,0 +1,417 @@
+import React from 'react';
+import { ChevronDown, FileMusic, Link as LinkIcon, Mic, Minus, Music2, Plus, StickyNote, Youtube } from '@/app/components/icons';
+import { PillButton, PillField, Selector } from '@/app/components/bw';
+import { ActionError } from '@/app/components/bw/SaveStatus';
+import { TempoKeyTools } from '@/app/components/rehearsal/TempoKeyTools';
+import { useOnlyMine } from '@/lib/songBand';
+import { useT } from '@/lib/i18n';
+import { openLinkInApp } from '@/lib/openLink';
+import { safeHttpsUrl } from '@/lib/services/songFiles';
+import type { Song } from '@/lib/services/songs';
+import { songChords } from '@/lib/songFormat';
+import { genresOf, parseGenres } from '@/lib/songGenres';
+import type { FileSlot } from '@/lib/songDraft';
+import type { ImportedSong } from '@/lib/songImport';
+import { semitoneLabel } from '@/lib/transpose';
+import { BpmField } from '../BpmField';
+import { DurationField } from '../DurationField';
+import { KeyField } from '../KeyField';
+import { fileNameOf, type SongEdit } from '../useSongEdit';
+import { EditorTempo } from './EditorTempo';
+import { FindChords, FindPaste } from './FindPaste';
+import { Group, HasRow, OpenRow } from './parts';
+
+/** What a new song's Details have more than a song's: Add song (SongAddPage). */
+export interface NewSongParts {
+  /** The band has it already. */
+  twin: { title: string; artist?: string | null; open?: () => void } | null;
+  onTyped: (field: 'title' | 'artist') => void;
+  afterTitle?: React.ReactNode;
+  afterArtist?: React.ReactNode;
+  /** Several songs at once, from iReal Pro. */
+  onMany?: () => void;
+  autoFocus?: boolean;
+}
+
+export interface EditorDetailsProps {
+  edit: SongEdit;
+  /** A big screen: everything in view, in two columns. */
+  wide: boolean;
+  /** iPhone Duo standing half folded: the song on the Display, the rest on the Deck. */
+  laptop?: boolean;
+  /** The phone's More tools, open. */
+  more: boolean;
+  onMore: () => void;
+  tempoOpen: boolean;
+  onTempoOpen: (open: boolean) => void;
+  /** Save was asked for without a title. */
+  asksTitle: boolean;
+  onImport: (what: 'all' | 'chords') => void;
+  /** To the words, or to the chart. */
+  onOpen: (tab: 'words' | 'chart') => void;
+  onPaste: (song: ImportedSong) => void;
+  onAnalyze?: () => void;
+  onSaved: (song: Song) => void;
+  liveV2: boolean;
+  isNew?: NewSongParts;
+}
+
+const hasFile = (s: FileSlot) => !!s.file || !!s.ref;
+const ROUND = 'w-11 h-11 flex items-center justify-center rounded-full border shrink-0 border-border text-foreground active:scale-[var(--press-scale,0.97)] transition-transform';
+
+/** The song's facts, its files, how it is counted. Short on a phone, whole on a big screen. */
+export const EditorDetails: React.FC<EditorDetailsProps> = ({ edit, wide, laptop, more, onMore, tempoOpen, onTempoOpen, asksTitle, onImport, onOpen, onPaste, onAnalyze, onSaved, liveV2, isNew }) => {
+  const t = useT();
+  const { draft, set, loaded } = edit;
+  const [titleSeen, setTitleSeen] = React.useState(false);
+  const [ways, setWays] = React.useState<{ youtube?: boolean; spotify?: boolean; recordingLink?: boolean; scoreLink?: boolean }>({});
+  const [newGenre, setNewGenre] = React.useState<string | null>(null);
+  const mine = useOnlyMine();
+  const noteName = mine ? t('Song note') : t('Band note');
+  const root = React.useRef<HTMLDivElement>(null);
+  const hasWords = !!draft.lyrics.trim();
+  const hasChords = !!draft.chart || songChords(draft.lyrics).length > 0;
+
+  const openWay = (way: keyof typeof ways) => {
+    setWays((w) => ({ ...w, [way]: true }));
+    window.setTimeout(() => root.current?.querySelector<HTMLInputElement>(`[data-way="${way}"] input`)?.focus(), 30);
+  };
+  const youtube = !!draft.youtubeUrl || !!ways.youtube;
+  const spotify = !!draft.spotify || !!ways.spotify;
+  const recordingLink = !!draft.audio.link || !!ways.recordingLink;
+  const scoreLink = !!draft.score.link || !!ways.scoreLink;
+
+  const basics = (
+    <div className="flex flex-col gap-5">
+      <PillField
+        label={t('Title')}
+        value={draft.title}
+        onChange={(e) => {
+          setTitleSeen(true);
+          set('title', e.target.value);
+          isNew?.onTyped('title');
+        }}
+        error={!draft.title.trim() && (titleSeen || asksTitle) ? t('A song needs a title.') : undefined}
+        autoComplete="off"
+        enterKeyHint="next"
+        data-editor-title
+        autoFocus={isNew?.autoFocus}
+      />
+      {isNew?.afterTitle}
+      {isNew?.twin && (
+        <div role="status" data-twin className="flex items-center gap-3 pl-4 pr-2 py-2 -mt-2 rounded-[20px] bg-card text-card-foreground">
+          <span className="flex-1 min-w-0 bw-body-md">
+            {isNew.twin.artist
+              ? mine
+                ? t('You already have {title}, by {artist}.', { title: isNew.twin.title, artist: isNew.twin.artist })
+                : t('The band already has {title}, by {artist}.', { title: isNew.twin.title, artist: isNew.twin.artist })
+              : mine
+                ? t('You already have {title}.', { title: isNew.twin.title })
+                : t('The band already has {title}.', { title: isNew.twin.title })}
+          </span>
+          {isNew.twin.open && (
+            <PillButton size="sm" variant="outline" fullWidth={false} onClick={isNew.twin.open}>
+              {t('Open it')}
+            </PillButton>
+          )}
+        </div>
+      )}
+      <PillField
+        label={t('Artist')}
+        value={draft.artist}
+        onChange={(e) => {
+          set('artist', e.target.value);
+          isNew?.onTyped('artist');
+        }}
+        autoComplete="off"
+      />
+      {isNew?.afterArtist}
+      {/* The three numbers of a song on one line; Tap and ÷2 ×2 sit under the BPM. */}
+      <div data-numbers className="grid grid-cols-3 gap-x-2 gap-y-2 items-start">
+        <KeyField label={t('Key')} value={draft.key} onChange={(v) => set('key', v)} />
+        <BpmField className="contents [&>*:last-child]:order-last [&>*:last-child]:col-start-2 [&>*:last-child]:col-span-2" value={draft.bpm} onChange={(v) => set('bpm', v)} />
+        <DurationField label={t('Length')} seconds={draft.durationSeconds || undefined} onChange={(v) => set('durationSeconds', v ?? 0)} />
+      </div>
+      {draft.audio.file && !loaded.bpm && (
+        <TempoKeyTools tapless bpm={draft.bpm} onBpm={(v) => set('bpm', v.slice(0, 3))} audioFile={draft.audio.file} canTranspose={false} moved={0} onTranspose={() => {}} />
+      )}
+      {isNew && <p className="bw-body-sm text-muted-foreground">{t('Only the title is needed.')}</p>}
+    </div>
+  );
+
+  const words = (
+    <Group title={t('Lyrics')} id="lyrics">
+      <FindPaste title={draft.title} artist={draft.artist} has={hasWords} onPaste={onPaste} timesFor={edit.timesFor} onOpen={() => onOpen('words')} />
+    </Group>
+  );
+  const chords = (
+    <Group title={t('Chords')}>
+      <FindChords title={draft.title} artist={draft.artist} has={hasChords} onImport={() => onImport('chords')} onOpen={() => onOpen(songChords(draft.lyrics).length ? 'words' : 'chart')}>
+        {onAnalyze && (
+          <PillButton size="md" variant="outline" fullWidth={false} icon={<Mic className="w-4 h-4" />} onClick={onAnalyze} data-analyze-audio>
+            {t('Analyze audio')}
+          </PillButton>
+        )}
+      </FindChords>
+    </Group>
+  );
+
+  const slotRow = (slot: 'audio' | 'score') => {
+    const v = draft[slot];
+    const audio = slot === 'audio';
+    if (!hasFile(v)) return null;
+    return (
+      <HasRow
+        testId={audio ? 'slot-recording' : 'slot-score'}
+        icon={audio ? <Mic /> : <FileMusic />}
+        name={v.file ? v.file.name : fileNameOf(v.ref ?? '')}
+        use={
+          v.file
+            ? t('{size} MB · uploads when you save', { size: (v.file.size / 1024 / 1024).toFixed(1) })
+            : audio
+              ? t('Play uses this one · tap to replace')
+              : mine
+                ? t('Tap to replace')
+                : t('For the whole band · tap to replace')
+        }
+        onOpen={() => edit.pick(slot)}
+        openLabel={audio ? t('Replace the recording') : t('Replace the score')}
+        onRemove={() => set(slot, { ...v, file: null, ref: null })}
+        removeLabel={audio ? t('Remove the recording') : t('Remove the score')}
+      />
+    );
+  };
+  const replacing = (v: FileSlot) =>
+    (v.file && (v.link.trim() || v.ref)) || (v.link.trim() && v.ref) ? (
+      <p role="status" className="bw-body-sm text-muted-foreground">
+        {v.file ? t('The new file replaces what is there now when you save.') : t('The link replaces the uploaded file when you save.')}
+      </p>
+    ) : null;
+  const linkField = (slot: 'audio' | 'score') => (
+    <div data-way={slot === 'audio' ? 'recordingLink' : 'scoreLink'}>
+      <PillField
+        type="url"
+        label={slot === 'audio' ? t('Recording link') : t('Score link')}
+        icon={<LinkIcon className="w-5 h-5" />}
+        value={draft[slot].link}
+        onChange={(e) => set(slot, { ...draft[slot], link: e.target.value })}
+        placeholder="https://"
+        autoComplete="off"
+      />
+    </div>
+  );
+  const audioThere = hasFile(draft.audio) || recordingLink;
+  const scoreLinkToAdd = more && !scoreLink && !hasFile(draft.score);
+  const add = (label: string, icon: React.ReactElement, onClick: () => void) => (
+    <PillButton size="md" variant="outline" fullWidth={false} icon={icon} onClick={onClick}>
+      {label}
+    </PillButton>
+  );
+  const files = (
+    <Group title={t('Files')} id="files">
+      <div data-editor-step="recording" className="contents">
+        {slotRow('audio')}
+        {recordingLink && linkField('audio')}
+        {replacing(draft.audio)}
+      </div>
+      {youtube && (
+        <div data-way="youtube">
+          <PillField label={t('YouTube video')} icon={<Youtube className="w-5 h-5" />} type="url" value={draft.youtubeUrl} onChange={(e) => set('youtubeUrl', e.target.value)} placeholder="https://" autoComplete="off" />
+        </div>
+      )}
+      {spotify && (
+        <div data-way="spotify">
+          <PillField label={t('Spotify')} icon={<Music2 className="w-5 h-5" />} type="url" value={draft.spotify} onChange={(e) => set('spotify', e.target.value)} placeholder="https://" autoComplete="off" />
+        </div>
+      )}
+      {/* No new ones: Find and Import bring the chords in. A song that has one keeps it. */}
+      {draft.chordsUrl.trim() && (
+        <HasRow
+          icon={<LinkIcon />}
+          name={t('Chords link')}
+          use={draft.chordsUrl.replace(/^https?:\/\//, '')}
+          onOpen={safeHttpsUrl(draft.chordsUrl) ? () => void openLinkInApp(safeHttpsUrl(draft.chordsUrl)!) : undefined}
+          openLabel={t('Open the chords link')}
+          onRemove={() => set('chordsUrl', '')}
+          removeLabel={t('Remove the chords link')}
+          testId="chords-link"
+        />
+      )}
+      {(!audioThere || !youtube || !spotify || scoreLinkToAdd) && (
+        <div role="group" aria-label={t('Add')} className="flex flex-wrap items-center gap-2">
+          <span className="basis-full bw-label-sm text-muted-foreground">{t('Add')}</span>
+          {!audioThere && add(t('Recording'), <Mic className="w-4 h-4" />, () => edit.pick('audio'))}
+          {!audioThere && more && add(t('Recording link'), <LinkIcon className="w-4 h-4" />, () => openWay('recordingLink'))}
+          {!youtube && add('YouTube', <Youtube className="w-4 h-4" />, () => openWay('youtube'))}
+          {!spotify && add('Spotify', <Music2 className="w-4 h-4" />, () => openWay('spotify'))}
+          {scoreLinkToAdd && add(t('Score link'), <LinkIcon className="w-4 h-4" />, () => openWay('scoreLink'))}
+        </div>
+      )}
+      {slotRow('score') ?? (!scoreLink && <OpenRow icon={<FileMusic />} label={t('Score', { context: 'song' })} hint={t('PDF or photo · max 20 MB')} onClick={() => edit.pick('score')} />)}
+      {scoreLink && linkField('score')}
+      {replacing(draft.score)}
+      {edit.fileError && (
+        <p role="alert" className="bw-body-sm text-destructive">
+          {edit.fileError}
+        </p>
+      )}
+    </Group>
+  );
+
+  const note = (
+    <Group title={noteName} id="notes">
+      <label className="flex flex-col gap-2 p-4 rounded-[24px] bg-field border border-border focus-within:border-2 focus-within:border-foreground">
+        <span className="flex items-center gap-2 bw-label-sm text-muted-foreground">
+          <StickyNote className="w-4 h-4" aria-hidden />
+          {mine ? t('Only you read it') : t('Everyone in the band reads it')}
+        </span>
+        <textarea
+          aria-label={noteName}
+          rows={Math.min(8, Math.max(3, draft.bandNotes.split('\n').length))}
+          value={draft.bandNotes}
+          onChange={(e) => set('bandNotes', e.target.value)}
+          placeholder={t('Arrangement ideas, key changes…')}
+          className="w-full bg-transparent outline-none bw-body-lg text-foreground placeholder:text-muted-foreground/60 resize-none"
+        />
+      </label>
+    </Group>
+  );
+
+  const inGenres = (g: string) => draft.genres.some((x) => x.toLowerCase() === g.toLowerCase());
+  const addGenre = () => {
+    const typed = parseGenres(newGenre ?? '');
+    if (typed.length) set('genres', parseGenres([...draft.genres, ...typed].join(',')));
+    setNewGenre(null);
+  };
+  const status = (
+    <Group title={t('Status & genre')} id="status">
+      <div className="flex flex-wrap gap-2" role="group" aria-label={t('Status')}>
+        {(['ready', 'learning', ...(loaded.status === 'suggested' ? (['suggested'] as const) : [])] as Song['status'][]).map((s) => (
+          <Selector key={s} size="md" selected={draft.status === s} onClick={() => set('status', s)}>
+            {s === 'ready' ? t('Ready') : s === 'learning' ? t('Learning') : t('Suggested')}
+          </Selector>
+        ))}
+      </div>
+      <div className="flex flex-col gap-2" role="group" aria-label={t('Genre')}>
+        <span className="bw-label-sm text-muted-foreground">{t('Genre')}</span>
+        {edit.genresFailed && <ActionError message={mine ? t('Couldn’t load your genres.') : t('Couldn’t load the band’s genres.')} onRetry={edit.retryGenres} />}
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-3">
+          {genresOf([{ genre: [...edit.bandGenres, ...draft.genres].join(',') }]).map((g) => (
+            <Selector key={g} size="md" selected={inGenres(g)} onClick={() => set('genres', inGenres(g) ? draft.genres.filter((x) => x.toLowerCase() !== g.toLowerCase()) : [...draft.genres, g])}>
+              {g}
+            </Selector>
+          ))}
+          {newGenre === null && (
+            <PillButton size="sm" variant="outline" fullWidth={false} icon={<Plus className="w-4 h-4" />} aria-label={t('New genre')} onClick={() => setNewGenre('')}>
+              {t('New', { context: 'genre' })}
+            </PillButton>
+          )}
+        </div>
+        {newGenre !== null && (
+          <PillField
+            label={t('New genre')}
+            hideLabel
+            autoFocus
+            value={newGenre}
+            onChange={(e) => setNewGenre(e.target.value)}
+            onBlur={addGenre}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') addGenre();
+            }}
+            placeholder={t('e.g. Funk, Soul')}
+          />
+        )}
+      </div>
+    </Group>
+  );
+
+  const transpose = edit.canTranspose && (
+    <Group title={t('Transpose')} id="transpose">
+      <div data-transpose-band className="flex items-center gap-3 min-h-14 px-4 py-2 rounded-[16px] bg-card text-card-foreground">
+        <span className="flex-1 min-w-0 flex flex-col gap-0.5">
+          <span className="bw-body-lg">{t('Key and chords')}</span>
+          <span className="bw-body-sm text-muted-foreground">{mine ? t('They move together') : t('They move together, for everyone')}</span>
+        </span>
+        <button type="button" aria-label={mine ? t('Transpose down') : t('Transpose the band down')} className={ROUND} onClick={() => edit.transpose(-1)}>
+          <Minus className="w-5 h-5" />
+        </button>
+        <span className="bw-label-sm min-w-8 text-center" aria-live="polite">
+          {semitoneLabel(edit.moved)}
+        </span>
+        <button type="button" aria-label={mine ? t('Transpose up') : t('Transpose the band up')} className={ROUND} onClick={() => edit.transpose(1)}>
+          <Plus className="w-5 h-5" />
+        </button>
+      </div>
+    </Group>
+  );
+
+  const tempo = <EditorTempo edit={edit} open={tempoOpen} onOpen={onTempoOpen} more={more} liveV2={liveV2} isNew={!!isNew} onSaved={onSaved} />;
+  const many = isNew?.onMany && <OpenRow icon={<Music2 />} label={t('Several songs from iReal Pro')} hint={t('A whole playlist, with chords, key and tempo')} onClick={isNew.onMany} />;
+
+  if (wide)
+    return (
+      <div ref={root} data-editor-columns className="grid grid-cols-1 @min-[680px]:grid-cols-2 gap-x-8 gap-y-10 items-start">
+        <div data-editor-left className="flex flex-col gap-10 min-w-0">
+          {basics}
+          {/* With the words in, they are one tab away. */}
+          {!hasWords && !draft.chart && words}
+          {!hasWords && !draft.chart && chords}
+          {many}
+          {note}
+          {status}
+          {transpose}
+        </div>
+        <div data-editor-right className="flex flex-col gap-10 min-w-0">
+          {files}
+          {tempo}
+        </div>
+      </div>
+    );
+  const rest = more ? (
+    <>
+      {status}
+      {transpose}
+    </>
+  ) : (
+        <button type="button" data-more onClick={onMore} className="w-full min-h-14 flex items-center gap-3 px-4 py-3 rounded-[16px] border border-border text-left">
+          <span className="flex-1 min-w-0 flex flex-col gap-0.5">
+            <span className="bw-body-lg">{t('More tools')}</span>
+            <span className="bw-body-sm text-muted-foreground">
+              {liveV2 && !isNew
+                ? t('Status, genre, transpose, links, tempo changes, lyrics timing. Easier on a tablet or a computer.')
+                : t('Status, genre, transpose, links. Easier on a tablet or a computer.')}
+            </span>
+          </span>
+          <ChevronDown className="w-5 h-5 shrink-0" aria-hidden />
+        </button>
+  );
+  if (laptop)
+    return (
+      <div ref={root} data-editor-columns>
+        <div data-editor-left className="flex flex-col gap-10 min-w-0">
+          {basics}
+          {words}
+          {chords}
+          {many}
+        </div>
+        <div data-editor-right className="flex flex-col gap-10 min-w-0">
+          {files}
+          {note}
+          {tempo}
+          {rest}
+        </div>
+      </div>
+    );
+  return (
+    <div ref={root} data-editor-columns className="flex flex-col gap-10">
+      {basics}
+      {words}
+      {chords}
+      {many}
+      {files}
+      {note}
+      {tempo}
+      {rest}
+    </div>
+  );
+};

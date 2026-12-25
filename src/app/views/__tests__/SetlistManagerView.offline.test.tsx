@@ -5,7 +5,10 @@ import { render, cleanup, screen, fireEvent, waitFor } from '@testing-library/re
 // Partner, 12-11: with no signal Repertoire said "Songs 0". What it loaded is
 // kept on the device and opens from there. Made-up band (New York).
 
-vi.mock('@/lib/BandContext', () => ({ useBand: () => ({ selectedBand: { id: 'band-1', name: 'Hudson Line' }, isAdmin: true }) }));
+vi.mock('@/lib/BandContext', () => {
+  const useBand = () => ({ selectedBand: { id: 'band-1', name: 'Hudson Line' }, isAdmin: true });
+  return { useBand, useOptionalBand: useBand };
+});
 vi.mock('@/lib/supabase', () => ({
   supabase: {},
   isDemoMode: false,

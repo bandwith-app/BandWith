@@ -18,13 +18,15 @@ import { HomeLabel } from '@/app/components/home/HomeLabel';
 import { PILL_WRAPS, kitCountsLine } from '@/app/components/gear/KitParts';
 import { generateClientId } from '@/lib/offline/syncQueue';
 import { useGearForKit } from '@/app/components/gear/useAddGear';
-import { summarizeKit, type KitSummary } from '@/lib/gearKits';
+import { countItems, summarizeKit, type KitSummary } from '@/lib/gearKits';
+import type { InventoryItem } from '@/lib/services/inventory';
 import { useOptionalAuth } from '@/lib/AuthContext';
 import { isTransientSyncError } from '@/lib/offline/syncQueue';
 import { isOfflineError } from '@/lib/offline/networkErrors';
 import { onAppResume } from '@/lib/appResume';
 import { getCacheKey, getOfflineItem, setOfflineItem } from '@/lib/offline/storage';
 import { useAlive } from '@/lib/useAlive';
+import { DetailTile } from './DetailTiles';
 import { GigPackingList } from './GigPackingList';
 import { useGigPacked } from './useGigPacked';
 import { loadGigKits, removeKitFromGig, addKitToGig, createKit, type GigKits } from '@/lib/services/gearKits';
@@ -42,7 +44,13 @@ export const GigKitSection: React.FC<{
   onKits?: () => void;
   /** On the Gear page, under the gig's name: the title is a small label, like the others there. */
   small?: boolean;
-}> = ({ eventId, bandId, canEdit, onKits, small }) => {
+  /** On the day of the gig: one line when no kit was picked. */
+  day?: boolean;
+  /** Phones: one of the page's detail tiles; a tap opens the whole kit in a sheet. */
+  tile?: boolean;
+  /** Played already, or canceled: what there is, not how much of it is packed. */
+  over?: boolean;
+}> = ({ eventId, bandId, canEdit, day, tile, over, onKits, small }) => {
   const t = useT();
   const [data, setData] = useState<GigKits | null>(null);
   // Dec 20 feedback 263, 316: a failed read keeps the section, in the app's words.
@@ -51,6 +59,7 @@ export const GigKitSection: React.FC<{
   const [picking, setPicking] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [pickError, setPickError] = useState<string | null>(null);
+  const [open, setOpen] = useState(false);
   const [making, setMaking] = useState(false);
   const [makeSaving, setMakeSaving] = useState(false);
   const [makeError, setMakeError] = useState<string | null>(null);
@@ -173,34 +182,184 @@ export const GigKitSection: React.FC<{
     return true;
   };
 
-  const title = (onChange?: () => void) =>
+  const retry = async () => {
+    setRetrying(true);
+    await load();
+    setRetrying(false);
+  };
+  const failed = <LoadFailed compact message={t('Couldn’t load the gear')} onRetry={() => void retry()} retrying={retrying} />;
+  const heading = (title: string, onChange?: () => void) =>
     small ? (
-      <HomeLabel as="h3" link={onChange && { label: t('CHANGE'), onClick: onChange }}>{t('GEAR KIT')}</HomeLabel>
+      <HomeLabel as="h3" link={onChange && { label: t('CHANGE'), onClick: onChange }}>{title}</HomeLabel>
     ) : (
-      <SectionTitle title={t('GEAR KIT')} actionLabel={onChange && t('CHANGE')} onAction={onChange} />
+      <SectionTitle title={title} actionLabel={onChange && t('CHANGE')} onAction={onChange} />
     );
-
   // 12-20 feedback 263: the gear didn't load; the section stays and says so, to members too.
-  if (loadError && !making) {
-    const retry = async () => {
-      setRetrying(true);
-      await load();
-      setRetrying(false);
-    };
+  if (loadError && !making && !tile) {
     return (
       <section className={cn('flex flex-col', small ? 'gap-3' : 'gap-6')} aria-label={t('Gear kit')}>
-        {title()}
-        <LoadFailed compact message={t('Couldn’t load the gear')} onRetry={() => void retry()} retrying={retrying} />
+        {heading(t('GEAR KIT'))}
+        {failed}
       </section>
     );
   }
-  if (!data) return null;
+  if (!data)
+    // Reading it: an admin always has this tile, so it keeps its place; a member's waits for a kit.
+    return !tile || (!canEdit && !loadError) ? null : (
+      <>
+        <DetailTile testId="tile-kit" label={t('Gear kit')} value={loadError ? t('Not loaded') : null} warn={loadError} onOpen={() => setOpen(true)} />
+        <BwSheet portal open={open && loadError} onClose={() => setOpen(false)} title={t('Gear kit')} zIndex={110}>
+          {failed}
+        </BwSheet>
+      </>
+    );
+  // Every day the same: "You bring" is my own gear only (an item once, whichever kit it is in); everything
+  // else of the kits is "The band brings".
+  const isMine = (i: InventoryItem) => !!myId && i.owner_id === myId;
+  const mine = [...new Map(gigKits.flatMap((k) => (summaries.get(k.id)?.items ?? []).filter(isMine)).map((i) => [i.id, i])).values()];
+  const iBring = mine.length > 0;
+  const bandKits = gigKits
+    .map((kit) => ({ kit, summary: iBring ? countItems(summaries.get(kit.id)!.items.filter((i) => !isMine(i))) : summaries.get(kit.id)! }))
+    .filter(({ summary }) => !iBring || summary.total > 0);
+  const pickSheet = (
+    <BwSheet
+      portal
+      open={picking}
+      onClose={() => setPicking(false)}
+      overline={t('Gear kit')}
+      title={t('Kit for this gig')}
+      zIndex={120}
+      footer={<PillButton variant="white" onClick={() => setPicking(false)}>{t('Done')}</PillButton>}
+    >
+      <div className="flex flex-col gap-4">
+        {pickError && <FormError>{pickError}</FormError>}
+        <ul className="flex flex-col rounded-[24px] bg-white/[0.06] px-4 divide-y divide-white/10">
+          {(data?.kits ?? []).map((kit) => {
+            const on = linkedIds.has(kit.id);
+            const s = summaries.get(kit.id)!;
+            return (
+              <li key={kit.id}>
+                <button
+                  type="button"
+                  role="checkbox"
+                  aria-checked={on}
+                  disabled={!!busyId}
+                  onClick={() => toggle(kit.id)}
+                  className="w-full flex flex-wrap items-center gap-x-3 gap-y-2 py-3 text-left disabled:opacity-60"
+                >
+                  <span className="grow basis-[9rem] min-w-0 flex flex-col gap-1">
+                    <span className="bw-body-md font-semibold leading-tight [overflow-wrap:anywhere]">{kit.name}</span>
+                    <span className="bw-label-xs opacity-60">{kitCountsLine(s)} · {t('{ready}/{total} ready', { ready: s.ready, total: s.total })}</span>
+                  </span>
+                  {busyId === kit.id ? (
+                    <Loader2 className="w-5 h-5 animate-spin" />
+                  ) : (
+                    <span className={cn('min-h-8 px-3 py-1 rounded-full inline-flex items-center gap-1.5 bw-label-xs shrink-0', on ? 'bg-white text-black' : 'border border-white/40')}>
+                      {on && <Check className="w-3.5 h-3.5" />}
+                      {on ? t('Kit added') : t('Add kit')}
+                    </span>
+                  )}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+    </BwSheet>
+  );
+  const editor = (
+    <KitEditorSheet
+      open={making}
+      kit={null}
+      initialItemIds={[]}
+      inventory={data.inventory}
+      saving={makeSaving}
+      error={makeError}
+      refused={makeRefused}
+      zIndex={120}
+      onClose={() => {
+        setMaking(false);
+        newKitId.current = null;
+        if (makeError) void load();
+        setMakeError(null);
+        setMakeRefused(false);
+      }}
+      onSave={makeKit}
+      onAddNew={addForKit.add}
+      onForgetNew={addForKit.forget}
+    />
+  );
+  const lists = (
+    <>
+      {iBring && <GigPackingList summary={countItems(mine)} packing={packing} all />}
+      {bandKits.length > 0 && (
+        <div className="flex flex-col gap-2" role={iBring ? 'group' : undefined} aria-label={iBring ? t('The band brings') : undefined}>
+          {iBring && <span className="bw-label-sm text-muted-foreground">{t('The band brings')}</span>}
+          {bandKits.map(({ kit, summary }) => (
+            <GigPackingList key={kit.id} name={kit.name} summary={summary} packing={packing} folded={iBring} />
+          ))}
+        </div>
+      )}
+    </>
+  );
+  if (tile) {
+    if (gigKits.length === 0 && !canEdit) return null;
+    const name = gigKits.length === 0 ? t('Gear kit') : iBring ? t('You bring') : t('The band brings');
+    const counted = iBring ? mine : [...new Map(gigKits.flatMap((k) => summaries.get(k.id)?.items ?? []).map((i) => [i.id, i])).values()];
+    const done = counted.filter((i) => packing.markOf(i.id).packed).length;
+    const value =
+      gigKits.length === 0
+        ? t('None yet')
+        : packing.may && !over
+          ? t('{done} of {total} packed', { done, total: counted.length })
+          : counted.length === 1 ? t('1 item') : t('{count} items', { count: counted.length });
+    return (
+      <>
+        <DetailTile
+          testId="tile-kit"
+          label={name}
+          value={value}
+          onOpen={() => (gigKits.length > 0 ? setOpen(true) : data.kits.length > 0 ? setPicking(true) : setMaking(true))}
+        />
+        <BwSheet
+          portal
+          open={open}
+          onClose={() => setOpen(false)}
+          title={name}
+          zIndex={110}
+          footer={canEdit ? <PillButton variant="white" onClick={() => setPicking(true)}>{t('Change the kit')}</PillButton> : undefined}
+        >
+          <div className="dark flex flex-col gap-4">{gigKits.length > 0 ? lists : <p className="bw-body-md text-muted-foreground">{t('No gear kit on this gig')}</p>}</div>
+        </BwSheet>
+        {pickSheet}
+        {editor}
+      </>
+    );
+  }
+  // The day of the gig is late to plan the gear: the way to add a kit is one line.
+  if (day && !making && gigKits.length === 0) {
+    if (!canEdit) return null;
+    return (
+      <section aria-label={t('Gear kit')}>
+        <button
+          type="button"
+          onClick={() => (data.kits.length > 0 ? setPicking(true) : setMaking(true))}
+          className="w-full min-h-14 bg-card rounded-[16px] px-4 py-2 flex items-center gap-3 text-left cursor-pointer"
+        >
+          <Box className="w-5 h-5 shrink-0 text-muted-foreground" aria-hidden />
+          <span className="flex-1 min-w-0 bw-body-md text-muted-foreground">{t('No gear kit on this gig')}</span>
+          <span className="shrink-0 bw-button-sm">{data.kits.length > 0 ? t('PICK A KIT') : t('Make a gear kit')}</span>
+        </button>
+        {pickSheet}
+      </section>
+    );
+  }
   const noKitYet = canEdit && gigKits.length === 0 && data.kits.length === 0;
   // The kit being made stays open, also once a read finds it (or another admin's) in the band.
   if (noKitYet || making)
     return (
       <section className="flex flex-col gap-3" aria-label={t('Gear')}>
-        {title()}
+        {heading(t('GEAR KIT'))}
         <div className="rounded-[16px] border-[1.5px] border-dashed border-border p-4 flex items-center gap-3 flex-wrap">
           <Box className="w-5 h-5 shrink-0 text-muted-foreground" />
           <span className="flex-1 min-w-[10rem] flex flex-col gap-1">
@@ -212,26 +371,7 @@ export const GigKitSection: React.FC<{
             {t('Make a gear kit')}
           </PillButton>
         </div>
-        <KitEditorSheet
-          open={making}
-          kit={null}
-          initialItemIds={[]}
-          inventory={data.inventory}
-          saving={makeSaving}
-          error={makeError}
-          refused={makeRefused}
-          zIndex={120}
-          onClose={() => {
-            setMaking(false);
-            newKitId.current = null;
-            if (makeError) void load();
-            setMakeError(null);
-            setMakeRefused(false);
-          }}
-          onSave={makeKit}
-          onAddNew={addForKit.add}
-          onForgetNew={addForKit.forget}
-        />
+        {editor}
       </section>
     );
   // Nothing to show: no kit on this gig and no way to add one.
@@ -240,7 +380,10 @@ export const GigKitSection: React.FC<{
   return (
     <section className={cn('flex flex-col', small ? 'gap-3' : 'gap-6')} aria-label={t('Gear kit')}>
       {/* With no kit yet the one button is in the card below. */}
-      {title(canEdit && gigKits.length > 0 ? () => setPicking(true) : undefined)}
+      {heading(
+        gigKits.length === 0 ? t('GEAR KIT') : iBring ? t('YOU BRING') : t('THE BAND BRINGS'),
+        canEdit && gigKits.length > 0 ? () => setPicking(true) : undefined,
+      )}
 
       {gigKits.length === 0 ? (
         <div className="rounded-[24px] bg-card p-5 flex flex-col gap-4">
@@ -250,53 +393,10 @@ export const GigKitSection: React.FC<{
           </PillButton>
         </div>
       ) : (
-        gigKits.map((kit) => <GigPackingList key={kit.id} name={kit.name} summary={summaries.get(kit.id)!} packing={packing} />)
+        lists
       )}
 
-      <BwSheet
-        portal
-        open={picking}
-        onClose={() => setPicking(false)}
-        overline={t('Gear kit')}
-        title={t('Kit for this gig')}
-        zIndex={120}
-        footer={<PillButton variant="white" onClick={() => setPicking(false)}>{t('Done')}</PillButton>}
-      >
-        <div className="flex flex-col gap-4">
-          {pickError && <FormError>{pickError}</FormError>}
-          <ul className="flex flex-col rounded-[24px] bg-white/[0.06] px-4 divide-y divide-white/10">
-            {(data?.kits ?? []).map((kit) => {
-              const on = linkedIds.has(kit.id);
-              const s = summaries.get(kit.id)!;
-              return (
-                <li key={kit.id}>
-                  <button
-                    type="button"
-                    role="checkbox"
-                    aria-checked={on}
-                    disabled={!!busyId}
-                    onClick={() => toggle(kit.id)}
-                    className="w-full flex flex-wrap items-center gap-x-3 gap-y-2 py-3 text-left disabled:opacity-60"
-                  >
-                    <span className="grow basis-[9rem] min-w-0 flex flex-col gap-1">
-                      <span className="bw-body-md font-semibold leading-tight [overflow-wrap:anywhere]">{kit.name}</span>
-                      <span className="bw-label-xs opacity-60">{kitCountsLine(s)} · {t('{ready}/{total} ready', { ready: s.ready, total: s.total })}</span>
-                    </span>
-                    {busyId === kit.id ? (
-                      <Loader2 className="w-5 h-5 animate-spin" />
-                    ) : (
-                      <span className={cn('min-h-8 px-3 py-1 rounded-full inline-flex items-center gap-1.5 bw-label-xs shrink-0', on ? 'bg-white text-black' : 'border border-white/40')}>
-                        {on && <Check className="w-3.5 h-3.5" />}
-                        {on ? t('Kit added') : t('Add kit')}
-                      </span>
-                    )}
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-        </div>
-      </BwSheet>
+      {pickSheet}
     </section>
   );
 };

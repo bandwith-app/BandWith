@@ -60,8 +60,9 @@ export function useLyricsSize() {
     };
   }, []);
   const step = React.useCallback(
-    (d: number) => {
-      const i = Math.max(0, Math.min(SIZES.length - 1, SIZES.indexOf(size) + d));
+    (d: number, /** The size on screen, when it isn't the kept one (a chart that fits itself). */ from = size) => {
+      const near = d > 0 ? SIZES.findIndex((s) => s > from) : SIZES.filter((s) => s < from).length - 1;
+      const i = d > 0 && near < 0 ? SIZES.length - 1 : Math.max(0, near);
       sizeListeners.forEach((l) => l(SIZES[i]));
       setSize(SIZES[i]);
       try {
@@ -114,7 +115,7 @@ const ChordedText: React.FC<{ text: string; hideChords?: boolean; chordBase?: nu
             {/* Text first in the DOM: the box's baseline is the lyric's, the chord shows above it. */}
             {/* An inline-block's baseline is its last line: the word stays on the line, the chord sits above it. */}
             <span className="inline-block align-baseline" data-chord={index}>
-              <span className="bw-chord block text-[0.62em] font-bold leading-[1.3] pr-[0.35em] whitespace-nowrap"><ChordToken token={chord} /></span>
+              <span className="bw-chord block text-[0.62em] font-bold leading-[var(--bw-chord-line,1.3)] pr-[0.35em] whitespace-nowrap"><ChordToken token={chord} /></span>
               <span className="bw-chord-word block whitespace-pre">{head ? <Inline text={head} /> : '\u00a0'}</span>
             </span>
             {/* A chord on a space already holds one: no double gap. */}
@@ -239,7 +240,8 @@ const SungLine: React.FC<
  * Lyrics as sections of lines (Markdown / JSON, see src/lib/lyrics.ts).
  * `muted` is the class for section names and the empty message.
  */
-type LyricsTextProps = { lyrics?: string | null; size: number; muted?: string; className?: string; hideChords?: boolean; showLegend?: boolean };
+/** `whole`: every line is a whole number of pixels tall, so the words under a chord and those beside them are drawn on one baseline. */
+type LyricsTextProps = { whole?: boolean; lyrics?: string | null; size: number; muted?: string; className?: string; hideChords?: boolean; showLegend?: boolean };
 
 export const LyricsText: React.FC<LyricsTextProps> = (props) => {
   const tr = useT();
@@ -261,6 +263,7 @@ const LyricsSections: React.FC<LyricsTextProps> = ({
   className,
   hideChords,
   showLegend = true,
+  whole,
 }) => {
   const tr = useT();
   // Shown in the band's format (section names, chords on their words), whatever was saved.
@@ -291,7 +294,7 @@ const LyricsSections: React.FC<LyricsTextProps> = ({
   // above them it pushed the lines under the pinned buttons of a short screen. Not in Live.
   const assignBelow = !legendOnTop && showLegend && !!voiceAssignment?.onAssign && !voiceAssignment.live;
   return (
-    <div className={className ?? 'max-w-3xl mx-auto w-full flex flex-col gap-8 pt-4'} style={{ fontSize: size, lineHeight: 1.45 }}>
+    <div className={className ?? 'max-w-3xl mx-auto w-full flex flex-col gap-8 pt-4'} style={whole ? { fontSize: size, lineHeight: `${Math.round(size * 1.45)}px`, ['--bw-chord-line' as string]: `${Math.round(size * 0.62 * 1.3)}px` } : { fontSize: size, lineHeight: 1.45 }}>
       {legendOnTop && <VoiceLegend parts={parts} mine={legendMine} highlight={highlight} onHighlight={setHighlight} muted={muted} />}
       {sections.length === 0 ? (
         <p className={`bw-body-lg ${muted}`}>{tr('No lyrics for this song yet.')}</p>

@@ -55,7 +55,7 @@ check (`app.check`) on each screen it reaches.
 | Member: own fee is shown | `member-readonly` | full |
 | Admin → member on the same device: cached client and price are gone (also with a slow cache) | `member-readonly` | all |
 | Member → admin on the same device: the client shows and a new contract is filled in (slow cache) | `member-readonly` | all |
-| RSVP: only GOING / CAN'T, the answer sticks (rehearsal and gig) | `rsvp` | full |
+| RSVP: only I'm in / I can't, the answer sticks (rehearsal and gig) | `rsvp` | full |
 | RSVP: an old "maybe" asks to choose (rehearsal and gig) | `rsvp` | full |
 | RSVP: after answering a gig invitation, the next event opened stays open | `rsvp` | full |
 | Rehearsal proposals: member proposes; admin sees "Open until", declines with a reason | `rehearsal-proposals` | full |
@@ -118,7 +118,7 @@ check (`app.check`) on each screen it reaches.
 | Practice at the BPM (no recording): Pause keeps the bar and its line lit, Resume counts in and starts at that bar, From the top starts over | `practice-follow` | all |
 | Practice setlist: goes on with the lyrics closed, Previous / Next in the mini player and from the system's media controls, a song with no recording passed over, its page shows it running, closing the player ends it | `practice-setlist` | all + `desktop` |
 | To practice: Home's Your turn row by song → Open, Practiced on a note for me on the song page, the song page's "From rehearsals" (tempo / key → set on the song or suggested), Duo Laptop desk action items | `to-practise` | all |
-| Next rehearsal: "From last time" with OK for admins, Live badge opens a song's earlier notes | `to-practise` | full |
+| Next rehearsal: each song with its notes from last time, Done for who may close them, Live badge opens a song's earlier notes | `to-practise` | full |
 | New rehearsal: focus songs offered from open notes, one tap adds one | `to-practise` | full |
 | Rehearsal note lifecycle (mark → write → save → page → OK → reopen) | model `rehearsal-note` | phone-portrait |
 | Voice parts: lead, 2nd voice, backing, all and spoken lines drawn in their own style (no markers on screen), the legend ("you" on my part), the Everyone / My part chips from the singer's instrument (My part on by default, Everyone shows every line, a one-time hint on why lines are dimmed) in Live; Duo Laptop on the floor wedge; an admin sets who sings what (a color per singer, Add a voice, lines given to a singer by name, each line showing its singer's name); the song form shows the words without markers and the parts stay on their lines | `voice-parts` | all |

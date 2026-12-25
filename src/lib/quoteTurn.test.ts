@@ -1,0 +1,99 @@
+import { describe, expect, it } from 'vitest';
+import { groupQuotes, quoteStateText, quoteStepLabel, quoteTurn, signalsOf, type QuoteSignals } from '@/lib/quoteTurn';
+
+// 2.0: the Quotes list says whose turn it is. Today is Monday, Nov 16, 2026.
+const TODAY = '2026-11-16';
+const t = (s: string) => s;
+const none: QuoteSignals = {
+  question: null, replied: false, viewedAt: null, changed: false, newClient: false, linkOff: false,
+  gig: 'none', gigDate: null, depositReceived: null, balanceAsked: false, paid: null,
+};
+const quote = (over: Record<string, unknown> = {}) => ({ id: 'q', status: 'SENT', validUntil: '2026-12-01', eventDate: '2026-12-31', depositRequired: true, depositPercentage: 30, ...over }) as any;
+const turn = (q: Record<string, unknown>, s: Partial<QuoteSignals> | null = {}) => quoteTurn(quote(q), s && { ...none, ...s }, TODAY);
+const line = (kind: string, body: string | null = null, i = 0) => ({ kind, body, created_at: `2026-11-1${i}T12:00:00Z` });
+
+describe('quoteTurn: one state, one next step', () => {
+  it.each([
+    ['a draft', { status: 'DRAFT' }, {}, 'drafts', 'draft', 'send'],
+    ['a question from the client', { status: 'NEGOTIATING' }, { question: 'Until when?' }, 'turn', 'question', 'reply'],
+    ['expired with nobody answering', { validUntil: '2026-11-14' }, {}, 'turn', 'expired', 'renew'],
+    ['changed after it went out', {}, { changed: true }, 'turn', 'changed', 'update'],
+    ['its link turned off', {}, { linkOff: true }, 'turn', 'link_off', 'link'],
+    ['moved to another client', {}, { newClient: true }, 'turn', 'new_client', 'send'],
+    ['sent', {}, {}, 'waiting', 'sent', 'remind'],
+    ['opened', {}, { viewedAt: '2026-11-14T10:00:00Z' }, 'waiting', 'opened', 'remind'],
+    ['the band answered', { status: 'NEGOTIATING' }, { replied: true }, 'waiting', 'replied', 'remind'],
+    ['accepted, no gig', { status: 'ACCEPTED' }, {}, 'turn', 'no_gig', 'gig'],
+    ['accepted, gig to confirm', { status: 'ACCEPTED' }, { gig: 'pending' }, 'turn', 'gig_waiting', 'gig'],
+    ['accepted, deposit missing', { status: 'ACCEPTED' }, { gig: 'confirmed', depositReceived: false }, 'waiting', 'deposit_due', 'deposit'],
+    ['accepted, no deposit asked', { status: 'ACCEPTED', depositRequired: false }, { gig: 'confirmed', depositReceived: false }, 'booked', 'accepted', null],
+    ['accepted, deposit in', { status: 'ACCEPTED' }, { gig: 'confirmed', depositReceived: true }, 'booked', 'deposit_received', null],
+    ['played, balance to ask', { status: 'ACCEPTED', eventDate: '2026-11-14' }, { gig: 'confirmed', depositReceived: true }, 'turn', 'balance_due', 'balance'],
+    ['played, balance asked', { status: 'ACCEPTED', eventDate: '2026-11-14' }, { gig: 'confirmed', balanceAsked: true }, 'waiting', 'balance_asked', 'balance'],
+    ['played and paid', { status: 'ACCEPTED', eventDate: '2026-11-14' }, { gig: 'confirmed', paid: true }, 'closed', 'paid', null],
+    ['its gig canceled', { status: 'ACCEPTED' }, { gig: 'cancelled' }, 'closed', 'gig_cancelled', null],
+    ['declined', { status: 'DECLINED' }, {}, 'closed', 'declined', null],
+    ['the day went by', { eventDate: '2026-11-10' }, { question: 'Hello?' }, 'closed', 'past', null],
+  ] as const)('%s', (_name, q, s, group, state, step) => {
+    expect(turn(q as any, s as any)).toEqual({ group, state, step });
+  });
+
+  it('with nothing read (offline) it says only what the quote itself says', () => {
+    expect(turn({ status: 'ACCEPTED' }, null)).toEqual({ group: 'booked', state: 'accepted', step: null });
+    expect(turn({ status: 'NEGOTIATING' }, null)).toEqual({ group: 'waiting', state: 'discussing', step: null });
+  });
+
+  it('valid until today is still open, and the day after too (a client in another time zone, as on their page)', () => {
+    expect(turn({ validUntil: TODAY }).state).toBe('sent');
+    expect(turn({ validUntil: '2026-11-15' }).state).toBe('sent');
+  });
+
+  it('no next step ever promises a payment', () => {
+    for (const step of ['send', 'reply', 'update', 'renew', 'link', 'remind', 'gig', 'deposit', 'balance'] as const) {
+      expect(quoteStepLabel({ group: 'turn', state: 'sent', step }, t)).not.toMatch(/\bpay\b/i);
+    }
+    expect(quoteStepLabel(turn({ status: 'ACCEPTED' }, { gig: 'confirmed', depositReceived: false }), t)).toBe('Mark as received');
+    expect(quoteStateText('deposit_due', t)).toBe('Accepted, deposit not here yet');
+  });
+});
+
+describe('signalsOf: what the client’s page and the history say', () => {
+  const link = { status: 'sent', first_viewed_at: null, revoked_at: null };
+  it('a question waits until the band answers, by message or by sending the quote again; a reminder is not an answer', () => {
+    expect(signalsOf(link, [line('sent'), line('client_message', 'Two sets?', 1)], null, null).question).toBe('Two sets?');
+    expect(signalsOf(link, [line('client_message', 'Two sets?'), line('reminded', null, 1)], null, null).question).toBe('Two sets?');
+    for (const kind of ['band_reply', 'resent']) {
+      const s = signalsOf(link, [line('client_message', 'Two sets?'), line(kind, 'Yes', 1)], null, null);
+      expect([s.question, s.replied]).toEqual([null, true]);
+    }
+  });
+  it('changed: only when the change came after the last send', () => {
+    expect(signalsOf(link, [line('sent'), line('updated', null, 1)], null, null).changed).toBe(true);
+    expect(signalsOf(link, [line('updated'), line('sent', null, 1)], null, null).changed).toBe(false);
+  });
+  it('another client: the old conversation is not theirs', () => {
+    const s = signalsOf({ ...link, status: 'draft' }, [line('client_message', 'Two sets?'), line('link_rotated', 'recipient_changed', 1)], null, null);
+    expect([s.newClient, s.question]).toEqual([true, null]);
+  });
+  it('the deposit is only what somebody marked', () => {
+    expect(signalsOf(link, [], { status: 'confirmed' }, null).depositReceived).toBeNull();
+    expect(signalsOf(link, [], { status: 'confirmed' }, { deposit_paid: true }).depositReceived).toBe(true);
+  });
+});
+
+describe('groupQuotes', () => {
+  it('what waits for the band first, the client’s question on top, then by the day of the gig; empty groups are not there', () => {
+    const list = [
+      quote({ id: 'draft', status: 'DRAFT' }),
+      quote({ id: 'sent' }),
+      quote({ id: 'expired', validUntil: '2026-11-14', eventDate: '2026-11-20' }),
+      quote({ id: 'asked', status: 'NEGOTIATING', eventDate: '2027-02-01' }),
+    ];
+    const groups = groupQuotes(list, { asked: { ...none, question: 'Hi?' }, sent: none, expired: none }, TODAY);
+    expect(groups.map((g) => [g.group, g.rows.map((r) => r.quote.id)])).toEqual([
+      ['turn', ['asked', 'expired']],
+      ['waiting', ['sent']],
+      ['drafts', ['draft']],
+    ]);
+  });
+});

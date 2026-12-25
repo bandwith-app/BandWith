@@ -254,7 +254,9 @@ export function textSymbols(text: string | undefined | null): TextSymbol[] {
   const whole = matchText(raw);
   if (whole) return [whole];
   // "Fine D.C. al Coda", "3x D.S. al Fine": split at the start of a mark.
-  const parts = raw.split(/\s+(?=(?:D\.?\s?[CS]\.?|Fine\b|\d{1,2}\s?x\b|x\s?\d{1,2}\b|To Coda\b))/i).filter(Boolean);
+  const parts = raw.split(/\s+(?=(?:D\.?\s?[CS]\.?|Fine\b|\d{1,2}\s?x\b|x\s?\d{1,2}\b|To Coda\b))/i).filter(Boolean)
+    // "al Fine" is one mark. Joined back here: a lookbehind breaks Safari before 16.4.
+    .reduce<string[]>((out, p) => (/\bal$/i.test(out[out.length - 1] ?? '') ? [...out.slice(0, -1), `${out[out.length - 1]} ${p}`] : [...out, p]), []);
   if (parts.length > 1) {
     const out = parts.map((p) => matchText(p) ?? { id: 'comment' as const, text: p.trim() });
     if (out.some((o) => o.id !== 'comment')) return out;

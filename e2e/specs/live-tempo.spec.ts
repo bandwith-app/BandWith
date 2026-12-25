@@ -163,7 +163,10 @@ test.describe('Count-in: every meter', () => {
     await openStage(app);
     await expect(app.page.getByRole('button', { name: app.t('Count in the band'), exact: true })).toHaveCount(0);
     // The one on top: the floor wedge covers Stage mode's setlist row in Laptop pose.
-    await app.page.getByRole('button', { name: app.t('Count-in options'), exact: true }).last().click();
+    // 2.0: in Live's Options, "Count in anyway" right there; the wedge keeps its count-in sheet.
+    if (await app.page.getByRole('button', { name: app.t('Count-in options'), exact: true }).filter({ visible: true }).count()) {
+      await app.page.getByRole('button', { name: app.t('Count-in options'), exact: true }).last().click();
+    } else await app.page.locator('[data-bw-stage]').getByRole('button', { name: app.t('Options'), exact: true }).last().click();
     // Nothing on the fold (Laptop pose: the title on the Display, the options on the Deck).
     await app.check('count-in options, backing-track song');
     await app.page.getByRole('button', { name: app.t('Count in anyway'), exact: true }).click();

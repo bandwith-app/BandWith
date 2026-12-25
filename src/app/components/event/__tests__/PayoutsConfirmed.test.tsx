@@ -39,7 +39,7 @@ describe('Fee & payouts for admins: pay, sent, confirmed', () => {
   it('a musician still owed has a "Pay" button', () => {
     const onSetPaid = vi.fn();
     render(<FeePayoutsContent {...base} isAdmin members={[member({})]} onSetPaid={onSetPaid} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Pay Marta C.' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Mark as sent: Marta C.' }));
     expect(onSetPaid).toHaveBeenCalledWith('u1', true);
     expect(screen.queryByTestId('shares-locked')).toBeNull();
   });
@@ -51,7 +51,7 @@ describe('Fee & payouts for admins: pay, sent, confirmed', () => {
     const page = render(<FeePayoutsContent {...all} members={members} />);
     expect(screen.getByTestId('payouts-old')).toHaveTextContent(/may be out of date/);
     expect(screen.getByText(/Marta C\./)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Pay Marta C.' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Mark as sent: Marta C.' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Received' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Close the payout of Lena P.' })).toBeDisabled();
     screen.getAllByRole('button').forEach((b) => fireEvent.click(b));
@@ -82,7 +82,7 @@ describe('Fee & payouts for admins: pay, sent, confirmed', () => {
     const onSetPaid = vi.fn();
     render(<FeePayoutsContent {...base} isAdmin locked members={[member({}), member({ userId: 'u2', name: 'Jonah R.', initials: 'JR' })]} onSetPaid={onSetPaid} />);
     expect(screen.getByTestId('shares-locked').textContent).toMatch(/unlock when the client has paid in full/);
-    const pay = screen.getByRole('button', { name: 'Pay Marta C.' }) as HTMLButtonElement;
+    const pay = screen.getByRole('button', { name: 'Mark as sent: Marta C.' }) as HTMLButtonElement;
     expect(pay.disabled).toBe(true);
     fireEvent.click(pay);
     expect(onSetPaid).not.toHaveBeenCalled();
@@ -126,7 +126,7 @@ describe('Fee & payouts for admins: pay, sent, confirmed', () => {
     render(<FeePayoutsContent {...base} receiptsOn={false} isAdmin members={[member({ paidAt: 'T', paidMethod: 'zelle', paidOn: '2026-11-28' }), member({ userId: 'u2', name: 'Jonah R.' })]} onSetPaid={() => {}} />);
     expect(screen.getByText('Paid · Zelle · Nov 28')).toBeTruthy();
     expect(screen.getByRole('switch', { name: 'Jonah R. paid' })).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Pay Jonah R.' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Mark as sent: Jonah R.' })).toBeNull();
   });
 });
 

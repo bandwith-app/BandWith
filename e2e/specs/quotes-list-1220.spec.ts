@@ -1,5 +1,5 @@
 import { test, expect, type App } from '../fixtures';
-import { escapeRe } from '../support/flows';
+import { escapeRe, quoteMore, quotePage } from '../support/flows';
 import { openHub } from '../support/hub';
 
 /**
@@ -32,17 +32,17 @@ const addQuoteInEuros = (db: Record<string, Row[]>) => {
   });
 };
 
-const list = (app: App) => app.page.locator('section').filter({ has: app.page.getByRole('heading', { name: app.t('All quotes') }) }).last();
+const list = (app: App) => app.page.locator('section').filter({ has: app.page.getByRole('heading', { name: app.t('Quotes'), exact: true }) }).last();
 
 async function openQuotes(app: App) {
   await app.page.getByRole('button', { name: new RegExp(app.t('ACTIVE QUOTES'), 'i') }).first().click();
-  await expect(app.page.getByRole('heading', { name: app.t('All quotes') }).first()).toBeVisible();
+  await expect(app.page.getByRole('heading', { name: app.t('Quotes'), exact: true }).first()).toBeVisible();
   await app.settle();
 }
 
 async function openQuote(app: App, id: string) {
   await app.page.evaluate((q) => window.dispatchEvent(new CustomEvent('push-navigate', { detail: { screen: 'quotes', quoteId: q } })), id);
-  await expect(app.button('Edit quote').first()).toBeVisible();
+  await expect(quotePage(app)).toBeVisible();
   await app.settle();
 }
 
@@ -54,17 +54,20 @@ test('@smoke Quotes: one total per currency, gig dates, search and filters (#150
 
   // #155: draft + discussing in dollars; the accepted wedding is not in it, the euros apart.
   const usd = app.page.getByTestId('quotes-pipeline-USD').filter({ visible: true }).first();
-  await expect(usd).toContainText(app.t('{count} quotes', { count: 2 }));
-  await expect(usd.getByLabel(app.t('Pipeline {amount}', { amount: '$6,600' }))).toBeVisible();
+  await expect(usd).toContainText(app.t('{count} open quotes', { count: 2 }));
+  await expect(usd).toContainText('$6,600');
   const eur = app.page.getByTestId('quotes-pipeline-EUR').filter({ visible: true }).first();
-  await expect(eur).toContainText(app.t('{count} quote', { count: 1 }));
-  await expect(eur.getByLabel(app.t('Pipeline {amount}', { amount: '€1,000' }))).toBeVisible();
+  await expect(eur).toContainText(app.t('{count} open quote', { count: 1 }));
+  await expect(eur).toContainText('€1,000');
   await app.check('Quotes: pipeline in dollars and in euros');
 
   // #150: the gig's date and when it was sent.
   const gala = list(app).getByRole('button').filter({ hasText: 'Year-end gala' }).first();
-  await expect(gala.getByTestId('quote-card-dates')).toContainText(/Gig \w{3} \d{1,2}.* · sent \w{3} \d{1,2}/);
+  await expect(gala.getByTestId('quote-card-dates')).toContainText(/\w{3}\s*\d{1,2}/);
+  await expect(gala).toContainText(/sent \w{3} \d{1,2}/);
 
+  // Search and the filters come with the magnifying glass.
+  await app.page.getByRole('button', { name: app.t('Search quotes') }).filter({ visible: true }).first().click();
   const search = app.page.getByRole('searchbox', { name: app.t('Search quotes') }).filter({ visible: true }).first();
   await search.fill('parker');
   await expect(list(app).getByText('Hudson Valley Wedding')).toBeVisible();
@@ -88,8 +91,8 @@ test('Home counts the same open quotes as the list (#155)', async ({ app }) => {
   await expect(metric.getByLabel(`${app.t('ACTIVE QUOTES')}: 3`)).toBeVisible();
   await openQuotes(app);
   const open = app.page.getByTestId('quotes-pipeline').filter({ visible: true }).first();
-  await expect(open).toContainText(app.t('{count} quotes', { count: 2 }));
-  await expect(open).toContainText(app.t('{count} quote', { count: 1 }));
+  await expect(open).toContainText(app.t('{count} open quotes', { count: 2 }));
+  await expect(open).toContainText(app.t('{count} open quote', { count: 1 }));
 });
 
 test('an empty list has a button to create a quote (#150)', async ({ app }) => {
@@ -110,6 +113,7 @@ test('a price-list service keeps its name, with its description under it (#123)'
     gala.custom_items = [{ id: 'srv-zone', name: 'Secondary audio zone', description: 'Two speakers, one mixer, setup', amount: 180, quantity: 1 }];
   });
   await openQuote(app, GALA);
+  await app.page.getByTestId('quote-prices').getByRole('button').first().click();
   const line = app.page.getByText('SECONDARY AUDIO ZONE').filter({ visible: true }).first();
   await expect(line).toBeVisible();
   await expect(app.page.getByText('Two speakers, one mixer, setup').filter({ visible: true }).first()).toBeVisible();
@@ -120,7 +124,7 @@ test('a price-list service keeps its name, with its description under it (#123)'
 test('Duplicate opens the copy at once, valid from today, waiting for its date (#126)', async ({ app }) => {
   const before = (await app.readDb()).quotes.length;
   await openQuote(app, GALA);
-  await app.button('Duplicate').first().click();
+  await quoteMore(app, 'Make a copy');
   await expect(app.page.locator('[data-wizard-type=quote]').filter({ visible: true }).last()).toBeVisible();
   await app.check('Duplicate: the copy in the editor');
   const db = await app.readDb();

@@ -21,7 +21,7 @@ afterEach(() => {
 });
 
 const steps: StageStep[] = [
-  { label: 'Load in', time: '17:00', display: '5 PM' },
+  { label: 'Load-in', time: '17:00', display: '5 PM' },
   { label: 'Soundcheck', time: '18:30', display: '6:30 PM' },
   { label: 'Show', time: '21:00', display: '9 PM' },
 ];

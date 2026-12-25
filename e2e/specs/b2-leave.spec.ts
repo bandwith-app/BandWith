@@ -1,6 +1,6 @@
 import { test, expect } from '../fixtures';
 import { discardChanges, expectQuestion, keepEditing, shot } from '../support/b2';
-import { openCreate, escapeRe, isWide, pickGigDate, systemBack } from '../support/flows';
+import { openCreate, escapeRe, isWide, systemBack, openRow } from '../support/flows';
 import { openChatTab, openHub, openHubPage } from '../support/hub';
 import { isLaptop } from '../support/live';
 import { pressItself } from '../support/tabs';
@@ -13,23 +13,12 @@ import { itemForm, openDetails } from '../support/gear';
 
 const visible = (loc: ReturnType<import('../fixtures').App['page']['locator']>) => loc.filter({ visible: true });
 
-/** New gig, open on the client's field (phones: on the review step, folded under "Name, client & type"). */
+/** New gig, open on the client's field (phones: an optional row). */
 async function newGigClient(app: import('../fixtures').App) {
   await openCreate(app, 'New gig');
   const client = app.page.getByPlaceholder(app.t('e.g. Sarah Miller or Brooklyn Bowl')).filter({ visible: true }).first();
-  // Phone: the client sits on the review step, folded under "Name, client & type".
-  if (!(await client.count())) {
-    await pickGigDate(app);
-    if (!(await isWide(app))) {
-      await app.page.getByRole('button', { name: new RegExp(`^${escapeRe(app.t('NEXT'))}$`, 'i') }).filter({ visible: true }).last().click();
-      await app.settle();
-    }
-  }
-  if (!(await client.count())) {
-    const fold = app.page.getByRole('button', { name: new RegExp(escapeRe(app.t('Name, client & type'))) }).filter({ visible: true }).first();
-    await fold.click();
-    await app.settle();
-  }
+  // Phone: the client is one of the optional rows.
+  if (!(await client.count())) await openRow(app, 'Client');
   await expect(client).toBeVisible();
   return client;
 }

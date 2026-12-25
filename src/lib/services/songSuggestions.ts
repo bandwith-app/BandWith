@@ -252,6 +252,8 @@ export async function countSongSuggestions(
 export interface SuggestionsScreen {
   /** Open this suggestion's detail. */
   suggestionId?: string;
+  /** Its band, when the Repertoire shows another one than the open band. */
+  bandId?: string;
 }
 
 let screen: SuggestionsScreen | null = null;

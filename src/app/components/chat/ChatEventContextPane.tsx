@@ -42,7 +42,7 @@ export const ChatEventContextPane: React.FC<{
     : null;
   const whenLine = [dayLabel, clockLabel(d.start)].filter(Boolean).join(' · ');
   const times = [
-    d.loadIn && { k: t('Load in'), v: clockLabel(d.loadIn) },
+    d.loadIn && { k: t('Load-in'), v: clockLabel(d.loadIn) },
     d.soundcheck && { k: t('Soundcheck'), v: clockLabel(d.soundcheck) },
     d.start && { k: t('Show'), v: clockLabel(d.start) },
     variant === 'tablet' && d.end && { k: t('Out'), v: clockLabel(d.end) },

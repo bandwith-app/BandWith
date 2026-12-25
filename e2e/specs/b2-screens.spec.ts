@@ -2,7 +2,7 @@ import type { Locator } from '@playwright/test';
 import { test, expect, type App } from '../fixtures';
 import { actionError, expectNoRawServerText, expectQuestion, loadFailed, readFaultsFromStart, setReadFaults, setWriteFaults, shot, toast } from '../support/b2';
 import { sectionEdit, editSheet } from '../support/event';
-import { escapeRe, eventDetail, isWide, openCreate, openEvent, SEED, systemBack } from '../support/flows';
+import { escapeRe, eventDetail, isWide, openCreate, openEvent, SEED, systemBack, openResidency } from '../support/flows';
 import { openHub, openHubPage } from '../support/hub';
 import { isLaptop, liveDialog } from '../support/live';
 
@@ -109,7 +109,7 @@ test('@smoke 94: a changed lineup asks before the tab bar (or a tap outside) tak
 test('@smoke 98: a new residency keeps what was typed across Back and "One night"', async ({ app }) => {
   await openCreate(app, 'New gig');
   const residency = app.page.getByTestId('residency-entry').filter({ visible: true }).first();
-  await residency.getByText(app.t('Residency'), { exact: true }).click();
+  await openResidency(app);
   const layer = app.page.getByTestId('residency-layer');
   await expect(layer).toBeVisible();
   await app.settle();
@@ -131,8 +131,9 @@ test('@smoke 98: a new residency keeps what was typed across Back and "One night
   // ...and it is in the draft the wizard keeps on the device.
   await expect.poll(() => app.page.evaluate(() => Object.values({ ...localStorage }).some((v) => String(v).includes('Blue Lantern'))), { timeout: 15_000 }).toBe(true);
   // "One night" is what the wizard shows again; Residency brings the form back.
-  await residency.getByText(app.t('One night'), { exact: true }).click();
-  await residency.getByText(app.t('Residency'), { exact: true }).click();
+  const oneNight = residency.getByText(app.t('One night'), { exact: true });
+  if (await oneNight.count()) await oneNight.click();
+  await openResidency(app);
   await expect(layer).toBeVisible();
   await app.settle();
   await expect(venue).toHaveValue('Blue Lantern');

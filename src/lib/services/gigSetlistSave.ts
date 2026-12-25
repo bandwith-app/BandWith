@@ -38,7 +38,7 @@ const sameSongs = (a: PlayedSong[], b: PlayedSong[]): boolean =>
  */
 export async function saveExistingGigSetlist(
   setlistId: string,
-  songs: { song_id: string; set_number: number }[],
+  songs: { song_id: string; set_number: number; key?: string }[],
   loaded?: LoadedGigSetlist | null
 ) {
   // No loaded version (an editor that never read the setlist, or a save

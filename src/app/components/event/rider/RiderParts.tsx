@@ -301,11 +301,14 @@ export const RiderStageCard: React.FC<{
   changed?: boolean;
   /** The rider could not be read (no signal). */
   unread?: boolean;
+  /** Nobody saved this stage: it is what the app proposes. Said, so it never reads as set up. */
+  suggested?: boolean;
   onOpen: () => void;
-}> = ({ rider, stage, thumb = false, changed = false, unread = false, onOpen }) => {
+}> = ({ rider, stage, thumb = false, changed = false, unread = false, suggested = false, onOpen }) => {
   const t = useT();
   const plot = stage?.plots[0];
   const inputs = stage?.inputs.length ?? 0;
+  const line = suggested && !rider && !unread ? t('Suggested from the lineup. Check it and save it, then the band sees it.') : riderStatusLine(rider, t, changed, unread);
   const title = rider ? t('TECHNICAL RIDER · V{version}', { version: rider.version }) : t('RIDER & STAGE');
   if (thumb) {
     return (
@@ -334,7 +337,7 @@ export const RiderStageCard: React.FC<{
             ) : (
               rider?.sentAt && <span>{t('SENT {date}', { date: shortDate(rider.sentAt).toUpperCase() })}</span>
             )}
-            {!rider && <span>{riderStatusLine(null, t, false, unread)}</span>}
+            {!rider && <span>{line}</span>}
           </span>
         </span>
         <ChevronRight className="w-5 h-5 shrink-0" />
@@ -359,7 +362,7 @@ export const RiderStageCard: React.FC<{
         </span>
         <span className="flex-1 min-w-0 flex flex-col gap-1">
           <span className="bw-label-sm truncate">{title}</span>
-          <span className="bw-body-sm text-muted-foreground line-clamp-2">{riderStatusLine(rider, t, changed, unread)}</span>
+          <span className="bw-body-sm text-muted-foreground line-clamp-3">{line}</span>
         </span>
         <span className="w-11 h-11 rounded-full bg-black text-white flex items-center justify-center shrink-0" aria-hidden>
           <ChevronRight className="w-5 h-5" />

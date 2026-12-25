@@ -68,7 +68,7 @@ const review = (details: Record<string, unknown> = {}) => ({
     memberFees: { 'bm-me': '300' },
   },
 });
-const openLogistics = () => fireEvent.click(screen.getByText('Logistics, guests & setting'));
+const openLogistics = () => fireEvent.click(screen.getByRole('button', { name: /^Kind of gig/ }));
 const duration = () => screen.getByLabelText('Performance duration') as HTMLInputElement;
 const guests = () => screen.getByLabelText('Estimated guests') as HTMLInputElement;
 const saved = (onCreate: ReturnType<typeof vi.fn>) => ((onCreate.mock.calls[0] as unknown[])[0] as any).details;

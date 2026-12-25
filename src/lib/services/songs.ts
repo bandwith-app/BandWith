@@ -92,6 +92,8 @@ export interface SetlistSong {
   position: number;
   set_number: number;
   notes?: string;
+  /** The key it is played in in this setlist only (330); null: the song's own. Absent before 330. */
+  key?: string | null;
   
   created_at: string;
   
@@ -620,7 +622,8 @@ export const getSetlist = async (setlistId: string): Promise<{ data: SetlistWith
 
 export const createSetlist = async (
   setlistData: Partial<Setlist>,
-  songs?: { song_id: string; position: number; set_number?: number; notes?: string }[]
+  /** `key`: only on a row that has one (330: a database without the column refuses it). */
+  songs?: { song_id: string; position: number; set_number?: number; notes?: string; key?: string }[]
 ): Promise<{ data: Setlist | null; error: Error | null }> => {
   try {
     const { data: { user } } = await getSafeUser();
@@ -773,7 +776,8 @@ export const removeSongFromSetlist = async (setlistSongId: string): Promise<{ er
 export type SetlistSongInput =
   | string
   /** `id`: the row this entry is (Stage's order): it keeps that row, never matched by song. */
-  | { song_id: string; set_number?: number; notes?: string | null; id?: string };
+  /** `key`: a song put in here from a setlist that plays it in its own key (330) keeps that one. */
+  | { song_id: string; set_number?: number; notes?: string | null; id?: string; key?: string | null };
 
 type PreviousSetlistRow = { song_id: string; set_number: number | null; position: number };
 
@@ -874,6 +878,7 @@ export const replaceSetlistSongs = async (
     if (!res?.error) {
       const out = (res?.data ?? {}) as { previous?: PreviousSetlistRow[]; conflict?: boolean; current?: SetlistState; rows?: SavedSetlistRow[] };
       if (out.conflict && out.current) return { error: null, conflict: out.current };
+      await putSetlistKeys(setlistId, songs);
       return {
         error: null,
         previous: Array.isArray(out.previous) ? out.previous : [],
@@ -888,6 +893,26 @@ export const replaceSetlistSongs = async (
   // name goes last, with the count, so a failed save never leaves it renamed.
   return replaceSetlistSongsStepwise(setlistId, entries, name, expected);
 };
+
+/** The keys that came with songs from another setlist (330), on their new rows; a row with a key of its own keeps it. */
+async function putSetlistKeys(setlistId: string, songs: SetlistSongInput[]): Promise<void> {
+  const keyed = songs.flatMap((s) => (typeof s !== 'string' && s.key && !s.id ? [{ song_id: s.song_id, key: s.key }] : []));
+  if (!keyed.length) return;
+  try {
+    const { data, error } = await supabase.from('setlist_songs').select('id, song_id, key').eq('setlist_id', setlistId);
+    if (error) throw error;
+    const free = ((data ?? []) as { id: string; song_id: string; key: string | null }[]).filter((r) => !r.key);
+    const writes = keyed.flatMap(({ song_id, key }) => {
+      const at = free.findIndex((r) => r.song_id === song_id);
+      return at < 0 ? [] : [supabase.from('setlist_songs').update({ key }).eq('id', free.splice(at, 1)[0].id)];
+    });
+    const failed = (await Promise.all(writes)).find((r) => r.error)?.error;
+    if (failed) throw failed;
+  } catch (error) {
+    // The songs are saved; they are played in their own key.
+    console.warn('Could not copy the keys of the setlist:', error);
+  }
+}
 
 /**
  * Before 188: read, delete, insert (put the old rows back if that fails),
@@ -919,6 +944,7 @@ const replaceSetlistSongsStepwise = async (
       set_number: number | null;
       notes: string | null;
       vocal_parts?: unknown;
+      key?: string | null;
     };
     const previousRows = (previous || []) as StoredRow[];
     // In play order, like 188 and the editor.
@@ -933,6 +959,7 @@ const replaceSetlistSongsStepwise = async (
       if (!setlistMatches(current, { name: current.name, ...expected })) return { error: null, conflict: current };
     }
     const hasVoices = previousRows.some((r) => 'vocal_parts' in r);
+    const hasKeys = previousRows.some((r) => 'key' in r);
     // An entry naming its row keeps it (like 188); the rest match by song.
     const named = new Map<number, StoredRow>();
     entries.forEach((item, i) => {
@@ -953,6 +980,7 @@ const replaceSetlistSongsStepwise = async (
         set_number: item.set_number,
         notes: 'notes' in item ? (item.notes ?? null) : kept?.notes ?? null,
         ...(hasVoices ? { vocal_parts: kept?.vocal_parts ?? null } : {}),
+        ...(hasKeys ? { key: kept?.key ?? null } : {}),
       };
     });
 

@@ -1,6 +1,6 @@
 import type { Locator } from '@playwright/test';
 import { test, expect, DB_KEY, DEMO_USER_ID, type App } from '../fixtures';
-import { escapeRe, eventDetail, openCreate, openEvent, pickGigDate, pickQuoteDate } from '../support/flows';
+import { escapeRe, eventDetail, gigTitle, openCreate, openEvent, openRow, pickGigDate, pickQuoteDate, quoteMore } from '../support/flows';
 import { makeBand, toYourBand as openYourBand } from '../support/arrival';
 import { openHub, analyticsName } from '../support/hub';
 import { cutText, largeText } from '../support/largeText';
@@ -89,12 +89,7 @@ test.describe('a new band in New York', () => {
 
     await openCreate(app, 'New gig');
     await pickGigDate(app);
-    // The tablet and desktop composer has every step on one screen; the wizard one after the other.
-    for (let i = 0; i < 4 && !(await button(app, 'Create gig').isVisible().catch(() => false)); i++) {
-      await app.page.getByRole('button', { name: new RegExp(`^${escapeRe(app.t('Next'))}`) }).filter({ visible: true }).last().click();
-      await app.settle();
-      await shot(app, `m2-gig-step-${i + 2}`);
-    }
+    await shot(app, 'm2-gig');
     await expect(app.page.getByText(/[$€]\s?250/).filter({ visible: true })).toHaveCount(0);
     await button(app, 'Create gig').click();
     const id = (await band(app)).id;
@@ -157,15 +152,10 @@ test.describe('one new band in New York, on every page', () => {
 
     await test.step('New gig: only what is typed', async () => {
       await openCreate(app, 'New gig');
-      await app.page.getByRole('textbox', { name: app.t('Event title'), exact: true }).filter({ visible: true }).last().fill(GIG);
+      await gigTitle(app).fill(GIG);
       await pickGigDate(app);
       const fee = (name: RegExp) => app.page.getByRole('spinbutton', { name }).filter({ visible: true }).last();
-      for (let i = 0; i < 4 && !(await fee(/Nina/).isVisible().catch(() => false)); i++) {
-        const customize = button(app, 'Customize');
-        if (await customize.isVisible().catch(() => false)) await customize.click();
-        else await app.page.getByRole('button', { name: new RegExp(`^${escapeRe(app.t('Next'))}`) }).filter({ visible: true }).last().click();
-        await app.settle();
-      }
+      await openRow(app, 'Who plays');
       await expect(fee(/Nina/)).toHaveValue('');
       await expect(fee(/Marta/)).toHaveValue('');
       await expect(app.page.getByTestId('no-fees-yet').filter({ visible: true })).toHaveCount(1);
@@ -175,10 +165,6 @@ test.describe('one new band in New York, on every page', () => {
       await fee(/Marta/).fill(MARTA);
       await expect(app.page.getByTestId('no-fees-yet').filter({ visible: true })).toHaveCount(0);
       await onlyDollars(app, 'New gig');
-      for (let i = 0; i < 4 && !(await button(app, 'Create gig').isVisible().catch(() => false)); i++) {
-        await app.page.getByRole('button', { name: new RegExp(`^${escapeRe(app.t('Next'))}`) }).filter({ visible: true }).last().click();
-        await app.settle();
-      }
       await expect(seen(app, /[$]400\b/)).toBeVisible();
       await onlyDollars(app, 'New gig, last step');
       await button(app, 'Create gig').click();
@@ -215,10 +201,6 @@ test.describe('one new band in New York, on every page', () => {
       await openCreate(app, 'New quote');
       const wizard = app.page.locator('[data-wizard-type=quote]').filter({ visible: true }).last();
       await wizard.getByPlaceholder(app.t('Client full name')).fill('Maya Chen');
-      if (!(await wizard.getByRole('button', { name: app.t('Pick a date') }).first().isVisible().catch(() => false))) {
-        await wizard.getByRole('button', { name: new RegExp(`^${escapeRe(app.t('Next'))}`) }).filter({ visible: true }).last().click();
-        await app.settle();
-      }
       await pickQuoteDate(app);
       await saveDraft(app, wizard);
       const mine = async () => ((await app.readDb()).quotes as Row[]).find((q) => q.client_name === 'Maya Chen');
@@ -254,7 +236,7 @@ test.describe('one new band in New York, on every page', () => {
         for (const m of db.event_members as Row[]) if (m.event_id === e.id) m.status = 'confirmed';
       });
       await app.page.getByRole('button', { name: analyticsName(app) }).filter({ visible: true }).first().click();
-      const due = app.page.getByRole('region', { name: app.t('Payouts due · {title}', { title: GIG }) }).filter({ visible: true }).first();
+      const due = app.page.getByRole('listitem', { name: app.t('Payouts due · {title}', { title: GIG }) }).filter({ visible: true }).first();
       await due.scrollIntoViewIfNeeded();
       await expect(due).toContainText(`$${MARTA}`);
       await onlyDollars(app, 'payouts');
@@ -282,18 +264,11 @@ test('@smoke @desktop the sales tax is chosen inside the quote, and a saved quot
   await openCreate(app, 'New quote');
   const wizard = app.page.locator('[data-wizard-type=quote]').filter({ visible: true }).last();
   await wizard.getByPlaceholder(app.t('Client full name')).fill('Maya Chen');
-  const next = () => wizard.getByRole('button', { name: new RegExp(`^${escapeRe(app.t('Next'))}`) }).filter({ visible: true }).last();
-  if (!(await wizard.getByRole('button', { name: app.t('Pick a date') }).first().isVisible().catch(() => false))) await next().click();
-  await app.settle();
   await pickQuoteDate(app);
   const rate = app.page.getByRole('spinbutton', { name: app.t('Sales tax rate') }).filter({ visible: true }).last();
-  // On the last step the row with the tax is there (open on a phone); on a tablet, one tap from the quote.
-  const terms = wizard.getByRole('button', { name: new RegExp(`${escapeRe(app.t('Billing, discounts, sales tax & deposit'))}|${escapeRe(app.t('Edit billing & terms'))}`) }).filter({ visible: true }).first();
-  for (let i = 0; i < 4 && !(await terms.isVisible().catch(() => false)); i++) {
-    await next().click();
-    await app.settle();
-  }
-  if (!(await rate.isVisible().catch(() => false))) await terms.click();
+  // A row of its own on a phone; on a tablet, one tap from the quote.
+  await openRow(app, 'Sales tax');
+  if (!(await rate.isVisible().catch(() => false))) await wizard.getByRole('button', { name: app.t('Edit billing & terms') }).filter({ visible: true }).first().click();
   await app.settle();
   await expect(rate).toBeVisible();
   await rate.fill('8.875');
@@ -310,8 +285,9 @@ test('@smoke @desktop the sales tax is chosen inside the quote, and a saved quot
     for (const b of db.bands as Row[]) b.pricing_settings = { ...(b.pricing_settings as Row), default_vat_rate: 5 };
   });
   await app.page.evaluate((id) => window.dispatchEvent(new CustomEvent('push-navigate', { detail: { screen: 'quotes', quoteId: id } })), String((await mine())!.id));
+  await app.page.getByTestId('quote-prices').getByRole('button').first().click({ timeout: 15_000 });
   await expect(seen(app, /8[.]875\s?%/)).toBeVisible({ timeout: 15_000 });
-  await button(app, 'Edit quote').click();
+  await quoteMore(app, 'Edit quote');
   await expect(wizard).toBeVisible();
   await app.settle();
   await wizard.getByLabel(app.t('Event title')).filter({ visible: true }).first().fill('Chen wedding');

@@ -7,10 +7,10 @@ import { defineLifecycle } from './lifecycle.ts';
  * - Gigs: a pending invite shows "Your RSVP · Are you in?" with ACCEPT /
  *   DECLINE (EventDetail.tsx showRsvpCard). Once going, the member gets
  *   Options → Drop out of this gig → "Drop out?" Confirm drop / Cancel (EventDetail.tsx, U2.2 part 2).
- * - Rehearsals: RsvpChoiceCard, always shown to invited members, GOING /
- *   CAN'T; answered, it shrinks to "Going" + Change (RsvpChoiceCard.tsx).
- * - An answer saved as "maybe" by an older version asks for GOING / CAN'T:
- *   "Your answer was Maybe. Choose GOING or CAN'T." (RsvpChoiceCard.tsx,
+ * - Rehearsals: RsvpChoiceCard, always shown to invited members, I'm in /
+ *   I can't; answered, it shrinks to "Going" + Change (RsvpChoiceCard.tsx).
+ * - An answer saved as "maybe" by an older version asks for I'm in / I can't:
+ *   "Your answer was Maybe. Can you say yes or no now?" (RsvpChoiceCard.tsx,
  *   EventDetail.tsx showGigMaybeRsvp for gigs).
  * - A yes keeps the event open on the answer (case 77, Dec 20 feedback): "You're in" (gig) or
  *   "You're going" (rehearsal), "Your RSVP · Going" with Change. A no closes it: "You dropped
@@ -33,12 +33,12 @@ export const rsvpGig = defineLifecycle({
       on: { INVITED: 'invited', OLD_MAYBE: 'maybePrompt', ALREADY_GOING: 'goingOpen', PAST_GIG: 'past' },
     },
     invited: {
-      see: '"Your RSVP · Are you in?" with ACCEPT and DECLINE, and no Maybe.',
+      see: '"Your RSVP · Are you in?" with I\'m in and I can\'t, and no Maybe.',
       source: 'EventDetail.tsx showRsvpCard',
       on: { ACCEPT: 'going', DECLINE: 'out' },
     },
     maybePrompt: {
-      see: '"Your answer was Maybe. Choose GOING or CAN\'T." with GOING and CAN\'T, neither chosen, no Maybe.',
+      see: '"Your answer was Maybe. Can you say yes or no now?" with I\'m in and I can\'t, neither chosen, no Maybe.',
       source: 'EventDetail.tsx showGigMaybeRsvp; RsvpChoiceCard.tsx',
       on: { GOING: 'going', CANT: 'out' },
     },
@@ -48,7 +48,7 @@ export const rsvpGig = defineLifecycle({
       on: { REOPEN: 'goingOpen' },
     },
     goingOpen: {
-      see: 'No ACCEPT / GOING any more: EVENT CHAT, and Drop out in Options.',
+      see: 'No I\'m in / I\'m in any more: EVENT CHAT, and Drop out in Options.',
       source: 'EventDetail.tsx member view (accepted gig)',
       on: { DROP_OUT: 'dropPrompt' },
     },
@@ -66,7 +66,7 @@ export const rsvpGig = defineLifecycle({
       source: 'AuthenticatedApp.tsx changeMind; EventsView.tsx renderDeclined',
     },
     past: {
-      see: 'A past gig with an unanswered invite: no ACCEPT / DECLINE / GOING / CAN\'T, only VIEW SETLIST and EVENT CHAT.',
+      see: 'A past gig with an unanswered invite: no I\'m in / I can\'t, only VIEW SETLIST and EVENT CHAT.',
       source: 'EventDetail.tsx isPast branches',
     },
   },
@@ -75,10 +75,10 @@ export const rsvpGig = defineLifecycle({
     OLD_MAYBE: { do: 'The member\'s answer to "Hudson Valley Wedding" is a legacy "maybe"; open it.' },
     ALREADY_GOING: { do: 'The member already said yes to "Hudson Valley Wedding"; open it.' },
     PAST_GIG: { do: 'The member\'s answer to the past "Summer Fest Opening" is pending; open it.' },
-    ACCEPT: { do: 'Tap ACCEPT.' },
-    DECLINE: { do: 'Tap DECLINE.' },
-    GOING: { do: 'Tap GOING.' },
-    CANT: { do: 'Tap CAN\'T.' },
+    ACCEPT: { do: 'Tap I\'m in.' },
+    DECLINE: { do: 'Tap I can\'t.' },
+    GOING: { do: 'Tap I\'m in.' },
+    CANT: { do: 'Tap I can\'t.' },
     REOPEN: { do: 'Open the gig again from the calendar.' },
     DROP_OUT: { do: 'Options → Drop out of this gig.' },
     CONFIRM_DROP: { do: 'Tap Confirm drop.' },
@@ -101,12 +101,12 @@ export const rsvpRehearsal = defineLifecycle({
       on: { INVITED: 'invited', OLD_MAYBE: 'maybePrompt', PAST_REHEARSAL: 'past' },
     },
     invited: {
-      see: '"Your RSVP · Are you coming?" with GOING and CAN\'T (neither chosen), the "Answer by" line, no Maybe.',
+      see: '"Your RSVP · Are you coming?" with I\'m in and I can\'t (neither chosen), the "Answer by" line, no Maybe.',
       source: 'RsvpChoiceCard.tsx; EventDetail.tsx showRehearsalRsvp',
       on: { GOING: 'going', CANT: 'out' },
     },
     maybePrompt: {
-      see: '"Your answer was Maybe. Choose GOING or CAN\'T." with GOING and CAN\'T, neither chosen, no Maybe.',
+      see: '"Your answer was Maybe. Can you say yes or no now?" with I\'m in and I can\'t, neither chosen, no Maybe.',
       source: 'RsvpChoiceCard.tsx',
       on: { GOING: 'going', CANT: 'out' },
     },
@@ -121,7 +121,7 @@ export const rsvpRehearsal = defineLifecycle({
       on: { CHANGE: 'changing' },
     },
     changing: {
-      see: 'GOING (chosen) and CAN\'T again.',
+      see: 'I\'m in (chosen) and I can\'t again.',
       source: 'RsvpChoiceCard.tsx (editing)',
       on: { SAME_ANSWER: 'changing', CANT: 'out' },
     },
@@ -135,7 +135,7 @@ export const rsvpRehearsal = defineLifecycle({
       source: 'AuthenticatedApp.tsx changeMind; EventsView.tsx renderDeclined',
     },
     past: {
-      see: 'A past rehearsal with an unanswered invite: no GOING / CAN\'T.',
+      see: 'A past rehearsal with an unanswered invite: no I\'m in / I can\'t.',
       source: 'EventDetail.tsx showRehearsalRsvp needs !isPast',
     },
   },
@@ -143,12 +143,12 @@ export const rsvpRehearsal = defineLifecycle({
     INVITED: { do: 'The member\'s answer to "Weekly rehearsal" is pending; open it from the calendar.' },
     OLD_MAYBE: { do: 'The member\'s answer to "Weekly rehearsal" is a legacy "maybe"; open it.' },
     PAST_REHEARSAL: { do: '"Weekly rehearsal" was two days ago and the member never answered; open it.' },
-    GOING: { do: 'Tap GOING.' },
-    CANT: { do: 'Tap CAN\'T.' },
+    GOING: { do: 'Tap I\'m in.' },
+    CANT: { do: 'Tap I can\'t.' },
     REOPEN: { do: 'Open the rehearsal again from the calendar.' },
     CHANGE: { do: 'Tap Change.' },
     CHANGE_MIND: { do: 'In the calendar, tap "I can make it" on the quiet row.' },
-    SAME_ANSWER: { do: 'Tap GOING (already the answer): nothing is saved again.' },
+    SAME_ANSWER: { do: 'Tap I\'m in (already the answer): nothing is saved again.' },
   },
   wide: ['INVITED GOING REOPEN CHANGE CANT'],
   knownBugs: [],

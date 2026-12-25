@@ -46,21 +46,19 @@ const quote = {
   venueCity: 'Brooklyn',
 };
 
-// Next, Next, then the last step's Preview & send › Other ways (saves without emailing).
+// Preview & send › Other ways (saves without emailing).
 const saveDraft = async () => {
-  for (let i = 0; i < 2; i++) {
-    const next = screen.getAllByRole('button').find((b) => /^(Next|Continue)/i.test(b.textContent?.trim() || ''));
-    expect(next, 'a Next button').toBeTruthy();
-    fireEvent.click(next!);
-  }
   fireEvent.click(await screen.findByRole('button', { name: 'Preview & send' }));
   fireEvent.click(await screen.findByRole('button', { name: 'Other ways' }, { timeout: 10_000 }));
 };
+/** 2.0: the add-ons are in the lineup's row, which opens on a tap. */
+const openLineup = async () => fireEvent.click(within(await screen.findByTestId('quote-lineup', undefined, { timeout: 10_000 })).getAllByRole('button')[0]);
 
 describe('quote: + Custom request', () => {
   it('adds a named line with its price and quantity, saved as a custom item', async () => {
     const onCreate = vi.fn();
     render(<QuoteCreationWizard initialData={quote as never} onClose={vi.fn()} onCreate={onCreate} holdsDate={false} />);
+    await openLineup();
     fireEvent.click(await screen.findByRole('button', { name: /Custom request/ }, { timeout: 10_000 }));
 
     const form = screen.getByRole('group', { name: 'New custom request' });
@@ -85,6 +83,7 @@ describe('quote: + Custom request', () => {
   it('tapping the line edits it; Remove takes it off the quote', async () => {
     const onCreate = vi.fn();
     render(<QuoteCreationWizard initialData={quote as never} onClose={vi.fn()} onCreate={onCreate} holdsDate={false} />);
+    await openLineup();
     fireEvent.click(await screen.findByRole('button', { name: /Custom request/ }, { timeout: 10_000 }));
     let form = screen.getByRole('group', { name: 'New custom request' });
     fireEvent.change(within(form).getByLabelText('Request name'), { target: { value: 'Extra hour' } });

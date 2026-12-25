@@ -115,3 +115,14 @@ describe('structure rows (Expert, case 36)', () => {
     ]);
   });
 });
+
+describe('a save writes only what was changed', () => {
+  it('links stored with spaces or in another form are not tidied by another field’s save', () => {
+    const stored = {
+      id: 's', band_id: 'b', title: 'Ferry Lights', status: 'ready',
+      audio_url: ' https://drive.example.com/demo ', chart_url: 'https://EXAMPLE.com/a b.pdf', youtube_url: 'HTTPS://youtu.be/abc ',
+    } as never;
+    expect(draftChanges(stored, { ...draftOf(stored), artist: 'June Calloway' })).toEqual({ artist: 'June Calloway' });
+    expect(draftChanges(stored, { ...draftOf(stored), youtubeUrl: 'https://youtu.be/def' })).toEqual({ youtube_url: 'https://youtu.be/def' });
+  });
+});

@@ -19,7 +19,9 @@ import { cn } from '@/app/components/ui/utils';
  * - For screen readers the drawing is one picture, described in words.
  */
 
-type Osmd = import('opensheetmusicdisplay').OpenSheetMusicDisplay;
+export type Osmd = import('opensheetmusicdisplay').OpenSheetMusicDisplay;
+/** The engraver, loaded only once a score is shown. */
+export const loadEngraver = () => import('opensheetmusicdisplay');
 
 /** The reader's text size (24 px by default) → the drawing's scale. Notes are read from further away than words. */
 export const scoreZoom = (size: number) => Math.max(0.5, Math.min(2, size / 26));
@@ -27,7 +29,7 @@ export const scoreZoom = (size: number) => Math.max(0.5, Math.min(2, size / 26))
 /** One engraver unit (a tenth of a staff line gap) in px, at scale 1. */
 const UNIT = 10;
 
-interface Box {
+export interface Box {
   measure: number;
   left: number;
   top: number;
@@ -37,7 +39,7 @@ interface Box {
   rest?: [number, number];
 }
 
-const inkOptions = (ink: string) => ({
+export const inkOptions = (ink: string) => ({
   defaultColorMusic: ink,
   defaultColorNotehead: ink,
   defaultColorStem: ink,
@@ -48,7 +50,7 @@ const inkOptions = (ink: string) => ({
 });
 
 /** Where each measure was drawn. In a rest of several bars, each bar is the whole rest. */
-function measureBoxes(osmd: Osmd): Box[] {
+export function measureBoxes(osmd: Osmd): Box[] {
   const out: Box[] = [];
   const list = osmd.GraphicSheet?.MeasureList ?? [];
   const k = UNIT * osmd.Zoom;
@@ -83,6 +85,61 @@ function measureBoxes(osmd: Osmd): Box[] {
   return out;
 }
 
+/** One moment of a bar on one staff, a note, a chord or a rest: `t` from the start of its bar, in whole notes. */
+export interface NoteBox {
+  measure: number;
+  staff: number;
+  t: number;
+  /** The heads. */
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  /** The five lines, and the whole note with its stem. */
+  lines: [number, number];
+  ink: [number, number];
+}
+/** Where each note was drawn, in playing order. */
+export function measureNotes(osmd: Osmd, host: HTMLElement): NoteBox[] {
+  const out: NoteBox[] = [];
+  const o = host.getBoundingClientRect();
+  const k = UNIT * osmd.Zoom;
+  // Under a beam, stems are drawn apart from their notes.
+  const stems = [...host.querySelectorAll('.vf-stem')].map((e) => e.getBoundingClientRect()).map((r) => ({ x: (r.left + r.right) / 2 - o.left, top: r.top - o.top, bottom: r.bottom - o.top }));
+  (osmd.GraphicSheet?.MeasureList ?? []).forEach((staves, measure) =>
+    staves.forEach((m, staff) => {
+      if (!m?.PositionAndShape || m.isVisible?.() === false || (m.parentSourceMeasure?.multipleRestMeasures ?? 0) > 1) return;
+      const y = m.PositionAndShape.AbsolutePosition.y * k;
+      const seen = new Map<number, NoteBox>();
+      for (const entry of m.staffEntries) {
+        const t = Number(entry.relInMeasureTimestamp.RealValue.toFixed(4));
+        const groups = new Set(entry.graphicalVoiceEntries.flatMap((v) => v.notes.map((n) => (n as unknown as { getSVGGElement?: () => SVGGElement | null }).getSVGGElement?.() ?? null)));
+        for (const g of groups) {
+          if (!g?.isConnected) continue;
+          const all = g.getBoundingClientRect();
+          const heads = [...g.querySelectorAll('.vf-notehead')].map((e) => e.getBoundingClientRect());
+          for (const r of heads.length ? heads : [all]) {
+            if (!r.width) continue;
+            const was = seen.get(t);
+            const x = Math.min(was?.x ?? Infinity, r.left - o.left);
+            const top = Math.min(was?.y ?? Infinity, r.top - o.top);
+            seen.set(t, {
+              measure, staff, t, x, y: top,
+              w: Math.max(was ? was.x + was.w : 0, r.right - o.left) - x,
+              h: Math.max(was ? was.y + was.h : 0, r.bottom - o.top) - top,
+              lines: [y, y + 4 * k],
+              ink: [Math.min(was?.ink[0] ?? Infinity, all.top - o.top), Math.max(was?.ink[1] ?? 0, all.bottom - o.top)],
+            });
+          }
+        }
+      }
+      for (const n of seen.values()) for (const s of stems) if (s.x > n.x - 1 && s.x < n.x + n.w + 1 && s.top < n.ink[1] + 3 && s.bottom > n.ink[0] - 3) n.ink = [Math.min(n.ink[0], s.top - 1), Math.max(n.ink[1], s.bottom + 1)];
+      out.push(...[...seen.values()].sort((a, b) => a.t - b.t));
+    }),
+  );
+  return out;
+}
+
 export const ScoreSheet: React.FC<{
   /** One part's MusicXML (partXml). */
   xml: string;
@@ -95,9 +152,15 @@ export const ScoreSheet: React.FC<{
   names?: boolean;
   /** The score's form, when the song follows it. */
   form?: ScoreForm | null;
+  /** The chart cell each measure is, when `form` can't say it (a score written out in playing order). */
+  cells?: string[];
+  /** The new song page's engraving: closer lines, ink that follows the text colour. */
+  page?: boolean;
+  /** Drawn: where each bar is. What it returns lies over the notes. */
+  over?: (boxes: Box[], host: HTMLElement, notes: NoteBox[]) => React.ReactNode;
   className?: string;
   muted?: string;
-}> = ({ xml, label, size, semitones = 0, names = false, form, className, muted = 'text-muted-foreground' }) => {
+}> = ({ xml, label, size, semitones = 0, names = false, form, cells: named, page, over, className, muted = 'text-muted-foreground' }) => {
   const t = useT();
   const root = React.useRef<HTMLDivElement | null>(null);
   const host = React.useRef<HTMLDivElement | null>(null);
@@ -105,8 +168,10 @@ export const ScoreSheet: React.FC<{
   const [loaded, setLoaded] = React.useState<string | null>(null);
   const [failed, setFailed] = React.useState<'file' | 'engraver' | null>(null);
   const [boxes, setBoxes] = React.useState<Box[]>([]);
+  const [notes, setNotes] = React.useState<NoteBox[]>([]);
   const [look, setLook] = React.useState({ ink: '', width: 0 });
   const zoom = scoreZoom(size);
+  const wantsNotes = !!over;
 
   // The colour and width to draw for: theme, Stage's black, the hinge, rotation.
   React.useLayoutEffect(() => {
@@ -144,7 +209,7 @@ export const ScoreSheet: React.FC<{
     void (async () => {
       try {
         // Not on this device yet, and no signal: the file is fine.
-        const lib = await import('opensheetmusicdisplay').catch(() => null);
+        const lib = await loadEngraver().catch(() => null);
         if (!live) return;
         if (!lib) {
           setFailed('engraver');
@@ -172,6 +237,18 @@ export const ScoreSheet: React.FC<{
         // Every bit of a phone's width is for the notes; a piano's brace needs a little.
         rules.PageLeftMargin = 1.5;
         rules.PageRightMargin = 0.5;
+        if (page) {
+          // Two bars and more on a phone's line: less air between notes and between lines.
+          rules.VoiceSpacingMultiplierVexflow = 0.65;
+          rules.VoiceSpacingAddendVexflow = 2;
+          rules.MinSkyBottomDistBetweenSystems = 2;
+          rules.MinimumDistanceBetweenSystems = 3;
+          rules.LyricsHeight = 1.95;
+          rules.BetweenSyllableMinimumDistance = 1.2;
+          rules.HorizontalBetweenLyricsDistance = 1.25;
+          rules.MaximumLyricsElongationFactor = 5;
+          rules.ChordSymbolTextHeight = 2.4;
+        }
         rules.resetChordAccidentalTexts?.(rules.ChordAccidentalTexts, true);
         const kinds = lib.ChordSymbolEnum as unknown as Record<string, number>;
         for (const [name, text] of Object.entries(engraverChordNames())) {
@@ -192,32 +269,34 @@ export const ScoreSheet: React.FC<{
       osmd.current = null;
       el.replaceChildren();
     };
-  }, [xml, names]);
+  }, [xml, names, page]);
 
   // Drawn again only when something it depends on changed.
   React.useEffect(() => {
     const o = osmd.current;
     if (!o || loaded !== xml || !look.width) return;
     try {
-      o.setOptions(inkOptions(look.ink || '#000'));
+      o.setOptions(inkOptions(page ? 'currentColor' : look.ink || '#000'));
       o.Zoom = zoom;
       o.Sheet.Transpose = semitones;
       o.updateGraphic();
       o.render();
       host.current?.querySelectorAll('svg').forEach((svg) => svg.setAttribute('aria-hidden', 'true'));
+      if (wantsNotes && host.current) setNotes(measureNotes(o, host.current));
       setBoxes(measureBoxes(o));
     } catch {
       setFailed('file');
     }
-  }, [loaded, xml, look, zoom, semitones]);
+  }, [loaded, xml, look, zoom, semitones, page, wantsNotes]);
 
   /** Measure → the chart cells it is ("section:bar"). */
   const cells = React.useMemo(() => {
+    if (named) return new Map(named.map((c, i) => [i, c]));
     const out = new Map<number, string>();
     let n = 0;
     form?.chart.sections.forEach((s, section) => s.bars.forEach((_, bar) => out.set(form.measures[n++], `${section}:${bar}`)));
     return out;
-  }, [form]);
+  }, [form, named]);
 
   const ready = boxes.length > 0 && !failed;
   return (
@@ -237,6 +316,7 @@ export const ScoreSheet: React.FC<{
           {b.rest && <span className="bw-rest-count bw-label-sm">{b.rest.join('/')}</span>}
         </span>
       ))}
+      {ready && host.current && over?.(boxes, host.current, notes)}
       {!ready && (
         <p role={failed ? 'alert' : 'status'} className={cn('bw-body-md py-4', muted)}>
           {failed === 'engraver' ? t('This score isn’t on this device yet. It opens as soon as you’re online.') : failed ? t('This score couldn’t be shown. Check that the file is MusicXML (.musicxml or .mxl).') : t('Loading score…')}

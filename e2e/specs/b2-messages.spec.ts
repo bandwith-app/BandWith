@@ -93,7 +93,7 @@ test.describe('a gig answer refused', () => {
     });
     await openEvent(app, SEED.wedding);
     await setWriteFaults(app, { event_members: 'refuse' });
-    await app.page.getByRole('button', { name: app.t('ACCEPT'), exact: true }).click();
+    await app.page.getByRole('button', { name: app.t("I'm in"), exact: true }).click();
     const error = app.page.locator('[data-bw-toast-live="alert"] .bw-toast, [data-bw-action-error]').filter({ visible: true }).first();
     await expect(error).toBeVisible();
     await expect(eventDetail(app)).toBeVisible();
@@ -113,7 +113,7 @@ test.describe('a gig answer refused', () => {
     await app.check('gig Accept refused');
 
     await setWriteFaults(app, {});
-    await app.page.getByRole('button', { name: app.t('ACCEPT'), exact: true }).click();
+    await app.page.getByRole('button', { name: app.t("I'm in"), exact: true }).click();
     await expect(app.page.getByText(app.t("You're in")).first()).toBeVisible();
     // Case 77: the gig stays open on the answer.
     await expect(eventDetail(app).getByTestId('ed-gig-answered').first()).toBeVisible();

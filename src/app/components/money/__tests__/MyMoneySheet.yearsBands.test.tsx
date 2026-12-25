@@ -62,7 +62,7 @@ describe('187: every year with gigs, and every band', () => {
     fireEvent.click(pick.getByRole('button', { name: 'All bands' }));
     await screen.findByText('Night Owls at the Bell House');
     expect(getMemberStatement).toHaveBeenCalledWith('b2', 'me', '2026-01-01', '2026-12-31');
-    expect(within(screen.getByTestId('my-money-total')).getByLabelText('$3,300')).toBeTruthy();
+    expect(screen.getByTestId('my-money-played').textContent).toContain('$3,300');
     const lines = screen.getAllByTestId('my-money-band-row').map((l) => l.textContent);
     expect(lines).toEqual([expect.stringContaining('Velvet Static'), expect.stringContaining('Night Owls')]);
     expect(lines[0]).toContain('$2,400');
