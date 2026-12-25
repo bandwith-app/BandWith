@@ -152,7 +152,7 @@ test.describe('Settings › Offline & live', () => {
     await expect(app.page.getByText(one, { exact: false }).filter({ visible: true }).first()).toBeVisible();
     await expectHelp(
       app,
-      app.page.getByText(app.t('Lyrics, chords, structures and your own notes for your next gigs, on this device for when there is no signal. No fees, no contracts.')).filter({ visible: true }).first().locator('..'),
+      app.page.getByText(app.t('Lyrics, chords, structures and your own notes for your next gigs, on this device for when there is no signal. This download has no fees or contracts.')).filter({ visible: true }).first().locator('..'),
       'offline-and-live-settings',
       true,
     );
