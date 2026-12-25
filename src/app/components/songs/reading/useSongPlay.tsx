@@ -20,6 +20,7 @@ import { barPlace, PRACTICE_CLIENT, practiceSongOf, recordingPlayhead, songEndsA
 import type { Song } from '@/lib/services/songs';
 import { clickForSong, nowMs, START_LEAD_MS, type ClickState } from '@/lib/stageClick';
 import { nextSeq } from '@/lib/stageLive';
+import { onDeviceAccountLeaves } from '@/lib/deviceAccount';
 import { firstBarBpm } from '@/lib/tempoMap';
 import { isFile, isOutside, sourcesOf, type PlaySource } from '@/lib/songPage/sources';
 import { useOutsidePlayer, type OutsidePlayer } from './useOutsidePlayer';
@@ -52,6 +53,10 @@ interface Steps {
   rest: number;
 }
 let last: Steps | null = null;
+// The song and the file of who has left: read again from the player, which is stopped for them.
+onDeviceAccountLeaves(() => {
+  last = null;
+});
 const steps = (): Steps => {
   const p = playerState();
   const next: Steps = { id: p.track?.id ?? null, ref: p.ref ?? null, status: p.status, duration: p.duration, error: p.error, link: p.sourceUrl, rest: p.status === 'playing' ? 0 : p.position };
