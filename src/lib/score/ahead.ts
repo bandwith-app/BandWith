@@ -8,7 +8,8 @@ const looked = new Map<string, { songs: string; copy: number; at: number; kept: 
  * The scores of every setlist the apps keep by themselves (useRepertoirePrefetch): a song put in a
  * setlist after its gig was downloaded has its score at the venue too. True when they are all here.
  * Looked at again every 3 hours, and at once when the repertoire was read again (after a sign-out or
- * a change of role nothing is left here), one was missing, or "Delete all" took them.
+ * a change of role nothing is left here), one was missing, or they
+ * were deleted ("Delete all", or the band left and joined again).
  */
 export async function keepRepertoireScores(userId: string, bandId: string, may: () => boolean): Promise<boolean> {
   const kept = await readRepertoire(userId, bandId);
@@ -17,7 +18,7 @@ export async function keepRepertoireScores(userId: string, bandId: string, may: 
   const key = `${userId}:${bandId}`;
   const last = looked.get(key);
   if (last && last.songs === songs.join() && last.copy === kept!.savedAt && last.kept() && Date.now() - last.at < REPERTOIRE_MAX_AGE_MS) return true;
-  const since = scoresKeptSince(userId);
+  const since = scoresKeptSince(userId, bandId);
   const all = await keepScores(userId, bandId, songs, may);
   if (all) looked.set(key, { songs: songs.join(), copy: kept!.savedAt, at: Date.now(), kept: since });
   else looked.delete(key);

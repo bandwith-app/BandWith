@@ -80,8 +80,8 @@ const stillKept = (userId: string | null | undefined, bandId: string) => {
   return () => (drops.get(all) ?? 0) === at[0] && dropsOf(userId, bandId) === at[1];
 };
 
-/** Nothing was deleted with "Delete all" since this was called? */
-export const scoresKeptSince = (userId: string): (() => boolean) => stillKept(userId, '*');
+/** Nothing deleted since this was called: with "Delete all", or (`bandId`) by leaving the band? */
+export const scoresKeptSince = (userId: string, bandId = '*'): (() => boolean) => stillKept(userId, bandId);
 
 /** Is this file of the song on the device? */
 const hasFile = async (userId: string | null | undefined, score: SongScore) =>
