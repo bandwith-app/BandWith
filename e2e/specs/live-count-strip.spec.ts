@@ -227,7 +227,7 @@ for (const kind of ['gig', 'rehearsal'] as const) {
     await shot(app.page, `${kind}-leader`);
     await expectReadable(other.page, app, 'member');
     await expect(strip(app.page, app).getByRole('button')).toHaveCount(0);
-    await expect(strip(other.page, app).getByRole('button', { name: app.t('Hide on this phone'), exact: true })).toBeVisible();
+    await expect(strip(other.page, app).getByRole('button', { name: app.t('Hide on this device'), exact: true })).toBeVisible();
     await shot(other.page, `${kind}-member`);
     const { ys, gone } = await watchGo(app.page);
     expect(gone).toBe(true);

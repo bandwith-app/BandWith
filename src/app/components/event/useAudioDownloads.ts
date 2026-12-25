@@ -6,6 +6,8 @@ import { sessionUserId } from '@/lib/sessionUser';
 interface Pass {
   current: () => boolean;
   user: Promise<string | null>;
+  /** Asked before each song (nobody asked by hand: "Wi-Fi only"). */
+  may?: () => boolean;
 }
 
 /** A song file on this device: waiting, coming down (0–1, null = size unknown), there, or not possible. */
@@ -28,7 +30,7 @@ export interface AudioDownloadProgress {
  *
  * - `check()` only looks at what is already on the device.
  * - `prepare()` also downloads the missing ones, one at a time (one pass at
- *   a time; a call during a pass runs again after it).
+ *   a time; a call during a pass runs again after it). `may`: asked before each.
  *
  * Used by the Regia (Stage mode) and by the gig's "Audio on this device" card,
  * so the files can come down days before, with internet. downloadAudio shares
@@ -95,7 +97,7 @@ export function useAudioDownloads(refs: string[]) {
       setDownloading({ done: 0, total, progress: 0 });
       let done = 0;
       for (const ref of todo) {
-        if (!(await stillHere())) break;
+        if (!(await stillHere()) || pass.may?.() === false) break;
         const show = (p: number | null) => {
           // A few updates per percent at most (the bar moves; React isn't flooded).
           const progress = p == null ? null : Math.round(p * 100) / 100;
@@ -125,7 +127,10 @@ export function useAudioDownloads(refs: string[]) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, check]);
 
-  const prepare = useCallback((): Promise<void> => run(), [run]);
+  const prepare = useCallback(
+    (may?: () => boolean): Promise<void> => run(may && { current: audioSession(), user: sessionUserId(), may }),
+    [run],
+  );
 
   /** Forget the per-file states (the files stay on the device). */
   const clear = useCallback(() => setAudio({}), []);

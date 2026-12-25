@@ -139,6 +139,7 @@ const FRAMEWORKS: Record<string, string[]> = {
   CoreBluetooth: ['NSBluetoothAlwaysUsageDescription'],
   CryptoKit: [],
   Foundation: [],
+  Network: [], // the kind of connection only (NWPathMonitor): nothing looked for on the local network
   QuickLook: [SAVE], // the preview's own share button
   StoreKit: [],
   UIKit: [],

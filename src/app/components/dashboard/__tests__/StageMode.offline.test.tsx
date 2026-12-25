@@ -64,7 +64,7 @@ describe('Live: changes waiting for signal', () => {
 
   it("the leader's new order with no signal: kept, and said so", () => {
     render(<StageMode title="The Loft, Brooklyn" dateLabel="Sat 28 Nov" steps={[]} songs={songs} live={leader('waiting')} onClose={vi.fn()} />);
-    expect(screen.getByText('Saved on this phone')).toBeInTheDocument();
+    expect(screen.getByText('Saved on this device')).toBeInTheDocument();
     expect(screen.queryByText('Not saved')).toBeNull();
   });
 

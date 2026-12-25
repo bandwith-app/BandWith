@@ -1,7 +1,7 @@
 // APK → Google Play (docs/plans/apk-to-play.md): the farewell takeover of the
 // last sideloaded APK. Step 1 sends to Google Play; once the Play app is on
 // the phone (seen on resume) step 2 offers to remove this old version, but
-// only when nothing made on this phone is still waiting to be sent.
+// only when nothing made on this device is still waiting to be sent.
 import React from 'react';
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import { render, cleanup, screen, fireEvent, waitFor, act } from '@testing-library/react';
@@ -98,7 +98,7 @@ describe('ApkFarewell', () => {
     fw.installed = true;
     fw.pending = { changes: 2, messages: 1, edits: 0, drafts: 0 };
     render(<ApkFarewell />);
-    expect(await screen.findByText('Almost done: 3 changes still on this phone')).toBeTruthy();
+    expect(await screen.findByText('Almost done: 3 changes still on this device')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Remove the old version' })).toBeNull();
     fw.afterSend = { changes: 0, messages: 0, edits: 0, drafts: 0 };
     fireEvent.click(screen.getByRole('button', { name: 'Send now' }));

@@ -114,7 +114,7 @@ export function stageBleNotice({ status, online, isLeader, followers, unsigned, 
         ? { tone: 'warn', text: t('Bluetooth is off: turn it on to stay in sync without internet.'), action: 'turn-on' }
         : { tone: 'warn', text: t('Bluetooth is off: turn it on in Control Center to stay in sync without internet.') };
     case 'outdated':
-      return { tone: 'warn', text: t('This phone has an older setlist: connect to the internet once to follow the leader.') };
+      return { tone: 'warn', text: t('This device has an older setlist: connect to the internet once to follow the leader.') };
     case 'stale-key':
       return { tone: 'warn', text: t('The band changed who can lead: connect to the internet once to follow the leader.') };
     case 'unverified':
@@ -122,11 +122,11 @@ export function stageBleNotice({ status, online, isLeader, followers, unsigned, 
     case 'leader-unverified':
       return { tone: 'warn', text: t('Leader not verified yet: ask the leader to connect to the internet once.') };
     case 'clock-off':
-      return { tone: 'warn', text: t("This phone's time and the leader's are far apart: set both to automatic date and time.") };
+      return { tone: 'warn', text: t("This device's time and the leader's are far apart: set both to automatic date and time.") };
     case 'unsupported':
       return {
         tone: 'warn',
-        text: isLeader ? t("This phone can't lead the band without internet.") : t("This phone can't follow the leader without internet."),
+        text: isLeader ? t("This device can't lead the band without internet.") : t("This device can't follow the leader without internet."),
       };
     default:
       return null;

@@ -100,13 +100,13 @@ describe('Settings menu groups (E-7, E-4)', () => {
     plans.b1 = { enforced: true, plan: 'free', isAdmin: true, isPayer: false, source: null, limits: {}, usage: {} };
     render(<SettingsView onClose={() => {}} initialSection="main" isAdmin />);
     await screen.findByTestId('plan-card');
-    expect(headers()).toEqual(['Your band', 'Your account', 'This phone']);
+    expect(headers()).toEqual(['Your band', 'Your account', 'This device']);
     const nav = screen.getByRole('navigation', { name: 'Settings sections' });
     const order = Array.from(nav.querySelectorAll('h2, button')).map((el) => el.textContent?.trim().split('\n')[0] ?? '');
     const at = (label: string) => order.findIndex((x) => x.startsWith(label));
     expect(at('Your account')).toBeLessThan(at('Notifications'));
-    expect(at('This phone')).toBeLessThan(at('Appearance'));
-    expect(at('Notifications')).toBeLessThan(at('This phone'));
+    expect(at('This device')).toBeLessThan(at('Appearance'));
+    expect(at('Notifications')).toBeLessThan(at('This device'));
   });
 
   it('a member: the plan is one line under This phone, not a button', async () => {
@@ -116,6 +116,6 @@ describe('Settings menu groups (E-7, E-4)', () => {
     const row = await screen.findByTestId('member-plan-row');
     expect(row).toHaveTextContent('Velvet Static is on Free');
     expect(screen.queryByTestId('plan-card')).toBeNull();
-    expect(headers()).toEqual(['Your account', 'This phone', 'Your band']);
+    expect(headers()).toEqual(['Your account', 'This device', 'Your band']);
   });
 });

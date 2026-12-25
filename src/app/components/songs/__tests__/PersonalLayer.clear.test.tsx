@@ -177,7 +177,7 @@ describe('notes on a precise point (A–C)', () => {
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'Save note' }));
     });
-    expect(await screen.findByText('Note saved on this phone. It reaches your account when you’re back online.')).toBeInTheDocument();
+    expect(await screen.findByText('Note saved on this device. It reaches your account when you’re back online.')).toBeInTheDocument();
   });
 
   it('on Stage the button says Note, not just a pencil', () => {

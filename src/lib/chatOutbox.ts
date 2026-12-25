@@ -163,7 +163,7 @@ export const isUploadRefused = (error: unknown): boolean => /not allowed|mime ty
 /** Its file up (a name taken: an earlier try landed), then its message. */
 async function sendKeptFile(uid: string, item: ChatOutboxItem & { file: NonNullable<ChatOutboxItem['file']> }): Promise<{ data: Message | null; error: unknown; refused?: string }> {
   const bytes = await readChatFile(uid, item.clientId);
-  if (!bytes) return { data: null, error: null, refused: t('This file isn’t on this phone any more. Attach it again.') };
+  if (!bytes) return { data: null, error: null, refused: t('This file isn’t on this device any more. Attach it again.') };
   let file = item.file;
   for (let renewed = false; ; renewed = true) {
     const up = await uploadChatFile(file.path, new Blob([bytes], { type: file.mime }), file.mime);

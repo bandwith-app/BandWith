@@ -11,6 +11,8 @@ vi.mock('@/lib/livePackStore', () => ({
     return 0;
   },
 }));
+const wifi = vi.hoisted(() => ({ change: null as null | (() => void) }));
+vi.mock('@/lib/connection', () => ({ notOnWifi: () => false, onConnectionChange: (fn: () => void) => ((wifi.change = fn), () => undefined) }));
 vi.mock('@/lib/livePackStatus', () => ({
   readProfileAuto: async () => h.profileAuto,
   saveProfileChoice: async () => undefined,
@@ -78,6 +80,18 @@ describe('useLivePackPrefetch', () => {
       window.dispatchEvent(e);
     });
     expect(h.runs).toContainEqual({ force: ['ev-7'] });
+  });
+
+  it('"Wi-Fi only": back on Wi-Fi it runs again, with no need to open the app again', async () => {
+    localStorage.setItem('bw-live-pack:u-1', JSON.stringify({ auto: true, events: [], wifiOnly: true }));
+    renderHook(() => useLivePackPrefetch([], 'u-1', ['b-1']));
+    const before = h.runs.length;
+    act(() => wifi.change!());
+    expect(h.runs.length).toBe(before + 1);
+    // With the switch off the connection decides nothing.
+    localStorage.setItem('bw-live-pack:u-1', JSON.stringify({ auto: true, events: [], wifiOnly: false }));
+    act(() => wifi.change!());
+    expect(h.runs.length).toBe(before + 1);
   });
 
   it('"keep it automatic" chosen on another device counts here', async () => {

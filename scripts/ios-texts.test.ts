@@ -21,7 +21,7 @@ const NOT_ON_IOS: Record<string, string> = {
   'BandWith is now on Google Play': APK_FAREWELL,
   'This version of BandWith is retiring. Get the new one from Google Play and sign in with the same account: your bands, songs and plan are all there.': APK_FAREWELL,
   'Get it on Google Play': APK_FAREWELL,
-  'BandWith from Google Play is on this phone. Remove this old version so there’s only one: nothing is lost, it’s all in your account.': APK_FAREWELL,
+  'BandWith from Google Play is on this device. Remove this old version so there’s only one: nothing is lost, it’s all in your account.': APK_FAREWELL,
   'Android asks once before BandWith can install updates. Tap Allow, turn on “Allow from this source”, then come back.': 'the APK updater (androidUpdate.ts: Android only)',
   'Update from Google Play to get the latest fixes and features. Nothing is lost.': 'iOS says the App Store (SoftUpdate.test.tsx)',
   'Renews automatically until you cancel. Cancel anytime in Google Play, at least a day before it renews.': 'iOS says the App Store (PlanSection: store === "apple")',

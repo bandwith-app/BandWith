@@ -83,7 +83,7 @@ export const UnsentChangesSignOut: React.FC = () => {
     [],
   );
 
-  const cantKeepText = t('Some of these changes can’t be kept on this phone. Unlock to send them before you sign out.');
+  const cantKeepText = t('Some of these changes can’t be kept on this device. Unlock to send them before you sign out.');
   const cantKeepRef = useRef(cantKeepText);
   cantKeepRef.current = cantKeepText;
 
@@ -103,8 +103,8 @@ export const UnsentChangesSignOut: React.FC = () => {
   const refusedText = (n: number, notes: number) =>
     notes > 0
       ? n === 1
-        ? t('1 change was refused. It stays on this phone for your account.')
-        : t('{n} changes were refused. They stay on this phone for your account.', { n })
+        ? t('1 change was refused. It stays on this device for your account.')
+        : t('{n} changes were refused. They stay on this device for your account.', { n })
       : n === 1
         ? t('1 change was refused. You’ll find it in {place}.', { place })
         : t('{n} changes were refused. You’ll find them in {place}.', { n, place });
@@ -287,7 +287,7 @@ export const UnsentChangesSignOut: React.FC = () => {
             </PillButton>
             {/* The button says what signing out does here (audit 12-15 C-20): deletes something → the danger style. */}
             <PillButton variant={signOutDeletes ? 'danger' : 'outline'} onClick={() => done('signout')} disabled={sending}>
-              {signOutDeletes ? t('Delete changes and sign out') : t('Sign out, keep changes on this phone')}
+              {signOutDeletes ? t('Delete changes and sign out') : t('Sign out, keep changes on this device')}
             </PillButton>
           </div>
         )
@@ -298,17 +298,17 @@ export const UnsentChangesSignOut: React.FC = () => {
       {count > 0 && (
         <p className="bw-body-md text-muted-foreground">
           {copy?.queued === QUEUED_KEPT
-            ? t('Notes, suggestions or a setlist order made on this phone haven’t reached the band yet. Signing out keeps them on this phone, and they’re sent when you sign in again.')
+            ? t('Notes, suggestions or a setlist order made on this device haven’t reached the band yet. Signing out keeps them on this device, and they’re sent when you sign in again.')
             : locked
-              ? t('Notes, suggestions or a setlist order made on this phone haven’t reached the band yet. “Sign out” keeps them on this phone for your account, with the refused changes.')
-              : t('Notes, suggestions or a setlist order made on this phone haven’t reached the band yet. Send them before you sign out: signing out deletes them from this phone.')}
+              ? t('Notes, suggestions or a setlist order made on this device haven’t reached the band yet. “Sign out” keeps them on this device for your account, with the refused changes.')
+              : t('Notes, suggestions or a setlist order made on this device haven’t reached the band yet. Send them before you sign out: signing out deletes them from this device.')}
         </p>
       )}
       {messages > 0 && (
         <p className="bw-body-md text-muted-foreground mt-2">
           {copy?.chatKept
-            ? t('Unsent chat messages stay on this phone for your account, also after you sign out, and are sent when you sign in again.')
-            : t('Signing out also deletes the unsent chat messages from this phone.')}
+            ? t('Unsent chat messages stay on this device for your account, also after you sign out, and are sent when you sign in again.')
+            : t('Signing out also deletes the unsent chat messages from this device.')}
         </p>
       )}
       {orphans.length > 0 && (
@@ -341,15 +341,15 @@ export const UnsentChangesSignOut: React.FC = () => {
           {refusedLive > 0 && (
             <p className="bw-body-md text-muted-foreground">
               {refusedLive === 1
-                ? t('1 change not sent stays on this phone for your account.')
-                : t('{n} changes not sent stay on this phone for your account.', { n: refusedLive })}
+                ? t('1 change not sent stays on this device for your account.')
+                : t('{n} changes not sent stay on this device for your account.', { n: refusedLive })}
             </p>
           )}
           {notesNotSaved > 0 && (
             <p className="bw-body-md text-muted-foreground">
               {notesNotSaved === 1
-                ? t('1 note not saved stays on this phone for your account.')
-                : t('{n} notes not saved stay on this phone for your account.', { n: notesNotSaved })}
+                ? t('1 note not saved stays on this device for your account.')
+                : t('{n} notes not saved stay on this device for your account.', { n: notesNotSaved })}
             </p>
           )}
         </div>

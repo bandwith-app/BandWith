@@ -1,10 +1,10 @@
 import { useEffect, useRef } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { onAppResume } from '@/lib/appResume';
-import { LIVE_PACK_CHOICE_EVENT, readChoice } from '@/lib/livePackConsent';
+import { LIVE_PACK_CHOICE_EVENT, readChoice, waitsForWifi } from '@/lib/livePackConsent';
 import { refreshKeptRepertoire } from '@/lib/offline/repertoire';
 import { keepRepertoireScores, scoresKeptSince } from '@/lib/score/ahead';
-import { onCellular } from '@/lib/connection';
+import { onConnectionChange } from '@/lib/connection';
 
 /**
  * The apps: each band's songs, lyrics and setlists are kept up to date on
@@ -20,40 +20,49 @@ import { onCellular } from '@/lib/connection';
  */
 export function useRepertoirePrefetch(userId: string | null | undefined, bandIds: string[] | null) {
   const busy = useRef(false);
+  /** The Wi-Fi came back during a round, which may have left things out. */
+  const once = useRef(false);
   const key = bandIds ? bandIds.slice().sort().join(',') : '';
   useEffect(() => {
     if (!userId || !key || !Capacitor.isNativePlatform()) return;
     let alive = true;
     const scoresMay = () => {
-      const c = readChoice(userId);
-      return alive && c.auto && navigator.onLine !== false && !(c.wifiOnly && onCellular());
+      return alive && readChoice(userId).auto && navigator.onLine !== false && !waitsForWifi(userId);
     };
     const run = async () => {
-      const choice = readChoice(userId);
-      if (busy.current || navigator.onLine === false || (choice.wifiOnly && onCellular())) return;
+      if (busy.current || navigator.onLine === false || waitsForWifi(userId)) return;
       busy.current = true;
+      once.current = false;
       // "Delete all" meanwhile: no band's scores come down any more in this round.
       const kept = scoresKeptSince(userId);
       try {
         for (const id of key.split(',')) {
-          if (!alive) return;
+          if (!alive || waitsForWifi(userId)) return;
           await refreshKeptRepertoire(userId, id).catch(() => false);
           if (scoresMay() && kept()) await keepRepertoireScores(userId, id, () => scoresMay() && kept()).catch(() => false);
         }
       } finally {
         busy.current = false;
+        if (once.current && alive) void run();
       }
     };
     const again = () => void run();
     // After the screens' own loads.
     const timer = window.setTimeout(again, 6000);
     const offResume = onAppResume(again);
+    // "Wi-Fi only": what waited comes when the Wi-Fi is back.
+    const offConnection = onConnectionChange(() => {
+      if (!readChoice(userId).wifiOnly || waitsForWifi(userId)) return;
+      once.current = busy.current;
+      again();
+    });
     window.addEventListener('online', again);
     window.addEventListener(LIVE_PACK_CHOICE_EVENT, again);
     return () => {
       alive = false;
       window.clearTimeout(timer);
       offResume();
+      offConnection();
       window.removeEventListener('online', again);
       window.removeEventListener(LIVE_PACK_CHOICE_EVENT, again);
     };

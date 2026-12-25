@@ -154,15 +154,39 @@ export async function removeUserPackFiles(userId: string): Promise<void> {
   if (results.some((r) => r.status === 'rejected')) throw new Error('some offline files could not be removed');
 }
 
-/** Sign-out: every kept file of every user on this device goes. */
-export async function removeAllPackFiles(): Promise<void> {
-  if (!packFilesAvailable()) return;
+/** Every account's kept files go but `keep`'s (asked before each folder). True: they are surely gone. */
+export async function removePackFilesExcept(keep: () => string | null | undefined): Promise<boolean> {
+  if (!packFilesAvailable()) return true;
+  const { Filesystem, Directory } = await fs();
+  const folder = { path: DIR, directory: Directory.LibraryNoCloud };
+  let accounts: string[];
   try {
-    const { Filesystem, Directory } = await fs();
-    await Filesystem.rmdir({ path: DIR, directory: Directory.LibraryNoCloud, recursive: true });
-  } catch {
-    /* nothing kept */
+    await Filesystem.stat(folder);
+    accounts = (await Filesystem.readdir(folder)).files.map((f) => f.name);
+  } catch (e) {
+    return isMissing(e); // no folder yet
   }
+  let gone = true;
+  for (const a of accounts) if (a !== keep()) await removeUserPackFiles(a).catch(() => (gone = false));
+  return gone;
+}
+
+/** The mark of a sign-out not finished (leftDevice.ts), a file of its own beside the folder. */
+const LEFT = 'left-account';
+export async function setLeftMark(on: boolean): Promise<void> {
+  if (!packFilesAvailable()) return;
+  const { Filesystem, Directory } = await fs();
+  const file = { path: LEFT, directory: Directory.LibraryNoCloud };
+  if (on) await Filesystem.writeFile({ ...file, data: 'MQ==' });
+  else if (await hasLeftMark()) await Filesystem.deleteFile(file);
+}
+export async function hasLeftMark(): Promise<boolean> {
+  if (!packFilesAvailable()) return false;
+  const { Filesystem, Directory } = await fs();
+  return Filesystem.stat({ path: LEFT, directory: Directory.LibraryNoCloud }).then(
+    () => true,
+    () => false,
+  );
 }
 
 /** Open a kept file with the system sheet (preview, open in, save). */

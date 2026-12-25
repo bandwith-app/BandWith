@@ -264,7 +264,7 @@ export const GigExpenseSheet: React.FC<{
   };
   // The sheet closes on save: "Saved" as the app toast; a failure stays by the button.
   // Closing in onSaved: Try again closes the sheet too once it saves.
-  const persist = useSaveAction(write, { fallback: t('The expense was not saved'), toast: true, saved: (r) => (r.kept ? t('Saved on this phone, sent when you’re back online.') : t('Saved')), onSaved: () => onClose() });
+  const persist = useSaveAction(write, { fallback: t('The expense was not saved'), toast: true, saved: (r) => (r.kept ? t('Saved on this device, sent when you’re back online.') : t('Saved')), onSaved: () => onClose() });
   const save = () => {
     if (total <= 0 || !online || deleting) return;
     void persist.run();

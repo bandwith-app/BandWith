@@ -657,7 +657,7 @@ export const RehearsalPollCard: React.FC<RehearsalPollCardProps> = ({
 
               {waiting && (
                 <p role="status" className="bw-body-sm">
-                  {t('Saved on this phone, sent when you’re back online.')}
+                  {t('Saved on this device, sent when you’re back online.')}
                 </p>
               )}
               <PollSubAnswers pollId={poll.id} options={poll.options || []} />

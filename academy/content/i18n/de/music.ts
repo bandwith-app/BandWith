@@ -1710,7 +1710,7 @@ const music: AreaText = {
           rows: [
             ["Admin", "Das Taktlicht läuft auf jedem Handy in Live, im Takt mit dem Handy des Leaders."],
             ["Mitglied", "Das Taktlicht läuft nur auf deinem Handy."],
-            ["Mitglied, während das Taktlicht des Leaders läuft", "Der Button blendet es auf deinem Handy aus oder ein (**Taktlicht auf diesem Telefon ausblenden**, **Taktlicht zeigen**)."],
+            ["Mitglied, während das Taktlicht des Leaders läuft", "Der Button blendet es auf deinem Handy aus oder ein (**Taktlicht auf diesem Gerät ausblenden**, **Taktlicht zeigen**)."],
           ],
         },
         {
@@ -1835,7 +1835,7 @@ const music: AreaText = {
             "Ein Handy, das sich mitten im Einzählen verbindet, steigt auf dem richtigen Schlag ein, nie von vorn. Verbindet es sich zu spät, zeigt es nichts.",
             "Gerät der Leader während des Einzählens außer Reichweite, läuft der Countdown von selbst bis **LOS** weiter. Ein Countdown, der nach 10 Sekunden außer Reichweite noch läuft, verschwindet.",
             "Jedes Handy braucht die neueste Version von BandWith. Ein Handy mit einer älteren Version folgt per Bluetooth weiter den Songs und dem Taktlicht, zeigt ohne Internet aber keinen Countdown; hat der Leader die ältere Version, zeigt ihn kein Handy.",
-            "Verliert der Leader mitten im Einzählen das Internet, erreicht **Stopp** ein Mitglied nicht, das noch online ist: Dieses Handy zählt bis **LOS** weiter.",
+            "Verliert der Leader mitten im Einzählen das Internet, erreicht **Stopp** ein Mitglied nicht, das noch online ist: Dieses Gerät zählt bis **LOS** weiter.",
           ],
         },
         {
@@ -2022,9 +2022,9 @@ const music: AreaText = {
             "**Erlaube Bluetooth, um bei der Band zu bleiben, wenn das Internet ausfällt.** (der Leader sieht **Erlaube Bluetooth, damit die Band dir folgt, wenn das Internet ausfällt.**): BandWith darf Bluetooth nicht nutzen. Tippe auf den Button daneben: **Einstellungen öffnen** auf iPhone und iPad, **Erlauben** auf Android. Diese Zeile erscheint auch, wenn das Internet läuft.",
             "**Bluetooth ist aus: schalte es im Kontrollzentrum ein, um ohne Internet synchron zu bleiben.** auf iPhone und iPad. Auf Android steht dort **Bluetooth ist aus: schalte es ein, um ohne Internet synchron zu bleiben.**, mit dem Button **Einschalten**.",
             "**Nicht verbunden: bitte den Leader, Live zu öffnen**: Dein Handy hat das des Leaders noch nicht gefunden. Der Leader sieht **Noch kein Handy verbunden: bitte die Band, Live zu öffnen**.",
-            "**Dieses Handy hat eine ältere Setlist: geh einmal online, um dem Leader zu folgen.** Das erscheint, wenn Songs hinzugefügt oder entfernt wurden, nachdem das Handy die Setlist zuletzt geladen hat. Eine neue Reihenfolge allein ist kein Problem. Bis dahin folgt dieses Handy den Songs des Leaders nicht. Taktlicht, Einzählen und die Stelle im Song des Leaders erreichen es trotzdem per Bluetooth, solange das Handy des Leaders in Reichweite ist. Geh von Hand zum Song des Leaders: Taktlicht und mitlaufende Markierung erscheinen bei diesem Song.",
-            "**Die Uhrzeit dieses Handys und die des Leaders liegen weit auseinander: stell bei beiden Datum und Uhrzeit auf automatisch.** Die Nachrichten des Leaders tragen seine Uhrzeit; liegt sie weit vor der dieses Handys, wird ihnen nicht gefolgt, weil ein Handy sie fälschen könnte.",
-            "**Dieses Handy kann dem Leader nicht ohne Internet folgen.** (der Leader sieht **Dieses Handy kann die Band nicht ohne Internet leiten.**): Das Bluetooth dieses Handys kann das nicht.",
+            "**Dieses Gerät hat eine ältere Setlist: geh einmal online, um dem Leader zu folgen.** Das erscheint, wenn Songs hinzugefügt oder entfernt wurden, nachdem das Handy die Setlist zuletzt geladen hat. Eine neue Reihenfolge allein ist kein Problem. Bis dahin folgt dieses Handy den Songs des Leaders nicht. Taktlicht, Einzählen und die Stelle im Song des Leaders erreichen es trotzdem per Bluetooth, solange das Handy des Leaders in Reichweite ist. Geh von Hand zum Song des Leaders: Taktlicht und mitlaufende Markierung erscheinen bei diesem Song.",
+            "**Die Uhrzeit dieses Geräts und die des Leaders liegen weit auseinander: stell bei beiden Datum und Uhrzeit auf automatisch.** Die Nachrichten des Leaders tragen seine Uhrzeit; liegt sie weit vor der dieses Geräts, wird ihnen nicht gefolgt, weil ein Handy sie fälschen könnte.",
+            "**Dieses Gerät kann dem Leader nicht ohne Internet folgen.** (der Leader sieht **Dieses Gerät kann die Band nicht ohne Internet leiten.**): Das Bluetooth dieses Geräts kann das nicht.",
             "Wenn jemand die Band verlässt, bekommt jeder kommende Gig einen neuen Bluetooth-Schlüssel. Handys mit einer älteren Version von BandWith behalten den alten Schlüssel und finden die anderen ohne Internet nicht: Öffne den Gig nach dem Update von BandWith einmal, während du online bist.",
             "Sagt eine Zeile, dass der Leader noch nicht bestätigt ist oder dass die Band geändert hat, wer leiten darf, siehe [[follow-in-stage-mode]].",
           ],
@@ -2207,10 +2207,10 @@ const music: AreaText = {
           type: "list",
           title: "Was du siehst",
           items: [
-            "Eine Leiste oben zählt alles, was auf diesem Handy wartet, zum Beispiel **Offline · wartet auf Empfang: 2 Änderungen** (bei einer einzigen **Offline · wartet auf Empfang: 1 Änderung**). Wartet nichts, sagt sie, wann die App zuletzt aktualisiert wurde, zum Beispiel „Offline · aktualisiert 7:05 PM“, oder **Offline · gespeicherte Daten**, wenn sie es nicht weiß. Sie erscheint auch über Live.",
+            "Eine Leiste oben zählt alles, was auf diesem Gerät wartet, zum Beispiel **Offline · wartet auf Empfang: 2 Änderungen** (bei einer einzigen **Offline · wartet auf Empfang: 1 Änderung**). Wartet nichts, sagt sie, wann die App zuletzt aktualisiert wurde, zum Beispiel „Offline · aktualisiert 7:05 PM“, oder **Offline · gespeicherte Daten**, wenn sie es nicht weiß. Sie erscheint auch über Live.",
             "Die Leiste zählt diese Änderungen zusammen mit Gigs und Proben, die ohne Empfang erstellt oder geändert wurden (siehe [[offline-mode]]). Chat-Nachrichten zählen nicht mit: Jede Nachricht zeigt in ihrem Chat **Warte auf Verbindung** oder **Nicht gesendet**.",
             "Ein Hinweis zählt nur den Teil aus Live und Proben, zum Beispiel **2 Änderungen warten auf Empfang**: Wartet auch eine Gig-Änderung, ist die Zahl der Leiste höher. In Live steht der Hinweis in der Setlist (tippe auf die Leiste), unter dem Titel; die Leiste selbst zeigt „Offline · Inhalte von …“ mit der Zeit, zu der die Songs auf dem Gerät gespeichert wurden. Auf der Seite des Gigs oder der Probe steht er unter der Setlist, in der Offline-Zeile.",
-            "Zieht der Leader ohne Empfang einen Song, zeigt der Status **Auf diesem Handy gespeichert** und dann **Gespeichert**, sobald es die Setlist der Band erreicht.",
+            "Zieht der Leader ohne Empfang einen Song, zeigt der Status **Auf diesem Gerät gespeichert** und dann **Gespeichert**, sobald es die Setlist der Band erreicht.",
             "Ist der Empfang zurück, zeigt die Leiste **Wieder online · wird gesendet: 2 Änderungen**, dann **Wieder online · alles aktuell**, und der Hinweis verschwindet. Um sofort zu senden, tippe in der Leiste auf **Jetzt senden**: Das sendet beide Arten. Wartet eine Gig- oder Proben-Änderung auf einen neuen Versuch, zeigt die Leiste **Wieder online · wird gleich gesendet: 1 Änderung**. Solange der Server noch nicht geantwortet hat, zeigt der Hinweis **2 Änderungen warten auf das Senden**.",
             "Eine Notiz, ein Vorschlag oder eine neue Reihenfolge, die der Server ablehnt, bleibt auf dem Handy: Der Hinweis zeigt **1 Änderung nicht gespeichert**. Tippe darauf, um sie zu sehen, mit **Kopieren** (dann steht dort **Kopiert**), **Erneut versuchen** und **Entfernen** (dann **Entfernt** mit **Rückgängig**).",
             "Eine neue Songreihenfolge, während jemand anderes die Setlist geändert hat (auch wenn du direkt nach dem Verschieben auf Beenden tippst), zeigt „Deine neue Songreihenfolge wurde nicht gespeichert. Jemand hat die Setlist geändert.“: **Meine Reihenfolge nehmen** speichert deine und behält hinzugefügte Songs nach deinen; **Ihre behalten** verwirft deine.",

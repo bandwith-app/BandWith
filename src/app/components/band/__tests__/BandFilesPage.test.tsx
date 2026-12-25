@@ -566,7 +566,7 @@ describe('Band files (D-20)', () => {
     const alert = await screen.findByRole('alert');
     expect(alert.textContent).toContain('Couldn’t load your files');
     expect(screen.queryByText(/No files yet/)).toBeNull();
-    expect(screen.queryByText('Showing the last list on this phone.')).toBeNull();
+    expect(screen.queryByText('Showing the last list on this device.')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Add files' })).toBeNull();
     svc.cachedError = null;
     svc.files = [LOAD_IN, { ...LOAD_IN, id: 'f2', name: 'Stage plot.pdf', ref: 'sb://band-files/b1/f2.pdf' }];
@@ -582,7 +582,7 @@ describe('Band files (D-20)', () => {
     render(<FilesScreen bandId="b1" />);
     expect(await screen.findByText('The Loft load-in.pdf')).toBeTruthy();
     expect(screen.getByText(/^Couldn’t update\./)).toBeTruthy();
-    expect(screen.queryByText('Showing the last list on this phone.')).toBeNull();
+    expect(screen.queryByText('Showing the last list on this device.')).toBeNull();
     svc.cachedError = null;
     svc.files = [LOAD_IN, { ...LOAD_IN, id: 'f2', name: 'Stage plot.pdf', ref: 'sb://band-files/b1/f2.pdf' }];
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));

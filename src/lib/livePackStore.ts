@@ -36,12 +36,13 @@ import {
   type LivePackPersonal,
   type LiveSong,
 } from './livePack';
-import { anyPackAllowed, packAllowed, readChoice } from './livePackConsent';
+import { anyPackAllowed, packAllowed, readChoice, waitsForWifi } from './livePackConsent';
 import { downloadPackFile, listPackFiles, packFilePath, packFileState, packFilesAvailable, packFileTooBig, removePackFiles, removeUserPackFiles } from './livePackFiles';
 import { fetchOccurrenceNotes, fetchOpenBandNotes } from './services/rehearsalNotes';
 import type { RehearsalNote } from './rehearsalNotes';
 import { fetchStageKey, forgetStageKeys, stageBleAvailable } from './stageBleNative';
 import { forgetSignedMemory } from './stageSignedMemory';
+import { onDeviceAccountChange } from './deviceAccount';
 import { dropScores, keepScores } from './score/store';
 
 export const LIVE_PACK_CHANGED = 'bw:live-pack-changed';
@@ -337,6 +338,10 @@ async function filesStillThere(personal: Record<string, LivePackPersonal>, bandC
  */
 const generations = new Map<string, number>();
 const generationOf = (userId: string) => generations.get(userId) ?? 0;
+// Signed out: the same. A download under way saves nothing, and its file goes when it lands (leftDevice.ts has the rest).
+onDeviceAccountChange((_, before) => {
+  if (before) generations.set(before, generationOf(before) + 1);
+});
 
 /**
  * Order of an event's pack writes (one rule, checked in the user's lock right
@@ -800,6 +805,8 @@ interface RefreshRun {
   key: string;
   ticket: Ticket;
   withFiles: boolean;
+  /** Nobody asked by hand: it may leave files out for want of Wi-Fi. */
+  byItself: boolean;
   /** It reads the setlist from the server (no songs given): when that read fails, it brings nothing new. */
   reads: boolean;
   done: Promise<LivePack | null>;
@@ -808,6 +815,8 @@ const refreshQueues = new Map<string, { pending: number; tail: Promise<unknown>;
 const READ_SETLIST = 'read';
 /** refreshOnce: a newer request came, this run saved nothing. */
 const LOST = Symbol('lost');
+/** Files asked for by hand are never left to a run that waits for Wi-Fi. */
+const filesFor = (args: { withFiles?: boolean; byItself?: boolean }, run: RefreshRun) => !args.withFiles || !!args.byItself || !run.byItself;
 let unkeyed = 0;
 const refreshKey = (args: RefreshArgs) => {
   try {
@@ -836,6 +845,8 @@ export function refreshPack(args: {
   partial?: boolean;
   /** The setlist changed on the server (a push): read it again, never join a run already going. */
   reread?: boolean;
+  /** Nobody asked for it by hand: with "Wi-Fi only" no file starts once the Wi-Fi goes. */
+  byItself?: boolean;
   /** Set when asked (enqueueRefresh): the download yes on record then (see refreshOnce). */
   yesAtAsk?: boolean;
 }): Promise<LivePack | null> {
@@ -857,14 +868,14 @@ function enqueueRefresh(asked: RefreshArgs, given?: Ticket, recovery = false): P
   if (!q) refreshQueues.set(qk, (q = { pending: 0, tail: takeFiles(args.userId), last: null }));
   const queue = q;
   const last = queue.last;
-  if (!given && !args.reread && last && last.key === key && canWrite(last.ticket)) return last.done;
+  if (!given && !args.reread && last && last.key === key && filesFor(args, last) && canWrite(last.ticket)) return last.done;
   // A completion at the same place doing the same: joined.
-  if (recovery && given && last && last.key === key && last.ticket.seq === given.seq && canWrite(last.ticket)) return last.done;
+  if (recovery && given && last && last.key === key && filesFor(args, last) && last.ticket.seq === given.seq && canWrite(last.ticket)) return last.done;
   const ticket = given ?? ticketFor(args.userId, id);
   // Songs given: newer content, announced now (an older run still going saves nothing). A
   // completion announces nothing: it is no newer request.
   if (args.songs && !recovery) announce(ticket, { event: args.event, occurrenceDate: args.occurrenceDate, songs: args.songs, partial: args.partial });
-  const run: RefreshRun = { key, ticket, withFiles: !!args.withFiles, reads: !args.songs, done: Promise.resolve(null) };
+  const run: RefreshRun = { key, ticket, withFiles: !!args.withFiles, byItself: !!args.byItself, reads: !args.songs, done: Promise.resolve(null) };
   queue.pending++;
   // Already too old when its turn comes: it doesn't run at all.
   const own = queue.tail
@@ -912,7 +923,7 @@ function afterLost(args: RefreshArgs, ticket: Ticket, run?: RefreshRun): Promise
   // A newer refresh doing it all is joined; not one reading the setlist when songs were given
   // (its read failing would bring nothing new: #11).
   const newer = refreshQueues.get(orderKey(args.userId, ticket.eventId))?.last;
-  if (newer && newer !== run && canWrite(newer.ticket) && (newer.withFiles || !withFiles) && !(newer.reads && l?.songs)) return newer.done;
+  if (newer && newer !== run && canWrite(newer.ticket) && (newer.withFiles || !withFiles) && filesFor(args, newer) && !(newer.reads && l?.songs)) return newer.done;
   const next: RefreshArgs = { ...args, ...(l ? { event: l.event, occurrenceDate: l.occurrenceDate, partial: l.partial } : {}), songs: l?.songs, reread: false, withFiles: withFiles && !l?.partial };
   return enqueueRefresh(next, w, true);
 }
@@ -980,7 +991,7 @@ async function refreshOnce(args: RefreshArgs, ticket: Ticket): Promise<LivePack 
   const filesWanted = !!args.withFiles && !args.partial && packFilesAvailable();
   // Asked right before each transfer starts: still this run's turn, and the yes not taken back
   // meanwhile (a run asked for with a yes on record stops when it goes).
-  const mayDownload = () => canWrite(ticket) && isFlagOn('live_pack') && (!yesAtStart || packAllowed(readChoice(args.userId), event.id));
+  const mayDownload = () => canWrite(ticket) && isFlagOn('live_pack') && !(args.byItself && waitsForWifi(args.userId)) && (!yesAtStart || packAllowed(readChoice(args.userId), event.id));
   // A file that should be on the device and isn't: the pack is not complete.
   let fileMissing = false;
   // Online (my files were listed just now): a failed download counts as a try.
@@ -1217,9 +1228,10 @@ export async function packOpenedEvent(args: {
   const prev = basics.band_id ? await readPack(userId, basics.band_id, basics.id) : null;
   const held = !!prev && prev.setlistId === basics.setlist_id && songsKey(prev.songs) === songsKey(songs);
   const saved = await saveSongs({ userId, event, occurrenceDate, songs, partial: partial || !held || !!optimistic, optimistic }, ticket, false, request);
-  // My files: only with the yes given now.
-  const withFiles = livePackOn && args.allowFiles;
-  const completion: RefreshArgs = { userId, event, occurrenceDate, songs: optimistic ? undefined : songs, withFiles, partial, yesAtAsk };
+  // My files: only with the yes given now, and not on mobile data with "Wi-Fi only": opening a gig
+  // asks for its words, not for its files.
+  const withFiles = livePackOn && args.allowFiles && !waitsForWifi(userId);
+  const completion: RefreshArgs = { userId, event, occurrenceDate, songs: optimistic ? undefined : songs, withFiles, byItself: true, partial, yesAtAsk };
   if (!canWrite(ticket)) {
     // A newer request came meanwhile. A full refresh this open owed still happens, at that
     // request's place and on what it brought (afterLost), never at a newer one.
@@ -1419,8 +1431,6 @@ export function runLivePackPrefetch(args: {
   bandIds: string[] | null;
   events: PrefetchEvent[];
   online: boolean;
-  /** On Wi-Fi now (or unknown): the "Wi-Fi only" setting. */
-  onWifi?: boolean;
   unknownTitle?: string;
   now?: Date;
   /** Refresh these events even if their pack is fresh (silent push: something changed). */
@@ -1435,13 +1445,15 @@ export function runLivePackPrefetch(args: {
   keepGoing?: () => boolean;
   /** false: no downloads ahead of time (the web), the rest as usual. */
   ahead?: boolean;
+  /** "Wi-Fi only", and the Wi-Fi is back: a run already going may have left things out, another follows it. */
+  wifiBack?: boolean;
 }): Promise<number> {
   // "Delete all" after this was asked (while another run goes): it brings nothing back.
   return prefetchQueued(args, generationOf(args.userId));
 }
 
 function prefetchQueued(args: Parameters<typeof runLivePackPrefetch>[0], generation: number): Promise<number> {
-  if (running) return running.then(() => (args.force?.length && generation === generationOf(args.userId) ? prefetchQueued(args, generation) : 0));
+  if (running) return running.then(() => ((args.force?.length || args.wifiBack) && generation === generationOf(args.userId) ? prefetchQueued(args, generation) : 0));
   running = prefetchOnce(args, generation).finally(() => {
     running = null;
   });
@@ -1453,7 +1465,6 @@ async function prefetchOnce({
   bandIds,
   events,
   online,
-  onWifi = true,
   unknownTitle,
   now = new Date(),
   force = [],
@@ -1489,7 +1500,7 @@ async function prefetchOnce({
   const choice = readChoice(userId);
   // What this run would download, asked about in the same sweep.
   const wanted =
-    ahead && downloads && online && anyPackAllowed(choice) && !(choice.wifiOnly && !onWifi)
+    ahead && downloads && online && anyPackAllowed(choice) && !waitsForWifi(userId)
       ? prefetchCandidates(events, now).filter((e) => packAllowed(choice, e.eventId))
       : [];
   // Privacy, switch on or off: a cancelled or deleted event, one I declined
@@ -1506,7 +1517,7 @@ async function prefetchOnce({
     // open / resume when not fresh (the server sends no silent refresh while
     // off). It never creates one. "Wi-Fi only" holds here too.
     let tidied = 0;
-    if (online && !(choice.wifiOnly && !onWifi)) {
+    if (online && !waitsForWifi(userId)) {
       // Once per event, on the date the pack holds: the list has every
       // occurrence of a series (its first one maybe last week), and a sweep
       // must never move an upcoming pack to a past date (it would expire).
@@ -1518,7 +1529,7 @@ async function prefetchOnce({
         if (!prev) continue;
         const fresh = now.getTime() - new Date(prev.savedAt).getTime() < FRESH_MS;
         if (fresh && !force.includes(e.eventId)) continue;
-        if (generation !== generationOf(userId)) break;
+        if (generation !== generationOf(userId) || waitsForWifi(userId)) break;
         const r = rowFor(e);
         if (!r) continue;
         await refreshPack({
@@ -1526,6 +1537,7 @@ async function prefetchOnce({
           event: r.row,
           occurrenceDate: r.date ?? serverDates.get(e.eventId) ?? prev.event.event_date,
           withFiles: false,
+          byItself: true,
           unknownTitle,
           partial: true,
           reread: force.includes(e.eventId),
@@ -1545,11 +1557,11 @@ async function prefetchOnce({
     const date = serverDates.get(e.eventId) ?? e.date;
     const fresh = prev && !prev.partial && prev.event.event_date === date && now.getTime() - new Date(prev.savedAt).getTime() < FRESH_MS;
     if (fresh && !force.includes(e.eventId)) continue;
-    if (!go()) break;
+    if (!go() || waitsForWifi(userId)) break;
     // The yes asked again right before (taken back while the lineup was asked about: #13).
     const r = rowFor(e);
     if (!packAllowed(readChoice(userId), e.eventId) || !r) continue;
-    const pack = await refreshPack({ userId, event: r.row, occurrenceDate: r.date ?? date, withFiles: true, unknownTitle, reread: force.includes(e.eventId) });
+    const pack = await refreshPack({ userId, event: r.row, occurrenceDate: r.date ?? date, withFiles: true, byItself: true, unknownTitle, reread: force.includes(e.eventId) });
     if (pack) done++;
   }
   return done;

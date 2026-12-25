@@ -135,7 +135,7 @@ describe('with no signal the check for the same song can’t run, and the sheet 
     expect(info.late).toBe(false);
     expect(onSaved).not.toHaveBeenCalled();
     expect(toast).toHaveBeenCalledWith(
-      '2 songs saved on this phone, sent when you’re back online. We couldn’t check whether these songs are already in your library.',
+      '2 songs saved on this device, sent when you’re back online. We couldn’t check whether these songs are already in your library.',
       'info',
     );
   });
@@ -194,6 +194,6 @@ describe('closed during an import of several songs', () => {
     expect(onClose).toHaveBeenCalledTimes(1);
     expect(onSaved).not.toHaveBeenCalled();
     expect(screen.getByRole('button', { name: /^Write it/ })).toBeTruthy();
-    expect(toast.mock.calls.some((c) => String(c[0]).startsWith('2 songs saved on this phone'))).toBe(true);
+    expect(toast.mock.calls.some((c) => String(c[0]).startsWith('2 songs saved on this device'))).toBe(true);
   });
 });

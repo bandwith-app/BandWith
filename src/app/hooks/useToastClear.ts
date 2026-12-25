@@ -25,7 +25,7 @@ export function measureToastClear(): void {
 
 /**
  * Ref for a bar pinned to the bottom of a page: while it is there, the app's messages show
- * above it (`--bw-answer-bar-h`, styles/index.css). Before, "Saved on this phone" lay over
+ * above it (`--bw-answer-bar-h`, styles/index.css). Before, "Saved on this device" lay over
  * "Change your answer" (Dec 20 feedback 115, 298), and an error, which stays until it is closed,
  * over Accept / Decline (271).
  */

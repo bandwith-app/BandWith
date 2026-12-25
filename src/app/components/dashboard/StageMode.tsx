@@ -2246,7 +2246,7 @@ const saveLabel = (state: StageSaveState, t: ReturnType<typeof useT>) =>
     : state === 'error'
       ? t('Not saved')
       : state === 'waiting'
-        ? t('Saved on this phone')
+        ? t('Saved on this device')
         : state === 'saved'
           ? t('Saved')
           : t('Live');

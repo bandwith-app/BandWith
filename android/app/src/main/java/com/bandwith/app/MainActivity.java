@@ -17,6 +17,7 @@ public class MainActivity extends BridgeActivity {
         if (BuildConfig.SELF_UPDATE) registerPlugin(ApkUpdatePlugin.class);
         registerPlugin(FileOpenerPlugin.class);
         registerPlugin(AudioOutputPlugin.class);
+        registerPlugin(ConnectionPlugin.class);
         registerPlugin(BackdropPlugin.class);
         registerPlugin(PushIdentityPlugin.class);
         registerPlugin(SessionStorePlugin.class);

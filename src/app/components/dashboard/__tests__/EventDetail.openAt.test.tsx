@@ -399,7 +399,7 @@ describe('EventDetail opened from a notification', () => {
     await pause(3200);
     expect(gone).not.toHaveBeenCalled();
     expect(screen.queryByRole('button', { name: 'Pay Player 2' })).toBeNull();
-  });
+  }, 20_000);
 
   it('name and notes changed: both are lit', async () => {
     ask({ kind: 'details', parts: ['title', 'notes'] });

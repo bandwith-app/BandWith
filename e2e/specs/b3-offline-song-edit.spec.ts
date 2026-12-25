@@ -34,7 +34,7 @@ test.describe('a song changed with no signal', () => {
     const title = String(ready.title);
     await app.page.context().setOffline(true);
     await songAction(app, title, 'Back to learning');
-    await expect(toast(app, 'Saved on this phone, sent when you’re back online.')).toBeVisible();
+    await expect(toast(app, 'Saved on this device, sent when you’re back online.')).toBeVisible();
     await shot(app, 'status');
     // The page stays up and works: the editor opens from it.
     await songPage(app).getByRole('button', { name: app.t('Editor'), exact: true }).click();
@@ -60,7 +60,7 @@ test.describe('a song changed with no signal', () => {
     await setWriteFaults(app, { songs: 'hang' });
     await songEditor(app).getByRole('button', { name: app.t('Save'), exact: true }).click();
     await expect(songEditor(app)).toHaveCount(0, { timeout: 8_000 });
-    await expect(toast(app, 'No answer from the server. Saved on this phone, it will be sent when the signal is back.')).toBeVisible();
+    await expect(toast(app, 'No answer from the server. Saved on this device, it will be sent when the signal is back.')).toBeVisible();
     await shot(app, 'no-answer');
   });
 });

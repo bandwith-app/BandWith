@@ -516,7 +516,7 @@ const CountInOverlay: React.FC<{
                 setHiddenSeq(state.seq);
               }
             }}
-            aria-label={canStop ? t('Stop the count-in') : t('Hide on this phone')}
+            aria-label={canStop ? t('Stop the count-in') : t('Hide on this device')}
             className={cn('bw-countin-button', canStop ? 'bg-white text-black' : 'bg-white/15 text-white')}
           >
             {canStop ? <Square className="w-5 h-5 shrink-0" aria-hidden /> : <X className="w-5 h-5 shrink-0" aria-hidden />}
@@ -707,8 +707,8 @@ export const CountInSheet: React.FC<{
             </button>
           </section>
         )}
-        <section className="flex flex-col" aria-label={t('On this phone')}>
-          <h3 className="bw-label text-white/60 pb-1">{t('On this phone')}</h3>
+        <section className="flex flex-col" aria-label={t('On this device')}>
+          <h3 className="bw-label text-white/60 pb-1">{t('On this device')}</h3>
           <Row label={t('Vibrate on every beat')} hint={t('Stronger on the first beat of the bar.')} checked={prefs.vibrate} onChange={(on) => setCountInPrefs({ vibrate: on })} />
           <div className="flex flex-col gap-2 py-2">
             <span className="bw-body text-white">{t('Sound in headphones')}</span>

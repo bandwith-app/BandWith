@@ -334,7 +334,7 @@ test.describe('member', () => {
     await expect(sheet).toBeVisible();
     // 116: the note is open offline, and goes with the answer.
     await sheet.getByLabel(app.t('Note for the band (optional)')).fill('Out of town that weekend');
-    await expect(sheet.getByTestId('rsvp-note-offline')).toHaveText(app.t('You’re offline: your answer and your note are saved on this phone and sent together when you’re back online.'));
+    await expect(sheet.getByTestId('rsvp-note-offline')).toHaveText(app.t('You’re offline: your answer and your note are saved on this device and sent together when you’re back online.'));
     await sheet.getByTestId('rsvp-note-offline').scrollIntoViewIfNeeded();
     await shot(app, '116');
     await sheet.getByRole('button', { name: app.t('Send RSVP'), exact: true }).click();

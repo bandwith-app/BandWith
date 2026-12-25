@@ -167,7 +167,7 @@ describe('317: Repertoire with no signal', () => {
     await act(async () => {
       fireEvent.click(await screen.findByRole('button', { name: 'Back to learning' }));
     });
-    await waitFor(() => expect(said).toEqual(['Saved on this phone, sent when you’re back online.']));
+    await waitFor(() => expect(said).toEqual(['Saved on this device, sent when you’re back online.']));
     window.removeEventListener('bw:toast', hear);
     expect(queued().map((m) => m.type)).toEqual(['edit_song']);
     expect(queued()[0].payload).toMatchObject({ songId: 'song-a', base: { status: 'ready' }, draft: { status: 'learning' } });

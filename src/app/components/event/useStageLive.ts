@@ -1386,7 +1386,7 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
   flushRef.current = flushSave;
 
   // An order kept on this phone (no signal) was sent once back online
-  // (liveOutboxApi): "Saved on this phone" becomes "Saved".
+  // (liveOutboxApi): "Saved on this device" becomes "Saved".
   useEffect(() => {
     if (!setlistId) return;
     const onSaved = (e: Event) => {

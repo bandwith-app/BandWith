@@ -9,7 +9,6 @@
  */
 import { Capacitor, registerPlugin, type PluginListenerHandle } from '@capacitor/core';
 import { supabase, isDemoMode } from './supabase';
-import { removeAllPackFiles } from './livePackFiles';
 import { clearSignedMemoryCache, setSignedMemoryUser } from './stageSignedMemory';
 import { clearSignCaches, generateSigner, isPublicKey, pairMatches, type StageKeyPair, type StageSigner, type StageVerifyAnswer } from './stageSign';
 
@@ -477,8 +476,7 @@ const SETLIST_PREFIX = 'bw-setlist-songs:';
  * Sign-out (the button, or a session that ended by itself: expired or
  * revoked, or none at start-up): fetches in flight are dropped, the gigs'
  * Bluetooth keys kept on this phone go (private ones included), with any old
- * setlist copy and my files kept for live mode. (The live packs themselves
- * are in the offline store, which sign-out clears.)
+ * setlist copy. (The live packs and their files: leftDevice.ts.)
  */
 export function clearStageCache() {
   cacheGeneration++;
@@ -487,7 +485,6 @@ export function clearStageCache() {
   keyRefused.clear();
   cacheUser = null;
   setSignedMemoryUser(null);
-  void removeAllPackFiles().catch(() => undefined);
   removeKeptKeys();
   try {
     localStorage.removeItem(OWNER_KEY);

@@ -5,7 +5,7 @@ import { render, screen, fireEvent, waitFor, cleanup, act } from '@testing-libra
 // Round 4 (Claude MINOR 3): signing out wiped the changes still waiting on
 // this phone (notes, suggestions, a setlist order) without a word. Now it
 // asks first: "Send now" or "Delete changes and sign out" ("Sign out, keep
-// changes on this phone" when nothing is deleted); closed, still signed in.
+// changes on this device" when nothing is deleted); closed, still signed in.
 // Made-up note (New York).
 
 const auth = vi.hoisted(() => ({ signOut: vi.fn(async () => ({ error: null })), left: 0, refused: 0, notes: 0, busy: false, session: 'u-a' as string | null, sessionThrows: false, locked: false, beforeSession: null as null | (() => void) }));
@@ -110,7 +110,7 @@ describe('signing out with changes not sent yet', () => {
     fireEvent.click(screen.getByText('sign me out'));
     expect(await screen.findByText('You have 2 unsent changes')).toBeTruthy();
     expect(auth.signOut).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole('button', { name: /delete changes and sign out|sign out, keep changes on this phone/i }));
+    fireEvent.click(screen.getByRole('button', { name: /delete changes and sign out|sign out, keep changes on this device/i }));
     await waitFor(() => expect(auth.signOut).toHaveBeenCalledTimes(1));
   });
 
@@ -238,7 +238,7 @@ describe('signing out with changes not sent yet', () => {
     await renderApp();
     fireEvent.click(screen.getByText('sign me out'));
     expect(await screen.findByText('Some changes were refused')).toBeTruthy();
-    expect(screen.getByText('3 changes not sent stay on this phone for your account.')).toBeTruthy();
+    expect(screen.getByText('3 changes not sent stay on this device for your account.')).toBeTruthy();
     expect(screen.queryByRole('button', { name: /send now/i })).toBeNull();
     expect(auth.signOut).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: /^sign out$/i }));
@@ -256,8 +256,8 @@ describe('signing out with changes not sent yet', () => {
     localStorage.setItem('bw:live_refused:u-other', JSON.stringify([note('x')]));
     await renderApp();
     fireEvent.click(screen.getByText('sign me out'));
-    expect(await screen.findByText('1 change not sent stays on this phone for your account.')).toBeTruthy();
-    expect(screen.getByText('1 note not saved stays on this phone for your account.')).toBeTruthy();
+    expect(await screen.findByText('1 change not sent stays on this device for your account.')).toBeTruthy();
+    expect(screen.getByText('1 note not saved stays on this device for your account.')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: /erase them and sign out/i }));
     await waitFor(() => expect(auth.signOut).toHaveBeenCalledTimes(1));
     expect(localStorage.getItem('bw:live_refused:u-a')).toBeNull();
@@ -271,7 +271,7 @@ describe('signing out with changes not sent yet', () => {
     localStorage.setItem('bw:live_refused:u-a', JSON.stringify([note('r1')]));
     await renderApp();
     fireEvent.click(screen.getByText('sign me out'));
-    expect(await screen.findByText('1 change not sent stays on this phone for your account.')).toBeTruthy();
+    expect(await screen.findByText('1 change not sent stays on this device for your account.')).toBeTruthy();
     auth.session = 'u-b';
     fireEvent.click(screen.getByRole('button', { name: /erase them and sign out/i }));
     await waitFor(() => expect(result).toMatchObject({ cancelled: true }));
@@ -290,7 +290,7 @@ describe('signing out with changes not sent yet', () => {
     auth.locked = true;
     await renderApp();
     fireEvent.click(screen.getByText('sign me out'));
-    expect(await screen.findByText(/“Sign out” keeps them on this phone for your account/)).toBeTruthy();
+    expect(await screen.findByText(/“Sign out” keeps them on this device for your account/)).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: /^sign out$/i }));
     await waitFor(() => expect(auth.signOut).toHaveBeenCalledTimes(1));
     await new Promise((r) => setTimeout(r, 30));
@@ -380,7 +380,7 @@ describe('signing out with changes not sent yet', () => {
     auth.locked = true;
     await renderApp();
     fireEvent.click(screen.getByText('sign me out'));
-    expect(await screen.findByText('1 change not sent stays on this phone for your account.')).toBeTruthy();
+    expect(await screen.findByText('1 change not sent stays on this device for your account.')).toBeTruthy();
     expect(screen.queryByRole('button', { name: /erase/i })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: /^sign out$/i }));
     await waitFor(() => expect(auth.signOut).toHaveBeenCalledTimes(1));
@@ -395,7 +395,7 @@ describe('signing out with changes not sent yet', () => {
     localStorage.setItem('bw:rehearsal_notes_rejected:u-a', JSON.stringify([rn('rn1'), { ...rn('rn1'), body: 'Tighter ending, count it in' }, 1, 'x', null, { body: 'no id' }]));
     await renderApp();
     fireEvent.click(screen.getByText('sign me out'));
-    expect(await screen.findByText('2 notes not saved stay on this phone for your account.')).toBeTruthy();
+    expect(await screen.findByText('2 notes not saved stay on this device for your account.')).toBeTruthy();
     expect(screen.queryByText(/changes? not sent stay/i)).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: /erase them and sign out/i }));
     await waitFor(() => expect(auth.signOut).toHaveBeenCalledTimes(1));
@@ -491,7 +491,7 @@ describe('signing out with changes not sent yet', () => {
     auth.refused = 1;
     auth.notes = 1;
     fireEvent.click(await screen.findByRole('button', { name: /send now/i }));
-    expect(await screen.findByText('1 change was refused. It stays on this phone for your account.')).toBeTruthy();
+    expect(await screen.findByText('1 change was refused. It stays on this device for your account.')).toBeTruthy();
     expect(screen.queryByText(/settings & account/i)).toBeNull();
     expect(auth.signOut).not.toHaveBeenCalled();
   });
@@ -513,7 +513,7 @@ describe('signing out with changes not sent yet', () => {
     queueLiveOp('u-a', note('n1'));
     await renderApp();
     fireEvent.click(screen.getByText('sign me out'));
-    expect(await screen.findByText(/signing out deletes them from this phone/i)).toBeTruthy();
+    expect(await screen.findByText(/signing out deletes them from this device/i)).toBeTruthy();
     // Audit 12-15 C-20: the button says it deletes, in the danger style.
     expect(screen.getByRole('button', { name: 'Delete changes and sign out' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: /sign out anyway/i })).toBeNull();
@@ -556,20 +556,20 @@ describe('signing out with changes not sent yet', () => {
   });
 
   // The chat outbox (#291): counted by the gate; "Sign out anyway" keeps it
-  // on this phone for the account; Send now doesn't send chat messages.
+  // on this device for the account; Send now doesn't send chat messages.
   const chatMsg = (n: number) => ({ chatId: 'c1', clientId: `m${n}`, body: 'Load-in at 6 in Brooklyn', createdAt: '2026-11-22T18:00:00Z' });
   it('2 unsent chat messages: asks first, says they stay on this phone, Sign out anyway keeps them', async () => {
     localStorage.setItem('bw:chat_outbox:u-a', JSON.stringify([chatMsg(1), chatMsg(2)]));
     await renderApp();
     fireEvent.click(screen.getByText('sign me out'));
     expect(await screen.findByText('You have 2 unsent messages')).toBeTruthy();
-    expect(screen.getByText(/stay on this phone for your account/i)).toBeTruthy();
+    expect(screen.getByText(/stay on this device for your account/i)).toBeTruthy();
     // Audit 12-15 C-20: nothing is deleted, and the button says so.
-    expect(screen.getByRole('button', { name: 'Sign out, keep changes on this phone' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Sign out, keep changes on this device' })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: /send now/i }));
     expect(await screen.findByText(/sent when the chat opens or the app is back online/i)).toBeTruthy();
     expect(auth.signOut).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole('button', { name: /delete changes and sign out|sign out, keep changes on this phone/i }));
+    fireEvent.click(screen.getByRole('button', { name: /delete changes and sign out|sign out, keep changes on this device/i }));
     await waitFor(() => expect(auth.signOut).toHaveBeenCalledTimes(1));
     await new Promise((r) => setTimeout(r, 50));
     expect(JSON.parse(localStorage.getItem('bw:chat_outbox:u-a') || '[]')).toHaveLength(2);
@@ -591,7 +591,7 @@ describe('signing out with changes not sent yet', () => {
     fireEvent.click(screen.getByText('sign me out'));
     expect(await screen.findByText('You have 1 unsent change')).toBeTruthy();
     auth.session = 'u-b';
-    fireEvent.click(screen.getByRole('button', { name: /delete changes and sign out|sign out, keep changes on this phone/i }));
+    fireEvent.click(screen.getByRole('button', { name: /delete changes and sign out|sign out, keep changes on this device/i }));
     await waitFor(() => expect(result).toMatchObject({ cancelled: true }));
     expect(auth.signOut).not.toHaveBeenCalled();
     await waitFor(() => expect(screen.queryByText(/unsent change/i)).toBeNull());
@@ -613,7 +613,7 @@ describe('signing out with changes not sent yet', () => {
       fireEvent.click(screen.getByText('sign me out'));
       expect(await screen.findByText('You have 1 unsent change')).toBeTruthy();
       set();
-      fireEvent.click(screen.getByRole('button', { name: /delete changes and sign out|sign out, keep changes on this phone/i }));
+      fireEvent.click(screen.getByRole('button', { name: /delete changes and sign out|sign out, keep changes on this device/i }));
       await waitFor(() => expect(auth.signOut).toHaveBeenCalledTimes(1));
       expect(result).not.toMatchObject({ cancelled: true });
       await new Promise((r) => setTimeout(r, 50));
