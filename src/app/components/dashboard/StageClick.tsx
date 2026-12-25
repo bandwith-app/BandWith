@@ -8,11 +8,36 @@ import { useT } from '@/lib/i18n';
 
 const nowMs = () => performance.timeOrigin + performance.now();
 
-/** Screen corner radius, so the glow follows the device's edge. */
+/** The roundest the screen's corners get, so the glow follows the device's edge: a phone's more than a tablet's. */
 const screenRadius = () => {
-  if (Capacitor.getPlatform() !== 'ios') return 0;
-  return Math.min(window.screen.width, window.screen.height) < 600 ? 52 : 20;
+  const platform = Capacitor.getPlatform();
+  if (platform !== 'ios' && platform !== 'android') return 0;
+  if (Math.min(window.screen.width, window.screen.height) >= 600) return 20;
+  return platform === 'ios' ? 62 : 40;
 };
+
+const WIDTH = 'var(--bw-click-width, 14px)';
+/**
+ * The shape of the light: four strips, and four corners whose inside is a curve and whose outside
+ * goes on to the glass. A square inside left no light at all where the screen curves, and a corner
+ * less round than `radius` is only better filled, never cut.
+ */
+export function edgeMask(radius: number): string {
+  const r = radius > 0 ? `${radius}px` : WIDTH;
+  const corner = (inner: string, at: string) => `radial-gradient(circle at ${inner}, transparent calc(${r} - ${WIDTH}), #000 calc(${r} - ${WIDTH} + 0.5px)) ${at} / ${r} ${r} no-repeat`;
+  const strip = (size: string, at: string) => `linear-gradient(#000 0 0) ${at} / ${size} no-repeat`;
+  const long = `calc(100% - 2 * ${r} + 1px)`;
+  return [
+    corner('100% 100%', '0 0'),
+    corner('0 100%', '100% 0'),
+    corner('100% 0', '0 100%'),
+    corner('0 0', '100% 100%'),
+    strip(`${long} ${WIDTH}`, '50% 0'),
+    strip(`${long} ${WIDTH}`, '50% 100%'),
+    strip(`${WIDTH} ${long}`, '0 50%'),
+    strip(`${WIDTH} ${long}`, '100% 50%'),
+  ].join(', ');
+}
 
 const prefersReducedMotion = () => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
@@ -31,7 +56,9 @@ export const StageClickFrame: React.FC<{
   zIndex?: number;
   /** Live v2 (part T): the song and its playhead, so the click follows a track whose tempo changes (clickBeatAt). */
   follow?: ClickFollow | null;
-}> = ({ state, offset, accent, onDone, zIndex = 60, follow }) => {
+  /** At its widest, px: a page whose words start near the edge keeps them clear of it. */
+  width?: number;
+}> = ({ state, offset, accent, onDone, zIndex = 60, follow, width = 20 }) => {
   const ring = React.useRef<HTMLDivElement>(null);
   const doneRef = React.useRef(onDone);
   doneRef.current = onDone;
@@ -58,16 +85,16 @@ export const StageClickFrame: React.FC<{
         const peak = pos.downbeat ? 1 : pos.onBeat ? 0.7 : 0.28;
         const level = Math.min(1, 0.12 + peak * Math.exp(-pos.phase * 5));
         el.style.opacity = level.toFixed(3);
-        el.style.setProperty('--bw-click-width', `${pos.downbeat ? 20 : pos.onBeat ? 14 : 8}px`);
+        el.style.setProperty('--bw-click-width', `${((pos.downbeat ? 20 : pos.onBeat ? 14 : 8) * width) / 20}px`);
         if (!still) el.style.setProperty('--bw-click-turn', `${((pos.beat + pos.phase) * 45) % 360}deg`);
       }
       raf = requestAnimationFrame(draw);
     };
     raf = requestAnimationFrame(draw);
     return () => cancelAnimationFrame(raf);
-  }, [state, offset]);
+  }, [state, offset, width]);
 
-  const radius = React.useMemo(screenRadius, []);
+  const mask = React.useMemo(() => edgeMask(screenRadius()), []);
   return (
     <div aria-hidden className="pointer-events-none fixed inset-0" style={{ zIndex }}>
       <div
@@ -76,12 +103,9 @@ export const StageClickFrame: React.FC<{
         style={
           {
             opacity: 0,
-            borderRadius: radius,
-            padding: 'var(--bw-click-width, 14px)',
             background: `conic-gradient(from var(--bw-click-turn, 0deg), ${accent}, #7dd3fc, #f0abfc, ${accent})`,
-            WebkitMask: 'linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0)',
-            WebkitMaskComposite: 'xor',
-            mask: 'linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0)',
+            WebkitMask: mask,
+            mask,
             filter: 'blur(5px) saturate(1.4)',
             willChange: 'opacity',
           } as React.CSSProperties

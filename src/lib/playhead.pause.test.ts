@@ -35,9 +35,11 @@ const resume = (state: PlayheadState, timeline = tl, now = 90_000) => planResume
 
 describe('pause', () => {
   it('keeps the bar being played, stopped', () => {
-    const s = pausePlayhead(play(), inBar12, tl);
+    // The very state that was playing: one made after it can carry the same clock (seq is in tenths of a second).
+    const playing = play();
+    const s = pausePlayhead(playing, inBar12, tl);
     expect(s).toMatchObject({ on: false, paused: true, bar: 11, songId: 'r1' });
-    expect(s.seq).toBeGreaterThan(play().seq);
+    expect(s.seq).toBeGreaterThan(playing.seq);
     expect(inPlace(s)).toBe(true);
     expect(inPlace(stopPlayhead(s))).toBe(false);
     expect(stopPlayhead(s)).not.toHaveProperty('paused');

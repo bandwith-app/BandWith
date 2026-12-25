@@ -36,3 +36,8 @@ export const ROLE_VIEW: Record<Role, { tab: SongTab; chords: boolean }> = {
   drums: { tab: 'structure', chords: true },
   plays: { tab: 'lyrics', chords: true },
 };
+/** The same rule for the reader and Live, whose words with chords are a view of their own. */
+export function roleSongView(instrument: string | null | undefined): SongView {
+  const { tab, chords } = ROLE_VIEW[roleOf(instrument)];
+  return tab === 'lyrics' ? (chords ? 'chords' : 'lyrics') : tab;
+}
