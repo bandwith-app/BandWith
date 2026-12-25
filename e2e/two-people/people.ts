@@ -104,7 +104,10 @@ export async function person(who: string, email: string, o: { engine?: 'webkit' 
   await p.page.getByLabel(t('Email'), { exact: true }).first().fill(email);
   await p.page.locator('input[type="password"]').first().fill('two-people-local');
   await p.page.getByRole('button', { name: t('Sign in'), exact: true }).last().click();
-  await expect(p.page.getByRole('button', { name: t('Home'), exact: true }).first()).toBeVisible({ timeout: 40_000 });
+  await expect(p.page.getByRole('button', { name: t('Home'), exact: true }).first()).toBeVisible({ timeout: 40_000 }).catch(async (e) => {
+    await p.shot('sign-in-failed');
+    throw e;
+  });
   await settle(p.page);
   return { p, close: () => browser.close() };
 }

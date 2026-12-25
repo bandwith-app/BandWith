@@ -12,7 +12,12 @@ concurrency:
   cancel-in-progress: true
 jobs:
   two:
-    name: Two people, real server
+    name: Two people (${{ matrix.part }})
+    strategy:
+      fail-fast: false
+      matrix:
+        # One server each: the parts run side by side.
+        part: [rehearse, stage, newcomer]
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -38,13 +43,15 @@ jobs:
       - name: Build the app
         run: |
           set -a; . "$RUNNER_TEMP/stack.env"; set +a
-          VITE_SUPABASE_URL="$API_URL" VITE_SUPABASE_PUBLISHABLE_KEY="${PUBLISHABLE_KEY:-$ANON_KEY}" pnpm exec vite build --outDir e2e/.two --emptyOutDir --logLevel warn
+          # Both addresses: .env.production names the real one for the web app.
+          VITE_SUPABASE_URL="$API_URL" VITE_SUPABASE_WEB_URL="$API_URL" VITE_SUPABASE_PUBLISHABLE_KEY="${PUBLISHABLE_KEY:-$ANON_KEY}" pnpm exec vite build --outDir e2e/.two --emptyOutDir --logLevel warn
+          ! grep -rlE "auth\.bandwith\.fun|elvlzpowkohjbhxjasvd" e2e/.two/assets
       - name: The two of them
-        run: pnpm exec playwright test -c e2e/two-people/config.ts
+        run: pnpm exec playwright test -c e2e/two-people/config.ts ${{ matrix.part }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: two-people
+          name: two-people-${{ matrix.part }}
           path: |
             e2e/.two-results/
             ${{ runner.temp }}/db.log
