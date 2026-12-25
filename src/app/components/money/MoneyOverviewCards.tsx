@@ -11,7 +11,7 @@ import { useLoad } from '@/lib/loadState';
 import { PillButton } from '@/app/components/bw/Form';
 import { useT, intlLocale } from '@/lib/i18n';
 import { currencySymbol, getActiveSymbol } from '@/lib/currency';
-import { formatMoneyExact } from '@/lib/services/quoteMath';
+import { moneyWithCents } from '@/lib/gigExpenses';
 import { invoiceNumber } from '@/lib/invoice';
 import { getLocale } from '@/lib/i18n';
 import type { MoneyOverview, MusicianYear, OtherCurrencyTotals, OverviewGigLine, OwingClient, OverviewTotals } from '@/lib/moneyOverview';
@@ -30,9 +30,9 @@ import { useWayBack } from '@/app/hooks/useAfterClose';
  * gig saved in another one counted apart, and every line in its own.
  */
 
-/** Always two decimals, in the band's currency or, when given, the gig's own (180). */
+/** As on the quotes and the payouts beside it: cents only when there are some; in the band's currency or, when given, the gig's own (180). */
 export const overviewMoney = (v: number, currency?: string | null): string =>
-  formatMoneyExact(v, currency ? currencySymbol(currency) : getActiveSymbol(), intlLocale());
+  `${Math.round(v * 100) < 0 ? '−' : ''}${moneyWithCents(Math.abs(v), currency ? currencySymbol(currency) : getActiveSymbol(), intlLocale())}`;
 
 /** "$3,740.00 · €1,500.00": one sum per currency, the band's first (180). */
 const sumsByCurrency = (items: { amount: number; currency: string | null }[]): string => {

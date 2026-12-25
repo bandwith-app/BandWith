@@ -367,7 +367,9 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
     // Before the gig a booked quote leads to its gig; the balance is asked for once it was played (or from its row).
     const gigDay = String(gig?.event_date || quote.eventDate || '').slice(0, 10);
     const gigPlayed = !onOpenGig || !gig || (!!gigDay && gigDay <= todayLocal());
-    const depositFirst = !!onDeposit && depositAsked && !depositDone && gigState !== 'cancelled';
+    const depositDue = !!onDeposit && depositAsked && !depositDone && gigState !== 'cancelled';
+    // The gig first, as in the list (quoteTurn): without it the musicians know nothing.
+    const gigFirst = !!onCreateGig && (gigState === 'none' || (gigState === 'pending' && !gigFailed));
     const rows: { key: string; label: string; value: string; done: boolean; warn?: boolean; action?: { label: string; onClick: () => void; loading?: boolean } }[] = [];
     // A deposit recorded on the gig always has its row, asked for or not (review L3).
     if (onDeposit && (depositAsked || depositDone)) {
@@ -376,7 +378,7 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
         label: t('Deposit'),
         value: depositDone ? (depositAt ? t('Received · {date}', { date: dayOf(depositAt) }) : t('Received')) : t('Not received yet'),
         done: depositDone,
-        action: depositDone ? { label: t('Change'), onClick: onDeposit } : undefined,
+        action: depositDone ? { label: t('Change'), onClick: onDeposit } : depositDue && gigFirst ? { label: t('Mark deposit received'), onClick: onDeposit } : undefined,
       });
     }
     if (onCreateGig || gig) {
@@ -393,21 +395,15 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
                 : t('Not created yet'),
         done: gigState === 'confirmed',
         warn: gigFailed,
-        // 142: confirming it failed here: Try again confirms it and opens it. Not failed and
-        // the deposit button comes first: the gig can still be confirmed from its row.
+        // 142: confirming it failed here: Try again confirms it and opens it.
         action:
           onOpenGig && ((confirmFailure === 'open' && gigState !== 'confirmed') || gigState === 'cancelled')
             ? { label: t('Open gig'), onClick: onOpenGig }
             : onCreateGig && gigFailed && confirmFailure !== 'open'
             ? gigRetryAbove ? undefined : { label: t('Try again'), onClick: onCreateGig, loading: creatingGig }
-            : onCreateGig && gigState === 'pending' && depositFirst
-              ? { label: t('Confirm & open gig'), onClick: onCreateGig, loading: creatingGig }
             : onCreateGig && gigState === 'confirmed'
               ? { label: t('Open', { context: 'verb' }), onClick: onCreateGig, loading: creatingGig }
-              : // The deposit button comes first: the gig can still be made from its row.
-                onCreateGig && gigState === 'none' && depositFirst
-                ? { label: t('Create gig'), onClick: onCreateGig, loading: creatingGig }
-                : undefined,
+              : undefined,
       });
     }
     if (onBalance && linkKnown) {
@@ -421,18 +417,16 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
       });
     }
     const primary =
-      depositFirst && onDeposit
-        ? { label: t('Mark deposit received'), icon: <Receipt className="w-4 h-4" />, onClick: onDeposit, loading: false }
-        : onCreateGig && gigState === 'none'
-          ? { label: t('Create gig from quote'), icon: <CalendarPlus className="w-4 h-4" />, onClick: onCreateGig, loading: !!creatingGig }
-          : onCreateGig && gigState === 'pending' && !gigFailed
-            ? { label: t('Confirm & open gig'), icon: <CalendarPlus className="w-4 h-4" />, onClick: onCreateGig, loading: !!creatingGig }
-            : onBalance && linkKnown && !balancePaid && !balanceAsked && gigState !== 'cancelled' && gigPlayed
-              ? { label: t('Ask for the balance'), icon: <Wallet className="w-4 h-4" />, onClick: onBalance, loading: false }
-              : // Nothing left to do on the quote: it leads to its gig.
-                onOpenGig && gig
-                ? { label: t('Open gig'), icon: <ArrowUpRight className="w-4 h-4" />, onClick: onOpenGig, loading: false }
-                : null;
+      gigFirst && onCreateGig
+        ? { label: gigState === 'none' ? t('Create gig from quote') : t('Confirm & open gig'), icon: <CalendarPlus className="w-4 h-4" />, onClick: onCreateGig, loading: !!creatingGig }
+        : depositDue && onDeposit
+          ? { label: t('Mark deposit received'), icon: <Receipt className="w-4 h-4" />, onClick: onDeposit, loading: false }
+          : onBalance && linkKnown && !balancePaid && !balanceAsked && gigState !== 'cancelled' && gigPlayed
+            ? { label: t('Ask for the balance'), icon: <Wallet className="w-4 h-4" />, onClick: onBalance, loading: false }
+            : // Nothing left to do on the quote: it leads to its gig.
+              onOpenGig && gig
+              ? { label: t('Open gig'), icon: <ArrowUpRight className="w-4 h-4" />, onClick: onOpenGig, loading: false }
+              : null;
     // What the main button does has no second button on its row.
     const same = primary?.onClick === onBalance ? 'balance' : primary && (primary.onClick === onOpenGig || primary.onClick === onCreateGig) ? 'gig' : null;
     for (const r of rows) if (r.key === same) r.action = undefined;

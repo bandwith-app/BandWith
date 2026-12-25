@@ -96,7 +96,8 @@ export const AnalyticsPayoutsCard: React.FC<{
   // One total per currency (180): dollars and euros are never added up.
   const sums = new Map<string, number>();
   for (const g of gigs) sums.set(g.currency ?? '', (sums.get(g.currency ?? '') ?? 0) + Math.round(g.total * 100));
-  const total = [...sums.entries()].map(([currency, c]) => gigMoney(c / 100, currency || null)).join(' · ');
+  // The band's own currency first, as in what clients owe.
+  const total = [...sums.entries()].sort(([a], [b]) => (a === '' ? -1 : b === '' ? 1 : 0)).map(([currency, c]) => gigMoney(c / 100, currency || null)).join(' · ');
 
   return (
     <section className="flex flex-col gap-3 min-w-0" data-testid="money-payouts" aria-label={t('You owe musicians')}>

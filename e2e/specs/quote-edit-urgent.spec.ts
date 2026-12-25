@@ -340,9 +340,9 @@ test.describe('129: a fee typed by hand stays when the lineup changes', () => {
     await openCreate(app, 'New quote');
     await app.page.getByPlaceholder(app.t('Client full name')).filter({ visible: true }).first().fill('Rachel Kim');
     const wide = await isWide(app);
-    const fee = () => app.page.getByLabel(app.t('Base fee override')).filter({ visible: true }).last();
+    const fee = () => app.page.getByLabel(app.t('Band fee')).filter({ visible: true }).last();
     // Phone: the fee is in its own row of the page. Wide: in the billing sheet of the composer.
-    const billing = app.page.getByRole('dialog').filter({ has: app.page.getByLabel(app.t('Base fee override')) });
+    const billing = app.page.getByRole('dialog').filter({ has: app.page.getByLabel(app.t('Band fee')) });
     const openFee = async () => {
       if (wide) await app.button('Edit billing & terms').last().click();
       else await openRow(app, 'Price and discount');

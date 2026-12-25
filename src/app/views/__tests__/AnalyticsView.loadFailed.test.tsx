@@ -154,6 +154,21 @@ describe('179 review: every figure that did not load says so', () => {
     expect(retry).toHaveBeenCalled();
   });
 
+  it('2.0: nothing loaded: said once, and one Try again reads it all', async () => {
+    const retry = vi.fn();
+    reads.rows.mockResolvedValueOnce({ data: null, missing: false, error: new Error('boom') });
+    reads.events.push({ data: null, error: failed });
+    render(<AnalyticsView onClose={() => {}} dashboardData={dashboard} dashboardLoad={{ failed: true, stale: false, retry }} isAdmin />);
+    const alert = await alertWith('Couldn’t load the money overview');
+    await vi.waitFor(() => expect(screen.queryByText('Monthly breakdown')).toBeNull());
+    expect(screen.queryByText('Couldn’t load your numbers')).toBeNull();
+    fireEvent.click(within(alert).getByRole('button', { name: 'Try again' }));
+    expect(retry).toHaveBeenCalledTimes(1);
+    await screen.findByTestId('money-overview');
+    fireEvent.click(await screen.findByRole('button', { name: /^Revenue by event type/ }));
+    await screen.findByText('Festival');
+  });
+
   it('M2: a saved copy on screen says it is a saved copy', async () => {
     render(<AnalyticsView onClose={() => {}} dashboardData={dashboard} dashboardLoad={{ failed: true, stale: true, retry: () => {} }} isAdmin={false} />);
     await screen.findByText(/^Couldn’t update\./);

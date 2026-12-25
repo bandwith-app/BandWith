@@ -453,6 +453,8 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboard
   // 179: the money overview did not load. Its place says so, with Try again: never its cards
   // gone without a word, nor the older "Total revenue" as if nothing had happened.
   const moFailed = isAdmin && mo.status === 'error';
+  // Nothing of the band's money loaded: said once, and one Try again reads it all.
+  const allFailed = moFailed && !overview && dashFailed && feesFailed;
   // 179 review M2: the dashboard's figures (gigs counted, revenue) that did not load.
   const dashFailedNote = dashFailed && dash ? <LoadFailed compact message={t('Couldn’t load your numbers')} onRetry={dash.retry} /> : null;
   const dashStaleNote = dashStale && dash ? <StaleCopyNote savedAt={lastSyncedAt()} onRetry={dash.retry} /> : null;
@@ -489,8 +491,17 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboard
         </div>
       ) : (
         <>
-          <LoadFailed message={t('Couldn’t load the money overview')} onRetry={mo.reload} retrying={mo.retrying} />
-          {yearFacts}
+          <LoadFailed
+            message={t('Couldn’t load the money overview')}
+            onRetry={() => {
+              mo.reload();
+              if (!allFailed) return;
+              dash?.retry();
+              retryFees();
+            }}
+            retrying={mo.retrying}
+          />
+          {!allFailed && yearFacts}
         </>
       )}
       {/* Review L9: a reload that failed under the numbers on screen. */}
@@ -800,9 +811,9 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboard
               {isAdmin && mineCard}
               {!isAdmin && memberStatsCard}
               {changeCard}
-              {!splitPages && monthCard}
-              {!splitPages && byTypeCard}
-              {isAdmin && memberStatsCard}
+              {!splitPages && !allFailed && monthCard}
+              {!splitPages && !allFailed && byTypeCard}
+              {isAdmin && !allFailed && memberStatsCard}
             </>
           )
         )}

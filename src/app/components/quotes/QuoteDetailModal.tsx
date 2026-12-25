@@ -381,7 +381,7 @@ export const QuoteDetailModal: React.FC<QuoteDetailModalProps> = ({
         {...spotScope(String(quote.id))}
         // iPhone Duo: the quote colour runs under the rail (Figma "Event detail / Quote").
         className={cn(
-          'bw-pane-detail fixed inset-0 z-[120] flex flex-col overflow-y-auto overscroll-contain text-foreground',
+          'bw-pane-detail fixed inset-0 z-[118] flex flex-col overflow-y-auto overscroll-contain scroll-pb-32 text-foreground',
           railChrome ? 'bg-accent-quote' : 'bg-background',
         )}
       >

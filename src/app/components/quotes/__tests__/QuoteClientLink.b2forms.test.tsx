@@ -154,6 +154,21 @@ describe('142 · a gig not confirmed says so', () => {
   });
 });
 
+describe('2.0 · the gig first, as the list says', () => {
+  it('accepted with a deposit to wait for and no gig: the main button makes the gig, the deposit is marked from its row', async () => {
+    mocks.state.mockResolvedValue({ data: { link: linkAccepted, activity: [] }, error: null });
+    const onCreateGig = vi.fn();
+    const onDeposit = vi.fn();
+    render(<QuoteClientLink quote={accepted} onSend={() => {}} onCreateGig={onCreateGig} onDeposit={onDeposit} onBalance={vi.fn()} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Create gig from quote' }));
+    expect(onCreateGig).toHaveBeenCalledTimes(1);
+    const deposit = screen.getByRole('button', { name: 'Mark deposit received' });
+    expect(deposit.closest('li')?.textContent).toContain('Deposit');
+    fireEvent.click(deposit);
+    expect(onDeposit).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe('Review H1 · an accepted quote is not a failure', () => {
   it('tentative gig, nothing failed: neutral "Not confirmed yet", and "Confirm & open gig" comes before the balance', async () => {
     mocks.state.mockResolvedValue({ data: { link: linkAccepted, activity: [] }, error: null });

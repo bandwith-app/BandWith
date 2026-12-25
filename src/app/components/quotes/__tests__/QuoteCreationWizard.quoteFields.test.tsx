@@ -72,7 +72,7 @@ const unfold = async (row: string) => {
   fireEvent.click(within(screen.getByTestId(row)).getAllByRole('button')[0]);
   await settle();
 };
-const setBaseFee = (v: string) => fireEvent.change(screen.getByLabelText('Base fee override'), { target: { value: v } });
+const setBaseFee = (v: string) => fireEvent.change(screen.getByLabelText('Band fee'), { target: { value: v } });
 const gross = (letter: string) => Number((screen.getByLabelText(`Gross fee for option ${letter}`) as HTMLInputElement).value);
 
 describe('128: the options follow the quote', () => {

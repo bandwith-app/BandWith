@@ -2674,7 +2674,7 @@ const QuoteWizardForm: React.FC<
       {/* Lineup: adapts to pricingSettings.pricing_mode */}
       <div className="flex flex-col gap-2">
         <div className="flex items-center justify-between gap-3">
-          <FieldLabel>{t('Lineup formation package')}</FieldLabel>
+          <FieldLabel>{t('Who’s playing')}</FieldLabel>
           {pricingSettings.pricing_mode === 'per_musician' && (
             <span className="bw-label-xs text-muted-foreground">
               {t('{count} of {total} selected', { count: lineupCount, total: rosterRows.length })}
@@ -2885,11 +2885,45 @@ const QuoteWizardForm: React.FC<
     (Boolean(venueName.trim()) && venueName.trim().toUpperCase() !== 'TBD' && venueName.trim() !== builtinText('TBD')) ||
     (travelDistanceKm != null && travelDistanceKm > 0);
 
-  const renderInlineTravelPill = () => {
-    if (!showInlineTravelPill) return null;
-    const hqPlace = hqPlaceLabel(pricingSettings.band_origin_address || (selectedBand as { location?: string } | null)?.location);
+  /** How much of the distance the band's price list charges for. */
+  const travelAllowance = () => {
     const freeRadius = pricingSettings.free_travel_radius_km || 0;
     const billableKm = travelDistanceKm != null ? Math.max(0, travelDistanceKm - freeRadius) : 0;
+    return billableKm === 0
+      ? t('≤{distance} free', { distance: formatDistance(freeRadius, distanceUnit) })
+      : t('{distance} billable', { distance: formatDistance(billableKm, distanceUnit) });
+  };
+
+  // Where the distance is measured from, and a way to change it. `distance`: said here too.
+  const renderTravelOrigin = (distance = false) => {
+    if (!showInlineTravelPill) return null;
+    const hqPlace = hqPlaceLabel(pricingSettings.band_origin_address || (selectedBand as { location?: string } | null)?.location);
+    return (
+      <p data-testid="quote-travel-line" className={cn('flex items-center gap-x-1 min-w-0 px-1 bw-body-sm text-muted-foreground', distance && 'flex-wrap')}>
+        {distance && travelDistanceKm != null && travelDistanceKm > 0 && (
+          <span className="w-full">
+            {[t('{distance} one way', { distance: formatDistance(travelDistanceKm, distanceUnit) }), travelAllowance()].join(' · ')}
+          </span>
+        )}
+        <span className="truncate">
+          {hqPlace ? t('From band HQ: {place}', { place: hqPlace }) : t('No band HQ set yet')}
+        </span>
+        <span aria-hidden>·</span>
+        <button
+          type="button"
+          onClick={() => setHqSettingsOpen(true)}
+          aria-label={hqPlace ? t('Change band HQ') : t('Set band HQ')}
+          className="shrink-0 underline underline-offset-2 text-foreground cursor-pointer"
+        >
+          {hqPlace ? t('Change') : t('Set it')}
+        </button>
+      </p>
+    );
+  };
+
+  /** `quiet`: a line under the place of a new quote; how travel is charged and the band HQ are in its Travel, sound and hotel. */
+  const renderInlineTravelPill = (quiet = false) => {
+    if (!showInlineTravelPill) return null;
     const modeLabel =
       travelMode === 'included'
         ? t('Included')
@@ -2899,20 +2933,18 @@ const QuoteWizardForm: React.FC<
 
     return (
       <div className="flex flex-col gap-2">
-        <div data-testid="quote-travel-pill" className="flex items-center gap-3 min-h-11 px-4 py-2 rounded-full bg-[var(--wizard-accent)] text-[var(--wizard-accent-fg)]">
-          <MapPin className="w-4 h-4 shrink-0" />
+        <div data-testid="quote-travel-pill" className={quiet ? 'flex items-center gap-2 text-muted-foreground' : 'flex items-center gap-3 min-h-11 px-4 py-2 rounded-full bg-[var(--wizard-accent)] text-[var(--wizard-accent-fg)]'}>
+          {!quiet && <MapPin className="w-4 h-4 shrink-0" />}
           <div className="flex-1 min-w-0">
             {isCalculatingDistance ? (
               <span className="bw-label-sm">{t('Calculating travel distance…')}</span>
             ) : travelDistanceKm != null && travelDistanceKm > 0 && distanceTyped?.box !== 'pill' ? (
-              <span className="bw-label-sm block truncate">
-                {/* Measured from the band HQ (named on the line below the pill). */}
+              <span className={cn('bw-label-sm block', !quiet && 'truncate')}>
+                {/* Measured from the band HQ (renderTravelOrigin). */}
                 {t('{distance} one way', { distance: formatDistance(travelDistanceKm, distanceUnit) })}
-                <span className="opacity-85">
+                <span className={quiet ? undefined : 'opacity-85'}>
                   {' · '}
-                  {billableKm === 0
-                    ? t('≤{distance} free', { distance: formatDistance(freeRadius, distanceUnit) })
-                    : t('{distance} billable', { distance: formatDistance(billableKm, distanceUnit) })}
+                  {quiet ? modeLabel : travelAllowance()}
                 </span>
               </span>
             ) : (
@@ -2924,7 +2956,7 @@ const QuoteWizardForm: React.FC<
                   {...distanceInput('pill')}
                   placeholder={distanceUnit}
                   aria-label={distanceUnit === 'mi' ? t('One-way travel distance in miles') : t('One-way travel distance in km')}
-                  className="w-20 h-7 px-3 rounded-full bg-[var(--wizard-accent-fg)]/10 bw-body-sm font-medium outline-none placeholder:opacity-60"
+                  className={cn('w-20 px-3 rounded-full bw-body-sm font-medium outline-none placeholder:opacity-60', quiet ? 'h-11 bg-field text-foreground' : 'h-7 bg-[var(--wizard-accent-fg)]/10')}
                 />
                 <NumberPickButton
                   size="sm"
@@ -2938,28 +2970,16 @@ const QuoteWizardForm: React.FC<
               </label>
             )}
           </div>
-          <span className="h-4 px-1.5 rounded-full bw-label-xs inline-flex items-center whitespace-nowrap shrink-0 bg-[var(--wizard-accent-fg)] text-[var(--wizard-accent)]">
-            {modeLabel}
-          </span>
+          {!quiet && (
+            <span className="h-4 px-1.5 rounded-full bw-label-xs inline-flex items-center whitespace-nowrap shrink-0 bg-[var(--wizard-accent-fg)] text-[var(--wizard-accent)]">
+              {modeLabel}
+            </span>
+          )}
         </div>
 
-        {/* Where the distance is measured from, and a way to change it. */}
-        <p data-testid="quote-travel-line" className="flex items-center gap-1 min-w-0 px-1 bw-body-sm text-muted-foreground">
-          <span className="truncate">
-            {hqPlace ? t('From band HQ: {place}', { place: hqPlace }) : t('No band HQ set yet')}
-          </span>
-          <span aria-hidden>·</span>
-          <button
-            type="button"
-            onClick={() => setHqSettingsOpen(true)}
-            aria-label={hqPlace ? t('Change band HQ') : t('Set band HQ')}
-            className="shrink-0 underline underline-offset-2 text-foreground cursor-pointer"
-          >
-            {hqPlace ? t('Change') : t('Set it')}
-          </button>
-        </p>
+        {!quiet && renderTravelOrigin()}
 
-        <div className="flex flex-wrap gap-2">
+        {!quiet && <div className="flex flex-wrap gap-2">
           <Chip
             selected={travelMode === 'included'}
             onClick={() => {
@@ -2998,7 +3018,7 @@ const QuoteWizardForm: React.FC<
           >
             {t('Client arranged')}
           </Chip>
-        </div>
+        </div>}
       </div>
     );
   };
@@ -3347,10 +3367,10 @@ const QuoteWizardForm: React.FC<
   // The parts of the price, one by one: each a row of the one-page form, all together on an edit and the tablet.
   const priceFields = (
     <>
-      {/* Base fee override */}
+      {/* The band's price, when it is not the sum of the fees */}
       <div className="flex items-center justify-between gap-3">
         <div className="flex flex-col gap-1 min-w-0">
-          <span className="bw-label-sm text-foreground">{t('Base fee override')}</span>
+          <span className="bw-label-sm text-foreground">{t('Band fee')}</span>
           <span className="bw-body-sm text-muted-foreground">
             {pricingSettings.pricing_mode === 'flat_packages'
               ? t('Package lineup fee')
@@ -3358,7 +3378,7 @@ const QuoteWizardForm: React.FC<
           </span>
         </div>
         <MiniNumber
-          label={t('Base fee override')}
+          label={t('Band fee')}
           prefix={currencySymbol}
           className="w-32 shrink-0"
           value={baseFee || ''}
@@ -4045,7 +4065,7 @@ const QuoteWizardForm: React.FC<
               <p className="bw-body-sm text-muted-foreground pb-1 [overflow-wrap:anywhere]">{[venueAddress, venueCity].filter(Boolean).join(', ')}</p>
             )
           )}
-          <div className="pt-1 pb-2 empty:hidden">{renderInlineTravelPill()}</div>
+          <div className="pt-1 pb-2 empty:hidden">{renderInlineTravelPill(true)}</div>
         </FormRow>
         <FoldCard
           bare
@@ -4088,6 +4108,7 @@ const QuoteWizardForm: React.FC<
             {bankDetailsRow}
           </FoldCard>
           <FoldCard bare testId="quote-travel-sound" title={t('Travel, sound and hotel')} summary={<span className="block first-letter:uppercase">{logisticsSummary}</span>}>
+            <div className="pb-4 empty:hidden">{renderTravelOrigin(true)}</div>
             {renderLogisticsAndCustomItemsControls()}
           </FoldCard>
           <FoldCard
@@ -4248,8 +4269,9 @@ const QuoteWizardForm: React.FC<
   ].join(' · ');
   const totalLabel = formatQuoteMoney(totals.total, currencySymbol, intlLocale());
 
-  const renderLiveEstimateBar = () => (
-    <div className="bg-surface-inverse text-surface-inverse-foreground px-4 py-3">
+  /** `inPanel`: the new quote's own dark panel holds it, with the button under it. */
+  const renderLiveEstimateBar = (inPanel = false) => (
+    <div className={cn('px-4', inPanel ? 'pt-4' : 'py-3 bg-surface-inverse text-surface-inverse-foreground')}>
       <div className="max-w-xl mx-auto w-full flex items-center justify-between gap-3">
         <div className="flex flex-col gap-1 min-w-0">
           <span className="bw-label-sm">{t('Total estimate')}</span>
@@ -5229,9 +5251,9 @@ const QuoteWizardForm: React.FC<
       </PeekingScrollContainer>
 
       {/* Footer: the total, always in sight, and the one main action. */}
-      <div className="shrink-0">
-        {renderLiveEstimateBar()}
-        <div className="px-4 pt-4 bg-background" style={footerPadBottom}>
+      <div className="shrink-0 dark bg-sheet text-sheet-foreground rounded-t-[24px]">
+        {renderLiveEstimateBar(true)}
+        <div className="px-4 pt-3" style={footerPadBottom}>
           <div className="max-w-xl mx-auto w-full">{!laptopPose && stepActionsWithNotice}</div>
         </div>
       </div>

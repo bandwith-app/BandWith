@@ -190,52 +190,52 @@ describe('180: one total per currency in Analytics', () => {
     open();
     await unfold('money-overview');
     // 1500 + 2200 + 3200, never + 2100.
-    expect(screen.getByTestId('money-tile-booked').textContent).toContain('$6,900.00');
+    expect(screen.getByTestId('money-tile-booked').textContent).toContain('$6,900');
     const eur = screen.getByTestId('money-other-EUR');
-    expect(within(eur).getByTestId('money-other-booked').textContent).toContain('€2,100.00');
-    expect(within(eur).getByTestId('money-other-toCollect').textContent).toContain('€1,500.00');
+    expect(within(eur).getByTestId('money-other-booked').textContent).toContain('€2,100');
+    expect(within(eur).getByTestId('money-other-toCollect').textContent).toContain('€1,500');
   });
 
   it('the euro gig reads its fee in euros', async () => {
     open();
     const card = await unfold('money-profit');
     const row = within(card).getAllByTestId('money-profit-row').find((r) => r.textContent?.includes('Festival Lyon'))!;
-    expect(row.textContent).toContain('Fee €2,100.00');
+    expect(row.textContent).toContain('Fee €2,100');
     expect(row.textContent).not.toContain('$');
   });
 
   it('clients who owe: one total per currency, each row in its own', async () => {
     open();
     const card = await screen.findByTestId('money-owing');
-    expect(owingRow(card, 'Festival Lyon').textContent).toContain('€1,500.00');
+    expect(owingRow(card, 'Festival Lyon').textContent).toContain('€1,500');
     // Montauk 1500 + wedding 2240; the euros apart.
     const head = card.querySelector('h2')!.parentElement!.textContent;
-    expect(head).toContain('$3,740.00');
-    expect(head).toContain('€1,500.00');
+    expect(head).toContain('$3,740');
+    expect(head).toContain('€1,500');
   });
 
   it('a musician’s euro fees are not in their dollar total', async () => {
     open();
     const card = await unfold('money-musicians');
     const leo = within(card).getAllByTestId('money-musician-row')[0];
-    expect(leo.textContent).toContain('$300.00');
-    expect(leo.textContent).toContain('€250.00');
-    expect(leo.textContent).not.toContain('$550.00');
+    expect(leo.textContent).toContain('$300');
+    expect(leo.textContent).toContain('€250');
+    expect(leo.textContent).not.toContain('$550');
   });
 });
 
 describe('review L3 and L7: the musicians card', () => {
-  it('L7: a musician paid only on gigs in euros has no "$0.00" line, only their euros', async () => {
+  it('L7: a musician paid only on gigs in euros has no "$0" line, only their euros', async () => {
     mocks.rows.mockResolvedValue({ data: { ...rows, payouts: [...rows.payouts, { eventId: 'lyon', userId: 'nina', name: 'Nina K.', status: 'confirmed', fee: 400, paidAt: null, paidOn: null, method: null }] }, missing: false, error: null });
     open();
     const card = await unfold('money-musicians');
     const nina = within(card).getAllByTestId('money-musician-row').find((r) => r.textContent?.includes('Nina K.'))!;
-    expect(nina.textContent).toContain('€400.00');
+    expect(nina.textContent).toContain('€400');
     expect(nina.textContent).not.toContain('$');
     // Leo has both: his dollars, and his euros apart.
     const leo = within(card).getAllByTestId('money-musician-row').find((r) => r.textContent?.includes('Leo M.'))!;
-    expect(leo.textContent).toContain('Paid $0.00 · still to pay $300.00');
-    expect(leo.textContent).toContain('€250.00');
+    expect(leo.textContent).toContain('Paid $0 · still to pay $300');
+    expect(leo.textContent).toContain('€250');
   });
 
   it('L3: totals in several currencies wrap under their title (320 px), and never split a number', async () => {
@@ -243,7 +243,7 @@ describe('review L3 and L7: the musicians card', () => {
     const card = await screen.findByTestId('money-owing');
     const head = within(card).getByTestId('money-head');
     expect(within(head).getByRole('heading', { name: 'Clients owe you' })).toBeTruthy();
-    expect(head.textContent).toContain('€1,500.00');
+    expect(head.textContent).toContain('€1,500');
     expect(head.innerHTML).not.toContain('truncate');
   });
 });

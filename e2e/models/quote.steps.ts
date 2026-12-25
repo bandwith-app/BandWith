@@ -63,9 +63,9 @@ export const quoteSteps = stepsFor(quote, {
       await app.check('quote declined');
     },
     accepted: async ({ app }) => {
-      // Next steps (148): the deposit it asks for comes first; the gig is made from its row.
+      // The gig first, as in the list; the deposit is marked from its row.
       await expect(btn(app, 'Mark deposit received')).toBeVisible();
-      await expect(btn(app, 'Create gig')).toBeVisible();
+      await expect(btn(app, 'Create gig from quote')).toBeVisible();
       await expect(btn(app, 'Prepare contract')).toBeVisible();
       expect((await dbQuote(app)).status).toBe('accepted');
       await app.check('quote accepted');
@@ -163,7 +163,7 @@ export const quoteSteps = stepsFor(quote, {
       await app.settle();
     },
     CREATE_GIG: async ({ app }) => {
-      await btn(app, 'Create gig').click();
+      await btn(app, 'Create gig from quote').click();
       await expect(app.page.getByText(app.t('Gig created from the quote')).or(app.page.getByText(app.t('Gig confirmed'))).first()).toBeVisible();
       await app.settle();
     },
