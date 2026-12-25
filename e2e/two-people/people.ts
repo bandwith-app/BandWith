@@ -19,6 +19,11 @@ export function sql<T = Record<string, unknown>>(query: string): T[] {
   return JSON.parse(out.trim() || '[]') as T[];
 }
 
+/** Changes made on the server as Toni, like the app would. */
+export function asToni(statements: string) {
+  execFileSync('psql', [DB, '-X', '-q', '-v', 'ON_ERROR_STOP=1', '-c', `BEGIN; SELECT set_config('request.jwt.claims', '{"sub":"a0000000-0000-4000-8000-000000000001","role":"authenticated"}', true);\n${statements}\nCOMMIT;`], { stdio: ['ignore', 'ignore', 'pipe'] });
+}
+
 /** One person: an account signed in on its own phone. */
 export interface Person extends App {
   who: string;
@@ -36,7 +41,11 @@ const say = (line: string) => {
 };
 
 let n = 0;
-export async function person(who: string, email: string, o: { engine?: 'webkit' | 'chromium'; tz?: string; size?: [number, number] } = {}): Promise<{ p: Person; close: () => Promise<void> }> {
+export const person = (who: string, email: string, o: Phone = {}) => phone(who, o, email);
+/** Someone with no account yet, on a link. */
+export const visitor = (who: string, url: string, o: Phone = {}) => phone(who, o, null, url);
+interface Phone { engine?: 'webkit' | 'chromium'; tz?: string; size?: [number, number] }
+async function phone(who: string, o: Phone, email: string | null, url = '/'): Promise<{ p: Person; close: () => Promise<void> }> {
   const engine = o.engine ?? 'chromium';
   const browser: Browser = await (engine === 'webkit' ? webkit : chromium).launch();
   const [width, height] = o.size ?? [390, 844];
@@ -99,7 +108,8 @@ export async function person(who: string, email: string, o: { engine?: 'webkit' 
     },
   });
   await dress(await context.newPage());
-  await p.page.goto('/');
+  await p.page.goto(url);
+  if (!email) return { p, close: () => browser.close() };
   await p.page.getByRole('button', { name: t('Sign in'), exact: true }).first().click();
   await p.page.getByLabel(t('Email'), { exact: true }).first().fill(email);
   await p.page.locator('input[type="password"]').first().fill('two-people-local');
@@ -135,3 +145,9 @@ export function diary(all: () => Person[]) {
 /** Waits until the server says so. */
 export const onServer = (what: string, read: () => unknown, want: unknown, timeout = 40_000) => expect.poll(read, { message: what, timeout }).toEqual(want);
 export const scoreFile = () => readFileSync(new URL('../assets/scores/night-ferry.musicxml', import.meta.url));
+
+/** Every notice written, for reading. */
+export function notices() {
+  say('\n## Notices written\n');
+  for (const r of sql<Record<string, string>>(`select p.full_name who, n.type, n.title, n.body from notifications n join profiles p on p.id = n.user_id order by n.created_at, n.id`)) say(`- ${r.who} | ${r.type} | ${r.title} | ${r.body}`);
+}

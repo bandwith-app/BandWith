@@ -1,0 +1,129 @@
+import { test, expect } from '@playwright/test';
+import { escapeRe, eventDetail, openCreate, openEvent, systemBack } from '../support/flows';
+import { openChatTab } from '../support/hub';
+import { BAND, BAND_ID, asToni, diary, notices, onServer, person, sql, visitor, type Person } from './people';
+
+/** Someone new joins from an invite, then members and admins ask and answer: gig, poll, chat. */
+const GIG = 'Harbor Party';
+const TOKEN = 'f0000000-0000-4000-8000-0000000000aa';
+const btn = (p: Person, name: string | RegExp) => p.page.getByRole('button', { name: typeof name === 'string' ? p.t(name) : name, exact: typeof name === 'string' }).filter({ visible: true });
+const yes = (p: Person) => p.page.getByRole('radio', { name: p.t('GOING'), exact: true }).or(btn(p, 'ACCEPT'));
+const no = (p: Person) => p.page.getByRole('radio', { name: p.t("CAN'T"), exact: true }).or(btn(p, 'DECLINE'));
+const answer = (mail: string) => sql<{ status: string }>(`select em.status::text from event_members em join events e on e.id = em.event_id join profiles p on p.id = em.user_id where e.title = '${GIG}' and p.email = '${mail}'`)[0]?.status;
+const chat = async (p: Person) => {
+  await openChatTab(p);
+  await btn(p, new RegExp(`^${escapeRe(BAND)}(,|$)`)).first().click();
+  await expect(p.page.getByRole('textbox', { name: p.t('Message') })).toBeVisible();
+  await p.settle();
+};
+
+test('a new person joins, and the band asks and answers', async () => {
+  const people: Person[] = [];
+  const { step, failed } = diary(() => people);
+  const { p: toni } = await person('toni', 'toni@two.test', { tz: 'Europe/Madrid' });
+  people.push(toni);
+  const { p: marta } = await person('marta', 'marta@two.test');
+  marta.role = 'member';
+  people.push(marta);
+
+  await step('J1 a new person opens an invite, makes an account and joins', async () => {
+    asToni(`INSERT INTO band_invitations (band_id, email, role, status, token, invited_by, invitee_name, invitee_instrument, expires_at)
+      VALUES ('${BAND_ID}', 'nora@two.test', 'member', 'pending', '${TOKEN}', 'a0000000-0000-4000-8000-000000000001', 'Nora Lane', 'Drums', now() + interval '6 days');`);
+    const { p: nora } = await visitor('nora', `/?invite=${TOKEN}`);
+    nora.role = 'member';
+    people.push(nora);
+    await btn(nora, 'Accept & continue').click({ timeout: 40_000 });
+    await nora.page.getByPlaceholder(nora.t('Password'), { exact: true }).fill('two-people-local');
+    await btn(nora, 'Continue').click();
+    await expect(nora.page.getByRole('heading', { name: new RegExp(escapeRe(nora.t('Tell us about you')), 'i') }).first()).toBeVisible({ timeout: 30_000 });
+    await nora.shot('about-you');
+    await btn(nora, 'Continue').click();
+    await nora.page.getByRole('button', { name: nora.t('Join {band}', { band: BAND }), exact: true }).click();
+    await expect(btn(nora, 'Home').first()).toBeVisible({ timeout: 40_000 });
+    await onServer('Nora is in', () => sql(`select 1 from band_members m join profiles p on p.id = m.user_id where p.email = 'nora@two.test' and m.band_id = '${BAND_ID}'`).length, 1);
+  });
+
+  await step('R1 a gig asks everyone; Marta is asked on Home', async () => {
+    asToni(`INSERT INTO events (id, band_id, title, event_type, event_date, start_time, end_time, status, created_by, venue)
+        VALUES ('e0000000-0000-4000-8000-000000000003', '${BAND_ID}', '${GIG}', 'gig', current_date + 5, '20:00', '23:00', 'confirmed', 'a0000000-0000-4000-8000-000000000001', 'Blue Lantern');
+      INSERT INTO event_members (event_id, user_id, status) SELECT 'e0000000-0000-4000-8000-000000000003', user_id, 'pending' FROM band_members WHERE band_id = '${BAND_ID}' AND user_id <> 'a0000000-0000-4000-8000-000000000001'
+        ON CONFLICT (event_id, user_id) DO UPDATE SET status = 'pending';`);
+    await marta.reopen();
+    await marta.shot('home-asked');
+    await openEvent(marta, GIG);
+    await expect(yes(marta).first()).toBeVisible();
+    await expect(no(marta).first()).toBeVisible();
+  });
+  await step('R2 Marta says yes with no signal; it arrives once, and Toni sees it', async () => {
+    await marta.offline(true);
+    await yes(marta).first().click();
+    await marta.settle();
+    await marta.shot('yes-offline');
+    expect(answer('marta@two.test')).toBe('pending');
+    await marta.offline(false);
+    await onServer('the yes', () => answer('marta@two.test'), 'confirmed', 60_000);
+    await toni.reopen();
+    await openEvent(toni, GIG);
+    await expect(eventDetail(toni)).toContainText('Marta');
+  });
+  await step('R3 Nora says no: Toni is told once, by name', async () => {
+    const nora = people[2];
+    await nora.reopen();
+    await openEvent(nora, GIG);
+    await no(nora).first().click();
+    await nora.settle();
+    await nora.shot('no-tapped');
+    const sure = nora.page.getByRole('dialog').getByRole('button', { name: /declin|can.t|send/i }).filter({ visible: true });
+    if (await sure.count()) await sure.last().click();
+    await onServer('the no', () => answer('nora@two.test'), 'declined', 40_000);
+    await onServer('one notice', () => sql(`select 1 from notifications where user_id = 'a0000000-0000-4000-8000-000000000001' and (title || ' ' || body) ilike '%Nora%${GIG}%'`).length, 1);
+  });
+
+  await step('C1 a member writes in the chat: everyone gets it live', async () => {
+    const nora = people[2];
+    for (const p of [toni, marta, nora]) { await p.reopen(); await chat(p); }
+    await nora.page.getByRole('textbox', { name: nora.t('Message') }).fill('Hi all, Nora here');
+    await btn(nora, 'Send message').or(btn(nora, 'Send')).first().click();
+    for (const p of [toni, marta]) await expect(p.page.getByText('Hi all, Nora here').first()).toBeVisible({ timeout: 15_000 });
+  });
+
+  await step('P1 Toni asks for a rehearsal date with a poll', async () => {
+    await toni.reopen();
+    await openCreate(toni, 'New rehearsal');
+    await toni.page.getByRole('radio', { name: toni.t('Poll availability') }).click();
+    await toni.page.getByRole('textbox', { name: toni.t('Poll title'), exact: true }).filter({ visible: true }).first().fill('Extra night');
+    await btn(toni, 'Next week').click();
+    await btn(toni, 'Add selected days to poll').click();
+    await toni.settle();
+    await toni.shot('poll-ready');
+    await toni.page.getByRole('button', { name: /^(create poll|send poll|start poll|send)/i }).filter({ visible: true }).last().click();
+    await onServer('the poll', () => sql(`select 1 from rehearsal_polls where title = 'Extra night'`).length, 1);
+    await systemBack(toni).catch(() => {});
+  });
+  await step('P2 Marta votes from Home; Toni locks the date; it is in both calendars', async () => {
+    await marta.reopen();
+    await marta.shot('home-poll');
+    await marta.page.locator('[aria-pressed]').filter({ hasText: /\d/, visible: true }).first().click();
+    await onServer('a vote', () => sql(`select 1 from rehearsal_poll_votes v join profiles p on p.id = v.user_id where p.email = 'marta@two.test'`).length > 0, true);
+    await toni.reopen();
+    await toni.shot('home-poll');
+    await toni.page.getByRole('button', { name: /Extra night/ }).filter({ visible: true }).first().click();
+    await toni.settle();
+    await btn(toni, new RegExp(`^${toni.t('Lock in')}`, 'i')).first().click();
+    await toni.settle();
+    await toni.shot('lock-in');
+    const sure = toni.page.locator('[role="dialog"], [role="alertdialog"]').getByRole('button', { name: /^(lock in|confirm)/i }).filter({ visible: true });
+    if (await sure.count()) await sure.last().click();
+    await onServer('locked', () => sql(`select 1 from events where title = 'Extra night'`).length, 1);
+    await marta.reopen();
+    await openEvent(marta, 'Extra night');
+  });
+  await step('M1 a member sees no money and no admin buttons on the gig', async () => {
+    await marta.reopen();
+    await openEvent(marta, GIG);
+    await expect(btn(marta, 'Add expense')).toHaveCount(0);
+    await expect(eventDetail(marta)).not.toContainText(/FEE & PAYOUTS/);
+  });
+  notices();
+  expect(failed, 'steps that failed').toEqual([]);
+});
