@@ -276,6 +276,8 @@ export function change(m: Model, next: string, caret: number, { add = [], compos
   const by = ins.length - (end - p);
   const cut = end > p;
   const word = /\S/.test(ins);
+  // A chord of a line of chords doesn't need its word, but it goes with its line.
+  const stays = (t: Tok) => !!t.row && !old.slice(p, end).includes('\n');
   const replaces = new Set(add.map(kindOf));
   const from = (t: Tok) => t.soft || (space(old[t.o - 1]) && !space(old[t.o]));
 
@@ -295,7 +297,7 @@ export function change(m: Model, next: string, caret: number, { add = [], compos
       const i = was.findIndex((w) => at >= w.s && at < w.e);
       if (i < 0) return null;
       const w = now[to[i]];
-      if (!w) return { ...t, o: Math.min(at, p + ins.length), lost: !t.row };
+      if (!w) return { ...t, o: Math.min(at, p + ins.length), lost: !stays(t) };
       // Inside a word it keeps its letter, or the nearest one.
       const o = at === was[i].s ? w.s : at < p ? at : at >= end && at + by < w.e ? at + by : Math.min(w.s + (at - was[i].s), w.e - 1);
       return { ...t, o, soft: at === was[i].s || t.soft };
@@ -333,7 +335,7 @@ export function change(m: Model, next: string, caret: number, { add = [], compos
     // The front of its word is gone, or its end: what is left keeps it.
     if (!space(old[end]) && !/\s/.test(old.slice(t.o, end))) return { ...t, o: p + ins.length, soft: from(t) };
     if (!space(old[p - 1]) && !/\s/.test(old.slice(p, t.o)) && !space(old[t.o])) return { ...t, o: p - 1 };
-    return t.row && !old.slice(p, end).includes('\n') ? { ...t, o: p } : { ...t, o: p, lost: true };
+    return stays(t) ? { ...t, o: p } : { ...t, o: p, lost: true };
   }).filter((t): t is Tok => !!t);
   if (add.length) toks = [...toks, ...add];
 
