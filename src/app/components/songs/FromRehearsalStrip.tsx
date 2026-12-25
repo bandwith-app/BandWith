@@ -3,7 +3,7 @@ import { cn } from '@/app/components/ui/utils';
 import { useT } from '@/lib/i18n';
 import { haptic } from '@/lib/haptics';
 import { useOptionalAuth } from '@/lib/AuthContext';
-import { useOptionalBand } from '@/lib/BandContext';
+import { useSongBand } from '@/lib/songBand';
 import { useBandFlag } from '@/lib/flags';
 import { songChangeFromNote, songNotes, type SongChange } from '@/lib/toPractise';
 import type { RehearsalNote } from '@/lib/rehearsalNotes';
@@ -40,7 +40,7 @@ export const FromRehearsalStrip: React.FC<{
 }> = ({ songId, bandId, title, lyrics, className, compact, onSaved }) => {
   const t = useT();
   const userId = useOptionalAuth()?.user?.id;
-  const band = useOptionalBand();
+  const band = useSongBand();
   const isAdmin = !!band?.isAdmin && band?.selectedBand?.id === bandId;
   const on = useBandFlag(bandId, 'rehearsal_notes');
   const { notes, practised } = useBandNotes(bandId, userId, on);
