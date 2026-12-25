@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { test, expect } from '../fixtures';
 import { caseShot, practiceReader } from '../support/practice';
 import { drawnScore, openWithScores, SCORE_FILE } from '../support/scores';
@@ -98,6 +99,29 @@ test.describe('Digital scores: Practice and no signal', () => {
     await app.settle();
     await openRepertoire(app);
     await openSong(app, 'Night Ferry');
+    await drawnScore(app, 'P1');
+  });
+});
+
+test.describe('Digital scores: no signal, and the file is not here', () => {
+  test('it says so at once, with no spinner, and opens by itself when the signal is back', async ({ app }, info) => {
+    await openWithScores(app);
+    // The song and its score are known; the file never came down.
+    await app.page.context().unroute('**/e2e/assets/scores/*');
+    await app.page.context().route('**/e2e/assets/scores/*', (r) => r.abort());
+    await openRepertoire(app);
+    await openSong(app, 'Night Ferry');
+    const pane = app.page.getByTestId('score-pane').filter({ visible: true }).last();
+    const notHere = pane.getByRole('alert').filter({ hasText: app.t('This score isn’t on this device yet. It opens as soon as you’re online.') });
+    await expect(notHere).toBeVisible();
+    await app.page.context().setOffline(true);
+    await pane.getByRole('button', { name: app.t('Try again') }).click();
+    await expect(notHere).toBeVisible();
+    await expect(pane.getByRole('status')).toHaveCount(0);
+    await caseShot(app, info.project.name, 'score-no-signal');
+    await app.page.context().unroute('**/e2e/assets/scores/*');
+    await app.page.context().route('**/e2e/assets/scores/*', (r) => r.fulfill({ body: readFileSync(SCORE_FILE), contentType: 'application/xml' }));
+    await app.page.context().setOffline(false);
     await drawnScore(app, 'P1');
   });
 });

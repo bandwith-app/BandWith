@@ -8,6 +8,7 @@ const h = vi.hoisted(() => ({
   asked: 0,
   downloads: 0,
   wait: null as Promise<void> | null,
+  hang: null as Promise<void> | null,
   device: new Map<string, unknown>(),
 }));
 vi.mock('@/lib/supabase', () => ({
@@ -26,6 +27,7 @@ vi.mock('@/lib/supabase', () => ({
       from: () => ({
         download: async () => {
           h.downloads++;
+          await h.hang;
           return h.online && h.file ? { data: { arrayBuffer: async () => new TextEncoder().encode(h.file!).buffer }, error: null } : { data: null, error: new Error('x') };
         },
       }),
@@ -41,15 +43,22 @@ vi.mock('@/lib/offline/storage', () => ({
   listOfflineKeys: async (p: string) => [...h.device.keys()].filter((k) => k.startsWith(p)),
 }));
 
+import { setServerProbe, setDeviceNetworkState } from '@/lib/offline/networkState';
+import { READ_SLOW_MS, resetReadDeadlineForTests } from '@/lib/readDeadline';
+import { savedLiveSongs } from '@/lib/offline/keptLiveSetlist';
+import { withScore } from '../stage';
 import { dropScores, heldScore, keepScores, loadScores, resetScores, scoresSpace, scoreText } from '../store';
 
 const row = (path: string) => ({ song_id: 's1', band_id: 'b', path, parts: [{ id: 'P1', name: 'Bass' }], form: null, song_score_players: [{ user_id: 'u', part_id: 'P1' }] });
 const files = () => [...h.device.keys()].filter((k) => k.includes('score_file:'));
 
 beforeEach(() => {
-  Object.assign(h, { rows: [row('b/s1/one.mxl')], file: '<score-partwise><part id="P1"/></score-partwise>', online: true, on: true, wait: null, asked: 0, downloads: 0 });
+  Object.assign(h, { rows: [row('b/s1/one.mxl')], file: '<score-partwise><part id="P1"/></score-partwise>', online: true, on: true, wait: null, hang: null, asked: 0, downloads: 0 });
   h.device.clear();
   resetScores();
+  setServerProbe(null);
+  setDeviceNetworkState(true);
+  resetReadDeadlineForTests();
 });
 
 describe('the scores of a gig on the device', () => {
@@ -136,5 +145,87 @@ describe('the scores of a gig on the device', () => {
     h.on = false;
     expect(await keepScores('u', 'b', ['s1'])).toBe(true);
     expect(h.asked + h.downloads).toBe(0);
+  });
+});
+
+describe('no signal, and the file is not on this device', () => {
+  it('the read ends at once, without asking for the file', async () => {
+    setDeviceNetworkState(false);
+    await expect(scoreText('u', 'b/s1/one.mxl')).rejects.toThrow('offline');
+    expect(h.downloads).toBe(0);
+    // Back: the next look has it.
+    setDeviceNetworkState(true);
+    expect(await scoreText('u', 'b/s1/one.mxl')).toBe(h.file);
+  });
+  it('one kept here opens all the same', async () => {
+    await keepScores('u', 'b', ['s1']);
+    resetScores();
+    setDeviceNetworkState(false);
+    expect(await scoreText('u', 'b/s1/one.mxl')).toBe(h.file);
+  });
+  it('a Wi-Fi with no internet behind it: a file that never comes is given up; a slow server is waited for', async () => {
+    vi.useFakeTimers();
+    try {
+      let arrive = () => {};
+      h.hang = new Promise<void>((r) => (arrive = r));
+      let there = true;
+      setServerProbe(async () => there);
+      const slow = scoreText('u', 'b/s1/one.mxl');
+      await vi.advanceTimersByTimeAsync(READ_SLOW_MS * 3);
+      arrive();
+      expect(await slow).toBe(h.file);
+      resetScores();
+      h.device.clear();
+      h.hang = new Promise<void>(() => {});
+      there = false;
+      const never = expect(scoreText('u', 'b/s1/one.mxl')).rejects.toThrow('offline');
+      await vi.advanceTimersByTimeAsync(READ_SLOW_MS + 100);
+      await never;
+      expect(vi.getTimerCount()).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
+describe('the setlist changed after the gig was downloaded', () => {
+  it('Live has the new order, and every song its score, with no signal', async () => {
+    const song = (id: string) => ({ id, band_id: 'b', title: id, status: 'ready' });
+    const at = (id: string, position: number) => ({ id: `r-${id}`, setlist_id: 'sl', song_id: id, position, set_number: 1, created_at: '' });
+    const of = (id: string) => ({ ...row(`b/${id}/one.mxl`), song_id: id });
+    h.rows = [of('s1'), of('s2'), of('s3')];
+    // The gig, downloaded with two songs; then a third goes first, and the repertoire kept by itself has it.
+    const pack = { setlistId: 'sl', savedAt: '2026-12-24T12:00:00Z', songs: ['s1', 's2'].map((songId) => ({ songId, title: songId, setNumber: 1 })) };
+    await keepScores('u', 'b', ['s1', 's2']);
+    h.device.set('bw:u:b:repertoire', { songs: ['s1', 's2', 's3'].map(song), setlists: [{ id: 'sl', band_id: 'b', name: 'Friday', rows: [at('s3', 1), at('s2', 2), at('s1', 3)] }], savedAt: Date.parse('2026-12-24T18:00:00Z') });
+    await keepScores('u', 'b', ['s3', 's2', 's1']);
+    // A new session at the venue.
+    resetScores();
+    h.online = false;
+    setDeviceNetworkState(false);
+    const live = (await savedLiveSongs(pack, 'u', 'b', 'sl', '?'))!.songs;
+    expect(live.map((s) => s.songId)).toEqual(['s3', 's2', 's1']);
+    await loadScores('u', 'b', live.map((s) => s.songId!));
+    const scores = new Map(live.flatMap((s) => { const x = heldScore('u', s.songId!); return x ? [[s.songId!, x] as const] : []; }));
+    for (const s of live) {
+      const { digital } = withScore(s, scores);
+      expect(digital?.songId).toBe(s.songId);
+      expect(digital?.players.u).toBe('P1');
+      expect(await scoreText('u', digital!.path)).toBe(h.file);
+    }
+  });
+});
+
+describe('scores kept ahead', () => {
+  it('stop as soon as they may not come down any more', async () => {
+    let may = true;
+    h.rows = ['s1', 's2'].map((id) => ({ ...row(`b/${id}/one.mxl`), song_id: id }));
+    const asked = keepScores('u', 'b', ['s1', 's2'], () => may && h.downloads < 1);
+    expect(await asked).toBe(false);
+    expect(h.downloads).toBe(1);
+    may = false;
+    h.asked = 0;
+    expect(await keepScores('u', 'b', ['s1', 's2'], () => may)).toBe(false);
+    expect(h.asked).toBe(0);
   });
 });

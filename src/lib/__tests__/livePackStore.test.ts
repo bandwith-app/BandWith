@@ -167,6 +167,7 @@ import {
 } from '../livePackStore';
 import { bandChartFile, isPackReady, unavailablePackFiles } from '../livePack';
 import { packFilePath } from '../livePackFiles';
+import { readinessOf } from '../offline/nearbyReady';
 import { writeChoice } from '../livePackConsent';
 
 const me = 'u1';
@@ -305,6 +306,20 @@ describe('removal', () => {
     expect([await getOfflineItem(kept('b1')), await getOfflineItem(kept('b2'))]).toEqual([null, { songId: 's1' }]);
     await deleteAllPacks(me);
     expect(await getOfflineItem(kept('b2'))).toBeNull();
+  });
+
+  it('a digital score that did not come down (320): the gig says files are missing, not ready', async () => {
+    localStorage.setItem('bw-flags:b1', JSON.stringify({ platform: {}, band: { digital_scores: true } }));
+    const score = { song_id: songs[0].songId, band_id: 'b1', path: `b1/${songs[0].songId}/one.mxl`, parts: [{ id: 'P1', name: 'Bass' }], form: null, song_score_players: [] };
+    answers.setlist_songs = () => ({ data: songs.map((s, i) => ({ id: `r${i}`, song_id: s.songId, set_number: 1, position: i + 1, song: { title: s.title } })), error: null });
+    answers.song_scores = () => ({ data: [score], error: null });
+    const date = { eventId: 'e1', bandId: 'b1', title: 'Rooftop', date: inDays(1), setlistId: 's1', plays: false, row: {} };
+    await refreshPack({ userId: me, event: gig(), unknownTitle: '?', withFiles: true });
+    expect((await readinessOf(date, me)).state).toBe('files');
+    // Its file is here: ready.
+    await setOfflineItem(getCacheKey(me, 'b1', `score_file:${score.path}`), '<score-partwise/>');
+    await refreshPack({ userId: me, event: gig(), unknownTitle: '?', withFiles: true });
+    expect((await readinessOf(date, me)).state).toBe('ready');
   });
 
   it('"Delete all" and deleting one take along the gig\'s kept keys, the private signing key included (Codex on #288)', async () => {

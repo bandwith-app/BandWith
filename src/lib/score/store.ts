@@ -15,6 +15,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { fetchBandFlags, resolveFlag, useBandFlag } from '@/lib/flags';
 import { getCacheKey, getOfflineItem, listOfflineKeys, removeOfflineItem, setOfflineItem } from '@/lib/offline/storage';
+import { getIsNetworkOnline } from '@/lib/offline/networkState';
+import { patience, READ_SLOW_MS, serverReachable } from '@/lib/readDeadline';
 import { useOptionalAuth } from '@/lib/AuthContext';
 import { musicXmlText } from '@/lib/musicxml';
 import { playableChart } from '@/lib/practiceFollow';
@@ -229,12 +231,41 @@ export const useSongScore = (bandId: string | null | undefined, songId: string |
 /** Path → its text, read this session. */
 const texts = new Map<string, Promise<string>>();
 
+/** The file from the band's bucket. A Wi-Fi with no internet behind it never answers: given up like a read (readDeadline.ts). */
+async function download(path: string): Promise<Blob | null> {
+  // No signal: over at once. Asked all the same: when the server answers, `online` has it read again.
+  if (!getIsNetworkOnline()) {
+    void serverReachable();
+    return null;
+  }
+  const ctrl = new AbortController();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let over = false;
+  const unreachable = new Promise<null>((resolve) => {
+    const check = () =>
+      void serverReachable().then((ok) => {
+        if (over) return;
+        if (ok) timer = setTimeout(check, READ_SLOW_MS * 2);
+        else resolve(null);
+      });
+    timer = setTimeout(check, READ_SLOW_MS * patience());
+  });
+  try {
+    const asked = supabase.storage.from(SCORE_BUCKET).download(path, {}, { signal: ctrl.signal });
+    return await Promise.race([asked.then(({ data, error }) => (error ? null : data)), unreachable]);
+  } finally {
+    over = true;
+    clearTimeout(timer);
+    ctrl.abort();
+  }
+}
+
 async function readFile(userId: string | null | undefined, path: string): Promise<string> {
   const key = fileKey(userId, path);
   const kept = await getOfflineItem<string>(key);
   if (typeof kept === 'string' && kept) return kept;
-  const { data, error } = await supabase.storage.from(SCORE_BUCKET).download(path);
-  if (error || !data) throw new Error('offline');
+  const data = await download(path);
+  if (!data) throw new Error('offline');
   const xml = await musicXmlText(new Uint8Array(await data.arrayBuffer()));
   // A venue's Wi-Fi sign-in page answers for the file: never kept as the score.
   if (!/<score-(partwise|timewise)\b/.test(xml)) throw new Error('offline');
@@ -256,15 +287,18 @@ export function scoreText(userId: string | null | undefined, path: string): Prom
 
 /**
  * The scores of a setlist on this device, before the gig (the live pack).
- * True when every song that has one has its file here too.
+ * True when every song that has one has its file here too. `may`: looked at
+ * before anything comes down (automatic download off, mobile data).
  */
-export async function keepScores(userId: string, bandId: string, songIds: string[]): Promise<boolean> {
+export async function keepScores(userId: string, bandId: string, songIds: string[], may: () => boolean = () => true): Promise<boolean> {
   if (!(await scoresOn(bandId))) return true;
+  if (!may()) return false;
   if (!(await loadScores(userId, bandId, songIds))) return false;
   let all = true;
   for (const id of new Set(songIds)) {
     const score = heldScore(userId, id);
     if (!score) continue;
+    if (!may()) return false;
     // On the web what draws it comes down only when needed (shellWorker isOnDemandChunk): now, for a venue with no signal.
     if (typeof navigator !== 'undefined' && navigator.serviceWorker?.controller) await import('opensheetmusicdisplay').catch(() => (all = false));
     try {

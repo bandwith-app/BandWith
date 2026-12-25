@@ -3771,11 +3771,16 @@ const e2eRpcFault = (fn: string): 'fail' | number | null => {
     return null;
   }
 };
+/** e2e only (dev builds): a test that sets `__bwDemoAsked` hears every table, function and bucket the app asks for. */
+const asked = (kind: 'table' | 'rpc' | 'bucket' | 'function', name: string) => {
+  if (import.meta.env.DEV) (globalThis as { __bwDemoAsked?: (kind: string, name: string) => void }).__bwDemoAsked?.(kind, name);
+};
 const failedFetch = () => ({ data: null, error: { message: 'TypeError: Failed to fetch', code: '' }, count: null, status: 0, statusText: '' });
 
 // Offline (dev builds, the e2e suite): an RPC fails like a real one with no
 // network and writes nothing, as table requests do (DemoQuery.then).
 const rpc = (fn: string, args: Row = {}) => {
+  asked('rpc', fn);
   if (demoNetworkDown()) return chainable(new Promise((r) => setTimeout(() => r(failedFetch()), 40)));
   const fault = e2eRpcFault(fn);
   if (fault === 'fail') return chainable(new Promise((r) => setTimeout(() => r(failedFetch()), 40)));
@@ -3796,13 +3801,22 @@ export const createDemoClient = () => {
     dbListeners.forEach((l) => l(c));
   };
   return {
-    from: (name: string) => new DemoQuery(name),
+    from: (name: string) => {
+      asked('table', name);
+      return new DemoQuery(name);
+    },
     rpc,
     auth,
-    storage,
+    storage: {
+      ...storage,
+      from: (bucket: string) => {
+        asked('bucket', bucket);
+        return storage.from(bucket);
+      },
+    },
     functions: {
       // Invites (block 5 H3): invite-member and send-email act on the demo's rows.
-      invoke: (name: string, opts?: { body?: Record<string, unknown> }) => demoInvoke(name, opts, { table, persist, uuid, me: DEMO_USER.id }),
+      invoke: (name: string, opts?: { body?: Record<string, unknown> }) => (asked('function', name), demoInvoke(name, opts, { table, persist, uuid, me: DEMO_USER.id })),
     },
     channel: (name: string) => {
       const ch = makeChannel(name);
