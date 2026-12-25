@@ -5291,7 +5291,7 @@ export default function AuthenticatedApp() {
     // The page stays open (case 77).
     // The answer it replaced on the server (rev2 #9), not this screen's.
     const told: QueuedRsvp = { membershipId, status: 'confirmed', eventId: ev.eventId || '', title: ev.title, bandId: ev.band_id || realBand?.id, eventType: eventTypeOf(ev), date: ev.date, previousStatus: outcome.previous !== undefined ? outcome.previous ?? undefined : previousStatus, requestId: outcome.requestId };
-    sayAnswerDone([await tellAdminsOfAnswer(told)], eventTypeOf(ev) === 'rehearsal' ? t("You're going") : t("You're in"), told.bandId, async () => [await tellAdminsOfAnswer(told)]);
+    sayAnswerDone([await tellAdminsOfAnswer(told)], eventTypeOf(ev) === 'rehearsal' ? t("You're going") : eventTypeOf(ev) === 'quote' ? answerDoneText('declined') : t("You're in"), told.bandId, async () => [await tellAdminsOfAnswer(told)]);
 
     // ═══════════════════════════════════════════════════════════════
     // STEP E — Quiet Background Sync (realign DB cache behind scenes)
@@ -5397,7 +5397,7 @@ export default function AuthenticatedApp() {
     // Saved: the admins are told, then the member hears it is done, or that they weren't (#288).
     // The answer it replaced on the server (rev2 #9), not this screen's.
     const told: QueuedRsvp = { membershipId, status: 'declined', eventId: ev.eventId || '', title: ev.title, bandId: ev.band_id || realBand?.id, eventType: eventTypeOf(ev), date: ev.date, previousStatus: outcome.previous !== undefined ? outcome.previous ?? undefined : previousStatus, requestId: outcome.requestId };
-    sayAnswerDone([await tellAdminsOfAnswer(told)], t('You dropped out of this event.'), told.bandId, async () => [await tellAdminsOfAnswer(told)]);
+    sayAnswerDone([await tellAdminsOfAnswer(told)], answerDoneText('declined', told.previousStatus), told.bandId, async () => [await tellAdminsOfAnswer(told)]);
 
     // ═══════════════════════════════════════════════════════════════
     // STEP E — Quiet Background Sync (realign DB cache behind scenes)

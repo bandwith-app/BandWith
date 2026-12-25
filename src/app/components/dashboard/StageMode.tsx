@@ -1234,7 +1234,7 @@ export const StageMode: React.FC<StageModeProps> = ({
                 ? t('Live · {date} · Show {time}', { date: dateLabel, time: showTime })
                 : t('Live · {date}', { date: dateLabel })}
             </span>
-            <FitText as="h1" text={title} sizes={compactHead ? FIT.stageCompact : FIT.stage} maxLines={compactHead ? 1 : 2} className="bw-display-lg text-white" />
+            <FitText as="h1" text={title} sizes={compactHead ? FIT.stageCompact : FIT.stage} maxLines={compactHead ? 1 : 2} wholeWords className="bw-display-lg text-white" />
             {(venue || city) && !compactHead && (
               <span className="bw-label-md text-white truncate">
                 {[venue, city && city !== venue ? city : ''].filter(Boolean).join(' · ')}

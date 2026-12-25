@@ -57,4 +57,14 @@ describe('QuoteDetailModal: one status everywhere (156)', () => {
     (seen.link!.onRenew as () => void)();
     expect(onEdit).toHaveBeenCalledWith(quote);
   });
+
+  it.each([['ACCEPTED', 'Accepted'], ['DECLINED', 'Declined']])('%s: how long it was valid is not said any more, before or after that date', (status, word) => {
+    for (const validUntil of ['2026-11-30', '2099-01-01']) {
+      render(<QuoteDetailModal quote={{ ...quote, status, validUntil }} onClose={() => {}} />);
+      expect(screen.getAllByText(word).length).toBeGreaterThan(0);
+      expect(screen.queryByText('Expired')).toBeNull();
+      expect(screen.queryByText(/^Valid /)).toBeNull();
+      cleanup();
+    }
+  });
 });

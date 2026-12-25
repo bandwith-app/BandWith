@@ -140,6 +140,14 @@ describe('5, 32: an answer keeps the page I was on, with a line saying what happ
   });
 });
 
+describe('12-25: the gig page says what I answered', () => {
+  it('"dropped out" only after a Going; a yes to a quote is not "You\'re in"', () => {
+    expect(app.match(/t\('You dropped out of this event\.'\)/g)).toHaveLength(1); // answerDoneText's own
+    expect(app).toContain("answerDoneText('declined', told.previousStatus), told.bandId");
+    expect(app).toMatch(/eventTypeOf\(ev\) === 'quote' \? answerDoneText\('declined'\) : t\("You're in"\)/);
+  });
+});
+
 describe('297: a band invite shows on Home on every screen', () => {
   it('Home’s next gig beside the list does not hide it; a page in the list column does', () => {
     const rule = 'hidden={!!nav.top.hub || (!twoPane && !!nav.top.detail) || isCreateEventOpen}';

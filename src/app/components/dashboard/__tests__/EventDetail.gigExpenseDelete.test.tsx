@@ -139,6 +139,16 @@ describe('EventDetail: a gig expense not deleted says so (review L6)', () => {
     expect(within(sheet).getByRole('button', { name: 'Edit Parking' })).toBeTruthy();
   });
 
+  it('the gig page itself has Add expense: one tap opens the sheet; a member has none', async () => {
+    const page = render(<EventDetail event={gig} onClose={vi.fn()} isAdmin currentUserId="admin" />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Add expense' }));
+    expect(await screen.findByRole('dialog', { name: 'Add expense' })).toBeTruthy();
+    page.unmount();
+    render(<EventDetail event={gig} onClose={vi.fn()} isAdmin={false} currentUserId="m1" />);
+    await screen.findAllByRole('button');
+    expect(screen.queryByRole('button', { name: 'Add expense' })).toBeNull();
+  });
+
   it('from the expense sheet: a lost connection shows there', async () => {
     mocks.deleteTransaction.mockResolvedValue({ error: new Error('Failed to fetch') });
     render(<EventDetail event={gig} onClose={vi.fn()} isAdmin currentUserId="admin" />);
