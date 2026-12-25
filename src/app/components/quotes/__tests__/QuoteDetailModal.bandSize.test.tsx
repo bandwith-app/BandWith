@@ -24,7 +24,7 @@ vi.mock('@/lib/services/pricing', async (orig) => {
 });
 vi.mock('@/app/components/quotes/QuoteShareModal', () => ({ QuoteShareModal: () => null }));
 vi.mock('@/app/components/ui/WeatherWidget', () => ({ WeatherWidget: () => null }));
-vi.mock('@/app/components/quotes/QuoteClientLink', () => ({ QuoteClientLink: () => null }));
+vi.mock('@/app/components/quotes/QuoteClientLink', () => ({ QuoteClientLink: ({ children }: { children?: React.ReactNode }) => <>{children}</> }));
 vi.mock('@/app/components/dashboard/DateHoldAnswers', () => ({ DateHoldAnswers: () => null }));
 vi.setConfig({ testTimeout: 60_000 });
 

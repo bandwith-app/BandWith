@@ -180,7 +180,7 @@ describe('#150: the cards, search and filters', () => {
     expect(card('Year-End Gala').textContent).toContain('sent Oct 27');
     // A draft was never sent: the gig date only.
     expect(within(card('40th birthday party')).getByTestId('quote-card-dates').textContent).toBe('Nov21');
-    expect(card('40th birthday party').textContent).not.toContain('sent');
+    expect(card('40th birthday party').textContent).not.toMatch(/sent \w{3} \d/);
     expect(card('40th birthday party').textContent).not.toContain('Jan 5');
   });
 

@@ -16,7 +16,7 @@ describe('quoteTurn: one state, one next step', () => {
   it.each([
     ['a draft', { status: 'DRAFT' }, {}, 'drafts', 'draft', 'send'],
     ['a question from the client', { status: 'NEGOTIATING' }, { question: 'Until when?' }, 'turn', 'question', 'reply'],
-    ['expired with nobody answering', { validUntil: '2026-11-15' }, {}, 'turn', 'expired', 'renew'],
+    ['expired with nobody answering', { validUntil: '2026-11-14' }, {}, 'turn', 'expired', 'renew'],
     ['changed after it went out', {}, { changed: true }, 'turn', 'changed', 'update'],
     ['its link turned off', {}, { linkOff: true }, 'turn', 'link_off', 'link'],
     ['moved to another client', {}, { newClient: true }, 'turn', 'new_client', 'send'],
@@ -43,8 +43,9 @@ describe('quoteTurn: one state, one next step', () => {
     expect(turn({ status: 'NEGOTIATING' }, null)).toEqual({ group: 'waiting', state: 'discussing', step: null });
   });
 
-  it('valid until today is still open', () => {
+  it('valid until today is still open, and the day after too (a client in another time zone, as on their page)', () => {
     expect(turn({ validUntil: TODAY }).state).toBe('sent');
+    expect(turn({ validUntil: '2026-11-15' }).state).toBe('sent');
   });
 
   it('no next step ever promises a payment', () => {
@@ -85,7 +86,7 @@ describe('groupQuotes', () => {
     const list = [
       quote({ id: 'draft', status: 'DRAFT' }),
       quote({ id: 'sent' }),
-      quote({ id: 'expired', validUntil: '2026-11-15', eventDate: '2026-11-20' }),
+      quote({ id: 'expired', validUntil: '2026-11-14', eventDate: '2026-11-20' }),
       quote({ id: 'asked', status: 'NEGOTIATING', eventDate: '2027-02-01' }),
     ];
     const groups = groupQuotes(list, { asked: { ...none, question: 'Hi?' }, sent: none, expired: none }, TODAY);

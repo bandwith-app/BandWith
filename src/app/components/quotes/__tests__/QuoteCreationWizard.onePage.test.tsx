@@ -1,0 +1,104 @@
+import { describe, it, expect, vi, afterEach } from 'vitest';
+import { render, screen, cleanup, fireEvent, act, within } from '@testing-library/react';
+
+// 2.0: a new quote is one page. Who, when, where and who plays are there at once,
+// the rest folded saying what it holds; only the day is needed to send, and the
+// page says what is missing without standing in the way.
+// Made-up band and client (New York).
+
+vi.mock('@/lib/haptics', () => ({
+  haptic: { tap: vi.fn(), medium: vi.fn(), confirm: vi.fn(), delete: vi.fn(), selection: vi.fn(), success: vi.fn(), error: vi.fn() },
+}));
+vi.mock('@/lib/BandContext', () => ({
+  useBand: () => ({ selectedBand: { id: 'b1', name: 'Hudson Line', members: [] }, refreshMembers: vi.fn() }),
+  useOptionalBand: () => ({ selectedBand: { id: 'b1', name: 'Hudson Line', members: [] } }),
+}));
+vi.mock('@/lib/AuthContext', () => ({ useOptionalAuth: () => ({ user: { id: 'u-me' } }) }));
+vi.mock('@/lib/supabase', () => ({ supabase: {} }));
+// The band's own list: it settles the fee, the deposit (50%) and the validity by itself.
+vi.mock('@/lib/services/pricing', async (orig) => {
+  const real = (await orig()) as Record<string, unknown> & { DEFAULT_BAND_PRICING: object };
+  const list = { ...real.DEFAULT_BAND_PRICING, country: 'US', currency: 'USD', default_deposit_rate: 50, default_validity_days: 21 };
+  return { ...real, getBandPricing: vi.fn(async () => list) };
+});
+vi.mock('@/app/components/ui/TimePicker', () => ({ TimePicker: () => null }));
+vi.mock('@/lib/services/location', () => ({ calculateTravelDistance: vi.fn(async () => null), venueFields: () => ({}) }));
+vi.mock('@/lib/recentVenues', async (orig) => ({
+  ...(await orig<typeof import('@/lib/recentVenues')>()),
+  getRecentVenues: async () => [],
+}));
+// The phone's page, not the tablet composer.
+vi.mock('@/app/components/composer/Composer', async (orig) => ({
+  ...(await orig<typeof import('@/app/components/composer/Composer')>()),
+  useComposerLayout: () => ({ composer: false, landscape: false }),
+}));
+
+globalThis.ResizeObserver = class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+} as unknown as typeof ResizeObserver;
+
+import { QuoteCreationWizard } from '../QuoteCreationWizard';
+
+vi.mock('../QuoteSendPreview', () => ({ QuoteSendPreview: () => <div data-testid="send-preview" /> }));
+
+afterEach(() => {
+  cleanup();
+  localStorage.clear();
+});
+const open = async (initialData?: object) => {
+  const onCreate = vi.fn();
+  render(<QuoteCreationWizard onClose={vi.fn()} onCreate={onCreate} initialData={initialData as never} />);
+  await screen.findByRole('heading', { name: 'New quote' });
+  await act(async () => {
+    await new Promise((r) => setTimeout(r, 50));
+  });
+  return onCreate;
+};
+const send = () => fireEvent.click(screen.getByRole('button', { name: 'Preview & send' }));
+
+describe('2.0: a new quote on one page', () => {
+  it('who, when, where and who plays come first, the rest under More tools, closed', async () => {
+    await open();
+    const page = screen.getByTestId('quote-one-page').textContent || '';
+    const at = ['Client', 'Client email', 'Date', 'Starts', 'Ends', 'Place', 'Lineup', 'More tools', 'Price and discount', 'Sales tax', 'Deposit', 'Travel, sound and hotel', 'Kind of event and details', 'Terms and options'].map((w) => page.indexOf(w));
+    expect(at).not.toContain(-1);
+    expect([...at].sort((a, b) => a - b)).toEqual(at);
+    for (const fold of within(screen.getByTestId('quote-extras')).getAllByRole('button')) expect(fold.getAttribute('aria-expanded')).toBe('false');
+    expect(screen.queryByRole('button', { name: /^next/i })).toBeNull();
+    // What a closed row holds is on it.
+    expect(screen.getByTestId('quote-deposit').textContent).toMatch(/50% · \$/);
+  });
+
+  it('no day yet: it says so, Preview & send says it again and sends nothing', async () => {
+    const onCreate = await open();
+    const line = screen.getByTestId('quote-date-needed');
+    expect(line.getAttribute('role')).toBeNull();
+    send();
+    expect(screen.getByTestId('quote-date-needed').getAttribute('role')).toBe('alert');
+    expect(screen.queryByTestId('send-preview')).toBeNull();
+    expect(onCreate).not.toHaveBeenCalled();
+  });
+
+  it('with a day and no client’s name: what is missing is said, and the preview opens all the same', async () => {
+    await open({ eventDate: '2027-06-12' });
+    expect(screen.queryByTestId('quote-date-needed')).toBeNull();
+    expect(screen.getByTestId('quote-still-missing').textContent).toBe('Still missing: the client’s name.');
+    fireEvent.change(screen.getByLabelText('Client'), { target: { value: 'Maya Chen' } });
+    expect(screen.queryByTestId('quote-still-missing')).toBeNull();
+    send();
+    expect(await screen.findByTestId('send-preview')).toBeTruthy();
+  });
+
+  it('what was typed in a row stays when the row is folded again', async () => {
+    await open();
+    const row = within(screen.getByTestId('quote-event')).getAllByRole('button')[0];
+    fireEvent.click(row);
+    fireEvent.change(screen.getByLabelText('Client phone'), { target: { value: '+1 718 555 0142' } });
+    fireEvent.click(row);
+    expect(screen.getByTestId('quote-event').textContent).toContain('+1 718 555 0142');
+    fireEvent.click(row);
+    expect((screen.getByLabelText('Client phone') as HTMLInputElement).value).toBe('+1 718 555 0142');
+  });
+});

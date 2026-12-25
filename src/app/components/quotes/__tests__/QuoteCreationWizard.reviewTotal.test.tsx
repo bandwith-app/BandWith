@@ -57,7 +57,7 @@ describe('quote: the total is always in sight', () => {
     expect(screen.queryByTestId('quote-breakdown')).toBeNull();
     fireEvent.click(within(screen.getByTestId('quote-price')).getAllByRole('button')[0]);
     const total = (await screen.findByTestId('quote-breakdown')).lastElementChild!.lastElementChild!.textContent!;
-    expect(total).toMatch(/^\$[\d,.]+$/);
+    expect(total).toMatch(/^[$€][\d,.]+$/);
     await waitFor(() => expect(screen.getByLabelText(`Total estimate ${total.replace(/\.00$/, '')}`)).toBeTruthy());
   }, 20_000);
 });

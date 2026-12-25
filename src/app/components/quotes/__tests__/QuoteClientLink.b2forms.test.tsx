@@ -57,7 +57,7 @@ const replyBox = async () => {
     return el!;
   });
   if (start.tagName !== 'TEXTAREA') fireEvent.click(start);
-  return await replyBox();
+  return (await screen.findByLabelText('Reply to the client')) as HTMLTextAreaElement;
 };
 
 describe('146 · the link couldn’t be read', () => {
@@ -88,7 +88,8 @@ describe('147 · the reply stays as a draft', () => {
     mocks.email.mockResolvedValueOnce({ ok: true });
     fireEvent.click(screen.getByRole('button', { name: 'Send reply' }));
     await waitFor(() => expect(mocks.reply).toHaveBeenCalledTimes(1));
-    await waitFor(() => expect(again.value).toBe(''));
+    // Sent: the box closes.
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Send reply' })).toBeNull());
     cleanup();
     render(<QuoteClientLink quote={sent} onSend={() => {}} />);
     expect((await replyBox()).value).toBe('');

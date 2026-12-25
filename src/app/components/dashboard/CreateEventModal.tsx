@@ -9,13 +9,10 @@ import {
   AlertCircle,
   Folder,
   Check,
-  Users,
   MapPin,
   Calendar,
-  Edit3,
   Layers,
   User,
-  ArrowUpRight,
   ListChecks,
   ListMusic,
   ScrollText,
@@ -28,8 +25,8 @@ import { ResidencyEntry } from '@/app/components/residency/ResidencyEntry';
 import type { ResidencyFormValue, ResidencyPreview } from '@/app/components/residency/ResidencyForm';
 import type { StageData } from '@/lib/stagePlot';
 import type { CreatedResidency } from '@/lib/services/residency';
-import { HeaderAction, IconButton, NavBackButton, Tag } from '@/app/components/bw/Screen';
-import { RailCover, useRailAction } from '@/lib/railActions';
+import { HeaderAction, NavBackButton, Tag } from '@/app/components/bw/Screen';
+import { RailCover } from '@/lib/railActions';
 import { PillButton, PillField, Selector } from '@/app/components/bw/Form';
 import { cn } from '@/app/components/ui/utils';
 import { DotCheckbox } from '@/app/components/ui/DotCheckbox';
@@ -1612,7 +1609,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
       accentFg={activeAccentFg}
     />
   );
-  const previewBeside = useLeadingCompanion(gigPreview, !isEditing && eventType !== 'rehearsal' && !composerOn);
+  useLeadingCompanion(gigPreview, !isEditing && eventType !== 'rehearsal' && !composerOn);
 
   // Members never see quotes (the effect above closes the wizard). This sits
   // after every hook above so the hook order never changes with the role.
