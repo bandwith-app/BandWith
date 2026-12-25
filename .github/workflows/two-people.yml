@@ -23,7 +23,9 @@ jobs:
           mkdir -p "$RUNNER_TEMP/stack" && cd "$RUNNER_TEMP/stack"
           npx --yes supabase@2 init --force < /dev/null
           sed -i 's/^enable_confirmations = true/enable_confirmations = false/; s/^major_version = .*/major_version = 17/' supabase/config.toml
-          npx --yes supabase@2 start -x studio,imgproxy,logflare,vector,mailpit,postgres-meta,edge-runtime,supavisor
+          start() { npx --yes supabase@2 start -x studio,imgproxy,logflare,vector,mailpit,postgres-meta,edge-runtime,supavisor; }
+          # The runner sometimes still holds the port.
+          start || { npx --yes supabase@2 stop --no-backup; sleep 5; start; }
           npx --yes supabase@2 status -o env > "$RUNNER_TEMP/stack.env"
           cut -d= -f1 "$RUNNER_TEMP/stack.env"
       - name: Build the database

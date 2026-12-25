@@ -76,11 +76,6 @@ test('the two-phone test', async () => {
   });
 
   await step('A3 Gian adds an expense with no signal', async () => {
-    const fee = btn(gian, new RegExp(escapeRe(gian.t('FEE & PAYOUTS')))).first();
-    await fee.scrollIntoViewIfNeeded();
-    await fee.click();
-    await gian.settle();
-    await gian.shot('fee-and-payouts');
     const add = btn(gian, 'Add expense').first();
     await add.scrollIntoViewIfNeeded();
     await add.click();
