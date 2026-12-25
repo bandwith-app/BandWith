@@ -207,7 +207,7 @@ export function JoinRequestsPrompt({ userId, onDecided, onToast, hidden, isAdmin
             ? t('This request expired with its invite.')
             : status === 'approved' || status === 'declined'
               ? t('Another admin already answered this request.')
-              : t('This request ended: its invite was used or cancelled.'),
+              : t('This request ended: its invite was used or canceled.'),
           'info',
         );
         if (status === 'approved') onDecided?.(true);

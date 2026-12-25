@@ -81,7 +81,7 @@ describe('review M3: why a gig cannot be confirmed', () => {
     });
     const r = await markQuoteOutcome('q1', 'accepted');
     expect(r.data?.gig).toEqual({ eventId: 'e1', confirmed: false, reason: 'cancelled' });
-    expect(outcomeMessage('ACCEPTED', r.data!.gig, t).message).toBe('Quote accepted. The gig was cancelled, so it can’t be confirmed.');
+    expect(outcomeMessage('ACCEPTED', r.data!.gig, t).message).toBe('Quote accepted. The gig was canceled, so it can’t be confirmed.');
     expect(new Set((['cancelled', 'not_on_hold', 'played'] as const).map((x) => gigReasonText(x, t))).size).toBe(3);
   });
 

@@ -11,6 +11,7 @@ import { AnimatePresence, motion, useIsPresent } from 'motion/react';
 import { ChevronLeft, ChevronRight, Maximize, Minimize, Minus, Plus, StickyNote, X } from '@/app/components/icons';
 import { useLyricsSize } from '@/app/components/ui/LyricsViewer';
 import { MyNotesBar, PersonalLayerScope } from '@/app/components/songs/PersonalLayer';
+import { ScoreWordsContext } from '@/app/components/score/ScoreJump';
 import { SongBody, SongViewTabs, bodyChordSource, songViewLabel, useSongViewPreference } from '@/app/components/ui/SongViews';
 import { availableViews, normalizeLyrics, resolveView } from '@/lib/songFormat';
 import type { SongChart } from '@/lib/ireal';
@@ -1111,7 +1112,16 @@ export const StageMode: React.FC<StageModeProps> = ({
       />
     ) : null;
 
+  // A score that can't follow says so in Live, with the words one tap away (ScorePane).
+  const openWords = live
+    ? () => {
+        setBigChords(false);
+        setSongView('lyrics');
+      }
+    : null;
+
   return (
+    <ScoreWordsContext.Provider value={openWords}>
     <motion.div
       ref={stageRef}
       role="dialog"
@@ -2234,6 +2244,7 @@ export const StageMode: React.FC<StageModeProps> = ({
         />
       )}
     </motion.div>
+    </ScoreWordsContext.Provider>
   );
 };
 

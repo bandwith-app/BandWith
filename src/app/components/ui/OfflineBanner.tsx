@@ -134,12 +134,12 @@ export const OfflineBanner: React.FC<OfflineBannerProps> = ({
                 <button
                   type="button"
                   onClick={onOpenWaiting}
-                  className="flex-1 min-w-0 truncate bw-label-sm text-left underline underline-offset-2 decoration-current/40 py-4 -my-4"
+                  className="flex-1 min-w-0 bw-label-sm text-left underline underline-offset-2 decoration-current/40 py-4 -my-4"
                 >
                   {t('You’re offline · {changes} waiting for signal', { changes })}
                 </button>
               ) : (
-                <span className="flex-1 min-w-0 truncate bw-label-sm">
+                <span className="flex-1 min-w-0 bw-label-sm">
                   {pendingCount > 0
                     ? t('You’re offline · {changes} waiting for signal', { changes })
                     : lastSyncedAt
@@ -169,7 +169,7 @@ export const OfflineBanner: React.FC<OfflineBannerProps> = ({
               <button
                 type="button"
                 onClick={onOpenWaiting}
-                className="flex-1 min-w-0 truncate bw-label-sm text-left underline underline-offset-2 decoration-current/40 py-4 -my-4"
+                className="flex-1 min-w-0 bw-label-sm text-left underline underline-offset-2 decoration-current/40 py-4 -my-4"
               >
                 {t('Not sent yet: {changes}', { changes })}
               </button>
@@ -182,7 +182,7 @@ export const OfflineBanner: React.FC<OfflineBannerProps> = ({
           ) : (
             <>
               <Wifi className="w-[18px] h-[18px] shrink-0" aria-hidden />
-              <span className="flex-1 min-w-0 truncate bw-label-sm">
+              <span className="flex-1 min-w-0 bw-label-sm">
                 {sendingNow > 0
                   ? t('Back online · sending {changes}', { changes: changesOf(sendingNow) })
                   : later > 0

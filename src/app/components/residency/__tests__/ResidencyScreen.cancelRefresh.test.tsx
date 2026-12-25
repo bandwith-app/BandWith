@@ -83,7 +83,7 @@ describe('cancelling a night: the subs our email did not reach', () => {
     subs.emailed.mockResolvedValue(new Set(['r1']));
     await cancelNight();
     expect(screen.queryByRole('group', { name: 'Message Ivo M.' })).toBeNull();
-    await waitFor(() => expect(onNotify).toHaveBeenCalledWith('Nov 27 cancelled', expect.objectContaining({ label: 'Undo' })));
+    await waitFor(() => expect(onNotify).toHaveBeenCalledWith('Nov 27 canceled', expect.objectContaining({ label: 'Undo' })));
   });
 });
 

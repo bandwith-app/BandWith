@@ -296,7 +296,7 @@ export const PastEventsView: React.FC<PastEventsViewProps> = ({
                 // (as "Received" above counts it, My money's rule), so not "Paid to you" either.
                 const sentOnly = !!pay?.sentOnly;
                 const statusLabel = isCancelledGig(event)
-                  ? t('CANCELLED')
+                  ? t('CANCELED')
                   : pay
                   ? pay.kind === 'client'
                     ? (pay.paid ? t('Client paid') : t('Client unpaid'))

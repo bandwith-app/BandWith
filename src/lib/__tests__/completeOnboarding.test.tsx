@@ -37,6 +37,7 @@ vi.mock('../services/invitations', () => ({
 }));
 
 import { OnboardingProvider, useOnboarding } from '../OnboardingContext';
+import { updateOnboardingProgress } from '../supabase';
 
 const wrapper = ({ children }: { children: React.ReactNode }) => <OnboardingProvider>{children}</OnboardingProvider>;
 
@@ -81,6 +82,8 @@ describe('finishing the onboarding', () => {
     expect(createBand).toHaveBeenCalledWith({ name: 'The Lines', logo_url: undefined });
     expect(refreshProfile).toHaveBeenCalled();
     expect(hook.result.current.isComplete).toBe(true);
+    // The row may not exist yet, and its path is NOT NULL.
+    expect(updateOnboardingProgress).toHaveBeenLastCalledWith('u1', expect.objectContaining({ path: 'creator', completed_at: expect.any(String) }));
   });
 
   it('without a name (Sign in with Apple), the saved name is left as it is', async () => {

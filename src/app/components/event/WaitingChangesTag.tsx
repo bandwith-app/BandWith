@@ -283,7 +283,7 @@ export const WaitingChangesTag: React.FC<{ userId?: string | null; stage?: boole
                 ) : feesChanged ? (
                   <span className="bw-body-sm text-sheet-foreground/80">{t('Someone else changed the fees of this gig meanwhile, so yours weren’t saved.')}</span>
                 ) : eventCancelled ? (
-                  <span className="bw-body-sm text-sheet-foreground/80">{t('This event was cancelled meanwhile, so your changes weren’t saved.')}</span>
+                  <span className="bw-body-sm text-sheet-foreground/80">{t('This event was canceled meanwhile, so your changes weren’t saved.')}</span>
                 ) : (
                   item.why && (
                     <span className="bw-body-sm text-sheet-foreground/70">
