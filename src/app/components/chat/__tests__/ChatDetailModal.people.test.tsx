@@ -160,6 +160,18 @@ describe('band chat: people, read by, composer, mentions', () => {
     expect(within(screen.getByRole('list', { name: 'People in this chat' })).getByText('José R.')).toBeTruthy();
   });
 
+  it('a message that arrives while the chat is open carries its sender\u2019s name', async () => {
+    render(<ChatDetailModal chat={bandProp} onClose={() => {}} />);
+    await settle();
+    // The live row is the database row alone: no profile joined.
+    await act(async () => {
+      rt.onMessage!({ ...m('a3', 'u2', 'Running late', 3), sender: undefined });
+    });
+    await settle();
+    expect(screen.getByText('Running late')).toBeTruthy();
+    expect(screen.queryByText('Member')).toBeNull();
+  });
+
   // Audit 12-17 (05 #11): only the unpadded count line took the tap, ~20 px.
   it('B-3: the people shortcut is a 44 px target without making the header taller', async () => {
     render(<ChatDetailModal chat={bandProp} onClose={() => {}} />);
