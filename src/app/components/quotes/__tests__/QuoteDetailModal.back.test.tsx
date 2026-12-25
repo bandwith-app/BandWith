@@ -4,7 +4,7 @@
  * quote (back to the list), and the next Back closes Quotes.
  */
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { render, cleanup } from '@testing-library/react';
+import { render, act, cleanup, screen, fireEvent } from '@testing-library/react';
 
 const band = { id: 'b1', name: 'Velvet Static' };
 vi.mock('@/lib/supabase', () => {
@@ -65,5 +65,18 @@ describe('Back from a quote (case 8)', () => {
     const { unmount } = render(<QuoteDetailModal quote={quote} onClose={vi.fn()} />);
     unmount();
     expect(handleBackFromStack(floor)).toBe(false);
+  });
+
+  it('with the More menu open, Back closes the menu and the quote stays', () => {
+    const floor = backDepth();
+    const onClose = vi.fn();
+    render(<QuoteDetailModal quote={quote} onClose={onClose} onEdit={vi.fn()} />);
+    fireEvent.click(screen.getByRole('button', { name: 'More' }));
+    expect(screen.getByRole('button', { name: 'More' }).getAttribute('aria-expanded')).toBe('true');
+    act(() => { expect(handleBackFromStack(floor)).toBe(true); });
+    expect(onClose).not.toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: 'More' }).getAttribute('aria-expanded')).toBe('false');
+    act(() => { handleBackFromStack(floor); });
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 });

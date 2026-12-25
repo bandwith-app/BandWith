@@ -1069,7 +1069,7 @@ const business: AreaText = {
             ["**Utile per gig**", "Il compenso di ogni gig meno i suoi musicisti e le sue spese."],
             ["**Ricavi per tipo di evento**", "I gig fissati quest’anno raggruppati per tipo (Matrimonio, Aziendale, Festa privata, Festival, Club, Pub, Gig, Altro), dal più alto, con numero di gig, importo e quota. Prove e gig personali sono esclusi."],
             ["**Pagamenti da fare**", "Una scheda per ogni gig finito che deve ancora soldi ai musicisti: a chi spetta cosa, il totale e **Segna tutti come inviati**."],
-            ["**Musicisti · totali dell’anno**", "I gig di ogni musicista, il totale, il pagato, quanto è inviato ma non confermato e quanto resta da pagare."],
+            ["**Musicisti**", "I gig di ogni musicista, il totale, il pagato, quanto è inviato ma non confermato e quanto resta da pagare."],
             ["**Esportazioni e fine anno**", "File CSV per data di pagamento e i totali dell’anno per musicista, vedi [[exports-and-year-end]]."],
             ["**Membri**", "Le statistiche dell’anno per membro, vedi [[member-stats]]."],
           ],
@@ -1079,7 +1079,7 @@ const business: AreaText = {
           type: "devices",
           rows: [
             { devices: ["tablet"], text: "Su un tablet la schermata è su due colonne: a sinistra il lato del cliente, a destra il lato della band." },
-            { devices: ["duoBook", "duoLand"], text: "Con un telefono a doppio schermo aperto, **Utile per gig**, **Ricavi per tipo di evento**, **Pagamenti da fare**, **Musicisti · totali dell’anno** ed **Esportazioni e fine anno** passano sul secondo schermo, intitolato **Da dove arriva**." },
+            { devices: ["duoBook", "duoLand"], text: "Con un telefono a doppio schermo aperto, **Utile per gig**, **Ricavi per tipo di evento**, **Pagamenti da fare**, **Musicisti** ed **Esportazioni e fine anno** passano sul secondo schermo, intitolato **Da dove arriva**." },
             { devices: ["duoLaptop"], text: "In posizione laptop la panoramica dei soldi e i totali degli eventi stanno nella metà alta." },
           ],
         },
@@ -1125,7 +1125,7 @@ const business: AreaText = {
           title: "Gig per gig, musicista per musicista",
           items: [
             "**Utile per gig**: il compenso di ogni gig meno i suoi musicisti meno le sue spese. È lo stesso numero della cassa della band nella scheda del compenso del gig. Il compenso di un musicista che hai scritto anche come spesa del gig conta una volta sola, e la sua riga nel gig lo dice.",
-            "**Musicisti · totali dell’anno**: i gig di ogni musicista, il suo totale dell’anno, quanto è stato pagato, quanto hai inviato e non è ancora confermato, e quanto resta da pagare.",
+            "**Musicisti**: i gig di ogni musicista, il suo totale dell’anno, quanto è stato pagato, quanto hai inviato e non è ancora confermato, e quanto resta da pagare.",
           ],
         },
         {

@@ -1069,7 +1069,7 @@ const business: AreaText = {
             ["**Lucro por show**", "O cachê de cada show menos os músicos e as despesas dele."],
             ["**Receita por tipo de evento**", "Os shows fechados deste ano agrupados por tipo (casamento, corporativo, festa particular, festival, clube, bar, show, outro), do maior para o menor, com o número de shows, o valor e a participação. Ensaios e shows pessoais ficam de fora."],
             ["**Pagamentos pendentes**", "Um cartão por show que já terminou e ainda deve aos músicos: quem tem quanto a receber, o total e **Marcar todos como enviados**."],
-            ["**Músicos · totais do ano**", "Os shows de cada músico, o total, o pago, o enviado sem confirmação e o que falta pagar."],
+            ["**Músicos**", "Os shows de cada músico, o total, o pago, o enviado sem confirmação e o que falta pagar."],
             ["**Exportações e fim de ano**", "Arquivos CSV por data de pagamento e os totais do ano por músico; veja [[exports-and-year-end]]."],
             ["**Membros**", "Estatísticas do ano por membro; veja [[member-stats]]."],
           ],
@@ -1079,7 +1079,7 @@ const business: AreaText = {
           type: "devices",
           rows: [
             { devices: ["tablet"], text: "No tablet a tela fica em duas colunas: o lado do cliente à esquerda, o lado da banda à direita." },
-            { devices: ["duoBook", "duoLand"], text: "Com um celular de duas telas aberto, **Lucro por show**, **Receita por tipo de evento**, **Pagamentos pendentes**, **Músicos · totais do ano** e **Exportações e fim de ano** passam para a segunda tela, com o título **De onde vem**." },
+            { devices: ["duoBook", "duoLand"], text: "Com um celular de duas telas aberto, **Lucro por show**, **Receita por tipo de evento**, **Pagamentos pendentes**, **Músicos** e **Exportações e fim de ano** passam para a segunda tela, com o título **De onde vem**." },
             { devices: ["duoLaptop"], text: "Na posição notebook, o resumo do dinheiro e os totais de eventos ficam na metade de cima." },
           ],
         },
@@ -1125,7 +1125,7 @@ const business: AreaText = {
           title: "Show por show, músico por músico",
           items: [
             "**Lucro por show**: o cachê de cada show menos os músicos menos as despesas. É o mesmo número da caixa da banda no cartão do cachê do show. O pagamento de um músico que você também digitou como despesa do show conta uma vez só, e a linha dele no show diz isso.",
-            "**Músicos · totais do ano**: os shows de cada músico, o total do ano, o que foi pago, o que você enviou e ainda não foi confirmado, e o que ainda falta pagar.",
+            "**Músicos**: os shows de cada músico, o total do ano, o que foi pago, o que você enviou e ainda não foi confirmado, e o que ainda falta pagar.",
           ],
         },
         {

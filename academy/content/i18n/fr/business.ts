@@ -1069,7 +1069,7 @@ const business: AreaText = {
             ["**Bénéfice par concert**", "Le cachet de chaque concert moins ses musiciens et ses dépenses."],
             ["**Revenus par type d'événement**", "Les concerts réservés de l’année regroupés par type (mariage, entreprise, soirée privée, festival, club, bar, concert, autre), du plus élevé au plus bas, avec le nombre de concerts, le montant et sa part. Les répétitions et les concerts perso ne sont pas comptés."],
             ["**Paiements à faire**", "Une carte par concert terminé qui doit encore de l’argent à des musiciens : qui doit recevoir quoi, le total, et **Tout marquer comme envoyé**."],
-            ["**Musiciens · totaux de l’année**", "Les concerts de chaque musicien, son total, le payé, l’envoyé non confirmé et ce qui reste à payer."],
+            ["**Musiciens**", "Les concerts de chaque musicien, son total, le payé, l’envoyé non confirmé et ce qui reste à payer."],
             ["**Exports et fin d’année**", "Des fichiers CSV par date de paiement et les totaux de l’année par musicien, voir [[exports-and-year-end]]."],
             ["**Membres**", "Les statistiques de l’année par membre, voir [[member-stats]]."],
           ],
@@ -1079,7 +1079,7 @@ const business: AreaText = {
           type: "devices",
           rows: [
             { devices: ["tablet"], text: "Sur une tablette, l’écran est sur deux colonnes : le côté client à gauche, le côté groupe à droite." },
-            { devices: ["duoBook", "duoLand"], text: "Avec un téléphone à double écran ouvert, **Bénéfice par concert**, **Revenus par type d'événement**, **Paiements à faire**, **Musiciens · totaux de l’année** et **Exports et fin d’année** passent sur le deuxième écran, intitulé **D’où ça vient**." },
+            { devices: ["duoBook", "duoLand"], text: "Avec un téléphone à double écran ouvert, **Bénéfice par concert**, **Revenus par type d'événement**, **Paiements à faire**, **Musiciens** et **Exports et fin d’année** passent sur le deuxième écran, intitulé **D’où ça vient**." },
             { devices: ["duoLaptop"], text: "En position ordinateur, la vue d’ensemble de l’argent et les totaux des événements sont sur la moitié haute." },
           ],
         },
@@ -1125,7 +1125,7 @@ const business: AreaText = {
           title: "Concert par concert, musicien par musicien",
           items: [
             "**Bénéfice par concert** : le cachet de chaque concert moins ses musiciens moins ses dépenses. C’est le même chiffre que la caisse du groupe sur la carte du cachet du concert. Le paiement d’un musicien que tu as aussi saisi comme dépense du concert est compté une seule fois, et sa ligne dans le concert le dit.",
-            "**Musiciens · totaux de l’année** : les concerts de chaque musicien, son total de l’année, ce qui a été payé, ce que tu as envoyé et qui n’est pas encore confirmé, et ce qui reste à payer.",
+            "**Musiciens** : les concerts de chaque musicien, son total de l’année, ce qui a été payé, ce que tu as envoyé et qui n’est pas encore confirmé, et ce qui reste à payer.",
           ],
         },
         {
