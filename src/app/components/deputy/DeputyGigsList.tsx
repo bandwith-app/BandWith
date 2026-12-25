@@ -168,9 +168,8 @@ export const DeputyGigCard: React.FC<{
 
   // The booked sub on the day (2.0), as the band's own gig page: the next step big, then the way there.
   // Past midnight it is still that night until its end.
-  const dayTimes = { loadIn: gig.load_in_time, soundcheck: gig.soundcheck_time, show: gig.start_time, end: gig.end_time };
-  const today = parseLocalDate(gig.event_date ?? '').toDateString() === new Date().toDateString();
-  const onDay = !rehearsal && gig.status === 'available' && !gig.closed && (today || dayMoment(daySteps(gig.event_date ?? undefined, dayTimes))?.kind === 'on');
+  const dayTimes = dayTimesOf(gig);
+  const onDay = playsToday(gig);
 
   const rows: [string, string, DeputyChangeKey | null][] = [];
   if (gig.event_date) rows.push([t('Date'), deputyGigDate(gig.event_date), 'date']);
@@ -410,9 +409,18 @@ export const DeputyGigCard: React.FC<{
   );
 };
 
-/** Upcoming first (open requests on top), then the closed ones. */
+const dayTimesOf = (gig: DeputyGig) => ({ loadIn: gig.load_in_time, soundcheck: gig.soundcheck_time, show: gig.start_time, end: gig.end_time });
+/** A gig I'm booked on, on its day (past midnight it is still that night until its end). */
+function playsToday(gig: DeputyGig): boolean {
+  if (gig.event_type === 'rehearsal' || gig.status !== 'available' || gig.closed) return false;
+  const today = parseLocalDate(gig.event_date ?? '').toDateString() === new Date().toDateString();
+  return today || dayMoment(daySteps(gig.event_date ?? undefined, dayTimesOf(gig)))?.kind === 'on';
+}
+
+/** Upcoming first (tonight's gig on top, then open requests), then the closed ones. */
 export function sortDeputyGigs(gigs: DeputyGig[]): { open: DeputyGig[]; closed: DeputyGig[] } {
-  const open = gigs.filter((g) => !g.closed);
+  const upcoming = gigs.filter((g) => !g.closed);
+  const open = [...upcoming.filter(playsToday), ...upcoming.filter((g) => !playsToday(g))];
   const closed = gigs.filter((g) => g.closed).reverse();
   return { open, closed };
 }

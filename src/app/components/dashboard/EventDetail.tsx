@@ -30,6 +30,7 @@ import {
 } from '@/app/components/icons';
 import { springs } from '@/styles/motion';
 import { EventData } from './EventCard';
+import { insetPx } from '@/app/components/bw/AnchoredMenu';
 import { WeatherWidget } from '@/app/components/ui/WeatherWidget';
 import { isOwedPayout } from '@/lib/payoutsDue';
 import { supabase } from '@/lib/supabase';
@@ -324,8 +325,8 @@ const getEventType = (status?: string): EventCategory => {
 };
 
 /** The phone jump row's sections (the tablet's gig workspace tabs). */
-/** The bar pinned over a scrolled page (safe area + buttons), kept clear by a jump from the top. */
-const PINNED_BAR_ROOM = 130;
+/** The bar pinned over a scrolled page (its buttons and the jump row, under the safe area), kept clear by a jump from the top. */
+const PINNED_BAR_ROOM = 120;
 
 type JumpKey = 'overview' | 'setlist' | 'rider' | 'money';
 
@@ -1189,7 +1190,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     const el = belowRefs.current[key];
     const scroller = heroRef.current?.parentElement;
     if (!el || !scroller) return;
-    const top = el.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop - Math.max(PINNED_BAR_ROOM, (pinnedRef.current?.offsetHeight ?? 0) + 8);
+    const top = el.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop - Math.max(PINNED_BAR_ROOM + Math.max(insetPx('--safe-top'), 44), (pinnedRef.current?.offsetHeight ?? 0) + 8);
     scroller.scrollTo?.({ top: Math.max(0, top), behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   };
   /** Its list on the page: the page goes to it, and a screen reader with it. */

@@ -95,4 +95,11 @@ describe('the day of the gig', () => {
     expect(screen.queryByTestId('gig-day-card')).toBeNull();
     vi.useRealTimers();
   });
+  it("tonight's gig comes first, over a request still to answer", () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 11, 12, 15, 0));
+    const { container } = render(<DeputyGigsList gigs={[gig({ id: 'g0', status: 'pending', event_date: '2026-12-20' }), gig(day)]} onChanged={() => {}} />);
+    expect(container.querySelector('article')?.querySelector('[data-testid="gig-day-card"]')).toBeTruthy();
+    vi.useRealTimers();
+  });
 });

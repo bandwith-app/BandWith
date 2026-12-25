@@ -87,7 +87,7 @@ export function menuArea(anchor: { top: number; bottom: number }, vh: number, sa
 }
 
 /** A CSS length variable (`--safe-top` is a calc of env() values) resolved to px. */
-const insetPx = (name: string) => {
+export const insetPx = (name: string) => {
   if (typeof document === 'undefined') return 0;
   const probe = document.createElement('div');
   probe.style.cssText = `position:fixed;visibility:hidden;pointer-events:none;height:var(${name}, 0px)`;
