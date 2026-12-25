@@ -2,9 +2,9 @@ import { test, expect, type App } from '../fixtures';
 import { openEvent, eventDetail, SEED } from '../support/flows';
 
 /**
- * The gig page's jump row (phones: Overview · Money · Rider & stage · Setlist under the pinned bar)
- * follows the section on screen. 12-14 (owner): it lit RIDER & STAGE while SETLIST was in view.
- * Setlist is the last section, so at the bottom of the page its top never reaches the line under
+ * The gig page's jump row (phones: Overview · Setlist · Rider & stage · Money under the pinned bar, the
+ * order of every device since 2.0) follows the section on screen. 12-14 (owner): it lit the section
+ * above while the next one was in view. Money is the last one, so at the bottom of the page its top never reaches the line under
  * the bar; and a tap on a chip whose section can't scroll up to the bar lit the one above it.
  */
 
@@ -48,24 +48,24 @@ const settled = async (app: App) => {
 };
 
 test.describe('the gig page jump row follows the section on screen', () => {
-  test('at the bottom of the page Setlist is lit; near the top, Overview', async ({ app }) => {
+  test('at the bottom of the page Money is lit; near the top, Overview', async ({ app }) => {
     await openGig(app);
     await scrollTo(app, 'bottom');
-    await expect(current(app)).toHaveText(app.t('SETLIST'));
+    await expect(current(app)).toHaveText(app.t('MONEY'));
     await scrollTo(app, 40);
     await expect(current(app)).toHaveText(app.t('OVERVIEW'));
   });
 
-  test('Setlist is lit once its title is in the upper part of the screen, Rider & stage above it', async ({ app }) => {
+  test('Rider & stage is lit once its title is in the upper part of the screen, Setlist above it', async ({ app }) => {
     await openGig(app);
-    // The owner's screen: Rider & stage's card going off the top, SETLIST and its songs filling the screen.
-    await putTitle(app, app.t('SETLIST'), 0.3);
-    await expect(current(app)).toHaveText(app.t('SETLIST'));
-    // SETLIST's title still in the lower part of the screen: the section above it, Rider & stage.
-    await putTitle(app, app.t('SETLIST'), 0.6);
-    // (The demo setlist is long enough for the page to stop short of its end here.)
-    expect(await scroller(app).evaluate((el) => el.scrollHeight - el.clientHeight - el.scrollTop), 'room left below').toBeGreaterThan(2);
+    // The owner's screen: the section above going off the top, this one filling the screen.
+    await putTitle(app, app.t('RIDER & STAGE'), 0.3);
     await expect(current(app)).toHaveText(app.t('RIDER & STAGE'));
+    // Its title still in the lower part of the screen: the section above it, Setlist.
+    await putTitle(app, app.t('RIDER & STAGE'), 0.6);
+    // (The page stops short of its end here.)
+    expect(await scroller(app).evaluate((el) => el.scrollHeight - el.clientHeight - el.scrollTop), 'room left below').toBeGreaterThan(2);
+    await expect(current(app)).toHaveText(app.t('SETLIST'));
   });
 
   test('each chip, tapped, lights itself and stays lit (even a section the page can\'t scroll to the top)', async ({ app }) => {
@@ -80,7 +80,7 @@ test.describe('the gig page jump row follows the section on screen', () => {
 
   test('a jump cut short (the page stops before the section) lets the row follow the page', async ({ app }) => {
     await openGig(app);
-    await row(app).getByRole('button', { name: app.t('SETLIST'), exact: true }).click();
+    await row(app).getByRole('button', { name: app.t('MONEY'), exact: true }).click();
     // The reader stops the page on the way down, Rider & stage's title near the top of the screen.
     await putTitle(app, app.t('RIDER & STAGE'), 0.2);
     await settled(app);
@@ -89,14 +89,14 @@ test.describe('the gig page jump row follows the section on screen', () => {
 
   test('after a tap, scrolling away (any way: finger, wheel, scrollbar) lets the row follow the page again', async ({ app }) => {
     await openGig(app);
-    // Setlist can't come up to the bar; its chip holds while the page sits there.
-    await row(app).getByRole('button', { name: app.t('SETLIST'), exact: true }).click();
+    // Money can't come up to the bar; its chip holds while the page sits there.
+    await row(app).getByRole('button', { name: app.t('MONEY'), exact: true }).click();
     await settled(app);
-    await expect(current(app)).toHaveText(app.t('SETLIST'));
+    await expect(current(app)).toHaveText(app.t('MONEY'));
     // A plain scroll event (what a scrollbar drag fires) back up the page.
     await scrollTo(app, 40);
     await expect(current(app)).toHaveText(app.t('OVERVIEW'));
-    await putTitle(app, app.t('SETLIST'), 0.6);
-    await expect(current(app)).toHaveText(app.t('RIDER & STAGE'));
+    await putTitle(app, app.t('RIDER & STAGE'), 0.6);
+    await expect(current(app)).toHaveText(app.t('SETLIST'));
   });
 });

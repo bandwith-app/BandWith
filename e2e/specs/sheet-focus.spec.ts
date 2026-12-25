@@ -153,9 +153,9 @@ test('@smoke inbox: one dialog over both pages, Tab moves between the list and t
   const inbox = app.page.getByRole('dialog', { name: app.t('Notifications'), exact: true });
   await expect(inbox).toBeVisible();
   test.skip(!(await app.page.locator('html[data-bw-two-pane]').count()), 'one page: the inbox is a single dialog');
-  const detail = inbox.getByRole('region');
+  // 2.0: nothing is opened until one is tapped (a tap on news with no page of its own opens it here).
+  await expect(inbox.getByText(app.t('Tap a notification to open it here.'))).toBeVisible();
   // Two pages: the open notification is a region inside the inbox, not a dialog of its own.
-  await expect(detail.first()).toBeVisible();
   await expect(app.page.getByRole('dialog', { name: app.t('Notifications'), exact: true })).toHaveCount(1);
   await expect.poll(() => focusInside(inbox), 'focus moves into the inbox').toBe(true);
   // Shift+Tab from the start wraps to the last stop and Tab comes back: the cycle spans both pages.

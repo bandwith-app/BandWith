@@ -69,7 +69,7 @@ test.describe('whole-card tap, Your turn', () => {
     if ((await turn.locator('[data-turn]').count()) >= 5 && (await more.isVisible())) await more.click();
     const row = turn.locator('[data-turn="practise"]', { hasText: FOCUS[1] });
     await expect(row).toBeVisible();
-    await tapBody(app, row.getByText(app.t('To practice: {title}', { title: FOCUS[1] })));
+    await tapBody(app, row.getByText(FOCUS[1], { exact: true }));
     await app.settle();
     await expect(app.page.getByRole('group', { name: app.t('From rehearsals') })).toBeVisible();
     await app.check('Your turn row body → the song page');

@@ -20,6 +20,8 @@ export interface EventSpotState {
   canFindSub: boolean;
   /** The reader's own payout was sent and waits for their "Received", in Fee & payouts. */
   confirmPayout: boolean;
+  /** The lineup is one line on the page (a rehearsal, the day of the gig): names only for who is missing. */
+  lineupInLine?: boolean;
 }
 
 /** What to open before the spot can be seen. */
@@ -52,6 +54,10 @@ export function eventSpotPlace(ask: Pick<SpotAsk, 'kind' | 'id' | 'parts'>, s: E
       if (!s.members) return null;
       const at = s.members.findIndex((m) => m.userId === ask.id);
       if (ask.parts?.includes(FIND_SUB) && s.canFindSub && s.members[at]?.status === 'declined') return { ...overview, findSub: ask.id };
+      if (s.lineupInLine) {
+        const row = s.members.filter((m) => m.status !== 'confirmed').findIndex((m) => m.userId === ask.id);
+        if (row < 0 || row >= LINEUP_ON_PAGE) return { ...overview, sheet: 'lineup' };
+      }
       // Not in the card on the page, or their row there has no "Find a sub".
       return at >= LINEUP_ON_PAGE || (s.canFindSub && s.members[at]?.status === 'declined') ? { ...overview, sheet: 'lineup' } : overview;
     }

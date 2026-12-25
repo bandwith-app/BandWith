@@ -86,6 +86,8 @@ export type SongStep =
 export interface SongTarget {
   id: string;
   step?: SongStep;
+  /** The page itself, for admins too (the mini player's Lyrics). */
+  page?: boolean;
 }
 
 /** Asked to open a song when no page of it answered: the Repertoire takes it (takeSongTarget). */

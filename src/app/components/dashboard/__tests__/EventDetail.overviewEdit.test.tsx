@@ -154,7 +154,7 @@ describe('EventDetail: one overview to edit the event', () => {
     await act(async () => {
       fireEvent.click(within(await sheet('Title, date & times')).getByRole('button', { name: /^Save$/ }));
     });
-    expect(await screen.findByText('This event was cancelled meanwhile, so your changes weren’t saved. They’re still here.')).toBeTruthy();
+    expect(await screen.findByText('This event was canceled meanwhile, so your changes weren’t saved. They’re still here.')).toBeTruthy();
     expect(mocks.updateEvent).not.toHaveBeenCalled();
     expect(title().value).toBe('Wedding Rossi & Bianchi');
   });
@@ -213,7 +213,7 @@ describe('EventDetail: one overview to edit the event', () => {
     render(<EventDetail event={rehearsal} onClose={vi.fn()} onEdit={onEdit} onChat={vi.fn()} isAdmin currentUserId="u-1" />);
     await waitFor(() => expect(screen.getAllByText('Bo Bass').length).toBeGreaterThan(0));
     const labels = editActions().map((b) => b.getAttribute('aria-label'));
-    expect(labels).toEqual(expect.arrayContaining(['EDIT: STUDIO COST', 'EDIT: NOTES FOR THE BAND', 'EDIT: FOCUS SONGS']));
+    expect(labels).toEqual(expect.arrayContaining(['EDIT: STUDIO COST', 'EDIT: NOTES FOR THE BAND', expect.stringMatching(/^EDIT: SONGS/)]));
     expect(screen.queryByRole('button', { name: /^EDIT$/ })).toBeNull();
 
     fireEvent.click(screen.getByRole('button', { name: 'EDIT: STUDIO COST' }));

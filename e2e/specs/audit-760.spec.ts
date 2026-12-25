@@ -1,5 +1,5 @@
 import { test, expect, type App } from '../fixtures';
-import { lockInTopPick, toPollCards, actionItem } from '../models/poll.steps.ts';
+import { lockInTopPick, openPoll } from '../models/poll.steps.ts';
 import { EVENT_IDS, editSheet, saveSheet } from '../support/event';
 import { eventDetail, eventOption, openEvent, openEventOptions, SEED } from '../support/flows';
 
@@ -38,7 +38,7 @@ test('760-M1 a cancelled gig moved, then put back: everyone is asked again @smok
   await app.page.getByRole('button', { name: new RegExp(`^${app.t('Select {date}', { date: '' }).trim()}`) }).filter({ visible: true }).last().click();
   await app.settle();
   const note = sheet.getByRole('note');
-  await expect(note).toHaveText(app.t('The gig is cancelled, so nobody is told now. If you put it back on another day, everyone is asked again.'));
+  await expect(note).toHaveText(app.t('The gig is canceled, so nobody is told now. If you put it back on another day, everyone is asked again.'));
   await note.scrollIntoViewIfNeeded();
   await app.check('the sheet says when the lineup is asked');
   await shot(app, 'moved-while-off');
@@ -61,19 +61,7 @@ test('760-M2 a poll for a rehearsal that repeats says so; who voted is asked for
     expect(other).toBeTruthy();
   });
   const line = app.page.getByText(new RegExp(`^${app.t('Repeats {every} until {date}', { every: app.t('every week'), date: '' }).trim()}`)).filter({ visible: true }).first();
-  await toPollCards(app);
-  const vote = app.page.getByRole('button', { name: app.t('Vote now'), exact: true }).filter({ visible: true }).first();
-  if (await vote.isVisible().catch(() => false)) {
-    await line.scrollIntoViewIfNeeded();
-    await expect(line).toBeVisible();
-    await app.check('the poll card says it repeats');
-    await shot(app, 'poll-card');
-    await vote.click();
-  } else {
-    // Duo Laptop: the Band desk's row opens "Find a date".
-    await actionItem(app, SEED.poll).click();
-  }
-  await app.settle();
+  await openPoll(app, SEED.poll);
   await expect(line).toBeVisible();
   await app.check('the vote sheet says it repeats');
   await shot(app, 'vote-sheet');

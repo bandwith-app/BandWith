@@ -11,6 +11,10 @@ import { render, cleanup, screen, fireEvent, act } from '@testing-library/react'
 vi.mock('@/lib/supabase', () => ({ supabase: {} }));
 const lineup = vi.hoisted(() => ({
   value: {
+    people: [
+      { userId: 'u2', name: 'Maya Brooks', initials: 'MB', instrument: 'drums', status: 'in' },
+      { userId: 'u3', name: 'Theo Grant', initials: 'TG', instrument: 'bass', status: 'pending' },
+    ],
     total: 3,
     counts: { in: 1, maybe: 0, pending: 1, out: 0 },
     others: [
@@ -55,11 +59,17 @@ describe('EventRSVPSheet footer', () => {
     open();
     const footer = screen.getByTestId('rsvp-footer');
     expect(scroller().contains(footer)).toBe(false);
-    const going = screen.getByRole('radio', { name: 'GOING' });
-    const cant = screen.getByRole('radio', { name: "CAN'T MAKE IT" });
+    const going = screen.getByRole('radio', { name: "I'm in" });
+    const cant = screen.getByRole('radio', { name: "I can't" });
     const send = screen.getByRole('button', { name: 'Send RSVP' });
     for (const el of [going, cant, send]) expect(footer.contains(el)).toBe(true);
     expect(scroller().contains(screen.getByLabelText('Note for the band (optional)'))).toBe(true);
+  });
+
+  it('a possible date asks if you are free, in the words of Home and the calendar', () => {
+    const quote = { ...invite, data: { ...invite.data, event_type: 'quote' } } as Notification;
+    render(<EventRSVPSheet notification={quote} onAccept={async () => {}} onDecline={async () => {}} onClose={() => {}} currentUserId="u1" />);
+    expect(screen.getAllByRole('radio').map((r) => r.textContent)).toEqual(["I'm free", "I can't"]);
   });
 
   it('shows the two answers side by side', () => {
@@ -69,7 +79,7 @@ describe('EventRSVPSheet footer', () => {
 
   it('folds the lineup into one line that opens on tap', () => {
     open();
-    const row = screen.getByRole('button', { name: /Lineup so far/ });
+    const row = screen.getByRole('button', { name: /Lineup · / });
     expect(row.getAttribute('aria-expanded')).toBe('false');
     expect(screen.queryByText('Theo Grant')).toBeNull();
     fireEvent.click(row);
@@ -90,7 +100,7 @@ describe('EventRSVPSheet footer', () => {
     // The day as the calendar has it (online, the notification's copy is never answered: Codex rev4 of #703 #3).
     const calendar = [{ id: 1, eventId: 'e1', title: 'Rooftop Session', status: 'CONFIRMED', date: '2026-12-05', time: '21:00', timeSet: true, band_id: 'b1' }];
     render(<EventRSVPSheet notification={invite} calendarEvents={calendar} onAccept={onAccept} onDecline={async () => {}} onClose={() => {}} currentUserId="u1" />);
-    fireEvent.click(screen.getByRole('radio', { name: 'GOING' }));
+    fireEvent.click(screen.getByRole('radio', { name: "I'm in" }));
     fireEvent.click(screen.getByRole('button', { name: 'Send RSVP' }));
     await vi.waitFor(() => expect(onAccept).toHaveBeenCalled());
   });
@@ -107,7 +117,7 @@ describe('EventRSVPSheet offline (audit 12-15 C-15)', () => {
     const note = screen.getByLabelText('Note for the band (optional)') as HTMLInputElement;
     expect(note.disabled).toBe(false);
     fireEvent.change(note, { target: { value: 'I can bring the PA' } });
-    fireEvent.click(screen.getByRole('radio', { name: 'GOING' }));
+    fireEvent.click(screen.getByRole('radio', { name: "I'm in" }));
     const send = screen.getByRole('button', { name: 'Send RSVP' }) as HTMLButtonElement;
     expect(send.disabled).toBe(false);
     await act(async () => { fireEvent.click(send); });
@@ -125,7 +135,7 @@ describe('EventRSVPSheet offline (audit 12-15 C-15)', () => {
     expect(refusal.textContent).toBe("No signal. Answer this residency when you're back online: it covers all its nights at once.");
     // In the fixed footer, by Send, not in the scroller (where a short screen hides it).
     expect(screen.getByTestId('rsvp-footer').contains(refusal)).toBe(true);
-    fireEvent.click(screen.getByRole('radio', { name: 'GOING' }));
+    fireEvent.click(screen.getByRole('radio', { name: "I'm in" }));
     expect((screen.getByRole('button', { name: 'Send RSVP' }) as HTMLButtonElement).disabled).toBe(true);
     act(() => reportNetworkStatus(true));
     expect((screen.getByRole('button', { name: 'Send RSVP' }) as HTMLButtonElement).disabled).toBe(false);

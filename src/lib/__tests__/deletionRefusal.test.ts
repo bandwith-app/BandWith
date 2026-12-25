@@ -10,11 +10,11 @@ import personalGigPartsSrc from '../../app/components/event/PersonalGigParts.tsx
 import financeSrc from '../../app/components/dashboard/expanded/FinanceExpanded.tsx?raw';
 import pollModalSrc from '../../app/components/rehearsal/RehearsalPollModal.tsx?raw';
 import proposeSrc from '../../app/components/rehearsal/ProposeRehearsalModal.tsx?raw';
-import pollCardSrc from '../../app/components/rehearsal/RehearsalPollCard.tsx?raw';
+import pollSheetSrc from '../../app/components/rehearsal/RehearsalPollVoteSheet.tsx?raw';
 const writePaths = {
   eventTasks: eventTasksSrc, taskTemplates: taskTemplatesSrc, inventory: inventorySrc, gearKits: gearKitsSrc, contracts: contractsSrc,
   PersonalGigModal: personalGigModalSrc, PersonalGigParts: personalGigPartsSrc, FinanceExpanded: financeSrc,
-  RehearsalPollModal: pollModalSrc, ProposeRehearsalModal: proposeSrc, RehearsalPollCard: pollCardSrc,
+  RehearsalPollModal: pollModalSrc, ProposeRehearsalModal: proposeSrc, RehearsalPollVoteSheet: pollSheetSrc,
 };
 import { userMessage, planOr, planRefusal } from '../userError';
 import { chatErrorMessage } from '../services/chats';

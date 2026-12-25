@@ -125,32 +125,33 @@ test('@duo-book New gig: the live preview stays on the other page up to the last
 test.describe('a gig answered yes, as a member', () => {
   test.use({ role: 'member' });
 
-  test("the answer is as wide as the times, and no card touches the next", async ({ app }) => {
+  // 2.0: the yes is said by the gig's name; the page starts with the next step and the way there.
+  test("the answer is by the gig's name, the next step comes first, and no card touches the next", async ({ app }) => {
     const tablet = test.info().project.name.startsWith('ipad');
     for (const width of tablet ? [null, 1440] : [null]) {
       if (width) await app.page.setViewportSize({ width, height: 900 });
       await openEvent(app, SEED.gigToday);
       const answer = eventDetail(app).getByTestId('ed-gig-answered');
       await expect(answer).toBeVisible();
+      const day = eventDetail(app).getByTestId('gig-day-card').filter({ visible: true }).first();
+      await expect(day).toBeVisible();
       await app.settle();
-      const { widths, touching, answerFirst } = await answer.evaluate((el) => {
+      const { touching, first } = await day.evaluate((el) => {
         const page = el.closest('.bw-ed-sheet')!.firstElementChild!;
         // The rows above the tabs share one block on tablets and computers.
         const cards = [...page.children].flatMap((c) => (c.contains(el) && c !== el ? [...c.children] : [c])).filter((c) => (c as HTMLElement).offsetHeight > 0);
         const at = cards.map((c) => ({ r: c.getBoundingClientRect(), what: (c.textContent || '').trim().slice(0, 30) }));
         const touching: string[] = [];
+        // The tiles sit 8 px under the card they belong to; anything closer touches.
         for (const a of at)
           for (const b of at)
-            if (a !== b && b.r.top >= a.r.top && b.r.left < a.r.right && a.r.left < b.r.right && b.r.top - a.r.bottom < 12 && b.r.top - a.r.bottom > -4)
+            if (a !== b && b.r.top >= a.r.top && b.r.left < a.r.right && a.r.left < b.r.right && b.r.top - a.r.bottom < 8 && b.r.top - a.r.bottom > -4)
               touching.push(`${a.what} | ${b.what}: ${Math.round(b.r.top - a.r.bottom)}px`);
-        const times = page.querySelector('.bw-ed-times-sheet')!;
-        const answerFirst = el.getBoundingClientRect().bottom <= times.getBoundingClientRect().top;
-        return { answerFirst, widths: [el, times].map((x) => Math.round(x.getBoundingClientRect().width)), touching };
+        return { touching, first: cards[0] === el || cards[0].contains(el) };
       });
       await shot(app, `gig-member-${width ?? 'own'}`);
       expect(touching, `cards that touch (${width ?? 'device'} width)`).toEqual([]);
-      expect(answerFirst, 'the answer comes before the times').toBe(true);
-      expect(widths[0], 'answer and times').toBe(widths[1]);
+      expect(first, 'the next step is the first card').toBe(true);
       const chat = eventDetail(app).getByRole('button', { name: /event chat/i }).last();
       await chat.scrollIntoViewIfNeeded();
       await shot(app, `gig-member-end-${width ?? 'own'}`);

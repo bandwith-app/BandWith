@@ -164,15 +164,15 @@ describe('EventDetail · phone jump row in the pinned bar (U2.2 part 2)', () => 
     return scroller;
   };
 
-  it('admins: Overview · Money · Setlist, and a tap scrolls to that section', async () => {
+  it('admins: Overview · Setlist · Money, as on a tablet, and a tap scrolls to that section', async () => {
     render(<EventDetail onClose={vi.fn()} isAdmin currentUserId="u-1" event={ev()} onDelete={vi.fn()} />);
     await waitFor(() => expect(screen.getByRole('heading', { name: /Harbor Lights/i })).toBeTruthy());
     const scroller = scrollPage();
     const nav = await screen.findByRole('navigation', { name: 'Gig workspace' });
     const names = within(nav).getAllByRole('button').map((b) => b.textContent);
     expect(names[0]).toBe('OVERVIEW');
-    expect(names[names.length - 1]).toBe('SETLIST');
-    expect(names).toContain('MONEY');
+    expect(names[1]).toBe('SETLIST');
+    expect(names[names.length - 1]).toBe('MONEY');
     const scrollTo = vi.fn();
     scroller.scrollTo = scrollTo as unknown as typeof scroller.scrollTo;
     fireEvent.click(within(nav).getByRole('button', { name: 'SETLIST' }));

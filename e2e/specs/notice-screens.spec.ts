@@ -1,11 +1,12 @@
 import { test, expect, type App } from '../fixtures';
 import { escapeRe, eventDetail, eventOption, SEED } from '../support/flows';
 import { openHub, hubRow } from '../support/hub';
+import { waitingInvite } from '../support/launchAsk';
 
 /**
  * Block 8, "Notice screens" (feedback 12-20): what the notices say is true.
  *
- * - 229: Inbox "Clear all" keeps what waits for my answer (gig invitations,
+ * - 229: Inbox "Clear" keeps what waits for my answer (gig invitations,
  *   polls): the question says so, and after it "3 cleared. 2 still need your
  *   answer." above the rows that stayed.
  * - 230: on the web (no push there) Settings › Notifications and the hub row
@@ -43,7 +44,7 @@ const dayFromToday = (app: App, days: number) =>
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   }, days);
 
-test.describe('229: Clear all keeps what waits for my answer', () => {
+test.describe('229: Clear keeps what waits for my answer', () => {
   test.use({ role: 'admin' });
 
   test('@smoke the invitation and the poll stay, and the inbox says so', async ({ app }) => {
@@ -70,29 +71,29 @@ test.describe('229: Clear all keeps what waits for my answer', () => {
     await bell(app).click();
     await expect(app.page.getByRole('button', { name: app.t('Close notifications'), exact: true }).first()).toBeVisible();
     await app.settle();
-    await app.page.getByRole('button', { name: app.t('Clear all notifications'), exact: true }).filter({ visible: true }).first().click();
-    const ask = app.page.getByRole('alertdialog').filter({ visible: true }).last();
-    // Everything the inbox shows but the two that wait (the three updates, and what else the demo adds).
-    const [pre, post] = app.t("This removes {count} notifications from your list. Gig invitations and polls that still need your answer stay. You can't undo this.", { count: '§' }).split('§');
-    await expect(ask).toContainText(new RegExp(`${escapeRe(pre)}\\d+${escapeRe(post)}`));
-    const gone = Number(new RegExp(`${escapeRe(pre)}(\\d+)`).exec((await ask.textContent()) || '')?.[1]);
-    expect(gone).toBeGreaterThanOrEqual(3);
+    // 2.0: beside the rows it takes, no question first: Undo is in the message.
+    const clear = app.page.getByRole('button', { name: `${app.t('Clear')}: ${app.t('Other notifications')}`, exact: true }).filter({ visible: true }).first();
+    const mine = async () => (await app.readDb()).notifications.filter((n) => n.user_id === '10000001-0000-4000-8000-000000000001').length;
+    const all = await mine();
+    await clear.click();
+    await expect(app.page.getByText('Load-in moved to 5 PM')).toHaveCount(0);
     await app.settle();
-    await shot(app, '229-confirm');
-    await ask.getByRole('button', { name: app.t('Clear all'), exact: true }).click();
-    await expect(ask).toBeHidden();
+    await shot(app, '229-undo');
+    await app.page.getByTestId('undo-delete-toast').getByRole('button', { name: app.t('Undo') }).click();
+    await expect(app.page.getByText('Load-in moved to 5 PM').filter({ visible: true }).first()).toBeVisible();
+    expect(await mine()).toBe(all);
+    await clear.click();
 
-    const summary = `${app.t('{count} cleared.', { count: gone })} ${app.t('{count} still need your answer.', { count: 2 })}`;
-    await expect(app.page.getByText(summary, { exact: true }).filter({ visible: true }).first()).toBeVisible();
-    await expect(app.page.getByText(`Gig invitation: ${SEED.wedding}`).filter({ visible: true }).first()).toBeVisible();
-    await expect(app.page.getByText('Vote on rehearsal dates').filter({ visible: true }).first()).toBeVisible();
+    const waiting = app.page.getByRole('group', { name: app.t('Needs your answer') }).filter({ visible: true }).first();
+    await expect(waiting).toContainText(SEED.wedding);
+    await expect(waiting).toContainText(SEED.poll);
     await expect(app.page.getByText('Load-in moved to 5 PM')).toHaveCount(0);
     await app.settle();
     await shot(app, '229-after-clear');
 
     // Saved: only the two that wait are left.
     await expect
-      .poll(async () => (await app.readDb()).notifications.filter((n) => n.user_id === '10000001-0000-4000-8000-000000000001').map((n) => n.type).sort())
+      .poll(async () => (await app.readDb()).notifications.filter((n) => n.user_id === '10000001-0000-4000-8000-000000000001').map((n) => n.type).sort(), { timeout: 20_000 })
       .toEqual(['event_invite', 'rehearsal_poll']);
   });
 });
@@ -215,8 +216,9 @@ test.describe('288: a member drops out, and the admins are told, or the member k
     await eventOption(app, 'Drop out of this gig');
     await app.page.getByRole('dialog', { name: app.t('Drop out?') }).getByRole('button', { name: app.t('Confirm drop'), exact: true }).click();
 
+    // App 2.0: sent once the ten seconds of Undo are over.
     const notTold = app.page.getByText(app.t("Your answer is saved. {name} wasn't told yet.", { name: 'Marta' }), { exact: true }).filter({ visible: true }).first();
-    await expect(notTold).toBeVisible();
+    await expect(notTold).toBeVisible({ timeout: 20_000 });
     await expect(app.page.getByText(app.t('You dropped out of this event.'))).toHaveCount(0);
     // The answer itself is saved; Marta has nothing yet.
     const db = await app.readDb();
@@ -267,8 +269,7 @@ test.describe('288: a member drops out, and the admins are told, or the member k
   const sheetOf = (app: App) => app.page.getByRole('dialog', { name: new RegExp(escapeRe(app.t('RSVP: {title}', { title: TITLE }))) });
 
   async function openSheet(app: App) {
-    await app.page.removeLocatorHandler(app.page.getByRole('button', { name: app.t('Dismiss alert'), exact: true }));
-    await app.page.reload();
+    await waitingInvite(app);
     const urgent = app.page.getByRole('alertdialog').filter({ has: app.page.getByRole('button', { name: app.t('Answer'), exact: true }) });
     await expect(urgent).toBeVisible({ timeout: 20_000 });
     await urgent.getByRole('button', { name: app.t('Answer'), exact: true }).click();
@@ -276,13 +277,12 @@ test.describe('288: a member drops out, and the admins are told, or the member k
     await app.settle();
   }
 
-  /** From the inbox: the invitation, its Going one tap away (case 115). */
+  /** The inbox, with the invitation's two answers on its row. */
   async function openInviteInInbox(app: App) {
     await app.page.reload();
     await app.settle();
     await bell(app).click();
-    await app.page.getByText(`Gig invitation: ${TITLE}`).filter({ visible: true }).first().click();
-    await expect(app.page.getByRole('button', { name: app.t('Going'), exact: true }).filter({ visible: true }).first()).toBeVisible();
+    await expect(app.page.getByRole('button', { name: `${app.t("I'm in")}: ${TITLE}` }).filter({ visible: true }).first()).toBeVisible();
     await app.settle();
   }
 
@@ -302,7 +302,7 @@ test.describe('288: a member drops out, and the admins are told, or the member k
     await openSheet(app);
     await writesFail(app, true);
     const sheet = sheetOf(app);
-    await sheet.getByRole('radio', { name: app.t("CAN'T MAKE IT"), exact: true }).click();
+    await sheet.getByRole('radio', { name: app.t("I can't"), exact: true }).click();
     await sheet.getByRole('button', { name: app.t('Send RSVP'), exact: true }).click();
     await expect(sheet).toBeHidden();
 
@@ -320,16 +320,15 @@ test.describe('288: a member drops out, and the admins are told, or the member k
     await expect.poll(() => martaNotices(app, 'member_dropped_out')).toBe(1);
   });
 
-  // Case 115: Going in the inbox is one tap, and that answer says it too when the admins weren't told.
-  test('from the inbox, one tap on Going: not told, then "You\'re going" once Marta is @smoke', async ({ app }) => {
+  // Case 115: an answer in the inbox is one tap, and that answer says it too when the admins weren't told.
+  test('from the inbox, one tap on the row: not told, then told once on Try again @smoke', async ({ app }) => {
     await invite(app);
     await openInviteInInbox(app);
     await writesFail(app, true);
-    await app.page.getByRole('button', { name: app.t('Going'), exact: true }).filter({ visible: true }).first().click();
+    await app.page.getByRole('button', { name: `${app.t("I'm in")}: ${TITLE}` }).filter({ visible: true }).first().click();
     await expect(sheetOf(app)).toHaveCount(0);
 
-    await expect(app.page.getByText(app.t("Your answer is saved. {name} wasn't told yet.", { name: 'Marta' }), { exact: true }).filter({ visible: true }).first()).toBeVisible();
-    await expect(app.page.getByText(app.t("You're going"), { exact: true })).toHaveCount(0);
+    await expect(app.page.getByText(app.t("Your answer is saved. {name} wasn't told yet.", { name: 'Marta' }), { exact: true }).filter({ visible: true }).first()).toBeVisible({ timeout: 20_000 });
     expect(await martaNotices(app, 'event_confirmed')).toBe(0);
     expect((await app.readDb()).event_members.find((m) => m.event_id === EV)?.status).toBe('confirmed');
     await app.settle();
@@ -337,7 +336,7 @@ test.describe('288: a member drops out, and the admins are told, or the member k
 
     await writesFail(app, false);
     await app.page.getByRole('button', { name: app.t('Try again'), exact: true }).filter({ visible: true }).first().click();
-    await expect(app.page.getByText(app.t("You're going"), { exact: true }).filter({ visible: true }).first()).toBeVisible();
+    await expect.poll(() => martaNotices(app, 'event_confirmed')).toBe(1);
     await expect.poll(() => martaNotices(app, 'event_confirmed')).toBe(1);
   });
 });

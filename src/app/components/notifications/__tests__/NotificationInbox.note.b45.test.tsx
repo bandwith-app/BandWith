@@ -6,10 +6,12 @@ vi.mock('@/lib/AuthContext', () => ({ useAuth: () => ({ user: { id: 'u-1' } }) }
 vi.mock('@/app/hooks/useLineupSoFar', () => ({ useLineupSoFar: () => null }));
 
 import { NotificationDetailModal } from '../NotificationDetailModal';
+import { WhyYouAreHere } from '../WhyYouAreHere';
 
 /**
  * Case 116, re-review of #734 (M2): the row cuts its text at two lines, and "… dropped out of …"
- * fills them, so the note was never on screen; a tap went straight to the gig, which doesn't show it.
+ * fills them, so the note was never on screen; a tap went straight to the gig, which didn't show it.
+ * 2.0: the gig says why it was opened, the note included.
  */
 const NOTE = 'My sister is getting married that day, so sorry';
 const row = (data: Record<string, unknown>, body: string) => ({
@@ -29,13 +31,16 @@ describe('a note with an answer, in the inbox', () => {
     ['a drop-out', { response: 'dropout', note: NOTE }, `${BODY}\n“${NOTE}”`],
     ['a drop-out in another language (the server rewrote the line)', { response: 'dropout', note: NOTE }, BODY],
     ['a note added later', { kind: 'answer_note', note: NOTE }, `“${NOTE}”\nGoing: Rooftop Session`],
-  ])('%s: the note is the row’s text, and a tap opens the page with all of it', async (_, data, body) => {
+  ])('%s: the note is the row’s text, and the page a tap opens has all of it', async (_, data, body) => {
     const onNavigate = inbox(row(data, body));
     const note = screen.getByTestId('inbox-note');
     expect(note.textContent).toBe(`“${NOTE}”`);
     fireEvent.click(note);
-    expect(onNavigate).not.toHaveBeenCalled();
-    expect((await screen.findByRole('heading', { name: 'Marta Ruiz dropped out' })).parentElement!.textContent).toContain(NOTE);
+    expect(onNavigate).toHaveBeenCalled();
+    render(<WhyYouAreHere eventId="ev-1" />);
+    const why = screen.getByTestId('why-here');
+    expect(why.textContent).toContain('Marta Ruiz dropped out');
+    expect(why.textContent).toContain(NOTE);
   });
 
   it('no note: as before, a tap goes to the gig', () => {

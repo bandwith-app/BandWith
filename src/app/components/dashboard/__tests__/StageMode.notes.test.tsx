@@ -203,21 +203,21 @@ describe('Live mode on a rehearsal: notes (A2)', () => {
     );
   });
 
-  it('Practiced for the assignee; OK for an admin (Q-A4)', () => {
+  it('Practiced for the assignee; Done for an admin (Q-A4)', () => {
     const forMarco = note({ status: 'open', preset: 'tempo', scope: 'members', assignees: [{ userId: MEMBER, practisedAt: null }] });
     const member = controls([forMarco], { userId: MEMBER, isAdmin: false });
     renderLive(member, session(startSession(T0), { canControl: false }));
     fireEvent.click(screen.getByRole('button', { name: 'Notes · 1' }));
     fireEvent.click(screen.getByRole('button', { name: 'Practiced' }));
     expect(member.practised).toHaveBeenCalledWith('n1', true);
-    expect(screen.queryByRole('button', { name: 'OK' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Done/ })).toBeNull();
     cleanup();
 
     const admin = controls([forMarco]);
     renderLive(admin, session(startSession(T0)));
     fireEvent.click(screen.getByRole('button', { name: 'Notes · 1' }));
     expect(screen.queryByRole('button', { name: 'Practiced' })).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'OK' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Done/ }));
     expect(admin.ok).toHaveBeenCalledWith('n1', true);
   });
 
@@ -334,19 +334,19 @@ describe('Live: notes from last time (A3)', () => {
     return ok;
   };
 
-  it('a badge on the songs with open notes; it opens them and an admin confirms OK', () => {
+  it('a badge on the songs with open notes; it opens them and an admin closes them with Done', () => {
     const ok = renderWithEarlier();
     expect(screen.queryByRole('button', { name: /From last time · Superstition/ })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'From last time · Paper Boats: 1' }));
     const list = sheet(/Paper Boats/);
     expect(within(list).getByText('Ending')).toBeInTheDocument();
-    fireEvent.click(within(list).getByRole('button', { name: /OK/ }));
+    fireEvent.click(within(list).getByRole('button', { name: /^Done/ }));
     expect(ok).toHaveBeenCalledWith('old', true);
   });
 
   it('a member sees the notes but cannot confirm a band note', () => {
     renderWithEarlier(vi.fn(), false);
     fireEvent.click(screen.getByRole('button', { name: 'From last time · Paper Boats: 1' }));
-    expect(within(sheet(/Paper Boats/)).queryByRole('button', { name: /OK/ })).toBeNull();
+    expect(within(sheet(/Paper Boats/)).queryByRole('button', { name: /^Done/ })).toBeNull();
   });
 });

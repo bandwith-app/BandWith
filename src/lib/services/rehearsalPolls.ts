@@ -860,8 +860,9 @@ export const createOrPublishAdminPoll = async ({
           user_id: memberId,
           band_id: notifyBandId,
           type: 'rehearsal_poll' as const,
-          title: 'Vote on Rehearsal Times',
-          body: `New availability poll: "${title}". Tap to select your available dates!`,
+          // The poll's name leads: the pop-up, the notice and the push show the title.
+          title: `Vote on "${title}"`,
+          body: 'New availability poll. Tap to select your available dates!',
           data: {
             poll_id: activePollId,
             band_id: notifyBandId,

@@ -66,7 +66,7 @@ describe('eventPrimary: the bottom button follows the date', () => {
     expect(eventPrimary({ ...base, liveDay: true, canStage: false })).toBeNull();
   });
 
-  it('after the gig, admins: Mark paid with what is owed', () => {
+  it('after the gig, admins: Mark as sent with what is owed', () => {
     const owed = [{ fee: 450 }, { fee: 450 }, { fee: 450 }];
     expect(eventPrimary({ ...base, past: true, owed })).toEqual({ kind: 'pay', amount: 1350, count: 3 });
     expect(eventPrimary({ ...base, past: true, owed: [] })).toBeNull();

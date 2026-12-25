@@ -2,7 +2,7 @@ import type { Locator } from '@playwright/test';
 import { expect } from '../fixtures';
 import type { App } from '../fixtures';
 import { eventDetail, openEvent, SEED, systemBack } from '../support/flows';
-import { editSheet, EVENT_IDS, gigSetlistSheet, lineupList, savedSetlistButton, sectionEdit, showGigSetlist } from '../support/event';
+import { editSheet, EVENT_IDS, gigSetlistSheet, lineupList, savedSetlistButton, sectionEdit, showGigSetlist, songsEdit } from '../support/event';
 import { cardEdit, setlistDraft, type Card } from './card-edit.model.ts';
 import { stepsFor, type Ctx } from './steps.ts';
 
@@ -255,7 +255,7 @@ const SONGS: Record<string, SongsDef> = {
     event: SEED.rehearsalTomorrow,
     id: EVENT_IDS.weeklyRehearsal,
     open: async (app) => {
-      await sectionEdit(app, 'FOCUS SONGS').click();
+      await songsEdit(app).click();
       await expect(songsSheet(app)).toBeVisible();
       await app.settle();
     },

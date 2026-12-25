@@ -10,7 +10,7 @@ import { followedForm } from '@/lib/score/stage';
 import { partXml } from '@/lib/score/parts';
 import { scoreText, type SongScore } from '@/lib/score/store';
 import type { SongContent } from '@/lib/songFormat';
-import { ScoreJumpContext, ScoreJumpSheet } from './ScoreJump';
+import { ScoreJumpContext, ScoreJumpSheet, ScoreWordsContext } from './ScoreJump';
 import { ScoreSheet } from './ScoreSheet';
 
 /** What the Score view shows: a part's id, the whole score, or the PDF or picture the song also has. */
@@ -45,6 +45,7 @@ export const ScorePane: React.FC<{
   const [open, setOpen] = React.useState(false);
   const jump = React.useContext(ScoreJumpContext);
   const [jumping, setJumping] = React.useState(false);
+  const openWords = React.useContext(ScoreWordsContext);
   /** A look at another part lasts as long as this song's page; only who has none of their own keeps the pick. */
   const [look, setLook] = React.useState<{ songId: string; what: string } | null>(null);
   const mine = userId ? digital.players[userId] : undefined;
@@ -129,6 +130,15 @@ export const ScorePane: React.FC<{
         </button>
       )}
       </div>
+      {/* The score's bars don't light while the song has words and no chart (followedForm): said here. */}
+      {openWords && shown && shown !== UPLOADED && digital.form && !song.chart && !!song.lyrics?.trim() && (
+        <p className={cn('bw-body-sm flex flex-wrap items-center gap-x-3 gap-y-1', muted)}>
+          {t('The score doesn’t follow on this song. The words do.')}
+          <button type="button" onClick={openWords} className="min-h-11 bw-label-md normal-case underline underline-offset-4">
+            {t('Open the words')}
+          </button>
+        </p>
+      )}
       {!shown ? (
         <section aria-label={t('Which part do you play?')} className="flex flex-col gap-3 pt-2">
           <h3 className="bw-h3">{t('Which part do you play?')}</h3>

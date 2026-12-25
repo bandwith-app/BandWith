@@ -200,7 +200,7 @@ export const plansArticles: Article[] = [
         items: [
           "The admin who pays sees **Manage billing** (plans paid on the web) or **Manage subscription** (plans paid in a store). Change the card, switch between monthly and yearly, or cancel there.",
           "A move up, from Pro to Bandleader, starts at once. In a store, a move down or a switch between monthly and yearly starts at the next renewal; the store says when.",
-          "A cancelled plan lasts to the end of the period that is paid. Then the band is on Free: nothing is deleted.",
+          "A canceled plan lasts to the end of the period that is paid. Then the band is on Free: nothing is deleted.",
           "When a payment doesn't go through, the plan line says so and the band keeps its plan for a few days while you update the card.",
         ],
       },
@@ -233,7 +233,7 @@ export const plansArticles: Article[] = [
         type: "list",
         title: "How bands join and leave",
         items: [
-          "A band on Pro that you pay in the App Store joins at once, with the unused time credited by Apple. A Pro you pay on the web or in Google Play is cancelled first, and its band joins when it ends. A band on Pro that another admin pays joins only when that plan ends: nobody pays twice and nothing is cancelled for someone else.",
+          "A band on Pro that you pay in the App Store joins at once, with the unused time credited by Apple. A Pro you pay on the web or in Google Play is canceled first, and its band joins when it ends. A band on Pro that another admin pays joins only when that plan ends: nobody pays twice and nothing is canceled for someone else.",
           "A band with Pro offered by BandWith keeps it and doesn't take a place.",
           "When you stop being admin of a covered band, it stays covered to the end of the paid period, then goes back to Free.",
           "When you go back to Pro, one band you run keeps Pro and the others go back to Free when the change starts. Nothing is deleted.",

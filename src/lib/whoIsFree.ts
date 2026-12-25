@@ -41,7 +41,7 @@ export function shiftWeek(day: string, weeks: number): string {
   return ymd(d);
 }
 
-const NOT_BOOKING = new Set(['CANCELLED', 'DRAFT', 'DECLINED', 'QUOTE']);
+const NOT_BOOKING = new Set(['CANCELLED', 'CANCELED', 'DRAFT', 'DECLINED', 'QUOTE']);
 
 /**
  * Who a band date books (final audit #15): its lineup without those who said they can't make it.

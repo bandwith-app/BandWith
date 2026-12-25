@@ -187,6 +187,27 @@ export async function eventOption(app: App, row: string) {
   await expect(sheet).toBeHidden();
 }
 
+/**
+ * App 2.0: on a phone the Calendar opens on one week. Opens the whole month
+ * (a no-op where the month is always there: wide screens, the Laptop's Planner).
+ */
+export async function openMonth(app: App) {
+  const toggle = app.page.getByTestId('toggle-month').filter({ visible: true }).first();
+  if ((await toggle.count()) && (await toggle.getAttribute('aria-expanded')) === 'false' && (await canBeTapped(toggle, 2500))) {
+    await toggle.click();
+    await app.settle();
+  }
+}
+
+/** The Calendar's type filter: a pill that names what is shown and opens its choices. */
+export const typeFilter = (app: App) =>
+  app.page.getByRole('group', { name: app.t('Filter by type'), exact: true }).filter({ visible: true }).last().getByRole('button').first();
+export async function pickType(app: App, label: 'All types' | 'Gigs' | 'Rehearsals' | 'Quotes' | 'Drafts') {
+  await typeFilter(app).click();
+  await app.page.getByRole('menuitemradio', { name: app.t(label) }).click();
+  await app.settle();
+}
+
 /** Tablet layout (src/lib/deviceRegions.ts sets data-bw-wide on <html>). */
 export const isWide = (app: App) => app.page.evaluate(() => document.documentElement.hasAttribute('data-bw-wide'));
 
@@ -299,3 +320,20 @@ export async function leaveBand(app: App, keepDeputyGigs: boolean) {
   );
   await app.page.reload();
 }
+
+/**
+ * A control of Live that is set once (the count-in's options, "Play audio here", Full screen): since
+ * 2.0 in Live's Options on every screen; the floor wedge of the Laptop pose keeps its own on top.
+ */
+export async function liveControl(app: App, live: Locator, name: string): Promise<Locator> {
+  const found = () => app.page.getByRole('button', { name: app.t(name), exact: true }).or(app.page.getByRole('switch', { name: app.t(name), exact: true })).filter({ visible: true });
+  if (!(await found().count())) {
+    await live.getByRole('button', { name: app.t('Options'), exact: true }).filter({ visible: true }).last().click();
+    await app.settle();
+  }
+  await expect(found().last()).toBeVisible();
+  return found().last();
+}
+
+/** Live's Full screen: in Live's Options on a phone (2.0), a button of its own everywhere else. */
+export const fullScreenOf = (app: App) => liveControl(app, app.page.locator('[data-bw-stage]').filter({ visible: true }).last(), 'Full screen');

@@ -1023,7 +1023,7 @@ function render() {
       if (status) fold = status;
       side = deposit;
     }
-    if (v.status !== 'accepted') col.push(h('p', { class: 'lede' }, `${name ? `${fill(S.hello, { name })} ` : ''}${fill(S.intro, vars(v))}`));
+    if (answerable(v)) col.push(h('p', { class: 'lede' }, `${name ? `${fill(S.hello, { name })} ` : ''}${fill(S.intro, vars(v))}`));
     // 245: with an option picked, the quote reads as that option.
     const q = shown(v);
     col.push(quoteTicket(v, q, 'h1'));

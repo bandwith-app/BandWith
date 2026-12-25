@@ -30,6 +30,7 @@ import {
 } from '@/app/components/icons';
 import { springs } from '@/styles/motion';
 import { EventData } from './EventCard';
+import { insetPx } from '@/app/components/bw/AnchoredMenu';
 import { WeatherWidget } from '@/app/components/ui/WeatherWidget';
 import { isOwedPayout } from '@/lib/payoutsDue';
 import { supabase } from '@/lib/supabase';
@@ -81,6 +82,7 @@ import type { RsvpStatus } from '@/app/components/notifications/EventRSVPSheet';
 import { AskDeputySheet, deputyMessageMode, deputyStatusLabel, type DeputyRequestContext } from '@/app/components/band/AskDeputySheet';
 import { armTellAfterDelete } from '@/app/components/band/TellAfterDelete';
 import { TellSubsSheet, changeByEmail, gigChangeForSubs, NOTICE_WINDOW_MS, peopleToldCount, savedAfterChange, savedAndEmailed, subsToTell, type SubToTell } from '@/app/components/band/TellSubsSheet';
+import { WaitingChangesTag } from '@/app/components/event/WaitingChangesTag';
 import { bookedSubs, coveredByDeputies, listDeputyRequests, type DeputyRequest } from '@/lib/services/deputies';
 import { KeyValueRow, LINK_CLASS, MemberRow, SectionTitle, type ResolvedMember } from '@/app/components/event/parts';
 import { useEventMembers } from '@/app/components/event/useEventMembers';
@@ -97,7 +99,8 @@ import { RehearsalSessionCard } from './RehearsalSession';
 import { NoteSheetsHost, RehearsalNotesSection, useNoteSheets, type LiveNotes } from './RehearsalNotes';
 import { useRehearsalNotes } from '@/app/components/event/useRehearsalNotes';
 import { useBandNotes } from '@/app/components/event/useBandNotes';
-import { FromLastTimeSection, type EarlierNotes } from './FromLastTime';
+import type { EarlierNotes } from './FromLastTime';
+import { rehearsalSongsTitle } from '@/lib/rehearsalSongsTitle';
 import { GigTabs } from './GigTabs';
 import { fromLastTime } from '@/lib/toPractise';
 import { useBandFlag } from '@/lib/flags';
@@ -146,6 +149,7 @@ import { SavedCopyLine } from '@/app/components/bw/LoadFailed';
 import { READINESS_ROW_ACTION, ReadinessSection } from '@/app/components/event/ReadinessSection';
 import { eventPrimary } from '@/lib/eventPrimary';
 import type { ReadinessKey } from '@/lib/readiness';
+import { DetailTile, DetailTiles } from '@/app/components/event/DetailTiles';
 import { GigKitSection } from '@/app/components/event/GigKitSection';
 import {
   dayBefore,
@@ -169,6 +173,9 @@ import { useRailLayout } from '@/lib/deviceRegions';
 import { waitingGigSetlist, withWaitingSongs } from '@/lib/offline/gigSetlistKept';
 import { subscribeToSyncQueue } from '@/lib/offline/syncQueue';
 import { GigSetlistEditor, useGigSetlistDraft } from '@/app/components/event/GigSetlistEditor';
+import { GigDayCard } from '@/app/components/event/GigDayCard';
+import { AttendanceLine } from '@/app/components/event/AttendanceLine';
+import { RehearsalSongs } from '@/app/components/event/RehearsalSongs';
 import { SetlistPreviewCard, SetlistReadOnly, type PreviewSong } from '@/app/components/event/SetlistPreview';
 import { UnsavedChangesBar, UnsavedChangesSheet } from '@/app/components/bw/UnsavedChanges';
 import { useSystemBack } from '@/lib/backStack';
@@ -180,6 +187,7 @@ import { useWaitingFees } from '@/app/hooks/useWaitingFees';
 import { withWaitingFees } from '@/lib/services/eventFees';
 import { useOverviewEdit, type OverviewToast } from '@/app/components/event/edit/useOverviewEdit';
 import { EventSpots, LINEUP_ON_PAGE, oneFrame, useEventSpotsReady } from '@/app/components/event/EventSpots';
+import { WhyYouAreHere } from '@/app/components/notifications/WhyYouAreHere';
 import { spot, spotScope, type SpotLoaded } from '@/lib/spotlight';
 import { EDIT_CARDS, type EditCard, type EditKind } from '@/lib/eventOverviewEdit';
 import { editedAs } from '@/lib/services/cancelledMeanwhile';
@@ -192,13 +200,13 @@ interface EventDetailProps {
   /** This night is part of a residency (250): open the residency's page. */
   onOpenResidency?: (seriesId: string) => void;
   onClose: () => void;
-  /** The viewer's own answer (an older 'maybe' asks for GOING / CAN'T on the rehearsal RSVP card). */
+  /** The viewer's own answer (an older 'maybe' asks for I'm in / I can't on the rehearsal RSVP card). */
   userResponse?: RsvpAnswer;
   /** Resolves `false` when the answer was not saved: the page stays open. */
   onAccept?: () => Promise<boolean | void>;
   onDecline?: () => Promise<boolean | void>;
   /**
-   * One handler for GOING / CAN'T (rehearsal RSVP card). When set it is used
+   * One handler for I'm in / I can't (rehearsal RSVP card). When set it is used
    * instead of onAccept / onDecline there.
    */
   onRespond?: (status: RsvpStatus, note?: string) => Promise<boolean | void>;
@@ -318,6 +326,9 @@ const getEventType = (status?: string): EventCategory => {
 };
 
 /** The phone jump row's sections (the tablet's gig workspace tabs). */
+/** The bar pinned over a scrolled page (its buttons and the jump row, under the safe area), kept clear by a jump from the top. */
+const PINNED_BAR_ROOM = 120;
+
 type JumpKey = 'overview' | 'setlist' | 'rider' | 'money';
 
 const THEME = {
@@ -378,7 +389,8 @@ const TimeTile: React.FC<{ label: string; value: string; text?: boolean; onEdit?
     >
       <span className="flex items-center justify-between gap-1 min-w-0">
         <span className="bw-label-xs text-muted-foreground truncate">{label}</span>
-        {onEdit && <Pencil className="w-3 h-3 shrink-0 text-muted-foreground" aria-hidden />}
+        {/* A 360 phone and the Duo's closed screen have room for the whole word, not for both. */}
+        {onEdit && <Pencil className="w-3 h-3 shrink-0 text-muted-foreground @max-[80px]:hidden" aria-hidden />}
       </span>
       {/* A word break between label and value for text readers (none on screen: flex). */}
       {' '}
@@ -394,6 +406,26 @@ const TimeTile: React.FC<{ label: string; value: string; text?: boolean; onEdit?
         </span>
       )}
     </Tile>
+  );
+};
+
+/** The date and hours in the hero; with onEdit (a rehearsal's admins) a tap changes them. */
+const HeroWhen: React.FC<React.HTMLAttributes<HTMLElement> & { onEdit?: () => void }> = ({ onEdit, children, ...rest }) => {
+  const t = useT();
+  const look = 'mt-1.5 min-h-5 px-2 py-1 rounded-[4px] bw-label-xs max-w-full text-left';
+  if (!onEdit) return <span {...rest} className={cn(look, 'inline-block')}>{children}</span>;
+  return (
+    <button
+      {...rest}
+      type="button"
+      onClick={onEdit}
+      title={t('Edit date & times')}
+      className={cn(look, 'relative inline-flex items-center gap-2 cursor-pointer active:opacity-70 after:absolute after:inset-x-0 after:-inset-y-3 after:content-[""]')}
+    >
+      <span>{children}</span>
+      <Pencil className="w-3 h-3 shrink-0" aria-hidden />
+      <span className="sr-only">{t('Edit date & times')}</span>
+    </button>
   );
 };
 
@@ -859,6 +891,13 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     onTasks: reloadTasks,
     onSetlist: () => setSetlistReloadKey((k) => k + 1),
   });
+  // The signal is back while the songs on screen are the saved ones: ask the server again
+  // (Live kept saying "Offline · content from 1:54 PM" with the band connected, Dec 25).
+  const savedSongsShown = useRef(false);
+  savedSongsShown.current = !!songsFromPack;
+  useEffect(() => {
+    if (online && savedSongsShown.current) setSetlistReloadKey((k) => k + 1);
+  }, [online]);
   // Reordered in Stage mode (opened from here): show the new order at once.
   useEffect(() => {
     if (!event.setlistId) return;
@@ -1145,6 +1184,23 @@ export const EventDetail: React.FC<EventDetailProps> = ({
       handleScroll();
     }
   });
+  /** "See what's open" pressed: the readiness list opens in its place. */
+  const [openListAsked, setOpenListAsked] = useState(0);
+  /** A rehearsal's Notes and To-dos, further down the page: its tiles go there. */
+  const belowRefs = React.useRef<{ notes?: HTMLElement | null; todos?: HTMLElement | null; open?: HTMLElement | null }>({});
+  const goBelow = (key: 'notes' | 'todos' | 'open') => {
+    const el = belowRefs.current[key];
+    const scroller = heroRef.current?.parentElement;
+    if (!el || !scroller) return;
+    const top = el.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop - Math.max(PINNED_BAR_ROOM + Math.max(insetPx('--safe-top'), 44), (pinnedRef.current?.offsetHeight ?? 0) + 8);
+    scroller.scrollTo?.({ top: Math.max(0, top), behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  };
+  /** Its list on the page: the page goes to it, and a screen reader with it. */
+  const openListShown = (el: HTMLElement | null) => {
+    belowRefs.current.open = el;
+    goBelow('open');
+    el?.querySelector<HTMLElement>('button')?.focus({ preventScroll: true });
+  };
   const jumpTo = (key: JumpKey) => {
     const scroller = heroRef.current?.parentElement;
     if (!scroller) return;
@@ -1478,7 +1534,10 @@ export const EventDetail: React.FC<EventDetailProps> = ({
       />
       {isAdmin && !!event.eventId && <OfflineMembersRow eventId={event.eventId} eventDate={occurrenceDate(event.seriesDate || event.date) /* the row's own day, as the server's window reads it (#247) */} members={resolvedMembers} online={online} currentUserId={currentUserId} selfReady={isPackReady(livePack)} />}
     </>
-  ) : null;
+  ) : (
+    // No pack for this one: its changes waiting or not saved still show here (nothing when there are none).
+    <WaitingChangesTag userId={currentUserId} className="self-start" />
+  );
   const rehearsalSession = useRehearsalSession({
     enabled: sessionsOn && isRehearsal && !isPersonalGig && !!event.band_id,
     bandId: event.band_id,
@@ -1941,7 +2000,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     }
   };
 
-  /** Rehearsal RSVP card: GOING / CAN'T. Errors are shown on the card. */
+  /** Rehearsal RSVP card: I'm in / I can't. Errors are shown on the card. */
   const handleRespond = async (status: RsvpStatus) => {
     if (status === 'declined') haptic.delete();
     else haptic.confirm();
@@ -2046,7 +2105,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   if (isPersonalGig) statusChips.push(t('ONLY YOU'));
   else if (isRehearsal) {
     // A one-time rehearsal needs no cadence chip ("ONCE" read as noise); a repeating one says how often.
-    if (cancelledDate) statusChips.push(t('CANCELLED'));
+    if (cancelledDate) statusChips.push(t('CANCELED'));
     else if (event.is_recurring) statusChips.push(rehearsalCadence(event.is_recurring, event.recurrence_rule, event.date));
   }
   else if (isQuote) {
@@ -2066,7 +2125,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     // lineup was asked for availability, then they see the check).
     if (qs.toLowerCase() === 'draft' && !isPast && memberCount === 0) statusChips.push(t('HIDDEN FROM MEMBERS'));
   }
-  else if (gigCancelled) statusChips.push(t('CANCELLED'));
+  else if (gigCancelled) statusChips.push(t('CANCELED'));
   else if (eventType === 'gig' && !isPast) {
     const gigStatus = (event.status || 'CONFIRMED').toUpperCase();
     const gigStatusLabels: Record<string, string> = { CONFIRMED: t('CONFIRMED'), COMPLETED: t('COMPLETED') };
@@ -2341,6 +2400,9 @@ export const EventDetail: React.FC<EventDetailProps> = ({
       : setlistSongs.map((s) => s.duration)
   ).map((d) => parseDurationSeconds(d));
   const totalSongSeconds = songSeconds.reduce((a, b) => a + b, 0);
+  // The total is only of the lengths that are known, and says how many are not.
+  const noLength = totalSongSeconds > 0 ? songSeconds.filter((n) => n === 0).length : 0;
+  const noLengthText = noLength === 0 ? '' : noLength === 1 ? t('1 with no length') : t('{count} with no length', { count: noLength });
   const maxSongSeconds = Math.max(0, ...songSeconds);
   const showSetFlow = numSongs >= 2 && numSongs <= 24 && maxSongSeconds > 0;
   // Band admin: reorder, add and remove songs right here (setlists are admin-only, 074).
@@ -2394,7 +2456,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     !isPersonalGig &&
     (canRespond ?? !isAdmin) &&
     (!!onRespond || (!!onAccept && !!onDecline));
-  // Band gig with an older "maybe" (Maybe is no longer offered): ask for GOING / CAN'T.
+  // Band gig with an older "maybe" (Maybe is no longer offered): ask for I'm in / I can't.
   const showGigMaybeRsvp =
     eventType === 'gig' &&
     !gigCancelled &&
@@ -2408,19 +2470,22 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   const rehearsalPending = showRehearsalRsvp && (userResponse === 'pending' || userResponse === 'maybe');
   // An answer still waiting on this phone is said as sending, never as saved.
   const sendingAnswer = rsvpWaiting
-    ? t('{answer} · sends when you’re online', { answer: rsvpWaiting === 'confirmed' ? t('Going') : t("Can't make it") })
+    ? t('{answer} · sends when you’re online', { answer: rsvpWaiting === 'confirmed' ? t("I'm in") : t("I can't") })
     : null;
   // Case 77: a band gig I said yes to shows my answer (the page stays open on it), admins who
   // are in the lineup too. One waiting to be sent shows on any page without the rehearsal card.
   const showGigAnswered =
     !isPast &&
+    !gigCancelled &&
     !isPersonalGig &&
     (isAdmin ? canRespond === true : canRespond !== false) &&
     (sendingAnswer ? !showRehearsalRsvp : eventType === 'gig' && !isQuote && !event.seriesId && userResponse === 'accepted');
   const showAnswerBar = showRsvpCard || showGigMaybeRsvp || rehearsalPending;
+  // Phones: what the event holds is on the first screen, one tap from each part (tablets have it in tabs).
+  const detailTiles = !tab && !isPersonalGig && !isQuote && !!event.band_id;
   // U2.2 · The page follows time: one primary at the bottom. Before the gig
   // what is missing, on the day the Stage / live-mode entry (the same
-  // gesture, moved from the header icon), after it "Mark paid".
+  // gesture, moved from the header icon), after it "Mark as sent".
   const primaryOpen: Partial<Record<ReadinessKey, () => void>> = {
     ...readinessOpen,
     // An admin can start an empty setlist, and set a missing time or venue.
@@ -2446,13 +2511,16 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     owed: isAdmin && paidSupported && !payoutsLocked ? owedMembers : [],
     answerPending: showAnswerBar,
   });
+  const noSongsYet = numSongs === 0 && !setlistLoading && !setlistError;
   const primaryText = !primary
     ? null
     : primary.kind === 'live'
       ? {
           title: openStageLabel,
           // By role (audit 12-15 C-9): a member opening Live opens nothing for the band.
-          sub: canLead
+          sub: noSongsYet
+            ? t('No songs yet')
+            : canLead
             ? t('The band follows your screen')
             : stageLive.leaderName
               ? t('Lyrics and chords, in sync with {name}', { name: stageLive.leaderName })
@@ -2460,18 +2528,17 @@ export const EventDetail: React.FC<EventDetailProps> = ({
         }
       : primary.kind === 'pay'
         ? {
-            title: t('Mark paid'),
+            title: t('Mark as sent'),
             sub:
               primary.count === 1
                 ? t('{amount} to 1 musician', { amount: formatCurrencyExact(primary.amount) })
                 : t('{amount} to {count} musicians', { amount: formatCurrencyExact(primary.amount), count: primary.count }),
           }
         : {
-            title:
-              primary.more > 0
-                ? t('Complete: {items} +{more}', { items: primary.missing.map((k) => primaryItemName(k, t)).join(', '), more: primary.more })
-                : t('Complete: {items}', { items: primary.missing.map((k) => primaryItemName(k, t)).join(', ') }),
-            sub: null as string | null,
+            // Phones: the list of what is open, each with its way there (or Skip); tablets have it on the
+            // page, so the button is the first of them, by name.
+            title: detailTiles ? t('See what’s open') : t('Complete: {items}', { items: primaryItemName(primary.open, t) }),
+            sub: detailTiles ? readiness.items.filter((i) => !i.done).map((i) => primaryItemName(i.key, t)).join(', ') : null as string | null,
           };
   const primarySubId = `ed-primary-sub-${event.id}`;
   const answerByDate = dayBefore(event.date);
@@ -2493,6 +2560,13 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   const goingCount = confirmedExact;
   // Admins see it (and set it) on a free rehearsal too.
   const showStudioCost = isRehearsal && !isPersonalGig && (bandFeeNum > 0 || canEditOverview);
+
+  // The day of the gig (2.0): the page opens on the next step, the address and what to bring.
+  const dayView = isGigDay && !isPast && !isRehearsal && !isQuote && !gigCancelled && eventType === 'gig' && userResponse !== 'declined';
+  // My yes to a gig is a chip by the title: the room goes to the gig itself (dropping out is in Options).
+  const answerInHero = showGigAnswered && !sendingAnswer && !gigCancelled;
+  // A rehearsal, and a gig on its day, say who is coming in one line: names only for who is missing.
+  const lineupInLine = (isRehearsal || dayView) && !isPersonalGig;
 
   const heroChipStyle: React.CSSProperties = { backgroundColor: theme.accentFg, color: theme.accentColor };
   const heroTintStyle: React.CSSProperties = {
@@ -2564,7 +2638,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
         </>
       ) : eventType === 'gig' ? (
         <>
-          <TimeTile part="load-in / soundcheck" label={t('LOAD IN')} value={loadInTime} onEdit={editTimes} editLabel={t('Edit date & times')} />
+          <TimeTile part="load-in / soundcheck" label={t('LOAD-IN')} value={loadInTime} onEdit={editTimes} editLabel={t('Edit date & times')} />
           <TimeTile part="load-in / soundcheck" label={t('SOUNDCHECK')} value={soundCheckTime} onEdit={editTimes} editLabel={t('Edit date & times')} />
           <TimeTile part="time" label={t('SHOW')} value={showTimeShown} onEdit={editTimes} editLabel={t('Edit date & times')} />
         </>
@@ -2627,21 +2701,905 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   );
   // Pinned while the page is scrolled; the iPhone Duo has these in its rail.
   const pinnedBar = topBarPinned && !railChrome;
+  // A stage nobody saved is only the app's suggestion: not a fact of this gig.
+  const riderInputs = riderStage.isSuggestion ? 0 : riderStage.stage?.inputs.length ?? 0;
+  const riderPlot = !riderStage.isSuggestion && !!riderStage.stage?.plots.some((p) => p.items.length > 0);
+  // Read and empty is "Not set up yet"; not read is not a fact (no signal).
+  const riderFact =
+    [
+      riderStage.rider ? t('Rider v{version}', { version: riderStage.rider.version }) : null,
+      riderInputs ? (riderInputs === 1 ? t('1 input') : t('{count} inputs', { count: riderInputs })) : riderPlot && !riderStage.rider ? t('Stage plot') : null,
+    ].filter(Boolean).join(' · ') || (riderStage.stageRead && riderStage.riderRead ? t('Not set up yet') : riderStage.settled ? t('Not loaded') : null);
+  // Nothing set up, and only an admin can: a member gets no box that leads nowhere.
+  const riderShown = showRiderStage && !riderHidden && (isAdmin || !!riderStage.rider || riderInputs > 0 || riderPlot || (riderStage.settled && !(riderStage.stageRead && riderStage.riderRead)));
   // Phones (tablets have these as tabs): jump to a section of a band gig.
-  // Same order as the sections down the page (fee card, rider, setlist), so
-  // each chip goes further down than the one before it (owner 12-12: Setlist
-  // jumped to the bottom and Money, the last chip, to the top).
+  // Same order as the sections down the page (setlist, rider, fee card) and as
+  // the tablets' tabs, so each chip goes further down than the one before it
+  // (owner 12-12: Setlist jumped to the bottom and Money, the last chip, to the top).
   const jumpTargets: { key: JumpKey; label: string }[] =
     !tab && !isPersonalGig && !isQuote && !isRehearsal
       ? [
           { key: 'overview', label: t('OVERVIEW') },
-          // The band's money: admins only (members see their own fee in the overview).
-          ...(isAdmin ? [{ key: 'money' as const, label: t('MONEY') }] : []),
-          ...(showRiderStage && !riderHidden ? [{ key: 'rider' as const, label: t('RIDER & STAGE') }] : []),
           { key: 'setlist', label: t('SETLIST') },
+          ...(riderShown ? [{ key: 'rider' as const, label: t('RIDER & STAGE') }] : []),
+          // The band's money: admins only (members see their own fee at the same place).
+          ...(isAdmin ? [{ key: 'money' as const, label: t('MONEY') }] : []),
         ]
       : [];
 
+
+  // The page's sections, each written once; sectionOrder says what comes first (2.0).
+  const inLine = lineupInLine && resolvedMembers.length > 0 && !(membersLoading && !dbMembers);
+  // Everyone is in: the tile says it, and there is no name to show.
+  const allGoing = confirmedExact === memberCount && !membersStale && !lineupSavedAt && !membersError;
+  const showTodos = !isPersonalGig && !!event.eventId && !!event.band_id && (eventTasks.length > 0 || canEditOverview || !!eventTasksError);
+  const sections = {
+    personal: (
+      <>
+        {/* ─── PERSONAL GIG: conflict + privacy ─── */}
+        {isPersonalGig && bandConflict && (
+          <ScheduleConflictCard conflict={bandConflict} onNotify={onNotifyConflict} />
+        )}
+        {isPersonalGig && <PersonalPrivacyCard />}
+      </>
+    ),
+    readiness: (
+      <>
+        {/* ─── SHOW READINESS (upcoming band gig) ─── */}
+        {/* Every open row takes you to its fix, as the bottom button does: "No venue yet"
+            and "No start time yet" open their editor, an empty setlist the setlist (owner, Dec 15). */}
+        {inOverview && showReadiness && readinessLoaded && (
+          <ReadinessSection
+            readiness={readiness}
+            onOpen={primaryOpen}
+            onNeeded={canEditOverview ? editApi.saveNeeded : undefined}
+            residencyNight={!!event.seriesId}
+            folded={dayView || detailTiles}
+            // The button at the bottom says it already: this comes when it is pressed.
+            quiet={detailTiles && primary?.kind === 'complete'}
+            openAsked={openListAsked}
+            onAskedShown={openListShown}
+            itemName={(k) => primaryItemName(k, t)}
+          />
+        )}
+        {/* Tablets (gig workspace tabs): offline readiness sits in the overview too. */}
+        {tab === 'overview' && offlineReady}
+        {/* The stage manager of this gig (L4): on the first tab too, by the way into Live. */}
+        {tab === 'overview' && stageManagerRow}
+      </>
+    ),
+    details: (
+      <>
+        {/* ─── WHAT THE EVENT HOLDS (phones): each part with its fact, one tap opens it ─── */}
+        {detailTiles && !isRehearsal && (
+          <DetailTiles>
+            <DetailTile
+              testId="tile-setlist"
+              label={t('Setlist')}
+              value={
+                setlistUnloaded
+                  ? t('Not loaded')
+                  : setlistLoading && previewSongs.length === 0
+                    ? null
+                    : previewSongs.length === 0
+                      ? t('No songs yet')
+                      : [
+                          shownSongs === 1 ? t('{count} song', { count: 1 }) : t('{count} songs', { count: shownSongs }),
+                          totalSongSeconds > 0 ? durationLabel(Math.round(totalSongSeconds / 60), t) : '',
+                          noLengthText,
+                        ].filter(Boolean).join(' · ')
+              }
+              warn={setlistUnloaded}
+              onOpen={() => openSetlistSheet(previewSongs.length > 0 ? 'view' : 'edit')}
+            />
+            {!!event.eventId && <GigKitSection tile over={isPast || gigCancelled} eventId={event.eventId} bandId={event.band_id!} canEdit={isAdmin && !isPast} day={dayView} />}
+            <DetailTile
+              testId="tile-lineup"
+              label={t('Lineup')}
+              value={membersLoading && !dbMembers ? null : membersError && !dbMembers ? t('Not loaded') : memberCount === 0 ? t('Nobody yet') : t(isPast || gigCancelled ? '{done} of {total} confirmed' : '{done} of {total} going', { done: confirmedExact, total: memberCount })}
+              warn={!!membersError && !dbMembers}
+              onOpen={() => setActiveSheet('lineup')}
+            />
+            {riderShown && (
+              <DetailTile
+                testId="tile-rider"
+                label={t('Rider & stage')}
+                value={riderFact}
+                onOpen={() => setRiderOpen(true)}
+              />
+            )}
+            <DetailTile testId="tile-money" label={isAdmin ? t('Money') : t('Your fee')} value={myFeeNotRead ? t('Not loaded') : feeShownValue} warn={myFeeNotRead} onOpen={() => setActiveSheet('fee')} />
+          </DetailTiles>
+        )}
+        {detailTiles && isRehearsal && (
+          <DetailTiles three>
+            <DetailTile
+              testId="tile-lineup"
+              label={t('Going')}
+              value={membersLoading && !dbMembers ? null : membersError && !dbMembers ? t('Not loaded') : memberCount === 0 ? t('Nobody yet') : t('{done} of {total}', { done: confirmedExact, total: memberCount })}
+              warn={!!membersError && !dbMembers}
+              onOpen={() => setActiveSheet('lineup')}
+            />
+            {rehearsalNotes.enabled && (
+              <DetailTile
+                testId="tile-notes"
+                label={t('Notes')}
+                // None: what it opens on is the way to write one.
+                value={rehearsalNotes.notes.length === 0 ? t('New note') : t('{count} open', { count: rehearsalNotes.notes.filter((n) => n.status !== 'ok').length })}
+                below
+                onOpen={() => goBelow('notes')}
+              />
+            )}
+            {showTodos && (
+              <DetailTile
+                testId="tile-todos"
+                label={t('To-dos')}
+                value={
+                  eventTasksError && eventTasks.length === 0
+                    ? t('Not loaded')
+                    : !todos.loaded
+                      ? null
+                      : eventTasks.length === 0
+                        ? t('None yet')
+                        : tasksDone === eventTasks.length
+                          ? t('All done')
+                          : t('{count} open', { count: eventTasks.length - tasksDone })
+                }
+                below
+                onOpen={() => goBelow('todos')}
+              />
+            )}
+          </DetailTiles>
+        )}
+      </>
+    ),
+    kit: (
+      <>
+        {/* ─── GEAR KIT (094; self-contained): a tile above on phones ─── */}
+        {!detailTiles && (tab ? tab === (riderHidden || dayView ? 'overview' : 'rider') : true) && !isPersonalGig && !isRehearsal && !isQuote && !!event.band_id && !!event.eventId && (
+          <GigKitSection eventId={event.eventId} bandId={event.band_id} canEdit={isAdmin && !isPast} day={dayView} />
+        )}
+      </>
+    ),
+    quote: (
+      <>
+        {/* ─── QUOTE (Figma 23:862) ─── */}
+        {isQuote && (
+          <>
+            {quoteGuide && (
+              <section
+                aria-label={t('Quote status')}
+                className="rounded-[16px] bg-card p-4 flex items-start gap-3"
+              >
+                <span className="w-9 h-9 rounded-full bg-foreground/[0.08] flex items-center justify-center shrink-0" aria-hidden>
+                  {quoteGuide.icon}
+                </span>
+                <span className="flex flex-col gap-1 min-w-0">
+                  <span className="bw-label-md">{quoteGuide.title}</span>
+                  <span className="bw-body-sm text-muted-foreground [overflow-wrap:anywhere]">{quoteGuide.body}</span>
+                </span>
+              </section>
+            )}
+            {/* Who can keep the date free (178): admins only. */}
+            {isAdmin && !isPast && event.eventId && (
+              <DateHoldAnswers eventId={event.eventId} />
+            )}
+            <QuoteSummaryCard
+              quote={linkedQuote}
+              loading={quoteLoading}
+              error={quoteError}
+              fallbackTotal={bandFeeNum}
+            />
+            <QuoteLineItems quote={linkedQuote} fallbackTotal={bandFeeNum} />
+            <QuoteClientSection
+              quote={linkedQuote}
+              fallback={{ company: event.clientCompany, contact: event.clientName, guests: event.guests }}
+              notes={event.notes}
+            />
+            {/* The planned lineup (admins; members don't see quotes, 178). */}
+            {!isPersonalGig && (memberCount > 0 || (membersLoading && !dbMembers)) && (
+              <section className="flex flex-col gap-6" aria-label={t('Lineup availability')} {...spot('lineup')} data-spot-around>
+                <SectionTitle
+                  title={t('LINEUP')}
+                  actionLabel={memberCount > 0 ? t('DETAILS') : undefined}
+                  onAction={memberCount > 0 ? () => setActiveSheet('lineup') : undefined}
+                />
+                <div className="bg-card rounded-[16px] p-4 flex flex-col gap-4">
+                  {membersLoading && !dbMembers ? (
+                    <span className="bw-label-sm text-muted-foreground">{t('LOADING…')}</span>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setActiveSheet('lineup')}
+                      {...oneFrame}
+                      className="flex flex-col gap-4 text-left cursor-pointer"
+                      aria-label={t('Open availability details')}
+                    >
+                      {resolvedMembers.slice(0, LINEUP_ON_PAGE).map((m, i) => (
+                        <MemberRow key={m.userId || i} member={m} availability spotted={!(canFindDeputy && m.status === 'declined')} />
+                      ))}
+                      {resolvedMembers.length > 6 && (
+                        <span className="bw-label-xs text-muted-foreground pl-14">
+                          {t('+ {count} MORE', { count: resolvedMembers.length - 6 })}
+                        </span>
+                      )}
+                    </button>
+                  )}
+                  <span className="bw-body-sm text-muted-foreground">
+                    {t("Not confirmed yet: everyone's answer is only about the date. They get the gig when you confirm it.")}
+                  </span>
+                </div>
+              </section>
+            )}
+          </>
+        )}
+      </>
+    ),
+    fee: (
+      <>
+        {/* ─── FEE (band gig / draft) ─── */}
+        {inOverview && !isRehearsal && !isPersonalGig && !isQuote && (
+          <section
+            ref={(el) => {
+              jumpRefs.current.money = isAdmin ? el : null;
+            }}
+            {...(payoutToConfirm ? {} : spot('fee'))}
+            className="dark bg-sheet text-sheet-foreground rounded-[16px] p-5 flex flex-col gap-4"
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex flex-col gap-1 min-w-0">
+                <span className="bw-label-sm">{feeCardLabel}</span>
+                <DotText text={feeExactValue} size={32} label={myFeeNotRead ? t("Couldn't load this") : feeShownValue} />
+              </div>
+              {isAdmin && depositDue && <Tag variant="accent">{t('DEPOSIT DUE')}</Tag>}
+              {feeTbd && <Tag variant="subtle">{t('To be discussed')}</Tag>}
+              {canEditOverview && lineupReady && (
+                <IconButton label={t('Edit fee')} variant="sheet" size="sm" icon={<Pencil />} onClick={() => openEdit('fee')} />
+              )}
+            </div>
+            {offQuote && agreed && (
+              <span className="bw-body-sm text-warning -mt-2" data-testid="fee-card-off-quote">
+                {t('Not the {total} the client accepted', { total: formatCurrencyExact(agreed.total) })}
+                {feeNote ? ` · ${feeNote}` : ''}
+              </span>
+            )}
+            {isAdmin && (activeMembers.length > 0 || depositAmount > 0 || expenseTotal > 0 || (myResolvedFee != null && myResolvedFee > 0)) && (
+              <div className="flex flex-col gap-3">
+                {activeMembers.length > 0 && !feesNotRead && (
+                  <KeyValueRow
+                    label={t('Musician payouts ({count})', { count: activeMembers.length })}
+                    value={formatCurrencyExact(payoutTotal)}
+                  />
+                )}
+                {expenseTotal > 0 && (
+                  <KeyValueRow
+                    label={t('Expenses ({count})', { count: spent.length })}
+                    value={`−${formatMoneyCents(expenseTotal)}`}
+                  />
+                )}
+                {(activeMembers.length > 0 || expenseTotal > 0) && bandFund !== 0 && !fundNotRead && (
+                  <KeyValueRow
+                    label={bandFund < 0 ? t('Band fund · loss') : t('Band fund')}
+                    value={bandFund < 0 ? `−${formatMoneyCents(-bandFund)}` : formatMoneyCents(bandFund)}
+                  />
+                )}
+                {depositAmount > 0 && (
+                  <KeyValueRow
+                    label={`${t('Deposit')}${depositPct != null ? ` ${depositPct}%` : ''}${event.depositPaid ? ` · ${t('paid')}` : ''}`}
+                    value={formatCurrencyExact(depositAmount)}
+                  />
+                )}
+              </div>
+            )}
+            <PillButton variant="primary" size="md" type="button" onClick={() => setActiveSheet('fee')}>
+              {isAdmin ? t('FEE & PAYOUTS') : t('PAYOUT DETAILS')}
+              <ArrowUpRight className="w-4 h-4" />
+            </PillButton>
+            {/* On the card itself: inside Fee & payouts it was not found, and parking became a to-do (two phones, 12-25). */}
+            {canAddExpense && (
+              <button type="button" onClick={() => setExpenseOpen(true)} className="self-start flex items-center gap-2 min-h-11 bw-label-sm underline underline-offset-4 cursor-pointer">
+                <Plus className="w-4 h-4" aria-hidden />
+                {t('Add expense')}
+              </button>
+            )}
+            {canAskBalance && (
+              <PillButton variant="white" size="md" type="button" onClick={() => setIsBalanceOpen(true)}>
+                {event.paymentStatus === 'paid' ? t('BALANCE · PAID') : t('FINAL BALANCE')}
+                <ArrowUpRight className="w-4 h-4" />
+              </PillButton>
+            )}
+          </section>
+        )}
+      </>
+    ),
+    earnings: (
+      <>
+        {/* ─── EARNINGS (personal gig) ─── */}
+        {/* Only once a fee was typed: "My fee $0" is a field nobody filled (111). */}
+        {isPersonalGig && !isRehearsal && (Number(event.price) > 0 || event.paymentStatus === 'paid') && (
+          <section className="flex flex-col gap-6">
+            <SectionTitle title={t('EARNINGS')} />
+            <div className="bg-card rounded-[16px] p-4 flex flex-col gap-3">
+              <KeyValueRow label={t('My fee')} value={formatCurrencyExact(event.price)} muted />
+              <PaidToggleRow
+                key={event.eventId}
+                eventId={event.eventId}
+                initial={event.paymentStatus === 'tbd' ? 'pending' : event.paymentStatus}
+                onSaved={onEventUpdated}
+              />
+            </div>
+          </section>
+        )}
+      </>
+    ),
+    lineup: (
+      <>
+        {/* ─── LINEUP / ATTENDANCE ─── */}
+        {inOverview && !isPersonalGig && !isQuote && !(inLine && detailTiles && allGoing) && (
+          <section className={cn('flex flex-col', inLine ? 'gap-2' : 'gap-6')} aria-label={isRehearsal ? t('Attendance') : t('Lineup')} {...spot('lineup')} data-spot-around>
+            {!inLine && (
+              <SectionTitle
+                title={`${isRehearsal ? t('ATTENDANCE') : t('LINEUP')}${
+                  memberCount > 0 ? ` · ${confirmedExact}/${memberCount}` : ''
+                }`}
+                actionLabel={lineupAction?.label}
+                onAction={lineupAction?.run}
+              />
+            )}
+            {inLine && lineupSavedAt && dbMembers && <SavedCopyLine savedAt={lineupSavedAt} />}
+            {inLine && (membersError || membersStale) && !lineupSavedAt && dbMembers && (
+              <span role="status" className="bw-body-sm text-destructive">
+                {membersError || t("Couldn't load the lineup. Trying again in a moment.")}
+              </span>
+            )}
+            {inLine ? (
+              <AttendanceLine
+                members={resolvedMembers}
+                going={confirmedExact}
+                total={memberCount}
+                onOpen={() => setActiveSheet('lineup')}
+                onEdit={lineupAction?.label === t('EDIT') ? lineupAction.run : undefined}
+                editLabel={`${t('EDIT')}: ${isRehearsal ? t('ATTENDANCE') : t('LINEUP')}`}
+                max={LINEUP_ON_PAGE}
+                declinedInSheet={canFindDeputy}
+              />
+            ) : (
+            <div className="bg-card rounded-[16px] p-4 flex flex-col gap-4">
+              {/* Reading it again failed: the lineup stays, and says it is not the latest. */}
+              {lineupSavedAt && dbMembers && <SavedCopyLine savedAt={lineupSavedAt} />}
+              {(membersError || membersStale) && !lineupSavedAt && dbMembers && (
+                <span role="status" className="bw-body-sm text-destructive">
+                  {membersError || t("Couldn't load the lineup. Trying again in a moment.")}
+                </span>
+              )}
+              {membersLoading && !dbMembers ? (
+                <span className="bw-label-sm text-muted-foreground">{t('LOADING LINEUP…')}</span>
+              ) : membersError && !dbMembers ? (
+                <span role="alert" className="bw-body-sm text-destructive">
+                  {/* Already plain words (never the raw error); it loads again by itself. */}
+                  {membersError}
+                </span>
+              ) : resolvedMembers.length > 0 ? (
+                <button
+                  type="button"
+                  onClick={() => setActiveSheet('lineup')}
+                  {...oneFrame}
+                  className="flex flex-col gap-4 text-left cursor-pointer"
+                >
+                  {/* Named by what it does and by the names it shows (voice control). */}
+                  <span className="sr-only">{t('Open lineup details')}</span>
+                  {resolvedMembers.slice(0, LINEUP_ON_PAGE).map((m, i) => (
+                    // Who said no is shown in the sheet, next to Find a sub.
+                    <MemberRow key={m.userId || i} member={m} spotted={!(canFindDeputy && m.status === 'declined')} />
+                  ))}
+                  {resolvedMembers.length > 6 && (
+                    <span className="bw-label-xs text-muted-foreground pl-14">
+                      {t('+ {count} MORE', { count: resolvedMembers.length - 6 })}
+                    </span>
+                  )}
+                </button>
+              ) : (
+                <span className="flex items-center justify-between gap-3">
+                  <span className="bw-body-sm text-muted-foreground">
+                    {isRehearsal ? t('No one invited yet') : t('No musicians added yet')}
+                  </span>
+                  <span className="bw-label-xs inline-flex items-center gap-1.5 text-warning">
+                    <span className="w-2 h-2 rounded-full bg-warning" />
+                    {t('UNASSIGNED')}
+                  </span>
+                </span>
+              )}
+              {isAdmin && !isPast && !isRehearsal && (canEditOverview ? lineupReady : !!onEdit) && (
+                <PillButton variant="outline" size="md" type="button" onClick={canEditOverview ? () => openEdit('lineup') : onEdit}>
+                  <Plus className="w-4 h-4" />
+                  {t('ADD MUSICIAN')}
+                </PillButton>
+              )}
+            </div>
+            )}
+          </section>
+        )}
+      </>
+    ),
+    rider: (
+      <>
+        {/* ─── RIDER & STAGE (band gig; its own tab on tablets) ─── */}
+        {riderFolded && isAdmin && inOverview && (
+          <div className="bg-card rounded-[16px] px-4 min-h-14 flex items-center gap-3" data-testid="rider-folded">
+            <span className="flex-1 min-w-0 bw-body-md text-muted-foreground [overflow-wrap:anywhere]">{t('Rider & stage · not needed')}</span>
+            <button
+              type="button"
+              className={READINESS_ROW_ACTION}
+              aria-label={`${t('Add')}: ${t('Rider & stage')}`}
+              onClick={() => {
+                void editApi.saveNeeded('rider', true);
+                setRiderOpen(true);
+              }}
+            >
+              {t('Add')}
+            </button>
+          </div>
+        )}
+        {!tab && riderShown && (
+          <section
+            ref={(el) => {
+              jumpRefs.current.rider = el;
+            }}
+            className="flex flex-col gap-6"
+          >
+            <SectionTitle title={t('RIDER & STAGE')} actionLabel={t('OPEN')} onAction={() => setRiderOpen(true)} />
+            <SavedCopyLine savedAt={riderStage.savedAt} />
+            <RiderStageCard
+              rider={riderStage.rider}
+              changed={!!riderStage.changedAfterAgreed}
+              unread={!!riderStage.settled && !riderStage.riderRead}
+              stage={riderStage.stage}
+              suggested={riderStage.isSuggestion && isAdmin}
+              thumb={rail}
+              onOpen={() => {
+                haptic.tap();
+                setRiderOpen(true);
+              }}
+            />
+          </section>
+        )}
+      </>
+    ),
+    studioCost: (
+      <>
+        {/* ─── STUDIO COST (rehearsal) ─── */}
+        {showStudioCost && (
+          <section className="flex flex-col gap-6">
+            <SectionTitle
+              title={t('STUDIO COST')}
+              actionLabel={canEditOverview ? t('EDIT') : undefined}
+              onAction={canEditOverview ? () => openEdit('cost') : undefined}
+            />
+            <div className="bg-card rounded-[16px] p-4 flex flex-col gap-3">
+              <KeyValueRow
+                label={[roomLabel || t('Room'), rehearsalHours != null ? `${formatHours(rehearsalHours)} h` : '']
+                  .filter(Boolean)
+                  .join(' · ')}
+                value={bandFeeNum > 0 ? formatCurrencyExact(bandFeeNum) : t('Free')}
+                muted
+              />
+              {goingCount > 0 && bandFeeNum > 0 && (
+                <KeyValueRow
+                  label={t('Split between {count} going', { count: goingCount })}
+                  value={t('{amount} EACH', { amount: formatMoneyCents(bandFeeNum / goingCount) })}
+                  muted
+                />
+              )}
+            </div>
+          </section>
+        )}
+      </>
+    ),
+    setlist: (
+      <>
+        {/* ─── SETLIST (gig / draft; its own tab on tablets) ─── */}
+        {!tab && !isPersonalGig && !isQuote && !isRehearsal && (
+          <section
+            ref={(el) => {
+              jumpRefs.current.setlist = el;
+            }}
+            {...spot('setlist')}
+            data-spot-around
+            className="flex flex-col gap-6"
+          >
+            {/* Owner + partner 12-11: a read-only preview. The count by the
+                title, EDIT like the other sections; "+ N more songs" opens
+                the whole setlist. Editing is in the setlist sheet. */}
+            <SectionTitle
+              title={t('SETLIST')}
+              meta={setlistLoading || setlistUnloaded ? undefined : shownSongs === 1 ? t('{count} song', { count: 1 }) : t('{count} songs', { count: shownSongs })}
+              actionLabel={canEditSetlist || (isAdmin && onEdit && !setlistUnloaded) ? t('EDIT') : undefined}
+              onAction={canEditSetlist ? () => openSetlistSheet('edit') : isAdmin && onEdit && !setlistUnloaded ? onEdit : undefined}
+            />
+            {setlistUnloaded ? (
+              setlistLoadErrorCard
+            ) : setlistLoading || previewSongs.length === 0 ? (
+              <button
+                type="button"
+                onClick={() => openSetlistSheet('edit')}
+                className="bg-card rounded-[16px] p-4 flex flex-col gap-3 text-left cursor-pointer active:scale-[0.99] transition-transform"
+              >
+                {setlistLoading ? (
+                  <span className="bw-label-sm text-muted-foreground">{t('LOADING SETLIST…')}</span>
+                ) : (
+                  <span className="flex items-center justify-between gap-3 w-full">
+                    <span className="bw-label-sm text-warning inline-flex items-center gap-1.5">
+                      <AlertCircle className="w-3.5 h-3.5" />
+                      {t('NO SETLIST ASSIGNED')}
+                    </span>
+                    <ArrowUpRight className="w-4 h-4 text-muted-foreground" />
+                  </span>
+                )}
+              </button>
+            ) : (
+              <SetlistPreviewCard
+                songs={previewSongs}
+                onMore={() => openSetlistSheet('view')}
+                totalLabel={totalSongSeconds > 0 ? [t('{duration} TOTAL', { duration: formatTotalDuration(totalSongSeconds) }), noLengthText].filter(Boolean).join(' · ') : undefined}
+                headerLast={dayView}
+                header={
+                  showSetFlow ? (
+                    <span className={cn('flex flex-col gap-2 w-full', dayView ? 'pt-3 border-t border-border' : 'pb-3 border-b border-border')}>
+                      <SetFlow seconds={songSeconds} max={maxSongSeconds} />
+                      <span className="flex items-center justify-between bw-label-xs text-muted-foreground">
+                        <span>{t('SET FLOW · ENERGY')}</span>
+                        <span>{t('OPENER → ENCORE')}</span>
+                      </span>
+                    </span>
+                  ) : undefined
+                }
+              />
+            )}
+          </section>
+        )}
+      </>
+    ),
+    songs: (
+      <>
+        {/* ─── FOCUS SONGS (rehearsal) ─── */}
+        {isRehearsal && !isPersonalGig && (
+          <section className="flex flex-col gap-6" {...spot('setlist')} data-spot-around>
+            <SectionTitle
+              title={rehearsalSongsTitle(isPast ? null : occurrenceDate(event.date) ?? null, event.time, t)}
+              actionLabel={setlistLoading ? '...' : canEditSetlist ? t('EDIT') : t('SETLIST')}
+              onAction={() => setActiveSheet('setlist')}
+            />
+            {setlistLoading ? (
+              <span className="bw-label-sm text-muted-foreground">{t('LOADING…')}</span>
+            ) : numSongs > 0 ? (
+              <RehearsalSongs
+                songs={setlistSongs}
+                earlier={earlierNotes}
+                notes={rehearsalNotes.enabled ? rehearsalNotes.notes : undefined}
+                userId={currentUserId}
+                // The song itself, to go over it; the way back is this page.
+                onOpenSong={(song) => (onOpenSong && song.songId ? guardUnsaved(() => onOpenSong({ id: song.songId!, page: true })) : setActiveSheet('setlist'))}
+                onMore={() => setActiveSheet('setlist')}
+              />
+            ) : setlistUnloaded ? (
+              setlistLoadErrorCard
+            ) : pollSongsLeft ? (
+              // 119: the poll's songs the lock-in could not save, with Try again.
+              <PollSongsNotSaved eventId={event.eventId} onSaved={() => onEventUpdated?.()} />
+            ) : (
+              <button
+                type="button"
+                onClick={() => setActiveSheet('setlist')}
+                className="bg-card rounded-[16px] p-4 text-left bw-body-sm text-muted-foreground cursor-pointer"
+              >
+                {t('No songs picked for this rehearsal yet.')}
+              </button>
+            )}
+          </section>
+        )}
+      </>
+    ),
+    ready: (
+      <>
+        {/* ─── READY FOR LIVE: songs to fix, no signal, the stage manager (their own tab on tablets) ─── */}
+        {!tab && !isQuote && (
+          <div className="flex flex-col gap-6 empty:hidden">
+            {liveReadiness}
+            <RsvpWaitingLine status={rsvpWaiting} />
+            {offlineReady}
+            {residencyRow}{stageManagerRow}
+            {offlineAudio}
+          </div>
+        )}
+      </>
+    ),
+    session: (
+      <>
+        {/* ─── REHEARSAL SESSION (A1b): the saved timer and songs played ─── */}
+        {isRehearsal && !isPersonalGig && rehearsalSession.state && (
+          <section className="flex flex-col gap-6">
+            <SectionTitle title={t('REHEARSAL SESSION')} />
+            <RehearsalSessionCard state={rehearsalSession.state} status={rehearsalSession.status} total={numSongs} />
+          </section>
+        )}
+      </>
+    ),
+    sessionNotes: (
+      <>
+        {/* ─── REHEARSAL NOTES (A2): what to work on, by song ─── */}
+        {rehearsalNotes.enabled && (
+          <section ref={(el) => { belowRefs.current.notes = el; }} className="flex flex-col gap-6" {...spot('sessionNotes')} data-spot-around>
+            <SectionTitle title={t('REHEARSAL NOTES')} />
+            <RehearsalNotesSection controls={rehearsalNotes} songs={noteSongs} members={noteMembers} sheets={pageNoteSheets} />
+            {!isStageOpen && (
+              <NoteSheetsHost sheets={pageNoteSheets} controls={rehearsalNotes} songs={noteSongs} members={noteMembers} />
+            )}
+          </section>
+        )}
+      </>
+    ),
+    bandNote: (
+      <>
+        {/* ─── NOTE (rehearsal): set in the iPad composer, Figma "Focus & note" ─── */}
+        {isRehearsal && !isPersonalGig && (!!event.notes?.trim() || canEditOverview) && (
+          <section className="flex flex-col gap-6" aria-label={t('Notes for the band')} {...spot('notes')} data-spot-around>
+            <SectionTitle
+              title={t('NOTES FOR THE BAND')}
+              actionLabel={canEditOverview ? t('EDIT') : undefined}
+              onAction={canEditOverview ? () => openEdit('notes') : undefined}
+            />
+            <p
+              {...spot('details', null, 'notes')}
+              className={cn(
+                'bg-card rounded-[16px] p-4 bw-body-md whitespace-pre-wrap select-text [overflow-wrap:anywhere]',
+                !event.notes?.trim() && 'text-muted-foreground',
+              )}
+            >
+              {event.notes?.trim() || t('No notes added yet.')}
+            </p>
+          </section>
+        )}
+      </>
+    ),
+    subs: (
+      <>
+        {/* ─── THE GIG'S SUBS NOT ASKED YET (291) ─── */}
+        {inOverview && isRehearsal && isAdmin && !isPast && !!event.band_id && !!event.eventId && (
+          <RehearsalSubsSection eventId={event.eventId} bandId={event.band_id} date={event.date} time={event.time} />
+        )}
+      </>
+    ),
+    rehearsals: (
+      <>
+        {/* ─── REHEARSALS FOR THIS GIG (190) ─── */}
+        {inOverview && showGigRehearsals && (
+          <section className="flex flex-col gap-6" aria-label={t('Rehearsals for this gig')}>
+            <SectionTitle title={t('Rehearsals for this gig')} />
+            <SavedCopyLine savedAt={gigRehearsalsSavedAt} />
+            {gigRehearsalsError ? (
+              <div role="alert" className="flex items-center justify-between gap-3">
+                <p className="bw-body-sm text-destructive">{t("Couldn't load the rehearsals.")}</p>
+                <PillButton size="sm" variant="outline" fullWidth={false} onClick={() => reloadGigRehearsals()}>
+                  {t('Try again')}
+                </PillButton>
+              </div>
+            ) : gigRehearsals.length === 0 ? (
+              gigRehearsalsLoading ? null : (
+                <p className="bg-card rounded-[16px] p-4 bw-body-sm text-muted-foreground">{t('No rehearsal for this gig yet.')}</p>
+              )
+            ) : (
+              <ul className="flex flex-col gap-2">
+                {gigRehearsals.map((r) => (
+                  <li key={r.id} className="bg-card rounded-[16px] p-4 flex flex-col gap-1">
+                    <span className="bw-body-md">
+                      {[formatRehearsalDay(r.date), r.time ? formatEventTime(r.time) : ''].filter(Boolean).join(' · ')}
+                    </span>
+                    {r.subs.length > 0 && (
+                      <span className="bw-label-sm text-muted-foreground">
+                        {t('{names} invited', { names: r.subs.map((n) => n.split(' ')[0]).join(', ') })}
+                      </span>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+            {onAddRehearsal && (
+              <PillButton variant="outline" size="md" type="button" onClick={onAddRehearsal}>
+                {t('Add a rehearsal')}
+              </PillButton>
+            )}
+          </section>
+        )}
+      </>
+    ),
+    todos: (
+      <>
+        {/* ─── TO-DOS (band events): written, given and ticked right here ─── */}
+        {inOverview && showTodos && event.eventId && event.band_id && (
+          <section ref={(el) => { belowRefs.current.todos = el; }} {...spot('todo')} data-spot-around className="flex flex-col gap-6">
+            <div className="flex flex-col gap-1">
+              <SectionTitle title={t('TO-DOS')} />
+              {eventTasks.length > 0 && todos.loaded && (
+                <span className="bw-label-sm text-muted-foreground">
+                  {t('{done} of {total} done', { done: tasksDone, total: eventTasks.length })}
+                </span>
+              )}
+            </div>
+            <SavedCopyLine savedAt={todos.savedAt} />
+            {eventTasksError && (
+              <div role="alert" className="flex items-center justify-between gap-3">
+                <p className="bw-body-sm text-destructive">{eventTasksError}</p>
+                <PillButton size="sm" variant="outline" fullWidth={false} onClick={() => void reloadTasks()}>
+                  {t('Try again')}
+                </PillButton>
+              </div>
+            )}
+            <GigTodos
+              key={event.eventId}
+              todos={todos}
+              people={taskPeople}
+              event={{ eventId: event.eventId, bandId: event.band_id, date: event.date, title: event.title }}
+              meId={currentUserId}
+              canEdit={canEditOverview}
+              askAdd={askTodo}
+              repeats={isRehearsal && !!event.is_recurring}
+              activeColor={isRehearsal ? 'var(--accent-rehearsal)' : 'var(--fg)'}
+            />
+          </section>
+        )}
+      </>
+    ),
+    notes: (
+      <>
+        {/* ─── CLIENT & NOTES (gig / draft / personal) ─── */}
+        {inOverview && showNotesSection && (
+          <section className="flex flex-col gap-6" {...spot('notes')} data-spot-around>
+            <SectionTitle
+              title={notesTitle}
+              actionLabel={canEditOverview ? t('EDIT') : t('DETAILS')}
+              onAction={canEditOverview ? () => openEdit('notes') : () => setActiveSheet('notes')}
+            />
+            <button
+              {...spot('details', null, 'notes')}
+              type="button"
+              onClick={() => setActiveSheet('notes')}
+              className="bg-card rounded-[16px] p-4 flex flex-col gap-3 text-left cursor-pointer active:scale-[0.99] transition-transform"
+            >
+              {notesRows.map((row) => (
+                <KeyValueRow key={row.label} label={row.label} value={row.value} muted />
+              ))}
+              <span
+                className={cn(
+                  'block bw-body-md whitespace-pre-wrap line-clamp-4 w-full',
+                  !event.notes && 'text-muted-foreground'
+                )}
+              >
+                {event.notes ||
+                  (isPersonalGig
+                    ? t('No personal notes added for this gig.')
+                    : t('No notes added yet.'))}
+              </span>
+            </button>
+          </section>
+        )}
+      </>
+    ),
+    upcoming: (
+      <>
+        {/* ─── UPCOMING DATES (repeating rehearsal, owner request Dec 15) ─── */}
+        {upcomingSeriesDates.length > 0 && onOpenSeriesDate && (
+          <SeriesUpcomingDates
+            className={spanUnder}
+            dates={upcomingSeriesDates}
+            currentDate={occurrenceDate(event.date) ?? undefined}
+            timeLabel={clockRange(event.time, event.endTime)}
+            canManage={canEditOverview}
+            onOpenDate={onOpenSeriesDate}
+            onMoveDate={(day) => {
+              if (day === occurrenceDate(event.date)) return void openEdit('event');
+              setMoveDatePending(day);
+              onOpenSeriesDate(day);
+            }}
+            onCancelDate={onCancelSeriesDate}
+            onEditSeries={() => openEdit('event')}
+          />
+        )}
+      </>
+    ),
+    deleted: (
+      <>
+        {/* ─── DELETED DATES (admins, repeating rehearsal): Restore (r5 minor 5) ─── */}
+        {deletedDates.length > 0 && (
+          <section data-testid="ed-deleted-dates" className={cn('flex flex-col gap-3', spanUnder)} aria-labelledby="ed-deleted-dates-title">
+            <h2 id="ed-deleted-dates-title" className="bw-label-sm">{t('Deleted dates')}</h2>
+            <ul className="flex flex-col divide-y divide-border rounded-[16px] border border-border">
+              {deletedDates.map((day) => (
+                <li key={day} className="flex items-center justify-between gap-3 px-4 py-3 min-h-12">
+                  <span className="bw-body-sm">{longDate(day)}</span>
+                  <button
+                    type="button"
+                    className={LINK_CLASS}
+                    disabled={!!restoringDate}
+                    aria-label={t('Restore {date}', { date: longDate(day) })}
+                    onClick={() => restoreDate(day)}
+                  >
+                    <RotateCcw className="w-3.5 h-3.5" />
+                    {restoringDate === day ? '…' : t('RESTORE')}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+      </>
+    ),
+    actions: (
+      <>
+        {/* ─── ACTIONS (edit, calendar, revert, delete, drop out: in Options) ─── */}
+        {isPast ? (
+          <section className={cn('flex flex-col items-center gap-4', spanUnder)}>
+            <div
+              className={cn(
+                'grid gap-3 w-full',
+                inChat ? 'grid-cols-2' : 'grid-cols-1'
+              )}
+            >
+              <PillButton variant="outline" size="lg" onClick={() => setActiveSheet('setlist')}>
+                <Music className="w-4 h-4" />
+                {t('VIEW SETLIST')}
+              </PillButton>
+              {inChat && (
+                <PillButton variant="dark" size="lg" onClick={onChat}>
+                  <MessageSquare className="w-4 h-4" />
+                  {chatLabel}
+                </PillButton>
+              )}
+            </div>
+          </section>
+        ) : isPersonalGig || (showRsvpCard && !(isAdmin && isQuote)) ? null : isAdmin && isQuote ? (
+          <section className={cn('grid grid-cols-2 gap-3 w-full', spanUnder)}>
+            <PillButton
+              variant="outline"
+              size="lg"
+              onClick={() => {
+                if (onShareQuote) onShareQuote(event);
+                else setIsShareQuoteOpen(true);
+              }}
+            >
+              <Share2 className="w-4 h-4" />
+              {t('SHARE QUOTE')}
+            </PillButton>
+            <PillButton variant="primary" size="lg" onClick={handleConfirmQuote} disabled={isConfirming}>
+              <Check className="w-4 h-4" />
+              {isConfirming ? '...' : t('CONFIRM AS GIG')}
+            </PillButton>
+          </section>
+        ) : outsideLineup || (memberRehearsal && !(userResponse === 'accepted' || userResponse === 'maybe')) ? null : (
+          <section className={cn('flex flex-col items-center', spanUnder)}>
+            <PillButton variant="dark" size="lg" onClick={onChat}>
+              <MessageSquare className="w-4 h-4" />
+              {chatLabel}
+            </PillButton>
+          </section>
+        )}
+      </>
+    ),
+  };
+  // What comes first follows the moment (2.0). A rehearsal: what to go over. A gig on its day: where
+  // and when (the card in the head), what I bring, the songs, then what is missing in one row. Any other
+  // day of a gig: what is still to do. The jump chips go the same way down: Overview, Setlist, Rider &
+  // stage, Money.
+  const sectionOrder: (keyof typeof sections)[] = isRehearsal
+    ? [
+        'details', 'songs',
+        ...(event.notes?.trim() ? (['bandNote'] as const) : []),
+        'lineup', 'session', 'sessionNotes', 'todos', 'subs', 'ready', 'studioCost',
+        ...(event.notes?.trim() ? [] : (['bandNote'] as const)),
+        'upcoming', 'deleted', 'actions',
+      ]
+    : dayView
+      ? ['personal', 'details', 'kit', 'readiness', 'setlist', 'lineup', 'notes', 'todos', 'ready', 'rehearsals', 'rider', 'fee', 'earnings', 'actions']
+      : ['personal', 'readiness', 'details', 'quote', 'todos', 'lineup', 'notes', 'kit', 'rehearsals', 'setlist', 'ready', 'rider', 'fee', 'earnings', 'actions'];
 
   // "Find a sub" and the booked subs' message (case 194): the gig as a sub reads it.
   const deputyCtx: DeputyRequestContext = {
@@ -2761,7 +3719,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                 <div className="flex-1 min-w-0 flex flex-col gap-2">
                   <div className="flex items-center gap-1 flex-wrap">
                     {chip(primaryChip, heroChipStyle)}
-                    {statusChips.map((tag, i) => chip(tag, heroChipStyle, `s-${i}`))}
+                    {/* On the day "You're in" says it: a gig still open to be called off has its own chip. */}
+                    {statusChips.filter((tag) => !(dayView && answerInHero && tag === t('CONFIRMED'))).map((tag, i) => chip(tag, heroChipStyle, `s-${i}`))}
                     {isPast
                       ? chip(
                           <>
@@ -2779,10 +3738,16 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                             heroChipStyle,
                           )
                         : null}
+                    {answerInHero && (
+                      <span data-testid="ed-gig-answered" {...spot('answer')} className="h-4 px-1.5 rounded-full bw-label-xs inline-flex items-center gap-1 whitespace-nowrap" style={heroChipStyle}>
+                        <Check className="w-3 h-3" aria-hidden />
+                        {t("You're in")}
+                      </span>
+                    )}
                     {!isPersonalGig && subTypeEyebrow && chip(subTypeEyebrow, heroTintStyle)}
                     {!isPersonalGig && event.band_name && chip(event.band_name, heroTintStyle, undefined, 'truncate max-w-[140px]')}
                     {/* Indoor or outdoor not chosen: asked, never assumed (Dec 20 feedback 92). */}
-                    {eventType === 'gig' && !isPersonalGig && !isPast && !event.indoorOutdoor && canEditOverview && (
+                    {eventType === 'gig' && !isPersonalGig && !isPast && !dayView && !gigCancelled && !event.indoorOutdoor && canEditOverview && (
                       <button
                         type="button"
                         onClick={() => openEdit('venue')}
@@ -2795,7 +3760,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                     )}
                   </div>
 
-                  <FitText {...spot('details', null, 'title')} data-spot-around as="h1" text={event.title} sizes={FIT.stage} maxLines={3} expandable className="bw-display-lg" />
+                  <FitText {...spot('details', null, 'title')} data-spot-around as="h1" text={event.title} sizes={FIT.stage} maxLines={3} wholeWords expandable className="bw-display-lg" />
                 </div>
 
                 <div
@@ -2819,6 +3784,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
               {/* Venue + date·time | weather */}
               <div className="flex items-end justify-between gap-3">
                 <div className="flex-1 min-w-0 flex flex-col items-start gap-1">
+                  {!dayView && (
                   <div {...spot('details', null, 'venue')} data-spot-around className="flex items-center gap-1.5 max-w-full">
                   {personalNoPlace ? (
                     onEdit && (
@@ -2872,20 +3838,29 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                     </button>
                   )}
                   </div>
-                  {venueAddress && <span {...spot('details', null, 'address')} data-spot-around className="bw-label-xs opacity-85 truncate max-w-full">{venueAddress}</span>}
-                  <span
+                  )}
+                  {venueAddress && !dayView && <span {...spot('details', null, 'address')} data-spot-around className="bw-label-xs opacity-85 truncate max-w-full">{venueAddress}</span>}
+                  <HeroWhen
                     {...spot('details', null, 'date')}
-                    className="mt-1.5 min-h-5 px-2 py-1 rounded-[4px] bw-label-xs inline-block max-w-full"
+                    // A rehearsal has no time tiles: its hours are changed here.
+                    onEdit={isRehearsal ? editTimes : undefined}
                     style={heroTintStyle}
                   >
                     <span className="whitespace-nowrap">{heroDatePart}</span>
-                    {heroTimePart && (
+                    {/* On the day the card right under it has the times. */}
+                    {heroTimePart && !dayView && (
                       <>
                         {' · '}
-                        <span className="whitespace-nowrap">{heroTimePart}</span>
+                        <span {...(isRehearsal ? spot('details', null, 'time') : {})} className="whitespace-nowrap">{heroTimePart}</span>
                       </>
                     )}
-                  </span>
+                    {isRehearsal && rehearsalHours != null && (
+                      <>
+                        {' · '}
+                        <span className="whitespace-nowrap">{formatHours(rehearsalHours)} h</span>
+                      </>
+                    )}
+                  </HeroWhen>
                 </div>
 
                 <div className="shrink-0">
@@ -2914,7 +3889,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
 
           <EventSpots
             eventId={event.eventId}
-            state={{ me: currentUserId, isAdmin, tabs: !!tab, members: dbMembers, canFindSub: canFindDeputy, confirmPayout: payoutToConfirm }}
+            state={{ me: currentUserId, isAdmin, tabs: !!tab, members: dbMembers, canFindSub: canFindDeputy, confirmPayout: payoutToConfirm, lineupInLine }}
             ready={spotsReady}
             read={spotsRead}
             failed={spotsFailed}
@@ -2941,6 +3916,20 @@ export const EventDetail: React.FC<EventDetailProps> = ({
               style={{ paddingBottom: showAnswerBar ? '24px' : 'calc(var(--safe-bottom) + 48px)' }}
             >
               {inHead(<>
+              {dayView && (
+                <GigDayCard
+                  date={event.date}
+                  times={{ loadIn: event.loadInTime, soundcheck: isPersonalGig ? undefined : event.soundcheckTime, show: event.time, end: event.endTime }}
+                  formatTime={formatEventTime}
+                  personal={isPersonalGig}
+                  venue={hasValidLocation ? { name: venueShown, address: [venueAddress, venueCityPart].filter(Boolean).join(', ') || undefined } : null}
+                  onDirections={handleOpenMaps}
+                  onEditTimes={editTimes ?? (isPersonalGig ? onEdit : undefined)}
+                  onEditVenue={canEditOverview ? () => openEdit('venue') : isPersonalGig ? onEdit : undefined}
+                />
+              )}
+              {/* ─── THE NOTICE THAT OPENED IT (2.0) ─── */}
+              <WhyYouAreHere eventId={event.eventId} />
               {/* ─── PARTS OF A NEW OR EDITED EVENT NOT SAVED (Dec 20 feedback 78, 79) ─── */}
               <UnsavedPartsCard
                 eventId={event.eventId}
@@ -2962,7 +3951,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                   data-testid="ed-gig-cancelled"
                   className="rounded-[16px] border border-destructive-solid/40 bg-destructive-solid/5 p-5 flex flex-col gap-3"
                 >
-                  <h2 className="bw-h3">{t('This gig was cancelled')}</h2>
+                  <h2 className="bw-h3">{t('This gig was canceled')}</h2>
                   <p className="bw-body-sm text-muted-foreground">{t('Its lineup, money and notes are kept.')}</p>
                   {isAdmin && !isPast && onRestoreGig && (
                     <PillButton size="sm" fullWidth={false} variant="outline" disabled={gigStatusBusy} onClick={() => void runGigStatus(() => onRestoreGig(deputyCtx))}>
@@ -2979,7 +3968,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                   data-testid="ed-date-cancelled"
                   className="rounded-[16px] border border-destructive-solid/40 bg-destructive-solid/5 p-5 flex flex-col gap-3"
                 >
-                  <h2 className="bw-h3">{t('This date was cancelled')}</h2>
+                  <h2 className="bw-h3">{t('This date was canceled')}</h2>
                   <p className="bw-body-sm text-muted-foreground">
                     {t('The rehearsal on {date} is off. The other dates of the series stay as they are.', { date: longDate(occurrenceDate(event.date) || '') })}
                   </p>
@@ -2999,23 +3988,29 @@ export const EventDetail: React.FC<EventDetailProps> = ({
               )}
 
               {/* ─── RSVP (gig, once said yes: one line with Change; case 77) ─── */}
-              {showGigAnswered && (
+              {showGigAnswered && !answerInHero && (
                 // Dropping out stays in the options (it asks first): this line only says the answer.
                 <section
                   data-testid="ed-gig-answered"
                   {...spot('answer')}
                   aria-label={t('Your RSVP')}
-                  className="dark bg-sheet text-sheet-foreground rounded-[16px] px-5 py-3 flex items-center gap-3"
+                  className={cn('dark bg-sheet text-sheet-foreground rounded-[16px] pl-5 py-3 flex items-center gap-3', canDropOut ? 'pr-3' : 'pr-5')}
                 >
-                  <span className="bw-label-sm shrink-0">{t('Your answer')}</span>
+                  <span className="bw-label-sm min-w-0">{t('Your answer')}</span>
                   <span className="flex-1" />
                   {sendingAnswer ? (
                     <span className="bw-body-sm text-right min-w-0">{sendingAnswer}</span>
                   ) : (
-                    <span className="inline-flex items-center gap-1.5 h-8 px-3 rounded-full bw-button-sm bg-success text-success-foreground">
+                    <span className="inline-flex items-center gap-1.5 h-8 px-3 rounded-full shrink-0 whitespace-nowrap bw-button-sm bg-success text-success-foreground">
                       <Check className="w-4 h-4" aria-hidden />
-                      {t('Going')}
+                      {t("I'm in")}
                     </span>
+                  )}
+                  {/* As on a rehearsal: changing it is here too; a gig asks first (its admins are told). */}
+                  {canDropOut && (
+                    <PillButton variant="outline" size="sm" fullWidth={false} onClick={() => setAsk('drop')}>
+                      {t('Change')}
+                    </PillButton>
                   )}
                 </section>
               )}
@@ -3032,10 +4027,10 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                 </div>
               )}
 
-              {/* ─── TIME TILES ─── */}
-              {timeTiles && <div className="bw-ed-times-sheet">{timeTiles}</div>}
+              {/* ─── TIME TILES (a rehearsal's are the hero's one line, the day of a gig its card) ─── */}
+              {timeTiles && !dayView && !isRehearsal && <div className="bw-ed-times-sheet">{timeTiles}</div>}
               {/* No start time yet: one tap to the time (Dec 20 feedback 72). */}
-              {!isQuote && !isPast && !event.time && editTimes && (
+              {!isQuote && !isPast && !event.time && editTimes && !dayView && (
                 <PillButton
                   size="sm"
                   fullWidth={false}
@@ -3169,682 +4164,9 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                 </section>
               )}
 
-              {/* ─── PERSONAL GIG: conflict + privacy ─── */}
-              {isPersonalGig && bandConflict && (
-                <ScheduleConflictCard conflict={bandConflict} onNotify={onNotifyConflict} />
-              )}
-              {isPersonalGig && <PersonalPrivacyCard />}
-
-              {/* ─── SHOW READINESS (upcoming band gig) ─── */}
-              {/* Every open row takes you to its fix, as the bottom button does: "No venue yet"
-                  and "No start time yet" open their editor, an empty setlist the setlist (owner, Dec 15). */}
-              {inOverview && showReadiness && readinessLoaded && (
-                <ReadinessSection
-                  readiness={readiness}
-                  onOpen={primaryOpen}
-                  onNeeded={canEditOverview ? editApi.saveNeeded : undefined}
-                  residencyNight={!!event.seriesId}
-                />
-              )}
-              {/* Tablets (gig workspace tabs): offline readiness sits in the overview too. */}
-              {tab === 'overview' && offlineReady}
-              {/* The stage manager of this gig (L4): on the first tab too, by the way into Live. */}
-              {tab === 'overview' && stageManagerRow}
-
-              {/* ─── GEAR KIT (094; self-contained) ─── */}
-              {(tab ? tab === (riderHidden ? 'overview' : 'rider') : true) && !isPersonalGig && !isRehearsal && !isQuote && !!event.band_id && !!event.eventId && (
-                <GigKitSection eventId={event.eventId} bandId={event.band_id} canEdit={isAdmin && !isPast} />
-              )}
-
-              {/* ─── QUOTE (Figma 23:862) ─── */}
-              {isQuote && (
-                <>
-                  {quoteGuide && (
-                    <section
-                      aria-label={t('Quote status')}
-                      className="rounded-[16px] bg-card p-4 flex items-start gap-3"
-                    >
-                      <span className="w-9 h-9 rounded-full bg-foreground/[0.08] flex items-center justify-center shrink-0" aria-hidden>
-                        {quoteGuide.icon}
-                      </span>
-                      <span className="flex flex-col gap-1 min-w-0">
-                        <span className="bw-label-md">{quoteGuide.title}</span>
-                        <span className="bw-body-sm text-muted-foreground [overflow-wrap:anywhere]">{quoteGuide.body}</span>
-                      </span>
-                    </section>
-                  )}
-                  {/* Who can keep the date free (178): admins only. */}
-                  {isAdmin && !isPast && event.eventId && (
-                    <DateHoldAnswers eventId={event.eventId} />
-                  )}
-                  <QuoteSummaryCard
-                    quote={linkedQuote}
-                    loading={quoteLoading}
-                    error={quoteError}
-                    fallbackTotal={bandFeeNum}
-                  />
-                  <QuoteLineItems quote={linkedQuote} fallbackTotal={bandFeeNum} />
-                  <QuoteClientSection
-                    quote={linkedQuote}
-                    fallback={{ company: event.clientCompany, contact: event.clientName, guests: event.guests }}
-                    notes={event.notes}
-                  />
-                  {/* The planned lineup (admins; members don't see quotes, 178). */}
-                  {!isPersonalGig && (memberCount > 0 || (membersLoading && !dbMembers)) && (
-                    <section className="flex flex-col gap-6" aria-label={t('Lineup availability')} {...spot('lineup')} data-spot-around>
-                      <SectionTitle
-                        title={t('LINEUP')}
-                        actionLabel={memberCount > 0 ? t('DETAILS') : undefined}
-                        onAction={memberCount > 0 ? () => setActiveSheet('lineup') : undefined}
-                      />
-                      <div className="bg-card rounded-[16px] p-4 flex flex-col gap-4">
-                        {membersLoading && !dbMembers ? (
-                          <span className="bw-label-sm text-muted-foreground">{t('LOADING…')}</span>
-                        ) : (
-                          <button
-                            type="button"
-                            onClick={() => setActiveSheet('lineup')}
-                            {...oneFrame}
-                            className="flex flex-col gap-4 text-left cursor-pointer"
-                            aria-label={t('Open availability details')}
-                          >
-                            {resolvedMembers.slice(0, LINEUP_ON_PAGE).map((m, i) => (
-                              <MemberRow key={m.userId || i} member={m} availability spotted={!(canFindDeputy && m.status === 'declined')} />
-                            ))}
-                            {resolvedMembers.length > 6 && (
-                              <span className="bw-label-xs text-muted-foreground pl-14">
-                                {t('+ {count} MORE', { count: resolvedMembers.length - 6 })}
-                              </span>
-                            )}
-                          </button>
-                        )}
-                        <span className="bw-body-sm text-muted-foreground">
-                          {t("Not confirmed yet: everyone's answer is only about the date. They get the gig when you confirm it.")}
-                        </span>
-                      </div>
-                    </section>
-                  )}
-                </>
-              )}
-
-              {/* ─── FEE (band gig / draft) ─── */}
-              {inOverview && !isRehearsal && !isPersonalGig && !isQuote && (
-                <section
-                  ref={(el) => {
-                    jumpRefs.current.money = isAdmin ? el : null;
-                  }}
-                  {...(payoutToConfirm ? {} : spot('fee'))}
-                  className="dark bg-sheet text-sheet-foreground rounded-[16px] p-5 flex flex-col gap-4"
-                >
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="flex flex-col gap-1 min-w-0">
-                      <span className="bw-label-sm">{feeCardLabel}</span>
-                      <DotText text={feeExactValue} size={32} label={myFeeNotRead ? t("Couldn't load this") : feeShownValue} />
-                    </div>
-                    {isAdmin && depositDue && <Tag variant="accent">{t('DEPOSIT DUE')}</Tag>}
-                    {feeTbd && <Tag variant="subtle">{t('To be discussed')}</Tag>}
-                    {canEditOverview && lineupReady && (
-                      <IconButton label={t('Edit fee')} variant="sheet" size="sm" icon={<Pencil />} onClick={() => openEdit('fee')} />
-                    )}
-                  </div>
-                  {offQuote && agreed && (
-                    <span className="bw-body-sm text-warning -mt-2" data-testid="fee-card-off-quote">
-                      {t('Not the {total} the client accepted', { total: formatCurrencyExact(agreed.total) })}
-                      {feeNote ? ` · ${feeNote}` : ''}
-                    </span>
-                  )}
-                  {isAdmin && (activeMembers.length > 0 || depositAmount > 0 || expenseTotal > 0 || (myResolvedFee != null && myResolvedFee > 0)) && (
-                    <div className="flex flex-col gap-3">
-                      {activeMembers.length > 0 && !feesNotRead && (
-                        <KeyValueRow
-                          label={t('Musician payouts ({count})', { count: activeMembers.length })}
-                          value={formatCurrencyExact(payoutTotal)}
-                        />
-                      )}
-                      {expenseTotal > 0 && (
-                        <KeyValueRow
-                          label={t('Expenses ({count})', { count: spent.length })}
-                          value={`−${formatMoneyCents(expenseTotal)}`}
-                        />
-                      )}
-                      {(activeMembers.length > 0 || expenseTotal > 0) && bandFund !== 0 && !fundNotRead && (
-                        <KeyValueRow
-                          label={bandFund < 0 ? t('Band fund · loss') : t('Band fund')}
-                          value={bandFund < 0 ? `−${formatMoneyCents(-bandFund)}` : formatMoneyCents(bandFund)}
-                        />
-                      )}
-                      {depositAmount > 0 && (
-                        <KeyValueRow
-                          label={`${t('Deposit')}${depositPct != null ? ` ${depositPct}%` : ''}${event.depositPaid ? ` · ${t('paid')}` : ''}`}
-                          value={formatCurrencyExact(depositAmount)}
-                        />
-                      )}
-                    </div>
-                  )}
-                  <PillButton variant="primary" size="md" type="button" onClick={() => setActiveSheet('fee')}>
-                    {isAdmin ? t('FEE & PAYOUTS') : t('PAYOUT DETAILS')}
-                    <ArrowUpRight className="w-4 h-4" />
-                  </PillButton>
-                  {canAskBalance && (
-                    <PillButton variant="white" size="md" type="button" onClick={() => setIsBalanceOpen(true)}>
-                      {event.paymentStatus === 'paid' ? t('BALANCE · PAID') : t('FINAL BALANCE')}
-                      <ArrowUpRight className="w-4 h-4" />
-                    </PillButton>
-                  )}
-                </section>
-              )}
-
-              {/* ─── EARNINGS (personal gig) ─── */}
-              {/* Only once a fee was typed: "My fee $0" is a field nobody filled (111). */}
-              {isPersonalGig && !isRehearsal && (Number(event.price) > 0 || event.paymentStatus === 'paid') && (
-                <section className="flex flex-col gap-6">
-                  <SectionTitle title={t('EARNINGS')} />
-                  <div className="bg-card rounded-[16px] p-4 flex flex-col gap-3">
-                    <KeyValueRow label={t('My fee')} value={formatCurrencyExact(event.price)} muted />
-                    <PaidToggleRow
-                      key={event.eventId}
-                      eventId={event.eventId}
-                      initial={event.paymentStatus === 'tbd' ? 'pending' : event.paymentStatus}
-                      onSaved={onEventUpdated}
-                    />
-                  </div>
-                </section>
-              )}
-
-              {/* ─── LINEUP / ATTENDANCE ─── */}
-              {inOverview && !isPersonalGig && !isQuote && (
-                <section className="flex flex-col gap-6" {...spot('lineup')} data-spot-around>
-                  <SectionTitle
-                    title={`${isRehearsal ? t('ATTENDANCE') : t('LINEUP')}${
-                      memberCount > 0 ? ` · ${confirmedExact}/${memberCount}` : ''
-                    }`}
-                    actionLabel={lineupAction?.label}
-                    onAction={lineupAction?.run}
-                  />
-                  <div className="bg-card rounded-[16px] p-4 flex flex-col gap-4">
-                    {/* Reading it again failed: the lineup stays, and says it is not the latest. */}
-                    {lineupSavedAt && dbMembers && <SavedCopyLine savedAt={lineupSavedAt} />}
-                    {(membersError || membersStale) && !lineupSavedAt && dbMembers && (
-                      <span role="status" className="bw-body-sm text-destructive">
-                        {membersError || t("Couldn't load the lineup. Trying again in a moment.")}
-                      </span>
-                    )}
-                    {membersLoading && !dbMembers ? (
-                      <span className="bw-label-sm text-muted-foreground">{t('LOADING LINEUP…')}</span>
-                    ) : membersError && !dbMembers ? (
-                      <span role="alert" className="bw-body-sm text-destructive">
-                        {/* Already plain words (never the raw error); it loads again by itself. */}
-                        {membersError}
-                      </span>
-                    ) : resolvedMembers.length > 0 ? (
-                      <button
-                        type="button"
-                        onClick={() => setActiveSheet('lineup')}
-                        {...oneFrame}
-                        className="flex flex-col gap-4 text-left cursor-pointer"
-                      >
-                        {/* Named by what it does and by the names it shows (voice control). */}
-                        <span className="sr-only">{t('Open lineup details')}</span>
-                        {resolvedMembers.slice(0, LINEUP_ON_PAGE).map((m, i) => (
-                          // Who said no is shown in the sheet, next to Find a sub.
-                          <MemberRow key={m.userId || i} member={m} spotted={!(canFindDeputy && m.status === 'declined')} />
-                        ))}
-                        {resolvedMembers.length > 6 && (
-                          <span className="bw-label-xs text-muted-foreground pl-14">
-                            {t('+ {count} MORE', { count: resolvedMembers.length - 6 })}
-                          </span>
-                        )}
-                      </button>
-                    ) : (
-                      <span className="flex items-center justify-between gap-3">
-                        <span className="bw-body-sm text-muted-foreground">
-                          {isRehearsal ? t('No one invited yet') : t('No musicians added yet')}
-                        </span>
-                        <span className="bw-label-xs inline-flex items-center gap-1.5 text-warning">
-                          <span className="w-2 h-2 rounded-full bg-warning" />
-                          {t('UNASSIGNED')}
-                        </span>
-                      </span>
-                    )}
-                    {isAdmin && !isPast && !isRehearsal && (canEditOverview ? lineupReady : !!onEdit) && (
-                      <PillButton variant="outline" size="md" type="button" onClick={canEditOverview ? () => openEdit('lineup') : onEdit}>
-                        <Plus className="w-4 h-4" />
-                        {t('ADD MUSICIAN')}
-                      </PillButton>
-                    )}
-                  </div>
-                </section>
-              )}
-
-              {/* ─── RIDER & STAGE (band gig; its own tab on tablets) ─── */}
-              {riderFolded && isAdmin && inOverview && (
-                <div className="bg-card rounded-[16px] px-4 min-h-14 flex items-center gap-3" data-testid="rider-folded">
-                  <span className="flex-1 min-w-0 bw-body-md text-muted-foreground [overflow-wrap:anywhere]">{t('Rider & stage · not needed')}</span>
-                  <button
-                    type="button"
-                    className={READINESS_ROW_ACTION}
-                    aria-label={`${t('Add')}: ${t('Rider & stage')}`}
-                    onClick={() => {
-                      void editApi.saveNeeded('rider', true);
-                      setRiderOpen(true);
-                    }}
-                  >
-                    {t('Add')}
-                  </button>
-                </div>
-              )}
-              {!tab && showRiderStage && !riderHidden && (
-                <section
-                  ref={(el) => {
-                    jumpRefs.current.rider = el;
-                  }}
-                  className="flex flex-col gap-6"
-                >
-                  <SectionTitle title={t('RIDER & STAGE')} actionLabel={t('OPEN')} onAction={() => setRiderOpen(true)} />
-                  <SavedCopyLine savedAt={riderStage.savedAt} />
-                  <RiderStageCard
-                    rider={riderStage.rider}
-                    changed={!!riderStage.changedAfterAgreed}
-                    unread={!!riderStage.settled && !riderStage.riderRead}
-                    stage={riderStage.stage}
-                    thumb={rail}
-                    onOpen={() => {
-                      haptic.tap();
-                      setRiderOpen(true);
-                    }}
-                  />
-                </section>
-              )}
-
-              {/* ─── STUDIO COST (rehearsal) ─── */}
-              {showStudioCost && (
-                <section className="flex flex-col gap-6">
-                  <SectionTitle
-                    title={t('STUDIO COST')}
-                    actionLabel={canEditOverview ? t('EDIT') : undefined}
-                    onAction={canEditOverview ? () => openEdit('cost') : undefined}
-                  />
-                  <div className="bg-card rounded-[16px] p-4 flex flex-col gap-3">
-                    <KeyValueRow
-                      label={[roomLabel || t('Room'), rehearsalHours != null ? `${formatHours(rehearsalHours)} h` : '']
-                        .filter(Boolean)
-                        .join(' · ')}
-                      value={bandFeeNum > 0 ? formatCurrencyExact(bandFeeNum) : t('Free')}
-                      muted
-                    />
-                    {goingCount > 0 && bandFeeNum > 0 && (
-                      <KeyValueRow
-                        label={t('Split between {count} going', { count: goingCount })}
-                        value={t('{amount} EACH', { amount: formatMoneyCents(bandFeeNum / goingCount) })}
-                        muted
-                      />
-                    )}
-                  </div>
-                </section>
-              )}
-
-              {/* ─── SETLIST (gig / draft; its own tab on tablets) ─── */}
-              {!tab && !isPersonalGig && !isQuote && !isRehearsal && (
-                <section
-                  ref={(el) => {
-                    jumpRefs.current.setlist = el;
-                  }}
-                  {...spot('setlist')}
-                  data-spot-around
-                  className="flex flex-col gap-6"
-                >
-                  {/* Owner + partner 12-11: a read-only preview. The count by the
-                      title, EDIT like the other sections; "+ N more songs" opens
-                      the whole setlist. Editing is in the setlist sheet. */}
-                  <SectionTitle
-                    title={t('SETLIST')}
-                    meta={setlistLoading || setlistUnloaded ? undefined : shownSongs === 1 ? t('{count} song', { count: 1 }) : t('{count} songs', { count: shownSongs })}
-                    actionLabel={canEditSetlist || (isAdmin && onEdit && !setlistUnloaded) ? t('EDIT') : undefined}
-                    onAction={canEditSetlist ? () => openSetlistSheet('edit') : isAdmin && onEdit && !setlistUnloaded ? onEdit : undefined}
-                  />
-                  {setlistUnloaded ? (
-                    setlistLoadErrorCard
-                  ) : setlistLoading || previewSongs.length === 0 ? (
-                    <button
-                      type="button"
-                      onClick={() => openSetlistSheet('edit')}
-                      className="bg-card rounded-[16px] p-4 flex flex-col gap-3 text-left cursor-pointer active:scale-[0.99] transition-transform"
-                    >
-                      {setlistLoading ? (
-                        <span className="bw-label-sm text-muted-foreground">{t('LOADING SETLIST…')}</span>
-                      ) : (
-                        <span className="flex items-center justify-between gap-3 w-full">
-                          <span className="bw-label-sm text-warning inline-flex items-center gap-1.5">
-                            <AlertCircle className="w-3.5 h-3.5" />
-                            {t('NO SETLIST ASSIGNED')}
-                          </span>
-                          <ArrowUpRight className="w-4 h-4 text-muted-foreground" />
-                        </span>
-                      )}
-                    </button>
-                  ) : (
-                    <SetlistPreviewCard
-                      songs={previewSongs}
-                      onMore={() => openSetlistSheet('view')}
-                      totalLabel={totalSongSeconds > 0 ? t('{duration} TOTAL', { duration: formatTotalDuration(totalSongSeconds) }) : undefined}
-                      header={
-                        showSetFlow ? (
-                          <span className="flex flex-col gap-2 w-full pb-3 border-b border-border">
-                            <SetFlow seconds={songSeconds} max={maxSongSeconds} />
-                            <span className="flex items-center justify-between bw-label-xs text-muted-foreground">
-                              <span>{t('SET FLOW · ENERGY')}</span>
-                              <span>{t('OPENER → ENCORE')}</span>
-                            </span>
-                          </span>
-                        ) : undefined
-                      }
-                    />
-                  )}
-                  {liveReadiness}
-                  <RsvpWaitingLine status={rsvpWaiting} />
-                  {offlineReady}
-                  {residencyRow}{stageManagerRow}
-                  {offlineAudio}
-                </section>
-              )}
-
-              {/* ─── FOCUS SONGS (rehearsal) ─── */}
-              {isRehearsal && !isPersonalGig && (
-                <section className="flex flex-col gap-6" {...spot('setlist')} data-spot-around>
-                  <SectionTitle
-                    title={t('FOCUS SONGS')}
-                    actionLabel={setlistLoading ? '...' : canEditSetlist ? t('EDIT') : t('SETLIST')}
-                    onAction={() => setActiveSheet('setlist')}
-                  />
-                  {setlistLoading ? (
-                    <span className="bw-label-sm text-muted-foreground">{t('LOADING…')}</span>
-                  ) : numSongs > 0 ? (
-                    <div className="flex flex-wrap gap-2">
-                      {setlistSongs.slice(0, 8).map((song, i) => (
-                        <Selector key={i} selected={false} onClick={() => setActiveSheet('setlist')} className="max-w-full truncate">
-                          {song.title}
-                        </Selector>
-                      ))}
-                      {numSongs > 8 && (
-                        <button
-                          type="button"
-                          onClick={() => setActiveSheet('setlist')}
-                          className="h-7 px-3 rounded-full bw-label-sm inline-flex items-center text-muted-foreground cursor-pointer"
-                        >
-                          {t('+ {count} MORE', { count: numSongs - 8 })}
-                        </button>
-                      )}
-                    </div>
-                  ) : setlistUnloaded ? (
-                    setlistLoadErrorCard
-                  ) : pollSongsLeft ? (
-                    // 119: the poll's songs the lock-in could not save, with Try again.
-                    <PollSongsNotSaved eventId={event.eventId} onSaved={() => onEventUpdated?.()} />
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => setActiveSheet('setlist')}
-                      className="bg-card rounded-[16px] p-4 text-left bw-body-sm text-muted-foreground cursor-pointer"
-                    >
-                      {t('No songs picked for this rehearsal yet.')}
-                    </button>
-                  )}
-                  {liveReadiness}
-                  <RsvpWaitingLine status={rsvpWaiting} />
-                  {offlineReady}
-                  {residencyRow}{stageManagerRow}
-                  {offlineAudio}
-                </section>
-              )}
-
-              {/* ─── REHEARSAL SESSION (A1b): the saved timer and songs played ─── */}
-              {isRehearsal && !isPersonalGig && rehearsalSession.state && (
-                <section className="flex flex-col gap-6">
-                  <SectionTitle title={t('REHEARSAL SESSION')} />
-                  <RehearsalSessionCard state={rehearsalSession.state} status={rehearsalSession.status} total={numSongs} />
-                </section>
-              )}
-
-              {/* ─── FROM LAST TIME (A3): open notes from earlier rehearsals on these songs ─── */}
-              {earlierNotes && lastTime.length > 0 && (
-                <section className="flex flex-col gap-6">
-                  <SectionTitle title={t('FROM LAST TIME')} />
-                  <FromLastTimeSection groups={lastTime} earlier={earlierNotes} />
-                </section>
-              )}
-
-              {/* ─── REHEARSAL NOTES (A2): what to work on, by song ─── */}
-              {rehearsalNotes.enabled && (
-                <section className="flex flex-col gap-6" {...spot('sessionNotes')} data-spot-around>
-                  <SectionTitle title={t('REHEARSAL NOTES')} />
-                  <RehearsalNotesSection controls={rehearsalNotes} songs={noteSongs} members={noteMembers} sheets={pageNoteSheets} />
-                  {!isStageOpen && (
-                    <NoteSheetsHost sheets={pageNoteSheets} controls={rehearsalNotes} songs={noteSongs} members={noteMembers} />
-                  )}
-                </section>
-              )}
-
-              {/* ─── NOTE (rehearsal): set in the iPad composer, Figma "Focus & note" ─── */}
-              {isRehearsal && !isPersonalGig && (!!event.notes?.trim() || canEditOverview) && (
-                <section className="flex flex-col gap-6" aria-label={t('Notes for the band')} {...spot('notes')} data-spot-around>
-                  <SectionTitle
-                    title={t('NOTES FOR THE BAND')}
-                    actionLabel={canEditOverview ? t('EDIT') : undefined}
-                    onAction={canEditOverview ? () => openEdit('notes') : undefined}
-                  />
-                  <p
-                    {...spot('details', null, 'notes')}
-                    className={cn(
-                      'bg-card rounded-[16px] p-4 bw-body-md whitespace-pre-wrap select-text [overflow-wrap:anywhere]',
-                      !event.notes?.trim() && 'text-muted-foreground',
-                    )}
-                  >
-                    {event.notes?.trim() || t('No notes added yet.')}
-                  </p>
-                </section>
-              )}
-
-              {/* ─── THE GIG'S SUBS NOT ASKED YET (291) ─── */}
-              {inOverview && isRehearsal && isAdmin && !isPast && !!event.band_id && !!event.eventId && (
-                <RehearsalSubsSection eventId={event.eventId} bandId={event.band_id} date={event.date} time={event.time} />
-              )}
-
-              {/* ─── REHEARSALS FOR THIS GIG (190) ─── */}
-              {inOverview && showGigRehearsals && (
-                <section className="flex flex-col gap-6" aria-label={t('Rehearsals for this gig')}>
-                  <SectionTitle title={t('Rehearsals for this gig')} />
-                  <SavedCopyLine savedAt={gigRehearsalsSavedAt} />
-                  {gigRehearsalsError ? (
-                    <div role="alert" className="flex items-center justify-between gap-3">
-                      <p className="bw-body-sm text-destructive">{t("Couldn't load the rehearsals.")}</p>
-                      <PillButton size="sm" variant="outline" fullWidth={false} onClick={() => reloadGigRehearsals()}>
-                        {t('Try again')}
-                      </PillButton>
-                    </div>
-                  ) : gigRehearsals.length === 0 ? (
-                    gigRehearsalsLoading ? null : (
-                      <p className="bg-card rounded-[16px] p-4 bw-body-sm text-muted-foreground">{t('No rehearsal for this gig yet.')}</p>
-                    )
-                  ) : (
-                    <ul className="flex flex-col gap-2">
-                      {gigRehearsals.map((r) => (
-                        <li key={r.id} className="bg-card rounded-[16px] p-4 flex flex-col gap-1">
-                          <span className="bw-body-md">
-                            {[formatRehearsalDay(r.date), r.time ? formatEventTime(r.time) : ''].filter(Boolean).join(' · ')}
-                          </span>
-                          {r.subs.length > 0 && (
-                            <span className="bw-label-sm text-muted-foreground">
-                              {t('{names} invited', { names: r.subs.map((n) => n.split(' ')[0]).join(', ') })}
-                            </span>
-                          )}
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                  {onAddRehearsal && (
-                    <PillButton variant="outline" size="md" type="button" onClick={onAddRehearsal}>
-                      {t('Add a rehearsal')}
-                    </PillButton>
-                  )}
-                </section>
-              )}
-
-              {/* ─── TO-DOS (band events): written, given and ticked right here ─── */}
-              {inOverview && !isPersonalGig && !!event.eventId && !!event.band_id && (eventTasks.length > 0 || canEditOverview || !!eventTasksError) && (
-                <section {...spot('todo')} data-spot-around className="flex flex-col gap-6">
-                  <div className="flex flex-col gap-1">
-                    <SectionTitle title={t('TO-DOS')} />
-                    {eventTasks.length > 0 && todos.loaded && (
-                      <span className="bw-label-sm text-muted-foreground">
-                        {t('{done} of {total} done', { done: tasksDone, total: eventTasks.length })}
-                      </span>
-                    )}
-                  </div>
-                  <SavedCopyLine savedAt={todos.savedAt} />
-                  {eventTasksError && (
-                    <div role="alert" className="flex items-center justify-between gap-3">
-                      <p className="bw-body-sm text-destructive">{eventTasksError}</p>
-                      <PillButton size="sm" variant="outline" fullWidth={false} onClick={() => void reloadTasks()}>
-                        {t('Try again')}
-                      </PillButton>
-                    </div>
-                  )}
-                  <GigTodos
-                    key={event.eventId}
-                    todos={todos}
-                    people={taskPeople}
-                    event={{ eventId: event.eventId, bandId: event.band_id, date: event.date, title: event.title }}
-                    meId={currentUserId}
-                    canEdit={canEditOverview}
-                    askAdd={askTodo}
-                    repeats={isRehearsal && !!event.is_recurring}
-                    activeColor={isRehearsal ? 'var(--accent-rehearsal)' : 'var(--fg)'}
-                  />
-                </section>
-              )}
-
-              {/* ─── CLIENT & NOTES (gig / draft / personal) ─── */}
-              {inOverview && showNotesSection && (
-                <section className="flex flex-col gap-6" {...spot('notes')} data-spot-around>
-                  <SectionTitle
-                    title={notesTitle}
-                    actionLabel={canEditOverview ? t('EDIT') : t('DETAILS')}
-                    onAction={canEditOverview ? () => openEdit('notes') : () => setActiveSheet('notes')}
-                  />
-                  <button
-                    {...spot('details', null, 'notes')}
-                    type="button"
-                    onClick={() => setActiveSheet('notes')}
-                    className="bg-card rounded-[16px] p-4 flex flex-col gap-3 text-left cursor-pointer active:scale-[0.99] transition-transform"
-                  >
-                    {notesRows.map((row) => (
-                      <KeyValueRow key={row.label} label={row.label} value={row.value} muted />
-                    ))}
-                    <span
-                      className={cn(
-                        'block bw-body-md whitespace-pre-wrap line-clamp-4 w-full',
-                        !event.notes && 'text-muted-foreground'
-                      )}
-                    >
-                      {event.notes ||
-                        (isPersonalGig
-                          ? t('No personal notes added for this gig.')
-                          : t('No notes added yet.'))}
-                    </span>
-                  </button>
-                </section>
-              )}
-
-              {/* ─── UPCOMING DATES (repeating rehearsal, owner request Dec 15) ─── */}
-              {upcomingSeriesDates.length > 0 && onOpenSeriesDate && (
-                <SeriesUpcomingDates
-                  className={spanUnder}
-                  dates={upcomingSeriesDates}
-                  currentDate={occurrenceDate(event.date) ?? undefined}
-                  timeLabel={clockRange(event.time, event.endTime)}
-                  canManage={canEditOverview}
-                  onOpenDate={onOpenSeriesDate}
-                  onMoveDate={(day) => {
-                    if (day === occurrenceDate(event.date)) return void openEdit('event');
-                    setMoveDatePending(day);
-                    onOpenSeriesDate(day);
-                  }}
-                  onCancelDate={onCancelSeriesDate}
-                  onEditSeries={() => openEdit('event')}
-                />
-              )}
-
-              {/* ─── DELETED DATES (admins, repeating rehearsal): Restore (r5 minor 5) ─── */}
-              {deletedDates.length > 0 && (
-                <section data-testid="ed-deleted-dates" className={cn('flex flex-col gap-3', spanUnder)} aria-labelledby="ed-deleted-dates-title">
-                  <h2 id="ed-deleted-dates-title" className="bw-label-sm">{t('Deleted dates')}</h2>
-                  <ul className="flex flex-col divide-y divide-border rounded-[16px] border border-border">
-                    {deletedDates.map((day) => (
-                      <li key={day} className="flex items-center justify-between gap-3 px-4 py-3 min-h-12">
-                        <span className="bw-body-sm">{longDate(day)}</span>
-                        <button
-                          type="button"
-                          className={LINK_CLASS}
-                          disabled={!!restoringDate}
-                          aria-label={t('Restore {date}', { date: longDate(day) })}
-                          onClick={() => restoreDate(day)}
-                        >
-                          <RotateCcw className="w-3.5 h-3.5" />
-                          {restoringDate === day ? '…' : t('RESTORE')}
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                </section>
-              )}
-
-              {/* ─── ACTIONS (edit, calendar, revert, delete, drop out: in Options) ─── */}
-              {isPast ? (
-                <section className={cn('flex flex-col items-center gap-4', spanUnder)}>
-                  <div
-                    className={cn(
-                      'grid gap-3 w-full',
-                      inChat ? 'grid-cols-2' : 'grid-cols-1'
-                    )}
-                  >
-                    <PillButton variant="outline" size="lg" onClick={() => setActiveSheet('setlist')}>
-                      <Music className="w-4 h-4" />
-                      {t('VIEW SETLIST')}
-                    </PillButton>
-                    {inChat && (
-                      <PillButton variant="dark" size="lg" onClick={onChat}>
-                        <MessageSquare className="w-4 h-4" />
-                        {chatLabel}
-                      </PillButton>
-                    )}
-                  </div>
-                </section>
-              ) : isPersonalGig || (showRsvpCard && !(isAdmin && isQuote)) ? null : isAdmin && isQuote ? (
-                <section className={cn('grid grid-cols-2 gap-3 w-full', spanUnder)}>
-                  <PillButton
-                    variant="outline"
-                    size="lg"
-                    onClick={() => {
-                      if (onShareQuote) onShareQuote(event);
-                      else setIsShareQuoteOpen(true);
-                    }}
-                  >
-                    <Share2 className="w-4 h-4" />
-                    {t('SHARE QUOTE')}
-                  </PillButton>
-                  <PillButton variant="primary" size="lg" onClick={handleConfirmQuote} disabled={isConfirming}>
-                    <Check className="w-4 h-4" />
-                    {isConfirming ? '...' : t('CONFIRM AS GIG')}
-                  </PillButton>
-                </section>
-              ) : outsideLineup || (memberRehearsal && !(userResponse === 'accepted' || userResponse === 'maybe')) ? null : (
-                <section className={cn('flex flex-col items-center', spanUnder)}>
-                  <PillButton variant="dark" size="lg" onClick={onChat}>
-                    <MessageSquare className="w-4 h-4" />
-                    {chatLabel}
-                  </PillButton>
-                </section>
-              )}
+              {sectionOrder.map((key) => (
+                <React.Fragment key={key}>{sections[key]}</React.Fragment>
+              ))}
             </div>
             {/* The page's end clears the mini player; the bars below stay under it (gate 3, N4). */}
             {/* ─── ANSWER BAR (an answer still to give: fixed at the bottom) ─── */}
@@ -3875,12 +4197,13 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                     <div className="flex flex-col gap-2.5">
                       <h2 className="bw-label-md">{isQuote ? t('Are you free?') : t('Are you in?')}</h2>
                       <div className="grid grid-cols-2 gap-2">
+                        {/* The same two answers as on Home and in the inbox (2.0). */}
                         <PillButton variant="primary" size="md" onClick={handleAccept} disabled={isSubmitting}>
                           <Check className="w-4 h-4" />
-                          {isSubmitting ? '...' : isQuote ? t("I'M FREE") : t('ACCEPT')}
+                          {isSubmitting ? '...' : isQuote ? t("I'm free") : t("I'm in")}
                         </PillButton>
                         <PillButton variant="white" size="md" onClick={handleDecline} disabled={isSubmitting}>
-                          {isQuote ? t('NOT FREE') : t('DECLINE')}
+                          {t("I can't")}
                         </PillButton>
                       </div>
                     </div>
@@ -3919,7 +4242,9 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                         setActiveSheet('fee');
                       } else {
                         haptic.tap();
-                        primaryOpen[primary.open]?.();
+                        if (detailTiles) {
+                          setOpenListAsked((n) => n + 1);
+                        } else primaryOpen[primary.open]?.();
                       }
                     }}
                     // Named by its first line ("Open Live", as the header icon was): the
@@ -4079,7 +4404,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
             {activeSheet === 'setlist' && !setlistEditorShown && (
               <>
                 {previewSongs.length > 0 ? (
-                  <SetlistReadOnly songs={previewSongs} />
+                  <SetlistReadOnly songs={previewSongs} onOpenSong={onOpenSong ? (id) => guardUnsaved(() => onOpenSong({ id, page: true })) : undefined} />
                 ) : setlistLoading ? (
                   <p className="py-8 text-center bw-body-sm text-muted-foreground">{t('Loading…')}</p>
                 ) : setlistError ? (
@@ -4581,7 +4906,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
               isRehearsalLive
                 ? []
                 : [
-                    { label: t('Load in'), time: event.loadInTime, display: t('TBD') },
+                    { label: t('Load-in'), time: event.loadInTime, display: t('TBD') },
                     { label: t('Soundcheck'), time: event.soundcheckTime, display: t('TBD') },
                     { label: t('Show'), time: gigTimes.start, display: t('TBD') },
                     { label: t('End'), time: event.endTime, display: t('TBD') },

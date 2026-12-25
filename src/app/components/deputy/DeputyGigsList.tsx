@@ -2,6 +2,8 @@ import React from 'react';
 import { spot } from '@/lib/spotlight';
 import { ArrowRight, CalendarPlus, MapPin, Loader2 } from '@/app/components/icons';
 import { PillButton } from '@/app/components/bw/Form';
+import { GigDayCard } from '@/app/components/event/GigDayCard';
+import { dayMoment, daySteps } from '@/lib/gigDaySteps';
 import { cn } from '@/app/components/ui/utils';
 import { dateName, getLocale, intlLocale, useT } from '@/lib/i18n';
 import { parseLocalDate } from '@/lib/dates';
@@ -108,7 +110,7 @@ export const DeputyGigCard: React.FC<{
 
   const status: { label: string; tone: Tone } = rehearsal
     ? gig.event_cancelled
-      ? { label: t('Rehearsal cancelled'), tone: 'off' }
+      ? { label: t('Rehearsal canceled'), tone: 'off' }
       : gig.status === 'cancelled'
         ? { label: t('Request withdrawn'), tone: 'off' }
         : gig.closed
@@ -119,7 +121,7 @@ export const DeputyGigCard: React.FC<{
               ? { label: t("You said you can't"), tone: 'no' }
               : { label: t('Waiting for your answer'), tone: 'wait' }
     : gig.event_cancelled
-    ? { label: t('Gig cancelled'), tone: 'off' }
+    ? { label: t('Gig canceled'), tone: 'off' }
     : gig.status === 'cancelled' && gig.covered
       ? { label: t('Already covered'), tone: 'off' }
       : gig.status === 'cancelled'
@@ -164,6 +166,11 @@ export const DeputyGigCard: React.FC<{
     return k === 'date' ? deputyGigDate(was) : ['venue', 'city', 'address'].includes(k) ? was : clockLabel(was);
   };
 
+  // The booked sub on the day (2.0), as the band's own gig page: the next step big, then the way there.
+  // Past midnight it is still that night until its end.
+  const dayTimes = dayTimesOf(gig);
+  const onDay = playsToday(gig);
+
   const rows: [string, string, DeputyChangeKey | null][] = [];
   if (gig.event_date) rows.push([t('Date'), deputyGigDate(gig.event_date), 'date']);
   if (gig.repeats) {
@@ -173,16 +180,19 @@ export const DeputyGigCard: React.FC<{
       : n > 1 ? t('Every {n} weeks', { n }) : t('Every week');
     rows.push([t('Repeats'), gig.repeats.until ? t('{repeats} until {day}', { repeats: often, day: deputyGigDate(gig.repeats.until) }) : often, null]);
   }
-  if (gig.load_in_time) rows.push([t('Load-in'), clockLabel(gig.load_in_time), 'load_in']);
-  if (gig.soundcheck_time) rows.push([t('Soundcheck'), clockLabel(gig.soundcheck_time), 'soundcheck']);
-  if (gig.start_time) rows.push([rehearsal ? t('Time') : t('Show'), clockRange(gig.start_time, gig.end_time), 'start']);
-  if (gig.venue_name) rows.push([t('Venue'), gig.venue_name, 'venue']);
-  if (gig.venue_city) rows.push([t('City'), gig.venue_city, 'city']);
-  if (address) rows.push([t('Address'), address, 'address']);
+  if (!onDay) {
+    if (gig.load_in_time) rows.push([t('Load-in'), clockLabel(gig.load_in_time), 'load_in']);
+    if (gig.soundcheck_time) rows.push([t('Soundcheck'), clockLabel(gig.soundcheck_time), 'soundcheck']);
+    if (gig.start_time) rows.push([rehearsal ? t('Time') : t('Show'), clockRange(gig.start_time, gig.end_time), 'start']);
+    if (gig.venue_name) rows.push([t('Venue'), gig.venue_name, 'venue']);
+    if (gig.venue_city) rows.push([t('City'), gig.venue_city, 'city']);
+    if (address) rows.push([t('Address'), address, 'address']);
+  }
   if (gig.role) rows.push([t('Role'), gig.role, null]);
   if (gig.fee != null && !rehearsal) rows.push([t('Fee offered'), money(gig.fee, gig.currency), null]);
 
   const place = [gig.venue_name, address, gig.venue_city].filter(Boolean).join(', ');
+  const openMaps = () => void openExternal(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(place)}`);
   const confirmed = gig.status === 'available' && !gig.closed;
   const calendarGig = gig.event_date
     ? {
@@ -251,6 +261,17 @@ export const DeputyGigCard: React.FC<{
             </PillButton>
           </div>
         </section>
+      )}
+
+      {onDay && (
+        <GigDayCard
+          bare
+          date={gig.event_date ?? undefined}
+          times={dayTimes}
+          formatTime={(v) => clockLabel(v)}
+          venue={place ? { name: gig.venue_name || address || gig.venue_city || '', address: [gig.venue_name ? address : null, gig.venue_name || address ? gig.venue_city : null].filter(Boolean).join(', ') || undefined } : null}
+          onDirections={openMaps}
+        />
       )}
 
       <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 bw-body-sm">
@@ -350,13 +371,13 @@ export const DeputyGigCard: React.FC<{
 
       {confirmed && (
         <div className="flex flex-wrap gap-2">
-          {place && (
+          {place && !onDay && (
             <PillButton
               size="sm"
               variant="outline"
               fullWidth={false}
               icon={<MapPin className="w-4 h-4" />}
-              onClick={() => void openExternal(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(place)}`)}
+              onClick={openMaps}
             >
               {t('Open in Maps')}
             </PillButton>
@@ -388,9 +409,18 @@ export const DeputyGigCard: React.FC<{
   );
 };
 
-/** Upcoming first (open requests on top), then the closed ones. */
+const dayTimesOf = (gig: DeputyGig) => ({ loadIn: gig.load_in_time, soundcheck: gig.soundcheck_time, show: gig.start_time, end: gig.end_time });
+/** A gig I'm booked on, on its day (past midnight it is still that night until its end). */
+function playsToday(gig: DeputyGig): boolean {
+  if (gig.event_type === 'rehearsal' || gig.status !== 'available' || gig.closed) return false;
+  const today = parseLocalDate(gig.event_date ?? '').toDateString() === new Date().toDateString();
+  return today || dayMoment(daySteps(gig.event_date ?? undefined, dayTimesOf(gig)))?.kind === 'on';
+}
+
+/** Upcoming first (tonight's gig on top, then open requests), then the closed ones. */
 export function sortDeputyGigs(gigs: DeputyGig[]): { open: DeputyGig[]; closed: DeputyGig[] } {
-  const open = gigs.filter((g) => !g.closed);
+  const upcoming = gigs.filter((g) => !g.closed);
+  const open = [...upcoming.filter(playsToday), ...upcoming.filter((g) => !playsToday(g))];
   const closed = gigs.filter((g) => g.closed).reverse();
   return { open, closed };
 }

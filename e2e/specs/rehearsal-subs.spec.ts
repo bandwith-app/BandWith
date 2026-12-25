@@ -1,6 +1,7 @@
 import { test, expect, type App } from '../fixtures';
 import { openEvent, openCreate, eventDetail, eventOption, escapeRe, SEED } from '../support/flows';
-import { actionItem, openPollDetails, toPollCards } from '../models/poll.steps.ts';
+import { songsEdit } from '../support/event';
+import { openPoll } from '../models/poll.steps.ts';
 import { openHubPage } from '../support/hub';
 import { isLaptop } from '../support/live';
 
@@ -28,7 +29,8 @@ async function shot(app: App, name: string) {
 test('120: the weekly rehearsal shows its songs, notes and tasks @smoke', async ({ app }) => {
   await openEvent(app, SEED.rehearsalTomorrow);
   const page = eventDetail(app);
-  await expect(page.getByText(new RegExp(escapeRe(app.t('FOCUS SONGS')))).first()).toBeVisible();
+  // 2.0: the songs are the page's own title, by its day.
+  await expect(page.getByText(app.t('SONGS FOR TOMORROW')).first()).toBeAttached();
   await expect(page.getByText(app.t('No songs yet'), { exact: true })).toHaveCount(0);
   await expect(page.getByText('Superstition').first()).toBeVisible();
   await app.check('rehearsal with songs');
@@ -112,7 +114,7 @@ test('234: a rehearsal is edited on its own page @smoke', async ({ app }) => {
   await openEvent(app, SEED.rehearsalTomorrow);
   const page = eventDetail(app);
   await page.getByText('Superstition').first().scrollIntoViewIfNeeded();
-  const edits = page.getByRole('button', { name: new RegExp(`^${escapeRe(app.t('EDIT'))}: ${escapeRe(app.t('FOCUS SONGS'))}`) });
+  const edits = songsEdit(app);
   if (await edits.count()) {
     await edits.first().click();
     await app.settle();
@@ -138,14 +140,7 @@ test('285: the poll form asks the gig’s subs too, and the band sees their answ
 });
 
 test('285: the band sees what the gig’s subs answered @smoke', async ({ app }) => {
-  if (isLaptop()) {
-    // Duo Laptop: the Band desk's row opens "Find a date", with the subs' answers.
-    await actionItem(app, SEED.poll).click();
-    await app.settle();
-  } else {
-    await toPollCards(app);
-    await openPollDetails(app, SEED.poll);
-  }
+  await openPoll(app, SEED.poll);
   const subs = app.page.getByRole('region', { name: app.t('Subs') }).filter({ visible: true }).first();
   await subs.scrollIntoViewIfNeeded();
   await expect(subs).toContainText('Ivo M.');
