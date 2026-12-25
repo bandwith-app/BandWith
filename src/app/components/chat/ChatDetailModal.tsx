@@ -1641,7 +1641,7 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
   const chatTypeLabel = chatType === 'direct' ? t('DM') : chatType === 'band' ? t('BAND') : t('EVENT');
   // Group chats: "N members · N online". Online comes from realtime presence and is
   // only shown once presence has synced (our own id is tracked) and participants are loaded.
-  const memberCount = chatParticipants.length > 0 ? chatParticipants.length + 1 : chat.members;
+  const memberCount = chatParticipants.length > 0 ? chatParticipants.length + 1 : (chat.members ?? 0) > 1 ? chat.members : 0; // a list saved before the others came in: "1 member" is never true of a band
   const onlineCount =
     user?.id && onlineUserIds.has(user.id) && chatParticipants.length > 0
       ? 1 + chatParticipants.filter(p => onlineUserIds.has(p.id)).length

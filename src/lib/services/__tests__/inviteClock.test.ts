@@ -63,8 +63,8 @@ describe('309: one time format in invites', () => {
     expect(englishClockInText('Rehearsal locked in for Tue, Nov 24 at 19:30 (Blackbox).')).toBe('Rehearsal locked in for Tue, Nov 24 at 7:30 PM (Blackbox).');
     expect(englishClockInText('Nothing to change at all.')).toBe('Nothing to change at all.');
     // The server's own line, before 323.
-    expect(englishClockInText('Mon 30 Nov · 22:00–01:00 · Blue Lantern')).toBe('Mon 30 Nov · 10 PM–1 AM · Blue Lantern');
-    expect(englishClockInText('Pier Social · Sun 13 Dec · 21:30 has been cancelled.')).toBe('Pier Social · Sun 13 Dec · 9:30 PM has been cancelled.');
+    expect(englishClockInText('Mon 30 Nov · 22:00–01:00 · Blue Lantern')).toBe('Mon, Nov 30 · 10 PM–1 AM · Blue Lantern');
+    expect(englishClockInText('Pier Social · Sun 13 Dec · 21:30 has been cancelled.')).toBe('Pier Social · Sun, Dec 13 · 9:30 PM has been cancelled.');
     expect(englishClockInText('Superstition · 4:26')).toBe('Superstition · 4:26');
   });
 });

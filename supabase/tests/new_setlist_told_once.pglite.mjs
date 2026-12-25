@@ -15,31 +15,38 @@ const ok = (cond, msg) => { if (!cond) { fails++; console.log('FAIL', msg); } el
 const fnFrom = (file, name) => {
   const s = readFileSync(`${REPO}/supabase/migrations/${file}`, 'utf8');
   const at = s.indexOf(`CREATE OR REPLACE FUNCTION public.${name}(`);
-  const open = s.indexOf('$$', at);
-  return s.slice(at, s.indexOf('$$;', open + 2) + 3);
+  const q = s.slice(at).match(/AS (\$\w*\$)/)[1];
+  return s.slice(at, s.indexOf(`${q};`, s.indexOf(q, at) + q.length) + q.length + 1);
 };
 const id = (n) => `00000000-0000-0000-0000-${String(n).padStart(12, '0')}`;
 const [BAND, ANA, NEW, USED, OLD, SONG] = [1, 2, 10, 11, 12, 20].map(id);
 
 await db.exec(`
 CREATE ROLE anon; CREATE ROLE authenticated;
+CREATE SCHEMA auth; CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql AS $f$ SELECT NULL::uuid $f$;
 CREATE TABLE public.setlists (id uuid PRIMARY KEY, band_id uuid, name text, created_at timestamptz DEFAULT now());
 CREATE TABLE public.setlist_songs (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), setlist_id uuid, song_id uuid, position int);
 CREATE TABLE public.events (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), band_id uuid, setlist_id uuid, title text, event_type text,
   event_date date, date date, start_time time, currency text, venue_name text, venue text);
-CREATE TABLE public.profiles (id uuid PRIMARY KEY, full_name text, preferred_language text);
+CREATE TABLE public.profiles (id uuid PRIMARY KEY, full_name text, preferred_language text, email text);
+CREATE TABLE public.bands (id uuid PRIMARY KEY, name text);
+CREATE TABLE public.band_members (band_id uuid, user_id uuid, is_active boolean DEFAULT true);
+CREATE TABLE public.band_invitations (band_id uuid, email text, invitee_name text, created_at timestamptz DEFAULT now());
+CREATE TABLE public.account_deletions_pending (user_id uuid, committed_at timestamptz);
 CREATE TABLE public.songs (id uuid PRIMARY KEY, title text, artist text, added_by uuid);
 CREATE TABLE public.rehearsal_polls (id uuid PRIMARY KEY, title text, created_by uuid, notes text, location text);
 CREATE TABLE public.notifications (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), user_id uuid, band_id uuid, type text,
   title varchar(255), body text, data jsonb DEFAULT '{}'::jsonb, created_at timestamptz DEFAULT now());
 CREATE FUNCTION public.bw_server_text(p_key text, p_lang text) RETURNS text LANGUAGE sql IMMUTABLE AS $f$ SELECT p_key $f$;
-CREATE FUNCTION public.bw_display_name(p_user uuid) RETURNS text LANGUAGE sql STABLE AS $f$ SELECT full_name FROM public.profiles WHERE id = p_user $f$;
+CREATE FUNCTION public.bw_display_name(p_user uuid) RETURNS text LANGUAGE sql STABLE AS $f$ SELECT coalesce(nullif(full_name, ''), email) FROM public.profiles WHERE id = p_user $f$;
 CREATE FUNCTION public.bw_i18n_amount(p_amount numeric, p_currency text, p_lang text) RETURNS text LANGUAGE sql IMMUTABLE AS $f$ SELECT '$' || p_amount::int $f$;
 CREATE FUNCTION public.bw_trg_server_notification_text() RETURNS trigger LANGUAGE plpgsql AS $f$ BEGIN RETURN NEW; END $f$;
 CREATE TABLE public.told (title text, body text, ref uuid);
 CREATE FUNCTION public.bw_active_band_member_ids(p uuid) RETURNS uuid[] LANGUAGE sql AS $f$ SELECT ARRAY['${ANA}'::uuid] $f$;
 CREATE FUNCTION public.bw_notify(p_users uuid[], p_band uuid, p_type text, p_title text, p_body text, p_data jsonb, p_ref uuid, p_kind text, p_every interval)
   RETURNS void LANGUAGE sql AS $f$ INSERT INTO public.told VALUES (p_title, p_body, p_ref) $f$;
+CREATE FUNCTION public.bw_notify(p_users uuid[], p_band uuid, p_type text, p_title text, p_body text, p_data jsonb, p_ref uuid, p_kind text)
+  RETURNS void LANGUAGE sql AS $f$ INSERT INTO public.notifications (user_id, band_id, type, title, body, data) SELECT u, p_band, p_type, p_title, p_body, p_data FROM unnest(p_users) u $f$;
 `);
 await db.exec(fnFrom('088_deputy_push_i18n.sql', 'bw_i18n_short_date'));
 await db.exec(fnFrom('178_date_on_hold.sql', 'bw_date_hold_details'));
@@ -53,6 +60,11 @@ for (const f of ['090_app_notifications_i18n.sql', '273_invite_no_start_time.sql
   const at = s.indexOf('CREATE OR REPLACE FUNCTION public.bw_trg_event_changed(');
   await db.exec(s.slice(at, s.indexOf('$function$;', at) + 11));
 }
+// The other functions that write a day or a name, only created here; the whole database runs in integration-chain.
+await db.exec('SET check_function_bodies = off');
+for (const [f, n] of [['116_rehearsal_roster_fees.sql', 'bw_trg_member_fee_changed'], ['292_lineup_spots.sql', 'bw_deputy_request_reply'], ['086_deputy_in_app.sql', 'bw_deputy_notify'],
+  ['195_rehearsal_poll_privacy_publish.sql', 'bw_trg_events_skip_notice'], ['164_plan_grants.sql', 'bw_plan_ending_text'], ['180_account_deletion_safety.sql', 'bw_trg_band_member_changed']]) await db.exec(fnFrom(f, n));
+await db.exec('CREATE TRIGGER bw_band_member_changed AFTER INSERT ON public.band_members FOR EACH ROW EXECUTE FUNCTION public.bw_trg_band_member_changed()');
 const settings = async () => JSON.stringify((await db.query(`SELECT proname, prosecdef, proconfig, proacl::text FROM pg_proc
   WHERE proname IN ('bw_app_text', 'bw_trg_app_notification_text', 'bw_notify_setlist', 'bw_trg_event_changed') ORDER BY proname`)).rows);
 await db.exec('REVOKE ALL ON FUNCTION public.bw_notify_setlist(uuid) FROM PUBLIC, anon, authenticated');
@@ -85,7 +97,7 @@ ok(/ · 22:00–01:30 · /.test(await hours('it', "'22:00'", "'01:30'")), `Itali
 ok(!/PM|AM|:/.test(await hours('en', 'NULL', 'NULL')), 'no time, none said');
 
 const live = (await db.query(readFileSync(`${REPO}/supabase/checks/323_told_once.sql`, 'utf8'))).rows;
-ok(live.length === 5 && live.every((r) => r.ok), `the check reads 323 as live: ${live.filter((r) => !r.ok).map((r) => r.fn)}`);
+ok(live.length === 13 && live.every((r) => r.ok), `the check reads 323 as live: ${live.filter((r) => !r.ok).map((r) => r.fn)}`);
 const body = (await db.query(`SELECT prosrc s FROM pg_proc WHERE proname = 'bw_trg_event_changed'`)).rows[0].s;
 ok(body.includes(`replace(to_char(coalesce(ev.start_time, ev."time"), 'FMHH12:MI AM'), ':00 ', ' ')`) && !/v_when := [^;]*HH24/.test(body), 'a cancelled or changed gig: the English clock');
 
@@ -103,6 +115,26 @@ ok(body.includes(`replace(to_char(coalesce(ev.start_time, ev."time"), 'FMHH12:MI
     const [fee, tbd, bare] = [await invite(l, { venue: 'Blue Note', member_fee: 300 }), await invite(l, { venue: 'Blue Note', fee_tbd: true }), await invite(l, {})];
     ok(/ Blue Note\. [^.|]+\$300\. \S/.test(fee) && / Blue Note\. [^.|]+: [^.|]+\. \S/.test(tbd) && ![fee, tbd, bare].some((b) => /[|@]|\.\.|  /.test(b)), `${l}: ${fee} // ${tbd} // ${bare}`);
   }
+}
+
+{ // Joined from an invite before typing a name: never the email when the invite has a name; theirs once they type it.
+  const [LEO, NORA, IVO, BAND2] = [61, 62, 63, 64].map(id);
+  await db.exec(`CREATE OR REPLACE FUNCTION public.bw_display_name(p_user uuid) RETURNS text LANGUAGE sql STABLE AS $f$ SELECT coalesce(nullif(full_name, ''), email) FROM public.profiles WHERE id = p_user $f$;
+    INSERT INTO public.profiles (id, full_name, email) VALUES ('${ANA}', 'Ana', 'ana@x.test'), ('${LEO}', 'Leo', 'leo@x.test'), ('${NORA}', NULL, 'nora@x.test'), ('${IVO}', NULL, 'ivo@x.test') ON CONFLICT (id) DO UPDATE SET email = excluded.email;
+    INSERT INTO public.bands VALUES ('${BAND2}', 'The Late Trains');
+    INSERT INTO public.band_members VALUES ('${BAND2}', '${ANA}'); DELETE FROM public.notifications;
+    INSERT INTO public.band_invitations VALUES ('${BAND2}', 'nora@x.test', 'Nora Lane'), ('${BAND2}', 'ivo@x.test', NULL);
+    INSERT INTO public.band_members VALUES ('${BAND2}', '${NORA}'), ('${BAND2}', '${IVO}');`);
+  const titles = async () => (await db.query(`SELECT title FROM public.notifications WHERE type = 'member_joined' AND user_id = '${ANA}' ORDER BY title`)).rows.map((r) => r.title).join(' / ');
+  ok((await titles()) === 'Nora Lane joined The Late Trains / ivo@x.test joined The Late Trains', `joined: ${await titles()}`);
+  await db.exec(`UPDATE public.profiles SET full_name = 'Ivo Banks' WHERE id = '${IVO}'; UPDATE public.profiles SET full_name = 'Nora L.' WHERE id = '${NORA}'`);
+  ok((await titles()) === 'Ivo Banks joined The Late Trains / Nora Lane joined The Late Trains', `named: ${await titles()}`);
+}
+{ // The day, as the app writes it.
+  const day = async (l) => (await db.query(`SELECT public.bw_i18n_short_date('2026-12-05', ${l}) d`)).rows[0].d;
+  ok((await day("'en'")) === 'Sat, Dec 5' && (await day('NULL')) === 'Sat, Dec 5' && (await day("'it'")) === 'sab 5 dic' && (await day("'de'")) === 'Sa 5. Dez', `days: ${await day("'en'")}, ${await day("'it'")}`);
+  const end = (await db.query(`SELECT public.bw_plan_ending_text('body.trial', 'en', 'X', '2026-12-05') d`)).rows[0].d;
+  ok(end.includes('Dec 5, 2026'), end);
 }
 
 console.log(fails ? `${fails} FAILED` : 'ALL OK');
