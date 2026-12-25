@@ -47,7 +47,7 @@ const live = (over: Partial<StageLiveControls> = {}): StageLiveControls => ({
 import { stageStepsFor } from '../StageMode';
 
 const steps = [
-  { label: 'Load in', time: '17:00', display: 'TBD' },
+  { label: 'Load-in', time: '17:00', display: 'TBD' },
   { label: 'Soundcheck', time: '18:30', display: 'TBD' },
   { label: 'Show', time: '21:00', display: 'TBD' },
   { label: 'End', time: '23:30', display: 'TBD' },
@@ -80,7 +80,7 @@ describe('Live run of show by role, audit 12-15 W-8', () => {
   });
 
   it('a member: the one nobody set is left out', () => {
-    expect(stageStepsFor([steps[0], { ...steps[1], time: undefined }, steps[2], steps[3]], true).map((s) => s.label)).toEqual(['Load in', 'Show', 'End']);
+    expect(stageStepsFor([steps[0], { ...steps[1], time: undefined }, steps[2], steps[3]], true).map((s) => s.label)).toEqual(['Load-in', 'Show', 'End']);
     expect(stageStepsFor([{ ...steps[0], time: undefined }, steps[1], steps[2], steps[3]], true).map((s) => s.label)).toEqual(['Soundcheck', 'Show', 'End']);
   });
 

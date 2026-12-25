@@ -40,6 +40,6 @@ describe('Calendar card of a cancelled gig', () => {
     );
     expect(screen.getAllByText('Rooftop Session').length).toBeGreaterThan(0);
     expect(screen.queryAllByText('DRAFT')).toHaveLength(0);
-    expect(screen.getAllByText('CANCELLED').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('CANCELED').length).toBeGreaterThan(0);
   });
 });

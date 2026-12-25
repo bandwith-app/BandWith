@@ -34,7 +34,7 @@ stateDiagram-v2
 | `going` | The rehearsal stays open with "You're going" and "Your RSVP · Going", and the answer is saved as confirmed. *(AuthenticatedApp.tsx handleEventAccept)* |
 | `goingOpen` | The RSVP is one line: "Your RSVP · Going" with Change. *(RsvpChoiceCard.tsx (answered))* |
 | `changing` | GOING (chosen) and CAN'T again. *(RsvpChoiceCard.tsx (editing))* |
-| `out` | The rehearsal closes with "You dropped out of this event.", leaves the member's calendar, and the answer is saved as declined. *(AuthenticatedApp.tsx handleEventDecline; eventVisibility.ts canSeeEvent)* |
+| `out` | The rehearsal closes with "Done. The band’s admins were told." (after a Going: "You dropped out of this event."), leaves the member's calendar, and the answer is saved as declined. *(AuthenticatedApp.tsx handleEventDecline; eventVisibility.ts canSeeEvent)* |
 | `past` | A past rehearsal with an unanswered invite: no GOING / CAN'T. *(EventDetail.tsx showRehearsalRsvp needs !isPast)* |
 
 ## Events

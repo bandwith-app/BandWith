@@ -154,8 +154,8 @@ describe('Claude #297 r5: deleted dates (minors 2, 5, 6)', () => {
   it('minor 6: a deleted date opened from its push is shown as cancelled, with no RSVP', async () => {
     showWith(later, { isAdmin: false, canRespond: true, onRespond: vi.fn() });
     expect(await screen.findByTestId('ed-date-cancelled')).toBeTruthy();
-    expect(screen.getByText('This date was cancelled')).toBeTruthy();
-    expect(screen.getByText('CANCELLED')).toBeTruthy();
+    expect(screen.getByText('This date was canceled')).toBeTruthy();
+    expect(screen.getByText('CANCELED')).toBeTruthy();
     expect(screen.queryByText('Are you coming?')).toBeNull();
     // A member has no Restore.
     expect(screen.queryByRole('button', { name: /Restore this date/ })).toBeNull();

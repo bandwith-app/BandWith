@@ -137,7 +137,7 @@ test('#75 cancel gig: told, kept, undone @smoke', async ({ app }) => {
   // The gig and its page stay: it says it is cancelled, with the way back.
   await expect(eventDetail(app).getByTestId('ed-gig-cancelled')).toBeVisible();
   const undo = app.page.getByRole('button', { name: app.t('Undo'), exact: true }).filter({ visible: true }).last();
-  await expect(app.page.getByText(app.t('Gig cancelled'), { exact: true }).filter({ visible: true }).first()).toBeVisible();
+  await expect(app.page.getByText(app.t('Gig canceled'), { exact: true }).filter({ visible: true }).first()).toBeVisible();
   await expect(undo).toBeVisible();
   await shot(app, '75-cancelled');
   await undo.click();
@@ -190,7 +190,7 @@ test('#101 end early starts with no date, then counts nights and people @smoke',
   await shot(app, '101-empty');
   const first = await picker.locator('option').nth(1).getAttribute('value');
   await picker.selectOption(first!);
-  await expect(sheet.getByTestId('residency-end-summary')).toContainText(app.t('{n} nights will be cancelled.', { n: 5 }));
+  await expect(sheet.getByTestId('residency-end-summary')).toContainText(app.t('{n} nights will be canceled.', { n: 5 }));
   await expect(sheet.getByRole('button', { name: app.t('End residency') })).toBeEnabled();
   await shot(app, '101-picked');
 });
@@ -363,7 +363,7 @@ test('#75 already cancelled by another admin: the page shows it @smoke', async (
     db.events.find((e) => e.id === id)!.status = 'cancelled';
   }, TECH);
   await sheet.locator('[data-action="cancel"]').click();
-  await expect(app.page.getByText(app.t('Already cancelled.')).filter({ visible: true }).first()).toBeVisible();
+  await expect(app.page.getByText(app.t('Already canceled.')).filter({ visible: true }).first()).toBeVisible();
   await expect(eventDetail(app).getByTestId('ed-gig-cancelled')).toBeVisible();
   await shot(app, '75-already-cancelled');
 });

@@ -42,7 +42,7 @@ export const GigDayCard: React.FC<{
   }, []);
 
   const label: Record<DayStep['key'], string> = {
-    loadIn: personal ? t('CALL') : t('LOAD IN'),
+    loadIn: personal ? t('CALL') : t('LOAD-IN'),
     soundcheck: t('SOUNDCHECK'),
     show: personal ? t('START') : t('SHOW'),
     end: t('END'),

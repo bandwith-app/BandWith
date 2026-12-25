@@ -343,7 +343,7 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
             : gigState === 'pending'
               ? t('Not confirmed yet')
               : gigState === 'cancelled'
-                ? t('Cancelled')
+                ? t('Canceled')
                 : t('Not created yet'),
         done: gigState === 'confirmed',
         warn: gigFailed,

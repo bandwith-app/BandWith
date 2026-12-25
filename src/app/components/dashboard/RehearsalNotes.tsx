@@ -93,7 +93,7 @@ const forLabel = (n: RehearsalNote, members: NoteMember[], t: T) => {
 
 const stateLabel = (n: RehearsalNote, userId: string | undefined, t: T) => {
   const s = myNoteState(n, userId);
-  if (s === 'ok') return t('OK', { context: 'note' });
+  if (s === 'ok') return t('Done', { context: 'note' });
   if (s === 'practised') return t('Practiced');
   if (s === 'marked') return t('To write');
   return t('Open', { context: 'note' });
@@ -479,14 +479,14 @@ export const NoteItem: React.FC<{
         {canMarkOk(note, me, controls.isAdmin) && (
           <button
             type="button"
-            aria-pressed={note.status === 'ok'}
-            className={cn(pill, note.status === 'ok' && on)}
+            aria-label={note.status === 'ok' ? undefined : t('Done: closes this note for the whole band')}
+            className={pill}
             onClick={() => {
               haptic.confirm();
               controls.ok(note.id, note.status !== 'ok');
             }}
           >
-            <Check className="w-4 h-4" aria-hidden /> {t('OK', { context: 'note' })}
+            {note.status === 'ok' ? t('Undo') : <><Check className="w-4 h-4" aria-hidden /> {t('Done', { context: 'note' })}</>}
           </button>
         )}
         {note.status !== 'marked' && canEditNote(note, me, controls.isAdmin) && (

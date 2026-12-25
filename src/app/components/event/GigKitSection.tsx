@@ -17,13 +17,15 @@ import { SectionTitle } from './parts';
 import { PILL_WRAPS, kitCountsLine } from '@/app/components/gear/KitParts';
 import { generateClientId } from '@/lib/offline/syncQueue';
 import { useGearForKit } from '@/app/components/gear/useAddGear';
-import { summarizeKit, type KitSummary } from '@/lib/gearKits';
+import { countItems, summarizeKit, type KitSummary } from '@/lib/gearKits';
+import type { InventoryItem } from '@/lib/services/inventory';
 import { useOptionalAuth } from '@/lib/AuthContext';
 import { isTransientSyncError } from '@/lib/offline/syncQueue';
 import { isOfflineError } from '@/lib/offline/networkErrors';
 import { onAppResume } from '@/lib/appResume';
 import { getCacheKey, getOfflineItem, setOfflineItem } from '@/lib/offline/storage';
 import { useAlive } from '@/lib/useAlive';
+import { DetailTile } from './DetailTiles';
 import { GigPackingList } from './GigPackingList';
 import { useGigPacked } from './useGigPacked';
 import { loadGigKits, removeKitFromGig, addKitToGig, createKit, type GigKits } from '@/lib/services/gearKits';
@@ -39,7 +41,9 @@ export const GigKitSection: React.FC<{
   canEdit: boolean;
   /** On the day of the gig: what I bring first, and one line when no kit was picked. */
   day?: boolean;
-}> = ({ eventId, bandId, canEdit, day }) => {
+  /** Phones: one of the page's detail tiles; a tap opens the whole kit in a sheet. */
+  tile?: boolean;
+}> = ({ eventId, bandId, canEdit, day, tile }) => {
   const t = useT();
   const [data, setData] = useState<GigKits | null>(null);
   // Dec 20 feedback 263, 316: a failed read keeps the section, in the app's words.
@@ -48,6 +52,7 @@ export const GigKitSection: React.FC<{
   const [picking, setPicking] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [pickError, setPickError] = useState<string | null>(null);
+  const [open, setOpen] = useState(false);
   const [making, setMaking] = useState(false);
   const [makeSaving, setMakeSaving] = useState(false);
   const [makeError, setMakeError] = useState<string | null>(null);
@@ -168,22 +173,39 @@ export const GigKitSection: React.FC<{
     return true;
   };
 
+  const retry = async () => {
+    setRetrying(true);
+    await load();
+    setRetrying(false);
+  };
+  const failed = <LoadFailed compact message={t('Couldn’t load the gear')} onRetry={() => void retry()} retrying={retrying} />;
   // 12-20 feedback 263: the gear didn't load; the section stays and says so, to members too.
-  if (loadError && !making) {
-    const retry = async () => {
-      setRetrying(true);
-      await load();
-      setRetrying(false);
-    };
+  if (loadError && !making && !tile) {
     return (
       <section className="flex flex-col gap-6" aria-label={t('Gear kit')}>
         <SectionTitle title={t('GEAR KIT')} />
-        <LoadFailed compact message={t('Couldn’t load the gear')} onRetry={() => void retry()} retrying={retrying} />
+        {failed}
       </section>
     );
   }
-  if (!data) return null;
-  const iBring = !!myId && gigKits.some((k) => summaries.get(k.id)?.items.some((i) => i.owner_id === myId));
+  if (!data)
+    // Reading it: an admin always has this tile, so it keeps its place; a member's waits for a kit.
+    return !tile || (!canEdit && !loadError) ? null : (
+      <>
+        <DetailTile testId="tile-kit" label={t('Gear kit')} value={loadError ? t('Not loaded') : null} warn={loadError} onOpen={() => setOpen(true)} />
+        <BwSheet portal open={open && loadError} onClose={() => setOpen(false)} title={t('Gear kit')} zIndex={110}>
+          {failed}
+        </BwSheet>
+      </>
+    );
+  // On the day, "You bring" is my own gear only (an item once, whichever kit it is in); everything
+  // else of the kits is "The band brings".
+  const isMine = (i: InventoryItem) => !!day && !!myId && i.owner_id === myId;
+  const mine = [...new Map(gigKits.flatMap((k) => (summaries.get(k.id)?.items ?? []).filter(isMine)).map((i) => [i.id, i])).values()];
+  const iBring = mine.length > 0;
+  const bandKits = gigKits
+    .map((kit) => ({ kit, summary: iBring ? countItems(summaries.get(kit.id)!.items.filter((i) => !isMine(i))) : summaries.get(kit.id)! }))
+    .filter(({ summary }) => !iBring || summary.total > 0);
   const pickSheet = (
     <BwSheet
       portal
@@ -230,6 +252,75 @@ export const GigKitSection: React.FC<{
       </div>
     </BwSheet>
   );
+  const editor = (
+    <KitEditorSheet
+      open={making}
+      kit={null}
+      initialItemIds={[]}
+      inventory={data.inventory}
+      saving={makeSaving}
+      error={makeError}
+      refused={makeRefused}
+      zIndex={120}
+      onClose={() => {
+        setMaking(false);
+        newKitId.current = null;
+        if (makeError) void load();
+        setMakeError(null);
+        setMakeRefused(false);
+      }}
+      onSave={makeKit}
+      onAddNew={addForKit.add}
+      onForgetNew={addForKit.forget}
+    />
+  );
+  const lists = (
+    <>
+      {iBring && <GigPackingList summary={countItems(mine)} packing={packing} all />}
+      {bandKits.length > 0 && (
+        <div className="flex flex-col gap-2" role={iBring ? 'group' : undefined} aria-label={iBring ? t('The band brings') : undefined}>
+          {iBring && <span className="bw-label-sm text-muted-foreground">{t('The band brings')}</span>}
+          {bandKits.map(({ kit, summary }) => (
+            <GigPackingList key={kit.id} name={kit.name} summary={summary} packing={packing} folded={iBring} />
+          ))}
+        </div>
+      )}
+    </>
+  );
+  if (tile) {
+    if (gigKits.length === 0 && !canEdit) return null;
+    const name = !day || gigKits.length === 0 ? t('Gear kit') : iBring ? t('You bring') : t('The band brings');
+    const counted = iBring ? mine : [...new Map(gigKits.flatMap((k) => summaries.get(k.id)?.items ?? []).map((i) => [i.id, i])).values()];
+    const done = counted.filter((i) => packing.markOf(i.id).packed).length;
+    const value =
+      gigKits.length === 0
+        ? t('None yet')
+        : packing.may
+          ? t('{done} of {total} packed', { done, total: counted.length })
+          : counted.length === 1 ? t('1 item') : t('{count} items', { count: counted.length });
+    return (
+      <>
+        <DetailTile
+          testId="tile-kit"
+          label={name}
+          value={value}
+          onOpen={() => (gigKits.length > 0 ? setOpen(true) : data.kits.length > 0 ? setPicking(true) : setMaking(true))}
+        />
+        <BwSheet
+          portal
+          open={open}
+          onClose={() => setOpen(false)}
+          title={name}
+          zIndex={110}
+          footer={canEdit ? <PillButton variant="white" onClick={() => setPicking(true)}>{t('Change the kit')}</PillButton> : undefined}
+        >
+          <div className="dark flex flex-col gap-4">{gigKits.length > 0 ? lists : <p className="bw-body-md text-muted-foreground">{t('No gear kit on this gig')}</p>}</div>
+        </BwSheet>
+        {pickSheet}
+        {editor}
+      </>
+    );
+  }
   // The day of the gig is late to plan the gear: the way to add a kit is one line.
   if (day && !making && gigKits.length === 0) {
     if (!canEdit) return null;
@@ -265,26 +356,7 @@ export const GigKitSection: React.FC<{
             {t('Make a gear kit')}
           </PillButton>
         </div>
-        <KitEditorSheet
-          open={making}
-          kit={null}
-          initialItemIds={[]}
-          inventory={data.inventory}
-          saving={makeSaving}
-          error={makeError}
-          refused={makeRefused}
-          zIndex={120}
-          onClose={() => {
-            setMaking(false);
-            newKitId.current = null;
-            if (makeError) void load();
-            setMakeError(null);
-            setMakeRefused(false);
-          }}
-          onSave={makeKit}
-          onAddNew={addForKit.add}
-          onForgetNew={addForKit.forget}
-        />
+        {editor}
       </section>
     );
   // Nothing to show: no kit on this gig and no way to add one.
@@ -293,7 +365,7 @@ export const GigKitSection: React.FC<{
   return (
     <section className="flex flex-col gap-6" aria-label={t('Gear kit')}>
       <SectionTitle
-        title={day && iBring ? t('YOU BRING') : t('GEAR KIT')}
+        title={day ? (iBring ? t('YOU BRING') : t('THE BAND BRINGS')) : t('GEAR KIT')}
         actionLabel={canEdit ? (gigKits.length > 0 ? t('CHANGE') : t('PICK A KIT')) : undefined}
         onAction={canEdit ? () => setPicking(true) : undefined}
       />
@@ -308,7 +380,7 @@ export const GigKitSection: React.FC<{
           <span className="bw-body-sm">{t('Pick a kit from your inventory: its items go with the band on this date.')}</span>
         </button>
       ) : (
-        gigKits.map((kit) => <GigPackingList key={kit.id} name={kit.name} summary={summaries.get(kit.id)!} packing={packing} mineFirst={day ? myId : null} />)
+        lists
       )}
 
       {pickSheet}

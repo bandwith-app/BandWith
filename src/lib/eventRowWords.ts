@@ -15,7 +15,7 @@ const LABELS: Record<string, string> = {
   repeat: 'Recurrence',
   title: 'Title',
   event_type: 'Event type',
-  load_in_time: 'Load in',
+  load_in_time: 'Load-in',
   soundcheck_time: 'Soundcheck',
   indoor_outdoor: 'Setting',
   notes: 'Notes',

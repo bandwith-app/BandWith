@@ -60,7 +60,7 @@ test('#142: Accepted, but the gig was cancelled: two steps, the reason, no Try a
   });
   await openQuote(app, GALA);
   await acceptButton(app).click();
-  await expect(app.page.getByText(`${app.t('Quote accepted.')} ${app.t('The gig was cancelled, so it can’t be confirmed.')}`)).toBeVisible();
+  await expect(app.page.getByText(`${app.t('Quote accepted.')} ${app.t('The gig was canceled, so it can’t be confirmed.')}`)).toBeVisible();
   const step = app.page.getByTestId('quote-gig-step');
   await expect(step.getByText(app.t('Can’t be confirmed'), { exact: true })).toBeVisible();
   await expect(step.getByRole('button', { name: app.t('Try again') })).toHaveCount(0);

@@ -14,6 +14,8 @@ export interface ReadinessItem {
   done: boolean;
   /** For lineup, setlist, lyrics and to-dos: how many of how many. */
   count?: { done: number; total: number };
+  /** Lineup: who said no, by name. They are not in the count. */
+  cannot?: string[];
   /** Rider: its version and where it stands. Contract: signed or not. */
   state?: 'none' | 'draft' | 'sent' | 'agreed' | 'changed' | 'changes' | 'unsigned' | 'signed';
   version?: number;
@@ -25,13 +27,13 @@ export interface ReadinessInput {
   /** The gig has a venue (not "TBD"). */
   venueSet: boolean;
   /** Event members with their RSVP status. */
-  lineup: { userId?: string | null; status?: string | null }[];
+  lineup: { userId?: string | null; status?: string | null; name?: string | null }[];
   /**
    * Admins only (deputy requests are theirs to read): the declined members a
    * deputy is free to replace. A declined member with no deputy is an empty
-   * place, so the lineup isn't complete: it stays to do until a deputy says
-   * yes or the admin takes the member off the gig. Leave it out where it
-   * isn't known (members): there the declined are not counted.
+   * place, so for the admins the lineup stays to do until a deputy says yes or
+   * they take the member off the gig. Leave it out where it isn't known
+   * (members). It never changes the count, which is the same for everyone.
    */
   coveredIds?: readonly string[];
   setlistSongs: number;
@@ -114,18 +116,21 @@ export const riderReadinessInput = (
 
 const NEXT_ORDER: ReadinessKey[] = ['time', 'venue', 'lineup', 'setlist', 'contract', 'deposit', 'rider', 'lyrics', 'tasks'];
 
-/** Places on the lineup and how many are settled (see ReadinessInput.coveredIds). */
-export function lineupPlaces(lineup: ReadinessInput['lineup'], coveredIds?: readonly string[]): { done: number; total: number } {
+/** Who is waited for and how many of them said yes: someone who said no is not. The same count for everyone. */
+export function lineupPlaces(lineup: ReadinessInput['lineup']): { done: number; total: number } {
   const status = (m: { status?: string | null }) => (m.status || '').toLowerCase();
-  const declined = lineup.filter((m) => status(m) === 'declined');
-  const confirmed = lineup.filter((m) => status(m) === 'confirmed').length;
-  if (!coveredIds) return { done: confirmed, total: lineup.length - declined.length };
-  const covered = declined.filter((m) => !!m.userId && coveredIds.includes(m.userId)).length;
-  return { done: confirmed + covered, total: lineup.length };
+  return {
+    done: lineup.filter((m) => status(m) === 'confirmed').length,
+    total: lineup.filter((m) => status(m) !== 'declined').length,
+  };
 }
 
 export function computeReadiness(input: ReadinessInput): Readiness {
-  const places = lineupPlaces(input.lineup, input.coveredIds);
+  const places = lineupPlaces(input.lineup);
+  const declined = input.lineup.filter((m) => (m.status || '').toLowerCase() === 'declined');
+  // Admins: a "no" nobody is covering leaves a place to fill.
+  const covered = declined.filter((m) => !!m.userId && input.coveredIds?.includes(m.userId)).length;
+  const empty = input.coveredIds ? declined.length - covered : 0;
   const tasksDone = input.tasks.filter((task) => task.is_completed).length;
 
   // Time and venue show on the gig's header: they only count while missing.
@@ -151,7 +156,12 @@ export function computeReadiness(input: ReadinessInput): Readiness {
   if (input.contract !== undefined) {
     every.push({ key: 'contract', done: !!input.contract?.signed, state: !input.contract ? 'none' : input.contract.signed ? 'signed' : 'unsigned' });
   }
-  every.push({ key: 'lineup', done: places.total > 0 && places.done === places.total, count: places });
+  every.push({
+    key: 'lineup',
+    done: places.total + covered > 0 && places.done === places.total && empty === 0,
+    count: places,
+    ...(declined.length ? { cannot: declined.map((m) => m.name || '') } : {}),
+  });
   if (input.tasks.length > 0) {
     every.push({ key: 'tasks', done: tasksDone === input.tasks.length, count: { done: tasksDone, total: input.tasks.length } });
   }

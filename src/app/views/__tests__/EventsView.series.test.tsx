@@ -103,8 +103,8 @@ describe('Calendar list: a repeating rehearsal is one series card', () => {
     // Which deleted date moved can't be told (final audit 12-18 #20): both
     // show as off, and the move names no "instead of".
     expect(screen.getAllByTestId('series-cancelled').map((el) => el.textContent)).toEqual([
-      expect.stringMatching(/DATE CANCELLED/),
-      expect.stringMatching(/DATE CANCELLED/),
+      expect.stringMatching(/DATE CANCELED/),
+      expect.stringMatching(/DATE CANCELED/),
     ]);
     expect(screen.getByTestId('series-moved').textContent).toMatch(/MOVED TO /);
     expect(screen.getByTestId('series-moved').textContent).not.toMatch(/instead of/);

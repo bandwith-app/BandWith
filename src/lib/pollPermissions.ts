@@ -35,7 +35,7 @@ export function canVoteInPoll(poll: PollLike, userId: string | null | undefined)
 }
 
 /**
- * Who gets "Vote on Rehearsal Times" when a poll is published: the band's
+ * Who gets the "Vote on …" notice when a poll is published: the band's
  * members (only the invitees when there is a list), never the admin who
  * published it.
  */

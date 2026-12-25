@@ -11,6 +11,8 @@ import { AnimatePresence, motion, useIsPresent } from 'motion/react';
 import { ChevronLeft, ChevronRight, Maximize, Minimize, Minus, Plus, StickyNote, X } from '@/app/components/icons';
 import { useLyricsSize } from '@/app/components/ui/LyricsViewer';
 import { MyNotesBar, PersonalLayerScope } from '@/app/components/songs/PersonalLayer';
+import { ScoreWordsContext } from '@/app/components/score/ScoreJump';
+import { useWordsOnce } from '@/app/components/dashboard/useWordsOnce';
 import { SongBody, SongViewTabs, bodyChordSource, songViewLabel, useSongViewPreference } from '@/app/components/ui/SongViews';
 import { availableViews, normalizeLyrics, resolveView } from '@/lib/songFormat';
 import type { SongChart } from '@/lib/ireal';
@@ -429,7 +431,14 @@ export const StageMode: React.FC<StageModeProps> = ({
   };
   const showLyrics = view === 'song' && hasSong;
   const lyricsSong = songs[Math.max(0, current)];
-  const [songView, setSongView] = useSongViewPreference(lyricsSong?.digital);
+  const [savedView, setSavedView] = useSongViewPreference(lyricsSong?.digital);
+  // A score that can't follow: its words for this song, the saved view untouched.
+  const wordsOnce = useWordsOnce(current);
+  const songView = wordsOnce.words ? 'lyrics' : savedView;
+  const setSongView = (v: typeof savedView) => {
+    wordsOnce.end();
+    setSavedView(v);
+  };
   // The score uploaded to the song is a view like the others (case 46).
   const lyricsContent = useMemo(
     () => ({ lyrics: normalizeLyrics(lyricsSong?.lyrics), chart: lyricsSong?.chart, score: lyricsSong?.score ?? null, digital: lyricsSong?.digital }),
@@ -538,6 +547,43 @@ export const StageMode: React.FC<StageModeProps> = ({
   }, [swipeUndo]);
   // With no signal and nobody on Bluetooth, only this screen moved (offline study, Dec 24). The channel may still say connected for a while.
   const bandFollows = !!live && ((live.connected && !appOffline) || live.bluetooth === 'connected' || (live.bluetooth === 'leading' && live.bluetoothFollowers !== 0));
+  /**
+   * Skipping a song tonight reaches everyone following, so it is asked for first ("Skip a song"):
+   * the button was on every row, one tap wide, beside the grip and under a thumb that scrolls (2.0).
+   * One song, then the rows are clean again, and Undo stays a few seconds.
+   */
+  const [skipping, setSkipping] = useState(false);
+  const [skipUndo, setSkipUndo] = useState<{ key: string; title: string; skipped: boolean } | null>(null);
+  useEffect(() => {
+    if (!skipUndo) return;
+    const id = window.setTimeout(() => setSkipUndo(null), SKIP_UNDO_MS);
+    return () => window.clearTimeout(id);
+  }, [skipUndo]);
+  const skipOffered = canStrike && !!live?.toggleSkip && !showLyrics && songs.length > 0;
+  const skipNow = skipping && skipOffered;
+  const skipKey = (song: StageSong) => song.id ?? song.title;
+  const skipSong = (song: StageSong, i: number) => {
+    haptic.confirm();
+    const skipped = !isStruck(song);
+    live?.toggleSkip?.(i);
+    setSkipping(false);
+    setSkipUndo({ key: skipKey(song), title: song.title, skipped });
+  };
+  /** On every row only while a song is being picked to skip; a skipped one keeps its way back. */
+  const skipButton = (song: StageSong, i: number) => {
+    const struck = isStruck(song);
+    if (!skipOffered || !(skipNow || struck)) return null;
+    return (
+      <button
+        type="button"
+        onClick={() => skipSong(song, i)}
+        aria-label={struck ? t('Bring back {title}', { title: song.title }) : t('Skip {title} tonight', { title: song.title })}
+        className="min-h-11 px-4 shrink-0 rounded-full border border-white/60 text-white bw-label-xs whitespace-nowrap"
+      >
+        {struck ? t('Bring back') : t('Skip')}
+      </button>
+    );
+  };
   const undoShown = !!live?.isLeader && undoLive(swipeUndo, Date.now(), live.index) ? swipeUndo : null;
   // Leaving stops this phone's beat light, count-in and Play on every phone:
   // ask first (audit 12-15 C-10, one mis-tap mid-song stopped the band's click).
@@ -839,7 +885,12 @@ export const StageMode: React.FC<StageModeProps> = ({
     haptic.tap();
     setOptionsOpen(true);
   };
-  const [bigChords, setBigChords] = useBigChords();
+  const [savedBig, setSavedBig] = useBigChords();
+  const bigChords = wordsOnce.words ? false : savedBig;
+  const setBigChords = (v: boolean) => {
+    wordsOnce.end();
+    setSavedBig(v);
+  };
   const transport = transportState({
     live: !!live,
     isLeader: !!live?.isLeader,
@@ -1056,7 +1107,7 @@ export const StageMode: React.FC<StageModeProps> = ({
     const songBody = (
       <SongBody
         song={content}
-        view={bigChords ? 'chords' : songView}
+        view={song === lyricsSong ? (bigChords ? 'chords' : songView) : savedBig ? 'chords' : savedView}
         size={lyricsSize.size}
         muted="text-white/60"
         line="border-white/25"
@@ -1123,7 +1174,11 @@ export const StageMode: React.FC<StageModeProps> = ({
       />
     ) : null;
 
+  // A score that can't follow says so in Live, with the words one tap away (ScorePane).
+  const openWords = live ? wordsOnce.open : null;
+
   return (
+    <ScoreWordsContext.Provider value={openWords}>
     <motion.div
       ref={stageRef}
       role="dialog"
@@ -1494,7 +1549,7 @@ export const StageMode: React.FC<StageModeProps> = ({
                       showSave
                         ? saveLabel(live.saveState, t)
                         : live.connected || live.bluetooth === 'leading'
-                          ? t('Leading · the band follows you')
+                          ? phone && skipOffered ? t('Leading') : t('Leading · the band follows you')
                           : t('Offline')
                     }
                     accentColor={accentColor}
@@ -1527,6 +1582,19 @@ export const StageMode: React.FC<StageModeProps> = ({
                     <span className="truncate">
                       {followLabel(live)}
                     </span>
+                  </button>
+                )}
+                {skipOffered && (
+                  <button
+                    type="button"
+                    aria-pressed={skipNow}
+                    onClick={() => {
+                      haptic.tap();
+                      setSkipping((v) => !v);
+                    }}
+                    className={cn('min-h-11 px-3 rounded-full border bw-label-xs whitespace-nowrap shrink-0', skipNow ? 'bg-white text-black border-white' : 'border-white/40 text-white')}
+                  >
+                    {skipNow ? t('Cancel') : t('Skip a song')}
                   </button>
                 )}
                 {live.canTakeLead && live.takeLead && (
@@ -1828,7 +1896,7 @@ export const StageMode: React.FC<StageModeProps> = ({
             ) : (
               <SortableSongList
                 songs={stageRows}
-                canReorder={!!live?.canReorder}
+                canReorder={!!live?.canReorder && !skipNow}
                 onMove={(from, to) => {
                   live?.move(from, to);
                 }}
@@ -1851,20 +1919,7 @@ export const StageMode: React.FC<StageModeProps> = ({
                                 accent={accentColor}
                               />
                             )}
-                            {canStrike && live?.toggleSkip && (
-                              <button
-                                type="button"
-                                aria-pressed={struck}
-                                onClick={() => {
-                                  haptic.tap();
-                                  live.toggleSkip?.(i);
-                                }}
-                                aria-label={struck ? t('Bring back {title}', { title: row.song.title }) : t('Strike {title} off tonight', { title: row.song.title })}
-                                className={cn('w-11 h-11 flex items-center justify-center rounded-full border', struck ? 'border-white/60 text-white' : 'border-white/25 text-white/60')}
-                              >
-                                {struck ? <Plus className="w-5 h-5" /> : <Minus className="w-5 h-5" />}
-                              </button>
-                            )}
+                            {skipButton(row.song, i)}
                           </span>
                         );
                       }
@@ -1888,32 +1943,15 @@ export const StageMode: React.FC<StageModeProps> = ({
                           </button>
                         );
                       }
-                    : canStrike && live?.toggleSkip
-                    ? (row, i) => {
-                        const struck = isStruck(row.song);
-                        return (
-                          <button
-                            type="button"
-                            aria-pressed={struck}
-                            onClick={() => {
-                              haptic.tap();
-                              live.toggleSkip?.(i);
-                            }}
-                            aria-label={struck ? t('Bring back {title}', { title: row.song.title }) : t('Strike {title} off tonight', { title: row.song.title })}
-                            className={cn(
-                              'w-11 h-11 flex items-center justify-center rounded-full border',
-                              struck ? 'border-white/60 text-white' : 'border-white/25 text-white/60',
-                            )}
-                          >
-                            {struck ? <Plus className="w-5 h-5" /> : <Minus className="w-5 h-5" />}
-                          </button>
-                        );
-                      }
+                    : canStrike
+                    ? (row, i) => skipButton(row.song, i)
                     : undefined
                 }
                 onRowClick={
                   live
-                    ? (_, i) => {
+                    ? (row, i) => {
+                        // Picking a song to skip, a tap on its name means that song: it never moves the band.
+                        if (skipNow) return skipSong(row.song, i);
                         haptic.tap();
                         leaderTo(i);
                         live.select(i);
@@ -1921,7 +1959,9 @@ export const StageMode: React.FC<StageModeProps> = ({
                     : undefined
                 }
                 rowLabel={(row, i) =>
-                  i === current ? t('Now playing: {title}', { title: row.song.title }) : t('Go to {title}', { title: row.song.title })
+                  skipNow
+                    ? isStruck(row.song) ? t('Bring back {title}', { title: row.song.title }) : t('Skip {title} tonight', { title: row.song.title })
+                    : i === current ? t('Now playing: {title}', { title: row.song.title }) : t('Go to {title}', { title: row.song.title })
                 }
                 renderRow={(row, { index, overlay }) => {
                   const isCurrent = index === current;
@@ -1959,7 +1999,22 @@ export const StageMode: React.FC<StageModeProps> = ({
           )}
         </section>
 
-        {undoShown && (
+        {skipUndo && !showLyrics && (
+          <button
+            type="button"
+            data-skip-undo
+            onClick={() => {
+              haptic.tap();
+              const at = songs.findIndex((x) => skipKey(x) === skipUndo.key);
+              if (at >= 0 && isStruck(songs[at]) === skipUndo.skipped) live?.toggleSkip?.(at);
+              setSkipUndo(null);
+            }}
+            className="self-center shrink-0 min-h-14 max-w-full px-5 rounded-full border border-white/30 text-white bw-button-sm"
+          >
+            <span role="status">{t(skipUndo.skipped ? '{title} skipped tonight, for everyone · Undo' : '{title} is back, for everyone · Undo', { title: skipUndo.title })}</span>
+          </button>
+        )}
+        {undoShown && !skipUndo && (
           <button
             type="button"
             data-swipe-undo
@@ -2295,6 +2350,7 @@ export const StageMode: React.FC<StageModeProps> = ({
         />
       )}
     </motion.div>
+    </ScoreWordsContext.Provider>
   );
 };
 
@@ -2323,6 +2379,9 @@ const LiveStatus: React.FC<{ on: boolean; label: string; accentColor: string }> 
     <span className="truncate">{label}</span>
   </span>
 );
+
+/** How long "Superstition skipped tonight · Undo" stays: longer than a song step's, it is read in the dark. */
+const SKIP_UNDO_MS = 8000;
 
 /** A phone held upright: Full screen is in Options there. */
 const PHONE_SCREEN = '(max-width: 599px)';

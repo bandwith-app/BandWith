@@ -38,7 +38,7 @@ test('760-M1 a cancelled gig moved, then put back: everyone is asked again @smok
   await app.page.getByRole('button', { name: new RegExp(`^${app.t('Select {date}', { date: '' }).trim()}`) }).filter({ visible: true }).last().click();
   await app.settle();
   const note = sheet.getByRole('note');
-  await expect(note).toHaveText(app.t('The gig is cancelled, so nobody is told now. If you put it back on another day, everyone is asked again.'));
+  await expect(note).toHaveText(app.t('The gig is canceled, so nobody is told now. If you put it back on another day, everyone is asked again.'));
   await note.scrollIntoViewIfNeeded();
   await app.check('the sheet says when the lineup is asked');
   await shot(app, 'moved-while-off');

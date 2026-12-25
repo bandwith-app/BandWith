@@ -184,7 +184,7 @@ const tagLabel = (tag: string): string => {
     case 'MONTHLY': return t('MONTHLY');
     case 'BI-MONTHLY': return t('BI-MONTHLY');
     case 'DRAFT': return t('DRAFT');
-    case 'CANCELLED': return t('CANCELLED');
+    case 'CANCELLED': return t('CANCELED');
     case 'SENT': return t('SENT');
     case 'VIEWED': return t('VIEWED');
     case 'NEGOTIATING': return t('NEGOTIATING');
@@ -1104,7 +1104,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
     const typeLabel = draftOf
       ? draftOf === 'quote' ? t('DRAFT · NOT SHARED') : t('DRAFT · ONLY YOU')
       : residency ? t('Residency')
-      : cancelled ? t('CANCELLED')
+      : cancelled ? t('CANCELED')
       : badge === 'REHEARSAL' ? t('REHEARSAL')
       : badge === 'QUOTE' ? t('QUOTE')
       : badge === 'DRAFT' ? t('DRAFT')
@@ -1387,7 +1387,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
             if (!isSelected) style.boxShadow = 'inset 0 0 0 1.5px var(--border)';
           }
 
-          const label = `${dateName(new Date(year, month, day), { weekday: 'long', month: 'long', day: 'numeric' })}${hasEvents ? `, ${eventsOnDay.length > 1 ? t('{count} events', { count: eventsOnDay.length }) : t('{count} event', { count: eventsOnDay.length })}` : ''}${onlyDrafts ? `, ${t('draft')}` : ''}${eventsOnDay.some((e) => !!e.holdOf) ? `, ${t('Possible gig')}` : ''}${onlyRepeats ? `, ${t('repeat')}` : ''}${onlyCancelled ? `, ${t('CANCELLED')}` : ''}${iAmBusy ? `, ${t("you're busy")}` : ''}${dayBands.length > 0 ? `, ${dayBands.map((b) => b.name).join(', ')}` : ''}${isToday ? `, ${t('today')}` : ''}`;
+          const label = `${dateName(new Date(year, month, day), { weekday: 'long', month: 'long', day: 'numeric' })}${hasEvents ? `, ${eventsOnDay.length > 1 ? t('{count} events', { count: eventsOnDay.length }) : t('{count} event', { count: eventsOnDay.length })}` : ''}${onlyDrafts ? `, ${t('draft')}` : ''}${eventsOnDay.some((e) => !!e.holdOf) ? `, ${t('Possible gig')}` : ''}${onlyRepeats ? `, ${t('repeat')}` : ''}${onlyCancelled ? `, ${t('CANCELED')}` : ''}${iAmBusy ? `, ${t("you're busy")}` : ''}${dayBands.length > 0 ? `, ${dayBands.map((b) => b.name).join(', ')}` : ''}${isToday ? `, ${t('today')}` : ''}`;
           const pick = () => {
             if (!isInteractive) return;
             const whole = wholeDay(dateKey);
@@ -1674,7 +1674,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
                                     {/* Two lines for a long title in a narrow pane (the closed Duo cut "Hudson Valley Weddi…"). */}
                                     <span className="bw-h3 line-clamp-2 [overflow-wrap:anywhere]">{ev.title}</span>
                                     <span className="bw-body-sm text-sheet-foreground/70 truncate">
-                                      {isCancelledGig(ev) ? `${t('CANCELLED')} · ` : ''}{ev.time ? formatEventTime(ev.time) : t('Time TBD')}{ev.location && ev.location !== 'TBD' ? ` · ${ev.location}` : ''}
+                                      {isCancelledGig(ev) ? `${t('CANCELED')} · ` : ''}{ev.time ? formatEventTime(ev.time) : t('Time TBD')}{ev.location && ev.location !== 'TBD' ? ` · ${ev.location}` : ''}
                                     </span>
                                   </span>
                                   <ArrowRight className="w-4 h-4 shrink-0" />
@@ -1959,7 +1959,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
                           const d = norm ? parseLocalDate(norm) : null;
                           const valid = d && !isNaN(d.getTime());
                           const badge = getPrimaryBadge(ev);
-                          const typeWord = badge === 'GIG' && !ev.band_id ? t('Personal') : badge === 'GIG' ? t('Gig') : badge === 'REHEARSAL' ? t('Rehearsal') : badge === 'QUOTE' ? t('Quote') : badge === 'CANCELLED' ? t('CANCELLED') : t('Draft');
+                          const typeWord = badge === 'GIG' && !ev.band_id ? t('Personal') : badge === 'GIG' ? t('Gig') : badge === 'REHEARSAL' ? t('Rehearsal') : badge === 'QUOTE' ? t('Quote') : badge === 'CANCELLED' ? t('CANCELED') : t('Draft');
                           const sub = badge === 'QUOTE' ? ev.quoteStatus : evPast && badge === 'GIG' ? ev.paymentStatus : undefined;
                           const over = [evPast && badge !== 'CANCELLED' ? t('Past') : typeWord, sub ? String(sub).charAt(0).toUpperCase() + String(sub).slice(1) : null].filter(Boolean).join(' · ');
                           const meta = [ev.location?.split(',')[0] || ev.clientName, ev.time ? formatEventTime(ev.time) : null].filter(Boolean).join(' · ');

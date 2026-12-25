@@ -76,7 +76,7 @@ export function inviteErrorMessage(code: InviteErrorCode, email?: string): strin
       return t('Someone else already asked to join with this invite. Ask your band admin for your own.');
     case 'join_request_not_found':
       // Run-4 #7: its invitation was cancelled (deleted with its requests).
-      return t('This request ended: its invite was used or cancelled.');
+      return t('This request ended: its invite was used or canceled.');
     case 'not_band_admin':
       return t('Only the band’s admins can answer this request.');
     case 'not_authenticated':

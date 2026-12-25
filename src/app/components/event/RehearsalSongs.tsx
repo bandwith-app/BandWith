@@ -4,7 +4,7 @@ import { cn } from '@/app/components/ui/utils';
 import { useT } from '@/lib/i18n';
 import type { LiveSong } from '@/lib/livePack';
 import { haptic } from '@/lib/haptics';
-import { isForMe, type RehearsalNote } from '@/lib/rehearsalNotes';
+import { canMarkOk, isForMe, type RehearsalNote } from '@/lib/rehearsalNotes';
 import { EarlierRow, type EarlierNotes } from '@/app/components/dashboard/FromLastTime';
 import { noteHeadline } from '@/app/components/dashboard/RehearsalNotes';
 
@@ -72,6 +72,9 @@ export const RehearsalSongs: React.FC<{
           );
         })}
       </ol>
+      {(earlier?.notes ?? []).some((n) => n.status === 'open' && canMarkOk(n, earlier!.userId, earlier!.isAdmin)) && (
+        <p className="py-3 border-t border-border bw-body-sm text-muted-foreground">{t('Done closes a note for the whole band.')}</p>
+      )}
       {more > 0 && (
         <button type="button" onClick={onMore} className="self-start min-h-11 inline-flex items-center gap-1.5 bw-button-sm cursor-pointer">
           {more === 1 ? t('+ {count} more song', { count: 1 }) : t('+ {count} more songs', { count: more })}

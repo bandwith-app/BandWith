@@ -71,7 +71,7 @@ describe('the admin reads why a request closed (253)', () => {
   it('"Covered by another sub" for a request another sub took first; "Request cancelled" when withdrawn', async () => {
     const { deputyStatusLabel } = await import('../AskDeputySheet');
     expect(deputyStatusLabel({ status: 'cancelled', closed_reason: 'covered' })).toBe('Covered by another sub');
-    expect(deputyStatusLabel({ status: 'cancelled', closed_reason: null })).toBe('Request cancelled');
+    expect(deputyStatusLabel({ status: 'cancelled', closed_reason: null })).toBe('Request canceled');
     expect(deputyStatusLabel({ status: 'available' })).toBe('Accepted');
   });
 });

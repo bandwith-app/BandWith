@@ -40,7 +40,7 @@ const leader = (): StageLiveControls => ({
 });
 
 const STEPS = [
-  { label: 'Load in', time: '17:00', display: 'TBD' },
+  { label: 'Load-in', time: '17:00', display: 'TBD' },
   { label: 'Soundcheck', time: '18:30', display: 'TBD' },
   { label: 'Show', time: '21:00', display: 'TBD' },
   { label: 'End', time: '23:30', display: 'TBD' },
@@ -54,7 +54,7 @@ describe('Stage mode on a rehearsal (live mode)', () => {
     expect(screen.getByRole('dialog', { name: 'Live: Weekly rehearsal' })).toBeInTheDocument();
     expect(screen.getByText('Live · Tue 17 Nov')).toBeInTheDocument();
     expect(screen.queryByRole('list', { name: 'Run of show' })).toBeNull();
-    expect(screen.queryByText('Load in')).toBeNull();
+    expect(screen.queryByText('Load-in')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Strike Paper Boats off tonight' })).toBeNull();
     // The live core stays: the songs, Prev / Next, the leader's status.
     expect(screen.getByText('Paper Boats')).toBeInTheDocument();
@@ -81,7 +81,7 @@ describe('Stage mode on a gig (unchanged)', () => {
     expect(screen.getByRole('dialog', { name: 'Live: Rooftop Session' })).toBeInTheDocument();
     expect(screen.getByText('Live · Mon 16 Nov')).toBeInTheDocument();
     const run = screen.getByRole('list', { name: 'Run of show' });
-    for (const label of ['Load in', 'Soundcheck', 'End']) expect(run).toHaveTextContent(label);
+    for (const label of ['Load-in', 'Soundcheck', 'End']) expect(run).toHaveTextContent(label);
     expect(screen.getByRole('button', { name: 'Strike Paper Boats off tonight' })).toBeInTheDocument();
     expect(screen.getAllByRole('button', { name: 'Exit Live' }).length).toBeGreaterThan(0);
     vi.useRealTimers();

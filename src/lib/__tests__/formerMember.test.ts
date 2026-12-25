@@ -26,7 +26,9 @@ describe('former member', () => {
   });
 
   it('chat bubble, reply quote, search and song suggestions use it', () => {
-    expect(chatModal).toMatch(/authorName\(message\.sender_id, message\.sender, t\('Member'\), t\('Former member'\)\)/);
+    expect(chatModal).toMatch(/authorName\(message\.sender_id, message\.sender, nameOf\(message\.sender_id\), t\('Former member'\)\)/);
+    // nameOf: whoever is in the chat, else "Member".
+    expect(chatModal).toMatch(/const nameOf = [^\n]*\|\| t\('Member'\)/);
     expect(chatModal).toMatch(/authorName\(replyTo\.sender_id, replyTo\.sender, t\('Unknown'\), t\('Former member'\)\)/);
     expect(chats).toMatch(/!msg\.sender_id \? t\('Former member'\)/);
     expect(suggestions.match(/authorName\(s\.created_by, s\.author, t\('Member'\), t\('Former member'\)\)/g)?.length).toBe(2);

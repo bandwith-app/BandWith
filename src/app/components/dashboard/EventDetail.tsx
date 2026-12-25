@@ -81,6 +81,7 @@ import type { RsvpStatus } from '@/app/components/notifications/EventRSVPSheet';
 import { AskDeputySheet, deputyMessageMode, deputyStatusLabel, type DeputyRequestContext } from '@/app/components/band/AskDeputySheet';
 import { armTellAfterDelete } from '@/app/components/band/TellAfterDelete';
 import { TellSubsSheet, changeByEmail, gigChangeForSubs, NOTICE_WINDOW_MS, peopleToldCount, savedAfterChange, savedAndEmailed, subsToTell, type SubToTell } from '@/app/components/band/TellSubsSheet';
+import { WaitingChangesTag } from '@/app/components/event/WaitingChangesTag';
 import { bookedSubs, coveredByDeputies, listDeputyRequests, type DeputyRequest } from '@/lib/services/deputies';
 import { KeyValueRow, LINK_CLASS, MemberRow, SectionTitle, type ResolvedMember } from '@/app/components/event/parts';
 import { useEventMembers } from '@/app/components/event/useEventMembers';
@@ -98,6 +99,7 @@ import { NoteSheetsHost, RehearsalNotesSection, useNoteSheets, type LiveNotes } 
 import { useRehearsalNotes } from '@/app/components/event/useRehearsalNotes';
 import { useBandNotes } from '@/app/components/event/useBandNotes';
 import type { EarlierNotes } from './FromLastTime';
+import { rehearsalSongsTitle } from '@/lib/rehearsalSongsTitle';
 import { GigTabs } from './GigTabs';
 import { fromLastTime } from '@/lib/toPractise';
 import { useBandFlag } from '@/lib/flags';
@@ -146,6 +148,7 @@ import { SavedCopyLine } from '@/app/components/bw/LoadFailed';
 import { READINESS_ROW_ACTION, ReadinessSection } from '@/app/components/event/ReadinessSection';
 import { eventPrimary } from '@/lib/eventPrimary';
 import type { ReadinessKey } from '@/lib/readiness';
+import { DetailTile, DetailTiles } from '@/app/components/event/DetailTiles';
 import { GigKitSection } from '@/app/components/event/GigKitSection';
 import {
   dayBefore,
@@ -321,6 +324,9 @@ const getEventType = (status?: string): EventCategory => {
 };
 
 /** The phone jump row's sections (the tablet's gig workspace tabs). */
+/** The bar pinned over a scrolled page (safe area + buttons), kept clear by a jump from the top. */
+const PINNED_BAR_ROOM = 130;
+
 type JumpKey = 'overview' | 'setlist' | 'rider' | 'money';
 
 const THEME = {
@@ -1175,6 +1181,15 @@ export const EventDetail: React.FC<EventDetailProps> = ({
       handleScroll();
     }
   });
+  /** A rehearsal's Notes and To-dos, further down the page: its tiles go there. */
+  const belowRefs = React.useRef<{ notes?: HTMLElement | null; todos?: HTMLElement | null }>({});
+  const goBelow = (key: 'notes' | 'todos') => {
+    const el = belowRefs.current[key];
+    const scroller = heroRef.current?.parentElement;
+    if (!el || !scroller) return;
+    const top = el.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop - PINNED_BAR_ROOM;
+    scroller.scrollTo?.({ top: Math.max(0, top), behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  };
   const jumpTo = (key: JumpKey) => {
     const scroller = heroRef.current?.parentElement;
     if (!scroller) return;
@@ -1508,7 +1523,10 @@ export const EventDetail: React.FC<EventDetailProps> = ({
       />
       {isAdmin && !!event.eventId && <OfflineMembersRow eventId={event.eventId} eventDate={occurrenceDate(event.seriesDate || event.date) /* the row's own day, as the server's window reads it (#247) */} members={resolvedMembers} online={online} currentUserId={currentUserId} selfReady={isPackReady(livePack)} />}
     </>
-  ) : null;
+  ) : (
+    // No pack for this one: its changes waiting or not saved still show here (nothing when there are none).
+    <WaitingChangesTag userId={currentUserId} className="self-start" />
+  );
   const rehearsalSession = useRehearsalSession({
     enabled: sessionsOn && isRehearsal && !isPersonalGig && !!event.band_id,
     bandId: event.band_id,
@@ -2076,7 +2094,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   if (isPersonalGig) statusChips.push(t('ONLY YOU'));
   else if (isRehearsal) {
     // A one-time rehearsal needs no cadence chip ("ONCE" read as noise); a repeating one says how often.
-    if (cancelledDate) statusChips.push(t('CANCELLED'));
+    if (cancelledDate) statusChips.push(t('CANCELED'));
     else if (event.is_recurring) statusChips.push(rehearsalCadence(event.is_recurring, event.recurrence_rule, event.date));
   }
   else if (isQuote) {
@@ -2096,7 +2114,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     // lineup was asked for availability, then they see the check).
     if (qs.toLowerCase() === 'draft' && !isPast && memberCount === 0) statusChips.push(t('HIDDEN FROM MEMBERS'));
   }
-  else if (gigCancelled) statusChips.push(t('CANCELLED'));
+  else if (gigCancelled) statusChips.push(t('CANCELED'));
   else if (eventType === 'gig' && !isPast) {
     const gigStatus = (event.status || 'CONFIRMED').toUpperCase();
     const gigStatusLabels: Record<string, string> = { CONFIRMED: t('CONFIRMED'), COMPLETED: t('COMPLETED') };
@@ -2526,8 +2544,10 @@ export const EventDetail: React.FC<EventDetailProps> = ({
 
   // The day of the gig (2.0): the page opens on the next step, the address and what to bring.
   const dayView = isGigDay && !isPast && !isRehearsal && !isQuote && !gigCancelled && eventType === 'gig' && userResponse !== 'declined';
-  // On the day my yes is a chip by the title: the room goes to where and when (dropping out is in Options).
-  const answerInHero = dayView && showGigAnswered && !sendingAnswer;
+  // My yes to a gig is a chip by the title: the room goes to the gig itself (dropping out is in Options).
+  const answerInHero = showGigAnswered && !sendingAnswer;
+  // Phones: what the event holds is on the first screen, one tap from each part (tablets have it in tabs).
+  const detailTiles = !tab && !isPersonalGig && !isQuote && !!event.band_id;
   // A rehearsal, and a gig on its day, say who is coming in one line: names only for who is missing.
   const lineupInLine = (isRehearsal || dayView) && !isPersonalGig;
 
@@ -2601,7 +2621,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
         </>
       ) : eventType === 'gig' ? (
         <>
-          <TimeTile part="load-in / soundcheck" label={t('LOAD IN')} value={loadInTime} onEdit={editTimes} editLabel={t('Edit date & times')} />
+          <TimeTile part="load-in / soundcheck" label={t('LOAD-IN')} value={loadInTime} onEdit={editTimes} editLabel={t('Edit date & times')} />
           <TimeTile part="load-in / soundcheck" label={t('SOUNDCHECK')} value={soundCheckTime} onEdit={editTimes} editLabel={t('Edit date & times')} />
           <TimeTile part="time" label={t('SHOW')} value={showTimeShown} onEdit={editTimes} editLabel={t('Edit date & times')} />
         </>
@@ -2682,6 +2702,17 @@ export const EventDetail: React.FC<EventDetailProps> = ({
 
   // The page's sections, each written once; sectionOrder says what comes first (2.0).
   const inLine = lineupInLine && resolvedMembers.length > 0 && !(membersLoading && !dbMembers);
+  // Everyone is in: the tile says it, and there is no name to show.
+  const allGoing = confirmedExact === memberCount && !membersStale && !lineupSavedAt && !membersError;
+  const showTodos = !isPersonalGig && !!event.eventId && !!event.band_id && (eventTasks.length > 0 || canEditOverview || !!eventTasksError);
+  // A stage nobody saved is only the app's suggestion: not a fact of this gig.
+  const riderInputs = riderStage.isSuggestion ? 0 : riderStage.stage?.inputs.length ?? 0;
+  // Read and empty is "Not set up yet"; not read is not a fact (no signal).
+  const riderFact =
+    [
+      riderStage.rider ? t('Rider v{version}', { version: riderStage.rider.version }) : null,
+      riderInputs ? (riderInputs === 1 ? t('1 input') : t('{count} inputs', { count: riderInputs })) : null,
+    ].filter(Boolean).join(' · ') || (riderStage.stageRead && riderStage.riderRead ? t('Not set up yet') : riderStage.settled ? t('Not loaded') : null);
   const sections = {
     personal: (
       <>
@@ -2703,7 +2734,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
             onOpen={primaryOpen}
             onNeeded={canEditOverview ? editApi.saveNeeded : undefined}
             residencyNight={!!event.seriesId}
-            folded={dayView}
+            folded={dayView || detailTiles}
             itemName={(k) => primaryItemName(k, t)}
           />
         )}
@@ -2713,10 +2744,93 @@ export const EventDetail: React.FC<EventDetailProps> = ({
         {tab === 'overview' && stageManagerRow}
       </>
     ),
+    details: (
+      <>
+        {/* ─── WHAT THE EVENT HOLDS (phones): each part with its fact, one tap opens it ─── */}
+        {detailTiles && !isRehearsal && (
+          <DetailTiles>
+            <DetailTile
+              testId="tile-setlist"
+              label={t('Setlist')}
+              value={
+                setlistUnloaded
+                  ? t('Not loaded')
+                  : setlistLoading && previewSongs.length === 0
+                    ? null
+                    : previewSongs.length === 0
+                      ? t('No songs yet')
+                      : [
+                          shownSongs === 1 ? t('{count} song', { count: 1 }) : t('{count} songs', { count: shownSongs }),
+                          totalSongSeconds > 0 ? durationLabel(Math.round(totalSongSeconds / 60), t) : '',
+                        ].filter(Boolean).join(' · ')
+              }
+              warn={setlistUnloaded}
+              onOpen={() => openSetlistSheet(previewSongs.length > 0 ? 'view' : 'edit')}
+            />
+            {!!event.eventId && <GigKitSection tile eventId={event.eventId} bandId={event.band_id!} canEdit={isAdmin && !isPast} day={dayView} />}
+            <DetailTile
+              testId="tile-lineup"
+              label={t('Lineup')}
+              value={membersLoading && !dbMembers ? null : membersError && !dbMembers ? t('Not loaded') : memberCount === 0 ? t('Nobody yet') : t('{done} of {total} going', { done: confirmedExact, total: memberCount })}
+              warn={!!membersError && !dbMembers}
+              onOpen={() => setActiveSheet('lineup')}
+            />
+            {showRiderStage && !riderHidden && (
+              <DetailTile
+                testId="tile-rider"
+                label={t('Rider & stage')}
+                value={riderFact}
+                onOpen={() => setRiderOpen(true)}
+              />
+            )}
+            <DetailTile testId="tile-money" label={isAdmin ? t('Money') : t('Your fee')} value={myFeeNotRead ? t('Not loaded') : feeShownValue} warn={myFeeNotRead} onOpen={() => setActiveSheet('fee')} />
+          </DetailTiles>
+        )}
+        {detailTiles && isRehearsal && (
+          <DetailTiles three>
+            <DetailTile
+              testId="tile-lineup"
+              label={t('Going')}
+              value={membersLoading && !dbMembers ? null : membersError && !dbMembers ? t('Not loaded') : memberCount === 0 ? t('Nobody yet') : t('{done} of {total}', { done: confirmedExact, total: memberCount })}
+              warn={!!membersError && !dbMembers}
+              onOpen={() => setActiveSheet('lineup')}
+            />
+            {rehearsalNotes.enabled && (
+              <DetailTile
+                testId="tile-notes"
+                label={t('Notes')}
+                value={rehearsalNotes.notes.length === 0 ? t('None yet') : t('{count} open', { count: rehearsalNotes.notes.filter((n) => n.status !== 'ok').length })}
+                below
+                onOpen={() => goBelow('notes')}
+              />
+            )}
+            {showTodos && (
+              <DetailTile
+                testId="tile-todos"
+                label={t('To-dos')}
+                value={
+                  eventTasksError && eventTasks.length === 0
+                    ? t('Not loaded')
+                    : !todos.loaded
+                      ? null
+                      : eventTasks.length === 0
+                        ? t('None yet')
+                        : tasksDone === eventTasks.length
+                          ? t('All done')
+                          : t('{count} open', { count: eventTasks.length - tasksDone })
+                }
+                below
+                onOpen={() => goBelow('todos')}
+              />
+            )}
+          </DetailTiles>
+        )}
+      </>
+    ),
     kit: (
       <>
-        {/* ─── GEAR KIT (094; self-contained) ─── */}
-        {(tab ? tab === (riderHidden || dayView ? 'overview' : 'rider') : true) && !isPersonalGig && !isRehearsal && !isQuote && !!event.band_id && !!event.eventId && (
+        {/* ─── GEAR KIT (094; self-contained): a tile above on phones ─── */}
+        {!detailTiles && (tab ? tab === (riderHidden || dayView ? 'overview' : 'rider') : true) && !isPersonalGig && !isRehearsal && !isQuote && !!event.band_id && !!event.eventId && (
           <GigKitSection eventId={event.eventId} bandId={event.band_id} canEdit={isAdmin && !isPast} day={dayView} />
         )}
       </>
@@ -2895,7 +3009,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     lineup: (
       <>
         {/* ─── LINEUP / ATTENDANCE ─── */}
-        {inOverview && !isPersonalGig && !isQuote && (
+        {inOverview && !isPersonalGig && !isQuote && !(inLine && detailTiles && allGoing) && (
           <section className={cn('flex flex-col', inLine ? 'gap-2' : 'gap-6')} aria-label={isRehearsal ? t('Attendance') : t('Lineup')} {...spot('lineup')} data-spot-around>
             {!inLine && (
               <SectionTitle
@@ -3124,13 +3238,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
         {isRehearsal && !isPersonalGig && (
           <section className="flex flex-col gap-6" {...spot('setlist')} data-spot-around>
             <SectionTitle
-              title={
-                !isGigDay
-                  ? t('SONGS TO GO OVER')
-                  : Number(event.time?.slice(0, 2)) >= 17
-                    ? t('SONGS FOR TONIGHT')
-                    : t('SONGS FOR TODAY')
-              }
+              title={rehearsalSongsTitle(isPast ? null : occurrenceDate(event.date) ?? null, event.time, t)}
               actionLabel={setlistLoading ? '...' : canEditSetlist ? t('EDIT') : t('SETLIST')}
               onAction={() => setActiveSheet('setlist')}
             />
@@ -3143,7 +3251,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                 notes={rehearsalNotes.enabled ? rehearsalNotes.notes : undefined}
                 userId={currentUserId}
                 // The song itself, to go over it; the way back is this page.
-                onOpenSong={(song) => (onOpenSong && song.songId ? guardUnsaved(() => onOpenSong({ id: song.songId! })) : setActiveSheet('setlist'))}
+                onOpenSong={(song) => (onOpenSong && song.songId ? guardUnsaved(() => onOpenSong({ id: song.songId!, page: true })) : setActiveSheet('setlist'))}
                 onMore={() => setActiveSheet('setlist')}
               />
             ) : setlistUnloaded ? (
@@ -3193,7 +3301,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
       <>
         {/* ─── REHEARSAL NOTES (A2): what to work on, by song ─── */}
         {rehearsalNotes.enabled && (
-          <section className="flex flex-col gap-6" {...spot('sessionNotes')} data-spot-around>
+          <section ref={(el) => { belowRefs.current.notes = el; }} className="flex flex-col gap-6" {...spot('sessionNotes')} data-spot-around>
             <SectionTitle title={t('REHEARSAL NOTES')} />
             <RehearsalNotesSection controls={rehearsalNotes} songs={noteSongs} members={noteMembers} sheets={pageNoteSheets} />
             {!isStageOpen && (
@@ -3280,8 +3388,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     todos: (
       <>
         {/* ─── TO-DOS (band events): written, given and ticked right here ─── */}
-        {inOverview && !isPersonalGig && !!event.eventId && !!event.band_id && (eventTasks.length > 0 || canEditOverview || !!eventTasksError) && (
-          <section {...spot('todo')} data-spot-around className="flex flex-col gap-6">
+        {inOverview && showTodos && event.eventId && event.band_id && (
+          <section ref={(el) => { belowRefs.current.todos = el; }} {...spot('todo')} data-spot-around className="flex flex-col gap-6">
             <div className="flex flex-col gap-1">
               <SectionTitle title={t('TO-DOS')} />
               {eventTasks.length > 0 && todos.loaded && (
@@ -3456,15 +3564,15 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   // stage, Money.
   const sectionOrder: (keyof typeof sections)[] = isRehearsal
     ? [
-        'songs',
+        'details', 'songs',
         ...(event.notes?.trim() ? (['bandNote'] as const) : []),
         'lineup', 'session', 'sessionNotes', 'todos', 'subs', 'ready', 'studioCost',
         ...(event.notes?.trim() ? [] : (['bandNote'] as const)),
         'upcoming', 'deleted', 'actions',
       ]
     : dayView
-      ? ['personal', 'kit', 'setlist', 'readiness', 'lineup', 'notes', 'todos', 'ready', 'rehearsals', 'rider', 'fee', 'earnings', 'actions']
-      : ['personal', 'readiness', 'quote', 'todos', 'lineup', 'notes', 'kit', 'rehearsals', 'setlist', 'ready', 'rider', 'fee', 'earnings', 'actions'];
+      ? ['personal', 'details', 'kit', 'readiness', 'setlist', 'lineup', 'notes', 'todos', 'ready', 'rehearsals', 'rider', 'fee', 'earnings', 'actions']
+      : ['personal', 'readiness', 'details', 'quote', 'todos', 'lineup', 'notes', 'kit', 'rehearsals', 'setlist', 'ready', 'rider', 'fee', 'earnings', 'actions'];
 
   // "Find a sub" and the booked subs' message (case 194): the gig as a sub reads it.
   const deputyCtx: DeputyRequestContext = {
@@ -3585,7 +3693,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                   <div className="flex items-center gap-1 flex-wrap">
                     {chip(primaryChip, heroChipStyle)}
                     {/* On the day "You're in" says it: a gig still open to be called off has its own chip. */}
-                    {statusChips.filter((tag) => !(answerInHero && tag === t('CONFIRMED'))).map((tag, i) => chip(tag, heroChipStyle, `s-${i}`))}
+                    {statusChips.filter((tag) => !(dayView && answerInHero && tag === t('CONFIRMED'))).map((tag, i) => chip(tag, heroChipStyle, `s-${i}`))}
                     {isPast
                       ? chip(
                           <>
@@ -3813,7 +3921,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                   data-testid="ed-gig-cancelled"
                   className="rounded-[16px] border border-destructive-solid/40 bg-destructive-solid/5 p-5 flex flex-col gap-3"
                 >
-                  <h2 className="bw-h3">{t('This gig was cancelled')}</h2>
+                  <h2 className="bw-h3">{t('This gig was canceled')}</h2>
                   <p className="bw-body-sm text-muted-foreground">{t('Its lineup, money and notes are kept.')}</p>
                   {isAdmin && !isPast && onRestoreGig && (
                     <PillButton size="sm" fullWidth={false} variant="outline" disabled={gigStatusBusy} onClick={() => void runGigStatus(() => onRestoreGig(deputyCtx))}>
@@ -3830,7 +3938,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                   data-testid="ed-date-cancelled"
                   className="rounded-[16px] border border-destructive-solid/40 bg-destructive-solid/5 p-5 flex flex-col gap-3"
                 >
-                  <h2 className="bw-h3">{t('This date was cancelled')}</h2>
+                  <h2 className="bw-h3">{t('This date was canceled')}</h2>
                   <p className="bw-body-sm text-muted-foreground">
                     {t('The rehearsal on {date} is off. The other dates of the series stay as they are.', { date: longDate(occurrenceDate(event.date) || '') })}
                   </p>
@@ -4263,7 +4371,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
             {activeSheet === 'setlist' && !setlistEditorShown && (
               <>
                 {previewSongs.length > 0 ? (
-                  <SetlistReadOnly songs={previewSongs} />
+                  <SetlistReadOnly songs={previewSongs} onOpenSong={onOpenSong ? (id) => guardUnsaved(() => onOpenSong({ id, page: true })) : undefined} />
                 ) : setlistLoading ? (
                   <p className="py-8 text-center bw-body-sm text-muted-foreground">{t('Loading…')}</p>
                 ) : setlistError ? (
@@ -4765,7 +4873,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
               isRehearsalLive
                 ? []
                 : [
-                    { label: t('Load in'), time: event.loadInTime, display: t('TBD') },
+                    { label: t('Load-in'), time: event.loadInTime, display: t('TBD') },
                     { label: t('Soundcheck'), time: event.soundcheckTime, display: t('TBD') },
                     { label: t('Show'), time: gigTimes.start, display: t('TBD') },
                     { label: t('End'), time: event.endTime, display: t('TBD') },
