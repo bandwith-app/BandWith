@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { openEvent, openEventOptions, eventDetail, escapeRe, openCreate, pickGigDate, toGigCheckStep } from '../support/flows';
-import { openChatTab, openHubPage } from '../support/hub';
+import { openChatTab } from '../support/hub';
 import { BAND, BAND_ID, diary, onServer, person, sql, type Person } from './people';
 
 /**
@@ -80,6 +80,7 @@ test('the two-phone test', async () => {
     await add.scrollIntoViewIfNeeded();
     await add.click();
     const sheet = gian.page.getByRole('dialog', { name: gian.t('Add expense') });
+    await sheet.getByRole('button', { name: gian.t('Parking & tolls'), exact: true }).or(sheet.getByRole('radio', { name: gian.t('Parking & tolls'), exact: true })).first().click();
     await sheet.getByLabel(gian.t('Amount'), { exact: true }).fill('20');
     await sheet.getByLabel(gian.t('Description'), { exact: false }).first().fill('Parking');
     await sheet.getByRole('button', { name: /^Add / }).last().click();
@@ -169,10 +170,8 @@ test('the two-phone test', async () => {
     await gian.shot('back-online');
     expect(gig()).toMatchObject({ start_time: '21:00:00' });
     expect(gig().status).not.toBe('cancelled');
-    await openHubPage(gian, 'Settings & account');
-    const section = btn(gian, new RegExp(`^${escapeRe(gian.t('Offline & live'))}`)).first();
-    await section.scrollIntoViewIfNeeded();
-    await section.click();
+    await gian.reopen();
+    await btn(gian, /change wasn.t saved/).first().click();
     await gian.settle();
     await expect(gian.page.getByText(gian.t('Not saved'), { exact: true }).filter({ visible: true }).first()).toBeVisible();
   });

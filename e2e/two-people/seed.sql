@@ -1,6 +1,8 @@
 -- Two real accounts in one band: Antonio (admin, Spanish time) and Gianluca (admin for the test), and Marta, a member.
 \set ON_ERROR_STOP on
 UPDATE public.app_flags SET enabled = true WHERE key IN ('voice_parts', 'follow_tempo', 'count_in', 'ble_live', 'live_pack');
+-- As in production since Nov 30: the new Live for everyone.
+INSERT INTO public.platform_switches (key, enabled, note) VALUES ('live_v2', true, 'as in production') ON CONFLICT (key) DO UPDATE SET enabled = true;
 INSERT INTO auth.users (instance_id, id, aud, role, email, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at,
     confirmation_token, recovery_token, email_change, email_change_token_new)
 SELECT '00000000-0000-0000-0000-000000000000', id::uuid, 'authenticated', 'authenticated', mail, extensions.crypt('two-people-local', extensions.gen_salt('bf')), now(),

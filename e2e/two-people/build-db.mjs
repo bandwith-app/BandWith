@@ -17,6 +17,11 @@ for (const m of bridgeText.matchAll(/^-- @before (\S+)\n([\s\S]*?)(?=^-- @|(?![\
 const early = 'CREATE TABLE IF NOT EXISTS public.subscriptions (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), user_id uuid);\n';
 before.set('071_member_permissions.sql', early + (before.get('071_member_permissions.sql') ?? ''));
 
+// Columns prod has with another type than the first migrations gave them (made by hand before 018):
+// a function that returns them answers 400 with the old one.
+const PROD_TYPES = 'ALTER TABLE public.events ALTER COLUMN venue_name TYPE text;\n';
+before.set('071_member_permissions.sql', PROD_TYPES + before.get('071_member_permissions.sql'));
+
 const release = read('supabase/checks/release-sources.txt').split('\n').filter((l) => /^\d{3}\s/.test(l)).map((l) => l.trim().split(/\s+/)[0]);
 const files = readdirSync(`${root}/supabase/migrations`).filter((f) => /^\d{3}_.*\.sql$/.test(f)).sort();
 const inRelease = new Set(release);

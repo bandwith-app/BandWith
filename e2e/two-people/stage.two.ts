@@ -52,7 +52,7 @@ test('scores, Live and setlists on two phones', async () => {
     await gian.shot('home-after-score');
     await openRepertoire(gian);
     await openSong(gian, SONG);
-    await drawnScore(gian, 'P3');
+    await drawnScore(gian, 'P4');
     expect(sql(`select 1 from notifications where user_id = 'a0000000-0000-4000-8000-000000000002' and (title || ' ' || body) ilike '%${SONG}%'`)).toHaveLength(1);
   });
   await step('S4 Gian, no signal: the part is still there', async () => {
@@ -60,11 +60,12 @@ test('scores, Live and setlists on two phones', async () => {
     await gian.reopen();
     await openRepertoire(gian);
     await openSong(gian, SONG);
-    await drawnScore(gian, 'P3');
+    await drawnScore(gian, 'P4');
     await gian.offline(false);
   });
 
   await step('L1 both open Live', async () => {
+    await gian.offline(false);
     for (const p of people) {
       await p.reopen();
       await openEvent(p, GIG);
@@ -107,7 +108,7 @@ test('scores, Live and setlists on two phones', async () => {
     await toni.reopen();
     await openEvent(toni, GIG);
     const host = eventDetail(toni);
-    const grip = host.getByRole('button', { name: `Reorder ${SONG}` });
+    const grip = toni.page.getByRole('button', { name: `Reorder ${SONG}` }).filter({ visible: true }).last();
     if (!(await grip.count())) await host.getByRole('button', { name: new RegExp(`^(${escapeRe(toni.t('Setlist'))}|${escapeRe(toni.t('Edit setlist'))})`, 'i') }).filter({ visible: true }).first().click();
     await toni.settle();
     await grip.scrollIntoViewIfNeeded();

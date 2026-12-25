@@ -44,8 +44,8 @@ test('a new person joins, and the band asks and answers', async () => {
   });
 
   await step('R1 a gig asks everyone; Marta is asked on Home', async () => {
-    asToni(`INSERT INTO events (id, band_id, title, event_type, event_date, start_time, end_time, status, created_by, venue)
-        VALUES ('e0000000-0000-4000-8000-000000000003', '${BAND_ID}', '${GIG}', 'gig', current_date + 5, '20:00', '23:00', 'confirmed', 'a0000000-0000-4000-8000-000000000001', 'Blue Lantern');
+    asToni(`INSERT INTO events (id, band_id, title, event_type, event_date, start_time, end_time, status, created_by, venue, venue_name)
+        VALUES ('e0000000-0000-4000-8000-000000000003', '${BAND_ID}', '${GIG}', 'gig', current_date + 5, '20:00', '23:00', 'confirmed', 'a0000000-0000-4000-8000-000000000001', 'Blue Lantern', 'Blue Lantern');
       INSERT INTO event_members (event_id, user_id, status) SELECT 'e0000000-0000-4000-8000-000000000003', user_id, 'pending' FROM band_members WHERE band_id = '${BAND_ID}' AND user_id <> 'a0000000-0000-4000-8000-000000000001'
         ON CONFLICT (event_id, user_id) DO UPDATE SET status = 'pending';`);
     await marta.reopen();
@@ -96,7 +96,7 @@ test('a new person joins, and the band asks and answers', async () => {
     await btn(toni, 'Add selected days to poll').click();
     await toni.settle();
     await toni.shot('poll-ready');
-    await toni.page.getByRole('button', { name: /^(create poll|send poll|start poll|send)/i }).filter({ visible: true }).last().click();
+    await toni.page.getByRole('button', { name: /^publish poll/i }).filter({ visible: true }).last().click();
     await onServer('the poll', () => sql(`select 1 from rehearsal_polls where title = 'Extra night'`).length, 1);
     await systemBack(toni).catch(() => {});
   });
