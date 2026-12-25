@@ -58,6 +58,17 @@ const show = (events: EventData[], over: Partial<React.ComponentProps<typeof Eve
 const days = () => screen.getAllByRole('button').filter((b) => /^\w+day, \w+ \d+/.test(b.getAttribute('aria-label') ?? '') && !(b as HTMLButtonElement).disabled);
 const press = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
 
+describe('Calendar 2.0: a day opens whole', () => {
+  it('a filter never makes a day look free', () => {
+    const gig = ev({ title: 'Rooftop Session', date: '2026-11-18' });
+    const rehearsal = ev({ title: 'Set run-through', date: '2026-11-19', eventType: 'rehearsal', type: 'rehearsal' } as Partial<EventData>);
+    show([gig], { eventFilter: 'GIGS', rawEvents: [gig, rehearsal] });
+    fireEvent.click(screen.getByRole('button', { name: /^Thursday, November 19/ }));
+    expect(screen.queryByText(/Nothing scheduled/)).toBeNull();
+    expect(screen.getAllByText(/Set run-through/i).length).toBeGreaterThan(0);
+  });
+});
+
 describe('Calendar 2.0: the week', () => {
   it('opens on this week, Monday first, with its name', () => {
     show([]);

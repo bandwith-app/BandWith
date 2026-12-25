@@ -867,6 +867,17 @@ export const EventsView: React.FC<EventsViewProps> = ({
     return map;
   }, [todayStr]);
   const eventDatesMap = useMemo(() => datesMapOf(shownEvents), [datesMapOf, shownEvents]);
+  // A day opens whole, whatever the filter: on "Gigs" a day with a rehearsal
+  // said "Nothing scheduled on this day".
+  const wholeDates = useMemo(
+    () => datesMapOf((rawEvents ?? []).filter((e) => !(e.seriesId && e.cancelled) && (!isQuoteEvent(e) || (e.band_id ? adminOfBand(e.band_id) : isAdmin)))),
+    [datesMapOf, rawEvents, adminOfBand, isAdmin],
+  );
+  const wholeDay = (dateKey: string): EventData[] => {
+    const shown = eventDatesMap[dateKey] || [];
+    const more = (wholeDates[dateKey] || []).filter((e) => !shown.some((x) => x.id === e.id || (x.eventId && x.eventId === e.eventId)));
+    return [...shown, ...more];
+  };
 
   // "Who's free" (L3): the band the free counts are for, with 2+ members.
   const bandCtx = useOptionalBand();
@@ -1376,11 +1387,12 @@ export const EventsView: React.FC<EventsViewProps> = ({
           const label = `${dateName(new Date(year, month, day), { weekday: 'long', month: 'long', day: 'numeric' })}${hasEvents ? `, ${eventsOnDay.length > 1 ? t('{count} events', { count: eventsOnDay.length }) : t('{count} event', { count: eventsOnDay.length })}` : ''}${onlyDrafts ? `, ${t('draft')}` : ''}${eventsOnDay.some((e) => !!e.holdOf) ? `, ${t('Possible gig')}` : ''}${onlyRepeats ? `, ${t('repeat')}` : ''}${onlyCancelled ? `, ${t('CANCELLED')}` : ''}${iAmBusy ? `, ${t("you're busy")}` : ''}${dayBands.length > 0 ? `, ${dayBands.map((b) => b.name).join(', ')}` : ''}${isToday ? `, ${t('today')}` : ''}`;
           const pick = () => {
             if (!isInteractive) return;
-            if (hasEvents) {
+            const whole = wholeDay(dateKey);
+            if (whole.length > 0) {
               // Dec 20 feedback 82: the day opens, its events on top and
               // what can be added under them (one event too).
               setSelectedEmptyDate(null);
-              openDayPicker(eventsOnDay);
+              openDayPicker(whole);
             } else {
               setDayPickerEvents(null);
               setSelectedEmptyDate(isSelected ? null : dateKeyStr);
