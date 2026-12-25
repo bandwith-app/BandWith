@@ -1,7 +1,7 @@
 /**
  * Audit 12-15 C-18: "You're offline · 3 changes waiting for signal" couldn't
  * be tapped, so nobody could check whether their edit was among them. The
- * words open "Waiting on this phone": each change by name, chat messages,
+ * words open "Waiting on this device": each change by name, chat messages,
  * and Send now. Made-up New York area gigs.
  */
 import { describe, it, expect, vi } from 'vitest';
@@ -83,7 +83,7 @@ describe('what waits on this phone (C-18)', () => {
     const sync = vi.fn();
     render(<AppOfflineBanner userId="u1" isOnline={false} wasOffline={false} pendingCount={2} onSyncNow={sync} />);
     fireEvent.click(screen.getByRole('button', { name: /changes waiting for signal/ }));
-    expect(await screen.findByText('Waiting on this phone')).toBeTruthy();
+    expect(await screen.findByText('Waiting on this device')).toBeTruthy();
     expect(await screen.findByText('New: Friday at The Loft')).toBeTruthy();
     expect(screen.getByText('Changed: Hoboken wedding')).toBeTruthy();
     expect(screen.getByText('A note on a song')).toBeTruthy();

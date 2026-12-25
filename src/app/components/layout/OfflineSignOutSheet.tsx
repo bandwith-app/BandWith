@@ -52,7 +52,7 @@ export const OfflineSignOutSheet: React.FC = () => {
       }
     >
       <p className="bw-body-md text-muted-foreground">
-        {t('If you sign out now, you can’t sign back in until you’re online again, and your bands, gigs and songs leave this phone.')}
+        {t('If you sign out now, you can’t sign back in until you’re online again, and your bands, gigs and songs leave this device.')}
       </p>
     </BwSheet>
   );

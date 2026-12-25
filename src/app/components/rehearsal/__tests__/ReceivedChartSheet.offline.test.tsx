@@ -43,7 +43,7 @@ describe('a chart from another app, suggested by a member', () => {
   it('with no signal, says it is kept on this phone instead', async () => {
     m.queued = true;
     await suggest();
-    expect(await screen.findByText('Saved on this phone. It goes to the admin when you’re back online.')).toBeInTheDocument();
+    expect(await screen.findByText('Saved on this device. It goes to the admin when you’re back online.')).toBeInTheDocument();
     expect(screen.queryByText(/Sent to the admin/)).toBeNull();
   });
 });

@@ -54,6 +54,7 @@ final class BandWithBridgeViewController: CAPBridgeViewController, WKScriptMessa
         bridge?.registerPluginInstance(StageBlePlugin())
         bridge?.registerPluginInstance(IrealForumPlugin())
         bridge?.registerPluginInstance(AudioOutputPlugin())
+        bridge?.registerPluginInstance(ConnectionPlugin())
         bridge?.registerPluginInstance(AppleSignInPlugin())
         bridge?.registerPluginInstance(FileOpenerPlugin())
         bridge?.registerPluginInstance(StoreManagePlugin())

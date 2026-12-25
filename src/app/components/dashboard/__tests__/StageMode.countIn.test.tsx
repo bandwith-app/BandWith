@@ -273,14 +273,14 @@ describe('Stage mode count-in (plan §6)', () => {
     expect(dialog.getAttribute('data-stage')).toBe('go');
     // The band is playing: the strip lets every touch through and only fades.
     expect(dialog.className).toContain('pointer-events-none');
-    expect(screen.queryByRole('button', { name: 'Hide on this phone' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Hide on this device' })).toBeNull();
     act(() => void vi.advanceTimersByTime(800));
     expect(screen.queryByRole('dialog', { name: /Count-in/ })).toBeNull();
     cleanup();
-    // Hide on this phone (member) / Stop for everyone (leader).
+    // Hide on this device (member) / Stop for everyone (leader).
     const again = startCountIn({ from: 'leader', songId: 'r1', bpm: 120, meter: meterOf('4/4'), now: performance.timeOrigin + performance.now() });
     stage(live({ isLeader: false }, again).controls);
-    fireEvent.click(screen.getByRole('button', { name: 'Hide on this phone' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Hide on this device' }));
     expect(screen.queryByRole('dialog', { name: /Count-in/ })).toBeNull();
     cleanup();
     const mine = { ...again, from: 'me' };
@@ -344,7 +344,7 @@ describe('Stage mode count-in (plan §6)', () => {
       const member = live({ isLeader: false }, counting());
       stage(member.controls);
       expect(document.querySelector('[data-count-first]')).not.toBeNull();
-      fireEvent.click(screen.getByRole('button', { name: 'Hide on this phone' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Hide on this device' }));
       expect(document.querySelector('[data-count-first]')).toBeNull();
     });
 

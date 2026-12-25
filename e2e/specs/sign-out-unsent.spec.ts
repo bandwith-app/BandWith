@@ -33,8 +33,8 @@ test('@smoke signing out with an unsent change asks first, and closing keeps me 
   await app.settle();
   const viewport = app.page.viewportSize()!;
   // The sign-out button says what it does (audit 12-15 C-20): "Delete changes and sign out", or
-  // "Sign out, keep changes on this phone" when everything stays.
-  for (const name of ['Send now', 'Delete changes and sign out|Sign out, keep changes on this phone']) {
+  // "Sign out, keep changes on this device" when everything stays.
+  for (const name of ['Send now', 'Delete changes and sign out|Sign out, keep changes on this device']) {
     const button = sheet.getByRole('button', { name: new RegExp(`^(${name.split('|').map((n) => escapeRe(app.t(n))).join('|')})$`) });
     await expect(button).toBeVisible();
     const box = (await button.boundingBox())!;
@@ -131,7 +131,7 @@ test('@smoke refused changes only: sign-out asks, and "Erase them and sign out" 
   await signOutRow.click();
   const sheet = app.page.getByRole('dialog', { name: app.t('Some changes were refused') });
   await expect(sheet).toBeVisible();
-  await expect(sheet.getByText(app.t('1 change not sent stays on this phone for your account.'))).toBeVisible();
+  await expect(sheet.getByText(app.t('1 change not sent stays on this device for your account.'))).toBeVisible();
   await app.settle();
   const viewport = app.page.viewportSize()!;
   for (const name of ['Sign out', 'Erase them and sign out']) {
@@ -190,8 +190,8 @@ test('@smoke the unsent-changes sheet opens above "Update BandWith" and takes ta
   // before the slide ends on a loaded machine). Under the update screen it
   // would never be true.
   // The sign-out button says what it does (audit 12-15 C-20): "Delete changes and sign out", or
-  // "Sign out, keep changes on this phone" when everything stays.
-  for (const name of ['Send now', 'Delete changes and sign out|Sign out, keep changes on this phone']) {
+  // "Sign out, keep changes on this device" when everything stays.
+  for (const name of ['Send now', 'Delete changes and sign out|Sign out, keep changes on this device']) {
     const button = sheet.getByRole('button', { name: new RegExp(`^(${name.split('|').map((n) => escapeRe(app.t(n))).join('|')})$`) });
     await expect
       .poll(

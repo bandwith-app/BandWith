@@ -222,7 +222,7 @@ describe('no signal (partner, Dec 23)', () => {
     expect(edit.save).not.toHaveBeenCalled();
     expect(queue()).toHaveLength(1);
     expect(queue()[0]).toMatchObject({ type: 'edit_song', payload: { songId: 'song-1', bandId: 'band-1', draft: { title: 'Brooklyn' }, base: { title: 'Brooklyn Nights' } } });
-    expect(toasts).toEqual(['Saved on this phone, sent when you’re back online.']);
+    expect(toasts).toEqual(['Saved on this device, sent when you’re back online.']);
   });
 
   it('the save that never answers: 4 s, then the same, never a closed form', async () => {
@@ -233,7 +233,7 @@ describe('no signal (partner, Dec 23)', () => {
     fireEvent.click(saveButton());
     await waitFor(() => expect(screen.queryByTestId('song-editor')).toBeNull(), { timeout: 6000 });
     expect(queue()).toHaveLength(1);
-    expect(toasts[0]).toContain('No answer from the server. Saved on this phone');
+    expect(toasts[0]).toContain('No answer from the server. Saved on this device');
   }, 10_000);
 });
 

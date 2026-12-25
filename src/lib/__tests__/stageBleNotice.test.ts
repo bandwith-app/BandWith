@@ -64,11 +64,11 @@ describe('stageBleNotice: one plain line, only when it matters', () => {
 
   it('an older setlist or a phone that cannot do it, offline', () => {
     expect(stageBleNotice(member({ status: 'outdated' }))?.text).toBe(
-      'This phone has an older setlist: connect to the internet once to follow the leader.',
+      'This device has an older setlist: connect to the internet once to follow the leader.',
     );
     expect(stageBleNotice(member({ status: 'outdated', online: true }))).toBeNull();
-    expect(stageBleNotice(member({ status: 'unsupported' }))?.text).toBe("This phone can't follow the leader without internet.");
-    expect(stageBleNotice(leader({ status: 'unsupported' }))?.text).toBe("This phone can't lead the band without internet.");
+    expect(stageBleNotice(member({ status: 'unsupported' }))?.text).toBe("This device can't follow the leader without internet.");
+    expect(stageBleNotice(leader({ status: 'unsupported' }))?.text).toBe("This device can't lead the band without internet.");
   });
 
   it("a leader on an older app: followed, and one plain line asks to update it, online too", () => {
@@ -107,7 +107,7 @@ describe('stageBleNotice: one plain line, only when it matters', () => {
   it("the leader's time far ahead of this phone's, offline: never \"connected\" (Codex on #280, rule B)", () => {
     expect(stageBleNotice(member({ status: 'clock-off' }))).toEqual({
       tone: 'warn',
-      text: "This phone's time and the leader's are far apart: set both to automatic date and time.",
+      text: "This device's time and the leader's are far apart: set both to automatic date and time.",
     });
     expect(stageBleNotice(member({ status: 'clock-off', online: true }))).toBeNull();
   });

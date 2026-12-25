@@ -378,8 +378,8 @@ export function useQuickAddSong({ bandId, isAdmin, onSaved, onKept, onSavedMany,
       late && added.length ? (added.length === 1 ? t('Added 1 song.') : t('Added {count} songs.', { count: added.length })) : '',
       kept.length
         ? kept.length === 1
-          ? t('1 song saved on this phone, sent when you’re back online.')
-          : t('{count} songs saved on this phone, sent when you’re back online.', { count: kept.length })
+          ? t('1 song saved on this device, sent when you’re back online.')
+          : t('{count} songs saved on this device, sent when you’re back online.', { count: kept.length })
         : '',
       // Where the list doesn't say it itself.
       alreadyThere && (late || !onSavedMany) ? (alreadyThere === 1 ? t('1 was already in your library.') : t('{count} were already in your library.', { count: alreadyThere })) : '',
@@ -476,8 +476,8 @@ export function useQuickAddSong({ bandId, isAdmin, onSaved, onKept, onSavedMany,
       showAppToast(
         [
           res.timedOut
-            ? t('No answer from the server. Saved on this phone, it will be sent when the signal is back.')
-            : t('Saved on this phone, sent when you’re back online.'),
+            ? t('No answer from the server. Saved on this device, it will be sent when the signal is back.')
+            : t('Saved on this device, sent when you’re back online.'),
           notChecked,
         ]
           .filter(Boolean)

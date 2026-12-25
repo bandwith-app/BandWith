@@ -468,7 +468,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       {!memberPlan && bandGroup}
       {groupHeader(t('Your account'))}
       {sectionRows('account').map(renderSectionRow)}
-      {groupHeader(t('This phone'))}
+      {groupHeader(t('This device'))}
       {sectionRows('phone').map(renderSectionRow)}
       {memberPlan && bandGroup}
       <div aria-hidden className="h-1" />
@@ -850,7 +850,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   // Settings › Language: Automatic follows the phone; the names are written in their own language.
   const renderLanguageSection = () => {
     const options: { id: 'system' | (typeof LANGUAGES)[number]['id']; title: string; hint?: string }[] = [
-      { id: 'system', title: t('Automatic'), hint: t('Same as this phone: {language}', { language: languageName(deviceLocale()) }) },
+      { id: 'system', title: t('Automatic'), hint: t('Same as this device: {language}', { language: languageName(deviceLocale()) }) },
       ...LANGUAGES.map((l) => ({ id: l.id, title: l.name })),
     ];
     return (

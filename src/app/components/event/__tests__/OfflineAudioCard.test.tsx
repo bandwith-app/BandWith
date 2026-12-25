@@ -1,6 +1,6 @@
 import React from 'react';
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
-import { render, screen, cleanup, fireEvent, waitFor } from '@testing-library/react';
+import { act, render, screen, cleanup, fireEvent, waitFor } from '@testing-library/react';
 
 const store = new Set<string>();
 const fail = new Map<string, 'link' | 'offline'>();
@@ -19,6 +19,10 @@ vi.mock('@/lib/regiaAudio', () => ({
 vi.mock('@/lib/haptics', () => ({ haptic: { tap: vi.fn(), confirm: vi.fn() } }));
 vi.mock('@/lib/sessionUser', () => ({ sessionUserId: async () => 'admin-1' }));
 
+const net = vi.hoisted(() => ({ mobile: false, change: [] as (() => void)[] }));
+vi.mock('@/lib/connection', () => ({ notOnWifi: () => net.mobile, onConnectionChange: (fn: () => void) => (net.change.push(fn), () => undefined) }));
+vi.mock('@/lib/livePackStatus', () => ({ saveProfileChoice: async () => undefined }));
+
 import { OfflineAudioCard } from '../OfflineAudioCard';
 import { downloadAudio } from '@/lib/regiaAudio';
 
@@ -32,6 +36,9 @@ beforeEach(() => {
   store.clear();
   fail.clear();
   vi.mocked(downloadAudio).mockClear();
+  net.mobile = false;
+  net.change = [];
+  localStorage.clear();
 });
 afterEach(cleanup);
 
@@ -72,6 +79,37 @@ describe('Audio on this device (gig setlist)', () => {
     render(<OfflineAudioCard songs={songs} auto />);
     await waitFor(() => expect(downloadAudio).toHaveBeenCalledTimes(2));
     expect(await screen.findByText('Audio on this device 2/2')).toBeTruthy();
+  });
+
+  describe('"Wi-Fi only" on', () => {
+    const tick = () => act(async () => void (await new Promise((r) => setTimeout(r, 40))));
+    beforeEach(() => localStorage.setItem('bw-live-pack:admin-1', JSON.stringify({ auto: true, events: [], wifiOnly: true })));
+
+    it('auto waits on mobile data, and comes down when the Wi-Fi is back', async () => {
+      net.mobile = true;
+      render(<OfflineAudioCard songs={songs} auto userId="admin-1" />);
+      await tick();
+      expect(downloadAudio).not.toHaveBeenCalled();
+      net.mobile = false;
+      act(() => net.change.forEach((fn) => fn()));
+      expect(await screen.findByText('Audio on this device 2/2')).toBeTruthy();
+    });
+
+    it('auto: the Wi-Fi goes in the middle, the next song doesn’t start', async () => {
+      render(<OfflineAudioCard songs={songs} auto userId="admin-1" />);
+      await waitFor(() => expect(downloadAudio).toHaveBeenCalledTimes(1));
+      net.mobile = true;
+      await tick();
+      expect(downloadAudio).toHaveBeenCalledTimes(1);
+      expect(screen.getByRole('button', { name: 'Download audio' })).toBeTruthy();
+    });
+
+    it('Download, asked for by hand, brings them on mobile data too', async () => {
+      net.mobile = true;
+      render(<OfflineAudioCard songs={songs} auto userId="admin-1" />);
+      fireEvent.click(await screen.findByRole('button', { name: 'Download audio' }));
+      expect(await screen.findByText('Audio on this device 2/2')).toBeTruthy();
+    });
   });
 
   it('says "gig" on a gig and "rehearsal" on a rehearsal', async () => {

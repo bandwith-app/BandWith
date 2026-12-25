@@ -1,3 +1,4 @@
+import { notOnWifi } from './connection';
 import { saveProfileChoice } from './livePackStatus';
 
 /**
@@ -94,6 +95,9 @@ export function setAutomatic(userId: string, on: boolean) {
   writeChoice(userId, { ...c, auto: on });
   void saveProfileChoice(userId, { auto: on });
 }
+
+/** "Wi-Fi only" is on and this isn't Wi-Fi: nothing downloads by itself now (what is asked for by hand does). */
+export const waitsForWifi = (userId: string | null | undefined): boolean => readChoice(userId).wifiOnly && notOnWifi();
 
 /** Settings → Offline & live: download only on Wi-Fi (this device). */
 export function setWifiOnly(userId: string, on: boolean) {

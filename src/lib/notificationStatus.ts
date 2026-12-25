@@ -10,7 +10,7 @@ export function notificationStatusText(
   { push, email, pushBlocked = false, web = false }: { push: boolean; email: boolean; pushBlocked?: boolean; web?: boolean },
 ): string {
   if (web) return email ? t('Email on') : t('Email off');
-  if (pushBlocked) return email ? t('Push off on this phone, email on') : t('Push and email off');
+  if (pushBlocked) return email ? t('Push off on this device, email on') : t('Push and email off');
   if (push && email) return t('Push and email on');
   if (push) return t('Push on, email off');
   if (email) return t('Push off, email on');

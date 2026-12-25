@@ -780,7 +780,7 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
     <>
       {state.waiting && (
         <p role="status" data-testid="stage-waiting" className="bw-body-sm text-muted-foreground">
-          {t('Saved on this phone, sent when you’re back online.')}
+          {t('Saved on this device, sent when you’re back online.')}
         </p>
       )}
       {state.error && (

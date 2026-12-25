@@ -442,8 +442,8 @@ export async function queueRefusedAgain(mutation: RefusedRepertoireChange['mutat
 /** Said after a save that waits on the phone. Not "you're offline" to a phone that is online: its server didn't answer. */
 export const keptOnPhoneText = (t: (key: string) => string, timedOut: boolean): string =>
   timedOut || !offlineNow()
-    ? t('No answer from the server. Saved on this phone, it will be sent when the signal is back.')
-    : t('Saved on this phone, sent when you’re back online.');
+    ? t('No answer from the server. Saved on this device, it will be sent when the signal is back.')
+    : t('Saved on this device, sent when you’re back online.');
 
 /** The band's songs as this phone shows them: with the changes that wait to be sent. */
 export function songsWithEdits<S extends Song>(songs: S[], edits: PendingRepertoire['edits']): S[] {

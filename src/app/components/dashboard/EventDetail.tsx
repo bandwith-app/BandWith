@@ -1389,6 +1389,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
         songs={setlistSongs}
         rehearsal={isRehearsal}
         personal={!canLead}
+        userId={currentUserId}
         auto={
           canLead &&
           Capacitor.isNativePlatform() &&

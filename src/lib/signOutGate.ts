@@ -59,9 +59,9 @@ export const signOutCancelled = (res: unknown): boolean =>
 
 /** What signing out does to the queued changes, as the sheet says it. */
 export const QUEUED_DELETED =
-  'Notes, suggestions or a setlist order made on this phone haven’t reached the band yet. Send them before you sign out: signing out deletes them from this phone.';
+  'Notes, suggestions or a setlist order made on this device haven’t reached the band yet. Send them before you sign out: signing out deletes them from this device.';
 export const QUEUED_KEPT =
-  'Notes, suggestions or a setlist order made on this phone haven’t reached the band yet. Signing out keeps them on this phone, and they’re sent when you sign in again.';
+  'Notes, suggestions or a setlist order made on this device haven’t reached the band yet. Signing out keeps them on this device, and they’re sent when you sign in again.';
 
 /**
  * The sheet's sentences, from what sign-out really keeps (signOutKeeps asks

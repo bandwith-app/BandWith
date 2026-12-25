@@ -1169,7 +1169,7 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
         replyToId: pending.reply_to_id ?? null,
         refused: reason || notSaved,
       });
-      showAppToast(t('Message not saved on this phone: {text}', { text: firstWords(pending.content) }), 'error');
+      showAppToast(t('Message not saved on this device: {text}', { text: firstWords(pending.content) }), 'error');
     };
     try {
       const kept = await keep();

@@ -508,7 +508,7 @@ describe('count-in: internet and Bluetooth together', () => {
     // The Bluetooth copy again (a reconnect reads the frame), mid-count.
     pass(COUNTIN_LEAD_MS + 700);
     act(() => air.members.forEach((m) => deliver(m, 'countin', air.latest.get('countin'))));
-    // The very same state: the countdown on screen (keyed by it) is not restarted, "Hide on this phone" stays.
+    // The very same state: the countdown on screen (keyed by it) is not restarted, "Hide on this device" stays.
     expect(member.result.current.countIn.state).toBe(shown);
     expect(air.bursts).toBe(bursts);
     expect(showing(member)).toBe('3');
@@ -661,7 +661,7 @@ describe('count-in over Bluetooth: the leader goes away', () => {
   });
 });
 
-describe('count-in over Bluetooth: "Hide on this phone" keeps working', () => {
+describe('count-in over Bluetooth: "Hide on this device" keeps working', () => {
   /** The countdown as Stage mode draws it for a member: one overlay per count (keyed by its seq). */
   const MemberStage: React.FC = () => {
     const live = useStageLive({ eventId: 'gig-1', setlistId: 'list-1', songs: SONGS, open: true, isLeader: false });
@@ -681,7 +681,7 @@ describe('count-in over Bluetooth: "Hide on this phone" keeps working', () => {
     const on = start(leader, 1500);
     frame();
     expect(screen.getByRole('dialog', { name: 'Count-in' })).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Hide on this phone' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Hide on this device' }));
     expect(screen.queryByRole('dialog', { name: 'Count-in' })).toBeNull();
     // The frame read again (the link dropped and came back), and the channel's copy turning up late.
     pass(COUNTIN_LEAD_MS + 300);

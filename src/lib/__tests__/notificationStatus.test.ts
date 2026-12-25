@@ -20,6 +20,6 @@ describe('notification status (#230)', () => {
     expect(notificationStatusText(t, { push: true, email: false })).toBe('Push on, email off');
     expect(notificationStatusText(t, { push: false, email: true })).toBe('Push off, email on');
     expect(notificationStatusText(t, { push: false, email: false })).toBe('Push and email off');
-    expect(notificationStatusText(t, { push: true, email: true, pushBlocked: true })).toBe('Push off on this phone, email on');
+    expect(notificationStatusText(t, { push: true, email: true, pushBlocked: true })).toBe('Push off on this device, email on');
   });
 });

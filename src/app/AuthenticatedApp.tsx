@@ -4636,7 +4636,7 @@ export default function AuthenticatedApp() {
         haptic.confirm();
         showGigAs(eventId, true);
         setSaveToast({
-          message: t('Cancelled on this phone. The lineup is told when you’re back online.'),
+          message: t('Cancelled on this device. The lineup is told when you’re back online.'),
           type: 'info',
           duration: 8000,
           action: { label: t('Undo'), onClick: () => handleGigRestore(eventId, ctx) },
@@ -5057,10 +5057,10 @@ export default function AuthenticatedApp() {
     setSaveToast({
       // Case 116: a note written with it waits too, and goes with it.
       message: withNote
-        ? t("Saved on this phone with your note. Both are sent when you're back online.")
+        ? t("Saved on this device with your note. Both are sent when you're back online.")
         : status === 'confirmed'
-        ? t("Saved on this phone. Your yes will be sent when you're back online.")
-        : t("Saved on this phone. Your answer will be sent when you're back online."),
+        ? t("Saved on this device. Your yes will be sent when you're back online.")
+        : t("Saved on this device. Your answer will be sent when you're back online."),
       type: 'info',
       duration: 6000,
     });
@@ -5243,7 +5243,7 @@ export default function AuthenticatedApp() {
       forgetUntoldFor(owner, ev.eventId); // a newer answer: the older one's untold notice goes (#288)
       // Case 77: the page stays open, so it says the yes is waiting (not only when reopened).
       pageAnswers.change(eventId, (a) => ({ ...a, waiting: 'confirmed' }));
-      setSaveToast({ message: t("Saved on this phone. Your yes will be sent when you're back online."), type: 'info', duration: 6000 });
+      setSaveToast({ message: t("Saved on this device. Your yes will be sent when you're back online."), type: 'info', duration: 6000 });
       return true;
     }
     // A newer answer given after it stands (rev3 #4): the lineup is read again, nothing to say.
@@ -5358,7 +5358,7 @@ export default function AuthenticatedApp() {
       closeAnswered();
       pageAnswers.change(eventIdToHide, (a) => ({ ...a, waiting: 'declined' })); // still there, under its chat
       forgetUntoldFor(owner, ev.eventId); // a newer answer: the older one's untold notice goes (#288)
-      setSaveToast({ message: t("Saved on this phone. Your answer will be sent when you're back online."), type: 'info', duration: 6000 });
+      setSaveToast({ message: t("Saved on this device. Your answer will be sent when you're back online."), type: 'info', duration: 6000 });
       return true;
     }
     // A newer answer given after it stands (rev3 #4): the page shows that one and stays
@@ -5489,7 +5489,7 @@ export default function AuthenticatedApp() {
         const saved = pageBefore?.saved ?? null;
         const memberFees: Record<string, string | number> = { ...(data._loadedMemberFees ?? editingEventData?.memberFeeMap ?? {}), ...saved?.members };
         for (const id of pageBefore?.off ?? []) delete memberFees[id];
-        // On this phone's copy of the lineup (#118) the total moves by what was changed; "Fee TBD"
+        // On this device's copy of the lineup (#118) the total moves by what was changed; "Fee TBD"
         // switched on is 0, not a difference, and switched off again after that was saved the page's own total.
         const copy: LineupChanges | null = !isRehearsalWizard && !data.feeTbd && data._lineupChanges ? data._lineupChanges : null;
         // Still to be agreed, as it opened: the form shows no fees, so none was changed.

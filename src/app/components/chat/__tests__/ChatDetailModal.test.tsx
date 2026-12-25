@@ -451,7 +451,7 @@ describe('ChatDetailModal', () => {
         first.unmount();
         await act(async () => { answer({ data: null, error: serverDown() }); });
         await settle();
-        expect(toasts).toEqual(['Message not saved on this phone: Set two starts at 9:15']);
+        expect(toasts).toEqual(['Message not saved on this device: Set two starts at 9:15']);
         const again = render(<ChatDetailModal chat={directProp} onClose={() => {}} />);
         await settle();
         await settle();
@@ -498,7 +498,7 @@ describe('ChatDetailModal', () => {
       await settle();
       await act(async () => { answer({ data: null, error: new Error('Failed to fetch') }); });
       await settle();
-      expect(toasts).toEqual(['Message not saved on this phone: gate code 4417']);
+      expect(toasts).toEqual(['Message not saved on this device: gate code 4417']);
       expect(screen.queryByText('gate code 4417')).toBeNull();
       rerender(<ChatDetailModal chat={directProp} onClose={() => {}} />);
       await settle();

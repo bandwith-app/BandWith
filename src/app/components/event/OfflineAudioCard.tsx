@@ -1,10 +1,12 @@
-import React, { useEffect, useMemo, useRef } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef } from 'react';
 import { AlertTriangle, CheckCircle2, Download, RotateCw } from '@/app/components/icons';
 import { PillButton } from '@/app/components/bw/Form';
 import { cn } from '@/app/components/ui/utils';
 import { haptic } from '@/lib/haptics';
 import { useT } from '@/lib/i18n';
 import type { AudioFailure } from '@/lib/regiaAudio';
+import { onConnectionChange } from '@/lib/connection';
+import { readChoice, waitsForWifi } from '@/lib/livePackConsent';
 import { SAVED_AUDIO_CHANGED } from '@/lib/savedAudioEvent';
 import { audioReasonText } from './audioReason';
 import { useAudioDownloads } from './useAudioDownloads';
@@ -15,12 +17,14 @@ const isOnline = () => (typeof navigator === 'undefined' ? true : navigator.onLi
  * "Audio on this device x/y" on a setlist. For whoever can be the stage
  * manager: Download brings the songs' files onto this device ahead of time, so
  * Stage mode plays them with no internet; `auto` does it by itself (the days
- * before, with internet). `personal`: every other member, and a setlist in
+ * before, with internet; with this `userId`'s "Wi-Fi only" on, not on mobile
+ * data). `personal`: every other member, and a setlist in
  * Repertoire, to rehearse with no signal (partner, 12-11).
  */
-export const OfflineAudioCard: React.FC<{ songs: { title: string; audio?: string }[]; auto?: boolean; rehearsal?: boolean; personal?: boolean; className?: string }> = ({
+export const OfflineAudioCard: React.FC<{ songs: { title: string; audio?: string }[]; auto?: boolean; userId?: string | null; rehearsal?: boolean; personal?: boolean; className?: string }> = ({
   songs,
   auto = false,
+  userId,
   rehearsal = false,
   personal = false,
   className,
@@ -30,16 +34,27 @@ export const OfflineAudioCard: React.FC<{ songs: { title: string; audio?: string
   const key = refs.join('|');
   const dl = useAudioDownloads(refs);
   const { check, prepare } = dl;
-  const started = useRef(false);
+  const started = useRef<'auto' | 'hand' | null>(null);
+  const may = useCallback(() => !waitsForWifi(userId), [userId]);
 
   useEffect(() => {
     if (!refs.length) return;
-    if (auto && isOnline()) {
-      started.current = true;
-      void prepare();
+    if (auto && isOnline() && may()) {
+      started.current = 'auto';
+      void prepare(may);
     } else void check();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, auto]);
+
+  // "Wi-Fi only": what waited comes down when the Wi-Fi is back.
+  useEffect(() => {
+    if (!auto) return;
+    return onConnectionChange(() => {
+      if (!readChoice(userId).wifiOnly || !isOnline() || !may()) return;
+      started.current ??= 'auto';
+      void prepare(may);
+    });
+  }, [auto, userId, may, prepare]);
 
   // Saved or taken off somewhere else (a song's Audio tab, Settings).
   useEffect(() => {
@@ -52,11 +67,11 @@ export const OfflineAudioCard: React.FC<{ songs: { title: string; audio?: string
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const back = () => {
-      if (started.current && Object.values(dl.audioRef.current).some((a) => a.state === 'failed' && a.reason === 'offline')) void prepare();
+      if (started.current && Object.values(dl.audioRef.current).some((a) => a.state === 'failed' && a.reason === 'offline')) void prepare(started.current === 'hand' ? undefined : may);
     };
     window.addEventListener('online', back);
     return () => window.removeEventListener('online', back);
-  }, [prepare, dl.audioRef]);
+  }, [prepare, may, dl.audioRef]);
 
   if (!refs.length) return null;
 
@@ -73,7 +88,7 @@ export const OfflineAudioCard: React.FC<{ songs: { title: string; audio?: string
 
   const start = () => {
     haptic.tap();
-    started.current = true;
+    started.current = 'hand';
     void prepare();
   };
 

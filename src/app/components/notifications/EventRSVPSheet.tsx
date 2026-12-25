@@ -632,7 +632,7 @@ export const EventRSVPSheet: React.FC<EventRSVPSheetProps> = ({
         {/* Case 116: offline the note waits on this phone with the answer and goes with it. */}
         {!online && !offlineRefusal && (
           <p className="bw-body-sm text-sheet-foreground/70" data-testid="rsvp-note-offline">
-            {t('You’re offline: your answer and your note are saved on this phone and sent together when you’re back online.')}
+            {t('You’re offline: your answer and your note are saved on this device and sent together when you’re back online.')}
           </p>
         )}
         </div>
