@@ -8220,6 +8220,7 @@ const dict: Dictionary = {
   "Transpose the band up": "Für die Band höher transponieren",
   "A whole playlist, with chords, key and tempo": "Eine ganze Playlist, mit Akkorden, Tonart und Tempo",
   "More tools": "Mehr Werkzeuge",
+  "Status, genre, transpose, links. Easier on a tablet or a computer.": "Status, Genre, Transponieren, Links. Bequemer auf einem Tablet oder Computer.",
   "Status, genre, transpose, links, tempo changes, lyrics timing. Easier on a tablet or a computer.": "Status, Genre, Transponieren, Links, Tempowechsel, Text-Timing. Bequemer auf einem Tablet oder Computer.",
   "New": "Neu",
   "New|genre": "Neu",

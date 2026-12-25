@@ -7,6 +7,7 @@ import { SaveStatus } from '@/app/components/bw/SaveStatus';
 import { cn } from '@/app/components/ui/utils';
 import { showAppToast } from '@/lib/appToast';
 import { useSystemBack } from '@/lib/backStack';
+import { useLaptopPose } from '@/app/components/duo/FoldSplit';
 import { chordAnalyzerOn } from '@/lib/chordAnalyzer/flag';
 import { useRailLayout } from '@/lib/deviceRegions';
 import { useT } from '@/lib/i18n';
@@ -29,6 +30,20 @@ import { useDraftSteps } from './useDraftSteps';
  * useSongEdit's. A big screen shows all of it; a phone what is corrected on
  * the go, the rest under More tools.
  */
+
+/** A phone on its side: two bars would leave the song half of the screen. */
+const LOW = '(orientation: landscape) and (max-height: 500px) and (min-width: 560px)';
+function useLowScreen(): boolean {
+  const query = () => typeof window !== 'undefined' && !!window.matchMedia?.(LOW).matches;
+  const [low, setLow] = React.useState(query);
+  React.useEffect(() => {
+    const see = () => setLow(query());
+    see();
+    window.addEventListener('resize', see);
+    return () => window.removeEventListener('resize', see);
+  }, []);
+  return low;
+}
 
 export type EditorTab = 'details' | 'words' | 'chart';
 
@@ -92,6 +107,9 @@ export interface EditorScreenProps {
 export const EditorScreen: React.FC<EditorScreenProps> = ({ edit, pane, step, stepRev = 0, onClose, onSaved, liveV2, isNew, notice }) => {
   const t = useT();
   const { wide } = useRailLayout();
+  const laptop = useLaptopPose();
+  const low = useLowScreen();
+  const tabsInHead = wide || low;
   const { draft, loaded, dirty, persist } = edit;
   const [tab, setTab] = React.useState<EditorTab>(() => placeOf(step).tab);
   const [opened, setOpened] = React.useState(() => toolsOpen || !!placeOf(step).more);
@@ -101,7 +119,22 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({ edit, pane, step, st
   const [writing, setWriting] = React.useState(false);
   const [analyzeOpen, setAnalyzeOpen] = React.useState(false);
   const body = React.useRef<HTMLDivElement>(null);
-  const strip = React.useRef<HTMLDivElement>(null);
+  // Laptop pose: what is edited has what the Display has left under the head.
+  const root = React.useRef<HTMLDivElement>(null);
+  const top = React.useRef<HTMLDivElement>(null);
+  React.useLayoutEffect(() => {
+    const el = top.current;
+    const r = root.current;
+    if (!laptop || !el || !r || typeof ResizeObserver === 'undefined') return;
+    const see = () => r.style.setProperty('--edit-head', `${el.offsetHeight}px`);
+    see();
+    const ro = new ResizeObserver(see);
+    ro.observe(el);
+    return () => {
+      ro.disconnect();
+      r.style.removeProperty('--edit-head');
+    };
+  }, [laptop]);
   const panelId = React.useId();
   const more = wide || opened;
 
@@ -216,7 +249,7 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({ edit, pane, step, st
       role="tablist"
       aria-label={t('Editor')}
       data-editor-tabs
-      className={cn('flex items-center gap-1 rounded-full bg-card p-1 min-w-0 overflow-x-auto scrollbar-hide', !wide && 'w-full')}
+      className={cn('flex items-center gap-1 rounded-full bg-card p-1 min-w-0 overflow-x-auto scrollbar-hide', !tabsInHead && 'w-full')}
       onKeyDown={(e) => {
         const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
         if (!d) return;
@@ -238,7 +271,7 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({ edit, pane, step, st
           onClick={() => go(x)}
           className={cn(
             'min-h-11 rounded-full bw-label-sm whitespace-nowrap',
-            wide ? 'px-4' : 'flex-auto px-3',
+            tabsInHead ? 'px-4' : 'flex-auto px-3',
             tab === x ? 'bg-surface-inverse text-surface-inverse-foreground' : 'text-muted-foreground',
           )}
         >
@@ -249,44 +282,90 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({ edit, pane, step, st
   );
 
   const picker = tab === 'words' && !writing ? placer.picker : null;
+  const notes = (edit.keptBack || thrown || notice) && (
+      <div className={cn('flex flex-col gap-3 max-w-3xl', laptop ? 'px-4 pb-2' : 'pb-5')}>
+        {edit.keptBack && (
+          <div data-kept-edit>
+            <EditorNote
+              action={
+                <PillButton size="sm" variant="outline" fullWidth={false} onClick={discard}>
+                  {isNew ? t('Start over') : t('Discard')}
+                </PillButton>
+              }
+            >
+              {isNew ? t('The song you were adding is back.') : t('Your unsaved changes are back.')}
+              {edit.keptBack.fileLost && ` ${t('Choose the file again: it wasn’t uploaded yet.')}`}
+            </EditorNote>
+          </div>
+        )}
+        {thrown && !edit.keptBack && (
+          <EditorNote
+            action={
+              <PillButton
+                size="sm"
+                variant="outline"
+                fullWidth={false}
+                onClick={() => {
+                  edit.setLoaded(thrown.loaded);
+                  edit.setDraft(thrown.draft);
+                  setThrown(null);
+                }}
+              >
+                {t('Undo')}
+              </PillButton>
+            }
+          >
+            {t('Your changes are discarded.')}
+          </EditorNote>
+        )}
+        {notice}
+      </div>
+    );
   return (
     <>
-      <div data-testid="song-editor" data-editor={tab} data-wide={wide || undefined} className="bw-song-editing relative flex-1 min-h-0 w-full flex flex-col overflow-hidden @container">
-        <header data-editor-head className="shrink-0 px-4 pb-2 flex flex-wrap items-center gap-x-3 gap-y-2" style={{ paddingTop: 'calc(var(--safe-top) + 8px)' }}>
-          <span className="shrink-0 flex empty:hidden">
-            <NavBackButton pane={pane} onClick={back} label={t('Close the editor')} icon={<X />} size="sm" />
-          </span>
-          <span className="flex-1 min-w-0 flex flex-col gap-0.5">
-            <h1 className="bw-h3 !leading-[1.05] line-clamp-2 [overflow-wrap:anywhere]">{draft.title.trim() || loaded.title || t('New song')}</h1>
-            <span className="bw-label-xs normal-case text-muted-foreground truncate">{isNew ? t('New, for the band') : t('Editing for the band')}</span>
-          </span>
-          {wide && <span className="order-last basis-full min-w-0 flex @min-[760px]:order-none @min-[760px]:basis-auto @min-[760px]:flex-1">{tablist}</span>}
-          {tab !== 'details' && (
-            <IconButton
-              label={t('Undo')}
+      <div ref={root} data-testid="song-editor" data-editor={tab} data-wide={wide || undefined} className="bw-song-editing relative flex-1 min-h-0 w-full flex flex-col overflow-hidden @container">
+        <div ref={top} className="shrink-0">
+          <header data-editor-head className="shrink-0 px-4 pb-2 flex flex-wrap items-center gap-x-3 gap-y-2" style={{ paddingTop: 'calc(var(--safe-top) + 8px)' }}>
+            <span className="shrink-0 flex empty:hidden">
+              <NavBackButton pane={pane} onClick={back} label={t('Close the editor')} icon={<X />} size="sm" />
+            </span>
+            <span className="flex-1 min-w-0 flex flex-col gap-0.5">
+              <h1 className="bw-h3 !leading-[1.05] line-clamp-2 [overflow-wrap:anywhere]">{draft.title.trim() || loaded.title || t('New song')}</h1>
+              <span className="bw-label-xs normal-case text-muted-foreground truncate">{isNew ? t('New, for the band') : t('Editing for the band')}</span>
+            </span>
+            {tabsInHead && (
+              <span className={cn('min-w-0 flex', low ? 'shrink-0' : 'order-last basis-full @min-[760px]:order-none @min-[760px]:basis-auto @min-[760px]:flex-1')}>{tablist}</span>
+            )}
+            {/* On a big screen its place stays, so the parts don't move from under the pointer. */}
+            {(tabsInHead || tab !== 'details') && (
+              <IconButton
+                label={t('Undo')}
+                size="sm"
+                icon={<RotateCcw />}
+                aria-disabled={!steps.canUndo || undefined}
+                className={cn('aria-disabled:opacity-40', tab === 'details' && 'invisible')}
+                // The words keep the caret and the keyboard.
+                onPointerDown={(e) => e.preventDefault()}
+                onClick={steps.undo}
+              />
+            )}
+            <PillButton
               size="sm"
-              icon={<RotateCcw />}
-              aria-disabled={!steps.canUndo || undefined}
+              fullWidth={false}
+              icon={<Check className="w-4 h-4" />}
+              loading={persist.saving}
+              aria-disabled={!canSave || undefined}
               className="aria-disabled:opacity-40"
-              // The words keep the caret and the keyboard.
-              onPointerDown={(e) => e.preventDefault()}
-              onClick={steps.undo}
-            />
-          )}
-          <PillButton
-            size="sm"
-            fullWidth={false}
-            icon={<Check className="w-4 h-4" />}
-            loading={persist.saving}
-            aria-disabled={!canSave || undefined}
-            className="aria-disabled:opacity-40"
-            onClick={save}
-          >
-            {t('Save')}
-          </PillButton>
-        </header>
-        <div ref={strip} data-editor-strip className="shrink-0 px-4 [&:not(:empty)]:pb-2 empty:hidden">
-          <SaveStatus save={persist} />
+              onClick={save}
+            >
+              {t('Save')}
+            </PillButton>
+          </header>
+          <div data-editor-strip className="px-4 pb-2 empty:pb-0">
+            <SaveStatus save={persist} />
+          </div>
+          {/* The Display's part of the page ends at the fold: said with the head. */}
+          {laptop && notes}
         </div>
 
         <div
@@ -298,51 +377,14 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({ edit, pane, step, st
           className={cn('flex-1 min-h-0 overflow-y-auto overflow-x-hidden px-4', wide ? 'pt-5 border-t border-border @min-[760px]:px-6' : 'pt-3')}
           style={{ overscrollBehavior: 'contain' }}
         >
-          {(edit.keptBack || thrown || notice) && (
-            <div className="flex flex-col gap-3 pb-5 max-w-3xl">
-              {edit.keptBack && (
-                <div data-kept-edit>
-                  <EditorNote
-                    action={
-                      <PillButton size="sm" variant="outline" fullWidth={false} onClick={discard}>
-                        {isNew ? t('Start over') : t('Discard')}
-                      </PillButton>
-                    }
-                  >
-                    {isNew ? t('The song you were adding is back.') : t('Your unsaved changes are back.')}
-                    {edit.keptBack.fileLost && ` ${t('Choose the file again: it wasn’t uploaded yet.')}`}
-                  </EditorNote>
-                </div>
-              )}
-              {thrown && !edit.keptBack && (
-                <EditorNote
-                  action={
-                    <PillButton
-                      size="sm"
-                      variant="outline"
-                      fullWidth={false}
-                      onClick={() => {
-                        edit.setLoaded(thrown.loaded);
-                        edit.setDraft(thrown.draft);
-                        setThrown(null);
-                      }}
-                    >
-                      {t('Undo')}
-                    </PillButton>
-                  }
-                >
-                  {t('Your changes are discarded.')}
-                </EditorNote>
-              )}
-              {notice}
-            </div>
-          )}
+          {!laptop && notes}
           {/* Locked while saving: nothing typed meanwhile is dropped when the editor closes. */}
           <fieldset disabled={persist.saving} className="contents">
             {tab === 'details' && (
               <EditorDetails
                 edit={edit}
                 wide={wide}
+                laptop={laptop && !wide}
                 more={more}
                 onMore={() => {
                   toolsOpen = true;
@@ -376,7 +418,7 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({ edit, pane, step, st
         </div>
         {edit.fileInputEl}
 
-        {(!wide || picker) && (
+        {(!tabsInHead || picker) && (
           <div data-editor-foot={picker ? 'picker' : 'tabs'} className={cn('shrink-0 px-4 pt-3 flex flex-col gap-3 border-t border-border bg-background', picker && 'pt-4')}>
             {picker ?? tablist}
           </div>

@@ -190,6 +190,9 @@ On:
 - **Views**: Lyrics (Am puts the chords over the words), Chart, Score. The first one is the person's own part of a digital score, then the one they chose or picked on three songs, then the one for their instrument (`src/lib/songPage/opening.ts`). Kept on the device: `bw-song-opens`, `bw-song-chords`, `bw-song-habit`, `bw-song-fit`, `bw-song-menus`. Live and Practice open on the same choice.
 - **Options**: everything else the page did: suggest a change, edit, files, notes, Ready for Live, status, copy, delete.
 
-Off: today's page, unchanged. What a person chose with the flag on stays on their device and does nothing.
+- **The editor** (`src/app/components/songs/editor/`, blocks 3 and 4): one instead of Easy and Expert, from Options → Edit song. Details, Lyrics & chords, Chart; one draft and one Save, with the same offline queue, field merge and "two people changed it" choice as today (`useSongEdit`). Closing with changes keeps them on the device and says so; the next opening brings them back, with Discard. On a phone the rarer tools are under More tools; on a tablet or a computer they are all there.
+- **Add song** (admins, from Repertoire): the same screen. A title is enough; a song the band already has is said while the title is typed (`src/lib/songPage/twin.ts`), with Open it. Waiting songs, members' suggestions and the setlist's song picker keep today's sheet.
+
+Off: today's page and today's editor, unchanged. What a person chose with the flag on stays on their device and does nothing.
 
 **Test devices** can force it whatever the band says: in the web inspector, `localStorage.setItem('bw-song-page-v2', 'on')` (or `'off'`; remove the key to follow the band again), then open the song again.

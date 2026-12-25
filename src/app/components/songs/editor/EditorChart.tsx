@@ -2,7 +2,7 @@ import React from 'react';
 import { AlertTriangle, FileMusic, Mic, RotateCcw, Upload, X } from '@/app/components/icons';
 import { PillButton } from '@/app/components/bw';
 import { IconButton } from '@/app/components/bw/Screen';
-import { ChordChartView, chartSource } from '@/app/components/ui/ChordChart';
+import { ChordChartView } from '@/app/components/ui/ChordChart';
 import { useT } from '@/lib/i18n';
 import { chartBarCount, chordLabel } from '@/lib/ireal';
 import { structureRows } from '@/lib/songDraft';
@@ -53,7 +53,7 @@ export const EditorChart: React.FC<{ edit: SongEdit; onImport: () => void; onRem
         <FileMusic className="w-5 h-5 shrink-0 mr-1" aria-hidden />
         <span className="flex-1 min-w-0 flex flex-col gap-0.5">
           <span className="bw-body-lg truncate">{chart.title || t('Chord chart')}</span>
-          <span className="bw-body-sm text-muted-foreground [overflow-wrap:anywhere]">{[bars === 1 ? t('1 bar') : t('{count} bars', { count: bars }), chartSource(chart, t)].join(' · ')}</span>
+          <span className="bw-body-sm text-muted-foreground [overflow-wrap:anywhere]">{bars === 1 ? t('1 bar') : t('{count} bars', { count: bars })}</span>
         </span>
         <IconButton label={t('Replace the chart')} icon={<Upload />} variant="ghost" onClick={onImport} />
         <IconButton label={t('Remove the chart')} icon={<X />} variant="ghost" onClick={onRemove} />

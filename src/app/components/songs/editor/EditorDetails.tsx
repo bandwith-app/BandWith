@@ -36,6 +36,8 @@ export interface EditorDetailsProps {
   edit: SongEdit;
   /** A big screen: everything in view, in two columns. */
   wide: boolean;
+  /** iPhone Duo standing half folded: the song on the Display, the rest on the Deck. */
+  laptop?: boolean;
   /** The phone's More tools, open. */
   more: boolean;
   onMore: () => void;
@@ -57,7 +59,7 @@ const hasFile = (s: FileSlot) => !!s.file || !!s.ref;
 const ROUND = 'w-11 h-11 flex items-center justify-center rounded-full border shrink-0 border-border text-foreground active:scale-[var(--press-scale,0.97)] transition-transform';
 
 /** The song's facts, its files, how it is counted. Short on a phone, whole on a big screen. */
-export const EditorDetails: React.FC<EditorDetailsProps> = ({ edit, wide, more, onMore, tempoOpen, onTempoOpen, asksTitle, onImport, onOpen, onPaste, onAnalyze, onSaved, liveV2, isNew }) => {
+export const EditorDetails: React.FC<EditorDetailsProps> = ({ edit, wide, laptop, more, onMore, tempoOpen, onTempoOpen, asksTitle, onImport, onOpen, onPaste, onAnalyze, onSaved, liveV2, isNew }) => {
   const t = useT();
   const { draft, set, loaded } = edit;
   const [titleSeen, setTitleSeen] = React.useState(false);
@@ -188,6 +190,7 @@ export const EditorDetails: React.FC<EditorDetailsProps> = ({ edit, wide, more, 
     </div>
   );
   const audioThere = hasFile(draft.audio) || recordingLink;
+  const scoreLinkToAdd = more && !scoreLink && !hasFile(draft.score);
   const add = (label: string, icon: React.ReactElement, onClick: () => void) => (
     <PillButton size="md" variant="outline" fullWidth={false} icon={icon} onClick={onClick}>
       {label}
@@ -223,21 +226,19 @@ export const EditorDetails: React.FC<EditorDetailsProps> = ({ edit, wide, more, 
           testId="chords-link"
         />
       )}
-      {(!audioThere || !youtube || !spotify) && (
+      {(!audioThere || !youtube || !spotify || scoreLinkToAdd) && (
         <div role="group" aria-label={t('Add')} className="flex flex-wrap items-center gap-2">
           <span className="basis-full bw-label-sm text-muted-foreground">{t('Add')}</span>
           {!audioThere && add(t('Recording'), <Mic className="w-4 h-4" />, () => edit.pick('audio'))}
           {!audioThere && more && add(t('Recording link'), <LinkIcon className="w-4 h-4" />, () => openWay('recordingLink'))}
           {!youtube && add('YouTube', <Youtube className="w-4 h-4" />, () => openWay('youtube'))}
           {!spotify && add('Spotify', <Music2 className="w-4 h-4" />, () => openWay('spotify'))}
+          {scoreLinkToAdd && add(t('Score link'), <LinkIcon className="w-4 h-4" />, () => openWay('scoreLink'))}
         </div>
       )}
       {slotRow('score') ?? (!scoreLink && <OpenRow icon={<FileMusic />} label={t('Score', { context: 'song' })} hint={t('PDF or photo · max 20 MB')} onClick={() => edit.pick('score')} />)}
       {scoreLink && linkField('score')}
       {replacing(draft.score)}
-      {more && !scoreLink && !hasFile(draft.score) && (
-        <div className="flex">{add(t('Score link'), <LinkIcon className="w-4 h-4" />, () => openWay('scoreLink'))}</div>
-      )}
       {edit.fileError && (
         <p role="alert" className="bw-body-sm text-destructive">
           {edit.fileError}
@@ -355,6 +356,41 @@ export const EditorDetails: React.FC<EditorDetailsProps> = ({ edit, wide, more, 
         </div>
       </div>
     );
+  const rest = more ? (
+    <>
+      {status}
+      {transpose}
+    </>
+  ) : (
+        <button type="button" data-more onClick={onMore} className="w-full min-h-14 flex items-center gap-3 px-4 py-3 rounded-[16px] border border-border text-left">
+          <span className="flex-1 min-w-0 flex flex-col gap-0.5">
+            <span className="bw-body-lg">{t('More tools')}</span>
+            <span className="bw-body-sm text-muted-foreground">
+              {liveV2 && !isNew
+                ? t('Status, genre, transpose, links, tempo changes, lyrics timing. Easier on a tablet or a computer.')
+                : t('Status, genre, transpose, links. Easier on a tablet or a computer.')}
+            </span>
+          </span>
+          <ChevronDown className="w-5 h-5 shrink-0" aria-hidden />
+        </button>
+  );
+  if (laptop)
+    return (
+      <div ref={root} data-editor-columns>
+        <div data-editor-left className="flex flex-col gap-10 min-w-0">
+          {basics}
+          {words}
+          {chords}
+          {many}
+        </div>
+        <div data-editor-right className="flex flex-col gap-10 min-w-0">
+          {files}
+          {note}
+          {tempo}
+          {rest}
+        </div>
+      </div>
+    );
   return (
     <div ref={root} data-editor-columns className="flex flex-col gap-10">
       {basics}
@@ -364,20 +400,7 @@ export const EditorDetails: React.FC<EditorDetailsProps> = ({ edit, wide, more, 
       {files}
       {note}
       {tempo}
-      {more ? (
-        <>
-          {status}
-          {transpose}
-        </>
-      ) : (
-        <button type="button" data-more onClick={onMore} className="w-full min-h-14 flex items-center gap-3 px-4 py-3 rounded-[16px] border border-border text-left">
-          <span className="flex-1 min-w-0 flex flex-col gap-0.5">
-            <span className="bw-body-lg">{t('More tools')}</span>
-            <span className="bw-body-sm text-muted-foreground">{t('Status, genre, transpose, links, tempo changes, lyrics timing. Easier on a tablet or a computer.')}</span>
-          </span>
-          <ChevronDown className="w-5 h-5 shrink-0" aria-hidden />
-        </button>
-      )}
+      {rest}
     </div>
   );
 };
