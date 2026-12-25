@@ -232,6 +232,7 @@ import {
 import { GuidedTour } from "@/app/components/onboarding/GuidedTour";
 import { resumeTour, tourAutoStart, tourRoleFor, type TourActionKind, type TourRole } from "@/lib/guidedTour";
 import { START_TOUR_EVENT, type StartTourDetail } from "@/lib/tourRole";
+import { useBandFlag } from "@/lib/flags";
 import { CURRENT as WHATS_NEW, itemsFor as whatsNewItems, markCardsSeen, shouldShowCards, demoPreview as demoWhatsNew } from "@/lib/whatsNew";
 import { WhatsNewCards } from "@/app/components/onboarding/WhatsNewCards";
 import { useLiveV2 } from "@/lib/liveV2";
@@ -2612,9 +2613,10 @@ export default function AuthenticatedApp() {
     financePending.length > 0 && !urgentNotification && !rsvpNotification && !pollNotification && !showAdminTour && !whatsNewOpen && !layerOpen && !typing;
   // Cards of flagged features (the new Live) only where the band has the flag.
   const whatsNewLiveV2 = useLiveV2(realBand?.id);
+  const whatsNewScores = useBandFlag(realBand?.id, 'digital_scores');
   const whatsNewCtx = useMemo(
-    () => ({ hasBand: !!realBand?.id, flags: { live_v2: whatsNewLiveV2 }, ...demoWhatsNew(isDemoMode) }),
-    [realBand?.id, whatsNewLiveV2],
+    () => ({ hasBand: !!realBand?.id, flags: { live_v2: whatsNewLiveV2, digital_scores: whatsNewScores }, ...demoWhatsNew(isDemoMode) }),
+    [realBand?.id, whatsNewLiveV2, whatsNewScores],
   );
   useEffect(() => {
     if (whatsNewOpen || showAdminTour || layerOpen || showFinanceAttention || !tourReady) return;

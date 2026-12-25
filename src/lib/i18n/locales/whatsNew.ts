@@ -9,6 +9,20 @@ import type { Dictionary } from '../index';
 type Locale = 'it' | 'es' | 'fr' | 'de' | 'pt';
 
 const rows: Record<string, Record<Locale, string>> = {
+  'Sheet music, a part for every player': {
+    it: 'Spartiti, una parte per ognuno',
+    es: 'Partituras, una parte para cada uno',
+    fr: 'Des partitions, une partie par personne',
+    de: 'Noten, eine Stimme für alle',
+    pt: 'Partituras, uma parte para cada um',
+  },
+  'Admins add a MusicXML score to a song and each player gets their own part. In Live, when the score follows the song, the bar being played lights up.': {
+    it: 'Gli admin aggiungono uno spartito MusicXML a un brano e ognuno riceve la sua parte. In Live, quando lo spartito segue il brano, la battuta che si sta suonando si illumina.',
+    es: 'Los admins añaden una partitura MusicXML a una canción y cada uno recibe su parte. En Live, cuando la partitura sigue a la canción, el compás que suena se ilumina.',
+    fr: 'Les admins ajoutent une partition MusicXML à un morceau et chacun reçoit sa partie. En Live, quand la partition suit le morceau, la mesure jouée s’allume.',
+    de: 'Admins fügen einem Song MusicXML-Noten hinzu, und alle bekommen ihre Stimme. In Live leuchtet der gespielte Takt auf, wenn die Noten dem Song folgen.',
+    pt: 'Os admins adicionam uma partitura MusicXML a uma música e cada um recebe a sua parte. No Live, quando a partitura acompanha a música, o compasso tocado se acende.',
+  },
   'Your band, with no signal': {
     it: 'La tua band, anche senza rete',
     es: 'Tu banda, también sin conexión',

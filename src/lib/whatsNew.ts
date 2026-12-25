@@ -17,6 +17,7 @@
  */
 
 import type { FlagKey } from './flags';
+import DOCS_SWITCHES from '../../academy/content/switches.json';
 
 /** Places that can carry a "New" badge (each badge names one). */
 export type NewPlace = 'to-practise' | 'add-song' | 'tour';
@@ -124,6 +125,15 @@ export const RELEASES: WhatsNewRelease[] = [
     id: '2026-12-offline',
     shippedAt: null,
     items: [
+      {
+        // Only where the band has digital scores. Turn the Academy's switch `scores` on with the flag.
+        id: 'digital-scores',
+        title: 'Sheet music, a part for every player',
+        body: 'Admins add a MusicXML score to a song and each player gets their own part. In Live, when the score follows the song, the bar being played lights up.',
+        article: DOCS_SWITCHES.scores ? 'read-a-digital-score' : 'whats-new',
+        flag: 'digital_scores',
+        bandOnly: true,
+      },
       {
         id: 'no-signal-everywhere',
         title: 'Your band, with no signal',
@@ -453,7 +463,7 @@ export function demoPreview(demo: boolean | undefined): Pick<WhatsNewContext, 's
   if (!demo || read(DEMO_ON_KEY) !== 'all') return null;
   return {
     shipped: Object.fromEntries(Object.keys(SHIPPED).map((k) => [k, true])) as Record<WhatsNewFeature, boolean>,
-    flags: { live_v2: true },
+    flags: { live_v2: true, digital_scores: true },
   };
 }
 

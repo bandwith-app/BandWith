@@ -3,6 +3,7 @@
  * this release. Cards once, the Academy page, a "New" badge per changed place.
  */
 import { beforeEach, describe, expect, it } from 'vitest';
+import { DOCS_SWITCHES } from '../../../academy/content/switches';
 import {
   CURRENT,
   MAX_CARDS,
@@ -68,7 +69,7 @@ describe('cards follow what is on main and switched on (owner, 29 Nov)', () => {
   });
 
   it('a feature not on main has no card, and no line in the smaller things', () => {
-    expect(itemsFor(LIVE, { hasBand: true, shipped: none, flags: { live_v2: true } })).toEqual([]);
+    expect(itemsFor(LIVE, { hasBand: true, shipped: none, flags: { live_v2: true, digital_scores: DOCS_SWITCHES.scores } })).toEqual([]);
     const some = itemsFor(LIVE, { hasBand: true, shipped: { 'event-chat-colours': true, 'guided-tour': true } });
     expect(some.map((i) => i.id)).toEqual(['smaller', 'tour']);
     expect(some[0].lines!.map((l) => l.feature)).toEqual(['event-chat-colours']);
@@ -76,7 +77,7 @@ describe('cards follow what is on main and switched on (owner, 29 Nov)', () => {
 
   it('the new Live only where the band has live_v2 on', () => {
     const off = itemsFor(LIVE, { hasBand: true, shipped: all, flags: { live_v2: false } });
-    const on = itemsFor(LIVE, { hasBand: true, shipped: all, flags: { live_v2: true } });
+    const on = itemsFor(LIVE, { hasBand: true, shipped: all, flags: { live_v2: true, digital_scores: DOCS_SWITCHES.scores } });
     expect(off.map((i) => i.id)).not.toContain('live');
     expect(on[0].id).toBe('live');
     expect(on).toHaveLength(LIVE.items.length);
@@ -101,8 +102,8 @@ describe('cards follow what is on main and switched on (owner, 29 Nov)', () => {
 });
 
 describe('this release (1.2.0): no signal first, then the setlist from the website', () => {
-  it('four cards, in order; no place carries "New"', () => {
-    expect(CURRENT.items.map((i) => i.id)).toEqual(['no-signal-everywhere', 'sent-later', 'next-7-days', 'site-setlist']);
+  it('four cards, in order (five where digital scores are on: docsScores.test.ts); no place carries "New"', () => {
+    expect(CURRENT.items.map((i) => i.id)).toEqual(['digital-scores', 'no-signal-everywhere', 'sent-later', 'next-7-days', 'site-setlist']);
     expect(itemsFor(CURRENT, { hasBand: true })).toHaveLength(4);
     const who = { userId: 'u8', createdAt: OLD, now: NOW };
     expect(badgeShown('add-song', who)).toBe(false);
@@ -242,7 +243,7 @@ describe('in step with the Academy', () => {
     const listed = list && list.type === 'list' ? list.items.join('\n') : '';
     // Every card on main, or line of the smaller-things card, is listed with
     // its title (in bold), and each listed title is something on main.
-    const shown = itemsFor(CURRENT, { hasBand: true, flags: { live_v2: true } });
+    const shown = itemsFor(CURRENT, { hasBand: true, flags: { live_v2: true, digital_scores: DOCS_SWITCHES.scores } });
     const titles = shown.flatMap((i) => (i.lines ? i.lines.map((l) => l.title) : [i.title]));
     // A card on main has its guide (hub 29 Nov): the PR that ships a feature
     // flips SHIPPED and adds the article and the card's link together.
