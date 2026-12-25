@@ -115,6 +115,8 @@ export const RehearsalPollVoteSheet: React.FC<RehearsalPollVoteSheetProps> = ({
   // "None work": stored since migration 102 (rehearsal_poll_unavailable);
   // before it, only the votes are cleared and the answer lasts this session.
   const [declinedAll, setDeclinedAll] = useState(false);
+  // Laptop pose: this sheet itself, instead of "Find a date" over it.
+  const [detailsOpen, setDetailsOpen] = useState(false);
 
   const effectivePollId = useMemo(() => {
     return pollId || (notification?.data as any)?.poll_id || '';
@@ -831,7 +833,7 @@ export const RehearsalPollVoteSheet: React.FC<RehearsalPollVoteSheetProps> = ({
 
       {/* Laptop pose (Figma "Duo · 11"): members × days on the Display, your
           day pads and Lock / Done on the Deck. Renders nothing otherwise. */}
-      {(loading || isActivePoll) && (
+      {(loading || isActivePoll) && !detailsOpen && (
         <FindADateMode
           poll={isActivePoll ? poll : null}
           currentUserId={currentUserId}
@@ -842,6 +844,7 @@ export const RehearsalPollVoteSheet: React.FC<RehearsalPollVoteSheetProps> = ({
           onLock={isAdmin ? handleFinalize : undefined}
           locking={isFinalizing}
           onDone={onClose}
+          onDetails={() => setDetailsOpen(true)}
           onClose={onClose}
           onNoneWork={handleNoneWork}
           noneWorkOn={declinedAll}

@@ -213,6 +213,30 @@ describe('Laptop pose modes render with real-shaped data and empty states', () =
     expect(onClose).toHaveBeenCalled();
   });
 
+  // App 2.0: the Planner lists a poll as a row, so what its card had (another
+  // date than the top pick, Delete poll, place and notes) opens from here.
+  it.each([[true, 'Details · Lock in'], [false, 'Details']])('FindADateMode (admin %s) opens the rest of the poll', (isAdmin, name) => {
+    tabletop();
+    const onDetails = vi.fn();
+    render(
+      <FindADateMode
+        poll={{
+          id: 'p', band_id: 'b', created_by: 'u1', creator_role: 'admin', title: 'Rehearsal', status: 'polling',
+          created_at: '', updated_at: '', total_members_count: 3,
+          options: [{ id: 'o1', poll_id: 'p', proposed_date: '2026-11-18', start_time: '19:00', created_at: '', vote_count: 0, votes: [] }],
+        }}
+        currentUserId="u1"
+        isAdmin={isAdmin}
+        onToggleVote={() => {}}
+        onDone={() => {}}
+        onNoneWork={() => {}}
+        onDetails={onDetails}
+      />,
+    );
+    screen.getByRole('button', { name }).click();
+    expect(onDetails).toHaveBeenCalled();
+  });
+
   it('FloorWedgeMode keeps the screen awake while mounted', () => {
     tabletop();
     const { unmount } = render(

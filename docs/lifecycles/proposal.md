@@ -39,13 +39,13 @@ stateDiagram-v2
 | State | The user sees |
 | --- | --- |
 | `start` | Home (member). |
-| `proposed` | Home shows "Your rehearsal proposal · Pending admin · Open until Thu, Nov 19"; saved as proposed. |
+| `proposed` | The Calendar's row "Your rehearsal proposal", "Pending admin"; its sheet says "Open until Thu, Nov 19"; saved as proposed. |
 | `limitReached` | "Weekly limit reached" with "Next available proposal" (in 7 days); no proposal form. |
 | `withdrawPrompt` | "Withdraw your proposal?" — "The admins will no longer see it." with Cancel and Withdraw. |
 | `withdrawn` | "Proposal withdrawn."; the card is gone and the proposal is deleted. |
 | `formOpen` | The proposal form opens again: a withdrawn proposal doesn't count toward the weekly limit. |
-| `ownProposalAdmin` | The same proposal for the admin: "Member rehearsal proposal", "Open until Thu, Nov 19", Decline and Build poll. |
-| `adminSees` | The admin's Home: "Member rehearsal proposal" by Jonah R., "Open until Thu, Nov 19", Decline and Build poll. |
+| `ownProposalAdmin` | The same proposal for the admin: the row "Rehearsal proposal" with Build poll; its sheet has "Open until Thu, Nov 19", Decline and Build poll. |
+| `adminSees` | The admin's Calendar: the row "Rehearsal proposal" by Jonah R. with Build poll; its sheet has "Open until Thu, Nov 19", Decline and Build poll. |
 | `declinePanel` | "Decline this proposal?" with an optional reason, Cancel and Decline. |
 | `declined` | "Proposal declined."; the card is gone; status cancelled; Jonah gets "Rehearsal proposal declined" without a reason. |
 | `declinedWithReason` | As declined, and Jonah's notice ends with "Reason: Room booked all week". |
@@ -61,18 +61,18 @@ stateDiagram-v2
 | `PROPOSE` | Create → Propose rehearsal: topic, Thu, Submit to admin ("Proposal sent to band admin."). |
 | `PROPOSE_AGAIN` | Create → Propose rehearsal again. |
 | `CLOSE` | Tap Close. |
-| `WITHDRAW` | Tap Withdraw on the proposal. |
+| `WITHDRAW` | Open the proposal, tap Withdraw. |
 | `KEEP` | Tap Cancel. |
 | `CONFIRM_WITHDRAW` | Tap Withdraw in the question. |
 | `AS_ADMIN` | The same user becomes the band's admin (same device). |
 | `PROPOSED_BY_JONAH` | As the admin, with a proposal Jonah R. sent today for Thu. |
 | `STALE_PROPOSAL` | As the admin, with a proposal Jonah R. sent 9 days ago with no day. |
-| `DECLINE` | Tap Decline on the proposal. |
+| `DECLINE` | Open the proposal, tap Decline. |
 | `CONFIRM_DECLINE` | Tap Decline in the panel with no reason. |
 | `CONFIRM_DECLINE_WITH_REASON` | Type a reason, tap Decline. |
 | `BUILD_POLL` | Tap Build poll. |
 | `PUBLISH` | Add next week's days, Publish poll. |
-| `LOCK_IN` | Details · Lock in → Lock in → Confirm rehearsal. |
+| `LOCK_IN` | Open the poll → Lock in → Confirm rehearsal. |
 
 ## Generated paths
 
