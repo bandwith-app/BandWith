@@ -61,6 +61,8 @@ vi.mock('@/lib/supabase', () => {
   });
   return { supabase: new Proxy({}, { get: () => () => b }), getSafeUser: async () => ({ data: { user: who.id ? { id: who.id } : null } }) };
 });
+const mates = vi.hoisted(() => ({ list: [] as { id: string; email: string; full_name: string }[] }));
+vi.mock('@/lib/services/bands', () => ({ getBandMembersForChat: vi.fn(async () => ({ data: mates.list, error: null })) }));
 vi.mock('@/lib/services/notifications', () => ({ markChatNotificationsAsRead: vi.fn() }));
 vi.mock('@/lib/services/activeChatTracker', () => ({ setActiveChat: vi.fn() }));
 vi.mock('@/lib/AuthContext', () => ({ useAuth: () => ({ user: { id: 'me' } }) }));
@@ -108,6 +110,7 @@ beforeEach(() => {
   });
   svc.sendMessage.mockReset().mockResolvedValue({ data: null, error: null });
   sb.result = { data: null, error: null };
+  mates.list = [];
   who.id = 'me';
   try { localStorage.clear(); } catch { /* none */ }
   Element.prototype.scrollIntoView = vi.fn();
@@ -140,6 +143,33 @@ describe('band chat: people, read by, composer, mentions', () => {
     await settle();
     const options = screen.getByRole('dialog', { name: 'Options' });
     expect(within(options).getByRole('button', { name: /People in this chat/ })).toBeTruthy();
+  });
+
+  it('a band member who has never opened the chat is counted and listed', async () => {
+    svc.getChat.mockResolvedValue({ data: { id: 'c1', type: 'band', name: 'Velvet Static', band_id: 'b1', participants: [] }, error: null });
+    svc.getChatParticipants.mockResolvedValue({ data: [person('me', 'Me', 10, 10), person('u1', 'Leo M.', 5, 5)] });
+    mates.list = [{ id: 'u1', email: 'leo@example.com', full_name: 'Leo M.' }, { id: 'u2', email: 'jose@example.com', full_name: 'José R.' }];
+    // One answer for every direct query here: a list (the admins) that is also a row (my membership).
+    sb.result.data = Object.assign([], { id: 'bm1' });
+    render(<ChatDetailModal chat={{ ...bandProp, members: 0 }} onClose={() => {}} />);
+    await settle();
+    const people = screen.getByRole('button', { name: 'People in this chat' });
+    expect(people).toHaveTextContent(/3 members/);
+    fireEvent.click(people);
+    await settle();
+    expect(within(screen.getByRole('list', { name: 'People in this chat' })).getByText('José R.')).toBeTruthy();
+  });
+
+  it('a message that arrives while the chat is open carries its sender\u2019s name', async () => {
+    render(<ChatDetailModal chat={bandProp} onClose={() => {}} />);
+    await settle();
+    // The live row is the database row alone: no profile joined.
+    await act(async () => {
+      rt.onMessage!({ ...m('a3', 'u2', 'Running late', 3), sender: undefined });
+    });
+    await settle();
+    expect(screen.getByText('Running late')).toBeTruthy();
+    expect(screen.queryByText('Member')).toBeNull();
   });
 
   // Audit 12-17 (05 #11): only the unpadded count line took the tap, ~20 px.
@@ -201,5 +231,51 @@ describe('band chat: people, read by, composer, mentions', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Options' }));
     await settle();
     expect(within(screen.getByRole('dialog', { name: 'Options' })).getByRole('button', { name: /Unmute this chat/ })).toBeTruthy();
+  });
+});
+
+/**
+ * Who wrote it, in the bubble, the reply quote and the composer's "Replying
+ * to": live (the row alone, no profile) and after a reload. A deleted
+ * account's messages keep no sender (180): "Former member".
+ */
+describe('the sender\u2019s name', () => {
+  const row = (id: string, sender: string | null, content: string, min: number, more: Partial<Message> = {}): Message =>
+    ({ ...m(id, sender ?? 'x', content, min), sender_id: sender as string, sender: undefined, ...more });
+  const quote = (of: Message) => ({ reply_to_id: of.id, reply_to: of });
+  const open = async (data: Message[]) => {
+    svc.getMessages.mockResolvedValue({ data, error: null });
+    render(<ChatDetailModal chat={bandProp} onClose={() => {}} />);
+    await settle();
+  };
+  const names = (name: string) => screen.queryAllByText(name, { selector: 'p' }).length;
+
+  it('after a reload: a deleted account is a former member, bubble and quote', async () => {
+    const gone = row('g1', null, 'See you there', 1);
+    await open([gone, { ...m('a9', 'me', 'Will do', 2), ...quote(gone) }]);
+    // Their bubble, and the quote in mine.
+    expect(names('Former member')).toBe(2);
+    fireEvent.click(screen.getAllByRole('button', { name: 'Reply to message' })[0]);
+    expect(screen.getByText('Replying to Former member')).toBeTruthy();
+  });
+
+  it('after a reload: who left the band keeps the name their profile has', async () => {
+    const left = { ...row('l1', 'u9', 'My last one', 1), sender: { id: 'u9', full_name: 'Dana Reyes' } };
+    await open([left, { ...m('a9', 'me', 'Thanks', 2), ...quote(left) }]);
+    expect(names('Dana Reyes')).toBe(2);
+  });
+
+  it('live: the bubble, a quote of it and \u201cReplying to\u201d name them', async () => {
+    await open([]);
+    const live = row('a3', 'u2', 'Running late', 3);
+    await act(async () => { rt.onMessage!(live); });
+    await act(async () => { rt.onMessage!(row('a4', 'u1', 'No rush', 4, quote(live))); });
+    await settle();
+    // u2's bubble and the quote of it; u1's bubble.
+    expect(names('Jos\u00e9 R.')).toBe(2);
+    expect(names('Leo M.')).toBe(1);
+    expect(names('Member') + names('Unknown')).toBe(0);
+    fireEvent.click(screen.getAllByRole('button', { name: 'Reply to message' })[0]);
+    expect(screen.getByText('Replying to Jos\u00e9 R.')).toBeTruthy();
   });
 });

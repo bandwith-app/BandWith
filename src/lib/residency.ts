@@ -113,7 +113,7 @@ export function residencyErrorText(code: string | null | undefined): string {
   if (/until/.test(c)) return t('Choose when it ends: a last date (within two years) or a number of nights.');
   if (/lineup_not_member/.test(c)) return t('Everyone on the lineup must be in the band.');
   if (/admins_only/.test(c)) return t('Only band admins can do this.');
-  if (/invite_gone/.test(c)) return t('This invite has no nights left to answer: they were cancelled or changed.');
+  if (/invite_gone/.test(c)) return t('This invite has no nights left to answer: they were canceled or changed.');
   if (/plan_changed/.test(c)) return t('Something changed meanwhile. Check the nights again.');
   return t('Something went wrong. Please try again.');
 }

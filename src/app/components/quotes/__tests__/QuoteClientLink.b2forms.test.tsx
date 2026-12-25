@@ -251,7 +251,7 @@ describe('Review 3 · M-A a cancelled gig after a failed confirm still offers Op
     const onOpenGig = vi.fn();
     const onCreateGig = vi.fn();
     render(<QuoteClientLink quote={accepted} onSend={() => {}} hasGig onCreateGig={onCreateGig} onOpenGig={onOpenGig} onDeposit={vi.fn()} onBalance={vi.fn()} />);
-    await screen.findByText('Cancelled');
+    await screen.findByText('Canceled');
     fireEvent.click(screen.getByRole('button', { name: 'Open gig' }));
     expect(onOpenGig).toHaveBeenCalledTimes(1);
     expect(onCreateGig).not.toHaveBeenCalled();

@@ -20,7 +20,9 @@ const vis = (app: App, name: string) => app.page.getByRole('button', { name: app
 const bell = (app: App) => app.page.getByRole('button', { name: new RegExp(`^${app.t('Notifications')}(,|$)`) }).filter({ visible: true }).first();
 /** The number on the bell, as its name says it. */
 const number = async (app: App) => Number(/\d+/.exec((await bell(app).getAttribute('aria-label')) ?? '')?.[0] ?? 0);
-const row = (app: App, title: string) => app.page.getByRole('listitem').getByRole('button').filter({ hasText: title }).filter({ visible: true }).first();
+/** 2.0: a question's row carries the gig's or the poll's name, not the notice's words. */
+const SHOWN: Record<string, string> = { [INVITE]: SEED.wedding, [POLL]: SEED.poll };
+const row = (app: App, title: string) => app.page.getByRole('listitem').locator('[data-card-primary]').filter({ hasText: SHOWN[title] ?? title }).filter({ visible: true }).first();
 
 async function withThree(app: App) {
   await app.editDb((db, { me }) => {
@@ -129,13 +131,10 @@ test('a save that fails does not bring the number back, and goes again later', a
   await expect.poll(async () => (await app.readDb()).notifications.find((n) => n.title === NEWS)?.read).toBe(true);
 });
 
-test('the answer sheet opened from an invitation and closed: off the number, still to answer', async ({ app }) => {
+test('an invitation opened and not answered: off the number, still to answer', async ({ app }) => {
   await withThree(app);
-  // The newest: on two columns it is already shown beside the list, never tapped.
-  await app.editDb((db) => { db.notifications.find((n) => n.title === 'Gig invitation: Hudson Valley Wedding')!.created_at = new Date().toISOString(); });
   await openInbox(app);
-  if (test.info().project.name !== 'ipad-landscape') await row(app, INVITE).click();
-  await vis(app, "Can't make it").first().click();
+  await row(app, INVITE).click();
   await app.settle();
   await backToTheBell(app);
   await expect.poll(() => number(app)).toBe(2);

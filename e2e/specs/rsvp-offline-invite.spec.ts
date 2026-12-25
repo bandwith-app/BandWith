@@ -1,5 +1,6 @@
 import { test, expect, type App } from '../fixtures';
 import { escapeRe } from '../support/flows';
+import { waitingInvite } from '../support/launchAsk';
 
 /**
  * Codex rev3 of #703: invitations answered with no signal.
@@ -42,8 +43,7 @@ async function seed(app: App, residency: boolean) {
 const sheetOf = (app: App) => app.page.getByRole('dialog', { name: new RegExp(escapeRe(app.t('RSVP: {title}', { title: TITLE }))) });
 
 async function openFromAlert(app: App) {
-  await app.page.removeLocatorHandler(app.page.getByRole('button', { name: app.t('Dismiss alert'), exact: true }));
-  await app.page.reload();
+  await waitingInvite(app);
   const urgent = app.page.getByRole('alertdialog').filter({ has: app.page.getByRole('button', { name: app.t('Answer'), exact: true }) });
   await expect(urgent).toBeVisible({ timeout: 20_000 });
   await urgent.getByRole('button', { name: app.t('Answer'), exact: true }).click();
@@ -100,11 +100,12 @@ test.describe('member, no signal', () => {
     await expect(sheet).toBeHidden();
     await expect.poll(() => queued(app)).toEqual([`${EV}:declined`]);
     // The invitation again, from the inbox.
+    await app.tab('Home');
     await app.page.getByRole('button', { name: new RegExp(`^${app.t('Notifications')}`) }).filter({ visible: true }).first().click();
-    await app.page.getByText(`Gig invitation: ${TITLE}`).filter({ visible: true }).first().click();
-    // Case 298: the no waits on this phone and the invite says so; Change your answer opens the sheet.
-    await expect(app.page.getByTestId('inbox-answer-waiting').filter({ visible: true }).first()).toBeVisible();
-    await app.page.getByRole('button', { name: app.t('Change your answer'), exact: true }).filter({ visible: true }).first().click();
+    // Case 298: the no waits on this phone and its row says so; a tap on it (2.0) opens the answer to change.
+    const sending = app.page.locator('[data-inbox-row]').filter({ has: app.page.getByTestId('inbox-answer-sending') }).filter({ hasText: TITLE }).filter({ visible: true }).first();
+    await expect(sending).toBeVisible();
+    await sending.locator('[data-card-primary]').click();
     sheet = sheetOf(app);
     await expect(sheet).toBeVisible();
     await app.settle();

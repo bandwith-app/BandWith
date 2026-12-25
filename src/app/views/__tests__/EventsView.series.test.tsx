@@ -19,7 +19,10 @@ globalThis.ResizeObserver = class {
   disconnect() {}
 } as unknown as typeof ResizeObserver;
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  localStorage.clear();
+});
 
 const pad = (n: number) => String(n).padStart(2, '0');
 const ymd = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -76,7 +79,7 @@ describe('Calendar list: a repeating rehearsal is one series card', () => {
     expect(cards).toHaveLength(1);
     expect(screen.getAllByText('Weekly run-through')).toHaveLength(1);
     expect(cards[0].textContent).toMatch(/EVERY /);
-    expect(cards[0].textContent).toMatch(/NEXT/);
+    expect(cards[0].getAttribute('data-date')! >= daysFromNow(0)).toBe(true);
     expect(cards[0].textContent).toMatch(/then /);
     fireEvent.click(cards[0]);
     // Opens the series on its next date (within the coming week).
@@ -100,8 +103,8 @@ describe('Calendar list: a repeating rehearsal is one series card', () => {
     // Which deleted date moved can't be told (final audit 12-18 #20): both
     // show as off, and the move names no "instead of".
     expect(screen.getAllByTestId('series-cancelled').map((el) => el.textContent)).toEqual([
-      expect.stringMatching(/DATE CANCELLED/),
-      expect.stringMatching(/DATE CANCELLED/),
+      expect.stringMatching(/DATE CANCELED/),
+      expect.stringMatching(/DATE CANCELED/),
     ]);
     expect(screen.getByTestId('series-moved').textContent).toMatch(/MOVED TO /);
     expect(screen.getByTestId('series-moved').textContent).not.toMatch(/instead of/);
@@ -126,6 +129,7 @@ describe('Calendar list: a repeating rehearsal is one series card', () => {
 
 describe('Calendar grid: a series keeps every date, repeats drawn outlined', () => {
   it('the next date is solid, the later ones carry the ↻ mark, and the legend explains it', () => {
+    localStorage.setItem('bw-calendar-month-open', '1');
     renderCalendar([series()]);
     const marks = document.querySelectorAll('[data-repeat-mark]');
     expect(marks.length).toBeGreaterThan(0);

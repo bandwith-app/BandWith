@@ -1418,7 +1418,7 @@ const gigs: AreaText = {
           title: "Dal foglio di risposta",
           items: [
             "In **Ci sarai?**, controlla data, orario, **Orari**, locale e **Il tuo compenso**.",
-            "Guarda **Formazione finora · {count} su {total} ci sono**: chi altro suona, con strumento e risposta.",
+            "Guarda **Formazione · {done} su {total} confermati**: chi suona, con strumento e risposta.",
             "Scegli **CI SONO** o **NON POSSO ESSERCI**.",
             "Aggiungi una **Nota per la band (facoltativa)** e tocca **Invia risposta**. Offline, la risposta e la nota restano sul dispositivo e partono insieme quando torni online.",
           ],

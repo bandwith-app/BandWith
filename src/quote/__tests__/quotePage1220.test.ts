@@ -210,3 +210,17 @@ describe('#154/#307: a way to pay only when the band has payment details', () =>
     expect(app().textContent).not.toContain(S.nextTitle);
   });
 });
+
+// 2.0 review, 12-25: "This quote expired on …" and right under it "accept it, decline it or ask a question".
+describe('an expired or cancelled quote does not invite to accept', () => {
+  const intro = /accept it, decline it/;
+  it.each([['still open', {}, true], ['past its date', { expired: true }, false], ['its date cancelled', { unavailable: true }, false]] as const)('%s', async (_n, over, invited) => {
+    const view = () => base(over as Partial<QuoteLinkView>);
+    answers.bw_quote_link_seen = view;
+    answers.bw_quote_link_view = view;
+    await openPage();
+    expect(app().textContent).toContain('Rooftop wedding');
+    expect(intro.test(app().textContent ?? '')).toBe(invited);
+    expect(!!button('Accept')).toBe(invited);
+  });
+});

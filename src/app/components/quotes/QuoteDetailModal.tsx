@@ -238,7 +238,8 @@ export const QuoteDetailModal: React.FC<QuoteDetailModalProps> = ({
       ? Math.ceil((validUntil.getTime() - new Date().setHours(0, 0, 0, 0)) / 86_400_000)
       : null;
   const validLabel =
-    validDays == null
+    // Answered: how long it was valid says nothing any more (12-25: "Expired" beside Accepted).
+    validDays == null || ['ACCEPTED', 'DECLINED'].includes(quote.status)
       ? null
       : validDays < 0
         ? t('Expired')

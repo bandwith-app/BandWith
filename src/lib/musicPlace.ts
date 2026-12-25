@@ -116,7 +116,11 @@ const playing = (): PracticeSession | null => {
   if (!track) return s.name ? s : null;
   return s.songs[s.index]?.id === track.id ? s : null;
 };
-const active = () => !!playerState().track || !!practiceSession()?.name;
+/** A setlist open on the song page plays only while the player has its song. */
+const active = () => {
+  const s = practiceSession();
+  return !!playerState().track || (!!s?.name && !s.page);
+};
 const shown = (place: string) => !covers.size && [...pages.values()].some((p) => p.place === place);
 
 /** On screen with its content: a song's page shows once the song is read. */
@@ -411,6 +415,17 @@ export function useMusicHost(h: Host): void {
   }, [h.bandId]);
   useEffect(() => look(), [h.key]);
 }
+
+/** The player was started from the Repertoire's list or a song's page there: its song is one of the band's. */
+export const usePlayerFromSongs = (): boolean =>
+  useSyncExternalStore(
+    (l) => {
+      listeners.add(l);
+      return () => listeners.delete(l);
+    },
+    () => !!owner && (owner.place === 'songs' || owner.place.startsWith('song:')),
+    () => false,
+  );
 
 /**
  * Two columns: the one the player belongs over. 'lead': the page that plays gave its place to another one,

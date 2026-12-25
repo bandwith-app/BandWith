@@ -232,9 +232,9 @@ describe('a deposit given back after the gig was cancelled (302)', () => {
     mocks.record.mockResolvedValue({ data: { eventId: 'evt-1', received: false, confirmed: false, created: false }, error: null });
     const onChanged = vi.fn();
     render(<DepositReceivedSheet open onClose={() => {}} quote={quote} onChanged={onChanged} />);
-    expect(await screen.findByText('The gig is cancelled. If you gave the deposit back, mark it as not received: it leaves your money received.')).toBeTruthy();
+    expect(await screen.findByText('The gig is canceled. If you gave the deposit back, mark it as not received: it leaves your money received.')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Change' })).toBeNull();
-    expect(screen.queryByText('The gig is cancelled: there is no deposit to record.')).toBeNull();
+    expect(screen.queryByText('The gig is canceled: there is no deposit to record.')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Mark as not received' }));
     expect(await screen.findByText('Deposit marked as not received.')).toBeTruthy();
     expect(mocks.record).toHaveBeenCalledWith(quote.id, expect.objectContaining({ received: false, amount: null }));

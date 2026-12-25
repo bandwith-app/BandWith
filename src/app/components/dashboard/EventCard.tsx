@@ -26,6 +26,8 @@ export interface EventData {
   members: string[];
   /** How many of them said yes. */
   goingCount?: number;
+  /** The viewer's own answer, when they are on its lineup (App 2.0: shown on the Calendar's dates). */
+  myAnswer?: 'in' | 'out' | 'ask';
   color: string;
   notes?: string;
   createdBy?: string;
@@ -133,7 +135,7 @@ export const EventCard: React.FC<EventCardProps> = ({ event, onClick }) => {
                   : statusChip === 'COMPLETED' ? t('COMPLETED')
                   : statusChip === 'PENDING' ? t('PENDING')
                   : statusChip === 'DRAFT' ? t('DRAFT')
-                  : statusChip === 'CANCELLED' ? t('CANCELLED')
+                  : statusChip === 'CANCELLED' ? t('CANCELED')
                   : statusChip === 'TENTATIVE' ? t('TENTATIVE')
                   : statusChip}
               </span>

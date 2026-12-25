@@ -4,7 +4,7 @@ import { FormSheet, PillButton, useConfirm } from '@/app/components/bw';
 import { cn } from '@/app/components/ui/utils';
 import { useMemberNames } from '@/app/components/ui/VoiceParts';
 import { useOptionalAuth } from '@/lib/AuthContext';
-import { useOptionalBand } from '@/lib/BandContext';
+import { useSongBand } from '@/lib/songBand';
 import { useT } from '@/lib/i18n';
 import { carryPlayers, suggestPlayers } from '@/lib/score/players';
 import type { ScorePart, SongScore } from '@/lib/score/parts';
@@ -46,7 +46,7 @@ export const ScorePartsSheet: React.FC<{
 }> = ({ open, onClose, song, score, onSongChanged, onAdded, onAddPdf }) => {
   const t = useT();
   const userId = useOptionalAuth()?.user?.id ?? null;
-  const members = useOptionalBand()?.selectedBand?.members;
+  const members = useSongBand()?.selectedBand?.members;
   const names = useMemberNames();
   const people = React.useMemo(
     () => (members ?? []).filter((m) => names.has(m.user_id)).map((m) => ({ userId: m.user_id, name: names.get(m.user_id)!, instrument: m.instrument || m.profile?.instrument || null })),

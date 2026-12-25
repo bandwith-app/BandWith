@@ -174,7 +174,7 @@ test('a gig cancelled while its Edit page was open stays cancelled; it is said, 
   await typeMartasFee(app, '280');
   await meanwhile(app, { status: 'cancelled' });
   await app.page.getByText(app.t('Save changes'), { exact: true }).filter({ visible: true }).last().click();
-  await expect(app.page.getByText(app.t('This event was cancelled meanwhile, so your changes weren’t saved. They’re still here.'))).toBeVisible();
+  await expect(app.page.getByText(app.t('This event was canceled meanwhile, so your changes weren’t saved. They’re still here.'))).toBeVisible();
   await app.check('Edit page: the gig was cancelled meanwhile');
   expect(await now(app)).toMatchObject({ status: 'cancelled', lineup: { [MARTA]: 'confirmed:250' } });
   // What was typed is still there; back on first, then saved.
@@ -194,7 +194,7 @@ test('edited with no signal, cancelled meanwhile: it stays cancelled when the ed
   await save(app);
   await meanwhile(app, { status: 'cancelled' });
   await app.page.context().setOffline(false);
-  await expect(app.page.getByText(/ was cancelled meanwhile, so your changes weren’t saved\./).first()).toBeVisible({ timeout: 20_000 });
+  await expect(app.page.getByText(/ was canceled meanwhile, so your changes weren’t saved\./).first()).toBeVisible({ timeout: 20_000 });
   expect(await now(app)).toMatchObject({ status: 'cancelled', lineup: { [MARTA]: 'confirmed:250' } });
 });
 

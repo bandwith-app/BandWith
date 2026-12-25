@@ -1,5 +1,5 @@
 import { test, expect, type App } from '../fixtures';
-import { checkWholeScreen, eventDetail, back, openEventHere, SEED, systemBack } from '../support/flows';
+import { checkWholeScreen, eventDetail, back, openEventHere, SEED, systemBack, openMonth, pickType } from '../support/flows';
 
 /**
  * Home (every card), the notifications inbox, and the Calendar: month
@@ -54,9 +54,10 @@ for (const role of ['admin', 'member'] as const) {
       await app.page.getByRole('button', { name: new RegExp(`^${app.t('Notifications')}`) }).first().click();
       const inbox = app.page.getByRole('button', { name: app.t('Close notifications'), exact: true }).first();
       await expect(inbox).toBeVisible();
-      await expect(app.page.getByText(/Vote on rehearsal dates/i).first()).toBeVisible();
+      const pollRow = app.page.locator('[data-inbox-row="poll"]').filter({ hasText: SEED.poll }).filter({ visible: true }).first();
+      await expect(pollRow).toBeVisible();
       await app.check('notifications');
-      await app.page.getByRole('button', { name: /Vote on rehearsal dates/i }).first().click();
+      await pollRow.locator('[data-card-primary]').click();
       // The poll's vote sheet opens on its dates.
       const sheet = app.page.getByRole('dialog').filter({ has: app.page.locator('#poll-vote-title') });
       await expect(sheet.getByRole('button', { name: /25/ }).first()).toBeVisible();
@@ -90,8 +91,8 @@ test.describe('Home actions (admin)', () => {
     await expect(app.page.getByRole('button', { name: new RegExp(`Quote · Draft ${SEED.quoteDraft}`, 'i') }).first()).toBeVisible();
   });
 
-  test('Pay (Your turn) opens the payouts of the past gig', async ({ app }) => {
-    await app.page.getByRole('button', { name: `${app.t('Pay')}: ${app.t('Payouts due')}` }).first().click();
+  test('Mark as sent (Your turn) opens the payouts of the past gig', async ({ app }) => {
+    await app.page.getByRole('button', { name: new RegExp(`^${app.t('Mark as sent')}: .*${app.t('Payouts due')}$`) }).first().click();
     await expect(app.page.getByText(/Summer Fest Opening/i).first()).toBeVisible();
     await app.check('payouts');
     await systemBack(app);
@@ -105,7 +106,22 @@ test.describe('Calendar', () => {
     await app.tab('Calendar');
   });
 
+  test('@smoke the month closes into its week and opens again, with the next dates in view', async ({ app }) => {
+    const toggle = app.page.getByTestId('toggle-month').filter({ visible: true }).first();
+    test.skip(!(await toggle.count()), 'wide screens keep the whole month beside the dates');
+    const days = app.page.locator('#bw-calendar-days button:enabled');
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await expect(days).toHaveCount(7);
+    if (test.info().project.name !== 'duo-laptop') await expect(app.page.getByTestId('date-row').first()).toBeInViewport({ ratio: 0.9 });
+    await toggle.click();
+    await expect(days).toHaveCount(30);
+    await app.check('calendar, whole month');
+    await toggle.click();
+    await expect(days).toHaveCount(7);
+  });
+
   test('month navigation: next and previous month', async ({ app }) => {
+    await openMonth(app);
     const month = (name: string) => app.page.getByText(new RegExp(`^${name} 2026$`, 'i')).first();
     const go = (label: string) => app.page.getByRole('button', { name: app.t(label), exact: true }).first().click();
     await expect(month('November')).toBeVisible();
@@ -122,10 +138,10 @@ test.describe('Calendar', () => {
   });
 
   test('filters: Gigs shows gigs only, Rehearsals rehearsals only', async ({ app }) => {
-    await app.page.getByRole('button', { name: new RegExp(`^${app.t('GIGS')}`, 'i') }).first().click();
+    await pickType(app, 'Gigs');
     await expect(agendaCard(app, SEED.gigToday)).toBeVisible();
     await expect(app.page.getByRole('button', { name: new RegExp(SEED.rehearsalTomorrow, 'i') })).toHaveCount(0);
-    await app.page.getByRole('button', { name: new RegExp(`^${app.t('REHEARSALS')}`, 'i') }).first().click();
+    await pickType(app, 'Rehearsals');
     await expect(agendaCard(app, SEED.rehearsalTomorrow)).toBeVisible();
     await expect(app.page.getByRole('button', { name: new RegExp(SEED.gigToday, 'i') })).toHaveCount(0);
     await app.check('calendar filtered');
@@ -158,7 +174,7 @@ test.describe('Calendar', () => {
   }
 
   test('Quotes lists only the open quote', async ({ app }) => {
-    await app.page.getByRole('button', { name: new RegExp(`^${app.t('QUOTES')}`, 'i') }).first().click();
+    await pickType(app, 'Quotes');
     await expect(agendaCard(app, SEED.tentativeGig)).toBeVisible();
     await expect(app.page.getByRole('button', { name: new RegExp(SEED.gigToday, 'i') })).toHaveCount(0);
     await app.check('calendar, quotes');

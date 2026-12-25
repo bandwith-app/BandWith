@@ -6,7 +6,11 @@ import { openLyrics, useLyricsDoc } from '@/lib/lyrics';
 import { IconButton } from '@/app/components/bw/Screen';
 import { openSongResource } from '@/lib/services/songFiles';
 import { rewindPlayer, seekTo, stopPlayer, togglePlay, usePlayer } from '@/lib/audioPlayer';
-import { usePlayerSide } from '@/lib/musicPlace';
+import { usePlayerFromSongs, usePlayerSide } from '@/lib/musicPlace';
+import { useOptionalBand } from '@/lib/BandContext';
+import { openSongAt } from '@/lib/songEdit';
+import { useSongOnScreen } from '@/lib/songPage/onScreen';
+import { useSongPageV2 } from '@/lib/songPageV2';
 import { startMediaControls } from '@/lib/mediaControls';
 import { endPractice, openPracticeReader, practiceSides, practiceStep, readerOnSession, usePracticeSession } from '@/lib/practiceSession';
 import { haptic } from '@/lib/haptics';
@@ -60,11 +64,19 @@ export const MiniPlayer: React.FC<{ bandName?: string | null }> = ({ bandName })
   const session = usePracticeSession();
   // Two columns: over the one it plays from, never over a gig or Home beside it.
   const side = usePlayerSide();
-  const setlist = session?.name ? session : null;
+  // Another song played while a setlist is open on its page: the player is that song's.
+  const setlist = session?.name && !(session.page && p.track && session.songs[session.index]?.id !== p.track.id) ? session : null;
   // The setlist is on a song with no recording: nothing in the player.
   const silent = setlist && !p.track && !readerOnSession(setlist, reader) ? (setlist.songs[setlist.index] ?? null) : null;
   const song = p.track ?? silent;
-  const shown = !!song && !inReader;
+  // The song's own page has it too (Repertoire 2.0); its editor doesn't, nor the words one tap away.
+  const onScreen = useSongOnScreen();
+  const itsPage = !!song && (!setlist || setlist.page) && onScreen?.id === song.id ? onScreen.as : null;
+  // Its words, chart or score: on its page, where it goes on playing from the same point.
+  const openBand = useOptionalBand()?.selectedBand?.id;
+  const pages = useSongPageV2(p.track?.bandId ?? openBand);
+  const toPage = usePlayerFromSongs() && pages;
+  const shown = !!song && !inReader && itsPage !== 'page';
   const sides = setlist && shown ? practiceSides(setlist, reader) : null;
   React.useLayoutEffect(() => {
     const root = document.documentElement;
@@ -176,14 +188,14 @@ export const MiniPlayer: React.FC<{ bandName?: string | null }> = ({ bandName })
                 {!setlist && playButton}
                 {setlist ? (
                   <IconButton label={tr('Lyrics')} variant="sheet" size="sm" icon={<BookOpen />} onClick={openPracticeReader} />
-                ) : p.track?.lyrics?.trim() && (
+                ) : (toPage ? !itsPage : p.track?.lyrics?.trim()) && (
                   <IconButton
-                    label={tr('Lyrics')}
+                    label={toPage ? tr('Open the song') : tr('Lyrics')}
                     variant="sheet"
                     size="sm"
                     icon={<BookOpen />}
                     onClick={() =>
-                      openLyrics({ songId: p.track!.id, title: p.track!.title, artist: p.track!.artist, lyrics: p.track!.lyrics || '' })
+                      toPage ? openSongAt({ id: p.track!.id, page: true }) : openLyrics({ songId: p.track!.id, title: p.track!.title, artist: p.track!.artist, lyrics: p.track!.lyrics || '' })
                     }
                   />
                 )}

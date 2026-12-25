@@ -7,12 +7,12 @@ import React from 'react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react';
 
-const mocks = vi.hoisted(() => ({ loadInviteData: vi.fn(), startOnboarding: vi.fn() }));
+const mocks = vi.hoisted(() => ({ loadInviteData: vi.fn(), startOnboarding: vi.fn(), at: { path: null as string | null, currentStep: 0, inviteToken: null as string | null } }));
 vi.mock('@/lib/OnboardingContext', () => ({
   shouldJoinEarly: () => false,
   useOnboarding: () => ({
-    path: null,
-    currentStep: 0,
+    path: mocks.at.path,
+    currentStep: mocks.at.currentStep,
     startOnboarding: mocks.startOnboarding,
     goToStep: vi.fn(),
     completeOnboarding: vi.fn(),
@@ -20,7 +20,7 @@ vi.mock('@/lib/OnboardingContext', () => ({
     acceptInviteCode: vi.fn(),
     loadInviteData: mocks.loadInviteData,
     inviteData: null,
-    inviteToken: null,
+    inviteToken: mocks.at.inviteToken,
     pendingInvitationId: null,
     joinEarly: vi.fn(),
     resetOnboarding: vi.fn(),
@@ -55,6 +55,7 @@ const TOKEN = '3f2b6c1e-8a4d-4c2e-9b7a-0d1e2f3a4b5c';
 beforeEach(() => {
   mocks.loadInviteData.mockReset();
   mocks.startOnboarding.mockReset();
+  mocks.at = { path: null, currentStep: 0, inviteToken: null };
 });
 afterEach(cleanup);
 
@@ -83,5 +84,15 @@ describe('invite link with no connection (204)', () => {
     mocks.loadInviteData.mockResolvedValueOnce('invalid');
     render(<OnboardingFlow onComplete={() => {}} inviteToken={TOKEN} />);
     expect((await screen.findByTestId('welcome')).textContent).toBe('This invite link isn’t valid any more. Ask your band admin for a new one.');
+  });
+
+  it('the account just made from the invite: goes on, never back to the invitation (Dec 25)', async () => {
+    mocks.loadInviteData.mockResolvedValue('ok');
+    mocks.at = { path: 'joiner', currentStep: 2, inviteToken: TOKEN };
+    render(<OnboardingFlow onComplete={() => {}} inviteToken={TOKEN} />);
+    await new Promise((r) => setTimeout(r, 20));
+    expect(mocks.loadInviteData).not.toHaveBeenCalled();
+    expect(mocks.startOnboarding).not.toHaveBeenCalled();
+    expect(screen.queryByTestId('welcome')).toBeNull();
   });
 });

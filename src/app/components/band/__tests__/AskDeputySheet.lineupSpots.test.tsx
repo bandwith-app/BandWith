@@ -109,7 +109,7 @@ describe('195: cancelling a booked sub asks first', () => {
     render(<AskDeputySheet open onClose={() => {}} ctx={ctx} member={marta} />);
     fireEvent.click(await screen.findByRole('button', { name: 'Cancel request' }));
     const askNina = await screen.findByRole('dialog', { name: 'Cancel Nina Alvarez’s booking?' });
-    expect(within(askNina).getByText('Nina Alvarez has no account: after cancelling, you’ll see whether we emailed them. The spot opens again.')).toBeTruthy();
+    expect(within(askNina).getByText('Nina Alvarez has no account: after canceling, you’ll see whether we emailed them. The spot opens again.')).toBeTruthy();
     expect(within(askNina).getByRole('button', { name: 'Cancel booking' })).toBeTruthy();
   });
 
@@ -129,7 +129,7 @@ describe('195: cancelling a booked sub asks first', () => {
       fireEvent.click(within(ask).getByRole('button', { name: 'Cancel booking' }));
     });
     await waitFor(() => expect(emailed).toHaveBeenCalledWith(['r1'], new Map([['r1', '1']])));
-    expect(!!screen.queryByText('Booking cancelled. Nina Alvarez doesn’t know yet: send them a message.')).toBe(panel);
+    expect(!!screen.queryByText('Booking canceled. Nina Alvarez doesn’t know yet: send them a message.')).toBe(panel);
     expect(!!screen.queryByRole('group', { name: 'Message Nina Alvarez' })).toBe(panel);
   });
 

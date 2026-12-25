@@ -35,6 +35,14 @@ export interface ChartBar {
   doubleEnd?: boolean;
   /** Fermata: hold (iReal "f"). */
   fermata?: boolean;
+  /** The band's own word over this bar ("Stop", "drums only"). It never changes the order played: that is `text`. */
+  cue?: string;
+  /** The same, only one time this bar is played: 1 the first, 2 the second… */
+  times?: Record<number, string>;
+  /** Notes on the staff that start on this bar (src/lib/phrase.ts). */
+  phrase?: Phrase;
+  /** Figures over the chord, a hint of its rhythm (src/lib/rhythm.ts): "4. 8". */
+  rhythm?: string;
   /** "End" sign (iReal "U"). */
   end?: boolean;
   /** Time signature change that starts on this bar ("3/4"); the first one is the chart's `time`. */
@@ -46,6 +54,9 @@ export interface ChartBar {
 export interface ChartSection {
   /** "A", "B", "Intro", "Verse"… or null before the first mark. */
   label: string | null;
+  /** The band's own word on the whole section ("Drums out"). */
+  cue?: string;
+  times?: Record<number, string>;
   bars: ChartBar[];
 }
 
@@ -71,6 +82,7 @@ export interface SongChart {
   link?: string;
 }
 
+import type { Phrase } from './phrase';
 import { chordTokenSymbol, irealMarker, irealTime, reportUnknownMarker } from './musicSymbols';
 
 const MUSIC_PREFIX = '1r34LbKcu7';

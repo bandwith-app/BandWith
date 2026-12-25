@@ -61,6 +61,16 @@ export const SegnoSign = icon(
 /** Coda: a ring of dots crossed by two pills. */
 export const CodaSign = icon('CodaSign', '0 0 24 24', `${ring(12, 12, 6.5, 12, -90, [0, 3, 6, 9])}M12 2V22M2 12H22`);
 
+/** Segno on the new song page: one open S (a glyph mark), the pill across it, a dot either side. */
+export const SegnoPageSign = icon(
+  'SegnoPageSign',
+  '0 0 24 24',
+  `M15 4.6C14.2 3.9 13.2 3.5 12 3.5C9.7 3.5 8 5 8 7.2C8 11.4 16 12.6 16 16.8C16 19 14.3 20.5 12 20.5C10.8 20.5 9.8 20.1 9 19.4${seg(19.5, 5.5, 4.5, 18.5)}${dot(4, 11, 20, 13)}`,
+);
+
+/** Coda on the new song page: two pills crossed, the ring open where they pass. */
+export const CodaPageSign = icon('CodaPageSign', '0 0 24 24', 'M15.5 5.07A7 8 0 0 1 18.29 8.5M15.5 18.93A7 8 0 0 0 18.29 15.5M8.5 18.93A7 8 0 0 1 5.71 15.5M8.5 5.07A7 8 0 0 0 5.71 8.5M12 1.5V22.5M2 12H22');
+
 /** Fermata: an arch over a dot. */
 export const FermataSign = icon('FermataSign', '0 0 24 24', `${arc(12, 18, 8.5, 180, 360)}${dot(12, 16)}`);
 

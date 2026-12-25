@@ -56,7 +56,7 @@ test('@smoke several on a gig: one row, the gig on the first of them, and gone w
   await app.check('Your turn with to-dos');
   await shot(app, 'todos-home');
 
-  const open = gig.getByRole('button', { name: `${app.t('Open', { context: 'verb' })}: ${app.t('{count} to-dos', { count: 2 })}, ${SEED.gigToday}`, exact: true });
+  const open = gig.getByRole('button', { name: `${app.t('Open', { context: 'verb' })}: ${app.t('{count} to-dos', { count: 2 })}, ${SEED.gigToday}, ${app.t('To-do')}`, exact: true });
   const box = (await open.boundingBox())!;
   expect(Math.min(box.width, box.height), 'big enough to tap').toBeGreaterThanOrEqual(44);
   await open.click();

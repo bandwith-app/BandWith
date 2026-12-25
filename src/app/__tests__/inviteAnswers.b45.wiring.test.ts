@@ -35,12 +35,12 @@ describe('low 3: an answer still being sent', () => {
 describe('the open page after an answer', () => {
   const accept = () => between('const handleEventAccept = async', 'const handleNotifyConflict');
   it('L1: a decline that finishes under the gig\'s chat leaves the chat open', () => {
-    expect(between('const closeAnswered = () =>', 'const membershipId')).toMatch(/if \(isOpenEvent\([^)]*\) && topOf\(nav\.now\(\)\)\.detail\?\.id === 'event'\) \{\s*closeEveryCopy\(nav, 'event'/);
+    expect(between('const closeAnswered = () =>', 'const putBack')).toMatch(/if \(isOpenEvent\([^)]*\) && topOf\(nav\.now\(\)\)\.detail\?\.id === 'event'\) \{\s*closeEveryCopy\(nav, 'event'/);
   });
   it('L2: a yes overtaken by a newer answer: the page shows the answer that stands', () => {
     expect(accept()).toMatch(/'overtaken'\) \{[\s\S]*?await pageAnswers\.reload\(eventId\);\s*return true/);
     // A no overtaken by a yes: not hidden, not closed on the no.
-    expect(between('const handleEventDecline = async', 'const handleEventCreate = async')).toMatch(/'overtaken'\) \{\s*setMembersRefreshKey[^\n]*\n\s*if \(eventIdToHide\) await pageAnswers\.reload\(eventIdToHide\);\s*return false/);
+    expect(between('const sendDecline = async', 'const handleEventCreate = async')).toMatch(/'overtaken'\) \{\s*setOptimisticallyHiddenEventIds[^\n]*\n\s*setMembersRefreshKey[^\n]*\n\s*if \(eventIdToHide\) await pageAnswers\.reload\(eventIdToHide\);\s*return;/);
   });
   it('L3: a yes sent is no longer said to be waiting for signal', () => {
     expect(accept()).toMatch(/pageAnswers\.change\(eventId, \(\) => \(\{ membership: updated, waiting: null \}\)\)/);

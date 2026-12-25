@@ -102,7 +102,7 @@ describe('UnsavedPartsCard', () => {
     gig.cancelled = true;
     await tryAgain();
     expect(retry).not.toHaveBeenCalled();
-    expect(showAppToast).toHaveBeenLastCalledWith('This event was cancelled meanwhile, so your changes weren’t saved. They’re still here.', 'error');
+    expect(showAppToast).toHaveBeenLastCalledWith('This event was canceled meanwhile, so your changes weren’t saved. They’re still here.', 'error');
     expect(screen.getByTestId('ed-unsaved-parts').querySelectorAll('[data-part]').length).toBe(2);
     // Put back on: it goes.
     gig.cancelled = false;

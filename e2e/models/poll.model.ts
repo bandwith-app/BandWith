@@ -21,7 +21,7 @@ import { defineLifecycle } from './lifecycle.ts';
  *   locks it in is added only when invited (the publisher always is) or when
  *   they voted.
  * - Cancel: "Delete poll" → "Delete rehearsal poll?" → Delete poll
- *   (RehearsalPollCard.tsx, deletePoll); a locked-in rehearsal is cancelled
+ *   (RehearsalPollVoteSheet.tsx, deletePoll); a locked-in rehearsal is cancelled
  *   by deleting it from its detail.
  * - Academy: together.ts "Find a date with a poll".
  */
@@ -61,7 +61,7 @@ export const poll = defineLifecycle({
       on: { PUBLISH: 'published', BACK: 'discardPrompt' },
     },
     published: {
-      see: '"Rehearsal availability poll published to band!"; Home shows the poll, "0 of 5 answered"; the database has it as polling with everyone invited.',
+      see: '"Rehearsal availability poll published to band!"; the Calendar lists the poll, "0 of 5 answered"; the database has it as polling with everyone invited.',
       on: { MEMBER_VOTES_FAST: 'voted', DELETE_POLL: 'pollDeleted' },
     },
     voted: {
@@ -70,7 +70,7 @@ export const poll = defineLifecycle({
       on: { LOCK_IN: 'lockedIn' },
     },
     lockedIn: {
-      see: '"Rehearsal scheduled and added to the calendar!"; the rehearsal is on the calendar; the admin (publisher, so invited) is on its roster as confirmed; the poll is confirmed.',
+      see: '"Rehearsal scheduled and confirmed!"; the rehearsal is on the calendar; the admin (publisher, so invited) is on its roster as confirmed; the poll is confirmed.',
       source: 'rehearsalPolls.ts finalizePollIntoRehearsal',
       on: { CANCEL_REHEARSAL: 'rehearsalCancelled' },
     },
@@ -81,8 +81,8 @@ export const poll = defineLifecycle({
       see: '"Rehearsal poll deleted."; the poll leaves Home and the database.',
     },
     restrictedPoll: {
-      see: 'The seeded poll asks only Jonah, Marta and Lena: the admin\'s card says "Not invited".',
-      source: '098 invited_user_ids; RehearsalPollCard.tsx',
+      see: 'The seeded poll asks only Jonah, Marta and Lena: the admin\'s row offers no vote and its sheet says they are not on the invite list.',
+      source: '098 invited_user_ids; RehearsalPollVoteSheet.tsx',
       on: { LOCK_IN: 'lockedInWithoutAdmin' },
     },
     lockedInWithoutAdmin: {
@@ -99,9 +99,9 @@ export const poll = defineLifecycle({
     ADD_SLOTS: { do: 'Next week, then Add selected days to poll.' },
     PUBLISH: { do: 'Tap Publish poll.' },
     MEMBER_VOTES_FAST: { do: 'As a member, tap Mon, Tue, Mon, Tue, Mon on the poll in quick succession.' },
-    LOCK_IN: { do: 'As the admin: Details · Lock in → Lock in on the top pick → Confirm rehearsal.' },
+    LOCK_IN: { do: 'As the admin: Open the poll → Lock in on the top pick → Confirm rehearsal.' },
     CANCEL_REHEARSAL: { do: 'Open the new rehearsal and delete it.' },
-    DELETE_POLL: { do: 'Details · Lock in → Delete poll → Delete poll.' },
+    DELETE_POLL: { do: 'Open the poll → Delete poll → Delete poll.' },
     RESTRICT_INVITEES: { do: 'The seeded poll invites Jonah, Marta and Lena only (not the admin).' },
   },
   wide: ['RESTRICT_INVITEES LOCK_IN'],

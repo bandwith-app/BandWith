@@ -42,6 +42,8 @@ export interface QueuedSong {
 export interface QueuedSetlistSong {
   song_id: string;
   set_number: number;
+  /** The key it had in the setlist it came from (330). */
+  key?: string;
   /** Its row, for an existing setlist (who sings it and its notes stay). */
   id?: string;
   /** For the words of a refused one only; never sent. */

@@ -1,6 +1,7 @@
 import React from 'react';
 import { AccText } from '@/app/components/ui/Accidentals';
 import {
+  CodaPageSign,
   CodaSign,
   DoubleBarSign,
   FermataSign,
@@ -9,6 +10,7 @@ import {
   RepeatEndSign,
   RepeatStartSign,
   RepeatTwoBarsSign,
+  SegnoPageSign,
   SegnoSign,
   SlashSign,
   type IconComponent,
@@ -38,6 +40,8 @@ const ICONS: Partial<Record<MusicSymbolId, IconComponent>> = {
   fermata: FermataSign,
 };
 
+const PAGE_ICONS: Partial<Record<MusicSymbolId, IconComponent>> = { segno: SegnoPageSign, coda: CodaPageSign };
+
 /** Width / height of the tall bar-line icons (their viewBox). */
 const ASPECT: Partial<Record<MusicSymbolId, number>> = {
   'repeat-start': 13 / 24,
@@ -60,6 +64,8 @@ export interface MusicSymbolProps {
   className?: string;
   /** Drawn beside its name (the legend): hidden from screen readers. */
   decorative?: boolean;
+  /** The new song page's own segno and coda drawings. */
+  page?: boolean;
 }
 
 /** The symbol's accessible name, translated: "Ending 2", "Section A", "Play 3 times". */
@@ -72,14 +78,14 @@ export const useMusicSymbolName = () => {
   );
 };
 
-export const MusicSymbol: React.FC<MusicSymbolProps> = ({ id, n, name, text, size = 1, className, decorative }) => {
+export const MusicSymbol: React.FC<MusicSymbolProps> = ({ id, n, name, text, size = 1, className, decorative, page }) => {
   const nameOf = useMusicSymbolName();
   const def = musicSymbol(id);
   if (def.render === 'hidden') return null;
   if (id === 'comment') return <span className={className}>{text}</span>;
   const label = nameOf(id, { n, name });
   const a11y = decorative ? { 'aria-hidden': true as const } : { role: 'img' as const, 'aria-label': label };
-  const Icon = ICONS[id];
+  const Icon = (page && PAGE_ICONS[id]) || ICONS[id];
   if (Icon) {
     const h = `${size}em`;
     return (

@@ -129,6 +129,24 @@ function writeUntold(memberUserId: string, list: KeptAnswer[]) {
   } catch {
     /* storage blocked: Try again still works */
   }
+  untoldListeners.forEach((l) => l());
+}
+
+const untoldListeners = new Set<() => void>();
+/** Told or kept: the lists that show it follow (useUntoldAnswers). */
+export function onUntoldChange(fn: () => void): () => void {
+  untoldListeners.add(fn);
+  return () => {
+    untoldListeners.delete(fn);
+  };
+}
+/** What is kept for this account, as written. */
+export function untoldRaw(memberUserId: string | null | undefined): string | null {
+  try {
+    return memberUserId ? localStorage.getItem(UNTOLD_PREFIX + memberUserId) : null;
+  } catch {
+    return null;
+  }
 }
 
 const sameRequest = (a: AnswerNoticeInput, b: AnswerNoticeInput) => (a.requestId ?? a.status) === (b.requestId ?? b.status) && a.status === b.status;
@@ -200,7 +218,7 @@ async function statusOrUnknown(eventId: string, memberUserId: string): Promise<s
 async function sendOnce(r: AnswerNoticeInput): Promise<Sent> {
   const note = r.note?.trim() || undefined;
   const once = { answerRequest: r.requestId, ...(note ? { note } : {}) };
-  // No event: nobody to tell. (No band: answerRecipients tells the event's creator.)
+  // No event: nobody to tell. (No band given: answerRecipients reads the event's.)
   if (!r.eventId) return { kind: 'none' };
   try {
     // The answer itself was told the first time: only a note written since is new (case 116).

@@ -125,6 +125,42 @@ const settle = async (ms = 0) => {
 };
 
 describe('ChatDetailModal', () => {
+  // 12-25: on the Duo laptop a chat opened with its newest message under the composer.
+  it('less room for the messages: at the newest one I stay on it, reading back I am not moved', async () => {
+    const seen: { el: Element; fire: () => void }[] = [];
+    vi.stubGlobal('ResizeObserver', class {
+      constructor(private cb: () => void) {}
+      observe(el: Element) { seen.push({ el, fire: this.cb }); }
+      unobserve() {}
+      disconnect() {}
+    });
+    try {
+      render(<ChatDetailModal chat={directProp} onClose={() => {}} />);
+      await settle();
+      const box = seen.find((s) => s.el.contains(screen.getByText('message 99')) && s.el.className.includes('overflow-y-auto'))!;
+      const el = box.el as HTMLElement;
+      const sizes = (clientHeight: number) => Object.entries({ scrollHeight: 2000, clientHeight }).forEach(([k, value]) => Object.defineProperty(el, k, { value, configurable: true }));
+      sizes(600);
+      el.scrollTop = 1400;
+      fireEvent.scroll(el);
+      sizes(300);
+      act(() => box.fire());
+      expect(el.scrollTop).toBe(1700);
+      // A few lines up, reading: the same lines stay above the composer.
+      el.scrollTop = 1620;
+      fireEvent.scroll(el);
+      sizes(260);
+      act(() => box.fire());
+      expect(el.scrollTop).toBe(1660);
+      el.scrollTop = 200;
+      fireEvent.scroll(el);
+      act(() => box.fire());
+      expect(el.scrollTop).toBe(200);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('does not jump to the bottom on a poll that brings nothing new', async () => {
     render(<ChatDetailModal chat={directProp} onClose={() => {}} />);
     await settle();

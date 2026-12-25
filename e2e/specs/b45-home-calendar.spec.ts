@@ -1,6 +1,6 @@
 import path from 'node:path';
 import { test, expect, type App } from '../fixtures';
-import { SEED, back, eventDetail, openEvent, openEventHere } from '../support/flows';
+import { SEED, back, eventDetail, openEvent, openEventHere, pickType, typeFilter } from '../support/flows';
 import { editSheet, openEditor, saveSheet, sectionEdit } from '../support/event';
 
 /**
@@ -39,9 +39,8 @@ function shiftClock(ms: number) {
 }
 
 const nextUp = (app: App) => app.page.getByTestId('next-up').filter({ visible: true }).first();
-const typeChip = (app: App, label: string) =>
-  app.page.getByRole('group', { name: app.t('Filter by type') }).filter({ visible: true }).first()
-    .getByRole('button', { name: new RegExp(`^${app.t(label)}`, 'i') });
+/** What the type filter says is shown ("Filter by type: Gigs"). */
+const shows = (app: App, label: string) => expect(typeFilter(app)).toHaveAttribute('aria-label', `${app.t('Filter by type')}: ${app.t(label)}`);
 
 /** Duo Laptop pose: the Band desk covers Home. */
 const laptop = () => test.info().project.name === 'duo-laptop';
@@ -91,16 +90,16 @@ test.describe('E4 home and calendar (admin)', () => {
     test.skip(laptop(), 'Laptop pose: no Home counts and the Planner covers the type filter');
     await app.page.getByRole('button', { name: new RegExp(app.t('CONFIRMED GIGS'), 'i') }).filter({ visible: true }).first().click();
     await app.settle();
-    await expect(typeChip(app, 'GIGS')).toHaveAttribute('aria-pressed', 'true');
+    await shows(app, 'Gigs');
     // Back to Home, then the Calendar again from the tab bar: everything.
     await app.tab('Home');
     await app.tab('Calendar');
-    await expect(typeChip(app, 'ALL')).toHaveAttribute('aria-pressed', 'true');
+    await shows(app, 'All types');
     await expect(app.page.getByRole('button', { name: new RegExp(SEED.rehearsalTomorrow, 'i') }).filter({ visible: true }).first()).toBeVisible();
     await shot(app, '86-calendar-all');
     // Quotes → confirm the quote → the Calendar shows it, on All.
-    await typeChip(app, 'QUOTES').click();
-    await expect(typeChip(app, 'QUOTES')).toHaveAttribute('aria-pressed', 'true');
+    await pickType(app, 'Quotes');
+    await shows(app, 'Quotes');
     await app.settle();
     // Duo Laptop pose shows one day's agenda (the Planner): the quote's day is not on it.
     const quoteCard = app.page.getByRole('button', { name: new RegExp(SEED.tentativeGig, 'i') }).filter({ visible: true }).first();
@@ -109,7 +108,7 @@ test.describe('E4 home and calendar (admin)', () => {
     await eventDetail(app).getByRole('button', { name: new RegExp(app.t('CONFIRM AS GIG'), 'i') }).first().click();
     await expect(eventDetail(app).getByRole('button', { name: new RegExp(app.t('CONFIRM AS GIG'), 'i') })).toHaveCount(0);
     await back(app);
-    await expect(typeChip(app, 'ALL')).toHaveAttribute('aria-pressed', 'true');
+    await shows(app, 'All types');
     await expect(app.page.getByText(app.t('Nothing scheduled'), { exact: false })).toHaveCount(0);
     await shot(app, '86-confirmed-gig');
   });
@@ -151,7 +150,8 @@ test.describe('E4 home and calendar (admin)', () => {
     await app.page.evaluate(() => {
       (window as unknown as { __bwDemoWrites?: Record<string, string> }).__bwDemoWrites = { setlists: 'refuse' };
     });
-    await app.page.getByRole('button', { name: `${app.t('Vote')}: ${app.t('Pick a rehearsal date')}` }).filter({ visible: true }).first().click();
+    // 2.0: the row has its dates; a tap on its name opens the poll.
+    await app.page.locator('[data-turn="vote"] [data-card-primary]').filter({ visible: true }).last().click();
     // "Lock in" then its confirm (the Laptop pose sheet says "Lock Wed, Nov 25").
     const confirm = app.page
       .getByRole('button', { name: new RegExp(`^(${app.t('Lock in')}|Lock |${app.t('Confirm')}|${app.t('Lock in this date')}|${app.t('Confirm rehearsal')})`, 'i') })

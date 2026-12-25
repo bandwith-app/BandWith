@@ -30,6 +30,8 @@ export interface PlayerTrack {
   artist?: string | null;
   /** Shown in the lyrics reader from the mini player. */
   lyrics?: string | null;
+  /** The song's own band: it can play while another one is open. */
+  bandId?: string | null;
 }
 
 export interface PlayerState {
@@ -182,6 +184,12 @@ const element = (): HTMLAudioElement => {
   });
   return audio;
 };
+
+/** In the tap that asks for a sound later (after a count-in): a browser then lets the page start it. */
+export function primePlayer(): void {
+  const a = element();
+  if (!a.getAttribute('src')) a.load();
+}
 
 /** Start playing a song's recording (a stored-file ref or an https link), `at` this second (Resume). */
 export async function playTrack(track: PlayerTrack, ref: string, at = 0): Promise<void> {
