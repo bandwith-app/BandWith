@@ -134,7 +134,6 @@ globalThis.ResizeObserver = class {
   disconnect() {}
 } as unknown as typeof ResizeObserver;
 
-import { runGuarded } from '@/lib/unsavedGuard';
 import { IdentityHub } from '../IdentityHub';
 import { runGuarded } from '@/lib/unsavedGuard';
 import type { Band } from '@/app/data/bands';

@@ -39,7 +39,7 @@ vi.mock('@/lib/services/gearPacked', async (orig) => ({
   loadGigPacked: vi.fn(async () => ({ data: { may: false, rows: [] }, error: null })),
 }));
 vi.mock('@/lib/services/gearKits', () => ({
-  loadGigKits: vi.fn(async () => ({ data: { uses: [], kits: [], items: {}, order: {} }, error: null })),
+  loadGigKits: vi.fn(async () => ({ data: { uses: [], kits: [], links: [], inventory: [] }, error: null })),
   listBandKits: vi.fn(async () => ({ data: svc.kits, error: null })),
   listKitGigs: vi.fn(async () => (svc.gigs ? { data: svc.gigs, error: null } : { data: null, error: new Error('offline') })),
   createKit: vi.fn(),

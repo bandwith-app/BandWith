@@ -186,7 +186,7 @@ export const BandTodosView: React.FC<{
         title={t('To-dos')}
         actions={<AcademyHelpButton article="todo-and-task-templates" />}
       />
-      <div className="flex-1 flex flex-col gap-8 px-4 pt-4 max-w-2xl mx-auto w-full" style={{ paddingBottom: add ? 24 : 'calc(var(--safe-bottom) + 40px)' }}>
+      <div className="flex-1 flex flex-col gap-8 px-4 pt-4 max-w-2xl mx-auto w-full" style={{ paddingBottom: add ? 0 : 'calc(var(--safe-bottom) + 40px)' }}>
         <SavedCopyLine savedAt={savedAt} />
         {!groups ? (
           failed ? (

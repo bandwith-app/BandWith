@@ -347,7 +347,7 @@ for (const lang of ['en', 'de'] as const) {
     test.use({ lang, timezoneId: 'America/New_York' });
     test('@smoke every word is whole', async ({ app }) => {
       test.skip(!['phone-portrait', 'android', 'duo-closed'].includes(test.info().project.name), 'phones');
-      await toNameYourBand(app);
+      await toYourBand(app);
       await largeText(app);
       await picker(app).scrollIntoViewIfNeeded();
       await app.settle();

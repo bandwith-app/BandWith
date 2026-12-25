@@ -1,0 +1,62 @@
+/** Riders & stage (2.0): one thing to do now, each gig once, and what the venue answered. */
+import React from 'react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+
+const h = vi.hoisted(() => ({ answer: { data: [] as unknown[], error: null as unknown } }));
+vi.mock('@/lib/supabase', () => ({ supabase: {}, isDemoMode: false }));
+vi.mock('@/lib/services/bandRiders', () => ({ listRiderGigs: vi.fn(async () => h.answer) }));
+vi.mock('@/lib/offline/keptCopy', () => ({ keptRead: (_n: string, _b: string, read: () => unknown) => Promise.resolve(read()) }));
+vi.mock('@/app/hooks/useBackOnline', () => ({ useBackOnline: () => {} }));
+vi.mock('@/app/components/event/rider/BandRider', () => ({ BandRiderScreen: () => <p>the band rider</p> }));
+vi.mock('@/app/components/event/rider/RiderStage', () => ({ RiderStageScreen: ({ eventTitle }: { eventTitle: string }) => <p>rider of {eventTitle}</p> }));
+vi.mock('@/app/components/event/rider/useEventStage', () => ({ useEventStage: () => ({ settled: true }) }));
+vi.mock('@/app/components/event/useEventMembers', () => ({ useEventMembers: () => ({ members: [], loading: false }) }));
+
+import { RidersView } from '../RidersView';
+
+const gig = (id: string, title: string, date: string, rider: unknown = null, leftOut = false) => ({ id, title, date, venue: 'The Rooftop, Brooklyn', createdAt: null, createdBy: null, times: {}, leftOut, rider });
+const band = { id: 'b1', name: 'Velvet Static', members: [] } as never;
+const show = async (rows: unknown[], over: Partial<React.ComponentProps<typeof RidersView>> = {}) => {
+  h.answer = { data: rows, error: null };
+  render(<RidersView onBack={() => {}} band={band} isAdmin userId="me" askWho="Ask Leo M." onNewGig={() => {}} {...over} />);
+  await screen.findByRole('region', { name: 'Coming gigs' }).catch(() => null);
+};
+afterEach(cleanup);
+
+describe('Riders & stage', () => {
+  it('the soonest gig with no rider is the one thing to do, and it isn’t listed twice', async () => {
+    await show([gig('g1', 'Rooftop Session', '2099-01-05'), gig('g2', 'Harbor Lights', '2099-01-20')]);
+    const next = screen.getByTestId('rider-next');
+    expect(next).toHaveTextContent('Rooftop Session');
+    expect(within(screen.getByRole('region', { name: 'Coming gigs' })).queryByText('Rooftop Session')).toBeNull();
+    fireEvent.click(within(next).getByRole('button', { name: 'Prepare the rider' }));
+    expect(await screen.findByText('rider of Rooftop Session')).toBeTruthy();
+  });
+
+  it('a gig that goes without one asks for nothing', async () => {
+    await show([gig('g1', 'Rooftop Session', '2099-01-05', null, true)]);
+    expect(screen.queryByTestId('rider-next')).toBeNull();
+    expect(screen.getByText(/Not needed for this one/)).toBeTruthy();
+  });
+
+  it('a member sees how each stands and who sends them, with nothing to press', async () => {
+    await show([gig('g1', 'Rooftop Session', '2099-01-05')], { isAdmin: false });
+    expect(screen.queryByTestId('rider-next')).toBeNull();
+    expect(screen.getByText(/Admins prepare and send the riders: ask Leo M\./)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Band rider/ })).toBeNull();
+  });
+
+  it('no gigs: says what comes here, with New gig', async () => {
+    await show([]);
+    expect(await screen.findByText('No gigs coming up')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'New gig' })).toBeTruthy();
+  });
+
+  it('not loaded is not "no gigs"', async () => {
+    h.answer = { data: [], error: new Error('x') };
+    render(<RidersView onBack={() => {}} band={band} isAdmin userId="me" askWho="Ask Leo M." />);
+    expect(await screen.findByText('Couldn’t load the riders')).toBeTruthy();
+    expect(screen.queryByText('No gigs coming up')).toBeNull();
+  });
+});

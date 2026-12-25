@@ -1,0 +1,86 @@
+/** To-dos (2.0): done with one tap, with Undo; a tap that isn't saved says so; a member reads who writes them. */
+import React from 'react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { APP_TOAST_EVENT } from '@/lib/appToast';
+
+const h = vi.hoisted(() => ({ state: {} as Record<string, unknown> }));
+vi.mock('@/lib/supabase', () => ({ supabase: {}, isDemoMode: false }));
+vi.mock('@/lib/services/bandTodos', () => ({ useBandTodos: () => h.state }));
+vi.mock('@/lib/services/gigTodos', () => ({ useGigTodos: () => ({}), reloadGigTodos: vi.fn() }));
+vi.mock('@/lib/haptics', () => ({ haptic: { confirm: vi.fn(), tap: vi.fn(), selection: vi.fn() } }));
+vi.mock('@/app/components/event/GigTodos', () => ({ GigTodos: () => null }));
+
+import { BandTodosView } from '../BandTodosView';
+
+const day = (n: number) => { const d = new Date(); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const todo = (id: string, title: string, over = {}) => ({
+  id, event_id: 'g1', title, is_completed: false, due_date: null, assignee_ids: [] as string[], required: false,
+  event: { title: 'Rooftop Session', date: day(3), type: 'gig', status: 'confirmed', repeats: false, rule: null }, ...over,
+});
+const setDone = vi.fn(async (): Promise<Error | null> => null);
+const onOpenEvent = vi.fn();
+const show = (over: Partial<React.ComponentProps<typeof BandTodosView>> = {}, state = {}) => {
+  h.state = { todos: [todo('t2', 'Book the van', { assignee_ids: ['marta'] }), todo('t1', 'Bring the in-ear mixer', { assignee_ids: ['me'], due_date: day(1) })], savedAt: null, failed: false, reload: vi.fn(async () => {}), setDone, ...state };
+  render(
+    <BandTodosView
+      onBack={() => {}} bandId="b1" userId="me" canEdit askWho="Ask Leo M." onOpenEvent={onOpenEvent} onOpenLists={() => {}}
+      people={[{ id: 'me', name: 'Leo M.' }, { id: 'marta', name: 'Marta C.' }] as never}
+      targets={[{ id: 'g1', title: 'Rooftop Session', date: day(3) }] as never}
+      {...over}
+    />,
+  );
+};
+const toasts: Array<{ message: string; action?: { label: string; onClick: () => void } }> = [];
+const onToast = (e: Event) => toasts.push((e as CustomEvent).detail);
+
+beforeEach(() => { toasts.length = 0; setDone.mockClear(); setDone.mockResolvedValue(null); onOpenEvent.mockClear(); window.addEventListener(APP_TOAST_EVENT, onToast); });
+afterEach(() => { cleanup(); window.removeEventListener(APP_TOAST_EVENT, onToast); });
+
+describe('To-dos', () => {
+  it('mine first, then the band’s: each says whose, by when and for which gig', () => {
+    show();
+    const mine = screen.getByRole('region', { name: 'Yours' });
+    expect(within(mine).getByText('Bring the in-ear mixer')).toBeTruthy();
+    expect(mine).toHaveTextContent('Due tomorrow');
+    expect(mine).toHaveTextContent('Rooftop Session');
+    const rest = screen.getByRole('region', { name: 'The rest of the band' });
+    expect(rest).toHaveTextContent('Marta');
+    expect(mine.compareDocumentPosition(rest) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('one tap does it, and Undo opens it again', async () => {
+    show();
+    await act(async () => { fireEvent.click(screen.getByRole('checkbox', { name: 'Bring the in-ear mixer' })); });
+    expect(setDone).toHaveBeenLastCalledWith(expect.objectContaining({ id: 't1' }), true);
+    expect(toasts[0].action?.label).toBe('Undo');
+    await act(async () => { toasts[0].action?.onClick(); });
+    expect(setDone).toHaveBeenLastCalledWith(expect.objectContaining({ id: 't1' }), false);
+  });
+
+  it('not saved: it says so, with Try again', async () => {
+    setDone.mockResolvedValue(new Error('Not saved'));
+    show();
+    await act(async () => { fireEvent.click(screen.getByRole('checkbox', { name: 'Bring the in-ear mixer' })); });
+    expect(toasts[toasts.length - 1]?.action?.label).toBe('Try again');
+  });
+
+  it('a row opens its gig at that to-do', () => {
+    show();
+    fireEvent.click(screen.getByRole('button', { name: /^Book the van\./ }));
+    expect(onOpenEvent).toHaveBeenCalledWith('g1', day(3), 't2');
+  });
+
+  it('a member ticks them, and reads who writes them; no button that refuses', () => {
+    show({ canEdit: false });
+    expect(screen.queryByRole('button', { name: 'Add a to-do' })).toBeNull();
+    expect(screen.getAllByRole('checkbox')).toHaveLength(2);
+    expect(screen.getByText(/Admins write the to-dos: ask Leo M\./)).toBeTruthy();
+  });
+
+  it('not loaded: it says so instead of "nothing to do"', () => {
+    show({}, { todos: null, failed: true });
+    expect(screen.getByText('Couldn’t load the to-dos')).toBeTruthy();
+    expect(screen.queryByText('Nothing to do yet')).toBeNull();
+  });
+});
