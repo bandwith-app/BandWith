@@ -1683,7 +1683,8 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
     ...inChat.map(p => toPerson(p.id, p.name)),
   ];
   // UX audit B-6: who read one of my messages (band and gig chats).
-  const nameOf = (id: string) => chatParticipants.find(p => p.id === id)?.name || t('Member');
+  // A message that arrives live has no profile on it: the name comes from who is in the chat.
+  const nameOf = (id?: string | null) => inChat.find(p => p.id === id)?.name || t('Member');
   const readBy = readByTarget ? readersOf(readByTarget.created_at, otherParticipants) : null;
   const asPeople = (list: ChatParticipant[]) => list.map(p => toPerson(p.user_id, nameOf(p.user_id)));
   const eventKind = eventKindOf({ eventType: chat.eventType }) as ChatEventKind;
@@ -1706,7 +1707,7 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
     openReport({
       kind: 'message',
       id: m.id,
-      person: m.sender_id ? { id: m.sender_id, name: authorName(m.sender_id, m.sender, t('Member'), t('Former member')) } : null,
+      person: m.sender_id ? { id: m.sender_id, name: authorName(m.sender_id, m.sender, nameOf(m.sender_id), t('Former member')) } : null,
     });
 
   return (
@@ -2051,7 +2052,7 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
                       )}>
                         {!isMe && (chatType === 'band' || chatType === 'event') && (
                           <p className="bw-label-xs text-muted-foreground">
-                            {authorName(message.sender_id, message.sender, t('Member'), t('Former member'))}
+                            {authorName(message.sender_id, message.sender, nameOf(message.sender_id), t('Former member'))}
                             {message.sender_id && bandAdminIds.has(message.sender_id) ? ' · ' + t('Admin') : ''}
                           </p>
                         )}
