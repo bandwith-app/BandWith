@@ -808,12 +808,12 @@ const basics: AreaModule = {
       keywords: ["settings", "preferences", "options", "app settings"],
       related: ["calendar-sync", "offline-and-live-settings", "notification-settings", "appearance-and-units", "change-language", "privacy-and-account-settings", "help-and-about", "duo-laptop-pose"],
       body: [
-        { type: "p", text: "Open the menu (the last tab), then tap **Settings & account**. **App settings** lists the sections in groups: **Your account**, **This phone** and **Your band** (the plan)." },
+        { type: "p", text: "Open the menu (the last tab), then tap **Settings & account**. **App settings** lists the sections in groups: **Your account**, **This device** and **Your band** (the plan)." },
         {
           type: "table",
           head: ["Section", "What's in it", "Applies to"],
           rows: [
-            ["**Your band’s plan**", "When you are in a band, under **Your band**: for admins a card above the sections that opens **Plan**; for members one line after **This phone** with the plan the band is on", "The band"],
+            ["**Your band’s plan**", "When you are in a band, under **Your band**: for admins a card above the sections that opens **Plan**; for members one line after **This device** with the plan the band is on", "The band"],
             ["**Notifications**", "**Push notifications**, **Email notifications**, **Product news**", "Your account (all devices)"],
             ["**Calendar sync**", "A private link to your events for **Apple Calendar**, **Google Calendar** or Outlook ([[calendar-sync]])", "Your account (all devices)"],
             ["**Offline & live**", "**Automatic download**, **Wi-Fi only**, **Space used** for the setlists kept for no signal ([[offline-and-live-settings]])", "Mixed: **Automatic download** follows your account, the rest is this device"],

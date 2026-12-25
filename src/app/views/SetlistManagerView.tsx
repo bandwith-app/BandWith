@@ -540,7 +540,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     }
     // The band was changed meanwhile: it's in its own band's list, never opened in this one.
     if (bandIdRef.current !== bandId) {
-      if (made.timedOut) showAppToast(t('No answer from the server. Saved on this phone, it will be sent when the signal is back.'), 'info');
+      if (made.timedOut) showAppToast(t('No answer from the server. Saved on this device, it will be sent when the signal is back.'), 'info');
       setNewSetlistName('');
       setShowAddSetlist(false);
       return;
@@ -548,7 +548,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     if (made.setlist) setSetlists(prev => [made.setlist!, ...prev]);
     // A waiting one is listed from the queue; the list shows it at once all the same.
     else if (made.queued) pendingRef.current = { ...pendingRef.current, setlists: [made.queued, ...pendingRef.current.setlists] };
-    if (made.timedOut) showAppToast(t('No answer from the server. Saved on this phone, it will be sent when the signal is back.'), 'info');
+    if (made.timedOut) showAppToast(t('No answer from the server. Saved on this device, it will be sent when the signal is back.'), 'info');
     setNewSetlistName('');
     setShowAddSetlist(false);
     // A new setlist is empty: open it and its song picker, so the next step
@@ -1318,7 +1318,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
         owner: user?.id,
       });
       if (res.queued) {
-        if (res.timedOut) showAppToast(t('No answer from the server. Saved on this phone, it will be sent when the signal is back.'), 'info');
+        if (res.timedOut) showAppToast(t('No answer from the server. Saved on this device, it will be sent when the signal is back.'), 'info');
         setEditorConflict(null);
         closeAndGo();
         return true;

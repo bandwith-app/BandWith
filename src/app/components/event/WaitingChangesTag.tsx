@@ -201,7 +201,7 @@ export const WaitingChangesTag: React.FC<{ userId?: string | null; stage?: boole
       {n > 0 && (
         <span
           role="status"
-          title={online ? t('Saved on this phone, sent as soon as the server answers.') : t('Saved on this phone, sent when you’re back online.')}
+          title={online ? t('Saved on this device, sent as soon as the server answers.') : t('Saved on this device, sent when you’re back online.')}
           className={cn(pill, className)}
         >
           <span aria-hidden className={cn('w-1.5 h-1.5 rounded-full shrink-0', stage ? 'bg-white/60' : 'bg-foreground/50')} />

@@ -60,7 +60,7 @@ export const ErrorState: React.FC<ErrorStateProps> = (props) => {
     return (
       <ErrorStateView
         {...props}
-        title={t('Not on this phone yet')}
+        title={t('Not on this device yet')}
         body={t('It shows up here as soon as you’re back online.')}
         icon={<WifiOff className="w-7 h-7 text-foreground" />}
       />

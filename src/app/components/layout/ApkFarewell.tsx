@@ -136,8 +136,8 @@ const Farewell: React.FC = () => {
     actions = <PillButton onClick={() => void openPlayListing()}>{t('Get it on Google Play')}</PillButton>;
     note = t('Then come back here to remove this old version.');
   } else if (step === 'pending' && pending) {
-    title = pending === 1 ? t('Almost done: 1 change still on this phone') : t('Almost done: {count} changes still on this phone', { count: pending });
-    body = t('Changes made on this phone haven’t reached your band yet. Stay online and tap Send now: you can remove the old version once everything is sent.');
+    title = pending === 1 ? t('Almost done: 1 change still on this device') : t('Almost done: {count} changes still on this device', { count: pending });
+    body = t('Changes made on this device haven’t reached your band yet. Stay online and tap Send now: you can remove the old version once everything is sent.');
     actions = (
       <>
         <PillButton loading={sending} onClick={() => void sendNow()}>
@@ -153,8 +153,8 @@ const Farewell: React.FC = () => {
     title = t('Done! Remove the old version');
     body =
       step === 'checking'
-        ? t('Checking that everything on this phone has reached your band…')
-        : t('BandWith from Google Play is on this phone. Remove this old version so there’s only one: nothing is lost, it’s all in your account.');
+        ? t('Checking that everything on this device has reached your band…')
+        : t('BandWith from Google Play is on this device. Remove this old version so there’s only one: nothing is lost, it’s all in your account.');
     actions = (
       <>
         <PillButton disabled={step === 'checking'} onClick={() => void removeThisApp()}>

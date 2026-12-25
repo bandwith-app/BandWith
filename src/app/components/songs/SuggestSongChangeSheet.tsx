@@ -345,7 +345,7 @@ export const SuggestSongChangeSheet: React.FC = () => {
         sent ? (
           <p className="flex items-center justify-center gap-2 bw-label-md min-h-14 text-center" role="status">
             <CheckCircle2 className="w-5 h-5 shrink-0" />{' '}
-            {sent === 'queued' ? t('Saved on this phone. It goes to the admin when you’re back online.') : t('Sent to the admin')}
+            {sent === 'queued' ? t('Saved on this device. It goes to the admin when you’re back online.') : t('Sent to the admin')}
           </p>
         ) : (
           <PillButton icon={<Send className="w-4 h-4" />} onClick={send} disabled={!canSend} loading={busy}>

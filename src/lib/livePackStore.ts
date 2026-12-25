@@ -36,7 +36,7 @@ import {
   type LivePackPersonal,
   type LiveSong,
 } from './livePack';
-import { anyPackAllowed, packAllowed, readChoice } from './livePackConsent';
+import { anyPackAllowed, packAllowed, readChoice, waitsForWifi } from './livePackConsent';
 import { downloadPackFile, listPackFiles, packFilePath, packFileState, packFilesAvailable, packFileTooBig, removePackFiles, removeUserPackFiles } from './livePackFiles';
 import { fetchOccurrenceNotes, fetchOpenBandNotes } from './services/rehearsalNotes';
 import type { RehearsalNote } from './rehearsalNotes';
@@ -836,6 +836,8 @@ export function refreshPack(args: {
   partial?: boolean;
   /** The setlist changed on the server (a push): read it again, never join a run already going. */
   reread?: boolean;
+  /** Nobody asked for it by hand: with "Wi-Fi only" no file starts once the Wi-Fi goes. */
+  byItself?: boolean;
   /** Set when asked (enqueueRefresh): the download yes on record then (see refreshOnce). */
   yesAtAsk?: boolean;
 }): Promise<LivePack | null> {
@@ -980,7 +982,7 @@ async function refreshOnce(args: RefreshArgs, ticket: Ticket): Promise<LivePack 
   const filesWanted = !!args.withFiles && !args.partial && packFilesAvailable();
   // Asked right before each transfer starts: still this run's turn, and the yes not taken back
   // meanwhile (a run asked for with a yes on record stops when it goes).
-  const mayDownload = () => canWrite(ticket) && isFlagOn('live_pack') && (!yesAtStart || packAllowed(readChoice(args.userId), event.id));
+  const mayDownload = () => canWrite(ticket) && isFlagOn('live_pack') && !(args.byItself && waitsForWifi(args.userId)) && (!yesAtStart || packAllowed(readChoice(args.userId), event.id));
   // A file that should be on the device and isn't: the pack is not complete.
   let fileMissing = false;
   // Online (my files were listed just now): a failed download counts as a try.
@@ -1217,9 +1219,10 @@ export async function packOpenedEvent(args: {
   const prev = basics.band_id ? await readPack(userId, basics.band_id, basics.id) : null;
   const held = !!prev && prev.setlistId === basics.setlist_id && songsKey(prev.songs) === songsKey(songs);
   const saved = await saveSongs({ userId, event, occurrenceDate, songs, partial: partial || !held || !!optimistic, optimistic }, ticket, false, request);
-  // My files: only with the yes given now.
-  const withFiles = livePackOn && args.allowFiles;
-  const completion: RefreshArgs = { userId, event, occurrenceDate, songs: optimistic ? undefined : songs, withFiles, partial, yesAtAsk };
+  // My files: only with the yes given now, and not on mobile data with "Wi-Fi only": opening a gig
+  // asks for its words, not for its files.
+  const withFiles = livePackOn && args.allowFiles && !waitsForWifi(userId);
+  const completion: RefreshArgs = { userId, event, occurrenceDate, songs: optimistic ? undefined : songs, withFiles, byItself: true, partial, yesAtAsk };
   if (!canWrite(ticket)) {
     // A newer request came meanwhile. A full refresh this open owed still happens, at that
     // request's place and on what it brought (afterLost), never at a newer one.
@@ -1419,8 +1422,6 @@ export function runLivePackPrefetch(args: {
   bandIds: string[] | null;
   events: PrefetchEvent[];
   online: boolean;
-  /** On Wi-Fi now (or unknown): the "Wi-Fi only" setting. */
-  onWifi?: boolean;
   unknownTitle?: string;
   now?: Date;
   /** Refresh these events even if their pack is fresh (silent push: something changed). */
@@ -1453,7 +1454,6 @@ async function prefetchOnce({
   bandIds,
   events,
   online,
-  onWifi = true,
   unknownTitle,
   now = new Date(),
   force = [],
@@ -1489,7 +1489,7 @@ async function prefetchOnce({
   const choice = readChoice(userId);
   // What this run would download, asked about in the same sweep.
   const wanted =
-    ahead && downloads && online && anyPackAllowed(choice) && !(choice.wifiOnly && !onWifi)
+    ahead && downloads && online && anyPackAllowed(choice) && !waitsForWifi(userId)
       ? prefetchCandidates(events, now).filter((e) => packAllowed(choice, e.eventId))
       : [];
   // Privacy, switch on or off: a cancelled or deleted event, one I declined
@@ -1506,7 +1506,7 @@ async function prefetchOnce({
     // open / resume when not fresh (the server sends no silent refresh while
     // off). It never creates one. "Wi-Fi only" holds here too.
     let tidied = 0;
-    if (online && !(choice.wifiOnly && !onWifi)) {
+    if (online && !waitsForWifi(userId)) {
       // Once per event, on the date the pack holds: the list has every
       // occurrence of a series (its first one maybe last week), and a sweep
       // must never move an upcoming pack to a past date (it would expire).
@@ -1518,7 +1518,7 @@ async function prefetchOnce({
         if (!prev) continue;
         const fresh = now.getTime() - new Date(prev.savedAt).getTime() < FRESH_MS;
         if (fresh && !force.includes(e.eventId)) continue;
-        if (generation !== generationOf(userId)) break;
+        if (generation !== generationOf(userId) || waitsForWifi(userId)) break;
         const r = rowFor(e);
         if (!r) continue;
         await refreshPack({
@@ -1526,6 +1526,7 @@ async function prefetchOnce({
           event: r.row,
           occurrenceDate: r.date ?? serverDates.get(e.eventId) ?? prev.event.event_date,
           withFiles: false,
+          byItself: true,
           unknownTitle,
           partial: true,
           reread: force.includes(e.eventId),
@@ -1545,11 +1546,11 @@ async function prefetchOnce({
     const date = serverDates.get(e.eventId) ?? e.date;
     const fresh = prev && !prev.partial && prev.event.event_date === date && now.getTime() - new Date(prev.savedAt).getTime() < FRESH_MS;
     if (fresh && !force.includes(e.eventId)) continue;
-    if (!go()) break;
+    if (!go() || waitsForWifi(userId)) break;
     // The yes asked again right before (taken back while the lineup was asked about: #13).
     const r = rowFor(e);
     if (!packAllowed(readChoice(userId), e.eventId) || !r) continue;
-    const pack = await refreshPack({ userId, event: r.row, occurrenceDate: r.date ?? date, withFiles: true, unknownTitle, reread: force.includes(e.eventId) });
+    const pack = await refreshPack({ userId, event: r.row, occurrenceDate: r.date ?? date, withFiles: true, byItself: true, unknownTitle, reread: force.includes(e.eventId) });
     if (pack) done++;
   }
   return done;

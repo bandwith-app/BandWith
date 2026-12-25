@@ -103,7 +103,7 @@ describe('EventRSVPSheet offline (audit 12-15 C-15)', () => {
     const onAccept = vi.fn(async (_note?: string, _at?: unknown) => {});
     render(<EventRSVPSheet notification={invite} onAccept={onAccept} onDecline={async () => {}} onClose={() => {}} currentUserId="u1" />);
     act(() => reportNetworkStatus(false));
-    expect(screen.getByTestId('rsvp-note-offline').textContent).toBe('You’re offline: your answer and your note are saved on this phone and sent together when you’re back online.');
+    expect(screen.getByTestId('rsvp-note-offline').textContent).toBe('You’re offline: your answer and your note are saved on this device and sent together when you’re back online.');
     const note = screen.getByLabelText('Note for the band (optional)') as HTMLInputElement;
     expect(note.disabled).toBe(false);
     fireEvent.change(note, { target: { value: 'I can bring the PA' } });

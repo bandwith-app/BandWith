@@ -1,5 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { Capacitor } from '@capacitor/core';
 import { useFlag } from '@/lib/appFlags';
+import { canTellWifi } from '@/lib/connection';
 import { NearbyReady } from './NearbyReady';
 import { RefusedLiveChanges } from './RefusedLiveChanges';
 import { Download, Music2, Trash2, Wifi } from '@/app/components/icons';
@@ -210,7 +212,15 @@ export const OfflineLiveSection: React.FC<{ userId?: string; /** The dates of th
         </Tile>
         <Text
           title={t('Wi-Fi only')}
-          hint={livePackOn ? t('Automatic downloads wait for Wi-Fi on this device') : t('Updates to what is kept wait for Wi-Fi on this device')}
+          hint={
+            livePackOn
+              ? Capacitor.isNativePlatform()
+                ? t('Automatic downloads wait for Wi-Fi on this device')
+                : t('In a browser nothing downloads by itself. When you may not be on Wi-Fi, “Download what’s missing” asks you first.')
+              : canTellWifi()
+                ? t('Updates to what is kept wait for Wi-Fi on this device')
+                : t('This device can’t tell if you’re on Wi-Fi: updates to what is kept don’t wait for it.')
+          }
         />
         <Toggle
           checked={choice.wifiOnly}

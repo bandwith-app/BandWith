@@ -20,6 +20,7 @@ vi.mock('@/lib/livePackFiles', () => ({ packFilesSize: vi.fn(async () => 250_000
 vi.mock('@/lib/score/store', () => ({ scoresSpace: vi.fn(async () => m.scores) }));
 vi.mock('@/lib/livePackStatus', () => ({ saveProfileChoice: m.saveProfileChoice }));
 
+import { Capacitor } from '@capacitor/core';
 import { OfflineLiveSection } from '../OfflineLiveSection';
 import { readChoice } from '@/lib/livePackConsent';
 
@@ -54,6 +55,19 @@ describe('Settings › Offline & live', () => {
     fireEvent.click(screen.getByRole('switch', { name: 'Wi-Fi only' }));
     expect(readChoice('u-1').wifiOnly).toBe(true);
     expect(m.saveProfileChoice).toHaveBeenCalledTimes(1);
+  });
+
+  it('in a browser "Wi-Fi only" says what really happens: nothing by itself, and a question before a download', () => {
+    render(<OfflineLiveSection userId="u-1" />);
+    expect(screen.queryByText('Automatic downloads wait for Wi-Fi on this device')).toBeNull();
+    expect(screen.getByText('In a browser nothing downloads by itself. When you may not be on Wi-Fi, “Download what’s missing” asks you first.')).toBeTruthy();
+  });
+
+  it('in the app it says automatic downloads wait', () => {
+    const native = vi.spyOn(Capacitor, 'isNativePlatform').mockReturnValue(true);
+    render(<OfflineLiveSection userId="u-1" />);
+    expect(screen.getByText('Automatic downloads wait for Wi-Fi on this device')).toBeTruthy();
+    native.mockRestore();
   });
 
   it('shows the space used and deletes everything after a confirm', async () => {
@@ -128,7 +142,8 @@ describe('Settings › Offline & live with live_pack off', () => {
     expect(screen.queryByRole('switch', { name: 'Automatic download' })).toBeNull();
     // Review #273 round 7: Wi-Fi only still decides when kept setlists are brought up to date.
     expect(screen.getByRole('switch', { name: 'Wi-Fi only' })).toBeTruthy();
-    expect(screen.getByText('Updates to what is kept wait for Wi-Fi on this device')).toBeTruthy();
+    // This browser can't tell: it doesn't promise to wait.
+    expect(screen.getByText('This device can’t tell if you’re on Wi-Fi: updates to what is kept don’t wait for it.')).toBeTruthy();
     // Packs go 24 h after their gig, not only when deleted.
     expect(
       screen.getByText('Downloading setlists ahead is paused for now. What is already on this device stays readable offline until 24 hours after its gig, or until you delete it.'),

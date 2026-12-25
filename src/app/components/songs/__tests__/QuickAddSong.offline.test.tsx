@@ -78,7 +78,7 @@ describe('317: Add song with no signal', () => {
     expect(onSaved).not.toHaveBeenCalled();
     expect(screen.queryByText(/could not add the song/i)).toBeNull();
     expect(queued().map((m) => m.type)).toEqual(['create_song']);
-    expect(toast).toHaveBeenCalledWith('Saved on this phone, sent when you’re back online. We couldn’t check whether it’s already in your library.', 'info');
+    expect(toast).toHaveBeenCalledWith('Saved on this device, sent when you’re back online. We couldn’t check whether it’s already in your library.', 'info');
   });
 
   it('a member’s suggestion is kept the same way', async () => {
@@ -145,7 +145,7 @@ describe('317: weak signal (the phone says online, the server never answers)', (
       await vi.advanceTimersByTimeAsync(4500);
     });
     await waitFor(() => expect(onKept).toHaveBeenCalledTimes(1));
-    expect(toast).toHaveBeenCalledWith('No answer from the server. Saved on this phone, it will be sent when the signal is back. We couldn’t check whether it’s already in your library.', 'info');
+    expect(toast).toHaveBeenCalledWith('No answer from the server. Saved on this device, it will be sent when the signal is back. We couldn’t check whether it’s already in your library.', 'info');
     expect(queued().map((m) => m.type)).toEqual(['create_song']);
   });
 
@@ -171,6 +171,6 @@ describe('317: weak signal (the phone says online, the server never answers)', (
     await waitFor(() => expect(onKept).toHaveBeenCalledTimes(1));
     expect(onKept.mock.calls[0][1]).toMatchObject({ late: true, queued: true });
     expect(onClose).toHaveBeenCalledTimes(1);
-    expect(toast).toHaveBeenCalledWith('No answer from the server. Saved on this phone, it will be sent when the signal is back. We couldn’t check whether it’s already in your library.', 'info');
+    expect(toast).toHaveBeenCalledWith('No answer from the server. Saved on this device, it will be sent when the signal is back. We couldn’t check whether it’s already in your library.', 'info');
   });
 });

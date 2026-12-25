@@ -161,7 +161,7 @@ export const ReceivedChartSheet: React.FC = () => {
             <Check className="w-5 h-5 shrink-0" aria-hidden />
             {suggested
               ? queued
-                ? t('Saved on this phone. It goes to the admin when you’re back online.')
+                ? t('Saved on this device. It goes to the admin when you’re back online.')
                 : t('Sent to the admin. The band’s song stays the same until they accept it.')
               : chartSource(done.chart, t)}
           </p>

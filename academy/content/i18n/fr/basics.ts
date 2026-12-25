@@ -814,12 +814,12 @@ const basics: AreaText = {
       keywords: ["réglages", "préférences", "options", "paramètres", "réglages de l’app"],
       related: ["calendar-sync", "offline-and-live-settings", "notification-settings", "appearance-and-units", "change-language", "privacy-and-account-settings", "help-and-about", "duo-laptop-pose"],
       body: [
-        { type: "p", text: "Ouvre le menu (le dernier onglet), puis touche **Réglages et compte**. **Réglages** liste les sections par groupes : **Ton compte**, **Ce téléphone** et **Ton groupe** (la formule)." },
+        { type: "p", text: "Ouvre le menu (le dernier onglet), puis touche **Réglages et compte**. **Réglages** liste les sections par groupes : **Ton compte**, **Cet appareil** et **Ton groupe** (la formule)." },
         {
           type: "table",
           head: ["Section", "Contenu", "S’applique à"],
           rows: [
-            ["**La formule de votre groupe**", "Quand tu es dans un groupe, sous **Ton groupe** : pour les admins, une carte au-dessus des sections qui ouvre **Formule** ; pour les membres, une ligne après **Ce téléphone** avec la formule du groupe", "Le groupe"],
+            ["**La formule de votre groupe**", "Quand tu es dans un groupe, sous **Ton groupe** : pour les admins, une carte au-dessus des sections qui ouvre **Formule** ; pour les membres, une ligne après **Cet appareil** avec la formule du groupe", "Le groupe"],
             ["**Notifications**", "**Notifications push**, **Notifications par e-mail**, **Nouveautés**", "Ton compte (tous les appareils)"],
             ["**Synchroniser le calendrier**", "Un lien privé vers tes événements pour **Calendrier Apple**, **Google Agenda** ou Outlook ([[calendar-sync]])", "Ton compte (tous les appareils)"],
             ["**Hors ligne et live**", "**Téléchargement automatique**, **Wi-Fi uniquement**, **Espace utilisé** pour les setlists gardées pour les endroits sans réseau ([[offline-and-live-settings]])", "Variable : **Téléchargement automatique** suit ton compte, le reste vaut pour cet appareil"],

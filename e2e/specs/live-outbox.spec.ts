@@ -75,7 +75,7 @@ test.describe('Changes with no signal, as member', () => {
 
     const sheet = await writeNote(app, 'Capo 2 on the last chorus');
     await sheet.getByRole('button', { name: app.t('Save note'), exact: true }).click();
-    await expect(app.page.getByText(app.t('Note saved on this phone. It reaches your account when you’re back online.'))).toBeVisible();
+    await expect(app.page.getByText(app.t('Note saved on this device. It reaches your account when you’re back online.'))).toBeVisible();
     await expect(waiting(app, 1).first()).toBeVisible();
     await expect(waiting(app, 1).first()).not.toContainText(/sync/i);
     // The note is there at once, on this phone.
@@ -99,7 +99,7 @@ test.describe('Changes with no signal, as member', () => {
     await sheet.getByRole('button', { name: app.t('Suggest to the band'), exact: true }).click();
     const suggest = app.page.getByRole('dialog', { name: 'Superstition', exact: true }).filter({ hasText: app.t('Note for the band') }).last();
     await suggest.getByRole('button', { name: app.t('Send suggestion'), exact: true }).click();
-    await expect(suggest.getByText(app.t('Saved on this phone. It goes to the admin when you’re back online.'))).toBeVisible();
+    await expect(suggest.getByText(app.t('Saved on this device. It goes to the admin when you’re back online.'))).toBeVisible();
     await expect(waiting(app, 1).first()).toBeAttached();
     await app.check('band note kept offline');
 
@@ -115,7 +115,7 @@ test.describe('Changes with no signal, as member', () => {
 test.describe('Changes with no signal, as leader', () => {
   test.use({ role: 'admin' });
 
-  test('@smoke the leader reorders offline: the new order stays, "Saved on this phone", saved for the band when back online', async ({ app, context }) => {
+  test('@smoke the leader reorders offline: the new order stays, "Saved on this device", saved for the band when back online', async ({ app, context }) => {
     test.skip(isLaptop(), 'Stage controls live on the other screen in laptop posture');
     test.slow();
     await openEvent(app, SEED.gigToday);
@@ -129,7 +129,7 @@ test.describe('Changes with no signal, as leader', () => {
     const handle = stage.getByRole('button', { name: app.t('Reorder {title}', { title: 'Superstition' }) });
     await handle.focus();
     await app.page.keyboard.press('ArrowDown');
-    await expect(stage.getByText(app.t('Saved on this phone'), { exact: true }).first()).toBeVisible({ timeout: 10_000 });
+    await expect(stage.getByText(app.t('Saved on this device'), { exact: true }).first()).toBeVisible({ timeout: 10_000 });
     await expect(waiting(app, 1).first()).toBeAttached();
     await app.check('leader order kept offline');
 
@@ -137,7 +137,7 @@ test.describe('Changes with no signal, as leader', () => {
     await expect(anyWaiting(app)).toHaveCount(0, { timeout: 15_000 });
     await expect(notSaved(app)).toHaveCount(0);
     // Sent: Stage no longer says it is only on this phone.
-    await expect(stage.getByText(app.t('Saved on this phone'), { exact: true })).toHaveCount(0, { timeout: 10_000 });
+    await expect(stage.getByText(app.t('Saved on this device'), { exact: true })).toHaveCount(0, { timeout: 10_000 });
     const db = await app.readDb();
     const ev = (db.events as Array<{ title: string; setlist_id: string }>).find((e) => e.title === SEED.gigToday)!;
     const songs = db.songs as Array<{ id: string; title: string }>;

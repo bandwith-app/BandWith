@@ -199,7 +199,7 @@ export const RehearsalPollVoteSheet: React.FC<RehearsalPollVoteSheetProps> = ({
 
   const waitingLine = waiting ? (
     <p role="status" className="bw-body-sm text-sheet-foreground/85">
-      {t('Saved on this phone, sent when you’re back online.')}
+      {t('Saved on this device, sent when you’re back online.')}
     </p>
   ) : null;
 

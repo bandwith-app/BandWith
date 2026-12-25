@@ -780,7 +780,7 @@ const Sheets: React.FC = () => {
       haptic.confirm();
       setSaved(
         queued
-          ? t('Note saved on this phone. It reaches your account when you’re back online.')
+          ? t('Note saved on this device. It reaches your account when you’re back online.')
           : anchor.type !== 'song' && line
           ? t('Note saved on “{line}”', { line: lyricsLineText(line) })
           : t('Note saved on the whole song'),

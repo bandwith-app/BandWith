@@ -161,9 +161,9 @@ describe('chat outbox', () => {
     const seen: unknown[] = [];
     const on = (e: Event) => seen.push((e as CustomEvent).detail);
     window.addEventListener(APP_TOAST_EVENT, on);
-    showAppToast('Message not saved on this phone: hi', 'error');
+    showAppToast('Message not saved on this device: hi', 'error');
     window.removeEventListener(APP_TOAST_EVENT, on);
-    expect(seen).toEqual([{ id: expect.any(String), message: 'Message not saved on this phone: hi', type: 'error' }]);
+    expect(seen).toEqual([{ id: expect.any(String), message: 'Message not saved on this device: hi', type: 'error' }]);
     expect(authenticatedApp).toMatch(/window\.addEventListener\(APP_TOAST_EVENT, onToast\)/);
     expect(authenticatedApp).toMatch(/setSaveToast\(\{ [^\n]*message: d\.message, type: d\.type/);
   });

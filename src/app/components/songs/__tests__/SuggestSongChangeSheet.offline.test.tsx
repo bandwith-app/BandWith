@@ -41,7 +41,7 @@ describe('"Note for the band" with no signal', () => {
     m.result = { data: null, error: null, queued: true };
     await sendNote();
     const s = screen.getByRole('status');
-    expect(s).toHaveTextContent('Saved on this phone. It goes to the admin when you’re back online.');
+    expect(s).toHaveTextContent('Saved on this device. It goes to the admin when you’re back online.');
     expect(s.textContent).not.toMatch(/Sent to the admin|sync/i);
   });
 
@@ -51,6 +51,6 @@ describe('"Note for the band" with no signal', () => {
     await sendNote();
     expect(screen.getByText(/^Not saved: /)).toBeInTheDocument();
     expect(screen.getByRole('textbox')).toHaveValue('Count in 4 on the second verse');
-    expect(screen.queryByText(/Saved on this phone/)).toBeNull();
+    expect(screen.queryByText(/Saved on this device/)).toBeNull();
   });
 });

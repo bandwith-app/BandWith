@@ -172,6 +172,10 @@ import { readinessOf } from '../offline/nearbyReady';
 import { writeChoice } from '../livePackConsent';
 
 const me = 'u1';
+/** What the device is connected with, as the web view says it (lib/connection). */
+const connectedTo = (type: string) => Object.defineProperty(navigator, 'connection', { value: Object.assign(new EventTarget(), { type }), configurable: true });
+const onMobileData = () => connectedTo('cellular');
+afterEach(() => Reflect.deleteProperty(navigator, 'connection'));
 const ymd = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const inDays = (n: number) => {
   const d = new Date();
@@ -462,7 +466,9 @@ describe('runLivePackPrefetch', () => {
     expect(await runLivePackPrefetch({ userId: me, bandIds: ['b1'], events, online: true })).toBe(1);
     expect((await listPacks(me)).map((p) => p.eventId)).toEqual(['e1']);
     writeChoice(me, { auto: true, events: [], wifiOnly: true });
-    expect(await runLivePackPrefetch({ userId: me, bandIds: ['b1'], events: [ev('e4', inDays(1))], online: true, onWifi: false })).toBe(0);
+    expect(await runLivePackPrefetch({ userId: me, bandIds: ['b1'], events: [ev('e4', inDays(1))], online: true })).toBe(1);
+    onMobileData();
+    expect(await runLivePackPrefetch({ userId: me, bandIds: ['b1'], events: [ev('e5', inDays(1))], online: true })).toBe(0);
   });
 
   it('a silent push refreshes a fresh pack anyway; a pack that goes is forgotten on the server', async () => {
@@ -830,8 +836,57 @@ describe('round 5 (review #273)', () => {
     answers.setlist_songs = () => ({ data: [row('ss1', 'song1', 'Paper Boats')], error: null });
     await refreshPack({ userId: me, event: gig() });
     asked.length = 0;
-    expect(await runLivePackPrefetch({ userId: me, bandIds: ['b1'], events: [ev()], online: true, onWifi: false, downloads: false, force: ['e1'] })).toBe(0);
+    onMobileData();
+    expect(await runLivePackPrefetch({ userId: me, bandIds: ['b1'], events: [ev()], online: true, downloads: false, force: ['e1'] })).toBe(0);
     expect(asked.filter((q) => q.table === 'setlist_songs')).toEqual([]);
+  });
+});
+
+// Dec 24: "Wi-Fi only" said automatic downloads wait, but opening a gig brought its files on mobile data.
+describe('"Wi-Fi only" and what comes down by itself', () => {
+  const file = (id: string, song: string) => ({ id, song_id: song, name: `${id}.pdf`, kind: 'pdf', ref: `r-${id}`, size: 10 });
+  const ev = (id: string, date: string) => ({ eventId: id, bandId: 'b1', date, eventType: 'gig', setlistId: 's1', row: gig({ id, event_date: date }) });
+  beforeEach(() => {
+    resetFileRetries();
+    files.available = true;
+    files.local = { path: 'live-pack/u1/f1.pdf', directory: 'LIBRARY_NO_CLOUD' };
+    writeChoice(me, { auto: true, events: [], wifiOnly: true });
+    answers.setlist_songs = () => ({ data: [row('ss1', 'song1', 'Paper Boats')], error: null });
+    answers.song_personal_files = () => ({ data: [file('f1', 'song1')], error: null });
+  });
+  const open = () => packOpenedEvent({ userId: me, event: gig(), songs, livePackOn: true, fullDue: true, allowFiles: true });
+
+  it('a gig opened on mobile data keeps its words, and none of its files', async () => {
+    onMobileData();
+    await open();
+    expect(files.downloads).toBe(0);
+    const p = await readPack(me, 'b1', 'e1');
+    expect(p?.songs).toHaveLength(2);
+    expect(isPackReady(p)).toBe(false);
+  });
+  it('back on Wi-Fi they come', async () => {
+    connectedTo('wifi');
+    await open();
+    expect(files.downloads).toBe(1);
+  });
+  it('asked for by hand: they come on mobile data too', async () => {
+    onMobileData();
+    await refreshPack({ userId: me, event: gig(), withFiles: true });
+    expect(files.downloads).toBe(1);
+  });
+  it('the Wi-Fi goes in the middle: the next file doesn’t start, nor the next gig', async () => {
+    connectedTo('wifi');
+    answers.song_personal_files = () => ({ data: [file('f1', 'song1'), file('f2', 'song1')], error: null });
+    let open: () => void = () => undefined;
+    files.transferGate = new Promise((r) => (open = r));
+    const events = [ev('e1', inDays(1)), ev('e2', inDays(2))];
+    const run = runLivePackPrefetch({ userId: me, bandIds: ['b1'], events, online: true });
+    await new Promise((r) => setTimeout(r, 30));
+    onMobileData();
+    open();
+    await run;
+    expect(files.downloads).toBe(1);
+    expect(await readPack(me, 'b1', 'e2')).toBeNull();
   });
 });
 

@@ -136,7 +136,7 @@ export const WaitingOnPhoneSheet: React.FC<{
     <BwSheet
       open={open}
       onClose={onClose}
-      title={t('Waiting on this phone')}
+      title={t('Waiting on this device')}
       tone="light"
       zIndex={1005}
       footer={

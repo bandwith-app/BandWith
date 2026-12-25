@@ -68,7 +68,7 @@ export const BandsLoadError: React.FC<BandsLoadErrorProps> = ({ onRetry, onSignO
           <p className="bw-body-md text-foreground">
             {online
               ? t('Your bands and gigs are safe. Check your connection and try again. If it keeps happening, update BandWith to the latest version.')
-              : t('Your bands haven’t been saved on this phone yet. They show up here as soon as you’re back online: no need to sign out.')}
+              : t('Your bands haven’t been saved on this device yet. They show up here as soon as you’re back online: no need to sign out.')}
           </p>
         </div>
       </AuthScreen>

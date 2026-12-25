@@ -256,7 +256,7 @@ export function residencyInviteAnswer(
  * Codex delta 12-17 H11: a residency invite can't be answered without signal.
  * The phone keeps an answer by one event, and a residency's answer is for all
  * the invite's nights at once (one server call), so it would reach only the
- * first night. The sheet says why instead of "Saved on this phone". Null for
+ * first night. The sheet says why instead of "Saved on this device". Null for
  * any other invite.
  */
 export function residencyOfflineRefusal(data: Record<string, unknown> | null | undefined): string | null {

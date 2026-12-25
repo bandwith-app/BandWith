@@ -147,7 +147,7 @@ export const StageClickButton: React.FC<{
   const lit = running && !hidden;
   // "Beat light", not "Click" (audit 12-15 C-8): musicians read "Click" as
   // a sound, and this is a light around the screen's edge.
-  const label = !bpm && !running ? t('No BPM for this song') : following ? (hidden ? t('Show the beat light') : t('Hide the beat light on this phone')) : running ? t('Stop the beat light') : t('Start the beat light');
+  const label = !bpm && !running ? t('No BPM for this song') : following ? (hidden ? t('Show the beat light') : t('Hide the beat light on this device')) : running ? t('Stop the beat light') : t('Start the beat light');
   return (
     <button
       type="button"

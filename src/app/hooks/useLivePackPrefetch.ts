@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { onAppResume } from '@/lib/appResume';
-import { onCellular } from '@/lib/connection';
+import { onConnectionChange } from '@/lib/connection';
 import { LIVE_PACK_REFRESH_EVENT, packRowFromItem, upcomingOccurrences, type LivePackItem } from '@/lib/livePack';
 import { runLivePackPrefetch, type PrefetchEvent } from '@/lib/livePackStore';
 import { LIVE_PACK_CHOICE_EVENT, hasAnswered, readChoice, writeChoice } from '@/lib/livePackConsent';
@@ -87,7 +87,6 @@ export function useLivePackPrefetch(
         online: online.current,
         // Downloads ahead of time: the native apps only. The web still tidies.
         ahead: Capacitor.isNativePlatform(),
-        onWifi: !onCellular(),
         unknownTitle: t('Unknown Song'),
         // A silent push (sent only while on) refreshes these at once.
         force,
@@ -101,12 +100,15 @@ export function useLivePackPrefetch(
     };
     const timer = window.setTimeout(again, 1500);
     const offResume = onAppResume(again);
+    // "Wi-Fi only": what waited comes down when the Wi-Fi is back.
+    const offConnection = onConnectionChange(() => readChoice(userId).wifiOnly && again());
     window.addEventListener('online', again);
     window.addEventListener(LIVE_PACK_CHOICE_EVENT, again);
     window.addEventListener(LIVE_PACK_REFRESH_EVENT, refresh);
     return () => {
       window.clearTimeout(timer);
       offResume();
+      offConnection();
       window.removeEventListener('online', again);
       window.removeEventListener(LIVE_PACK_CHOICE_EVENT, again);
       window.removeEventListener(LIVE_PACK_REFRESH_EVENT, refresh);

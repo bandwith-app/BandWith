@@ -18,7 +18,7 @@ describe('an error screen with no signal', () => {
   it('says it isn’t on this phone yet and comes once back online', () => {
     setOnline(false);
     render(<ErrorState body="TypeError: Failed to fetch" onRetry={() => {}} onBack={() => {}} />);
-    expect(screen.getByText('Not on this phone yet')).toBeInTheDocument();
+    expect(screen.getByText('Not on this device yet')).toBeInTheDocument();
     expect(screen.getByText('It shows up here as soon as you’re back online.')).toBeInTheDocument();
     expect(screen.queryByText(/Failed to fetch/)).toBeNull();
   });

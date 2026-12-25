@@ -2005,44 +2005,44 @@
   },
   "live-outbox.spec.ts": {
    "android": {
-    "Changes with no signal, as leader › @smoke the leader reorders offline: the new order stays, \"Saved on this phone\", saved for the band when back online": 11.9,
+    "Changes with no signal, as leader › @smoke the leader reorders offline: the new order stays, \"Saved on this device\", saved for the band when back online": 11.9,
     "Changes with no signal, as member › @smoke a note written offline is kept on the phone, then sent when the signal is back": 19.4
    },
    "duo-book": {
-    "Changes with no signal, as leader › @smoke the leader reorders offline: the new order stays, \"Saved on this phone\", saved for the band when back online": 18.6,
+    "Changes with no signal, as leader › @smoke the leader reorders offline: the new order stays, \"Saved on this device\", saved for the band when back online": 18.6,
     "Changes with no signal, as member › @smoke a note written offline is kept on the phone, then sent when the signal is back": 32.8
    },
    "duo-closed": {
-    "Changes with no signal, as leader › @smoke the leader reorders offline: the new order stays, \"Saved on this phone\", saved for the band when back online": 16.7,
+    "Changes with no signal, as leader › @smoke the leader reorders offline: the new order stays, \"Saved on this device\", saved for the band when back online": 16.7,
     "Changes with no signal, as member › @smoke a note written offline is kept on the phone, then sent when the signal is back": 26.5
    },
    "duo-closed-landscape": {
-    "Changes with no signal, as leader › @smoke the leader reorders offline: the new order stays, \"Saved on this phone\", saved for the band when back online": 16.2,
+    "Changes with no signal, as leader › @smoke the leader reorders offline: the new order stays, \"Saved on this device\", saved for the band when back online": 16.2,
     "Changes with no signal, as member › @smoke a note written offline is kept on the phone, then sent when the signal is back": 26.5
    },
    "duo-laptop": {
-    "Changes with no signal, as leader › @smoke the leader reorders offline: the new order stays, \"Saved on this phone\", saved for the band when back online": 0,
+    "Changes with no signal, as leader › @smoke the leader reorders offline: the new order stays, \"Saved on this device\", saved for the band when back online": 0,
     "Changes with no signal, as member › @smoke a note written offline is kept on the phone, then sent when the signal is back": 0
    },
    "duo-open": {
-    "Changes with no signal, as leader › @smoke the leader reorders offline: the new order stays, \"Saved on this phone\", saved for the band when back online": 21.9,
+    "Changes with no signal, as leader › @smoke the leader reorders offline: the new order stays, \"Saved on this device\", saved for the band when back online": 21.9,
     "Changes with no signal, as member › @smoke a note written offline is kept on the phone, then sent when the signal is back": 38.3
    },
    "ipad-landscape": {
-    "Changes with no signal, as leader › @smoke the leader reorders offline: the new order stays, \"Saved on this phone\", saved for the band when back online": 15.3,
+    "Changes with no signal, as leader › @smoke the leader reorders offline: the new order stays, \"Saved on this device\", saved for the band when back online": 15.3,
     "Changes with no signal, as member › @smoke a note written offline is kept on the phone, then sent when the signal is back": 27.7,
     "Changes with no signal, as member › a note for the band written offline reaches the admin when the signal is back": 27.2
    },
    "ipad-portrait": {
-    "Changes with no signal, as leader › @smoke the leader reorders offline: the new order stays, \"Saved on this phone\", saved for the band when back online": 18.6,
+    "Changes with no signal, as leader › @smoke the leader reorders offline: the new order stays, \"Saved on this device\", saved for the band when back online": 18.6,
     "Changes with no signal, as member › @smoke a note written offline is kept on the phone, then sent when the signal is back": 32.2
    },
    "phone-landscape": {
-    "Changes with no signal, as leader › @smoke the leader reorders offline: the new order stays, \"Saved on this phone\", saved for the band when back online": 17.7,
+    "Changes with no signal, as leader › @smoke the leader reorders offline: the new order stays, \"Saved on this device\", saved for the band when back online": 17.7,
     "Changes with no signal, as member › @smoke a note written offline is kept on the phone, then sent when the signal is back": 28.8
    },
    "phone-portrait": {
-    "Changes with no signal, as leader › @smoke the leader reorders offline: the new order stays, \"Saved on this phone\", saved for the band when back online": 18.4,
+    "Changes with no signal, as leader › @smoke the leader reorders offline: the new order stays, \"Saved on this device\", saved for the band when back online": 18.4,
     "Changes with no signal, as member › @smoke a note written offline is kept on the phone, then sent when the signal is back": 32,
     "Changes with no signal, as member › a note for the band written offline reaches the admin when the signal is back": 29.4
    }

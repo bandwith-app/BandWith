@@ -809,12 +809,12 @@ const basics: AreaText = {
       keywords: ["ajustes", "preferencias", "opciones", "configuración", "ajustes de la app"],
       related: ["calendar-sync", "offline-and-live-settings", "notification-settings", "appearance-and-units", "change-language", "privacy-and-account-settings", "help-and-about", "duo-laptop-pose"],
       body: [
-        { type: "p", text: "Abre el menú (la última pestaña) y toca **Ajustes y cuenta**. **Ajustes** muestra las secciones en grupos: **Tu cuenta**, **Este teléfono** y **Tu banda** (el plan)." },
+        { type: "p", text: "Abre el menú (la última pestaña) y toca **Ajustes y cuenta**. **Ajustes** muestra las secciones en grupos: **Tu cuenta**, **Este dispositivo** y **Tu banda** (el plan)." },
         {
           type: "table",
           head: ["Sección", "Qué contiene", "Se aplica a"],
           rows: [
-            ["**El plan de tu banda**", "Cuando estás en una banda, en **Tu banda**: para los admins, una tarjeta encima de las secciones que abre **Plan**; para los miembros, una línea después de **Este teléfono** con el plan de la banda", "La banda"],
+            ["**El plan de tu banda**", "Cuando estás en una banda, en **Tu banda**: para los admins, una tarjeta encima de las secciones que abre **Plan**; para los miembros, una línea después de **Este dispositivo** con el plan de la banda", "La banda"],
             ["**Notificaciones**", "**Notificaciones push**, **Notificaciones por correo**, **Novedades del producto**", "Tu cuenta (todos los dispositivos)"],
             ["**Sincronizar calendario**", "Un enlace privado a tus eventos para **Calendario de Apple**, **Google Calendar** u Outlook ([[calendar-sync]])", "Tu cuenta (todos los dispositivos)"],
             ["**Sin conexión y en vivo**", "**Descarga automática**, **Solo con Wi-Fi**, **Espacio usado** para las setlists guardadas para cuando no hay señal ([[offline-and-live-settings]])", "Depende: **Descarga automática** sigue a tu cuenta, el resto es de este dispositivo"],
