@@ -491,6 +491,13 @@ const RECIPES = {
   'live-v2-bar1-found': ['seed:nobar1', ...FERRY_FORM, TIMING_ROW('data-tempo-map-row'), `until:!!document.querySelector('[data-bar1-guess]')`, 'wait:600'],
 };
 
+// Under "Wi-Fi only" the phone and tablet apps say one thing and a browser another (OfflineLiveSection):
+// the demo runs in a browser, so those two pictures get the apps' sentence.
+const APP_WIFI_HINT = `js:(() => { const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  while (w.nextNode()) if (w.currentNode.data.startsWith('In a browser nothing is downloaded')) { w.currentNode.data = 'Automatic downloads wait for Wi-Fi on this device'; return true; }
+  return false; })()`;
+for (const d of ['phone', 'tablet']) RECIPES[`settings-offline-live@${d}`] = [...RECIPES['settings-offline-live'], APP_WIFI_HINT, 'wait:300'];
+
 const args = process.argv.slice(2);
 const opt = (name, def) => {
   const i = args.indexOf(name);
