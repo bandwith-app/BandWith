@@ -2042,7 +2042,9 @@ export const StageMode: React.FC<StageModeProps> = ({
         )}
         {/* Song steps: the leader's reach the whole band. */}
         {live && songs.length > 0 && !v2Song && (
-          <div className={cn('grid gap-3 shrink-0', click && countButton ? 'grid-cols-[1fr_auto_auto_1fr]' : click || countButton ? 'grid-cols-[1fr_auto_1fr]' : 'grid-cols-2', ' [@media(max-height:520px)_and_(min-width:600px)]:col-start-1 [@media(max-height:520px)_and_(min-width:600px)]:row-start-3 [@media(max-height:520px)_and_(min-width:600px)]:self-end', split && 'col-start-1 row-start-3 self-end', split && showSide && 'row-start-4', showSide && !split && '[@media(min-width:900px)_and_(min-height:521px)]:col-start-2 [@media(min-width:900px)_and_(min-height:521px)]:row-start-3')}>
+          <div className={cn('@container shrink-0', ' [@media(max-height:520px)_and_(min-width:600px)]:col-start-1 [@media(max-height:520px)_and_(min-width:600px)]:row-start-3 [@media(max-height:520px)_and_(min-width:600px)]:self-end', split && 'col-start-1 row-start-3 self-end', split && showSide && 'row-start-4', showSide && !split && '[@media(min-width:900px)_and_(min-height:521px)]:col-start-2 [@media(min-width:900px)_and_(min-height:521px)]:row-start-3')}>
+          {/* Narrow (a 360 phone, the Duo closed): Previous is its arrow and Next, the one pressed all night, takes the room. */}
+          <div className={cn('grid gap-3', click && countButton ? 'grid-cols-[1fr_auto_auto_1fr] @max-[352px]:grid-cols-[48px_auto_auto_1fr] @max-[352px]:gap-2' : click || countButton ? 'grid-cols-[1fr_auto_1fr]' : 'grid-cols-2')}>
             <button
               type="button"
               disabled={current <= 0}
@@ -2055,7 +2057,7 @@ export const StageMode: React.FC<StageModeProps> = ({
               className="flex items-center justify-center gap-2 min-h-14 rounded-[20px] bg-white/10 text-white bw-button-sm disabled:opacity-40"
             >
               {/* Closed Duo on its side: the left column is too narrow for the words. */}
-              <ChevronLeft className="w-6 h-6 shrink-0" /> <span className="[@media(max-height:520px)_and_(min-width:600px)_and_(max-width:760px)]:sr-only">{t('Prev')}</span>
+              <ChevronLeft className="w-6 h-6 shrink-0" /> <span className={cn('[@media(max-height:520px)_and_(min-width:600px)_and_(max-width:760px)]:sr-only', click && countButton && '@max-[352px]:sr-only')}>{t('Prev')}</span>
             </button>
             {click && (
               <StageClickButton
@@ -2082,6 +2084,7 @@ export const StageMode: React.FC<StageModeProps> = ({
             >
               <span className="[@media(max-height:520px)_and_(min-width:600px)_and_(max-width:760px)]:sr-only">{t('Next')}</span> <ChevronRight className="w-6 h-6 shrink-0" />
             </button>
+          </div>
           </div>
         )}
       </div>
@@ -2358,7 +2361,7 @@ export const StageMode: React.FC<StageModeProps> = ({
 };
 
 /** Something to read while the song is counted in: lyrics, a chart or a score. */
-const hasText = (s: StageSong | undefined) => !!s && (!!s.lyrics?.trim() || !!s.chart || !!s.score);
+const hasText = (s: StageSong | undefined) => !!s && (!!s.lyrics?.trim() || !!s.chart || !!s.score || !!s.digital);
 
 const saveLabel = (state: StageSaveState, t: ReturnType<typeof useT>) =>
   state === 'saving'

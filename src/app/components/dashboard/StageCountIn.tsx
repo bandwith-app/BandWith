@@ -604,13 +604,12 @@ export const CountInSheetButton: React.FC<{ onPress: () => void }> = ({ onPress 
         onPress();
       }}
       aria-label={t('Count-in options')}
-      // A narrow, short screen (the Duo closed, 466×678; an iPhone SE): the icon alone, so the
-      // Setlist / Lyrics & chords tabs and this button keep one row and the setlist its third song.
-      // The dock's Count in says the word.
-      className="h-11 px-4 flex items-center justify-center gap-2 rounded-full border border-white/30 shrink-0 bw-label-xs text-white [@media(max-width:479px)_and_(max-height:720px)]:w-11 [@media(max-width:479px)_and_(max-height:720px)]:px-0"
+      title={t('Count-in options')}
+      // The icon alone: only the Duo's laptop deck shows it (elsewhere it is in Options, 2.0), in one
+      // row with who leads. The deck's Count in says the word.
+      className="w-11 h-11 flex items-center justify-center rounded-full border border-white/30 shrink-0 text-white"
     >
       <Timer className="w-4 h-4" aria-hidden />
-      <span aria-hidden className="[@media(max-width:479px)_and_(max-height:720px)]:hidden">{t('Count-in')}</span>
     </button>
   );
 };
