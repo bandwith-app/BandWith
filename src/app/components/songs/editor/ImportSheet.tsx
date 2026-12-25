@@ -9,6 +9,7 @@ import { cn } from '@/app/components/ui/utils';
 import { IrealForumImport } from '@/app/components/rehearsal/IrealForumImport';
 import { LineTimesNotes, type TimesFor } from '@/app/components/rehearsal/LineTimesNotes';
 import { receivedChartName, takeReceivedChart } from '@/lib/chartInbox';
+import { useOnlyMine } from '../SongBand';
 import { useT } from '@/lib/i18n';
 import { chartBarCount, parseIrealLink, type SongChart } from '@/lib/ireal';
 import { lyricsSummary } from '@/lib/lyrics';
@@ -52,6 +53,7 @@ export const ImportSheet: React.FC<{
   onTake: (taken: Taken) => void;
 }> = ({ open, onClose, what, title, artist, words, chart, hasScore, hasRecording, timesFor, onTake }) => {
   const t = useT();
+  const mine = useOnlyMine();
   const [found, setFound] = React.useState<Found | null>(null);
   const [on, setOn] = React.useState(NONE);
   const [error, setError] = React.useState<string | null>(null);
@@ -183,7 +185,7 @@ export const ImportSheet: React.FC<{
       open={open}
       onClose={onClose}
       zIndex={120}
-      overline={found?.name ? <span className="normal-case [overflow-wrap:anywhere]">{found.name}</span> : t('For the band')}
+      overline={found?.name ? <span className="normal-case [overflow-wrap:anywhere]">{found.name}</span> : mine ? t('Only you') : t('For the band')}
       title={found ? t('What’s inside') : what === 'chords' ? t('Import chords') : t('Import', { context: 'title' })}
       footer={
         found ? (
@@ -216,7 +218,7 @@ export const ImportSheet: React.FC<{
             {times && (takeTimes || timesFor.cut) && <LineTimesNotes tone="light" times={times} song={timesFor} fits={fits && !on.words} bpm={bpm} onBpm={setBpm} />}
             {timesLost && <p className="bw-body-sm text-muted-foreground">{t('This file’s times can’t be used: only the words come in.')}</p>}
             {bars && row('chart', t('Chart, by bars'), [t('{count} bars', { count: chartBarCount(bars) }), chartSummary(bars)].filter(Boolean).join(' · '), !!chart)}
-            {found.score && row('score', t('Score'), t('A page for the whole band'), hasScore)}
+            {found.score && row('score', t('Score'), mine ? t('A page to read') : t('A page for the whole band'), hasScore)}
             {found.recording && row('recording', t('Recording'), t('Play uses this one'), hasRecording)}
             {lost && <p role="status" className="bw-body-md">{t('What’s written on the old chart goes with it.')}</p>}
             {on.words && lyrics && (

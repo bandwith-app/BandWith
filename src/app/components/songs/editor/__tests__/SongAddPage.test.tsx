@@ -37,7 +37,7 @@ vi.mock('@/lib/supabase', () => {
 });
 const auth = vi.hoisted(() => ({ user: { id: 'me', email: 'me@example.com' }, profile: null }));
 vi.mock('@/lib/AuthContext', () => ({ useAuth: () => auth, useOptionalAuth: () => auth }));
-vi.mock('@/lib/BandContext', () => ({ useBand: () => ({ selectedBand: { id: 'band-1' }, isAdmin: true }), useOptionalBand: () => null }));
+vi.mock('@/lib/BandContext', async () => ({ default: (await import('react')).createContext(undefined), useBand: () => ({ selectedBand: { id: 'band-1' }, isAdmin: true }), useOptionalBand: () => null }));
 vi.mock('@/lib/services/notifications', async (orig) => ({ ...(await orig<object>()), notifySongAdded: vi.fn() }));
 vi.mock('@/lib/appToast', async (orig) => ({ ...(await orig<object>()), showAppToast: toast }));
 

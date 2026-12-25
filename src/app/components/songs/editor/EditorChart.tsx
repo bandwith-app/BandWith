@@ -3,6 +3,7 @@ import { AlertTriangle, FileMusic, Mic, RotateCcw, Upload, X } from '@/app/compo
 import { PillButton } from '@/app/components/bw';
 import { IconButton } from '@/app/components/bw/Screen';
 import { ChordChartView } from '@/app/components/ui/ChordChart';
+import { useOnlyMine } from '../SongBand';
 import { useT } from '@/lib/i18n';
 import { chartBarCount, chordLabel } from '@/lib/ireal';
 import { structureRows } from '@/lib/songDraft';
@@ -13,6 +14,7 @@ import { EditorNote } from './parts';
 /** The song by bars, as the band reads it: where it comes from, another one, none. */
 export const EditorChart: React.FC<{ edit: SongEdit; onImport: () => void; onRemove: () => void; onAnalyze?: () => void }> = ({ edit, onImport, onRemove, onAnalyze }) => {
   const t = useT();
+  const mine = useOnlyMine();
   const { draft, beforeAnalysis, setBeforeAnalysis } = edit;
   const { chart, lyrics } = draft;
   const missing = React.useMemo(() => chordsMissingFromChart(lyrics, chart), [lyrics, chart]);
@@ -25,7 +27,7 @@ export const EditorChart: React.FC<{ edit: SongEdit; onImport: () => void; onRem
   if (!chart)
     return (
       <div className="flex flex-col gap-5 max-w-3xl">
-        <p className="bw-body-lg text-muted-foreground max-w-[46ch]">{t('No chart yet. With one, the band reads the song by bars. It comes from iReal Pro or a MusicXML file.')}</p>
+        <p className="bw-body-lg text-muted-foreground max-w-[46ch]">{mine ? t('No chart yet. With one, you read the song by bars. It comes from iReal Pro or a MusicXML file.') : t('No chart yet. With one, the band reads the song by bars. It comes from iReal Pro or a MusicXML file.')}</p>
         <PillButton variant="outline" size="md" fullWidth={false} className="self-start" icon={<Upload className="w-4 h-4" />} onClick={onImport}>
           {t('Import a chart')}
         </PillButton>

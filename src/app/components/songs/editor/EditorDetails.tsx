@@ -3,6 +3,7 @@ import { ChevronDown, FileMusic, Link as LinkIcon, Mic, Minus, Music2, Plus, Sti
 import { PillButton, PillField, Selector } from '@/app/components/bw';
 import { ActionError } from '@/app/components/bw/SaveStatus';
 import { TempoKeyTools } from '@/app/components/rehearsal/TempoKeyTools';
+import { useOnlyMine } from '../SongBand';
 import { useT } from '@/lib/i18n';
 import { openLinkInApp } from '@/lib/openLink';
 import { safeHttpsUrl } from '@/lib/services/songFiles';
@@ -65,6 +66,8 @@ export const EditorDetails: React.FC<EditorDetailsProps> = ({ edit, wide, laptop
   const [titleSeen, setTitleSeen] = React.useState(false);
   const [ways, setWays] = React.useState<{ youtube?: boolean; spotify?: boolean; recordingLink?: boolean; scoreLink?: boolean }>({});
   const [newGenre, setNewGenre] = React.useState<string | null>(null);
+  const mine = useOnlyMine();
+  const noteName = mine ? t('Song note') : t('Band note');
   const root = React.useRef<HTMLDivElement>(null);
   const hasWords = !!draft.lyrics.trim();
   const hasChords = !!draft.chart || songChords(draft.lyrics).length > 0;
@@ -98,7 +101,13 @@ export const EditorDetails: React.FC<EditorDetailsProps> = ({ edit, wide, laptop
       {isNew?.twin && (
         <div role="status" data-twin className="flex items-center gap-3 pl-4 pr-2 py-2 -mt-2 rounded-[20px] bg-card text-card-foreground">
           <span className="flex-1 min-w-0 bw-body-md">
-            {isNew.twin.artist ? t('The band already has {title}, by {artist}.', { title: isNew.twin.title, artist: isNew.twin.artist }) : t('The band already has {title}.', { title: isNew.twin.title })}
+            {isNew.twin.artist
+              ? mine
+                ? t('You already have {title}, by {artist}.', { title: isNew.twin.title, artist: isNew.twin.artist })
+                : t('The band already has {title}, by {artist}.', { title: isNew.twin.title, artist: isNew.twin.artist })
+              : mine
+                ? t('You already have {title}.', { title: isNew.twin.title })
+                : t('The band already has {title}.', { title: isNew.twin.title })}
           </span>
           {isNew.twin.open && (
             <PillButton size="sm" variant="outline" fullWidth={false} onClick={isNew.twin.open}>
@@ -161,7 +170,9 @@ export const EditorDetails: React.FC<EditorDetailsProps> = ({ edit, wide, laptop
             ? t('{size} MB · uploads when you save', { size: (v.file.size / 1024 / 1024).toFixed(1) })
             : audio
               ? t('Play uses this one · tap to replace')
-              : t('For the whole band · tap to replace')
+              : mine
+                ? t('Tap to replace')
+                : t('For the whole band · tap to replace')
         }
         onOpen={() => edit.pick(slot)}
         openLabel={audio ? t('Replace the recording') : t('Replace the score')}
@@ -248,14 +259,14 @@ export const EditorDetails: React.FC<EditorDetailsProps> = ({ edit, wide, laptop
   );
 
   const note = (
-    <Group title={t('Band note')} id="notes">
+    <Group title={noteName} id="notes">
       <label className="flex flex-col gap-2 p-4 rounded-[24px] bg-field border border-border focus-within:border-2 focus-within:border-foreground">
         <span className="flex items-center gap-2 bw-label-sm text-muted-foreground">
           <StickyNote className="w-4 h-4" aria-hidden />
-          {t('Everyone in the band reads it')}
+          {mine ? t('Only you read it') : t('Everyone in the band reads it')}
         </span>
         <textarea
-          aria-label={t('Band note')}
+          aria-label={noteName}
           rows={Math.min(8, Math.max(3, draft.bandNotes.split('\n').length))}
           value={draft.bandNotes}
           onChange={(e) => set('bandNotes', e.target.value)}
@@ -283,7 +294,7 @@ export const EditorDetails: React.FC<EditorDetailsProps> = ({ edit, wide, laptop
       </div>
       <div className="flex flex-col gap-2" role="group" aria-label={t('Genre')}>
         <span className="bw-label-sm text-muted-foreground">{t('Genre')}</span>
-        {edit.genresFailed && <ActionError message={t('Couldn’t load the band’s genres.')} onRetry={edit.retryGenres} />}
+        {edit.genresFailed && <ActionError message={mine ? t('Couldn’t load your genres.') : t('Couldn’t load the band’s genres.')} onRetry={edit.retryGenres} />}
         <div className="flex flex-wrap items-center gap-x-2 gap-y-3">
           {genresOf([{ genre: [...edit.bandGenres, ...draft.genres].join(',') }]).map((g) => (
             <Selector key={g} size="md" selected={inGenres(g)} onClick={() => set('genres', inGenres(g) ? draft.genres.filter((x) => x.toLowerCase() !== g.toLowerCase()) : [...draft.genres, g])}>
@@ -319,15 +330,15 @@ export const EditorDetails: React.FC<EditorDetailsProps> = ({ edit, wide, laptop
       <div data-transpose-band className="flex items-center gap-3 min-h-14 px-4 py-2 rounded-[16px] bg-card text-card-foreground">
         <span className="flex-1 min-w-0 flex flex-col gap-0.5">
           <span className="bw-body-lg">{t('Key and chords')}</span>
-          <span className="bw-body-sm text-muted-foreground">{t('They move together, for everyone')}</span>
+          <span className="bw-body-sm text-muted-foreground">{mine ? t('They move together') : t('They move together, for everyone')}</span>
         </span>
-        <button type="button" aria-label={t('Transpose the band down')} className={ROUND} onClick={() => edit.transpose(-1)}>
+        <button type="button" aria-label={mine ? t('Transpose down') : t('Transpose the band down')} className={ROUND} onClick={() => edit.transpose(-1)}>
           <Minus className="w-5 h-5" />
         </button>
         <span className="bw-label-sm min-w-8 text-center" aria-live="polite">
           {semitoneLabel(edit.moved)}
         </span>
-        <button type="button" aria-label={t('Transpose the band up')} className={ROUND} onClick={() => edit.transpose(1)}>
+        <button type="button" aria-label={mine ? t('Transpose up') : t('Transpose the band up')} className={ROUND} onClick={() => edit.transpose(1)}>
           <Plus className="w-5 h-5" />
         </button>
       </div>

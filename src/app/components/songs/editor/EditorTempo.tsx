@@ -14,6 +14,7 @@ import { asSongChart } from '@/lib/ireal';
 import { SyncLinesField } from '../SyncLinesField';
 import { TempoMapField } from '../TempoMapField';
 import { TrackSectionsField } from '../TrackSectionsField';
+import { useOnlyMine } from '../SongBand';
 import { fileNameOf, type SongEdit } from '../useSongEdit';
 
 const Part: React.FC<{ title: string; id?: string; children: React.ReactNode }> = ({ title, id, children }) => (
@@ -38,6 +39,8 @@ export const EditorTempo: React.FC<{
   onSaved: (song: Song) => void;
 }> = ({ edit, open, onOpen, more, liveV2, isNew, onSaved }) => {
   const t = useT();
+  const mine = useOnlyMine();
+  const noTrack = mine ? t('No track') : t('Band only');
   const { draft, setDraft, loaded, setLoaded } = edit;
   const [partsRev, setPartsRev] = React.useState(0);
   const chart = normalizeTime(draft.chart?.time);
@@ -60,7 +63,7 @@ export const EditorTempo: React.FC<{
   const summary = [
     time,
     draft.backingTrack ? null : draft.countInBars === 2 ? t('2 bars count-in') : t('1 bar count-in'),
-    draft.backingTrack ? t('With a track') : t('Band only'),
+    draft.backingTrack ? t('With a track') : noTrack,
   ]
     .filter(Boolean)
     .join(' · ');
@@ -117,7 +120,7 @@ export const EditorTempo: React.FC<{
               value={draft.backingTrack ? 'track' : 'band'}
               onChange={(v) => edit.set('backingTrack', v === 'track')}
               tabs={[
-                { value: 'band', label: t('Band only') },
+                { value: 'band', label: noTrack },
                 { value: 'track', label: t('With a track') },
               ]}
             />
@@ -129,18 +132,18 @@ export const EditorTempo: React.FC<{
                   <Mic className="w-5 h-5 shrink-0" aria-hidden />
                   <span className="flex-1 min-w-0 flex flex-col gap-0.5">
                     <span className="bw-body-lg truncate">{audio.file ? audio.file.name : fileNameOf(audio.ref ?? '')}</span>
-                    <span className="bw-body-sm text-muted-foreground">{t('The recording: the band plays over it')}</span>
+                    <span className="bw-body-sm text-muted-foreground">{mine ? t('The recording: you play over it') : t('The recording: the band plays over it')}</span>
                   </span>
                 </div>
               ) : (
                 <>
-                  <Small>{t('The file the band plays over on stage. It’s the song’s recording.')}</Small>
+                  <Small>{mine ? t('The file you play over. It’s the song’s recording.') : t('The file the band plays over on stage. It’s the song’s recording.')}</Small>
                   <PillButton size="md" variant="outline" fullWidth={false} className="self-start" icon={<Plus className="w-4 h-4" />} onClick={() => edit.pick('audio')}>
                     {t('Add the recording')}
                   </PillButton>
                 </>
               )}
-              <Small>{t('No count-in on stage: the track starts the band.')}</Small>
+              <Small>{mine ? t('No count-in: the track starts the song.') : t('No count-in on stage: the track starts the band.')}</Small>
             </Part>
           ) : (
             <Part title={t('Count-in')} id="count">

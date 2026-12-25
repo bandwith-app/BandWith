@@ -192,6 +192,7 @@ On:
 
 - **The editor** (`src/app/components/songs/editor/`, blocks 3 and 4): one instead of Easy and Expert, from Options → Edit song. Details, Lyrics & chords, Chart; one draft and one Save, with the same offline queue, field merge and "two people changed it" choice as today (`useSongEdit`). Closing with changes keeps them on the device and says so; the next opening brings them back, with Discard. On a phone the rarer tools are under More tools; on a tablet or a computer they are all there.
 - **Add song** (admins, from Repertoire): the same screen. A title is enough; a song the band already has is said while the title is typed (`src/lib/songPage/twin.ts`), with Open it. Waiting songs, members' suggestions and the setlist's song picker keep today's sheet.
+- **Whose song**: `SongEditorPage` and `SongAddPage` take `mine` (a private song: "Only you", no sentence names a band) and work with the song's own band (`src/app/components/songs/SongBand.tsx`), never the one open in the app.
 
 Off: today's page and today's editor, unchanged. What a person chose with the flag on stays on their device and does nothing.
 

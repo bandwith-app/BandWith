@@ -7,6 +7,7 @@ import { SaveStatus } from '@/app/components/bw/SaveStatus';
 import { cn } from '@/app/components/ui/utils';
 import { showAppToast } from '@/lib/appToast';
 import { useSystemBack } from '@/lib/backStack';
+import { useOnlyMine } from '../SongBand';
 import { useLaptopPose } from '@/app/components/duo/FoldSplit';
 import { chordAnalyzerOn } from '@/lib/chordAnalyzer/flag';
 import { useRailLayout } from '@/lib/deviceRegions';
@@ -108,6 +109,7 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({ edit, pane, step, st
   const t = useT();
   const { wide } = useRailLayout();
   const laptop = useLaptopPose();
+  const mine = useOnlyMine();
   const low = useLowScreen();
   const tabsInHead = wide || low;
   const { draft, loaded, dirty, persist } = edit;
@@ -331,7 +333,7 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({ edit, pane, step, st
             </span>
             <span className="flex-1 min-w-0 flex flex-col gap-0.5">
               <h1 className="bw-h3 !leading-[1.05] line-clamp-2 [overflow-wrap:anywhere]">{draft.title.trim() || loaded.title || t('New song')}</h1>
-              <span className="bw-label-xs normal-case text-muted-foreground truncate">{isNew ? t('New, for the band') : t('Editing for the band')}</span>
+              <span className="bw-label-xs normal-case text-muted-foreground truncate">{mine ? t('Only you') : isNew ? t('New, for the band') : t('Editing for the band')}</span>
             </span>
             {tabsInHead && (
               <span className={cn('min-w-0 flex', low ? 'shrink-0' : 'order-last basis-full @min-[760px]:order-none @min-[760px]:basis-auto @min-[760px]:flex-1')}>{tablist}</span>

@@ -7,19 +7,23 @@ import { useT } from '@/lib/i18n';
 import type { CatalogSong } from '@/lib/songCatalog';
 import { songTwin } from '@/lib/songPage/twin';
 import type { Song } from '@/lib/services/songs';
+import { SongBand } from '../SongBand';
 import { EditorScreen } from './EditorScreen';
 import { EditorNote } from './parts';
 import { useSongAdd } from './useSongAdd';
 
-type TwinSong = Pick<Song, 'id' | 'title' | 'artist'>;
+type TwinSong = Pick<Song, 'id' | 'title' | 'artist'> & { band_id?: string };
 
 export interface SongAddPageProps {
   open: boolean;
   onClose: () => void;
+  /** Where the song goes: a band, or the musician's own space. Never taken from the band open in the app. */
   bandId: string;
+  /** The musician's own space (My songs): "Only you", and the band is never named. */
+  mine?: boolean;
   /** The page sits in the hub's detail pane rather than over the screen. */
   pane: boolean;
-  /** The band's songs: "The band already has …". */
+  /** The songs already there ("The band already has …"); one of another band doesn't count. */
   songs: readonly TwinSong[];
   /** To the song the band has already. */
   onOpenSong?: (song: TwinSong) => void;
@@ -51,7 +55,9 @@ export const SongAddPage: React.FC<SongAddPageProps> = (props) => {
           aria-label={t('Add song', { context: 'title' })}
           data-testid="song-add-page"
         >
-          <AddBody {...props} />
+          <SongBand bandId={props.bandId} mine={props.mine}>
+            <AddBody {...props} />
+          </SongBand>
         </motion.div>
       )}
     </AnimatePresence>,
@@ -65,7 +71,7 @@ const AddBody: React.FC<SongAddPageProps> = ({ onClose, bandId, pane, songs, onO
   const [typed, setTyped] = React.useState<'title' | 'artist' | null>(null);
   // The twin is known only once there is a title, which the hook below holds: read back from it.
   const [named, setNamed] = React.useState({ title: initialTitle, artist: '' });
-  const twin = React.useMemo(() => songTwin(songs, named.title, named.artist), [songs, named]);
+  const twin = React.useMemo(() => songTwin(songs.filter((s) => !s.band_id || s.band_id === bandId), named.title, named.artist), [songs, named, bandId]);
   const { edit, leaveForTwin, duplicateOf, withoutFiles, picked, setPicked } = useSongAdd({ bandId, initialTitle, duplicate: !!twin, onSaved, onKept });
   const { title, artist } = edit.draft;
   if (named.title !== title || named.artist !== artist) setNamed({ title, artist });

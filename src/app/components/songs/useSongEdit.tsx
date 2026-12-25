@@ -9,6 +9,7 @@ import { trackArrangementFor } from '@/lib/arrangement';
 import { showAppToast } from '@/lib/appToast';
 import { useOptionalAuth } from '@/lib/AuthContext';
 import { useFormDraft } from '@/lib/formDraft';
+import { useOnlyMine } from './SongBand';
 import { intlLocale, useT } from '@/lib/i18n';
 import { keyLabel, type SongChart } from '@/lib/ireal';
 import { validLineTiming } from '@/lib/lineTiming';
@@ -222,6 +223,7 @@ export function useSongEdit({
 }) {
   const t = useT();
   const names = useMemberNames();
+  const mine = useOnlyMine();
   /** The song as stored, the draft's base (moved on after a save or a bandmate's). */
   const userId = useOptionalAuth()?.user?.id;
   const keptKey = songEditorDraftKey(userId, song.id);
@@ -408,7 +410,12 @@ export function useSongEdit({
   const leave = (close: () => void) => {
     if (persist.saving) return;
     if (!keeps || !dirty || draft.audio.file || draft.score.file || !keptKey || !kept.store()) return guard.leave(close);
-    showAppToast(t('Not saved for the band yet. Your changes are kept on this device: open the editor again to go on.'), 'info');
+    showAppToast(
+      mine
+        ? t('Not saved yet. Your changes are kept on this device: open the editor again to go on.')
+        : t('Not saved for the band yet. Your changes are kept on this device: open the editor again to go on.'),
+      'info',
+    );
     close();
   };
 
@@ -466,22 +473,22 @@ export function useSongEdit({
     <BwSheet
       open={!!conflict}
       onClose={() => setConflict(null)}
-      title={by ? (onlyNotes ? t('{name} changed these notes', { name: by }) : t('{name} changed this song', { name: by })) : onlyNotes ? t('Someone changed these notes') : t('Someone changed this song')}
+      title={mine ? t('You changed this song on another device') : by ? (onlyNotes ? t('{name} changed these notes', { name: by }) : t('{name} changed this song', { name: by })) : onlyNotes ? t('Someone changed these notes') : t('Someone changed this song')}
       zIndex={175}
     >
       {conflict && (
         <div className="flex flex-col gap-4">
-          <p className="bw-body-md">{t('They saved while you were editing. Nothing is lost: choose what to keep.')}</p>
+          <p className="bw-body-md">{mine ? t('It was saved there while you were editing here. Nothing is lost: choose what to keep.') : t('They saved while you were editing. Nothing is lost: choose what to keep.')}</p>
           {conflict.conflicts.map((c) => (
             <div key={c.field} className="flex flex-col gap-2">
-              <span className="bw-label-sm opacity-70">{labelOf(c.field, t)}</span>
+              <span className="bw-label-sm opacity-70">{mine && c.field === 'bandNotes' ? t('Song note') : labelOf(c.field, t)}</span>
               <div className="grid grid-cols-2 gap-2">
                 <div className="rounded-[16px] bg-white/10 px-3 py-2 flex flex-col gap-1 min-w-0">
-                  <span className="bw-label-xs opacity-70">{t('Yours')}</span>
+                  <span className="bw-label-xs opacity-70">{mine ? t('This device') : t('Yours')}</span>
                   <span className="bw-body-md whitespace-pre-wrap [overflow-wrap:anywhere] line-clamp-6">{shown(c.field, c.mine)}</span>
                 </div>
                 <div className="rounded-[16px] bg-white/10 px-3 py-2 flex flex-col gap-1 min-w-0">
-                  <span className="bw-label-xs opacity-70">{by ? t('{name}’s', { name: by }) : t('Theirs')}</span>
+                  <span className="bw-label-xs opacity-70">{mine ? t('The other device') : by ? t('{name}’s', { name: by }) : t('Theirs')}</span>
                   <span className="bw-body-md whitespace-pre-wrap [overflow-wrap:anywhere] line-clamp-6">{shown(c.field, c.theirs)}</span>
                 </div>
               </div>
@@ -498,11 +505,11 @@ export function useSongEdit({
               {...(conflict.conflicts.some((c) => c.field === 'bandNotes') ? { variant: 'outline' as const, className: 'border-current text-current' } : {})}
               onClick={() => resolve('mine')}
             >
-              {t('Use mine', { context: 'version' })}
+              {mine ? t('Use this one') : t('Use mine', { context: 'version' })}
             </PillButton>
             {/* A long name is cut with …, never past the button. */}
             <PillButton variant="outline" className="border-current text-current min-w-0 [&>span]:min-w-0" onClick={() => resolve('theirs')}>
-              <span className="truncate leading-normal">{by ? t('Use {name}’s', { name: by }) : t('Use theirs')}</span>
+              <span className="truncate leading-normal">{mine ? t('Use the other one') : by ? t('Use {name}’s', { name: by }) : t('Use theirs')}</span>
             </PillButton>
           </div></div>
         </div>

@@ -16,6 +16,7 @@ import { openLinkInApp } from '@/lib/openLink';
 import { lyricsSearchUrl } from '@/lib/lyricsSearch';
 import { readClipboardText } from '@/lib/clipboardText';
 import { takeReceivedChart, receivedChartName } from '@/lib/chartInbox';
+import { useOnlyMine } from '@/app/components/songs/SongBand';
 import { useT } from '@/lib/i18n';
 import { IrealForumImport } from './IrealForumImport';
 
@@ -67,6 +68,7 @@ export const ChordImportSheet: React.FC<{
   zIndex?: number;
 }> = ({ open, onClose, onPick, onPickMany, title, artist, hasLyrics, initialTab = 'forum', start = null, timesFor, zIndex = 120 }) => {
   const t = useT();
+  const mine = useOnlyMine();
   const [tab, setTab] = React.useState<ImportTab>(initialTab);
   const [error, setError] = React.useState<string | null>(null);
   /** What the forum opens on: the title, refined here if the forum names it otherwise. */
@@ -532,7 +534,9 @@ export const ChordImportSheet: React.FC<{
           <p className="pt-3 bw-body-sm text-sheet-foreground/70">
             {tab === 'forum' && !preview
               ? t('Only chords and form are imported: no melody, no lyrics.')
-              : t('Only your band sees the lyrics and charts you import. Import only what you have the right to use.')}
+              : mine
+                ? t('Only you see the lyrics and charts you import. Import only what you have the right to use.')
+                : t('Only your band sees the lyrics and charts you import. Import only what you have the right to use.')}
           </p>
           {tab === 'forum' && !preview && (
             <button

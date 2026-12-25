@@ -3,6 +3,7 @@ import { useLeaveGuard } from '@/app/components/bw/LeaveGuard';
 import { showAppToast } from '@/lib/appToast';
 import { useAuth } from '@/lib/AuthContext';
 import { clearFormDraft, formDraftKey, listFormDraftKeys, readFormDraft, useFormDraft } from '@/lib/formDraft';
+import { useOnlyMine } from '../SongBand';
 import { intlLocale, useT } from '@/lib/i18n';
 import { useOnline } from '@/lib/offline/useOnline';
 import { personName } from '@/lib/personName';
@@ -70,6 +71,7 @@ export function useSongAdd({
   onKept: (song: Song, how: KeptHow) => void;
 }) {
   const t = useT();
+  const mine = useOnlyMine();
   const { user, profile } = useAuth();
   const online = useOnline();
   const form = formDraftKey('song-new', user?.id, bandId);
@@ -185,7 +187,11 @@ export function useSongAdd({
         if (res.duplicateOf) {
           if (late) showAppToast(t('“{title}” wasn’t added: it’s already in your library.', { title: res.duplicateOf }), 'error');
           setDuplicateOf(res.duplicateOf);
-          throw new UserError(t('The band already has “{title}”. Save again to add a second copy.', { title: res.duplicateOf }));
+          throw new UserError(
+            mine
+              ? t('You already have “{title}”. Save again to add a second copy.', { title: res.duplicateOf })
+              : t('The band already has “{title}”. Save again to add a second copy.', { title: res.duplicateOf }),
+          );
         }
         throw res.error ?? new Error('not saved');
       } finally {

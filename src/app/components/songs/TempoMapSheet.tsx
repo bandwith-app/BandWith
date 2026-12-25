@@ -13,6 +13,7 @@ import { BwSheet } from '@/app/components/bw/Screen';
 import { FormError, PillButton } from '@/app/components/bw';
 import { Check, FileMusic, Minus, Plus, Square, Play, Upload, X } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
+import { useOnlyMine } from './SongBand';
 import { useT } from '@/lib/i18n';
 import { haptic } from '@/lib/haptics';
 import { userMessage } from '@/lib/userError';
@@ -64,6 +65,7 @@ export interface TempoMapSheetProps {
 
 export const TempoMapSheet: React.FC<TempoMapSheetProps> = ({ songTitle, audio, loadTrack, songBpm, meter, stored, onClose, onSave, onBpm }) => {
   const t = useT();
+  const mine = useOnlyMine();
   const own = React.useMemo(() => tempoMapFor(stored.tempoMap, audio), [stored.tempoMap, audio]);
   // A map saved for another file (the track was replaced): made again from here.
   const stale = !own && !!stored.tempoMap;
@@ -291,7 +293,7 @@ export const TempoMapSheet: React.FC<TempoMapSheetProps> = ({ songTitle, audio, 
       }
     >
       <div data-tempo-map-sheet className="dark flex flex-col gap-5 text-white">
-        <p className="bw-body-sm text-white/70">{t('When the track’s tempo changes, the band’s screens follow it bar by bar.')}</p>
+        <p className="bw-body-sm text-white/70">{mine ? t('When the track’s tempo changes, the screen follows it bar by bar.') : t('When the track’s tempo changes, the band’s screens follow it bar by bar.')}</p>
         {stale && <p className="bw-body-sm text-white">{t('The saved map was made for another track. Make it again for this one.')}</p>}
 
         <div role="group" aria-label={t('Make it from')} className="flex flex-col gap-2">
@@ -339,8 +341,12 @@ export const TempoMapSheet: React.FC<TempoMapSheetProps> = ({ songTitle, audio, 
           <section data-bar1-guess={guess.kind} className="flex flex-col gap-2 rounded-[16px] bg-white/10 p-4" aria-label={t('Bar 1 found in the track')}>
             <p className="bw-body-sm text-white">
               {guess.kind === 'count-in'
-                ? t('Count-in found: {n} hits. Bar 1 at {time}, where the band comes in.', { n: guess.hits.length, time: clockMs(guess.ms) })
-                : t('The band starts at {time}. Bar 1 there?', { time: clockMs(guess.ms) })}
+                ? mine
+                  ? t('Count-in found: {n} hits. Bar 1 at {time}, where the music comes in.', { n: guess.hits.length, time: clockMs(guess.ms) })
+                  : t('Count-in found: {n} hits. Bar 1 at {time}, where the band comes in.', { n: guess.hits.length, time: clockMs(guess.ms) })
+                : mine
+                  ? t('The music starts at {time}. Bar 1 there?', { time: clockMs(guess.ms) })
+                  : t('The band starts at {time}. Bar 1 there?', { time: clockMs(guess.ms) })}
               {guess.confidence !== 'high' && ` ${t('Check it by ear.')}`}
             </p>
             {guessUsed ? (

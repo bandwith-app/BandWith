@@ -3,9 +3,10 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 
 vi.mock('@/lib/supabase', () => ({ supabase: {}, isDemoMode: false }));
-vi.mock('@/lib/BandContext', () => {
+vi.mock('@/lib/BandContext', async () => {
+  const { createContext } = await import('react');
   const ctx = () => ({ selectedBand: { id: 'band-1', name: 'Velvet Static', members: [{ user_id: 'me', instrument: 'Guitar' }] }, isAdmin: true });
-  return { useBand: ctx, useOptionalBand: ctx };
+  return { default: createContext(undefined), useBand: ctx, useOptionalBand: ctx };
 });
 vi.mock('@/lib/AuthContext', () => ({ useAuth: () => ({ user: { id: 'me' } }), useOptionalAuth: () => ({ user: { id: 'me' } }) }));
 vi.mock('@/lib/services/personalLayer', async (orig) => ({ ...(await orig<object>()), usePersonalLayer: () => ({ notes: [], files: [] }) }));
