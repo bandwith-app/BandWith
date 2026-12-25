@@ -4,6 +4,7 @@ import { cn } from '@/app/components/ui/utils';
 import { ChordToken } from '@/app/components/ui/MusicSymbol';
 import { voiceClass } from '@/app/components/ui/VoiceParts';
 import { useFlag } from '@/lib/appFlags';
+import { boxInset } from '@/lib/boxInset';
 import { useT } from '@/lib/i18n';
 import type { SongChart } from '@/lib/ireal';
 import { chartSectionChords, copySectionChords, matchChartSection, normalizeLyrics, parseLine, proposeChordsFromChart, sectionLabel, textSections, type TextSection } from '@/lib/songFormat';
@@ -146,6 +147,8 @@ export function useWordsBox({
       return from;
     });
   }, [lines]);
+  /** Its letters start where the drawn ones do, whatever this phone's text box adds at its sides. */
+  const [inset] = React.useState(boxInset);
   /** As the box shows it: the same places, without the signs of the names. */
   const visible = React.useMemo(() => hide(m.plain), [m.plain]);
   const raw = React.useMemo(() => text.split('\n'), [text]);
@@ -593,6 +596,7 @@ export function useWordsBox({
         readOnly={placing}
         tabIndex={placing ? -1 : undefined}
         className={cn('bw-words-typed m-0 p-0 absolute inset-0 w-full h-full block resize-none overflow-hidden bg-transparent outline-none border-0 rounded-none', placing && 'pointer-events-none')}
+        style={inset ? { left: -inset, width: `calc(100% + ${inset * 2}px)` } : undefined}
         onFocus={() => setFocused(true)}
         onBlur={(e) => {
           setFocused(false);
@@ -711,6 +715,7 @@ export function useWordsBox({
                     aria-label={wants ? t('Copy chords to {name}', { name }) : t('Chords of {name}', { name })}
                     aria-expanded={headAt === b.line}
                     onPointerDown={(e) => e.preventDefault()}
+                    onMouseDown={(e) => e.preventDefault()}
                     onClick={() => (headAt === b.line ? stop() : pick(b, focused ? 'words' : 'chord'))}
                     className="absolute right-0 pointer-events-auto h-11 min-w-11 flex items-center justify-end"
                     style={{ top: b.y + 9 }}

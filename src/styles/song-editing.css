@@ -101,13 +101,6 @@
   content: attr(data-empty);
   opacity: 0.7;
 }
-/* iOS insets a text box by 3 px that no style removes. */
-@supports (-webkit-touch-callout: none) {
-  .bw-words-typed.bw-words-typed {
-    left: -3px;
-    width: calc(100% + 6px);
-  }
-}
 /* The voices as on the page, without moving a letter: the plain word keeps the
    place, the styled one lies over it. */
 .bw-words-drawn :is(.bw-voice-bv, .bw-voice-sp) {
