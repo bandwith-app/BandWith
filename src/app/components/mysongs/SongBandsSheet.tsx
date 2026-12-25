@@ -148,7 +148,7 @@ export const SongBandsSheet: React.FC<{
   const footer = !at ? null : state === 'news' ? (
     <div className="flex flex-col gap-2">
       <PillButton onClick={() => void take(taken)} loading={busy} disabled={unanswered.length > 0}>
-        {unanswered.length > 0 ? t('Choose the {part} first', { part: partLabel(unanswered[0].part, t).toLowerCase() }) : news.length === 1 ? t('Take their change') : t('Take their changes')}
+        {unanswered.length > 0 ? t('Choose first: {part}', { part: partLabel(unanswered[0].part, t) }) : news.length === 1 ? t('Take their change') : t('Take their changes')}
       </PillButton>
       <PillButton variant="ghost" size="md" onClick={() => void take([])} disabled={busy}>{t('Keep mine')}</PillButton>
     </div>

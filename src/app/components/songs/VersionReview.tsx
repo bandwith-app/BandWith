@@ -71,7 +71,7 @@ export const VersionReview: React.FC<{ s: SongSuggestion; song: SongFields; onBa
                   <span className="bw-label-md">{label}</span>
                   {!asked && <PartValue part={p} from={now} to={theirs} />}
                 </span>
-                {!asked && <Toggle checked={!!answer(p)} onCheckedChange={(v) => setTake((x) => ({ ...x, [p]: v }))} aria-label={t('Take {part}', { part: label })} />}
+                {!asked && <Toggle checked={!!answer(p)} onCheckedChange={(v) => setTake((x) => ({ ...x, [p]: v }))} aria-label={t('Take it: {part}', { part: label })} />}
               </div>
               {asked && (
                 <>
@@ -104,7 +104,7 @@ export const VersionReview: React.FC<{ s: SongSuggestion; song: SongFields; onBa
         {error && <FormError>{error}</FormError>}
         <PillButton onClick={() => void run('accept')} loading={busy === 'accept'} disabled={!!busy || open.length > 0 || taken.length === 0}>
           {open.length > 0
-            ? t('Choose the {part} first', { part: partLabel(open[0], t).toLowerCase() })
+            ? t('Choose first: {part}', { part: partLabel(open[0], t) })
             : taken.length === 1
               ? t('Accept 1 change')
               : t('Accept {count} changes', { count: taken.length })}
