@@ -38,7 +38,8 @@ import { useSystemBack } from '@/lib/backStack';
 import { timelineDates } from '@/lib/gigTiming';
 import { cn } from '@/app/components/ui/utils';
 import { SortableSongList } from '@/app/components/ui/SortableSongList';
-import { TransposeControl, TransposeProvider, useSongTranspose } from '@/app/components/ui/Transpose';
+import { TransposeControl, TransposeProvider, useKeyInSet } from '@/app/components/ui/Transpose';
+import { setShift } from '@/lib/songPage/setKeys';
 import { accidentals, chordLabel, keyLabel } from '@/lib/ireal';
 import { firstChordOf, resolveStartCue } from '@/lib/setlistAware';
 import { transposeChord } from '@/lib/transpose';
@@ -137,6 +138,8 @@ export interface StageSong extends Omit<LiveSongExtras, 'lineTiming'>, LiveSongF
   artist?: string;
   duration?: string;
   key?: string;
+  /** The song's own key, when this setlist plays it in another (livePack.songFromRow). */
+  ownKey?: string;
   /** songs.bpm: the visual metronome's tempo. */
   bpm?: number;
   /** songs.lyrics (Markdown / JSON, src/lib/lyrics.ts). */
@@ -449,8 +452,12 @@ export const StageMode: React.FC<StageModeProps> = ({
   const chordSource = bodyChordSource(lyricsContent, songView);
   const lyricsSize = useLyricsSize();
   // Transpose for this player only (kept per song on the device).
-  const [semitones, setSemitones] = useSongTranspose(lyricsSong?.songId);
-  const lyricsKey = lyricsSong?.key || keyLabel(lyricsSong?.chart?.key) || null;
+  // In another key for this setlist: that one first, then mine.
+  const { semitones, songKey: lyricsKey, mine: myShift, setMine: setMyShift, key: keyHere } = useKeyInSet(
+    lyricsSong?.songId,
+    lyricsSong?.key || keyLabel(lyricsSong?.chart?.key) || null,
+    lyricsSong?.ownKey,
+  );
   // My notes and files over the band's version (109), only I see them.
   const mine = useMemo(
     () =>
@@ -750,7 +757,7 @@ export const StageMode: React.FC<StageModeProps> = ({
   const headNow = live?.playhead?.state;
   const resumeBar = countStartBar(headNow, live?.countIn?.state);
   const countFirstRaw = live?.v2 && countSong && resumeBar !== 0 ? (resumeBar && countSong === lyricsSong ? firstChordOf(follow.ctx?.timeline, resumeBar) : undefined) : live?.v2 && countSong ? (resolveStartCue(countSong.startCue, countSong.setlistStartCue)?.first ?? (countSong === lyricsSong ? firstChordOf(follow.ctx?.timeline) : undefined)) : undefined;
-  const countFirst = countFirstRaw ? chordLabel(countSong === lyricsSong ? transposeChord(countFirstRaw, semitones) : countFirstRaw) : null;
+  const countFirst = countFirstRaw ? chordLabel(transposeChord(countFirstRaw, countSong === lyricsSong ? semitones : setShift(countSong!.key, countSong!.ownKey))) : null;
   // The count starts while the setlist is up here: the song opens, its first line lit, there is
   // about a bar to find it (owner 12-22). Once per count: back to the setlist by hand stays. Not for
   // whoever is on their own, nor the stage manager running the songs from the list.
@@ -1604,7 +1611,7 @@ export const StageMode: React.FC<StageModeProps> = ({
                   className="min-w-0 -ml-1 overflow-x-auto scrollbar-hide"
                 />
                 <FollowTempoSwitch follow={follow} accent={accentColor} canEditSong={live ? !!live.isLeader || !!live.canReorder : true} />
-                {lyricsHasChords && <TransposeControl tone="stage" semitones={semitones} onChange={setSemitones} songKey={lyricsKey} className="ml-auto" />}
+                {lyricsHasChords && <TransposeControl tone="stage" semitones={myShift} onChange={setMyShift} songKey={keyHere} className="ml-auto" />}
               </div>
               </>
               )}
@@ -1678,7 +1685,7 @@ export const StageMode: React.FC<StageModeProps> = ({
                   }}
                   bigChords={follow.chords && follow.canFollow && lyricsHasChordsAny}
                   size={{ value: lyricsSize.size, min: lyricsSize.min, max: lyricsSize.max, step: lyricsSize.step }}
-                  transpose={lyricsHasChordsAny ? { semitones, set: setSemitones, label: lyricsKey ? accidentals(lyricsKey) : null } : null}
+                  transpose={lyricsHasChordsAny ? { semitones: myShift, set: setMyShift, label: keyHere ? accidentals(keyHere) : null } : null}
                   follow={follow}
                   connection={{ internet: !!live?.connected, bluetooth: live?.bluetooth === 'leading' || live?.bluetooth === 'connected' }}
                   onClick={click ? () => {

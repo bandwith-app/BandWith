@@ -9,6 +9,8 @@ export interface WizardSetSong {
   title: string;
   artist: string;
   songId: string;
+  /** The key its setlist plays it in (330); none: the song's own. */
+  key?: string;
 }
 
 export interface WizardSet {
@@ -21,6 +23,7 @@ export interface SavedSetlistSong {
   song_id: string;
   set_number?: number | null;
   position?: number | null;
+  key?: string | null;
   song?: { title?: string | null; artist?: string | null } | null;
 }
 
@@ -45,6 +48,7 @@ export function setsFromSetlistSongs(rows: SavedSetlistSong[], setTitle: (n: num
           title: s.song?.title || 'Untitled',
           artist: s.song?.artist || '',
           songId: s.song_id,
+          ...(s.key ? { key: s.key } : {}),
         })),
     }));
 }

@@ -35,7 +35,8 @@ import { useBarsName } from './ListenSettings';
 import { SongOptions, type OptionsPage, type SongOptionsProps } from './SongOptions';
 import { PlayPointSheet } from './PlayPointSheet';
 import { CountCard, OutsideFrame, PlayError, SongTransport, usePlayButton, useSourceName } from './SongPlayParts';
-import { NextCard, SetRow, SoonCard, SwipeName, drawnKey, usePlaceInSet } from './SetlistParts';
+import { NextCard, SetRow, SoonCard, SwipeName, usePlaceInSet } from './SetlistParts';
+import { KeyTag, drawnKey } from './SetKey';
 import type { SetlistStart } from './useSetlistStart';
 import { useSwipe } from '@/lib/songPage/useSwipe';
 import type { SongInSetlist } from '@/lib/songPage/inSetlist';
@@ -63,9 +64,12 @@ export interface SongReadingProps {
   /** The digital score's bars aren't the ones the song follows in Live (said to admins). */
   stillInLive: boolean;
   read: ReadingView;
+  /** My key: counted from the key it is played in, the song's own or this setlist's. */
   semitones: number;
   onSemitones: (n: number) => void;
   songKey: string | null;
+  /** The key the song is written in, and how far everything drawn moves from it. */
+  written: { key: string | null; semitones: number };
   hasChords: boolean;
   statusLabel: string;
   /** Whose song it is (My songs): a card of its own, first under the title. */
@@ -165,7 +169,7 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
     }
   };
   const chartHere = read.tab === 'structure';
-  const fit = useFit(body, fitOn && chartHere, `${song.id}|${semitones}|${song.updated_at ?? ''}`, false, over);
+  const fit = useFit(body, fitOn && chartHere, `${song.id}|${p.written.semitones}|${song.updated_at ?? ''}`, false, over);
   const shownSize = chartHere && fit != null ? fit : size;
   // An uploaded page has its own size and key.
   const paper = read.tab === 'score' && !digital;
@@ -188,7 +192,7 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
   }, [chartHere, shownSize, song.id]);
 
   // The page stays where it is when a size, a view or a key moves it: that isn't the reader scrolling.
-  React.useLayoutEffect(() => menus.settle(), [read.view, shownSize, semitones]); // eslint-disable-line react-hooks/exhaustive-deps
+  React.useLayoutEffect(() => menus.settle(), [read.view, shownSize, p.written.semitones]); // eslint-disable-line react-hooks/exhaustive-deps
   // Each view starts from its top.
   const tabNow = read.tab;
   const tabWas = React.useRef(tabNow);
@@ -256,7 +260,7 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
     const key = (e: KeyboardEvent) => {
       if (!restingNow.current || e.altKey || e.ctrlKey || e.metaKey || (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft')) return;
       // A field, the views, a sheet: the arrows are theirs.
-      const at = e.target as HTMLElement | null;
+      const at = e.target instanceof Element ? e.target : null;
       if (at?.closest?.('input, textarea, select, [contenteditable], [role="tablist"]') || (at && at !== document.body && !root.current?.contains(at) && !at.contains?.(root.current))) return;
       turnRef.current(e.key === 'ArrowRight' ? 1 : -1);
     };
@@ -305,12 +309,28 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
       {semitones !== 0 && ` (${semitoneLabel(semitones)})`}
     </span>
   );
+  /** Played in another key in this setlist: that one, framed, and mine next to it. */
+  const moved = set?.key && p.written.key && set.key !== p.written.key ? set.key : null;
+  const keyFact = moved ? (
+    <span className="inline-flex items-center gap-1.5 align-middle">
+      <KeyTag own={p.written.key!} inSet={moved} className="text-foreground" />
+      {semitones !== 0 && (
+        <span className="font-semibold text-[color:var(--accent-personal-ink)]">
+          <span className="sr-only">{t('My key')}: </span>
+          <AccText text={keyNow!} />
+        </span>
+      )}
+    </span>
+  ) : (
+    keyText
+  );
   const placeInSet = usePlaceInSet();
   const facts = [
-    ...(keyText ? [<React.Fragment key="key">{keyText}</React.Fragment>] : []),
-    ...(song.bpm ? [<span key="bpm">{t('{bpm} BPM', { bpm: song.bpm })}</span>] : []),
+    ...(keyFact ? [<React.Fragment key="key">{keyFact}</React.Fragment>] : []),
     ...(!keyText && !song.bpm ? [<span key="artist">{song.artist || t('Unknown artist')}</span>] : []),
+    // From a setlist its place comes before the tempo: the line is cut at the end when the buttons are out.
     ...(set ? [<span key="place" data-set-place>{placeInSet(set.index + 1, set.total)}</span>, <span key="set">{set.name}</span>] : []),
+    ...(song.bpm ? [<span key="bpm">{t('{bpm} BPM', { bpm: song.bpm })}</span>] : []),
   ];
   const line = (more: React.ReactNode[]) => (
     <span className="block truncate">
@@ -451,7 +471,7 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
       </div>
     </div>
   );
-  const countCard = (cls?: string) => (soon && set ? <SoonCard set={set} start={soon} className={cls} /> : <CountCard play={play} className={cls} />);
+  const countCard = (cls?: string) => (soon && set ? <SoonCard set={set} start={{ ...soon, stop: () => { soon.stop(); menus.bring(); } }} className={cls} /> : <CountCard play={play} className={cls} stays={p.written.semitones && p.written.key && play.source !== 'none' && play.source !== 'track' ? drawnKey(p.written.key) : null} />);
   const points: SheetAction | null = p.canPlay && play.timeline
     ? { key: 'points', label: t('Play from a point'), hint: t('A part, a line, or a bar'), icon: <Play />, more: true, onSelect: () => setSheet('points') }
     : null;
@@ -478,7 +498,7 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
     [read.tab, read.view, digital, content, size, shownSize, chartHere, song.id, song.title],
   );
   const followed = (
-    <TransposeProvider semitones={semitones} songKey={songKey}>
+    <TransposeProvider semitones={p.written.semitones} songKey={p.written.key}>
       <FollowArea page follow={play.follow} accent={FOLLOW_ACCENT}>
         <HoldToPlay>{music}</HoldToPlay>
       </FollowArea>
@@ -539,7 +559,10 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
                 {isAdmin && p.stillInLive && <p className="bw-body-sm text-muted-foreground pt-4">{t('In Live this score stays still: its bars aren’t the ones the song follows.')}</p>}
               </>
             ) : read.tab === 'score' && content.score ? (
-              <ScoreView score={content.score} songId={song.id} title={song.title} />
+              <>
+                {moved && <p className="bw-body-sm text-muted-foreground py-2">{t('Printed in {own}, the setlist plays it in {key}.', { own: drawnKey(p.written.key!), key: drawnKey(moved) })}</p>}
+                <ScoreView score={content.score} songId={song.id} title={song.title} />
+              </>
             ) : read.view ? (
               followed
             ) : (
@@ -625,7 +648,7 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
         read={read}
         size={paper ? null : { value: sizeValue, step: resize, min, max: max || full }}
         fit={chartHere ? { on: fitOn, tooLong: fit == null, set: keepFit } : null}
-        songKey={canKey ? { key: songKey, semitones, set: p.onSemitones } : null}
+        songKey={canKey ? { key: songKey, semitones, set: p.onSemitones, own: moved ? p.written.key : null } : null}
         play={p.canPlay ? play : null}
         isAdmin={isAdmin}
         hasBpm={!!song.bpm}

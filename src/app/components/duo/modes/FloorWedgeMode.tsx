@@ -11,7 +11,7 @@ import { useLyricsSize } from '@/app/components/ui/LyricsViewer';
 import { MyNotesBar, PersonalLayerScope } from '@/app/components/songs/PersonalLayer';
 import { SongBody, SongViewTabs, useSongViewPreference } from '@/app/components/ui/SongViews';
 import { VoiceAssignmentScope } from '@/app/components/songs/WhoSingsWhat';
-import { TransposeControl, TransposeProvider, useSongTranspose } from '@/app/components/ui/Transpose';
+import { TransposeControl, TransposeProvider, useKeyInSet } from '@/app/components/ui/Transpose';
 import { normalizeLyrics, resolveView } from '@/lib/songFormat';
 import { keyLabel, type SongChart } from '@/lib/ireal';
 import type { WithScore } from '@/lib/score/stage';
@@ -50,6 +50,8 @@ export interface WedgeSong extends WithScore {
   title: string;
   artist?: string;
   key?: string | null;
+  /** The song's own key, when this setlist plays it in another (livePack.songFromRow). */
+  ownKey?: string;
   bpm?: number | null;
   /** "3:45" or seconds. */
   duration?: string | number | null;
@@ -270,8 +272,11 @@ export const FloorWedgeMode: React.FC<FloorWedgeModeProps> = ({
   const [songView, setSongView] = useSongViewPreference(song?.digital);
   const content = useMemo(() => ({ lyrics: normalizeLyrics(song?.lyrics), chart: song?.chart ?? undefined, digital: song?.digital }), [song?.lyrics, song?.chart, song?.digital]);
   const shownView = resolveView(songView, content);
-  const [semitones, setSemitones] = useSongTranspose(song?.songId);
-  const songKey = song?.key || keyLabel(song?.chart?.key) || null;
+  const { semitones, songKey, mine: myShift, setMine: setMyShift, key: keyHere } = useKeyInSet(
+    song?.songId,
+    song?.key || keyLabel(song?.chart?.key) || null,
+    song?.ownKey,
+  );
   const hasChords = showLyrics && shownView !== 'lyrics' && (!!song?.chart || /\[[A-G][^\]\s]{0,15}\]/.test(song?.lyrics || ''));
   const mine = useMemo(
     () => (song?.songId && bandId ? { id: song.songId, band_id: bandId, title: song.title, lyrics: content.lyrics } : null),
@@ -652,7 +657,7 @@ export const FloorWedgeMode: React.FC<FloorWedgeModeProps> = ({
               was taller than the fold's lower half, and the rail covered the pads' edge. */}
           {(hasChords || (tempo.leader && tempo.shown)) && (
             <div data-deck-row="song-tools" className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 min-w-0">
-              {hasChords ? <TransposeControl tone="stage" semitones={semitones} onChange={setSemitones} songKey={songKey} /> : <span />}
+              {hasChords ? <TransposeControl tone="stage" semitones={myShift} onChange={setMyShift} songKey={keyHere} /> : <span />}
               {/* Too narrow for both (a 320 px Laptop pose): the buttons take the next line, at the end. */}
               <FollowLeaderButtons follow={tempo} accent="var(--accent)" big className="ml-auto" />
             </div>

@@ -2,7 +2,10 @@
 export interface SongName {
   id: string;
   title: string;
+  /** The song's own key. */
   key?: string | null;
+  /** The key this setlist plays it in, when it isn't the song's (330). */
+  inSet?: string | null;
   bpm?: number | null;
 }
 
@@ -11,6 +14,9 @@ export interface SongInSetlist {
   /** From 0. */
   index: number;
   total: number;
+  /** The key this setlist plays the song in, when it isn't the song's own (330); admins can change it. */
+  key: string | null;
+  changeKey?: () => void;
   prev: SongName | null;
   next: SongName | null;
   /** To the song before or after; `start`: it was playing, so that one starts too. */

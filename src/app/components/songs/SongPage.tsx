@@ -46,7 +46,7 @@ import { startPractice } from '@/lib/practiceSession';
 import { getSongUsage, type Song } from '@/lib/services/songs';
 import { useLyricsSize } from '@/app/components/ui/LyricsViewer';
 import { SongBody, useSongViewPreference } from '@/app/components/ui/SongViews';
-import { TransposeControl, TransposeProvider, useSongTranspose } from '@/app/components/ui/Transpose';
+import { TransposeControl, TransposeProvider, useKeyInSet } from '@/app/components/ui/Transpose';
 import { keyLabel } from '@/lib/ireal';
 import { VoiceAssignmentScope } from '@/app/components/songs/WhoSingsWhat';
 import { MyNotesBar, openNoteFor, PersonalLayerScope, type HeldPlace } from '@/app/components/songs/PersonalLayer';
@@ -76,6 +76,8 @@ import { useSetlistStart } from '@/app/components/songs/reading/useSetlistStart'
 import type { SongInSetlist } from '@/lib/songPage/inSetlist';
 import { raiseAboveOpenPanes } from '@/lib/raiseLayer';
 import { useReadingView } from '@/app/components/songs/reading/useReadingView';
+import { drawnKey, useSetKeySpoken } from '@/app/components/songs/reading/SetKey';
+import { setShift } from '@/lib/songPage/setKeys';
 
 /** Ask an open song page to show a step (the chord editor's "Add the lyrics", openSongAt). */
 export { OPEN_SONG_SECTION };
@@ -351,8 +353,11 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
   const ownView: SongView | null = textViews.includes(preferred) ? preferred : textViews.includes('chords') && preferred === 'structure' ? 'chords' : textViews[0] ?? null;
   const textView = spotView && textViews.includes(spotView) ? spotView : ownView;
   const shownView: PageView | null = reading ? read.view : (scoreView && score) || (digital && preferred === 'score' && !spotView) ? 'score' : textView ?? (score || digital ? 'score' : null);
-  const [semitones, setSemitones] = useSongTranspose(song.id);
-  const songKey = current.key || keyLabel(chart?.key) || null;
+  const ownKey = current.key || keyLabel(chart?.key) || null;
+  // In a setlist that plays it in another key (330): that one first, then mine.
+  const setKeyMoved = ownKey && setShift(setlist?.key, ownKey) ? setlist!.key : null;
+  const { mine: semitones, setMine: setSemitones, semitones: written } = useKeyInSet(song.id, setKeyMoved ?? ownKey, ownKey);
+  const songKey = setKeyMoved ?? ownKey;
   // Live-ready songs (§4): with the new Live (bar 1, the lit chord and the tempo map are its own).
   const liveV2 = useLiveV2(song.band_id);
 
@@ -481,6 +486,7 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
     [song.id, song.band_id, current.title, lyrics],
   );
   const statusLabel = current.status === 'ready' ? t('Ready') : current.status === 'learning' ? t('Learning') : t('Suggested');
+  const spokenKey = useSetKeySpoken();
   const chips = [songKey, current.bpm ? `${current.bpm} BPM` : null, current.time_signature || chart?.time || null, formatLength(current.duration_seconds)].filter(Boolean) as string[];
   const overline = [current.artist || t('Unknown artist'), setlists && setlists.length > 0 ? (setlists.length === 1 ? t('In 1 setlist') : t('In {count} setlists', { count: setlists.length })) : null]
     .filter(Boolean)
@@ -749,6 +755,7 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
           semitones={semitones}
           onSemitones={setSemitones}
           songKey={songKey}
+          written={{ key: ownKey, semitones: written }}
           hasChords={hasChords}
           statusLabel={statusLabel}
           state={mySongs?.state ?? null}
@@ -760,12 +767,13 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
           onSaved={(patch) => saved({ ...current, ...patch })}
           options={{
             overline,
-            facts: chips,
+            facts: chips.map((c) => (c === songKey ? drawnKey(c) : c)),
             status: { now: current.status as SongStatus, ...(isAdmin ? { set: (s: 'learning' | 'ready') => onSetStatus(current, s) } : {}) },
             main: [
               ...(isAdmin
               ? [{ key: 'edit', label: t('Edit song'), hint: mySongs?.own ? t('Only you see this song') : t('For the whole band'), icon: <Pencil />, more: true, onSelect: () => edit(null) }]
               : actions.filter((a) => a.key === 'suggest' && !mySongs?.own).map((a) => ({ ...a, hint: t('To the admins, for the whole band'), more: true }))),
+              ...(setlist?.changeKey && ownKey ? [{ key: 'set-key', label: t('Key in this setlist'), hint: spokenKey(ownKey, setKeyMoved), icon: <Music2 />, more: true, onSelect: setlist.changeKey }] : []),
               ...(mySongs?.action ? [mySongs.action] : []),
             ],
             notes: {

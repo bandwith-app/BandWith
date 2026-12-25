@@ -114,6 +114,7 @@ import { SongPage, type SongPageProps } from '../SongPage';
 import { PersonalLayerSheets } from '../PersonalLayer';
 import type { Song } from '@/lib/services/songs';
 import type { SongInSetlist } from '@/lib/songPage/inSetlist';
+import { setKeyAt } from '@/lib/songPage/setKeys';
 
 const bar = (c: string) => ({ chords: [c] });
 const song = {
@@ -587,6 +588,7 @@ describe('opened from a setlist', () => {
     name: 'Rooftop set',
     index: 2,
     total: 11,
+    key: null,
     prev: { id: 'p', title: 'Ferry Lights', key: 'Bb', bpm: 96 },
     next: { id: 'n', title: 'Paper Boats', key: 'D', bpm: 104 },
     go: vi.fn(),
@@ -620,6 +622,33 @@ describe('opened from a setlist', () => {
     expect(setlist.go).toHaveBeenLastCalledWith(-1, false);
     tap(page().querySelector('[data-next-card] button:last-of-type')!);
     expect(setlist.go).toHaveBeenLastCalledWith(1, false);
+  });
+
+  it('played in another key here: the title says it, the chords move, mine on top; the song alone stays as it is', () => {
+    const own = song.key!;
+    const changeKey = vi.fn();
+    show({ setlist: set({ key: setKeyAt(own, 2), changeKey, next: { id: 'n', title: 'Paper Boats', key: 'D', inSet: 'B', bpm: 104 } }) });
+    const head = page().querySelector('[data-song-head]')!;
+    expect(head.querySelector('[data-moved="2"]')!.textContent).toContain('2 semitones up from');
+    expect(page().querySelector('[data-next-card] [data-moved="-3"]')!.textContent).toContain('B, 3 semitones down from D');
+    const chords = () => [...music().querySelectorAll('[data-chord], .bw-chord')].map((x) => x.textContent).join(' ') || music().textContent!;
+    const moved = chords();
+    if (away()) tap(within(music()).getByRole('tabpanel'));
+    tap(within(page()).getByRole('button', { name: 'Options' }));
+    tap(screen.getByRole('button', { name: /^Key in this setlist/ }));
+    expect(changeKey).toHaveBeenCalledTimes(1);
+    cleanup();
+    show();
+    expect(page().querySelector('[data-moved]')).toBeNull();
+    expect(chords()).not.toBe(moved);
+  });
+
+  it('a member reads the key of the setlist, with no way to change it', () => {
+    show({ isAdmin: false, setlist: set({ key: setKeyAt(song.key!, 2) }) });
+    expect(page().querySelector('[data-song-head] [data-moved="2"]')).toBeTruthy();
+    if (away()) tap(within(music()).getByRole('tabpanel'));
+    tap(within(page()).getByRole('button', { name: 'Options' }));
+    expect(screen.queryByRole('button', { name: /^Key in this setlist/ })).toBeNull();
   });
 
   it('its first and last songs say so, with nowhere to go', () => {

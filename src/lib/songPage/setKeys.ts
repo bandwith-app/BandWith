@@ -1,19 +1,23 @@
+import { asSongChart, keyLabel } from '@/lib/ireal';
 import { foldSemitones, parseKey, transposeKey } from '@/lib/transpose';
 
 /**
- * A key for one setlist only: the song keeps its own. Kept as the key itself, not as a number of semitones,
- * so the setlist stays in D whatever happens to the song's key later.
+ * A key for one setlist only (setlist_songs.key, 330): the song keeps its own. Kept as the key itself, not as
+ * a number of semitones, so the setlist stays in D whatever happens to the song's key later.
  */
-export type SetKeys = Record<string, string>;
-interface Keyed { id: string; key?: string | null }
 
-/** How far the setlist's key is from the song's, by the shortest way: +2, −3. 0: the song's own. */
-export function shiftIn(keys: SetKeys, s: Keyed): number {
-  const to = parseKey(keys[s.id]), own = parseKey(s.key);
-  return to && own ? foldSemitones(to.pc - own.pc) : 0;
+/** How far the setlist's key is from the song's, by the shortest way: +2, −3. 0: the song's own, or one of the two has no key. */
+export function setShift(inSet: string | null | undefined, own: string | null | undefined): number {
+  const to = parseKey(inSet);
+  const from = parseKey(own);
+  return to && from ? foldSemitones(to.pc - from.pc) : 0;
 }
-/** One song moved in this setlist. Back on its own key, nothing is kept. */
-export function withShift(keys: SetKeys, s: Keyed, n: number): SetKeys {
-  const { [s.id]: _was, ...rest } = keys, by = foldSemitones(n);
-  return by && s.key && parseKey(s.key) ? { ...rest, [s.id]: transposeKey(s.key, by) } : rest;
+
+/** The key to keep for a song moved by `n` in this setlist; null (nothing kept) back on its own, or with no key to move. */
+export function setKeyAt(own: string | null | undefined, n: number): string | null {
+  const by = foldSemitones(n);
+  return by && own && parseKey(own) ? transposeKey(own, by) : null;
 }
+
+/** The song's own key: written, or the one its chart is in. */
+export const ownKeyOf = (song: { key?: string | null; chord_chart?: unknown }): string | null => song.key?.trim() || keyLabel(asSongChart(song.chord_chart)?.key) || null;

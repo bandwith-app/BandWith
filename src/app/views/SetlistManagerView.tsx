@@ -27,7 +27,7 @@ import {
   Pencil,
   Volume2,
 } from '@/app/components/icons';
-import { closePracticePage, openPracticeReader, PRACTICE_PAGE, practiceStep, resumePractice, setlistGoesOn, setSetlistGoesOn, startPractice, takePracticePage, updatePractice, usePracticeSession } from '@/lib/practiceSession';
+import { closePracticePage, keyInPractice, openPracticeReader, PRACTICE_PAGE, practiceStep, resumePractice, setlistGoesOn, setSetlistGoesOn, startPractice, takePracticePage, updatePractice, usePracticeSession } from '@/lib/practiceSession';
 import { MiniPlayerEndSpacer } from '@/app/components/ui/MiniPlayerEndSpacer';
 import { haptic } from '@/lib/haptics';
 import {
@@ -78,6 +78,9 @@ import { playerState, playTrack, togglePlay, usePlayerStatus } from '@/lib/audio
 import { SONG_GONE, SONG_NOT_ON_PHONE, SONG_NOT_READ } from '@/lib/practiceOpen';
 import { useSongPageV2 } from '@/lib/songPageV2';
 import type { SongInSetlist } from '@/lib/songPage/inSetlist';
+import { ownKeyOf, setShift } from '@/lib/songPage/setKeys';
+import { useSetKeySaver } from '@/app/components/songs/reading/useSetKeySaver';
+import { KeyTag, SetKeySheet, useSetKeySpoken } from '@/app/components/songs/reading/SetKey';
 import { closeLyricsByHand, playsFrom, stopMusicForGood, useMusicBack, useMusicList, useMusicPage } from '@/lib/musicPlace';
 import { useRailLayout } from '@/lib/deviceRegions';
 import { useToPractisePage } from '@/lib/toPractisePage';
@@ -140,6 +143,8 @@ interface EditorItem {
   songId: string;
   /** The stored row this performance is (188 keeps it: notes, singers); none for a song just added. */
   rowId?: string;
+  /** The key it is played in here only (330); none: the song's own. */
+  key?: string | null;
 }
 
 let editorKeySeq = 0;
@@ -1117,7 +1122,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
       : null);
     setAllAbout(false);
     setEditingSetlistName(data.name);
-    setEditorBlocks(blocksOf(ordered.map((s) => ({ uid: s.id || newEditorKey(), songId: s.song_id, ...(s.id ? { rowId: s.id } : {}) })), ordered.map((s) => s.set_number ?? 1)));
+    setEditorBlocks(blocksOf(ordered.map((s) => ({ uid: s.id || newEditorKey(), songId: s.song_id, ...(s.id ? { rowId: s.id } : {}), key: s.key ?? null })), ordered.map((s) => s.set_number ?? 1)));
     setEditorBaseline(editorSnapshot(data.name, ordered.map((s) => s.song_id), ordered.map((s) => s.set_number ?? 1), ordered.map((s) => s.id || undefined)));
     setEditorLoadFailed(false);
   }
@@ -1139,10 +1144,11 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
         name,
         bandName,
         madeWith: madeWithMark(plan),
-        songs: editorRows.map(({ fullIndex, song }) => ({
+        songs: editorRows.map(({ item, fullIndex, song }) => ({
           title: song.title,
           artist: song.artist,
-          key: song.key,
+          // The key this setlist plays it in.
+          key: setShift(item.key, ownKeyOf(song)) ? item.key : song.key,
           bpm: song.bpm,
           durationSeconds: song.duration_seconds,
           setNumber: editorSets[fullIndex] ?? 1,
@@ -1561,7 +1567,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
         .filter((r): r is { item: EditorItem; fullIndex: number; song: Song } => !!r.song),
     [editorItems, songsById],
   );
-  const editorSongs = useMemo(() => editorRows.map((r) => r.song), [editorRows]);
+  const editorSongs = useMemo(() => editorRows.map((r) => ({ ...r.song, rowId: r.item.rowId, setKey: r.item.key })), [editorRows]);
   /** For "Audio on this device": every song with a recording. */
   const editorAudio = useMemo(() => editorSongs.map((s) => ({ title: s.title, audio: s.audio_url || undefined })), [editorSongs]);
 
@@ -1629,7 +1635,10 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     const rows = (data?.songs ?? [])
       .slice()
       .sort((a, b) => (a.set_number ?? 1) - (b.set_number ?? 1) || a.position - b.position || String(a.id).localeCompare(String(b.id)))
-      .flatMap((r) => songsById.get(r.song_id) ?? (r as { song?: Song }).song ?? []);
+      .flatMap((r) => {
+        const s = songsById.get(r.song_id) ?? (r as { song?: Song }).song;
+        return s ? [{ ...s, rowId: r.id, setKey: r.key ?? null }] : [];
+      });
     const index = rows.findIndex((s) => s.id === from.id);
     // Another one asked for, or its Back pressed, meanwhile.
     if (cameForRef.current?.id !== from.id || cameForRef.current.setlistId !== from.setlistId) return;
@@ -1724,6 +1733,48 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
           .filter(Boolean)
           .join(' · ')
       : undefined;
+
+  const setSong = setPage ? (songsById.get(setPage.songs[setPage.index]?.id) ?? (setPage.songs[setPage.index] as Song | undefined) ?? null) : null;
+  // A key for this setlist only (330): on screen at once, here and on its page.
+  const spokenKey = useSetKeySpoken();
+  const [keyRow, setKeyRow] = useState<{ rowId: string; songId: string; setlistId: string | null; name: string } | null>(null);
+  const showSetKey = (rowId: string, key: string | null) => {
+    setEditorBlocks((prev) => prev.map((b) => (b.songs.some((x) => x.rowId === rowId) ? { ...b, songs: b.songs.map((x) => (x.rowId === rowId ? { ...x, key } : x)) } : b)));
+    keyInPractice(rowId, key);
+  };
+  const saveSetKey = useSetKeySaver(showSetKey, (rowId, key) => {
+    // The copy kept for offline says it too.
+    const keep = (rows: SetlistSong[] | undefined) => rows?.map((r) => (r.id === rowId ? { ...r, key } : r));
+    setSetlists((prev) => prev.map((sl) => ((sl as KeptSetlist).rows?.some((r) => r.id === rowId) ? ({ ...sl, rows: keep((sl as KeptSetlist).rows) } as Setlist) : sl)));
+  });
+  const keyInRow = (rowId: string) => editorItems.find((x) => x.rowId === rowId)?.key ?? practice?.songs.find((x) => x.rowId === rowId)?.setKey ?? null;
+  const inSetlist = useMemo<SongInSetlist | null>(() => {
+    if (!setPage) return null;
+    const { songs: list, index, setlistId } = setPage;
+    const name = setPage.name || t('Setlist');
+    const of = (i: number) => {
+      const s = list[i] && (songsById.get(list[i].id) ?? list[i]);
+      return s ? { id: s.id, title: s.title, key: ownKeyOf(s), inSet: list[i].setKey, bpm: s.bpm } : null;
+    };
+    const { rowId, id } = list[index] ?? {};
+    return {
+      name,
+      index,
+      total: list.length,
+      key: list[index]?.setKey ?? null,
+      changeKey: isAdmin && rowId ? () => setKeyRow({ rowId, songId: id, setlistId: setlistId ?? null, name }) : undefined,
+      prev: of(index - 1),
+      next: of(index + 1),
+      go: (dir, start) => void practiceStep(dir, { auto: start }),
+      ended: () => void practiceStep(1, { auto: true, ended: true }),
+      start: setPage.start ?? null,
+      goesOn,
+      setGoesOn: (on) => {
+        setSetlistGoesOn(on);
+        setGoesOn(on);
+      },
+    };
+  }, [setPage, songsById, goesOn, isAdmin, t]);
 
   if (!bandFeatures || bandsNotLoaded) {
     return (
@@ -2025,30 +2076,6 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
   );
 
   const openSong = openSongId ? songs.find((x) => x.id === openSongId) ?? null : null;
-  const setSong = setPage ? (songsById.get(setPage.songs[setPage.index]?.id) ?? (setPage.songs[setPage.index] as Song | undefined) ?? null) : null;
-  const inSetlist = useMemo<SongInSetlist | null>(() => {
-    if (!setPage) return null;
-    const { songs: list, index } = setPage;
-    const of = (i: number) => {
-      const s = list[i] && (songsById.get(list[i].id) ?? list[i]);
-      return s ? { id: s.id, title: s.title, key: s.key, bpm: s.bpm } : null;
-    };
-    return {
-      name: setPage.name || t('Setlist'),
-      index,
-      total: list.length,
-      prev: of(index - 1),
-      next: of(index + 1),
-      go: (dir, start) => void practiceStep(dir, { auto: start }),
-      ended: () => void practiceStep(1, { auto: true, ended: true }),
-      start: setPage.start ?? null,
-      goesOn,
-      setGoesOn: (on) => {
-        setSetlistGoesOn(on);
-        setGoesOn(on);
-      },
-    };
-  }, [setPage, songsById, goesOn, t]);
   /** Asked for from elsewhere and not here yet: its page says so, never the list under it. */
   const listRead = !loading && songsFor === selectedBand?.id;
   const waitingFor = cameFor && (cameFor.setlistId || openSongId) && !setPage && !openSong
@@ -2074,6 +2101,13 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
   };
   const repOverlays = (
     <>
+      <SetKeySheet
+        song={keyRow ? songsById.get(keyRow.songId) ?? null : null}
+        inSet={keyRow ? keyInRow(keyRow.rowId) : null}
+        set={keyRow?.name ?? ''}
+        onChange={(key) => keyRow && saveSetKey(keyRow.rowId, keyInRow(keyRow.rowId), key)}
+        onClose={() => setKeyRow(null)}
+      />
       {/* Part U · U2.4: tapping a song opens its page (a pane beside the list on tablets and the open Duo). */}
       <SongPage
         song={setPage ? setSong : viewMode === 'songs' ? openSong : null}
@@ -2487,6 +2521,9 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                           )}
                         </Card>
                       )}
+                      {songPages && canEditThis && !editMode && editorRows.length > 0 && (
+                        <p className="bw-body-sm text-muted-foreground">{t('Tap a key to change it only here.')}</p>
+                      )}
                       {/* The sets as blocks, the same as in a gig (SetBlocks). */}
                       <SetBlocks
                         sets={editorBlocks.map((b) => ({ ...b, songs: b.songs.map((it) => ({ ...it, title: songsById.get(it.songId)?.title })) }))}
@@ -2504,6 +2541,27 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                         onOpenSong={songPages ? (item) => {
                           const at = editorRows.findIndex((r) => r.item.uid === item.uid);
                           if (at >= 0) openSetAt(at);
+                        } : undefined}
+                        // The key at the end of its row: for the band's admins, the way to change it only here.
+                        songEnd={songPages ? (item) => {
+                          const song = songsById.get(item.songId);
+                          const own = song && ownKeyOf(song);
+                          if (!song || (!own && !canEditThis)) return null;
+                          const tag = own ? <KeyTag own={own} inSet={item.key} /> : <span aria-hidden>–</span>;
+                          return canEditThis && item.rowId ? (
+                            <button
+                              type="button"
+                              data-set-key={item.rowId}
+                              aria-haspopup="dialog"
+                              aria-label={t('Key in this setlist: {key}, {title}', { key: own ? spokenKey(own, item.key) : t('No key yet'), title: song.title })}
+                              onClick={() => setKeyRow({ rowId: item.rowId!, songId: item.songId, setlistId: editingSetlistId, name: editingSetlistName.trim() || t('Setlist') })}
+                              className="min-w-11 min-h-11 px-1 shrink-0 flex items-center justify-end bw-label-sm"
+                            >
+                              {tag}
+                            </button>
+                          ) : (
+                            <span className="min-w-11 px-1 shrink-0 flex items-center justify-end bw-label-sm">{tag}</span>
+                          );
                         } : undefined}
                         renderRow={(item, { number }) => {
                           const song = songsById.get(item.songId);

@@ -53,6 +53,9 @@ export interface PracticeSongRow {
   duration_seconds?: number | null;
   count_in_bars?: number | null;
   pickup_beats?: number | null;
+  /** In a setlist: its row there, and the key it is played in only there (330). */
+  rowId?: string;
+  setKey?: string | null;
   first_downbeat_ms?: unknown;
   arrangement?: unknown;
   track_arrangement?: unknown;
@@ -373,7 +376,7 @@ export function practiceStep(delta: 1 | -1, opts: { auto?: boolean; /** The song
 export function updatePractice(setlistId: string, songs: PracticeSongRow[], name: string): void {
   const s = session;
   if (!s?.name || s.setlistId !== setlistId) return;
-  const key = (list: PracticeSongRow[], n: string) => JSON.stringify([n, list.map((x) => [x.id, x.title, x.audio_url ?? null])]);
+  const key = (list: PracticeSongRow[], n: string) => JSON.stringify([n, list.map((x) => [x.id, x.title, x.audio_url ?? null, x.rowId ?? null, x.setKey ?? null])]);
   if (key(songs, name) === key(s.songs, s.name)) return;
   const now = s.songs[s.index]?.id;
   const at = songs.map((x, i) => (x.id === now ? i : -1)).filter((i) => i >= 0);
@@ -382,6 +385,13 @@ export function updatePractice(setlistId: string, songs: PracticeSongRow[], name
   const index = at.reduce((a, b) => (Math.abs(b - s.index) < Math.abs(a - s.index) ? b : a));
   failedFrom = null;
   session = { ...s, songs, name, index };
+  emit();
+}
+
+/** A song's key changed in the setlist being practiced: its page shows it at once. */
+export function keyInPractice(rowId: string, key: string | null): void {
+  if (!session?.songs.some((x) => x.rowId === rowId && (x.setKey ?? null) !== key)) return;
+  session = { ...session, songs: session.songs.map((x) => (x.rowId === rowId ? { ...x, setKey: key } : x)) };
   emit();
 }
 

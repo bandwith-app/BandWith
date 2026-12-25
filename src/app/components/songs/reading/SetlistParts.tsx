@@ -2,13 +2,11 @@ import React from 'react';
 import { ArrowLeft, ArrowRight, Play, SkipBack, SkipForward, Square } from '@/app/components/icons';
 import { IconButton } from '@/app/components/bw/Screen';
 import { cn } from '@/app/components/ui/utils';
-import { AccText } from '@/app/components/ui/Accidentals';
+import { KeyTag } from './SetKey';
 import { useT } from '@/lib/i18n';
 import type { SongInSetlist, SongName } from '@/lib/songPage/inSetlist';
 import type { SetlistStart } from './useSetlistStart';
 
-/** "Ebm" → "E♭m": drawn with the app's own flat and sharp. */
-export const drawnKey = (key: string) => key.replace(/^([A-G])b/, '$1♭').replace(/^([A-G])#/, '$1♯');
 
 /** "3 of 11": the song's place in its setlist. */
 export const usePlaceInSet = () => {
@@ -22,7 +20,7 @@ const Facts: React.FC<{ song: SongName; className?: string }> = ({ song, classNa
   if (!song.key && !song.bpm) return null;
   return (
     <span className={cn('bw-label-sm normal-case whitespace-nowrap', className)}>
-      {song.key && <AccText text={drawnKey(song.key)} />}
+      {song.key && <KeyTag own={song.key} inSet={song.inSet} />}
       {song.key && song.bpm ? ' · ' : null}
       {song.bpm ? t('{bpm} BPM', { bpm: song.bpm }) : null}
     </span>
@@ -39,6 +37,7 @@ export const SetRow: React.FC<{ set: SongInSetlist; onTurn: (dir: 1 | -1) => voi
       <button type="button" tabIndex={-1} aria-hidden disabled={!next} onClick={() => onTurn(1)} className="flex-1 min-w-0 min-h-11 flex items-center justify-center gap-2">
         <span className="bw-label-xs normal-case text-muted-foreground shrink-0">{next ? t('Next', { context: 'song' }) : t('Last song')}</span>
         {next && <span className="bw-label-md normal-case truncate">{next.title}</span>}
+        {next?.key && next.inSet && <KeyTag own={next.key} inSet={next.inSet} className="bw-label-sm" />}
       </button>
       <IconButton data-turn="1" label={next ? t('Go on to {title}', { title: next.title }) : t('Last song')} size="sm" variant="ghost" disabled={!next} icon={<SkipForward />} onClick={() => onTurn(1)} />
     </div>
