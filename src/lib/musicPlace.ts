@@ -412,6 +412,17 @@ export function useMusicHost(h: Host): void {
   useEffect(() => look(), [h.key]);
 }
 
+/** The player was started from the Repertoire's list or a song's page there: its song is one of the band's. */
+export const usePlayerFromSongs = (): boolean =>
+  useSyncExternalStore(
+    (l) => {
+      listeners.add(l);
+      return () => listeners.delete(l);
+    },
+    () => !!owner && (owner.place === 'songs' || owner.place.startsWith('song:')),
+    () => false,
+  );
+
 /**
  * Two columns: the one the player belongs over. 'lead': the page that plays gave its place to another one,
  * its list is still there. 'trail': To practice, a list of its own beside Home. Null: over both.
