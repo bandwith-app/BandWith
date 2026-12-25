@@ -27,11 +27,19 @@ export const chartSummary = (chart: SongChart) =>
  * screens (closed Duo) never cut them. About 0.62em per character; the bar's
  * padding and its signs (repeat, time signature) take the rest.
  */
+const barRoom = (label: string, bar: ChartBar) => ({
+  reserved: 1 + 0.65 * (Number(!!bar.repeatStart) + Number(!!(bar.repeatEnd || bar.final || bar.doubleEnd))) + (bar.time ? 0.6 : 0),
+  width: 25 * (bar.span || 1),
+  ems: (Math.max(label.length, 2) * 0.62).toFixed(2),
+});
 export const chordFontSize = (label: string, bar: ChartBar) => {
-  const reserved =
-    1 + 0.65 * (Number(!!bar.repeatStart) + Number(!!(bar.repeatEnd || bar.final || bar.doubleEnd))) + (bar.time ? 0.6 : 0);
-  const width = 25 * (bar.span || 1);
-  return `clamp(0.5em, calc((${width}cqw - ${reserved}em) / ${(Math.max(label.length, 2) * 0.62).toFixed(2)}), 1em)`;
+  const { reserved, width, ems } = barRoom(label, bar);
+  return `clamp(0.5em, calc((${width}cqw - ${reserved}em) / ${ems}), 1em)`;
+};
+/** The largest size (in cqw) at which this chord and its bar's signs still fit the bar: the page's one size for every chord. */
+export const chordFits = (label: string, bar: ChartBar) => {
+  const { reserved, width, ems } = barRoom(label, bar);
+  return width / (reserved + Number(ems));
 };
 
 /** The bar line that closes a bar: repeat, final, double, or none (the next bar's line). */

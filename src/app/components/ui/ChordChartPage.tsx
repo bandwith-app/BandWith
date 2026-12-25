@@ -2,7 +2,7 @@ import React from 'react';
 import { chordLabel, type ChartBar, type SongChart } from '@/lib/ireal';
 import { chordTokenSymbol, textSymbols, type MusicSymbolId } from '@/lib/musicSymbols';
 import { unrollChart } from '@/lib/unrollChart';
-import { cuesOf, nth } from '@/lib/songPage/play';
+import { cuesOf } from '@/lib/songPage/play';
 import { MusicSymbol, useMusicSymbolName } from './MusicSymbol';
 import { ChevronDown } from '@/app/components/icons';
 import { RhythmMarks } from '@/app/components/score/RhythmMarks';
@@ -12,7 +12,7 @@ import { cn } from '@/app/components/ui/utils';
 import { useT } from '@/lib/i18n';
 import { transposeChart } from '@/lib/transpose';
 import { useTranspose } from './Transpose';
-import { chartSource, chartSummary, chordFontSize, closingSign, type ChordChartProps } from './ChordChart';
+import { chartSource, chartSummary, chordFits, chordFontSize, closingSign, type ChordChartProps } from './ChordChart';
 
 /** A bar line as tall as the bar, from the icons' own parts: pills (thin 1, thick 1.9) and dots, never touching. */
 const BarLine: React.FC<{ id: 'repeat-start' | 'repeat-end' | 'final-bar' | 'double-bar' }> = ({ id }) => {
@@ -61,6 +61,7 @@ interface Around extends Row {
  * map written on it ("D.C. al Coda", "3×", "Fine").
  */
 const Bar: React.FC<{ bar: ChartBar; muted: string; line: string; cell?: string; around: Around; /** Ticks figures are joined in: a beat. */ beat?: number }> = ({ bar, muted, line, cell, around: a, beat }) => {
+  const tr = useT();
   const closing = closingSign(bar);
   const marks = textSymbols(bar.text);
   const foot = marks.filter((m) => m.id !== 'to-coda');
@@ -92,8 +93,8 @@ const Bar: React.FC<{ bar: ChartBar; muted: string; line: string; cell?: string;
           {bar.coda && !a.leave && <MusicSymbol id="coda" size={1.5} page />}
           {bar.fermata && <MusicSymbol id="fermata" size={1.4} />}
           {toCoda && (
-            <span role="img" aria-label="To coda" data-symbol="to-coda" className="ml-auto flex items-center gap-1">
-              <span className="bw-label-sm normal-case font-bold">To</span> <MusicSymbol id="coda" size={1.5} page decorative />
+            <span role="img" aria-label={tr('To coda')} data-symbol="to-coda" className="ml-auto flex items-center gap-1">
+              <span className="bw-label-sm normal-case font-bold">{tr('To', { context: 'coda' })}</span> <MusicSymbol id="coda" size={1.5} page decorative />
             </span>
           )}
         </span>
@@ -113,7 +114,7 @@ const Bar: React.FC<{ bar: ChartBar; muted: string; line: string; cell?: string;
           <RhythmMarks rhythm={bar.rhythm} beat={beat} />
         </span>
       )}
-      <div className={cn('relative flex-1 min-w-0 min-h-[2.1em] flex items-center gap-[0.3em] py-[0.2em]', bar.repeatStart ? 'pl-[0.95em]' : 'pl-[0.4em]', closing === 'repeat-end' ? 'pr-[0.85em]' : closing ? 'pr-[0.6em]' : 'pr-[0.2em]', !bar.repeatStart && cn('border-l', a.shut ? 'border-transparent' : line))}>
+      <div className={cn('relative flex-1 min-w-0 min-h-[2.1em] flex items-center gap-[0.3em] py-[0.2em]', bar.repeatStart ? 'pl-[max(0.95em,23px)]' : 'pl-[0.4em]', closing === 'repeat-end' ? 'pr-[0.85em]' : closing ? 'pr-[0.6em]' : 'pr-[0.2em]', !bar.repeatStart && cn('border-l', a.shut ? 'border-transparent' : line))}>
         {bar.repeatStart && <BarLine id="repeat-start" />}
         {bar.time && <MusicSymbol id="time-signature" name={bar.time} className="text-[0.75em]" />}
         <span className={cn('flex-1 min-w-0 flex flex-wrap items-center gap-x-[0.5em]', bar.chords.length > 1 && 'justify-between')}>
@@ -196,18 +197,31 @@ function stripsOf(bars: ChartBar[]): Map<number, { on: number; from: number; bar
   return out;
 }
 
-/** What each sign asks, in plain words; the others keep their name. */
-const PLAIN: Partial<Record<MusicSymbolId, string>> = {
-  'repeat-start': 'The repeat starts here',
-  'repeat-end': 'Go back and play it again',
-  segno: 'Segno: where D.S. goes back to',
-  coda: 'Coda: jump from the first one to the second, only after D.S. or D.C.',
-  'ds-al-coda': 'Back to the segno, then jump at the coda sign',
-  'ds-al-fine': 'Back to the segno, stop at Fine',
-  'dc-al-coda': 'Back to the start, then jump at the coda sign',
-  'dc-al-fine': 'Back to the start, stop at Fine',
-  fine: 'The song ends here, the last time',
+/** An ending's own time, in words: "2nd" is English only. */
+const endingWords = (t: (key: string, vars?: Record<string, number>) => string, n: number): string =>
+  n === 1 ? t('Play this the first time') : n === 2 ? t('Play this the second time') : n === 3 ? t('Play this the third time') : t('Play this on time {n}', { n });
+/** A chord longer than this would make the whole chart too small to read from a stand: it shrinks by itself. */
+const SMALLEST = 0.66;
+/**
+ * One size for every chord of the chart: the reader's, or the largest that fits the tightest
+ * bar (a long chord, a repeat sign beside it). Older phones without container units keep the reader's.
+ */
+const oneSize = (chart: SongChart, size: number): string | undefined => {
+  const fits = chart.sections.flatMap((s) => s.bars.flatMap((b) => b.chords.flatMap((c) => (chordTokenSymbol(c) ? [] : [chordFits(chordLabel(c), b)]))));
+  return fits.length ? `max(${(size * SMALLEST).toFixed(2)}px, min(${size}px, ${Math.min(...fits).toFixed(3)}cqw))` : undefined;
 };
+/** What each sign asks, in plain words; the others keep their name. */
+const plainWords = (t: (key: string) => string): Partial<Record<MusicSymbolId, string>> => ({
+  'repeat-start': t('The repeat starts here'),
+  'repeat-end': t('Go back and play it again'),
+  segno: t('Segno: where D.S. goes back to'),
+  coda: t('Coda: jump from the first one to the second, only after D.S. or D.C.'),
+  'ds-al-coda': t('Back to the segno, then jump at the coda sign'),
+  'ds-al-fine': t('Back to the segno, stop at Fine'),
+  'dc-al-coda': t('Back to the start, then jump at the coda sign'),
+  'dc-al-fine': t('Back to the start, stop at Fine'),
+  fine: t('The song ends here, the last time'),
+});
 /** The signs this chart uses, and nothing else. */
 const usedSigns = (chart: SongChart): { id: MusicSymbolId; n?: number }[] => {
   const out = new Map<string, { id: MusicSymbolId; n?: number }>();
@@ -245,51 +259,54 @@ export const ChordChartPage: React.FC<ChordChartProps> = ({ chart: original, cel
   // The coda sign to leave from comes first; the last one is where to land.
   const codas = chart.sections.flatMap((s, i) => s.bars.flatMap((b, j) => (b.coda ? [`${i}:${j}`] : [])));
   const signs = usedSigns(chart);
+  const plain = plainWords(tr);
   return (
-    <div className={className ?? 'max-w-3xl mx-auto w-full flex flex-col gap-6 pt-4'} style={{ fontSize: size, lineHeight: 1.2 }}>
-      {showSummary && summary && <p className={cn('bw-label-sm normal-case', muted)}>{summary}</p>}
-      {chart.sections.map((s, i) => {
-        const times = Math.max(1, ...s.bars.map((_, j) => played.get(`${i}:${j}`) ?? 0));
-        const around = aroundOf(s.bars, s.bars.map((b, j) => cuesOf(b, played.get(`${i}:${j}`) ?? 1)), s.bars.map((_, j) => { const at = codas.indexOf(`${i}:${j}`); return at >= 0 && at < codas.length - 1; }));
-        const words = cuesOf(s, times);
-        const strips = stripsOf(s.bars);
-        return (
-          <section key={i} data-chart-section={i} className="flex flex-col gap-1" aria-label={s.label ? tr('Section {name}', { name: s.label }) : undefined}>
-            {(s.label || words.length > 0) && (
-              <h3 className={cn('bw-label-md uppercase flex flex-wrap items-center gap-2', muted)}>
-                {/* A one-letter iReal mark is a rehearsal letter in a box; a name stays a heading. */}
-                {s.label && (s.label.length <= 2 ? <MusicSymbol id="section" name={s.label} /> : s.label)}
-                {words.map((w) => <span key={w} data-cue className="min-w-0 rounded-[4px] border-[1.5px] border-current px-1 normal-case font-sans font-bold text-[12px] leading-[15px] tracking-normal text-foreground">{w}</span>)}
-              </h3>
-            )}
-            <div data-chart-grid className="grid grid-cols-4 gap-y-[0.45em]" style={{ containerType: 'inline-size' }}>
-              {s.bars.map((b, j) => (
-                <React.Fragment key={j}>
-                  <Bar bar={b} muted={muted} line={line} cell={cells?.[i]?.[j] ?? `${i}:${j}`} around={around[j]} beat={/^(6|9|12)\/8$/.test(chart.time ?? '') ? 18 : 12} />
-                  {strips.get(j)?.map((x) => <PhraseStrip key={x.on} phrase={s.bars[x.on].phrase!} from={x.from} bars={x.bars} col={x.col} first={x.on + x.from} cell={`${i}:${x.on}`} size={size} muted={muted} />)}
+    <div className="w-full" style={{ containerType: 'inline-size', fontSize: size }}>
+      <div className={className ?? 'max-w-3xl mx-auto w-full flex flex-col gap-6 pt-4'} style={{ fontSize: oneSize(chart, size), lineHeight: 1.2 }} data-chart-size={size}>
+        {showSummary && summary && <p className={cn('bw-label-sm normal-case', muted)}>{summary}</p>}
+        {chart.sections.map((s, i) => {
+          const times = Math.max(1, ...s.bars.map((_, j) => played.get(`${i}:${j}`) ?? 0));
+          const around = aroundOf(s.bars, s.bars.map((b, j) => cuesOf(b, played.get(`${i}:${j}`) ?? 1)), s.bars.map((_, j) => { const at = codas.indexOf(`${i}:${j}`); return at >= 0 && at < codas.length - 1; }));
+          const words = cuesOf(s, times);
+          const strips = stripsOf(s.bars);
+          return (
+            <section key={i} data-chart-section={i} className="flex flex-col gap-1" aria-label={s.label ? tr('Section {name}', { name: s.label }) : undefined}>
+              {(s.label || words.length > 0) && (
+                <h3 className={cn('bw-label-md uppercase flex flex-wrap items-center gap-2', muted)}>
+                  {/* A one-letter iReal mark is a rehearsal letter in a box; a name stays a heading. */}
+                  {s.label && (s.label.length <= 2 ? <MusicSymbol id="section" name={s.label} /> : s.label)}
+                  {words.map((w) => <span key={w} data-cue className="min-w-0 rounded-[4px] border-[1.5px] border-current px-1 normal-case font-sans font-bold text-[12px] leading-[15px] tracking-normal text-foreground">{w}</span>)}
+                </h3>
+              )}
+              <div data-chart-grid className="grid grid-cols-4 gap-y-[0.45em]" style={{ containerType: 'inline-size' }}>
+                {s.bars.map((b, j) => (
+                  <React.Fragment key={j}>
+                    <Bar bar={b} muted={muted} line={line} cell={cells?.[i]?.[j] ?? `${i}:${j}`} around={around[j]} beat={/^(6|9|12)\/8$/.test(chart.time ?? '') ? 18 : 12} />
+                    {strips.get(j)?.map((x) => <PhraseStrip key={x.on} phrase={s.bars[x.on].phrase!} from={x.from} bars={x.bars} col={x.col} first={x.on + x.from} cell={`${i}:${x.on}`} size={size} muted={muted} />)}
+                  </React.Fragment>
+                ))}
+              </div>
+            </section>
+          );
+        })}
+        <p className={cn('bw-body-sm', muted)}>{chartSource(chart, tr)}</p>
+        {showLegend && signs.length > 0 && (
+          <details className={cn('group bw-body-sm', muted)}>
+            <summary className="cursor-pointer min-h-11 inline-flex items-center gap-1.5 bw-label-sm normal-case list-none [&::-webkit-details-marker]:hidden">
+              {tr('What the symbols mean')}
+              <ChevronDown aria-hidden size={16} className="transition-transform group-open:rotate-180" />
+            </summary>
+            <dl data-legend className="grid grid-cols-[max-content_minmax(0,1fr)] gap-x-3 gap-y-2 items-center pt-2 text-[16px]">
+              {signs.map(({ id, n }) => (
+                <React.Fragment key={id + (n ?? '')}>
+                  <dt className="flex justify-center min-w-[2.5em] text-foreground"><MusicSymbol id={id} n={n} size={1.4} page decorative /></dt>
+                  <dd className={cn('bw-body-sm', muted)}>{id === 'ending' ? endingWords(tr, n ?? 1) : plain[id] ?? nameOf(id, { n })}</dd>
                 </React.Fragment>
               ))}
-            </div>
-          </section>
-        );
-      })}
-      <p className={cn('bw-body-sm', muted)}>{chartSource(chart, tr)}</p>
-      {showLegend && signs.length > 0 && (
-        <details className={cn('group bw-body-sm', muted)}>
-          <summary className="cursor-pointer min-h-11 inline-flex items-center gap-1.5 bw-label-sm normal-case list-none [&::-webkit-details-marker]:hidden">
-            {tr('What the symbols mean')}
-            <ChevronDown aria-hidden size={16} className="transition-transform group-open:rotate-180" />
-          </summary>
-          <dl data-legend className="grid grid-cols-[max-content_minmax(0,1fr)] gap-x-3 gap-y-2 items-center pt-2 text-[16px]">
-            {signs.map(({ id, n }) => (
-              <React.Fragment key={id + (n ?? '')}>
-                <dt className="flex justify-center min-w-[2.5em] text-foreground"><MusicSymbol id={id} n={n} size={1.4} page decorative /></dt>
-                <dd className={cn('bw-body-sm', muted)}>{id === 'ending' ? `Play this the ${nth(n ?? 1)} time` : PLAIN[id] ?? nameOf(id, { n })}</dd>
-              </React.Fragment>
-            ))}
-          </dl>
-        </details>
-      )}
+            </dl>
+          </details>
+        )}
+      </div>
     </div>
   );
 };

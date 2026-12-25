@@ -1,5 +1,6 @@
 import React from 'react';
 import { cn } from '@/app/components/ui/utils';
+import { useT } from '@/lib/i18n';
 import { cutBars, type Phrase } from '@/lib/phrase';
 import { inkOptions, loadEngraver, measureBoxes, measureNotes, type Box, type NoteBox, type Osmd } from './ScoreSheet';
 
@@ -11,6 +12,7 @@ export interface Drawn { boxes: Box[]; notes: NoteBox[]; width: number; /** px b
  * `grow`: its own size, as wide as it needs (the editor: it scrolls).
  */
 export const PhraseStaff: React.FC<{ xml: string; label: string; semitones?: number; zoom?: number; min?: number; grow?: boolean; time?: boolean; /** Room over and under the staff, in staff spaces: where notes will go. */ air?: number; onTight?: () => void; onDrawn?: (d: Drawn) => void; className?: string }> = ({ xml, label, semitones = 0, zoom = 0.8, min = 0.56, grow, time, air = 0.4, onTight, onDrawn, className }) => {
+  const t = useT();
   const root = React.useRef<HTMLDivElement>(null), host = React.useRef<HTMLDivElement>(null), osmd = React.useRef<Osmd | null>(null), last = React.useRef(''), cb = React.useRef({ onTight, onDrawn });
   cb.current = { onTight, onDrawn };
   const [look, setLook] = React.useState({ width: 0 }), [state, setState] = React.useState<'loading' | 'ready' | 'error'>('loading');
@@ -54,7 +56,7 @@ export const PhraseStaff: React.FC<{ xml: string; label: string; semitones?: num
   return (
     <div ref={root} data-staff={state} className={cn('relative min-w-0', className)}>
       <div ref={host} role="img" aria-label={label} className={cn('relative', !grow && 'overflow-hidden', state !== 'ready' && 'min-h-[40px]')} />
-      {state === 'error' && <p role="alert" className="bw-body-sm">These notes couldn’t be drawn.</p>}
+      {state === 'error' && <p role="alert" className="bw-body-sm">{t('These notes couldn’t be drawn.')}</p>}
     </div>
   );
 };

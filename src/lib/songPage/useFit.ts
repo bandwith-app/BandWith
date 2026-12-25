@@ -14,8 +14,9 @@ const start = (key: string, again = 0, max = FIT.max): Hunt => ({ key, lo: FIT.m
 /**
  * The largest size at which a whole chart is on one screen, or null when it is too long and has to scroll.
  * Found before anything is painted. `rest`: the page is being drawn on, so nothing moves under the hand.
+ * `clear`: the page's own bottom padding is kept free too (Play stays there, over the music).
  */
-export function useFit(body: React.RefObject<HTMLElement | null>, on: boolean, what: string, rest: boolean): number | null {
+export function useFit(body: React.RefObject<HTMLElement | null>, on: boolean, what: string, rest: boolean, clear = false): number | null {
   const [room, setRoom] = React.useState(''), key = `${what}|${room}`, [h, setH] = React.useState<Hunt>(() => start(key)), tall = React.useRef(0);
   const top = () => ((body.current?.clientWidth ?? 0) > 700 ? FIT.wide : FIT.max);
   const live = React.useRef(rest); live.current = rest;
@@ -29,7 +30,7 @@ export function useFit(body: React.RefObject<HTMLElement | null>, on: boolean, w
     if (h.key !== key) { setH(start(key, 0, top())); return; }
     if (h.done) { tall.current = el.offsetHeight; return; }
     const end = el.getBoundingClientRect().bottom - B.getBoundingClientRect().top + B.scrollTop;
-    setH(step(h, end + 12 <= B.clientHeight, [...el.querySelectorAll<HTMLElement>('[data-cell]')].filter((c) => c.scrollWidth > c.clientWidth + 1).length));
+    setH(step(h, end + Math.max(12, clear ? parseFloat(getComputedStyle(B).paddingBottom) || 0 : 0) <= B.clientHeight, [...el.querySelectorAll<HTMLElement>('[data-cell]')].filter((c) => c.scrollWidth > c.clientWidth + 1).length));
   }, [on, key, h, rest]);
   // A phrase is engraved a moment later and takes its room then.
   React.useEffect(() => {
