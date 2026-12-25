@@ -27,11 +27,11 @@ describe('KEEP_ON_SIGN_OUT_PREFIXES', () => {
   beforeEach(() => localStorage.clear());
 
   it('lists the Stage and rehearsal refused lists, the chat outbox (#291) and the gigs on hold to take back', () => {
-    expect(KEEP_ON_SIGN_OUT_PREFIXES).toEqual(['bw:live_refused:', 'bw:rehearsal_notes_rejected:', 'bw:chat_outbox:', 'bw:quote-hold:']);
+    expect(KEEP_ON_SIGN_OUT_PREFIXES).toEqual(['bw:live_refused:', 'bw:rehearsal_notes_rejected:', 'bw:chat_outbox:', 'bw:quote-hold:', 'bw:untold_answers:']);
     expect(CHAT_OUTBOX_PREFIX).toBe('bw:chat_outbox:');
   });
 
-  for (const prefix of ['bw:live_refused:', 'bw:rehearsal_notes_rejected:', 'bw:chat_outbox:', 'bw:quote-hold:']) {
+  for (const prefix of ['bw:live_refused:', 'bw:rehearsal_notes_rejected:', 'bw:chat_outbox:', 'bw:quote-hold:', 'bw:untold_answers:']) {
     it(`${prefix} survives sign-out (clearOfflineCache)`, async () => {
       localStorage.setItem(`${prefix}${UID}`, JSON.stringify([{ kind: 'noteAdd' }]));
       localStorage.setItem(`bw:${UID}:global:songs`, '[]');

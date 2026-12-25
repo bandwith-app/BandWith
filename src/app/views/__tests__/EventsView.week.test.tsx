@@ -75,7 +75,10 @@ describe('Calendar 2.0: the week', () => {
     expect(days()).toHaveLength(7);
     expect(days()[0].getAttribute('aria-label')).toMatch(/^Monday, November 16.*today/);
     expect(screen.getByRole('heading', { name: 'NOVEMBER 2026' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Previous week' })).toBeTruthy();
+    // Each arrow says the week it goes to: "Next week" alone is also a poll's button, over the calendar.
+    expect(screen.getByRole('button', { name: /^Previous week, [A-Z][a-z]{2} \d+ – [A-Z][a-z]{2} \d+$/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /^Next week, [A-Z][a-z]{2} \d+ – [A-Z][a-z]{2} \d+$/ })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Next week' })).toBeNull();
   });
 
   it('one tap opens the whole month, one closes it, and the device keeps the choice', () => {
