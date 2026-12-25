@@ -8,11 +8,36 @@ import { useT } from '@/lib/i18n';
 
 const nowMs = () => performance.timeOrigin + performance.now();
 
-/** Screen corner radius, so the glow follows the device's edge. */
+/** The roundest the screen's corners get, so the glow follows the device's edge: a phone's more than a tablet's. */
 const screenRadius = () => {
-  if (Capacitor.getPlatform() !== 'ios') return 0;
-  return Math.min(window.screen.width, window.screen.height) < 600 ? 52 : 20;
+  const platform = Capacitor.getPlatform();
+  if (platform !== 'ios' && platform !== 'android') return 0;
+  if (Math.min(window.screen.width, window.screen.height) >= 600) return 20;
+  return platform === 'ios' ? 62 : 40;
 };
+
+const WIDTH = 'var(--bw-click-width, 14px)';
+/**
+ * The shape of the light: four strips, and four corners whose inside is a curve and whose outside
+ * goes on to the glass. A square inside left no light at all where the screen curves, and a corner
+ * less round than `radius` is only better filled, never cut.
+ */
+export function edgeMask(radius: number): string {
+  const r = radius > 0 ? `${radius}px` : WIDTH;
+  const corner = (inner: string, at: string) => `radial-gradient(circle at ${inner}, transparent calc(${r} - ${WIDTH}), #000 calc(${r} - ${WIDTH} + 0.5px)) ${at} / ${r} ${r} no-repeat`;
+  const strip = (size: string, at: string) => `linear-gradient(#000 0 0) ${at} / ${size} no-repeat`;
+  const long = `calc(100% - 2 * ${r} + 1px)`;
+  return [
+    corner('100% 100%', '0 0'),
+    corner('0 100%', '100% 0'),
+    corner('100% 0', '0 100%'),
+    corner('0 0', '100% 100%'),
+    strip(`${long} ${WIDTH}`, '50% 0'),
+    strip(`${long} ${WIDTH}`, '50% 100%'),
+    strip(`${WIDTH} ${long}`, '0 50%'),
+    strip(`${WIDTH} ${long}`, '100% 50%'),
+  ].join(', ');
+}
 
 const prefersReducedMotion = () => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
@@ -69,7 +94,7 @@ export const StageClickFrame: React.FC<{
     return () => cancelAnimationFrame(raf);
   }, [state, offset, width]);
 
-  const radius = React.useMemo(screenRadius, []);
+  const mask = React.useMemo(() => edgeMask(screenRadius()), []);
   return (
     <div aria-hidden className="pointer-events-none fixed inset-0" style={{ zIndex }}>
       <div
@@ -78,12 +103,9 @@ export const StageClickFrame: React.FC<{
         style={
           {
             opacity: 0,
-            borderRadius: radius,
-            padding: 'var(--bw-click-width, 14px)',
             background: `conic-gradient(from var(--bw-click-turn, 0deg), ${accent}, #7dd3fc, #f0abfc, ${accent})`,
-            WebkitMask: 'linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0)',
-            WebkitMaskComposite: 'xor',
-            mask: 'linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0)',
+            WebkitMask: mask,
+            mask,
             filter: 'blur(5px) saturate(1.4)',
             willChange: 'opacity',
           } as React.CSSProperties
