@@ -1245,8 +1245,8 @@ export const EventsView: React.FC<EventsViewProps> = ({
   };
 
   // Figma "Calendar Month": pill cells, 4px row gap.
-  // Part U (U1.6): a 40 px day is a real tap target (it was a 24 px pill).
-  const CELL_H = 40;
+  // A day is a full 44 px tap target (it was 40, and a 24 px pill before Part U).
+  const CELL_H = 44;
   const ROW_GAP = 4;
   // Room around the days for the ring of today / the picked day and for the
   // "2" of a full day: the track clips what goes past it.
@@ -1291,7 +1291,6 @@ export const EventsView: React.FC<EventsViewProps> = ({
         key={`${d.year}-${d.month}-${d.day}`}
         type="button"
         disabled={!d.isInteractive}
-        aria-label={d.label}
         aria-current={d.isToday ? 'date' : undefined}
         onClick={d.pick}
         className={cn(
@@ -1299,7 +1298,9 @@ export const EventsView: React.FC<EventsViewProps> = ({
           (d.isSelected || d.isToday) && 'ring-2 ring-foreground ring-offset-1 ring-offset-background',
         )}
       >
-        <span className={cn('bw-label-md px-1', d.iAmBusy && 'line-through text-muted-foreground')}>{d.day}</span>
+        {/* Its name: the whole date and what is on it, then the titles as they show. */}
+        <span className="sr-only">{d.label}</span>
+        <span aria-hidden className={cn('bw-label-md px-1', d.iAmBusy && 'line-through text-muted-foreground')}>{d.day}</span>
         {shown.map((e) => {
           const kind = calendarKind(e, d.isPastDay);
           const plain = !!e.holdOf || isCancelledGig(e);
@@ -1848,7 +1849,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
                 <button
                   type="button"
                   onClick={onOpenPastEvents}
-                  className="h-9 flex items-center gap-2 bw-button-sm text-foreground cursor-pointer"
+                  className="min-h-11 flex items-center gap-2 bw-button-sm text-foreground cursor-pointer"
                 >
                   <History className="w-3.5 h-3.5" />
                   {/* Figma "Calendar": link to the past-events archive. */}

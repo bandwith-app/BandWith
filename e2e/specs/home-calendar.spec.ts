@@ -108,7 +108,7 @@ test.describe('Calendar', () => {
   test('@smoke the month closes into its week and opens again, with the next dates in view', async ({ app }) => {
     const toggle = app.page.getByTestId('toggle-month').filter({ visible: true }).first();
     test.skip(!(await toggle.count()), 'wide screens keep the whole month beside the dates');
-    const days = app.page.locator('button:enabled[aria-label*="2026"], #bw-calendar-days button:enabled');
+    const days = app.page.locator('#bw-calendar-days button:enabled');
     await expect(toggle).toHaveAttribute('aria-expanded', 'false');
     await expect(days).toHaveCount(7);
     if (test.info().project.name !== 'duo-laptop') await expect(app.page.getByTestId('date-row').first()).toBeInViewport({ ratio: 0.9 });
