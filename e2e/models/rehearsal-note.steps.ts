@@ -8,7 +8,7 @@ const BODY = 'Count the bridge in';
 const list = (c: Ctx) => sheet(c.app, new RegExp(c.app.t('Notes · {count}', { count: 1 })));
 const editor = (c: Ctx) => sheet(c.app, c.app.t('Edit note'));
 const section = (c: Ctx) => eventDetail(c.app).getByRole('group', { name: c.app.t('Rehearsal notes') });
-const okButton = (c: Ctx) => section(c).getByRole('button', { name: c.app.t('OK', { context: 'note' }), exact: true });
+const okButton = (c: Ctx) => section(c).getByRole('button', { name: c.app.t('Done: closes this note for the whole band') });
 const statuses = async (c: Ctx) => (await savedNotes(c.app)).map((n) => n.status);
 const closeSheet = async (c: Ctx, s: ReturnType<typeof sheet>) => {
   await s.getByRole('button', { name: c.app.t('Close sheet') }).first().click();

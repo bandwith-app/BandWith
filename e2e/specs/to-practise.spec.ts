@@ -107,7 +107,7 @@ for (const role of ['admin', 'member'] as const) {
       const group = fromLastTime(app);
       await expect(group).toContainText(FOCUS[0]);
       await expect(group).toContainText(FOCUS[1]);
-      const okButtons = group.getByRole('button', { name: app.t('OK', { context: 'note' }) });
+      const okButtons = group.getByRole('button', { name: app.t('Done: closes this note for the whole band') });
       // Admins confirm any note; a member only their own (none here).
       await expect(okButtons).toHaveCount(role === 'admin' ? 2 : 0);
       if (role === 'admin') {

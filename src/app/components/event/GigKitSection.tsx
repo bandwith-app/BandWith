@@ -43,7 +43,9 @@ export const GigKitSection: React.FC<{
   day?: boolean;
   /** Phones: one of the page's detail tiles; a tap opens the whole kit in a sheet. */
   tile?: boolean;
-}> = ({ eventId, bandId, canEdit, day, tile }) => {
+  /** Played already, or canceled: what there is, not how much of it is packed. */
+  over?: boolean;
+}> = ({ eventId, bandId, canEdit, day, tile, over }) => {
   const t = useT();
   const [data, setData] = useState<GigKits | null>(null);
   // Dec 20 feedback 263, 316: a failed read keeps the section, in the app's words.
@@ -295,7 +297,7 @@ export const GigKitSection: React.FC<{
     const value =
       gigKits.length === 0
         ? t('None yet')
-        : packing.may
+        : packing.may && !over
           ? t('{done} of {total} packed', { done, total: counted.length })
           : counted.length === 1 ? t('1 item') : t('{count} items', { count: counted.length });
     return (

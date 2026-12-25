@@ -8188,6 +8188,8 @@ const dict: Dictionary = {
   "See what’s open": "Ver qué falta",
   "1 with no length": "1 sin duración",
   "{count} with no length": "{count} sin duración",
+  "Your answer was Maybe. Can you say yes or no now?": "Tu respuesta era Quizás. ¿Puedes decir sí o no ahora?",
+  "{done} of {total} confirmed": "{done} de {total} confirmados",
 };
 
 export default dict;

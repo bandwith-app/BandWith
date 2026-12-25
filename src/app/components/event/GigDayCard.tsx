@@ -28,7 +28,9 @@ export const GigDayCard: React.FC<{
   onDirections: () => void;
   onEditTimes?: () => void;
   onEditVenue?: () => void;
-}> = ({ date, times, formatTime, personal, venue, onDirections, onEditTimes, onEditVenue }) => {
+  /** Inside a card already (a sub's gig): no card of its own. */
+  bare?: boolean;
+}> = ({ date, times, formatTime, personal, venue, onDirections, onEditTimes, onEditVenue, bare }) => {
   const t = useT();
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
@@ -66,6 +68,8 @@ export const GigDayCard: React.FC<{
           ? t('Until {time}', { time: formatTime(moment.until.time) })
           : `${label.show} ${formatTime(steps.find((s) => s.key === 'show')!.time)}`
         : t('Ended at {time}', { time: formatTime(moment.step.time) });
+  // A long name or address gets the whole line, with the way there under it.
+  const long = !!venue && (venue.name.length > 26 || (venue.address?.length ?? 0) > 44);
   const nextKey = moment?.kind === 'next' ? moment.step.key : null;
 
   return (
@@ -74,9 +78,9 @@ export const GigDayCard: React.FC<{
       data-spot-around
       data-testid="gig-day-card"
       aria-label={t('Today')}
-      className="bg-card text-card-foreground rounded-[16px] flex flex-col"
+      className={cn('flex flex-col', !bare && 'bg-card text-card-foreground rounded-[16px]')}
     >
-      <div className="p-4 pb-3 flex flex-col gap-3">
+      <div className={cn('pb-3 flex flex-col gap-3', !bare && 'px-4 pt-4')}>
         <div className="relative flex flex-col gap-1.5">
           <span className="bw-label-sm text-muted-foreground pr-10">{overline}</span>
           <FitText as="h2" text={title} sizes={TITLE_SIZES} maxLines={2} wholeWords className="bw-display" />
@@ -113,7 +117,7 @@ export const GigDayCard: React.FC<{
           </ol>
         )}
       </div>
-      <div {...spot('details', null, 'venue')} data-spot-around className="mx-4 border-t border-border py-3 flex items-center gap-3">
+      <div {...spot('details', null, 'venue')} data-spot-around className={cn('border-t border-border py-3 flex items-center gap-3', long && 'flex-wrap', !bare && 'mx-4')}>
         <span className="flex-1 min-w-0 flex flex-col gap-1">
           <span className="[font-family:var(--font-display)] font-bold text-[19px] leading-[1.1] tracking-[-0.02em] [overflow-wrap:anywhere]">{venue ? venue.name : t('No venue yet')}</span>
           {venue?.address && (
@@ -128,13 +132,13 @@ export const GigDayCard: React.FC<{
             onClick={onEditVenue}
             aria-label={t('Edit venue')}
             title={t('Edit venue')}
-className={cn(EDIT, '-mx-2 shrink-0')}
+            className={cn(EDIT, '-mx-2 shrink-0')}
           >
             <Pencil className="w-4 h-4" aria-hidden />
           </button>
         )}
         {venue ? (
-          <PillButton size="md" fullWidth={false} variant="dark" className="shrink-0 min-h-11" onClick={onDirections}>
+          <PillButton size="md" fullWidth={false} variant="dark" className={cn('shrink-0 min-h-11', long && 'basis-full')} onClick={onDirections}>
             {t('Directions')}
             <ArrowUpRight className="w-4 h-4" aria-hidden />
           </PillButton>

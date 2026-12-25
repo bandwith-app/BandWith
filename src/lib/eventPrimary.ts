@@ -5,7 +5,7 @@
  * - before the gig, admins: what is still missing ("Complete: setlist, rider"),
  *   opening the first of it;
  * - on the day: Live (the existing Stage / live-mode entry, same gesture);
- * - after the gig, admins: "Mark paid" while musicians are still owed.
+ * - after the gig, admins: "Mark as sent" while musicians are still owed.
  *
  * Pure, so the page and its tests agree on which button shows when.
  */

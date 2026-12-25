@@ -227,9 +227,9 @@ describe('Member privacy and RSVP on a gig', () => {
     render(
       <EventDetail event={gig} onClose={vi.fn()} isAdmin={false} userResponse="maybe" onRespond={onRespond} canRespond currentUserId="u-2" />,
     );
-    expect(await screen.findByText("Your answer was Maybe. Choose GOING or CAN'T.")).toBeTruthy();
+    expect(await screen.findByText("Your answer was Maybe. Can you say yes or no now?")).toBeTruthy();
     await act(async () => {
-      fireEvent.click(screen.getByRole('radio', { name: 'GOING' }));
+      fireEvent.click(screen.getByRole('radio', { name: "I'm in" }));
     });
     expect(onRespond).toHaveBeenCalledWith('confirmed');
   });
@@ -237,7 +237,7 @@ describe('Member privacy and RSVP on a gig', () => {
   it('a member who already answered GOING sees no Maybe prompt on a gig', async () => {
     render(<EventDetail event={gig} onClose={vi.fn()} isAdmin={false} userResponse="accepted" onRespond={vi.fn()} canRespond currentUserId="u-2" />);
     await waitFor(() => expect(screen.getAllByText('Bo Bass').length).toBeGreaterThan(0));
-    expect(screen.queryByText("Your answer was Maybe. Choose GOING or CAN'T.")).toBeNull();
+    expect(screen.queryByText("Your answer was Maybe. Can you say yes or no now?")).toBeNull();
   });
 });
 

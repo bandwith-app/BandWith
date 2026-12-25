@@ -69,8 +69,8 @@ for (const { way, go, tag } of WAYS) {
     await over(app, id(B), B);
     await go(app);
     await expect(page(app, A)).toBeVisible();
-    await expect(bar(app, A).getByRole('button', { name: app.t('DECLINE'), exact: true })).toBeVisible();
-    await bar(app, A).getByRole('button', { name: app.t('ACCEPT'), exact: true }).click();
+    await expect(bar(app, A).getByRole('button', { name: app.t("I can't"), exact: true })).toBeVisible();
+    await bar(app, A).getByRole('button', { name: app.t("I'm in"), exact: true }).click();
     await expect.poll(async () => [await myAnswer(app, A), await myAnswer(app, B)], { message: 'this gig, not the other one' }).toEqual(['confirmed', 'pending']);
     await expect(going(app, A)).toBeVisible();
   });
@@ -168,7 +168,7 @@ test('no signal, Drop out of the gig in front: the one beneath stays open', asyn
   await over(app, id(B), B);
   await expect(bar(app, B)).toBeVisible();
   await app.page.context().setOffline(true);
-  await bar(app, B).getByRole('button', { name: app.t('DECLINE'), exact: true }).click();
+  await bar(app, B).getByRole('button', { name: app.t("I can't"), exact: true }).click();
   await expect(page(app, B)).toHaveCount(0);
   await app.settle();
   await expect(page(app, A)).toBeVisible();
@@ -179,7 +179,7 @@ test('an answer still being sent when another gig comes in front lands on its ow
   const id = await answers(app, { [A]: 'pending', [B]: 'pending' });
   await openEvent(app, A);
   await app.page.evaluate(() => localStorage.setItem('bw-e2e-rpc-faults', JSON.stringify({ bw_answer_own_invite: 3000 })));
-  await bar(app, A).getByRole('button', { name: app.t('ACCEPT'), exact: true }).click();
+  await bar(app, A).getByRole('button', { name: app.t("I'm in"), exact: true }).click();
   await over(app, id(B), B);
   await expect(bar(app, B)).toBeVisible();
   await expect.poll(() => myAnswer(app, A)).toBe('confirmed');

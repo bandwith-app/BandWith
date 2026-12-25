@@ -49,7 +49,7 @@ export const DetailTiles: React.FC<{ three?: boolean; children: React.ReactNode 
     <nav
       aria-label={t('Details')}
       data-testid="detail-tiles"
-      className={cn('grid gap-2 -mt-4 empty:hidden', three ? 'grid-cols-3' : 'grid-cols-2 [&>*:first-child:nth-last-child(odd)]:col-span-2')}
+      className={cn('grid gap-2 -mt-4 first:mt-0 empty:hidden', three ? 'grid-cols-3' : 'grid-cols-2 [&>*:first-child:nth-last-child(odd)]:col-span-2')}
     >
       {children}
     </nav>

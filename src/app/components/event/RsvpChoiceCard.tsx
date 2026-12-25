@@ -16,8 +16,8 @@ const toStatus: Record<RsvpAnswer, RsvpStatus | null> = {
 
 /**
  * Rehearsal RSVP card (Figma 22:895): always shown to invited members, the
- * current answer selected, GOING / CAN'T. Once answered it shrinks to one
- * line ("Going ✓" + Change) so the event details move up. Maybe is no longer
+ * current answer selected, "I'm in" / "I can't" (the words of Home and the inbox). Once answered it shrinks to one
+ * line ("I'm in ✓" + Change) so the event details move up. Maybe is no longer
  * offered: an older "maybe" answer shows as such and asks for a firm one.
  */
 export const RsvpChoiceCard: React.FC<{
@@ -56,8 +56,8 @@ export const RsvpChoiceCard: React.FC<{
   };
 
   const options: { value: RsvpStatus; label: string }[] = [
-    { value: 'confirmed', label: t('GOING') },
-    { value: 'declined', label: t("CAN'T") },
+    { value: 'confirmed', label: t("I'm in") },
+    { value: 'declined', label: t("I can't") },
   ];
 
   const answered = options.find((o) => o.value === selected);
@@ -74,7 +74,7 @@ export const RsvpChoiceCard: React.FC<{
         ) : (
           <span className={`inline-flex items-center gap-1.5 h-8 px-3 rounded-full bw-button-sm ${tone}`}>
             {answered.value === 'confirmed' && <Check className="w-4 h-4" aria-hidden />}
-            {answered.value === 'confirmed' ? t('Going') : t("Can't make it")}
+            {answered.value === 'confirmed' ? t("I'm in") : t("I can't")}
           </span>
         )}
         <span className="flex-1" />
@@ -94,7 +94,7 @@ export const RsvpChoiceCard: React.FC<{
       {!bar && <span className="bw-label-sm">{t('Your RSVP')}</span>}
       <h2 className={bar ? 'bw-label-md' : 'bw-h1'}>{title}</h2>
       {selected === 'maybe' && (
-        <p className="bw-body-sm text-sheet-foreground/80">{t("Your answer was Maybe. Choose GOING or CAN'T.")}</p>
+        <p className="bw-body-sm text-sheet-foreground/80">{t('Your answer was Maybe. Can you say yes or no now?')}</p>
       )}
       <div role="radiogroup" aria-label={t('Your RSVP')} className="grid grid-cols-2 gap-2">
         {options.map((o) => {

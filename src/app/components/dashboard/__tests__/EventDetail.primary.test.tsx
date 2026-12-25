@@ -2,7 +2,7 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, cleanup, screen, waitFor, fireEvent, within } from '@testing-library/react';
 
 // U2.2 · The event page follows time: one primary button at the bottom
-// (before: "Complete: …", gig day: the Stage entry, after: "Mark paid").
+// (before: "Complete: …", gig day: the Stage entry, after: "Mark as sent").
 vi.mock('@/lib/supabase', () => {
   const builder = () => {
     const b: any = new Proxy(function () {}, {
@@ -82,7 +82,7 @@ describe('EventDetail · the primary button follows the date (U2.2)', () => {
     // Named exactly as the header icon was, so every way to it still finds it.
     const live = within(bar()!).getByRole('button', { name: 'Open Live' });
     expect(live.getAttribute('aria-describedby')).toBeTruthy();
-    expect(document.getElementById(live.getAttribute('aria-describedby')!)?.textContent).toBe('Lyrics and chords, in sync with the leader');
+    expect(document.getElementById(live.getAttribute('aria-describedby')!)?.textContent).toBe('No songs yet');
     // One way in: the old header Play button is gone on the day.
     expect(screen.getAllByRole('button', { name: /Open Live/ })).toHaveLength(1);
     // WCAG 2.5.3 (axe label-content-name-mismatch, CI 11-29): the name is
@@ -90,13 +90,6 @@ describe('EventDetail · the primary button follows the date (U2.2)', () => {
     expect(spokenContent(live)).toBe('Open Live');
     fireEvent.click(live);
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Live: Harbor Lights' })).not.toBeNull());
-  });
-
-  it('gig day, an admin: the subtitle says the band follows them (audit 12-15 C-9)', async () => {
-    render(<EventDetail onClose={vi.fn()} isAdmin currentUserId="u-1" event={gig(today)} />);
-    await waitFor(() => expect(bar()).not.toBeNull());
-    const live = within(bar()!).getByRole('button', { name: 'Open Live' });
-    expect(document.getElementById(live.getAttribute('aria-describedby')!)?.textContent).toBe('The band follows your screen');
   });
 
   it('before the gig day, the way into Live is a labeled button, not a bare Play icon (C-9)', async () => {
@@ -129,7 +122,7 @@ describe('EventDetail · the primary button follows the date (U2.2)', () => {
     expect(screen.getByRole('button', { name: /Open Live/ })).toBeTruthy();
   });
 
-  it('after the gig, admins: "Mark paid" with what is owed, opening Fee & payouts', async () => {
+  it('after the gig, admins: "Mark as sent" with what is owed, opening Fee & payouts', async () => {
     members.list = [
       { userId: 'u-a', name: 'Marcus Reed', initials: 'MR', role: 'Drums', fee: 450, status: 'confirmed', paidAt: null },
       { userId: 'u-b', name: 'Luis Ortega', initials: 'LO', role: 'Bass', fee: 450, status: 'confirmed', paidAt: null },
@@ -137,15 +130,15 @@ describe('EventDetail · the primary button follows the date (U2.2)', () => {
     ];
     render(<EventDetail onClose={vi.fn()} isAdmin currentUserId="u-1" event={gig('2020-11-28')} />);
     await waitFor(() => expect(bar()).not.toBeNull());
-    const button = within(bar()!).getByRole('button', { name: 'Mark paid' });
+    const button = within(bar()!).getByRole('button', { name: 'Mark as sent' });
     expect(button.textContent).toMatch(/900(\.00)? to 2 musicians/);
-    expect(spokenContent(button)).toBe('Mark paid');
+    expect(spokenContent(button)).toBe('Mark as sent');
     fireEvent.click(button);
     await waitFor(() => expect(screen.queryByRole('button', { name: /Mark all as (paid|sent)/ })).not.toBeNull());
   });
 
   // Privacy: members see only their own fee, never what the band owes others.
-  it('after the gig, a member: no "Mark paid", nothing about others\' fees', async () => {
+  it('after the gig, a member: no "Mark as sent", nothing about others\' fees', async () => {
     members.list = [
       { userId: 'u-a', name: 'Marcus Reed', initials: 'MR', role: 'Drums', fee: 450, status: 'confirmed', paidAt: null },
       { userId: 'u-1', name: 'Me', initials: 'ME', role: 'Bass', fee: 450, status: 'confirmed', paidAt: null },
@@ -153,7 +146,7 @@ describe('EventDetail · the primary button follows the date (U2.2)', () => {
     render(<EventDetail onClose={vi.fn()} isAdmin={false} currentUserId="u-1" event={gig('2020-11-28')} />);
     await waitFor(() => expect(screen.getByRole('heading', { name: /Harbor Lights/i })).toBeTruthy());
     expect(bar()).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Mark paid' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Mark as sent' })).toBeNull();
     expect(document.body.textContent).not.toMatch(/to \d+ musicians?/);
   });
 

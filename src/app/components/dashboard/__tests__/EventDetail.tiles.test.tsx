@@ -91,3 +91,33 @@ describe("a gig's details on its first screen", () => {
     expect(screen.queryByText(/3,000|450/)).toBeNull();
   });
 });
+
+// 2.0: with nothing in the setlist, "in sync with the leader" promised words that weren't there.
+describe('Open Live says who follows whom, on the day', () => {
+  const d = new Date();
+  const today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const sub = () => {
+    const live = within(screen.getByTestId('ed-primary-bar')).getByRole('button', { name: 'Open Live' });
+    return document.getElementById(live.getAttribute('aria-describedby')!)?.textContent;
+  };
+  it.each([
+    [true, 'The band follows your screen'],
+    [false, 'Lyrics and chords, in sync with the leader'],
+  ])('with songs (admin: %s)', async (isAdmin, words) => {
+    page({ isAdmin, event: { ...gig, date: today, time: '23:59' } as EventData });
+    await waitFor(() => expect(sub()).toBe(words));
+  });
+  it('with none: No songs yet', async () => {
+    songs.list = [];
+    page({ event: { ...gig, date: today, time: '23:59' } as EventData });
+    await waitFor(() => expect(sub()).toBe('No songs yet'));
+  });
+});
+
+// 2.0: a canceled gig asks and promises nothing: no answer kept lit, no "going".
+it('a canceled gig: who had confirmed, and no "You’re in"', async () => {
+  page({ event: { ...gig, status: 'DRAFT', cancelled: true } as EventData, userResponse: 'accepted', canRespond: true });
+  await waitFor(() => expect(tile(/^Lineup/).textContent).toContain('1 of 2 confirmed'));
+  expect(screen.queryByTestId('ed-gig-answered')).toBeNull();
+  expect(screen.queryByText("You're in")).toBeNull();
+});

@@ -2467,12 +2467,13 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   const rehearsalPending = showRehearsalRsvp && (userResponse === 'pending' || userResponse === 'maybe');
   // An answer still waiting on this phone is said as sending, never as saved.
   const sendingAnswer = rsvpWaiting
-    ? t('{answer} · sends when you’re online', { answer: rsvpWaiting === 'confirmed' ? t('Going') : t("Can't make it") })
+    ? t('{answer} · sends when you’re online', { answer: rsvpWaiting === 'confirmed' ? t("I'm in") : t("I can't") })
     : null;
   // Case 77: a band gig I said yes to shows my answer (the page stays open on it), admins who
   // are in the lineup too. One waiting to be sent shows on any page without the rehearsal card.
   const showGigAnswered =
     !isPast &&
+    !gigCancelled &&
     !isPersonalGig &&
     (isAdmin ? canRespond === true : canRespond !== false) &&
     (sendingAnswer ? !showRehearsalRsvp : eventType === 'gig' && !isQuote && !event.seriesId && userResponse === 'accepted');
@@ -2481,7 +2482,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   const detailTiles = !tab && !isPersonalGig && !isQuote && !!event.band_id;
   // U2.2 · The page follows time: one primary at the bottom. Before the gig
   // what is missing, on the day the Stage / live-mode entry (the same
-  // gesture, moved from the header icon), after it "Mark paid".
+  // gesture, moved from the header icon), after it "Mark as sent".
   const primaryOpen: Partial<Record<ReadinessKey, () => void>> = {
     ...readinessOpen,
     // An admin can start an empty setlist, and set a missing time or venue.
@@ -2507,13 +2508,16 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     owed: isAdmin && paidSupported && !payoutsLocked ? owedMembers : [],
     answerPending: showAnswerBar,
   });
+  const noSongsYet = numSongs === 0 && !setlistLoading && !setlistError;
   const primaryText = !primary
     ? null
     : primary.kind === 'live'
       ? {
           title: openStageLabel,
           // By role (audit 12-15 C-9): a member opening Live opens nothing for the band.
-          sub: canLead
+          sub: noSongsYet
+            ? t('No songs yet')
+            : canLead
             ? t('The band follows your screen')
             : stageLive.leaderName
               ? t('Lyrics and chords, in sync with {name}', { name: stageLive.leaderName })
@@ -2521,7 +2525,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
         }
       : primary.kind === 'pay'
         ? {
-            title: t('Mark paid'),
+            title: t('Mark as sent'),
             sub:
               primary.count === 1
                 ? t('{amount} to 1 musician', { amount: formatCurrencyExact(primary.amount) })
@@ -2557,7 +2561,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   // The day of the gig (2.0): the page opens on the next step, the address and what to bring.
   const dayView = isGigDay && !isPast && !isRehearsal && !isQuote && !gigCancelled && eventType === 'gig' && userResponse !== 'declined';
   // My yes to a gig is a chip by the title: the room goes to the gig itself (dropping out is in Options).
-  const answerInHero = showGigAnswered && !sendingAnswer;
+  const answerInHero = showGigAnswered && !sendingAnswer && !gigCancelled;
   // A rehearsal, and a gig on its day, say who is coming in one line: names only for who is missing.
   const lineupInLine = (isRehearsal || dayView) && !isPersonalGig;
 
@@ -2785,11 +2789,11 @@ export const EventDetail: React.FC<EventDetailProps> = ({
               warn={setlistUnloaded}
               onOpen={() => openSetlistSheet(previewSongs.length > 0 ? 'view' : 'edit')}
             />
-            {!!event.eventId && <GigKitSection tile eventId={event.eventId} bandId={event.band_id!} canEdit={isAdmin && !isPast} day={dayView} />}
+            {!!event.eventId && <GigKitSection tile over={isPast || gigCancelled} eventId={event.eventId} bandId={event.band_id!} canEdit={isAdmin && !isPast} day={dayView} />}
             <DetailTile
               testId="tile-lineup"
               label={t('Lineup')}
-              value={membersLoading && !dbMembers ? null : membersError && !dbMembers ? t('Not loaded') : memberCount === 0 ? t('Nobody yet') : t('{done} of {total} going', { done: confirmedExact, total: memberCount })}
+              value={membersLoading && !dbMembers ? null : membersError && !dbMembers ? t('Not loaded') : memberCount === 0 ? t('Nobody yet') : t(isPast || gigCancelled ? '{done} of {total} confirmed' : '{done} of {total} going', { done: confirmedExact, total: memberCount })}
               warn={!!membersError && !dbMembers}
               onOpen={() => setActiveSheet('lineup')}
             />
@@ -2817,7 +2821,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
               <DetailTile
                 testId="tile-notes"
                 label={t('Notes')}
-                value={rehearsalNotes.notes.length === 0 ? t('None yet') : t('{count} open', { count: rehearsalNotes.notes.filter((n) => n.status !== 'ok').length })}
+                // None: what it opens on is the way to write one.
+                value={rehearsalNotes.notes.length === 0 ? t('New note') : t('{count} open', { count: rehearsalNotes.notes.filter((n) => n.status !== 'ok').length })}
                 below
                 onOpen={() => goBelow('notes')}
               />
@@ -3146,6 +3151,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
               changed={!!riderStage.changedAfterAgreed}
               unread={!!riderStage.settled && !riderStage.riderRead}
               stage={riderStage.stage}
+              suggested={riderStage.isSuggestion && isAdmin}
               thumb={rail}
               onOpen={() => {
                 haptic.tap();
@@ -3738,7 +3744,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                     {!isPersonalGig && subTypeEyebrow && chip(subTypeEyebrow, heroTintStyle)}
                     {!isPersonalGig && event.band_name && chip(event.band_name, heroTintStyle, undefined, 'truncate max-w-[140px]')}
                     {/* Indoor or outdoor not chosen: asked, never assumed (Dec 20 feedback 92). */}
-                    {eventType === 'gig' && !isPersonalGig && !isPast && !dayView && !event.indoorOutdoor && canEditOverview && (
+                    {eventType === 'gig' && !isPersonalGig && !isPast && !dayView && !gigCancelled && !event.indoorOutdoor && canEditOverview && (
                       <button
                         type="button"
                         onClick={() => openEdit('venue')}
@@ -3838,7 +3844,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                     style={heroTintStyle}
                   >
                     <span className="whitespace-nowrap">{heroDatePart}</span>
-                    {heroTimePart && (
+                    {/* On the day the card right under it has the times. */}
+                    {heroTimePart && !dayView && (
                       <>
                         {' · '}
                         <span {...(isRehearsal ? spot('details', null, 'time') : {})} className="whitespace-nowrap">{heroTimePart}</span>
@@ -3991,7 +3998,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                   ) : (
                     <span className="inline-flex items-center gap-1.5 h-8 px-3 rounded-full bw-button-sm bg-success text-success-foreground">
                       <Check className="w-4 h-4" aria-hidden />
-                      {t('Going')}
+                      {t("I'm in")}
                     </span>
                   )}
                   {/* As on a rehearsal: changing it is here too; a gig asks first (its admins are told). */}
@@ -4185,12 +4192,13 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                     <div className="flex flex-col gap-2.5">
                       <h2 className="bw-label-md">{isQuote ? t('Are you free?') : t('Are you in?')}</h2>
                       <div className="grid grid-cols-2 gap-2">
+                        {/* The same two answers as on Home and in the inbox (2.0). */}
                         <PillButton variant="primary" size="md" onClick={handleAccept} disabled={isSubmitting}>
                           <Check className="w-4 h-4" />
-                          {isSubmitting ? '...' : isQuote ? t("I'M FREE") : t('ACCEPT')}
+                          {isSubmitting ? '...' : isQuote ? t("I'm free") : t("I'm in")}
                         </PillButton>
                         <PillButton variant="white" size="md" onClick={handleDecline} disabled={isSubmitting}>
-                          {isQuote ? t('NOT FREE') : t('DECLINE')}
+                          {t("I can't")}
                         </PillButton>
                       </div>
                     </div>

@@ -24,11 +24,11 @@ async function setMyAnswer(app: App, title: string, status: string) {
   });
 }
 
-/** The two answers: GOING / CAN'T on the RSVP card, ACCEPT / DECLINE on a gig invitation. */
+/** The two answers, the same words on a rehearsal's card and a gig's invitation (2.0). */
 const yes = (app: App) =>
-  app.page.getByRole('radio', { name: app.t('GOING'), exact: true }).or(app.page.getByRole('button', { name: app.t('ACCEPT'), exact: true }));
+  app.page.getByRole('radio', { name: app.t("I'm in"), exact: true }).or(app.page.getByRole('button', { name: app.t("I'm in"), exact: true }));
 const no = (app: App) =>
-  app.page.getByRole('radio', { name: app.t("CAN'T"), exact: true }).or(app.page.getByRole('button', { name: app.t('DECLINE'), exact: true }));
+  app.page.getByRole('radio', { name: app.t("I can't"), exact: true }).or(app.page.getByRole('button', { name: app.t("I can't"), exact: true }));
 
 async function expectGoingOrCant(app: App) {
   await expect(yes(app).first()).toBeVisible();
@@ -79,9 +79,9 @@ test.describe('member answers a gig invitation, then opens an event at once', ()
 
   const ANSWERS = [
     // Case 77 (Dec 20 feedback): a yes keeps the gig open on the answer; the member leaves it.
-    { button: 'ACCEPT', toast: "You're in", reopen: SEED.wedding, staysOpen: true },
+    { button: "I'm in", toast: "You're in", reopen: SEED.wedding, staysOpen: true },
     // Out of the gig: it leaves the member's calendar, so another event.
-    { button: 'DECLINE', toast: 'Done. The band’s admins were told.', reopen: SEED.rehearsalTomorrow, staysOpen: false },
+    { button: "I can't", toast: 'Done. The band’s admins were told.', reopen: SEED.rehearsalTomorrow, staysOpen: false },
   ];
 
   for (const a of ANSWERS) {
@@ -168,10 +168,10 @@ test.describe('the answer is in reach without scrolling', () => {
     const bar = eventDetail(app).getByTestId('ed-answer-bar');
     await expect(bar).toBeVisible();
     await app.settle();
-    await expect(bar.getByRole('button', { name: app.t('ACCEPT'), exact: true })).toBeInViewport({ ratio: 1 });
-    await expect(bar.getByRole('button', { name: app.t('DECLINE'), exact: true })).toBeInViewport({ ratio: 1 });
+    await expect(bar.getByRole('button', { name: app.t("I'm in"), exact: true })).toBeInViewport({ ratio: 1 });
+    await expect(bar.getByRole('button', { name: app.t("I can't"), exact: true })).toBeInViewport({ ratio: 1 });
     // Nothing on top of them (in Laptop pose the Deck's floating pill).
-    for (const name of ['ACCEPT', 'DECLINE']) {
+    for (const name of ["I'm in", "I can't"]) {
       const covered = await bar.getByRole('button', { name: app.t(name), exact: true }).evaluate((el) => {
         const r = el.getBoundingClientRect();
         return [0.1, 0.5, 0.9].some((f) => !el.contains(document.elementFromPoint(r.left + r.width * f, r.top + r.height / 2)));
