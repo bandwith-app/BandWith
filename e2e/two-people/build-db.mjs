@@ -22,6 +22,7 @@ before.set('071_member_permissions.sql', early + (before.get('071_member_permiss
 const PROD_TYPES = 'ALTER TABLE public.events ALTER COLUMN venue_name TYPE text;\n';
 before.set('071_member_permissions.sql', PROD_TYPES + before.get('071_member_permissions.sql'));
 
+// Text where prod has an enum this database never had (tasks).
 const HAND = {
   beta_requests: ["band_name text DEFAULT ''::text", "instrument text DEFAULT ''::text", "locale text DEFAULT ''::text", "role text DEFAULT ''::text", "source text DEFAULT 'landing'::text"],
   messages: ["event_id uuid", "thread_type text DEFAULT 'general'::text"],
@@ -35,7 +36,7 @@ const HAND = {
   quotes: ["accepted_at timestamp with time zone", "deposit_amount numeric(10,2) DEFAULT 0", "deposit_paid boolean DEFAULT false", "iva_amount numeric(10,2) DEFAULT 0", "iva_percentage numeric(5,2) DEFAULT 0", "pdf_url text"],
   song_proposals: ["notes text", "song_id uuid", "votes_down integer DEFAULT 0", "votes_up integer DEFAULT 0"],
   subscriptions: ["cancel_at_period_end boolean DEFAULT false", "created_at timestamp with time zone DEFAULT now()", "current_period_end timestamp with time zone", "current_period_start timestamp with time zone", "plan character varying(20) DEFAULT 'free'::character varying", "status character varying(20) DEFAULT 'inactive'::character varying", "stripe_customer_id character varying(255)", "stripe_subscription_id character varying(255)", "updated_at timestamp with time zone DEFAULT now()"],
-  tasks: ["created_at timestamp with time zone DEFAULT now()", "created_by uuid", "description text", "due_date date", "event_id uuid", "priority task_priority DEFAULT 'medium'::task_priority", "status task_status DEFAULT 'pending'::task_status", "title text", "updated_at timestamp with time zone DEFAULT now()"],
+  tasks: ["created_at timestamp with time zone DEFAULT now()", "created_by uuid", "description text", "due_date date", "event_id uuid", "priority text DEFAULT 'medium'", "status text DEFAULT 'pending'", "title text", "updated_at timestamp with time zone DEFAULT now()"],
 };
 const HAND_COLUMNS = Object.entries(HAND)
   .map(([table, cols]) => `ALTER TABLE public.${table} ${cols.map((c) => `ADD COLUMN IF NOT EXISTS ${c}`).join(', ')};`)
