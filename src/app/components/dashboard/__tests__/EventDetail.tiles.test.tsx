@@ -1,0 +1,93 @@
+/**
+ * 2.0, asked by the owners: from the first screen of a gig its details are seen and opened (setlist,
+ * lineup, rider & stage, money), each with a fact that is true.
+ */
+import React from 'react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+
+const band = { id: 'band-1', name: 'Test Band', logoGlyphIndex: 1, accent: 'lime' };
+const songs = vi.hoisted(() => ({ list: [] as unknown[] }));
+vi.mock('@/lib/haptics', () => ({ haptic: { tap: vi.fn(), medium: vi.fn(), confirm: vi.fn(), delete: vi.fn(), selection: vi.fn() } }));
+vi.mock('@/lib/supabase', () => {
+  const builder = () => {
+    let setlistId: string | undefined;
+    // The gig linked to its new setlist: the gig's row comes back (case 250).
+    let linking = false;
+    const b: any = new Proxy(function () {}, {
+      get: (_t, prop) => {
+        if (prop === 'eq') return (col: string, val: string) => ((col === 'setlist_id' && (setlistId = val)), b);
+        if (prop === 'update') return () => ((linking = true), b);
+        if (prop === 'then') {
+          const data = linking ? [{ id: 'gig' }] : setlistId ? songs.list : null;
+          const p = Promise.resolve({ data, error: null });
+          return p.then.bind(p);
+        }
+        return b;
+      },
+      apply: () => b,
+    });
+    return b;
+  };
+  return { supabase: new Proxy({}, { get: () => () => builder() }) };
+});
+vi.mock('@/lib/BandContext', () => ({ useBand: () => ({ selectedBand: band, bands: [band] }), useOptionalBand: () => null }));
+vi.mock('@/app/components/ui/WeatherWidget', () => ({ WeatherWidget: () => null }));
+const members = vi.hoisted(() => [
+  { userId: 'u-1', name: 'Maya Brooks', initials: 'MB', role: 'Guitar', fee: 450, status: 'confirmed', paidAt: null },
+  { userId: 'u-2', name: 'Sam Ortiz', initials: 'SO', role: 'Bass', fee: 300, status: 'pending', paidAt: null },
+]);
+vi.mock('@/app/components/event/useEventMembers', () => ({
+  useEventMembers: () => ({ members, loading: false, error: null, paidSupported: true, markAllPaid: vi.fn(), markingPaid: false, markError: null }),
+}));
+vi.mock('@/lib/services/eventTasks', () => ({ useEventTasks: () => ({ tasks: [], toggle: vi.fn(), error: null }) }));
+
+globalThis.ResizeObserver = class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+} as unknown as typeof ResizeObserver;
+
+import { EventDetail } from '../EventDetail';
+import type { EventData } from '../EventCard';
+
+const gig = { id: 1, eventId: 'evt-1', eventType: 'gig', band_id: 'band-1', title: 'Harbor Lights', status: 'CONFIRMED', date: '2099-12-12', time: '21:00', location: 'Harbor Lights Bar, Hoboken', price: '3000', members: [], color: '#000', setlistId: 'sl-1' } as unknown as EventData;
+const song = (n: number, seconds: number | null) => ({ id: `r${n}`, song_id: `s${n}`, set_number: 1, position: n, song: { title: `Song ${n}`, artist: '', duration_seconds: seconds } });
+const page = (over: Partial<React.ComponentProps<typeof EventDetail>> = {}) => render(<EventDetail onClose={vi.fn()} isAdmin currentUserId="u-1" event={gig} {...over} />);
+const tiles = () => within(screen.getByRole('navigation', { name: 'Details' }));
+const tile = (name: RegExp) => tiles().getByRole('button', { name });
+
+beforeEach(() => {
+  songs.list = [song(1, 240), song(2, 210), song(3, null)];
+});
+afterEach(cleanup);
+
+describe("a gig's details on its first screen", () => {
+  it('the setlist: songs, the lengths that are known, and how many are not; one tap opens it', async () => {
+    page();
+    await waitFor(() => expect(tile(/^Setlist/).textContent).toContain('3 songs'));
+    expect(tile(/^Setlist/).textContent).toContain('8 min · 1 with no length');
+    fireEvent.click(tile(/^Setlist/));
+    expect(await screen.findByRole('dialog', { name: /Setlist/ })).toBeTruthy();
+  });
+
+  it('every length known: just the total', async () => {
+    songs.list = [song(1, 240), song(2, 210)];
+    page();
+    await waitFor(() => expect(tile(/^Setlist/).textContent).toContain('8 min'));
+    expect(tile(/^Setlist/).textContent).not.toContain('no length');
+  });
+
+  it('the lineup: who is still to answer; an admin has the money', async () => {
+    page();
+    await waitFor(() => expect(tile(/^Lineup/).textContent).toMatch(/1/));
+    expect(tile(/^Money/)).toBeTruthy();
+  });
+
+  it('a member: their own fee, never the band’s money', async () => {
+    page({ isAdmin: false, currentUserId: 'u-2', userResponse: 'accepted' });
+    await waitFor(() => expect(tile(/^Your fee/).textContent).toContain('300'));
+    expect(tiles().queryByRole('button', { name: /^Money/ })).toBeNull();
+    expect(screen.queryByText(/3,000|450/)).toBeNull();
+  });
+});

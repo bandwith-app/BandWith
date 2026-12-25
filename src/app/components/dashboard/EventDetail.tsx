@@ -1181,14 +1181,22 @@ export const EventDetail: React.FC<EventDetailProps> = ({
       handleScroll();
     }
   });
+  /** "See what's open" pressed: the readiness list opens in its place. */
+  const [openListAsked, setOpenListAsked] = useState(0);
   /** A rehearsal's Notes and To-dos, further down the page: its tiles go there. */
-  const belowRefs = React.useRef<{ notes?: HTMLElement | null; todos?: HTMLElement | null }>({});
-  const goBelow = (key: 'notes' | 'todos') => {
+  const belowRefs = React.useRef<{ notes?: HTMLElement | null; todos?: HTMLElement | null; open?: HTMLElement | null }>({});
+  const goBelow = (key: 'notes' | 'todos' | 'open') => {
     const el = belowRefs.current[key];
     const scroller = heroRef.current?.parentElement;
     if (!el || !scroller) return;
-    const top = el.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop - PINNED_BAR_ROOM;
+    const top = el.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop - Math.max(PINNED_BAR_ROOM, (pinnedRef.current?.offsetHeight ?? 0) + 8);
     scroller.scrollTo?.({ top: Math.max(0, top), behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  };
+  /** Its list on the page: the page goes to it, and a screen reader with it. */
+  const openListShown = (el: HTMLElement | null) => {
+    belowRefs.current.open = el;
+    goBelow('open');
+    el?.querySelector<HTMLElement>('button')?.focus({ preventScroll: true });
   };
   const jumpTo = (key: JumpKey) => {
     const scroller = heroRef.current?.parentElement;
@@ -2389,6 +2397,9 @@ export const EventDetail: React.FC<EventDetailProps> = ({
       : setlistSongs.map((s) => s.duration)
   ).map((d) => parseDurationSeconds(d));
   const totalSongSeconds = songSeconds.reduce((a, b) => a + b, 0);
+  // The total is only of the lengths that are known, and says how many are not.
+  const noLength = totalSongSeconds > 0 ? songSeconds.filter((n) => n === 0).length : 0;
+  const noLengthText = noLength === 0 ? '' : noLength === 1 ? t('1 with no length') : t('{count} with no length', { count: noLength });
   const maxSongSeconds = Math.max(0, ...songSeconds);
   const showSetFlow = numSongs >= 2 && numSongs <= 24 && maxSongSeconds > 0;
   // Band admin: reorder, add and remove songs right here (setlists are admin-only, 074).
@@ -2466,6 +2477,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     (isAdmin ? canRespond === true : canRespond !== false) &&
     (sendingAnswer ? !showRehearsalRsvp : eventType === 'gig' && !isQuote && !event.seriesId && userResponse === 'accepted');
   const showAnswerBar = showRsvpCard || showGigMaybeRsvp || rehearsalPending;
+  // Phones: what the event holds is on the first screen, one tap from each part (tablets have it in tabs).
+  const detailTiles = !tab && !isPersonalGig && !isQuote && !!event.band_id;
   // U2.2 · The page follows time: one primary at the bottom. Before the gig
   // what is missing, on the day the Stage / live-mode entry (the same
   // gesture, moved from the header icon), after it "Mark paid".
@@ -2515,11 +2528,10 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                 : t('{amount} to {count} musicians', { amount: formatCurrencyExact(primary.amount), count: primary.count }),
           }
         : {
-            title:
-              primary.more > 0
-                ? t('Complete: {items} +{more}', { items: primary.missing.map((k) => primaryItemName(k, t)).join(', '), more: primary.more })
-                : t('Complete: {items}', { items: primary.missing.map((k) => primaryItemName(k, t)).join(', ') }),
-            sub: null as string | null,
+            // Phones: the list of what is open, each with its way there (or Skip); tablets have it on the
+            // page, so the button is the first of them, by name.
+            title: detailTiles ? t('See what’s open') : t('Complete: {items}', { items: primaryItemName(primary.open, t) }),
+            sub: detailTiles ? readiness.items.filter((i) => !i.done).map((i) => primaryItemName(i.key, t)).join(', ') : null as string | null,
           };
   const primarySubId = `ed-primary-sub-${event.id}`;
   const answerByDate = dayBefore(event.date);
@@ -2546,8 +2558,6 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   const dayView = isGigDay && !isPast && !isRehearsal && !isQuote && !gigCancelled && eventType === 'gig' && userResponse !== 'declined';
   // My yes to a gig is a chip by the title: the room goes to the gig itself (dropping out is in Options).
   const answerInHero = showGigAnswered && !sendingAnswer;
-  // Phones: what the event holds is on the first screen, one tap from each part (tablets have it in tabs).
-  const detailTiles = !tab && !isPersonalGig && !isQuote && !!event.band_id;
   // A rehearsal, and a gig on its day, say who is coming in one line: names only for who is missing.
   const lineupInLine = (isRehearsal || dayView) && !isPersonalGig;
 
@@ -2684,6 +2694,17 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   );
   // Pinned while the page is scrolled; the iPhone Duo has these in its rail.
   const pinnedBar = topBarPinned && !railChrome;
+  // A stage nobody saved is only the app's suggestion: not a fact of this gig.
+  const riderInputs = riderStage.isSuggestion ? 0 : riderStage.stage?.inputs.length ?? 0;
+  const riderPlot = !riderStage.isSuggestion && !!riderStage.stage?.plots.some((p) => p.items.length > 0);
+  // Read and empty is "Not set up yet"; not read is not a fact (no signal).
+  const riderFact =
+    [
+      riderStage.rider ? t('Rider v{version}', { version: riderStage.rider.version }) : null,
+      riderInputs ? (riderInputs === 1 ? t('1 input') : t('{count} inputs', { count: riderInputs })) : riderPlot && !riderStage.rider ? t('Stage plot') : null,
+    ].filter(Boolean).join(' · ') || (riderStage.stageRead && riderStage.riderRead ? t('Not set up yet') : riderStage.settled ? t('Not loaded') : null);
+  // Nothing set up, and only an admin can: a member gets no box that leads nowhere.
+  const riderShown = showRiderStage && !riderHidden && (isAdmin || !!riderStage.rider || riderInputs > 0 || riderPlot || (riderStage.settled && !(riderStage.stageRead && riderStage.riderRead)));
   // Phones (tablets have these as tabs): jump to a section of a band gig.
   // Same order as the sections down the page (setlist, rider, fee card) and as
   // the tablets' tabs, so each chip goes further down than the one before it
@@ -2693,7 +2714,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
       ? [
           { key: 'overview', label: t('OVERVIEW') },
           { key: 'setlist', label: t('SETLIST') },
-          ...(showRiderStage && !riderHidden ? [{ key: 'rider' as const, label: t('RIDER & STAGE') }] : []),
+          ...(riderShown ? [{ key: 'rider' as const, label: t('RIDER & STAGE') }] : []),
           // The band's money: admins only (members see their own fee at the same place).
           ...(isAdmin ? [{ key: 'money' as const, label: t('MONEY') }] : []),
         ]
@@ -2705,14 +2726,6 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   // Everyone is in: the tile says it, and there is no name to show.
   const allGoing = confirmedExact === memberCount && !membersStale && !lineupSavedAt && !membersError;
   const showTodos = !isPersonalGig && !!event.eventId && !!event.band_id && (eventTasks.length > 0 || canEditOverview || !!eventTasksError);
-  // A stage nobody saved is only the app's suggestion: not a fact of this gig.
-  const riderInputs = riderStage.isSuggestion ? 0 : riderStage.stage?.inputs.length ?? 0;
-  // Read and empty is "Not set up yet"; not read is not a fact (no signal).
-  const riderFact =
-    [
-      riderStage.rider ? t('Rider v{version}', { version: riderStage.rider.version }) : null,
-      riderInputs ? (riderInputs === 1 ? t('1 input') : t('{count} inputs', { count: riderInputs })) : null,
-    ].filter(Boolean).join(' · ') || (riderStage.stageRead && riderStage.riderRead ? t('Not set up yet') : riderStage.settled ? t('Not loaded') : null);
   const sections = {
     personal: (
       <>
@@ -2735,6 +2748,10 @@ export const EventDetail: React.FC<EventDetailProps> = ({
             onNeeded={canEditOverview ? editApi.saveNeeded : undefined}
             residencyNight={!!event.seriesId}
             folded={dayView || detailTiles}
+            // The button at the bottom says it already: this comes when it is pressed.
+            quiet={detailTiles && primary?.kind === 'complete'}
+            openAsked={openListAsked}
+            onAskedShown={openListShown}
             itemName={(k) => primaryItemName(k, t)}
           />
         )}
@@ -2762,6 +2779,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                       : [
                           shownSongs === 1 ? t('{count} song', { count: 1 }) : t('{count} songs', { count: shownSongs }),
                           totalSongSeconds > 0 ? durationLabel(Math.round(totalSongSeconds / 60), t) : '',
+                          noLengthText,
                         ].filter(Boolean).join(' · ')
               }
               warn={setlistUnloaded}
@@ -2775,7 +2793,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
               warn={!!membersError && !dbMembers}
               onOpen={() => setActiveSheet('lineup')}
             />
-            {showRiderStage && !riderHidden && (
+            {riderShown && (
               <DetailTile
                 testId="tile-rider"
                 label={t('Rider & stage')}
@@ -3114,7 +3132,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
             </button>
           </div>
         )}
-        {!tab && showRiderStage && !riderHidden && (
+        {!tab && riderShown && (
           <section
             ref={(el) => {
               jumpRefs.current.rider = el;
@@ -3213,7 +3231,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
               <SetlistPreviewCard
                 songs={previewSongs}
                 onMore={() => openSetlistSheet('view')}
-                totalLabel={totalSongSeconds > 0 ? t('{duration} TOTAL', { duration: formatTotalDuration(totalSongSeconds) }) : undefined}
+                totalLabel={totalSongSeconds > 0 ? [t('{duration} TOTAL', { duration: formatTotalDuration(totalSongSeconds) }), noLengthText].filter(Boolean).join(' · ') : undefined}
                 headerLast={dayView}
                 header={
                   showSetFlow ? (
@@ -4211,7 +4229,9 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                         setActiveSheet('fee');
                       } else {
                         haptic.tap();
-                        primaryOpen[primary.open]?.();
+                        if (detailTiles) {
+                          setOpenListAsked((n) => n + 1);
+                        } else primaryOpen[primary.open]?.();
                       }
                     }}
                     // Named by its first line ("Open Live", as the header icon was): the

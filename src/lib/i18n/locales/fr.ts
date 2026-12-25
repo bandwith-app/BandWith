@@ -8185,6 +8185,9 @@ const dict: Dictionary = {
   "Not set up yet": "Pas encore prêt",
   "1 input": "1 entrée",
   "Change the kit": "Changer le kit",
+  "See what’s open": "Voir ce qui manque",
+  "1 with no length": "1 sans durée",
+  "{count} with no length": "{count} sans durée",
 };
 
 export default dict;

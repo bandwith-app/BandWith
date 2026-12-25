@@ -577,6 +577,9 @@ export const StageMode: React.FC<StageModeProps> = ({
       <button
         type="button"
         onClick={() => skipSong(song, i)}
+        // While a song is being picked the whole row does this, by the same name: heard once.
+        aria-hidden={skipNow || undefined}
+        tabIndex={skipNow ? -1 : undefined}
         aria-label={struck ? t('Bring back {title}', { title: song.title }) : t('Skip {title} tonight', { title: song.title })}
         className="min-h-11 px-4 shrink-0 rounded-full border border-white/60 text-white bw-label-xs whitespace-nowrap"
       >

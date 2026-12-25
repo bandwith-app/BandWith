@@ -89,6 +89,8 @@ const openLive = async (props: { isAdmin: boolean; currentUserId: string }, even
   render(<EventDetail onClose={vi.fn()} {...props} event={event} startInStage />);
   await waitFor(() => expect(stage()).not.toBeNull());
   await waitFor(() => expect(within(stage()!).queryAllByText('Empire State of Mind').length).toBeGreaterThan(0));
+  // 2.0: set once, so it is in Live's Options.
+  fireEvent.click(within(stage()!).getAllByRole('button', { name: 'Options' })[0]);
 };
 
 describe('Live: who can be the stage manager', () => {

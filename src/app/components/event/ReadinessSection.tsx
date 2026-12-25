@@ -84,7 +84,12 @@ export const ReadinessSection: React.FC<{
   folded?: boolean;
   /** "lyrics & charts", "rider": what is open, in the folded row. */
   itemName?: (key: ReadinessKey) => string;
-}> = ({ readiness, onOpen, onNeeded, residencyNight, folded: oneRow, itemName }) => {
+  /** Nothing here while the page's button says what is open; a press on it (`openAsked`) opens the list. */
+  quiet?: boolean;
+  openAsked?: number;
+  /** That list is on the page now. */
+  onAskedShown?: (el: HTMLElement | null) => void;
+}> = ({ readiness, onOpen, onNeeded, residencyNight, folded: oneRow, itemName, quiet, openAsked = 0, onAskedShown }) => {
   const t = useT();
   const [unfolded, setUnfolded] = useState(false);
   const [showSkipped, setShowSkipped] = useState(false);
@@ -111,6 +116,16 @@ export const ReadinessSection: React.FC<{
   useEffect(() => {
     if (anyAsked) setUnfolded(true);
   }, [anyAsked]);
+  useEffect(() => {
+    if (openAsked > 0) setUnfolded(true);
+  }, [openAsked]);
+  const rootRef = useRef<HTMLElement>(null);
+  const shownFor = useRef(0);
+  useEffect(() => {
+    if (!unfolded || shownFor.current === openAsked) return;
+    shownFor.current = openAsked;
+    onAskedShown?.(rootRef.current);
+  }, [unfolded, openAsked, onAskedShown]);
   const listShown = !oneRow || unfolded;
 
   const tapNeeded = (item: ReadinessItem, need: boolean) => {
@@ -147,8 +162,9 @@ export const ReadinessSection: React.FC<{
 
   const stillOpen = rows.filter((item) => !item.done && !isSkipped(item));
 
+  if (quiet && oneRow && !unfolded) return null;
   return (
-    <section {...spot('readiness')} data-spot-around className={cn('flex flex-col', oneRow ? 'gap-2' : 'gap-6')} aria-label={t('Show readiness')}>
+    <section ref={rootRef} {...spot('readiness')} data-spot-around className={cn('flex flex-col', oneRow ? 'gap-2' : 'gap-6')} aria-label={t('Show readiness')}>
       {oneRow ? (
         <button
           type="button"

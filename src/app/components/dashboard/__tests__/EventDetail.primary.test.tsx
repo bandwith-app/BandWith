@@ -105,12 +105,19 @@ describe('EventDetail · the primary button follows the date (U2.2)', () => {
     expect(entry.textContent).toBe('Live');
   });
 
-  it('before the gig, admins: "Complete: …" names what is missing and opens it', async () => {
+  // 2.0: "3 things still open" and "Complete: contract, lyrics & charts +1" said it twice, and "+1" hid one.
+  it('before the gig, admins: one button says what is open, all of it, and opens the list', async () => {
     members.list = [{ userId: 'u-a', name: 'Marcus Reed', initials: 'MR', role: 'Drums', fee: 450, status: 'confirmed', paidAt: null }];
     render(<EventDetail onClose={vi.fn()} isAdmin currentUserId="u-1" event={gig('2099-12-12')} />);
     await waitFor(() => expect(bar()).not.toBeNull());
-    const button = within(bar()!).getByRole('button', { name: 'Complete: setlist, rider' });
+    const button = within(bar()!).getByRole('button', { name: 'See what’s open' });
+    expect(document.getElementById(button.getAttribute('aria-describedby')!)?.textContent).toMatch(/^setlist, rider(, contract)?$/);
+    expect(screen.queryByTestId('readiness-folded')).toBeNull();
     fireEvent.click(button);
+    // The list, with each check's way to its fix.
+    const list = await screen.findByRole('region', { name: 'Show readiness' });
+    expect(within(list).getByText('No rider yet')).toBeTruthy();
+    fireEvent.click(within(list).getByText('No setlist yet').closest('li')!.querySelector('button')!);
     await waitFor(() => expect(screen.queryByRole('dialog', { name: /Setlist/i })).not.toBeNull());
   });
 
@@ -155,7 +162,7 @@ describe('EventDetail · the primary button follows the date (U2.2)', () => {
     render(<EventDetail onClose={vi.fn()} isAdmin={false} currentUserId="u-1" event={gig('2099-12-12')} />);
     await waitFor(() => expect(screen.getByRole('heading', { name: /Harbor Lights/i })).toBeTruthy());
     expect(bar()).toBeNull();
-    expect(screen.queryByRole('button', { name: /^Complete:/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^(Complete:|See what)/ })).toBeNull();
   });
 
   it('after the gig, everyone paid: no primary bar', async () => {

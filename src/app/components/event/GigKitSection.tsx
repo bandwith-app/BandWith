@@ -39,7 +39,7 @@ export const GigKitSection: React.FC<{
   eventId: string;
   bandId: string;
   canEdit: boolean;
-  /** On the day of the gig: what I bring first, and one line when no kit was picked. */
+  /** On the day of the gig: one line when no kit was picked. */
   day?: boolean;
   /** Phones: one of the page's detail tiles; a tap opens the whole kit in a sheet. */
   tile?: boolean;
@@ -198,9 +198,9 @@ export const GigKitSection: React.FC<{
         </BwSheet>
       </>
     );
-  // On the day, "You bring" is my own gear only (an item once, whichever kit it is in); everything
+  // Every day the same: "You bring" is my own gear only (an item once, whichever kit it is in); everything
   // else of the kits is "The band brings".
-  const isMine = (i: InventoryItem) => !!day && !!myId && i.owner_id === myId;
+  const isMine = (i: InventoryItem) => !!myId && i.owner_id === myId;
   const mine = [...new Map(gigKits.flatMap((k) => (summaries.get(k.id)?.items ?? []).filter(isMine)).map((i) => [i.id, i])).values()];
   const iBring = mine.length > 0;
   const bandKits = gigKits
@@ -289,7 +289,7 @@ export const GigKitSection: React.FC<{
   );
   if (tile) {
     if (gigKits.length === 0 && !canEdit) return null;
-    const name = !day || gigKits.length === 0 ? t('Gear kit') : iBring ? t('You bring') : t('The band brings');
+    const name = gigKits.length === 0 ? t('Gear kit') : iBring ? t('You bring') : t('The band brings');
     const counted = iBring ? mine : [...new Map(gigKits.flatMap((k) => summaries.get(k.id)?.items ?? []).map((i) => [i.id, i])).values()];
     const done = counted.filter((i) => packing.markOf(i.id).packed).length;
     const value =
@@ -365,7 +365,7 @@ export const GigKitSection: React.FC<{
   return (
     <section className="flex flex-col gap-6" aria-label={t('Gear kit')}>
       <SectionTitle
-        title={day ? (iBring ? t('YOU BRING') : t('THE BAND BRINGS')) : t('GEAR KIT')}
+        title={gigKits.length === 0 ? t('GEAR KIT') : iBring ? t('YOU BRING') : t('THE BAND BRINGS')}
         actionLabel={canEdit ? (gigKits.length > 0 ? t('CHANGE') : t('PICK A KIT')) : undefined}
         onAction={canEdit ? () => setPicking(true) : undefined}
       />
