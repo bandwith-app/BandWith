@@ -85,6 +85,11 @@ describe('musicSymbols registry', () => {
     expect(textSymbols('Fine D.S. al Coda')).toEqual([{ id: 'fine' }, { id: 'ds-al-coda' }]);
   });
 
+  it('keeps "al Fine" in one mark when another mark stands before it', () => {
+    expect(textSymbols('3x D.C. al Fine')).toEqual([{ id: 'repeat-times', n: 3 }, { id: 'dc-al-fine' }]);
+    expect(textSymbols('Fine D.S. al  Fine')).toEqual([{ id: 'fine' }, { id: 'ds-al-fine' }]);
+  });
+
   it('keeps a player’s own words as a comment', () => {
     expect(textSymbols('Solo on AABA')).toEqual([{ id: 'comment', text: 'Solo on AABA' }]);
     expect(textSymbols('')).toEqual([]);
