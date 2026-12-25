@@ -96,6 +96,8 @@ describe('179: numbers that did not load are not zero', () => {
     expect(alert.textContent).not.toContain('Failed to fetch');
     // Try again reads them again, and the card fills in.
     fireEvent.click(within(alert).getByRole('button', { name: 'Try again' }));
+    const byType = await screen.findByTestId('money-by-type');
+    fireEvent.click(within(byType).getAllByRole('button')[0]);
     await screen.findByText('Festival');
     expect(screen.queryByText('Couldn’t load your numbers')).toBeNull();
   });

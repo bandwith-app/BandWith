@@ -173,6 +173,7 @@ describe('left to set the rates, then back on the draft (review, Dec 22)', () =>
 
   it('a fee typed, or emptied by hand, stays as it was left', async () => {
     expect(await backOn(await draftAfter('180'))).toEqual({ pay: '180', fees: { 'bm-me': '180' } });
+    cleanup();
     localStorage.clear();
     db.settings = { currency: 'USD' };
     expect(await backOn(await draftAfter(''))).toEqual({ pay: '0', fees: { 'bm-me': '0' } });

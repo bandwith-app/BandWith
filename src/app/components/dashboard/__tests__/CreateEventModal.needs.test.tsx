@@ -217,7 +217,7 @@ describe('What does this gig need?', () => {
     const hear = (e: Event) => void toasts.push((e as CustomEvent).detail.message);
     window.addEventListener('bw:toast', hear);
     open();
-    fireEvent.click(screen.getAllByRole('radio', { name: 'Residency' })[0]);
+    fireEvent.click(screen.getByRole('button', { name: /^Repeats every week/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Made, not all saved' }));
     window.removeEventListener('bw:toast', hear);
     expect(toasts).toEqual([expect.stringMatching(/^The nights are created, but what they don’t need wasn’t saved/)]);

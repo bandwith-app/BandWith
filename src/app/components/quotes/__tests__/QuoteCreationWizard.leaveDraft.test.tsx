@@ -61,8 +61,9 @@ async function openNew(onCreate: (...a: unknown[]) => unknown = vi.fn()) {
   await settle();
   return { onClose, onCreate, ...utils };
 }
-const toStep2 = async () => {
-  fireEvent.click(screen.getByRole('button', { name: /^next/i }));
+/** 2.0: the sets are in the lineup's row, which opens on a tap. */
+const openLineup = async () => {
+  fireEvent.click(within(screen.getByTestId('quote-lineup')).getAllByRole('button')[0]);
   await screen.findByText('Number of sets');
 };
 const closeX = () => fireEvent.click(screen.getAllByRole('button', { name: 'Close quote wizard' })[0]);
@@ -85,7 +86,7 @@ describe('24: the client name survives a reload', () => {
 describe('124: every change counts before leaving', () => {
   it('only the number of sets changed: X asks', async () => {
     const { onClose } = await openNew();
-    await toStep2();
+    await openLineup();
     fireEvent.click(screen.getByRole('button', { name: 'Increase number of sets' }));
     closeX();
     expect(onClose).not.toHaveBeenCalled();
@@ -101,7 +102,7 @@ describe('124: every change counts before leaving', () => {
 
   it('what was typed comes back after the app is closed, and X still asks', async () => {
     const first = await openNew();
-    await toStep2();
+    await openLineup();
     fireEvent.click(screen.getByRole('button', { name: 'Increase number of sets' }));
     await act(async () => {
       await new Promise((r) => setTimeout(r, 700));
@@ -109,7 +110,7 @@ describe('124: every change counts before leaving', () => {
     first.unmount();
 
     const again = await openNew();
-    expect(screen.getByText('Number of sets')).toBeTruthy();
+    await openLineup();
     expect(screen.getByLabelText('Number of sets: 3')).toBeTruthy();
     closeX();
     expect(again.onClose).not.toHaveBeenCalled();
@@ -119,14 +120,15 @@ describe('124: every change counts before leaving', () => {
     expect(again.onClose).toHaveBeenCalledTimes(1);
     again.unmount();
     await openNew();
-    expect(screen.queryByText('Number of sets')).toBeNull();
+    await openLineup();
+    expect(screen.getByLabelText('Number of sets: 2')).toBeTruthy();
   });
 });
 
 describe('b2 leave guard: a screen that takes over asks first', () => {
   it('a notification or menu tap (runGuarded) waits for the answer', async () => {
     await openNew();
-    await toStep2();
+    await openLineup();
     fireEvent.click(screen.getByRole('button', { name: 'Increase number of sets' }));
     const go = vi.fn();
     act(() => runGuarded(go));
@@ -140,7 +142,7 @@ describe('b2 leave guard: a screen that takes over asks first', () => {
     let answer: (v: unknown) => void = () => {};
     const onCreate = vi.fn(() => new Promise((r) => (answer = r)));
     const { onClose } = await openNew(onCreate);
-    await toStep2();
+    await openLineup();
     fireEvent.click(screen.getByRole('button', { name: 'Increase number of sets' }));
     closeX();
     const sheet = (await screen.findByText('Save this quote as a draft?')).closest('[role="dialog"]') as HTMLElement;
@@ -169,8 +171,8 @@ describe('157: Save draft on the phone', () => {
 describe('121: a new quote starts without a date', () => {
   it('no day picked: the form says so, and the draft is saved with no date', async () => {
     const { onCreate } = await openNew();
-    await toStep2();
     expect(screen.getByTestId('quote-date-hint').textContent).toBe('The band is told only when you pick a date.');
+    expect(screen.getByTestId('quote-date-needed')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Save draft' }));
     await waitFor(() => expect(onCreate).toHaveBeenCalledTimes(1));
     expect(((onCreate as ReturnType<typeof vi.fn>).mock.calls[0] as [Record<string, unknown>])[0].eventDate).toBeUndefined();
