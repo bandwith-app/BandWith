@@ -906,7 +906,8 @@ export const OnboardingProvider: React.FC<OnboardingProviderProps> = ({
         .from('profiles')
         .update({
           ...nameToSave(state.profileData.fullName),
-          instrument: state.profileData.instruments?.join(', '),
+          // "No band yet" may leave it for later: what the profile has stays.
+          instrument: state.profileData.instruments?.join(', ') || undefined,
           phone: state.profileData.phone,
           user_mode: isGoingSolo ? 'solo' : 'band_admin',
           ...(isGoingSolo ? {} : { role: 'admin', sub_tier: 'single_band' }),

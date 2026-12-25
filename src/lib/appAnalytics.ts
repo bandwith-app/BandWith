@@ -317,7 +317,9 @@ export type ScreenOverlay =
   | 'deputyGigs'
   | 'profile'
   | 'createBand'
-  | 'taskTemplates';
+  | 'taskTemplates'
+  | 'todos'
+  | 'riders';
 
 const OVERLAY_NAMES: Record<ScreenOverlay, string> = {
   settings: 'Settings',
@@ -332,6 +334,8 @@ const OVERLAY_NAMES: Record<ScreenOverlay, string> = {
   profile: 'Profile',
   createBand: 'Create band',
   taskTemplates: 'Task templates',
+  todos: 'To-dos',
+  riders: 'Riders',
 };
 
 const TAB_NAMES: Record<string, string> = {

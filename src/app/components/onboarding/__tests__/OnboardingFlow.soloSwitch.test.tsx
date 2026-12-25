@@ -1,6 +1,6 @@
 /**
- * Dec 20 feedback 221: back on "What brings you here?" after the band was
- * made, "Just my own gigs" no longer deletes the band (its songs, the
+ * Dec 20 feedback 221: on "Your band" after the band was
+ * made, "No band yet" no longer deletes the band (its songs, the
  * invites already sent) in silence: it says what goes and asks.
  */
 import React from 'react';
@@ -30,17 +30,19 @@ vi.mock('@/lib/OnboardingContext', () => ({
     discardOnboardingBand: ob.discard,
     joinEarly: vi.fn(),
     resetOnboarding: vi.fn(),
+    setProfileData: vi.fn(),
+    completeOnboarding: vi.fn(async () => {}),
     loadInviteData: vi.fn(),
   }),
 }));
-vi.mock('../IntentSelector', () => ({
-  default: ({ onSelectSolo, onSelectJoin }: { onSelectSolo: () => void; onSelectJoin: () => void }) => (
+vi.mock('../YourBand', () => ({
+  default: ({ onNoBand, onInvite }: { onNoBand: (you: object) => void; onInvite: () => void }) => (
     <>
-      <button type="button" onClick={onSelectSolo}>
-        Just my own gigs
+      <button type="button" onClick={() => onNoBand({ fullName: 'Leo M.', instruments: [] })}>
+        No band yet
       </button>
-      <button type="button" onClick={onSelectJoin}>
-        Join my band
+      <button type="button" onClick={onInvite}>
+        I have an invite
       </button>
     </>
   ),
@@ -60,7 +62,7 @@ afterEach(cleanup);
 describe('221: switching to solo asks before the band goes', () => {
   it('says what goes; Keep the band keeps it', () => {
     render(<OnboardingFlow onComplete={() => {}} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Just my own gigs' }));
+    fireEvent.click(screen.getByRole('button', { name: 'No band yet' }));
     expect(ob.discard).not.toHaveBeenCalled();
     expect(screen.getByText('Remove Velvet Static?')).toBeTruthy();
     expect(screen.getByText(/This removes 6 songs and 2 invites too\./)).toBeTruthy();
@@ -72,7 +74,7 @@ describe('221: switching to solo asks before the band goes', () => {
 
   it('Remove it removes the band and goes on as solo', async () => {
     render(<OnboardingFlow onComplete={() => {}} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Just my own gigs' }));
+    fireEvent.click(screen.getByRole('button', { name: 'No band yet' }));
     fireEvent.click(screen.getByRole('button', { name: 'Remove it' }));
     expect(ob.discard).toHaveBeenCalled();
     await waitFor(() => expect(ob.start).toHaveBeenCalledWith('solo'));
@@ -83,7 +85,7 @@ describe('221: switching to solo asks before the band goes', () => {
     let answer!: (ok: boolean) => void;
     ob.discard.mockImplementationOnce(() => new Promise<boolean>((resolve) => { answer = resolve; }));
     render(<OnboardingFlow onComplete={() => {}} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Just my own gigs' }));
+    fireEvent.click(screen.getByRole('button', { name: 'No band yet' }));
     fireEvent.click(screen.getByRole('button', { name: 'Remove it' }));
     // The sheet's own close (same label as the button), and Escape.
     fireEvent.click(screen.getAllByRole('button', { name: 'Keep the band' })[0]);
@@ -96,18 +98,18 @@ describe('221: switching to solo asks before the band goes', () => {
   it('a band that could not be removed says so and stays', async () => {
     ob.discard.mockResolvedValueOnce(false);
     render(<OnboardingFlow onComplete={() => {}} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Just my own gigs' }));
+    fireEvent.click(screen.getByRole('button', { name: 'No band yet' }));
     fireEvent.click(screen.getByRole('button', { name: 'Remove it' }));
     expect(await screen.findByText('We couldn’t remove Velvet Static. Check your connection and try again.')).toBeTruthy();
     expect(ob.start).not.toHaveBeenCalledWith('solo');
   });
 });
 
-// Review M4: "Join my band" is the other way back from the band: it asks too.
+// Review M4: "I have an invite" is the other way back from the band: it asks too.
 describe('221: joining another band asks before this one goes', () => {
-  it('Join my band asks first; Keep the band keeps it', () => {
+  it('I have an invite asks first; Keep the band keeps it', () => {
     render(<OnboardingFlow onComplete={() => {}} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Join my band' }));
+    fireEvent.click(screen.getByRole('button', { name: 'I have an invite' }));
     expect(screen.getByText('Remove Velvet Static?')).toBeTruthy();
     expect(screen.queryByText('Paste your invite')).toBeNull();
     const keep = screen.getAllByRole('button', { name: 'Keep the band' });
@@ -118,7 +120,7 @@ describe('221: joining another band asks before this one goes', () => {
 
   it('Remove it removes the band, then the invite can be pasted', async () => {
     render(<OnboardingFlow onComplete={() => {}} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Join my band' }));
+    fireEvent.click(screen.getByRole('button', { name: 'I have an invite' }));
     fireEvent.click(screen.getByRole('button', { name: 'Remove it' }));
     expect(ob.discard).toHaveBeenCalled();
     expect(await screen.findByText('Paste your invite')).toBeTruthy();

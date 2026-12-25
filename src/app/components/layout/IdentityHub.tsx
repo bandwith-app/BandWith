@@ -23,7 +23,6 @@ import {
   Users,
   Wallet,
   Mail,
-  ChevronRight,
   Download,
   IconSettings,
   Check,
@@ -32,12 +31,21 @@ import {
   Trash2,
   Folder,
   Bell,
-  RotateCcw,
+  Calendar,
+  ChevronDown,
+  Crown,
+  Link as LinkIcon,
+  Lock,
+  ScrollText,
+  Search,
+  UserPlus,
 } from '@/app/components/icons';
 import { requestDeleteBandSheet } from '@/app/components/notifications/InviteNoticeActions';
 import { openBandFiles } from '@/lib/bandFilesPage';
-import { BandAvatar, DotText } from '@/app/components/bw';
-import { HeaderAction, IconButton, Tag, ListRow } from '@/app/components/bw/Screen';
+import { BandAvatar } from '@/app/components/bw';
+import { HeaderAction, IconButton, SearchField } from '@/app/components/bw/Screen';
+import { HubGroup, HubRow } from '@/app/components/band/hub/HubGroup';
+import { searchHub, type HubPlace } from '@/app/components/band/hub/hubSearch';
 import { useRailCover, useRailOwnsChrome } from '@/lib/railActions';
 import { PillButton, PillField } from '@/app/components/bw/Form';
 import { VenueAutocomplete } from '@/app/components/ui/VenueAutocomplete';
@@ -50,10 +58,12 @@ import { useBandFeatures } from '@/lib/bandFeatures';
 import { updateBand } from '@/lib/services/bands';
 import { BandColorPicker } from '@/app/components/band/BandColorPicker';
 import { PlanCard } from '@/app/components/plans/PlanCard';
-import { MemberPlanRow, memberPlanRowShown } from '@/app/components/plans/MemberPlanRow';
+import { memberPlanRowShown } from '@/app/components/plans/MemberPlanRow';
 import { notificationStatusText } from '@/lib/notificationStatus';
 import { Capacitor } from '@capacitor/core';
 import { usePlan } from '@/lib/usePlan';
+import { planName } from '@/lib/planText';
+import { usePosture } from '@/lib/posture';
 import { chosenBandColor, resolveBandColors, withBandColor, type BandColorKey } from '@/lib/bandColor';
 import {
   uploadBandBrandingAsset,
@@ -70,7 +80,6 @@ import { markSignOutFailed } from '@/lib/signOutNotice';
 import { useT } from '@/lib/i18n';
 import { useAppVersion } from '@/lib/appVersion';
 import { NewBadge, useNewBadge } from '@/app/components/onboarding/NewBadge';
-import { uuidToNumericId } from '@/lib/numericId';
 import { assetStatusParts, EMPTY_ASSET_STATUS, type AssetId, type AssetStatusCounts, statusPartText } from '@/lib/assetStatus';
 import { instrumentText } from '@/lib/instruments';
 import { UserError, userMessage } from '@/lib/userError';
@@ -135,13 +144,14 @@ export interface IdentityHubProps {
   onOpenDeputyGigs?: () => void;
   /** "My money": the signed-in member's own pay in the current band (UX audit 12-15 D-1). */
   onOpenMyMoney?: () => void;
+  /** The musician's own songs, across bands (My songs); left out, its row isn't there. */
+  onOpenMySongs?: () => void;
+  mySongsLine?: string;
+  /** The band's name tapped: the sheet with every band, New band and Join with a code. */
+  onSwitchBand?: () => void;
+  /** How the riders of the next gigs stand ("1 to send"). */
+  ridersLine?: string | null;
 }
-
-/* Figma "Who you are": cards sit on bg/card in light and bg/sheet in dark. */
-const HUB_CARD = 'bg-card text-card-foreground dark:bg-sheet dark:text-sheet-foreground';
-
-/** The title: Display/LG, then the header's own steps. */
-const HUB_TITLE = [44, ...FIT.header] as const;
 
 const initialsOf = (name: string, fallback = 'BW') =>
   name
@@ -156,9 +166,7 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
   isOpen,
   onClose,
   showCloseButton = false,
-  bands,
   selectedBand,
-  setSelectedBand,
   entityCounts,
   onEntityDetailClick,
   onEditProfile,
@@ -171,6 +179,10 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
   deputyBandCount = 0,
   onOpenDeputyGigs,
   onOpenMyMoney,
+  onOpenMySongs,
+  mySongsLine,
+  onSwitchBand,
+  ridersLine,
   onBandUpdated,
 }) => {
   const { signOut: signOutOrThrow, user, profile } = useAuth();
@@ -188,6 +200,7 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
   const t = useT();
   // Duo Laptop: the profile card sits on the Display, the rest on the Deck.
   const laptop = useLaptopPose();
+  const { foldable } = usePosture();
   const appVersion = useAppVersion();
   // No real band (src/lib/bandFeatures.ts): a personal-calendar placeholder, so
   // no members and no band assets, only the way to a band.
@@ -636,299 +649,186 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
     'BW';
 
   // Contracts hold the client and the gig price: admins only (migration 075).
-  const allAssetShortcuts = [
-    {
-      id: 'REPERTOIRE',
-      label: t('Repertoire'),
-      count: entityCounts?.repertoire ?? 0,
-      unit: t('songs'),
-      icon: Music,
-    },
-    {
-      id: 'INVENTORY',
-      label: t('Gear & inventory'),
-      count: entityCounts?.inventory ?? 0,
-      unit: t('items'),
-      icon: Box,
-    },
-    {
-      id: 'DOCUMENTS',
-      label: t('Contracts & docs'),
-      count: entityCounts?.documents ?? 0,
-      unit: t('files'),
-      icon: FileSignature,
-    },
-    {
-      id: 'TEMPLATES',
-      label: t('To-do lists'),
-      count: entityCounts?.templates ?? 0,
-      unit: t('lists'),
-      icon: CheckSquare,
-    },
-  ];
   const statusParts = assetStatusParts(entityCounts?.status ?? EMPTY_ASSET_STATUS, {
     repertoire: entityCounts?.repertoire ?? 0,
     inventory: entityCounts?.inventory ?? 0,
     documents: entityCounts?.documents ?? 0,
     templates: entityCounts?.templates ?? 0,
   });
-  const partText = statusPartText;
   /** Could not be counted (no signal, never counted here): no number, never "0 songs". */
-  const uncounted = (id: string) => !!entityCounts?.unread?.includes(id as AssetId);
-  const assetShortcuts = isAdmin
-    ? allAssetShortcuts
-    : allAssetShortcuts.filter((item) => item.id !== 'DOCUMENTS');
+  const uncounted = (id: AssetId) => !!entityCounts?.unread?.includes(id);
+  /** A tool's row: how many and how it stands ("17 songs · 2 learning"), and the same words for a screen reader. */
+  const toolRow = (id: AssetId, title: string, icon: React.ReactNode, count?: number, unit?: string) => {
+    const parts = statusParts[id];
+    const said = count === undefined || uncounted(id) ? [] : [`${count} ${unit}`];
+    const words = parts.map(statusPartText);
+    return (
+      <HubRow
+        testId={id === 'INVENTORY' ? 'hub-gear' : undefined}
+        icon={icon}
+        title={title}
+        line={[...said, ...words].join(' · ')}
+        attention={parts.some((p) => p.attention)}
+        ariaLabel={[said.length ? `${title}: ${said[0]}` : title, ...words].join(', ')}
+        onClick={() => onEntityDetailClick?.(id)}
+      />
+    );
+  };
 
-  const profileCard = (
-    <section aria-label={t('Your profile')} className={cn('p-5 rounded-[24px]', HUB_CARD)}>
-      <div className="flex items-center gap-4">
-        {profile?.avatar_url ? (
-          <img
-            src={profile.avatar_url}
-            alt={displayName}
-            className="w-16 h-16 rounded-full object-cover shrink-0"
-          />
-        ) : (
-          <div className="w-16 h-16 rounded-full bg-accent text-accent-foreground bw-h2 flex items-center justify-center shrink-0">
-            {displayInitials}
-          </div>
-        )}
-        <div className="flex flex-col min-w-0 flex-1 gap-1">
-          <h2
-            className={cn(
-              'text-foreground line-clamp-2',
-              // An address in big uppercase type breaks mid-word: show it as text.
-              missingName ? 'bw-body-lg font-semibold [overflow-wrap:anywhere]' : 'bw-h2 break-words'
-            )}
-          >
-            {missingName && displayName.includes('@') ? (
-              <>
-                {displayName.slice(0, displayName.indexOf('@'))}
-                <wbr />
-                {displayName.slice(displayName.indexOf('@'))}
-              </>
-            ) : (
-              displayName
-            )}
-          </h2>
-          <span className="bw-body-sm text-muted-foreground truncate">{missingName ? t('No name yet') : displayEmail}</span>
-          <div className="flex items-center gap-2 flex-wrap">
-            <Tag variant={isAdmin ? 'accent' : 'subtle'}>{myInstrument || (roleLabel === 'ADMIN' ? t('Admin') : roleLabel === 'MEMBER' ? t('Member') : roleLabel)}</Tag>
-          </div>
-        </div>
-        <button
-          type="button"
-          onClick={() => {
-            onEditProfile?.();
-          }}
-          className="h-9 px-2 -mr-2 rounded-full flex items-center gap-2 text-accent-ink bw-button-sm shrink-0 self-start mt-1 active:scale-95 transition-transform focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          <Edit3 aria-hidden className="w-3.5 h-3.5" />
-          <span>{t('Edit')}</span>
-        </button>
-      </div>
-      {missingName && (
-        <button
-          type="button"
-          onClick={() => onEditProfile?.()}
-          className="mt-4 w-full rounded-[16px] bg-accent text-accent-foreground px-4 py-3 flex items-center justify-between gap-3 text-left active:scale-[0.99] transition-transform focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          <span className="flex flex-col gap-0.5 min-w-0">
-            <span className="bw-label-md">{t('Add your name')}</span>
-            <span className="bw-body-sm opacity-80">{isHiddenAppleEmail(user?.email) ? t('Your band sees “Member” until you do.') : t('Your band sees your email until you do.')}</span>
-          </span>
-          <ArrowUpRight aria-hidden className="w-4 h-4 shrink-0" />
-        </button>
-      )}
-    </section>
+  // Who can do what a member can't (2.0): said by name, never a button that refuses.
+  const adminNames = rosterMembers
+    .filter((m) => m.role === 'admin' && m.is_active !== false)
+    .map((m) => m.stage_name || personName(m.profile, ''))
+    .filter(Boolean);
+  const askAdmin = adminNames.length > 0 ? t('Ask {name}', { name: adminNames.slice(0, 2).join(` ${t('or')} `) }) : t('Ask a band admin');
+
+  const toggleBandForm = () => (isEditingBandDetails ? bandGuard.leave(closeBandForm) : setIsEditingBandDetails(true));
+  const openMembers = () => onEditBand?.();
+  const openTool = (id: string) => onEntityDetailClick?.(id);
+  const openFiles = () => activeBandDetails?.id && openBandFiles(activeBandDetails.id);
+  const openSettings = (section: string) => onOpenSettings?.(section);
+
+  // Everything on this page, and what is inside each: found by its name (2.0).
+  const [query, setQuery] = useState('');
+  useEffect(() => {
+    if (!isOpen) setQuery('');
+  }, [isOpen]);
+  const noop = () => undefined;
+  const places: HubPlace[] = [
+    ...(isSolo
+      ? []
+      : [
+          { id: 'members', title: t('Members'), inside: [t('Invite member'), t('Pending invites'), t('Leave band'), t('Sub musicians')], open: openMembers },
+          { id: 'repertoire', title: t('Repertoire'), inside: [t('Songs'), t('Setlists'), t('Lyrics'), t('Chords')], open: () => openTool('REPERTOIRE') },
+          { id: 'gear', title: t('Gear'), inside: [t('Inventory'), t('Kits')], open: () => openTool('INVENTORY') },
+          { id: 'todos', title: t('To-dos'), inside: [t('To-do lists')], open: () => openTool('TODOS') },
+          { id: 'riders', title: t('Riders & stage'), inside: [t('Technical rider'), t('Stage plot'), t('Input list'), t('Monitor mixes')], open: () => openTool('RIDERS') },
+          { id: 'documents', title: t('Contracts & docs'), inside: [t('Contracts')], open: isAdmin ? () => openTool('DOCUMENTS') : noop, locked: isAdmin ? undefined : askAdmin },
+          { id: 'files', title: t('Band files'), open: openFiles },
+          { id: 'prices', title: t('Prices & quotes'), inside: [t('Pricing, fees & services'), t('Bank account'), t('Musician fees'), t('Quote PDF style')], open: isAdmin ? () => onOpenPricing?.() : noop, locked: isAdmin ? undefined : askAdmin },
+          {
+            id: 'band',
+            title: t('Band details'),
+            inside: [t('Band name'), t('Band logo'), t('Band color'), t('Home base city'), t('Band bio')],
+            open: isAdmin ? () => { setQuery(''); setIsEditingBandDetails(true); } : noop,
+            locked: isAdmin ? undefined : askAdmin,
+          },
+          ...(onSwitchBand ? [{ id: 'switch', title: t('Switch band'), inside: [t('New band'), t('Join with a code')], open: onSwitchBand }] : []),
+        ]),
+    { id: 'profile', title: t('Your profile'), inside: [t('Your name'), t('Photo'), t('Instrument'), t('Phone')], open: () => onEditProfile?.() },
+    ...(!isSolo && onOpenMyMoney ? [{ id: 'money', title: t('My money'), open: onOpenMyMoney }] : []),
+    ...(onOpenMySongs ? [{ id: 'mysongs', title: t('My songs'), open: onOpenMySongs }] : []),
+    ...(deputyBandCount > 0 && onOpenDeputyGigs ? [{ id: 'subs', title: t('Sub gigs'), open: onOpenDeputyGigs }] : []),
+    ...(onOpenSettings
+      ? [
+          ...(isSolo ? [] : [{ id: 'plan', title: t('Plan'), inside: [t('Upgrade'), t('Manage subscription')], open: memberPlan ? noop : () => openSettings('plan'), locked: memberPlan ? askAdmin : undefined }]),
+          { id: 'notifications', title: t('Notifications'), inside: [t('Push notifications'), t('Email notifications'), t('Product news')], open: () => openSettings('notifications') },
+          { id: 'calendar', title: t('Calendar sync'), inside: ['Google Calendar', 'Apple Calendar'], open: () => openSettings('calendar') },
+          {
+            id: 'privacy',
+            title: t('Privacy & account'),
+            inside: [t('App lock'), t('Blocked people'), t('Anonymous usage statistics'), t('Send crash reports'), t('Export my data'), t('Terms of Service'), t('Privacy Policy'), t('Delete account')],
+            open: () => openSettings('privacy'),
+          },
+          { id: 'appearance', title: t('Appearance'), inside: [t('Theme'), t('Light'), t('Dark')], open: () => openSettings('appearance') },
+          { id: 'language', title: t('Language'), open: () => openSettings('language') },
+          { id: 'units', title: t('Units'), inside: [t('Kilometres'), t('Miles')], open: () => openSettings('units') },
+          { id: 'offline', title: t('Offline & live'), open: () => openSettings('offline') },
+          { id: 'duo', title: t('Laptop pose'), open: () => openSettings('duo') },
+          { id: 'help', title: t('Help & support'), inside: [t('BandWith Academy'), t('Show the tour again'), t('Contact & FAQ')], open: () => openSettings('help') },
+          { id: 'about', title: t('About'), open: () => openSettings('about') },
+        ]
+      : []),
+    { id: 'signout', title: t('Sign out'), open: () => runGuarded(() => void handleLogout()) },
+  ].filter((p) => p.id !== 'duo' || foldable);
+  const found = searchHub(places, query);
+
+  const searchField = <SearchField inline value={query} onChange={setQuery} label={t('Find a tool or a setting')} placeholder={t('Find a tool or a setting')} />;
+
+  const profileFace = profile?.avatar_url ? (
+    <img src={profile.avatar_url} alt="" className="w-11 h-11 rounded-full object-cover shrink-0" />
+  ) : (
+    <span aria-hidden className="w-11 h-11 rounded-full bg-background/60 dark:bg-black/25 text-foreground bw-label-md flex items-center justify-center shrink-0">{displayInitials}</span>
   );
 
-  return (
-    <AnimatePresence>
-      {isOpen && (
-        <motion.div
-          initial={{ y: '100%' }}
-          animate={{ y: 0 }}
-          exit={{ y: '100%' }}
-          transition={{ type: 'tween', duration: 0.28, ease: [0.32, 0.72, 0, 1] }}
-          onScroll={handleContainerScroll}
-          className="bw-pane-hub fixed inset-0 z-[60] bg-background text-foreground overflow-y-auto overflow-x-hidden flex flex-col min-h-screen"
-          style={{
-            overscrollBehaviorX: 'none',
-            touchAction: 'pan-y',
-          }}
+  const memberFaces = rosterMembers.length > 0 && (
+    <span className="flex items-center shrink-0" aria-hidden>
+      {rosterMembers.slice(0, 4).map((m) => {
+        const mName = m.stage_name || personName(m.profile, 'M');
+        const face = 'w-7 h-7 rounded-full -mr-1.5 last:mr-0 ring-2 ring-card shrink-0';
+        return m.profile?.avatar_url ? (
+          <img key={m.id} src={m.profile.avatar_url} alt="" className={cn(face, 'object-cover')} />
+        ) : (
+          <span key={m.id} className={cn(face, 'bg-background text-foreground bw-label-xs flex items-center justify-center')}>{initialsOf(mName, 'M')}</span>
+        );
+      })}
+      {lineupCount > 4 && (
+        <span className="w-7 h-7 rounded-full bg-background text-foreground bw-label-xs flex items-center justify-center ring-2 ring-card shrink-0">+{lineupCount - 4}</span>
+      )}
+    </span>
+  );
+
+  // First of all when it is missing: the band sees an address instead of a person.
+  const nameAsk = missingName && (
+    <button
+      type="button"
+      onClick={() => onEditProfile?.()}
+      className="w-full rounded-[24px] bg-accent text-accent-foreground px-5 py-4 flex items-center justify-between gap-3 text-left active:scale-[0.99] transition-transform focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+    >
+      <span className="flex flex-col gap-0.5 min-w-0">
+        <span className="bw-label-md">{t('Add your name')}</span>
+        <span className="bw-body-sm">{isHiddenAppleEmail(user?.email) ? t('Your band sees “Member” until you do.') : t('Your band sees your email until you do.')}</span>
+      </span>
+      <ArrowUpRight aria-hidden className="w-4 h-4 shrink-0" />
+    </button>
+  );
+
+  const bandGroup = !isSolo && (
+    <HubGroup
+      title={t('The band')}
+      label={t('Current band')}
+      note={isAdmin ? undefined : t('Prices, contracts and the band’s details are the admins’: {ask}.', { ask: askAdmin.charAt(0).toLowerCase() + askAdmin.slice(1) })}
+    >
+      <HubRow
+        icon={<Users />}
+        title={t('Members')}
+        line={lineupCount === 1 ? t('{count} musician', { count: lineupCount }) : t('{count} musicians', { count: lineupCount })}
+        trailing={memberFaces}
+        ariaLabel={t('Members ({count})', { count: lineupCount })}
+        onClick={openMembers}
+      />
+      {toolRow('REPERTOIRE', t('Repertoire'), <Music />, entityCounts?.repertoire ?? 0, t('songs'))}
+      {toolRow('INVENTORY', t('Gear'), <Box />, entityCounts?.inventory ?? 0, t('items'))}
+      <HubRow
+        icon={<CheckSquare />}
+        testId="hub-todos"
+        title={t('To-dos')}
+        line={statusParts.TEMPLATES.length > 0 ? statusParts.TEMPLATES.map(statusPartText).join(' · ') : t('What each gig still needs')}
+        attention={statusParts.TEMPLATES.some((p) => p.attention)}
+        onClick={() => openTool('TODOS')}
+      />
+      <HubRow
+        icon={<ScrollText />}
+        testId="hub-riders"
+        title={t('Riders & stage')}
+        line={ridersLine ?? t('Stage plot, inputs, who brings what')}
+        onClick={() => openTool('RIDERS')}
+      />
+      {isAdmin && toolRow('DOCUMENTS', t('Contracts & docs'), <FileSignature />, entityCounts?.documents ?? 0, t('files'))}
+      {activeBandDetails?.id && <HubRow icon={<Folder />} title={t('Band files')} line={t('Shared with everyone')} ariaLabel={t('Band files')} onClick={openFiles} />}
+      {isAdmin && (
+        <HubRow icon={<CurrencyIcon />} title={t('Prices & quotes')} line={t('Fees, services, bank account, PDF style')} onClick={() => onOpenPricing?.()} />
+      )}
+      {isAdmin && (
+        <HubRow
+          leading={<BandAvatar logoUrl={activeBandDetails?.logo_url} initials={bandInitials} alt="" className="w-11 h-11 border-[1.5px] border-border bw-label-md" />}
+          title={t('Band details')}
+          line={activeBandDetails?.home_base_address || t('Name, logo, color, home base')}
+          expanded={isEditingBandDetails}
+          arrow={isEditingBandDetails ? <X className="w-5 h-5 shrink-0" aria-hidden /> : <Edit3 className="w-5 h-5 shrink-0" aria-hidden />}
+          ariaLabel={isEditingBandDetails ? t('Close band details') : t('Edit band details')}
+          onClick={toggleBandForm}
         >
-          {/* ═══ STICKY HEADER (Expanded -> Compact Morph, Zero Layout Shift) ═══ */}
-          <div
-            className="bw-hub-head sticky top-0 z-30 shrink-0 pointer-events-none select-none"
-            style={{
-              height: `calc(${topInset} + 72px)`,
-              overflowAnchor: 'none',
-            }}
-          >
-            <div
-              className={cn(
-                'absolute top-0 left-0 right-0 px-4 pointer-events-auto bg-background'
-              )}
-              style={{
-                paddingTop: topInset,
-              }}
-            >
-              <motion.div
-                initial={false}
-                animate={{
-                  height: isScrolled ? 54 : 72,
-                }}
-                transition={HEADER_SPRING}
-                style={{ willChange: 'height' }}
-                className="max-w-[34rem] mx-auto w-full relative overflow-hidden"
-              >
-                <div className="flex flex-col pr-14 pt-2">
-                  <motion.span
-                    initial={false}
-                    animate={{
-                      y: isScrolled ? 2 : 0,
-                      scale: isScrolled ? 0.9 : 1,
-                    }}
-                    transition={HEADER_SPRING}
-                    style={{ willChange: 'transform' }}
-                    className="bw-label-sm text-muted-foreground h-[14px] flex items-center origin-top-left"
-                  >
-                    {t('You & your band')}
-                  </motion.span>
-                  <motion.div
-                    initial={false}
-                    animate={{
-                      scale: isScrolled ? 0.55 : 1,
-                      y: isScrolled ? 2 : 4,
-                    }}
-                    transition={HEADER_SPRING}
-                    style={{ willChange: 'transform' }}
-                    className="origin-top-left"
-                  >
-                    {/* Fitted to what the X leaves of this pane (it ran under it on the 1024 tablet). */}
-                    <FitText as="h1" text={t('Who you are')} sizes={HUB_TITLE} maxLines={1} wholeWords className="bw-display-lg text-foreground" />
-                  </motion.div>
-                </div>
-                {(showCloseButton || railChrome) && (
-                  <HeaderAction
-                    label={t('Close Account Hub')}
-                    variant="filled"
-                    railProminent={false}
-                    icon={<X />}
-                    // Review: Discard forgets the edit too, so no guard is left behind.
-                    onClick={() =>
-                      bandGuard.leave(() => {
-                        closeBandForm();
-                        onClose();
-                      })
-                    }
-                    className="absolute top-2 right-0 bw-status-clear-shift"
-                  />
-                )}
-              </motion.div>
-            </div>
-            {laptop && <div className="bw-hub-fold absolute left-0 right-0 bottom-0 px-4 pointer-events-auto" style={{ paddingBottom: 'calc(var(--bw-deck-top) - var(--bw-display-h) + 12px)' }}><div className="max-w-xl mx-auto w-full">{profileCard}</div></div>}
-          </div>
-
-          {/* ═══ SCROLLABLE CONTENT ═══ */}
-          <div className="px-4 pt-5 pb-2 max-w-xl mx-auto w-full flex flex-col gap-4">
-            {/* ═══ 1. PROFILE CARD ═══ */}
-            {!laptop && profileCard}
-
-            {/* My money (D-1): your own pay in this band, one tap from the menu. */}
-            {!isSolo && onOpenMyMoney && (
-              <ListRow
-                className={cn('rounded-[24px] px-5', HUB_CARD)}
-                icon={<Wallet aria-hidden className="w-5 h-5" />}
-                title={t('My money')}
-                subtitle={t('Your pay, gig by gig')}
-                onClick={onOpenMyMoney}
-              />
-            )}
-
-            {/* The band's plan, on the first level and set apart (owner 12-13): Settings → Plan.
-                A member's plan is one plain line further down (E-4). */}
-            {!isSolo && activeBandDetails?.id && onOpenSettings && !memberPlan && (
-              <PlanCard
-                bandId={String(activeBandDetails.id)}
-                bandName={activeBandDetails.name || selectedBand.name}
-                onOpen={() => onOpenSettings('plan')}
-              />
-            )}
-
-            {/* Deputy for other bands (086): their requests, answered in the app */}
-            {deputyBandCount > 0 && onOpenDeputyGigs && (
-              <ListRow
-                className={cn('rounded-[24px] px-5', HUB_CARD)}
-                icon={<Users aria-hidden className="w-5 h-5" />}
-                title={t('Sub gigs')}
-                subtitle={deputyBandCount === 1 ? t('Requests from 1 band') : t('Requests from {count} bands', { count: deputyBandCount })}
-                onClick={onOpenDeputyGigs}
-              />
-            )}
-
-            {/* ═══ 2. CURRENT BAND & LINEUP ═══ */}
-            <section
-              aria-label={isSolo ? t('My calendar') : t('Current band')}
-              className={cn('p-5 rounded-[24px] flex flex-col gap-4', HUB_CARD)}
-            >
-              {/* Band identity row */}
-              <div className="flex items-center gap-4">
-                <BandAvatar
-                  logoUrl={activeBandDetails?.logo_url}
-                  initials={bandInitials}
-                  alt={selectedBand.name}
-                  className="w-16 h-16 border-[1.5px] border-border bw-h2"
-                />
-
-                <div className="flex flex-col min-w-0 flex-1 gap-2">
-                  <h3 className="bw-h2 text-foreground line-clamp-2 break-words">
-                    {isSolo ? t('My calendar') : activeBandDetails?.name || selectedBand.name}
-                  </h3>
-                  <div className="flex items-center gap-1 flex-wrap">
-                    {isSolo ? (
-                      <Tag>{t('Solo schedule')}</Tag>
-                    ) : (
-                      <>
-                        <Tag>
-                          {lineupCount === 1 ? t('{count} musician', { count: lineupCount }) : t('{count} musicians', { count: lineupCount })}
-                        </Tag>
-                        <Tag>{isAdmin ? t('Band admin') : t('Band member')}</Tag>
-                      </>
-                    )}
-                  </div>
-                  {(activeBandDetails?.home_base_address || activeBandDetails?.description) && (
-                    <span className="bw-body-sm text-muted-foreground truncate">
-                      {[activeBandDetails?.home_base_address, activeBandDetails?.description]
-                        .filter(Boolean)
-                        .join(' · ')}
-                    </span>
-                  )}
-                </div>
-
-                {isAdmin && (
-                  <button
-                    type="button"
-                    aria-expanded={isEditingBandDetails}
-                    onClick={() => (isEditingBandDetails ? bandGuard.leave(closeBandForm) : setIsEditingBandDetails(true))}
-                    className={cn(
-                      'h-9 rounded-full flex items-center gap-2 bw-button-sm shrink-0 self-start mt-1 active:scale-95 transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-                      isEditingBandDetails
-                        ? 'px-3 bg-surface-inverse text-surface-inverse-foreground'
-                        : 'px-2 -mr-2 text-accent-ink'
-                    )}
-                  >
-                    {isEditingBandDetails ? (
-                      <X aria-hidden className="w-3.5 h-3.5" />
-                    ) : (
-                      <Edit3 aria-hidden className="w-3.5 h-3.5" />
-                    )}
-                    <span>{isEditingBandDetails ? t('Close') : t('Edit')}</span>
-                  </button>
-                )}
-              </div>
-
               {/* Inline Edit Band Name & Details Drawer */}
               <AnimatePresence initial={false}>
                 {isEditingBandDetails && isAdmin && (
@@ -939,9 +839,9 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
                     exit={{ height: 0, opacity: 0 }}
                     transition={{ duration: 0.22, ease: 'easeInOut' }}
                     onSubmit={handleSaveBandIdentity}
-                    className="overflow-hidden"
+                    className="overflow-hidden px-4"
                   >
-                    <div className="p-4 rounded-[16px] bg-foreground/[0.08] flex flex-col gap-4">
+                    <div className="mb-4 p-4 rounded-[16px] bg-foreground/[0.08] flex flex-col gap-4">
                       {/* Refused for good (219): the saved details, read-only. */}
                       <fieldset disabled={bandSave.refused} className="contents">
                       {/* Logo row: in a narrow pane (phone, closed Duo) the buttons go under the text instead of cutting it. */}
@@ -1097,332 +997,254 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
                   </motion.form>
                 )}
               </AnimatePresence>
-              {bandGuard.sheet}
+        </HubRow>
+      )}
+      {/* 216: alone in the band, it can be deleted from here too (the
+          Delete sheet on Band members: name typed, paid plan checked). */}
+      {isAdmin && rosterMembers.filter((m) => m.is_active !== false).length === 1 && rosterMembers.some((m) => m.user_id === user?.id) && (
+        <HubRow
+          icon={<Trash2 className="text-destructive" />}
+          title={<span className="text-destructive">{t('Delete band')}</span>}
+          line={t('You are the only one in it')}
+          ariaLabel={t('Delete band')}
+          onClick={() => {
+            if (activeBandDetails) requestDeleteBandSheet(activeBandDetails.id);
+            onEditBand?.();
+          }}
+        />
+      )}
+      <HubRow icon={<Plus />} title={t('New band')} line={t('Playing in another act?')} ariaLabel={t('New band')} onClick={() => onAddEntity?.()} />
+    </HubGroup>
+  );
 
-              {/* Members pill (opens lineup). No band, no members to open. */}
-              {!isSolo && <button
-                type="button"
-                onClick={() => {
-                  onEditBand?.();
-                }}
-                aria-label={t('Members ({count})', { count: lineupCount })}
-                className="w-full px-4 py-3 rounded-full bg-foreground/[0.08] flex items-center gap-3 text-left transition-colors hover:bg-foreground/[0.12] active:scale-[0.99] focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-              >
-                <span className="bw-label-md text-foreground flex-1 min-w-0 truncate">{t('Members')}</span>
-                {rosterMembers.length > 0 ? (
-                  <span className="flex items-center shrink-0" aria-hidden>
-                    {rosterMembers.slice(0, 4).map((m) => {
-                      const mName =
-                        m.stage_name || personName(m.profile, 'M');
-                      const mInitials = initialsOf(mName, 'M');
-                      return m.profile?.avatar_url ? (
-                        <img
-                          key={m.id}
-                          src={m.profile.avatar_url}
-                          alt={mName}
-                          className="w-7 h-7 rounded-full object-cover -mr-1.5 last:mr-0 ring-2 ring-card shrink-0"
-                        />
-                      ) : (
-                        <span
-                          key={m.id}
-                          className="w-7 h-7 rounded-full bg-card text-muted-foreground bw-label-sm flex items-center justify-center -mr-1.5 last:mr-0 ring-2 ring-card shrink-0"
-                        >
-                          {mInitials}
-                        </span>
-                      );
-                    })}
-                    {lineupCount > 4 && (
-                      <span className="w-7 h-7 rounded-full bg-card text-muted-foreground bw-label-xs flex items-center justify-center ring-2 ring-card shrink-0">
-                        +{lineupCount - 4}
-                      </span>
-                    )}
-                  </span>
-                ) : (
-                  <span className="flex items-center gap-1.5 text-muted-foreground shrink-0">
-                    <Users aria-hidden className="w-4 h-4" />
-                    <span className="bw-label-sm">{lineupCount}</span>
-                  </span>
-                )}
-                <ChevronRight aria-hidden className="w-[18px] h-[18px] text-foreground shrink-0" />
-              </button>}
+  // No band yet: the ways to one, and nothing that would need it.
+  const noBandGroup = isSolo && (
+    <HubGroup title={t('Playing in a band too?')} label={t('My calendar')}>
+      <HubRow icon={<Plus />} title={t('Create a band')} line={t('Songs, gigs and people in one place')} ariaLabel={t('Create a band')} onClick={() => onAddEntity?.()} />
+      {onSwitchBand && <HubRow icon={<LinkIcon />} title={t('Join a band')} line={t('With the code or the link they sent you')} ariaLabel={t('Join a band')} onClick={onSwitchBand} />}
+    </HubGroup>
+  );
 
-              {isAdmin && (
-                <PillButton
-                  size="md"
-                  variant="outline"
-                  icon={<IconSettings aria-hidden className="w-[18px] h-[18px]" />}
-                  onClick={() => {
-                    if (onOpenBandSettings) {
-                      onOpenBandSettings();
-                    } else {
-                      onOpenPricing?.();
-                    }
-                  }}
-                >
-                  {t('Band settings')}
-                </PillButton>
-              )}
+  const mineGroup = (
+    <HubGroup title={t('Only you')} label={t('Your profile')}>
+      <HubRow
+        leading={profileFace}
+        title={displayName}
+        line={missingName ? t('No name yet') : [myInstrument, t('Name, photo, instruments')].filter(Boolean).join(' · ')}
+        ariaLabel={`${t('Edit profile')}: ${displayName}`}
+        onClick={() => onEditProfile?.()}
+      />
+      {/* The musician's own songs, in a band or not: its place, for the build that has them. */}
+      {onOpenMySongs && <HubRow icon={<Music />} title={t('My songs')} line={mySongsLine ?? t('Private, in every band you play in')} ariaLabel={t('My songs')} onClick={onOpenMySongs} />}
+      {/* My money (D-1): your own pay in this band, one tap from the menu. */}
+      {!isSolo && onOpenMyMoney && <HubRow icon={<Wallet />} title={t('My money')} line={t('Your pay, gig by gig')} onClick={onOpenMyMoney} />}
+      {/* Deputy for other bands (086): their requests, answered in the app */}
+      {deputyBandCount > 0 && onOpenDeputyGigs && (
+        <HubRow
+          icon={<UserPlus />}
+          title={t('Sub gigs')}
+          line={deputyBandCount === 1 ? t('Requests from 1 band') : t('Requests from {count} bands', { count: deputyBandCount })}
+          onClick={onOpenDeputyGigs}
+        />
+      )}
+      {/* E-6: the notifications live in Settings; this row says how they are and opens them. */}
+      {onOpenSettings && <HubRow icon={<Bell />} title={t('Notifications')} line={notificationStatus} onClick={() => openSettings('notifications')} />}
+      {onOpenSettings && <HubRow icon={<Calendar />} title={t('Calendar sync')} line={t('Apple or Google Calendar')} onClick={() => openSettings('calendar')} />}
+      {onOpenSettings && <HubRow icon={<Lock />} title={t('Privacy & account')} line={t('App lock, blocked people, delete account')} onClick={() => openSettings('privacy')} />}
+      {/* E-4: a member's view of the plan: one plain line, nothing to press. */}
+      {memberPlan && activeBandDetails?.id && (
+        <HubRow
+          testId="member-plan-row"
+          icon={<Crown />}
+          title={t('{band} is on {plan}', { band: activeBandDetails.name || selectedBand.name, plan: planName(bandPlan) })}
+          line={t('Your admin manages the plan; you never pay for the band.')}
+        />
+      )}
+    </HubGroup>
+  );
 
-              {/* 216: alone in the band, it can be deleted from here too (the
-                  Delete sheet on Band members: name typed, paid plan checked). */}
-              {isAdmin && rosterMembers.filter((m) => m.is_active !== false).length === 1 && rosterMembers.some((m) => m.user_id === user?.id) && (
-                <PillButton
-                  size="md"
-                  variant="danger"
-                  icon={<Trash2 aria-hidden className="w-[18px] h-[18px]" />}
-                  onClick={() => {
-                    if (activeBandDetails) requestDeleteBandSheet(activeBandDetails.id);
-                    onEditBand?.();
-                  }}
-                >
-                  {t('Delete band')}
-                </PillButton>
-              )}
+  const appGroup = (
+    <HubGroup title={t('The app')}>
+      {onOpenSettings && <HubRow icon={<IconSettings />} title={t('App settings')} line={t('Theme, language, units, offline')} onClick={() => openSettings('main')} />}
+      {/* Help & Support: the help page in Settings (bundled, works offline) */}
+      {onOpenSettings && (
+        <HubRow
+          icon={<Mail />}
+          title={t('Help & support')}
+          line={t('Guides, the tour, write to us')}
+          // What's new (Part N): leads to "Show the tour again", which carries it too.
+          trailing={tourBadge.shown ? <NewBadge /> : undefined}
+          onClick={() => openSettings('help')}
+        />
+      )}
+      <HubRow icon={<Download />} title={t('Export my data')} line={exporting ? t('Preparing your file…') : t('Download a JSON copy')} onClick={() => void handleExport()} />
+    </HubGroup>
+  );
 
-              {/* Band Switcher / Multi-Band Section */}
-              {bands.length > 1 ? (
-                <div className="flex flex-col gap-3 pt-1">
-                  <span className="bw-label-sm text-muted-foreground">{t('Your bands ({count})', { count: bands.length })}</span>
-
-                  <div className="flex flex-col gap-2">
-                    {bands.map((b) => {
-                      // By id: two bands can have the same name.
-                      const isActive = b.id === selectedBand.id;
-                      const matchedRealBand = realBandsList?.find((rb) => uuidToNumericId(rb.id) === b.id);
-                      const itemInitials = b.initials || initialsOf(b.name);
-                      return (
-                        <button
-                          key={b.id}
-                          type="button"
-                          // Typed details ask first, and a save running is waited for.
-                          onClick={() => !isActive && runGuarded(() => setSelectedBand(b))}
-                          aria-current={isActive ? 'true' : undefined}
-                          className={cn(
-                            'w-full px-4 py-3 rounded-[16px] text-left flex items-center gap-3 transition-colors active:scale-[0.99] focus:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-                            isActive
-                              ? 'bg-surface-inverse text-surface-inverse-foreground'
-                              : 'bg-foreground/[0.08] text-foreground'
-                          )}
-                        >
-                          <BandAvatar
-                            logoUrl={matchedRealBand?.logo_url ?? b.logoUrl}
-                            initials={itemInitials}
-                            alt={b.name}
-                            className="w-10 h-10 border-[1.5px] border-black/15 bw-label-md"
-                          />
-                          <span className="flex flex-col min-w-0 flex-1 gap-0.5">
-                            {/* E-10: the role in words, no dot (it meant "not active" here, "member" elsewhere). */}
-                            <span className="bw-label-xs">{b.role === 'ADMIN' ? t('Admin') : t('Member')}</span>
-                            <span className="bw-h3 truncate">{b.name}</span>
-                            <span
-                              className={cn(
-                                'bw-body-sm truncate',
-                                isActive ? 'text-surface-inverse-foreground/70' : 'text-muted-foreground'
-                              )}
-                            >
-                              {b.members === 1 ? t('{count} member', { count: b.members }) : t('{count} members', { count: b.members })}
-                            </span>
-                          </span>
-                          {isActive ? (
-                            <Tag variant="subtle" className="bg-background text-foreground">{t('Active')}</Tag>
-                          ) : (
-                            <span className="bw-label-xs text-muted-foreground shrink-0">{t('Switch')}</span>
-                          )}
-                        </button>
-                      );
-                    })}
-                  </div>
-
-                  <PillButton size="md" variant="outline" icon={<Plus aria-hidden className="w-4 h-4" />} onClick={() => onAddEntity?.()}>
-                    {t('New band')}
-                  </PillButton>
-                </div>
-              ) : (
-                <div className="flex items-center justify-between gap-3">
-                  <span className="bw-body-sm text-muted-foreground">{isSolo ? t('Playing in a band too?') : t('Playing in another act?')}</span>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      onAddEntity?.();
-                    }}
-                    className="h-9 px-2 -mr-2 rounded-full text-accent-ink bw-button-sm flex items-center gap-1 shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                  >
-                    <Plus aria-hidden className="w-3 h-3" /> {isSolo ? t('Create a band') : t('New band')}
-                  </button>
-                </div>
-              )}
-            </section>
-
-            {/* ═══ 3. BAND ASSETS & WORKFLOWS ═══ (a band's: none of it with no band) */}
-            {!isSolo && (<>
-            <h2 className="bw-label-md text-foreground">{t('Band tools')}</h2>
-
-            <div className="grid grid-cols-2 gap-3">
-              {assetShortcuts.map((item, index) => {
-                const Icon = item.icon;
-                // Odd count (members see three): the last card fills the row.
-                const spansRow = assetShortcuts.length % 2 === 1 && index === assetShortcuts.length - 1;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => {
-                      onEntityDetailClick?.(item.id);
-                    }}
-                    aria-label={[uncounted(item.id) ? item.label : `${item.label}: ${item.count} ${item.unit}`, ...(statusParts[item.id as AssetId] ?? []).map(partText)].join(', ')}
-                    className={cn(
-                      'p-4 rounded-[24px] flex flex-col gap-3 text-left min-w-0 active:scale-[0.98] transition-transform focus:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-                      HUB_CARD,
-                      spansRow && 'col-span-2',
-                    )}
-                  >
-                    <span className="flex items-center justify-between w-full">
-                      <Icon aria-hidden className="w-[22px] h-[22px] text-accent-ink" />
-                      <ArrowUpRight aria-hidden className="w-4 h-4 text-foreground" />
-                    </span>
-                    <span className="bw-label-md text-foreground truncate w-full">{item.label}</span>
-                    {!uncounted(item.id) && (
-                      <span className="flex items-end gap-1.5 min-w-0">
-                        <DotText text={item.count} size={24} />
-                        <span className="bw-body-lg leading-none truncate">{item.unit}</span>
-                      </span>
-                    )}
-                    {(statusParts[item.id as AssetId] ?? []).length > 0 && (
-                      <span aria-hidden className="flex items-center gap-1.5 min-w-0 w-full bw-body-sm text-muted-foreground">
-                        {statusParts[item.id as AssetId].some((p) => p.attention) && (
-                          <span className="w-2 h-2 rounded-full bg-destructive shrink-0" />
-                        )}
-                        <span className="truncate">{statusParts[item.id as AssetId].map(partText).join(' · ')}</span>
-                      </span>
-                    )}
-                  </button>
-                );
-              })}
-            </div>
-            {/* The band's shared files (audit 12-15 D-20): members view, admins upload. */}
-            {activeBandDetails?.id && (
-              <button
-                type="button"
-                onClick={() => openBandFiles(activeBandDetails.id)}
-                className={cn('p-4 rounded-[24px] flex items-center gap-3 min-h-11 text-left active:scale-[0.98] transition-transform focus:outline-none focus-visible:ring-2 focus-visible:ring-ring', HUB_CARD)}
-              >
-                <Folder aria-hidden className="w-[22px] h-[22px] text-accent-ink shrink-0" />
-                <span className="bw-label-md text-foreground flex-1 min-w-0 truncate">{t('Band files')}</span>
-                <ArrowUpRight aria-hidden className="w-4 h-4 text-foreground shrink-0" />
-              </button>
-            )}
-
-            {/* PRICING, FEES & SERVICES (Admin Only) */}
-            {isAdmin && (
-              <button
-                type="button"
-                onClick={() => onOpenPricing?.()}
-                className="w-full p-4 rounded-[24px] bg-accent text-accent-foreground flex items-center gap-4 text-left transition-transform active:scale-[0.99] focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-              >
-                <CurrencyIcon aria-hidden className="w-6 h-6 shrink-0" />
-                <span className="flex flex-col gap-1 min-w-0 flex-1">
-                  <span className="bw-label-md">{t('Pricing, fees & services')}</span>
-                  <span className="bw-body-sm">{t('Logo, bank account, musician fees & quote services')}</span>
-                </span>
-                <ArrowUpRight aria-hidden className="w-5 h-5 shrink-0" />
-              </button>
-            )}
-
-            </>)}
-
-            {/* ═══ 4. APP SETTINGS ═══ */}
-            <h2 className="bw-label-md text-foreground">{t('App settings')}</h2>
-
-            {/* E-4: a member's view of the plan, under their band, one plain line. */}
-            {memberPlan && activeBandDetails?.id && (
-              <MemberPlanRow bandId={String(activeBandDetails.id)} bandName={activeBandDetails.name || selectedBand.name} />
-            )}
-
-            {/* E-6: the notifications live in Settings; this row says how they are and opens them. */}
-            {onOpenSettings && (
-              <ListRow
-                className="dark:bg-sheet"
-                icon={<Bell aria-hidden className="w-5 h-5" />}
-                title={t('Notifications')}
-                subtitle={notificationStatus}
-                onClick={() => onOpenSettings('notifications')}
-              />
-            )}
-
-            {/* Settings & account (notifications, theme, language, delete account) */}
-            {onOpenSettings && (
-              <ListRow
-                className="dark:bg-sheet"
-                icon={<IconSettings />}
-                title={t('Settings & account')}
-                subtitle={t('Theme, language, privacy, delete account')}
-                onClick={() => onOpenSettings('main')}
-              />
-            )}
-
-            {/* Help & Support: the help page in Settings (bundled, works offline) */}
-            {onOpenSettings && (
-              <ListRow
-                className="dark:bg-sheet"
-                icon={<Mail />}
-                title={t('Help & support')}
-                subtitle={t('Answers and what you can do in the app')}
-                // What's new (Part N): leads to "Show the tour again", which carries it too.
-                trailing={
-                  tourBadge.shown ? (
-                    <>
-                      <NewBadge />
-                      <ChevronRight className="w-5 h-5 shrink-0" aria-hidden />
-                    </>
-                  ) : undefined
-                }
-                onClick={() => onOpenSettings('help')}
-              />
-            )}
-
-            {/* Export My Data */}
-            <ListRow
-              className="dark:bg-sheet"
-              icon={<Download />}
-              title={t('Export my data')}
-              subtitle={exporting ? t('Preparing your file…') : t('Download a JSON copy')}
-              onClick={handleExport}
+  const results = (
+    <section aria-label={t('Search results')} className="flex flex-col gap-3">
+      <p role="status" className="bw-label-sm text-muted-foreground">
+        {found.length === 0 ? t('Nothing here with that name') : found.length === 1 ? t('1 result') : t('{count} results', { count: found.length })}
+      </p>
+      {found.length > 0 && (
+        <ul className="flex flex-col rounded-[24px] overflow-hidden bg-card divide-y divide-border">
+          {found.map((m) => (
+            <HubRow
+              key={m.key}
+              icon={m.place.locked ? <Lock /> : <Search />}
+              title={m.title}
+              line={[m.where, m.place.locked].filter(Boolean).join(' · ') || undefined}
+              onClick={m.place.locked ? undefined : m.place.open}
             />
-            {exportError && (
-              <p role="alert" className="bw-body-sm text-destructive">
-                {exportError}
-              </p>
-            )}
+          ))}
+        </ul>
+      )}
+    </section>
+  );
 
-            {/* Sign Out */}
-            {signOutError && (
-              <p role="alert" className="bw-body-sm text-destructive">
-                {signOutError}
-              </p>
-            )}
-            <PillButton
-              variant="outline"
-              // The profile can be half-typed in the column beside this one.
-              onClick={() => runGuarded(() => void handleLogout())}
-              loading={signingOut}
-              title={t('Sign out ({email})', { email: displayEmail })}
-              icon={<LogOut aria-hidden className="w-5 h-5" />}
-              className="border-destructive text-destructive"
-            >
-              {t('Sign out')}
-            </PillButton>
+  // The band's name on top, like Home; tapped, it changes band.
+  const headName = isSolo ? displayName.split('@')[0] : activeBandDetails?.name || selectedBand.name;
+  const headTall = !isSolo && onSwitchBand ? 92 : 72;
+  const headTitle = (
+    <motion.span
+      initial={false}
+      animate={{ scale: isScrolled ? 0.52 : 1, y: isScrolled ? 6 : 5 }}
+      transition={HEADER_SPRING}
+      style={{ willChange: 'transform' }}
+      className="block origin-top-left"
+    >
+      <FitText as="h1" text={headName} sizes={FIT.header} maxLines={1} className="bw-display text-foreground" />
+    </motion.span>
+  );
 
-            {/* Footer */}
-            <p className="bw-label-sm text-muted-foreground">
-              {appVersion ? t('v{version} · Encrypted in transit and at rest', { version: appVersion }) : t('Encrypted in transit and at rest')}
-            </p>
+  return (
+    <AnimatePresence>
+      {isOpen && (
+        <motion.div
+          initial={{ y: '100%' }}
+          animate={{ y: 0 }}
+          exit={{ y: '100%' }}
+          transition={{ type: 'tween', duration: 0.28, ease: [0.32, 0.72, 0, 1] }}
+          onScroll={handleContainerScroll}
+          className="bw-pane-hub fixed inset-0 z-[60] bg-background text-foreground overflow-y-auto overflow-x-hidden flex flex-col min-h-screen"
+          style={{
+            overscrollBehaviorX: 'none',
+            touchAction: 'pan-y',
+          }}
+        >
+          {/* ═══ STICKY HEADER (Expanded -> Compact Morph, Zero Layout Shift) ═══ */}
+          <div
+            className="bw-hub-head sticky top-0 z-30 shrink-0 pointer-events-none select-none"
+            style={{ height: `calc(${topInset} + ${headTall}px)`, overflowAnchor: 'none' }}
+          >
+            <div className="absolute top-0 left-0 right-0 px-4 pointer-events-auto bg-background" style={{ paddingTop: topInset }}>
+              <motion.div
+                initial={false}
+                animate={{ height: isScrolled ? 54 : headTall }}
+                transition={HEADER_SPRING}
+                style={{ willChange: 'height' }}
+                className="max-w-[34rem] mx-auto w-full relative overflow-hidden"
+              >
+                <div className="flex flex-col pr-14">
+                  <motion.span
+                    initial={false}
+                    animate={{ y: isScrolled ? 4 : 0, scale: isScrolled ? 0.9 : 1 }}
+                    transition={HEADER_SPRING}
+                    style={{ willChange: 'transform' }}
+                    className="flex items-center gap-1.5 h-[14px] origin-top-left"
+                  >
+                    <span aria-hidden className={cn('w-2.5 h-2.5 rounded-full shrink-0', isAdmin ? 'bg-destructive-solid' : 'bg-accent')} />
+                    <span className="bw-label-sm text-foreground leading-none">{isSolo ? t('Solo schedule') : isAdmin ? t('Admin') : t('Member')}</span>
+                  </motion.span>
+                  {!isSolo && onSwitchBand ? (
+                    <button type="button" onClick={onSwitchBand} className="text-left flex flex-col cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-[8px]">
+                      {headTitle}
+                      <motion.span
+                        initial={false}
+                        animate={{ y: isScrolled ? -14 : 11, opacity: isScrolled ? 0 : 1 }}
+                        transition={HEADER_SPRING}
+                        className="flex items-center gap-1.5 text-muted-foreground"
+                      >
+                        <span className="bw-label-sm leading-none">{t('Switch band')}</span>
+                        <ChevronDown aria-hidden className="w-3 h-3" />
+                      </motion.span>
+                    </button>
+                  ) : (
+                    headTitle
+                  )}
+                </div>
+                {(showCloseButton || railChrome) && (
+                  <HeaderAction
+                    label={t('Close Account Hub')}
+                    railProminent={false}
+                    icon={<X />}
+                    // Review: Discard forgets the edit too, so no guard is left behind.
+                    onClick={() =>
+                      bandGuard.leave(() => {
+                        closeBandForm();
+                        onClose();
+                      })
+                    }
+                    className="absolute top-0 right-0 bw-status-clear-shift"
+                  />
+                )}
+              </motion.div>
+            </div>
+            {laptop && (
+              <div className="bw-hub-fold absolute left-0 right-0 bottom-0 px-4 pointer-events-auto" style={{ paddingBottom: 'calc(var(--bw-deck-top) - var(--bw-display-h) + 12px)' }}>
+                <div className="max-w-xl mx-auto w-full">{searchField}</div>
+              </div>
+            )}
+          </div>
+
+          {/* ═══ SCROLLABLE CONTENT: the band's, then mine, then the app's (2.0) ═══ */}
+          <div className="px-4 pt-4 pb-2 max-w-xl mx-auto w-full flex flex-col gap-8">
+            {!laptop && searchField}
+            {query.trim() ? (
+              results
+            ) : (
+              <>
+                {nameAsk}
+                {bandGroup}
+                {noBandGroup}
+                {mineGroup}
+                {/* The band's plan, set apart (owner 12-13): Settings → Plan. A member's is one line among theirs. */}
+                {!isSolo && activeBandDetails?.id && onOpenSettings && !memberPlan && (
+                  <PlanCard bandId={String(activeBandDetails.id)} bandName={activeBandDetails.name || selectedBand.name} onOpen={() => onOpenSettings('plan')} />
+                )}
+                {appGroup}
+                {exportError && (
+                  <p role="alert" className="-mt-4 bw-body-sm text-destructive">
+                    {exportError}
+                  </p>
+                )}
+                {signOutError && (
+                  <p role="alert" className="bw-body-sm text-destructive">
+                    {signOutError}
+                  </p>
+                )}
+                <PillButton
+                  variant="outline"
+                  // The profile can be half-typed in the column beside this one.
+                  onClick={() => runGuarded(() => void handleLogout())}
+                  loading={signingOut}
+                  title={t('Sign out ({email})', { email: displayEmail })}
+                  icon={<LogOut aria-hidden className="w-5 h-5" />}
+                  className="border-destructive text-destructive"
+                >
+                  {t('Sign out')}
+                </PillButton>
+                <p className="-mt-4 bw-label-sm text-muted-foreground [overflow-wrap:anywhere]">
+                  {displayEmail}
+                  <br />
+                  {appVersion ? t('v{version} · Encrypted in transit and at rest', { version: appVersion }) : t('Encrypted in transit and at rest')}
+                </p>
+              </>
+            )}
+            {bandGuard.sheet}
 
             {/* Bottom clearance spacer ensuring the footer cleanly clears the floating navbar */}
-            <div
-              className="shrink-0 pointer-events-none"
-              style={{ height: 'var(--content-bottom-clearance, 136px)' }}
-              aria-hidden="true"
-            />
+            <div className="shrink-0 pointer-events-none" style={{ height: 'var(--content-bottom-clearance, 136px)' }} aria-hidden="true" />
           </div>
         </motion.div>
       )}

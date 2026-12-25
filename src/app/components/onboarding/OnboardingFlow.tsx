@@ -10,12 +10,8 @@ import WelcomeScreen from './WelcomeScreen';
 import SignInScreen from './SignInScreen';
 import ForgotPasswordScreen from './ForgotPasswordScreen';
 import AccountCreation from './AccountCreation';
-import IntentSelector from './IntentSelector';
-import BandCreation from './BandCreation';
+import YourBand, { type AboutYou } from './YourBand';
 import ProfileSetup from './ProfileSetup';
-import InviteMembers from './InviteMembers';
-import AddSongs from './AddSongs';
-import CompletionScreen from './CompletionScreen';
 import JoinerInviteLanding from './JoinerInviteLanding';
 import JoinerWelcomeBand from './JoinerWelcomeBand';
 import JoinerEmailLookup from './JoinerEmailLookup';
@@ -68,15 +64,14 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
     resetOnboarding,
     bandId: onboardingBandId,
     discardOnboardingBand,
+    setProfileData,
     bandData: onboardingBandData,
     savedSongIds: onboardingSavedSongs = [],
     sentInvites: onboardingSentInvites = {},
   } = useOnboarding();
-  // Dec 20 feedback 221: "Just my own gigs" after the band was made asks
-  // first, saying what goes with it.
-  // Review M4: "Join my band" is the other way back from the band; it asks too.
+  // Dec 20 feedback 221: "No band yet" and "I have an invite" after the band was made ask first, saying what goes with it.
   const laptop = useLaptopPose();
-  const [confirmSolo, setConfirmSolo] = useState<false | 'solo' | 'join'>(false);
+  const [leavingBand, setLeavingBand] = useState<{ to: 'solo'; you: AboutYou } | { to: 'join' } | null>(null);
   const [removing, setRemoving] = useState(false);
   const [removeError, setRemoveError] = useState<string | null>(null);
   /**
@@ -91,12 +86,15 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
   const joined = () => {
     if (!gone()) onComplete();
   };
-  const goSolo = () => {
+  /** The last screen is done: the account is finished off once what was typed is in the state. */
+  const [finishing, setFinishing] = useState(false);
+  const goSolo = (you: AboutYou) => {
     if (gone()) return;
     startOnboarding('solo');
+    setProfileData(you);
     goToStep(1);
+    setFinishing(true);
   };
-
 
   // From an invite: join the band as soon as the account exists. The profile
   // and welcome screens still follow, but closing the app before them no
@@ -154,12 +152,11 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
   const [askingJoin, setAskingJoin] = useState(false);
   const [checkingJoin, setCheckingJoin] = useState(false);
   const [joining, setJoining] = useState(false);
-  // "Join my band" from "What brings you here?" (signed in, no invite link).
+  // "Join my band" from "Your band" (signed in, no invite link).
   const [joinMyBand, setJoinMyBand] = useState(false);
 
   // Modal and back handling refs
   const closeInviteInputRef = useRef<(() => boolean) | null>(null);
-  const closeAddSongsModalRef = useRef<(() => boolean) | null>(null);
   const lastBackPressRef = useRef<number>(0);
   const [exitToast, setExitToast] = useState<string | null>(null);
 
@@ -398,6 +395,11 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
       completingRef.current = false;
       setCompleting(false);
       setCompleteError(t('We couldn’t finish setting up your account. Check your connection and try again.'));
+      // "Your band" stays open with what was typed: its button makes a band again.
+      if (path === 'solo') {
+        startOnboarding('creator');
+        goToStep(1);
+      }
       return;
     }
     if (gone()) {
@@ -406,7 +408,13 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
       return;
     }
     onComplete();
-  }, [completeOnboarding, onComplete, path, inviteData, lookupEmail, user?.email, gone]);
+  }, [completeOnboarding, onComplete, path, inviteData, lookupEmail, user?.email, gone, startOnboarding, goToStep]);
+
+  useEffect(() => {
+    if (!finishing) return;
+    setFinishing(false);
+    void handleComplete();
+  }, [finishing, handleComplete]);
 
   // Welcome screen: validate a pasted invite code or link, then show the invite.
   const handleInviteCodeSubmit = useCallback(
@@ -440,14 +448,10 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
   const handleBack = useCallback((): boolean => {
     // 1. A sheet open on top (Terms, invite a member, "Enable Face ID?")
     if (closeTopOverlay()) return true;
-    // …or a modal in AddSongs (custom song, import)
-    if (closeAddSongsModalRef.current && closeAddSongsModalRef.current()) {
-      return true;
-    }
 
     const s = backNavStateRef.current;
 
-    // "Join my band" -> "What brings you here?"
+    // "Join my band" -> "Your band"
     if (s.joinMyBand) {
       setJoinMyBand(false);
       return true;
@@ -485,57 +489,13 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
       return true;
     }
 
-    // 5. Flow navigation: CREATOR PATH
-    if (s.path === 'creator') {
-      // Step 0: Account creation (if not authenticated)
-      // Step 1: Intent selector
-      if (!s.isAuthenticated || s.currentStep <= 1) {
-        handleBackToWelcome();
-        return true;
-      }
-      // Step 2: Band creation -> back to Intent selector (step 1)
-      if (s.currentStep === 2) {
-        goToStep(1);
-        return true;
-      }
-      // Step 3: Profile setup -> back to Band creation (step 2)
-      if (s.currentStep === 3) {
-        goToStep(2);
-        return true;
-      }
-      // Step 4: Invite members -> back to Profile setup (step 3)
-      if (s.currentStep === 4) {
-        goToStep(3);
-        return true;
-      }
-      // Step 5: Add songs -> back to Invite members (step 4)
-      if (s.currentStep === 5) {
-        goToStep(4);
-        return true;
-      }
-      // Step 6: Completion screen -> back to Add songs (step 5)
-      if (s.currentStep === 6) {
-        goToStep(5);
-        return true;
-      }
+    // 5. Flow navigation: CREATOR and SOLO PATHS
+    if (s.path === 'creator' || s.path === 'solo') {
+      handleBackToWelcome();
+      return true;
     }
 
-    // 6. Flow navigation: SOLO PATH
-    if (s.path === 'solo') {
-      // Step 1: Profile setup -> return to Intent selector in creator path
-      if (s.currentStep <= 1) {
-        startOnboarding('creator');
-        goToStep(1);
-        return true;
-      }
-      // Step 2: Completion -> back to Profile setup (step 1)
-      if (s.currentStep === 2) {
-        goToStep(1);
-        return true;
-      }
-    }
-
-    // 7. Flow navigation: JOINER PATH
+    // 6. Flow navigation: JOINER PATH
     if (s.path === 'joiner') {
       if (s.currentStep === 0) {
         if (s.inviteData) {
@@ -616,7 +576,7 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
   // onboarding), the screen on the right (Figma "Duo · 01").
   const brand =
     screenMode === 'flow' && (path === 'creator' || path === 'solo')
-      ? brandPlan(path, flowScreen(path, isAuthenticated, currentStep))
+      ? brandPlan(path, flowScreen(isAuthenticated))
       : undefined;
   const duo = (node: React.ReactNode) => (
     <DuoAuthLayout
@@ -744,11 +704,10 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
     );
   }
 
-  // ─── CREATOR FLOW ───
+  // ─── CREATOR AND SOLO FLOW: the account, then "Your band" ───
 
-  if (path === 'creator') {
-    const renderCreatorStep = () => {
-      // Step 0: Not yet authenticated -> show account creation
+  if (path === 'creator' || path === 'solo') {
+    const renderStart = () => {
       if (!isAuthenticated) {
         return (
           <AccountCreation
@@ -761,8 +720,8 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
         );
       }
 
-      // "Join my band": paste the invite, or wait for one to this email.
-      if (currentStep <= 1 && joinMyBand) {
+      // "I have an invite": paste it, or wait for one to this email.
+      if (joinMyBand) {
         return (
           <JoinMyBand
             key="join-my-band"
@@ -774,180 +733,116 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
                 // The invite is shown (joiner path); Back from it returns to Welcome.
                 if (!ok) return;
                 setJoinMyBand(false);
-                // A band made here before (Back from "Tell us about you"): the empty band goes.
+                // A band made here before: the empty band goes.
                 if (onboardingBandId) void discardOnboardingBand();
               });
             }}
             onJoined={joined}
-          />
-        );
-      }
-
-      // Step 0 or 1: Authenticated intent selector
-      if (currentStep <= 1) {
-        return (
-          <>
-            <IntentSelector
-              key="intent"
-              onSelectSolo={() => {
-                // Back from "Name your band" after it was made: the band goes, after asking.
-                if (onboardingBandId) {
-                  setRemoveError(null);
-                  setConfirmSolo('solo');
-                  return;
-                }
-                goSolo();
-              }}
-              onSelectBand={() => goToStep(2)}
-              onSelectJoin={() => {
-                setInviteCodeError(null);
-                if (onboardingBandId) {
-                  setRemoveError(null);
-                  setConfirmSolo('join');
-                  return;
-                }
-                setJoinMyBand(true);
-              }}
-              onBack={handleBackToWelcome}
-            />
-            <ConfirmSheet
-              open={!!confirmSolo}
-              title={t('Remove {band}?', { band: onboardingBandData?.name || t('the band') })}
-              body={confirmSolo && (() => {
-                const songs = onboardingSavedSongs.length;
-                const invites = Object.keys(onboardingSentInvites).length;
-                const songText = songs > 0 ? (songs === 1 ? t('1 song') : t('{count} songs', { count: songs })) : null;
-                const inviteText = invites > 0 ? (invites === 1 ? t('1 invite') : t('{count} invites', { count: invites })) : null;
-                const items = songText && inviteText ? t('{a} and {b}', { a: songText, b: inviteText }) : songText ?? inviteText;
-                const text = !items
-                  ? t('The band you named goes. You can make one again later.')
-                  : [t('This removes {items} too.', { items }), inviteText ? t('People you invited can’t join it any more.') : null]
-                      .filter(Boolean)
-                      .join(' ');
-                return (
-                  <>
-                    {text}
-                    {removeError && <span role="alert" className="block mt-3 text-destructive">{removeError}</span>}
-                  </>
-                );
-              })()}
-              busy={removing}
-              confirmLabel={t('Remove it')}
-              cancelLabel={t('Keep the band')}
-              destructive
-              onConfirm={() => {
-                const next = confirmSolo;
-                setRemoving(true);
-                setRemoveError(null);
-                void discardOnboardingBand().then((ok) => {
-                  setRemoving(false);
-                  if (!ok) {
-                    // Review L6: the band stayed on the server: say so, nothing moves on.
-                    setRemoveError(t('We couldn’t remove {band}. Check your connection and try again.', { band: onboardingBandData?.name || t('the band') }));
-                    return;
-                  }
-                  setConfirmSolo(false);
-                  if (gone()) return;
-                  if (next === 'join') setJoinMyBand(true);
-                  else goSolo();
-                });
-              }}
-              onCancel={() => {
-                // Re-review N3: while the band is being removed, the sheet waits for the answer.
-                if (removing) return;
-                setConfirmSolo(false);
-                setRemoveError(null);
-              }}
-            />
-            {/* Signed in with an invite already waiting (sent to this email) */}
-            <PendingInvitesPrompt userId={user?.id} onJoined={joined} />
-          </>
-        );
-      }
-
-      switch (currentStep) {
-        case 2:
-          return <BandCreation key="band" onBack={() => goToStep(1)} onComplete={() => goToStep(3)} />;
-        case 3:
-          return <ProfileSetup key="profile" onBack={() => goToStep(2)} onComplete={() => goToStep(4)} />;
-        case 4:
-          return <InviteMembers key="invite" onBack={() => goToStep(3)} onComplete={() => goToStep(5)} />;
-        case 5:
-          return (
-            <AddSongs
-              key="songs"
-              onBack={() => goToStep(4)}
-              onComplete={() => goToStep(6)}
-              closeModalRef={closeAddSongsModalRef}
-            />
-          );
-        case 6:
-          return <CompletionScreen key="complete" onComplete={handleComplete} loading={completing} error={completeError} />;
-        default:
-          return null;
-      }
-    };
-
-    return duo(
-      <AnimatePresence mode="wait">
-        <motion.div
-          key={`creator-${currentStep}-${isAuthenticated}-${joinMyBand}`}
-          initial={{ opacity: 0, x: 50 }}
-          animate={{ opacity: 1, x: 0 }}
-          exit={{ opacity: 0, x: -50 }}
-          transition={{ duration: 0.3, ease: [0.32, 0.72, 0, 1] }}
-          className="min-h-screen"
-        >
-          {renderCreatorStep()}
-        </motion.div>
-      </AnimatePresence>
-    );
-  }
-
-  // ─── SOLO FLOW ───
-
-  if (path === 'solo') {
-    const renderSoloStep = () => {
-      if (!isAuthenticated) {
-        return (
-          <AccountCreation
-            key="solo-account"
-            onBack={handleBackToWelcome}
-            onComplete={() => goToStep(1)}
-            onSignIn={() => setScreenMode('sign-in')}
-          />
-        );
-      }
-
-      // Step 1: Profile setup for solo artist
-      if (currentStep <= 1) {
-        return (
-          <ProfileSetup
-            key="solo-profile"
-            onBack={() => {
-              startOnboarding('creator');
-              goToStep(1);
+            onGoHome={onboardingBandId ? undefined : () => {
+              setJoinMyBand(false);
+              goSolo({ fullName: '', instruments: [] });
             }}
-            onComplete={() => goToStep(2)}
           />
         );
       }
 
-      // Step 2: Completion
-      return <CompletionScreen key="solo-complete" onComplete={handleComplete} loading={completing} error={completeError} />;
+      return (
+        <>
+          <YourBand
+            key="your-band"
+            onBack={handleBackToWelcome}
+            loading={completing}
+            error={completeError}
+            onBandReady={(you) => {
+              if (gone()) return;
+              setProfileData(you);
+              setFinishing(true);
+            }}
+            onNoBand={(you) => {
+              // The band made a moment ago: it goes, after asking.
+              if (onboardingBandId) {
+                setRemoveError(null);
+                setLeavingBand({ to: 'solo', you });
+                return;
+              }
+              goSolo(you);
+            }}
+            onInvite={() => {
+              setInviteCodeError(null);
+              if (onboardingBandId) {
+                setRemoveError(null);
+                setLeavingBand({ to: 'join' });
+                return;
+              }
+              setJoinMyBand(true);
+            }}
+          />
+          <ConfirmSheet
+            open={!!leavingBand}
+            title={t('Remove {band}?', { band: onboardingBandData?.name || t('the band') })}
+            body={leavingBand && (() => {
+              const songs = onboardingSavedSongs.length;
+              const invites = Object.keys(onboardingSentInvites).length;
+              const songText = songs > 0 ? (songs === 1 ? t('1 song') : t('{count} songs', { count: songs })) : null;
+              const inviteText = invites > 0 ? (invites === 1 ? t('1 invite') : t('{count} invites', { count: invites })) : null;
+              const items = songText && inviteText ? t('{a} and {b}', { a: songText, b: inviteText }) : songText ?? inviteText;
+              const text = !items
+                ? t('The band you named goes. You can make one again later.')
+                : [t('This removes {items} too.', { items }), inviteText ? t('People you invited can’t join it any more.') : null]
+                    .filter(Boolean)
+                    .join(' ');
+              return (
+                <>
+                  {text}
+                  {removeError && <span role="alert" className="block mt-3 text-destructive">{removeError}</span>}
+                </>
+              );
+            })()}
+            busy={removing}
+            confirmLabel={t('Remove it')}
+            cancelLabel={t('Keep the band')}
+            destructive
+            onConfirm={() => {
+              const next = leavingBand;
+              setRemoving(true);
+              setRemoveError(null);
+              void discardOnboardingBand().then((ok) => {
+                setRemoving(false);
+                if (!ok) {
+                  // Review L6: the band stayed on the server: say so, nothing moves on.
+                  setRemoveError(t('We couldn’t remove {band}. Check your connection and try again.', { band: onboardingBandData?.name || t('the band') }));
+                  return;
+                }
+                setLeavingBand(null);
+                if (gone()) return;
+                if (next?.to === 'solo') goSolo(next.you);
+                else setJoinMyBand(true);
+              });
+            }}
+            onCancel={() => {
+              // Re-review N3: while the band is being removed, the sheet waits for the answer.
+              if (removing) return;
+              setLeavingBand(null);
+              setRemoveError(null);
+            }}
+          />
+          {/* Signed in with an invite already waiting (sent to this email) */}
+          <PendingInvitesPrompt userId={user?.id} onJoined={joined} />
+        </>
+      );
     };
 
     return duo(
       <AnimatePresence mode="wait">
         <motion.div
-          key={`solo-${currentStep}-${isAuthenticated}`}
+          key={`start-${isAuthenticated}-${joinMyBand}`}
           initial={{ opacity: 0, x: 50 }}
           animate={{ opacity: 1, x: 0 }}
           exit={{ opacity: 0, x: -50 }}
           transition={{ duration: 0.3, ease: [0.32, 0.72, 0, 1] }}
           className="min-h-screen"
         >
-          {renderSoloStep()}
+          {renderStart()}
         </motion.div>
       </AnimatePresence>
     );
@@ -970,7 +865,7 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
     const handleAcceptInvite = () => goToStep(1);
 
     // Signed in with the invited address, the pending invite shows on
-    // "What brings you here?" (PendingInvitesPrompt).
+    // "Your band" (PendingInvitesPrompt).
     const openAsCreator = () => {
       resetOnboarding();
       startOnboarding('creator');
@@ -1054,7 +949,10 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
           <ProfileSetup
             key="joiner-profile"
             onBack={() => goToStep(0)}
-            onComplete={() => goToStep(3)}
+            onComplete={() => {
+              goToStep(3);
+              if (!gone()) setFinishing(true);
+            }}
           />
         );
       }

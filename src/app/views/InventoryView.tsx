@@ -34,6 +34,7 @@ import { BUILT_IN_CATEGORIES, GearFields, GearStatusField, type SetGearField } f
 import { generateClientId } from '@/lib/offline/syncQueue';
 import { EMPTY_GEAR, useAddGear, useGearForKit } from '@/app/components/gear/useAddGear';
 import { HubLayout, useHubShell } from '@/app/components/bw/HubLayout';
+import { NextGigGear } from '@/app/components/gear/NextGigGear';
 import { KitDetail } from '@/app/components/gear/KitDetail';
 import { KitEditorSheet, UseKitSheet, type KitEditorValue } from '@/app/components/gear/KitSheets';
 import { flushDeletes, isDeleting, scheduleDelete } from '@/lib/deferredDelete';
@@ -65,7 +66,8 @@ interface InventoryViewProps {
   detailInFront?: boolean;
 }
 
-type GearTab = 'items' | 'kits';
+/** 'next' (2.0): what goes to the next gig, first. */
+type GearTab = 'next' | 'items' | 'kits';
 
 const CATEGORY_ICON: Record<string, React.ComponentType<{ className?: string }>> = {
   Instruments: Music,
@@ -101,7 +103,9 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
   // Part U · U1.5 (c): on a tablet the hub shell (rail or top tabs, Items and
   // Kits as tabs, the kit beside the list). Phones and the Duo keep this page.
   const hubShell = useHubShell();
-  const [tab, setTab] = useState<GearTab>('items');
+  const [tab, setTab] = useState<GearTab>('next');
+  /** Picked by hand: it stays. Opened by itself, with no gig coming the list comes first. */
+  const tabPicked = useRef(false);
 
   // Kits (migration 094)
   const [kits, setKits] = useState<GearKit[]>([]);
@@ -159,6 +163,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
   // item for admins, a member's own gear. Otherwise a save keeps what is stored.
   const showPrivate = !!editing && editing !== 'new' && editing.private_loaded !== false;
   const showKits = tab === 'kits';
+  const showNext = tab === 'next';
   // Part U · U1.1: the one primary (New kit / Add gear) is pinned at the bottom.
   // Dec 20 feedback 313: no New kit while the gear itself didn't load.
   const gearCta = showKits ? canEdit && !kitsError && !loadError : !loading && !loadError;
@@ -233,6 +238,16 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
     void fetchKits();
   }, savedAt !== null || loadError || kitsError);
 
+  useEffect(() => {
+    if (!tabPicked.current && gigs !== null && !gigs.some((g) => g.date)) setTab('items');
+  }, [gigs]);
+  // A kit put on a gig there is read again for the other two.
+  const lastTab = useRef(tab);
+  useEffect(() => {
+    if (lastTab.current === 'next' && tab !== 'next' && tabPicked.current) void fetchKits();
+    lastTab.current = tab;
+  }, [tab, fetchKits]);
+
   const today = todayLocal();
   const inventoryById = useMemo(() => new Map(items.map((i) => [i.id, i])), [items]);
   const kitSummaries = useMemo(
@@ -281,6 +296,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
     const kitId = res.data!.id;
     setLinks((prev) => [...prev.filter((l) => l.kit_id !== kitId), ...itemIds.map((inventory_id, position) => ({ kit_id: kitId, inventory_id, position }))]);
     setKitEditor(null);
+    tabPicked.current = true;
     setTab('kits');
     setOpenKitId(kitId);
     showAppToast(t('Saved'), 'success');
@@ -715,10 +731,34 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
       </AnimatePresence>,
       document.body,
     );
+  const addGear = !hubShell && !loading && !loadError && (
+    <div className="bw-sticky-cta sticky bottom-0 mt-auto -mx-4 px-4 pt-3 bg-background" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
+      <PillButton className={PILL_WRAPS} icon={<Plus className="w-[18px] h-[18px] shrink-0" />} onClick={() => guard.leave(openAdd)}>
+        {addTitle}
+      </PillButton>
+    </div>
+  );
   const gearBody = (
     <>
         <SavedCopyLine savedAt={savedAt} />
-        {showKits ? (
+        {showNext ? (
+          <>
+            <NextGigGear
+              bandId={bandId}
+              canEdit={canEdit}
+              gigs={gigs ?? []}
+              uses={uses}
+              loading={(kitsLoading && gigs === null) || (loading && items.length === 0)}
+              failed={gigsFailed && !(gigs?.length)}
+              onRetry={() => void fetchKits()}
+              needsLook={items.filter((i) => !isItemReady(i.status))}
+              ownerName={ownerName}
+              onOpenItem={(i) => guard.leave(() => (mayEdit(i) ? openEdit(i) : setViewing(i)))}
+              onOpenGig={onOpenEvent}
+            />
+            {addGear}
+          </>
+        ) : showKits ? (
           <>
             {/* Dec 20 feedback 313: kits without their gear would read "0 items, 0/0 READY". */}
             {loadError ? (
@@ -816,7 +856,8 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
               const Icon = CATEGORY_ICON[category] ?? Package;
               const editable = mayEdit(item);
               const meta = [
-                item.owner_id ? t('Personal · {name}', { name: ownerName(item.owner_id) }) : null,
+                // Whose it is, on every one (2.0).
+                item.owner_id ? t('Personal · {name}', { name: ownerName(item.owner_id) }) : t('The band’s'),
                 gearCategoryLabel(category),
                 item.location,
               ].filter(Boolean).join(' · ');
@@ -922,13 +963,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
           </p>
         )}
 
-        {!hubShell && !loading && !loadError && (
-          <div className="bw-sticky-cta sticky bottom-0 -mx-4 px-4 pt-3 bg-background" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
-            <PillButton className={PILL_WRAPS} icon={<Plus className="w-[18px] h-[18px] shrink-0" />} onClick={() => guard.leave(openAdd)}>
-              {addTitle}
-            </PillButton>
-          </div>
-        )}
+        {addGear}
         </>
         )}
     </>
@@ -1091,22 +1126,24 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
       <>
         <HubLayout
           data-testid="gear-hub"
-          title={t('Gear & kits')}
+          title={t('Gear')}
           overline={t('Equipment & assets')}
           onBack={onBack}
           actions={<AcademyHelpButton article={showKits ? 'gear-kits' : 'gear-inventory'} />}
-          search={showKits ? undefined : { value: searchQuery, onChange: setSearchQuery, placeholder: t('Search'), label: t('Search equipment') }}
+          search={showKits || showNext ? undefined : { value: searchQuery, onChange: setSearchQuery, placeholder: t('Search'), label: t('Search equipment') }}
           tabs={[
+            { key: 'next', label: t('Next gig') },
             { key: 'items', label: t('Items'), count: tabCount.items },
             { key: 'kits', label: t('Kits'), count: tabCount.kits },
           ]}
           tab={tab}
           onTab={(k) => {
+            tabPicked.current = true;
             setTab(k as GearTab);
-            if (k === 'items') setOpenKitId(null);
+            if (k !== 'kits') setOpenKitId(null);
           }}
           extra={
-            showKits ? undefined : (
+            showKits || showNext ? undefined : (
               <>
                 {categoryChips(hubShell === 'rail')}
                 {hubShell === 'rail' && !loading && items.length > 0 && (
@@ -1143,7 +1180,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
           // With an item open the rail folds away: search, filters and Add stay over the
           // list, so the next item is one tap away (265).
           folded={
-            showKits
+            showKits || showNext
               ? undefined
               : {
                   action: gearCta && editing !== 'new' && (
@@ -1188,7 +1225,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
         onBack={onBack}
         backLabel={t('Go back')}
         overline={t('Equipment & assets')}
-        title={t('Gear & inventory')}
+        title={t('Gear')}
         actions={
           <>
             <AcademyHelpButton article={showKits ? 'gear-kits' : 'gear-inventory'} />
@@ -1198,23 +1235,24 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
       >
         {/* Figma "Items 32 | Kits 3" segment. */}
         <div role="tablist" aria-label={t('Gear')} className="flex p-1 gap-1 rounded-full bg-card">
-          {(['items', 'kits'] as const).map((id) => (
+          {(['next', 'items', 'kits'] as const).map((id) => (
             <button
               key={id}
               type="button"
               role="tab"
               aria-selected={tab === id}
               onClick={() => {
+                tabPicked.current = true;
                 setTab(id);
-                if (id === 'items') setOpenKitId(null);
+                if (id !== 'kits') setOpenKitId(null);
               }}
               className={cn(
                 'flex-1 min-h-11 px-3 rounded-full bw-label-sm inline-flex items-center justify-center gap-2 transition-colors',
                 tab === id ? 'bg-foreground text-background' : 'text-foreground',
               )}
             >
-              {id === 'items' ? t('Items') : t('Kits')}
-              {tabCount[id] !== undefined && <span className="opacity-60">{tabCount[id]}</span>}
+              {id === 'next' ? t('Next gig') : id === 'items' ? t('Items') : t('Kits')}
+              {id !== 'next' && tabCount[id] !== undefined && <span className="opacity-60">{tabCount[id]}</span>}
             </button>
           ))}
         </div>

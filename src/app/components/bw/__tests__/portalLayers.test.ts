@@ -31,8 +31,6 @@ const PORTALS: Record<string, Kind> = {
   '/src/app/components/onboarding/GuidedTour.tsx': 'dialog',
   '/src/app/components/onboarding/WhatsNewCards.tsx': 'dialog',
   '/src/app/components/onboarding/QuickSignInOffer.tsx': 'dialog',
-  // "Ready to rock": the invite sheet, an OnboardingSheet (role="dialog").
-  '/src/app/components/onboarding/CompletionScreen.tsx': { via: 'OnboardingSheet', file: '/src/app/components/onboarding/OnboardingChrome.tsx' },
   '/src/app/components/settings/AnalyticsConsentSheet.tsx': 'dialog',
   '/src/app/components/settings/AppLockAskSheet.tsx': 'dialog',
   '/src/app/components/layout/UpdateRequired.tsx': 'dialog',
@@ -161,7 +159,7 @@ const POPOVERS: Record<string, { inline: string; controls?: true }> = {
  */
 const LAYER_NAME = /(?:Modal|Sheet|Dialog|Popup|Prompt|Notice|Overlay|Drawer)\.tsx$/;
 const SAYS_WHAT_IT_IS =
-  /role="(?:alert)?dialog"|role=\{[^}]*dialog|aria-modal=|<(?:BwSheet|FormSheet|ComposerShell|OnboardingSheet)\b|(?:Dialog|AlertDialog|Drawer|Sheet)Primitive\./;
+  /role="(?:alert)?dialog"|role=\{[^}]*dialog|aria-modal=|<(?:BwSheet|FormSheet|ComposerShell)\b|(?:Dialog|AlertDialog|Drawer|Sheet)Primitive\./;
 const NOT_A_LAYER_ABOVE_A_SHEET: Record<string, string> = {
   '/src/app/AuthenticatedApp.tsx': 'the app background, and the demo-chat notice opened from the chat list page',
   '/src/app/auth/callback.tsx': 'sign-in callback page, before the app',
