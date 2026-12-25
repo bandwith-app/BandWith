@@ -8141,6 +8141,21 @@ const dict: Dictionary = {
   "Who plays {part}": "Wer spielt {part}",
   "Your part": "Deine Stimme",
   "You’re offline. Try again when you have signal.": "Du bist offline. Versuch es mit Empfang noch mal.",
+  "Notification deleted": "Mitteilung gelöscht",
+  "You said you're free": "Du hast gesagt, du hast Zeit",
+  "You said you're in": "Du hast gesagt, du bist dabei",
+  "Tap every date that works": "Tippe alle Termine an, die passen",
+  "{done} of {total} things ready": "{done} von {total} Dingen bereit",
+  "This date has passed": "Dieser Termin ist vorbei",
+  "No longer needed": "Nicht mehr nötig",
+  "You voted": "Du hast abgestimmt",
+  "Also that day: {what}": "An dem Tag auch: {what}",
+  "Tap a notification to open it here.": "Tippe auf eine Mitteilung, um sie hier zu öffnen.",
+  "Upcoming rehearsals": "Kommende Proben",
+  "Active quotes": "Aktive Angebote",
+  "Booked {year}": "Gebucht {year}",
+  "Pay coming up": "Kommende Gagen",
+  "Played {year}": "Gespielt {year}",
 };
 
 export default dict;
