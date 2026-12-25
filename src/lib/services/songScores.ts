@@ -1,5 +1,5 @@
 /**
- * A song's digital score (320): added from a file or from a photo, its parts
+ * A song’s digital score (320): added from a file, its parts
  * given out, taken away. Band admins only (the database checks it).
  */
 import { supabase } from '@/lib/supabase';

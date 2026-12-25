@@ -84,7 +84,7 @@ export const ScorePartsSheet: React.FC<{
     setBusy(null);
   };
 
-  /** A score read, from a file or from a photo: its parts, and who may play them. */
+  /** A score read from a file: its parts, and who may play them. */
   const take = (read: ReturnType<typeof readScoreText>, from: ScoreSource) => {
     if (!read.file) {
       setProblem(read.problem);
