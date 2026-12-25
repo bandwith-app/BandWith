@@ -25,6 +25,9 @@ import { AcademyHelpButton } from '@/app/components/academy/AcademyHelpButton';
 /** Room the header's round buttons take on the right: `n` of 44 px, 8 apart, plus 8 px before the title. */
 const headerButtonsRoom = (n: number) => n * 44 + Math.max(0, n - 1) * 8 + 8;
 
+/** The Calendar title: Display/LG, then the header's own steps. */
+const CALENDAR_TITLE = [44, ...FIT.header] as const;
+
 export { HEADER_SPRING };
 
 interface HeaderProps {
@@ -63,9 +66,6 @@ export const Header: React.FC<HeaderProps> = ({
 }) => {
   const { profile } = useAuth();
   const t = useT();
-  const calendarTitle = t('Calendar');
-  // The Calendar title is sized for the 8 letters of "Calendar"; a longer word shrinks to fit.
-  const calendarDivisor = +(4.9 * Math.max(1, calendarTitle.length / 8)).toFixed(3);
   const notificationsLabel = unreadName(t, t('Notifications'), unreadCount);
   // iPhone Duo: search and the profile live in the side rail (Figma "Duo/Side Actions").
   const railOwnsChrome = useRailOwnsChrome();
@@ -182,7 +182,7 @@ export const Header: React.FC<HeaderProps> = ({
             </div>
           ) : activeTab === 'Events' ? (
             /* Figma "Calendar" Kicker: overline above the Display/LG title */
-            <div className="flex flex-col gap-1 pr-[56px]">
+            <div className="flex flex-col gap-1 min-w-0" style={{ paddingRight: headRoom }}>
               <motion.span
                 initial={false}
                 animate={{
@@ -204,18 +204,21 @@ export const Header: React.FC<HeaderProps> = ({
                 <span className="bw-label-md text-foreground font-semibold truncate">{selectedBand.name}</span>
                 <span className="bw-label-md text-muted-foreground shrink-0">· {t('Schedule')}</span>
               </motion.span>
-              <motion.h1
+              <motion.div
                 initial={false}
                 animate={{
                   scale: isScrolled ? 0.52 : 1,
                   y: isScrolled ? -12 : 0,
                 }}
                 transition={HEADER_SPRING}
-                className="bw-display-lg text-foreground origin-top-left"
-                style={{ willChange: 'transform', fontSize: `min(44px, calc((100vw - 100px) / ${calendarDivisor}))` }}
+                className="origin-top-left"
+                style={{ willChange: 'transform' }}
               >
-                {calendarTitle}
-              </motion.h1>
+                {/* Fitted to what the two buttons leave of this pane (it ran under Help at 360 px in four languages, and on the 1024 tablet).
+                    No transition: with Reduce Motion every size change is a 0.01 ms one, and FitText, which reads
+                    right after it sets, saw the old size and never stepped down. */}
+                <FitText as="h1" text={t('Calendar')} sizes={CALENDAR_TITLE} maxLines={1} wholeWords style={{ transition: 'none' }} className="bw-display-lg text-foreground" />
+              </motion.div>
             </div>
           ) : (
             // The title fits in what the header's buttons leave it (44 px each, 8 apart, 8 of air):
