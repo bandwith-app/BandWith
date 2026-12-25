@@ -74,9 +74,13 @@ async function phone(who: string, o: Phone, email: string | null, url = '/'): Pr
       say(`  - ${who}: page error: ${e.message.split('\n')[0]}`);
     });
     page.on('response', (r) => {
-      if (r.status() >= 400 && r.url().includes(':54321')) say(`  - ${who}: ${r.status()} ${r.request().method()} ${r.url().replace(/^.*:54321/, '').slice(0, 150)}`);
+      if (r.status() < 400 || !r.url().includes(':54321')) return;
+      const line = `  - ${who}: ${r.status()} ${r.request().method()} ${r.url().replace(/^.*:54321/, '').slice(0, 150)}`;
+      // With the server's own words, so a failure can be read (local test server only).
+      r.text().then((body) => say(`${line} ${body.slice(0, 200)}`), () => say(line));
     });
-    await page.addLocatorHandler(page.getByRole('button', { name: t('Dismiss alert'), exact: true }), closeUrgentPopup);
+    // Several pop-ups can follow one another: don't wait for the button to be gone, press the next one too.
+    await page.addLocatorHandler(page.getByRole('button', { name: t('Dismiss alert'), exact: true }), closeUrgentPopup, { noWaitAfter: true });
     await page.addLocatorHandler(page.getByRole('button', { name: t('Close tour'), exact: true }), (b) => b.click());
     p.page = page;
   };

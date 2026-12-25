@@ -166,23 +166,36 @@ test('the two-phone test', async () => {
 
   await step('B3 Gian is back online: the gig is not cancelled, and Gian is told', async () => {
     await gian.offline(false);
+    // He is told as soon as the signal is back, without doing anything.
+    const place = `${gian.t('Settings & account')} › ${gian.t('Offline & live')}`;
+    await expect(gian.page.getByText(gian.t('{title} was changed by someone else meanwhile, so it wasn’t cancelled. Decide in {place}.', { title: GIG, place })).first()).toBeVisible({ timeout: 25_000 });
+    await gian.shot('told');
     await gian.page.waitForTimeout(12_000);
     await gian.shot('back-online');
     expect(gig()).toMatchObject({ start_time: '21:00:00' });
     expect(gig().status).not.toBe('cancelled');
-    await gian.reopen();
-    await btn(gian, /change wasn.t saved/).first().click();
-    await gian.settle();
-    await expect(gian.page.getByText(gian.t('Not saved'), { exact: true }).filter({ visible: true }).first()).toBeVisible();
   });
 
-  await step('B4 Remove: the gig stays, at Toni’s time', async () => {
-    await btn(gian, 'Remove').first().click();
+  await step('B4 Gian opens what was not saved; Remove: the gig stays, at Toni’s time', async () => {
+    await gian.reopen();
+    await openEvent(gian, GIG);
+    const tag = eventDetail(gian).getByRole('button', { name: gian.t('1 change wasn’t saved'), exact: true });
+    await tag.scrollIntoViewIfNeeded();
+    await gian.shot('not-saved-tag');
+    await tag.click();
+    const sheet = gian.page.getByRole('dialog', { name: gian.t('Not saved') });
+    await expect(sheet).toContainText(gian.t('Someone changed it meanwhile, so it wasn’t cancelled. Check it, then decide.'));
+    await gian.settle();
+    await gian.shot('not-saved-sheet');
+    await sheet.getByRole('button', { name: gian.t('Remove'), exact: true }).click();
     await gian.settle();
     await gian.shot('after-remove');
+    expect(gig()).toMatchObject({ start_time: '21:00:00' });
+    expect(gig().status).not.toBe('cancelled');
     await gian.reopen();
     await openEvent(gian, GIG);
     await expect(eventDetail(gian).getByTestId('ed-gig-cancelled')).toHaveCount(0);
+    await expect(eventDetail(gian).getByRole('button', { name: gian.t('1 change wasn’t saved'), exact: true })).toHaveCount(0);
     await expect(eventDetail(gian)).toContainText(/9(:00)? ?PM/i);
   });
 

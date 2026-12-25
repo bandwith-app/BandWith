@@ -18,7 +18,9 @@ test('scores, Live and setlists on two phones', async () => {
     INSERT INTO setlists (id, band_id, name, created_by) VALUES ('c0000000-0000-4000-8000-000000000002', '${BAND_ID}', '${GIG} setlist', 'a0000000-0000-4000-8000-000000000001');
     INSERT INTO setlist_songs (setlist_id, song_id, position, set_number) SELECT 'c0000000-0000-4000-8000-000000000002', id, row_number() over (order by title), 1 FROM songs WHERE band_id = '${BAND_ID}';
     INSERT INTO events (id, band_id, title, event_type, event_date, start_time, end_time, status, setlist_id, created_by)
-      VALUES ('e0000000-0000-4000-8000-000000000002', '${BAND_ID}', '${GIG}', 'gig', current_date, '23:00', '23:50', 'confirmed', 'c0000000-0000-4000-8000-000000000002', 'a0000000-0000-4000-8000-000000000001');`);
+      VALUES ('e0000000-0000-4000-8000-000000000002', '${BAND_ID}', '${GIG}', 'gig', current_date, '23:00', '23:50', 'confirmed', 'c0000000-0000-4000-8000-000000000002', 'a0000000-0000-4000-8000-000000000001');
+    -- A score lights its bars only in a song that doesn't follow its words.
+    UPDATE songs SET lyrics = NULL WHERE band_id = '${BAND_ID}' AND title = '${SONG}';`);
   const people: Person[] = [];
   const { step, failed } = diary(() => people);
   const { p: toni } = await person('toni', 'toni@two.test', { tz: 'Europe/Madrid' });
@@ -101,7 +103,22 @@ test('scores, Live and setlists on two phones', async () => {
   await step('L5 Toni stops: Gian stops', async () => {
     await big(toni).click();
     await expect(big(toni)).not.toHaveAttribute('data-state', 'stop', { timeout: 10_000 });
-    await expect(big(gian)).not.toHaveAttribute('data-state', 'following', { timeout: 10_000 });
+    await expect(big(toni)).toHaveAttribute('data-state', 'play');
+    for (const p of people) await expect(p.page.locator('[data-follow-now]')).toHaveCount(0, { timeout: 10_000 });
+    // Gian is still with the leader, waiting for the next one.
+    await expect(big(gian)).toHaveAttribute('data-state', 'following');
+  });
+  await step('L6 the next song, with words: the same line is lit on both', async () => {
+    await toni.page.locator('[data-v2-transport]').filter({ visible: true }).last().getByRole('button').last().click();
+    for (const p of people) await expect(p.page.getByText('Last Train').filter({ visible: true }).first()).toBeVisible();
+    await big(toni).click();
+    await expect(big(toni)).toHaveAttribute('data-state', 'stop', { timeout: 15_000 });
+    const line = (p: Person) => p.page.locator('[data-line][data-follow-now]').filter({ visible: true }).first().getAttribute('data-line', { timeout: 1_000 }).catch(() => null);
+    await expect.poll(async () => { const [a, b] = await Promise.all([line(toni), line(gian)]); return !!a && a === b; }, { timeout: 25_000 }).toBe(true);
+    await toni.shot('words-playing');
+    await gian.shot('words-playing');
+    await big(toni).click();
+    await expect(big(toni)).toHaveAttribute('data-state', 'play', { timeout: 10_000 });
   });
 
   await step('B5 no signal: Toni moves a song in the setlist', async () => {
@@ -116,6 +133,10 @@ test('scores, Live and setlists on two phones', async () => {
     await grip.focus();
     await toni.page.keyboard.press('ArrowDown');
     await toni.settle();
+    await btn(toni, 'Save').last().click();
+    await expect(btn(toni, 'Save')).toHaveCount(0);
+    await toni.settle();
+    await toni.shot('saved-with-no-signal');
     expect(order()[0]).toBe(SONG);
   });
   await step('B6 back online: the new order is on the server and on Gian’s phone', async () => {

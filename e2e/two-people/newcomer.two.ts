@@ -103,20 +103,27 @@ test('a new person joins, and the band asks and answers', async () => {
   await step('P2 Marta votes from Home; Toni locks the date; it is in both calendars', async () => {
     await marta.reopen();
     await marta.shot('home-poll');
-    await marta.page.locator('[aria-pressed]').filter({ hasText: /\d/, visible: true }).first().click();
+    await btn(marta, /^Vote: /).first().click();
+    const sheet = marta.page.getByRole('dialog').filter({ hasText: 'Extra night' }).or(marta.page.locator('[role="dialog"][aria-labelledby="poll-vote-title"]')).first();
+    await sheet.locator('[aria-pressed]').filter({ hasText: /\d/, visible: true }).first().click();
+    await marta.settle();
+    await marta.shot('voted');
     await onServer('a vote', () => sql(`select 1 from rehearsal_poll_votes v join profiles p on p.id = v.user_id where p.email = 'marta@two.test'`).length > 0, true);
     await toni.reopen();
     await toni.shot('home-poll');
-    await toni.page.getByRole('button', { name: /Extra night/ }).filter({ visible: true }).first().click();
+    await toni.tab('Calendar');
+    await btn(toni, /^Details · Lock in/).first().click();
     await toni.settle();
-    await btn(toni, new RegExp(`^${toni.t('Lock in')}`, 'i')).first().click();
+    await toni.shot('poll-details');
+    await btn(toni, 'Lock in').first().click();
     await toni.settle();
     await toni.shot('lock-in');
-    const sure = toni.page.locator('[role="dialog"], [role="alertdialog"]').getByRole('button', { name: /^(lock in|confirm)/i }).filter({ visible: true });
-    if (await sure.count()) await sure.last().click();
+    await btn(toni, 'Confirm rehearsal').click();
     await onServer('locked', () => sql(`select 1 from events where title = 'Extra night'`).length, 1);
-    await marta.reopen();
-    await openEvent(marta, 'Extra night');
+    for (const p of [toni, marta]) {
+      await p.reopen();
+      await openEvent(p, 'Extra night');
+    }
   });
   await step('M1 a member sees no money and no admin buttons on the gig', async () => {
     await marta.reopen();

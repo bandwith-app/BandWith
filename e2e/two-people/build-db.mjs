@@ -22,6 +22,26 @@ before.set('071_member_permissions.sql', early + (before.get('071_member_permiss
 const PROD_TYPES = 'ALTER TABLE public.events ALTER COLUMN venue_name TYPE text;\n';
 before.set('071_member_permissions.sql', PROD_TYPES + before.get('071_member_permissions.sql'));
 
+const HAND = {
+  beta_requests: ["band_name text DEFAULT ''::text", "instrument text DEFAULT ''::text", "locale text DEFAULT ''::text", "role text DEFAULT ''::text", "source text DEFAULT 'landing'::text"],
+  messages: ["event_id uuid", "thread_type text DEFAULT 'general'::text"],
+  playlist_songs: ["break_duration_minutes integer", "created_at timestamp with time zone DEFAULT now()", "is_break boolean DEFAULT false", "position integer", "song_id uuid"],
+  playlists: ["created_at timestamp with time zone DEFAULT now()", "created_by uuid", "description text", "name text", "updated_at timestamp with time zone DEFAULT now()"],
+  profiles: ["role user_role DEFAULT 'member'::user_role"],
+  proposal_votes: ["vote character varying(10)"],
+  proposals: ["created_at timestamp with time zone DEFAULT now()", "created_event_id uuid", "data jsonb DEFAULT '{}'::jsonb", "required_acceptance character varying(20) DEFAULT 'majority'::character varying", "required_member_ids uuid[] DEFAULT '{}'::uuid[]", "resolved_at timestamp with time zone", "status character varying(20) DEFAULT 'pending'::character varying", "title character varying(255)", "total_eligible_voters integer DEFAULT 0", "type character varying(20)"],
+  push_subscriptions: ["auth text", "created_at timestamp with time zone DEFAULT now()", "device_token text", "endpoint text", "p256dh text", "platform text DEFAULT 'web'::text", "updated_at timestamp with time zone DEFAULT now()"],
+  quote_items: ["category text DEFAULT 'service'::text", "created_at timestamp with time zone DEFAULT now()", "description text", "name text", "quantity integer DEFAULT 1", "total_price numeric(10,2)", "unit_price numeric(10,2)"],
+  quotes: ["accepted_at timestamp with time zone", "deposit_amount numeric(10,2) DEFAULT 0", "deposit_paid boolean DEFAULT false", "iva_amount numeric(10,2) DEFAULT 0", "iva_percentage numeric(5,2) DEFAULT 0", "pdf_url text"],
+  song_proposals: ["notes text", "song_id uuid", "votes_down integer DEFAULT 0", "votes_up integer DEFAULT 0"],
+  subscriptions: ["cancel_at_period_end boolean DEFAULT false", "created_at timestamp with time zone DEFAULT now()", "current_period_end timestamp with time zone", "current_period_start timestamp with time zone", "plan character varying(20) DEFAULT 'free'::character varying", "status character varying(20) DEFAULT 'inactive'::character varying", "stripe_customer_id character varying(255)", "stripe_subscription_id character varying(255)", "updated_at timestamp with time zone DEFAULT now()"],
+  tasks: ["created_at timestamp with time zone DEFAULT now()", "created_by uuid", "description text", "due_date date", "event_id uuid", "priority task_priority DEFAULT 'medium'::task_priority", "status task_status DEFAULT 'pending'::task_status", "title text", "updated_at timestamp with time zone DEFAULT now()"],
+};
+const HAND_COLUMNS = Object.entries(HAND)
+  .map(([table, cols]) => `ALTER TABLE public.${table} ${cols.map((c) => `ADD COLUMN IF NOT EXISTS ${c}`).join(', ')};`)
+  .concat('GRANT SELECT (role) ON public.profiles TO authenticated;', "NOTIFY pgrst, 'reload schema';")
+  .join('\n');
+
 const release = read('supabase/checks/release-sources.txt').split('\n').filter((l) => /^\d{3}\s/.test(l)).map((l) => l.trim().split(/\s+/)[0]);
 const files = readdirSync(`${root}/supabase/migrations`).filter((f) => /^\d{3}_.*\.sql$/.test(f)).sort();
 const inRelease = new Set(release);
@@ -43,5 +63,8 @@ for (const n of release) {
   else out.push(body(file(n)));
 }
 for (const f of late) out.push(body(f));
+// Columns prod has that no migration adds (made by hand): without them the app gets 400s here
+// that nobody gets there (bw_my_quote_reminders reads quotes.accepted_at).
+out.push(HAND_COLUMNS);
 writeFileSync(process.argv[2], out.join('\n'));
 console.log(`${first.length} + ${release.length} migrations`);
