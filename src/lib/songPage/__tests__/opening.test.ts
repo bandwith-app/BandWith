@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { nearestTab, ROLE_VIEW, roleOf, songTabs } from '../opening';
+import { nearestTab, ROLE_VIEW, roleOf, songTabs, roleSongView } from '../opening';
 
 const words = '## Verse 1\nHarbor lights are burning low';
 const withChords = '## Verse 1\n[G]Harbor lights are [D]burning low';
@@ -30,5 +30,8 @@ describe('the first view, by what the person plays', () => {
   it('who sings and plays has the chords too; nobody knows: words and chords', () => {
     expect(roleOf('Vocals, Guitar')).toBe('plays');
     expect(roleOf(null)).toBe('plays');
+  });
+  it('Live and the reader start on the same view as the page', () => {
+    expect(['Vocals', 'Drums', 'Guitar', 'Trumpet', null].map(roleSongView)).toEqual(['lyrics', 'structure', 'chords', 'chords', 'chords']);
   });
 });

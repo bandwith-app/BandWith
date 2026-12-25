@@ -83,7 +83,7 @@ describe('the flag', () => {
 });
 
 describe('the song opens on the music', () => {
-  it('menus away: only the title, the notes, the song and Play', () => {
+  it('menus away: only the title, the way in, the notes and the song; nothing floats over the words', () => {
     known();
     render(<SongPage {...props()} />);
     expect(away()).toBe(true);
@@ -95,7 +95,9 @@ describe('the song opens on the music', () => {
     expect(within(page()).getByRole('heading', { level: 1 }).textContent).toContain('Harbor Lights');
     expect(page().textContent).toContain('Capo 2 on acoustic.');
     expect(page().textContent).toContain('Breathe before the bridge, all of it');
-    expect(within(page()).getByRole('button', { name: 'Play' })).toBeTruthy();
+    // The one button outside the song.
+    expect(within(page()).getByRole('button', { name: 'Open the menu: play, edit, and more' }).textContent).toBe('');
+    expect(within(page()).queryByRole('button', { name: 'Play' })).toBeNull();
   });
 
   it('a tap on the page brings the menus, another puts them away, a tap on a button does neither', () => {
@@ -127,22 +129,29 @@ describe('the song opens on the music', () => {
     now.mockRestore();
   });
 
-  it('the first songs show the menus for a moment, then say how to call them; not once they are known', () => {
-    vi.useFakeTimers();
-    const { unmount } = render(<SongPage {...props()} />);
-    expect(away()).toBe(false);
-    act(() => void vi.advanceTimersByTime(2300));
-    expect(away()).toBe(true);
-    expect(page().textContent).toContain('Tap the page for Back, views, and options');
-    act(() => void vi.advanceTimersByTime(3100));
-    expect(page().textContent).not.toContain('Tap the page for Back');
-    unmount();
-    // The same song again: not a second time.
+  it('the way in: said in words the first two times, then a quiet button; Play and Edit are one tap after it', () => {
     render(<SongPage {...props()} />);
     expect(away()).toBe(true);
+    for (const time of [1, 2]) {
+      const words = within(page()).getByRole('button', { name: 'Tap for play and edit' });
+      expect(words.getAttribute('aria-expanded'), `time ${time}`).toBe('false');
+      tap(words);
+      expect(away()).toBe(false);
+      expect(within(page()).getByRole('button', { name: 'Play' })).toBeTruthy();
+      expect(within(page()).getByRole('button', { name: 'Edit song' })).toBeTruthy();
+      tap(within(music()).getByRole('tabpanel'));
+      expect(away()).toBe(true);
+    }
+    expect(within(page()).getByRole('button', { name: 'Open the menu: play, edit, and more' }).textContent).toBe('');
   });
 
-  it('keyboard: Tab brings the menus and they stay; the title brings them and gives focus to Back', async () => {
+  it('a member’s way in never promises editing', () => {
+    render(<SongPage {...props({ isAdmin: false })} />);
+    tap(within(page()).getByRole('button', { name: 'Tap for play and more' }));
+    expect(within(page()).queryByRole('button', { name: 'Edit song' })).toBeNull();
+  });
+
+  it('keyboard: Tab brings the menus and they stay; the way in brings them and gives focus to Back', async () => {
     known();
     render(<SongPage {...props()} />);
     fireEvent.keyDown(window, { key: 'Tab' });
@@ -150,19 +159,18 @@ describe('the song opens on the music', () => {
     fireEvent.pointerDown(window);
     tap(within(music()).getByRole('tabpanel'));
     expect(away()).toBe(true);
-    // A screen reader's click on the title.
-    fireEvent.click(within(page()).getByRole('button', { name: /^Show the menus · Harbor Lights/ }), { detail: 0 });
+    // A screen reader's click.
+    fireEvent.click(within(page()).getByRole('button', { name: /^Open the menu/ }), { detail: 0 });
     expect(away()).toBe(false);
     await waitFor(() => expect(document.activeElement?.getAttribute('aria-label')).toBe('Back'));
   });
 
-  it('Play opens what Practice opens today, from the menu and from the page', () => {
+  it('the band’s note is whole, before the music, with nothing to open', () => {
     known();
-    const p = props();
-    render(<SongPage {...p} />);
-    fireEvent.click(within(page()).getByRole('button', { name: 'Play' }));
-    expect(lyricsSpy).toHaveBeenCalledWith(expect.objectContaining({ songId: 'song-1', practice: expect.objectContaining({ bpm: 88 }) }));
-    expect(p.onPlay).toHaveBeenCalledWith(song);
+    render(<SongPage {...props({ song: { ...song, notes: 'Capo 2 on acoustic.\nDrums out until the second chorus.' } as Song })} />);
+    const note = within(page()).getByRole('note', { name: 'Band note' });
+    expect(note.textContent).toBe('Capo 2 on acoustic.\nDrums out until the second chorus.');
+    expect(note.querySelector('button, .truncate')).toBeNull();
   });
 });
 
@@ -179,14 +187,18 @@ describe('the views', () => {
     expect(view()).toBe(expected);
   });
 
-  it('Am takes the chords off the words, on every song', () => {
+  it('Chords takes the chords off the words, on every song, and says which way it is', () => {
     known();
     const { unmount } = render(<SongPage {...props()} />);
     tap(within(music()).getByRole('tabpanel'));
     const am = within(page()).getByRole('button', { name: 'Chords' });
+    expect(am.textContent).toBe('Chords');
     expect(am.getAttribute('aria-pressed')).toBe('true');
+    expect(am.title).toBe('Hide the chords');
     tap(am);
     expect(view()).toBe('lyrics');
+    expect(am.getAttribute('aria-pressed')).toBe('false');
+    expect(am.title).toBe('Show the chords');
     unmount();
     render(<SongPage {...props({ song: { ...song, id: 'song-2' } as Song })} />);
     expect(view()).toBe('lyrics');
@@ -243,7 +255,13 @@ describe('Options', () => {
     // The page and its menu have the song's name both: the menu is the one with the details.
     return (await screen.findByRole('list', { name: 'Song details' })).closest<HTMLElement>('[role="dialog"]')!;
   };
-  it('admins: the song’s details, editing, files, notes, status, delete', async () => {
+  const rows = (sheet: HTMLElement) => [...sheet.querySelectorAll<HTMLElement>('[data-action]')].map((x) => x.dataset.action);
+  const more = (sheet: HTMLElement) => {
+    fireEvent.click(within(sheet).getByRole('button', { name: /^More/ }));
+    return screen.getByRole('dialog', { name: 'More' });
+  };
+
+  it('admins: the song’s details, and four rows; what is rare is in More, and its row says what is inside', async () => {
     known();
     const p = props();
     render(<SongPage {...p} />);
@@ -251,22 +269,95 @@ describe('Options', () => {
     const chips = within(sheet).getByRole('list', { name: 'Song details' }).textContent;
     for (const c of ['Ebm', '88 BPM', '4/4', '3:48', 'Learning']) expect(chips).toContain(c);
     await waitFor(() => expect(sheet.textContent).toContain('Nora Whitfield · In 2 setlists'));
-    for (const name of [/^Mark as ready/, /^Edit song/, /^Files/, /^Band note/, /^My note/, /^Open in Ultimate Guitar/, /^Delete/]) expect(within(sheet).getByRole('button', { name })).toBeTruthy();
-    expect(within(sheet).queryByRole('button', { name: /^Suggest a change/ })).toBeNull();
-    fireEvent.click(within(sheet).getByRole('button', { name: /^Delete/ }));
+    expect(rows(sheet)).toEqual(['edit', 'notes', 'files', 'more']);
+    expect(within(sheet).getByRole('button', { name: /^More/ }).textContent).toBe('MorePlay from a point · Open in Ultimate Guitar · Delete');
+    const rest = more(sheet);
+    expect(rows(rest)).toEqual(['points', 'ug', 'delete']);
+    fireEvent.click(within(rest).getByRole('button', { name: /^Delete/ }));
     expect(p.onDelete).toHaveBeenCalled();
   });
 
-  it('members: Suggest a change is the first thing there; no editing, no delete', async () => {
+  it('the status is changed where it is read, with one button for a screen reader', async () => {
+    known();
+    const p = props();
+    render(<SongPage {...p} />);
+    const sheet = await options();
+    const chip = within(sheet).getByRole('button', { name: 'Learning: change the status' });
+    expect(chip.getAttribute('aria-expanded')).toBe('false');
+    fireEvent.click(chip);
+    expect(chip.getAttribute('aria-expanded')).toBe('true');
+    fireEvent.click(within(sheet).getByText('Ready').closest('button')!);
+    expect(p.onSetStatus).toHaveBeenCalledWith(song, 'ready');
+  });
+
+  it('a suggested song: the same chip approves it, and says so', async () => {
+    known();
+    const suggested = { ...song, status: 'suggested' } as Song;
+    const p = props({ song: suggested });
+    render(<SongPage {...p} />);
+    const sheet = await options();
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Suggested: change the status' }));
+    expect(sheet.textContent).toContain('Pick one to approve it for the band.');
+    fireEvent.click(within(sheet).getByText('Learning').closest('button')!);
+    expect(p.onSetStatus).toHaveBeenCalledWith(suggested, 'learning');
+  });
+
+  it('Notes: one row that says which exist; inside, who sees each', async () => {
+    known();
+    render(<SongPage {...props()} />);
+    const sheet = await options();
+    const row = within(sheet).getByRole('button', { name: /^Notes/ });
+    expect(row.textContent).toBe('NotesBand note · My note');
+    fireEvent.click(row);
+    const notes = screen.getByRole('dialog', { name: 'Notes' });
+    const all = within(notes).getByRole('region', { name: 'Everyone in the band' });
+    expect(all.textContent).toContain('Capo 2 on acoustic.');
+    expect(within(all).getByRole('button', { name: 'Edit the band note' })).toBeTruthy();
+    const mine = within(notes).getByRole('region', { name: 'Only you' });
+    expect(mine.textContent).toContain('Breathe before the bridge, all of it');
+    expect(within(mine).getByRole('button', { name: 'Edit my note' })).toBeTruthy();
+  });
+
+  it('members: Suggest a change is the first thing there; they read the band’s note and the status', async () => {
     known();
     const p = props({ isAdmin: false });
     render(<SongPage {...p} />);
     const sheet = await options();
-    const names = within(sheet).getAllByRole('button').map((b) => b.textContent ?? '').filter((x) => x && x !== 'Close');
-    expect(names[0]).toMatch(/^Suggest a change/);
-    for (const name of [/^Edit song/, /^Delete/, /^Band note/, /^Mark as ready/]) expect(within(sheet).queryByRole('button', { name })).toBeNull();
+    expect(rows(sheet)).toEqual(['suggest', 'notes', 'files', 'more']);
+    expect(within(sheet).getByRole('list', { name: 'Song details' }).textContent).toContain('Learning');
+    expect(within(sheet).queryByRole('button', { name: /status/ })).toBeNull();
     fireEvent.click(within(sheet).getByRole('button', { name: /^Suggest a change/ }));
     expect(p.onSuggestChange).toHaveBeenCalledWith(song);
+    const again = await options2();
+    expect(rows(more(again))).toEqual(['points', 'ug']);
+  });
+  const options2 = async () => {
+    tap(within(page()).getByRole('button', { name: 'Options' }));
+    return (await screen.findByRole('list', { name: 'Song details' })).closest<HTMLElement>('[role="dialog"]')!;
+  };
+
+  it('a member reads the band’s note, and has no button to change it', async () => {
+    known();
+    render(<SongPage {...props({ isAdmin: false })} />);
+    fireEvent.click(within(await options()).getByRole('button', { name: /^Notes/ }));
+    const all = within(screen.getByRole('dialog', { name: 'Notes' })).getByRole('region', { name: 'Everyone in the band' });
+    expect(all.textContent).toContain('Capo 2 on acoustic.');
+    expect(within(all).queryByRole('button')).toBeNull();
+  });
+
+  it('a song of My songs: nothing about a band; its card is first in what scrolls, its row after Edit', async () => {
+    known();
+    const act1 = vi.fn();
+    render(<SongPage {...props({ mySongs: { own: true, state: <button type="button">Only you</button>, action: { key: 'mine', label: 'Your song, your bands', onSelect: act1 } } })} />);
+    const card = within(music()).getByRole('button', { name: 'Only you' });
+    expect(card.compareDocumentPosition(within(music()).getByRole('note')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const sheet = await options();
+    expect(rows(sheet)).toEqual(['edit', 'mine', 'notes', 'files', 'more']);
+    expect(within(sheet).getByRole('button', { name: /^Edit song/ }).textContent).toContain('Only you see this song');
+    expect(sheet.textContent).not.toMatch(/whole band|band note|suggest/i);
+    // One note left: no page in between.
+    fireEvent.click(within(sheet).getByRole('button', { name: /^My note/ }));
+    expect(screen.queryByRole('dialog', { name: 'Notes' })).toBeNull();
   });
 
   it('Files: the song’s recording and what it does, one tap from Options', async () => {
