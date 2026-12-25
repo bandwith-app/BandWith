@@ -673,9 +673,11 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
     const waiting = waitingOf(notif);
     const { facts, was, also } = factsOf(notif, state);
     const pollId = pollIdOf(notif);
+    const nameNow = notif.type === 'event_invite' ? findCalendarEvent(ownEvents, eventIdOf(notif))?.title : undefined;
     const title =
-      (state.kind === 'ask' || state.kind === 'answered') && notif.type === 'event_invite' && notif.data?.event_title
-        ? String(notif.data.event_title)
+      // The gig's name as it is now; the notice's own copy when the gig isn't on this phone.
+      notif.type === 'event_invite' && (nameNow || notif.data?.event_title)
+        ? nameNow || String(notif.data!.event_title)
         : isHoldNotice(notif) && holdOf(notif) ? holdDay(holdOf(notif)!.date)
           : (state.kind === 'poll' || state.kind === 'voted') && pollId && polls[pollId]?.title ? polls[pollId]!.title!
             : shownTitle(notif);

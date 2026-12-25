@@ -1,0 +1,94 @@
+/**
+ * 2.0: the inbox is answered from its rows. A question shows both answers; one
+ * answered, past, cancelled or gone says so and has no button that does nothing;
+ * a tap on the row opens the real thing.
+ */
+import React from 'react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+
+vi.mock('@/lib/AuthContext', () => ({ useAuth: () => ({ user: { id: 'u-1' } }) }));
+vi.mock('@/app/hooks/useLineupSoFar', () => ({ useLineupSoFar: () => null }));
+vi.mock('@/lib/haptics', () => ({
+  haptic: { tap: vi.fn(), medium: vi.fn(), confirm: vi.fn(), delete: vi.fn(), selection: vi.fn() },
+}));
+const pollRead = vi.hoisted(() => ({ answer: { data: null as unknown, error: null as unknown } }));
+vi.mock('@/lib/services/rehearsalPolls', async (orig) => ({
+  ...(await orig<typeof import('@/lib/services/rehearsalPolls')>()),
+  getRehearsalPoll: vi.fn(async () => pollRead.answer),
+}));
+
+import { giveAnswer, resetRowAnswers } from '@/lib/rowAnswer';
+import { resetDeferredDeletes } from '@/lib/deferredDelete';
+import { NotificationDetailModal } from '../NotificationDetailModal';
+
+vi.setConfig({ testTimeout: 30_000 });
+
+const at = new Date(Date.now() - 60 * 60_000).toISOString();
+const invite = (id: string, title = 'Holiday Party', data: Record<string, unknown> = {}) => ({
+  id: `n-${id}`, type: 'event_invite', title: `Gig invitation: ${title}`, body: '', created_at: at, read: false,
+  data: { event_id: id, event_title: title, event_type: 'gig', event_date: '2099-12-04', ...data },
+});
+const gig = (id: string, over: Record<string, unknown> = {}) => ({ id, title: 'Holiday Party', date: '2099-12-04', time: '20:00', status: 'CONFIRMED', ...over });
+
+type Props = Partial<React.ComponentProps<typeof NotificationDetailModal>>;
+const inbox = (notifications: unknown[], events: unknown[] = [], props: Props = {}) =>
+  render(
+    <NotificationDetailModal
+      isOpen onClose={() => {}} notification={null}
+      notifications={notifications as Props['notifications']}
+      calendarEvents={events as Props['calendarEvents']}
+      onNavigate={vi.fn()} onOpenPoll={vi.fn()}
+      {...props}
+    />,
+  );
+const row = () => within(screen.getAllByRole('listitem')[0]);
+
+beforeEach(() => { pollRead.answer = { data: null, error: null }; });
+afterEach(() => { cleanup(); resetDeferredDeletes(); resetRowAnswers(); });
+
+describe('the inbox, answered on its rows', () => {
+  it('both answers on the row; one tap answers, and the gig is not opened', () => {
+    const onAnswerRow = vi.fn(({ eventId }: { eventId: string }, a: 'yes' | 'no') => giveAnswer(eventId, a, async () => {}));
+    const onNavigate = vi.fn();
+    inbox([invite('e1')], [gig('e1')], { onAnswerRow, onNavigate });
+    expect(row().getByRole('button', { name: /^I can't: Holiday Party/ })).toBeTruthy();
+    fireEvent.click(row().getByRole('button', { name: /^I'm in: Holiday Party/ }));
+    expect(onAnswerRow).toHaveBeenCalledWith(expect.objectContaining({ eventId: 'e1', via: 'invite' }), 'yes');
+    expect(onNavigate).not.toHaveBeenCalled();
+    fireEvent.click(row().getByRole('button', { name: /^Undo/ }));
+    expect(row().getByRole('button', { name: /^I'm in/ })).toBeTruthy();
+  });
+
+  it('the name is the gig’s as it is now, never the notice’s old copy', () => {
+    inbox([invite('e1', 'Old name')], [gig('e1', { title: 'New name' })]);
+    expect(row().getByText('New name')).toBeTruthy();
+    expect(row().queryByText(/Old name/)).toBeNull();
+  });
+
+  it.each([
+    ['past', [gig('e1', { date: '2020-01-02' })], {}, 'This date has passed'],
+    ['cancelled', [gig('e1', { cancelled: true })], {}, 'Cancelled'],
+    ['answered yes', [gig('e1')], { myAnswers: { e1: { status: 'confirmed', respondedAt: new Date().toISOString() } } }, "You said you're in"],
+    ['answered no', [gig('e1')], { myAnswers: { e1: { status: 'declined', respondedAt: new Date().toISOString() } } }, "You said you can't"],
+  ])('%s: it says so, and offers no answer', (_, events, props, words) => {
+    inbox([invite('e1')], events, props as Props);
+    expect(row().getByText(words)).toBeTruthy();
+    expect(row().queryByRole('button', { name: /^(I'm in|I'm free|I can't|Answer)/ })).toBeNull();
+    expect(screen.queryByRole('group', { name: 'Needs your answer' })).toBeNull();
+  });
+
+  it('a poll that is not there any more: no "Vote on dates"', async () => {
+    const poll = { id: 'n-p', type: 'rehearsal_poll', title: 'Vote on rehearsal dates', body: '', created_at: at, read: false, data: { poll_id: 'p1' } };
+    inbox([poll]);
+    await waitFor(() => expect(row().getByText('No longer needed')).toBeTruthy());
+    expect(row().queryByRole('button', { name: /Vote on dates/ })).toBeNull();
+  });
+
+  it('a tap on the row opens the gig itself', () => {
+    const onNavigate = vi.fn();
+    inbox([invite('e1')], [gig('e1')], { onNavigate });
+    fireEvent.click(row().getByText('Holiday Party'));
+    expect(onNavigate).toHaveBeenCalledTimes(1);
+  });
+});

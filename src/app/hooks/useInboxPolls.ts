@@ -23,7 +23,8 @@ export function useInboxPolls(ids: readonly string[], userId: string | null | un
       const { data, error } = await keptRead(`poll:${id}`, null, () => getRehearsalPoll(id, userId));
       if (!alive.current) return;
       if (data) setPolls((p) => ({ ...p, [id]: data }));
-      else if (isPollGone(error)) setPolls((p) => ({ ...p, [id]: null }));
+      // Read, and not in the band's polls any more (canceled, over): gone too.
+      else if (!error || isPollGone(error)) setPolls((p) => ({ ...p, [id]: null }));
     },
     [userId],
   );

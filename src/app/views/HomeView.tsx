@@ -133,6 +133,8 @@ interface HomeViewProps {
   isHidden: boolean;
   dashboardData?: DashboardData;
   dashboardLoading?: boolean;
+  /** The dates (a member's: their lineups too) are being read for the first time on this phone: nothing is known yet. */
+  datesWaiting?: boolean;
   onQuickAction?: (action: string) => void;
   onViewChange?: (tab: string) => void;
   onFilterEvents?: (filter: string) => void;
@@ -333,6 +335,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
   isHidden,
   dashboardData,
   dashboardLoading,
+  datesWaiting,
   onQuickAction,
   onViewChange,
   onFilterEvents,
@@ -813,7 +816,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
     </>
   );
 
-  if (dashboardLoading && !dashboardData?.eventStats && !dashboardData?.memberStats) {
+  // Never "You're all caught up" or "No upcoming dates" before the dates are read.
+  if ((datesWaiting && upcomingGigsAndRehearsals.length === 0) || (dashboardLoading && !dashboardData?.eventStats && !dashboardData?.memberStats)) {
     return (
       <div className={cn("flex flex-col gap-8 sm:gap-10 relative z-10", isHidden && "opacity-0 pointer-events-none")} {...coveredProps}>
         <HomeSkeleton />

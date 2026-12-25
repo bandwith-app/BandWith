@@ -138,7 +138,8 @@ function useRow(item: TurnItem, isAdmin: boolean, h: YourTurnHandlers): RowView 
       };
     case 'rsvp':
       return {
-        icon: <Users />,
+        // A date to keep free has the calendar's icon, as in a member's row.
+        icon: item.possible ? <Calendar /> : <Users />,
         kind: item.possible ? t('Possible gig') : item.event.seriesId ? t('Are you in for the residency?') : t('Are you in?'),
         title: item.event.title || t('Untitled Event'),
         // Answered as it is: the day, the time and the place are on the row.

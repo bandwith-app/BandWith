@@ -57,13 +57,14 @@ export const InboxRow: React.FC<InboxRowProps> = ({
     closed: t('Voting closed'),
     gone: t('No longer needed'),
   };
+  const said = (answer: 'yes' | 'no', possible: boolean) => (answer === 'no' ? t("You said you can't") : possible ? t("You said you're free") : t("You said you're in"));
   const asking = !waiting && (state.kind === 'ask' || state.kind === 'poll' || state.kind === 'open');
   const status = waiting
-    ? { icon: <Loader2 className="w-4 h-4 shrink-0" aria-hidden />, text: t('Your answer: {answer}', { answer: waiting === 'confirmed' ? t('Going') : t("Can't make it") }) }
+    ? { icon: <Loader2 className="w-4 h-4 shrink-0" aria-hidden />, text: said(waiting === 'confirmed' ? 'yes' : 'no', state.kind === 'ask' && state.ask === 'possible') }
     : state.kind === 'answered'
       ? {
           icon: state.answer === 'yes' ? <Check className="w-4 h-4 shrink-0" aria-hidden /> : <X className="w-4 h-4 shrink-0" aria-hidden />,
-          text: state.answer === 'no' ? t("You said you can't") : state.possible ? t("You said you're free") : t("You said you're in"),
+          text: said(state.answer, state.possible),
         }
       : state.kind === 'voted'
         ? { icon: <Check className="w-4 h-4 shrink-0" aria-hidden />, text: t('You voted') }
