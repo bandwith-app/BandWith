@@ -59,7 +59,6 @@ const open = async (step: number, members = [person('bm-me', 'Nina O.')]) => {
   return onCreate;
 };
 const create = async (onCreate: ReturnType<typeof vi.fn>) => {
-  if (!screen.queryByText('Create gig')) fireEvent.click(screen.getAllByRole('button', { name: /^Next/ }).slice(-1)[0]);
   fireEvent.click(screen.getByText('Create gig'));
   await waitFor(() => expect(onCreate).toHaveBeenCalledTimes(1));
   const sent = (onCreate.mock.calls[0] as unknown[])[0] as { details: { pay: string }; members: { memberId: string; fee: string }[] };
@@ -93,9 +92,9 @@ describe('a gig with no money typed, in a band that never set its rates', () => 
     expect(await create(await open(3))).toEqual({ pay: '0', fees: { 'bm-me': '0' } });
   });
 
-  it('Who and fees says so, and a fee typed there is saved', async () => {
+  it('Who plays says so, and a fee typed there is saved', async () => {
     const onCreate = await open(2);
-    fireEvent.click(screen.getByRole('button', { name: 'Customize' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Who plays/ }));
     expect(screen.getByText('No fees yet. Type them here, or set your usual rates in Settings.')).toBeTruthy();
     const fee = screen.getByRole('spinbutton', { name: 'Fee for Nina O.' });
     expect(fee).toHaveProperty('value', '');
@@ -107,8 +106,8 @@ describe('a gig with no money typed, in a band that never set its rates', () => 
 
   it('Solo, Duo and a musician added by hand bring no fee', async () => {
     const onCreate = await open(2, [person('bm-me', 'Nina O.'), person('b2', 'Marta C.'), person('b3', 'Leo R.')]);
+    fireEvent.click(screen.getByRole('button', { name: /^Who plays/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Solo' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Customize' }));
     fireEvent.click(screen.getAllByRole('checkbox').find((el) => /Leo R\./.test(el.textContent || ''))!);
     expect(await create(onCreate)).toEqual({ pay: '0', fees: { 'bm-me': '0', b3: '0' } });
   });
@@ -148,9 +147,9 @@ describe('left to set the rates, then back on the draft (review, Dec 22)', () =>
   const two = [person('bm-me', 'Nina O.'), person('b2', 'Marta C.')];
   const draftAfter = async (typed?: string) => {
     await open(2, two);
+    fireEvent.click(screen.getByRole('button', { name: /^Who plays/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Solo' }));
     if (typed !== undefined) {
-      fireEvent.click(screen.getByRole('button', { name: 'Customize' }));
       const fee = screen.getByRole('spinbutton', { name: 'Fee for Nina O.' });
       fireEvent.change(fee, { target: { value: '90' } });
       fireEvent.change(fee, { target: { value: typed } });

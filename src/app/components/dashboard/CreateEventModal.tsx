@@ -50,7 +50,10 @@ import { stageUnitsFor } from '@/lib/stageUnits';
 import { showAppToast } from '@/lib/appToast';
 import { FORM_NEEDS, knownNotNeeded, lastNotNeeded, rememberNotNeeded } from '@/lib/gigNeeds';
 import { notNeededOf, notNeededWords, readinessName, type ReadinessKey } from '@/lib/readiness';
-import { CREATE_WIZARD_LAYOUT, GIG_STEPS, gigStepOfDraft } from '@/lib/createWizardSteps';
+import { CREATE_WIZARD_LAYOUT } from '@/lib/createWizardSteps';
+import { FoldCard } from '@/app/components/bw/FoldCard';
+import { FormCard, FormRow, ROW_FIELD, RowInput } from '@/app/components/bw/FormRow';
+import { HomeLabel } from '@/app/components/home/HomeLabel';
 import { getSongs, getSetlists, getSetlist, setlistOrder, type Song, type Setlist } from '@/lib/services/songs';
 import { removeSongsFromSets, setsFromSetlistSongs, setSongCount } from '@/lib/setlistSets';
 import { setStartNumbers, withSetSongs } from '@/lib/setlistOrder';
@@ -125,9 +128,6 @@ const EVENT_TYPE_OPTIONS: { value: EventType; label: string }[] = [
   { value: 'other', label: 'Other' },
 ];
 
-// Phone wizard (Dec 20 feedback 96): src/lib/createWizardSteps.ts.
-const STEPS = GIG_STEPS;
-
 export const DURATION_15M_OPTIONS = [
   15, 30, 45, 60, 75, 90, 105, 120, 135, 150, 165, 180, 195, 210, 225, 240, 270, 300, 360,
 ];
@@ -201,56 +201,6 @@ interface CreateEventModalProps {
   /** Reopen an unfinished "New gig" saved as a draft (lib/wizardDrafts). */
   draft?: EventDraft | null;
 }
-
-// --- Wizard steps (Figma "Wizard steps": 6pt segments + "Step N of 3 · title") ---
-const InteractiveStepIndicator: React.FC<{
-  current: number;
-  total: number;
-  steps: { id: string; title: string }[];
-  maxAccessibleStep: number;
-  onSelectStep: (step: number) => void;
-  activeColor?: string;
-  inactiveColor?: string;
-}> = ({ current, total, steps, maxAccessibleStep, onSelectStep, activeColor, inactiveColor }) => {
-  const t = useT();
-  return (
-  <div className="flex flex-col gap-2 w-full">
-    <div className="flex items-center gap-2 w-full">
-      {Array.from({ length: total }).map((_, i) => {
-        const isCurrent = i === current;
-        const isAccessible = i <= maxAccessibleStep;
-        const isReached = i <= current;
-        return (
-          <button
-            key={i}
-            type="button"
-            onClick={() => isAccessible && onSelectStep(i)}
-            disabled={!isAccessible}
-            aria-label={t('Step {number}: {title}', { number: i + 1, title: steps[i]?.title || '' })}
-            aria-current={isCurrent ? 'step' : undefined}
-            className={cn('flex-1 py-2 -my-2', isAccessible ? 'cursor-pointer' : 'cursor-not-allowed')}
-          >
-            <span
-              className={cn('block h-1.5 w-full rounded-full transition-colors', isCurrent && 'ring-1 ring-foreground')}
-              style={{
-                backgroundColor: isReached
-                  ? activeColor || 'var(--fg)'
-                  : inactiveColor || 'var(--dot-off)',
-              }}
-            />
-          </button>
-        );
-      })}
-    </div>
-    <div className="flex items-center justify-between gap-3">
-      <span className="bw-label-sm text-muted-foreground shrink-0">
-        {t('Step {current} of {total}', { current: current + 1, total })}
-      </span>
-      <span className="bw-label-sm text-foreground truncate">{steps[current]?.title}</span>
-    </div>
-  </div>
-  );
-};
 
 // --- Collapsible card (Figma "Accordion": card r24 p16, Label/MD title + Body/SM summary) ---
 const EditAccordionCard: React.FC<{
@@ -488,21 +438,15 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
   // Dec 20 feedback 98: what is typed in the residency form (null: nothing),
   // kept across "One night" / Back, asked about on leaving and in the draft.
   const [residencyValue, setResidencyValue] = useState<ResidencyFormValue | null>(() => (ds?.residency as ResidencyFormValue | undefined) ?? null);
-  const [step, setStep] = useState<number>(() => gigStepOfDraft(ds));
   const [songPickerOpen, setSongPickerOpen] = useState(false);
   const [songPickerTargetSet, setSongPickerTargetSet] = useState<string | null>(null);
   /** "Start from a saved setlist" (SavedSetlistSheet). */
   const [savedSetlistsOpen, setSavedSetlistsOpen] = useState(false);
 
   // Review step collapsibles (closed by default)
-  const [isReviewSetlistExpanded, setIsReviewSetlistExpanded] = useState(false);
-  const [isReviewLogisticsExpanded, setIsReviewLogisticsExpanded] = useState(false);
-  const [isReviewTasksExpanded, setIsReviewTasksExpanded] = useState(false);
 
   // Lineup bar expansion in Step 1 (Figma: open by default)
   // Folded: the lineup starts right (the band's usual one); Customize opens it.
-  const [isRosterExpanded, setIsRosterExpanded] = useState(false);
-  const [isReviewFeesExpanded, setIsReviewFeesExpanded] = useState(false);
 
   // Accordion state for Edit mode
   const [expandedSections, setExpandedSections] = useState<Record<string, boolean>>(() => {
@@ -644,11 +588,6 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
   // Closing "New gig" with something typed in asks to keep it as a draft.
   const requestCloseRef = useRef<() => void>(onClose);
   const requestClose = useCallback(() => requestCloseRef.current(), []);
-  const closeInRail = useRailAction(!isEditing && eventType !== 'rehearsal' ? requestClose : undefined, {
-    label: modalCategory === 'quote' ? t('Close quote wizard') : t('Close gig wizard'),
-    icon: <X />,
-    pane: true,
-  });
   // Display-only labels; the ids (event_type, setting) stay English.
   const eventTypeLabels: Record<string, { label: string }> = {
     wedding: { label: t('Wedding') },
@@ -694,10 +633,6 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
   const songsText = (n: number) => (n === 1 ? t('{count} song', { count: n }) : t('{count} songs', { count: n }));
   const tasksText = (n: number) => (n === 1 ? t('{count} to-do', { count: n }) : t('{count} to-dos', { count: n }));
   const guestsText = (n: number) => (n === 1 ? t('{count} guest', { count: n }) : t('{count} guests', { count: n }));
-  const stepsShown = STEPS.map((st, i) => ({
-    ...st,
-    title: [t('What'), t('When and where'), t('Who and fees'), t('Check and create')][i] ?? st.title,
-  }));
   const skyLabel = (sky: string) =>
     (({
       clear: t('clear'),
@@ -1129,13 +1064,6 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
     });
   }, [details.date, t]);
 
-  const maxAccessibleStep = useMemo(() => {
-    if (isEditing) return STEPS.length - 1;
-    // What, and when and where, until there is a date.
-    if (!details.date) return 1;
-    return STEPS.length - 1;
-  }, [isEditing, eventType, details.date]);
-
   const getEffectiveTitle = useCallback(() => {
     if (details.title.trim()) return details.title.trim();
     const rawLabel = eventType ? eventType.charAt(0).toUpperCase() + eventType.slice(1) : 'Event';
@@ -1161,20 +1089,8 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
     return modalCategory === 'quote' ? t('{type} Quote', { type: typeLabel }) : t('{type} Gig', { type: typeLabel });
   }, [details.title, details.clientName, details.venue, eventType, modalCategory, t]);
 
-  // Next without a date: say a date is needed, instead of a dead button.
+  // Create without a date: say a date is needed, instead of a dead button.
   const [dateNudge, setDateNudge] = useState(false);
-  const handleNext = () => {
-    if (step === 1 && !details.date) {
-      setDateNudge(true);
-      return;
-    }
-    if (step < STEPS.length - 1) setStep(step + 1);
-    else handleCreate();
-  };
-
-  const handleBack = () => {
-    if (step > 0) setStep(step - 1);
-  };
 
   const toggleMember = (memberId: string) => {
     lineupTouchedRef.current = true;
@@ -1426,7 +1342,8 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
   // ── Drafts ──────────────────────────────────────────────────
   // What the user typed (fees filled in automatically don't count).
   const draftState = {
-    step,
+    // One page since 2.0: an older app opens the draft on its first step.
+    step: 0,
     wizard: CREATE_WIZARD_LAYOUT,
     eventType,
     performanceType,
@@ -2015,6 +1932,19 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
       </div>
     );
 
+  const selectPlace: React.ComponentProps<typeof VenueAutocomplete>['onSelect'] = place => {
+    const { location, isNamedPlace } = venueFields(place);
+    setDetails(prev => ({
+      ...prev,
+      venue: location,
+      // The street is the venue itself when the pick is just an address.
+      address: isNamedPlace ? place.address || '' : '',
+      ...(place.city ? { city: place.city } : {}),
+      ...(place.state ? { province: place.state } : {}),
+      ...(place.postcode ? { zip: place.postcode } : {}),
+      ...(place.country ? { country: place.country } : {}),
+    }));
+  };
   const renderVenueField = (placeholder: string) => (
     <div className="flex flex-col gap-2">
       <FieldLabel>{t('Venue / location')}</FieldLabel>
@@ -2023,19 +1953,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
         <VenueAutocomplete
           value={details.venue}
           onChange={val => setDetails(prev => ({ ...prev, venue: val }))}
-          onSelect={place => {
-            const { location, isNamedPlace } = venueFields(place);
-            setDetails(prev => ({
-              ...prev,
-              venue: location,
-              // The street is the venue itself when the pick is just an address.
-              address: isNamedPlace ? place.address || '' : '',
-              ...(place.city ? { city: place.city } : {}),
-              ...(place.state ? { province: place.state } : {}),
-              ...(place.postcode ? { zip: place.postcode } : {}),
-              ...(place.country ? { country: place.country } : {}),
-            }));
-          }}
+          onSelect={selectPlace}
           placeholder={placeholder}
           className="h-[52px] pl-12 pr-10 pb-0 rounded-full bg-field border border-border text-foreground text-lg font-medium normal-case placeholder:text-muted-foreground/60 focus:border-2 focus:border-foreground"
         />
@@ -2059,6 +1977,14 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
       {reaskWords(t, reask)}
     </p>
   ) : null;
+  const freeNote = pickedDayFree && (
+        <p className={cn('bw-label-xs flex items-center gap-2', freeTone(pickedDayFree))} aria-live="polite">
+          <span aria-hidden className="w-1.5 h-1.5 rounded-full bg-current shrink-0" />
+          {heatLevel(pickedDayFree) === 4
+            ? t('{free} of {total} free · no conflicts', { free: pickedDayFree.free, total: pickedDayFree.total })
+            : t('{free} of {total} free', { free: pickedDayFree.free, total: pickedDayFree.total })}
+        </p>
+      );
   const renderDateField = () => (
     <div className="flex flex-col gap-2">
       <FieldLabel>{t('Event date')}</FieldLabel>
@@ -2085,14 +2011,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
         availability={{ bandId: selectedBand?.id, start: details.startTime, end: details.endTime, excludeEventId: editingEvent?.eventId }}
       />
       )}
-      {pickedDayFree && (
-        <p className={cn('bw-label-xs flex items-center gap-2', freeTone(pickedDayFree))} aria-live="polite">
-          <span aria-hidden className="w-1.5 h-1.5 rounded-full bg-current shrink-0" />
-          {heatLevel(pickedDayFree) === 4
-            ? t('{free} of {total} free · no conflicts', { free: pickedDayFree.free, total: pickedDayFree.total })
-            : t('{free} of {total} free', { free: pickedDayFree.free, total: pickedDayFree.total })}
-        </p>
-      )}
+      {freeNote}
     </div>
   );
 
@@ -2382,111 +2301,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
       />
     ) : null;
 
-  // Roster card: who's playing, folded to faces; Customize opens the rows.
-  const renderRosterCard = () => (
-    <>
-      <div className="bg-card text-card-foreground rounded-[24px] p-4 flex flex-col gap-1">
-        <div className="flex items-center justify-between gap-3 min-h-9">
-          <span className="bw-label-md">
-            {t('Musicians · {count} of {total}', { count: selectedMembers.length, total: MEMBERS.length })}
-          </span>
-          <PillButton
-            variant="ghost"
-            size="sm"
-            fullWidth={false}
-            className="px-0"
-            icon={<Edit3 className="w-3.5 h-3.5" />}
-            aria-expanded={isRosterExpanded}
-            onClick={() => setIsRosterExpanded(!isRosterExpanded)}
-          >
-            {isRosterExpanded ? t('Done') : t('Customize')}
-          </PillButton>
-        </div>
-
-        {!isRosterExpanded && (
-          <div className="flex items-center gap-3 pt-2 min-w-0">
-            <div className="flex -space-x-1.5 shrink-0">
-              {MEMBERS.filter(m => selectedMembers.includes(m.id))
-                .slice(0, 5)
-                .map(m => (
-                  <MemberAvatar key={m.id} initials={m.initials} title={m.name} />
-                ))}
-              {selectedMembers.length > 5 && (
-                <MemberAvatar initials={`+${selectedMembers.length - 5}`} className="bg-foreground/[0.08] text-foreground" />
-              )}
-            </div>
-            <span className="bw-body-sm text-muted-foreground truncate">
-              {musiciansText(selectedMembers.length)}
-              {isAdmin && grandTotalFee > 0 ? ` · ${t('{amount} est. total', { amount: `${currencySymbol}${grandTotalFee}` })}` : ''}
-            </span>
-          </div>
-        )}
-
-        <AnimatePresence initial={false}>
-          {isRosterExpanded && (
-            <motion.div
-              initial={{ opacity: 0, height: 0 }}
-              animate={{ opacity: 1, height: 'auto' }}
-              exit={{ opacity: 0, height: 0 }}
-              className="overflow-hidden"
-            >
-              {renderRosterRows()}
-            </motion.div>
-          )}
-        </AnimatePresence>
-      </div>
-
-    </>
-  );
-
-  // ── STEP 01: WHEN & WHERE ───────────────────────────────────
-  const renderStep1 = () => (
-    <div className="flex flex-col gap-4 animate-in fade-in slide-in-from-right-4 duration-300">
-      {renderDateField()}
-      {renderTimeFields()}
-      {renderVenueField(t('Search venue or location...'))}
-
-      {/* TBD + the band's own recent venues (gigs and quotes, latest first). */}
-      <div role="group" aria-label={t('Recent venues')} className="flex flex-wrap gap-2 -mt-1">
-        <Selector
-          size="sm"
-          selected={details.venue === builtinText('TBD')}
-          onClick={() => setDetails(prev => ({ ...prev, venue: builtinText('TBD'), address: '', city: '', province: '', zip: '' }))}
-        >
-          {builtinText('TBD')}
-        </Selector>
-        {recentVenues.map(v => (
-          <Selector
-            key={`${v.name}|${v.city || ''}`}
-            size="sm"
-            selected={details.venue === v.name && (!v.city || !details.city || details.city === v.city)}
-            onClick={() =>
-              setDetails(prev => ({
-                ...prev,
-                venue: v.name,
-                address: v.address || '',
-                city: v.city || '',
-                province: '',
-                zip: '',
-                ...(v.country ? { country: v.country } : {}),
-              }))
-            }
-          >
-            {v.name}
-          </Selector>
-        ))}
-      </div>
-
-      {forecast && (
-        <p className="bw-body-sm text-muted-foreground -mt-1" aria-live="polite">
-          {t('Forecast: {temp}° {sky}', { temp: toTemperature(forecast.temp), sky: skyLabel(forecast.sky) })}
-          {forecast.sunset ? ` · ${t('sunset {time}', { time: clockLabel(forecast.sunset) || forecast.sunset })}` : ''}
-        </p>
-      )}
-    </div>
-  );
-
-  // Setlist and tasks editors: the review step and the tablet composer's sheets.
+  // Setlist and tasks editors: the phone's rows and the tablet composer's sheets.
   const renderSetlistEditor = () => (
     <>
       {libraryError && (
@@ -2514,15 +2329,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
     </>
   );
 
-  // ── STEP 03: REVIEW & OPTIONAL EXTRAS ───────────────────────
-  const setlistSummary =
-    totalSongCount === 0 && setlist.length === 0
-      ? t('Optional · No setlist')
-      : t('Optional · {sets}, {songs}', { sets: setsText(setlist.length), songs: songsText(totalSongCount) });
-  const logisticsSummary = [t('Optional'), settingCap(setting), details.guests > 0 ? t('~{count} guests', { count: details.guests }) : null]
-    .filter(Boolean)
-    .join(' · ');
-  const tasksSummary = t('Optional · {tasks}', { tasks: tasksText(tasks.length) });
+  // ── THE PHONE'S ONE PAGE ─────────────────────────────────────
   const lineupLabel = (() => {
     const n = selectedMembers.length;
     if (n > 1 && n === MEMBERS.length) return t('Full band');
@@ -2531,13 +2338,6 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
     if (n === 3) return t('Trio');
     return t('Custom lineup');
   })();
-  const lineupSummary = [
-    lineupLabel,
-    musiciansText(selectedMembers.length),
-    isAdmin && grandTotalFee > 0 ? `${currencySymbol}${grandTotalFee.toLocaleString(intlLocale())}` : null,
-  ]
-    .filter(Boolean)
-    .join(' · ');
 
   // What happens next (owner, Dec 15): who gets told and asked, and the fee rule.
   const nextStepLine = gigNextStepText(t, {
@@ -2555,122 +2355,195 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
       </p>
     );
 
-  // ── STEPS 3 AND 4: WHO AND FEES, THEN CHECK AND CREATE ───────
-  const feesSummary = feeTbd
-    ? t('Fee to be discussed (TBD)')
-    : [t('Optional'), grandTotalFee > 0 ? `${currencySymbol}${grandTotalFee.toLocaleString(intlLocale())}` : null].filter(Boolean).join(' · ');
-
-  // Step 1, what (96): the name, the client and the kind of gig.
-  const renderWhatStep = () => (
-    <div className="flex flex-col gap-4 animate-in fade-in slide-in-from-right-4 duration-300">
-      {/* One night or a residency (#660): what it is, first. */}
-      {residencyEntry}
-      {renderTitleField()}
-      {renderClientField()}
-      {renderEventTypeGrid()}
-      {renderNeeds()}
-    </div>
-  );
-
-  // Step 3, who and fees (96).
-  const renderWhoStep = () => (
-    <div className="flex flex-col gap-4 animate-in fade-in slide-in-from-right-4 duration-300">
-      {renderPresets()}
-      {renderRosterCard()}
-      {isAdmin && (
-        <EditAccordionCard
-          isOpen={isReviewFeesExpanded}
-          onToggle={() => setIsReviewFeesExpanded(!isReviewFeesExpanded)}
-          title={t('Fees')}
-          summary={feesSummary}
+  // 2.0: a gig is a day, a time and a place; its name writes itself. One page, no steps:
+  // the lineup is the usual one, and everything else waits, closed, saying what it holds.
+  const placeSet = !!details.venue.trim() && details.venue !== builtinText('TBD');
+  const pickVenue = (v: (typeof recentVenues)[number]) =>
+    setDetails(prev => ({
+      ...prev,
+      venue: v.name,
+      address: v.address || '',
+      city: v.city || '',
+      province: '',
+      zip: '',
+      ...(v.country ? { country: v.country } : {}),
+    }));
+  const renderPhonePage = () => (
+    <div className="flex flex-col gap-6 pt-1" data-testid="gig-one-page">
+      <FormCard>
+        <FormRow label={t('Date')} testId="gig-row-date">
+          {!details.date ? (
+            // No date yet: the calendar is open, one tap picks the day.
+            <div className="py-2">
+              <InlineMonthCalendar
+                value={details.date}
+                onChange={d => {
+                  setDateNudge(false);
+                  setDetails(prev => ({ ...prev, date: d }));
+                }}
+                events={pickerEvents}
+                accent={activeAccentColor}
+                accentFg={activeAccentFg}
+              />
+            </div>
+          ) : (
+            <>
+              <DatePicker
+                value={details.date}
+                onChange={d => setDetails(prev => ({ ...prev, date: d }))}
+                accentColor={activeAccentColor}
+                placeholder={t('Select event date')}
+                className={ROW_FIELD}
+                showIcon={false}
+                events={pickerEvents}
+                availability={{ bandId: selectedBand?.id, start: details.startTime, end: details.endTime }}
+              />
+              <div className="pb-1">{freeNote}</div>
+            </>
+          )}
+        </FormRow>
+        <div className="grid grid-cols-2 divide-x divide-border">
+          <FormRow label={t('Starts')} htmlFor="cem-start-time">
+            <TimePicker
+              id="cem-start-time"
+              value={details.startTime}
+              onChange={val => setDetails(prev => ({ ...prev, startTime: val }))}
+              accentColor={activeAccentColor}
+              textSize="text-[19px]"
+              showIcon={false}
+              className={ROW_FIELD}
+              overline={timeOverline}
+            />
+          </FormRow>
+          <FormRow label={t('Ends')} htmlFor="cem-end-time" side={<span className="bw-label-sm text-muted-foreground">{calculatedDurationBadge}</span>}>
+            <TimePicker
+              id="cem-end-time"
+              value={details.endTime}
+              onChange={val => setDetails(prev => ({ ...prev, endTime: val }))}
+              accentColor={activeAccentColor}
+              align="end"
+              textSize="text-[19px]"
+              showIcon={false}
+              className={ROW_FIELD}
+              overline={timeOverline}
+            />
+          </FormRow>
+        </div>
+        <FormRow label={t('Place')} testId="gig-row-place">
+          <VenueAutocomplete
+            value={details.venue}
+            onChange={val => setDetails(prev => ({ ...prev, venue: val }))}
+            onSelect={selectPlace}
+            placeholder={t('Venue or address')}
+            className={ROW_FIELD}
+          />
+          {placeSet && (details.address || details.city) && (
+            <p className="bw-body-sm text-muted-foreground pb-1 [overflow-wrap:anywhere]">{[details.address, details.city].filter(Boolean).join(', ')}</p>
+          )}
+          {!placeSet && (
+            // The band's own recent venues (gigs and quotes, latest first), or "not known yet".
+            <div role="group" aria-label={t('Recent venues')} className="flex flex-wrap gap-2 pt-1 pb-2">
+              {recentVenues.map(v => (
+                <Selector key={`${v.name}|${v.city || ''}`} size="sm" selected={false} onClick={() => pickVenue(v)}>
+                  {v.name}
+                </Selector>
+              ))}
+              <Selector
+                size="sm"
+                selected={details.venue === builtinText('TBD')}
+                onClick={() => setDetails(prev => ({ ...prev, venue: builtinText('TBD'), address: '', city: '', province: '', zip: '' }))}
+              >
+                {builtinText('TBD')}
+              </Selector>
+            </div>
+          )}
+          {forecast && (
+            <p className="bw-body-sm text-muted-foreground pb-1" aria-live="polite">
+              {t('Forecast: {temp}° {sky}', { temp: toTemperature(forecast.temp), sky: skyLabel(forecast.sky) })}
+              {forecast.sunset ? ` · ${t('sunset {time}', { time: clockLabel(forecast.sunset) || forecast.sunset })}` : ''}
+            </p>
+          )}
+        </FormRow>
+        <FormRow label={t('Name', { context: 'event' })} htmlFor="cem-title">
+          <RowInput id="cem-title" value={details.title} onChange={e => handleTitleChange(e.target.value)} placeholder={getEffectiveTitle()} />
+        </FormRow>
+        <FoldCard
+          bare
+          testId="gig-lineup"
+          title={t('Who plays')}
+          value={selectedMembers.length > 0 ? [lineupLabel, musiciansText(selectedMembers.length)].join(' · ') : t('Nobody yet')}
+          side={isAdmin ? (feeTbd ? t('Fee TBD') : grandTotalFee > 0 ? `${currencySymbol}${grandTotalFee.toLocaleString(intlLocale())}` : undefined) : undefined}
         >
-          {renderExtraFee()}
-        </EditAccordionCard>
-      )}
-    </div>
-  );
+          <div className="flex flex-col gap-4 pb-1">
+            {renderPresets()}
+            {renderRosterRows()}
+            {renderExtraFee()}
+          </div>
+        </FoldCard>
+      </FormCard>
 
-  // Step 4, check and create (96): the optional extras, then the gig as it
-  // will be saved, last, right above Create.
-  const cardElsewhere = laptopPose || previewBeside;
-  const editDateButton = (
-      <PillButton variant={cardElsewhere ? 'outline' : 'dark'} size="sm" fullWidth={!cardElsewhere} className={cardElsewhere ? 'self-start' : undefined} icon={<Edit3 className="w-3.5 h-3.5" />} onClick={() => setStep(1)}>
-        {t('Edit date & venue')}
-      </PillButton>
-  );
-  // Laptop and book: the card already stands on the other half, only its button lies here.
-  const renderSummaryCard = () => cardElsewhere ? <div className="flex">{editDateButton}</div> : (
-      <div
-        className="rounded-[24px] p-5 flex flex-col gap-3"
-        style={{ backgroundColor: activeAccentColor, color: activeAccentFg }}
-      >
-        <div className="flex items-center gap-2 flex-wrap">
-          <Tag variant="solid">{modalCategory === 'quote' ? t('Quote') : t('Gig')}</Tag>
-          {eventType !== modalCategory && <span className="bw-label-xs">{eventType ? rawWord(eventType) : t('Event')}</span>}
-          {setting && <span className="bw-label-xs opacity-85">{rawWord(setting)}</span>}
-        </div>
-        <h3 className="bw-display-lg [overflow-wrap:anywhere]">{getEffectiveTitle()}</h3>
-
-        <div className="flex items-start gap-2">
-          <Calendar className="w-4 h-4 shrink-0 mt-[3px]" />
-          <span className="bw-body-md">
-            {details.date ? formattedDateStr : t('Date TBD')}
-            {/* A gig with no start time shows the day only (#73). */}
-            {startTimeOptional && !details.startTime ? null : ` · ${clockRange(details.startTime || '20:00', details.endTime || (endTimeOptional ? '' : '23:30'))}`}
-          </span>
-        </div>
-        <div className="flex items-start gap-2 min-w-0">
-          <MapPin className="w-4 h-4 shrink-0 mt-[3px]" />
-          <span className="bw-body-md truncate">
-            {details.venue || t('Venue TBD')}
-            {details.city ? `, ${details.city}` : ''}
-          </span>
-        </div>
-        <div className="flex items-start gap-2">
-          <Users className="w-4 h-4 shrink-0 mt-[3px]" />
-          <span className="bw-body-md">{lineupSummary}</span>
-        </div>
-
-        <div className="pt-1">{editDateButton}</div>
-      </div>
-  );
-
-  const renderStep2 = () => (
-    <div className="flex flex-col gap-4 animate-in fade-in slide-in-from-right-4 duration-300">
-      {/* Accordion 1: Setlist & songs */}
-      <EditAccordionCard
-        isOpen={isReviewSetlistExpanded}
-        onToggle={() => setIsReviewSetlistExpanded(!isReviewSetlistExpanded)}
-        title={t('Setlist & songs')}
-        summary={setlistSummary}
-      >
-        {renderSetlistEditor()}
-      </EditAccordionCard>
-
-      {/* Accordion 2: Logistics, guests & setting */}
-      <EditAccordionCard
-        isOpen={isReviewLogisticsExpanded}
-        onToggle={() => setIsReviewLogisticsExpanded(!isReviewLogisticsExpanded)}
-        title={t('Logistics, guests & setting')}
-        summary={logisticsSummary}
-      >
-        {renderSettingField()}
-        {renderGuestsField(t('Estimated guests'))}
-        {renderDurationField(t('Performance duration'))}
-      </EditAccordionCard>
-
-      {/* Accordion 3: Tasks & band notes */}
-      <EditAccordionCard
-        isOpen={isReviewTasksExpanded}
-        onToggle={() => setIsReviewTasksExpanded(!isReviewTasksExpanded)}
-        title={t('To-dos & band notes')}
-        summary={tasksSummary}
-      >
-        {renderTasksEditor()}
-      </EditAccordionCard>
-
-      {renderSummaryCard()}
-      {renderLeftOut()}
+      <section className="flex flex-col gap-3">
+        <HomeLabel>{t('Add only if you need it')}</HomeLabel>
+        <FormCard testId="gig-extras">
+          <FoldCard bare testId="gig-client" title={t('Client')} summary={details.clientName.trim() || t('None')}>
+            {renderClientField()}
+          </FoldCard>
+          <FoldCard
+            bare
+            testId="gig-kind"
+            title={t('Kind of gig')}
+            summary={[
+              eventType && eventType !== 'gig' ? eventTypeLabels[eventType]?.label ?? eventType : t('Gig'),
+              setting ? settingCap(setting) : null,
+              details.guests > 0 ? t('~{count} guests', { count: details.guests }) : null,
+            ].filter(Boolean).join(' · ')}
+          >
+            {renderEventTypeGrid()}
+            {renderSettingField()}
+            {renderGuestsField(t('Estimated guests'))}
+            {renderDurationField(t('Performance duration'))}
+          </FoldCard>
+          <FoldCard
+            bare
+            testId="gig-calls"
+            title={t('Load-in and soundcheck')}
+            summary={
+              [
+                details.loadInTime ? t('Load-in {time}', { time: clockLabel(details.loadInTime) || details.loadInTime }) : null,
+                details.soundcheckTime ? t('Soundcheck {time}', { time: clockLabel(details.soundcheckTime) || details.soundcheckTime }) : null,
+              ].filter(Boolean).join(' · ') || t('Not set')
+            }
+          >
+            {renderCallTimes()}
+          </FoldCard>
+          <FoldCard
+            bare
+            testId="gig-setlist"
+            title={t('Setlist')}
+            summary={totalSongCount === 0 && setlist.length === 0 ? t('None') : `${setsText(setlist.length)} · ${songsText(totalSongCount)}`}
+          >
+            {renderSetlistEditor()}
+          </FoldCard>
+          <FoldCard
+            bare
+            testId="gig-todos"
+            title={t('To-dos & band notes')}
+            summary={[tasks.length > 0 ? tasksText(tasks.length) : null, notes.trim() || null].filter(Boolean).join(' · ') || t('None')}
+          >
+            {renderTasksEditor()}
+          </FoldCard>
+          {needsShown && (
+            <FoldCard
+              bare
+              title={t('What this gig needs')}
+              summary={notNeeded.length > 0 ? <span data-testid="gig-left-out">{t('Not needed: {items}', { items: notNeededWords(notNeeded, t) })}</span> : t('Everything the band usually prepares')}
+            >
+              {renderNeeds()}
+            </FoldCard>
+          )}
+          {residencyEntry && React.cloneElement(residencyEntry, { asRow: true })}
+        </FormCard>
+      </section>
       {renderNextStep()}
     </div>
   );
@@ -2807,29 +2680,6 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
   const songPickerSet = setlist[songPickerIndex];
   const songPickerElsewhere = setNamesBySong(setlist, songPickerSet?.uid ?? null, n => t('Set {n}', { n }));
   const songPickerSelected = (songPickerSet?.songs || []).filter((sg: any) => sg.songId).map((sg: any) => sg.songId);
-
-  const isLastStep = step === STEPS.length - 1;
-  const isFirstStep = step === 0;
-
-  const canProceed = (() => {
-    switch (step) {
-      case 0:
-        return eventType !== null;
-      case 1:
-        // Tapping Next without a date explains it (dateNudge).
-        return true;
-      default:
-        return true;
-    }
-  })();
-
-  const rightButtonLabel = isLastStep
-    ? modalCategory === 'quote'
-      ? t('Create quote')
-      : t('Create gig')
-    : t('Next');
-
-  const rightButtonAction = isLastStep ? handleCreate : handleNext;
 
   const headerPadTop = { paddingTop: 'var(--wizard-header-pt, calc(var(--safe-top) + 8px))' };
   const ctaPadBottom = { paddingBottom: 'calc(var(--safe-bottom) + 16px)' };
@@ -3399,33 +3249,9 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
           style={laptopPose ? { ...headerPadTop, maxHeight: 'var(--bw-display-h)' } : headerPadTop}
         >
           <div className="h-14 px-4 flex items-center gap-3 bw-status-clear">
-            <NavBackButton
-              pane
-              label={isFirstStep ? (modalCategory === 'quote' ? t('Cancel new quote') : t('Cancel new gig')) : t('Back')}
-              size="sm"
-              onClick={isFirstStep ? requestClose : handleBack}
-            />
-            <h2 className="bw-h2 flex-1 min-w-0 truncate">{modalCategory === 'quote' ? t('New quote') : t('New gig')}</h2>
-            {!closeInRail && (
-              <IconButton
-                label={modalCategory === 'quote' ? t('Close quote wizard') : t('Close gig wizard')}
-                variant="ghost"
-                size="sm"
-                icon={<X />}
-                onClick={requestClose}
-                className="-mr-1.5"
-              />
-            )}
-          </div>
-          <div className="px-4 pb-3">
-            <InteractiveStepIndicator
-              current={step}
-              total={STEPS.length}
-              steps={stepsShown}
-              maxAccessibleStep={maxAccessibleStep}
-              onSelectStep={s => setStep(s)}
-              activeColor="var(--fg)"
-            />
+            <NavBackButton pane label={t('Close gig wizard')} size="sm" onClick={requestClose} />
+            <h2 className="bw-h2 flex-1 min-w-0 truncate">{t('New gig')}</h2>
+            {draft && <span className="shrink-0 bw-label-sm text-muted-foreground">{t('Draft')}</span>}
           </div>
           {/* Laptop pose: the gig as it will be saved fills the rest of the Display. */}
           {laptopPose && (
@@ -3437,37 +3263,44 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
 
         {/* Scrollable body */}
         <PeekingScrollContainer className="flex-1 px-4 pt-2 pb-6 min-h-0">
-          {step === 0 && renderWhatStep()}
-          {step === 1 && renderStep1()}
-          {step === 2 && renderWhoStep()}
-          {step === 3 && renderStep2()}
+          {renderPhonePage()}
         </PeekingScrollContainer>
 
         {/* CTA bar */}
         <div ref={barRef} className="shrink-0 px-4 pt-3 bg-background" style={ctaPadBottom}>
-          {step === 1 && dateNudge && !details.date && (
-            <p role="alert" data-testid="gig-date-needed" className="bw-body-sm text-foreground mb-3 flex items-center gap-2">
-              <Calendar className="w-4 h-4 shrink-0 text-warning" aria-hidden />
-              {t('Pick the gig’s date to go on. You can change it later.')}
-            </p>
-          )}
-          <div className="grid grid-cols-[2fr_3fr] gap-3">
-            <PillButton variant="outline" size="lg" onClick={isFirstStep ? requestClose : handleBack}>
-              {isFirstStep ? t('Cancel') : t('Back')}
-            </PillButton>
-            <PillButton
-              variant="primary"
-              size="lg"
-              onClick={rightButtonAction}
-              disabled={!canProceed}
-              loading={isLastStep && isSaving}
-              icon={isLastStep ? <Check className="w-5 h-5" /> : undefined}
-              trailingIcon={isLastStep ? undefined : <ArrowUpRight className="w-5 h-5" />}
-              className={isLastStep ? undefined : 'justify-center gap-2'}
+          {/* What is still missing, never in the way: only the day is needed. */}
+          {!details.date ? (
+            <p
+              role={dateNudge ? 'alert' : undefined}
+              data-testid="gig-date-needed"
+              className={cn('bw-body-sm mb-3 flex items-center gap-2', dateNudge ? 'text-foreground' : 'text-muted-foreground')}
             >
-              {rightButtonLabel}
-            </PillButton>
-          </div>
+              <Calendar className={cn('w-4 h-4 shrink-0', dateNudge && 'text-warning')} aria-hidden />
+              {t('Pick the day to create the gig. The rest can wait.')}
+            </p>
+          ) : !placeSet || selectedMembers.length === 0 ? (
+            <p data-testid="gig-still-missing" className="bw-body-sm text-muted-foreground mb-3">
+              {!placeSet && selectedMembers.length === 0
+                ? t('Still missing: the place and who plays. You can add them later.')
+                : !placeSet
+                  ? t('Still missing: the place. You can add it later.')
+                  : t('Still missing: who plays. You can add them later.')}
+            </p>
+          ) : null}
+          <PillButton
+            variant="primary"
+            size="lg"
+            onClick={() => {
+              if (details.date) return void handleCreate();
+              setDateNudge(true);
+              document.querySelector('[data-testid="gig-row-date"]')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+            }}
+            disabled={!eventType}
+            loading={isSaving}
+            icon={<Check className="w-5 h-5" />}
+          >
+            {t('Create gig')}
+          </PillButton>
         </div>
       </motion.div>
       )}

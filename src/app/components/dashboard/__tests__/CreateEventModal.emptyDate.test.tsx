@@ -47,39 +47,39 @@ vi.mock('@/lib/wizardDrafts', async (orig) => ({
 import { CreateEventModal } from '../CreateEventModal';
 
 // Owner, Dec 15: a new gig's date doesn't start as today. The calendar is
-// open with nothing picked; Next says a date is needed.
+// open with nothing picked; Create says a date is needed.
 const roster = [{ id: 'bm-me', user_id: 'me', name: 'Leo M.', role: 'admin', fee: '300', initials: 'LM', instrument: 'Vocals' }];
 afterEach(() => cleanup());
 
-const next = () => fireEvent.click(screen.getAllByRole('button', { name: /^Next/ }).slice(-1)[0]);
-const toDateStep = () => {
-  // When and where is the second step, after What (Dec 20 feedback 96).
-  render(<CreateEventModal onClose={vi.fn()} onCreate={vi.fn(async () => true)} currentUserId="me" bandMembers={roster} />);
-  next();
+const onCreate = vi.fn(async () => true);
+const create = () => fireEvent.click(screen.getByRole('button', { name: 'Create gig' }));
+const openForm = () => {
+  onCreate.mockClear();
+  render(<CreateEventModal onClose={vi.fn()} onCreate={onCreate} currentUserId="me" bandMembers={roster} />);
 };
 
 describe('a new gig’s date', () => {
   it('starts empty, with the calendar open and no day picked', () => {
-    toDateStep();
+    openForm();
     const days = screen.getAllByRole('button', { pressed: false }).filter(b => b.hasAttribute('aria-current') || /\d/.test(b.getAttribute('aria-label') ?? ''));
     expect(days.length).toBeGreaterThan(27);
     expect(screen.queryAllByRole('button', { pressed: true }).filter(b => /\d{4}|\d/.test(b.getAttribute('aria-label') ?? ''))).toHaveLength(0);
   });
 
-  it('Next without a date says one is needed and stays on the step', () => {
-    toDateStep();
-    next();
-    expect(screen.getByRole('alert')).toHaveTextContent('Pick the gig’s date to go on.');
-    expect(screen.getByText('Step 2 of 4')).toBeInTheDocument();
+  it('Create without a date says one is needed, and creates nothing', () => {
+    openForm();
+    create();
+    expect(screen.getByRole('alert')).toHaveTextContent('Pick the day to create the gig.');
+    expect(onCreate).not.toHaveBeenCalled();
   });
 
-  it('picking a day clears the note and Next goes on', () => {
-    toDateStep();
-    next();
+  it('picking a day clears the note and Create creates', async () => {
+    openForm();
+    create();
     const today = document.querySelector('button[aria-current="date"]') as HTMLButtonElement;
     fireEvent.click(today);
     expect(screen.queryByRole('alert')).toBeNull();
-    next();
-    expect(screen.getByText('Step 3 of 4')).toBeInTheDocument();
+    create();
+    await waitFor(() => expect(onCreate).toHaveBeenCalledTimes(1));
   });
 });
