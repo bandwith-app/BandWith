@@ -105,8 +105,9 @@ export const NextUpCard: React.FC<{
     .filter(Boolean)
     .join(' · ');
   const place = event.venue_city || event.venue_name || '';
-  const loadIn = clockLabel(event.load_in_time);
-  const soundcheck = clockLabel(event.soundcheck_time);
+  // Never "6:30" on one line and "PM" on the next.
+  const loadIn = clockLabel(event.load_in_time).replace(' ', '\u00a0');
+  const soundcheck = clockLabel(event.soundcheck_time).replace(' ', '\u00a0');
   const where = day
     ? [event.venue_name, event.venue_address, event.venue_city && !(event.venue_address || '').includes(event.venue_city) ? event.venue_city : ''].filter(Boolean).join(', ')
     : [place, loadIn ? t('Load-in {time}', { time: loadIn }) : '', soundcheck ? t('Soundcheck {time}', { time: soundcheck }) : ''].filter(Boolean).join(' · ');
@@ -129,7 +130,7 @@ export const NextUpCard: React.FC<{
   return (
     <article
       {...card}
-      className="rounded-[32px] p-5 sm:p-6 flex flex-col gap-4"
+      className="@container rounded-[32px] p-5 sm:p-6 flex flex-col gap-4"
       style={{
         ['--nu-bg' as string]: `var(--accent-${kind})`,
         ['--nu-fg' as string]: `var(--accent-${kind}-fg)`,
@@ -217,21 +218,22 @@ export const NextUpCard: React.FC<{
         </div>
       )}
 
-      {liveFirst && (
-        <button type="button" className={cn(btn, filled, 'w-full min-h-14 text-[14px]')} onClick={onLive}>
-          <Play className="w-5 h-5" aria-hidden />
-          {t('Live')}
-        </button>
-      )}
-      <div className="flex flex-wrap gap-3 pt-1">
-        <button type="button" data-card-primary className={cn(btn, liveFirst ? ghost : filled)} onClick={onOpen}>
+      {/* One line: the thing to do, then the page, then the way there. Longer words go under. */}
+      <div className="flex flex-wrap gap-2 pt-1">
+        {liveFirst && (
+          <button type="button" className={cn(btn, filled, 'flex-[1_1_7rem] text-[14px]')} onClick={onLive}>
+            <Play className="w-5 h-5" aria-hidden />
+            {t('Live')}
+          </button>
+        )}
+        <button type="button" data-card-primary className={cn(btn, liveFirst ? ghost : cn(filled, 'flex-[1_1_7rem]'))} onClick={onOpen}>
           <ArrowUpRight className="w-4 h-4" aria-hidden />
           {t('Open', { context: 'verb' })}
         </button>
         {mapQuery && (
-          <button type="button" className={cn(btn, ghost)} onClick={() => openMaps(mapQuery)}>
+          <button type="button" className={cn(btn, ghost, 'px-4')} aria-label={t('Directions')} title={t('Directions')} onClick={() => openMaps(mapQuery)}>
             <MapPin className="w-4 h-4" aria-hidden />
-            {t('Directions')}
+            <span className="@max-[330px]:hidden" aria-hidden>{t('Directions')}</span>
           </button>
         )}
       </div>

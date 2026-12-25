@@ -25,6 +25,10 @@ export interface TurnEvent {
   type: 'gig' | 'rehearsal' | 'personal' | 'other';
   /** 250: a night of a residency (one row stands for all its nights). */
   seriesId?: string;
+  /** When and where, for a row that is answered as it is (My RSVPs only). */
+  start?: string | null;
+  end?: string | null;
+  place?: string;
 }
 
 export type TurnItem =
@@ -84,6 +88,10 @@ export interface YourTurnInput {
     seriesId?: string | null;
     venue_name?: string | null;
     venueName?: string | null;
+    venue_city?: string | null;
+    venueCity?: string | null;
+    start_time?: string | null;
+    end_time?: string | null;
   }>;
   lineups?: Record<string, { name: string; userId?: string; status?: string }[]>;
   /** Gigs not confirmed yet, which `events` leaves out: only the person's own answer is taken from them. */
@@ -107,6 +115,8 @@ export interface YourTurnInput {
     /** Who answered "None of these work" (102). */
     unavailable?: Array<{ user_id?: string }> | null;
   }>;
+  /** Polls being answered on their row right now: they stay, voted or not, until Done. */
+  voting?: ReadonlySet<string>;
   /** Whether this person may vote in the poll (src/lib/pollPermissions canVoteInPoll). */
   canVote?: (poll: NonNullable<YourTurnInput['polls']>[number]) => boolean;
   quotes?: Array<{ id: string; status: string; client_name?: string | null; event_name?: string | null; event_date?: string | null; sent_at?: string | null; viewed_at?: string | null }>;
@@ -136,6 +146,11 @@ const addDays = (iso: string, n: number) => {
   return d.toISOString().slice(0, 10);
 };
 const seriesOf = (e: YourTurnInput['events'][number]): string | undefined => e.series_id || e.seriesId || undefined;
+/** What an answer is given for: the start, the end and the place on the row. */
+const whenWhere = (e: YourTurnInput['events'][number]): Pick<TurnEvent, 'start' | 'end' | 'place'> => {
+  const known = (v?: string | null) => (v && v.trim().toUpperCase() !== 'TBD' ? v.trim() : '');
+  return { start: e.start_time ?? null, end: e.end_time ?? null, place: known(e.venue_name || e.venueName) || known(e.venue_city || e.venueCity) };
+};
 const daysBetween = (fromIso: string, to: Date) => Math.floor((to.getTime() - new Date(fromIso).getTime()) / 86_400_000);
 
 const OVER = new Set(['declined', 'rejected', 'expired', 'archived', 'cancelled']);
@@ -185,7 +200,7 @@ export function yourTurn(input: YourTurnInput): TurnItem[] {
       items.push({
         kind: 'rsvp',
         id: `rsvp-${id}`,
-        event: { id, title: e.title || '', date: eventDay(e) || null, type: typeOf(e), ...(sid ? { seriesId: sid } : {}) },
+        event: { id, title: e.title || '', date: eventDay(e) || null, type: typeOf(e), ...whenWhere(e), ...(sid ? { seriesId: sid } : {}) },
         sortKey: eventDay(e) || '9999',
       });
     }
@@ -203,7 +218,7 @@ export function yourTurn(input: YourTurnInput): TurnItem[] {
     const sid = seriesOf(e);
     if (sid && askedNights.has(sid)) continue;
     if (sid) askedNights.add(sid);
-    items.push({ kind: 'rsvp', id: `rsvp-${id}`, event: { id, title: e.title || '', date: d || null, type: typeOf(e), ...(sid ? { seriesId: sid } : {}) }, possible: true, sortKey: d || '9999' });
+    items.push({ kind: 'rsvp', id: `rsvp-${id}`, event: { id, title: e.title || '', date: d || null, type: typeOf(e), ...whenWhere(e), ...(sid ? { seriesId: sid } : {}) }, possible: true, sortKey: d || '9999' });
   }
 
   // To-dos given to me: one row per event, its Required ones first (as on its page).
@@ -311,7 +326,7 @@ export function yourTurn(input: YourTurnInput): TurnItem[] {
       const answered = new Set(voters);
       for (const u of p.unavailable ?? []) if (u.user_id) answered.add(u.user_id);
       const invited = p.invited_user_ids?.length || p.total_members_count || 0;
-      const voted = (p.options ?? []).some((o) => o.has_voted) || !!p.declined_all;
+      const voted = !input.voting?.has(p.id) && ((p.options ?? []).some((o) => o.has_voted) || !!p.declined_all);
       if (voted || (input.canVote && !input.canVote(p))) {
         // Lock in needs a vote for a date.
         if (isAdmin && voters.size > 0) {

@@ -50,6 +50,9 @@ import { ComingUpList, type ComingUpItem } from '@/app/components/home/ComingUpL
 import { GetStarted, useBandSongCount, useWaitingInvites } from '@/app/components/home/GetStarted';
 import { feeCurrency } from '@/lib/homeMoney';
 import { HomeLabel } from '@/app/components/home/HomeLabel';
+import { NumbersLine, type HomeNumber } from '@/app/components/home/NumbersLine';
+import { PollPads } from '@/app/components/answers/PollPads';
+import { sendAnswerNow, useGivenAnswers, type RowAnswer } from '@/lib/rowAnswer';
 import { BandTools, type BandTool } from '@/app/components/home/BandTools';
 import { DayFirstStep, DayMine, DayNews, DayNext, Waiting, type DayChanges } from '@/app/components/home/HomeDay';
 import { daysFromToday, relativeDays } from '@/app/components/duo/modes/shared';
@@ -157,6 +160,14 @@ interface HomeViewProps {
   // ── iPhone Duo · Laptop pose (BandDeskMode) ──
   /** Line-up per event id (AuthenticatedApp `eventMembersMap`): the poster's names and pending RSVPs. */
   eventMembersMap?: Record<string, { name: string; userId?: string; status?: string }[]>;
+  /** 2.0: an answer given on a row, sent once its Undo is over; `date`: the day the row showed. */
+  onAnswerEvent?: (eventId: string, answer: RowAnswer, date?: string | null) => void;
+  /** A possible date answered on its row. */
+  onAnswerHold?: (eventId: string, answer: RowAnswer) => void;
+  /** The answer sheet, with a note to write. */
+  onAnswerNote?: (eventId: string, answer: RowAnswer) => void;
+  /** A poll with nothing left to answer: its notices are done with. */
+  onPollRead?: (pollId: string, poll: RehearsalPoll | null) => void;
   /** Opens a rehearsal poll (vote sheet) from the Band desk's action items. */
   onOpenPoll?: (poll: RehearsalPoll) => void;
   onCreateGig?: () => void;
@@ -339,6 +350,10 @@ export const HomeView: React.FC<HomeViewProps> = ({
   onOpenAllAssets,
   assetCounts,
   eventMembersMap,
+  onAnswerEvent,
+  onAnswerHold,
+  onAnswerNote,
+  onPollRead,
   onOpenPoll,
   onCreateGig,
   onCreateRehearsal,
@@ -659,7 +674,10 @@ export const HomeView: React.FC<HomeViewProps> = ({
     window.dispatchEvent(new CustomEvent(DATE_HOLDS_CHANGED));
     todosChanged();
   };
-  const turnItems = useMemo(
+  // 2.0: answered on the row. A poll stays while its dates are tapped, until Done.
+  const [voting, setVoting] = useState<ReadonlySet<string>>(() => new Set());
+  const given = useGivenAnswers();
+  const allTurnItems = useMemo(
     () =>
       yourTurn({
         today: todayIso,
@@ -679,6 +697,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
         payouts: payoutGigs,
         awaiting: payoutsAwaitingReceipt,
         polls: activePolls,
+        voting,
         canVote: (p) => canVoteInPoll(p as RehearsalPoll, currentUserId),
         quotes: isAdmin ? dashboardData?.recentQuotes || [] : [],
         practise: practiseGroups,
@@ -691,11 +710,48 @@ export const HomeView: React.FC<HomeViewProps> = ({
           .map((r) => ({ quoteId: r.quoteId, date: r.date as string, place: holdPlace(r), time: holdTime(r), bandName: r.bandName, eventId: r.eventId })),
         confirmedEventIds: confirmedIds,
       }),
-    [dueReminders, confirmedIds, todayIso, currentUserId, isAdmin, isSolo, dashboardData?.upcomingEvents, dashboardData?.possibleEvents, dashboardData?.recentQuotes, eventMembersMap, dateHolds, payoutGigs, payoutsAwaitingReceipt, activePolls, practiseGroups, myTodos],
+    [dueReminders, confirmedIds, todayIso, currentUserId, isAdmin, isSolo, dashboardData?.upcomingEvents, dashboardData?.possibleEvents, dashboardData?.recentQuotes, eventMembersMap, dateHolds, payoutGigs, payoutsAwaitingReceipt, activePolls, voting, practiseGroups, myTodos],
+  );
+  // Sent: off the list at once, whatever is still being read again.
+  const turnItems = useMemo(
+    () => allTurnItems.filter((i) => given[i.kind === 'rsvp' ? i.event.id : i.kind === 'hold' ? i.eventId : '']?.state !== 'sent'),
+    [allTurnItems, given],
   );
   const turnHandlers: YourTurnHandlers = {
-    onOpenEvent: (id, date) => onSelectEvent?.(id, date),
-    onOpenHold: (id) => setHoldSheetId(id),
+    // Its page shows the answer given: sent before it opens.
+    onOpenEvent: (id, date) => {
+      void sendAnswerNow(id);
+      onSelectEvent?.(id, date);
+    },
+    onOpenHold: (id) => {
+      void sendAnswerNow(id);
+      setHoldSheetId(id);
+    },
+    ...(onAnswerEvent
+      ? {
+          onAnswer: (item, answer) => (item.kind === 'hold' ? onAnswerHold?.(item.eventId, answer) : onAnswerEvent(item.event.id, answer, item.event.date)),
+          onAnswerNote: onAnswerNote && ((item, answer) => onAnswerNote(item.event.id, answer)),
+        }
+      : {}),
+    renderPoll: (pollId) => {
+      const poll = activePolls.find((p) => p.id === pollId);
+      if (!poll || !currentUserId || !poll.options?.length) return null;
+      return (
+        <PollPads
+          poll={poll}
+          userId={currentUserId}
+          touched={voting.has(pollId)}
+          onTouched={() => setVoting((v) => (v.has(pollId) ? v : new Set(v).add(pollId)))}
+          onDone={() => {
+            setVoting((v) => new Set([...v].filter((id) => id !== pollId)));
+            onPollRead?.(pollId, activePolls.find((p) => p.id === pollId) ?? null);
+          }}
+          onOpen={() => onOpenPoll?.(poll)}
+          onUpdated={onPollUpdated}
+          onShowToast={onShowToast}
+        />
+      );
+    },
     // A member's own pay opens My money (per gig, status, Received); admins the gig's payouts.
     onPay: (id, date) => (!isAdmin && onOpenMyMoney ? onOpenMyMoney(id, date) : (onReviewPayouts ?? onSelectEvent)?.(id)),
     onVote: (pollId) => {
@@ -969,6 +1025,39 @@ export const HomeView: React.FC<HomeViewProps> = ({
   const gigsUnread = !!(unread?.dates || (!isAdmin && unread?.mine));
   const rehearsalsUnread = !!unread?.dates && rehearsalCount === 0;
   const metric = (isUnread: boolean | undefined, value: string | number) => (dashboardLoading ? '-' : isUnread ? '—' : value);
+  const openGigs = () => (onFilterEvents ? onFilterEvents('GIGS') : onViewChange?.('Events'));
+  const openRehearsals = () => (onFilterEvents ? onFilterEvents('REHEARSALS') : onViewChange?.('Events'));
+  const year = memberStats?.year ?? new Date().getFullYear();
+  // The money not in the line above: an admin's own gigs, other currencies.
+  const moneyNotes = (
+    <>
+      {isAdmin && !isSolo && personalRevenue > 0 && (
+        // A-1: the admin's own personal gigs, apart from the band's revenue.
+        <p className="bw-body-sm text-muted-foreground" data-testid="home-personal-revenue">
+          {t('Your personal gigs this year: {amount}. Not in this total.', { amount: shortMoney(personalRevenue) })}
+        </p>
+      )}
+      {!isSolo && otherMoney && (
+        <p className="bw-body-sm text-muted-foreground" data-testid="home-other-currencies">
+          {t('Not in the totals above, in other currencies: {amounts}.', { amounts: otherMoney })}
+        </p>
+      )}
+    </>
+  );
+  const numbers: HomeNumber[] = [
+    { key: 'gigs', value: metric(gigsUnread, confirmedCount), label: t('Gigs'), name: t('Confirmed gigs'), tone: 'gig', onOpen: openGigs },
+    { key: 'rehearsals', value: metric(rehearsalsUnread, rehearsalCount), label: t('Rehearsals'), name: t('Upcoming rehearsals'), tone: 'rehearsal', onOpen: openRehearsals },
+    ...(isAdmin
+      ? ([
+          { key: 'quotes', value: metric(unread?.quotes, quotesCount), label: t('Quotes'), name: t('Active quotes'), tone: 'quote', onOpen: () => setExpandedCard('quotes') },
+          { key: 'booked', value: metric(unread?.revenue, revenueDots), label: t('Booked {year}', { year }), name: t('Booked {year}', { year }), tone: 'muted', onOpen: onQuickAction ? () => onQuickAction('View Analytics') : undefined },
+        ] as HomeNumber[])
+      : ([
+          { key: 'coming', value: metric(unread?.mine, shortMoney(memberStats?.confirmedFee || 0)), label: t('Coming up'), name: t('Pay coming up'), tone: 'muted', onOpen: onOpenMyMoney ? () => onOpenMyMoney() : undefined },
+          { key: 'played', value: metric(unread?.mine, shortMoney(memberStats?.totalEarned || 0)), label: t('Played {year}', { year }), name: t('Played {year}', { year }), tone: 'muted', onOpen: onOpenMyMoney ? () => onOpenMyMoney() : undefined },
+        ] as HomeNumber[])),
+  ];
+  const numbersLine = <NumbersLine numbers={numbers} title={t('Numbers')}>{moneyNotes}</NumbersLine>;
   const metricsGrid = (
     <div className={cn('grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-x-8 gap-y-8', day && '@min-[760px]:grid-cols-4')}>
         <Metric
@@ -1144,7 +1233,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
         {twoCol && (
           <div className="flex-1 flex flex-col gap-8 min-w-0">
             {nextUpSection}
-            {!getStartedSteps && metricsGrid}
+            {!getStartedSteps && numbersLine}
           </div>
         )}
       </motion.div>
@@ -1211,7 +1300,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
 
       {/* Dot cards (one column: after the lists; two columns: on the right). */}
       {/* A-5: a new band's four zeros wait until a step is done. */}
-      {!twoCol && !day && !getStartedSteps && <motion.div variants={dashboardItemVariants}>{metricsGrid}</motion.div>}
+      {!twoCol && !day && !getStartedSteps && <motion.div variants={dashboardItemVariants}>{numbersLine}</motion.div>}
 
       {/* ═══ BAND TOOLS ═══ */}
       {filteredQuickActions.length > 0 && (
@@ -1223,6 +1312,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
             intro={newEngine}
             progress={setUpProgress}
             onSeeAll={onOpenAllAssets}
+            compact={!twoCol && !day && setUpKnown && !newEngine && !(isAdmin && setUpTools.some((tool) => tool.state === 'empty'))}
           />
         </motion.div>
       )}

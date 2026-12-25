@@ -253,7 +253,7 @@ import { isGigMismatchError, republishClientQuote, type QuoteMessageKind } from 
 import { shareStepAfterEdit } from "@/lib/quoteUpdateStep";
 import type { Quote as AppQuote } from "@/app/data/quotes";
 import { quoteMusicianFee } from "@/lib/services/quoteMath";
-import { DATE_HOLDS_CHANGED, holdPlace, isQuoteStageEvent } from "@/lib/dateHolds";
+import { DATE_HOLDS_CHANGED, holdPlace, isDateHoldType, isQuoteStageEvent } from "@/lib/dateHolds";
 import { possibleGigs } from "@/lib/yourTurn";
 
 import { ChatDetailModal, NewChatModal } from "@/app/components/chat";
@@ -265,6 +265,9 @@ import { NoBandRehearsalModal } from "@/app/components/modals/NoBandRehearsalMod
 import type { BandRequiredReason } from "@/app/components/band/BandRequired";
 import { useBandFeatures } from "@/lib/bandFeatures";
 import { ChooseBandProposalModal, type BandOption } from "@/app/components/modals/ChooseBandProposalModal";
+import { giveAnswer, undoAnswer, type RowAnswer } from "@/lib/rowAnswer";
+import { sendHoldAnswer } from "@/lib/sendHoldAnswer";
+import type { AnswerSeen } from "@/lib/inboxAnswerSeen";
 import { NotificationDetailModal } from "@/app/components/notifications/NotificationDetailModal";
 import { askSpot, clearSpot, onSpotGone } from "@/lib/spotlight";
 import { navigateToNotificationTarget, notificationBandId, notificationTarget, shownToReader, strictAdminOf } from "@/lib/notificationRouting";
@@ -3287,6 +3290,15 @@ export default function AuthenticatedApp() {
     nav.close('inbox');
   };
   keepInboxListRef.current = () => keepInboxList();
+  /** The person's own answer on each event, for the inbox's rows. */
+  const myEventAnswers = useMemo(() => {
+    const map: Record<string, AnswerSeen> = {};
+    for (const [id, people] of Object.entries(eventMembersMap)) {
+      const me = people.find((m) => m.userId === user?.id);
+      if (me) map[id] = { status: me.status, respondedAt: me.respondedAt };
+    }
+    return map;
+  }, [eventMembersMap, user?.id]);
   /** What an invite answer says once sent; the page on screen stays (5, 18, 32). */
   const answerSentMessage = (going: boolean, title?: string) =>
     going
@@ -5183,7 +5195,7 @@ export default function AuthenticatedApp() {
         ...(!changed ? { previousStatus: status } : status === 'declined' ? { previousStatus: previous } : {}),
       });
     }
-    markRowsRead([n.id]);
+    if (n.id) markRowsRead([n.id]);
     setMembersRefreshKey(prev => prev + 1);
     refetchNotifications?.();
     refetchEvents();
@@ -5211,6 +5223,63 @@ export default function AuthenticatedApp() {
       setSaveToast({ message: err instanceof InviteResponseError ? userMessage(err, '') : t('Could not send your RSVP. Please try again.'), type: 'error' });
       throw err;
     }
+  };
+
+  /**
+   * 2.0: an answer given on a row (Home's Your turn, the inbox), once its Undo is over. The unread
+   * invitation of that event is the one answered; without one (an invitation cleared or read
+   * before), the event itself says what the answer is for. Rejects, having said why, when nothing
+   * was saved: the row is as it was.
+   */
+  const rowInvite = (eventId: string): import('@/lib/services/notifications').Notification => {
+    const own = (realNotifications || []).filter((n) => n.type === 'event_invite' && n.data?.event_id === eventId && !isResidencyInvite(n.data));
+    const notice = own.find((n) => !n.read) ?? own[0];
+    if (notice) return notice;
+    const ev = inviteEventsRef.current.find((e) => e.eventId === eventId);
+    return {
+      id: '', type: 'event_invite', title: ev?.title ?? '', body: '', band_id: ev?.band_id, read: true, created_at: '',
+      data: { event_id: eventId, event_title: ev?.title, event_type: ev ? eventTypeOf(ev) : 'gig', event_date: ev?.date },
+    } as unknown as import('@/lib/services/notifications').Notification;
+  };
+  /** The day and time a row shows for an event, which is what its answer is for. */
+  const rowWhen = (eventId: string, date?: string | null): InviteWhen =>
+    inviteWhen(date ? { event_date: date } : null, inviteEventsRef.current.find((e) => e.eventId === eventId));
+  const sendRowAnswer = async (eventId: string, answer: RowAnswer, shown: InviteWhen): Promise<void> => {
+    try {
+      const { kind, noticeFailed } = await answerInvite(rowInvite(eventId), answer === 'yes' ? 'confirmed' : 'declined', undefined, shown);
+      if (kind === 'sent') settleInviteNotifications(eventId);
+      if (noticeFailed) sayAnswerDone([noticeFailed.outcome], answerDoneText(answer === 'yes' ? 'confirmed' : 'declined', noticeFailed.previous), noticeFailed.bandId, noticeFailed.retry);
+    } catch (err) {
+      setSaveToast({ message: err instanceof InviteResponseError ? userMessage(err, '') : t('Could not send your RSVP. Please try again.'), type: 'error' });
+      throw err;
+    }
+  };
+  // Sent 10 s after the tap: by the app as it is then, not as it was.
+  const sendRowAnswerRef = useRef(sendRowAnswer);
+  sendRowAnswerRef.current = sendRowAnswer;
+  const answerOnRow = (eventId: string, answer: RowAnswer, date?: string | null) => {
+    const shown = rowWhen(eventId, date);
+    giveAnswer(eventId, answer, () => sendRowAnswerRef.current(eventId, answer, shown));
+  };
+  /** A possible date answered on its row (178). It needs signal: said now, not in ten seconds. */
+  const answerHoldOnRow = (eventId: string, answer: RowAnswer) => {
+    const hold = myDateHolds?.find((h) => h.eventId === eventId);
+    if (!hold) return;
+    if (!isOnline || (typeof navigator !== 'undefined' && navigator.onLine === false)) {
+      setSaveToast({ message: t('No connection. Try again when you are online.'), type: 'error' });
+      return;
+    }
+    giveAnswer(eventId, answer, async () => {
+      await sendHoldAnswer(hold, answer === 'yes' ? 'free' : 'busy', (message, type) => setSaveToast({ message, type }));
+      // Its notices ask nothing more.
+      markRowsReadRef.current((inboxNotificationsRef.current ?? []).filter((n) => !n.read && isDateHoldType(n.type) && n.data?.event_id === eventId).map((n) => n.id));
+    });
+  };
+  /** "Add a note": the answer sheet, on the answer given, which is not sent on its own. */
+  const noteOnRow = (eventId: string, answer: RowAnswer) => {
+    undoAnswer(eventId);
+    setRsvpPreset(answer === 'yes' ? 'confirmed' : 'declined');
+    setRsvpNotification(rowInvite(eventId) as any);
   };
 
   /** The user's own row in the lineup map shows this answer (or the old one back). */
@@ -6665,6 +6734,10 @@ export default function AuthenticatedApp() {
             onOpenAllAssets={isSolo ? undefined : openIdentity}
             assetCounts={isSolo || !realBand?.id || entityCounts.bandId !== realBand.id ? undefined : entityCounts}
             eventMembersMap={eventMembersMap}
+            onAnswerEvent={answerOnRow}
+            onAnswerHold={answerHoldOnRow}
+            onAnswerNote={noteOnRow}
+            onPollRead={settlePollNotices}
             onOpenPoll={(poll) => setVotePollId(poll.id)}
             onCreateGig={() => { setCreateEventInitialDate(null); setEditingEventData(null); if (!isAdmin || isSolo) { setEditingPersonalGig(null); setShowPersonalGigModal(true); } else { setCreateEventType(null); setIsCreateEventOpen(true); } }}
             onCreateRehearsal={isSolo ? undefined : () => { setCreateEventInitialDate(null); setEditingEventData(null); handleCreateEvent('rehearsal'); }}
@@ -7321,14 +7394,15 @@ export default function AuthenticatedApp() {
               if (nid) (answered ? markRowsRead : markRowsOpened)([nid]);
               if (!id) closeInbox();
             }}
-            onMarkAllAsRead={() => {
-              // UX audit B-16: everything shown, except invites and polls that
-              // still need an answer (they stay unread and pinned; the inbox's own rule).
-              const ids = inboxShownRef.current
-                .filter((n) => !n.read && !needsYourAnswer(n))
-                .map((n) => n.id);
-              markRowsRead(ids);
-            }}
+            // UX audit B-16: everything shown, except what still needs an answer (the inbox names them).
+            onMarkAllAsRead={markRowsRead}
+            onAnswerRow={({ eventId, via, date }, answer) => (via === 'hold' ? answerHoldOnRow(eventId, answer) : answerOnRow(eventId, answer, date))}
+            onAnswerNote={noteOnRow}
+            holds={myDateHolds}
+            myAnswers={myEventAnswers}
+            onPollRead={settlePollNotices}
+            onPollUpdated={() => void refetchRehearsalPolls()}
+            onShowToast={(message, type) => setSaveToast({ message, type })}
             onDelete={(id) => {
               // One notification, by id. No id: nothing (never "all of them"; Clear all is its own button).
               if (!id) return;

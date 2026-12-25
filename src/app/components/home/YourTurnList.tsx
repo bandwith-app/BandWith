@@ -1,6 +1,6 @@
 import React from 'react';
 import { askSpot, type SpotFocus } from '@/lib/spotlight';
-import { Calendar, FileText, ListChecks, Lock, Music, Poll, Repeat, Users, Wallet } from '@/app/components/icons';
+import { Calendar, ChevronRight, FileText, ListChecks, Lock, Music, Poll, Repeat, Users, Wallet } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
 import { EmptyState } from '@/app/components/ui/EmptyState';
 import { LoadFailed } from '@/app/components/bw/LoadFailed';
@@ -14,6 +14,9 @@ import type { TurnEvent, TurnItem } from '@/lib/yourTurn';
 import type { ContextTone } from '@/app/components/bw/Screen';
 import { HomeLabel, ROW_TITLE } from './HomeLabel';
 import { useCardOpen } from '@/app/hooks/useCardOpen';
+import { AnswerPair, type AskKind } from '@/app/components/answers/AnswerPair';
+import { undoAnswer, useGivenAnswers, type RowAnswer } from '@/lib/rowAnswer';
+import { clockRange } from '@/lib/clock';
 
 /** An amount in the gig's own currency (final total audit #4); none known: the band's. */
 const gigMoney = (n: number, currency?: string): string => (currency ? moneyWithCents(n, currencySymbol(currency), intlLocale()) : money(n, 'auto'));
@@ -23,6 +26,10 @@ const gigMoney = (n: number, currency?: string): string => (currency ? moneyWith
  * person: icon, what it is, a dot + mono line, and ONE action (44 px).
  * The first row's action is the filled one; the phone shows `limit` rows and
  * "n more".
+ *
+ * 2.0: a question is answered on its row. "Can you play?" shows both answers
+ * (AnswerPair, with Undo), a rehearsal poll its dates (PollPads); a tap on the
+ * row's words still opens all the facts.
  */
 
 export interface YourTurnHandlers {
@@ -42,6 +49,12 @@ export interface YourTurnHandlers {
   onExtendSeries?: (eventId: string) => void;
   /** 250: open a residency's page (to extend it). */
   onOpenResidency?: (seriesId: string) => void;
+  /** 2.0: an answer given on the row (held for its Undo by lib/rowAnswer). Absent: the row opens the event to answer. */
+  onAnswer?: (item: Extract<TurnItem, { kind: 'rsvp' | 'hold' }>, answer: RowAnswer) => void;
+  /** The answer sheet, with a note to write: gigs and rehearsals. */
+  onAnswerNote?: (item: Extract<TurnItem, { kind: 'rsvp' }>, answer: RowAnswer) => void;
+  /** The poll's dates to tap, on its row; null: not here, the row opens the poll. */
+  renderPoll?: (pollId: string) => React.ReactNode;
 }
 
 const TONE_DOT: Record<ContextTone, string> = {
@@ -90,6 +103,10 @@ interface RowView {
   /** What the button is about, for screen readers, when the title alone doesn't say. */
   subject?: string;
   onAction: () => void;
+  /** Answered on the row: the question's words, the event and what to do with an answer. */
+  ask?: { kind: AskKind; eventId: string; onAnswer: (a: RowAnswer) => void; onNote?: (a: RowAnswer) => void };
+  /** Answered on the row in its own way (a poll's dates). */
+  body?: React.ReactNode;
 }
 
 function useRow(item: TurnItem, isAdmin: boolean, h: YourTurnHandlers): RowView {
@@ -119,10 +136,24 @@ function useRow(item: TurnItem, isAdmin: boolean, h: YourTurnHandlers): RowView 
       return {
         icon: <Users />,
         title: item.possible ? t('Possible gig') : item.event.seriesId ? t('Are you in for the residency?') : t('Are you in?'),
-        meta: [item.event.title, shortDate(item.event.date)].filter(Boolean).join(' · '),
+        // Answered as it is: the day, the time and the place are on the row.
+        meta: [item.event.title, item.event.date ? holdDay(item.event.date) : '', clockRange(item.event.start, item.event.end), item.event.place].filter(Boolean).join(' · '),
+        wrapMeta: 'whole',
         tone: eventTone(item.event.type),
         action: t('Answer'),
+        subject: item.event.title,
         onAction: () => openAt(item.event.id, { kind: 'answer' }, () => h.onOpenEvent(item.event.id, item.event.date ?? undefined)),
+        // A residency is one answer for many nights: its page shows them first.
+        ...(h.onAnswer && !item.event.seriesId && item.event.date
+          ? {
+              ask: {
+                kind: item.possible ? ('possible' as const) : ('booked' as const),
+                eventId: item.event.id,
+                onAnswer: (a: RowAnswer) => h.onAnswer!(item, a),
+                ...(h.onAnswerNote ? { onNote: (a: RowAnswer) => h.onAnswerNote!(item, a) } : {}),
+              },
+            }
+          : {}),
       };
     case 'hold':
       return {
@@ -130,9 +161,12 @@ function useRow(item: TurnItem, isAdmin: boolean, h: YourTurnHandlers): RowView 
         // The band asking, on the row (case 90): a musician in several bands knows before Answer.
         title: item.bandName ? `${t('Possible gig')} · ${item.bandName}` : t('Possible gig'),
         meta: [holdDay(item.date), item.time, item.place].filter(Boolean).join(' · '),
+        wrapMeta: 'whole',
         tone: 'gig',
         action: t('Answer'),
+        subject: [t('Possible gig'), holdDay(item.date)].join(', '),
         onAction: () => h.onOpenHold(item.eventId),
+        ...(h.onAnswer ? { ask: { kind: 'possible' as const, eventId: item.eventId, onAnswer: (a: RowAnswer) => h.onAnswer!(item, a) } } : {}),
       };
     case 'payout':
       // M1: the shares wait for the client's money (said to admins only).
@@ -200,9 +234,12 @@ function useRow(item: TurnItem, isAdmin: boolean, h: YourTurnHandlers): RowView 
         ]
           .filter(Boolean)
           .join(' · '),
+        wrapMeta: 'whole',
         tone: 'rehearsal',
         action: t('Vote'),
+        subject: item.title || undefined,
         onAction: () => h.onVote(item.pollId),
+        body: h.renderPoll?.(item.pollId) ?? undefined,
       };
     case 'lock':
       return {
@@ -295,30 +332,66 @@ function useRow(item: TurnItem, isAdmin: boolean, h: YourTurnHandlers): RowView 
   }
 }
 
+const RowHead: React.FC<{ row: RowView }> = ({ row }) => (
+  <>
+    <span
+      aria-hidden
+      className="w-11 h-11 rounded-full bg-background/60 dark:bg-black/25 flex items-center justify-center shrink-0 [&_svg]:w-5 [&_svg]:h-5"
+    >
+      {row.icon}
+    </span>
+    <span className="flex-1 min-w-0 flex flex-col gap-1">
+      <span className={cn(ROW_TITLE, '[overflow-wrap:break-word]')}>{row.title}</span>
+      {row.meta && (
+        // A line that is cut short doesn't count for that width.
+        <span className={cn('flex gap-2 bw-label-sm text-muted-foreground min-w-0', row.wrapMeta ? 'items-start' : 'items-center contain-inline-size')}>
+          <span aria-hidden data-tone={row.tone} className={cn('w-2 h-2 rounded-full shrink-0', row.wrapMeta && 'mt-[0.3em]', TONE_DOT[row.tone])} />
+          <span className={row.wrapMeta === 'whole' ? 'min-w-0 break-words' : row.wrapMeta ? 'line-clamp-2 break-words' : 'truncate'}>{row.meta}</span>
+        </span>
+      )}
+    </span>
+  </>
+);
+
 const TurnRow: React.FC<{ item: TurnItem; first: boolean; isAdmin: boolean; handlers: YourTurnHandlers }> = ({ item, first, isAdmin, handlers }) => {
   const row = useRow(item, isAdmin, handlers);
-  // A tap anywhere on the row does what its button says (owner, 11 Dec).
+  const given = useGivenAnswers();
+  // A tap anywhere on the row does what its button says (owner, 11 Dec); on a question, it opens the facts.
   const card = useCardOpen(row.onAction);
+  if (row.ask || row.body) {
+    return (
+      <li {...card} className="flex flex-col gap-3 px-4 py-4 @min-[560px]:flex-row @min-[560px]:items-center" data-turn={item.kind}>
+        <button
+          type="button"
+          data-card-primary
+          onClick={row.onAction}
+          className="flex-1 min-w-0 min-h-11 flex items-center gap-3 text-left rounded-[16px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
+        >
+          <RowHead row={row} />
+          <ChevronRight className="w-5 h-5 shrink-0 text-muted-foreground" aria-hidden />
+        </button>
+        <div className="min-w-0 @min-[560px]:w-[280px] @min-[560px]:shrink-0">
+          {row.ask ? (
+            <AnswerPair
+              ask={row.ask.kind}
+              subject={row.subject ?? row.title}
+              given={given[row.ask.eventId]}
+              onAnswer={row.ask.onAnswer}
+              onUndo={() => undoAnswer(row.ask!.eventId)}
+              onNote={row.ask.onNote}
+            />
+          ) : (
+            row.body
+          )}
+        </div>
+      </li>
+    );
+  }
   return (
     <li {...card} className="flex flex-wrap items-center gap-3 px-4 py-3 min-h-[72px]" data-turn={item.kind}>
       {/* As wide as the longest word at least: with large text the button goes under, instead of splitting it. */}
       <span className="grow shrink basis-[min-content] min-w-0 max-w-full flex items-center gap-3">
-        <span
-          aria-hidden
-          className="w-11 h-11 rounded-full bg-background/60 dark:bg-black/25 flex items-center justify-center shrink-0 [&_svg]:w-5 [&_svg]:h-5"
-        >
-          {row.icon}
-        </span>
-        <span className="flex-1 min-w-0 flex flex-col gap-1">
-          <span className={cn(ROW_TITLE, '[overflow-wrap:break-word]')}>{row.title}</span>
-          {row.meta && (
-            // A line that is cut short doesn't count for that width.
-            <span className={cn('flex gap-2 bw-label-sm text-muted-foreground min-w-0', row.wrapMeta ? 'items-start' : 'items-center contain-inline-size')}>
-              <span aria-hidden data-tone={row.tone} className={cn('w-2 h-2 rounded-full shrink-0', row.wrapMeta && 'mt-[0.3em]', TONE_DOT[row.tone])} />
-              <span className={row.wrapMeta === 'whole' ? 'min-w-0 break-words' : row.wrapMeta ? 'line-clamp-2 break-words' : 'truncate'}>{row.meta}</span>
-            </span>
-          )}
-        </span>
+        <RowHead row={row} />
       </span>
       <button
         type="button"
@@ -382,7 +455,7 @@ export const YourTurnList: React.FC<{
         {/* The bare words are the Academy's label for this list (Home, Band desk, My money). */}
         {t('Your turn')} · {items.length}
       </HomeLabel>
-      <ul className="rounded-[24px] bg-card text-card-foreground overflow-hidden divide-y divide-border">
+      <ul className="@container rounded-[24px] bg-card text-card-foreground overflow-hidden divide-y divide-border">
         {shown.map((item, i) => (
           <TurnRow key={item.id} item={item} first={i === 0} isAdmin={isAdmin} handlers={handlers} />
         ))}

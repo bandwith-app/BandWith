@@ -1,0 +1,34 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { keptRead } from '@/lib/offline/keptCopy';
+import { isPollGone } from '@/lib/pollAsks';
+import { getRehearsalPoll, type RehearsalPoll } from '@/lib/services/rehearsalPolls';
+
+/**
+ * The polls the inbox asks about, whichever band they are of. A poll not read
+ * yet is absent (never "gone"); null: deleted. `reload` after a vote.
+ */
+export function useInboxPolls(ids: readonly string[], userId: string | null | undefined) {
+  const [polls, setPolls] = useState<Record<string, RehearsalPoll | null>>({});
+  const key = [...new Set(ids)].sort().join(',');
+  const alive = useRef(true);
+  useEffect(() => {
+    alive.current = true;
+    return () => {
+      alive.current = false;
+    };
+  }, []);
+  const read = useCallback(
+    async (id: string) => {
+      if (!userId) return;
+      const { data, error } = await keptRead(`poll:${id}`, null, () => getRehearsalPoll(id, userId));
+      if (!alive.current) return;
+      if (data) setPolls((p) => ({ ...p, [id]: data }));
+      else if (isPollGone(error)) setPolls((p) => ({ ...p, [id]: null }));
+    },
+    [userId],
+  );
+  useEffect(() => {
+    if (key) key.split(',').forEach((id) => void read(id));
+  }, [key, read]);
+  return { polls, reload: read };
+}
