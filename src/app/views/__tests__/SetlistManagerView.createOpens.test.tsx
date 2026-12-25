@@ -6,9 +6,10 @@ import { render, cleanup, screen, fireEvent, within } from '@testing-library/rea
 // (before, it went back to the list and the next step was a guess).
 // Made-up band (New York).
 
-vi.mock('@/lib/BandContext', () => ({
-  useBand: () => ({ selectedBand: { id: 'band-1', name: 'Hudson Line' }, isAdmin: true }),
-}));
+vi.mock('@/lib/BandContext', () => {
+  const useBand = () => ({ selectedBand: { id: 'band-1', name: 'Hudson Line' }, isAdmin: true });
+  return { useBand, useOptionalBand: useBand };
+});
 vi.mock('@/lib/supabase', () => ({ supabase: {}, isDemoMode: false }));
 vi.mock('@/lib/AuthContext', () => ({ useAuth: () => ({ user: { id: 'me' } }) }));
 vi.mock('@/lib/haptics', () => ({

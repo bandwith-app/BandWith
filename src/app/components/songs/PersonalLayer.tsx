@@ -3,7 +3,7 @@ import React from 'react';
 import { createPortal } from 'react-dom';
 import { BwSheet } from '@/app/components/bw/Screen';
 import { FormError, PillButton, Selector, Toggle } from '@/app/components/bw';
-import { Check, Copy, FileText, Info, Lock, Music2, Paperclip, Pencil, Send, StickyNote, Trash2, Users, X } from '@/app/components/icons';
+import { Check, Copy, FileText, Info, Lock, Music2, Paperclip, Pencil, Play, Send, StickyNote, Trash2, Users, X } from '@/app/components/icons';
 import { stripVoiceMarkers } from '@/lib/voiceParts';
 import { haptic } from '@/lib/haptics';
 import { cn } from '@/app/components/ui/utils';
@@ -71,12 +71,25 @@ const openMyFile = async (f: PersonalFile) => {
 
 // ── the sheets, opened from anywhere ──
 
+/** "Play from here" for what is held: where it is ("Chorus · Bar 3"), and going there. */
+export interface PlayFrom {
+  place: string;
+  go: () => void;
+}
+/** What can be held on a drawn song: a line ("section:line"), a bar ("section:bar"), a part of its structure. */
+export interface HeldPlace {
+  line?: string;
+  cell?: string;
+  section?: number;
+}
+
 /** Where a band note goes: the section and line held (rehearsal notes, 167). */
 export type BandNoteAt = { section: string | null; line: string };
 
 type SheetState =
   | { kind: 'note'; song: PersonalSong; anchor: NoteAnchor; line?: string; note?: PersonalNote }
-  | { kind: 'line'; song: PersonalSong; ref: LineRef; section: string | null; onBandNote?: (at: BandNoteAt) => void }
+  | { kind: 'line'; song: PersonalSong; ref: LineRef; section: string | null; onBandNote?: (at: BandNoteAt) => void; play?: PlayFrom | null }
+  | { kind: 'bar'; song: PersonalSong; play: PlayFrom }
   | { kind: 'info'; then?: () => void }
   | null;
 let sheet: SheetState = null;
@@ -138,6 +151,8 @@ interface ScopeValue {
   stage: boolean;
   /** At a rehearsal (Live mode): holding a line can also write a band note there. */
   onBandNote?: (at: BandNoteAt) => void;
+  /** The song's own page: the held place can be played from. */
+  playFrom?: (at: HeldPlace) => PlayFrom | null;
   show: boolean;
   setShow: (v: boolean) => void;
   picking: boolean;
@@ -153,8 +168,9 @@ export const PersonalLayerScope: React.FC<{
   song: PersonalSong | null;
   stage?: boolean;
   onBandNote?: (at: BandNoteAt) => void;
+  playFrom?: (at: HeldPlace) => PlayFrom | null;
   children: React.ReactNode;
-}> = ({ song, stage = false, onBandNote, children }) => {
+}> = ({ song, stage = false, onBandNote, playFrom, children }) => {
   const layer = usePersonalLayer(song?.id);
   const [show, setShow] = useShowMyNotes();
   const [picking, setPicking] = React.useState(false);
@@ -174,8 +190,8 @@ export const PersonalLayerScope: React.FC<{
   );
   const placed = React.useMemo(() => placeNotes(song?.lyrics, notes), [song?.lyrics, notes]);
   const value = React.useMemo<ScopeValue>(
-    () => ({ song, stage, onBandNote, show, setShow, picking, setPicking, notes, files: layer.files, placed }),
-    [song, stage, onBandNote, show, setShow, picking, notes, layer.files, placed],
+    () => ({ song, stage, onBandNote, playFrom, show, setShow, picking, setPicking, notes, files: layer.files, placed }),
+    [song, stage, onBandNote, playFrom, show, setShow, picking, notes, layer.files, placed],
   );
   return <Scope.Provider value={value}>{children}</Scope.Provider>;
 };
@@ -238,7 +254,7 @@ export const PickableLine: React.FC<{ refLine: LineRef; sectionName?: string | n
     if (takesHoldRef.current?.(target)) return;
     haptic.medium();
     scope.setPicking(false);
-    setSheet({ kind: 'line', song, ref: refLine, section: sectionName, onBandNote: scope.onBandNote });
+    setSheet({ kind: 'line', song, ref: refLine, section: sectionName, onBandNote: scope.onBandNote, play: scope.playFrom?.({ line: `${refLine.section}:${refLine.index}` }) });
   };
   const hold = {
     onPointerDown: (e: React.PointerEvent) => {
@@ -272,7 +288,7 @@ export const PickableLine: React.FC<{ refLine: LineRef; sectionName?: string | n
   };
   if (!scope.picking) {
     return (
-      <div {...hold} className="select-none [-webkit-touch-callout:none]">
+      <div {...hold} data-line-hold="" className="select-none [-webkit-touch-callout:none]">
         {children}
       </div>
     );
@@ -280,6 +296,7 @@ export const PickableLine: React.FC<{ refLine: LineRef; sectionName?: string | n
   return (
     <div
       {...hold}
+      data-line-hold=""
       role="button"
       tabIndex={0}
       aria-label={t('Add a note on this line')}
@@ -589,6 +606,34 @@ export const PersonalLayerSheets: React.FC = () => (
   </>
 );
 
+const HOLD_CHOICE = 'w-full min-h-14 px-4 py-3 rounded-[20px] border border-border flex items-center gap-3 text-left';
+
+/** The first thing to do with a place held on the song's page. */
+const PlayFromChoice: React.FC<{ play: PlayFrom; /** The sheet's title says where already. */ named?: boolean; onDone: () => void }> = ({ play, named, onDone }) => {
+  const t = useT();
+  return (
+    <button
+      type="button"
+      data-play-from
+      className={HOLD_CHOICE}
+      onClick={() => {
+        // In this tap: a phone lets the sound start only from one.
+        play.go();
+        onDone();
+      }}
+    >
+      <Play className="w-5 h-5 shrink-0" aria-hidden />
+      <span className="flex flex-col">
+        <span className="bw-label-md">{t('Play from here')}</span>
+        {!named && <span className="bw-body-sm text-muted-foreground">{play.place}</span>}
+      </span>
+    </button>
+  );
+};
+
+/** A bar held on the chart, the score or the parts of a song: play from it, or a note. */
+export const openBarSheet = (song: PersonalSong, play: PlayFrom) => setSheet({ kind: 'bar', song, play });
+
 const Sheets: React.FC = () => {
   const t = useT();
   const uid = useOptionalAuth()?.user?.id ?? null;
@@ -641,14 +686,42 @@ const Sheets: React.FC = () => {
   });
   const close = () => guard.leave(() => setSheet(null));
 
-  if (s?.kind === 'line') {
-    const { song, ref, section, onBandNote } = s;
-    const text = lyricsLineText(ref.text);
-    const choice = 'w-full min-h-14 px-4 py-3 rounded-[20px] border border-border flex items-center gap-3 text-left';
+  if (s?.kind === 'bar') {
+    const { song, play } = s;
     return (
-      <BwSheet open onClose={() => setSheet(null)} overline={song.title} title={t('Note on this line')} zIndex={165}>
+      <BwSheet open onClose={() => setSheet(null)} overline={song.title} title={play.place} zIndex={165}>
+        <div className="dark flex flex-col gap-3">
+          <PlayFromChoice named play={play} onDone={() => setSheet(null)} />
+          <button
+            type="button"
+            className={HOLD_CHOICE}
+            onClick={() =>
+              withInfo(() => {
+                setShow(true);
+                openNoteFor(song, null);
+              })
+            }
+          >
+            <Lock className="w-5 h-5 shrink-0" aria-hidden />
+            <span className="flex flex-col">
+              <span className="bw-label-md">{t('Note for me')}</span>
+              <span className="bw-body-sm text-muted-foreground">{t('On the whole song, only you see it')}</span>
+            </span>
+          </button>
+        </div>
+      </BwSheet>
+    );
+  }
+
+  if (s?.kind === 'line') {
+    const { song, ref, section, onBandNote, play } = s;
+    const text = lyricsLineText(ref.text);
+    const choice = HOLD_CHOICE;
+    return (
+      <BwSheet open onClose={() => setSheet(null)} overline={song.title} title={play ? t('This line') : t('Note on this line')} zIndex={165}>
         <div className="dark flex flex-col gap-3">
           <p className="bw-body-lg text-foreground">“{text}”</p>
+          {play && <PlayFromChoice play={play} onDone={() => setSheet(null)} />}
           <button
             type="button"
             className={choice}

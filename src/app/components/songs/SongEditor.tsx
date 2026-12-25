@@ -15,55 +15,28 @@ import {
   X,
   Youtube,
 } from '@/app/components/icons';
-import { BwSheet, IconButton, ScreenHeader } from '@/app/components/bw/Screen';
+import { IconButton, ScreenHeader } from '@/app/components/bw/Screen';
 import { PillButton, PillField, Selector } from '@/app/components/bw';
 import { ActionError, SaveStatus } from '@/app/components/bw/SaveStatus';
-import { useLeaveGuard } from '@/app/components/bw/LeaveGuard';
 import { cn } from '@/app/components/ui/utils';
-import { safeDecode } from '@/lib/safeDecode';
-import { intlLocale, useT } from '@/lib/i18n';
+import { useT } from '@/lib/i18n';
 import { useSystemBack } from '@/lib/backStack';
-import { showAppToast } from '@/lib/appToast';
-import { useSaveAction, NotSavedError } from '@/lib/saveAction';
 import { showAboveFoot } from '@/lib/keyboardInsets';
-import { UserError } from '@/lib/userError';
-import { getBandGenres, type Song } from '@/lib/services/songs';
-import { classifySongFile, prepareSongFile, removeSongFiles, safeHttpsUrl, songFileAccept, uploadSongFile } from '@/lib/services/songFiles';
-import { linkFields } from '@/lib/services/quickAddSong';
+import type { Song } from '@/lib/services/songs';
 import { genresOf, parseGenres } from '@/lib/songGenres';
-import { lyricsTooLong, MAX_LYRICS_LENGTH, savedLyricsLength } from '@/lib/songPayload';
-import { keyLabel, type SongChart } from '@/lib/ireal';
-import { chartSummary } from '@/app/components/ui/ChordChart';
-import { foldSemitones, parseKey, prefersFlats, semitoneLabel, transposeChart, transposeKey, transposeLyrics } from '@/lib/transpose';
+import { semitoneLabel } from '@/lib/transpose';
 import { applyVoiceSuggestions, songVoiceParts } from '@/lib/voiceParts';
 import { normalizeLyrics } from '@/lib/songFormat';
-import type { ImportedSong } from '@/lib/songImport';
-import { timingSavedText, type SongStep } from '@/lib/songEdit';
-import { retapLineNumbers } from '@/lib/lineTimingCarry';
-import { saveSongDraft, type DraftSaveConflict } from '@/lib/songDraftSave';
-import { keptOnPhoneText, saveSongEditOrQueue } from '@/lib/offline/repertoireQueue';
-import {
-  asEdited,
-  changedFields,
-  DRAFT_FIELDS,
-  draftChanges,
-  draftFieldLabel as labelOf,
-  draftOf,
-  keepBothNotes,
-  slotValue,
-  structureRows,
-  wordsOf,
-  type DraftField,
-  type FileSlot,
-  type SongDraft,
-} from '@/lib/songDraft';
+import type { SongStep } from '@/lib/songEdit';
+import { asEdited, structureRows, type FileSlot } from '@/lib/songDraft';
 import { IrealImportField } from '@/app/components/rehearsal/IrealImportField';
 import { AnalyzeAudioSheet } from './AnalyzeAudio';
 import { chordAnalyzerOn } from '@/lib/chordAnalyzer/flag';
 import { LiveTempoFields, type LiveTempoValues } from '@/app/components/rehearsal/LiveTempoFields';
 import { TempoKeyTools } from '@/app/components/rehearsal/TempoKeyTools';
 import { VoiceAssignmentScope } from '@/app/components/songs/WhoSingsWhat';
-import { useMemberNames, VoiceLegend } from '@/app/components/ui/VoiceParts';
+import { VoiceLegend } from '@/app/components/ui/VoiceParts';
+import { fileNameOf, useSongEdit, type SetStatusResult } from './useSongEdit';
 import { SongLiveSection, type LiveStep } from './SongLiveSection';
 import { useChordPlacer } from './ChordEditor';
 import { useVoiceSuggestions } from './useVoiceSuggestions';
@@ -74,13 +47,6 @@ import { DurationField } from './DurationField';
 import { RecordingSources } from './RecordingSources';
 import type { RecordingSource } from '@/lib/recordingLinks';
 import { LyricsTools, LyricsUndo } from './LyricsTools';
-import type { TimesFor } from '@/app/components/rehearsal/LineTimesNotes';
-import { validLineTiming } from '@/lib/lineTiming';
-import { trackArrangementFor } from '@/lib/arrangement';
-import { cleanBpm } from '@/lib/songFields';
-import { useOptionalAuth } from '@/lib/AuthContext';
-import { useFormDraft } from '@/lib/formDraft';
-import { keptEditOf, readKeptEdit, songEditorDraftKey } from '@/lib/songEditorDraft';
 
 /*
  * The song editor (Dec 20 feedback, block 3: cases 34, 35, 36, 37, 41, 42,
@@ -144,8 +110,7 @@ export function placeOfStep(step: SongStep | null | undefined): { mode?: EditorM
   }
 }
 
-/** False: not written. 'queued' / 'timedOut': kept on the phone, sent when the signal is back. */
-export type SetStatusResult = boolean | 'queued' | 'timedOut' | void;
+export { fileNameOf, type SetStatusResult };
 
 export interface SongEditorProps {
   song: Song;
@@ -163,67 +128,20 @@ export interface SongEditorProps {
 
 export const SongEditor: React.FC<SongEditorProps> = ({ song, pane, step, stepRev = 0, onDone, onSaved, onSetStatus, liveV2 }) => {
   const t = useT();
-  const names = useMemberNames();
-  /** The song as stored, the draft's base (moved on after a save or a bandmate's). */
-  const userId = useOptionalAuth()?.user?.id;
-  const keptKey = songEditorDraftKey(userId, song.id);
-  const [atOpen] = React.useState(() => readKeptEdit(keptKey, asEdited(song)));
-  const [loaded, setLoaded] = React.useState<Song>(() => atOpen?.loaded ?? asEdited(song));
-  const [draft, setDraft] = React.useState<SongDraft>(() => atOpen?.draft ?? draftOf(asEdited(song)));
-  /** Work found on the device from last time: said, until it is saved or thrown away. */
-  const [keptBack, setKeptBack] = React.useState<{ fileLost: boolean } | null>(() => (atOpen ? { fileLost: atOpen.fileLost } : null));
-  /** What an import changed, to put back (gone once the words change again). */
-  const [beforeImport, setBeforeImport] = React.useState<{ from: Partial<SongDraft>; to: Partial<SongDraft>; lyrics: string; times?: 'too' | 'only' } | null>(null);
+  const edit = useSongEdit({ song, onDone, onSaved, onSetStatus });
+  const { loaded, setLoaded, draft, setDraft, set, dirty, keptBack, discard, persist, guard, tooLong, tooLongText, bandGenres, genresFailed, retryGenres, pick, fileError, moved, transpose, canTranspose, handleImport, handleChart, importUndo, timesFor, beforeAnalysis, setBeforeAnalysis } = edit;
   const [mode, setModeState] = React.useState<EditorMode>(() => placeOfStep(step).mode ?? storedMode());
   const [tab, setTab] = React.useState<EditorTab>(() => placeOfStep(step).tab ?? 'words');
   const [liveFocus, setLiveFocus] = React.useState<LiveStep | null>(() => placeOfStep(step).live ?? null);
-  const [conflict, setConflict] = React.useState<DraftSaveConflict | null>(null);
-  const [saveAgain, setSaveAgain] = React.useState(0);
-  const conflictRef = React.useRef<DraftSaveConflict | null>(null);
-  conflictRef.current = conflict;
-  const [bandGenres, setBandGenres] = React.useState<string[]>([]);
-  const [genresFailed, setGenresFailed] = React.useState(false);
-  const [genresTry, setGenresTry] = React.useState(0);
   const [newGenre, setNewGenre] = React.useState('');
   // Add a recording (case 50): the YouTube and Spotify fields opened from its list.
   const [linkWays, setLinkWays] = React.useState<{ youtube?: boolean; spotify?: boolean }>({});
   const youtubeRef = React.useRef<HTMLInputElement>(null);
   const spotifyRef = React.useRef<HTMLInputElement>(null);
-  const [moved, setMoved] = React.useState(0);
   const [wordsText, setWordsText] = React.useState(false);
   const [voiceHintOff, setVoiceHintOff] = React.useState(false);
-  const [fileError, setFileError] = React.useState<string | null>(null);
-  // Chord analyzer prototype (local dev flag): a chart found in the recording, into the draft.
   const [analyzeOpen, setAnalyzeOpen] = React.useState(false);
-  const [beforeAnalysis, setBeforeAnalysis] = React.useState<{ chart: SongChart | null } | null>(null);
   const bodyRef = React.useRef<HTMLDivElement>(null);
-  const set = React.useCallback(<K extends keyof SongDraft>(k: K, v: SongDraft[K]) => setDraft((d) => ({ ...d, [k]: v })), []);
-
-  // Another song in the same page: start over from it (or from what was left unsaved on it).
-  const songShown = React.useRef(song.id);
-  React.useEffect(() => {
-    if (songShown.current === song.id) return;
-    songShown.current = song.id;
-    const kept = readKeptEdit(keptKey, asEdited(song));
-    setLoaded(kept?.loaded ?? asEdited(song));
-    setDraft(kept?.draft ?? draftOf(asEdited(song)));
-    setKeptBack(kept ? { fileLost: kept.fileLost } : null);
-    setBeforeImport(null);
-    setConflict(null);
-    setMoved(0);
-    setBeforeAnalysis(null);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- a new song only
-  }, [song.id]);
-  React.useEffect(() => {
-    let live = true;
-    setGenresFailed(false);
-    void getBandGenres(song.band_id)
-      .then((rows) => live && setBandGenres(genresOf(rows)))
-      .catch(() => live && setGenresFailed(true));
-    return () => {
-      live = false;
-    };
-  }, [song.band_id, genresTry]);
 
   const setMode = (m: EditorMode) => {
     placer.unpick();
@@ -255,26 +173,6 @@ export const SongEditor: React.FC<SongEditorProps> = ({ song, pane, step, stepRe
     return () => window.clearTimeout(id);
   }, [step, stepRev]);
 
-  const changed = changedFields(loaded, draft);
-  const dirty = changed.length > 0;
-  const toKeep = React.useMemo(() => keptEditOf(loaded, draft, keptBack?.fileLost), [loaded, draft, keptBack]);
-  const kept = useFormDraft(keptKey, toKeep, dirty);
-  const { clear: clearKept } = kept;
-  // Only a picked file was lost: said this once, nothing else is left to keep.
-  React.useEffect(() => {
-    if (keptBack && !dirty) clearKept();
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- when it is brought back
-  }, [keptBack]);
-  // Changed back by hand to what the song has: nothing left to keep.
-  const wasDirty = React.useRef(dirty);
-  React.useEffect(() => {
-    if (wasDirty.current && !dirty) {
-      clearKept();
-      setKeptBack(null);
-    }
-    wasDirty.current = dirty;
-  }, [dirty, clearKept]);
-
   // The placer's Undo steps hold whole texts: once the words change another way (typed, transposed,
   // imported, discarded, a bandmate's taken), they are dropped, never put back over that change.
   const placedText = React.useRef(draft.lyrics);
@@ -295,138 +193,6 @@ export const SongEditor: React.FC<SongEditorProps> = ({ song, pane, step, stepRe
     resetPlacer();
   }, [draft.lyrics, resetPlacer]);
 
-  // ── Save ──
-  const lyricsChanged = changed.includes('lyrics');
-  const tooLong = lyricsChanged && lyricsTooLong(draft.lyrics);
-  const tooLongText = t('The lyrics are too long to save: {count} characters, the limit is {max}. Shorten them, the full text stays here.', {
-    count: savedLyricsLength(draft.lyrics).toLocaleString(intlLocale()),
-    max: MAX_LYRICS_LENGTH.toLocaleString(intlLocale()),
-  });
-
-  /** Lines to tap again after a save whose status then failed: said by the save that ends well. */
-  const retapOwed = React.useRef<number[] | undefined>(undefined);
-  const persist = useSaveAction(
-    async (): Promise<{ saved: Song; chordsOnly: boolean; retap?: number[]; waits?: 'queued' | 'timedOut' } | null> => {
-      if (!draft.title.trim()) throw new UserError(t('Song title is required'));
-      if (tooLong) throw new UserError(tooLongText);
-      // Only links changed here are checked: an old link stored on the song never blocks another change.
-      const bad = (k: DraftField, v: string) => changed.includes(k) && !!v.trim() && !safeHttpsUrl(v);
-      const badLink = (['audio', 'score', 'youtubeUrl', 'chordsUrl'] as const).find((k) => bad(k, k === 'audio' || k === 'score' ? draft[k].link : draft[k]));
-      if (badLink) throw new UserError(t('{field}: the link must start with https://', { field: labelOf(badLink, t) }));
-      if (changed.includes('spotify') && draft.spotify.trim() && !linkFields(draft.spotify).spotify_id) throw new UserError(t('Paste a Spotify track link, like https://open.spotify.com/track/…'));
-      const chordsOnly = changed.length === 1 && changed[0] === 'lyrics' && wordsOf(loaded.lyrics || '') === wordsOf(draft.lyrics);
-
-      // Everything else waits on the phone with no signal; a file has to go up now.
-      if ((draft.audio.file || draft.score.file) && navigator.onLine === false) {
-        throw new UserError(t('You’re offline. A new file needs a connection: nothing is lost, save again when you’re back online.'));
-      }
-      // Picked files go up first; the song then points at them (removed again if the save fails).
-      const uploaded: string[] = [];
-      const up = async (slot: FileSlot): Promise<FileSlot> => {
-        if (!slot.file) return slot;
-        const r = await uploadSongFile(loaded.band_id, slot.file);
-        if (r.error) throw r.error;
-        uploaded.push(r.ref);
-        return { ref: r.ref, file: null, link: '' };
-      };
-      let result: Awaited<ReturnType<typeof saveSongDraft>>;
-      try {
-        const toWrite: SongDraft = { ...draft, audio: await up(draft.audio), score: await up(draft.score), lyrics: changed.includes('lyrics') ? normalizeLyrics(draft.lyrics) : draft.lyrics };
-        const chordsLabel = t('Chords');
-        const sent = await saveSongEditOrQueue({
-          loaded,
-          draft: toWrite,
-          owner: userId,
-          chordsLabel,
-          send: () => saveSongDraft(loaded, toWrite, chordsLabel, asEdited),
-        });
-        if ('queued' in sent) {
-          return { saved: { ...loaded, ...(draftChanges(loaded, toWrite, chordsLabel) as Partial<Song>) } as Song, chordsOnly, waits: sent.timedOut ? 'timedOut' : 'queued' };
-        }
-        result = sent.sent;
-        if (result.conflict) {
-          if (uploaded.length) await removeSongFiles(uploaded);
-          // Those uploads are gone again: the draft kept for the choice holds the picked files, uploaded on the next save.
-          const back = (slot: FileSlot, picked: FileSlot) => (slot.ref && uploaded.includes(slot.ref) ? picked : slot);
-          const kept = result.conflict.draft;
-          const open = { ...result.conflict, draft: { ...kept, audio: back(kept.audio, draft.audio), score: back(kept.score, draft.score) } };
-          conflictRef.current = open;
-          setConflict(open);
-          return null;
-        }
-      } catch (e) {
-        if (uploaded.length) await removeSongFiles(uploaded);
-        throw e;
-      }
-      let saved = result.saved!;
-      let waits: 'queued' | 'timedOut' | undefined;
-      // The status only when I changed it (a bandmate's status, taken in the merge, is never put back).
-      if (draft.status !== loaded.status && draft.status !== saved.status) {
-        const ok = await onSetStatus(saved, draft.status, { quiet: true });
-        if (ok === false) {
-          // The rest is saved; the status stays in the draft, for Try again (which still names the lines to tap).
-          if (result.timing) retapOwed.current = result.timing.retap;
-          setLoaded(saved);
-          // Everything else as saved: a bandmate's change that came in with it is not mine to undo. What I typed meanwhile stays.
-          setDraft((d) => {
-            const now = draftOf(saved);
-            const typed = Object.fromEntries(DRAFT_FIELDS.filter((k) => d[k] !== draft[k]).map((k) => [k, d[k]]));
-            return { ...now, ...typed, status: d.status };
-          });
-          onSaved(saved);
-          throw new NotSavedError(t('Not saved. Nothing is lost.'));
-        }
-        if (ok === 'queued' || ok === 'timedOut') waits = ok;
-        saved = { ...saved, status: draft.status };
-      }
-      return { saved, chordsOnly, waits, retap: result.timing?.retap ?? retapOwed.current };
-    },
-    {
-      fallback: t('Not saved. Nothing is lost.'),
-      saved: false,
-      onSaved: (r) => {
-        if (!r) return;
-        clearKept();
-        setLoaded(r.saved);
-        setDraft(draftOf(r.saved));
-        onSaved(r.saved);
-        retapOwed.current = undefined;
-        if (r.waits) showAppToast(keptOnPhoneText(t, r.waits === 'timedOut'), 'info');
-        else showAppToast(r.chordsOnly && !retapLineNumbers(r.saved.lyrics, r.retap).length ? t('Chords saved') : r.retap ? timingSavedText(r.saved.lyrics, r.retap) : t('Saved'), 'success');
-        onDone();
-      },
-    },
-  );
-
-  // The error stays until the user tries again or changes something.
-  const errorDraft = React.useRef<SongDraft | null>(null);
-  React.useEffect(() => {
-    errorDraft.current = persist.state.status === 'error' ? (errorDraft.current ?? draft) : null;
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- when the state changes
-  }, [persist.state.status]);
-  React.useEffect(() => {
-    if (persist.state.status === 'error' && errorDraft.current && errorDraft.current !== draft) persist.reset();
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- on a change of the draft
-  }, [draft]);
-
-  const discard = () => {
-    clearKept();
-    // Work brought back may sit on the song as it was then: what is thrown away leaves the song as it is now.
-    const from = keptBack ? asEdited(song) : loaded;
-    setLoaded(from);
-    setDraft(draftOf(from));
-    setMoved(0);
-    setKeptBack(null);
-    setBeforeImport(null);
-  };
-  const guard = useLeaveGuard({
-    dirty,
-    busy: persist.saving,
-    // A bandmate's save to choose about is not "saved": the question waits under the choice.
-    onSave: async () => (await persist.run()) && !conflictRef.current,
-    saveError: persist.error,
-    onDiscard: () => discard(),
-  });
   const back = () => guard.leave(onDone);
   useSystemBack(true, () => {
     if (placer.picking) {
@@ -437,129 +203,8 @@ export const SongEditor: React.FC<SongEditorProps> = ({ song, pane, step, stepRe
     return true;
   });
 
-  // ── A bandmate saved meanwhile: mine or theirs, field by field ──
-  const by = conflict?.by ? names.get(conflict.by) ?? null : null;
-  const onlyNotes = !!conflict && conflict.conflicts.every((c) => c.field === 'bandNotes');
-  const resolve = (how: 'mine' | 'theirs' | 'both') => {
-    if (!conflict) return;
-    const theirsSong = asEdited(conflict.theirs);
-    const theirs = draftOf(theirsSong);
-    const next = { ...conflict.draft } as SongDraft;
-    for (const c of conflict.conflicts) {
-      const k = c.field;
-      if (how === 'theirs') (next as unknown as Record<string, unknown>)[k] = theirs[k];
-      else if (how === 'both' && k === 'bandNotes') next.bandNotes = keepBothNotes(conflict.draft.bandNotes, theirs.bandNotes);
-    }
-    // The new base is theirs: the save goes over what they saved, with what I chose
-    // (run once the new base is on screen, so the save reads it).
-    setLoaded(theirsSong);
-    setDraft(next);
-    setConflict(null);
-    setSaveAgain((n) => n + 1);
-  };
-  React.useEffect(() => {
-    if (saveAgain) void persist.run();
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per choice
-  }, [saveAgain]);
-  const shown = (k: DraftField, v: unknown): string => {
-    if (k === 'audio' || k === 'score') {
-      const s = v as FileSlot;
-      return s.file?.name ?? (s.link.trim() || (s.ref ? fileNameOf(s.ref) : '')) ?? '';
-    }
-    if (k === 'chart') {
-      const c = v as SongChart | null;
-      return c ? [t('Chord chart'), chartSummary(c), t('{n} sections', { n: c.sections.length })].filter(Boolean).join(' · ') : t('None');
-    }
-    if (k === 'status') return v === 'ready' ? t('Ready') : v === 'learning' ? t('Learning') : t('Suggested');
-    if (k === 'genres') return (v as string[]).join(', ');
-    if (k === 'backingTrack') return v ? t('Yes') : t('No');
-    if (k === 'lineTimes') return v ? t('Times from a .lrc file') : t('Lines timed in the app');
-    return String(v ?? '');
-  };
-
-  // ── Files ──
-  const fileInput = React.useRef<HTMLInputElement>(null);
-  const pickFor = React.useRef<'audio' | 'score'>('audio');
-  const pick = (which: 'audio' | 'score') => {
-    pickFor.current = which;
-    fileInput.current?.click();
-  };
-  const handleFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const f = e.target.files?.[0];
-    e.target.value = '';
-    if (!f) return;
-    const p = await prepareSongFile(f);
-    if (p.error !== null) {
-      setFileError(p.error);
-      return;
-    }
-    setFileError(null);
-    // The file goes where it belongs, whichever slot was tapped.
-    const kind = classifySongFile(p.file) ?? (pickFor.current === 'audio' ? 'audio' : 'chart');
-    if (kind === 'audio') setDraft((d) => ({ ...d, audio: { ...d.audio, file: p.file } }));
-    else setDraft((d) => ({ ...d, score: { ...d.score, file: p.file } }));
-  };
-
-  // ── Chords: transpose for the band ──
-  const transpose = (by: number) => {
-    setDraft((d) => {
-      const flats = prefersFlats(d.key || keyLabel(d.chart?.key), by);
-      return {
-        ...d,
-        key: parseKey(d.key) ? transposeKey(d.key, by) : d.key,
-        chart: d.chart ? transposeChart(d.chart, by) : d.chart,
-        lyrics: d.lyrics ? transposeLyrics(d.lyrics, by, flats) : d.lyrics,
-      };
-    });
-    setMoved((n) => foldSemitones(n + by));
-  };
-  const canTranspose = !!parseKey(draft.key) || !!draft.chart || /\[[A-G][^\]\s]{0,15}\]/.test(draft.lyrics);
-
-  const handleImport = (imp: ImportedSong) => {
-    const d = draft;
-    const to: Partial<SongDraft> = {
-      // What the song has stays; what it lacks is filled.
-      ...(!d.title.trim() && imp.title ? { title: imp.title } : {}),
-      ...(!d.artist.trim() && imp.artist ? { artist: imp.artist } : {}),
-      ...(!d.bpm.trim() && imp.bpm ? { bpm: cleanBpm(String(Math.round(imp.bpm))) } : {}),
-      ...(!d.key.trim() && (imp.key || imp.chart?.key) ? { key: (imp.key ?? keyLabel(imp.chart?.key) ?? '').slice(0, 8) } : {}),
-      ...(imp.chart ? { chart: imp.chart } : {}),
-      ...(imp.lyrics ? { lyrics: imp.lyrics } : {}),
-      // Other words without times: a file's times read before are not theirs.
-      ...(imp.times || imp.lyrics ? { lineTimes: imp.times ?? null } : {}),
-    };
-    const from = Object.fromEntries((Object.keys(to) as DraftField[]).map((k) => [k, d[k]])) as Partial<SongDraft>;
-    setBeforeImport(imp.lyrics || imp.times ? { from, to, lyrics: imp.lyrics ?? d.lyrics, ...(imp.times ? { times: imp.lyrics ? 'too' : 'only' } : {}) } : null);
-    setDraft((now) => ({ ...now, ...to }));
-  };
-  /** Back to before the import: what was typed since then in another field stays. */
-  const undoOf = (d: SongDraft, { from, to }: { from: Partial<SongDraft>; to: Partial<SongDraft> }): SongDraft => ({
-    ...d,
-    ...Object.fromEntries(Object.entries(from).filter(([k]) => JSON.stringify(d[k as DraftField]) === JSON.stringify(to[k as DraftField]))),
-  });
-  const undoImport =
-    beforeImport && draft.lyrics === beforeImport.lyrics ? (
-      <LyricsUndo
-        times={beforeImport.times}
-        onUndo={() => {
-          setDraft((d) => undoOf(d, beforeImport));
-          setBeforeImport(null);
-        }}
-      />
-    ) : null;
-  const timesFor: TimesFor = {
-    bpm: draft.bpm,
-    lyrics: draft.lyrics,
-    // The recording's length: none known while another file is picked.
-    durationSeconds: slotValue(draft.audio) && !draft.audio.file ? draft.durationSeconds : null,
-    recording: draft.audio.file ?? slotValue(draft.audio),
-    // Against the words as stored too: the old format counts its lines otherwise.
-    timed: !!draft.lineTimes || !!validLineTiming(loaded.line_timing, loaded.lyrics) || !!validLineTiming(song.line_timing, song.lyrics),
-    cut: !!trackArrangementFor((loaded as { track_arrangement?: unknown }).track_arrangement, loaded.audio_url),
-  };
+  const undoImport = importUndo && <LyricsUndo times={importUndo.times} onUndo={importUndo.undo} />;
   const lyricsTools = <LyricsTools title={draft.title} artist={draft.artist} hasLyrics={!!draft.lyrics.trim()} onImport={handleImport} timesFor={timesFor} />;
-  const handleChart = (c: SongChart | null) =>
-    setDraft((d) => ({ ...d, chart: c, key: c?.key && !d.key.trim() ? keyLabel(c.key) || '' : d.key }));
 
   // ── Pieces ──
   const lyricsField = useVoiceSafeText(draft.lyrics, (v) => {
@@ -712,7 +357,7 @@ export const SongEditor: React.FC<SongEditorProps> = ({ song, pane, step, stepRe
       </fieldset>
       <fieldset className="flex flex-col gap-2">
         <legend className="bw-label-sm text-muted-foreground mb-2">{t('Genre')}</legend>
-        {genresFailed && <ActionError message={t('Couldn’t load the band’s genres.')} onRetry={() => setGenresTry((n) => n + 1)} className="mb-2" />}
+        {genresFailed && <ActionError message={t('Couldn’t load the band’s genres.')} onRetry={retryGenres} className="mb-2" />}
         <div className="flex flex-wrap items-center gap-2">
           {genresOf([{ genre: [...bandGenres, ...draft.genres].join(',') }]).map((g) => (
             <Selector key={g} size="md" selected={draft.genres.some((x) => x.toLowerCase() === g.toLowerCase())} onClick={() => toggleGenre(g)}>
@@ -1004,7 +649,7 @@ export const SongEditor: React.FC<SongEditorProps> = ({ song, pane, step, stepRe
           {mode === 'easy' ? easy : tab === 'words' ? words : tab === 'chords' ? chords : tab === 'structure' ? structure : tab === 'voices' ? voices : timing}
         </fieldset>
         {fileError && <p role="alert" className="bw-body-sm text-destructive mt-3">{fileError}</p>}
-        <input ref={fileInput} type="file" accept={songFileAccept()} onChange={(e) => void handleFile(e)} className="hidden" aria-hidden tabIndex={-1} data-files-input />
+        {edit.fileInputEl}
       </div>
 
       {/* One Save, always here (also while a word is picked: case 37); its error right above it (case 42). */}
@@ -1022,60 +667,9 @@ export const SongEditor: React.FC<SongEditorProps> = ({ song, pane, step, stepRe
       </div>
       {placer.ghost}
       {guard.sheet}
-
-      <BwSheet
-        open={!!conflict}
-        onClose={() => setConflict(null)}
-        title={by ? (onlyNotes ? t('{name} changed these notes', { name: by }) : t('{name} changed this song', { name: by })) : onlyNotes ? t('Someone changed these notes') : t('Someone changed this song')}
-        zIndex={175}
-      >
-        {conflict && (
-          <div className="flex flex-col gap-4">
-            <p className="bw-body-md">{t('They saved while you were editing. Nothing is lost: choose what to keep.')}</p>
-            {conflict.conflicts.map((c) => (
-              <div key={c.field} className="flex flex-col gap-2">
-                <span className="bw-label-sm opacity-70">{labelOf(c.field, t)}</span>
-                <div className="grid grid-cols-2 gap-2">
-                  <div className="rounded-[16px] bg-white/10 px-3 py-2 flex flex-col gap-1 min-w-0">
-                    <span className="bw-label-xs opacity-70">{t('Yours')}</span>
-                    <span className="bw-body-md whitespace-pre-wrap [overflow-wrap:anywhere] line-clamp-6">{shown(c.field, c.mine)}</span>
-                  </div>
-                  <div className="rounded-[16px] bg-white/10 px-3 py-2 flex flex-col gap-1 min-w-0">
-                    <span className="bw-label-xs opacity-70">{by ? t('{name}’s', { name: by }) : t('Theirs')}</span>
-                    <span className="bw-body-md whitespace-pre-wrap [overflow-wrap:anywhere] line-clamp-6">{shown(c.field, c.theirs)}</span>
-                  </div>
-                </div>
-              </div>
-            ))}
-            {/* Mine and theirs side by side where there is room: all three fit the Duo's lower half. */}
-            <div className="@container"><div className="grid grid-cols-1 @min-[460px]:grid-cols-2 gap-2">
-              {conflict.conflicts.some((c) => c.field === 'bandNotes') && (
-                <PillButton className="col-span-full" onClick={() => resolve('both')}>
-                  {t('Keep both')}
-                </PillButton>
-              )}
-              <PillButton
-                {...(conflict.conflicts.some((c) => c.field === 'bandNotes') ? { variant: 'outline' as const, className: 'border-current text-current' } : {})}
-                onClick={() => resolve('mine')}
-              >
-                {t('Use mine', { context: 'version' })}
-              </PillButton>
-              {/* A long name is cut with …, never past the button. */}
-              <PillButton variant="outline" className="border-current text-current min-w-0 [&>span]:min-w-0" onClick={() => resolve('theirs')}>
-                <span className="truncate leading-normal">{by ? t('Use {name}’s', { name: by }) : t('Use theirs')}</span>
-              </PillButton>
-            </div></div>
-          </div>
-        )}
-      </BwSheet>
+      {edit.conflictSheet}
     </div>
   );
-};
-
-/** A stored file's name: its last path part, without the upload's id. */
-export const fileNameOf = (ref: string): string => {
-  const last = safeDecode(ref.split('?')[0].split('/').pop() || '');
-  return last.replace(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}-/i, '') || last;
 };
 
 /** Transpose for the band: the key, the chord chart and the lyrics' chords move together. */
@@ -1102,7 +696,7 @@ const TransposeForBand: React.FC<{ moved: number; onMove: (by: number) => void }
 };
 
 /** A recording or a score: an uploaded file, a link, or empty; tappable to add or replace. */
-const FileOrLinkSlot: React.FC<{
+export const FileOrLinkSlot: React.FC<{
   label: string;
   hint: string;
   icon: React.ReactNode;

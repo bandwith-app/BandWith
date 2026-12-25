@@ -85,6 +85,12 @@ const kinds = [
   { kind: 'rehearsal', field: 'e.g. New setlist run-through', create: /^create rehearsal$/i, question: 'Save this rehearsal as a draft?' },
 ] as const;
 
+/** The gig's Client is a row that opens on a tap; the rehearsal's field is there at once. */
+async function typeIn(k: (typeof kinds)[number], value: string) {
+  if (k.kind === 'gig') fireEvent.click(await screen.findByRole('button', { name: /^Client/ }));
+  fireEvent.change((await screen.findAllByPlaceholderText(k.field))[0], { target: { value } });
+}
+
 /** The app closes the wizard in the middle of the save, and it fades out. */
 async function saving(k: (typeof kinds)[number]) {
   let answer: (ok: boolean) => void = () => {};
@@ -103,7 +109,7 @@ async function saving(k: (typeof kinds)[number]) {
     </AnimatePresence>
   );
   const { rerender } = render(ui(true));
-  fireEvent.change((await screen.findAllByPlaceholderText(k.field))[0], { target: { value: 'Horn section run' } });
+  await typeIn(k, 'Horn section run');
   for (let i = 0; i < 6 && !screen.queryByRole('button', { name: k.create }); i++) {
     fireEvent.click(screen.getAllByRole('button', { name: /^(continue|next)$/i })[0]);
     await act(async () => {});
@@ -173,8 +179,8 @@ describe('a move made while a residency is being created', () => {
       );
     };
     render(<Page />);
-    fireEvent.change((await screen.findAllByPlaceholderText(kinds[0].field))[0], { target: { value: 'Dana' } });
-    fireEvent.click(screen.getAllByRole('radio', { name: 'Residency' })[0]);
+    await typeIn(kinds[0], 'Dana');
+    fireEvent.click(screen.getByRole('button', { name: /^Repeats every week/ }));
     fireEvent.click(await screen.findByRole('button', { name: 'Create 4 nights' }));
     await waitFor(() => expect(residency.create).toHaveBeenCalledTimes(1));
     return (v: unknown) => act(async () => answer(v));

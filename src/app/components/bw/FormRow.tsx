@@ -1,0 +1,40 @@
+import React from 'react';
+import { cn } from '@/app/components/ui/utils';
+import { ROW_TITLE } from '@/app/components/home/HomeLabel';
+
+/**
+ * 2.0: one line of a form, written like the pages it makes: what it is, small,
+ * and its value, big. Rows stand in one card (FormCard), so a whole gig or quote
+ * reads at a glance while it is being typed.
+ */
+export const FormCard: React.FC<{ children: React.ReactNode; testId?: string; className?: string }> = ({ children, testId, className }) => (
+  <div data-testid={testId} className={cn('rounded-[24px] bg-card text-card-foreground flex flex-col divide-y divide-border min-w-0', className)}>
+    {children}
+  </div>
+);
+
+export const FormRow: React.FC<{ label: string; htmlFor?: string; side?: React.ReactNode; children: React.ReactNode; className?: string; testId?: string }> = ({ label, htmlFor, side, children, className, testId }) => (
+  <div data-testid={testId} className={cn('px-4 pt-3 pb-2 flex flex-col min-w-0', className)}>
+    <div className="flex items-center justify-between gap-2 min-w-0">
+      {htmlFor ? (
+        <label htmlFor={htmlFor} className="bw-label-sm text-muted-foreground">{label}</label>
+      ) : (
+        <span className="bw-label-sm text-muted-foreground">{label}</span>
+      )}
+      {side}
+    </div>
+    {children}
+  </div>
+);
+
+/** A field standing in a FormRow: no box of its own, the value in the row's big type. */
+export const ROW_FIELD = cn(
+  ROW_TITLE,
+  'h-11 min-h-11 w-full min-w-0 px-0 pb-0 gap-2 rounded-[12px] bg-transparent border-0 text-left text-foreground placeholder:text-muted-foreground hover:border-0 focus:border-0 focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground',
+);
+
+/** One line typed in a row. */
+export const RowInput = React.forwardRef<HTMLInputElement, React.InputHTMLAttributes<HTMLInputElement>>(({ className, ...props }, ref) => (
+  <input ref={ref} type="text" autoComplete="off" {...props} className={cn(ROW_FIELD, className)} />
+));
+RowInput.displayName = 'RowInput';

@@ -1,4 +1,5 @@
 import { test, expect, type App } from '../fixtures';
+import { quoteMore, quotePage } from '../support/flows';
 
 /**
  * Dec 20 feedback, quotes (block 7 b2 forms):
@@ -23,20 +24,19 @@ async function notifyQuote(app: App, quoteId: string) {
 
 test('158: Mark as sent says so, keeps the quote open, and Undo takes it back', async ({ app }) => {
   await notifyQuote(app, BIRTHDAY);
-  const mark = app.button('Mark as sent').first();
-  await expect(mark).toBeVisible();
+  await expect(quotePage(app)).toBeVisible();
   await app.settle();
-  await mark.click();
+  await quoteMore(app, 'Mark as sent');
 
   const sent = toast(app, 'Marked as sent');
   await expect(sent).toBeVisible();
-  await expect(app.button('Edit quote').first()).toBeVisible();
+  await expect(quotePage(app)).toBeVisible();
   await expect.poll(async () => (await quoteRow(app, BIRTHDAY))?.status).toBe('sent');
   await app.check('158-marked-as-sent');
 
   await sent.getByRole('button', { name: app.t('Undo'), exact: true }).click();
   await expect.poll(async () => (await quoteRow(app, BIRTHDAY))?.status).toBe('draft');
-  await expect(app.button('Mark as sent').first()).toBeVisible();
+  await expect(app.page.getByTestId('quote-state').filter({ visible: true }).first()).toHaveText(app.t('Not sent yet'));
 });
 
 test('159: a notification about a deleted quote says so', async ({ app }) => {

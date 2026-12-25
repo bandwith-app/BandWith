@@ -76,7 +76,7 @@ export const StatementGigList: React.FC<{
                 {status === 'paid' && r.closedByAdmin && <span className="bw-body-sm text-muted-foreground break-words">{t('Closed by an admin, not confirmed')}</span>}
                 {canFlag && flaggedAt && (
                   <span className="bw-body-sm text-warning break-words" data-testid="payout-flagged">
-                    {t('You told the admins it hasn’t arrived · {date}', { date: words.day(flaggedAt.slice(0, 10)) })}
+                    {status === 'sent' ? t('You told the admins it hasn’t arrived · {date}', { date: words.day(flaggedAt.slice(0, 10)) }) : t('You reminded the admins · {date}', { date: words.day(flaggedAt.slice(0, 10)) })}
                   </span>
                 )}
               </span>
@@ -106,10 +106,11 @@ export const StatementGigList: React.FC<{
                     type="button"
                     onClick={() => onFlag!(r.eventId)}
                     disabled={!!flagging}
-                    aria-label={t('I haven’t received this: {title}', { title: r.title })}
+                    // Nobody said an owed fee was sent: a reminder, not "I haven't received this".
+                    aria-label={status === 'sent' ? t('I haven’t received this: {title}', { title: r.title }) : t('Remind the admins: {title}', { title: r.title })}
                     className="min-h-11 px-1 bw-label-sm underline underline-offset-4 cursor-pointer disabled:opacity-50"
                   >
-                    {flagging === r.eventId ? t('Sending…') : t('I haven’t received this')}
+                    {flagging === r.eventId ? t('Sending…') : status === 'sent' ? t('I haven’t received this') : t('Remind the admins')}
                   </button>
                 )}
               </span>

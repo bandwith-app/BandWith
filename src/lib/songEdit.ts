@@ -85,9 +85,17 @@ export type SongStep =
 
 export interface SongTarget {
   id: string;
+  /** Whose song it is, when it may not be the open band's (one of My songs, another band's). */
+  bandId?: string | null;
   step?: SongStep;
   /** The page itself, for admins too (the mini player's Lyrics). */
   page?: boolean;
+  /** The page, in this setlist (a gig's): its place there, the songs before and after. */
+  setlistId?: string | null;
+  /** What it is called, shown while it is read. */
+  title?: string | null;
+  /** Its Back: to where it was opened from. Without it, the Repertoire's list. */
+  back?: () => void;
 }
 
 /** Asked to open a song when no page of it answered: the Repertoire takes it (takeSongTarget). */
@@ -110,10 +118,11 @@ export function takeSongTarget(): SongTarget | null {
 /**
  * Opens a song's page at a step, from anywhere in the signed-in app: the open
  * page of that song moves to the step; else the Repertoire opens with it.
- * Admins land in the editor, members on the page.
+ * Admins land in the editor, members on the page (`page`: everyone on the page).
  */
 export function openSongAt(target: SongTarget): void {
-  if (openSongSection({ id: target.id, step: target.step })) return;
+  // From somewhere else, in a setlist or with a Back of its own: opened anew, not the page that happens to be there.
+  if (!target.back && !target.setlistId && openSongSection({ id: target.id, step: target.step, ...(target.page ? { page: true } : {}) })) return;
   pendingTarget = target;
   try {
     // An open Repertoire takes it at once; otherwise it opens and takes it on mount.
@@ -125,7 +134,7 @@ export function openSongAt(target: SongTarget): void {
 }
 
 /** Opens a section of the song page if one is open; false when none answered. */
-export function openSongSection(detail: { id: string; section?: string; step?: SongStep | string }): boolean {
+export function openSongSection(detail: { id: string; section?: string; step?: SongStep | string; page?: boolean }): boolean {
   try {
     const e = new CustomEvent(OPEN_SONG_SECTION, { detail, cancelable: true });
     return !window.dispatchEvent(e);

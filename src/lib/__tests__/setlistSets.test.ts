@@ -36,6 +36,12 @@ describe('setsFromSetlistSongs', () => {
     expect(new Set(uids).size).toBe(uids.length);
   });
 
+  it('a song in its own key there comes with it (330)', () => {
+    const [set] = setsFromSetlistSongs([{ ...row('a', 1, 1), key: 'D' }, { ...row('b', 1, 2), key: null }], title);
+    expect(set.songs.map((s) => s.key)).toEqual(['D', undefined]);
+    expect(set.songs[1]).not.toHaveProperty('key');
+  });
+
   it('counts songs across sets', () => {
     expect(setSongCount(setsFromSetlistSongs([row('a', 1, 1), row('b', 2, 1), row('c', 2, 2)], title))).toBe(3);
     expect(setSongCount([])).toBe(0);

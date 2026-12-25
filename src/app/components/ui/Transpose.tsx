@@ -3,6 +3,7 @@ import { Minus, Plus } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
 import { foldSemitones, prefersFlats, semitoneLabel, transposeKey } from '@/lib/transpose';
 import { useT } from '@/lib/i18n';
+import { setShift } from '@/lib/songPage/setKeys';
 
 /**
  * Transposing what a reader shows (lyrics viewer, Stage mode) on this device
@@ -63,6 +64,16 @@ export function useSongTranspose(songId: string | null | undefined): [number, (n
     [songId],
   );
   return [value, set];
+}
+
+/**
+ * The key a setlist's song is read in: the setlist's (330), then mine on top. `semitones` moves what is written
+ * (`TransposeProvider` with `songKey`, its own key); `mine` and `setMine` are this reader's, counted from `key`.
+ */
+export function useKeyInSet(songId: string | null | undefined, key: string | null, ownKey?: string | null) {
+  const [mine, setMine] = useSongTranspose(songId);
+  const songKey = ownKey || key;
+  return { mine, setMine, key, songKey, semitones: foldSemitones(setShift(key, songKey) + mine) };
 }
 
 /** − Key +: the key the reader shows, moved a semitone at a time; tap the key to go back. */

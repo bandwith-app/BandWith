@@ -1,0 +1,67 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import { demoMySongsRpc } from '../demoMySongs';
+
+/* The demo keeps the server's rules (326, 327): what my_songs_proposals.pglite.mjs says there. */
+type Row = Record<string, any>;
+let db: Record<string, Row[]>;
+let n = 0;
+let uid = 'leo';
+const rpc = (fn: string, args: Row): any => {
+  const out = demoMySongsRpc(fn, args, {
+    table: (name) => (db[name] ??= []) as never,
+    persist: () => undefined,
+    uuid: () => `new-${++n}`,
+    uid,
+    isAdmin: (band) => db.band_members.some((m) => m.band_id === band && m.user_id === uid && m.role === 'admin'),
+  })!;
+  return out.error ? { error: out.error.message } : out.data;
+};
+const song = (id: string) => db.songs.find((s) => s.id === id)!;
+const linkOf = (id: string) => (rpc('bw_my_song_links', {}) as Row[]).find((l) => l.source_song_id === id)!;
+
+describe('My songs in the demo', () => {
+  beforeEach(() => {
+    uid = 'leo';
+    db = {
+      bands: [{ id: 'v', name: 'Velvet Static' }, { id: 'mine', name: 'My songs', is_personal: true, personal_owner: 'leo' }],
+      band_members: [{ band_id: 'v', user_id: 'leo', role: 'member' }, { band_id: 'v', user_id: 'priya', role: 'admin' }],
+      profiles: [],
+      songs: [{ id: 'h', band_id: 'v', title: 'Harbor Lights', artist: null, key: 'G', bpm: 88, lyrics: 'One', notes: 'Watch', status: 'ready' }],
+    };
+  });
+
+  it('proposes only what I changed, and accepting one part leaves the rest as it was', () => {
+    rpc('bw_bring_songs', { p_band_id: 'v', p_song_ids: ['h'] });
+    const mine = song(linkOf('h').song_id);
+    Object.assign(mine, { bpm: 92, notes: null });
+    song('h').key = 'A';
+    const sent = rpc('bw_propose_song', { p_song_id: mine.id, p_band_id: 'v' });
+    const g = db.song_suggestions[0];
+    expect(sent.status).toBe('pending');
+    expect(g.proposed).toEqual({ bpm: 92, time_signature: null, notes: null });
+    uid = 'priya';
+    const seen = { title: 'Harbor Lights', artist: null, lyrics: 'One', chord_chart: null, key: 'A', bpm: 88, time_signature: null, duration_seconds: null, notes: 'Watch' };
+    expect(rpc('bw_review_song_version', { p_id: g.id, p_decision: 'accept', p_parts: ['tempo'], p_seen: { ...seen, bpm: 80 } }).conflict).toBe(true);
+    expect(rpc('bw_review_song_version', { p_id: g.id, p_decision: 'accept', p_parts: ['tempo'], p_seen: seen }).status).toBe('accepted_edited');
+    uid = 'leo';
+    // The band's new key is still news, my note still mine.
+    expect(song('h')).toMatchObject({ bpm: 92, key: 'A', notes: 'Watch' });
+    expect(linkOf('h').base).toMatchObject({ bpm: 92, key: 'G', notes: 'Watch' });
+  });
+
+  it('a song the band already has by that name is linked first, not sent', () => {
+    db.songs.push({ id: 'm', band_id: 'mine', title: 'harbor lights ', artist: '', bpm: 100, status: 'ready' });
+    expect(rpc('bw_propose_song', { p_song_id: 'm', p_band_id: 'v' })).toEqual({ status: 'linked' });
+    expect(db.song_suggestions ?? []).toEqual([]);
+    expect(linkOf('h').song_id).toBe('m');
+  });
+
+  it('taking the band’s change needs the song as it was shown', () => {
+    rpc('bw_bring_songs', { p_band_id: 'v', p_song_ids: ['h'] });
+    const id = linkOf('h').song_id;
+    const looked = { ...linkOf('h').song };
+    song('h').key = 'A';
+    expect(rpc('bw_take_band_song', { p_song_id: id, p_band_id: 'v', p_parts: ['key'], p_seen: looked })).toEqual({ status: 'conflict' });
+    expect(rpc('bw_take_band_song', { p_song_id: id, p_band_id: 'v', p_parts: ['key'], p_seen: linkOf('h').song })).toMatchObject({ status: 'taken', song: { key: 'A' } });
+  });
+});

@@ -1,5 +1,5 @@
 import { test, expect, type App } from '../fixtures';
-import { escapeRe, SEED, systemBack } from '../support/flows';
+import { escapeRe, SEED, systemBack, gigTitle } from '../support/flows';
 import { launchedOnCalendar, waitingInvite } from '../support/launchAsk';
 import { tabScreenUp } from '../support/tabs';
 
@@ -88,7 +88,7 @@ for (const w of [
     await menu.getByRole('button', { name: new RegExp(`^${escapeRe(app.t(w.item))}`, 'i') }).first().click();
     await app.settle();
     // The editor is open (the menu has closed): the pop-up still waits, nothing covers the form.
-    const field = app.page
+    const field = w.item === 'New gig' ? gigTitle(app) : app.page
       .getByPlaceholder(app.t(w.field))
       .or(app.page.getByRole('textbox', { name: app.t(w.field), exact: true }))
       .filter({ visible: true })

@@ -6,9 +6,10 @@ import { render, cleanup, screen, fireEvent, waitFor, act } from '@testing-libra
 // "No songs in library" and offered "Add first song", next to the error.
 
 const band = vi.hoisted(() => ({ now: { id: 'band-1', name: 'Hudson Line' } }));
-vi.mock('@/lib/BandContext', () => ({
-  useBand: () => ({ selectedBand: band.now, isAdmin: true }),
-}));
+vi.mock('@/lib/BandContext', () => {
+  const useBand = () => ({ selectedBand: band.now, isAdmin: true });
+  return { useBand, useOptionalBand: useBand };
+});
 vi.mock('@/lib/supabase', () => ({ supabase: {}, isDemoMode: false }));
 vi.mock('@/lib/AuthContext', () => ({ useAuth: () => ({ user: { id: 'me' } }) }));
 vi.mock('@/lib/haptics', () => ({
