@@ -26,6 +26,9 @@ SELECT 'deleting an account takes it (328)',
        (SELECT count(*) = 2 FROM pg_proc WHERE pronamespace = 'public'::regnamespace AND prosrc LIKE '%personal_owner = p_uid%'
            AND proname IN ('bw_account_deletion_begin', 'bw_prepare_account_deletion')), NULL
 UNION ALL
+SELECT 'no plan is offered for one',
+       (SELECT count(*) = 1 FROM pg_proc WHERE pronamespace = 'public'::regnamespace AND proname = 'bw_checkout_offer' AND prosrc LIKE '%is_user_band_admin(v_uid, p_band_id)%'), NULL
+UNION ALL
 SELECT 'nobody is a member of one',
        NOT EXISTS (SELECT 1 FROM public.bands b JOIN public.band_members m ON m.band_id = b.id WHERE b.personal_owner IS NOT NULL), NULL
 UNION ALL

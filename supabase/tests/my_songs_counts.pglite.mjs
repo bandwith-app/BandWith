@@ -10,8 +10,8 @@
 //      somebody else gets what they get for a band that doesn't exist;
 //   4. every function that reads bands has run above, or is in WHY with the reason a personal
 //      place can't reach it. A NEW function that reads bands FAILs here until it is answered.
-// Failing first: without the guard and the three WHEN (the DROPs at the end of the usage line's
-// BW_WITHOUT=guard) the sweeps write plans for the places: FAILs expected.
+// Failing first: BW_WITHOUT=guard takes away the guard and the early months' WHEN: the places then
+// get plans of their own.
 //
 //   cd <dir with @electric-sql/pglite@0.5.15> && node my_songs_counts.pglite.mjs <repo>
 //   BW_WITHOUT=guard node my_songs_counts.pglite.mjs <repo>   # FAILs expected
@@ -34,26 +34,28 @@ const place = (i) => id(70 + i);
 const base = await fullSchema({ PGlite, pgcrypto, uuid_ossp }, REPO);
 if (process.env.BW_WITHOUT === 'guard') {
   await base.exec(`DO $$ DECLARE t regclass; BEGIN FOR t IN SELECT tgrelid::regclass FROM pg_trigger WHERE tgname = 'aa_bw_personal_band' LOOP EXECUTE format('DROP TRIGGER aa_bw_personal_band ON %s', t); END LOOP; END $$;
-    DROP TRIGGER on_band_created ON bands; CREATE TRIGGER on_band_created AFTER INSERT ON bands FOR EACH ROW EXECUTE FUNCTION handle_new_band();
     DROP TRIGGER bw_early_months_new_band ON bands; CREATE TRIGGER bw_early_months_new_band AFTER INSERT ON bands FOR EACH ROW EXECUTE FUNCTION bw_trg_early_months_new_band();`);
 }
 await base.exec(`
   UPDATE platform_switches SET enabled = true;
   INSERT INTO plan_settings (key, value) VALUES ('founding_rules', '{"launch_date": "2027-01-01", "window_months": 3, "free_months": "all", "exclude_band_ids": [], "partner_band_ids": []}')
     ON CONFLICT (key) DO UPDATE SET value = excluded.value;
-  INSERT INTO auth.users (id, email, created_at) VALUES ${PEOPLE.map((u, i) => `('${u}', 'p${i}@example.com', now() - interval '60 days')`).join(', ')};
+  INSERT INTO plan_settings (key, value) VALUES ('bandleader_band_cap', '5') ON CONFLICT (key) DO NOTHING;
+  INSERT INTO auth.users (id, email, created_at, email_confirmed_at) VALUES ${PEOPLE.map((u, i) => `('${u}', 'p${i}@test.bandwith.fun', now() - interval '60 days', now())`).join(', ')};
   INSERT INTO profiles (id, full_name, email, preferred_language, timezone) VALUES ${PEOPLE.map((u, i) => `('${u}', '${['Ada', 'Leo', 'Marta', 'Otto', 'Nia'][i]}', 'p${i}@example.com', 'en', 'America/New_York')`).join(', ')}
     ON CONFLICT (id) DO UPDATE SET full_name = excluded.full_name, preferred_language = 'en', timezone = excluded.timezone;
   INSERT INTO bands (id, name, created_by, created_at) VALUES ('${VELVET}', 'Velvet Static', '${ADA}', now() - interval '50 days'), ('${OWLS}', 'Night Owls', '${LEO}', now() - interval '40 days'), ('${QUIET}', 'Quiet Street', '${OTTO}', now() - interval '30 days');
   DELETE FROM band_plans;
-  INSERT INTO band_members (band_id, user_id, role, joined_at) VALUES ('${VELVET}', '${LEO}', 'admin', now() - interval '30 days'), ('${VELVET}', '${MARTA}', 'member', now() - interval '30 days'), ('${OWLS}', '${MARTA}', 'member', now() - interval '20 days');
+  INSERT INTO vault.secrets (name, secret) VALUES ('bw_project_url', 'https://example.test'), ('bw_email_dispatch_secret', 'x'), ('bw_push_dispatch_secret', 'y') ON CONFLICT (name) DO NOTHING;
+  INSERT INTO band_members (band_id, user_id, role, joined_at) VALUES ('${VELVET}', '${LEO}', 'admin', now() - interval '30 days'), ('${VELVET}', '${MARTA}', 'member', now() - interval '30 days'), ('${OWLS}', '${MARTA}', 'member', now() - interval '20 days'), ('${OWLS}', '${ADA}', 'admin', now() - interval '20 days');
+  UPDATE band_members SET joined_at = now() - interval '30 days' WHERE joined_at > now() - interval '1 day';
+  INSERT INTO billing_accounts (id, payer_user_id, plan, status, provider, current_period_end) VALUES ('${id(61)}', '${ADA}', 'bandleader', 'active', 'paddle', now() + interval '20 days');
   INSERT INTO band_plans (band_id, plan, source, status, trial_ends_at) VALUES ('${OWLS}', 'pro', 'trial', 'trialing', now() + interval '2 days');
   INSERT INTO events (id, band_id, title, status, event_type, created_by, event_date, start_time) VALUES ('${id(31)}', '${VELVET}', 'Rooftop gig', 'confirmed', 'gig', '${ADA}', current_date + 1, '20:00'), ('${id(32)}', '${OWLS}', 'Rehearsal', 'confirmed', 'rehearsal', '${LEO}', current_date + 3, '19:00');
   INSERT INTO event_members (event_id, user_id, status) VALUES ('${id(31)}', '${LEO}', 'confirmed'), ('${id(31)}', '${MARTA}', 'pending');
   INSERT INTO songs (id, band_id, title, status) VALUES ('${id(41)}', '${VELVET}', 'Harbor Lights', 'ready');
   INSERT INTO chats (id, type, name, band_id, created_by) VALUES ('${id(51)}', 'band', 'Velvet Static', '${VELVET}', '${ADA}');
   INSERT INTO messages (chat_id, sender_id, content) VALUES ('${id(51)}', '${ADA}', 'Load-in at 6');
-  INSERT INTO tasks (title, band_id, created_by) VALUES ('Strings', '${VELVET}', '${ADA}');
 `);
 const withPlaces = await base.clone();
 for (const [i, u] of PEOPLE.entries()) {
@@ -69,8 +71,9 @@ const worlds = [base, withPlaces];
 // Ids made on the way, times and tokens differ between two runs: blanked. The world's own ids stay.
 const MINE = new Set([...PEOPLE.map((_, i) => place(i)), ...PEOPLE.map((_, i) => id(80 + i)), ...PEOPLE.map((_, i) => id(90 + i))]);
 const plain = (x) => JSON.stringify(x, (_, v) => (typeof v === 'bigint' ? Number(v) : v))
-  ?.replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/g, (m) => (m.startsWith('00000000-') ? m : '<id>'))
-  .replace(/\d{4}-\d\d-\d\d[T ]\d\d:\d\d:\d\d[\d.]*(Z|[+-]\d\d(:?\d\d)?)?/g, '<time>').replace(/[0-9a-f]{32,}/g, '<token>').replace(/\b\d{10,}(\.\d+)?\b/g, '<n>');
+  ?.replace(/"id":\d+/g, '"id":"<n>"') // a serial: a clone's skips ahead
+  .replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/g, (m) => (m.startsWith('00000000-') ? m : '<id>'))
+  .replace(/\d{4}-\d\d-\d\d[T ]\d\d:\d\d:\d\d[\d.]*(Z|[+-]\d\d(:?\d\d)?)?/g, '<time>').replace(/[0-9a-f]{32,}/g, '<token>').replace(/(^|[^-\d])\d{10,}(\.\d+)?\b/g, '$1<n>');
 const tableNames = (await base.query(`SELECT c.oid::regclass::text AS t FROM pg_class c WHERE c.relkind = 'r' AND c.relnamespace IN ('public'::regnamespace, 'net'::regnamespace) ORDER BY 1`)).rows.map((r) => r.t);
 const SONG_TABLES = new Set((await base.query(`SELECT unnest(bw_personal_band_tables() || ARRAY['setlist_songs', 'song_score_players']) AS t`)).rows.map((r) => r.t));
 /** Every row of every table, but the places' own songs and setlists. */
@@ -105,7 +108,7 @@ const ran = new Set();
 
 // ── 1. The scheduled jobs, one after the other ──────────────────────────────
 const jobs = (await base.query(`SELECT jobname, command FROM cron.job ORDER BY jobname`)).rows;
-const GRANTS = [['the early months (313)', 'SELECT public.bw_early_months_grant()'], ['the founding offer', 'SELECT public.bw_founding_grant()'], ['Bandleader for each payer', `SELECT public.bw_bandleader_sync_all()`]];
+const GRANTS = [['the early months (313)', 'SELECT public.bw_early_months_grant()'], ['the founding offer', 'SELECT public.bw_founding_grant()'], ['Bandleader for each payer', 'SELECT public.bw_bandleader_sync_all()'], ['and for one', `SELECT public.bw_bandleader_sync('${id(61)}')`]];
 for (const [name, sql] of [...jobs.map((j) => [j.jobname, j.command]), ...GRANTS]) {
   for (const m of sql.matchAll(/(bw_\w+)\s*\(/g)) ran.add(m[1]);
   const said = [];
@@ -113,7 +116,10 @@ for (const [name, sql] of [...jobs.map((j) => [j.jobname, j.command]), ...GRANTS
   const d = differ(await rowsOf(base), await rowsOf(withPlaces));
   ok(said[0] === said[1] && !d.length, `${name}: the same (${d.join(', ') || String(said[0]).slice(0, 90)})`);
 }
-ok((await base.query(`SELECT 1 FROM band_plans WHERE grant_reason = 'early_account'`)).rows.length > 0 , 'the early months did grant the real bands');
+const count = async (sql) => (await base.query(sql)).rows.length;
+ok((await count(`SELECT 1 FROM bw_email_log WHERE kind LIKE 'band_nudge:%'`)) > 0, 'the quiet-band email did go out for a real band');
+ok((await count(`SELECT 1 FROM band_plans WHERE grant_reason = 'early_account'`)) > 0, 'the early months did reach the real bands');
+ok((await count(`SELECT 1 FROM band_plans WHERE billing_account_id = '${id(61)}'`)) > 0, 'Bandleader did cover the payer\'s bands');
 
 // ── 2. Everything that can be called with nothing, a person or a band ───────
 const fns = (await base.query(`
@@ -122,14 +128,14 @@ const fns = (await base.query(`
          has_function_privilege('authenticated', p.oid, 'EXECUTE') AS app
     FROM pg_proc p WHERE p.pronamespace = 'public'::regnamespace AND p.prokind = 'f' ORDER BY 1`)).rows;
 const USER = /^(p_|check_)?(uid|user|user_id|other|payer|payer_user_id)$/;
-const BAND = /^(p_|check_)?(band|band_id)$/;
+const BAND = /^(p_|check_)?(band|band_id|band_ids)$/;
 /** The call with these values, or null when it needs something else (a song, a token, a text). */
 const sqlFor = (f, { user, band }) => {
   const args = [];
   for (let i = 0; i < f.need; i++) {
-    const v = f.types[i] === 'uuid' && USER.test(f.names[i]) ? user : f.types[i] === 'uuid' && BAND.test(f.names[i]) ? band : null;
-    if (!v) return null;
-    args.push(`'${v}'::uuid`);
+    const v = USER.test(f.names[i]) ? user : BAND.test(f.names[i]) ? band : null;
+    if (!v || !/^uuid(\[\])?$/.test(f.types[i])) return null;
+    args.push(f.types[i] === 'uuid' ? `'${v}'::uuid` : `'{${v}}'::uuid[]`);
   }
   return `SELECT ${f.set ? '*' : 'x'} FROM public.${f.n}(${args.join(', ')}) x`;
 };
@@ -151,10 +157,10 @@ for (const f of callable) {
     }
   }
 }
-// The three that answer with the ids of the person's places too: that is what they are for.
-const ANSWERS_WITH_IT = /^(bw_my_band_ids|bw_my_admin_band_ids):/;
+// Meant to know the place: my bands for the rules, and what goes with my account (328).
+const ANSWERS_WITH_IT = /^(bw_my_band_ids|bw_my_admin_band_ids|bw_account_deletion_begin):/;
 ok(!bad.filter((x) => !ANSWERS_WITH_IT.test(x)).length, `${callable.length} functions, ${calls} calls: the same answers${bad.filter((x) => !ANSWERS_WITH_IT.test(x)).map((x) => `\n       ${x}`).join('')}`);
-ok(bad.some((x) => ANSWERS_WITH_IT.test(x)), 'and the two lists of my bands do know the place');
+ok(new Set(bad.map((x) => x.match(ANSWERS_WITH_IT)?.[1]).filter(Boolean)).size === 3, 'the three that must know the place do: my bands, my admin bands, what an account takes with it');
 
 // ── 3. A function that takes a band, given the place ────────────────────────
 {
@@ -174,13 +180,41 @@ ok(bad.some((x) => ANSWERS_WITH_IT.test(x)), 'and the two lists of my bands do k
       if (mine.replaceAll(place(1), '#') !== none.replaceAll(NOBAND, '#')) told.push(`${f.n}: ${mine.slice(0, 100)} / ${none.slice(0, 100)}`);
     }
   }
+  for (const plan of ['pro', 'bandleader']) {
+    const r = await call(withPlaces, LEO, `SELECT bw_checkout_offer('${place(1)}', '${plan}') AS r`);
+    ok(/"ok":false,.*"not_admin"/.test(r), `no ${plan} plan is offered for a place (${r})`);
+  }
+  ok(/not_admin/.test(await call(withPlaces, LEO, `SELECT bw_start_trial('${place(1)}')`)), 'nor a trial');
+  ok(!/not_admin/.test(await call(withPlaces, LEO, `SELECT bw_checkout_offer('${VELVET}', 'pro') AS r`)), 'a real band is still offered one');
   ok(!wrote.length, `${takes.length} functions given the place write no row of a band (${wrote.join(', ') || 'none'})`);
   ok(!told.length, `and tell others nothing about it${told.map((x) => `\n       ${x}`).join('')}`);
 }
 
 // ── 4. Every function that reads bands is answered ──────────────────────────
-const NEVER = 'starts from a row a personal place can\'t have (the guard refuses it)';
-const WHY = {};
+const WHY = Object.fromEntries([
+  [[
+    'bw_guard_last_admin', 'bw_stage_manager_left', 'bw_stage_member_left', 'bw_stage_rotate_signer', 'bw_trg_band_admin_deletion_guard', 'bw_trg_band_member_changed', 'bw_trg_band_member_left_spots', 'bw_trg_member_role_notify',
+  ], 'runs when a row of band_members changes, and a place has none'],
+  [[
+    'bw_deputy_calendar_feed', 'bw_deputy_claim', 'bw_deputy_covered_notify', 'bw_deputy_gig_calendar', 'bw_deputy_notify', 'bw_deputy_request_view', 'bw_sub_email_enqueue', 'bw_sub_email_unsent', 'bw_sub_email_withdrawn', 'bw_sub_rehearsal_notify', 'bw_trg_deputy_deleted_free_spots',
+  ], 'starts from a sub or a request to one, which the guard refuses'],
+  [[
+    'bw_member_calendar_event', 'bw_member_calendar_feed', 'bw_public_gig', 'bw_stage_set_signer', 'bw_trg_deputy_gig_changed', 'bw_trg_event_band_currency', 'bw_trg_gig_off_rehearsals', 'bw_trg_quote_link_event_removed',
+  ], 'starts from a gig, which the guard refuses'],
+  [[
+    'bw_decide_join_request', 'bw_preview_invitation', 'bw_request_join_with_invite', 'bw_trg_invite_declined_notify',
+  ], 'starts from an invitation or a request to join, which the guard refuses'],
+  [[
+    'bw_contract_view', 'bw_quote_link_view', 'bw_rider_view', 'bw_trg_transaction_income',
+  ], 'starts from a contract, a quote or a payment, which the guard refuses'],
+  [[
+    'bw_trg_band_file_added',
+  ], 'starts from a band file, which the guard refuses'],
+  [['bw_billing_apply'], 'a payment names its band; none is offered for a place (bw_checkout_offer, checked in part 3), and the guard refuses its billing row'],
+  [['bw_payout_note_amount'], 'writes an amount in the currency of the band it is given: counts nothing'],
+  [['bw_trg_song_file_left'], 'meant for a place too: the file a song no longer uses is queued for cleaning'],
+  [['bw_my_space', 'bw_trg_personal_band'], '325 itself'],
+].flatMap(([names, why]) => names.map((n) => [n, why])));
 const code = (s) => s.replace(/--[^\n]*/g, ' ').replace(/\/\*[\s\S]*?\*\//g, ' ');
 const readers = fns.filter((f) => /\b(from|join|update|into)\s+(only\s+)?(public\.)?bands\b/i.test(code(f.src))).map((f) => f.n);
 const open = readers.filter((n) => !ran.has(n) && !WHY[n]);

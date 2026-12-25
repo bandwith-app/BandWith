@@ -26,6 +26,9 @@
 --   bw_is_band_member, bw_is_band_admin, bw_my_band_ids, bw_my_admin_band_ids: one more way to
 --   answer yes, the rest word for word. Not touched: is_user_band_admin, get_user_band_ids
 --   (they guard the bands row itself).
+-- bw_checkout_offer: one call changed in the body that is live (read, not copied): who asks must be
+--   an admin among the band's members. While My songs is open it is the app's current "band", so a
+--   sheet about plans could ask for it; it answers 'not_admin' and nobody pays for nothing.
 -- Three triggers on bands (first admin, plan limit, early months) are the same functions, made
 -- again with WHEN (personal_owner IS NULL). 323 and 324 redefine none of these; 324 reads the
 -- members, and a personal place has none and can have no chat.
@@ -38,6 +41,7 @@
 --   DO $$ DECLARE t regclass; BEGIN FOR t IN SELECT tgrelid::regclass FROM pg_trigger WHERE tgname = 'aa_bw_personal_band'
 --     LOOP EXECUTE format('DROP TRIGGER aa_bw_personal_band ON %s', t); END LOOP; END $$;
 --   the four functions from their last migrations (118 and 047), the three triggers without WHEN;
+--   bw_checkout_offer from 311;
 --   DROP FUNCTION public.bw_my_space(boolean), public.bw_guard_personal_bands(),
 --     public.bw_trg_personal_band(), public.bw_personal_band_tables();
 --   DROP TRIGGER aa_bw_personal_owner ON public.bands; DROP FUNCTION public.bw_trg_personal_owner();
@@ -107,6 +111,22 @@ AS $function$
     SELECT id FROM bands WHERE personal_owner = auth.uid()
   ) mine;
 $function$;
+
+-- No plan for a personal place: only the admins among a band's members are offered one.
+DO $do$
+DECLARE
+  v_def text := pg_get_functiondef('public.bw_checkout_offer(uuid, text)'::regprocedure);
+  v_old text := 'IF NOT public.bw_is_band_admin(p_band_id, v_uid) THEN';
+  v_new text := 'IF NOT public.is_user_band_admin(v_uid, p_band_id) THEN';
+BEGIN
+  IF strpos(v_def, v_new) = 0 THEN
+    IF strpos(v_def, v_old) = 0 THEN
+      RAISE EXCEPTION '325: bw_checkout_offer doesn''t ask who is an admin where 311 left it';
+    END IF;
+    EXECUTE replace(v_def, v_old, v_new);
+  END IF;
+END
+$do$;
 
 -- ── A new band's triggers: not for a personal place ─────────────────────────
 DROP TRIGGER IF EXISTS on_band_created ON public.bands;
