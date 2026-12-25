@@ -92,7 +92,7 @@ async function expectToastClear(app: App, button: Locator) {
 test.describe('member', () => {
   test.use({ role: 'member' });
 
-  test('77: ACCEPT keeps the gig open, with the answer @smoke', async ({ app }) => {
+  test('77: "I am in" keeps the gig open, with the answer @smoke', async ({ app }) => {
     await app.editDb((db, { me }) => {
       const ev = db.events.find((e) => e.title === SEED.wedding)!;
       for (const m of db.event_members) if (m.event_id === ev.id && m.user_id === me) { m.status = 'pending'; m.responded_at = null; }
@@ -101,10 +101,10 @@ test.describe('member', () => {
     await app.page.reload();
     await app.settle();
     await openEvent(app, SEED.wedding);
-    await app.page.getByRole('button', { name: app.t('ACCEPT'), exact: true }).click();
+    await app.page.getByRole('button', { name: app.t("I'm in"), exact: true }).click();
     await expect(app.page.getByText(app.t("You're in")).first()).toBeVisible();
     await expect(eventDetail(app)).toBeVisible();
-    await expect(eventDetail(app).getByTestId('ed-gig-answered')).toContainText(app.t('Going'));
+    await expect(eventDetail(app).getByTestId('ed-gig-answered')).toContainText(app.t("You're in"));
     await app.page.waitForTimeout(3000);
     await expect(eventDetail(app), 'still open once saved').toBeVisible();
     await shot(app, '77');
@@ -119,12 +119,12 @@ test.describe('member', () => {
     await app.page.reload();
     await app.settle();
     await openEvent(app, SEED.wedding);
-    const accept = app.page.getByRole('button', { name: app.t('ACCEPT'), exact: true });
+    const accept = app.page.getByRole('button', { name: app.t("I'm in"), exact: true });
     await expect(accept).toBeVisible();
     await app.page.context().setOffline(true);
     await accept.click();
     const line = eventDetail(app).getByTestId('ed-gig-answered');
-    await expect(line).toContainText(app.t('{answer} · sends when you’re online', { answer: app.t('Going') }));
+    await expect(line).toContainText(app.t('{answer} · sends when you’re online', { answer: app.t("I'm in") }));
     // Not the green pill of a saved answer.
     await expect(line.locator('.bg-success')).toHaveCount(0);
     await shot(app, '77-offline');
@@ -150,7 +150,7 @@ test.describe('member', () => {
     await app.page.reload();
     await app.settle();
     await openEvent(app, SEED.wedding);
-    const accept = app.page.getByRole('button', { name: app.t('ACCEPT'), exact: true });
+    const accept = app.page.getByRole('button', { name: app.t("I'm in"), exact: true });
     await expect(accept).toBeVisible();
     await app.page.context().setOffline(true);
     await accept.click();
@@ -166,7 +166,7 @@ test.describe('member', () => {
     await app.page.context().setOffline(false);
     await expect(app.page.getByText(app.t('{title} moved to a new date, so your answer wasn’t sent. Answer again for the new date.', { title: SEED.wedding })).first()).toBeVisible({ timeout: 20_000 });
     if (!(await accept.isVisible())) await app.page.getByRole('button', { name: app.t('Back'), exact: true }).filter({ visible: true }).last().click();
-    await expect(accept, 'asked again, not a green "Going"').toBeVisible();
+    await expect(accept, 'asked again, not "You are in"').toBeVisible();
     await expect(eventDetail(app).getByTestId('ed-gig-answered')).toHaveCount(0);
     await shot(app, '77-chat-refused');
   });
@@ -363,7 +363,7 @@ test.describe('admin', () => {
     const sheet = await openEditor(app, sectionEdit(app, 'LINEUP'), 'Lineup');
     const row = sheet.locator('[data-answer]').filter({ has: app.page.getByRole('checkbox', { name: 'Marta C.', exact: true }) }).first();
     await expect(row).toContainText(app.t("Can't make it"));
-    await expect(sheet.locator('[data-answer="confirmed"]').first()).toContainText(app.t('Going'));
+    await expect(sheet.locator('[data-answer="confirmed"]').first()).toContainText(app.t("You're in"));
     await shot(app, '80');
     const dialogs = await app.page.getByRole('dialog').count();
     await row.getByRole('button', { name: app.t('Find a sub', { context: 'button' }), exact: true }).click();
@@ -426,7 +426,7 @@ test.describe('admin', () => {
     await openCreate(app, 'New rehearsal');
     const answers = app.page.getByTestId('rehearsal-preview-answers').filter({ visible: true }).first();
     await expect(answers).toBeVisible();
-    await expect(answers).toContainText(app.t('Going'));
+    await expect(answers).toContainText(app.t("You're in"));
     await expect(answers).toContainText(app.t("Can't make it"));
     await expect(answers).not.toContainText(app.t('Maybe'));
     await answers.scrollIntoViewIfNeeded();

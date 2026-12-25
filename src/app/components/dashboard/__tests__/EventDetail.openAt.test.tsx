@@ -193,7 +193,7 @@ describe('EventDetail opened from a notification', () => {
     render(page());
     const row = await lit();
     expect(row).toHaveTextContent('Player 2');
-    expect(within(row).getByRole('button', { name: 'Pay Player 2' })).toBeInTheDocument();
+    expect(within(row).getByRole('button', { name: 'Mark as sent: Player 2' })).toBeInTheDocument();
   });
 
   /** The client has paid in full: the shares are unlocked. */
@@ -204,20 +204,20 @@ describe('EventDetail opened from a notification', () => {
   it('the lineup could not be read again: Pay and Mark all wait, also in the sheet already open', async () => {
     ask({ kind: 'payout', id: 'u-2' });
     const { rerender } = render(settled());
-    fireEvent.click(within(await lit()).getByRole('button', { name: 'Pay Player 2' }));
+    fireEvent.click(within(await lit()).getByRole('button', { name: 'Mark as sent: Player 2' }));
     const send = await screen.findByRole('button', { name: 'Mark as sent' });
     expect(send).toBeEnabled();
     mocks.payoutsOld = true;
     rerender(settled());
     expect(send).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Pay Player 2', hidden: true })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Mark as sent: Player 2', hidden: true })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Mark all as sent', hidden: true })).toBeDisabled();
   });
 
   it('someone else paid them while the payout sheet was open: it closes, and stays closed', async () => {
     ask({ kind: 'payout', id: 'u-2' });
     const { rerender } = render(settled());
-    fireEvent.click(within(await lit()).getByRole('button', { name: 'Pay Player 2' }));
+    fireEvent.click(within(await lit()).getByRole('button', { name: 'Mark as sent: Player 2' }));
     await screen.findByRole('button', { name: 'Mark as sent' });
     mocks.members = [person(1), person(2, { paidAt: '2026-12-22', paidMethod: 'cash' })];
     rerender(settled());
@@ -253,7 +253,7 @@ describe('EventDetail opened from a notification', () => {
     mocks.members = [person(1), person(2, { status: 'pending' })];
     ask({ kind: 'answer' });
     render(page({ isAdmin: false, currentUserId: 'u-2', userResponse: 'pending', onAccept: vi.fn(), onDecline: vi.fn() }));
-    expect(within(await lit()).getByRole('button', { name: 'ACCEPT' })).toBeInTheDocument();
+    expect(within(await lit()).getByRole('button', { name: "I'm in" })).toBeInTheDocument();
   });
 
   it('the page already open hears of a new one, and a sheet left open closes', async () => {
@@ -262,7 +262,7 @@ describe('EventDetail opened from a notification', () => {
     expect(await lit()).toHaveTextContent('Player 2');
     ask({ kind: 'todo', id: 't-1' });
     expect(await lit()).toHaveTextContent('Bring the DI box');
-    await waitFor(() => expect(screen.queryByRole('button', { name: 'Pay Player 2' })).toBeNull());
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Mark as sent: Player 2' })).toBeNull());
   });
 
   it('what changed: the tiles of the new times, nothing else', async () => {
@@ -277,9 +277,9 @@ describe('EventDetail opened from a notification', () => {
     ask({ kind: 'payout', id: 'u-2' });
     await lit();
     fireEvent.click(screen.getAllByRole('button', { name: 'Close sheet' })[0]);
-    await waitFor(() => expect(screen.queryByRole('button', { name: 'Pay Player 2' })).toBeNull());
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Mark as sent: Player 2' })).toBeNull());
     await pause(400);
-    expect(screen.queryByRole('button', { name: 'Pay Player 2' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Mark as sent: Player 2' })).toBeNull();
   });
 
   it('another event opened, or a page opened by hand: nothing is lit', async () => {
@@ -398,7 +398,7 @@ describe('EventDetail opened from a notification', () => {
     fireEvent.click((await screen.findAllByRole('button', { name: 'Close sheet' }))[0]);
     await pause(3200);
     expect(gone).not.toHaveBeenCalled();
-    expect(screen.queryByRole('button', { name: 'Pay Player 2' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Mark as sent: Player 2' })).toBeNull();
   }, 20_000);
 
   it('name and notes changed: both are lit', async () => {
@@ -596,7 +596,7 @@ describe('EventDetail opened from a notification', () => {
       expect(lights()).toHaveLength(0);
       rerender(page({ ...mine, userResponse: 'pending' }));
       await act(async () => land(true));
-      expect(within(await lit()).getByRole('button', { name: 'ACCEPT' })).toBeInTheDocument();
+      expect(within(await lit()).getByRole('button', { name: "I'm in" })).toBeInTheDocument();
     });
 
     it('the read breaks off with an error: not called gone', async () => {

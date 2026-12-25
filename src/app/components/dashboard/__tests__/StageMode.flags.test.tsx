@@ -82,6 +82,8 @@ const controls = (over: Partial<StageLiveControls> = {}, state: { count?: CountI
 const Stage: React.FC<{ live: StageLiveControls }> = ({ live }) => (
   <StageMode title="Friday at the Bowery" dateLabel="Fri 27 Nov" date="2026-11-27" steps={[]} songs={songs} bandId="band-1" live={live} onClose={vi.fn()} />
 );
+/** 2.0: the count-in's options are in Live's Options. */
+const openOptions = () => screen.queryAllByRole('button', { name: 'Options' }).forEach((b) => fireEvent.click(b));
 const openSong = () => fireEvent.click(within(screen.getByRole('tablist', { name: 'Setlist' })).getAllByRole('tab')[1]);
 const counting = (from: string) => startCountIn({ from, songId: 'r1', bpm: 120, meter: meterOf('4/4'), now: nowMs() });
 const playing = (from: string, ms = 2_500) => startPlayhead({ from, songId: 'r1', bpm: 120, startAt: nowMs() - ms });
@@ -90,6 +92,7 @@ describe('count_in switched off: Stage', () => {
   it('on (the default, also with nothing read from the server): the leader has Count in and its options', () => {
     render(<Stage live={controls()} />);
     expect(screen.getByRole('button', { name: 'Count in the band' })).toBeTruthy();
+    openOptions();
     expect(screen.getByRole('button', { name: 'Count-in options' })).toBeTruthy();
   });
 
@@ -98,14 +101,17 @@ describe('count_in switched off: Stage', () => {
     const leader = controls();
     render(<Stage live={leader} />);
     expect(screen.queryByRole('button', { name: 'Count in the band' })).toBeNull();
+    openOptions();
     expect(screen.queryByRole('button', { name: 'Count-in options' })).toBeNull();
     cleanup();
     // The backing-track song, where the sheet's "Count in anyway" would be.
     render(<Stage live={controls({ index: 1 })} />);
+    openOptions();
     expect(screen.queryByRole('button', { name: 'Count-in options' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Count in anyway' })).toBeNull();
     cleanup();
     render(<Stage live={controls({ isLeader: false })} />);
+    openOptions();
     expect(screen.queryByRole('button', { name: 'Count-in options' })).toBeNull();
   });
 
@@ -129,6 +135,7 @@ describe('count_in switched off: Stage', () => {
     const leader = controls();
     rerender(<Stage live={leader} />);
     act(() => __setAppFlagsForTest({ count_in: true }));
+    openOptions();
     fireEvent.click(screen.getByRole('button', { name: 'Count-in options' }));
     expect(screen.getByRole('dialog', { name: 'Count-in' })).toBeTruthy();
     act(() => __setAppFlagsForTest({ count_in: false }));
@@ -207,6 +214,7 @@ describe('follow_tempo switched off: Stage', () => {
     act(() => __setAppFlagsForTest({ follow_tempo: false }));
     render(<Stage live={controls()} />);
     expect(screen.getByRole('button', { name: 'Count in the band' })).toBeTruthy();
+    openOptions();
     expect(screen.getByRole('button', { name: 'Count-in options' })).toBeTruthy();
   });
 });

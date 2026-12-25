@@ -245,7 +245,7 @@ export const OptionsButton: React.FC<{ onPress: () => void; className?: string }
 };
 
 /** Three sliders (the Options glyph), drawn: no icon of the set fits. */
-const OptionsGlyph = () => (
+export const OptionsGlyph = () => (
   <svg aria-hidden width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
     <path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0" />
     <circle cx="16" cy="6" r="2" />
@@ -365,7 +365,7 @@ export const StageV2Transport: React.FC<{
 };
 
 /** The switch look on Following / Follow (a picture: the button itself is the switch). */
-const Toggle: React.FC<{ on: boolean; accent: string; className?: string }> = ({ on, accent, className }) => (
+export const Toggle: React.FC<{ on: boolean; accent: string; className?: string }> = ({ on, accent, className }) => (
   <span
     aria-hidden
     className={cn('relative shrink-0 w-11 h-7 rounded-full border-2', className)}

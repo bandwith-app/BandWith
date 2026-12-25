@@ -31,14 +31,14 @@ stateDiagram-v2
 | State | The user sees |
 | --- | --- |
 | `start` | Nothing open yet: the first event seeds the demo data and opens the app. |
-| `invited` | "Your RSVP · Are you in?" with ACCEPT and DECLINE, and no Maybe. *(EventDetail.tsx showRsvpCard)* |
-| `maybePrompt` | "Your answer was Maybe. Choose GOING or CAN'T." with GOING and CAN'T, neither chosen, no Maybe. *(EventDetail.tsx showGigMaybeRsvp; RsvpChoiceCard.tsx)* |
+| `invited` | "Your RSVP · Are you in?" with I'm in and I can't, and no Maybe. *(EventDetail.tsx showRsvpCard)* |
+| `maybePrompt` | "Your answer was Maybe. Can you say yes or no now?" with I'm in and I can't, neither chosen, no Maybe. *(EventDetail.tsx showGigMaybeRsvp; RsvpChoiceCard.tsx)* |
 | `going` | The gig stays open with "You're in" and "Your RSVP · Going", and the answer is saved as confirmed. *(AuthenticatedApp.tsx handleEventAccept)* |
-| `goingOpen` | No ACCEPT / GOING any more: EVENT CHAT, and Drop out in Options. *(EventDetail.tsx member view (accepted gig))* |
+| `goingOpen` | No I'm in / I'm in any more: EVENT CHAT, and Drop out in Options. *(EventDetail.tsx member view (accepted gig))* |
 | `dropPrompt` | "Drop out?" with Confirm drop and Cancel. |
 | `out` | The gig closes with "You can't make it. The band's admins will be told." and Undo, stays in the member's calendar as a quiet row ("You can't make it"), and ten seconds later the answer is saved as declined and the admins are told. *(AuthenticatedApp.tsx handleEventDecline and sendDecline; lib/rowAnswer.ts; lib/declinedDates.ts)* |
 | `backIn` | The row says "You're in" with Undo, then takes its color back; the answer is saved as confirmed. *(AuthenticatedApp.tsx changeMind; EventsView.tsx renderDeclined)* |
-| `past` | A past gig with an unanswered invite: no ACCEPT / DECLINE / GOING / CAN'T, only VIEW SETLIST and EVENT CHAT. *(EventDetail.tsx isPast branches)* |
+| `past` | A past gig with an unanswered invite: no I'm in / I can't, only VIEW SETLIST and EVENT CHAT. *(EventDetail.tsx isPast branches)* |
 
 ## Events
 
@@ -48,10 +48,10 @@ stateDiagram-v2
 | `OLD_MAYBE` | The member's answer to "Hudson Valley Wedding" is a legacy "maybe"; open it. |
 | `ALREADY_GOING` | The member already said yes to "Hudson Valley Wedding"; open it. |
 | `PAST_GIG` | The member's answer to the past "Summer Fest Opening" is pending; open it. |
-| `ACCEPT` | Tap ACCEPT. |
-| `DECLINE` | Tap DECLINE. |
-| `GOING` | Tap GOING. |
-| `CANT` | Tap CAN'T. |
+| `ACCEPT` | Tap I'm in. |
+| `DECLINE` | Tap I can't. |
+| `GOING` | Tap I'm in. |
+| `CANT` | Tap I can't. |
 | `REOPEN` | Open the gig again from the calendar. |
 | `DROP_OUT` | Options → Drop out of this gig. |
 | `CONFIRM_DROP` | Tap Confirm drop. |
