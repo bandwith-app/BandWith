@@ -3,7 +3,7 @@ import { back, escapeRe, eventDetail, openEvent, openEventHere, SEED } from '../
 import { waitingInvite } from '../support/launchAsk';
 
 /**
- * RSVP (#174): a member answers a gig or a rehearsal with GOING or CAN'T
+ * RSVP (#174): a member answers a gig or a rehearsal with I'm in or I can't
  * only; "Maybe" is gone. An answer saved as "maybe" by an older version
  * asks the member to choose again.
  *
@@ -152,8 +152,8 @@ test.describe('the answer is in reach without scrolling', () => {
     await expect(sheet).toBeVisible();
     await app.settle();
     for (const el of [
-      sheet.getByRole('radio', { name: app.t('GOING'), exact: true }),
-      sheet.getByRole('radio', { name: app.t("CAN'T MAKE IT"), exact: true }),
+      sheet.getByRole('radio', { name: app.t("I'm in"), exact: true }),
+      sheet.getByRole('radio', { name: app.t("I can't"), exact: true }),
       sheet.getByRole('button', { name: app.t('Send RSVP'), exact: true }),
     ]) {
       await expect(el).toBeInViewport({ ratio: 1 });

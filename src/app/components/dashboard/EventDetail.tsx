@@ -200,13 +200,13 @@ interface EventDetailProps {
   /** This night is part of a residency (250): open the residency's page. */
   onOpenResidency?: (seriesId: string) => void;
   onClose: () => void;
-  /** The viewer's own answer (an older 'maybe' asks for GOING / CAN'T on the rehearsal RSVP card). */
+  /** The viewer's own answer (an older 'maybe' asks for I'm in / I can't on the rehearsal RSVP card). */
   userResponse?: RsvpAnswer;
   /** Resolves `false` when the answer was not saved: the page stays open. */
   onAccept?: () => Promise<boolean | void>;
   onDecline?: () => Promise<boolean | void>;
   /**
-   * One handler for GOING / CAN'T (rehearsal RSVP card). When set it is used
+   * One handler for I'm in / I can't (rehearsal RSVP card). When set it is used
    * instead of onAccept / onDecline there.
    */
   onRespond?: (status: RsvpStatus, note?: string) => Promise<boolean | void>;
@@ -2000,7 +2000,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     }
   };
 
-  /** Rehearsal RSVP card: GOING / CAN'T. Errors are shown on the card. */
+  /** Rehearsal RSVP card: I'm in / I can't. Errors are shown on the card. */
   const handleRespond = async (status: RsvpStatus) => {
     if (status === 'declined') haptic.delete();
     else haptic.confirm();
@@ -2456,7 +2456,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     !isPersonalGig &&
     (canRespond ?? !isAdmin) &&
     (!!onRespond || (!!onAccept && !!onDecline));
-  // Band gig with an older "maybe" (Maybe is no longer offered): ask for GOING / CAN'T.
+  // Band gig with an older "maybe" (Maybe is no longer offered): ask for I'm in / I can't.
   const showGigMaybeRsvp =
     eventType === 'gig' &&
     !gigCancelled &&

@@ -7,9 +7,9 @@ import { defineLifecycle } from './lifecycle.ts';
  * - Gigs: a pending invite shows "Your RSVP · Are you in?" with ACCEPT /
  *   DECLINE (EventDetail.tsx showRsvpCard). Once going, the member gets
  *   Options → Drop out of this gig → "Drop out?" Confirm drop / Cancel (EventDetail.tsx, U2.2 part 2).
- * - Rehearsals: RsvpChoiceCard, always shown to invited members, GOING /
- *   CAN'T; answered, it shrinks to "Going" + Change (RsvpChoiceCard.tsx).
- * - An answer saved as "maybe" by an older version asks for GOING / CAN'T:
+ * - Rehearsals: RsvpChoiceCard, always shown to invited members, I'm in /
+ *   I can't; answered, it shrinks to "Going" + Change (RsvpChoiceCard.tsx).
+ * - An answer saved as "maybe" by an older version asks for I'm in / I can't:
  *   "Your answer was Maybe. Can you say yes or no now?" (RsvpChoiceCard.tsx,
  *   EventDetail.tsx showGigMaybeRsvp for gigs).
  * - A yes keeps the event open on the answer (case 77, Dec 20 feedback): "You're in" (gig) or
