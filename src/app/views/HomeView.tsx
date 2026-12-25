@@ -149,6 +149,8 @@ interface HomeViewProps {
   onGoLive?: (eventId: string) => void;
   isAdmin?: boolean;
   isSolo?: boolean;  // PLG: Solo mode hides collaborative features
+  /** "Start here" (alone, no date yet) is above: the first date is added from there, not from an empty Next up too. */
+  startHere?: boolean;
   rehearsalPolls?: RehearsalPoll[];
   onConvertProposal?: (poll: RehearsalPoll) => void;
   onPollUpdated?: () => void;
@@ -349,6 +351,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
   onGoLive,
   isAdmin: _isAdminProp = true,
   isSolo = false,
+  startHere = false,
   rehearsalPolls = [],
   onConvertProposal,
   onPollUpdated,
@@ -1014,7 +1017,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
           onLive={onGoLive ? () => onGoLive(String(nextEvent.occurrence_of || nextId)) : undefined}
         />
       ) : (
-        <NextUpEmpty isAdmin={!!isAdmin && !isSolo} onNewGig={onCreateGig} onDateOnHold={onCreateQuote} onPersonalGig={isSolo ? day?.onPersonalGig ?? onCreateGig : undefined} />
+        <NextUpEmpty isAdmin={!!isAdmin && !isSolo} onNewGig={onCreateGig} onDateOnHold={onCreateQuote} onPersonalGig={isSolo ? day?.onPersonalGig ?? onCreateGig : undefined} quiet={startHere} />
       )}
     </div>
   );
@@ -1043,7 +1046,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
       : null;
 
   // A new band's one next step is in Get started: no second "New gig" under it.
-  const nextUpShown = !getStartedSteps || !!nextEvent || !!eventsLoadFailed;
+  const nextUpShown = (!getStartedSteps && !startHere) || !!nextEvent || !!eventsLoadFailed;
   // Alone with no date yet: a row of zeros says nothing.
   const numbersShown = !getStartedSteps && !(isSolo && !nextEvent && confirmedCount === 0 && !(memberStats?.confirmedFee || memberStats?.totalEarned) && !unread?.dates && !unread?.mine);
 
