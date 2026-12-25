@@ -8479,6 +8479,7 @@ const dict: Dictionary = {
   "Changed, client not told": "Modificato, il cliente non lo sa",
   "Client and event": "Cliente ed evento",
   "Clients owe you": "I clienti ti devono",
+  "Closed": "Chiusi",
   "Closed|quotes": "Chiusi",
   "Confirm gig": "Conferma gig",
   "Copy it, replace it or turn it off": "Copialo, sostituiscilo o spegnilo",
