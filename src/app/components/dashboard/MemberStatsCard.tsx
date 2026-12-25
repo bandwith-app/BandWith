@@ -2,7 +2,8 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { motion } from 'motion/react';
 import { Loader2, Wallet } from '@/app/components/icons';
 import { PillButton } from '@/app/components/bw';
-import { Card, Tag } from '@/app/components/bw/Screen';
+import { Tag } from '@/app/components/bw/Screen';
+import { MoneyCard } from '@/app/components/money/MoneyOverviewCards';
 import { getBandMembers } from '@/lib/services/bands';
 import { getMemberStats } from '@/lib/services/memberStats';
 import { orderMemberStats, stillOwed, type MemberStats } from '@/lib/memberStats';
@@ -47,7 +48,8 @@ const StatsRow: React.FC<{ i: number; onOpen?: () => void; children: React.React
  * due, year total, statement PDF). Only on their own row: an admin makes
  * another musician's statement from the gig's fee sheet (F3).
  */
-export const MemberStatsCard: React.FC<{ bandId: string; isAdmin: boolean; currentUserId?: string; bandName?: string | null }> = ({
+export const MemberStatsCard: React.FC<{ bandId: string; isAdmin: boolean; currentUserId?: string; bandName?: string | null; fold?: boolean }> = ({
+  fold,
   bandId,
   isAdmin,
   currentUserId,
@@ -103,11 +105,7 @@ export const MemberStatsCard: React.FC<{ bandId: string; isAdmin: boolean; curre
   }, [bandId, year, currentUserId, reloadKey, t]);
 
   return (
-    <Card className="p-5 gap-4">
-      <div className="flex items-baseline justify-between gap-3">
-        <h2 className="bw-label-md">{isAdmin ? t('Members') : t('Your year')}</h2>
-        <span className="bw-label-sm text-muted-foreground shrink-0">{year}</span>
-      </div>
+    <MoneyCard title={isAdmin ? t('Members') : t('Your year')} side={fold && rows?.length ? t('Gigs played, earned and still owed') : year} fold={fold}>
 
       {rows === null ? (
         <div className="flex justify-center py-4">
@@ -199,6 +197,6 @@ export const MemberStatsCard: React.FC<{ bandId: string; isAdmin: boolean; curre
           formatMoney={(n) => moneyWithCents(n, getActiveSymbol(), intlLocale())}
         />
       )}
-    </Card>
+    </MoneyCard>
   );
 };
