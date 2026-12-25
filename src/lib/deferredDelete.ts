@@ -79,14 +79,14 @@ async function commit(key: string): Promise<void> {
     error = e instanceof Error ? e : new Error(String(e));
   }
   asking.delete(key);
-  if (!error) return emit();
+  if (!error) return;
   try {
     entry.restore();
   } catch {
     // Its screen has gone: the row reappears on the next load (it was never deleted).
   }
   // Its account left meanwhile: what failed is not the next one's to read.
-  if (asked !== accountEpoch()) return emit();
+  if (asked !== accountEpoch()) return;
   failure = { key: entry.key, label: entry.label, error };
   emit();
 }
@@ -162,11 +162,8 @@ export function useDeferredDeletes() {
   return useSyncExternalStore(subscribe, () => snapshot, () => snapshot);
 }
 
-/** One of these (`gear:`) is off the screen and not deleted yet: its Undo is still offered, or the server hasn't answered. */
-export function useDeleting(prefix: string): boolean {
-  const some = () => [...entries.keys(), ...asking].some((key) => key.startsWith(prefix));
-  return useSyncExternalStore(subscribe, some, some);
-}
+/** Off the screen and not deleted yet: its Undo is still offered, or the server hasn't answered. */
+export const isDeleting = (key: string): boolean => entries.has(key) || asking.has(key);
 
 /**
  * Flushes when the app goes to the background or the page goes away

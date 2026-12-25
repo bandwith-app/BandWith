@@ -43,7 +43,7 @@ import { useAlive } from '@/lib/useAlive';
 import { TodoEditor } from '@/app/components/tasks/TodoEditor';
 import { taskPeopleNames, type TaskPerson } from '@/app/components/tasks/people';
 import { useLaptopPose } from '@/app/components/duo/FoldSplit';
-import { pendingDeletes, scheduleDelete, useDeleting } from '@/lib/deferredDelete';
+import { isDeleting, pendingDeletes, scheduleDelete } from '@/lib/deferredDelete';
 import { dismissAppToast, showAppToast } from '@/lib/appToast';
 import { formDraftKey, readFormDraft, useFormDraft } from '@/lib/formDraft';
 import { patchedFormTodo } from '@/lib/todos';
@@ -287,7 +287,7 @@ const BandTaskTemplates: React.FC<TaskTemplatesViewProps> = ({ onBack, bandId, o
   /** The lists on screen are the copy kept on this device, from then (no signal). */
   const [savedAt, setSavedAt] = useState<number | null>(null);
   const freshFor = useRef<string | null>(null);
-  useCopyAsShown('todo-lists', bandId, templates, { fresh: () => freshFor.current === bandId, hold: useDeleting('todo-list:') });
+  useCopyAsShown('todo-lists', bandId, templates, { fresh: () => freshFor.current === bandId, keep: (was, now) => [...now, ...was.filter((tpl) => isDeleting(`todo-list:${tpl.id}`) && !now.some((n) => n.id === tpl.id))] });
   const loadTemplates = useCallback(async () => {
     setLoading(true);
     setLoadError(null);

@@ -183,6 +183,14 @@ describe('a page that changes its own list (documents, gear, lists, members, the
     await settle();
     expect(await readCopy('gear', 'b1')).toEqual({ value: ['Amp', 'DI box'], savedAt: THEN });
   });
+  it('changed while the Undo of another is offered: the change is kept, and that one until it is really deleted', async () => {
+    const { rerender, unmount } = renderHook((list: string[]) => useCopyAsShown('gear', 'b1', list, { fresh: () => true, keep: (was, now) => [...now, ...was.filter((x) => x === 'Amp')] }), { initialProps: ['Amp'] });
+    rerender([]);
+    rerender(['DI box']);
+    unmount();
+    await settle();
+    expect(await valueOf('gear', 'b1')).toEqual(['DI box', 'Amp']);
+  });
   it('shown before the server has answered: kept once it has', async () => {
     const list = ['Amp', 'paid'];
     const { rerender } = open({ list: ['Amp'], fresh: true });
