@@ -60,6 +60,10 @@
 .bw-song-reading [data-song-dock] {
   bottom: var(--song-clear);
 }
+/* The help beside "Who sings what", not at the far end: Play floats over that corner. */
+.bw-song-reading [data-voice-legend] > .ml-auto {
+  margin-left: 0;
+}
 /* The words fade before the edge: the handle is never a line across them. */
 .bw-song-reading [data-song-dock]::before {
   content: "";
