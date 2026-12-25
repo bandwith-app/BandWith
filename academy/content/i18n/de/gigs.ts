@@ -1413,7 +1413,7 @@ const gigs: AreaText = {
           title: "Im Antwortfenster",
           items: [
             "Prüfe bei **Bist du dabei?** Datum, Uhrzeit, **Zeiten**, Location und **Deine Gage**.",
-            "Sieh dir **Besetzung bisher · {count} von {total} dabei** an: wer sonst spielt, mit Instrument und Antwort.",
+            "Sieh dir **Besetzung · {done} von {total} bestätigt** an: wer spielt, mit Instrument und Antwort.",
             "Wähle **DABEI** oder **KANN NICHT**.",
             "Füge eine **Notiz für die Band (optional)** hinzu und tippe auf **Antwort senden**. Offline bleiben deine Antwort und deine Notiz auf dem Gerät und werden zusammen gesendet, sobald du wieder online bist.",
           ],
