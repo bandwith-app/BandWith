@@ -8556,6 +8556,8 @@ const dict: Dictionary = {
   "The band's admins haven't been told yet.": "Die Admins der Band wissen noch nicht Bescheid.",
   "This date has passed.": "Dieser Termin ist vorbei.",
   "Your answer to “{title}” wasn’t saved. Check your connection and try again.": "Deine Antwort zu „{title}“ wurde nicht gespeichert. Prüfe die Verbindung und versuche es noch einmal.",
+  // A section whose name is still to be written
+  "Section name": "Name des Teils",
   "1 line changed": "1 Zeile geändert",
   "{count} lines changed": "{count} Zeilen geändert",
   "Accept 1 change": "1 Änderung annehmen",

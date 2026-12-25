@@ -307,7 +307,11 @@ describe('every entry of Expert is here', () => {
     const was = box().value;
     fireEvent.change(box(), { target: { value: `${was}\nAll night` } });
     expect(save().getAttribute('aria-disabled')).toBeNull();
-    fireEvent.click(within(screen.getByTestId('song-editor')).getByRole('button', { name: 'Undo' }));
+    const undo = within(screen.getByTestId('song-editor')).getByRole('button', { name: 'Undo' });
+    // Held back, the press leaves the focus in the words: the phone's keyboard stays.
+    expect(fireEvent.mouseDown(undo)).toBe(false);
+    expect(undo.closest('[data-keep-keyboard]')).not.toBeNull();
+    fireEvent.click(undo);
     expect(box().value).toBe(was);
     expect(save().getAttribute('aria-disabled')).toBe('true');
   });
