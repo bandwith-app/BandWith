@@ -37,7 +37,7 @@ async function newGigClient(app: import('../fixtures').App) {
 test.describe('leaving a form asks', () => {
   test('@smoke 21: Edit profile, Back asks "Save your changes?"', async ({ app }) => {
     await openHub(app);
-    await app.page.locator('.bw-pane-hub').getByRole('button', { name: app.t('Edit'), exact: true }).first().click();
+    await app.page.locator('.bw-pane-hub').getByRole('button', { name: new RegExp(`^${escapeRe(app.t('Edit profile'))}`) }).first().click();
     const name = app.page.getByLabel(app.t('Full name'));
     await expect(name).toBeVisible();
     await app.settle();

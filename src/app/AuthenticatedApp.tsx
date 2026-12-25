@@ -6820,7 +6820,7 @@ export default function AuthenticatedApp() {
             own content per band, so the new band still animates in. */}
         {isSolo && !isMenuOpen && (activeTab === "Home" || activeTab === "More") && !eventsLoading && !eventsError && !masterEventsList?.length && (
           <div className="pb-8">
-            <SoloStart onJoinBand={() => setIsBandSwitcherOpen(true)} onCreateBand={handleRequestCreateBand} />
+            <SoloStart onAddDate={() => { setEditingPersonalGig(null); setShowPersonalGigModal(true); }} onJoinBand={() => setIsBandSwitcherOpen(true)} onCreateBand={handleRequestCreateBand} />
           </div>
         )}
         <AnimatePresence mode="wait">

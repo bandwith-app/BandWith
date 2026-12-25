@@ -386,7 +386,7 @@ test.describe('Duo Laptop pose: the field being typed in stays in sight', () => 
 
     test('@laptop Account hub: the band details rest on the Display', async ({ app, duo }) => {
       await openHub(app);
-      await app.page.getByRole('region', { name: app.t('Current band') }).getByRole('button', { name: app.t('Edit'), exact: true }).click();
+      await app.page.getByRole('region', { name: app.t('Current band') }).getByRole('button', { name: app.t('Edit band details'), exact: true }).click();
       const name = app.page.locator('#hub-band-name');
       await expect(name).toBeVisible();
       await typeOnDisplay(app, name, duo!.foldBand!);

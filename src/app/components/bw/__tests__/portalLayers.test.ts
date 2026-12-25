@@ -60,6 +60,8 @@ const PORTALS: Record<string, Kind> = {
   // Part U · U2.4: the song page (role="dialog"), over the list on a phone, beside it on two panes.
   '/src/app/components/songs/SongPage.tsx': 'dialog',
   '/src/app/views/EventsView.tsx': 'dialog',
+  // Band page 2.0: a gig's rider, or the band's, over the list of riders.
+  '/src/app/views/RidersView.tsx': { via: 'RiderStageScreen', file: '/src/app/components/event/rider/RiderStage.tsx' },
   '/src/app/components/event/GigSetlistEditor.tsx': { via: 'SongPicker', file: '/src/app/components/ui/SongPicker.tsx' },
   '/src/app/views/SetlistManagerView.tsx': { via: 'SongPicker', file: '/src/app/components/ui/SongPicker.tsx' },
   // Home on two panes: the band's day is part of the page, drawn in the right one.
@@ -122,7 +124,6 @@ const IN_PLACE: Record<string, InPlace> = {
   '/src/app/components/event/rider/RiderStage.tsx': 'modal',
   '/src/app/components/notifications/EventRSVPSheet.tsx': 'modal',
   '/src/app/components/onboarding/WelcomeScreen.tsx': 'modal',
-  '/src/app/components/onboarding/OnboardingChrome.tsx': 'modal',
   '/src/app/views/SettingsView.tsx': 'modal',
   '/src/app/components/profile/CreateBandModal.tsx': 'modal',
   '/src/app/components/notifications/NotificationDetailModal.tsx': 'modal',
@@ -176,6 +177,7 @@ const NOT_A_LAYER_ABOVE_A_SHEET: Record<string, string> = {
   '/src/app/views/AnalyticsView.tsx': 'Analytics hub page',
   '/src/app/components/score/ScoreSheet.tsx': 'sheet music drawn inside the page, not a floating layer',
   '/src/app/views/PastEventsView.tsx': 'past events hub page',
+  '/src/app/views/RidersView.tsx': 'Riders & stage hub page, opened from the Band page',
   '/src/app/components/bw/HubLayout.tsx': 'tablet hub page (Members, Repertoire…), opened from the identity hub; its scrim closes the detail beside it',
 };
 

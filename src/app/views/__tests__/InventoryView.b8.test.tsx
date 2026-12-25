@@ -33,7 +33,13 @@ vi.mock('@/lib/services/inventory', async (orig) => ({
   listInventory: vi.fn(async () => ({ data: svc.items, error: null })),
   createInventoryItems: svc.createInventoryItems,
 }));
+// The Next gig tab (2.0) reads the gig's kits and what is packed.
+vi.mock('@/lib/services/gearPacked', async (orig) => ({
+  ...(await orig<typeof import('@/lib/services/gearPacked')>()),
+  loadGigPacked: vi.fn(async () => ({ data: { may: false, rows: [] }, error: null })),
+}));
 vi.mock('@/lib/services/gearKits', () => ({
+  loadGigKits: vi.fn(async () => ({ data: { uses: [], kits: [], items: {}, order: {} }, error: null })),
   listBandKits: vi.fn(async () => ({ data: svc.kits, error: null })),
   listKitGigs: vi.fn(async () => (svc.gigs ? { data: svc.gigs, error: null } : { data: null, error: new Error('offline') })),
   createKit: vi.fn(),

@@ -472,7 +472,7 @@ test('@smoke 272: a poll nobody was told about says so, with Send it again', asy
 const editBand = async (app: App) => {
   await openHub(app);
   const band = app.page.getByRole('region', { name: app.t('Current band') });
-  await band.getByRole('button', { name: app.t('Edit'), exact: true }).click();
+  await band.getByRole('button', { name: app.t('Edit band details'), exact: true }).click();
   const form = band.locator('form');
   await expect(form.getByRole('button', { name: app.t('Save details') })).toBeVisible();
   await app.settle();

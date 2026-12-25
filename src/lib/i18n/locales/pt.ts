@@ -8263,6 +8263,7 @@ const dict: Dictionary = {
   "That contact has no email address.": "Esse contato não tem e-mail.",
   "Start here": "Comece aqui",
   "Yours only, in every band you play in": "Só suas, em todas as suas bandas",
+  "A gig only you see": "Um show que só você vê",
 };
 
 export default dict;

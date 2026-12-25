@@ -200,7 +200,7 @@ test.describe('Edit band details leaves the price list alone when it cannot be r
   const editBand = async (app: App) => {
     await openHub(app);
     const band = app.page.getByRole('region', { name: app.t('Current band') });
-    await band.getByRole('button', { name: app.t('Edit'), exact: true }).click();
+    await band.getByRole('button', { name: app.t('Edit band details'), exact: true }).click();
     const form = band.locator('form');
     await expect(form.getByRole('button', { name: app.t('Save details') })).toBeVisible();
     await expect.poll(() => form.evaluate((f) => f.getAnimations({ subtree: true }).length)).toBe(0);

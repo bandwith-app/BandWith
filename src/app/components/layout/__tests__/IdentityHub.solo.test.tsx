@@ -109,7 +109,7 @@ describe('Account hub with no band', () => {
     for (const name of bandOnly) expect(screen.queryByRole('button', { name }), String(name)).toBeNull();
     expect(screen.queryByRole('region', { name: /current band/i })).toBeNull();
     expect(screen.getByText(/^solo schedule$/i)).toBeTruthy();
-    expect(screen.getByRole('heading', { name: /^my calendar$/i })).toBeTruthy();
+    expect(screen.getByRole('region', { name: /^my calendar$/i })).toBeTruthy();
     // Plans are per band: no plan card without one.
     expect(screen.queryByTestId('plan-card')).toBeNull();
   });
