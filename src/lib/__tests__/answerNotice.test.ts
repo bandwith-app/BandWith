@@ -6,7 +6,7 @@
  * yet.") and sends it again on Try again (the same request id: told once,
  * 265's unique index).
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import appSource from '@/app/AuthenticatedApp.tsx?raw';
 
 const svc = vi.hoisted(() => ({
@@ -24,6 +24,8 @@ const inv = vi.hoisted(() => ({ getOwnInviteStatus: vi.fn(async (..._a: unknown[
 vi.mock('@/lib/services/inviteResponse', () => inv);
 
 import { sendAnswerNotice, answerNoticeFailedText, answerDoneToast, adminNamesToTell, forgetUntoldFor, resendUntold, untoldAnswers, type AnswerNoticeInput } from '../answerNotice';
+
+import { __resetDeviceAccount, setDeviceAccount } from '../deviceAccount';
 
 const t = (k: string, v?: Record<string, string | number>) => k.replace(/\{(\w+)\}/g, (_m, x) => String(v?.[x] ?? ''));
 
@@ -311,5 +313,39 @@ describe('the app says "dropped out" only once the admins were told (#288)', () 
     expect(effect).toMatch(/^\s*resend\(\);$/m);
     expect(effect).toMatch(/window\.addEventListener\('online', resend\)/);
     expect(effect).toMatch(/visibilityState === 'visible'\) resend\(\)[\s\S]*document\.addEventListener\('visibilitychange', onFront\)/);
+  });
+});
+
+describe('an answer not told, and the account changes on this phone (2.0)', () => {
+  afterEach(() => __resetDeviceAccount());
+
+  it('Try again pressed once B is in: nothing goes as B, it stays kept for its own account', async () => {
+    setDeviceAccount('jonah');
+    svc.notifyMemberDroppedOut.mockResolvedValue({ error: new Error('Failed to fetch') });
+    await sendAnswerNotice(base);
+    svc.notifyMemberDroppedOut.mockClear();
+    setDeviceAccount(null);
+    setDeviceAccount('B');
+    expect(await sendAnswerNotice(base)).toEqual({ kind: 'failed' });
+    expect(await resendUntold('jonah')).toEqual({ told: 0, failed: 1 });
+    expect(svc.notifyMemberDroppedOut).not.toHaveBeenCalled();
+    expect(untoldAnswers('jonah')).toHaveLength(1);
+    expect(untoldAnswers('B')).toEqual([]);
+    // Back in: sent now, once.
+    svc.notifyMemberDroppedOut.mockResolvedValue({ error: null });
+    setDeviceAccount('jonah');
+    expect(await resendUntold('jonah')).toEqual({ told: 1, failed: 0 });
+    expect(untoldAnswers('jonah')).toEqual([]);
+  });
+
+  it('signed out while it was being sent again: an answer that can’t be read as nobody is not dropped', async () => {
+    setDeviceAccount('jonah');
+    svc.notifyMemberDroppedOut.mockResolvedValue({ error: new Error('Failed to fetch') });
+    await sendAnswerNotice(base);
+    svc.notifyMemberDroppedOut.mockClear();
+    inv.getOwnInviteStatus.mockImplementation(async () => { setDeviceAccount(null); return null; });
+    await resendUntold('jonah');
+    expect(untoldAnswers('jonah')).toHaveLength(1);
+    expect(svc.notifyMemberDroppedOut).not.toHaveBeenCalled();
   });
 });
