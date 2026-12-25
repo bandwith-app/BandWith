@@ -26,9 +26,22 @@ describe('Offline & live: the next dates', () => {
     expect(await screen.findByText(/Today · Ready with no signal/)).toBeTruthy();
     expect(screen.getByText(/2 recordings missing/)).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Download what’s missing' }));
-    await waitFor(() => expect(screen.getAllByText(/Ready with no signal/)).toHaveLength(2));
+    await waitFor(() => expect(screen.getAllByText(/Ready with no signal/, { selector: 'li span' })).toHaveLength(2));
     expect(m.download).toHaveBeenCalledTimes(1);
     expect(screen.queryByRole('button', { name: 'Download what’s missing' })).toBeNull();
+  });
+  it('said to a screen reader as it goes, and the focus stays here when the button goes', async () => {
+    let done!: () => void;
+    m.download.mockImplementation((d: { eventId: string }) => new Promise((r) => (done = () => { m.states[d.eventId] = { state: 'ready', missing: [] }; r(true); })));
+    render(<NearbyReady dates={dates} userId="u" />);
+    const button = await screen.findByRole('button', { name: 'Download what’s missing' });
+    expect(screen.getByRole('status').textContent).toBe('');
+    button.focus();
+    fireEvent.click(button);
+    await waitFor(() => expect(screen.getByRole('status').textContent).toBe('Harbor Hall: Downloading…'));
+    done();
+    await waitFor(() => expect(screen.getByRole('status').textContent).toBe('Harbor Hall: Ready with no signal'));
+    expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Your next 7 days' }));
   });
   it('something did not come down: said, and it can be tried again', async () => {
     m.download.mockResolvedValue(false);

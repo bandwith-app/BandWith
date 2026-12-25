@@ -48,6 +48,14 @@ describe('the offline bar counts every change waiting on this phone', () => {
     expect(screen.queryByText(/showing cached info/)).toBeNull();
   });
 
+  // Final review of 1.2.0: 40 and 32 px. Measured in Chrome with these: 45 and 44 px, the bar still 42.
+  it('its buttons take a finger: 44 px, the bar as high as before', () => {
+    queueLiveOp(ME, note('n1'));
+    render(<AppOfflineBanner userId={ME} isOnline={false} wasOffline={false} />);
+    expect(screen.getByRole('button', { name: /waiting for signal/ })).toHaveClass('py-4', '-my-4');
+    expect(screen.getByRole('button', { name: 'Try again' })).toHaveClass('p-3.5', '-m-3.5');
+  });
+
   it('one waits: singular', () => {
     queueLiveOp(ME, note('n1'));
     render(<AppOfflineBanner userId={ME} isOnline={false} wasOffline={false} />);

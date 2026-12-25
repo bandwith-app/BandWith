@@ -73,6 +73,7 @@ export const EDIT_PAGE_FIELDS: {
 
 /** The event as EventDetail has it (EventData), only what the editors read. */
 export interface EditableEvent {
+  band_id?: string | null;
   title: string;
   eventType?: string;
   date: string;

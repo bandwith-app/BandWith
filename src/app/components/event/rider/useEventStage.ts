@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useReload } from '../useReload';
-import { keptRead } from '@/lib/offline/keptCopy';
+import { changeCopy, keptRead } from '@/lib/offline/keptCopy';
+import { useCopyAsShown } from '@/lib/offline/useCopyAsShown';
 import { useBackOnline } from '@/app/hooks/useBackOnline';
 import { stageSavedByHand } from '@/lib/unsavedEventParts';
 import { getLocale, useT } from '@/lib/i18n';
@@ -175,6 +176,8 @@ export function useEventStage({ eventId, bandId, eventTitle, eventDate, venueNam
   /** The gig whose stage, and rider, the server has given here: a copy never takes their place. */
   const stageFor = useRef<string | null>(null);
   const riderFor = useRef<string | null>(null);
+  // Made, sent, or a new version from here. (The stage's copy: saveEventStageChecked.)
+  useCopyAsShown(`rider:${eventId}`, bandId, rider, { fresh: () => riderFor.current === eventId });
 
   useEffect(() => {
     if (!eventId || !bandId || disabled) {
@@ -574,10 +577,11 @@ export function useEventStage({ eventId, bandId, eventTitle, eventDate, venueNam
       return 'failed';
     }
     setRider(next);
+    void changeCopy<{ id: string }[]>('contracts', bandId, (list) => list.map((c) => (c.id === next.id ? { ...c, version: next.version, status: next.status, sent_at: null, viewed_at: null } : c)));
     // The server took its mark away with the new version (300).
     setAgreedResetAt(null);
     return shareRiderLink(next);
-  }, [rider, eventId, shareRiderLink, t]);
+  }, [rider, eventId, bandId, shareRiderLink, t]);
 
   /**
    * Rider PDF with the stage, for the share sheet, in the venue's language

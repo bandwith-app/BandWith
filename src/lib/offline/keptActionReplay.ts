@@ -5,6 +5,7 @@
  * with why, to decide (keptActions.ts sends or keeps; syncQueue.ts sends what was kept).
  */
 import { supabase } from '@/lib/supabase';
+import { deviceAccount } from '@/lib/deviceAccount';
 import { t } from '@/lib/i18n';
 import { sameUnit, type EventRow } from '@/lib/eventRowChange';
 import { money } from '@/lib/currency';
@@ -48,6 +49,8 @@ export interface KeptGigOff {
   eventId: string;
   title?: string;
   opened?: EventRow;
+  /** Its band, when `opened` is gone. */
+  bandId?: string;
   /** For the subs our email doesn't reach (TellAfterDelete's context). */
   subs?: unknown;
   /** Sent once already, with no answer: it may be done. */
@@ -152,6 +155,18 @@ async function gigNow(p: KeptGigOff, columns: readonly string[]): Promise<EventR
 }
 const changedSince = () => Object.assign(coded(CHANGED_SINCE), { refused: true });
 
+const notAdmin = () => Object.assign(new Error(t('Only band admins can do this.')), { refused: true });
+/** No row: gone, or this person was taken out of its band and can't see it any more. The second was not done: never said as done. */
+async function surelyGone(p: KeptGigOff): Promise<void> {
+  const bandId = p.bandId ?? p.opened?.band_id;
+  const me = deviceAccount();
+  // Kept by an older version, with no band: it can't be told.
+  if (!bandId || !me) return;
+  const { data, error } = await supabase.from('band_members').select('id').eq('band_id', bandId).eq('user_id', me).eq('is_active', true).limit(1);
+  if (error) throw error;
+  if (!data?.length) throw notAdmin();
+}
+
 export const PRIVATE = ['fee', 'client_name', 'client_phone', 'client_email'];
 /** Somebody has worked on it since it was deleted here: booked (or put back on), another fee or client, somebody added to its lineup. */
 async function workedOnSince(p: KeptDelete, row: EventRow): Promise<boolean> {
@@ -180,6 +195,7 @@ export async function replayDelete(p: KeptDelete): Promise<KeptOutcome> {
   // Gone already (an earlier send, or another admin): done.
   const row = await gigNow(p, ['title', ...WHEN_AND_WHERE, 'venue_city', 'end_time', 'load_in_time', 'soundcheck_time', 'notes', 'indoor_outdoor', 'estimated_guests', 'performance_minutes', 'not_needed', 'dress_code']);
   if (!row) {
+    await surelyGone(p);
     if (p.sent && p.subs) tellLate?.(p.subs as never, true);
     return { ok: true };
   }
@@ -201,6 +217,7 @@ export async function replayDelete(p: KeptDelete): Promise<KeptOutcome> {
 
 async function replayCancel(p: KeptGigOff): Promise<KeptOutcome> {
   const row = await gigNow(p, WHEN_AND_WHERE);
+  if (!row) await surelyGone(p);
   if (!row || String(row.status ?? '').toLowerCase() === 'cancelled') {
     if (row && p.sent && p.subs) tellLate?.(p.subs as never, false);
     return { ok: true };
@@ -208,7 +225,7 @@ async function replayCancel(p: KeptGigOff): Promise<KeptOutcome> {
   await withSubsTold(p.subs, async () => {
     const out = await changeGigStatus(p.eventId, 'cancelled');
     if (out === 'changed') throw changedSince();
-    if (out === 'refused') throw Object.assign(new Error(t('Only band admins can do this.')), { refused: true });
+    if (out === 'refused') throw notAdmin();
   });
   return { ok: true };
 }

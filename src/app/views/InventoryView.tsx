@@ -1,4 +1,5 @@
 import { keptRead } from '@/lib/offline/keptCopy';
+import { useCopyAsShown } from '@/lib/offline/useCopyAsShown';
 import { useBackOnline } from '@/app/hooks/useBackOnline';
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { createPortal } from 'react-dom';
@@ -172,6 +173,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
   /** The gear on screen is the copy kept on this device, from then (no signal). */
   const [savedAt, setSavedAt] = useState<number | null>(null);
   const freshFor = useRef<string | null>(null);
+  useCopyAsShown('gear', bandId, items, { fresh: () => freshFor.current === bandId });
   const fetchItems = useCallback(async () => {
     setLoading(true);
     setLoadError(false);
@@ -193,6 +195,8 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
   }, [fetchItems]);
 
   const kitsFor = useRef<string | null>(null);
+  const kitsShown = useMemo(() => ({ kits, links, uses }), [kits, links, uses]);
+  useCopyAsShown('kits', bandId, kitsShown, { fresh: () => kitsFor.current === bandId });
   const fetchKits = useCallback(async () => {
     setKitsLoading(true);
     setKitsError(false);

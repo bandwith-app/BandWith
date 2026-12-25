@@ -1,4 +1,5 @@
 import { keptRead } from '@/lib/offline/keptCopy';
+import { useCopyAsShown } from '@/lib/offline/useCopyAsShown';
 import { useBackOnline } from '@/app/hooks/useBackOnline';
 import React, { useState, useEffect, useMemo, useCallback, useId, useRef } from 'react';
 import { useSystemBack } from '@/lib/backStack';
@@ -1065,6 +1066,7 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
   /** The documents on screen are the copy kept on this device, from then (no signal). */
   const [savedAt, setSavedAt] = useState<number | null>(null);
   const freshFor = useRef<string | null>(null);
+  useCopyAsShown('contracts', bandId, contracts, { fresh: () => freshFor.current === bandId });
   const loadContracts = useCallback(async () => {
     setLoading(true);
     setLoadError(null);

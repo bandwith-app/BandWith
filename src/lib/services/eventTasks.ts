@@ -6,7 +6,7 @@ import { t } from '@/lib/i18n';
 import { serverErrorText } from '@/lib/deletionRefusal';
 import { UserError } from '@/lib/userError';
 import type { QueuedTasks } from '@/lib/offline/eventExtras';
-import { keptRead } from '@/lib/offline/keptCopy';
+import { changeCopy, keptRead, renewCopy } from '@/lib/offline/keptCopy';
 import { useBackOnline } from '@/app/hooks/useBackOnline';
 
 /* ─────────────────────────────────────────────────────────────────────────
@@ -189,6 +189,15 @@ export function withWaitingTasks(saved: EventTask[], waiting: QueuedTasks[], eve
 /** `waiting`: with a read that failed, this person's own changes still to be sent. */
 type TaskList = { data: EventTask[]; error: Error | null; waiting?: QueuedTasks[]; savedAt?: number };
 
+/** An event's to-dos as this device keeps them: as stored, without what waits to be sent. */
+const copyOf = (eventId: string) => `tasks:${eventId}`;
+const readRows = async (eventId: string) => {
+  const read = (columns: string) =>
+    supabase.from('rehearsal_tasks').select(columns).eq('event_id', eventId).order('created_at', { ascending: true });
+  const res = await read(COLUMNS);
+  return before291(res.error) ? await read(OLD_COLUMNS) : res;
+};
+
 /** `kept`: with no signal, the list this device read last, with `savedAt` (pages that show it; a form that compares wants the server's). */
 export async function listEventTasks(id: string, kept = false): Promise<TaskList> {
   let eventId = id;
@@ -199,15 +208,9 @@ export async function listEventTasks(id: string, kept = false): Promise<TaskList
     if (!realId) return { data: waitingTasks(extras?.tasks, id), error: null };
     eventId = realId;
   }
-  const read = (columns: string) =>
-    supabase.from('rehearsal_tasks').select(columns).eq('event_id', eventId).order('created_at', { ascending: true });
   // The queue first: a change sent between the two reads is in the list, never in neither.
   const waiting = await queue().then((q) => q.waitingTaskChanges(eventId)).catch(() => []);
-  const rows = async () => {
-    const res = await read(COLUMNS);
-    return before291(res.error) ? await read(OLD_COLUMNS) : res;
-  };
-  const { data, error, savedAt }: { data: unknown[] | null; error: DbError; savedAt?: number } = kept ? await keptRead(`tasks:${eventId}`, null, rows) : await rows();
+  const { data, error, savedAt }: { data: unknown[] | null; error: DbError; savedAt?: number } = kept ? await keptRead(copyOf(eventId), null, () => readRows(eventId)) : await readRows(eventId);
   if (savedAt) return { data: withWaitingTasks((data || []).map(normalizeTask), waiting, eventId), error: null, waiting, savedAt };
   if (error) return { data: withWaitingTasks([], waiting, eventId), error: asError(error, t('Could not load the to-dos.')), waiting };
   return { data: withWaitingTasks((data || []).map(normalizeTask), waiting, eventId), error: null };
@@ -347,6 +350,8 @@ export async function syncEventTasks(
       if (editError) return { error: asError(editError, t('Could not save the to-dos.')) };
     }
   }
+  // Also what waited, sent with the event's page closed: its copy is still the list from before.
+  void renewCopy(copyOf(eventId), null, () => readRows(eventId));
   todosChanged();
   return { error: null };
 }
@@ -454,6 +459,7 @@ export function useEventTasks(eventId: string | null | undefined, ownUnread = fa
       setError(res.error.message);
     } else {
       setError(null);
+      if (eventId) void changeCopy<{ id: string }[]>(copyOf(eventId), null, (rows) => rows.map((x) => (x.id === id ? { ...x, is_completed: next } : x)));
     }
   }, [tasks, eventId]);
 

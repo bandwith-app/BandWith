@@ -7,8 +7,8 @@ import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react';
 
 const addGigExpense = vi.fn(async (_row: Record<string, unknown>): Promise<{ error: unknown; already?: true }> => ({ error: null }));
-const correctSentExpense = vi.fn(async (_row: Record<string, unknown>, _earlier: unknown[]): Promise<{ error: unknown; changed?: object }> => ({ error: null }));
-vi.mock('@/lib/services/transactions', () => ({ addGigExpense: (row: Record<string, unknown>) => addGigExpense(row), correctSentExpense: (row: Record<string, unknown>, earlier: unknown[]) => correctSentExpense(row, earlier) }));
+const correctSentExpense = vi.fn(async (_row: Record<string, unknown>, _earlier: unknown[], _seen?: unknown): Promise<{ error: unknown; changed?: object }> => ({ error: null }));
+vi.mock('@/lib/services/transactions', () => ({ addGigExpense: (row: Record<string, unknown>) => addGigExpense(row), correctSentExpense: (row: Record<string, unknown>, ...more: [unknown[], unknown?]) => correctSentExpense(row, ...more) }));
 const left = vi.hoisted(() => ({ on: false }));
 vi.mock('@/lib/offline/keptActions', async (orig) => {
   const real = await orig<typeof import('@/lib/offline/keptActions')>();
@@ -72,6 +72,27 @@ describe('adding a gig expense offline', () => {
     await waitFor(() => expect(onClose).toHaveBeenCalled());
     expect(correctSentExpense).toHaveBeenCalledWith(expect.objectContaining({ id: 'x1', amount: 45 }), [expect.objectContaining({ amount: 40 })]);
     left.on = false;
+  });
+
+  it('"not saved", but it had landed; saved again with another amount: that amount is written, never just "Saved"', async () => {
+    correctSentExpense.mockClear();
+    addGigExpense.mockResolvedValueOnce({ error: { code: '42501', message: 'permission denied' } });
+    const onClose = show();
+    add();
+    await screen.findByRole('alert');
+    fireEvent.change(screen.getByLabelText('Amount'), { target: { value: '60' } });
+    addGigExpense.mockResolvedValueOnce({ error: null, already: true });
+    // Somebody corrected that one meanwhile: asked first, then mine goes over theirs.
+    const theirs = { id: 'x', title: 'Parking', category: 'PARKING', amount: 45 };
+    correctSentExpense.mockResolvedValueOnce({ error: null, changed: theirs });
+    fireEvent.click(screen.getByRole('button', { name: 'Add $60.00' }));
+    expect((await screen.findByRole('alert')).textContent).toContain('$45.00');
+    expect(onClose).not.toHaveBeenCalled();
+    expect(correctSentExpense.mock.calls[0]).toMatchObject([{ id: addGigExpense.mock.calls[0][0].id, amount: 60 }, [{ amount: 40 }], undefined]);
+    addGigExpense.mockResolvedValueOnce({ error: null, already: true });
+    fireEvent.click(await screen.findByRole('button', { name: 'Add $60.00' }));
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(correctSentExpense.mock.calls[1][2]).toEqual(theirs);
   });
 
   it('refused by the server: nothing is kept', async () => {

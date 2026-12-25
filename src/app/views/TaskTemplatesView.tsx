@@ -1,4 +1,5 @@
 import { keptRead } from '@/lib/offline/keptCopy';
+import { useCopyAsShown } from '@/lib/offline/useCopyAsShown';
 import { SavedCopyLine } from '@/app/components/bw/LoadFailed';
 import { useBackOnline } from '@/app/hooks/useBackOnline';
 import React, { useState, useEffect, useCallback, useRef } from 'react';
@@ -286,6 +287,7 @@ const BandTaskTemplates: React.FC<TaskTemplatesViewProps> = ({ onBack, bandId, o
   /** The lists on screen are the copy kept on this device, from then (no signal). */
   const [savedAt, setSavedAt] = useState<number | null>(null);
   const freshFor = useRef<string | null>(null);
+  useCopyAsShown('todo-lists', bandId, templates, { fresh: () => freshFor.current === bandId });
   const loadTemplates = useCallback(async () => {
     setLoading(true);
     setLoadError(null);

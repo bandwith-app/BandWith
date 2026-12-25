@@ -72,6 +72,16 @@ describe.each(pages)('%s with no signal', (_name, page, there, empty) => {
   });
 });
 
+// Final review of 1.2.0: what was changed on the page, not read again, was back as before with no signal.
+it.each([['gear', 1, 'PA speakers', 'button', 'Delete item'], ['todo-lists', 2, 'Wedding prep', 'menuitem', 'Delete']] as const)('%s: one deleted is not there when opened again with no signal', async (copy, page, name, role, action) => {
+  const inCopy = () => [...keptStore].find(([k]) => k.endsWith(`:kept:${copy}`))?.[1] as { v: unknown[] } | undefined;
+  render(pages[page][1]());
+  fireEvent.click(await screen.findByRole('button', { name: `Actions for ${name}` }));
+  await waitFor(() => expect(inCopy()?.v).toHaveLength(1));
+  fireEvent.click(await screen.findByRole(role, { name: action }));
+  await waitFor(() => expect(inCopy()?.v).toEqual([]));
+});
+
 it('a new chat with no signal: never "No one else is in your bands yet"', async () => {
   db.online = false;
   render(<NewChatModal onClose={() => {}} onChatCreated={() => {}} />);

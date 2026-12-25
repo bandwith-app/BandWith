@@ -1,4 +1,5 @@
 import { keptRead } from '@/lib/offline/keptCopy';
+import { useCopyAsShown } from '@/lib/offline/useCopyAsShown';
 import { useBackOnline } from '@/app/hooks/useBackOnline';
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { useBlockedIds } from '@/lib/blockedPeople';
@@ -270,6 +271,7 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
   const [loadedBand, setLoadedBand] = useState<string | null>(null);
   /** The people on screen are the copy kept on this device, from then (no signal). */
   const [savedAt, setSavedAt] = useState<number | null>(null);
+  useCopyAsShown('members', selectedBand?.id, members, { fresh: () => savedAt === null && !!loadedBand && loadedBand === selectedBand?.id });
   const fetchMembers = async (quiet = false) => {
     if (!selectedBand?.id) return false;
     if (!quiet) setLoading(true);

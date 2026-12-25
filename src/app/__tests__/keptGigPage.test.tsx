@@ -12,6 +12,7 @@ vi.mock('@/lib/offline/storage', async () => (await import('@/lib/offline/__test
 vi.mock('@/lib/supabase', async () => (await import('@/lib/offline/__tests__/keptStore')).supabaseMock());
 vi.mock('@/lib/services/payouts', async (o) => ({
   ...(await o<object>()),
+  payMember: async (_e: string, id: string) => ({ data: { user_id: id, paid_at: '2026-12-24T17:00:00Z', paid_method: 'zelle', paid_on: '2026-12-24', paid_note: null }, error: null }),
   getEventMemberPayouts: vi.fn(async () => (db.online ? { data: [], error: null, detailsSupported: true, receiptsSupported: true } : { data: [], error: new Error('TypeError: Failed to fetch') })),
 }));
 vi.mock('@/lib/AuthContext', () => ({ useAuth: () => ({ isAuthenticated: true, user: { id: 'me' } }), useOptionalAuth: () => ({ user: { id: 'me' } }) }));
@@ -61,6 +62,21 @@ describe('the gig page opened again with no signal', () => {
     await back();
     await waitFor(() => expect(result.current.members).toHaveLength(1));
     expect(result.current.savedAt ?? null).toBeNull();
+  });
+
+  it('somebody marked paid is still paid (final review of 1.2.0)', async () => {
+    db.tables.event_members = [{ user_id: 'u-2', status: 'confirmed', role: 'Bass' }];
+    const band = { id: 'b1', members: [{ user_id: 'u-2', profile: { full_name: 'Sam Ortiz' }, role: 'member' }] };
+    const opts = { eventId: 'e1', bandId: 'b1', currentUserId: 'me', bands: [band], selectedBand: band };
+    const first = renderHook(() => useEventMembers(opts));
+    await waitFor(() => expect(first.result.current.members).toHaveLength(1));
+    await settle();
+    await act(async () => void expect(await first.result.current.setPaid('u-2', true, { method: 'zelle', paidOn: '2026-12-24', note: null })).toBe(true));
+    await settle();
+    first.unmount();
+    signal(false);
+    const { result } = renderHook(() => useEventMembers(opts));
+    await waitFor(() => expect(result.current.members?.[0].paidAt).toBe('2026-12-24T17:00:00Z'));
   });
 
   it('the rehearsals for it', async () => {

@@ -3,6 +3,7 @@ import { t } from '@/lib/i18n';
 import { UserError } from '@/lib/userError';
 import { bandCurrencyIfActive } from '@/lib/currency';
 import { gigOtherCurrency } from '@/lib/moneyOverview';
+import { changeCopy, renewCopy } from '@/lib/offline/keptCopy';
 
 // Types
 export type TransactionType = 'income' | 'expense';
@@ -164,6 +165,7 @@ export const createTransaction = async (
 
     if (error) throw error;
 
+    keepWritten(data);
     return { data, error: null };
   } catch (error: any) {
     return { data: null, error };
@@ -194,13 +196,19 @@ export const updateTransaction = async (
       for (const [key, value] of Object.entries(opened)) query = value == null ? query.is(key, null) : query.eq(key, value);
       const { data: written, error: writeError } = await query.select();
       if (writeError) throw writeError;
-      if (written?.length) return { data: written[0] as Transaction, error: null };
+      if (written?.length) {
+        keepWritten(written[0]);
+        return { data: written[0] as Transaction, error: null };
+      }
       const { data: now, error: readError } = await supabase.from('transactions').select('*').eq('id', transactionId).maybeSingle();
       if (readError) throw readError;
       const has = (values: Partial<Transaction>) =>
         !!now && Object.entries(values).every(([key, value]) => sameColumn(key, (now as Record<string, unknown>)[key], value));
       // Written by a first try whose answer was lost.
-      if (has(updates)) return { data: now as Transaction, error: null };
+      if (has(updates)) {
+        keepWritten(now);
+        return { data: now as Transaction, error: null };
+      }
       // Gone, or not writable any more: no row, as below.
       if (!now || has(opened)) return { data: null, error: null };
       if (mine && has({ ...opened, ...mine })) {
@@ -218,6 +226,7 @@ export const updateTransaction = async (
 
     if (error) throw error;
 
+    keepWritten(data);
     return { data, error: null };
   } catch (error: any) {
     return { data: null, error };
@@ -235,13 +244,15 @@ export const deleteTransaction = async (transactionId: string): Promise<{ error:
       .from('transactions')
       .delete()
       .eq('id', transactionId)
-      .select('id');
+      .select('id, event_id');
 
     if (error) throw error;
     if (!data || (Array.isArray(data) && data.length === 0)) {
       return { error: Object.assign(new UserError(t('Not deleted: only band admins can delete this, or it was already deleted.')), { refused: true }) };
     }
 
+    const gig = Array.isArray(data) ? data[0]?.event_id : null;
+    if (gig) void changeCopy<GigExpense[]>(copyOf(gig), null, (list) => list.filter((x) => x.id !== transactionId));
     return { error: null };
   } catch (error: any) {
     return { error };
@@ -357,6 +368,23 @@ const DISTANCE_COLUMNS = 'distance, distance_unit, distance_rate';
 const isMissingDistance = (error: { code?: string; message?: string } | null | undefined): boolean =>
   !!error && (error.code === '42703' || error.code === 'PGRST204');
 
+const asGigExpense = (r: GigExpense): GigExpense => ({
+  ...r,
+  amount: Number(r.amount) || 0,
+  ...(r.distance != null ? { distance: Number(r.distance), distance_rate: Number(r.distance_rate) } : {}),
+});
+
+/** A gig's expenses as this device keeps them (useGigExpenses). */
+const copyOf = (eventId: unknown) => `expenses:${eventId}`;
+/** Written here, wherever from (the gig, Money, or what waited with no signal): the copy has it too, or it would be missing with no signal and be entered twice. */
+function keepWritten(row: unknown): void {
+  const { id, event_id, type, title, amount, category, date, description, distance, distance_unit, distance_rate } = (row ?? {}) as Transaction & GigExpense;
+  if (!id || !event_id) return;
+  const now = asGigExpense({ id, title, amount, category, date, description, distance, distance_unit, distance_rate });
+  void changeCopy<GigExpense[]>(copyOf(event_id), null, (list) =>
+    [...list.filter((x) => x.id !== id), ...(type === 'expense' ? [now] : [])].sort((a, b) => String(a.date ?? '').localeCompare(String(b.date ?? ''))));
+}
+
 /** The gig's expenses (admins only: RLS returns none to members). */
 export const getGigExpenses = async (eventId: string): Promise<{ data: GigExpense[]; error: Error | null }> => {
   const read = (cols: string) =>
@@ -365,11 +393,7 @@ export const getGigExpenses = async (eventId: string): Promise<{ data: GigExpens
   if (error && isMissingDistance(error)) ({ data, error } = await read(GIG_EXPENSE_COLUMNS));
   if (error) return { data: [], error: new Error(error.message) };
   return {
-    data: ((data || []) as unknown as GigExpense[]).map((r) => ({
-      ...r,
-      amount: Number(r.amount) || 0,
-      ...(r.distance != null ? { distance: Number(r.distance), distance_rate: Number(r.distance_rate) } : {}),
-    })),
+    data: ((data || []) as unknown as GigExpense[]).map(asGigExpense),
     error: null,
   };
 };
@@ -389,7 +413,11 @@ export const addGigExpense = async (row: Record<string, unknown>): Promise<{ err
     ({ error } = await insert(rest));
   }
   // Its own id, there already: an earlier send whose answer was lost. It is saved, once.
-  if (error?.code === '23505' && row.id) return { error: null, already: true };
+  if (error?.code === '23505' && row.id) {
+    if (row.event_id) void renewCopy(copyOf(row.event_id), null, () => getGigExpenses(String(row.event_id)));
+    return { error: null, already: true };
+  }
+  if (!error) keepWritten(row);
   return { error: error ? Object.assign(new Error(error.message), { code: error.code }) : null };
 };
 
