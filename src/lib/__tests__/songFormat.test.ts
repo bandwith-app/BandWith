@@ -66,6 +66,13 @@ describe('chords attached to words', () => {
     expect(attachChords('[C] Paper boats on the [G] river')).toBe('[C]Paper boats on the [G]river');
     expect(attachChords('[C] [G] [Am]')).toBe('[C] [G] [Am]');
   });
+  it('a chord right after a word never glues it to the next one', () => {
+    expect(attachChords('Hold[C] the[Am][G]  rail')).toBe('Hold [C]the  [Am][G]rail');
+    expect(normalizeLyrics('Hold[C] the rail')).toBe('Hold [C]the rail');
+    expect(attachChords('(x2)[C] again')).toBe('(x2) [C]again');
+    expect(attachChords('[x2][C] again')).toBe('[x2] [C]again');
+    expect(attachChords('[C][G] Hold')).toBe('[C][G]Hold');
+  });
   it('merges a chord line over a lyric line', () => {
     expect(isBareChordLine('C        G')).toBe(true);
     expect(isBareChordLine('A lantern')).toBe(false);

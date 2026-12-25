@@ -220,12 +220,23 @@ export function mergeChordLine(chords: string, lyric: string): string {
   return out.trimEnd();
 }
 
-/** "[Am] word" → "[Am]word": a chord before a space belongs to the next word. Chord-only lines stay. */
+/**
+ * "[Am] word" → "[Am]word": a chord before a space belongs to the next word;
+ * right after a word, the space goes before it ("Hold[Am] on" → "Hold [Am]on":
+ * two words never become one). Chord-only lines stay.
+ */
 export function attachChords(line: string): string {
   const words = line.replace(BRACKET, (all, c: string) => (isChordToken(c) ? '' : all)).trim();
   if (!words) return line.trimEnd();
   return line
-    .replace(/\[([^\]\s]{1,16})\]\s+(?=[^\s[])/g, (all, c: string) => (isChordToken(c) ? `[${c}]` : all))
+    .replace(/((?:\[[^\]\s]{1,16}\])+)(\s+)(?=[^\s[])/g, (all: string, run: string, gap: string, at: number) => {
+      const marks = run.match(BRACKET) ?? [];
+      let first = marks.length;
+      while (first > 0 && isChordToken(marks[first - 1].slice(1, -1))) first--;
+      if (first === marks.length) return all;
+      const chords = marks.slice(first).join('');
+      return first || (at > 0 && /\S/.test(line[at - 1])) ? marks.slice(0, first).join('') + gap + chords : chords;
+    })
     .trimEnd();
 }
 
