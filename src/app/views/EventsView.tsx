@@ -11,8 +11,11 @@ import {
   Plus,
   Search,
   X,
+  ChevronDown,
   ChevronRight,
+  ChevronUp,
   History,
+  Users,
   RefreshCw,
   Repeat,
 } from '@/app/components/icons';
@@ -25,17 +28,19 @@ import { collapseSeries, collapseSeriesRows, isSeries, seriesUpcomingDates, type
 import { endsAfterMidnightNow } from '@/lib/upcomingList';
 import { clockRange } from '@/lib/clock';
 import { rehearsalCadence } from '@/app/components/event/format';
-import { SeriesCard, SeriesExceptionCard } from '@/app/components/series/SeriesCard';
+import { SeriesExceptionCard } from '@/app/components/series/SeriesCard';
 import { EventData } from '@/app/components/dashboard/EventCard';
 import { t, useT, dateName, intlLocale, localDecimal, weekdayInitials, getLocale } from '@/lib/i18n';
-import { RehearsalPollCard } from '@/app/components/rehearsal/RehearsalPollCard';
 import type { RehearsalPoll } from '@/lib/services/rehearsalPolls';
 import { EventsSkeleton } from '@/app/components/ui/EventsSkeleton';
 import { parseLocalDate, toLocalDateString } from '@/lib/dates';
-import { BandDot, DotMeter, DotText, EventMark, SectionHeader, type EventKind } from '@/app/components/bw';
+import { BandDot, DotText, EventMark, type EventKind } from '@/app/components/bw';
 import type { BandColor } from '@/lib/bandColor';
-import { DateHoldCard } from '@/app/components/dashboard/DateHoldCard';
-import { FIT, FitText } from '@/app/components/bw/FitText';
+import { DateRow, Fact } from '@/app/components/calendar/DateRow';
+import { FilterMenu } from '@/app/components/calendar/FilterMenu';
+import { HoldRow } from '@/app/components/calendar/HoldRow';
+import { PollRow } from '@/app/components/calendar/PollRow';
+import { askSpot } from '@/lib/spotlight';
 import { LoadFailed, StaleCopyNote } from '@/app/components/bw/LoadFailed';
 import { getActiveSymbol as sym, useCurrency } from '@/lib/currency';
 import { PlannerMode, useLaptopPose, type PlannerEvent } from '@/app/components/duo';
@@ -92,7 +97,7 @@ interface EventsViewProps {
   onBandPillClick?: (bandId: string) => void;
   rehearsalPolls?: RehearsalPoll[];
   onConvertProposal?: (poll: RehearsalPoll) => void;
-  /** Case 84: a poll card's "Vote now" opens the vote sheet. */
+  /** A poll's row and its button open the poll's sheet (case 84). */
   onOpenPoll?: (poll: RehearsalPoll) => void;
   onPollUpdated?: () => void;
   onShowToast?: (message: string, type: 'success' | 'error' | 'info') => void;
@@ -109,6 +114,16 @@ interface EventsViewProps {
   /** Open a residency's page (250): its nights, edits, money. */
   onOpenResidency?: (seriesId: string) => void;
 }
+
+/** The Calendar's month: open, or closed into its week (the way it was left on this device). */
+const MONTH_OPEN_KEY = 'bw-calendar-month-open';
+const readMonthOpen = (): boolean => {
+  try {
+    return localStorage.getItem(MONTH_OPEN_KEY) === '1';
+  } catch {
+    return false;
+  }
+};
 
 const FILTERS = ['ALL', 'GIGS', 'REHEARSALS', 'QUOTES', 'DRAFTS'] as const;
 
@@ -370,6 +385,10 @@ export const EventsView: React.FC<EventsViewProps> = ({
   const [monthOffset, setMonthOffset] = useState(0);
   const monthOffsetRef = useRef(monthOffset);
   monthOffsetRef.current = monthOffset;
+  // App 2.0: the month closes into its week, so the next dates are on the
+  // first screen; how this person left it is kept on the device.
+  const [monthOpen, setMonthOpen] = useState(readMonthOpen);
+  const [weekOffset, setWeekOffset] = useState(0);
   const [selectedEmptyDate, setSelectedEmptyDate] = useState<string | null>(null);
   // Owner L2 (12-15): a member marks a day they can't make. Today to a year
   // ahead; the band's count for the picked day follows.
@@ -441,19 +460,17 @@ export const EventsView: React.FC<EventsViewProps> = ({
   });
 
   const [warningPopoverId, setWarningPopoverId] = useState<number | null>(null);
-  const [suggestionPopoverId, setSuggestionPopoverId] = useState<number | null>(null);
 
-  // Close warning/suggestion popovers automatically when scrolling begins
+  // Close the missing-info popover automatically when scrolling begins
   useEffect(() => {
-    if (warningPopoverId === null && suggestionPopoverId === null) return;
+    if (warningPopoverId === null) return;
     const handleScroll = () => {
       if (Date.now() < popoverOwnScrollUntil) return;
       setWarningPopoverId(null);
-      setSuggestionPopoverId(null);
     };
     window.addEventListener('scroll', handleScroll, { passive: true, capture: true });
     return () => window.removeEventListener('scroll', handleScroll, { capture: true });
-  }, [warningPopoverId, suggestionPopoverId]);
+  }, [warningPopoverId]);
   const [dayPickerEvents, setDayPickerEvents] = useState<EventData[] | null>(null);
   // The day's panel opens under the month: it comes into view, clear of the tab bar.
   const dayPanelRef = useRevealOnOpen<HTMLDivElement>(dayPickerEvents?.length ? dayPickerEvents[0].date : null);
@@ -504,21 +521,6 @@ export const EventsView: React.FC<EventsViewProps> = ({
     setBusyRev((n) => n + 1);
     onShowToast?.(busy ? t("Marked busy: your band sees you can't make it") : t('Marked free again'), 'success');
   };
-
-  // Band filter pills (Selector, as the type filters): a group so screen
-  // readers tell it from the type row, which also starts with "All".
-  const bandPills = bandFilterOptions.length > 0 ? (
-    <div role="group" aria-label={t('Filter by band')} className="bw-band-pills flex gap-2 items-center shrink-0 overflow-x-auto scrollbar-hide -mx-4 px-4">
-      {bandFilterOptions.map((o) => (
-        <Selector key={o.id} size="sm" selected={selectedBandPill === o.id} onClick={() => onBandPillClick(o.id)} className="max-w-[60vw]">
-          <span className="flex items-center gap-1.5 min-w-0">
-            {bandMarks[o.id] && <BandDot color={bandMarks[o.id].color} />}
-            <span className="min-w-0 truncate">{o.id === ALL_BANDS ? t('All bands') : o.id === PERSONAL ? t('Personal') : o.name}</span>
-          </span>
-        </Selector>
-      ))}
-    </div>
-  ) : null;
 
   // Admin view of the band shown by the band filter (All: the active band;
   // Personal: none). Drives "+ Gig / + Rehearsal / + Quote", the Quotes and
@@ -659,11 +661,6 @@ export const EventsView: React.FC<EventsViewProps> = ({
     return { listedUpcoming: listed, residencyWeekdays: weekdays };
   }, [upcomingEvents, todayStr, residencyProblems]);
 
-  const maxUpcomingFee = useMemo(
-    () => Math.max(0, ...upcomingEvents.map((e) => parseFloat(String(e.price || '').replace(/[^0-9.]/g, '')) || 0)),
-    [upcomingEvents]
-  );
-
   const eyebrowLabel = useMemo(() => {
     if (eventFilter === 'All' || eventFilter === 'ALL') return 'SCHEDULE';
     if (eventFilter === 'GIGS') return 'GIGS';
@@ -801,7 +798,6 @@ export const EventsView: React.FC<EventsViewProps> = ({
   const monthName = currMonthInfo.monthName;
 
   const today = new Date();
-  const isCurrentMonth = monthOffset === 0;
 
   // The month grid's days (repeats expanded) of a list of events.
   const datesMapOf = useCallback((source: EventData[]) => {
@@ -942,6 +938,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
     const base = baseDateRef.current;
     const offset = (d.getFullYear() - base.getFullYear()) * 12 + (d.getMonth() - base.getMonth());
     if (offset !== monthOffsetRef.current) setMonthOffset(offset);
+    setWeekOffset(weekOffsetOf(d));
   };
   const selectPlannerDateRef = useRef(selectPlannerDate);
   selectPlannerDateRef.current = selectPlannerDate;
@@ -951,77 +948,79 @@ export const EventsView: React.FC<EventsViewProps> = ({
   }, [focusMonth]);
 
 
-  const prevMonth = () => {
-    if (carouselRef.current?.animateTo(monthOffset - 1)) setSelectedEmptyDate(null);
+  // ── The week the month closes into ──
+  /** The Monday of the week `offset` weeks from this one. */
+  const mondayOf = (offset: number) => {
+    const b = baseDateRef.current;
+    return new Date(b.getFullYear(), b.getMonth(), b.getDate() - ((b.getDay() + 6) % 7) + offset * 7);
   };
-
-  const nextMonth = () => {
-    if (carouselRef.current?.animateTo(monthOffset + 1)) setSelectedEmptyDate(null);
+  const weekOf = (offset: number) => {
+    const m = mondayOf(offset);
+    return Array.from({ length: 7 }, (_, i) => new Date(m.getFullYear(), m.getMonth(), m.getDate() + i));
   };
+  const weekOffsetOf = (d: Date) => Math.floor(Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() - mondayOf(0).getTime()) / 86400000) / 7);
+  const monthOffsetOf = (d: Date) => (d.getFullYear() - baseDateRef.current.getFullYear()) * 12 + (d.getMonth() - baseDateRef.current.getMonth());
 
-  const jumpToToday = () => {
-    if (monthOffset === 0) return;
-    // Next door: slide there; further away: jump.
-    if (Math.abs(monthOffset) === 1) {
-      if (carouselRef.current?.animateTo(0)) setSelectedEmptyDate(null);
-      return;
-    }
+  const pickedDay = selectedEmptyDate ?? (dayPickerEvents?.length ? normalizeDateStr(dayPickerEvents[0].date) : null);
+  const closeDay = () => {
     setSelectedEmptyDate(null);
-    setMonthOffset(0);
+    setDayPickerEvents(null);
+  };
+  /** Opens the month on the week in view, or closes it into the week of the day in view. */
+  const toggleMonth = () => {
+    const picked = pickedDay ? parseLocalDate(pickedDay) : null;
+    if (monthOpen) {
+      const first = new Date(currMonthInfo.year, currMonthInfo.month, 1);
+      const on = picked && monthOffsetOf(picked) === monthOffset ? picked : monthOffset === 0 ? baseDateRef.current : first;
+      setWeekOffset(weekOffsetOf(on));
+    } else {
+      const on = picked && weekOffsetOf(picked) === weekOffset ? picked : weekOffset === 0 ? baseDateRef.current : weekOf(weekOffset)[3];
+      setMonthOffset(monthOffsetOf(on));
+    }
+    setMonthOpen(!monthOpen);
+    try {
+      localStorage.setItem(MONTH_OPEN_KEY, monthOpen ? '0' : '1');
+    } catch {
+      /* storage blocked: it opens closed next time */
+    }
   };
 
+  const offsetNow = monthOpen ? monthOffset : weekOffset;
+  const setOffsetNow = monthOpen ? setMonthOffset : setWeekOffset;
+  const turnTo = (offset: number) => {
+    if (carouselRef.current?.animateTo(offset)) closeDay();
+  };
+  const jumpToToday = () => {
+    if (offsetNow === 0) return;
+    // Next door: slide there; further away: jump.
+    if (Math.abs(offsetNow) === 1) return turnTo(0);
+    closeDay();
+    setOffsetNow(0);
+  };
+  /** "November 2026"; a week across two months names both. */
+  const periodName = (() => {
+    if (monthOpen) return `${monthName} ${calendarYear}`;
+    const week = weekOf(weekOffset);
+    const [a, b] = [week[0], week[6]];
+    if (a.getMonth() === b.getMonth()) return `${a.toLocaleDateString(intlLocale(), { month: 'long' }).toUpperCase()} ${a.getFullYear()}`;
+    const short = (d: Date) => dateName(d, { month: 'short' }).toUpperCase();
+    return a.getFullYear() === b.getFullYear() ? `${short(a)} – ${short(b)} ${b.getFullYear()}` : `${short(a)} ${a.getFullYear()} – ${short(b)} ${b.getFullYear()}`;
+  })();
 
-  // A series once (SeriesCard), its moved / cancelled dates on their own,
-  // everything else the usual card (owner request Dec 15).
-  const renderUpcomingCard = (event: SeriesEntry<EventData>) => {
-    const kind = calendarKind(event);
+  // A series once, on its next date, its moved / cancelled dates on their own,
+  // everything else a row of its own (owner request Dec 15).
+  const renderUpcoming = (event: SeriesEntry<EventData>) => {
     const domId = `bw-ev-card-${event.id}`;
-    const timeLabel = event.time ? clockRange(event.time, event.endTime || '') : undefined;
-    // A residency (250): its nights are real gigs of one series; the card
-    // opens the residency's page.
-    if (event.seriesId && event.seriesNext) {
-      const place = event.venueName || (event.location !== 'TBD' && event.location?.split(',')[0]) || undefined;
-      const seriesId = event.seriesId;
+    if (event.holdOf) {
       return (
-        <SeriesCard
+        <HoldRow
           key={event.id}
           domId={domId}
-          kind={kind}
-          typeLabel={t('Residency')}
-          title={event.title}
-          cadenceLabel={residencyDaysText(residencyWeekdays.get(seriesId) ?? [])}
-          // The next night's own time, under its date (sim gate 12-18 #3).
-          nextTimeLabel={timeLabel}
-          place={place}
-          nextDates={event.seriesNext}
-          selected={!!selectedEventId && event.eventId === selectedEventId}
-          onOpen={() => (onOpenResidency ? onOpenResidency(seriesId) : onEventClick(event))}
-        />
-      );
-    }
-    if (event.seriesNext) {
-      const place = (event.location !== 'TBD' && event.location?.split(',')[0]) || undefined;
-      return (
-        <SeriesCard
-          key={event.id}
-          domId={domId}
-          kind={kind}
-          typeLabel={event.status?.toUpperCase() === 'REHEARSAL' ? t('REHEARSAL') : t('GIG')}
-          title={event.title}
-          cadenceLabel={rehearsalCadence(true, event.recurrence_rule, event.date)}
-          timeLabel={timeLabel}
-          place={place}
-          nextDates={event.seriesNext}
-          selected={!!selectedEventId && event.eventId === selectedEventId}
-          extraChip={
-            bands.length > 1 && event.band_name ? (
-              <span data-band-chip className="bw-label-xs h-4 px-1.5 rounded-full inline-flex items-center gap-1 max-w-[140px]" style={{ backgroundColor: `color-mix(in srgb, var(--accent-${kind}-fg) 12%, transparent)` }}>
-                {bandMarkOf(event) && <BandDot color={bandMarkOf(event)!.color} size={8} />}
-                <span className="min-w-0 truncate">{event.band_name}</span>
-              </span>
-            ) : undefined
-          }
+          hold={event.holdOf}
+          showBand={bands.length > 1}
+          bandColor={bandMarks[event.holdOf.bandId]?.color}
           onOpen={() => onEventClick(event)}
+          onShowToast={onShowToast}
         />
       );
     }
@@ -1030,238 +1029,171 @@ export const EventsView: React.FC<EventsViewProps> = ({
         <SeriesExceptionCard
           key={event.id}
           domId={domId}
-          kind={kind}
+          kind={calendarKind(event)}
           exception={event.seriesException.kind}
           title={event.title}
           date={normalizeDateStr(event.date) || event.date}
           fromDate={event.seriesException.kind === 'moved' ? event.seriesException.fromDate : undefined}
-          timeLabel={timeLabel}
+          timeLabel={event.time ? clockRange(event.time, event.endTime || '') : undefined}
           onOpen={() => onEventClick(event)}
         />
       );
     }
-    return renderEventCard(event, false);
+    return renderDateRow(event, domId);
   };
 
-  const renderEventCard = (event: EventData, isPast: boolean = false) => {
-    // A date on hold (178): the same neutral card and answers as on Home.
-    if (event.holdOf) {
-      return (
-        <DateHoldCard
-          key={event.id}
-          hold={event.holdOf}
-          showBand={bands.length > 1}
-          bandColor={bandMarks[event.holdOf.bandId]?.color}
-          onShowToast={onShowToast}
-        />
-      );
-    }
-    const status = event.status?.toUpperCase();
-    const isRehearsal = status === 'REHEARSAL';
-    const isGig = status === 'CONFIRMED' || status === 'COMPLETED';
-    const isQuote = status === 'QUOTED' || status === 'QUOTE';
-    const isDraft = !isRehearsal && !isGig && !isQuote;
+  const renderDateRow = (event: SeriesEntry<EventData>, domId: string) => {
+    const badge = getPrimaryBadge(event);
+    const kind = calendarKind(event);
+    const cancelled = badge === 'CANCELLED';
     // A saved draft (gig / rehearsal) or a quote not shared yet: the type's
     // colour, desaturated and dashed, and "only you".
     const draftOf = event.draftOf;
-    const memberCount = event.members?.length || 0;
+    const residency = !!event.seriesId && !!event.seriesNext;
+    const day = normalizeDateStr(event.date);
+    const time = event.timeSet === false ? '' : clockRange(event.time, event.endTime || '');
+    const place = event.venueName || (event.location !== 'TBD' && event.location?.split(',')[0]) || event.clientName || null;
+    const meta = [day === todayStr ? t('Today') : null, time || (day ? t('Time TBD') : t('No date yet')), place].filter(Boolean).join(' · ');
 
-    let typeLabel = event.band_id ? t('GIG') : t('PERSONAL');
+    const typeLabel = draftOf
+      ? draftOf === 'quote' ? t('DRAFT · NOT SHARED') : t('DRAFT · ONLY YOU')
+      : residency ? t('Residency')
+      : cancelled ? t('CANCELLED')
+      : badge === 'REHEARSAL' ? t('REHEARSAL')
+      : badge === 'QUOTE' ? t('QUOTE')
+      : badge === 'DRAFT' ? t('DRAFT')
+      : event.band_id ? t('GIG') : t('PERSONAL');
 
-    if (isRehearsal) {
-      typeLabel = t('REHEARSAL');
-    } else if (isQuote) {
-      typeLabel = t('QUOTE');
-    } else if (isDraft) {
-      // Review M2: a cancelled gig is CANCELLED (the Academy says so), not a draft.
-      typeLabel = event.cancelled ? t('CANCELLED') : t('DRAFT');
-    }
-
+    const cadence = residency
+      ? residencyDaysText(residencyWeekdays.get(event.seriesId!) ?? [])
+      : event.seriesNext
+        ? rehearsalCadence(true, event.recurrence_rule, event.date)
+        : tagLabel(getRehearsalCadence(event));
+    // A series says its next dates after this one.
+    const later = (event.seriesNext ?? []).slice(1).map((d) => dateName(parseLocalDate(d), { month: 'short', day: 'numeric' }));
     // Own personal gigs: the user's own fee. Band events: role in that band.
-    const warnings = getEventWarnings(event, event.band_id ? adminOfBand(event.band_id) : true);
-    const suggestions = getEventSuggestions(event);
-    const tags = getEventTags(event);
-    const secondaryTags = tags.filter(tag => tag !== 'GIG' && tag !== 'REHEARSAL' && tag !== 'QUOTE' && tag !== 'DRAFT');
-
-
-
-
-
-    // ── Figma "EventCard": the whole card is the event colour ──
-    const kind: EventKind = isPast ? 'past' : isRehearsal ? 'rehearsal' : isQuote ? 'quote' : !event.band_id ? 'personal' : 'gig';
-    const cardBg = isDraft && !isPast ? 'var(--muted)' : `var(--accent-${kind})`;
-    const cardFg = isDraft && !isPast ? 'var(--fg)' : `var(--accent-${kind}-fg)`;
-    const dimFg = `color-mix(in srgb, ${cardFg} 22%, transparent)`;
-    const chipBg = `color-mix(in srgb, ${cardFg} 12%, transparent)`;
-    const statusChip = isPast ? t('PAST') : draftOf ? (draftOf === 'quote' ? t('DRAFT · NOT SHARED') : t('DRAFT · ONLY YOU')) : (secondaryTags[0] ? tagLabel(secondaryTags[0]) : '') || (isGig ? t('CONFIRMED') : isDraft ? (event.cancelled ? t('CANCELLED') : t('DRAFT')) : '');
-    const issues = [...warnings, ...(isAdmin ? suggestions : [])];
-    // Its editors are a band gig's or rehearsal's, for that band's admins.
-    const canEditIssues = !!event.band_id && adminOfBand(event.band_id) && !isQuote && !draftOf && (isGig || isRehearsal);
-    const venue = (event.location !== 'TBD' && event.location?.split(',')[0]) || event.clientName || t('TBD');
-    const address = event.venueAddress || event.location?.split(',').slice(1).join(',').trim();
-    const dateLabel = [event.date ? formatEventDate(event.date) : t('TBD'), event.time ? formatEventTime(event.time) : event.date && !isPast ? t('Time TBD') : null].filter(Boolean).join(' · ');
-
-    const hours = (() => {
-      const m1 = event.time?.match(/^(\d{1,2}):(\d{2})/);
-      const m2 = event.endTime?.match(/^(\d{1,2}):(\d{2})/);
-      if (!m1 || !m2) return null;
-      let diff = (+m2[1] * 60 + +m2[2]) - (+m1[1] * 60 + +m1[2]);
-      if (diff <= 0) diff += 24 * 60;
-      return Math.round((diff / 60) * 10) / 10;
-    })();
+    const manages = event.band_id ? adminOfBand(event.band_id) : true;
+    const issues = cancelled || residency || draftOf ? [] : [...getEventWarnings(event, manages), ...(manages && event.band_id ? getEventSuggestions(event) : [])];
+    const total = event.members?.length || 0;
     const feeNum = feeNumOf(event);
-
-    const going = event.goingCount ?? 0;
-    const left = isRehearsal
-      ? { label: t('GOING'), value: memberCount > 0 ? `${going}/${memberCount}` : '0', fill: memberCount > 0 ? going / memberCount : 0 }
-      : { label: isQuote || isGig ? t('LINEUP') : t('TEAM'), value: String(memberCount), fill: memberCount / 16 };
-    const right = isRehearsal
-      ? { label: t('LENGTH'), value: hours ? `${hours}H` : '--', fill: hours ? hours / 4 : 0 }
-      : { label: isQuote ? t('QUOTE') : getFeeLabel(event) === 'YOUR FEE' ? t('YOUR FEE') : t('FEE'), value: feeNum > 0 ? getDisplayFee(event) : '--', fill: maxUpcomingFee > 0 ? feeNum / maxUpcomingFee : 0 };
+    const live = !cancelled && !draftOf;
 
     return (
-      <motion.div
+      <DateRow
         key={event.id}
-        initial={{ opacity: 0, y: 15 }}
-        animate={{ opacity: 1, y: 0 }}
-        id={`bw-ev-card-${event.id}`}
-        className={cn(
-          'relative flex flex-col gap-4 rounded-[24px] p-5 cursor-pointer active:scale-[0.99] transition-transform',
-          isPast && 'opacity-85'
-        )}
-        style={{
-          backgroundColor: cardBg,
-          color: cardFg,
-          ...(draftOf
-            ? { filter: 'saturate(0.3)', outline: `2px dashed color-mix(in srgb, ${cardFg} 45%, transparent)`, outlineOffset: -6 }
-            : selectedEventId && event.eventId === selectedEventId
-              ? { outline: '2px solid var(--color-foreground)', outlineOffset: 3 }
-              : null),
+        domId={domId}
+        series={!!event.seriesNext}
+        kind={kind}
+        neutral={cancelled || (badge === 'DRAFT' && !draftOf)}
+        draft={!!draftOf}
+        typeLabel={typeLabel}
+        title={event.title}
+        date={day}
+        meta={meta}
+        answer={live ? event.myAnswer : undefined}
+        onAnswer={() => {
+          // A residency's night too: its page answers for this night or all of them.
+          onEventClick(event);
+          if (event.eventId) askSpot({ kind: 'answer' }, { scope: event.eventId });
         }}
-        onClick={() => onEventClick(event)}
-      >
-        {/* The card's button for keyboard and screen readers: it lies under
-            the card's own buttons (the missing-details chip), so no button
-            sits inside another; it is named by the card's text. A tap
-            anywhere opens the event (the card's click). */}
+        value={live && feeNum > 0 && badge !== 'REHEARSAL' ? { label: getFeeLabel(event) === 'YOUR FEE' ? t('YOUR FEE') : t('FEE'), text: getDisplayFee(event) } : undefined}
+        label={draftOf ? t('{title}, draft, only you can see it', { title: event.title }) : undefined}
+        selected={!!selectedEventId && event.eventId === selectedEventId}
+        onOpen={() => (residency && onOpenResidency ? onOpenResidency(event.seriesId!) : onEventClick(event))}
+        facts={
+          <>
+            {badge === 'QUOTE' && !draftOf && event.quoteStatus && <Fact>{tagLabel(event.quoteStatus.toUpperCase())}</Fact>}
+            {cadence ? (
+              <Fact>
+                <Repeat className="w-2.5 h-2.5 shrink-0" aria-hidden />
+                <span className="truncate">{cadence}</span>
+              </Fact>
+            ) : event.seriesId ? (
+              <Fact data-residency-mark title={t('Residency')}>
+                <Repeat className="w-2.5 h-2.5 shrink-0" aria-hidden />
+                <span className="sr-only">{t('Residency')}</span>
+              </Fact>
+            ) : null}
+            {later.length > 0 && <Fact>{t('then {dates}', { dates: later.join(', ') })}</Fact>}
+            {bands.length > 1 && event.band_name && (
+              <Fact data-band-chip className="max-w-[140px]">
+                {bandMarkOf(event) && <BandDot color={bandMarkOf(event)!.color} size={8} />}
+                <span className="min-w-0 truncate">{event.band_id ? event.band_name : t('Personal')}</span>
+              </Fact>
+            )}
+            {live && total > 0 && (badge === 'REHEARSAL' || badge === 'GIG') && event.band_id && (
+              <Fact data-testid="date-going">{t('{done} of {total} in', { done: event.goingCount ?? 0, total })}</Fact>
+            )}
+            {event._isPendingSync && (
+              <span className="bw-label-xs h-5 px-2 rounded-full inline-flex items-center gap-1 bg-warning text-warning-foreground">
+                <RefreshCw className="w-2.5 h-2.5 animate-spin" aria-hidden /> {t('Sync')}
+              </span>
+            )}
+            {issues.length > 0 && renderIssues(event, issues)}
+          </>
+        }
+      />
+    );
+  };
+
+  /** "! 2" on a date: what is missing, each opening the editor that fills it in (Dec 20 feedback 91). */
+  const renderIssues = (event: EventData, issues: EventIssue[]) => {
+    const badge = getPrimaryBadge(event);
+    // Its editors are a band gig's or rehearsal's, for that band's admins.
+    const canEdit = !!event.band_id && adminOfBand(event.band_id) && (badge === 'GIG' || badge === 'REHEARSAL');
+    const open = warningPopoverId === event.id;
+    return (
+      <span className="relative inline-flex">
         <button
           type="button"
-          className="absolute inset-0 rounded-[24px] cursor-pointer"
-          aria-labelledby={draftOf ? undefined : `bw-ev-card-${event.id}`}
-          aria-label={draftOf ? t('{title}, draft, only you can see it', { title: event.title }) : undefined}
-          aria-current={selectedEventId && event.eventId === selectedEventId ? 'true' : undefined}
-        />
-        {/* Top: chips + title, open button (Figma "Event Card") */}
-        <div className="flex items-start gap-2">
-          <div className="flex-1 min-w-0 flex flex-col gap-2">
-            <div className="flex items-center gap-1.5 flex-wrap">
-              <EventMark kind={kind} size={20} bare />
-              <span className="bw-label-xs h-4 px-1.5 rounded-full inline-flex items-center">{typeLabel}</span>
-              {event.seriesId && (
-                <span data-residency-mark className="h-4 px-1 rounded-full inline-flex items-center" style={{ backgroundColor: chipBg }} title={t('Residency')}>
-                  <Repeat className="w-3 h-3" aria-hidden />
-                  <span className="sr-only">{t('Residency')}</span>
-                </span>
-              )}
-              {statusChip && (
-                <span className="bw-label-xs h-4 px-1.5 rounded-full inline-flex items-center" style={{ backgroundColor: chipBg }}>
-                  {statusChip}
-                </span>
-              )}
-              {bands.length > 1 && event.band_name && (
-                <span data-band-chip className="bw-label-xs h-4 px-1.5 rounded-full inline-flex items-center gap-1 max-w-[140px]" style={{ backgroundColor: chipBg }}>
-                  {bandMarkOf(event) && <BandDot color={bandMarkOf(event)!.color} size={8} />}
-                  <span className="min-w-0 truncate">{event.band_id ? event.band_name : t('Personal')}</span>
-                </span>
-              )}
-              {event._isPendingSync && (
-                <span className="bw-label-xs h-4 px-1.5 rounded-full inline-flex items-center gap-1 bg-warning text-warning-foreground">
-                  <RefreshCw className="w-2.5 h-2.5 animate-spin" /> {t('Sync')}
-                </span>
-              )}
-              {!isPast && !draftOf && issues.length > 0 && (
-                <div className="relative">
+          onClick={(e) => { e.stopPropagation(); setWarningPopoverId(open ? null : event.id); }}
+          aria-label={t('{count} details missing', { count: issues.length })}
+          aria-expanded={open}
+          className="relative h-5 px-2 rounded-full inline-flex items-center gap-1 bw-label-xs cursor-pointer bg-[color-mix(in_srgb,currentColor_12%,transparent)] after:absolute after:-inset-3 after:content-['']"
+        >
+          <AlertCircle className="w-3 h-3" aria-hidden />
+          {issues.length}
+        </button>
+        <AnimatePresence>
+          {open && (
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95, y: -4 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.95, y: -4 }}
+              className="absolute top-full right-0 mt-2 bg-popover text-popover-foreground rounded-[16px] p-3 z-50 w-[230px] shadow-lg cursor-pointer"
+              data-testid="missing-info"
+              ref={keepPopoverInView}
+              style={{ scrollMarginTop: 128, scrollMarginBottom: 128 }}
+              onClick={(e) => { e.stopPropagation(); setWarningPopoverId(null); onEventClick(event); }}
+            >
+              <div className="flex items-center justify-between gap-1.5 mb-2 pb-1.5 border-b border-border">
+                <span className="bw-label-xs text-warning">{t('Missing info')}</span>
+                <span className="bw-label-xs text-muted-foreground flex items-center gap-0.5">{t('Edit')} <ArrowUpRight className="w-3 h-3" /></span>
+              </div>
+              <div className="flex flex-col gap-0.5">
+                {issues.map((w, wi) => (
+                  // Dec 20 feedback 91: each one opens the event on the field it needs.
                   <button
+                    key={wi}
                     type="button"
-                    onClick={(e) => { e.stopPropagation(); setSuggestionPopoverId(null); setWarningPopoverId(warningPopoverId === event.id ? null : event.id); }}
-                    aria-label={t('{count} details missing', { count: issues.length })}
-                    className="relative h-4 px-1.5 rounded-full inline-flex items-center gap-1 bw-label-xs cursor-pointer after:absolute after:-inset-3 after:content-['']"
-                    style={{ backgroundColor: chipBg }}
+                    className="flex items-center gap-2 min-h-11 text-left cursor-pointer active:opacity-70"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setWarningPopoverId(null);
+                      if (canEdit && event.eventId) requestEventEdit(event.eventId, w.card);
+                      onEventClick(event);
+                    }}
                   >
-                    <AlertCircle className="w-2.5 h-2.5" />
-                    {issues.length}
+                    <span className="w-1.5 h-1.5 rounded-full bg-warning shrink-0" />
+                    <span className="bw-body-sm flex-1">{w.label}</span>
+                    {canEdit && <ArrowUpRight className="w-3 h-3 shrink-0 text-muted-foreground" aria-hidden />}
                   </button>
-                  <AnimatePresence>
-                    {warningPopoverId === event.id && (
-                      <motion.div
-                        initial={{ opacity: 0, scale: 0.95, y: -4 }}
-                        animate={{ opacity: 1, scale: 1, y: 0 }}
-                        exit={{ opacity: 0, scale: 0.95, y: -4 }}
-                        className="absolute top-full left-0 mt-2 bg-popover text-popover-foreground rounded-[16px] p-3 z-50 min-w-[210px] shadow-lg cursor-pointer"
-                        data-testid="missing-info"
-                        ref={keepPopoverInView}
-                        style={{ scrollMarginTop: 128, scrollMarginBottom: 128 }}
-                        onClick={(e) => { e.stopPropagation(); setWarningPopoverId(null); onEventClick(event); }}
-                      >
-                        <div className="flex items-center justify-between gap-1.5 mb-2 pb-1.5 border-b border-border">
-                          <span className="bw-label-xs text-warning">{t('Missing info')}</span>
-                          <span className="bw-label-xs text-muted-foreground flex items-center gap-0.5">{t('Edit')} <ArrowUpRight className="w-3 h-3" /></span>
-                        </div>
-                        <div className="flex flex-col gap-0.5">
-                          {issues.map((w, wi) => (
-                            // Dec 20 feedback 91: each one opens the event on the field it needs.
-                            <button
-                              key={wi}
-                              type="button"
-                              className="flex items-center gap-2 min-h-8 text-left cursor-pointer active:opacity-70"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                setWarningPopoverId(null);
-                                if (canEditIssues && event.eventId) requestEventEdit(event.eventId, w.card);
-                                onEventClick(event);
-                              }}
-                            >
-                              <span className="w-1.5 h-1.5 rounded-full bg-warning shrink-0" />
-                              <span className="bw-body-sm flex-1">{w.label}</span>
-                              {canEditIssues && <ArrowUpRight className="w-3 h-3 shrink-0 text-muted-foreground" aria-hidden />}
-                            </button>
-                          ))}
-                        </div>
-                      </motion.div>
-                    )}
-                  </AnimatePresence>
-                </div>
-              )}
-            </div>
-            <FitText as="h3" text={event.title} sizes={FIT.h1} maxLines={2} className="bw-h1" />
-          </div>
-          <span className="w-8 h-8 rounded-full bg-surface-inverse text-surface-inverse-foreground flex items-center justify-center shrink-0" aria-hidden="true">
-            <ArrowUpRight className="w-[18px] h-[18px]" />
-          </span>
-        </div>
-
-        {/* Venue + date */}
-        <div className="flex items-end justify-between gap-2">
-          <div className="flex flex-col gap-1 min-w-0">
-            <span className="bw-label-md truncate">{venue}</span>
-            {address && <span className="bw-label-xs truncate opacity-85">{address}</span>}
-          </div>
-          <span className="bw-label-xs h-5 px-2 rounded-[4px] inline-flex items-center whitespace-nowrap shrink-0" style={{ backgroundColor: chipBg }}>
-            {dateLabel}
-          </span>
-        </div>
-
-        {/* Metrics (Figma Metric, Layout=Card, Tone=On event) */}
-        <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-x-8">
-          {[left, right].map((m) => (
-            <div key={m.label} className="flex flex-col gap-2 min-w-0">
-              <DotMeter value={m.fill} rows={2} cols={10} dot={10} onColor={cardFg} offColor={dimFg} peakColor={cardFg} label={m.label} />
-              <span className="bw-label-md">{m.label}</span>
-              <DotText text={m.value} size={30} />
-            </div>
-          ))}
-        </div>
-      </motion.div>
+                ))}
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </span>
     );
   };
 
@@ -1269,7 +1201,10 @@ export const EventsView: React.FC<EventsViewProps> = ({
   // Part U (U1.6): a 40 px day is a real tap target (it was a 24 px pill).
   const CELL_H = 40;
   const ROW_GAP = 4;
-  const gridHeight = (rows: number) => rows * CELL_H + (rows - 1) * ROW_GAP;
+  // Room around the days for the ring of today / the picked day and for the
+  // "2" of a full day: the track clips what goes past it.
+  const GRID_CLASS = 'grid grid-cols-7 gap-x-[5px] w-full px-1 py-1.5';
+  const gridHeight = (rows: number) => rows * CELL_H + (rows - 1) * ROW_GAP + 12;
 
   const renderMonthGrid = (
     info: ReturnType<typeof getMonthForOffset>,
@@ -1288,19 +1223,24 @@ export const EventsView: React.FC<EventsViewProps> = ({
       </div>
     );
     return (
-      <div
-        className="grid grid-cols-7 gap-x-[5px] w-full"
-        style={{
-          gridTemplateRows: `repeat(${numRows}, ${CELL_H}px)`,
-          rowGap: ROW_GAP,
-          height: gridHeight(numRows),
-        }}
-      >
+      <div className={GRID_CLASS} style={{ gridTemplateRows: `repeat(${numRows}, ${CELL_H}px)`, rowGap: ROW_GAP }}>
         {Array.from({ length: firstDayOfWeek }).map((_, i) =>
           fadedCell(prevMonthDays - firstDayOfWeek + 1 + i, `prev-${offset}-${i}`)
         )}
-        {Array.from({ length: daysInMonth }).map((_, i) => {
-          const day = i + 1;
+        {Array.from({ length: daysInMonth }).map((_, i) => renderDay(year, month, i + 1, isInteractive))}
+        {Array.from({ length: trailing }).map((_, i) => fadedCell(i + 1, `next-${offset}-${i}`))}
+      </div>
+    );
+  };
+
+  /** One week, Monday first: the strip the month closes into. */
+  const renderWeek = (offset: number, isInteractive: boolean) => (
+    <div className={GRID_CLASS} style={{ gridTemplateRows: `${CELL_H}px` }}>
+      {weekOf(offset).map((d) => renderDay(d.getFullYear(), d.getMonth(), d.getDate(), isInteractive))}
+    </div>
+  );
+
+  const renderDay = (year: number, month: number, day: number, isInteractive: boolean) => {
           const dateKey = `${year}-${month}-${day}`;
           const dateKeyStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
           const eventsOnDay = eventDatesMap[dateKey] || [];
@@ -1358,7 +1298,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
               key={`${year}-${month}-${day}`}
               type="button"
               disabled={!isInteractive}
-              aria-label={`${dateName(new Date(year, month, day), { weekday: 'long', month: 'long', day: 'numeric' })}${hasEvents ? `, ${eventsOnDay.length > 1 ? t('{count} events', { count: eventsOnDay.length }) : t('{count} event', { count: eventsOnDay.length })}` : ''}${onlyDrafts ? `, ${t('draft')}` : ''}${onlyHolds ? `, ${t('Possible gig')}` : ''}${onlyRepeats ? `, ${t('repeat')}` : ''}${onlyCancelled ? `, ${t('CANCELLED')}` : ''}${iAmBusy ? `, ${t("you're busy")}` : ''}${dayBands.length > 0 ? `, ${dayBands.map((b) => b.name).join(', ')}` : ''}${isToday ? `, ${t('today')}` : ''}`}
+              aria-label={`${dateName(new Date(year, month, day), { weekday: 'long', month: 'long', day: 'numeric' })}${hasEvents ? `, ${eventsOnDay.length > 1 ? t('{count} events', { count: eventsOnDay.length }) : t('{count} event', { count: eventsOnDay.length })}` : ''}${onlyDrafts ? `, ${t('draft')}` : ''}${eventsOnDay.some((e) => !!e.holdOf) ? `, ${t('Possible gig')}` : ''}${onlyRepeats ? `, ${t('repeat')}` : ''}${onlyCancelled ? `, ${t('CANCELLED')}` : ''}${iAmBusy ? `, ${t("you're busy")}` : ''}${dayBands.length > 0 ? `, ${dayBands.map((b) => b.name).join(', ')}` : ''}${isToday ? `, ${t('today')}` : ''}`}
               aria-current={isToday ? 'date' : undefined}
               onClick={() => {
                 if (!isInteractive) return;
@@ -1398,51 +1338,120 @@ export const EventsView: React.FC<EventsViewProps> = ({
               )}
             </button>
           );
-        })}
-        {Array.from({ length: trailing }).map((_, i) => fadedCell(i + 1, `next-${offset}-${i}`))}
-      </div>
-    );
   };
 
-  // Type filter row (All / Gigs / Rehearsals…). The Laptop pose Planner
-  // covers the page, so it shows the same row on its Deck: a filter picked in
-  // Book must stay changeable there.
-  const typePills = (size: 'sm' | 'md') => (
-    <div role="group" aria-label={t('Filter by type')} className="bw-type-pills flex gap-2 items-center shrink-0 overflow-x-auto scrollbar-hide -mx-4 px-4">
-      {visibleFilters.map((f) => {
-        const isActive = eventFilter === f || (f === 'ALL' && eventFilter === 'All') || (f === 'REHEARSALS' && eventFilter === 'REHEARSAL') || (f === 'QUOTES' && eventFilter === 'QUOTE') || (f === 'DRAFTS' && eventFilter === 'DRAFT');
-        return (
-          <Selector key={f} size={size} selected={isActive} onClick={() => setEventFilter(f)} count={isActive && !(loadFailed && allEvents.length === 0) ? allEvents.length : undefined}>
-            {filterLabel(f)}
-          </Selector>
-        );
-      })}
+  // What the calendar shows: by type and, in 2+ bands, by band. The Laptop
+  // pose Planner covers the page, so it shows the same two on its Deck.
+  const typeNow = visibleFilters.find((f) => eventFilter === f || `${eventFilter}`.toUpperCase() === f || `${eventFilter}S` === f) ?? 'ALL';
+  const typeName = (f: string): string =>
+    f === 'ALL' ? t('All types') : f === 'GIGS' ? t('Gigs') : f === 'REHEARSALS' ? t('Rehearsals') : f === 'QUOTES' ? t('Quotes') : t('Drafts');
+  const filters = (
+    <div className="flex flex-wrap items-center justify-end gap-2 min-w-0" data-testid="calendar-filters">
+      {bandFilterOptions.length > 0 && (
+        <FilterMenu
+          label={t('Filter by band')}
+          value={selectedBandPill}
+          active={selectedBandPill !== ALL_BANDS && selectedBandPill !== 'all'}
+          choices={bandFilterOptions.map((o) => ({
+            id: o.id,
+            label: o.id === ALL_BANDS ? t('All bands') : o.id === PERSONAL ? t('Personal') : o.name,
+            icon: bandMarks[o.id] ? <BandDot color={bandMarks[o.id].color} /> : undefined,
+          }))}
+          onPick={onBandPillClick}
+        />
+      )}
+      <FilterMenu
+        label={t('Filter by type')}
+        value={typeNow}
+        active={typeNow !== 'ALL'}
+        count={loadFailed && allEvents.length === 0 ? undefined : allEvents.length}
+        choices={visibleFilters.map((f) => ({ id: f, label: typeName(f) }))}
+        onPick={setEventFilter}
+      />
     </div>
   );
 
-  // Laptop pose: the Planner covers this page, so the polls are answered from its Deck (case 84).
-  const pollCards = activePolls.length > 0 ? (
-    <div className="flex flex-col gap-3">
-      <span className="bw-label-md text-muted-foreground">
-        {t('Rehearsal scheduling ({count})', { count: activePolls.length })}
-      </span>
-      <div className="flex flex-col gap-3">
-        {activePolls.map((poll) => (
-          <RehearsalPollCard
+  // Polls and proposals: a row each, with its one next step (its sheet has the rest).
+  const [allPolls, setAllPolls] = useState(false);
+  const shownPolls = allPolls ? activePolls : activePolls.slice(0, 2);
+  const pollRows = activePolls.length > 0 ? (
+    <section aria-label={t('Rehearsal scheduling ({count})', { count: activePolls.length })} className="flex flex-col gap-1">
+      <ul className="rounded-[24px] bg-card text-card-foreground overflow-hidden divide-y divide-border">
+        {shownPolls.map((poll) => (
+          <PollRow
             key={poll.id}
             poll={poll}
             currentUserId={currentUserId || ''}
             // Case 217: my role in the poll's band, not the active one's.
             isAdmin={poll.band_id ? adminOfBand(poll.band_id) : !!isAdmin}
-            onConvertProposal={onConvertProposal}
-            onOpenVote={onOpenPoll}
-            onPollUpdated={onPollUpdated}
-            onShowToast={onShowToast}
+            onOpen={(p) => onOpenPoll?.(p)}
+            onBuild={onConvertProposal}
           />
         ))}
-      </div>
-    </div>
+      </ul>
+      {activePolls.length > shownPolls.length && (
+        <button type="button" onClick={() => setAllPolls(true)} className="self-start min-h-11 px-1 bw-label-sm text-muted-foreground underline-offset-4 hover:underline cursor-pointer">
+          {t('{count} more', { count: activePolls.length - shownPolls.length })}
+        </button>
+      )}
+    </section>
   ) : null;
+
+  const holdInMonth = Array.from({ length: currMonthInfo.daysInMonth }, (_, i) => eventDatesMap[`${currMonthInfo.year}-${currMonthInfo.month}-${i + 1}`]).some(
+    (day) => day?.some((e) => !!e.holdOf),
+  );
+  const legend = (
+          <div className="flex items-center gap-4 flex-wrap">
+            {(adminOfShown ? (['gig', 'rehearsal', 'quote', 'personal'] as const) : (['gig', 'rehearsal', 'personal'] as const)).map((k) => (
+              <span key={k} className="flex items-center gap-2">
+                <EventMark kind={k} size={20} />
+                <span className="bw-label-sm text-muted-foreground">{k === 'gig' ? t('gig') : k === 'rehearsal' ? t('rehearsal') : k === 'quote' ? t('quote') : t('personal')}</span>
+              </span>
+            ))}
+            {/* Drafts: their type's colour, desaturated and dashed (admins only). */}
+            {adminOfShown && filteredAllEvents.some((e) => !!e.draftOf) && (
+              <span className="flex items-center gap-2">
+                <span
+                  className="w-5 h-5 rounded-[6px] bg-[var(--accent-gig)] [filter:saturate(0.3)] outline-[1.5px] outline-dashed outline-offset-[-3px] outline-[var(--accent-gig-fg)]"
+                  aria-hidden="true"
+                />
+                <span className="bw-label-sm text-muted-foreground">{t('draft · only you')}</span>
+              </span>
+            )}
+            {/* A possible gig: a date on hold, dashed and without a type's colour (178). */}
+            {holdInMonth && (
+              <span className="flex items-center gap-2" data-testid="legend-hold">
+                <span
+                  className="w-5 h-5 rounded-full outline-[1.5px] outline-dashed outline-offset-[-3px] outline-foreground"
+                  style={{ backgroundColor: HOLD_CELL_BG }}
+                  aria-hidden="true"
+                />
+                <span className="bw-label-sm text-muted-foreground">{t('Possible gig')}</span>
+              </span>
+            )}
+            {/* Repeats of a series: outlined with the Repeat icon (owner request Dec 15). */}
+            {filteredAllEvents.some((e) => isSeries(e)) && (
+              <span className="flex items-center gap-2" data-testid="legend-repeat">
+                <span className="relative w-5 h-5 rounded-full shadow-[inset_0_0_0_2px_var(--accent-rehearsal)] flex items-center justify-center" aria-hidden="true">
+                  <Repeat className="w-2.5 h-2.5" />
+                </span>
+                <span className="bw-label-sm text-muted-foreground">{t('repeat')}</span>
+              </span>
+            )}
+            {/* Days you marked busy (L2). */}
+            {myBusyDays.size > 0 && (
+              <span className="flex items-center gap-2" data-testid="legend-busy">
+                <span
+                  className="w-5 h-5 rounded-full flex items-center justify-center text-[10px] text-muted-foreground line-through shadow-[inset_0_0_0_1.5px_var(--border)]"
+                  aria-hidden="true"
+                >
+                  7
+                </span>
+                <span className="bw-label-sm text-muted-foreground">{t("you're busy")}</span>
+              </span>
+            )}
+          </div>
+  );
 
   return (
     <motion.div
@@ -1451,37 +1460,26 @@ export const EventsView: React.FC<EventsViewProps> = ({
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: -15 }}
       transition={{ duration: 0.25, ease: "easeInOut" }}
-      className="flex flex-col gap-5 relative z-10 min-h-[50vh]"
+      className="flex flex-col gap-4 relative z-10 min-h-[50vh]"
     >
-      {/* ═══ FILTERS (Figma "Tabs": Selector MD) ═══ */}
-      <div className="flex flex-col gap-3 shrink-0">
-        {/* ═══ BAND FILTER PILLS ═══ (2+ bands; combines with the type filter) */}
-        {bandPills}
-
-        {typePills('md')}
-      </div>
-
       {/* Dec 20 feedback 87: nothing read at all, said first, in view (not under the month). */}
       {loadFailed && allEvents.length === 0 && !loading && (
         <LoadFailed message={t('Couldn’t load your calendar')} onRetry={onRetryLoad} />
       )}
 
-          {/* ═══ ACTIVE REHEARSAL POLLS & PROPOSALS ═══ */}
-          {!(laptopPose && !searchOpen) && pollCards}
-
           {/* ═══ CALENDAR (GOOGLE CALENDAR LATERAL SCROLLING STYLE) ═══ */}
           <div className="flex flex-col gap-2">
-            {/* Calendar Header: Month Navigation, Title & Today Shortcut */}
+            {/* Which week or month, and back to today */}
             <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-2 min-w-0">
-                <IconButton label={t('Previous month')} size="sm" icon={<ArrowLeft />} onClick={prevMonth} />
-                <IconButton label={t('Next month')} size="sm" icon={<ArrowRight />} onClick={nextMonth} />
-                <span className="bw-h3 truncate">
-                  {monthName} {calendarYear}
-                </span>
+                <IconButton label={monthOpen ? t('Previous month') : t('Previous week')} size="sm" icon={<ArrowLeft />} onClick={() => turnTo(offsetNow - 1)} />
+                <IconButton label={monthOpen ? t('Next month') : t('Next week')} size="sm" icon={<ArrowRight />} onClick={() => turnTo(offsetNow + 1)} />
+                <h2 className="bw-h3 truncate" aria-live="polite">
+                  {periodName}
+                </h2>
               </div>
-              {!isCurrentMonth && (
-                <Selector size="sm" selected={false} onClick={jumpToToday}>
+              {offsetNow !== 0 && (
+                <Selector size="sm" selected={false} action onClick={jumpToToday}>
                   {t('Today')}
                 </Selector>
               )}
@@ -1499,18 +1497,43 @@ export const EventsView: React.FC<EventsViewProps> = ({
               </div>
 
               {/* Continuous Lateral Scrolling 3-Month Carousel (Physical 1:1 Peeking Track) */}
-              <MonthCarousel
-                ref={carouselRef}
-                offset={monthOffset}
-                onOffsetChange={setMonthOffset}
-                height={gridHeight(currMonthInfo.numRows)}
-                renderMonth={(offset, active) =>
-                  renderMonthGrid(
-                    offset === monthOffset ? currMonthInfo : offset < monthOffset ? prevMonthInfo : nextMonthInfo,
-                    active,
-                  )
-                }
-              />
+              <div className="-mx-1 -my-1.5" id="bw-calendar-days">
+                <MonthCarousel
+                  ref={carouselRef}
+                  offset={offsetNow}
+                  onOffsetChange={setOffsetNow}
+                  height={gridHeight(monthOpen ? currMonthInfo.numRows : 1)}
+                  renderMonth={(offset, active) =>
+                    monthOpen
+                      ? renderMonthGrid(offset === monthOffset ? currMonthInfo : offset < monthOffset ? prevMonthInfo : nextMonthInfo, active)
+                      : renderWeek(offset, active)
+                  }
+                />
+              </div>
+
+              {/* The month opens and closes here; who's free is about these days too. */}
+              <div className="flex items-center justify-between gap-2 pt-1">
+                <PillButton
+                  variant="outline"
+                  size="sm"
+                  fullWidth={false}
+                  aria-expanded={monthOpen}
+                  aria-controls="bw-calendar-days"
+                  data-testid="toggle-month"
+                  icon={monthOpen ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+                  onClick={toggleMonth}
+                >
+                  {monthOpen ? t('One week') : t('Full month')}
+                </PillButton>
+                {whoBand && whoMembers.length >= 2 && (
+                  <PillButton variant="outline" size="sm" fullWidth={false} icon={<Users className="w-4 h-4" />} onClick={() => openWho(pickedDay && pickedDay >= todayStr ? pickedDay : todayStr)} data-testid="open-who-is-free">
+                    {t("Who's free")}
+                  </PillButton>
+                )}
+              </div>
+
+              {/* What the colors of the days mean: with the whole month in view. */}
+              {monthOpen && legend}
 
               {/* Day with several events: pick one */}
               <AnimatePresence>
@@ -1625,67 +1648,16 @@ export const EventsView: React.FC<EventsViewProps> = ({
             </div>
           </div>
 
-          {/* ═══ LEGEND (Event Marks) ═══ */}
-          <div className="flex items-center gap-4 flex-wrap">
-            {(adminOfShown ? (['gig', 'rehearsal', 'quote', 'personal'] as const) : (['gig', 'rehearsal', 'personal'] as const)).map((k) => (
-              <span key={k} className="flex items-center gap-2">
-                <EventMark kind={k} size={20} />
-                <span className="bw-label-sm text-muted-foreground">{k === 'gig' ? t('gig') : k === 'rehearsal' ? t('rehearsal') : k === 'quote' ? t('quote') : t('personal')}</span>
-              </span>
-            ))}
-            {/* Drafts: their type's colour, desaturated and dashed (admins only). */}
-            {adminOfShown && filteredAllEvents.some((e) => !!e.draftOf) && (
-              <span className="flex items-center gap-2">
-                <span
-                  className="w-5 h-5 rounded-[6px] bg-[var(--accent-gig)] [filter:saturate(0.3)] outline-[1.5px] outline-dashed outline-offset-[-3px] outline-[var(--accent-gig-fg)]"
-                  aria-hidden="true"
-                />
-                <span className="bw-label-sm text-muted-foreground">{t('draft · only you')}</span>
-              </span>
-            )}
-            {/* Repeats of a series: outlined with the Repeat icon (owner request Dec 15). */}
-            {filteredAllEvents.some((e) => isSeries(e)) && (
-              <span className="flex items-center gap-2" data-testid="legend-repeat">
-                <span className="relative w-5 h-5 rounded-full shadow-[inset_0_0_0_2px_var(--accent-rehearsal)] flex items-center justify-center" aria-hidden="true">
-                  <Repeat className="w-2.5 h-2.5" />
-                </span>
-                <span className="bw-label-sm text-muted-foreground">{t('repeat')}</span>
-              </span>
-            )}
-            {/* Days you marked busy (L2). */}
-            {myBusyDays.size > 0 && (
-              <span className="flex items-center gap-2" data-testid="legend-busy">
-                <span
-                  className="w-5 h-5 rounded-full flex items-center justify-center text-[10px] text-muted-foreground line-through shadow-[inset_0_0_0_1.5px_var(--border)]"
-                  aria-hidden="true"
-                >
-                  7
-                </span>
-                <span className="bw-label-sm text-muted-foreground">{t("you're busy")}</span>
-              </span>
-            )}
+          {/* ═══ OPEN POLLS & PROPOSALS ═══ */}
+          {!(laptopPose && !searchOpen) && pollRows}
+
+          {/* ═══ UPCOMING: every coming date, soonest first ═══ */}
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="bw-h2 min-w-0 break-words hyphens-auto">{t('Upcoming')}</h2>
+            {filters}
           </div>
 
-          {whoBand && whoMembers.length >= 2 && (
-            <div>
-              <PillButton variant="outline" size="sm" fullWidth={false} onClick={() => openWho(selectedEmptyDate || todayStr)} data-testid="open-who-is-free">
-                {t("Who's free")}
-              </PillButton>
-            </div>
-          )}
-
-          {/* ═══ SECTION HEADER ═══ */}
-          <div className="flex flex-col gap-2">
-            {eyebrowLabel !== 'SCHEDULE' && (
-              <span className="bw-label-sm text-muted-foreground">{filterLabel(eyebrowLabel)}</span>
-            )}
-            {/* The list below is every upcoming event; the past archive has
-                its own link under it, so no "See all" here. */}
-            <SectionHeader title={t('Upcoming')} />
-          </div>
-
-          {/* ═══ UPCOMING EVENT CARDS ═══ */}
-          <div className="flex flex-col gap-4">
+          <div className="flex flex-col gap-2 -mt-2">
             {/* A failed read with a copy on screen says how old it is (303). */}
             {loadFailed && allEvents.length > 0 && <StaleCopyNote savedAt={staleSince} onRetry={onRetryLoad} />}
             {loading && allEvents.length === 0 ? (
@@ -1694,7 +1666,22 @@ export const EventsView: React.FC<EventsViewProps> = ({
               // Said once, at the top of the page; never "Nothing scheduled" here.
               null
             ) : upcomingEvents.length > 0 ? (
-              listedUpcoming.map((event) => renderUpcomingCard(event))
+              listedUpcoming.map((event, i) => {
+                // A new month (or no date yet) is named once, above its first date.
+                const month = (e: EventData) => normalizeDateStr(e.date)?.slice(0, 7) ?? '';
+                const key = month(event);
+                const named = key !== (i === 0 ? todayStr.slice(0, 7) : month(listedUpcoming[i - 1])) && !(i === 0 && key && key < todayStr.slice(0, 7));
+                return (
+                  <React.Fragment key={event.id}>
+                    {named && (
+                      <h3 className="bw-label-md text-muted-foreground pt-3 pb-1">
+                        {key ? parseLocalDate(`${key}-01`).toLocaleDateString(intlLocale(), key.slice(0, 4) === todayStr.slice(0, 4) ? { month: 'long' } : { month: 'long', year: 'numeric' }) : t('No date yet')}
+                      </h3>
+                    )}
+                    {renderUpcoming(event)}
+                  </React.Fragment>
+                );
+              })
             ) : (
               // Figma "Calendar / Empty": "Nothing scheduled" hero with quick-create actions.
               <Card className="items-center text-center py-10 px-6 gap-3">
@@ -1930,7 +1917,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
       {!searchOpen && (
         <PlannerMode
           events={plannerEvents}
-          polls={pollCards}
+          polls={pollRows}
           isAdmin={plannerShowsFees}
           selectedDate={plannerDate}
           onSelectDate={selectPlannerDate}
@@ -1947,12 +1934,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
           onProposeRehearsal={canCreate && onCreateEvent ? undefined : onProposeRehearsal}
           isBusy={(date) => myBusyDays.has(date)}
           onToggleBusy={currentUserId ? (date) => void onToggleBusy(date) : undefined}
-          filters={
-            <>
-              {bandPills}
-              {typePills('sm')}
-            </>
-          }
+          filters={filters}
           // The page's "Who's free" sits under the Planner in this pose (109).
           onWhoIsFree={whoBand && whoMembers.length >= 2 ? openWho : undefined}
           footer={

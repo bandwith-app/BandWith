@@ -1,0 +1,159 @@
+/**
+ * App 2.0 · Calendar: the month closes into its week, so the next dates are on
+ * the first screen, each with the viewer's own answer.
+ */
+import React from 'react';
+import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest';
+import { render, screen, cleanup, fireEvent, within } from '@testing-library/react';
+import { EventsView } from '../EventsView';
+import { myAnswerOf } from '@/app/components/calendar/DateRow';
+import { handleBackFromStack } from '@/lib/backStack';
+import type { EventData } from '@/app/components/dashboard/EventCard';
+
+vi.mock('@/lib/haptics', () => ({
+  haptic: { tap: vi.fn(), medium: vi.fn(), confirm: vi.fn(), delete: vi.fn(), selection: vi.fn(), success: vi.fn(), error: vi.fn() },
+}));
+const askSpot = vi.hoisted(() => vi.fn());
+vi.mock('@/lib/spotlight', async (real) => ({ ...(await real<object>()), askSpot }));
+
+globalThis.ResizeObserver = class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+} as unknown as typeof ResizeObserver;
+
+// Monday, November 16, 2026.
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 10, 16, 10) });
+});
+afterEach(() => {
+  cleanup();
+  while (handleBackFromStack());
+  localStorage.clear();
+  vi.useRealTimers();
+  askSpot.mockReset();
+});
+
+let seq = 0;
+const ev = (over: Partial<EventData>): EventData =>
+  ({ id: ++seq, eventId: `e${seq}`, band_id: 'b1', title: `Event ${seq}`, status: 'CONFIRMED', time: '20:00', location: 'Rooftop Bar, New York', price: '0', members: ['LM', 'MC'], goingCount: 1, color: 'gig', ...over }) as unknown as EventData;
+
+const show = (events: EventData[], over: Partial<React.ComponentProps<typeof EventsView>> = {}) =>
+  render(
+    <EventsView
+      eventFilter="ALL"
+      setEventFilter={() => {}}
+      eventSearch=""
+      setEventSearch={() => {}}
+      eventView="calendar"
+      groupedEvents={[]}
+      allEvents={events}
+      rawEvents={events}
+      onEventClick={() => {}}
+      isAdmin
+      {...over}
+    />,
+  );
+/** The days of the strip or month on screen (the ones beside it are disabled). */
+const days = () => screen.getAllByRole('button').filter((b) => /^\w+day, \w+ \d+/.test(b.getAttribute('aria-label') ?? '') && !(b as HTMLButtonElement).disabled);
+const press = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
+
+describe('Calendar 2.0: the week', () => {
+  it('opens on this week, Monday first, with its name', () => {
+    show([]);
+    expect(days()).toHaveLength(7);
+    expect(days()[0].getAttribute('aria-label')).toMatch(/^Monday, November 16.*today/);
+    expect(screen.getByRole('heading', { name: 'NOVEMBER 2026' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Previous week' })).toBeTruthy();
+  });
+
+  it('one tap opens the whole month, one closes it, and the device keeps the choice', () => {
+    show([]);
+    expect(screen.getByRole('button', { name: 'Full month' }).getAttribute('aria-expanded')).toBe('false');
+    press('Full month');
+    expect(days()).toHaveLength(30);
+    cleanup();
+    show([]);
+    expect(days()).toHaveLength(30);
+    press('One week');
+    expect(days()).toHaveLength(7);
+    cleanup();
+    show([]);
+    expect(days()).toHaveLength(7);
+  });
+
+  it('closing the month keeps the picked day in view', () => {
+    show([]);
+    press('Full month');
+    fireEvent.click(days().find((d) => /November 4/.test(d.getAttribute('aria-label')!))!);
+    press('One week');
+    expect(days()[0].getAttribute('aria-label')).toMatch(/November 2/);
+  });
+
+  it('the legend is under the open month, and names a possible gig only when the month has one', () => {
+    const hold = ev({ date: '2026-11-30', holdOf: { id: 'h1', bandId: 'b1', date: '2026-11-30', title: 'Winter gala', answers: [] } as never });
+    show([hold]);
+    expect(screen.queryByTestId('legend-hold')).toBeNull();
+    press('Full month');
+    expect(screen.getByTestId('legend-hold').textContent).toBe('Possible gig');
+    cleanup();
+    show([ev({ date: '2026-11-30' })]);
+    expect(screen.queryByTestId('legend-hold')).toBeNull();
+  });
+
+  it('a possible gig is heard on its day, alone or with a gig', () => {
+    const hold = (date: string) => ev({ date, holdOf: { id: `h${date}`, bandId: 'b1', date, title: 'Winter gala', answers: [] } as never });
+    show([hold('2026-11-18'), hold('2026-11-19'), ev({ date: '2026-11-19' })]);
+    expect(days()[2].getAttribute('aria-label')).toMatch(/Possible gig/);
+    expect(days()[3].getAttribute('aria-label')).toMatch(/2 events, Possible gig/);
+  });
+});
+
+describe('Calendar 2.0: the next dates', () => {
+  it('each one says my own answer', () => {
+    show([ev({ title: 'Yes', date: '2026-11-17', myAnswer: 'in' }), ev({ title: 'No', date: '2026-11-18', myAnswer: 'out' }), ev({ title: 'Not on it', date: '2026-11-19' })]);
+    expect(screen.getAllByTestId('my-answer').map((a) => a.textContent)).toEqual(["You're in", "You can't make it"]);
+  });
+
+  it('one still to answer opens where the answer is given', () => {
+    const open = vi.fn();
+    const gig = ev({ title: 'Winter gala', date: '2026-11-17', myAnswer: 'ask' });
+    show([gig], { onEventClick: open });
+    press('Answer: Winter gala');
+    expect(open).toHaveBeenCalledTimes(1);
+    expect(askSpot).toHaveBeenCalledWith({ kind: 'answer' }, { scope: gig.eventId });
+  });
+
+  it('a cancelled gig asks nothing and claims no answer', () => {
+    show([ev({ title: 'Off', date: '2026-11-17', status: 'DRAFT', cancelled: true, myAnswer: 'ask' } as Partial<EventData>)]);
+    expect(screen.queryByTestId('answer-date')).toBeNull();
+    expect(screen.queryByTestId('date-going')).toBeNull();
+  });
+
+  it('a new month is named once, above its first date', () => {
+    show([ev({ date: '2026-11-17' }), ev({ date: '2026-12-03' }), ev({ date: '2026-12-10' })]);
+    expect(screen.getAllByRole('heading', { level: 3 }).filter((h) => h.textContent === 'December')).toHaveLength(1);
+  });
+
+  it('the type filter is a menu that says what is shown, and Back closes it', () => {
+    const pick = vi.fn();
+    show([], { setEventFilter: pick });
+    press('Filter by type: All types');
+    expect(handleBackFromStack()).toBe(true);
+  });
+
+  it('picks a type', () => {
+    const pick = vi.fn();
+    show([], { setEventFilter: pick });
+    fireEvent.click(within(screen.getByRole('group', { name: 'Filter by type' })).getByRole('button'));
+    fireEvent.click(screen.getByRole('menuitemradio', { name: /Gigs/ }));
+    expect(pick).toHaveBeenCalledWith('GIGS');
+  });
+});
+
+describe('myAnswerOf', () => {
+  it('reads the viewer\'s row, whatever its case', () => {
+    const members = [{ userId: 'a', status: 'Confirmed' }, { userId: 'b', status: 'declined' }, { userId: 'c', status: 'pending' }];
+    expect(['a', 'b', 'c', 'z', undefined].map((id) => myAnswerOf(members, id))).toEqual(['in', 'out', 'ask', undefined, undefined]);
+  });
+});
