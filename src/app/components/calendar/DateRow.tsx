@@ -38,6 +38,24 @@ export const DayColumn: React.FC<{ date?: string | null }> = ({ date }) => {
   );
 };
 
+/**
+ * "Today · 9 PM–12 AM · Rooftop Bar" on one line, or more: a dot stays between
+ * two parts of a line and is never left alone where the line breaks (each part
+ * carries its dot at its left, and the left edge hides the first one's).
+ */
+export const DotLine: React.FC<{ parts: (string | null | undefined | false)[]; className?: string }> = ({ parts, className }) => (
+  <span className={cn('block overflow-hidden bw-label-sm', className)}>
+    <span className="flex flex-wrap -ml-[3ch]">
+      {parts.filter((p): p is string => !!p).map((p, i) => (
+        <span key={i} className="flex min-w-0 max-w-full">
+          <span className="w-[3ch] shrink-0 text-center whitespace-pre">{i > 0 ? ' · ' : ''}</span>
+          <span className="min-w-0 line-clamp-2">{p.replace(/(\d) ([AP]M)\b/g, '$1\u00a0$2')}</span>
+        </span>
+      ))}
+    </span>
+  </span>
+);
+
 /** A small fact on a colored card ("4 of 5 in"). */
 export const Fact: React.FC<{ children: React.ReactNode; className?: string } & React.HTMLAttributes<HTMLSpanElement>> = ({ children, className, ...rest }) => (
   <span
@@ -60,8 +78,8 @@ export interface DateRowProps {
   typeLabel: string;
   title: string;
   date?: string | null;
-  /** "Today · 9 PM–12 AM · Rooftop Bar". */
-  meta: string;
+  /** "Today", "9 PM–12 AM", "Rooftop Bar". */
+  meta: (string | null)[];
   answer?: MyAnswer;
   onAnswer?: () => void;
   /** More facts after the answer (band, who is in, what is missing…). */
@@ -106,7 +124,7 @@ export const DateRow: React.FC<DateRowProps> = ({ domId, series, kind, neutral, 
       <DayColumn date={date} />
       <div id={`${domId}-name`} className="flex-1 min-w-0 flex flex-col gap-1.5">
         <h3 className={cn(ROW_TITLE, 'line-clamp-2')} style={{ '--longest': longestWord(title) } as React.CSSProperties}>{title}</h3>
-        <span className="bw-label-sm line-clamp-2">{meta.replace(/(\d) ([AP]M)\b/g, '$1\u00a0$2')}</span>
+        <DotLine parts={meta} />
         <div className="flex flex-wrap items-center gap-1.5 mt-0.5">
           <span className="inline-flex items-center gap-1 bw-label-xs whitespace-nowrap">
             <EventMark kind={kind} size={20} bare />

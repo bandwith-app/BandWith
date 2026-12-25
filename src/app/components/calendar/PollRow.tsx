@@ -81,7 +81,7 @@ export const PollRow: React.FC<{
         <span className={cn(ROW_TITLE, 'line-clamp-2')}>{title}</span>
         {/* A line each: joined, the first line ended on a loose dot. */}
         {meta.filter(Boolean).map((line, i) => (
-          <span key={i} className="bw-label-sm text-muted-foreground truncate">{line}</span>
+          <span key={i} className="bw-label-sm text-muted-foreground line-clamp-2">{line}</span>
         ))}
       </span>
       <button

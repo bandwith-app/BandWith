@@ -60,7 +60,7 @@ export interface PlannerModeProps {
   zIndex?: number;
   /** Filter pills shown at the top of the Deck (e.g. the band filter). */
   filters?: React.ReactNode;
-  /** Rehearsal polls to answer (the page under the Planner is out of reach in this pose): in the Deck, above the agenda. */
+  /** Rehearsal polls to answer (the page under the Planner is out of reach in this pose): in the Deck, after the day's agenda. */
   polls?: React.ReactNode;
   /** Shown at the end of the Deck (e.g. the past events archive link). */
   footer?: React.ReactNode;
@@ -284,7 +284,6 @@ export const PlannerMode: React.FC<PlannerModeProps> = ({
     <div className="flex flex-col gap-3 px-4 pt-3 pb-3 min-h-full" data-testid="planner-day">
       {notice}
       {filters}
-      {polls}
       <div className="flex items-center gap-2">
         <button type="button" aria-label={t('Previous month')} onClick={() => shiftMonth(-1)} className="w-11 h-11 rounded-full bg-muted flex items-center justify-center cursor-pointer">
           <ChevronLeft className="w-5 h-5" />
@@ -378,6 +377,7 @@ export const PlannerMode: React.FC<PlannerModeProps> = ({
           </DeckButton>
         )}
       </div>
+      {polls}
       {footer}
     </div>
   );

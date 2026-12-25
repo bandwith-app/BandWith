@@ -41,6 +41,7 @@ import { FilterMenu } from '@/app/components/calendar/FilterMenu';
 import { HoldRow } from '@/app/components/calendar/HoldRow';
 import { PollRow } from '@/app/components/calendar/PollRow';
 import { askSpot } from '@/lib/spotlight';
+import { useWidth } from '@/app/hooks/useWidth';
 import { LoadFailed, StaleCopyNote } from '@/app/components/bw/LoadFailed';
 import { getActiveSymbol as sym, useCurrency } from '@/lib/currency';
 import { PlannerMode, useLaptopPose, type PlannerEvent } from '@/app/components/duo';
@@ -107,6 +108,8 @@ interface EventsViewProps {
    * Analytics' month bars on the iPhone Duo book layout. Applied when it changes.
    */
   focusMonth?: string | null;
+  /** Two panes: where the whole month is drawn, beside the dates. */
+  monthPane?: { host: HTMLElement | null };
   /** Tablet, two panes: the event open beside the calendar (outlined). */
   selectedEventId?: string | null;
   /** An event detail is open (any layout): Back closes it before the search under it. */
@@ -124,6 +127,11 @@ const readMonthOpen = (): boolean => {
     return false;
   }
 };
+
+/** From this width of its own, the Calendar puts the month beside the dates. */
+const COLUMNS_FROM = 600;
+/** From this width of its pane, the month names what is on each day. */
+const NAMES_FROM = 560;
 
 const FILTERS = ['ALL', 'GIGS', 'REHEARSALS', 'QUOTES', 'DRAFTS'] as const;
 
@@ -346,6 +354,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
   onShowToast,
   currentUserId,
   focusMonth,
+  monthPane,
   selectedEventId = null,
   eventOpen = false,
   onOpenResidency,
@@ -387,7 +396,14 @@ export const EventsView: React.FC<EventsViewProps> = ({
   monthOffsetRef.current = monthOffset;
   // App 2.0: the month closes into its week, so the next dates are on the
   // first screen; how this person left it is kept on the device.
-  const [monthOpen, setMonthOpen] = useState(readMonthOpen);
+  const [monthKept, setMonthOpen] = useState(readMonthOpen);
+  // With room for both, the whole month stays beside the dates: on the second
+  // pane, or as the first of two columns. Only a narrow screen closes it.
+  const [page, setPage] = useState<HTMLDivElement | null>(null);
+  const columns = useWidth(page) >= COLUMNS_FROM && !monthPane;
+  const beside = columns || !!monthPane;
+  const monthOpen = beside || monthKept;
+  const namesInDays = useWidth(monthPane?.host ?? null) >= NAMES_FROM;
   const [weekOffset, setWeekOffset] = useState(0);
   const [selectedEmptyDate, setSelectedEmptyDate] = useState<string | null>(null);
   // Owner L2 (12-15): a member marks a day they can't make. Today to a year
@@ -460,6 +476,10 @@ export const EventsView: React.FC<EventsViewProps> = ({
   });
 
   const [warningPopoverId, setWarningPopoverId] = useState<number | null>(null);
+
+  // Dates on hold and drafts are read apart from the events: with only those,
+  // the calendar did not load, and there is no "saved copy" to speak of.
+  const nothingRead = ![...allEvents, ...rawEvents].some((e) => !e.holdOf && !e.draftOf);
 
   // Close the missing-info popover automatically when scrolling begins
   useEffect(() => {
@@ -945,6 +965,8 @@ export const EventsView: React.FC<EventsViewProps> = ({
   useEffect(() => {
     if (!focusMonth || !/^\d{4}-\d{2}$/.test(focusMonth)) return;
     selectPlannerDateRef.current(`${focusMonth}-01`);
+    // Asked for a month: it opens whole, this time.
+    setMonthOpen(true);
   }, [focusMonth]);
 
 
@@ -966,10 +988,10 @@ export const EventsView: React.FC<EventsViewProps> = ({
     setSelectedEmptyDate(null);
     setDayPickerEvents(null);
   };
-  /** Opens the month on the week in view, or closes it into the week of the day in view. */
-  const toggleMonth = () => {
+  /** The month closes into the week of the day in view, or opens on the week in view. */
+  const carryView = (closing: boolean) => {
     const picked = pickedDay ? parseLocalDate(pickedDay) : null;
-    if (monthOpen) {
+    if (closing) {
       const first = new Date(currMonthInfo.year, currMonthInfo.month, 1);
       const on = picked && monthOffsetOf(picked) === monthOffset ? picked : monthOffset === 0 ? baseDateRef.current : first;
       setWeekOffset(weekOffsetOf(on));
@@ -977,6 +999,17 @@ export const EventsView: React.FC<EventsViewProps> = ({
       const on = picked && weekOffsetOf(picked) === weekOffset ? picked : weekOffset === 0 ? baseDateRef.current : weekOf(weekOffset)[3];
       setMonthOffset(monthOffsetOf(on));
     }
+  };
+  // The screen grows or shrinks (a fold, a turn): the days in view stay the same.
+  const wasBeside = useRef(beside);
+  useEffect(() => {
+    if (wasBeside.current === beside) return;
+    wasBeside.current = beside;
+    if (!monthKept) carryView(!beside);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only when the layout changes
+  }, [beside]);
+  const toggleMonth = () => {
+    carryView(monthOpen);
     setMonthOpen(!monthOpen);
     try {
       localStorage.setItem(MONTH_OPEN_KEY, monthOpen ? '0' : '1');
@@ -1053,7 +1086,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
     const day = normalizeDateStr(event.date);
     const time = event.timeSet === false ? '' : clockRange(event.time, event.endTime || '');
     const place = event.venueName || (event.location !== 'TBD' && event.location?.split(',')[0]) || event.clientName || null;
-    const meta = [day === todayStr ? t('Today') : null, time || (day ? t('Time TBD') : t('No date yet')), place].filter(Boolean).join(' · ');
+    const meta = [day === todayStr ? t('Today') : null, time || (day ? t('Time TBD') : t('No date yet')), place];
 
     const typeLabel = draftOf
       ? draftOf === 'quote' ? t('DRAFT · NOT SHARED') : t('DRAFT · ONLY YOU')
@@ -1115,10 +1148,10 @@ export const EventsView: React.FC<EventsViewProps> = ({
               </Fact>
             ) : null}
             {later.length > 0 && <Fact>{t('then {dates}', { dates: later.join(', ') })}</Fact>}
-            {bands.length > 1 && event.band_name && (
+            {bands.length > 1 && event.band_name && event.band_id && (
               <Fact data-band-chip className="max-w-[140px]">
                 {bandMarkOf(event) && <BandDot color={bandMarkOf(event)!.color} size={8} />}
-                <span className="min-w-0 truncate">{event.band_id ? event.band_name : t('Personal')}</span>
+                <span className="min-w-0 truncate">{event.band_name}</span>
               </Fact>
             )}
             {live && total > 0 && (badge === 'REHEARSAL' || badge === 'GIG') && event.band_id && (
@@ -1143,7 +1176,8 @@ export const EventsView: React.FC<EventsViewProps> = ({
     const canEdit = !!event.band_id && adminOfBand(event.band_id) && (badge === 'GIG' || badge === 'REHEARSAL');
     const open = warningPopoverId === event.id;
     return (
-      <span className="relative inline-flex">
+      // Its list opens under the card, whole on the screen wherever the "!" sits.
+      <span className="inline-flex">
         <button
           type="button"
           onClick={(e) => { e.stopPropagation(); setWarningPopoverId(open ? null : event.id); }}
@@ -1160,7 +1194,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
               initial={{ opacity: 0, scale: 0.95, y: -4 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: -4 }}
-              className="absolute top-full right-0 mt-2 bg-popover text-popover-foreground rounded-[16px] p-3 z-50 w-[230px] shadow-lg cursor-pointer"
+              className="absolute top-[calc(100%-8px)] right-4 bg-popover text-popover-foreground rounded-[16px] p-3 z-50 w-[230px] shadow-lg cursor-pointer"
               data-testid="missing-info"
               ref={keepPopoverInView}
               style={{ scrollMarginTop: 128, scrollMarginBottom: 128 }}
@@ -1204,7 +1238,8 @@ export const EventsView: React.FC<EventsViewProps> = ({
   // Room around the days for the ring of today / the picked day and for the
   // "2" of a full day: the track clips what goes past it.
   const GRID_CLASS = 'grid grid-cols-7 gap-x-[5px] w-full px-1 py-1.5';
-  const gridHeight = (rows: number) => rows * CELL_H + (rows - 1) * ROW_GAP + 12;
+  const DAY_H = namesInDays ? 76 : CELL_H;
+  const gridHeight = (rows: number) => rows * DAY_H + (rows - 1) * ROW_GAP + 12;
 
   const renderMonthGrid = (
     info: ReturnType<typeof getMonthForOffset>,
@@ -1217,19 +1252,64 @@ export const EventsView: React.FC<EventsViewProps> = ({
       <div
         key={key}
         aria-hidden="true"
-        className="rounded-full flex items-center justify-center bw-label-md bg-foreground/[0.08] text-muted-foreground"
+        className={cn('flex bw-label-md bg-foreground/[0.08] text-muted-foreground', namesInDays ? 'rounded-[16px] px-2.5 py-1.5' : 'rounded-full items-center justify-center')}
       >
         {label}
       </div>
     );
     return (
-      <div className={GRID_CLASS} style={{ gridTemplateRows: `repeat(${numRows}, ${CELL_H}px)`, rowGap: ROW_GAP }}>
+      <div className={GRID_CLASS} style={{ gridTemplateRows: `repeat(${numRows}, ${DAY_H}px)`, rowGap: ROW_GAP }}>
         {Array.from({ length: firstDayOfWeek }).map((_, i) =>
           fadedCell(prevMonthDays - firstDayOfWeek + 1 + i, `prev-${offset}-${i}`)
         )}
         {Array.from({ length: daysInMonth }).map((_, i) => renderDay(year, month, i + 1, isInteractive))}
         {Array.from({ length: trailing }).map((_, i) => fadedCell(i + 1, `next-${offset}-${i}`))}
       </div>
+    );
+  };
+
+  /** A day with room for the names of what is on it (the month on a wide pane). */
+  const renderNamedDay = (d: {
+    year: number; month: number; day: number; isInteractive: boolean; events: EventData[]; isToday: boolean; isSelected: boolean; iAmBusy: boolean; isPastDay: boolean; label: string; pick: () => void;
+  }) => {
+    const shown = d.events.slice(0, d.events.length > 2 ? 1 : 2);
+    return (
+      <button
+        key={`${d.year}-${d.month}-${d.day}`}
+        type="button"
+        disabled={!d.isInteractive}
+        aria-label={d.label}
+        aria-current={d.isToday ? 'date' : undefined}
+        onClick={d.pick}
+        className={cn(
+          'rounded-[16px] p-1.5 flex flex-col items-stretch gap-1 min-w-0 text-left select-none cursor-pointer bg-foreground/[0.08]',
+          (d.isSelected || d.isToday) && 'ring-2 ring-foreground ring-offset-1 ring-offset-background',
+        )}
+      >
+        <span className={cn('bw-label-md px-1', d.iAmBusy && 'line-through text-muted-foreground')}>{d.day}</span>
+        {shown.map((e) => {
+          const kind = calendarKind(e, d.isPastDay);
+          const plain = !!e.holdOf || isCancelledGig(e);
+          return (
+            <span
+              key={String(e.id)}
+              className={cn('px-1.5 flex items-center gap-1 min-w-0 bw-label-xs', d.events.length === 1 ? 'min-h-5 py-1 rounded-[12px]' : 'h-5 rounded-full')}
+              style={{
+                backgroundColor: e.holdOf ? HOLD_CELL_BG : e.seriesRepeat ? 'transparent' : `var(--accent-${kind})`,
+                color: plain && e.holdOf ? 'var(--fg)' : e.seriesRepeat ? 'var(--fg)' : `var(--accent-${kind}-fg)`,
+                ...(e.seriesRepeat ? { boxShadow: `inset 0 0 0 2px var(--accent-${kind})` } : null),
+                ...(e.holdOf || e.draftOf ? { outline: '1.5px dashed currentColor', outlineOffset: -3 } : null),
+                ...(e.draftOf ? { filter: 'saturate(0.3)' } : null),
+                ...(isCancelledGig(e) ? { textDecoration: 'line-through' } : null),
+              }}
+            >
+              {bandMarkOf(e) && <BandDot color={bandMarkOf(e)!.color} size={7} />}
+              <span className={cn('min-w-0', d.events.length === 1 ? 'line-clamp-2 [overflow-wrap:anywhere]' : 'truncate')}>{e.holdOf && e.title === t('Possible gig – keep the date free') ? t('Possible gig') : e.title}</span>
+            </span>
+          );
+        })}
+        {d.events.length > shown.length && <span className="bw-label-xs px-1 text-muted-foreground">{t('{count} more', { count: d.events.length - shown.length })}</span>}
+      </button>
     );
   };
 
@@ -1293,25 +1373,29 @@ export const EventsView: React.FC<EventsViewProps> = ({
             if (!isSelected) style.boxShadow = 'inset 0 0 0 1.5px var(--border)';
           }
 
+          const label = `${dateName(new Date(year, month, day), { weekday: 'long', month: 'long', day: 'numeric' })}${hasEvents ? `, ${eventsOnDay.length > 1 ? t('{count} events', { count: eventsOnDay.length }) : t('{count} event', { count: eventsOnDay.length })}` : ''}${onlyDrafts ? `, ${t('draft')}` : ''}${eventsOnDay.some((e) => !!e.holdOf) ? `, ${t('Possible gig')}` : ''}${onlyRepeats ? `, ${t('repeat')}` : ''}${onlyCancelled ? `, ${t('CANCELLED')}` : ''}${iAmBusy ? `, ${t("you're busy")}` : ''}${dayBands.length > 0 ? `, ${dayBands.map((b) => b.name).join(', ')}` : ''}${isToday ? `, ${t('today')}` : ''}`;
+          const pick = () => {
+            if (!isInteractive) return;
+            if (hasEvents) {
+              // Dec 20 feedback 82: the day opens, its events on top and
+              // what can be added under them (one event too).
+              setSelectedEmptyDate(null);
+              openDayPicker(eventsOnDay);
+            } else {
+              setDayPickerEvents(null);
+              setSelectedEmptyDate(isSelected ? null : dateKeyStr);
+            }
+          };
+          if (namesInDays) return renderNamedDay({ year, month, day, isInteractive, events: eventsOnDay, isToday, isSelected, iAmBusy, isPastDay, label, pick });
+
           return (
             <button
               key={`${year}-${month}-${day}`}
               type="button"
               disabled={!isInteractive}
-              aria-label={`${dateName(new Date(year, month, day), { weekday: 'long', month: 'long', day: 'numeric' })}${hasEvents ? `, ${eventsOnDay.length > 1 ? t('{count} events', { count: eventsOnDay.length }) : t('{count} event', { count: eventsOnDay.length })}` : ''}${onlyDrafts ? `, ${t('draft')}` : ''}${eventsOnDay.some((e) => !!e.holdOf) ? `, ${t('Possible gig')}` : ''}${onlyRepeats ? `, ${t('repeat')}` : ''}${onlyCancelled ? `, ${t('CANCELLED')}` : ''}${iAmBusy ? `, ${t("you're busy")}` : ''}${dayBands.length > 0 ? `, ${dayBands.map((b) => b.name).join(', ')}` : ''}${isToday ? `, ${t('today')}` : ''}`}
+              aria-label={label}
               aria-current={isToday ? 'date' : undefined}
-              onClick={() => {
-                if (!isInteractive) return;
-                if (hasEvents) {
-                  // Dec 20 feedback 82: the day opens, its events on top and
-                  // what can be added under them (one event too).
-                  setSelectedEmptyDate(null);
-                  openDayPicker(eventsOnDay);
-                } else {
-                  setDayPickerEvents(null);
-                  setSelectedEmptyDate(isSelected ? null : dateKeyStr);
-                }
-              }}
+              onClick={pick}
               className={cn(
                 'rounded-full flex items-center justify-center relative select-none cursor-pointer transition-transform bw-label-md',
                 isInteractive && 'active:scale-95',
@@ -1346,7 +1430,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
   const typeName = (f: string): string =>
     f === 'ALL' ? t('All types') : f === 'GIGS' ? t('Gigs') : f === 'REHEARSALS' ? t('Rehearsals') : f === 'QUOTES' ? t('Quotes') : t('Drafts');
   const filters = (
-    <div className="flex flex-wrap items-center justify-end gap-2 min-w-0" data-testid="calendar-filters">
+    <div className="flex flex-wrap items-center gap-2 max-w-full" data-testid="calendar-filters">
       {bandFilterOptions.length > 0 && (
         <FilterMenu
           label={t('Filter by band')}
@@ -1364,7 +1448,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
         label={t('Filter by type')}
         value={typeNow}
         active={typeNow !== 'ALL'}
-        count={loadFailed && allEvents.length === 0 ? undefined : allEvents.length}
+        count={loadFailed && nothingRead ? undefined : allEvents.length}
         choices={visibleFilters.map((f) => ({ id: f, label: typeName(f) }))}
         onPick={setEventFilter}
       />
@@ -1390,7 +1474,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
         ))}
       </ul>
       {activePolls.length > shownPolls.length && (
-        <button type="button" onClick={() => setAllPolls(true)} className="self-start min-h-11 px-1 bw-label-sm text-muted-foreground underline-offset-4 hover:underline cursor-pointer">
+        <button type="button" onClick={() => setAllPolls(true)} className="self-start min-h-11 -mb-3 px-1 bw-label-sm text-muted-foreground underline-offset-4 hover:underline cursor-pointer">
           {t('{count} more', { count: activePolls.length - shownPolls.length })}
         </button>
       )}
@@ -1453,21 +1537,8 @@ export const EventsView: React.FC<EventsViewProps> = ({
           </div>
   );
 
-  return (
-    <motion.div
-      key="events"
-      initial={{ opacity: 0, y: 15 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: -15 }}
-      transition={{ duration: 0.25, ease: "easeInOut" }}
-      className="flex flex-col gap-4 relative z-10 min-h-[50vh]"
-    >
-      {/* Dec 20 feedback 87: nothing read at all, said first, in view (not under the month). */}
-      {loadFailed && allEvents.length === 0 && !loading && (
-        <LoadFailed message={t('Couldn’t load your calendar')} onRetry={onRetryLoad} />
-      )}
-
-          {/* ═══ CALENDAR (GOOGLE CALENDAR LATERAL SCROLLING STYLE) ═══ */}
+  /* Which days (a week or the month), the way between the two, who's free, and the picked day. */
+  const monthBlock = (
           <div className="flex flex-col gap-2">
             {/* Which week or month, and back to today */}
             <div className="flex items-center justify-between gap-3">
@@ -1513,7 +1584,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
 
               {/* The month opens and closes here; who's free is about these days too. */}
               <div className="flex items-center justify-between gap-2 pt-1">
-                <PillButton
+                {!beside && <PillButton
                   variant="outline"
                   size="sm"
                   fullWidth={false}
@@ -1524,7 +1595,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
                   onClick={toggleMonth}
                 >
                   {monthOpen ? t('One week') : t('Full month')}
-                </PillButton>
+                </PillButton>}
                 {whoBand && whoMembers.length >= 2 && (
                   <PillButton variant="outline" size="sm" fullWidth={false} icon={<Users className="w-4 h-4" />} onClick={() => openWho(pickedDay && pickedDay >= todayStr ? pickedDay : todayStr)} data-testid="open-who-is-free">
                     {t("Who's free")}
@@ -1647,22 +1718,47 @@ export const EventsView: React.FC<EventsViewProps> = ({
               </AnimatePresence>
             </div>
           </div>
+  );
 
+  return (
+    <motion.div
+      key="events"
+      initial={{ opacity: 0, y: 15 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, y: -15 }}
+      transition={{ duration: 0.25, ease: "easeInOut" }}
+      ref={setPage}
+      className="flex flex-col gap-4 relative z-10 min-h-[50vh]"
+    >
+      {/* Dec 20 feedback 87: nothing read at all, said first, in view (not under the month). */}
+      {loadFailed && nothingRead && !loading && (
+        <LoadFailed message={t('Couldn’t load your calendar')} onRetry={onRetryLoad} />
+      )}
+
+          <div data-calendar-columns={columns || undefined} className={columns ? 'grid grid-cols-2 items-start gap-6' : 'contents'}>
+          {/* Beside the dates it stays in view while they scroll, under the page's title. */}
+          {monthPane ? monthPane.host && createPortal(monthBlock, monthPane.host) : (
+            <div className={columns ? 'bw-calendar-month scrollbar-hide -mx-1 px-1 pb-1' : undefined}>
+              {monthBlock}
+            </div>
+          )}
+
+          <div className="flex flex-col gap-4 min-w-0">
           {/* ═══ OPEN POLLS & PROPOSALS ═══ */}
           {!(laptopPose && !searchOpen) && pollRows}
 
           {/* ═══ UPCOMING: every coming date, soonest first ═══ */}
-          <div className="flex items-center justify-between gap-3">
-            <h2 className="bw-h2 min-w-0 break-words hyphens-auto">{t('Upcoming')}</h2>
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+            <h2 className="bw-h2 max-w-full break-words">{t('Upcoming')}</h2>
             {filters}
           </div>
 
           <div className="flex flex-col gap-2 -mt-2">
             {/* A failed read with a copy on screen says how old it is (303). */}
-            {loadFailed && allEvents.length > 0 && <StaleCopyNote savedAt={staleSince} onRetry={onRetryLoad} />}
-            {loading && allEvents.length === 0 ? (
+            {loadFailed && !nothingRead && <StaleCopyNote savedAt={staleSince} onRetry={onRetryLoad} />}
+            {loading && nothingRead ? (
               <EventsSkeleton />
-            ) : loadFailed && allEvents.length === 0 ? (
+            ) : loadFailed && nothingRead && upcomingEvents.length === 0 ? (
               // Said once, at the top of the page; never "Nothing scheduled" here.
               null
             ) : upcomingEvents.length > 0 ? (
@@ -1747,6 +1843,9 @@ export const EventsView: React.FC<EventsViewProps> = ({
               )}
             </div>
           )}
+
+          </div>
+          </div>
 
       {/* ═══ SEARCH EVENTS (Figma "Calendar / Search") ═══ */}
       {/* No exit animation: closing also empties the query, so the screen's
@@ -1927,8 +2026,8 @@ export const EventsView: React.FC<EventsViewProps> = ({
           }}
           onAddGig={canCreate && onCreateEvent ? (date) => onCreateEvent('gig', date) : undefined}
           onAddRehearsal={canCreate && onCreateEvent ? (date) => onCreateEvent('rehearsal', date) : undefined}
-          unloaded={loadFailed && allEvents.length === 0 ? <LoadFailed compact message={t('Couldn’t load your calendar')} onRetry={onRetryLoad} /> : undefined}
-          notice={loadFailed && allEvents.length > 0 ? <StaleCopyNote savedAt={staleSince} onRetry={onRetryLoad} className="bg-muted" /> : undefined}
+          unloaded={loadFailed && nothingRead ? <LoadFailed compact message={t('Couldn’t load your calendar')} onRetry={onRetryLoad} /> : undefined}
+          notice={loadFailed && !nothingRead ? <StaleCopyNote savedAt={staleSince} onRetry={onRetryLoad} className="bg-muted" /> : undefined}
           // The day panel's actions, in this pose too (Dec 20 feedback 82, 83, 110).
           onAddPersonalGig={canCreate && onCreateEvent ? undefined : onAddPersonalGig}
           onProposeRehearsal={canCreate && onCreateEvent ? undefined : onProposeRehearsal}

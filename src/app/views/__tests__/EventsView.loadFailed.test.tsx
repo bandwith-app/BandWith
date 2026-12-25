@@ -80,6 +80,15 @@ describe('Calendar when the events did not load', () => {
     expect(all().textContent).toMatch(/1/);
   });
 
+  // App 2.0: a date on hold is read apart from the events, so it is no "saved copy" of them.
+  it('only a date on hold came through: the calendar still says it couldn’t load, and shows the date', () => {
+    const hold = { ...gig, id: 9, eventId: undefined, title: 'Possible gig', holdOf: { id: 'h1', bandId: 'b1', date: gig.date, answers: [] } } as unknown as EventData;
+    render(view({ events: [hold], loadFailed: true, onRetryLoad: vi.fn() }));
+    expect(screen.getByRole('alert')).toHaveTextContent('Couldn’t load your calendar');
+    expect(document.querySelector('[data-bw-stale-copy]')).toBeNull();
+    expect(screen.getByTestId('hold-row')).toBeTruthy();
+  });
+
   it('303: a saved copy says how old it is, with Try again', () => {
     const retry = vi.fn();
     render(view({ events: [gig], loadFailed: true, staleSince: Date.now() - 26 * 3600 * 1000, onRetryLoad: retry }));

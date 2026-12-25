@@ -11,7 +11,7 @@ import { ROW_TITLE } from '@/app/components/home/HomeLabel';
 import type { BandColor } from '@/lib/bandColor';
 import { answerDateHold, holdPlace, holdTime, type DateHold, type HoldAnswer } from '@/lib/dateHolds';
 import { useT } from '@/lib/i18n';
-import { DayColumn } from './DateRow';
+import { DayColumn, DotLine } from './DateRow';
 
 export const HoldRow: React.FC<{
   hold: DateHold;
@@ -48,7 +48,7 @@ export const HoldRow: React.FC<{
     );
   };
 
-  const meta = [holdTime(hold) || t('Time not set yet'), holdPlace(hold) || t('Place not set yet')].join(' · ');
+  const meta = [holdTime(hold) || t('Time not set yet'), holdPlace(hold) || t('Place not set yet')];
   const choice = (value: HoldAnswer, label: string, Icon: typeof Check) => {
     const on = answer === value;
     return (
@@ -89,7 +89,7 @@ export const HoldRow: React.FC<{
         <DayColumn date={hold.date} />
         <div id={`${domId}-name`} className="flex-1 min-w-0 flex flex-col gap-1.5">
           <h3 className={ROW_TITLE}>{t('Possible gig')}</h3>
-          <span className="bw-label-sm text-muted-foreground line-clamp-2">{meta.replace(/(\d) ([AP]M)\b/g, '$1\u00a0$2')}</span>
+          <DotLine parts={meta} className="text-muted-foreground" />
           {showBand && hold.bandName && (
             <span className="flex items-center gap-1.5 min-w-0 bw-label-sm">
               {bandColor && <BandDot color={bandColor} size={8} />}
