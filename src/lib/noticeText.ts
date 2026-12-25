@@ -32,11 +32,17 @@ export function conflictNoticeBody(who: string, ev: { date: string; time?: strin
 
 /**
  * A notice written before (its English text says "at 20:00"): the same in the
- * English clock ("at 8 PM"). Only "at HH:MM", so nothing else is touched.
+ * English clock ("at 8 PM"). Only "at HH:MM", and the server's "· 22:00–01:00"
+ * (before 323), so nothing else is touched.
  */
 export function englishClockInText(text: string): string {
-  return text.replace(/\bat (\d{1,2}:\d{2})(?::\d{2})?\b/g, (all, hhmm: string) => {
-    const clock = englishClock(hhmm);
-    return clock ? `at ${clock}` : all;
-  });
+  return text
+    .replace(/\bat (\d{1,2}:\d{2})(?::\d{2})?\b/g, (all, hhmm: string) => {
+      const clock = englishClock(hhmm);
+      return clock ? `at ${clock}` : all;
+    })
+    .replace(/· (\d{2}:\d{2})(?:–(\d{2}:\d{2}))?(?![\d:]| [AP]M)/g, (all, from: string, to?: string) => {
+      const [a, b] = [englishClock(from), englishClock(to)];
+      return a && (!to || b) ? `· ${a}${b ? `–${b}` : ''}` : all;
+    });
 }

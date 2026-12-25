@@ -48,8 +48,13 @@ await db.exec(fnFrom('046_server_notifications_and_push.sql', 'bw_trg_setlist_ch
 await db.exec(`CREATE TRIGGER bw_setlist_songs_changed AFTER INSERT OR DELETE OR UPDATE ON public.setlist_songs FOR EACH ROW EXECUTE FUNCTION public.bw_trg_setlist_changed()`);
 for (const f of ['090_app_notifications_i18n.sql', '273_invite_no_start_time.sql', '288_invite_time_tbd_poll_carry.sql'])
   await db.exec(readFileSync(`${REPO}/supabase/migrations/${f}`, 'utf8'));
+{ // 290's body, only created here: its trigger has its own suite (cancel_gig_quiet).
+  const s = readFileSync(`${REPO}/supabase/migrations/290_cancel_gig_quiet_archive.sql`, 'utf8');
+  const at = s.indexOf('CREATE OR REPLACE FUNCTION public.bw_trg_event_changed(');
+  await db.exec(s.slice(at, s.indexOf('$function$;', at) + 11));
+}
 const settings = async () => JSON.stringify((await db.query(`SELECT proname, prosecdef, proconfig, proacl::text FROM pg_proc
-  WHERE proname IN ('bw_app_text', 'bw_trg_app_notification_text', 'bw_notify_setlist') ORDER BY proname`)).rows);
+  WHERE proname IN ('bw_app_text', 'bw_trg_app_notification_text', 'bw_notify_setlist', 'bw_trg_event_changed') ORDER BY proname`)).rows);
 await db.exec('REVOKE ALL ON FUNCTION public.bw_notify_setlist(uuid) FROM PUBLIC, anon, authenticated');
 const kept = await settings();
 for (const _ of [1, 2]) await db.exec(readFileSync(MIG, 'utf8')); // twice: safe to run again
@@ -78,6 +83,9 @@ ok(/ · 10 PM–1:30 AM · Blue Note, New York$/.test(await hours('en', "'22:00'
 ok(/ · 8 PM · Blue Note/.test(await hours('en', "'20:00'", 'NULL')), 'English, no end');
 ok(/ · 22:00–01:30 · /.test(await hours('it', "'22:00'", "'01:30'")), `Italian keeps the 24-hour clock: ${await hours('it', "'22:00'", "'01:30'")}`);
 ok(!/PM|AM|:/.test(await hours('en', 'NULL', 'NULL')), 'no time, none said');
+
+const body = (await db.query(`SELECT prosrc s FROM pg_proc WHERE proname = 'bw_trg_event_changed'`)).rows[0].s;
+ok(body.includes(`replace(to_char(coalesce(ev.start_time, ev."time"), 'FMHH12:MI AM'), ':00 ', ' ')`) && !/v_when := [^;]*HH24/.test(body), 'a cancelled or changed gig: the English clock');
 
 // ── A gig invite in the reader's language: sentences (090's texts, 288's body) ──
 {

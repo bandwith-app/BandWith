@@ -944,6 +944,18 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
     }
   }, [messages, user?.id]);
 
+  // The room for the messages changes (a fold, the keyboard, the panes settling): someone at the
+  // newest message stays there (12-25: on the Duo laptop a chat opened with its last one hidden).
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const seen = new ResizeObserver(() => {
+      if (nearBottomRef.current && !scrollToIdRef.current && !focusPendingRef.current) el.scrollTop = el.scrollHeight;
+    });
+    seen.observe(el);
+    return () => seen.disconnect();
+  }, []);
+
   // The message found (#227) in the middle of the screen.
   useLayoutEffect(() => {
     const id = scrollToIdRef.current;

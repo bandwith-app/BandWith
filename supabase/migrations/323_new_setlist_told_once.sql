@@ -4,16 +4,16 @@
 --    Prova Offline setlist changed. Check the running order" two seconds before "New Gig", about a
 --    setlist nobody had seen. Now a setlist made in the last ten minutes that no event uses yet says
 --    nothing: the gig's own notice brings it. In a gig, or older: told as before (046, 107).
--- 2. "Possible gig – keep the date free" gave its hours as "22:00–01:00" to everyone. In English
+-- 2. A gig cancelled, changed or back on said "Sun 13 Dec · 21:00" in English too, and "Possible gig – keep the date free" gave its hours as "22:00–01:00" to everyone. In English
 --    they are the app's own "10 PM–1 AM"; the other languages keep the 24-hour clock.
 -- 3. A gig invite read "… alle 20:00. @ Blue Note | Il tuo compenso: €250 Conferma la tua
 --    disponibilità.": now each thing is a sentence, "… alle 20:00. Blue Note. Il tuo compenso: €250.
 --    Conferma …", as the app writes it in English from this release.
 --
 -- Function bodies only: no table, data or grant. 046 → 323, 178 → 323 (soft); 090 → 323 and
--- 288 → 323 (hard: it changes their texts and raises without them). Undo: run 046's
+-- 288 → 323 and 290 → 323 (hard: it changes their texts and raises without them). Undo: run 046's
 -- bw_notify_setlist, 178's bw_date_hold_details, 090's bw_app_text and 288's
--- bw_trg_app_notification_text again.
+-- bw_trg_app_notification_text and 290's bw_trg_event_changed again.
 -- Test: supabase/tests/new_setlist_told_once.pglite.mjs
 
 BEGIN;
@@ -84,6 +84,15 @@ BEGIN
     RAISE EXCEPTION '323: the invite''s place is not where 288 left it';
   END IF;
   EXECUTE replace(v_def, $old$coalesce(' @ ' || nullif(d ->> 'venue', ''), '')$old$, $new$coalesce(' ' || nullif(d ->> 'venue', '') || '.', '')$new$);
+
+  -- The English text of a cancelled, changed or back-on gig (089 writes the other languages from the data).
+  v_def := pg_get_functiondef('public.bw_trg_event_changed()'::regprocedure);
+  IF strpos(v_def, $old$' · ' || to_char(coalesce(ev.start_time, ev."time"), 'HH24:MI')$old$) = 0
+     AND strpos(v_def, $new$replace(to_char(coalesce(ev.start_time, ev."time"), 'FMHH12:MI AM'), ':00 ', ' ')$new$) = 0 THEN
+    RAISE EXCEPTION '323: the time in bw_trg_event_changed is not where 290 left it';
+  END IF;
+  EXECUTE replace(v_def, $old$' · ' || to_char(coalesce(ev.start_time, ev."time"), 'HH24:MI')$old$,
+    $new$' · ' || replace(to_char(coalesce(ev.start_time, ev."time"), 'FMHH12:MI AM'), ':00 ', ' ')$new$);
 END
 $do$;
 
