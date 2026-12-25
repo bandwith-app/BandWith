@@ -2,7 +2,7 @@
 // a band, and what is asked, uploaded and saved goes to the song's own band, whichever one is open.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import React from 'react';
-import { act, cleanup, configure, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 
 type Row = Record<string, any>;
 const db = vi.hoisted(() => ({ row: null as Row | null, asked: [] as string[], inserted: [] as Row[], before: null as null | (() => void) }));
@@ -66,10 +66,6 @@ import { SongBand } from '../../SongBand';
 import { resetMoreTools } from '../EditorScreen';
 import { SongAddPage } from '../SongAddPage';
 import { SongEditorPage } from '../SongEditorPage';
-
-// The live windows load on demand, and the suites share the machine.
-vi.setConfig({ testTimeout: 30_000 });
-configure({ asyncUtilTimeout: 8_000 });
 
 const person = (user_id: string, name: string, role = 'member') => ({ user_id, role, is_active: true, stage_name: null, instrument: null, profile: { full_name: name } });
 const OPEN = { id: 'open-band', name: 'Harbor Kids', members: [person('me', 'Leo M.', 'member'), person('theo', 'Wrong Theo')] };
