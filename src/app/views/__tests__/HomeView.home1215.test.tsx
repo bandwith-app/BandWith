@@ -198,6 +198,21 @@ describe('Home, 12-15', () => {
     expect(tools().queryByText(/of 5 set up/)).toBeNull();
   });
 
+  it.each([[true], [false]])('a date I said no to is never mine: not Next up, not Coming up (admin %s)', (isAdmin) => {
+    role.isAdmin = isAdmin;
+    role.members = 4;
+    const ev = (id: string, title: string, event_date: string) => ({ id, title, event_date, status: 'confirmed', band_id: 'b1' });
+    const mine = (status: string) => [{ name: 'Me', userId: 'u1', status }, { name: 'Nora', userId: 'u2', status: 'confirmed' }];
+    renderHome({
+      isAdmin,
+      dashboardData: { recentQuotes: [], upcomingEvents: [ev('a', 'Said no', today), ev('b', 'My gig', '2099-05-01'), ev('c', 'Said no later', '2099-05-02'), ev('d', 'Also mine', '2099-05-03')] },
+      eventMembersMap: { a: mine('declined'), b: mine('confirmed'), c: mine('declined'), d: mine('confirmed') },
+    });
+    expect(within(screen.getByTestId('next-up')).getByText('My gig')).toBeTruthy();
+    expect(within(screen.getByTestId('coming-up')).getByText('Also mine')).toBeTruthy();
+    expect(screen.queryByText(/^Said no/)).toBeNull();
+  });
+
   it('members read: no Set up, no Contracts, no Analytics', () => {
     role.isAdmin = false;
     role.members = 4;

@@ -51,7 +51,7 @@ export const InboxRow: React.FC<InboxRowProps> = ({
   const t = useT();
   const card = useCardOpen(onOpen);
   const over: Record<OverWhy, string> = {
-    cancelled: t('Cancelled'),
+    cancelled: t('Canceled'),
     past: t('This date has passed'),
     free: t('The date is free again'),
     closed: t('Voting closed'),

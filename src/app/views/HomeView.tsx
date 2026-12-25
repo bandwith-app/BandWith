@@ -441,6 +441,15 @@ export const HomeView: React.FC<HomeViewProps> = ({
     [dashboardData?.upcomingEvents],
   );
   const residencyProblems = useResidencyProblems(residencyRows);
+  /**
+   * A date I said no to is not mine, for an admin too: never Next up, Coming up or the desk's
+   * gig (the calendar hides it by the same rule, lib/eventVisibility). What the band still
+   * needs from its admins there stays in Your turn.
+   */
+  const saidNo = useCallback(
+    (e: any) => !!currentUserId && !!eventMembersMap?.[String(e.occurrence_of || e.eventId || e.id)]?.some((m) => m.userId === currentUserId && m.status === 'declined'),
+    [eventMembersMap, currentUserId],
+  );
   const upcomingGigsAndRehearsals = React.useMemo(() => {
     const raw = dashboardData?.upcomingEvents || [];
     const now = new Date();
@@ -464,7 +473,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
       const dateRaw = e.event_date || e.date;
       const d = dateRaw ? (dateRaw.includes('T') ? dateRaw.split('T')[0] : dateRaw) : '';
 
-      if (s === 'cancelled') return false;
+      if (s === 'cancelled' || saidNo(e)) return false;
 
       const isRehearsal = type === 'rehearsal' || s === 'rehearsal';
       if (isRehearsal) return true;
@@ -560,7 +569,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
 
     // Next up + up to 3 coming up (Part U · Home A rev 2).
     return listed.slice(0, 4);
-  }, [dashboardData?.upcomingEvents, upcomingRehearsals, residencyProblems]);
+  }, [dashboardData?.upcomingEvents, upcomingRehearsals, residencyProblems, saidNo]);
 
 
 
@@ -625,7 +634,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
       .filter((e: any) => {
         const d = String(e.event_date || e.date || '').slice(0, 10);
         // 85: a show past midnight is still the next one until it ends.
-        return !!d && (d >= todayStr || stillOn(e, now)) && (e.status || '').toLowerCase() !== 'cancelled';
+        return !!d && (d >= todayStr || stillOn(e, now)) && (e.status || '').toLowerCase() !== 'cancelled' && !saidNo(e);
       })
       .sort((a: any, b: any) =>
         String(a.event_date || a.date).slice(0, 10).localeCompare(String(b.event_date || b.date).slice(0, 10)) ||
@@ -660,7 +669,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
       fee: Number.isFinite(fee) && fee > 0 ? fee : null,
       currency: feeCurrency(gig),
     };
-  }, [dashboardData?.upcomingEvents, eventMembersMap, t]);
+  }, [dashboardData?.upcomingEvents, eventMembersMap, saidNo, t]);
 
   // ── Part U (U2.1): "Your turn", one list of what waits on me ──
   const todayIso = (() => {

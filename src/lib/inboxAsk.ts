@@ -81,6 +81,8 @@ export function rowState(n: AskNotice, f: AskFacts): RowState {
     if (f.hold?.myAnswer) return { kind: 'answered', answer: f.hold.myAnswer === 'free' ? 'yes' : 'no', possible: true, eventId };
     if (f.hold) return { kind: 'ask', ask: 'possible', via: 'hold', eventId };
     if (pastDay(n.data?.event_date, f.today)) return { kind: 'over', why: 'past' };
+    // The date was taken, not freed: the gig is on, and its own invitation asks.
+    if (f.event && !f.event.cancelled && f.event.status && f.event.status !== 'QUOTE') return { kind: 'over', why: 'gone' };
     if (f.hold === null) return { kind: 'over', why: 'free' };
     return { kind: 'news' };
   }

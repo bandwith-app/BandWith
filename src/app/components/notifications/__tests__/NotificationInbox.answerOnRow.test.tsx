@@ -68,7 +68,7 @@ describe('the inbox, answered on its rows', () => {
 
   it.each([
     ['past', [gig('e1', { date: '2020-01-02' })], {}, 'This date has passed'],
-    ['cancelled', [gig('e1', { cancelled: true })], {}, 'Cancelled'],
+    ['cancelled', [gig('e1', { cancelled: true })], {}, 'Canceled'],
     ['answered yes', [gig('e1')], { myAnswers: { e1: { status: 'confirmed', respondedAt: new Date().toISOString() } } }, "You said you're in"],
     ['answered no', [gig('e1')], { myAnswers: { e1: { status: 'declined', respondedAt: new Date().toISOString() } } }, "You said you can't"],
   ])('%s: it says so, and offers no answer', (_, events, props, words) => {
@@ -85,10 +85,30 @@ describe('the inbox, answered on its rows', () => {
     expect(row().queryByRole('button', { name: /Vote on dates/ })).toBeNull();
   });
 
+  it('a possible date that became the gig: never "The date is free again"', () => {
+    const hold = { id: 'n-h', type: 'date_hold', title: 'Possible gig – keep the date free', body: '', created_at: at, read: false, data: { event_id: 'e1', event_date: '2099-12-04', kind: 'date_hold' } };
+    inbox([hold], [gig('e1')], { holds: [] } as Props);
+    expect(screen.queryByText('The date is free again')).toBeNull();
+    expect(row().getByText('No longer needed')).toBeTruthy();
+  });
+
   it('a tap on the row opens the gig itself', () => {
     const onNavigate = vi.fn();
     inbox([invite('e1')], [gig('e1')], { onNavigate });
     fireEvent.click(row().getByText('Holiday Party'));
     expect(onNavigate).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ['saved', { myAnswers: { e1: { status: 'declined', respondedAt: new Date().toISOString() } } }, 'declined'],
+    ['kept with no signal', { waitingAnswers: { e1: 'declined' } }, 'declined'],
+    ['a yes kept with no signal', { waitingAnswers: { e1: 'confirmed' } }, 'confirmed'],
+  ])('a no takes the gig off my calendar: a tap on its row opens my answer to change, not a page that is gone (%s)', (_, props, preset) => {
+    const onNavigate = vi.fn();
+    const onOpenRSVP = vi.fn();
+    inbox([invite('e1')], [gig('e1')], { onNavigate, onOpenRSVP, ...(props as Props) });
+    fireEvent.click(row().getByText('Holiday Party'));
+    expect(onOpenRSVP).toHaveBeenCalledWith(expect.objectContaining({ id: 'n-e1' }), preset);
+    expect(onNavigate).not.toHaveBeenCalled();
   });
 });

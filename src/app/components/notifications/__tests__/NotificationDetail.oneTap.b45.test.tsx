@@ -80,12 +80,17 @@ describe('76: a new date after a no is answered from the notice', () => {
 });
 
 describe('298: an answer waiting on this phone shows as sending', () => {
-  it('the list puts it under Sending with the answer; its page says it sends when online', () => {
-    render(<NotificationDetailModal isOpen onClose={() => {}} notification={null} notifications={[invite]} calendarEvents={[]} onOpenRSVP={() => {}} waitingAnswers={{ e1: 'declined' }} />);
+  it('the list puts it under Sending with the answer; a tap opens the answer to change, its page says it sends when online', () => {
+    const onOpenRSVP = vi.fn();
+    render(<NotificationDetailModal isOpen onClose={() => {}} notification={null} notifications={[invite]} calendarEvents={[]} onOpenRSVP={onOpenRSVP} waitingAnswers={{ e1: 'declined' }} />);
     expect(screen.queryByText('Needs your answer')).toBeNull();
     expect(screen.getByText('Sending')).toBeTruthy();
     expect(screen.getByTestId('inbox-answer-sending').textContent).toBe("You said you can't");
     fireEvent.click(screen.getByText('Jazz Club Night'));
+    expect(onOpenRSVP).toHaveBeenCalledWith(expect.objectContaining({ id: invite.id }), 'declined');
+    cleanup();
+    // Opened from its push.
+    render(<NotificationDetailModal isOpen onClose={() => {}} notification={invite} notifications={[invite]} calendarEvents={[]} onOpenRSVP={onOpenRSVP} waitingAnswers={{ e1: 'declined' }} />);
     expect(screen.getByTestId('inbox-answer-waiting').textContent).toMatch(/Can't make it · sends when you’re online/);
     expect(screen.getByRole('button', { name: 'Change your answer' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Going' })).toBeNull();

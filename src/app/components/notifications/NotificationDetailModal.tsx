@@ -629,6 +629,12 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
   /** Opens the real thing; its own page here only when there is nothing else to open. */
   const openRow = (notif: NotificationData, state: RowState) => {
     if (isPollNotif(notif) && onOpenPoll && !(state.kind === 'over' && state.why === 'gone')) return onOpenPoll(notif);
+    // A gig I said no to is off my calendar, and one answered with no signal may be too: its page
+    // would say "not on this device". The answer sheet has its day and place, and the answer to change.
+    const saidNo = state.kind === 'answered' && state.answer === 'no' && !state.possible;
+    if (onOpenRSVP && (waitingOf(notif) || saidNo) && (notif.type === 'event_invite' || isDateReask(notif)) && !isResidencyInvite(notif.data)) {
+      return onOpenRSVP(notif, waitingOf(notif) ?? 'declined');
+    }
     const target = notificationTarget(notif.type, notif.data);
     // A residency is answered for its nights, and an event not on this phone has no page to open: both here.
     const here =

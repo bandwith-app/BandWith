@@ -252,7 +252,7 @@ test.describe('member', () => {
     await app.page.getByRole('button', { name: app.t('Vote now'), exact: true }).filter({ visible: true }).first().click();
     const dialog = app.page.getByRole('dialog').filter({ hasText: app.t('Select the dates that work for you') }).last();
     await expect(dialog).toBeVisible();
-    // Laptop pose: the sheet is under the split; the pads and "None work" are on its Deck.
+    // Laptop pose: the sheet is under the split; the pads and "None of these dates" are on its Deck.
     const deck = app.page.getByRole('region', { name: app.t('Your vote'), exact: true });
     const sheet = (await deck.count()) > 0 ? deck.last() : dialog;
     await sheet.getByRole('button', { pressed: false, name: /\d{1,2}(?::\d{2})? ?[AP]M|\d{1,2}:\d{2}/ }).first().click();

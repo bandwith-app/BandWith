@@ -10,7 +10,7 @@ import { money } from '@/lib/currency';
 import { openMaps } from '@/app/components/ui/MapsLink';
 import { useGigReadiness } from '@/app/hooks/useGigReadiness';
 import { leftOutCount, lineupPlaces } from '@/lib/readiness';
-import { readinessItemLabel } from '@/app/components/event/ReadinessSection';
+import { lineupNo, readinessItemLabel } from '@/app/components/event/ReadinessSection';
 import { personInitials } from '@/lib/personName';
 import { clockLabel } from './homeFormat';
 import { MetaLine } from '@/app/components/ui/MetaLine';
@@ -212,7 +212,10 @@ export const NextUpCard: React.FC<{
               <MetaLine
                 text={[
                   t('{done} of {total} things ready', { done: readiness.done, total: readiness.total }),
-                  readiness.next && readiness.done < readiness.total ? readinessItemLabel(readiness.next, t) : readiness.skipped.length > 0 ? leftOutCount(readiness.skipped.length, t) : '',
+                  readiness.next && readiness.done < readiness.total
+                    // The count is beside the faces already: here only who can't.
+                    ? readiness.next.key === 'lineup' && going.length > 0 ? lineupNo(readiness.next, t) : readinessItemLabel(readiness.next, t)
+                    : readiness.skipped.length > 0 ? leftOutCount(readiness.skipped.length, t) : '',
                 ].filter(Boolean).join(' · ')}
               />
               <ChevronRight className="w-4 h-4 shrink-0" aria-hidden />
