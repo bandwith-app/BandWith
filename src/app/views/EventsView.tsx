@@ -494,6 +494,8 @@ export const EventsView: React.FC<EventsViewProps> = ({
   const [dayPickerEvents, setDayPickerEvents] = useState<EventData[] | null>(null);
   // The day's panel opens under the month: it comes into view, clear of the tab bar.
   const dayPanelRef = useRevealOnOpen<HTMLDivElement>(dayPickerEvents?.length ? dayPickerEvents[0].date : null);
+  // A free day's panel too: beside the dates it opened half under the screen's edge.
+  const freeDayPanelRef = useRevealOnOpen<HTMLDivElement>(selectedEmptyDate);
 
   const todayStr = useMemo(() => {
     const d = new Date();
@@ -1315,7 +1317,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
               }}
             >
               {bandMarkOf(e) && <BandDot color={bandMarkOf(e)!.color} size={7} />}
-              <span className={cn('min-w-0', d.events.length === 1 ? 'line-clamp-2 [overflow-wrap:anywhere]' : 'truncate')}>{e.holdOf && e.title === t('Possible gig – keep the date free') ? t('Possible gig') : e.title}</span>
+              <span className={cn('min-w-0', d.events.length === 1 ? 'line-clamp-2 [overflow-wrap:anywhere]' : 'truncate', e.holdOf && 'hyphens-auto')}>{e.holdOf && e.title === t('Possible gig – keep the date free') ? t('Possible gig') : e.title}</span>
             </span>
           );
         })}
@@ -1701,7 +1703,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
                       const [yy, mm, dd] = selectedEmptyDate.split('-').map(Number);
                       const sel = new Date(yy, mm - 1, dd);
                       return (
-                        <div className="dark mt-4 rounded-[24px] bg-sheet text-sheet-foreground p-5 flex flex-col gap-4">
+                        <div ref={freeDayPanelRef} className="dark mt-4 rounded-[24px] bg-sheet text-sheet-foreground p-5 flex flex-col gap-4">
                           <div className="flex items-start justify-between gap-3">
                             <div className="flex flex-col gap-1">
                               <span className="bw-label-sm">{sel.toLocaleDateString(intlLocale(), { weekday: 'long' })}</span>
