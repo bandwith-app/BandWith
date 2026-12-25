@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { cn } from '@/app/components/ui/utils';
 import { useT } from '@/lib/i18n';
 import { haptic } from '@/lib/haptics';
 import { useOptionalAuth } from '@/lib/AuthContext';
@@ -32,9 +33,11 @@ export const FromRehearsalStrip: React.FC<{
   title: string;
   lyrics?: string | null;
   className?: string;
+  /** The song page that opens on the music: one line until it is opened. */
+  compact?: boolean;
   /** An admin set a value on the song: the open song shows it at once (case 64). */
   onSaved?: (patch: { bpm?: number; key?: string; line_timing?: LineTiming }) => void;
-}> = ({ songId, bandId, title, lyrics, className, onSaved }) => {
+}> = ({ songId, bandId, title, lyrics, className, compact, onSaved }) => {
   const t = useT();
   const userId = useOptionalAuth()?.user?.id;
   const band = useOptionalBand();
@@ -80,8 +83,8 @@ export const FromRehearsalStrip: React.FC<{
   };
 
   return (
-    <details open className={className ?? 'mb-4 rounded-[20px] bg-card text-card-foreground px-4 py-3'} aria-label={t('From rehearsals')}>
-      <summary className="bw-label-sm text-muted-foreground cursor-pointer select-none">{t('From rehearsals · {count}', { count: list.length })}</summary>
+    <details open={!compact} className={className ?? (compact ? 'rounded-[20px] bg-card text-card-foreground px-4' : 'mb-4 rounded-[20px] bg-card text-card-foreground px-4 py-3')} aria-label={t('From rehearsals')}>
+      <summary className={cn('bw-label-sm text-muted-foreground cursor-pointer select-none', compact && 'min-h-11 content-center')}>{t('From rehearsals · {count}', { count: list.length })}</summary>
       <ul className="flex flex-col pt-1 [&>li]:border-border [&>li+li:not([data-note-change])]:border-t">
         {list.map((n) => {
           const c = songChangeFromNote(n);

@@ -1,0 +1,103 @@
+/* The song page that opens on the music (songs/reading, flag song_page_v2).
+   Its menus lie over the words: they come from their own edge and leave the
+   page where it was. */
+.bw-song-reading {
+  /* What the bottom edge takes: the home indicator, the app's bar, the mini player. */
+  --song-clear: max(calc(var(--safe-bottom, 0px) + 8px), var(--bw-mini-player-clear, 0px));
+}
+.bw-song-reading [data-menu][data-over] {
+  transition: transform var(--duration-medium) cubic-bezier(0.32, 0.72, 0, 1), visibility 0s;
+}
+.bw-song-reading [data-menu][data-away] {
+  transform: translateY(-101%);
+  visibility: hidden;
+  transition: transform var(--duration-normal) var(--ease-in), visibility 0s var(--duration-normal);
+}
+.bw-song-reading [data-menu="bottom"][data-away] {
+  transform: translateY(101%);
+}
+/* The buttons follow their bar in, one after the other; the title and Play first. */
+@keyframes bw-song-menu-item {
+  from {
+    opacity: 0;
+    transform: translateY(var(--from, 15px));
+  }
+}
+.bw-song-reading [data-menu][data-over]:not([data-away]) [data-item] {
+  animation: bw-song-menu-item var(--duration-normal) var(--ease-out) backwards;
+  animation-delay: calc(var(--i, 0) * 40ms);
+}
+.bw-song-reading [data-menu="top"] {
+  --from: -15px;
+}
+@keyframes bw-song-quick {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+.bw-song-reading [data-quick-open] {
+  animation: bw-song-quick var(--duration-moderate) var(--ease-out);
+}
+/* The clock and the camera: what scrolls never passes behind them. */
+[data-song-cap] {
+  height: var(--safe-top, 0px);
+}
+/* Whole pixels down the page, or words side by side are drawn on two baselines. */
+.bw-song-reading [data-song-body] :is(.bw-label-xs, .bw-label-sm) {
+  line-height: 13px;
+}
+.bw-song-reading [data-song-body] .bw-label-md {
+  line-height: 14px;
+}
+.bw-song-reading [data-song-body] .bw-body-sm {
+  line-height: 20px;
+}
+.bw-song-reading [data-song-body] .bw-body-md {
+  line-height: 23px;
+}
+/* Play, always there: in the same place as in the menu that covers it. */
+.bw-song-reading [data-song-dock] {
+  bottom: var(--song-clear);
+}
+/* The words fade before the edge: the handle is never a line across them. */
+.bw-song-reading [data-song-dock]::before {
+  content: "";
+  position: absolute;
+  inset: auto 0 calc(-1 * var(--song-clear));
+  height: calc(var(--song-clear) + 24px);
+  background: linear-gradient(to top, var(--bg) calc(100% - 24px), transparent);
+}
+.bw-song-reading [data-song-foot] {
+  padding-bottom: var(--song-clear);
+}
+.bw-song-reading [data-song-body][data-dock] {
+  padding-bottom: calc(var(--song-clear) + 60px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bw-song-reading [data-menu][data-over] {
+    transition: opacity var(--duration-normal) linear, visibility 0s;
+  }
+  .bw-song-reading [data-menu][data-away],
+  .bw-song-reading [data-menu="bottom"][data-away] {
+    transform: none;
+    opacity: 0;
+    transition: opacity var(--duration-fast) linear, visibility 0s var(--duration-fast);
+  }
+  .bw-song-reading [data-menu] [data-item],
+  .bw-song-reading [data-quick-open] {
+    animation: none !important;
+  }
+}
+
+/* iPhone Duo standing half folded: the music is on the Display, every control
+   on the Deck, nothing across the fold. */
+:root[data-bw-posture="tabletop"] .bw-song-reading > [data-song-body] {
+  flex: 0 0 auto;
+  height: calc(var(--bw-display-h) - var(--song-head, 0px));
+}
+:root[data-bw-posture="tabletop"] .bw-song-reading > [data-menu="bottom"] {
+  margin-top: calc(var(--bw-deck-top) - var(--bw-display-h));
+  border-top-color: transparent;
+}
