@@ -2080,7 +2080,7 @@ const music: AreaText = {
             "Per ogni brano: titolo, artista, tonalità, BPM, il testo con accordi e parti vocali, la griglia accordi e chi canta cosa.",
             "Le tue note e i tuoi file su quei brani. Non le note degli altri.",
             "La partitura PDF caricata dalla band su ogni brano, così **Apri la partitura** funziona senza segnale.",
-            "Mai compensi, contratti o preventivi.",
+            "In questo download non entrano mai compensi, contratti o preventivi.",
           ],
         },
         {

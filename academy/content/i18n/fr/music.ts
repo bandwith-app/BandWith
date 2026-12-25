@@ -2076,7 +2076,7 @@ const music: AreaText = {
             "Pour chaque morceau : titre, artiste, tonalité, BPM, les paroles avec accords et parties vocales, la grille d’accords, et qui chante quoi.",
             "Tes propres notes et fichiers sur ces morceaux. Pas les notes des autres.",
             "La partition PDF que le groupe a ajoutée à chaque morceau, pour que **Ouvrir la partition** marche sans réseau.",
-            "Jamais les cachets, les contrats ni les devis.",
+            "Ce téléchargement ne contient jamais de cachets, de contrats ni de devis.",
           ],
         },
         {

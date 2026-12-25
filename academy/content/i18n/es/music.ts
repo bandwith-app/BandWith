@@ -2005,7 +2005,7 @@ const music: AreaText = {
             "De cada canción: título, artista, tono, BPM, la letra con acordes y partes vocales, el cuadro de acordes y quién canta qué.",
             "Tus propias notas y archivos de esas canciones. Las notas de nadie más.",
             "La partitura en PDF que la banda subió a cada canción, para que **Abrir la partitura** funcione sin señal.",
-            "Nunca cachés, contratos ni presupuestos.",
+            "Esta descarga nunca incluye cachés, contratos ni presupuestos.",
           ],
         },
         {

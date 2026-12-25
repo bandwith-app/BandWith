@@ -2076,7 +2076,7 @@ const music: AreaText = {
             "Para cada música: título, artista, tom, BPM, a letra com acordes e partes vocais, a grade de acordes e quem canta o quê.",
             "As suas próprias notas e arquivos nessas músicas. As notas dos outros, não.",
             "A partitura em PDF que a banda enviou para cada música, para que **Abrir a partitura** funcione sem sinal.",
-            "Nunca cachês, contratos ou orçamentos.",
+            "Esse download nunca traz cachês, contratos nem orçamentos.",
           ],
         },
         {

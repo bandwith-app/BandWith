@@ -2075,7 +2075,7 @@ const music: AreaModule = {
             "For each song: title, artist, key, BPM, the lyrics with chords and voice parts, the chord chart, and who sings what.",
             "Your own notes and files on those songs. Nobody else's notes.",
             "The score PDF the band uploaded to each song, so **Open the score** works with no signal.",
-            "Never fees, contracts or quotes.",
+            "This download never holds fees, contracts or quotes.",
           ],
         },
         {

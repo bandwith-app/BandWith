@@ -2059,7 +2059,7 @@ const music: AreaText = {
             "Zu jedem Song: Titel, Interpret, Tonart, BPM, der Songtext mit Akkorden und Gesangsstimmen, das Akkordchart und wer was singt.",
             "Deine eigenen Notizen und Dateien zu diesen Songs. Keine Notizen anderer.",
             "Das Notenblatt-PDF, das die Band zu jedem Song hochgeladen hat, damit **Notenblatt öffnen** ohne Netz funktioniert.",
-            "Nie Gagen, Verträge oder Angebote.",
+            "Dieser Download enthält nie Gagen, Verträge oder Angebote.",
           ],
         },
         {
