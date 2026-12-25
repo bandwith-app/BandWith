@@ -814,12 +814,12 @@ const basics: AreaText = {
       keywords: ["Einstellungen", "Optionen", "Präferenzen", "App-Einstellungen"],
       related: ["calendar-sync", "offline-and-live-settings", "notification-settings", "appearance-and-units", "change-language", "privacy-and-account-settings", "help-and-about", "duo-laptop-pose"],
       body: [
-        { type: "p", text: "Öffne das Menü (den letzten Tab) und tippe auf **Einstellungen & Konto**. **Einstellungen** listet die Bereiche in Gruppen auf: **Dein Konto**, **Dieses Gerät** und **Deine Band** (der Tarif)." },
+        { type: "p", text: "Öffne das Menü (den letzten Tab) und tippe auf **Einstellungen & Konto**. **Einstellungen** listet die Bereiche in Gruppen auf: **Dein Konto**, **Dieses Telefon** und **Deine Band** (der Tarif)." },
         {
           type: "table",
           head: ["Bereich", "Was drin ist", "Gilt für"],
           rows: [
-            ["**Der Tarif deiner Band**", "Wenn du in einer Band bist, unter **Deine Band**: für Admins eine Karte über den Bereichen, die **Tarif** öffnet; für Mitglieder eine Zeile nach **Dieses Gerät** mit dem Tarif der Band", "Die Band"],
+            ["**Der Tarif deiner Band**", "Wenn du in einer Band bist, unter **Deine Band**: für Admins eine Karte über den Bereichen, die **Tarif** öffnet; für Mitglieder eine Zeile nach **Dieses Telefon** mit dem Tarif der Band", "Die Band"],
             ["**Mitteilungen**", "**Push-Mitteilungen**, **E-Mail-Mitteilungen**, **Produktneuigkeiten**", "Dein Konto (alle Geräte)"],
             ["**Kalender-Sync**", "Ein privater Link zu deinen Terminen für **Apple Kalender**, **Google Kalender** oder Outlook ([[calendar-sync]])", "Dein Konto (alle Geräte)"],
             ["**Offline & live**", "**Automatischer Download**, **Nur über WLAN**, **Belegter Speicher** für die Setlists, die für Orte ohne Empfang gespeichert sind ([[offline-and-live-settings]])", "Gemischt: **Automatischer Download** folgt deinem Konto, der Rest gilt für dieses Gerät"],
