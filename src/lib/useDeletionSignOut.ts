@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { supabase } from './supabase';
 import { clearDeviceSession, deletionSignOutStep, onAccountBeingDeleted } from './deletionSignOut';
 import { clearOfflineCache } from './offline/storage';
+import { markLeaving } from './leftDevice';
 import { clearStageCache } from './stageBleNative';
 
 /** The client's session storage and its key (supabase-js keeps both on auth). */
@@ -25,7 +26,10 @@ export const clearThisDevice = (): Promise<void> =>
     signOutLocal: () => supabase.auth.signOut({ scope: 'local' }),
     sessionStore: sessionStore(),
     clearOfflineCache: () => clearOfflineCache(),
-    clearStageCache,
+    clearStageCache: () => {
+      void markLeaving(); // the setlists' files: removed at the reload's start (leftDevice)
+      clearStageCache();
+    },
   });
 
 const reloadToWelcome = () => {

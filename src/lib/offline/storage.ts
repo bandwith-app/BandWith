@@ -586,8 +586,8 @@ export const clearOfflineCache = async (
     keepPendingWrites?: boolean;
     /** A deleted account: its own unsent changes go, never anyone else's. */
     discardPendingWritesOf?: string | null;
-    /** The account signed in again already: what is its own stays, everything else goes. */
-    exceptOf?: string | null;
+    /** The account signed in again already (a function: asked at each key): what is its own stays, everything else goes. */
+    exceptOf?: string | null | (() => string | null | undefined);
   },
 ): Promise<void> => {
   if (prefix === 'bw:') {
@@ -595,11 +595,22 @@ export const clearOfflineCache = async (
   }
   const keep = opts?.keepPendingWrites === true;
   const gone = opts?.discardPendingWritesOf?.toLowerCase() ?? null;
-  const except = opts?.exceptOf?.toLowerCase() ?? null;
+  const asked = opts?.exceptOf;
+  const isIn = (k: string) => {
+    const who = (typeof asked === 'function' ? asked() : asked)?.toLowerCase();
+    return !!who && k.toLowerCase().split(':').includes(who);
+  };
   await removeOfflineItemsWhere(
-    (k) => k.startsWith(prefix) && !(except && k.toLowerCase().split(':').includes(except)) && !(keep && isPendingWriteKey(k) && pendingWriteAccount(k) !== gone),
+    (k) => k.startsWith(prefix) && !isIn(k) && !(keep && isPendingWriteKey(k) && pendingWriteAccount(k) !== gone),
   );
 };
+
+/** The copies other accounts left on this device (`bw:<account>:…`) go; `me`'s stay, and what nobody sent yet. */
+export const clearOtherAccounts = (me: string): Promise<void> =>
+  removeOfflineItemsWhere((k) => {
+    const [prefix, who] = k.toLowerCase().split(':');
+    return prefix === 'bw' && ACCOUNT_ID.test(who ?? '') && who !== me.toLowerCase();
+  });
 
 /**
  * Changes still waiting to be sent, one key per account (offline gig edits,

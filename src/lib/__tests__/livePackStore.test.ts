@@ -170,6 +170,7 @@ import { supabase } from '../supabase';
 import { packFilePath } from '../livePackFiles';
 import { readinessOf } from '../offline/nearbyReady';
 import { writeChoice } from '../livePackConsent';
+import { __resetDeviceAccount, setDeviceAccount } from '../deviceAccount';
 
 const me = 'u1';
 /** What the device is connected with, as the web view says it (lib/connection). */
@@ -917,6 +918,23 @@ describe('"Wi-Fi only" and what comes down by itself', () => {
     expect(files.downloads).toBe(0);
     expect(await back).toBe(1);
     expect(files.downloads).toBe(1);
+  });
+  it('signed out while a file comes down: it doesn’t stay on the device, nor does the next one start', async () => {
+    writeChoice(me, { auto: true, events: [], wifiOnly: false });
+    setDeviceAccount(me);
+    answers.song_personal_files = () => ({ data: [file('f1', 'song1'), file('f2', 'song1')], error: null });
+    let open: () => void = () => undefined;
+    files.transferGate = new Promise((r) => (open = r));
+    const run = refreshPack({ userId: me, event: gig(), withFiles: true });
+    await new Promise((r) => setTimeout(r, 30));
+    setDeviceAccount(null);
+    open();
+    await run;
+    await new Promise((r) => setTimeout(r, 30));
+    __resetDeviceAccount();
+    expect(files.downloads).toBe(1);
+    expect([...files.onDisk]).toEqual([]);
+    expect(await readPack(me, 'b1', 'e1')).toBeNull();
   });
   it('the Wi-Fi goes in the middle: the next file doesn’t start, nor the next gig', async () => {
     connectedTo('wifi');

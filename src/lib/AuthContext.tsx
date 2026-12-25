@@ -2,6 +2,7 @@ import React, {
   createContext,
   useContext,
   useEffect,
+  useRef,
   useState,
   ReactNode,
 } from 'react';
@@ -14,6 +15,7 @@ import { callbackProblem, callbackProblemText, callbackUrlError, markLaunchUrlHa
 import { Capacitor } from '@capacitor/core';
 import { cleanupPresence } from './services/presence';
 import { clearOfflineCache as clearOfflineCacheOf, getOfflineItem, setOfflineItem, getCacheKey } from './offline/storage';
+import { finishLeaving, markLeaving, unmarkLeaving } from './leftDevice';
 import { clearStageCache, setStageCacheUser } from './stageBleNative';
 import { forgetPlans, setPlanUser } from './usePlan';
 import { flushQueuedPushRevocations, forgetPushAccount, subscribeToPush, unregisterPushToken } from './services/pushNotifications';
@@ -128,6 +130,8 @@ interface AuthProviderProps {
 
 export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   const [user, setUser] = useState<User | null>(null);
+  /** The app's own sign-out is running: it clears this device itself. */
+  const signingOut = useRef(false);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
@@ -295,6 +299,8 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       } finally {
         setLoading(false);
       }
+      // A sign-out that did not finish removing its files and copies, or somebody else's still here.
+      void finishLeaving();
     };
 
     initializeAuth();
@@ -328,7 +334,14 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         }
       }
 
+      const before = deviceAccount();
       setDeviceAccount(session?.user?.id);
+      // Ended by the server (revoked, the account closed; a passing error never comes here:
+      // authRefresh.ts): its files and copies go as with the button, its changes not sent stay.
+      // (before === null: nobody was in, an old saved session was refused; undefined: not known yet.)
+      const ended = event === 'SIGNED_OUT' && !signingOut.current && before !== null;
+      if (ended) void markLeaving();
+      if (ended || (session && session.user?.id !== before)) void finishLeaving();
       setSession(session);
       setUser(session?.user ?? null);
       // Another account with no sign-out in between: the previous one's name and phone go now,
@@ -533,7 +546,10 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       }
     }
     const before = accountEpoch();
-    const { error } = await signOut({ keepDeviceSession });
+    // Marked first: the app closed from here on, the next opening ends the removal.
+    await markLeaving();
+    signingOut.current = true;
+    const { error } = await signOut({ keepDeviceSession }).finally(() => (signingOut.current = false));
     if (!error) {
       // (Usually told already, by the SIGNED_OUT event. Changed since: whoever is in by now stays.)
       if (before === accountEpoch()) setDeviceAccount(null);
@@ -567,7 +583,10 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
           () => clearOfflineCache().then(() => dropAccountLists(gone)),
         )
         .catch(() => {});
+      // The files that came with the setlists (on a shared tablet, somebody's charts). 3 s at most.
+      await Promise.race([finishLeaving(true), new Promise((r) => setTimeout(r, 3000))]);
     } else if (user?.id) {
+      void unmarkLeaving();
       // Still signed in: the device gets this account's pushes again, with
       // its native account (Claude review #287 round 5, M3).
       void subscribeToPush(user.id).catch(() => {});

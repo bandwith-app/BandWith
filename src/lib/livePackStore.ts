@@ -42,6 +42,7 @@ import { fetchOccurrenceNotes, fetchOpenBandNotes } from './services/rehearsalNo
 import type { RehearsalNote } from './rehearsalNotes';
 import { fetchStageKey, forgetStageKeys, stageBleAvailable } from './stageBleNative';
 import { forgetSignedMemory } from './stageSignedMemory';
+import { onDeviceAccountChange } from './deviceAccount';
 import { dropScores, keepScores } from './score/store';
 
 export const LIVE_PACK_CHANGED = 'bw:live-pack-changed';
@@ -337,6 +338,10 @@ async function filesStillThere(personal: Record<string, LivePackPersonal>, bandC
  */
 const generations = new Map<string, number>();
 const generationOf = (userId: string) => generations.get(userId) ?? 0;
+// Signed out: the same. A download under way saves nothing, and its file goes when it lands (leftDevice.ts has the rest).
+onDeviceAccountChange((_, before) => {
+  if (before) generations.set(before, generationOf(before) + 1);
+});
 
 /**
  * Order of an event's pack writes (one rule, checked in the user's lock right

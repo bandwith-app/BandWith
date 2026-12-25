@@ -69,7 +69,6 @@ vi.mock('../supabase', () => ({
     }),
   },
 }));
-vi.mock('../livePackFiles', () => ({ removeAllPackFiles: async () => {} }));
 
 const native = await import('../stageBleNative');
 const { stageSigner, stageVerifyKey, clearStageCache } = native;

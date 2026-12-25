@@ -26,6 +26,7 @@
  */
 import * as storage from './offline/storage';
 import { unsavedOwner } from './deviceAccount';
+import { LEFT_MARK, markLeaving } from './leftDevice';
 import { PRIVACY_CHOICE_KEYS } from './privacyChoices';
 import { settleRefusedNotes } from './rehearsalNotesOutbox';
 import { markSignOutWipe } from './signOutWipeState';
@@ -75,6 +76,7 @@ const kept = (k: string) =>
   k.startsWith(AUDIO_KEYS) ||
   k.startsWith(PUSH_KEYS) ||
   PRIVACY_KEYS.includes(k) ||
+  k === LEFT_MARK ||
   accountQueue(k) ||
   // A rehearsal's session, a poll's songs: not saved yet, for their account's next sign-in.
   unsavedOwner(k) !== null ||
@@ -187,6 +189,8 @@ export async function wipeAfterFailedSignOut(): Promise<void> {
   // and nobody may sign in while a sync pass for this account can still be running (the hold
   // below waits for it 6 s, twice; a longer pass would go on under the next person's session).
   markSignOutWipe();
+  // The files that came with the setlists: removed at the reload's start (leftDevice).
+  await step(() => markLeaving());
   // This device's session first (Codex r8 B3): the cleanup below must see this account signed out.
   await step(() => supabase.auth.signOut({ scope: 'local' }));
   await step(() => settleRefusedNotes());
