@@ -1,7 +1,8 @@
+import { appendFileSync } from 'node:fs';
 import { test, expect } from '@playwright/test';
 import { escapeRe, eventDetail, openCreate, openEvent, systemBack } from '../support/flows';
 import { openChatTab } from '../support/hub';
-import { BAND, BAND_ID, asToni, diary, notices, onServer, person, sql, visitor, type Person } from './people';
+import { BAND, BAND_ID, OUT, asToni, diary, notices, onServer, person, sql, visitor, type Person } from './people';
 
 /** Someone new joins from an invite, then members and admins ask and answer: gig, poll, chat. */
 const GIG = 'Harbor Party';
@@ -67,6 +68,55 @@ test('a new person joins, and the band asks and answers', async () => {
     await openEvent(toni, GIG);
     await expect(eventDetail(toni)).toContainText('Marta');
   });
+  // Without migration 324: does the app's own send tell someone who never opened the chat? It adds
+  // the band (or the lineup) to chat_participants before the message, then asks send-push to tell
+  // them. Edge functions don't run here: the request the app makes is read off the sender's phone,
+  // and send-push's two database calls are made with it.
+  for (const [kind, who] of [['band', 'admin'], ['band', 'member'], ['event', 'admin'], ['event', 'member']] as const) {
+    const label = `C0 Nora never opened the ${kind === 'band' ? 'band' : 'gig'} chat; ${who === 'admin' ? 'an admin' : 'a member'} writes`;
+    await step(label, async () => {
+      const from = who === 'admin' ? toni : marta;
+      const nora = people[2];
+      const noraId = sql<{ id: string }>(`select id from profiles where email = 'nora@two.test'`)[0].id;
+      const chatId = () => sql<{ id: string }>(`select id from chats where type = '${kind}' and ${kind === 'band' ? `band_id = '${BAND_ID}'` : `event_id = 'e0000000-0000-4000-8000-000000000003'`}`)[0]?.id;
+      await from.reopen();
+      if (kind === 'band') await chat(from);
+      else {
+        await openEvent(from, GIG);
+        await btn(from, 'EVENT CHAT').first().click();
+        await expect(from.page.getByRole('textbox', { name: from.t('Message') })).toBeVisible({ timeout: 20_000 });
+        await from.settle();
+      }
+      const id = chatId()!;
+      // Opening may have added her already: back to never having opened it.
+      asToni(`DELETE FROM chat_participants WHERE chat_id = '${id}' AND user_id = '${noraId}';`);
+      const row = () => sql<{ last_read_at: string | null }>(`select last_read_at from chat_participants where chat_id = '${id}' and user_id = '${noraId}'`);
+      expect(row(), 'no row before the message').toHaveLength(0);
+      const text = `${kind} from ${who}`;
+      const asked = from.page.waitForRequest((r) => r.method() === 'POST' && r.url().includes('/functions/v1/send-push'), { timeout: 30_000 });
+      await from.page.getByRole('textbox', { name: from.t('Message') }).fill(text);
+      await btn(from, 'Send message').or(btn(from, 'Send')).first().click();
+      const request = (await asked).postDataJSON() as { user_ids: string[] };
+      const [m] = sql<{ id: string; sender: string }>(`select id, sender_id as sender from messages where content = '${text}'`);
+      // What send-push does with it: who of those asked may be told, then their notices.
+      const to = `(select u from unnest(bw_chat_recipient_ids('${id}', '${m.sender}')) u where u = any('{${request.user_ids.join(',')}}'::uuid[]))`;
+      const told = sql<{ u: string }>(`select u from ${to} t`).map((r) => r.u);
+      sql(`select n.* from bw_write_chat_notices('${m.id}', (select jsonb_agg(jsonb_build_object('user_id', u, 'type', 'chat_message', 'title', 'New message', 'body', '${text}', 'data', jsonb_build_object('chat_id', '${id}', 'message_id', '${m.id}'))) from ${to} t)) n`);
+      const notice = sql(`select 1 from notifications where user_id = '${noraId}' and data->>'message_id' = '${m.id}'`).length;
+      const [{ icon }] = sql<{ icon: number }>(`select bw_icon_unread('${noraId}', '${id}') as icon`);
+      const [{ total }] = sql<{ total: number }>(`select count(*)::int as total from messages where chat_id = '${id}'`);
+      console.log(`${label}: app asked for Nora ${request.user_ids.includes(noraId)}, told ${told.includes(noraId)}, notice ${notice}, row ${JSON.stringify(row())}, icon ${icon} of ${total} messages`);
+      appendFileSync(`${OUT}/diary.md`, `  - app asked for Nora ${request.user_ids.includes(noraId)}, told ${told.includes(noraId)}, notice ${notice}, row ${JSON.stringify(row())}, icon ${icon} of ${total} messages in the chat\n`);
+      expect(request.user_ids, 'the app asks to tell Nora').toContain(noraId);
+      expect(told).toContain(noraId);
+      expect(notice).toBe(1);
+      await nora.reopen();
+      await openChatTab(nora);
+      await expect(nora.page.getByText(text).first()).toBeVisible({ timeout: 15_000 });
+      await nora.shot('told');
+    });
+  }
+
   await step('R3 Nora says no: Toni is told once, by name', async () => {
     const nora = people[2];
     await nora.reopen();
@@ -91,29 +141,6 @@ test('a new person joins, and the band asks and answers', async () => {
       lines.push((await line.innerText()).toLowerCase());
     }
     expect(lines[0]).toBe(lines[1]);
-  });
-
-  // 324: the band is who is told, not who has opened the chat. Edge functions don't run here, so
-  // the two calls send-push makes (who to tell, write their notices) are made on the database.
-  await step('C0 Nora, who never opened the chat, gets the notice of a band message', async () => {
-    const nora = people[2];
-    const row = () => sql(`select 1 from chat_participants cp join chats c on c.id = cp.chat_id join profiles p on p.id = cp.user_id where p.email = 'nora@two.test' and c.type = 'band' and c.band_id = '${BAND_ID}'`).length;
-    expect(row(), 'Nora has never opened the chat').toBe(0);
-    await marta.reopen();
-    await chat(marta);
-    await marta.page.getByRole('textbox', { name: marta.t('Message') }).fill('Load in at six');
-    await btn(marta, 'Send message').or(btn(marta, 'Send')).first().click();
-    await onServer('Nora has the chat now', row, 1);
-    const [m] = sql<{ id: string; chat: string; sender: string }>(`select id, chat_id as chat, sender_id as sender from messages where content = 'Load in at six'`);
-    const told = sql<{ mail: string }>(`select p.email as mail from unnest(bw_chat_recipient_ids('${m.chat}', '${m.sender}')) u join profiles p on p.id = u order by 1`).map((r) => r.mail);
-    console.log(`told: ${told.join(', ')}`);
-    expect(told).toContain('nora@two.test');
-    sql(`select n.* from bw_write_chat_notices('${m.id}', (select jsonb_agg(jsonb_build_object('user_id', u, 'type', 'chat_message', 'title', 'Marta', 'body', 'Load in at six', 'data', jsonb_build_object('chat_id', '${m.chat}', 'message_id', '${m.id}'))) from unnest(bw_chat_recipient_ids('${m.chat}', '${m.sender}')) u)) n`);
-    await onServer('her notice', () => sql(`select 1 from notifications n join profiles p on p.id = n.user_id where p.email = 'nora@two.test' and n.data->>'message_id' = '${m.id}'`).length, 1);
-    await nora.reopen();
-    await openChatTab(nora);
-    await expect(btn(nora, new RegExp(`^${escapeRe(BAND)}(,|$)`)).first()).toContainText('Load in at six', { timeout: 15_000 });
-    await nora.shot('told-without-opening');
   });
 
   await step('C1 a member writes in the chat: everyone gets it live', async () => {
