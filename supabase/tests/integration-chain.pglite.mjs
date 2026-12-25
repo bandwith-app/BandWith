@@ -24,6 +24,7 @@
 //      treats a failure then as a warning until all of the release is on
 //      main); one read at an exact SHA (frozen heads) in a PINNED line, which
 //      a strict run (BW_PGLITE_STRICT=1) accepts. A head whose file differs from the verified SHA's prints a WARN.
+//      Then the migrations numbered after the release's last one.
 //   3. every row of release_migrations.sql true but 177 (false: not in the
 //      release) and every row of redefined_functions.sql ok. A false row
 //      prints its source PR and its proof.
@@ -167,11 +168,14 @@ const mentioned = [...bridge.order, ...bridge.skip, ...bridge.subs.map((s) => s.
 // ── Part 2, step 1: 001 → latest of the checkout, but the release ───────────
 const releaseNs = new Set(sources.map((s) => s.n));
 const files = readdirSync(`${REPO}/supabase/migrations`).filter((f) => /^\d{3}_.*\.sql$/.test(f)).sort();
+// Newer than the release (320 and on): prod gets them after it, so they run after it here too.
+const lastOfRelease = Math.max(...sources.map((s) => Number(s.n)));
+const isNewer = (f) => Number(f.slice(0, 3)) > lastOfRelease;
 const missingFromBridge = mentioned.filter((f) => !files.includes(f));
 ok(!missingFromBridge.length, `the bridge names only files on the checkout (${missingFromBridge.join(', ') || 'all there'})`);
 const mainSeq = [...bridge.order, ...files.filter((f) => !bridge.order.includes(f))]
   .filter((f) => !bridge.skip.has(f))
-  .filter((f) => !releaseNs.has(f.slice(0, 3)) && !NOT_IN_RELEASE.has(f.slice(0, 3)));
+  .filter((f) => !releaseNs.has(f.slice(0, 3)) && !NOT_IN_RELEASE.has(f.slice(0, 3)) && !isNewer(f));
 
 const db = await fresh();
 const run = async (label, sql, file) => {
@@ -420,6 +424,9 @@ if (picks.length) {
     if (left.size) console.log(`PICK ${p.n} no body line tells these apart (needs an object proof): ${[...left].join(' ')}`);
   }
 }
+
+// Then the migrations newer than the release, by number: the proofs below hold with them in.
+for (const f of files.filter((x) => isNewer(x) && !bridge.skip.has(x))) ok(await run(`after the release ${f}`, readFileSync(`${REPO}/supabase/migrations/${f}`, 'utf8'), f), `${f} goes in after the release`);
 
 // ── Part 2, step 3: the release proves itself ────────────────────────────────
 // The markers, read from the check file, to say which one a false row misses.

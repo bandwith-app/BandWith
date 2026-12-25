@@ -102,7 +102,7 @@ describe('Your turn: a tap anywhere on a row does what its button says', () => {
       { kind: 'practise', id: 's1', songId: 'song1', title: 'So What', notes: 2, lastDate: '2026-11-21', sortKey: 'a' },
     ];
     render(<YourTurnList items={items} isAdmin={false} handlers={h} />);
-    fireEvent.click(screen.getByRole('button', { name: /Open: To practice/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^Open: So What/ }));
     expect(h.onPractise).toHaveBeenCalledTimes(1);
   });
 });

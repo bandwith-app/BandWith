@@ -59,7 +59,11 @@ describe('inbox on two panes', () => {
     rerender(<Inbox open />);
     const inbox = await screen.findByRole('dialog', { name: 'Notifications' });
     expect(inbox.getAttribute('aria-modal')).toBe('true');
-    const detail = screen.getByRole('region', { name: 'Lyrics correction' });
+    // Nothing is opened (so nothing is marked read) until I pick one.
+    expect(screen.queryByRole('region', { name: 'Lyrics correction' })).toBeNull();
+    expect(screen.getByText('Tap a notification to open it here.')).toBeTruthy();
+    fireEvent.click(screen.getByText('Lyrics correction'));
+    const detail = await screen.findByRole('region', { name: 'Lyrics correction' });
     expect(inbox.contains(detail)).toBe(true);
     expect(detail.hasAttribute('aria-modal')).toBe(false);
     expect(inbox.contains(screen.getAllByText('Vote on rehearsal dates')[0])).toBe(true);
@@ -75,9 +79,9 @@ describe('inbox on two panes', () => {
     const second = screen.getAllByText('Vote on rehearsal dates')[0].closest<HTMLElement>('button, [role="button"], [tabindex="0"]')!;
     expect(second).not.toBeNull();
     second.focus();
-    // The trap leaves this Tab to the browser: the row is inside the trapped layer.
-    expect(fireEvent.keyDown(second, { key: 'Tab' })).toBe(true);
-    expect(document.activeElement).toBe(second);
+    // The row is inside the trapped layer: Tab leaves it for another control of the inbox, never the sheet.
+    fireEvent.keyDown(second, { key: 'Tab' });
+    expect(inbox.contains(document.activeElement)).toBe(true);
     // From the last control of the inbox, Tab wraps to its first one (in the list).
     const all = Array.from(inbox.querySelectorAll<HTMLElement>('button:not([disabled]), [tabindex="0"]'));
     all[all.length - 1].focus();

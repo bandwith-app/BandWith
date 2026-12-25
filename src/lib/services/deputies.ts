@@ -202,6 +202,13 @@ export async function listBookedSubs(eventId: string) {
   return { data: ((data as BookedSub[] | null) ?? []).filter((r) => r && r.deputy_name), error };
 }
 
+/** Who is booked to play this date in my place: their name, or null while my spot is free. Throws when it couldn't be read. */
+export async function whoPlaysForMe(eventId: string, userId: string): Promise<string | null> {
+  const { data, error } = await listBookedSubs(eventId);
+  if (error) throw new Error(error.message);
+  return data.find((s) => s.replaces_user_id === userId)?.deputy_name ?? null;
+}
+
 export async function listDeputyRequests(eventId: string) {
   const { data, error } = await supabase
     .from('deputy_requests')
@@ -346,7 +353,7 @@ export async function cancelDeputyRequest(id: string) {
     .eq('id', id)
     .select('id');
   // A refusal the database answers with no row is not "cancelled" (rule: updates are read back).
-  if (!error && Array.isArray(data) && data.length === 0) return { error: { message: 'Request not cancelled', code: 'not_written' } };
+  if (!error && Array.isArray(data) && data.length === 0) return { error: { message: 'Request not canceled', code: 'not_written' } };
   return { error };
 }
 

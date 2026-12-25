@@ -84,3 +84,30 @@ describe('offline: a way back', () => {
     expect(tap).toHaveBeenCalledTimes(1);
   });
 });
+
+// GitHub, PR 807: once the words wrapped, a note written with no signal made the bar grow inside
+// the observer's own call, and Live answered "ResizeObserver loop completed with undelivered
+// notifications" on every phone.
+describe('the bar’s height, published', () => {
+  it('in the next frame, never inside the observer’s call', () => {
+    let observed: () => void = () => {};
+    const frames: FrameRequestCallback[] = [];
+    vi.stubGlobal('ResizeObserver', class {
+      constructor(cb: () => void) { observed = cb; }
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    });
+    vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => frames.push(cb));
+    vi.stubGlobal('cancelAnimationFrame', () => {});
+    render(<OfflineBanner isOnline={false} wasOffline={false} />);
+    const bar = screen.getByRole('status');
+    Object.defineProperty(bar, 'offsetHeight', { value: 70, configurable: true });
+    const height = () => document.documentElement.style.getPropertyValue('--offline-h');
+    const before = height();
+    observed();
+    expect(height()).toBe(before);
+    frames.forEach((cb) => cb(0));
+    expect(height()).not.toBe(before);
+  });
+});

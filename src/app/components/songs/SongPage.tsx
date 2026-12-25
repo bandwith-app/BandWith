@@ -743,7 +743,8 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
         <PillButton className="flex-1 min-w-0 px-4 [&>span]:min-w-0" icon={<Play className="w-[18px] h-[18px] shrink-0" />} onClick={practice}>
           <span className="flex flex-col items-start leading-tight min-w-0">
             <span>{t('Practice')}</span>
-            <span className="bw-label-xs opacity-80 font-mono normal-case max-w-full truncate">{current.bpm ? t('Full screen · {bpm} BPM', { bpm: current.bpm }) : t('Full screen')}</span>
+            {/* Wraps on a narrow phone; the number stays with its unit, never cut. */}
+            <span className="bw-label-xs opacity-80 font-mono normal-case max-w-full whitespace-normal text-left">{current.bpm ? t('Full screen · {bpm} BPM', { bpm: current.bpm }).replace(' BPM', '\u00a0BPM') : t('Full screen')}</span>
           </span>
         </PillButton>
         {isAdmin ? (

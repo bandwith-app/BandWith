@@ -82,6 +82,6 @@ describe('191: a rehearsal for a gig, as the sub sees it', () => {
 
   it('a cancelled rehearsal says so', () => {
     render(<DeputyGigsList gigs={[rehearsal({ event_cancelled: true, closed: true })]} onChanged={() => {}} />);
-    expect(screen.getByText('Rehearsal cancelled')).toBeTruthy();
+    expect(screen.getByText('Rehearsal canceled')).toBeTruthy();
   });
 });

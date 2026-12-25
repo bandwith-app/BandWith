@@ -41,17 +41,17 @@ describe('computeReadiness', () => {
     ];
 
     it('leaves an empty place: the lineup is not complete', () => {
-      expect(line({ lineup, coveredIds: [] })).toMatchObject({ done: false, count: { done: 1, total: 2 } });
+      expect(line({ lineup, coveredIds: [] })).toMatchObject({ done: false, count: { done: 1, total: 1 } });
       expect(computeReadiness({ ...ready, lineup, coveredIds: [] }).next?.key).toBe('lineup');
     });
 
     it('is settled once a deputy is free, or once the admin takes them off the gig', () => {
-      expect(line({ lineup, coveredIds: ['marcus'] })).toMatchObject({ done: true, count: { done: 2, total: 2 } });
+      expect(line({ lineup, coveredIds: ['marcus'] })).toMatchObject({ done: true, count: { done: 1, total: 1 } });
       expect(line({ lineup: lineup.slice(0, 1), coveredIds: [] })).toMatchObject({ done: true, count: { done: 1, total: 1 } });
     });
 
     it('a deputy for someone who is coming after all changes nothing', () => {
-      expect(line({ lineup, coveredIds: ['dana'] })).toMatchObject({ done: false, count: { done: 1, total: 2 } });
+      expect(line({ lineup, coveredIds: ['dana'] })).toMatchObject({ done: false, count: { done: 1, total: 1 } });
     });
 
     it('members, who cannot read the deputies, keep a count without the declined', () => {
@@ -182,5 +182,31 @@ describe('not needed for this gig', () => {
     for (const notNeeded of [null, undefined, [], ['backline']]) expect(computeReadiness({ ...bar, notNeeded })).toMatchObject({ done: 3, total: 5, skipped: [] });
     expect(notNeededOf(['backline', 'contract', 'rider'])).toEqual(['rider', 'contract']);
     expect(notNeededOf('rider')).toEqual([]);
+  });
+});
+
+describe('the lineup after a no', () => {
+  const lineup = [
+    { userId: 'toni', status: 'confirmed', name: 'Toni Reyes' },
+    { userId: 'marta', status: 'pending', name: 'Marta Kim' },
+    { userId: 'nora', status: 'declined', name: 'Nora Reyes' },
+  ];
+  const line = (coveredIds?: string[]) => computeReadiness({ timeSet: true, venueSet: true, setlistSongs: 0, tasks: [], lineup, coveredIds }).items.find((i) => i.key === 'lineup')!;
+  const words = (coveredIds?: string[]) =>
+    readinessItemLabel(line(coveredIds), ((x: string, v?: Record<string, unknown>) => x.replace(/\{(\w+)\}/g, (_, k) => String(v?.[k]))) as never);
+
+  it('reads the same for the admin and a member: the no is not waited for, and is named', () => {
+    expect(words()).toBe('Lineup · 1 of 2 confirmed · Nora Reyes can’t be there');
+    expect(words([])).toBe(words());
+    expect(words(['nora'])).toBe(words());
+  });
+
+  it('stays to do for the admin while nobody covers the empty place', () => {
+    const allYes = lineup.map((m) => (m.status === 'pending' ? { ...m, status: 'confirmed' } : m));
+    const done = (coveredIds?: string[]) =>
+      computeReadiness({ timeSet: true, venueSet: true, setlistSongs: 0, tasks: [], lineup: allYes, coveredIds }).items.find((i) => i.key === 'lineup')!.done;
+    expect(done([])).toBe(false);
+    expect(done(['nora'])).toBe(true);
+    expect(done()).toBe(true);
   });
 });

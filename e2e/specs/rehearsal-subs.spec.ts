@@ -1,6 +1,6 @@
 import { test, expect, type App } from '../fixtures';
 import { openEvent, openCreate, eventDetail, eventOption, escapeRe, SEED } from '../support/flows';
-import { actionItem, openPollDetails, toPollCards } from '../models/poll.steps.ts';
+import { openPoll } from '../models/poll.steps.ts';
 import { openHubPage } from '../support/hub';
 import { isLaptop } from '../support/live';
 
@@ -138,14 +138,7 @@ test('285: the poll form asks the gig’s subs too, and the band sees their answ
 });
 
 test('285: the band sees what the gig’s subs answered @smoke', async ({ app }) => {
-  if (isLaptop()) {
-    // Duo Laptop: the Band desk's row opens "Find a date", with the subs' answers.
-    await actionItem(app, SEED.poll).click();
-    await app.settle();
-  } else {
-    await toPollCards(app);
-    await openPollDetails(app, SEED.poll);
-  }
+  await openPoll(app, SEED.poll);
   const subs = app.page.getByRole('region', { name: app.t('Subs') }).filter({ visible: true }).first();
   await subs.scrollIntoViewIfNeeded();
   await expect(subs).toContainText('Ivo M.');

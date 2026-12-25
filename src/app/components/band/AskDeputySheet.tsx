@@ -66,7 +66,7 @@ export const DEPUTY_STATUS_LABEL: Record<DeputyRequestStatus, string> = {
   available: 'Accepted',
   maybe: 'Will confirm later',
   unavailable: "Can't make it",
-  cancelled: 'Request cancelled',
+  cancelled: 'Request canceled',
 };
 
 /** The admin's label for a request: "Covered by another sub" when the first yes went to someone else (253). */
@@ -408,7 +408,7 @@ export const AskDeputySheet: React.FC<{
     : cancelling.user_id && !noLinks
       ? t('We tell {name} in the app, and the spot opens again.', { name: cancellingName })
       : cancelling.email
-        ? t('{name} has no account: after cancelling, you’ll see whether we emailed them. The spot opens again.', { name: cancellingName })
+        ? t('{name} has no account: after canceling, you’ll see whether we emailed them. The spot opens again.', { name: cancellingName })
         : t('{name} has no account: tell them yourself.', { name: cancellingName });
   const writeAfter = !!cancelling && !(cancelling.user_id && !noLinks) && !cancelling.email && !!cancelling.phone;
 
@@ -492,7 +492,7 @@ export const AskDeputySheet: React.FC<{
         )}
         {tellAfter && (
           <div className="rounded-[16px] bg-sheet-foreground/[0.08] p-3 flex flex-col gap-2">
-            <p className="bw-body-sm text-sheet-foreground">{t('Booking cancelled. {name} doesn’t know yet: send them a message.', { name: tellAfter.deputy.name })}</p>
+            <p className="bw-body-sm text-sheet-foreground">{t('Booking canceled. {name} doesn’t know yet: send them a message.', { name: tellAfter.deputy.name })}</p>
             <TellSubButtons
               name={tellAfter.deputy.name}
               phone={tellAfter.deputy.phone}
