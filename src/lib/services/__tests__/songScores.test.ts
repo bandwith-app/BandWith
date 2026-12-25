@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const h = vi.hoisted(() => ({ rpc: vi.fn(), upload: vi.fn(), remove: vi.fn(), note: vi.fn() }));
-vi.mock('@/lib/supabase', () => ({ isDemoMode: false, supabase: { rpc: h.rpc, storage: { from: () => ({ upload: h.upload, remove: h.remove }) } } }));
+const h = vi.hoisted(() => ({ rpc: vi.fn(), upload: vi.fn(), remove: vi.fn(), note: vi.fn(), rows: vi.fn() }));
+vi.mock('@/lib/supabase', () => ({ isDemoMode: false, supabase: { rpc: h.rpc, from: () => ({ select: () => ({ in: h.rows }) }), storage: { from: () => ({ upload: h.upload, remove: h.remove }) } } }));
 vi.mock('@/lib/score/store', () => ({ SCORE_BUCKET: 'song-scores', noteScore: h.note }));
 
-import { assignParts, readScoreText, removeScore, saveScore } from '../songScores';
+import { assignParts, readScoreText, removeScore, saveScore, scoreFilesOf } from '../songScores';
 
 const XML =
   '<score-partwise><part-list><score-part id="P1"><part-name>Bass</part-name></score-part></part-list><part id="P1"><measure number="1"><note><pitch><step>C</step><octave>3</octave></pitch><duration>4</duration></note></measure></part></score-partwise>';
@@ -41,5 +41,11 @@ describe('a song’s digital score', () => {
     h.rpc.mockRejectedValue(new TypeError('Load failed'));
     expect((await assignParts('u', was, {})).problem).toBe('offline');
     expect(await removeScore('u', was)).toBe('offline');
+  });
+  it('a song deleted after the flag went off: its file is still known, to be removed', async () => {
+    h.rows.mockResolvedValue({ data: [{ song_id: 's', path: 'b/s/old.mxl' }], error: null });
+    expect([...(await scoreFilesOf([{ id: 's' }]))]).toEqual([['s', 'b/s/old.mxl']]);
+    h.rows.mockRejectedValue(new TypeError('Load failed'));
+    expect((await scoreFilesOf([{ id: 's' }])).size).toBe(0);
   });
 });

@@ -33,7 +33,7 @@ export function actionText(op: RefusedAction, t: T): string {
     case 'delete':
       return t('Deleting {title}', { title });
     case 'cancel':
-      return t('Cancelling {title}', { title });
+      return t('Canceling {title}', { title });
     case 'expense':
       return `${op.words ?? t('Expense')} · ${title}`;
     case 'stage':

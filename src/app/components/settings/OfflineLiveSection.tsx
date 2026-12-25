@@ -182,7 +182,7 @@ export const OfflineLiveSection: React.FC<{ userId?: string; /** The dates of th
       <div className="flex items-start gap-3 px-1">
         <p className="bw-body-sm text-muted-foreground flex-1 min-w-0">
           {livePackOn
-            ? t('Lyrics, chords, structures and your own notes for your next gigs, on this device for when there is no signal. No fees, no contracts.')
+            ? t('Lyrics, chords, structures and your own notes for your next gigs, on this device for when there is no signal. This download has no fees or contracts.')
             : t('Downloading setlists ahead is paused for now. What is already on this device stays readable offline until 24 hours after its gig, or until you delete it.')}
         </p>
         <AcademyHelpButton article="offline-and-live-settings" size="sm" />

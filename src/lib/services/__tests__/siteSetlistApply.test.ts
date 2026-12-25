@@ -102,6 +102,30 @@ describe('a setlist from the website, into a band', () => {
     if (second.ok) expect(second.createdIds).toHaveLength(preview.added);
   });
 
+  it('saved but the answer got lost: again leaves the setlist as the band has it now', async () => {
+    const real = songs.replaceSetlistSongs;
+    vi.spyOn(songs, 'replaceSetlistSongs').mockImplementationOnce(async (...args) => {
+      await real(...args);
+      return { error: new Error('Failed to fetch') };
+    });
+    vi.spyOn(songs, 'deleteSetlist').mockResolvedValueOnce({ error: new Error('Failed to fetch') } as never);
+    const was = (await setlists()).length;
+    const first = await applySiteSetlist(bandId);
+    expect(first).toMatchObject({ ok: false });
+    vi.restoreAllMocks();
+    const made = (await setlists()).find((s) => s.name === 'Spring Fair · Montclair')!;
+    const inIt = async () => (await rows('setlist_songs', 'setlist_id', made.id)).map((r) => r.song_id);
+    // A bandmate takes a song off it meanwhile.
+    const [gone] = await rows('setlist_songs', 'setlist_id', made.id);
+    await (supabase as any).from('setlist_songs').delete().eq('id', gone.id);
+    const now = await inIt();
+    const second = await applySiteSetlist(bandId);
+    expect(second).toMatchObject({ ok: true, setlistId: made.id });
+    expect(await inIt()).toEqual(now);
+    expect((await setlists()).length).toBe(was + 1);
+    expect(waitingSiteSetlist()).toBeNull();
+  });
+
   it('offline: nothing is written', async () => {
     const was = await before();
     vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);

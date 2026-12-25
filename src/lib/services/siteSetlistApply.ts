@@ -298,9 +298,12 @@ async function save(bandId: string, options: SiteApplyOptions): Promise<SiteAppl
       if (made.error) throw made.error;
       left();
     }
+    // Only into a setlist with no songs yet: a try whose answer was lost may have
+    // filled it, and the band may have changed it since. Then it stays as it is.
     const saved = await songs.replaceSetlistSongs(
       progress.setlistId,
       order.map((r) => ({ song_id: idOf(r.key), set_number: r.set, ...(r.song.note ? { notes: r.song.note } : {}) })),
+      { expected: { songs: [] } },
     );
     if (saved.error) {
       left();

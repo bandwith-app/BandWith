@@ -546,7 +546,7 @@ const gigs: AreaModule = {
         },
         { type: 'note', tone: 'warning', text: 'Deleting a gig can’t be undone. To call off a gig and keep its money and notes, use **Cancel gig**.' },
         { type: 'note', tone: 'tip', text: 'If the gig goes back to negotiation instead, use **Revert to quote** in **Options**: it leaves the musicians’ calendars but keeps their answers. See [[create-a-quote]].' },
-        { type: 'p', text: 'With no signal, **Cancel gig** and deleting a gig still work: the app shows it at once, with **Undo**, and sends it when you are back online. A canceled gig says **Cancelled on this device. The lineup is told when you’re back online.** If someone else changed the gig meanwhile (moved it, for example), it isn’t done: you decide. Deleting a date that is still a quote, or one date of a repeating rehearsal, needs a connection.' },
+        { type: 'p', text: 'With no signal, **Cancel gig** and deleting a gig still work: the app shows it at once, with **Undo**, and sends it when you are back online. A canceled gig says **Canceled on this device. The lineup is told when you’re back online.** If someone else changed the gig meanwhile (moved it, for example), it isn’t done: you decide. Deleting a date that is still a quote, or one date of a repeating rehearsal, needs a connection.' },
       ],
     },
     {
