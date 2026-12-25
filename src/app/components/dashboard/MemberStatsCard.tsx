@@ -105,7 +105,7 @@ export const MemberStatsCard: React.FC<{ bandId: string; isAdmin: boolean; curre
   }, [bandId, year, currentUserId, reloadKey, t]);
 
   return (
-    <MoneyCard title={isAdmin ? t('Members') : t('Your year')} side={fold && rows?.length ? t('Gigs played, earned and still owed') : year} fold={fold}>
+    <MoneyCard title={isAdmin ? t('Members') : t('Your year')} side={fold && error ? t("Couldn't load member stats.") : fold && rows?.length ? t('Gigs played, earned and still owed') : year} fold={fold}>
 
       {rows === null ? (
         <div className="flex justify-center py-4">

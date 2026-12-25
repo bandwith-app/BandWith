@@ -358,7 +358,8 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboard
   const byTypeCard = isAdmin ? (
     <MoneyCard
       title={t('Revenue by event type')}
-      side={fold && byType.rows.length > 0 ? `${typeLabels[byType.rows[0].type]} ${Math.round(byType.rows[0].share * 100)}%` : now.getFullYear()}
+      // Folded, a read that failed is said on the row, never behind it.
+      side={fold && feesFailed ? t('Couldn’t load your numbers') : fold && byType.rows.length > 0 ? `${typeLabels[byType.rows[0].type]} ${Math.round(byType.rows[0].share * 100)}%` : now.getFullYear()}
       fold={fold}
       testId="money-by-type"
     >

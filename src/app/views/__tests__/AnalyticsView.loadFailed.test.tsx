@@ -91,16 +91,17 @@ describe('179: numbers that did not load are not zero', () => {
   it('the year’s gigs not read: “Couldn’t load your numbers” with Try again, never “No booked gigs”', async () => {
     reads.events.push({ data: null, error: failed });
     open();
-    const alert = await alertWith('Couldn’t load your numbers');
-    expect(screen.queryByText('No booked gigs this year yet.')).toBeNull();
+    // 2.0, on a phone: the folded row says it, and opens on Try again.
+    const row = await screen.findByRole('button', { name: /^Revenue by event type\s*Couldn’t load your numbers/ });
+    fireEvent.click(row);
+    const card = within(screen.getByTestId('money-by-type'));
+    const alert = card.getByRole('alert');
+    expect(card.queryByText('No booked gigs this year yet.')).toBeNull();
     expect(alert.textContent).not.toContain('Failed to fetch');
     // Try again reads them again, and the card fills in.
     fireEvent.click(within(alert).getByRole('button', { name: 'Try again' }));
-    // Read, the card folds to one row (2.0); a failure is never behind a fold.
-    await vi.waitFor(() => expect(screen.getByTestId('money-by-type').querySelector('[aria-expanded="false"]')).toBeTruthy());
-    fireEvent.click(screen.getByTestId('money-by-type').querySelector('[aria-expanded="false"]')!);
-    await screen.findByText('Festival');
-    expect(screen.queryByText('Couldn’t load your numbers')).toBeNull();
+    await card.findByText('Festival');
+    expect(card.queryByText('Couldn’t load your numbers')).toBeNull();
   });
 
   it('the fees not read (bw_event_private) are not zero either', async () => {
