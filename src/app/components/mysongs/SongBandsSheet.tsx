@@ -11,27 +11,27 @@ import type { Song } from '@/lib/services/songs';
 import { mySongsChanged, proposeSong, stateOfLink, takeBandSong, type SongLink } from '@/lib/services/mySongs';
 import { changesFor, newsFrom, type SongFields, type SongPart } from '@/lib/mySongs/versions';
 import { PartValue, partLabel, isLong, shortValue } from './PartValue';
-import { bandStateText, StateIcon, stateText } from './state';
+import { bandStateText, mainLink, ORDER, StateIcon, stateText } from './state';
 
 const day = (iso?: string | null) => (iso ? new Intl.DateTimeFormat(intlLocale(), { day: 'numeric', month: 'short' }).format(new Date(iso)) : '');
 
 /** My song's line on its page: where it stands, and the way to propose it. */
 export const SongStateRow: React.FC<{ song: Song; links: SongLink[]; onOpen: () => void; canPropose: boolean }> = ({ song, links, onOpen, canPropose }) => {
   const t = useT();
-  const shown = links.map((link) => ({ link, state: stateOfLink(link, song) }));
-  const text = shown.length ? shown.map(({ link, state }) => stateText(state, link.band_name, t)).join(' · ') : t('Only you see this song');
+  const main = mainLink(links, song);
+  const text = main ? stateText(main.state, main.link.band_name, t) : t('Only you see this song');
   const body = (
     <>
-      <StateIcon state={shown[0]?.state ?? null} className="w-5 h-5 shrink-0" />
+      <StateIcon state={main?.state ?? null} className="w-5 h-5 shrink-0" />
       <span className="flex-1 min-w-0 bw-body-md truncate">{text}</span>
     </>
   );
   const look = 'w-full min-h-11 px-4 py-1 rounded-[20px] bg-card text-card-foreground flex items-center gap-3 text-left';
-  if (!canPropose && !shown.length) return <div className={look}>{body}</div>;
+  if (!canPropose && !main) return <div className={look}>{body}</div>;
   return (
     <button type="button" onClick={onOpen} aria-haspopup="dialog" className={look} data-testid="my-song-state">
       {body}
-      <span className="shrink-0 bw-label-sm">{shown.some((x) => x.state === 'news') ? t('See') : shown.length ? null : t('Propose')}</span>
+      <span className="shrink-0 bw-label-sm">{links.length > 1 ? t('{count} bands', { count: links.length }) : main?.state === 'news' ? t('See') : main ? null : t('Propose')}</span>
       <ChevronRight className="w-5 h-5 shrink-0" aria-hidden />
     </button>
   );
@@ -55,10 +55,12 @@ export const SongBandsSheet: React.FC<{
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const linkOf = (id: string) => links.find((l) => l.band_id === id) ?? null;
+  // The one that needs me first; the bands without it last.
+  const rank = (l: SongLink | null) => (l ? ORDER.indexOf(stateOfLink(l, song)) : ORDER.length);
   const rows = [
     ...bands.map((b) => ({ id: b.id, name: b.name, admin: b.user_role === 'admin', link: linkOf(b.id) })),
     ...links.filter((l) => !bands.some((b) => b.id === l.band_id)).map((l) => ({ id: l.band_id, name: l.band_name, admin: false, link: l as SongLink | null })),
-  ].sort((a, b) => Number(!!b.link) - Number(!!a.link));
+  ].sort((a, b) => rank(a.link) - rank(b.link));
   React.useEffect(() => {
     if (!open) return;
     setPicked(null);
@@ -116,8 +118,9 @@ export const SongBandsSheet: React.FC<{
         {!at ? t('Choose a band') : at.admin ? (link?.song ? t('Update {band}’s song', { band: at.name }) : t('Add to {band}', { band: at.name })) : t('Propose to {band}', { band: at.name })}
       </PillButton>
     );
-  const title =
-    state === 'accepted' || state === 'same'
+  const title = links.length > 1
+    ? t('In {count} bands', { count: links.length })
+    : state === 'accepted' || state === 'same'
       ? t('In the band')
       : state === 'news'
         ? t('What’s new')

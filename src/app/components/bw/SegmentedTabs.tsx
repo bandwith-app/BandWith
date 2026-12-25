@@ -1,5 +1,5 @@
 import React from 'react';
-import { Check } from '@/app/components/icons';
+import { Check, ChevronDown } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
 
 /* ─────────────────────────────────────────────────────────────────────────
@@ -17,6 +17,8 @@ export interface SegmentedTab<V extends string> {
   count?: number;
   /** Accessible name when the label is not text. */
   ariaLabel?: string;
+  /** Selected, a tap opens a list to choose from (`onChange` with the same value): an arrow after the label says so. */
+  menu?: boolean;
 }
 
 export interface SegmentedTabsProps<V extends string> {
@@ -73,6 +75,7 @@ export function SegmentedTabs<V extends string>({
             aria-selected={selected}
             aria-controls={panelId?.(tab.value)}
             aria-label={tab.ariaLabel}
+            aria-haspopup={selected && tab.menu ? 'dialog' : undefined}
             tabIndex={selected ? 0 : -1}
             onClick={() => onChange(tab.value)}
             onKeyDown={(e) => {
@@ -97,6 +100,7 @@ export function SegmentedTabs<V extends string>({
           >
             {selected && <Check className="w-4 h-4 shrink-0" aria-hidden />}
             <span className="truncate">{tab.label}</span>
+            {selected && tab.menu && <ChevronDown className="w-4 h-4 shrink-0" aria-hidden />}
             {tab.count != null && (
               <span className="opacity-70" aria-hidden={false}>
                 · {tab.count}

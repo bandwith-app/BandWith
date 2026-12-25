@@ -36,8 +36,15 @@ async function call<T>(fn: string, args: Record<string, unknown> = {}): Promise<
   }
 }
 
-/** My space; null while I never opened My songs (`create` makes it). */
-export const getMySpace = (create: boolean) => call<BandWithMembers | null>('bw_my_space', { p_create: create });
+/**
+ * My space; null while I never opened My songs (`create` makes it). The server says only its id
+ * (325: no app reads the row), the rest is the same for everybody. `is_personal`: isRealBand.
+ */
+export const getMySpace = async (create: boolean): Promise<{ data: BandWithMembers | null; error: Error | null }> => {
+  const { data, error } = await call<string>('bw_my_space', { p_create: create });
+  const space = data && ({ id: data, name: 'My songs', is_personal: true, created_at: '', updated_at: '', members: [], member_count: 1, user_role: 'admin' } as BandWithMembers);
+  return { data: space || null, error };
+};
 export const getSongLinks = (songId?: string) => call<SongLink[]>('bw_my_song_links', { p_song_id: songId ?? null });
 
 export const bringSongs = async (bandId: string, what: { songIds?: string[]; setlistId?: string }) => {

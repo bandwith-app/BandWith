@@ -75,8 +75,12 @@ const KIND_ICON: Record<SuggestionKind, React.ReactNode> = {
 export const SongSuggestionsView: React.FC<{ /** The gig or chat on screen (its key): one opened after this page is in front of it. */ frontKey?: number | null; /** What this page shows while it is what the user sees, else false. */ pageInFrontRef?: React.MutableRefObject<false | SuggestionsScreen> }> = ({ frontKey, pageInFrontRef }) => {
   const t = useT();
   const screen = useSongSuggestionsScreen();
-  const { selectedBand, isAdmin } = useBand();
+  const ctx = useBand();
   const { user } = useAuth();
+  // The Repertoire can show another of my bands than the open one: its suggestions, with my role there.
+  const other = screen?.bandId && screen.bandId !== ctx.selectedBand?.id ? ctx.bands.find((b) => b.id === screen.bandId) : undefined;
+  const selectedBand = other ?? ctx.selectedBand;
+  const isAdmin = other ? other.user_role === 'admin' : ctx.isAdmin;
   const bandId = selectedBand?.id;
   const open = !!screen && !!bandId;
   const shownNow = !useBeneath(open ? screen : null, frontKey) && open;
@@ -92,7 +96,7 @@ export const SongSuggestionsView: React.FC<{ /** The gig or chat on screen (its 
   const [listFailed, setListFailed] = React.useState(false);
   const [selectedId, setSelectedId] = React.useState<string | null>(null);
   // Its recording belongs to the suggestion it was heard from.
-  useMusicPage(shownNow && selectedId ? `suggestion:${selectedId}` : null, { again: () => openSongSuggestions({ suggestionId: selectedId ?? undefined }) });
+  useMusicPage(shownNow && selectedId ? `suggestion:${selectedId}` : null, { again: () => openSongSuggestions({ suggestionId: selectedId ?? undefined, bandId }) });
 
   // Each tab asks the server for its own status, a page at a time (keyset:
   // older than the last one shown, so no row cap hides the oldest): an old

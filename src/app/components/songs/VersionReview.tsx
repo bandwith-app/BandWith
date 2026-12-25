@@ -8,11 +8,10 @@ import { useT } from '@/lib/i18n';
 import { authorName } from '@/lib/formerMember';
 import { showAppToast } from '@/lib/appToast';
 import { userMessage } from '@/lib/userError';
-import { diffLines, type SongSuggestion } from '@/lib/songSuggestions';
+import { type SongSuggestion } from '@/lib/songSuggestions';
 import { reviewSongVersion } from '@/lib/services/mySongs';
 import { PART_FIELDS, SONG_PARTS, samePart, type SongFields, type SongPart } from '@/lib/mySongs/versions';
-import { stripVoiceMarkers } from '@/lib/voiceParts';
-import { DiffView } from './DiffView';
+import { SongDiff } from './SongDiff';
 
 /**
  * A member's own version of a band's song, for the admins: only the parts that
@@ -93,7 +92,7 @@ export const VersionReview: React.FC<{ s: SongSuggestion; song: SongFields; onBa
               )}
               {p === 'words' && answer(p) !== false && (
                 <div className="-mx-1">
-                  <DiffView diff={diffLines(stripVoiceMarkers(now.lyrics ?? ''), stripVoiceMarkers(theirs.lyrics ?? ''))} />
+                  <SongDiff from={now.lyrics} to={theirs.lyrics} />
                 </div>
               )}
               {(p === 'note' || p === 'name') && <p className="bw-body-md whitespace-pre-wrap [overflow-wrap:anywhere]">{shortValue(theirs, p)}</p>}

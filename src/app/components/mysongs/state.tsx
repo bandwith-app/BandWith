@@ -4,8 +4,8 @@ import { useT } from '@/lib/i18n';
 import { stateOfLink, type SongLink } from '@/lib/services/mySongs';
 import type { LinkState, SongFields } from '@/lib/mySongs/versions';
 
-/** What needs me first. */
-const ORDER: LinkState[] = ['news', 'declined', 'waiting', 'mine', 'accepted', 'gone', 'same', 'left'];
+/** What needs me first: something to answer, then to send, then to wait for. */
+export const ORDER: LinkState[] = ['news', 'declined', 'mine', 'gone', 'waiting', 'accepted', 'same', 'left'];
 
 export const mainLink = (links: SongLink[], mine: SongFields): { link: SongLink; state: LinkState } | null =>
   links.map((link) => ({ link, state: stateOfLink(link, mine) })).sort((a, b) => ORDER.indexOf(a.state) - ORDER.indexOf(b.state))[0] ?? null;
@@ -48,6 +48,7 @@ export const SongStateLine: React.FC<{ links: SongLink[]; song: SongFields }> = 
     <span className="flex items-center gap-1.5 bw-label-xs text-muted-foreground min-w-0">
       <StateIcon state={main?.state ?? null} className="w-3.5 h-3.5 shrink-0" />
       <span className="truncate">{main ? stateText(main.state, main.link.band_name, t) : t('Only you')}</span>
+      {links.length > 1 && <span className="shrink-0">· {t('{count} bands', { count: links.length })}</span>}
     </span>
   );
 };

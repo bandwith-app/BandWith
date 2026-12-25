@@ -17,6 +17,8 @@ const text = (...lines: string[]) => lines.join('\n');
 const KITCHEN = text('# Verse 1', '[C]Radio low on the [Am]kitchen shelf', '[F]Singing the bass line [G]to myself', '', '# Chorus', '[F]Turn it up, [G]turn it up', '[C]Coffee going [Am]cold in the cup');
 const TIDE = text('# Verse 1', '[D]Low tide, we [G]walk on the sand', '[D]Shoes in the [A]other hand', '', '# Chorus', '[G]One, two, three, [D]lead me along', '[A]Half of a waltz, [D]half of a song');
 const TIDE_OLD = text('# Verse 1', '[C]Low tide, we [F]walk on the sand', '[C]Shoes in the [G]other hand');
+const PORCH = text('# Verse 1', '[E]Two chairs and a [A]borrowed light', '[E]Nobody [B]sleeps on a summer night', '', '# Chorus', '[A]Play me the porch song, [E]play it slow', '[B]One more time and [E]then we go');
+const PORCH_OLD = text('# Verse 1', '[E]Two chairs and a [A]borrowed light', '[E]Nobody [B]sleeps on a summer night');
 const LATE = text('# Verse 1', '[Em]Late bus, [C]rain on the glass', '[G]Counting the [D]stops as they pass', '', '# Chorus', '[C]Ring the bell, [D]ring the bell', '[G]Nobody [Em]else can tell');
 
 export function addMySongs(db: DemoDB, empty = false): boolean {
@@ -59,6 +61,8 @@ export function addMySongs(db: DemoDB, empty = false): boolean {
   const ferry = db.songs.find((s) => s.title === 'Ferry Lights' && s.band_id === IDS.band)!;
   const boats = db.songs.find((s) => s.title === 'Paper Boats' && s.band_id === IDS.band)!;
   const copy = (n: number, of: Row) => song(n, MY_SPACE, of.title, of.artist, of.key, of.bpm, of.duration_seconds, { lyrics: of.lyrics, chord_chart: of.chord_chart ?? null, notes: of.notes ?? null, time_signature: of.time_signature ?? null });
+  // As long as a song: the seed's length is its 32-second test recording's.
+  ferry.duration_seconds = 207;
   const myFerry = copy(303, ferry);
   const myBoats = copy(304, boats);
   db.setlists.push({ id: id(210), band_id: MY_SPACE, name: 'Solo at the Lantern', description: null, is_template: false, song_count: 4, total_duration_seconds: 760, created_by: IDS.me, created_at: old, updated_at: old });
@@ -75,7 +79,14 @@ export function addMySongs(db: DemoDB, empty = false): boolean {
   ];
   myFerry.bpm = 112;
   Object.assign(myBoats, { bpm: 100, notes: 'Capo 2 on acoustic. Stop before the last chorus.' });
+  // One of mine in both bands: Velvet Static took my version, Night Owls hasn't answered yet.
+  const porch = song(110, IDS.band, 'Porch Song', 'Theo Castellan', 'E', 76, 231, { lyrics: PORCH });
+  Object.assign(owlFerry, { lyrics: PORCH_OLD });
+  const myPorch = song(305, MY_SPACE, 'Porch Song', 'Theo Castellan', 'E', 76, 231, { lyrics: PORCH });
+  db.song_links.push(link(404, myPorch, porch), link(405, myPorch, owlFerry));
   db.song_suggestions.push(
+    { id: id(502), band_id: IDS.band, song_id: porch.id, song_title: 'Porch Song', kind: 'version', proposed: { lyrics: PORCH, bpm: 76 }, original: { lyrics: PORCH_OLD, bpm: 72 }, message: null, status: 'accepted', reason: null, applied: { lyrics: PORCH, bpm: 76 }, created_by: IDS.me, created_at: at(6), reviewed_by: IDS.marta, reviewed_at: at(5) },
+    { id: id(503), band_id: NIGHT_OWLS, song_id: owlFerry.id, song_title: 'Porch Song', kind: 'version', proposed: { lyrics: PORCH, bpm: 76 }, original: { lyrics: PORCH_OLD, bpm: 72 }, message: null, status: 'pending', reason: null, applied: null, created_by: IDS.me, created_at: at(1), reviewed_by: null, reviewed_at: null },
     { id: id(500), band_id: NIGHT_OWLS, song_id: tide.id, song_title: 'Low Tide Waltz', kind: 'version', proposed: { lyrics: TIDE, key: 'D' }, original: { lyrics: TIDE_OLD, key: 'C' }, message: null, status: 'accepted', reason: null, applied: { lyrics: TIDE, key: 'D' }, created_by: IDS.me, created_at: at(3), reviewed_by: PRIYA, reviewed_at: at(1) },
   );
   // Marta's version of a Velvet Static song, waiting for me. The band changed the tempo meanwhile.

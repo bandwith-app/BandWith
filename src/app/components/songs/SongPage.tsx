@@ -134,6 +134,8 @@ export interface SongPageProps {
   extraActions?: (song: Song) => SheetAction[];
   /** My songs: a row in Options, and the line that says where this song stands. The song is mine alone: nothing here speaks of a band. */
   mySongs?: { action?: SheetAction; state?: React.ReactNode };
+  /** A song of another of my bands than the open one: whose it is, over the words. */
+  owner?: React.ReactNode;
 }
 
 /** The openAt requests already followed (a page opened again doesn't follow it again). */
@@ -199,6 +201,7 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
   onSpotDone,
   extraActions,
   mySongs,
+  owner,
 }) => {
   const t = useT();
   const player = usePlayer();
@@ -687,7 +690,7 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
           hasChords={hasChords}
           statusLabel={statusLabel}
           bandNote={bandNotes.notes || null}
-          state={mySongs?.state}
+          state={mySongs?.state ?? owner}
           onPlay={none && !current.audio_url ? undefined : practice}
           onEdit={edit}
           onSuggest={() => onSuggestChange(current)}

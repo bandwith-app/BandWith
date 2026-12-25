@@ -33,11 +33,11 @@ export function demoMySongsRpc(fn: string, args: Row, ctx: DemoMySongsCtx): Out 
   };
   switch (fn) {
     case 'bw_my_space': {
-      if (space || !args.p_create) return ok(space ?? null);
+      if (space || !args.p_create) return ok(space?.id ?? null);
       const made: Row = { id: ctx.uuid(), name: 'My songs', is_personal: true, personal_owner: uid, created_by: null, created_at: now, updated_at: now };
       table('bands').push(made);
       ctx.persist();
-      return ok(made);
+      return ok(made.id);
     }
     case 'bw_my_song_links':
       return ok(
