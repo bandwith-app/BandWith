@@ -26,8 +26,8 @@ export const RemindClientSheet: React.FC<{
   const amount = overviewMoney(client.due, client.currency);
   const day = dateName(new Date(`${client.gigDate}T12:00:00`), { month: 'long', day: 'numeric' });
   const words = client.client
-    ? t('Hi {name}, a reminder that {amount} is still open for {gig} on {date}. Thank you! {band}', { name: client.client, amount, gig: client.title, date: day, band: bandName })
-    : t('Hi, a reminder that {amount} is still open for {gig} on {date}. Thank you! {band}', { amount, gig: client.title, date: day, band: bandName });
+    ? t('Hi {name}, a reminder that {amount} is still open for {gig} on {date}. Thank you, {band}', { name: client.client, amount, gig: client.title, date: day, band: bandName })
+    : t('Hi, a reminder that {amount} is still open for {gig} on {date}. Thank you, {band}', { amount, gig: client.title, date: day, band: bandName });
   const draftKey = `remind-client:${client.eventId}`;
   const [text, setText] = useState(() => readFormDraft<string>(draftKey)?.value ?? words);
   useFormDraft(draftKey, text, text !== words);
@@ -99,7 +99,7 @@ export const RemindClientSheet: React.FC<{
             rows={5}
             value={text}
             onChange={(e) => setText(e.target.value)}
-            className="w-full rounded-[24px] bg-field border border-border p-4 bw-body-md text-foreground outline-none focus:border-foreground"
+            className="w-full resize-none rounded-[24px] bg-field border border-border p-4 bw-body-md text-foreground outline-none focus:border-foreground"
           />
         </div>
         {contact === null ? (
@@ -123,7 +123,7 @@ export const RemindClientSheet: React.FC<{
         <div className="flex flex-col gap-2">
           <p className="bw-body-sm text-muted-foreground">{t('You send it yourself: BandWith does not record that you did. When the money is in, mark it on the gig.')}</p>
           {onOpenEvent && (
-            <PillButton variant="ghost" fullWidth={false} className="self-start" onClick={() => { onClose(); onOpenEvent(client.eventId); }}>
+            <PillButton variant="outline" size="sm" fullWidth={false} className="self-start" onClick={() => { onClose(); onOpenEvent(client.eventId); }}>
               {t('Open the gig')}
             </PillButton>
           )}

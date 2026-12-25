@@ -409,7 +409,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboard
 
   const payoutsCard =
     payoutGigs.length > 0 ? (
-      <AnalyticsPayoutsCard gigs={payoutGigs} people={payoutPeople} first={!overview?.owing.length} />
+      <AnalyticsPayoutsCard gigs={payoutGigs} people={payoutPeople} first={!overview?.owing.some((c) => c.quoteId || c.late)} />
     ) : isAdmin && payoutsRaw && bandId ? (
       <section className="flex flex-col gap-3" data-testid="money-payouts" aria-label={t('You owe musicians')}>
         <MoneyHead title={t('You owe musicians')} />
