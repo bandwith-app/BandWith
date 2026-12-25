@@ -907,9 +907,9 @@ const pinnedCover = (box: HTMLElement, boxTop: number): number => {
  * read (under anything pinned on top), and, when the chord row looping under the lines sits
  * above it, that row too, as long as the line still fits (release gate 2, N2).
  */
-export function followScrollTop(p: { target: number; targetHeight: number; row: number | null; rowHeight?: number; cover: number; height: number }): number {
+export function followScrollTop(p: { target: number; targetHeight: number; row: number | null; rowHeight?: number; cover: number; height: number; /** How far down what can be read (a third). */ share?: number }): number {
   const readable = p.height - p.cover;
-  let y = p.target - p.cover - readable / 3;
+  let y = p.target - p.cover - readable * (p.share ?? 1 / 3);
   if (p.row != null && p.row < p.target) {
     const lowest = p.target + p.targetHeight - p.height + 8;
     const withRow = p.row - p.cover - 8;
@@ -963,11 +963,17 @@ export const SYNC_CONFIRM_MS = 8_000;
 const SYNC_TARGETS = '[data-cell],[data-line],[data-chart-section],[data-lyric-section],[data-structure-section]';
 const PRESS_SLOP_PX = 10;
 
+const prefersReducedMotion = () => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+/** The song's own page: the lit line a little lower than in Live, 36% down. */
+const PAGE_SHARE = 0.36;
+
 /**
  * Wraps the song (SongBody): lights what is being played (data-follow-now),
- * keeps it in view, and takes the leader's taps to re-align.
+ * keeps it in view, and takes the leader's taps to re-align. `page`: the song's own page
+ * (songs/reading): its place on the screen, no gliding with Reduce motion on, and the top its
+ * box says is covered (`scroll-padding-top`).
  */
-export const FollowArea: React.FC<{ follow: FollowTempo; accent: string; children: React.ReactNode; className?: string }> = ({ follow, accent, children, className }) => {
+export const FollowArea: React.FC<{ follow: FollowTempo; accent: string; children: React.ReactNode; className?: string; page?: boolean }> = ({ follow, accent, children, className, page = false }) => {
   const t = useT();
   const frame = useFrame(follow);
   const ref = useRef<HTMLDivElement | null>(null);
@@ -1242,7 +1248,7 @@ export const FollowArea: React.FC<{ follow: FollowTempo; accent: string; childre
     const boxTop = box.getBoundingClientRect().top;
     const at = (el: Element) => el.getBoundingClientRect().top - boxTop + box.scrollTop;
     // While the band is counted in, the strip on top covers it too.
-    const cover = Math.max(pinnedCover(box, boxTop), countInCover(boxTop));
+    const cover = Math.max(pinnedCover(box, boxTop), countInCover(boxTop), page ? parseFloat(getComputedStyle(box).scrollPaddingTop) || 0 : 0);
     const pinAbove = !!pin && !!(pin.compareDocumentPosition(target) & Node.DOCUMENT_POSITION_FOLLOWING);
     const pinAt = pin && (target === line || (second && pinAbove)) ? flowTop(pin) - boxTop + box.scrollTop : null;
     const pinHeight = pin ? pin.getBoundingClientRect().height : 0;
@@ -1254,6 +1260,7 @@ export const FollowArea: React.FC<{ follow: FollowTempo; accent: string; childre
       rowHeight: pin ? pinHeight : undefined,
       cover,
       height: box.clientHeight,
+      ...(page ? { share: PAGE_SHARE } : {}),
     });
     if (second) {
       // The second line on screen too: no more scroll than it needs. No room for both: the second one.
@@ -1283,7 +1290,7 @@ export const FollowArea: React.FC<{ follow: FollowTempo; accent: string; childre
       const room = top - (box.scrollHeight - box.clientHeight);
       if (room > 0) root.style.paddingBottom = `${Math.ceil((parseFloat(root.style.paddingBottom) || 0) + room)}px`;
     }
-    box.scrollTo?.({ top: Math.max(0, top), behavior: 'smooth' });
+    box.scrollTo?.({ top: Math.max(0, top), behavior: page && prefersReducedMotion() ? 'auto' : 'smooth' });
   });
 
   // Counting in: the song starts under the strip, its first line lit (after Follow's own marks above).

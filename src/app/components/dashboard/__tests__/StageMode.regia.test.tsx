@@ -89,10 +89,14 @@ const regia = (over: Partial<StageRegia> = {}): StageRegia =>
 const renderStage = (r: StageRegia, l: StageLiveControls = live()) =>
   render(<StageMode title="Festa" dateLabel="Sat 21 Nov" steps={[]} songs={songs} bandId="b1" live={l} regia={r} onClose={vi.fn()} />);
 
+/** 2.0: set once, so it is in Live's Options. */
+const openOptions = () => fireEvent.click(screen.getByRole('button', { name: 'Options' }));
+
 describe('Live: the Regia (stage manager mode)', () => {
   it('an admin turns it on from Stage mode', () => {
     const r = regia();
     renderStage(r);
+    openOptions();
     fireEvent.click(screen.getByRole('button', { name: 'Stage manager: play audio here' }));
     expect(r.turnOn).toHaveBeenCalledOnce();
   });
@@ -100,6 +104,7 @@ describe('Live: the Regia (stage manager mode)', () => {
   it('asks before taking it over from another admin', () => {
     const r = regia({ heldBy: 'Marco' });
     renderStage(r);
+    openOptions();
     fireEvent.click(screen.getByRole('button', { name: 'Stage manager: play audio here' }));
     expect(r.turnOn).not.toHaveBeenCalled();
     expect(screen.getByRole('alertdialog')).toHaveTextContent('Marco’s device is the stage manager');
@@ -245,6 +250,7 @@ describe('Live: the Regia (stage manager mode)', () => {
   it('a member named stage manager turns it on and plays, with nothing that saves to the setlist', () => {
     const r = regia();
     renderStage(r, live({ canEdit: false, canReorder: false }));
+    openOptions();
     fireEvent.click(screen.getByRole('button', { name: 'Stage manager: play audio here' }));
     expect(r.turnOn).toHaveBeenCalled();
     cleanup();
@@ -268,6 +274,7 @@ describe('Live: the Regia (stage manager mode)', () => {
       },
     });
     renderStage(r, live({ isLeader: false, canReorder: false, canStrike: false, following: false, index: 0 }));
+    screen.queryAllByRole('button', { name: 'Options' }).forEach((b) => fireEvent.click(b));
     expect(screen.queryByRole('button', { name: 'Stage manager: play audio here' })).toBeNull();
     expect(screen.queryByRole('button', { name: /^Play / })).toBeNull();
     const strip = screen.getByText(/Now playing · Azzurro/).closest('[role="status"]')!;

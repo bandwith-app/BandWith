@@ -72,10 +72,10 @@ test('@smoke to-do, answer, payout and sections: the page opens on each', async 
   await expect(todo.getByRole('checkbox')).toBeChecked();
 
   await opensOn(app, SEED.rehearsalTomorrow, { kind: 'sessionNotes' }, 'sessionNotes', /note/i);
-  await opensOn(app, SEED.rehearsalTomorrow, { kind: 'setlist' }, 'setlist', app.t('FOCUS SONGS'));
+  await opensOn(app, SEED.rehearsalTomorrow, { kind: 'setlist' }, 'setlist', app.t('SONGS FOR TOMORROW'));
   await opensOn(app, SEED.wedding, { kind: 'lineup', id: lena }, `lineup:${lena}`, 'Lena');
   await opensOn(app, SEED.wedding, { kind: 'setlist' }, 'setlist', new RegExp(escapeRe(app.t('SETLIST')), 'i'));
-  await opensOn(app, SEED.wedding, { kind: 'readiness' }, 'readiness', /READINESS/i);
+  await opensOn(app, SEED.wedding, { kind: 'readiness' }, 'readiness', app.t('Rider & stage'));
   await opensOn(app, SEED.wedding, { kind: 'details', parts: ['venue'] }, 'details/venue', 'Glenwood Manor');
   await opensOn(app, SEED.wedding, { kind: 'fee' }, 'fee', app.t('Band fund'));
   await opensOn(app, 'Summer Fest Opening', { kind: 'payout', id: sam }, `payout:${sam}`, 'Sam');
@@ -97,10 +97,10 @@ test.describe('as a member', () => {
       const wedding = db.events.find((e) => e.title === 'Hudson Valley Wedding')!;
       for (const m of db.event_members) if (m.event_id === wedding.id && m.user_id === me) Object.assign(m, { status: 'pending', responded_at: null });
     });
-    const bar = await opensOn(app, SEED.wedding, { kind: 'answer' }, 'answer', app.t('ACCEPT'));
+    const bar = await opensOn(app, SEED.wedding, { kind: 'answer' }, 'answer', app.t("I'm in"));
     // The bar is always there: the page behind it stays at its top, on which gig it is.
     await expect(eventDetail(app).getByRole('heading', { level: 1 })).toBeInViewport({ ratio: 1 });
-    await bar.getByRole('button', { name: app.t('ACCEPT') }).click();
+    await bar.getByRole('button', { name: app.t("I'm in") }).click();
     await expect(app.page.getByTestId('ed-gig-answered').filter({ visible: true })).toBeVisible();
   });
 

@@ -35,7 +35,7 @@ test('@smoke sideways rows never slide vertically: Band settings, Calendar, gig,
   await app.settle();
   expect(await looseRows(app), 'Calendar').toEqual([]);
 
-  // The gig's jump row (Overview · Money · Rider & stage · Setlist).
+  // The gig's jump row (Overview · Setlist · Rider & stage · Money).
   await openEvent(app, SEED.gigToday);
   await app.settle();
   expect(await looseRows(app), 'gig').toEqual([]);

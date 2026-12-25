@@ -6,7 +6,8 @@
  * by name and never fetches words. The person finds them, copies them and
  * brings them in with Paste lyrics (songImport.ts, Terms §4).
  */
-export function lyricsSearchUrl(title: string, artist?: string | null): string {
-  const q = [title, artist, 'lyrics'].map((s) => (s || '').trim()).filter(Boolean).join(' ');
+export function webSearchUrl(title: string, artist: string | null | undefined, what: 'lyrics' | 'chords' | 'lyrics chords'): string {
+  const q = [title, artist, what].map((s) => (s || '').trim()).filter(Boolean).join(' ');
   return `https://www.google.com/search?q=${encodeURIComponent(q)}`;
 }
+export const lyricsSearchUrl = (title: string, artist?: string | null): string => webSearchUrl(title, artist, 'lyrics');

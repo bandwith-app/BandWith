@@ -99,7 +99,7 @@ describe('EventDetail, first focus songs saved', () => {
   it('keeps the saved songs on screen while the new setlist id comes in', async () => {
     const onEventUpdated = vi.fn();
     render(<EventDetail event={rehearsal} onClose={vi.fn()} isAdmin currentUserId="u-1" onEventUpdated={onEventUpdated} />);
-    fireEvent.click(await screen.findByRole('button', { name: /^EDIT: FOCUS SONGS$/i }));
+    fireEvent.click(await screen.findByRole('button', { name: /^EDIT: SONGS/i }));
     fireEvent.click(await screen.findByRole('button', { name: /start from a saved setlist/i }));
     fireEvent.click(await screen.findByText('Summer set'));
     await waitFor(() => expect(screen.getAllByText(/Focus songs · 2/i).length).toBeGreaterThan(0));

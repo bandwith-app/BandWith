@@ -1,0 +1,101 @@
+import { test, expect, type App } from '../fixtures';
+import { openRepertoire, openSong, songEditor, songPage } from '../support/songs';
+
+/**
+ * The one editor and Add song on the same screen (Repertoire 2.0, blocks 3 and 4;
+ * flag song_page_v2, forced here as docs/flags.md says for test devices).
+ */
+const on = (app: App) =>
+  app.page.evaluate(() => {
+    localStorage.setItem('bw-song-page-v2', 'on');
+    localStorage.setItem('bw-song-menus', JSON.stringify({ opened: 2, songs: [] }));
+  });
+async function openEditor(app: App) {
+  const page = songPage(app);
+  const options = page.getByRole('button', { name: app.t('Options'), exact: true });
+  if (!(await options.isVisible())) await page.locator('[data-way-in]').click();
+  await options.click();
+  await app.page.getByRole('dialog').filter({ visible: true }).last().getByRole('button', { name: new RegExp(`^${app.t('Edit song')}`) }).first().click();
+  await expect(songEditor(app)).toBeVisible();
+  await app.settle();
+  return songEditor(app);
+}
+const edit = async (app: App, title: string) => {
+  await on(app);
+  await openRepertoire(app);
+  await openSong(app, title);
+  return openEditor(app);
+};
+
+test('one editor: Details, words and chart on every screen, nothing out of it', async ({ app }) => {
+  const editor = await edit(app, 'Harbor Lights');
+  const tabs = editor.locator('[data-editor-tabs]');
+  for (const tab of ['details', 'words', 'chart']) {
+    await tabs.locator(`[data-tab="${tab}"]`).click();
+    await expect(editor).toHaveAttribute('data-editor', tab);
+    const body = editor.locator('[data-editor-body]');
+    expect(await body.evaluate((e) => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(1);
+    await app.check(`song editor, ${tab}`);
+  }
+});
+
+test('a change closed without saving is back at the next opening, and Save gives it to the band', async ({ app, profileId }) => {
+  test.skip(profileId !== 'phone-portrait', 'the same on every screen');
+  let editor = await edit(app, 'Paper Boats');
+  await editor.locator('[data-editor-title]').fill('Paper Boats (slow)');
+  await editor.getByRole('button', { name: app.t('Close the editor'), exact: true }).click();
+  await expect(songEditor(app)).toHaveCount(0);
+  editor = await openEditor(app);
+  await expect(editor.locator('[data-kept-edit]')).toBeVisible();
+  await expect(editor.locator('[data-editor-title]')).toHaveValue('Paper Boats (slow)');
+  await editor.getByRole('button', { name: app.t('Save'), exact: true }).click();
+  await expect(songEditor(app)).toHaveCount(0);
+  await expect(songPage(app).getByRole('heading', { level: 1 })).toContainText('Paper Boats (slow)');
+});
+
+test('Add song: a title is enough, and a song the band has is said while typing', async ({ app, profileId }) => {
+  test.skip(profileId !== 'phone-portrait', 'the same on every screen');
+  await on(app);
+  await openRepertoire(app);
+  await app.page.getByRole('button', { name: new RegExp(`^${app.t('Add song')}`) }).filter({ visible: true }).first().click();
+  const add = app.page.getByTestId('song-add-page');
+  await expect(add).toBeVisible();
+  const title = add.locator('[data-editor-title]');
+  await title.fill('paper boats');
+  await expect(add).toContainText('Paper Boats');
+  await expect(add.getByRole('button', { name: app.t('Open it'), exact: true })).toBeVisible();
+  await title.fill('Night Ferry');
+  await add.getByRole('button', { name: app.t('Save'), exact: true }).click();
+  await expect(add).toHaveCount(0);
+  await expect(app.page.getByTestId('rep-song-row').filter({ hasText: 'Night Ferry' })).toBeInViewport();
+});
+
+test('Lyrics & chords: the words are edited and every chord stays on its word', async ({ app, profileId }) => {
+  test.skip(profileId !== 'phone-portrait', 'the same on every screen');
+  let editor = await edit(app, 'Harbor Lights');
+  await editor.locator('[data-editor-tabs] [data-tab="words"]').click();
+  const box = editor.getByRole('textbox', { name: app.t('Lyrics'), exact: true });
+  const chords = editor.locator('[data-chord]');
+  // The caret stands on the letter that is seen: the clear layer is set as the drawn one.
+  const face = (what: string) =>
+    editor.locator(what).evaluate((e) => {
+      const s = getComputedStyle(e);
+      return [s.fontFamily, s.fontSize, s.fontWeight, s.letterSpacing, s.wordSpacing, s.lineHeight, s.textRendering, s.whiteSpace, s.overflowWrap, s.wordBreak].join();
+    });
+  expect(await face('.bw-words-typed')).toBe(await face('.bw-words-drawn'));
+  const before = await chords.allTextContents();
+  expect(before.length).toBeGreaterThan(1);
+  const words = await box.inputValue();
+  // A line written over the first one, with the real keyboard events.
+  await box.focus();
+  await box.evaluate((e: HTMLTextAreaElement) => e.setSelectionRange(0, 0));
+  await app.page.keyboard.type('Two three four');
+  await app.page.keyboard.press('Enter');
+  await expect(box).toHaveValue(`Two three four\n${words}`);
+  await expect(chords).toHaveText(before);
+  await editor.getByRole('button', { name: app.t('Save'), exact: true }).click();
+  await expect(songEditor(app)).toHaveCount(0);
+  editor = await openEditor(app);
+  await editor.locator('[data-editor-tabs] [data-tab="words"]').click();
+  await expect(editor.locator('[data-chord]')).toHaveText(before);
+});

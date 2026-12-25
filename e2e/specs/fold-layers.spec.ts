@@ -114,7 +114,7 @@ test.describe('Duo Laptop pose: screens off the fold', () => {
         requestAnimationFrame(tick);
       });
       await app.page.getByRole('button', { name: app.t('Change'), exact: true }).first().click();
-      await app.page.getByRole('radio', { name: app.t("CAN'T"), exact: true }).first().click();
+      await app.page.getByRole('radio', { name: app.t("I can't"), exact: true }).first().click();
       const dismiss = app.page.getByRole('button', { name: app.t('Dismiss notification') });
       await expect(dismiss).toBeVisible();
       await app.page.waitForTimeout(600);

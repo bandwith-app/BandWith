@@ -11,6 +11,7 @@
  * hands them out for the song's stored refs (demoFileUrl).
  * Steps: e2e/assets/tempo/README.md.
  */
+import { addMySongs, MY_SONGS_EMPTY_FIXTURE, MY_SONGS_FIXTURE } from './mySongs';
 import type { DemoDB } from '../seed';
 import { audioKey, type TempoMap } from '@/lib/tempoMap';
 import { addDemoScores, SCORES_FIXTURE } from './demoScores';
@@ -143,5 +144,6 @@ export function addTempoTestSong(db: DemoDB, now = new Date().toISOString()): bo
 export function applyDemoFixtures(db: DemoDB): boolean {
   const asked = requestedFixture();
   if (asked === SCORES_FIXTURE) return addDemoScores(db);
+  if (asked === MY_SONGS_FIXTURE || asked === MY_SONGS_EMPTY_FIXTURE) return addMySongs(db, asked === MY_SONGS_EMPTY_FIXTURE);
   return asked === TEMPO_TEST_FIXTURE ? addTempoTestSong(db) : false;
 }

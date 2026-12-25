@@ -339,3 +339,20 @@ export async function leaveBand(app: App, keepDeputyGigs: boolean) {
   );
   await app.page.reload();
 }
+
+/**
+ * A control of Live that is set once (the count-in's options, "Play audio here", Full screen): since
+ * 2.0 in Live's Options on every screen; the floor wedge of the Laptop pose keeps its own on top.
+ */
+export async function liveControl(app: App, live: Locator, name: string): Promise<Locator> {
+  const found = () => app.page.getByRole('button', { name: app.t(name), exact: true }).or(app.page.getByRole('switch', { name: app.t(name), exact: true })).filter({ visible: true });
+  if (!(await found().count())) {
+    await live.getByRole('button', { name: app.t('Options'), exact: true }).filter({ visible: true }).last().click();
+    await app.settle();
+  }
+  await expect(found().last()).toBeVisible();
+  return found().last();
+}
+
+/** Live's Full screen: in Live's Options on a phone (2.0), a button of its own everywhere else. */
+export const fullScreenOf = (app: App) => liveControl(app, app.page.locator('[data-bw-stage]').filter({ visible: true }).last(), 'Full screen');

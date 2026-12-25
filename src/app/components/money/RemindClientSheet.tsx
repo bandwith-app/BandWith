@@ -87,7 +87,7 @@ export const RemindClientSheet: React.FC<{
     email && { label: t('Email'), run: email },
     whatsapp && { label: 'WhatsApp', run: whatsapp },
     { label: t('Share or copy'), run: () => void share() },
-  ].filter((w): w is { label: string; run: () => void } => !!w);
+  ].filter((w) => w !== null);
 
   return (
     <BwSheet open={open} onClose={onClose} closeLabel={t('Close sheet')} zIndex={130} overline={client.client ? client.title : undefined} title={t('Remind {name}', { name: client.client || client.title })}>

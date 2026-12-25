@@ -47,15 +47,15 @@ describe('low 4: the prefilled note belongs to the answer it was written with', 
   };
   it('untouched: cleared when the choice changes, back with the old choice', async () => {
     await open();
-    fireEvent.click(screen.getByRole('radio', { name: 'GOING' }));
+    fireEvent.click(screen.getByRole('radio', { name: "I'm in" }));
     expect(field().value).toBe('');
-    fireEvent.click(screen.getByRole('radio', { name: "CAN'T MAKE IT" }));
+    fireEvent.click(screen.getByRole('radio', { name: "I can't" }));
     expect(field().value).toBe('Out of town that weekend');
   });
   it('edited: the member\'s words stay', async () => {
     await open();
     fireEvent.change(field(), { target: { value: 'Back on Sunday' } });
-    fireEvent.click(screen.getByRole('radio', { name: 'GOING' }));
+    fireEvent.click(screen.getByRole('radio', { name: "I'm in" }));
     expect(field().value).toBe('Back on Sunday');
   });
 });

@@ -28,7 +28,8 @@ export function newQuoteEditorProps<Q, O extends { openSavedDraft?: boolean }, T
     forgetStart();
   };
   return {
-    initialData: host.start ? { ...(host.date ? { eventDate: host.date } : {}), ...host.start } : host.date ? { eventDate: host.date } : undefined,
+    // The day comes from the calendar as text; every quote keeps it as `eventDate`.
+    initialData: host.date || host.start ? ({ ...(host.date ? { eventDate: host.date } : {}), ...host.start } as Partial<Q>) : undefined,
     startedWithTasks: !!host.tasks,
     templateTasks: host.tasks,
     onClose: close,

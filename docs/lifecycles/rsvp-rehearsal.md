@@ -30,14 +30,14 @@ stateDiagram-v2
 | State | The user sees |
 | --- | --- |
 | `start` | Nothing open yet: the first event seeds the demo data and opens the app. |
-| `invited` | "Your RSVP · Are you coming?" with GOING and CAN'T (neither chosen), the "Answer by" line, no Maybe. *(RsvpChoiceCard.tsx; EventDetail.tsx showRehearsalRsvp)* |
-| `maybePrompt` | "Your answer was Maybe. Choose GOING or CAN'T." with GOING and CAN'T, neither chosen, no Maybe. *(RsvpChoiceCard.tsx)* |
+| `invited` | "Your RSVP · Are you coming?" with I'm in and I can't (neither chosen), the "Answer by" line, no Maybe. *(RsvpChoiceCard.tsx; EventDetail.tsx showRehearsalRsvp)* |
+| `maybePrompt` | "Your answer was Maybe. Can you say yes or no now?" with I'm in and I can't, neither chosen, no Maybe. *(RsvpChoiceCard.tsx)* |
 | `going` | The rehearsal stays open with "You're going" and "Your RSVP · Going", and the answer is saved as confirmed. *(AuthenticatedApp.tsx handleEventAccept)* |
 | `goingOpen` | The RSVP is one line: "Your RSVP · Going" with Change. *(RsvpChoiceCard.tsx (answered))* |
-| `changing` | GOING (chosen) and CAN'T again. *(RsvpChoiceCard.tsx (editing))* |
+| `changing` | I'm in (chosen) and I can't again. *(RsvpChoiceCard.tsx (editing))* |
 | `out` | The rehearsal closes with "You can't make it. The band's admins will be told." and Undo, stays in the member's calendar as a quiet row ("You can't make it"), and ten seconds later the answer is saved as declined and the admins are told. *(AuthenticatedApp.tsx handleEventDecline and sendDecline; lib/rowAnswer.ts; lib/declinedDates.ts)* |
 | `backIn` | The row says "You're in" with Undo, then takes its color back; the answer is saved as confirmed. *(AuthenticatedApp.tsx changeMind; EventsView.tsx renderDeclined)* |
-| `past` | A past rehearsal with an unanswered invite: no GOING / CAN'T. *(EventDetail.tsx showRehearsalRsvp needs !isPast)* |
+| `past` | A past rehearsal with an unanswered invite: no I'm in / I can't. *(EventDetail.tsx showRehearsalRsvp needs !isPast)* |
 
 ## Events
 
@@ -46,12 +46,12 @@ stateDiagram-v2
 | `INVITED` | The member's answer to "Weekly rehearsal" is pending; open it from the calendar. |
 | `OLD_MAYBE` | The member's answer to "Weekly rehearsal" is a legacy "maybe"; open it. |
 | `PAST_REHEARSAL` | "Weekly rehearsal" was two days ago and the member never answered; open it. |
-| `GOING` | Tap GOING. |
-| `CANT` | Tap CAN'T. |
+| `GOING` | Tap I'm in. |
+| `CANT` | Tap I can't. |
 | `REOPEN` | Open the rehearsal again from the calendar. |
 | `CHANGE` | Tap Change. |
 | `CHANGE_MIND` | In the calendar, tap "I can make it" on the quiet row. |
-| `SAME_ANSWER` | Tap GOING (already the answer): nothing is saved again. |
+| `SAME_ANSWER` | Tap I'm in (already the answer): nothing is saved again. |
 
 ## Generated paths
 

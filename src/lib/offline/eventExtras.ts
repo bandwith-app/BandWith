@@ -33,7 +33,7 @@ import { showAppToast } from '@/lib/appToast';
 export interface QueuedSetlist {
   bandId: string;
   name: string;
-  songs: { song_id: string; position: number; set_number: number }[];
+  songs: { song_id: string; position: number; set_number: number; key?: string }[];
   /** Editing: every song was removed from the gig's setlist. */
   cleared?: boolean;
   /** Editing: the setlist as the wizard loaded it (never overwrite a newer one). */
@@ -339,7 +339,7 @@ const saveSetlist = async (eventId: string, setlist: QueuedSetlist, owner?: stri
     const own = !setlist.loaded?.id && !!setlist.clientId && existingId === setlist.clientId;
     if (own && !setlist.earlier) return tellSetlist(eventId, existingId, setlist);
     // Songs and count in one transaction (188); the setlist keeps its name.
-    const songs = setlist.songs.map(({ song_id, set_number }) => ({ song_id, set_number }));
+    const songs = setlist.songs.map(({ song_id, set_number, key }) => ({ song_id, set_number, ...(key ? { key } : {}) }));
     try {
       await (own ? saveOverOwn(existingId, songs, setlist.earlier!) : saveExistingGigSetlist(existingId, songs, setlist.loaded));
     } catch (err) {
@@ -382,7 +382,7 @@ const saveSetlist = async (eventId: string, setlist: QueuedSetlist, owner?: stri
   const setlistId = madeBefore ? setlist.clientId : sl?.id;
   if (!setlistId) return;
   if (madeBefore && setlist.earlier) {
-    await saveOverOwn(setlistId, setlist.songs.map(({ song_id, set_number }) => ({ song_id, set_number })), setlist.earlier);
+    await saveOverOwn(setlistId, setlist.songs.map(({ song_id, set_number, key }) => ({ song_id, set_number, ...(key ? { key } : {}) })), setlist.earlier);
   }
   const { error: linkErr } = await supabase.from('events').update({ setlist_id: setlistId }).eq('id', eventId);
   if (linkErr) throw linkErr;

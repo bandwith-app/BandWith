@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { test, expect, closeUrgentPopup, type App } from '../fixtures';
-import { openEvent, SEED } from '../support/flows';
+import { openEvent, SEED, fullScreenOf } from '../support/flows';
 import { isLaptop, liveDialog, openWithFocusSongs, WEEKLY } from '../support/live';
 import { pressItself, tabScreenUp, type TabName } from '../support/tabs';
 import { settle } from '../support/settle';
@@ -300,7 +300,7 @@ test('@smoke Song only and full screen: the strip lies over the song’s own col
   await seed(app, { v2: false });
   await openLive(app, 'gig');
   await liveDialog(app, SEED.gigToday).getByRole('tablist', { name: app.t('Setlist') }).getByRole('tab').nth(1).click();
-  await app.button('Full screen', { exact: true }).first().click();
+  await (await fullScreenOf(app)).click();
   await expect(app.page.locator('.bw-song-only')).toBeVisible();
   await play(app, false);
   const s = await expectReadable(app.page, app, 'Song only');
