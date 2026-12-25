@@ -68,17 +68,17 @@ export const RsvpChoiceCard: React.FC<{
         className="dark bg-sheet text-sheet-foreground rounded-[16px] pl-5 pr-3 py-3 flex items-center gap-3"
         aria-label={t('Your RSVP')}
       >
-        <span className="bw-label-sm shrink-0">{t('Your answer')}</span>
+        <span className="bw-label-sm min-w-0">{t('Your answer')}</span>
         {sending ? (
           <span className="bw-body-sm min-w-0">{sending}</span>
         ) : (
-          <span className={`inline-flex items-center gap-1.5 h-8 px-3 rounded-full bw-button-sm ${tone}`}>
+          <span className={`inline-flex items-center gap-1.5 h-8 px-3 rounded-full shrink-0 whitespace-nowrap bw-button-sm ${tone}`}>
             {answered.value === 'confirmed' && <Check className="w-4 h-4" aria-hidden />}
             {answered.value === 'confirmed' ? t("I'm in") : t("I can't")}
           </span>
         )}
         <span className="flex-1" />
-        <PillButton variant="outline" size="sm" fullWidth={false} onClick={() => setEditing(true)}>
+        <PillButton variant="outline" size="sm" fullWidth={false} className="shrink-0" onClick={() => setEditing(true)}>
           {t('Change')}
         </PillButton>
       </section>

@@ -29,13 +29,13 @@ export const DetailTile: React.FC<{
         haptic.tap();
         onOpen();
       }}
-      className="bg-card text-card-foreground rounded-[16px] min-h-[58px] min-w-0 px-3.5 py-2 flex flex-col justify-center gap-1.5 text-left cursor-pointer active:scale-[0.99] motion-reduce:active:scale-100 transition-transform"
+      className="@container bg-card text-card-foreground rounded-[16px] min-h-[58px] min-w-0 px-3.5 py-2.5 flex flex-col justify-start gap-1.5 text-left cursor-pointer active:scale-[0.99] motion-reduce:active:scale-100 transition-transform"
     >
       <span className="w-full flex items-start justify-between gap-1.5">
         <span className="bw-label-xs text-muted-foreground min-w-0 [overflow-wrap:anywhere]">{label}</span>
         <Arrow className="w-3.5 h-3.5 shrink-0 -mt-0.5 text-muted-foreground" aria-hidden />
       </span>
-      <span className={cn('[font-family:var(--font-display)] font-bold text-[17px] leading-[1.1] tracking-[-0.02em] [overflow-wrap:anywhere]', warn && 'text-warning')}>
+      <span className={cn('[font-family:var(--font-display)] font-bold text-[17px] leading-[1.1] tracking-[-0.02em] [overflow-wrap:anywhere] @max-[80px]:text-[15px]', warn && 'text-warning')}>
         {value ?? '…'}
       </span>
     </button>

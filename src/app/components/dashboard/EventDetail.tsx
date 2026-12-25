@@ -388,7 +388,8 @@ const TimeTile: React.FC<{ label: string; value: string; text?: boolean; onEdit?
     >
       <span className="flex items-center justify-between gap-1 min-w-0">
         <span className="bw-label-xs text-muted-foreground truncate">{label}</span>
-        {onEdit && <Pencil className="w-3 h-3 shrink-0 text-muted-foreground" aria-hidden />}
+        {/* A 360 phone and the Duo's closed screen have room for the whole word, not for both. */}
+        {onEdit && <Pencil className="w-3 h-3 shrink-0 text-muted-foreground @max-[80px]:hidden" aria-hidden />}
       </span>
       {/* A word break between label and value for text readers (none on screen: flex). */}
       {' '}
@@ -3992,12 +3993,12 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                   aria-label={t('Your RSVP')}
                   className={cn('dark bg-sheet text-sheet-foreground rounded-[16px] pl-5 py-3 flex items-center gap-3', canDropOut ? 'pr-3' : 'pr-5')}
                 >
-                  <span className="bw-label-sm shrink-0">{t('Your answer')}</span>
+                  <span className="bw-label-sm min-w-0">{t('Your answer')}</span>
                   <span className="flex-1" />
                   {sendingAnswer ? (
                     <span className="bw-body-sm text-right min-w-0">{sendingAnswer}</span>
                   ) : (
-                    <span className="inline-flex items-center gap-1.5 h-8 px-3 rounded-full bw-button-sm bg-success text-success-foreground">
+                    <span className="inline-flex items-center gap-1.5 h-8 px-3 rounded-full shrink-0 whitespace-nowrap bw-button-sm bg-success text-success-foreground">
                       <Check className="w-4 h-4" aria-hidden />
                       {t("I'm in")}
                     </span>
