@@ -312,6 +312,11 @@ describe('scores kept ahead', () => {
     await dropScores('v');
     expect(await look()).toBe(1);
     expect(files()).toHaveLength(2);
+    // A sign-out or a change of role takes every copy, and the repertoire is read again.
+    h.device.clear();
+    h.device.set('bw:v:b:repertoire', { songs: [], setlists: [{ id: 'sl', rows: [{ song_id: 's1' }, { song_id: 's2' }] }], savedAt: 2 });
+    expect(await look()).toBe(1);
+    expect(files()).toHaveLength(2);
     vi.useFakeTimers({ now: Date.now() + 4 * 60 * 60 * 1000, toFake: ['Date'] });
     expect(await look()).toBe(1);
     vi.useRealTimers();
