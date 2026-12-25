@@ -93,6 +93,29 @@ test('a new person joins, and the band asks and answers', async () => {
     expect(lines[0]).toBe(lines[1]);
   });
 
+  // 324: the band is who is told, not who has opened the chat. Edge functions don't run here, so
+  // the two calls send-push makes (who to tell, write their notices) are made on the database.
+  await step('C0 Nora, who never opened the chat, gets the notice of a band message', async () => {
+    const nora = people[2];
+    const row = () => sql(`select 1 from chat_participants cp join chats c on c.id = cp.chat_id join profiles p on p.id = cp.user_id where p.email = 'nora@two.test' and c.type = 'band' and c.band_id = '${BAND_ID}'`).length;
+    expect(row(), 'Nora has never opened the chat').toBe(0);
+    await marta.reopen();
+    await chat(marta);
+    await marta.page.getByRole('textbox', { name: marta.t('Message') }).fill('Load in at six');
+    await btn(marta, 'Send message').or(btn(marta, 'Send')).first().click();
+    await onServer('Nora has the chat now', row, 1);
+    const [m] = sql<{ id: string; chat: string; sender: string }>(`select id, chat_id as chat, sender_id as sender from messages where content = 'Load in at six'`);
+    const told = sql<{ mail: string }>(`select p.email as mail from unnest(bw_chat_recipient_ids('${m.chat}', '${m.sender}')) u join profiles p on p.id = u order by 1`).map((r) => r.mail);
+    console.log(`told: ${told.join(', ')}`);
+    expect(told).toContain('nora@two.test');
+    sql(`select n.* from bw_write_chat_notices('${m.id}', (select jsonb_agg(jsonb_build_object('user_id', u, 'type', 'chat_message', 'title', 'Marta', 'body', 'Load in at six', 'data', jsonb_build_object('chat_id', '${m.chat}', 'message_id', '${m.id}'))) from unnest(bw_chat_recipient_ids('${m.chat}', '${m.sender}')) u)) n`);
+    await onServer('her notice', () => sql(`select 1 from notifications n join profiles p on p.id = n.user_id where p.email = 'nora@two.test' and n.data->>'message_id' = '${m.id}'`).length, 1);
+    await nora.reopen();
+    await openChatTab(nora);
+    await expect(btn(nora, new RegExp(`^${escapeRe(BAND)}(,|$)`)).first()).toContainText('Load in at six', { timeout: 15_000 });
+    await nora.shot('told-without-opening');
+  });
+
   await step('C1 a member writes in the chat: everyone gets it live', async () => {
     const nora = people[2];
     for (const p of [toni, marta, nora]) { await p.reopen(); await chat(p); }
