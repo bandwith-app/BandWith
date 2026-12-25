@@ -270,6 +270,27 @@ describe('with nothing to listen to', () => {
     expect(away()).toBe(false);
   });
 
+  it('the page going back to its top by itself doesn’t put the menus away; the reader’s own scroll still does', () => {
+    show();
+    press();
+    wait(COUNTED + 18_000);
+    const at = (y: number) => {
+      Object.defineProperty(music(), 'scrollTop', { value: y, configurable: true });
+      fireEvent.scroll(music());
+    };
+    // Browsers take up to a second over a long page.
+    for (const y of [293, 240, 160, 60, 10, 0]) {
+      at(y);
+      wait(150);
+    }
+    expect(away()).toBe(false);
+    wait(1500);
+    at(0);
+    wait(50);
+    at(40);
+    expect(away()).toBe(true);
+  });
+
   it('another app in front, or a call: paused on its bar, and it says so', () => {
     show();
     press();

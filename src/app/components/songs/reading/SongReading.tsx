@@ -97,6 +97,8 @@ const BandNote: React.FC<{ text: string; own?: boolean }> = ({ text, own }) => {
 
 /** Two lines before anything of the name is cut; both fit the 60 px of the bar. */
 const TITLE = 'bw-h3 !leading-[1.05] line-clamp-2 [overflow-wrap:anywhere]';
+/** A browser's own smooth scroll to the top, at its longest. */
+const GLIDE_MS = 1500;
 /** A tap on something that does something of its own is not a tap on the page. */
 const ON_ITS_OWN = 'button, a, input, textarea, select, summary, label, iframe, [role="button"], [role="tab"], [role="switch"]';
 
@@ -204,7 +206,11 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
     if (live && !wasLive && !menus.assist) menus.hide();
     if (!live && wasLive) menus.bring();
     // Back at the start: so is the page, unless this person moves it alone.
-    if (phase === 'stopped' && was !== 'error' && !outside && play.follow.on && play.follow.canFollow) body.current?.scrollTo?.({ top: 0, behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    if (phase === 'stopped' && was !== 'error' && !outside && play.follow.on && play.follow.canFollow) {
+      // Its way up isn't the reader scrolling: the menus stay.
+      menus.settle(GLIDE_MS);
+      body.current?.scrollTo?.({ top: 0, behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    }
     // The keyboard goes on from the button that took the place of the one pressed.
     const at = document.activeElement;
     if (menus.assist && (!at || at === document.body || at.closest('[data-play], [data-song-count]')))

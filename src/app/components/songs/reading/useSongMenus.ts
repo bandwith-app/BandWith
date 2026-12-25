@@ -104,8 +104,8 @@ export function useSongMenus(over: boolean, /** A sheet is open: what moves unde
         setTouches((n) => n + 1);
     },
     /** Call before a change that moves the page by itself. */
-    settle: () => {
-      still.current = performance.now() + 300;
+    settle: (ms = 300) => {
+      still.current = performance.now() + ms;
     },
     onScroll: (y: number) => {
       const now = performance.now();
