@@ -23,6 +23,7 @@ vi.mock('@/lib/AuthContext', () => ({ useAuth: () => ME }));
 vi.mock('@/lib/mySongs/flag', () => ({ useMySongsOn: () => true }));
 vi.mock('@/lib/spotlight', () => ({ useSpotAsk: () => spot.ask }));
 vi.mock('@/lib/mySongs/lists', async (o) => ({ ...(await o<object>()), usePlaceLists: () => LISTS }));
+vi.mock('@/lib/mySongs/kept', () => ({ keepMySpace: async () => undefined, keptMySpace: async () => null, keepLinks: async () => undefined, keptLinks: async () => null }));
 vi.mock('@/lib/services/mySongs', () => ({
   MY_SONGS_CHANGED: 'x',
   getMySpace: async () => ({ data: { id: 'space', name: 'My songs', is_personal: true, user_role: 'admin' }, error: null }),

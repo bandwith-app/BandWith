@@ -312,6 +312,8 @@ import { AppLockAskSheet } from "@/app/components/settings/AppLockAskSheet";
 import { useAppLockAsk, useAppLockAskOpen } from "@/app/hooks/useAppLockAsk";
 import { useAudioPrefetch } from "@/app/hooks/useAudioPrefetch";
 import { useRepertoirePrefetch } from '@/app/hooks/useRepertoirePrefetch';
+import { useMySongsOn } from '@/lib/mySongs/flag';
+import { useMySpaceId } from '@/lib/mySongs/kept';
 import { useLivePackPrefetch } from "@/app/hooks/useLivePackPrefetch";
 import { nearbyDates } from "@/lib/offline/nearbyReady";
 import { findPack } from "@/lib/livePackStore";
@@ -1420,8 +1422,10 @@ export default function AuthenticatedApp() {
   // Live packs (plan §3.2): tidied on open/resume, downloaded ahead once agreed.
   const myBandIds = useMemo(() => (bandsLoading ? null : (realBands ?? []).map((b) => b.id)), [bandsLoading, realBands]);
   useLivePackPrefetch(events, user?.id, myBandIds);
-  // The repertoire's lyrics and setlists, once a day (same choice).
-  useRepertoirePrefetch(user?.id, myBandIds);
+  // The repertoire's lyrics and setlists, once a day (same choice), and My songs with them.
+  const mySpaceId = useMySpaceId(user?.id, useMySongsOn(realBand?.id));
+  const keptPlaces = useMemo(() => myBandIds && (mySpaceId ? [...myBandIds, mySpaceId] : myBandIds), [myBandIds, mySpaceId]);
+  useRepertoirePrefetch(user?.id, keptPlaces);
   // Remote kill switches (app_flags, docs/flags.md): read at start, on resume and back online.
   useEffect(() => startAppFlags(), []);
 

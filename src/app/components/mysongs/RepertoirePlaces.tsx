@@ -5,7 +5,8 @@ import { isRealBand } from '@/lib/bandFeatures';
 import { useMySongsOn } from '@/lib/mySongs/flag';
 import { listOf, usePlaceLists, type Lists } from '@/lib/mySongs/lists';
 import type { Setlist, Song } from '@/lib/services/songs';
-import { getMySpace, getSongLinks, MY_SONGS_CHANGED, type SongLink } from '@/lib/services/mySongs';
+import { keepLinks, keepMySpace, keptLinks, keptMySpace } from '@/lib/mySongs/kept';
+import { getMySpace, getSongLinks, mySpace, MY_SONGS_CHANGED, type SongLink } from '@/lib/services/mySongs';
 import type { BandWithMembers } from '@/lib/services/bands';
 import { useSpotAsk } from '@/lib/spotlight';
 
@@ -92,9 +93,12 @@ export const RepertoirePlaces: React.FC<{ children: React.ReactNode }> = ({ chil
     if (!on || !userId || has) return;
     let alive = true;
     setFailed(false);
-    void getMySpace(create).then(({ data, error }) => {
+    void getMySpace(create).then(async ({ data, error }) => {
+      if (data) void keepMySpace(userId, data.id);
+      // No signal: the place known on this device, with the songs kept there.
+      const kept = data ? null : await keptMySpace(userId);
       if (!alive) return;
-      if (data) setSpace(data);
+      if (data || kept) setSpace(data ?? mySpace(kept!));
       else if (error) setFailed(true);
     });
     return () => {
@@ -106,13 +110,19 @@ export const RepertoirePlaces: React.FC<{ children: React.ReactNode }> = ({ chil
   const [every, setEvery] = React.useState(false);
   const bandIds = every || picked === 'all' ? bands.map((b) => b.id) : place === 'mine' && shown ? [shown.id] : [];
   const { lists, read } = usePlaceLists(on ? [...(space ? [space.id] : []), ...bandIds] : [], userId, space?.id);
+  const spaceId = space?.id;
   React.useEffect(() => {
-    if (!on) return;
+    if (!on || !userId || !spaceId) return;
     let alive = true;
-    const readLinks = () => void getSongLinks().then((l) => alive && l.data && setLinks(l.data));
-    readLinks();
+    const readLinks = async () => {
+      const { data } = await getSongLinks();
+      const known = data ?? (await keptLinks(userId, spaceId));
+      if (alive && known) setLinks((was) => (data || !was.length ? known : was));
+      if (data) void keepLinks(userId, spaceId, data);
+    };
+    void readLinks();
     const again = () => {
-      readLinks();
+      void readLinks();
       void read(true);
     };
     window.addEventListener(MY_SONGS_CHANGED, again);
@@ -120,7 +130,7 @@ export const RepertoirePlaces: React.FC<{ children: React.ReactNode }> = ({ chil
       alive = false;
       window.removeEventListener(MY_SONGS_CHANGED, again);
     };
-  }, [on, read]);
+  }, [on, userId, spaceId, read]);
 
   const go = React.useCallback<RepertoirePlace['go']>(
     (to, { bandId, open: target } = {}) => {
