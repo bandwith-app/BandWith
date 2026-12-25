@@ -1,5 +1,6 @@
 import { inviteRehearsalSubs, loadRehearsalGigSeed, type InvitedSub, type RehearsalGigSeed } from '@/lib/services/rehearsalSubs';
 import { ModerationHost } from '@/app/components/moderation/ModerationHost';
+import { RepertoirePlaces } from '@/app/components/mysongs/RepertoirePlaces';
 import { UnsentTextSheet } from '@/app/components/chat/UnsentTextSheet';
 import { closeRehearsalTell, openRehearsalTell, rehearsalWhen, restoreAndTell, tellSubsNotEmailed, useNoNoticeOverTell, useRehearsalTell, useRehearsalTellCount } from '@/lib/rehearsalTell';
 import { RehearsalSubsToTellSheet } from '@/app/components/rehearsal/RehearsalSubsToTellSheet';
@@ -324,6 +325,8 @@ import { AppLockAskSheet } from "@/app/components/settings/AppLockAskSheet";
 import { useAppLockAsk, useAppLockAskOpen } from "@/app/hooks/useAppLockAsk";
 import { useAudioPrefetch } from "@/app/hooks/useAudioPrefetch";
 import { useRepertoirePrefetch } from '@/app/hooks/useRepertoirePrefetch';
+import { useMySongsOn } from '@/lib/mySongs/flag';
+import { useMySpaceId } from '@/lib/mySongs/kept';
 import { useSongPageV2 } from '@/lib/songPageV2';
 import { startSongPrefs } from '@/lib/songPage/prefs';
 import { useLivePackPrefetch } from "@/app/hooks/useLivePackPrefetch";
@@ -669,6 +672,8 @@ export default function AuthenticatedApp() {
   const [isCreateEventOpen, setIsCreateEventOpen] = useState(false);
   const [createEventType, setCreateEventType] = useState<CreateEventType>(null);
   const [createEventInitialDate, setCreateEventInitialDate] = useState<string | null>(null);
+  /** A new gig that is only a possible date yet: what was typed goes on as a quote. */
+  const [quoteFromGig, setQuoteFromGig] = useState<Partial<Quote> | null>(null);
   const putGigBackRef = React.useRef<(eventId: string) => Promise<void>>(async () => {});
   const [editingEventData, setEditingEventData] = useState<EventData | null>(null);
   /** The fees the open Edit page (`of`) has saved so far: a later step failed, and its next save starts from them. */
@@ -1467,8 +1472,10 @@ export default function AuthenticatedApp() {
   // Live packs (plan §3.2): tidied on open/resume, downloaded ahead once agreed.
   const myBandIds = useMemo(() => (bandsLoading ? null : (realBands ?? []).map((b) => b.id)), [bandsLoading, realBands]);
   useLivePackPrefetch(events, user?.id, myBandIds);
-  // The repertoire's lyrics and setlists, once a day (same choice).
-  useRepertoirePrefetch(user?.id, myBandIds);
+  // The repertoire's lyrics and setlists, once a day (same choice), and My songs with them.
+  const mySpaceId = useMySpaceId(user?.id, useMySongsOn(realBand?.id));
+  const keptPlaces = useMemo(() => myBandIds && (mySpaceId ? [...myBandIds, mySpaceId] : myBandIds), [myBandIds, mySpaceId]);
+  useRepertoirePrefetch(user?.id, keptPlaces);
   // How they read their songs, the same on every device of theirs (331).
   const songPagesOn = useSongPageV2(realBand?.id);
   useEffect(() => (songPagesOn && user?.id ? startSongPrefs(user.id) : undefined), [songPagesOn, user?.id]);
@@ -7196,7 +7203,7 @@ export default function AuthenticatedApp() {
       <React.Suspense fallback={null}>
         <AnimatePresence>
           {showBandMembers && <BandMembersView key="band-members" onClose={() => setShowBandMembers(false)} onCreateBand={handleRequestCreateBand} onOpenEvent={(eventId) => void navigateToEvent(eventId)} />}
-          {showSetlistManager && <SetlistManagerView key="setlist-manager" onClose={() => setShowSetlistManager(false)} onCreateBand={handleRequestCreateBand} />}
+          {showSetlistManager && <RepertoirePlaces key="setlist-manager"><SetlistManagerView onClose={() => setShowSetlistManager(false)} onCreateBand={handleRequestCreateBand} /></RepertoirePlaces>}
           {showSettings && (
             <SettingsView
               key="settings"
@@ -7416,6 +7423,7 @@ export default function AuthenticatedApp() {
                 bandMembers={memoizedBandMembers}
                 editingEvent={editingEventData}
                 onOpenPollBuilder={handleOpenPollBuilder}
+                onPossibleDate={isAdmin && !isSolo ? (start) => { setQuoteFromGig(start); setActiveEventDraft(null); setCreateEventType('quote'); } : undefined}
                 onOpenProposeRehearsal={() => {
                   setIsCreateEventOpen(false);
                   if (isSolo || !realBands || realBands.length === 0) {
@@ -7533,6 +7541,8 @@ export default function AuthenticatedApp() {
             {...newQuoteEditorProps({
               date: createEventInitialDate,
               tasks: createEventInitialTasks,
+              start: quoteFromGig,
+              setStart: setQuoteFromGig,
               setOpen: setIsCreateEventOpen,
               setDate: setCreateEventInitialDate,
               setTasks: setCreateEventInitialTasks,

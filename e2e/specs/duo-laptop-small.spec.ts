@@ -1,5 +1,5 @@
 import { test, expect, type App } from '../fixtures';
-import { eventDetail, openCreate, openEvent, pickGigDate, SEED } from '../support/flows';
+import { eventDetail, gigTitle, openCreate, openEvent, pickGigDate, SEED } from '../support/flows';
 import { DUO_LAPTOP } from '../support/devices';
 import { openHub, openHubPage } from '../support/hub';
 
@@ -99,58 +99,50 @@ test('@laptop Home: the clock is dark on the lime poster, light again under anot
   await expect.poll(tone, { message: 'another tab' }).toBe('#313131');
 });
 
-test('@duo-book New gig: the live preview stays on the other page up to the last step', async ({ app }) => {
+test('@duo-book New gig: the live preview stays on the other page', async ({ app }) => {
   await openCreate(app, 'New gig');
   const preview = app.page.locator('.bw-leading-companion');
-  const next = app.page.getByRole('button', { name: app.t('Next'), exact: true }).filter({ visible: true }).last();
-  const edit = app.page.getByRole('button', { name: app.t('Edit date & venue'), exact: true }).filter({ visible: true });
-  await app.page.getByRole('textbox', { name: app.t('Event title') }).filter({ visible: true }).first().fill('Hoboken Pier Night');
-  for (let step = 1; step <= 4; step++) {
-    await expect(preview, `step ${step}`).toBeVisible();
-    await expect(preview, `step ${step}`).toContainText('Hoboken Pier Night');
-    if (step === 2) await pickGigDate(app);
-    if (step === 3) await shot(app, 'new-gig-step-3');
-    if (step < 4) {
-      await next.click();
-      await app.settle();
-    }
-  }
-  await shot(app, 'new-gig-step-4');
-  // The gig stands beside: the last step keeps its button, not a second card.
-  await expect(edit).toHaveCount(1);
+  await expect(preview).toBeVisible();
+  await gigTitle(app).fill('Hoboken Pier Night');
+  await expect(preview).toContainText('Hoboken Pier Night');
+  await pickGigDate(app);
+  await expect(preview).toBeVisible();
+  await shot(app, 'new-gig');
+  // The gig stands beside: no second card of it in the form.
   await expect(app.page.getByRole('heading', { name: 'Hoboken Pier Night' }).filter({ visible: true })).toHaveCount(1);
-  await app.check('New gig, last step');
+  await app.check('New gig beside its preview');
 });
 
 test.describe('a gig answered yes, as a member', () => {
   test.use({ role: 'member' });
 
-  test("the answer is as wide as the times, and no card touches the next", async ({ app }) => {
+  // 2.0: the yes is said by the gig's name; the page starts with the next step and the way there.
+  test("the answer is by the gig's name, the next step comes first, and no card touches the next", async ({ app }) => {
     const tablet = test.info().project.name.startsWith('ipad');
     for (const width of tablet ? [null, 1440] : [null]) {
       if (width) await app.page.setViewportSize({ width, height: 900 });
       await openEvent(app, SEED.gigToday);
       const answer = eventDetail(app).getByTestId('ed-gig-answered');
       await expect(answer).toBeVisible();
+      const day = eventDetail(app).getByTestId('gig-day-card').filter({ visible: true }).first();
+      await expect(day).toBeVisible();
       await app.settle();
-      const { widths, touching, answerFirst } = await answer.evaluate((el) => {
+      const { touching, first } = await day.evaluate((el) => {
         const page = el.closest('.bw-ed-sheet')!.firstElementChild!;
         // The rows above the tabs share one block on tablets and computers.
         const cards = [...page.children].flatMap((c) => (c.contains(el) && c !== el ? [...c.children] : [c])).filter((c) => (c as HTMLElement).offsetHeight > 0);
         const at = cards.map((c) => ({ r: c.getBoundingClientRect(), what: (c.textContent || '').trim().slice(0, 30) }));
         const touching: string[] = [];
+        // The tiles sit 8 px under the card they belong to; anything closer touches.
         for (const a of at)
           for (const b of at)
-            if (a !== b && b.r.top >= a.r.top && b.r.left < a.r.right && a.r.left < b.r.right && b.r.top - a.r.bottom < 12 && b.r.top - a.r.bottom > -4)
+            if (a !== b && b.r.top >= a.r.top && b.r.left < a.r.right && a.r.left < b.r.right && b.r.top - a.r.bottom < 8 && b.r.top - a.r.bottom > -4)
               touching.push(`${a.what} | ${b.what}: ${Math.round(b.r.top - a.r.bottom)}px`);
-        const times = page.querySelector('.bw-ed-times-sheet')!;
-        const answerFirst = el.getBoundingClientRect().bottom <= times.getBoundingClientRect().top;
-        return { answerFirst, widths: [el, times].map((x) => Math.round(x.getBoundingClientRect().width)), touching };
+        return { touching, first: cards[0] === el || cards[0].contains(el) };
       });
       await shot(app, `gig-member-${width ?? 'own'}`);
       expect(touching, `cards that touch (${width ?? 'device'} width)`).toEqual([]);
-      expect(answerFirst, 'the answer comes before the times').toBe(true);
-      expect(widths[0], 'answer and times').toBe(widths[1]);
+      expect(first, 'the next step is the first card').toBe(true);
       const chat = eventDetail(app).getByRole('button', { name: /event chat/i }).last();
       await chat.scrollIntoViewIfNeeded();
       await shot(app, `gig-member-end-${width ?? 'own'}`);

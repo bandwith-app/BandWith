@@ -4,11 +4,11 @@ import { FOCUS, WEEKLY, isLaptop, liveDialog, openLive, openWithFocusSongs, save
 
 /**
  * "To practice" (plan A3): open rehearsal notes on Home, on the song page
- * (tempo / key → the song, 108), on the next rehearsal ("From last time" +
+ * (tempo / key → the song, 108), on the next rehearsal (each under its song, 2.0; +
  * Live mode badges) and as focus songs for the next rehearsal (097).
  */
 
-const fromLastTime = (app: App) => eventDetail(app).getByRole('group', { name: app.t('From last time') });
+const fromLastTime = (app: App) => eventDetail(app).getByTestId('rehearsal-songs').filter({ visible: true }).first();
 
 /** Notes from the rehearsal a week before "Weekly rehearsal". */
 const LAST_WEEK: SeedNote[] = [
@@ -106,14 +106,14 @@ for (const role of ['admin', 'member'] as const) {
       const group = fromLastTime(app);
       await expect(group).toContainText(FOCUS[0]);
       await expect(group).toContainText(FOCUS[1]);
-      const okButtons = group.getByRole('button', { name: app.t('OK', { context: 'note' }) });
+      const okButtons = group.getByRole('button', { name: app.t('Done: closes this note for the whole band') });
       // Admins confirm any note; a member only their own (none here).
       await expect(okButtons).toHaveCount(role === 'admin' ? 2 : 0);
       if (role === 'admin') {
         await okButtons.first().click();
         await expect.poll(async () => (await savedNotes(app)).find((n) => n.id === LAST_WEEK[0].id)?.status).toBe('ok');
         // Still there, to take it back.
-        await expect(okButtons.first()).toHaveAttribute('aria-pressed', 'true');
+        await expect(group.getByRole('button', { name: app.t('Undo'), exact: true })).toBeVisible();
       }
       await app.check('rehearsal page, From last time');
 

@@ -50,17 +50,14 @@ const quote = {
   venueCity: 'Brooklyn',
 };
 
-describe('quote Review: the total once', () => {
-  it('earlier steps keep the Total estimate bar; Review drops it for the breakdown total', async () => {
+describe('quote: the total is always in sight', () => {
+  it('the bar stays under the page; how it is made is in Price and discount, with the same total', async () => {
     render(<QuoteCreationWizard initialData={quote as never} onClose={vi.fn()} onCreate={vi.fn()} holdsDate={false} />);
     await screen.findByText('Total estimate', undefined, { timeout: 10_000 });
-    for (let i = 0; i < 2; i++) {
-      const next = screen.getAllByRole('button').find((b) => /^(Next|Continue)/i.test(b.textContent?.trim() || ''));
-      expect(next, 'a Next button').toBeTruthy();
-      fireEvent.click(next!);
-    }
-    await screen.findByText('Breakdown');
-    await waitFor(() => expect(screen.queryByText('Total estimate')).toBeNull());
-    expect(screen.getAllByText(/^Total/).length).toBe(1);
+    expect(screen.queryByTestId('quote-breakdown')).toBeNull();
+    fireEvent.click(within(screen.getByTestId('quote-price')).getAllByRole('button')[0]);
+    const total = (await screen.findByTestId('quote-breakdown')).lastElementChild!.lastElementChild!.textContent!;
+    expect(total).toMatch(/^[$€][\d,.]+$/);
+    await waitFor(() => expect(screen.getByLabelText(`Total estimate ${total.replace(/\.00$/, '')}`)).toBeTruthy());
   }, 20_000);
 });

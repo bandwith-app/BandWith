@@ -102,7 +102,7 @@ describe('To practice page', () => {
     const page = screen.getByRole('dialog', { name: 'To practice' });
     expect(within(page).getByRole('button', { name: /Hidden/ })).toHaveAttribute('aria-pressed', 'true');
     fireEvent.click(within(page).getByRole('button', { name: 'Open Paper Boats' }));
-    expect(openSongPage).toHaveBeenCalledWith('s2', 'b', { title: 'Paper Boats', userId: 'u-me' });
+    expect(openSongPage).toHaveBeenCalledWith('s2', 'b', { title: 'Paper Boats', userId: 'u-me', page: true });
     // Case 57: the list stays under the song (closing it comes back here), never closed with nothing open.
     expect(screen.getByRole('dialog', { name: 'To practice' })).toBeTruthy();
   });

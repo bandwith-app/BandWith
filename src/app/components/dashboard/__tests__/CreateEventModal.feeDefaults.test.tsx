@@ -92,7 +92,6 @@ const pricingLoaded = async () => {
 };
 const sentWith = async (onCreate: ReturnType<typeof vi.fn>, button: string) => {
   // From Who and fees, on to Check and create.
-  if (!screen.queryByText(button)) fireEvent.click(screen.getAllByRole('button', { name: /^Next/ }).slice(-1)[0]);
   fireEvent.click(screen.getByText(button));
   await waitFor(() => expect(onCreate).toHaveBeenCalledTimes(1));
   return (onCreate.mock.calls[0] as unknown[])[0] as { details: { pay: string }; members: { memberId: string; fee: string }[] };
@@ -117,7 +116,7 @@ describe('a new gig’s fees (final total audit #3)', () => {
     const onCreate = vi.fn(async () => true);
     render(<CreateEventModal onClose={vi.fn()} onCreate={onCreate} draft={draftAt(2) as any} currentUserId="me" bandMembers={roster} />);
     await pricingLoaded();
-    fireEvent.click(screen.getByRole('button', { name: 'Customize' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Who plays/ }));
     fireEvent.change(screen.getByRole('spinbutton', { name: 'Fee for Marta C.' }), { target: { value: '0' } });
     const lena = screen.getAllByRole('checkbox').find((el) => /Lena P\./.test(el.textContent || ''))!;
     const calls = vi.mocked(getBandPricing).mock.calls.length;
@@ -138,7 +137,7 @@ describe('a fee typed by hand survives a lineup preset (Codex final F1)', () => 
     const onCreate = vi.fn(async () => true);
     render(<CreateEventModal onClose={vi.fn()} onCreate={onCreate} draft={draftAt(2) as any} currentUserId="me" bandMembers={roster} />);
     await pricingLoaded();
-    fireEvent.click(screen.getByRole('button', { name: 'Customize' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Who plays/ }));
     fireEvent.change(screen.getByRole('spinbutton', { name: 'Fee for Marta C.' }), { target: { value: '325' } });
     fireEvent.click(screen.getByRole('button', { name: 'Solo' }));
     fireEvent.click(screen.getByRole('button', { name: 'Duo' }));

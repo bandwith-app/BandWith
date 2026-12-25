@@ -36,7 +36,7 @@ test.describe('member', () => {
     const row = app.page.locator('[data-inbox-row="answered"]').filter({ hasText: TITLE }).filter({ visible: true }).first();
     await expect(row.getByTestId('inbox-row-status')).toHaveText(app.t("You said you can't"));
     await row.locator('[data-card-primary]').click();
-    const change = app.page.getByRole('radio', { name: app.t('GOING'), exact: true }).filter({ visible: true }).first();
+    const change = app.page.getByRole('radio', { name: app.t("I'm in"), exact: true }).filter({ visible: true }).first();
     await expect(change).toBeVisible();
     await app.settle();
     const box = (await change.boundingBox())!;

@@ -68,11 +68,16 @@ async function openNew(props: Record<string, unknown> = {}) {
   return utils;
 }
 // By placeholder, or by label (the event title's placeholder follows what is typed).
-const field = (name: string) => (name === EVENT ? screen.getByLabelText(name) : screen.getByPlaceholderText(name)) as HTMLInputElement;
+const field = (name: string) => {
+  // 2.0: the title is in its row, open on a tap.
+  if (name === EVENT && !screen.queryByLabelText(name)) fireEvent.click(within(screen.getByTestId('quote-event')).getAllByRole('button')[0]);
+  return (name === EVENT || name === EMAIL ? screen.getByLabelText(name) : screen.getByPlaceholderText(name)) as HTMLInputElement;
+};
 const type = (placeholder: string, value: string) => fireEvent.change(field(placeholder), { target: { value } });
 const CLIENT = 'Client full name';
 const clientValue = () => field(CLIENT).value;
 const EVENT = 'Event title';
+const EMAIL = 'Client email';
 const drafts = () =>
   Array.from({ length: localStorage.length }, (_, i) => localStorage.key(i) || '')
     .filter((k) => k.includes('quote-new'))
@@ -92,7 +97,7 @@ const click = async (name: string) => {
 const offers = () => screen.queryAllByTestId('quote-draft-saved-elsewhere');
 
 describe('Medium 1: "Start over" deletes nothing', () => {
-  const TYPED = { [CLIENT]: 'Maya Chen', 'client@example.com': 'maya@example.com', [EVENT]: 'Spring gala' };
+  const TYPED = { [CLIENT]: 'Maya Chen', [EMAIL]: 'maya@example.com', [EVENT]: 'Spring gala' };
 
   it('the draft left is offered, and "Open it" brings back every typed field', async () => {
     await typeAndLeave(TYPED);

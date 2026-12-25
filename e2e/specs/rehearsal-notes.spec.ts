@@ -79,7 +79,7 @@ test.describe('Rehearsal notes: who does what (Q-A1, Q-A4)', () => {
       await expect
         .poll(async () => ((await app.readDb()).rehearsal_note_assignees ?? []).map((a) => !!a.practised_at))
         .toEqual([true]);
-      await expect(section.getByRole('button', { name: app.t('OK', { context: 'note' }), exact: true })).toHaveCount(0);
+      await expect(section.getByRole('button', { name: app.t('Done: closes this note for the whole band') })).toHaveCount(0);
       // Someone else's note: no Edit.
       await expect(section.getByRole('button', { name: new RegExp(app.t('Edit note: {title}', { title: '' })) })).toHaveCount(0);
     });
@@ -93,7 +93,7 @@ test.describe('Rehearsal notes: who does what (Q-A1, Q-A4)', () => {
       ]);
       await openEvent(app, WEEKLY);
       const section = notesSection(app);
-      await section.getByRole('button', { name: app.t('OK', { context: 'note' }), exact: true }).click();
+      await section.getByRole('button', { name: app.t('Done: closes this note for the whole band') }).click();
       await expect.poll(async () => (await savedNotes(app)).map((n) => n.status)).toEqual(['ok']);
 
       await section.getByRole('button', { name: app.t('New note') }).click();

@@ -94,8 +94,12 @@ afterEach(() => {
 });
 
 const sheet = async (title: string) => {
-  await screen.findByText(title);
-  const found = screen.getAllByRole('dialog').find((d) => within(d).queryByText(title));
+  // The page itself says "Lineup" too (2.0): the one in a sheet.
+  const found = await waitFor(() => {
+    const d = screen.getAllByRole('dialog').find((x) => within(x).queryAllByText(title).length > 0);
+    expect(d).toBeTruthy();
+    return d;
+  });
   if (!found) throw new Error(`No sheet "${title}"`);
   return found;
 };

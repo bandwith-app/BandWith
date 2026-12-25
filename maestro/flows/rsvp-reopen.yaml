@@ -1,4 +1,4 @@
-# #180: a member answers a gig invitation (ACCEPT). The gig stays open on the
+# #180: a member answers a gig invitation (I'm in). The gig stays open on the
 # answer (Dec 20 feedback, case 77). Then Back, and the gig opened again at once
 # stays open while the answer syncs; the lineup counts it.
 appId: ${APP_ID}
@@ -17,13 +17,12 @@ tags: [ios, android]
     file: ../subflows/open-event.yaml
     env:
       TITLE: hudson valley wedding
-- tapOn: "ACCEPT"
-# What stays on the page, not the toast ("You're in"): a read of the WebView can
-# take longer than the toast lasts.
+- tapOn: "I'm in"
+# What stays on the page: "You're in" by the gig's name.
 - extendedWaitUntil:
-    visible: "(?i)your answer"
+    visible: "(?i)you're in"
     timeout: 20000
-- assertNotVisible: "ACCEPT"
+- assertNotVisible: "I'm in"
 - takeScreenshot: rsvp-reopen-answered
 - tapOn: "Back"
 - runFlow:

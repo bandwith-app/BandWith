@@ -118,17 +118,17 @@ describe('Analytics "Payouts due": locked shares', () => {
   const gig = (over: Partial<GigPayouts>): GigPayouts => ({ eventId: 'e1', title: 'Fall Fest', date: '2026-11-20', total: 500, payouts: [{ userId: 'a', fee: 250 }, { userId: 'b', fee: 250 }], ...over });
   const people = { a: { name: 'Marta C.', initials: 'MC' }, b: { name: 'Jonah R.', initials: 'JR' } };
 
-  it('a locked gig has no "Mark all as paid", and says why', () => {
+  it('a locked gig has no "Mark as sent", and says why', () => {
     render(<AnalyticsPayoutsCard gigs={[gig({ locked: true })]} people={people} />);
-    expect(screen.queryByRole('button', { name: 'Mark all as sent' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Mark as sent: / })).toBeNull();
     expect(screen.getByTestId('shares-locked').textContent).toMatch(/unlock when the client has paid in full/);
   });
 
-  it('"Mark all as paid" goes through the function that checks the lock (221)', async () => {
+  it('"Mark as sent" goes through the function that checks the lock (221)', async () => {
     payEventMembers.mockResolvedValue({ data: [], error: null });
     render(<AnalyticsPayoutsCard gigs={[gig({})]} people={people} />);
     // 12-20 #175: through the sheet, "Confirm and tell them".
-    fireEvent.click(screen.getByRole('button', { name: 'Mark all as sent' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Mark as sent: / }));
     fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Confirm and tell them' }));
     await waitFor(() => expect(payEventMembers).toHaveBeenCalledWith('e1', expect.objectContaining({ paidOn: expect.any(String) })));
     expect(markEventPaid).not.toHaveBeenCalled();
@@ -137,7 +137,7 @@ describe('Analytics "Payouts due": locked shares', () => {
   it('refused because the client has not paid: the reason, not a generic error', async () => {
     payEventMembers.mockResolvedValue({ data: [], error: Object.assign(new Error('locked'), { code: 'BW221' }) });
     render(<AnalyticsPayoutsCard gigs={[gig({})]} people={people} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Mark all as sent' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Mark as sent: / }));
     fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Confirm and tell them' }));
     expect((await screen.findByRole('alert')).textContent).toMatch(/client has not paid this gig in full/);
   });

@@ -80,6 +80,8 @@ describe('Rider & stage on a gig that goes without', () => {
     show();
     await settle();
     expect(section()).not.toBeNull();
+    // 2.0: the list of what is open is behind the page's button.
+    fireEvent.click(screen.getByRole('button', { name: /^See what’s open/ }));
     await act(async () => void fireEvent.click(screen.getByRole('button', { name: /^Skip: Rider & stage/ })));
     await waitFor(() => expect(folded()).not.toBeNull());
     expect(section()).toBeNull();
@@ -89,6 +91,8 @@ describe('Rider & stage on a gig that goes without', () => {
     server.stage = stage('2026-11-05T18:00:00+00:00');
     show();
     await settle();
+    // 2.0: the list of what is open is behind the page's button.
+    fireEvent.click(screen.getByRole('button', { name: /^See what’s open/ }));
     await act(async () => void fireEvent.click(screen.getByRole('button', { name: /^Skip: Rider & stage/ })));
     await settle();
     expect(check()?.dataset.state).toBe('not-needed');
@@ -159,6 +163,7 @@ describe('Rider & stage on a gig that goes without', () => {
     await settle();
     expect(section()).not.toBeNull();
     expect(folded()).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /^See what’s open/ }));
     expect(check()?.textContent).toContain('Rider v1 · not sent yet');
   });
 

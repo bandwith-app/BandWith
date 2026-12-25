@@ -1,9 +1,9 @@
 import React from 'react';
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { render, screen, cleanup, fireEvent } from '@testing-library/react';
+import { render, screen, cleanup } from '@testing-library/react';
 
-// Part U · U1.8, one clock per language: the Review step's summary
-// (quote-wizard-review capture) reads "7 PM–11:30 PM" in English.
+// Part U · U1.8, one clock per language: the summary of a saved
+// quote's date and venue reads "7 PM–11:30 PM" in English.
 // Made-up client (New York).
 
 vi.mock('@/lib/haptics', () => ({
@@ -51,15 +51,10 @@ const quote = {
   venueCity: 'Brooklyn',
 };
 
-describe('quote Review: the summary on the language clock', () => {
+describe('quote: the summary on the language clock', () => {
   it('English: 12-hour start and end', async () => {
-    render(<QuoteCreationWizard initialData={quote as never} onClose={vi.fn()} onCreate={vi.fn()} holdsDate={false} />);
-    await screen.findByText('Total estimate', undefined, { timeout: 10_000 });
-    for (let i = 0; i < 2; i++) {
-      const next = screen.getAllByRole('button').find((b) => /^(Next|Continue)/i.test(b.textContent?.trim() || ''));
-      fireEvent.click(next!);
-    }
-    await screen.findByText('Breakdown');
+    render(<QuoteCreationWizard initialData={{ ...quote, id: 'q1', quoteNumber: 'Q-2026-0012', status: 'DRAFT' } as never} onClose={vi.fn()} onCreate={vi.fn()} holdsDate={false} />);
+    await screen.findByText('Editing', undefined, { timeout: 10_000 });
     expect(document.body.textContent).toContain('7 PM–11:30 PM');
     expect(document.body.textContent).not.toMatch(/\b19:00\b|\b23:30\b/);
   }, 20_000);

@@ -1,0 +1,19 @@
+{
+  "note": "The same cases in versions.test.ts (the app) and my_songs_links.pglite.mjs (326): both must say the same.",
+  "changed": [
+    { "name": "nothing changed", "to": {}, "parts": [] },
+    { "name": "an empty note is no note", "to": { "notes": "" }, "parts": [] },
+    { "name": "line endings and trailing spaces", "to": { "lyrics": "One line  \r\n[G]Two {bv}lines{/bv}\t\n\n" }, "parts": [] },
+    { "name": "who sings a line stays with each band", "to": { "lyrics": "{ALL}One line{/all}\n[G]Two lines" }, "parts": [] },
+    { "name": "a chord moved is a change", "to": { "lyrics": "One line\nTwo [G]lines" }, "parts": ["words"] },
+    { "name": "an empty line in the middle is a change", "to": { "lyrics": "One line\n\n[G]Two lines" }, "parts": ["words"] },
+    { "name": "a chart with its keys in another order", "to": { "chord_chart": { "time": "4/4", "sections": [{ "bars": 4, "name": "A" }] } }, "parts": [] },
+    { "name": "a chart with one bar more", "to": { "chord_chart": { "sections": [{ "name": "A", "bars": 5 }], "time": "4/4" } }, "parts": ["chart"] },
+    { "name": "no chart any more", "to": { "chord_chart": null }, "parts": ["chart"] },
+    { "name": "tempo or time signature are one part", "to": { "bpm": 92, "time_signature": "6/8" }, "parts": ["tempo"] },
+    { "name": "spaces around a title", "to": { "title": " Harbor Lights ", "artist": "Nora Whitfield " }, "parts": [] },
+    { "name": "capitals are a change", "to": { "artist": "nora whitfield" }, "parts": ["name"] },
+    { "name": "several, in one order", "to": { "notes": "Watch the ending", "key": "A", "title": "Harbor Light", "duration_seconds": null }, "parts": ["name", "key", "length", "note"] }
+  ],
+  "from": { "title": "Harbor Lights", "artist": "Nora Whitfield", "lyrics": "One line\n[G]Two lines", "chord_chart": { "sections": [{ "name": "A", "bars": 4 }], "time": "4/4" }, "key": "G", "bpm": 88, "time_signature": "4/4", "duration_seconds": 212, "notes": null }
+}

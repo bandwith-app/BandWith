@@ -1,11 +1,12 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { motion } from 'motion/react';
-import { BarChart3, Download, Loader2 } from '@/app/components/icons';
+import { BarChart3, ChevronRight, Download, Loader2 } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
 import { useBand } from '@/lib/BandContext';
 import { useDashboardData } from '@/app/hooks/useData';
 import { DotText } from '@/app/components/bw';
+import { HomeLabel, ROW_TITLE } from '@/app/components/home/HomeLabel';
 import { ScreenHeader, Card } from '@/app/components/bw/Screen';
 import { currencySymbol, getActiveSymbol as sym, useCurrency } from '@/lib/currency';
 import { formatQuoteMoney } from '@/lib/services/quoteMath';
@@ -29,11 +30,12 @@ import { personName, personInitials } from '@/lib/personName';
 import { AcademyHelpButton } from '@/app/components/academy/AcademyHelpButton';
 import { LedColumn, LED_ROWS, ledLit } from '@/app/components/dashboard/LedColumn';
 import { useMoneyOverview } from '@/app/hooks/useMoneyOverview';
+import { MyEarningsCard } from '@/app/components/money/MyEarningsCard';
 import { YearEndSheet } from '@/app/components/money/YearEndSheet';
 import { PillButton } from '@/app/components/bw/Form';
 import { LoadFailed, StaleCopyNote } from '@/app/components/bw/LoadFailed';
 import { lastSyncedAt } from '@/lib/lastSynced';
-import { ClientsOweCard, MoneyTilesCard, MusicianTotalsCard, ProfitPerGigCard, overviewMoney } from '@/app/components/money/MoneyOverviewCards';
+import { ClientsOweCard, MoneyCard, MoneyHead, MoneyTilesCard, ProfitPerGigCard, overviewMoney } from '@/app/components/money/MoneyOverviewCards';
 
 interface AnalyticsViewProps {
   onClose: () => void;
@@ -89,14 +91,31 @@ const ShareBar: React.FC<{ share: number; top: boolean; index: number }> = ({ sh
   );
 };
 
-export const StatCard: React.FC<{ label: string; value: string | number; accent?: boolean; delay: number }> = ({ label, value, accent, delay }) => (
+/** A row of "More tools" that opens something else: its name, what it is for, a chevron. */
+const ToolRow: React.FC<{ title: string; line: string; onOpen: () => void; testId?: string }> = ({ title, line, onOpen, testId }) => (
+  <section data-testid={testId}>
+    <button
+      type="button"
+      onClick={onOpen}
+      className="w-full min-h-[64px] px-4 py-3 flex items-center gap-3 text-left cursor-pointer rounded-[24px] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foreground"
+    >
+      <span className="flex-1 min-w-0 flex flex-col gap-1">
+        <span className={ROW_TITLE}>{title}</span>
+        <span className="bw-body-sm text-muted-foreground [overflow-wrap:anywhere]">{line}</span>
+      </span>
+      <ChevronRight className="w-5 h-5 shrink-0 text-muted-foreground" aria-hidden />
+    </button>
+  </section>
+);
+
+export const StatCard: React.FC<{ label: string; value: string | number; accent?: boolean; delay: number; inside?: boolean }> = ({ label, value, accent, delay, inside }) => (
   <motion.div
     initial={{ opacity: 0, y: 10 }}
     animate={{ opacity: 1, y: 0 }}
     transition={{ delay }}
     className={cn(
       'flex-1 min-w-0 flex flex-col gap-1 px-4 py-3 rounded-[24px]',
-      accent ? 'bg-accent text-accent-foreground' : 'bg-card text-card-foreground',
+      accent ? 'bg-accent text-accent-foreground' : inside ? 'bg-background/60 dark:bg-black/25' : 'bg-card text-card-foreground',
     )}
   >
     {/* Two lines on a narrow screen (closed Duo), between words: "Total events", never "TOTAL EVE…". */}
@@ -274,6 +293,9 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboard
   const splitPages = twoPane && !wide && isAdmin;
   // iPad (plan F6): the overview in two columns; phone and Duo stay stacked.
   const twoColumns = wide && !!overview;
+  // 2.0, one column (phone): what is owed first; the rest folds under "More tools".
+  // Larger screens have the room: every part is open.
+  const fold = !!overview && !twoColumns && !splitPages && !laptop;
 
   const fees = monthlyFees ?? Array<number>(MONTH_SPAN).fill(0);
   const maxFee = Math.max(0, ...fees);
@@ -334,11 +356,13 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboard
   const gigsText = (n: number) => (n === 1 ? t('{count} gig', { count: n }) : t('{count} gigs', { count: n }));
 
   const byTypeCard = isAdmin ? (
-    <Card className="p-5 gap-4">
-      <div className="flex items-baseline justify-between gap-3">
-        <h2 className="bw-label-md">{t('Revenue by event type')}</h2>
-        <span className="bw-label-sm text-muted-foreground shrink-0">{now.getFullYear()}</span>
-      </div>
+    <MoneyCard
+      title={t('Revenue by event type')}
+      // Folded, a read that failed is said on the row, never behind it.
+      side={fold && feesFailed ? t('Couldn’t load your numbers') : fold && byType.rows.length > 0 ? `${typeLabels[byType.rows[0].type]} ${Math.round(byType.rows[0].share * 100)}%` : now.getFullYear()}
+      fold={fold}
+      testId="money-by-type"
+    >
       {feesFailed ? (
         <LoadFailed compact message={t('Couldn’t load your numbers')} onRetry={retryFees} />
       ) : yearGigs === null && bandId ? (
@@ -380,14 +404,21 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboard
           {t('Gigs in {currencies} are not counted here.', { currencies: leftOut.join(', ') })}
         </p>
       )}
-    </Card>
+    </MoneyCard>
   ) : null;
 
   const payoutsCard =
-    payoutGigs.length > 0 ? <AnalyticsPayoutsCard gigs={payoutGigs} people={payoutPeople} accentButton={splitPages} /> : null;
+    payoutGigs.length > 0 ? (
+      <AnalyticsPayoutsCard gigs={payoutGigs} people={payoutPeople} first={!overview?.owing.length} />
+    ) : isAdmin && payoutsRaw && bandId ? (
+      <section className="flex flex-col gap-3" data-testid="money-payouts" aria-label={t('You owe musicians')}>
+        <MoneyHead title={t('You owe musicians')} />
+        <p className="rounded-[24px] bg-card px-4 py-4 bw-body-md text-muted-foreground">{t('Nothing to send for the gigs you played.')}</p>
+      </section>
+    ) : null;
 
   // Plan F6 (admins): profit per gig, clients who owe, the musicians' year totals.
-  const profitCard = overview ? <ProfitPerGigCard gigs={overview.gigs} year={overview.year} onOpenEvent={onOpenEvent} /> : null;
+  const profitCard = overview ? <ProfitPerGigCard gigs={overview.gigs} year={overview.year} onOpenEvent={onOpenEvent} fold={fold} /> : null;
   const owingCard =
     overview && bandId ? (
       <ClientsOweCard
@@ -401,7 +432,9 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboard
     ) : null;
   // Plan F7 (admins): CSV exports and the year-end pack, in their own sheet.
   const exportsCard =
-    overview && bandId ? (
+    overview && bandId && fold ? (
+      <ToolRow title={t('Exports & year-end')} line={t('CSV files to keep or send to your accountant')} onOpen={() => setExportsOpen(true)} testId="money-exports" />
+    ) : overview && bandId ? (
       <Card className="p-5 gap-3" data-testid="money-exports">
         <h2 className="bw-label-md">{t('Exports & year-end')}</h2>
         <p className="bw-body-sm text-muted-foreground">
@@ -412,63 +445,64 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboard
         </PillButton>
       </Card>
     ) : null;
-  const musiciansCard = overview ? (
-    <MusicianTotalsCard musicians={overview.musicians} year={overview.year} nameOf={(id) => payoutPeople[id]?.name ?? null} />
-  ) : null;
-
-  // Figma "Duo · Next / Analytics": the trailing page, "Where it comes from".
-  const moneyPage =
-    splitPages && !loading
-      ? createPortal(
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="bw-pane-detail fixed inset-0 z-[70] bg-background text-foreground overflow-y-auto overflow-x-hidden"
-            style={{ overscrollBehaviorX: 'none', touchAction: 'pan-y' }}
-            aria-label={t('Where it comes from')}
-          >
-            <ScreenHeader
-              overline={[selectedBand?.name, t('Money')].filter(Boolean).join(' · ')}
-              title={t('Where it comes from')}
-            />
-            <div className="px-4 pt-4 flex flex-col gap-4 w-full" style={{ paddingBottom: 'calc(var(--safe-bottom) + 40px)' }}>
-              {profitCard}
-              {byTypeCard}
-              {payoutsCard}
-              {musiciansCard}
-              {exportsCard}
-            </div>
-          </motion.div>,
-          document.body,
-        )
-      : null;
 
   const overline = [selectedBand?.name, now.getFullYear()].filter(Boolean).join(' · ');
   // 179: the money overview did not load. Its place says so, with Try again: never its cards
   // gone without a word, nor the older "Total revenue" as if nothing had happened.
   const moFailed = isAdmin && mo.status === 'error';
+  // Nothing of the band's money loaded: said once, and one Try again reads it all.
+  const allFailed = moFailed && !overview && dashFailed && feesFailed;
   // 179 review M2: the dashboard's figures (gigs counted, revenue) that did not load.
   const dashFailedNote = dashFailed && dash ? <LoadFailed compact message={t('Couldn’t load your numbers')} onRetry={dash.retry} /> : null;
   const dashStaleNote = dashStale && dash ? <StaleCopyNote savedAt={lastSyncedAt()} onRetry={dash.retry} /> : null;
+  // Revenue change (Figma: inverse card, 32pt dot value, lime chart icon); not a "--" for a read that failed.
+  const changeCard = dashFailed ? null : (
+    <div className="flex items-center gap-3 px-5 py-4 rounded-[24px] bg-surface-inverse text-surface-inverse-foreground">
+      <div className="flex-1 min-w-0 flex flex-col gap-1">
+        <span className="bw-label-sm">{isAdmin ? t('Revenue vs previous period') : t('Your pay vs previous period')}</span>
+        <DotText text={changeLabel} size={32} label={t('Revenue change: {value}', { value: changeLabel })} />
+      </div>
+      <BarChart3 className="w-7 h-7 shrink-0 text-accent" aria-hidden />
+    </div>
+  );
+  // Plan F6: the money overview takes the place of "Total revenue". 2.0: one card, "This year",
+  // with its gigs and its change from before inside.
+  const yearFacts = (
+    <>
+      {dashFailedNote ?? (
+        <div className="flex gap-2">
+          <StatCard inside={!!overview} label={t('Total events')} value={totalEvents} delay={0.1} />
+          <StatCard inside={!!overview} label={t('Confirmed')} value={confirmed} delay={0.15} />
+          <StatCard inside={!!overview} label={t('Upcoming')} value={upcoming} delay={0.2} />
+        </div>
+      )}
+      {overview && changeCard}
+    </>
+  );
   const headline = overview || moFailed ? (
-    // Plan F6: the money overview takes the place of "Total revenue".
     <div className="flex flex-col gap-2">
       {/* Three across only on the Duo Laptop display (full width); a column of the iPad layout fits two. */}
       {overview ? (
-        <MoneyTilesCard overview={overview} threeAcross={laptop} />
+        <div className={fold ? 'rounded-[24px] bg-card text-card-foreground' : 'contents'}>
+          <MoneyTilesCard overview={overview} threeAcross={laptop} fold={fold}>{yearFacts}</MoneyTilesCard>
+        </div>
       ) : (
-        <LoadFailed message={t('Couldn’t load the money overview')} onRetry={mo.reload} retrying={mo.retrying} />
+        <>
+          <LoadFailed
+            message={t('Couldn’t load the money overview')}
+            onRetry={() => {
+              mo.reload();
+              if (!allFailed) return;
+              dash?.retry();
+              retryFees();
+            }}
+            retrying={mo.retrying}
+          />
+          {!allFailed && yearFacts}
+        </>
       )}
       {/* Review L9: a reload that failed under the numbers on screen. */}
       {overview && mo.stale && <StaleCopyNote savedAt={mo.loadedAt} onRetry={mo.reload} />}
-      {dashFailedNote ?? (
-        <div className="flex gap-2">
-          <StatCard label={t('Total events')} value={totalEvents} delay={0.1} />
-          <StatCard label={t('Confirmed')} value={confirmed} delay={0.15} />
-          <StatCard label={t('Upcoming')} value={upcoming} delay={0.2} />
-        </div>
-      )}
       {dashStaleNote}
     </div>
   ) : dashFailedNote ? (
@@ -485,17 +519,6 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboard
       </div>
       {otherTotalNote}
       {dashStaleNote}
-    </div>
-  );
-
-  // Revenue change (Figma: inverse card, 32pt dot value, lime chart icon); not a "--" for a read that failed.
-  const changeCard = dashFailed ? null : (
-    <div className="flex items-center gap-3 px-5 py-4 rounded-[24px] bg-surface-inverse text-surface-inverse-foreground">
-      <div className="flex-1 min-w-0 flex flex-col gap-1">
-        <span className="bw-label-sm">{isAdmin ? t('Revenue vs previous period') : t('Your pay vs previous period')}</span>
-        <DotText text={changeLabel} size={32} label={t('Revenue change: {value}', { value: changeLabel })} />
-      </div>
-      <BarChart3 className="w-7 h-7 shrink-0 text-accent" aria-hidden />
     </div>
   );
 
@@ -570,11 +593,12 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboard
   // Plan F6: the same six months on cash basis (admins).
   const cashMonthCard =
     cash && flow ? (
-      <Card className="p-5 gap-4" data-testid="money-cash-chart">
-        <div className="flex items-baseline justify-between gap-3">
-          <h2 className="bw-label-md">{t('Money in and out')}</h2>
-          <span className="bw-label-sm text-muted-foreground shrink-0">{t('By payment date')}</span>
-        </div>
+      <MoneyCard
+        title={t('Money in and out')}
+        side={fold ? t('{in} in · {out} out', { in: overviewMoney(flow.in), out: overviewMoney(flow.out) }) : t('By payment date')}
+        fold={fold}
+        testId="money-cash-chart"
+      >
         <div
           className="flex items-end justify-between"
           {...(onSelectMonth
@@ -657,14 +681,58 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboard
           </PillButton>
         )}
         {windowNote}
-      </Card>
+      </MoneyCard>
     ) : null;
   const monthCard = cashMonthCard ?? bookedMonthCard;
 
-  // Per member this year (admins: whole band; members: themselves)
+  // The viewer's own: what they are owed and what they earned (2.0).
+  const mineCard =
+    bandId && userId ? (
+      <MyEarningsCard bandId={String(bandId)} bandName={selectedBand?.name} userId={userId} name={payoutPeople[userId]?.name ?? t('Member')} today={toLocalDateString(now)} />
+    ) : null;
+
+  // Per member this year (admins: whole band; members: themselves). With the overview, one card:
+  // each musician's money and what they played.
   const memberStatsCard = bandId ? (
-    <MemberStatsCard bandId={bandId} isAdmin={isAdmin} currentUserId={user?.id} bandName={selectedBand?.name} />
+    <MemberStatsCard
+      bandId={bandId}
+      isAdmin={isAdmin}
+      currentUserId={user?.id}
+      bandName={selectedBand?.name}
+      fold={fold}
+      totals={overview?.musicians}
+      nameOf={(id) => payoutPeople[id]?.name ?? null}
+    />
   ) : null;
+
+  // Figma "Duo · Next / Analytics": the trailing page, "Where it comes from".
+  const moneyPage =
+    splitPages && !loading
+      ? createPortal(
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="bw-pane-detail fixed inset-0 z-[70] bg-background text-foreground overflow-y-auto overflow-x-hidden"
+            style={{ overscrollBehaviorX: 'none', touchAction: 'pan-y' }}
+            aria-label={t('Where it comes from')}
+          >
+            <ScreenHeader
+              overline={[selectedBand?.name, t('Money')].filter(Boolean).join(' · ')}
+              title={t('Where it comes from')}
+            />
+            <div className="px-4 pt-4 flex flex-col gap-4 w-full" style={{ paddingBottom: 'calc(var(--safe-bottom) + 40px)' }}>
+              {monthCard}
+              {profitCard}
+              {byTypeCard}
+              {overview && memberStatsCard}
+              {exportsCard}
+            </div>
+          </motion.div>,
+          document.body,
+        )
+      : null;
+
 
 
   return (
@@ -676,11 +744,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboard
       className="bw-pane-hub fixed inset-0 z-[70] bg-background text-foreground overflow-y-auto overflow-x-hidden"
       style={{ overscrollBehaviorX: 'none', touchAction: 'pan-y' }}
     >
-      <ScreenHeader sticky collapseTitle={t('Data insights')} onBack={onClose} overline={overline} actions={<AcademyHelpButton article="analytics" />} title={(() => {
-        // Two lines: the first word, then the rest ("Data / insights").
-        const [first, ...rest] = t('Data insights').split(' ');
-        return rest.length ? <>{first}<br />{rest.join(' ')}</> : first;
-      })()}>
+      <ScreenHeader sticky collapseTitle={t('Money')} onBack={onClose} overline={overline} actions={<AcademyHelpButton article="analytics" />} title={t('Money')}>
         {laptop && !loading && <div className="bw-hub-fold">{headline}</div>}
       </ScreenHeader>
 
@@ -691,38 +755,68 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboard
           </div>
         ) : (
           twoColumns ? (
-            // iPad: the client's side on the left, the band's side on the right.
+            // iPad: what is owed and the year on the left, the details on the right.
             <div className="grid grid-cols-2 gap-4 items-start" data-testid="analytics-columns">
-              <div className="flex flex-col gap-4 min-w-0">
-                {!laptop && headline}
-                {changeCard}
-                {monthCard}
+              <div className="flex flex-col gap-6 min-w-0">
                 {owingCard}
+                {payoutsCard}
+                {mineCard}
+                {!laptop && headline}
               </div>
               <div className="flex flex-col gap-4 min-w-0">
+                {monthCard}
                 {profitCard}
                 {byTypeCard}
-                {payoutsCard}
-                {musiciansCard}
-                {exportsCard}
                 {memberStatsCard}
+                {exportsCard}
               </div>
             </div>
-          ) : (
+          ) : overview ? (
             <>
-              {/* Duo Laptop: the headline numbers sit on the Display. */}
+              <div className="flex flex-col gap-8">
+                {owingCard}
+                {payoutsCard}
+                {mineCard}
+                {/* Duo Laptop: the year's numbers sit on the Display. */}
+                {!laptop && headline}
+              </div>
+              {fold ? (
+                <div className="mt-4 flex flex-col gap-3">
+                  <HomeLabel>{t('More tools')}</HomeLabel>
+                  <div className="rounded-[24px] bg-card text-card-foreground overflow-hidden divide-y divide-border">
+                    {monthCard}
+                    {onOpenMoneyFlow && (
+                      <ToolRow title={t('Money flow')} line={t('Every payment and expense, one by one')} onOpen={onOpenMoneyFlow} testId="money-open-flow" />
+                    )}
+                    {profitCard}
+                    {byTypeCard}
+                    {memberStatsCard}
+                    {exportsCard}
+                  </div>
+                </div>
+              ) : (
+                <>
+                  {/* On the open Duo these are the other page. */}
+                  {!splitPages && monthCard}
+                  {!splitPages && profitCard}
+                  {!splitPages && byTypeCard}
+                  {!splitPages && memberStatsCard}
+                  {!splitPages && exportsCard}
+                </>
+              )}
+            </>
+          ) : (
+            // A member, or an overview that did not load.
+            <>
+              {!isAdmin && mineCard}
               {!laptop && headline}
+              {payoutsCard}
+              {isAdmin && mineCard}
+              {!isAdmin && memberStatsCard}
               {changeCard}
-              {monthCard}
-              {owingCard}
-              {/* Profit per gig, revenue by type, payouts due and the year totals
-                  (admins only); on the open Duo they move to their own page. */}
-              {!splitPages && profitCard}
-              {!splitPages && byTypeCard}
-              {!splitPages && payoutsCard}
-              {!splitPages && musiciansCard}
-              {!splitPages && exportsCard}
-              {memberStatsCard}
+              {!splitPages && !allFailed && monthCard}
+              {!splitPages && !allFailed && byTypeCard}
+              {isAdmin && !allFailed && memberStatsCard}
             </>
           )
         )}

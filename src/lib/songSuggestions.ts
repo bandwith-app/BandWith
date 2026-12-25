@@ -9,8 +9,9 @@ import type { SongChart } from './ireal';
  *   lyrics    a corrected songs.lyrics (chords inline, as stored)
  *   chords    the same text where only the chords change, or a chord chart
  *   note      a note for the whole band (goes into songs.notes)
+ *   version   a member's own version of the song: only the parts that differ
  */
-export type SuggestionKind = 'new_song' | 'lyrics' | 'chords' | 'note';
+export type SuggestionKind = 'new_song' | 'lyrics' | 'chords' | 'note' | 'version';
 export type SuggestionStatus = 'pending' | 'accepted' | 'accepted_edited' | 'rejected' | 'withdrawn';
 
 export interface SuggestionPerson {
@@ -26,7 +27,7 @@ export interface SongSuggestion {
   song_id: string | null;
   song_title: string;
   kind: SuggestionKind;
-  proposed: { lyrics?: string; chord_chart?: SongChart; note?: string };
+  proposed: { lyrics?: string; chord_chart?: SongChart; note?: string } & Record<string, unknown>;
   /** The song when the suggestion was made (server-side copy). */
   original: { lyrics?: string | null; chord_chart?: SongChart | null; notes?: string | null };
   message: string | null;

@@ -1,6 +1,6 @@
 import React from 'react';
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { render, screen, cleanup } from '@testing-library/react';
+import { render, screen, cleanup, fireEvent } from '@testing-library/react';
 
 vi.mock('@/lib/haptics', () => ({
   haptic: { tap: vi.fn(), medium: vi.fn(), confirm: vi.fn(), delete: vi.fn(), selection: vi.fn() },
@@ -40,7 +40,7 @@ const leader = (): StageLiveControls => ({
 });
 
 const STEPS = [
-  { label: 'Load in', time: '17:00', display: 'TBD' },
+  { label: 'Load-in', time: '17:00', display: 'TBD' },
   { label: 'Soundcheck', time: '18:30', display: 'TBD' },
   { label: 'Show', time: '21:00', display: 'TBD' },
   { label: 'End', time: '23:30', display: 'TBD' },
@@ -54,8 +54,8 @@ describe('Stage mode on a rehearsal (live mode)', () => {
     expect(screen.getByRole('dialog', { name: 'Live: Weekly rehearsal' })).toBeInTheDocument();
     expect(screen.getByText('Live · Tue 17 Nov')).toBeInTheDocument();
     expect(screen.queryByRole('list', { name: 'Run of show' })).toBeNull();
-    expect(screen.queryByText('Load in')).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Strike Paper Boats off tonight' })).toBeNull();
+    expect(screen.queryByText('Load-in')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Skip a song' })).toBeNull();
     // The live core stays: the songs, Prev / Next, the leader's status.
     expect(screen.getByText('Paper Boats')).toBeInTheDocument();
     expect(screen.getByText('Superstition')).toBeInTheDocument();
@@ -81,8 +81,10 @@ describe('Stage mode on a gig (unchanged)', () => {
     expect(screen.getByRole('dialog', { name: 'Live: Rooftop Session' })).toBeInTheDocument();
     expect(screen.getByText('Live · Mon 16 Nov')).toBeInTheDocument();
     const run = screen.getByRole('list', { name: 'Run of show' });
-    for (const label of ['Load in', 'Soundcheck', 'End']) expect(run).toHaveTextContent(label);
-    expect(screen.getByRole('button', { name: 'Strike Paper Boats off tonight' })).toBeInTheDocument();
+    for (const label of ['Load-in', 'Soundcheck', 'End']) expect(run).toHaveTextContent(label);
+    // 2.0: no minus on every row; one button asks which song.
+    fireEvent.click(screen.getByRole('button', { name: 'Skip a song' }));
+    expect(screen.getByRole('button', { name: 'Skip Paper Boats tonight' })).toBeInTheDocument();
     expect(screen.getAllByRole('button', { name: 'Exit Live' }).length).toBeGreaterThan(0);
     vi.useRealTimers();
   });

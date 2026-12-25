@@ -1,5 +1,5 @@
 import { test, expect, type App } from '../fixtures';
-import { eventDetail, openCreate, openEvent } from '../support/flows';
+import { escapeRe, eventDetail, openCreate, openEvent, openResidency } from '../support/flows';
 
 /**
  * Residencies (250): every night is a real gig linked to a series. The
@@ -160,9 +160,10 @@ test('residency: created from the gig wizard, every night in one tap @smoke', as
   };
   await openCreate(app, 'New gig');
   const entry = app.page.getByTestId('residency-entry').filter({ visible: true }).first();
-  await expect(entry.getByRole('radio', { name: app.t('One night') })).toHaveAttribute('aria-checked', 'true');
+  // Off until asked: a row on a phone's one page, a switch in the tablet's composer.
+  await expect(entry).toContainText(new RegExp(escapeRe(app.t('One night')), 'i'));
   await shot('0-switch');
-  await entry.getByRole('radio', { name: app.t('Residency') }).click();
+  await openResidency(app);
   await app.settle();
   const layer = app.page.getByTestId('residency-layer');
   await expect(layer).toBeVisible();

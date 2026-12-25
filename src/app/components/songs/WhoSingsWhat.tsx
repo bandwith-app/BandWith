@@ -175,7 +175,8 @@ export const VoiceAssignmentScope: React.FC<VoiceAssignmentScopeProps> = ({ song
   const stored = useStoredParts(songId, setlistSongId, enabled, held);
   // The song it was opened on, kept: a practiced setlist goes to its next song under the sheet.
   const [open, setOpen] = React.useState<AssignTarget | null>(null);
-  const isAdmin = !!band?.isAdmin;
+  // On a private song nobody else sings: nothing to hand out.
+  const isAdmin = !!band?.isAdmin && !band.mine;
   const value = React.useMemo(
     () => ({ parts: effectiveVocalParts(stored.song, stored.setlist), onAssign: isAdmin && enabled && songId ? () => setOpen({ songId, setlistSongId, songTitle, lyrics, savedLyrics, parts: used }) : undefined, live }),
     [stored.song, stored.setlist, isAdmin, enabled, live, songId, setlistSongId, songTitle, lyrics, savedLyrics, used],

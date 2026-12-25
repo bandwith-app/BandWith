@@ -123,10 +123,10 @@ describe('EventDetail: payouts paid and confirmed (221)', () => {
     render(<EventDetail event={gig({ paymentStatus: 'partial' })} onClose={vi.fn()} isAdmin currentUserId="admin" />);
     const sheet = await feeSheet();
     expect(sheet.getByTestId('shares-locked')).toBeTruthy();
-    expect((sheet.getByRole('button', { name: 'Pay Sam Ortiz' }) as HTMLButtonElement).disabled).toBe(true);
+    expect((sheet.getByRole('button', { name: 'Mark as sent: Sam Ortiz' }) as HTMLButtonElement).disabled).toBe(true);
     expect(screen.queryByRole('button', { name: 'Mark all as sent' })).toBeNull();
     // Nor is paying them the next thing to do on the gig.
-    expect(screen.queryByRole('button', { name: /^Mark paid/ })).toBeNull();
+    expect(screen.queryByTestId('ed-primary-bar')).toBeNull();
   });
 
   it('client paid in full → "Pay" opens the sheet with the musician’s own method', async () => {
@@ -137,14 +137,14 @@ describe('EventDetail: payouts paid and confirmed (221)', () => {
     const sheet = await feeSheet();
     expect(sheet.queryByTestId('shares-locked')).toBeNull();
     expect(screen.getAllByRole('button', { name: 'Mark all as sent' }).length).toBeGreaterThan(0);
-    fireEvent.click(sheet.getByRole('button', { name: 'Pay Sam Ortiz' }));
+    fireEvent.click(sheet.getByRole('button', { name: 'Mark as sent: Sam Ortiz' }));
     const block = within(await screen.findByTestId('pay-block'));
     expect(mocks.prefs).toHaveBeenCalledWith('evt-a');
     expect(block.getByText('Venmo · sam-ortiz')).toBeTruthy();
     expect(block.getByText('Rooftop wedding · Nov 28')).toBeTruthy();
     expect(block.getByRole('button', { name: 'Open and pay' })).toBeTruthy();
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Mark as sent' }));
+      fireEvent.click(within(block.getByRole('button', { name: 'Open and pay' }).closest('[role="dialog"]') as HTMLElement).getByRole('button', { name: 'Mark as sent' }));
     });
     expect(mocks.setPaid).toHaveBeenCalledWith('u-2', true, expect.objectContaining({ method: 'venmo' }));
   });

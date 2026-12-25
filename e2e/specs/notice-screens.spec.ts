@@ -302,7 +302,7 @@ test.describe('288: a member drops out, and the admins are told, or the member k
     await openSheet(app);
     await writesFail(app, true);
     const sheet = sheetOf(app);
-    await sheet.getByRole('radio', { name: app.t("CAN'T MAKE IT"), exact: true }).click();
+    await sheet.getByRole('radio', { name: app.t("I can't"), exact: true }).click();
     await sheet.getByRole('button', { name: app.t('Send RSVP'), exact: true }).click();
     await expect(sheet).toBeHidden();
 

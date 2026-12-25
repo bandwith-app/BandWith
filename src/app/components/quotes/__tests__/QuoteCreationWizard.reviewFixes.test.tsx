@@ -74,16 +74,12 @@ async function openNew(props: Record<string, unknown> = {}) {
 const draftKeys = () => Array.from({ length: localStorage.length }, (_, i) => localStorage.key(i) || '').filter((k) => k.includes('quote-new'));
 const typeClient = (name: string) => fireEvent.change(screen.getByPlaceholderText('Client full name'), { target: { value: name } });
 const clientValue = () => (screen.getByPlaceholderText('Client full name') as HTMLInputElement).value;
-const next = async () => {
-  fireEvent.click(screen.getByRole('button', { name: /^next/i }));
+/** 2.0: one page; everything past who, when, where and the lineup is a row that opens on a tap. */
+const unfold = async (row: string) => {
+  fireEvent.click(within(screen.getByTestId(row)).getAllByRole('button')[0]);
   await settle();
 };
-const toReview = async () => {
-  await next();
-  await next();
-  await screen.findByText('Breakdown');
-};
-const setBaseFee = (v: string) => fireEvent.change(screen.getByLabelText('Base fee override'), { target: { value: v } });
+const setBaseFee = (v: string) => fireEvent.change(screen.getByLabelText('Band fee'), { target: { value: v } });
 const gross = (letter: string) => Number((screen.getByLabelText(`Gross fee for option ${letter}`) as HTMLInputElement).value);
 const optionName = (letter: string) => (screen.getByLabelText(`Option ${letter} name`) as HTMLInputElement).value;
 
@@ -260,9 +256,9 @@ describe('L6: the options the app makes', () => {
     render(<QuoteCreationWizard initialData={{ eventDate: '2027-06-12' } as never} onClose={vi.fn()} onCreate={vi.fn()} />);
     await screen.findByText('New quote');
     await settle();
-    await toReview();
+    await unfold('quote-price');
+    await unfold('quote-terms');
     setBaseFee('300');
-    fireEvent.click(screen.getByRole('button', { name: /multi-option proposal & terms/i }));
     fireEvent.click(screen.getByLabelText('Multi-option proposal comparison table'));
     await settle();
   };
@@ -300,9 +296,9 @@ describe('L6: an option of an older quote that is exactly the app’s follows th
   it('options saved with no `auto` (made by the app) follow a new fee; one that differs stays', async () => {
     // Made by the app, saved, then stored without the flag (an older quote).
     const first = await openNew({ initialData: { eventDate: '2027-06-12' } });
-    await toReview();
+    await unfold('quote-price');
+    await unfold('quote-terms');
     setBaseFee('300');
-    fireEvent.click(screen.getByRole('button', { name: /multi-option proposal & terms/i }));
     fireEvent.click(screen.getByLabelText('Multi-option proposal comparison table'));
     await settle();
     fireEvent.change(screen.getByLabelText('Gross fee for option C'), { target: { value: '900' } });

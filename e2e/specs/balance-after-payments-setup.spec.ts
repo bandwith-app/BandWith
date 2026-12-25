@@ -92,14 +92,14 @@ test('183: the same from a quote: the quote opens again with its balance sheet',
   const quoteId = db.quotes.find((q) => q.event_name === SEED.wedding)!.id;
   await app.page.evaluate((id) => window.dispatchEvent(new CustomEvent('push-navigate', { detail: { screen: 'quotes', quoteId: id } })), quoteId);
   await askBalance(app).click();
-  await expect(app.page.getByRole('heading', { name: app.t('All quotes') })).toHaveCount(1);
+  await expect(app.page.getByRole('heading', { name: app.t('Quotes'), exact: true })).toHaveCount(1);
   await balanceSheet(app).getByRole('button', { name: app.t('Set up payments'), exact: true }).first().click();
   await expect(pricing(app)).toBeVisible();
 
   await app.page.evaluate((id) => window.dispatchEvent(new CustomEvent('push-navigate', { detail: { screen: 'event', eventId: id } })), other);
   await expect(eventDetail(app)).toContainText('Rooftop Session', { ignoreCase: true });
   // The Quotes page has left the screen: Back draws it anew.
-  await expect(app.page.getByRole('heading', { name: app.t('All quotes') })).toHaveCount(0);
+  await expect(app.page.getByRole('heading', { name: app.t('Quotes'), exact: true })).toHaveCount(0);
   await systemBack(app);
   await expect(pricing(app)).toBeVisible();
   await pricing(app).getByRole('button', { name: app.t('Close pricing') }).first().click();

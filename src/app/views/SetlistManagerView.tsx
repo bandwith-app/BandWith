@@ -26,6 +26,9 @@ import {
   AlertCircle,
   Pencil,
   Volume2,
+  Copy,
+  Users,
+  Lock,
 } from '@/app/components/icons';
 import { closePracticePage, keyInPractice, openPracticeReader, PRACTICE_PAGE, practiceStep, resumePractice, setlistGoesOn, setSetlistGoesOn, startPractice, takePracticePage, updatePractice, usePracticeSession } from '@/lib/practiceSession';
 import { MiniPlayerEndSpacer } from '@/app/components/ui/MiniPlayerEndSpacer';
@@ -96,12 +99,21 @@ import { AcademyHelpButton } from '@/app/components/academy/AcademyHelpButton';
 import { fetchBandPlan } from '@/lib/usePlan';
 import { BandRequiredScreen } from '@/app/components/band/BandRequired';
 import { useBandFeatures } from '@/lib/bandFeatures';
+import { allSetlists, allSongs, useRepertoirePlace, type PlaceTarget } from '@/app/components/mysongs/RepertoirePlaces';
+import { AllBandsList, PlaceSongRow, SongOwnerRow } from '@/app/components/mysongs/AllBandsList';
+import { BandPickSheet, WhereSheet } from '@/app/components/mysongs/BandPicker';
+import { bringSongs, stateOfLink } from '@/lib/services/mySongs';
+import { SongStateLine } from '@/app/components/mysongs/state';
+import { SongBandsSheet, SongStateRow } from '@/app/components/mysongs/SongBandsSheet';
+import { BringSheet } from '@/app/components/mysongs/BringSheet';
+import { SegmentedTabs } from '@/app/components/bw/SegmentedTabs';
 import { madeWithMark } from '@/lib/planText';
 import { SongPage, type SongOpenAt } from '@/app/components/songs/SongPage';
 import { OPEN_SONG_AT, REPERTOIRE_LIST, takeSongTarget } from '@/lib/songEdit';
 import { lightAround, newestRows } from '@/lib/repertoireSpot';
 import { askSpot, clearSpot, spotGone, spotGoneLine, useSpotAsk, useSpotLoaded, type SpotAsk } from '@/lib/spotlight';
 import { AddSongSheet, type ManyInfo } from '@/app/components/songs/QuickAddSong';
+import { bandFilesOf, withBandFiles } from '@/lib/mySongs/files';
 import { SongAddPage } from '@/app/components/songs/editor/SongAddPage';
 import { runGuarded } from '@/lib/unsavedGuard';
 import { OfflineAudioCard } from '@/app/components/event/OfflineAudioCard';
@@ -243,6 +255,16 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
   // (Only while the band list is still loading is the loader below right.)
   const bandsNotLoaded = bandFeatures && !selectedBand?.id && !bandsLoading && !bands?.length;
   const { user } = useAuth();
+  // My songs (flag `my_songs`): this same screen, on a band's songs, on all my bands' together, or on mine.
+  const places = useRepertoirePlace();
+  const mine = places?.place === 'mine';
+  const all = places?.place === 'all';
+  const severalBands = (places?.bands.length ?? 0) > 1;
+  const [pickBandOpen, setPickBandOpen] = useState(false);
+  const [whereOpen, setWhereOpen] = useState<'song' | 'setlist' | null>(null);
+  const [bringOpen, setBringOpen] = useState(false);
+  const [bandsSheetFor, setBandsSheetFor] = useState<string | null>(null);
+  const linksOf = (songId: string) => (places?.links ?? []).filter((l) => l.song_id === songId);
   // Setlists are written by admins only (migration 074); members read them.
   const canEditSetlists = isAdmin;
   const [viewMode, setViewMode] = useState<ViewMode>('songs');
@@ -321,11 +343,24 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
   };
   const closeSetPageRef = useRef(closeSetPage);
   closeSetPageRef.current = closeSetPage;
+  // What is played may be one of My songs, or another band's than the one shown: the Repertoire goes there first.
+  const goToSongsOf = (bandId: string | null | undefined, open?: PlaceTarget): boolean => {
+    if (!places || !bandId || bandId === selectedBand?.id) return false;
+    places.go(places.bands.some((b) => b.id === bandId) ? 'band' : 'mine', { bandId, open });
+    return true;
+  };
+  const goToSongsOfRef = useRef(goToSongsOf);
+  goToSongsOfRef.current = goToSongsOf;
+  const practiceRef = useRef(practice);
+  practiceRef.current = practice;
   const openSetFromRef = useRef<(from: CameFor) => Promise<void>>(async () => {});
   useEffect(() => {
     // The mini player's Lyrics, or Resume.
     const show = () => {
-      if (takePracticePage()) setSetPageOpen(true);
+      if (!takePracticePage()) return;
+      const s = practiceRef.current;
+      goToSongsOfRef.current(s?.songs[s.index]?.band_id);
+      setSetPageOpen(true);
     };
     show();
     window.addEventListener(PRACTICE_PAGE, show);
@@ -341,6 +376,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
       const from = target.page && (target.back || target.setlistId) ? { id: target.id, title: target.title ?? null, setlistId: target.setlistId ?? null, back: target.back } : null;
       setCameFor(from);
       closeSetPageRef.current();
+      if (!from && goToSongsOfRef.current(target.bandId, { kind: 'song', id: target.id })) return;
       setSongOpenAt({ id: target.id, step: target.step, page: target.page });
       if (from?.setlistId) {
         void openSetFromRef.current(from);
@@ -460,6 +496,22 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- on the band's change only
   }, [selectedBand?.id]);
+
+  // My songs: a search result of the other place opens there.
+  const openHere = places?.open;
+  useEffect(() => {
+    if (!openHere) return;
+    setSearchQuery('');
+    if (openHere.kind === 'setlist') {
+      setOpenSongId(null);
+      setViewMode('setlists');
+      void openSetlistEditor(openHere.id);
+      return;
+    }
+    setViewMode('songs');
+    setOpenSongId(openHere.id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once for each thing asked for
+  }, [openHere]);
 
   // The song reader opened from a row belongs to Repertoire: leaving Repertoire
   // (Back, the Duo rail) closes it instead of leaving it over the next screen.
@@ -959,13 +1011,20 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
   const songsNotRead = notRead?.bandId === selectedBand?.id && !!notRead?.songs;
   const setlistsNotRead = notRead?.bandId === selectedBand?.id && !!notRead?.setlists;
   const listNotRead = viewMode === 'songs' ? songsNotRead : setlistsNotRead;
-  const repCta = !loading && (viewMode === 'songs' ? shownSongs.length > 0 : canEditSetlists && shownSetlists.length > 0);
+  const repCta = all ? places.bands.some((b) => typeof places.lists[b.id] === 'object') : !loading && (viewMode === 'songs' ? shownSongs.length > 0 : canEditSetlists && shownSetlists.length > 0);
   const filteredSongs = shownSongs.filter(song =>
     (song.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
       song.artist?.toLowerCase().includes(searchQuery.toLowerCase())) &&
     // The status chips live in the tablet rail only; the phone lists every song.
     (!hubShell || songFilter === 'all' || song.status === songFilter)
   );
+
+  // My songs: a search looks in both places, and each result says where it is.
+  const query = searchQuery.trim().toLowerCase();
+  const elsewhere =
+    places && query && viewMode === 'songs'
+      ? places.others.filter((s) => s.title.toLowerCase().includes(query) || !!s.artist?.toLowerCase().includes(query))
+      : [];
 
   const filteredSetlists = shownSetlists.filter(setlist =>
     setlist.name.toLowerCase().includes(searchQuery.toLowerCase())
@@ -1594,7 +1653,13 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
         .filter((r): r is { item: EditorItem; fullIndex: number; song: Song } => !!r.song),
     [editorItems, songsById],
   );
-  const editorSongs = useMemo(() => editorRows.map((r) => ({ ...r.song, rowId: r.item.rowId, setKey: r.item.key })), [editorRows]);
+  const myLinks = mine ? places.links : null;
+  // My songs play the bands' recordings where they have none (326).
+  const lentFiles = useMemo(() => new Map((myLinks ?? []).map((l) => [l.song_id, bandFilesOf(myLinks!.filter((x) => x.song_id === l.song_id))])), [myLinks]);
+  const editorSongs = useMemo(
+    () => editorRows.map((r) => ({ ...withBandFiles(r.song, lentFiles.get(r.song.id)), rowId: r.item.rowId, setKey: r.item.key })),
+    [editorRows, lentFiles],
+  );
   /** For "Audio on this device": every song with a recording. */
   const editorAudio = useMemo(() => editorSongs.map((s) => ({ title: s.title, audio: s.audio_url || undefined })), [editorSongs]);
 
@@ -1748,7 +1813,12 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     </motion.section>
   ) : null;
 
-  const repertoireLine =
+  const together = all ? places.bands.flatMap((b) => { const l = places.lists[b.id]; return typeof l === 'object' ? [l] : []; }) : [];
+  const repertoireLine = all ? (
+    together.length
+      ? [t('{count} bands', { count: places.bands.length }), t('{count} songs', { count: together.reduce((n, l) => n + l.songs.length, 0) }), t('{count} setlists', { count: together.reduce((n, l) => n + l.setlists.length, 0) })].join(' · ')
+      : undefined
+  ) :
     // Totals only when both lists were read ("0 setlists" beside a list that failed).
     !loading && !songsNotRead && !setlistsNotRead && (songs.length > 0 || setlists.length > 0)
       ? [
@@ -1803,7 +1873,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     };
   }, [setPage, songsById, goesOn, isAdmin, t]);
 
-  if (!bandFeatures || bandsNotLoaded) {
+  if (!mine && (!bandFeatures || bandsNotLoaded)) {
     return (
       <BandRequiredScreen
         onBack={onClose}
@@ -1823,11 +1893,11 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
       {/* Bulk import goes straight into the library: admins only.
           Members suggest one song at a time, reviewed by an admin. */}
       {/* Part U · U1.1: import is secondary (Options); the one add action is pinned at the bottom. */}
-      {viewMode === 'songs' && isAdmin && <OptionsButton disabled={importing} onClick={() => setRepOptionsOpen(true)} />}
+      {viewMode === 'songs' && isAdmin && !all && <OptionsButton disabled={importing} onClick={() => setRepOptionsOpen(true)} />}
     </>
   );
 
-  const suggestionsRow = viewMode === 'songs' && (isAdmin ? pendingSuggestions > 0 : true) ? (
+  const suggestionsRow = viewMode === 'songs' && !all && !mine && (isAdmin ? pendingSuggestions > 0 : true) ? (
     <ListRow
       icon={<MessageSquare />}
       title={isAdmin ? t('Suggestions from members') : t('My suggestions')}
@@ -1839,12 +1909,47 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
             : t('Corrections to lyrics or chords, notes for the band')
       }
       trailing={isAdmin ? <Tag variant="accent">{pendingSuggestions}</Tag> : undefined}
-      onClick={() => openSongSuggestions()}
+      onClick={() => openSongSuggestions({ bandId: selectedBand?.id })}
     />
   ) : null;
 
   const songStatusLabel = (status?: string | null) =>
     status === 'ready' ? t('Ready') : status === 'learning' ? t('Learning') : status === 'suggested' ? t('Suggested') : '—';
+
+  /** Whose the song or setlist on screen is, when it isn't simply the open band's. */
+  const notOpenBand = places && !mine && (all || selectedBand?.id !== places.openBand?.id) ? selectedBand?.name : undefined;
+  /** In "All my bands" (or found from My songs in it): that thing's page, over the same list. */
+  const openIn = (what: PlaceTarget, bandId: string) => guardEditor(() => places?.go(mine && places.band ? 'band' : 'all', { bandId, open: what }));
+  // Said wherever there is more than one place it could go to.
+  const addHere = () => (all ? setWhereOpen(viewMode === 'songs' ? 'song' : 'setlist') : viewMode === 'songs' ? setShowAddSong(true) : setShowAddSetlist(true));
+  const addLabel =
+    viewMode === 'songs'
+      ? mine
+        ? t('Add to My songs')
+        : severalBands && !all && selectedBand
+          ? isAdmin ? t('Add song to {band}', { band: selectedBand.name }) : t('Suggest a song to {band}', { band: selectedBand.name })
+          : isAdmin || all ? t('Add song') : t('Suggest a song')
+      : severalBands && !all && !mine && selectedBand
+        ? t('New setlist for {band}', { band: selectedBand.name })
+        : t('New setlist');
+  const otherPlace = mine ? (places?.band?.name ?? t('All my bands')) : t('My songs');
+  const elsewhereList = elsewhere.length > 0 && (
+    <section className="flex flex-col gap-4">
+      <h2 className="bw-label-sm text-muted-foreground">{otherPlace}</h2>
+      <ul className="flex flex-col gap-4" aria-label={otherPlace}>
+        {elsewhere.map((song) => (
+          <li key={song.id}>
+            <PlaceSongRow
+              song={song}
+              band={mine && !places?.band ? places?.nameOf(song.band_id) : undefined}
+              state={mine ? undefined : <SongStateLine links={linksOf(song.id)} song={song} />}
+              onOpen={() => (mine ? openIn({ kind: 'song', id: song.id }, song.band_id) : guardEditor(() => places?.go('mine', { open: { kind: 'song', id: song.id } })))}
+            />
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
 
   const repBody = (
     <>
@@ -1864,14 +1969,31 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
             </div>
           )
         )}
+        {places && places.band !== undefined && (
+          <SegmentedTabs
+            label={t('Whose songs')}
+            value={mine ? 'mine' : 'band'}
+            onChange={(p) => {
+              if (p === 'mine') return mine ? undefined : guardEditor(() => places.go('mine'));
+              if (mine) return guardEditor(() => places.go(places.band ? 'band' : 'all', { bandId: places.band?.id }));
+              if (!severalBands) return;
+              places.refresh();
+              setPickBandOpen(true);
+            }}
+            tabs={[
+              { value: 'band', label: places.band?.name ?? t('All my bands'), menu: severalBands },
+              { value: 'mine', label: t('My songs') },
+            ]}
+          />
+        )}
         {!hubShell && (
           <>
             {/* View toggle (Figma Selector MD) */}
             <div className="flex gap-2">
-              <Selector size="md" selected={viewMode === 'songs'} onClick={() => setViewMode('songs')} count={songsNotRead ? undefined : shownSongs.length}>
+              <Selector size="md" selected={viewMode === 'songs'} onClick={() => setViewMode('songs')} count={all ? allSongs(places.lists, places.bands).length : songsNotRead ? undefined : shownSongs.length}>
                 {t('Songs')}
               </Selector>
-              <Selector size="md" selected={viewMode === 'setlists'} onClick={() => setViewMode('setlists')} count={setlistsNotRead ? undefined : shownSetlists.length}>
+              <Selector size="md" selected={viewMode === 'setlists'} onClick={() => setViewMode('setlists')} count={all ? allSetlists(places.lists, places.bands).length : setlistsNotRead ? undefined : shownSetlists.length}>
                 {t('Setlists')}
               </Selector>
             </div>
@@ -1885,7 +2007,15 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
           </>
         )}
 
-        {loading ? (
+        {all ? (
+          <>
+            {elsewhere.length > 0 && <h2 className="bw-label-sm text-muted-foreground">{t('All my bands')}</h2>}
+            <AllBandsList places={places} view={viewMode} query={query} openId={viewMode === 'songs' ? openSongId : editingSetlistId} found={elsewhere.length > 0} onOpen={openIn} />
+            {elsewhereList}
+          </>
+        ) : mine && places.failed ? (
+          <LoadFailed message={t('Could not load your songs and setlists')} onRetry={places.retry} />
+        ) : loading ? (
           <div className="flex items-center justify-center py-20">
             <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
           </div>
@@ -1899,16 +2029,33 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
             {!hubShell && suggestionsRow}
 
             {/* Songs with open rehearsal notes, also the ones hidden from Home (live v2 Q4). */}
-            {viewMode === 'songs' && <ToPractiseRow bandId={selectedBand?.id} userId={user?.id} />}
+            {viewMode === 'songs' && !mine && <ToPractiseRow bandId={selectedBand?.id} userId={user?.id} />}
 
             {/* A setlist from the website put off with "Not now". */}
-            {user?.id && <SiteSetlistCard userId={user.id} bandId={selectedBand?.id ?? null} />}
+            {user?.id && !mine && <SiteSetlistCard userId={user.id} bandId={selectedBand?.id ?? null} />}
 
             {/* List */}
             {/* What waits on this phone (317) still shows under it. */}
             {listNotRead && <LoadFailed message={t('Could not load your songs and setlists')} onRetry={() => (retryAsk.current?.kind === 'song' ? askAgain(retryAsk.current) : void fetchData())} />}
             {listNotRead && (viewMode === 'songs' ? filteredSongs : filteredSetlists).length === 0 ? null : viewMode === 'songs' ? (
-              filteredSongs.length === 0 ? (
+              filteredSongs.length === 0 && elsewhere.length > 0 ? null : filteredSongs.length === 0 && mine && !searchQuery ? (
+                <Card className="gap-6 p-6" data-testid="my-songs-empty">
+                  <div className="flex flex-col gap-2">
+                    <h2 className="bw-h2">{t('Songs of your own')}</h2>
+                    <p className="bw-body-lg text-muted-foreground">{t('Only you see them, and they follow you in every band. When one is ready, propose it.')}</p>
+                  </div>
+                  <div className="flex flex-col gap-2">
+                    <PillButton icon={<Plus className="w-[18px] h-[18px]" />} onClick={() => setShowAddSong(true)}>
+                      {t('Add song')}
+                    </PillButton>
+                    {places.bands.length > 0 && (
+                      <PillButton variant="outline" onClick={() => setBringOpen(true)}>
+                        {t('Bring from a band')}
+                      </PillButton>
+                    )}
+                  </div>
+                </Card>
+              ) : filteredSongs.length === 0 ? (
                 <Card className="items-center text-center py-10 gap-4">
                   <Music2 className="w-10 h-10 text-muted-foreground" />
                   <div className="flex flex-col gap-1">
@@ -1945,6 +2092,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                     <span className="w-5" />
                   </div>
                 )}
+                {elsewhere.length > 0 && <h2 className="bw-label-sm text-muted-foreground">{mine ? t('My songs') : places?.band?.name}</h2>}
                 <ul className={cn('flex flex-col', hubShell ? 'gap-1' : 'gap-4')} aria-label={t('All songs ({count})', { count: filteredSongs.length })}>
                   {filteredSongs.map((song, i) => {
                     const canPlay = !!(song.spotify_id || song.youtube_url || song.audio_url);
@@ -1980,6 +2128,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                                   ? [song.artist || t('Unknown artist'), song.key, song.bpm ? String(song.bpm) : null].filter(Boolean).join(' · ')
                                   : song.artist || t('Unknown artist')}
                               </span>
+                              {mine && <SongStateLine links={linksOf(song.id)} song={song} />}
                               <RowState state={rowState(song.id)} />
                             </span>
                             {hubShell === 'top' ? (
@@ -2017,6 +2166,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                                 <span className="bw-body-sm text-muted-foreground truncate">
                                   {[song.artist, song.key].filter(Boolean).join(' · ') || t('Unknown artist')}
                                 </span>
+                                {mine && <SongStateLine links={linksOf(song.id)} song={song} />}
                                 <RowState state={rowState(song.id)} />
                               </span>
                               <span className="flex flex-col items-end gap-1 shrink-0">
@@ -2098,6 +2248,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                 ))}
               </ul>
             )}
+            {elsewhereList}
           </>
         )}
     </>
@@ -2131,6 +2282,19 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
   };
 
   const openSong = openSongId ? songs.find((x) => x.id === openSongId) ?? null : null;
+  // The bands this song of mine can go to now: not there yet, or there in another version than mine.
+  const pageSong = setPage ? setSong : openSong;
+  // A band's song and mine: the one I have of it, or the way to take it.
+  const inMySongs = !mine && pageSong ? places?.links.find((l) => l.source_song_id === pageSong.id) : undefined;
+  const addToMySongs = async (song: Song) => {
+    const { data, error } = await bringSongs(song.band_id, { songIds: [song.id] });
+    if (error || !data) showAppToast(userMessage(error, t('Couldn’t add it to My songs. Try again.')), 'error');
+    else showAppToast(data.added ? t('Added to My songs') : t('You already had it in My songs'), 'success');
+  };
+  const sendTo = mine && pageSong ? bands.filter((b) => {
+    const link = linksOf(pageSong.id).find((l) => l.band_id === b.id);
+    return !link || ['mine', 'declined', 'refused', 'gone'].includes(stateOfLink(link, pageSong));
+  }) : [];
   /** Asked for from elsewhere and not here yet: its page says so, never the list under it. */
   const listRead = !loading && songsFor === selectedBand?.id;
   const waitingFor = cameFor && (cameFor.setlistId || openSongId) && !setPage && !openSong
@@ -2185,7 +2349,76 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
           void requestDeleteSong(x);
         }}
         onOpenExternal={(x) => void openLinkInApp(ultimateGuitarSearchUrl(x.title, x.artist))}
+        owner={notOpenBand && pageSong ? <SongOwnerRow name={notOpenBand} /> : undefined}
+        mySongs={
+          mine && pageSong
+            ? {
+                own: true,
+                files: lentFiles.get(pageSong.id),
+                action: sendTo.length ? { key: 'propose', label: sendTo.every((b) => b.user_role === 'admin') ? t('Add to a band') : t('Propose to a band'), icon: <Users />, more: true, onSelect: () => setBandsSheetFor(pageSong.id) } : undefined,
+                state: <SongStateRow song={pageSong} links={linksOf(pageSong.id)} canPropose={places.bands.length > 0} onOpen={() => setBandsSheetFor(pageSong.id)} />,
+              }
+            : places && pageSong
+              ? { action: inMySongs ? { key: 'mine', label: t('Open in My songs'), hint: t('Your own version'), icon: <Lock />, more: true, onSelect: () => guardEditor(() => {
+                  if (setPage) closeSetPage();
+                  places.go('mine', { open: { kind: 'song', id: inMySongs.song_id } });
+                }) } : { key: 'mine', label: t('Add to My songs'), hint: t('Your own version, only you see it'), icon: <Lock />, onSelect: () => void addToMySongs(pageSong) } }
+              : undefined
+        }
       />
+      {places && severalBands && (
+        <>
+          <BandPickSheet
+            open={pickBandOpen}
+            onClose={() => setPickBandOpen(false)}
+            places={places}
+            onPick={(id) => {
+              setPickBandOpen(false);
+              if (id ? id !== places.band?.id : places.band) guardEditor(() => places.go(id ? 'band' : 'all', { bandId: id ?? undefined }));
+            }}
+          />
+          <WhereSheet
+            open={!!whereOpen}
+            what={whereOpen ?? (viewMode === 'songs' ? 'song' : 'setlist')}
+            onClose={() => setWhereOpen(null)}
+            places={places}
+            onPick={(id) => {
+              setWhereOpen(null);
+              guardEditor(() => {
+                places.go(id ? 'band' : 'mine', { bandId: id ?? undefined });
+                if (whereOpen === 'setlist') setShowAddSetlist(true);
+                else setShowAddSong(true);
+              });
+            }}
+          />
+        </>
+      )}
+      {mine && pageSong && (
+        <SongBandsSheet
+          open={bandsSheetFor === pageSong.id}
+          song={pageSong}
+          links={linksOf(pageSong.id)}
+          onClose={() => setBandsSheetFor(null)}
+          onSaved={(x) => setSongs((prev) => prev.map((s) => (s.id === x.id ? { ...s, ...x } : s)))}
+          onOpenInBand={(bandId, songId) => {
+            setBandsSheetFor(null);
+            places.go('band', { bandId, open: { kind: 'song', id: songId } });
+          }}
+        />
+      )}
+      {mine && (
+        <BringSheet
+          open={bringOpen}
+          onClose={() => setBringOpen(false)}
+          links={places.links}
+          onBrought={(r) => {
+            setBringOpen(false);
+            setViewMode(r.setlistId ? 'setlists' : 'songs');
+            setNotice({ text: [r.added === 1 ? t('Added 1 song.') : t('Added {count} songs.', { count: r.added }), r.there > 0 ? t('You already had {count}.', { count: r.there }) : ''].filter(Boolean).join(' ') });
+            void fetchData();
+          }}
+        />
+      )}
       <input
         ref={importInputRef}
         type="file"
@@ -2201,6 +2434,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
         overline={t('Repertoire')}
         zIndex={101}
         actions={[
+          ...(mine && places.bands.length ? [{ key: 'bring', label: t('Bring from a band'), hint: t('Songs or a whole setlist'), icon: <Copy />, more: true, onSelect: () => setBringOpen(true) }] : []),
           { key: 'import', label: t('Import song list'), icon: <Upload />, disabled: importing, onSelect: () => importInputRef.current?.click() },
           ...(isAdmin && songs.length > 0
             ? [{ key: 'delete-many', label: t('Delete songs'), hint: t('Pick several and delete them at once'), icon: <Trash2 />, danger: true, onSelect: () => setBulkDeleteOpen(true) }]
@@ -2336,6 +2570,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
           open={showAddSong}
           onClose={() => setShowAddSong(false)}
           bandId={selectedBand.id}
+          mine={mine}
           pane={!!hubShell}
           songs={shownSongs}
           initialTitle={viewMode === 'songs' ? searchQuery.trim() : ''}
@@ -2510,7 +2745,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                           ? editorItems.length === 1
                             ? t('Setlist · {count} song', { count: 1 })
                             : t('Setlist · {count} songs', { count: editorItems.length })
-                          : editorSetMeta(editorItems)
+                          : [notOpenBand, editorSetMeta(editorItems)].filter(Boolean).join(' · ')
                     }
                     title={editingSetlistName.trim() || t('Setlist')}
                     titleSize="h1"
@@ -2774,8 +3009,8 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
 
   if (hubShell) {
     const repTabs: HubTab[] = [
-      { key: 'songs', label: t('Songs'), icon: <Music2 className="w-5 h-5" />, count: songsNotRead ? undefined : shownSongs.length },
-      { key: 'setlists', label: t('Setlists'), icon: <ListMusic className="w-5 h-5" />, count: setlistsNotRead ? undefined : shownSetlists.length },
+      { key: 'songs', label: t('Songs'), icon: <Music2 className="w-5 h-5" />, count: all ? allSongs(places.lists, places.bands).length : songsNotRead ? undefined : shownSongs.length },
+      { key: 'setlists', label: t('Setlists'), icon: <ListMusic className="w-5 h-5" />, count: all ? allSetlists(places.lists, places.bands).length : setlistsNotRead ? undefined : shownSetlists.length },
     ];
     const filters: { key: SongFilter; label: string; count?: number }[] = [
       { key: 'all', label: t('All') },
@@ -2783,7 +3018,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
       { key: 'learning', label: t('Learning'), count: stats.learning },
       ...(stats.suggested > 0 ? [{ key: 'suggested' as const, label: t('Suggested'), count: stats.suggested }] : []),
     ];
-    const showFilters = viewMode === 'songs' && songs.length > 0;
+    const showFilters = viewMode === 'songs' && !all && songs.length > 0;
     const extra = (
       <>
         {showFilters && (
@@ -2803,7 +3038,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
           <button
             type="button"
             aria-haspopup="dialog"
-            onClick={() => openSongSuggestions()}
+            onClick={() => openSongSuggestions({ bandId: selectedBand?.id })}
             className="w-full min-h-[52px] px-4 rounded-[18px] flex items-center gap-3 text-left transition-colors cursor-pointer hover:bg-foreground/[0.06] outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <MessageSquare className="w-5 h-5 shrink-0" aria-hidden />
@@ -2813,7 +3048,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
         ) : (
           suggestionsRow
         )}
-        {hubShell === 'rail' && !loading && songs.length > 0 && (
+        {hubShell === 'rail' && !loading && !all && songs.length > 0 && (
           <dl className="flex flex-col gap-2 pt-2" data-testid="rep-stats">
             {[
               { label: t('Ready'), value: String(stats.ready) },
@@ -2859,8 +3094,8 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
           extra={extra}
           listLabel={viewMode === 'songs' ? t('Songs · A–Z') : t('Setlists')}
           primary={repCta ? (
-    <PillButton icon={<Plus className="w-[18px] h-[18px]" />} onClick={() => (viewMode === 'songs' ? setShowAddSong(true) : setShowAddSetlist(true))}>
-      {viewMode === 'songs' ? (isAdmin ? t('Add song') : t('Suggest a song')) : t('New setlist')}
+    <PillButton icon={<Plus className="w-[18px] h-[18px]" />} onClick={addHere}>
+      {addLabel}
       {viewMode === 'songs' && addSongBadge.shown && <NewBadge className="ml-2" />}
     </PillButton>
           ) : undefined}
@@ -2917,8 +3152,8 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
       {repCta && (
         <div className="bw-sticky-cta sticky bottom-0 px-4 pt-3 bg-background" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
           <div className="max-w-2xl mx-auto w-full">
-            <PillButton icon={<Plus className="w-[18px] h-[18px]" />} onClick={() => (viewMode === 'songs' ? setShowAddSong(true) : setShowAddSetlist(true))}>
-              {viewMode === 'songs' ? (isAdmin ? t('Add song') : t('Suggest a song')) : t('New setlist')}
+            <PillButton icon={<Plus className="w-[18px] h-[18px]" />} onClick={addHere}>
+              {addLabel}
               {viewMode === 'songs' && addSongBadge.shown && <NewBadge className="ml-2" />}
             </PillButton>
           </div>

@@ -1,0 +1,79 @@
+import React from 'react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { SongLink } from '@/lib/services/mySongs';
+import { SongBandsSheet } from '../SongBandsSheet';
+
+const calls = vi.hoisted(() => ({ propose: vi.fn(), take: vi.fn(), withdraw: vi.fn() }));
+const BANDS = [{ id: 'a', name: 'Velvet Static', user_role: 'member' }, { id: 'b', name: 'Night Owls', user_role: 'admin' }];
+const band = vi.hoisted(() => ({ list: [] as unknown[] }));
+vi.mock('@/lib/BandContext', () => ({ useBand: () => ({ bands: band.list }) }));
+vi.mock('@/lib/appToast', () => ({ showAppToast: vi.fn() }));
+vi.mock('@/lib/services/songSuggestions', () => ({ withdrawSongSuggestion: calls.withdraw }));
+vi.mock('@/lib/services/mySongs', async (o) => ({ ...(await o<object>()), proposeSong: calls.propose, takeBandSong: calls.take }));
+
+const base = { title: 'Porch Song', artist: 'Theo Castellan', key: 'E', bpm: 76, lyrics: 'One', notes: null };
+const song = { id: 's', ...base } as never;
+const link = (band_id: string, over: Partial<SongLink> = {}): SongLink => ({ id: band_id, song_id: 's', band_id, band_name: band_id === 'a' ? 'Velvet Static' : 'Night Owls', source_song_id: `${band_id}-song`, base, member: true, song: base, files: null, proposal: null, ...over });
+const show = (links: SongLink[], over: object = {}) => {
+  const on = { onClose: vi.fn(), onSaved: vi.fn(), onOpenInBand: vi.fn() };
+  render(<SongBandsSheet open song={{ ...(song as object), ...over } as never} links={links} {...on} />);
+  return on;
+};
+
+describe('the bands of a song', () => {
+  beforeEach(() => {
+    band.list = BANDS;
+    Object.values(calls).forEach((f) => f.mockReset());
+  });
+
+  it('with several, a line each with its state and its one action, none selected', async () => {
+    const on = show([link('a', { song: { ...base, bpm: 80 } }), link('b')]);
+    expect(screen.queryByRole('radio')).toBeNull();
+    const lines = within(screen.getByRole('list', { name: 'Your bands' })).getAllByRole('listitem');
+    expect(lines.map((l) => l.textContent)).toEqual(['Velvet StaticChanged its songSee', 'Night OwlsSame as yoursOpen']);
+    fireEvent.click(screen.getByRole('button', { name: 'Open · Night Owls' }));
+    expect(on.onOpenInBand).toHaveBeenCalledWith('b', 'b-song');
+    // The other one opens its own page, and there is a way back.
+    fireEvent.click(screen.getByRole('button', { name: 'See · Velvet Static' }));
+    expect(screen.getByText('What they changed')).toBeTruthy();
+    calls.take.mockResolvedValue({ data: { status: 'taken', song: { id: 's', bpm: 80 } }, error: null });
+    fireEvent.click(screen.getByRole('button', { name: 'All my bands' }));
+    fireEvent.click(screen.getByRole('button', { name: 'See · Velvet Static' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Take their change' }));
+    await waitFor(() => expect(on.onSaved).toHaveBeenCalledWith({ id: 's', bpm: 80 }));
+    // What I was looking at goes with it: the server writes nothing if it changed.
+    expect(calls.take).toHaveBeenCalledWith('s', 'a', ['tempo'], { ...base, bpm: 80 });
+  });
+
+  it('never proposed: each band says what it needs, a member proposes and an admin adds', () => {
+    show([]);
+    expect(screen.getByRole('button', { name: 'Propose · Velvet Static' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Add · Night Owls' }));
+    expect(screen.getByRole('button', { name: 'Add to Night Owls' })).toBeTruthy();
+    expect(screen.queryByText('Message (optional)')).toBeNull();
+  });
+
+  it('in one band only: straight to what differs there', () => {
+    show([link('a')], { bpm: 92 });
+    expect(screen.getByText('What you changed')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Propose to Velvet Static' })).toBeTruthy();
+  });
+
+  it('waiting: it can be taken back', async () => {
+    calls.withdraw.mockResolvedValue({ error: null });
+    const on = show([link('a', { song: null, proposal: { id: 'g', kind: 'new_song', status: 'pending', reason: null, created_at: '2026-12-24T12:00:00Z', reviewed_at: null, reviewer: null } })]);
+    fireEvent.click(screen.getByRole('button', { name: 'Withdraw suggestion' }));
+    await waitFor(() => expect(on.onClose).toHaveBeenCalled());
+    expect(calls.withdraw).toHaveBeenCalledWith('g');
+  });
+
+  it('the band already has one by that name: nothing is sent, and it says so', async () => {
+    calls.propose.mockResolvedValue({ data: { status: 'linked' }, error: null });
+    band.list = [BANDS[0]];
+    const on = show([]);
+    fireEvent.click(screen.getByRole('button', { name: 'Propose to Velvet Static' }));
+    await screen.findByText(/already has a song with this title/);
+    expect(on.onClose).not.toHaveBeenCalled();
+  });
+});

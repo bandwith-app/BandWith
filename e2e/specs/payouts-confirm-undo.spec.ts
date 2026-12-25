@@ -4,7 +4,7 @@ import { hubRow, openHub, analyticsName } from '../support/hub';
 
 /**
  * 12-20, cases 175 and 176: money marks that can't go wrong for good.
- * #175 Analytics "Mark all as sent" never pays in one tap: it opens the gig's
+ * #175 Money's "Mark as sent" never pays in one tap: it opens the gig's
  *      sheet (who gets what, how and when) and only "Confirm and tell them"
  *      marks the payouts; the toast after it has Undo, which takes every one
  *      of them back.
@@ -36,11 +36,11 @@ async function openAnalytics(app: App) {
 /** The app's bottom toast (role-less: found by its text), and its action button. */
 const toast = (app: App, message: string) => app.page.locator('.bw-toast').filter({ hasText: app.t(message) }).last();
 
-test.describe('175: Analytics "Mark all as sent" asks first, and can be undone', () => {
+test.describe('175: Money, "Mark as sent" asks first, and can be undone', () => {
   test('@smoke one tap opens the sheet; Confirm and tell them marks; Undo takes it back', async ({ app }) => {
     await openAnalytics(app);
-    const card = app.page.getByRole('region', { name: app.t('Payouts due · {title}', { title: FEST }) }).filter({ visible: true }).first();
-    const markAll = card.getByRole('button', { name: app.t('Mark all as sent'), exact: true });
+    const card = app.page.getByRole('listitem', { name: app.t('Payouts due · {title}', { title: FEST }) }).filter({ visible: true }).first();
+    const markAll = card.getByRole('button', { name: `${app.t('Mark as sent')}: ${FEST}`, exact: true });
     await markAll.scrollIntoViewIfNeeded();
     await markAll.click();
 
@@ -73,8 +73,8 @@ test.describe('175: Analytics "Mark all as sent" asks first, and can be undone',
 
   test('closing the sheet marks nothing', async ({ app }) => {
     await openAnalytics(app);
-    const card = app.page.getByRole('region', { name: app.t('Payouts due · {title}', { title: FEST }) }).filter({ visible: true }).first();
-    await card.getByRole('button', { name: app.t('Mark all as sent'), exact: true }).click();
+    const card = app.page.getByRole('listitem', { name: app.t('Payouts due · {title}', { title: FEST }) }).filter({ visible: true }).first();
+    await card.getByRole('button', { name: `${app.t('Mark as sent')}: ${FEST}`, exact: true }).click();
     const sheet = sheetTitled(app, app.t('Mark as sent?'));
     await expect(sheet).toBeVisible();
     await app.page.keyboard.press('Escape');

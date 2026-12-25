@@ -40,6 +40,11 @@ export const FLAG_DEFAULTS = {
    * OFF until the 2.0 blocks are in; per band before that.
    */
   song_page_v2: false,
+  /**
+   * My songs: each musician's own songs beside the band's (docs/flags.md).
+   * OFF until 325 and its followers are applied.
+   */
+  my_songs: false,
 } as const satisfies Record<string, boolean>;
 
 export type FlagKey = keyof typeof FLAG_DEFAULTS;

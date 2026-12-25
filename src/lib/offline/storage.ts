@@ -635,11 +635,13 @@ export const pendingWriteAccount = (key: string): string | null => {
 export type BandRoles = Record<string, string>;
 
 /**
- * Cached keys a role change keeps: who the user is and which band was open.
+ * Cached keys a role change keeps: who the user is, which band was open, and My songs (325: theirs
+ * whatever they are in a band).
  * Everything else under `bw:<userId>:` was read for one role (a member's
  * rows carry no client, price or colleagues' fees) and is dropped.
  */
-const ROLE_NEUTRAL_KEYS = ['user_profile', 'selected_band_id'];
+export const MY_SPACE_KEY = 'my_space';
+const ROLE_NEUTRAL_KEYS = ['user_profile', 'selected_band_id', MY_SPACE_KEY];
 
 const cachedRolesKey = (userId: string) => getCacheKey(userId, 'global', 'cache_roles');
 
@@ -680,7 +682,8 @@ export const syncCachedRoles = async (userId: string, roles: BandRoles): Promise
   }
   const userPrefix = `bw:${userId}:`;
   const keep = new Set(ROLE_NEUTRAL_KEYS.map((k) => getCacheKey(userId, 'global', k)));
-  await removeOfflineItemsWhere((k) => k.startsWith(userPrefix) && !keep.has(k));
+  const mine = await getOfflineItem<string>(getCacheKey(userId, 'global', MY_SPACE_KEY)).catch(() => null);
+  await removeOfflineItemsWhere((k) => k.startsWith(userPrefix) && !keep.has(k) && !(mine && k.startsWith(getCacheKey(userId, mine, ''))));
   await setOfflineItem(key, roles);
   if (changed) {
     rolesChangedListeners.forEach((listener) => {

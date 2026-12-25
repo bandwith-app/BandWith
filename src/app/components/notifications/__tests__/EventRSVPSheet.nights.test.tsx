@@ -1,6 +1,6 @@
 /**
  * Final audit #5: a four-night residency invite showed one date and checked conflicts on that date
- * only ("No schedule conflicts" with a booking on night two), while GOING answered every night.
+ * only ("No schedule conflicts" with a booking on night two), while I'm in answered every night.
  * The sheet shows every night, checks each for conflicts, says the answer covers them all, and
  * reads them all on send: a night moved since is shown, then answered for.
  */
@@ -85,7 +85,7 @@ describe('EventRSVPSheet: a residency invite answers all its nights', () => {
     nightRows.mockResolvedValue(rows('2026-12-26'));
     const onAccept = vi.fn(async () => {});
     render(<EventRSVPSheet notification={residency} calendarEvents={nights} onAccept={onAccept} onDecline={vi.fn(async () => {})} onClose={() => {}} currentUserId="u1" />);
-    fireEvent.click(screen.getByRole('radio', { name: 'GOING' }));
+    fireEvent.click(screen.getByRole('radio', { name: "I'm in" }));
     fireEvent.click(screen.getByRole('button', { name: 'Send RSVP' }));
     await screen.findByText('The dates changed. Check them and answer again.');
     expect(onAccept).not.toHaveBeenCalled();
@@ -99,7 +99,7 @@ describe('EventRSVPSheet: a residency invite answers all its nights', () => {
     nightRows.mockResolvedValue({ data: null, error: { message: 'Failed to fetch' } });
     const onDecline = vi.fn(async () => {});
     render(<EventRSVPSheet notification={residency} calendarEvents={nights} onAccept={vi.fn(async () => {})} onDecline={onDecline} onClose={() => {}} currentUserId="u1" />);
-    fireEvent.click(screen.getByRole('radio', { name: "CAN'T MAKE IT" }));
+    fireEvent.click(screen.getByRole('radio', { name: "I can't" }));
     fireEvent.click(screen.getByRole('button', { name: 'Send RSVP' }));
     await screen.findByText('We couldn’t check the date of this event, so your answer wasn’t sent. Try again.');
     expect(onDecline).not.toHaveBeenCalled();
