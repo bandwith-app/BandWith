@@ -75,7 +75,7 @@ export const RehearsalSessionBar: React.FC<{
           // Not before the saved session has been read: it may already exist (audit 06 #4).
           disabled={!session.ready}
           aria-busy={!session.ready}
-          className={cn(pill, 'w-full min-h-12 text-black disabled:opacity-60')}
+          className={cn(pill, 'w-full min-w-0 min-h-12 text-black disabled:opacity-60')}
           style={{ backgroundColor: accentColor }}
         >
           {/* Disabled until the saved rehearsal is read (Claude r8 B1): says why, seen and announced. */}

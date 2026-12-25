@@ -1,0 +1,83 @@
+import React from 'react';
+import { ArrowUpRight } from '@/app/components/icons';
+import { cn } from '@/app/components/ui/utils';
+import { useT } from '@/lib/i18n';
+import type { LiveSong } from '@/lib/livePack';
+import { haptic } from '@/lib/haptics';
+import { isForMe, type RehearsalNote } from '@/lib/rehearsalNotes';
+import { EarlierRow, type EarlierNotes } from '@/app/components/dashboard/FromLastTime';
+import { noteHeadline } from '@/app/components/dashboard/RehearsalNotes';
+
+/** Songs on the page before "+ 4 more songs". */
+const SHOWN = 8;
+
+/**
+ * What a rehearsal goes over (2.0): its songs in order, big, each with the
+ * notes still open on it. A note from an earlier rehearsal has its buttons
+ * here (Practiced, OK); one written for this rehearsal is read here and
+ * managed in Rehearsal notes, under it. A song opens its own page.
+ */
+export const RehearsalSongs: React.FC<{
+  songs: LiveSong[];
+  /** Open notes from earlier rehearsals on these songs. */
+  earlier?: EarlierNotes;
+  /** This rehearsal's own notes. */
+  notes?: RehearsalNote[];
+  userId?: string;
+  onOpenSong: (song: LiveSong) => void;
+  onMore: () => void;
+}> = ({ songs, earlier, notes = [], userId, onOpenSong, onMore }) => {
+  const t = useT();
+  const noted = (s: LiveSong) =>
+    !!s.songId && ((earlier?.notes ?? []).some((n) => n.songId === s.songId) || notes.some((n) => n.songId === s.songId && n.status === 'open'));
+  // A song past the eighth is here too when it has a note: that is what the rehearsal is for.
+  const shown = songs.filter((s, i) => i < SHOWN || noted(s));
+  const more = songs.length - shown.length;
+  return (
+    <div className="bg-card rounded-[16px] px-4 py-1 flex flex-col" data-testid="rehearsal-songs">
+      <ol className="flex flex-col divide-y divide-border">
+        {shown.map((song, i) => {
+          const before = song.songId ? (earlier?.notes ?? []).filter((n) => n.songId === song.songId) : [];
+          const own = song.songId
+            ? notes.filter((n) => n.songId === song.songId && n.status === 'open').sort((a, b) => Number(isForMe(b, userId)) - Number(isForMe(a, userId)))
+            : [];
+          return (
+            <li key={song.id || i} className="flex flex-col">
+              <button
+                type="button"
+                onClick={() => {
+                  haptic.tap();
+                  onOpenSong(song);
+                }}
+                className={cn('w-full flex items-center gap-3 text-left cursor-pointer active:opacity-70', before.length + own.length > 0 ? 'min-h-11 pt-3 pb-1' : 'min-h-14 py-2')}
+              >
+                <span className="flex-1 min-w-0 flex flex-col gap-1">
+                  <span className="[font-family:var(--font-display)] font-bold text-[19px] leading-[1.1] tracking-[-0.02em] [overflow-wrap:anywhere] line-clamp-2">{song.title}</span>
+                  {song.setlistNotes && <span className="bw-body-sm text-muted-foreground [overflow-wrap:anywhere]">{song.setlistNotes}</span>}
+                </span>
+                {song.key && <span className="bw-label-md normal-case shrink-0">{song.key}</span>}
+              </button>
+              {(before.length > 0 || own.length > 0) && (
+                <div className="pb-2 flex flex-col">
+                  {before.map((n) => earlier && <EarlierRow key={n.id} note={n} earlier={earlier} />)}
+                  {own.map((n) => (
+                    <p key={n.id} className="bw-body-md min-w-0 py-1 [overflow-wrap:anywhere]">
+                      {noteHeadline(n, t, song.lyrics)}
+                      {n.body && n.preset && <span className="block bw-body-sm text-muted-foreground">{n.body}</span>}
+                    </p>
+                  ))}
+                </div>
+              )}
+            </li>
+          );
+        })}
+      </ol>
+      {more > 0 && (
+        <button type="button" onClick={onMore} className="self-start min-h-11 inline-flex items-center gap-1.5 bw-button-sm cursor-pointer">
+          {more === 1 ? t('+ {count} more song', { count: 1 }) : t('+ {count} more songs', { count: more })}
+          <ArrowUpRight className="w-4 h-4 text-muted-foreground" aria-hidden />
+        </button>
+      )}
+    </div>
+  );
+};

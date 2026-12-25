@@ -33,7 +33,13 @@ import { useT } from '@/lib/i18n';
 import { LoadFailed } from '@/app/components/bw/LoadFailed';
 import { userMessage } from '@/lib/userError';
 
-export const GigKitSection: React.FC<{ eventId: string; bandId: string; canEdit: boolean }> = ({ eventId, bandId, canEdit }) => {
+export const GigKitSection: React.FC<{
+  eventId: string;
+  bandId: string;
+  canEdit: boolean;
+  /** On the day of the gig: what I bring first, and one line when no kit was picked. */
+  day?: boolean;
+}> = ({ eventId, bandId, canEdit, day }) => {
   const t = useT();
   const [data, setData] = useState<GigKits | null>(null);
   // Dec 20 feedback 263, 316: a failed read keeps the section, in the app's words.
@@ -177,6 +183,71 @@ export const GigKitSection: React.FC<{ eventId: string; bandId: string; canEdit:
     );
   }
   if (!data) return null;
+  const iBring = !!myId && gigKits.some((k) => summaries.get(k.id)?.items.some((i) => i.owner_id === myId));
+  const pickSheet = (
+    <BwSheet
+      portal
+      open={picking}
+      onClose={() => setPicking(false)}
+      overline={t('Gear kit')}
+      title={t('Kit for this gig')}
+      zIndex={120}
+      footer={<PillButton variant="white" onClick={() => setPicking(false)}>{t('Done')}</PillButton>}
+    >
+      <div className="flex flex-col gap-4">
+        {pickError && <FormError>{pickError}</FormError>}
+        <ul className="flex flex-col rounded-[24px] bg-white/[0.06] px-4 divide-y divide-white/10">
+          {(data?.kits ?? []).map((kit) => {
+            const on = linkedIds.has(kit.id);
+            const s = summaries.get(kit.id)!;
+            return (
+              <li key={kit.id}>
+                <button
+                  type="button"
+                  role="checkbox"
+                  aria-checked={on}
+                  disabled={!!busyId}
+                  onClick={() => toggle(kit.id)}
+                  className="w-full flex flex-wrap items-center gap-x-3 gap-y-2 py-3 text-left disabled:opacity-60"
+                >
+                  <span className="grow basis-[9rem] min-w-0 flex flex-col gap-1">
+                    <span className="bw-body-md font-semibold leading-tight [overflow-wrap:anywhere]">{kit.name}</span>
+                    <span className="bw-label-xs opacity-60">{kitCountsLine(s)} · {t('{ready}/{total} ready', { ready: s.ready, total: s.total })}</span>
+                  </span>
+                  {busyId === kit.id ? (
+                    <Loader2 className="w-5 h-5 animate-spin" />
+                  ) : (
+                    <span className={cn('min-h-8 px-3 py-1 rounded-full inline-flex items-center gap-1.5 bw-label-xs shrink-0', on ? 'bg-white text-black' : 'border border-white/40')}>
+                      {on && <Check className="w-3.5 h-3.5" />}
+                      {on ? t('Kit added') : t('Add kit')}
+                    </span>
+                  )}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+    </BwSheet>
+  );
+  // The day of the gig is late to plan the gear: the way to add a kit is one line.
+  if (day && !making && gigKits.length === 0) {
+    if (!canEdit) return null;
+    return (
+      <section aria-label={t('Gear kit')}>
+        <button
+          type="button"
+          onClick={() => (data.kits.length > 0 ? setPicking(true) : setMaking(true))}
+          className="w-full min-h-14 bg-card rounded-[16px] px-4 py-2 flex items-center gap-3 text-left cursor-pointer"
+        >
+          <Box className="w-5 h-5 shrink-0 text-muted-foreground" aria-hidden />
+          <span className="flex-1 min-w-0 bw-body-md text-muted-foreground">{t('No gear kit on this gig')}</span>
+          <span className="shrink-0 bw-button-sm">{data.kits.length > 0 ? t('PICK A KIT') : t('Make a gear kit')}</span>
+        </button>
+        {pickSheet}
+      </section>
+    );
+  }
   const noKitYet = canEdit && gigKits.length === 0 && data.kits.length === 0;
   // The kit being made stays open, also once a read finds it (or another admin's) in the band.
   if (noKitYet || making)
@@ -222,7 +293,7 @@ export const GigKitSection: React.FC<{ eventId: string; bandId: string; canEdit:
   return (
     <section className="flex flex-col gap-6" aria-label={t('Gear kit')}>
       <SectionTitle
-        title={t('GEAR KIT')}
+        title={day && iBring ? t('YOU BRING') : t('GEAR KIT')}
         actionLabel={canEdit ? (gigKits.length > 0 ? t('CHANGE') : t('PICK A KIT')) : undefined}
         onAction={canEdit ? () => setPicking(true) : undefined}
       />
@@ -237,53 +308,10 @@ export const GigKitSection: React.FC<{ eventId: string; bandId: string; canEdit:
           <span className="bw-body-sm">{t('Pick a kit from your inventory: its items go with the band on this date.')}</span>
         </button>
       ) : (
-        gigKits.map((kit) => <GigPackingList key={kit.id} name={kit.name} summary={summaries.get(kit.id)!} packing={packing} />)
+        gigKits.map((kit) => <GigPackingList key={kit.id} name={kit.name} summary={summaries.get(kit.id)!} packing={packing} mineFirst={day ? myId : null} />)
       )}
 
-      <BwSheet
-        portal
-        open={picking}
-        onClose={() => setPicking(false)}
-        overline={t('Gear kit')}
-        title={t('Kit for this gig')}
-        zIndex={120}
-        footer={<PillButton variant="white" onClick={() => setPicking(false)}>{t('Done')}</PillButton>}
-      >
-        <div className="flex flex-col gap-4">
-          {pickError && <FormError>{pickError}</FormError>}
-          <ul className="flex flex-col rounded-[24px] bg-white/[0.06] px-4 divide-y divide-white/10">
-            {(data?.kits ?? []).map((kit) => {
-              const on = linkedIds.has(kit.id);
-              const s = summaries.get(kit.id)!;
-              return (
-                <li key={kit.id}>
-                  <button
-                    type="button"
-                    role="checkbox"
-                    aria-checked={on}
-                    disabled={!!busyId}
-                    onClick={() => toggle(kit.id)}
-                    className="w-full flex flex-wrap items-center gap-x-3 gap-y-2 py-3 text-left disabled:opacity-60"
-                  >
-                    <span className="grow basis-[9rem] min-w-0 flex flex-col gap-1">
-                      <span className="bw-body-md font-semibold leading-tight [overflow-wrap:anywhere]">{kit.name}</span>
-                      <span className="bw-label-xs opacity-60">{kitCountsLine(s)} · {t('{ready}/{total} ready', { ready: s.ready, total: s.total })}</span>
-                    </span>
-                    {busyId === kit.id ? (
-                      <Loader2 className="w-5 h-5 animate-spin" />
-                    ) : (
-                      <span className={cn('min-h-8 px-3 py-1 rounded-full inline-flex items-center gap-1.5 bw-label-xs shrink-0', on ? 'bg-white text-black' : 'border border-white/40')}>
-                        {on && <Check className="w-3.5 h-3.5" />}
-                        {on ? t('Kit added') : t('Add kit')}
-                      </span>
-                    )}
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-        </div>
-      </BwSheet>
+      {pickSheet}
     </section>
   );
 };

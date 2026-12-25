@@ -22,7 +22,10 @@ const tickTime = (at: number): string => {
   return d.toLocaleString(intlLocale(), { ...(today ? {} : { weekday: 'short' }), hour: 'numeric', minute: '2-digit' });
 };
 
-export const GigPackingList: React.FC<{ name: string; summary: KitSummary; packing: GigPackedControls }> = ({ name, summary, packing }) => {
+export const GigPackingList: React.FC<{ name: string; summary: KitSummary; packing: GigPackedControls;
+  /** On the day: whose gear comes first; the rest of the kit is one tap away. Null: the kit as it is. */
+  mineFirst?: string | null;
+}> = ({ name, summary, packing, mineFirst }) => {
   const t = useT();
   const [expanded, setExpanded] = useState(false);
   const { items, total, ready } = summary;
@@ -42,7 +45,10 @@ export const GigPackingList: React.FC<{ name: string; summary: KitSummary; packi
     return place;
   };
   const sorted = items.map((i) => ({ i, place: placeOf(i) })).sort((a, b) => a.place - b.place).map((x) => x.i);
-  const shown = expanded ? sorted : sorted.slice(0, SHOWN);
+  const mine = mineFirst ? sorted.filter((i) => i.owner_id === mineFirst) : [];
+  const ordered = mine.length > 0 ? [...mine, ...sorted.filter((i) => i.owner_id !== mineFirst)] : sorted;
+  const folded = mine.length > 0 ? mine.length : SHOWN;
+  const shown = expanded ? ordered : ordered.slice(0, folded);
 
   const saidOf = (item: InventoryItem, mark: PackedMark): string => {
     if (!mark.packed) return item.location?.trim() ?? '';
@@ -97,7 +103,7 @@ export const GigPackingList: React.FC<{ name: string; summary: KitSummary; packi
           })}
         </ul>
       )}
-      {total > SHOWN && (
+      {total > folded && (
         <button
           type="button"
           aria-expanded={expanded}
@@ -107,7 +113,7 @@ export const GigPackingList: React.FC<{ name: string; summary: KitSummary; packi
           }}
           className="self-start min-h-11 bw-button-sm text-muted-foreground hover:text-foreground"
         >
-          {expanded ? t('Show less') : t('+ {count} MORE ITEMS', { count: total - SHOWN })}
+          {expanded ? t('Show less') : t('+ {count} MORE ITEMS', { count: total - folded })}
         </button>
       )}
     </div>

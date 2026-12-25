@@ -758,8 +758,10 @@ export const RehearsalNotesBar: React.FC<{
   onMark: () => unknown;
   accentColor: string;
   paused?: boolean;
+  /** Beside "Start rehearsal", on its line: what it says is on its own two buttons. */
+  compact?: boolean;
   className?: string;
-}> = ({ controls, sheets, onMark, accentColor, paused, className }) => {
+}> = ({ controls, sheets, onMark, accentColor, paused, compact, className }) => {
   const t = useT();
   const [flash, setFlash] = useState(false);
   useEffect(() => {
@@ -768,7 +770,9 @@ export const RehearsalNotesBar: React.FC<{
     return () => window.clearTimeout(id);
   }, [flash]);
   const toWrite = marksToWrite(controls).length;
-  const pill = 'flex items-center justify-center gap-2 min-h-11 px-4 rounded-full bw-label-sm whitespace-nowrap';
+  const pill = cn('flex items-center justify-center gap-2 rounded-full bw-label-sm whitespace-nowrap', compact ? 'min-h-12 px-3' : 'min-h-11 px-4');
+  const status = notSavedStatus(controls, t);
+  const count = toWrite > 0 ? t('To write: {count}', { count: toWrite }) : t('Notes · {count}', { count: controls.notes.length });
   return (
     <section aria-label={t('Rehearsal notes')} className={cn('flex items-center gap-2 shrink-0 min-w-0', className)}>
       <button
@@ -779,10 +783,11 @@ export const RehearsalNotesBar: React.FC<{
         }}
         className={cn(pill, 'border border-white text-white')}
       >
-        <Plus className="w-4 h-4" aria-hidden /> {t('Mark', { context: 'note' })}
+        {compact && flash ? <Check className="w-4 h-4" aria-hidden /> : <Plus className="w-4 h-4" aria-hidden />} {t('Mark', { context: 'note' })}
       </button>
       <button
         type="button"
+        aria-label={compact ? [count, status].filter(Boolean).join(' · ') : undefined}
         onClick={() => {
           haptic.tap();
           sheets.setListOpen(true);
@@ -791,10 +796,10 @@ export const RehearsalNotesBar: React.FC<{
         style={paused && toWrite > 0 ? { backgroundColor: accentColor } : undefined}
       >
         <StickyNote className="w-4 h-4" aria-hidden />
-        {toWrite > 0 ? t('To write: {count}', { count: toWrite }) : t('Notes · {count}', { count: controls.notes.length })}
+        {!compact ? count : controls.rejected?.length ? t('Not saved') : toWrite > 0 ? toWrite : controls.notes.length}
       </button>
-      <span className="bw-label-xs text-white/70 truncate min-w-0" role="status" aria-live="polite">
-        {flash ? t('Marked') : notSavedStatus(controls, t)}
+      <span className={compact ? 'sr-only' : 'bw-label-xs text-white/70 truncate min-w-0'} role="status" aria-live="polite">
+        {flash ? t('Marked') : status}
       </span>
     </section>
   );

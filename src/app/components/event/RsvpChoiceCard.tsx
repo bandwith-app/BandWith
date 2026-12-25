@@ -68,7 +68,7 @@ export const RsvpChoiceCard: React.FC<{
         className="dark bg-sheet text-sheet-foreground rounded-[16px] pl-5 pr-3 py-3 flex items-center gap-3"
         aria-label={t('Your RSVP')}
       >
-        <span className="bw-label-sm shrink-0">{t('Your RSVP')}</span>
+        <span className="bw-label-sm shrink-0">{t('Your answer')}</span>
         {sending ? (
           <span className="bw-body-sm min-w-0">{sending}</span>
         ) : (

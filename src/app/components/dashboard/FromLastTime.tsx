@@ -18,7 +18,7 @@ export interface EarlierNotes {
 }
 
 /** A note from last time with OK (the band has it now) for whoever may close it. */
-const EarlierRow: React.FC<{ note: RehearsalNote; earlier: EarlierNotes; dark?: boolean }> = ({ note, earlier, dark }) => {
+export const EarlierRow: React.FC<{ note: RehearsalNote; earlier: EarlierNotes; dark?: boolean }> = ({ note, earlier, dark }) => {
   const t = useT();
   const done = note.status === 'ok';
   return (
