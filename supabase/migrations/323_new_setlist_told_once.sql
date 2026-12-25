@@ -1,19 +1,26 @@
--- 323 (Dec 25, two phones): three notices that said the wrong thing.
+-- 323 (Dec 25, two phones): notices that said the wrong thing.
 --
 -- 1. A gig made with its setlist: the songs are saved first, so the band read "Setlist updated.
 --    Prova Offline setlist changed. Check the running order" two seconds before "New Gig", about a
 --    setlist nobody had seen. Now a setlist made in the last ten minutes that no event uses yet says
 --    nothing: the gig's own notice brings it. In a gig, or older: told as before (046, 107).
--- 2. "Possible gig – keep the date free" gave its hours as "22:00–01:00" to everyone. In English
+-- 2. A gig cancelled, changed or back on said "Sun 13 Dec · 21:00" in English too, and "Possible gig – keep the date free" gave its hours as "22:00–01:00" to everyone. In English
 --    they are the app's own "10 PM–1 AM"; the other languages keep the 24-hour clock.
 -- 3. A gig invite read "… alle 20:00. @ Blue Note | Il tuo compenso: €250 Conferma la tua
 --    disponibilità.": now each thing is a sentence, "… alle 20:00. Blue Note. Il tuo compenso: €250.
 --    Conferma …", as the app writes it in English from this release.
 --
--- Function bodies only: no table, data or grant. 046 → 323, 178 → 323 (soft); 090 → 323 and
--- 288 → 323 (hard: it changes their texts and raises without them). Undo: run 046's
+-- 4. The day in English was "Sat 26 Dec" in the server's notices and "Sat, Dec 26" in the app's:
+--    now "Sat, Dec 26" everywhere (bw_i18n_short_date and the six functions that wrote it themselves).
+-- 5. Someone who joins from an invite is in the band before typing their name, so the band read
+--    "nora@mail.com joined The Late Trains". Now the name the admin typed on the invite is used, and
+--    when they type theirs, that notice gets it.
+--
+-- Function bodies and one trigger on profiles (5): no table or grant. 046 → 323, 178 → 323 (soft); 090 → 323 and
+-- 288 → 323 and 290 → 323 (hard: it changes their texts and raises without them). Undo: run 046's
 -- bw_notify_setlist, 178's bw_date_hold_details, 090's bw_app_text and 288's
--- bw_trg_app_notification_text again.
+-- bw_trg_app_notification_text and 290's bw_trg_event_changed again;
+-- 088's bw_i18n_short_date, 180's bw_trg_band_member_changed; DROP TRIGGER bw_joined_name ON public.profiles.
 -- Test: supabase/tests/new_setlist_told_once.pglite.mjs
 
 BEGIN;
@@ -80,11 +87,77 @@ BEGIN
 
   v_def := pg_get_functiondef('public.bw_trg_app_notification_text()'::regprocedure);
   IF strpos(v_def, $old$coalesce(' @ ' || nullif(d ->> 'venue', ''), '')$old$) = 0
-     AND strpos(v_def, $new$coalesce(' ' || nullif(d ->> 'venue', '') || '.', '')$new$) = 0 THEN
+     AND strpos(v_def, $new$coalesce(' ' || nullif(rtrim(d ->> 'venue', ' .'), '') || '.', '')$new$) = 0 THEN
     RAISE EXCEPTION '323: the invite''s place is not where 288 left it';
   END IF;
-  EXECUTE replace(v_def, $old$coalesce(' @ ' || nullif(d ->> 'venue', ''), '')$old$, $new$coalesce(' ' || nullif(d ->> 'venue', '') || '.', '')$new$);
+  EXECUTE replace(v_def, $old$coalesce(' @ ' || nullif(d ->> 'venue', ''), '')$old$, $new$coalesce(' ' || nullif(rtrim(d ->> 'venue', ' .'), '') || '.', '')$new$);
+
+  -- The English text of a cancelled, changed or back-on gig (089 writes the other languages from the data).
+  v_def := pg_get_functiondef('public.bw_trg_event_changed()'::regprocedure);
+  IF strpos(v_def, $old$' · ' || to_char(coalesce(ev.start_time, ev."time"), 'HH24:MI')$old$) = 0
+     AND strpos(v_def, $new$replace(to_char(coalesce(ev.start_time, ev."time"), 'FMHH12:MI AM'), ':00 ', ' ')$new$) = 0 THEN
+    RAISE EXCEPTION '323: the time in bw_trg_event_changed is not where 290 left it';
+  END IF;
+  EXECUTE replace(v_def, $old$' · ' || to_char(coalesce(ev.start_time, ev."time"), 'HH24:MI')$old$,
+    $new$' · ' || replace(to_char(coalesce(ev.start_time, ev."time"), 'FMHH12:MI AM'), ':00 ', ' ')$new$);
+
+  -- 4. The six that write the day themselves (English is their base text; the others come from the data).
+  FOR r IN SELECT p.oid, p.proname FROM pg_proc p WHERE p.pronamespace = 'public'::regnamespace
+             AND p.proname IN ('bw_trg_member_fee_changed', 'bw_deputy_request_reply', 'bw_deputy_notify', 'bw_trg_event_changed', 'bw_trg_events_skip_notice', 'bw_plan_ending_text')
+  LOOP
+    v_def := pg_get_functiondef(r.oid);
+    IF v_def !~ 'Dy DD Mon|Dy, Mon FMDD|FMDD Mon YYYY|Mon FMDD, YYYY' THEN RAISE EXCEPTION '323: no day in %', r.proname; END IF;
+    v_def := replace(replace(v_def, 'Dy DD Mon', 'Dy, Mon FMDD'), 'FMDD Mon YYYY', 'Mon FMDD, YYYY');
+    IF r.proname = 'bw_trg_events_skip_notice' THEN
+      v_def := replace(replace(v_def, $o$to_char(NEW.start_time, 'HH24:MI')$o$, $n$replace(to_char(NEW.start_time, 'FMHH12:MI AM'), ':00 ', ' ')$n$),
+        $o$to_char(v_new_ev.start_time, 'HH24:MI')$o$, $n$replace(to_char(v_new_ev.start_time, 'FMHH12:MI AM'), ':00 ', ' ')$n$);
+    END IF;
+    EXECUTE v_def;
+  END LOOP;
+  v_def := pg_get_functiondef('public.bw_i18n_short_date(date, text)'::regprocedure);
+  IF strpos(v_def, '323:') = 0 THEN
+    IF strpos(v_def, E'    ELSE\n      (CASE p_lang') = 0 THEN RAISE EXCEPTION '323: bw_i18n_short_date is not as 088 left it'; END IF;
+    EXECUTE replace(v_def, E'    ELSE\n      (CASE p_lang',
+      E'    WHEN coalesce(p_lang, ''en'') NOT IN (''it'', ''es'', ''fr'', ''de'', ''pt'') THEN to_char(p_date, ''Dy, Mon FMDD'') -- 323: as the app writes it\n    ELSE\n      (CASE p_lang');
+  END IF;
+
+  -- 5. The name on the invite, for someone with none yet.
+  v_def := pg_get_functiondef('public.bw_trg_band_member_changed()'::regprocedure);
+  IF strpos(v_def, 'invitee_name') = 0 THEN
+    IF strpos(v_def, $o$v_name := coalesce(public.bw_display_name(r.user_id), 'A member');$o$) = 0 THEN RAISE EXCEPTION '323: bw_trg_band_member_changed is not as 180 left it'; END IF;
+    EXECUTE replace(v_def, $o$v_name := coalesce(public.bw_display_name(r.user_id), 'A member');$o$,
+      $n$v_name := coalesce(CASE WHEN v_joined THEN (
+      SELECT nullif(btrim(bi.invitee_name), '') FROM public.band_invitations bi JOIN public.profiles p ON lower(p.email) = lower(bi.email)
+       WHERE p.id = r.user_id AND bi.band_id = r.band_id AND nullif(btrim(p.full_name), '') IS NULL
+       ORDER BY bi.created_at DESC LIMIT 1) END, public.bw_display_name(r.user_id), 'A member');$n$);
+  END IF;
 END
 $do$;
+
+-- 5. Their own name, typed a moment after joining, in the notice that had none.
+CREATE OR REPLACE FUNCTION public.bw_trg_joined_name()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+BEGIN
+  UPDATE public.notifications n
+     SET title = left(replace(n.title, n.data ->> 'member_name', btrim(NEW.full_name)), 255),
+         data = n.data || jsonb_build_object('member_name', btrim(NEW.full_name))
+   WHERE n.type = 'member_joined' AND n.created_at > now() - interval '1 day'
+     AND n.user_id IN (SELECT o.user_id FROM public.band_members me JOIN public.band_members o ON o.band_id = me.band_id WHERE me.user_id = NEW.id)
+     AND n.data ->> 'member_user_id' = NEW.id::text AND lower(n.data ->> 'member_name') = lower(NEW.email);
+  RETURN NULL;
+EXCEPTION WHEN others THEN  -- a name is always saved
+  RAISE WARNING 'bw_trg_joined_name: %', SQLERRM;
+  RETURN NULL;
+END;
+$$;
+REVOKE ALL ON FUNCTION public.bw_trg_joined_name() FROM PUBLIC, anon, authenticated;
+DROP TRIGGER IF EXISTS bw_joined_name ON public.profiles;
+CREATE TRIGGER bw_joined_name AFTER UPDATE OF full_name ON public.profiles FOR EACH ROW
+  WHEN (nullif(btrim(OLD.full_name), '') IS NULL AND nullif(btrim(NEW.full_name), '') IS NOT NULL)
+  EXECUTE FUNCTION public.bw_trg_joined_name();
 
 COMMIT;

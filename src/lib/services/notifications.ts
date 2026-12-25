@@ -895,7 +895,8 @@ export const notifyEventMembersCreated = async (
         ? `${creatorName} is quoting "${eventTitle}" for ${when}. Not confirmed yet: the client hasn't accepted.`
         : `${creatorName} scheduled "${eventTitle}" for ${when}.`;
       // Each thing is a sentence (12-25: "… at 8 PM. @ Blue Note | Your fee: $250 Confirm your availability."); 323 for the other languages.
-      if (additionalData?.venue) b += ` ${additionalData.venue}.`;
+      const place = additionalData?.venue?.replace(/[\s.]+$/, ''); // "St. Mark's Pl." ends with its own
+      if (place) b += ` ${place}.`;
       const personalFee = additionalData?.memberFees?.[userId];
       if (additionalData?.feeTbd && eventType !== 'rehearsal') {
         b += ' Fee: to be discussed.';

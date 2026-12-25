@@ -859,6 +859,13 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     onTasks: reloadTasks,
     onSetlist: () => setSetlistReloadKey((k) => k + 1),
   });
+  // The signal is back while the songs on screen are the saved ones: ask the server again
+  // (Live kept saying "Offline · content from 1:54 PM" with the band connected, Dec 25).
+  const savedSongsShown = useRef(false);
+  savedSongsShown.current = !!songsFromPack;
+  useEffect(() => {
+    if (online && savedSongsShown.current) setSetlistReloadKey((k) => k + 1);
+  }, [online]);
   // Reordered in Stage mode (opened from here): show the new order at once.
   useEffect(() => {
     if (!event.setlistId) return;
