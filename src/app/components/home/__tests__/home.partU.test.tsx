@@ -53,10 +53,10 @@ describe('Your turn', () => {
     render(<YourTurnList items={items} isAdmin handlers={h} />);
     const list = screen.getByTestId('your-turn');
     expect(within(list).getByRole('heading', { name: 'Your turn · 6' })).toBeTruthy();
-    const pay = within(list).getByRole('button', { name: 'Pay: Payouts due' });
+    const pay = within(list).getByRole('button', { name: /^Pay: .*, Payouts due$/ });
     expect(pay.className).toMatch(/min-h-11/);
     expect(pay.className).toMatch(/bg-surface-inverse/);
-    const vote = within(list).getByRole('button', { name: 'Vote: Pick a rehearsal date' });
+    const vote = within(list).getByRole('button', { name: 'Vote: Horns, Rehearsal poll' });
     expect(vote.className).not.toMatch(/bg-surface-inverse/);
     expect(vote.className).not.toMatch(/bg-accent/);
 
@@ -64,13 +64,13 @@ describe('Your turn', () => {
     expect(h.onPay).toHaveBeenCalledWith('e1', '2026-11-20');
     fireEvent.click(vote);
     expect(h.onVote).toHaveBeenCalledWith('poll1');
-    fireEvent.click(within(list).getByRole('button', { name: 'Answer: Possible gig · B' }));
+    fireEvent.click(within(list).getByRole('button', { name: /^Answer: .*, Possible gig · B$/ }));
     expect(h.onOpenHold).toHaveBeenCalledWith('e2');
-    fireEvent.click(within(list).getByRole('button', { name: 'Build poll: Rehearsal proposal' }));
+    fireEvent.click(within(list).getByRole('button', { name: /^Build poll: .*, Rehearsal proposal$/ }));
     expect(h.onBuildPoll).toHaveBeenCalledWith('poll2');
-    fireEvent.click(within(list).getByRole('button', { name: 'Follow up: Quote: no reply' }));
+    fireEvent.click(within(list).getByRole('button', { name: /^Follow up: .*, Quote: no reply$/ }));
     expect(h.onFollowUp).toHaveBeenCalledWith('quote1');
-    fireEvent.click(within(list).getByRole('button', { name: 'Open: To practice: So What' }));
+    fireEvent.click(within(list).getByRole('button', { name: 'Open: So What, To practice' }));
     expect(h.onPractise).toHaveBeenCalledWith('song1', 'So What');
   });
 
@@ -78,14 +78,16 @@ describe('Your turn', () => {
   it('a poll row names the poll, then the votes', () => {
     render(<YourTurnList items={[items[1]]} isAdmin handlers={handlers()} />);
     const row = screen.getByTestId('your-turn').querySelector('[data-turn="vote"]')!;
-    expect(row.textContent).toContain('Horns · 2 of 5 voted');
+    expect(row.querySelector('[data-part="kind"]')!.textContent).toBe('Rehearsal poll');
+    expect(row.querySelector('[data-part="title"]')!.textContent).toBe('Horns');
+    expect(row.textContent).toContain('2 of 5 voted');
   });
 
   it('admin: a poll to lock in says so and opens the poll', () => {
     const h = handlers();
     render(<YourTurnList items={[{ kind: 'lock', id: 'l1', pollId: 'poll9', title: 'Horns', voted: 3, invited: 5, sortKey: 'b' }]} isAdmin handlers={h} />);
-    const lock = screen.getByRole('button', { name: 'Lock in: Lock in a rehearsal date' });
-    expect(screen.getByTestId('your-turn').textContent).toContain('Horns · 3 of 5 voted');
+    const lock = screen.getByRole('button', { name: 'Lock in: Horns, Lock in a rehearsal date' });
+    expect(screen.getByTestId('your-turn').textContent).toContain('3 of 5 voted');
     fireEvent.click(lock);
     expect(h.onVote).toHaveBeenCalledWith('poll9');
   });
@@ -133,7 +135,8 @@ const lineup = [
 describe('Next up', () => {
   it('admin: gig card in the gig colour, Open is the filled action, Directions beside it, the line-up and readiness', () => {
     const onOpen = vi.fn();
-    render(<NextUpCard event={gig} isAdmin isToday={false} lineup={lineup} onOpen={onOpen} onLive={vi.fn()} />);
+    const onReady = vi.fn();
+    render(<NextUpCard event={gig} isAdmin isToday={false} lineup={lineup} onOpen={onOpen} onLive={vi.fn()} onOpenReadiness={onReady} />);
     const card = screen.getByTestId('next-up');
     expect(card.style.backgroundColor).toBe('var(--accent-gig)');
     expect(within(card).queryByRole('button', { name: 'Live' })).toBeNull();
@@ -141,7 +144,11 @@ describe('Next up', () => {
     expect(open.className).toMatch(/bg-\[var\(--nu-fg\)\]/);
     expect(within(card).getByRole('button', { name: 'Directions' })).toBeTruthy();
     expect(within(card).getByText('1 of 2 in')).toBeTruthy();
-    expect(within(card).getByText(/Ready 1\/5/)).toBeTruthy();
+    // Said in words, and it opens the list.
+    const ready = within(card).getByRole('button', { name: /1 of 5 things ready/ });
+    expect(ready.className).toMatch(/min-h-11/);
+    fireEvent.click(ready);
+    expect(onReady).toHaveBeenCalled();
     fireEvent.click(open);
     expect(onOpen).toHaveBeenCalled();
   });
@@ -162,12 +169,12 @@ describe('Next up', () => {
     expect(within(screen.getByTestId('next-up')).getByText('1 of 2 in')).toBeTruthy();
   });
 
-  it('on the day: Live comes first, full width; Open steps back to an outline', () => {
+  it('on the day: Live comes first and fills the row; Open steps back to an outline', () => {
     const onLive = vi.fn();
     render(<NextUpCard event={gig} isAdmin isToday lineup={lineup} onOpen={vi.fn()} onLive={onLive} />);
     const card = screen.getByTestId('next-up');
     const live = within(card).getByRole('button', { name: 'Live' });
-    expect(live.className).toMatch(/w-full/);
+    expect(live.className).toMatch(/flex-1|flex-\[/);
     expect(within(card).getByRole('button', { name: 'Open' }).className).not.toMatch(/bg-\[var\(--nu-fg\)\]/);
     expect(within(card).getByText('Today')).toBeTruthy();
     fireEvent.click(live);
@@ -178,16 +185,16 @@ describe('Next up', () => {
     render(<NextUpCard event={{ ...gig, load_in_time: '17:00', soundcheck_time: '18:30' }} isAdmin={false} isToday={false} lineup={lineup} myFee={300} onOpen={vi.fn()} />);
     const card = screen.getByTestId('next-up');
     expect(within(card).getByText(/Your fee/)).toBeTruthy();
-    expect(card.textContent).toMatch(/Load-in 5(:00)? PM · Soundcheck 6:30 PM/);
+    expect(card.textContent).toMatch(/Load-in\s5(:00)?\sPM · Soundcheck\s6:30\sPM/);
     expect(card.textContent).not.toMatch(/Call time/);
     expect(within(card).queryByText(/of 2 in/)).toBeNull();
-    expect(within(card).queryByText(/Ready/)).toBeNull();
+    expect(within(card).queryByText(/ready/i)).toBeNull();
   });
 
   it('only a soundcheck: it is called that', () => {
     render(<NextUpCard event={{ ...gig, load_in_time: null, soundcheck_time: '18:30' }} isAdmin={false} isToday={false} lineup={lineup} onOpen={vi.fn()} />);
     const card = screen.getByTestId('next-up');
-    expect(card.textContent).toContain('Soundcheck 6:30 PM');
+    expect(card.textContent).toMatch(/Soundcheck\s6:30\sPM/);
     expect(card.textContent).not.toMatch(/Call time|Load-in/);
   });
 

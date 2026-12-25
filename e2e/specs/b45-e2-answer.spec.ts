@@ -246,7 +246,7 @@ test.describe('member', () => {
     await shot(app, '84');
   });
 
-  test('274: None work not saved: the votes stay, said with Try again @smoke', async ({ app }) => {
+  test('274: None of these dates not saved: the votes stay, said with Try again @smoke', async ({ app }) => {
     // The vote is given in the sheet first (a vote seeded before hides "Vote now" on the Laptop desk).
     await app.tab('Calendar');
     await app.page.getByRole('button', { name: app.t('Vote now'), exact: true }).filter({ visible: true }).first().click();
@@ -263,7 +263,7 @@ test.describe('member', () => {
     };
     await expect.poll(myVotes).toBe(1);
     await app.page.evaluate(() => { (window as unknown as { __bwDemoWrites?: Record<string, string> }).__bwDemoWrites = { rehearsal_poll_unavailable: 'fail' }; });
-    await sheet.getByRole('button', { name: app.t('None work'), exact: true }).click();
+    await sheet.getByRole('button', { name: app.t('None of these dates'), exact: true }).click();
     await expect(sheet.getByTestId('poll-write-failed').first()).toContainText(app.t('Not sent. Your votes are still here.'));
     await expect(sheet.getByTestId('poll-write-failed').first()).toBeInViewport({ ratio: 0.9 });
     // The vote given before is still there.

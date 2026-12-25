@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowUpRight, MapPin, Play } from '@/app/components/icons';
+import { ArrowUpRight, ChevronRight, MapPin, Play } from '@/app/components/icons';
 import { DotText } from '@/app/components/bw/DotText';
 import { FitText, FIT } from '@/app/components/bw/FitText';
 import { longestWord } from '@/lib/textScale';
@@ -13,6 +13,7 @@ import { leftOutCount, lineupPlaces } from '@/lib/readiness';
 import { readinessItemLabel } from '@/app/components/event/ReadinessSection';
 import { personInitials } from '@/lib/personName';
 import { clockLabel } from './homeFormat';
+import { MetaLine } from '@/app/components/ui/MetaLine';
 import { ROW_TITLE } from './HomeLabel';
 import { eventKindOf, type EventKind } from '@/app/components/bw/EventMark';
 import { BandDot } from '@/app/components/bw/BandDot';
@@ -79,6 +80,8 @@ export const NextUpCard: React.FC<{
   feeCurrency?: string | null;
   onOpen: () => void;
   onLive?: () => void;
+  /** Opens the gig on its list of what is ready. */
+  onOpenReadiness?: () => void;
   /** Began the day before and still on (a show past midnight, case 85): its end time, said instead of "Today". */
   until?: string;
   /** People in several bands: whose event it is (a tag with the band's dot). */
@@ -89,7 +92,7 @@ export const NextUpCard: React.FC<{
    * their own sections there.
    */
   day?: { when: string };
-}> = ({ event, kind: kindProp, isAdmin, isToday, lineup, myFee, feeCurrency, onOpen, onLive, band, until, day }) => {
+}> = ({ event, kind: kindProp, isAdmin, isToday, lineup, myFee, feeCurrency, onOpen, onLive, onOpenReadiness, band, until, day }) => {
   const t = useT();
   const read = eventKindOf({ event_type: event.event_type ?? undefined, status: event.status ?? undefined });
   const kind: NextUpKind = kindProp ?? (read === 'past' ? 'gig' : read);
@@ -130,7 +133,7 @@ export const NextUpCard: React.FC<{
   return (
     <article
       {...card}
-      className="@container rounded-[32px] p-5 sm:p-6 flex flex-col gap-4"
+      className={cn('@container rounded-[32px] p-5 sm:p-6 flex flex-col', day ? 'gap-4' : 'gap-3')}
       style={{
         ['--nu-bg' as string]: `var(--accent-${kind})`,
         ['--nu-fg' as string]: `var(--accent-${kind}-fg)`,
@@ -165,11 +168,11 @@ export const NextUpCard: React.FC<{
       </div>
 
       <div className="flex flex-col gap-1.5 bw-label-sm">
-        {when && <span>{when}</span>}
+        {when && <MetaLine text={when} />}
         {where && (
-          <span className="flex items-center gap-2">
+          <span className="flex items-start gap-2">
             <MapPin className="w-4 h-4 shrink-0" aria-hidden />
-            <span className="min-w-0">{where}</span>
+            <MetaLine text={where} />
           </span>
         )}
       </div>
@@ -191,7 +194,7 @@ export const NextUpCard: React.FC<{
             <span className="flex items-center gap-3">
               <span className="flex -space-x-2" aria-hidden>
                 {going.slice(0, 5).map((m, i) => (
-                  <span key={m.userId ?? i} className="w-9 h-9 rounded-full bg-white text-black border-2 border-[var(--nu-bg)] flex items-center justify-center text-[11px] font-semibold">
+                  <span key={m.userId ?? i} className="w-8 h-8 rounded-full bg-white text-black border-2 border-[var(--nu-bg)] flex items-center justify-center text-[11px] font-semibold">
                     {personInitials({ full_name: m.name })}
                   </span>
                 ))}
@@ -200,14 +203,20 @@ export const NextUpCard: React.FC<{
             </span>
           )}
           {readiness && (
-            <span className="bw-label-sm">
-              {t('Ready {done}/{total}', { done: readiness.done, total: readiness.total })}
-              {readiness.next && readiness.done < readiness.total
-                ? ` · ${readinessItemLabel(readiness.next, t)}`
-                : readiness.skipped.length > 0
-                  ? ` · ${leftOutCount(readiness.skipped.length, t)}`
-                  : ''}
-            </span>
+            // What is ready and what isn't: the gig's own list, lit.
+            <button
+              type="button"
+              onClick={onOpenReadiness ?? onOpen}
+              className="min-h-11 -my-3 flex items-center gap-2 text-left bw-label-sm rounded-[12px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--nu-fg)]"
+            >
+              <MetaLine
+                text={[
+                  t('{done} of {total} things ready', { done: readiness.done, total: readiness.total }),
+                  readiness.next && readiness.done < readiness.total ? readinessItemLabel(readiness.next, t) : readiness.skipped.length > 0 ? leftOutCount(readiness.skipped.length, t) : '',
+                ].filter(Boolean).join(' · ')}
+              />
+              <ChevronRight className="w-4 h-4 shrink-0" aria-hidden />
+            </button>
           )}
         </div>
       )}

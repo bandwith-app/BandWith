@@ -939,7 +939,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
     };
 
     if (isRehearsalEvent(event)) {
-      return join([venue || where, clockLabel(event.start_time || event.time)]);
+      // Its time is at the end of the row.
+      return join([venue || where]);
     }
     if (upcomingKind(event) === 'personal') {
       return join([t('Personal gig'), where || venue]);
@@ -980,6 +981,10 @@ export const HomeView: React.FC<HomeViewProps> = ({
           feeCurrency={feeCurrency(nextEvent)}
           day={day && { when: relativeDays(daysFromToday(nextDate)) ?? t('TBD') }}
           onOpen={openNext}
+          onOpenReadiness={() => {
+            openNext();
+            if (nextId) askSpot({ kind: 'readiness' }, { scope: String(nextId) });
+          }}
           onLive={onGoLive ? () => onGoLive(String(nextEvent.occurrence_of || nextId)) : undefined}
         />
       ) : (
@@ -1204,7 +1209,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
         <div className="flex-1 flex flex-col gap-8 min-w-0">
           {getStartedSteps && <GetStarted steps={getStartedSteps} />}
           {/* A-9: on the day of the next gig, it comes first on one column (its Live button in sight). */}
-          {!twoCol && !day && gigDay && nextUpSection}
+          {/* Closer to the header and to Your turn: the first answer is in sight above the menu. */}
+          {!twoCol && !day && gigDay && <div className="-mt-6 -mb-4">{nextUpSection}</div>}
           {/* A-5: under Get started, no "You're all caught up" for a band with nothing in it yet. */}
           {(turnItems.length > 0 || turnUnread || !getStartedSteps) && (
             <YourTurnList items={turnItems} isAdmin={!!isAdmin} handlers={turnHandlers} limit={twoCol ? undefined : TURN_PHONE_LIMIT} unread={turnUnread} onRetry={retryTurn} />

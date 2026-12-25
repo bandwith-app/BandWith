@@ -4,6 +4,7 @@ import { cn } from '@/app/components/ui/utils';
 import { PillButton } from '@/app/components/bw/Form';
 import { AnswerPair } from '@/app/components/answers/AnswerPair';
 import { PollPads } from '@/app/components/answers/PollPads';
+import { MetaLine } from '@/app/components/ui/MetaLine';
 import { ROW_TITLE } from '@/app/components/home/HomeLabel';
 import { useCardOpen } from '@/app/hooks/useCardOpen';
 import type { OverWhy, RowState } from '@/lib/inboxAsk';
@@ -96,7 +97,7 @@ export const InboxRow: React.FC<InboxRowProps> = ({
               {unread && <span role="img" className="w-2 h-2 rounded-full bg-destructive shrink-0" aria-label={t('Unread')} />}
             </span>
             <span className={cn(ROW_TITLE, 'line-clamp-3')}>{title}</span>
-            {facts && <span className="bw-label-sm text-muted-foreground break-words">{facts}</span>}
+            {facts && <MetaLine text={facts} className="bw-label-sm text-muted-foreground" />}
             {was && <span className="bw-body-sm text-muted-foreground">{was}</span>}
             {note ? (
               <span className="bw-body-sm text-foreground line-clamp-3" data-testid="inbox-note">{`“${note}”`}</span>

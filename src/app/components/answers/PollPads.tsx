@@ -73,12 +73,12 @@ export const PollPads: React.FC<{
           </button>
         )}
       </div>
-      <div className="grid grid-cols-2 gap-2">
-        <PillButton size="md" variant={none ? 'dark' : 'outline'} aria-pressed={none} className="min-w-0 px-3 whitespace-normal leading-tight h-auto min-h-11 py-2" onClick={act(markNoneWork)}>
-          {t('None work')}
+      <div className="flex flex-wrap gap-2">
+        <PillButton size="md" fullWidth={false} variant={none ? 'dark' : 'outline'} aria-pressed={none} className="flex-[1_1_auto] min-w-0 px-4 whitespace-normal leading-tight h-auto min-h-11 py-2" onClick={act(markNoneWork)}>
+          {t('None of these dates')}
         </PillButton>
         {touched && (
-          <PillButton size="md" variant="dark" className="min-w-0 px-3" onClick={onDone}>
+          <PillButton size="md" fullWidth={false} className="flex-[1_1_6rem] min-w-0 px-4" onClick={onDone}>
             {t('Done')}
           </PillButton>
         )}

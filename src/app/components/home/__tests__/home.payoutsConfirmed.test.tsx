@@ -89,7 +89,7 @@ describe('Your turn: payouts sent and confirmed', () => {
     expect(rows[0].textContent).toContain('2 payouts not confirmed');
     expect(rows[0].textContent).toMatch(/500/);
     expect(rows[1].textContent).toContain('1 payout not confirmed');
-    fireEvent.click(within(rows[0]).getByRole('button', { name: 'Open: 2 payouts not confirmed' }));
+    fireEvent.click(within(rows[0]).getByRole('button', { name: 'Open: Hudson Valley Wedding, 2 payouts not confirmed' }));
     expect(h.onPay).toHaveBeenCalledWith('e1', '2026-12-06');
   });
 
@@ -101,7 +101,7 @@ describe('Your turn: payouts sent and confirmed', () => {
     expect(row.textContent).toContain('Payouts locked');
     expect(row.textContent).toMatch(/Until the client has paid in full/);
     expect(within(row).queryByRole('button', { name: /^Pay:/ })).toBeNull();
-    fireEvent.click(within(row).getByRole('button', { name: 'Open: Payouts locked' }));
+    fireEvent.click(within(row).getByRole('button', { name: 'Open: Fall Fest, Payouts locked' }));
     expect(h.onPay).toHaveBeenCalledWith('e1', '2026-11-20');
   });
 

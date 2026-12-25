@@ -265,8 +265,9 @@ import { NoBandRehearsalModal } from "@/app/components/modals/NoBandRehearsalMod
 import type { BandRequiredReason } from "@/app/components/band/BandRequired";
 import { useBandFeatures } from "@/lib/bandFeatures";
 import { ChooseBandProposalModal, type BandOption } from "@/app/components/modals/ChooseBandProposalModal";
-import { giveAnswer, undoAnswer, type RowAnswer } from "@/lib/rowAnswer";
+import { giveAnswer, sendAnswerNow, type RowAnswer } from "@/lib/rowAnswer";
 import { sendHoldAnswer } from "@/lib/sendHoldAnswer";
+import { scheduleDelete } from "@/lib/deferredDelete";
 import type { AnswerSeen } from "@/lib/inboxAnswerSeen";
 import { NotificationDetailModal } from "@/app/components/notifications/NotificationDetailModal";
 import { askSpot, clearSpot, onSpotGone } from "@/lib/spotlight";
@@ -1052,9 +1053,11 @@ export default function AuthenticatedApp() {
 
   // UX audit W-11: money news for a band's admins leaves the inbox of someone
   // no longer admin there (the rows stay on the server). Codex r3 #4: a notice whose band is not known yet (bands loading) or no longer the user's stays hidden.
+  // 2.0: cleared or swiped away, its Undo still offered: off the list and every number.
+  const [clearedNoticeIds, setClearedNoticeIds] = useState<ReadonlySet<string>>(() => new Set());
   const inboxNotifications = useMemo(
-    () => (!realNotifications ? realNotifications : realNotifications.filter((n) => shownToReader(n as Parameters<typeof shownToReader>[0], isAdminOfNoticeBand))),
-    [realNotifications, isAdminOfNoticeBand],
+    () => (!realNotifications ? realNotifications : realNotifications.filter((n) => !clearedNoticeIds.has(n.id) && shownToReader(n as Parameters<typeof shownToReader>[0], isAdminOfNoticeBand))),
+    [realNotifications, isAdminOfNoticeBand, clearedNoticeIds],
   );
 
   // Money news for admins (partner feedback 12-02, #1): a client accepted a
@@ -2745,23 +2748,38 @@ export default function AuthenticatedApp() {
     () => (selectedNotification && shownToReader(selectedNotification, isAdminOfNoticeBand) ? [selectedNotification] : NO_NOTIFICATIONS),
     [selectedNotification, isAdminOfNoticeBand],
   );
-  const shownSelectedNotifications = useSwitchedOffHidden(readerSelectedNotifications);
+  const shownSelectedNotifications = useSwitchedOffHidden(readerSelectedNotifications).filter((n) => !clearedNoticeIds.has(n.id));
   const shownSelectedNotification = useSwitchedOffHidden(readerSelectedNotification)[0] ?? null;
 
   // What the inbox shows now (the open snapshot too): each item with its hidden copies.
   const inboxShownRef = useRef<InboxRow[]>([]);
   inboxShownRef.current = [...collapseInbox(inboxNotifications || []), ...selectedNotifications];
-  /** Deletes notifications for good (list, badge and other devices), with the copies each one hides. */
+  /**
+   * Takes notifications off the list, with the copies each one hides. 2.0: deleted for good (this
+   * list, the badge, other devices) once the 10 s of Undo are over (lib/deferredDelete); not
+   * deleted, they come back and the message says so.
+   */
   const removeNotifications = useCallback((ids: string[]) => {
     const unique = rowIds(inboxShownRef.current, ids);
     if (unique.length === 0) return;
-    // Out of the list at once, copies included: reopening never shows them meanwhile.
-    setRealNotifications((list) => withoutRows(list, unique));
-    Promise.all(unique.map((nid) => deleteNotificationService(nid))).then((results) => {
-      if (results.some((r) => r.error)) {
-        setSaveToast({ message: unique.length > 1 ? t('Could not delete the notifications.') : t('Could not delete the notification.'), type: 'error' });
-      }
-      refetchNotifications?.();
+    const restore = () => setClearedNoticeIds((gone) => new Set([...gone].filter((id) => !unique.includes(id))));
+    setClearedNoticeIds((gone) => new Set([...gone, ...unique]));
+    const message = ids.length > 1 ? t('{count} cleared.', { count: ids.length }) : t('Notification deleted');
+    scheduleDelete({
+      key: `notices:${unique.join(',')}`,
+      label: ids.length > 1 ? t('Notifications') : inboxShownRef.current.find((n) => n.id === ids[0])?.title || t('Notifications'),
+      message,
+      run: async () => {
+        const results = await Promise.all(unique.map((nid) => deleteNotificationService(nid)));
+        const failed = results.find((r) => r.error);
+        if (!failed) {
+          setRealNotifications((list) => withoutRows(list, unique));
+          setSelectedNotifications((list) => list.filter((n) => !unique.includes(n.id)));
+        }
+        refetchNotifications?.();
+        return { error: failed ? new Error(String((failed.error as { message?: string } | null)?.message ?? failed.error)) : null };
+      },
+      restore,
     });
   }, [refetchNotifications, setRealNotifications]);
   /**
@@ -5275,12 +5293,15 @@ export default function AuthenticatedApp() {
       markRowsReadRef.current((inboxNotificationsRef.current ?? []).filter((n) => !n.read && isDateHoldType(n.type) && n.data?.event_id === eventId).map((n) => n.id));
     });
   };
-  /** "Add a note": the answer sheet, on the answer given, which is not sent on its own. */
+  /** "Add a note": the answer is sent first, so a sheet closed with nothing written loses nothing; then the sheet, on that answer. */
   const noteOnRow = (eventId: string, answer: RowAnswer) => {
-    undoAnswer(eventId);
-    setRsvpPreset(answer === 'yes' ? 'confirmed' : 'declined');
-    setRsvpNotification(rowInvite(eventId) as any);
+    void sendAnswerNow(eventId).then(() => {
+      setRsvpPreset(answer === 'yes' ? 'confirmed' : 'declined');
+      setRsvpNotification(rowInviteRef.current(eventId) as any);
+    });
   };
+  const rowInviteRef = useRef(rowInvite);
+  rowInviteRef.current = rowInvite;
 
   /** The user's own row in the lineup map shows this answer (or the old one back). */
   const showOwnAnswer = (eventId: string | undefined, status: string | undefined) => {
@@ -7386,7 +7407,6 @@ export default function AuthenticatedApp() {
               // items hidden by a kill switch (the inbox never shows them).
               const gone = new Set(ids);
               setSelectedNotification((n) => (n && gone.has(n.id) ? null : n));
-              setSelectedNotifications((list) => list.filter((n) => !gone.has(n.id)));
               removeNotifications(ids);
             }}
             onMarkAsRead={(id, answered) => {
@@ -7406,8 +7426,6 @@ export default function AuthenticatedApp() {
             onDelete={(id) => {
               // One notification, by id. No id: nothing (never "all of them"; Clear all is its own button).
               if (!id) return;
-              // Deleted for real (it used to come back on the next refresh).
-              setSelectedNotifications((p) => p.filter((n) => n.id !== id));
               if (selectedNotification?.id === id) setSelectedNotification(null);
               removeNotifications([id]);
             }}

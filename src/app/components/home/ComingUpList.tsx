@@ -5,6 +5,7 @@ import { useT, dateName } from '@/lib/i18n';
 import { parseLocalDate } from '@/lib/dates';
 import type { EventKind } from '@/app/components/bw/EventMark';
 import { longestWord } from '@/lib/textScale';
+import { MetaLine } from '@/app/components/ui/MetaLine';
 import { ROW_TITLE } from './HomeLabel';
 import { BandDot } from '@/app/components/bw/BandDot';
 import type { BandMark } from '@/lib/bandColor';
@@ -58,14 +59,12 @@ export const ComingUpList: React.FC<{ items: ComingUpItem[]; className?: string 
               <span data-part="words" className="flex-1 min-w-0 flex flex-col gap-1">
                 <span data-part="title" className={ROW_TITLE} style={{ '--longest': longestWord(it.title) } as React.CSSProperties}>{it.title}</span>
                 {(it.band || it.meta) && (
-                  <span className="flex items-center gap-1.5 min-w-0 bw-label-sm">
+                  <span className="flex items-start gap-1.5 min-w-0 bw-label-sm [&>:not([data-part])]:mt-[0.25em]">
                     {it.band && <BandDot color={it.band.color} size={8} />}
                     {it.repeat && <Repeat data-testid="coming-up-repeat" className="w-3 h-3 shrink-0 text-muted-foreground" aria-hidden />}
                     {/* Home lists the active band's events, named in the header: the dot is enough to see, the name is read. */}
-                    <span data-part="meta" className="text-muted-foreground truncate">
-                      {it.band && <span className="sr-only">{it.band.name}{it.meta ? ' · ' : ''}</span>}
-                      {it.meta?.replace(/(\d) ([AP]M)\b/g, '$1\u00a0$2')}
-                    </span>
+                    {it.band && <span className="sr-only">{it.band.name}{it.meta ? ' · ' : ''}</span>}
+                    {it.meta && <MetaLine data-part="meta" className="text-muted-foreground" text={it.meta.replace(/(\d) ([AP]M)\b/g, '$1\u00a0$2')} />}
                   </span>
                 )}
               </span>

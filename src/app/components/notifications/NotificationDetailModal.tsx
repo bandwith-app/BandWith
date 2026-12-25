@@ -41,6 +41,7 @@ import { useInboxPolls } from '@/app/hooks/useInboxPolls';
 import { asks, eventIdOf, foldQuestions, isHoldNotice, pollIdOf, rowState, type RowState } from '@/lib/inboxAsk';
 import type { AnswerSeen } from '@/lib/inboxAnswerSeen';
 import { undoAnswer, useGivenAnswers, type RowAnswer } from '@/lib/rowAnswer';
+import { setOpenedNotice } from '@/lib/openedNotice';
 import { holdDay, holdPlace, holdTime, type DateHold } from '@/lib/dateHolds';
 import type { RehearsalPoll } from '@/lib/services/rehearsalPolls';
 import { SwipeRow } from '@/app/components/bw/SwipeRow';
@@ -408,6 +409,14 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
   const split = twoPane && !notification;
   // Behind a page opened from it: one pane shows that page only (18).
   const shown = isOpen && !(behind && !split);
+  // The list has no menu and no bar under it: a message ("4 cleared. Undo") sits at its foot.
+  const listAlone = shown && !split && isListView;
+  useEffect(() => {
+    if (!listAlone) return;
+    const root = document.documentElement;
+    root.setAttribute('data-bw-inbox-list', '');
+    return () => root.removeAttribute('data-bw-inbox-list');
+  }, [listAlone]);
   // Two pages: the list and the detail are one modal dialog with one focus
   // trap, so the keyboard moves between them. Beside a page opened from it,
   // the list is only a list: that page has the keyboard.
@@ -626,16 +635,22 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
       (state.kind === 'open' && !isPollNotif(notif)) ||
       (state.kind === 'over' && (state.why === 'free' || state.why === 'gone')) ||
       (isResidencyInvite(notif.data) && notif.type === 'event_invite');
-    if (!here && target && onNavigate) return onNavigate(notif);
+    if (!here && target && onNavigate) {
+      // The page it opens says why: these words, a musician's note in full.
+      if (target.screen === 'event' && target.eventId) setOpenedNotice({ eventId: target.eventId, title: shownTitle(notif), body: shownBody(notif) || undefined });
+      return onNavigate(notif);
+    }
     setViewingId(notif.id);
   };
+  const holdOf = (n: NotificationData): DateHold | undefined => (isHoldNotice(n) ? holds?.find((h) => h.eventId === eventIdOf(n)) : undefined);
   /** Day, time and place of a question, as they are now, and the day it was. */
   const factsOf = (n: NotificationData, state: RowState): { facts?: string; was?: string; also?: string } => {
     const eventId = eventIdOf(n);
-    const hold = isHoldNotice(n) ? holds?.find((h) => h.eventId === eventId) : undefined;
+    const hold = holdOf(n);
     if (hold) {
       const also = state.kind === 'ask' ? findEventConflicts(calendarEvents, { eventId, date: hold.date })[0] : undefined;
-      return { facts: [holdDay(hold.date), holdTime(hold), holdPlace(hold)].filter(Boolean).join(' · '), also: alsoOf(also) };
+      // The day is its title: a possible date has no name to tell.
+      return { facts: [holdTime(hold), holdPlace(hold)].filter(Boolean).join(' · '), also: alsoOf(also) };
     }
     if (n.type !== 'event_invite' && !isDateReask(n)) return {};
     if (isResidencyInvite(n.data)) return {};
@@ -661,10 +676,12 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
     const title =
       (state.kind === 'ask' || state.kind === 'answered') && notif.type === 'event_invite' && notif.data?.event_title
         ? String(notif.data.event_title)
-        : isHoldNotice(notif) ? t('Possible gig')
-          : shownTitle(notif);
-    const label = state.kind === 'ask' && state.ask === 'possible' ? t('Possible gig') : meta.label;
-    const typeLine = notificationTypeLine(label === title ? t('Keep the date free?') : label, bandOf(notif), subtitleOf(notif.data));
+        : isHoldNotice(notif) && holdOf(notif) ? holdDay(holdOf(notif)!.date)
+          : (state.kind === 'poll' || state.kind === 'voted') && pollId && polls[pollId]?.title ? polls[pollId]!.title!
+            : shownTitle(notif);
+    // The same small words as Home's Your turn.
+    const label = state.kind === 'ask' && state.ask === 'possible' ? t('Possible gig') : state.kind === 'poll' || state.kind === 'voted' ? t('Rehearsal poll') : meta.label;
+    const typeLine = notificationTypeLine(label, bandOf(notif), subtitleOf(notif.data));
     const row = (
       <InboxRow
         state={state}
@@ -738,13 +755,13 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
   };
   const section = (title: string, list: typeof rows, action?: React.ReactNode) =>
     list.length > 0 && (
-      <section className="flex flex-col gap-2" aria-label={title}>
+      <div role="group" className="flex flex-col gap-2" aria-label={title}>
         <div className="flex items-center gap-3 min-h-11">
           <h2 className="flex-1 min-w-0 flex items-center gap-2 bw-label-md text-foreground">{title}</h2>
           {action}
         </div>
         <ul className="flex flex-col gap-3">{list.map(renderRow)}</ul>
-      </section>
+      </div>
     );
 
   const renderList = () => (
@@ -1266,7 +1283,7 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
           {isListView ? renderListHeader() : renderDetailHeader()}
           {/* ═══ SCROLLABLE BODY ═══ */}
           {/* A tab stop: a detail with no buttons still scrolls by keyboard. */}
-          <div data-bw-notif-scroll className="flex-1 overflow-y-auto px-4 pt-4 pb-6" style={isListView ? { paddingBottom: 'calc(var(--safe-bottom) + 24px)' } : undefined} tabIndex={0}>
+          <div data-bw-notif-scroll className="flex-1 overflow-y-auto px-4 pt-4 pb-6" style={isListView ? { paddingBottom: 'calc(var(--safe-bottom) + 96px)' } : undefined} tabIndex={0}>
             <div className="max-w-xl mx-auto w-full flex flex-col gap-4">
               {isListView ? renderList() : renderDetail()}
             </div>
