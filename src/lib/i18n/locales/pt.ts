@@ -8245,6 +8245,7 @@ const dict: Dictionary = {
   "Open the menu: pause and more": "Abrir o menu: pausar e mais",
   "Pick one to approve it for the band.": "Escolha um para aprová-la para a banda.",
   "{status}: change the status": "{status}: mudar o status",
+  "Only you see this song": "Só você vê esta música",
   "Hide the chords": "Ocultar os acordes",
 };
 

@@ -141,10 +141,11 @@ export interface SongPageProps {
   /** More options (e.g. "Copy to my bands"), after the page's own. */
   extraActions?: (song: Song) => SheetAction[];
   /**
-   * The person's own songs ("My songs" fills it in): the row in Options ("Add to my songs", "Open
-   * my version", "Propose to a band") and one line of state under the title ("Only you", "Waiting").
+   * The person's own songs ("My songs" fills it in). `own`: the song is in their private list,
+   * where there is no band to suggest to, copy from or write a note for. `action`: its row in
+   * Options, right after editing. `state`: its card, first under the title, scrolling with the page.
    */
-  mySongs?: { action?: SheetAction | null; state?: string | null };
+  mySongs?: { own?: boolean; action?: SheetAction | null; state?: React.ReactNode };
 }
 
 /** The openAt requests already followed (a page opened again doesn't follow it again). */
@@ -684,7 +685,7 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
   if (reading) {
     const live = liveV2 ? songReadinessLabel(scored, t) : null;
     const none = !read.view;
-    const rare = actions.filter((a) => a.key !== 'suggest' && a.key !== 'ready' && a.key !== 'learning');
+    const rare = actions.filter((a) => a.key !== 'suggest' && a.key !== 'ready' && a.key !== 'learning' && !(mySongs?.own && copyTo.actions.includes(a)));
     const wholeSong = myNotes.find((n) => n.anchor.type === 'song');
     return (
       <PersonalLayerScope song={mine} playFrom={playFrom}>
@@ -716,12 +717,13 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
             status: { now: current.status as SongStatus, ...(isAdmin ? { set: (s: 'learning' | 'ready') => onSetStatus(current, s) } : {}) },
             main: [
               ...(isAdmin
-              ? [{ key: 'edit', label: t('Edit song'), hint: t('For the whole band'), icon: <Pencil />, more: true, onSelect: () => edit(null) }]
-              : actions.filter((a) => a.key === 'suggest').map((a) => ({ ...a, hint: t('To the admins, for the whole band'), more: true }))),
+              ? [{ key: 'edit', label: t('Edit song'), hint: mySongs?.own ? t('Only you see this song') : t('For the whole band'), icon: <Pencil />, more: true, onSelect: () => edit(null) }]
+              : actions.filter((a) => a.key === 'suggest' && !mySongs?.own).map((a) => ({ ...a, hint: t('To the admins, for the whole band'), more: true }))),
               ...(mySongs?.action ? [mySongs.action] : []),
             ],
             notes: {
-              band: bandNotes.notes || null,
+              onlyMine: mySongs?.own,
+              band: mySongs?.own ? null : bandNotes.notes || null,
               mine: wholeSong?.body ?? null,
               count: myNotes.length,
               ...(isAdmin ? { onBand: () => edit('notes') } : {}),

@@ -63,8 +63,8 @@ export interface SongReadingProps {
   songKey: string | null;
   hasChords: boolean;
   statusLabel: string;
-  /** One line about whose song it is, under the title (My songs). */
-  state?: string | null;
+  /** Whose song it is (My songs): a card of its own, first under the title. */
+  state?: React.ReactNode;
   bandNote: string | null;
   /** Playing, here in the page. */
   play: SongPlay;
@@ -85,10 +85,10 @@ export interface SongReadingProps {
 }
 
 /** The band's note, whole, before the music: nobody has to know there is more of it. */
-const BandNote: React.FC<{ text: string }> = ({ text }) => {
+const BandNote: React.FC<{ text: string; own?: boolean }> = ({ text, own }) => {
   const t = useT();
   return (
-    <div role="note" aria-label={t('Band note')} className="w-full min-h-11 px-4 py-3 rounded-[20px] bg-card text-card-foreground flex items-start gap-3">
+    <div role="note" aria-label={own ? t('Notes') : t('Band note')} className="w-full min-h-11 px-4 py-3 rounded-[20px] bg-card text-card-foreground flex items-start gap-3">
       <StickyNote className="w-5 h-5 shrink-0 mt-px" aria-hidden />
       <span className="flex-1 min-w-0 bw-body-md whitespace-pre-wrap [overflow-wrap:anywhere]">{text}</span>
     </div>
@@ -344,19 +344,16 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
   /** Its own player is on the page: YouTube's always in sight, over the music and never under anything. */
   const video = play.source === 'youtube' && !!play.outside.src;
   const frame = <OutsideFrame play={play} title={song.title} video={song.youtube_url} />;
-  const headHeight = p.state ? 74 : 60;
-  const stateLine = p.state && <span data-song-state className="bw-label-xs normal-case truncate">{p.state}</span>;
   const wayIn = phase === 'playing' ? t('Tap for pause') : isAdmin ? t('Tap for play and edit') : t('Tap for play and more');
   // The menu lies exactly over it: opening one moves nothing, and no word ever passes under the button.
   const title = over && (
     <div data-song-head ref={p.parts.title} aria-hidden={menus.shown || undefined} className="shrink-0 px-4" style={{ paddingTop: 'var(--safe-top)' }}>
-      <div className="flex items-center gap-3" style={{ height: headHeight }}>
+      <div className="h-[60px] flex items-center gap-3">
         <div onClick={tapPage} className="flex-1 min-w-0 flex flex-col gap-0.5">
           <h1 tabIndex={-1} className={cn(TITLE, 'outline-none')}>
             {song.title}
           </h1>
           <span ref={p.parts.set('details')} className="bw-label-xs normal-case text-muted-foreground w-full">{line(facts)}</span>
-          {stateLine}
         </div>
         <button
           type="button"
@@ -413,14 +410,13 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
   return (
     <div ref={root} data-testid="song-reading" data-player-beside={beside || undefined} className="bw-song-reading relative flex-1 min-h-0 w-full flex flex-col overflow-hidden">
       <SongMenuBar ref={top} side="top" away={away} over={over} onTouch={menus.touched}>
-        <header className="px-4 flex items-center gap-3" style={{ paddingTop: 'var(--safe-top)', minHeight: `calc(var(--safe-top) + ${headHeight}px)` }}>
+        <header className="px-4 flex items-center gap-3" style={{ paddingTop: 'var(--safe-top)', minHeight: 'calc(var(--safe-top) + 60px)' }}>
           <span data-item style={{ ['--i' as string]: 1 }} className="shrink-0 flex empty:hidden">
             <NavBackButton pane={pane} onClick={p.onClose} label={t('Back')} size="sm" />
           </span>
           <div ref={over ? undefined : p.parts.title} data-item className="flex-1 min-w-0 flex flex-col gap-0.5">
             {over ? <span className={TITLE}>{song.title}</span> : <h1 className={TITLE}>{song.title}</h1>}
             <span ref={over ? undefined : p.parts.set('details')} className="bw-label-xs normal-case text-muted-foreground min-w-0">{line([...facts, ...(song.status !== 'ready' ? [p.statusLabel] : [])])}</span>
-            {stateLine}
           </div>
           {!empty && (
             <span data-item style={{ ['--i' as string]: 2 }} className="shrink-0 flex gap-3">
@@ -449,7 +445,8 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
       >
         <div className="w-full max-w-3xl flex flex-col">
           <div ref={p.parts.set('notes')} className="flex flex-col gap-2 [&:not(:empty)]:pt-2 [&:not(:empty)]:pb-1">
-            {p.bandNote && <BandNote text={p.bandNote} />}
+            {p.state && <div data-song-state>{p.state}</div>}
+            {p.bandNote && <BandNote text={p.bandNote} own={p.options.notes.onlyMine} />}
             <FromRehearsalStrip compact songId={song.id} bandId={song.band_id} title={song.title} lyrics={song.lyrics} onSaved={p.onSaved} />
             {/* My notes on the whole song and my files, whole, where I read them. */}
             <MyNotesBar parts="content" />

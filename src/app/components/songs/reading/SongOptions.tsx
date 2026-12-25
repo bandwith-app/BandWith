@@ -19,7 +19,8 @@ export interface SongOptionsProps {
   /** The first rows, each one tap away: editing, or what a member does about something wrong. */
   main: SheetAction[];
   /** What each says: the band's note (null: none), how many notes of mine the song has. */
-  notes: { band: string | null; mine: string | null; count: number; onBand?: () => void; onMine: () => void };
+  /** `onlyMine`: a private song has no note for a band, so the row opens mine. */
+  notes: { onlyMine?: boolean; band: string | null; mine: string | null; count: number; onBand?: () => void; onMine: () => void };
   files: { hint: string; onOpen: () => void } | null;
   /** Everything rare, behind one row; the dangerous one last. */
   more: SheetAction[];
@@ -65,7 +66,9 @@ export const SongOptions: React.FC<SongOptionsProps & { page: OptionsPage | null
   const has = [...(notes.band ? [t('Band note')] : []), ...(notes.count === 1 ? [t('My note')] : notes.count > 1 ? [t('{n} notes of mine', { n: notes.count })] : [])];
   const rows: SheetAction[] = [
     ...main,
-    { key: 'notes', label: t('Notes'), hint: has.join(' · ') || t('Nothing yet'), icon: <StickyNote />, more: true, onSelect: () => go('notes') },
+    notes.onlyMine
+      ? { key: 'notes', label: t('My note'), hint: notes.mine ? <span className="line-clamp-1">{notes.mine}</span> : (has.join(' · ') || t('Nothing yet')), icon: <StickyNote />, more: true, onSelect: notes.onMine }
+      : { key: 'notes', label: t('Notes'), hint: has.join(' · ') || t('Nothing yet'), icon: <StickyNote />, more: true, onSelect: () => go('notes') },
     ...(files ? [{ key: 'files', label: t('Files'), hint: files.hint, icon: <FileMusic />, more: true, onSelect: files.onOpen }] : []),
     { key: 'more', label: t('More', { context: 'song' }), hint: more.map((a) => a.label).filter((x) => typeof x === 'string').slice(0, 3).join(' · '), icon: <MoreHorizontal />, more: true, onSelect: () => go('more') },
   ];
