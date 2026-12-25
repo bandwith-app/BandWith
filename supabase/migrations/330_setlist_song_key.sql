@@ -17,9 +17,9 @@
 -- change of a row; 235's "not ready any more" names its columns, so it is
 -- re-created with this one. bw_live_pack_song is about songs' columns: unchanged.
 --
--- Subs' pages and lists show the key the band plays that night: re-created from
--- 298 (bw_deputy_request_extras) and 291 (bw_deputy_request_rehearsal), the key
--- line changed only.
+-- Subs' pages and lists show the key the band plays that night: one line
+-- changes in the live bodies of bw_deputy_request_extras (298) and
+-- bw_deputy_request_rehearsal (291).
 --
 -- Older installed apps read setlist_songs with * and ignore the column: they
 -- show the song's own key and chords, as today, and can't lose or change it.
@@ -70,97 +70,23 @@ CREATE TRIGGER bw_live_pack_stale_setlist_songs_upd
      OR OLD.key IS DISTINCT FROM NEW.key)
   EXECUTE FUNCTION public.bw_trg_live_pack_stale_setlist_songs();
 
--- From 298: the gig's setlist, in the keys it is played in.
-CREATE OR REPLACE FUNCTION public.bw_deputy_request_extras(p_token text)
-RETURNS jsonb
-LANGUAGE plpgsql
-STABLE
-SECURITY DEFINER
-SET search_path = public
-AS $$
-  -- b8 12-20 #280: the gig's notes for a sub who said yes or maybe.
+-- What a sub reads: the key the band plays that night, else the song's. Only that line changes in the live
+-- bodies (298's extras, 291's rehearsal page); run twice: nothing to do.
+DO $do$
 DECLARE
-  v jsonb;
-  v_row public.deputy_requests;
-  v_list uuid;
-  v_out jsonb;
+  r record;
+  v_def text;
 BEGIN
-  v := public.bw_deputy_request_view(p_token);
-  IF v IS NULL THEN RETURN NULL; END IF;
-  SELECT * INTO v_row FROM public.deputy_requests WHERE token = p_token;
-  -- Closed because another sub took the spot.
-  v_out := jsonb_build_object('covered', v_row.status = 'cancelled' AND v_row.closed_reason = 'covered');
-  -- D-16: the booked sub sees that gig's setlist while the gig is on (182's
-  -- view closes a past, cancelled, hidden or orphaned request).
-  IF v_row.status = 'available' AND NOT coalesce((v->>'closed')::boolean, false) AND (v->>'status') = 'available' THEN
-    SELECT e.setlist_id INTO v_list FROM public.events e WHERE e.id = v_row.event_id;
-    v_out := v_out || jsonb_build_object('setlist', coalesce((
-      SELECT jsonb_agg(jsonb_build_object(
-               'title', s.title,
-               'artist', nullif(btrim(coalesce(s.artist, '')), ''),
-               'key', coalesce(ss.key, nullif(btrim(coalesce(s.key, '')), '')),
-               'bpm', s.bpm,
-               'set', ss.set_number
-             ) ORDER BY ss.set_number NULLS FIRST, ss.position)
-        FROM public.setlist_songs ss
-        -- Audit of the release, S2: the band's own songs only, whatever set list the gig names.
-        JOIN public.songs s ON s.id = ss.song_id AND s.band_id = v_row.band_id
-       WHERE v_list IS NOT NULL AND ss.setlist_id = v_list
-    ), '[]'::jsonb));
-  END IF;
-  -- 280: the band's notes for the gig (what to wear, where to park), to a sub
-  -- who said yes or "not sure yet", while the request is open.
-  IF v_row.status IN ('available', 'maybe') AND NOT coalesce((v->>'closed')::boolean, false) THEN
-    v_out := v_out || jsonb_build_object('notes', (
-      SELECT left(nullif(btrim(e.notes), ''), 2000) FROM public.events e WHERE e.id = v_row.event_id));
-  END IF;
-  RETURN v_out;
-END;
-$$;
-REVOKE ALL ON FUNCTION public.bw_deputy_request_extras(text) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION public.bw_deputy_request_extras(text) TO anon, authenticated;
-
--- From 291: a rehearsal's songs, the same.
-CREATE OR REPLACE FUNCTION public.bw_deputy_request_rehearsal(p_token text)
-RETURNS jsonb
-LANGUAGE plpgsql
-STABLE
-SECURITY DEFINER
-SET search_path = public
-AS $$
-DECLARE
-  v_req public.deputy_requests;
-  v_ev public.events;
-  v_for record;
-  v_songs boolean;
-BEGIN
-  IF p_token IS NULL OR p_token !~ '^[0-9a-f]{64}$' THEN RETURN NULL; END IF;
-  SELECT * INTO v_req FROM public.deputy_requests WHERE token = p_token;
-  IF v_req.id IS NULL OR v_req.status = 'cancelled' THEN RETURN NULL; END IF;
-  SELECT * INTO v_ev FROM public.events WHERE id = v_req.event_id;
-  IF v_ev.id IS NULL OR coalesce(v_ev.event_type, '') <> 'rehearsal' THEN RETURN NULL; END IF;
-  -- Not the name or day of a gig that is a private quote (178).
-  SELECT g.title, coalesce(g.event_date, g.date) AS day INTO v_for FROM public.events g
-   WHERE g.id = v_ev.for_event_id AND NOT public.bw_event_deputy_hidden(g.id);
-  -- No songs for a sub who said no, nor once it is off or over.
-  v_songs := v_req.status <> 'unavailable' AND coalesce(v_ev.status, '') NOT IN ('cancelled', 'completed')
-    AND (coalesce(v_ev.event_date, v_ev.date) IS NULL
-         OR coalesce(public.bw_event_next_day(coalesce(v_ev.event_date, v_ev.date), v_ev.is_recurring, v_ev.recurrence_rule,
-                                              public.bw_sub_email_today(v_ev.band_id)) >= public.bw_sub_email_today(v_ev.band_id), false));
-  RETURN jsonb_build_object(
-    'for_title', v_for.title,
-    'for_date', v_for.day,
-    'songs', coalesce((
-      SELECT jsonb_agg(jsonb_build_object('title', s.title, 'artist', s.artist, 'key', coalesce(ss.key, s.key), 'bpm', s.bpm, 'set', coalesce(ss.set_number, 1))
-                       ORDER BY coalesce(ss.set_number, 1), ss.position)
-        -- Audit of the release, S2: the band's own songs only, whatever set list the rehearsal names.
-        FROM public.setlist_songs ss JOIN public.songs s ON s.id = ss.song_id AND s.band_id = v_ev.band_id
-       WHERE v_songs AND v_ev.setlist_id IS NOT NULL AND ss.setlist_id = v_ev.setlist_id
-    ), '[]'::jsonb)
-  );
-END;
-$$;
-REVOKE ALL ON FUNCTION public.bw_deputy_request_rehearsal(text) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION public.bw_deputy_request_rehearsal(text) TO anon, authenticated;
+  FOR r IN SELECT * FROM (VALUES
+    ('bw_deputy_request_extras', $o$'key', nullif(btrim(coalesce(s.key, '')), '')$o$, $n$'key', coalesce(ss.key, nullif(btrim(coalesce(s.key, '')), ''))$n$),
+    ('bw_deputy_request_rehearsal', $o$'key', s.key$o$, $n$'key', coalesce(ss.key, s.key)$n$)
+  ) v(fn, old, new) LOOP
+    v_def := pg_get_functiondef(to_regprocedure('public.' || r.fn || '(text)'));
+    CONTINUE WHEN strpos(v_def, r.new) > 0;
+    IF v_def IS NULL OR strpos(v_def, r.old) = 0 THEN RAISE EXCEPTION '330: the song''s key is not where it was in %', r.fn; END IF;
+    EXECUTE replace(v_def, r.old, r.new);
+  END LOOP;
+END
+$do$;
 
 COMMIT;

@@ -76,8 +76,14 @@ await db.exec(file('188_setlist_save_transaction.sql'));
 const early = await db.exec(MIG).then(() => 'ran', (e) => e.message);
 await db.exec('ROLLBACK').catch(() => {});
 ok(/330 needs/.test(early), `330 before 202, 235 and 291 is refused (${early.slice(0, 60)})`);
-await db.exec(`ALTER TABLE public.setlist_songs ADD COLUMN arrangement jsonb;
-CREATE FUNCTION public.bw_deputy_request_rehearsal(text) RETURNS jsonb LANGUAGE sql AS $$ SELECT NULL::jsonb $$;`);
+await db.exec(`ALTER TABLE public.setlist_songs ADD COLUMN arrangement jsonb;`);
+// The live bodies of the subs' two pages: 330 changes their key line only.
+const fn = (f, name) => file(f).match(new RegExp(`CREATE OR REPLACE FUNCTION public\\.${name}\\(p_token text\\)[\\s\\S]*?\\n\\$\\$;`))[0];
+await db.exec(fn('291_rehearsal_subs.sql', 'bw_deputy_request_rehearsal'));
+const without298 = await db.exec(MIG).then(() => 'ran', (e) => e.message);
+await db.exec('ROLLBACK').catch(() => {});
+ok(/bw_deputy_request_extras/.test(without298), `and without 298's page too (${without298.slice(0, 60)})`);
+await db.exec(fn('298_every_change_told_once.sql', 'bw_deputy_request_extras'));
 const before = JSON.stringify((await db.query('SELECT id, song_id, position, notes FROM setlist_songs ORDER BY id')).rows);
 await db.exec(MIG);
 await db.exec(MIG); // twice: safe to run again
