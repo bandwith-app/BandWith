@@ -1,0 +1,49 @@
+# Two real accounts on a real Supabase (database, sign-in, realtime, files), each with its own
+# phone: what the demo suite cannot see. By hand, and on the branches that work on it.
+name: Two people
+on:
+  workflow_dispatch:
+  push:
+    branches: ['two-people/**']
+permissions:
+  contents: read
+concurrency:
+  group: two-people-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  two:
+    name: Two people, real server
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/e2e-setup
+      - name: Start Supabase
+        run: |
+          mkdir -p "$RUNNER_TEMP/stack" && cd "$RUNNER_TEMP/stack"
+          npx --yes supabase@2 init --force < /dev/null
+          sed -i 's/^enable_confirmations = true/enable_confirmations = false/; s/^major_version = .*/major_version = 17/' supabase/config.toml
+          npx --yes supabase@2 start -x studio,imgproxy,logflare,vector,mailpit,postgres-meta,edge-runtime,supavisor
+          npx --yes supabase@2 status -o env > "$RUNNER_TEMP/stack.env"
+          cut -d= -f1 "$RUNNER_TEMP/stack.env"
+      - name: Build the database
+        run: |
+          node e2e/two-people/build-db.mjs "$RUNNER_TEMP/db.sql"
+          DB=postgresql://postgres:postgres@127.0.0.1:54322/postgres
+          psql "$DB" -q -f "$RUNNER_TEMP/db.sql" > "$RUNNER_TEMP/db.log" 2>&1 || { tail -40 "$RUNNER_TEMP/db.log"; exit 1; }
+          psql "$DB" -q -f e2e/two-people/seed.sql
+      - name: Build the app
+        run: |
+          set -a; . "$RUNNER_TEMP/stack.env"; set +a
+          VITE_SUPABASE_URL="$API_URL" VITE_SUPABASE_PUBLISHABLE_KEY="${PUBLISHABLE_KEY:-$ANON_KEY}" pnpm exec vite build --outDir e2e/.two --emptyOutDir --logLevel warn
+      - name: The two of them
+        run: pnpm exec playwright test -c e2e/two-people/config.ts
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: two-people
+          path: |
+            e2e/.two-results/
+            ${{ runner.temp }}/db.log
+          include-hidden-files: true
+          retention-days: 7
