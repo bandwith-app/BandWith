@@ -328,6 +328,8 @@ export function change(m: Model, next: string, caret: number, { add = [], compos
       return space(old[t.o]) ? t : { ...t, o: t.o + by, soft: from(t) };
     }
     if (word) return { ...t, o: p };
+    // On its own at the end of a line, and only what comes after the line is gone: nothing under it changed.
+    if (t.o === p && old[p] === '\n' && p > 0 && old[p - 1] !== '\n') return t;
     // The front of its word is gone, or its end: what is left keeps it.
     if (!space(old[end]) && !/\s/.test(old.slice(t.o, end))) return { ...t, o: p + ins.length, soft: from(t) };
     if (!space(old[p - 1]) && !/\s/.test(old.slice(p, t.o)) && !space(old[t.o])) return { ...t, o: p - 1 };

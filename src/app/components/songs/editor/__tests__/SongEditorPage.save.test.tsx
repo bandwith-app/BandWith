@@ -129,6 +129,28 @@ describe('opened and not changed', () => {
     expect(localStorage.getItem('bw:form-draft:v1:song-editor:me:song-1')).toBeNull();
   });
 
+  it.each(STORED)('%s: the words walked through, a chord’s keys opened and closed, nothing is written', async (_n, over) => {
+    open(over, 'words');
+    const before = JSON.stringify(db.row);
+    const box = screen.getByRole('textbox', { name: 'Lyrics' }) as HTMLTextAreaElement;
+    act(() => box.focus());
+    for (const at of [0, Math.floor(box.value.length / 2), box.value.length]) {
+      box.setSelectionRange(at, at);
+      fireEvent.select(box);
+      const chord = screen.getByRole('button', { name: 'Chord' });
+      if ((chord as HTMLButtonElement).disabled) continue;
+      fireEvent.click(chord);
+      fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+    }
+    // The keyboard says the same text again (Android does): no change.
+    fireEvent.input(box, { target: { value: box.value } });
+    act(() => box.blur());
+    expect(save().getAttribute('aria-disabled')).toBe('true');
+    await pressSave();
+    expect(db.writes).toEqual([]);
+    expect(JSON.stringify(db.row)).toBe(before);
+  });
+
   it.each(STORED)('%s: only the artist changed, only the artist is written', async (_n, over) => {
     open(over);
     tab('Lyrics & chords');
@@ -277,7 +299,6 @@ describe('every entry of Expert is here', () => {
 
   it('Undo in Lyrics & chords takes back the last change only there', () => {
     open({}, 'words');
-    fireEvent.click(screen.getByRole('button', { name: 'Edit the words' }));
     const box = () => screen.getByRole('textbox', { name: 'Lyrics' }) as HTMLTextAreaElement;
     const was = box().value;
     fireEvent.change(box(), { target: { value: `${was}\nAll night` } });

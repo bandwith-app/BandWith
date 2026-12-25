@@ -179,7 +179,7 @@ export function isBareChordLine(line: string): boolean {
   return tokens.length > 1 || tokens[0].length > 1 || /\s{2,}/.test(line) || /^\s/.test(line);
 }
 
-const isHeading = (line: string) => /^\s{0,3}#{1,6}\s+\S/.test(line) || /^\s*\[([^\]]{1,40})\]\s*$/.test(line) && !isChordToken(line.trim().slice(1, -1));
+const isHeading = (line: string) => /^\s{0,3}#{1,6}\s+\S/.test(line) || /^\s*\[([^[\]]{1,40})\]\s*$/.test(line) && !isChordToken(line.trim().slice(1, -1));
 
 /**
  * "C    G" over "Paper boats on the river" → "[C]Paper boats on the [G]river":
@@ -450,7 +450,7 @@ export function normalizeLyrics(raw: string | null | undefined): string {
   const out: string[] = [];
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i].trimEnd();
-    const h = lyricHeading(line) || line.match(/^\s*\[([^\]]{1,40})\]\s*$/);
+    const h = lyricHeading(line) || line.match(/^\s*\[([^[\]]{1,40})\]\s*$/);
     if (h && !(line.trim().startsWith('[') && isChordToken(h[1]))) {
       out.push(`# ${canonicalSectionName(h[1])}`);
       continue;
@@ -681,7 +681,7 @@ export function textSections(lyrics: string): TextSection[] {
   const out: TextSection[] = [];
   let cur: TextSection = { name: null, heading: -1, lines: [] };
   lines.forEach((line, i) => {
-    const h = lyricHeading(line) || line.match(/^\s*\[([^\]]{1,40})\]\s*$/);
+    const h = lyricHeading(line) || line.match(/^\s*\[([^[\]]{1,40})\]\s*$/);
     if (h && !isChordToken(h[1])) {
       if (cur.name != null || cur.lines.length) out.push(cur);
       cur = { name: h[1].trim(), heading: i, lines: [] };

@@ -8,7 +8,7 @@ import { chordLabel, keyLabel } from '@/lib/ireal';
 import { applyKeyFix, checkKey, chordsMissingFromChart, normalizeLyrics } from '@/lib/songFormat';
 import { applyVoiceSuggestions, songVoiceParts } from '@/lib/voiceParts';
 import type { ImportedSong } from '@/lib/songImport';
-import { useOnlyMine } from '../SongBand';
+import { useOnlyMine } from '@/lib/songBand';
 import type { SongEdit } from '../useSongEdit';
 import { useVoiceSuggestions } from '../useVoiceSuggestions';
 import { VoiceAssignmentScope } from '../WhoSingsWhat';

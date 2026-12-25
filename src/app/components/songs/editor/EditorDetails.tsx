@@ -3,7 +3,7 @@ import { ChevronDown, FileMusic, Link as LinkIcon, Mic, Minus, Music2, Plus, Sti
 import { PillButton, PillField, Selector } from '@/app/components/bw';
 import { ActionError } from '@/app/components/bw/SaveStatus';
 import { TempoKeyTools } from '@/app/components/rehearsal/TempoKeyTools';
-import { useOnlyMine } from '../SongBand';
+import { useOnlyMine } from '@/lib/songBand';
 import { useT } from '@/lib/i18n';
 import { openLinkInApp } from '@/lib/openLink';
 import { safeHttpsUrl } from '@/lib/services/songFiles';

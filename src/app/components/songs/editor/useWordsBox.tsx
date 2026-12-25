@@ -40,6 +40,23 @@ const isHead = (line: string) => /^\s{0,3}#{1,6}\s/.test(line);
 const NAMES = ['Verse', 'Chorus', 'Pre-chorus', 'Bridge', 'Intro', 'Solo', 'Outro'] as const;
 /** The chords copied or cut here with their words, for the paste that brings the same words back. */
 let clip: { plain: string; text: string } | null = null;
+/** How far down the screen this letter is drawn. */
+const letterTop = (el: HTMLElement | null, at: number): number | null => {
+  if (!el) return null;
+  const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+  let from = 0;
+  while (walk.nextNode()) {
+    const n = walk.currentNode as Text;
+    if (at < from + n.length) {
+      const r = document.createRange();
+      r.setStart(n, at - from);
+      r.setEnd(n, at - from + 1);
+      return r.getBoundingClientRect?.().top ?? null;
+    }
+    from += n.length;
+  }
+  return null;
+};
 const oneEnd = (s: string) => s.replace(/\r\n?/g, '\n');
 
 export interface WordsBox {
@@ -82,6 +99,7 @@ export function useWordsBox({
   placer,
   chart,
   shown,
+  onUndo,
 }: {
   text: string;
   /** `typing`: letters; those close together are one Undo step. */
@@ -90,6 +108,8 @@ export function useWordsBox({
   chart: SongChart | null;
   /** Its page is on screen. */
   shown: boolean;
+  /** The phone's own Undo (a shake, the Edit menu): the editor's, which knows the chords. */
+  onUndo?: () => void;
 }): WordsBox {
   const t = useT();
   const voicesOn = useFlag('voice_parts');
@@ -155,6 +175,37 @@ export function useWordsBox({
     document.addEventListener('selectionchange', see);
     return () => document.removeEventListener('selectionchange', see);
   }, []);
+
+  const undo = React.useRef(onUndo);
+  undo.current = onUndo;
+  React.useEffect(() => {
+    const a = area.current;
+    if (!shown || !a) return;
+    const before = (e: InputEvent) => {
+      if (e.inputType !== 'historyUndo' && e.inputType !== 'historyRedo') return;
+      e.preventDefault();
+      if (e.inputType === 'historyUndo') undo.current?.();
+    };
+    a.addEventListener('beforeinput', before);
+    // The keys come up, the bar over them too: the line being written stays in sight.
+    const page = a.closest<HTMLElement>('[data-editor-body]');
+    let ro: ResizeObserver | null = null;
+    if (page && typeof ResizeObserver !== 'undefined') {
+      ro = new ResizeObserver(() => {
+        if (document.activeElement !== a || a.readOnly) return;
+        const y = letterTop(drawn.current, a.selectionEnd);
+        if (y == null) return;
+        const p = page.getBoundingClientRect();
+        if (y + 40 > p.bottom) page.scrollTop += y + 40 - p.bottom;
+        else if (y - 24 < p.top) page.scrollTop -= p.top - (y - 24);
+      });
+      ro.observe(page);
+    }
+    return () => {
+      a.removeEventListener('beforeinput', before);
+      ro?.disconnect();
+    };
+  }, [shown]);
 
   const wordAt = (i: number) => [...(lines[i] ?? '').matchAll(/\S+/g)].map((w) => ({ s: starts[i] + w.index!, e: starts[i] + w.index! + w[0].length, text: w[0] }));
   const lineAt = (o: number) => {
@@ -392,13 +443,22 @@ export function useWordsBox({
     }
   }, [boxes]);
   const isPicked = (b: Box) => (b.kind === 'head' ? headAt === b.line : b.kind !== 'chord' && !!placer.picked && placer.picked.line === b.line && placer.picked.word === b.word && (b.kind === 'word' || (placer.picked.chord ?? 0) === b.n));
+  const seen = React.useRef('');
   React.useEffect(() => {
-    if (!placing) return;
+    if (!placing) {
+      seen.current = '';
+      return;
+    }
+    // Once for each word picked: a chord just put on it leaves the focus on its key.
+    const key = `${pickedLine}:${pickedWord}:${placer.picked?.chord ?? 0}`;
+    if (seen.current === key) return;
     const el = layer.current?.querySelector<HTMLElement>('[data-place][aria-pressed="true"]');
-    el?.scrollIntoView?.({ block: 'nearest' });
+    if (!el) return;
+    seen.current = key;
+    el.scrollIntoView?.({ block: 'nearest' });
     // The keys go down, and the arrows walk the words. Not while a chord's name is typed.
-    if (el && !(document.activeElement instanceof HTMLInputElement)) el.focus({ preventScroll: true });
-  }, [placing, pickedLine, pickedWord, boxes]);
+    if (!(document.activeElement instanceof HTMLInputElement)) el.focus({ preventScroll: true });
+  }, [placing, pickedLine, pickedWord, placer.picked?.chord, boxes]);
 
   // ── A chord dragged to another word ──
   const [drag, setDrag] = React.useState<{ from: Box; x: number; y: number; x0: number; y0: number; moved: boolean } | null>(null);
@@ -687,4 +747,5 @@ export function useWordsBox({
   };
 }
 const PLACE = 'absolute pointer-events-auto rounded-[8px] scroll-my-6 hover:bg-foreground/5';
-const ON = 'bg-foreground/10 outline-2 outline-foreground';
+// No frame: the words are too close for one.
+const ON = 'bg-foreground/15 border-b-[3px] border-foreground rounded-b-[3px]';

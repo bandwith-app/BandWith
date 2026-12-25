@@ -125,12 +125,17 @@ export const WordsTools: React.FC<{ words: WordsBox }> = ({ words }) => {
     <div className="flex flex-col gap-2" data-words-tools {...STAY}>
       <div className="flex flex-wrap items-center gap-2">
         <ChordButton words={words} />
-        {voicesOn && <Voices words={words} className="flex flex-wrap gap-2" />}
-        {voicesOn && <AcademyHelpButton article="mark-voice-parts" size="sm" />}
-        <button type="button" aria-expanded={adding} disabled={words.placing} onClick={() => setAdding(!adding)} className={cn(CHIP, 'border-border ml-auto disabled:opacity-40', adding && 'border-foreground')}>
+        <button type="button" aria-expanded={adding} disabled={words.placing} onClick={() => setAdding(!adding)} className={cn(CHIP, 'border-border disabled:opacity-40', adding && 'border-foreground')}>
           <Plus className="w-4 h-4" aria-hidden />
           {t('Section')}
         </button>
+        {/* Who sings, together: on a narrow pane they are the second row. */}
+        {voicesOn && (
+          <div className="flex flex-wrap items-center gap-2">
+            <Voices words={words} className="flex flex-wrap gap-2" />
+            <AcademyHelpButton article="mark-voice-parts" size="sm" />
+          </div>
+        )}
       </div>
       {adding && !words.placing && <Sections words={words} onDone={() => setAdding(false)} className="flex flex-wrap gap-2" />}
       <LostChords lost={words.lost} />

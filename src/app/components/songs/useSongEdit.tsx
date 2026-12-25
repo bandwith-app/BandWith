@@ -9,7 +9,7 @@ import { trackArrangementFor } from '@/lib/arrangement';
 import { showAppToast } from '@/lib/appToast';
 import { useOptionalAuth } from '@/lib/AuthContext';
 import { useFormDraft } from '@/lib/formDraft';
-import { useOnlyMine } from './SongBand';
+import { useOnlyMine } from '@/lib/songBand';
 import { intlLocale, useT } from '@/lib/i18n';
 import { keyLabel, type SongChart } from '@/lib/ireal';
 import { validLineTiming } from '@/lib/lineTiming';

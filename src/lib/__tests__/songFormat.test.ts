@@ -129,6 +129,13 @@ describe('sections', () => {
   });
 });
 
+describe('a bracket left open', () => {
+  it('"[" typed before a chord is a line of words, not a section called "new [F"', () => {
+    expect(normalizeLyrics('[new [F]\nPaper boats')).toBe('[new [F]\nPaper boats');
+    expect(normalizeLyrics('[Bridge]\nPaper boats')).toBe('# Bridge\nPaper boats');
+  });
+});
+
 describe('checks', () => {
   it('finds chords the chart doesn’t play', () => {
     expect(chordsMissingFromChart('[C]a [Am]b [Bb]c [G7]d', CHART)).toEqual(['Bb']);

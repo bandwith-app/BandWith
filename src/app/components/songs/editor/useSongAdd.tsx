@@ -3,7 +3,7 @@ import { useLeaveGuard } from '@/app/components/bw/LeaveGuard';
 import { showAppToast } from '@/lib/appToast';
 import { useAuth } from '@/lib/AuthContext';
 import { clearFormDraft, formDraftKey, listFormDraftKeys, readFormDraft, useFormDraft } from '@/lib/formDraft';
-import { useOnlyMine } from '../SongBand';
+import { useOnlyMine } from '@/lib/songBand';
 import { intlLocale, useT } from '@/lib/i18n';
 import { useOnline } from '@/lib/offline/useOnline';
 import { personName } from '@/lib/personName';

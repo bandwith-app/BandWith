@@ -14,7 +14,7 @@ import { asSongChart } from '@/lib/ireal';
 import { SyncLinesField } from '../SyncLinesField';
 import { TempoMapField } from '../TempoMapField';
 import { TrackSectionsField } from '../TrackSectionsField';
-import { useOnlyMine } from '../SongBand';
+import { useOnlyMine } from '@/lib/songBand';
 import { fileNameOf, type SongEdit } from '../useSongEdit';
 
 const Part: React.FC<{ title: string; id?: string; children: React.ReactNode }> = ({ title, id, children }) => (

@@ -195,7 +195,8 @@ On:
 
 - **The editor** (`src/app/components/songs/editor/`, blocks 3 and 4): one instead of Easy and Expert, from Options → Edit song. Details, Lyrics & chords, Chart; one draft and one Save, with the same offline queue, field merge and "two people changed it" choice as today (`useSongEdit`). Closing with changes keeps them on the device and says so; the next opening brings them back, with Discard. On a phone the rarer tools are under More tools; on a tablet or a computer they are all there.
 - **Add song** (admins, from Repertoire): the same screen. A title is enough; a song the band already has is said while the title is typed (`src/lib/songPage/twin.ts`), with Open it. Waiting songs, members' suggestions and the setlist's song picker keep today's sheet.
-- **Whose song**: `SongEditorPage` and `SongAddPage` take `mine` (a private song: "Only you", no sentence names a band) and work with the song's own band (`src/app/components/songs/SongBand.tsx`), never the one open in the app.
+- **Whose song**: `SongEditorPage` and `SongAddPage` take `mine` (a private song: "Only you", no sentence names a band) and work with the song's own band (`src/lib/songBand.tsx`), never the one open in the app.
+- **Lyrics & chords** (`useWordsBox.tsx`, `src/lib/songPage/words.ts`): one text box with the chords and the voices drawn over it. Each edit is matched word by word, so a chord goes with its word; a line nobody touched is saved byte for byte. A tap on a chord changes it, a drag moves it, Chord puts one on the word at the caret. A section's chords are copied from its own menu.
 
 Off: today's page and today's editor, unchanged. What a person chose with the flag on stays on their device and does nothing.
 

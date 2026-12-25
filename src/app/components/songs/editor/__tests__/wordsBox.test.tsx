@@ -20,7 +20,7 @@ const Page: React.FC<{ start: string; chart?: SongChart | null }> = ({ start, ch
     setText(next);
   };
   const placer = useChordPlacer({ text, onChange, songKey: 'C', chart, hint: false, voices: false });
-  const words = useWordsBox({ text, onChange, placer, chart, shown: true });
+  const words = useWordsBox({ text, onChange, placer, chart, shown: true, onUndo: () => setText(start) });
   return (
     <>
       {words.box}
@@ -126,6 +126,15 @@ describe('the text box', () => {
     caret(box, '# Verse 2\n');
     clip(box, 'paste', '[Bridge]\r\nC          G\r\nPaper lamps on the pier\r\n');
     expect(now).toBe(SONG.replace('Salt and', '# Bridge\n[C]Paper lamps [G]on the pier\nSalt and'));
+  });
+
+  it('the phone’s own Undo (a shake) is the editor’s: words and chords come back together', () => {
+    const box = open();
+    put(box, 'Ferry lights across', '');
+    const e = new InputEvent('beforeinput', { inputType: 'historyUndo', bubbles: true, cancelable: true });
+    act(() => void box.dispatchEvent(e));
+    expect(e.defaultPrevented).toBe(true);
+    expect(now).toBe(SONG);
   });
 
   it('text changed from outside (Undo) is what is written on from', () => {

@@ -9,7 +9,7 @@ import { cn } from '@/app/components/ui/utils';
 import { IrealForumImport } from '@/app/components/rehearsal/IrealForumImport';
 import { LineTimesNotes, type TimesFor } from '@/app/components/rehearsal/LineTimesNotes';
 import { receivedChartName, takeReceivedChart } from '@/lib/chartInbox';
-import { useOnlyMine } from '../SongBand';
+import { useOnlyMine } from '@/lib/songBand';
 import { useT } from '@/lib/i18n';
 import { chartBarCount, parseIrealLink, type SongChart } from '@/lib/ireal';
 import { lyricsSummary } from '@/lib/lyrics';

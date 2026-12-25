@@ -5,9 +5,10 @@ import { CatalogSuggestions, useCatalogSearch } from '../CatalogSuggestions';
 import { AddSongSheet, type KeptHow, type ManyInfo } from '../QuickAddSong';
 import { useT } from '@/lib/i18n';
 import type { CatalogSong } from '@/lib/songCatalog';
+import { NoAdmins } from '@/app/components/bw/SaveStatus';
+import { SongBandScope, useBandOf } from '@/lib/songBand';
 import { songTwin } from '@/lib/songPage/twin';
 import type { Song } from '@/lib/services/songs';
-import { SongBand } from '../SongBand';
 import { EditorScreen } from './EditorScreen';
 import { EditorNote } from './parts';
 import { useSongAdd } from './useSongAdd';
@@ -40,6 +41,7 @@ export interface SongAddPageProps {
 export const SongAddPage: React.FC<SongAddPageProps> = (props) => {
   const t = useT();
   const { open, pane, zIndex = 72 } = props;
+  const band = useBandOf(props.bandId, true, props.mine);
   return createPortal(
     <AnimatePresence>
       {open && (
@@ -55,9 +57,11 @@ export const SongAddPage: React.FC<SongAddPageProps> = (props) => {
           aria-label={t('Add song', { context: 'title' })}
           data-testid="song-add-page"
         >
-          <SongBand bandId={props.bandId} mine={props.mine}>
-            <AddBody {...props} />
-          </SongBand>
+          <SongBandScope band={band}>
+            <NoAdmins.Provider value={!!props.mine}>
+              <AddBody {...props} />
+            </NoAdmins.Provider>
+          </SongBandScope>
         </motion.div>
       )}
     </AnimatePresence>,

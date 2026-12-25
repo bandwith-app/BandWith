@@ -13,7 +13,7 @@ const on = (app: App) =>
 async function openEditor(app: App) {
   const page = songPage(app);
   const options = page.getByRole('button', { name: app.t('Options'), exact: true });
-  if (!(await options.isVisible())) await page.getByRole('button', { name: app.t('Show the menus'), exact: true }).click();
+  if (!(await options.isVisible())) await page.locator('[data-way-in]').click();
   await options.click();
   await app.page.getByRole('dialog').filter({ visible: true }).last().getByRole('button', { name: new RegExp(`^${app.t('Edit song')}`) }).first().click();
   await expect(songEditor(app)).toBeVisible();
@@ -68,4 +68,27 @@ test('Add song: a title is enough, and a song the band has is said while typing'
   await add.getByRole('button', { name: app.t('Save'), exact: true }).click();
   await expect(add).toHaveCount(0);
   await expect(app.page.getByTestId('rep-song-row').filter({ hasText: 'Night Ferry' })).toBeInViewport();
+});
+
+test('Lyrics & chords: the words are edited and every chord stays on its word', async ({ app, profileId }) => {
+  test.skip(profileId !== 'phone-portrait', 'the same on every screen');
+  let editor = await edit(app, 'Harbor Lights');
+  await editor.locator('[data-editor-tabs] [data-tab="words"]').click();
+  const box = editor.getByRole('textbox', { name: app.t('Lyrics'), exact: true });
+  const chords = editor.locator('[data-chord]');
+  const before = await chords.allTextContents();
+  expect(before.length).toBeGreaterThan(1);
+  const words = await box.inputValue();
+  // A line written over the first one, with the real keyboard events.
+  await box.focus();
+  await box.evaluate((e: HTMLTextAreaElement) => e.setSelectionRange(0, 0));
+  await app.page.keyboard.type('Two three four');
+  await app.page.keyboard.press('Enter');
+  await expect(box).toHaveValue(`Two three four\n${words}`);
+  await expect(chords).toHaveText(before);
+  await editor.getByRole('button', { name: app.t('Save'), exact: true }).click();
+  await expect(songEditor(app)).toHaveCount(0);
+  editor = await openEditor(app);
+  await editor.locator('[data-editor-tabs] [data-tab="words"]').click();
+  await expect(editor.locator('[data-chord]')).toHaveText(before);
 });

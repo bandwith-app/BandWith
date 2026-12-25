@@ -77,6 +77,11 @@ describe('writing', () => {
     expect(box(L).after('lights').type('\n').back().text).toBe(L);
     expect(box(`${L}\nNext [Am]line`).after('water').type('\nNew words').text).toBe(`${L}\nNew words\nNext [Am]line`);
   });
+  it('a chord alone at the end of a line stays when only the line break after it goes', () => {
+    expect(box('[C]Ferry lights [G]\nNext line').after('lights \n').back().text).toBe('[C]Ferry lights [G]Next line');
+    const row = '[C]Ferry lights\n[Am] [F]\nNext line';
+    expect(box(row).after('[Am] ').type('one\ntwo').back(7).text).toBe(row);
+  });
   it('a chord inside a word keeps its letter', () => {
     expect(box('Halle[G]lujah now').before('now').type('sing ').text).toBe('Halle[G]lujah sing now');
     expect(box('Halle[G]lujah').before('Halle').type('x').text).toBe('xHalle[G]lujah');
@@ -369,6 +374,8 @@ describe('at random', () => {
         for (const w of kept) {
           // Two halves can make a word that is there already: then it can't be told apart.
           if (plain.split(w).length > 2 || b.plain.split(w).length > 2 || !alive.has(w) || !was.has(w) || !whole(plain).has(w)) continue;
+          // A chord over an empty space stays there, on no word: whichever comes next isn't given it.
+          if (new RegExp(`\\]\\s+${w}`).test(b.text.replace(/\{\/?\w+\}/g, ''))) continue;
           expect(`${w} ${now.get(w)!.split('|')[0]}`, `${step}\n→ ${JSON.stringify(b.text)}`).toBe(`${w} ${was.get(w)!.split('|')[0]}`);
         }
         // None made up: at most what there was, plus the ones that found a word again.
@@ -377,7 +384,7 @@ describe('at random', () => {
         if (from === to && ins === '') expect(b.text).toBe(text);
         // What is written reads back as the same words and chords.
         // (Words added in a line of chords: its brackets stay in sight.)
-        if (!b.text.split('\n').some((l) => /^\s*♪/.test(l) || chordRow(l) || (l.includes('[') && !/[\p{L}\p{N}]/u.test(l.replace(/\[[^[\]\s]+\]/g, ''))))) expect(open(b.text).plain, step).toBe(b.plain);
+        if (!b.text.replace(/\{\/?\w+\}/g, '').split('\n').some((l) => /^\s*♪/.test(l) || chordRow(l) || (l.includes('[') && !/[\p{L}\p{N}]/u.test(l.replace(/\[[^[\]\s]+\]/g, ''))))) expect(open(b.text).plain, step).toBe(b.plain);
       }
     }
   });
@@ -405,7 +412,7 @@ describe('at random', () => {
         b.replace(from, r() < 0.6 ? from : Math.min(b.plain.length, from + 8), pick(r, ['x', ' ', '\n', 'new ', ' two', '']));
       }
       // Headings and lines of chords have a format of their own.
-      const text = b.text.split('\n').filter((l) => !/^\s*(#|♪|\[[A-G][^\]]*\]\s*(\[|\||$))/.test(l) && !isBareChordLine(l)).join('\n');
+      const text = b.text.split('\n').filter((l) => !/^\s*(#|♪|\[\s*[A-G][^\]]*\]\s*(\[|\||$))/.test(l) && !isBareChordLine(l)).join('\n');
       const saved = normalizeLyrics(text);
       expect(words(saved), `seed ${seed} ${JSON.stringify(text)}`).toBe(words(text));
       expect(chords(saved), `seed ${seed} ${JSON.stringify(text)}`).toBe(chords(text));

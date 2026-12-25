@@ -7,7 +7,7 @@ import { SaveStatus } from '@/app/components/bw/SaveStatus';
 import { cn } from '@/app/components/ui/utils';
 import { showAppToast } from '@/lib/appToast';
 import { useSystemBack } from '@/lib/backStack';
-import { useOnlyMine } from '../SongBand';
+import { useOnlyMine } from '@/lib/songBand';
 import { useLaptopPose } from '@/app/components/duo/FoldSplit';
 import { chordAnalyzerOn } from '@/lib/chordAnalyzer/flag';
 import { useRailLayout } from '@/lib/deviceRegions';
@@ -151,7 +151,7 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({ edit, pane, step, st
     // Who sings is marked on the words selected.
     voices: false,
   });
-  const words = useWordsBox({ text: draft.lyrics, onChange: (lyrics, typing) => steps.change({ lyrics }, typing), placer, chart: draft.chart, shown: tab === 'words' });
+  const words = useWordsBox({ text: draft.lyrics, onChange: (lyrics, typing) => steps.change({ lyrics }, typing), placer, chart: draft.chart, shown: tab === 'words', onUndo: steps.undo });
 
   const go = (to: EditorTab, first?: Parameters<typeof steps.reset>[0]) => {
     words.stop(false);

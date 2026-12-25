@@ -13,7 +13,7 @@ import { BwSheet } from '@/app/components/bw/Screen';
 import { FormError, PillButton } from '@/app/components/bw';
 import { Check, FileMusic, Minus, Plus, Square, Play, Upload, X } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
-import { useOnlyMine } from './SongBand';
+import { useOnlyMine } from '@/lib/songBand';
 import { useT } from '@/lib/i18n';
 import { haptic } from '@/lib/haptics';
 import { userMessage } from '@/lib/userError';

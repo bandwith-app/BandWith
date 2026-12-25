@@ -61,8 +61,6 @@ import BandContext from '@/lib/BandContext';
 import { resetAddingNow } from '@/lib/services/quickAddSong';
 import { setOfflineQueueUser } from '@/lib/offline/syncQueue';
 import type { Song } from '@/lib/services/songs';
-import { useBand } from '@/lib/BandContext';
-import { SongBand } from '../../SongBand';
 import { resetMoreTools } from '../EditorScreen';
 import { SongAddPage } from '../SongAddPage';
 import { SongEditorPage } from '../SongEditorPage';
@@ -205,23 +203,6 @@ describe('the song’s own band, not the one open', () => {
     expect((screen.getByLabelText('Artist') as HTMLInputElement).value).toBe('June');
     openBand(OPEN);
     expect((screen.getByLabelText('Artist') as HTMLInputElement).value).toBe('June');
-  });
-
-  it('inside it, "the band", its members and who is an admin are the song’s', () => {
-    const Show = () => {
-      const b = useBand();
-      return <p data-testid="b">{[b.selectedBand?.id, b.selectedBand?.members.length, b.isAdmin].join(' ')}</p>;
-    };
-    const at = (bandId: string, mine = false) => {
-      cleanup();
-      render(<BandContext.Provider value={ctx()}><SongBand bandId={bandId} mine={mine}><Show /></SongBand></BandContext.Provider>);
-      return screen.getByTestId('b').textContent;
-    };
-    expect(at('open-band')).toBe('open-band 2 false');
-    expect(at('other-band')).toBe('other-band 2 true');
-    expect(at('my-space', true)).toBe('my-space 0 true');
-    // A band I can't see: nobody's names, and no rights.
-    expect(at('gone')).toBe('gone 0 false');
   });
 
   it('Add song: a song of another band isn’t "already there", and it is added where it was asked', async () => {

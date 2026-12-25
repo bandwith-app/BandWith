@@ -69,7 +69,6 @@ const PORTALS: Record<string, Kind> = {
   // Home on two panes: the band's day is part of the page, drawn in the right one.
   '/src/app/views/HomeView.tsx': { not: 'page content beside Home, out of reach (inert) under what opens on it' },
   // Not above a sheet or the composer.
-  '/src/app/components/songs/reading/SongReading.tsx': { not: '"Songs now open on…" with its Undo: a note like a toast, with no sheet open' },
   '/src/app/components/ui/SortableSongList.tsx': { not: 'the drag preview of a song: no controls' },
   // Gate 12-03 (D2): a row's "…" menu on <body>; its button points at it (aria-controls), so it is part of the button's layer.
   '/src/app/components/bw/AnchoredMenu.tsx': { not: 'a row menu, controlled from its button (aria-controls)' },

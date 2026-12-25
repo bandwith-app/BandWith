@@ -8230,7 +8230,7 @@ const dict: Dictionary = {
   "Band only": "Só a banda",
   "Tempo & track": "Andamento e base",
   "How you play it": "Como vocês tocam",
-  "Backing track": "Base",
+  "Backing track": "Playback",
   "The recording: the band plays over it": "A gravação: a banda toca por cima",
   "The file the band plays over on stage. It’s the song’s recording.": "O arquivo sobre o qual a banda toca no palco. É a gravação da música.",
   "Add the recording": "Adicionar a gravação",
@@ -8348,7 +8348,6 @@ const dict: Dictionary = {
   "Count-in vibration": "Vibração da contagem",
   "Play from a point": "Tocar de um ponto",
   "A part, a line, or a bar": "Uma parte, uma linha ou um compasso",
-  "Backing track": "Playback",
   "No sound": "Sem som",
   "Play from {place}": "Tocar a partir de {place}",
   "Playing": "Tocando",
@@ -8363,7 +8362,6 @@ const dict: Dictionary = {
   "More|song": "Mais",
   "Change|status": "Mudar",
   "Everyone in the band": "Toda a banda",
-  "Only you": "Só você",
   "No band note yet.": "Ainda não há nota da banda.",
   "No note of yours yet.": "Você ainda não tem notas.",
   "Your notes are on the lines of the song.": "Suas notas estão nas linhas da música.",
@@ -8382,6 +8380,8 @@ const dict: Dictionary = {
   "{status}: change the status": "{status}: mudar o status",
   "Only you see this song": "Só você vê esta música",
   "Hide the chords": "Ocultar os acordes",
+  // A private song that couldn’t be saved
+  "Not saved. This song is in another account of yours, or it was deleted.": "Não salvo. Esta música está em outra conta sua ou foi excluída.",
 };
 
 export default dict;

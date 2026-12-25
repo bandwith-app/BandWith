@@ -531,8 +531,8 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
 
   if (editing && isAdmin) {
     // The new page has its own editor; off, today's.
-    const Editor = reading ? SongEditorPage : SongEditor;
-    return <Editor song={current} pane={pane} step={editing.step} stepRev={editing.rev} onDone={() => setEditing(null)} onSaved={saved} onSetStatus={onSetStatus} liveV2={liveV2} />;
+    const props = { song: current, pane, step: editing.step, stepRev: editing.rev, onDone: () => setEditing(null), onSaved: saved, onSetStatus, liveV2 };
+    return reading ? <SongEditorPage {...props} mine={mySongs?.own} /> : <SongEditor {...props} />;
   }
 
   // Where a link opens (12-20 case 56): inside the app on a phone or tablet, in a new tab on a computer.

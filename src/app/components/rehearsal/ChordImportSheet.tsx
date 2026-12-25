@@ -16,7 +16,7 @@ import { openLinkInApp } from '@/lib/openLink';
 import { lyricsSearchUrl } from '@/lib/lyricsSearch';
 import { readClipboardText } from '@/lib/clipboardText';
 import { takeReceivedChart, receivedChartName } from '@/lib/chartInbox';
-import { useOnlyMine } from '@/app/components/songs/SongBand';
+import { useOnlyMine } from '@/lib/songBand';
 import { useT } from '@/lib/i18n';
 import { IrealForumImport } from './IrealForumImport';
 

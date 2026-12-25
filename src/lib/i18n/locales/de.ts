@@ -8348,7 +8348,6 @@ const dict: Dictionary = {
   "Count-in vibration": "Vibration beim Einzählen",
   "Play from a point": "Ab einer Stelle spielen",
   "A part, a line, or a bar": "Ein Teil, eine Zeile oder ein Takt",
-  "Backing track": "Playback",
   "No sound": "Ohne Ton",
   "Play from {place}": "Ab {place} spielen",
   "Playing": "Läuft",
@@ -8363,7 +8362,6 @@ const dict: Dictionary = {
   "More|song": "Mehr",
   "Change|status": "Ändern",
   "Everyone in the band": "Die ganze Band",
-  "Only you": "Nur du",
   "No band note yet.": "Noch keine Band-Notiz.",
   "No note of yours yet.": "Noch keine eigene Notiz.",
   "Your notes are on the lines of the song.": "Deine Notizen stehen an den Zeilen des Songs.",
@@ -8382,6 +8380,8 @@ const dict: Dictionary = {
   "{status}: change the status": "{status}: Status ändern",
   "Only you see this song": "Nur du siehst diesen Song",
   "Hide the chords": "Akkorde ausblenden",
+  // A private song that couldn’t be saved
+  "Not saved. This song is in another account of yours, or it was deleted.": "Nicht gespeichert. Dieser Song ist in einem anderen deiner Konten oder wurde gelöscht.",
 };
 
 export default dict;

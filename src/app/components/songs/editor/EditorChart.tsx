@@ -3,7 +3,7 @@ import { AlertTriangle, FileMusic, Mic, RotateCcw, Upload, X } from '@/app/compo
 import { PillButton } from '@/app/components/bw';
 import { IconButton } from '@/app/components/bw/Screen';
 import { ChordChartView } from '@/app/components/ui/ChordChart';
-import { useOnlyMine } from '../SongBand';
+import { useOnlyMine } from '@/lib/songBand';
 import { useT } from '@/lib/i18n';
 import { chartBarCount, chordLabel } from '@/lib/ireal';
 import { structureRows } from '@/lib/songDraft';
