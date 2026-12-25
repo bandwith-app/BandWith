@@ -31,5 +31,5 @@ export const withBandFiles = <S extends { audio_url?: string | null; chart_url?:
   lent && !(song.audio_url && song.chart_url) ? { ...song, audio_url: song.audio_url || lent.audio_url, chart_url: song.chart_url || lent.chart_url } : song;
 
 /** It played a band's recording that isn't there any more (I left, or the band took it away), and it has none of its own. */
-export const recordingStopped = (song: Pick<Song, 'audio_url'>, links: readonly SongLink[]): boolean =>
+export const recordingStopped = (song: { audio_url?: string | null }, links: readonly SongLink[]): boolean =>
   !song.audio_url && links.some((l) => l.recording) && !links.some((l) => l.files?.audio_url);

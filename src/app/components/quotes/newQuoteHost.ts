@@ -9,7 +9,7 @@ export interface NewQuoteHost<Q, O extends { openSavedDraft?: boolean }, T> {
   date: string | null;
   tasks: T[] | undefined;
   /** What was typed on the gig form ("Only a possible date?"): belongs to that quote only too. */
-  start?: Partial<Q> | null;
+  start?: Partial<NoInfer<Q>> | null;
   setStart?: (start: null) => void;
   setOpen: (open: boolean) => void;
   setDate: (date: string | null) => void;
@@ -28,7 +28,8 @@ export function newQuoteEditorProps<Q, O extends { openSavedDraft?: boolean }, T
     forgetStart();
   };
   return {
-    initialData: host.start ? { ...(host.date ? { eventDate: host.date } : {}), ...host.start } : host.date ? { eventDate: host.date } : undefined,
+    // The day comes from the calendar as text; every quote keeps it as `eventDate`.
+    initialData: host.date || host.start ? ({ ...(host.date ? { eventDate: host.date } : {}), ...host.start } as Partial<Q>) : undefined,
     startedWithTasks: !!host.tasks,
     templateTasks: host.tasks,
     onClose: close,

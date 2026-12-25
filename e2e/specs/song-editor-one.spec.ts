@@ -86,12 +86,15 @@ test('Lyrics & chords: the words are edited and every chord stays on its word', 
   const before = await chords.allTextContents();
   expect(before.length).toBeGreaterThan(1);
   const words = await box.inputValue();
-  // A line written over the first one, with the real keyboard events.
+  // The section's name, without the sign it is stored with.
+  expect(words).not.toContain('#');
+  // A line written before the first one, with the real keyboard events.
+  const from = words.indexOf('\n') + 1;
   await box.focus();
-  await box.evaluate((e: HTMLTextAreaElement) => e.setSelectionRange(0, 0));
+  await box.evaluate((e: HTMLTextAreaElement, at) => e.setSelectionRange(at, at), from);
   await app.page.keyboard.type('Two three four');
   await app.page.keyboard.press('Enter');
-  await expect(box).toHaveValue(`Two three four\n${words}`);
+  await expect(box).toHaveValue(`${words.slice(0, from)}Two three four\n${words.slice(from)}`);
   await expect(chords).toHaveText(before);
   await editor.getByRole('button', { name: app.t('Save'), exact: true }).click();
   await expect(songEditor(app)).toHaveCount(0);

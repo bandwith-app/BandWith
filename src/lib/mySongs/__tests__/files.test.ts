@@ -26,7 +26,7 @@ describe('the band’s recording stopped', () => {
     ['I left the band', none, [link('a', { member: false, song: null })], true],
     ['the band took it away', none, [link('a', { files: files(null) })], true],
     ['another band still lends one', none, [link('a', {}), link('b', { files: files('take.mp3') })], false],
-    ['I have my own', { audio_url: 'mine.mp3' }, [link('a', {})], false],
+    ['I have my own', { ...none, audio_url: 'mine.mp3' }, [link('a', {})], false],
     ['there never was one', none, [link('a', { recording: false })], false],
   ] as const)('%s', (_, song, links, said) => {
     expect(recordingStopped(song, links)).toBe(said);

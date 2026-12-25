@@ -36,6 +36,8 @@ const open = (start = SONG, chart?: SongChart) => {
   act(() => box.focus());
   return box;
 };
+/** The words as they are read: the signs that aren't shown take no room. */
+const seen = (s: string) => s.replace(/\u2064/g, '\n').replace(/[\u2060-\u2063]/g, '');
 /** What a keyboard does: these letters out, those in, the caret after them. */
 const put = (box: HTMLTextAreaElement, out: string, by: string, isComposing = false) => {
   const at = out ? box.value.indexOf(out) : box.selectionStart;
@@ -72,7 +74,8 @@ afterEach(() => {
 describe('the text box', () => {
   it('shows the words alone; opened, focused and left, nothing changes', () => {
     const box = open(`${SONG}\r\n{bv}Ooh ooh{/bv}  `);
-    expect(box.value).toBe('# Verse 1\nFerry lights across the water\n\n# Chorus\nHold the rail\n\n# Verse 2\nSalt and silver shore\nOoh ooh  ');
+    expect(seen(box.value)).toBe('Verse 1\nFerry lights across the water\n\nChorus\nHold the rail\n\nVerse 2\nSalt and silver shore\nOoh ooh  ');
+    expect(box.value).not.toContain('#');
     act(() => box.blur());
     expect(changes).toEqual([]);
   });
@@ -123,7 +126,7 @@ describe('the text box', () => {
 
   it('lines pasted with chords over the words become the song’s format, and leave the others alone', () => {
     const box = open();
-    caret(box, '# Verse 2\n');
+    caret(box, 'Verse 2\n');
     clip(box, 'paste', '[Bridge]\r\nC          G\r\nPaper lamps on the pier\r\n');
     expect(now).toBe(SONG.replace('Salt and', '# Bridge\n[C]Paper lamps [G]on the pier\nSalt and'));
   });
@@ -135,6 +138,37 @@ describe('the text box', () => {
     act(() => void box.dispatchEvent(e));
     expect(e.defaultPrevented).toBe(true);
     expect(now).toBe(SONG);
+  });
+
+  it('a section’s name is written as a name: typed with its sign, renamed, and Backspace at its start makes it words', () => {
+    const box = open();
+    put(box, 'Chorus', 'Refrain');
+    expect(now).toBe(SONG.replace('Chorus', 'Refrain'));
+    // The caret put right at the start of its line goes on the name.
+    act(() => box.setSelectionRange(box.value.indexOf('\n', box.value.indexOf('water')) + 1, box.value.indexOf('\n', box.value.indexOf('water')) + 1));
+    fireEvent.select(box);
+    expect(box.value.slice(box.selectionStart)).toMatch(/^Refrain/);
+    // Backspace.
+    const at = box.selectionStart;
+    const cut = createEvent.input(box, { target: { value: box.value.slice(0, at - 1) + box.value.slice(at) } });
+    box.setSelectionRange(at - 1, at - 1);
+    fireEvent(box, cut);
+    expect(now).toBe(SONG.replace('# Chorus', 'Refrain'));
+    expect(box.value.slice(box.selectionStart)).toMatch(/^Refrain/);
+    // The sign typed again, letter by letter.
+    put(box, '', '#');
+    expect(box.value).toContain('#Refrain');
+    put(box, '', ' ');
+    expect(now).toBe(SONG.replace('Chorus', 'Refrain'));
+    expect(box.value).not.toContain('#');
+    expect(box.value.slice(box.selectionStart)).toMatch(/^Refrain/);
+  });
+
+  it('copied, a name keeps its sign for wherever it goes', () => {
+    const box = open();
+    act(() => box.setSelectionRange(0, box.value.indexOf('Ferry') + 5));
+    fireEvent.select(box);
+    expect(clip(box, 'copy')).toBe('# Verse 1\nFerry');
   });
 
   it('text changed from outside (Undo) is what is written on from', () => {
@@ -161,14 +195,14 @@ describe('the tools over the keys', () => {
 
   it('from a section’s name, Mark takes the whole section', () => {
     const box = open();
-    caret(box, '# Chor');
+    caret(box, 'Chor');
     fireEvent.click(foot().getByRole('button', { name: 'Mark' }));
     expect(box.value.slice(box.selectionStart, box.selectionEnd)).toBe('Hold the rail');
   });
 
   it('a section is added where the caret is; the caret goes under its name', () => {
     const box = open();
-    caret(box, '# Verse 2\nSal');
+    caret(box, 'Verse 2\nSal');
     fireEvent.click(foot().getByRole('button', { name: 'Bridge' }));
     expect(now).toBe(SONG.replace('Salt', '\n# Bridge\nSalt'));
     expect(box.value.slice(box.selectionStart)).toBe('Salt and silver shore');
@@ -198,7 +232,7 @@ describe('placing chords', () => {
   it('from a section’s name: another section’s chords, word by word, or the chart’s', () => {
     const chart = { sections: [{ label: 'Verse', bars: [{ chords: ['Dm'] }, { chords: ['Bb'] }] }] } as unknown as SongChart;
     const box = open(SONG, chart);
-    caret(box, '# Verse 2');
+    caret(box, 'Verse 2');
     fireEvent.click(foot().getByRole('button', { name: 'Chord' }));
     const from = within(foot().getByRole('group', { name: 'Copy chords from…' }));
     expect(from.getAllByRole('button').map((b) => b.textContent)).toEqual(['The chart', 'Verse 1', 'Chorus']);

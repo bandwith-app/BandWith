@@ -96,12 +96,10 @@
 .bw-words-typed::selection {
   background: color-mix(in srgb, var(--accent) 45%, transparent);
 }
-/* iOS insets a text box by 3 px that no style removes. */
-@supports (-webkit-touch-callout: none) {
-  .bw-words-typed.bw-words-typed {
-    left: -3px;
-    width: calc(100% + 6px);
-  }
+/* A name still to be written says so, and is no letter of the text. */
+.bw-words-drawn [data-empty]::after {
+  content: attr(data-empty);
+  opacity: 0.7;
 }
 /* The voices as on the page, without moving a letter: the plain word keeps the
    place, the styled one lies over it. */

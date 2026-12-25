@@ -1163,14 +1163,16 @@ export const sendMessage = async (
     if (chat.type === 'band' && chat.band_id) {
       const { data: bMembers } = await supabase
         .from('band_members')
-        .select('user_id')
+        .select('user_id, joined_at')
         .eq('band_id', chat.band_id)
         .or(ACTIVE_MEMBER);
       if (bMembers && bMembers.length > 0) {
         const { error: addError } = await supabase
           .from('chat_participants')
           .upsert(
-            bMembers.map(bm => ({ chat_id: chatId, user_id: bm.user_id })),
+            // Read up to the day they joined: a new row with nothing read counted
+            // the chat's whole history on their icon. Rows already there are kept.
+            bMembers.map(bm => ({ chat_id: chatId, user_id: bm.user_id, last_read_at: bm.joined_at ?? null })),
             { onConflict: 'chat_id,user_id', ignoreDuplicates: true }
           );
         if (addError) console.warn('[sendMessage] Could not add the band to its chat:', addError.message);
