@@ -813,12 +813,12 @@ const basics: AreaModule = {
       keywords: ["settings", "preferences", "options", "app settings"],
       related: ["calendar-sync", "offline-and-live-settings", "notification-settings", "appearance-and-units", "change-language", "privacy-and-account-settings", "help-and-about", "duo-laptop-pose"],
       body: [
-        { type: "p", text: "Open the menu (the last tab), then tap **Settings & account**. **App settings** lists the sections in groups: **Your account**, **This phone** and **Your band** (the plan)." },
+        { type: "p", text: "Open the menu (the last tab), then tap **Settings & account**. **App settings** lists the sections in groups: **Your account**, **This device** and **Your band** (the plan)." },
         {
           type: "table",
           head: ["Section", "What's in it", "Applies to"],
           rows: [
-            ["**Your band’s plan**", "When you are in a band, under **Your band**: for admins a card above the sections that opens **Plan**; for members one line after **This phone** with the plan the band is on", "The band"],
+            ["**Your band’s plan**", "When you are in a band, under **Your band**: for admins a card above the sections that opens **Plan**; for members one line after **This device** with the plan the band is on", "The band"],
             ["**Notifications**", "**Push notifications**, **Email notifications**, **Product news**", "Your account (all devices)"],
             ["**Calendar sync**", "A private link to your events for **Apple Calendar**, **Google Calendar** or Outlook ([[calendar-sync]])", "Your account (all devices)"],
             ["**Offline & live**", "**Automatic download**, **Wi-Fi only**, **Space used** for the setlists kept for no signal ([[offline-and-live-settings]])", "Mixed: **Automatic download** follows your account, the rest is this device"],
@@ -1059,7 +1059,7 @@ const basics: AreaModule = {
             "Scroll to the bottom and tap **Sign out**.",
           ],
         },
-        { type: "p", text: "Changes not sent yet are not lost when you sign out. If some are still waiting, the app asks first: **Send now** sends them, **Sign out anyway** keeps them on this device for your account, and they are sent when you sign in again. The cached data of this account is removed from the device, so the next person can't see it. If it fails, the app says **Couldn’t sign out. Try again.**" },
+        { type: "p", text: "Changes not sent yet are not lost when you sign out. If some are still waiting, the app asks first: **Send now** sends them, **Sign out anyway** keeps them on this device for your account, and they are sent when you sign in again. Signing out also takes off the device the band’s setlists and their files, the recordings and everything else kept for no signal, so the next person can’t see them. If the app is closed halfway, it finishes the next time it opens. The same happens when the server ends your session, for example for a closed account. If it fails, the app says **Couldn’t sign out. Try again.**" },
         { type: "p", text: "With quick sign-in on for this account, Face ID still signs you in next time." },
         { type: "note", tone: "tip", text: "No internet? The app asks first: signing back in needs internet, and your bands, gigs and songs leave the device with the sign-out. **Stay signed in** keeps everything; **Sign out anyway** goes ahead." },
       ],

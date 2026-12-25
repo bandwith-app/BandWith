@@ -1941,7 +1941,7 @@ const music: AreaText = {
           items: [
             "Dai a ogni brano una **Registrazione** (un file audio) nel suo **Editor**: in **Facile**, oppure in **Esperto** › **Parole** › **File**. I brani senza muovono comunque la band, ma non suona niente.",
             "Collega il dispositivo al mixer (vedi i consigli sul cavo più sotto) e attiva Non disturbare, così le notifiche non escono dall’impianto.",
-            "Nei giorni prima, con internet, apri il gig o le prove: sotto la scaletta, **Audio su questo dispositivo** conta i brani già qui (per esempio 3/11). Tocca **Scarica l’audio** per scaricare gli altri. Nell’app sul telefono parte da solo quando apri l’app con internet nei 3 giorni prima di un gig confermato o delle prove. Con **Solo con Wi-Fi** attivo aspetta il Wi-Fi, se il dispositivo sa dire su che rete è. I file restano sul dispositivo e non finiscono nel backup del telefono.",
+            "Nei giorni prima, con internet, apri il gig o le prove: sotto la scaletta, **Audio su questo dispositivo** conta i brani già qui (per esempio 3/11). Tocca **Scarica l’audio** per scaricare gli altri. Nell’app sul telefono parte da solo quando apri l’app con internet nei 3 giorni prima di un gig confermato o delle prove. Con **Solo con Wi-Fi** attivo aspetta il Wi-Fi. I file restano sul dispositivo e non finiscono nel backup del telefono.",
             "Apri il gig mentre sei online, apri Live e tocca **Opzioni** › **Regia: audio da qui** (con una scaletta senza testi né griglie, lo stesso pulsante è una barra nella schermata Live). Il dispositivo scarica l’audio della serata: una barra mostra a che punto è, e l’anello attorno al :play: di ogni brano si riempie mentre scarica.",
             "Aspetta che **Audio pronto** conti tutti i brani (per esempio 11/11): da lì suona anche senza internet. Se un brano non si scarica, la regia te lo dice (vedi sotto).",
           ],
@@ -2111,7 +2111,7 @@ const music: AreaText = {
             "Un’etichetta in alto dice **Offline · contenuti di …**, con l’ora in cui la copia è stata salvata.",
             "Nelle app per telefono e tablet funziona anche un gig che non hai mai aperto: Live lo compone dai brani della band salvati sul dispositivo, con testi e accordi. Le tue note e i tuoi file non ci sono in quella copia.",
             "I cambi di brano del leader ti arrivano comunque via Bluetooth: vedi [[stage-bluetooth-sync]].",
-            "Le note e le modifiche che fai aspettano sul telefono e partono quando torna il campo: vedi [[changes-without-signal]].",
+            "Le note e le modifiche che fai aspettano sul dispositivo e partono quando torna il campo: vedi [[changes-without-signal]].",
           ],
         },
         {
@@ -2119,7 +2119,7 @@ const music: AreaText = {
           title: "Si aggiorna da sola",
           items: [
             "Quando un admin cambia la scaletta o uno dei suoi brani, la tua copia si aggiorna quando apri l’app, quando ci torni, e in background quando il telefono lo permette.",
-            "La copia viene cancellata il giorno dopo il gig, quando lasci la band o cambia il tuo ruolo, e quando esci dall’account.",
+            "La copia viene cancellata il giorno dopo il gig, quando lasci la band o cambia il tuo ruolo, e quando esci dall’account, con i suoi file.",
           ],
         },
         {
@@ -2149,7 +2149,7 @@ const music: AreaText = {
       summary: "Attiva o spegni i download automatici, aspetta il Wi-Fi, guarda lo spazio occupato e cancella ciò che è salvato.",
       roles: ["admin", "member"],
       kind: "task",
-      keywords: ["impostazioni", "offline", "solo wifi", "cancellare offline", "memoria", "spazio", "download automatico", "dati mobili", "giga"],
+      keywords: ["impostazioni", "offline", "solo wifi", "cancellare offline", "memoria", "spazio", "download automatico", "dati mobili", "giga", "hotspot", "a consumo"],
       related: ["live-mode-offline", "settings-overview"],
       body: [
         {
@@ -2157,8 +2157,7 @@ const music: AreaText = {
           items: [
             "Apri il menu, tocca **Impostazioni e account**, poi **Offline e live**.",
             "Attiva **Download automatico** per ricevere da sola ogni scaletta dei tuoi prossimi 7 giorni, con i suoi file. Spegnilo perché te lo chieda per ogni gig.",
-            "Attiva **Solo con Wi-Fi** se su questo dispositivo i download automatici devono aspettare il Wi-Fi.",
-            "Attiva **Solo con Wi-Fi** se i download automatici devono aspettare il Wi-Fi su questo dispositivo. Alcuni telefoni e tablet, e la maggior parte dei computer, non dicono all’app su che rete sono: lì i download automatici non aspettano, e **Scarica quello che manca** chiede prima di partire.",
+            "Attiva **Solo con Wi-Fi** se quello che si scarica da solo deve aspettare il Wi-Fi: le scalette con i loro file, le registrazioni, i brani e i file e le registrazioni che si scaricano aprendo un gig. La rete mobile, un hotspot personale e un Wi-Fi che il dispositivo segna come a consumo non contano come Wi-Fi. Aprendo un gig con la rete mobile si salvano comunque testi, accordi e note (pochi KB). Quello che chiedi tu arriva sempre. Nel browser nessun file viene scaricato in anticipo; quando non sa dire se sei in Wi-Fi, **Scarica quello che manca** chiede prima.",
             "Per liberare lo spazio, tocca **Elimina tutto**, poi di nuovo **Elimina tutto** per confermare. Le scalette tornano quando apri il gig con il campo. **Registrazioni** mostra gli audio dei brani salvati su questo dispositivo; **Elimina registrazioni** li toglie solo da qui.",
             "**I tuoi prossimi 7 giorni** elenca i gig e le prove in arrivo, ognuno con ciò che c’è su questo dispositivo: per esempio **Pronto anche senza rete**, **Brani non ancora scaricati** o **Ancora nessuna scaletta**. Tocca **Scarica quello che manca** per avere il resto. Con **Solo con Wi-Fi** attivo e un Wi-Fi non certo, mostra quanto pesa e chiede: **Scarica ora** o **Aspetta il Wi-Fi**.",
           ],

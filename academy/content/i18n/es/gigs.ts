@@ -534,7 +534,7 @@ const gigs: AreaText = {
         },
         { type: "note", tone: "warning", text: "Eliminar un concierto no se puede deshacer. Para anular un concierto y conservar su dinero y sus notas, usa **Cancelar concierto**." },
         { type: "note", tone: "tip", text: "Si el concierto vuelve a estar en negociación, usa **Volver a presupuesto** en **Opciones**: sale de los calendarios de los músicos pero conserva sus respuestas. Consulta [[create-a-quote]]." },
-        { type: "p", text: "Sin señal, **Cancelar concierto** y eliminar un concierto siguen funcionando: la app lo muestra al momento, con **Deshacer**, y lo envía cuando vuelves a tener conexión. Un concierto cancelado dice **Cancelado en este teléfono. La formación se entera cuando vuelvas a tener conexión.** Si alguien cambió el concierto mientras tanto (por ejemplo, lo movió), no se hace: decides tú. Eliminar una fecha que todavía es un presupuesto, o una sola fecha de un ensayo que se repite, necesita conexión." },
+        { type: "p", text: "Sin señal, **Cancelar concierto** y eliminar un concierto siguen funcionando: la app lo muestra al momento, con **Deshacer**, y lo envía cuando vuelves a tener conexión. Un concierto cancelado dice **Cancelado en este dispositivo. La formación se entera cuando vuelvas a tener conexión.** Si alguien cambió el concierto mientras tanto (por ejemplo, lo movió), no se hace: decides tú. Eliminar una fecha que todavía es un presupuesto, o una sola fecha de un ensayo que se repite, necesita conexión." },
       ],
     },
     {
@@ -786,7 +786,7 @@ const gigs: AreaText = {
             { devices: ["tablet"], text: "Rider y escenario es una pestaña propia del concierto, organizada como un tablero. En el editor se puede preparar antes de crear el concierto." },
           ],
         },
-        { type: "note", tone: "tip", text: "Sin señal, el rider y el plano de escenario ya abiertos se siguen leyendo, y los admins pueden cambiarlos: **Guardado en este teléfono, se envía cuando vuelvas a tener conexión.** Si otro admin cambió el mismo escenario mientras tanto, ábrelo y elige qué conservar. Comparte el rider cuando tus cambios se hayan enviado." },
+        { type: "note", tone: "tip", text: "Sin señal, el rider y el plano de escenario ya abiertos se siguen leyendo, y los admins pueden cambiarlos: **Guardado en este dispositivo, se envía cuando vuelvas a tener conexión.** Si otro admin cambió el mismo escenario mientras tanto, ábrelo y elige qué conservar. Comparte el rider cuando tus cambios se hayan enviado." },
       ],
     },
     {
@@ -1303,7 +1303,7 @@ const gigs: AreaText = {
           ],
         },
         { type: "note", tone: "tip", text: "Para una banda de EE. UU., la tarifa por milla empieza en la tarifa del IRS para uso profesional en la fecha del concierto. Es una ayuda, no asesoramiento fiscal: cámbiala si usas otra tarifa. En los demás países la tarifa empieza vacía." },
-        { type: "note", tone: "tip", text: "Sin señal, **Añadir gasto** sigue funcionando: la app dice **Guardado en este teléfono, se envía cuando vuelvas a tener conexión.** Cambiar o quitar un gasto ya guardado necesita conexión." },
+        { type: "note", tone: "tip", text: "Sin señal, **Añadir gasto** sigue funcionando: la app dice **Guardado en este dispositivo, se envía cuando vuelvas a tener conexión.** Cambiar o quitar un gasto ya guardado necesita conexión." },
         { type: "note", tone: "privacy", text: "Los gastos son para los admins, igual que el caché de la banda y el fondo de la banda. Los miembros solo ven su propio caché." },
         { type: "shot", id: "gig-expense-mileage", caption: "Añadir el kilometraje: 120 millas a la tarifa del IRS, con el importe en el botón." },
       ],

@@ -539,7 +539,7 @@ const together: AreaText = {
         {
           type: "note",
           tone: "tip",
-          text: "I voti si aggiornano in tempo reale per tutti. Senza segnale il voto resta sul dispositivo (**Salvato su questo telefono, viene inviato quando torni online.**) e parte quando torna la connessione. Se intanto la votazione si è chiusa, non conta e l’app te lo dice.",
+          text: "I voti si aggiornano in tempo reale per tutti. Senza segnale il voto resta sul dispositivo (**Salvato su questo dispositivo, viene inviato quando torni online.**) e parte quando torna la connessione. Se intanto la votazione si è chiusa, non conta e l’app te lo dice.",
         },
         { type: "shot", id: "shot-poll-card", caption: "Un sondaggio attivo con i tasti delle date e i dettagli." },
         {

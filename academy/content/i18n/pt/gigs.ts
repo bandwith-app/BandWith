@@ -537,7 +537,7 @@ const gigs: AreaText = {
         },
         { type: "note", tone: "warning", text: "Não dá para desfazer a exclusão de um show. Para cancelar um show e manter o dinheiro e as notas, use **Cancelar show**." },
         { type: "note", tone: "tip", text: "Se o show voltar para negociação, use **Voltar a orçamento** em **Opções**: ele sai dos calendários dos músicos, mas mantém as respostas deles. Veja [[create-a-quote]]." },
-        { type: "p", text: "Sem sinal, **Cancelar show** e excluir um show continuam funcionando: o app mostra na hora, com **Desfazer**, e envia quando você volta a ficar online. Um show cancelado diz **Cancelado neste celular. A formação é avisada quando você voltar a ficar online.** Se alguém mudou o show nesse meio-tempo (mudou a data, por exemplo), não é feito: você decide. Excluir uma data que ainda é um orçamento, ou uma única data de um ensaio que se repete, precisa de conexão." },
+        { type: "p", text: "Sem sinal, **Cancelar show** e excluir um show continuam funcionando: o app mostra na hora, com **Desfazer**, e envia quando você volta a ficar online. Um show cancelado diz **Cancelado neste dispositivo. A formação é avisada quando você voltar a ficar online.** Se alguém mudou o show nesse meio-tempo (mudou a data, por exemplo), não é feito: você decide. Excluir uma data que ainda é um orçamento, ou uma única data de um ensaio que se repete, precisa de conexão." },
       ],
     },
     {
@@ -791,7 +791,7 @@ const gigs: AreaText = {
             { devices: ["tablet"], text: "Rider e palco é uma aba própria no show, organizada como um quadro. Na tela de criação, dá para prepará-lo antes de o show ser criado." },
           ],
         },
-        { type: "note", tone: "tip", text: "Sem sinal, o rider e o mapa de palco já abertos continuam legíveis, e os admins ainda podem mudá-los: **Salvo neste celular, enviado quando você voltar a ficar online.** Se outro admin mudou o mesmo palco nesse meio-tempo, abra e escolha o que manter. Compartilhe o rider depois que suas mudanças forem enviadas." },
+        { type: "note", tone: "tip", text: "Sem sinal, o rider e o mapa de palco já abertos continuam legíveis, e os admins ainda podem mudá-los: **Salvo neste dispositivo, enviado quando você voltar a ficar online.** Se outro admin mudou o mesmo palco nesse meio-tempo, abra e escolha o que manter. Compartilhe o rider depois que suas mudanças forem enviadas." },
       ],
     },
     {
@@ -1309,7 +1309,7 @@ const gigs: AreaText = {
           ],
         },
         { type: "note", tone: "tip", text: "Para uma banda nos EUA, o valor por milha começa na taxa do IRS para uso profissional na data do show. É uma ajuda, não uma orientação fiscal: mude-o se você usa outra taxa. Nos outros países, o valor começa vazio." },
-        { type: "note", tone: "tip", text: "Sem sinal, **Adicionar despesa** continua funcionando: o app diz **Salvo neste celular, enviado quando você voltar a ficar online.** Mudar ou remover uma despesa já salva precisa de conexão." },
+        { type: "note", tone: "tip", text: "Sem sinal, **Adicionar despesa** continua funcionando: o app diz **Salvo neste dispositivo, enviado quando você voltar a ficar online.** Mudar ou remover uma despesa já salva precisa de conexão." },
         { type: "note", tone: "privacy", text: "As despesas são para os admins, como o cachê da banda e o caixa da banda. Os membros só veem o próprio cachê." },
         { type: "shot", id: "gig-expense-mileage", caption: "Adicionando a quilometragem: 120 milhas na taxa do IRS, com o valor no botão." },
       ],

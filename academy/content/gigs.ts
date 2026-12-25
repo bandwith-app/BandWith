@@ -546,7 +546,7 @@ const gigs: AreaModule = {
         },
         { type: 'note', tone: 'warning', text: 'Deleting a gig can’t be undone. To call off a gig and keep its money and notes, use **Cancel gig**.' },
         { type: 'note', tone: 'tip', text: 'If the gig goes back to negotiation instead, use **Revert to quote** in **Options**: it leaves the musicians’ calendars but keeps their answers. See [[create-a-quote]].' },
-        { type: 'p', text: 'With no signal, **Cancel gig** and deleting a gig still work: the app shows it at once, with **Undo**, and sends it when you are back online. A canceled gig says **Cancelled on this phone. The lineup is told when you’re back online.** If someone else changed the gig meanwhile (moved it, for example), it isn’t done: you decide. Deleting a date that is still a quote, or one date of a repeating rehearsal, needs a connection.' },
+        { type: 'p', text: 'With no signal, **Cancel gig** and deleting a gig still work: the app shows it at once, with **Undo**, and sends it when you are back online. A canceled gig says **Cancelled on this device. The lineup is told when you’re back online.** If someone else changed the gig meanwhile (moved it, for example), it isn’t done: you decide. Deleting a date that is still a quote, or one date of a repeating rehearsal, needs a connection.' },
       ],
     },
     {
@@ -800,7 +800,7 @@ const gigs: AreaModule = {
             { devices: ['tablet'], text: 'Rider & stage is its own tab in the gig, laid out as a board. In the composer it can be prepared before the gig is created.' },
           ],
         },
-        { type: "note", tone: "tip", text: "With no signal, the rider and stage plot you have already opened stay readable, and admins can still change them: **Saved on this phone, sent when you’re back online.** If another admin changed the same stage meanwhile, open it and pick what to keep. Share the rider once your changes have been sent." },
+        { type: "note", tone: "tip", text: "With no signal, the rider and stage plot you have already opened stay readable, and admins can still change them: **Saved on this device, sent when you’re back online.** If another admin changed the same stage meanwhile, open it and pick what to keep. Share the rider once your changes have been sent." },
       ],
     },
     {
@@ -1318,7 +1318,7 @@ const gigs: AreaModule = {
           ],
         },
         { type: 'note', tone: 'tip', text: 'For a band in the US the rate per mile starts at the IRS business rate on the gig’s date. It is a helper, not tax advice: change it if you use another rate. Elsewhere the rate starts empty.' },
-        { type: "note", tone: "tip", text: "With no signal, **Add expense** still works: the sheet says **Saved on this phone, sent when you’re back online.** Changing or removing an expense already saved needs a connection." },
+        { type: "note", tone: "tip", text: "With no signal, **Add expense** still works: the sheet says **Saved on this device, sent when you’re back online.** Changing or removing an expense already saved needs a connection." },
         { type: 'note', tone: 'privacy', text: 'Expenses are for admins, like the band fee and the band fund. Members only see their own fee.' },
         { type: 'shot', id: 'gig-expense-mileage', caption: 'Adding mileage: 120 miles at the IRS rate, with the amount on the button.' },
       ],

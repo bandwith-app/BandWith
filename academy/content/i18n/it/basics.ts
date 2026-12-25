@@ -819,12 +819,12 @@ const basics: AreaText = {
       keywords: ["impostazioni", "preferenze", "opzioni", "impostazioni dell’app"],
       related: ["calendar-sync", "offline-and-live-settings", "notification-settings", "appearance-and-units", "change-language", "privacy-and-account-settings", "help-and-about", "duo-laptop-pose"],
       body: [
-        { type: "p", text: "Apri il menu (l’ultima scheda), poi tocca **Impostazioni e account**. **Impostazioni** elenca le sezioni in gruppi: **Il tuo account**, **Questo telefono** e **La tua band** (il piano)." },
+        { type: "p", text: "Apri il menu (l’ultima scheda), poi tocca **Impostazioni e account**. **Impostazioni** elenca le sezioni in gruppi: **Il tuo account**, **Questo dispositivo** e **La tua band** (il piano)." },
         {
           type: "table",
           head: ["Sezione", "Cosa contiene", "Vale per"],
           rows: [
-            ["**Il piano della tua band**", "Quando sei in una band, sotto **La tua band**: per gli admin una scheda sopra le sezioni che apre **Piano**; per i membri una riga dopo **Questo telefono** con il piano della band", "La band"],
+            ["**Il piano della tua band**", "Quando sei in una band, sotto **La tua band**: per gli admin una scheda sopra le sezioni che apre **Piano**; per i membri una riga dopo **Questo dispositivo** con il piano della band", "La band"],
             ["**Notifiche**", "**Notifiche push**, **Notifiche email**, **Novità del prodotto**", "Il tuo account (tutti i dispositivi)"],
             ["**Sincronizza calendario**", "Un link privato ai tuoi eventi per **Calendario Apple**, **Google Calendar** o Outlook ([[calendar-sync]])", "Il tuo account (tutti i dispositivi)"],
             ["**Offline e live**", "**Download automatico**, **Solo con Wi-Fi**, **Spazio occupato** per le scalette salvate per quando non c’è campo ([[offline-and-live-settings]])", "Dipende: **Download automatico** segue il tuo account, il resto vale per questo dispositivo"],
@@ -1065,7 +1065,7 @@ const basics: AreaText = {
             "Scorri fino in fondo e tocca **Esci**.",
           ],
         },
-        { type: "p", text: "Le modifiche non ancora inviate non vanno perse quando esci. Se ce ne sono ancora in attesa, l’app chiede prima: **Invia ora** le invia, **Esci comunque** le tiene su questo dispositivo per il tuo account, e vengono inviate quando accedi di nuovo. I dati in cache di questo account vengono rimossi dal dispositivo, così la persona successiva non può vederli. Se qualcosa non va, l’app dice **Non è stato possibile uscire. Riprova.**" },
+        { type: "p", text: "Le modifiche non ancora inviate non vanno perse quando esci. Se ce ne sono ancora in attesa, l’app chiede prima: **Invia ora** le invia, **Esci comunque** le tiene su questo dispositivo per il tuo account, e vengono inviate quando accedi di nuovo. Uscendo si tolgono dal dispositivo anche le scalette della band con i loro file, le registrazioni e tutto quello che era conservato per quando manca il segnale, così la persona successiva non li vede. Se l’app viene chiusa a metà, finisce alla prossima apertura. Succede lo stesso quando è il server a chiudere la sessione, per esempio per un account chiuso. Se qualcosa non va, l’app dice **Non è stato possibile uscire. Riprova.**" },
         { type: "p", text: "Con l’accesso rapido attivo per questo account, la prossima volta Face ID ti fa entrare comunque." },
         { type: "note", tone: "tip", text: "Niente internet? L’app chiede prima: per rientrare serve internet, e uscendo band, gig e brani spariscono dal dispositivo. **Resta collegato** tiene tutto; **Esci comunque** procede." },
       ],

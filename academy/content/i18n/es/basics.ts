@@ -814,12 +814,12 @@ const basics: AreaText = {
       keywords: ["ajustes", "preferencias", "opciones", "configuración", "ajustes de la app"],
       related: ["calendar-sync", "offline-and-live-settings", "notification-settings", "appearance-and-units", "change-language", "privacy-and-account-settings", "help-and-about", "duo-laptop-pose"],
       body: [
-        { type: "p", text: "Abre el menú (la última pestaña) y toca **Ajustes y cuenta**. **Ajustes** muestra las secciones en grupos: **Tu cuenta**, **Este teléfono** y **Tu banda** (el plan)." },
+        { type: "p", text: "Abre el menú (la última pestaña) y toca **Ajustes y cuenta**. **Ajustes** muestra las secciones en grupos: **Tu cuenta**, **Este dispositivo** y **Tu banda** (el plan)." },
         {
           type: "table",
           head: ["Sección", "Qué contiene", "Se aplica a"],
           rows: [
-            ["**El plan de tu banda**", "Cuando estás en una banda, en **Tu banda**: para los admins, una tarjeta encima de las secciones que abre **Plan**; para los miembros, una línea después de **Este teléfono** con el plan de la banda", "La banda"],
+            ["**El plan de tu banda**", "Cuando estás en una banda, en **Tu banda**: para los admins, una tarjeta encima de las secciones que abre **Plan**; para los miembros, una línea después de **Este dispositivo** con el plan de la banda", "La banda"],
             ["**Notificaciones**", "**Notificaciones push**, **Notificaciones por correo**, **Novedades del producto**", "Tu cuenta (todos los dispositivos)"],
             ["**Sincronizar calendario**", "Un enlace privado a tus eventos para **Calendario de Apple**, **Google Calendar** u Outlook ([[calendar-sync]])", "Tu cuenta (todos los dispositivos)"],
             ["**Sin conexión y en vivo**", "**Descarga automática**, **Solo con Wi-Fi**, **Espacio usado** para las setlists guardadas para cuando no hay señal ([[offline-and-live-settings]])", "Depende: **Descarga automática** sigue a tu cuenta, el resto es de este dispositivo"],
@@ -1060,7 +1060,7 @@ const basics: AreaText = {
             "Baja hasta el final y toca **Cerrar sesión**.",
           ],
         },
-        { type: "p", text: "Los cambios que aún no se han enviado no se pierden al cerrar sesión. Si quedan algunos en espera, la app pregunta antes: **Enviar ahora** los envía, **Cerrar sesión igualmente** los conserva en este dispositivo para tu cuenta, y se envían cuando vuelvas a iniciar sesión. Los datos guardados de esta cuenta se borran del dispositivo, para que la siguiente persona no pueda verlos. Si falla, la app dice **No se pudo cerrar la sesión. Inténtalo de nuevo.**" },
+        { type: "p", text: "Los cambios que aún no se han enviado no se pierden al cerrar sesión. Si quedan algunos en espera, la app pregunta antes: **Enviar ahora** los envía, **Cerrar sesión igualmente** los conserva en este dispositivo para tu cuenta, y se envían cuando vuelvas a iniciar sesión. Al cerrar sesión también salen del dispositivo las setlists de la banda con sus archivos, las grabaciones y todo lo guardado para cuando no hay señal, así la siguiente persona no puede verlo. Si la app se cierra a medias, termina la próxima vez que se abre. Pasa lo mismo cuando es el servidor el que termina tu sesión, por ejemplo por una cuenta cerrada. Si falla, la app dice **No se pudo cerrar la sesión. Inténtalo de nuevo.**" },
         { type: "p", text: "Con el inicio rápido activado para esta cuenta, Face ID te hace entrar igualmente la próxima vez." },
         { type: "note", tone: "tip", text: "¿Sin internet? La app pregunta antes: para volver a entrar hace falta internet, y al cerrar sesión tus bandas, bolos y canciones se borran del dispositivo. **Seguir conectado** lo conserva todo; **Cerrar sesión igualmente** continúa." },
       ],

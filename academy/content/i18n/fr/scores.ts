@@ -18,7 +18,7 @@ export const scoresTexts: AreaText['articles'] = [
       { type: "list", title: "Suivre le groupe", items: [
         "En Live, pendant que le morceau est suivi (voir [[follow-the-tempo]]), la mesure jouée s’allume sur ta partie. Dans un long silence, tu vois le compte des mesures.",
         "Si les mesures de la partition ne sont pas celles que suit le morceau, la partition reste fixe.",
-        "Sans réseau : les apps téléphone et tablette gardent les partitions des setlists de ton groupe. Prépare le concert tant que tu as internet et ta partie s’ouvre dans la salle. Sur le web, ouvre la partition une fois avec une connexion.",
+        "Sans réseau : les apps téléphone et tablette gardent les partitions des setlists de ton groupe. Prépare le concert tant que tu as internet et ta partie s’ouvre dans la salle. Avec **Wi-Fi uniquement** activé, elles attendent le Wi-Fi. Sur le web, ouvre la partition une fois avec une connexion.",
         "**Réglages et compte** › **Hors ligne et live** montre la place que les partitions prennent sur cet appareil.",
       ] },
     ],

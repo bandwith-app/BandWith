@@ -537,7 +537,7 @@ const gigs: AreaText = {
         },
         { type: "note", tone: "warning", text: "Eliminare un gig non si può annullare. Per annullare un gig e tenerne soldi e note, usa **Annulla il gig**." },
         { type: "note", tone: "tip", text: "Se invece il gig torna in trattativa, usa **Torna a preventivo** in **Opzioni**: sparisce dal calendario dei musicisti ma le loro risposte restano. Vedi [[create-a-quote]]." },
-        { type: "p", text: "Senza segnale, **Annulla il gig** e l’eliminazione di un gig funzionano lo stesso: l’app lo mostra subito, con **Annulla**, e lo invia quando torni online. Un gig annullato dice **Annullato su questo telefono. La formazione viene avvisata quando torni online.** Se intanto qualcun altro ha cambiato il gig (per esempio lo ha spostato), non viene eseguito: decidi tu. Per eliminare una data che è ancora un preventivo, o una sola data di una prova che si ripete, serve la connessione." },
+        { type: "p", text: "Senza segnale, **Annulla il gig** e l’eliminazione di un gig funzionano lo stesso: l’app lo mostra subito, con **Annulla**, e lo invia quando torni online. Un gig annullato dice **Annullato su questo dispositivo. La formazione viene avvisata quando torni online.** Se intanto qualcun altro ha cambiato il gig (per esempio lo ha spostato), non viene eseguito: decidi tu. Per eliminare una data che è ancora un preventivo, o una sola data di una prova che si ripete, serve la connessione." },
       ],
     },
     {
@@ -791,7 +791,7 @@ const gigs: AreaText = {
             { devices: ["tablet"], text: "Rider e palco ha una scheda tutta sua nel gig, disposta come una bacheca. Nel composer si può preparare prima di creare il gig." },
           ],
         },
-        { type: "note", tone: "tip", text: "Senza segnale, rider e stage plot già aperti si leggono ancora, e gli admin possono modificarli: **Salvato su questo telefono, viene inviato quando torni online.** Se intanto un altro admin ha cambiato lo stesso palco, aprilo e scegli cosa tenere. Condividi il rider quando le modifiche sono partite." },
+        { type: "note", tone: "tip", text: "Senza segnale, rider e stage plot già aperti si leggono ancora, e gli admin possono modificarli: **Salvato su questo dispositivo, viene inviato quando torni online.** Se intanto un altro admin ha cambiato lo stesso palco, aprilo e scegli cosa tenere. Condividi il rider quando le modifiche sono partite." },
       ],
     },
     {
@@ -1309,7 +1309,7 @@ const gigs: AreaText = {
           ],
         },
         { type: "note", tone: "tip", text: "Per una band negli Stati Uniti la tariffa al miglio parte dalla tariffa IRS per uso professionale alla data del gig. È un aiuto, non una consulenza fiscale: cambiala se usi un’altra tariffa. Altrove la tariffa parte vuota." },
-        { type: "note", tone: "tip", text: "Senza segnale, **Aggiungi spesa** funziona lo stesso: l’app dice **Salvato su questo telefono, viene inviato quando torni online.** Per modificare o togliere una spesa già salvata serve la connessione." },
+        { type: "note", tone: "tip", text: "Senza segnale, **Aggiungi spesa** funziona lo stesso: l’app dice **Salvato su questo dispositivo, viene inviato quando torni online.** Per modificare o togliere una spesa già salvata serve la connessione." },
         { type: "note", tone: "privacy", text: "Le spese sono per gli admin, come il compenso della band e la cassa della band. I membri vedono solo il proprio compenso." },
         { type: "shot", id: "gig-expense-mileage", caption: "Aggiungere il chilometraggio: 120 miglia alla tariffa IRS, con l’importo sul pulsante." },
       ],

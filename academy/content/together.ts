@@ -546,7 +546,7 @@ const together: AreaModule = {
         {
           type: 'note',
           tone: 'tip',
-          text: 'Votes update live for everyone. With no signal your vote stays on your device (**Saved on this phone, sent when you’re back online.**) and is sent when the connection is back. If the vote has closed meanwhile, it doesn’t count and the app tells you.',
+          text: 'Votes update live for everyone. With no signal your vote stays on your device (**Saved on this device, sent when you’re back online.**) and is sent when the connection is back. If the vote has closed meanwhile, it doesn’t count and the app tells you.',
         },
         { type: 'shot', id: 'shot-poll-card', caption: 'An active poll with its date pads and details.' },
         {

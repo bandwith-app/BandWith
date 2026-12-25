@@ -539,7 +539,7 @@ const together: AreaText = {
         {
           type: "note",
           tone: "tip",
-          text: "Die Stimmen aktualisieren sich für alle live. Ohne Empfang bleibt deine Stimme auf dem Gerät (**Auf diesem Handy gespeichert, wird gesendet, sobald du wieder online bist.**) und wird gesendet, sobald die Verbindung zurück ist. Wurde die Abstimmung inzwischen geschlossen, zählt sie nicht, und die App sagt es dir.",
+          text: "Die Stimmen aktualisieren sich für alle live. Ohne Empfang bleibt deine Stimme auf dem Gerät (**Auf diesem Gerät gespeichert, wird gesendet, sobald du wieder online bist.**) und wird gesendet, sobald die Verbindung zurück ist. Wurde die Abstimmung inzwischen geschlossen, zählt sie nicht, und die App sagt es dir.",
         },
         { type: "shot", id: "shot-poll-card", caption: "Eine aktive Umfrage mit ihren Terminfeldern und Details." },
         {

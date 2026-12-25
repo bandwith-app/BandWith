@@ -18,7 +18,7 @@ export const scoresTexts: AreaText['articles'] = [
       { type: "list", title: "Seguire la band", items: [
         "In Live, mentre il brano viene seguito (vedi [[follow-the-tempo]]), la battuta che si sta suonando si illumina sulla tua parte. In una lunga pausa vedi il conto delle battute.",
         "Se le battute dello spartito non sono quelle seguite dal brano, lo spartito resta fermo.",
-        "Senza segnale: le app per telefono e tablet conservano gli spartiti delle scalette della band. Prepara il gig mentre hai internet e la tua parte si apre nel locale. Sul web apri lo spartito una volta con la connessione.",
+        "Senza segnale: le app per telefono e tablet conservano gli spartiti delle scalette della band. Prepara il gig mentre hai internet e la tua parte si apre nel locale. Con **Solo con Wi-Fi** attivo aspettano il Wi-Fi. Sul web apri lo spartito una volta con la connessione.",
         "**Impostazioni e account** › **Offline e live** mostra lo spazio che gli spartiti occupano su questo dispositivo.",
       ] },
     ],

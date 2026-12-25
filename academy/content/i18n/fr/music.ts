@@ -1937,7 +1937,7 @@ const music: AreaText = {
           items: [
             "Donnez à chaque morceau un **Enregistrement** (un fichier audio) dans son **Éditeur** : dans **Simple**, ou dans **Expert** › **Paroles** › **Fichiers**. Les morceaux sans enregistrement font quand même avancer le groupe, mais rien ne joue.",
             "Branchez l’appareil à la console (voir les conseils sur le câble plus bas) et activez Ne pas déranger, pour que les notifications ne sortent pas dans la sono.",
-            "Les jours d’avant, avec internet, ouvrez le concert ou la répétition : sous la setlist, **Audio sur cet appareil** compte les morceaux déjà là (par exemple 3/11). Touchez **Télécharger l’audio** pour récupérer les autres. Dans l’app sur le téléphone, ça démarre tout seul quand vous ouvrez l’app avec internet dans les 3 jours avant un concert confirmé ou une répétition. Avec **Wi-Fi uniquement** activé, il attend le Wi-Fi si l’appareil sait sur quel réseau il est. Les fichiers restent sur l’appareil et ne vont pas dans la sauvegarde du téléphone.",
+            "Les jours d’avant, avec internet, ouvrez le concert ou la répétition : sous la setlist, **Audio sur cet appareil** compte les morceaux déjà là (par exemple 3/11). Touchez **Télécharger l’audio** pour récupérer les autres. Dans l’app sur le téléphone, ça démarre tout seul quand vous ouvrez l’app avec internet dans les 3 jours avant un concert confirmé ou une répétition. Avec **Wi-Fi uniquement** activé, il attend le Wi-Fi. Les fichiers restent sur l’appareil et ne vont pas dans la sauvegarde du téléphone.",
             "Ouvrez le concert en ligne, ouvrez le Live et touchez **Options** › **Régie : audio d’ici** (avec une setlist sans paroles ni grilles, le même bouton est une barre sur l’écran du Live). L’appareil télécharge l’audio de la soirée : une barre montre où il en est, et l’anneau autour du :play: de chaque morceau se remplit pendant le téléchargement.",
             "Attendez que **Audio prêt** compte tous les morceaux (par exemple 11/11) : dès lors il joue sans internet. Si un morceau ne peut pas être téléchargé, la régie vous le dit (voir plus bas).",
           ],
@@ -2107,7 +2107,7 @@ const music: AreaText = {
             "Une étiquette en haut indique **Hors ligne · contenu de …**, avec l’heure à laquelle la copie a été enregistrée.",
             "Dans les apps téléphone et tablette, un concert jamais ouvert marche aussi : le Live le compose à partir des morceaux du groupe gardés sur ton appareil, avec paroles et accords. Tes notes et tes fichiers ne sont pas dans cette copie.",
             "Les changements de morceau du leader t’arrivent quand même en Bluetooth : voir [[stage-bluetooth-sync]].",
-            "Les notes et les modifications que tu fais attendent sur ton téléphone et partent au retour du réseau : voir [[changes-without-signal]].",
+            "Les notes et les modifications que tu fais attendent sur ton appareil et partent au retour du réseau : voir [[changes-without-signal]].",
           ],
         },
         {
@@ -2115,7 +2115,7 @@ const music: AreaText = {
           title: "Elle se met à jour toute seule",
           items: [
             "Quand un admin change la setlist ou un de ses morceaux, ta copie se met à jour quand tu ouvres l’app, quand tu y reviens, et en arrière-plan quand le téléphone le permet.",
-            "La copie est supprimée le lendemain du concert, quand tu quittes le groupe ou que ton rôle change, et quand tu te déconnectes.",
+            "La copie est supprimée le lendemain du concert, quand tu quittes le groupe ou que ton rôle change, et quand tu te déconnectes, avec ses fichiers.",
           ],
         },
         {
@@ -2145,7 +2145,7 @@ const music: AreaText = {
       summary: "Active ou désactive les téléchargements automatiques, attends le Wi-Fi, vois l’espace utilisé et supprime ce qui est gardé.",
       roles: ["admin", "member"],
       kind: "task",
-      keywords: ["réglages", "hors ligne", "wi-fi uniquement", "supprimer hors ligne", "stockage", "espace", "téléchargement automatique", "données mobiles", "forfait"],
+      keywords: ["réglages", "hors ligne", "wi-fi uniquement", "supprimer hors ligne", "stockage", "espace", "téléchargement automatique", "données mobiles", "forfait", "partage de connexion", "limité"],
       related: ["live-mode-offline", "settings-overview"],
       body: [
         {
@@ -2153,8 +2153,7 @@ const music: AreaText = {
           items: [
             "Ouvre le menu, touche **Réglages et compte**, puis **Hors ligne et live**.",
             "Active **Téléchargement automatique** pour recevoir automatiquement chaque setlist de tes 7 prochains jours, avec ses fichiers. Désactive-le pour qu’on te demande à chaque concert.",
-            "Active **Wi-Fi uniquement** si les téléchargements automatiques doivent attendre le Wi-Fi sur cet appareil.",
-            "Active **Wi-Fi uniquement** si les téléchargements automatiques doivent attendre le Wi-Fi sur cet appareil. Certains téléphones et tablettes, et la plupart des ordinateurs, n’indiquent pas à l’app sur quel réseau ils sont : là, les téléchargements automatiques n’attendent pas, et **Télécharger ce qui manque** demande avant de commencer.",
+            "Active **Wi-Fi uniquement** si ce qui se télécharge tout seul doit attendre le Wi-Fi : les setlists avec leurs fichiers, les enregistrements, les morceaux et les fichiers et enregistrements qui arrivent à l’ouverture d’un concert. Les données mobiles, un partage de connexion et un Wi-Fi que l’appareil signale comme limité ne comptent pas comme Wi-Fi. Ouvrir un concert en données mobiles garde quand même les paroles, les accords et les notes (quelques Ko). Ce que tu demandes à la main arrive toujours. Dans un navigateur, aucun fichier n’est téléchargé à l’avance ; quand il ne sait pas si tu es en Wi-Fi, **Télécharger ce qui manque** demande d’abord.",
             "Pour libérer la place, touche **Tout supprimer**, puis de nouveau **Tout supprimer** pour confirmer. Les setlists reviennent quand tu ouvres le concert avec du réseau. **Enregistrements** montre l’audio des morceaux gardé sur cet appareil ; **Supprimer les enregistrements** le retire d’ici seulement.",
             "**Tes 7 prochains jours** liste les concerts et répétitions à venir, chacun avec ce qui est sur cet appareil : par exemple **Prêt sans réseau**, **Morceaux pas encore téléchargés** ou **Pas encore de setlist**. Touche **Télécharger ce qui manque** pour avoir le reste. Avec **Wi-Fi uniquement** activé et sans Wi-Fi certain, l’app montre la taille et demande : **Télécharger maintenant** ou **Attendre le Wi-Fi**.",
           ],

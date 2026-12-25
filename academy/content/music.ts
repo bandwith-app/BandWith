@@ -1938,7 +1938,7 @@ const music: AreaModule = {
           items: [
             "Give each song a **Recording** (an audio file) in its **Editor**: in **Easy**, or **Expert** › **Words** › **Files**. Songs without one still move the band, but nothing plays.",
             "Plug the device into the mixer (see the cable tips below) and turn on Do Not Disturb, so notifications don't come out of the PA.",
-            "Days before, with internet, open the gig or the rehearsal: under the setlist, **Audio on this device** counts the songs already on this device (for example 3/11). Tap **Download audio** to get the rest. In the phone app it starts by itself when you open the app with internet in the 3 days before a confirmed gig or a rehearsal. With **Wi-Fi only** on, it waits for Wi-Fi where the device can tell which network it is on. The files stay on the device and aren't in the phone's backup.",
+            "Days before, with internet, open the gig or the rehearsal: under the setlist, **Audio on this device** counts the songs already on this device (for example 3/11). Tap **Download audio** to get the rest. In the phone app it starts by itself when you open the app with internet in the 3 days before a confirmed gig or a rehearsal. With **Wi-Fi only** on, it waits for Wi-Fi. The files stay on the device and aren't in the phone's backup.",
             "Open the gig while online, open Live and tap **Options** › **Stage manager: play audio here** (with a setlist that has no lyrics or charts, the same button is a bar on the Live screen). The device downloads tonight's audio: a bar shows how far it is, and the ring around each song's :play: fills up as it comes down.",
             "Wait until **Audio ready** counts every song (for example 11/11): from then on it plays with no internet. If a song can't be downloaded, the stage manager says so (see below).",
           ],
@@ -2106,7 +2106,7 @@ const music: AreaModule = {
             "A tag at the top says **Offline · content from …**, with the time the copy was saved.",
             "In the phone and tablet apps, a gig you never opened works too: Live builds it from the band’s songs kept on your device, with lyrics and chords. Your own notes and files aren’t in that copy.",
             "The leader's song changes still reach you over Bluetooth: see [[stage-bluetooth-sync]].",
-            "Notes and changes you make wait on your phone and go out when the signal is back: see [[changes-without-signal]].",
+            "Notes and changes you make wait on your device and go out when the signal is back: see [[changes-without-signal]].",
           ],
         },
         {
@@ -2114,7 +2114,7 @@ const music: AreaModule = {
           title: "It stays up to date by itself",
           items: [
             "When an admin changes the setlist or one of its songs, your copy updates when you open the app, when you come back to it, and in the background when the phone allows it.",
-            "The copy is removed the day after the gig, when you leave the band or your role changes, and when you sign out.",
+            "The copy is removed the day after the gig, when you leave the band or your role changes, and when you sign out, with its files.",
           ],
         },
         {
@@ -2144,7 +2144,7 @@ const music: AreaModule = {
       summary: "Turn automatic downloads on or off, wait for Wi-Fi, see the space used and delete what is kept.",
       roles: ["admin", "member"],
       kind: "task",
-      keywords: ["settings", "offline", "wifi only", "delete offline", "storage", "space", "automatic download", "mobile data"],
+      keywords: ["settings", "offline", "wifi only", "delete offline", "storage", "space", "automatic download", "mobile data", "hotspot", "metered"],
       related: ["live-mode-offline", "settings-overview"],
       body: [
         {
@@ -2152,8 +2152,7 @@ const music: AreaModule = {
           items: [
             "Open the menu, tap **Settings & account**, then **Offline & live**.",
             "Turn **Automatic download** on to get every setlist of your next 7 days, with its files, by itself. Turn it off to be asked for each gig.",
-            "Turn **Wi-Fi only** on if automatic downloads should wait for Wi-Fi on this device.",
-            "Turn **Wi-Fi only** on if automatic downloads should wait for Wi-Fi on this device. Some phones and tablets, and most computers, can’t tell the app which network they are on: there, automatic downloads don’t wait, and **Download what’s missing** asks before it starts.",
+            "Turn **Wi-Fi only** on if what comes down by itself should wait for Wi-Fi: setlists with their files, recordings, songs, and the files and recordings that opening a gig brings down. Mobile data, a personal hotspot and a Wi-Fi the device marks as metered don’t count as Wi-Fi. Opening a gig on mobile data still saves its words, chords and notes (a few KB). What you ask for by hand always comes. In a browser no files are downloaded ahead of time; when it can’t tell you are on Wi-Fi, **Download what’s missing** asks first.",
             "To free the space, tap **Delete all**, then **Delete all** again to confirm. The setlists come back when you open the gig with signal. **Recordings** shows the songs' audio saved on this device; **Delete recordings** takes it off this device only.",
             "**Your next 7 days** lists the gigs and rehearsals coming up, each with what is on this device: for example **Ready with no signal**, **Songs not downloaded yet** or **No setlist yet**. Tap **Download what’s missing** to get the rest. With **Wi-Fi only** on and no sure Wi-Fi, it shows the size and asks: **Download now** or **Wait for Wi-Fi**.",
           ],

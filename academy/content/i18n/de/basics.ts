@@ -819,12 +819,12 @@ const basics: AreaText = {
       keywords: ["Einstellungen", "Optionen", "Präferenzen", "App-Einstellungen"],
       related: ["calendar-sync", "offline-and-live-settings", "notification-settings", "appearance-and-units", "change-language", "privacy-and-account-settings", "help-and-about", "duo-laptop-pose"],
       body: [
-        { type: "p", text: "Öffne das Menü (den letzten Tab) und tippe auf **Einstellungen & Konto**. **Einstellungen** listet die Bereiche in Gruppen auf: **Dein Konto**, **Dieses Telefon** und **Deine Band** (der Tarif)." },
+        { type: "p", text: "Öffne das Menü (den letzten Tab) und tippe auf **Einstellungen & Konto**. **Einstellungen** listet die Bereiche in Gruppen auf: **Dein Konto**, **Dieses Gerät** und **Deine Band** (der Tarif)." },
         {
           type: "table",
           head: ["Bereich", "Was drin ist", "Gilt für"],
           rows: [
-            ["**Der Tarif deiner Band**", "Wenn du in einer Band bist, unter **Deine Band**: für Admins eine Karte über den Bereichen, die **Tarif** öffnet; für Mitglieder eine Zeile nach **Dieses Telefon** mit dem Tarif der Band", "Die Band"],
+            ["**Der Tarif deiner Band**", "Wenn du in einer Band bist, unter **Deine Band**: für Admins eine Karte über den Bereichen, die **Tarif** öffnet; für Mitglieder eine Zeile nach **Dieses Gerät** mit dem Tarif der Band", "Die Band"],
             ["**Mitteilungen**", "**Push-Mitteilungen**, **E-Mail-Mitteilungen**, **Produktneuigkeiten**", "Dein Konto (alle Geräte)"],
             ["**Kalender-Sync**", "Ein privater Link zu deinen Terminen für **Apple Kalender**, **Google Kalender** oder Outlook ([[calendar-sync]])", "Dein Konto (alle Geräte)"],
             ["**Offline & live**", "**Automatischer Download**, **Nur über WLAN**, **Belegter Speicher** für die Setlists, die für Orte ohne Empfang gespeichert sind ([[offline-and-live-settings]])", "Gemischt: **Automatischer Download** folgt deinem Konto, der Rest gilt für dieses Gerät"],
@@ -1065,7 +1065,7 @@ const basics: AreaText = {
             "Scroll ganz nach unten und tippe auf **Abmelden**.",
           ],
         },
-        { type: "p", text: "Noch nicht gesendete Änderungen gehen beim Abmelden nicht verloren. Warten noch welche, fragt die App zuerst: **Jetzt senden** sendet sie, **Trotzdem abmelden** behält sie auf diesem Gerät für dein Konto, und sie werden gesendet, wenn du dich wieder anmeldest. Die zwischengespeicherten Daten dieses Kontos werden vom Gerät entfernt, damit die nächste Person sie nicht sieht. Klappt es nicht, meldet die App **Abmelden hat nicht geklappt. Versuch es noch mal.**" },
+        { type: "p", text: "Noch nicht gesendete Änderungen gehen beim Abmelden nicht verloren. Warten noch welche, fragt die App zuerst: **Jetzt senden** sendet sie, **Trotzdem abmelden** behält sie auf diesem Gerät für dein Konto, und sie werden gesendet, wenn du dich wieder anmeldest. Beim Abmelden verschwinden auch die Setlists der Band samt Dateien, die Aufnahmen und alles, was für Zeiten ohne Empfang behalten wurde, vom Gerät, damit die nächste Person nichts davon sieht. Wird die App mittendrin geschlossen, macht sie beim nächsten Öffnen fertig. Dasselbe passiert, wenn der Server deine Sitzung beendet, zum Beispiel bei einem geschlossenen Konto. Klappt es nicht, meldet die App **Abmelden hat nicht geklappt. Versuch es noch mal.**" },
         { type: "p", text: "Ist die Schnellanmeldung für dieses Konto an, meldet dich Face ID beim nächsten Mal trotzdem an." },
         { type: "note", tone: "tip", text: "Kein Internet? Die App fragt zuerst: Zum erneuten Anmelden brauchst du Internet, und beim Abmelden werden deine Bands, Gigs und Songs vom Gerät entfernt. **Angemeldet bleiben** behält alles; **Trotzdem abmelden** macht weiter." },
       ],

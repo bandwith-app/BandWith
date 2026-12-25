@@ -1873,7 +1873,7 @@ const music: AreaText = {
           items: [
             "Da a cada canción una **Grabación** (un archivo de audio) en su **Editor**: en **Fácil**, o en **Experto** › **Palabras** › **Archivos**. Las canciones sin ella mueven igualmente a la banda, pero no suena nada.",
             "Conecta el dispositivo a la mesa (mira los consejos sobre el cable más abajo) y activa No molestar, para que las notificaciones no salgan por el equipo de sonido.",
-            "Los días antes, con internet, abre el concierto o el ensayo: bajo el setlist, **Audio en este dispositivo** cuenta las canciones que ya están aquí (por ejemplo 3/11). Toca **Descargar el audio** para bajar las demás. En la app del teléfono empieza sola cuando abres la app con internet en los 3 días antes de un concierto confirmado o de un ensayo. Con **Solo con Wi-Fi** activado espera al Wi-Fi, si el dispositivo sabe en qué red está. Los archivos se quedan en el dispositivo y no van a la copia de seguridad del teléfono.",
+            "Los días antes, con internet, abre el concierto o el ensayo: bajo el setlist, **Audio en este dispositivo** cuenta las canciones que ya están aquí (por ejemplo 3/11). Toca **Descargar el audio** para bajar las demás. En la app del teléfono empieza sola cuando abres la app con internet en los 3 días antes de un concierto confirmado o de un ensayo. Con **Solo con Wi-Fi** activado espera al Wi-Fi. Los archivos se quedan en el dispositivo y no van a la copia de seguridad del teléfono.",
             "Abre el concierto con conexión, abre el Live y toca **Opciones** › **Cabina: audio desde aquí** (con una setlist sin letras ni cuadros, el mismo botón es una barra en la pantalla del Live). El dispositivo descarga el audio de la noche: una barra muestra cuánto falta, y el anillo alrededor del :play: de cada canción se llena mientras se descarga.",
             "Espera a que **Audio listo** cuente todas las canciones (por ejemplo 11/11): desde ahí suena sin internet. Si una canción no se puede descargar, la cabina te lo dice (mira abajo).",
           ],
@@ -2036,7 +2036,7 @@ const music: AreaText = {
             "Una etiqueta arriba dice **Sin conexión · contenido de …**, con la hora en que se guardó la copia.",
             "En las apps de móvil y tablet también funciona un concierto que nunca abriste: el Live lo arma con las canciones de la banda guardadas en tu dispositivo, con letras y acordes. Tus notas y archivos no están en esa copia.",
             "Los cambios de canción del líder te siguen llegando por Bluetooth: consulta [[stage-bluetooth-sync]].",
-            "Las notas y los cambios que haces esperan en tu teléfono y se envían cuando vuelve la señal: consulta [[changes-without-signal]].",
+            "Las notas y los cambios que haces esperan en tu dispositivo y se envían cuando vuelve la señal: consulta [[changes-without-signal]].",
           ],
         },
         {
@@ -2044,7 +2044,7 @@ const music: AreaText = {
           title: "Se mantiene al día solo",
           items: [
             "Cuando un admin cambia la setlist o una de sus canciones, tu copia se actualiza al abrir la app, al volver a ella y en segundo plano cuando el teléfono lo permite.",
-            "La copia se borra el día después del concierto, cuando dejas la banda o cambia tu rol, y cuando cierras sesión.",
+            "La copia se borra el día después del concierto, cuando dejas la banda o cambia tu rol, y cuando cierras sesión, con sus archivos.",
           ],
         },
         {
@@ -2074,7 +2074,7 @@ const music: AreaText = {
       summary: "Activa o desactiva las descargas automáticas, espera al Wi-Fi, mira el espacio usado y borra lo que se guarda.",
       roles: ["admin", "member"],
       kind: "task",
-      keywords: ["ajustes", "sin conexión", "solo wifi", "borrar sin conexión", "almacenamiento", "espacio", "descarga automática", "datos móviles"],
+      keywords: ["ajustes", "sin conexión", "solo wifi", "borrar sin conexión", "almacenamiento", "espacio", "descarga automática", "datos móviles", "punto de acceso", "uso medido"],
       related: ["live-mode-offline", "settings-overview"],
       body: [
         {
@@ -2082,8 +2082,7 @@ const music: AreaText = {
           items: [
             "Abre el menú, toca **Ajustes y cuenta** y luego **Sin conexión y en vivo**.",
             "Activa **Descarga automática** para recibir solas todas las setlists de tus próximos 7 días, con sus archivos. Desactívala para que se te pregunte en cada concierto.",
-            "Activa **Solo con Wi-Fi** si las descargas automáticas deben esperar al Wi-Fi en este dispositivo.",
-            "Activa **Solo con Wi-Fi** si las descargas automáticas deben esperar al Wi-Fi en este dispositivo. Algunos móviles y tablets, y la mayoría de los ordenadores, no dicen a la app en qué red están: ahí las descargas automáticas no esperan, y **Descargar lo que falta** pregunta antes de empezar.",
+            "Activa **Solo con Wi-Fi** si lo que se descarga solo debe esperar al Wi-Fi: las setlists con sus archivos, las grabaciones, las canciones y los archivos y grabaciones que bajan al abrir un concierto. Los datos móviles, un punto de acceso personal y un Wi-Fi que el dispositivo marca como de uso medido no cuentan como Wi-Fi. Al abrir un concierto con datos móviles se guardan igualmente la letra, los acordes y las notas (unos pocos KB). Lo que pides a mano llega siempre. En el navegador no se descarga ningún archivo por adelantado; cuando no sabe si estás en Wi-Fi, **Descargar lo que falta** pregunta antes.",
             "Para liberar el espacio, toca **Borrar todo** y luego otra vez **Borrar todo** para confirmar. Las setlists vuelven cuando abres el concierto con señal. **Grabaciones** muestra el audio de las canciones guardado en este dispositivo; **Borrar grabaciones** lo quita solo de aquí.",
             "**Tus próximos 7 días** muestra los conciertos y ensayos que vienen, cada uno con lo que hay en este dispositivo: por ejemplo **Listo sin conexión**, **Canciones aún sin descargar** o **Aún no hay setlist**. Toca **Descargar lo que falta** para bajar el resto. Con **Solo con Wi-Fi** activado y sin un Wi-Fi seguro, muestra el tamaño y pregunta: **Descargar ahora** o **Esperar al Wi-Fi**.",
           ],

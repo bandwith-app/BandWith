@@ -819,12 +819,12 @@ const basics: AreaText = {
       keywords: ["réglages", "préférences", "options", "paramètres", "réglages de l’app"],
       related: ["calendar-sync", "offline-and-live-settings", "notification-settings", "appearance-and-units", "change-language", "privacy-and-account-settings", "help-and-about", "duo-laptop-pose"],
       body: [
-        { type: "p", text: "Ouvre le menu (le dernier onglet), puis touche **Réglages et compte**. **Réglages** liste les sections par groupes : **Ton compte**, **Ce téléphone** et **Ton groupe** (la formule)." },
+        { type: "p", text: "Ouvre le menu (le dernier onglet), puis touche **Réglages et compte**. **Réglages** liste les sections par groupes : **Ton compte**, **Cet appareil** et **Ton groupe** (la formule)." },
         {
           type: "table",
           head: ["Section", "Contenu", "S’applique à"],
           rows: [
-            ["**La formule de votre groupe**", "Quand tu es dans un groupe, sous **Ton groupe** : pour les admins, une carte au-dessus des sections qui ouvre **Formule** ; pour les membres, une ligne après **Ce téléphone** avec la formule du groupe", "Le groupe"],
+            ["**La formule de votre groupe**", "Quand tu es dans un groupe, sous **Ton groupe** : pour les admins, une carte au-dessus des sections qui ouvre **Formule** ; pour les membres, une ligne après **Cet appareil** avec la formule du groupe", "Le groupe"],
             ["**Notifications**", "**Notifications push**, **Notifications par e-mail**, **Nouveautés**", "Ton compte (tous les appareils)"],
             ["**Synchroniser le calendrier**", "Un lien privé vers tes événements pour **Calendrier Apple**, **Google Agenda** ou Outlook ([[calendar-sync]])", "Ton compte (tous les appareils)"],
             ["**Hors ligne et live**", "**Téléchargement automatique**, **Wi-Fi uniquement**, **Espace utilisé** pour les setlists gardées pour les endroits sans réseau ([[offline-and-live-settings]])", "Variable : **Téléchargement automatique** suit ton compte, le reste vaut pour cet appareil"],
@@ -1065,7 +1065,7 @@ const basics: AreaText = {
             "Fais défiler jusqu’en bas et touche **Se déconnecter**.",
           ],
         },
-        { type: "p", text: "Les modifications pas encore envoyées ne sont pas perdues quand tu te déconnectes. S’il en reste en attente, l’app demande d’abord : **Envoyer maintenant** les envoie, **Se déconnecter quand même** les garde sur cet appareil pour ton compte, et elles partent à ta prochaine connexion. Les données en cache de ce compte sont retirées de l’appareil, pour que la personne suivante ne puisse pas les voir. En cas d’échec, l’app affiche **Impossible de se déconnecter. Réessaie.**" },
+        { type: "p", text: "Les modifications pas encore envoyées ne sont pas perdues quand tu te déconnectes. S’il en reste en attente, l’app demande d’abord : **Envoyer maintenant** les envoie, **Se déconnecter quand même** les garde sur cet appareil pour ton compte, et elles partent à ta prochaine connexion. La déconnexion retire aussi de l’appareil les setlists du groupe et leurs fichiers, les enregistrements et tout ce qui était gardé pour quand il n’y a pas de réseau, pour que la personne suivante ne les voie pas. Si l’app est fermée en cours de route, elle termine à la prochaine ouverture. Il en va de même quand c’est le serveur qui met fin à ta session, par exemple pour un compte fermé. En cas d’échec, l’app affiche **Impossible de se déconnecter. Réessaie.**" },
         { type: "p", text: "Si la connexion rapide est activée pour ce compte, Face ID te reconnecte la prochaine fois." },
         { type: "note", tone: "tip", text: "Pas d’internet ? L’app demande d’abord : pour te reconnecter il faut internet, et la déconnexion retire tes groupes, concerts et morceaux de l’appareil. **Rester connecté** garde tout ; **Se déconnecter quand même** continue." },
       ],

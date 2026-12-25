@@ -537,7 +537,7 @@ const gigs: AreaText = {
         },
         { type: "note", tone: "warning", text: "La suppression d’un concert est irréversible. Pour annuler un concert en gardant son argent et ses notes, utilise **Annuler le concert**." },
         { type: "note", tone: "tip", text: "Si le concert repart plutôt en négociation, utilise **Repasser en devis** dans **Options** : il quitte le calendrier des musiciens mais garde leurs réponses. Voir [[create-a-quote]]." },
-        { type: "p", text: "Sans réseau, **Annuler le concert** et la suppression d’un concert marchent quand même : l’app le montre tout de suite, avec **Annuler**, et l’envoie quand tu es de nouveau en ligne. Un concert annulé indique **Annulé sur ce téléphone. La formation est prévenue dès que le réseau revient.** Si quelqu’un a changé le concert entre-temps (en le déplaçant, par exemple), ce n’est pas fait : c’est toi qui décides. Supprimer une date encore au stade du devis, ou une seule date d’une répétition qui se répète, demande une connexion." },
+        { type: "p", text: "Sans réseau, **Annuler le concert** et la suppression d’un concert marchent quand même : l’app le montre tout de suite, avec **Annuler**, et l’envoie quand tu es de nouveau en ligne. Un concert annulé indique **Annulé sur cet appareil. La formation est prévenue dès que le réseau revient.** Si quelqu’un a changé le concert entre-temps (en le déplaçant, par exemple), ce n’est pas fait : c’est toi qui décides. Supprimer une date encore au stade du devis, ou une seule date d’une répétition qui se répète, demande une connexion." },
       ],
     },
     {
@@ -791,7 +791,7 @@ const gigs: AreaText = {
             { devices: ["tablet"], text: "Fiche technique et scène a son propre onglet dans le concert, présenté comme un tableau. Dans l’éditeur, elle peut être préparée avant la création du concert." },
           ],
         },
-        { type: "note", tone: "tip", text: "Sans réseau, la fiche technique et le plan de scène déjà ouverts restent lisibles, et les admins peuvent les modifier : **Enregistré sur ce téléphone, envoyé dès que le réseau revient.** Si un autre admin a changé la même scène entre-temps, ouvre-la et choisis quoi garder. Partage la fiche technique une fois tes changements envoyés." },
+        { type: "note", tone: "tip", text: "Sans réseau, la fiche technique et le plan de scène déjà ouverts restent lisibles, et les admins peuvent les modifier : **Enregistré sur cet appareil, envoyé dès que le réseau revient.** Si un autre admin a changé la même scène entre-temps, ouvre-la et choisis quoi garder. Partage la fiche technique une fois tes changements envoyés." },
       ],
     },
     {
@@ -1309,7 +1309,7 @@ const gigs: AreaText = {
           ],
         },
         { type: "note", tone: "tip", text: "Pour un groupe aux États-Unis, le tarif par mile part du barème professionnel de l’IRS à la date du concert. C’est une aide, pas un conseil fiscal : change-le si tu utilises un autre tarif. Ailleurs, le tarif est vide au départ." },
-        { type: "note", tone: "tip", text: "Sans réseau, **Ajouter une dépense** marche quand même : l’app indique **Enregistré sur ce téléphone, envoyé dès que le réseau revient.** Modifier ou retirer une dépense déjà enregistrée demande une connexion." },
+        { type: "note", tone: "tip", text: "Sans réseau, **Ajouter une dépense** marche quand même : l’app indique **Enregistré sur cet appareil, envoyé dès que le réseau revient.** Modifier ou retirer une dépense déjà enregistrée demande une connexion." },
         { type: "note", tone: "privacy", text: "Les dépenses sont réservées aux admins, comme le cachet du groupe et la caisse du groupe. Les membres ne voient que leur propre cachet." },
         { type: "shot", id: "gig-expense-mileage", caption: "Ajout du kilométrage : 120 miles au barème de l’IRS, avec le montant sur le bouton." },
       ],

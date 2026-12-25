@@ -1937,7 +1937,7 @@ const music: AreaText = {
           items: [
             "Dê a cada música uma **Gravação** (um arquivo de áudio) no **Editor** dela: em **Fácil**, ou em **Avançado** › **Palavras** › **Arquivos**. Músicas sem gravação movem a banda do mesmo jeito, mas nada toca.",
             "Ligue o aparelho na mesa (veja as dicas de cabo abaixo) e ative o Não perturbe, para as notificações não saírem no PA.",
-            "Nos dias antes, com internet, abra o show ou o ensaio: embaixo do setlist, **Áudio neste dispositivo** conta as músicas que já estão aqui (por exemplo 3/11). Toque em **Baixar o áudio** para baixar o resto. No app do celular começa sozinho quando você abre o app com internet nos 3 dias antes de um show confirmado ou de um ensaio. Com **Só com Wi-Fi** ativado, espera o Wi-Fi quando o aparelho sabe em que rede está. Os arquivos ficam no aparelho e não vão para o backup do celular.",
+            "Nos dias antes, com internet, abra o show ou o ensaio: embaixo do setlist, **Áudio neste dispositivo** conta as músicas que já estão aqui (por exemplo 3/11). Toque em **Baixar o áudio** para baixar o resto. No app do celular começa sozinho quando você abre o app com internet nos 3 dias antes de um show confirmado ou de um ensaio. Com **Só com Wi-Fi** ativado, espera o Wi-Fi. Os arquivos ficam no aparelho e não vão para o backup do celular.",
             "Abra o show com internet, abra o Live e toque em **Opções** › **Cabine: áudio daqui** (com uma setlist sem letras nem grades, o mesmo botão é uma barra na tela do Live). O aparelho baixa o áudio da noite: uma barra mostra o andamento, e o anel em volta do :play: de cada música se enche enquanto baixa.",
             "Espere até **Áudio pronto** contar todas as músicas (por exemplo 11/11): a partir daí ele toca sem internet. Se uma música não baixar, a cabine avisa (veja abaixo).",
           ],
@@ -2107,7 +2107,7 @@ const music: AreaText = {
             "Uma etiqueta no alto diz **Offline · conteúdo de …**, com a hora em que a cópia foi salva.",
             "Nos apps de celular e tablet, um show que você nunca abriu também funciona: o Live o monta com as músicas da banda guardadas no aparelho, com letras e cifras. Suas notas e arquivos não estão nessa cópia.",
             "As mudanças de música do líder continuam chegando por Bluetooth: veja [[stage-bluetooth-sync]].",
-            "As notas e mudanças que você faz esperam no seu celular e saem quando o sinal voltar: veja [[changes-without-signal]].",
+            "As notas e mudanças que você faz esperam no seu aparelho e saem quando o sinal voltar: veja [[changes-without-signal]].",
           ],
         },
         {
@@ -2115,7 +2115,7 @@ const music: AreaText = {
           title: "Ela se atualiza sozinha",
           items: [
             "Quando um admin muda a setlist ou uma das músicas dela, a sua cópia se atualiza quando você abre o app, quando volta para ele e em segundo plano quando o celular permite.",
-            "A cópia é apagada no dia seguinte ao show, quando você sai da banda ou o seu papel muda, e quando você sai da conta.",
+            "A cópia é apagada no dia seguinte ao show, quando você sai da banda ou o seu papel muda, e quando você sai da conta, com os arquivos dela.",
           ],
         },
         {
@@ -2145,7 +2145,7 @@ const music: AreaText = {
       summary: "Ligue ou desligue os downloads automáticos, espere pelo Wi-Fi, veja o espaço usado e apague o que está guardado.",
       roles: ["admin", "member"],
       kind: "task",
-      keywords: ["ajustes", "configurações", "offline", "só wi-fi", "apagar offline", "armazenamento", "espaço", "download automático", "dados móveis"],
+      keywords: ["ajustes", "configurações", "offline", "só wi-fi", "apagar offline", "armazenamento", "espaço", "download automático", "dados móveis", "ponto de acesso", "limitado"],
       related: ["live-mode-offline", "settings-overview"],
       body: [
         {
@@ -2153,8 +2153,7 @@ const music: AreaText = {
           items: [
             "Abra o menu, toque em **Ajustes e conta** e depois em **Offline e ao vivo**.",
             "Ligue o **Download automático** para receber sozinho todas as setlists dos seus próximos 7 dias, com os arquivos. Desligue para receber a pergunta a cada show.",
-            "Ligue **Só com Wi-Fi** se os downloads automáticos devem esperar pelo Wi-Fi neste dispositivo.",
-            "Ative **Só com Wi-Fi** se os downloads automáticos devem esperar o Wi-Fi neste aparelho. Alguns celulares e tablets, e a maioria dos computadores, não informam ao app em que rede estão: neles, os downloads automáticos não esperam, e **Baixar o que falta** pergunta antes de começar.",
+            "Ative **Só com Wi-Fi** se o que é baixado sozinho deve esperar o Wi-Fi: as setlists com seus arquivos, as gravações, as músicas e os arquivos e gravações que chegam ao abrir um show. Dados móveis, um ponto de acesso pessoal e um Wi-Fi que o aparelho marca como limitado não contam como Wi-Fi. Abrir um show com dados móveis ainda salva a letra, os acordes e as notas (poucos KB). O que você pede na mão sempre chega. No navegador nenhum arquivo é baixado com antecedência; quando ele não sabe dizer se você está no Wi-Fi, **Baixar o que falta** pergunta antes.",
             "Para liberar o espaço, toque em **Apagar tudo** e de novo em **Apagar tudo** para confirmar. As setlists voltam quando você abre o show com sinal. **Gravações** mostra o áudio das músicas salvo neste dispositivo; **Apagar gravações** remove só daqui.",
             "**Seus próximos 7 dias** lista os shows e ensaios que vêm aí, cada um com o que está neste aparelho: por exemplo **Pronto sem sinal**, **Músicas ainda não baixadas** ou **Ainda sem setlist**. Toque em **Baixar o que falta** para pegar o resto. Com **Só com Wi-Fi** ativado e sem um Wi-Fi certo, mostra o tamanho e pergunta: **Baixar agora** ou **Esperar o Wi-Fi**.",
           ],

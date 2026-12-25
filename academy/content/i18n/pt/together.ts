@@ -539,7 +539,7 @@ const together: AreaText = {
         {
           type: "note",
           tone: "tip",
-          text: "Os votos se atualizam ao vivo para todos. Sem sinal, seu voto fica no aparelho (**Salvo neste celular, enviado quando você voltar a ficar online.**) e é enviado quando a conexão volta. Se a votação fechou nesse meio-tempo, ele não conta e o app avisa.",
+          text: "Os votos se atualizam ao vivo para todos. Sem sinal, seu voto fica no aparelho (**Salvo neste dispositivo, enviado quando você voltar a ficar online.**) e é enviado quando a conexão volta. Se a votação fechou nesse meio-tempo, ele não conta e o app avisa.",
         },
         { type: "shot", id: "shot-poll-card", caption: "Uma enquete ativa, com as datas e os detalhes." },
         {

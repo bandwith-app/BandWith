@@ -437,7 +437,7 @@ const together: AreaText = {
             "En **Respuestas**, quién ha votado qué fecha, en cuanto alguien vota.",
           ],
         },
-        { type: "note", tone: "tip", text: "Los votos se actualizan en directo para todos. Sin señal tu voto se queda en el dispositivo (**Guardado en este teléfono, se envía cuando vuelvas a tener conexión.**) y se envía cuando vuelve la conexión. Si la votación se cerró mientras tanto, no cuenta y la app te lo dice." },
+        { type: "note", tone: "tip", text: "Los votos se actualizan en directo para todos. Sin señal tu voto se queda en el dispositivo (**Guardado en este dispositivo, se envía cuando vuelvas a tener conexión.**) y se envía cuando vuelve la conexión. Si la votación se cerró mientras tanto, no cuenta y la app te lo dice." },
         { type: "shot", id: "shot-poll-card", caption: "Una encuesta activa con sus botones de fecha y sus detalles." },
         {
           type: "devices",

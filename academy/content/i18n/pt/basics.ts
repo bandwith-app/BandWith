@@ -819,12 +819,12 @@ const basics: AreaText = {
       keywords: ["ajustes", "configurações", "preferências", "opções", "configurações do app"],
       related: ["calendar-sync", "offline-and-live-settings", "notification-settings", "appearance-and-units", "change-language", "privacy-and-account-settings", "help-and-about", "duo-laptop-pose"],
       body: [
-        { type: "p", text: "Abra o menu (a última aba) e toque em **Ajustes e conta**. **Configurações** lista as seções em grupos: **Sua conta**, **Este telefone** e **Sua banda** (o plano)." },
+        { type: "p", text: "Abra o menu (a última aba) e toque em **Ajustes e conta**. **Configurações** lista as seções em grupos: **Sua conta**, **Este dispositivo** e **Sua banda** (o plano)." },
         {
           type: "table",
           head: ["Seção", "O que tem", "Vale para"],
           rows: [
-            ["**O plano da sua banda**", "Quando você está em uma banda, em **Sua banda**: para os admins, um cartão acima das seções que abre **Plano**; para os membros, uma linha depois de **Este telefone** com o plano da banda", "A banda"],
+            ["**O plano da sua banda**", "Quando você está em uma banda, em **Sua banda**: para os admins, um cartão acima das seções que abre **Plano**; para os membros, uma linha depois de **Este dispositivo** com o plano da banda", "A banda"],
             ["**Notificações**", "**Notificações push**, **Notificações por e-mail**, **Novidades do produto**", "Sua conta (todos os dispositivos)"],
             ["**Sincronizar calendário**", "Um link privado para os seus eventos para **Calendário Apple**, **Google Agenda** ou Outlook ([[calendar-sync]])", "Sua conta (todos os dispositivos)"],
             ["**Offline e ao vivo**", "**Download automático**, **Só com Wi-Fi**, **Espaço usado** para as setlists guardadas para quando não há sinal ([[offline-and-live-settings]])", "Misto: o **Download automático** segue a sua conta, o resto vale para este dispositivo"],
@@ -1065,7 +1065,7 @@ const basics: AreaText = {
             "Role até o fim e toque em **Sair**.",
           ],
         },
-        { type: "p", text: "As alterações ainda não enviadas não se perdem quando você sai. Se ainda houver alguma à espera, o app pergunta antes: **Enviar agora** envia, **Sair mesmo assim** as mantém neste dispositivo para a sua conta, e elas são enviadas quando você entrar de novo. Os dados em cache dessa conta são removidos do dispositivo, para que a próxima pessoa não os veja. Se algo falhar, o app diz **Não foi possível sair. Tente de novo.**" },
+        { type: "p", text: "As alterações ainda não enviadas não se perdem quando você sai. Se ainda houver alguma à espera, o app pergunta antes: **Enviar agora** envia, **Sair mesmo assim** as mantém neste dispositivo para a sua conta, e elas são enviadas quando você entrar de novo. Ao sair, também são removidos do dispositivo as setlists da banda com seus arquivos, as gravações e tudo o que era guardado para quando não há sinal, para que a próxima pessoa não veja. Se o app for fechado no meio, ele termina na próxima abertura. O mesmo acontece quando é o servidor que encerra a sua sessão, por exemplo numa conta fechada. Se algo falhar, o app diz **Não foi possível sair. Tente de novo.**" },
         { type: "p", text: "Com o acesso rápido ativado nessa conta, o Face ID continua fazendo seu login na próxima vez." },
         { type: "note", tone: "tip", text: "Sem internet? O app pergunta antes: para entrar de novo é preciso internet, e ao sair suas bandas, shows e músicas saem do dispositivo. **Continuar conectado** mantém tudo; **Sair mesmo assim** continua." },
       ],

@@ -539,7 +539,7 @@ const together: AreaText = {
         {
           type: "note",
           tone: "tip",
-          text: "Les votes se mettent à jour en direct pour tout le monde. Sans réseau, ton vote reste sur l’appareil (**Enregistré sur ce téléphone, envoyé dès que le réseau revient.**) et part au retour de la connexion. Si le vote a été clos entre-temps, il ne compte pas et l’app te le dit.",
+          text: "Les votes se mettent à jour en direct pour tout le monde. Sans réseau, ton vote reste sur l’appareil (**Enregistré sur cet appareil, envoyé dès que le réseau revient.**) et part au retour de la connexion. Si le vote a été clos entre-temps, il ne compte pas et l’app te le dit.",
         },
         { type: "shot", id: "shot-poll-card", caption: "Un sondage actif, avec ses cases de dates et ses détails." },
         {

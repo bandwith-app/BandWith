@@ -537,7 +537,7 @@ const gigs: AreaText = {
         },
         { type: "note", tone: "warning", text: "Einen gelöschten Gig kannst du nicht wiederherstellen. Um einen Gig abzusagen und Geld und Notizen zu behalten, nutze **Gig absagen**." },
         { type: "note", tone: "tip", text: "Geht der Gig stattdessen zurück in die Verhandlung, nutze **Zurück zum Angebot** in **Optionen**: Er verschwindet aus den Kalendern der Musiker, ihre Antworten bleiben aber erhalten. Siehe [[create-a-quote]]." },
-        { type: "p", text: "Ohne Empfang funktionieren **Gig absagen** und das Löschen eines Gigs trotzdem: Die App zeigt es sofort, mit **Rückgängig**, und sendet es, sobald du wieder online bist. Ein abgesagter Gig sagt **Auf diesem Handy abgesagt. Die Besetzung erfährt es, sobald du wieder online bist.** Hat inzwischen jemand anders den Gig geändert (ihn zum Beispiel verschoben), wird es nicht ausgeführt: Du entscheidest. Einen Termin zu löschen, der noch ein Angebot ist, oder einen einzelnen Termin einer wiederkehrenden Probe, braucht eine Verbindung." },
+        { type: "p", text: "Ohne Empfang funktionieren **Gig absagen** und das Löschen eines Gigs trotzdem: Die App zeigt es sofort, mit **Rückgängig**, und sendet es, sobald du wieder online bist. Ein abgesagter Gig sagt **Auf diesem Gerät abgesagt. Die Besetzung erfährt es, sobald du wieder online bist.** Hat inzwischen jemand anders den Gig geändert (ihn zum Beispiel verschoben), wird es nicht ausgeführt: Du entscheidest. Einen Termin zu löschen, der noch ein Angebot ist, oder einen einzelnen Termin einer wiederkehrenden Probe, braucht eine Verbindung." },
       ],
     },
     {
@@ -791,7 +791,7 @@ const gigs: AreaText = {
             { devices: ["tablet"], text: "Rider & Bühne ist ein eigener Tab im Gig, als Board angelegt. Im Editor lässt sich alles vorbereiten, bevor der Gig erstellt ist." },
           ],
         },
-        { type: "note", tone: "tip", text: "Ohne Empfang bleiben schon geöffnete Rider und Bühnenpläne lesbar, und Admins können sie weiter ändern: **Auf diesem Handy gespeichert, wird gesendet, sobald du wieder online bist.** Hat inzwischen ein anderer Admin dieselbe Bühne geändert, öffne sie und wähle, was bleibt. Teile den Rider, wenn deine Änderungen gesendet sind." },
+        { type: "note", tone: "tip", text: "Ohne Empfang bleiben schon geöffnete Rider und Bühnenpläne lesbar, und Admins können sie weiter ändern: **Auf diesem Gerät gespeichert, wird gesendet, sobald du wieder online bist.** Hat inzwischen ein anderer Admin dieselbe Bühne geändert, öffne sie und wähle, was bleibt. Teile den Rider, wenn deine Änderungen gesendet sind." },
       ],
     },
     {
@@ -1306,7 +1306,7 @@ const gigs: AreaText = {
           ],
         },
         { type: "note", tone: "tip", text: "Für eine Band in den USA startet der Satz pro Meile beim IRS-Geschäftssatz am Datum des Gigs. Er ist eine Hilfe, keine Steuerberatung: Ändere ihn, wenn du einen anderen Satz nutzt. Anderswo startet der Satz leer." },
-        { type: "note", tone: "tip", text: "Ohne Empfang funktioniert **Ausgabe hinzufügen** trotzdem: Die App sagt **Auf diesem Handy gespeichert, wird gesendet, sobald du wieder online bist.** Eine schon gespeicherte Ausgabe zu ändern oder zu entfernen braucht eine Verbindung." },
+        { type: "note", tone: "tip", text: "Ohne Empfang funktioniert **Ausgabe hinzufügen** trotzdem: Die App sagt **Auf diesem Gerät gespeichert, wird gesendet, sobald du wieder online bist.** Eine schon gespeicherte Ausgabe zu ändern oder zu entfernen braucht eine Verbindung." },
         { type: "note", tone: "privacy", text: "Ausgaben sind für Admins, wie die Band-Gage und die Bandkasse. Mitglieder sehen nur ihre eigene Gage." },
         { type: "shot", id: "gig-expense-mileage", caption: "Fahrtkosten hinzufügen: 120 Meilen zum IRS-Satz, mit dem Betrag auf der Schaltfläche." },
       ],

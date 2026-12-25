@@ -1058,7 +1058,7 @@
   <ol class="steps">
     <li>Dare a ogni brano una <b class="ui">Recording</b> (un file audio) nel suo <b class="ui">Editor</b>: in <b class="ui">Easy</b>, oppure <b class="ui">Expert</b> › <b class="ui">Words</b> › <b class="ui">Files</b>. I brani senza muovono comunque la band, ma non suona niente.</li>
     <li>Il dispositivo va collegato al mixer (consigli sul cavo più sotto), con Non disturbare attivo, così le notifiche non escono dall’impianto.</li>
-    <li>Nei giorni prima, con internet, si apre il gig o le prove: sotto la scaletta, <b class="ui">Audio on this device</b> conta i brani già sul dispositivo (per esempio 3/11). <b class="ui">Download audio</b> scarica gli altri. Nell’app sul telefono parte da solo quando si apre l’app con internet nei 3 giorni prima di un gig confermato o delle prove. Con <b class="ui">Wi-Fi only</b> attivo aspetta il Wi-Fi, se il dispositivo sa dire su che rete è. I file restano sul dispositivo e non finiscono nel backup del telefono.</li>
+    <li>Nei giorni prima, con internet, si apre il gig o le prove: sotto la scaletta, <b class="ui">Audio on this device</b> conta i brani già sul dispositivo (per esempio 3/11). <b class="ui">Download audio</b> scarica gli altri. Nell’app sul telefono parte da solo quando si apre l’app con internet nei 3 giorni prima di un gig confermato o delle prove. Con <b class="ui">Wi-Fi only</b> attivo aspetta il Wi-Fi. I file restano sul dispositivo e non finiscono nel backup del telefono.</li>
     <li>Si apre il gig online, poi Live, e si tocca <b class="ui">Options</b> › <b class="ui">Stage manager: play audio here</b>. Il dispositivo scarica l’audio della serata: una barra mostra a che punto è, e l’anello attorno al ▶ di ogni brano si riempie mentre scarica.</li>
     <li>Quando <b class="ui">Audio ready</b> conta tutti i brani (per esempio 11/11), da lì suona anche senza internet. Se un brano non si scarica, la regia lo dice (vedi sotto).</li>
   </ol>
@@ -1171,7 +1171,7 @@
   <p class="steps-title">Si aggiorna da sola</p>
   <ul>
     <li>Quando un admin cambia la setlist o uno dei suoi brani, la copia si aggiorna all'apertura dell'app, al suo ritorno in primo piano e in background quando il telefono lo consente.</li>
-    <li>La copia viene rimossa il giorno dopo il gig, quando si lascia la band o cambia il ruolo, e al logout.</li>
+    <li>La copia viene rimossa il giorno dopo il gig, quando si lascia la band o cambia il ruolo, e al logout, con i suoi file.</li>
   </ul>
   <aside class="note privacy">La copia sta solo sul dispositivo ed è solo di chi lo usa. Gli admin vedono se un telefono è pronto, mai cosa contiene.</aside>
   <div class="roles">
@@ -1188,7 +1188,7 @@
   <ol class="steps">
     <li>Dal menu si tocca <b class="ui">Settings &amp; account</b> e poi <b class="ui">Offline &amp; live</b>.</li>
     <li><b class="ui">Automatic download</b> acceso: i brani e i testi delle band e ogni setlist dei prossimi 7 giorni arrivano da soli. Spento: ogni gig chiede prima.</li>
-    <li><b class="ui">Wi-Fi only</b> acceso: i download automatici aspettano il Wi-Fi su quel dispositivo. Alcuni telefoni e tablet, e la maggior parte dei computer, non dicono all'app su che rete sono: lì i download automatici non aspettano, e <b class="ui">Download what’s missing</b> chiede prima di partire.</li>
+    <li>Con <b class="ui">Wi-Fi only</b> acceso, quello che si scarica da solo aspetta il Wi-Fi: le scalette con i loro file, le registrazioni, i brani e i file e le registrazioni che si scaricano aprendo un gig. La rete mobile, un hotspot personale e un Wi-Fi che il dispositivo segna come a consumo non contano come Wi-Fi. Aprendo un gig con la rete mobile si salvano comunque testi, accordi e note (pochi KB). Quello che si chiede a mano arriva sempre. Nel browser nessun file viene scaricato in anticipo; quando non sa dire se si è in Wi-Fi, <b class="ui">Download what’s missing</b> chiede prima.</li>
     <li><b class="ui">Space used</b> mostra quante setlist sono conservate e quanto spazio occupano, ad es. “2 setlists · 1.4 MB”.</li>
     <li>Per liberare spazio si tocca <b class="ui">Delete all</b> e di nuovo <b class="ui">Delete all</b> per confermare. Le setlist tornano quando si apre il gig con segnale. <b class="ui">Recordings</b> mostra gli audio dei brani salvati sul dispositivo (dalla scheda <b class="ui">Audio</b> di un brano o da una setlist); <b class="ui">Delete recordings</b> li toglie solo da lì.</li>
     <li><b class="ui">Your next 7 days</b> elenca i gig e le prove in arrivo, ognuno con ciò che c'è sul dispositivo: per esempio <b class="ui">Ready with no signal</b>, <b class="ui">Songs not downloaded yet</b> o <b class="ui">No setlist yet</b>. <b class="ui">Download what’s missing</b> scarica il resto. Con <b class="ui">Wi-Fi only</b> attivo e un Wi-Fi non certo, mostra quanto pesa e chiede: <b class="ui">Download now</b> o <b class="ui">Wait for Wi-Fi</b>.</li>
@@ -1228,7 +1228,7 @@
   </ul>
   <p class="steps-title">Cosa si vede</p>
   <ul>
-    <li>Una barra in alto conta tutto ciò che aspetta sul telefono, ad es. <b class="ui">You’re offline · 2 changes waiting for signal</b> (con una sola, <b class="ui">You’re offline · 1 change waiting for signal</b>); senza nulla in attesa dice quando l'app si è aggiornata l'ultima volta, per esempio “Offline · updated 7:05 PM”, oppure <b class="ui">You’re offline · showing cached info</b> quando non lo sa. Compare anche sopra Live.</li>
+    <li>Una barra in alto conta tutto ciò che aspetta sul dispositivo, ad es. <b class="ui">You’re offline · 2 changes waiting for signal</b> (con una sola, <b class="ui">You’re offline · 1 change waiting for signal</b>); senza nulla in attesa dice quando l'app si è aggiornata l'ultima volta, per esempio “Offline · updated 7:05 PM”, oppure <b class="ui">You’re offline · showing cached info</b> quando non lo sa. Compare anche sopra Live.</li>
     <li>La barra conta queste modifiche insieme a gig e prove creati o modificati senza segnale (vedi <a data-ref="offline-mode">Usare BandWith offline</a>). I messaggi di chat non sono nel numero: ogni messaggio dice <b class="ui">Waiting for connection</b> o <b class="ui">Not sent</b> nella sua chat.</li>
     <li>Un'etichetta conta solo la parte di Live e prove, ad es. <b class="ui">2 changes waiting for signal</b>: se aspetta anche una modifica a un gig, il numero della barra è più alto. In Live l'etichetta sta nella setlist (toccare la striscia), sotto il titolo; la striscia stessa dice “Offline · content from …” con l'ora in cui i brani sono stati salvati sul dispositivo; nella pagina del gig o della prova sta sotto la setlist, nella riga dell'offline.</li>
     <li>Dopo che il leader ha trascinato un brano senza segnale, lo stato indica <b class="ui">Saved on this device</b>, poi <b class="ui">Saved</b> quando arriva alla setlist della band.</li>

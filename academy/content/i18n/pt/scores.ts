@@ -18,7 +18,7 @@ export const scoresTexts: AreaText['articles'] = [
       { type: "list", title: "Acompanhar a banda", items: [
         "No Live, enquanto a música é acompanhada (veja [[follow-the-tempo]]), o compasso tocado se acende na sua parte. Numa pausa longa, você vê a contagem dos compassos.",
         "Se os compassos da partitura não são os que a música segue, a partitura fica parada.",
-        "Sem sinal: os apps de celular e tablet guardam as partituras das setlists da banda. Prepare o show enquanto há internet e a sua parte abre no local. Na web, abra a partitura uma vez com conexão.",
+        "Sem sinal: os apps de celular e tablet guardam as partituras das setlists da banda. Prepare o show enquanto há internet e a sua parte abre no local. Com **Só com Wi-Fi** ativado, elas esperam o Wi-Fi. Na web, abra a partitura uma vez com conexão.",
         "**Ajustes e conta** › **Offline e ao vivo** mostra o espaço que as partituras ocupam neste aparelho.",
       ] },
     ],

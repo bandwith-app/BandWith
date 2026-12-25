@@ -1931,7 +1931,7 @@ const music: AreaText = {
           items: [
             "Gib jedem Song eine **Aufnahme** (eine Audiodatei) in seinem **Editor**: in **Einfach** oder unter **Profi** › **Wörter** › **Dateien**. Songs ohne Aufnahme bewegen die Band trotzdem, aber es läuft nichts.",
             "Schließe das Gerät ans Mischpult an (siehe die Kabeltipps unten) und schalte Nicht stören ein, damit keine Mitteilungen über die PA kommen.",
-            "In den Tagen davor, mit Internet, öffne den Gig oder die Probe: Unter der Setlist zählt **Audio auf diesem Gerät** die Songs, die schon da sind (zum Beispiel 3/11). Tippe auf **Audio laden**, um den Rest zu holen. In der App auf dem Handy startet es von selbst, wenn du die App in den 3 Tagen vor einem bestätigten Gig oder einer Probe mit Internet öffnest. Ist **Nur über WLAN** an, wartet er auf WLAN, sofern das Gerät weiß, in welchem Netz es ist. Die Dateien bleiben auf dem Gerät und landen nicht im Backup des Handys.",
+            "In den Tagen davor, mit Internet, öffne den Gig oder die Probe: Unter der Setlist zählt **Audio auf diesem Gerät** die Songs, die schon da sind (zum Beispiel 3/11). Tippe auf **Audio laden**, um den Rest zu holen. In der App auf dem Handy startet es von selbst, wenn du die App in den 3 Tagen vor einem bestätigten Gig oder einer Probe mit Internet öffnest. Ist **Nur über WLAN** an, wartet er auf WLAN. Die Dateien bleiben auf dem Gerät und landen nicht im Backup des Handys.",
             "Öffne den Gig online, öffne Live und tippe auf **Optionen** › **Regie: Audio von hier** (bei einer Setlist ohne Songtexte oder Charts ist derselbe Button eine Leiste auf dem Live-Bildschirm). Das Gerät lädt das Audio des Abends herunter: Ein Balken zeigt den Stand, und der Ring um das :play: jedes Songs füllt sich beim Laden.",
             "Warte, bis **Audio bereit** alle Songs zählt (zum Beispiel 11/11): ab dann spielt es ohne Internet. Lässt sich ein Song nicht laden, sagt dir die Regie das (siehe unten).",
           ],
@@ -2090,7 +2090,7 @@ const music: AreaText = {
             "Ein Hinweis oben zeigt **Offline · Inhalte von …** mit der Uhrzeit, zu der die Kopie gespeichert wurde.",
             "In den Apps für Handy und Tablet klappt auch ein Gig, den du nie geöffnet hast: Live stellt ihn aus den auf deinem Gerät gespeicherten Songs der Band zusammen, mit Text und Akkorden. Deine eigenen Notizen und Dateien sind in dieser Kopie nicht dabei.",
             "Die Songwechsel des Leaders erreichen dich weiter per Bluetooth: siehe [[stage-bluetooth-sync]].",
-            "Notizen und Änderungen, die du machst, warten auf deinem Handy und gehen raus, sobald der Empfang zurück ist: siehe [[changes-without-signal]].",
+            "Notizen und Änderungen, die du machst, warten auf deinem Gerät und gehen raus, sobald der Empfang zurück ist: siehe [[changes-without-signal]].",
           ],
         },
         {
@@ -2098,7 +2098,7 @@ const music: AreaText = {
           title: "Sie bleibt von selbst aktuell",
           items: [
             "Ändert ein Admin die Setlist oder einen ihrer Songs, wird deine Kopie aktualisiert, wenn du die App öffnest, wenn du zu ihr zurückkehrst und im Hintergrund, wenn das Handy es erlaubt.",
-            "Die Kopie wird am Tag nach dem Gig entfernt, wenn du die Band verlässt oder sich deine Rolle ändert und wenn du dich abmeldest.",
+            "Die Kopie wird am Tag nach dem Gig entfernt, wenn du die Band verlässt oder sich deine Rolle ändert und wenn du dich abmeldest, samt ihren Dateien.",
           ],
         },
         { type: "note", tone: "privacy", text: "Die Kopie ist nur auf deinem Gerät und nur für dich. Admins sehen, ob dein Handy bereit ist, nie, was darauf ist." },
@@ -2126,7 +2126,7 @@ const music: AreaText = {
       summary: "Schalte automatische Downloads ein oder aus, warte auf WLAN, sieh den belegten Speicher und lösche, was gespeichert ist.",
       roles: ["admin", "member"],
       kind: "task",
-      keywords: ["Einstellungen", "offline", "nur WLAN", "Offline löschen", "Speicher", "Platz", "automatischer Download", "mobile Daten", "WLAN"],
+      keywords: ["Einstellungen", "offline", "nur WLAN", "Offline löschen", "Speicher", "Platz", "automatischer Download", "mobile Daten", "WLAN", "Hotspot", "getaktet"],
       related: ["live-mode-offline", "settings-overview"],
       body: [
         {
@@ -2134,8 +2134,7 @@ const music: AreaText = {
           items: [
             "Öffne das Menü, tippe auf **Einstellungen & Konto** und dann auf **Offline & live**.",
             "Schalte **Automatischer Download** ein, um jede Setlist deiner nächsten 7 Tage mit ihren Dateien von selbst zu bekommen. Schalte es aus, um bei jedem Gig gefragt zu werden.",
-            "Schalte **Nur über WLAN** ein, wenn automatische Downloads auf diesem Gerät auf WLAN warten sollen.",
-            "Schalte **Nur über WLAN** ein, wenn automatische Downloads auf diesem Gerät auf WLAN warten sollen. Manche Handys und Tablets und die meisten Computer sagen der App nicht, in welchem Netz sie sind: Dort warten automatische Downloads nicht, und **Fehlendes laden** fragt vor dem Start nach.",
+            "Schalte **Nur über WLAN** ein, wenn alles, was von selbst lädt, auf WLAN warten soll: Setlists samt Dateien, Aufnahmen, Songs sowie die Dateien und Aufnahmen, die beim Öffnen eines Gigs geladen werden. Mobile Daten, ein persönlicher Hotspot und ein WLAN, das das Gerät als getaktet markiert, zählen nicht als WLAN. Öffnest du einen Gig über mobile Daten, werden Text, Akkorde und Notizen trotzdem gespeichert (wenige KB). Was du selbst anforderst, kommt immer. Im Browser wird keine Datei im Voraus geladen; kann er nicht erkennen, ob du im WLAN bist, fragt **Fehlendes laden** vorher.",
             "Um Platz zu schaffen, tippe auf **Alle löschen** und zur Bestätigung noch einmal auf **Alle löschen**. Die Setlists kommen zurück, wenn du den Gig mit Empfang öffnest. **Aufnahmen** zeigt das auf diesem Gerät gespeicherte Audio der Songs; **Aufnahmen löschen** entfernt es nur von hier.",
             "**Deine nächsten 7 Tage** listet die anstehenden Gigs und Proben, jeweils mit dem, was auf diesem Gerät ist: zum Beispiel **Ohne Netz bereit**, **Songs noch nicht geladen** oder **Noch keine Setlist**. Tippe auf **Fehlendes laden**, um den Rest zu holen. Ist **Nur über WLAN** an und WLAN nicht sicher, zeigt die App die Größe und fragt: **Jetzt herunterladen** oder **Auf WLAN warten**.",
           ],
