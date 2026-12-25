@@ -35,6 +35,9 @@ import { DotText, Toggle } from '@/app/components/bw';
 import { HeaderAction, IconButton, NavBackButton, Tag } from '@/app/components/bw/Screen';
 import { RailCover, useRailAction } from '@/lib/railActions';
 import { useSystemBack } from '@/lib/backStack';
+import { FoldCard } from '@/app/components/bw/FoldCard';
+import { FormCard, FormRow, ROW_FIELD, RowInput } from '@/app/components/bw/FormRow';
+import { HomeLabel } from '@/app/components/home/HomeLabel';
 import { useLeaveGuard } from '@/app/components/bw/LeaveGuard';
 import { formDraftKey, useFormDraft } from '@/lib/formDraft';
 import { newLocalId } from '@/lib/sessionUser';
@@ -139,12 +142,6 @@ export const QUOTE_PICK = {
   taxRate: [0, 4, 5, 6, 6.625, 7, 8, 8.875, 10, 19, 20, 21, 22],
   musicians: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
 } as const;
-
-const STEPS = [
-  { id: 'basics', get title() { return t('EVENT & LINEUP'); } },
-  { id: 'datetime', get title() { return t('DATE & VENUE'); } },
-  { id: 'review', get title() { return t('REVIEW & CONFIRM'); } },
-];
 
 // 'pub' is a wizard-level split of the legacy 'club' value (Figma: 7 chips).
 // quotes.event_type is a free VARCHAR, so both persist as-is; existing 'club'
@@ -317,51 +314,6 @@ const StepperCard: React.FC<{
         <DotText text={value} size={dotSize} label={`${label}: ${value}`} />
       )}
       <IconButton size="sm" variant="filled" label={t('Increase {label}', { label: label.toLowerCase() })} icon={<Plus />} onClick={onInc} disabled={incDisabled} />
-    </div>
-  </div>
-  );
-};
-
-// --- Interactive Step Indicator (Figma: 3 bars + "STEP 1 OF 3 · TITLE") ---
-const InteractiveQuoteStepIndicator: React.FC<{
-  current: number;
-  total: number;
-  steps: { id: string; title: string }[];
-  maxAccessibleStep: number;
-  onSelectStep: (step: number) => void;
-  activeColor?: string;
-  inactiveColor?: string;
-}> = ({ current, total, steps, maxAccessibleStep, onSelectStep, activeColor }) => {
-  const t = useT();
-  return (
-  <div className="flex flex-col gap-2 w-full">
-    <div className="flex items-center gap-1.5 w-full">
-      {Array.from({ length: total }).map((_, i) => {
-        const isAccessible = i <= maxAccessibleStep;
-        const isFilled = i <= current;
-        return (
-          <button
-            key={i}
-            type="button"
-            onClick={() => isAccessible && onSelectStep(i)}
-            disabled={!isAccessible}
-            aria-label={t('Step {step}: {title}', { step: i + 1, title: steps[i]?.title || '' })}
-            aria-current={i === current ? 'step' : undefined}
-            className={cn('flex-1 py-2 -my-2', isAccessible ? 'cursor-pointer' : 'cursor-not-allowed')}
-          >
-            <span
-              className={cn('block h-1 w-full rounded-full transition-colors', !isFilled && 'bg-foreground/15')}
-              style={isFilled ? { backgroundColor: activeColor || 'var(--wizard-accent)' } : undefined}
-            />
-          </button>
-        );
-      })}
-    </div>
-    <div className="flex items-center justify-between gap-3">
-      <span className="bw-label-xs text-muted-foreground">
-        {t('Step {step} of {total}', { step: current + 1, total })}
-      </span>
-      <span className="bw-label-xs text-foreground truncate">{steps[current]?.title}</span>
     </div>
   </div>
   );
@@ -687,18 +639,6 @@ const QuoteWizardForm: React.FC<
   }, [currentBandId]);
   // The price list open on Travel & sound, to set or change the band HQ.
   const [hqSettingsOpen, setHqSettingsOpen] = useState(false);
-  // A restored draft opens on the step it was left on (never past the date if it has none).
-  // Case 126: a quote opened with its client but no date (a copy) opens on Date & venue.
-  const [step, setStep] = useState(() =>
-    restored
-      ? Math.max(0, Math.min(restored.step, restored.quote.eventDate ? 2 : 1))
-      : !initialData?.eventDate && (initialData?.clientName || initialData?.eventName)
-        ? 1
-        : startAt === 'validity' && initialData?.eventDate
-          ? 2
-          : 0
-  );
-
   // Distances are kept in km; per-distance services are priced and counted in the chosen unit.
   const distanceUnit = useDistanceUnit();
   // 08 #9: a saved quote keeps its own currency; the band's is for new quotes.
@@ -915,14 +855,10 @@ const QuoteWizardForm: React.FC<
     return () => window.clearTimeout(id);
   }, [startAt]);
 
-  // Consolidated 3 Review Drawers in Step 3 (Creation Mode)
-  const [openReviewDrawer, setOpenReviewDrawer] = useState<
-    'billing' | 'logistics' | 'proposal_terms' | null
-  >(initialData?.includeProposalSummary && startAt !== 'validity' ? 'proposal_terms' : 'billing');
-
-  const toggleReviewDrawer = (drawer: 'billing' | 'logistics' | 'proposal_terms') => {
-    setOpenReviewDrawer(prev => (prev === drawer ? null : drawer));
-  };
+  // The one-page form (2.0): a new quote opened on its validity (Renew) has Terms open.
+  const [termsOpen, setTermsOpen] = useState(startAt === 'validity' || !!initialData?.includeProposalSummary);
+  // Preview & send pressed with no date: said by the button and on the date's row.
+  const [dateNudge, setDateNudge] = useState(false);
 
   // Lineup bar expansion in Step 1
   const [isRosterExpanded, setIsRosterExpanded] = useState(false);
@@ -1799,35 +1735,6 @@ const QuoteWizardForm: React.FC<
     }
     return typeLabel ? t('{type} Quote', { type: typeLabel }) : t('New Quote');
   }, [eventName, clientName, eventType, t]);
-
-  const maxAccessibleStep = useMemo(() => {
-    if (isEditing) return STEPS.length - 1;
-    if (!eventType) return 0;
-    if (!eventDate) return 1;
-    return STEPS.length - 1;
-  }, [isEditing, eventType, eventDate]);
-
-  const canProceed = useMemo(() => {
-    switch (step) {
-      case 0:
-        return Boolean(eventType);
-      case 1:
-        return Boolean(eventDate);
-      case 2:
-        return true;
-      default:
-        return true;
-    }
-  }, [step, eventType, eventDate]);
-
-  const handleNext = () => {
-    if (step < STEPS.length - 1) setStep(step + 1);
-    else handleCreate(true);
-  };
-
-  const handleBack = () => {
-    if (step > 0) setStep(step - 1);
-  };
 
   // 12-20 #129: the lineup changed while the fee was one set by hand (or a
   // saved quote's): the fee stays, and Recalculate offers this lineup's price.
@@ -3103,18 +3010,7 @@ const QuoteWizardForm: React.FC<
   const moreDetailsFilled = !!(clientCompany.trim() || specialRequests.trim() || internalNotes.trim() || mealsMode !== 'included' || indoorOutdoor !== 'indoor');
   const [moreDetailsOpen, setMoreDetailsOpen] = useState(moreDetailsFilled);
   const TEXTAREA = 'w-full rounded-[24px] bg-field border border-border p-4 bw-body-md text-foreground placeholder:text-muted-foreground/60 outline-none focus:border-foreground resize-none';
-  const renderMoreDetails = () => (
-    <div className="flex flex-col gap-4" data-testid="quote-more-details">
-      <button
-        type="button"
-        aria-expanded={moreDetailsOpen}
-        onClick={() => setMoreDetailsOpen(o => !o)}
-        className="flex items-center justify-between gap-3 min-h-11 text-left cursor-pointer"
-      >
-        <span className="bw-label-sm text-foreground">{t('More details')}</span>
-        <ChevronDown className={cn('w-5 h-5 shrink-0 transition-transform', !moreDetailsOpen && '-rotate-90')} />
-      </button>
-      {moreDetailsOpen && (
+  const moreDetailsFields = () => (
         <div className="flex flex-col gap-4">
           <PillField
             label={t('Company')}
@@ -3195,82 +3091,20 @@ const QuoteWizardForm: React.FC<
             <span className="bw-body-sm text-muted-foreground">{t('Only admins see this. Never on the quote or the client page.')}</span>
           </div>
         </div>
-      )}
-    </div>
   );
 
-  // ── STEP 01: EVENT, LINEUP & EXTRA SETS ─────────────────────
-  const renderStep1 = () => (
-    <div className="flex flex-col gap-4 animate-in fade-in slide-in-from-right-4 duration-300 pb-2">
-      {acceptedNote}
-      <PillField
-        label={t('Client name')}
-        icon={<User className="w-5 h-5" />}
-        value={clientName}
-        onChange={e => {
-          const val = e.target.value;
-          // The auto title ("Wedding - Client") stays a placeholder and is
-          // used as the fallback by getEffectiveTitle(), so typing a title
-          // never appends to a pre-filled value.
-          setClientName(val);
-        }}
-        placeholder={t('Client full name')}
-        autoComplete="off"
-      />
-      <PillField
-        label={t('Event title')}
-        value={eventName}
-        onChange={e => {
-          setEventName(e.target.value);
-        }}
-        placeholder={getEffectiveTitle()}
-        autoComplete="off"
-      />
-
-      {/* Event type */}
-      <div className="flex flex-col gap-2">
-        <FieldLabel>{t('Event type')}</FieldLabel>
-        <div className="flex flex-wrap gap-2">
-          {EVENT_TYPE_OPTIONS.map(opt => (
-            <Chip
-              key={opt.value}
-              tone="accent"
-              selected={eventType === opt.value}
-              title={opt.subtitle}
-              onClick={() => {
-                setEventType(opt.value);
-              }}
-            >
-              {opt.label}
-            </Chip>
-          ))}
-        </div>
-      </div>
-
-      {renderLineupAndExtraSetsSection()}
-
-      {/* Contact details */}
-      <div className="grid grid-cols-2 gap-3">
-        <PillField
-          label={t('Client email')}
-          type="email"
-          icon={<Mail className="w-5 h-5" />}
-          value={clientEmail}
-          onChange={e => setClientEmail(e.target.value)}
-          placeholder="client@example.com"
-          className="min-w-0"
-        />
-        <PillField
-          label={t('Client phone')}
-          type="tel"
-          icon={<Phone className="w-5 h-5" />}
-          value={clientPhone}
-          onChange={e => setClientPhone(e.target.value)}
-          placeholder={t('Phone with country code')}
-          className="min-w-0"
-        />
-      </div>
-      {renderMoreDetails()}
+  const renderMoreDetails = () => (
+    <div className="flex flex-col gap-4" data-testid="quote-more-details">
+      <button
+        type="button"
+        aria-expanded={moreDetailsOpen}
+        onClick={() => setMoreDetailsOpen(o => !o)}
+        className="flex items-center justify-between gap-3 min-h-11 text-left cursor-pointer"
+      >
+        <span className="bw-label-sm text-foreground">{t('More details')}</span>
+        <ChevronDown className={cn('w-5 h-5 shrink-0 transition-transform', !moreDetailsOpen && '-rotate-90')} />
+      </button>
+      {moreDetailsOpen && moreDetailsFields()}
     </div>
   );
 
@@ -3300,6 +3134,119 @@ const QuoteWizardForm: React.FC<
     pickVenueForTravel(venueRouteQuery(v));
   };
 
+  const selectPlace: React.ComponentProps<typeof VenueAutocomplete>['onSelect'] = place => {
+    const { location, isNamedPlace } = venueFields(place);
+    setVenueName(location);
+    // The street is the venue itself when the pick is just an address.
+    setVenueAddress(isNamedPlace ? place.address || '' : '');
+    if (place.city) setVenueCity(place.city);
+    if (place.country) setVenueCountry(place.country);
+    pickVenueForTravel(place.fullAddress || place.address || place.name || place.city || '');
+  };
+  // 121 and "already played": said under the date, never blocked.
+  const dateNotes = (
+    <>
+      {!isEditing && holdsDate && !eventDate && (
+        <span className="bw-body-sm text-muted-foreground" data-testid="quote-date-hint">
+          {t('The band is told only when you pick a date.')}
+        </span>
+      )}
+      {!isEditing && !!eventDate && eventDate < todayLocal() && (
+        <span className="bw-body-sm text-muted-foreground" role="note" data-testid="quote-date-past">
+          {t('This date has already passed.')}
+        </span>
+      )}
+    </>
+  );
+  // 153: the country the quote is saved with, shown and changeable.
+  const countryField = (
+      <div className="flex flex-col gap-2">
+        <FieldLabel htmlFor="quote-venue-country">{t('Country')}</FieldLabel>
+        <div className="relative">
+          <select
+            id="quote-venue-country"
+            value={venueCountry}
+            onChange={e => setVenueCountry(e.target.value)}
+            className="w-full h-[52px] pl-4 pr-10 rounded-full bg-field border border-border text-lg font-medium text-foreground outline-none focus:border-foreground appearance-none cursor-pointer truncate"
+          >
+            {!venueCountry && <option value="">{t('Pick a country')}</option>}
+            {[
+              ...COUNTRY_TAX_PRESETS,
+              ...(venueCountry && !findCountryPreset(venueCountry) ? [{ code: venueCountry, name: venueCountry }] : []),
+            ].map(c => (
+              <option key={c.code} value={c.code}>
+                {countryName(c)}
+              </option>
+            ))}
+          </select>
+          <ChevronDown className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
+        </div>
+      </div>
+  );
+  const hqSettings = hqSettingsOpen && (
+          <BandPricingModal
+            isOpen
+            initialTab="production"
+            bandId={currentBandId}
+            onClose={() => setHqSettingsOpen(false)}
+            onSaved={settings => {
+              // The list just saved is the band's list: the quote follows it, and the
+              // venue's distance is worked out again from the (new) HQ.
+              loadedPricingRef.current = { bandId: currentBandId, settings };
+              setPricingSettings(settings);
+              setPricingSettingsFor(currentBandId);
+              const venueLoc = [venueAddress || venueName, venueCity].filter(Boolean).join(', ');
+              if (!isTbdVenue && venueLoc) {
+                travelFeeTypedRef.current = false;
+                setTravelDistanceKm(undefined);
+                setTravelPending('auto');
+                void handleCalculateDistance(venueLoc, settings.band_origin_address || undefined);
+              }
+            }}
+          />
+      );
+  const setsFields = (
+      <div className="grid grid-cols-2 gap-3">
+        <StepperCard
+          label={t('Number of sets')}
+          value={numberOfSets}
+          onDec={() => setNumberOfSets(Math.max(1, numberOfSets - 1))}
+          onInc={() => setNumberOfSets(Math.min(8, numberOfSets + 1))}
+          decDisabled={numberOfSets <= 1}
+          incDisabled={numberOfSets >= 8}
+          pick={{ options: QUOTE_PICK.sets, onPick: setNumberOfSets }}
+        />
+        <StepperCard
+          label={t('Mins per set')}
+          value={setDuration}
+          onDec={() => {
+            const prev = [...MOMENT_DURATION_OPTIONS].reverse().find(m => m < setDuration);
+            if (prev != null) setSetDuration(prev);
+          }}
+          onInc={() => {
+            const next = MOMENT_DURATION_OPTIONS.find(m => m > setDuration);
+            if (next != null) setSetDuration(next);
+          }}
+          decDisabled={setDuration <= MOMENT_DURATION_OPTIONS[0]}
+          incDisabled={setDurationIdx === MOMENT_DURATION_OPTIONS.length - 1 || setDuration >= MOMENT_DURATION_OPTIONS[MOMENT_DURATION_OPTIONS.length - 1]}
+          pick={{ options: MOMENT_DURATION_OPTIONS, onPick: setSetDuration, format: m => t('{minutes} min', { minutes: m }) }}
+        />
+      </div>
+  );
+  const guestsField = (
+      <PillField
+        label={t('Guest count (optional)')}
+        type="number"
+        min="0"
+        inputMode="numeric"
+        icon={<Users className="w-5 h-5" />}
+        value={guestCount ?? ''}
+        onChange={e => setGuestCount(e.target.value ? Math.max(0, parseInt(e.target.value)) : undefined)}
+        placeholder="150"
+        trailing={<NumberPickButton label={t('Guest count')} value={guestCount} options={QUOTE_PICK.guests} onPick={setGuestCount} />}
+      />
+  );
+  // Where, when and the sets, as in the edit view and on the tablet.
   const renderStep2 = () => (
     <div className="flex flex-col gap-4 animate-in fade-in slide-in-from-right-4 duration-300 pb-2">
       {/* Venue + inline travel pill */}
@@ -3311,15 +3258,7 @@ const QuoteWizardForm: React.FC<
             <VenueAutocomplete
               value={venueName}
               onChange={val => setVenueName(val)}
-              onSelect={place => {
-                const { location, isNamedPlace } = venueFields(place);
-                setVenueName(location);
-                // The street is the venue itself when the pick is just an address.
-                setVenueAddress(isNamedPlace ? place.address || '' : '');
-                if (place.city) setVenueCity(place.city);
-                if (place.country) setVenueCountry(place.country);
-                pickVenueForTravel(place.fullAddress || place.address || place.name || place.city || '');
-              }}
+              onSelect={selectPlace}
               placeholder={t('Search venue or location…')}
               className="border-0 pb-0 text-lg font-medium normal-case text-foreground placeholder:text-muted-foreground/60"
             />
@@ -3343,53 +3282,10 @@ const QuoteWizardForm: React.FC<
         </div>
       </div>
 
-      {/* 153: the country the quote is saved with, shown and changeable. */}
-      <div className="flex flex-col gap-2">
-        <FieldLabel htmlFor="quote-venue-country">{t('Country')}</FieldLabel>
-        <div className="relative">
-          <select
-            id="quote-venue-country"
-            value={venueCountry}
-            onChange={e => setVenueCountry(e.target.value)}
-            className="w-full h-[52px] pl-4 pr-10 rounded-full bg-field border border-border text-lg font-medium text-foreground outline-none focus:border-foreground appearance-none cursor-pointer truncate"
-          >
-            {!venueCountry && <option value="">{t('Pick a country')}</option>}
-            {[
-              ...COUNTRY_TAX_PRESETS,
-              ...(venueCountry && !findCountryPreset(venueCountry) ? [{ code: venueCountry, name: venueCountry }] : []),
-            ].map(c => (
-              <option key={c.code} value={c.code}>
-                {countryName(c)}
-              </option>
-            ))}
-          </select>
-          <ChevronDown className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
-        </div>
-      </div>
+      {countryField}
 
       {renderInlineTravelPill()}
-      {hqSettingsOpen && (
-          <BandPricingModal
-            isOpen
-            initialTab="production"
-            bandId={currentBandId}
-            onClose={() => setHqSettingsOpen(false)}
-            onSaved={settings => {
-              // The list just saved is the band's list: the quote follows it, and the
-              // venue's distance is worked out again from the (new) HQ.
-              loadedPricingRef.current = { bandId: currentBandId, settings };
-              setPricingSettings(settings);
-              setPricingSettingsFor(currentBandId);
-              const venueLoc = [venueAddress || venueName, venueCity].filter(Boolean).join(', ');
-              if (!isTbdVenue && venueLoc) {
-                travelFeeTypedRef.current = false;
-                setTravelDistanceKm(undefined);
-                setTravelPending('auto');
-                void handleCalculateDistance(venueLoc, settings.band_origin_address || undefined);
-              }
-            }}
-          />
-      )}
+      {hqSettings}
 
       {/* Date */}
       <div className="flex flex-col gap-2">
@@ -3405,18 +3301,7 @@ const QuoteWizardForm: React.FC<
           className={PICKER_PILL}
           availability={{ bandId: selectedBand?.id, start: eventTimeStart, end: eventTimeEnd }}
         />
-        {/* 121: no day is held for the band until one is picked. */}
-        {!isEditing && holdsDate && !eventDate && (
-          <span className="bw-body-sm text-muted-foreground" data-testid="quote-date-hint">
-            {t('The band is told only when you pick a date.')}
-          </span>
-        )}
-        {/* A job already played can be quoted: said, never blocked. */}
-        {!isEditing && !!eventDate && eventDate < todayLocal() && (
-          <span className="bw-body-sm text-muted-foreground" role="note" data-testid="quote-date-past">
-            {t('This date has already passed.')}
-          </span>
-        )}
+        {dateNotes}
       </div>
 
       {/* Start / end */}
@@ -3449,45 +3334,9 @@ const QuoteWizardForm: React.FC<
         </div>
       </div>
 
-      {/* Sets & set length */}
-      <div className="grid grid-cols-2 gap-3">
-        <StepperCard
-          label={t('Number of sets')}
-          value={numberOfSets}
-          onDec={() => setNumberOfSets(Math.max(1, numberOfSets - 1))}
-          onInc={() => setNumberOfSets(Math.min(8, numberOfSets + 1))}
-          decDisabled={numberOfSets <= 1}
-          incDisabled={numberOfSets >= 8}
-          pick={{ options: QUOTE_PICK.sets, onPick: setNumberOfSets }}
-        />
-        <StepperCard
-          label={t('Mins per set')}
-          value={setDuration}
-          onDec={() => {
-            const prev = [...MOMENT_DURATION_OPTIONS].reverse().find(m => m < setDuration);
-            if (prev != null) setSetDuration(prev);
-          }}
-          onInc={() => {
-            const next = MOMENT_DURATION_OPTIONS.find(m => m > setDuration);
-            if (next != null) setSetDuration(next);
-          }}
-          decDisabled={setDuration <= MOMENT_DURATION_OPTIONS[0]}
-          incDisabled={setDurationIdx === MOMENT_DURATION_OPTIONS.length - 1 || setDuration >= MOMENT_DURATION_OPTIONS[MOMENT_DURATION_OPTIONS.length - 1]}
-          pick={{ options: MOMENT_DURATION_OPTIONS, onPick: setSetDuration, format: m => t('{minutes} min', { minutes: m }) }}
-        />
-      </div>
+      {setsFields}
 
-      <PillField
-        label={t('Guest count (optional)')}
-        type="number"
-        min="0"
-        inputMode="numeric"
-        icon={<Users className="w-5 h-5" />}
-        value={guestCount ?? ''}
-        onChange={e => setGuestCount(e.target.value ? Math.max(0, parseInt(e.target.value)) : undefined)}
-        placeholder="150"
-        trailing={<NumberPickButton label={t('Guest count')} value={guestCount} options={QUOTE_PICK.guests} onPick={setGuestCount} />}
-      />
+      {guestsField}
     </div>
   );
 
@@ -3496,8 +3345,9 @@ const QuoteWizardForm: React.FC<
 
   // 152: the validity set in the band's price list (once it has loaded).
   const bandValidityDays = pricingLoaded && pricingSettings.default_validity_days > 0 ? pricingSettings.default_validity_days : null;
-  const renderBillingControls = () => (
-    <div className="flex flex-col gap-4">
+  // The parts of the price, one by one: each a row of the one-page form, all together on an edit and the tablet.
+  const priceFields = (
+    <>
       {/* Base fee override */}
       <div className="flex items-center justify-between gap-3">
         <div className="flex flex-col gap-1 min-w-0">
@@ -3572,10 +3422,9 @@ const QuoteWizardForm: React.FC<
           </div>
         )}
       </div>
-
-      {/* VAT · deposit · validity */}
-      {/* Fields aligned at the bottom: a label that wraps (a long translation) doesn't push its own down. */}
-      <div className="grid grid-cols-3 gap-2">
+    </>
+  );
+  const taxField = (
         <div className="flex flex-col justify-end gap-2 min-w-0">
           {/* "Sales tax" alone: "Sales tax rate" took two lines on the closed Duo (the field says %). */}
           <FieldLabel>{tax('VAT rate', 'Sales tax')}</FieldLabel>
@@ -3593,6 +3442,8 @@ const QuoteWizardForm: React.FC<
             />
           )}
         </div>
+  );
+  const depositField = (
         <div className="flex flex-col justify-end gap-2 min-w-0">
           <FieldLabel>{t('Deposit')}</FieldLabel>
           <div className="relative">
@@ -3616,6 +3467,8 @@ const QuoteWizardForm: React.FC<
             <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
           </div>
         </div>
+  );
+  const validityField = (
         <div className="flex flex-col justify-end gap-2 min-w-0">
           <FieldLabel>{t('Validity')}</FieldLabel>
           <div className="relative">
@@ -3643,7 +3496,8 @@ const QuoteWizardForm: React.FC<
             <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
           </div>
         </div>
-      </div>
+  );
+  const validityLine = (
       <div className="flex items-center justify-between gap-3 -mt-2">
         <span className="bw-body-sm text-muted-foreground min-w-0">{t('Valid until {date}', { date: dateName(new Date(`${validUntilDate}T12:00:00`), { day: 'numeric', month: 'short', year: 'numeric' }) })}</span>
         {/* Review 12-20 #1: the saved date stays on an edit (#125); picking the validity
@@ -3654,9 +3508,8 @@ const QuoteWizardForm: React.FC<
           </PillButton>
         )}
       </div>
-
-      {/* VAT exempt + show bank details */}
-      <div className="flex flex-col gap-2">
+  );
+  const taxExemptRow = (
         <div
           onClick={() => setVatExempt(!vatExempt)}
           className="flex items-center justify-between gap-3 p-4 rounded-[16px] bg-background cursor-pointer"
@@ -3667,6 +3520,8 @@ const QuoteWizardForm: React.FC<
           </span>
           <Toggle checked={vatExempt} onCheckedChange={() => setVatExempt(!vatExempt)} onClick={e => e.stopPropagation()} aria-label={tax('VAT exempt', 'Sales tax exempt')} />
         </div>
+  );
+  const bankDetailsRow = (
         <div
           onClick={() => setShowBankDetailsOnPdf(!showBankDetailsOnPdf)}
           className="flex items-center justify-between gap-3 p-4 rounded-[16px] bg-background cursor-pointer"
@@ -3682,6 +3537,20 @@ const QuoteWizardForm: React.FC<
             aria-label={t('Show bank details on PDF')}
           />
         </div>
+  );
+  const renderBillingControls = () => (
+    <div className="flex flex-col gap-4">
+      {priceFields}
+      {/* Fields aligned at the bottom: a label that wraps (a long translation) doesn't push its own down. */}
+      <div className="grid grid-cols-3 gap-2">
+        {taxField}
+        {depositField}
+        {validityField}
+      </div>
+      {validityLine}
+      <div className="flex flex-col gap-2">
+        {taxExemptRow}
+        {bankDetailsRow}
       </div>
     </div>
   );
@@ -4040,7 +3909,7 @@ const QuoteWizardForm: React.FC<
     </div>
   );
 
-  // ── STEP 03: CONSOLIDATED REVIEW & 3 DRAWERS ────────────────
+  // ── THE ONE PAGE ────────────────────────────────────────────
   const PERFORMANCE_LABEL: Record<string, string> = {
     solo: t('Solo'),
     duo: t('Duo'),
@@ -4049,18 +3918,7 @@ const QuoteWizardForm: React.FC<
     dj_set: t('DJ set'),
     acoustic: t('Acoustic'),
   };
-  const heroChipStyle: React.CSSProperties = { backgroundColor: 'var(--wizard-accent-fg)', color: 'var(--wizard-accent)' };
-  const heroTintStyle: React.CSSProperties = { backgroundColor: 'color-mix(in srgb, currentColor 8%, transparent)' };
   const extrasNames = customItems.map(it => builtinText(it.name || it.description)).filter(Boolean) as string[];
-
-  const billingSummary = [
-    vatExempt || reverseCharge ? tax('VAT exempt', 'Sales tax exempt') : tax('{rate}% VAT', '{rate}% sales tax', { rate: vatRate }),
-    depositRequired && depositPercentage > 0 ? t('{percent}% deposit', { percent: depositPercentage }) : t('No deposit'),
-    t('valid {count} days', { count: validityDays }),
-    totals.discountAmount > 0 ? `−${formatQuoteMoney(totals.discountAmount, currencySymbol, intlLocale())}` : null,
-  ]
-    .filter(Boolean)
-    .join(' · ');
   const logisticsSummary = [
     productionTier === 'pro' ? t('Pro PA') : productionTier === 'none' ? t('Client PA') : productionTier === 'custom' ? t('Custom PA') : t('Standard PA'),
     travelMode === 'included' ? t('travel included') : travelMode === 'separate' ? t('travel {amount}', { amount: `${currencySymbol}${travelFee}` }) : t('travel by client'),
@@ -4095,127 +3953,187 @@ const QuoteWizardForm: React.FC<
     .filter(Boolean)
     .join(' · ');
 
-  // Not a component: a render helper, so the drawer's inputs keep focus across renders.
-  const renderReviewDrawer = (
-    id: 'billing' | 'logistics' | 'proposal_terms',
-    title: string,
-    summary: string,
-    content: React.ReactNode
-  ) => {
-    const open = openReviewDrawer === id;
-    return (
-      <div className="rounded-[24px] bg-card overflow-hidden">
-        <button
-          type="button"
-          onClick={() => toggleReviewDrawer(id)}
-          aria-expanded={open}
-          className="w-full p-4 flex items-center justify-between gap-3 text-left cursor-pointer"
-        >
-          <span className="flex flex-col gap-1 min-w-0">
-            <span className="bw-label-sm text-foreground">{title}</span>
-            <span className="bw-body-sm text-muted-foreground truncate first-letter:uppercase">{summary}</span>
-          </span>
-          <ChevronDown className={cn('w-5 h-5 shrink-0 transition-transform', !open && '-rotate-90')} />
-        </button>
-        <AnimatePresence initial={false}>
-          {open && (
-            <motion.div
-              initial={{ opacity: 0, height: 0 }}
-              animate={{ opacity: 1, height: 'auto' }}
-              exit={{ opacity: 0, height: 0 }}
-              className="overflow-hidden"
-            >
-              <div className="px-4 pb-4 pt-1">{content}</div>
-            </motion.div>
-          )}
-        </AnimatePresence>
+  const priceLedger = (
+    <div className="flex flex-col gap-3" data-testid="quote-breakdown">
+      <LedgerRow
+        label={t('Lineup base ({sets} × {minutes} min)', { sets: numberOfSets, minutes: setDuration })}
+        value={`${currencySymbol}${Math.round(lineupBaseAmount).toLocaleString(intlLocale())}`}
+      />
+      <LedgerRow
+        label={`${t('Sets & extras')}${customItems.length > 0 ? ` (${customItems.length})` : ''}`}
+        value={`${currencySymbol}${Math.round(setsAndExtrasAmount).toLocaleString(intlLocale())}`}
+      />
+      <LedgerRow
+        label={t('Travel & production')}
+        value={travelAndProductionAmount > 0 ? `${currencySymbol}${Math.round(travelAndProductionAmount).toLocaleString(intlLocale())}` : t('Included')}
+      />
+      {totals.discountAmount > 0 && (
+        <LedgerRow label={t('Discount')} value={`−${formatQuoteMoney(totals.discountAmount, currencySymbol, intlLocale())}`} tone="success" />
+      )}
+      <LedgerRow
+        label={tax('VAT {rate}', 'Sales tax {rate}', { rate: vatExempt || reverseCharge ? t('0% (exempt)') : `${vatRate}%` })}
+        value={formatQuoteMoney(totals.vatAmount, currencySymbol, intlLocale())}
+      />
+      <hr className="border-0 h-px bg-border" />
+      <div className="flex items-baseline justify-between gap-3">
+        <span className="bw-label-sm text-foreground">
+          {t('Total')}{depositRequired && depositPercentage > 0 ? ` · ${t('{percent}% deposit', { percent: depositPercentage })}` : ''}
+        </span>
+        <span className="bw-value-md text-foreground shrink-0">{formatQuoteMoney(totals.total, currencySymbol, intlLocale())}</span>
       </div>
-    );
-  };
-
-  const renderStep3 = () => (
-    <div className="flex flex-col gap-3 animate-in fade-in slide-in-from-right-4 duration-300 pb-2">
-      {/* Summary hero (quote colour) */}
-      <section className="rounded-[24px] p-5 flex flex-col gap-4 bg-[var(--wizard-accent)] text-[var(--wizard-accent-fg)]">
-        <div className="flex items-start justify-between gap-3">
-          <div className="flex items-center gap-1.5 flex-wrap">
-            <span className="h-4 px-1.5 rounded-full bw-label-xs inline-flex items-center" style={heroChipStyle}>
-              {t('Quote')}
-            </span>
-            <span className="h-4 px-1.5 rounded-full bw-label-xs inline-flex items-center" style={heroTintStyle}>
-              {eventTypeLabel(eventType)}
-            </span>
+    </div>
+  );
+  const dayWords = (n: number) => (n === 1 ? t('{count} day', { count: n }) : t('{count} days', { count: n }));
+  // 2.0: who, when, where and who plays; the band's price list does the rest. Everything
+  // else keeps its place below, closed, saying what it holds now.
+  const renderOnePage = () => (
+    <div className="flex flex-col gap-6 pb-2" data-testid="quote-one-page">
+      {acceptedNote}
+      <FormCard>
+        <FormRow label={t('Client')} htmlFor="quote-client-name">
+          <RowInput id="quote-client-name" value={clientName} onChange={e => setClientName(e.target.value)} placeholder={t('Client full name')} />
+        </FormRow>
+        <FormRow label={t('Client email')} htmlFor="quote-client-email">
+          <RowInput
+            id="quote-client-email"
+            type="email"
+            inputMode="email"
+            autoCapitalize="none"
+            value={clientEmail}
+            onChange={e => setClientEmail(e.target.value)}
+            placeholder={t('Where the quote goes')}
+          />
+        </FormRow>
+        <FormRow label={t('Date')} side={seasonLabel ? <Tag variant="quote">{seasonLabel}</Tag> : undefined} testId="quote-row-date">
+          <DatePicker
+            value={eventDate}
+            onChange={d => {
+              setDateNudge(false);
+              setEventDate(d);
+            }}
+            accentColor={activeAccentColor}
+            placeholder={t('Pick a date')}
+            className={ROW_FIELD}
+            showIcon={false}
+            availability={{ bandId: selectedBand?.id, start: eventTimeStart, end: eventTimeEnd }}
+          />
+          <div className="pb-1 empty:hidden">{dateNotes}</div>
+        </FormRow>
+        <div className="grid grid-cols-2 divide-x divide-border">
+          <FormRow label={t('Starts')}>
+            <TimePicker value={eventTimeStart} onChange={val => setEventTimeStart(val)} accentColor={activeAccentColor} textSize="text-[19px]" showIcon={false} className={ROW_FIELD} />
+          </FormRow>
+          <FormRow label={t('Ends')} side={calculatedDurationBadge ? <span className="bw-label-sm text-muted-foreground">{calculatedDurationBadge}</span> : undefined}>
+            <TimePicker value={eventTimeEnd} onChange={val => setEventTimeEnd(val)} accentColor={activeAccentColor} align="end" textSize="text-[19px]" showIcon={false} className={ROW_FIELD} />
+          </FormRow>
+        </div>
+        <FormRow label={t('Place')} testId="quote-row-place">
+          <VenueAutocomplete value={venueName} onChange={val => setVenueName(val)} onSelect={selectPlace} placeholder={t('Venue or address')} className={ROW_FIELD} />
+          {isTbdVenue ? (
+            // The band's own recent venues (gigs and quotes, latest first), or "not known yet".
+            <div role="group" aria-label={t('Recent venues')} className="flex flex-wrap gap-2 pt-1 pb-2">
+              {recentVenues.map(v => (
+                <Chip key={`${v.name}|${v.city || ''}`} selected={false} title={[v.address, v.city].filter(Boolean).join(', ') || undefined} onClick={() => pickRecentVenue(v)}>
+                  <span className="truncate max-w-[200px]">{v.name}</span>
+                </Chip>
+              ))}
+              <Chip selected={!!venueName.trim()} onClick={pickTbdVenue}>
+                {t('TBD')}
+              </Chip>
+            </div>
+          ) : (
+            (venueAddress || venueCity) && (
+              <p className="bw-body-sm text-muted-foreground pb-1 [overflow-wrap:anywhere]">{[venueAddress, venueCity].filter(Boolean).join(', ')}</p>
+            )
+          )}
+          <div className="pt-1 pb-2 empty:hidden">{renderInlineTravelPill()}</div>
+        </FormRow>
+        <FoldCard
+          bare
+          testId="quote-lineup"
+          title={t('Lineup')}
+          value={[PERFORMANCE_LABEL[performanceType] || t('Lineup'), lineupCount === 1 ? t('{count} musician', { count: lineupCount }) : t('{count} musicians', { count: lineupCount })].join(' · ')}
+          side={pricingLoaded ? `${currencySymbol}${(lineupBaseAmount + setsAndExtrasAmount).toLocaleString(intlLocale())}` : undefined}
+          summary={[
+            t('{sets} × {minutes} min', { sets: numberOfSets, minutes: setDuration }),
+            ...extrasNames,
+          ].join(' · ')}
+        >
+          <div className="flex flex-col gap-4 pb-1">
+            {setsFields}
+            {renderLineupAndExtraSetsSection()}
           </div>
-          <div className="flex items-center gap-3 shrink-0 -my-2">
-            <button type="button" onClick={() => setStep(0)} className="py-2 inline-flex items-center gap-1 bw-label-xs cursor-pointer">
-              <Edit3 className="w-3 h-3" />
-              {t('Lineup')}
-            </button>
-            <button type="button" onClick={() => setStep(1)} className="py-2 inline-flex items-center gap-1 bw-label-xs cursor-pointer">
-              <Edit3 className="w-3 h-3" />
-              {t('Venue')}
-            </button>
-          </div>
-        </div>
-        <h2 className="bw-display [overflow-wrap:anywhere]">{getEffectiveTitle()}</h2>
-        <div className="flex flex-col gap-3 bw-body-md">
-          <p className="[overflow-wrap:anywhere]">
-            {t('Client: {name}', { name: clientName.trim() || t('Client TBD') })}
-            {clientEmail ? ` · ${clientEmail}` : ''}
-          </p>
-          <p>
-            {[eventDate ? formattedDateStr : t('Date TBD'), clockRange(eventTimeStart, eventTimeEnd), venueName || t('Venue TBD')].filter(Boolean).join(' · ')}
-            {venueCity ? `, ${venueCity}` : ''}
-          </p>
-          <p>
-            {PERFORMANCE_LABEL[performanceType] || t('Lineup')} ({bandSize}) · {numberOfSets} ×{' '}
-            {setDuration} min
-            {extrasNames.length > 0 ? ` · ${extrasNames.join(' · ')}` : ''}
-          </p>
-        </div>
-      </section>
+        </FoldCard>
+      </FormCard>
 
-      {/* Breakdown */}
-      <section className="rounded-[24px] bg-card p-4 flex flex-col gap-3">
-        <span className="bw-label-sm text-muted-foreground">{t('Breakdown')}</span>
-        <LedgerRow
-          label={t('Lineup base ({sets} × {minutes} min)', { sets: numberOfSets, minutes: setDuration })}
-          value={`${currencySymbol}${Math.round(lineupBaseAmount).toLocaleString(intlLocale())}`}
-        />
-        <LedgerRow
-          label={`${t('Sets & extras')}${customItems.length > 0 ? ` (${customItems.length})` : ''}`}
-          value={`${currencySymbol}${Math.round(setsAndExtrasAmount).toLocaleString(intlLocale())}`}
-        />
-        <LedgerRow
-          label={t('Travel & production')}
-          value={travelAndProductionAmount > 0 ? `${currencySymbol}${Math.round(travelAndProductionAmount).toLocaleString(intlLocale())}` : t('Included')}
-        />
-        {totals.discountAmount > 0 && (
-          <LedgerRow label={t('Discount')} value={`−${formatQuoteMoney(totals.discountAmount, currencySymbol, intlLocale())}`} tone="success" />
-        )}
-        <LedgerRow
-          label={tax('VAT {rate}', 'Sales tax {rate}', { rate: vatExempt || reverseCharge ? t('0% (exempt)') : `${vatRate}%` })}
-          value={formatQuoteMoney(totals.vatAmount, currencySymbol, intlLocale())}
-        />
-        <hr className="border-0 h-px bg-border" />
-        <div className="flex items-baseline justify-between gap-3">
-          <span className="bw-label-sm text-foreground">
-            {t('Total')}{depositRequired && depositPercentage > 0 ? ` · ${t('{percent}% deposit', { percent: depositPercentage })}` : ''}
-          </span>
-          <span className="bw-value-md text-foreground shrink-0">{formatQuoteMoney(totals.total, currencySymbol, intlLocale())}</span>
-        </div>
+      <section className="flex flex-col gap-3">
+        <HomeLabel>{t('More tools')}</HomeLabel>
+        <FormCard testId="quote-extras">
+          <FoldCard bare testId="quote-price" title={t('Price and discount')} summary={totals.discountAmount > 0 ? t('Discount {amount}', { amount: `−${formatQuoteMoney(totals.discountAmount, currencySymbol, intlLocale())}` }) : t('No discount')}>
+            <div className="flex flex-col gap-4">
+              {priceFields}
+              {priceLedger}
+            </div>
+          </FoldCard>
+          <FoldCard bare testId="quote-tax" title={tax('VAT', 'Sales tax')} summary={vatExempt || reverseCharge ? tax('VAT exempt', 'Sales tax exempt') : `${vatRate}% · ${formatQuoteMoney(totals.vatAmount, currencySymbol, intlLocale())}`}>
+            {taxField}
+            {taxExemptRow}
+          </FoldCard>
+          <FoldCard
+            bare
+            testId="quote-deposit"
+            title={t('Deposit')}
+            summary={depositRequired && depositPercentage > 0 ? `${depositPercentage}% · ${formatQuoteMoney(calculateDepositAmount(totals.total, depositPercentage), currencySymbol, intlLocale())}` : t('None')}
+          >
+            {depositField}
+            {bankDetailsRow}
+          </FoldCard>
+          <FoldCard bare testId="quote-travel-sound" title={t('Travel, sound and hotel')} summary={<span className="block first-letter:uppercase">{logisticsSummary}</span>}>
+            {renderLogisticsAndCustomItemsControls()}
+          </FoldCard>
+          <FoldCard
+            bare
+            testId="quote-event"
+            title={t('Kind of event and details')}
+            summary={[eventTypeLabel(eventType), guestCount ? t('~{count} guests', { count: guestCount }) : null, clientPhone.trim() || null, clientCompany.trim() || null].filter(Boolean).join(' · ')}
+          >
+            <div className="flex flex-col gap-4 pb-1">
+              <div className="flex flex-col gap-2">
+                <FieldLabel>{t('Event type')}</FieldLabel>
+                <div className="flex flex-wrap gap-2">
+                  {EVENT_TYPE_OPTIONS.map(opt => (
+                    <Chip key={opt.value} tone="accent" selected={eventType === opt.value} title={opt.subtitle} onClick={() => setEventType(opt.value)}>
+                      {opt.label}
+                    </Chip>
+                  ))}
+                </div>
+              </div>
+              <PillField label={t('Event title')} value={eventName} onChange={e => setEventName(e.target.value)} placeholder={getEffectiveTitle()} autoComplete="off" />
+              {guestsField}
+              <PillField label={t('Client phone')} type="tel" icon={<Phone className="w-5 h-5" />} value={clientPhone} onChange={e => setClientPhone(e.target.value)} placeholder={t('Phone with country code')} />
+              {countryField}
+              {moreDetailsFields()}
+            </div>
+          </FoldCard>
+          <FoldCard
+            bare
+            testId="quote-terms"
+            title={t('Terms and options')}
+            open={termsOpen}
+            onOpenChange={setTermsOpen}
+            summary={[t('Valid {days}', { days: dayWords(validityDays) }), proposalSummary].join(' · ')}
+          >
+            {validityField}
+            {validityLine}
+            {renderProposalAndTermsControls()}
+          </FoldCard>
+        </FormCard>
       </section>
-
-      {renderReviewDrawer('billing', tax('Billing, discounts, VAT & deposit', 'Billing, discounts, sales tax & deposit'), billingSummary, renderBillingControls())}
-      {renderReviewDrawer('logistics', t('Production & travel'), logisticsSummary, renderLogisticsAndCustomItemsControls())}
-      {renderReviewDrawer('proposal_terms', t('Multi-option proposal & terms'), proposalSummary, renderProposalAndTermsControls())}
+      {hqSettings}
 
       {/* Date on hold (178): every member gets a hold card, no toggle. */}
       {!isEditing && holdsDate && (
-        <section className="rounded-[16px] bg-card p-4 flex flex-col gap-1">
-          <span className="bw-label-sm text-muted-foreground">{t('Lineup availability')}</span>
-          <span className="bw-body-sm text-muted-foreground">{t('Members are asked to keep the date free. They see only the day, time and place, not the client or the fee.')}</span>
-        </section>
+        <p className="bw-body-sm text-muted-foreground">{t('Members are asked to keep the date free. They see only the day, time and place, not the client or the fee.')}</p>
       )}
     </div>
   );
@@ -4321,20 +4239,14 @@ const QuoteWizardForm: React.FC<
   );
 
   // Live quote estimate strip (Figma: black "Total estimate" bar above the actions)
-  const estimateSubtitle =
-    !isEditing && step === 0
-      ? `${bandSize === 1 ? t('{count} musician', { count: bandSize }) : t('{count} musicians', { count: bandSize })}${
-          customItems.length > 0
-            ? ` + ${customItems.length === 1 ? t('{count} add-on', { count: customItems.length }) : t('{count} add-ons', { count: customItems.length })}`
-            : ''
-        }`
-      : !isEditing && step === 1
-        ? `${travelMode === 'included' ? t('Incl. travel') : travelMode === 'separate' ? t('Travel +{amount}', { amount: `${currencySymbol}${travelFee}` }) : t('Travel by client')} · ${numberOfSets} × ${setDuration} min`
-        : `${t('Net {amount}', { amount: formatQuoteMoney(totals.netAmount, currencySymbol, intlLocale()) })} · ${
-            vatExempt || reverseCharge
-              ? tax('VAT exempt', 'Sales tax exempt')
-              : tax('VAT {rate}% {amount}', 'Sales tax {rate}% {amount}', { rate: vatRate, amount: formatQuoteMoney(totals.vatAmount, currencySymbol, intlLocale()) })
-          }`;
+  const estimateSubtitle = [
+    vatExempt || reverseCharge
+      ? tax('VAT exempt', 'Sales tax exempt')
+      : tax('VAT {rate}% {amount}', 'Sales tax {rate}% {amount}', { rate: vatRate, amount: formatQuoteMoney(totals.vatAmount, currencySymbol, intlLocale()) }),
+    depositRequired && depositPercentage > 0
+      ? t('Deposit {amount}', { amount: formatQuoteMoney(calculateDepositAmount(totals.total, depositPercentage), currencySymbol, intlLocale()) })
+      : t('No deposit'),
+  ].join(' · ');
   const totalLabel = formatQuoteMoney(totals.total, currencySymbol, intlLocale());
 
   const renderLiveEstimateBar = () => (
@@ -4363,8 +4275,6 @@ const QuoteWizardForm: React.FC<
     </div>
   );
 
-  const isLastStep = step === STEPS.length - 1;
-  const isFirstStep = step === 0;
   const headerPadTop = { paddingTop: 'var(--wizard-header-pt, calc(var(--safe-top) + 8px))' };
   const footerPadBottom = { paddingBottom: 'calc(var(--safe-bottom) + 16px)' };
 
@@ -4460,11 +4370,6 @@ const QuoteWizardForm: React.FC<
   const composerLayout = useComposerLayout();
   // Laptop pose: the quote preview covers the wizard, whose form moves to the Deck.
   const laptopPose = useLaptopPose();
-  // A new step starts at the top of the Deck, not where the last one was left.
-  const deckTopRef = useRef<HTMLDivElement | null>(null);
-  useEffect(() => {
-    if (laptopPose) deckTopRef.current?.scrollIntoView?.({ block: 'start' });
-  }, [step, laptopPose]);
   const composerOn = composerLayout.composer && !isEditing;
   const [quoteSheet, setQuoteSheet] = useState<null | 'production' | 'billing'>(null);
   // Preview & send: the client's PDF, page by page, before the quote goes out.
@@ -4492,8 +4397,8 @@ const QuoteWizardForm: React.FC<
     if (!docLangPicked.current) setDocLang(docLanguageFor(docClientKey));
   }, [docClientKey]);
 
-  // Book layout (Figma "Duo · 06"): steps 1–2 show the live quote on the
-  // leading page; step 3 already shows the same review on the trailing page.
+  // Book layout (Figma "Duo · 06"): the live quote stands on the
+  // leading page while the form is on the other.
   useLeadingCompanion(
     <LiveQuotePreview
       title={getEffectiveTitle()}
@@ -4528,7 +4433,7 @@ const QuoteWizardForm: React.FC<
       total={formatQuoteMoney(totals.total, currencySymbol, intlLocale())}
       totalLabel={`${t('Total')}${depositRequired && depositPercentage > 0 ? ` · ${t('{percent}% deposit', { percent: depositPercentage })}` : ''}`}
     />,
-    !isEditing && step < 2 && !composerOn
+    !isEditing && !composerOn
   );
 
   // ── EDIT MODE RENDER ────────────────────────────────────────
@@ -4615,7 +4520,7 @@ const QuoteWizardForm: React.FC<
   }
   const deviceDraft = useFormDraft<QuoteWizardDraft>(
     draftKey,
-    { quote: draftQuote, step, packageId: selectedPackageId, feeByHand: baseFeeManuallyEdited, validityPicked, templateTasks: draftTasks, saveAs: saveAsRef.current },
+    { quote: draftQuote, step: 0, packageId: selectedPackageId, feeByHand: baseFeeManuallyEdited, validityPicked, templateTasks: draftTasks, saveAs: saveAsRef.current },
     typedDirty
   );
   deviceDraftRef.current = deviceDraft;
@@ -4689,7 +4594,7 @@ const QuoteWizardForm: React.FC<
     ? t('Saved as a draft quote, not sent to the client. Members see only a hold card with the day, time and place. Find it under Drafts on the home screen, in Quotes, and on its day in the calendar.')
     : t('Saved as a draft quote, not sent to the client. With no date yet, the band is told nothing. Find it under Drafts on the home screen and in Quotes.');
   const guard = useLeaveGuard({
-    dirty: isEditing ? editDirty : typedDirty || isLastStep,
+    dirty: isEditing ? editDirty : typedDirty,
     onSave: () => saveForLeave(),
     saveError: pricingMissing ? pricingMissingText : null,
     kind: isEditing ? 'changes' : 'draft',
@@ -4709,12 +4614,6 @@ const QuoteWizardForm: React.FC<
     if (quoteSheet) setQuoteSheet(null);
     else requestClose();
     return true;
-  });
-
-  const closeInRail = useRailAction(isEditing ? undefined : requestClose, {
-    label: t('Close quote wizard'),
-    icon: <X />,
-    pane: true,
   });
 
   // Review 12-20 #1: an expired quote about to reach the client.
@@ -5258,29 +5157,30 @@ const QuoteWizardForm: React.FC<
   const stepBody = (
     <>
       {draftBanner && <div className="mb-4">{draftBanner}</div>}
-      {step === 0 && renderStep1()}
-      {step === 1 && renderStep2()}
-      {step === 2 && renderStep3()}
+      {renderOnePage()}
     </>
   );
-  const stepActions = isLastStep ? (
-    // Save draft sits in the header (157); the finished quote's way forward is to send it.
-    <div className="grid grid-cols-[auto_1fr] gap-2">
-      <PillButton variant="outline" fullWidth={false} className="px-5" onClick={handleBack}>
-        {t('Back')}
-      </PillButton>
-      <PillButton className="min-w-0" icon={<Send className="w-[18px] h-[18px]" />} loading={busy} onClick={openSendPreview}>
+  const stepActions = (
+    <div className="flex flex-col gap-3">
+      {/* What is still missing, never in the way: only the day is needed to send. */}
+      {!eventDate ? (
+        <p role={dateNudge ? 'alert' : undefined} data-testid="quote-date-needed" className={cn('bw-body-sm', dateNudge ? 'text-foreground' : 'text-muted-foreground')}>
+          {t('Pick the date to send it. You can save it as a draft without one.')}
+        </p>
+      ) : !clientName.trim() ? (
+        <p data-testid="quote-still-missing" className="bw-body-sm text-muted-foreground">{t('Still missing: the client’s name.')}</p>
+      ) : null}
+      <PillButton
+        className="min-w-0"
+        icon={<Send className="w-[18px] h-[18px]" />}
+        loading={busy}
+        onClick={() => {
+          if (eventDate) return openSendPreview();
+          setDateNudge(true);
+          document.querySelector('[data-testid="quote-row-date"]')?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        }}
+      >
         {t('Preview & send')}
-      </PillButton>
-    </div>
-  ) : (
-    <div className="grid grid-cols-2 gap-3">
-      <PillButton variant="outline" onClick={isFirstStep ? requestClose : handleBack}>
-        {isFirstStep ? t('Cancel') : t('Back')}
-      </PillButton>
-      <PillButton onClick={handleNext} disabled={!canProceed}>
-        {t('Next')}
-        <ArrowUpRight className="w-[18px] h-[18px]" />
       </PillButton>
     </div>
   );
@@ -5305,31 +5205,22 @@ const QuoteWizardForm: React.FC<
       style={{ '--wizard-accent': activeAccentColor } as React.CSSProperties}
       className="bw-pane-detail fixed inset-0 z-[100] bg-background text-foreground flex flex-col h-full overflow-hidden"
     >
-      {/* Header: back · title · close, then step bars */}
+      {/* Header: back · title · Save draft */}
       <header className="shrink-0 px-4 pb-3 bg-background" style={headerPadTop}>
         <div className="max-w-xl mx-auto w-full flex flex-col gap-3">
           {/* Review L3: on a 320px phone, in German or French, Save draft leaves the title no room: it goes on its own line. */}
           <div className="flex items-center gap-3 min-h-11 max-[359px]:flex-wrap">
             <NavBackButton
               pane
-              label={isFirstStep ? t('Close quote wizard') : t('Previous step')}
-              onClick={isFirstStep ? requestClose : handleBack}
+              label={t('Close quote wizard')}
+              onClick={requestClose}
             />
             <h1 data-testid="quote-wizard-title" className="flex-1 min-w-0 bw-h2 truncate max-[359px]:order-last max-[359px]:basis-full">{t('New quote')}</h1>
             {/* 157: Save draft on every step and screen, as on the tablet and computer. */}
             <PillButton variant="outline" size="sm" fullWidth={false} className="shrink-0 max-[359px]:ml-auto" loading={busy} onClick={() => handleCreate(false)}>
               {t('Save draft')}
             </PillButton>
-            {!closeInRail && <IconButton variant="ghost" label={t('Close quote wizard')} icon={<X />} onClick={requestClose} />}
           </div>
-          <InteractiveQuoteStepIndicator
-            current={step}
-            total={STEPS.length}
-            steps={STEPS}
-            maxAccessibleStep={maxAccessibleStep}
-            onSelectStep={s => setStep(s)}
-            activeColor="var(--surface-inverse)"
-          />
         </div>
       </header>
 
@@ -5338,25 +5229,15 @@ const QuoteWizardForm: React.FC<
         <div className="max-w-xl mx-auto w-full">{!laptopPose && stepBody}</div>
       </PeekingScrollContainer>
 
-      {/* Footer: live estimate + actions. On Review the breakdown ends on the
-          total, so the bar steps aside: the total shows once (Part U · U1.8). */}
+      {/* Footer: the total, always in sight, and the one main action. */}
       <div className="shrink-0">
-        {!(step === 2 && !isEditing) && renderLiveEstimateBar()}
+        {renderLiveEstimateBar()}
         <div className="px-4 pt-4 bg-background" style={footerPadBottom}>
           <div className="max-w-xl mx-auto w-full">{!laptopPose && stepActionsWithNotice}</div>
         </div>
       </div>
       {renderQuoteDesk(
         <>
-          <div ref={deckTopRef} aria-hidden className="-mb-3" />
-          <InteractiveQuoteStepIndicator
-            current={step}
-            total={STEPS.length}
-            steps={STEPS}
-            maxAccessibleStep={maxAccessibleStep}
-            onSelectStep={s => setStep(s)}
-            activeColor="var(--surface-inverse)"
-          />
           {stepBody}
           {/* Like the gig wizard's, the actions stay in reach on the Deck,
               pinned to its bottom edge above the bar (`.bw-deck-actions`). */}
