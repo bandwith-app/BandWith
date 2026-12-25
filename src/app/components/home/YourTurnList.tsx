@@ -1,6 +1,6 @@
 import React from 'react';
 import { askSpot, type SpotFocus } from '@/lib/spotlight';
-import { Calendar, ChevronRight, FileText, ListChecks, Lock, Music, Poll, Repeat, Users, Wallet } from '@/app/components/icons';
+import { AlertTriangle, Calendar, ChevronRight, FileText, ListChecks, Lock, Music, Poll, Repeat, Users, Wallet } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
 import { EmptyState } from '@/app/components/ui/EmptyState';
 import { LoadFailed } from '@/app/components/bw/LoadFailed';
@@ -52,8 +52,10 @@ export interface YourTurnHandlers {
   onOpenResidency?: (seriesId: string) => void;
   /** 2.0: an answer given on the row (held for its Undo by lib/rowAnswer). Absent: the row opens the event to answer. */
   onAnswer?: (item: Extract<TurnItem, { kind: 'rsvp' | 'hold' }>, answer: RowAnswer) => void;
-  /** The answer sheet, with a note to write: gigs and rehearsals. */
-  onAnswerNote?: (item: Extract<TurnItem, { kind: 'rsvp' }>, answer: RowAnswer) => void;
+  /** A note to write with the answer given. */
+  onAnswerNote?: (item: Extract<TurnItem, { kind: 'rsvp' | 'hold' }>, answer: RowAnswer) => void;
+  /** The admins weren't told of a saved answer: the notice again. */
+  onTellAdmins?: () => void;
   /** The poll's dates to tap, on its row; null: not here, the row opens the poll. */
   renderPoll?: (pollId: string) => React.ReactNode;
 }
@@ -115,6 +117,16 @@ interface RowView {
 function useRow(item: TurnItem, isAdmin: boolean, h: YourTurnHandlers): RowView {
   const t = useT();
   switch (item.kind) {
+    case 'untold':
+      return {
+        icon: <AlertTriangle />,
+        kind: t('Your answer'),
+        title: item.title || t('Untitled Event'),
+        meta: [shortDate(item.date), t('The admins weren’t told yet')].filter(Boolean).join(' · '),
+        tone: 'danger',
+        action: t('Try again'),
+        onAction: () => h.onTellAdmins?.(),
+      };
     case 'accepted':
       return {
         icon: <FileText />,
@@ -172,7 +184,7 @@ function useRow(item: TurnItem, isAdmin: boolean, h: YourTurnHandlers): RowView 
         action: t('Answer'),
         subject: [t('Possible gig'), holdDay(item.date)].join(', '),
         onAction: () => h.onOpenHold(item.eventId),
-        ...(h.onAnswer ? { ask: { kind: 'possible' as const, eventId: item.eventId, onAnswer: (a: RowAnswer) => h.onAnswer!(item, a) } } : {}),
+        ...(h.onAnswer ? { ask: { kind: 'possible' as const, eventId: item.eventId, onAnswer: (a: RowAnswer) => h.onAnswer!(item, a), ...(h.onAnswerNote ? { onNote: (a: RowAnswer) => h.onAnswerNote!(item, a) } : {}) } } : {}),
       };
     case 'payout':
       // M1: the shares wait for the client's money (said to admins only).

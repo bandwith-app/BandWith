@@ -37,7 +37,7 @@ import { syncSystemBarsAppearance } from "@/lib/systemBars";
 import { haptic } from "@/lib/haptics";
 import { asksAnswer, isNew, needsYourAnswer, seenAs, type Seen } from "@/lib/inboxClear";
 import { adminNamesToTell, answerDoneToast, answerNoticeInput, forgetUntoldFor, resendUntold, sendAnswerNotice, untoldAnswers, type AnswerNoticeOutcome } from "@/lib/answerNotice";
-import { useSaveToast } from "@/app/hooks/useSaveToast";
+import { useSaveToast, type SaveToast } from "@/app/hooks/useSaveToast";
 import { deleteEventDraft, useEventDrafts, type EventDraft } from "@/lib/wizardDrafts";
 import { carryDraft } from "@/lib/rehearsalCarry";
 import type { RehearsalCarry } from "@/app/components/rehearsal/types";
@@ -80,12 +80,14 @@ import { noteSeen } from "@/lib/inboxSeen";
 import { respondToOwnInvite, respondToOwnResidencyInvite, InviteResponseError, invitePrompt } from "@/lib/services/inviteResponse";
 import { residencyInviteAnswer, residencyOfflineRefusal } from "@/lib/residency";
 import { bookedUserIds, goingCount } from "@/lib/whoIsFree";
+import { myAnswerOf } from "@/app/components/calendar/DateRow";
+import { DeclinedDateSheet, type DeclinedDate } from "@/app/components/calendar/DeclinedDateSheet";
 import { keptSongCounts } from "@/lib/offline/repertoire";
 import { readSongCount, createSetlist, deleteSetlist } from "@/lib/services/songs";
 import { loadedAfterMove, saveExistingGigSetlist, SetlistConflictError } from "@/lib/services/gigSetlistSave";
 import { updateLinkedQuoteEvent, linkedQuoteSaveToast } from "@/lib/services/linkedQuoteEvent";
 import { readRefusedLiveOps, LIVE_REFUSED_EVENT, keepRefused } from "@/lib/liveOutbox";
-import { changedMeanwhile, eventChangeText, notSavedOnGig, refusedEventChange, setEventTitles } from "@/lib/offline/droppedEventChange";
+import { changedMeanwhile, eventChangeText, notSavedOnGig, refusedEventChange, setEventTitles, setlistNotSavedOnGig } from "@/lib/offline/droppedEventChange";
 import { diffSetlist, entriesFromRows, type SetlistChange } from "@/lib/setlistChanges";
 import { notifySetlistSaved } from "@/lib/services/setlistNotify";
 import { bandChatRows } from "@/lib/chatBandRows";
@@ -94,7 +96,7 @@ import { receiptFor, removeChatFromList, createChat as createChatService, chatEr
 import { createdToast } from "@/lib/createdToast";
 import { UserError, userMessage } from "@/lib/userError";
 import { ToastText } from "@/app/components/bw/ToastText";
-import { deleteNotification as deleteNotificationService, createNotification } from "@/lib/services/notifications";
+import { deleteNotification as deleteNotificationService, createNotification, notifyMemberNote } from "@/lib/services/notifications";
 import { collapseInbox, rowIds, withoutRows, type InboxRow } from "@/lib/inboxDuplicates";
 import { useAppIconNumber } from "@/app/hooks/useAppIconNumber";
 import { ErrorState } from "@/app/components/ui/ErrorState";
@@ -253,7 +255,9 @@ import { isGigMismatchError, republishClientQuote, type QuoteMessageKind } from 
 import { shareStepAfterEdit } from "@/lib/quoteUpdateStep";
 import type { Quote as AppQuote } from "@/app/data/quotes";
 import { quoteMusicianFee } from "@/lib/services/quoteMath";
-import { DATE_HOLDS_CHANGED, holdPlace, isDateHoldType, isQuoteStageEvent } from "@/lib/dateHolds";
+import { declinedEventsOf, passesTypeFilter } from "@/lib/declinedDates";
+import { whoPlaysForMe } from "@/lib/services/deputies";
+import { DATE_HOLDS_CHANGED, holdPlace, isDateHoldType, isQuoteStageEvent, type DateHold } from "@/lib/dateHolds";
 import { possibleGigs } from "@/lib/yourTurn";
 
 import { ChatDetailModal, NewChatModal } from "@/app/components/chat";
@@ -265,9 +269,13 @@ import { NoBandRehearsalModal } from "@/app/components/modals/NoBandRehearsalMod
 import type { BandRequiredReason } from "@/app/components/band/BandRequired";
 import { useBandFeatures } from "@/lib/bandFeatures";
 import { ChooseBandProposalModal, type BandOption } from "@/app/components/modals/ChooseBandProposalModal";
-import { giveAnswer, sendAnswerNow, type RowAnswer } from "@/lib/rowAnswer";
+import { giveAnswer, givenAnswers as givenNow, sendAnswerNow, undoAnswer, useGivenAnswers, type RowAnswer } from "@/lib/rowAnswer";
+import { useLaunchAsk } from "@/lib/homeAsks";
+import { eventTypeOf, rowInviteOf } from "@/lib/rowInvite";
+import { HoldNoteSheet } from "@/app/components/answers/HoldNoteSheet";
 import { sendHoldAnswer } from "@/lib/sendHoldAnswer";
-import { scheduleDelete } from "@/lib/deferredDelete";
+import { UNDO_MS, scheduleDelete } from "@/lib/deferredDelete";
+import { clockRange } from "@/lib/clock";
 import type { AnswerSeen } from "@/lib/inboxAnswerSeen";
 import { NotificationDetailModal } from "@/app/components/notifications/NotificationDetailModal";
 import { askSpot, clearSpot, onSpotGone } from "@/lib/spotlight";
@@ -710,6 +718,8 @@ export default function AuthenticatedApp() {
   const [saveToast, setSaveToast] = useSaveToast();
   // The answer-notice toasts (#288): a resend that told everyone may replace them.
   const [answerToasts] = useState(() => new WeakSet<object>());
+  // openSettings is made further down.
+  const openSettingsRef = useRef<(section: string) => void>(() => {});
   // A gig setlist edited offline met someone else's newer one when sent: not
   // written over it, kept in Settings › Offline & live, and said here.
   useEffect(() => {
@@ -717,9 +727,11 @@ export default function AuthenticatedApp() {
       const d = (e as CustomEvent<{ userId?: string; kind?: string; full?: boolean }>).detail;
       if (d?.userId !== user?.id) return;
       const place = `${t('Settings & account')} › ${t('Offline & live')}`;
+      // A full list is cleared there: one tap away.
+      const review = { label: t('Review'), onClick: () => openSettingsRef.current('offline') };
       // Fees or a lineup the server refused, with no room to keep them there: they wait on this device.
       if (d?.kind === 'eventChange' && d.full) {
-        setSaveToast({ message: t('Too many unsaved changes: review them in {place}. Your gig change waits on this device until there’s room.', { place }), type: 'error' });
+        setSaveToast({ message: t('Too many unsaved changes: review them in {place}. Your gig change waits on this device until there’s room.', { place }), type: 'error', action: review });
         return;
       }
       if (d?.kind !== 'gigSetlist') return;
@@ -727,15 +739,16 @@ export default function AuthenticatedApp() {
       setSaveToast({
         message: d.full
           ? t('Too many unsaved changes: review them in {place}. Your gig setlist waits on this device until there’s room.', { place })
-          : t('Someone else changed a gig setlist meanwhile, so your offline changes were not saved. They’re kept in {place}.', { place }),
+          : t('Someone else changed a gig setlist meanwhile, so your offline changes were not saved. They’re kept in {place}.', { place: setlistNotSavedOnGig(readRefusedLiveOps(user?.id), t, (id) => eventTitleRef.current(id)) ?? place }),
         type: 'error',
+        ...(d.full ? { action: review } : {}),
       });
     };
     window.addEventListener(LIVE_REFUSED_EVENT, onRefused);
     return () => window.removeEventListener(LIVE_REFUSED_EVENT, onRefused);
   }, [user?.id, t]);
   // Admins' notices of an answer that didn't go (#288, src/lib/answerNotice.ts): sent again
-  // at launch and on reconnect, so a missed Try again never leaves the admins untold.
+  // at launch, on reconnect and when the app comes back in front, so a missed Try again never leaves the admins untold.
   useEffect(() => {
     const me = user?.id;
     if (!me) return;
@@ -749,8 +762,15 @@ export default function AuthenticatedApp() {
       });
     };
     resend();
+    const onFront = () => {
+      if (document.visibilityState === 'visible') resend();
+    };
     window.addEventListener('online', resend);
-    return () => window.removeEventListener('online', resend);
+    document.addEventListener('visibilitychange', onFront);
+    return () => {
+      window.removeEventListener('online', resend);
+      document.removeEventListener('visibilitychange', onFront);
+    };
   }, [user?.id, t]);
   // Toasts raised outside this screen (src/lib/appToast.ts), e.g. a chat
   // message that could not be kept on this phone (#291 round 8).
@@ -1087,18 +1107,21 @@ export default function AuthenticatedApp() {
   const hasPromptedInitialNotifs = useRef(false);
   // Invites whose answer waits on this phone (case 298): looked past, not asked again.
   const answerWaitingInvites = useRef(new Set<string>());
+  // 2.0: the question found at the start. Already on a row of Home, its answers in sight: no pop-up over it.
+  const [launchAsk, setLaunchAsk] = useState<import('@/lib/services/notifications').Notification | null>(null);
+  const askedOnHome = useRef(new Set<string>());
   useEffect(() => {
-    if (!realNotifications?.length || hasPromptedInitialNotifs.current || rsvpNotification || pollNotification || urgentNotification) return;
+    if (!realNotifications?.length || hasPromptedInitialNotifs.current || rsvpNotification || pollNotification || urgentNotification || launchAsk) return;
 
     // Look for unread event invite (where user is not the creator)
     const unreadInvite = realNotifications.find(
-      (n) => !n.read && n.type === 'event_invite' && n.data?.creator_id !== user?.id && !answerWaitingInvites.current.has(n.id) && !openedThisVisit.current.has(n.id)
+      (n) => !n.read && n.type === 'event_invite' && n.data?.creator_id !== user?.id && !answerWaitingInvites.current.has(n.id) && !askedOnHome.current.has(n.id) && !openedThisVisit.current.has(n.id)
     );
     if (unreadInvite) {
       hasPromptedInitialNotifs.current = true;
       const eventId = unreadInvite.data?.event_id as string | undefined;
       if (!eventId || !user?.id) {
-        setUrgentNotification(unreadInvite);
+        setLaunchAsk(unreadInvite);
         return;
       }
       // Answered meanwhile (from the gig, a push, another device): mark it read
@@ -1113,7 +1136,7 @@ export default function AuthenticatedApp() {
         }
         if (prompt === 'ask') {
           if (!openedThisVisit.current.has(unreadInvite.id)) {
-            setUrgentNotification(unreadInvite);
+            setLaunchAsk(unreadInvite);
             return;
           }
           // Opened while this was checked: look for the next one.
@@ -1129,20 +1152,20 @@ export default function AuthenticatedApp() {
 
     // Look for unread rehearsal poll
     const unreadPoll = realNotifications.find(
-      (n) => !n.read && (n.type === 'rehearsal_poll' || n.type === 'rehearsal_proposal') && !openedThisVisit.current.has(n.id)
+      (n) => !n.read && (n.type === 'rehearsal_poll' || n.type === 'rehearsal_proposal') && !askedOnHome.current.has(n.id) && !openedThisVisit.current.has(n.id)
     );
     if (unreadPoll) {
       hasPromptedInitialNotifs.current = true;
       const pollId = unreadPoll.data?.poll_id as string | undefined;
       if (!pollId || !user?.id) {
-        setUrgentNotification(unreadPoll);
+        setLaunchAsk(unreadPoll);
         return;
       }
       // Voted meanwhile, locked in, declined or expired: read, and the next one is looked for, as with invites.
       void pollPrompt(unreadPoll.type, pollId, user.id).then((prompt) => {
         if (prompt === 'ask') {
           if (!openedThisVisit.current.has(unreadPoll.id)) {
-            setUrgentNotification(unreadPoll);
+            setLaunchAsk(unreadPoll);
             return;
           }
           hasPromptedInitialNotifs.current = false;
@@ -1153,7 +1176,22 @@ export default function AuthenticatedApp() {
         markRowsReadRef.current([unreadPoll.id]);
       });
     }
-  }, [realNotifications, user?.id, rsvpNotification, pollNotification, urgentNotification]);
+  }, [realNotifications, user?.id, rsvpNotification, pollNotification, urgentNotification, launchAsk]);
+  useLaunchAsk(
+    launchAsk,
+    (n) => {
+      // On Home: the next one is looked for (another band's has no row there).
+      askedOnHome.current.add(n.id);
+      hasPromptedInitialNotifs.current = false;
+      setLaunchAsk(null);
+    },
+    (n) => {
+      setLaunchAsk(null);
+      if (openedThisVisit.current.has(n.id)) hasPromptedInitialNotifs.current = false;
+      else setUrgentNotification(n);
+    },
+  );
+
 
   const handleOpenUrgentNotification = useCallback(async (notif: import('@/lib/services/notifications').Notification) => {
     // Answered now: the spot another notification asked for must not light behind the sheet.
@@ -1405,6 +1443,7 @@ export default function AuthenticatedApp() {
           item.memberUserIds = members.map(m => m.userId);
           item.bookedUserIds = bookedUserIds(members);
           item.goingCount = goingCount(members);
+          item.myAnswer = myAnswerOf(members, user?.id);
         }
         item.band_id = e.band_id || undefined;
         item.band_name = e.band_id && bandLookup[e.band_id] ? bandLookup[e.band_id] : (!e.band_id ? 'Personal' : realBand?.name || undefined);
@@ -1491,6 +1530,8 @@ export default function AuthenticatedApp() {
     isAdminOfBand,
   }), [user?.id, eventMembersMap, isAdminOfBand]);
 
+  /** Answers given with their Undo still open (lib/rowAnswer). */
+  const givenAnswers = useGivenAnswers();
   // What this user may see (band pill, membership, no quotes for members),
   // before the calendar's own status filter and search.
   const visibleEvents = useMemo(() => {
@@ -1502,8 +1543,9 @@ export default function AuthenticatedApp() {
     }
     // Members: only events they are on and haven't declined; never quotes
     // (role in each event's band; see lib/eventVisibility).
-    return visibleEventsFor(result, eventVisibility);
-  }, [events, selectedBandPill, optimisticallyHiddenEventIds, eventVisibility]);
+    // A no just given is a date I can't make already (declinedEvents), its Undo still open too.
+    return visibleEventsFor(result, eventVisibility).filter((e) => givenAnswers[e.eventId || '']?.answer !== 'no');
+  }, [events, selectedBandPill, optimisticallyHiddenEventIds, eventVisibility, givenAnswers]);
 
   // Calendar search: every band (no band pill), same visibility rule as the
   // calendar, so a member never finds a gig they aren't on.
@@ -1517,18 +1559,7 @@ export default function AuthenticatedApp() {
 
   const visuallyFilteredEvents = useMemo(() => {
     // Status filter
-    let result = visibleEvents.filter((e) => {
-      const s = e.status?.toUpperCase();
-      let mf = eventFilter === "All" || eventFilter === "ALL";
-      if (!mf) {
-        if (eventFilter === "GIGS" || eventFilter === "Confirmed") mf = s === "CONFIRMED" || s === "COMPLETED" || isCancelledGig(e);
-        else if (eventFilter === "REHEARSALS" || eventFilter === "REHEARSAL" || eventFilter === "Rehearsal") mf = s === "REHEARSAL";
-        else if (eventFilter === "QUOTES" || eventFilter === "QUOTE") mf = s === "QUOTE" || s === "QUOTED";
-        // A cancelled gig is listed with the gigs, never as a draft.
-        else if (eventFilter === "DRAFTS" || eventFilter === "DRAFT") mf = (s === "DRAFT" || s === "PENDING") && !isCancelledGig(e);
-      }
-      return mf;
-    });
+    let result = visibleEvents.filter((e) => passesTypeFilter(e, eventFilter));
     // Search filter
     if (eventSearch) {
       const q = eventSearch.toLowerCase();
@@ -1541,6 +1572,32 @@ export default function AuthenticatedApp() {
     }
     return result;
   }, [visibleEvents, eventFilter, eventSearch]);
+
+  // ── Dates I said no to (App 2.0): the Calendar only, quiet, with a way to change my mind ──
+  const declinedEvents = useMemo(() => {
+    const q = eventSearch.trim().toLowerCase();
+    const all = (masterEventsList || []).map((e): EventData => {
+      const item = eventToEventItem(e) as EventData;
+      return { ...item, band_id: e.band_id || undefined, band_name: (e.band_id && bandLookup[e.band_id]) || undefined };
+    });
+    return declinedEventsOf(all, { ...eventVisibility, band: selectedBandPill, filter: eventFilter, given: givenAnswers })
+      .filter((e) => !q || e.title.toLowerCase().includes(q) || (e.location || '').toLowerCase().includes(q));
+  }, [masterEventsList, bandLookup, eventVisibility, selectedBandPill, eventFilter, eventSearch, givenAnswers]);
+  /** The one opened: its sheet says what it is, and changes the answer. */
+  const [declinedSheet, setDeclinedSheet] = useState<{ date: DeclinedDate; bandId?: string | null; taken?: string | null } | null>(null);
+  const openDeclined = useCallback((e: Pick<EventData, 'eventId' | 'title' | 'date' | 'time' | 'endTime' | 'timeSet' | 'venueName' | 'location' | 'band_id' | 'band_name'>, taken?: string | null) => {
+    if (!e.eventId) return;
+    setDeclinedSheet({
+      date: {
+        eventId: e.eventId, title: e.title, date: e.date,
+        time: e.time && e.timeSet !== false ? clockRange(e.time, e.endTime || '') : null,
+        place: e.venueName || (e.location && e.location !== 'TBD' ? e.location : null),
+        bandName: e.band_name && e.band_name !== 'Personal' ? e.band_name : undefined,
+      },
+      bandId: e.band_id,
+      taken,
+    });
+  }, []);
 
   // ── Dates on hold (178) ─────────────────────────────────────
   // A member's possible gigs: in the calendar (day, time, place only), and a
@@ -1693,7 +1750,8 @@ export default function AuthenticatedApp() {
   eventsRef.current = events;
   // Every event on this phone, those hidden from the calendar too (a decline given offline): an
   // invitation is answered again for the event as read, not for its copy (Codex rev3 of #703 #11).
-  const inviteEvents = useMemo(() => (masterEventsList || []).map(eventToEventItem), [masterEventsList]);
+  // Each with its band: an answer is told to that band's admins.
+  const inviteEvents = useMemo(() => (masterEventsList || []).map((e): EventItem => ({ ...eventToEventItem(e), band_id: e.band_id || undefined })), [masterEventsList]);
   const inviteEventsRef = useRef(inviteEvents);
   inviteEventsRef.current = inviteEvents;
   const handleEventCardClickRef = useRef<(event: EventData) => void>(() => {});
@@ -1802,12 +1860,10 @@ export default function AuthenticatedApp() {
       return;
     }
     if (!admin && mine?.status === 'declined') {
-      report({
-        id: eventDbId,
-        kind: 'hidden',
-        title: t("You can't make it"),
-        message: t("You declined “{title}”, so it's not on your calendar. Ask an admin if you'd like to join after all.", { title: row.title || t('this event') }),
-      });
+      // I said no to it: what it is, and the way to change my mind.
+      if (isCurrent && !isCurrent()) return;
+      eventPendingUntilRef.current = 0;
+      openDeclined({ ...eventToEventItem(row as Event), band_id: row.band_id, band_name: row.band_id ? bands[row.band_id] : undefined });
       return;
     }
     // Taken off its lineup (12-20 case 31): the notice about it says so
@@ -1911,10 +1967,14 @@ export default function AuthenticatedApp() {
       const theirs = eventsRef.current.find((e) => e.eventId === eventDbId);
       if (userIdRef.current && outside && !(theirs && missingCtxRef.current.isAdminOfBand(theirs.band_id))) await findTodoOn(userIdRef.current, eventDbId);
       const ev = eventsRef.current.find(e => e.eventId === eventDbId);
+      const saidNoTo = (lineup?.some((m) => m.userId === userIdRef.current && m.status === 'declined') ? inviteEventsRef.current.find((e) => e.eventId === eventDbId) as EventData | undefined : undefined);
       if (ev) {
         // Just saved: shown as saved, not as the list still has it (111).
         if (saved) openAt(savedOverList<EventData>(ev, eventToEventItem(saved) as Partial<EventData>));
         else openAt(ev);
+      } else if (saidNoTo) {
+        // I said no to it: its sheet, with no need of a signal to open.
+        openAt({ ...saidNoTo, band_name: bandsByIdRef.current[saidNoTo.band_id || ''] });
       } else {
         // No signal ("Go live" at a venue): open the event from its live
         // pack instead of fetching the list (plan §3.4).
@@ -2458,6 +2518,7 @@ export default function AuthenticatedApp() {
     nav.openHub('settings', section, front ? { over: true } : undefined);
   };
   const closeSettings = () => nav.close('settings');
+  openSettingsRef.current = openSettings;
   // In front of a page (opened over it, 17): from the model, so a page opened
   // from it and closed again leaves it in front (review L1).
   const settingsOver = nav.top.over?.id === 'settings';
@@ -2530,7 +2591,7 @@ export default function AuthenticatedApp() {
   const rehearsalTellNext = useRehearsalTell();
   // Forms, sheets and pages outside the navigation that a notification opens in front of a "Tell …" sheet.
   const bandFilesOpen = !!useBandFilesPage();
-  const frontOfTell = isCreateEventOpen || !!votePollId || !!rsvpNotification || !!pollNotification || !!eventLoadError || !!holdInSheet || bandFilesOpen;
+  const frontOfTell = isCreateEventOpen || !!votePollId || !!rsvpNotification || !!pollNotification || !!eventLoadError || !!holdInSheet || !!declinedSheet || bandFilesOpen;
   const tellAside = useWaitsBehind(nav, useRehearsalTellCount(), frontOfTell);
   const rehearsalTell = tellAside.waits ? null : rehearsalTellNext;
   // Come back after a notification: the notice on screen is about something else.
@@ -4888,6 +4949,8 @@ export default function AuthenticatedApp() {
     // If not admin of the event's band, verify user is added to this event before opening
     if (!isAdminOfBand(event.band_id) && user?.id && event.eventId) {
       const cached = eventMembersMap[event.eventId] || [];
+      // I said no to it: its sheet, with the way to change my mind.
+      if (cached.some((m) => m.userId === user.id && m.status === 'declined')) return openDeclined(event);
       const isMember = cached.some(m => m.userId === user.id && m.status !== 'declined');
       // Not in its lineup, but asked to do something for it: it opens. Someone who said no stays out.
       const asked = !cached.some(m => m.userId === user.id) && haveTodoOn(user.id, event.eventId);
@@ -5013,8 +5076,6 @@ export default function AuthenticatedApp() {
     markRowsRead((realNotifications || []).filter((n) => !n.read && n.type === "event_invite" && n.data?.event_id === eventId).map((n) => n.id));
   };
 
-  const eventTypeOf = (ev: { status?: string }): QueuedRsvp['eventType'] =>
-    ev.status === "REHEARSAL" ? "rehearsal" : ev.status === "QUOTE" || ev.status === "QUOTED" ? "quote" : "gig";
 
   /**
    * The admins hear the member's answer: right after it is saved, or when
@@ -5251,16 +5312,7 @@ export default function AuthenticatedApp() {
    * before), the event itself says what the answer is for. Rejects, having said why, when nothing
    * was saved: the row is as it was.
    */
-  const rowInvite = (eventId: string): import('@/lib/services/notifications').Notification => {
-    const own = (realNotifications || []).filter((n) => n.type === 'event_invite' && n.data?.event_id === eventId && !isResidencyInvite(n.data));
-    const notice = own.find((n) => !n.read) ?? own[0];
-    if (notice) return notice;
-    const ev = inviteEventsRef.current.find((e) => e.eventId === eventId);
-    return {
-      id: '', type: 'event_invite', title: ev?.title ?? '', body: '', band_id: ev?.band_id, read: true, created_at: '',
-      data: { event_id: eventId, event_title: ev?.title, event_type: ev ? eventTypeOf(ev) : 'gig', event_date: ev?.date },
-    } as unknown as import('@/lib/services/notifications').Notification;
-  };
+  const rowInvite = (eventId: string) => rowInviteOf(eventId, realNotifications, inviteEventsRef.current);
   /** The day and time a row shows for an event, which is what its answer is for. */
   const rowWhen = (eventId: string, date?: string | null): InviteWhen =>
     inviteWhen(date ? { event_date: date } : null, inviteEventsRef.current.find((e) => e.eventId === eventId));
@@ -5296,14 +5348,105 @@ export default function AuthenticatedApp() {
     });
   };
   /** "Add a note": the answer is sent first, so a sheet closed with nothing written loses nothing; then the sheet, on that answer. */
-  const noteOnRow = (eventId: string, answer: RowAnswer) => {
+  const noteOnRow = (eventId: string, answer: RowAnswer, via: 'invite' | 'hold' = 'invite') => {
+    if (via === 'hold') {
+      const hold = myDateHolds?.find((h) => h.eventId === eventId);
+      if (!hold) return;
+      // From its sheet: saved already.
+      if (!givenNow()[eventId]) return setHoldNote({ hold, answer });
+      // Not saved: the row is back, and has said why.
+      void sendAnswerNow(eventId).then(() => givenNow()[eventId]?.state === 'sent' && setHoldNote({ hold, answer }));
+      return;
+    }
     void sendAnswerNow(eventId).then(() => {
       setRsvpPreset(answer === 'yes' ? 'confirmed' : 'declined');
       setRsvpNotification(rowInviteRef.current(eventId) as any);
     });
   };
+  /** "Try again" where a saved answer says the admins weren't told yet (Home, the inbox). */
+  const tellAdminsAgain = () => {
+    if (!user?.id) return;
+    void resendUntold(user.id).then(({ told, failed }) => {
+      if (failed > 0) setSaveToast({ message: t("Your answer is saved. The admins weren't told yet."), type: 'error' });
+      // Neither: the answer changed since, and that one was told.
+      else if (told > 0) setSaveToast({ message: t('Done. The band’s admins were told.'), type: 'success' });
+    });
+  };
+  const [holdNote, setHoldNote] = useState<{ hold: DateHold; answer: RowAnswer } | null>(null);
+  /** A note on a possible date, to the band's admins. The gig has no name for a member: its day. Rejects when it wasn't sent. */
+  const sendHoldNote = async (hold: DateHold, answer: RowAnswer, note: string) => {
+    if (!user?.id) throw new Error('signed out');
+    const name = personName({ full_name: profile?.full_name || user.user_metadata?.full_name, email: user.email }, 'Member');
+    const { error } = await notifyMemberNote(hold.bandId, hold.eventId, '', hold.date, name, user.id, answer === 'yes' ? 'free' : 'busy', note, { answerRequest: newAnswerRequestId() });
+    if (error) throw error;
+    setSaveToast({ message: t('Note sent to the admins'), type: 'success' });
+  };
   const rowInviteRef = useRef(rowInvite);
   rowInviteRef.current = rowInvite;
+  // ── Changing a no to a yes (App 2.0, Calendar) ──
+  /** "…will be told" only when the band has another admin to tell. */
+  const willBeTold = (told: string, alone: string, bandId?: string | null) =>
+    bandId && bandId === realBand?.id && !(realBand?.members || []).some((m) => m.role === 'admin' && m.is_active !== false && m.user_id !== user?.id) ? alone : told;
+  const [changingMind, setChangingMind] = useState<string | null>(null);
+  /** The toast of an answer with its Undo: gone once it is taken back, from here or from its row. */
+  const answerToast = useRef<{ id: string; toast: SaveToast } | null>(null);
+  const sayAnswerGiven = (id: string, message: string) => {
+    const toast: SaveToast = { message, type: 'info', duration: UNDO_MS, action: { label: t('Undo'), onClick: () => undoGiven(id) } };
+    answerToast.current = { id, toast };
+    setSaveToast(toast);
+  };
+  const yesAfterAll = (event: { eventId?: string; band_id?: string | null; date?: string | null }) => {
+    const id = event.eventId;
+    if (!id) return;
+    answerOnRow(id, 'yes', event.date);
+    sayAnswerGiven(id, willBeTold(t("You're in. The band's admins will be told."), t("You're in"), event.band_id));
+  };
+  /** The row's button: first whether someone plays in my place already (the server takes a yes either way). */
+  const changeMind = async (event: EventData) => {
+    const id = event.eventId;
+    if (!id || !user?.id || changingMind) return;
+    setChangingMind(id);
+    try {
+      const sub = await whoPlaysForMe(id, user.id);
+      if (sub) openDeclined(event, sub);
+      else yesAfterAll(event);
+    } catch {
+      setSaveToast({ message: t('No connection. Try again when you are online.'), type: 'error' });
+    } finally {
+      setChangingMind(null);
+    }
+  };
+  /** What an answer given with Undo puts back on screen (a no from the event's page). */
+  const beforeAnswer = useRef(new Map<string, () => void>());
+  const undoGiven = (id: string) => {
+    const back = beforeAnswer.current.get(id);
+    if (undoAnswer(id)) {
+      beforeAnswer.current.delete(id);
+      back?.();
+      const said = answerToast.current;
+      if (said?.id === id) setSaveToast((cur) => (cur === said.toast ? null : cur));
+      return;
+    }
+    // Sent already (its page or the inbox opened it meanwhile): the way back is the date's own page or sheet.
+    void navigateToEvent(id);
+  };
+  /** Taken off a date by a no, I can write to someone who runs the band. */
+  const messageAnAdmin = async (bandId?: string | null) => {
+    const { data: admins, error } = bandId && user?.id
+      ? await supabase.from('band_members').select('user_id').eq('band_id', bandId).eq('role', 'admin').eq('is_active', true).neq('user_id', user.id).limit(1)
+      : { data: null, error: null };
+    const id = (admins?.[0] as { user_id?: string } | undefined)?.user_id;
+    if (error || !id) {
+      setSaveToast({ message: t('Could not open the chat. Try again.'), type: 'error' });
+      return;
+    }
+    await messageBandAdmin(id);
+  };
+  // Its page or its answer sheet opens: an answer still held for its Undo goes first, so both show the same one.
+  const answeringId = (rsvpNotification?.data?.event_id as string | undefined) ?? null;
+  useEffect(() => { if (answeringId) void sendAnswerNow(answeringId); }, [answeringId]);
+  const openedId = selectedEvent?.eventId ?? null;
+  useEffect(() => { if (openedId) void sendAnswerNow(openedId); }, [openedId]);
 
   /** The user's own row in the lineup map shows this answer (or the old one back). */
   const showOwnAnswer = (eventId: string | undefined, status: string | undefined) => {
@@ -5435,6 +5578,8 @@ export default function AuthenticatedApp() {
     const eventIdToHide = selectedEvent.eventId || selectedEvent.id?.toString();
     pageAnswers.sending.current = eventIdToHide || selectedEventMembership.id;
     haptic.delete();
+    // The answer before it is on its way: this one goes after it, never lost.
+    for (let i = 0; i < 50 && eventIdToHide && givenNow()[eventIdToHide]?.state === 'sending'; i++) await new Promise((r) => setTimeout(r, 150));
 
     const closeAnswered = () => {
       if (eventIdToHide) setOptimisticallyHiddenEventIds(prev => [...prev, eventIdToHide]);
@@ -5448,59 +5593,82 @@ export default function AuthenticatedApp() {
       showOwnAnswer(eventIdToHide, 'declined');
     };
 
-    // ═══════════════════════════════════════════════════════════════
-    // STEP C — DB Payload Processing (runs in background)
-    // ═══════════════════════════════════════════════════════════════
     const ev = selectedEvent;
-    const membershipId = selectedEventMembership.id;
-    const previousStatus = selectedEventMembership.status;
+    const membership = selectedEventMembership;
+    const id = ev.eventId || eventIdToHide || membership.id;
+    // App 2.0: the page closes at once and the answer waits for its Undo (lib/rowAnswer), so a tap
+    // by mistake is taken back before anyone hears of it. The gig stays in the Calendar, quiet.
+    pageAnswers.sending.current = null;
+    const putBack = () => {
+      setOptimisticallyHiddenEventIds((prev) => prev.filter((x) => x !== eventIdToHide));
+      showOwnAnswer(eventIdToHide, membership.status);
+    };
+    closeAnswered();
+    beforeAnswer.current.set(id, putBack);
+    giveAnswer(id, 'no', () => sendDeclineRef.current({ owner, ev, membership, putBack }).finally(() => beforeAnswer.current.delete(id)));
+    const offline = !isOnline || (typeof navigator !== 'undefined' && navigator.onLine === false);
+    sayAnswerGiven(id, offline
+      ? t("Saved on this device. Your answer will be sent when you're back online.")
+      : willBeTold(t("You can't make it. The band's admins will be told."), t("You can't make it"), ev.band_id || realBand?.id));
+    return true;
+  };
+
+  /** The no from the event's page, once its Undo is over. Rejects, having said why and put the date back, when nothing was saved. */
+  const sendDecline = async ({ owner, ev, membership, putBack }: { owner: string; ev: EventData; membership: EventMember; putBack: () => void }): Promise<void> => {
+    const eventIdToHide = ev.eventId || ev.id?.toString();
+    const membershipId = membership.id;
+    const previousStatus = membership.status;
     const outcome = await sendOrQueueRsvp({
       owner,
       membershipId,
       status: "declined",
       online: isOnline && (typeof navigator === 'undefined' || navigator.onLine !== false),
       // The date opened (a repeating rehearsal's, the one answered on) and its time (H12, M4); the row as read (rev2 #4).
-      meta: { eventId: ev.eventId || '', title: ev.title, bandId: ev.band_id || realBand?.id, eventType: eventTypeOf(ev), date: ev.date, startTime: ev.timeSet ? ev.time : null, previousStatus, seenAt: selectedEventMembership.responded_at ?? null, series: seriesSeen(ev) },
-    }).finally(() => { pageAnswers.sending.current = null; });
+      meta: { eventId: ev.eventId || '', title: ev.title, bandId: ev.band_id || realBand?.id, eventType: eventTypeOf(ev), date: ev.date, startTime: ev.timeSet ? ev.time : null, previousStatus, seenAt: membership.responded_at ?? null, series: seriesSeen(ev) },
+    });
     if (outcome.kind === 'queued') {
-      // Kept on this phone, sent on reconnect (C-14); the card stays hidden.
-      closeAnswered();
+      // Kept on this phone, sent on reconnect (C-14); the toast at the tap said so when it had no signal then.
       pageAnswers.change(eventIdToHide, (a) => ({ ...a, waiting: 'declined' })); // still there, under its chat
       forgetUntoldFor(owner, ev.eventId); // a newer answer: the older one's untold notice goes (#288)
-      setSaveToast({ message: t("Saved on this device. Your answer will be sent when you're back online."), type: 'info', duration: 6000 });
-      return true;
+      return;
     }
-    // A newer answer given after it stands (rev3 #4): the page shows that one and stays
-    // (it closes by itself on a no); the lineup is read again, nothing to say.
+    // A newer answer given after it stands (rev3 #4): that one is shown; the lineup is read again, nothing to say.
     if (outcome.kind === 'overtaken') {
+      setOptimisticallyHiddenEventIds((prev) => prev.filter((x) => x !== eventIdToHide));
       setMembersRefreshKey((k) => k + 1);
       if (eventIdToHide) await pageAnswers.reload(eventIdToHide);
-      return false;
+      return;
     }
     if (outcome.kind !== 'sent') {
-      console.error('[handleEventDecline] Failed to update membership:', outcome.error);
-      setSaveToast({ message: rsvpMovedText(outcome, ev.title) ?? t('Failed to drop out. Please check your connection and try again.'), type: 'error' });
+      console.error('[sendDecline] Failed to update membership:', outcome.error);
+      putBack();
+      // Said ten seconds later, wherever I am by then: it names the date and opens it.
+      setSaveToast({
+        message: rsvpMovedText(outcome, ev.title) ?? t('Your answer to “{title}” wasn’t saved. Check your connection and try again.', { title: ev.title }),
+        type: 'error',
+        ...(ev.eventId ? { action: { label: t('Open', { context: 'verb' }), onClick: () => void navigateToEvent(ev.eventId!) } } : {}),
+      });
       if (rsvpMovedText(outcome, ev.title)) refetchEvents();
-      return false;
+      throw outcome.error instanceof Error ? outcome.error : new Error('Answer not saved');
     }
-    closeAnswered();
     const updated = outcome.data;
 
-    // Saved: the admins are told, then the member hears it is done, or that they weren't (#288).
+    // Saved: the admins are told. The member heard it at the tap; again only when they weren't (#288).
     // The answer it replaced on the server (rev2 #9), not this screen's.
     const told: QueuedRsvp = { membershipId, status: 'declined', eventId: ev.eventId || '', title: ev.title, bandId: ev.band_id || realBand?.id, eventType: eventTypeOf(ev), date: ev.date, previousStatus: outcome.previous !== undefined ? outcome.previous ?? undefined : previousStatus, requestId: outcome.requestId };
-    sayAnswerDone([await tellAdminsOfAnswer(told)], answerDoneText('declined', told.previousStatus), told.bandId, async () => [await tellAdminsOfAnswer(told)]);
+    const notice = await tellAdminsOfAnswer(told);
+    if (notice.kind === 'failed') sayAnswerDone([notice], answerDoneText('declined', told.previousStatus), told.bandId, async () => [await tellAdminsOfAnswer(told)]);
 
-    // ═══════════════════════════════════════════════════════════════
-    // STEP E — Quiet Background Sync (realign DB cache behind scenes)
-    // ═══════════════════════════════════════════════════════════════
+    // Quiet background sync.
     pageAnswers.change(eventIdToHide, () => ({ membership: updated, waiting: null }));
     setMembersRefreshKey(prev => prev + 1);
-    if (refetchEvents) await refetchEvents();
-    if (refetchNotifications) await refetchNotifications();
-    if (refetchDashboard) await refetchDashboard();
-    return true;
+    void refetchEvents();
+    void refetchNotifications?.();
+    void refetchDashboard?.();
   };
+  // Sent by the app as it is then, not as it was at the tap.
+  const sendDeclineRef = useRef(sendDecline);
+  sendDeclineRef.current = sendDecline;
 
   /**
    * Saves the gig or rehearsal wizard. The wizard closes only once the event
@@ -6407,6 +6575,10 @@ export default function AuthenticatedApp() {
   const dayShown = twoPane && activeTab === 'Home' && !hubOpen && !isIdentityOpen;
   const dayCovered = !!nav.top.detail || !!nav.top.over || !!selectedEvent || !!expandedCard || isNotificationsOpen || toPractiseOpen || !!bandFiles;
   useFocusReturn(dayHost, dayCovered || !dayShown);
+  // ── Calendar on two panes: the whole month on the right (EventsView draws it), where a detail opens over it ──
+  const [monthHost, setMonthHost] = useState<HTMLElement | null>(null);
+  const monthShown = twoPane && activeTab === 'Events' && !hubOpen && !isIdentityOpen;
+  useFocusReturn(monthHost, dayCovered || !monthShown);
   // Someone answers, a fee or a payout changes: useDashboardData hears it live. The lineups
   // follow it here (they are otherwise read when an event changes).
   useRereadOn(membersNews, dayShown, () => setMembersRefreshKey((k) => k + 1));
@@ -6679,7 +6851,7 @@ export default function AuthenticatedApp() {
       {/* iPhone Duo, open: the trailing pane shows details; this fills it until
           one is open (Home has the band's day there instead). Neutral canvas like the Figma "Open" panes, so the glass
           rail (lime Create, active dots) stays legible over it. */}
-      {!dayShown && <div aria-hidden="true" className="bw-pane-placeholder flex-col justify-end gap-3 p-6 pb-10 bg-background text-foreground select-none">
+      {!dayShown && !monthShown && <div aria-hidden="true" className="bw-pane-placeholder flex-col justify-end gap-3 p-6 pb-10 bg-background text-foreground select-none">
         <span className="bw-label-sm text-muted-foreground">{railLayout ? 'BandWith · Duo' : 'BandWith'}</span>
         <span className="bw-display-lg">
           {/* A hub page (members, repertoire…) fills the list side: its details come from there. */}
@@ -6760,6 +6932,7 @@ export default function AuthenticatedApp() {
             onAnswerEvent={answerOnRow}
             onAnswerHold={answerHoldOnRow}
             onAnswerNote={noteOnRow}
+            onTellAdmins={tellAdminsAgain}
             onPollRead={settlePollNotices}
             onOpenPoll={(poll) => setVotePollId(poll.id)}
             onCreateGig={() => { setCreateEventInitialDate(null); setEditingEventData(null); if (!isAdmin || isSolo) { setEditingPersonalGig(null); setShowPersonalGigModal(true); } else { setCreateEventType(null); setIsCreateEventOpen(true); } }}
@@ -6773,7 +6946,7 @@ export default function AuthenticatedApp() {
             <ChatView key="chat" chatFilter={chatFilter} setChatFilter={setChatFilter} chatSearch={chatSearch} setChatSearch={setChatSearch} filteredChats={filteredChats} unreadCounts={chatUnreadCounts} onChatClick={(c) => { if (c.openBandId) { void openBandChat(c); return; } c.unread = 0; setSelectedChat(c); }} onStartChat={() => setShowNewChat(true)} selectedChatUuid={wideLayout && twoPane ? selectedChat?.uuid : null} loading={chatsLoading && !realChats?.length} loadFailed={!!chatsError && !realChats?.length} onDeleteChat={async (c) => { if (!c.uuid) return; const { error } = await removeChatFromList(c.uuid); if (error) setSaveToast({ message: t('Could not remove the chat. Try again.'), type: 'error' }); else refetchChats?.(); }} />
           )}
           {activeTab === "Events" && (
-            <EventsView key="events" loading={eventsLoading} {...eventsLoadProps} eventFilter={eventFilter} setEventFilter={setEventFilter} eventSearch={eventSearch} setEventSearch={setEventSearch} eventView={eventView} groupedEvents={groupedEvents} allEvents={calendarEvents} rawEvents={searchableEvents} onEventClick={handleEventCardClick} selectedEventId={wideLayout && twoPane ? selectedEvent?.eventId ?? null : null} eventOpen={calendarCovered} onCreateEvent={(type: 'gig' | 'rehearsal' | 'quote' = 'gig', date?: string, inBand?: string) => {
+            <EventsView key="events" monthPane={twoPane ? { host: monthHost } : undefined} loading={eventsLoading} {...eventsLoadProps} eventFilter={eventFilter} setEventFilter={setEventFilter} eventSearch={eventSearch} setEventSearch={setEventSearch} eventView={eventView} groupedEvents={groupedEvents} allEvents={calendarEvents} rawEvents={searchableEvents} declinedEvents={declinedEvents} onChangeMind={(e) => void changeMind(e)} changingMind={changingMind} onUndoAnswer={undoGiven} onEventClick={handleEventCardClick} selectedEventId={wideLayout && twoPane ? selectedEvent?.eventId ?? null : null} eventOpen={calendarCovered} onCreateEvent={(type: 'gig' | 'rehearsal' | 'quote' = 'gig', date?: string, inBand?: string) => {
               // Calendar showing one band: create in that band (make it active),
               // not in the active one. The buttons only show to its admins.
               // Who's free names its band (110).
@@ -6806,7 +6979,7 @@ export default function AuthenticatedApp() {
           )}
           {/* PLG: Solo mode fallback for Chat tab */}
           {activeTab === "Chat" && !chatTabShown && (
-            <EventsView key="events-solo" loading={eventsLoading} {...eventsLoadProps} eventFilter={eventFilter} setEventFilter={setEventFilter} eventSearch={eventSearch} setEventSearch={setEventSearch} eventView={eventView} groupedEvents={groupedEvents} allEvents={visuallyFilteredEvents} rawEvents={searchableEvents} onEventClick={handleEventCardClick} selectedEventId={wideLayout && twoPane ? selectedEvent?.eventId ?? null : null} eventOpen={calendarCovered} onCreateEvent={(type?: string, date?: string) => { setEditingPersonalGig(date ? { id: '', title: '', eventDate: date } : null); setShowPersonalGigModal(true); }} onAddPersonalGig={(day: string) => { setEditingPersonalGig({ id: '', title: '', eventDate: day }); setShowPersonalGigModal(true); }} onOpenPastEvents={() => setShowPastEvents(true)} isAdmin={false} onDayPickerOpen={setIsDayPickerOpen} userFeeMap={userFeeMap} bands={formattedBands} bandFilterOptions={bandPillOptions} selectedBandPill={selectedBandPill} onBandPillClick={setSelectedBandPill} />
+            <EventsView key="events-solo" monthPane={twoPane ? { host: monthHost } : undefined} loading={eventsLoading} {...eventsLoadProps} eventFilter={eventFilter} setEventFilter={setEventFilter} eventSearch={eventSearch} setEventSearch={setEventSearch} eventView={eventView} groupedEvents={groupedEvents} allEvents={visuallyFilteredEvents} rawEvents={searchableEvents} declinedEvents={declinedEvents} onChangeMind={(e) => void changeMind(e)} changingMind={changingMind} onUndoAnswer={undoGiven} onEventClick={handleEventCardClick} selectedEventId={wideLayout && twoPane ? selectedEvent?.eventId ?? null : null} eventOpen={calendarCovered} onCreateEvent={(type?: string, date?: string) => { setEditingPersonalGig(date ? { id: '', title: '', eventDate: date } : null); setShowPersonalGigModal(true); }} onAddPersonalGig={(day: string) => { setEditingPersonalGig({ id: '', title: '', eventDate: day }); setShowPersonalGigModal(true); }} onOpenPastEvents={() => setShowPastEvents(true)} isAdmin={false} onDayPickerOpen={setIsDayPickerOpen} userFeeMap={userFeeMap} bands={formattedBands} bandFilterOptions={bandPillOptions} selectedBandPill={selectedBandPill} onBandPillClick={setSelectedBandPill} />
           )}
         </AnimatePresence>
 
@@ -6906,6 +7079,18 @@ export default function AuthenticatedApp() {
           className="bw-home-day bg-background text-foreground"
           aria-label={isSolo ? t('Your day') : t('The band’s day')}
           hidden={!dayShown}
+          {...(dayCovered ? ({ inert: '' } as Record<string, unknown>) : {})}
+        />
+      )}
+      {/* Calendar on two panes: EventsView draws the month here (same box as Home's day). */}
+      {twoPane && activeTab === 'Events' && (
+        <section
+          ref={setMonthHost}
+          tabIndex={-1}
+          className="bw-home-day bg-background text-foreground"
+          aria-label={t('Month')}
+          data-testid="calendar-month-pane"
+          hidden={!monthShown}
           {...(dayCovered ? ({ inert: '' } as Record<string, unknown>) : {})}
         />
       )}
@@ -7284,11 +7469,28 @@ export default function AuthenticatedApp() {
               onShowToast={(msg, type) => setSaveToast({ message: msg, type })}
             />
           )}
+          <DeclinedDateSheet key="declined-date-sheet"
+            date={declinedSheet?.date ?? null}
+            userId={user?.id}
+            today={todayLocal()}
+            taken={declinedSheet?.taken}
+            given={declinedSheet ? givenAnswers[declinedSheet.date.eventId] : undefined}
+            onYes={(id) => yesAfterAll({ eventId: id, band_id: declinedSheet?.bandId, date: declinedSheet?.date.date })}
+            onUndo={undoGiven}
+            onMessageAdmin={() => void messageAnAdmin(declinedSheet?.bandId)}
+            onOpenEvent={declinedSheet && isAdminOfBand(declinedSheet.bandId) ? (id) => void navigateToEvent(id) : undefined}
+            onClose={() => setDeclinedSheet(null)}
+          />
           <DateHoldSheet key="date-hold-sheet"
             hold={holdInSheet}
             onClose={() => setHoldSheetEventId(null)}
             onShowToast={(message, type) => setSaveToast({ message, type })}
+            onNote={(id, answer) => {
+              setHoldSheetEventId(null);
+              noteOnRow(id, answer, 'hold');
+            }}
           />
+          <HoldNoteSheet key="hold-note-sheet" asked={holdNote} onSend={sendHoldNote} onClose={() => setHoldNote(null)} />
           <DraftPreviewSheet key="draft-preview-sheet"
             draft={previewDraft}
             onClose={() => setPreviewDraftId(null)}
@@ -7420,6 +7622,7 @@ export default function AuthenticatedApp() {
             onMarkAllAsRead={markRowsRead}
             onAnswerRow={({ eventId, via, date }, answer) => (via === 'hold' ? answerHoldOnRow(eventId, answer) : answerOnRow(eventId, answer, date))}
             onAnswerNote={noteOnRow}
+            onTellAdmins={tellAdminsAgain}
             holds={myDateHolds}
             myAnswers={myEventAnswers}
             onPollRead={settlePollNotices}

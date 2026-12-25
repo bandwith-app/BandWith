@@ -117,9 +117,9 @@ describe('EventsView · residencies', () => {
     };
     render(<EventsView {...props} eventView="list" />);
     const card = screen.getByTestId('series-card');
-    const next = within(card).getByTestId('series-next-time');
-    expect(next.textContent).toMatch(/^8 PM\s?[–-]\s?10:30 PM$/);
+    expect(card.textContent).toMatch(/8\sPM\s?[–-]\s?10:30\sPM/);
     expect(card.textContent?.match(/PM/g)).toHaveLength(2);
+    expect(card.getAttribute('data-date')).toBe(day(3));
     await waitFor(() => expect(problems).toHaveBeenCalled());
   });
 

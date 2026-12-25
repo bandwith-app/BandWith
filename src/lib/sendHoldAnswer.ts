@@ -11,5 +11,5 @@ export async function sendHoldAnswer(hold: Pick<DateHold, 'eventId' | 'date' | '
   else if (res.timeChanged) say?.(t('The time changed. Check it and answer again.'), 'info');
   else if (res.gone) say?.(t('The date is free again'), 'info');
   else say?.(t("Couldn't save your answer. Try again."), 'error');
-  throw new Error(res.error);
+  throw Object.assign(new Error(res.error), { gone: !!res.gone });
 }

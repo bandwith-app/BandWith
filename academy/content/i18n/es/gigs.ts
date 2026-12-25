@@ -1410,7 +1410,7 @@ const gigs: AreaText = {
           title: "Desde la hoja de respuesta",
           items: [
             "En **¿Puedes ir?**, revisa la fecha, la hora, los **Horarios**, el lugar y **Tu caché**.",
-            "Mira **Formación hasta ahora · {count} de {total} van**: quién más toca, con su instrumento y su respuesta.",
+            "Mira **Formación · {done} de {total} confirmados**: quién toca, con su instrumento y su respuesta.",
             "Elige **VOY** o **NO PUEDO IR**.",
             "Añade una **Nota para la banda (opcional)** y toca **Enviar respuesta**. Sin conexión, tu respuesta y tu nota se guardan en el dispositivo y se envían juntas cuando vuelvas a tener conexión.",
           ],

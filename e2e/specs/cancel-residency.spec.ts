@@ -1,5 +1,5 @@
 import { test, expect, type App } from '../fixtures';
-import { eventDetail, openEvent, openEventOptions, escapeRe, SEED } from '../support/flows';
+import { eventDetail, openEvent, openEventOptions, escapeRe, SEED, openMonth } from '../support/flows';
 
 /**
  * Dec 20 feedback, block 4 E3: cancelling and residencies. On every device
@@ -308,17 +308,18 @@ test.describe('as member', () => {
 
 // Re-review M2: outside its card a cancelled gig read "Draft" or had the quote
 // colour: search, past events, the month, the planner, the day picker.
-test('#75 a cancelled gig reads CANCELLED in the month, the day, search and past events @smoke', async ({ app }) => {
+test('#75 a cancelled gig reads CANCELED in the month, the day, search and past events @smoke', async ({ app }) => {
   await app.editDb((db) => {
     for (const id of [WEDDING, MONTAUK, JAZZ]) db.events.find((e) => e.id === id)!.status = 'cancelled';
     // A second event on the wedding's day, so the day opens its picker.
     const tech = db.events.find((e) => e.id === TECH)!;
     tech.event_date = tech.date = '2026-11-21';
   });
-  const word = app.t('CANCELLED');
+  const word = app.t('CANCELED');
   const laptop = test.info().project.name === 'duo-laptop';
   await app.tab('Calendar');
   await app.settle();
+  await openMonth(app);
   const cell = (date: number) => app.page.getByRole(laptop ? 'gridcell' : 'button', { name: new RegExp(`November ${date}`) }).filter({ visible: true }).first();
   // A day with nothing but a cancelled date says so.
   await expect(cell(30)).toHaveAttribute('aria-label', new RegExp(word));

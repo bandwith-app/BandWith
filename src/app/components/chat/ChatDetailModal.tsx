@@ -2073,7 +2073,7 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
                           {replyTo && message.reply_to_id && (replyTo.content || replyTo.deleted) && (
                             <div className="flex flex-col gap-1 px-3 py-2 rounded-[20px] bg-black text-white min-w-0">
                               <p className="bw-label-xs text-accent truncate">
-                                {authorName(replyTo.sender_id, replyTo.sender, t('Unknown'), t('Former member'))}
+                                {authorName(replyTo.sender_id, replyTo.sender, nameOf(replyTo.sender_id), t('Former member'))}
                               </p>
                               <p className={cn("bw-body-sm text-white line-clamp-1", replyTo.deleted && "italic opacity-70")}>
                                 {replyTo.deleted ? t('Message deleted') : replyTo.content}
@@ -2179,7 +2179,7 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
                     <span className="w-[3px] h-7 rounded-full bg-accent shrink-0" aria-hidden="true" />
                     <div className="flex-1 min-w-0 flex flex-col">
                       <span className="bw-label-sm text-foreground truncate">
-                        {t('Replying to {name}', { name: authorName(replyingTo.sender_id, replyingTo.sender, t('Message'), t('Former member')) })}
+                        {t('Replying to {name}', { name: authorName(replyingTo.sender_id, replyingTo.sender, nameOf(replyingTo.sender_id), t('Former member')) })}
                       </span>
                       <p className="bw-body-sm text-muted-foreground line-clamp-1">{replyingTo.content}</p>
                     </div>

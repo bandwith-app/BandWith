@@ -9,7 +9,7 @@ vi.mock('@/lib/haptics', () => ({
 
 import { giveAnswer, resetRowAnswers, type RowAnswer } from '@/lib/rowAnswer';
 import { resetDeferredDeletes } from '@/lib/deferredDelete';
-import type { TurnItem } from '@/lib/yourTurn';
+import { yourTurn, type TurnItem } from '@/lib/yourTurn';
 import { YourTurnList, type YourTurnHandlers } from '../YourTurnList';
 
 const event = { id: 'e1', title: 'Jazz Club Night', date: '2027-01-15', type: 'gig' as const };
@@ -55,5 +55,23 @@ describe('Your turn: answered on the row', () => {
     await act(async () => { await vi.advanceTimersByTimeAsync(2000); });
     expect(sent).toHaveBeenCalledTimes(1);
     expect(sent).toHaveBeenCalledWith('e1', 'yes');
+  });
+
+  it('a possible date can have a note too, as an invitation', () => {
+    const hold = { kind: 'hold', id: 'h1', eventId: 'e2', date: '2027-01-15', place: '', time: '', bandName: '', sortKey: 'a' } as TurnItem;
+    const handlers = { onOpenHold: vi.fn(), onAnswer: vi.fn((_: unknown, a: RowAnswer) => giveAnswer('e2', a, async () => {})), onAnswerNote: vi.fn() } as unknown as YourTurnHandlers;
+    render(<YourTurnList items={[hold]} isAdmin={false} handlers={handlers} />);
+    fireEvent.click(screen.getByRole('button', { name: /^I'm free/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add a note' }));
+    expect(handlers.onAnswerNote).toHaveBeenCalledWith(hold, 'yes');
+  });
+
+  it('a saved answer the admins were not told about says so until they are', () => {
+    const untold = yourTurn({ today: '2027-01-01', isAdmin: false, events: [], untold: [{ eventId: 'e1', title: 'Jazz Club Night', date: '2027-01-15' }] });
+    const handlers = { onTellAdmins: vi.fn() } as unknown as YourTurnHandlers;
+    render(<YourTurnList items={untold} isAdmin={false} handlers={handlers} />);
+    expect(screen.getByRole('listitem').textContent).toContain('The admins weren’t told yet');
+    fireEvent.click(screen.getByRole('button', { name: /^Try again: Jazz Club Night/ }));
+    expect(handlers.onTellAdmins).toHaveBeenCalledTimes(1);
   });
 });

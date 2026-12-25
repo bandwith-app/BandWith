@@ -39,6 +39,8 @@ export interface InboxRowProps {
   onAnswer: (a: RowAnswer) => void;
   onUndo: () => void;
   onNote?: (a: RowAnswer) => void;
+  /** The answer is saved but the admins weren't told: says so, and sends the notice again. */
+  onTellAdmins?: () => void;
   /** The one button of a question that needs its page. */
   openLabel?: string;
   poll?: Pick<React.ComponentProps<typeof PollPads>, 'userId' | 'onTouched' | 'touched' | 'onDone' | 'onOpen' | 'onUpdated' | 'onShowToast'>;
@@ -46,7 +48,7 @@ export interface InboxRowProps {
 
 export const InboxRow: React.FC<InboxRowProps> = ({
   state, icon, iconClass, typeLine, time, title, facts, was, body, note, alsoThatDay, unread, waiting, given,
-  onOpen, onAnswer, onUndo, onNote, openLabel, poll,
+  onOpen, onAnswer, onUndo, onNote, onTellAdmins, openLabel, poll,
 }) => {
   const t = useT();
   const card = useCardOpen(onOpen);
@@ -121,6 +123,17 @@ export const InboxRow: React.FC<InboxRowProps> = ({
             )}
           </span>
         </button>
+        {onTellAdmins && (
+          <div className="flex flex-wrap items-center justify-between gap-3 min-w-0" data-card-ignore data-testid="inbox-untold">
+            <span className="flex items-start gap-2 bw-body-sm text-foreground min-w-0">
+              <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-warning" aria-hidden />
+              <span className="min-w-0">{t('The admins weren’t told yet')}</span>
+            </span>
+            <PillButton size="md" variant="outline" fullWidth={false} className="ml-auto" onClick={onTellAdmins} aria-label={`${t('Try again')}: ${title}`}>
+              {t('Try again')}
+            </PillButton>
+          </div>
+        )}
         {asking && (
           <div className="min-w-0 @min-[560px]:w-[280px] @min-[560px]:shrink-0">
             {state.kind === 'ask' ? (

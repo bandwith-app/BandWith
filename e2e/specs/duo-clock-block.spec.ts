@@ -64,7 +64,7 @@ test.describe('@smoke nothing to tap under the clock block', () => {
         return { name: (b.textContent || '').trim(), left: r.left, top: r.top, right: r.right, bottom: r.bottom, clipped: r.left < box.left - 1 || r.right > box.right + 1 };
       });
     });
-    expect(chips.length, 'admin filters: All, Gigs, Rehearsals, Quotes, Drafts').toBe(5);
+    expect(chips.length, 'one pill that opens the types').toBe(1);
     for (const c of chips) {
       expect(c.clipped, `${c.name} cut off by the row`).toBe(false);
       expect(overlap(c, s), `${c.name} under the clock block (x ${Math.round(c.left)}..${Math.round(c.right)}, y ${Math.round(c.top)}..${Math.round(c.bottom)})`).toBe(false);

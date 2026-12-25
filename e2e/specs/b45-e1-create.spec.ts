@@ -1,6 +1,6 @@
 import type { Locator } from '@playwright/test';
 import { test, expect, type App } from '../fixtures';
-import { escapeRe, eventDetail, isWide, openCreate, openEvent, openEventOptions, pickGigDate } from '../support/flows';
+import { escapeRe, eventDetail, isWide, openCreate, openEvent, openEventOptions, pickGigDate, openMonth } from '../support/flows';
 import { EVENT_IDS, editSheet, sectionEdit } from '../support/event';
 
 /**
@@ -25,6 +25,7 @@ const laptop = () => project() === 'duo-laptop';
 /** A day of the calendar opened: its panel, or the Planner's deck in the laptop pose. */
 async function openDay(app: App, name: RegExp) {
   await app.tab('Calendar');
+  await openMonth(app);
   const day = app.page.getByRole(laptop() ? 'gridcell' : 'button', { name }).filter({ visible: true }).first();
   await day.scrollIntoViewIfNeeded();
   await day.click();

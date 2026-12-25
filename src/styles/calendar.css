@@ -1,0 +1,15 @@
+/* App 2.0 · Calendar on one wide column (tablet upright, phone on its side):
+   the month beside the dates, on the whole width (as Home's two columns). */
+[data-bw-wide]:not([data-bw-two-pane]) .bw-pane-main:has([data-calendar-columns]) {
+  max-width: 1040px !important;
+}
+/* The month stays in view while the dates scroll; on a screen too short to hold
+   it (a phone on its side) it scrolls away with them instead of in a small box. */
+@media (min-height: 700px) {
+  .bw-calendar-month {
+    position: sticky;
+    top: calc(var(--safe-top, 0px) + 80px);
+    max-height: calc(100vh - var(--safe-top, 0px) - 80px - var(--bw-nav-clear, 96px));
+    overflow-y: auto;
+  }
+}

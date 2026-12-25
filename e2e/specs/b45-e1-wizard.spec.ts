@@ -1,5 +1,5 @@
 import { test, expect, type App } from '../fixtures';
-import { isWide, openCreate, pickGigDate } from '../support/flows';
+import { isWide, openCreate, pickGigDate, openMonth } from '../support/flows';
 
 /**
  * Dec 20 feedback, block 4 piece E1 "Create", the wizards: a gig and a
@@ -180,6 +180,7 @@ test('@smoke 104 people and cost set in New rehearsal reach the poll, and come b
 test('@smoke 301 the day picked for a rehearsal survives the poll and back', async ({ app }) => {
   test.skip(app.locale !== 'en', 'English day names');
   await app.tab('Calendar');
+  await openMonth(app);
   // Laptop pose: the Planner's days are grid cells, with Rehearsal in its day panel.
   const day = app.page.getByRole(project() === 'duo-laptop' ? 'gridcell' : 'button', { name: /^Friday, November 27/ }).filter({ visible: true }).first();
   await day.scrollIntoViewIfNeeded();

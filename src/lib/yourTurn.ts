@@ -13,10 +13,10 @@ import { isQuoteExpired } from './quoteExpiry';
 import { occurrenceOn } from './recurrenceSkips';
 import { seriesEndingSoon } from './seriesEnds';
 
-export type TurnKind = 'accepted' | 'confirmed' | 'rsvp' | 'hold' | 'received' | 'payout' | 'unconfirmed' | 'vote' | 'lock' | 'proposal' | 'todo' | 'seriesEnds' | 'lineup' | 'residency_end' | 'quote' | 'practise';
+export type TurnKind = 'untold' | 'accepted' | 'confirmed' | 'rsvp' | 'hold' | 'received' | 'payout' | 'unconfirmed' | 'vote' | 'lock' | 'proposal' | 'todo' | 'seriesEnds' | 'lineup' | 'residency_end' | 'quote' | 'practise';
 
 /** Order of the kinds: answers others wait on first, then money, then the rest. */
-export const TURN_ORDER: TurnKind[] = ['accepted', 'confirmed', 'rsvp', 'hold', 'received', 'payout', 'unconfirmed', 'vote', 'lock', 'proposal', 'todo', 'seriesEnds', 'lineup', 'residency_end', 'quote', 'practise'];
+export const TURN_ORDER: TurnKind[] = ['untold', 'accepted', 'confirmed', 'rsvp', 'hold', 'received', 'payout', 'unconfirmed', 'vote', 'lock', 'proposal', 'todo', 'seriesEnds', 'lineup', 'residency_end', 'quote', 'practise'];
 
 export interface TurnEvent {
   id: string;
@@ -32,6 +32,8 @@ export interface TurnEvent {
 }
 
 export type TurnItem =
+  // An answer of mine that is saved, but the notice to the admins didn't go: they don't know yet.
+  | { kind: 'untold'; id: string; eventId: string; title: string; date: string | null; sortKey: string }
   // 246, admins: a quote the client accepted, no confirmed gig yet.
   | { kind: 'accepted'; id: string; quoteId: string; client: string; title: string; date: string | null; sortKey: string }
   // 246, members: the date of an accepted quote (day, time, place; no money), until Got it.
@@ -60,6 +62,8 @@ export type TurnItem =
   | { kind: 'practise'; id: string; songId: string; title: string; notes: number; lastDate: string; sortKey: string };
 
 export interface YourTurnInput {
+  /** Saved answers the admins were not told about yet (lib/answerNotice). */
+  untold?: Array<{ eventId: string; title?: string; date?: string }>;
   /** The open to-dos given to this person in this band (useMyTodos), each with its event. */
   todos?: Array<{
     id: string; event_id: string; title: string; required?: boolean; due_date?: string | null;
@@ -183,6 +187,10 @@ export function yourTurn(input: YourTurnInput): TurnItem[] {
     if (d && d < today) continue;
     seen.add(id);
     upcoming.push({ id, e });
+  }
+
+  for (const u of input.untold ?? []) {
+    items.push({ kind: 'untold', id: `untold-${u.eventId}`, eventId: u.eventId, title: u.title || '', date: day(u.date) || null, sortKey: day(u.date) || '9999' });
   }
 
   // My RSVPs.
