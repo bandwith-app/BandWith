@@ -52,6 +52,7 @@ import { FromRehearsalStrip } from '@/app/components/songs/FromRehearsalStrip';
 import { useMemberNames } from '@/app/components/ui/VoiceParts';
 import { songReadinessLabel, SongReadinessRow, SongReadinessSheet } from '@/app/components/songs/LiveReadiness';
 import { LIVE_STEP_OF_CHECK, type LiveStep } from '@/app/components/songs/SongLiveSection';
+import { SongEditorPage } from '@/app/components/songs/editor/SongEditorPage';
 import { fileNameOf, SongEditor, type SetStatusResult } from '@/app/components/songs/SongEditor';
 import { openSuggestChange } from '@/lib/services/songSuggestions';
 import { isStoredSongFile, resolveSongFileUrl } from '@/lib/services/songFiles';
@@ -494,7 +495,9 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
   };
 
   if (editing && isAdmin) {
-    return <SongEditor song={current} pane={pane} step={editing.step} stepRev={editing.rev} onDone={() => setEditing(null)} onSaved={saved} onSetStatus={onSetStatus} liveV2={liveV2} />;
+    // The new page has its own editor; off, today's.
+    const Editor = reading ? SongEditorPage : SongEditor;
+    return <Editor song={current} pane={pane} step={editing.step} stepRev={editing.rev} onDone={() => setEditing(null)} onSaved={saved} onSetStatus={onSetStatus} liveV2={liveV2} />;
   }
 
   // Where a link opens (12-20 case 56): inside the app on a phone or tablet, in a new tab on a computer.

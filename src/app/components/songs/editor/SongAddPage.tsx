@@ -1,0 +1,129 @@
+import React from 'react';
+import { createPortal } from 'react-dom';
+import { AnimatePresence, motion } from 'motion/react';
+import { CatalogSuggestions, useCatalogSearch } from '../CatalogSuggestions';
+import { AddSongSheet, type KeptHow, type ManyInfo } from '../QuickAddSong';
+import { useT } from '@/lib/i18n';
+import type { CatalogSong } from '@/lib/songCatalog';
+import { songTwin } from '@/lib/songPage/twin';
+import type { Song } from '@/lib/services/songs';
+import { EditorScreen } from './EditorScreen';
+import { EditorNote } from './parts';
+import { useSongAdd } from './useSongAdd';
+
+type TwinSong = Pick<Song, 'id' | 'title' | 'artist'>;
+
+export interface SongAddPageProps {
+  open: boolean;
+  onClose: () => void;
+  bandId: string;
+  /** The page sits in the hub's detail pane rather than over the screen. */
+  pane: boolean;
+  /** The band's songs: "The band already has …". */
+  songs: readonly TwinSong[];
+  /** To the song the band has already. */
+  onOpenSong?: (song: TwinSong) => void;
+  /** The list's search: the title starts from it. */
+  initialTitle?: string;
+  onSaved: (song: Song) => void;
+  onKept: (song: Song, how: KeptHow) => void;
+  /** Several songs from iReal Pro, added together. */
+  onSavedMany?: (songs: Song[], info: ManyInfo) => void;
+  zIndex?: number;
+}
+
+/** Add song: the editor's own screen, empty. The title is enough. */
+export const SongAddPage: React.FC<SongAddPageProps> = (props) => {
+  const t = useT();
+  const { open, pane, zIndex = 72 } = props;
+  return createPortal(
+    <AnimatePresence>
+      {open && (
+        <motion.div
+          key="add"
+          initial={pane ? { x: '100%' } : { opacity: 0, y: 24 }}
+          animate={pane ? { x: 0 } : { opacity: 1, y: 0 }}
+          exit={pane ? { x: '100%' } : { opacity: 0, y: 24 }}
+          transition={pane ? { type: 'tween', duration: 0.3, ease: 'easeOut' } : { type: 'spring', damping: 32, stiffness: 340 }}
+          className="bw-pane-detail bw-song-page fixed inset-0 bg-background text-foreground flex flex-col overflow-y-auto overflow-x-hidden"
+          style={{ overscrollBehaviorX: 'none', touchAction: 'pan-y', zIndex }}
+          role="dialog"
+          aria-label={t('Add song', { context: 'title' })}
+          data-testid="song-add-page"
+        >
+          <AddBody {...props} />
+        </motion.div>
+      )}
+    </AnimatePresence>,
+    document.body,
+  );
+};
+
+const AddBody: React.FC<SongAddPageProps> = ({ onClose, bandId, pane, songs, onOpenSong, initialTitle = '', onSaved, onKept, onSavedMany, zIndex = 72 }) => {
+  const t = useT();
+  const [many, setMany] = React.useState(false);
+  const [typed, setTyped] = React.useState<'title' | 'artist' | null>(null);
+  // The twin is known only once there is a title, which the hook below holds: read back from it.
+  const [named, setNamed] = React.useState({ title: initialTitle, artist: '' });
+  const twin = React.useMemo(() => songTwin(songs, named.title, named.artist), [songs, named]);
+  const { edit, leaveForTwin, duplicateOf, withoutFiles, picked, setPicked } = useSongAdd({ bandId, initialTitle, duplicate: !!twin, onSaved, onKept });
+  const { title, artist } = edit.draft;
+  if (named.title !== title || named.artist !== artist) setNamed({ title, artist });
+
+  const query = typed === 'artist' ? artist : typed === 'title' ? title : '';
+  const matches = useCatalogSearch(query, !!typed);
+  const suggestions = picked && picked.title === title && picked.artist === artist ? [] : matches;
+  const pick = (c: CatalogSong) => {
+    edit.setDraft((d) => ({
+      ...d,
+      title: c.title,
+      artist: c.artist,
+      durationSeconds: d.durationSeconds || c.duration_seconds || 0,
+      genres: d.genres.length || !c.genre ? d.genres : [c.genre],
+    }));
+    setPicked(c);
+    setTyped(null);
+  };
+  const list = <CatalogSuggestions songs={suggestions} onPick={pick} className="-mt-2" />;
+  return (
+    <>
+      <EditorScreen
+        edit={edit}
+        pane={pane}
+        onClose={onClose}
+        onSaved={() => {}}
+        liveV2={false}
+        isNew={{
+          twin: twin
+            ? { title: twin.title, artist: twin.artist, ...(onOpenSong ? { open: () => leaveForTwin(() => onOpenSong(twin)) } : {}) }
+            : duplicateOf
+              ? { title: duplicateOf }
+              : null,
+          onTyped: setTyped,
+          afterTitle: typed === 'title' ? list : null,
+          afterArtist: typed === 'artist' ? list : null,
+          autoFocus: !initialTitle.trim(),
+          ...(onSavedMany ? { onMany: () => setMany(true) } : {}),
+        }}
+        notice={withoutFiles ? <EditorNote>{t('You’re offline: the song is added without its file. Add the file when the signal is back.')}</EditorNote> : null}
+      />
+      {onSavedMany && (
+        <AddSongSheet
+          open={many}
+          only="ireal"
+          onClose={() => setMany(false)}
+          bandId={bandId}
+          isAdmin
+          initialTitle={title}
+          zIndex={zIndex + 40}
+          onSaved={onSaved}
+          onKept={(song, how) => onKept(song, how ?? {})}
+          onSavedMany={(added, info) => {
+            setMany(false);
+            onSavedMany(added, info);
+          }}
+        />
+      )}
+    </>
+  );
+};

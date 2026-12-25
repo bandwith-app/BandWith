@@ -1,0 +1,20 @@
+/* The song's one editor (songs/editor, flag song_page_v2): its head and its
+   foot stay, the part being edited scrolls between them. */
+.bw-song-editing {
+  /* What the bottom edge takes: the home indicator, the app's bar, the mini player. */
+  --edit-clear: max(calc(var(--safe-bottom, 0px) + 12px), var(--bw-mini-player-clear, 0px));
+}
+.bw-song-editing > [data-editor-body] {
+  padding-bottom: 40px;
+}
+.bw-song-editing > [data-editor-foot] {
+  padding-bottom: var(--edit-clear);
+}
+/* No foot (a big screen): the last field clears the app's bar on its own. */
+.bw-song-editing[data-wide] > [data-editor-body]:last-of-type {
+  padding-bottom: calc(max(var(--edit-clear), var(--bw-nav-clear, 0px)) + 32px);
+}
+/* Typing: the keys take the room of the tabs. */
+:root[data-keyboard="open"] .bw-song-editing > [data-editor-foot="tabs"] {
+  display: none;
+}
