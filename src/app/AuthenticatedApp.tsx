@@ -89,6 +89,7 @@ import { changedMeanwhile, eventChangeText, refusedEventChange, setEventTitles }
 import { diffSetlist, entriesFromRows, type SetlistChange } from "@/lib/setlistChanges";
 import { notifySetlistSaved } from "@/lib/services/setlistNotify";
 import { bandChatRows } from "@/lib/chatBandRows";
+import { eventChatInList } from "@/lib/chatEventOpen";
 import { receiptFor, removeChatFromList, createChat as createChatService, chatErrorMessage } from "@/lib/services/chats";
 import { createdToast } from "@/lib/createdToast";
 import { UserError, userMessage } from "@/lib/userError";
@@ -4674,6 +4675,14 @@ export default function AuthenticatedApp() {
       setSaveToast({ message: t('Event chats are available for band events.'), type: 'info' });
       return;
     }
+    // No signal: the chat kept on this device opens, as from the Chat tab (Dec 25). Asking the
+    // server for it, as below, only failed.
+    const kept = eventChatInList(convertedChatsRef.current, ev.eventId);
+    const openKept = (c: ChatItem) => setSelectedChat({ ...c, unread: 0 });
+    if (kept && !isOnline) {
+      openKept(kept);
+      return;
+    }
     // Still a quote: the chat stays with the admins (members only get the hold card, 178).
     const lineup = isQuoteStageEvent(ev as any)
       ? []
@@ -4687,6 +4696,11 @@ export default function AuthenticatedApp() {
       event_id: ev.eventId,
       participant_ids: lineup,
     });
+    // The signal went while asking.
+    if (kept && error && isOfflineError(error)) {
+      openKept(kept);
+      return;
+    }
     if (error || !chat) {
       setSaveToast({ message: chatErrorMessage(error, t('Could not open the event chat.')), type: 'error' });
       return;
