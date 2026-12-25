@@ -67,7 +67,7 @@ export function callbackProblemText(problem: AuthCallbackProblem, recovery: bool
   }
   return {
     title: t('Sign-in didn’t complete'),
-    body: t('Google or Apple sign-in was cancelled, or this link is no longer valid. Sign in again.'),
+    body: t('Google or Apple sign-in was canceled, or this link is no longer valid. Sign in again.'),
   };
 }
 

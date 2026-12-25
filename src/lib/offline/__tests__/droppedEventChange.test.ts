@@ -8,7 +8,7 @@ import React from 'react';
 import { describe, it, expect, beforeEach } from 'vitest';
 import { fireEvent, render } from '@testing-library/react';
 import { t } from '@/lib/i18n';
-import { changedMeanwhile, refusedEventChange, refusedReason, eventChangeText } from '../droppedEventChange';
+import { changedMeanwhile, notSavedOnGig, refusedEventChange, refusedReason, eventChangeText } from '../droppedEventChange';
 import { keepRefused, readRefusedLiveOps } from '@/lib/liveOutbox';
 import { RefusedLiveChanges, refusedText } from '@/app/components/settings/RefusedLiveChanges';
 import { WaitingChangesTag } from '@/app/components/event/WaitingChangesTag';
@@ -160,5 +160,23 @@ describe('only gig and rehearsal changes go to "Not saved"', () => {
     const { isEventMutation } = await import('../droppedEventChange');
     expect(['create_event', 'update_event', 'delete_event'].every(isEventMutation)).toBe(true);
     expect(isEventMutation('rsvp')).toBe(false);
+  });
+});
+
+describe('where a failed change is picked up', () => {
+  const tt = (key: string, vars: Record<string, string | number> = {}) => key.replace(/\{(\w+)\}/g, (_, k) => String(vars[k]));
+  const titleOf = (id: string) => (id === 'e1' || id === 'e2' ? 'Friday at The Loft' : undefined);
+  const d = (type: string, eventId: string | undefined, kept = true) => ({ kept, mutation: { id: 'm', type, payload: { eventId } } }) as never;
+
+  it('one gig: its own page’s button, not a path through Settings', () => {
+    expect(notSavedOnGig([d('cancel_gig', 'e1')], 1, tt, titleOf)).toBe('“1 change wasn’t saved” on its page');
+    expect(notSavedOnGig([d('update_event', 'e1')], 3, tt, titleOf)).toBe('“3 changes weren’t saved” on its page');
+  });
+
+  it('two gigs, a new one, one no longer here or nothing kept: the list in Settings', () => {
+    expect(notSavedOnGig([d('update_event', 'e1'), d('update_event', 'e2')], 2, tt, titleOf)).toBeNull();
+    expect(notSavedOnGig([d('create_event', 'e1')], 1, tt, titleOf)).toBeNull();
+    expect(notSavedOnGig([d('update_event', 'gone')], 1, tt, titleOf)).toBeNull();
+    expect(notSavedOnGig([d('update_event', 'e1', false)], 1, tt, titleOf)).toBeNull();
   });
 });

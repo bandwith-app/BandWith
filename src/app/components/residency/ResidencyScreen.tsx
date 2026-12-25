@@ -288,7 +288,7 @@ export const ResidencyScreen: React.FC<ResidencyScreenProps> = ({ seriesId, fron
                       </span>
                       <span className="flex flex-wrap gap-1.5">
                         {st.cancelled ? (
-                          <Tag variant="outline">{t('Cancelled')}</Tag>
+                          <Tag variant="outline">{t('Canceled')}</Tag>
                         ) : isAdmin ? (
                           <>
                             {st.missing > 0 ? (
@@ -376,7 +376,7 @@ export const ResidencyScreen: React.FC<ResidencyScreenProps> = ({ seriesId, fron
             else if (subs.length > 0) {
               const days = off.map((n) => n.date).sort();
               tellSubsNow({ subs, same, ctx: { ...nightCtx(off[0]), eventTitle: s.title, dateLabel: [...new Set([days[0], days[days.length - 1]])].map(shortDay).join(' – ') } });
-            } else onNotify?.(t('{n} nights cancelled. The band was told.', { n: r.data?.cancelled ?? 0 }));
+            } else onNotify?.(t('{n} nights canceled. The band was told.', { n: r.data?.cancelled ?? 0 }));
             return null;
           }}
         />
@@ -413,7 +413,7 @@ export const ResidencyScreen: React.FC<ResidencyScreenProps> = ({ seriesId, fron
         <BwSheet open onClose={() => setSheet(null)} title={t('Cancel this night?')}>
           <div className="flex flex-col gap-4">
             <p className="bw-body-md">
-              {t('{date} is cancelled for everyone on its lineup, and they are told. The other nights stay as they are.', {
+              {t('{date} is canceled for everyone on its lineup, and they are told. The other nights stay as they are.', {
                 date: dateName(day(sheet.cancel.date), { weekday: 'long', month: 'long', day: 'numeric' }),
               })}
             </p>
@@ -439,7 +439,7 @@ export const ResidencyScreen: React.FC<ResidencyScreenProps> = ({ seriesId, fron
                 else if (off.length > 0) {
                   tellSubsNow({ subs: off, ctx: nightCtx(night), same });
                 } else {
-                  onNotify?.(t('{date} cancelled', { date: shortDay(night.date) }), {
+                  onNotify?.(t('{date} canceled', { date: shortDay(night.date) }), {
                     label: t('Undo'),
                     onClick: () => putBack(night, true),
                   });
@@ -773,7 +773,7 @@ const EndSheet: React.FC<{
         </label>
         {plan && (
           <p className="bw-body-md" aria-live="polite" data-testid="residency-end-summary">
-            {after === 1 ? t('1 night will be cancelled.') : t('{n} nights will be cancelled.', { n: after })}{' '}
+            {after === 1 ? t('1 night will be canceled.') : t('{n} nights will be canceled.', { n: after })}{' '}
             {after === 0 ? '' : told === 0 ? t('Nobody else is told.') : told === 1 ? t('1 person will be told.') : t('{n} people will be told.', { n: told })}
             {kept && ` ${t('These nights stay on: {dates}.', { dates: kept })}`}
           </p>

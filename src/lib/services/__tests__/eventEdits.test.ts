@@ -128,7 +128,7 @@ describe('saveEventFields', () => {
 });
 
 describe('cancelled by another admin while a card was open (review 4)', () => {
-  const said = 'This event was cancelled meanwhile, so your changes weren’t saved. They’re still here.';
+  const said = 'This event was canceled meanwhile, so your changes weren’t saved. They’re still here.';
   it('a new date, a fee and the to-dos are not saved: the lineup hears nothing of a gig that is off', async () => {
     status.now = 'cancelled';
     expect((await saveEventFields('e1', { updates: { event_date: '2026-12-06' }, opened: {} }, 'Wedding', 'gig')).error?.message).toBe(said);
@@ -154,7 +154,7 @@ describe('saveLineupEdit', () => {
   it('cancelled by another admin meanwhile: nobody is added or invited, and it says so', async () => {
     status.now = 'cancelled';
     const res = await saveLineupEdit({ ...ctx, editedAs: 'gig' }, wanted, null);
-    expect(res.error?.message).toBe('This event was cancelled meanwhile, so your changes weren’t saved. They’re still here.');
+    expect(res.error?.message).toBe('This event was canceled meanwhile, so your changes weren’t saved. They’re still here.');
     expect(saveEventLineup).not.toHaveBeenCalled();
     expect(rpc).not.toHaveBeenCalled();
     expect(notifyEventMembersCreated).not.toHaveBeenCalled();

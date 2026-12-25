@@ -35,7 +35,7 @@ stateDiagram-v2
 | `going` | The gig stays open with "You're in" and "Your RSVP · Going", and the answer is saved as confirmed. *(AuthenticatedApp.tsx handleEventAccept)* |
 | `goingOpen` | No ACCEPT / GOING any more: EVENT CHAT, and Drop out in Options. *(EventDetail.tsx member view (accepted gig))* |
 | `dropPrompt` | "Drop out?" with Confirm drop and Cancel. |
-| `out` | The gig closes with "You dropped out of this event.", leaves the member's calendar, and the answer is saved as declined. *(AuthenticatedApp.tsx handleEventDecline; eventVisibility.ts canSeeEvent)* |
+| `out` | The gig closes with "Done. The band’s admins were told." (after a Going: "You dropped out of this event."), leaves the member's calendar, and the answer is saved as declined. *(AuthenticatedApp.tsx handleEventDecline; eventVisibility.ts canSeeEvent)* |
 | `past` | A past gig with an unanswered invite: no ACCEPT / DECLINE / GOING / CAN'T, only VIEW SETLIST and EVENT CHAT. *(EventDetail.tsx isPast branches)* |
 
 ## Events

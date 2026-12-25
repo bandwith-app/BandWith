@@ -162,7 +162,7 @@ export const PendingInvitesSection: React.FC<{ bandId: string; inviterName?: str
       setInvites((list) => list.filter((i) => i.id !== inv.id));
       setOpenId(null);
       setConfirmId(null);
-      flash(t('Invite cancelled.'));
+      flash(t('Invite canceled.'));
     } catch {
       setError(t('We couldn’t cancel the invite. Try again.'));
     } finally {

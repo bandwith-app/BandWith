@@ -45,7 +45,7 @@ export function actionText(op: RefusedAction, t: T): string {
 export function actionWhy(op: RefusedLiveOp, t: T): string | null {
   if (op.kind !== 'action' || op.reason !== 'changed') return null;
   if (op.what === 'delete') return t('Someone changed it meanwhile, so it wasn’t deleted. Check it, then decide.');
-  if (op.what === 'cancel') return t('Someone changed it meanwhile, so it wasn’t cancelled. Check it, then decide.');
+  if (op.what === 'cancel') return t('Someone changed it meanwhile, so it wasn’t canceled. Check it, then decide.');
   if (op.what === 'expense') {
     return op.theirs
       ? t('This was changed elsewhere too, so yours wasn’t saved. Now it’s: {value}', { value: op.theirs.words })
@@ -277,7 +277,7 @@ export const RefusedLiveChanges: React.FC<{ userId?: string | null }> = ({ userI
               )}
               {actionWhy(op, t) && <span className="bw-body-sm text-muted-foreground">{actionWhy(op, t)}</span>}
               {op.kind === 'eventChange' && op.reason === 'cancelled' && (
-                <span className="bw-body-sm text-muted-foreground">{t('This event was cancelled meanwhile, so your changes weren’t saved.')}</span>
+                <span className="bw-body-sm text-muted-foreground">{t('This event was canceled meanwhile, so your changes weren’t saved.')}</span>
               )}
               <span className="flex flex-wrap gap-2">
                 <button type="button" data-rid={rid} className={pill} aria-label={t('Copy change: {change}', { change: short })} onClick={() => void copy(rid, text)}>

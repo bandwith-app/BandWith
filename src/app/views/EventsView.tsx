@@ -161,7 +161,7 @@ const tagLabel = (tag: string): string => {
     case 'MONTHLY': return t('MONTHLY');
     case 'BI-MONTHLY': return t('BI-MONTHLY');
     case 'DRAFT': return t('DRAFT');
-    case 'CANCELLED': return t('CANCELLED');
+    case 'CANCELLED': return t('CANCELED');
     case 'SENT': return t('SENT');
     case 'VIEWED': return t('VIEWED');
     case 'NEGOTIATING': return t('NEGOTIATING');
@@ -1074,7 +1074,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
       typeLabel = t('QUOTE');
     } else if (isDraft) {
       // Review M2: a cancelled gig is CANCELLED (the Academy says so), not a draft.
-      typeLabel = event.cancelled ? t('CANCELLED') : t('DRAFT');
+      typeLabel = event.cancelled ? t('CANCELED') : t('DRAFT');
     }
 
     // Own personal gigs: the user's own fee. Band events: role in that band.
@@ -1093,7 +1093,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
     const cardFg = isDraft && !isPast ? 'var(--fg)' : `var(--accent-${kind}-fg)`;
     const dimFg = `color-mix(in srgb, ${cardFg} 22%, transparent)`;
     const chipBg = `color-mix(in srgb, ${cardFg} 12%, transparent)`;
-    const statusChip = isPast ? t('PAST') : draftOf ? (draftOf === 'quote' ? t('DRAFT · NOT SHARED') : t('DRAFT · ONLY YOU')) : (secondaryTags[0] ? tagLabel(secondaryTags[0]) : '') || (isGig ? t('CONFIRMED') : isDraft ? (event.cancelled ? t('CANCELLED') : t('DRAFT')) : '');
+    const statusChip = isPast ? t('PAST') : draftOf ? (draftOf === 'quote' ? t('DRAFT · NOT SHARED') : t('DRAFT · ONLY YOU')) : (secondaryTags[0] ? tagLabel(secondaryTags[0]) : '') || (isGig ? t('CONFIRMED') : isDraft ? (event.cancelled ? t('CANCELED') : t('DRAFT')) : '');
     const issues = [...warnings, ...(isAdmin ? suggestions : [])];
     // Its editors are a band gig's or rehearsal's, for that band's admins.
     const canEditIssues = !!event.band_id && adminOfBand(event.band_id) && !isQuote && !draftOf && (isGig || isRehearsal);
@@ -1358,7 +1358,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
               key={`${year}-${month}-${day}`}
               type="button"
               disabled={!isInteractive}
-              aria-label={`${dateName(new Date(year, month, day), { weekday: 'long', month: 'long', day: 'numeric' })}${hasEvents ? `, ${eventsOnDay.length > 1 ? t('{count} events', { count: eventsOnDay.length }) : t('{count} event', { count: eventsOnDay.length })}` : ''}${onlyDrafts ? `, ${t('draft')}` : ''}${onlyHolds ? `, ${t('Possible gig')}` : ''}${onlyRepeats ? `, ${t('repeat')}` : ''}${onlyCancelled ? `, ${t('CANCELLED')}` : ''}${iAmBusy ? `, ${t("you're busy")}` : ''}${dayBands.length > 0 ? `, ${dayBands.map((b) => b.name).join(', ')}` : ''}${isToday ? `, ${t('today')}` : ''}`}
+              aria-label={`${dateName(new Date(year, month, day), { weekday: 'long', month: 'long', day: 'numeric' })}${hasEvents ? `, ${eventsOnDay.length > 1 ? t('{count} events', { count: eventsOnDay.length }) : t('{count} event', { count: eventsOnDay.length })}` : ''}${onlyDrafts ? `, ${t('draft')}` : ''}${onlyHolds ? `, ${t('Possible gig')}` : ''}${onlyRepeats ? `, ${t('repeat')}` : ''}${onlyCancelled ? `, ${t('CANCELED')}` : ''}${iAmBusy ? `, ${t("you're busy")}` : ''}${dayBands.length > 0 ? `, ${dayBands.map((b) => b.name).join(', ')}` : ''}${isToday ? `, ${t('today')}` : ''}`}
               aria-current={isToday ? 'date' : undefined}
               onClick={() => {
                 if (!isInteractive) return;
@@ -1565,7 +1565,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
                                     {/* Two lines for a long title in a narrow pane (the closed Duo cut "Hudson Valley Weddi…"). */}
                                     <span className="bw-h3 line-clamp-2 [overflow-wrap:anywhere]">{ev.title}</span>
                                     <span className="bw-body-sm text-sheet-foreground/70 truncate">
-                                      {isCancelledGig(ev) ? `${t('CANCELLED')} · ` : ''}{ev.time ? formatEventTime(ev.time) : t('Time TBD')}{ev.location && ev.location !== 'TBD' ? ` · ${ev.location}` : ''}
+                                      {isCancelledGig(ev) ? `${t('CANCELED')} · ` : ''}{ev.time ? formatEventTime(ev.time) : t('Time TBD')}{ev.location && ev.location !== 'TBD' ? ` · ${ev.location}` : ''}
                                     </span>
                                   </span>
                                   <ArrowRight className="w-4 h-4 shrink-0" />
@@ -1858,7 +1858,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
                           const d = norm ? parseLocalDate(norm) : null;
                           const valid = d && !isNaN(d.getTime());
                           const badge = getPrimaryBadge(ev);
-                          const typeWord = badge === 'GIG' && !ev.band_id ? t('Personal') : badge === 'GIG' ? t('Gig') : badge === 'REHEARSAL' ? t('Rehearsal') : badge === 'QUOTE' ? t('Quote') : badge === 'CANCELLED' ? t('CANCELLED') : t('Draft');
+                          const typeWord = badge === 'GIG' && !ev.band_id ? t('Personal') : badge === 'GIG' ? t('Gig') : badge === 'REHEARSAL' ? t('Rehearsal') : badge === 'QUOTE' ? t('Quote') : badge === 'CANCELLED' ? t('CANCELED') : t('Draft');
                           const sub = badge === 'QUOTE' ? ev.quoteStatus : evPast && badge === 'GIG' ? ev.paymentStatus : undefined;
                           const over = [evPast && badge !== 'CANCELLED' ? t('Past') : typeWord, sub ? String(sub).charAt(0).toUpperCase() + String(sub).slice(1) : null].filter(Boolean).join(' · ');
                           const meta = [ev.location?.split(',')[0] || ev.clientName, ev.time ? formatEventTime(ev.time) : null].filter(Boolean).join(' · ');

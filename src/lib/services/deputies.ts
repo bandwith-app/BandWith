@@ -346,7 +346,7 @@ export async function cancelDeputyRequest(id: string) {
     .eq('id', id)
     .select('id');
   // A refusal the database answers with no row is not "cancelled" (rule: updates are read back).
-  if (!error && Array.isArray(data) && data.length === 0) return { error: { message: 'Request not cancelled', code: 'not_written' } };
+  if (!error && Array.isArray(data) && data.length === 0) return { error: { message: 'Request not canceled', code: 'not_written' } };
   return { error };
 }
 
