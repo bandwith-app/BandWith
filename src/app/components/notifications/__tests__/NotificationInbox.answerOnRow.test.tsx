@@ -85,6 +85,13 @@ describe('the inbox, answered on its rows', () => {
     expect(row().queryByRole('button', { name: /Vote on dates/ })).toBeNull();
   });
 
+  it('a yes to a possible gig kept with no signal says "free", not "in", also once the phone shows it as mine', () => {
+    inbox([invite('e1', 'Holiday Party', { tentative: true })], [gig('e1', { status: 'QUOTE' })], {
+      waitingAnswers: { e1: 'confirmed' }, myAnswers: { e1: { status: 'confirmed', respondedAt: new Date().toISOString() } },
+    } as Props);
+    expect(screen.getByTestId('inbox-answer-sending').textContent).toBe("You said you're free");
+  });
+
   it('a possible date that became the gig: never "The date is free again"', () => {
     const hold = { id: 'n-h', type: 'date_hold', title: 'Possible gig – keep the date free', body: '', created_at: at, read: false, data: { event_id: 'e1', event_date: '2099-12-04', kind: 'date_hold' } };
     inbox([hold], [gig('e1')], { holds: [] } as Props);

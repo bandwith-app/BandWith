@@ -1346,7 +1346,8 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
           <span className="w-14 h-14 rounded-[16px] bg-card flex items-center justify-center">
             {pinned.length > 0 ? <Bell className="w-6 h-6" aria-hidden /> : <Check className="w-6 h-6" aria-hidden />}
           </span>
-          <p className="bw-h3">{pinned.length > 0 ? t('Needs your answer') : t('All caught up')}</p>
+          {/* What waits says so on the list, with its answers: not again here. */}
+          {pinned.length === 0 && <p className="bw-h3">{t('All caught up')}</p>}
           <p className="bw-body-sm text-muted-foreground max-w-xs">{t('Tap a notification to open it here.')}</p>
         </div>
       )}
