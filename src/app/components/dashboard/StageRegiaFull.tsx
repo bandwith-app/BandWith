@@ -98,6 +98,8 @@ export interface StageRegiaFullProps {
   onBig: (on: boolean) => void;
   /** The song's body in the view picked (StageMode adds transpose and Follow on the band's song). */
   renderSong: (song: StageSong, index: number) => React.ReactNode;
+  /** Whether this song's words were opened for now ("Open the words"): its tabs say so. */
+  wordsFor?: (song: StageSong, index: number) => boolean;
   canAddSongs: boolean;
   onAddSong: () => void;
   /** Back to the admin's Stage screen (the audio keeps playing). */
@@ -135,6 +137,7 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
   big,
   onBig,
   renderSong,
+  wordsFor,
   canAddSongs,
   onAddSong,
   onExit,
@@ -212,7 +215,8 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
   const views = availableViews(content);
   const tabs: (SongView | 'big')[] = [...SONG_VIEWS, ...(bigAvailable ? (['big'] as const) : [])];
   const tabOn = (v: SongView | 'big') => v === 'big' || views.includes(v);
-  const picked: SongView | 'big' | null = big && bigAvailable ? 'big' : resolveView(view, content);
+  const words = !!shown && !!wordsFor?.(shown, shownIndex);
+  const picked: SongView | 'big' | null = words ? resolveView('lyrics', content) : big && bigAvailable ? 'big' : resolveView(view, content);
   const pick = useCallback(
     (v: SongView | 'big') => {
       haptic.tap();

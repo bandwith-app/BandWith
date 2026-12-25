@@ -17,6 +17,18 @@ describe('“Open the words” in Live', () => {
     expect(result.current.words).toBe(false);
   });
 
+  it('on another song than the one playing, leaves the one playing as it is', () => {
+    const { result, rerender } = renderHook(({ n }) => useWordsOnce(n), { initialProps: { n: 'a' } });
+    act(() => result.current.open('b'));
+    expect(result.current.words).toBe(false);
+    expect(result.current.has('b')).toBe(true);
+    // The band gets there: still the words asked for. Gone once it is left.
+    rerender({ n: 'b' });
+    expect(result.current.words).toBe(true);
+    rerender({ n: 'c' });
+    expect(result.current.has('b')).toBe(false);
+  });
+
   it('does not write the saved view or Big chords', () => {
     const open = stageMode.slice(stageMode.indexOf('const openWords ='), stageMode.indexOf('return (', stageMode.indexOf('const openWords =')));
     expect(open).toContain('wordsOnce.open');
