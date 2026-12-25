@@ -4,7 +4,6 @@
  *   no Delete poll. The other way round, Lock in is there.
  * - 273: Delete poll fails: "Not deleted. Votes are safe." with Try again, never a raw error.
  * - 274: "None work" fails: "Not sent. Your votes are still here." with Try again.
- * - 84: the Calendar card's "Vote now" opens the vote sheet.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
@@ -31,7 +30,6 @@ import type { Notification } from '@/lib/services/notifications';
 import { APP_TOAST_EVENT, type AppToast } from '@/lib/appToast';
 import { settledPollNoticeIds } from '@/lib/pollAsks';
 import { declineProposal, deletePoll, getRehearsalPoll, markPollUnavailable, setPollVote } from '@/lib/services/rehearsalPolls';
-import { RehearsalPollCard } from '../RehearsalPollCard';
 import { RehearsalPollVoteSheet } from '../RehearsalPollVoteSheet';
 
 afterEach(() => {
@@ -96,26 +94,6 @@ describe('273: delete poll fails', () => {
   });
 });
 
-describe('273: delete fails from the Calendar card', () => {
-  it('the message has Try again, and it deletes', async () => {
-    svc.deleteError = new Error('Failed to fetch');
-    const said: AppToast[] = [];
-    const hear = (e: Event) => said.push((e as CustomEvent<AppToast>).detail);
-    window.addEventListener(APP_TOAST_EVENT, hear);
-    const toast = vi.fn();
-    render(<RehearsalPollCard poll={poll()} currentUserId="me" isAdmin defaultExpanded onShowToast={toast} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Delete poll' }));
-    const deletes = screen.getAllByRole('button', { name: 'Delete poll' });
-    fireEvent.click(deletes[deletes.length - 1]);
-    await waitFor(() => expect(said).toHaveLength(1));
-    window.removeEventListener(APP_TOAST_EVENT, hear);
-    expect(said[0]).toMatchObject({ message: 'Not deleted. Votes are safe.', type: 'error', action: { label: 'Try again' } });
-    svc.deleteError = null;
-    await act(async () => { await said[0].action!.onClick(); });
-    expect(toast).toHaveBeenCalledWith('Rehearsal poll deleted.', 'info');
-  });
-});
-
 describe('274: "None work" fails', () => {
   it('never says it was marked before it is saved', async () => {
     svc.poll = poll();
@@ -142,20 +120,6 @@ describe('274: "None work" fails', () => {
     expect(alert.textContent).toContain('Not sent. Your votes are still here.');
     expect(alert.textContent).not.toMatch(/Failed to fetch/);
     expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy();
-  });
-
-  it('the card says it too, without the raw error, and never "Cleared" first', async () => {
-    svc.noneError = new Error('Failed to fetch');
-    const toast = vi.fn();
-    const p = poll({ options: poll().options!.map((o, i) => ({ ...o, has_voted: i === 0 })) });
-    render(<RehearsalPollCard poll={p} currentUserId="me" isAdmin={false} defaultExpanded onShowToast={toast} />);
-    fireEvent.click(screen.getByRole('button', { name: 'None work' }));
-    await waitFor(() => expect(toast).toHaveBeenCalledWith('Not sent. Your votes are still here.', 'error'));
-    expect(toast).not.toHaveBeenCalledWith('Cleared your availability for this poll.', 'info');
-    // Saved: then it is said.
-    svc.noneError = null;
-    fireEvent.click(screen.getByRole('button', { name: 'None work' }));
-    await waitFor(() => expect(toast).toHaveBeenCalledWith('Cleared your availability for this poll.', 'info'));
   });
 });
 
@@ -187,16 +151,6 @@ describe('274: the sheet is closed before the reply, and the write fails', () =>
     view.unmount();
     await act(async () => { fail(); });
     expect(toast).toHaveBeenCalledWith('Not deleted. Votes are safe.', 'error');
-  });
-});
-
-describe('84: "Vote now" in the Calendar opens the vote sheet', () => {
-  it('calls onOpenVote with the poll', () => {
-    const open = vi.fn();
-    const p = poll({ options: poll().options!.map((o) => ({ ...o, has_voted: false })) });
-    render(<RehearsalPollCard poll={p} currentUserId="me" isAdmin={false} onOpenVote={open} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Vote now' }));
-    expect(open).toHaveBeenCalledWith(expect.objectContaining({ id: 'p1' }));
   });
 });
 

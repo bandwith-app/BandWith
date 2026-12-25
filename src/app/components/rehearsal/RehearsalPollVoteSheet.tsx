@@ -234,6 +234,9 @@ export const RehearsalPollVoteSheet: React.FC<RehearsalPollVoteSheetProps> = ({
   };
 
   // Admin finalize option into confirmed rehearsal
+  // The last date's place and Confirm opened below the sheet's edge.
+  const showLockIn = useCallback((box: HTMLDivElement | null) => box?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' }), []);
+
   const handleFinalize = async (optionId: string) => {
     if (!poll) return;
     setIsFinalizing(true);
@@ -252,7 +255,8 @@ export const RehearsalPollVoteSheet: React.FC<RehearsalPollVoteSheetProps> = ({
     if (error) {
       // Locked in meanwhile (another admin or device): say so and refresh.
       const closed = (error as { code?: string }).code === POLL_CLOSED;
-      onShowToast?.(closed ? error.message : t('Failed to finalize rehearsal. Please try again.'), 'error');
+      // In words, never the server's own text (Dec 20 feedback 316).
+      onShowToast?.(closed ? error.message : userMessage(error, t('Failed to finalize rehearsal. Please try again.')), 'error');
       if (closed) {
         onPollUpdated?.();
         void loadPoll({ silent: true });
@@ -710,9 +714,10 @@ export const RehearsalPollVoteSheet: React.FC<RehearsalPollVoteSheetProps> = ({
                         {/* Admin location prompt */}
                         {isAdmin && isSelectingLocation && (
                           <motion.div
+                            ref={showLockIn}
                             initial={{ opacity: 0, y: -5 }}
                             animate={{ opacity: 1, y: 0 }}
-                            className="flex flex-col gap-3"
+                            className="flex flex-col gap-3 scroll-mb-4"
                           >
                             <PillField
                               tone="sheet"

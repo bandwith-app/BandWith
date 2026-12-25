@@ -19,7 +19,6 @@ vi.mock('@/lib/services/rehearsalPolls', async (orig) => ({
   finalizePollIntoRehearsal: (...a: unknown[]) => finalize(...a),
 }));
 
-import { RehearsalPollCard } from '../RehearsalPollCard';
 import { RehearsalPollVoteSheet } from '../RehearsalPollVoteSheet';
 
 afterEach(cleanup);
@@ -58,14 +57,13 @@ const lockIn = async () => {
   });
 };
 
-describe.each([
-  ['the poll card', () => render(<RehearsalPollCard poll={poll('Studio')} currentUserId="admin" isAdmin defaultExpanded onShowToast={shown} />)],
-  ['the notification sheet', async () => {
-    fetched.poll = poll('Studio');
-    render(<RehearsalPollVoteSheet pollId="p1" currentUserId="admin" isAdmin onClose={() => {}} onShowToast={shown} />);
-    await act(async () => {});
-  }],
-])('lock in on %s', (_name, show) => {
+const show = async () => {
+  fetched.poll = poll('Studio');
+  render(<RehearsalPollVoteSheet pollId="p1" currentUserId="admin" isAdmin onClose={() => {}} onShowToast={shown} />);
+  await act(async () => {});
+};
+
+describe('lock in in the poll sheet', () => {
   it('saved, nobody told: "The band wasn’t told" with Send it again, never "confirmed!"', async () => {
     const retry = vi.fn(async () => true);
     finalize.mockResolvedValue({ data: { id: 'e1' }, error: null, unsent: { retry } });
@@ -81,12 +79,12 @@ describe.each([
   });
 });
 
-describe('lock in refused on the poll card', () => {
+describe('lock in refused in the poll sheet', () => {
   it('in words, not the server text', async () => {
     finalize.mockResolvedValue({ data: null, error: { message: 'new row violates row-level security policy', code: '42501' } });
-    render(<RehearsalPollCard poll={poll('Studio')} currentUserId="admin" isAdmin defaultExpanded onShowToast={shown} />);
+    await show();
     await lockIn();
-    expect(shown).toHaveBeenCalledWith('Failed to create rehearsal. Only band admins can do this.', 'error');
+    expect(shown).toHaveBeenCalledWith('Failed to finalize rehearsal. Only band admins can do this.', 'error');
   });
 });
 

@@ -60,9 +60,9 @@ export async function dbPoll(app: App, title: string) {
   return db.rehearsal_polls.find((p) => p.title === title);
 }
 
-/** The lock-in toast: the poll card's, or the vote sheet's (Duo Laptop "Find a date"). */
+/** The lock-in toast of the poll's sheet. */
 export const lockedToast = (app: App) =>
-  app.page.getByText(app.t('Rehearsal scheduled and added to the calendar!')).or(app.page.getByText(app.t('Rehearsal scheduled and confirmed!'))).first();
+  app.page.getByText(app.t('Rehearsal scheduled and confirmed!')).first();
 
 /**
  * Opens the poll's sheet from its row (from the Band desk's on the Duo Laptop). In the

@@ -44,10 +44,10 @@ stateDiagram-v2
 | `builderReady` | "Candidate slots · 4" (Mon–Thu next week) and Publish poll enabled. |
 | `published` | "Rehearsal availability poll published to band!"; the Calendar lists the poll, "0 of 5 answered"; the database has it as polling with everyone invited. |
 | `voted` | As a member, after taps Mon, Tue, Mon, Tue, Mon: Mon pressed, Tue not, and the database keeps only the Mon vote. *(pollVoteSync.ts)* |
-| `lockedIn` | "Rehearsal scheduled and added to the calendar!"; the rehearsal is on the calendar; the admin (publisher, so invited) is on its roster as confirmed; the poll is confirmed. *(rehearsalPolls.ts finalizePollIntoRehearsal)* |
+| `lockedIn` | "Rehearsal scheduled and confirmed!"; the rehearsal is on the calendar; the admin (publisher, so invited) is on its roster as confirmed; the poll is confirmed. *(rehearsalPolls.ts finalizePollIntoRehearsal)* |
 | `rehearsalCancelled` | The rehearsal is gone from the calendar and the database. |
 | `pollDeleted` | "Rehearsal poll deleted."; the poll leaves Home and the database. |
-| `restrictedPoll` | The seeded poll asks only Jonah, Marta and Lena: the admin's row offers no vote and its sheet says they are not on the invite list. *(098 invited_user_ids; RehearsalPollCard.tsx)* |
+| `restrictedPoll` | The seeded poll asks only Jonah, Marta and Lena: the admin's row offers no vote and its sheet says they are not on the invite list. *(098 invited_user_ids; RehearsalPollVoteSheet.tsx)* |
 | `lockedInWithoutAdmin` | The rehearsal is created with Jonah, Marta and Lena; the admin, not invited and no vote, is not on its roster. *(rehearsalPolls.ts finalizePollIntoRehearsal (adminVoted))* |
 
 ## Events

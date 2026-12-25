@@ -13,7 +13,7 @@ import { defineLifecycle } from './lifecycle.ts';
  *   available proposal" (ProposeRehearsalModal.tsx; checkMemberProposalEligibility;
  *   server: can_member_propose_rehearsal, 038/073). A withdrawn proposal is
  *   deleted, so it no longer counts.
- * - Card (RehearsalPollCard.tsx): the member sees "Your rehearsal proposal ·
+ * - Row and sheet (PollRow.tsx, RehearsalPollVoteSheet.tsx): the member sees "Your rehearsal proposal ·
  *   Pending admin · Open until {date}" and Withdraw → "Withdraw your
  *   proposal?"; the admin sees "Rehearsal proposal", Decline and
  *   Build poll.

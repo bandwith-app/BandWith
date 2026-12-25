@@ -16,7 +16,6 @@ vi.mock('@/lib/services/rehearsalPolls', async (orig) => ({
   getRehearsalPoll: vi.fn(async () => ({ data: fetched.poll, error: null })),
 }));
 
-import { RehearsalPollCard } from '../RehearsalPollCard';
 import { RehearsalPollVoteSheet } from '../RehearsalPollVoteSheet';
 
 afterEach(cleanup);
@@ -39,23 +38,6 @@ const poll = (location: string | null): RehearsalPoll => ({
 
 const place = () => screen.getByLabelText('Rehearsal location') as HTMLInputElement;
 
-describe('lock in on the poll card', () => {
-  it('no place in the poll: the field starts empty, never a made-up one', () => {
-    render(<RehearsalPollCard poll={poll(null)} currentUserId="admin" isAdmin defaultExpanded />);
-    fireEvent.click(screen.getByRole('button', { name: 'Lock in' }));
-    expect(place().value).toBe('');
-    expect(screen.getByRole('button', { name: 'Confirm rehearsal' })).toBeTruthy();
-    expect(screen.getByText('4 invited members get the rehearsal in their calendar.')).toBeTruthy();
-    expect(document.body.textContent).not.toMatch(/Band Practice Space|create event/i);
-  });
-
-  it("the poll's place starts in the field", () => {
-    render(<RehearsalPollCard poll={poll('Blackbox Studios')} currentUserId="admin" isAdmin defaultExpanded />);
-    fireEvent.click(screen.getByRole('button', { name: 'Lock in' }));
-    expect(place().value).toBe('Blackbox Studios');
-  });
-});
-
 describe('lock in in the notification sheet', () => {
   it('starts empty without a place, says who gets it', async () => {
     fetched.poll = poll(null);
@@ -65,5 +47,16 @@ describe('lock in in the notification sheet', () => {
     expect(place().value).toBe('');
     expect(screen.getByRole('button', { name: 'Confirm rehearsal' })).toBeTruthy();
     expect(screen.getByText('4 invited members get the rehearsal in their calendar.')).toBeTruthy();
+  });
+
+  it("the poll's place starts in the field, and the box is brought into view", async () => {
+    const shown: Element[] = [];
+    Element.prototype.scrollIntoView = function (this: Element) { shown.push(this); };
+    fetched.poll = poll('Blackbox Studios');
+    render(<RehearsalPollVoteSheet pollId="p1" currentUserId="admin" isAdmin onClose={() => {}} />);
+    await act(async () => {});
+    fireEvent.click(screen.getAllByRole('button', { name: 'Lock in' })[0]);
+    expect(place().value).toBe('Blackbox Studios');
+    expect(shown[shown.length - 1]?.textContent).toContain('Confirm rehearsal');
   });
 });

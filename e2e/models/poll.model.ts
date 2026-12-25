@@ -21,7 +21,7 @@ import { defineLifecycle } from './lifecycle.ts';
  *   locks it in is added only when invited (the publisher always is) or when
  *   they voted.
  * - Cancel: "Delete poll" → "Delete rehearsal poll?" → Delete poll
- *   (RehearsalPollCard.tsx, deletePoll); a locked-in rehearsal is cancelled
+ *   (RehearsalPollVoteSheet.tsx, deletePoll); a locked-in rehearsal is cancelled
  *   by deleting it from its detail.
  * - Academy: together.ts "Find a date with a poll".
  */
@@ -70,7 +70,7 @@ export const poll = defineLifecycle({
       on: { LOCK_IN: 'lockedIn' },
     },
     lockedIn: {
-      see: '"Rehearsal scheduled and added to the calendar!"; the rehearsal is on the calendar; the admin (publisher, so invited) is on its roster as confirmed; the poll is confirmed.',
+      see: '"Rehearsal scheduled and confirmed!"; the rehearsal is on the calendar; the admin (publisher, so invited) is on its roster as confirmed; the poll is confirmed.',
       source: 'rehearsalPolls.ts finalizePollIntoRehearsal',
       on: { CANCEL_REHEARSAL: 'rehearsalCancelled' },
     },
@@ -82,7 +82,7 @@ export const poll = defineLifecycle({
     },
     restrictedPoll: {
       see: 'The seeded poll asks only Jonah, Marta and Lena: the admin\'s row offers no vote and its sheet says they are not on the invite list.',
-      source: '098 invited_user_ids; RehearsalPollCard.tsx',
+      source: '098 invited_user_ids; RehearsalPollVoteSheet.tsx',
       on: { LOCK_IN: 'lockedInWithoutAdmin' },
     },
     lockedInWithoutAdmin: {
