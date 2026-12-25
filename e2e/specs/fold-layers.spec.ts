@@ -203,10 +203,10 @@ test.describe('Duo Laptop pose: screens off the fold', () => {
     await app.check('Sub gigs');
   });
 
-  test('@laptop onboarding: "What brings you here?" keeps its path cards off the fold', async ({ app }) => {
+  test('@laptop first arrival: "Your band" keeps its choices off the fold', async ({ app }) => {
     await leaveBand(app, false);
-    await expect(app.page.getByRole('radio', { name: new RegExp(app.t('Manage my band')) })).toBeVisible({ timeout: 30_000 });
-    await app.check('What brings you here?');
+    await expect(app.page.getByLabel(app.t('Band name'), { exact: true })).toBeVisible({ timeout: 30_000 });
+    await app.check('Your band');
   });
 
   test.describe('signed out', () => {

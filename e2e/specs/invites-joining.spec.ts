@@ -1,10 +1,14 @@
 import type { Locator } from '@playwright/test';
 import { test, expect, DB_KEY, DEMO_USER_ID, type App } from '../fixtures';
+import { yourBand } from '../support/arrival';
 import { escapeRe } from '../support/flows';
 
 /**
- * Dec 20 feedback, block 5 H3, the invitee's side and the first steps: 200, 202,
- * 205, 220, 221 and 222. Each test saves its after screen to
+ * Dec 20 feedback, block 5 H3, the invitee's side and the first steps: 202, 205 and 220.
+ * (200, 221 and 222 were about the steps 2.0 took away: invites go from Band members, see
+ * invites-roles-told.spec.ts and BandMembersView.invitesTruth.test.tsx; a band made by mistake is
+ * asked about in OnboardingFlow.soloSwitch.test.tsx.)
+ * Each test saves its after screen to
  * e2e/.results/shots/<case>-<project>.png, as invites-roles-told.spec.ts does.
  *
  * The demo answers the invitee's RPCs as the server does
@@ -26,7 +30,6 @@ const heading = (app: App, source: string) =>
   app.page.getByRole('heading', { name: new RegExp(escapeRe(app.t(source)), 'i') }).filter({ visible: true }).first();
 const button = (app: App, source: string, vars?: Record<string, string | number>) =>
   app.page.getByRole('button', { name: app.t(source, vars), exact: true }).filter({ visible: true }).first();
-const card = (app: App, source: string) => app.page.getByRole('radio', { name: new RegExp(escapeRe(app.t(source))) });
 const text = (app: App, value: string) => app.page.getByText(value).filter({ visible: true }).first();
 
 /** Another band (Marta C. its admin) with an invite to `email`. */
@@ -46,7 +49,7 @@ const invitedByAnotherBand = (email: string) => (db: Db, { me }: { me: string })
   ];
 };
 
-/** A new account on this device: signed in, no band yet, at "What brings you here?". */
+/** A new account on this device: signed in, no band yet, at "Your band". */
 async function asNewAccount(app: App) {
   await app.page.evaluate(
     ({ k, me }) => {
@@ -65,143 +68,8 @@ async function asNewAccount(app: App) {
     { k: DB_KEY, me: DEMO_USER_ID },
   );
   await app.page.reload();
-  await expect(heading(app, 'What brings you here?')).toBeVisible({ timeout: 30_000 });
+  await expect(yourBand(app)).toBeVisible({ timeout: 30_000 });
 }
-
-/** What brings you here? → Name your band → Tell us about you: at the Invite step. */
-async function makeBand(app: App) {
-  await asNewAccount(app);
-  await card(app, 'Manage my band').click();
-  await button(app, 'Continue').click();
-  await expect(heading(app, 'Name your band')).toBeVisible();
-  await app.page.getByPlaceholder('The Groovemasters').fill(BAND);
-  await button(app, 'Continue').click();
-  await expect(heading(app, 'Tell us about you')).toBeVisible({ timeout: 15_000 });
-  await button(app, 'Guitar').click();
-  await button(app, 'Continue').click();
-  await expect(heading(app, 'Invite your bandmates')).toBeVisible();
-}
-
-async function queueInvite(app: App, email: string) {
-  await app.page.getByLabel(app.t('Email address'), { exact: true }).fill(email);
-  await button(app, 'Add bandmate').click();
-  await button(app, 'Add to list').click();
-  await expect(text(app, email)).toBeVisible();
-}
-
-/** The popular songs' pills, by title and artist. */
-const SONGS: Array<[string, string]> = [
-  ['Superstition', 'Stevie Wonder'],
-  ['Billie Jean', 'Michael Jackson'],
-  ['I Feel Good', 'James Brown'],
-  ['September', 'Earth, Wind & Fire'],
-  ['Valerie', 'Amy Winehouse'],
-  ['Uptown Funk', 'Bruno Mars'],
-];
-
-async function pickSongs(app: App, count: number) {
-  await expect(heading(app, 'Build your repertoire')).toBeVisible();
-  for (const [title, artist] of SONGS.slice(0, count)) {
-    await app.page.getByRole('button', { name: app.t('{title} by {artist}', { title, artist }), exact: true }).click();
-  }
-  await button(app, 'Continue').click();
-}
-
-/** The demo band rows of the band made in the onboarding. */
-async function madeBand(app: App) {
-  const db = (await app.readDb()) as Db;
-  const band = db.bands.find((b) => b.name === BAND);
-  return {
-    exists: !!band,
-    songs: band ? (db.songs ?? []).filter((s) => s.band_id === band.id).length : 0,
-  };
-}
-
-test('200: the last screen says which invite went and which email did not, with Share link @smoke', async ({ app }) => {
-  await makeBand(app);
-  await queueInvite(app, 'marta.cole@example.com');
-  await button(app, 'Send {count} invite', { count: 1 }).click();
-  await expect(heading(app, 'Build your repertoire')).toBeVisible();
-  await button(app, 'Skip for now').click();
-  await expect(heading(app, 'Ready to rock.')).toBeVisible();
-  await expect(text(app, app.t('Invite sent'))).toBeVisible();
-
-  await app.page.evaluate(() => localStorage.setItem('bw-e2e-fn-faults', JSON.stringify({ 'send-email': 'fail' })));
-  await button(app, 'Invite another bandmate').click();
-  const sheet = app.page.getByRole('dialog').filter({ visible: true }).last();
-  await sheet.getByLabel(app.t('Email address'), { exact: true }).fill('jonah.reed@example.com');
-  await sheet.getByRole('button', { name: app.t('Send invite'), exact: true }).click();
-  await expect(text(app, app.t('Email not sent to {email}. Share the link so they can join.', { email: 'jonah.reed@example.com' }))).toBeVisible();
-  await sheet.getByRole('button', { name: app.t('Done'), exact: true }).click();
-
-  const rows = app.page.getByRole('list', { name: app.t('Invited ({count})', { count: 2 }) }).getByRole('listitem');
-  await expect(rows.filter({ hasText: 'marta.cole@example.com' })).toContainText(app.t('Invite sent'));
-  const jonah = rows.filter({ hasText: 'jonah.reed@example.com' });
-  await expect(jonah).toContainText(app.t('Email not sent'));
-  await expect(jonah.getByRole('button', { name: app.t('Share link') })).toBeVisible();
-  await jonah.scrollIntoViewIfNeeded();
-  await shot(app, '200');
-});
-
-test('221: choosing solo after the band was made asks first, with what goes @smoke', async ({ app }) => {
-  test.slow();
-  await makeBand(app);
-  await queueInvite(app, 'marta.cole@example.com');
-  await queueInvite(app, 'jonah.reed@example.com');
-  await button(app, 'Send {count} invites', { count: 2 }).click();
-  await pickSongs(app, 6);
-  await expect(heading(app, 'Ready to rock.')).toBeVisible();
-  await expect.poll(async () => (await madeBand(app)).songs).toBe(6);
-
-  // Back, step by step, to the first question.
-  await app.page.keyboard.press('Escape');
-  for (const title of ['Build your repertoire', 'Invite your bandmates', 'Tell us about you', 'Name your band']) {
-    await expect(heading(app, title)).toBeVisible();
-    await button(app, 'Back').click();
-  }
-  await expect(heading(app, 'What brings you here?')).toBeVisible();
-
-  const ask = () => app.page.getByRole('dialog').filter({ hasText: app.t('Remove {band}?', { band: BAND }) });
-  const goSolo = async () => {
-    await card(app, 'Solo schedule').click();
-    await button(app, 'Continue').click();
-    await expect(ask()).toBeVisible();
-  };
-  await goSolo();
-  const items = app.t('{a} and {b}', { a: app.t('{count} songs', { count: 6 }), b: app.t('{count} invites', { count: 2 }) });
-  await expect(ask()).toContainText(app.t('This removes {items} too.', { items }));
-  await shot(app, '221');
-  await ask().getByRole('button', { name: app.t('Keep the band') }).last().click();
-  await expect(ask()).toHaveCount(0);
-  await expect(heading(app, 'What brings you here?')).toBeVisible();
-  expect(await madeBand(app)).toMatchObject({ exists: true, songs: 6 });
-
-  await goSolo();
-  await ask().getByRole('button', { name: app.t('Remove it') }).click();
-  await expect(heading(app, 'Tell us about you')).toBeVisible();
-  expect((await madeBand(app)).exists).toBe(false);
-});
-
-test('222: songs that did not save are counted on the last screen, and Try again saves them @smoke', async ({ app }) => {
-  await makeBand(app);
-  await button(app, 'Skip for now').click();
-  await app.page.evaluate(() => {
-    (window as unknown as { __bwDemoWrites?: Record<string, string> }).__bwDemoWrites = { songs: 'fail' };
-  });
-  await pickSongs(app, 3);
-  await expect(heading(app, 'Ready to rock.')).toBeVisible();
-  const unsaved = app.page.getByTestId('onboarding-unsaved');
-  await expect(unsaved).toContainText(app.t('{count} songs not saved', { count: 3 }));
-  await shot(app, '222');
-
-  await app.page.evaluate(() => {
-    (window as unknown as { __bwDemoWrites?: Record<string, string> }).__bwDemoWrites = {};
-  });
-  await unsaved.getByRole('button', { name: app.t('Try again') }).click();
-  await expect(unsaved).toHaveCount(0);
-  expect((await madeBand(app)).songs).toBe(3);
-  await shot(app, '222-saved');
-});
 
 test('220: joining from an invite shows the name and instrument typed for them @smoke', async ({ app }) => {
   // A person the demo band invited, who has no account name, instrument or band yet.
@@ -242,12 +110,8 @@ test('220: joining from an invite shows the name and instrument typed for them @
   await expect(button(app, 'Drums')).toHaveAttribute('aria-pressed', 'true');
   await shot(app, '220');
 
-  await button(app, 'Continue').click();
-  const join = button(app, 'Join {band}', { band: 'Velvet Static' });
-  await expect(join).toBeVisible();
-  await expect(text(app, 'Marta Cole')).toBeVisible();
-  await shot(app, '220-join');
-  await join.click();
+  // One tap from here: the button says which band.
+  await button(app, 'Join {band}', { band: 'Velvet Static' }).click();
   await expect(app.page.getByRole('button', { name: app.t('Home'), exact: true }).first()).toBeVisible({ timeout: 30_000 });
   const db = (await app.readDb()) as Db;
   expect(db.profiles.find((p) => p.id === DEMO_USER_ID)?.full_name).toBe('Marta Cole');

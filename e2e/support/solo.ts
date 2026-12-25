@@ -1,5 +1,5 @@
 import { expect, DB_KEY, DEMO_USER_ID, type App } from '../fixtures';
-import { escapeRe } from './flows';
+import { onHome, otherWay, yourBand } from './arrival';
 
 /**
  * A new person on this device, as after "Create account": signed in, no band,
@@ -39,17 +39,8 @@ export async function signUpSolo(app: App) {
   );
   await app.page.reload();
 
-  // "What brings you here?" → Solo schedule → Tell us about you → Go to Home.
-  const solo = app.page.getByRole('radio', { name: new RegExp(escapeRe(app.t('Solo schedule'))) });
-  await expect(solo).toBeVisible({ timeout: 30_000 });
-  // It promises what a solo account gets: there are no private rehearsals (plan live-v2 A5).
-  await expect(solo).toContainText(app.t('Manage personal gigs, keep your own calendar and track your earnings.'));
-  await solo.click();
-  await app.page.getByRole('button', { name: app.t('Continue'), exact: true }).click();
-  await expect(app.page.getByRole('heading', { name: new RegExp(escapeRe(app.t('Tell us about you')), 'i') }).first()).toBeVisible();
-  await app.page.getByRole('button', { name: app.t('Guitar'), exact: true }).click();
-  await app.page.getByRole('button', { name: app.t('Continue'), exact: true }).click();
-  await app.page.getByRole('button', { name: app.t('Go to Home'), exact: true }).click();
-  await expect(app.page.getByRole('button', { name: app.t('Home'), exact: true }).first()).toBeVisible({ timeout: 30_000 });
-  await app.settle();
+  // "Your band" → No band yet: straight to Home.
+  await expect(yourBand(app)).toBeVisible({ timeout: 30_000 });
+  await otherWay(app, 'No band yet').click();
+  await onHome(app);
 }

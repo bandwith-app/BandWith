@@ -145,7 +145,7 @@ test('Pricing › Sets & add-ons: a service opens whole, description included (#
     };
   });
   await openHub(app);
-  await app.page.getByRole('button', { name: new RegExp(`^${escapeRe(app.t('Pricing, fees & services'))}`, 'i') }).first().click();
+  await app.page.getByRole('button', { name: new RegExp(`^${escapeRe(app.t('Prices & quotes'))}`, 'i') }).first().click();
   await expect(app.page.getByRole('button', { name: app.t('Close pricing') }).first()).toBeVisible();
   await app.page.getByRole('button', { name: new RegExp(`^${escapeRe(app.t('Sets & add-ons'))}`) }).filter({ visible: true }).first().click();
   await app.page.getByTestId('pricing-service-open').filter({ hasText: 'Cocktail set' }).first().click();

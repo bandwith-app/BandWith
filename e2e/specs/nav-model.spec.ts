@@ -1,4 +1,5 @@
 import { test, expect, type App } from '../fixtures';
+import { lastTabName } from '../support/tabs';
 import type { Locator, Page } from '@playwright/test';
 import path from 'node:path';
 import { escapeRe, eventDetail, isWide, openCreate, systemBack } from '../support/flows';
@@ -28,7 +29,7 @@ const push = (page: Page, detail: Record<string, unknown>) =>
 const eventId = async (app: App, title: string) => ((await app.readDb()).events as Array<{ id: string; title: string }>).find((e) => e.title === title)!.id;
 
 const tapItem = async (app: App, name: 'Home' | 'Calendar' | 'Chat' | 'Settings') => {
-  await visible(app, new RegExp(`^${app.t(name)}(,.*)?$`)).click();
+  await visible(app, name === 'Settings' ? lastTabName(app.t) : new RegExp(`^${app.t(name)}(,.*)?$`)).click();
   await app.settle();
 };
 
@@ -54,7 +55,7 @@ test.describe('navigation model', () => {
     await hubRow(app, "Your band's plan").or(hubRow(app, 'Your band’s plan')).click();
     await app.settle();
     // The Settings item (on the iPhone Duo's rail, the profile that opens it).
-    expect((await lit(app.page)).join(' ')).toMatch(new RegExp(`${app.t('Settings')}|${app.t('Close profile')}|${app.t('Open profile')}`));
+    expect((await lit(app.page)).join(' ')).toMatch(new RegExp(`${app.t('Band')}|${app.t('Settings')}|${app.t('Close profile')}|${app.t('Open profile')}`));
     expect((await lit(app.page)).join(' ')).not.toMatch(new RegExp(`^${app.t('Chat')}`));
   });
 
@@ -121,7 +122,7 @@ test.describe('navigation model', () => {
     await expect(eventDetail(app)).toBeInViewport();
     // Closing it returns to where I was: Settings.
     await systemBack(app);
-    expect((await lit(app.page)).join(' ')).toMatch(new RegExp(app.t('Settings')));
+    expect((await lit(app.page)).join(' ')).toMatch(new RegExp(`${app.t('Band')}|${app.t('Settings')}`));
   });
 
   test('25: the last tap wins', async ({ app }) => {
@@ -433,7 +434,7 @@ test.describe('navigation model', () => {
     // folds while the suggestion is open beside the songs.
     if (test.info().project.name === 'ipad-landscape') {
       await expect(app.page.locator('.bw-hub-shell[data-bw-hub-folded]')).toHaveCount(1);
-      expect((await lit(app.page)).join(' ')).toMatch(new RegExp(app.t('Settings')));
+      expect((await lit(app.page)).join(' ')).toMatch(new RegExp(`${app.t('Band')}|${app.t('Settings')}`));
     }
     await shot(app.page, '18-inbox-page');
     // Back closes the suggestion, then the song list it came with, then the Inbox shows again.

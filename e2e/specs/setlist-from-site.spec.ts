@@ -1,11 +1,11 @@
 import { test, expect, DB_KEY, DEMO_USER_ID, type App } from '../fixtures';
+import { makeBand, yourBand } from '../support/arrival';
 import { escapeRe } from '../support/flows';
 import { SMALL } from '../../src/lib/__fixtures__/siteSetlistCodes';
 
 /**
  * A setlist made with the free setlist maker on the website arrives in the
- * app: a new person finds its songs in the onboarding and the setlist in the
- * new band; someone with an account gets one sheet, and no song twice.
+ * app: a new person sees it on "Your band" and finds it in the new band; someone with an account gets one sheet, and no song twice.
  */
 
 const PROFILES = ['phone-portrait', 'ipad-landscape', 'duo-book'];
@@ -64,7 +64,7 @@ async function asNewPerson(app: App) {
 }
 
 test.describe('a new person', () => {
-  test('@smoke signs up with a setlist link: its songs are in the step, and the band has the setlist', async ({ app }) => {
+  test('@smoke signs up with a setlist link: the band is made with it', async ({ app }) => {
     await asNewPerson(app);
     await app.page.goto(LINK);
     await expect(heading(app, 'Create account')).toBeVisible();
@@ -79,28 +79,11 @@ test.describe('a new person', () => {
     await expect(heading(app, 'Check your email')).toBeVisible();
     await app.page.getByLabel(app.t('Confirmation code'), { exact: true }).fill('482913');
 
-    await expect(heading(app, 'What brings you here?')).toBeVisible();
-    await app.page.getByRole('radio', { name: new RegExp(escapeRe(app.t('Manage my band'))) }).click();
-    await button(app, 'Continue').click();
-    await app.page.getByPlaceholder('The Groovemasters').fill(BAND);
-    await button(app, 'Continue').click();
-    await expect(heading(app, 'Tell us about you')).toBeVisible({ timeout: 15_000 });
-    await button(app, 'Guitar').click();
-    await button(app, 'Continue').click();
-    await expect(heading(app, 'Invite your bandmates')).toBeVisible();
-    await button(app, 'Skip for now').click();
-
-    await expect(heading(app, 'Build your repertoire')).toBeVisible();
+    await expect(yourBand(app)).toBeVisible();
+    await expect(app.page.getByText(SETLIST)).toBeVisible();
     await expect(app.page.getByText(app.t('{count} songs from your setlist', { count: 4 }))).toBeVisible();
-    for (const [title] of ORDER) await expect(button(app, 'Remove {title}', { title })).toBeVisible();
-    await app.check('the songs step with the setlist from the website');
-    await button(app, 'Continue').click();
-
-    await expect(heading(app, 'Ready to rock.')).toBeVisible();
-    await expect(app.page.getByTestId('onboarding-setlist')).toContainText(SETLIST);
-    await app.check('Ready to rock with the setlist');
-    await button(app, 'Go to Home').click();
-    await expect(button(app, 'Home').first()).toBeVisible({ timeout: 30_000 });
+    await app.check('Your band with the setlist from the website');
+    await makeBand(app, BAND);
     // Used up: no sheet asks for it again.
     await expect(app.page.getByText(app.t('Your setlist is here'))).toHaveCount(0);
 
