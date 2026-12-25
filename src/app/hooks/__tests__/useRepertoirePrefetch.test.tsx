@@ -2,12 +2,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, renderHook } from '@testing-library/react';
 
 const m = vi.hoisted(() => ({ native: true, cellular: false, choice: { auto: false, wifiOnly: false }, refresh: vi.fn(async () => true),
-  keep: vi.fn(async (_u: string, _b: string, _may: () => boolean) => true) }));
+  keep: vi.fn(async (_u: string, _b: string, _may: () => boolean) => true), kept: true }));
 vi.mock('@capacitor/core', () => ({ Capacitor: { isNativePlatform: () => m.native } }));
 vi.mock('@/lib/appResume', () => ({ onAppResume: () => () => {} }));
 vi.mock('@/lib/livePackConsent', () => ({ LIVE_PACK_CHOICE_EVENT: 'x', readChoice: () => m.choice }));
-vi.mock('@/lib/offline/repertoire', () => ({ refreshKeptRepertoire: m.refresh, REPERTOIRE_MAX_AGE_MS: 3 * 60 * 60 * 1000 }));
-vi.mock('@/lib/score/ahead', () => ({ keepRepertoireScores: m.keep }));
+vi.mock('@/lib/offline/repertoire', () => ({ refreshKeptRepertoire: m.refresh }));
+vi.mock('@/lib/score/ahead', () => ({ keepRepertoireScores: m.keep, scoresKeptSince: () => () => m.kept }));
 vi.mock('@/lib/connection', () => ({ onCellular: () => m.cellular }));
 import { useRepertoirePrefetch } from '../useRepertoirePrefetch';
 
@@ -15,6 +15,7 @@ beforeEach(() => {
   vi.useFakeTimers();
   Object.assign(m, { native: true, cellular: false, choice: { auto: false, wifiOnly: false } });
   m.refresh.mockReset().mockResolvedValue(true);
+  m.kept = true;
   m.keep.mockReset().mockResolvedValue(true);
 });
 afterEach(() => {
@@ -55,27 +56,17 @@ describe('the digital scores of the setlists kept (320)', () => {
     expect(m.refresh).toHaveBeenCalled();
     expect(m.keep).not.toHaveBeenCalled();
   });
-  it('also when the setlists were read a while ago (Repertoire was opened); once they are here, asked again with the setlists or after 3 hours', async () => {
+  it('also when the setlists were read a while ago (Repertoire was opened)', async () => {
     m.choice.auto = true;
     m.refresh.mockResolvedValue(false);
-    m.keep.mockResolvedValueOnce(false);
     await run();
     expect(m.keep).toHaveBeenCalledTimes(2);
-    const again = async () => {
-      window.dispatchEvent(new Event('online'));
-      await vi.advanceTimersByTimeAsync(10);
-    };
-    // band-a's were not all here: tried again.
-    await again();
-    expect(m.keep.mock.calls.slice(2).map((c) => c[1])).toEqual(['band-a']);
-    await again();
-    expect(m.keep).toHaveBeenCalledTimes(3);
-    m.refresh.mockResolvedValueOnce(true);
-    await again();
-    expect(m.keep).toHaveBeenCalledTimes(4);
-    await vi.advanceTimersByTimeAsync(3 * 60 * 60 * 1000);
-    await again();
-    expect(m.keep).toHaveBeenCalledTimes(6);
+  });
+  it('"Delete all" while one band’s come down stops the next bands too', async () => {
+    m.choice.auto = true;
+    m.keep.mockImplementationOnce(async () => (m.kept = false));
+    await run();
+    expect(m.keep).toHaveBeenCalledTimes(1);
   });
   it('they stop when the phone goes to mobile data with "Wi-Fi only", or the yes is taken back', async () => {
     m.choice = { auto: true, wifiOnly: true };

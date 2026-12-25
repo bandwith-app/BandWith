@@ -80,6 +80,9 @@ const stillKept = (userId: string | null | undefined, bandId: string) => {
   return () => (drops.get(all) ?? 0) === at[0] && dropsOf(userId, bandId) === at[1];
 };
 
+/** Nothing was deleted with "Delete all" since this was called? */
+export const scoresKeptSince = (userId: string): (() => boolean) => stillKept(userId, '*');
+
 /** Is this file of the song on the device? */
 const hasFile = async (userId: string | null | undefined, score: SongScore) =>
   (await listOfflineKeys(getCacheKey(userId, score.bandId, `score_file:${score.bandId}/${score.songId}/`))).includes(fileKey(userId, score.path));
@@ -117,8 +120,8 @@ export async function loadScores(userId: string | null | undefined, bandId: stri
       continue;
     }
     known.set(seen(userId, id), score);
-    if (score && kept()) await setOfflineItem(rowKey(userId, bandId, id), score);
-    else if (!score && had) await forget(userId, bandId, id);
+    if (score) await setOfflineItem(rowKey(userId, bandId, id), score, kept);
+    else if (had) await forget(userId, bandId, id);
   }
   tell();
   return (await Promise.all(renewed)).every(Boolean);
@@ -137,7 +140,7 @@ async function renew(userId: string | null | undefined, had: SongScore, score: S
   // Meanwhile this device changed it, or a second look did the same.
   if (known.get(k)?.path !== had.path) return known.get(k)?.path === score.path;
   known.set(k, score);
-  await setOfflineItem(rowKey(userId, score.bandId, score.songId), score);
+  await setOfflineItem(rowKey(userId, score.bandId, score.songId), score, kept);
   await dropFiles(userId, score.bandId, score.songId, score.path);
   tell();
   return true;
@@ -288,14 +291,14 @@ async function readFile(userId: string | null | undefined, path: string): Promis
   const xml = await musicXmlText(new Uint8Array(await data.arrayBuffer()));
   // A venue's Wi-Fi sign-in page answers for the file: never kept as the score.
   if (!/<score-(partwise|timewise)\b/.test(xml)) throw new Error('offline');
-  if (keeping()) await setOfflineItem(key, xml);
+  await setOfflineItem(key, xml, keeping);
   return xml;
 }
 
 /** Read this session, but its copy went ("Delete all"): kept again. */
 async function keepText(userId: string | null | undefined, path: string, xml: string, keeping: () => boolean) {
   const key = fileKey(userId, path);
-  if (!(await getOfflineItem<string>(key)) && keeping()) await setOfflineItem(key, xml);
+  if (!(await getOfflineItem<string>(key))) await setOfflineItem(key, xml, keeping);
 }
 
 /** A score's MusicXML. Throws 'offline' (no copy, no signal), 'not-musicxml', 'too-large'. */
@@ -322,11 +325,11 @@ export function scoreText(userId: string | null | undefined, path: string): Prom
 export async function keepScores(userId: string, bandId: string, songIds: string[], may: () => boolean = () => true): Promise<boolean> {
   if (!(await scoresOn(bandId))) return true;
   const kept = stillKept(userId, bandId);
-  if (!(await loadScores(userId, bandId, songIds, may))) return false;
+  // Not answered, or a corrected one that did not come: the others are looked at all the same.
+  let all = await loadScores(userId, bandId, songIds, may);
   const prefix = getCacheKey(userId, bandId, `score_file:${bandId}/`);
   const files = await listOfflineKeys(prefix);
   const here = new Set(files);
-  let all = true;
   for (const id of new Set(songIds)) {
     const score = heldScore(userId, id);
     if (!score) continue;
@@ -338,10 +341,13 @@ export async function keepScores(userId: string, bandId: string, songIds: string
         all = false;
         continue;
       }
+      const from = Date.now();
       try {
         await readFile(userId, score.path);
         if (!(await getOfflineItem<string>(key))) all = false;
       } catch {
+        // A line that stalls: the next ones would too, and the setlist waits for them.
+        if (Date.now() - from >= FILE_WAIT_MS / 2) return false;
         all = false;
         continue;
       }

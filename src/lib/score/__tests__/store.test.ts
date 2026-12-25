@@ -9,6 +9,7 @@ const h = vi.hoisted(() => ({
   downloads: 0,
   wait: null as Promise<void> | null,
   hang: null as Promise<void> | null,
+  missing: null as string | null,
   device: new Map<string, unknown>(),
 }));
 vi.mock('@/lib/supabase', () => ({
@@ -25,10 +26,10 @@ vi.mock('@/lib/supabase', () => ({
     }),
     storage: {
       from: () => ({
-        download: async () => {
+        download: async (path: string) => {
           h.downloads++;
           await h.hang;
-          return h.online && h.file ? { data: { arrayBuffer: async () => new TextEncoder().encode(h.file!).buffer }, error: null } : { data: null, error: new Error('x') };
+          return h.online && h.file && path !== h.missing ? { data: { arrayBuffer: async () => new TextEncoder().encode(h.file!).buffer }, error: null } : { data: null, error: new Error('x') };
         },
       }),
     },
@@ -38,7 +39,7 @@ vi.mock('@/lib/flags', () => ({ fetchBandFlags: async () => null, resolveFlag: (
 vi.mock('@/lib/offline/storage', () => ({
   getCacheKey: (u: string, b: string, k: string) => `bw:${u}:${b}:${k}`,
   getOfflineItem: async (k: string) => h.device.get(k) ?? null,
-  setOfflineItem: async (k: string, v: unknown) => void h.device.set(k, v),
+  setOfflineItem: async (k: string, v: unknown, ok: () => boolean = () => true) => ok() && !!h.device.set(k, v),
   removeOfflineItem: async (k: string) => void h.device.delete(k),
   listOfflineKeys: async (p: string) => [...h.device.keys()].filter((k) => k.startsWith(p)),
 }));
@@ -54,7 +55,7 @@ const row = (path: string) => ({ song_id: 's1', band_id: 'b', path, parts: [{ id
 const files = () => [...h.device.keys()].filter((k) => k.includes('score_file:'));
 
 beforeEach(() => {
-  Object.assign(h, { rows: [row('b/s1/one.mxl')], file: '<score-partwise><part id="P1"/></score-partwise>', online: true, on: true, wait: null, hang: null, asked: 0, downloads: 0 });
+  Object.assign(h, { rows: [row('b/s1/one.mxl')], file: '<score-partwise><part id="P1"/></score-partwise>', online: true, on: true, wait: null, hang: null, missing: null, asked: 0, downloads: 0 });
   h.device.clear();
   resetScores();
   setServerProbe(null);
@@ -276,5 +277,53 @@ describe('scores kept ahead', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+  it('a corrected one that does not come leaves the others coming', async () => {
+    await keepScores('u', 'b', ['s1']);
+    h.rows = [row('b/s1/two.mxl'), { ...row('b/s2/one.mxl'), song_id: 's2' }];
+    h.missing = 'b/s1/two.mxl';
+    expect(await keepScores('u', 'b', ['s1', 's2'])).toBe(false);
+    expect(files().sort()).toEqual(['bw:u:b:score_file:b/s1/one.mxl', 'bw:u:b:score_file:b/s2/one.mxl']);
+  });
+  it('a line that stalls is waited for once, not for every song', async () => {
+    vi.useFakeTimers();
+    try {
+      two();
+      h.hang = new Promise<void>(() => {});
+      setServerProbe(async () => true);
+      const going = keepScores('u', 'b', ['s1', 's2']);
+      await vi.advanceTimersByTimeAsync(61_000);
+      expect(await going).toBe(false);
+      expect(h.downloads).toBe(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+  it('the kept setlists: not looked at again for 3 hours, but at once with another song or after "Delete all"', async () => {
+    two();
+    const setlist = (...ids: string[]) => h.device.set('bw:v:b:repertoire', { songs: [], setlists: [{ id: 'sl', rows: ids.map((song_id) => ({ song_id })) }], savedAt: 1 });
+    const look = async () => ((h.asked = 0), await keepRepertoireScores('v', 'b', () => true), h.asked);
+    setlist('s1');
+    expect(await look()).toBe(1);
+    expect(await look()).toBe(0);
+    setlist('s1', 's2');
+    expect(await look()).toBe(1);
+    expect(await look()).toBe(0);
+    await dropScores('v');
+    expect(await look()).toBe(1);
+    expect(files()).toHaveLength(2);
+    vi.useFakeTimers({ now: Date.now() + 4 * 60 * 60 * 1000, toFake: ['Date'] });
+    expect(await look()).toBe(1);
+    vi.useRealTimers();
+  });
+  it('a band left while its score is on its way: nothing of it stays', async () => {
+    let arrive = () => {};
+    h.hang = new Promise<void>((r) => (arrive = r));
+    const going = keepScores('u', 'b', ['s1']);
+    await vi.waitFor(() => expect(h.downloads).toBe(1));
+    await dropScores('u', ['other']);
+    arrive();
+    expect(await going).toBe(false);
+    expect(h.device.size).toBe(0);
   });
 });

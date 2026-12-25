@@ -2,8 +2,8 @@ import { useEffect, useRef } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { onAppResume } from '@/lib/appResume';
 import { LIVE_PACK_CHOICE_EVENT, readChoice } from '@/lib/livePackConsent';
-import { refreshKeptRepertoire, REPERTOIRE_MAX_AGE_MS } from '@/lib/offline/repertoire';
-import { keepRepertoireScores } from '@/lib/score/ahead';
+import { refreshKeptRepertoire } from '@/lib/offline/repertoire';
+import { keepRepertoireScores, scoresKeptSince } from '@/lib/score/ahead';
 import { onCellular } from '@/lib/connection';
 
 /**
@@ -20,8 +20,6 @@ import { onCellular } from '@/lib/connection';
  */
 export function useRepertoirePrefetch(userId: string | null | undefined, bandIds: string[] | null) {
   const busy = useRef(false);
-  /** Band → when all its scores were last here. */
-  const scoresAt = useRef(new Map<string, number>());
   const key = bandIds ? bandIds.slice().sort().join(',') : '';
   useEffect(() => {
     if (!userId || !key || !Capacitor.isNativePlatform()) return;
@@ -34,14 +32,13 @@ export function useRepertoirePrefetch(userId: string | null | undefined, bandIds
       const choice = readChoice(userId);
       if (busy.current || navigator.onLine === false || (choice.wifiOnly && onCellular())) return;
       busy.current = true;
+      // "Delete all" meanwhile: no band's scores come down any more in this round.
+      const kept = scoresKeptSince(userId);
       try {
         for (const id of key.split(',')) {
           if (!alive) return;
-          const read = await refreshKeptRepertoire(userId, id).catch(() => false);
-          // All here since the setlists were last read: not looked at again for a while.
-          if (!scoresMay() || (!read && Date.now() - (scoresAt.current.get(id) ?? -Infinity) < REPERTOIRE_MAX_AGE_MS)) continue;
-          if (await keepRepertoireScores(userId, id, scoresMay).catch(() => false)) scoresAt.current.set(id, Date.now());
-          else scoresAt.current.delete(id);
+          await refreshKeptRepertoire(userId, id).catch(() => false);
+          if (scoresMay() && kept()) await keepRepertoireScores(userId, id, () => scoresMay() && kept()).catch(() => false);
         }
       } finally {
         busy.current = false;
