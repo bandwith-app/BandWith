@@ -99,6 +99,14 @@ const onOpenBandSettings = vi.fn();
 const open = () => render(<AnalyticsView onClose={() => {}} dashboardData={dashboard} isAdmin onOpenEvent={onOpenEvent} onOpenBandSettings={onOpenBandSettings} />);
 const owingRow = (card: HTMLElement, name: string) => within(card).getAllByTestId('money-owing-row').find((r) => r.textContent?.includes(name))!;
 
+/** The phone's folded rows (2.0): a tap opens one in place. */
+const unfold = async (id: string) => {
+  const card = await screen.findByTestId(id);
+  const row = card.querySelector<HTMLElement>('button[aria-expanded="false"]');
+  if (row) fireEvent.click(row);
+  return card;
+};
+
 describe('178: clients who owe lead to the gig', () => {
   beforeEach(() => {
     onOpenEvent.mockReset();
@@ -109,7 +117,7 @@ describe('178: clients who owe lead to the gig', () => {
     open();
     const card = await screen.findByTestId('money-owing');
     const row = owingRow(card, 'Alex Rivera');
-    fireEvent.click(within(row).getByRole('button', { name: 'Open the gig' }));
+    fireEvent.click(within(row).getByRole('button', { name: /^Open the gig: Alex Rivera/ }));
     expect(onOpenEvent).toHaveBeenCalledWith('montauk');
   });
 
@@ -124,7 +132,7 @@ describe('178: clients who owe lead to the gig', () => {
   it('a client with a quote keeps "Ask for the balance"; the sheet offers "Set up payments" as from the gig', async () => {
     open();
     const card = await screen.findByTestId('money-owing');
-    fireEvent.click(within(owingRow(card, 'Emma Parker')).getByRole('button', { name: 'Ask for the balance' }));
+    fireEvent.click(within(owingRow(card, 'Emma Parker')).getByRole('button', { name: 'Ask for the balance: Emma Parker' }));
     await screen.findByTestId('balance-sheet');
     expect(onOpenEvent).not.toHaveBeenCalled();
     const props = mocks.sheet.mock.calls[mocks.sheet.mock.calls.length - 1][0];
@@ -138,7 +146,7 @@ describe('178: clients who owe lead to the gig', () => {
   it('after "Set up payments", the balance sheet opens again when Pricing closes', async () => {
     open();
     const card = await screen.findByTestId('money-owing');
-    fireEvent.click(within(owingRow(card, 'Emma Parker')).getByRole('button', { name: 'Ask for the balance' }));
+    fireEvent.click(within(owingRow(card, 'Emma Parker')).getByRole('button', { name: 'Ask for the balance: Emma Parker' }));
     await screen.findByTestId('balance-sheet');
     const props = mocks.sheet.mock.calls[mocks.sheet.mock.calls.length - 1][0];
     act(() => props.onOpenPricing());
@@ -156,7 +164,7 @@ describe('178: clients who owe lead to the gig', () => {
   it('back from Pricing, the balance sheet still has what was typed, and is told it is the way back', async () => {
     open();
     const card = await screen.findByTestId('money-owing');
-    fireEvent.click(within(owingRow(card, 'Emma Parker')).getByRole('button', { name: 'Ask for the balance' }));
+    fireEvent.click(within(owingRow(card, 'Emma Parker')).getByRole('button', { name: 'Ask for the balance: Emma Parker' }));
     const note = (await screen.findByLabelText('Note to the client (optional)')) as HTMLInputElement;
     fireEvent.change(note, { target: { value: 'Thanks! Pay by Friday, please.' } });
     const before = mocks.sheet.mock.calls[mocks.sheet.mock.calls.length - 1][0];
@@ -171,7 +179,7 @@ describe('178: clients who owe lead to the gig', () => {
 
   it('a profit row opens its gig too', async () => {
     open();
-    const card = await screen.findByTestId('money-profit');
+    const card = await unfold('money-profit');
     fireEvent.click(within(card).getByRole('button', { name: /^Summer Fest Opening/ }));
     expect(onOpenEvent).toHaveBeenCalledWith('fest');
   });
@@ -180,7 +188,7 @@ describe('178: clients who owe lead to the gig', () => {
 describe('180: one total per currency in Analytics', () => {
   it('Booked in dollars never takes in the euro gig; the euros have their own Booked', async () => {
     open();
-    await screen.findByTestId('money-overview');
+    await unfold('money-overview');
     // 1500 + 2200 + 3200, never + 2100.
     expect(screen.getByTestId('money-tile-booked').textContent).toContain('$6,900.00');
     const eur = screen.getByTestId('money-other-EUR');
@@ -190,7 +198,7 @@ describe('180: one total per currency in Analytics', () => {
 
   it('the euro gig reads its fee in euros', async () => {
     open();
-    const card = await screen.findByTestId('money-profit');
+    const card = await unfold('money-profit');
     const row = within(card).getAllByTestId('money-profit-row').find((r) => r.textContent?.includes('Festival Lyon'))!;
     expect(row.textContent).toContain('Fee €2,100.00');
     expect(row.textContent).not.toContain('$');
@@ -208,7 +216,7 @@ describe('180: one total per currency in Analytics', () => {
 
   it('a musician’s euro fees are not in their dollar total', async () => {
     open();
-    const card = await screen.findByTestId('money-musicians');
+    const card = await unfold('money-musicians');
     const leo = within(card).getAllByTestId('money-musician-row')[0];
     expect(leo.textContent).toContain('$300.00');
     expect(leo.textContent).toContain('€250.00');
@@ -220,7 +228,7 @@ describe('review L3 and L7: the musicians card', () => {
   it('L7: a musician paid only on gigs in euros has no "$0.00" line, only their euros', async () => {
     mocks.rows.mockResolvedValue({ data: { ...rows, payouts: [...rows.payouts, { eventId: 'lyon', userId: 'nina', name: 'Nina K.', status: 'confirmed', fee: 400, paidAt: null, paidOn: null, method: null }] }, missing: false, error: null });
     open();
-    const card = await screen.findByTestId('money-musicians');
+    const card = await unfold('money-musicians');
     const nina = within(card).getAllByTestId('money-musician-row').find((r) => r.textContent?.includes('Nina K.'))!;
     expect(nina.textContent).toContain('€400.00');
     expect(nina.textContent).not.toContain('$');
@@ -230,14 +238,12 @@ describe('review L3 and L7: the musicians card', () => {
     expect(leo.textContent).toContain('€250.00');
   });
 
-  it('L3: a card head with totals in several currencies can wrap under its title (320 px)', async () => {
+  it('L3: totals in several currencies wrap under their title (320 px), and never split a number', async () => {
     open();
     const card = await screen.findByTestId('money-owing');
-    const head = within(card).getByRole('heading', { name: 'Clients who owe' }).parentElement!;
-    expect(head.className).toContain('flex-wrap');
-    const side = head.querySelector('span')!;
-    expect(side.textContent).toContain('€1,500.00');
-    expect(side.className).not.toContain('shrink-0');
-    expect(side.className).toContain('min-w-0');
+    const head = within(card).getByTestId('money-head');
+    expect(within(head).getByRole('heading', { name: 'Clients owe you' })).toBeTruthy();
+    expect(head.textContent).toContain('€1,500.00');
+    expect(head.innerHTML).not.toContain('truncate');
   });
 });

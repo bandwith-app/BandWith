@@ -263,7 +263,7 @@ test.describe('one new band in New York, on every page', () => {
         for (const m of db.event_members as Row[]) if (m.event_id === e.id) m.status = 'confirmed';
       });
       await app.page.getByRole('button', { name: analyticsName(app) }).filter({ visible: true }).first().click();
-      const due = app.page.getByRole('region', { name: app.t('Payouts due · {title}', { title: GIG }) }).filter({ visible: true }).first();
+      const due = app.page.getByRole('listitem', { name: app.t('Payouts due · {title}', { title: GIG }) }).filter({ visible: true }).first();
       await due.scrollIntoViewIfNeeded();
       await expect(due).toContainText(`$${MARTA}`);
       await onlyDollars(app, 'payouts');

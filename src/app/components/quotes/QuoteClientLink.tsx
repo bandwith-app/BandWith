@@ -417,7 +417,7 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
         value: balancePaid ? t('Paid') : balanceAsked ? t('Asked') : t('Not asked yet'),
         done: balancePaid,
         // L-5: a cancelled or missing gig has no balance to open; one paid before it was cancelled does (Undo, for money given back).
-        action: (gigState === 'cancelled' && !balancePaid) || gigState === 'none' ? undefined : { label: balancePaid || balanceAsked ? t('Open', { context: 'verb' }) : t('Ask for the balance'), onClick: onBalance },
+        action: (gigState === 'cancelled' && !balancePaid) || gigState === 'none' ? undefined : { label: t('Open', { context: 'verb' }), onClick: onBalance },
       });
     }
     const primary =
@@ -433,6 +433,9 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
                 onOpenGig && gig
                 ? { label: t('Open gig'), icon: <ArrowUpRight className="w-4 h-4" />, onClick: onOpenGig, loading: false }
                 : null;
+    // What the main button does has no second button on its row.
+    const same = primary?.onClick === onBalance ? 'balance' : primary && (primary.onClick === onOpenGig || primary.onClick === onCreateGig) ? 'gig' : null;
+    for (const r of rows) if (r.key === same) r.action = undefined;
     const body = (
       <div className="flex flex-col gap-3" data-testid="quote-next-steps">
         <ul className="flex flex-col">

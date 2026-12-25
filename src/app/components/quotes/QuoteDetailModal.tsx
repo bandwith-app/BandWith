@@ -286,16 +286,17 @@ export const QuoteDetailModal: React.FC<QuoteDetailModalProps> = ({
   const heroChipStyle: React.CSSProperties = { backgroundColor: 'var(--accent-quote-fg)', color: 'var(--accent-quote)' };
   const heroTintStyle: React.CSSProperties = { backgroundColor: 'color-mix(in srgb, currentColor 8%, transparent)' };
 
-  const item = (label: string, icon: React.ReactNode, onClick: () => void, opts: { note?: string; danger?: boolean } = {}) => (
+  const item = (label: string, icon: React.ReactNode, onClick: () => void, opts: { note?: string; danger?: boolean; off?: boolean } = {}) => (
     <button
       type="button"
       role="menuitem"
+      disabled={opts.off}
       onClick={() => {
         setMenuAnchor(null);
         onClick();
       }}
       className={cn(
-        'w-full min-h-11 px-3 py-2 rounded-[14px] flex items-center gap-3 text-left cursor-pointer hover:bg-foreground/[0.06] active:bg-foreground/[0.08] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foreground [&_svg]:w-4 [&_svg]:h-4 [&_svg]:shrink-0',
+        'w-full min-h-11 px-3 py-2 rounded-[14px] flex items-center gap-3 text-left cursor-pointer hover:bg-foreground/[0.06] active:bg-foreground/[0.08] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foreground disabled:opacity-60 disabled:cursor-default [&_svg]:w-4 [&_svg]:h-4 [&_svg]:shrink-0',
         opts.danger && 'text-destructive',
       )}
     >
@@ -526,7 +527,7 @@ export const QuoteDetailModal: React.FC<QuoteDetailModalProps> = ({
           <AnchoredMenu id={menuId} anchor={menuAnchor} onClose={() => setMenuAnchor(null)} className="min-w-[230px] max-w-[300px] rounded-[20px] bg-popover text-popover-foreground border border-border shadow-lg p-1.5 flex flex-col">
             {editOffLine && <p className="px-3 py-2 bw-body-sm text-muted-foreground [overflow-wrap:anywhere]" data-testid="quote-edit-off">{editOffLine}</p>}
             {canEdit && onEdit && item(t('Edit quote'), <Edit2 />, () => onEdit(quote))}
-            {onUndoOutcome && item(t('Undo'), <RotateCcw />, onUndoOutcome)}
+            {onUndoOutcome && item(t('Undo'), <RotateCcw />, onUndoOutcome, { off: undoing })}
             {onDuplicate && item(t('Make a copy'), <Copy />, () => onDuplicate(quote))}
             {item(t('Share quote'), <Share2 />, () => openShare('sent'))}
             {/* Only records the status: sending is the page's button. */}

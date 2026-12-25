@@ -249,10 +249,10 @@ test.describe('navigation model', () => {
     await systemBack(app);
     await expect(paneWith(app, /Rachel Kim/i)).toHaveCount(0);
     await expect(app.page.getByRole('button', { name: /RACHEL KIM/i }).filter({ visible: true })).not.toHaveCount(0);
-    await expect(app.page.getByRole('heading', { name: app.t('All quotes'), exact: true }).filter({ visible: true })).not.toHaveCount(0);
+    await expect(app.page.getByRole('heading', { name: app.t('Quotes'), exact: true }).filter({ visible: true })).not.toHaveCount(0);
     await systemBack(app);
     // Home again: the quotes list has gone (Home's own rows may name her too).
-    await expect(app.page.getByRole('heading', { name: app.t('All quotes'), exact: true }).filter({ visible: true })).toHaveCount(0);
+    await expect(app.page.getByRole('heading', { name: app.t('Quotes'), exact: true }).filter({ visible: true })).toHaveCount(0);
     expect((await lit(app.page)).join(' ')).toMatch(new RegExp(app.t('Home')));
   });
 

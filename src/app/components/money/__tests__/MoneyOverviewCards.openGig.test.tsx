@@ -34,7 +34,7 @@ describe('ClientsOweCard: the balance sheet opens a gig', () => {
   it('Open gig closes the sheet and opens that gig', async () => {
     const onOpenEvent = vi.fn();
     render(<ClientsOweCard owing={owing} bandId="band-1" bandName="The Night Shift" onChanged={vi.fn()} onOpenEvent={onOpenEvent} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Ask for the balance' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Ask for the balance: / }));
     fireEvent.click(await screen.findByRole('button', { name: 'deposit step: open gig' }));
     expect(onOpenEvent).toHaveBeenCalledWith('evt-new');
     expect(screen.queryByRole('dialog', { name: 'Ask for the balance' })).toBeNull();
@@ -42,7 +42,7 @@ describe('ClientsOweCard: the balance sheet opens a gig', () => {
 
   it('with no way to open a gig, the sheet gets no Open gig (no message pointing at a missing button)', async () => {
     render(<ClientsOweCard owing={owing} bandId="band-1" bandName="The Night Shift" onChanged={vi.fn()} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Ask for the balance' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Ask for the balance: / }));
     expect((await screen.findByTestId('has-open-gig')).textContent).toBe('no');
   });
 });

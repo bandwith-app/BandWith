@@ -95,10 +95,20 @@ afterEach(() => {
 const dashboard = { eventStats: { totalRevenue: 7300.5, totalEvents: 9, confirmedEvents: 3, upcomingEvents: 1, revenueChange: 12 }, memberStats: { totalEarned: 850, revenueChange: 0 } } as any;
 const open = (isAdmin: boolean) => render(<AnalyticsView onClose={() => {}} dashboardData={dashboard} isAdmin={isAdmin} />);
 
+/** The phone's folded rows (2.0): a tap opens one in place. */
+const unfold = async (id: string) => {
+  const card = await screen.findByTestId(id);
+  const row = card.querySelector<HTMLElement>('button[aria-expanded="false"]');
+  if (row) fireEvent.click(row);
+  return card;
+};
+
 describe('Analytics: money overview (plan F6)', () => {
   it('an admin sees the six numbers of the module, with two decimals, instead of Total revenue', async () => {
     open(true);
-    await screen.findByTestId('money-overview');
+    // One row on a phone: what is booked and collected, the six numbers a tap away.
+    expect((await screen.findByTestId('money-overview')).textContent).toContain('$7,300.50 booked · $3,160.00 collected');
+    await unfold('money-overview');
     // Review M6: two years back too, for the clients who still owe for an older gig.
     expect(mocks.rows).toHaveBeenCalledWith('band-1', '2024-01-01', '2026-12-31', { typedIncome: true });
     // Golden: 1500 + 2200 + 3600.50; fest and the two deposits; the rest; the fees; van + room; what is left.
@@ -113,7 +123,7 @@ describe('Analytics: money overview (plan F6)', () => {
 
   it('profit per gig is the gig card’s band fund', async () => {
     open(true);
-    const card = await screen.findByTestId('money-profit');
+    const card = await unfold('money-profit');
     const row = within(card).getAllByTestId('money-profit-row').find((r) => r.textContent?.includes('Montauk'))!;
     expect(gigBandFund(2200, 300, [{ amount: 180 }])).toBe(1720);
     expect(row.textContent).toContain('$1,720.00');
@@ -122,7 +132,7 @@ describe('Analytics: money overview (plan F6)', () => {
 
   it('the month chart is on cash basis: money in and out by the day it was recorded', async () => {
     open(true);
-    const chart = await screen.findByTestId('money-cash-chart');
+    const chart = await unfold('money-cash-chart');
     const months = within(chart).getAllByTestId('money-cash-month');
     expect(months).toHaveLength(6);
     const nov = months[4];
@@ -140,10 +150,11 @@ describe('Analytics: money overview (plan F6)', () => {
     mocks.rows.mockResolvedValue({ data: sent, missing: false, error: null });
     const onOpenMoneyFlow = vi.fn();
     render(<AnalyticsView onClose={() => {}} dashboardData={dashboard} isAdmin onOpenMoneyFlow={onOpenMoneyFlow} />);
-    const chart = await screen.findByTestId('money-cash-chart');
+    const chart = await unfold('money-cash-chart');
     // 3,160 from clients + 140; 550.25 to musicians (250.25 not confirmed) + 500.33 of expenses.
     for (const text of ['$3,300.00', '$1,050.58', '$2,249.42', 'Left', 'Money out includes $250.25 sent to musicians and not confirmed yet.']) expect(chart.textContent).toContain(text);
-    expect(screen.getByTestId('money-musicians').textContent).toContain('sent, not confirmed $250.25 · still to pay $0.00');
+    expect((await unfold('money-musicians')).textContent).toContain('sent, not confirmed $250.25 · still to pay $0.00');
+    await unfold('money-overview');
     expect(tile('net').textContent).toContain('Expected profit');
     fireEvent.click(within(chart).getByRole('button', { name: 'Open Money flow' }));
     expect(onOpenMoneyFlow).toHaveBeenCalledTimes(1);
@@ -166,18 +177,18 @@ describe('Analytics: money overview (plan F6)', () => {
   it('the reminder opens the existing final balance sheet and sends nothing by itself', async () => {
     open(true);
     const card = await screen.findByTestId('money-owing');
-    fireEvent.click(within(card).getByRole('button', { name: 'Send a reminder' }));
+    fireEvent.click(within(card).getByRole('button', { name: 'Remind: Alex Rivera' }));
     expect((await screen.findByTestId('balance-sheet')).textContent).toBe('q-wedding');
     expect(mocks.sheet.mock.calls[0][0]).toMatchObject({ open: true, bandId: 'band-1', bandName: 'Velvet Static', eventId: 'montauk' });
     expect(mocks.markSent).not.toHaveBeenCalled();
     expect(mocks.email).not.toHaveBeenCalled();
     // A gig whose balance was never asked offers to ask for it.
-    expect(within(card).getByRole('button', { name: 'Ask for the balance' })).toBeTruthy();
+    expect(within(card).getByRole('button', { name: /^Ask for the balance: / })).toBeTruthy();
   });
 
   it('musicians’ year totals add up to the Musicians tile', async () => {
     open(true);
-    const card = await screen.findByTestId('money-musicians');
+    const card = await unfold('money-musicians');
     const people = within(card).getAllByTestId('money-musician-row');
     expect(people.map((p) => p.textContent)).toEqual([
       expect.stringContaining('Leo M.'),
@@ -192,7 +203,7 @@ describe('Analytics: money overview (plan F6)', () => {
     open(true);
     const card = await screen.findByTestId('money-exports');
     expect(screen.queryByTestId('year-end-sheet')).toBeNull();
-    fireEvent.click(within(card).getByRole('button', { name: 'Open exports' }));
+    fireEvent.click(within(card).getByRole('button', { name: /^Exports & year-end/ }));
     expect((await screen.findByTestId('year-end-sheet')).textContent).toBe('band-1·Velvet Static');
   });
 
@@ -204,7 +215,7 @@ describe('Analytics: money overview (plan F6)', () => {
     for (const id of ['money-overview', 'money-cash-chart', 'money-owing', 'money-profit', 'money-musicians', 'money-exports', 'year-end-sheet']) expect(screen.queryByTestId(id)).toBeNull();
     expect(screen.queryByText('Exports & year-end')).toBeNull();
     expect(document.body.textContent).not.toContain('$7,300.50');
-    expect(screen.queryByText('Clients who owe')).toBeNull();
+    expect(screen.queryByText('Clients owe you')).toBeNull();
     // UX audit 12-15 D-12: a member's change is their own pay, not the band's revenue.
     expect(screen.queryByText('Revenue vs previous period')).toBeNull();
     expect(screen.getByText('Your pay vs previous period')).toBeTruthy();
