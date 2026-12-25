@@ -182,13 +182,16 @@ To see it in a development build: the demo with `?demo-fixture=scores`.
 
 ## Rollout flag: `song_page_v2` (per band, OFF by default)
 
-The song page that opens on the music (Repertoire 2.0, block 1), in the same flag system as `live_v2`: switched on for one band or for everyone, and off for good, with the same three statements and the key `song_page_v2`. No migration.
+The song page that opens on the music and plays there (Repertoire 2.0, blocks 1 and 2), in the same flag system as `live_v2`: switched on for one band or for everyone, and off for good, with the same three statements and the key `song_page_v2`. No migration.
 
 On:
 
-- **The page** (`src/app/components/songs/reading/`): the title, the band's note and my notes, then the song. The menus lie over it and come with a tap on the page (another tap or scrolling puts them away; Tab, or a screen reader on the title, keeps them there). Play is always there and opens what Practice opens today. On two columns and in the Duo's Laptop pose the menus stay.
-- **Views**: Lyrics (Am puts the chords over the words), Chart, Score. The first one is the person's own part of a digital score, then the one they chose or picked on three songs, then the one for their instrument (`src/lib/songPage/opening.ts`). Kept on the device: `bw-song-opens`, `bw-song-chords`, `bw-song-habit`, `bw-song-fit`, `bw-song-menus`. Live and Practice open on the same choice.
-- **Options**: everything else the page did: suggest a change, edit, files, notes, Ready for Live, status, copy, delete.
+- **The page** (`src/app/components/songs/reading/`): the title, the band's note and my notes, then the song. The button at the top right, or a tap anywhere on the page, opens the menus: Play, Edit, the views, and the rest. The button says so in words the first two times. Another tap or scrolling puts the menus away; Tab, or a screen reader on the button, keeps them there. On two columns and in the Duo's Laptop pose the menus stay.
+- **Playing** (`useSongPlay.tsx`): Play counts in and plays in the page, with the line, the chord, or the bar lit; nothing on this page opens Practice. The sound is the recording, the backing track, YouTube, Spotify, or none (then it goes at the song's BPM, 120 when it has none). Hold a line or a bar for "Play from here" and "Note for me"; without holding, Options > More > Play from a point. The mini player isn't over the page of the song it plays, and its book opens that page.
+- **Views**: Lyrics (Chords shows or hides the chords over the words), Chart, Score. The first one is the person's own part of a digital score, then the one they chose or picked on three songs, then the one for their instrument (`src/lib/songPage/opening.ts`). Live and the reader start on the same one.
+- **Kept on the device**: `bw-song-opens`, `bw-song-chords`, `bw-song-habit`, `bw-song-fit`, `bw-song-menus`.
+- **Options**: edit (admins) or suggest a change (members), notes, files, and More (Ready for Live, Play from a point, Ultimate Guitar, copy, delete). The status is changed from its chip at the top.
+- **The song's own band** (`src/lib/songBand.tsx`) says who plays in it and who runs it, whichever band is open.
 
 Off: today's page, unchanged. What a person chose with the flag on stays on their device and does nothing.
 
