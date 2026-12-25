@@ -85,7 +85,7 @@ import { readSongCount, createSetlist, deleteSetlist } from "@/lib/services/song
 import { loadedAfterMove, saveExistingGigSetlist, SetlistConflictError } from "@/lib/services/gigSetlistSave";
 import { updateLinkedQuoteEvent, linkedQuoteSaveToast } from "@/lib/services/linkedQuoteEvent";
 import { readRefusedLiveOps, LIVE_REFUSED_EVENT, keepRefused } from "@/lib/liveOutbox";
-import { changedMeanwhile, eventChangeText, notSavedOnGig, refusedEventChange, setEventTitles } from "@/lib/offline/droppedEventChange";
+import { changedMeanwhile, eventChangeText, notSavedOnGig, refusedEventChange, setEventTitles, setlistNotSavedOnGig } from "@/lib/offline/droppedEventChange";
 import { diffSetlist, entriesFromRows, type SetlistChange } from "@/lib/setlistChanges";
 import { notifySetlistSaved } from "@/lib/services/setlistNotify";
 import { bandChatRows } from "@/lib/chatBandRows";
@@ -710,6 +710,8 @@ export default function AuthenticatedApp() {
   const [saveToast, setSaveToast] = useSaveToast();
   // The answer-notice toasts (#288): a resend that told everyone may replace them.
   const [answerToasts] = useState(() => new WeakSet<object>());
+  // openSettings is made further down.
+  const openSettingsRef = useRef<(section: string) => void>(() => {});
   // A gig setlist edited offline met someone else's newer one when sent: not
   // written over it, kept in Settings › Offline & live, and said here.
   useEffect(() => {
@@ -717,9 +719,11 @@ export default function AuthenticatedApp() {
       const d = (e as CustomEvent<{ userId?: string; kind?: string; full?: boolean }>).detail;
       if (d?.userId !== user?.id) return;
       const place = `${t('Settings & account')} › ${t('Offline & live')}`;
+      // A full list is cleared there: one tap away.
+      const review = { label: t('Review'), onClick: () => openSettingsRef.current('offline') };
       // Fees or a lineup the server refused, with no room to keep them there: they wait on this device.
       if (d?.kind === 'eventChange' && d.full) {
-        setSaveToast({ message: t('Too many unsaved changes: review them in {place}. Your gig change waits on this device until there’s room.', { place }), type: 'error' });
+        setSaveToast({ message: t('Too many unsaved changes: review them in {place}. Your gig change waits on this device until there’s room.', { place }), type: 'error', action: review });
         return;
       }
       if (d?.kind !== 'gigSetlist') return;
@@ -727,8 +731,9 @@ export default function AuthenticatedApp() {
       setSaveToast({
         message: d.full
           ? t('Too many unsaved changes: review them in {place}. Your gig setlist waits on this device until there’s room.', { place })
-          : t('Someone else changed a gig setlist meanwhile, so your offline changes were not saved. They’re kept in {place}.', { place }),
+          : t('Someone else changed a gig setlist meanwhile, so your offline changes were not saved. They’re kept in {place}.', { place: setlistNotSavedOnGig(readRefusedLiveOps(user?.id), t, (id) => eventTitleRef.current(id)) ?? place }),
         type: 'error',
+        ...(d.full ? { action: review } : {}),
       });
     };
     window.addEventListener(LIVE_REFUSED_EVENT, onRefused);
@@ -2458,6 +2463,7 @@ export default function AuthenticatedApp() {
     nav.openHub('settings', section, front ? { over: true } : undefined);
   };
   const closeSettings = () => nav.close('settings');
+  openSettingsRef.current = openSettings;
   // In front of a page (opened over it, 17): from the model, so a page opened
   // from it and closed again leaves it in front (review L1).
   const settingsOver = nav.top.over?.id === 'settings';

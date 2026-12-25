@@ -233,3 +233,49 @@ describe('band chat: people, read by, composer, mentions', () => {
     expect(within(screen.getByRole('dialog', { name: 'Options' })).getByRole('button', { name: /Unmute this chat/ })).toBeTruthy();
   });
 });
+
+/**
+ * Who wrote it, in the bubble, the reply quote and the composer's "Replying
+ * to": live (the row alone, no profile) and after a reload. A deleted
+ * account's messages keep no sender (180): "Former member".
+ */
+describe('the sender\u2019s name', () => {
+  const row = (id: string, sender: string | null, content: string, min: number, more: Partial<Message> = {}): Message =>
+    ({ ...m(id, sender ?? 'x', content, min), sender_id: sender as string, sender: undefined, ...more });
+  const quote = (of: Message) => ({ reply_to_id: of.id, reply_to: of });
+  const open = async (data: Message[]) => {
+    svc.getMessages.mockResolvedValue({ data, error: null });
+    render(<ChatDetailModal chat={bandProp} onClose={() => {}} />);
+    await settle();
+  };
+  const names = (name: string) => screen.queryAllByText(name, { selector: 'p' }).length;
+
+  it('after a reload: a deleted account is a former member, bubble and quote', async () => {
+    const gone = row('g1', null, 'See you there', 1);
+    await open([gone, { ...m('a9', 'me', 'Will do', 2), ...quote(gone) }]);
+    // Their bubble, and the quote in mine.
+    expect(names('Former member')).toBe(2);
+    fireEvent.click(screen.getAllByRole('button', { name: 'Reply to message' })[0]);
+    expect(screen.getByText('Replying to Former member')).toBeTruthy();
+  });
+
+  it('after a reload: who left the band keeps the name their profile has', async () => {
+    const left = { ...row('l1', 'u9', 'My last one', 1), sender: { id: 'u9', full_name: 'Dana Reyes' } };
+    await open([left, { ...m('a9', 'me', 'Thanks', 2), ...quote(left) }]);
+    expect(names('Dana Reyes')).toBe(2);
+  });
+
+  it('live: the bubble, a quote of it and \u201cReplying to\u201d name them', async () => {
+    await open([]);
+    const live = row('a3', 'u2', 'Running late', 3);
+    await act(async () => { rt.onMessage!(live); });
+    await act(async () => { rt.onMessage!(row('a4', 'u1', 'No rush', 4, quote(live))); });
+    await settle();
+    // u2's bubble and the quote of it; u1's bubble.
+    expect(names('Jos\u00e9 R.')).toBe(2);
+    expect(names('Leo M.')).toBe(1);
+    expect(names('Member') + names('Unknown')).toBe(0);
+    fireEvent.click(screen.getAllByRole('button', { name: 'Reply to message' })[0]);
+    expect(screen.getByText('Replying to Jos\u00e9 R.')).toBeTruthy();
+  });
+});
