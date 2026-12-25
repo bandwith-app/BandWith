@@ -192,6 +192,10 @@ const formValuesOfDraft = (song: Song, d: SongDraft): SongFormValues => ({
 export function draftChanges(song: Song, draft: SongDraft, chordsLabel = 'Chords'): SongChanges {
   const opened = draftOf(song);
   const out: SongChanges = songUpdatePayload(formValuesOf(song), formValuesOfDraft(song, draft));
+  // A link not touched stays as it was stored: the draft reads it tidied (no spaces around, https), and
+  // another field's save would write it back so.
+  for (const [field, column] of [['audio', 'audio_url'], ['score', 'chart_url'], ['youtubeUrl', 'youtube_url']] as const)
+    if (sameField(field, opened, draft)) delete out[column];
   // Notes are written only when the band notes or the link changed: rewriting the
   // same notes under another label would look like a change to everyone.
   delete out.notes;

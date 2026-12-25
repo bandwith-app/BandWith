@@ -72,19 +72,19 @@ const home = (extra: Record<string, unknown> = {}) => {
       onRehearsalClick={() => {}} isHidden={false} currentUserId="u1" eventMembersMap={{}} isAdmin dashboardData={{ upcomingEvents: [], recentQuotes: [] }} {...extra} />,
   ).container;
 };
-/** The value drawn in dots, by its accessible name ("LABEL: value"). */
-const metric = (label: string) => screen.getByText(label).parentElement!.querySelector(`[aria-label^="${label}:"]`)!.getAttribute('aria-label')!.slice(label.length + 2);
+/** One of Home's numbers, by its accessible name ("Label: value"). */
+const metric = (label: string) => document.querySelector(`[data-testid="home-numbers"] [aria-label^="${label}:"]`)!.getAttribute('aria-label')!.slice(label.length + 2);
 
 describe('Home', () => {
   it('numbers that were not read show —, not 0', () => {
     home({ unread: { dates: true, revenue: true, quotes: true } });
-    for (const label of ['CONFIRMED GIGS', 'UPCOMING REHEARSALS', 'ACTIVE QUOTES']) expect(metric(label)).toBe('—');
-    expect(metric(`BOOKED · ${new Date().getFullYear()}`)).toBe('—');
+    for (const label of ['Confirmed gigs', 'Upcoming rehearsals', 'Active quotes']) expect(metric(label)).toBe('—');
+    expect(metric(`Booked ${new Date().getFullYear()}`)).toBe('—');
   });
 
   it('read, and nothing: 0', () => {
     home();
-    expect(metric('CONFIRMED GIGS')).toBe('0');
+    expect(metric('Confirmed gigs')).toBe('0');
     expect(screen.getByText('You’re all caught up')).not.toBeNull();
   });
 

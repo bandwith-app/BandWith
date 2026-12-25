@@ -87,7 +87,9 @@ export function startMediaControls(band: () => string | null | undefined): () =>
   const sync = () => {
     const p = playerState();
     if (!p.track) return clear();
-    const s = practiceSession();
+    const own = practiceSession();
+    // Open on its page with another song playing: that song is not the setlist's.
+    const s = own?.page && own.songs[own.index]?.id !== p.track.id ? null : own;
     // The setlist has moved and its song is not in the player yet (it comes at once): nothing to say of the one before.
     if (s?.name && s.songs[s.index]?.id !== p.track.id) return;
     if (trackBand?.id !== p.track.id) trackBand = { id: p.track.id, name: band() || '' };

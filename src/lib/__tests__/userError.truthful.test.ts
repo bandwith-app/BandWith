@@ -68,3 +68,13 @@ describe('a change the device could not store (Codex review 12-13 A2)', () => {
     expect(report).not.toHaveBeenCalled();
   });
 });
+
+// Two phones, 12-25: airplane mode and a Wi-Fi with no internet filled client_errors.
+describe('no internet behind the Wi-Fi is no news', () => {
+  it('the message names the connection and nothing is reported', async () => {
+    const err = Object.assign(new TypeError('Failed to fetch (no internet)'), { code: 'ABORT_ERR' });
+    expect(userMessage(err, fb)).toBe(`${fb} Check your connection and try again.`);
+    await flush();
+    expect(report).not.toHaveBeenCalled();
+  });
+});

@@ -61,6 +61,8 @@ const PORTALS: Record<string, Kind> = {
   '/src/app/components/songs/PersonalLayer.tsx': 'dialog',
   // Part U · U2.4: the song page (role="dialog"), over the list on a phone, beside it on two panes.
   '/src/app/components/songs/SongPage.tsx': 'dialog',
+  // Repertoire 2.0: Add song on the editor's own screen.
+  '/src/app/components/songs/editor/SongAddPage.tsx': 'dialog',
   '/src/app/views/EventsView.tsx': 'dialog',
   '/src/app/components/event/GigSetlistEditor.tsx': { via: 'SongPicker', file: '/src/app/components/ui/SongPicker.tsx' },
   '/src/app/views/SetlistManagerView.tsx': { via: 'SongPicker', file: '/src/app/components/ui/SongPicker.tsx' },
@@ -74,6 +76,9 @@ const PORTALS: Record<string, Kind> = {
   '/src/app/components/ui/MiniPlayer.tsx': { not: 'the mini player: a region under every sheet, never above one' },
   '/src/app/components/layout/StoreBanner.tsx': { not: 'the "Get the app" banner: a region under every sheet (z 97), never above one' },
   '/src/app/components/duo/modes/FloorWedgeMode.tsx': { not: 'the click flash of Stage mode: no controls' },
+  // The song page that opens on the music: its notice waits while one of the page's sheets is open.
+  '/src/app/components/songs/reading/SongReading.tsx': { not: 'the "Songs now open on…" notice (role="status", Undo): never while a sheet of the page is open' },
+  '/src/app/components/songs/reading/useSongPlay.tsx': { not: 'the beat light around the screen while the song page plays: pointer-events none, no controls' },
   '/src/app/components/ui/PracticeFollow.tsx': { not: 'the beat light around the screen in Practice: pointer-events none, no controls' },
   // Share this gig in Laptop pose: the card preview (role="img") on the upright half; every control stays in the sheet on the Deck.
   '/src/app/components/event/ShareGigSheet.tsx': { not: 'the card preview of Share this gig in Laptop pose: a picture, no controls' },
@@ -134,7 +139,6 @@ const IN_PLACE: Record<string, InPlace> = {
   '/src/app/components/notifications/JoinRequestsPrompt.tsx': { nonModal: 'join request card for admins: can arrive while a sheet is open' },
   '/src/app/components/notifications/InviteLinkNotice.tsx': { nonModal: 'invite link card: can arrive while a sheet is open' },
   '/src/app/components/quotes/QuoteClientLink.tsx': { inline: 'confirm card inside the quote detail' },
-  '/src/app/components/rehearsal/RehearsalPollCard.tsx': { inline: 'withdraw confirm inside the poll card' },
   '/src/app/components/rehearsal/ProposalDeclinePanel.tsx': { inline: 'decline confirm inside the proposal' },
 };
 

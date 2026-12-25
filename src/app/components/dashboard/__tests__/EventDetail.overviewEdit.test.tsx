@@ -154,7 +154,7 @@ describe('EventDetail: one overview to edit the event', () => {
     await act(async () => {
       fireEvent.click(within(await sheet('Title, date & times')).getByRole('button', { name: /^Save$/ }));
     });
-    expect(await screen.findByText('This event was cancelled meanwhile, so your changes weren’t saved. They’re still here.')).toBeTruthy();
+    expect(await screen.findByText('This event was canceled meanwhile, so your changes weren’t saved. They’re still here.')).toBeTruthy();
     expect(mocks.updateEvent).not.toHaveBeenCalled();
     expect(title().value).toBe('Wedding Rossi & Bianchi');
   });

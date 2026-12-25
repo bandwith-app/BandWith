@@ -73,19 +73,26 @@ describe('76: a new date after a no is answered from the notice', () => {
   it('in the list, the notice opens here, not the gig I left', () => {
     const onNavigate = vi.fn();
     render(<NotificationDetailModal isOpen onClose={() => {}} notification={null} notifications={[reask]} calendarEvents={[]} onOpenRSVP={() => {}} onQuickAnswer={async () => true} onNavigate={onNavigate} />);
-    fireEvent.click(screen.getByText('New date: Rooftop Session'));
+    // What happened small, the gig big, like every row.
+    expect(screen.getByText('New date')).toBeTruthy();
+    fireEvent.click(screen.getByText('Rooftop Session'));
     expect(onNavigate).not.toHaveBeenCalled();
     expect(screen.getByRole('button', { name: 'I can play' })).toBeTruthy();
   });
 });
 
 describe('298: an answer waiting on this phone shows as sending', () => {
-  it('the list puts it under Sending with the answer; its page says it sends when online', () => {
-    render(<NotificationDetailModal isOpen onClose={() => {}} notification={null} notifications={[invite]} calendarEvents={[]} onOpenRSVP={() => {}} waitingAnswers={{ e1: 'declined' }} />);
+  it('the list puts it under Sending with the answer; a tap opens the answer to change, its page says it sends when online', () => {
+    const onOpenRSVP = vi.fn();
+    render(<NotificationDetailModal isOpen onClose={() => {}} notification={null} notifications={[invite]} calendarEvents={[]} onOpenRSVP={onOpenRSVP} waitingAnswers={{ e1: 'declined' }} />);
     expect(screen.queryByText('Needs your answer')).toBeNull();
     expect(screen.getByText('Sending')).toBeTruthy();
-    expect(screen.getByTestId('inbox-answer-sending').textContent).toBe("Your answer: Can't make it");
-    fireEvent.click(screen.getByText('Gig invitation: Jazz Club Night'));
+    expect(screen.getByTestId('inbox-answer-sending').textContent).toBe("You said you can't");
+    fireEvent.click(screen.getByText('Jazz Club Night'));
+    expect(onOpenRSVP).toHaveBeenCalledWith(expect.objectContaining({ id: invite.id }), 'declined');
+    cleanup();
+    // Opened from its push.
+    render(<NotificationDetailModal isOpen onClose={() => {}} notification={invite} notifications={[invite]} calendarEvents={[]} onOpenRSVP={onOpenRSVP} waitingAnswers={{ e1: 'declined' }} />);
     expect(screen.getByTestId('inbox-answer-waiting').textContent).toMatch(/Can't make it · sends when you’re online/);
     expect(screen.getByRole('button', { name: 'Change your answer' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Going' })).toBeNull();
@@ -98,7 +105,7 @@ describe('the answer to give is lit (owner, Dec 22)', () => {
   it('an invitation tapped in the list: its two buttons', async () => {
     render(<NotificationDetailModal isOpen onClose={() => {}} notification={null} notifications={[invite]} calendarEvents={[]} onOpenRSVP={() => {}} onQuickAnswer={async () => true} />);
     expect(lit()).toBeNull();
-    fireEvent.click(screen.getByText('Gig invitation: Jazz Club Night'));
+    fireEvent.click(screen.getByText('Jazz Club Night'));
     await waitFor(() => expect(lit()?.textContent).toContain('Going'));
     expect(lit()?.textContent).toContain("Can't make it");
     expect(document.activeElement).toBe(lit());

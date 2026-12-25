@@ -424,7 +424,7 @@ const people: AreaModule = {
       keywords: ['find a sub', 'ask sub', 'replace member', 'cover gig', 'deputy', 'WhatsApp'],
       related: ['deputies', 'deputy-reply-page', 'deputy-notifications', 'gig-workspace'],
       body: [
-        { type: 'p', text: 'You can ask a sub when a member has declined an upcoming band gig. Rehearsals, personal gigs and past gigs don’t offer it. Subs booked for a gig are asked to its rehearsals from the rehearsal form instead (**Subs**). Later, an admin can ask those not asked yet from the rehearsal’s page (**Subs for this rehearsal**). A sub who said no is back in that list when the rehearsal gets a new date, with **Said no to the old date**: tap **Ask** to ask again. While the gig is cancelled, nobody can be asked.' },
+        { type: 'p', text: 'You can ask a sub when a member has declined an upcoming band gig. Rehearsals, personal gigs and past gigs don’t offer it. Subs booked for a gig are asked to its rehearsals from the rehearsal form instead (**Subs**). Later, an admin can ask those not asked yet from the rehearsal’s page (**Subs for this rehearsal**). A sub who said no is back in that list when the rehearsal gets a new date, with **Said no to the old date**: tap **Ask** to ask again. While the gig is canceled, nobody can be asked.' },
         {
           type: 'steps',
           items: [
@@ -490,7 +490,7 @@ const people: AreaModule = {
           title: 'When the link stops working',
           items: [
             '“This request is closed.” The band withdrew the request.',
-            '“The gig was cancelled.”',
+            '“The gig was canceled.”',
             '“This gig is over.” from the day after the gig.',
             '“This link doesn’t work.” The band unlinked the sub or the link is wrong. Ask the band to send the request again.',
           ],
@@ -552,7 +552,7 @@ const people: AreaModule = {
           type: 'list',
           title: 'Each request',
           items: [
-            'The gig title and band, with a status: **Waiting for your answer**, **You\'re booked**, **You\'ll confirm later**, **You said you can\'t**, **Already covered**, **Request withdrawn**, **Gig cancelled** or **Gig over**.',
+            'The gig title and band, with a status: **Waiting for your answer**, **You\'re booked**, **You\'ll confirm later**, **You said you can\'t**, **Already covered**, **Request withdrawn**, **Gig canceled** or **Gig over**.',
             'Date, load-in, soundcheck, show, venue, city, role and **Fee offered**. The address appears after a yes.',
             'To answer: **Yes**, **Not sure yet** or **No, I can\'t**, with an optional message. Later, **Change your answer**.',
             'If the gig changed: **Something changed**, then **Still OK** or **I can\'t anymore**.',

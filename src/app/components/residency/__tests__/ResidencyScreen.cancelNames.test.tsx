@@ -163,8 +163,8 @@ describe('ResidencyScreen · cancel and names (E3)', () => {
     const ask = await screen.findByRole('dialog', { name: 'Cancel this night?' });
     fireEvent.click(within(ask).getByRole('button', { name: 'Cancel this night' }));
     await waitFor(() => expect(svc.cancelNight).toHaveBeenCalledWith('n2'));
-    await waitFor(() => expect(onNotify).toHaveBeenCalledWith('Dec 25 cancelled', expect.objectContaining({ label: 'Undo' })));
-    const undo = onNotify.mock.calls.find((c) => c[0] === 'Dec 25 cancelled')![1] as { onClick: () => Promise<void> };
+    await waitFor(() => expect(onNotify).toHaveBeenCalledWith('Dec 25 canceled', expect.objectContaining({ label: 'Undo' })));
+    const undo = onNotify.mock.calls.find((c) => c[0] === 'Dec 25 canceled')![1] as { onClick: () => Promise<void> };
     await undo.onClick();
     expect(svc.restoreNight).toHaveBeenCalledWith('n2');
 
@@ -203,7 +203,7 @@ describe('ResidencyScreen · cancel and names (E3)', () => {
     await waitFor(() => expect(svc.previewEndResidency).toHaveBeenLastCalledWith('s1', '2026-12-18'));
     const summary = await screen.findByTestId('residency-end-summary');
     // Dec 25 and Jan 8 go (Jan 1 is cancelled already): Nina and Sam are told, not the admin.
-    expect(summary.textContent).toContain('2 nights will be cancelled. 2 people will be told.');
+    expect(summary.textContent).toContain('2 nights will be canceled. 2 people will be told.');
     fireEvent.click(screen.getByRole('button', { name: 'End residency' }));
     await waitFor(() => expect(svc.endResidency).toHaveBeenCalledWith('s1', '2026-12-18', 'k1'));
   });

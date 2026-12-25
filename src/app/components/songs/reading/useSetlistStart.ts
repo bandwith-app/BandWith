@@ -1,0 +1,82 @@
+import React from 'react';
+import { showAppToast } from '@/lib/appToast';
+import { t } from '@/lib/i18n';
+import { playPracticeSong } from '@/lib/practiceSession';
+import { isFile } from '@/lib/songPage/sources';
+import type { SongInSetlist } from '@/lib/songPage/inSetlist';
+import type { SongPlay } from './useSongPlay';
+
+/** Between a song's end and the next one's count: time to turn to it, and to stop it. */
+export const BETWEEN_MS = 3000;
+/** A song with nothing to play and nothing to read stays this long, then the setlist goes on. */
+export const NOTHING_MS = 10_000;
+
+export interface SetlistStart {
+  /** `soon`: it starts in a moment. `nothing`: there is nothing to start, the next one comes in a moment. */
+  state: 'soon' | 'nothing' | null;
+  /** Everything stays where it is until Play is pressed. */
+  stop: () => void;
+}
+
+/**
+ * A setlist goes from its first song to its last with no hand on the screen: each song starts by
+ * itself a moment after the one before has ended. Where its own sound can't be had (no internet, a
+ * link this device refuses, a player that waits for a tap) it is played without sound: nobody is there to choose.
+ */
+export function useSetlistStart(set: SongInSetlist | null | undefined, play: SongPlay, canPlay: boolean): SetlistStart {
+  const start = set?.start ?? null;
+  const n = start?.n ?? 0;
+  const nothing = !!start && !canPlay && !!set?.next && !!set.goesOn;
+  const [stopped, setStopped] = React.useState(0);
+  const [begun, setBegun] = React.useState(0);
+  const due = !!start && stopped !== n && begun !== n;
+  const state = !due ? null : canPlay ? (start.wait ? 'soon' : null) : nothing ? 'nothing' : null;
+  /** Nobody chose this song's Play: nobody is asked about it either. */
+  const alone = React.useRef(false);
+  const live = React.useRef({ play, set });
+  live.current = { play, set };
+
+  React.useEffect(() => {
+    if (!due || (!canPlay && !nothing)) return;
+    const go = () => {
+      setBegun(n);
+      const now = live.current;
+      if (!canPlay) return now.set?.go(1, true);
+      alone.current = !!start?.wait;
+      now.play.playBar(0);
+    };
+    if (canPlay && !start?.wait) {
+      go();
+      return;
+    }
+    const id = window.setTimeout(go, canPlay ? BETWEEN_MS : NOTHING_MS);
+    // The phone locked meanwhile: a count nobody sees is not given, the recording starts at once.
+    const see = () => {
+      if (document.visibilityState !== 'hidden') return;
+      window.clearTimeout(id);
+      setBegun(n);
+      if (canPlay && isFile(live.current.play.source)) playPracticeSong();
+    };
+    document.addEventListener('visibilitychange', see);
+    return () => {
+      window.clearTimeout(id);
+      document.removeEventListener('visibilitychange', see);
+    };
+  }, [n, due, canPlay, nothing]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Play pressed (or the song heard from elsewhere) before its time: it has started.
+  const { phase } = play;
+  React.useEffect(() => {
+    if (due && phase !== 'stopped') setBegun(n);
+  }, [phase]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const cannot = phase === 'error' || play.outside.tapIt;
+  React.useEffect(() => {
+    if (!cannot || !alone.current) return;
+    alone.current = false;
+    showAppToast(t('This song’s sound can’t play here: the setlist goes on without it.'), 'info');
+    live.current.play.playWith('none');
+  }, [cannot]);
+
+  return { state, stop: () => setStopped(n) };
+}

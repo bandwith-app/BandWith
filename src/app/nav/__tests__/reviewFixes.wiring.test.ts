@@ -140,6 +140,14 @@ describe('5, 32: an answer keeps the page I was on, with a line saying what happ
   });
 });
 
+describe('12-25: the gig page says what I answered', () => {
+  it('"dropped out" only after a Going; a yes to a quote is not "You\'re in"', () => {
+    expect(app.match(/t\('You dropped out of this event\.'\)/g)).toHaveLength(1); // answerDoneText's own
+    expect(app).toContain("answerDoneText('declined', told.previousStatus), told.bandId");
+    expect(app).toMatch(/eventTypeOf\(ev\) === 'quote' \? answerDoneText\('declined'\) : t\("You're in"\)/);
+  });
+});
+
 describe('297: a band invite shows on Home on every screen', () => {
   it('Home’s next gig beside the list does not hide it; a page in the list column does', () => {
     const rule = 'hidden={!!nav.top.hub || (!twoPane && !!nav.top.detail) || isCreateEventOpen}';
@@ -249,7 +257,7 @@ describe('merge with #720 and #741', () => {
 
   it('1: a song tapped with a setlist open beside the list takes its place, after its unsaved changes', async () => {
     const rep = (await import('../../views/SetlistManagerView.tsx?raw')).default as string;
-    const row = block(rep, 'const openSongRow = (song: Song, open: boolean) => {', '  };');
+    const row = block(rep, 'const showSongRow = (song: Song, open: boolean) => {', '  };');
     expect(row).toMatch(/else if \(editingSetlistId\) guardEditor\(\(\) => \{\s*closeSetlistEditor\(\);\s*setOpenSongId\(song\.id\);/);
     // A song waiting to be sent opens its own sheet (#741), before any of that.
     expect(row.indexOf("state === 'waiting'")).toBeLessThan(row.indexOf('editingSetlistId'));

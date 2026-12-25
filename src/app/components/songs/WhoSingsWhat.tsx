@@ -4,7 +4,7 @@ import { AcademyHelpButton } from '@/app/components/academy/AcademyHelpButton';
 import { FormError, IconButton, PillButton, PillField } from '@/app/components/bw';
 import { Check, Plus, X } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
-import { useOptionalBand } from '@/lib/BandContext';
+import { useSongBand } from '@/lib/songBand';
 import { useT } from '@/lib/i18n';
 import { accountEpoch, onDeviceAccountChange } from '@/lib/deviceAccount';
 import { userMessage } from '@/lib/userError';
@@ -165,7 +165,7 @@ export interface VoiceAssignmentScopeProps {
  * the legend) and, for admins, the sheet to change it.
  */
 export const VoiceAssignmentScope: React.FC<VoiceAssignmentScopeProps> = ({ songId, setlistSongId, songTitle, lyrics, savedLyrics, songParts, setlistParts, live, children }) => {
-  const band = useOptionalBand();
+  const band = useSongBand();
   const used = React.useMemo(() => songVoiceParts(normalizeLyrics(lyrics)), [lyrics]);
   // Off with the kill switch (docs/flags.md): nothing fetched, no sheet.
   const voicesOn = useFlag('voice_parts');
@@ -267,7 +267,7 @@ export const WhoSingsWhatSheet: React.FC<{
   const known = !unread && !loading;
   const t = useT();
   const names = useMemberNames();
-  const band = useOptionalBand();
+  const band = useSongBand();
   const gigable = setlist !== undefined;
   const hasOwn = gigable && !!setlist;
   const choseScope = React.useRef(false);

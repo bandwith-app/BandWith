@@ -179,3 +179,28 @@ On:
 Off: nothing is asked, nothing shows, and a song that had only its score has nothing to follow (as before 320). What was saved stays, and comes back with the flag. Mixing phones with and without the feature in one band is safe: the shared playhead does not change, and an app without it shows the song as before.
 
 To see it in a development build: the demo with `?demo-fixture=scores`.
+
+## Rollout flag: `song_page_v2` (per band, OFF by default)
+
+The song page that opens on the music, plays there, and goes through a setlist (Repertoire 2.0, blocks 1, 2, 5, 6 and 7), in the same flag system as `live_v2`: switched on for one band or for everyone, and off for good, with the same three statements and the key `song_page_v2`. Two migrations, both additive and in any order with the app: 330 (a setlist's own keys) and 331 (how a person reads, on every device). Turn it on for a band once its people have the new app: an app from before reads the song's own key while the band plays the setlist's.
+
+On:
+
+- **The page** (`src/app/components/songs/reading/`): the title, the band's note and my notes, then the song. The button at the top right, or a tap anywhere on the page, opens the menus: Play, Edit, the views, and the rest. The button says so in words the first two times. Another tap or scrolling puts the menus away; Tab, or a screen reader on the button, keeps them there. On two columns and in the Duo's Laptop pose the menus stay.
+- **Playing** (`useSongPlay.tsx`): Play counts in and plays in the page, with the line, the chord, or the bar lit; nothing on this page opens Practice. The sound is the recording, the backing track, YouTube, Spotify, or none (then it goes at the song's BPM, 120 when it has none). Hold a line or a bar for "Play from here" and "Note for me"; without holding, Options > More > Play from a point. The mini player isn't over the page of the song it plays, and its book opens that page.
+- **Views**: Lyrics (Chords shows or hides the chords over the words), Chart, Score. The first one is the person's own part of a digital score, then the one they chose or picked on three songs, then the one for their instrument (`src/lib/songPage/opening.ts`). Live and the reader start on the same one.
+- **A setlist** (`src/lib/practiceSession.ts`, `reading/SetlistParts.tsx`, `reading/useSetlistStart.ts`): a tap on a song of a setlist, Play setlist, Home, To practice and a gig's setlist open this page, with "3 of 11" and the setlist's name. Next and Previous are in the menu, at the end of the page, a swipe (never from the edge of the screen, never while it plays) and the arrow keys. When a song ends the next one starts by itself after three seconds with a Stop, then its count; My setup > Next song starts by itself switches that off (`bw-setlist-goes-on`, this device).
+- **A key only for one setlist** (`setlist_songs.key`, 330): admins, from the key at the end of a song's row or Options > Key in this setlist. The page, Live, the wedge, the PDF, copies of the setlist, offline copies and the subs' page show and read that one; the song and the other setlists stay as they are. Live reads it whatever the flag says.
+- **Kept with the account** (`song_page_prefs`, 331; `src/lib/songPage/prefs.ts`), with a copy on the device: `bw-song-opens`, `bw-song-chords`, `bw-song-habit`, `bw-song-menus`, and the views Live opens on. The last choice wins. Without 331, or offline, the device's own.
+- **Kept on the device**: `bw-song-fit`, the text size, and a song's own key (`bw-transpose:<song>`).
+- **Options**: edit (admins) or suggest a change (members), notes, files, and More (Ready for Live, Play from a point, Ultimate Guitar, copy, delete). The status is changed from its chip at the top.
+- **The song's own band** (`src/lib/songBand.tsx`) says who plays in it and who runs it, whichever band is open.
+
+- **The editor** (`src/app/components/songs/editor/`, blocks 3 and 4): one instead of Easy and Expert, from Options → Edit song. Details, Lyrics & chords, Chart; one draft and one Save, with the same offline queue, field merge and "two people changed it" choice as today (`useSongEdit`). Closing with changes keeps them on the device and says so; the next opening brings them back, with Discard. On a phone the rarer tools are under More tools; on a tablet or a computer they are all there.
+- **Add song** (admins, from Repertoire): the same screen. A title is enough; a song the band already has is said while the title is typed (`src/lib/songPage/twin.ts`), with Open it. Waiting songs, members' suggestions and the setlist's song picker keep today's sheet.
+- **Whose song**: `SongEditorPage` and `SongAddPage` take `mine` (a private song: "Only you", no sentence names a band) and work with the song's own band (`src/lib/songBand.tsx`), never the one open in the app.
+- **Lyrics & chords** (`useWordsBox.tsx`, `src/lib/songPage/words.ts`): one text box with the chords and the voices drawn over it. Each edit is matched word by word, so a chord goes with its word; a line nobody touched is saved byte for byte. A tap on a chord changes it, a drag moves it, Chord puts one on the word at the caret. A section's chords are copied from its own menu.
+
+Off: today's page and today's editor, unchanged. What a person chose with the flag on stays on their device and does nothing.
+
+**Test devices** can force it whatever the band says: in the web inspector, `localStorage.setItem('bw-song-page-v2', 'on')` (or `'off'`; remove the key to follow the band again), then open the song again.

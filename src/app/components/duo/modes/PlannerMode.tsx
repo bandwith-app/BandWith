@@ -58,9 +58,11 @@ export interface PlannerModeProps {
   onWhoIsFree?: (date: string) => void;
   /** See FoldSplit. Default 70 (page level). */
   zIndex?: number;
+  /** Under the day's agenda: dates I said no to. */
+  dayExtra?: (date: string) => React.ReactNode;
   /** Filter pills shown at the top of the Deck (e.g. the band filter). */
   filters?: React.ReactNode;
-  /** Rehearsal polls to answer (the page under the Planner is out of reach in this pose): in the Deck, above the agenda. */
+  /** Rehearsal polls to answer (the page under the Planner is out of reach in this pose): in the Deck, after the day's agenda. */
   polls?: React.ReactNode;
   /** Shown at the end of the Deck (e.g. the past events archive link). */
   footer?: React.ReactNode;
@@ -155,6 +157,7 @@ export const PlannerMode: React.FC<PlannerModeProps> = ({
   unloaded,
   notice,
   polls,
+  dayExtra,
 }) => {
   const t = useT();
   const { code: bandCurrency } = useCurrency();
@@ -257,7 +260,7 @@ export const PlannerMode: React.FC<PlannerModeProps> = ({
                   type="button"
                   role="gridcell"
                   aria-selected={isSel}
-                  aria-label={`${dayLabel(d, { weekday: 'long', month: 'long', day: 'numeric' })}${list.length ? `, ${list.length === 1 ? t('{count} event', { count: list.length }) : t('{count} events', { count: list.length })}` : ''}${list.length && list.every((e) => e.cancelled) ? `, ${t('CANCELLED')}` : ''}`}
+                  aria-label={`${dayLabel(d, { weekday: 'long', month: 'long', day: 'numeric' })}${list.length ? `, ${list.length === 1 ? t('{count} event', { count: list.length }) : t('{count} events', { count: list.length })}` : ''}${list.length && list.every((e) => e.cancelled) ? `, ${t('CANCELED')}` : ''}`}
                   onClick={() => select(d)}
                   className={cn(
                     'h-full max-h-11 self-center rounded-[12px] flex flex-col items-center justify-center gap-0.5 cursor-pointer',
@@ -280,11 +283,11 @@ export const PlannerMode: React.FC<PlannerModeProps> = ({
     </div>
   );
 
+  const extra = dayExtra?.(selected);
   const deck = (
     <div className="flex flex-col gap-3 px-4 pt-3 pb-3 min-h-full" data-testid="planner-day">
       {notice}
       {filters}
-      {polls}
       <div className="flex items-center gap-2">
         <button type="button" aria-label={t('Previous month')} onClick={() => shiftMonth(-1)} className="w-11 h-11 rounded-full bg-muted flex items-center justify-center cursor-pointer">
           <ChevronLeft className="w-5 h-5" />
@@ -309,7 +312,8 @@ export const PlannerMode: React.FC<PlannerModeProps> = ({
         {agenda.length === 0 && unloaded ? (
           unloaded
         ) : agenda.length === 0 ? (
-          <ModeEmpty title={t('Free', { context: 'day' })} detail={t('Nothing on this day.')} className="py-2" />
+          // A date I said no to is on this day: "Nothing on this day." over it wasn't true.
+          !extra && <ModeEmpty title={t('Free', { context: 'day' })} detail={t('Nothing on this day.')} className="py-2" />
         ) : (
           <ul className="flex flex-col gap-1.5">
             {agenda.map((e) => (
@@ -332,7 +336,7 @@ export const PlannerMode: React.FC<PlannerModeProps> = ({
                       <span className="flex items-center gap-1.5 min-w-0 bw-body-sm">
                         {e.band && <BandDot color={e.band.color} size={8} />}
                         <span className="text-muted-foreground truncate">
-                          {[e.cancelled ? t('CANCELLED') : null, e.band?.name, e.hold ? t('Possible gig') : e.draft ? t('Draft · only you') : null, clockText(e.time) || (e.kind === 'past' ? null : t('Time TBD')), e.venue].filter(Boolean).join(' · ')}
+                          {[e.cancelled ? t('CANCELED') : null, e.band?.name, e.hold ? t('Possible gig') : e.draft ? t('Draft · only you') : null, clockText(e.time) || (e.kind === 'past' ? null : t('Time TBD')), e.venue].filter(Boolean).join(' · ')}
                         </span>
                       </span>
                     )}
@@ -345,6 +349,7 @@ export const PlannerMode: React.FC<PlannerModeProps> = ({
             ))}
           </ul>
         )}
+        {extra}
       </section>
       <div className="flex flex-wrap gap-2 empty:hidden" data-testid="planner-actions">
         {onAddGig && (
@@ -378,6 +383,7 @@ export const PlannerMode: React.FC<PlannerModeProps> = ({
           </DeckButton>
         )}
       </div>
+      {polls}
       {footer}
     </div>
   );

@@ -6,6 +6,7 @@ import { changeQueuedMutation, enqueueMutation, getPendingMutations, type Offlin
 export interface KeptGigSong {
   song_id: string;
   set_number: number;
+  key?: string;
   title?: string;
   artist?: string;
 }
@@ -19,7 +20,7 @@ export async function keepNewGigSetlist(
   setlist: { bandId: string; name: string; clientId: string; songs: KeptGigSong[]; /** Made already with these songs, not linked to the gig yet. */ made?: { song_id: string; set_number: number }[] },
   owner?: string | null,
 ): Promise<void> {
-  const songs = setlist.songs.map(({ song_id, set_number }, position) => ({ song_id, set_number, position }));
+  const songs = setlist.songs.map(({ song_id, set_number, key }, position) => ({ song_id, set_number, position, ...(key ? { key } : {}) }));
   const names = Object.fromEntries(setlist.songs.map((s) => [s.song_id, { title: s.title ?? '', ...(s.artist ? { artist: s.artist } : {}) }]));
   const changed = await changeQueuedMutation(
     ofGig(eventId, null),
@@ -45,12 +46,12 @@ export async function waitingGigSetlist(eventId?: string | null, setlistId?: str
   const saved = setlistId ? queue.find((m) => m.type === 'save_setlist' && m.payload?.setlistId === setlistId) : undefined;
   if (saved) {
     const p = saved.payload as QueuedSetlist;
-    return { id: p.setlistId, songs: p.songs.map(({ song_id, set_number, title }) => ({ song_id, set_number, title })) };
+    return { id: p.setlistId, songs: p.songs.map(({ song_id, set_number, title, key }) => ({ song_id, set_number, title, ...(key ? { key } : {}) })) };
   }
   const made = eventId ? queue.filter(ofGig(eventId, setlistId ?? null)).pop() : undefined;
   if (!made) return null;
   const s = (made.payload.extras as QueuedEventExtras).setlist!;
-  return { id: setlistId ?? s.clientId ?? null, songs: s.songs.map(({ song_id, set_number }) => ({ song_id, set_number, ...s.names?.[song_id] })) };
+  return { id: setlistId ?? s.clientId ?? null, songs: s.songs.map(({ song_id, set_number, key }) => ({ song_id, set_number, ...(key ? { key } : {}), ...s.names?.[song_id] })) };
 }
 
 /** The songs on the page as they wait to be sent: the ones already there keep all they have, a new one its title. */

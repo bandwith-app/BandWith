@@ -6,6 +6,7 @@ import { readLocalPref, loadNotificationPrefs } from '@/lib/services/notificatio
 import { exportMyData } from '@/lib/services/dataExport';
 import { holdPushStateOnFailure, restorePushStateAfterWipe } from '@/lib/pushRevocation';
 import { supabase as authClient } from '@/lib/supabase';
+import { FIT, FitText } from '@/app/components/bw/FitText';
 import { cn } from '@/app/components/ui/utils';
 import { motion, AnimatePresence } from 'motion/react';
 import { HEADER_SPRING } from '@/styles/motion';
@@ -138,6 +139,9 @@ export interface IdentityHubProps {
 
 /* Figma "Who you are": cards sit on bg/card in light and bg/sheet in dark. */
 const HUB_CARD = 'bg-card text-card-foreground dark:bg-sheet dark:text-sheet-foreground';
+
+/** The title: Display/LG, then the header's own steps. */
+const HUB_TITLE = [44, ...FIT.header] as const;
 
 const initialsOf = (name: string, fallback = 'BW') =>
   name
@@ -792,7 +796,7 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
                   >
                     {t('You & your band')}
                   </motion.span>
-                  <motion.h1
+                  <motion.div
                     initial={false}
                     animate={{
                       scale: isScrolled ? 0.55 : 1,
@@ -800,10 +804,11 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
                     }}
                     transition={HEADER_SPRING}
                     style={{ willChange: 'transform' }}
-                    className="bw-display-lg text-foreground origin-top-left whitespace-nowrap"
+                    className="origin-top-left"
                   >
-                    {t('Who you are')}
-                  </motion.h1>
+                    {/* Fitted to what the X leaves of this pane (it ran under it on the 1024 tablet). */}
+                    <FitText as="h1" text={t('Who you are')} sizes={HUB_TITLE} maxLines={1} wholeWords className="bw-display-lg text-foreground" />
+                  </motion.div>
                 </div>
                 {(showCloseButton || railChrome) && (
                   <HeaderAction

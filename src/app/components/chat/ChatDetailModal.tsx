@@ -50,6 +50,7 @@ import { markChatNotificationsAsRead } from '@/lib/services/notifications';
 import { setActiveChat } from '@/lib/services/activeChatTracker';
 import { useAuth } from '@/lib/AuthContext';
 import { useOnlinePresence } from '@/lib/services/presence';
+import { getBandMembersForChat } from '@/lib/services/bands';
 import { Capacitor } from '@capacitor/core';
 import { useT, intlLocale, clockTime } from '@/lib/i18n';
 import { CHAT_EVENT_COLUMNS, chatEventContext, type ChatEventContext } from '@/lib/chatEventContext';
@@ -239,6 +240,8 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
   const [restrictionReason, setRestrictionReason] = useState<string>('');
   // Band admins (user ids) for the chat's band: drives the " · Admin" sender label.
   const [bandAdminIds, setBandAdminIds] = useState<Set<string>>(() => new Set());
+  // Band chats: everyone in the band. A participant row only appears once someone has opened the chat.
+  const [bandMates, setBandMates] = useState<Array<{id: string; name: string}>>([]);
   // The thread could not be loaded (offline): not the same as an empty chat.
   const [loadError, setLoadError] = useState(false);
   // The messages on screen are the copy kept on this device, from then (no signal). And whose messages the
@@ -321,6 +324,8 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
   const [loadingOlder, setLoadingOlder] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const nearBottomRef = useRef(true);
+  // How far from the newest message, in px: kept when the box changes size.
+  const gapRef = useRef(0);
   const lastIdRef = useRef<string | null>(null);
   const prependAnchorRef = useRef<{ height: number; top: number } | null>(null);
   // Read by async handlers: what is on screen and in the composer right now.
@@ -596,6 +601,7 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
     setCanText(true);
     setRestrictionReason('');
     setBandAdminIds(new Set());
+    setBandMates([]);
     setOtherParticipants([]);
     setChatParticipants([]);
     setChatType(chat.type);
@@ -603,6 +609,7 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
     typeResolvedRef.current = false;
     lastIdRef.current = null;
     nearBottomRef.current = true;
+    gapRef.current = 0;
     loadedChatRef.current = null;
     setViewerFile(null);
     setFileNotice(null);
@@ -838,6 +845,12 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
           setBandAdminIds(new Set((admins || []).map((a: { user_id: string }) => a.user_id)));
         }
 
+        if (fullChat.type === 'band' && fullChat.band_id) {
+          const { data: mates } = await getBandMembersForChat(fullChat.band_id);
+          if (!live()) return;
+          setBandMates((mates || []).map((m) => ({ id: m.id, name: personName(m) })));
+        }
+
         await checkPermission(fullChat);
       }
     })();
@@ -943,6 +956,18 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
       messagesEndRef.current?.scrollIntoView({ behavior: firstLoad ? 'auto' : 'smooth' });
     }
   }, [messages, user?.id]);
+
+  // The room for the messages changes (a fold, the keyboard, the panes settling): someone at the
+  // newest message stays there (12-25: on the Duo laptop a chat opened with its last one hidden).
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const seen = new ResizeObserver(() => {
+      if (nearBottomRef.current && !scrollToIdRef.current && !focusPendingRef.current) el.scrollTop = el.scrollHeight - el.clientHeight - gapRef.current;
+    });
+    seen.observe(el);
+    return () => seen.disconnect();
+  }, []);
 
   // The message found (#227) in the middle of the screen.
   useLayoutEffect(() => {
@@ -1626,10 +1651,12 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
   const chatTypeLabel = chatType === 'direct' ? t('DM') : chatType === 'band' ? t('BAND') : t('EVENT');
   // Group chats: "N members · N online". Online comes from realtime presence and is
   // only shown once presence has synced (our own id is tracked) and participants are loaded.
-  const memberCount = chatParticipants.length > 0 ? chatParticipants.length + 1 : chat.members;
+  // Who is in the chat: its participants and, in a band chat, the rest of the band.
+  const inChat = [...chatParticipants, ...bandMates.filter((m) => !chatParticipants.some((p) => p.id === m.id))];
+  const memberCount = inChat.length > 0 ? inChat.length + 1 : (chat.members ?? 0) > 1 ? chat.members : 0; // a list saved before the others came in: "1 member" is never true of a band
   const onlineCount =
-    user?.id && onlineUserIds.has(user.id) && chatParticipants.length > 0
-      ? 1 + chatParticipants.filter(p => onlineUserIds.has(p.id)).length
+    user?.id && onlineUserIds.has(user.id) && inChat.length > 0
+      ? 1 + inChat.filter(p => onlineUserIds.has(p.id)).length
       : null;
   // Read the others' status live from presence. chat.isOnline is the list's
   // snapshot from when the chat was opened and never updates.
@@ -1653,10 +1680,11 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
   });
   const chatPeople: ChatPerson[] = [
     ...(user?.id ? [toPerson(user.id, t('You'), true)] : []),
-    ...chatParticipants.map(p => toPerson(p.id, p.name)),
+    ...inChat.map(p => toPerson(p.id, p.name)),
   ];
   // UX audit B-6: who read one of my messages (band and gig chats).
-  const nameOf = (id: string) => chatParticipants.find(p => p.id === id)?.name || t('Member');
+  // A message that arrives live has no profile on it: the name comes from who is in the chat.
+  const nameOf = (id?: string | null) => inChat.find(p => p.id === id)?.name || t('Member');
   const readBy = readByTarget ? readersOf(readByTarget.created_at, otherParticipants) : null;
   const asPeople = (list: ChatParticipant[]) => list.map(p => toPerson(p.user_id, nameOf(p.user_id)));
   const eventKind = eventKindOf({ eventType: chat.eventType }) as ChatEventKind;
@@ -1679,7 +1707,7 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
     openReport({
       kind: 'message',
       id: m.id,
-      person: m.sender_id ? { id: m.sender_id, name: authorName(m.sender_id, m.sender, t('Member'), t('Former member')) } : null,
+      person: m.sender_id ? { id: m.sender_id, name: authorName(m.sender_id, m.sender, nameOf(m.sender_id), t('Former member')) } : null,
     });
 
   return (
@@ -1878,7 +1906,8 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
         className="flex-1 overflow-y-auto px-4 pt-2 pb-4 bg-background"
         onScroll={(e) => {
           const el = e.currentTarget;
-          nearBottomRef.current = el.scrollHeight - el.scrollTop - el.clientHeight < 120;
+          gapRef.current = Math.max(0, el.scrollHeight - el.scrollTop - el.clientHeight);
+          nearBottomRef.current = gapRef.current < 120;
         }}
         onTouchStart={(e) => {
           swipeStartY.current = e.touches[0]?.clientY ?? null;
@@ -2023,7 +2052,7 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
                       )}>
                         {!isMe && (chatType === 'band' || chatType === 'event') && (
                           <p className="bw-label-xs text-muted-foreground">
-                            {authorName(message.sender_id, message.sender, t('Member'), t('Former member'))}
+                            {authorName(message.sender_id, message.sender, nameOf(message.sender_id), t('Former member'))}
                             {message.sender_id && bandAdminIds.has(message.sender_id) ? ' · ' + t('Admin') : ''}
                           </p>
                         )}
@@ -2044,7 +2073,7 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
                           {replyTo && message.reply_to_id && (replyTo.content || replyTo.deleted) && (
                             <div className="flex flex-col gap-1 px-3 py-2 rounded-[20px] bg-black text-white min-w-0">
                               <p className="bw-label-xs text-accent truncate">
-                                {authorName(replyTo.sender_id, replyTo.sender, t('Unknown'), t('Former member'))}
+                                {authorName(replyTo.sender_id, replyTo.sender, nameOf(replyTo.sender_id), t('Former member'))}
                               </p>
                               <p className={cn("bw-body-sm text-white line-clamp-1", replyTo.deleted && "italic opacity-70")}>
                                 {replyTo.deleted ? t('Message deleted') : replyTo.content}
@@ -2150,7 +2179,7 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
                     <span className="w-[3px] h-7 rounded-full bg-accent shrink-0" aria-hidden="true" />
                     <div className="flex-1 min-w-0 flex flex-col">
                       <span className="bw-label-sm text-foreground truncate">
-                        {t('Replying to {name}', { name: authorName(replyingTo.sender_id, replyingTo.sender, t('Message'), t('Former member')) })}
+                        {t('Replying to {name}', { name: authorName(replyingTo.sender_id, replyingTo.sender, nameOf(replyingTo.sender_id), t('Former member')) })}
                       </span>
                       <p className="bw-body-sm text-muted-foreground line-clamp-1">{replyingTo.content}</p>
                     </div>
@@ -2415,7 +2444,7 @@ const ChatEventStrip: React.FC<{ context: ChatEventContext; onOpen?: () => void 
       <span className="flex-1 min-w-0 flex flex-col gap-0.5">
         <span className="flex items-center gap-2 min-w-0">
           <span className={cn('bw-label-sm truncate', context.cancelled && 'line-through text-muted-foreground')}>{line || context.title}</span>
-          {context.cancelled && <Tag>{t('Cancelled')}</Tag>}
+          {context.cancelled && <Tag>{t('Canceled')}</Tag>}
         </span>
         {context.place && <span className="bw-body-sm text-muted-foreground truncate">{context.place}</span>}
       </span>

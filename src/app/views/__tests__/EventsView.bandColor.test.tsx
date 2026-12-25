@@ -4,7 +4,7 @@
  * (lib/bandColor), always next to the band's name where a name fits.
  */
 import React from 'react';
-import { describe, it, expect, afterEach, vi } from 'vitest';
+import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest';
 import { render, screen, fireEvent, cleanup, within } from '@testing-library/react';
 import { EventsView } from '../EventsView';
 import { handleBackFromStack } from '@/lib/backStack';
@@ -50,6 +50,11 @@ const sameDayA = ev({ band_id: 'b1', band_name: 'Hudson Line', title: 'Matinee',
 const sameDayB = ev({ band_id: 'b2', band_name: 'Brooklyn Brass', title: 'Late Set', date: inMonth(12), time: '22:00' });
 const personal = ev({ band_name: 'Personal', title: 'Wedding sub', date: inMonth(13) });
 const events = [hudsonGig, brassGig, sameDayA, sameDayB, personal];
+
+beforeEach(() => {
+  // The month is open, as this person left it (App 2.0: it opens on the week).
+  localStorage.setItem('bw-calendar-month-open', '1');
+});
 
 const renderCalendar = (over: Partial<React.ComponentProps<typeof EventsView>> = {}) =>
   render(
@@ -124,18 +129,6 @@ describe('Calendar, several bands: each band’s mark', () => {
     expect(dots(picker.getByRole('button', { name: /Late Set/ }))).toEqual(['tangerine']);
   });
 
-  it('closed Duo: the band filter wraps like the type filter, clear of the clock block', async () => {
-    renderCalendar();
-    expect(screen.getByRole('group', { name: 'Filter by band' }).className).toMatch(/(^| )bw-band-pills( |$)/);
-    // The stylesheet from disk (no node types in the app's tsconfig).
-    const FS = 'node:fs';
-    const { readFileSync } = (await import(/* @vite-ignore */ FS)) as { readFileSync: (p: string, enc: 'utf8') => string };
-    const cwd = (globalThis as unknown as { process: { cwd: () => string } }).process.cwd();
-    const css = readFileSync(`${cwd}/src/styles/index.css`, 'utf8');
-    const rule = css.match(/([^{}]*\.bw-type-pills[^{}]*)\{[^}]*flex-wrap:\s*wrap/);
-    expect(rule?.[1]).toMatch(/\[data-bw-posture="closed"\] \.bw-band-pills/);
-  });
-
   it('a day with several events: a long title takes a second line instead of being cut', () => {
     renderCalendar();
     fireEvent.click(cell(12));
@@ -147,11 +140,11 @@ describe('Calendar, several bands: each band’s mark', () => {
 
   it('the band filter doubles as the legend: a dot on each band, none on All and Personal', () => {
     renderCalendar();
-    const filter = screen.getByRole('group', { name: 'Filter by band' });
-    expect(dots(within(filter).getByRole('button', { name: /Hudson Line/ }))).toEqual(['violet']);
-    expect(dots(within(filter).getByRole('button', { name: /Brooklyn Brass/ }))).toEqual(['tangerine']);
-    expect(dots(within(filter).getByRole('button', { name: /All bands/ }))).toEqual([]);
-    expect(dots(within(filter).getByRole('button', { name: /Personal/ }))).toEqual([]);
+    fireEvent.click(within(screen.getByRole('group', { name: 'Filter by band' })).getByRole('button'));
+    expect(dots(screen.getByRole('menuitemradio', { name: /Hudson Line/ }))).toEqual(['violet']);
+    expect(dots(screen.getByRole('menuitemradio', { name: /Brooklyn Brass/ }))).toEqual(['tangerine']);
+    expect(dots(screen.getByRole('menuitemradio', { name: /All bands/ }))).toEqual([]);
+    expect(dots(screen.getByRole('menuitemradio', { name: /Personal/ }))).toEqual([]);
   });
 
   it('list: the band chip on each card carries the dot', () => {

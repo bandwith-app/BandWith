@@ -20,6 +20,7 @@ import { toLocalDateString } from '@/lib/dates';
 import { personFirstName, personName } from '@/lib/personName';
 import { useT, intlLocale } from '@/lib/i18n';
 import type { BandMember } from '@/lib/services/bands';
+import { clockLabel } from '@/lib/clock';
 import { instrumentText } from '@/lib/instruments';
 import { memberInstrument, parseFeeInput } from '@/lib/bandMembership';
 
@@ -297,7 +298,7 @@ export const MemberDetail: React.FC<{
                   <span className="flex-1 min-w-0 flex flex-col gap-0.5">
                     <span className="bw-label-md truncate">{e.title || t('Event')}</span>
                     <span className="bw-label-xs uppercase text-muted-foreground truncate">
-                      {[dayLabel(e.day), e.start, e.part && e.part.toLowerCase() !== instrument.toLowerCase() ? e.part : null].filter(Boolean).join(' · ')}
+                      {[dayLabel(e.day), clockLabel(e.start), e.part && e.part.toLowerCase() !== instrument.toLowerCase() ? e.part : null].filter(Boolean).join(' · ')}
                     </span>
                   </span>
                   <LineupStatusTag status={e.answer} />

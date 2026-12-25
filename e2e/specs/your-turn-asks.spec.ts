@@ -1,5 +1,5 @@
 import { test, expect, type App } from '../fixtures';
-import { back } from '../support/flows';
+import { back, SEED } from '../support/flows';
 
 /**
  * Hub N10 (Dec 22): a person who only looks at Home never misses a question. Everything Notifications
@@ -23,32 +23,30 @@ test('@smoke every question in Notifications has its row in Your turn, and the a
   const asked = (await rows(app)).filter({ hasText: ASKED });
   await expect(asked).toHaveCount(1);
   await expect(asked).toContainText(app.t('Possible gig'));
-  await expect((await rows(app)).getByRole('button', { name: new RegExp(`^${app.t('Vote')}`) })).toHaveCount(1);
+  await expect((await rows(app)).filter({ hasText: app.t('Rehearsal poll') })).toHaveCount(1);
   await app.check('Home, asked if free for a gig not confirmed yet');
 
   // The same two questions, and no other, are what Notifications waits for.
   await page.getByRole('button', { name: new RegExp(`^${app.t('Notifications')}(,|$)`) }).filter({ visible: true }).first().click();
   await app.settle();
-  // A section's name is the heading of its first row.
-  const waiting = await page.getByRole('heading', { name: app.t('Needs your answer') }).filter({ visible: true }).first().evaluate((h) => {
-    const rows = [...h.closest('ul')!.querySelectorAll('li')];
-    const from = rows.findIndex((li) => li.contains(h));
-    const to = rows.findIndex((li, i) => i > from && !!li.querySelector('h3'));
-    return rows.slice(from, to < 0 ? undefined : to).map((li) => li.textContent ?? '');
-  });
+  const waiting = await page.getByRole('group', { name: app.t('Needs your answer') }).filter({ visible: true }).first().locator('[data-inbox-row]').allTextContents();
   expect(waiting.length).toBeGreaterThan(0);
-  for (const w of waiting) expect(w, 'a question with no row on Home').toMatch(new RegExp(`${ASKED}|rehearsal dates`));
+  for (const w of waiting) expect(w, 'a question with no row on Home').toMatch(new RegExp(`${ASKED}|${SEED.poll}`));
   await page.goto('/');
   await app.settle();
 
-  // Answer opens the gig on the question; answered, the row is gone.
-  await (await rows(app)).filter({ hasText: ASKED }).getByRole('button').last().click();
-  const question = page.getByRole('group', { name: app.t('Are you free?') }).filter({ visible: true }).last();
-  await expect(question).toBeInViewport();
-  await question.getByRole('button').first().click();
+  // The row opens the gig on the question.
+  await (await rows(app)).filter({ hasText: ASKED }).locator('[data-card-primary]').first().click();
+  await expect(page.getByRole('group', { name: app.t('Are you free?') }).filter({ visible: true }).last()).toBeInViewport();
   await app.settle();
   await back(app);
-  await expect((await rows(app)).filter({ hasText: ASKED })).toHaveCount(0);
+  // 2.0: answered on the row itself. Undo takes it back; left alone it is sent, and the row is gone.
+  const row = (await rows(app)).filter({ hasText: ASKED });
+  await row.getByRole('button', { name: new RegExp(`^${app.t("I can't")}: `) }).click();
+  await row.getByRole('button', { name: new RegExp(`^${app.t('Undo')}`) }).click();
+  await row.getByRole('button', { name: new RegExp(`^${app.t("I'm free")}: `) }).click();
+  await expect(row).toContainText(app.t("You said you're free"));
+  await expect((await rows(app)).filter({ hasText: ASKED })).toHaveCount(0, { timeout: 20_000 });
 });
 
 test('@smoke a gig whose quote the client declined asks nobody any more', async ({ app }) => {

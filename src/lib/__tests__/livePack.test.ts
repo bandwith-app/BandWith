@@ -125,6 +125,27 @@ describe('songFromRow', () => {
   });
 });
 
+describe('songFromRow: a key for this setlist only (330)', () => {
+  it('is the key it is played in; the words stay as written, with the key they are in', () => {
+    const s = songFromRow(row({ key: 'F' }, { key: 'G', lyrics: '[G]Harbor lights' }), 'Unknown Song');
+    expect(s).toMatchObject({ key: 'F', ownKey: 'G', lyrics: '[G]Harbor lights' });
+  });
+  it('the song’s own, none, or one nobody can read: as before', () => {
+    for (const key of ['G', null, undefined, 'x']) {
+      const s = songFromRow(row({ key }, { key: 'G' }), 'Unknown Song');
+      expect(s.key).toBe('G');
+      expect(s).not.toHaveProperty('ownKey');
+    }
+    expect(songFromRow(row({ key: 'F' }, { key: null, chord_chart: null }), 'Unknown Song').key).toBeUndefined();
+  });
+  it('a pack kept offline is another one once the key moves', () => {
+    const at = (key: string | null) => packVersion([{ id: 'r1', songId: 's1', ...songFromRow(row({ key }, { key: 'G' }), '') }], {});
+    expect(at('F')).not.toBe(at(null));
+    expect(at('F')).not.toBe(at('E'));
+    expect(at('G')).toBe(at(null));
+  });
+});
+
 describe('songFromRow: arrangements (202, plan S3)', () => {
   it('the song\'s and this gig\'s arrangement, raw; bad shapes dropped', () => {
     const song = { v: 1, order: [{ at: 0, label: 'Verse' }, { at: 1, label: 'Chorus' }] };
