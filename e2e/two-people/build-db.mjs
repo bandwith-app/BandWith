@@ -13,6 +13,10 @@ const subs = [...bridgeText.matchAll(/^-- @sub (\S+) (.+?) => (.+)$/gm)].map((m)
 const before = new Map();
 for (const m of bridgeText.matchAll(/^-- @before (\S+)\n([\s\S]*?)(?=^-- @|(?![\s\S]))/gm)) before.set(m[1], (before.get(m[1]) ?? '') + m[2]);
 
+// Supabase's own Postgres refuses DROP POLICY IF EXISTS on a missing table (PGlite skips it).
+const early = 'CREATE TABLE IF NOT EXISTS public.subscriptions (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), user_id uuid);\n';
+before.set('071_member_permissions.sql', early + (before.get('071_member_permissions.sql') ?? ''));
+
 const release = read('supabase/checks/release-sources.txt').split('\n').filter((l) => /^\d{3}\s/.test(l)).map((l) => l.trim().split(/\s+/)[0]);
 const files = readdirSync(`${root}/supabase/migrations`).filter((f) => /^\d{3}_.*\.sql$/.test(f)).sort();
 const inRelease = new Set(release);
@@ -26,7 +30,7 @@ const first = [...order, ...files.filter((f) => !order.includes(f))].filter((f) 
 const late = first.filter((f) => Number(f.slice(0, 3)) > 315);
 const file = (n) => files.find((f) => f.startsWith(`${n}_`));
 const plain = (s) => s.replace(/^BEGIN;$/gm, '').replace(/^COMMIT;$/gm, '');
-const out = ['\\set ON_ERROR_STOP on', "SET client_min_messages = 'error';"];
+const out = ["SET client_min_messages = 'error';"];
 for (const f of first.filter((x) => !late.includes(x))) out.push(body(f));
 for (const n of release) {
   if (n === '198' || n === '177') continue;

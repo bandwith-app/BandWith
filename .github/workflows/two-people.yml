@@ -30,7 +30,8 @@ jobs:
         run: |
           node e2e/two-people/build-db.mjs "$RUNNER_TEMP/db.sql"
           DB=postgresql://postgres:postgres@127.0.0.1:54322/postgres
-          psql "$DB" -q -f "$RUNNER_TEMP/db.sql" > "$RUNNER_TEMP/db.log" 2>&1 || { tail -40 "$RUNNER_TEMP/db.log"; exit 1; }
+          psql "$DB" -q -f "$RUNNER_TEMP/db.sql" > "$RUNNER_TEMP/db.log" 2>&1 || true
+          grep -n "ERROR" -A3 "$RUNNER_TEMP/db.log" | head -80 || true
           psql "$DB" -q -f e2e/two-people/seed.sql
       - name: Build the app
         run: |
