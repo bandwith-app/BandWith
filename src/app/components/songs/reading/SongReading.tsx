@@ -35,6 +35,11 @@ import { useBarsName } from './ListenSettings';
 import { SongOptions, type OptionsPage, type SongOptionsProps } from './SongOptions';
 import { PlayPointSheet } from './PlayPointSheet';
 import { CountCard, OutsideFrame, PlayError, SongTransport, usePlayButton, useSourceName } from './SongPlayParts';
+import { NextCard, SetRow, SoonCard, SwipeName, drawnKey, usePlaceInSet } from './SetlistParts';
+import type { SetlistStart } from './useSetlistStart';
+import { useSwipe } from '@/lib/songPage/useSwipe';
+import type { SongInSetlist } from '@/lib/songPage/inSetlist';
+import { haptic } from '@/lib/haptics';
 import { FOLLOW_ACCENT, type SongPlay } from './useSongPlay';
 import type { ReadingView } from './useReadingView';
 
@@ -80,6 +85,9 @@ export interface SongReadingProps {
   hasFiles: boolean;
   filesOpen: boolean;
   onFilesClose: () => void;
+  /** Opened from a setlist: its place there, and the song about to start by itself. */
+  setlist?: SongInSetlist | null;
+  soon?: SetlistStart | null;
   /** Where a notification lights what changed. */
   parts: { title: React.RefObject<HTMLDivElement | null>; set: (part: 'details' | 'notes' | 'words') => (el: HTMLElement | null) => void };
 }
@@ -99,6 +107,11 @@ const BandNote: React.FC<{ text: string; own?: boolean }> = ({ text, own }) => {
 const TITLE = 'bw-h3 !leading-[1.05] line-clamp-2 [overflow-wrap:anywhere]';
 /** A browser's own smooth scroll to the top, at its longest. */
 const GLIDE_MS = 1500;
+/** The setlist's song before this one: which way it was left, and whether its menus were up (they stay up). */
+let left: { dir: 1 | -1; open: boolean; assist: boolean } | null = null;
+/** The page leans once towards the next song: the only hint of the swipe. */
+let hinted = false;
+const calm = () => !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 /** A tap on something that does something of its own is not a tap on the page. */
 const ON_ITS_OWN = 'button, a, input, textarea, select, summary, label, iframe, [role="button"], [role="tab"], [role="switch"]';
 
@@ -110,6 +123,13 @@ const ON_ITS_OWN = 'button, a, input, textarea, select, summary, label, iframe, 
  */
 export const SongReading: React.FC<SongReadingProps> = (p) => {
   const { song, isAdmin, pane, read, semitones, songKey, digital, content, play } = p;
+  const set = p.setlist ?? null;
+  const soon = p.soon?.state ? p.soon : null;
+  const [came] = React.useState(() => {
+    const was = set ? left : null;
+    left = null;
+    return was ?? (set?.start?.wait ? { dir: 1 as const, open: false, assist: false } : null);
+  });
   const t = useT();
   const tabLabel = useTabLabel();
   const { twoPane } = useRailLayout();
@@ -123,9 +143,9 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
   const phase = play.phase;
   const outside = isOutside(play.source);
   /** The count, or the file on its way to it: its card is the only thing at the bottom. */
-  const counting = phase === 'counting' || (phase === 'loading' && !outside);
+  const counting = phase === 'counting' || (phase === 'loading' && !outside) || !!soon;
   const live = counting || phase === 'loading' || phase === 'playing';
-  const menus = useSongMenus(over, !!sheet || p.filesOpen, phase === 'playing');
+  const menus = useSongMenus(over, !!sheet || p.filesOpen, phase === 'playing', came ?? {});
   const away = !menus.shown;
   const panelId = React.useId();
 
@@ -196,6 +216,54 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
     if (picking) hideMenus();
   }, [picking]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // From a setlist: the song before or after, by swipe, by arrow or from the menu.
+  const turn = (dir: 1 | -1) => {
+    if (!set || !(dir > 0 ? set.next : set.prev)) return;
+    haptic.tap();
+    left = { dir, open: menus.shown && phase !== 'playing', assist: menus.assist };
+    set.go(dir, live && !soon);
+  };
+  const resting = !live && !sheet && !p.filesOpen && !picking;
+  const swipe = useSwipe(root, { on: !!set && resting, prev: !!set?.prev, next: !!set?.next, go: turn });
+  React.useLayoutEffect(() => {
+    if (!came) return;
+    const from = calm() ? 'none' : `translateX(${came.dir * 72}px)`;
+    root.current?.querySelectorAll('[data-slide], [data-song-head]').forEach((el) => el.animate?.([{ transform: from, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 250, easing: 'cubic-bezier(.22,1,.36,1)' }));
+    // The keyboard stays on the arrow it pressed.
+    if (came.assist) root.current?.querySelector<HTMLElement>(`[data-turn="${came.dir}"]:not(:disabled)`)?.focus({ preventScroll: true });
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const restingNow = React.useRef(resting);
+  restingNow.current = resting;
+  const canLean = !!set?.next && !set.start;
+  React.useEffect(() => {
+    if (!canLean || hinted || calm() || !window.matchMedia?.('(pointer: coarse)').matches) return;
+    const a = window.setTimeout(() => {
+      if (!restingNow.current || root.current?.hasAttribute('data-dragging')) return;
+      hinted = true;
+      swipe.lean();
+    }, 700);
+    const b = window.setTimeout(() => root.current?.hasAttribute('data-hint') && swipe.rest(), 1600);
+    return () => {
+      window.clearTimeout(a);
+      window.clearTimeout(b);
+    };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const turnRef = React.useRef(turn);
+  turnRef.current = turn;
+  const inSet = !!set;
+  React.useEffect(() => {
+    if (!inSet) return;
+    const key = (e: KeyboardEvent) => {
+      if (!restingNow.current || e.altKey || e.ctrlKey || e.metaKey || (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft')) return;
+      // A field, the views, a sheet: the arrows are theirs.
+      const at = e.target as HTMLElement | null;
+      if (at?.closest?.('input, textarea, select, [contenteditable], [role="tablist"]') || (at && at !== document.body && !root.current?.contains(at) && !at.contains?.(root.current))) return;
+      turnRef.current(e.key === 'ArrowRight' ? 1 : -1);
+    };
+    window.addEventListener('keydown', key);
+    return () => window.removeEventListener('keydown', key);
+  }, [inSet]);
+
   // Playing, the page is the song's: the menus go, and come back when it stops.
   const phaseWas = React.useRef(phase);
   React.useEffect(() => {
@@ -230,17 +298,19 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
     step(d, drawn ? Math.round(parseFloat(getComputedStyle(drawn).fontSize)) || undefined : undefined);
   };
   // "Ebm" → "E♭m": drawn with the app's own flat and sharp.
-  const keyNow = songKey ? transposeKey(songKey, semitones).replace(/^([A-G])b/, '$1♭').replace(/^([A-G])#/, '$1♯') : null;
+  const keyNow = songKey ? drawnKey(transposeKey(songKey, semitones)) : null;
   const keyText = keyNow && (
     <span className="whitespace-nowrap">
       <AccText text={keyNow} />
       {semitones !== 0 && ` (${semitoneLabel(semitones)})`}
     </span>
   );
+  const placeInSet = usePlaceInSet();
   const facts = [
     ...(keyText ? [<React.Fragment key="key">{keyText}</React.Fragment>] : []),
     ...(song.bpm ? [<span key="bpm">{t('{bpm} BPM', { bpm: song.bpm })}</span>] : []),
     ...(!keyText && !song.bpm ? [<span key="artist">{song.artist || t('Unknown artist')}</span>] : []),
+    ...(set ? [<span key="place" data-set-place>{placeInSet(set.index + 1, set.total)}</span>, <span key="set">{set.name}</span>] : []),
   ];
   const line = (more: React.ReactNode[]) => (
     <span className="block truncate">
@@ -344,7 +414,7 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
     menus.toggle();
   };
 
-  const footer = !empty || p.canPlay;
+  const footer = !empty || p.canPlay || !!set;
   const button = usePlayButton(play);
   const playButton = p.canPlay ? { ...button, onPress: play.press } : undefined;
   /** Its own player is on the page: YouTube's always in sight, over the music and never under anything. */
@@ -381,6 +451,7 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
       </div>
     </div>
   );
+  const countCard = (cls?: string) => (soon && set ? <SoonCard set={set} start={soon} className={cls} /> : <CountCard play={play} className={cls} />);
   const points: SheetAction | null = p.canPlay && play.timeline
     ? { key: 'points', label: t('Play from a point'), hint: t('A part, a line, or a bar'), icon: <Play />, more: true, onSelect: () => setSheet('points') }
     : null;
@@ -439,17 +510,21 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
 
       {title}
       {video && over && frame}
+      {set && <SwipeName side="prev" set={set} />}
+      {set && <SwipeName side="next" set={set} />}
 
       <div
         ref={body}
         data-song-body
+        data-swipeable={!!set || undefined}
+        {...(set ? swipe.props : {})}
         data-dock={over || undefined}
         onScroll={(e) => menus.onScroll(e.currentTarget.scrollTop)}
         onClick={tapPage}
         className={cn('flex-1 min-h-0 overflow-y-auto overflow-x-hidden px-4', !over && 'pb-6')}
         style={{ overscrollBehavior: 'contain' }}
       >
-        <div className="w-full max-w-3xl flex flex-col">
+        <div data-slide className="w-full max-w-3xl flex flex-col">
           <div ref={p.parts.set('notes')} className="flex flex-col gap-2 [&:not(:empty)]:pt-2 [&:not(:empty)]:pb-1">
             {p.state && <div data-song-state>{p.state}</div>}
             {p.bandNote && <BandNote text={p.bandNote} own={p.options.notes.onlyMine} />}
@@ -491,13 +566,14 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
               </div>
             )}
           </div>
+          {set && !live && <NextCard set={set} onTurn={turn} />}
         </div>
       </div>
 
       {over && !menus.shown && (
         // The words fade before the edge; during the count its card is there.
         <div data-song-dock ref={counting ? toastClear : undefined} className="absolute inset-x-0 z-20 px-4 pointer-events-none">
-          {counting && <CountCard play={play} className="relative pointer-events-auto" />}
+          {counting && countCard('relative pointer-events-auto')}
         </div>
       )}
 
@@ -505,13 +581,14 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
         <SongMenuBar ref={away ? undefined : toastClear} side="bottom" away={away} over={over} onTouch={menus.touched}>
           <div data-song-foot className="px-4 pt-2 flex flex-col gap-1.5">
             {counting ? (
-              <CountCard play={play} />
+              countCard()
             ) : (
               <div data-item style={{ ['--i' as string]: 1 }} className="empty:hidden">
                 {phase === 'error' ? <PlayError play={play} /> : !outside && (phase === 'playing' || phase === 'paused') ? <SongTransport play={play} /> : quick.length > 0 ? <QuickRow items={quick} /> : null}
               </div>
             )}
-            <div data-item className={cn(counting && 'hidden')}>
+            {set && !counting && <SetRow set={set} onTurn={turn} />}
+            <div data-item className={cn((counting || (empty && !p.canPlay)) && 'hidden')}>
               <SongMainRow
                 tabs={read.tabs}
                 tab={read.tab}
@@ -552,6 +629,7 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
         play={p.canPlay ? play : null}
         isAdmin={isAdmin}
         hasBpm={!!song.bpm}
+        goesOn={set ? { on: set.goesOn, set: set.setGoesOn } : null}
       />
       <SongOptions {...p.options} more={points ? [points, ...p.options.more] : p.options.more} title={song.title} page={sheet === 'options' || sheet === 'notes' || sheet === 'more' ? sheet : null} go={setSheet} />
       <PlayPointSheet open={sheet === 'points'} onClose={() => setSheet(null)} play={play} title={song.title} byBars={read.tab !== 'lyrics'} />

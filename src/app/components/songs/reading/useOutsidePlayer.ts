@@ -43,11 +43,31 @@ export function playingIn(kind: 'youtube' | 'spotify', data: unknown): boolean |
   return typeof s === 'number' ? s === 1 || s === 3 : null;
 }
 
+/** The message says its song is over. */
+export function endedIn(kind: 'youtube' | 'spotify', data: unknown): boolean {
+  let d = data as Record<string, unknown> | null;
+  if (typeof data === 'string') {
+    try {
+      d = JSON.parse(data);
+    } catch {
+      return false;
+    }
+  }
+  if (!d || typeof d !== 'object') return false;
+  if (kind === 'spotify') {
+    const p = d.payload as { isPaused?: unknown; position?: unknown; duration?: unknown } | undefined;
+    const of = Number(p?.duration);
+    return d.type === 'playback_update' && p?.isPaused === true && of > 0 && Number(p.position) >= of - 500;
+  }
+  const info = d.info as { playerState?: unknown } | number | null | undefined;
+  return (d.event === 'onStateChange' ? info : typeof info === 'object' ? info?.playerState : undefined) === 0;
+}
+
 /**
  * YouTube's or Spotify's own player on the song page: Play below the music starts and pauses it,
  * and says "Pause" only when the player itself says it plays.
  */
-export function useOutsidePlayer(kind: 'youtube' | 'spotify' | null, link: string | null | undefined): OutsidePlayer {
+export function useOutsidePlayer(kind: 'youtube' | 'spotify' | null, link: string | null | undefined, onEnd?: () => void): OutsidePlayer {
   const [up, setUp] = React.useState<{ key: string; auto: boolean } | null>(null);
   const [playing, setPlaying] = React.useState(false);
   const [asked, setAsked] = React.useState(0);
@@ -57,6 +77,8 @@ export function useOutsidePlayer(kind: 'youtube' | 'spotify' | null, link: strin
   const want = React.useRef(false);
   /** It has played: Spotify goes on with one word and starts with another. */
   const started = React.useRef(false);
+  const end = React.useRef(onEnd);
+  end.current = onEnd;
   const hello = React.useRef<number | null>(null);
   const key = kind && link ? `${kind}|${link}` : null;
   const here = up && up.key === key ? up : null;
@@ -102,6 +124,13 @@ export function useOutsidePlayer(kind: 'youtube' | 'spotify' | null, link: strin
         if (hello.current != null) window.clearInterval(hello.current);
         // It is awake now: what was asked while it loaded.
         if (want.current) send('play');
+      }
+      if (started.current && endedIn(kind, e.data)) {
+        // Said more than once: the first is the end.
+        started.current = false;
+        setPlaying(false);
+        end.current?.();
+        return;
       }
       const now = playingIn(kind, e.data);
       if (now == null) return;

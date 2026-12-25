@@ -59,6 +59,56 @@
 .bw-song-reading [data-song-dock] {
   bottom: var(--song-clear);
 }
+/* From a setlist: the page follows the finger, and the other song's name comes in (useSwipe.ts). */
+.bw-song-reading {
+  --dx: 0px;
+  --p: 0;
+  --dim: 0;
+}
+.bw-song-reading [data-swipeable] {
+  touch-action: pan-y;
+}
+.bw-song-reading[data-side] :is([data-slide], [data-song-head]) {
+  transform: translateX(var(--dx));
+  opacity: calc(1 - var(--dim) * 0.88);
+}
+.bw-song-reading[data-dragging] {
+  user-select: none;
+  -webkit-user-select: none;
+}
+.bw-song-reading[data-settle] :is([data-slide], [data-song-head], [data-swipe]) {
+  transition: transform var(--duration-moderate) var(--ease-out), opacity var(--duration-moderate) var(--ease-out);
+}
+.bw-song-reading [data-swipe] {
+  opacity: 0;
+  transform: translate(calc((1 - var(--p)) * var(--from)), -50%);
+}
+.bw-song-reading [data-swipe="next"] {
+  --from: 40px;
+}
+.bw-song-reading [data-swipe="prev"] {
+  --from: -40px;
+}
+.bw-song-reading[data-side="next"] [data-swipe="next"],
+.bw-song-reading[data-side="prev"] [data-swipe="prev"] {
+  opacity: clamp(0, (var(--p) - 0.35) * 1.8, 1);
+}
+.bw-song-reading[data-hint] [data-swipe="next"] {
+  opacity: 1;
+  padding: 0 1px;
+  transform: translateY(-50%);
+}
+.bw-song-reading[data-hint] [data-name] {
+  display: none;
+}
+.bw-song-reading [data-arrow] {
+  transition: background-color var(--duration-fast), color var(--duration-fast), border-color var(--duration-fast);
+}
+.bw-song-reading[data-armed] [data-arrow] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-fg);
+}
 /* The words fade before the edge. */
 .bw-song-reading [data-song-dock]::before {
   content: "";
@@ -120,6 +170,12 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .bw-song-reading[data-side] :is([data-slide], [data-song-head]) {
+    transform: none;
+  }
+  .bw-song-reading [data-swipe] {
+    transform: translateY(-50%);
+  }
   .bw-song-reading [data-menu][data-over] {
     transition: opacity var(--duration-normal) linear, visibility 0s;
   }

@@ -116,7 +116,11 @@ const playing = (): PracticeSession | null => {
   if (!track) return s.name ? s : null;
   return s.songs[s.index]?.id === track.id ? s : null;
 };
-const active = () => !!playerState().track || !!practiceSession()?.name;
+/** A setlist open on the song page plays only while the player has its song. */
+const active = () => {
+  const s = practiceSession();
+  return !!playerState().track || (!!s?.name && !s.page);
+};
 const shown = (place: string) => !covers.size && [...pages.values()].some((p) => p.place === place);
 
 /** On screen with its content: a song's page shows once the song is read. */

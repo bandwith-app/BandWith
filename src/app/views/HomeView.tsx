@@ -25,6 +25,7 @@ import { BandDeskMode, useLaptopPose, type DeskGig } from '@/app/components/duo'
 import { shortDay } from '@/app/components/dashboard/ToPractiseCard';
 import { useBandNotes } from '@/app/components/event/useBandNotes';
 import { useBandFlag } from '@/lib/flags';
+import { useSongPageV2 } from '@/lib/songPageV2';
 import { splitHidden, toPractise } from '@/lib/toPractise';
 import { openToPractise } from '@/lib/toPractisePage';
 import { openPracticeSong } from '@/lib/practiceOpen';
@@ -559,6 +560,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
 
   // Payouts due after a show: admins see every musician, members only their own fee.
   // To practice (plan A3): open rehearsal notes for me or the band, by song.
+  const songPages = useSongPageV2(isSolo ? null : contextBand?.id);
   const notesOn = useBandFlag(isSolo ? null : contextBand?.id, 'rehearsal_notes');
   const bandNotes = useBandNotes(isSolo ? null : contextBand?.id, currentUserId, notesOn);
   // Practised is ticked on the song page (Your turn → Open); the row leaves
@@ -714,7 +716,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
     onOpenResidency: (seriesId) => onOpenResidency?.(seriesId),
     // Case 57: the reader opens at once (loading, then the song; offline, the copy on this phone; or why not).
     onPractise: (songId, title) => {
-      if (contextBand?.id) void openPracticeSong(songId, contextBand.id, { title, userId: currentUserId });
+      if (contextBand?.id) void openPracticeSong(songId, contextBand.id, { title, userId: currentUserId, page: songPages });
     },
   };
   // One column on phones and narrow panes; two from 720 px (iPad, Duo open).

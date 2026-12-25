@@ -27,7 +27,7 @@ import {
   Pencil,
   Volume2,
 } from '@/app/components/icons';
-import { resumePractice, startPractice, updatePractice, usePracticeSession } from '@/lib/practiceSession';
+import { closePracticePage, openPracticeReader, PRACTICE_PAGE, practiceStep, resumePractice, setlistGoesOn, setSetlistGoesOn, startPractice, takePracticePage, updatePractice, usePracticeSession } from '@/lib/practiceSession';
 import { MiniPlayerEndSpacer } from '@/app/components/ui/MiniPlayerEndSpacer';
 import { haptic } from '@/lib/haptics';
 import {
@@ -74,7 +74,10 @@ import { HubLayout, useHubShell, type HubTab } from '@/app/components/bw/HubLayo
 import { PillButton, PillField, Selector, FormError } from '@/app/components/bw/Form';
 import { adoptSuggestionFiles, hasUnadoptedFiles, isStorageFullError, isStoredSongFile, openSongResource, songFilesFit, storageFullError, sweepAdoptedFiles } from '@/lib/services/songFiles';
 import { formatHoursMinutes } from '@/lib/songGenres';
-import { playTrack, togglePlay, usePlayerStatus } from '@/lib/audioPlayer';
+import { playerState, playTrack, togglePlay, usePlayerStatus } from '@/lib/audioPlayer';
+import { SONG_GONE, SONG_NOT_ON_PHONE, SONG_NOT_READ } from '@/lib/practiceOpen';
+import { useSongPageV2 } from '@/lib/songPageV2';
+import type { SongInSetlist } from '@/lib/songPage/inSetlist';
 import { closeLyricsByHand, playsFrom, stopMusicForGood, useMusicBack, useMusicList, useMusicPage } from '@/lib/musicPlace';
 import { useRailLayout } from '@/lib/deviceRegions';
 import { useToPractisePage } from '@/lib/toPractisePage';
@@ -177,6 +180,14 @@ interface SetlistManagerViewProps {
 
 type ViewMode = 'songs' | 'setlists';
 
+/** A song's page asked for from another place. */
+interface CameFor {
+  id: string;
+  title: string | null;
+  setlistId: string | null;
+  back?: () => void;
+}
+
 // Row ids too: the same song twice swapped is a change (Codex r6 M1).
 const editorSnapshot = (name: string, songIds: string[], sets: number[], rowIds: (string | undefined)[]) =>
   JSON.stringify([name.trim(), songIds, compactSets(sets), rowIds.map((r) => r ?? null)]);
@@ -278,13 +289,53 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
   const [openSongId, setOpenSongId] = useState<string | null>(null);
   // openSongAt (block 3): a song's page, or its editor at a step, asked from elsewhere.
   const [songOpenAt, setSongOpenAt] = useState<SongOpenAt>(null);
+  /** The page asked for from somewhere else (a gig, Home, To practice): shown while it is read, and its Back is there. */
+  const [cameFor, setCameFor] = useState<CameFor | null>(null);
+  // A setlist on the song page (Repertoire 2.0): which song it is on is the practice session's to say.
+  const cameForRef = useRef(cameFor);
+  cameForRef.current = cameFor;
+  useEffect(() => {
+    // Another song opened in the list beside it: that one's Back is the list.
+    if (cameFor && !cameFor.setlistId && openSongId && openSongId !== cameFor.id) setCameFor(null);
+  }, [openSongId, cameFor]);
+  const songPages = useSongPageV2(selectedBand?.id);
+  const practice = usePracticeSession();
+  const [setPageOpen, setSetPageOpen] = useState(false);
+  const [goesOn, setGoesOn] = useState(setlistGoesOn);
+  const setPage = setPageOpen && practice?.page ? practice : null;
+  const closeSetPage = () => {
+    closePracticePage();
+    setSetPageOpen(false);
+  };
+  const closeSetPageRef = useRef(closeSetPage);
+  closeSetPageRef.current = closeSetPage;
+  const openSetFromRef = useRef<(from: CameFor) => Promise<void>>(async () => {});
+  useEffect(() => {
+    // The mini player's Lyrics, or Resume.
+    const show = () => {
+      if (takePracticePage()) setSetPageOpen(true);
+    };
+    show();
+    window.addEventListener(PRACTICE_PAGE, show);
+    return () => {
+      window.removeEventListener(PRACTICE_PAGE, show);
+      closePracticePage();
+    };
+  }, []);
   useEffect(() => {
     const take = () => {
       const target = takeSongTarget();
       if (!target) return;
+      const from = target.page && (target.back || target.setlistId) ? { id: target.id, title: target.title ?? null, setlistId: target.setlistId ?? null, back: target.back } : null;
+      setCameFor(from);
+      closeSetPageRef.current();
+      setSongOpenAt({ id: target.id, step: target.step, page: target.page });
+      if (from?.setlistId) {
+        void openSetFromRef.current(from);
+        return;
+      }
       setViewMode('songs');
       setOpenSongId(target.id);
-      setSongOpenAt({ id: target.id, step: target.step, page: target.page });
     };
     take();
     window.addEventListener(OPEN_SONG_AT, take);
@@ -1235,12 +1286,12 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
   const rail = useRailLayout();
   const nav = useNavOptional();
   const covered = !!nav && (!layerIn(nav.top, 'repertoire') || hubCovered(nav, nav.top, 'repertoire'));
-  const pageOpen = editingSetlistId ? `setlist:${editingSetlistId}` : viewMode === 'songs' && openSongId ? `song:${openSongId}` : null;
+  const pageOpen = setPage?.setlistId ? `setlist:${setPage.setlistId}` : editingSetlistId ? `setlist:${editingSetlistId}` : viewMode === 'songs' && openSongId ? `song:${openSongId}` : null;
   const frontKey = nav?.top.detail && !nav.top.detail.own ? nav.top.detail.key : null;
   // On two columns a gig or a chat opened since is where that page was.
   const beneath = useBeneath(pageOpen, frontKey) || !!suggestionsScreen || !!toPractisePage;
   const listAlone = !pageOpen && !beneath && !(rail.twoPane && frontKey);
-  useMusicPage(covered ? null : pageOpen ? (beneath ? null : pageOpen) : listAlone ? 'songs' : null, { hub: 'repertoire', ready: !!editingSetlistId || !openSongId || songs.some((s) => s.id === openSongId) });
+  useMusicPage(covered ? null : pageOpen ? (beneath ? null : pageOpen) : listAlone ? 'songs' : null, { hub: 'repertoire', ready: !!setPage || !!editingSetlistId || !openSongId || songs.some((s) => s.id === openSongId) });
   useMusicList(rail.twoPane && !covered ? 'repertoire' : null);
   // Two columns: another song or setlist tapped in the list with the lyrics open over this one. It would
   // open under them, a tap that does nothing: they close, and the song plays on in the small player.
@@ -1561,11 +1612,40 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
   const practiceSetlist = () => {
     if (!editorSongs.length) return;
     haptic.tap();
+    if (songPages) return openSetAt(0, true);
     startPractice(editorSongs, 0, { name: editingSetlistName.trim() || t('Setlist'), setlistId: editingSetlistId });
+  };
+  /** The setlist on the song page, on one of its songs; `start`: it starts by itself, and so do the ones after it. */
+  const openSetAt = (index: number, start = false) => {
+    // The song already playing from this setlist: its page, the music goes on.
+    if (!start && running?.page && running.index === index && playerState().track?.id === editorSongs[index]?.id) return openPracticeReader();
+    startPractice(editorSongs, index, { name: editingSetlistName.trim() || t('Setlist'), setlistId: editingSetlistId, page: true, start });
+    setSetPageOpen(true);
+  };
+  /** A gig's song, in the gig's setlist: read first (or the copy kept here); not in it any more, or not read: the song alone. */
+  openSetFromRef.current = async (from) => {
+    const { data } = await getSetlistOrKept(from.setlistId!);
+    if (!alive.current) return;
+    const rows = (data?.songs ?? [])
+      .slice()
+      .sort((a, b) => (a.set_number ?? 1) - (b.set_number ?? 1) || a.position - b.position || String(a.id).localeCompare(String(b.id)))
+      .flatMap((r) => songsById.get(r.song_id) ?? (r as { song?: Song }).song ?? []);
+    const index = rows.findIndex((s) => s.id === from.id);
+    // Another one asked for, or its Back pressed, meanwhile.
+    if (cameForRef.current?.id !== from.id || cameForRef.current.setlistId !== from.setlistId) return;
+    if (!data || index < 0) {
+      setCameFor({ ...from, setlistId: null });
+      setViewMode('songs');
+      setOpenSongId(from.id);
+      return;
+    }
+    setOpenSongId(null);
+    startPractice(rows, index, { name: data.name?.trim() || t('Setlist'), setlistId: from.setlistId, page: true, back: from.back });
+    setCameFor(null);
+    setSetPageOpen(true);
   };
   // This setlist is the one being practiced (owner, 12-22: its button looked as if nothing had started):
   // the button pauses and resumes it, and its song is marked. Played to its end, it starts over.
-  const practice = usePracticeSession();
   const running = !!practice && !practice.done && !!editingSetlistId && practice.setlistId === editingSetlistId ? practice : null;
   // Changed and saved while it is practiced: it goes on in the new order (from the next song, if the one playing was taken out).
   const practicedId = running && !editMode && editorLoadedId === editingSetlistId ? editingSetlistId : null;
@@ -1945,14 +2025,63 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
   );
 
   const openSong = openSongId ? songs.find((x) => x.id === openSongId) ?? null : null;
+  const setSong = setPage ? (songsById.get(setPage.songs[setPage.index]?.id) ?? (setPage.songs[setPage.index] as Song | undefined) ?? null) : null;
+  const inSetlist = useMemo<SongInSetlist | null>(() => {
+    if (!setPage) return null;
+    const { songs: list, index } = setPage;
+    const of = (i: number) => {
+      const s = list[i] && (songsById.get(list[i].id) ?? list[i]);
+      return s ? { id: s.id, title: s.title, key: s.key, bpm: s.bpm } : null;
+    };
+    return {
+      name: setPage.name || t('Setlist'),
+      index,
+      total: list.length,
+      prev: of(index - 1),
+      next: of(index + 1),
+      go: (dir, start) => void practiceStep(dir, { auto: start }),
+      ended: () => void practiceStep(1, { auto: true, ended: true }),
+      start: setPage.start ?? null,
+      goesOn,
+      setGoesOn: (on) => {
+        setSetlistGoesOn(on);
+        setGoesOn(on);
+      },
+    };
+  }, [setPage, songsById, goesOn, t]);
+  /** Asked for from elsewhere and not here yet: its page says so, never the list under it. */
+  const listRead = !loading && songsFor === selectedBand?.id;
+  const waitingFor = cameFor && (cameFor.setlistId || openSongId) && !setPage && !openSong
+    ? {
+        id: cameFor.id,
+        title: cameFor.title,
+        inSetlist: !!cameFor.setlistId,
+        failed: cameFor.setlistId || !openSongId || (!listRead && !songsNotRead)
+          ? null
+          : songsNotRead
+            ? (getIsNetworkOnline() ? SONG_NOT_READ() : SONG_NOT_ON_PHONE())
+            : getIsNetworkOnline() ? SONG_GONE() : SONG_NOT_ON_PHONE(),
+        retry: songsNotRead || !getIsNetworkOnline() ? () => void fetchData() : undefined,
+      }
+    : null;
+  /** The song's page closed: back to where it was asked for, or to what is under it here. */
+  const closeSongPage = () => {
+    const back = setPage ? setPage.back : cameFor?.back;
+    if (setPage) closeSetPage();
+    setOpenSongId(null);
+    setCameFor(null);
+    back?.();
+  };
   const repOverlays = (
     <>
       {/* Part U · U2.4: tapping a song opens its page (a pane beside the list on tablets and the open Duo). */}
       <SongPage
-        song={viewMode === 'songs' ? openSong : null}
+        song={setPage ? setSong : viewMode === 'songs' ? openSong : null}
+        setlist={setSong ? inSetlist : null}
+        waiting={waitingFor}
         isAdmin={isAdmin}
         pane={!!hubShell}
-        onClose={() => setOpenSongId(null)}
+        onClose={closeSongPage}
         openAt={songOpenAt}
         onSpotDone={(lit) => (lit ? setSongSpot(null) : dropSongSpot())}
         spot={songSpot ? { id: songSpot.ask.id, fields: songSpot.ask.parts, n: songSpot.ask.at, ready: !!songSpot.ready } : null}
@@ -1961,7 +2090,11 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
         onSaved={(x) => setSongs((prev) => prev.map((s) => (s.id === x.id ? { ...s, ...x } : s)))}
         onSuggestChange={(x) => openSuggestChange({ id: x.id, band_id: x.band_id, title: x.title, artist: x.artist, lyrics: x.lyrics, notes: x.notes, key: x.key, bpm: x.bpm, duration_seconds: x.duration_seconds })}
         onSetStatus={handleSetSongStatus}
-        onDelete={(x) => void requestDeleteSong(x)}
+        onDelete={(x) => {
+          if (setPage) closeSetPage();
+          setCameFor(null);
+          void requestDeleteSong(x);
+        }}
         onOpenExternal={(x) => void openLinkInApp(ultimateGuitarSearchUrl(x.title, x.artist))}
       />
       <input
@@ -2367,6 +2500,11 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                         onMoveSet={(uid, delta) => setEditorBlocks((prev) => moveSet(prev, uid, delta))}
                         onRemoveSet={(uid) => setEditorBlocks((prev) => removeSet(prev, uid))}
                         setMeta={(block) => editorSetMeta(block.songs)}
+                        // Reading it: a tap opens the song, with the setlist around it.
+                        onOpenSong={songPages ? (item) => {
+                          const at = editorRows.findIndex((r) => r.item.uid === item.uid);
+                          if (at >= 0) openSetAt(at);
+                        } : undefined}
                         renderRow={(item, { number }) => {
                           const song = songsById.get(item.songId);
                           return (
@@ -2420,7 +2558,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                       )}
                       {editorSongs.length > 0 && !running && (
                         <PillButton className="flex-1" icon={<Play className="w-[18px] h-[18px]" />} onClick={practiceSetlist}>
-                          {t('Practice setlist')}
+                          {songPages ? t('Play setlist') : t('Practice setlist')}
                         </PillButton>
                       )}
                       {editorLoadFailed && editingSetlistId && (

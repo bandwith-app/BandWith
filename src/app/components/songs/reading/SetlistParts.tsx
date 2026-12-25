@@ -1,0 +1,115 @@
+import React from 'react';
+import { ArrowLeft, ArrowRight, Play, SkipBack, SkipForward, Square } from '@/app/components/icons';
+import { IconButton } from '@/app/components/bw/Screen';
+import { cn } from '@/app/components/ui/utils';
+import { AccText } from '@/app/components/ui/Accidentals';
+import { useT } from '@/lib/i18n';
+import type { SongInSetlist, SongName } from '@/lib/songPage/inSetlist';
+import type { SetlistStart } from './useSetlistStart';
+
+/** "Ebm" → "E♭m": drawn with the app's own flat and sharp. */
+export const drawnKey = (key: string) => key.replace(/^([A-G])b/, '$1♭').replace(/^([A-G])#/, '$1♯');
+
+/** "3 of 11": the song's place in its setlist. */
+export const usePlaceInSet = () => {
+  const t = useT();
+  return (n: number, total: number) => t('{n} of {total}', { n, total });
+};
+
+/** The key and the tempo of the song before or after. */
+const Facts: React.FC<{ song: SongName; className?: string }> = ({ song, className }) => {
+  const t = useT();
+  if (!song.key && !song.bpm) return null;
+  return (
+    <span className={cn('bw-label-sm normal-case whitespace-nowrap', className)}>
+      {song.key && <AccText text={drawnKey(song.key)} />}
+      {song.key && song.bpm ? ' · ' : null}
+      {song.bpm ? t('{bpm} BPM', { bpm: song.bpm }) : null}
+    </span>
+  );
+};
+
+/** In the menu at the bottom: the song before, the one after by name, always in the same place. */
+export const SetRow: React.FC<{ set: SongInSetlist; onTurn: (dir: 1 | -1) => void }> = ({ set, onTurn }) => {
+  const t = useT();
+  const { prev, next } = set;
+  return (
+    <div data-set-row role="group" aria-label={set.name} className="flex items-center gap-2 min-h-11">
+      <IconButton data-turn="-1" label={prev ? t('Go back to {title}', { title: prev.title }) : t('First song')} size="sm" variant="ghost" disabled={!prev} icon={<SkipBack />} onClick={() => onTurn(-1)} />
+      <button type="button" tabIndex={-1} aria-hidden disabled={!next} onClick={() => onTurn(1)} className="flex-1 min-w-0 min-h-11 flex items-center justify-center gap-2">
+        <span className="bw-label-xs normal-case text-muted-foreground shrink-0">{next ? t('Next', { context: 'song' }) : t('Last song')}</span>
+        {next && <span className="bw-label-md normal-case truncate">{next.title}</span>}
+      </button>
+      <IconButton data-turn="1" label={next ? t('Go on to {title}', { title: next.title }) : t('Last song')} size="sm" variant="ghost" disabled={!next} icon={<SkipForward />} onClick={() => onTurn(1)} />
+    </div>
+  );
+};
+
+/** At the end of the page: who has read to the bottom goes on from there. */
+export const NextCard: React.FC<{ set: SongInSetlist; onTurn: (dir: 1 | -1) => void }> = ({ set, onTurn }) => {
+  const t = useT();
+  const { prev, next } = set;
+  return (
+    <div data-next-card className="mt-8 flex items-center gap-2">
+      {prev && <IconButton label={t('Previous song: {title}', { title: prev.title })} className="border-border" icon={<SkipBack />} onClick={() => onTurn(-1)} />}
+      {next ? (
+        <button type="button" onClick={() => onTurn(1)} className="flex-1 min-w-0 min-h-14 flex items-center gap-3 px-4 py-3 rounded-[16px] bg-card text-card-foreground text-left active:scale-[var(--press-scale,0.97)] transition-transform">
+          <span className="flex-1 min-w-0 flex flex-col gap-1">
+            <span className="bw-label-xs text-muted-foreground">{t('Next', { context: 'song' })}</span>
+            <span className="bw-body-lg truncate">{next.title}</span>
+          </span>
+          <Facts song={next} className="shrink-0" />
+          <SkipForward className="w-5 h-5 shrink-0" aria-hidden />
+        </button>
+      ) : (
+        <span className="flex-1 min-w-0 min-h-14 flex items-center px-4 bw-body-md text-muted-foreground">{t('Last song of the setlist')}</span>
+      )}
+    </div>
+  );
+};
+
+/** Between two songs: the one that is about to start, and the way to stop it, where the count's own Stop comes next. */
+export const SoonCard: React.FC<{ set: SongInSetlist; start: SetlistStart; className?: string }> = ({ set, start, className }) => {
+  const t = useT();
+  const place = usePlaceInSet();
+  const nothing = start.state === 'nothing';
+  const title = nothing ? t('Nothing to play here') : t('Starts by itself');
+  return (
+    <div data-song-soon={start.state} role="group" aria-label={title} className={cn('rounded-[20px] border border-border bg-card text-card-foreground pl-3 pr-2 h-16 flex items-center gap-3', className)}>
+      <span className="w-[41px] shrink-0 flex justify-center" aria-hidden>
+        {nothing ? <SkipForward className="w-6 h-6" /> : <Play className="w-6 h-6" />}
+      </span>
+      <span className="flex-1 min-w-0 flex flex-col gap-0.5">
+        <span className="bw-label-md normal-case truncate">{title}</span>
+        <span className="bw-body-sm text-muted-foreground truncate">{nothing && set.next ? t('Next: {title}', { title: set.next.title }) : `${place(set.index + 1, set.total)} · ${set.name}`}</span>
+      </span>
+      <IconButton label={t('Stop')} icon={<Square />} className="border-border" onClick={start.stop} />
+    </div>
+  );
+};
+
+/** The other song's name, coming in with the finger. */
+export const SwipeName: React.FC<{ side: 'prev' | 'next'; set: SongInSetlist }> = ({ side, set }) => {
+  const t = useT();
+  const place = usePlaceInSet();
+  const song = set[side];
+  const next = side === 'next';
+  return (
+    <div data-swipe={side} aria-hidden className={cn('absolute inset-x-0 top-1/2 z-10 px-6 flex items-center gap-4 pointer-events-none', next && 'flex-row-reverse text-right')}>
+      {song ? (
+        <>
+          <span data-arrow className="w-11 h-11 shrink-0 rounded-full border-[1.5px] border-foreground flex items-center justify-center">{next ? <ArrowRight className="w-5 h-5" /> : <ArrowLeft className="w-5 h-5" />}</span>
+          <span data-name className="min-w-0 flex flex-col gap-1.5">
+            <span className="bw-label-sm normal-case text-muted-foreground">
+              {next ? t('Next', { context: 'song' }) : t('Previous', { context: 'song' })} · {place(set.index + (next ? 2 : 0), set.total)}
+            </span>
+            <span className="bw-h1 line-clamp-3 [overflow-wrap:anywhere]">{song.title}</span>
+            <Facts song={song} className="text-muted-foreground" />
+          </span>
+        </>
+      ) : (
+        <span className="bw-label-sm normal-case text-muted-foreground w-full">{next ? t('Last song of the setlist') : t('First song of the setlist')}</span>
+      )}
+    </div>
+  );
+};

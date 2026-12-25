@@ -112,7 +112,8 @@ import { ChordEditor, closeChordEditor } from "@/app/components/songs/ChordEdito
 import { PersonalLayerSheets } from "@/app/components/songs/PersonalLayer";
 import { openSongSuggestions, closeSongSuggestions, closeSuggestChange, songSuggestionsOpen, type SuggestionsScreen } from "@/lib/services/songSuggestions";
 import type { PageInFrontRef } from "@/app/nav/useBeneath";
-import { REPERTOIRE_LIST, openSongAt } from "@/lib/songEdit";
+import { REPERTOIRE_LIST, openSongAt, type SongTarget } from "@/lib/songEdit";
+import { setSongPageOpener } from "@/lib/practiceOpen";
 import { closeLyrics } from "@/lib/lyrics";
 import { ReceivedChartSheet } from "@/app/components/rehearsal/ReceivedChartSheet";
 
@@ -2064,6 +2065,27 @@ export default function AuthenticatedApp() {
     },
     [askBandFor],
   );
+  /** A song on its own page (Repertoire 2.0) from a gig, Home or To practice: the Repertoire comes in front with it, and its Back is where it was opened from. */
+  const openSongPageFrom = (bandId: string | null | undefined, target: SongTarget) =>
+    inItemBand(bandId, 'open it', async () => {
+      // A band just switched to: let it render first, as a notification does.
+      if (bandId && bandId !== realBand?.id) await new Promise((r) => setTimeout(r, 150));
+      // To practice is drawn over the app: closed, and there again on the way back.
+      const reopen = pageInFrontRef.current;
+      const from = nav.now();
+      const goes = nav.goes.current;
+      closeLayersFor('view');
+      nav.openHub('repertoire', undefined, { again: true });
+      const inFront = nav.now().stack.length > from.stack.length;
+      if (inFront && reopen) reopensRef.current.push({ depth: from.stack.length, place: placeKey(topOf(from)), goes, left: true, open: reopen });
+      openSongAt({ ...target, page: true, back: inFront ? () => nav.close('repertoire') : (reopen ?? undefined) });
+    });
+  const openSongPageFromRef = useRef(openSongPageFrom);
+  openSongPageFromRef.current = openSongPageFrom;
+  useEffect(() => {
+    setSongPageOpener((s) => void openSongPageFromRef.current(s.bandId, { id: s.id, title: s.title }));
+    return () => setSongPageOpener(null);
+  }, []);
   const askBandForRef = useRef(askBandFor);
   askBandForRef.current = askBandFor;
   const bandsReadRef = useRef({ again: refreshBands, error: bandsError });
@@ -7498,6 +7520,8 @@ export default function AuthenticatedApp() {
             onOpenSong={
               !selectedEvent.band_id || realBands.some((b) => b.id === selectedEvent.band_id)
                 ? (target) =>
+                    // The song itself, in the gig's setlist (Repertoire 2.0): its Back is this gig.
+                    target.page ? openSongPageFrom(selectedEvent.band_id, { setlistId: selectedEvent.setlistId, ...target }) :
                     inItemBand(selectedEvent.band_id, "open it", async () => {
                       // A band just switched to: let it render first, as a notification does.
                       if (selectedEvent.band_id && selectedEvent.band_id !== realBand?.id) await new Promise((r) => setTimeout(r, 150));
