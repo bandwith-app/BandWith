@@ -270,7 +270,7 @@ function changeWords(c: Change, t: ReturnType<typeof useT>): string {
     }
     case 'out': return t('{name} can’t be there', { name });
     case 'in': return t('{name} is in', { name });
-    case 'cancelled': return t('It’s cancelled');
+    case 'cancelled': return t('It’s canceled');
     case 'confirmed': return t('It’s confirmed');
     case 'setlist': return t('The setlist changed');
     case 'fee': return t('Your fee is {amount}', { amount: money(c.amount ?? 0, 'auto', c.currency) });

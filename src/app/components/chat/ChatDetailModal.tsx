@@ -2443,7 +2443,7 @@ const ChatEventStrip: React.FC<{ context: ChatEventContext; onOpen?: () => void 
       <span className="flex-1 min-w-0 flex flex-col gap-0.5">
         <span className="flex items-center gap-2 min-w-0">
           <span className={cn('bw-label-sm truncate', context.cancelled && 'line-through text-muted-foreground')}>{line || context.title}</span>
-          {context.cancelled && <Tag>{t('Cancelled')}</Tag>}
+          {context.cancelled && <Tag>{t('Canceled')}</Tag>}
         </span>
         {context.place && <span className="bw-body-sm text-muted-foreground truncate">{context.place}</span>}
       </span>

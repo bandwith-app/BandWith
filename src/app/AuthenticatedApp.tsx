@@ -895,12 +895,12 @@ export default function AuthenticatedApp() {
         ? asked.type === 'delete_event'
           ? t('{title} was changed by someone else meanwhile, so it wasn’t deleted. Decide in {place}.', { title: askedTitle, place })
           : asked.type === 'cancel_gig'
-          ? t('{title} was changed by someone else meanwhile, so it wasn’t cancelled. Decide in {place}.', { title: askedTitle, place })
+          ? t('{title} was changed by someone else meanwhile, so it wasn’t canceled. Decide in {place}.', { title: askedTitle, place })
           : asked.type === 'add_expense'
           ? t('{title} was corrected by someone else too, so yours wasn’t saved. Pick the one to keep in {place}.', { title: asked.payload?.words || askedTitle, place })
           : t('Someone else changed the stage of {title} meanwhile. Open it to pick what to keep.', { title: askedTitle })
         : cancelledOf
-        ? t('{title} was cancelled meanwhile, so your changes weren’t saved. They’re kept in {place}.', { title: cancelledOf, place })
+        ? t('{title} was canceled meanwhile, so your changes weren’t saved. They’re kept in {place}.', { title: cancelledOf, place })
         : clashOf
         ? t('{title} was changed elsewhere too, so part of your changes wasn’t saved. Pick the one to keep in {place}.', { title: clashOf, place })
         : feesOf
@@ -1767,11 +1767,11 @@ export default function AuthenticatedApp() {
       report({
         id: eventDbId,
         kind: 'gone',
-        title: cancelled ? (isRehearsal ? t('Rehearsal cancelled') : t('Gig cancelled')) : isRehearsal ? t('Rehearsal removed') : t('Event removed'),
+        title: cancelled ? (isRehearsal ? t('Rehearsal canceled') : t('Gig canceled')) : isRehearsal ? t('Rehearsal removed') : t('Event removed'),
         message: cancelled
           ? day
-            ? t("{name} on {day} was cancelled by an admin, so it's no longer on the calendar. Nothing else to do.", { name, day })
-            : t("{name} was cancelled by an admin, so it's no longer on the calendar. Nothing else to do.", { name })
+            ? t("{name} on {day} was canceled by an admin, so it's no longer on the calendar. Nothing else to do.", { name, day })
+            : t("{name} was canceled by an admin, so it's no longer on the calendar. Nothing else to do.", { name })
           : day
             ? t("{name} on {day} was deleted by an admin, so it's no longer on the calendar. Nothing else to do.", { name, day })
             : t("{name} was deleted by an admin, so it's no longer on the calendar. Nothing else to do.", { name }),
@@ -4389,7 +4389,7 @@ export default function AuthenticatedApp() {
     haptic.delete();
     const { error } = await deleteRehearsalDate({ ...selectedEvent, date });
     if (error) {
-      setSaveToast({ message: userMessage(error, t('The date was not cancelled')), type: 'error' });
+      setSaveToast({ message: userMessage(error, t('The date was not canceled')), type: 'error' });
       return;
     }
     setSelectedEvent((prev: any) => prev && prev.eventId === seriesId && prev.recurrence_rule
@@ -4397,7 +4397,7 @@ export default function AuthenticatedApp() {
       : prev);
     if (selectedEvent.band_id) void tellSubsNotEmailed({ what: 'skipped', bandId: selectedEvent.band_id, eventId: seriesId, date, whenLabel: rehearsalWhen(date) });
     setSaveToast({
-      message: t('Rehearsal date cancelled'),
+      message: t('Rehearsal date canceled'),
       type: 'success',
       action: { label: t('Undo'), onClick: () => handleRestoreDate(date, seriesId) },
     });
@@ -4564,7 +4564,7 @@ export default function AuthenticatedApp() {
     }
     if (outcome === 'already') {
       showGigAs(eventId, to === 'cancelled');
-      throw new UserError(to === 'confirmed' ? t('Already back on.') : t('Already cancelled.'));
+      throw new UserError(to === 'confirmed' ? t('Already back on.') : t('Already canceled.'));
     }
     throw new UserError(t('Only band admins can do this.'));
   };
@@ -4575,7 +4575,7 @@ export default function AuthenticatedApp() {
     // Cancelled with no signal and not sent yet: nobody was told, it is simply not cancelled.
     if (await waitingAction('cancel_gig', { eventId })) {
       const undone = await undoGigOff('cancel_gig', eventId);
-      const off = (more = '') => ({ message: `${t('This gig was cancelled')}${more}`, type: 'info' as const, duration: 12000, action: { label: t('Put the gig back'), onClick: () => handleGigRestore(eventId, ctx) } });
+      const off = (more = '') => ({ message: `${t('This gig was canceled')}${more}`, type: 'info' as const, duration: 12000, action: { label: t('Put the gig back'), onClick: () => handleGigRestore(eventId, ctx) } });
       const say = async (now: Undone) => {
         // Went off with no answer, so nobody was asked about the booked subs.
         const subs = now === 'off' ? await listDeputyRequests(eventId) : null;
@@ -4661,7 +4661,7 @@ export default function AuthenticatedApp() {
       return;
     }
     setSaveToast({
-      message: t('Gig cancelled'),
+      message: t('Gig canceled'),
       type: 'success',
       action: { label: t('Undo'), onClick: () => handleGigRestore(eventId, ctx) },
     });
@@ -5915,7 +5915,7 @@ export default function AuthenticatedApp() {
       if (edited && (await withFastTimeout(isCancelledNow(data._editingEventId), 4500).catch(() => false))) {
         const id: string = data._editingEventId;
         setSaveToast({
-          message: t('This event was cancelled meanwhile, so your changes weren’t saved. They’re still here.'),
+          message: t('This event was canceled meanwhile, so your changes weren’t saved. They’re still here.'),
           type: 'error',
           duration: 10000,
           ...(edited === 'gig' ? { action: { label: t('Put the gig back'), onClick: () => void putGigBackRef.current(id) } } : {}),

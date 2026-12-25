@@ -2053,7 +2053,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   if (isPersonalGig) statusChips.push(t('ONLY YOU'));
   else if (isRehearsal) {
     // A one-time rehearsal needs no cadence chip ("ONCE" read as noise); a repeating one says how often.
-    if (cancelledDate) statusChips.push(t('CANCELLED'));
+    if (cancelledDate) statusChips.push(t('CANCELED'));
     else if (event.is_recurring) statusChips.push(rehearsalCadence(event.is_recurring, event.recurrence_rule, event.date));
   }
   else if (isQuote) {
@@ -2073,7 +2073,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     // lineup was asked for availability, then they see the check).
     if (qs.toLowerCase() === 'draft' && !isPast && memberCount === 0) statusChips.push(t('HIDDEN FROM MEMBERS'));
   }
-  else if (gigCancelled) statusChips.push(t('CANCELLED'));
+  else if (gigCancelled) statusChips.push(t('CANCELED'));
   else if (eventType === 'gig' && !isPast) {
     const gigStatus = (event.status || 'CONFIRMED').toUpperCase();
     const gigStatusLabels: Record<string, string> = { CONFIRMED: t('CONFIRMED'), COMPLETED: t('COMPLETED') };
@@ -2969,7 +2969,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                   data-testid="ed-gig-cancelled"
                   className="rounded-[16px] border border-destructive-solid/40 bg-destructive-solid/5 p-5 flex flex-col gap-3"
                 >
-                  <h2 className="bw-h3">{t('This gig was cancelled')}</h2>
+                  <h2 className="bw-h3">{t('This gig was canceled')}</h2>
                   <p className="bw-body-sm text-muted-foreground">{t('Its lineup, money and notes are kept.')}</p>
                   {isAdmin && !isPast && onRestoreGig && (
                     <PillButton size="sm" fullWidth={false} variant="outline" disabled={gigStatusBusy} onClick={() => void runGigStatus(() => onRestoreGig(deputyCtx))}>
@@ -2986,7 +2986,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                   data-testid="ed-date-cancelled"
                   className="rounded-[16px] border border-destructive-solid/40 bg-destructive-solid/5 p-5 flex flex-col gap-3"
                 >
-                  <h2 className="bw-h3">{t('This date was cancelled')}</h2>
+                  <h2 className="bw-h3">{t('This date was canceled')}</h2>
                   <p className="bw-body-sm text-muted-foreground">
                     {t('The rehearsal on {date} is off. The other dates of the series stay as they are.', { date: longDate(occurrenceDate(event.date) || '') })}
                   </p>
