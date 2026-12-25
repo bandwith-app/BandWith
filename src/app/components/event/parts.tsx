@@ -101,7 +101,7 @@ const AVAILABILITY_LABEL: Record<ResolvedMember['status'], string> = {
   confirmed: 'FREE',
   pending: 'NO ANSWER',
   maybe: 'MAYBE',
-  declined: 'NOT FREE',
+  declined: "CAN'T",
 };
 
 /** Shown role: the instrument stays as entered; the 'Musician' fallback and ' · Band leader' (useEventMembers) are translated. */
@@ -127,7 +127,7 @@ export const MemberRow: React.FC<{
     DECLINED: t('DECLINED'),
     FREE: t('FREE'),
     'NO ANSWER': t('NO ANSWER'),
-    'NOT FREE': t('NOT FREE'),
+    "CAN'T": t("CAN'T"),
   };
   const base = MEMBER_STATUS[member.status] || MEMBER_STATUS.pending;
   const status = member.leftBand

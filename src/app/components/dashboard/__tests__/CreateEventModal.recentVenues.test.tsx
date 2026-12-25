@@ -81,9 +81,9 @@ const draftAt = (step: number, state: Record<string, unknown> = {}) => ({
 afterEach(() => cleanup());
 
 
-describe('venue chips on When & where (step 1)', () => {
+describe('venue chips under Place', () => {
   it('offers TBD and the band\u2019s recent venues, never made-up ones', async () => {
-    render(<CreateEventModal onClose={vi.fn()} onCreate={vi.fn()} draft={draftAt(0) as any} currentUserId="me" bandMembers={roster} />);
+    render(<CreateEventModal onClose={vi.fn()} onCreate={vi.fn()} draft={draftAt(0, { details: { title: '', clientName: '', date: '2099-12-01', startTime: '21:00', endTime: '23:30', venue: '' } }) as any} currentUserId="me" bandMembers={roster} />);
     const group = await screen.findByRole('group', { name: 'Recent venues' });
     await waitFor(() => expect(group.textContent).toContain('Blue Note'));
     expect(group.textContent).toContain('Brooklyn Bowl');
@@ -96,10 +96,9 @@ describe('venue chips on When & where (step 1)', () => {
     const onCreate = vi.fn(async () => true);
     render(<CreateEventModal onClose={vi.fn()} onCreate={onCreate} draft={draftAt(0, { details: { title: '', clientName: '', date: '2099-12-01', startTime: '21:00', endTime: '23:30', venue: '' } }) as any} currentUserId="me" bandMembers={roster} />);
     fireEvent.click(await screen.findByRole('button', { name: /Blue Note/ }));
-    expect(screen.getByRole('button', { name: /Blue Note/ }).getAttribute('aria-pressed')).toBe('true');
-    // Who and fees, then Check and create (Dec 20 feedback 96).
-    fireEvent.click(screen.getByText('Next'));
-    fireEvent.click(screen.getByText('Next'));
+    // Picked: the place is in its row, with its address, and the chips step aside.
+    expect(screen.queryByRole('group', { name: 'Recent venues' })).toBeNull();
+    expect(screen.getByTestId('gig-row-place').textContent).toContain('131 W 3rd St, New York');
     fireEvent.click(await screen.findByText('Create gig'));
     await waitFor(() => expect(onCreate).toHaveBeenCalledTimes(1));
     const details = ((onCreate.mock.calls[0] as unknown[])[0] as any).details;

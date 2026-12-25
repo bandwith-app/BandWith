@@ -45,7 +45,7 @@ stateDiagram-v2
 | Event | The user does |
 | --- | --- |
 | `OPEN_EVENT` | Open Rooftop Session (gig setlist) or Weekly rehearsal (focus songs). |
-| `OPEN_SONGS` | Gig: EDIT on SETLIST (the overview is a read-only preview) on phones, its tab on tablets. Rehearsal: EDIT on FOCUS SONGS. |
+| `OPEN_SONGS` | Gig: EDIT on SETLIST (the overview is a read-only preview) on phones, its tab on tablets. Rehearsal: EDIT by its songs ("SONGS FOR TOMORROW"). |
 | `CHANGE` | Load a setlist template. |
 | `CANCEL_DRAFT` | Tap Cancel on the "Unsaved changes" bar. |
 | `SAVE_DRAFT` | Tap Save on the "Unsaved changes" bar. |

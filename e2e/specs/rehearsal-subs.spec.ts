@@ -1,5 +1,6 @@
 import { test, expect, type App } from '../fixtures';
 import { openEvent, openCreate, eventDetail, eventOption, escapeRe, SEED } from '../support/flows';
+import { songsEdit } from '../support/event';
 import { openPoll } from '../models/poll.steps.ts';
 import { openHubPage } from '../support/hub';
 import { isLaptop } from '../support/live';
@@ -28,7 +29,8 @@ async function shot(app: App, name: string) {
 test('120: the weekly rehearsal shows its songs, notes and tasks @smoke', async ({ app }) => {
   await openEvent(app, SEED.rehearsalTomorrow);
   const page = eventDetail(app);
-  await expect(page.getByText(new RegExp(escapeRe(app.t('FOCUS SONGS')))).first()).toBeVisible();
+  // 2.0: the songs are the page's own title, by its day.
+  await expect(page.getByText(app.t('SONGS FOR TOMORROW')).first()).toBeAttached();
   await expect(page.getByText(app.t('No songs yet'), { exact: true })).toHaveCount(0);
   await expect(page.getByText('Superstition').first()).toBeVisible();
   await app.check('rehearsal with songs');
@@ -112,7 +114,7 @@ test('234: a rehearsal is edited on its own page @smoke', async ({ app }) => {
   await openEvent(app, SEED.rehearsalTomorrow);
   const page = eventDetail(app);
   await page.getByText('Superstition').first().scrollIntoViewIfNeeded();
-  const edits = page.getByRole('button', { name: new RegExp(`^${escapeRe(app.t('EDIT'))}: ${escapeRe(app.t('FOCUS SONGS'))}`) });
+  const edits = songsEdit(app);
   if (await edits.count()) {
     await edits.first().click();
     await app.settle();

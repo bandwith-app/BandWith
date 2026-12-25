@@ -15,7 +15,7 @@ const FIELDS: Array<[key: string, label: string, kind?: 'time']> = [
   ['event_date', 'date'],
   ['start_time', 'start time', 'time'],
   ['end_time', 'end time', 'time'],
-  ['load_in_time', 'load in', 'time'],
+  ['load_in_time', 'load-in', 'time'],
   ['soundcheck_time', 'soundcheck', 'time'],
   ['venue_name', 'venue'],
   ['venue', 'venue'],

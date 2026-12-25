@@ -1,4 +1,3 @@
-import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { changedParts, changesFor, linkState, newsFrom, pickParts, type SongFields } from '../versions';
 
@@ -20,6 +19,8 @@ describe('what differs between two versions', () => {
 });
 
 /* The database compares versions too (326): one list of cases for both, my_songs_links.pglite.mjs runs it there. */
+const NODE_FS = 'node:fs'; // a variable: the app's tsconfig has no Node types
+const { readFileSync } = (await import(/* @vite-ignore */ NODE_FS)) as { readFileSync: (path: string, encoding: string) => string };
 const shared = JSON.parse(readFileSync('supabase/tests/fixtures/song-parts.json', 'utf8')) as { from: SongFields; changed: { name: string; to: SongFields; parts: string[] }[] };
 it.each(shared.changed.map((c) => [c.name, c] as const))('as the database: %s', (_, c) => {
   expect(changedParts(shared.from, { ...shared.from, ...c.to })).toEqual(c.parts);

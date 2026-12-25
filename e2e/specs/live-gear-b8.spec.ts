@@ -1,7 +1,7 @@
 import path from 'node:path';
 import type { Locator } from '@playwright/test';
 import { test, expect, type App } from '../fixtures';
-import { openEvent, eventDetail, systemBack, SEED } from '../support/flows';
+import { openEvent, eventDetail, systemBack, SEED, liveControl } from '../support/flows';
 import { openWith } from '../support/rehearsal';
 import { openHubPage, chip } from '../support/hub';
 import { openAddGear } from '../support/gear';
@@ -66,7 +66,7 @@ test.describe('241 · 242 · the stage manager’s audio', () => {
     const stage = app.page.getByRole('dialog', { name: app.t('Live: {title}', { title }) });
     await expect(stage).toBeAttached();
     await app.settle();
-    await stage.getByRole('button', { name: app.t('Stage manager: play audio here') }).click();
+    await (await liveControl(app, stage, 'Stage manager: play audio here')).click();
     // Its own full screen first: Back to admin, then the bar in Live.
     await visible(app.page.getByRole('button', { name: app.t('Back to admin'), exact: true })).click();
     const backAsk = app.page.getByRole('alertdialog', { name: app.t('Back to admin?') });

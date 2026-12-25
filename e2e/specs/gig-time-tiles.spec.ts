@@ -2,7 +2,7 @@ import { test, expect } from '../fixtures';
 import { eventDetail, openEvent } from '../support/flows';
 
 /**
- * Part U · U1.8, one clock per language: in English the gig's Load in,
+ * Part U · U1.8, one clock per language: in English the gig's Load-in,
  * Soundcheck and Show tiles keep their AM/PM on every screen. A tile narrower
  * than its digits plus the suffix sets the suffix under the digits; it never
  * hides it ("8:30" alone could be the morning).
@@ -11,7 +11,7 @@ test('@smoke the gig time tiles keep AM/PM on screen', async ({ app }) => {
   test.skip(app.locale !== 'en', 'the 12-hour clock is English only');
   await openEvent(app, 'Hudson Valley Wedding');
   const detail = eventDetail(app);
-  for (const [label, time] of [['Load in', '3:00'], ['Soundcheck', '4:30'], ['Show', '8:30']] as const) {
+  for (const [label, time] of [['Load-in', '3:00'], ['Soundcheck', '4:30'], ['Show', '8:30']] as const) {
     const tile = detail.getByRole('button', { name: new RegExp(`^${label} ${time} PM`, 'i') }).filter({ visible: true }).first();
     await expect(tile).toBeVisible();
     const suffix = tile.getByText('PM', { exact: true });

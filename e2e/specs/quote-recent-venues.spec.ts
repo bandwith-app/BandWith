@@ -1,5 +1,5 @@
 import { test, expect, type App } from '../fixtures';
-import { escapeRe, isWide, openCreate } from '../support/flows';
+import { openCreate } from '../support/flows';
 
 /**
  * Under a quote's Venue field: the band's own recent venues (its gigs and
@@ -36,14 +36,13 @@ async function stubPlaces(app: App) {
   });
 }
 
+/** Where the distance is measured from is in the quote's own Travel, sound and hotel. */
+const openTravel = (app: App) => app.page.getByTestId('quote-travel-sound').getByRole('button').first().click();
+
 async function openVenueStep(app: App) {
   await stubPlaces(app);
   await openCreate(app, 'New quote');
   await app.page.getByPlaceholder(app.t('Client full name')).filter({ visible: true }).first().fill('Rachel Kim');
-  if (!(await isWide(app))) {
-    await app.page.getByRole('button', { name: new RegExp(`^${escapeRe(app.t('NEXT'))}$`, 'i') }).filter({ visible: true }).last().click();
-    await app.settle();
-  }
   const chips = app.page.getByRole('group', { name: app.t('Recent venues') }).filter({ visible: true }).first();
   await expect(chips).toBeVisible();
   return chips;
@@ -68,6 +67,7 @@ test('recent venues instead of made-up ones; each pick works the distance out ag
   const pill = app.page.getByTestId('quote-travel-pill').filter({ visible: true });
   await chips.getByRole('button', { name: 'Liberty Hall' }).click();
   await expect(app.page.getByPlaceholder(app.t('Search venue or location…')).filter({ visible: true }).first()).toHaveValue('Liberty Hall');
+  await openTravel(app);
   await expect(line).toContainText(app.t('From band HQ: {place}', { place: 'Brooklyn, NY' }));
   await expect(pill).toContainText(/\d+(\.\d)? mi/);
   const first = await pill.textContent();
@@ -108,6 +108,7 @@ for (const [typed, shown] of [['45', '45 mi'], ['12.25', '12 mi']]) {
 test('"Change" opens the price list where the band HQ is set', async ({ app }) => {
   const chips = await openVenueStep(app);
   await chips.getByRole('button', { name: 'Glenwood Manor' }).click();
+  await openTravel(app);
   const line = app.page.getByTestId('quote-travel-line').filter({ visible: true });
   await line.getByRole('button', { name: app.t('Change band HQ') }).click();
   await expect(app.page.getByText(app.t('Band home base')).filter({ visible: true }).first()).toBeVisible();

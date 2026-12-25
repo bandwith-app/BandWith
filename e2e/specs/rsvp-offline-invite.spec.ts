@@ -80,7 +80,7 @@ test.describe('member, no signal', () => {
     await openFromAlert(app);
     await app.page.context().setOffline(true);
     const sheet = sheetOf(app);
-    await sheet.getByRole('radio', { name: app.t('GOING'), exact: true }).click();
+    await sheet.getByRole('radio', { name: app.t("I'm in"), exact: true }).click();
     // #701 (263): offline, the sheet says why and Send waits for signal; nothing is kept.
     await expect(sheet.getByTestId('rsvp-offline-refusal')).toHaveText(
       app.t("No signal. Answer this residency when you're back online: it covers all its nights at once."),
@@ -95,7 +95,7 @@ test.describe('member, no signal', () => {
     await openFromAlert(app);
     await app.page.context().setOffline(true);
     let sheet = sheetOf(app);
-    await sheet.getByRole('radio', { name: app.t("CAN'T MAKE IT"), exact: true }).click();
+    await sheet.getByRole('radio', { name: app.t("I can't"), exact: true }).click();
     await sheet.getByRole('button', { name: app.t('Send RSVP'), exact: true }).click();
     await expect(sheet).toBeHidden();
     await expect.poll(() => queued(app)).toEqual([`${EV}:declined`]);
@@ -111,7 +111,7 @@ test.describe('member, no signal', () => {
     await app.settle();
     // As the phone has the event: Sat, Jan 16 at 9 PM; not refused for want of a date.
     await expect(sheet.getByText(app.t('No connection. Try again when you are online.'))).toHaveCount(0);
-    const going = sheet.getByRole('radio', { name: app.t('GOING'), exact: true });
+    const going = sheet.getByRole('radio', { name: app.t("I'm in"), exact: true });
     if ((await going.getAttribute('aria-checked')) !== 'true') await going.click();
     await sheet.getByRole('button', { name: app.t('Send RSVP'), exact: true }).click();
     await expect(sheet.getByText(app.t('No connection. Try again when you are online.'))).toHaveCount(0);

@@ -239,8 +239,9 @@ export const MyMoneySheet: React.FC<{
   // What the gigs already played are worth: paid, sent and not confirmed yet, still due.
   // Final total audit #4: per currency, so €300 and $200 are never "$500".
   const byCurrency = useMemo(() => (rows ? statementTotalsByCurrency(rows, today) : []), [rows, today]);
-  const yearTotals = byCurrency.filter((g) => played(g.totals) !== 0);
-  const [mainTotal, ...otherTotals] = (yearTotals.length ? yearTotals : byCurrency.slice(0, 1)).map((g) => moneyIn(formatMoney, g.currency)(played(g.totals)));
+  // 2.0: the first thing a musician looks for is what they are still owed.
+  const owed = byCurrency.filter((g) => g.totals.due !== 0);
+  const [mainTotal, ...otherTotals] = (owed.length ? owed : byCurrency.slice(0, 1)).map((g) => moneyIn(formatMoney, g.currency)(g.totals.due));
   // All bands (187): what each band's gigs played are worth, per currency.
   const bandLines = useMemo(
     () =>
@@ -326,7 +327,7 @@ export const MyMoneySheet: React.FC<{
           {rows && totals && (
             <>
               <div className="rounded-[24px] bg-accent text-accent-foreground px-4 py-4 flex flex-col gap-2 min-w-0" data-testid="my-money-total">
-                <span className="bw-label-sm">{t('GIGS PLAYED · {year}', { year })}</span>
+                <span className="bw-label-sm">{t('OWED TO YOU · {year}', { year })}</span>
                 <DotText text={mainTotal} size={32} label={mainTotal} />
                 {otherTotals.length > 0 && <span className="bw-label-md tabular-nums break-words" data-testid="my-money-total-other">{otherTotals.join(' · ')}</span>}
               </div>
@@ -351,9 +352,9 @@ export const MyMoneySheet: React.FC<{
                     <span className="bw-label-md tabular-nums break-words">{moneyByCurrency(byCurrency, (x) => x.sent, formatMoney)}</span>
                   </div>
                 )}
-                <div className={tile} data-testid="my-money-due">
-                  <span className="bw-label-xs text-muted-foreground">{t('OWED', { context: 'payout' })}</span>
-                  <span className="bw-label-md tabular-nums break-words">{moneyByCurrency(byCurrency, (x) => x.due, formatMoney)}</span>
+                <div className={tile} data-testid="my-money-played">
+                  <span className="bw-label-xs text-muted-foreground">{t('GIGS PLAYED')}</span>
+                  <span className="bw-label-md tabular-nums break-words">{moneyByCurrency(byCurrency, played, formatMoney)}</span>
                 </div>
                 <div className={`${tile} col-span-2 min-[520px]:col-span-1`} data-testid="my-money-upcoming">
                   <span className="bw-label-xs text-muted-foreground">{t('COMING UP')}</span>

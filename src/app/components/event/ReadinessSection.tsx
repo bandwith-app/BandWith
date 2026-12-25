@@ -1,5 +1,5 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
-import { ChevronDown, Minus } from '@/app/components/icons';
+import { Check, ChevronDown, Minus } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
 import { Tag } from '@/app/components/bw/Screen';
 import { DotCheckbox } from '@/app/components/ui/DotCheckbox';
@@ -85,8 +85,18 @@ export const ReadinessSection: React.FC<{
   onNeeded?: (key: ReadinessKey, needed: boolean, on?: NeededOn) => Promise<NeededSaved>;
   /** A night of a residency: Skip and Bring back ask "This night" or "All upcoming nights". */
   residencyNight?: boolean;
-}> = ({ readiness, onOpen, onNeeded, residencyNight }) => {
+  /** On the day of the gig: one row, "3 things still open", that opens to the same list. */
+  folded?: boolean;
+  /** "lyrics & charts", "rider": what is open, in the folded row. */
+  itemName?: (key: ReadinessKey) => string;
+  /** Nothing here while the page's button says what is open; a press on it (`openAsked`) opens the list. */
+  quiet?: boolean;
+  openAsked?: number;
+  /** That list is on the page now. */
+  onAskedShown?: (el: HTMLElement | null) => void;
+}> = ({ readiness, onOpen, onNeeded, residencyNight, folded: oneRow, itemName, quiet, openAsked = 0, onAskedShown }) => {
   const t = useT();
+  const [unfolded, setUnfolded] = useState(false);
   const [showSkipped, setShowSkipped] = useState(false);
   // Skipped since the page was opened: still in their place.
   const [justSkipped, setJustSkipped] = useState<ReadinessKey[]>([]);
@@ -95,6 +105,7 @@ export const ReadinessSection: React.FC<{
   const [asking, setAsking] = useState<{ item: ReadinessItem; need: boolean } | null>(null);
   const [said, setSaid] = useState('');
   const lineId = useId();
+  const listId = useId();
   const isSkipped = (item: ReadinessItem) => readiness.skipped.includes(item);
   const rows = readiness.all.filter((item) => !isSkipped(item) || justSkipped.includes(item.key));
   const folded = readiness.skipped.filter((item) => !justSkipped.includes(item.key));
@@ -105,6 +116,22 @@ export const ReadinessSection: React.FC<{
   useEffect(() => {
     if (revealed) setShowSkipped(true);
   }, [revealed]);
+  // Any readiness notice opens the row: what it is about is lit in the list.
+  const anyAsked = !!useSpotAsk('readiness');
+  useEffect(() => {
+    if (anyAsked) setUnfolded(true);
+  }, [anyAsked]);
+  useEffect(() => {
+    if (openAsked > 0) setUnfolded(true);
+  }, [openAsked]);
+  const rootRef = useRef<HTMLElement>(null);
+  const shownFor = useRef(0);
+  useEffect(() => {
+    if (!unfolded || shownFor.current === openAsked) return;
+    shownFor.current = openAsked;
+    onAskedShown?.(rootRef.current);
+  }, [unfolded, openAsked, onAskedShown]);
+  const listShown = !oneRow || unfolded;
 
   const tapNeeded = (item: ReadinessItem, need: boolean) => {
     // Undo takes back what the tap before did, on the same nights.
@@ -138,13 +165,43 @@ export const ReadinessSection: React.FC<{
     });
   };
 
+  const stillOpen = rows.filter((item) => !item.done && !isSkipped(item));
+
+  if (quiet && oneRow && !unfolded) return null;
   return (
-    <section {...spot('readiness')} data-spot-around className="flex flex-col gap-6" aria-label={t('Show readiness')}>
-      <SectionTitle
-        title={t('SHOW READINESS · {done}/{total}', { done: readiness.done, total: readiness.total })}
-        meta={readiness.skipped.length > 0 ? leftOutCount(readiness.skipped.length, t) : undefined}
-      />
-      <ul ref={listRef} className="bg-card rounded-[16px] px-4 py-1 flex flex-col">
+    <section ref={rootRef} {...spot('readiness')} data-spot-around className={cn('flex flex-col', oneRow ? 'gap-2' : 'gap-6')} aria-label={t('Show readiness')}>
+      {oneRow ? (
+        <button
+          type="button"
+          onClick={() => {
+            haptic.tap();
+            setUnfolded((v) => !v);
+          }}
+          aria-expanded={unfolded}
+          aria-controls={listId}
+          data-testid="readiness-folded"
+          className="w-full min-h-16 bg-card rounded-[16px] px-4 py-3 flex items-center gap-3 text-left cursor-pointer"
+        >
+          {stillOpen.length === 0 && <Check className="w-5 h-5 shrink-0 text-success" aria-hidden />}
+          <span className="flex-1 min-w-0 flex flex-col gap-1">
+            <span className="bw-h3">
+              {stillOpen.length === 0 ? t('Everything is ready') : stillOpen.length === 1 ? t('1 thing still open') : t('{count} things still open', { count: stillOpen.length })}
+            </span>
+            {stillOpen.length > 0 && (
+              <span className="bw-body-sm text-muted-foreground first-letter:uppercase [overflow-wrap:anywhere]">
+                {stillOpen.map((i) => (itemName ? itemName(i.key) : readinessName(i.key, t))).join(', ')}
+              </span>
+            )}
+          </span>
+          <ChevronDown className={cn('w-4 h-4 shrink-0 text-muted-foreground transition-transform motion-reduce:transition-none', unfolded && 'rotate-180')} aria-hidden />
+        </button>
+      ) : (
+        <SectionTitle
+          title={t('SHOW READINESS · {done}/{total}', { done: readiness.done, total: readiness.total })}
+          meta={readiness.skipped.length > 0 ? leftOutCount(readiness.skipped.length, t) : undefined}
+        />
+      )}
+      <ul ref={listRef} id={listId} hidden={!listShown} className={cn('bg-card rounded-[16px] px-4 py-1', listShown && 'flex flex-col', oneRow && '-mt-1')}>
         {rows.map((item, i) => {
           const skipped = isSkipped(item);
           const canAct = !!onNeeded && canSkip(item);

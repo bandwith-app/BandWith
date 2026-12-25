@@ -85,3 +85,29 @@ describe('member stats: the whole own row opens My money', () => {
     expect(screen.getByRole('dialog', { name: 'My money' }).getAttribute('data-user')).toBe('me');
   });
 });
+
+// 2.0: Money had "Musicians · year totals" and "Members" one after the other: one list now.
+describe('with the overview: one row a musician, their money and what they played', () => {
+  const totals = [
+    { userId: 'u2', name: 'Jonah R.', gigs: 2, total: 400, paid: 100, sent: 0, due: 300, other: {} },
+    { userId: 'sub', name: 'Kim S.', gigs: 1, total: 150, paid: 150, sent: 0, due: 0, other: {} },
+  ];
+  it('says both on the same row, and nothing twice', async () => {
+    stats.rows = [row('u2', 400)];
+    render(<MemberStatsCard bandId="b1" isAdmin currentUserId="me" totals={totals} />);
+    await screen.findByText(/2 played/);
+    expect(screen.getAllByText('Jonah R.')).toHaveLength(1);
+    const jonah = screen.getByText('Jonah R.').closest('li')!;
+    expect(jonah.textContent).toMatch(/400/);
+    expect(jonah.textContent).toMatch(/Paid .100 · still to pay .300/);
+    expect(jonah.textContent).toContain('3 rehearsals');
+    expect(within(jonah).queryByText(/ owed$/)).toBeNull();
+  });
+  it('keeps someone only the overview knows (a sub), with their gigs and money', async () => {
+    stats.rows = [row('u2', 400)];
+    render(<MemberStatsCard bandId="b1" isAdmin currentUserId="me" totals={totals} />);
+    const kim = (await screen.findByText('Kim S.')).closest('li')!;
+    expect(kim.textContent).toContain('1 gig');
+    expect(kim.textContent).toMatch(/Paid .150/);
+  });
+});
