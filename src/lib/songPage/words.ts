@@ -295,7 +295,12 @@ export function change(m: Model, next: string, caret: number, { add = [], compos
     moved = (t) => {
       const at = t.soft && !t.lost ? placed({ plain: old, toks: [t] })[0].o : t.o;
       const i = was.findIndex((w) => at >= w.s && at < w.e);
-      if (i < 0) return null;
+      if (i < 0) {
+        // On its own after a word: it stays after the one that word became.
+        const k = was.findIndex((w) => w.e <= at && !/[^ \t]/.test(old.slice(w.e, at)));
+        const w = k < 0 || at < p || at >= end ? undefined : now[to[k]];
+        return w ? { ...t, o: w.e } : null;
+      }
       const w = now[to[i]];
       if (!w) return { ...t, o: Math.min(at, p + ins.length), lost: !stays(t) };
       // Inside a word it keeps its letter, or the nearest one.
@@ -329,7 +334,7 @@ export function change(m: Model, next: string, caret: number, { add = [], compos
       if (space(old[t.o]) && !space(old[t.o - 1]) && !space(ins[0])) return { ...t, o: t.o + ins.search(/\s|$/) };
       return space(old[t.o]) ? t : { ...t, o: t.o + by, soft: from(t) };
     }
-    if (word) return { ...t, o: p };
+    if (word) return { ...t, o: p, lost: old.slice(p, end).includes('\n') };
     // On its own at the end of a line, and only what comes after the line is gone: nothing under it changed.
     if (t.o === p && old[p] === '\n' && p > 0 && old[p - 1] !== '\n') return t;
     // The front of its word is gone, or its end: what is left keeps it.

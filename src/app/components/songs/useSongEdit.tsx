@@ -40,6 +40,7 @@ import { keptEditOf, readKeptEdit, songEditorDraftKey } from '@/lib/songEditorDr
 import { cleanBpm } from '@/lib/songFields';
 import { normalizeLyrics } from '@/lib/songFormat';
 import { genresOf } from '@/lib/songGenres';
+import { withoutEmptyNames } from '@/lib/songPage/shownWords';
 import type { ImportedSong } from '@/lib/songImport';
 import { lyricsTooLong, MAX_LYRICS_LENGTH, savedLyricsLength } from '@/lib/songPayload';
 import { foldSemitones, parseKey, prefersFlats, transposeChart, transposeKey, transposeLyrics } from '@/lib/transpose';
@@ -315,7 +316,7 @@ export function useSongEdit({
       };
       let result: Awaited<ReturnType<typeof saveSongDraft>>;
       try {
-        const toWrite: SongDraft = { ...draft, audio: await up(draft.audio), score: await up(draft.score), lyrics: changed.includes('lyrics') ? normalizeLyrics(draft.lyrics) : draft.lyrics };
+        const toWrite: SongDraft = { ...draft, audio: await up(draft.audio), score: await up(draft.score), lyrics: changed.includes('lyrics') ? normalizeLyrics(keeps ? withoutEmptyNames(draft.lyrics) : draft.lyrics) : draft.lyrics };
         const chordsLabel = t('Chords');
         const sent = await saveSongEditOrQueue({
           loaded,

@@ -96,6 +96,11 @@
 .bw-words-typed::selection {
   background: color-mix(in srgb, var(--accent) 45%, transparent);
 }
+/* A name still to be written says so, and is no letter of the text. */
+.bw-words-drawn [data-empty]::after {
+  content: attr(data-empty);
+  opacity: 0.7;
+}
 /* iOS insets a text box by 3 px that no style removes. */
 @supports (-webkit-touch-callout: none) {
   .bw-words-typed.bw-words-typed {

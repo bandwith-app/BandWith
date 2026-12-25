@@ -82,6 +82,9 @@ describe('writing', () => {
     const row = '[C]Ferry lights\n[Am] [F]\nNext line';
     expect(box(row).after('[Am] ').type('one\ntwo').back(7).text).toBe(row);
   });
+  it('a chord alone at the end of a line stays there when the line is said again', () => {
+    expect(box('[C]Ferry lights [G]\nNext [D]line').swap('Ferry lights \nNext line', 'Ferry light\nNext lines').text).toBe('[C]Ferry light[G]\nNext [D]lines');
+  });
   it('a line that was all chords, replaced with the lines around it: its chords go with it', () => {
     const b = box('One\n[G] [Am]\nTwo three').after('[Am]').type('x');
     expect(b.text).toBe('One\n[G] [Am]x\nTwo three');

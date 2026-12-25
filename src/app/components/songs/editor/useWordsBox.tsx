@@ -7,6 +7,7 @@ import { useFlag } from '@/lib/appFlags';
 import { useT } from '@/lib/i18n';
 import type { SongChart } from '@/lib/ireal';
 import { chartSectionChords, copySectionChords, matchChartSection, normalizeLyrics, parseLine, proposeChordsFromChart, sectionLabel, textSections, type TextSection } from '@/lib/songFormat';
+import { caretAt, emptyName, hide, isName as isHead, settle } from '@/lib/songPage/shownWords';
 import { change, compose, open, ownLines, paste, placed, section, taken, voicesOf, type Edited, type Model } from '@/lib/songPage/words';
 import { setLineVoice, type VoicePart, type VoiceTag } from '@/lib/voiceParts';
 import type { ChordPlacer } from '../ChordEditor';
@@ -35,8 +36,7 @@ interface Box extends Spot {
   w: number;
   h: number;
 }
-const LINE = 46;
-const isHead = (line: string) => /^\s{0,3}#{1,6}\s/.test(line);
+const LINE = 42;
 const NAMES = ['Verse', 'Chorus', 'Pre-chorus', 'Bridge', 'Intro', 'Solo', 'Outro'] as const;
 /** The chords copied or cut here with their words, for the paste that brings the same words back. */
 let clip: { plain: string; text: string } | null = null;
@@ -121,6 +121,8 @@ export function useWordsBox({
   const [, redraw] = React.useReducer((n: number) => n + 1, 0);
   const [focused, setFocused] = React.useState(false);
   const [sel, setSel] = React.useState<[number, number]>([0, 0]);
+  /** What the keyboard is composing, when it isn't what the box would show: not touched under its hands. */
+  const [held, setHeld] = React.useState<string | null>(null);
   const [headAt, setHeadAt] = React.useState<number | null>(null);
 
   if (!session.current || session.current.text !== text) {
@@ -144,6 +146,8 @@ export function useWordsBox({
       return from;
     });
   }, [lines]);
+  /** As the box shows it: the same places, without the signs of the names. */
+  const visible = React.useMemo(() => hide(m.plain), [m.plain]);
   const raw = React.useMemo(() => text.split('\n'), [text]);
   const parsed = React.useMemo(() => raw.map((l, i) => (lines[i] === undefined || isHead(lines[i]) ? null : parseLine(l))), [raw, lines]);
   const chords = placed(m).filter((k) => k.c);
@@ -167,10 +171,20 @@ export function useWordsBox({
     setSel([at, at]);
   });
   // The caret and the phone's selection handles.
+  const stood = React.useRef(0);
+  const lookAt = React.useRef((_a: HTMLTextAreaElement) => {});
+  lookAt.current = (a) => {
+    if (a.selectionStart === a.selectionEnd && a.value === visible) {
+      const to = caretAt(visible, a.selectionStart, stood.current);
+      if (to !== a.selectionStart) a.setSelectionRange(to, to);
+    }
+    stood.current = a.selectionStart;
+    setSel((s) => (s[0] === a.selectionStart && s[1] === a.selectionEnd ? s : [a.selectionStart, a.selectionEnd]));
+  };
   React.useEffect(() => {
     const see = () => {
       const a = area.current;
-      if (a && document.activeElement === a) setSel((s) => (s[0] === a.selectionStart && s[1] === a.selectionEnd ? s : [a.selectionStart, a.selectionEnd]));
+      if (a && document.activeElement === a) lookAt.current(a);
     };
     document.addEventListener('selectionchange', see);
     return () => document.removeEventListener('selectionchange', see);
@@ -390,7 +404,7 @@ export function useWordsBox({
           const q = rect(s, e);
           if (q) out.push({ key: `${kind}${i}:${word}:${n}`, kind, line: i, word, n, label, x: q.x - 3, y: q.b - LINE + 3, w: q.r - q.x + 6, h: LINE });
         };
-        if (isHead(l)) box('head', -1, 0, l.replace(/^\s*#+\s*/, ''), starts[i], end);
+        if (isHead(l)) box('head', -1, 0, l.replace(/^\s*#+\s*|^\[|\]$/g, ''), starts[i], end);
         else if (p?.row) {
           if (placing) {
             let n = 0;
@@ -500,14 +514,19 @@ export function useWordsBox({
   // ── Drawing ──
   const face = cn(
     'm-0 p-0 text-[20px] font-medium tracking-[-0.005em] whitespace-pre-wrap [overflow-wrap:break-word] [word-break:normal]',
-    hasChords || placing ? 'leading-[46px]' : 'leading-[32px]',
+    hasChords || placing ? 'leading-[42px]' : 'leading-[32px]',
   );
   const words = React.useMemo(
     () =>
       lines.map((l, i) => {
         const v = voices[i];
         let bits: React.ReactNode = l;
-        if (isHead(l)) bits = <span className="text-muted-foreground">{l}</span>;
+        if (isHead(l))
+          bits = (
+            <span className="text-muted-foreground" data-empty={emptyName(l) ? t('Section name') : undefined}>
+              {visible.slice(starts[i], starts[i] + l.length)}
+            </span>
+          );
         else if (v) {
           const out: React.ReactNode[] = [];
           let at = 0;
@@ -533,12 +552,12 @@ export function useWordsBox({
         }
         return (
           <React.Fragment key={i}>
-            {i > 0 && '\n'}
+            {i > 0 && visible[starts[i] - 1]}
             {bits}
           </React.Fragment>
         );
       }),
-    [lines, voices],
+    [lines, starts, voices, visible, t],
   );
   const walkBoxes = (e: React.KeyboardEvent<HTMLButtonElement>, what: string) => {
     const by = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
@@ -570,37 +589,46 @@ export function useWordsBox({
         ref={area}
         aria-label={t('Lyrics')}
         spellCheck={false}
-        value={m.plain}
+        value={held ?? visible}
         readOnly={placing}
         tabIndex={placing ? -1 : undefined}
         className={cn('bw-words-typed m-0 p-0 absolute inset-0 w-full h-full block resize-none overflow-hidden bg-transparent outline-none border-0 rounded-none', placing && 'pointer-events-none')}
         onFocus={() => setFocused(true)}
         onBlur={(e) => {
           setFocused(false);
-          if (e.currentTarget.value.includes('[')) take(change(m, m.plain, e.currentTarget.selectionStart));
+          setHeld(null);
+          if (m.plain.includes('[')) take(change(m, m.plain, e.currentTarget.selectionStart));
         }}
-        onSelect={(e) => setSel([e.currentTarget.selectionStart, e.currentTarget.selectionEnd])}
+        onSelect={(e) => lookAt.current(e.currentTarget)}
         onChange={(e) => {
           const { value, selectionStart } = e.target;
           const composing = !!(e.nativeEvent as InputEvent).isComposing;
-          const r = change(m, value, selectionStart, { composing });
-          if (r.plain !== value) caret.current = r.caret;
+          const now = settle(value, selectionStart, m.plain);
+          const r = change(m, now.plain, now.caret, { composing });
+          const same = hide(r.plain) === value;
+          setHeld(composing && !same ? value : null);
+          if (!same && !composing) caret.current = r.caret;
           else setSel([selectionStart, selectionStart]);
+          stood.current = selectionStart;
           take(r, { typing: true });
         }}
         onCompositionEnd={(e) => {
           // A chord written while the keyboard was composing goes up on its word now.
           const { value, selectionStart } = e.currentTarget;
-          if (!value.includes('[')) return;
           const now = session.current!;
-          const r = change(now.m, value, selectionStart);
-          if (r.plain === value) return;
+          const to = settle(value, selectionStart, now.m.plain);
+          const r = change(now.m, to.plain, to.caret);
+          setHeld(null);
+          if (hide(r.plain) === value) return;
           caret.current = r.caret;
           take(r, { typing: true });
         }}
         onCopy={(e) => {
           const { selectionStart: a, selectionEnd: b } = e.currentTarget;
-          if (b > a) clip = { plain: m.plain.slice(a, b), text: taken(m, a, b) };
+          if (b <= a) return;
+          clip = { plain: m.plain.slice(a, b), text: taken(m, a, b) };
+          e.clipboardData.setData('text/plain', clip.plain);
+          e.preventDefault();
         }}
         onCut={(e) => {
           const { selectionStart: a, selectionEnd: b } = e.currentTarget;

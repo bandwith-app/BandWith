@@ -103,7 +103,6 @@ import { lightAround, newestRows } from '@/lib/repertoireSpot';
 import { askSpot, clearSpot, spotGone, spotGoneLine, useSpotAsk, useSpotLoaded, type SpotAsk } from '@/lib/spotlight';
 import { AddSongSheet, type ManyInfo } from '@/app/components/songs/QuickAddSong';
 import { SongAddPage } from '@/app/components/songs/editor/SongAddPage';
-import { useSongPageV2 } from '@/lib/songPageV2';
 import { runGuarded } from '@/lib/unsavedGuard';
 import { OfflineAudioCard } from '@/app/components/event/OfflineAudioCard';
 import { SetBlocks } from '@/app/components/ui/SetBlocks';

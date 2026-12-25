@@ -8444,6 +8444,8 @@ const dict: Dictionary = {
   "The band's admins haven't been told yet.": "Les admins du groupe ne sont pas encore prévenus.",
   "This date has passed.": "Cette date est passée.",
   "Your answer to “{title}” wasn’t saved. Check your connection and try again.": "Ta réponse à « {title} » n’a pas été enregistrée. Vérifie ta connexion et réessaie.",
+  // A section whose name is still to be written
+  "Section name": "Nom de la section",
 };
 
 export default dict;
