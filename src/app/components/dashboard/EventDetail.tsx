@@ -2795,7 +2795,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                     )}
                   </div>
 
-                  <FitText {...spot('details', null, 'title')} data-spot-around as="h1" text={event.title} sizes={FIT.stage} maxLines={3} expandable className="bw-display-lg" />
+                  <FitText {...spot('details', null, 'title')} data-spot-around as="h1" text={event.title} sizes={FIT.stage} maxLines={3} wholeWords expandable className="bw-display-lg" />
                 </div>
 
                 <div
@@ -3325,6 +3325,13 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                     {isAdmin ? t('FEE & PAYOUTS') : t('PAYOUT DETAILS')}
                     <ArrowUpRight className="w-4 h-4" />
                   </PillButton>
+                  {/* On the card itself: inside Fee & payouts it was not found, and parking became a to-do (two phones, 12-25). */}
+                  {canAddExpense && (
+                    <button type="button" onClick={() => setExpenseOpen(true)} className="self-start flex items-center gap-2 min-h-11 bw-label-sm underline underline-offset-4 cursor-pointer">
+                      <Plus className="w-4 h-4" aria-hidden />
+                      {t('Add expense')}
+                    </button>
+                  )}
                   {canAskBalance && (
                     <PillButton variant="white" size="md" type="button" onClick={() => setIsBalanceOpen(true)}>
                       {event.paymentStatus === 'paid' ? t('BALANCE · PAID') : t('FINAL BALANCE')}

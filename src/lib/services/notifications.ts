@@ -894,12 +894,13 @@ export const notifyEventMembersCreated = async (
       let b = tentative
         ? `${creatorName} is quoting "${eventTitle}" for ${when}. Not confirmed yet: the client hasn't accepted.`
         : `${creatorName} scheduled "${eventTitle}" for ${when}.`;
-      if (additionalData?.venue) b += ` @ ${additionalData.venue}`;
+      // Each thing is a sentence (12-25: "… at 8 PM. @ Blue Note | Your fee: $250 Confirm your availability."); 323 for the other languages.
+      if (additionalData?.venue) b += ` ${additionalData.venue}.`;
       const personalFee = additionalData?.memberFees?.[userId];
       if (additionalData?.feeTbd && eventType !== 'rehearsal') {
-        b += ' | Fee: to be discussed';
+        b += ' Fee: to be discussed.';
       } else if (personalFee && personalFee > 0 && eventType !== 'rehearsal') {
-        b += ` | Your fee: ${getActiveSymbol()}${personalFee.toLocaleString()}`;
+        b += ` Your fee: ${getActiveSymbol()}${personalFee.toLocaleString()}.`;
       }
       if (tentative) b += ' Are you available?';
       else if (config.requiresRsvp) b += ' Confirm your availability.';
