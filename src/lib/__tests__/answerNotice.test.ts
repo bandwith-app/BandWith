@@ -304,10 +304,12 @@ describe('the app says "dropped out" only once the admins were told (#288)', () 
     expect(src.match(/const \{ kind, noticeFailed \} = await answerInvite\(/g)).toHaveLength(4);
   });
 
-  it('kept notices are sent again at launch and on reconnect', () => {
+  it('kept notices are sent again at launch, on reconnect and when the app comes back in front', () => {
     const at = src.indexOf('void resendUntold(me)');
     expect(at).toBeGreaterThan(-1);
     const effect = src.slice(at, src.indexOf('}, [user?.id, t]);', at));
-    expect(effect).toMatch(/resend\(\);\s*window\.addEventListener\('online', resend\)/);
+    expect(effect).toMatch(/^\s*resend\(\);$/m);
+    expect(effect).toMatch(/window\.addEventListener\('online', resend\)/);
+    expect(effect).toMatch(/visibilityState === 'visible'\) resend\(\)[\s\S]*document\.addEventListener\('visibilitychange', onFront\)/);
   });
 });

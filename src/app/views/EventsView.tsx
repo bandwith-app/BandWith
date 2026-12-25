@@ -40,7 +40,7 @@ import { BandDot, DotText, EventMark, type EventKind } from '@/app/components/bw
 import type { BandColor } from '@/lib/bandColor';
 import { DateRow, Fact } from '@/app/components/calendar/DateRow';
 import { FilterMenu } from '@/app/components/calendar/FilterMenu';
-import { HoldRow } from '@/app/components/calendar/HoldRow';
+import { DateHoldCard } from '@/app/components/dashboard/DateHoldCard';
 import { PollRow } from '@/app/components/calendar/PollRow';
 import { askSpot } from '@/lib/spotlight';
 import { useWidth } from '@/app/hooks/useWidth';
@@ -1091,8 +1091,9 @@ export const EventsView: React.FC<EventsViewProps> = ({
     if (event.declined) return renderDeclined(event, domId);
     if (event.holdOf) {
       return (
-        <HoldRow
+        <DateHoldCard
           key={event.id}
+          as="row"
           domId={domId}
           hold={event.holdOf}
           showBand={bands.length > 1}

@@ -1,5 +1,6 @@
 import { test, expect, type App } from '../fixtures';
 import { back, escapeRe, eventDetail, openEvent, openEventHere, SEED } from '../support/flows';
+import { waitingInvite } from '../support/launchAsk';
 
 /**
  * RSVP (#174): a member answers a gig or a rehearsal with GOING or CAN'T
@@ -142,9 +143,7 @@ test.describe('the answer is in reach without scrolling', () => {
         created_at: new Date().toISOString(),
       });
     });
-    // The suite closes the urgent pop-up as the app opens: let it wait instead.
-    await app.page.removeLocatorHandler(app.page.getByRole('button', { name: app.t('Dismiss alert'), exact: true }));
-    await app.page.reload();
+    await waitingInvite(app);
     // UX audit B-15: "Urgent" only within 7 days; the pop-up always has Answer.
     const urgent = app.page.getByRole('alertdialog').filter({ has: app.page.getByRole('button', { name: app.t('Answer'), exact: true }) });
     await expect(urgent).toBeVisible({ timeout: 20_000 });

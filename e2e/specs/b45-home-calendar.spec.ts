@@ -150,7 +150,8 @@ test.describe('E4 home and calendar (admin)', () => {
     await app.page.evaluate(() => {
       (window as unknown as { __bwDemoWrites?: Record<string, string> }).__bwDemoWrites = { setlists: 'refuse' };
     });
-    await app.page.getByRole('button', { name: `${app.t('Vote')}: ${app.t('Pick a rehearsal date')}` }).filter({ visible: true }).first().click();
+    // 2.0: the row has its dates; a tap on its name opens the poll.
+    await app.page.locator('[data-turn="vote"] [data-card-primary]').filter({ visible: true }).last().click();
     // "Lock in" then its confirm (the Laptop pose sheet says "Lock Wed, Nov 25").
     const confirm = app.page
       .getByRole('button', { name: new RegExp(`^(${app.t('Lock in')}|Lock |${app.t('Confirm')}|${app.t('Lock in this date')}|${app.t('Confirm rehearsal')})`, 'i') })

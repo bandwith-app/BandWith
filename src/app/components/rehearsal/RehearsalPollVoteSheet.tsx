@@ -599,7 +599,7 @@ export const RehearsalPollVoteSheet: React.FC<RehearsalPollVoteSheetProps> = ({
               )}
               {/* Status & Summary */}
               <div className="flex items-center gap-2 flex-wrap">
-                <Tag variant="accent">{votingClosed ? t('Voting closed') : hasUserVotedAny ? t('Voted') : declinedAll ? t('None work') : t('Active')}</Tag>
+                <Tag variant="accent">{votingClosed ? t('Voting closed') : hasUserVotedAny ? t('Voted') : declinedAll ? t('None of these dates') : t('Active')}</Tag>
                 <span className="bw-body-sm text-sheet-foreground/85">
                   {voteByLabel ? `${t('Vote by {date}', { date: voteByLabel })} · ` : ''}
                   {t('{answered} of {total} answered', { answered: answeredCount, total: totalMembers })}
@@ -826,7 +826,7 @@ export const RehearsalPollVoteSheet: React.FC<RehearsalPollVoteSheetProps> = ({
                 className={declinedAll ? 'bg-sheet-foreground/[0.12]' : undefined}
                 onClick={handleNoneWork}
               >
-                {t('None work')}
+                {t('None of these dates')}
               </PillButton>
             )}
             <PillButton icon={<Check className="w-[18px] h-[18px]" />} onClick={onClose}>

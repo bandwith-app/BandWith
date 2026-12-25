@@ -111,8 +111,7 @@ export const pollSteps = stepsFor(poll, {
     home: async ({ app }) => {
       // Home's "Your turn" row (Part U), or on the Duo Laptop the Band desk's
       // action item (the Home under the desk is out of reach there).
-      const row = app.page.getByRole('button', { name: `${app.t('Vote')}: ${app.t('Pick a rehearsal date')}` });
-      await expect(row.or(actionItem(app, SEED.poll)).filter({ visible: true }).first()).toBeVisible();
+      await expect(actionItem(app, SEED.poll).filter({ visible: true })).toBeVisible();
     },
     builderEmpty: async ({ app }) => {
       // The usual title is only offered (12-02 #6): empty field, the suggestion as

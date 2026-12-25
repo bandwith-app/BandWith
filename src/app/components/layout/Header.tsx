@@ -22,6 +22,12 @@ import { longestWord } from '@/lib/textScale';
 import { AcademyHelpButton } from '@/app/components/academy/AcademyHelpButton';
 
 
+/**
+ * A band's name too long for one line at 20 px: two lines, then more, smaller.
+ * Never cut for a name of normal length, in the narrowest column too (iPad on its side).
+ */
+const NAME_LINES = [{ size: 20, lines: 2 }, { size: 18, lines: 2 }, { size: 16, lines: 2 }, { size: 16, lines: 3 }, { size: 13, lines: 4 }] as const;
+
 /** Room the header's round buttons take on the right: `n` of 44 px, 8 apart, plus 8 px before the title. */
 const headerButtonsRoom = (n: number) => n * 44 + Math.max(0, n - 1) * 8 + 8;
 
@@ -115,7 +121,12 @@ export const Header: React.FC<HeaderProps> = ({
   const canSwitchBands = !isSolo && bands.length > 0;
 
   const expandedContentHeight = (activeTab === 'Chat' || activeTab === 'Events') ? 72 : 92;
-  const collapsedContentHeight = 54;
+  // Scrolled: as big as "VELVET STATIC" at 36 × 0.52; a name already small stays readable.
+  const [nameStep, setNameStep] = useState<{ size: number; lines: number }>({ size: FIT.header[0], lines: 1 });
+  const nameScale = nameStep.lines > 1 ? (nameStep.lines > 2 ? 0.88 : 32 / (nameStep.size * nameStep.lines)) : Math.min(1, 18.72 / nameStep.size);
+  // Three lines or more: a little taller, so the last one is whole.
+  const nameOver = activeTab === 'Chat' || activeTab === 'Events' || nameStep.lines < 3 ? 0 : Math.max(0, Math.ceil(nameStep.size * 0.92 * nameStep.lines * nameScale - 33));
+  const collapsedContentHeight = 54 + nameOver;
   /** What the title leaves to the header's buttons. */
   const headRoom = railOwnsChrome ? 104 : headerButtonsRoom(activeTab === 'Home' ? 3 : 2);
 
@@ -254,7 +265,7 @@ export const Header: React.FC<HeaderProps> = ({
                     data-head-part
                     initial={false}
                     animate={{
-                      scale: isScrolled ? 0.52 : 1,
+                      scale: isScrolled ? nameScale : 1,
                       y: isScrolled ? 6 : 5,
                     }}
                     transition={HEADER_SPRING}
@@ -265,6 +276,8 @@ export const Header: React.FC<HeaderProps> = ({
                       as="h1"
                       text={selectedBand.name}
                       sizes={FIT.header}
+                      thenLines={NAME_LINES}
+                      onStep={setNameStep}
                       maxLines={1}
                       data-head-name=""
                       style={{ '--longest': longestWord(selectedBand.name) } as React.CSSProperties}
@@ -275,7 +288,7 @@ export const Header: React.FC<HeaderProps> = ({
                       initial={false}
                       animate={{
                         opacity: isScrolled ? 1 : 0,
-                        scale: isScrolled ? 1.6 : 0.8,
+                        scale: isScrolled ? 0.83 / nameScale : 0.8,
                       }}
                       transition={HEADER_SPRING}
                       style={{ willChange: 'transform, opacity' }}
@@ -308,7 +321,7 @@ export const Header: React.FC<HeaderProps> = ({
                   data-head-part
                   initial={false}
                   animate={{
-                    scale: isScrolled ? 0.52 : 1,
+                    scale: isScrolled ? nameScale : 1,
                     y: isScrolled ? 6 : 5,
                   }}
                   transition={HEADER_SPRING}
@@ -319,6 +332,8 @@ export const Header: React.FC<HeaderProps> = ({
                     as="h1"
                     text={selectedBand.name}
                     sizes={FIT.header}
+                    thenLines={NAME_LINES}
+                    onStep={setNameStep}
                     maxLines={1}
                     data-head-name=""
                     style={{ '--longest': longestWord(selectedBand.name) } as React.CSSProperties}

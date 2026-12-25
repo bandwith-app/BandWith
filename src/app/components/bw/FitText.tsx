@@ -22,6 +22,8 @@ export const FIT = {
   h1: [32, 26, 22],
 } as const;
 
+const NO_STEPS: readonly { size: number; lines: number }[] = [];
+
 type Tag = 'h1' | 'h2' | 'h3' | 'p' | 'span' | 'div';
 
 export interface FitTextProps extends Omit<React.HTMLAttributes<HTMLElement>, 'children'> {
@@ -31,6 +33,13 @@ export interface FitTextProps extends Omit<React.HTMLAttributes<HTMLElement>, 'c
   sizes: readonly number[];
   /** Lines allowed before the next step down; the last step clamps here. */
   maxLines?: number;
+  /**
+   * Steps after `sizes`, each with its own lines: a name too long for one line at any size goes on
+   * two smaller ones, between its words, instead of being cut ("VELVET…" in iPad's narrow column).
+   */
+  thenLines?: readonly { size: number; lines: number }[];
+  /** The step in use, for a header that scales it. */
+  onStep?: (step: { size: number; lines: number }) => void;
   /**
    * Wrap between words only: a step fits when its longest word fits on a line
    * (12-14: "SEPTEMBE / R" counted as two fitting lines on the closed Duo). A word
@@ -52,6 +61,8 @@ export const FitText: React.FC<FitTextProps> = ({
   text,
   sizes,
   maxLines = 2,
+  thenLines = NO_STEPS,
+  onStep,
   wholeWords = false,
   expandable = false,
   className,
@@ -63,7 +74,8 @@ export const FitText: React.FC<FitTextProps> = ({
   const [tier, setTier] = useState(0);
   const [clamped, setClamped] = useState(false);
   const [expanded, setExpanded] = useState(false);
-  const key = sizes.join(',');
+  const steps = [...sizes.map((size) => ({ size, lines: maxLines })), ...thenLines];
+  const key = steps.map((s) => `${s.size}/${s.lines}`).join(',');
 
   useLayoutEffect(() => {
     const el = ref.current;
@@ -83,13 +95,14 @@ export const FitText: React.FC<FitTextProps> = ({
       el.style.overflow = 'visible';
       el.style.whiteSpace = 'normal';
       if (wholeWords) el.style.overflowWrap = 'normal';
-      let chosen = sizes.length - 1;
+      let chosen = steps.length - 1;
       let fits = false;
-      for (let i = 0; i < sizes.length; i++) {
-        el.style.fontSize = `${sizes[i]}px`;
-        const lh = parseFloat(getComputedStyle(el).lineHeight) || sizes[i];
+      for (let i = 0; i < steps.length; i++) {
+        el.style.fontSize = `${steps[i].size}px`;
+        if (steps[i].lines > 1 && i >= sizes.length) el.style.overflowWrap = 'normal';
+        const lh = parseFloat(getComputedStyle(el).lineHeight) || steps[i].size;
         const lines = Math.round(el.scrollHeight / lh);
-        if (lines <= maxLines && el.scrollWidth <= el.clientWidth + 1) {
+        if (lines <= steps[i].lines && el.scrollWidth <= el.clientWidth + 1) {
           chosen = i;
           fits = true;
           break;
@@ -115,6 +128,13 @@ export const FitText: React.FC<FitTextProps> = ({
     };
   }, [text, key, maxLines, wholeWords]);
 
+  const step = steps[Math.min(tier, steps.length - 1)];
+  const onStepRef = useRef(onStep);
+  onStepRef.current = onStep;
+  useLayoutEffect(() => {
+    onStepRef.current?.({ size: step.size, lines: step.lines });
+  }, [step.size, step.lines]);
+
   const clamp = clamped && !expanded;
   const canExpand = expandable && clamped;
 
@@ -122,11 +142,11 @@ export const FitText: React.FC<FitTextProps> = ({
     <Tag
       ref={ref as React.Ref<never>}
       data-fit-tier={tier}
-      className={cn('min-w-0', wholeWords && !clamped ? '[overflow-wrap:normal]' : '[overflow-wrap:anywhere]', canExpand && 'cursor-pointer', className)}
+      className={cn('min-w-0', (wholeWords || tier >= sizes.length) && !clamped ? '[overflow-wrap:normal]' : '[overflow-wrap:anywhere]', canExpand && 'cursor-pointer', className)}
       style={{
-        fontSize: sizes[tier],
+        fontSize: step.size,
         ...(clamp
-          ? { display: '-webkit-box', WebkitBoxOrient: 'vertical', WebkitLineClamp: maxLines, overflow: 'hidden' }
+          ? { display: '-webkit-box', WebkitBoxOrient: 'vertical', WebkitLineClamp: step.lines, overflow: 'hidden' }
           : null),
         ...style,
       }}

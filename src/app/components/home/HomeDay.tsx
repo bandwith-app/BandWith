@@ -12,7 +12,7 @@ import type { Change, ChangeKind, ChangesAbove } from '@/lib/whatChanged';
 import { FIND_SUB } from '@/app/components/event/EventSpots';
 import { readinessItemLabel } from '@/app/components/event/ReadinessSection';
 import { useGigReadinessState, type GigReadinessState, type ReadinessGig } from '@/app/hooks/useGigReadiness';
-import { stepCopy, type GetStartedStep } from './GetStarted';
+import { nextStepOf, stepCopy, type GetStartedStep } from './GetStarted';
 import { HomeLabel, ROW_TITLE } from './HomeLabel';
 import { clockLabel } from './homeFormat';
 
@@ -311,9 +311,9 @@ export const DayNews: React.FC<{ changes: DayChanges; above: ChangesAbove | null
 /** A band with nothing in it yet: the step to do now, from the Get started list on the left. */
 export const DayFirstStep: React.FC<{ steps: GetStartedStep[] }> = ({ steps }) => {
   const t = useT();
-  const at = steps.findIndex((s) => !s.done);
-  const step = steps[at];
+  const step = nextStepOf(steps);
   if (!step) return null;
+  const at = steps.indexOf(step);
   const c = stepCopy(step, t);
   return (
     <section className="rounded-[32px] bg-card p-6 flex flex-col items-start gap-5" data-testid="day-first-step">

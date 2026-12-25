@@ -3,7 +3,7 @@
  * - 217: in the poll's band I am a plain member (admin only in the active band): no Lock in,
  *   no Delete poll. The other way round, Lock in is there.
  * - 273: Delete poll fails: "Not deleted. Votes are safe." with Try again, never a raw error.
- * - 274: "None work" fails: "Not sent. Your votes are still here." with Try again.
+ * - 274: "None of these dates" fails: "Not sent. Your votes are still here." with Try again.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
@@ -94,14 +94,14 @@ describe('273: delete poll fails', () => {
   });
 });
 
-describe('274: "None work" fails', () => {
+describe('274: "None of these dates" fails', () => {
   it('never says it was marked before it is saved', async () => {
     svc.poll = poll();
     svc.noneError = new Error('Failed to fetch');
     const toast = vi.fn();
     render(<RehearsalPollVoteSheet pollId="p1" currentUserId="me" isAdmin={false} isAdminOfBand={() => false} onClose={() => {}} onShowToast={toast} />);
     await act(async () => {});
-    fireEvent.click(screen.getByRole('button', { name: 'None work' }));
+    fireEvent.click(screen.getByRole('button', { name: 'None of these dates' }));
     await screen.findByTestId('poll-write-failed');
     expect(toast).not.toHaveBeenCalled();
     // Try again, saved this time: now it says so.
@@ -115,7 +115,7 @@ describe('274: "None work" fails', () => {
     svc.noneError = new Error('Failed to fetch');
     render(<RehearsalPollVoteSheet pollId="p1" currentUserId="me" isAdmin={false} isAdminOfBand={() => false} onClose={() => {}} />);
     await act(async () => {});
-    fireEvent.click(screen.getByRole('button', { name: 'None work' }));
+    fireEvent.click(screen.getByRole('button', { name: 'None of these dates' }));
     const alert = await screen.findByTestId('poll-write-failed');
     expect(alert.textContent).toContain('Not sent. Your votes are still here.');
     expect(alert.textContent).not.toMatch(/Failed to fetch/);
@@ -124,14 +124,14 @@ describe('274: "None work" fails', () => {
 });
 
 describe('274: the sheet is closed before the reply, and the write fails', () => {
-  it('"None work": the member is told', async () => {
+  it('"None of these dates": the member is told', async () => {
     svc.poll = poll();
     let fail!: () => void;
     vi.mocked(markPollUnavailable).mockImplementationOnce(() => new Promise((r) => { fail = () => r({ stored: false, error: new Error('Failed to fetch') }); }) as never);
     const toast = vi.fn();
     const view = render(<RehearsalPollVoteSheet pollId="p1" currentUserId="me" isAdmin={false} isAdminOfBand={() => false} onClose={() => {}} onShowToast={toast} />);
     await act(async () => {});
-    fireEvent.click(screen.getByRole('button', { name: 'None work' }));
+    fireEvent.click(screen.getByRole('button', { name: 'None of these dates' }));
     await act(async () => {});
     view.unmount();
     await act(async () => { fail(); });
@@ -214,7 +214,7 @@ describe('the notification that asked for the vote', () => {
     expect(settledBy(read)).toEqual([]);
   });
 
-  it('"None work" then Done at once, and the save fails: the poll still needs an answer', async () => {
+  it('"None of these dates" then Done at once, and the save fails: the poll still needs an answer', async () => {
     svc.poll = unanswered();
     let fail = () => {};
     vi.mocked(markPollUnavailable).mockImplementationOnce(() => new Promise((ok) => { fail = () => ok({ stored: false, error: new Error('offline') } as never); }));
@@ -222,7 +222,7 @@ describe('the notification that asked for the vote', () => {
     const updated = vi.fn();
     render(<RehearsalPollVoteSheet notification={notice} currentUserId="me" isAdmin={false} isAdminOfBand={() => false} onClose={() => {}} onPollRead={read} onPollUpdated={updated} />);
     await act(async () => {});
-    fireEvent.click(screen.getAllByRole('button', { name: 'None work' })[0]);
+    fireEvent.click(screen.getAllByRole('button', { name: 'None of these dates' })[0]);
     fireEvent.click(screen.getAllByRole('button', { name: 'Done' })[0]);
     await act(async () => fail());
     expect(updated).not.toHaveBeenCalled();

@@ -60,6 +60,16 @@ describe('FitText wholeWords (12-14: "SEPTEMBE / R" on the closed Duo)', () => {
     const { container } = render(<FitText text="SUPERSTITION" sizes={[20, 16, 12]} maxLines={2} />);
     expect((container.firstElementChild as HTMLElement).dataset.fitTier).toBe('0');
   });
+
+  it('a name too long for one line at any size: two smaller lines between its words, not cut (iPad on its side, 2.0)', () => {
+    // "VELVET STATIC": 13 × 0.6 × 14 = 109 px on one line; its words fit at 14 on two.
+    const { container } = render(<FitText text="VELVET STATIC" sizes={[20, 14]} maxLines={1} thenLines={[{ size: 14, lines: 2 }, { size: 10, lines: 3 }]} />);
+    const el = container.firstElementChild as HTMLElement;
+    expect(el.dataset.fitTier).toBe('2');
+    expect(el.style.fontSize).toBe('14px');
+    expect(el.style.webkitLineClamp).toBe('');
+    expect(el.className).toContain('[overflow-wrap:normal]');
+  });
 });
 
 describe('FitText with Reduce Motion', () => {
