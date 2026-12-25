@@ -15,7 +15,7 @@ export type GigStep = { eventId: string; confirmed: boolean; reason?: GigNotConf
 export function gigReasonText(reason: GigNotConfirmedReason, t: T): string {
   switch (reason) {
     case 'cancelled':
-      return t('The gig was cancelled, so it can’t be confirmed.');
+      return t('The gig was canceled, so it can’t be confirmed.');
     case 'played':
       return t('The gig was already played.');
     default:

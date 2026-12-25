@@ -159,7 +159,7 @@ describe('join requests for admins (E-14)', () => {
     await settle();
     fireEvent.click(screen.getByRole('button', { name: 'Approve' }));
     await settle();
-    expect(onToast).toHaveBeenCalledWith('This request ended: its invite was used or cancelled.', 'info');
+    expect(onToast).toHaveBeenCalledWith('This request ended: its invite was used or canceled.', 'info');
     expect(onToast).not.toHaveBeenCalledWith('Sam O. joined Velvet Static', 'success');
     expect(onDecided).not.toHaveBeenCalled();
     await waitFor(() => expect(screen.queryByRole('heading', { name: 'Sam O. wants to join Velvet Static' })).toBeNull(), { timeout: 3000 });
@@ -174,7 +174,7 @@ describe('join requests for admins (E-14)', () => {
     await settle();
     fireEvent.click(screen.getByRole('button', { name: 'Approve' }));
     await settle();
-    expect(onToast).toHaveBeenCalledWith('This request ended: its invite was used or cancelled.', 'info');
+    expect(onToast).toHaveBeenCalledWith('This request ended: its invite was used or canceled.', 'info');
     await waitFor(() => expect(screen.queryByRole('heading', { name: 'Sam O. wants to join Velvet Static' })).toBeNull(), { timeout: 3000 });
   });
 

@@ -133,7 +133,7 @@ export const EventCard: React.FC<EventCardProps> = ({ event, onClick }) => {
                   : statusChip === 'COMPLETED' ? t('COMPLETED')
                   : statusChip === 'PENDING' ? t('PENDING')
                   : statusChip === 'DRAFT' ? t('DRAFT')
-                  : statusChip === 'CANCELLED' ? t('CANCELLED')
+                  : statusChip === 'CANCELLED' ? t('CANCELED')
                   : statusChip === 'TENTATIVE' ? t('TENTATIVE')
                   : statusChip}
               </span>

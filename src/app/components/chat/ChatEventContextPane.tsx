@@ -36,7 +36,7 @@ export const ChatEventContextPane: React.FC<{
   const kind = eventKindOf({ eventType: context.eventType, cancelled: context.cancelled });
   const d = context.details;
   const kindLabel = { gig: t('Gig'), rehearsal: t('Rehearsal'), quote: t('Quote'), personal: t('Personal'), past: t('Past event') }[kind] ?? t('Gig');
-  const statusLabel = context.cancelled ? t('Cancelled') : d.status === 'confirmed' ? t('Confirmed') : d.status === 'tentative' ? t('Tentative') : null;
+  const statusLabel = context.cancelled ? t('Canceled') : d.status === 'confirmed' ? t('Confirmed') : d.status === 'tentative' ? t('Tentative') : null;
   const dayLabel = context.day
     ? new Date(`${context.day}T12:00:00`).toLocaleDateString(intlLocale(), { weekday: 'short', day: 'numeric', month: 'short' })
     : null;

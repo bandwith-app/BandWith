@@ -243,7 +243,7 @@ describe('QuotesExpanded: the band records the client answer (12-20 #142 #144 #1
     mocks.gigFrom.mockResolvedValue({ data: { eventId: GIG, created: false, confirmed: false, reason: 'cancelled' }, error: null });
     await tap('try again');
     await waitFor(() => expect(screen.getByTestId('detail').getAttribute('data-reason')).toBe('cancelled'));
-    expect(onShowToast).toHaveBeenCalledWith('The gig was cancelled, so it can’t be confirmed.', 'error');
+    expect(onShowToast).toHaveBeenCalledWith('The gig was canceled, so it can’t be confirmed.', 'error');
   });
 
   it('review M3: a failure that may pass keeps Try again, with no doubled period in its message', async () => {

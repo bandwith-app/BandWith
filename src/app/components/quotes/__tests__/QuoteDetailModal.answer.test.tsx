@@ -92,7 +92,7 @@ describe('QuoteDetailModal: an answered quote (12-20 #142 #144)', () => {
     const accepted = { ...quote, status: 'ACCEPTED' } as Quote;
     render(<QuoteDetailModal quote={accepted} onClose={vi.fn()} gigStep={{ eventId: 'e1', confirmed: false, reason: 'cancelled' }} onRetryGig={vi.fn()} />);
     const step = screen.getByTestId('quote-gig-step');
-    expect(within(step).getByText('The gig was cancelled, so it can’t be confirmed.')).toBeTruthy();
+    expect(within(step).getByText('The gig was canceled, so it can’t be confirmed.')).toBeTruthy();
     expect(within(step).queryByText('Try again')).toBeNull();
   });
 

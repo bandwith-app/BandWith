@@ -1418,7 +1418,7 @@ const gigs: AreaText = {
           title: "Pelo painel de resposta",
           items: [
             "Em **Você pode ir?**, confira a data, o horário, os **Horários**, o local e **Seu cachê**.",
-            "Veja **Formação até agora · {count} de {total} vão**: quem mais toca, com instrumento e resposta.",
+            "Veja **Formação · {done} de {total} confirmados**: quem toca, com instrumento e resposta.",
             "Escolha **VOU** ou **NÃO POSSO IR**.",
             "Adicione uma **Nota para a banda (opcional)** e toque em **Enviar resposta**. Sem conexão, sua resposta e sua nota ficam no aparelho e são enviadas juntas quando você voltar a ficar online.",
           ],

@@ -84,11 +84,12 @@ import { keptSongCounts } from "@/lib/offline/repertoire";
 import { readSongCount, createSetlist, deleteSetlist } from "@/lib/services/songs";
 import { loadedAfterMove, saveExistingGigSetlist, SetlistConflictError } from "@/lib/services/gigSetlistSave";
 import { updateLinkedQuoteEvent, linkedQuoteSaveToast } from "@/lib/services/linkedQuoteEvent";
-import { LIVE_REFUSED_EVENT, keepRefused } from "@/lib/liveOutbox";
-import { changedMeanwhile, eventChangeText, refusedEventChange, setEventTitles } from "@/lib/offline/droppedEventChange";
+import { readRefusedLiveOps, LIVE_REFUSED_EVENT, keepRefused } from "@/lib/liveOutbox";
+import { changedMeanwhile, eventChangeText, notSavedOnGig, refusedEventChange, setEventTitles, setlistNotSavedOnGig } from "@/lib/offline/droppedEventChange";
 import { diffSetlist, entriesFromRows, type SetlistChange } from "@/lib/setlistChanges";
 import { notifySetlistSaved } from "@/lib/services/setlistNotify";
 import { bandChatRows } from "@/lib/chatBandRows";
+import { eventChatInList } from "@/lib/chatEventOpen";
 import { receiptFor, removeChatFromList, createChat as createChatService, chatErrorMessage } from "@/lib/services/chats";
 import { createdToast } from "@/lib/createdToast";
 import { UserError, userMessage } from "@/lib/userError";
@@ -705,6 +706,8 @@ export default function AuthenticatedApp() {
   const [saveToast, setSaveToast] = useSaveToast();
   // The answer-notice toasts (#288): a resend that told everyone may replace them.
   const [answerToasts] = useState(() => new WeakSet<object>());
+  // openSettings is made further down.
+  const openSettingsRef = useRef<(section: string) => void>(() => {});
   // A gig setlist edited offline met someone else's newer one when sent: not
   // written over it, kept in Settings › Offline & live, and said here.
   useEffect(() => {
@@ -712,9 +715,11 @@ export default function AuthenticatedApp() {
       const d = (e as CustomEvent<{ userId?: string; kind?: string; full?: boolean }>).detail;
       if (d?.userId !== user?.id) return;
       const place = `${t('Settings & account')} › ${t('Offline & live')}`;
+      // A full list is cleared there: one tap away.
+      const review = { label: t('Review'), onClick: () => openSettingsRef.current('offline') };
       // Fees or a lineup the server refused, with no room to keep them there: they wait on this device.
       if (d?.kind === 'eventChange' && d.full) {
-        setSaveToast({ message: t('Too many unsaved changes: review them in {place}. Your gig change waits on this device until there’s room.', { place }), type: 'error' });
+        setSaveToast({ message: t('Too many unsaved changes: review them in {place}. Your gig change waits on this device until there’s room.', { place }), type: 'error', action: review });
         return;
       }
       if (d?.kind !== 'gigSetlist') return;
@@ -722,8 +727,9 @@ export default function AuthenticatedApp() {
       setSaveToast({
         message: d.full
           ? t('Too many unsaved changes: review them in {place}. Your gig setlist waits on this device until there’s room.', { place })
-          : t('Someone else changed a gig setlist meanwhile, so your offline changes were not saved. They’re kept in {place}.', { place }),
+          : t('Someone else changed a gig setlist meanwhile, so your offline changes were not saved. They’re kept in {place}.', { place: setlistNotSavedOnGig(readRefusedLiveOps(user?.id), t, (id) => eventTitleRef.current(id)) ?? place }),
         type: 'error',
+        ...(d.full ? { action: review } : {}),
       });
     };
     window.addEventListener(LIVE_REFUSED_EVENT, onRefused);
@@ -878,7 +884,9 @@ export default function AuthenticatedApp() {
     // Only gig and rehearsal changes go there (other queued kinds, like an invite answer, say their own words).
     // The queue files them itself, whoever sends it (final audit M1).
     const kept = dropped.filter((d) => d.kept).length;
-    const place = `${t('Settings & account')} › ${t('Offline & live')}`;
+    // One gig's changes: its own page has the button. Else the list in Settings.
+    const place = notSavedOnGig(dropped, readRefusedLiveOps(user?.id).length, t, (id) => eventTitleRef.current(id))
+      ?? `${t('Settings & account')} › ${t('Offline & live')}`;
     // The fees someone else changed meanwhile (282): why, and for which gig.
     const feesOf = kept === dropped.length ? changedMeanwhile('fee', dropped, t, (id) => eventTitleRef.current(id)) : null;
     // Cancelled by another admin while it was being edited: said, and it stays cancelled.
@@ -894,12 +902,12 @@ export default function AuthenticatedApp() {
         ? asked.type === 'delete_event'
           ? t('{title} was changed by someone else meanwhile, so it wasn’t deleted. Decide in {place}.', { title: askedTitle, place })
           : asked.type === 'cancel_gig'
-          ? t('{title} was changed by someone else meanwhile, so it wasn’t cancelled. Decide in {place}.', { title: askedTitle, place })
+          ? t('{title} was changed by someone else meanwhile, so it wasn’t canceled. Decide in {place}.', { title: askedTitle, place })
           : asked.type === 'add_expense'
           ? t('{title} was corrected by someone else too, so yours wasn’t saved. Pick the one to keep in {place}.', { title: asked.payload?.words || askedTitle, place })
           : t('Someone else changed the stage of {title} meanwhile. Open it to pick what to keep.', { title: askedTitle })
         : cancelledOf
-        ? t('{title} was cancelled meanwhile, so your changes weren’t saved. They’re kept in {place}.', { title: cancelledOf, place })
+        ? t('{title} was canceled meanwhile, so your changes weren’t saved. They’re kept in {place}.', { title: cancelledOf, place })
         : clashOf
         ? t('{title} was changed elsewhere too, so part of your changes wasn’t saved. Pick the one to keep in {place}.', { title: clashOf, place })
         : feesOf
@@ -1766,11 +1774,11 @@ export default function AuthenticatedApp() {
       report({
         id: eventDbId,
         kind: 'gone',
-        title: cancelled ? (isRehearsal ? t('Rehearsal cancelled') : t('Gig cancelled')) : isRehearsal ? t('Rehearsal removed') : t('Event removed'),
+        title: cancelled ? (isRehearsal ? t('Rehearsal canceled') : t('Gig canceled')) : isRehearsal ? t('Rehearsal removed') : t('Event removed'),
         message: cancelled
           ? day
-            ? t("{name} on {day} was cancelled by an admin, so it's no longer on the calendar. Nothing else to do.", { name, day })
-            : t("{name} was cancelled by an admin, so it's no longer on the calendar. Nothing else to do.", { name })
+            ? t("{name} on {day} was canceled by an admin, so it's no longer on the calendar. Nothing else to do.", { name, day })
+            : t("{name} was canceled by an admin, so it's no longer on the calendar. Nothing else to do.", { name })
           : day
             ? t("{name} on {day} was deleted by an admin, so it's no longer on the calendar. Nothing else to do.", { name, day })
             : t("{name} was deleted by an admin, so it's no longer on the calendar. Nothing else to do.", { name }),
@@ -2449,6 +2457,7 @@ export default function AuthenticatedApp() {
     nav.openHub('settings', section, front ? { over: true } : undefined);
   };
   const closeSettings = () => nav.close('settings');
+  openSettingsRef.current = openSettings;
   // In front of a page (opened over it, 17): from the model, so a page opened
   // from it and closed again leaves it in front (review L1).
   const settingsOver = nav.top.over?.id === 'settings';
@@ -4388,7 +4397,7 @@ export default function AuthenticatedApp() {
     haptic.delete();
     const { error } = await deleteRehearsalDate({ ...selectedEvent, date });
     if (error) {
-      setSaveToast({ message: userMessage(error, t('The date was not cancelled')), type: 'error' });
+      setSaveToast({ message: userMessage(error, t('The date was not canceled')), type: 'error' });
       return;
     }
     setSelectedEvent((prev: any) => prev && prev.eventId === seriesId && prev.recurrence_rule
@@ -4396,7 +4405,7 @@ export default function AuthenticatedApp() {
       : prev);
     if (selectedEvent.band_id) void tellSubsNotEmailed({ what: 'skipped', bandId: selectedEvent.band_id, eventId: seriesId, date, whenLabel: rehearsalWhen(date) });
     setSaveToast({
-      message: t('Rehearsal date cancelled'),
+      message: t('Rehearsal date canceled'),
       type: 'success',
       action: { label: t('Undo'), onClick: () => handleRestoreDate(date, seriesId) },
     });
@@ -4563,7 +4572,7 @@ export default function AuthenticatedApp() {
     }
     if (outcome === 'already') {
       showGigAs(eventId, to === 'cancelled');
-      throw new UserError(to === 'confirmed' ? t('Already back on.') : t('Already cancelled.'));
+      throw new UserError(to === 'confirmed' ? t('Already back on.') : t('Already canceled.'));
     }
     throw new UserError(t('Only band admins can do this.'));
   };
@@ -4574,7 +4583,7 @@ export default function AuthenticatedApp() {
     // Cancelled with no signal and not sent yet: nobody was told, it is simply not cancelled.
     if (await waitingAction('cancel_gig', { eventId })) {
       const undone = await undoGigOff('cancel_gig', eventId);
-      const off = (more = '') => ({ message: `${t('This gig was cancelled')}${more}`, type: 'info' as const, duration: 12000, action: { label: t('Put the gig back'), onClick: () => handleGigRestore(eventId, ctx) } });
+      const off = (more = '') => ({ message: `${t('This gig was canceled')}${more}`, type: 'info' as const, duration: 12000, action: { label: t('Put the gig back'), onClick: () => handleGigRestore(eventId, ctx) } });
       const say = async (now: Undone) => {
         // Went off with no answer, so nobody was asked about the booked subs.
         const subs = now === 'off' ? await listDeputyRequests(eventId) : null;
@@ -4660,7 +4669,7 @@ export default function AuthenticatedApp() {
       return;
     }
     setSaveToast({
-      message: t('Gig cancelled'),
+      message: t('Gig canceled'),
       type: 'success',
       action: { label: t('Undo'), onClick: () => handleGigRestore(eventId, ctx) },
     });
@@ -4672,6 +4681,14 @@ export default function AuthenticatedApp() {
     const ev = selectedEvent;
     if (isSolo || !ev.eventId || !ev.band_id) {
       setSaveToast({ message: t('Event chats are available for band events.'), type: 'info' });
+      return;
+    }
+    // No signal: the chat kept on this device opens, as from the Chat tab (Dec 25). Asking the
+    // server for it, as below, only failed.
+    const kept = eventChatInList(convertedChatsRef.current, ev.eventId);
+    const openKept = (c: ChatItem) => setSelectedChat({ ...c, unread: 0 });
+    if (kept && !isOnline) {
+      openKept(kept);
       return;
     }
     // Still a quote: the chat stays with the admins (members only get the hold card, 178).
@@ -4687,6 +4704,11 @@ export default function AuthenticatedApp() {
       event_id: ev.eventId,
       participant_ids: lineup,
     });
+    // The signal went while asking.
+    if (kept && error && isOfflineError(error)) {
+      openKept(kept);
+      return;
+    }
     if (error || !chat) {
       setSaveToast({ message: chatErrorMessage(error, t('Could not open the event chat.')), type: 'error' });
       return;
@@ -5277,7 +5299,7 @@ export default function AuthenticatedApp() {
     // The page stays open (case 77).
     // The answer it replaced on the server (rev2 #9), not this screen's.
     const told: QueuedRsvp = { membershipId, status: 'confirmed', eventId: ev.eventId || '', title: ev.title, bandId: ev.band_id || realBand?.id, eventType: eventTypeOf(ev), date: ev.date, previousStatus: outcome.previous !== undefined ? outcome.previous ?? undefined : previousStatus, requestId: outcome.requestId };
-    sayAnswerDone([await tellAdminsOfAnswer(told)], eventTypeOf(ev) === 'rehearsal' ? t("You're going") : t("You're in"), told.bandId, async () => [await tellAdminsOfAnswer(told)]);
+    sayAnswerDone([await tellAdminsOfAnswer(told)], eventTypeOf(ev) === 'rehearsal' ? t("You're going") : eventTypeOf(ev) === 'quote' ? answerDoneText('declined') : t("You're in"), told.bandId, async () => [await tellAdminsOfAnswer(told)]);
 
     // ═══════════════════════════════════════════════════════════════
     // STEP E — Quiet Background Sync (realign DB cache behind scenes)
@@ -5383,7 +5405,7 @@ export default function AuthenticatedApp() {
     // Saved: the admins are told, then the member hears it is done, or that they weren't (#288).
     // The answer it replaced on the server (rev2 #9), not this screen's.
     const told: QueuedRsvp = { membershipId, status: 'declined', eventId: ev.eventId || '', title: ev.title, bandId: ev.band_id || realBand?.id, eventType: eventTypeOf(ev), date: ev.date, previousStatus: outcome.previous !== undefined ? outcome.previous ?? undefined : previousStatus, requestId: outcome.requestId };
-    sayAnswerDone([await tellAdminsOfAnswer(told)], t('You dropped out of this event.'), told.bandId, async () => [await tellAdminsOfAnswer(told)]);
+    sayAnswerDone([await tellAdminsOfAnswer(told)], answerDoneText('declined', told.previousStatus), told.bandId, async () => [await tellAdminsOfAnswer(told)]);
 
     // ═══════════════════════════════════════════════════════════════
     // STEP E — Quiet Background Sync (realign DB cache behind scenes)
@@ -5901,7 +5923,7 @@ export default function AuthenticatedApp() {
       if (edited && (await withFastTimeout(isCancelledNow(data._editingEventId), 4500).catch(() => false))) {
         const id: string = data._editingEventId;
         setSaveToast({
-          message: t('This event was cancelled meanwhile, so your changes weren’t saved. They’re still here.'),
+          message: t('This event was canceled meanwhile, so your changes weren’t saved. They’re still here.'),
           type: 'error',
           duration: 10000,
           ...(edited === 'gig' ? { action: { label: t('Put the gig back'), onClick: () => void putGigBackRef.current(id) } } : {}),

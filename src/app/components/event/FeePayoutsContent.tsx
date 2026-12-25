@@ -275,7 +275,7 @@ export const FeePayoutsContent: React.FC<{
                       {m.initials}
                     </span>
                     <span className="min-w-0 flex flex-col">
-                      <span className="bw-label-sm truncate">
+                      <span className="bw-label-sm break-words">
                         {m.name} · {memberRoleLabel(m.role, t)}
                       </span>
                       {paidLine &&

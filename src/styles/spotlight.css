@@ -19,6 +19,10 @@
 [data-spotlight][data-spot-around] {
   outline-offset: 3px !important;
 }
+/* A page's name sits 4 px under its small line ("4 songs · 7 min"): the frame stays between them. */
+h1[data-spotlight][data-spot-around] {
+  outline-offset: 0 !important;
+}
 /* On the gig's colored header the outline takes the text's color: dark on a dark one (a past gig) would not show. */
 .bw-event-detail [data-spotlight]:is([data-spot-part="title"], [data-spot-part="venue"], [data-spot-part="address"], [data-spot-part="date"]) {
   outline-color: currentColor !important;

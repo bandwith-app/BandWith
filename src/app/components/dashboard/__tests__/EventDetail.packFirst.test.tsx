@@ -97,5 +97,21 @@ describe('EventDetail: the setlist saved on this phone comes first', () => {
       await new Promise((r) => setTimeout(r, 20));
     });
     expect(screen.queryAllByText('Harbor Lights').length).toBeGreaterThan(0);
+    // The signal goes and comes back: the server is asked again, by itself.
+    net.answer = null;
+    let on = false;
+    Object.defineProperty(window.navigator, 'onLine', { configurable: true, get: () => on });
+    await act(async () => {
+      window.dispatchEvent(new Event('offline'));
+    });
+    on = true;
+    await act(async () => {
+      window.dispatchEvent(new Event('online'));
+    });
+    await waitFor(() => expect(net.answer).not.toBeNull());
+    await act(async () => {
+      net.answer?.({ rows: [{ id: 'ss2', song_id: 's2', set_number: 1, position: 1, song: { title: 'Paper Boats' } }], error: null });
+    });
+    await waitFor(() => expect(screen.queryAllByText('Paper Boats').length).toBeGreaterThan(0));
   });
 });

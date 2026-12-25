@@ -752,6 +752,12 @@ export function useQuickAddSong({ bandId, isAdmin, onSaved, onKept, onSavedMany,
         </label>
       )}
 
+      {/* Started from a title (a gig's or a setlist's search): no "how to start" step before it, so a PDF
+          or a recording is picked here (Dec 25: a song made inside a gig had no way to take its PDF). */}
+      {isAdmin && startTitle.current.trim() && !waitingId && !chartFile && !recording && (
+        <BigOption icon={<Upload className="w-5 h-5" />} label={t('Add a file')} hint={t('Recording, PDF, lyrics')} onClick={() => fileInput.current?.click()} />
+      )}
+
       {isAdmin && (
         <button
           type="button"

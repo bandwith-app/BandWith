@@ -219,8 +219,18 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
   // Handle invite token on mount. Dec 20 feedback 204: no connection (or a
   // server that didn't answer) is not a dead invite: it says so, with Try again.
   const [inviteLinkProblem, setInviteLinkProblem] = useState<'network' | 'server' | null>(null);
+  const stepRef = useRef({ path, step: currentStep, token: linkToken });
+  stepRef.current = { path, step: currentStep, token: linkToken };
   const openInviteLink = useCallback(() => {
     if (!inviteToken) return;
+    // The account was just made from this invite and the app mounted this again:
+    // go on where the person was, not back to "You're invited" (Dec 25).
+    const at = stepRef.current;
+    if (at.path === 'joiner' && at.step > 0 && at.token && inviteToken.includes(at.token)) {
+      setIsLoading(false);
+      setScreenMode('flow');
+      return;
+    }
     setIsLoading(true);
     setInviteCodeError(null);
     setInviteLinkProblem(null);

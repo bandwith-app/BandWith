@@ -42,11 +42,6 @@ async function noMaybe(app: App) {
   await expect(app.page.getByRole('radio', { name: /maybe/i })).toHaveCount(0);
 }
 
-async function closedWithToast(app: App, toast: string) {
-  await expect(app.page.getByText(app.t(toast)).first()).toBeVisible();
-  await expect(eventDetail(app)).toBeHidden();
-}
-
 /** The event's card in the calendar agenda (none once the member is out). */
 const agendaCard = (app: App, title: string) =>
   app.page.getByRole('button', { name: new RegExp(escapeRe(title), 'i') });
@@ -62,7 +57,10 @@ async function answeredGoing(app: App, title: string, toast: string) {
 }
 
 async function answeredOut(app: App, title: string) {
-  await closedWithToast(app, 'You dropped out of this event.');
+  // "Dropped out" only after a Going; a no to the invite says the admins were told (rsvp.spec and notice-screens hold each one).
+  const told = ['You dropped out of this event.', 'Done. The band’s admins were told.'].map((s) => escapeRe(app.t(s))).join('|');
+  await expect(app.page.getByText(new RegExp(told)).first()).toBeVisible();
+  await expect(eventDetail(app)).toBeHidden();
   await expect.poll(() => myStatus(app, title)).toBe('declined');
   await expect(agendaCard(app, title)).toHaveCount(0);
   await app.check(`${title}: out`);

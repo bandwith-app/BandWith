@@ -894,12 +894,14 @@ export const notifyEventMembersCreated = async (
       let b = tentative
         ? `${creatorName} is quoting "${eventTitle}" for ${when}. Not confirmed yet: the client hasn't accepted.`
         : `${creatorName} scheduled "${eventTitle}" for ${when}.`;
-      if (additionalData?.venue) b += ` @ ${additionalData.venue}`;
+      // Each thing is a sentence (12-25: "… at 8 PM. @ Blue Note | Your fee: $250 Confirm your availability."); 323 for the other languages.
+      const place = additionalData?.venue?.replace(/[\s.]+$/, ''); // "St. Mark's Pl." ends with its own
+      if (place) b += ` ${place}.`;
       const personalFee = additionalData?.memberFees?.[userId];
       if (additionalData?.feeTbd && eventType !== 'rehearsal') {
-        b += ' | Fee: to be discussed';
+        b += ' Fee: to be discussed.';
       } else if (personalFee && personalFee > 0 && eventType !== 'rehearsal') {
-        b += ` | Your fee: ${getActiveSymbol()}${personalFee.toLocaleString()}`;
+        b += ` Your fee: ${getActiveSymbol()}${personalFee.toLocaleString()}.`;
       }
       if (tentative) b += ' Are you available?';
       else if (config.requiresRsvp) b += ' Confirm your availability.';
@@ -1591,11 +1593,11 @@ export const sendPushToUsers = async (
         body = data.body || `${data.memberName || 'Member'} confirmed attendance.`;
         break;
       case 'event_cancelled':
-        title = 'Gig Cancelled';
+        title = 'Gig Canceled';
         subtitle = data.eventTitle || 'Event Update';
         tag = 'Gig Alert';
         channelId = 'bandwith_events';
-        body = `"${data.eventTitle || 'Event'}" has been cancelled.`;
+        body = `"${data.eventTitle || 'Event'}" has been canceled.`;
         break;
       case 'event_reminder':
         title = 'Call Time Reminder';
