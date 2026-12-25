@@ -7739,6 +7739,8 @@ const dict: Dictionary = {
   "Your day": "Seu dia",
   "For you": "Para você",
   "Can’t be there": "Não pode ir",
+  "{names} can’t be there": "Não pode: {names}",
+  "{count} can’t be there": "{count} não podem",
   "Can’t be there · a sub is free": "Não pode ir · há um substituto livre",
   "Everyone is in": "Todos vão",
   "In: {names}": "Vão: {names}",

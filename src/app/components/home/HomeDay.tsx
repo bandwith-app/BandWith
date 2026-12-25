@@ -87,7 +87,7 @@ export const DayLineup: React.FC<{
   onOpen: (focus: SpotFocus) => void;
 }> = ({ lineup, coveredIds, me, canFindSub, unread, onRetry, onOpen }) => {
   const t = useT();
-  const places = lineupPlaces(lineup, coveredIds);
+  const places = lineupPlaces(lineup);
   const is = (m: DayPerson, s: string) => (m.status || '').toLowerCase() === s;
   const going = lineup.filter((m) => is(m, 'confirmed'));
   const allIn = !unread && going.length === lineup.length;
