@@ -49,6 +49,8 @@ import { clearMyTodosForTests, findTodoOn, haveTodoOn, useMyTodos } from '../myT
 import { setEventTaskDone, useEventTasks } from '../eventTasks';
 import { useGigTodos } from '../gigTodos';
 import { TODOS_CHANGED } from '@/lib/todos';
+import { keepCopy } from '@/lib/offline/keptCopy';
+import { __resetDeviceAccount, setDeviceAccount } from '@/lib/deviceAccount';
 
 const ME = 'u-me';
 const BAND = 'b1';
@@ -232,6 +234,51 @@ describe('the to-dos given to me', () => {
     const { result: counted } = renderHook(() => useEventTasks('e1'));
     await waitFor(() => expect(counted.current.error).toBeTruthy());
     expect(counted.current.tasks).toEqual([]);
+  });
+
+  // Home's readiness keeps the next gig's list: with no signal its page showed that copy, without the to-do Home was asking for.
+  describe('the copy of the gig’s list on this device', () => {
+    beforeEach(() => setDeviceAccount(ME));
+    afterEach(() => __resetDeviceAccount());
+    const theirs = { id: 'z', event_id: 'e1', title: 'z', is_completed: true, assignee_ids: ['u2'], assigned_to: 'u2' };
+    const page = async (ownUnread = true) => {
+      h.listFails = true;
+      const { result } = renderHook(() => useEventTasks('e1', ownUnread));
+      await waitFor(() => expect(result.current.savedAt).toBeTruthy());
+      return result.current.tasks.map((x) => [x.id, x.is_completed]);
+    };
+
+    it('older than Home’s: with the ones given to me since, and my tick that waits', async () => {
+      await keepCopy('tasks:e1', null, [theirs], Date.now() - 60_000);
+      h.rows = [row('b'), row('a')];
+      const { result: home } = mount();
+      await waitFor(() => expect(home.current).toHaveLength(2));
+      h.waiting = change(['a'], [{ id: 'a', title: '', done: true }]);
+      expect(await page()).toEqual([['z', true], ['a', true], ['b', false]]);
+      // What only counts them (Home's readiness) keeps to the copy.
+      expect(await page(false)).toEqual([['z', true]]);
+    });
+
+    it('the same after the app is opened again with no signal', async () => {
+      await keepCopy('tasks:e1', null, [], Date.now() - 60_000);
+      h.rows = [row('a')];
+      const first = mount();
+      await waitFor(() => expect(first.result.current).toHaveLength(1));
+      first.unmount();
+      clearMyTodosForTests();
+      h.fail = true;
+      const { result: home } = mount();
+      await waitFor(() => expect(home.current).toHaveLength(1));
+      expect(await page()).toEqual([['a', false]]);
+    });
+
+    it('newer than Home’s: one taken away since does not come back, and a tick stays', async () => {
+      h.rows = [row('b'), row('a')];
+      const { result: home } = mount();
+      await waitFor(() => expect(home.current).toHaveLength(2));
+      await keepCopy('tasks:e1', null, [{ ...row('a'), is_completed: true }], Date.now() + 1000);
+      expect(await page()).toEqual([['a', true]]);
+    });
   });
 
   it("with a tick already waiting, the gig's page still has the other one", async () => {

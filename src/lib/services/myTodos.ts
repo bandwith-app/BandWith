@@ -21,6 +21,8 @@ const NONE: MyTodo[] = [];
 let owner: string | null = null;
 /** As the server has them, or this device's copy. */
 let saved: MyTodo[] | null = null;
+/** When that read began (ms); 0: not known. */
+let savedAt = 0;
 /** What Home draws: `saved` with the changes that wait to be sent. */
 let shown: MyTodo[] | null = null;
 /** Closed by those changes: hidden until a read that began after they were sent. */
@@ -33,6 +35,7 @@ let drawn = 0;
 const listeners = new Set<() => void>();
 
 const cacheKey = (userId: string) => getCacheKey(userId, 'global', 'my_todos');
+const timeKey = (userId: string) => getCacheKey(userId, 'global', 'my_todos_at');
 const draw = (open: MyTodo[] | null) => {
   shown = open && closed.size ? open.filter((x) => !closed.has(x.id)) : open;
   listeners.forEach((l) => l());
@@ -40,6 +43,7 @@ const draw = (open: MyTodo[] | null) => {
 const forget = () => {
   owner = null;
   saved = null;
+  savedAt = 0;
   closed = new Set();
   unread = false;
   draw(null);
@@ -102,9 +106,12 @@ async function load(userId: string): Promise<void> {
   const still = () => owner === userId && isDeviceAccount(userId);
   const mine = ++started;
   if (!saved) {
-    const copy = await getOfflineItem<MyTodo[]>(cacheKey(userId)).catch(() => null);
+    const [copy, at] = await Promise.all([getOfflineItem<MyTodo[]>(cacheKey(userId)), getOfflineItem<number>(timeKey(userId))]).catch(() => [null, null]);
     if (!still()) return;
-    if (!saved && Array.isArray(copy)) saved = copy;
+    if (!saved && Array.isArray(copy)) {
+      saved = copy;
+      savedAt = typeof at === 'number' ? at : 0;
+    }
   }
   let before: string[] = [];
   if (saved) {
@@ -118,6 +125,7 @@ async function load(userId: string): Promise<void> {
       draw(open);
     }
   }
+  const asked = Date.now();
   const rows = await read(userId).catch(() => null);
   if (!still()) return;
   if (!rows) {
@@ -133,14 +141,20 @@ async function load(userId: string): Promise<void> {
   if (!still() || mine < drawn) return;
   drawn = mine;
   saved = rows;
+  savedAt = asked;
   // One sent while this was read may still be open in it: the queue's own call reads again.
   closed = new Set([...before, ...gone]);
   draw(open);
   void setOfflineItem(cacheKey(userId), rows);
+  void setOfflineItem(timeKey(userId), asked);
 }
 
-/** Theirs on one gig as this device has them, for its page when the list can't be read. One closed here stays out once that was sent. */
-export const myTodosOf = (eventId: string, waiting: QueuedTasks[]): EventTask[] => {
+/**
+ * Theirs on one gig as this device has them, for its page when the list can't be read. One closed here stays out
+ * once that was sent. `since`: only if Home read them after that moment (the page has a copy of the list that old).
+ */
+export const myTodosOf = (eventId: string, waiting: QueuedTasks[], since?: number): EventTask[] => {
+  if (since !== undefined && savedAt <= since) return [];
   const said = new Set(waiting.flatMap((w) => w.drafts.map((d) => d.id)));
   return (saved ?? []).filter((x) => x.event_id === eventId && (!closed.has(x.id) || said.has(x.id))).map(({ event: _event, ...task }) => task);
 };

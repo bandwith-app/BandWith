@@ -186,6 +186,12 @@ export function withWaitingTasks(saved: EventTask[], waiting: QueuedTasks[], eve
   return list;
 }
 
+/** The list with those of `own` it doesn't have, at the end. */
+const withNew = (list: EventTask[], own: EventTask[], waiting: QueuedTasks[], eventId: string): EventTask[] => {
+  const more = own.filter((x) => !list.some((task) => task.id === x.id));
+  return more.length > 0 ? withWaitingTasks([...list, ...more], waiting, eventId) : list;
+};
+
 /** `waiting`: with a read that failed, this person's own changes still to be sent. */
 type TaskList = { data: EventTask[]; error: Error | null; waiting?: QueuedTasks[]; savedAt?: number };
 
@@ -389,7 +395,8 @@ export function useEventTasks(eventId: string | null | undefined, ownUnread = fa
 
   const show = useCallback(async (id: string, res: Awaited<ReturnType<typeof listEventTasks>>, still: () => boolean): Promise<boolean> => {
     const waiting = res.waiting ?? [];
-    const own = res.error && ownUnread && known.current !== id ? await import('./myTodos').then((m) => m.myTodosOf(id, waiting)).catch(() => []) : [];
+    // A copy may be from before one was given to them: Home, read since, already says so.
+    const own = (res.error || res.savedAt) && ownUnread && known.current !== id ? await import('./myTodos').then((m) => m.myTodosOf(id, waiting, res.savedAt)).catch(() => []) : [];
     if (!still()) return false;
     const fresh = !res.error && !res.savedAt;
     // Read since the page opened: what is on screen is newer than the copy.
@@ -399,7 +406,7 @@ export function useEventTasks(eventId: string | null | undefined, ownUnread = fa
     // would leave the page for a moment, with the focus and what is typed in it (gigTodos).
     flushSync(() => {
       // A read that failed leaves what is on screen (with what waits to be sent).
-      setTasks((prev) => (old ? withWaitingTasks(prev, waiting, id) : res.error ? withWaitingTasks([...own.filter((x) => !prev.some((p) => p.id === x.id)), ...prev], waiting, id) : res.data));
+      setTasks((prev) => (old ? withWaitingTasks(prev, waiting, id) : res.error ? withWaitingTasks([...own.filter((x) => !prev.some((p) => p.id === x.id)), ...prev], waiting, id) : withNew(res.data, own, waiting, id)));
       setError(res.error ? res.error.message : null);
       if (fresh) setReadFor(id);
       setSavedAt((v) => (fresh ? null : old ? v : res.savedAt ?? v));
