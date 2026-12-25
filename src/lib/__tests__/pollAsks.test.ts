@@ -73,8 +73,8 @@ describe('pollPrompt, before the pop-up at the start', () => {
 });
 
 describe('the app', () => {
-  it('both vote sheets and a published proposal settle the notice; the answer sheet of an invite counts as opened', () => {
-    expect(appSource.match(/onPollRead=\{settlePollNotices\}/g)).toHaveLength(2);
+  it('both vote sheets, the rows of Home and Inbox, and a published proposal settle the notice; the answer sheet of an invite counts as opened', () => {
+    expect(appSource.match(/onPollRead=\{settlePollNotices\}/g)).toHaveLength(4);
     expect(appSource).toMatch(/settlePollNotices\(pollModalInitialProposal\.id, \{ \.\.\.pollModalInitialProposal, status: 'polling' \}\)/);
     expect(appSource).toMatch(/onOpenRSVP=\{\(notif, preset\) => \{\s*closeNotification\(\);\s*markRowsOpened\(\[notif\.id\]\);/);
   });

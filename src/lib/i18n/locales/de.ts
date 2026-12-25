@@ -2406,7 +2406,7 @@ const dict: Dictionary = {
   "Invite": "Einladung",
   "Alert": "Hinweis",
   "Activity & updates": "Aktivität & Updates",
-  "Inbox": "Posteingang",
+  "Inbox": "Eingang",
   "Close notifications": "Benachrichtigungen schließen",
   "Back to notification list": "Zurück zu den Benachrichtigungen",
   "Notification detail": "Benachrichtigungsdetails",

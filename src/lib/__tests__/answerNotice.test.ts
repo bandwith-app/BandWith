@@ -294,7 +294,7 @@ describe('the app says "dropped out" only once the admins were told (#288)', () 
   it('every answer to an invitation, one tap included, says it when the admins were not told (cases 76 and 115)', () => {
     expect(body('answerInvite')).toContain('noticeFailed = await tellInboxAnswer(');
     expect(body('quickAnswerInvite')).toMatch(/if \(noticeFailed\) sayAnswerDone\(\[noticeFailed\.outcome\]/);
-    expect(src.match(/const \{ kind, noticeFailed \} = await answerInvite\(/g)).toHaveLength(3);
+    expect(src.match(/const \{ kind, noticeFailed \} = await answerInvite\(/g)).toHaveLength(4);
   });
 
   it('kept notices are sent again at launch and on reconnect', () => {

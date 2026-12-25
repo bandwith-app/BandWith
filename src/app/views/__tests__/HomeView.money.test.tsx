@@ -68,8 +68,8 @@ describe('Home money', () => {
       onOpenMyMoney,
       dashboardData: { upcomingEvents: [], recentQuotes: [], memberStats: { totalEarned: 1200, confirmedFee: 300, pendingFee: 0, revenueChange: 0, confirmedCount: 1, year: 2026 } },
     });
-    fireEvent.click(screen.getByRole('button', { name: /PAY COMING UP/ }));
-    fireEvent.click(screen.getByRole('button', { name: /PLAYED · 2026/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^Pay coming up/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^Played 2026/ }));
     expect(onOpenMyMoney).toHaveBeenCalledTimes(2);
   });
 
@@ -102,7 +102,7 @@ describe('Home money', () => {
       },
     });
     expect(screen.getByTestId('home-personal-revenue').textContent).toMatch(/400\. Not in this total/);
-    fireEvent.click(screen.getByRole('button', { name: new RegExp(`BOOKED · ${new Date().getFullYear()}`) }));
+    fireEvent.click(screen.getByRole('button', { name: new RegExp(`^Booked ${new Date().getFullYear()}`) }));
     expect(onQuickAction).toHaveBeenCalledWith('View Analytics');
   });
 

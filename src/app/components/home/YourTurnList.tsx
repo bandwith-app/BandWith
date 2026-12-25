@@ -79,7 +79,7 @@ const eventTone = (type: TurnEvent['type']): ContextTone =>
 const shortDate = (raw?: string | null) => {
   if (!raw) return '';
   const d = parseLocalDate(raw);
-  return isNaN(d.getTime()) ? '' : `${dateName(d, { month: 'short' })}\u00a0${d.getDate()}`;
+  return isNaN(d.getTime()) ? '' : dateName(d, { month: 'short', day: 'numeric' }).replace(/ /g, '\u00a0');
 };
 const weekday = (raw?: string | null) => {
   if (!raw) return '';

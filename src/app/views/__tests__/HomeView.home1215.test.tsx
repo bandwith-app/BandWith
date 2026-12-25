@@ -203,7 +203,8 @@ describe('Home, 12-15', () => {
     role.members = 4;
     renderHome({ isAdmin: false, dashboardData: booked, assetCounts: none });
     expect(tools().queryByText('Set up')).toBeNull();
-    expect(tools().getAllByText('Nothing here yet')).toHaveLength(3);
+    // 2.0: on a phone the tools are tiles; each one still says it is empty to a screen reader, and its page says it to everyone.
+    expect(tools().getAllByRole('button', { name: /: Nothing here yet$/ })).toHaveLength(3);
     expect(tools().queryByRole('button', { name: /Contracts|Analytics/ })).toBeNull();
   });
 });
