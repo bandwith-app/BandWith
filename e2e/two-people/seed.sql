@@ -24,4 +24,4 @@ INSERT INTO public.songs (band_id, title, artist, status, added_by, bpm, key, ly
 SELECT 'b0000000-0000-4000-8000-000000000001', t, 'The Test Pair', 'ready', 'a0000000-0000-4000-8000-000000000001', 100, 'G', E'# Verse 1\n[G]One line to [C]play\n[D]Another line to [G]play'
   FROM unnest(ARRAY['First Light', 'Paper Boats', 'Slow Avenue', 'Last Train']) t;
 COMMIT;
-INSERT INTO public.band_features (band_id, feature, enabled) VALUES ('b0000000-0000-4000-8000-000000000001', 'digital_scores', true);
+INSERT INTO public.band_features (band_id, key, enabled) VALUES ('b0000000-0000-4000-8000-000000000001', 'digital_scores', true);

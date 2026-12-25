@@ -1,4 +1,4 @@
--- 323 (Dec 25, two phones): two notices that said the wrong thing.
+-- 323 (Dec 25, two phones): three notices that said the wrong thing.
 --
 -- 1. A gig made with its setlist: the songs are saved first, so the band read "Setlist updated.
 --    Prova Offline setlist changed. Check the running order" two seconds before "New Gig", about a
@@ -6,9 +6,14 @@
 --    nothing: the gig's own notice brings it. In a gig, or older: told as before (046, 107).
 -- 2. "Possible gig – keep the date free" gave its hours as "22:00–01:00" to everyone. In English
 --    they are the app's own "10 PM–1 AM"; the other languages keep the 24-hour clock.
+-- 3. A gig invite read "… alle 20:00. @ Blue Note | Il tuo compenso: €250 Conferma la tua
+--    disponibilità.": now each thing is a sentence, "… alle 20:00. Blue Note. Il tuo compenso: €250.
+--    Conferma …", as the app writes it in English from this release.
 --
--- Two function bodies only: no table, data or grant. 046 → 323, 178 → 323. Undo: run
--- 046's bw_notify_setlist and 178's bw_date_hold_details again.
+-- Function bodies only: no table, data or grant. 046 → 323, 178 → 323 (soft); 090 → 323 and
+-- 288 → 323 (hard: it changes their texts and raises without them). Undo: run 046's
+-- bw_notify_setlist, 178's bw_date_hold_details, 090's bw_app_text and 288's
+-- bw_trg_app_notification_text again.
 -- Test: supabase/tests/new_setlist_told_once.pglite.mjs
 
 BEGIN;
@@ -55,5 +60,31 @@ AS $$
       nullif(btrim(coalesce(p_city, '')), '')), ''));
 $$;
 REVOKE ALL ON FUNCTION public.bw_date_hold_details(date, time, time, text, text, text) FROM PUBLIC, anon, authenticated;
+
+-- The invite's sentences: only these words change in 090's texts and 288's body (run twice: nothing to do).
+DO $do$
+DECLARE
+  v_def text := pg_get_functiondef('public.bw_app_text(text, text, jsonb)'::regprocedure);
+  r record;
+BEGIN
+  FOR r IN SELECT * FROM (VALUES
+    ('" | Compenso: da definire"', '" Compenso: da definire."'), ('" | Caché: por definir"', '" Caché: por definir."'),
+    ('" | Cachet : à définir"', '" Cachet : à définir."'), ('" | Gage: noch offen"', '" Gage: noch offen."'), ('" | Cachê: a combinar"', '" Cachê: a combinar."'),
+    ('" | Il tuo compenso: {fee}"', '" Il tuo compenso: {fee}."'), ('" | Tu caché: {fee}"', '" Tu caché: {fee}."'),
+    ('" | Ton cachet : {fee}"', '" Ton cachet : {fee}."'), ('" | Deine Gage: {fee}"', '" Deine Gage: {fee}."'), ('" | Seu cachê: {fee}"', '" Seu cachê: {fee}."')
+  ) v(old, new) LOOP
+    IF strpos(v_def, r.old) = 0 AND strpos(v_def, r.new) = 0 THEN RAISE EXCEPTION '323: % is not in bw_app_text', r.old; END IF;
+    v_def := replace(v_def, r.old, r.new);
+  END LOOP;
+  EXECUTE v_def;
+
+  v_def := pg_get_functiondef('public.bw_trg_app_notification_text()'::regprocedure);
+  IF strpos(v_def, $old$coalesce(' @ ' || nullif(d ->> 'venue', ''), '')$old$) = 0
+     AND strpos(v_def, $new$coalesce(' ' || nullif(d ->> 'venue', '') || '.', '')$new$) = 0 THEN
+    RAISE EXCEPTION '323: the invite''s place is not where 288 left it';
+  END IF;
+  EXECUTE replace(v_def, $old$coalesce(' @ ' || nullif(d ->> 'venue', ''), '')$old$, $new$coalesce(' ' || nullif(d ->> 'venue', '') || '.', '')$new$);
+END
+$do$;
 
 COMMIT;
