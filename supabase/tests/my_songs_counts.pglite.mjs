@@ -10,6 +10,7 @@
 //      somebody else gets what they get for a band that doesn't exist;
 //   4. every function that reads bands has run above, or is in WHY with the reason a personal
 //      place can't reach it. A NEW function that reads bands FAILs here until it is answered.
+//   5. what came with 330 works in a place: a key for one setlist, its owner's only.
 // Failing first: BW_WITHOUT=guard takes away the guard and the early months' WHEN: the places then
 // get plans of their own.
 //
@@ -214,6 +215,7 @@ const WHY = Object.fromEntries([
   [['bw_payout_note_amount'], 'writes an amount in the currency of the band it is given: counts nothing'],
   [['bw_trg_song_file_left'], 'meant for a place too: the file a song no longer uses is queued for cleaning'],
   [['bw_my_space', 'bw_trg_personal_band'], '325 itself'],
+  [['bw_bring_songs', 'bw_my_song_links', 'bw_propose_song', 'bw_trg_my_songs_going'], '326 and 327 themselves, between a place and a band one plays in: their own suites'],
 ].flatMap(([names, why]) => names.map((n) => [n, why])));
 const code = (s) => s.replace(/--[^\n]*/g, ' ').replace(/\/\*[\s\S]*?\*\//g, ' ');
 const readers = fns.filter((f) => /\b(from|join|update|into)\s+(only\s+)?(public\.)?bands\b/i.test(code(f.src))).map((f) => f.n);
@@ -221,6 +223,20 @@ const open = readers.filter((n) => !ran.has(n) && !WHY[n]);
 ok(!open.length, `${readers.length} functions read bands, all answered${open.length ? `; not yet: ${open.join(', ')}` : ''}`);
 const gone = Object.keys(WHY).filter((n) => !readers.includes(n));
 ok(!gone.length, `no reason kept for a function that no longer reads bands (${gone.join(', ') || 'none'})`);
+
+// ── 5. A key for one setlist (330), in a place ──────────────────────────────
+{
+  const row = `setlist_id = '${id(91)}' AND song_id = '${id(81)}'`;
+  const set = (who, key) => call(withPlaces, who, `UPDATE setlist_songs SET key = '${key}' WHERE ${row} RETURNING key`, { keep: true });
+  ok(/"key":"D"/.test(await set(LEO, 'D')), 'a key only for this setlist of mine');
+  ok((await set(ADA, 'E')) === '[]' && (await call(withPlaces, ADA, `SELECT key FROM setlist_songs WHERE ${row}`)) === '[]', 'nobody else sets it or reads it');
+  ok(/"key":"D"/.test(await call(withPlaces, LEO, `SELECT key FROM setlist_songs WHERE ${row}`)) && !/"key":"D"/.test(await call(withPlaces, LEO, `SELECT key FROM songs WHERE id = '${id(81)}'`)), 'kept there; the song keeps its own');
+  // A band's setlist brought: the key of that setlist comes with it.
+  await withPlaces.exec(`INSERT INTO setlists (id, band_id, name, created_by) VALUES ('${id(33)}', '${VELVET}', 'Rooftop set', '${ADA}'); INSERT INTO setlist_songs (setlist_id, song_id, position, key) VALUES ('${id(33)}', '${id(41)}', 1, 'F#m')`);
+  const brought = await call(withPlaces, LEO, `SELECT bw_bring_songs('${VELVET}', NULL, '${id(33)}') AS r`, { keep: true });
+  const came = (await withPlaces.query(`SELECT r.key FROM setlist_songs r JOIN setlists l ON l.id = r.setlist_id WHERE l.band_id = '${place(1)}' AND l.name = 'Rooftop set'`)).rows;
+  ok(came.length === 1 && came[0].key === 'F#m', `a band's setlist brings its keys (${brought.slice(0, 120)})`);
+}
 
 console.log(fails ? `${fails} FAILED` : 'ALL OK');
 process.exit(fails ? 1 : 0);

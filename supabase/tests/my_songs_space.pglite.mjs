@@ -158,7 +158,7 @@ threw = null;
 try { await q(`UPDATE events SET band_id = $1 WHERE id = $2`, [mine, GIG]); } catch (e) { threw = e.message; }
 ok(!!threw, 'a gig can\'t be moved there');
 await db.exec(`GRANT INSERT ON ALL TABLES IN SCHEMA public TO authenticated`);
-ok((await as(LEO, `INSERT INTO chats (type, name, band_id, created_by) VALUES ('band', 'x', $1, $2)`, [mine, LEO])).error?.includes('personal_space'), 'no chat, so 324 has nobody to tell');
+ok((await as(LEO, `INSERT INTO chats (type, name, band_id, created_by) VALUES ('band', 'x', $1, $2)`, [mine, LEO])).error?.includes('personal_space'), 'no chat, so there is nobody to tell');
 ok(!!(await as(LEO, `INSERT INTO band_members (band_id, user_id, role) VALUES ($1, $2, 'admin')`, [mine, MARTA])).error, 'nobody can be let in');
 
 // ── 6. A real band is as before ─────────────────────────────────────────────
