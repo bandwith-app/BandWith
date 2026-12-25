@@ -198,13 +198,7 @@ export const isWide = (app: App) => app.page.evaluate(() => document.documentEle
  * beside it rendered for the slide. No calendar on screen: nothing to do.
  */
 export async function pickGigDate(app: App) {
-  let next = app.page.getByRole('button', { name: app.t('Next month'), exact: true }).filter({ visible: true }).last();
-  // The phone wizard opens on What (Dec 20 feedback 96): the date is on step 2.
-  if (!(await next.count()) && (await atGigWhatStep(app))) {
-    await app.page.getByRole('button', { name: app.t('Next'), exact: true }).filter({ visible: true }).last().click();
-    await app.settle();
-    next = app.page.getByRole('button', { name: app.t('Next month'), exact: true }).filter({ visible: true }).last();
-  }
+  const next = app.page.getByRole('button', { name: app.t('Next month'), exact: true }).filter({ visible: true }).last();
   if (!(await next.count())) return;
   const header = ((await next.locator('xpath=..').locator('span[aria-live]').first().textContent()) || '').trim();
   const [month, year] = [header.replace(/\s*\d{4}.*$/, '').trim(), (header.match(/\d{4}/) || [''])[0]];
@@ -213,20 +207,30 @@ export async function pickGigDate(app: App) {
   await app.settle();
 }
 
-/** The phone gig wizard on its first step, What: the event title shows, the date does not. */
-async function atGigWhatStep(app: App): Promise<boolean> {
-  const title = app.page.getByRole('textbox', { name: app.t('Event title'), exact: true }).filter({ visible: true });
-  return (await title.count()) > 0 && (await app.page.locator('[data-bw-composer]').filter({ visible: true }).count()) === 0;
+/** The name of a new gig: "Name" on the phone's one page (2.0), "Event title" in the tablet's composer. */
+export const gigTitle = (app: App) =>
+  app.page
+    .getByRole('textbox', { name: app.t('Event title'), exact: true })
+    .or(app.page.locator('#cem-title'))
+    .filter({ visible: true })
+    .first();
+
+/** Opens a folded row of the phone's one-page forms (New gig, New quote; 2.0). A no-op when it is open or not there. */
+export async function openRow(app: App, name: string) {
+  const row = app.page.getByRole('button', { name: new RegExp(`^${escapeRe(app.t(name))}`) }).and(app.page.locator('[aria-expanded="false"]')).filter({ visible: true }).first();
+  if (!(await row.count())) return;
+  await row.scrollIntoViewIfNeeded();
+  await row.click();
+  await app.settle();
 }
 
-/** Phone and Duo gig wizards: Next until the last step, Check and create (a no-op on the tablet composer). */
-export async function toGigCheckStep(app: App) {
-  const create = app.page.getByRole('button', { name: new RegExp(escapeRe(app.t('Create gig')), 'i') }).filter({ visible: true }).last();
-  const next = app.page.getByRole('button', { name: app.t('Next'), exact: true }).filter({ visible: true }).last();
-  for (let i = 0; i < 4 && !(await create.isVisible().catch(() => false)); i++) {
-    await next.click();
-    await app.settle();
-  }
+/** The residency form of a new gig: "Repeats every week" on the phone's one page, the Residency switch in the composer. */
+export async function openResidency(app: App) {
+  const entry = app.page.getByTestId('residency-entry').filter({ visible: true }).first();
+  const row = entry.getByRole('button', { name: new RegExp(`^${escapeRe(app.t('Repeats every week'))}`) });
+  if (await row.count()) await row.click();
+  else await entry.getByRole('radio', { name: app.t('Residency') }).click();
+  await app.settle();
 }
 
 export async function openCreate(app: App, item: string) {

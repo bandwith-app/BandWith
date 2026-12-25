@@ -71,10 +71,10 @@ test('@smoke a new quote: its actions can be tapped', async ({ app }) => {
   await openCreate(app, 'New quote');
   await expect(editor(app)).toBeVisible();
   await app.settle();
-  // A phone (and the Duo) walks steps with Cancel / Next; a tablet opens the
-  // composer, whose Share / Preview & send end the live PDF.
-  const steps = (await editor(app).getByRole('button', { name: app.t('Next'), exact: true }).filter({ visible: true }).count()) > 0;
-  for (const name of steps ? ['Cancel', 'Next'] : ['Share', 'Preview & send']) {
+  // A phone (and the Duo) has one page with Save draft on top and Preview & send
+  // below; a tablet opens the composer, whose Share / Preview & send end the live PDF.
+  const share = (await editor(app).getByRole('button', { name: app.t('Share'), exact: true }).filter({ visible: true }).count()) > 0;
+  for (const name of [share ? 'Share' : 'Save draft', 'Preview & send']) {
     await tappable(app, editor(app).getByRole('button', { name: app.t(name), exact: true }).filter({ visible: true }).last());
   }
   await shot(app, 'quote-editor-new');

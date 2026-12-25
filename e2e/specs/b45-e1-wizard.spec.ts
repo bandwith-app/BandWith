@@ -28,28 +28,23 @@ async function nextUntil(app: App, target: ReturnType<App['page']['locator']>, p
   }
 }
 
-test('@smoke 96 a new gig asks what, when and where, who and fees, then check and create', async ({ app }) => {
-  test.skip(app.locale !== 'en', 'English step names');
+test('@smoke 96 a new gig on a phone: one page, day, time, place, name and who plays, then the optional rows', async ({ app }) => {
+  test.skip(app.locale !== 'en', 'English copy');
   test.skip(await isWide(app), 'the tablet composer is one screen, already in this order');
   await openCreate(app, 'New gig');
-  await expect(stepOf(app, 1, 4)).toBeVisible();
-  await expect(app.page.getByRole('textbox', { name: app.t('Event title') }).filter({ visible: true }).first()).toBeVisible();
-  await expect(app.page.getByText(app.t('Event date'), { exact: true }).filter({ visible: true })).toHaveCount(0);
-  await next(app).click();
-  await expect(stepOf(app, 2, 4)).toBeVisible();
+  const page = app.page.getByTestId('gig-one-page').filter({ visible: true }).last();
+  await expect(page).toBeVisible();
+  await expect(next(app)).toHaveCount(0);
+  const text = (await page.innerText()).replace(/\s+/g, ' ');
+  const order = ['Date', 'Starts', 'Ends', 'Place', 'Name', 'Who plays', 'Add only if you need it'].map((w) => text.indexOf(w));
+  expect(order.every((n) => n >= 0), text).toBe(true);
+  expect([...order].sort((a, b) => a - b)).toEqual(order);
+  // Create is always in sight: without a day it says so, with one it says what can still be added.
+  await expect(app.page.getByTestId('gig-date-needed').filter({ visible: true })).toHaveCount(1);
   await pickGigDate(app);
-  await next(app).click();
-  await expect(stepOf(app, 3, 4)).toBeVisible();
-  await expect(app.page.getByText(/^Musicians · \d+ of \d+$/).filter({ visible: true }).first()).toBeVisible();
-  await next(app).click();
-  await expect(stepOf(app, 4, 4)).toBeVisible();
-  // The gig as it will be saved comes last, under the optional extras, right above Create.
-  const summary = app.page.getByRole('button', { name: app.t('Edit date & venue'), exact: true }).filter({ visible: true }).first();
-  const extras = app.page.getByRole('button', { name: /^To-dos & band notes/ }).filter({ visible: true }).first();
-  const [s, e] = [await summary.boundingBox(), await extras.boundingBox()];
-  expect(s && e && s.y > e.y, 'the summary is under the extras').toBe(true);
-  await summary.scrollIntoViewIfNeeded();
-  await app.settle();
+  await expect(app.page.getByTestId('gig-date-needed').filter({ visible: true })).toHaveCount(0);
+  await expect(app.page.getByTestId('gig-still-missing').filter({ visible: true })).toHaveText(/^Still missing: the place/);
+  await expect(app.page.getByRole('button', { name: 'Create gig' }).filter({ visible: true }).last()).toBeEnabled();
   await shot(app, '96-gig');
 });
 

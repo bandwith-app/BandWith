@@ -1,5 +1,5 @@
 import { test, expect, type App } from '../fixtures';
-import { escapeRe, isWide, openCreate } from '../support/flows';
+import { openCreate } from '../support/flows';
 
 /**
  * Under a quote's Venue field: the band's own recent venues (its gigs and
@@ -40,10 +40,6 @@ async function openVenueStep(app: App) {
   await stubPlaces(app);
   await openCreate(app, 'New quote');
   await app.page.getByPlaceholder(app.t('Client full name')).filter({ visible: true }).first().fill('Rachel Kim');
-  if (!(await isWide(app))) {
-    await app.page.getByRole('button', { name: new RegExp(`^${escapeRe(app.t('NEXT'))}$`, 'i') }).filter({ visible: true }).last().click();
-    await app.settle();
-  }
   const chips = app.page.getByRole('group', { name: app.t('Recent venues') }).filter({ visible: true }).first();
   await expect(chips).toBeVisible();
   return chips;

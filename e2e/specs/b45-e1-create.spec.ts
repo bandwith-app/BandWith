@@ -93,16 +93,10 @@ test('@smoke 72 a gig with no start time says Time TBD: page, sub request, invit
   expect(invite).not.toMatch(/20:00|19:00|\b[78] PM/);
 });
 
-/** Through the new-gig steps to Create gig (any number of steps, or the one-screen composer). */
-async function createGig(app: App, beforeCreate: () => Promise<void>, onStep?: () => Promise<void>) {
+/** Fills what the case needs, then Create gig (one page on a phone, one screen on a tablet). */
+async function createGig(app: App, beforeCreate: () => Promise<void>, fill?: () => Promise<void>) {
   const create = app.page.getByRole('button', { name: /create gig/i }).filter({ visible: true }).last();
-  const next = app.page.getByRole('button', { name: app.t('Next'), exact: true }).filter({ visible: true }).last();
-  for (let i = 0; i < 6; i++) {
-    if (onStep) await onStep();
-    if (await create.isVisible().catch(() => false)) break;
-    await next.click();
-    await app.settle();
-  }
+  if (fill) await fill();
   await beforeCreate();
   await create.click();
 }
