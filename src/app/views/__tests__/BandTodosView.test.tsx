@@ -31,7 +31,7 @@ const show = (over: Partial<React.ComponentProps<typeof BandTodosView>> = {}, st
     />,
   );
 };
-const toasts: Array<{ message: string; action?: { label: string; onClick: () => void } }> = [];
+const toasts: Array<{ message: string; type?: string; action?: { label: string; onClick: () => void } }> = [];
 const onToast = (e: Event) => toasts.push((e as CustomEvent).detail);
 
 beforeEach(() => { toasts.length = 0; setDone.mockClear(); setDone.mockResolvedValue(null); onOpenEvent.mockClear(); window.addEventListener(APP_TOAST_EVENT, onToast); });
