@@ -78,7 +78,7 @@ export const page: ChannelPage = {
         label: 'How it behaves',
         items: [
           { title: 'Back does what you expect', line: 'Android’s Back closes the top layer first. On the web, Escape and the browser’s Back do the same.' },
-          { title: 'What still needs signal', line: 'Sending quotes and contracts, invites and payments need a connection. A chat message typed offline waits: Waiting for connection.' },
+          { title: 'What still needs signal', line: 'Sending quotes or contracts, invites and payments. A chat message typed offline waits: Waiting for connection.' },
         ],
       },
     ],
