@@ -8179,7 +8179,6 @@ const dict: Dictionary = {
   "{done} of {total} going": "{done} von {total} dabei",
   "{title} is back, for everyone · Undo": "{title} ist wieder dabei, für alle · Rückgängig",
   "{title} skipped tonight, for everyone · Undo": "{title} heute ausgelassen, für alle · Rückgängig",
-  "Not loaded": "Nicht geladen",
   "You bring": "Du bringst mit",
   "{count} open": "{count} offen",
   "All done": "Alles erledigt",
