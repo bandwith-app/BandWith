@@ -24,7 +24,7 @@ test.describe('admin, no signal', () => {
     await openEvent(app, SEED.gigToday);
     await app.page.getByRole('button', { name: new RegExp(escapeRe(app.t('FEE & PAYOUTS'))) }).filter({ visible: true }).first().click();
     await online(app, false);
-    const add = app.page.getByRole('button', { name: app.t('Add expense'), exact: true }).filter({ visible: true }).first();
+    const add = app.page.getByRole('button', { name: app.t('Add expense'), exact: true }).filter({ visible: true }).last(); // the sheet's own, over the gig page's
     await add.scrollIntoViewIfNeeded();
     await add.click();
     const sheet = app.page.getByRole('dialog', { name: app.t('Add expense') });
