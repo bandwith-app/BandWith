@@ -89,6 +89,12 @@ if grep -q "REQUEST_INSTALL_PACKAGES" <<<"$MANIFEST"; then
   echo "The bundle asks for REQUEST_INSTALL_PACKAGES: not allowed on Play." >&2
   exit 1
 fi
+# Optimized by R8? Google Play asks for it above 10 MB of DEX (Dec 2026 notice), and the mapping
+# inside the bundle is what makes the Play Console's crash reports readable.
+CONTENTS="$(unzip -l "$AAB")"
+grep -q "obfuscation/proguard.map" <<<"$CONTENTS" || { echo "The bundle has no R8 mapping: minifyEnabled is off for the play build." >&2; exit 1; }
+DEX_BYTES="$(awk '$NF ~ /\.dex$/ { sum += $1 } END { print sum + 0 }' <<<"$CONTENTS")"
+[ "$DEX_BYTES" -gt 0 ] && [ "$DEX_BYTES" -lt 10485760 ] || { echo "The bundle holds $DEX_BYTES bytes of DEX: it should be under 10 MB." >&2; exit 1; }
 if grep -q "debuggable" <<<"$MANIFEST"; then
   echo "The bundle is debuggable: not a release build." >&2
   exit 1
