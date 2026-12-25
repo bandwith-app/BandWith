@@ -1,0 +1,132 @@
+/**
+ * What an inbox row is now (2.0): a question answered on it, one already
+ * answered, one that is over, or news. Read from the event, the possible date
+ * or the poll as this phone has them, never from the notice's own copy: a
+ * question that is over never shows a button that does nothing.
+ */
+import { answeredAlready, type AnswerSeen } from '@/lib/inboxAnswerSeen';
+import { needsYourAnswer } from '@/lib/inboxClear';
+import { isResidencyInvite } from '@/lib/inviteWhen';
+import { isPollVotingClosed, type RehearsalPoll } from '@/lib/services/rehearsalPolls';
+import { pollStillAsks } from '@/lib/pollAsks';
+import type { DateHold } from '@/lib/dateHolds';
+
+export interface AskNotice {
+  id: string;
+  type: string;
+  read: boolean;
+  read_at?: string | null;
+  created_at: string;
+  data?: Record<string, unknown> | null;
+}
+
+export type OverWhy = 'cancelled' | 'past' | 'free' | 'closed' | 'gone';
+
+export type RowState =
+  /** "Can you play?": both answers on the row. */
+  | { kind: 'ask'; ask: 'booked' | 'possible'; via: 'invite' | 'hold'; eventId: string }
+  /** Asks, and its page is needed to answer: a residency's nights, an event not on this phone, a proposal. */
+  | { kind: 'open' }
+  /** A rehearsal poll; `poll` undefined while it is read. */
+  | { kind: 'poll'; pollId: string; poll?: RehearsalPoll }
+  | { kind: 'answered'; answer: 'yes' | 'no'; possible: boolean; eventId?: string }
+  | { kind: 'voted' }
+  | { kind: 'over'; why: OverWhy }
+  | { kind: 'news' };
+
+export interface AskFacts {
+  userId?: string | null;
+  /** The event as this phone has it. */
+  event?: { date?: string; status?: string; cancelled?: boolean; is_recurring?: boolean } | null;
+  /** The viewer's answer on the event, when known. */
+  mine?: AnswerSeen | null;
+  /** The possible date: null when it is over, undefined while not read. */
+  hold?: DateHold | null;
+  /** The poll: null when it is gone, undefined while not read. */
+  poll?: RehearsalPoll | null;
+  /** Its dates are being tapped on the row. */
+  voting?: boolean;
+  /** YYYY-MM-DD. */
+  today: string;
+}
+
+export const isDateReask = (n: Pick<AskNotice, 'type' | 'data'>): boolean =>
+  n.type === 'event_update' && n.data?.kind === 'date_changed_declined' && !!n.data?.event_id;
+
+export const isHoldNotice = (n: Pick<AskNotice, 'type'>): boolean => n.type === 'date_hold' || n.type === 'date_hold_changed';
+
+export const pollIdOf = (n: Pick<AskNotice, 'type' | 'data'>): string | null =>
+  n.type === 'rehearsal_poll' || n.type === 'rehearsal_proposal' ? String(n.data?.poll_id ?? n.data?.pollId ?? '') || null : null;
+
+export const eventIdOf = (n: Pick<AskNotice, 'data'>): string | null => (n.data?.event_id ? String(n.data.event_id) : null);
+
+const pastDay = (date: unknown, today: string): boolean => typeof date === 'string' && date.length >= 10 && date.slice(0, 10) < today;
+
+export function rowState(n: AskNotice, f: AskFacts): RowState {
+  const pollId = pollIdOf(n);
+  if (pollId) {
+    if (f.voting && f.poll) return { kind: 'poll', pollId, poll: f.poll };
+    if (n.read) return f.poll?.options?.some((o) => o.has_voted) || f.poll?.declined_all ? { kind: 'voted' } : { kind: 'news' };
+    if (f.poll === null) return { kind: 'over', why: 'gone' };
+    if (n.type === 'rehearsal_proposal') return f.poll && !pollStillAsks(n.type, f.poll, f.userId) ? { kind: 'news' } : { kind: 'open' };
+    if (!f.poll) return { kind: 'poll', pollId };
+    if (pollStillAsks(n.type, f.poll, f.userId)) return { kind: 'poll', pollId, poll: f.poll };
+    if (f.poll.options?.some((o) => o.has_voted) || f.poll.declined_all) return { kind: 'voted' };
+    return { kind: 'over', why: isPollVotingClosed(f.poll) || f.poll.status !== 'polling' ? 'closed' : 'gone' };
+  }
+
+  const eventId = eventIdOf(n);
+  if (isHoldNotice(n)) {
+    if (!eventId) return { kind: 'news' };
+    if (f.hold?.myAnswer) return { kind: 'answered', answer: f.hold.myAnswer === 'free' ? 'yes' : 'no', possible: true, eventId };
+    if (f.hold) return { kind: 'ask', ask: 'possible', via: 'hold', eventId };
+    if (pastDay(n.data?.event_date, f.today)) return { kind: 'over', why: 'past' };
+    // The date was taken, not freed: the gig is on, and its own invitation asks.
+    if (f.event && !f.event.cancelled && f.event.status && f.event.status !== 'QUOTE') return { kind: 'over', why: 'gone' };
+    if (f.hold === null) return { kind: 'over', why: 'free' };
+    return { kind: 'news' };
+  }
+
+  const reask = isDateReask(n);
+  if (n.type === 'event_invite' || reask) {
+    const possible = !!n.data?.tentative || f.event?.status === 'QUOTE';
+    if (f.event?.cancelled) return { kind: 'over', why: 'cancelled' };
+    const date = f.event?.date ?? n.data?.event_date;
+    if (!f.event?.is_recurring && !isResidencyInvite(n.data) && pastDay(date, f.today)) return { kind: 'over', why: 'past' };
+    const said = answeredAlready(n.created_at, f.mine);
+    // A new date after a no: that no was for the old one.
+    if (said) return { kind: 'answered', answer: said, possible, ...(eventId ? { eventId } : {}) };
+    if (n.read) return { kind: 'news' };
+    if (!eventId || isResidencyInvite(n.data) || !f.event?.date) return { kind: 'open' };
+    return { kind: 'ask', ask: possible ? 'possible' : 'booked', via: 'invite', eventId };
+  }
+  return needsYourAnswer({ id: n.id, type: n.type, read: n.read, read_at: n.read_at, data: n.data }) ? { kind: 'open' } : { kind: 'news' };
+}
+
+/** Does the row wait for this person? */
+export const asks = (s: RowState): boolean => s.kind === 'ask' || s.kind === 'open' || s.kind === 'poll';
+
+/**
+ * One question, one row: the invitation and the "possible date" of one event
+ * (or two notices of one poll) ask the same thing. The newest stays, one that
+ * still asks before one that is answered, and carries the ids of the ones it
+ * stands for.
+ */
+export function foldQuestions<T extends AskNotice>(rows: readonly T[], stateOf: (n: T) => RowState): { row: T; state: RowState; ids: string[] }[] {
+  const out: { row: T; state: RowState; ids: string[] }[] = [];
+  const at = new Map<string, number>();
+  for (const row of rows) {
+    const state = stateOf(row);
+    const key =
+      (state.kind === 'ask' || state.kind === 'answered') && state.eventId ? `event:${state.eventId}` : state.kind === 'poll' ? `poll:${state.pollId}` : null;
+    const i = key ? at.get(key) : undefined;
+    if (i !== undefined) {
+      const ids = [...out[i].ids, row.id];
+      out[i] = asks(state) && !asks(out[i].state) ? { row, state, ids } : { ...out[i], ids };
+      continue;
+    }
+    if (key) at.set(key, out.length);
+    out.push({ row, state, ids: [row.id] });
+  }
+  return out;
+}

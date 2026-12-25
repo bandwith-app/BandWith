@@ -26,6 +26,8 @@ export interface EventData {
   members: string[];
   /** How many of them said yes. */
   goingCount?: number;
+  /** The viewer's own answer, when they are on its lineup (App 2.0: shown on the Calendar's dates). */
+  myAnswer?: 'in' | 'out' | 'ask';
   color: string;
   notes?: string;
   createdBy?: string;

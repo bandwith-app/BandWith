@@ -52,6 +52,16 @@ describe('Planner: events not read (87)', () => {
   });
 });
 
+describe('Planner: a date I said no to', () => {
+  it('is on its day, with no "Nothing on this day." over it', () => {
+    setLocale('en');
+    tabletop();
+    render(<PlannerMode events={[]} isAdmin={false} selectedDate="2026-11-07" dayExtra={(d) => (d === '2026-11-07' ? <p>Hudson Valley Wedding</p> : null)} />);
+    expect(screen.getByText('Hudson Valley Wedding')).toBeTruthy();
+    expect(screen.queryByText('Nothing on this day.')).toBeNull();
+  });
+});
+
 describe('Planner: Who’s free (109)', () => {
   it('is on the Deck and opens on the selected day; without a band to ask there is no button', () => {
     setLocale('en');

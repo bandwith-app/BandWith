@@ -385,7 +385,8 @@ export const DuoRail: React.FC<DuoRailProps> = ({ tabs, isPlusMenuOpen, onPlus, 
                 whileTap={{ scale: 0.94 }}
                 // Part U (U1.4): the "+" is white (lime is the screen's one primary
                 // action); it stays a + while the sheet (with its own close) is open.
-                className="w-10 h-10 shrink-0 rounded-full flex items-center justify-center cursor-pointer bg-white text-black ring-1 ring-black/10"
+                // Drawn 40 as in Figma, taken by a finger at 44.
+                className="relative after:absolute after:-inset-0.5 after:rounded-full after:content-[''] w-10 h-10 shrink-0 rounded-full flex items-center justify-center cursor-pointer bg-white text-black ring-1 ring-black/10"
               >
                 <IconPlus size={24} color="currentColor" strokeWidth={2.4} />
               </motion.button>
@@ -431,7 +432,7 @@ export const DuoRail: React.FC<DuoRailProps> = ({ tabs, isPlusMenuOpen, onPlus, 
                   disabled={a.disabled}
                   onClick={() => { haptic.tap(); a.run(); }}
                   whileTap={{ scale: 0.94 }}
-                  className="w-10 h-10 shrink-0 rounded-full flex items-center justify-center cursor-pointer bg-surface-inverse text-surface-inverse-foreground disabled:opacity-40 [&_svg]:w-5 [&_svg]:h-5"
+                  className="relative after:absolute after:-inset-0.5 after:rounded-full after:content-[''] w-10 h-10 shrink-0 rounded-full flex items-center justify-center cursor-pointer bg-surface-inverse text-surface-inverse-foreground disabled:opacity-40 [&_svg]:w-5 [&_svg]:h-5"
                 >
                   {a.icon}
                 </motion.button>
@@ -473,14 +474,15 @@ export const DuoRail: React.FC<DuoRailProps> = ({ tabs, isPlusMenuOpen, onPlus, 
               data-held-size
               style={{ '--held-size': '18px' } as React.CSSProperties}
               className={cn(
-                'w-10 h-10 shrink-0 rounded-full overflow-hidden bg-white border-[1.5px] border-border text-black bw-h3 flex items-center justify-center cursor-pointer',
+                "relative after:absolute after:-inset-[3.5px] after:rounded-full after:content-['']",
+                'w-10 h-10 shrink-0 rounded-full bg-white border-[1.5px] border-border text-black bw-h3 flex items-center justify-center cursor-pointer',
                 'disabled:opacity-40 disabled:cursor-default transition-opacity',
                 'outline-2 outline-offset-0 transition-[outline-color]',
                 isProfileOpen ? 'outline outline-accent' : 'outline-none',
               )}
             >
               {profile?.avatar_url ? (
-                <img src={profile.avatar_url} alt="" className="w-full h-full object-cover pointer-events-none select-none" />
+                <img src={profile.avatar_url} alt="" className="w-full h-full rounded-full object-cover pointer-events-none select-none" />
               ) : (
                 initials
               )}

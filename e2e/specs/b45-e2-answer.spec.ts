@@ -2,7 +2,7 @@ import type { Locator } from '@playwright/test';
 import { test, expect, type App } from '../fixtures';
 import { escapeRe, eventDetail, isWide, openCreate, openEvent, SEED } from '../support/flows';
 import { EVENT_IDS, openEditor, sectionEdit } from '../support/event';
-import { ME, openPollDetails } from '../models/poll.steps';
+import { ME, openPoll } from '../models/poll.steps';
 
 /**
  * Block 4 E2 "Answer and vote" (Dec 20 feedback): a member answers a gig or a rehearsal with one
@@ -241,18 +241,18 @@ test.describe('member', () => {
 
   test('84: Vote now opens the vote @smoke', async ({ app }) => {
     await app.tab('Calendar');
-    await app.page.getByRole('button', { name: app.t('Vote now'), exact: true }).filter({ visible: true }).first().click();
+    await app.page.getByRole('button', { name: new RegExp(`^${app.t('Vote')}: `) }).filter({ visible: true }).last().click();
     await expect(app.page.getByRole('dialog').filter({ hasText: app.t('Select the dates that work for you') }).last()).toBeVisible();
     await shot(app, '84');
   });
 
-  test('274: None work not saved: the votes stay, said with Try again @smoke', async ({ app }) => {
+  test('274: None of these dates not saved: the votes stay, said with Try again @smoke', async ({ app }) => {
     // The vote is given in the sheet first (a vote seeded before hides "Vote now" on the Laptop desk).
     await app.tab('Calendar');
-    await app.page.getByRole('button', { name: app.t('Vote now'), exact: true }).filter({ visible: true }).first().click();
+    await app.page.getByRole('button', { name: new RegExp(`^${app.t('Vote')}: `) }).filter({ visible: true }).last().click();
     const dialog = app.page.getByRole('dialog').filter({ hasText: app.t('Select the dates that work for you') }).last();
     await expect(dialog).toBeVisible();
-    // Laptop pose: the sheet is under the split; the pads and "None work" are on its Deck.
+    // Laptop pose: the sheet is under the split; the pads and "None of these dates" are on its Deck.
     const deck = app.page.getByRole('region', { name: app.t('Your vote'), exact: true });
     const sheet = (await deck.count()) > 0 ? deck.last() : dialog;
     await sheet.getByRole('button', { pressed: false, name: /\d{1,2}(?::\d{2})? ?[AP]M|\d{1,2}:\d{2}/ }).first().click();
@@ -263,7 +263,7 @@ test.describe('member', () => {
     };
     await expect.poll(myVotes).toBe(1);
     await app.page.evaluate(() => { (window as unknown as { __bwDemoWrites?: Record<string, string> }).__bwDemoWrites = { rehearsal_poll_unavailable: 'fail' }; });
-    await sheet.getByRole('button', { name: app.t('None work'), exact: true }).click();
+    await sheet.getByRole('button', { name: app.t('None of these dates'), exact: true }).click();
     await expect(sheet.getByTestId('poll-write-failed').first()).toContainText(app.t('Not sent. Your votes are still here.'));
     await expect(sheet.getByTestId('poll-write-failed').first()).toBeInViewport({ ratio: 0.9 });
     // The vote given before is still there.
@@ -274,21 +274,27 @@ test.describe('member', () => {
     await app.page.evaluate(() => { (window as unknown as { __bwDemoWrites?: Record<string, string> }).__bwDemoWrites = {}; });
   });
 
-  test('115: Going in the inbox answers in one tap; the invite stays open @smoke', async ({ app }) => {
+  /** 2.0: the invitation's row in the inbox, with both answers on it. */
+  const askRow = (app: App) => app.page.locator('[data-inbox-row]').filter({ hasText: TITLE }).filter({ visible: true }).first();
+  const say = (app: App, words: string) => askRow(app).getByRole('button', { name: `${app.t(words)}: ${TITLE}` });
+  const myStatus = async (app: App) => (await app.readDb()).event_members.find((m) => m.event_id === EV)?.status;
+
+  test('115: the inbox answers in one tap on the row, and Undo takes it back @smoke', async ({ app }) => {
     await seedGig(app, 'pending', 'invite');
     await openInbox(app);
-    await inboxItem(app, `Gig invitation: ${TITLE}`).click();
-    await app.page.getByRole('button', { name: app.t('Going'), exact: true }).filter({ visible: true }).first().click();
-    await expect(app.page.getByText(app.t("You're going")).first()).toBeVisible();
-    await expect(app.page.getByRole('button', { name: app.t('Add a note'), exact: true }).filter({ visible: true }).first()).toBeVisible();
-    const change = app.page.getByRole('button', { name: app.t('Change your answer'), exact: true }).filter({ visible: true }).first();
-    await expect(change).toBeVisible();
-    await expectToastClear(app, change);
-    await expect.poll(async () => (await app.readDb()).event_members.find((m) => m.event_id === EV)?.status).toBe('confirmed');
+    await say(app, "I'm in").click();
+    await expect(askRow(app)).toContainText(app.t("You said you're in"));
+    await expect(askRow(app).getByRole('button', { name: app.t('Add a note'), exact: true })).toBeVisible();
     await shot(app, '115');
+    await askRow(app).getByRole('button', { name: new RegExp(`^${app.t('Undo')}`) }).click();
+    await expect(say(app, "I can't")).toBeVisible();
+    expect(await myStatus(app)).toBe('pending');
+    await say(app, "I'm in").click();
+    await expect.poll(() => myStatus(app), { timeout: 20_000 }).toBe('confirmed');
+    await expect(say(app, "I'm in")).toHaveCount(0);
   });
 
-  test('115: the gig moved again since the invite: one tap opens the sheet with the new date @smoke', async ({ app }) => {
+  test('115: the gig moved again since the invite: the row asks for the new date @smoke', async ({ app }) => {
     await seedGig(app, 'pending', 'invite');
     // The notice still says Sat, Jan 16; the gig is on Sat, Jan 23 now.
     await app.editDb((db) => {
@@ -299,37 +305,28 @@ test.describe('member', () => {
     await app.page.reload();
     await app.settle();
     await openInbox(app);
-    await inboxItem(app, `Gig invitation: ${TITLE}`).click();
-    await app.page.getByRole('button', { name: app.t('Going'), exact: true }).filter({ visible: true }).first().click();
-    const sheet = app.page.getByRole('dialog', { name: new RegExp(escapeRe(app.t('RSVP: {title}', { title: TITLE }))) });
-    await expect(sheet).toBeVisible();
-    await expect(sheet.getByText('Sat, Jan 23').first()).toBeVisible();
-    await expect(sheet.getByText('Sat, Jan 16')).toHaveCount(0);
-    // Nothing answered: the member has not seen the new date until now.
-    expect((await app.readDb()).event_members.find((m) => m.event_id === EV)?.status).toBe('pending');
+    await expect(askRow(app)).toContainText('Sat, Jan 23');
+    await expect(askRow(app)).toContainText(app.t('Was {date}', { date: 'Sat, Jan 16' }));
+    expect(await myStatus(app)).toBe('pending');
     await shot(app, '115-moved-again');
   });
 
   test('76: a new date after a no is answered from its notice @smoke', async ({ app }) => {
     await seedGig(app, 'declined', 'reask');
     await openInbox(app);
-    await inboxItem(app, `New date: ${TITLE}`).click();
-    const box = app.page.getByTestId('reask-answer').filter({ visible: true }).first();
-    await expect(box).toContainText(app.t('Was {date}', { date: 'Fri, Jan 15' }));
-    await expect(box.getByRole('button', { name: app.t('Still can’t'), exact: true })).toBeVisible();
+    await expect(askRow(app)).toContainText(app.t('Was {date}', { date: 'Fri, Jan 15' }));
     await shot(app, '76');
-    await box.getByRole('button', { name: app.t('I can play'), exact: true }).click();
-    await expect.poll(async () => (await app.readDb()).event_members.find((m) => m.event_id === EV)?.status).toBe('confirmed');
-    await expect(app.page.getByText(app.t("You're going")).first()).toBeVisible();
+    await askRow(app).getByRole('button', { name: new RegExp(`^${app.t("I'm in")}: `) }).click();
+    await expect.poll(() => myStatus(app), { timeout: 20_000 }).toBe('confirmed');
     await shot(app, '76-after');
   });
 
   test('298 + 116: an answer and its note kept offline show as sending, and go together @smoke', async ({ app }) => {
     await seedGig(app, 'pending', 'invite');
     await openInbox(app);
-    await inboxItem(app, `Gig invitation: ${TITLE}`).click();
     await app.page.context().setOffline(true);
-    await app.page.getByRole('button', { name: app.t("Can't make it"), exact: true }).filter({ visible: true }).first().click();
+    await say(app, "I can't").click();
+    await askRow(app).getByRole('button', { name: app.t('Add a note'), exact: true }).click();
     const sheet = app.page.getByRole('dialog', { name: new RegExp(escapeRe(app.t('RSVP: {title}', { title: TITLE }))) });
     await expect(sheet).toBeVisible();
     // 116: the note is open offline, and goes with the answer.
@@ -339,16 +336,9 @@ test.describe('member', () => {
     await shot(app, '116');
     await sheet.getByRole('button', { name: app.t('Send RSVP'), exact: true }).click();
     await expect(sheet).toBeHidden();
-    // 298: the inbox stays on the invitation (answered over it), saying it waits; its list shows
-    // it as sending, not as still to answer.
-    await expect(app.page.getByTestId('inbox-answer-waiting').filter({ visible: true }).first()).toBeVisible();
-    const back = app.page.getByRole('button', { name: app.t('Back to notification list'), exact: true }).filter({ visible: true });
-    if ((await back.count()) > 0) await back.first().click();
-    await expect(app.page.getByText(app.t('Sending'), { exact: true }).filter({ visible: true }).first()).toBeVisible();
-    await expect(app.page.getByTestId('inbox-answer-sending').filter({ visible: true }).first()).toHaveText(app.t('Your answer: {answer}', { answer: app.t("Can't make it") }));
-    await inboxItem(app, `Gig invitation: ${TITLE}`).click();
-    await expect(app.page.getByTestId('inbox-answer-waiting').filter({ visible: true }).first()).toContainText(app.t('{answer} · sends when you’re online', { answer: app.t("Can't make it") }));
-    await expectToastClear(app, app.page.getByRole('button', { name: app.t('Change your answer'), exact: true }).filter({ visible: true }).first());
+    // 298: the inbox shows it as sending, not as still to answer.
+    await expect(app.page.getByRole('group', { name: app.t('Sending') }).filter({ visible: true }).first()).toBeVisible();
+    await expect(app.page.getByTestId('inbox-answer-sending').filter({ visible: true }).first()).toHaveText(app.t("You said you can't"));
     await shot(app, '298');
     // Back online: the answer and the note are saved together.
     await app.page.context().setOffline(false);
@@ -414,8 +404,7 @@ test.describe('admin', () => {
     const votes = before.rehearsal_poll_votes.filter((v) => v.poll_id === poll.id).length;
     const options = before.rehearsal_poll_options.filter((o) => o.poll_id === poll.id).length;
     await app.page.evaluate(() => { (window as unknown as { __bwDemoWrites?: Record<string, string> }).__bwDemoWrites = { rehearsal_polls: 'fail' }; });
-    await app.tab('Calendar');
-    await openPollDetails(app, SEED.poll);
+    await openPoll(app, SEED.poll);
     await app.page.getByRole('button', { name: app.t('Delete poll'), exact: true }).first().click();
     await expect(app.page.getByText(app.t('Delete rehearsal poll?'))).toBeVisible();
     await app.page.getByRole('button', { name: app.t('Delete poll'), exact: true }).last().click();

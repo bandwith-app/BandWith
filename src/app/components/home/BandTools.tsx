@@ -35,9 +35,14 @@ interface BandToolsProps {
   /** "1 of 5 set up". */
   progress?: { done: number; total: number } | null;
   onSeeAll?: () => void;
+  /** 2.0, a phone, the band set up: one tile per tool, still one tap each; their live lines are under "See all". */
+  compact?: boolean;
 }
 
-export const BandTools: React.FC<BandToolsProps> = ({ title, tools, canSetUp, intro, progress, onSeeAll }) => {
+/** The last tile fills its row: no hole at the end of the grid. */
+const LAST_SPAN: Record<number, string> = { 0: '', 1: 'col-span-3', 2: 'col-span-2' };
+
+export const BandTools: React.FC<BandToolsProps> = ({ title, tools, canSetUp, intro, progress, onSeeAll, compact }) => {
   const t = useT();
   return (
     <section className="@container flex flex-col gap-3" aria-label={title} data-testid="band-tools">
@@ -52,6 +57,28 @@ export const BandTools: React.FC<BandToolsProps> = ({ title, tools, canSetUp, in
           {progress && <p className="bw-label-sm text-foreground">{t('{done} of {total} set up', { done: progress.done, total: progress.total })}</p>}
         </div>
       )}
+      {compact ? (
+        <ul className={cn('grid gap-px rounded-[24px] overflow-hidden bg-border', tools.length === 4 ? 'grid-cols-2' : 'grid-cols-3')} data-testid="band-tool-tiles">
+          {tools.map((tool, i) => {
+            const Icon = tool.icon;
+            return (
+              <li key={tool.key} className={cn('flex bg-card', tools.length !== 4 && i === tools.length - 1 && LAST_SPAN[tools.length % 3])}>
+                <button
+                  type="button"
+                  onClick={tool.onOpen}
+                  aria-label={tool.line ? `${tool.label}: ${tool.line}` : tool.label}
+                  className="relative w-full min-w-0 min-h-[84px] flex flex-col items-start justify-between gap-3 p-4 text-left text-foreground cursor-pointer transition-colors hover:bg-foreground/[0.04] active:bg-foreground/[0.08] focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+                >
+                  <Icon className="w-5 h-5" aria-hidden />
+                  {tool.attention && <span aria-hidden className="absolute top-4 right-4 w-2 h-2 rounded-full bg-destructive-solid" />}
+                  <span className="bw-label-xs max-w-full [overflow-wrap:anywhere]">{tool.label}</span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      ) : (
+      <>
       {/* gap-px over the border colour: hairlines that work on one column and on two. */}
       <ul className="grid grid-cols-1 @min-[600px]:grid-cols-2 gap-px rounded-[24px] overflow-hidden bg-border">
         {tools.map((tool, i) => {
@@ -89,6 +116,8 @@ export const BandTools: React.FC<BandToolsProps> = ({ title, tools, canSetUp, in
           );
         })}
       </ul>
+      </>
+      )}
     </section>
   );
 };

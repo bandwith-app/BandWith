@@ -33,15 +33,13 @@ const onTop = (loc: ReturnType<App['page']['locator']>) =>
     return !!hit && el.contains(hit);
   });
 
-async function openInboxWithDetail(app: App) {
+async function openInbox(app: App) {
   // The bell is on Home's header.
   if (!(await bell(app).isVisible())) await app.tab('Home');
   await bell(app).click();
   await app.settle();
   await expect(inbox(app)).toBeVisible();
-  // Its first notification, opened beside the list (two columns) or over it.
-  await app.page.locator('.bw-pane-hub, [role="dialog"]').filter({ has: inbox(app) }).getByRole('button', { name: /Jazz Club Night/i }).first().click();
-  await app.settle();
+  // 2.0: its rows open the real thing (the gig, the poll), so nothing else opens over the list.
 }
 
 async function tabShowsItself(app: App, name: 'Calendar' | 'Chat' | 'Home') {
@@ -64,7 +62,7 @@ const reachable = (loc: ReturnType<App['page']['locator']>) => loc.click({ trial
 
 async function inboxLeavesForEveryTab(app: App) {
   for (const name of ['Calendar', 'Chat', 'Home'] as const) {
-    await openInboxWithDetail(app);
+    await openInbox(app);
     test.skip(!(await reachable(tabButton(app, name))), 'the Inbox covers the tabs here (full-screen layer)');
     await tabShowsItself(app, name);
   }
@@ -90,7 +88,7 @@ test.describe('desktop, three columns', () => {
   // One desktop window is enough: run it once, on the full-flow tablet project.
   test.beforeEach(async ({}, info) => test.skip(info.project.name !== 'ipad-landscape', 'desktop window: once'));
 
-  test('a tab change closes the Inbox and its notification in the right column', async ({ app }) => {
+  test('a tab change closes the Inbox', async ({ app }) => {
     await inboxLeavesForEveryTab(app);
   });
 

@@ -20,8 +20,8 @@ import { EventsView } from '../EventsView';
 
 const poll = {
   id: 'p1', band_id: 'other', created_by: 'someone', creator_role: 'admin', title: 'Horns poll', status: 'polling',
-  created_at: new Date().toISOString(), updated_at: new Date().toISOString(), total_members_count: 3,
-  options: [{ id: 'o1', poll_id: 'p1', proposed_date: '2099-11-26', start_time: '19:00:00', vote_count: 1, has_voted: true }],
+  created_at: new Date().toISOString(), updated_at: new Date().toISOString(), total_members_count: 1,
+  options: [{ id: 'o1', poll_id: 'p1', proposed_date: '2099-11-26', start_time: '19:00:00', vote_count: 1, has_voted: true, votes: [{ user_id: 'me' }] }],
 } as unknown as RehearsalPoll;
 
 const view = (adminThere: boolean) =>
@@ -45,14 +45,14 @@ const view = (adminThere: boolean) =>
 
 afterEach(cleanup);
 
-describe('217: the Calendar card', () => {
+describe('217: the Calendar row', () => {
   it('a plain member of the poll\'s band is offered no Lock in, admin elsewhere or not', () => {
     view(false);
-    expect(screen.getByRole('button', { name: 'Details' })).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Details · Lock in' })).toBeNull();
+    expect(screen.getByTestId('poll-row').getAttribute('data-poll-step')).toBe('change');
+    expect(screen.queryByRole('button', { name: /^Lock in/ })).toBeNull();
   });
-  it('an admin of the poll\'s band is', () => {
+  it('an admin of the poll\'s band is, once everyone answered', () => {
     view(true);
-    expect(screen.getByRole('button', { name: 'Details · Lock in' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /^Lock in/ })).toBeTruthy();
   });
 });
