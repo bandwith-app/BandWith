@@ -272,7 +272,7 @@ import type { BandRequiredReason } from "@/app/components/band/BandRequired";
 import { useBandFeatures } from "@/lib/bandFeatures";
 import { ChooseBandProposalModal, type BandOption } from "@/app/components/modals/ChooseBandProposalModal";
 import { giveAnswer, givenAnswers as givenNow, sendAnswerNow, undoAnswer, useGivenAnswers, type RowAnswer } from "@/lib/rowAnswer";
-import { useLaunchAsk } from "@/lib/homeAsks";
+import { useLaunchAsk, useOffHome } from "@/lib/homeAsks";
 import { eventTypeOf, rowInviteOf } from "@/lib/rowInvite";
 import { HoldNoteSheet } from "@/app/components/answers/HoldNoteSheet";
 import { sendHoldAnswer } from "@/lib/sendHoldAnswer";
@@ -1031,6 +1031,8 @@ export default function AuthenticatedApp() {
   
   // ═══ LOCAL CLIENT-SIDE BAND PILL FILTER (instant, <1ms) ═══
   const [selectedBandPill, setSelectedBandPill] = useState<string>('all');
+  // An invitation or a poll that just arrived, until Home's row or the pop-up has it.
+  const [liveAsk, setLiveAsk] = useState<import('@/lib/services/notifications').Notification | null>(null);
   const [urgentNotification, setUrgentNotification] = useState<import('@/lib/services/notifications').Notification | null>(null);
   // The urgent pop-up never draws over an open sheet, modal or Stage mode:
   // it waits for it to close (watched only while one is waiting).
@@ -1067,17 +1069,17 @@ export default function AuthenticatedApp() {
       // A re-sent invite for a gig already answered needs no pop-up.
       const eventId = notif.data?.event_id as string | undefined;
       if (!eventId || !user?.id) {
-        setUrgentNotification(notif);
+        setLiveAsk(notif);
         return;
       }
       // Case 298: answered on this phone and waiting to be sent: not asked again.
       void invitePrompt(eventId, user.id).then((prompt) => {
         if (prompt === 'settled') markRowsReadRef.current([notif.id]);
-        else if (prompt === 'ask') setUrgentNotification(notif);
+        else if (prompt === 'ask') setLiveAsk(notif);
       });
     },
     onNewRehearsalPoll: (notif) => {
-      setUrgentNotification(notif);
+      setLiveAsk(notif);
     },
   });
 
@@ -1094,7 +1096,7 @@ export default function AuthenticatedApp() {
   // quote, another admin recorded a payment. Shown once on its own card
   // (FinanceAttentionPopup), after the pop-ups that need an answer.
   const [financeSeenTick, setFinanceSeenTick] = useState(0);
-  const financePending = useMemo(
+  const financeNews = useMemo(
     () => pendingFinanceAttention(realNotifications, { userId: user?.id, isAdminOfBand: isAdminOfNoticeBand }),
     // financeSeenTick: read the seen list again once the card is closed.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1104,6 +1106,8 @@ export default function AuthenticatedApp() {
     if (user?.id) markFinanceSeen(user.id, ids);
     setFinanceSeenTick((n) => n + 1);
   }, [user?.id]);
+  // 2.0: an accepted quote Home already asks to turn into a gig needs no card.
+  const financePending = useOffHome(financeNews, settleFinanceAttention);
   // A setlist brought from the website opens its own sheet (App.tsx): What's new comes after it.
   const siteSetlistFirst = useSiteSetlistFirst(user?.id);
   const anyLayer = useLayerOpen(!!urgentNotification || financePending.length > 0 || analyticsAsk.due || siteSetlistFirst.seen);
@@ -1200,6 +1204,26 @@ export default function AuthenticatedApp() {
     },
   );
 
+
+  // One that arrives while the app is open: on Home its row comes with the fresh dates, elsewhere the pop-up says it.
+  useEffect(() => {
+    if (!liveAsk) return;
+    void refetchEvents();
+    void refetchRehearsalPolls();
+    setMembersRefreshKey((k) => k + 1);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [liveAsk]);
+  useLaunchAsk(
+    liveAsk,
+    (n) => {
+      askedOnHome.current.add(n.id);
+      setLiveAsk(null);
+    },
+    (n) => {
+      setLiveAsk(null);
+      if (!openedThisVisit.current.has(n.id)) setUrgentNotification(n);
+    },
+  );
 
   const handleOpenUrgentNotification = useCallback(async (notif: import('@/lib/services/notifications').Notification) => {
     // Answered now: the spot another notification asked for must not light behind the sheet.

@@ -21,6 +21,9 @@ async function seedAnswer(app: App, title: string, status: string, moveDays: num
       d.setUTCDate(d.getUTCDate() + ${JSON.stringify(moveDays)});
       ev.event_date = d.toISOString().slice(0, 10);
     }
+    // Somebody to tell: Marta runs the band (as a member, Leo leaves it with no admin).
+    const marta = ids.byName('Marta C.');
+    for (const m of db.band_members) if (m.user_id === marta.id) m.role = 'admin';
     // No pop-up about it on launch: the test opens the event itself.
     db.notifications = db.notifications.filter((n) => n.type !== 'event_invite');
   }`;

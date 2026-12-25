@@ -798,11 +798,11 @@ export const HomeView: React.FC<HomeViewProps> = ({
   // One column on phones and narrow panes; two from 720 px (iPad, Duo open).
   const [columnsRef, columnsWidth] = useElementWidth();
   const twoCol = !day && columnsWidth >= 720;
-  // The questions in sight here: the pop-up at launch doesn't ask them again over their row.
+  // The questions asked here: no pop-up opens by itself over their row.
   const datesRead = !datesWaiting && !dashboardLoading && (isSolo || dateHolds !== null);
   useEffect(() => {
-    publishHomeAsks({ bandId: contextBand?.id ?? null, settled: datesRead, keys: askKeysOf(twoCol ? turnItems : turnItems.slice(0, TURN_PHONE_LIMIT)) });
-  }, [contextBand?.id, datesRead, turnItems, twoCol]);
+    publishHomeAsks({ bandId: contextBand?.id ?? null, settled: datesRead, keys: askKeysOf(turnItems) });
+  }, [contextBand?.id, datesRead, turnItems]);
   useEffect(() => () => publishHomeAsks(null), []);
   // A new band (admin, nobody else, nothing planned): the Get started steps.
   const bandMembers = contextBand?.members?.length ?? 0;
