@@ -7,9 +7,10 @@ import { db, keptStore } from '@/lib/offline/__tests__/keptStore';
 
 vi.mock('@/lib/offline/storage', async () => (await import('@/lib/offline/__tests__/keptStore')).storageMock());
 vi.mock('@/lib/supabase', async () => (await import('@/lib/offline/__tests__/keptStore')).supabaseMock());
-const band = vi.hoisted(() => ({ id: 'b1', name: 'Hudson Line', user_role: 'admin', members: [] }));
+const band = vi.hoisted(() => ({ id: 'b1', name: 'Hudson Line', user_role: 'admin', members: [] as never[] }));
+const now = vi.hoisted(() => ({ band: null as null | { id: string; name: string; user_role: string; members: never[] } }));
 vi.mock('@/lib/BandContext', () => ({
-  useBand: () => ({ selectedBand: band, bands: [band], loading: false, error: null, isAdmin: true, refreshBands: async () => {}, refreshMembers: () => {} }),
+  useBand: () => ({ selectedBand: now.band ?? band, bands: [band], loading: false, error: null, isAdmin: true, refreshBands: async () => {}, refreshMembers: () => {} }),
   useOptionalBand: () => ({ selectedBand: band, bands: [band], isAdmin: true }),
 }));
 vi.mock('@/lib/AuthContext', () => ({ useAuth: () => ({ isAuthenticated: true, user: { id: 'me' }, profile: { id: 'me' } }), useOptionalAuth: () => ({ user: { id: 'me' } }) }));
@@ -23,6 +24,7 @@ import { InventoryView } from '@/app/views/InventoryView';
 import { TaskTemplatesView } from '@/app/views/TaskTemplatesView';
 import { ContractsView } from '@/app/views/ContractsView';
 import { NewChatModal } from '@/app/components/chat/NewChatModal';
+import { flushDeletes, pendingDeletes, resetDeferredDeletes } from '@/lib/deferredDelete';
 import { __resetDeviceAccount, setDeviceAccount } from '@/lib/deviceAccount';
 
 const settle = () => act(async () => { await new Promise((r) => setTimeout(r, 60)); });
@@ -31,6 +33,8 @@ beforeEach(() => {
   keptStore.clear();
   setDeviceAccount('me');
   db.online = true;
+  now.band = null;
+  resetDeferredDeletes();
   db.rpc = {};
   db.tables = {
     band_members: [{ id: 'm2', user_id: 'u2', band_id: 'b1', role: 'member', is_active: true, instrument: 'Bass', profile: { id: 'u2', full_name: 'Marta Reyes', email: 'marta@example.com', phone: '(201) 555-0142' } }],
@@ -79,7 +83,37 @@ it.each([['gear', 1, 'PA speakers', 'button', 'Delete item'], ['todo-lists', 2, 
   fireEvent.click(await screen.findByRole('button', { name: `Actions for ${name}` }));
   await waitFor(() => expect(inCopy()?.v).toHaveLength(1));
   fireEvent.click(await screen.findByRole(role, { name: action }));
+  // Its Undo is still offered, or the server says no: it is still there.
+  await waitFor(() => expect(pendingDeletes()).toHaveLength(1));
+  await settle();
+  expect(inCopy()?.v).toHaveLength(1);
+  cleanup();
+  db.online = false;
+  await act(() => flushDeletes());
+  await settle();
+  expect(inCopy()?.v).toHaveLength(1);
+  db.online = true;
+  render(pages[page][1]());
+  fireEvent.click(await screen.findByRole('button', { name: `Actions for ${name}` }));
+  fireEvent.click(await screen.findByRole(role, { name: action }));
+  await act(() => flushDeletes());
   await waitFor(() => expect(inCopy()?.v).toEqual([]));
+});
+
+it('the people: another band and back with no signal, they are still there', async () => {
+  const page = () => <BandMembersView onClose={() => {}} />;
+  const { rerender } = render(page());
+  expect((await screen.findAllByText(/Marta Reyes/)).length).toBeGreaterThan(0);
+  await settle();
+  db.online = false;
+  now.band = { ...band, id: 'b2', name: 'Pier Trio' };
+  rerender(page());
+  await settle();
+  now.band = null;
+  rerender(page());
+  await settle();
+  expect(screen.getAllByText(/Marta Reyes/).length).toBeGreaterThan(0);
+  expect([...keptStore].find(([k]) => k.includes(':b1:kept:members'))?.[1]).toMatchObject({ v: [{ user_id: 'u2' }] });
 });
 
 it('a new chat with no signal: never "No one else is in your bands yet"', async () => {

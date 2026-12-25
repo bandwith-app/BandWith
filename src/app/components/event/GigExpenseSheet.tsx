@@ -213,7 +213,10 @@ export const GigExpenseSheet: React.FC<{
   /** The new expense's id, the same for every try: sent twice, it is there once. */
   const newId = useRef(generateClientId());
   /** What was sent with that id and said "not saved": one may have landed after all. `seen`: theirs, as it was shown when somebody had corrected that one. */
-  const tried = useRef<{ rows: Record<string, unknown>[]; seen?: Record<string, unknown> }>({ rows: [] });
+  const tried = useRef<{ rows: Record<string, unknown>[]; seen?: Record<string, unknown>; closed?: boolean }>({ rows: [] });
+  useEffect(() => {
+    if (!open) tried.current.closed = true;
+  }, [open]);
   // Something changed: every way out asks first (Dec 20 feedback 23).
   const dirty = open && initial !== '' && snapshot(category, title, distance, rate, pct, amount) !== initial;
   const write = async (): Promise<{ kept: boolean }> => {
@@ -244,6 +247,13 @@ export const GigExpenseSheet: React.FC<{
       if (res.changed) throw askOver(expense, res.changed);
       requireWritten(res);
     } else {
+      // Opened again after "not saved": the same words are that one again, any others are another expense.
+      const last = tried.current.rows[tried.current.rows.length - 1];
+      if (!expense && last && tried.current.closed && JSON.stringify({ ...row, id: last.id }) !== JSON.stringify(last)) {
+        newId.current = generateClientId();
+        tried.current = { rows: [] };
+      }
+      tried.current.closed = false;
       const mine = { ...row, id: expense?.id ?? newId.current };
       const before = expense ? [] : tried.current.rows;
       if (!expense) tried.current.rows = [...before, mine];

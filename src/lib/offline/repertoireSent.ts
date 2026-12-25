@@ -29,7 +29,9 @@ export function withSent(kept: KeptRepertoire, type: RepertoireMutationType, pay
     return { created_at: at, ...before, ...s, setlist_id: p.setlistId, position: i + 1 } as unknown as SetlistSong;
   });
   const base = was ?? ({ id: p.setlistId, band_id: p.bandId, name: p.name, is_template: false, created_at: at } as Setlist);
-  const next = { ...base, ...(p.keepName ? {} : { name: p.name }), song_count: order.length, updated_at: at, rows: order, rowsAt: now };
+  const lasts = new Map([...(kept.archived ?? []), ...kept.songs].map((s) => [s.id, Number((s as { duration_seconds?: number | null }).duration_seconds) || 0]));
+  const seconds = order.reduce((sum, s) => sum + (lasts.get(s.song_id) ?? 0), 0);
+  const next = { ...base, ...(p.keepName ? {} : { name: p.name }), song_count: order.length, total_duration_seconds: seconds, updated_at: at, rows: order, rowsAt: now };
   return { ...kept, setlists: was ? kept.setlists.map((s) => (s.id === p.setlistId ? next : s)) : [next, ...kept.setlists] };
 }
 

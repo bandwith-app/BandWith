@@ -95,6 +95,24 @@ describe('adding a gig expense offline', () => {
     expect(correctSentExpense.mock.calls[1][2]).toEqual(theirs);
   });
 
+  it('"not saved", closed, then another expense: it has an id of its own and never goes over the first', async () => {
+    addGigExpense.mockResolvedValueOnce({ error: { code: '42501', message: 'permission denied' } });
+    const el = (open: boolean) => <GigExpenseSheet open={open} onClose={() => {}} onSaved={() => {}} bandId="b1" eventId="e1" date="2026-07-04" fee={3600} unit="mi" formatMoney={money} />;
+    const { rerender } = render(el(true));
+    fireEvent.click(screen.getByRole('button', { name: 'Parking & tolls' }));
+    fireEvent.change(screen.getByLabelText('Amount'), { target: { value: '40' } });
+    add();
+    await screen.findByRole('alert');
+    const first = addGigExpense.mock.lastCall![0].id;
+    rerender(el(false));
+    rerender(el(true));
+    fireEvent.click(await screen.findByRole('button', { name: 'Parking & tolls' }));
+    fireEvent.change(screen.getByLabelText('Amount'), { target: { value: '75' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Add $75.00' }));
+    await waitFor(() => expect(addGigExpense.mock.lastCall![0].amount).toBe(75));
+    expect(addGigExpense.mock.lastCall![0].id).not.toBe(first);
+  });
+
   it('refused by the server: nothing is kept', async () => {
     addGigExpense.mockResolvedValueOnce({ error: { code: '42501', message: 'permission denied' } });
     const onClose = show();

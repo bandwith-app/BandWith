@@ -123,13 +123,13 @@ describe('the repertoire, when a setlist or a song that waited is sent', () => {
   const row = (id: string, song_id: string, more = {}) => ({ id, setlist_id: 'l', song_id, position: 1, set_number: 1, ...more });
   const kept = {
     savedAt: THEN,
-    songs: [{ id: 's1', title: 'Valerie' }, { id: 's2', title: 'Superstition' }],
+    songs: [{ id: 's1', title: 'Valerie', duration_seconds: 220 }, { id: 's2', title: 'Superstition', duration_seconds: 245 }],
     setlists: [{ id: 'l', name: 'Hoboken Set', rows: [row('r1', 's1', { notes: 'capo 2' }), row('r2', 's2')] }],
   } as never;
   it('the new order, each song with its note; the name stays when only the songs were saved', () => {
     const out = withSent(kept, 'save_setlist', { setlistId: 'l', bandId: 'b1', name: 'Rooftop', keepName: true, songs: [{ id: 'r2', song_id: 's2', set_number: 1 }, { song_id: 's1', set_number: 2 }] }, 9e12);
     expect(out.savedAt).toBe(THEN);
-    expect(out.setlists[0]).toMatchObject({ name: 'Hoboken Set', song_count: 2, rowsAt: 9e12, rows: [{ id: 'r2', position: 1 }, { id: 'r1', song_id: 's1', notes: 'capo 2', position: 2, set_number: 2 }] });
+    expect(out.setlists[0]).toMatchObject({ name: 'Hoboken Set', song_count: 2, total_duration_seconds: 465, rowsAt: 9e12, rows: [{ id: 'r2', position: 1 }, { id: 'r1', song_id: 's1', notes: 'capo 2', position: 2, set_number: 2 }] });
   });
   it('a new setlist and a new song', () => {
     const one = withSent(kept, 'create_song', { clientId: 's3', bandId: 'b1', suggested: false, row: { id: 's3', title: 'Valerie (acoustic)' } }, 9e12);

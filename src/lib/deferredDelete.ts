@@ -50,6 +50,8 @@ interface Entry extends DeferredDelete {
 }
 
 const entries = new Map<string, Entry>();
+/** Asked of the server, no answer yet. */
+const asking = new Set<string>();
 let failure: DeleteFailure | null = null;
 let snapshot: { pending: PendingDelete[]; failure: DeleteFailure | null } = { pending: [], failure: null };
 const listeners = new Set<() => void>();
@@ -67,6 +69,7 @@ async function commit(key: string): Promise<void> {
   if (!entry) return;
   clearTimeout(entry.timer);
   entries.delete(key);
+  asking.add(key);
   emit();
   let error: Error | null;
   const asked = accountEpoch();
@@ -75,14 +78,15 @@ async function commit(key: string): Promise<void> {
   } catch (e) {
     error = e instanceof Error ? e : new Error(String(e));
   }
-  if (!error) return;
+  asking.delete(key);
+  if (!error) return emit();
   try {
     entry.restore();
   } catch {
     // Its screen has gone: the row reappears on the next load (it was never deleted).
   }
   // Its account left meanwhile: what failed is not the next one's to read.
-  if (asked !== accountEpoch()) return;
+  if (asked !== accountEpoch()) return emit();
   failure = { key: entry.key, label: entry.label, error };
   emit();
 }
@@ -156,6 +160,12 @@ export const onDeletesChange = subscribe;
 /** The pending deletes and the last failure, for the toast. */
 export function useDeferredDeletes() {
   return useSyncExternalStore(subscribe, () => snapshot, () => snapshot);
+}
+
+/** One of these (`gear:`) is off the screen and not deleted yet: its Undo is still offered, or the server hasn't answered. */
+export function useDeleting(prefix: string): boolean {
+  const some = () => [...entries.keys(), ...asking].some((key) => key.startsWith(prefix));
+  return useSyncExternalStore(subscribe, some, some);
 }
 
 /**

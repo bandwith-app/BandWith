@@ -230,6 +230,8 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
       setDetailId(null);
       setMembers([]);
       setSavedAt(null);
+      setLoadedBand(null);
+      loadedNow.current = null;
       knownIds.current = null;
       setJustJoined(new Set());
     }
@@ -269,6 +271,8 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
 
   // The band whose roster is on screen.
   const [loadedBand, setLoadedBand] = useState<string | null>(null);
+  /** The same, for a read asked as the band changed. */
+  const loadedNow = useRef<string | null>(null);
   /** The people on screen are the copy kept on this device, from then (no signal). */
   const [savedAt, setSavedAt] = useState<number | null>(null);
   useCopyAsShown('members', selectedBand?.id, members, { fresh: () => savedAt === null && !!loadedBand && loadedBand === selectedBand?.id });
@@ -281,7 +285,7 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
     if (!alive.current || bandNow.current !== selectedBand.id) return false;
     if (at && data) {
       // Newer people already on screen stay; nobody "just joined" from a copy.
-      if (loadedBand !== bandId) {
+      if (loadedNow.current !== bandId) {
         setMembers(data);
         setSavedAt(at);
       }
@@ -293,6 +297,7 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
       setSavedAt(null);
       setMembers(data);
       setLoadedBand(selectedBand.id);
+      loadedNow.current = selectedBand.id;
       const ids = new Set(data.map((m) => m.user_id));
       if (knownIds.current) {
         const known = knownIds.current;
