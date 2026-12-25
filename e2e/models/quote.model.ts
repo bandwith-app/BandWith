@@ -39,7 +39,7 @@ export const quote = defineLifecycle({
       on: { OPEN_DRAFT_QUOTE: 'draft', OPEN_TENTATIVE: 'tentativeQuote', OPEN_PAST_GIG: 'noRevert', OPEN_REHEARSAL: 'noRevert' },
     },
     draft: {
-      see: 'Q-2026-0012 "40th birthday party": Draft, "Mark as sent", and no Accepted / Declined.',
+      see: 'Q-2026-0012 "40th birthday party": Draft, "Mark as sent" under More, and no Accepted / Declined.',
       on: { MARK_SENT: 'sent' },
     },
     sent: {
@@ -93,7 +93,7 @@ export const quote = defineLifecycle({
   },
   events: {
     OPEN_DRAFT_QUOTE: { do: 'Home → Drafts → the quote draft → Quotes → "40th birthday party".' },
-    MARK_SENT: { do: 'Tap Mark as sent: the quote stays open, now Sent ("Marked as sent", with Undo).' },
+    MARK_SENT: { do: 'More → Mark as sent: the quote stays open, now Sent ("Marked as sent", with Undo).' },
     CLIENT_DECLINES: { do: 'The client says no by phone: tap Declined ("Marked as declined", with Undo); the quote stays open.' },
     CLIENT_ACCEPTS: { do: 'The client says yes by phone: tap Accepted ("Quote accepted. Next: create the gig.", with Undo); the quote stays open.' },
     CREATE_GIG: { do: 'Tap Create gig on the gig row of Next steps.' },

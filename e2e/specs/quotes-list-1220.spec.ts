@@ -1,5 +1,5 @@
 import { test, expect, type App } from '../fixtures';
-import { escapeRe } from '../support/flows';
+import { escapeRe, quoteMore, quotePage } from '../support/flows';
 import { openHub } from '../support/hub';
 
 /**
@@ -42,7 +42,7 @@ async function openQuotes(app: App) {
 
 async function openQuote(app: App, id: string) {
   await app.page.evaluate((q) => window.dispatchEvent(new CustomEvent('push-navigate', { detail: { screen: 'quotes', quoteId: q } })), id);
-  await expect(app.button('Edit quote').first()).toBeVisible();
+  await expect(quotePage(app)).toBeVisible();
   await app.settle();
 }
 
@@ -113,6 +113,7 @@ test('a price-list service keeps its name, with its description under it (#123)'
     gala.custom_items = [{ id: 'srv-zone', name: 'Secondary audio zone', description: 'Two speakers, one mixer, setup', amount: 180, quantity: 1 }];
   });
   await openQuote(app, GALA);
+  await app.page.getByTestId('quote-prices').getByRole('button').first().click();
   const line = app.page.getByText('SECONDARY AUDIO ZONE').filter({ visible: true }).first();
   await expect(line).toBeVisible();
   await expect(app.page.getByText('Two speakers, one mixer, setup').filter({ visible: true }).first()).toBeVisible();
@@ -123,7 +124,7 @@ test('a price-list service keeps its name, with its description under it (#123)'
 test('Duplicate opens the copy at once, valid from today, waiting for its date (#126)', async ({ app }) => {
   const before = (await app.readDb()).quotes.length;
   await openQuote(app, GALA);
-  await app.button('Duplicate').first().click();
+  await quoteMore(app, 'Make a copy');
   await expect(app.page.locator('[data-wizard-type=quote]').filter({ visible: true }).last()).toBeVisible();
   await app.check('Duplicate: the copy in the editor');
   const db = await app.readDb();

@@ -1,6 +1,6 @@
 import type { Locator } from '@playwright/test';
 import { test, expect, DB_KEY, DEMO_USER_ID, type App } from '../fixtures';
-import { escapeRe, eventDetail, gigTitle, openCreate, openEvent, openRow, pickGigDate, pickQuoteDate } from '../support/flows';
+import { escapeRe, eventDetail, gigTitle, openCreate, openEvent, openRow, pickGigDate, pickQuoteDate, quoteMore } from '../support/flows';
 import { openHub, analyticsName } from '../support/hub';
 import { cutText, largeText } from '../support/largeText';
 
@@ -312,8 +312,9 @@ test('@smoke @desktop the sales tax is chosen inside the quote, and a saved quot
     for (const b of db.bands as Row[]) b.pricing_settings = { ...(b.pricing_settings as Row), default_vat_rate: 5 };
   });
   await app.page.evaluate((id) => window.dispatchEvent(new CustomEvent('push-navigate', { detail: { screen: 'quotes', quoteId: id } })), String((await mine())!.id));
+  await app.page.getByTestId('quote-prices').getByRole('button').first().click({ timeout: 15_000 });
   await expect(seen(app, /8[.]875\s?%/)).toBeVisible({ timeout: 15_000 });
-  await button(app, 'Edit quote').click();
+  await quoteMore(app, 'Edit quote');
   await expect(wizard).toBeVisible();
   await app.settle();
   await wizard.getByLabel(app.t('Event title')).filter({ visible: true }).first().fill('Chen wedding');

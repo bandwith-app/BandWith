@@ -1,5 +1,5 @@
 import { test, expect, type App } from '../fixtures';
-import { escapeRe, isWide, openCreate, openRow, pickQuoteDate } from '../support/flows';
+import { escapeRe, isWide, openCreate, openRow, pickQuoteDate, quoteMore, quotePage } from '../support/flows';
 
 /**
  * Urgent quote fixes (12-20): editing a saved quote never writes one quote's
@@ -31,13 +31,13 @@ async function notifyQuote(app: App, quoteId: string) {
 
 async function openQuote(app: App, quoteId: string) {
   await notifyQuote(app, quoteId);
-  await expect(app.button('Edit quote').first()).toBeVisible();
+  await expect(quotePage(app)).toBeVisible();
   await app.settle();
 }
 
 async function editQuote(app: App, quoteId: string) {
   await openQuote(app, quoteId);
-  await app.button('Edit quote').first().click();
+  await quoteMore(app, 'Edit quote');
   await expect(wizard(app)).toBeVisible();
   await app.settle();
 }
@@ -119,7 +119,7 @@ test.describe('293: a notification about another quote while one is being edited
     await ask.getByRole('button', { name: app.t('Discard') }).click();
     await expect(wizard(app)).toBeHidden();
     // The birthday quote opens, and its editor holds the birthday quote.
-    await app.button('Edit quote').first().click();
+    await quoteMore(app, 'Edit quote');
     await expect(wizard(app)).toBeVisible();
     await expect(wizard(app)).toContainText('Q-2026-0012');
     await expect(wizard(app).getByLabel(app.t('Client name')).first()).toHaveValue('Rachel Kim');
@@ -172,7 +172,7 @@ test.describe('293, review: every way to another quote goes through the same que
     await editQuote(app, GALA);
     await titleField(app).fill('My edited title');
     // The list stays beside the editor: its birthday row.
-    await app.page.getByRole('button', { name: /^Rachel Kim 40th birthday party/ }).first().click();
+    await app.page.getByRole('button', { name: /40th birthday party.*Rachel Kim/ }).first().click();
     const ask = app.page.getByRole('dialog', { name: app.t('Open another quote?') });
     await expect(ask).toBeVisible();
     await app.settle();

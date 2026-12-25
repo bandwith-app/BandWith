@@ -38,7 +38,7 @@ stateDiagram-v2
 | State | The user sees |
 | --- | --- |
 | `home` | Home. |
-| `draft` | Q-2026-0012 "40th birthday party": Draft, "Mark as sent", and no Accepted / Declined. |
+| `draft` | Q-2026-0012 "40th birthday party": Draft, "Mark as sent" under More, and no Accepted / Declined. |
 | `sent` | Sent, "Client answered by phone or in person?" with Declined and Accepted; saved as sent. |
 | `declined` | Declined, and no Accepted / Declined buttons any more; saved as declined. |
 | `accepted` | Next steps: "Mark deposit received" and, on the gig row, "Create gig"; "Prepare contract"; saved as accepted. |
@@ -58,7 +58,7 @@ stateDiagram-v2
 | Event | The user does |
 | --- | --- |
 | `OPEN_DRAFT_QUOTE` | Home → Drafts → the quote draft → Quotes → "40th birthday party". |
-| `MARK_SENT` | Tap Mark as sent: the quote stays open, now Sent ("Marked as sent", with Undo). |
+| `MARK_SENT` | More → Mark as sent: the quote stays open, now Sent ("Marked as sent", with Undo). |
 | `CLIENT_DECLINES` | The client says no by phone: tap Declined ("Marked as declined", with Undo); the quote stays open. |
 | `CLIENT_ACCEPTS` | The client says yes by phone: tap Accepted ("Quote accepted. Next: create the gig.", with Undo); the quote stays open. |
 | `CREATE_GIG` | Tap Create gig on the gig row of Next steps. |
