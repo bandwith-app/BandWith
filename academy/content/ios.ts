@@ -139,7 +139,7 @@ export const EDITS: Record<string, Record<Lang, Edit>> = {
     pt: ['sua conta da App Store ou do Google Play', 'sua conta da App Store'],
   },
   'bandleader-plan/3.0': {
-    en: ['A Pro you pay on the web or in Google Play is cancelled first', 'Any other Pro you pay for is cancelled first'],
+    en: ['A Pro you pay on the web or in Google Play is canceled first', 'Any other Pro you pay for is canceled first'],
     it: ['Un Pro pagato sul web o su Google Play va annullato prima', 'Ogni altro Pro che paghi va annullato prima'],
     es: ['Un Pro que pagas en la web o en Google Play se cancela primero', 'Cualquier otro Pro que pagas se cancela primero'],
     fr: ['Un Pro payé sur le web ou sur Google Play s’annule d’abord', 'Tout autre Pro que tu paies s’annule d’abord'],

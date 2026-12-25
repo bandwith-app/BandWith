@@ -21,7 +21,7 @@ export const initialPeople = (): PeopleState => ({ sheet: false, req: null, note
 
 /** What Leo reads under Ivo's name (DEPUTY_STATUS_LABEL). */
 export const LEO_STATUS: Record<ReqStatus, string> = {
-  pending: 'Asked · no answer yet', available: 'Available', maybe: 'Will confirm later', unavailable: 'Can’t make it', cancelled: 'Request cancelled',
+  pending: 'Asked · no answer yet', available: 'Available', maybe: 'Will confirm later', unavailable: 'Can’t make it', cancelled: 'Request canceled',
 };
 /** What Ivo reads on his request. */
 export const IVO_STATUS: Record<ReqStatus, string> = {
@@ -293,7 +293,7 @@ export function initPeopleDemo(root: HTMLElement | null, reduce: boolean) {
       s = cancelRequest(s); render();
       push(ivo, 'Velvet Static no longer needs you', 'Hudson Valley Wedding · Sat, Nov 21: the request was withdrawn.');
       send('Request withdrawn', 'Velvet Static no longer needs you', true, ivo, 'Ivo’s phone: withdrawn');
-      say('Leo cancelled the request · Ivo reads <b>Request withdrawn</b>');
+      say('Leo canceled the request · Ivo reads <b>Request withdrawn</b>');
       msg = 'Ivo gets “Velvet Static no longer needs you”. Leo can ask again.';
       leo.querySelector<HTMLElement>('[data-k="ask"]')?.focus({ preventScroll: true });
     } else if (act === 'copy') {

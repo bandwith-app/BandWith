@@ -190,7 +190,7 @@ const gigs: AreaModule = {
           title: 'What counts as busy',
           items: [
             'Gigs and rehearsals the member has not declined, in any band, and their personal gigs.',
-            'Cancelled events and quotes do not count.',
+            'Canceled events and quotes do not count.',
             'A commitment without an end time counts as three hours from its start.',
             'When you edit a gig, its own lineup does not count as busy.',
             'Bands with a single member get no counts, as there is nothing useful to compare.',
@@ -499,7 +499,7 @@ const gigs: AreaModule = {
             'Setlist changes send the lineup one notification with what moved, was added or removed.',
           ],
         },
-        { type: 'note', tone: 'warning', text: 'Another admin cancelled the gig while you were editing it? Nothing is saved, the gig stays cancelled, and what you typed is still there. To go on, put the gig back first (**Put the gig back**), then save again.' },
+        { type: 'note', tone: 'warning', text: 'Another admin canceled the gig while you were editing it? Nothing is saved, the gig stays canceled, and what you typed is still there. To go on, put the gig back first (**Put the gig back**), then save again.' },
         { type: 'note', tone: 'tip', text: 'Another admin changed something else on it meanwhile? Both changes stay. The same field on both sides (the notes, say, or the date and its times, which go together) is asked before anything is saved: **Which one stays?** shows yours and theirs, and **Go back** returns to what you typed.' },
         { type: 'note', tone: 'tip', text: 'Past gigs are edited the same way. Members see the page without the pencils and **EDIT**.' },
         { type: 'p', text: 'A quote opens the quote editor instead. See [[create-a-quote]]. A personal gig opens its own form ([[personal-gigs]]).' },
@@ -520,7 +520,7 @@ const gigs: AreaModule = {
           items: [
             'Open the gig.',
             'Tap **Options** (the … button at the top), then **Cancel gig**. The row says how many people are told.',
-            'You see **Gig cancelled** with **Undo**. The gig stays in the calendar marked **CANCELLED**, with its lineup, fees, payouts and notes.',
+            'You see **Gig canceled** with **Undo**. The gig stays in the calendar marked **CANCELED**, with its lineup, fees, payouts and notes.',
             'Changed your mind later? Open it and tap **Put the gig back**: the lineup is told it is on again, and its subs are asked again for the rehearsals still to come before it.',
             'Postponed? Change the date while the gig is off: nobody is told yet. Then tap **Put the gig back**, and everyone is asked again for the new date, with the old one next to it.',
           ],
@@ -537,7 +537,7 @@ const gigs: AreaModule = {
           type: 'list',
           title: 'What happens',
           items: [
-            'A cancelled gig: everyone on the lineup who had not declined gets a **Gig cancelled** notification. The band’s other admins and the subs you asked are told too; a sub without an account gets an email.',
+            'A canceled gig: everyone on the lineup who had not declined gets a **Gig cancelled** notification. The band’s other admins and the subs you asked are told too; a sub without an account gets an email.',
             'A deleted upcoming gig leaves every calendar and you see **Event deleted**; its lineup gets **Gig cancelled** too. Its lineup, payouts and notes go with it.',
             'A past gig removed from the archive goes quietly: nobody is told.',
             'The gig’s own setlist is deleted with it, unless another event uses it. Your songs stay in the library.',
@@ -639,7 +639,7 @@ const gigs: AreaModule = {
             '**SETLIST** with the song count. See [[gig-setlist]].',
             '**TO-DOS** with **{done} of {total} done**: tap a to-do to tick it. Members see this section only when there are to-dos.',
             '**CLIENT & NOTES** (admins) or **NOTES**: tap it for **Logistics & notes** (venue, copy address, client contacts, dress code, setting, guests and notes). Members have **DETAILS** next to the title; admins have **EDIT**, which changes the client, guests, length, dress code, client phone and email, and notes.',
-            'The actions. At the bottom: **EVENT CHAT**. In **Options** (…): admins have **Edit title, date & times**, **Add to calendar**, **Revert to quote** (not on a past gig), **Cancel gig** (on a cancelled gig, **Put the gig back**) and **Delete this gig**, and change everything else on its own section ([[edit-a-gig]]); members have **Add to calendar** and **Drop out of this gig**. See [[event-and-rehearsal-chats]].',
+            'The actions. At the bottom: **EVENT CHAT**. In **Options** (…): admins have **Edit title, date & times**, **Add to calendar**, **Revert to quote** (not on a past gig), **Cancel gig** (on a canceled gig, **Put the gig back**) and **Delete this gig**, and change everything else on its own section ([[edit-a-gig]]); members have **Add to calendar** and **Drop out of this gig**. See [[event-and-rehearsal-chats]].',
           ],
         },
         {
@@ -1427,7 +1427,7 @@ const gigs: AreaModule = {
           title: 'From the RSVP sheet',
           items: [
             'In **Can you make it?**, check the date, time, **Timings**, venue and **Your fee**.',
-            'Look at **Lineup so far · {count} of {total} in**: who else plays, with their instrument and answer.',
+            'Look at **Lineup · {done} of {total} confirmed**: who plays, with their instrument and answer.',
             'Choose **GOING** or **CAN’T MAKE IT**.',
             'Add a **Note for the band (optional)** and tap **Send RSVP**. Offline, your answer and your note are kept on the device and sent together when you are back online.',
           ],
@@ -1505,7 +1505,7 @@ const gigs: AreaModule = {
           items: [
             'Tap the residency’s card in the calendar list, or **Part of a residency: see every night** on any of its nights.',
             '**Edit all upcoming nights** changes the time, the lineup or the fees. Before saving, it says how many nights change and how many you edited on their own keep their own values.',
-            '**Cancel** next to a night calls off that night only: you see **Undo**, and the night then offers **Put it back**. **End early** asks for the **Last night**, then says how many nights will be cancelled and how many people will be told; **End residency** cancels the nights after it and keeps the past ones. **Extend** adds nights with the same days, time and lineup.',
+            '**Cancel** next to a night calls off that night only: you see **Undo**, and the night then offers **Put it back**. **End early** asks for the **Last night**, then says how many nights will be canceled and how many people will be told; **End residency** cancels the nights after it and keeps the past ones. **Extend** adds nights with the same days, time and lineup.',
             'Fees can be typed with a comma or a point (150,50 or 150.50). Before saving, every change shows the old and the new value, such as $140 → $150.50.',
             'Each musician concerned gets one notice for the change, not one per night.',
           ],
@@ -1582,7 +1582,7 @@ const gigs: AreaModule = {
             'The status then reads **You\'re booked**, **You’ll confirm later** or **You said you can’t**. **Change your answer** lets them change it.',
             'If the band changes the date, times or venue afterwards, the request shows **Something changed** with the old and new values, and asks **Still OK**. The sub is told too: a push in the app, or an email without an account.',
             'The day before the gig, a sub who said yes gets a reminder with load-in, start time and place (by email without an account).',
-            'A deleted gig shows **Gig cancelled**; a withdrawn request **Request withdrawn**; a finished gig **Gig over**.',
+            'A deleted gig shows **Gig canceled**; a withdrawn request **Request withdrawn**; a finished gig **Gig over**.',
           ],
         },
         { type: 'note', tone: 'privacy', text: 'A sub sees only their own fee and the logistics. They never see the client, the band fee, other musicians’ fees or the band’s finances.' },
@@ -1683,7 +1683,7 @@ const gigs: AreaModule = {
         {
           type: 'roles',
           rows: [
-            { role: 'admin', text: '**Received in {year}** is what clients paid during the year, on the day it was recorded: deposits of gigs still to play count too, and so does a deposit you kept from a cancelled gig. For one band, it is the part of **Money in {year}** in Analytics that comes from gigs: other income you typed is only there. **Still to collect** is the rest, unpaid gigs of earlier years included. **Client paid** and **Client unpaid** follow whether the client has paid the band.' },
+            { role: 'admin', text: '**Received in {year}** is what clients paid during the year, on the day it was recorded: deposits of gigs still to play count too, and so does a deposit you kept from a canceled gig. For one band, it is the part of **Money in {year}** in Analytics that comes from gigs: other income you typed is only there. **Still to collect** is the rest, unpaid gigs of earlier years included. **Client paid** and **Client unpaid** follow whether the client has paid the band.' },
             { role: 'member', text: '**Received in {year}** adds up your own fees on band gigs once your payout is in and you confirmed it with **Received** in My money; a payout sent and not confirmed yet is still to collect. **Still to collect** is the rest, earlier years included. **Paid to you** and **Not paid yet** follow whether your own fee was sent. Quotes never appear.' },
           ],
         },
@@ -1723,7 +1723,7 @@ const gigs: AreaModule = {
       summary: 'Who is told what when a gig is created, answered, changed or deleted.',
       roles: ['admin', 'member', 'deputy'],
       kind: 'reference',
-      keywords: ['notifications', 'push', 'alerts', 'who gets notified', 'invite', 'cancelled', 'updated', 'reminder', 'day before', 'email', 'subs'],
+      keywords: ['notifications', 'push', 'alerts', 'who gets notified', 'invite', 'canceled', 'updated', 'reminder', 'day before', 'email', 'subs'],
       related: ['create-a-gig', 'edit-a-gig', 'delete-a-gig', 'answer-a-gig-invitation', 'notifications-inbox', 'deputy-notifications'],
       body: [
         { type: 'p', text: 'Notifications land in the inbox (the bell) in each person’s own language. The ones that ask you to do something or change your plans also arrive as a push. You never get a notification for your own action.' },
@@ -1750,8 +1750,8 @@ const gigs: AreaModule = {
             ['The setlist is saved with changes', 'The gig’s lineup', 'One summary, such as "2 songs moved, 1 added".'],
             ['A quote is confirmed as a gig', 'The lineup and the band’s other admins', '"Gig confirmed". Inbox.'],
             ['Someone gives you a to-do', 'The person it was given to; on a quote, members only once it is confirmed', '"A to-do for you" with the to-do and the gig, or "3 to-dos for you" when several arrive together. Push.'],
-            ['The gig is cancelled, or an upcoming gig is deleted', 'Everyone on the lineup who has not declined, the band’s other admins, and subs asked', '"Gig cancelled". Push. A sub without an account gets an email.'],
-            ['A cancelled gig is put back', 'Everyone on the lineup who has not declined, the band’s other admins, and subs asked', '"Gig back on". Push. A sub without an account gets an email.'],
+            ['The gig is canceled, or an upcoming gig is deleted', 'Everyone on the lineup who has not declined, the band’s other admins, and subs asked', '"Gig cancelled". Push. A sub without an account gets an email.'],
+            ['A canceled gig is put back', 'Everyone on the lineup who has not declined, the band’s other admins, and subs asked', '"Gig back on". Push. A sub without an account gets an email.'],
             ['The day before the gig, from 10 AM in the band’s time zone', 'The lineup who did not say no, and the subs who said yes', '"Tomorrow: Rooftop Session" with load-in, start time and place (The Roof, Brooklyn). Push. A sub without an account gets it by email. Once per date; rehearsals get one too ([[rehearsal-and-chat-notifications]]).'],
             ['A personal gig clashes and you tap NOTIFY', 'The admins of that band', '"Schedule conflict": you are booked elsewhere.'],
           ],
