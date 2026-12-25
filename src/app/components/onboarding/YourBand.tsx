@@ -1,14 +1,12 @@
 /**
- * First arrival (2.0): after the account, one screen. The band's name and what you play are enough to
- * reach Home, where songs, bandmates and the first date are a short list. Two ways out for who has an
- * invite or no band yet, so nobody has to make up a band to get in.
+ * First arrival (2.0): who chose "Create a band". Its name and what you play are enough to reach Home,
+ * where songs, bandmates and the first date are a short list.
  */
 import React, { useEffect, useRef, useState } from 'react';
-import { ArrowUpRight, Camera, ChevronDown, InstrumentIcon, Link, ListMusic, User, X } from '@/app/components/icons';
+import { ArrowUpRight, Camera, ChevronDown, InstrumentIcon, ListMusic, User, X } from '@/app/components/icons';
 import { useOnboarding, INSTRUMENTS } from '@/lib/OnboardingContext';
 import { useAuth } from '@/lib/AuthContext';
 import { AuthScreen, FormError, Kicker, PillButton, PillField, Selector } from '@/app/components/bw/Form';
-import { HubGroup, HubRow } from '@/app/components/band/hub/HubGroup';
 import { CurrencyPicker } from '@/app/components/bw/CurrencyPicker';
 import { cn } from '@/app/components/ui/utils';
 import { placeCurrency, type CurrencyCode } from '@/lib/currency';
@@ -30,8 +28,6 @@ interface YourBandProps {
   onBack: () => void;
   /** The band is saved: on to Home. */
   onBandReady: (you: AboutYou) => void;
-  onNoBand: (you: AboutYou) => void;
-  onInvite: () => void;
   /** Setting up the account failed: said above the button, which tries again. */
   error?: string | null;
   loading?: boolean;
@@ -39,7 +35,7 @@ interface YourBandProps {
 
 type Missing = 'band' | 'name' | 'instrument' | null;
 
-export const YourBand: React.FC<YourBandProps> = ({ onBack, onBandReady, onNoBand, onInvite, error = null, loading = false }) => {
+export const YourBand: React.FC<YourBandProps> = ({ onBack, onBandReady, error = null, loading = false }) => {
   const t = useT();
   const { path, bandData, profileData, saveBand, seedSiteSetlist, songs = [], siteListNotice } = useOnboarding();
   const { user, profile, signOut } = useAuth();
@@ -110,7 +106,7 @@ export const YourBand: React.FC<YourBandProps> = ({ onBack, onBandReady, onNoBan
     }
   };
 
-  const goHome = async () => {
+  const createBand = async () => {
     if (busy) return;
     const instruments = allPlays();
     // The button always answers: it says what is missing and takes you there.
@@ -152,8 +148,8 @@ export const YourBand: React.FC<YourBandProps> = ({ onBack, onBandReady, onNoBan
       footer={
         <>
           {failed && <FormError>{failed}</FormError>}
-          <PillButton onClick={() => void goHome()} loading={busy} aria-busy={busy} trailingIcon={<ArrowUpRight className="w-5 h-5" />}>
-            {failed ? t('Try again') : t('Go to Home')}
+          <PillButton onClick={() => void createBand()} loading={busy} aria-busy={busy} trailingIcon={<ArrowUpRight className="w-5 h-5" />}>
+            {failed ? t('Try again') : t('Create the band')}
           </PillButton>
         </>
       }
@@ -308,21 +304,6 @@ export const YourBand: React.FC<YourBandProps> = ({ onBack, onBandReady, onNoBan
           </div>
         )}
       </div>
-
-      <HubGroup title={t('Or')} label={t('Other ways in')}>
-        <HubRow
-          icon={<Link />}
-          title={t('I have an invite')}
-          line={t('Paste the link or the code')}
-          onClick={() => !busy && onInvite()}
-        />
-        <HubRow
-          icon={<User />}
-          title={t('No band yet')}
-          line={t('Your own songs and dates')}
-          onClick={() => !busy && onNoBand({ fullName: name.trim(), instruments: allPlays() })}
-        />
-      </HubGroup>
 
       {user?.email && (
         <p className="bw-body-sm text-muted-foreground break-words">

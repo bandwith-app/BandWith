@@ -1,6 +1,6 @@
 import type { Locator } from '@playwright/test';
 import { test, expect, DB_KEY, DEMO_USER_ID, type App } from '../fixtures';
-import { yourBand } from '../support/arrival';
+import { howToStart } from '../support/arrival';
 import { escapeRe } from '../support/flows';
 
 /**
@@ -68,7 +68,7 @@ async function asNewAccount(app: App) {
     { k: DB_KEY, me: DEMO_USER_ID },
   );
   await app.page.reload();
-  await expect(yourBand(app)).toBeVisible({ timeout: 30_000 });
+  await expect(howToStart(app)).toBeVisible({ timeout: 30_000 });
 }
 
 test('220: joining from an invite shows the name and instrument typed for them @smoke', async ({ app }) => {

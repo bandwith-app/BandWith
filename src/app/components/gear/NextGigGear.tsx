@@ -1,7 +1,7 @@
 /**
  * Gear, first of all (2.0): what goes to the next gig, ticked off while loading, whoever packs it. The kit
- * and the ticks are the gig's own (GigKitSection), the same as on its page. Under it, what is broken or
- * missing, so nobody finds out at the venue.
+ * and the ticks are the gig's own (GigKitSection), the same as on its page. Before the kit, what of it is
+ * broken or missing, so nobody finds out at the venue; the rest that is broken comes last.
  */
 import React, { useState } from 'react';
 import { ArrowUpRight, Box, Loader2 } from '@/app/components/icons';
@@ -11,7 +11,7 @@ import { HubRow } from '@/app/components/band/hub/HubGroup';
 import { HomeLabel } from '@/app/components/home/HomeLabel';
 import { GigKitSection } from '@/app/components/event/GigKitSection';
 import { gearStatusLabel, kitGigDate } from './KitParts';
-import type { EventGearKit, KitGig } from '@/lib/gearKits';
+import type { EventGearKit, GearKitItemLink, KitGig } from '@/lib/gearKits';
 import type { InventoryItem } from '@/lib/services/inventory';
 import { todayLocal } from '@/lib/dates';
 import { daysTo } from '@/lib/bandTodoList';
@@ -25,15 +25,18 @@ export const NextGigGear: React.FC<{
   canEdit: boolean;
   gigs: KitGig[];
   uses: EventGearKit[];
+  links: GearKitItemLink[];
   loading: boolean;
   failed: boolean;
   onRetry: () => void;
+  /** A kit went on a gig, or off it: read again. */
+  onKits: () => void;
   /** In repair or missing, wherever they go. */
   needsLook: InventoryItem[];
   ownerName: (id: string) => string;
   onOpenItem: (item: InventoryItem) => void;
   onOpenGig?: (eventId: string) => void;
-}> = ({ bandId, canEdit, gigs, uses, loading, failed, onRetry, needsLook, ownerName, onOpenItem, onOpenGig }) => {
+}> = ({ bandId, canEdit, gigs, uses, links, loading, failed, onRetry, onKits, needsLook, ownerName, onOpenItem, onOpenGig }) => {
   const t = useT();
   const [picked, setPicked] = useState<string | null>(null);
   const today = todayLocal();
@@ -44,7 +47,25 @@ export const NextGigGear: React.FC<{
     const n = daysTo(g.date, today);
     return n === 0 ? t('Today') : n === 1 ? t('Tomorrow') : kitGigDate(g.date);
   };
-  const hasKit = !!gig && uses.some((u) => u.event_id === gig.id);
+  const kitIds = new Set(uses.filter((u) => u.event_id === gig?.id).map((u) => u.kit_id));
+  const hasKit = kitIds.size > 0;
+  const goes = new Set(links.filter((l) => kitIds.has(l.kit_id)).map((l) => l.inventory_id));
+  const inKit = needsLook.filter((i) => goes.has(i.id));
+  const others = needsLook.filter((i) => !goes.has(i.id));
+  const rows = (list: InventoryItem[]) => (
+    <ul className="flex flex-col rounded-[24px] overflow-hidden bg-card divide-y divide-border">
+      {list.map((i) => (
+        <HubRow
+          key={i.id}
+          icon={<Box />}
+          title={i.name}
+          attention
+          line={[gearStatusLabel(i.status), i.owner_id ? ownerName(i.owner_id) : t('The band’s'), i.location?.trim()].filter(Boolean).join(' · ')}
+          onClick={() => onOpenItem(i)}
+        />
+      ))}
+    </ul>
+  );
   return (
     <div className="flex flex-col gap-8 pb-4">
       {loading ? (
@@ -83,27 +104,22 @@ export const NextGigGear: React.FC<{
             </span>
             {onOpenGig && <ArrowUpRight className="w-6 h-6 shrink-0 mt-1" aria-hidden />}
           </button>
-          <GigKitSection key={gig.id} eventId={gig.id} bandId={bandId} canEdit={canEdit} />
+          {inKit.length > 0 && (
+            <div role="group" aria-label={t('Fix before this gig')} className="flex flex-col gap-3 py-2" data-testid="kit-needs-look">
+              <HomeLabel meta={String(inKit.length)}>{t('Fix before this gig')}</HomeLabel>
+              {rows(inKit)}
+            </div>
+          )}
+          <GigKitSection key={gig.id} eventId={gig.id} bandId={bandId} canEdit={canEdit} onKits={onKits} small />
           {!hasKit && !canEdit && !failed && (
             <p className="rounded-[24px] bg-card px-4 py-5 bw-body-md text-muted-foreground">{t('No kit for this gig yet. The admins choose what goes.')}</p>
           )}
         </section>
       )}
-      {!loading && needsLook.length > 0 && (
-        <section aria-label={t('Broken or missing')} className="flex flex-col gap-3">
-          <HomeLabel meta={String(needsLook.length)}>{t('Broken or missing')}</HomeLabel>
-          <ul className="flex flex-col rounded-[24px] overflow-hidden bg-card divide-y divide-border">
-            {needsLook.map((i) => (
-              <HubRow
-                key={i.id}
-                icon={<Box />}
-                title={i.name}
-                attention
-                line={[gearStatusLabel(i.status), i.owner_id ? ownerName(i.owner_id) : t('The band’s'), i.location?.trim()].filter(Boolean).join(' · ')}
-                onClick={() => onOpenItem(i)}
-              />
-            ))}
-          </ul>
+      {!loading && others.length > 0 && (
+        <section aria-label={inKit.length > 0 ? t('Also broken or missing') : t('Broken or missing')} className="flex flex-col gap-3">
+          <HomeLabel meta={String(others.length)}>{inKit.length > 0 ? t('Also broken or missing') : t('Broken or missing')}</HomeLabel>
+          {rows(others)}
         </section>
       )}
     </div>

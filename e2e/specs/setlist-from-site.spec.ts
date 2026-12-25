@@ -1,5 +1,5 @@
 import { test, expect, DB_KEY, DEMO_USER_ID, type App } from '../fixtures';
-import { makeBand, yourBand } from '../support/arrival';
+import { makeBand, toYourBand } from '../support/arrival';
 import { escapeRe } from '../support/flows';
 import { SMALL } from '../../src/lib/__fixtures__/siteSetlistCodes';
 
@@ -79,7 +79,7 @@ test.describe('a new person', () => {
     await expect(heading(app, 'Check your email')).toBeVisible();
     await app.page.getByLabel(app.t('Confirmation code'), { exact: true }).fill('482913');
 
-    await expect(yourBand(app)).toBeVisible();
+    await toYourBand(app);
     await expect(app.page.getByText(SETLIST)).toBeVisible();
     await expect(app.page.getByText(app.t('{count} songs from your setlist', { count: 4 }))).toBeVisible();
     await app.check('Your band with the setlist from the website');

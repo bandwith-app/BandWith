@@ -114,7 +114,7 @@ export const RidersView: React.FC<{
   const stands = (g: RiderGig): { line: string; todo: boolean } => {
     const r = g.rider;
     if (!r) return g.leftOut ? { line: t('Not needed for this one'), todo: false } : { line: t('No rider yet'), todo: isAdmin };
-    if (r.answer) return { line: riderAnswerLine(r, t) ?? '', todo: r.answer.answer !== 'ok' };
+    if (r.answer) return { line: riderAnswerLine(r, t, true) ?? '', todo: r.answer.answer !== 'ok' };
     if (r.sentAt) return { line: [t('Sent {date}', { context: 'rider', date: shortDate(r.sentAt) }), t('Waiting for the venue')].join(' · '), todo: false };
     return { line: t('Ready, not sent yet'), todo: isAdmin };
   };

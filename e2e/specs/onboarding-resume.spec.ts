@@ -1,5 +1,5 @@
 import { test, expect, DB_KEY, DEMO_USER_ID, type App } from '../fixtures';
-import { bandName, goToHome, makeBand, onHome, otherWay, yourBand } from '../support/arrival';
+import { bandName, createTheBand, howToStart, makeBand, onHome, startWith, toYourBand, yourBand } from '../support/arrival';
 import { escapeRe } from '../support/flows';
 
 /**
@@ -67,35 +67,38 @@ test.beforeEach(() => {
 
 test('@smoke a new band: its name, what you play, and Home; a reload stays there', async ({ app }) => {
   await asNewAccount(app);
-  await expect(yourBand(app)).toBeVisible({ timeout: 30_000 });
+  await expect(howToStart(app)).toBeVisible({ timeout: 30_000 });
+  await app.check('How do you start?');
+  await toYourBand(app);
   // The name from sign-up is not asked again.
   await expect(app.page.getByLabel(app.t('Your name'), { exact: true })).toHaveCount(0);
   await app.check('Your band');
 
   // The button always answers: it says what is missing.
-  await goToHome(app).click();
+  await createTheBand(app).click();
   await expect(app.page.getByText(app.t('Give your band a name: at least 2 characters.'))).toBeVisible();
   await expect(bandName(app)).toBeFocused();
   await bandName(app).fill(BAND);
-  await goToHome(app).click();
+  await createTheBand(app).click();
   await expect(app.page.getByText(app.t('Pick at least one, so your band knows who plays what.'))).toBeVisible();
   expect(await bandOnServer(app)).toMatchObject({ band: false });
 
   await button(app, 'Guitar').click();
-  await goToHome(app).click();
+  await createTheBand(app).click();
   await onHome(app);
   expect(await bandOnServer(app)).toMatchObject({ band: true, role: 'admin', instrument: 'guitar' });
   await app.check('Home of a new band');
 
   await app.page.reload();
   await onHome(app);
+  await expect(howToStart(app)).toHaveCount(0);
   await expect(yourBand(app)).toHaveCount(0);
 });
 
 test('@smoke no band yet: straight to Home, with the ways to one there', async ({ app }) => {
   await asNewAccount(app);
-  await expect(yourBand(app)).toBeVisible({ timeout: 30_000 });
-  await otherWay(app, 'No band yet').click();
+  await expect(howToStart(app)).toBeVisible({ timeout: 30_000 });
+  await startWith(app, 'No band yet').click();
   await onHome(app);
   const start = app.page.getByTestId('solo-start');
   await expect(start.getByRole('button', { name: new RegExp(`^${escapeRe(app.t('Join a band'))}`) })).toBeVisible();
@@ -107,7 +110,7 @@ test('@smoke no band yet: straight to Home, with the ways to one there', async (
 
 test('@smoke an invited musician can paste the invite without making a band, and comes back', async ({ app }) => {
   await asNewAccount(app);
-  await otherWay(app, 'I have an invite').click();
+  await startWith(app, 'I have an invite').click();
 
   await expect(heading(app, 'Join my band')).toBeVisible();
   await app.page.getByLabel(app.t('Invite code or link'), { exact: true }).fill('not a code');
@@ -116,7 +119,7 @@ test('@smoke an invited musician can paste the invite without making a band, and
   await app.check('Join my band, bad code');
 
   await app.page.getByRole('button', { name: app.t('Back'), exact: true }).first().click();
-  await expect(yourBand(app)).toBeVisible();
+  await expect(howToStart(app)).toBeVisible();
   expect(await bandOnServer(app)).toMatchObject({ band: false });
 });
 
@@ -136,7 +139,7 @@ test('@smoke signed in with Apple and no name given: the band is made anyway, as
     { k: DB_KEY, me: DEMO_USER_ID },
   );
   await asNewAccount(app, null);
-  await expect(yourBand(app)).toBeVisible({ timeout: 30_000 });
+  await toYourBand(app);
   // It can be given here, and nothing asks for it.
   await expect(app.page.getByLabel(app.t('Your name (optional)'), { exact: true })).toBeVisible();
   await app.check('Your band, Apple account with no name');

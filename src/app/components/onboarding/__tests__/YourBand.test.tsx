@@ -1,4 +1,4 @@
-/** First arrival (2.0): the band's name and what you play, then Home. Two ways out for who has no band to name. */
+/** First arrival (2.0): the band's name and what you play, then Home. */
 import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
@@ -16,12 +16,12 @@ vi.mock('@/lib/AuthContext', () => ({ useAuth: () => ({ user: h.user, profile: n
 import { YourBand } from '../YourBand';
 
 const saveBand = vi.fn(async (): Promise<{ ok: true } | { ok: false; error: string }> => ({ ok: true }));
-const on = { onBack: vi.fn(), onBandReady: vi.fn(), onNoBand: vi.fn(), onInvite: vi.fn() };
+const on = { onBack: vi.fn(), onBandReady: vi.fn() };
 const show = (over: Record<string, unknown> = {}) => {
   h.ob = { path: 'creator', bandData: null, profileData: null, songs: [], siteListNotice: null, seedSiteSetlist: vi.fn(), saveBand, ...over };
   render(<YourBand {...on} />);
 };
-const goHome = () => act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Go to Home' })); });
+const createIt = () => act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Create the band' })); });
 const typeBand = (value: string) => fireEvent.change(screen.getByLabelText('Band name'), { target: { value } });
 
 beforeEach(() => {
@@ -38,17 +38,17 @@ describe('Your band', () => {
     show();
     typeBand('The Late Trains');
     fireEvent.click(screen.getByRole('button', { name: 'Guitar' }));
-    await goHome();
+    await createIt();
     expect(saveBand).toHaveBeenCalledWith(expect.objectContaining({ name: 'The Late Trains' }));
     expect(on.onBandReady).toHaveBeenCalledWith({ fullName: 'Leo M.', instruments: ['guitar'] });
   });
 
   it('the button always answers: it says what is missing, one thing at a time', async () => {
     show();
-    await goHome();
+    await createIt();
     expect(screen.getByRole('alert')).toHaveTextContent('Give your band a name');
     typeBand('The Late Trains');
-    await goHome();
+    await createIt();
     expect(screen.getByRole('alert')).toHaveTextContent('Pick at least one');
     expect(saveBand).not.toHaveBeenCalled();
   });
@@ -58,7 +58,7 @@ describe('Your band', () => {
     typeBand('The Late Trains');
     fireEvent.click(screen.getByRole('button', { name: 'Other…' }));
     fireEvent.change(screen.getByLabelText('Other instrument'), { target: { value: 'Banjo' } });
-    await goHome();
+    await createIt();
     expect(on.onBandReady).toHaveBeenCalledWith({ fullName: 'Leo M.', instruments: ['Banjo'] });
   });
 
@@ -66,19 +66,11 @@ describe('Your band', () => {
     saveBand.mockResolvedValueOnce({ ok: false, error: 'We couldn’t create the band.' });
     show({ profileData: { fullName: 'Leo M.', instruments: ['bass'] } });
     typeBand('The Late Trains');
-    await goHome();
+    await createIt();
     expect(screen.getByText('We couldn’t create the band.')).toBeTruthy();
     expect(on.onBandReady).not.toHaveBeenCalled();
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Try again' })); });
     expect(on.onBandReady).toHaveBeenCalledTimes(1);
-  });
-
-  it('no band, or an invite: each a tap away, with nothing to fill in', () => {
-    show();
-    fireEvent.click(screen.getByRole('button', { name: /No band yet/ }));
-    expect(on.onNoBand).toHaveBeenCalledWith({ fullName: 'Leo M.', instruments: [] });
-    fireEvent.click(screen.getByRole('button', { name: /I have an invite/ }));
-    expect(on.onInvite).toHaveBeenCalled();
   });
 
   it('asks the name only when nobody gave it', () => {

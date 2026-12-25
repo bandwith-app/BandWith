@@ -1,5 +1,5 @@
 import { expect, DB_KEY, DEMO_USER_ID, type App } from '../fixtures';
-import { onHome, otherWay, yourBand } from './arrival';
+import { howToStart, onHome, startWith } from './arrival';
 
 /**
  * A new person on this device, as after "Create account": signed in, no band,
@@ -39,8 +39,8 @@ export async function signUpSolo(app: App) {
   );
   await app.page.reload();
 
-  // "Your band" → No band yet: straight to Home.
-  await expect(yourBand(app)).toBeVisible({ timeout: 30_000 });
-  await otherWay(app, 'No band yet').click();
+  // "How do you start?" → No band yet: straight to Home.
+  await expect(howToStart(app)).toBeVisible({ timeout: 30_000 });
+  await startWith(app, 'No band yet').click();
   await onHome(app);
 }

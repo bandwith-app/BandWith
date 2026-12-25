@@ -1,7 +1,7 @@
 import type { Locator } from '@playwright/test';
 import { test, expect, DB_KEY, DEMO_USER_ID, type App } from '../fixtures';
 import { escapeRe, eventDetail, openCreate, openEvent, pickGigDate, pickQuoteDate } from '../support/flows';
-import { makeBand, yourBand } from '../support/arrival';
+import { makeBand, toYourBand as openYourBand } from '../support/arrival';
 import { openHub, analyticsName } from '../support/hub';
 import { cutText, largeText } from '../support/largeText';
 
@@ -59,7 +59,7 @@ const band = async (app: App) => ((await app.readDb()).bands as Row[]).find((b) 
 /** "Your band", its currency open. */
 async function toYourBand(app: App) {
   await asNewAccount(app);
-  await expect(yourBand(app)).toBeVisible({ timeout: 30_000 });
+  await openYourBand(app);
   await app.page.getByRole('button', { name: new RegExp(`^${escapeRe(app.t('Photo and currency'))}`) }).click();
   await app.settle();
 }

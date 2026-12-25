@@ -46,6 +46,9 @@ import { BandAvatar } from '@/app/components/bw';
 import { HeaderAction, IconButton, SearchField } from '@/app/components/bw/Screen';
 import { HubGroup, HubRow } from '@/app/components/band/hub/HubGroup';
 import { searchHub, type HubPlace } from '@/app/components/band/hub/hubSearch';
+import { appLockSupported } from '@/lib/appLock';
+import { analyticsAvailable } from '@/lib/appAnalytics';
+import { hubWords } from '@/app/components/band/hub/hubWords';
 import { useRailCover, useRailOwnsChrome } from '@/lib/railActions';
 import { PillButton, PillField } from '@/app/components/bw/Form';
 import { VenueAutocomplete } from '@/app/components/ui/VenueAutocomplete';
@@ -694,52 +697,54 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
     if (!isOpen) setQuery('');
   }, [isOpen]);
   const noop = () => undefined;
+  const w = hubWords(t);
   const places: HubPlace[] = [
     ...(isSolo
       ? []
       : [
-          { id: 'members', title: t('Members'), inside: [t('Invite member'), t('Pending invites'), t('Leave band'), t('Sub musicians')], open: openMembers },
-          { id: 'repertoire', title: t('Repertoire'), inside: [t('Songs'), t('Setlists'), t('Lyrics'), t('Chords')], open: () => openTool('REPERTOIRE') },
-          { id: 'gear', title: t('Gear'), inside: [t('Inventory'), t('Kits')], open: () => openTool('INVENTORY') },
-          { id: 'todos', title: t('To-dos'), inside: [t('To-do lists')], open: () => openTool('TODOS') },
-          { id: 'riders', title: t('Riders & stage'), inside: [t('Technical rider'), t('Stage plot'), t('Input list'), t('Monitor mixes')], open: () => openTool('RIDERS') },
-          { id: 'documents', title: t('Contracts & docs'), inside: [t('Contracts')], open: isAdmin ? () => openTool('DOCUMENTS') : noop, locked: isAdmin ? undefined : askAdmin },
-          { id: 'files', title: t('Band files'), open: openFiles },
-          { id: 'prices', title: t('Prices & quotes'), inside: [t('Pricing, fees & services'), t('Bank account'), t('Musician fees'), t('Quote PDF style')], open: isAdmin ? () => onOpenPricing?.() : noop, locked: isAdmin ? undefined : askAdmin },
+          { id: 'members', title: t('Members'), inside: [{ title: t('Invite member'), words: w.invite }, t('Pending invites'), { title: t('Leave band'), words: w.leaveBand }, t('Sub musicians')], open: openMembers },
+          { id: 'repertoire', words: w.repertoire, title: t('Repertoire'), inside: [t('Songs'), t('Setlists'), t('Lyrics'), t('Chords')], open: () => openTool('REPERTOIRE') },
+          { id: 'gear', words: w.gear, title: t('Gear'), inside: [t('Inventory'), t('Kits')], open: () => openTool('INVENTORY') },
+          { id: 'todos', words: w.todos, title: t('To-dos'), inside: [t('To-do lists')], open: () => openTool('TODOS') },
+          { id: 'riders', words: w.riders, title: t('Riders & stage'), inside: [t('Technical rider'), t('Stage plot'), t('Input list'), t('Monitor mixes')], open: () => openTool('RIDERS') },
+          { id: 'documents', words: w.documents, title: t('Contracts & docs'), inside: [t('Contracts')], open: isAdmin ? () => openTool('DOCUMENTS') : noop, locked: isAdmin ? undefined : askAdmin },
+          { id: 'files', words: w.files, title: t('Band files'), open: openFiles },
+          { id: 'prices', words: w.prices, title: t('Prices & quotes'), inside: [t('Pricing, fees & services'), { title: t('Bank account'), words: w.bank }, { title: t('Musician fees'), words: w.fees }, t('Quote PDF style')], open: isAdmin ? () => onOpenPricing?.() : noop, locked: isAdmin ? undefined : askAdmin },
           {
             id: 'band',
+            words: w.bandDetails,
             title: t('Band details'),
             inside: [t('Band name'), t('Band logo'), t('Band color'), t('Home base city'), t('Band bio')],
             open: isAdmin ? () => { setQuery(''); setIsEditingBandDetails(true); } : noop,
             locked: isAdmin ? undefined : askAdmin,
           },
-          ...(onSwitchBand ? [{ id: 'switch', title: t('Switch band'), inside: [t('New band'), t('Join with a code')], open: onSwitchBand }] : []),
+          ...(onSwitchBand ? [{ id: 'switch', words: w.switchBand, title: t('Switch band'), inside: [t('New band'), t('Join with a code')], open: onSwitchBand }] : []),
         ]),
-    { id: 'profile', title: t('Your profile'), inside: [t('Your name'), t('Photo'), t('Instrument'), t('Phone')], open: () => onEditProfile?.() },
-    ...(!isSolo && onOpenMyMoney ? [{ id: 'money', title: t('My money'), open: onOpenMyMoney }] : []),
+    { id: 'profile', words: w.profile, title: t('Your profile'), inside: [t('Your name'), t('Photo'), t('Instrument'), t('Phone')], open: () => onEditProfile?.() },
+    ...(!isSolo && onOpenMyMoney ? [{ id: 'money', words: w.money, title: t('My money'), open: onOpenMyMoney }] : []),
     ...(onOpenMySongs ? [{ id: 'mysongs', title: t('My songs'), open: onOpenMySongs }] : []),
     ...(deputyBandCount > 0 && onOpenDeputyGigs ? [{ id: 'subs', title: t('Sub gigs'), open: onOpenDeputyGigs }] : []),
     ...(onOpenSettings
       ? [
-          ...(isSolo ? [] : [{ id: 'plan', title: t('Plan'), inside: [t('Upgrade'), t('Manage subscription')], open: memberPlan ? noop : () => openSettings('plan'), locked: memberPlan ? askAdmin : undefined }]),
-          { id: 'notifications', title: t('Notifications'), inside: [t('Push notifications'), t('Email notifications'), t('Product news')], open: () => openSettings('notifications') },
-          { id: 'calendar', title: t('Calendar sync'), inside: ['Google Calendar', 'Apple Calendar'], open: () => openSettings('calendar') },
+          ...(isSolo ? [] : [{ id: 'plan', words: w.plan, title: t('Plan'), inside: [t('Upgrade'), t('Manage subscription')], open: memberPlan ? noop : () => openSettings('plan'), locked: memberPlan ? askAdmin : undefined }]),
+          { id: 'notifications', words: w.notifications, title: t('Notifications'), inside: [t('Push notifications'), t('Email notifications'), t('Product news')], open: () => openSettings('notifications') },
+          { id: 'calendar', words: w.calendar, title: t('Calendar sync'), inside: ['Google Calendar', 'Apple Calendar'], open: () => openSettings('calendar') },
           {
             id: 'privacy',
             title: t('Privacy & account'),
-            inside: [t('App lock'), t('Blocked people'), t('Anonymous usage statistics'), t('Send crash reports'), t('Export my data'), t('Terms of Service'), t('Privacy Policy'), t('Delete account')],
+            inside: [{ title: t('Password'), words: w.password }, ...(appLockSupported() ? [{ title: t('App lock'), words: w.lock }] : []), t('Blocked people'), ...(analyticsAvailable() ? [t('Anonymous usage statistics')] : []), t('Send crash reports'), { title: t('Export my data'), words: w.export }, t('Terms of Service'), t('Privacy Policy'), { title: t('Delete account'), words: w.deleteAccount }],
             open: () => openSettings('privacy'),
           },
-          { id: 'appearance', title: t('Appearance'), inside: [t('Theme'), t('Light'), t('Dark')], open: () => openSettings('appearance') },
-          { id: 'language', title: t('Language'), open: () => openSettings('language') },
-          { id: 'units', title: t('Units'), inside: [t('Kilometres'), t('Miles')], open: () => openSettings('units') },
-          { id: 'offline', title: t('Offline & live'), open: () => openSettings('offline') },
+          { id: 'appearance', words: w.appearance, title: t('Appearance'), inside: [t('Theme'), t('Light'), t('Dark')], open: () => openSettings('appearance') },
+          { id: 'language', words: w.language, title: t('Language'), open: () => openSettings('language') },
+          { id: 'units', words: w.units, title: t('Units'), inside: [t('Kilometres'), t('Miles')], open: () => openSettings('units') },
+          { id: 'offline', words: w.offline, title: t('Offline & live'), open: () => openSettings('offline') },
           { id: 'duo', title: t('Laptop pose'), open: () => openSettings('duo') },
-          { id: 'help', title: t('Help & support'), inside: [t('BandWith Academy'), t('Show the tour again'), t('Contact & FAQ')], open: () => openSettings('help') },
-          { id: 'about', title: t('About'), open: () => openSettings('about') },
+          { id: 'help', words: w.help, title: t('Help & support'), inside: [t('BandWith Academy'), t('Show the tour again'), t('Contact & FAQ')], open: () => openSettings('help') },
+          { id: 'about', words: w.about, title: t('About'), open: () => openSettings('about') },
         ]
       : []),
-    { id: 'signout', title: t('Sign out'), open: () => runGuarded(() => void handleLogout()) },
+    { id: 'signout', words: w.signOut, title: t('Sign out'), open: () => runGuarded(() => void handleLogout()) },
   ].filter((p) => p.id !== 'duo' || foldable);
   const found = searchHub(places, query);
 

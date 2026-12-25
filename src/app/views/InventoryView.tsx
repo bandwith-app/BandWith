@@ -748,6 +748,8 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
               canEdit={canEdit}
               gigs={gigs ?? []}
               uses={uses}
+              links={links}
+              onKits={() => void fetchKits()}
               loading={(kitsLoading && gigs === null) || (loading && items.length === 0)}
               failed={gigsFailed && !(gigs?.length)}
               onRetry={() => void fetchKits()}

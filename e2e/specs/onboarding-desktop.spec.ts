@@ -1,5 +1,5 @@
 import { test, expect, DB_KEY, DEMO_USER_ID, type App } from '../fixtures';
-import { makeBand, yourBand } from '../support/arrival';
+import { howToStart, makeBand, toYourBand } from '../support/arrival';
 
 /**
  * The onboarding in a computer's browser window (a tablet-sized window driven
@@ -138,11 +138,12 @@ async function expectPageFilled(app: App, where: string) {
 /** A step is right when its page is filled, its counts agree and the usual health rules hold. */
 async function expectStep(app: App, where: string, opts: { band: boolean }) {
   await expectPageFilled(app, where);
-  await expectOneCount(app, where, opts);
+  // The choice of how to start is no step: nothing to count, no list beside it.
+  if (where !== 'How do you start?') await expectOneCount(app, where, opts);
   await app.check(where);
 }
 
-/** Welcome → Create account → Check your email → the code: "Your band". */
+/** Welcome → Create account → Check your email → the code → How do you start? → "Your band". */
 async function toChoice(app: App, each: (where: string) => Promise<void>) {
   await asNewPerson(app);
   await app.page.goto('/?start=signup');
@@ -155,7 +156,9 @@ async function toChoice(app: App, each: (where: string) => Promise<void>) {
   await expect(heading(app, 'Check your email')).toBeVisible();
   await each('Check your email');
   await codeField(app).fill(CODE);
-  await expect(yourBand(app)).toBeVisible();
+  await expect(howToStart(app)).toBeVisible();
+  await each('How do you start?');
+  await toYourBand(app);
   await each('Your band');
 }
 

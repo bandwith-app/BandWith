@@ -32,15 +32,18 @@ export function riderStatusLine(rider: EventRider | null, t: T, changed = false,
 }
 
 /**
- * What the venue said on the rider page (plan R8): "Looks good · Jane D.,
- * production manager · 1 Dec", "Needs changes · …", or "Waiting for the venue"
+ * What the venue said on the rider page (plan R8): "Approved by Jane D.,
+ * production manager, Dec 1", "Changes asked by …", or "Waiting for the venue"
  * for a sent rider with no answer on its version. Null before it is sent.
+ * `short`: a list row, without the person's role.
  */
-export function riderAnswerLine(rider: EventRider | null, t: T): string | null {
+export function riderAnswerLine(rider: EventRider | null, t: T, short = false): string | null {
   const a = rider?.answer;
   if (!a) return rider?.sentAt ? t('Waiting for the venue') : null;
-  const who = [a.name, a.role].filter(Boolean).join(', ');
-  return [a.answer === 'ok' ? t('Looks good') : t('Needs changes'), who, shortDate(a.at)].filter(Boolean).join(' · ');
+  const who = [a.name, short ? null : a.role].filter(Boolean).join(', ');
+  const words = { who, date: shortDate(a.at) };
+  if (!who) return a.answer === 'ok' ? t('Approved by the venue, {date}', words) : t('Changes asked by the venue, {date}', words);
+  return a.answer === 'ok' ? t('Approved by {who}, {date}', words) : t('Changes asked by {who}, {date}', words);
 }
 
 /** The venue's note with its answer (admins), in quotes. */
