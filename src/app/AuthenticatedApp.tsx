@@ -312,6 +312,8 @@ import { AppLockAskSheet } from "@/app/components/settings/AppLockAskSheet";
 import { useAppLockAsk, useAppLockAskOpen } from "@/app/hooks/useAppLockAsk";
 import { useAudioPrefetch } from "@/app/hooks/useAudioPrefetch";
 import { useRepertoirePrefetch } from '@/app/hooks/useRepertoirePrefetch';
+import { useSongPageV2 } from '@/lib/songPageV2';
+import { startSongPrefs } from '@/lib/songPage/prefs';
 import { useLivePackPrefetch } from "@/app/hooks/useLivePackPrefetch";
 import { nearbyDates } from "@/lib/offline/nearbyReady";
 import { findPack } from "@/lib/livePackStore";
@@ -1427,6 +1429,9 @@ export default function AuthenticatedApp() {
   useLivePackPrefetch(events, user?.id, myBandIds);
   // The repertoire's lyrics and setlists, once a day (same choice).
   useRepertoirePrefetch(user?.id, myBandIds);
+  // How they read their songs, the same on every device of theirs (331).
+  const songPagesOn = useSongPageV2(realBand?.id);
+  useEffect(() => (songPagesOn && user?.id ? startSongPrefs(user.id) : undefined), [songPagesOn, user?.id]);
   // Remote kill switches (app_flags, docs/flags.md): read at start, on resume and back online.
   useEffect(() => startAppFlags(), []);
 
@@ -5687,8 +5692,8 @@ export default function AuthenticatedApp() {
 
       // Persist setlist: one setlist per event. Editing reuses the event's
       // setlist (no orphan copies, one "setlist updated" notification).
-      const setlistSongs = (): { song_id: string; position: number; set_number: number }[] => {
-        let songs: { song_id: string; position: number; set_number: number }[] = [];
+      const setlistSongs = (): NonNullable<QueuedEventExtras['setlist']>['songs'] => {
+        let songs: NonNullable<QueuedEventExtras['setlist']>['songs'] = [];
         if (isRehearsalWizard) {
           const fromSnapshot = (data.setlistSnapshotFinal?.songs || [])
             .map((s: any) => s.songId)
@@ -5705,7 +5710,7 @@ export default function AuthenticatedApp() {
           let pos = 0;
           data.setlist.forEach((set: any, setIdx: number) => {
             for (const song of (set?.songs || [])) {
-              if (song?.songId) songs.push({ song_id: song.songId, position: pos++, set_number: setIdx + 1 });
+              if (song?.songId) songs.push({ song_id: song.songId, position: pos++, set_number: setIdx + 1, ...(song.key && song.uid ? { key: song.key } : {}) });
             }
           });
         }
@@ -5749,7 +5754,7 @@ export default function AuthenticatedApp() {
             // wizard loaded: someone else's newer setlist is never overwritten.
             const previous = await saveExistingGigSetlist(
               existingId,
-              songs.map(({ song_id, set_number }) => ({ song_id, set_number })),
+              songs.map(({ song_id, set_number, key }) => ({ song_id, set_number, ...(key ? { key } : {}) })),
               data._setlistExpected
             );
             setlistChange.current = {

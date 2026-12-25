@@ -220,6 +220,18 @@ describe('the views', () => {
     cleanup();
     render(<SongPage {...props({ song: { ...song, id: 'd' } as Song })} />);
     expect(view()).toBe('chords');
+    // Never proposed again, not even after a choice in My setup.
+    tap(within(music()).getByRole('tabpanel'));
+    tap(within(page()).getByRole('button', { name: 'My setup' }));
+    const sheet = screen.getByRole('dialog', { name: 'My setup' });
+    fireEvent.click(within(sheet).getAllByText('Lyrics').slice(-1)[0].closest('button')!);
+    for (const id of ['e', 'f', 'g', 'h']) {
+      cleanup();
+      render(<SongPage {...props({ song: { ...song, id } as Song })} />);
+      tap(within(music()).getByRole('tabpanel'));
+      tap(screen.getByRole('tab', { name: 'Chart' }));
+      expect(document.querySelector('[data-learned]')).toBeNull();
+    }
   });
 
   it('My setup sets what songs open on, and says why', async () => {
@@ -267,7 +279,7 @@ describe('Options', () => {
     render(<SongPage {...p} />);
     const sheet = await options();
     const chips = within(sheet).getByRole('list', { name: 'Song details' }).textContent;
-    for (const c of ['Ebm', '88 BPM', '4/4', '3:48', 'Learning']) expect(chips).toContain(c);
+    for (const c of ['E♭m', '88 BPM', '4/4', '3:48', 'Learning']) expect(chips).toContain(c);
     await waitFor(() => expect(sheet.textContent).toContain('Nora Whitfield · In 2 setlists'));
     expect(rows(sheet)).toEqual(['edit', 'notes', 'files', 'more']);
     expect(within(sheet).getByRole('button', { name: /^More/ }).textContent).toBe('MorePlay from a point · Open in Ultimate Guitar · Delete');

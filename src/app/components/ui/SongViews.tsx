@@ -20,6 +20,7 @@ import { ChordChartView } from './ChordChart';
 import { ScoreView } from './ScoreView';
 import { ScorePane } from '@/app/components/score/ScorePane';
 import type { SongScore } from '@/lib/score/parts';
+import { SONG_PREFS, songPrefsChanged } from '@/lib/songPage/prefs';
 import { LyricsText } from './LyricsViewer';
 import { useTranspose } from './Transpose';
 import { cn } from './utils';
@@ -94,7 +95,9 @@ export function useSongViewPreference(digital?: SongScore | null): [SongView, (v
       setDigitalChoice(readDigital());
     };
     listeners.add(l);
+    window.addEventListener(SONG_PREFS, l);
     return () => {
+      window.removeEventListener(SONG_PREFS, l);
       listeners.delete(l);
     };
   }, []);
@@ -108,6 +111,7 @@ export function useSongViewPreference(digital?: SongScore | null): [SongView, (v
       setDigitalChoice(v === 'score' ? 'score' : 'text');
       if (v === 'score') {
         listeners.forEach((l) => l());
+        songPrefsChanged();
         return;
       }
     }
@@ -123,6 +127,7 @@ export function useSongViewPreference(digital?: SongScore | null): [SongView, (v
     }
     setChoice(v);
     listeners.forEach((l) => l());
+    songPrefsChanged();
   }, [hasDigital]);
   const own = digital && (digitalChoice ? digitalChoice === 'score' : !!uid && !!digital.players[uid]);
   // With the new song page, Live and the reader start where the page does (opening.ts).
