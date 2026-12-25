@@ -59,6 +59,7 @@ import { inviteFeeCurrency, inviteFeeToShow } from '@/lib/inviteFee';
 import { residencyInviteAnswer } from '@/lib/residency';
 import { invitePay, nightTimesDiffer, readInviteNights, type InviteNight } from '@/lib/residencyInviteNights';
 import { notificationTypeLine } from '@/lib/notificationTypeLine';
+import { bodyAfterName, noticeName } from '@/lib/noticeName';
 import { useAuth } from '@/lib/AuthContext';
 import { useLineupSoFar } from '@/app/hooks/useLineupSoFar';
 import { useGigCurrency } from '@/app/hooks/useGigCurrency';
@@ -679,17 +680,27 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
     const waiting = waitingOf(notif);
     const { facts, was, also } = factsOf(notif, state);
     const pollId = pollIdOf(notif);
-    const nameNow = notif.type === 'event_invite' ? findCalendarEvent(ownEvents, eventIdOf(notif))?.title : undefined;
+    const eventName = findCalendarEvent(ownEvents, eventIdOf(notif))?.title;
+    const nameNow = notif.type === 'event_invite' ? eventName : undefined;
+    // What happened, small; what it is about, big (lib/noticeName). A possible date has no name: its day.
+    const holdDate = isHoldNotice(notif) && !holdOf(notif) && notif.data?.event_date ? holdDay(String(notif.data.event_date).slice(0, 10)) : '';
+    const named = notif.type === 'event_invite' || (isHoldNotice(notif) && !holdDate) || isLineupPaymentNotice(notif.type, notif.data)
+      ? null
+      : holdDate
+        ? { kind: notif.type === 'date_hold' || state.kind === 'over' ? t('Possible gig') : shownTitle(notif), name: holdDate }
+        : noticeName({ ...notif, title: shownTitle(notif) }, { event: eventName, poll: pollId ? polls[pollId]?.title : null });
     const title =
       // The gig's name as it is now; the notice's own copy when the gig isn't on this phone.
       notif.type === 'event_invite' && (nameNow || notif.data?.event_title)
         ? nameNow || String(notif.data!.event_title)
         : isHoldNotice(notif) && holdOf(notif) ? holdDay(holdOf(notif)!.date)
           : (state.kind === 'poll' || state.kind === 'voted') && pollId && polls[pollId]?.title ? polls[pollId]!.title!
-            : shownTitle(notif);
+            : named?.name ?? shownTitle(notif);
     // The same small words as Home's Your turn.
-    const label = state.kind === 'ask' && state.ask === 'possible' ? t('Possible gig') : state.kind === 'poll' || state.kind === 'voted' ? t('Rehearsal poll') : meta.label;
-    const typeLine = notificationTypeLine(label, bandOf(notif), subtitleOf(notif.data));
+    const label = state.kind === 'ask' && state.ask === 'possible' ? t('Possible gig') : state.kind === 'poll' || state.kind === 'voted' ? t('Rehearsal poll') : named?.kind || meta.label;
+    // A push subtitle names the gig ("Gig · Rooftop Session"): not again above its name.
+    const typeLine = notificationTypeLine(label, bandOf(notif), named ? null : subtitleOf(notif.data));
+    const text = facts ? '' : shownBody(notif);
     const row = (
       <InboxRow
         state={state}
@@ -701,7 +712,7 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
         facts={facts}
         was={was}
         // The day, the time and the place say it for a question; the notice's own words for the rest.
-        body={facts ? undefined : shownBody(notif) || undefined}
+        body={(named ? bodyAfterName(text, named.name) : text) || undefined}
         note={answerNote(notif.data)}
         alsoThatDay={also}
         unread={isNew(notif) && state.kind !== 'over'}

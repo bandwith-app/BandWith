@@ -199,7 +199,8 @@ function useRow(item: TurnItem, isAdmin: boolean, h: YourTurnHandlers): RowView 
               .filter(Boolean)
               .join(' · '),
             tone: 'muted',
-            action: t('Pay'),
+            // The app records that the money went out, it moves none: the word of the gig's Fee & payouts, which it opens.
+            action: t('Mark as sent'),
             onAction: () => h.onPay(item.eventId, item.date ?? undefined),
           }
         : {
@@ -404,7 +405,8 @@ const TurnRow: React.FC<{ item: TurnItem; first: boolean; isAdmin: boolean; hand
   return (
     <li {...card} className="flex flex-wrap items-center gap-3 px-4 py-3 min-h-[72px]" data-turn={item.kind}>
       {/* As wide as the longest word at least: with large text the button goes under, instead of splitting it. */}
-      <span className="grow shrink basis-[min-content] min-w-0 max-w-full flex items-center gap-3">
+      {/* The payout's button has three words: on a phone it goes under the amount, not beside a name cut in two. */}
+      <span className={cn('grow shrink min-w-0 max-w-full flex items-center gap-3', item.kind === 'payout' && isAdmin ? 'basis-[17rem]' : 'basis-[min-content]')}>
         <RowHead row={row} />
       </span>
       <button

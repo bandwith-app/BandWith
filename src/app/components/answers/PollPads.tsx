@@ -52,7 +52,7 @@ export const PollPads: React.FC<{
   return (
     <div className="flex flex-col gap-2 min-w-0" data-card-ignore data-testid="poll-pads">
       <p className="bw-body-sm text-muted-foreground">{t('Tap every date that works')}</p>
-      <div className="grid grid-cols-3 gap-2" role="group" aria-label={poll.title || t('Rehearsal poll')}>
+      <div className="grid grid-cols-3 gap-2 [.bw-large-text_&]:grid-cols-[repeat(auto-fill,minmax(min(100%,calc(5.25rem*var(--bw-text-scale))),1fr))]" role="group" aria-label={poll.title || t('Rehearsal poll')}>
         {shown.map((o) => {
           const d = new Date(`${o.proposed_date}T12:00:00`);
           return (

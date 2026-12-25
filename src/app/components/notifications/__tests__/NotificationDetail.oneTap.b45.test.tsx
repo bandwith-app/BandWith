@@ -73,7 +73,9 @@ describe('76: a new date after a no is answered from the notice', () => {
   it('in the list, the notice opens here, not the gig I left', () => {
     const onNavigate = vi.fn();
     render(<NotificationDetailModal isOpen onClose={() => {}} notification={null} notifications={[reask]} calendarEvents={[]} onOpenRSVP={() => {}} onQuickAnswer={async () => true} onNavigate={onNavigate} />);
-    fireEvent.click(screen.getByText('New date: Rooftop Session'));
+    // What happened small, the gig big, like every row.
+    expect(screen.getByText('New date')).toBeTruthy();
+    fireEvent.click(screen.getByText('Rooftop Session'));
     expect(onNavigate).not.toHaveBeenCalled();
     expect(screen.getByRole('button', { name: 'I can play' })).toBeTruthy();
   });

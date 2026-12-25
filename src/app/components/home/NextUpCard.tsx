@@ -157,7 +157,7 @@ export const NextUpCard: React.FC<{
               </span>
             )}
           </div>
-          <FitText as="h3" text={event.title || t('Untitled Event')} sizes={day ? DAY_TITLE : FIT.display} maxLines={2} wholeWords={!!day} className="bw-display-lg uppercase leading-[0.95]" data-day-title={day ? '' : undefined} style={day ? ({ '--longest': longestWord(event.title || t('Untitled Event')) } as React.CSSProperties) : undefined} />
+          <FitText as="h3" text={event.title || t('Untitled Event')} sizes={day ? DAY_TITLE : FIT.display} maxLines={2} wholeWords className="bw-display-lg uppercase leading-[0.95]" data-day-title={day ? '' : undefined} style={day ? ({ '--longest': longestWord(event.title || t('Untitled Event')) } as React.CSSProperties) : undefined} />
         </div>
         {valid && (
           <div className="shrink-0 flex flex-col items-end gap-1" aria-hidden>
@@ -194,7 +194,7 @@ export const NextUpCard: React.FC<{
             <span className="flex items-center gap-3">
               <span className="flex -space-x-2" aria-hidden>
                 {going.slice(0, 5).map((m, i) => (
-                  <span key={m.userId ?? i} className="w-8 h-8 rounded-full bg-white text-black border-2 border-[var(--nu-bg)] flex items-center justify-center text-[11px] font-semibold">
+                  <span key={m.userId ?? i} data-held-size style={{ '--held-size': '11px' } as React.CSSProperties} className="w-8 h-8 rounded-full bg-white text-black border-2 border-[var(--nu-bg)] flex items-center justify-center text-[11px] font-semibold">
                     {personInitials({ full_name: m.name })}
                   </span>
                 ))}
@@ -259,7 +259,7 @@ const DAY_TITLE = [...FIT.display, 20, 17, 14] as const;
 /** The day's times in the order they come, as the gig's page has them: a soundcheck before midnight and a show after it stay in this order. */
 function dayTimes(e: NextUpEvent, isRehearsal: boolean, t: (k: string) => string): { label: string; time: string }[] {
   return [
-    { label: t('Load in'), at: e.load_in_time },
+    { label: t('Load-in'), at: e.load_in_time },
     { label: t('Soundcheck'), at: e.soundcheck_time },
     { label: isRehearsal ? t('Start') : t('Show'), at: e.start_time },
     { label: t('End'), at: e.end_time },

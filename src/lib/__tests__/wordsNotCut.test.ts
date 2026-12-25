@@ -9,6 +9,7 @@ import payouts from '@/app/components/event/FeePayoutsContent.tsx?raw';
 import turn from '@/app/components/home/YourTurnList.tsx?raw';
 import nextUp from '@/app/components/home/NextUpCard.tsx?raw';
 import parts from '@/app/components/event/parts.tsx?raw';
+import pads from '@/app/components/answers/PollPads.tsx?raw';
 
 const lineOf = (source: string, marker: string, before = 0) => {
   const lines = source.split('\n');
@@ -33,5 +34,14 @@ describe('words that are never cut', () => {
     expect(turn).toContain('<MetaLine text={row.meta}');
     expect(lineOf(nextUp, "t('{done} of {total} things ready'", 2)).toContain('<MetaLine');
     expect(lineOf(nextUp, "t('{done} of {total} in'")).not.toContain('truncate');
+  });
+  it('large text on Home: the next gig’s name breaks between words, the initials stay in their circle, the poll’s dates take two columns', () => {
+    expect(lineOf(nextUp, '<FitText as="h3"')).toMatch(/ wholeWords /);
+    expect(lineOf(nextUp, '{personInitials(', 1)).toContain('data-held-size');
+    expect(lineOf(pads, 'grid grid-cols-3')).toContain('var(--bw-text-scale)');
+  });
+  it('the noun is "Load-in", as on the gig page', () => {
+    expect(nextUp).toContain("t('Load-in')");
+    expect(nextUp).not.toContain("t('Load in')");
   });
 });

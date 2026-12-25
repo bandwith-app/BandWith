@@ -91,8 +91,8 @@ test.describe('Home actions (admin)', () => {
     await expect(app.page.getByRole('button', { name: new RegExp(`Quote · Draft ${SEED.quoteDraft}`, 'i') }).first()).toBeVisible();
   });
 
-  test('Pay (Your turn) opens the payouts of the past gig', async ({ app }) => {
-    await app.page.getByRole('button', { name: `${app.t('Pay')}: ${app.t('Payouts due')}` }).first().click();
+  test('Mark as sent (Your turn) opens the payouts of the past gig', async ({ app }) => {
+    await app.page.getByRole('button', { name: new RegExp(`^${app.t('Mark as sent')}: .*${app.t('Payouts due')}$`) }).first().click();
     await expect(app.page.getByText(/Summer Fest Opening/i).first()).toBeVisible();
     await app.check('payouts');
     await systemBack(app);

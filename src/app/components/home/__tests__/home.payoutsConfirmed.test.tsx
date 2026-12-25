@@ -93,14 +93,14 @@ describe('Your turn: payouts sent and confirmed', () => {
     expect(h.onPay).toHaveBeenCalledWith('e1', '2026-12-06');
   });
 
-  it('an admin: a locked gig says what it waits for instead of "Pay"', () => {
+  it('an admin: a locked gig says what it waits for instead of "Mark as sent"', () => {
     const h = handlers();
     const items: TurnItem[] = [{ kind: 'payout', id: 'p1', eventId: 'e1', title: 'Fall Fest', date: '2026-11-20', total: 1800, people: 4, locked: true, sortKey: 'a' }];
     render(<YourTurnList items={items} isAdmin handlers={h} />);
     const row = screen.getByRole('listitem');
     expect(row.textContent).toContain('Payouts locked');
     expect(row.textContent).toMatch(/Until the client has paid in full/);
-    expect(within(row).queryByRole('button', { name: /^Pay:/ })).toBeNull();
+    expect(within(row).queryByRole('button', { name: /^Mark as sent:/ })).toBeNull();
     fireEvent.click(within(row).getByRole('button', { name: 'Open: Fall Fest, Payouts locked' }));
     expect(h.onPay).toHaveBeenCalledWith('e1', '2026-11-20');
   });

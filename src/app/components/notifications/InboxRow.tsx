@@ -94,10 +94,10 @@ export const InboxRow: React.FC<InboxRowProps> = ({
             {icon}
           </span>
           <span className="flex-1 min-w-0 flex flex-col gap-1">
-            <span className="flex items-center gap-2">
-              <span className="flex-1 min-w-0 bw-label-xs text-muted-foreground truncate">{typeLine}</span>
+            <span className="flex items-start gap-2">
+              <span className="flex-1 min-w-0 bw-label-xs text-muted-foreground [overflow-wrap:break-word]">{typeLine}</span>
               <span className="bw-label-xs text-muted-foreground shrink-0">{time}</span>
-              {unread && <span role="img" className="w-2 h-2 rounded-full bg-destructive shrink-0" aria-label={t('Unread')} />}
+              {unread && <span role="img" className="mt-[0.2em] w-2 h-2 rounded-full bg-destructive shrink-0" aria-label={t('Unread')} />}
             </span>
             <span className={cn(ROW_TITLE, 'line-clamp-3')}>{title}</span>
             {facts && <MetaLine text={facts} className="bw-label-sm text-muted-foreground" />}

@@ -53,7 +53,7 @@ describe('Your turn', () => {
     render(<YourTurnList items={items} isAdmin handlers={h} />);
     const list = screen.getByTestId('your-turn');
     expect(within(list).getByRole('heading', { name: 'Your turn · 6' })).toBeTruthy();
-    const pay = within(list).getByRole('button', { name: /^Pay: .*, Payouts due$/ });
+    const pay = within(list).getByRole('button', { name: /^Mark as sent: .*, Payouts due$/ });
     expect(pay.className).toMatch(/min-h-11/);
     expect(pay.className).toMatch(/bg-surface-inverse/);
     const vote = within(list).getByRole('button', { name: 'Vote: Horns, Rehearsal poll' });
