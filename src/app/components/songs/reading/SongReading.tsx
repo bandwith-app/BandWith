@@ -55,6 +55,8 @@ export interface SongReadingProps {
   hasChords: boolean;
   statusLabel: string;
   bandNote: string | null;
+  /** My songs: whose the song is and where it stands, over the notes. */
+  state?: React.ReactNode;
   /** Practice, as it is today. Undefined: there is nothing to play or read. */
   onPlay?: () => void;
   onEdit: (step: 'lyrics' | 'files') => void;
@@ -342,6 +344,7 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
         )}
         <div className="w-full max-w-3xl flex flex-col">
           <div ref={p.parts.set('notes')} className="flex flex-col gap-2 [&:not(:empty)]:pt-2 [&:not(:empty)]:pb-1">
+            {p.state}
             {p.bandNote && <BandNote text={p.bandNote} />}
             <FromRehearsalStrip compact songId={song.id} bandId={song.band_id} title={song.title} lyrics={song.lyrics} onSaved={p.onSaved} />
             {/* My notes on the whole song and my files, whole, where I read them. */}

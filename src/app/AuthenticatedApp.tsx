@@ -1,5 +1,6 @@
 import { inviteRehearsalSubs, loadRehearsalGigSeed, type InvitedSub, type RehearsalGigSeed } from '@/lib/services/rehearsalSubs';
 import { ModerationHost } from '@/app/components/moderation/ModerationHost';
+import { RepertoirePlaces } from '@/app/components/mysongs/RepertoirePlaces';
 import { UnsentTextSheet } from '@/app/components/chat/UnsentTextSheet';
 import { closeRehearsalTell, openRehearsalTell, rehearsalWhen, restoreAndTell, tellSubsNotEmailed, useNoNoticeOverTell, useRehearsalTell, useRehearsalTellCount } from '@/lib/rehearsalTell';
 import { RehearsalSubsToTellSheet } from '@/app/components/rehearsal/RehearsalSubsToTellSheet';
@@ -6890,7 +6891,7 @@ export default function AuthenticatedApp() {
       <React.Suspense fallback={null}>
         <AnimatePresence>
           {showBandMembers && <BandMembersView key="band-members" onClose={() => setShowBandMembers(false)} onCreateBand={handleRequestCreateBand} onOpenEvent={(eventId) => void navigateToEvent(eventId)} />}
-          {showSetlistManager && <SetlistManagerView key="setlist-manager" onClose={() => setShowSetlistManager(false)} onCreateBand={handleRequestCreateBand} />}
+          {showSetlistManager && <RepertoirePlaces key="setlist-manager"><SetlistManagerView onClose={() => setShowSetlistManager(false)} onCreateBand={handleRequestCreateBand} /></RepertoirePlaces>}
           {showSettings && (
             <SettingsView
               key="settings"

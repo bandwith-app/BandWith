@@ -132,6 +132,8 @@ export interface SongPageProps {
   onOpenExternal: (song: Song) => void;
   /** More options (e.g. "Copy to my bands"), after the page's own. */
   extraActions?: (song: Song) => SheetAction[];
+  /** My songs: a row in Options, and the line that says where this song stands. The song is mine alone: nothing here speaks of a band. */
+  mySongs?: { action?: SheetAction; state?: React.ReactNode };
 }
 
 /** The openAt requests already followed (a page opened again doesn't follow it again). */
@@ -196,6 +198,7 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
   spot,
   onSpotDone,
   extraActions,
+  mySongs,
 }) => {
   const t = useT();
   const player = usePlayer();
@@ -427,7 +430,7 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
     });
 
   // Copy to my bands (case 55): an admin of another band too.
-  const copyTo = useCopyToBands(current, isAdmin);
+  const copyTo = useCopyToBands(current, isAdmin && !mySongs);
   // Options: the status, the outside link, Delete. Editing is the Editor; members suggest from the bar.
   const actions: SheetAction[] = [
     // Members: always here; the bar shows it too where it fits (case 33).
@@ -645,8 +648,9 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
     const none = !read.view;
     const about: SheetAction[] = [
       ...(isAdmin
-        ? [{ key: 'edit', label: t('Edit song'), hint: t('For the whole band'), icon: <Pencil />, more: true, onSelect: () => edit(null) }]
+        ? [{ key: 'edit', label: t('Edit song'), hint: mySongs ? t('Only you see this song') : t('For the whole band'), icon: <Pencil />, more: true, onSelect: () => edit(null) }]
         : []),
+      ...(mySongs?.action ? [mySongs.action] : []),
       ...(files.length > 0 || isAdmin
         ? [
             {
@@ -659,8 +663,8 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
             },
           ]
         : []),
-      ...(isAdmin ? [{ key: 'bandnote', label: t('Band note'), hint: bandNotes.notes || t('Everyone in the band sees it'), icon: <StickyNote />, more: true, onSelect: () => edit('notes') }] : []),
-      { key: 'mynote', label: t('My note'), hint: t('On the whole song, only you see it'), icon: <Lock />, more: true, onSelect: () => openNoteFor(mine, null) },
+      ...(isAdmin ? [{ key: 'bandnote', label: mySongs ? t('Song note') : t('Band note'), hint: mySongs ? t('Goes with the song if you propose it') : bandNotes.notes || t('Everyone in the band sees it'), icon: <StickyNote />, more: true, onSelect: () => edit('notes') }] : []),
+      { key: 'mynote', label: t('My note'), hint: mySongs ? t('Only you, always') : t('On the whole song, only you see it'), icon: <Lock />, more: true, onSelect: () => openNoteFor(mine, null) },
       ...(live ? [{ key: 'live', label: t('Ready for Live'), hint: live.label, icon: live.ready ? <CheckCircle2 /> : <AlertCircle />, more: true, onSelect: () => setLiveOpen(true) }] : []),
     ];
     // A member's first: what to do about something wrong in the song.
@@ -683,6 +687,7 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
           hasChords={hasChords}
           statusLabel={statusLabel}
           bandNote={bandNotes.notes || null}
+          state={mySongs?.state}
           onPlay={none && !current.audio_url ? undefined : practice}
           onEdit={edit}
           onSuggest={() => onSuggestChange(current)}

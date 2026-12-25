@@ -193,3 +193,11 @@ On:
 Off: today's page, unchanged. What a person chose with the flag on stays on their device and does nothing.
 
 **Test devices** can force it whatever the band says: in the web inspector, `localStorage.setItem('bw-song-page-v2', 'on')` (or `'off'`; remove the key to follow the band again), then open the song again.
+
+## Rollout flag: `my_songs` (per band, OFF by default)
+
+My songs (Repertoire 2.0): each musician's own songs and setlists beside the band's, in the same Repertoire. Same system and statements as `song_page_v2`, key `my_songs`. It needs the migrations from 325 on: don't switch it on before they are applied.
+
+On: the Repertoire has two places, the band's and My songs; a search looks in both; songs and setlists can be brought from a band and proposed back; admins review a member's version part by part. Off: the Repertoire as before; what was saved stays.
+
+**Test devices**: `localStorage.setItem('bw-my-songs', 'on')`. In a development build: the demo with `?demo-fixture=my-songs` (or `my-songs-empty`).
