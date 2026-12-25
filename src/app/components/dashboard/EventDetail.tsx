@@ -3736,7 +3736,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                           )
                         : null}
                     {answerInHero && (
-                      <span {...spot('answer')} className="h-4 px-1.5 rounded-full bw-label-xs inline-flex items-center gap-1 whitespace-nowrap" style={heroChipStyle}>
+                      <span data-testid="ed-gig-answered" {...spot('answer')} className="h-4 px-1.5 rounded-full bw-label-xs inline-flex items-center gap-1 whitespace-nowrap" style={heroChipStyle}>
                         <Check className="w-3 h-3" aria-hidden />
                         {t("You're in")}
                       </span>

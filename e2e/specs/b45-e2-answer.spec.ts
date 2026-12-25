@@ -124,7 +124,7 @@ test.describe('member', () => {
     await app.page.context().setOffline(true);
     await accept.click();
     const line = eventDetail(app).getByTestId('ed-gig-answered');
-    await expect(line).toContainText(app.t('{answer} · sends when you’re online', { answer: app.t('Going') }));
+    await expect(line).toContainText(app.t('{answer} · sends when you’re online', { answer: app.t("I'm in") }));
     // Not the green pill of a saved answer.
     await expect(line.locator('.bg-success')).toHaveCount(0);
     await shot(app, '77-offline');
@@ -166,7 +166,7 @@ test.describe('member', () => {
     await app.page.context().setOffline(false);
     await expect(app.page.getByText(app.t('{title} moved to a new date, so your answer wasn’t sent. Answer again for the new date.', { title: SEED.wedding })).first()).toBeVisible({ timeout: 20_000 });
     if (!(await accept.isVisible())) await app.page.getByRole('button', { name: app.t('Back'), exact: true }).filter({ visible: true }).last().click();
-    await expect(accept, 'asked again, not a green "Going"').toBeVisible();
+    await expect(accept, 'asked again, not "You are in"').toBeVisible();
     await expect(eventDetail(app).getByTestId('ed-gig-answered')).toHaveCount(0);
     await shot(app, '77-chat-refused');
   });
