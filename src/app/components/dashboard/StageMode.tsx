@@ -436,7 +436,8 @@ export const StageMode: React.FC<StageModeProps> = ({
   const lyricsSong = songs[Math.max(0, current)];
   const [savedView, setSavedView] = useSongViewPreference(lyricsSong?.digital);
   // A score that can't follow: its words for this song, the saved view untouched.
-  const wordsOnce = useWordsOnce(current);
+  const wordsKey = (song: StageSong | undefined, i: number) => song?.id ?? i;
+  const wordsOnce = useWordsOnce(wordsKey(lyricsSong, current));
   const songView = wordsOnce.words ? 'lyrics' : savedView;
   const setSongView = (v: typeof savedView) => {
     wordsOnce.end();
@@ -1114,10 +1115,11 @@ export const StageMode: React.FC<StageModeProps> = ({
   // transpose, voice parts and Follow (Big chords while the band plays it).
   const renderRegiaSong = (song: StageSong, i: number) => {
     const content = song === lyricsSong ? lyricsContent : { lyrics: normalizeLyrics(song.lyrics), chart: song.chart, digital: song.digital };
-    const songBody = (
+    const key = wordsKey(song, i);
+    const body = (
       <SongBody
         song={content}
-        view={song === lyricsSong ? (bigChords ? 'chords' : songView) : savedBig ? 'chords' : savedView}
+        view={wordsOnce.has(key) ? 'lyrics' : savedBig ? 'chords' : savedView}
         size={lyricsSize.size}
         muted="text-white/60"
         line="border-white/25"
@@ -1125,6 +1127,8 @@ export const StageMode: React.FC<StageModeProps> = ({
         chartClassName="w-full flex flex-col gap-5 pt-1 pb-6 text-white"
       />
     );
+    // "Open the words" here opens this song's words, whichever one is playing.
+    const songBody = <ScoreWordsContext.Provider value={live ? () => wordsOnce.open(key) : null}>{body}</ScoreWordsContext.Provider>;
     if (i !== Math.max(0, current) || song !== lyricsSong) return songBody;
     return (
       <TransposeProvider semitones={semitones} songKey={lyricsKey}>
@@ -1185,7 +1189,7 @@ export const StageMode: React.FC<StageModeProps> = ({
     ) : null;
 
   // A score that can't follow says so in Live, with the words one tap away (ScorePane).
-  const openWords = live ? wordsOnce.open : null;
+  const openWords = live ? () => wordsOnce.open() : null;
 
   return (
     <ScoreWordsContext.Provider value={openWords}>
@@ -2290,6 +2294,7 @@ export const StageMode: React.FC<StageModeProps> = ({
           big={bigChords}
           onBig={setBigChords}
           renderSong={renderRegiaSong}
+          wordsFor={(song, i) => wordsOnce.has(wordsKey(song, i))}
           canAddSongs={live.canReorder && !!bandId}
           onAddSong={() => setExtraOpen(true)}
           onExit={() => setRegiaFullPref(false)}
