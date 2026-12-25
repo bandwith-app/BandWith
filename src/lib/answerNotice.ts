@@ -129,6 +129,24 @@ function writeUntold(memberUserId: string, list: KeptAnswer[]) {
   } catch {
     /* storage blocked: Try again still works */
   }
+  untoldListeners.forEach((l) => l());
+}
+
+const untoldListeners = new Set<() => void>();
+/** Told or kept: the lists that show it follow (useUntoldAnswers). */
+export function onUntoldChange(fn: () => void): () => void {
+  untoldListeners.add(fn);
+  return () => {
+    untoldListeners.delete(fn);
+  };
+}
+/** What is kept for this account, as written. */
+export function untoldRaw(memberUserId: string | null | undefined): string | null {
+  try {
+    return memberUserId ? localStorage.getItem(UNTOLD_PREFIX + memberUserId) : null;
+  } catch {
+    return null;
+  }
 }
 
 const sameRequest = (a: AnswerNoticeInput, b: AnswerNoticeInput) => (a.requestId ?? a.status) === (b.requestId ?? b.status) && a.status === b.status;

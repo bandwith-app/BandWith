@@ -8161,6 +8161,8 @@ const dict: Dictionary = {
   "Booked {year}": "Réservé {year}",
   "Pay coming up": "Cachets à venir",
   "Played {year}": "Joué {year}",
+  "The admins weren’t told yet": "Les admins n’ont pas encore été prévenus",
+  "Note sent to the admins": "Note envoyée aux admins",
 };
 
 export default dict;

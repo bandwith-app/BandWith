@@ -1300,7 +1300,8 @@ export const notifyMemberNote = async (
   eventDate: string | undefined,
   memberName: string,
   memberUserId: string,
-  status: 'confirmed' | 'declined',
+  /** free / busy: on a possible date, which has no name for the member. */
+  status: 'confirmed' | 'declined' | 'free' | 'busy',
   note: string,
   once: AnswerNoticeOnce = {},
 ): Promise<{ error: Error | null }> => {
@@ -1312,9 +1313,9 @@ export const notifyMemberNote = async (
       user_id: adminId,
       type: 'event_update' as NotificationType,
       title: `Note from ${memberName}${day ? ` · ${day}` : ''}`,
-      body: `“${note}”\n${status === 'confirmed' ? 'Going' : "Can't make it"}: ${eventTitle}`,
+      body: `“${note}”\n${status === 'confirmed' ? 'Going' : status === 'free' ? 'Free' : "Can't make it"}${eventTitle || day ? `: ${eventTitle || day}` : ''}`,
       band_id: bandId,
-      data: { kind: 'answer_note', event_id: eventId, event_title: eventTitle, event_date: eventDate, member_name: memberName, member_user_id: memberUserId, note, subtitle: eventTitle },
+      data: { kind: 'answer_note', event_id: eventId, ...(eventTitle ? { event_title: eventTitle, subtitle: eventTitle } : {}), event_date: eventDate, member_name: memberName, member_user_id: memberUserId, note },
       read: false,
     })), once.answerRequest);
     if (error) throw error;

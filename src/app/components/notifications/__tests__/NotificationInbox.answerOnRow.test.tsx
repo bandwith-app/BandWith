@@ -5,7 +5,7 @@
  */
 import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 
 vi.mock('@/lib/AuthContext', () => ({ useAuth: () => ({ user: { id: 'u-1' } }) }));
 vi.mock('@/app/hooks/useLineupSoFar', () => ({ useLineupSoFar: () => null }));
@@ -19,6 +19,7 @@ vi.mock('@/lib/services/rehearsalPolls', async (orig) => ({
 }));
 
 import { giveAnswer, resetRowAnswers } from '@/lib/rowAnswer';
+import { forgetUntoldFor } from '@/lib/answerNotice';
 import { resetDeferredDeletes } from '@/lib/deferredDelete';
 import { NotificationDetailModal } from '../NotificationDetailModal';
 
@@ -117,5 +118,18 @@ describe('the inbox, answered on its rows', () => {
     fireEvent.click(row().getByText('Holiday Party'));
     expect(onOpenRSVP).toHaveBeenCalledWith(expect.objectContaining({ id: 'n-e1' }), preset);
     expect(onNavigate).not.toHaveBeenCalled();
+  });
+
+  it('answered, but the notice to the admins failed: the row says they don’t know yet, until they do', async () => {
+    const answered = { myAnswers: { e1: { status: 'confirmed', respondedAt: new Date().toISOString() } } };
+    const onTellAdmins = vi.fn();
+    localStorage.setItem('bw:untold_answers:u-1', JSON.stringify([{ eventId: 'e1', status: 'confirmed', memberUserId: 'u-1', bandId: 'b', title: 'Holiday Party', keptAt: new Date().toISOString(), date: '2099-12-04' }]));
+    inbox([invite('e1')], [gig('e1')], { ...answered, onTellAdmins } as Props);
+    expect(row().getByText('The admins weren’t told yet')).toBeTruthy();
+    fireEvent.click(row().getByRole('button', { name: /^Try again/ }));
+    expect(onTellAdmins).toHaveBeenCalledTimes(1);
+    act(() => forgetUntoldFor('u-1', 'e1'));
+    expect(row().queryByText('The admins weren’t told yet')).toBeNull();
+    expect(row().getByText("You said you're in")).toBeTruthy();
   });
 });

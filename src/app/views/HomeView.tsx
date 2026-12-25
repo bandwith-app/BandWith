@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { motion } from 'motion/react';
 import { BarChart3, Box, CheckSquare, EyeOff, FileSignature, Music, Users } from '@/app/components/icons';
@@ -57,6 +57,8 @@ import { BandTools, type BandTool } from '@/app/components/home/BandTools';
 import { DayFirstStep, DayMine, DayNews, DayNext, Waiting, type DayChanges } from '@/app/components/home/HomeDay';
 import { daysFromToday, relativeDays } from '@/app/components/duo/modes/shared';
 import { askSpot, type SpotFocus } from '@/lib/spotlight';
+import { askKeysOf, publishHomeAsks } from '@/lib/homeAsks';
+import { useUntoldAnswers } from '@/app/hooks/useUntoldAnswers';
 import { clockLabel } from '@/lib/clock';
 import { endsAfterMidnightNow, onePerEvent, stillOn } from '@/lib/upcomingList';
 import { collapseResidencyNights } from '@/lib/residency';
@@ -167,7 +169,9 @@ interface HomeViewProps {
   /** A possible date answered on its row. */
   onAnswerHold?: (eventId: string, answer: RowAnswer) => void;
   /** The answer sheet, with a note to write. */
-  onAnswerNote?: (eventId: string, answer: RowAnswer) => void;
+  onAnswerNote?: (eventId: string, answer: RowAnswer, via: 'invite' | 'hold') => void;
+  /** The admins weren't told of a saved answer: sends the notice again. */
+  onTellAdmins?: () => void;
   /** A poll with nothing left to answer: its notices are done with. */
   onPollRead?: (pollId: string, poll: RehearsalPoll | null) => void;
   /** Opens a rehearsal poll (vote sheet) from the Band desk's action items. */
@@ -356,6 +360,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
   onAnswerEvent,
   onAnswerHold,
   onAnswerNote,
+  onTellAdmins,
   onPollRead,
   onOpenPoll,
   onCreateGig,
@@ -689,11 +694,13 @@ export const HomeView: React.FC<HomeViewProps> = ({
   // 2.0: answered on the row. A poll stays while its dates are tapped, until Done.
   const [voting, setVoting] = useState<ReadonlySet<string>>(() => new Set());
   const given = useGivenAnswers();
+  const untold = useUntoldAnswers(currentUserId);
   const allTurnItems = useMemo(
     () =>
       yourTurn({
         today: todayIso,
         userId: currentUserId,
+        untold,
         isAdmin: !!isAdmin && !isSolo,
         events: dashboardData?.upcomingEvents || [],
         possible: dashboardData?.possibleEvents,
@@ -722,7 +729,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
           .map((r) => ({ quoteId: r.quoteId, date: r.date as string, place: holdPlace(r), time: holdTime(r), bandName: r.bandName, eventId: r.eventId })),
         confirmedEventIds: confirmedIds,
       }),
-    [dueReminders, confirmedIds, todayIso, currentUserId, isAdmin, isSolo, dashboardData?.upcomingEvents, dashboardData?.possibleEvents, dashboardData?.recentQuotes, eventMembersMap, dateHolds, payoutGigs, payoutsAwaitingReceipt, activePolls, voting, practiseGroups, myTodos],
+    [dueReminders, confirmedIds, todayIso, currentUserId, isAdmin, isSolo, dashboardData?.upcomingEvents, dashboardData?.possibleEvents, dashboardData?.recentQuotes, eventMembersMap, dateHolds, payoutGigs, payoutsAwaitingReceipt, activePolls, voting, practiseGroups, myTodos, untold],
   );
   // Sent: off the list at once, whatever is still being read again.
   const turnItems = useMemo(
@@ -742,9 +749,10 @@ export const HomeView: React.FC<HomeViewProps> = ({
     ...(onAnswerEvent
       ? {
           onAnswer: (item, answer) => (item.kind === 'hold' ? onAnswerHold?.(item.eventId, answer) : onAnswerEvent(item.event.id, answer, item.event.date)),
-          onAnswerNote: onAnswerNote && ((item, answer) => onAnswerNote(item.event.id, answer)),
+          onAnswerNote: onAnswerNote && ((item, answer) => (item.kind === 'hold' ? onAnswerNote(item.eventId, answer, 'hold') : onAnswerNote(item.event.id, answer, 'invite'))),
         }
       : {}),
+    onTellAdmins,
     renderPoll: (pollId) => {
       const poll = activePolls.find((p) => p.id === pollId);
       if (!poll || !currentUserId || !poll.options?.length) return null;
@@ -788,6 +796,12 @@ export const HomeView: React.FC<HomeViewProps> = ({
   // One column on phones and narrow panes; two from 720 px (iPad, Duo open).
   const [columnsRef, columnsWidth] = useElementWidth();
   const twoCol = !day && columnsWidth >= 720;
+  // The questions in sight here: the pop-up at launch doesn't ask them again over their row.
+  const datesRead = !datesWaiting && !dashboardLoading && (isSolo || dateHolds !== null);
+  useEffect(() => {
+    publishHomeAsks({ bandId: contextBand?.id ?? null, settled: datesRead, keys: askKeysOf(twoCol ? turnItems : turnItems.slice(0, TURN_PHONE_LIMIT)) });
+  }, [contextBand?.id, datesRead, turnItems, twoCol]);
+  useEffect(() => () => publishHomeAsks(null), []);
   // A new band (admin, nobody else, nothing planned): the Get started steps.
   const bandMembers = contextBand?.members?.length ?? 0;
   const maybeNewBand = !!isAdmin && !isSolo && !!contextBand?.id && (dashboardData?.upcomingEvents || []).length === 0;

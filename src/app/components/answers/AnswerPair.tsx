@@ -20,7 +20,7 @@ export const AnswerPair: React.FC<{
   given?: GivenAnswer;
   onAnswer: (answer: RowAnswer) => void;
   onUndo: () => void;
-  /** Opens the answer sheet, with a note to write (gigs and rehearsals; a possible date has none). */
+  /** A note to write with the answer. */
   onNote?: (answer: RowAnswer) => void;
 }> = ({ ask, subject, given, onAnswer, onUndo, onNote }) => {
   const t = useT();

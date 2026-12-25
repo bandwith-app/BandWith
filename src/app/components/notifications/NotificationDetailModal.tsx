@@ -59,6 +59,7 @@ import { inviteFeeCurrency, inviteFeeToShow } from '@/lib/inviteFee';
 import { residencyInviteAnswer } from '@/lib/residency';
 import { invitePay, nightTimesDiffer, readInviteNights, type InviteNight } from '@/lib/residencyInviteNights';
 import { notificationTypeLine } from '@/lib/notificationTypeLine';
+import { useUntoldAnswers } from '@/app/hooks/useUntoldAnswers';
 import { bodyAfterName, noticeName } from '@/lib/noticeName';
 import { useAuth } from '@/lib/AuthContext';
 import { useLineupSoFar } from '@/app/hooks/useLineupSoFar';
@@ -162,7 +163,9 @@ interface NotificationDetailModalProps {
   /** 2.0: an answer given on the row, sent once its Undo is over (lib/rowAnswer). */
   onAnswerRow?: (ask: { eventId: string; via: 'invite' | 'hold'; date?: string }, answer: RowAnswer) => void;
   /** The answer sheet, with a note to write. */
-  onAnswerNote?: (eventId: string, answer: RowAnswer) => void;
+  onAnswerNote?: (eventId: string, answer: RowAnswer, via: 'invite' | 'hold') => void;
+  /** The admins weren't told of a saved answer: sends the notice again. */
+  onTellAdmins?: () => void;
   /** The dates this person is asked to keep free; null: not read yet. */
   holds?: readonly DateHold[] | null;
   /** The person's own answers, by event id. */
@@ -334,6 +337,7 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
   savedAt,
   onAnswerRow,
   onAnswerNote,
+  onTellAdmins,
   holds,
   myAnswers,
   onPollRead,
@@ -434,6 +438,7 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
   const { user: authUser } = useAuth();
   const isPollNotif = (n: NotificationData) => n.type === 'rehearsal_poll' || n.type === 'rehearsal_proposal';
   const given = useGivenAnswers();
+  const untold = useUntoldAnswers(authUser?.id);
   const { polls, reload: reloadPoll } = useInboxPolls(isOpen ? allNotifications.map(pollIdOf).filter((id): id is string => !!id) : [], authUser?.id);
   const now = new Date();
   const todayIso = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
@@ -725,7 +730,8 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
           onAnswerRow?.({ eventId: state.eventId, via: state.via, date }, answer);
         }}
         onUndo={() => state.kind === 'ask' && undoAnswer(state.eventId)}
-        onNote={onAnswerNote && state.kind === 'ask' && state.via === 'invite' ? (answer) => onAnswerNote(state.eventId, answer) : undefined}
+        onNote={onAnswerNote && state.kind === 'ask' ? (answer) => onAnswerNote(state.eventId, answer, state.via) : undefined}
+        onTellAdmins={state.kind === 'answered' && onTellAdmins && untold.some((u) => u.eventId === state.eventId) ? onTellAdmins : undefined}
         openLabel={state.kind === 'open' ? (notif.type === 'rehearsal_proposal' ? t('View proposal') : t('Answer')) : state.kind === 'poll' && !state.poll ? t('Vote on dates') : undefined}
         poll={
           pollId && authUser?.id

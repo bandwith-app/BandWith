@@ -94,7 +94,7 @@ import { receiptFor, removeChatFromList, createChat as createChatService, chatEr
 import { createdToast } from "@/lib/createdToast";
 import { UserError, userMessage } from "@/lib/userError";
 import { ToastText } from "@/app/components/bw/ToastText";
-import { deleteNotification as deleteNotificationService, createNotification } from "@/lib/services/notifications";
+import { deleteNotification as deleteNotificationService, createNotification, notifyMemberNote } from "@/lib/services/notifications";
 import { collapseInbox, rowIds, withoutRows, type InboxRow } from "@/lib/inboxDuplicates";
 import { useAppIconNumber } from "@/app/hooks/useAppIconNumber";
 import { ErrorState } from "@/app/components/ui/ErrorState";
@@ -253,7 +253,7 @@ import { isGigMismatchError, republishClientQuote, type QuoteMessageKind } from 
 import { shareStepAfterEdit } from "@/lib/quoteUpdateStep";
 import type { Quote as AppQuote } from "@/app/data/quotes";
 import { quoteMusicianFee } from "@/lib/services/quoteMath";
-import { DATE_HOLDS_CHANGED, holdPlace, isDateHoldType, isQuoteStageEvent } from "@/lib/dateHolds";
+import { DATE_HOLDS_CHANGED, holdPlace, isDateHoldType, isQuoteStageEvent, type DateHold } from "@/lib/dateHolds";
 import { possibleGigs } from "@/lib/yourTurn";
 
 import { ChatDetailModal, NewChatModal } from "@/app/components/chat";
@@ -265,7 +265,9 @@ import { NoBandRehearsalModal } from "@/app/components/modals/NoBandRehearsalMod
 import type { BandRequiredReason } from "@/app/components/band/BandRequired";
 import { useBandFeatures } from "@/lib/bandFeatures";
 import { ChooseBandProposalModal, type BandOption } from "@/app/components/modals/ChooseBandProposalModal";
-import { giveAnswer, sendAnswerNow, type RowAnswer } from "@/lib/rowAnswer";
+import { giveAnswer, givenAnswers, sendAnswerNow, type RowAnswer } from "@/lib/rowAnswer";
+import { useLaunchAsk } from "@/lib/homeAsks";
+import { HoldNoteSheet } from "@/app/components/answers/HoldNoteSheet";
 import { sendHoldAnswer } from "@/lib/sendHoldAnswer";
 import { scheduleDelete } from "@/lib/deferredDelete";
 import type { AnswerSeen } from "@/lib/inboxAnswerSeen";
@@ -1092,18 +1094,21 @@ export default function AuthenticatedApp() {
   const hasPromptedInitialNotifs = useRef(false);
   // Invites whose answer waits on this phone (case 298): looked past, not asked again.
   const answerWaitingInvites = useRef(new Set<string>());
+  // 2.0: the question found at the start. Already on a row of Home, its answers in sight: no pop-up over it.
+  const [launchAsk, setLaunchAsk] = useState<import('@/lib/services/notifications').Notification | null>(null);
+  const askedOnHome = useRef(new Set<string>());
   useEffect(() => {
-    if (!realNotifications?.length || hasPromptedInitialNotifs.current || rsvpNotification || pollNotification || urgentNotification) return;
+    if (!realNotifications?.length || hasPromptedInitialNotifs.current || rsvpNotification || pollNotification || urgentNotification || launchAsk) return;
 
     // Look for unread event invite (where user is not the creator)
     const unreadInvite = realNotifications.find(
-      (n) => !n.read && n.type === 'event_invite' && n.data?.creator_id !== user?.id && !answerWaitingInvites.current.has(n.id) && !openedThisVisit.current.has(n.id)
+      (n) => !n.read && n.type === 'event_invite' && n.data?.creator_id !== user?.id && !answerWaitingInvites.current.has(n.id) && !askedOnHome.current.has(n.id) && !openedThisVisit.current.has(n.id)
     );
     if (unreadInvite) {
       hasPromptedInitialNotifs.current = true;
       const eventId = unreadInvite.data?.event_id as string | undefined;
       if (!eventId || !user?.id) {
-        setUrgentNotification(unreadInvite);
+        setLaunchAsk(unreadInvite);
         return;
       }
       // Answered meanwhile (from the gig, a push, another device): mark it read
@@ -1118,7 +1123,7 @@ export default function AuthenticatedApp() {
         }
         if (prompt === 'ask') {
           if (!openedThisVisit.current.has(unreadInvite.id)) {
-            setUrgentNotification(unreadInvite);
+            setLaunchAsk(unreadInvite);
             return;
           }
           // Opened while this was checked: look for the next one.
@@ -1134,20 +1139,20 @@ export default function AuthenticatedApp() {
 
     // Look for unread rehearsal poll
     const unreadPoll = realNotifications.find(
-      (n) => !n.read && (n.type === 'rehearsal_poll' || n.type === 'rehearsal_proposal') && !openedThisVisit.current.has(n.id)
+      (n) => !n.read && (n.type === 'rehearsal_poll' || n.type === 'rehearsal_proposal') && !askedOnHome.current.has(n.id) && !openedThisVisit.current.has(n.id)
     );
     if (unreadPoll) {
       hasPromptedInitialNotifs.current = true;
       const pollId = unreadPoll.data?.poll_id as string | undefined;
       if (!pollId || !user?.id) {
-        setUrgentNotification(unreadPoll);
+        setLaunchAsk(unreadPoll);
         return;
       }
       // Voted meanwhile, locked in, declined or expired: read, and the next one is looked for, as with invites.
       void pollPrompt(unreadPoll.type, pollId, user.id).then((prompt) => {
         if (prompt === 'ask') {
           if (!openedThisVisit.current.has(unreadPoll.id)) {
-            setUrgentNotification(unreadPoll);
+            setLaunchAsk(unreadPoll);
             return;
           }
           hasPromptedInitialNotifs.current = false;
@@ -1158,7 +1163,22 @@ export default function AuthenticatedApp() {
         markRowsReadRef.current([unreadPoll.id]);
       });
     }
-  }, [realNotifications, user?.id, rsvpNotification, pollNotification, urgentNotification]);
+  }, [realNotifications, user?.id, rsvpNotification, pollNotification, urgentNotification, launchAsk]);
+  useLaunchAsk(
+    launchAsk,
+    (n) => {
+      // On Home: the next one is looked for (another band's has no row there).
+      askedOnHome.current.add(n.id);
+      hasPromptedInitialNotifs.current = false;
+      setLaunchAsk(null);
+    },
+    (n) => {
+      setLaunchAsk(null);
+      if (openedThisVisit.current.has(n.id)) hasPromptedInitialNotifs.current = false;
+      else setUrgentNotification(n);
+    },
+  );
+
 
   const handleOpenUrgentNotification = useCallback(async (notif: import('@/lib/services/notifications').Notification) => {
     // Answered now: the spot another notification asked for must not light behind the sheet.
@@ -5302,11 +5322,35 @@ export default function AuthenticatedApp() {
     });
   };
   /** "Add a note": the answer is sent first, so a sheet closed with nothing written loses nothing; then the sheet, on that answer. */
-  const noteOnRow = (eventId: string, answer: RowAnswer) => {
+  const noteOnRow = (eventId: string, answer: RowAnswer, via: 'invite' | 'hold' = 'invite') => {
+    if (via === 'hold') {
+      const hold = myDateHolds?.find((h) => h.eventId === eventId);
+      // Not saved: the row is back, and has said why.
+      if (hold) void sendAnswerNow(eventId).then(() => givenAnswers()[eventId]?.state === 'sent' && setHoldNote({ hold, answer }));
+      return;
+    }
     void sendAnswerNow(eventId).then(() => {
       setRsvpPreset(answer === 'yes' ? 'confirmed' : 'declined');
       setRsvpNotification(rowInviteRef.current(eventId) as any);
     });
+  };
+  /** "Try again" where a saved answer says the admins weren't told yet (Home, the inbox). */
+  const tellAdminsAgain = () => {
+    if (!user?.id) return;
+    void resendUntold(user.id).then(({ told, failed }) => {
+      if (failed > 0) setSaveToast({ message: t("Your answer is saved. The admins weren't told yet."), type: 'error' });
+      // Neither: the answer changed since, and that one was told.
+      else if (told > 0) setSaveToast({ message: t('Done. The band’s admins were told.'), type: 'success' });
+    });
+  };
+  const [holdNote, setHoldNote] = useState<{ hold: DateHold; answer: RowAnswer } | null>(null);
+  /** A note on a possible date, to the band's admins. The gig has no name for a member: its day. Rejects when it wasn't sent. */
+  const sendHoldNote = async (hold: DateHold, answer: RowAnswer, note: string) => {
+    if (!user?.id) throw new Error('signed out');
+    const name = personName({ full_name: profile?.full_name || user.user_metadata?.full_name, email: user.email }, 'Member');
+    const { error } = await notifyMemberNote(hold.bandId, hold.eventId, '', hold.date, name, user.id, answer === 'yes' ? 'free' : 'busy', note, { answerRequest: newAnswerRequestId() });
+    if (error) throw error;
+    setSaveToast({ message: t('Note sent to the admins'), type: 'success' });
   };
   const rowInviteRef = useRef(rowInvite);
   rowInviteRef.current = rowInvite;
@@ -6766,6 +6810,7 @@ export default function AuthenticatedApp() {
             onAnswerEvent={answerOnRow}
             onAnswerHold={answerHoldOnRow}
             onAnswerNote={noteOnRow}
+            onTellAdmins={tellAdminsAgain}
             onPollRead={settlePollNotices}
             onOpenPoll={(poll) => setVotePollId(poll.id)}
             onCreateGig={() => { setCreateEventInitialDate(null); setEditingEventData(null); if (!isAdmin || isSolo) { setEditingPersonalGig(null); setShowPersonalGigModal(true); } else { setCreateEventType(null); setIsCreateEventOpen(true); } }}
@@ -7295,6 +7340,7 @@ export default function AuthenticatedApp() {
             onClose={() => setHoldSheetEventId(null)}
             onShowToast={(message, type) => setSaveToast({ message, type })}
           />
+          <HoldNoteSheet key="hold-note-sheet" asked={holdNote} onSend={sendHoldNote} onClose={() => setHoldNote(null)} />
           <DraftPreviewSheet key="draft-preview-sheet"
             draft={previewDraft}
             onClose={() => setPreviewDraftId(null)}
@@ -7426,6 +7472,7 @@ export default function AuthenticatedApp() {
             onMarkAllAsRead={markRowsRead}
             onAnswerRow={({ eventId, via, date }, answer) => (via === 'hold' ? answerHoldOnRow(eventId, answer) : answerOnRow(eventId, answer, date))}
             onAnswerNote={noteOnRow}
+            onTellAdmins={tellAdminsAgain}
             holds={myDateHolds}
             myAnswers={myEventAnswers}
             onPollRead={settlePollNotices}
