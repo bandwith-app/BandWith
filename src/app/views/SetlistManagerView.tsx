@@ -28,6 +28,7 @@ import {
   Volume2,
   Copy,
   Users,
+  Lock,
 } from '@/app/components/icons';
 import { closePracticePage, keyInPractice, openPracticeReader, PRACTICE_PAGE, practiceStep, resumePractice, setlistGoesOn, setSetlistGoesOn, startPractice, takePracticePage, updatePractice, usePracticeSession } from '@/lib/practiceSession';
 import { MiniPlayerEndSpacer } from '@/app/components/ui/MiniPlayerEndSpacer';
@@ -101,7 +102,7 @@ import { useBandFeatures } from '@/lib/bandFeatures';
 import { allSetlists, allSongs, useRepertoirePlace, type PlaceTarget } from '@/app/components/mysongs/RepertoirePlaces';
 import { AllBandsList, PlaceSongRow, SongOwnerRow } from '@/app/components/mysongs/AllBandsList';
 import { BandPickSheet, WhereSheet } from '@/app/components/mysongs/BandPicker';
-import { stateOfLink } from '@/lib/services/mySongs';
+import { bringSongs, stateOfLink } from '@/lib/services/mySongs';
 import { SongStateLine } from '@/app/components/mysongs/state';
 import { SongBandsSheet, SongStateRow } from '@/app/components/mysongs/SongBandsSheet';
 import { BringSheet } from '@/app/components/mysongs/BringSheet';
@@ -111,7 +112,11 @@ import { SongPage, type SongOpenAt } from '@/app/components/songs/SongPage';
 import { OPEN_SONG_AT, REPERTOIRE_LIST, takeSongTarget } from '@/lib/songEdit';
 import { lightAround, newestRows } from '@/lib/repertoireSpot';
 import { askSpot, clearSpot, spotGone, spotGoneLine, useSpotAsk, useSpotLoaded, type SpotAsk } from '@/lib/spotlight';
-import { AddSongSheet } from '@/app/components/songs/QuickAddSong';
+import { AddSongSheet, type ManyInfo } from '@/app/components/songs/QuickAddSong';
+import { bandFilesOf, withBandFiles } from '@/lib/mySongs/files';
+import { SongAddPage } from '@/app/components/songs/editor/SongAddPage';
+import { useSongPageV2 } from '@/lib/songPageV2';
+import { runGuarded } from '@/lib/unsavedGuard';
 import { OfflineAudioCard } from '@/app/components/event/OfflineAudioCard';
 import { SetBlocks } from '@/app/components/ui/SetBlocks';
 import { SongPicker, type PickedSong } from '@/app/components/ui/SongPicker';
@@ -312,6 +317,11 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
   }, [showAddSong]);
   const [showAddSetlist, setShowAddSetlist] = useState(false);
   const [openSongId, setOpenSongId] = useState<string | null>(null);
+  // Repertoire 2.0 (song_page_v2): an admin adds a song on the editor's own screen.
+  const songPageV2 = useSongPageV2(selectedBand?.id);
+  const addOnPage = songPageV2 && isAdmin;
+  /** Just added there: the list goes to it. */
+  const [addedSongId, setAddedSongId] = useState<string | null>(null);
   // openSongAt (block 3): a song's page, or its editor at a step, asked from elsewhere.
   const [songOpenAt, setSongOpenAt] = useState<SongOpenAt>(null);
   /** The page asked for from somewhere else (a gig, Home, To practice): shown while it is read, and its Back is there. */
@@ -967,6 +977,14 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
 
   // 317: a waiting song opens its sheet (to change it before it goes); a refused one, the not-saved list.
   const openSongRow = (song: Song, open: boolean) => {
+    // A song being added beside the list gives its place, asking first about what is typed.
+    if (addOnPage && showAddSong) return runGuarded(() => {
+      setShowAddSong(false);
+      showSongRow(song, open);
+    });
+    showSongRow(song, open);
+  };
+  const showSongRow = (song: Song, open: boolean) => {
     // (A song of the band with a change waiting, or refused, opens as always.)
     if (pending.songs.some((x) => x.id === song.id)) setWaitingSong(song);
     else if (!storedSongs.some((x) => x.id === song.id) && pending.refusedSongs.some((x) => x.id === song.id)) window.dispatchEvent(new Event(OPEN_NOT_SAVED_EVENT));
@@ -977,6 +995,18 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     });
     else setOpenSongId(open ? null : song.id);
   };
+
+  // Added on the new page: the list goes to the new song, whatever was searched before.
+  useEffect(() => {
+    if (!addedSongId || !shownSongs.some((s) => s.id === addedSongId)) return;
+    const id = window.setTimeout(() => {
+      const row = document.querySelector<HTMLElement>(`[data-song-row="${CSS.escape(addedSongId)}"]`);
+      row?.scrollIntoView({ block: 'center' });
+      row?.querySelector<HTMLElement>('[data-testid="rep-song-row"]')?.focus({ preventScroll: true });
+      setAddedSongId(null);
+    }, 80);
+    return () => window.clearTimeout(id);
+  }, [addedSongId, shownSongs]);
 
   // Part U · U1.1: the one add action, pinned at the bottom once there is a list (empty: the card's button).
   const songsNotRead = notRead?.bandId === selectedBand?.id && !!notRead?.songs;
@@ -1624,7 +1654,13 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
         .filter((r): r is { item: EditorItem; fullIndex: number; song: Song } => !!r.song),
     [editorItems, songsById],
   );
-  const editorSongs = useMemo(() => editorRows.map((r) => ({ ...r.song, rowId: r.item.rowId, setKey: r.item.key })), [editorRows]);
+  const myLinks = mine ? places.links : null;
+  // My songs play the bands' recordings where they have none (326).
+  const lentFiles = useMemo(() => new Map((myLinks ?? []).map((l) => [l.song_id, bandFilesOf(myLinks!.filter((x) => x.song_id === l.song_id))])), [myLinks]);
+  const editorSongs = useMemo(
+    () => editorRows.map((r) => ({ ...withBandFiles(r.song, lentFiles.get(r.song.id)), rowId: r.item.rowId, setKey: r.item.key })),
+    [editorRows, lentFiles],
+  );
   /** For "Audio on this device": every song with a recording. */
   const editorAudio = useMemo(() => editorSongs.map((s) => ({ title: s.title, audio: s.audio_url || undefined })), [editorSongs]);
 
@@ -2070,6 +2106,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                         animate={{ opacity: 1, y: 0 }}
                         transition={{ delay: Math.min(i * 0.02, 0.3) }}
                         className="relative"
+                        data-song-row={song.id}
                       >
                         {hubShell ? (
                           // Part U · U1.5 (b) a/17 a/18: a flat row; key, tempo and status in
@@ -2218,9 +2255,43 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     </>
   );
 
+  /** The list on the new song: nothing searched or filtered hides it. */
+  const goToAdded = (id: string) => {
+    setViewMode('songs');
+    setSearchQuery('');
+    setSongFilter('all');
+    setAddedSongId(id);
+  };
+  const manyAdded = (added: Song[], { alreadyThere, late }: ManyInfo) => {
+    // Several songs from an iReal Pro playlist (case 44): the list, with what was added.
+    // Ones kept on the phone (317) are listed from the queue, "Waiting to send".
+    // Late (the sheet was closed meanwhile): a sheet opened since stays as it is.
+    if (!late) {
+      setShowAddSong(false);
+      setViewMode('songs');
+      const text = [
+        added.length ? (added.length === 1 ? t('Added 1 song.') : t('Added {count} songs.', { count: added.length })) : '',
+        alreadyThere ? (alreadyThere === 1 ? t('1 was already in your library.') : t('{count} were already in your library.', { count: alreadyThere })) : '',
+      ].filter(Boolean).join(' ');
+      setNotice(text ? { text } : null);
+    }
+    // Ended after the band was changed: these songs belong to the other band's list.
+    const mine = added.filter((x) => x.band_id === bandIdRef.current);
+    if (!mine.length) return;
+    setSongs((prev) => [...mine.filter((x) => !prev.some((p) => p.id === x.id)), ...prev]);
+    void fetchData();
+  };
+
   const openSong = openSongId ? songs.find((x) => x.id === openSongId) ?? null : null;
   // The bands this song of mine can go to now: not there yet, or there in another version than mine.
   const pageSong = setPage ? setSong : openSong;
+  // A band's song and mine: the one I have of it, or the way to take it.
+  const inMySongs = !mine && pageSong ? places?.links.find((l) => l.source_song_id === pageSong.id) : undefined;
+  const addToMySongs = async (song: Song) => {
+    const { data, error } = await bringSongs(song.band_id, { songIds: [song.id] });
+    if (error || !data) showAppToast(userMessage(error, t('Couldn’t add it to My songs. Try again.')), 'error');
+    else showAppToast(data.added ? t('Added to My songs') : t('You already had it in My songs'), 'success');
+  };
   const sendTo = mine && pageSong ? bands.filter((b) => {
     const link = linksOf(pageSong.id).find((l) => l.band_id === b.id);
     return !link || ['mine', 'declined', 'refused', 'gone'].includes(stateOfLink(link, pageSong));
@@ -2284,10 +2355,16 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
           mine && pageSong
             ? {
                 own: true,
+                files: lentFiles.get(pageSong.id),
                 action: sendTo.length ? { key: 'propose', label: sendTo.every((b) => b.user_role === 'admin') ? t('Add to a band') : t('Propose to a band'), icon: <Users />, more: true, onSelect: () => setBandsSheetFor(pageSong.id) } : undefined,
                 state: <SongStateRow song={pageSong} links={linksOf(pageSong.id)} canPropose={places.bands.length > 0} onOpen={() => setBandsSheetFor(pageSong.id)} />,
               }
-            : undefined
+            : places && pageSong
+              ? { action: inMySongs ? { key: 'mine', label: t('Open in My songs'), hint: t('Your own version'), icon: <Lock />, more: true, onSelect: () => guardEditor(() => {
+                  if (setPage) closeSetPage();
+                  places.go('mine', { open: { kind: 'song', id: inMySongs.song_id } });
+                }) } : { key: 'mine', label: t('Add to My songs'), hint: t('Your own version, only you see it'), icon: <Lock />, onSelect: () => void addToMySongs(pageSong) } }
+              : undefined
         }
       />
       {places && severalBands && (
@@ -2489,7 +2566,40 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
 
       {/* Adding takes ten seconds: one short sheet, then the new song's page
           (song editor redesign, 12-15). Members suggest with title, artist, link. */}
-      {selectedBand?.id && (
+      {selectedBand?.id && addOnPage && (
+        <SongAddPage
+          open={showAddSong}
+          onClose={() => setShowAddSong(false)}
+          bandId={selectedBand.id}
+          mine={mine}
+          pane={!!hubShell}
+          songs={shownSongs}
+          initialTitle={viewMode === 'songs' ? searchQuery.trim() : ''}
+          onOpenSong={(x) => {
+            const row = shownSongs.find((s) => s.id === x.id);
+            setShowAddSong(false);
+            if (row) showSongRow(row, false);
+          }}
+          onSaved={(song) => {
+            setShowAddSong(false);
+            if (song.band_id && song.band_id !== bandIdRef.current) return;
+            goToAdded(song.id);
+            setSongs((prev) => (prev.some((x) => x.id === song.id) ? prev : [song, ...prev]));
+            // Beside the list there is room for the song itself.
+            if (hubShell) setOpenSongId(song.id);
+            void fetchData();
+          }}
+          onKept={(song, how) => {
+            if (!how.late) {
+              setShowAddSong(false);
+              goToAdded(song.id);
+            }
+            if (!how.queued) void fetchData();
+          }}
+          onSavedMany={manyAdded}
+        />
+      )}
+      {selectedBand?.id && !addOnPage && (
         <AddSongSheet
           open={showAddSong}
           onClose={() => setShowAddSong(false)}
@@ -2515,25 +2625,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
             // Saved on the server (not waiting here): read the list again.
             if (!how?.queued) void fetchData();
           }}
-          onSavedMany={(added, { alreadyThere, late }) => {
-            // Several songs from an iReal Pro playlist (case 44): the list, with what was added.
-            // Ones kept on the phone (317) are listed from the queue, "Waiting to send".
-            // Late (the sheet was closed meanwhile): a sheet opened since stays as it is.
-            if (!late) {
-              setShowAddSong(false);
-              setViewMode('songs');
-              const text = [
-                added.length ? (added.length === 1 ? t('Added 1 song.') : t('Added {count} songs.', { count: added.length })) : '',
-                alreadyThere ? (alreadyThere === 1 ? t('1 was already in your library.') : t('{count} were already in your library.', { count: alreadyThere })) : '',
-              ].filter(Boolean).join(' ');
-              setNotice(text ? { text } : null);
-            }
-            // Ended after the band was changed: these songs belong to the other band's list.
-            const mine = added.filter((x) => x.band_id === bandIdRef.current);
-            if (!mine.length) return;
-            setSongs((prev) => [...mine.filter((x) => !prev.some((p) => p.id === x.id)), ...prev]);
-            void fetchData();
-          }}
+          onSavedMany={manyAdded}
         />
       )}
       {/* 317: a song waiting to be sent, changed before it goes. */}
@@ -3012,9 +3104,10 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
           // are the detail too, so the filter rail folds: list | detail, never
           // three columns (12-20 case 2). Elsewhere they cover the hub on their
           // own (z-74) and must not get the hub's scrim over them.
-          detailOpen={!!editingSetlistId || (viewMode === 'songs' && !!openSong) || (hubShell === 'rail' && !!suggestionsScreen)}
+          detailOpen={(addOnPage && showAddSong) || !!editingSetlistId || (viewMode === 'songs' && !!openSong) || (hubShell === 'rail' && !!suggestionsScreen)}
           onCloseDetail={() => {
-            if (hubShell === 'rail' && suggestionsScreen) closeSongSuggestions();
+            if (addOnPage && showAddSong) runGuarded(() => setShowAddSong(false));
+            else if (hubShell === 'rail' && suggestionsScreen) closeSongSuggestions();
             else if (openSongId) setOpenSongId(null);
             else requestCloseSetlistEditor();
           }}

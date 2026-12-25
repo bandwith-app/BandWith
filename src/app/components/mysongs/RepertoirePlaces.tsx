@@ -112,6 +112,13 @@ export const RepertoirePlaces: React.FC<{ children: React.ReactNode }> = ({ chil
   const { lists, read } = usePlaceLists(on ? [...(space ? [space.id] : []), ...bandIds] : [], userId, space?.id);
   const spaceId = space?.id;
   React.useEffect(() => {
+    if (!on || !userId || spaceId) return;
+    // The first song brought from a band's page makes my place: read it then.
+    const again = () => setTries((n) => n + 1);
+    window.addEventListener(MY_SONGS_CHANGED, again);
+    return () => window.removeEventListener(MY_SONGS_CHANGED, again);
+  }, [on, userId, spaceId]);
+  React.useEffect(() => {
     if (!on || !userId || !spaceId) return;
     let alive = true;
     const readLinks = async () => {

@@ -17,6 +17,7 @@ vi.mock('@/lib/BandContext', async () => {
     },
   };
 });
+const made = vi.hoisted(() => ({ space: true }));
 const LISTS = { lists: {}, read: async () => undefined };
 const ME = { user: { id: 'me' } };
 vi.mock('@/lib/AuthContext', () => ({ useAuth: () => ME }));
@@ -26,7 +27,7 @@ vi.mock('@/lib/mySongs/lists', async (o) => ({ ...(await o<object>()), usePlaceL
 vi.mock('@/lib/mySongs/kept', () => ({ keepMySpace: async () => undefined, keptMySpace: async () => null, keepLinks: async () => undefined, keptLinks: async () => null }));
 vi.mock('@/lib/services/mySongs', () => ({
   MY_SONGS_CHANGED: 'x',
-  getMySpace: async () => ({ data: { id: 'space', name: 'My songs', is_personal: true, user_role: 'admin' }, error: null }),
+  getMySpace: async () => ({ data: made.space && { id: 'space', name: 'My songs', is_personal: true, user_role: 'admin' }, error: null }),
   getSongLinks: async () => ({ data: [], error: null }),
 }));
 
@@ -73,6 +74,16 @@ describe('whose songs the Repertoire shows', () => {
     await act(async () => seen.places.go('all', { bandId: 'b', open: { kind: 'song', id: 's' } }));
     expect(seen).toMatchObject({ band: 'b', admin: false });
     expect(seen.places).toMatchObject({ place: 'all', band: null, open: { kind: 'song', id: 's' } });
+  });
+
+  it('the first song brought from a band makes my place: it is read then', async () => {
+    made.space = false;
+    render(ui(A));
+    await act(async () => undefined);
+    made.space = true;
+    await act(async () => void window.dispatchEvent(new Event('x')));
+    await act(async () => seen.places.go('mine'));
+    await waitFor(() => expect(seen).toMatchObject({ band: 'space', admin: true }));
   });
 
   it('goes back to the open band when the app changes it, or a notification leads here', async () => {

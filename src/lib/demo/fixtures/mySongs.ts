@@ -69,7 +69,7 @@ export function addMySongs(db: DemoDB, empty = false): boolean {
   [myTide, myLate, myBoats, myFerry].forEach((s, i) => db.setlist_songs.push({ id: id(240 + i), setlist_id: id(210), song_id: s.id, position: i + 1, set_number: 1, notes: null, created_at: old }));
 
   const fields = (s: Row) => ({ title: s.title, artist: s.artist, lyrics: s.lyrics ?? null, key: s.key, bpm: s.bpm, time_signature: s.time_signature ?? null, duration_seconds: s.duration_seconds, notes: s.notes ?? null, chord_chart: s.chord_chart ?? null });
-  const link = (n: number, mine: Row, of: Row, base: Row = fields(of)): Row => ({ id: id(n), song_id: mine.id, owner_id: IDS.me, band_id: of.band_id, band_name: of.band_id === NIGHT_OWLS ? 'Night Owls' : 'Velvet Static', source_song_id: of.id, base, created_at: old });
+  const link = (n: number, mine: Row, of: Row, base: Row = fields(of)): Row => ({ id: id(n), song_id: mine.id, owner_id: IDS.me, band_id: of.band_id, band_name: of.band_id === NIGHT_OWLS ? 'Night Owls' : 'Velvet Static', source_song_id: of.id, base, recording: !!of.audio_url, created_at: old });
   db.song_links = [
     link(400, myLate, late),
     { ...link(401, myTide, tide), suggestion_id: id(500) },

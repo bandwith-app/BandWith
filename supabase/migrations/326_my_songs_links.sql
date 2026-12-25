@@ -49,6 +49,8 @@ CREATE TABLE IF NOT EXISTS public.song_links (
   band_name text NOT NULL,
   source_song_id uuid NOT NULL,
   base jsonb NOT NULL CHECK (jsonb_typeof(base) = 'object'),
+  -- The band had a recording then: once it stops playing, my song can say why.
+  recording boolean NOT NULL DEFAULT false,
   -- What I last sent this band about it (327); the row is the band's, so no key.
   suggestion_id uuid,
   created_at timestamptz NOT NULL DEFAULT now(),
@@ -272,10 +274,10 @@ BEGIN
         SELECT v_mine, v_uid, n.name, n.ref, n.size, n.kind FROM song_personal_files n WHERE n.song_id = v_id AND n.user_id = v_uid ORDER BY n.created_at;
       END IF;
       IF v_link IS NULL THEN
-        INSERT INTO song_links (song_id, owner_id, band_id, band_name, source_song_id, base)
-        VALUES (v_mine, v_uid, p_band_id, v_band, v_id, public.bw_song_fields(src));
+        INSERT INTO song_links (song_id, owner_id, band_id, band_name, source_song_id, base, recording)
+        VALUES (v_mine, v_uid, p_band_id, v_band, v_id, public.bw_song_fields(src), src.audio_url IS NOT NULL);
       ELSE
-        UPDATE song_links SET source_song_id = v_id, band_name = v_band, base = public.bw_song_fields(src), suggestion_id = NULL, updated_at = now() WHERE id = v_link;
+        UPDATE song_links SET source_song_id = v_id, band_name = v_band, base = public.bw_song_fields(src), recording = src.audio_url IS NOT NULL, suggestion_id = NULL, updated_at = now() WHERE id = v_link;
       END IF;
     END IF;
     v_map := v_map || jsonb_build_object(v_id::text, v_mine);
@@ -318,7 +320,7 @@ CREATE OR REPLACE FUNCTION public.bw_my_song_links(p_song_id uuid DEFAULT NULL)
 RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'public'
 AS $$
   SELECT coalesce(jsonb_agg(jsonb_build_object(
-           'id', k.id, 'song_id', k.song_id, 'band_id', k.band_id, 'source_song_id', k.source_song_id, 'base', k.base, 'created_at', k.created_at,
+           'id', k.id, 'song_id', k.song_id, 'band_id', k.band_id, 'source_song_id', k.source_song_id, 'base', k.base, 'recording', k.recording, 'created_at', k.created_at,
            'member', b.id IS NOT NULL, 'band_name', coalesce(b.name, k.band_name),
            'song', CASE WHEN s.id IS NOT NULL THEN
                      (SELECT coalesce(jsonb_object_agg(e.key, e.value), '{}') FROM jsonb_each(public.bw_song_fields(s)) e WHERE e.value IS DISTINCT FROM k.base -> e.key) END,
@@ -363,7 +365,7 @@ BEGIN
     RETURN jsonb_build_object('status', 'conflict');
   END IF;
   PERFORM public.bw_write_song_parts(p_song_id, v_now, coalesce(p_parts, '{}'));
-  UPDATE song_links SET base = v_now, updated_at = now() WHERE id = k.id;
+  UPDATE song_links SET base = v_now, recording = s.audio_url IS NOT NULL, updated_at = now() WHERE id = k.id;
   RETURN jsonb_build_object('status', 'taken', 'song', (SELECT to_jsonb(m) FROM songs m WHERE m.id = p_song_id));
 END;
 $$;

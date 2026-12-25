@@ -52,8 +52,10 @@ import { VoiceAssignmentScope } from '@/app/components/songs/WhoSingsWhat';
 import { MyNotesBar, openNoteFor, PersonalLayerScope, type HeldPlace } from '@/app/components/songs/PersonalLayer';
 import { FromRehearsalStrip } from '@/app/components/songs/FromRehearsalStrip';
 import { useMemberNames } from '@/app/components/ui/VoiceParts';
+import { withBandFiles, type BandFiles } from '@/lib/mySongs/files';
 import { songReadinessLabel, SongReadinessRow, SongReadinessSheet } from '@/app/components/songs/LiveReadiness';
 import { LIVE_STEP_OF_CHECK, type LiveStep } from '@/app/components/songs/SongLiveSection';
+import { SongEditorPage } from '@/app/components/songs/editor/SongEditorPage';
 import { fileNameOf, SongEditor, type SetStatusResult } from '@/app/components/songs/SongEditor';
 import { openSuggestChange } from '@/lib/services/songSuggestions';
 import { isStoredSongFile, resolveSongFileUrl } from '@/lib/services/songFiles';
@@ -154,8 +156,9 @@ export interface SongPageProps {
    * The person's own songs ("My songs" fills it in). `own`: the song is in their private list,
    * where there is no band to suggest to, copy from or write a note for. `action`: its row in
    * Options, right after editing. `state`: its card, first under the title, scrolling with the page.
+   * `files`: what its band still lends it, played and read here and never saved on it.
    */
-  mySongs?: { own?: boolean; action?: SheetAction | null; state?: React.ReactNode };
+  mySongs?: { own?: boolean; action?: SheetAction | null; state?: React.ReactNode; files?: BandFiles | null };
   /** A song of another of my bands than the open one: whose it is, over the words. */
   owner?: React.ReactNode;
 }
@@ -171,7 +174,7 @@ export const SongPage: React.FC<SongPageProps> = (props) => {
   const waiting = song ? null : (props.waiting ?? null);
   const t = useT();
   // Its own band's people and role, whichever band is open.
-  const band = useBandOf(song?.band_id, props.isAdmin);
+  const band = useBandOf(song?.band_id, props.isAdmin, props.mySongs?.own);
   useSystemBack(!!song || !!waiting, () => {
     onClose();
     return true;
@@ -318,9 +321,14 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
   const content = React.useMemo(() => ({ lyrics, chart }), [lyrics, chart]);
   const textViews = availableViews(content);
   const hasChords = !!chart || hasInlineChords(current.lyrics);
-  const score = current.chart_url || null;
+  // The band's recording and sheet, on a song of mine that has none: only to play and read. `current` is what is saved.
+  const lent = mySongs?.files ?? null;
+  const heard = React.useMemo(() => withBandFiles(current, lent), [current, lent]);
+  const score = heard.chart_url || null;
   // The digital score (320), with a part for each player; admins add it while the band has the feature.
-  const digital = useSongScore(song.band_id, song.id);
+  const ownDigital = useSongScore(song.band_id, song.id);
+  const lentDigital = useSongScore(lent?.score?.bandId, lent?.score?.songId);
+  const digital = ownDigital ?? lentDigital;
   const scored = React.useMemo(() => (digital?.form ? { ...current, form: digital.form.chart } : current), [current, digital]);
   const scoresOn = useBandFlag(song.band_id, 'digital_scores');
   const memberNames = useMemberNames();
@@ -337,7 +345,7 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
   const readable = React.useMemo(() => ({ lyrics, chart, score, digital }), [lyrics, chart, score, digital]);
   const read = useReadingView(song.id, readable);
   // Playing, in the page itself (Repertoire 2.0): nothing of it runs on today's page, nor under the editor.
-  const play = useSongPlay({ song: current, lyrics, chart, form: digital?.form?.chart ?? null, on: reading && !(editing && isAdmin), onEnd: setlist?.ended });
+  const play = useSongPlay({ song: heard, lyrics, chart, form: digital?.form?.chart ?? null, on: reading && !(editing && isAdmin), onEnd: setlist?.ended });
   const soon = useSetlistStart(reading && !(editing && isAdmin) ? setlist : null, play, views.length > 0 || play.sources.length > 0);
   useSayOnScreen(reading ? song.id : null, editing && isAdmin ? 'editor' : 'page');
   const placeName = usePlaceName();
@@ -496,7 +504,7 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
     .join(' · ');
 
   /* Practice: the song full screen in the reader, its recording playing (practiceSession.ts, block 3). */
-  const practice = () => startPractice([current], 0, { view: shownView ?? undefined, chart, play: isThisTrack && (player.ref ?? current.audio_url) === current.audio_url ? null : () => onPlay(current) });
+  const practice = () => startPractice([heard], 0, { view: shownView ?? undefined, chart, play: isThisTrack && (player.ref ?? heard.audio_url) === heard.audio_url ? null : () => onPlay(heard) });
 
   const fixLive = (key: ReadinessKey) => {
     const step = LIVE_STEP_OF_CHECK[key];
@@ -585,20 +593,22 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
   };
 
   if (editing && isAdmin) {
-    return <SongEditor song={current} pane={pane} step={editing.step} stepRev={editing.rev} onDone={() => setEditing(null)} onSaved={saved} onSetStatus={onSetStatus} liveV2={liveV2} />;
+    // The new page has its own editor; off, today's.
+    const props = { song: current, pane, step: editing.step, stepRev: editing.rev, onDone: () => setEditing(null), onSaved: saved, onSetStatus, liveV2 };
+    return reading ? <SongEditorPage {...props} mine={mySongs?.own} /> : <SongEditor {...props} />;
   }
 
   // Where a link opens (12-20 case 56): inside the app on a phone or tablet, in a new tab on a computer.
   const linkUse = `${t('Link')} · ${Capacitor.isNativePlatform() ? t('Opens inside the app') : t('Opens in a new tab')}`;
   const files: FileItem[] = [
-    ...(current.audio_url
+    ...(heard.audio_url
       ? [
           {
             key: 'recording',
             kind: t('Recording'),
             icon: <Mic className="w-5 h-5" />,
-            name: nameOfRef(current.audio_url),
-            use: `${t('Recording')} · ${t('Practice, Live, rehearsals')}`,
+            name: nameOfRef(heard.audio_url),
+            use: current.audio_url ? `${t('Recording')} · ${t('Practice, Live, rehearsals')}` : t('From {band}', { band: lent!.recordingFrom }),
             action: {
               label: playing ? t('Pause') : t('Play'),
               icon: playing ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />,
@@ -608,7 +618,7 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
                   setFilesOpen(false);
                   play.playFile();
                 } else if (isThisTrack && player.status !== 'error') togglePlay();
-                else onPlay(current);
+                else onPlay(heard);
               },
             },
           },
@@ -625,7 +635,7 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
               digital.parts.length === 1 ? t('1 part') : t('{n} parts', { n: digital.parts.length }),
               t('{n} of {total} with a player', { n: new Set(Object.entries(digital.players).flatMap(([user, p]) => (!memberNames.size || memberNames.has(user) ? [p] : []))).size, total: digital.parts.length }),
             ].join(' · '),
-            action: isAdmin
+            action: isAdmin && ownDigital
               ? { label: t('Parts'), icon: <Users className="w-4 h-4" />, onClick: () => setPartsOpen(true) }
               : { label: t('Open', { context: 'verb' }), icon: <ArrowUpRight className="w-4 h-4" />, onClick: () => pickView('score') },
           },
@@ -638,11 +648,11 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
             kind: t('Score'),
             icon: isImage(score) ? <ScoreThumb refUrl={score} /> : <FileMusic className="w-5 h-5" />,
             name: nameOfRef(score),
-            use: `${t('Score')} · ${t('Practice, Live, rehearsals')}`,
+            use: current.chart_url ? `${t('Score')} · ${t('Practice, Live, rehearsals')}` : t('From {band}', { band: lent!.chartFrom }),
             action: {
               label: t('Open', { context: 'verb' }),
               icon: <ArrowUpRight className="w-4 h-4" />,
-              onClick: () => onOpenChart(current),
+              onClick: () => onOpenChart(heard),
             },
           },
         ]
@@ -715,13 +725,13 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
           ))}
         </ul>
       )}
-      {current.audio_url && isStoredSongFile(current.audio_url) && <SavedAudioRow key={current.audio_url} audioUrl={current.audio_url} />}
+      {heard.audio_url && isStoredSongFile(heard.audio_url) && <SavedAudioRow key={heard.audio_url} audioUrl={heard.audio_url} />}
       {isAdmin && (
         <PillButton size="md" variant="outline" fullWidth={false} className="self-start" icon={<Plus className="w-4 h-4" />} onClick={() => edit('files')}>
           {t('Add a file')}
         </PillButton>
       )}
-      {isAdmin && scoresOn && !digital && (
+      {isAdmin && scoresOn && !ownDigital && (
         <div className="flex flex-col gap-2">
           <PillButton size="md" variant="outline" fullWidth={false} className="self-start" icon={<FileMusic className="w-4 h-4" />} onClick={() => setPartsOpen(true)}>
             {t('Add a digital score')}
@@ -731,8 +741,8 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
       )}
     </>
   );
-  const partsSheet = isAdmin && (scoresOn || digital) && (
-    <ScorePartsSheet open={partsOpen} onClose={() => setPartsOpen(false)} song={current} score={digital} onSongChanged={saved} onAdded={() => (reading ? read.show('score') : pickView('score'))} onAddPdf={() => {
+  const partsSheet = isAdmin && (scoresOn || ownDigital) && (
+    <ScorePartsSheet open={partsOpen} onClose={() => setPartsOpen(false)} song={current} score={ownDigital} onSongChanged={saved} onAdded={() => (reading ? read.show('score') : pickView('score'))} onAddPdf={() => {
       setPartsOpen(false);
       edit('files');
     }} />
@@ -753,7 +763,7 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
           onClose={onClose}
           content={readable}
           digital={digital}
-          stillInLive={!!digital && !followedForm(digital, content)}
+          stillInLive={!!ownDigital && !followedForm(ownDigital, content)}
           read={{ ...read, pick: (v) => pickView(v) }}
           semitones={semitones}
           onSemitones={setSemitones}
@@ -920,7 +930,7 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
           {shownView === 'score' && digital ? (
             <TransposeProvider semitones={semitones} songKey={songKey}>
               <ScorePane song={{ ...content, score, digital }} size={size} muted="text-muted-foreground" songId={song.id} title={current.title} />
-              {isAdmin && !followedForm(digital, content) && (
+              {isAdmin && ownDigital && !followedForm(ownDigital, content) && (
                 <p className="bw-body-sm text-muted-foreground">{t('In Live this score stays still: its bars aren’t the ones the song follows.')}</p>
               )}
             </TransposeProvider>

@@ -11,6 +11,8 @@ import { withoutRetryWords } from '@/lib/userError';
  * (Members, 219). Anywhere else the app opens Members.
  */
 export const AskAdminHere = React.createContext<(() => void) | null>(null);
+/** A private song (My songs): nobody else decides about it, so a refusal never sends to an admin. */
+export const NoAdmins = React.createContext(false);
 const openMembers = () => window.dispatchEvent(new CustomEvent('push-navigate', { detail: { screen: 'bandMembers' } }));
 
 /**
@@ -31,6 +33,7 @@ export const ActionError: React.FC<{
 }> = ({ message, onRetry, action, retrying, refused = false, className }) => {
   const t = useT();
   const askHere = React.useContext(AskAdminHere);
+  const noAdmins = React.useContext(NoAdmins);
   // It opens above its button, which may be at the bottom of the screen: all of it shows, Try again included.
   const box = React.useRef<HTMLDivElement>(null);
   React.useEffect(() => {
@@ -39,19 +42,20 @@ export const ActionError: React.FC<{
   // Hub review of 316: a permission refusal never helps on Try again; the way
   // forward is an admin, so it opens the band's members (admins listed there).
   // The same for who stopped being one (219).
-  const adminOnly = !action && (refused || [
+  const refusal = !action && (refused || [
     t('Only band admins can do this.'),
     t('Not saved: you’re not an admin anymore.'),
     t('Not saved. You can’t change this anymore: ask a band admin.'),
     t('Only band admins can change gear kits.'),
   ].some((m) => message.includes(m)));
+  const adminOnly = refusal && !noAdmins;
   const act = action
     ?? (adminOnly
       ? { label: t('Ask an admin'), onClick: askHere ?? openMembers }
       : onRetry
         ? { label: t('Try again'), onClick: onRetry }
         : null);
-  const text = !action && !adminOnly && onRetry ? withoutRetryWords(message) : message;
+  const text = refusal && noAdmins ? t('Not saved. This song is in another account of yours, or it was deleted.') : !action && !adminOnly && onRetry ? withoutRetryWords(message) : message;
   return (
     <div
       ref={box}

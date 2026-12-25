@@ -9,6 +9,7 @@ import { userMessage } from '@/lib/userError';
 import type { Song } from '@/lib/services/songs';
 import { withdrawSongSuggestion } from '@/lib/services/songSuggestions';
 import { mySongsChanged, proposeSong, stateOfLink, takeBandSong, type SongLink } from '@/lib/services/mySongs';
+import { recordingStopped } from '@/lib/mySongs/files';
 import { changesFor, newsFrom, type SongFields, type SongPart } from '@/lib/mySongs/versions';
 import { PartValue, partLabel, isLong, shortValue } from './PartValue';
 import { bandStateText, mainLink, ORDER, StateIcon, stateText } from './state';
@@ -23,7 +24,10 @@ export const SongStateRow: React.FC<{ song: Song; links: SongLink[]; onOpen: () 
   const body = (
     <>
       <StateIcon state={main?.state ?? null} className="w-5 h-5 shrink-0" />
-      <span className="flex-1 min-w-0 bw-body-md truncate">{text}</span>
+      <span className="flex-1 min-w-0 flex flex-col">
+        <span className="bw-body-md truncate">{text}</span>
+        {recordingStopped(song, links) && <span className="bw-body-sm text-muted-foreground">{t('The band’s recording is no longer available')}</span>}
+      </span>
     </>
   );
   const look = 'w-full min-h-11 px-4 py-1 rounded-[20px] bg-card text-card-foreground flex items-center gap-3 text-left';

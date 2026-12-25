@@ -16,6 +16,8 @@ export interface SongLink {
   band_name: string;
   source_song_id: string | null;
   base: SongFields;
+  /** The band had a recording when I took its song (326). */
+  recording?: boolean;
   member: boolean;
   /** The band's song now; null when it is gone, or I'm no longer in the band. */
   song: SongFields | null;

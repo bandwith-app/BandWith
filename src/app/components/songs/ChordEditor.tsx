@@ -130,7 +130,7 @@ export interface ChordPlacer {
   /** A word or a line end is picked. */
   picking: boolean;
   /** Where: its data-line and data-word (null when none, or while copying chords). */
-  picked: { line: number; word: number } | null;
+  picked: { line: number; word: number; chord?: number } | null;
   /** Pick a word (-1: the line's end), and which of its chords, from a page that draws its own lines. */
   pick: (line: number, word: number, chord?: number) => void;
   /** A chord dropped on another word there. */
@@ -736,7 +736,7 @@ export function useChordPlacer({
     undo,
     canUndo: history.length > 0,
     picking: !!selected || copyTo !== null,
-    picked: selected,
+    picked: selected && { ...selected, chord: selIdx },
     pick: (line, word, chord = 0) => {
       setCopyTo(null);
       setRangeEnd(null);

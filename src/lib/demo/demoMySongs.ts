@@ -24,8 +24,13 @@ const nameKey = (s: Row) => `${String(s.title ?? '').trim().toLowerCase()}|${Str
 export function demoMySongsRpc(fn: string, args: Row, ctx: DemoMySongsCtx): Out | null {
   const { table, uid } = ctx;
   const now = new Date().toISOString();
-  const space = table('bands').find((b) => b.is_personal && b.personal_owner === uid);
+  let space = table('bands').find((b) => b.is_personal && b.personal_owner === uid);
   const member = (band: unknown) => table('band_members').some((m) => m.band_id === band && m.user_id === uid && m.is_active !== false);
+  const makeSpace = (): Row => {
+    const made: Row = { id: ctx.uuid(), name: 'My songs', is_personal: true, personal_owner: uid, created_by: null, created_at: now, updated_at: now };
+    table('bands').push(made);
+    return made;
+  };
   const songById = (id: unknown) => table('songs').find((s) => s.id === id);
   const mineSong = (id: unknown) => {
     const s = songById(id);
@@ -42,10 +47,9 @@ export function demoMySongsRpc(fn: string, args: Row, ctx: DemoMySongsCtx): Out 
   switch (fn) {
     case 'bw_my_space': {
       if (space || !args.p_create) return ok(space?.id ?? null);
-      const made: Row = { id: ctx.uuid(), name: 'My songs', is_personal: true, personal_owner: uid, created_by: null, created_at: now, updated_at: now };
-      table('bands').push(made);
+      space = makeSpace();
       ctx.persist();
-      return ok(made.id);
+      return ok(space.id);
     }
     case 'bw_my_song_links':
       return ok(
@@ -69,7 +73,8 @@ export function demoMySongsRpc(fn: string, args: Row, ctx: DemoMySongsCtx): Out 
           .filter(Boolean),
       );
     case 'bw_bring_songs': {
-      if (!space || !member(args.p_band_id)) return refused('Not your band');
+      if (!member(args.p_band_id)) return refused('Not your band');
+      const place = (space ??= makeSpace());
       const band = table('bands').find((b) => b.id === args.p_band_id)!;
       const setlist = args.p_setlist_id ? table('setlists').find((s) => s.id === args.p_setlist_id && s.band_id === band.id) : null;
       const rows = setlist ? table('setlist_songs').filter((r) => r.setlist_id === setlist.id).sort((a, b) => a.set_number - b.set_number || a.position - b.position) : [];
@@ -82,13 +87,13 @@ export function demoMySongsRpc(fn: string, args: Row, ctx: DemoMySongsCtx): Out 
         const linked = table('song_links').find((l) => l.owner_id === uid && l.source_song_id === id);
         let mine = linked && songById(linked.song_id);
         if (!mine) {
-          mine = table('songs').find((s) => s.band_id === space.id && nameKey(s) === nameKey(src));
+          mine = table('songs').find((s) => s.band_id === place.id && nameKey(s) === nameKey(src));
           if (!mine) {
-            mine = { ...fieldsOf(src), id: ctx.uuid(), band_id: space.id, genre: src.genre ?? null, category: src.category ?? null, status: src.status === 'ready' ? 'ready' : 'learning', priority: src.priority ?? 'medium', times_played: 0, youtube_url: src.youtube_url ?? null, spotify_id: src.spotify_id ?? null, added_by: uid, created_at: now, updated_at: now };
+            mine = { ...fieldsOf(src), id: ctx.uuid(), band_id: place.id, genre: src.genre ?? null, category: src.category ?? null, status: src.status === 'ready' ? 'ready' : 'learning', priority: src.priority ?? 'medium', times_played: 0, youtube_url: src.youtube_url ?? null, spotify_id: src.spotify_id ?? null, added_by: uid, created_at: now, updated_at: now };
             table('songs').push(mine);
             added++;
           }
-          table('song_links').push({ id: ctx.uuid(), song_id: mine.id, owner_id: uid, band_id: band.id, band_name: band.name, source_song_id: id, base: fieldsOf(src), created_at: now });
+          table('song_links').push({ id: ctx.uuid(), song_id: mine.id, owner_id: uid, band_id: band.id, band_name: band.name, source_song_id: id, base: fieldsOf(src), recording: !!src.audio_url, created_at: now });
         }
         mineOf.set(id, String(mine.id));
       }
@@ -96,7 +101,7 @@ export function demoMySongsRpc(fn: string, args: Row, ctx: DemoMySongsCtx): Out 
       if (setlist) {
         setlistId = ctx.uuid();
         const kept = rows.filter((r) => mineOf.has(r.song_id));
-        table('setlists').push({ ...setlist, id: setlistId, band_id: space.id, is_template: false, song_count: kept.length, created_by: uid, created_at: now, updated_at: now });
+        table('setlists').push({ ...setlist, id: setlistId, band_id: place.id, is_template: false, song_count: kept.length, created_by: uid, created_at: now, updated_at: now });
         kept.forEach((r) => table('setlist_songs').push({ ...r, id: ctx.uuid(), setlist_id: setlistId, song_id: mineOf.get(r.song_id), vocal_parts: null, created_at: now }));
       }
       ctx.persist();
@@ -164,6 +169,7 @@ export function demoMySongsRpc(fn: string, args: Row, ctx: DemoMySongsCtx): Out 
       if (!asSeen(args.p_seen, song, ALL)) return ok({ status: 'conflict' });
       Object.assign(mine, pickParts(song as SongFields, (args.p_parts ?? []) as SongPart[]), { updated_at: now });
       link.base = fieldsOf(song);
+      link.recording = !!song.audio_url;
       ctx.persist();
       return ok({ status: 'taken', song: mine });
     }

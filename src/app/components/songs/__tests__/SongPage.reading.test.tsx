@@ -372,6 +372,22 @@ describe('Options', () => {
     expect(screen.queryByRole('dialog', { name: 'Notes' })).toBeNull();
   });
 
+  it('a song of My songs plays its band’s recording, says whose it is, and never saves it as its own', async () => {
+    known();
+    const onSuggestChange = vi.fn();
+    const files = { audio_url: 'https://example.com/velvet-take.mp3', recordingFrom: 'Velvet Static', chart_url: null, chartFrom: '', score: null };
+    render(<SongPage {...props({ song: { ...song, audio_url: null } as unknown as Song, onSuggestChange, mySongs: { own: true, files } })} />);
+    const sheet = await options();
+    fireEvent.click(within(sheet).getByRole('button', { name: /^Files/ }));
+    const list = await screen.findByRole('dialog', { name: 'Files' });
+    expect(list.textContent).toContain('velvet-take.mp3');
+    expect(list.textContent).toContain('From Velvet Static');
+    // Its editor opens on the song as it is saved: no recording of its own.
+    fireEvent.click(within(list).getByRole('button', { name: 'Add a file' }));
+    await waitFor(() => expect(screen.queryByTestId('song-reading')).toBeNull());
+    expect(document.body.textContent).not.toContain('velvet-take.mp3');
+  });
+
   it('Files: the song’s recording and what it does, one tap from Options', async () => {
     known();
     render(<SongPage {...props({ isAdmin: false })} />);

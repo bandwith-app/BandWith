@@ -12,7 +12,7 @@ const open = vi.hoisted(() => ({
   isAdmin: false,
 }));
 vi.mock('@/lib/BandContext', () => ({ useOptionalBand: () => open }));
-import { SongBandScope, useBandOf, useSongBand } from '../songBand';
+import { SongBandScope, useBandOf, useOnlyMine, useSongBand } from '../songBand';
 
 const Seen: React.FC = () => {
   const b = useSongBand();
@@ -35,5 +35,16 @@ describe('the band of the song on screen', () => {
     ['outside a song’s page', <Seen key="o" />, 'Bass member'],
   ])('%s', (_what, ui, expected) => {
     expect(render(ui).container.textContent).toBe(expected);
+  });
+
+  it('a private song is all mine: nobody else in it, no band named, also over the open band', () => {
+    const Mine: React.FC = () => <p>{`${useOnlyMine()} ${useSongBand()?.selectedBand?.members.length ?? 0} ${useSongBand()?.isAdmin}`}</p>;
+    const Private: React.FC<{ mine?: boolean }> = ({ mine }) => (
+      <SongBandScope band={useBandOf('a', false, mine)}>
+        <Mine />
+      </SongBandScope>
+    );
+    expect(render(<Private mine />).container.textContent).toBe('true 0 true');
+    expect(render(<Private />).container.textContent).toBe('false 1 false');
   });
 });

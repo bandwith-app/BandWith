@@ -136,7 +136,7 @@ ok(/Not your setlist/.test((await bring(LEO, OWLS, null, SET)).error), 'nor a se
 
 // ── 4. Where it stands ──────────────────────────────────────────────────────
 ok(JSON.stringify(l1.song) === '{}' && l1.member && l1.base.lyrics === words && l1.proposal === null, 'the same as the band\'s: nothing sent twice');
-ok(l1.files.audio_url.endsWith('take.mp3') && l1.files.chart_url.endsWith('chart.pdf') && l1.files.score === false, 'its recording and sheet, by name, while I\'m in the band');
+ok(l1.recording && l1.files.audio_url.endsWith('take.mp3') && l1.files.chart_url.endsWith('chart.pdf') && l1.files.score === false, 'its recording and sheet, by name, while I\'m in the band');
 await q(`UPDATE songs SET key = 'A', notes = NULL WHERE id = $1`, [HARBOR]);
 ok(JSON.stringify((await linkTo(LEO, HARBOR)).song) === '{"key":"A","notes":null}', 'the band changed the key and dropped the note: just those');
 await q(`UPDATE songs SET status = 'archived' WHERE id = $1`, [HARBOR]);
@@ -146,7 +146,7 @@ await q(`UPDATE band_members SET is_active = false WHERE band_id = $1 AND user_i
 await q(`UPDATE bands SET name = 'New Name' WHERE id = $1`, [VELVET]);
 {
   const l = await linkTo(LEO, HARBOR);
-  ok(!l.member && l.song === null && l.files === null && l.band_name === 'Velvet Static', 'out of the band: my copy, the name I knew, nothing of theirs');
+  ok(!l.member && l.song === null && l.files === null && l.recording && l.band_name === 'Velvet Static', 'out of the band: my copy, the name I knew, nothing of theirs');
   ok(/Not your/.test((await take(LEO, mine.id, VELVET, ['key'], now(l))).error) && /Not your band/.test((await bring(LEO, VELVET, [HARBOR])).error), 'and nothing more to take');
 }
 await q(`UPDATE band_members SET is_active = true WHERE band_id = $1 AND user_id = $2`, [VELVET, LEO]);

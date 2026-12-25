@@ -61,6 +61,8 @@ const PORTALS: Record<string, Kind> = {
   '/src/app/components/songs/PersonalLayer.tsx': 'dialog',
   // Part U · U2.4: the song page (role="dialog"), over the list on a phone, beside it on two panes.
   '/src/app/components/songs/SongPage.tsx': 'dialog',
+  // Repertoire 2.0: Add song on the editor's own screen.
+  '/src/app/components/songs/editor/SongAddPage.tsx': 'dialog',
   '/src/app/views/EventsView.tsx': 'dialog',
   '/src/app/components/event/GigSetlistEditor.tsx': { via: 'SongPicker', file: '/src/app/components/ui/SongPicker.tsx' },
   '/src/app/views/SetlistManagerView.tsx': { via: 'SongPicker', file: '/src/app/components/ui/SongPicker.tsx' },

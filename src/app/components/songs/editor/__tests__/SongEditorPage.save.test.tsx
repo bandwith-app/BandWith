@@ -1,0 +1,314 @@
+// The new editor (song_page_v2, Repertoire 2.0 block 3) over the real save, the real offline
+// queue and one stored row: what is opened and not changed stays byte for byte as it was.
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+
+type Row = Record<string, any>;
+const db = vi.hoisted(() => ({ row: null as Row | null, writes: [] as Row[], net: 'ok' as 'ok' | 'down', before: null as null | (() => void) }));
+vi.mock('@/lib/supabase', () => {
+  const from = (table: string) => {
+    const eqs: [string, unknown][] = [];
+    let fields: Row | null = null;
+    const run = async () => {
+      if (db.net === 'down') return { data: null, error: { message: 'TypeError: Failed to fetch', code: '' } };
+      if (table !== 'songs') return { data: [], error: null };
+      if (!fields) return { data: db.row ? { ...db.row } : null, error: null };
+      const go = db.before;
+      db.before = null;
+      go?.();
+      if (!db.row || eqs.some(([k, v]) => (db.row![k] ?? null) !== v)) return { data: [], error: null };
+      db.writes.push(fields);
+      db.row = { ...db.row, ...fields, updated_at: `t${db.writes.length + 1}` };
+      return { data: [{ ...db.row }], error: null };
+    };
+    const chain: any = new Proxy({}, {
+      get: (_, k: string) => {
+        if (k === 'then') return (yes: any, no: any) => run().then(yes, no);
+        if (k === 'maybeSingle' || k === 'single') return run;
+        if (k === 'update') return (f: Row) => ((fields = f), chain);
+        if (k === 'eq' || k === 'is') return (c: string, v: unknown) => (eqs.push([c, v]), chain);
+        return () => chain;
+      },
+    });
+    return chain;
+  };
+  return {
+    isDemoMode: false,
+    supabase: { from, rpc: async () => ({ data: null, error: null }), auth: { onAuthStateChange: () => ({ data: { subscription: { unsubscribe: () => {} } } }) } },
+    getSafeUser: async () => ({ data: { user: { id: 'me' } } }),
+  };
+});
+const band = vi.hoisted(() => ({
+  selectedBand: { id: 'band-1', name: 'Velvet Static', members: [{ user_id: 'marta', is_active: true, stage_name: null, profile: { full_name: 'Marta C.' } }] },
+  isAdmin: true,
+}));
+vi.mock('@/lib/BandContext', async () => ({ default: (await import('react')).createContext(undefined), useBand: () => band, useOptionalBand: () => band }));
+vi.mock('@/lib/AuthContext', () => ({ useAuth: () => ({ user: { id: 'me' } }), useOptionalAuth: () => ({ user: { id: 'me' } }) }));
+vi.mock('@/lib/services/setlistNotify', () => ({ notifySetlistSaved: vi.fn(), notifySongUpdated: vi.fn() }));
+vi.mock('@/lib/services/songs', async (orig) => ({ ...(await orig<object>()), getBandGenres: vi.fn(async () => [{ genre: 'Soul' }]) }));
+vi.mock('@/lib/services/songFiles', async (orig) => ({ ...(await orig<object>()), removeSongFiles: vi.fn(async () => ({ error: null })) }));
+vi.mock('@/lib/services/lineTimings', async (orig) => ({ ...(await orig<object>()), loadLineSync: vi.fn(async () => ({ source: null })) }));
+const toast = vi.hoisted(() => vi.fn((..._: unknown[]) => 'kept-note'));
+vi.mock('@/lib/appToast', async (orig) => ({ ...(await orig<object>()), showAppToast: toast }));
+
+import { SongEditorPage } from '../SongEditorPage';
+import { resetMoreTools } from '../EditorScreen';
+import type { Song } from '@/lib/services/songs';
+import type { SongStep } from '@/lib/songEdit';
+import { setOfflineQueueUser } from '@/lib/offline/syncQueue';
+
+const setOnline = (on: boolean) => Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => on });
+const chart = { v: 1, source: 'ireal', title: 'Brooklyn Nights', key: 'G', time: '4/4', sections: [{ name: 'A', bars: [{ chords: ['G'] }, { chords: ['Em7', 'D'] }] }] };
+const SONG: Row = {
+  id: 'song-1', band_id: 'band-1', title: 'Brooklyn Nights', artist: 'Velvet Static', key: 'Bb', bpm: 96, time_signature: '4/4', count_in_bars: 1, pickup_beats: 0,
+  duration_seconds: 214, status: 'ready', priority: 'normal', lyrics: '# Verse 1\n[Bb]Lights on the [F]bridge', notes: 'Watch the ending\nChords: https://tabs.example.com/brooklyn',
+  genre: 'Soul', audio_url: null, chart_url: null, youtube_url: null, spotify_id: null, chord_chart: null, line_timing: null, updated_at: 't1',
+};
+const onDone = vi.fn();
+const onSaved = vi.fn();
+const onSetStatus = vi.fn(async () => true);
+const open = (over: Row = {}, step: SongStep | null = null) => {
+  db.row = { ...SONG, ...over };
+  return render(<SongEditorPage song={{ ...db.row } as unknown as Song} pane={false} step={step} stepRev={0} onDone={onDone} onSaved={onSaved} onSetStatus={onSetStatus} liveV2={false} />);
+};
+const save = () => screen.getByRole('button', { name: 'Save' });
+const tab = (name: string) => fireEvent.click(screen.getByRole('tab', { name }));
+const type = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
+const pressSave = async () => {
+  await act(async () => {
+    fireEvent.click(save());
+  });
+};
+const queued = () => JSON.parse(localStorage.getItem('bw:offline_queue:me') || '[]') as { type: string; payload: any }[];
+
+beforeEach(() => {
+  localStorage.clear();
+  resetMoreTools();
+  Object.assign(db, { row: null, writes: [], net: 'ok', before: null });
+  for (const f of [onDone, onSaved, onSetStatus, toast]) f.mockClear();
+  setOnline(true);
+  setOfflineQueueUser('me');
+});
+afterEach(() => {
+  cleanup();
+  setOnline(true);
+});
+
+/** Songs as bands really have them: old formats, stray spaces, signs, line ends. */
+const STORED: [string, Row][] = [
+  ['inline chords and sections', {}],
+  ['chords on their own line', { lyrics: 'Am        G\nHello from the river\n\n\n' }],
+  ['lyrics from an old JSON import', { lyrics: JSON.stringify([{ title: 'Verse 1', lines: [{ text: 'Down on Canal', chords: [] }] }]) }],
+  ['Windows line ends, tabs, double and no-break spaces', { lyrics: '# Verse\r\n  Two  spaces\there \u00a0\r\n[C]end  \r\n' }],
+  ['voices, chord rows, a lone bracket', { lyrics: '{bv}Ooh [Am]ooh{/bv}\n♪ [Am] | [G]\nwhat [is this\n' }],
+  ['decomposed accents and smart quotes', { title: 'Cafe\u0301 “Noir” ', lyrics: 'Cafe\u0301 ’til dawn' }],
+  ['no words, a chart', { lyrics: null, chord_chart: chart, time_signature: null }],
+  ['notes with their own spacing', { notes: '  Capo 2 \n\n Chords: https://tabs.example.com/x \n' }],
+  ['several genres, an odd key and tempo', { genre: 'soul,  Funk ,R&B', key: 'H', bpm: 187.5, duration_seconds: null, count_in_bars: 2, pickup_beats: 1, backing_track: true }],
+  ['links instead of files', { audio_url: 'https://drive.example.com/demo ', chart_url: 'http://old.example.com/a.pdf', youtube_url: 'http://youtu.be/abc', spotify_id: '4uLU6hMCjMI75M1A2tKUQC' }],
+  ['times set on the lines', { line_timing: { v: 1, hash: 'x', lines: [1, 2] } }],
+  ['everything missing', { artist: null, key: null, bpm: null, lyrics: null, notes: null, genre: null, time_signature: null, count_in_bars: null, pickup_beats: null, duration_seconds: null }],
+];
+
+describe('opened and not changed', () => {
+  it.each(STORED)('%s: every part looked at, Save has nothing to write', async (_n, over) => {
+    open(over);
+    const before = JSON.stringify(db.row);
+    fireEvent.click(screen.getByRole('button', { name: /^More tools/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^Tempo & track/ }));
+    tab('Lyrics & chords');
+    if (over.chord_chart) tab('Chart');
+    tab('Details');
+    expect(save().getAttribute('aria-disabled')).toBe('true');
+    await pressSave();
+    expect(db.writes).toEqual([]);
+    expect(JSON.stringify(db.row)).toBe(before);
+    fireEvent.click(screen.getByRole('button', { name: 'Close the editor' }));
+    expect(onDone).toHaveBeenCalledTimes(1);
+    expect(toast).not.toHaveBeenCalled();
+    expect(localStorage.getItem('bw:form-draft:v1:song-editor:me:song-1')).toBeNull();
+  });
+
+  it.each(STORED)('%s: the words walked through, a chord’s keys opened and closed, nothing is written', async (_n, over) => {
+    open(over, 'words');
+    const before = JSON.stringify(db.row);
+    const box = screen.getByRole('textbox', { name: 'Lyrics' }) as HTMLTextAreaElement;
+    act(() => box.focus());
+    for (const at of [0, Math.floor(box.value.length / 2), box.value.length]) {
+      box.setSelectionRange(at, at);
+      fireEvent.select(box);
+      const chord = screen.getByRole('button', { name: 'Chord' });
+      if ((chord as HTMLButtonElement).disabled) continue;
+      fireEvent.click(chord);
+      fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+    }
+    // The keyboard says the same text again (Android does): no change.
+    fireEvent.input(box, { target: { value: box.value } });
+    act(() => box.blur());
+    expect(save().getAttribute('aria-disabled')).toBe('true');
+    await pressSave();
+    expect(db.writes).toEqual([]);
+    expect(JSON.stringify(db.row)).toBe(before);
+  });
+
+  it.each(STORED)('%s: only the artist changed, only the artist is written', async (_n, over) => {
+    open(over);
+    tab('Lyrics & chords');
+    tab('Details');
+    type('Artist', 'June Calloway');
+    await pressSave();
+    await waitFor(() => expect(onDone).toHaveBeenCalled());
+    expect(db.writes).toEqual([{ artist: 'June Calloway' }]);
+    expect(db.row).toEqual({ ...SONG, ...over, artist: 'June Calloway', updated_at: 't2' });
+    expect(toast).toHaveBeenCalledWith('Saved for the band', 'success');
+  });
+});
+
+describe('saving', () => {
+  it('without a title: Save goes to it and says what is missing', async () => {
+    open();
+    type('Title', '');
+    tab('Lyrics & chords');
+    await pressSave();
+    expect(screen.getByText('A song needs a title.')).toBeTruthy();
+    expect(db.writes).toEqual([]);
+  });
+
+  it('no signal: waits on the phone, says so, and closes', async () => {
+    open();
+    type('Artist', 'June Calloway');
+    setOnline(false);
+    db.net = 'down';
+    await pressSave();
+    await waitFor(() => expect(onDone).toHaveBeenCalled());
+    expect(db.writes).toEqual([]);
+    expect(queued()).toHaveLength(1);
+    expect(JSON.stringify(queued()[0].payload)).toContain('June Calloway');
+    expect(toast.mock.calls[0][1]).toBe('info');
+  });
+
+  it('two people on different fields: both kept', async () => {
+    open();
+    type('Artist', 'June Calloway');
+    db.before = () => (db.row = { ...db.row, key: 'C', updated_at: 'theirs', updated_by: 'marta' });
+    await pressSave();
+    await waitFor(() => expect(onDone).toHaveBeenCalled());
+    expect(db.row).toMatchObject({ artist: 'June Calloway', key: 'C' });
+  });
+
+  it('two people on the same field: the choice, with who, and mine is written only when chosen', async () => {
+    open();
+    type('Artist', 'June Calloway');
+    db.before = () => (db.row = { ...db.row, artist: 'The Night Ferry', updated_at: 'theirs', updated_by: 'marta' });
+    await pressSave();
+    expect(await screen.findByText('Marta C. changed this song')).toBeTruthy();
+    expect(screen.getByText('June Calloway')).toBeTruthy();
+    expect(screen.getByText('The Night Ferry')).toBeTruthy();
+    expect(db.row!.artist).toBe('The Night Ferry');
+    expect(onDone).not.toHaveBeenCalled();
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Use mine' }));
+    });
+    await waitFor(() => expect(onDone).toHaveBeenCalled());
+    expect(db.row!.artist).toBe('June Calloway');
+  });
+});
+
+describe('closed with changes', () => {
+  const close = () => fireEvent.click(screen.getByRole('button', { name: 'Close the editor' }));
+
+  it('kept on the device, said; the next opening brings it back; discard and its Undo', async () => {
+    open();
+    type('Artist', 'June Calloway');
+    close();
+    expect(onDone).toHaveBeenCalledTimes(1);
+    expect(toast.mock.calls[0][0]).toMatch(/^Not saved for the band yet/);
+    expect(db.writes).toEqual([]);
+    cleanup();
+
+    // "Open the editor again": done, so the note goes.
+    const gone = vi.fn();
+    window.addEventListener('bw:toast-dismiss', gone, { once: true });
+    open();
+    expect((gone.mock.calls[0][0] as CustomEvent).detail).toEqual({ id: 'kept-note' });
+    expect((screen.getByLabelText('Artist') as HTMLInputElement).value).toBe('June Calloway');
+    expect(screen.getByText('Your unsaved changes are back.')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Discard' }));
+    expect((screen.getByLabelText('Artist') as HTMLInputElement).value).toBe('Velvet Static');
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    expect((screen.getByLabelText('Artist') as HTMLInputElement).value).toBe('June Calloway');
+    await pressSave();
+    await waitFor(() => expect(db.writes).toEqual([{ artist: 'June Calloway' }]));
+    cleanup();
+    open();
+    expect(screen.queryByText('Your unsaved changes are back.')).toBeNull();
+  });
+
+  it('the app closed by the phone: the draft is there too', () => {
+    open();
+    fireEvent.change(screen.getByRole('textbox', { name: 'Band note' }), { target: { value: 'Slow the bridge' } });
+    window.dispatchEvent(new Event('pagehide'));
+    cleanup();
+    open();
+    expect((screen.getByRole('textbox', { name: 'Band note' }) as HTMLTextAreaElement).value).toBe('Slow the bridge');
+  });
+
+  it('a file picked would be lost: it asks', async () => {
+    open();
+    const input = document.querySelector('input[type="file"]') as HTMLInputElement;
+    fireEvent.click(screen.getByRole('button', { name: 'Recording' }));
+    await act(async () => {
+      fireEvent.change(input, { target: { files: [new File([new Uint8Array(64)], 'demo.mp3', { type: 'audio/mpeg' })] } });
+    });
+    expect(await screen.findByText('demo.mp3')).toBeTruthy();
+    close();
+    expect(onDone).not.toHaveBeenCalled();
+    expect(screen.getByText('Save your changes?')).toBeTruthy();
+  });
+
+  it('a device that keeps nothing: it asks', () => {
+    open();
+    type('Artist', 'June Calloway');
+    const full = vi.spyOn(localStorage, 'setItem').mockImplementation(() => {
+      throw new Error('QuotaExceededError');
+    });
+    close();
+    full.mockRestore();
+    expect(onDone).not.toHaveBeenCalled();
+    expect(screen.getByText('Save your changes?')).toBeTruthy();
+  });
+});
+
+describe('every entry of Expert is here', () => {
+  it('Details on a phone, with More tools and Tempo & track open', () => {
+    open({ audio_url: 'sb://song-files/band-1/demo.mp3', chord_chart: chart });
+    fireEvent.click(screen.getByRole('button', { name: /^More tools/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^Tempo & track/ }));
+    for (const l of ['Title', 'Artist', 'BPM', 'Length', 'Band note']) expect(screen.getAllByLabelText(l).length, l).toBeGreaterThan(0);
+    for (const b of ['Paste lyrics', 'Import chords', 'YouTube', 'Spotify', 'Score link', 'Ready', 'Learning', 'New genre', 'Transpose the band up', 'Transpose the band down', 'Time signature 4/4', 'One beat earlier', 'Replace the recording', 'Remove the chords link'])
+      expect(screen.getAllByRole('button', { name: b }).length, b).toBeGreaterThan(0);
+    expect(screen.getByRole('region', { name: 'Tempo & track' })).toBeTruthy();
+  });
+
+  it.each<[SongStep, string]>([['info', 'details'], ['words', 'words'], ['chords', 'words'], ['voices', 'words'], ['structure', 'chart'], ['files', 'details'], ['tempo', 'details'], ['timing', 'details']])('opened at %s: the %s part', (step, part) => {
+    open({}, step);
+    expect(screen.getByTestId('song-editor').getAttribute('data-editor')).toBe(part);
+  });
+
+  it('the lines about lyrics and chords open them', () => {
+    open();
+    fireEvent.click(screen.getByRole('button', { name: /^Edit the chords/ }));
+    expect(screen.getByTestId('song-editor').getAttribute('data-editor')).toBe('words');
+  });
+
+  it('Undo in Lyrics & chords takes back the last change only there', () => {
+    open({}, 'words');
+    const box = () => screen.getByRole('textbox', { name: 'Lyrics' }) as HTMLTextAreaElement;
+    const was = box().value;
+    fireEvent.change(box(), { target: { value: `${was}\nAll night` } });
+    expect(save().getAttribute('aria-disabled')).toBeNull();
+    fireEvent.click(within(screen.getByTestId('song-editor')).getByRole('button', { name: 'Undo' }));
+    expect(box().value).toBe(was);
+    expect(save().getAttribute('aria-disabled')).toBe('true');
+  });
+});
