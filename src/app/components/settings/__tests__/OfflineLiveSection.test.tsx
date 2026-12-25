@@ -60,7 +60,7 @@ describe('Settings › Offline & live', () => {
   it('in a browser "Wi-Fi only" says what really happens: nothing by itself, and a question before a download', () => {
     render(<OfflineLiveSection userId="u-1" />);
     expect(screen.queryByText('Automatic downloads wait for Wi-Fi on this device')).toBeNull();
-    expect(screen.getByText('In a browser nothing downloads by itself. When you may not be on Wi-Fi, “Download what’s missing” asks you first.')).toBeTruthy();
+    expect(screen.getByText('In a browser nothing is downloaded ahead of time. When you may not be on Wi-Fi, “Download what’s missing” asks you first.')).toBeTruthy();
   });
 
   it('in the app it says automatic downloads wait', () => {

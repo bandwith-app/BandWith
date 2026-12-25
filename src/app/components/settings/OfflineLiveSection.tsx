@@ -216,7 +216,7 @@ export const OfflineLiveSection: React.FC<{ userId?: string; /** The dates of th
             livePackOn
               ? Capacitor.isNativePlatform()
                 ? t('Automatic downloads wait for Wi-Fi on this device')
-                : t('In a browser nothing downloads by itself. When you may not be on Wi-Fi, “Download what’s missing” asks you first.')
+                : t('In a browser nothing is downloaded ahead of time. When you may not be on Wi-Fi, “Download what’s missing” asks you first.')
               : canTellWifi()
                 ? t('Updates to what is kept wait for Wi-Fi on this device')
                 : t('This device can’t tell if you’re on Wi-Fi: updates to what is kept don’t wait for it.')

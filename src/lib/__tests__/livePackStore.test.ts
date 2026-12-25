@@ -874,6 +874,37 @@ describe('"Wi-Fi only" and what comes down by itself', () => {
     await refreshPack({ userId: me, event: gig(), withFiles: true });
     expect(files.downloads).toBe(1);
   });
+  it('asked for by hand while an automatic run goes: it doesn’t end with that run’s missing files', async () => {
+    connectedTo('wifi');
+    let open: () => void = () => undefined;
+    files.transferGate = new Promise((r) => (open = r));
+    answers.song_personal_files = () => ({ data: [file('f1', 'song1'), file('f2', 'song1')], error: null });
+    const auto = refreshPack({ userId: me, event: gig(), withFiles: true, byItself: true });
+    await new Promise((r) => setTimeout(r, 30));
+    onMobileData();
+    const byHand = refreshPack({ userId: me, event: gig(), withFiles: true });
+    open();
+    expect(isPackReady(await auto)).toBe(false);
+    expect(isPackReady(await byHand)).toBe(true);
+    expect(files.downloads).toBe(2);
+  });
+  it('the Wi-Fi comes back while a check on mobile data still goes: what waits comes after it', async () => {
+    onMobileData();
+    await open(); // its words are here, its file isn't
+    const events = [ev('e1', inDays(1))];
+    const go = (wifiBack?: boolean) => runLivePackPrefetch({ userId: me, bandIds: ['b1'], events, online: true, wifiBack });
+    let back: Promise<number> | undefined;
+    // The first run is asking the server about that gig when the Wi-Fi comes.
+    answers.events = () => {
+      connectedTo('wifi');
+      back ??= go(true);
+      return { data: [{ id: 'e1', status: 'CONFIRMED', event_date: inDays(1) }], error: null };
+    };
+    expect(await go()).toBe(0);
+    expect(files.downloads).toBe(0);
+    expect(await back).toBe(1);
+    expect(files.downloads).toBe(1);
+  });
   it('the Wi-Fi goes in the middle: the next file doesn’t start, nor the next gig', async () => {
     connectedTo('wifi');
     answers.song_personal_files = () => ({ data: [file('f1', 'song1'), file('f2', 'song1')], error: null });

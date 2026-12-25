@@ -20,6 +20,8 @@ import { onConnectionChange } from '@/lib/connection';
  */
 export function useRepertoirePrefetch(userId: string | null | undefined, bandIds: string[] | null) {
   const busy = useRef(false);
+  /** The Wi-Fi came back during a round, which may have left things out. */
+  const once = useRef(false);
   const key = bandIds ? bandIds.slice().sort().join(',') : '';
   useEffect(() => {
     if (!userId || !key || !Capacitor.isNativePlatform()) return;
@@ -30,6 +32,7 @@ export function useRepertoirePrefetch(userId: string | null | undefined, bandIds
     const run = async () => {
       if (busy.current || navigator.onLine === false || waitsForWifi(userId)) return;
       busy.current = true;
+      once.current = false;
       // "Delete all" meanwhile: no band's scores come down any more in this round.
       const kept = scoresKeptSince(userId);
       try {
@@ -40,6 +43,7 @@ export function useRepertoirePrefetch(userId: string | null | undefined, bandIds
         }
       } finally {
         busy.current = false;
+        if (once.current && alive) void run();
       }
     };
     const again = () => void run();
@@ -47,7 +51,11 @@ export function useRepertoirePrefetch(userId: string | null | undefined, bandIds
     const timer = window.setTimeout(again, 6000);
     const offResume = onAppResume(again);
     // "Wi-Fi only": what waited comes when the Wi-Fi is back.
-    const offConnection = onConnectionChange(() => readChoice(userId).wifiOnly && again());
+    const offConnection = onConnectionChange(() => {
+      if (!readChoice(userId).wifiOnly || waitsForWifi(userId)) return;
+      once.current = busy.current;
+      again();
+    });
     window.addEventListener('online', again);
     window.addEventListener(LIVE_PACK_CHOICE_EVENT, again);
     return () => {

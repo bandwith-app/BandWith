@@ -48,6 +48,21 @@ describe('songs and setlists kept on the phone by themselves (partner, Dec 23)',
     await vi.advanceTimersByTimeAsync(10);
     expect(m.refresh.mock.calls).toEqual([['me', 'band-a']]);
   });
+  it('"Wi-Fi only", the Wi-Fi comes back while a round goes: another one follows', async () => {
+    m.choice.wifiOnly = true;
+    let end: (v: boolean) => void = () => undefined;
+    m.refresh.mockImplementationOnce(() => new Promise<boolean>((r) => (end = r)));
+    await run();
+    expect(m.refresh).toHaveBeenCalledTimes(1);
+    m.cellular = true;
+    m.change!();
+    m.cellular = false;
+    m.change!();
+    const before = m.refresh.mock.calls.length;
+    end(true);
+    await vi.advanceTimersByTimeAsync(10);
+    expect(m.refresh.mock.calls.filter((c) => (c as unknown[])[1] === 'band-a').length).toBe(before + 1);
+  });
   it('not on the web', async () => {
     m.native = false;
     await run();

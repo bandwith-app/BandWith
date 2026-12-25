@@ -800,6 +800,8 @@ interface RefreshRun {
   key: string;
   ticket: Ticket;
   withFiles: boolean;
+  /** Nobody asked by hand: it may leave files out for want of Wi-Fi. */
+  byItself: boolean;
   /** It reads the setlist from the server (no songs given): when that read fails, it brings nothing new. */
   reads: boolean;
   done: Promise<LivePack | null>;
@@ -859,14 +861,15 @@ function enqueueRefresh(asked: RefreshArgs, given?: Ticket, recovery = false): P
   if (!q) refreshQueues.set(qk, (q = { pending: 0, tail: takeFiles(args.userId), last: null }));
   const queue = q;
   const last = queue.last;
-  if (!given && !args.reread && last && last.key === key && canWrite(last.ticket)) return last.done;
+  // What is asked for by hand never joins a run that waits for Wi-Fi.
+  if (!given && !args.reread && last && last.key === key && (args.byItself || !last.byItself) && canWrite(last.ticket)) return last.done;
   // A completion at the same place doing the same: joined.
   if (recovery && given && last && last.key === key && last.ticket.seq === given.seq && canWrite(last.ticket)) return last.done;
   const ticket = given ?? ticketFor(args.userId, id);
   // Songs given: newer content, announced now (an older run still going saves nothing). A
   // completion announces nothing: it is no newer request.
   if (args.songs && !recovery) announce(ticket, { event: args.event, occurrenceDate: args.occurrenceDate, songs: args.songs, partial: args.partial });
-  const run: RefreshRun = { key, ticket, withFiles: !!args.withFiles, reads: !args.songs, done: Promise.resolve(null) };
+  const run: RefreshRun = { key, ticket, withFiles: !!args.withFiles, byItself: !!args.byItself, reads: !args.songs, done: Promise.resolve(null) };
   queue.pending++;
   // Already too old when its turn comes: it doesn't run at all.
   const own = queue.tail
@@ -1436,13 +1439,15 @@ export function runLivePackPrefetch(args: {
   keepGoing?: () => boolean;
   /** false: no downloads ahead of time (the web), the rest as usual. */
   ahead?: boolean;
+  /** "Wi-Fi only", and the Wi-Fi is back: a run already going may have left things out, another follows it. */
+  wifiBack?: boolean;
 }): Promise<number> {
   // "Delete all" after this was asked (while another run goes): it brings nothing back.
   return prefetchQueued(args, generationOf(args.userId));
 }
 
 function prefetchQueued(args: Parameters<typeof runLivePackPrefetch>[0], generation: number): Promise<number> {
-  if (running) return running.then(() => (args.force?.length && generation === generationOf(args.userId) ? prefetchQueued(args, generation) : 0));
+  if (running) return running.then(() => ((args.force?.length || args.wifiBack) && generation === generationOf(args.userId) ? prefetchQueued(args, generation) : 0));
   running = prefetchOnce(args, generation).finally(() => {
     running = null;
   });

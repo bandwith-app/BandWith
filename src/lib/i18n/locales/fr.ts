@@ -4754,7 +4754,7 @@ const dict: Dictionary = {
   "Lyrics, chords, structures and your own notes for your next gigs, on this device for when there is no signal. No fees, no contracts.": "Paroles, accords, structures et vos propres notes pour vos prochains concerts, sur cet appareil pour quand il n’y a pas de réseau. Pas de cachets, pas de contrats.",
   "Automatic download": "Téléchargement automatique",
   "Wi-Fi only": "Wi-Fi uniquement",
-  "In a browser nothing downloads by itself. When you may not be on Wi-Fi, “Download what’s missing” asks you first.": "Dans un navigateur, rien ne se télécharge tout seul. Si tu n’es peut-être pas en Wi-Fi, « Télécharger ce qui manque » te demande d’abord.",
+  "In a browser nothing is downloaded ahead of time. When you may not be on Wi-Fi, “Download what’s missing” asks you first.": "Dans un navigateur, rien ne se télécharge à l’avance. Si tu n’es peut-être pas en Wi-Fi, « Télécharger ce qui manque » te demande d’abord.",
   "This device can’t tell if you’re on Wi-Fi: updates to what is kept don’t wait for it.": "Cet appareil ne peut pas savoir si tu es en Wi-Fi : les mises à jour de ce qui est gardé ne l’attendent pas.",
   "Automatic downloads wait for Wi-Fi on this device": "Sur cet appareil, les téléchargements automatiques attendent le Wi-Fi",
   "Space used": "Espace utilisé",

@@ -4,7 +4,7 @@ import { onAppResume } from '@/lib/appResume';
 import { onConnectionChange } from '@/lib/connection';
 import { LIVE_PACK_REFRESH_EVENT, packRowFromItem, upcomingOccurrences, type LivePackItem } from '@/lib/livePack';
 import { runLivePackPrefetch, type PrefetchEvent } from '@/lib/livePackStore';
-import { LIVE_PACK_CHOICE_EVENT, hasAnswered, readChoice, writeChoice } from '@/lib/livePackConsent';
+import { LIVE_PACK_CHOICE_EVENT, hasAnswered, readChoice, waitsForWifi, writeChoice } from '@/lib/livePackConsent';
 import { readProfileAuto } from '@/lib/livePackStatus';
 import { t } from '@/lib/i18n';
 import { isFlagOn, useFlag } from '@/lib/appFlags';
@@ -79,7 +79,7 @@ export function useLivePackPrefetch(
 
   useEffect(() => {
     if (!userId) return;
-    const run = (force?: string[]) =>
+    const run = (force?: string[], wifiBack = false) =>
       void runLivePackPrefetch({
         userId,
         bandIds: ref.current.bandIds,
@@ -90,6 +90,7 @@ export function useLivePackPrefetch(
         unknownTitle: t('Unknown Song'),
         // A silent push (sent only while on) refreshes these at once.
         force,
+        wifiBack,
         downloads: on,
         keepGoing: () => isFlagOn('live_pack'),
       }).catch(() => undefined);
@@ -101,7 +102,7 @@ export function useLivePackPrefetch(
     const timer = window.setTimeout(again, 1500);
     const offResume = onAppResume(again);
     // "Wi-Fi only": what waited comes down when the Wi-Fi is back.
-    const offConnection = onConnectionChange(() => readChoice(userId).wifiOnly && again());
+    const offConnection = onConnectionChange(() => readChoice(userId).wifiOnly && !waitsForWifi(userId) && run(undefined, true));
     window.addEventListener('online', again);
     window.addEventListener(LIVE_PACK_CHOICE_EVENT, again);
     window.addEventListener(LIVE_PACK_REFRESH_EVENT, refresh);
