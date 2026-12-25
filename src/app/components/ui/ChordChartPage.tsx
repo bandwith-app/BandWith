@@ -2,6 +2,7 @@ import React from 'react';
 import { chordLabel, type ChartBar, type SongChart } from '@/lib/ireal';
 import { chordTokenSymbol, textSymbols, type MusicSymbolId } from '@/lib/musicSymbols';
 import { unrollChart } from '@/lib/unrollChart';
+import { cuesOf, nth } from '@/lib/songPage/play';
 import { MusicSymbol, useMusicSymbolName } from './MusicSymbol';
 import { ChevronDown } from '@/app/components/icons';
 import { RhythmMarks } from '@/app/components/score/RhythmMarks';
@@ -12,13 +13,6 @@ import { useT } from '@/lib/i18n';
 import { transposeChart } from '@/lib/transpose';
 import { useTranspose } from './Transpose';
 import { chartSource, chartSummary, chordFontSize, closingSign, type ChordChartProps } from './ChordChart';
-
-const nthTime = (n: number) => `${n}${n % 10 === 1 && n !== 11 ? 'st' : n % 10 === 2 && n !== 12 ? 'nd' : n % 10 === 3 && n !== 13 ? 'rd' : 'th'}`;
-/** The band's words on a bar or a section: every time, then one time only ("2nd: Build"). */
-const cuesOf = (x: { cue?: string; times?: Record<number, string> }, played: number) => [
-  ...(x.cue ? [x.cue] : []),
-  ...Object.entries(x.times ?? {}).flatMap(([n, t]) => (t && Number(n) <= played ? [played > 1 ? `${nthTime(Number(n))}: ${t}` : t] : [])),
-];
 
 /** A bar line as tall as the bar, from the icons' own parts: pills (thin 1, thick 1.9) and dots, never touching. */
 const BarLine: React.FC<{ id: 'repeat-start' | 'repeat-end' | 'final-bar' | 'double-bar' }> = ({ id }) => {
@@ -290,7 +284,7 @@ export const ChordChartPage: React.FC<ChordChartProps> = ({ chart: original, cel
             {signs.map(({ id, n }) => (
               <React.Fragment key={id + (n ?? '')}>
                 <dt className="flex justify-center min-w-[2.5em] text-foreground"><MusicSymbol id={id} n={n} size={1.4} page decorative /></dt>
-                <dd className={cn('bw-body-sm', muted)}>{id === 'ending' ? `Play this the ${nthTime(n ?? 1)} time` : PLAIN[id] ?? nameOf(id, { n })}</dd>
+                <dd className={cn('bw-body-sm', muted)}>{id === 'ending' ? `Play this the ${nth(n ?? 1)} time` : PLAIN[id] ?? nameOf(id, { n })}</dd>
               </React.Fragment>
             ))}
           </dl>
