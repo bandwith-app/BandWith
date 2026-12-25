@@ -250,10 +250,11 @@ export interface OwnerStats {
   tz: string;
   today: string;
   signups: SignupCounts;
-  bands: Counts;
-  active_bands_7d: number;
+  /** Null counts, and no series, when the bands could not be read. */
+  bands: { [K in Exclude<keyof Counts, "series14">]: number | null } & { series14: number[] };
+  active_bands_7d: number | null;
   /** Sign-ups of the last 7 days in a real band with a first event within 48 h. */
-  activation_48h: { activated: number; signups: number };
+  activation_48h: { activated: number | null; signups: number };
   /** Real bands older than 14 days with no activity for 14 days: the count, and their names (bands only, never people). */
   at_risk: { count: number | null; names: string[] };
   /** The last 7 days' sign-ups by language and by platform. */
@@ -261,7 +262,7 @@ export interface OwnerStats {
   /** Live invitations of real bands not answered yet. */
   invites_pending: number | null;
   beta: { taken: number | null; cap: number | null; state: string | null; waitlist: number | null };
-  live_week: { total: number; rehearsals: number; gigs: number; since: string };
+  live_week: { total: number | null; rehearsals: number | null; gigs: number | null; since: string };
   limits: {
     level: Level;
     /**
@@ -273,7 +274,7 @@ export interface OwnerStats {
     email_month: { used: number | null; limit: number; level: Level; since: string; renews: string; source: EmailMonthSource | null };
     mau_30d: { used: number | null; limit: number; level: Level };
   };
-  excluded: { bands: number; accounts: number };
+  excluded: { bands: number | null; accounts: number };
   errors: string[];
   // Added 11-30 (still v 1: fields are only added, older phone scripts ignore them).
   /** Since the start: real accounts (how many in a real band) and real bands (how many active in 7 days). */
@@ -437,7 +438,11 @@ export function computeOwnerStats(input: OwnerStatsInput, now: Date): OwnerStats
   const d30Start = nyMidnight(shiftDay(today, -29)).getTime();
 
   const testBandIds = new Set(input.bands.filter((b) => isTestBandName(b.name)).map((b) => b.id));
-  const realBand = (id: string | null | undefined) => !!id && !testBandIds.has(id);
+  // A band that was read: a person's My songs (325) has an id too, and is not one. With the bands
+  // unread nothing is known to be a band, and whatever counts them is unknown below (never a zero).
+  const bandsOk = !input.errors.includes("bands");
+  const bandIds = new Set(input.bands.map((b) => b.id));
+  const realBand = (id: string | null | undefined) => !!id && bandIds.has(id) && !testBandIds.has(id);
   const testIds = testAccountIds({
     accounts: input.accounts,
     memberships: input.memberships,
@@ -500,7 +505,7 @@ export function computeOwnerStats(input: OwnerStatsInput, now: Date): OwnerStats
   }
 
   // Pending invitations: live, real bands, real addresses.
-  const invitesPending = input.errors.includes("invites")
+  const invitesPending = !bandsOk || input.errors.includes("invites")
     ? null
     : input.invites.filter(
         (i) => realBand(i.band_id) && !isTestEmail(i.email) && (!i.expires_at || ms(i.expires_at) > now.getTime()),
@@ -538,7 +543,6 @@ export function computeOwnerStats(input: OwnerStatsInput, now: Date): OwnerStats
 
   // Since the start: the sign-ups added up, and how many play in a real band.
   const accountsOk = !input.errors.includes("accounts");
-  const bandsOk = !input.errors.includes("bands");
   const membersOk = !input.errors.includes("members");
   const inRealBand = new Set<string>();
   for (const m of input.memberships) if (realBand(m.band_id)) inRealBand.add(m.user_id);
@@ -652,7 +656,7 @@ export function computeOwnerStats(input: OwnerStatsInput, now: Date): OwnerStats
   const founders = new Set(input.founders.filter((f) => realBand(f.band_id) && !f.ended_at).map((f) => f.band_id));
 
   // Plans: what each real band is on.
-  const plansOk = ok("plans");
+  const plansOk = bandsOk && ok("plans");
   const onPaidPlan = new Set<string>();
   const plans = { paying: 0, past_due: 0, trialing: 0, granted: 0, pro: 0, bandleader: 0 };
   for (const b of input.bandPlans) {
@@ -704,11 +708,11 @@ export function computeOwnerStats(input: OwnerStatsInput, now: Date): OwnerStats
   const views = input.gigHits
     .filter((h) => pageCodes.has(h.code) && ms(h.minute) > now.getTime() - DAY && ms(h.minute) <= now.getTime())
     .reduce((n, h) => n + (Number(h.hits) || 0), 0);
-  const gigsOk = ok("public_gigs");
+  const gigsOk = bandsOk && ok("public_gigs");
 
 
   // People: who pays (their own live store subscription), by their top plan.
-  const billingOk = ok("billing");
+  const billingOk = bandsOk && ok("billing");
   const rank: Record<string, number> = { pro: 1, bandleader: 2 };
   const payerPlan = new Map<string, string>();
   for (const b of input.billing) {
@@ -747,9 +751,9 @@ export function computeOwnerStats(input: OwnerStatsInput, now: Date): OwnerStats
       record_today: !!best && todayCount > best.count,
       best_day: best,
     },
-    bands: counts(newBands, now, today),
-    active_bands_7d: active.size,
-    activation_48h: { activated, signups: signupAccounts.length },
+    bands: bandsOk ? counts(newBands, now, today) : { today: null, yesterday: null, yesterday_by_now: null, d7: null, d30: null, series14: [] },
+    active_bands_7d: bandsOk ? active.size : null,
+    activation_48h: { activated: bandsOk ? activated : null, signups: signupAccounts.length },
     at_risk: activitySourcesOk ? { count: atRisk.length, names: atRisk.slice(0, 30) } : { count: null, names: [] },
     sources_7d: { languages, platforms },
     invites_pending: invitesPending,
@@ -759,7 +763,7 @@ export function computeOwnerStats(input: OwnerStatsInput, now: Date): OwnerStats
       state: input.capacity?.state ?? null,
       waitlist: input.waitlist,
     },
-    live_week: { total: rehearsals + gigs, rehearsals, gigs, since: weekStart },
+    live_week: bandsOk ? { total: rehearsals + gigs, rehearsals, gigs, since: weekStart } : { total: null, rehearsals: null, gigs: null, since: weekStart },
     limits: {
       level: worstLevel([emailLevel, mauLevel]),
       email_24h: { used: null, limit: null, level: "unknown" },
@@ -773,7 +777,7 @@ export function computeOwnerStats(input: OwnerStatsInput, now: Date): OwnerStats
       },
       mau_30d: { used: mauUsed, limit: LIMITS.mau30d, level: mauLevel },
     },
-    excluded: { bands: testBandIds.size, accounts: excludedAccounts.size },
+    excluded: { bands: bandsOk ? testBandIds.size : null, accounts: excludedAccounts.size },
     errors: [...input.errors],
     totals: {
       accounts: accountsOk ? totalAccounts.length : null,
@@ -803,9 +807,9 @@ export function computeOwnerStats(input: OwnerStatsInput, now: Date): OwnerStats
       : { count: null, of: null, active_7d: null },
     founding: {
       candidates: bandsOk && ok("event_bands") ? withEvents.size : null,
-      granted: ok("founders") ? founders.size : null,
+      granted: bandsOk && ok("founders") ? founders.size : null,
     },
-    client_events: ok("client_events")
+    client_events: bandsOk && ok("client_events")
       ? { events: clientTotal, bands: clientBands, over_free: overFree, free_limit: freeLimit }
       : { events: null, bands: null, over_free: null, free_limit: freeLimit },
     public_gigs: gigsOk
@@ -818,7 +822,7 @@ export function computeOwnerStats(input: OwnerStatsInput, now: Date): OwnerStats
       : { pages: null, public: null, new_7d: null, views_24h: null },
     plans: {
       ...(plansOk ? plans : { paying: null, past_due: null, trialing: null, granted: null, pro: null, bandleader: null }),
-      mrr_usd: ok("billing") ? mrrCents / 100 : null,
+      mrr_usd: billingOk ? mrrCents / 100 : null,
     },
     users:
       accountsOk && billingOk

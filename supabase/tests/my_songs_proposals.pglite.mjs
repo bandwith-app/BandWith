@@ -66,8 +66,12 @@ await q(`INSERT INTO band_members (band_id, user_id, role) VALUES ($1, $2, 'memb
 await q(`INSERT INTO songs (id, band_id, title, artist, status, key, bpm, lyrics, notes, vocal_parts) VALUES ($1, $2, 'Harbor Lights', 'Nora Whitfield', 'ready', 'G', 88, 'One line', 'Watch the ending', $3)`, [HARBOR, VELVET, JSON.stringify({ lead: [MARTA] })]);
 await db.exec(`GRANT USAGE ON SCHEMA auth, storage, public TO authenticated, anon; GRANT SELECT, INSERT, UPDATE, DELETE ON songs, setlists, setlist_songs TO authenticated, anon; DELETE FROM notifications`);
 const space = (await as(LEO, `SELECT bw_my_space(true) AS id`)).rows[0].id;
-const write = async (uid, sp, f) => (await as(uid, `INSERT INTO songs (band_id, title, artist, status, key, bpm, lyrics, notes, audio_url, backing_track, vocal_parts, added_by) VALUES ($1, $2, $3, 'ready', $4, $5, $6, $7, $8, true, $9, $10) RETURNING id`,
-  [sp, f.title, f.artist ?? null, f.key ?? 'D', f.bpm ?? 110, f.lyrics ?? 'My words', f.notes ?? null, `sb://song-files/${sp}/mine.mp3`, JSON.stringify({ lead: [uid] }), uid])).rows[0].id;
+const write = async (uid, sp, f) => {
+  const r = await as(uid, `INSERT INTO songs (band_id, title, artist, status, key, bpm, lyrics, notes, audio_url, backing_track, vocal_parts, added_by) VALUES ($1, $2, $3, 'ready', $4, $5, $6, $7, $8, true, $9, $10) RETURNING id`,
+  [sp, f.title, f.artist ?? null, f.key ?? 'D', f.bpm ?? 110, f.lyrics ?? 'My words', f.notes ?? null, `sb://song-files/${sp}/mine.mp3`, JSON.stringify({ lead: [uid] }), uid]);
+  if (r.error) throw new Error(`a song written in ${sp}: ${r.error}`);
+  return r.rows[0].id;
+};
 
 // ── 1. A new song ───────────────────────────────────────────────────────────
 const kitchen = await write(LEO, space, { title: 'Kitchen Radio', notes: 'Slow start' });
