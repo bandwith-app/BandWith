@@ -96,7 +96,7 @@ async function queueEdit(
  */
 async function cancelledSince(eventId: string, openedAs?: EditedAs | null): Promise<UserError | null> {
   if (!openedAs || !(await isCancelledNow(eventId).catch(() => false))) return null;
-  return new UserError(t('This event was cancelled meanwhile, so your changes weren’t saved. They’re still here.'));
+  return new UserError(t('This event was canceled meanwhile, so your changes weren’t saved. They’re still here.'));
 }
 
 /**

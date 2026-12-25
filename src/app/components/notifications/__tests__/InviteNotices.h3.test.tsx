@@ -131,7 +131,7 @@ describe('291: a declined invite offers the next step', () => {
     svc.invite.mockRejectedValue(Object.assign(new Error('Edge Function returned a non-2xx status code'), { context: { status: 404 } }));
     render(<InviteNoticeActions notification={declined} onLater={() => {}} laterLabel="Back to list" />);
     fireEvent.click(screen.getByRole('button', { name: 'Send again' }));
-    expect(await screen.findByText('This invite was cancelled. Invite them again from Band members.')).toBeTruthy();
+    expect(await screen.findByText('This invite was canceled. Invite them again from Band members.')).toBeTruthy();
   });
 
   // Review L1: "Try again" can never work for someone who joined meanwhile.

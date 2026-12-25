@@ -149,7 +149,7 @@ export const MemberRow: React.FC<{
       </span>
       <span className={cn('flex flex-col gap-1 flex-1 min-w-0', faded && 'opacity-60')}>
         <span className="bw-label-md truncate">{member.name}</span>
-        <span className="bw-body-sm text-muted-foreground truncate">{memberRoleLabel(member.role, t)}</span>
+        <span className="bw-body-sm text-muted-foreground break-words">{memberRoleLabel(member.role, t)}</span>
       </span>
       <span
         className={cn('inline-flex items-center gap-2 bw-label-sm shrink-0', declined && 'text-destructive')}

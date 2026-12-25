@@ -111,7 +111,7 @@ describe('ResidencyScreen', () => {
     expect(within(nightRow(/Dec 25/)).getByText('Missing 1 musician')).toBeTruthy();
     // Out with a deputy who said yes: complete.
     expect(within(nightRow(/Dec 26/)).getByText('Lineup complete')).toBeTruthy();
-    expect(within(nightRow(/Jan 1/)).getByText('Cancelled')).toBeTruthy();
+    expect(within(nightRow(/Jan 1/)).getByText('Canceled')).toBeTruthy();
     // Cancelled nights don't count.
     expect(screen.getByTestId('month-total-2026-12').textContent).toBe('$2,400 · 0 of 3 paid');
     expect(screen.getByTestId('month-total-2027-01').textContent).toBe('$800 · 0 of 1 paid');
@@ -197,7 +197,7 @@ describe('ResidencyScreen', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'End residency' }));
     // Round 3, 4: the plan confirmed goes with it, so only that is done.
     await waitFor(() => expect(svc.endResidency).toHaveBeenCalledWith('s1', '2026-12-25', 'k-n3-n5'));
-    expect(onNotify).toHaveBeenCalledWith('2 nights cancelled. The band was told.');
+    expect(onNotify).toHaveBeenCalledWith('2 nights canceled. The band was told.');
   });
 
   it('ending early never offers a cutoff that would cancel a night already played (Codex delta 12-17 H2)', async () => {
@@ -222,7 +222,7 @@ describe('ResidencyScreen', () => {
     fireEvent.click(await screen.findByText('End early'));
     fireEvent.change(screen.getByLabelText('Last night'), { target: { value: '2026-12-25' } });
     const summary = await screen.findByTestId('residency-end-summary');
-    expect(summary.textContent).toContain('1 night will be cancelled.');
+    expect(summary.textContent).toContain('1 night will be canceled.');
     // Round 3: which nights stay on, not why (a payment, a played night, a flag).
     expect(summary.textContent).toContain('These nights stay on: Sat, Jan 2.');
     expect(summary.textContent).not.toMatch(/paid/);
@@ -279,10 +279,10 @@ describe('ResidencyScreen', () => {
     render(<ResidencyScreen seriesId="s1" isAdmin currentUserId="u-ada" names={names} onClose={() => {}} today="2026-12-21" />);
     fireEvent.click(await screen.findByText('End early'));
     fireEvent.change(screen.getByLabelText('Last night'), { target: { value: '2026-12-25' } });
-    await screen.findByText(/1 night will be cancelled/);
+    await screen.findByText(/1 night will be canceled/);
     fireEvent.click(await screen.findByRole('button', { name: 'End residency' }));
     expect(await screen.findByText('Something changed meanwhile. Check the nights again.')).toBeTruthy();
-    expect(await screen.findByText(/2 nights will be cancelled/)).toBeTruthy();
+    expect(await screen.findByText(/2 nights will be canceled/)).toBeTruthy();
   });
 
   // Round 4: the band's today, not the phone's: an admin abroad (already

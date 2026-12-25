@@ -114,7 +114,7 @@ export const PendingExpanded: React.FC<PendingExpandedProps> = ({
       DRAFT: t('DRAFT'),
       TENTATIVE: t('TENTATIVE'),
       COMPLETED: t('COMPLETED'),
-      CANCELLED: t('CANCELLED'),
+      CANCELLED: t('CANCELED'),
       REHEARSAL: t('REHEARSAL'),
     } as Record<string, string>)[status] ?? status;
 

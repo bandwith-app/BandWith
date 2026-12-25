@@ -81,6 +81,7 @@ import type { RsvpStatus } from '@/app/components/notifications/EventRSVPSheet';
 import { AskDeputySheet, deputyMessageMode, deputyStatusLabel, type DeputyRequestContext } from '@/app/components/band/AskDeputySheet';
 import { armTellAfterDelete } from '@/app/components/band/TellAfterDelete';
 import { TellSubsSheet, changeByEmail, gigChangeForSubs, NOTICE_WINDOW_MS, peopleToldCount, savedAfterChange, savedAndEmailed, subsToTell, type SubToTell } from '@/app/components/band/TellSubsSheet';
+import { WaitingChangesTag } from '@/app/components/event/WaitingChangesTag';
 import { bookedSubs, coveredByDeputies, listDeputyRequests, type DeputyRequest } from '@/lib/services/deputies';
 import { KeyValueRow, LINK_CLASS, MemberRow, SectionTitle, type ResolvedMember } from '@/app/components/event/parts';
 import { useEventMembers } from '@/app/components/event/useEventMembers';
@@ -1486,7 +1487,10 @@ export const EventDetail: React.FC<EventDetailProps> = ({
       />
       {isAdmin && !!event.eventId && <OfflineMembersRow eventId={event.eventId} eventDate={occurrenceDate(event.seriesDate || event.date) /* the row's own day, as the server's window reads it (#247) */} members={resolvedMembers} online={online} currentUserId={currentUserId} selfReady={isPackReady(livePack)} />}
     </>
-  ) : null;
+  ) : (
+    // No pack for this one: its changes waiting or not saved still show here (nothing when there are none).
+    <WaitingChangesTag userId={currentUserId} className="self-start" />
+  );
   const rehearsalSession = useRehearsalSession({
     enabled: sessionsOn && isRehearsal && !isPersonalGig && !!event.band_id,
     bandId: event.band_id,
@@ -2054,7 +2058,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   if (isPersonalGig) statusChips.push(t('ONLY YOU'));
   else if (isRehearsal) {
     // A one-time rehearsal needs no cadence chip ("ONCE" read as noise); a repeating one says how often.
-    if (cancelledDate) statusChips.push(t('CANCELLED'));
+    if (cancelledDate) statusChips.push(t('CANCELED'));
     else if (event.is_recurring) statusChips.push(rehearsalCadence(event.is_recurring, event.recurrence_rule, event.date));
   }
   else if (isQuote) {
@@ -2074,7 +2078,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     // lineup was asked for availability, then they see the check).
     if (qs.toLowerCase() === 'draft' && !isPast && memberCount === 0) statusChips.push(t('HIDDEN FROM MEMBERS'));
   }
-  else if (gigCancelled) statusChips.push(t('CANCELLED'));
+  else if (gigCancelled) statusChips.push(t('CANCELED'));
   else if (eventType === 'gig' && !isPast) {
     const gigStatus = (event.status || 'CONFIRMED').toUpperCase();
     const gigStatusLabels: Record<string, string> = { CONFIRMED: t('CONFIRMED'), COMPLETED: t('COMPLETED') };
@@ -2972,7 +2976,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                   data-testid="ed-gig-cancelled"
                   className="rounded-[16px] border border-destructive-solid/40 bg-destructive-solid/5 p-5 flex flex-col gap-3"
                 >
-                  <h2 className="bw-h3">{t('This gig was cancelled')}</h2>
+                  <h2 className="bw-h3">{t('This gig was canceled')}</h2>
                   <p className="bw-body-sm text-muted-foreground">{t('Its lineup, money and notes are kept.')}</p>
                   {isAdmin && !isPast && onRestoreGig && (
                     <PillButton size="sm" fullWidth={false} variant="outline" disabled={gigStatusBusy} onClick={() => void runGigStatus(() => onRestoreGig(deputyCtx))}>
@@ -2989,7 +2993,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                   data-testid="ed-date-cancelled"
                   className="rounded-[16px] border border-destructive-solid/40 bg-destructive-solid/5 p-5 flex flex-col gap-3"
                 >
-                  <h2 className="bw-h3">{t('This date was cancelled')}</h2>
+                  <h2 className="bw-h3">{t('This date was canceled')}</h2>
                   <p className="bw-body-sm text-muted-foreground">
                     {t('The rehearsal on {date} is off. The other dates of the series stay as they are.', { date: longDate(occurrenceDate(event.date) || '') })}
                   </p>

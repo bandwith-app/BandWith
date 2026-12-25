@@ -1593,11 +1593,11 @@ export const sendPushToUsers = async (
         body = data.body || `${data.memberName || 'Member'} confirmed attendance.`;
         break;
       case 'event_cancelled':
-        title = 'Gig Cancelled';
+        title = 'Gig Canceled';
         subtitle = data.eventTitle || 'Event Update';
         tag = 'Gig Alert';
         channelId = 'bandwith_events';
-        body = `"${data.eventTitle || 'Event'}" has been cancelled.`;
+        body = `"${data.eventTitle || 'Event'}" has been canceled.`;
         break;
       case 'event_reminder':
         title = 'Call Time Reminder';

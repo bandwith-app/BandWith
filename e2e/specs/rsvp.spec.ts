@@ -81,7 +81,7 @@ test.describe('member answers a gig invitation, then opens an event at once', ()
     // Case 77 (Dec 20 feedback): a yes keeps the gig open on the answer; the member leaves it.
     { button: 'ACCEPT', toast: "You're in", reopen: SEED.wedding, staysOpen: true },
     // Out of the gig: it leaves the member's calendar, so another event.
-    { button: 'DECLINE', toast: 'You dropped out of this event.', reopen: SEED.rehearsalTomorrow, staysOpen: false },
+    { button: 'DECLINE', toast: 'Done. The band’s admins were told.', reopen: SEED.rehearsalTomorrow, staysOpen: false },
   ];
 
   for (const a of ANSWERS) {
