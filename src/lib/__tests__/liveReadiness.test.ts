@@ -146,3 +146,17 @@ describe('review M7: bar 1 set on an older recording is not "set" for the new on
     expect(readinessOfSong({ ...row, tempo_map: bar1Marker(row.audio_url) }).checks.find((c) => c.key === 'bar1')?.status).toBe('ok');
   });
 });
+
+describe('a song with nothing but its digital score', () => {
+  const form = { v: 1, source: 'musicxml', sections: [{ label: 'A', bars: [{ chords: [] }, { chords: [] }] }] } as never;
+  const chords = (r: ReturnType<typeof liveReadiness>) => r.checks.find((c) => c.key === 'chords');
+  it('is ready: Live follows its bars', () => {
+    const r = liveReadiness({ bpm: 92, form });
+    expect(r).toMatchObject({ ready: true, follows: true });
+    expect(chords(r)).toMatchObject({ status: 'ok', detail: 'score' });
+    expect(liveReadiness({ bpm: 92 }).follows).toBe(false);
+  });
+  it('with words of its own, says what the words have', () => {
+    expect(chords(liveReadiness({ bpm: 92, lyrics: 'City asleep', form }))).toMatchObject({ status: 'info', detail: 'none' });
+  });
+});

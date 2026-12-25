@@ -8,6 +8,7 @@ const h = vi.hoisted(() => ({
   rows: new Map<string, { id: string; audio_url: string | null; chart_url: string | null }>(),
   refuse: false,
   removed: [] as (string | null | undefined)[],
+  scores: [] as string[],
 }));
 
 vi.mock('@/lib/supabase', () => {
@@ -31,11 +32,17 @@ vi.mock('@/lib/supabase', () => {
 });
 vi.mock('../songFiles', () => ({ removeSongFiles: async (refs: (string | null | undefined)[]) => void h.removed.push(...refs) }));
 
+vi.mock('../songScores', () => ({
+  scoreFilesOf: async (songs: { id: string }[]) => new Map(songs.filter((s) => s.id === 's3' || s.id === 's4').map((s) => [s.id, `b/${s.id}/x.mxl`])),
+  removeScoreFiles: async (paths: string[]) => void h.scores.push(...paths),
+}));
+
 import { deleteSongs } from '../songs';
 
 beforeEach(() => {
   h.calls.length = 0;
   h.removed.length = 0;
+  h.scores.length = 0;
   h.refuse = false;
   h.rows.clear();
   for (let i = 0; i < 250; i++) h.rows.set(`s${i}`, { id: `s${i}`, audio_url: i === 3 ? 'sb://song-files/b/audio/x.m4a' : null, chart_url: null });
@@ -49,12 +56,14 @@ describe('deleteSongs', () => {
     expect(h.calls.filter((c) => c.op === 'delete').map((c) => c.ids.length)).toEqual([100, 100, 50]);
     expect(h.removed).toContain('sb://song-files/b/audio/x.m4a');
     expect(h.rows.size).toBe(0);
+    expect(h.scores).toEqual(['b/s3/x.mxl', 'b/s4/x.mxl']);
   });
 
   it('nothing deleted (not an admin): says so', async () => {
     h.refuse = true;
     const res = await deleteSongs(['s1', 's2']);
     expect(res.deleted).toBe(0);
+    expect(h.scores).toEqual([]);
     expect(res.error?.message).toMatch(/admins/);
   });
 

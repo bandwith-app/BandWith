@@ -64,6 +64,7 @@ import { WaitingChangesTag } from '@/app/components/event/WaitingChangesTag';
 import { packSavedLabel } from '@/app/components/event/OfflineReadyRow';
 import type { LiveSongExtras } from '@/lib/livePack';
 import type { LiveSongFields } from '@/lib/stageSongs';
+import type { WithScore } from '@/lib/score/stage';
 import { arrangementOrder, arrangementWords, resolveArrangement, trackArrangementFor } from '@/lib/arrangement';
 import { firstBarBpm } from '@/lib/tempoMap';
 import { buildTimeline, stopPlayhead } from '@/lib/playhead';
@@ -124,7 +125,7 @@ export function stageStepsFor(steps: StageStep[], member: boolean): (StageStep &
  * A setlist song in live mode: the live pack's extras (voice parts…) and the
  * tempo fields read for Follow the tempo and the count-in (171).
  */
-export interface StageSong extends Omit<LiveSongExtras, 'lineTiming'>, LiveSongFields {
+export interface StageSong extends Omit<LiveSongExtras, 'lineTiming'>, LiveSongFields, WithScore {
   /** setlist_songs row id (live order and current song follow it). */
   id?: string;
   /** songs.id, needed to save a new order. */
@@ -403,7 +404,7 @@ export const StageMode: React.FC<StageModeProps> = ({
   // Lyrics view: the current song's lyrics, following it (also when the leader moves).
   // Chords view: the same for its chord chart.
   // Song view: lyrics, chords or structure, from the player's instrument or last pick (one tap switches).
-  const hasSong = songs.some((s) => !!s.lyrics?.trim() || !!s.chart);
+  const hasSong = songs.some((s) => !!s.lyrics?.trim() || !!s.chart || !!s.digital);
   type StageView = 'setlist' | 'song';
   const views: StageView[] = ['setlist', ...(hasSong ? (['song'] as const) : [])];
   // Live v2: the song is the screen; the setlist opens from the strip on top.
@@ -425,13 +426,13 @@ export const StageMode: React.FC<StageModeProps> = ({
     setOwnView(v);
     onSongOpenChange?.(v === 'song');
   };
-  const [songView, setSongView] = useSongViewPreference();
   const showLyrics = view === 'song' && hasSong;
   const lyricsSong = songs[Math.max(0, current)];
+  const [songView, setSongView] = useSongViewPreference(lyricsSong?.digital);
   // The score uploaded to the song is a view like the others (case 46).
   const lyricsContent = useMemo(
-    () => ({ lyrics: normalizeLyrics(lyricsSong?.lyrics), chart: lyricsSong?.chart, score: lyricsSong?.score ?? null }),
-    [lyricsSong?.lyrics, lyricsSong?.chart, lyricsSong?.score],
+    () => ({ lyrics: normalizeLyrics(lyricsSong?.lyrics), chart: lyricsSong?.chart, score: lyricsSong?.score ?? null, digital: lyricsSong?.digital }),
+    [lyricsSong?.lyrics, lyricsSong?.chart, lyricsSong?.score, lyricsSong?.digital],
   );
   const shownView = resolveView(songView, lyricsContent);
   const showChords = showLyrics && shownView !== 'lyrics';
@@ -472,7 +473,7 @@ export const StageMode: React.FC<StageModeProps> = ({
   const [arrOpen, setArrOpen] = useState(false);
   const arrangementUi = useMemo(() => {
     if (!live?.v2 || !live.canReorder || !followSong) return null;
-    const written = buildTimeline({ chart: followSong.chart, lyrics: followSong.lyrics, timeSignature: followSong.timeSignature })?.sections ?? [];
+    const written = buildTimeline({ chart: followSong.chart, form: followSong.form, lyrics: followSong.lyrics, timeSignature: followSong.timeSignature })?.sections ?? [];
     if (written.length < 2) return null;
     // D4: with no order of the band's, the sections the cut track plays.
     const track = trackArrangementFor(followSong.trackArrangement, followSong.audio);
@@ -1039,7 +1040,7 @@ export const StageMode: React.FC<StageModeProps> = ({
   // The stage manager's screen: any song in the view picked; the band's song with its
   // transpose, voice parts and Follow (Big chords while the band plays it).
   const renderRegiaSong = (song: StageSong, i: number) => {
-    const content = song === lyricsSong ? lyricsContent : { lyrics: normalizeLyrics(song.lyrics), chart: song.chart };
+    const content = song === lyricsSong ? lyricsContent : { lyrics: normalizeLyrics(song.lyrics), chart: song.chart, digital: song.digital };
     const songBody = (
       <SongBody
         song={content}

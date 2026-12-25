@@ -116,7 +116,7 @@ async function mxlScore(buf: Uint8Array): Promise<string> {
 
 // ── Chords ──
 
-const KIND = new Map(Object.entries({
+export const KIND = new Map(Object.entries({
   major: '',
   minor: '-',
   augmented: '+',
@@ -191,6 +191,9 @@ const keyName = (k: XmlElement): string | undefined => {
 
 const clip = (s: string) => (s.length > MAX_TEXT ? `${s.slice(0, MAX_TEXT - 1)}…` : s);
 
+/** The words of two bars that become one. */
+const bothTexts = (a?: string, b?: string): { text?: string } => (a && b ? { text: clip(`${a} ${b}`) } : {});
+
 /** The file's score, as plain data (xmlData.ts). Throws 'not-musicxml'. */
 export function readScore(xml: string): XmlElement {
   let score: XmlElement | null = null;
@@ -207,9 +210,41 @@ export function readScore(xml: string): XmlElement {
 /** A MusicXML score (partwise) → a chord chart. Throws 'not-musicxml', 'no-chords' or 'too-large'. */
 export const parseMusicXml = (xml: string, fileName?: string): SongChart => scoreChart(readScore(xml), fileName);
 
-function scoreChart(score: XmlElement, fileName?: string): SongChart {
+/**
+ * The form of a score, with or without chord symbols (an orchestra's has
+ * none): its bars, sections, repeats, times and tempo, and the measure of
+ * the file each bar is. Letters, tempo and signs come from every part: they
+ * are often written over the top staff alone, and the chords somewhere else.
+ * Throws 'not-musicxml' or 'too-large'.
+ */
+export function musicXmlForm(xml: string): { chart: SongChart; measures: number[]; charted?: { bars: number[]; measures: number[] } } {
+  const score = readScore(xml);
+  const measures: number[] = [];
+  const chart = scoreChart(score, undefined, measures);
+  // The bars of the chord chart this same file gives, when they are not the form's (parseMusicXml reads the chords' part alone).
+  let charted: { bars: number[]; measures: number[] } | undefined;
+  try {
+    const its: number[] = [];
+    const bars = scoreChart(score, undefined, its, true).sections.map((s) => s.bars.length);
+    if (`${bars};${its}` !== `${chart.sections.map((s) => s.bars.length)};${measures}`) charted = { bars, measures: its };
+  } catch {
+    // No chords in it.
+  }
+  return { chart, measures, ...(charted ? { charted } : {}) };
+}
+
+/** What counts for the whole band wherever it is written (parts.ts SHARED), in a part that is not the one read. */
+const BAND_WIDE = new Set(['rehearsal', 'sound', 'per-minute', 'segno', 'coda']);
+const JUMP_WORDS = /\b(?:d\.? ?[cs]\b|da capo|dal segno|al (?:fine|coda)|fine|to coda)/i;
+
+/** `measures`: filled with each bar's measure. Without `asChart` it is the form of the whole score, and one without chords is fine too. */
+function scoreChart(score: XmlElement, fileName?: string, measures?: number[], asChart = !measures): SongChart {
   const parts = Array.from(score.getElementsByTagName('part'));
-  const part = parts.find((p) => p.getElementsByTagName('harmony').length > 0);
+  const withChords = parts.find((p) => p.getElementsByTagName('harmony').length > 0);
+  // The form is the top part's: its letters win over another part's own.
+  const part = !asChart ? parts[0] : withChords;
+  // The key as it sounds: not a trumpet's.
+  const inKey = !asChart && (withChords ?? parts.find((p) => !p.getElementsByTagName('transpose').length) ?? part);
   if (!part) throw new Error('no-chords');
 
   let time: string | undefined;
@@ -219,12 +254,24 @@ function scoreChart(score: XmlElement, fileName?: string): SongChart {
   let current: ChartSection = { label: null, bars: [] };
   let prevChords: string[] = [];
   let lastTime: string | undefined;
+  const others = !asChart ? parts.filter((p) => p !== part).map((p) => ({ p, bars: p.children.filter((c) => c.nodeName === 'measure') })) : [];
+  /** Written on a pickup bar, which is no bar of the form: it goes to the next one. */
+  let carried = null as { bar: Partial<ChartBar>; mark: string | null } | null;
 
-  for (const m of Array.from(part.children).filter((c) => c.nodeName === 'measure')) {
+  for (const [index, m] of part.children.filter((c) => c.nodeName === 'measure').entries()) {
     const bar: ChartBar = { chords: [] };
     const words: string[] = [];
     let mark: string | null = null;
-    for (const el of Array.from(m.getElementsByTagName('*'))) {
+    const own = Array.from(m.getElementsByTagName('*')).filter((el) => el.nodeName !== 'key' || !inKey || inKey === part);
+    const has = new Set(own.map((el) => el.nodeName));
+    const shared = others.flatMap(({ p, bars }) =>
+      (bars[index]?.getElementsByTagName('*') ?? []).filter((el) =>
+        BAND_WIDE.has(el.nodeName)
+          ? !has.has(el.nodeName)
+          : (el.nodeName === 'words' && JUMP_WORDS.test(el.textContent)) || (el.nodeName === 'harmony' && p === withChords) || (el.nodeName === 'key' && p === inKey),
+      ),
+    );
+    for (const el of [...own, ...shared]) {
       switch (el.nodeName) {
         case 'harmony': {
           const tok = harmonyToken(el);
@@ -260,11 +307,11 @@ function scoreChart(score: XmlElement, fileName?: string): SongChart {
           break;
         }
         case 'rehearsal':
-          mark = el.textContent?.trim() || mark;
+          mark = (!asChart && mark) || el.textContent?.trim() || mark;
           break;
         case 'words': {
           const w = el.textContent?.trim();
-          if (w) words.push(w);
+          if (w && (asChart || !words.includes(w))) words.push(w);
           break;
         }
         case 'segno':
@@ -290,7 +337,22 @@ function scoreChart(score: XmlElement, fileName?: string): SongChart {
     }
     if (words.length) bar.text = clip(words.join(' '));
     // A pick-up measure with no chord is not a bar of the form.
-    if (!bar.chords.length && m.getAttribute('implicit') === 'yes' && !mark) continue;
+    if (!bar.chords.length && m.getAttribute('implicit') === 'yes' && (!mark || !asChart)) {
+      if (!asChart) {
+        const last = current.bars[current.bars.length - 1] ?? sections[sections.length - 1]?.bars.slice(-1)[0];
+        const { repeatEnd, final, fermata, chords: _, ...next } = bar;
+        if (last && repeatEnd) last.repeatEnd = true;
+        if (last && final) last.final = true;
+        if (last && fermata) last.fermata = true;
+        carried = { bar: { ...carried?.bar, ...next, ...bothTexts(carried?.bar.text, next.text) }, mark: mark ?? carried?.mark ?? null };
+      }
+      continue;
+    }
+    if (carried) {
+      Object.assign(bar, { ...carried.bar, ...bar, ...bothTexts(carried.bar.text, bar.text) });
+      mark ??= carried.mark;
+      carried = null;
+    }
     // A bar without a chord symbol keeps the previous chord.
     if (!bar.chords.length && prevChords.length) bar.chords = ['%'];
     else if (bar.chords.length) prevChords = bar.chords;
@@ -299,10 +361,11 @@ function scoreChart(score: XmlElement, fileName?: string): SongChart {
       current = { label: clip(mark), bars: [] };
     }
     current.bars.push(bar);
+    measures?.push(index);
     if (sections.reduce((n, s) => n + s.bars.length, current.bars.length) >= MAX_BARS) break;
   }
   if (current.bars.length) sections.push(current);
-  if (!sections.some((s) => s.bars.some((b) => b.chords.some((c) => c !== '%')))) throw new Error('no-chords');
+  if (asChart && !sections.some((s) => s.bars.some((b) => b.chords.some((c) => c !== '%')))) throw new Error('no-chords');
 
   const creator = score.getElementsByTagName('creator').find((c) => c.getAttribute('type') === 'composer');
   const title =
@@ -322,12 +385,17 @@ function scoreChart(score: XmlElement, fileName?: string): SongChart {
   };
 }
 
-/** A picked or shared file (.musicxml, .xml or .mxl) → a chord chart. */
-export async function readMusicXml(bytes: Uint8Array, fileName?: string): Promise<SongChart> {
+/** The MusicXML text of a file, plain or zipped (.mxl). Throws 'too-large' or 'not-musicxml'. */
+export async function musicXmlText(bytes: Uint8Array): Promise<string> {
   if (bytes.length > MAX_BYTES) throw new Error('too-large');
-  const xml = isZip(bytes) ? await mxlScore(bytes) : new TextDecoder().decode(bytes);
-  return parseMusicXml(xml, fileName);
+  if (isZip(bytes)) return mxlScore(bytes);
+  // Some notation programs write UTF-16, with its byte order mark.
+  const utf16 = bytes[0] === 0xff && bytes[1] === 0xfe ? 'utf-16le' : bytes[0] === 0xfe && bytes[1] === 0xff ? 'utf-16be' : null;
+  return new TextDecoder(utf16 ?? 'utf-8').decode(bytes);
 }
+
+/** A picked or shared file (.musicxml, .xml or .mxl) → a chord chart. */
+export const readMusicXml = async (bytes: Uint8Array, fileName?: string): Promise<SongChart> => parseMusicXml(await musicXmlText(bytes), fileName);
 
 /** Files the "From file" import accepts, by name. */
 export const isMusicXmlName = (name: string) => /\.(musicxml|mxl|xml)$/i.test(name);

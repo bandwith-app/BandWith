@@ -79,6 +79,7 @@ export function prepareOutcome(error: { message?: string } | null | undefined): 
 export function bandFolders(bandId: string): { bucket: string; prefix: string }[] {
   return [
     { bucket: 'song-files', prefix: bandId },
+    { bucket: 'song-scores', prefix: bandId },
     { bucket: 'band-branding', prefix: bandId },
     { bucket: 'quotes', prefix: `quotes/${bandId}` },
     { bucket: 'avatars', prefix: `quotes/${bandId}` },

@@ -15,7 +15,8 @@
     "baseUrl": ".",
     "paths": {
       "@/*": ["src/*"],
-      "lucide-react": ["src/app/components/icons/index.ts"]
+      "lucide-react": ["src/app/components/icons/index.ts"],
+      "jszip": ["src/types/jszip.d.ts"]
     },
     "lib": ["ES2020", "DOM", "DOM.Iterable"],
     "types": ["vite/client", "vitest/globals"]

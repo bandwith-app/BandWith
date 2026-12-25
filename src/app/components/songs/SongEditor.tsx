@@ -927,12 +927,17 @@ export const SongEditor: React.FC<SongEditorProps> = ({ song, pane, step, stepRe
   const at = picking ? placer.picked : null;
   const atLine = at?.line;
   const atWord = at?.word;
+  const shownAt = React.useRef('');
   React.useEffect(() => {
+    // The same word again: a chord was put on it, maybe while the first glide was still going.
+    const place = atLine === undefined ? '' : `${atLine}:${atWord}`;
+    const again = !!place && shownAt.current === place;
+    shownAt.current = place;
     if (atLine === undefined || atWord === undefined) return;
     const frame = requestAnimationFrame(() => {
       const foot = footRef.current;
       const word = foot?.closest('[data-testid="song-editor"]')?.querySelector<HTMLElement>(`[data-line="${atLine}"][data-word="${atWord}"]`);
-      if (foot && word) showAboveFoot(word, foot);
+      if (foot && word) showAboveFoot(word, foot, again);
     });
     return () => cancelAnimationFrame(frame);
     // Again after each chord put: a tap right after the pick cuts the scroll short.

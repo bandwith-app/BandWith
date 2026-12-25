@@ -26,6 +26,8 @@ const PART_OF: Record<string, SongPart> = {
   notes: 'notes',
   lyrics: 'words',
   chords: 'words',
+  // A part of its digital score (320).
+  score: 'words',
   media: 'files',
 };
 

@@ -74,6 +74,8 @@ export interface Timeline {
 
 export interface TimelineSong {
   chart?: SongChart | null;
+  /** The bars of its digital score: followed when it has no chart and no lyrics (an orchestra's score has no chords). */
+  form?: SongChart | null;
   lyrics?: string | null;
   timeSignature?: string | null;
   /** songs.duration_seconds: stretches a lyrics-only timeline to the song's length. */
@@ -315,8 +317,12 @@ function timedLayout(
   return { bars, lyricSpans, starts, cues };
 }
 
+/** With nothing of its own to follow, the song follows the bars of its score. */
+const barsToFollow = (song: TimelineSong): SongChart | null =>
+  song.chart?.sections?.length ? song.chart : parseLyrics(song.lyrics).length ? null : (song.form ?? null);
+
 export function buildTimeline(input: TimelineSong): Timeline | null {
-  const song = cutTrackFit(input);
+  const song = cutTrackFit(input.form ? { ...input, chart: input.chart?.sections?.length ? input.chart : barsToFollow(input), form: null } : input);
   const meter = songMeter({ timeSignature: song.timeSignature, chart: song.chart });
   const lyricSections = parseLyrics(song.lyrics);
   const lines = liveLines(song.lyrics);
@@ -879,4 +885,4 @@ export function pausedPosition(timeline: Timeline, state: Pick<PlayheadState, 'b
 }
 
 /** The song can follow the tempo: a BPM and something to follow (a chart, or lyrics). */
-export const canFollow = (song: TimelineSong) => !!song.bpm && song.bpm > 0 && (!!song.chart?.sections?.length || parseLyrics(song.lyrics).length > 0);
+export const canFollow = (song: TimelineSong) => !!song.bpm && song.bpm > 0 && (!!song.chart?.sections?.length || parseLyrics(song.lyrics).length > 0 || !!barsToFollow(song)?.sections?.length);

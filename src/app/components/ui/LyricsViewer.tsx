@@ -6,6 +6,7 @@ import { PillButton } from '@/app/components/bw/Form';
 import { LineNotes, MyNotesBar, PersonalLayerScope, PickableLine, useLineRefs } from '@/app/components/songs/PersonalLayer';
 import { FromRehearsalStrip } from '@/app/components/songs/FromRehearsalStrip';
 import { useCloseOnNavigate } from '@/app/nav/useNav';
+import { useSongScore } from '@/lib/score/store';
 import { chordRow, closeLyrics, openLyrics, parseInline, parseLyrics, splitChords, useLyricsDoc, type ChordRowPart } from '@/lib/lyrics';
 import { useOptionalBand } from '@/lib/BandContext';
 import { useOptionalAuth } from '@/lib/AuthContext';
@@ -359,12 +360,13 @@ export const LyricsViewer: React.FC = () => {
   }, [doc]);
   const hasChart = !!doc?.chart;
   // The person's view (instrument or last pick); a menu item can open another one.
-  const [preferred, setPreferred] = useSongViewPreference();
+  const digital = useSongScore(doc?.bandId ?? band?.selectedBand?.id, doc?.songId);
+  const [preferred, setPreferred] = useSongViewPreference(digital);
   const [opened, setOpened] = React.useState<SongView | null>(null);
   React.useEffect(() => {
     setOpened(doc?.view ?? null);
   }, [doc]);
-  const song = React.useMemo(() => ({ lyrics: normalizeLyrics(doc?.lyrics), chart: doc?.chart, score: doc?.score ?? null }), [doc]);
+  const song = React.useMemo(() => ({ lyrics: normalizeLyrics(doc?.lyrics), chart: doc?.chart, score: doc?.score ?? null, digital }), [doc, digital]);
   const view = resolveView(opened ?? preferred, song) ?? 'lyrics';
   const pick = (v: SongView) => {
     setOpened(null);
@@ -390,7 +392,7 @@ export const LyricsViewer: React.FC = () => {
   // Practice: the line and the chord follow the recording, or the song's BPM (PracticeFollow.tsx).
   // A setlist practiced in order (case 52): where I am, the songs either side, the next one by itself.
   const queue = doc?.queue ?? null;
-  const practice = usePracticeFollow(doc, song.lyrics, { big: tabletop, onEnded: queue ? () => practiceStep(1, { auto: true }) : undefined });
+  const practice = usePracticeFollow(doc, song.lyrics, { form: digital?.form?.chart, big: tabletop, onEnded: queue ? () => practiceStep(1, { auto: true }) : undefined });
   const queueControls = queue
     ? {
         onPrevious: queue.index > 0 ? () => practiceStep(-1) : undefined,

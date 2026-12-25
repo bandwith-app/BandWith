@@ -160,6 +160,8 @@ import {
   timeTileParts,
 } from '@/app/components/event/format';
 import { stageSongOf } from '@/lib/stageSongs';
+import { useSongScores } from '@/lib/score/store';
+import { withScore } from '@/lib/score/stage';
 import { useEventStage } from '@/app/components/event/rider/useEventStage';
 import { RiderStageCard } from '@/app/components/event/rider/RiderParts';
 import { RiderStageContent, RiderStageScreen } from '@/app/components/event/rider/RiderStage';
@@ -1306,7 +1308,10 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   const sessionBridge = useRef<StageSessionBridge>({});
   const regiaBridge = useRef<StageRegiaBridge>({});
   // Follow the tempo and the count-in read the checked line timing and the length in seconds.
-  const stageSongs = useMemo(() => setlistSongs.map(stageSongOf), [setlistSongs]);
+  // A song's digital score comes with it, with the player's own part (320).
+  const scores = useSongScores(event.band_id, useMemo(() => setlistSongs.map((s) => s.songId), [setlistSongs]));
+  const scoredSongs = useMemo(() => setlistSongs.map((s) => withScore(s, scores)), [setlistSongs, scores]);
+  const stageSongs = useMemo(() => setlistSongs.map((s) => withScore(stageSongOf(s), scores)), [setlistSongs, scores]);
   // Live closed (or the app) and opened again tonight: on the song where it was. By date too: a
   // weekly rehearsal's nights share the event.
   const liveResume = useMemo(
@@ -1445,7 +1450,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     ) : null;
   // Live-ready songs (§4): how many songs Live can't follow well yet, and which (fixes for admins, D5).
   const liveReadiness =
-    liveV2 && !isPersonalGig && !isQuote && !isPast && !setlistLoading && setlistSongs.length > 0 ? <SetlistReadinessRow songs={setlistSongs} isAdmin={isAdmin} onOpen={
+    liveV2 && !isPersonalGig && !isQuote && !isPast && !setlistLoading && setlistSongs.length > 0 ? <SetlistReadinessRow songs={scoredSongs} isAdmin={isAdmin} onOpen={
           onOpenSong
             ? (s, key) => {
                 // Setlist changes not saved: asked first, like Back.
@@ -2304,7 +2309,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     lineup: resolvedMembers,
     coveredIds: canFindDeputy ? coveredByDeputies(deputyRequests) : undefined,
     setlistSongs: setlistSongs.length,
-    lyricsCovered: setlistSongs.filter((s) => hasLyricsOrChart(s.lyrics, s.chart)).length,
+    lyricsCovered: setlistSongs.filter((s) => hasLyricsOrChart(s.lyrics, s.chart, scores.get(s.songId ?? ''))).length,
     // Not read (no signal): the check stays out rather than say "No rider yet".
     rider: showRiderStage && riderStage.riderRead ? riderReadinessInput(riderStage.rider, !!riderStage.changedAfterAgreed) : undefined,
     contract: isAdmin && hasRiderStage ? gigContract : undefined,
