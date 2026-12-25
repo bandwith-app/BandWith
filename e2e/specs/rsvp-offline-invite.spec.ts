@@ -1,5 +1,6 @@
 import { test, expect, type App } from '../fixtures';
 import { escapeRe } from '../support/flows';
+import { waitingInvite } from '../support/launchAsk';
 
 /**
  * Codex rev3 of #703: invitations answered with no signal.
@@ -42,8 +43,7 @@ async function seed(app: App, residency: boolean) {
 const sheetOf = (app: App) => app.page.getByRole('dialog', { name: new RegExp(escapeRe(app.t('RSVP: {title}', { title: TITLE }))) });
 
 async function openFromAlert(app: App) {
-  await app.page.removeLocatorHandler(app.page.getByRole('button', { name: app.t('Dismiss alert'), exact: true }));
-  await app.page.reload();
+  await waitingInvite(app);
   const urgent = app.page.getByRole('alertdialog').filter({ has: app.page.getByRole('button', { name: app.t('Answer'), exact: true }) });
   await expect(urgent).toBeVisible({ timeout: 20_000 });
   await urgent.getByRole('button', { name: app.t('Answer'), exact: true }).click();
@@ -100,6 +100,7 @@ test.describe('member, no signal', () => {
     await expect(sheet).toBeHidden();
     await expect.poll(() => queued(app)).toEqual([`${EV}:declined`]);
     // The invitation again, from the inbox.
+    await app.tab('Home');
     await app.page.getByRole('button', { name: new RegExp(`^${app.t('Notifications')}`) }).filter({ visible: true }).first().click();
     // Case 298: the no waits on this phone and its row says so; a tap on it (2.0) opens the answer to change.
     const sending = app.page.locator('[data-inbox-row]').filter({ has: app.page.getByTestId('inbox-answer-sending') }).filter({ hasText: TITLE }).filter({ visible: true }).first();

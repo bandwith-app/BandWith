@@ -1,6 +1,7 @@
 import { test, expect, type App } from '../fixtures';
 import { escapeRe, eventDetail, eventOption, SEED } from '../support/flows';
 import { openHub, hubRow } from '../support/hub';
+import { waitingInvite } from '../support/launchAsk';
 
 /**
  * Block 8, "Notice screens" (feedback 12-20): what the notices say is true.
@@ -268,8 +269,7 @@ test.describe('288: a member drops out, and the admins are told, or the member k
   const sheetOf = (app: App) => app.page.getByRole('dialog', { name: new RegExp(escapeRe(app.t('RSVP: {title}', { title: TITLE }))) });
 
   async function openSheet(app: App) {
-    await app.page.removeLocatorHandler(app.page.getByRole('button', { name: app.t('Dismiss alert'), exact: true }));
-    await app.page.reload();
+    await waitingInvite(app);
     const urgent = app.page.getByRole('alertdialog').filter({ has: app.page.getByRole('button', { name: app.t('Answer'), exact: true }) });
     await expect(urgent).toBeVisible({ timeout: 20_000 });
     await urgent.getByRole('button', { name: app.t('Answer'), exact: true }).click();

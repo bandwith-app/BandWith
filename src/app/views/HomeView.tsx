@@ -1012,7 +1012,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
           onLive={onGoLive ? () => onGoLive(String(nextEvent.occurrence_of || nextId)) : undefined}
         />
       ) : (
-        <NextUpEmpty isAdmin={!!isAdmin && !isSolo} onNewGig={onCreateGig} onDateOnHold={onCreateQuote} onPersonalGig={day && isSolo ? day.onPersonalGig : undefined} />
+        <NextUpEmpty isAdmin={!!isAdmin && !isSolo} onNewGig={onCreateGig} onDateOnHold={onCreateQuote} onPersonalGig={isSolo ? day?.onPersonalGig ?? onCreateGig : undefined} />
       )}
     </div>
   );
@@ -1039,6 +1039,11 @@ export const HomeView: React.FC<HomeViewProps> = ({
           { key: 'date' as const, done: false, onGo: () => onCreateGig?.() },
         ]
       : null;
+
+  // A new band's one next step is in Get started: no second "New gig" under it.
+  const nextUpShown = !getStartedSteps || !!nextEvent || !!eventsLoadFailed;
+  // Alone with no date yet: a row of zeros says nothing.
+  const numbersShown = !getStartedSteps && !(isSolo && !nextEvent && confirmedCount === 0 && !(memberStats?.confirmedFee || memberStats?.totalEarned) && !unread?.dates && !unread?.mine);
 
   // The engine of a new band: why to set it up, and how much is done, until it has songs.
   // Then the empty rows speak for themselves (a band may never use contracts, or be one person).
@@ -1073,7 +1078,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
       )}
     </>
   );
-  const numbers: HomeNumber[] = [
+  const allNumbers: HomeNumber[] = [
     { key: 'gigs', value: metric(gigsUnread, confirmedCount), label: t('Gigs'), name: t('Confirmed gigs'), tone: 'gig', onOpen: openGigs },
     { key: 'rehearsals', value: metric(rehearsalsUnread, rehearsalCount), label: t('Rehearsals'), name: t('Upcoming rehearsals'), tone: 'rehearsal', onOpen: openRehearsals },
     ...(isAdmin
@@ -1086,6 +1091,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
           { key: 'played', value: metric(unread?.mine, shortMoney(memberStats?.totalEarned || 0)), label: t('Played {year}', { year }), name: t('Played {year}', { year }), tone: 'muted', onOpen: onOpenMyMoney ? () => onOpenMyMoney() : undefined },
         ] as HomeNumber[])),
   ];
+  // No band, no rehearsals to count.
+  const numbers = isSolo ? allNumbers.filter((n) => n.key !== 'rehearsals') : allNumbers;
   const numbersLine = <NumbersLine numbers={numbers} title={t('Numbers')}>{moneyNotes}</NumbersLine>;
   const metricsGrid = (
     <div className={cn('grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-x-8 gap-y-8', day && '@min-[760px]:grid-cols-4')}>
@@ -1096,13 +1103,15 @@ export const HomeView: React.FC<HomeViewProps> = ({
           fill={gigsUnread ? 0 : countFill(confirmedCount)}
           onClick={() => onFilterEvents ? onFilterEvents('GIGS') : onViewChange?.('Events')}
         />
-        <Metric
-          label={t('UPCOMING REHEARSALS')}
-          kind="rehearsal"
-          value={metric(rehearsalsUnread, rehearsalCount)}
-          fill={countFill(rehearsalCount)}
-          onClick={() => onFilterEvents ? onFilterEvents('REHEARSALS') : onViewChange?.('Events')}
-        />
+        {!isSolo && (
+          <Metric
+            label={t('UPCOMING REHEARSALS')}
+            kind="rehearsal"
+            value={metric(rehearsalsUnread, rehearsalCount)}
+            fill={countFill(rehearsalCount)}
+            onClick={() => onFilterEvents ? onFilterEvents('REHEARSALS') : onViewChange?.('Events')}
+          />
+        )}
         {isAdmin ? (
           <>
             <Metric
@@ -1194,7 +1203,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
         />
       ))}
       <DayNews changes={day.changes} above={runsNext && nextId && nextLineup?.length ? { eventIds: [nextId, String(nextEvent.occurrence_of || nextId)], kinds: ['in', 'out'] } : null} />
-      {!getStartedSteps && (
+      {numbersShown && (
         <section className="flex flex-col gap-4">
           <HomeLabel>{t('Numbers')}</HomeLabel>
           {metricsGrid}
@@ -1231,12 +1240,12 @@ export const HomeView: React.FC<HomeViewProps> = ({
           Wide (iPad, Duo open): two columns, Your turn + Coming up | Next up + dot cards. */}
       <motion.div variants={dashboardItemVariants} ref={columnsRef} className="flex gap-8 items-start" data-home-columns={twoCol ? 2 : 1}>
         <div className="flex-1 flex flex-col gap-8 min-w-0">
-          {getStartedSteps && <GetStarted steps={getStartedSteps} />}
+          {getStartedSteps && <GetStarted steps={getStartedSteps} main={!day?.host || underDesk || !!nextEvent || !!eventsLoadFailed} />}
           {/* A-9: on the day of the next gig, it comes first on one column (its Live button in sight). */}
           {/* Closer to the header and to Your turn: the first answer is in sight above the menu. */}
           {!twoCol && !day && gigDay && <div className="-mt-6 -mb-4">{nextUpSection}</div>}
           {/* A-5: under Get started, no "You're all caught up" for a band with nothing in it yet. */}
-          {(turnItems.length > 0 || turnUnread || !getStartedSteps) && (
+          {(turnItems.length > 0 || turnUnread || (!getStartedSteps && !isSolo)) && (
             <YourTurnList items={turnItems} isAdmin={!!isAdmin} handlers={turnHandlers} limit={twoCol ? undefined : TURN_PHONE_LIMIT} unread={turnUnread} onRetry={retryTurn} />
           )}
           {practiseAll.length > 0 && contextBand?.id && (
@@ -1252,7 +1261,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
               {practiseBadge.shown && <NewBadge />}
             </button>
           )}
-          {!twoCol && !day && !gigDay && nextUpSection}
+          {!twoCol && !day && !gigDay && nextUpShown && nextUpSection}
           {comingUp.length > 0 && (
             <div className="flex flex-col gap-3">
               <HomeLabel>{t('Coming up')}</HomeLabel>
@@ -1260,10 +1269,10 @@ export const HomeView: React.FC<HomeViewProps> = ({
             </div>
           )}
         </div>
-        {twoCol && (
+        {twoCol && (nextUpShown || numbersShown) && (
           <div className="flex-1 flex flex-col gap-8 min-w-0">
-            {nextUpSection}
-            {!getStartedSteps && numbersLine}
+            {nextUpShown && nextUpSection}
+            {numbersShown && numbersLine}
           </div>
         )}
       </motion.div>
@@ -1330,7 +1339,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
 
       {/* Dot cards (one column: after the lists; two columns: on the right). */}
       {/* A-5: a new band's four zeros wait until a step is done. */}
-      {!twoCol && !day && !getStartedSteps && <motion.div variants={dashboardItemVariants}>{numbersLine}</motion.div>}
+      {!twoCol && !day && numbersShown && <motion.div variants={dashboardItemVariants}>{numbersLine}</motion.div>}
 
       {/* ═══ BAND TOOLS ═══ */}
       {filteredQuickActions.length > 0 && (

@@ -748,7 +748,7 @@ export default function AuthenticatedApp() {
     return () => window.removeEventListener(LIVE_REFUSED_EVENT, onRefused);
   }, [user?.id, t]);
   // Admins' notices of an answer that didn't go (#288, src/lib/answerNotice.ts): sent again
-  // at launch and on reconnect, so a missed Try again never leaves the admins untold.
+  // at launch, on reconnect and when the app comes back in front, so a missed Try again never leaves the admins untold.
   useEffect(() => {
     const me = user?.id;
     if (!me) return;
@@ -762,8 +762,15 @@ export default function AuthenticatedApp() {
       });
     };
     resend();
+    const onFront = () => {
+      if (document.visibilityState === 'visible') resend();
+    };
     window.addEventListener('online', resend);
-    return () => window.removeEventListener('online', resend);
+    document.addEventListener('visibilitychange', onFront);
+    return () => {
+      window.removeEventListener('online', resend);
+      document.removeEventListener('visibilitychange', onFront);
+    };
   }, [user?.id, t]);
   // Toasts raised outside this screen (src/lib/appToast.ts), e.g. a chat
   // message that could not be kept on this phone (#291 round 8).
