@@ -17,13 +17,18 @@
 --    when they type theirs, that notice gets it.
 --
 -- Function bodies and one trigger on profiles (5): no table or grant. 046 → 323, 178 → 323 (soft); 090 → 323 and
--- 288 → 323 and 290 → 323 (hard: it changes their texts and raises without them). Undo: run 046's
--- bw_notify_setlist, 178's bw_date_hold_details, 090's bw_app_text and 288's
--- bw_trg_app_notification_text and 290's bw_trg_event_changed again;
--- 088's bw_i18n_short_date, 180's bw_trg_band_member_changed; DROP TRIGGER bw_joined_name ON public.profiles.
+-- 288 → 323 and 290 → 323 (hard: it changes their texts and raises without them).
+-- Undo: run again, each function alone (its latest definition before this one):
+--   046 bw_notify_setlist            178 bw_date_hold_details        090 bw_app_text
+--   288 bw_trg_app_notification_text 290 bw_trg_event_changed        088 bw_i18n_short_date
+--   180 bw_trg_band_member_changed   116 bw_trg_member_fee_changed   292 bw_deputy_request_reply
+--   086 bw_deputy_notify             195 bw_trg_events_skip_notice   164 bw_plan_ending_text
+-- then DROP TRIGGER bw_joined_name ON public.profiles; DROP FUNCTION public.bw_trg_joined_name();
 -- Test: supabase/tests/new_setlist_told_once.pglite.mjs
 
 BEGIN;
+-- A busy table makes this fail and be run again, never queue the app behind it.
+SET LOCAL lock_timeout = '5s';
 
 CREATE OR REPLACE FUNCTION public.bw_notify_setlist(p_setlist_id uuid)
 RETURNS void
@@ -142,12 +147,21 @@ SECURITY DEFINER
 SET search_path = public
 AS $$
 BEGIN
+  -- The notice has their email, or "A member" (a hidden Apple address), in the reader's language.
   UPDATE public.notifications n
-     SET title = left(replace(n.title, n.data ->> 'member_name', btrim(NEW.full_name)), 255),
+     SET title = left(replace(n.title, was.name, btrim(NEW.full_name)), 255),
+         body = replace(n.body, was.name, btrim(NEW.full_name)),
          data = n.data || jsonb_build_object('member_name', btrim(NEW.full_name))
-   WHERE n.type = 'member_joined' AND n.created_at > now() - interval '1 day'
-     AND n.user_id IN (SELECT o.user_id FROM public.band_members me JOIN public.band_members o ON o.band_id = me.band_id WHERE me.user_id = NEW.id)
-     AND n.data ->> 'member_user_id' = NEW.id::text AND lower(n.data ->> 'member_name') = lower(NEW.email);
+    FROM (SELECT r.id, CASE WHEN r.data ->> 'member_name' = 'A member'
+                   AND lower(left(btrim(p.preferred_language), 2)) IN ('it', 'es', 'fr', 'de', 'pt')
+                 THEN public.bw_server_text('a_member', lower(left(btrim(p.preferred_language), 2)))
+                 ELSE r.data ->> 'member_name' END AS name
+            FROM public.notifications r LEFT JOIN public.profiles p ON p.id = r.user_id
+           WHERE r.type = 'member_joined' AND r.created_at > now() - interval '1 day'
+             AND r.user_id IN (SELECT o.user_id FROM public.band_members me JOIN public.band_members o ON o.band_id = me.band_id WHERE me.user_id = NEW.id)
+             AND r.data ->> 'member_user_id' = NEW.id::text
+             AND (lower(r.data ->> 'member_name') = lower(NEW.email) OR r.data ->> 'member_name' = 'A member')) was
+   WHERE n.id = was.id;
   RETURN NULL;
 EXCEPTION WHEN others THEN  -- a name is always saved
   RAISE WARNING 'bw_trg_joined_name: %', SQLERRM;
