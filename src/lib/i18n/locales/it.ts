@@ -8108,6 +8108,8 @@ const dict: Dictionary = {
   "Go to bar": "Vai alla battuta",
   "Go to bar {n}": "Vai alla battuta {n}",
   "Take everyone to": "Porta tutti a",
+  "The score doesn’t follow on this song. The words do.": "Su questo brano lo spartito non segue. Il testo sì.",
+  "Open the words": "Apri il testo",
   "Take everyone to…": "Porta tutti a…",
   "Parts of the song": "Parti del brano",
   "Check who plays what. We filled it in from each member’s instrument.": "Controlla chi suona cosa. L’abbiamo compilato dallo strumento di ognuno.",
