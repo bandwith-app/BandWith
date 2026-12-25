@@ -47,7 +47,7 @@ const business: AreaModule = {
         { type: 'note', tone: 'tip', text: "Number fields (guests, sets, minutes per set, distance, discount, tax rate and each option’s musicians) have a small down arrow that opens a list of common values. You can still type any number." },
         { type: 'note', tone: 'tip', text: 'To keep a quote without sending it, tap **Save draft** at the top, on every step, or close the wizard with :x: and choose **Save draft**. See [[quote-drafts]].' },
         { type: 'note', tone: 'tip', text: 'Under **More details** in step 1 you can add the client’s **Company**, **Indoor or outdoor**, **Special requests**, **Meals for the band** (**Included**, **Separate fee** with its price, or **Client provides**) and **Internal notes**, which only admins see. In step 2, the **Country** is your band’s, unless you pick the venue from the search or choose another.' },
-        { type: 'note', tone: 'warning', text: "A quote needs a connection to be saved, because the number comes from the database. Offline, nothing is saved and the app says: “You’re offline. Quotes need a connection: nothing was saved, try again when you’re back online.”" },
+        { type: 'note', tone: 'warning', text: "A quote gets its number from the database, so saving it needs a connection. Offline, the app says: “You’re offline. This quote stays on this device as a draft: save it when you’re back online to get its number.” It isn’t sent by itself. If the connection drops while you save, save again: it doesn’t make a second quote." },
         {
           type: 'devices',
           rows: [
@@ -806,6 +806,7 @@ const business: AreaModule = {
           title: 'Delete',
           items: ['Tap **⋯** > **Delete** and confirm. "The document is removed for the whole band. Copies already sent to the client are not affected."'],
         },
+        { type: "note", tone: "tip", text: "With no signal you can still read the contracts you have opened on this device. Sending needs a connection: **Sending needs internet: you’re offline. The document stays here, ready to send.**" },
         { type: 'note', tone: 'tip', text: 'A signed contract linked to a gig counts as done in the gig\'s show readiness, see [[show-readiness]].' },
       ],
     },

@@ -39,7 +39,7 @@ const business: AreaText = {
         { type: "note", tone: "tip", text: "Os campos numéricos (convidados, sets, minutos por set, distância, desconto, alíquota e músicos de cada opção) têm uma pequena seta para baixo que abre uma lista de valores comuns. Você ainda pode digitar qualquer número." },
         { type: "note", tone: "tip", text: "Para salvar um orçamento sem enviar, toque em **Salvar rascunho** no topo, em cada etapa, ou feche o assistente com :x: e escolha **Salvar rascunho**. Veja [[quote-drafts]]." },
         { type: "note", tone: "tip", text: "Em **Mais detalhes**, na etapa 1, você pode adicionar a **Empresa** do cliente, **Ambiente interno ou externo**, os **Pedidos especiais**, as **Refeições da banda** (**Incluído**, **Valor à parte** com o preço, ou **O cliente oferece**) e as **Notas internas**, que só os admins veem. Na etapa 2, o **País** é o da sua banda, a não ser que você escolha o local na busca ou outro país." },
-        { type: "note", tone: "warning", text: "Um orçamento precisa de conexão para ser salvo, porque o número vem do banco de dados. Offline, nada é salvo e o app diz: “Você está offline. Orçamentos precisam de conexão: nada foi salvo, tente de novo quando estiver online.”" },
+        { type: "note", tone: "warning", text: "O orçamento recebe o número do banco de dados, então salvar precisa de conexão. Offline, o app diz: “Você está offline. O orçamento fica neste dispositivo como rascunho: salve quando voltar a ficar online para ter o número.” Ele não é enviado sozinho. Se a conexão cair enquanto você salva, salve de novo: não cria um segundo orçamento." },
         {
           type: "devices",
           rows: [
@@ -798,6 +798,7 @@ const business: AreaText = {
           title: "Excluir",
           items: ["Toque em **⋯** > **Excluir** e confirme. “O documento é excluído para toda a banda. As cópias já enviadas ao cliente não são afetadas.”"],
         },
+        { type: "note", tone: "tip", text: "Sem sinal você ainda lê os contratos já carregados neste aparelho. Enviar precisa de conexão: **Para enviar é preciso internet: você está offline. O documento fica aqui, pronto para enviar.**" },
         { type: "note", tone: "tip", text: "Um contrato assinado vinculado a um show conta como feito na preparação do show; veja [[show-readiness]]." },
       ],
     },

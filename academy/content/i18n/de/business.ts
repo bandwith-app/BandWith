@@ -39,7 +39,7 @@ const business: AreaText = {
         { type: "note", tone: "tip", text: "Zahlenfelder (Gäste, Sets, Minuten pro Set, Entfernung, Rabatt, Steuersatz und Musiker jeder Option) haben einen kleinen Pfeil nach unten, der eine Liste gängiger Werte öffnet. Du kannst trotzdem jede Zahl eintippen." },
         { type: "note", tone: "tip", text: "Um ein Angebot zu behalten, ohne es zu senden, tippe oben in jedem Schritt auf **Entwurf speichern** oder schließ den Assistenten mit :x: und wähle **Entwurf speichern**. Siehe [[quote-drafts]]." },
         { type: "note", tone: "tip", text: "Unter **Weitere Details** in Schritt 1 kannst du die **Firma** des Kunden, **Drinnen oder draußen**, **Besondere Wünsche**, **Essen für die Band** (**Inklusive**, **Separat** mit Preis oder **Stellt der Kunde**) und **Interne Notizen** eintragen, die nur Admins sehen. In Schritt 2 ist das **Land** das deiner Band, außer du wählst den Ort aus der Suche oder ein anderes Land." },
-        { type: "note", tone: "warning", text: "Zum Speichern braucht ein Angebot eine Verbindung, weil die Nummer aus der Datenbank kommt. Offline wird nichts gespeichert und die App meldet: „Du bist offline. Angebote brauchen eine Verbindung: Es wurde nichts gespeichert, versuch es erneut, wenn du wieder online bist.“" },
+        { type: "note", tone: "warning", text: "Ein Angebot bekommt seine Nummer aus der Datenbank, zum Speichern braucht es also eine Verbindung. Offline sagt die App: „Du bist offline. Das Angebot bleibt als Entwurf auf diesem Gerät: Speichere es, sobald du wieder online bist, dann bekommt es seine Nummer.“ Es wird nicht von selbst gesendet. Bricht die Verbindung beim Speichern ab, speichere noch einmal: Es entsteht kein zweites Angebot." },
         {
           type: "devices",
           rows: [
@@ -798,6 +798,7 @@ const business: AreaText = {
           title: "Löschen",
           items: ["Tippe auf **⋯** > **Löschen** und bestätige. „Das Dokument wird für die ganze Band gelöscht. Bereits an den Kunden gesendete Kopien sind nicht betroffen.“"],
         },
+        { type: "note", tone: "tip", text: "Ohne Empfang kannst du die auf diesem Gerät schon geladenen Verträge weiter lesen. Zum Senden brauchst du eine Verbindung: **Zum Senden brauchst du Internet: Du bist offline. Das Dokument bleibt hier, bereit zum Senden.**" },
         { type: "note", tone: "tip", text: "Ein unterschriebener Vertrag, der mit einem Gig verknüpft ist, zählt in der Show-Bereitschaft des Gigs als erledigt, siehe [[show-readiness]]." },
       ],
     },

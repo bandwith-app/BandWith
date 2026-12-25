@@ -291,7 +291,7 @@ const music: AreaText = {
           type: "list",
           title: "Gut zu wissen",
           items: [
-            "Klappt das Speichern nicht (zum Beispiel ohne Netz), steht direkt über **Speichern** „Nicht gespeichert. Nichts ist verloren.“ mit **Erneut versuchen**. Der Editor bleibt mit deinen Änderungen offen.",
+            "Ohne Netz bleiben deine Änderungen auf dem Gerät und werden später gesendet; eine ausgewählte Datei braucht eine Verbindung. Lehnt der Server das Speichern ab, steht direkt über **Speichern** „Nicht gespeichert. Nichts ist verloren.“ mit **Erneut versuchen**. Der Editor bleibt mit deinen Änderungen offen.",
             "Hat ein anderer Admin denselben Song gespeichert, während du ihn bearbeitet hast, bleiben seine Änderungen erhalten. Habt ihr beide dasselbe geändert, fragt der Editor, zum Beispiel „Marta hat diese Notizen geändert“: Er zeigt **Deine** und **Von Marta**, dann **Beide behalten** (bei Band-Notizen: erst ihre, dann deine), **Meine nehmen** oder **Die von Marta nehmen**. Nichts geht verloren.",
             "Was Live braucht (Tempo, Taktart, Einzählen), steht unter **Profi** › **Timing**: siehe [[song-live-settings]].",
           ],
@@ -782,7 +782,7 @@ const music: AreaText = {
             "BandWith liest die Zwischenablage nur, wenn du auf Einfügen tippst. Was du gerade eingegeben hast, bleibt während der Suche auf diesem Gerät, auch wenn das Handy die App schließt; eine ausgewählte Datei musst du noch einmal wählen.",
             "Eine **.lrc**-Datei enthält den Text mit einer Zeit für jede Zeile. Die Vorschau bietet **Text und Zeiten verwenden**, **Nur den Text verwenden** und, wenn der Song diesen Text schon hat, **Nur die Zeiten hinzufügen**: Dein Text und deine Akkorde bleiben. Nach dem Speichern hebt Live jede Zeile zu ihrer Zeit hervor, ohne dass jemand tippt.",
             "Live zählt in Schlägen, deshalb brauchen die Zeiten die BPM des Songs: Fehlen sie, fragt die App danach oder schätzt sie aus der Aufnahme des Songs, zum Prüfen. Die Zeiten gehören zu einer Aufnahme: Ist deine anders lang oder haben die Zeilen schon Zeiten, sagt es die Vorschau vorher.",
-            "**Songtext suchen** braucht Netz. Einfügen geht auch ohne, ebenso das Hinzufügen eines neuen Songs; zum Speichern einer Änderung an einem Song brauchst du Netz.",
+            "**Songtext suchen** braucht Netz. Einfügen geht auch ohne, ebenso das Hinzufügen eines neuen Songs. Eine Änderung an einem Song ohne Netz bleibt auf deinem Gerät und wird gesendet, sobald das Netz zurück ist.",
             "Aus iReal Pro auf deinem Gerät: Teilen › Exportieren › MusicXML, in Dateien sichern und dann **Aus einer Datei** nutzen.",
           ],
         },
@@ -1235,6 +1235,7 @@ const music: AreaText = {
           text: "Nach dem Speichern bekommen die aktiven Mitglieder der Band eine Push-Mitteilung mit den Änderungen, zum Beispiel „Setlist aktualisiert · Rooftop set“ und „Leo M.: 2 Songs verschoben, 1 hinzugefügt.“ Eine Umbenennung wird nur erwähnt, wenn sich kein Song geändert hat.",
         },
         { type: "p", text: "Um sie durchzuspielen, öffne die Setlist und tippe auf **Setlist üben**: Die Songs öffnen sich im Leser in der Reihenfolge der Setlist (siehe [[read-a-song]]). Das kann jeder in der Band." },
+        { type: "p", text: "Du kannst auch auf bandwith.fun beginnen, mit dem kostenlosen Setlist-Tool: Tippe dort auf **Bring it to BandWith**. Mit neuem Konto sind die Songs in deinem Repertoire, und die Setlist ist fertig, sobald die Band angelegt ist. Mit vorhandenem Konto zeigt die App **Deine Setlist ist da**: Füge sie dort zu deiner Band hinzu (du musst Admin sein), oder tippe auf **Nicht jetzt** und finde sie später unter Songs & Setlists." },
         {
           type: "note",
           tone: "tip",
@@ -1930,7 +1931,7 @@ const music: AreaText = {
           items: [
             "Gib jedem Song eine **Aufnahme** (eine Audiodatei) in seinem **Editor**: in **Einfach** oder unter **Profi** › **Wörter** › **Dateien**. Songs ohne Aufnahme bewegen die Band trotzdem, aber es läuft nichts.",
             "Schließe das Gerät ans Mischpult an (siehe die Kabeltipps unten) und schalte Nicht stören ein, damit keine Mitteilungen über die PA kommen.",
-            "In den Tagen davor, mit Internet, öffne den Gig oder die Probe: Unter der Setlist zählt **Audio auf diesem Gerät** die Songs, die schon da sind (zum Beispiel 3/11). Tippe auf **Audio laden**, um den Rest zu holen. In der App auf dem Handy startet es von selbst, wenn du die App in den 3 Tagen vor einem bestätigten Gig oder einer Probe mit Internet öffnest. Die Dateien bleiben auf dem Gerät und landen nicht im Backup des Handys.",
+            "In den Tagen davor, mit Internet, öffne den Gig oder die Probe: Unter der Setlist zählt **Audio auf diesem Gerät** die Songs, die schon da sind (zum Beispiel 3/11). Tippe auf **Audio laden**, um den Rest zu holen. In der App auf dem Handy startet es von selbst, wenn du die App in den 3 Tagen vor einem bestätigten Gig oder einer Probe mit Internet öffnest. Ist **Nur über WLAN** an, wartet er auf WLAN, sofern das Gerät weiß, in welchem Netz es ist. Die Dateien bleiben auf dem Gerät und landen nicht im Backup des Handys.",
             "Öffne den Gig online, öffne Live und tippe auf **Optionen** › **Regie: Audio von hier** (bei einer Setlist ohne Songtexte oder Charts ist derselbe Button eine Leiste auf dem Live-Bildschirm). Das Gerät lädt das Audio des Abends herunter: Ein Balken zeigt den Stand, und der Ring um das :play: jedes Songs füllt sich beim Laden.",
             "Warte, bis **Audio bereit** alle Songs zählt (zum Beispiel 11/11): ab dann spielt es ohne Internet. Lässt sich ein Song nicht laden, sagt dir die Regie das (siehe unten).",
           ],
@@ -2087,6 +2088,7 @@ const music: AreaText = {
           items: [
             "Öffne den Gig oder die Probe wie immer und tippe auf **Live öffnen** oder am Tag selbst auf Start auf **Live**. Er öffnet sich aus der Kopie auf deinem Gerät.",
             "Ein Hinweis oben zeigt **Offline · Inhalte von …** mit der Uhrzeit, zu der die Kopie gespeichert wurde.",
+            "In den Apps für Handy und Tablet klappt auch ein Gig, den du nie geöffnet hast: Live stellt ihn aus den auf deinem Gerät gespeicherten Songs der Band zusammen, mit Text und Akkorden. Deine eigenen Notizen und Dateien sind in dieser Kopie nicht dabei.",
             "Die Songwechsel des Leaders erreichen dich weiter per Bluetooth: siehe [[stage-bluetooth-sync]].",
             "Notizen und Änderungen, die du machst, warten auf deinem Handy und gehen raus, sobald der Empfang zurück ist: siehe [[changes-without-signal]].",
           ],
@@ -2105,7 +2107,7 @@ const music: AreaText = {
           rows: [
             { role: "admin", text: "Bekommt beim ersten Mal dieselbe Frage und sieht außerdem, wer in der Band bereit ist: siehe [[offline-members-ready]]." },
             { role: "member", text: "Sagt einmal Ja; danach kommen die Setlists von selbst." },
-            { role: "deputy", text: "Für Vertretungen wird nichts gespeichert: Wer gebucht ist, liest die Setlist des Gigs online." },
+            { role: "deputy", text: "Für Vertretungen wird nichts im Voraus heruntergeladen: Eine gebuchte Vertretung liest die Setlist des Gigs mit Verbindung und kann einen schon geöffneten Vertretungs-Gig ohne Empfang wieder lesen." },
           ],
         },
         {
@@ -2133,8 +2135,9 @@ const music: AreaText = {
             "Öffne das Menü, tippe auf **Einstellungen & Konto** und dann auf **Offline & live**.",
             "Schalte **Automatischer Download** ein, um jede Setlist deiner nächsten 7 Tage mit ihren Dateien von selbst zu bekommen. Schalte es aus, um bei jedem Gig gefragt zu werden.",
             "Schalte **Nur über WLAN** ein, wenn automatische Downloads auf diesem Gerät auf WLAN warten sollen.",
-            "**Belegter Speicher** zeigt, wie viele Setlists gespeichert sind und wie viel Platz sie brauchen, zum Beispiel „2 Setlists · 1.4 MB“.",
+            "Schalte **Nur über WLAN** ein, wenn automatische Downloads auf diesem Gerät auf WLAN warten sollen. Manche Handys und Tablets und die meisten Computer sagen der App nicht, in welchem Netz sie sind: Dort warten automatische Downloads nicht, und **Fehlendes laden** fragt vor dem Start nach.",
             "Um Platz zu schaffen, tippe auf **Alle löschen** und zur Bestätigung noch einmal auf **Alle löschen**. Die Setlists kommen zurück, wenn du den Gig mit Empfang öffnest. **Aufnahmen** zeigt das auf diesem Gerät gespeicherte Audio der Songs; **Aufnahmen löschen** entfernt es nur von hier.",
+            "**Deine nächsten 7 Tage** listet die anstehenden Gigs und Proben, jeweils mit dem, was auf diesem Gerät ist: zum Beispiel **Ohne Netz bereit**, **Songs noch nicht geladen** oder **Noch keine Setlist**. Tippe auf **Fehlendes laden**, um den Rest zu holen. Ist **Nur über WLAN** an und WLAN nicht sicher, zeigt die App die Größe und fragt: **Jetzt herunterladen** oder **Auf WLAN warten**.",
           ],
         },
         {
@@ -2143,7 +2146,7 @@ const music: AreaText = {
             "**Automatischer Download** folgt deinem Konto auf jedem Gerät. **Nur über WLAN** und was gespeichert ist, gelten nur für dieses Gerät.",
             "Der Text einer Setlist ist klein. Deine eigenen Dateien zu den Songs brauchen den meisten Platz.",
             "Auch das Repertoire öffnet ohne Empfang. Die Apps für Handy und Tablet halten Songs, Texte und Setlists deiner Bands von selbst aktuell, auch wenn **Automatischer Download** aus ist; im Web siehst du, was zuletzt auf diesem Gerät geladen wurde.",
-            "Admins können einen Song oder eine Setlist ohne Empfang ändern: Dort steht „Wartet auf Senden“, und die Band bekommt es, sobald der Empfang zurück ist.",
+            "Admins können einen Song oder eine Setlist ohne Empfang ändern: Die Änderung bleibt auf dem Gerät und geht an die Band, sobald der Empfang zurück ist.",
           ],
         },
         { type: "shot", id: "settings-offline-live", caption: "Einstellungen › Offline & live: Automatischer Download, Nur über WLAN und Belegter Speicher." },
@@ -2185,22 +2188,24 @@ const music: AreaText = {
     {
       id: "changes-without-signal",
       title: "Änderungen ohne Empfang",
-      summary: "Deine Notizen, Vorschläge und die neue Reihenfolge des Leaders warten auf dem Handy und gehen von selbst raus, sobald der Empfang zurück ist.",
+      summary: "Was du ohne Empfang änderst, wartet auf deinem Gerät und wird von selbst gesendet, sobald der Empfang zurück ist.",
       roles: ["admin", "member"],
       kind: "reference",
       keywords: ["Offline-Änderungen", "wartet auf Empfang", "jetzt senden", "Sync", "Warteschlange", "ausstehend", "Postausgang", "synchronisieren"],
       related: ["live-mode-offline", "my-notes-and-files", "lead-stage-mode", "stage-mode"],
       body: [
-        { type: "p", text: "Ohne Empfang kannst du in Live weiterarbeiten. Was du schreibst, wird sofort auf deinem Handy gespeichert und gesendet, sobald der Empfang zurück ist." },
+        { type: "p", text: "Ohne Empfang kannst du weiterarbeiten, in Live und im Rest der App. Was du schreibst, wird sofort auf deinem Gerät gespeichert und gesendet, sobald der Empfang zurück ist." },
         {
           type: "list",
-          title: "Was auf deinem Handy wartet",
+          title: "Was auf deinem Gerät wartet",
           items: [
             "Deine eigenen Notizen zu einem Song ([[my-notes-and-files]]).",
             "Eine **Notiz für die Band** und vorgeschlagene Änderungen an einem Song.",
             "Probennotizen und Markierungen.",
             "Die neue Setlist-Reihenfolge des Leaders in Live.",
             "Neue Songs und Setlists aus dem Repertoire und Setlist-Änderungen: Jeder Eintrag zeigt **Wartet auf Senden** in der Liste, bis er bei der Band ankommt. Dateien brauchen eine Verbindung: **Ohne die Datei hinzufügen** fügt den Song jetzt hinzu und die Datei später. Ohne Empfang kann die App nicht prüfen, ob ein Song schon in deiner Bibliothek ist, und sagt das auch.",
+            "Änderungen an einem Song (Editor, Akkorde) und Setlist-Änderungen auf der Seite eines Gigs.",
+            "Stimmen zu Probenterminen, eine neue Gig-Ausgabe, das Absagen oder Löschen eines Gigs und Änderungen an Bühnenplan und Kanälen: siehe [[offline-mode]].",
           ],
         },
         {
@@ -2211,6 +2216,7 @@ const music: AreaText = {
             "Die Leiste zählt diese Änderungen zusammen mit Gigs und Proben, die ohne Empfang erstellt oder geändert wurden (siehe [[offline-mode]]). Chat-Nachrichten zählen nicht mit: Jede Nachricht zeigt in ihrem Chat **Warte auf Verbindung** oder **Nicht gesendet**.",
             "Ein Hinweis zählt nur den Teil aus Live und Proben, zum Beispiel **2 Änderungen warten auf Empfang**: Wartet auch eine Gig-Änderung, ist die Zahl der Leiste höher. In Live steht der Hinweis in der Setlist (tippe auf die Leiste), unter dem Titel; die Leiste selbst zeigt „Offline · Inhalte von …“ mit der Zeit, zu der die Songs auf dem Gerät gespeichert wurden. Auf der Seite des Gigs oder der Probe steht er unter der Setlist, in der Offline-Zeile.",
             "Zieht der Leader ohne Empfang einen Song, zeigt der Status **Auf diesem Handy gespeichert** und dann **Gespeichert**, sobald es die Setlist der Band erreicht.",
+            "Bist du online und etwas ist nach einer halben Minute noch nicht raus, sagt die Leiste **Noch nicht gesendet: 1 Änderung**, mit **Jetzt senden**. Hat inzwischen jemand anders dasselbe geändert, entscheidest du: **Trotzdem löschen** oder **Trotzdem absagen** bei einem Gig, **Meine nehmen** oder **Ihre behalten** bei einer Ausgabe.",
             "Ist der Empfang zurück, zeigt die Leiste **Wieder online · wird gesendet: 2 Änderungen**, dann **Wieder online · alles aktuell**, und der Hinweis verschwindet. Um sofort zu senden, tippe in der Leiste auf **Jetzt senden**: Das sendet beide Arten. Wartet eine Gig- oder Proben-Änderung auf einen neuen Versuch, zeigt die Leiste **Wieder online · wird gleich gesendet: 1 Änderung**. Solange der Server noch nicht geantwortet hat, zeigt der Hinweis **2 Änderungen warten auf das Senden**.",
             "Eine Notiz, ein Vorschlag oder eine neue Reihenfolge, die der Server ablehnt, bleibt auf dem Handy: Der Hinweis zeigt **1 Änderung nicht gespeichert**. Tippe darauf, um sie zu sehen, mit **Kopieren** (dann steht dort **Kopiert**), **Erneut versuchen** und **Entfernen** (dann **Entfernt** mit **Rückgängig**).",
             "Eine neue Songreihenfolge, während jemand anderes die Setlist geändert hat (auch wenn du direkt nach dem Verschieben auf Beenden tippst), zeigt „Deine neue Songreihenfolge wurde nicht gespeichert. Jemand hat die Setlist geändert.“: **Meine Reihenfolge nehmen** speichert deine und behält hinzugefügte Songs nach deinen; **Ihre behalten** verwirft deine.",
@@ -2287,7 +2293,7 @@ const music: AreaText = {
     },
     {
       q: "Funktioniert Live ohne Internet?",
-      a: "Ja. Sag in den Apps für Handy und Tablet einmal Ja zum Download, und die Setlists deiner nächsten 7 Tage bleiben auf deinem Handy; das Handy des Leaders hält die Band per Bluetooth beim selben Song, mit Taktlicht und Einzählen. Im Web wird nichts von selbst heruntergeladen und es gibt keine Bluetooth-Synchronisierung, aber ein Gig, den du online geöffnet hast, öffnet sich in Live trotzdem aus seiner Kopie.",
+      a: "Ja. Die Apps für Handy und Tablet behalten die Songs und Setlists deiner Band, sodass Live sie auch ohne Empfang hat; sag einmal Ja zum Download, damit auch deine Notizen und Dateien der nächsten 7 Tage da sind. Das Handy des Leaders hält die Band per Bluetooth beim selben Song, mit Taktlicht und Einzählen. Im Web wird nichts von selbst heruntergeladen und es gibt keine Bluetooth-Synchronisierung, aber was du online geöffnet hast, öffnet sich in Live trotzdem.",
     },
     {
       q: "Lädt mein Handy die Setlists, ohne zu fragen?",

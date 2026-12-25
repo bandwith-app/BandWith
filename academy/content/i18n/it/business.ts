@@ -39,7 +39,7 @@ const business: AreaText = {
         { type: "note", tone: "tip", text: "I campi numerici (ospiti, set, minuti per set, distanza, sconto, aliquota e musicisti di ogni opzione) hanno una piccola freccia in giù che apre un elenco di valori comuni. Puoi sempre scrivere qualsiasi numero." },
         { type: "note", tone: "tip", text: "Per tenere un preventivo senza inviarlo, tocca **Salva bozza** in alto, a ogni passo, oppure chiudi la procedura con :x: e scegli **Salva bozza**. Vedi [[quote-drafts]]." },
         { type: "note", tone: "tip", text: "In **Altri dettagli** al passo 1 puoi aggiungere l’**Azienda** del cliente, **Al chiuso o all’aperto**, le **Richieste speciali**, i **Pasti per la band** (**Incluso**, **Costo a parte** con il suo prezzo, oppure **Li offre il cliente**) e le **Note interne**, che vedono solo gli admin. Al passo 2 il **Paese** è quello della tua band, a meno che tu non scelga il locale dalla ricerca o un altro paese." },
-        { type: "note", tone: "warning", text: "Per salvare un preventivo serve la connessione, perché il numero arriva dal database. Offline non si salva nulla e l’app dice: “Sei offline. I preventivi richiedono una connessione: non è stato salvato nulla, riprova quando torni online.”" },
+        { type: "note", tone: "warning", text: "Il preventivo riceve il numero dal database, quindi per salvarlo serve la connessione. Offline l’app dice: “Sei offline. Il preventivo resta su questo dispositivo come bozza: salvalo quando torni online e avrà il suo numero.” Non parte da solo. Se la connessione cade mentre salvi, salva di nuovo: non crea un secondo preventivo." },
         {
           type: "devices",
           rows: [
@@ -798,6 +798,7 @@ const business: AreaText = {
           title: "Eliminare",
           items: ["Tocca **⋯** > **Elimina** e conferma. “Il documento viene eliminato per tutta la band. Le copie già inviate al cliente non cambiano.”"],
         },
+        { type: "note", tone: "tip", text: "Senza segnale puoi ancora leggere i contratti già caricati su questo dispositivo. Per inviare serve la connessione: **Per inviare serve internet: sei offline. Il documento resta qui, pronto da inviare.**" },
         { type: "note", tone: "tip", text: "Un contratto firmato collegato a un gig conta come fatto nella preparazione allo show del gig, vedi [[show-readiness]]." },
       ],
     },

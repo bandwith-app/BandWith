@@ -539,7 +539,7 @@ const together: AreaText = {
         {
           type: "note",
           tone: "tip",
-          text: "Les votes se mettent à jour en direct pour tout le monde. Sans connexion, le vote n’est pas enregistré et tu vois « Impossible d’enregistrer ton vote. Réessaie. »",
+          text: "Les votes se mettent à jour en direct pour tout le monde. Sans réseau, ton vote reste sur l’appareil (**Enregistré sur ce téléphone, envoyé dès que le réseau revient.**) et part au retour de la connexion. Si le vote a été clos entre-temps, il ne compte pas et l’app te le dit.",
         },
         { type: "shot", id: "shot-poll-card", caption: "Un sondage actif, avec ses cases de dates et ses détails." },
         {
@@ -793,7 +793,7 @@ const together: AreaText = {
             "La discussion charge les 50 derniers messages. Remonte et touche **Charger les messages précédents** pour en voir plus.",
             "Pas encore de réactions ni de modification. Pour supprimer un de tes messages pour tout le monde, maintiens-le (à la souris, survole-le et clique sur le bouton …), touche **Supprimer pour tout le monde** et confirme. Tout le monde voit alors **Message supprimé** à sa place.",
             "Pour nous signaler un message ou un fichier d’une autre personne, maintiens-le (à la souris, clic droit) et touche **Signaler** : personne dans le groupe ne sait qui a signalé. Pour ne plus recevoir les messages d’une personne, ouvre sa fiche dans **Membres** et touche **Bloquer**. Pour annuler : Réglages › **Confidentialité et compte** › **Personnes bloquées**.",
-            "Sans connexion, le message reste dans la discussion avec la mention **En attente de connexion** et part tout seul quand tu es de nouveau en ligne, même si tu fermes la discussion. Un message qui n’a pas pu partir indique **Non envoyé** : touche **Réessayer** ou **Supprimer**.",
+            "Sans connexion, les messages, photos et fichiers restent dans la discussion avec la mention **En attente de connexion** et partent tout seuls quand tu es de nouveau en ligne, même si tu fermes la discussion ou l’app. Ce qui n’a pas pu partir indique **Non envoyé** : touche **Réessayer** ou **Supprimer**. Les derniers messages d’une discussion déjà ouverte se relisent sans réseau.",
             "La personne que tu mentionnes reçoit une notification « {name} t’a mentionné ».",
           ],
         },

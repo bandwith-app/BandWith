@@ -39,7 +39,7 @@ const business: AreaText = {
         { type: "note", tone: "tip", text: "Les champs numériques (invités, sets, minutes par set, distance, remise, taux de taxe et musiciens de chaque option) ont une petite flèche vers le bas qui ouvre une liste de valeurs courantes. Tu peux toujours taper n’importe quel nombre." },
         { type: "note", tone: "tip", text: "Pour garder un devis sans l’envoyer, touche **Enregistrer le brouillon** en haut, à chaque étape, ou ferme l’assistant avec :x: et choisis **Enregistrer le brouillon**. Voir [[quote-drafts]]." },
         { type: "note", tone: "tip", text: "Dans **Plus de détails**, à l’étape 1, tu peux ajouter la **Société** du client, **Intérieur ou extérieur**, les **Demandes particulières**, les **Repas du groupe** (**Inclus**, **Frais à part** avec leur prix, ou **Fournis par le client**) et les **Notes internes**, que seuls les admins voient. À l’étape 2, le **Pays** est celui de ton groupe, sauf si tu choisis le lieu dans la recherche ou un autre pays." },
-        { type: "note", tone: "warning", text: "Un devis a besoin d’une connexion pour être enregistré, car son numéro vient de la base de données. Hors ligne, rien n’est enregistré et l’app indique : « Tu es hors ligne. Les devis ont besoin d’une connexion : rien n’a été enregistré, réessaie une fois en ligne. »" },
+        { type: "note", tone: "warning", text: "Le devis reçoit son numéro de la base de données : pour l’enregistrer, il faut une connexion. Hors ligne, l’app indique : « Tu es hors ligne. Ce devis reste sur cet appareil en brouillon : enregistre-le à ton retour en ligne pour avoir son numéro. » Il ne part pas tout seul. Si la connexion coupe pendant l’enregistrement, enregistre à nouveau : ça ne crée pas un deuxième devis." },
         {
           type: "devices",
           rows: [
@@ -798,6 +798,7 @@ const business: AreaText = {
           title: "Supprimer",
           items: ["Touche **⋯** > **Supprimer** et confirme. « Le document est supprimé pour tout le groupe. Les copies déjà envoyées au client ne sont pas concernées. »"],
         },
+        { type: "note", tone: "tip", text: "Sans réseau, tu peux encore lire les contrats déjà chargés sur cet appareil. L’envoi demande une connexion : **L’envoi nécessite internet : tu es hors ligne. Le document reste ici, prêt à envoyer.**" },
         { type: "note", tone: "tip", text: "Un contrat signé lié à un concert compte comme fait dans la préparation du show de ce concert, voir [[show-readiness]]." },
       ],
     },

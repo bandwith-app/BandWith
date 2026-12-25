@@ -295,7 +295,7 @@ const music: AreaModule = {
           type: "list",
           title: "Good to know",
           items: [
-            "If the save fails (no signal, for example), “Not saved. Nothing is lost.” shows right above **Save**, with **Try again**. The editor stays open with your changes.",
+            "With no signal, your changes are kept on the device and sent later; a file you picked needs a connection. If the server refuses the save, “Not saved. Nothing is lost.” shows right above **Save**, with **Try again**. The editor stays open with your changes.",
             "If another admin saved the same song while you were editing, their changes are kept. If you both changed the same thing, the editor asks, for example “Marta changed these notes”: it shows **Yours** and **Marta’s**, then **Keep both** (for band notes: hers, then yours), **Use mine** or **Use Marta’s**. Nothing is lost.",
             "What Live needs (the tempo, the time signature, the count-in) is in **Expert** › **Timing**: see [[song-live-settings]].",
           ],
@@ -786,7 +786,7 @@ const music: AreaModule = {
             "BandWith reads the clipboard only when you tap paste. What you were typing is kept on this device while you search, even if the phone closes the app; a file you picked has to be chosen again.",
             "A **.lrc** file has the words with a time for each line. The preview offers **Use lyrics and times**, **Use only the words** and, when the song has these words already, **Add only the times**: your words and chords stay. After you save, Live lights each line at its time with nobody tapping.",
             "Live counts in beats, so the times need the song's BPM: when it's missing the app asks for it, or estimates it from the song's recording for you to check. The times belong to one recording: if yours has another length, or the lines are timed already, the preview says so first.",
-            "**Find lyrics** needs signal. Pasting works without it; so does adding a new song. Saving a change to a song needs signal: without it the app says it isn't saved, and what you typed stays to save again.",
+            "**Find lyrics** needs signal. Pasting works without it; so does adding a new song. A change to a song made with no signal is kept on your device and sent when the signal is back.",
             "From iReal Pro on your device: Share › Export › MusicXML, save it to Files, then use **From file**.",
           ],
         },
@@ -1232,6 +1232,7 @@ const music: AreaModule = {
           text: "After you save, the band's active members get one push with what changed, for example “Setlist updated · Rooftop set” and “Leo M.: 2 songs moved, 1 added.” A rename is mentioned only when no song changed.",
         },
         { type: "p", text: "To run through it, open the setlist and tap **Practice setlist**: the songs open in the reader in the setlist’s order (see [[read-a-song]]). Everyone in the band can do it." },
+        { type: "p", text: "You can also start on bandwith.fun, with the free setlist maker: tap **Bring it to BandWith** there. With a new account, its songs are in your repertoire and the setlist is ready once the band is created. With an account you already have, the app shows **Your setlist is here**: add it to your band there (you need to be its admin), or **Not now** and find it later in Songs & setlists." },
         {
           type: "note",
           tone: "tip",
@@ -1937,7 +1938,7 @@ const music: AreaModule = {
           items: [
             "Give each song a **Recording** (an audio file) in its **Editor**: in **Easy**, or **Expert** › **Words** › **Files**. Songs without one still move the band, but nothing plays.",
             "Plug the device into the mixer (see the cable tips below) and turn on Do Not Disturb, so notifications don't come out of the PA.",
-            "Days before, with internet, open the gig or the rehearsal: under the setlist, **Audio on this device** counts the songs already on this device (for example 3/11). Tap **Download audio** to get the rest. In the phone app it starts by itself when you open the app with internet in the 3 days before a confirmed gig or a rehearsal. The files stay on the device and aren't in the phone's backup.",
+            "Days before, with internet, open the gig or the rehearsal: under the setlist, **Audio on this device** counts the songs already on this device (for example 3/11). Tap **Download audio** to get the rest. In the phone app it starts by itself when you open the app with internet in the 3 days before a confirmed gig or a rehearsal. With **Wi-Fi only** on, it waits for Wi-Fi where the device can tell which network it is on. The files stay on the device and aren't in the phone's backup.",
             "Open the gig while online, open Live and tap **Options** › **Stage manager: play audio here** (with a setlist that has no lyrics or charts, the same button is a bar on the Live screen). The device downloads tonight's audio: a bar shows how far it is, and the ring around each song's :play: fills up as it comes down.",
             "Wait until **Audio ready** counts every song (for example 11/11): from then on it plays with no internet. If a song can't be downloaded, the stage manager says so (see below).",
           ],
@@ -2103,6 +2104,7 @@ const music: AreaModule = {
           items: [
             "Open the gig or rehearsal as usual and tap **Open Live**, or **Live** on Home on the day. It opens from the copy on your device.",
             "A tag at the top says **Offline · content from …**, with the time the copy was saved.",
+            "In the phone and tablet apps, a gig you never opened works too: Live builds it from the band’s songs kept on your device, with lyrics and chords. Your own notes and files aren’t in that copy.",
             "The leader's song changes still reach you over Bluetooth: see [[stage-bluetooth-sync]].",
             "Notes and changes you make wait on your phone and go out when the signal is back: see [[changes-without-signal]].",
           ],
@@ -2125,7 +2127,7 @@ const music: AreaModule = {
           rows: [
             { role: "admin", text: "Gets the same question the first time, and also sees who in the band is ready: see [[offline-members-ready]]." },
             { role: "member", text: "Says yes once; after that the setlists come down by themselves." },
-            { role: "deputy", text: "Nothing is kept for subs: a booked sub reads the gig's setlist online." },
+            { role: "deputy", text: "Nothing is downloaded ahead for subs: a booked sub reads the gig’s setlist with a connection, and can read a sub gig already opened again with no signal." },
           ],
         },
         {
@@ -2151,8 +2153,9 @@ const music: AreaModule = {
             "Open the menu, tap **Settings & account**, then **Offline & live**.",
             "Turn **Automatic download** on to get every setlist of your next 7 days, with its files, by itself. Turn it off to be asked for each gig.",
             "Turn **Wi-Fi only** on if automatic downloads should wait for Wi-Fi on this device.",
-            "**Space used** shows how many setlists are kept and how much space they take, for example “2 setlists · 1.4 MB”.",
+            "Turn **Wi-Fi only** on if automatic downloads should wait for Wi-Fi on this device. Some phones and tablets, and most computers, can’t tell the app which network they are on: there, automatic downloads don’t wait, and **Download what’s missing** asks before it starts.",
             "To free the space, tap **Delete all**, then **Delete all** again to confirm. The setlists come back when you open the gig with signal. **Recordings** shows the songs' audio saved on this device; **Delete recordings** takes it off this device only.",
+            "**Your next 7 days** lists the gigs and rehearsals coming up, each with what is on this device: for example **Ready with no signal**, **Songs not downloaded yet** or **No setlist yet**. Tap **Download what’s missing** to get the rest. With **Wi-Fi only** on and no sure Wi-Fi, it shows the size and asks: **Download now** or **Wait for Wi-Fi**.",
           ],
         },
         {
@@ -2161,7 +2164,7 @@ const music: AreaModule = {
             "**Automatic download** follows your account on every device. **Wi-Fi only** and what is kept are for this device only.",
             "The text of a setlist is small. Your own files on the songs take most of the space.",
             "The Repertoire opens with no signal too. The phone and tablet apps keep the songs, lyrics and setlists of your bands up to date by themselves, even with **Automatic download** off; on the web you get what it last loaded on this device.",
-            "Admins can change a song or a setlist with no signal: it says “Waiting to send” and goes to the band when the signal is back.",
+            "Admins can change a song or a setlist with no signal: it is kept on the device and goes to the band when the signal is back.",
           ],
         },
         { type: "shot", id: "settings-offline-live", caption: "Settings › Offline & live: Automatic download, Wi-Fi only and Space used." },
@@ -2203,7 +2206,7 @@ const music: AreaModule = {
     {
       id: "changes-without-signal",
       title: "Changes made without signal",
-      summary: "Your notes, suggestions and the leader's new order wait on the phone and go out by themselves when the signal is back.",
+      summary: "What you change with no signal waits on your device and is sent by itself when the signal is back.",
       roles: ["admin", "member"],
       kind: "reference",
       keywords: ["offline changes", "waiting for signal", "send now", "sync", "queue", "pending", "outbox"],
@@ -2211,17 +2214,19 @@ const music: AreaModule = {
       body: [
         {
           type: "p",
-          text: "With no signal you can keep working in Live. What you write is saved on your phone at once and sent as soon as the signal is back.",
+          text: "With no signal you can keep working, in Live and in the rest of the app. What you write is saved on your device at once and sent as soon as the signal is back.",
         },
         {
           type: "list",
-          title: "What waits on your phone",
+          title: "What waits on your device",
           items: [
             "Your own notes on a song ([[my-notes-and-files]]).",
             "A **Note for the band** and suggested changes to a song.",
             "Rehearsal notes and marks.",
             "The leader's new setlist order in Live.",
             "New songs and setlists made in Repertoire, and setlist edits: each shows **Waiting to send** in the list until it reaches the band. Files need a connection: **Add without the file** adds the song now and the file later. Without signal the app can’t check whether a song is already in your library, and it says so.",
+            "Changes to a song (its editor, its chords) and setlist changes made from a gig’s page.",
+            "Votes on rehearsal dates, a new gig expense, canceling or deleting a gig, and changes to the stage plot and inputs: see [[offline-mode]].",
           ],
         },
         {
@@ -2232,6 +2237,7 @@ const music: AreaModule = {
             "The bar counts these changes together with gigs and rehearsals created or edited with no signal (see [[offline-mode]]). Chat messages are not in the count: each message says **Waiting for connection** or **Not sent** in its chat.",
             "A tag counts only the Live and rehearsal part, for example **2 changes waiting for signal**: with a gig edit also waiting, the bar's number is higher. In Live the tag is in the setlist (tap the strip), under the title; the strip itself says “Offline · content from …” with the time the songs were saved on the device. On the gig's or rehearsal's page it is under the setlist, in the offline row.",
             "After the leader drags a song with no signal, the status says **Saved on this phone**, then **Saved** once it reaches the band's setlist.",
+            "If you are online and something hasn’t left after half a minute, the bar says **Not sent yet: 1 change**, with **Send now**. When someone else changed the same thing meanwhile, you choose: **Delete anyway** or **Cancel it anyway** for a gig, **Use mine** or **Keep theirs** for an expense.",
             "When the signal is back, the bar says **Back online · sending 2 changes**, then **Back online · up to date**, and the tag goes away. To send at once, tap **Send now** in the bar: it sends both kinds. If a gig or rehearsal change is waiting for another try, the bar says **Back online · 1 change will be sent shortly**. While the server hasn't answered yet, the tag says **2 changes waiting to send**.",
             "A note, a suggestion or a new order that the server refuses stays on the phone: the tag says **1 change wasn’t saved**. Tap it to see it, with **Copy** (it says **Copied**), **Try again** and **Remove** (it says **Removed** with **Undo**).",
             "A new song order made while someone else changed the setlist (also when you tap Exit right after a move) says “Your new song order wasn’t saved. Someone changed the setlist.”: **Use my order** saves yours, keeping any song they added after yours; **Keep theirs** lets yours go.",
@@ -2312,7 +2318,7 @@ const music: AreaModule = {
     },
     {
       q: "Does Live work without internet?",
-      a: "Yes. In the phone and tablet apps, say yes once to the download and the setlists of your next 7 days stay on your phone; the leader's phone keeps the band on the same song over Bluetooth, with the beat light and the count-in. On the web nothing is downloaded by itself and there is no Bluetooth sync, but a gig you opened while online still opens in Live from its copy.",
+      a: "Yes. The phone and tablet apps keep your band’s songs and setlists, so Live has them even with no signal; say yes once to the download to also keep your notes and files for the next 7 days. The leader’s phone keeps the band on the same song over Bluetooth, with the beat light and the count-in. On the web nothing is downloaded by itself and there is no Bluetooth sync, but what you opened while online still opens in Live.",
     },
     {
       q: "Does my phone download the setlists without asking?",
