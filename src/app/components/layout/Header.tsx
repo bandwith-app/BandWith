@@ -214,10 +214,8 @@ export const Header: React.FC<HeaderProps> = ({
                 className="origin-top-left"
                 style={{ willChange: 'transform' }}
               >
-                {/* Fitted to what the two buttons leave of this pane (it ran under Help at 360 px in four languages, and on the 1024 tablet).
-                    No transition: with Reduce Motion every size change is a 0.01 ms one, and FitText, which reads
-                    right after it sets, saw the old size and never stepped down. */}
-                <FitText as="h1" text={t('Calendar')} sizes={CALENDAR_TITLE} maxLines={1} wholeWords style={{ transition: 'none' }} className="bw-display-lg text-foreground" />
+                {/* Fitted to what the two buttons leave of this pane (it ran under Help at 360 px in four languages, and on the 1024 tablet). */}
+                <FitText as="h1" text={t('Calendar')} sizes={CALENDAR_TITLE} maxLines={1} wholeWords className="bw-display-lg text-foreground" />
               </motion.div>
             </div>
           ) : (

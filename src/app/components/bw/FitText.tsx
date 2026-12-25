@@ -75,6 +75,9 @@ export const FitText: React.FC<FitTextProps> = ({
       if (width === 0 || width === lastWidth) return;
       lastWidth = width;
       const saved = el.getAttribute('style');
+      // With Reduce Motion every change is a 0.01 ms transition (index.css): read right
+      // after it is set, a size is still the one before, so the text never stepped down.
+      el.style.transitionProperty = 'none';
       el.style.display = 'block';
       el.style.webkitLineClamp = 'unset';
       el.style.overflow = 'visible';
