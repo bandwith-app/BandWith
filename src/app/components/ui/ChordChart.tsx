@@ -7,6 +7,7 @@ import { cn } from '@/app/components/ui/utils';
 import { useT } from '@/lib/i18n';
 import { transposeChart } from '@/lib/transpose';
 import { useTranspose } from './Transpose';
+import { ChordChartPage } from './ChordChartPage';
 
 /** Where a chart came from, shown under it: "Source: iReal Pro forum" or the file's name. */
 export const chartSource = (chart: SongChart, tr: (s: string, v?: Record<string, string | number>) => string) =>
@@ -26,7 +27,7 @@ export const chartSummary = (chart: SongChart) =>
  * screens (closed Duo) never cut them. About 0.62em per character; the bar's
  * padding and its signs (repeat, time signature) take the rest.
  */
-const chordFontSize = (label: string, bar: ChartBar) => {
+export const chordFontSize = (label: string, bar: ChartBar) => {
   const reserved =
     1 + 0.65 * (Number(!!bar.repeatStart) + Number(!!(bar.repeatEnd || bar.final || bar.doubleEnd))) + (bar.time ? 0.6 : 0);
   const width = 25 * (bar.span || 1);
@@ -34,7 +35,7 @@ const chordFontSize = (label: string, bar: ChartBar) => {
 };
 
 /** The bar line that closes a bar: repeat, final, double, or none (the next bar's line). */
-const closingSign = (bar: ChartBar) =>
+export const closingSign = (bar: ChartBar) =>
   bar.repeatEnd ? ('repeat-end' as const) : bar.final ? ('final-bar' as const) : bar.doubleEnd ? ('double-bar' as const) : null;
 
 /**
@@ -107,12 +108,7 @@ const Bar: React.FC<{ bar: ChartBar; muted: string; line: string; cell?: string 
   );
 };
 
-/**
- * Chord chart imported from iReal Pro: sections with four bars per row
- * (chords, repeats, endings, segno/coda). `size` is the chord size in px,
- * shared with the lyrics A−/A+ setting; `muted` styles labels on dark stages.
- */
-export const ChordChartView: React.FC<{
+export interface ChordChartProps {
   chart: SongChart;
   size: number;
   muted?: string;
@@ -122,7 +118,20 @@ export const ChordChartView: React.FC<{
   showSummary?: boolean;
   /** "What the symbols mean" under the chart (the symbol legend). */
   showLegend?: boolean;
-}> = ({ chart: original, size, muted = 'text-muted-foreground', line = 'border-border', className, showSummary = true, showLegend = true }) => {
+  /** The new song page's drawing (ChordChartPage). */
+  page?: boolean;
+  /** Names for the bars, when they are not "section:bar" (a chart written out in full). Only with `page`. */
+  cells?: string[][];
+}
+
+/**
+ * Chord chart imported from iReal Pro: sections with four bars per row
+ * (chords, repeats, endings, segno/coda). `size` is the chord size in px,
+ * shared with the lyrics A−/A+ setting; `muted` styles labels on dark stages.
+ */
+export const ChordChartView: React.FC<ChordChartProps> = (props) => (props.page ? <ChordChartPage {...props} /> : <ChordChartPlain {...props} />);
+
+const ChordChartPlain: React.FC<ChordChartProps> = ({ chart: original, size, muted = 'text-muted-foreground', line = 'border-border', className, showSummary = true, showLegend = true }) => {
   const tr = useT();
   // Transposed for this reader (TransposeProvider), otherwise as saved.
   const { semitones } = useTranspose();
