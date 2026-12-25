@@ -15,6 +15,13 @@ import { SectionTitle } from './parts';
 type T = ReturnType<typeof useT>;
 
 /** One line per readiness item, worded for what is done or still open. */
+/** "Nora Lane can’t be there": who said no, by name. '' when nobody did. */
+export function lineupNo(item: ReadinessItem, t: T): string {
+  if (!item.cannot?.length) return '';
+  const names = item.cannot.filter(Boolean).join(', ');
+  return names ? t('{names} can’t be there', { names }) : t('{count} can’t be there', { count: item.cannot.length });
+}
+
 export function readinessItemLabel(item: ReadinessItem, t: T): string {
   const c = item.count;
   switch (item.key) {
@@ -25,9 +32,7 @@ export function readinessItemLabel(item: ReadinessItem, t: T): string {
     case 'lineup': {
       const count = c && c.total > 0 ? t('Lineup · {done} of {total} confirmed', { done: c.done, total: c.total }) : null;
       if (!item.cannot) return count ?? t('No musicians on the lineup yet');
-      const names = item.cannot.filter(Boolean).join(', ');
-      const no = names ? t('{names} can’t be there', { names }) : t('{count} can’t be there', { count: item.cannot.length });
-      return `${count ?? t('Lineup')} · ${no}`;
+      return `${count ?? t('Lineup')} · ${lineupNo(item, t)}`;
     }
     case 'setlist':
       return c && c.total > 0 ? t('Setlist · {count} songs', { count: c.total }) : t('No setlist yet');

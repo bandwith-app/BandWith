@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { motion } from 'motion/react';
 import { BarChart3, Box, CheckSquare, EyeOff, FileSignature, Music, Users } from '@/app/components/icons';
@@ -35,7 +35,7 @@ import { money } from '@/lib/currency';
 import { isSkippedOccurrence } from '@/lib/recurrenceSkips';
 import { LaunchNoticeCard } from '@/app/components/plans/LaunchNoticeCard';
 import { PlanEndingCard } from '@/app/components/plans/PlanEndingCard';
-import { DateHoldCard } from '@/app/components/dashboard/DateHoldCard';
+import { DateHoldSheet } from '@/app/components/dashboard/DateHoldCard';
 import { useMyDateHolds, useMyQuoteReminders } from '@/app/hooks/useDateHolds';
 import { ackQuoteReminder, confirmedEventIds, shownReminders } from '@/lib/quoteReminders';
 import { holdDay, holdPlace, holdTime } from '@/lib/dateHolds';
@@ -51,10 +51,15 @@ import { ComingUpList, type ComingUpItem } from '@/app/components/home/ComingUpL
 import { GetStarted, useBandSongCount, useWaitingInvites } from '@/app/components/home/GetStarted';
 import { feeCurrency } from '@/lib/homeMoney';
 import { HomeLabel } from '@/app/components/home/HomeLabel';
+import { NumbersLine, type HomeNumber } from '@/app/components/home/NumbersLine';
+import { PollPads } from '@/app/components/answers/PollPads';
+import { sendAnswerNow, useGivenAnswers, type RowAnswer } from '@/lib/rowAnswer';
 import { BandTools, type BandTool } from '@/app/components/home/BandTools';
 import { DayFirstStep, DayMine, DayNews, DayNext, Waiting, type DayChanges } from '@/app/components/home/HomeDay';
 import { daysFromToday, relativeDays } from '@/app/components/duo/modes/shared';
 import { askSpot, type SpotFocus } from '@/lib/spotlight';
+import { askKeysOf, publishHomeAsks } from '@/lib/homeAsks';
+import { useUntoldAnswers } from '@/app/hooks/useUntoldAnswers';
 import { clockLabel } from '@/lib/clock';
 import { endsAfterMidnightNow, onePerEvent, stillOn } from '@/lib/upcomingList';
 import { collapseResidencyNights } from '@/lib/residency';
@@ -131,6 +136,8 @@ interface HomeViewProps {
   isHidden: boolean;
   dashboardData?: DashboardData;
   dashboardLoading?: boolean;
+  /** The dates (a member's: their lineups too) are being read for the first time on this phone: nothing is known yet. */
+  datesWaiting?: boolean;
   onQuickAction?: (action: string) => void;
   onViewChange?: (tab: string) => void;
   onFilterEvents?: (filter: string) => void;
@@ -158,6 +165,16 @@ interface HomeViewProps {
   // ── iPhone Duo · Laptop pose (BandDeskMode) ──
   /** Line-up per event id (AuthenticatedApp `eventMembersMap`): the poster's names and pending RSVPs. */
   eventMembersMap?: Record<string, { name: string; userId?: string; status?: string }[]>;
+  /** 2.0: an answer given on a row, sent once its Undo is over; `date`: the day the row showed. */
+  onAnswerEvent?: (eventId: string, answer: RowAnswer, date?: string | null) => void;
+  /** A possible date answered on its row. */
+  onAnswerHold?: (eventId: string, answer: RowAnswer) => void;
+  /** The answer sheet, with a note to write. */
+  onAnswerNote?: (eventId: string, answer: RowAnswer, via: 'invite' | 'hold') => void;
+  /** The admins weren't told of a saved answer: sends the notice again. */
+  onTellAdmins?: () => void;
+  /** A poll with nothing left to answer: its notices are done with. */
+  onPollRead?: (pollId: string, poll: RehearsalPoll | null) => void;
   /** Opens a rehearsal poll (vote sheet) from the Band desk's action items. */
   onOpenPoll?: (poll: RehearsalPoll) => void;
   onCreateGig?: () => void;
@@ -323,6 +340,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
   isHidden,
   dashboardData,
   dashboardLoading,
+  datesWaiting,
   onQuickAction,
   onViewChange,
   onFilterEvents,
@@ -340,6 +358,11 @@ export const HomeView: React.FC<HomeViewProps> = ({
   onOpenAllAssets,
   assetCounts,
   eventMembersMap,
+  onAnswerEvent,
+  onAnswerHold,
+  onAnswerNote,
+  onTellAdmins,
+  onPollRead,
   onOpenPoll,
   onCreateGig,
   onCreateRehearsal,
@@ -424,6 +447,15 @@ export const HomeView: React.FC<HomeViewProps> = ({
     [dashboardData?.upcomingEvents],
   );
   const residencyProblems = useResidencyProblems(residencyRows);
+  /**
+   * A date I said no to is not mine, for an admin too: never Next up, Coming up or the desk's
+   * gig (the calendar hides it by the same rule, lib/eventVisibility). What the band still
+   * needs from its admins there stays in Your turn.
+   */
+  const saidNo = useCallback(
+    (e: any) => !!currentUserId && !!eventMembersMap?.[String(e.occurrence_of || e.eventId || e.id)]?.some((m) => m.userId === currentUserId && m.status === 'declined'),
+    [eventMembersMap, currentUserId],
+  );
   const upcomingGigsAndRehearsals = React.useMemo(() => {
     const raw = dashboardData?.upcomingEvents || [];
     const now = new Date();
@@ -447,7 +479,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
       const dateRaw = e.event_date || e.date;
       const d = dateRaw ? (dateRaw.includes('T') ? dateRaw.split('T')[0] : dateRaw) : '';
 
-      if (s === 'cancelled') return false;
+      if (s === 'cancelled' || saidNo(e)) return false;
 
       const isRehearsal = type === 'rehearsal' || s === 'rehearsal';
       if (isRehearsal) return true;
@@ -543,7 +575,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
 
     // Next up + up to 3 coming up (Part U · Home A rev 2).
     return listed.slice(0, 4);
-  }, [dashboardData?.upcomingEvents, upcomingRehearsals, residencyProblems]);
+  }, [dashboardData?.upcomingEvents, upcomingRehearsals, residencyProblems, saidNo]);
 
 
 
@@ -609,7 +641,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
       .filter((e: any) => {
         const d = String(e.event_date || e.date || '').slice(0, 10);
         // 85: a show past midnight is still the next one until it ends.
-        return !!d && (d >= todayStr || stillOn(e, now)) && (e.status || '').toLowerCase() !== 'cancelled';
+        return !!d && (d >= todayStr || stillOn(e, now)) && (e.status || '').toLowerCase() !== 'cancelled' && !saidNo(e);
       })
       .sort((a: any, b: any) =>
         String(a.event_date || a.date).slice(0, 10).localeCompare(String(b.event_date || b.date).slice(0, 10)) ||
@@ -644,7 +676,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
       fee: Number.isFinite(fee) && fee > 0 ? fee : null,
       currency: feeCurrency(gig),
     };
-  }, [dashboardData?.upcomingEvents, eventMembersMap, t]);
+  }, [dashboardData?.upcomingEvents, eventMembersMap, saidNo, t]);
 
   // ── Part U (U2.1): "Your turn", one list of what waits on me ──
   const todayIso = (() => {
@@ -661,11 +693,16 @@ export const HomeView: React.FC<HomeViewProps> = ({
     window.dispatchEvent(new CustomEvent(DATE_HOLDS_CHANGED));
     todosChanged();
   };
-  const turnItems = useMemo(
+  // 2.0: answered on the row. A poll stays while its dates are tapped, until Done.
+  const [voting, setVoting] = useState<ReadonlySet<string>>(() => new Set());
+  const given = useGivenAnswers();
+  const untold = useUntoldAnswers(currentUserId);
+  const allTurnItems = useMemo(
     () =>
       yourTurn({
         today: todayIso,
         userId: currentUserId,
+        untold,
         isAdmin: !!isAdmin && !isSolo,
         events: dashboardData?.upcomingEvents || [],
         possible: dashboardData?.possibleEvents,
@@ -681,6 +718,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
         payouts: payoutGigs,
         awaiting: payoutsAwaitingReceipt,
         polls: activePolls,
+        voting,
         canVote: (p) => canVoteInPoll(p as RehearsalPoll, currentUserId),
         quotes: isAdmin ? dashboardData?.recentQuotes || [] : [],
         practise: practiseGroups,
@@ -693,11 +731,49 @@ export const HomeView: React.FC<HomeViewProps> = ({
           .map((r) => ({ quoteId: r.quoteId, date: r.date as string, place: holdPlace(r), time: holdTime(r), bandName: r.bandName, eventId: r.eventId })),
         confirmedEventIds: confirmedIds,
       }),
-    [dueReminders, confirmedIds, todayIso, currentUserId, isAdmin, isSolo, dashboardData?.upcomingEvents, dashboardData?.possibleEvents, dashboardData?.recentQuotes, eventMembersMap, dateHolds, payoutGigs, payoutsAwaitingReceipt, activePolls, practiseGroups, myTodos],
+    [dueReminders, confirmedIds, todayIso, currentUserId, isAdmin, isSolo, dashboardData?.upcomingEvents, dashboardData?.possibleEvents, dashboardData?.recentQuotes, eventMembersMap, dateHolds, payoutGigs, payoutsAwaitingReceipt, activePolls, voting, practiseGroups, myTodos, untold],
+  );
+  // Sent: off the list at once, whatever is still being read again.
+  const turnItems = useMemo(
+    () => allTurnItems.filter((i) => given[i.kind === 'rsvp' ? i.event.id : i.kind === 'hold' ? i.eventId : '']?.state !== 'sent'),
+    [allTurnItems, given],
   );
   const turnHandlers: YourTurnHandlers = {
-    onOpenEvent: (id, date) => onSelectEvent?.(id, date),
-    onOpenHold: (id) => setHoldSheetId(id),
+    // Its page shows the answer given: sent before it opens.
+    onOpenEvent: (id, date) => {
+      void sendAnswerNow(id);
+      onSelectEvent?.(id, date);
+    },
+    onOpenHold: (id) => {
+      void sendAnswerNow(id);
+      setHoldSheetId(id);
+    },
+    ...(onAnswerEvent
+      ? {
+          onAnswer: (item, answer) => (item.kind === 'hold' ? onAnswerHold?.(item.eventId, answer) : onAnswerEvent(item.event.id, answer, item.event.date)),
+          onAnswerNote: onAnswerNote && ((item, answer) => (item.kind === 'hold' ? onAnswerNote(item.eventId, answer, 'hold') : onAnswerNote(item.event.id, answer, 'invite'))),
+        }
+      : {}),
+    onTellAdmins,
+    renderPoll: (pollId) => {
+      const poll = activePolls.find((p) => p.id === pollId);
+      if (!poll || !currentUserId || !poll.options?.length) return null;
+      return (
+        <PollPads
+          poll={poll}
+          userId={currentUserId}
+          touched={voting.has(pollId)}
+          onTouched={() => setVoting((v) => (v.has(pollId) ? v : new Set(v).add(pollId)))}
+          onDone={() => {
+            setVoting((v) => new Set([...v].filter((id) => id !== pollId)));
+            onPollRead?.(pollId, activePolls.find((p) => p.id === pollId) ?? null);
+          }}
+          onOpen={() => onOpenPoll?.(poll)}
+          onUpdated={onPollUpdated}
+          onShowToast={onShowToast}
+        />
+      );
+    },
     // A member's own pay opens My money (per gig, status, Received); admins the gig's payouts.
     onPay: (id, date) => (!isAdmin && onOpenMyMoney ? onOpenMyMoney(id, date) : (onReviewPayouts ?? onSelectEvent)?.(id)),
     onVote: (pollId) => {
@@ -722,6 +798,12 @@ export const HomeView: React.FC<HomeViewProps> = ({
   // One column on phones and narrow panes; two from 720 px (iPad, Duo open).
   const [columnsRef, columnsWidth] = useElementWidth();
   const twoCol = !day && columnsWidth >= 720;
+  // The questions in sight here: the pop-up at launch doesn't ask them again over their row.
+  const datesRead = !datesWaiting && !dashboardLoading && (isSolo || dateHolds !== null);
+  useEffect(() => {
+    publishHomeAsks({ bandId: contextBand?.id ?? null, settled: datesRead, keys: askKeysOf(twoCol ? turnItems : turnItems.slice(0, TURN_PHONE_LIMIT)) });
+  }, [contextBand?.id, datesRead, turnItems, twoCol]);
+  useEffect(() => () => publishHomeAsks(null), []);
   // A new band (admin, nobody else, nothing planned): the Get started steps.
   const bandMembers = contextBand?.members?.length ?? 0;
   const maybeNewBand = !!isAdmin && !isSolo && !!contextBand?.id && (dashboardData?.upcomingEvents || []).length === 0;
@@ -731,15 +813,12 @@ export const HomeView: React.FC<HomeViewProps> = ({
   // Each create button shows only when the host passes its handler (role rules live there).
   const bandDesk = (
     <>
-    <BwSheet
-      open={!!holdInSheet}
+    <DateHoldSheet
+      hold={holdInSheet}
       onClose={() => setHoldSheetId(null)}
-      overline={holdInSheet?.bandName || undefined}
-      title={t('Possible gig')}
-      portal
-    >
-      {holdInSheet && <DateHoldCard hold={holdInSheet} onShowToast={onShowToast} onGone={() => setHoldSheetId(null)} />}
-    </BwSheet>
+      onNote={onAnswerNote ? (id, answer) => { setHoldSheetId(null); onAnswerNote(id, answer, 'hold'); } : undefined}
+      onShowToast={onShowToast}
+    />
     <BandDeskMode
       nextGig={deskNextGig}
       isAdmin={!!isAdmin}
@@ -759,7 +838,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
     </>
   );
 
-  if (dashboardLoading && !dashboardData?.eventStats && !dashboardData?.memberStats) {
+  // Never "You're all caught up" or "No upcoming dates" before the dates are read.
+  if ((datesWaiting && upcomingGigsAndRehearsals.length === 0) || (dashboardLoading && !dashboardData?.eventStats && !dashboardData?.memberStats)) {
     return (
       <div className={cn("flex flex-col gap-8 sm:gap-10 relative z-10", isHidden && "opacity-0 pointer-events-none")} {...coveredProps}>
         <HomeSkeleton />
@@ -885,7 +965,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
     };
 
     if (isRehearsalEvent(event)) {
-      return join([venue || where, clockLabel(event.start_time || event.time)]);
+      // Its time is at the end of the row.
+      return join([venue || where]);
     }
     if (upcomingKind(event) === 'personal') {
       return join([t('Personal gig'), where || venue]);
@@ -926,10 +1007,14 @@ export const HomeView: React.FC<HomeViewProps> = ({
           feeCurrency={feeCurrency(nextEvent)}
           day={day && { when: relativeDays(daysFromToday(nextDate)) ?? t('TBD') }}
           onOpen={openNext}
+          onOpenReadiness={() => {
+            openNext();
+            if (nextId) askSpot({ kind: 'readiness' }, { scope: String(nextId) });
+          }}
           onLive={onGoLive ? () => onGoLive(String(nextEvent.occurrence_of || nextId)) : undefined}
         />
       ) : (
-        <NextUpEmpty isAdmin={!!isAdmin && !isSolo} onNewGig={onCreateGig} onDateOnHold={onCreateQuote} onPersonalGig={day && isSolo ? day.onPersonalGig : undefined} />
+        <NextUpEmpty isAdmin={!!isAdmin && !isSolo} onNewGig={onCreateGig} onDateOnHold={onCreateQuote} onPersonalGig={isSolo ? day?.onPersonalGig ?? onCreateGig : undefined} />
       )}
     </div>
   );
@@ -957,6 +1042,11 @@ export const HomeView: React.FC<HomeViewProps> = ({
         ]
       : null;
 
+  // A new band's one next step is in Get started: no second "New gig" under it.
+  const nextUpShown = !getStartedSteps || !!nextEvent || !!eventsLoadFailed;
+  // Alone with no date yet: a row of zeros says nothing.
+  const numbersShown = !getStartedSteps && !(isSolo && !nextEvent && confirmedCount === 0 && !(memberStats?.confirmedFee || memberStats?.totalEarned) && !unread?.dates && !unread?.mine);
+
   // The engine of a new band: why to set it up, and how much is done, until it has songs.
   // Then the empty rows speak for themselves (a band may never use contracts, or be one person).
   const setUpTools = bandTools.filter((tool) => tool.key !== 'View Analytics');
@@ -971,6 +1061,41 @@ export const HomeView: React.FC<HomeViewProps> = ({
   const gigsUnread = !!(unread?.dates || (!isAdmin && unread?.mine));
   const rehearsalsUnread = !!unread?.dates && rehearsalCount === 0;
   const metric = (isUnread: boolean | undefined, value: string | number) => (dashboardLoading ? '-' : isUnread ? '—' : value);
+  const openGigs = () => (onFilterEvents ? onFilterEvents('GIGS') : onViewChange?.('Events'));
+  const openRehearsals = () => (onFilterEvents ? onFilterEvents('REHEARSALS') : onViewChange?.('Events'));
+  const year = memberStats?.year ?? new Date().getFullYear();
+  // The money not in the line above: an admin's own gigs, other currencies.
+  const moneyNotes = (
+    <>
+      {isAdmin && !isSolo && personalRevenue > 0 && (
+        // A-1: the admin's own personal gigs, apart from the band's revenue.
+        <p className="bw-body-sm text-muted-foreground" data-testid="home-personal-revenue">
+          {t('Your personal gigs this year: {amount}. Not in this total.', { amount: shortMoney(personalRevenue) })}
+        </p>
+      )}
+      {!isSolo && otherMoney && (
+        <p className="bw-body-sm text-muted-foreground" data-testid="home-other-currencies">
+          {t('Not in the totals above, in other currencies: {amounts}.', { amounts: otherMoney })}
+        </p>
+      )}
+    </>
+  );
+  const allNumbers: HomeNumber[] = [
+    { key: 'gigs', value: metric(gigsUnread, confirmedCount), label: t('Gigs'), name: t('Confirmed gigs'), tone: 'gig', onOpen: openGigs },
+    { key: 'rehearsals', value: metric(rehearsalsUnread, rehearsalCount), label: t('Rehearsals'), name: t('Upcoming rehearsals'), tone: 'rehearsal', onOpen: openRehearsals },
+    ...(isAdmin
+      ? ([
+          { key: 'quotes', value: metric(unread?.quotes, quotesCount), label: t('Quotes'), name: t('Active quotes'), tone: 'quote', onOpen: () => setExpandedCard('quotes') },
+          { key: 'booked', value: metric(unread?.revenue, revenueDots), label: t('Booked {year}', { year }), name: t('Booked {year}', { year }), tone: 'muted', onOpen: onQuickAction ? () => onQuickAction('View Analytics') : undefined },
+        ] as HomeNumber[])
+      : ([
+          { key: 'coming', value: metric(unread?.mine, shortMoney(memberStats?.confirmedFee || 0)), label: t('Coming up'), name: t('Pay coming up'), tone: 'muted', onOpen: onOpenMyMoney ? () => onOpenMyMoney() : undefined },
+          { key: 'played', value: metric(unread?.mine, shortMoney(memberStats?.totalEarned || 0)), label: t('Played {year}', { year }), name: t('Played {year}', { year }), tone: 'muted', onOpen: onOpenMyMoney ? () => onOpenMyMoney() : undefined },
+        ] as HomeNumber[])),
+  ];
+  // No band, no rehearsals to count.
+  const numbers = isSolo ? allNumbers.filter((n) => n.key !== 'rehearsals') : allNumbers;
+  const numbersLine = <NumbersLine numbers={numbers} title={t('Numbers')}>{moneyNotes}</NumbersLine>;
   const metricsGrid = (
     <div className={cn('grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-x-8 gap-y-8', day && '@min-[760px]:grid-cols-4')}>
         <Metric
@@ -980,13 +1105,15 @@ export const HomeView: React.FC<HomeViewProps> = ({
           fill={gigsUnread ? 0 : countFill(confirmedCount)}
           onClick={() => onFilterEvents ? onFilterEvents('GIGS') : onViewChange?.('Events')}
         />
-        <Metric
-          label={t('UPCOMING REHEARSALS')}
-          kind="rehearsal"
-          value={metric(rehearsalsUnread, rehearsalCount)}
-          fill={countFill(rehearsalCount)}
-          onClick={() => onFilterEvents ? onFilterEvents('REHEARSALS') : onViewChange?.('Events')}
-        />
+        {!isSolo && (
+          <Metric
+            label={t('UPCOMING REHEARSALS')}
+            kind="rehearsal"
+            value={metric(rehearsalsUnread, rehearsalCount)}
+            fill={countFill(rehearsalCount)}
+            onClick={() => onFilterEvents ? onFilterEvents('REHEARSALS') : onViewChange?.('Events')}
+          />
+        )}
         {isAdmin ? (
           <>
             <Metric
@@ -1078,7 +1205,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
         />
       ))}
       <DayNews changes={day.changes} above={runsNext && nextId && nextLineup?.length ? { eventIds: [nextId, String(nextEvent.occurrence_of || nextId)], kinds: ['in', 'out'] } : null} />
-      {!getStartedSteps && (
+      {numbersShown && (
         <section className="flex flex-col gap-4">
           <HomeLabel>{t('Numbers')}</HomeLabel>
           {metricsGrid}
@@ -1115,11 +1242,12 @@ export const HomeView: React.FC<HomeViewProps> = ({
           Wide (iPad, Duo open): two columns, Your turn + Coming up | Next up + dot cards. */}
       <motion.div variants={dashboardItemVariants} ref={columnsRef} className="flex gap-8 items-start" data-home-columns={twoCol ? 2 : 1}>
         <div className="flex-1 flex flex-col gap-8 min-w-0">
-          {getStartedSteps && <GetStarted steps={getStartedSteps} />}
+          {getStartedSteps && <GetStarted steps={getStartedSteps} main={!day?.host || underDesk || !!nextEvent || !!eventsLoadFailed} />}
           {/* A-9: on the day of the next gig, it comes first on one column (its Live button in sight). */}
-          {!twoCol && !day && gigDay && nextUpSection}
+          {/* Closer to the header and to Your turn: the first answer is in sight above the menu. */}
+          {!twoCol && !day && gigDay && <div className="-mt-6 -mb-4">{nextUpSection}</div>}
           {/* A-5: under Get started, no "You're all caught up" for a band with nothing in it yet. */}
-          {(turnItems.length > 0 || turnUnread || !getStartedSteps) && (
+          {(turnItems.length > 0 || turnUnread || (!getStartedSteps && !isSolo)) && (
             <YourTurnList items={turnItems} isAdmin={!!isAdmin} handlers={turnHandlers} limit={twoCol ? undefined : TURN_PHONE_LIMIT} unread={turnUnread} onRetry={retryTurn} />
           )}
           {practiseAll.length > 0 && contextBand?.id && (
@@ -1135,7 +1263,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
               {practiseBadge.shown && <NewBadge />}
             </button>
           )}
-          {!twoCol && !day && !gigDay && nextUpSection}
+          {!twoCol && !day && !gigDay && nextUpShown && nextUpSection}
           {comingUp.length > 0 && (
             <div className="flex flex-col gap-3">
               <HomeLabel>{t('Coming up')}</HomeLabel>
@@ -1143,10 +1271,10 @@ export const HomeView: React.FC<HomeViewProps> = ({
             </div>
           )}
         </div>
-        {twoCol && (
+        {twoCol && (nextUpShown || numbersShown) && (
           <div className="flex-1 flex flex-col gap-8 min-w-0">
-            {nextUpSection}
-            {!getStartedSteps && metricsGrid}
+            {nextUpShown && nextUpSection}
+            {numbersShown && numbersLine}
           </div>
         )}
       </motion.div>
@@ -1213,7 +1341,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
 
       {/* Dot cards (one column: after the lists; two columns: on the right). */}
       {/* A-5: a new band's four zeros wait until a step is done. */}
-      {!twoCol && !day && !getStartedSteps && <motion.div variants={dashboardItemVariants}>{metricsGrid}</motion.div>}
+      {!twoCol && !day && numbersShown && <motion.div variants={dashboardItemVariants}>{numbersLine}</motion.div>}
 
       {/* ═══ BAND TOOLS ═══ */}
       {filteredQuickActions.length > 0 && (
@@ -1225,6 +1353,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
             intro={newEngine}
             progress={setUpProgress}
             onSeeAll={onOpenAllAssets}
+            compact={!twoCol && !day && setUpKnown && !newEngine && !(isAdmin && setUpTools.some((tool) => tool.state === 'empty'))}
           />
         </motion.div>
       )}

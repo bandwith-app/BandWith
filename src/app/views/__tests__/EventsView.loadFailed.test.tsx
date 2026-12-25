@@ -70,12 +70,23 @@ describe('Calendar when the events did not load', () => {
 
   it('87: the type filter counts nothing while the calendar isn’t loaded (no "0")', () => {
     render(view({ events: [], loadFailed: true, onRetryLoad: vi.fn() }));
-    const row = screen.getAllByRole('group', { name: 'Filter by type' })[0];
-    expect(row.textContent).toMatch(/All/i);
-    expect(row.textContent).not.toMatch(/0/);
+    const open = () => fireEvent.click(within(screen.getAllByRole('group', { name: 'Filter by type' })[0]).getByRole('button'));
+    open();
+    const all = () => screen.getByRole('menuitemradio', { name: /All types/ });
+    expect(all().textContent).not.toMatch(/0/);
     cleanup();
     render(view({ events: [gig], loadFailed: false }));
-    expect(screen.getAllByRole('group', { name: 'Filter by type' })[0].textContent).toMatch(/1/);
+    open();
+    expect(all().textContent).toMatch(/1/);
+  });
+
+  // App 2.0: a date on hold is read apart from the events, so it is no "saved copy" of them.
+  it('only a date on hold came through: the calendar still says it couldn’t load, and shows the date', () => {
+    const hold = { ...gig, id: 9, eventId: undefined, title: 'Possible gig', holdOf: { id: 'h1', bandId: 'b1', date: gig.date, answers: [] } } as unknown as EventData;
+    render(view({ events: [hold], loadFailed: true, onRetryLoad: vi.fn() }));
+    expect(screen.getByRole('alert')).toHaveTextContent('Couldn’t load your calendar');
+    expect(document.querySelector('[data-bw-stale-copy]')).toBeNull();
+    expect(screen.getByTestId('hold-row')).toBeTruthy();
   });
 
   it('303: a saved copy says how old it is, with Try again', () => {

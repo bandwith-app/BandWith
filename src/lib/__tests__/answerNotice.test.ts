@@ -275,7 +275,6 @@ describe('the app says "dropped out" only once the admins were told (#288)', () 
 
   // Accept says "You're going" for a rehearsal, "You're in" for a gig (Dec 20 feedback, case 77).
   for (const [name, green] of [
-    ['handleEventDecline', `answerDoneText('declined', told.previousStatus)`],
     ['handleEventAccept', `eventTypeOf(ev) === 'rehearsal' ? t("You're going") : eventTypeOf(ev) === 'quote' ? answerDoneText('declined') : t("You're in")`],
   ] as const) {
     it(`${name}: the toast is the notice's outcome (no green before it)`, () => {
@@ -284,6 +283,14 @@ describe('the app says "dropped out" only once the admins were told (#288)', () 
       expect(fn).not.toMatch(/setSaveToast\(\{ message: [^}]*(You dropped out of this event\.|You're confirmed!|You're going|You're in\b)/);
     });
   }
+
+  // App 2.0: a no from the event's page waits for its Undo; then only a notice that failed speaks.
+  it('sendDecline: nothing more once the admins were told, "wasn\'t told yet" with Try again when not', () => {
+    const fn = body('sendDecline');
+    expect(fn).toMatch(/const notice = await tellAdminsOfAnswer\(told\);\s*if \(notice\.kind === 'failed'\) sayAnswerDone\(\[notice\], answerDoneText\('declined', told\.previousStatus\), told\.bandId/);
+    expect(body('handleEventDecline')).not.toContain('tellAdminsOfAnswer');
+    expect(body('handleEventDecline')).toContain('giveAnswer(id, \'no\'');
+  });
 
   it('the toast comes from answerDoneToast; the replay of answers given offline makes one toast', () => {
     expect(body('sayAnswerDone')).toContain('answerDoneToast(t, outcomes, done, names)');
@@ -294,13 +301,15 @@ describe('the app says "dropped out" only once the admins were told (#288)', () 
   it('every answer to an invitation, one tap included, says it when the admins were not told (cases 76 and 115)', () => {
     expect(body('answerInvite')).toContain('noticeFailed = await tellInboxAnswer(');
     expect(body('quickAnswerInvite')).toMatch(/if \(noticeFailed\) sayAnswerDone\(\[noticeFailed\.outcome\]/);
-    expect(src.match(/const \{ kind, noticeFailed \} = await answerInvite\(/g)).toHaveLength(3);
+    expect(src.match(/const \{ kind, noticeFailed \} = await answerInvite\(/g)).toHaveLength(4);
   });
 
-  it('kept notices are sent again at launch and on reconnect', () => {
+  it('kept notices are sent again at launch, on reconnect and when the app comes back in front', () => {
     const at = src.indexOf('void resendUntold(me)');
     expect(at).toBeGreaterThan(-1);
     const effect = src.slice(at, src.indexOf('}, [user?.id, t]);', at));
-    expect(effect).toMatch(/resend\(\);\s*window\.addEventListener\('online', resend\)/);
+    expect(effect).toMatch(/^\s*resend\(\);$/m);
+    expect(effect).toMatch(/window\.addEventListener\('online', resend\)/);
+    expect(effect).toMatch(/visibilityState === 'visible'\) resend\(\)[\s\S]*document\.addEventListener\('visibilitychange', onFront\)/);
   });
 });

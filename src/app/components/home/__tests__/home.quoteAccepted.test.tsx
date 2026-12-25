@@ -45,7 +45,7 @@ describe('Home: a quote accepted', () => {
     expect(list.textContent).toContain('8 PM–11 PM');
     expect(list.textContent).toContain('Brooklyn Bowl, Brooklyn');
     expect(list.textContent).not.toMatch(/\$|Riverside|Holiday/);
-    fireEvent.click(screen.getByRole('button', { name: 'Got it: Date confirmed' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Got it: .*, Date confirmed$/ }));
     expect(h.onAckDate).toHaveBeenCalledWith('q1');
   });
 
@@ -56,19 +56,19 @@ describe('Home: a quote accepted', () => {
     expect(screen.getByTestId('your-turn').textContent).toContain('The Hudson Horns');
   });
 
-  it('member: band, day, time and place are all read: the line wraps instead of cutting the day', () => {
+  it('member: band, day, time and place are all read: the line wraps instead of cutting', () => {
     render(<YourTurnList items={[confirmed]} isAdmin={false} handlers={handlers()} />);
-    const line = screen.getByText(/The Hudson Horns/);
-    expect(line.className).toContain('line-clamp-2');
-    expect(line.className).not.toContain('truncate');
-    expect(line.textContent).toMatch(/Brooklyn Bowl, Brooklyn/);
+    const row = screen.getByRole('listitem');
+    expect(row.textContent).toMatch(/Jan\s4/);
+    expect(row.textContent).toContain('The Hudson Horns · 8 PM–11 PM · Brooklyn Bowl, Brooklyn');
+    expect(row.querySelector('.truncate, [class*="line-clamp"]')).toBeNull();
   });
 
   it('admin: Quote accepted – create the gig opens the quote', () => {
     const h = handlers();
     render(<YourTurnList items={[accepted]} isAdmin handlers={h} />);
     expect(screen.getByTestId('your-turn').textContent).toContain('Riverside Events');
-    fireEvent.click(screen.getByRole('button', { name: 'Create gig: Quote accepted – create the gig' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Create gig: Riverside Events, Quote accepted – create the gig' }));
     expect(h.onOpenQuote).toHaveBeenCalledWith('q2');
   });
 

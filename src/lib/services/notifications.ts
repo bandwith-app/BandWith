@@ -1192,17 +1192,27 @@ const noticeDay = (date?: string): string => {
 };
 
 /**
- * Who hears a member's answer: the band's active admins (not the member).
- * The event's creator only when the band is unknown: a creator who handed the
- * admin role on is a member now, refused by 194 (Codex audit 12-17 #6).
+ * Who hears a member's answer: the band's active admins (not the member), and the band itself.
+ * The band not given (an answer on a row with no invitation notice): the event's own. The event's
+ * creator only when it has no band: a creator who handed the admin role on is a member now,
+ * refused by 194 (Codex audit 12-17 #6).
  */
-const answerRecipients = async (bandId: string, eventId: string, memberUserId: string): Promise<string[]> => {
+const answerRecipients = async (bandId: string, eventId: string, memberUserId: string): Promise<{ recipients: string[]; band: string }> => {
   const ids = new Set<string>();
-  if (bandId) {
+  let band = bandId;
+  if (!band && eventId) {
+    const { data: ev, error } = await supabase.from('events').select('band_id, created_by').eq('id', eventId).maybeSingle();
+    if (error) throw error;
+    // Not found is not "nobody to tell": the caller says the admins weren't told.
+    if (!ev) throw new Error("The event's band could not be read");
+    band = ev.band_id || '';
+    if (!band && ev.created_by && ev.created_by !== memberUserId) ids.add(ev.created_by);
+  }
+  if (band) {
     const { data: bandAdmins, error } = await supabase
       .from('band_members')
       .select('user_id')
-      .eq('band_id', bandId)
+      .eq('band_id', band)
       .eq('role', 'admin')
       .eq('is_active', true);
     // Not read is not "nobody to tell" (12-20 #288): the caller says the admins weren't told.
@@ -1210,12 +1220,8 @@ const answerRecipients = async (bandId: string, eventId: string, memberUserId: s
     (bandAdmins || []).forEach((a: any) => {
       if (a.user_id && a.user_id !== memberUserId) ids.add(a.user_id);
     });
-  } else if (eventId) {
-    const { data: ev, error } = await supabase.from('events').select('created_by').eq('id', eventId).maybeSingle();
-    if (error) throw error;
-    if (ev?.created_by && ev.created_by !== memberUserId) ids.add(ev.created_by);
   }
-  return Array.from(ids);
+  return { recipients: Array.from(ids), band };
 };
 
 /** A member's Going (or Maybe) told to the band's admins (Codex audit 12-17: was the creator only). */
@@ -1230,9 +1236,9 @@ export const notifyAdminsOfAnswer = async (
   once: AnswerNoticeWithNote = {},
 ): Promise<{ error: Error | null }> => {
   try {
-    const recipients = await answerRecipients(bandId, eventId, memberUserId);
+    const { recipients, band } = await answerRecipients(bandId, eventId, memberUserId);
     if (recipients.length === 0) return { error: null };
-    return await notifyEventResponse(recipients, bandId, eventId, eventTitle, eventType, memberName, response, undefined, { ...once, memberUserId });
+    return await notifyEventResponse(recipients, band, eventId, eventTitle, eventType, memberName, response, undefined, { ...once, memberUserId });
   } catch (error: any) {
     return { error };
   }
@@ -1255,7 +1261,7 @@ export const notifyMemberDeclined = async (
   once: AnswerNoticeOnce = {},
 ): Promise<{ error: Error | null }> => {
   try {
-    const recipients = await answerRecipients(bandId, eventId, memberUserId);
+    const { recipients, band } = await answerRecipients(bandId, eventId, memberUserId);
     if (recipients.length === 0) return { error: null };
 
     const day = noticeDay(eventDate);
@@ -1267,7 +1273,7 @@ export const notifyMemberDeclined = async (
       type: 'member_dropped_out' as NotificationType,
       title,
       body,
-      band_id: bandId,
+      band_id: band || null,
       data: {
         event_id: eventId,
         event_title: eventTitle,
@@ -1300,21 +1306,22 @@ export const notifyMemberNote = async (
   eventDate: string | undefined,
   memberName: string,
   memberUserId: string,
-  status: 'confirmed' | 'declined',
+  /** free / busy: on a possible date, which has no name for the member. */
+  status: 'confirmed' | 'declined' | 'free' | 'busy',
   note: string,
   once: AnswerNoticeOnce = {},
 ): Promise<{ error: Error | null }> => {
   try {
-    const recipients = await answerRecipients(bandId, eventId, memberUserId);
+    const { recipients, band } = await answerRecipients(bandId, eventId, memberUserId);
     if (recipients.length === 0) return { error: null };
     const day = noticeDay(eventDate);
     const { error } = await insertAnswerNotices(recipients.map((adminId) => ({
       user_id: adminId,
       type: 'event_update' as NotificationType,
       title: `Note from ${memberName}${day ? ` · ${day}` : ''}`,
-      body: `“${note}”\n${status === 'confirmed' ? 'Going' : "Can't make it"}: ${eventTitle}`,
-      band_id: bandId,
-      data: { kind: 'answer_note', event_id: eventId, event_title: eventTitle, event_date: eventDate, member_name: memberName, member_user_id: memberUserId, note, subtitle: eventTitle },
+      body: `“${note}”\n${status === 'confirmed' ? 'Going' : status === 'free' ? 'Free' : "Can't make it"}${eventTitle || day ? `: ${eventTitle || day}` : ''}`,
+      band_id: band || null,
+      data: { kind: 'answer_note', event_id: eventId, ...(eventTitle ? { event_title: eventTitle, subtitle: eventTitle } : {}), event_date: eventDate, member_name: memberName, member_user_id: memberUserId, note },
       read: false,
     })), once.answerRequest);
     if (error) throw error;
@@ -1336,7 +1343,7 @@ export const notifyMemberDroppedOut = async (
   once: AnswerNoticeWithNote = {},
 ): Promise<{ error: Error | null }> => {
   try {
-    const recipients = await answerRecipients(bandId, eventId, memberUserId);
+    const { recipients, band } = await answerRecipients(bandId, eventId, memberUserId);
     if (recipients.length === 0) return { error: null };
 
     const title = `${memberName} dropped out`;
@@ -1349,7 +1356,7 @@ export const notifyMemberDroppedOut = async (
       type: 'member_dropped_out' as NotificationType,
       title,
       body: withNote(body, once.note),
-      band_id: bandId,
+      band_id: band || null,
       data: {
         event_id: eventId,
         event_title: eventTitle,

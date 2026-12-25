@@ -1,6 +1,6 @@
 import React from 'react';
 import { askSpot, type SpotFocus } from '@/lib/spotlight';
-import { Calendar, FileText, ListChecks, Lock, Music, Poll, Repeat, Users, Wallet } from '@/app/components/icons';
+import { AlertTriangle, Calendar, ChevronRight, FileText, ListChecks, Lock, Music, Poll, Repeat, Users, Wallet } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
 import { EmptyState } from '@/app/components/ui/EmptyState';
 import { LoadFailed } from '@/app/components/bw/LoadFailed';
@@ -13,7 +13,11 @@ import { holdDay } from '@/lib/dateHolds';
 import type { TurnEvent, TurnItem } from '@/lib/yourTurn';
 import type { ContextTone } from '@/app/components/bw/Screen';
 import { HomeLabel, ROW_TITLE } from './HomeLabel';
+import { MetaLine } from '@/app/components/ui/MetaLine';
 import { useCardOpen } from '@/app/hooks/useCardOpen';
+import { AnswerPair, type AskKind } from '@/app/components/answers/AnswerPair';
+import { undoAnswer, useGivenAnswers, type RowAnswer } from '@/lib/rowAnswer';
+import { clockRange } from '@/lib/clock';
 
 /** An amount in the gig's own currency (final total audit #4); none known: the band's. */
 const gigMoney = (n: number, currency?: string): string => (currency ? moneyWithCents(n, currencySymbol(currency), intlLocale()) : money(n, 'auto'));
@@ -23,6 +27,10 @@ const gigMoney = (n: number, currency?: string): string => (currency ? moneyWith
  * person: icon, what it is, a dot + mono line, and ONE action (44 px).
  * The first row's action is the filled one; the phone shows `limit` rows and
  * "n more".
+ *
+ * 2.0: a question is answered on its row. "Can you play?" shows both answers
+ * (AnswerPair, with Undo), a rehearsal poll its dates (PollPads); a tap on the
+ * row's words still opens all the facts.
  */
 
 export interface YourTurnHandlers {
@@ -42,6 +50,14 @@ export interface YourTurnHandlers {
   onExtendSeries?: (eventId: string) => void;
   /** 250: open a residency's page (to extend it). */
   onOpenResidency?: (seriesId: string) => void;
+  /** 2.0: an answer given on the row (held for its Undo by lib/rowAnswer). Absent: the row opens the event to answer. */
+  onAnswer?: (item: Extract<TurnItem, { kind: 'rsvp' | 'hold' }>, answer: RowAnswer) => void;
+  /** A note to write with the answer given. */
+  onAnswerNote?: (item: Extract<TurnItem, { kind: 'rsvp' | 'hold' }>, answer: RowAnswer) => void;
+  /** The admins weren't told of a saved answer: the notice again. */
+  onTellAdmins?: () => void;
+  /** The poll's dates to tap, on its row; null: not here, the row opens the poll. */
+  renderPoll?: (pollId: string) => React.ReactNode;
 }
 
 const TONE_DOT: Record<ContextTone, string> = {
@@ -65,7 +81,7 @@ const eventTone = (type: TurnEvent['type']): ContextTone =>
 const shortDate = (raw?: string | null) => {
   if (!raw) return '';
   const d = parseLocalDate(raw);
-  return isNaN(d.getTime()) ? '' : `${dateName(d, { month: 'short' })}\u00a0${d.getDate()}`;
+  return isNaN(d.getTime()) ? '' : dateName(d, { month: 'short', day: 'numeric' }).replace(/ /g, '\u00a0');
 };
 const weekday = (raw?: string | null) => {
   if (!raw) return '';
@@ -81,25 +97,42 @@ const openAt = (eventId: string, focus: SpotFocus, open: () => void) => {
 
 interface RowView {
   icon: React.ReactNode;
+  /** What it is, small ("Possible gig", "Payouts due"): as in the inbox. */
+  kind: string;
+  /** What it is about, big: the gig's, the poll's or the song's name. */
   title: string;
+  /** The facts, on as many lines as they take: never cut. */
   meta: string;
-  /** The line wraps to two lines instead of being cut (a confirmed date: band, day, time and place are all read); 'whole': to as many as it takes. */
-  wrapMeta?: boolean | 'whole';
   tone: ContextTone;
   action: string;
   /** What the button is about, for screen readers, when the title alone doesn't say. */
   subject?: string;
   onAction: () => void;
+  /** Answered on the row: the question's words, the event and what to do with an answer. */
+  ask?: { kind: AskKind; eventId: string; onAnswer: (a: RowAnswer) => void; onNote?: (a: RowAnswer) => void };
+  /** Answered on the row in its own way (a poll's dates). */
+  body?: React.ReactNode;
 }
 
 function useRow(item: TurnItem, isAdmin: boolean, h: YourTurnHandlers): RowView {
   const t = useT();
   switch (item.kind) {
+    case 'untold':
+      return {
+        icon: <AlertTriangle />,
+        kind: t('Your answer'),
+        title: item.title || t('Untitled Event'),
+        meta: [shortDate(item.date), t('The admins weren’t told yet')].filter(Boolean).join(' · '),
+        tone: 'danger',
+        action: t('Try again'),
+        onAction: () => h.onTellAdmins?.(),
+      };
     case 'accepted':
       return {
         icon: <FileText />,
-        title: t('Quote accepted – create the gig'),
-        meta: [item.client || item.title, shortDate(item.date)].filter(Boolean).join(' · '),
+        kind: t('Quote accepted – create the gig'),
+        title: item.client || item.title || t('Untitled Event'),
+        meta: shortDate(item.date),
         tone: 'quote',
         action: t('Create gig'),
         onAction: () => h.onOpenQuote?.(item.quoteId),
@@ -107,40 +140,60 @@ function useRow(item: TurnItem, isAdmin: boolean, h: YourTurnHandlers): RowView 
     case 'confirmed':
       return {
         icon: <Calendar />,
-        title: t('Date confirmed'),
+        kind: t('Date confirmed'),
+        title: holdDay(item.date),
         // The band first: the card can come from a band other than the one on screen (Codex audit 12-17 #11).
-        meta: [item.bandName, holdDay(item.date), item.time, item.place].filter(Boolean).join(' · '),
-        wrapMeta: true,
+        meta: [item.bandName, item.time, item.place].filter(Boolean).join(' · '),
         tone: 'gig',
         action: t('Got it'),
         onAction: () => h.onAckDate?.(item.quoteId),
       };
     case 'rsvp':
       return {
-        icon: <Users />,
-        title: item.possible ? t('Possible gig') : item.event.seriesId ? t('Are you in for the residency?') : t('Are you in?'),
-        meta: [item.event.title, shortDate(item.event.date)].filter(Boolean).join(' · '),
+        // A date to keep free has the calendar's icon, as in a member's row.
+        icon: item.possible ? <Calendar /> : <Users />,
+        kind: item.possible ? t('Possible gig') : item.event.seriesId ? t('Are you in for the residency?') : t('Are you in?'),
+        title: item.event.title || t('Untitled Event'),
+        // Answered as it is: the day, the time and the place are on the row.
+        meta: [item.event.date ? holdDay(item.event.date) : '', clockRange(item.event.start, item.event.end), item.event.place].filter(Boolean).join(' · '),
         tone: eventTone(item.event.type),
         action: t('Answer'),
+        subject: item.event.title,
         onAction: () => openAt(item.event.id, { kind: 'answer' }, () => h.onOpenEvent(item.event.id, item.event.date ?? undefined)),
+        // A residency is one answer for many nights: its page shows them first.
+        ...(h.onAnswer && !item.event.seriesId && item.event.date
+          ? {
+              ask: {
+                kind: item.possible ? ('possible' as const) : ('booked' as const),
+                eventId: item.event.id,
+                onAnswer: (a: RowAnswer) => h.onAnswer!(item, a),
+                ...(h.onAnswerNote ? { onNote: (a: RowAnswer) => h.onAnswerNote!(item, a) } : {}),
+              },
+            }
+          : {}),
       };
     case 'hold':
       return {
         icon: <Calendar />,
         // The band asking, on the row (case 90): a musician in several bands knows before Answer.
-        title: item.bandName ? `${t('Possible gig')} · ${item.bandName}` : t('Possible gig'),
-        meta: [holdDay(item.date), item.time, item.place].filter(Boolean).join(' · '),
+        // It has no name to tell: the day is what is asked.
+        kind: item.bandName ? `${t('Possible gig')} · ${item.bandName}` : t('Possible gig'),
+        title: holdDay(item.date),
+        meta: [item.time, item.place].filter(Boolean).join(' · '),
         tone: 'gig',
         action: t('Answer'),
+        subject: [t('Possible gig'), holdDay(item.date)].join(', '),
         onAction: () => h.onOpenHold(item.eventId),
+        ...(h.onAnswer ? { ask: { kind: 'possible' as const, eventId: item.eventId, onAnswer: (a: RowAnswer) => h.onAnswer!(item, a), ...(h.onAnswerNote ? { onNote: (a: RowAnswer) => h.onAnswerNote!(item, a) } : {}) } } : {}),
       };
     case 'payout':
       // M1: the shares wait for the client's money (said to admins only).
       if (isAdmin && item.locked) {
         return {
           icon: <Lock />,
-          title: t('Payouts locked'),
-          meta: [t('Until the client has paid in full'), [item.title, shortDate(item.date)].filter(Boolean).join(', ')].filter(Boolean).join(' · '),
+          kind: t('Payouts locked'),
+          title: item.title || t('Untitled Event'),
+          meta: [shortDate(item.date), t('Until the client has paid in full')].filter(Boolean).join(' · '),
           tone: 'muted',
           action: t('Open', { context: 'verb' }),
           onAction: () => h.onPay(item.eventId, item.date ?? undefined),
@@ -149,21 +202,24 @@ function useRow(item: TurnItem, isAdmin: boolean, h: YourTurnHandlers): RowView 
       return isAdmin
         ? {
             icon: <Wallet />,
-            title: t('Payouts due'),
+            kind: t('Payouts due'),
+            title: item.title || t('Untitled Event'),
             meta: [
-              t('{amount} to {count}', { amount: gigMoney(item.total, item.currency), count: item.people }),
-              [item.title, shortDate(item.date)].filter(Boolean).join(', '),
+              item.people === 1 ? gigMoney(item.total, item.currency) : t('{amount} to {count} musicians', { amount: gigMoney(item.total, item.currency), count: item.people }),
+              shortDate(item.date),
             ]
               .filter(Boolean)
               .join(' · '),
             tone: 'muted',
-            action: t('Pay'),
+            // The app records that the money went out, it moves none: the word of the gig's Fee & payouts, which it opens.
+            action: t('Mark as sent'),
             onAction: () => h.onPay(item.eventId, item.date ?? undefined),
           }
         : {
             icon: <Wallet />,
-            title: t("You're owed {amount}", { amount: gigMoney(item.total, item.currency) }),
-            meta: [item.title, shortDate(item.date)].filter(Boolean).join(', '),
+            kind: t("You're owed {amount}", { amount: gigMoney(item.total, item.currency) }),
+            title: item.title || t('Untitled Event'),
+            meta: shortDate(item.date),
             tone: 'muted',
             action: t('Open', { context: 'verb' }),
             onAction: () => h.onPay(item.eventId, item.date ?? undefined),
@@ -171,8 +227,9 @@ function useRow(item: TurnItem, isAdmin: boolean, h: YourTurnHandlers): RowView 
     case 'received':
       return {
         icon: <Wallet />,
-        title: t('{amount} sent to you', { amount: gigMoney(item.amount, item.currency) }),
-        meta: [item.reminder ? t('Still waiting for your “Received”') : '', [item.title, shortDate(item.date)].filter(Boolean).join(', ')]
+        kind: t('{amount} sent to you', { amount: gigMoney(item.amount, item.currency) }),
+        title: item.title || t('Untitled Event'),
+        meta: [shortDate(item.date), item.reminder ? t('Still waiting for your “Received”') : '']
           .filter(Boolean)
           .join(' · '),
         tone: 'muted',
@@ -182,8 +239,9 @@ function useRow(item: TurnItem, isAdmin: boolean, h: YourTurnHandlers): RowView 
     case 'unconfirmed':
       return {
         icon: <Wallet />,
-        title: item.userIds.length === 1 ? t('1 payout not confirmed') : t('{count} payouts not confirmed', { count: item.userIds.length }),
-        meta: [gigMoney(item.total, item.currency), [item.title, shortDate(item.date)].filter(Boolean).join(', ')].filter(Boolean).join(' · '),
+        title: item.title || t('Untitled Event'),
+        kind: item.userIds.length === 1 ? t('1 payout not confirmed') : t('{count} payouts not confirmed', { count: item.userIds.length }),
+        meta: [gigMoney(item.total, item.currency), shortDate(item.date)].filter(Boolean).join(' · '),
         tone: 'muted',
         action: t('Open', { context: 'verb' }),
         onAction: () => h.onPay(item.eventId, item.date ?? undefined),
@@ -191,10 +249,10 @@ function useRow(item: TurnItem, isAdmin: boolean, h: YourTurnHandlers): RowView 
     case 'vote':
       return {
         icon: <Poll />,
-        title: t('Pick a rehearsal date'),
-        // The poll's own title first: with two polls open (or on the Duo's Band desk) it says which.
+        // The poll's own title: with two polls open (or on the Duo's Band desk) it says which.
+        kind: t('Rehearsal poll'),
+        title: item.title || t('Pick a rehearsal date'),
         meta: [
-          item.title,
           item.invited ? t('{done} of {total} voted', { done: item.voted, total: item.invited }) : '',
           item.closesAt ? t('Closes {day}', { day: weekday(item.closesAt) }) : '',
         ]
@@ -202,13 +260,16 @@ function useRow(item: TurnItem, isAdmin: boolean, h: YourTurnHandlers): RowView 
           .join(' · '),
         tone: 'rehearsal',
         action: t('Vote'),
+        subject: item.title || undefined,
         onAction: () => h.onVote(item.pollId),
+        body: h.renderPoll?.(item.pollId) ?? undefined,
       };
     case 'lock':
       return {
         icon: <Poll />,
-        title: t('Lock in a rehearsal date'),
-        meta: [item.title, item.invited ? t('{done} of {total} voted', { done: item.voted, total: item.invited }) : ''].filter(Boolean).join(' · '),
+        kind: t('Lock in a rehearsal date'),
+        title: item.title || t('Rehearsal poll'),
+        meta: item.invited ? t('{done} of {total} voted', { done: item.voted, total: item.invited }) : '',
         tone: 'rehearsal',
         action: t('Lock in'),
         onAction: () => h.onVote(item.pollId),
@@ -216,23 +277,23 @@ function useRow(item: TurnItem, isAdmin: boolean, h: YourTurnHandlers): RowView 
     case 'proposal':
       return {
         icon: <Poll />,
-        title: t('Rehearsal proposal'),
-        meta: item.title,
+        kind: t('Rehearsal proposal'),
+        title: item.title || t('Rehearsal proposal'),
+        meta: '',
         tone: 'rehearsal',
         action: t('Build poll'),
         onAction: () => h.onBuildPoll(item.pollId),
       };
     case 'todo': {
-      const title = item.count === 1 ? t('To-do: {title}', { title: item.first.title }) : t('{count} to-dos', { count: item.count });
+      const title = item.count === 1 ? item.first.title : t('{count} to-dos', { count: item.count });
       // Of several, only what is late is told; the page has each one's day.
       const by = item.count === 1 ? item.first.due : item.late;
       const due = !by ? '' : t(by < todayLocal() ? 'Was due {date}' : 'Due {date}', { date: shortDate(by) });
       return {
         icon: <ListChecks />,
+        kind: t('To-do'),
         title,
         meta: [item.event.title, due || shortDate(item.event.date)].filter(Boolean).join(' · '),
-        // Its end is when it's due: never cut.
-        wrapMeta: 'whole',
         tone: eventTone(item.event.type),
         action: t('Open', { context: 'verb' }),
         // "3 to-dos" on two gigs would read the same.
@@ -244,8 +305,9 @@ function useRow(item: TurnItem, isAdmin: boolean, h: YourTurnHandlers): RowView 
       // Owner request Dec 15: two weeks before a series ends, admins extend it.
       return {
         icon: <Repeat />,
-        title: t('This series ends {date}', { date: shortDate(item.lastDate) }),
-        meta: item.title,
+        kind: t('This series ends {date}', { date: shortDate(item.lastDate) }),
+        title: item.title || t('Untitled Event'),
+        meta: '',
         tone: 'rehearsal',
         action: h.onExtendSeries ? t('Extend') : t('Open', { context: 'verb' }),
         onAction: () => (h.onExtendSeries ? h.onExtendSeries(item.eventId) : h.onOpenEvent(item.eventId)),
@@ -253,11 +315,12 @@ function useRow(item: TurnItem, isAdmin: boolean, h: YourTurnHandlers): RowView 
     case 'lineup':
       return {
         icon: <Users />,
-        title:
+        title: item.event.title || t('Untitled Event'),
+        kind:
           item.pending.length === 1
             ? t("{name} hasn't answered", { name: item.pending[0].split(' ')[0] })
             : t("{count} haven't answered", { count: item.pending.length }),
-        meta: [item.event.title, shortDate(item.event.date)].filter(Boolean).join(' · '),
+        meta: shortDate(item.event.date),
         tone: eventTone(item.event.type),
         action: t('Open', { context: 'verb' }),
         onAction: () => openAt(item.event.id, { kind: 'lineup' }, () => h.onOpenEvent(item.event.id, item.event.date ?? undefined)),
@@ -265,8 +328,9 @@ function useRow(item: TurnItem, isAdmin: boolean, h: YourTurnHandlers): RowView 
     case 'residency_end':
       return {
         icon: <Calendar />,
-        title: item.days <= 0 ? t('This residency ends tonight: extend?') : t('This residency ends in {n} days: extend?', { n: item.days }),
-        meta: [item.title, shortDate(item.last)].filter(Boolean).join(' · '),
+        title: item.title || t('Untitled Event'),
+        kind: item.days <= 0 ? t('This residency ends tonight: extend?') : t('This residency ends in {n} days: extend?', { n: item.days }),
+        meta: shortDate(item.last),
         tone: 'gig',
         action: t('Extend'),
         onAction: () => h.onOpenResidency?.(item.seriesId),
@@ -274,8 +338,9 @@ function useRow(item: TurnItem, isAdmin: boolean, h: YourTurnHandlers): RowView 
     case 'quote':
       return {
         icon: <FileText />,
-        title: t('Quote: no reply'),
-        meta: [t('{count} days', { count: item.days }), item.client || item.title].filter(Boolean).join(' · '),
+        kind: t('Quote: no reply'),
+        title: item.client || item.title || t('Quote'),
+        meta: t('{count} days', { count: item.days }),
         tone: 'quote',
         action: t('Follow up'),
         onAction: () => h.onFollowUp(item.quoteId),
@@ -283,7 +348,8 @@ function useRow(item: TurnItem, isAdmin: boolean, h: YourTurnHandlers): RowView 
     case 'practise':
       return {
         icon: <Music />,
-        title: t('To practice: {title}', { title: item.title || t('Song') }),
+        kind: t('To practice'),
+        title: item.title || t('Song'),
         meta: [
           item.notes === 1 ? t('1 note') : t('{count} notes', { count: item.notes }),
           t('From the rehearsal of {date}', { date: shortDate(item.lastDate) }),
@@ -295,37 +361,72 @@ function useRow(item: TurnItem, isAdmin: boolean, h: YourTurnHandlers): RowView 
   }
 }
 
+const RowHead: React.FC<{ row: RowView }> = ({ row }) => (
+  <>
+    <span
+      aria-hidden
+      className="w-11 h-11 rounded-full bg-background/60 dark:bg-black/25 flex items-center justify-center shrink-0 [&_svg]:w-5 [&_svg]:h-5"
+    >
+      {row.icon}
+    </span>
+    <span className="flex-1 min-w-0 flex flex-col gap-1">
+      <span className="flex items-center gap-2 bw-label-xs text-muted-foreground">
+        <span aria-hidden data-tone={row.tone} className={cn('w-2 h-2 rounded-full shrink-0', TONE_DOT[row.tone])} />
+        <span className="min-w-0 [overflow-wrap:break-word]" data-part="kind">{row.kind}</span>
+      </span>
+      <span className={cn(ROW_TITLE, '[overflow-wrap:break-word]')} data-part="title">{row.title}</span>
+      {row.meta && <MetaLine text={row.meta} className="bw-label-sm text-muted-foreground" />}
+    </span>
+  </>
+);
+
 const TurnRow: React.FC<{ item: TurnItem; first: boolean; isAdmin: boolean; handlers: YourTurnHandlers }> = ({ item, first, isAdmin, handlers }) => {
   const row = useRow(item, isAdmin, handlers);
-  // A tap anywhere on the row does what its button says (owner, 11 Dec).
+  const given = useGivenAnswers();
+  // A tap anywhere on the row does what its button says (owner, 11 Dec); on a question, it opens the facts.
   const card = useCardOpen(row.onAction);
+  if (row.ask || row.body) {
+    return (
+      <li {...card} className="flex flex-col gap-3 px-4 pt-3 pb-4 @min-[560px]:flex-row @min-[560px]:items-center" data-turn={item.kind}>
+        <button
+          type="button"
+          data-card-primary
+          onClick={row.onAction}
+          className="flex-1 min-w-0 min-h-11 flex items-center gap-3 text-left rounded-[16px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
+        >
+          <RowHead row={row} />
+          <ChevronRight className="w-5 h-5 shrink-0 text-muted-foreground" aria-hidden />
+        </button>
+        <div className="min-w-0 @min-[560px]:w-[280px] @min-[560px]:shrink-0">
+          {row.ask ? (
+            <AnswerPair
+              ask={row.ask.kind}
+              subject={row.subject ?? row.title}
+              given={given[row.ask.eventId]}
+              onAnswer={row.ask.onAnswer}
+              onUndo={() => undoAnswer(row.ask!.eventId)}
+              onNote={row.ask.onNote}
+            />
+          ) : (
+            row.body
+          )}
+        </div>
+      </li>
+    );
+  }
   return (
     <li {...card} className="flex flex-wrap items-center gap-3 px-4 py-3 min-h-[72px]" data-turn={item.kind}>
       {/* As wide as the longest word at least: with large text the button goes under, instead of splitting it. */}
-      <span className="grow shrink basis-[min-content] min-w-0 max-w-full flex items-center gap-3">
-        <span
-          aria-hidden
-          className="w-11 h-11 rounded-full bg-background/60 dark:bg-black/25 flex items-center justify-center shrink-0 [&_svg]:w-5 [&_svg]:h-5"
-        >
-          {row.icon}
-        </span>
-        <span className="flex-1 min-w-0 flex flex-col gap-1">
-          <span className={cn(ROW_TITLE, '[overflow-wrap:break-word]')}>{row.title}</span>
-          {row.meta && (
-            // A line that is cut short doesn't count for that width.
-            <span className={cn('flex gap-2 bw-label-sm text-muted-foreground min-w-0', row.wrapMeta ? 'items-start' : 'items-center contain-inline-size')}>
-              <span aria-hidden data-tone={row.tone} className={cn('w-2 h-2 rounded-full shrink-0', row.wrapMeta && 'mt-[0.3em]', TONE_DOT[row.tone])} />
-              <span className={row.wrapMeta === 'whole' ? 'min-w-0 break-words' : row.wrapMeta ? 'line-clamp-2 break-words' : 'truncate'}>{row.meta}</span>
-            </span>
-          )}
-        </span>
+      {/* The payout's button has three words: on a phone it goes under the amount, not beside a name cut in two. */}
+      <span className={cn('grow shrink min-w-0 max-w-full flex items-center gap-3', item.kind === 'payout' && isAdmin ? 'basis-[17rem]' : 'basis-[min-content]')}>
+        <RowHead row={row} />
       </span>
       <button
         type="button"
         data-card-primary
         onClick={row.onAction}
-        // The row's subject is in the name: "Pay: Payouts due".
-        aria-label={`${row.action}: ${row.subject ?? row.title}`}
+        // The row's subject is in the name: "Pay: Summer Fest Opening, Payouts due".
+        aria-label={`${row.action}: ${row.subject ?? row.title}, ${row.kind}`}
         className={cn(
           'ml-auto shrink-0 min-h-11 min-w-11 px-4 rounded-full bw-label-sm whitespace-nowrap',
           'transition-transform active:scale-[var(--press-scale,0.97)]',
@@ -382,7 +483,7 @@ export const YourTurnList: React.FC<{
         {/* The bare words are the Academy's label for this list (Home, Band desk, My money). */}
         {t('Your turn')} · {items.length}
       </HomeLabel>
-      <ul className="rounded-[24px] bg-card text-card-foreground overflow-hidden divide-y divide-border">
+      <ul className="@container rounded-[24px] bg-card text-card-foreground overflow-hidden divide-y divide-border">
         {shown.map((item, i) => (
           <TurnRow key={item.id} item={item} first={i === 0} isAdmin={isAdmin} handlers={handlers} />
         ))}

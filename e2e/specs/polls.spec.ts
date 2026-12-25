@@ -91,7 +91,7 @@ test.describe('poll location', () => {
 
 test.describe('poll on Home', () => {
   const pad = (app: App, day: RegExp) =>
-    app.page.locator('[aria-pressed]').filter({ hasText: day }).first();
+    app.page.getByRole('dialog').locator('[aria-pressed]').filter({ hasText: day }).first();
 
   const myVotes = async (app: App) => {
     const db = await app.readDb();
@@ -100,9 +100,10 @@ test.describe('poll on Home', () => {
       .map((v) => String(v.option_id));
   };
 
-  // Part U: Home lists the poll in "Your turn"; Vote opens it in its sheet.
+  // Part U: Home lists the poll in "Your turn"; a tap on its name opens it in its sheet.
   const openFromHome = async (app: App) => {
-    await app.page.getByRole('button', { name: `${app.t('Vote')}: ${app.t('Pick a rehearsal date')}` }).filter({ visible: true }).first().click();
+    // 2.0: the dates are on the row; its name opens the whole poll.
+    await app.page.locator('[data-turn="vote"] [data-card-primary]').filter({ visible: true }).first().click();
     await expect(app.page.getByRole('dialog').getByText(SEED.poll, { exact: false }).first()).toBeVisible();
   };
 

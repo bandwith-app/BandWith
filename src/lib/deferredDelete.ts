@@ -27,6 +27,8 @@ export interface DeferredDelete {
   run: () => Promise<{ error: Error | null }>;
   /** Puts the row back on screen (Undo, or the delete failed). */
   restore: () => void;
+  /** No toast while it waits: its own row offers Undo (an answer given on a row, lib/rowAnswer). */
+  quiet?: boolean;
 }
 
 export interface PendingDelete {
@@ -58,7 +60,7 @@ const listeners = new Set<() => void>();
 
 function emit() {
   snapshot = {
-    pending: [...entries.values()].map(({ key, label, message, dueAt }) => ({ key, label, dueAt, ...(message ? { message } : {}) })),
+    pending: [...entries.values()].filter((e) => !e.quiet).map(({ key, label, message, dueAt }) => ({ key, label, dueAt, ...(message ? { message } : {}) })),
     failure,
   };
   listeners.forEach((l) => l());
@@ -110,6 +112,9 @@ export function undoDelete(key: string): boolean {
   emit();
   return true;
 }
+
+/** Runs one waiting delete now (its page is being opened). */
+export const flushDelete = (key: string): Promise<void> => commit(key);
 
 /** Runs every waiting delete now (screen closed, background, logout, band switch). */
 export function flushDeletes(): Promise<void> {

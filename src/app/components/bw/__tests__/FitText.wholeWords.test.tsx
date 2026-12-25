@@ -60,4 +60,44 @@ describe('FitText wholeWords (12-14: "SEPTEMBE / R" on the closed Duo)', () => {
     const { container } = render(<FitText text="SUPERSTITION" sizes={[20, 16, 12]} maxLines={2} />);
     expect((container.firstElementChild as HTMLElement).dataset.fitTier).toBe('0');
   });
+
+  it('a name too long for one line at any size: two smaller lines between its words, not cut (iPad on its side, 2.0)', () => {
+    // "VELVET STATIC": 13 × 0.6 × 14 = 109 px on one line; its words fit at 14 on two.
+    const { container } = render(<FitText text="VELVET STATIC" sizes={[20, 14]} maxLines={1} thenLines={[{ size: 14, lines: 2 }, { size: 10, lines: 3 }]} />);
+    const el = container.firstElementChild as HTMLElement;
+    expect(el.dataset.fitTier).toBe('2');
+    expect(el.style.fontSize).toBe('14px');
+    expect(el.style.webkitLineClamp).toBe('');
+    expect(el.className).toContain('[overflow-wrap:normal]');
+  });
+});
+
+describe('FitText with Reduce Motion', () => {
+  it('measures each size itself, not the one before it (index.css gives everything a 0.01 ms transition)', () => {
+    // The browser starts a transition at the size it had: read at once, the old one is still there.
+    const before = new WeakMap<HTMLElement, string>();
+    const get = CSSStyleDeclaration.prototype.getPropertyValue;
+    const height = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'scrollWidth')!;
+    Object.defineProperty(HTMLElement.prototype, 'scrollWidth', {
+      configurable: true,
+      get(this: HTMLElement) {
+        const now = get.call(this.style, 'font-size');
+        if (this.style.transitionProperty === 'none' || this.style.transition.startsWith('none')) return height.get!.call(this);
+        const old = before.get(this) ?? now;
+        before.set(this, now);
+        this.style.fontSize = old;
+        const seen = height.get!.call(this);
+        this.style.fontSize = now;
+        return seen;
+      },
+    });
+    try {
+      const { container } = render(<FitText text="SEPTEMBER" sizes={[20, 16, 12]} maxLines={2} wholeWords />);
+      const el = container.firstElementChild as HTMLElement;
+      expect(el.dataset.fitTier).toBe('1');
+      expect(el.style.transition).toBe('');
+    } finally {
+      Object.defineProperty(HTMLElement.prototype, 'scrollWidth', height);
+    }
+  });
 });

@@ -77,7 +77,7 @@ async function bandFilesFromTheNotice(app: App) {
 
 async function pollCancelledOpensNothing(app: App) {
   await openWithNotices(app);
-  const row = app.page.getByRole('button', { name: /Poll cancelled: Extra rehearsal/ }).filter({ visible: true }).first();
+  const row = app.page.getByRole('button', { name: /Poll cancelled.*Extra rehearsal/ }).filter({ visible: true }).first();
   await expect(row).toBeVisible();
   await expect(row).toContainText(app.t('Poll'));
   await row.click();
