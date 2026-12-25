@@ -51,22 +51,20 @@ export const PollRow: React.FC<{
   const proposed = poll.status === 'proposed';
   const answered = t('{answered} of {total} answered', { answered: pollAnsweredCount(poll), total: poll.total_members_count || 1 });
 
-  const title = proposed
-    ? poll.created_by === currentUserId && !isAdmin
+  // As on Home and in the inbox: what it is, small; its name, big, whatever its next step.
+  const kind = !proposed
+    ? t('Rehearsal poll')
+    : poll.created_by === currentUserId && !isAdmin
       ? t('Your rehearsal proposal')
-      : t('Rehearsal proposal')
-    : step === 'vote'
-      ? t('Pick a rehearsal date')
-      : step === 'lock'
-        ? t('Lock in a rehearsal date')
-        : poll.title;
+      : t('Rehearsal proposal');
+  const title = poll.title || t('Untitled rehearsal');
   const mine = poll.declined_all ? t('None work') : picked.length ? t('You picked {dates}', { dates: picked.join(', ') }) : null;
   const meta = proposed
-    ? [poll.title, isAdmin ? personName(poll.creator_profile, t('Band member')) : t('Pending admin')]
+    ? [isAdmin ? personName(poll.creator_profile, t('Band member')) : t('Pending admin')]
     : step === 'vote'
-      ? [poll.title, answered]
+      ? [answered]
       : step === 'lock'
-        ? [poll.title, top ? `${t('Top pick')} ${day(top.proposed_date)}` : null]
+        ? [top ? `${t('Top pick')} ${day(top.proposed_date)}` : null, answered]
         : [mine ?? (isPollVotingClosed(poll) ? t('Voting closed') : t('Not invited')), answered];
 
   const action = step === 'vote' ? t('Vote') : step === 'lock' ? t('Lock in') : step === 'build' ? t('Build poll') : step === 'change' ? t('Change') : t('Open', { context: 'verb' });
@@ -74,11 +72,15 @@ export const PollRow: React.FC<{
 
   return (
     <li {...card} className="flex items-center gap-3 px-4 py-3 min-h-[72px]" data-testid="poll-row" data-poll-step={step}>
-      <span aria-hidden className="w-10 h-10 rounded-full bg-accent-rehearsal text-accent-rehearsal-foreground flex items-center justify-center shrink-0 [&_svg]:w-5 [&_svg]:h-5">
+      <span aria-hidden className="w-11 h-11 rounded-full bg-background/60 dark:bg-black/25 flex items-center justify-center shrink-0 [&_svg]:w-5 [&_svg]:h-5">
         <Poll />
       </span>
       <span className="flex-1 min-w-0 flex flex-col gap-1">
-        <span className={cn(ROW_TITLE, 'line-clamp-2')}>{title}</span>
+        <span className="flex items-center gap-2 bw-label-xs text-muted-foreground">
+          <span aria-hidden className="w-2 h-2 rounded-full shrink-0 bg-accent-rehearsal" />
+          <span className="min-w-0" data-part="kind">{kind}</span>
+        </span>
+        <span className={cn(ROW_TITLE, 'line-clamp-2')} data-part="title">{title}</span>
         {/* A line each: joined, the first line ended on a loose dot. */}
         {meta.filter(Boolean).map((line, i) => (
           <span key={i} className="bw-label-sm text-muted-foreground line-clamp-2">{line}</span>
@@ -88,7 +90,7 @@ export const PollRow: React.FC<{
         type="button"
         data-card-primary
         onClick={() => (step === 'build' && onBuild ? onBuild(poll) : onOpen(poll))}
-        aria-label={`${action}: ${title === poll.title ? title : `${title}, ${poll.title}`}`}
+        aria-label={`${action}: ${title}, ${kind}`}
         className={cn(
           'shrink-0 min-h-11 px-4 rounded-full bw-label-sm whitespace-nowrap cursor-pointer active:scale-[var(--press-scale,0.97)] transition-transform',
           'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground',
