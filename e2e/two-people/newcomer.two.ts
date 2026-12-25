@@ -41,6 +41,7 @@ test('a new person joins, and the band asks and answers', async () => {
     await nora.page.getByRole('button', { name: nora.t('Join {band}', { band: BAND }), exact: true }).click();
     await expect(btn(nora, 'Home').first()).toBeVisible({ timeout: 40_000 });
     await onServer('Nora is in', () => sql(`select 1 from band_members m join profiles p on p.id = m.user_id where p.email = 'nora@two.test' and m.band_id = '${BAND_ID}'`).length, 1);
+    await onServer('her onboarding is saved', () => sql(`select o.path, o.completed_at is not null as done from onboarding_progress o join profiles p on p.id = o.user_id where p.email = 'nora@two.test'`), [{ path: 'joiner', done: true }]);
   });
 
   await step('R1 a gig asks everyone; Marta is asked on Home', async () => {
@@ -78,6 +79,19 @@ test('a new person joins, and the band asks and answers', async () => {
     await onServer('the no', () => answer('nora@two.test'), 'declined', 40_000);
     await onServer('one notice', () => sql(`select 1 from notifications where user_id = 'a0000000-0000-4000-8000-000000000001' and (title || ' ' || body) ilike '%Nora%${GIG}%'`).length, 1);
   });
+  await step('R4 after the no, the admin and a member read the same lineup count', async () => {
+    const lines: string[] = [];
+    for (const p of [toni, marta]) {
+      await p.reopen();
+      await openEvent(p, GIG);
+      const line = eventDetail(p).getByText(/Lineup · \d+ of \d+ confirmed/).filter({ visible: true }).first();
+      await line.scrollIntoViewIfNeeded();
+      await p.shot('lineup-count');
+      await expect(line).toContainText(/Nora .*can’t be there/);
+      lines.push((await line.innerText()).toLowerCase());
+    }
+    expect(lines[0]).toBe(lines[1]);
+  });
 
   await step('C1 a member writes in the chat: everyone gets it live', async () => {
     const nora = people[2];
@@ -98,6 +112,7 @@ test('a new person joins, and the band asks and answers', async () => {
     await toni.shot('poll-ready');
     await toni.page.getByRole('button', { name: /^publish poll/i }).filter({ visible: true }).last().click();
     await onServer('the poll', () => sql(`select 1 from rehearsal_polls where title = 'Extra night'`).length, 1);
+    await onServer('the notice names it', () => sql(`select distinct title from notifications where type = 'rehearsal_poll'`), [{ title: 'Vote on "Extra night"' }]);
     await systemBack(toni).catch(() => {});
   });
   await step('P2 Marta votes from Home; Toni locks the date; it is in both calendars', async () => {
@@ -117,7 +132,13 @@ test('a new person joins, and the band asks and answers', async () => {
     await toni.shot('poll-details');
     await btn(toni, 'Lock in').first().click();
     await toni.settle();
+    await toni.page.waitForTimeout(1_000);
     await toni.shot('lock-in');
+    // Above the tab bar: the button is what is under its own lower edge.
+    await expect.poll(() => btn(toni, 'Confirm rehearsal').evaluate((b) => {
+      const r = b.getBoundingClientRect();
+      return b.contains(document.elementFromPoint(r.x + r.width / 2, r.bottom - 4));
+    })).toBe(true);
     await btn(toni, 'Confirm rehearsal').click();
     await onServer('locked', () => sql(`select 1 from events where title = 'Extra night'`).length, 1);
     for (const p of [toni, marta]) {

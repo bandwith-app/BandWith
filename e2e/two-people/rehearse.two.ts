@@ -1,6 +1,7 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Locator } from '@playwright/test';
 import { openEvent, openEventOptions, eventDetail, escapeRe, openCreate, pickGigDate, toGigCheckStep } from '../support/flows';
 import { openChatTab } from '../support/hub';
+import { openRepertoire, openSong, songPage } from '../support/songs';
 import { BAND, BAND_ID, diary, onServer, person, sql, type Person } from './people';
 
 /**
@@ -63,6 +64,8 @@ test('the two-phone test', async () => {
       await p.page.getByRole('button', { name: new RegExp(`^${escapeRe(BAND)}(,|$)`) }).first().click();
       await expect(p.page.getByRole('textbox', { name: p.t('Message') })).toBeVisible();
       await p.settle();
+      // The whole band, also Marta who has never opened it.
+      await expect(p.page.getByRole('button', { name: p.t('People in this chat') })).toContainText(p.t('{count} members', { count: 3 }));
     }
   });
 
@@ -167,8 +170,8 @@ test('the two-phone test', async () => {
   await step('B3 Gian is back online: the gig is not cancelled, and Gian is told', async () => {
     await gian.offline(false);
     // He is told as soon as the signal is back, without doing anything.
-    const place = `${gian.t('Settings & account')} › ${gian.t('Offline & live')}`;
-    await expect(gian.page.getByText(gian.t('{title} was changed by someone else meanwhile, so it wasn’t cancelled. Decide in {place}.', { title: GIG, place })).first()).toBeVisible({ timeout: 25_000 });
+    const place = gian.t('“{button}” on its page', { button: gian.t('1 change wasn’t saved') });
+    await expect(gian.page.getByText(gian.t('{title} was changed by someone else meanwhile, so it wasn’t canceled. Decide in {place}.', { title: GIG, place })).first()).toBeVisible({ timeout: 25_000 });
     await gian.shot('told');
     await gian.page.waitForTimeout(12_000);
     await gian.shot('back-online');
@@ -184,7 +187,7 @@ test('the two-phone test', async () => {
     await gian.shot('not-saved-tag');
     await tag.click();
     const sheet = gian.page.getByRole('dialog', { name: gian.t('Not saved') });
-    await expect(sheet).toContainText(gian.t('Someone changed it meanwhile, so it wasn’t cancelled. Check it, then decide.'));
+    await expect(sheet).toContainText(gian.t('Someone changed it meanwhile, so it wasn’t canceled. Check it, then decide.'));
     await gian.settle();
     await gian.shot('not-saved-sheet');
     await sheet.getByRole('button', { name: gian.t('Remove'), exact: true }).click();
@@ -197,6 +200,45 @@ test('the two-phone test', async () => {
     await expect(eventDetail(gian).getByTestId('ed-gig-cancelled')).toHaveCount(0);
     await expect(eventDetail(gian).getByRole('button', { name: gian.t('1 change wasn’t saved'), exact: true })).toHaveCount(0);
     await expect(eventDetail(gian)).toContainText(/9(:00)? ?PM/i);
+  });
+
+  await step('Z a 360 px phone in German: the offline bar, the payout roles and the tempo are whole', async () => {
+    const { p: klein } = await person('klein', 'toni@two.test', { tz: 'Europe/Madrid', size: [360, 740], lang: 'de' });
+    people.push(klein);
+    const whole = async (what: Locator) => {
+      await expect(what).toBeVisible();
+      expect(await what.evaluate((el) => el.scrollWidth <= el.clientWidth + 1 && el.scrollHeight <= el.clientHeight + 1)).toBe(true);
+    };
+    await openRepertoire(klein);
+    await openSong(klein, 'First Light');
+    const tempo = songPage(klein).getByText(/\d\u00a0BPM/).filter({ visible: true }).first();
+    await expect(tempo).toBeVisible();
+    await klein.shot('360-song');
+    await whole(tempo);
+    await klein.reopen();
+    await openEvent(klein, GIG);
+    await btn(klein, new RegExp(escapeRe(klein.t('FEE & PAYOUTS')), 'i')).first().click();
+    const role = klein.page.getByRole('dialog').getByText(/Toni Reyes · /).first();
+    await role.scrollIntoViewIfNeeded();
+    await klein.settle();
+    await klein.shot('360-payouts');
+    await whole(role);
+    await klein.reopen();
+    await openEvent(klein, GIG);
+    await klein.offline(true);
+    const add = btn(klein, 'Add expense').first();
+    await add.scrollIntoViewIfNeeded();
+    await add.click();
+    const sheet = klein.page.getByRole('dialog', { name: klein.t('Add expense') });
+    await sheet.getByRole('button', { name: klein.t('Parking & tolls'), exact: true }).or(sheet.getByRole('radio', { name: klein.t('Parking & tolls'), exact: true })).first().click();
+    await sheet.getByLabel(klein.t('Amount'), { exact: true }).fill('5');
+    await sheet.getByRole('button').filter({ hasText: /5/ }).last().click();
+    await expect(sheet).toHaveCount(0);
+    const words = klein.page.locator('.bw-offline-bar').getByText(klein.t('You’re offline · {changes} waiting for signal', { changes: klein.t('{count} change', { count: 1 }) }));
+    await expect(words).toBeVisible();
+    await klein.shot('360-offline-bar');
+    await whole(words);
+    await klein.offline(false);
   });
 
   note('\n## Notices written\n');

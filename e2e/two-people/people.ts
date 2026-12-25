@@ -6,7 +6,7 @@ import { closeUrgentPopup } from '../fixtures';
 import { settle } from '../support/settle';
 import { pressItself, tabScreenUp, type TabName } from '../support/tabs';
 import { stubNetwork } from '../support/network';
-import { tr } from '../support/i18n';
+import { tr, type Locale } from '../support/i18n';
 
 export const OUT = new URL('../.two-results/', import.meta.url).pathname;
 const DB = 'postgresql://postgres:postgres@127.0.0.1:54322/postgres';
@@ -44,7 +44,7 @@ let n = 0;
 export const person = (who: string, email: string, o: Phone = {}) => phone(who, o, email);
 /** Someone with no account yet, on a link. */
 export const visitor = (who: string, url: string, o: Phone = {}) => phone(who, o, null, url);
-interface Phone { engine?: 'webkit' | 'chromium'; tz?: string; size?: [number, number] }
+interface Phone { engine?: 'webkit' | 'chromium'; tz?: string; size?: [number, number]; lang?: Locale }
 async function phone(who: string, o: Phone, email: string | null, url = '/'): Promise<{ p: Person; close: () => Promise<void> }> {
   const engine = o.engine ?? 'chromium';
   const browser: Browser = await (engine === 'webkit' ? webkit : chromium).launch();
@@ -59,15 +59,16 @@ async function phone(who: string, o: Phone, email: string | null, url = '/'): Pr
     baseURL: 'http://127.0.0.1:4329',
   });
   await stubNetwork(context);
-  await context.addInitScript(() => {
+  const lang = o.lang ?? 'en';
+  await context.addInitScript((locale) => {
     if (localStorage.getItem('bw-two')) return;
     localStorage.setItem('bw-two', '1');
-    localStorage.setItem('bw-locale-v1', 'en');
+    localStorage.setItem('bw-locale-v1', locale);
     for (const r of ['admin', 'member', 'solo']) localStorage.setItem(`bw-role-tour-seen:${r}`, '1');
     localStorage.setItem('bw:shell-worker', 'on');
-  });
-  const t = (source: string, vars?: Record<string, string | number>) => tr('en', source, vars);
-  const p = { who, context, role: 'admin', locale: 'en', t, errors: [] as string[] } as unknown as Person;
+  }, lang);
+  const t = (source: string, vars?: Record<string, string | number>) => tr(lang, source, vars);
+  const p = { who, context, role: 'admin', locale: lang, t, errors: [] as string[] } as unknown as Person;
   const dress = async (page: Page) => {
     page.on('pageerror', (e) => {
       p.errors.push(e.message);

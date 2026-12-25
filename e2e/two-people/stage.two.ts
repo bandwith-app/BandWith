@@ -148,6 +148,21 @@ test('scores, Live and setlists on two phones', async () => {
     expect(text.indexOf('last train')).toBeLessThan(text.indexOf(SONG.toLowerCase()));
   });
 
+  await step('L7 a score in a song with words: Live says it does not follow, and opens the words', async () => {
+    asToni(`UPDATE songs SET lyrics = E'First words of the song\\nand the second line' WHERE band_id = '${BAND_ID}' AND title = '${SONG}';`);
+    await gian.reopen();
+    await openEvent(gian, GIG);
+    await btn(gian, 'Open Live').first().click();
+    await gian.settle();
+    const says = gian.page.getByText(gian.t('The score doesn’t follow on this song. The words do.')).filter({ visible: true }).first();
+    if (!(await says.isVisible())) await gian.page.locator('[data-v2-transport]').filter({ visible: true }).last().getByRole('button').last().click();
+    await gian.shot('score-does-not-follow');
+    await expect(says).toBeVisible();
+    await btn(gian, 'Open the words').first().click();
+    await expect(gian.page.getByText('and the second line').filter({ visible: true }).first()).toBeVisible();
+    await gian.shot('the-words');
+  });
+
   await step('E3 a setlist made on the site: added, then Undo', async () => {
     await toni.page.goto(`/?start=signup&src=tool-setlist#setlist=${SMALL}`);
     await expect(toni.page.getByText(toni.t('Your setlist is here'))).toBeVisible({ timeout: 30_000 });
