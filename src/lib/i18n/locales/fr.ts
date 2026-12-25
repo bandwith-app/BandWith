@@ -8110,6 +8110,7 @@ const dict: Dictionary = {
   "Take everyone to": "Emmener tout le monde à",
   "The score doesn’t follow on this song. The words do.": "Sur ce morceau, la partition ne suit pas. Les paroles, oui.",
   "Open the words": "Ouvrir les paroles",
+  "“{button}” on its page": "« {button} », sur sa page",
   "Take everyone to…": "Emmener tout le monde à…",
   "Parts of the song": "Parties du morceau",
   "Check who plays what. We filled it in from each member’s instrument.": "Vérifie qui joue quoi. C’est rempli d’après l’instrument de chaque membre.",

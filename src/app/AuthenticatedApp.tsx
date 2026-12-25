@@ -84,8 +84,8 @@ import { keptSongCounts } from "@/lib/offline/repertoire";
 import { readSongCount, createSetlist, deleteSetlist } from "@/lib/services/songs";
 import { loadedAfterMove, saveExistingGigSetlist, SetlistConflictError } from "@/lib/services/gigSetlistSave";
 import { updateLinkedQuoteEvent, linkedQuoteSaveToast } from "@/lib/services/linkedQuoteEvent";
-import { LIVE_REFUSED_EVENT, keepRefused } from "@/lib/liveOutbox";
-import { changedMeanwhile, eventChangeText, refusedEventChange, setEventTitles } from "@/lib/offline/droppedEventChange";
+import { readRefusedLiveOps, LIVE_REFUSED_EVENT, keepRefused } from "@/lib/liveOutbox";
+import { changedMeanwhile, eventChangeText, notSavedOnGig, refusedEventChange, setEventTitles } from "@/lib/offline/droppedEventChange";
 import { diffSetlist, entriesFromRows, type SetlistChange } from "@/lib/setlistChanges";
 import { notifySetlistSaved } from "@/lib/services/setlistNotify";
 import { bandChatRows } from "@/lib/chatBandRows";
@@ -879,7 +879,9 @@ export default function AuthenticatedApp() {
     // Only gig and rehearsal changes go there (other queued kinds, like an invite answer, say their own words).
     // The queue files them itself, whoever sends it (final audit M1).
     const kept = dropped.filter((d) => d.kept).length;
-    const place = `${t('Settings & account')} › ${t('Offline & live')}`;
+    // One gig's changes: its own page has the button. Else the list in Settings.
+    const place = notSavedOnGig(dropped, readRefusedLiveOps(user?.id).length, t, (id) => eventTitleRef.current(id))
+      ?? `${t('Settings & account')} › ${t('Offline & live')}`;
     // The fees someone else changed meanwhile (282): why, and for which gig.
     const feesOf = kept === dropped.length ? changedMeanwhile('fee', dropped, t, (id) => eventTitleRef.current(id)) : null;
     // Cancelled by another admin while it was being edited: said, and it stays cancelled.

@@ -81,6 +81,7 @@ import type { RsvpStatus } from '@/app/components/notifications/EventRSVPSheet';
 import { AskDeputySheet, deputyMessageMode, deputyStatusLabel, type DeputyRequestContext } from '@/app/components/band/AskDeputySheet';
 import { armTellAfterDelete } from '@/app/components/band/TellAfterDelete';
 import { TellSubsSheet, changeByEmail, gigChangeForSubs, NOTICE_WINDOW_MS, peopleToldCount, savedAfterChange, savedAndEmailed, subsToTell, type SubToTell } from '@/app/components/band/TellSubsSheet';
+import { WaitingChangesTag } from '@/app/components/event/WaitingChangesTag';
 import { bookedSubs, coveredByDeputies, listDeputyRequests, type DeputyRequest } from '@/lib/services/deputies';
 import { KeyValueRow, LINK_CLASS, MemberRow, SectionTitle, type ResolvedMember } from '@/app/components/event/parts';
 import { useEventMembers } from '@/app/components/event/useEventMembers';
@@ -1485,7 +1486,10 @@ export const EventDetail: React.FC<EventDetailProps> = ({
       />
       {isAdmin && !!event.eventId && <OfflineMembersRow eventId={event.eventId} eventDate={occurrenceDate(event.seriesDate || event.date) /* the row's own day, as the server's window reads it (#247) */} members={resolvedMembers} online={online} currentUserId={currentUserId} selfReady={isPackReady(livePack)} />}
     </>
-  ) : null;
+  ) : (
+    // No pack for this one: its changes waiting or not saved still show here (nothing when there are none).
+    <WaitingChangesTag userId={currentUserId} className="self-start" />
+  );
   const rehearsalSession = useRehearsalSession({
     enabled: sessionsOn && isRehearsal && !isPersonalGig && !!event.band_id,
     bandId: event.band_id,
