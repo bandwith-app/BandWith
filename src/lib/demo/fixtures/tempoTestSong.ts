@@ -13,6 +13,7 @@
  */
 import type { DemoDB } from '../seed';
 import { audioKey, type TempoMap } from '@/lib/tempoMap';
+import { addDemoScores, SCORES_FIXTURE } from './demoScores';
 
 export const DEMO_FIXTURE_KEY = 'bw-demo-fixture';
 export const TEMPO_TEST_FIXTURE = 'tempo-test';
@@ -140,5 +141,7 @@ export function addTempoTestSong(db: DemoDB, now = new Date().toISOString()): bo
 
 /** The fixtures this device asked for, on the demo's data (demoClient getDB). */
 export function applyDemoFixtures(db: DemoDB): boolean {
-  return requestedFixture() === TEMPO_TEST_FIXTURE ? addTempoTestSong(db) : false;
+  const asked = requestedFixture();
+  if (asked === SCORES_FIXTURE) return addDemoScores(db);
+  return asked === TEMPO_TEST_FIXTURE ? addTempoTestSong(db) : false;
 }

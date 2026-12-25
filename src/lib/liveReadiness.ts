@@ -5,7 +5,7 @@
  * | check  | ok when                                            | else              |
  * | tempo  | a BPM                                              | fix               |
  * | bar1   | no track, or bar 1 set in the track (even at 0:00) | fix               |
- * | chords | a chart, inline chords or chord rows               | words only, or nothing written: info |
+ * | chords | a chart, inline chords or chord rows, or, with nothing written, a digital score | words only, or nothing written: info |
  * | lines  | a "Sync lines" timing made for these words         | estimated: info; synced for other words, lines new since (retap), or tapped along a track since cut: fix |
  * | length | the lyrics' length within ×1.5 of the track's      | track shorter: fix |
  *
@@ -27,6 +27,8 @@ export interface ReadinessSong {
   bpm?: number | null;
   lyrics?: string | null;
   chart?: SongChart | null;
+  /** The bars of its digital score (score/stage.ts withScore). */
+  form?: SongChart | null;
   timeSignature?: string | null;
   /** The song's length (songs.duration_seconds). */
   durationSeconds?: number | null;
@@ -47,6 +49,7 @@ export type ReadinessDetail =
   | 'noTrack'
   | 'unset'
   | 'chart'
+  | 'score'
   | 'inline'
   | 'rows'
   | 'none'
@@ -102,6 +105,7 @@ function writtenMs(song: ReadinessSong, track: { v: 1; order: unknown[] } | null
   const tl = buildTimeline({
     chart: song.chart,
     lyrics: song.lyrics,
+    form: song.form,
     bpm: song.bpm,
     timeSignature: song.timeSignature,
     ...(track ? { arrangement: { ...track, track: true }, trackCut: true } : {}),
@@ -114,6 +118,8 @@ function writtenMs(song: ReadinessSong, track: { v: 1; order: unknown[] } | null
 export function liveReadiness(song: ReadinessSong): Readiness {
   const chart = hasChart(song.chart) ? song.chart : null;
   const words = !!song.lyrics?.trim() && parseLyrics(song.lyrics).length > 0;
+  // Followed only when nothing else is written (playhead.ts).
+  const score = !chart && !words && hasChart(song.form);
   const track = !!song.audio?.trim();
   const sections = track ? trackArrangementFor(song.trackArrangement, song.audio) : null;
   const checks: ReadinessCheck[] = [];
@@ -125,6 +131,7 @@ export function liveReadiness(song: ReadinessSong): Readiness {
   else checks.push({ key: 'bar1', status: 'fix', detail: 'unset' });
 
   if (chart) checks.push({ key: 'chords', status: 'ok', detail: 'chart' });
+  else if (score) checks.push({ key: 'chords', status: 'ok', detail: 'score' });
   // Nothing written (hub, #448): Live still plays the track, the click and the bars; not a blocker.
   else if (!words) checks.push({ key: 'chords', status: 'info', detail: 'nothing' });
   else {
@@ -150,7 +157,7 @@ export function liveReadiness(song: ReadinessSong): Readiness {
   else checks.push({ key: 'length', status: 'ok', detail: sections ? 'sections' : 'matches' });
 
   const toFix = checks.filter((c) => c.status === 'fix').length;
-  return { checks, toFix, ready: toFix === 0, follows: !!song.bpm && song.bpm > 0 && (!!chart || words) };
+  return { checks, toFix, ready: toFix === 0, follows: !!song.bpm && song.bpm > 0 && (!!chart || words || score) };
 }
 
 /** A songs row (services/songs Song, with the live columns a full song carries). */
@@ -158,6 +165,8 @@ export interface SongRowLike {
   bpm?: number | null;
   lyrics?: string | null;
   chord_chart?: unknown;
+  /** The bars of its digital score. */
+  form?: SongChart | null;
   time_signature?: string | null;
   duration_seconds?: number | null;
   audio_url?: string | null;
@@ -173,6 +182,7 @@ export const readinessOfSong = (s: SongRowLike) =>
     bpm: s.bpm,
     lyrics: s.lyrics,
     chart: asSongChart(s.chord_chart),
+    form: s.form,
     timeSignature: s.time_signature,
     durationSeconds: s.duration_seconds,
     audio: s.audio_url,
@@ -187,6 +197,7 @@ export interface LiveSongLike {
   bpm?: number;
   lyrics?: string;
   chart?: SongChart;
+  form?: SongChart;
   timeSignature?: string;
   duration?: string;
   audio?: string;
@@ -205,6 +216,7 @@ export const readinessOfLiveSong = (s: LiveSongLike) =>
     bpm: s.bpm,
     lyrics: s.lyrics,
     chart: s.chart,
+    form: s.form,
     timeSignature: s.timeSignature,
     durationSeconds: seconds(s.duration),
     audio: s.audio,

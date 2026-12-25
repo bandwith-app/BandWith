@@ -30,6 +30,11 @@ export const FLAG_DEFAULTS = {
    * everyone; turned on per band (test bands first). See docs/flags.md.
    */
   live_v2: false,
+  /**
+   * Digital scores with a part per player (docs/flags.md). OFF until 320 is
+   * applied and the builds that read them are out; per band before that.
+   */
+  digital_scores: false,
 } as const satisfies Record<string, boolean>;
 
 export type FlagKey = keyof typeof FLAG_DEFAULTS;

@@ -18,6 +18,7 @@ import { reportPlanLimit } from '@/lib/planLimit';
 import { isDateHoldType, isQuoteStageEvent } from '@/lib/dateHoldRules';
 import { isCancelledStatus } from '@/lib/eventStatus';
 import { applyDemoFixtures, demoFileUrl } from './fixtures/tempoTestSong';
+import { demoScoreFiles, demoScoreRpc } from './fixtures/demoScores';
 import { realName } from '@/lib/personName';
 import { demoResidencyRpc } from './demoResidency';
 import { demoStageRpc, demoStageVersion } from './demoStage';
@@ -129,6 +130,7 @@ const BACK_FK: Record<string, string> = {
   quotes: 'quote_id',
   song_proposals: 'proposal_id',
   rehearsal_notes: 'note_id',
+  song_scores: 'song_id',
 };
 
 const KNOWN_TABLES = new Set([...Object.values(FK_TABLE), ...Object.keys(BACK_FK)]);
@@ -222,7 +224,8 @@ const resolveRelation = (srcTable: string, row: Row, f: SelectField): Row | Row[
 
   // One-to-many: target rows point back at this row.
   const back = BACK_FK[srcTable];
-  if (back) return table(target).filter((r) => r[back] === row.id);
+  // A table whose key is the song itself (song_scores) has no id.
+  if (back) return table(target).filter((r) => r[back] === (row.id ?? row[back]));
   return null;
 };
 
@@ -1101,15 +1104,19 @@ const storage = {
   from: (bucket: string) => ({
     upload: async (path: string, body?: unknown) => {
       keepDemoFile(bucket, path, body);
+      if (bucket === 'song-scores') demoScoreFiles.keep(path, body);
       return { data: { path, id: uuid(), fullPath: `${bucket}/${path}` }, error: null };
     },
     move: async () => ({ data: { message: 'Successfully moved' }, error: null }),
     copy: async (_from: string, to: string) => ({ data: { path: to }, error: null }),
     update: async (path: string) => ({ data: { path }, error: null }),
     // As Storage: the objects it removed (nothing is stored in the demo, so all of them).
-    remove: async (paths: string[]) => ({ data: (paths ?? []).map((name) => ({ name, bucket_id: bucket })), error: null }),
+    remove: async (paths: string[]) => {
+      if (bucket === 'song-scores') demoScoreFiles.drop(paths ?? []);
+      return { data: (paths ?? []).map((name) => ({ name, bucket_id: bucket })), error: null };
+    },
     list: async () => ({ data: [], error: null }),
-    download: async () => ({ data: null, error: { message: 'Not available in demo mode' } }),
+    download: async (path: string) => (bucket === 'song-scores' ? demoScoreFiles.read(path) : { data: null, error: { message: 'Not available in demo mode' } }),
     getPublicUrl: () => ({ data: { publicUrl: '' } }),
     // A test fixture's files (fixtures/tempoTestSong.ts) are on the dev server; nothing else is.
     createSignedUrl: async (path: string) => ({ data: { signedUrl: (bucket === 'chat-files' && demoChatFiles.get(path)) || demoFileUrl(bucket, path) }, error: null }),
@@ -1823,6 +1830,12 @@ const rpcOnline = (fn: string, args: Row = {}) => {
   if (stage.handled) {
     const res = { data: stage.data ?? null, error: stage.error ?? null, count: null, status: stage.error ? 400 : 200, statusText: stage.error ? 'Bad Request' : 'OK' };
     return chainable(Promise.resolve(res));
+  }
+  // Digital scores (320).
+  const scored = demoScoreRpc(fn, args, table, demoUid());
+  if (scored) {
+    if (!scored.error) persist();
+    return chainable(Promise.resolve({ ...scored, count: null, status: scored.error ? 400 : 200, statusText: scored.error ? 'Bad Request' : 'OK' }));
   }
   switch (fn) {
     case 'generate_quote_number': {
@@ -3758,11 +3771,16 @@ const e2eRpcFault = (fn: string): 'fail' | number | null => {
     return null;
   }
 };
+/** e2e only (dev builds): a test that sets `__bwDemoAsked` hears every table, function and bucket the app asks for. */
+const asked = (kind: 'table' | 'rpc' | 'bucket' | 'function', name: string) => {
+  if (import.meta.env.DEV) (globalThis as { __bwDemoAsked?: (kind: string, name: string) => void }).__bwDemoAsked?.(kind, name);
+};
 const failedFetch = () => ({ data: null, error: { message: 'TypeError: Failed to fetch', code: '' }, count: null, status: 0, statusText: '' });
 
 // Offline (dev builds, the e2e suite): an RPC fails like a real one with no
 // network and writes nothing, as table requests do (DemoQuery.then).
 const rpc = (fn: string, args: Row = {}) => {
+  asked('rpc', fn);
   if (demoNetworkDown()) return chainable(new Promise((r) => setTimeout(() => r(failedFetch()), 40)));
   const fault = e2eRpcFault(fn);
   if (fault === 'fail') return chainable(new Promise((r) => setTimeout(() => r(failedFetch()), 40)));
@@ -3783,13 +3801,22 @@ export const createDemoClient = () => {
     dbListeners.forEach((l) => l(c));
   };
   return {
-    from: (name: string) => new DemoQuery(name),
+    from: (name: string) => {
+      asked('table', name);
+      return new DemoQuery(name);
+    },
     rpc,
     auth,
-    storage,
+    storage: {
+      ...storage,
+      from: (bucket: string) => {
+        asked('bucket', bucket);
+        return storage.from(bucket);
+      },
+    },
     functions: {
       // Invites (block 5 H3): invite-member and send-email act on the demo's rows.
-      invoke: (name: string, opts?: { body?: Record<string, unknown> }) => demoInvoke(name, opts, { table, persist, uuid, me: DEMO_USER.id }),
+      invoke: (name: string, opts?: { body?: Record<string, unknown> }) => (asked('function', name), demoInvoke(name, opts, { table, persist, uuid, me: DEMO_USER.id })),
     },
     channel: (name: string) => {
       const ch = makeChannel(name);

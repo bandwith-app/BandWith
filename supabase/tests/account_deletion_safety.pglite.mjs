@@ -1240,6 +1240,9 @@ ok(!vPf.error && !vAv.error
   `round 11 (Claude r10 F6): their archived versions and delete markers are listed by version, for the check delete-account logs (${vPf.error ?? vAv.error ?? JSON.stringify({ vPf: vPf.rows, vAv: vAv.rows })})`);
 const vPage = await vers('personal-files', X1, `${X1}/live.m4a`, 'v-live-0', 1);
 ok(!vPage.error && JSON.stringify(vPage.rows.map((r) => r.version)) === JSON.stringify(['v-old']), `round 11: keyset pages by (name, version) (${vPage.error ?? JSON.stringify(vPage.rows)})`);
+// delete-account clears `song-scores` too (320): where that bucket isn't there yet, no names and no error.
+const noBucket = await q(`SELECT * FROM public.bw_account_storage_names('song-scores', '${X1}')`);
+ok(!noBucket.error && noBucket.rows?.length === 0, `a bucket that isn't there yet has no names, and is no error (${noBucket.error ?? noBucket.rows?.length})`);
 const vEmpty = await q(`SELECT * FROM public.bw_account_storage_versions('personal-files', '')`);
 ok(!!vEmpty.error, 'round 11: an empty prefix (the whole bucket) is refused');
 await x(`DELETE FROM storage.objects WHERE name = '${X1}/live.m4a'`);

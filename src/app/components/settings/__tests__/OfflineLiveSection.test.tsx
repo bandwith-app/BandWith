@@ -4,8 +4,10 @@ import { render, cleanup, screen, fireEvent, waitFor } from '@testing-library/re
 
 const m = vi.hoisted(() => ({
   packs: [] as unknown[],
+  scores: 0,
   deleteAllPacks: vi.fn(async () => {
     m.packs = [];
+    m.scores = 0;
   }),
   saveProfileChoice: vi.fn(async () => undefined),
 }));
@@ -15,6 +17,7 @@ vi.mock('@/lib/livePackStore', () => ({
   deleteAllPacks: m.deleteAllPacks,
 }));
 vi.mock('@/lib/livePackFiles', () => ({ packFilesSize: vi.fn(async () => 250_000) }));
+vi.mock('@/lib/score/store', () => ({ scoresSpace: vi.fn(async () => m.scores) }));
 vi.mock('@/lib/livePackStatus', () => ({ saveProfileChoice: m.saveProfileChoice }));
 
 import { OfflineLiveSection } from '../OfflineLiveSection';
@@ -37,6 +40,7 @@ const pack = (eventId: string) => ({
 beforeEach(() => {
   localStorage.clear();
   m.packs = [pack('ev-1'), pack('ev-2')];
+  m.scores = 0;
   vi.clearAllMocks();
 });
 afterEach(cleanup);
@@ -60,6 +64,20 @@ describe('Settings › Offline & live', () => {
     expect(screen.getByText('Delete all offline setlists?')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Delete all' }));
     expect(m.deleteAllPacks).toHaveBeenCalledWith('u-1');
+    await waitFor(() => expect(screen.getByText('Nothing kept on this device')).toBeTruthy());
+  });
+
+  it('the digital scores (320) count, also with no setlist kept, and go with Delete all', async () => {
+    m.scores = 2_000_000;
+    const { unmount } = render(<OfflineLiveSection userId="u-1" />);
+    expect(await screen.findByText(/2 setlists · 2[.,]\d MB/)).toBeTruthy();
+    unmount();
+    m.packs = [];
+    render(<OfflineLiveSection userId="u-1" />);
+    expect(await screen.findByText(/Digital scores · \d/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Delete all' }));
+    expect(screen.getByText('Delete the digital scores kept on this device?')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Delete all' }));
     await waitFor(() => expect(screen.getByText('Nothing kept on this device')).toBeTruthy());
   });
 

@@ -10,6 +10,7 @@ import { localDecimal, useT } from '@/lib/i18n';
 import { packFileList, packSizeMb, type LivePack } from '@/lib/livePack';
 import { LIVE_PACK_CHANGED, deleteAllPacks, listPacks } from '@/lib/livePackStore';
 import { packFilesSize } from '@/lib/livePackFiles';
+import { scoresSpace } from '@/lib/score/store';
 import { LIVE_PACK_CHOICE_EVENT, readChoice, setAutomatic, setWifiOnly, type LivePackChoice } from '@/lib/livePackConsent';
 import { SAVED_AUDIO_CHANGED } from '@/lib/savedAudioEvent';
 import { removeAllSavedAudio, savedAudioSpace } from '@/lib/regiaAudio';
@@ -124,7 +125,8 @@ export const OfflineLiveSection: React.FC<{ userId?: string; /** The dates of th
   // ahead, but what is on the device stays: its space and "Delete all" remain.
   const livePackOn = useFlag('live_pack');
   const [choice, setChoice] = useState<LivePackChoice>(() => readChoice(userId));
-  const [kept, setKept] = useState<{ count: number; bytes: number } | null>(null);
+  // `scores`: the digital scores among the bytes, there also with no setlist kept.
+  const [kept, setKept] = useState<{ count: number; bytes: number; scores: number } | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [deleting, setDeleting] = useState(false);
   // "Delete all" said something stayed (a setlist or a file): told, and it can be tried again.
@@ -134,8 +136,8 @@ export const OfflineLiveSection: React.FC<{ userId?: string; /** The dates of th
   const load = useCallback(async () => {
     if (!userId) return;
     const packs = await listPacks(userId).catch(() => [] as LivePack[]);
-    const bytes = await packsSpace(packs);
-    if (alive.current) setKept({ count: packs.length, bytes });
+    const [bytes, scores] = await Promise.all([packsSpace(packs), scoresSpace(userId).catch(() => 0)]);
+    if (alive.current) setKept({ count: packs.length, bytes: bytes + scores, scores });
   }, [userId]);
 
   useEffect(() => {
@@ -167,7 +169,11 @@ export const OfflineLiveSection: React.FC<{ userId?: string; /** The dates of th
       ? kept.count === 1
         ? t('1 setlist · {size} MB', { size: localDecimal(packSizeMb(kept.bytes)) })
         : t('{n} setlists · {size} MB', { n: kept.count, size: localDecimal(packSizeMb(kept.bytes)) })
-      : t('Nothing kept on this device');
+      : kept?.scores
+        ? t('Digital scores · {size} MB', { size: localDecimal(packSizeMb(kept.scores)) })
+        : t('Nothing kept on this device');
+  const scoresOnly = !!kept && !kept.count && kept.scores > 0;
+  const deleteTitle = scoresOnly ? t('Delete the digital scores kept on this device?') : t('Delete all offline setlists?');
 
   return (
     <div className="flex flex-col gap-3">
@@ -226,11 +232,13 @@ export const OfflineLiveSection: React.FC<{ userId?: string; /** The dates of th
             {t('Some offline files could not be deleted. Try again.')}
           </p>
         )}
-        {kept && (kept.count > 0 || notAllGone) &&
+        {kept && (kept.count > 0 || scoresOnly || notAllGone) &&
           (confirming ? (
-            <div className="flex flex-col gap-2" role="group" aria-label={t('Delete all offline setlists?')}>
-              <p className="bw-body-md">{t('Delete all offline setlists?')}</p>
-              <p className="bw-body-sm text-muted-foreground">{t('They download again when you open the gig with signal.')}</p>
+            <div className="flex flex-col gap-2" role="group" aria-label={deleteTitle}>
+              <p className="bw-body-md">{deleteTitle}</p>
+              <p className="bw-body-sm text-muted-foreground">
+                {scoresOnly ? t('They download again when you open the song with signal.') : t('They download again when you open the gig with signal.')}
+              </p>
               <div className="flex flex-wrap gap-2">
                 <PillButton variant="danger" size="md" fullWidth={false} onClick={deleteAll} disabled={deleting}>
                   {t('Delete all')}

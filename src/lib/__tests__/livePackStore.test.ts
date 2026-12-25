@@ -166,7 +166,9 @@ import {
   bandChartFromPacks,
 } from '../livePackStore';
 import { bandChartFile, isPackReady, unavailablePackFiles } from '../livePack';
+import { supabase } from '../supabase';
 import { packFilePath } from '../livePackFiles';
+import { readinessOf } from '../offline/nearbyReady';
 import { writeChoice } from '../livePackConsent';
 
 const me = 'u1';
@@ -296,6 +298,43 @@ describe('removal', () => {
     await savePackSongs({ userId: me, event: gig({ id: 'e2', band_id: 'b2', setlist_id: 's2' }), songs });
     await sweepPacks(me, ['b2']);
     expect(signedForgot).toEqual([`${me}:e1`]);
+  });
+
+  it('takes the digital scores along: the left band\'s, and all of them with "Delete all"', async () => {
+    const kept = (b: string) => getCacheKey(me, b, 'score:s1');
+    for (const b of ['b1', 'b2']) await setOfflineItem(kept(b), { songId: 's1' });
+    await sweepPacks(me, ['b2']);
+    expect([await getOfflineItem(kept('b1')), await getOfflineItem(kept('b2'))]).toEqual([null, { songId: 's1' }]);
+    await deleteAllPacks(me);
+    expect(await getOfflineItem(kept('b2'))).toBeNull();
+  });
+
+  it('a digital score that did not come down (320): the gig says files are missing, not ready', async () => {
+    localStorage.setItem('bw-flags:b1', JSON.stringify({ platform: {}, band: { digital_scores: true } }));
+    const score = { song_id: songs[0].songId, band_id: 'b1', path: `b1/${songs[0].songId}/one.mxl`, parts: [{ id: 'P1', name: 'Bass' }], form: null, song_score_players: [] };
+    answers.setlist_songs = () => ({ data: songs.map((s, i) => ({ id: `r${i}`, song_id: s.songId, set_number: 1, position: i + 1, song: { title: s.title } })), error: null });
+    answers.song_scores = () => ({ data: [score], error: null });
+    const date = { eventId: 'e1', bandId: 'b1', title: 'Rooftop', date: inDays(1), setlistId: 's1', plays: false, row: {} };
+    await refreshPack({ userId: me, event: gig(), unknownTitle: '?', withFiles: true });
+    expect((await readinessOf(date, me)).state).toBe('files');
+    // Its file is here: ready.
+    await setOfflineItem(getCacheKey(me, 'b1', `score_file:${score.path}`), '<score-partwise/>');
+    await refreshPack({ userId: me, event: gig(), unknownTitle: '?', withFiles: true });
+    expect((await readinessOf(date, me)).state).toBe('ready');
+  });
+
+  it('a phone with no yes to downloads: opening the gig brings no score file, as with my files', async () => {
+    localStorage.setItem('bw-flags:b1', JSON.stringify({ platform: {}, band: { digital_scores: true } }));
+    files.available = true;
+    const read = vi.fn(async () => ({ data: null, error: new Error('x') }));
+    Object.assign(supabase, { storage: { from: () => ({ download: read }) } });
+    answers.song_scores = () => ({ data: [{ song_id: 'song1', band_id: 'b1', path: 'b1/song1/one.mxl', parts: [], form: null, song_score_players: [] }], error: null });
+    await refreshPack({ userId: me, event: gig(), songs, withFiles: false });
+    expect(read).not.toHaveBeenCalled();
+    expect((await readPack(me, 'b1', 'e1'))?.partial).toBe(true);
+    // With the yes they come.
+    await refreshPack({ userId: me, event: gig(), songs, withFiles: true });
+    expect(read).toHaveBeenCalled();
   });
 
   it('"Delete all" and deleting one take along the gig\'s kept keys, the private signing key included (Codex on #288)', async () => {

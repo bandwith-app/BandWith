@@ -19,6 +19,7 @@ import {
   Plus,
   StickyNote,
   Trash2,
+  Users,
   Youtube,
 } from '@/app/components/icons';
 import { IconButton, ScreenHeader } from '@/app/components/bw/Screen';
@@ -27,6 +28,12 @@ import { useCopyToBands } from './CopyToBandsSheet';
 import { PillButton } from '@/app/components/bw/Form';
 import { cn } from '@/app/components/ui/utils';
 import { useT } from '@/lib/i18n';
+import { useBandFlag } from '@/lib/flags';
+import { useOptionalAuth } from '@/lib/AuthContext';
+import { loadScores, useSongScore } from '@/lib/score/store';
+import { followedForm } from '@/lib/score/stage';
+import { ScorePane } from '@/app/components/score/ScorePane';
+import { ScorePartsSheet } from '@/app/components/score/ScorePartsSheet';
 import { useSystemBack } from '@/lib/backStack';
 import { closeLyrics, useLyricsDoc } from '@/lib/lyrics';
 import { asSongChart } from '@/lib/ireal';
@@ -41,6 +48,7 @@ import { keyLabel } from '@/lib/ireal';
 import { VoiceAssignmentScope } from '@/app/components/songs/WhoSingsWhat';
 import { MyNotesBar, PersonalLayerScope } from '@/app/components/songs/PersonalLayer';
 import { FromRehearsalStrip } from '@/app/components/songs/FromRehearsalStrip';
+import { useMemberNames } from '@/app/components/ui/VoiceParts';
 import { SongReadinessRow } from '@/app/components/songs/LiveReadiness';
 import { LIVE_STEP_OF_CHECK, type LiveStep } from '@/app/components/songs/SongLiveSection';
 import { fileNameOf, SongEditor, type SetStatusResult } from '@/app/components/songs/SongEditor';
@@ -228,18 +236,24 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
   const textViews = availableViews(content);
   const hasChords = !!chart || hasInlineChords(current.lyrics);
   const score = current.chart_url || null;
-  const views: PageView[] = [...textViews, ...(score ? (['score'] as const) : [])];
+  // The digital score (320), with a part for each player; admins add it while the band has the feature.
+  const digital = useSongScore(song.band_id, song.id);
+  const scored = React.useMemo(() => (digital?.form ? { ...current, form: digital.form.chart } : current), [current, digital]);
+  const scoresOn = useBandFlag(song.band_id, 'digital_scores');
+  const memberNames = useMemberNames();
+  const [partsOpen, setPartsOpen] = React.useState(false);
+  const views: PageView[] = [...textViews, ...(score || digital ? (['score'] as const) : [])];
   const isThisTrack = player.track?.id === song.id;
   const playing = isThisTrack && player.status === 'playing';
 
   // The person's own pick between the views, kept for every song (SongViews).
-  const [preferred, setPreferred] = useSongViewPreference();
+  const [preferred, setPreferred] = useSongViewPreference(digital);
   const [scoreView, setScoreView] = React.useState(false);
   /** The view that shows what a notification says changed, over the person's own until they pick one. */
   const [spotView, setSpotView] = React.useState<SongView | null>(null);
   const ownView: SongView | null = textViews.includes(preferred) ? preferred : textViews.includes('chords') && preferred === 'structure' ? 'chords' : textViews[0] ?? null;
   const textView = spotView && textViews.includes(spotView) ? spotView : ownView;
-  const shownView: PageView | null = scoreView && score ? 'score' : textView ?? (score ? 'score' : null);
+  const shownView: PageView | null = (scoreView && score) || (digital && preferred === 'score' && !spotView) ? 'score' : textView ?? (score || digital ? 'score' : null);
   const [semitones, setSemitones] = useSongTranspose(song.id);
   const songKey = current.key || keyLabel(chart?.key) || null;
   // Live-ready songs (§4): with the new Live (bar 1, the lit chord and the tempo map are its own).
@@ -257,6 +271,8 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
   const spotNow = spot && spot.id === song.id ? spot : null;
   const spotChords = !!spotNow?.fields?.includes('chords');
   const spotWords = !!spotNow?.fields?.includes('lyrics');
+  /** A part of the digital score was given to them: the score, on their part. */
+  const spotScore = !!spotNow?.fields?.includes('score');
   /** A view picked since the tap: that one stays. */
   const pickedView = React.useRef(false);
   React.useEffect(() => {
@@ -266,13 +282,23 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
     pickedView.current = false;
     setEditing(null);
   }, [spotNow?.n]); // eslint-disable-line react-hooks/exhaustive-deps
+  const userId = useOptionalAuth()?.user?.id;
   React.useEffect(() => {
-    if (!spotNow || pickedView.current || (!spotWords && !spotChords)) return;
+    // The part was given just now: read again, or it isn't on this page yet.
+    if (spotNow?.n && spotScore && song.band_id) void loadScores(userId, song.band_id, [song.id]);
+  }, [spotNow?.n, spotScore, song.band_id, song.id, userId]);
+  React.useEffect(() => {
+    if (!spotNow || pickedView.current || (!spotWords && !spotChords && !spotScore)) return;
     setScoreView(false);
+    if (spotScore) {
+      setSpotView(null);
+      if (digital && preferred !== 'score') setPreferred('score');
+      return;
+    }
     // The chords aren't in Lyrics, nor the words in Chart.
-    setSpotView(spotWords ? (ownView === 'structure' ? 'lyrics' : null) : ownView === 'lyrics' ? (textViews.includes('chords') ? 'chords' : 'structure') : null);
+    setSpotView(spotWords ? (ownView === 'structure' ? 'lyrics' : ownView) : ownView === 'lyrics' ? (textViews.includes('chords') ? 'chords' : 'structure') : ownView);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- when asked, and once the song was read again
-  }, [spotNow?.n, spotNow?.ready]);
+  }, [spotNow?.n, spotNow?.ready, spotScore && !!digital]);
   React.useEffect(() => {
     if (!spotNow?.ready) return;
     if (editing) {
@@ -411,12 +437,13 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
   ];
 
   const bandNotes = splitChordsLink(current.notes);
-  const viewLabel = (v: PageView) => (v === 'lyrics' ? t('Lyrics') : v === 'chords' ? t('Chords') : v === 'structure' ? t('Chart') : t('Score'));
+  const viewLabel = (v: PageView) => (v === 'lyrics' ? t('Lyrics') : v === 'chords' ? t('Chords') : v === 'structure' ? t('Chart') : digital ? t('Score', { context: 'music' }) : t('Score'));
   const pickView = (v: PageView) => {
     pickedView.current = true;
     setSpotView(null);
     if (v === 'score') {
       setScoreView(true);
+      if (digital) setPreferred(v);
       return;
     }
     setScoreView(false);
@@ -442,6 +469,22 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
               icon: playing ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />,
               onClick: () => (isThisTrack && player.status !== 'error' ? togglePlay() : onPlay(current)),
             },
+          },
+        ]
+      : []),
+    ...(digital
+      ? [
+          {
+            key: 'digital',
+            icon: <FileMusic className="w-5 h-5" />,
+            name: t('Digital score'),
+            use: [
+              digital.parts.length === 1 ? t('1 part') : t('{n} parts', { n: digital.parts.length }),
+              t('{n} of {total} with a player', { n: new Set(Object.entries(digital.players).flatMap(([user, p]) => (!memberNames.size || memberNames.has(user) ? [p] : []))).size, total: digital.parts.length }),
+            ].join(' · '),
+            action: isAdmin
+              ? { label: t('Parts'), icon: <Users className="w-4 h-4" />, onClick: () => setPartsOpen(true) }
+              : { label: t('Open', { context: 'verb' }), icon: <ArrowUpRight className="w-4 h-4" />, onClick: () => pickView('score') },
           },
         ]
       : []),
@@ -536,7 +579,7 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
           {/* Live-ready songs (§4): what Live needs to follow it; each warning opens its step. */}
           {liveV2 && (
             <SongReadinessRow
-              song={current}
+              song={scored}
               isAdmin={isAdmin}
               onFix={(key) => {
                 const step = LIVE_STEP_OF_CHECK[key];
@@ -561,7 +604,7 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
                   </button>
                 ))}
               </div>
-              {shownView !== 'lyrics' && shownView !== 'score' && hasChords && <TransposeControl semitones={semitones} onChange={setSemitones} songKey={songKey} />}
+              {shownView !== 'lyrics' && (shownView === 'score' ? !!digital : hasChords) && <TransposeControl semitones={semitones} onChange={setSemitones} songKey={songKey} />}
             </div>
           )}
         </div>
@@ -609,7 +652,14 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
           aria-label={shownView ? viewLabel(shownView) : t('Lyrics')}
           className="flex flex-col gap-4"
         >
-          {shownView === 'score' && score ? (
+          {shownView === 'score' && digital ? (
+            <TransposeProvider semitones={semitones} songKey={songKey}>
+              <ScorePane song={{ ...content, score, digital }} size={size} muted="text-muted-foreground" songId={song.id} title={current.title} />
+              {isAdmin && !followedForm(digital, content) && (
+                <p className="bw-body-sm text-muted-foreground">{t('In Live this score stays still: its bars aren’t the ones the song follows.')}</p>
+              )}
+            </TransposeProvider>
+          ) : shownView === 'score' && score ? (
             <ScoreView refUrl={score} onOpen={() => onOpenChart(current)} />
           ) : shownView ? (
             <TransposeProvider semitones={semitones} songKey={songKey}>
@@ -621,6 +671,7 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
           {/* No words yet: the way to add them (admins) or to send them in (members). */}
           {!(lyrics || '').trim() &&
             !chart &&
+            !digital &&
             (isAdmin ? (
               <PillButton variant="outline" fullWidth={false} icon={<Plus className="w-[18px] h-[18px]" />} onClick={() => edit('lyrics')}>
                 {t('Add lyrics & chords')}
@@ -663,6 +714,14 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
                 {t('Add a file')}
               </PillButton>
             )}
+            {isAdmin && scoresOn && !digital && (
+              <div className="flex flex-col gap-2">
+                <PillButton size="md" variant="outline" fullWidth={false} className="self-start" icon={<FileMusic className="w-4 h-4" />} onClick={() => setPartsOpen(true)}>
+                  {t('Add a digital score')}
+                </PillButton>
+                <p className="bw-body-sm text-muted-foreground">{t('A MusicXML file, exported from MuseScore, Sibelius, Finale, or Dorico. For a PDF, use “Add a file”.')}</p>
+              </div>
+            )}
           </section>
         )}
 
@@ -700,6 +759,12 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
       </div>
       <OptionsSheet open={optionsOpen} onClose={() => setOptionsOpen(false)} title={current.title} actions={actions} zIndex={110} />
       {copyTo.sheet}
+      {isAdmin && (scoresOn || digital) && (
+        <ScorePartsSheet open={partsOpen} onClose={() => setPartsOpen(false)} song={current} score={digital} onSongChanged={saved} onAdded={() => pickView('score')} onAddPdf={() => {
+          setPartsOpen(false);
+          edit('files');
+        }} />
+      )}
     </PersonalLayerScope>
   );
 };

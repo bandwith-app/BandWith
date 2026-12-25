@@ -7,6 +7,19 @@
   box-shadow: inset 0 0 0 2px var(--bw-follow);
   border-radius: 6px;
 }
+/* A score's rest of several bars: which bar of it is being played ("7/16"). */
+.bw-rest-count {
+  display: none;
+}
+[data-follow-on] [data-cell][data-follow-now] > .bw-rest-count {
+  display: block;
+  position: absolute;
+  inset-inline: 0;
+  bottom: 2px;
+  text-align: center;
+  white-space: nowrap;
+  color: var(--bw-follow);
+}
 [data-follow-on] [data-chart-section][data-follow-now] > h3,
 [data-follow-on] [data-structure-section][data-follow-now] > h3 {
   color: var(--bw-follow);

@@ -24,6 +24,7 @@ import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useSta
 import { createPortal } from 'react-dom';
 import { cn } from '@/app/components/ui/utils';
 import { haptic } from '@/lib/haptics';
+import { ScoreJumpContext } from '@/app/components/score/ScoreJump';
 import { useT } from '@/lib/i18n';
 import { barMs } from '@/lib/meter';
 import { sectionLabel } from '@/lib/songFormat';
@@ -80,6 +81,8 @@ export interface FollowSong {
   id?: string;
   bpm?: number | null;
   chart?: SongChart | null;
+  /** The bars of its digital score, for a song with no chart and no words (playhead.ts). */
+  form?: SongChart | null;
   /** Shown as drawn: normalizeLyrics() of songs.lyrics (the line keys match the screen). */
   lyrics?: string | null;
   timeSignature?: string | null;
@@ -332,6 +335,8 @@ export interface FollowTempo {
   syncPoint: (target: EventTarget | null) => number | null;
   /** Live v2, leader: move the band to that position, on the beat nearest now ("Sync the band here", confirmed). */
   syncTo: (at: number) => boolean;
+  /** The same for a chart cell ("section:bar"): the time through it nearest now. */
+  syncCell: (cell: string) => boolean;
   /** Live v2, leader: one tap on the beat; after four steady ones the band's BPM follows. Taps still needed (0: applied). */
   tapTempo: () => { left: number; bpm: number | null };
   /** Live v2 (S3), leader while the band plays: the pedal moves everyone to the next section (1) or back (-1), on the beat. */
@@ -365,13 +370,14 @@ export function useFollowTempo(opts: {
   // (`on`) is kept for when it is back.
   const flagOn = useFlag('follow_tempo');
   const available = flagOn && !!playhead;
-  const canFollow = !!song && songCanFollow({ bpm: song.bpm, chart: song.chart, lyrics: song.lyrics });
+  const canFollow = !!song && songCanFollow({ bpm: song.bpm, chart: song.chart, lyrics: song.lyrics, form: song.form });
   const needsBpm = !!song && !(song.bpm && song.bpm > 0);
   const timeline = useMemo(() => {
     const tl =
       song && canFollow
         ? buildTimeline({
             chart: song.chart,
+            form: song.form,
             lyrics: song.lyrics,
             timeSignature: song.timeSignature,
             bpm: song.bpm,
@@ -543,6 +549,13 @@ export function useFollowTempo(opts: {
     return at != null && syncTo(at);
   };
 
+  const syncCell = (cell: string) => {
+    if (!ctx) return false;
+    const [a, b] = cell.split(':').map(Number);
+    const at = barForCell(ctx, a, b, frameRef.current?.bar ?? 0);
+    return at != null && syncTo(at);
+  };
+
   const stepSection = (d: 1 | -1) => {
     const s = mineNow();
     // Paused: the place to resume from moves instead.
@@ -606,6 +619,7 @@ export function useFollowTempo(opts: {
     syncAt,
     syncPoint,
     syncTo,
+    syncCell,
     tapTempo,
     stepSection,
     passing,
@@ -1024,6 +1038,10 @@ export const FollowArea: React.FC<{ follow: FollowTempo; accent: string; childre
   const askAtRef = useRef(askAt);
   askAtRef.current = askAt;
   // A line with My notes has a hold of its own, a moment shorter: it asks here first.
+  // A digital score's "Take everyone to" (ScoreJump).
+  const syncCellRef = useRef(follow.syncCell);
+  syncCellRef.current = follow.syncCell;
+  const jump = useMemo(() => (longPress ? (cell: string) => syncCellRef.current(cell) : null), [longPress]);
   const takesHold = useCallback((target: EventTarget | null) => askAtRef.current(target), []);
 
   // "Simplified chords" (owner 12-16): the passing chords' tokens are marked, follow.css hides
@@ -1330,7 +1348,9 @@ export const FollowArea: React.FC<{ follow: FollowTempo; accent: string; childre
         if (follow.tap(e.target)) e.stopPropagation();
       }}
     >
-      <LineHoldFirst.Provider value={takesHold}>{children}</LineHoldFirst.Provider>
+      <LineHoldFirst.Provider value={takesHold}>
+        <ScoreJumpContext.Provider value={jump}>{children}</ScoreJumpContext.Provider>
+      </LineHoldFirst.Provider>
     </div>
     {/* Outside the song's div: its clicks never reach the long-press handlers. */}
     {pending &&

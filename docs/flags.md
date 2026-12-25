@@ -165,3 +165,17 @@ UPDATE public.platform_switches SET enabled = false, note = 'why, who, when', up
 The phones read it with the band's other flags (memory, then the device, refreshed every 10 minutes). Mixing phones with and without it in one band is safe: the peek only changes what *this* phone shows.
 
 **Test devices** (emulator gate, two-phone checks) can force it whatever the band says: in the web inspector, `localStorage.setItem('bw-live-v2', 'on')` (or `'off'`; remove the key to follow the band again), then reopen Stage.
+
+## Rollout flag: `digital_scores` (per band, OFF by default)
+
+Digital scores with a part per player (migration 320), in the same flag system as `live_v2`: switched on for one band or for everyone, and off for good, with the same three statements and the key `digital_scores`. Apply 320 first.
+
+On:
+
+- **Song page**: an admin adds a MusicXML file (`.musicxml`, `.mxl`; the page says which apps export it, and what to do with only a PDF or paper), checks who plays what and shares the parts. Each player opens the song on their own part; any other part and the full score are one tap away. Members given a part get one notice, in their language, which opens the song.
+- **Live, Practice and the floor wedge**: the Score view is the player's part, the bar being played lights, a long press moves the band, and whoever leads has "Take everyone to…" (a letter or a bar number). A song with no chart and no lyrics follows the bars of its score, on every phone of the band. A score whose bars are not the song's chart stays still.
+- **Offline**: the parts come down with the live pack; the pack is partial until they are all there.
+
+Off: nothing is asked, nothing shows, and a song that had only its score has nothing to follow (as before 320). What was saved stays, and comes back with the flag. Mixing phones with and without the feature in one band is safe: the shared playhead does not change, and an app without it shows the song as before.
+
+To see it in a development build: the demo with `?demo-fixture=scores`.

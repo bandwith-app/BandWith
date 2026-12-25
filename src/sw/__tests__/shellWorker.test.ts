@@ -53,6 +53,7 @@ function fakeScope(fetchImpl: (url: string) => Promise<FakeResponse>) {
           return res;
         },
         put: async (r: unknown, res: FakeResponse) => void m.set(keyOf(r), res),
+        keys: async () => [...m.keys()].map((k) => ({ url: new URL(k, ORIGIN).href })),
         addAll: async (urls: string[]) => {
           for (const u of urls) {
             const res = await fetchImpl(u);
@@ -143,6 +144,24 @@ describe('the web app shell worker', () => {
     expect(deep?.body).toContain('shell v1');
     const file = await w.request('/assets/main-abc.js');
     expect(file?.body).toBe('file /assets/main-abc.js');
+  });
+
+  it('a new release brings what draws the scores, on a device that had it only', async () => {
+    let net: (u: string) => Promise<FakeResponse> = server();
+    const w = fakeScope((u) => net(u));
+    const build = async (version: string, hash: string) => {
+      shellWorker(w.scope, config({ version, onDemand: [`/assets/engraver.min-${hash}.js`, `/assets/pdf-${hash}.js`] }));
+      await w.lifecycle('install');
+      await w.lifecycle('activate');
+    };
+    await build('one', 'aaaa-aaa');
+    // Never used: nothing comes.
+    expect([...w.stores.get('bw-shell-one')!.keys()].some((k) => k.includes('engraver'))).toBe(false);
+    await w.request('/assets/engraver.min-aaaa-aaa.js');
+    await build('two', 'bbbbbbbb');
+    net = offline;
+    expect((await w.request('/assets/engraver.min-bbbbbbbb.js'))?.body).toBe('file /assets/engraver.min-bbbbbbbb.js');
+    expect([...w.stores.get('bw-shell-two')!.keys()].some((k) => k.includes('/pdf-'))).toBe(false);
   });
 
   it('online, a new release is what opens (network first), and it is kept for the next launch offline', async () => {
@@ -273,6 +292,7 @@ describe('isOnDemandChunk', () => {
   it('a chunk holding pdf.js stays out of the precache; the app’s own chunks don’t', () => {
     expect(isOnDemandChunk({ type: 'chunk', moduleIds: ['/repo/node_modules/pdfjs-dist/legacy/build/pdf.mjs'] })).toBe(true);
     expect(isOnDemandChunk({ type: 'chunk', moduleIds: ['C:\\repo\\node_modules\\.pnpm\\pdfjs-dist@6.5.438\\node_modules\\pdfjs-dist\\legacy\\build\\pdf.mjs'] })).toBe(true);
+    expect(isOnDemandChunk({ type: 'chunk', moduleIds: ['/repo/node_modules/.pnpm/opensheetmusicdisplay@3.0.0/node_modules/opensheetmusicdisplay/build/opensheetmusicdisplay.min.js'] })).toBe(true);
     expect(isOnDemandChunk({ type: 'chunk', moduleIds: ['/repo/src/main.tsx'] })).toBe(false);
     expect(isOnDemandChunk({ type: 'asset' })).toBe(false);
   });
