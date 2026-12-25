@@ -317,6 +317,11 @@ describe('scores kept ahead', () => {
     h.device.set('bw:v:b:repertoire', { songs: [], setlists: [{ id: 'sl', rows: [{ song_id: 's1' }, { song_id: 's2' }] }], savedAt: 2 });
     expect(await look()).toBe(1);
     expect(files()).toHaveLength(2);
+    // The band left, and joined again: its scores went, the repertoire's copy did not.
+    await dropScores('v', ['other']);
+    expect(files()).toHaveLength(0);
+    expect(await look()).toBe(1);
+    expect(files()).toHaveLength(2);
     vi.useFakeTimers({ now: Date.now() + 4 * 60 * 60 * 1000, toFake: ['Date'] });
     expect(await look()).toBe(1);
     vi.useRealTimers();
