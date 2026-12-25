@@ -3,7 +3,6 @@ import { Check, ChevronDown, FileMusic, FileText, Loader2, Trash2, Upload } from
 import { FormSheet, PillButton, useConfirm } from '@/app/components/bw';
 import { cn } from '@/app/components/ui/utils';
 import { useMemberNames } from '@/app/components/ui/VoiceParts';
-import { Capacitor } from '@capacitor/core';
 import { useOptionalAuth } from '@/lib/AuthContext';
 import { useOptionalBand } from '@/lib/BandContext';
 import { useT } from '@/lib/i18n';
@@ -187,8 +186,7 @@ export const ScorePartsSheet: React.FC<{
           type="file"
           className="hidden"
           data-testid="score-file"
-          // iOS greys out files whose type it can't map: there any file is offered, and checked once read.
-          accept={Capacitor.getPlatform() === 'ios' ? undefined : '.musicxml,.mxl,.xml'}
+          // No `accept`: phones grey out files whose type they can't map (.mxl). Any file is offered, and checked once read.
           onChange={(e) => void pick(e)}
         />
         <div className="flex flex-col gap-4" data-testid="score-parts">

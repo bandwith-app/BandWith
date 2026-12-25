@@ -519,6 +519,7 @@ export async function deleteAllPacks(userId: string) {
         });
         [...gone, ...forget].forEach(forgetDropped);
         a.leftovers.clear();
+        await dropScores(userId);
         // The removed packs' files, but none a pack that stays still points to.
         const kept = new Set(stays.flatMap((p) => packFileList(p).flatMap((f) => (f.local ? [f.local.path] : []))));
         if (!unknown) await removePackFiles(gone.flatMap((p) => packFileList(p)).filter((f) => !f.local || !kept.has(f.local.path)));
@@ -526,7 +527,6 @@ export async function deleteAllPacks(userId: string) {
         // A transfer already under way lands its file in the folder: the folder goes after it (#2).
         await transfersEnded(a, TRANSFER_WAIT_MS);
         await removeUserPackFiles(userId);
-        await dropScores(userId);
       },
       false,
     );
@@ -1070,9 +1070,10 @@ async function refreshOnce(args: RefreshArgs, ticket: Ticket): Promise<LivePack 
     }
   }
 
-  // The digital scores (320): my part opens with no signal. Off for the band: nothing asked.
+  // The digital scores (320): my part opens with no signal. Off for the band: nothing asked. On a
+  // phone their files come down like mine, with the same yes; in a browser with the songs.
   if (!args.partial && event.band_id && canWrite(ticket)) {
-    if (!(await keepScores(args.userId, event.band_id, songIds).catch(() => false))) complete = false;
+    if (!(await keepScores(args.userId, event.band_id, songIds, () => mayDownload() && (filesWanted || !packFilesAvailable())).catch(() => false))) complete = false;
   }
 
   // A newer request or "Delete all" meanwhile: nothing more is fetched; what came down is left over.

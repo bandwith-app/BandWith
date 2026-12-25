@@ -181,6 +181,12 @@ describe('the form of a score whose chords are not on its top part', () => {
     expect(chart.sections[0].bars[0].repeatStart).toBe(true);
     expect(chart.key).toBe('C');
   });
+  it('keeps the words written on two pickup bars in a row, and on the bar after', () => {
+    const words = (w: string) => `<direction><direction-type><words>${w}</words></direction-type></direction>`;
+    const up = (n: string, w: string) => `<measure number="${n}" implicit="yes">${words(w)}${note('C')}</measure>`;
+    const x = two([attrs() + words('D.S. al Coda') + note('C'), note('D')], [note('C'), note('D')]).replace(/<measure number="1">/g, `${up('X1', 'Freely')}${up('X2', 'Drums in')}<measure number="1">`);
+    expect(musicXmlForm(x).chart.sections[0].bars[0].text).toBe('Freely Drums in D.S. al Coda');
+  });
 });
 
 describe('carryPlayers', () => {

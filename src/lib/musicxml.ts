@@ -191,6 +191,9 @@ const keyName = (k: XmlElement): string | undefined => {
 
 const clip = (s: string) => (s.length > MAX_TEXT ? `${s.slice(0, MAX_TEXT - 1)}…` : s);
 
+/** The words of two bars that become one. */
+const bothTexts = (a?: string, b?: string): { text?: string } => (a && b ? { text: clip(`${a} ${b}`) } : {});
+
 /** The file's score, as plain data (xmlData.ts). Throws 'not-musicxml'. */
 export function readScore(xml: string): XmlElement {
   let score: XmlElement | null = null;
@@ -341,12 +344,12 @@ function scoreChart(score: XmlElement, fileName?: string, measures?: number[], a
         if (last && repeatEnd) last.repeatEnd = true;
         if (last && final) last.final = true;
         if (last && fermata) last.fermata = true;
-        carried = { bar: { ...carried?.bar, ...next }, mark: mark ?? carried?.mark ?? null };
+        carried = { bar: { ...carried?.bar, ...next, ...bothTexts(carried?.bar.text, next.text) }, mark: mark ?? carried?.mark ?? null };
       }
       continue;
     }
     if (carried) {
-      Object.assign(bar, { ...carried.bar, ...bar });
+      Object.assign(bar, { ...carried.bar, ...bar, ...bothTexts(carried.bar.text, bar.text) });
       mark ??= carried.mark;
       carried = null;
     }

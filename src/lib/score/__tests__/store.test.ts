@@ -47,6 +47,7 @@ import { setServerProbe, setDeviceNetworkState } from '@/lib/offline/networkStat
 import { READ_SLOW_MS, resetReadDeadlineForTests } from '@/lib/readDeadline';
 import { savedLiveSongs } from '@/lib/offline/keptLiveSetlist';
 import { withScore } from '../stage';
+import { keepRepertoireScores } from '../ahead';
 import { dropScores, heldScore, keepScores, loadScores, resetScores, scoresSpace, scoreText } from '../store';
 
 const row = (path: string) => ({ song_id: 's1', band_id: 'b', path, parts: [{ id: 'P1', name: 'Bass' }], form: null, song_score_players: [{ user_id: 'u', part_id: 'P1' }] });
@@ -198,7 +199,7 @@ describe('the setlist changed after the gig was downloaded', () => {
     const pack = { setlistId: 'sl', savedAt: '2026-12-24T12:00:00Z', songs: ['s1', 's2'].map((songId) => ({ songId, title: songId, setNumber: 1 })) };
     await keepScores('u', 'b', ['s1', 's2']);
     h.device.set('bw:u:b:repertoire', { songs: ['s1', 's2', 's3'].map(song), setlists: [{ id: 'sl', band_id: 'b', name: 'Friday', rows: [at('s3', 1), at('s2', 2), at('s1', 3)] }], savedAt: Date.parse('2026-12-24T18:00:00Z') });
-    await keepScores('u', 'b', ['s3', 's2', 's1']);
+    expect(await keepRepertoireScores('u', 'b', () => true)).toBe(true);
     // A new session at the venue.
     resetScores();
     h.online = false;
@@ -217,15 +218,63 @@ describe('the setlist changed after the gig was downloaded', () => {
 });
 
 describe('scores kept ahead', () => {
-  it('stop as soon as they may not come down any more', async () => {
-    let may = true;
-    h.rows = ['s1', 's2'].map((id) => ({ ...row(`b/${id}/one.mxl`), song_id: id }));
-    const asked = keepScores('u', 'b', ['s1', 's2'], () => may && h.downloads < 1);
-    expect(await asked).toBe(false);
+  const two = () => (h.rows = ['s1', 's2'].map((id) => ({ ...row(`b/${id}/one.mxl`), song_id: id })));
+  it('stop as soon as they may not come down any more; the ones here count', async () => {
+    two();
+    expect(await keepScores('u', 'b', ['s1', 's2'], () => h.downloads < 1)).toBe(false);
     expect(h.downloads).toBe(1);
-    may = false;
-    h.asked = 0;
-    expect(await keepScores('u', 'b', ['s1', 's2'], () => may)).toBe(false);
-    expect(h.asked).toBe(0);
+    expect(await keepScores('u', 'b', ['s1'], () => false)).toBe(true);
+    expect(await keepScores('u', 'b', ['s1', 's2'], () => false)).toBe(false);
+    expect(h.downloads).toBe(1);
+  });
+  it('a corrected one waits too, and the old one stays', async () => {
+    await keepScores('u', 'b', ['s1']);
+    h.rows = [row('b/s1/two.mxl')];
+    expect(await keepScores('u', 'b', ['s1'], () => false)).toBe(false);
+    expect(files()).toEqual(['bw:u:b:score_file:b/s1/one.mxl']);
+    expect(h.downloads).toBe(1);
+  });
+  it('nothing comes back after "Delete all", though it was on its way', async () => {
+    two();
+    let arrive = () => {};
+    h.hang = new Promise<void>((r) => (arrive = r));
+    const going = keepScores('u', 'b', ['s1', 's2']);
+    await vi.waitFor(() => expect(h.downloads).toBe(1));
+    await dropScores('u');
+    arrive();
+    expect(await going).toBe(false);
+    expect(h.device.size).toBe(0);
+    expect(h.downloads).toBe(1);
+  });
+  it('looking after the bands I am in stops nothing of theirs', async () => {
+    let arrive = () => {};
+    h.hang = new Promise<void>((r) => (arrive = r));
+    const going = keepScores('u', 'b', ['s1']);
+    await vi.waitFor(() => expect(h.downloads).toBe(1));
+    h.device.set('bw:u:left:score:x', {});
+    await dropScores('u', ['b']);
+    arrive();
+    expect(await going).toBe(true);
+    expect(files()).toHaveLength(1);
+  });
+  it('a score opened again after "Delete all" is kept again', async () => {
+    await scoreText('u', 'b/s1/one.mxl');
+    await dropScores('u');
+    expect(files()).toHaveLength(0);
+    await scoreText('u', 'b/s1/one.mxl');
+    await vi.waitFor(() => expect(files()).toHaveLength(1));
+  });
+  it('a file that never ends, the server being there, is given up too', async () => {
+    vi.useFakeTimers();
+    try {
+      h.hang = new Promise<void>(() => {});
+      setServerProbe(async () => true);
+      const never = expect(scoreText('u', 'b/s1/one.mxl')).rejects.toThrow('offline');
+      await vi.advanceTimersByTimeAsync(61_000);
+      await never;
+      expect(vi.getTimerCount()).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
