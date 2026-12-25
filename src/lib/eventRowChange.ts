@@ -109,6 +109,8 @@ export function openedRow(ev: EditableEvent): EventRow {
     ...Object.fromEntries(CHECKED_COLUMNS.map((c) => [c, savedValue(ev, c) ?? null])),
     // As stored: savedValue gives the repeat as the form would write it.
     recurrence_rule: ev.recurrence_rule ?? null,
+    // Whose it is: never compared.
+    ...(ev.band_id ? { band_id: ev.band_id } : {}),
   };
 }
 

@@ -129,12 +129,12 @@ export const OfflineBanner: React.FC<OfflineBannerProps> = ({
               <WifiOff className="w-[18px] h-[18px] shrink-0" aria-hidden />
               {pendingCount > 0 && onOpenWaiting ? (
                 // "3 changes waiting": which ones? A tap lists them, with Send now (audit 12-15 C-18).
-                // py-3 -my-3: a taller tap, the same line height as the words, so the bar keeps its height
+                // py-4 -my-4: a 44 px tap, the same line height as the words, so the bar keeps its height
                 // (a change of height here sets off the layout observers over Live).
                 <button
                   type="button"
                   onClick={onOpenWaiting}
-                  className="flex-1 min-w-0 truncate bw-label-sm text-left underline underline-offset-2 decoration-current/40 py-3 -my-3"
+                  className="flex-1 min-w-0 truncate bw-label-sm text-left underline underline-offset-2 decoration-current/40 py-4 -my-4"
                 >
                   {t('You’re offline · {changes} waiting for signal', { changes })}
                 </button>
@@ -155,7 +155,7 @@ export const OfflineBanner: React.FC<OfflineBannerProps> = ({
                   type="button"
                   onClick={onSyncNow}
                   aria-label={t('Try again')}
-                  className="relative -m-2 p-2 shrink-0 rounded-full active:scale-[var(--press-scale,0.97)] transition-transform"
+                  className="relative -m-3.5 p-3.5 shrink-0 rounded-full active:scale-[var(--press-scale,0.97)] transition-transform"
                 >
                   <RefreshCw className="w-4 h-4" aria-hidden />
                 </button>
@@ -169,12 +169,12 @@ export const OfflineBanner: React.FC<OfflineBannerProps> = ({
               <button
                 type="button"
                 onClick={onOpenWaiting}
-                className="flex-1 min-w-0 truncate bw-label-sm text-left underline underline-offset-2 decoration-current/40 py-3 -my-3"
+                className="flex-1 min-w-0 truncate bw-label-sm text-left underline underline-offset-2 decoration-current/40 py-4 -my-4"
               >
                 {t('Not sent yet: {changes}', { changes })}
               </button>
               {onSyncNow && (
-                <button type="button" onClick={onSyncNow} className="relative -my-3 py-3 shrink-0 bw-label-sm active:scale-[var(--press-scale,0.97)] transition-transform">
+                <button type="button" onClick={onSyncNow} className="relative -my-4 py-4 shrink-0 bw-label-sm active:scale-[var(--press-scale,0.97)] transition-transform">
                   {t('Send now')}
                 </button>
               )}
@@ -194,7 +194,7 @@ export const OfflineBanner: React.FC<OfflineBannerProps> = ({
                   type="button"
                   onClick={onSyncNow}
                   aria-label={t('Send now')}
-                  className="relative -m-2 p-2 shrink-0 rounded-full active:scale-[var(--press-scale,0.97)] transition-transform"
+                  className="relative -m-3.5 p-3.5 shrink-0 rounded-full active:scale-[var(--press-scale,0.97)] transition-transform"
                 >
                   <RefreshCw className="w-4 h-4 animate-spin" aria-hidden />
                 </button>

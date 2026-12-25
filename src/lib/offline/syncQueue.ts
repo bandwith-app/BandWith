@@ -32,6 +32,7 @@ import {
   songsBeforeSetlists,
   type QueuedSetlist,
 } from './repertoireReplay';
+import { keepSentRepertoire } from './repertoireSent';
 
 /** Per-user queue keys live under the `bw:` prefix that clearOfflineCache() wipes on logout. */
 export const OFFLINE_QUEUE_PREFIX = 'bw:offline_queue:';
@@ -1043,6 +1044,7 @@ const sendKept = async (send: () => Promise<KeptOutcome>): Promise<ExecOutcome> 
 const executeMutation = async (mutation: OfflineMutation, owner: string | null = null, clashed: DroppedMutation[] = [], made?: OfflineMutation): Promise<ExecOutcome> => {
   if (isRepertoireMutation(mutation.type)) {
     const out = await replayRepertoire(mutation.type, mutation.payload, owner);
+    if (out.ok) await keepSentRepertoire(mutation.type, mutation.payload).catch(() => undefined);
     return out.ok ? { ok: true } : { ok: false, error: out.error, ...(out.refused ? { refused: true } : {}) };
   }
   if (isKeptAction(mutation.type)) {

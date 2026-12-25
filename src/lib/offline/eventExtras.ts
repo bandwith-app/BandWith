@@ -15,6 +15,7 @@ import { saveExistingGigSetlist, SetlistConflictError, type LoadedGigSetlist } f
 import { keepRefused, LIVE_REFUSED_EVENT } from '@/lib/liveOutbox';
 import { notifySetlistSaved } from '@/lib/services/setlistNotify';
 import { diffSetlist } from '@/lib/setlistChanges';
+import { keepSentRepertoire } from './repertoireSent';
 import { sessionUserId } from '@/lib/sessionUser';
 import { syncEventTasks, type EventTaskDraft } from '@/lib/services/eventTasks';
 import { getEventMemberMoney, saveEventLineup, type LineupRow } from '@/lib/services/eventMemberMoney';
@@ -322,6 +323,9 @@ const tellSetlist = (eventId: string, setlistId: string, { tell, songs }: Queued
   if (tell) void notifySetlistSaved({ setlistId, eventId, change: diffSetlist([], songs.map((s) => ({ songId: s.song_id, setNumber: s.set_number }))) });
 };
 
+const keepInRepertoire = (setlistId: string, { bandId, name, songs, loaded }: QueuedSetlist): Promise<void> =>
+  keepSentRepertoire(loaded?.id ? 'save_setlist' : 'create_setlist', { setlistId, bandId, name, songs, keepName: !!loaded?.id }).catch(() => undefined);
+
 const saveSetlist = async (eventId: string, setlist: QueuedSetlist, owner?: string | null): Promise<void> => {
   const { data: ev, error: readErr } = await supabase.from('events').select('setlist_id').eq('id', eventId).maybeSingle();
   if (readErr) throw readErr;
@@ -361,6 +365,7 @@ const saveSetlist = async (eventId: string, setlist: QueuedSetlist, owner?: stri
       throw err;
     }
     if (own) tellSetlist(eventId, existingId, setlist);
+    await keepInRepertoire(existingId, setlist);
     return;
   }
   if (setlist.songs.length === 0) return;
@@ -382,6 +387,7 @@ const saveSetlist = async (eventId: string, setlist: QueuedSetlist, owner?: stri
   const { error: linkErr } = await supabase.from('events').update({ setlist_id: setlistId }).eq('id', eventId);
   if (linkErr) throw linkErr;
   tellSetlist(eventId, setlistId, setlist);
+  await keepInRepertoire(setlistId, setlist);
 };
 
 const saveLineup = async (eventId: string, { lineup = [], lineupBase: base, lineupOnlyNew: onlyNew, lineupSheet: sheet }: QueuedEventExtras, owner?: string | null): Promise<void> => {

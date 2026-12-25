@@ -12,6 +12,7 @@ import { errorFrom } from '@/lib/offline/networkErrors';
 import { supabase } from '@/lib/supabase';
 import { APP_URL } from '@/lib/appUrl';
 import { t } from '@/lib/i18n';
+import { changeCopy, renewCopy } from '@/lib/offline/keptCopy';
 import { asStageData, toStageRow, type StageData } from '@/lib/stagePlot';
 import type { ShowTimes } from '@/lib/showSchedule';
 
@@ -150,8 +151,15 @@ export async function saveEventStage(
     }
     return { error: new Error(t("This change wasn't saved: only band admins can edit the rider & stage.")) };
   }
+  void renewCopy(copyOf(eventId), bandId, () => getEventStage(eventId));
   return { error: null };
 }
+
+/** A gig's stage as this device keeps it (useEventStage). */
+const copyOf = (eventId: string) => `stage:${eventId}`;
+/** The stage as it is stored now, in the copy too: an edit made with no signal starts from it and from its revision, never from the one before my own save. */
+const keepStored = (eventId: string, bandId: string, data: StageData, now: Pick<EventStage, 'revision' | 'agreedResetAt'>, updatedAt?: string): void =>
+  void changeCopy<EventStage | null>(copyOf(eventId), bandId, (was) => ({ data, saved: true, ...now, updatedAt: updatedAt ?? was?.updatedAt ?? null }), Date.now());
 
 /** How a checked save went (migration 300, case 260). */
 export type StageSaveResult =
@@ -196,6 +204,8 @@ export async function saveEventStageChecked(
   const at = (r?: Record<string, unknown>) => (typeof r?.agreed_reset_at === 'string' ? r.agreed_reset_at : null);
   if (res.saved) {
     const agreed = res.stage?.venue_agreed;
+    const stored = typeof agreed === 'boolean' ? { ...stage, venueAgreed: agreed } : stage;
+    keepStored(eventId, bandId, stored, { revision: revisionOf(res.stage ?? { revision: res.revision }), agreedResetAt: at(res.stage) }, new Date().toISOString());
     return {
       status: 'saved',
       revision: revisionOf(res.stage ?? { revision: res.revision }),
@@ -203,9 +213,11 @@ export async function saveEventStageChecked(
       ...(typeof agreed === 'boolean' ? { venueAgreed: agreed } : {}),
     };
   }
+  const theirs = asStageData((res.stage ?? null) as any);
+  if (res.stage) keepStored(eventId, bandId, theirs, { revision: revisionOf(res.stage), agreedResetAt: at(res.stage) });
   return {
     status: 'conflict',
-    theirs: asStageData((res.stage ?? null) as any),
+    theirs,
     revision: revisionOf(res.stage),
     by: res.by ?? null,
     byName: res.by_name ?? null,
