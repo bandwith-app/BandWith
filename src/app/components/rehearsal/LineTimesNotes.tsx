@@ -26,33 +26,37 @@ export const otherLengthText = (other: { file: number; song: number }, t: Return
  * A .lrc's times in the import preview: what they do, and what to know before
  * using them (another recording's length, lines timed by hand already, no BPM).
  */
-export const LineTimesNotes: React.FC<{ times: LineTimes; song: TimesFor; fits: boolean; bpm: string; onBpm: (bpm: string) => void }> = ({
+export const LineTimesNotes: React.FC<{ times: LineTimes; song: TimesFor; fits: boolean; bpm: string; onBpm: (bpm: string) => void; /** 'light': on the page's own colors. */ tone?: 'sheet' | 'light' }> = ({
   times,
   song,
   fits,
   bpm,
   onBpm,
+  tone = 'sheet',
 }) => {
   const t = useT();
+  const light = tone === 'light';
+  const ink = light ? 'text-foreground' : 'text-sheet-foreground';
+  const soft = light ? 'text-foreground' : 'text-sheet-foreground/85';
   const other = otherLength(times, song.durationSeconds);
-  if (song.cut) return <p className="bw-body-md text-sheet-foreground">{t('This song’s recording plays only some sections: the file’s times can’t be used.')}</p>;
+  if (song.cut) return <p className={`bw-body-md ${ink}`}>{t('This song’s recording plays only some sections: the file’s times can’t be used.')}</p>;
   const notes = [
     fits ? t('The song has these words already: add only the times, and your words and chords stay as they are.') : null,
     song.timed ? t('This song’s lines are timed already: the file’s times replace those.') : null,
     other ? otherLengthText(other, t) : null,
   ].filter(Boolean);
   return (
-    <div className="flex flex-col gap-3 rounded-[16px] bg-sheet-foreground/[0.08] px-4 py-3" data-line-times>
-      <p className="bw-label-md text-sheet-foreground">{t('{n} lines with their times: Live lights them by itself.', { n: times.ms.length })}</p>
+    <div className={`flex flex-col gap-3 rounded-[16px] px-4 py-3 ${light ? 'bg-card' : 'bg-sheet-foreground/[0.08]'}`} data-line-times>
+      <p className={`bw-label-md ${ink}`}>{t('{n} lines with their times: Live lights them by itself.', { n: times.ms.length })}</p>
       {notes.map((n) => (
-        <p key={n} className="bw-body-md text-sheet-foreground/85">
+        <p key={n} className={`bw-body-md ${soft}`}>
           {n}
         </p>
       ))}
       {!song.bpm.trim() && (
         <div className="flex flex-col gap-2">
-          <p className="bw-body-md text-sheet-foreground/85">{t('Live counts in beats: write the song’s BPM to use the times.')}</p>
-          <TimesBpm value={bpm} onChange={onBpm} recording={song.recording} tone="sheet" className="max-w-[260px]" />
+          <p className={`bw-body-md ${soft}`}>{t('Live counts in beats: write the song’s BPM to use the times.')}</p>
+          <TimesBpm value={bpm} onChange={onBpm} recording={song.recording} tone={light ? 'default' : 'sheet'} className="max-w-[260px]" />
         </div>
       )}
     </div>

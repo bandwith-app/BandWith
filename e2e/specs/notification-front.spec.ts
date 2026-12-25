@@ -2,7 +2,7 @@ import { test, expect, type App } from '../fixtures';
 import type { Locator } from '@playwright/test';
 import type { NotificationTarget } from '../../src/lib/notificationRouting';
 import { keepEditing, question, setReadFaults, setWriteFaults } from '../support/b2';
-import { escapeRe, eventDetail, openCreate, openEvent, openEventOptions, pickGigDate, SEED, systemBack, toGigCheckStep } from '../support/flows';
+import { escapeRe, eventDetail, openCreate, openEvent, openEventOptions, pickGigDate, SEED, systemBack } from '../support/flows';
 import { openHub, openHubPage } from '../support/hub';
 import { FOCUS, liveDialog, openLive, openWithFocusSongs, type SeedNote } from '../support/live';
 import { openRepertoire, openSong, songPage } from '../support/songs';
@@ -329,7 +329,6 @@ for (const tag of ['', ' @duo-book'])
     await start();
     await openCreate(app, 'New gig');
     await pickGigDate(app);
-    await toGigCheckStep(app);
     const events = (await app.readDb()).events.length;
     await setWriteFaults(app, { 'events.insert': 'slow' });
     await app.page.getByRole('button', { name: new RegExp(escapeRe(app.t('Create gig')), 'i') }).filter({ visible: true }).last().click();
@@ -350,7 +349,6 @@ for (const tag of ['', ' @duo-book'])
     await start();
     await openCreate(app, 'New gig');
     await pickGigDate(app);
-    await toGigCheckStep(app);
     await app.page.evaluate(() => localStorage.setItem('bw-e2e-rpc-faults', JSON.stringify({ bw_save_event_lineup: 'fail' })));
     const chat = vis(app.page.locator('.bw-chat-detail')).last();
     await app.page.getByRole('button', { name: new RegExp(escapeRe(app.t('Create gig')), 'i') }).filter({ visible: true }).last().click();

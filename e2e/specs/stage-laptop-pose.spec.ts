@@ -1,6 +1,6 @@
 import type { BrowserContext, Locator } from '@playwright/test';
 import { test, expect, type App } from '../fixtures';
-import { openEvent, eventDetail, SEED } from '../support/flows';
+import { openEvent, eventDetail, SEED, fullScreenOf } from '../support/flows';
 import { openWith } from '../support/rehearsal';
 
 /**
@@ -119,7 +119,7 @@ test.describe('Stage mode in Laptop pose with the device’s status-bar inset', 
     await app.settle();
     await expectBarAbove(app, cached, 'the wedge, a song’s words');
 
-    await app.button('Full screen', { exact: true }).first().click();
+    await (await fullScreenOf(app)).click();
     await app.settle();
     await expectBarAbove(app, cached, 'the wedge, Song only');
     await app.check('laptop wedge offline, Song only, device inset');

@@ -172,7 +172,7 @@ export const ConfirmedExpanded: React.FC<ConfirmedExpandedProps> = ({
                 {nextGig.address && <span className="bw-label-xs opacity-85 truncate">{nextGig.address}</span>}
               </div>
               <div className="grid grid-cols-3 gap-2">
-                <TimeTile label={t('Load in')} value={nextGig.timeline.loadIn} className="bg-card text-card-foreground" />
+                <TimeTile label={t('Load-in')} value={nextGig.timeline.loadIn} className="bg-card text-card-foreground" />
                 <TimeTile label={t('Soundcheck', { context: 'tile' })} value={nextGig.timeline.soundcheck} className="bg-card text-card-foreground" />
                 <TimeTile label={t('Show')} value={nextGig.timeline.show} className="bg-surface-inverse text-surface-inverse-foreground" />
               </div>
@@ -243,7 +243,7 @@ export const ConfirmedExpanded: React.FC<ConfirmedExpandedProps> = ({
                               </div>
                             )}
                             <div className="grid grid-cols-3 gap-2">
-                              <TimeTile label={t('Load in')} value={gig.timeline.loadIn} className="bg-foreground/[0.08]" />
+                              <TimeTile label={t('Load-in')} value={gig.timeline.loadIn} className="bg-foreground/[0.08]" />
                               <TimeTile label={t('Soundcheck', { context: 'tile' })} value={gig.timeline.soundcheck} className="bg-foreground/[0.08]" />
                               <TimeTile label={t('Show')} value={gig.timeline.show} className="bg-foreground/[0.08]" />
                             </div>

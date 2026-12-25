@@ -57,7 +57,7 @@ describe('EventRSVPSheet: the day and time answered for', () => {
     const onAccept = vi.fn(async () => {});
     const onDecline = vi.fn(async () => {});
     render(<EventRSVPSheet notification={invite} calendarEvents={moved} onAccept={onAccept} onDecline={onDecline} onClose={() => {}} currentUserId="u1" />);
-    fireEvent.click(screen.getByRole('radio', { name: "CAN'T MAKE IT" }));
+    fireEvent.click(screen.getByRole('radio', { name: "I can't" }));
     fireEvent.click(screen.getByRole('button', { name: 'Send RSVP' }));
     await vi.waitFor(() => expect(onDecline).toHaveBeenCalledWith(undefined, { date: '2026-12-19', time: '21:00', source: 'event', series: { repeats: false } }));
   });
@@ -70,7 +70,7 @@ describe('EventRSVPSheet: the day and time answered for', () => {
     eventRow.mockResolvedValue({ data: { event_date: '2026-12-19', start_time: '21:00:00', is_recurring: false }, error: null });
     const onAccept = vi.fn(async () => {});
     render(<EventRSVPSheet notification={invite} calendarEvents={[]} onAccept={onAccept} onDecline={vi.fn(async () => {})} onClose={() => {}} currentUserId="u1" />);
-    fireEvent.click(screen.getByRole('radio', { name: 'GOING' }));
+    fireEvent.click(screen.getByRole('radio', { name: "I'm in" }));
     fireEvent.click(screen.getByRole('button', { name: 'Send RSVP' }));
     await screen.findByText('The date changed. Check it and answer again.');
     expect(onAccept).not.toHaveBeenCalled();
@@ -86,7 +86,7 @@ describe('EventRSVPSheet: the day and time answered for', () => {
     eventRow.mockResolvedValue({ data: { event_date: '2026-12-18', start_time: '20:00:00', is_recurring: false }, error: null });
     const onAccept = vi.fn(async () => {});
     render(<EventRSVPSheet notification={invite} calendarEvents={[]} onAccept={onAccept} onDecline={vi.fn(async () => {})} onClose={() => {}} currentUserId="u1" />);
-    fireEvent.click(screen.getByRole('radio', { name: 'GOING' }));
+    fireEvent.click(screen.getByRole('radio', { name: "I'm in" }));
     fireEvent.click(screen.getByRole('button', { name: 'Send RSVP' }));
     await vi.waitFor(() => expect(onAccept).toHaveBeenCalledWith(undefined, expect.objectContaining({ date: '2026-12-18', time: '20:00:00', source: 'event' })));
     release({ data: null, error: null });
@@ -101,7 +101,7 @@ describe('EventRSVPSheet: the day and time answered for', () => {
     const residency = { ...invite, data: { ...invite.data, event_date: undefined, event_time: undefined, residency: true, series_id: 's1' } } as unknown as Notification;
     for (const n of [invite, residency]) {
       render(<EventRSVPSheet notification={n} calendarEvents={[]} onAccept={onAccept} onDecline={onDecline} onClose={() => {}} currentUserId="u1" />);
-      fireEvent.click(screen.getByRole('radio', { name: 'GOING' }));
+      fireEvent.click(screen.getByRole('radio', { name: "I'm in" }));
       fireEvent.click(screen.getByRole('button', { name: 'Send RSVP' }));
       await screen.findByText('We couldn’t check the date of this event, so your answer wasn’t sent. Try again.');
       cleanup();
@@ -122,7 +122,7 @@ describe('EventRSVPSheet: conflicts from the calendar only', () => {
     eventRow.mockReset().mockResolvedValue({ data: null, error: null });
     const onAccept = vi.fn(async () => {});
     render(<EventRSVPSheet notification={residency} calendarEvents={moved} onAccept={onAccept} onDecline={vi.fn(async () => {})} onClose={() => {}} currentUserId="u1" />);
-    fireEvent.click(screen.getByRole('radio', { name: 'GOING' }));
+    fireEvent.click(screen.getByRole('radio', { name: "I'm in" }));
     fireEvent.click(screen.getByRole('button', { name: 'Send RSVP' }));
     await screen.findByText('We couldn’t check the date of this event, so your answer wasn’t sent. Try again.');
     expect(onAccept).not.toHaveBeenCalled();
@@ -133,7 +133,7 @@ describe('EventRSVPSheet: conflicts from the calendar only', () => {
     render(<EventRSVPSheet notification={residency} calendarEvents={moved} onAccept={onAccept} onDecline={vi.fn(async () => {})} onClose={() => {}} currentUserId="u1" />);
     // Night two isn't on this phone: answered once it is shown (final audit #5).
     await vi.waitFor(() => expect(screen.getByTestId('rsvp-nights').textContent).toContain(formatDayShort('2026-12-20')));
-    fireEvent.click(screen.getByRole('radio', { name: 'GOING' }));
+    fireEvent.click(screen.getByRole('radio', { name: "I'm in" }));
     fireEvent.click(screen.getByRole('button', { name: 'Send RSVP' }));
     await vi.waitFor(() => expect(onAccept).toHaveBeenCalledWith(undefined, expect.objectContaining({ date: '2026-12-19', source: 'event' })));
   });
@@ -146,7 +146,7 @@ describe('EventRSVPSheet: conflicts from the calendar only', () => {
     nightRows.mockReset().mockResolvedValue({ data: [{ id: 'e1', event_date: '2026-12-20', start_time: '21:00:00' }, { id: 'e2', event_date: '2026-12-21', start_time: '21:00:00' }], error: null });
     const onAccept = vi.fn(async () => {});
     render(<EventRSVPSheet notification={residency} calendarEvents={moved} onAccept={onAccept} onDecline={vi.fn(async () => {})} onClose={() => {}} currentUserId="u1" />);
-    fireEvent.click(screen.getByRole('radio', { name: 'GOING' }));
+    fireEvent.click(screen.getByRole('radio', { name: "I'm in" }));
     fireEvent.click(screen.getByRole('button', { name: 'Send RSVP' }));
     await screen.findByText('The date changed. Check it and answer again.');
     expect(screen.getAllByText(formatDayShort('2026-12-20')).length).toBeGreaterThan(0);
@@ -161,7 +161,7 @@ describe('EventRSVPSheet: conflicts from the calendar only', () => {
     eventRow.mockReset().mockResolvedValue({ data: { event_date: '2026-12-18', start_time: '21:00:00', is_recurring: false }, error: null });
     const onAccept = vi.fn(async () => {});
     render(<EventRSVPSheet notification={residency} calendarEvents={tbd} onAccept={onAccept} onDecline={vi.fn(async () => {})} onClose={() => {}} currentUserId="u1" />);
-    fireEvent.click(screen.getByRole('radio', { name: 'GOING' }));
+    fireEvent.click(screen.getByRole('radio', { name: "I'm in" }));
     fireEvent.click(screen.getByRole('button', { name: 'Send RSVP' }));
     await screen.findByText('The time changed. Check it and answer again.');
     expect(onAccept).not.toHaveBeenCalled();

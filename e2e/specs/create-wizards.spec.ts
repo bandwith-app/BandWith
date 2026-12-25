@@ -1,5 +1,5 @@
 import { test, expect, type App } from '../fixtures';
-import { escapeRe, isWide, openCreate, systemBack } from '../support/flows';
+import { escapeRe, gigTitle, isWide, openCreate, systemBack } from '../support/flows';
 
 /**
  * Create wizards (gig, quote, rehearsal): leaving one half-way with
@@ -16,7 +16,6 @@ interface Wizard {
 }
 
 const WIZARDS: Wizard[] = [
-  // The gig's first text field is its title (step 1 is What, Dec 20 feedback 96).
   { kind: 'gig', item: 'New gig', title: 'Event title', close: 'Close gig wizard' },
   { kind: 'quote', item: 'New quote', title: 'Client full name', close: 'Close quote wizard' },
   { kind: 'rehearsal', item: 'New rehearsal', title: 'Rehearsal title (optional)', close: 'Close rehearsal wizard' },
@@ -27,6 +26,7 @@ const leaveSheet = (app: App, w: Wizard) =>
 
 /** The wizard's first text field, by placeholder or label (the composer labels it). */
 const titleField = (app: App, w: Wizard) =>
+  w.kind === 'gig' ? gigTitle(app) :
   app.page
     .getByPlaceholder(app.t(w.title))
     .or(app.page.getByRole('textbox', { name: app.t(w.title), exact: true }))
@@ -36,8 +36,8 @@ const titleField = (app: App, w: Wizard) =>
 async function startAndType(app: App, w: Wizard, text: string) {
   await openCreate(app, w.item);
   await titleField(app, w).fill(text);
-  // Half-way: the next step on phones (tablets compose on one screen).
-  if (!(await isWide(app))) {
+  // Half-way: a rehearsal's next step on phones (a gig and a quote are one page; tablets compose on one screen).
+  if (w.kind === 'rehearsal' && !(await isWide(app))) {
     await app.page.getByRole('button', { name: new RegExp(`^${escapeRe(app.t('NEXT'))}$`, 'i') }).filter({ visible: true }).last().click();
     await app.settle();
   }
@@ -104,7 +104,7 @@ test.describe('quote wizard from the Quotes card', () => {
     test.skip(testInfo.project.name === 'duo-laptop', 'no Quotes card on the laptop-pose Home');
     const w = WIZARDS.find((x) => x.kind === 'quote')!;
     await app.page.getByRole('button', { name: new RegExp(app.t('ACTIVE QUOTES'), 'i') }).first().click();
-    await expect(app.page.getByRole('heading', { name: app.t('All quotes') })).toBeVisible();
+    await expect(app.page.getByRole('heading', { name: app.t('Quotes'), exact: true })).toBeVisible();
     await app.page.getByRole('button', { name: app.t('New quote'), exact: true }).filter({ visible: true }).first().click();
     await expect(titleField(app, w)).toBeVisible();
     await app.check('quote wizard from Quotes');
@@ -116,6 +116,6 @@ test.describe('quote wizard from the Quotes card', () => {
       .first()
       .click();
     await expect(titleField(app, w)).toHaveCount(0);
-    await expect(app.page.getByRole('heading', { name: app.t('All quotes') })).toBeVisible();
+    await expect(app.page.getByRole('heading', { name: app.t('Quotes'), exact: true })).toBeVisible();
   });
 });

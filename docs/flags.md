@@ -196,6 +196,19 @@ On:
 - **Options**: edit (admins) or suggest a change (members), notes, files, and More (Ready for Live, Play from a point, Ultimate Guitar, copy, delete). The status is changed from its chip at the top.
 - **The song's own band** (`src/lib/songBand.tsx`) says who plays in it and who runs it, whichever band is open.
 
-Off: today's page, unchanged. What a person chose with the flag on stays on their device and does nothing.
+- **The editor** (`src/app/components/songs/editor/`, blocks 3 and 4): one instead of Easy and Expert, from Options → Edit song. Details, Lyrics & chords, Chart; one draft and one Save, with the same offline queue, field merge and "two people changed it" choice as today (`useSongEdit`). Closing with changes keeps them on the device and says so; the next opening brings them back, with Discard. On a phone the rarer tools are under More tools; on a tablet or a computer they are all there.
+- **Add song** (admins, from Repertoire): the same screen. A title is enough; a song the band already has is said while the title is typed (`src/lib/songPage/twin.ts`), with Open it. Waiting songs, members' suggestions and the setlist's song picker keep today's sheet.
+- **Whose song**: `SongEditorPage` and `SongAddPage` take `mine` (a private song: "Only you", no sentence names a band) and work with the song's own band (`src/lib/songBand.tsx`), never the one open in the app.
+- **Lyrics & chords** (`useWordsBox.tsx`, `src/lib/songPage/words.ts`): one text box with the chords and the voices drawn over it. Each edit is matched word by word, so a chord goes with its word; a line nobody touched is saved byte for byte. A tap on a chord changes it, a drag moves it, Chord puts one on the word at the caret. A section's chords are copied from its own menu.
+
+Off: today's page and today's editor, unchanged. What a person chose with the flag on stays on their device and does nothing.
 
 **Test devices** can force it whatever the band says: in the web inspector, `localStorage.setItem('bw-song-page-v2', 'on')` (or `'off'`; remove the key to follow the band again), then open the song again.
+
+## Rollout flag: `my_songs` (per band, OFF by default)
+
+My songs (Repertoire 2.0): each musician's own songs and setlists beside the band's, in the same Repertoire. Same system and statements as `song_page_v2`, key `my_songs`. It needs the migrations from 325 on: don't switch it on before they are applied.
+
+On: the Repertoire has two places, the band's and My songs; a search looks in both; songs and setlists can be brought from a band and proposed back; admins review a member's version part by part. Off: the Repertoire as before; what was saved stays.
+
+**Test devices**: `localStorage.setItem('bw-my-songs', 'on')`. In a development build: the demo with `?demo-fixture=my-songs` (or `my-songs-empty`).

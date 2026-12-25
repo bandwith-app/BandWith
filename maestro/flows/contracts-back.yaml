@@ -14,6 +14,11 @@ tags: [ios, android]
       TITLE: rooftop session
 # Centred: at the bottom the row counts as visible under the fixed "Open Live"
 # bar, and the tap opened Live (12-22, the page is taller: "Your answer").
+# Gig day on a phone: what is still open is one row, that opens (2.0).
+- scrollUntilVisible:
+    element: "(?i).*things still open.*"
+    centerElement: true
+- tapOn: "(?i).*things still open.*"
 - scrollUntilVisible:
     element: "No contract yet.*"
     centerElement: true
@@ -26,6 +31,5 @@ tags: [ios, android]
 - assertVisible: "(?i)contracts & docs"
 - assertNotVisible: "(?i)read it, then send it"
 - tapOn: "Go back"
-- assertVisible: "(?i)show readiness.*"
 - assertVisible: "(?i)rooftop session"
 - takeScreenshot: contracts-back-on-gig

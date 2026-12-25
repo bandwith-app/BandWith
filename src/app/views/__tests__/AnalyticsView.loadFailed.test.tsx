@@ -91,13 +91,17 @@ describe('179: numbers that did not load are not zero', () => {
   it('the year’s gigs not read: “Couldn’t load your numbers” with Try again, never “No booked gigs”', async () => {
     reads.events.push({ data: null, error: failed });
     open();
-    const alert = await alertWith('Couldn’t load your numbers');
-    expect(screen.queryByText('No booked gigs this year yet.')).toBeNull();
+    // 2.0, on a phone: the folded row says it, and opens on Try again.
+    const row = await screen.findByRole('button', { name: /^Revenue by event type\s*Couldn’t load your numbers/ });
+    fireEvent.click(row);
+    const card = within(screen.getByTestId('money-by-type'));
+    const alert = card.getByRole('alert');
+    expect(card.queryByText('No booked gigs this year yet.')).toBeNull();
     expect(alert.textContent).not.toContain('Failed to fetch');
     // Try again reads them again, and the card fills in.
     fireEvent.click(within(alert).getByRole('button', { name: 'Try again' }));
-    await screen.findByText('Festival');
-    expect(screen.queryByText('Couldn’t load your numbers')).toBeNull();
+    await card.findByText('Festival');
+    expect(card.queryByText('Couldn’t load your numbers')).toBeNull();
   });
 
   it('the fees not read (bw_event_private) are not zero either', async () => {
@@ -148,6 +152,21 @@ describe('179 review: every figure that did not load says so', () => {
     expect(screen.queryByText('Your pay vs previous period')).toBeNull();
     fireEvent.click(within(alert).getByRole('button', { name: 'Try again' }));
     expect(retry).toHaveBeenCalled();
+  });
+
+  it('2.0: nothing loaded: said once, and one Try again reads it all', async () => {
+    const retry = vi.fn();
+    reads.rows.mockResolvedValueOnce({ data: null, missing: false, error: new Error('boom') });
+    reads.events.push({ data: null, error: failed });
+    render(<AnalyticsView onClose={() => {}} dashboardData={dashboard} dashboardLoad={{ failed: true, stale: false, retry }} isAdmin />);
+    const alert = await alertWith('Couldn’t load the money overview');
+    await vi.waitFor(() => expect(screen.queryByText('Monthly breakdown')).toBeNull());
+    expect(screen.queryByText('Couldn’t load your numbers')).toBeNull();
+    fireEvent.click(within(alert).getByRole('button', { name: 'Try again' }));
+    expect(retry).toHaveBeenCalledTimes(1);
+    await screen.findByTestId('money-overview');
+    fireEvent.click(await screen.findByRole('button', { name: /^Revenue by event type/ }));
+    await screen.findByText('Festival');
   });
 
   it('M2: a saved copy on screen says it is a saved copy', async () => {

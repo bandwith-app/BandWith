@@ -1,5 +1,5 @@
 import { test, expect, type App } from '../fixtures';
-import { openEvent, systemBack, SEED } from '../support/flows';
+import { openEvent, systemBack, SEED, fullScreenOf } from '../support/flows';
 import { openWith } from '../support/rehearsal';
 
 /**
@@ -65,7 +65,7 @@ test.describe('Stage and Live mode full screen', () => {
     await openLive(app, 'gig', SEED.gigToday);
     expect(await isFull(app)).toBe(false);
 
-    await app.button('Full screen', { exact: true }).first().click();
+    await (await fullScreenOf(app)).click();
     await app.settle();
     await expectFullScreen(app, 'gig', SEED.gigToday);
     if (!isLaptop()) {
@@ -79,10 +79,9 @@ test.describe('Stage and Live mode full screen', () => {
     await app.settle();
     await expect.poll(() => isFull(app)).toBe(false);
     await expect(liveDialog(app, 'gig', SEED.gigToday)).toBeAttached();
-    await expect(app.button('Full screen', { exact: true }).first()).toBeVisible();
 
     // The button leaves it too.
-    await app.button('Full screen', { exact: true }).first().click();
+    await (await fullScreenOf(app)).click();
     await app.settle();
     await expectFullScreen(app, 'gig', SEED.gigToday);
     // Exit closes Stage mode; opened again, it comes back full screen.
@@ -168,7 +167,7 @@ test.describe('Stage and Live mode full screen', () => {
     }
 
     // …and full screen, where the song is all there is (Song only): the same named symbols.
-    await app.button('Full screen', { exact: true }).first().click();
+    await (await fullScreenOf(app)).click();
     await app.settle();
     await expect.poll(() => isFull(app)).toBe(true);
     const full = isLaptop()

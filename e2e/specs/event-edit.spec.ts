@@ -6,8 +6,10 @@ import {
   gigSetlistSheet,
   lineupList,
   openEditor,
+  openReadiness,
   saveSheet,
   savedSetlistButton,
+  songsEdit,
   sectionEdit,
   showGigSetlist, addTodo, todoRow, todosOf } from '../support/event';
 
@@ -293,7 +295,7 @@ test.describe('admin edits a rehearsal from its overview', () => {
   });
 
   test('focus songs: loading a saved setlist is saved and shown on the overview', async ({ app }) => {
-    await sectionEdit(app, 'FOCUS SONGS').click();
+    await songsEdit(app).click();
     const sheet = app.page.getByRole('dialog').last();
     await expect(sheet).toBeVisible();
     await savedSetlistButton(app, sheet).click();
@@ -349,6 +351,7 @@ test('a personal gig keeps its Edit, now in Options', async ({ app }) => {
 test.describe('Show readiness (admin)', () => {
   test('"No contract yet" opens Contracts & docs with a new contract for the gig', async ({ app }) => {
     await openEvent(app, SEED.gigToday);
+    await openReadiness(app);
     const row = eventDetail(app).getByRole('button', { name: new RegExp(app.t('No contract yet')) });
     await row.scrollIntoViewIfNeeded();
     await row.click();
@@ -367,6 +370,7 @@ test.describe('Show readiness (admin)', () => {
   // at its bottom edge, the tab bar steps away.
   test('the new contract form fills the pane, its action pinned at the bottom', async ({ app }) => {
     await openEvent(app, SEED.gigToday);
+    await openReadiness(app);
     const row = eventDetail(app).getByRole('button', { name: new RegExp(app.t('No contract yet')) });
     await row.scrollIntoViewIfNeeded();
     await row.click();
@@ -401,6 +405,7 @@ test.describe('Show readiness (admin)', () => {
   for (const how of ['the screen Back', 'the system Back'] as const) {
     test(`@smoke opened from "No contract yet", ${how} returns to the gig`, async ({ app }) => {
       await openEvent(app, SEED.gigToday);
+      await openReadiness(app);
       const row = eventDetail(app).getByRole('button', { name: new RegExp(app.t('No contract yet')) });
       await row.scrollIntoViewIfNeeded();
       await row.click();
@@ -450,6 +455,7 @@ test.describe('Show readiness (admin)', () => {
     await search.last().getByRole('button', { name: new RegExp(SEED.gigToday, 'i') }).first().click();
     await expect(eventDetail(app)).toBeVisible();
     await app.settle();
+    await openReadiness(app);
     const row = eventDetail(app).getByRole('button', { name: new RegExp(app.t('No contract yet')) });
     await row.scrollIntoViewIfNeeded();
     await row.click();
@@ -500,6 +506,7 @@ test.describe('Show readiness rows open their fix (admin)', () => {
   });
 
   test('"No venue yet" opens Venue & location', async ({ app }) => {
+    await openReadiness(app);
     const row = eventDetail(app).getByRole('button', { name: new RegExp(app.t('No venue yet')) });
     await row.scrollIntoViewIfNeeded();
     await row.click();
@@ -509,6 +516,7 @@ test.describe('Show readiness rows open their fix (admin)', () => {
   });
 
   test('"No setlist yet" opens the setlist', async ({ app }) => {
+    await openReadiness(app);
     const row = eventDetail(app).getByRole('button', { name: new RegExp(app.t('No setlist yet')) });
     await row.scrollIntoViewIfNeeded();
     await row.click();

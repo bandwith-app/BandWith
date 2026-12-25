@@ -36,6 +36,17 @@ afterEach(() => {
   mocks.reply.mockReset();
 });
 
+/** 2.0: a question from the client opens the reply; else "Write to …" does. A draft left is open already. */
+const replyBox = async () => {
+  const start = await waitFor(() => {
+    const el = screen.queryByLabelText('Reply to the client') ?? screen.queryByRole('button', { name: /^(Reply|Write) to / });
+    expect(el).toBeTruthy();
+    return el!;
+  });
+  if (start.tagName !== 'TEXTAREA') fireEvent.click(start);
+  return (await screen.findByLabelText('Reply to the client')) as HTMLTextAreaElement;
+};
+
 describe('QuoteClientLink: one conversation per client', () => {
   it('labels the previous client’s message by its link, the current one by name', async () => {
     mocks.state.mockResolvedValue({ data: state, error: null });
@@ -50,7 +61,7 @@ describe('QuoteClientLink: one conversation per client', () => {
     mocks.reply.mockResolvedValue({ data: null, error: new Error('BW_LINK_CHANGED: this conversation is with a client the quote is no longer for') });
     const notify = vi.fn();
     render(<QuoteClientLink quote={quote} onSend={() => {}} notify={notify} />);
-    fireEvent.change(await screen.findByLabelText('Reply to the client'), { target: { value: 'Yes, two sets.' } });
+    fireEvent.change(await replyBox(), { target: { value: 'Yes, two sets.' } });
     fireEvent.click(screen.getByText('Send reply'));
     await waitFor(() => expect(notify).toHaveBeenCalled());
     expect(mocks.reply).toHaveBeenCalledWith(quote.id, 'Yes, two sets.', TOKEN_B);

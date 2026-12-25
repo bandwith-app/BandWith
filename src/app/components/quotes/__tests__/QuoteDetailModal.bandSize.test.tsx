@@ -5,7 +5,7 @@
  */
 import React from 'react';
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { render, cleanup, screen } from '@testing-library/react';
+import { render, cleanup, screen, fireEvent } from '@testing-library/react';
 
 vi.mock('@/lib/supabase', () => {
   const chain: any = new Proxy(function () {}, {
@@ -24,7 +24,7 @@ vi.mock('@/lib/services/pricing', async (orig) => {
 });
 vi.mock('@/app/components/quotes/QuoteShareModal', () => ({ QuoteShareModal: () => null }));
 vi.mock('@/app/components/ui/WeatherWidget', () => ({ WeatherWidget: () => null }));
-vi.mock('@/app/components/quotes/QuoteClientLink', () => ({ QuoteClientLink: () => null }));
+vi.mock('@/app/components/quotes/QuoteClientLink', () => ({ QuoteClientLink: ({ children }: { children?: React.ReactNode }) => <>{children}</> }));
 vi.mock('@/app/components/dashboard/DateHoldAnswers', () => ({ DateHoldAnswers: () => null }));
 vi.setConfig({ testTimeout: 60_000 });
 
@@ -41,6 +41,8 @@ const quote = {
   eventTitle: 'Birthday party', eventDate: '2027-01-09', currency: 'USD', total: 1800, subtotal: 1800, baseFee: 1800,
   clientName: 'Olivia Reed', validUntil: '2027-01-01', musicians: [], productionTier: 'none',
 } as any;
+/** Prices, client and event are folded (2.0). */
+const unfold = () => { for (const n of [/^Prices/, /^Client and event/]) fireEvent.click(screen.getByRole('button', { name: n })); };
 const musicians = () => screen.getByText('Musicians').parentElement?.textContent;
 
 afterEach(cleanup);
@@ -48,16 +50,19 @@ afterEach(cleanup);
 describe('QuoteDetailModal: the band size the client reads', () => {
   it('nothing saved: the band’s usual size, on the row and on the band’s line', async () => {
     render(<QuoteDetailModal quote={quote} onClose={() => {}} />);
+    unfold();
     expect(await screen.findByText('5-piece band')).toBeTruthy();
     expect(musicians()).toBe('Musicians5');
   });
   it('a count saved with nobody named', async () => {
     render(<QuoteDetailModal quote={{ ...quote, musicianCount: 6 }} onClose={() => {}} />);
+    unfold();
     expect(await screen.findByText('6-piece band')).toBeTruthy();
     expect(musicians()).toBe('Musicians6');
   });
   it('a package for five with one person named', async () => {
     render(<QuoteDetailModal quote={{ ...quote, musicianCount: 5, musicians: [{ id: 'm1', name: 'Ava Chen', instrument: 'Vocals', fee: 0 }] }} onClose={() => {}} />);
+    unfold();
     expect(await screen.findByText('5-piece band')).toBeTruthy();
     expect(musicians()).toBe('Musicians5');
   });

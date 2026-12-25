@@ -57,7 +57,7 @@ describe('the mini player and the song’s own page', () => {
   it('its book opens the page, never the reader; the song’s own band decides', () => {
     render(<MiniPlayer />);
     fireEvent.click(screen.getByRole('button', { name: 'Open the song' }));
-    expect(from.openSongAt).toHaveBeenCalledWith({ id: 's1', page: true });
+    expect(from.openSongAt).toHaveBeenCalledWith({ id: 's1', bandId: 'band-2', page: true });
     expect(from.openLyrics).not.toHaveBeenCalled();
     expect(new Set(from.asked)).toEqual(new Set(['band-2']));
   });

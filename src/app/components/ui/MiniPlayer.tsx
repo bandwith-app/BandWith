@@ -195,7 +195,7 @@ export const MiniPlayer: React.FC<{ bandName?: string | null }> = ({ bandName })
                     size="sm"
                     icon={<BookOpen />}
                     onClick={() =>
-                      toPage ? openSongAt({ id: p.track!.id, page: true }) : openLyrics({ songId: p.track!.id, title: p.track!.title, artist: p.track!.artist, lyrics: p.track!.lyrics || '' })
+                      toPage ? openSongAt({ id: p.track!.id, bandId: p.track!.bandId, page: true }) : openLyrics({ songId: p.track!.id, title: p.track!.title, artist: p.track!.artist, lyrics: p.track!.lyrics || '' })
                     }
                   />
                 )}

@@ -89,7 +89,7 @@ afterEach(cleanup);
 describe('the sets of a new gig', () => {
   it('has no "Manual" row and no set name to type', () => {
     render(<CreateEventModal onClose={vi.fn()} onCreate={vi.fn(async () => true)} draft={draft as any} currentUserId="me" />);
-    fireEvent.click(screen.getByText('Setlist & songs'));
+    fireEvent.click(screen.getByRole('button', { name: /^Setlist/ }));
     expect(screen.getByText('Harlem Nocturne')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Manual' })).toBeNull();
     expect(screen.queryByRole('textbox', { name: 'Set name' })).toBeNull();
@@ -98,7 +98,7 @@ describe('the sets of a new gig', () => {
   it('New set, then a song of Set 1 added to Set 2: it moves, it is sent once', async () => {
     const onCreate = vi.fn(async () => true);
     render(<CreateEventModal onClose={vi.fn()} onCreate={onCreate} draft={draft as any} currentUserId="me" />);
-    fireEvent.click(screen.getByText('Setlist & songs'));
+    fireEvent.click(screen.getByRole('button', { name: /^Setlist/ }));
     fireEvent.click(screen.getByRole('button', { name: 'New set' }));
     fireEvent.click(screen.getByRole('button', { name: 'Add songs to Set 2' }));
     expect(screen.getByText('picker for Set 2')).toBeTruthy();

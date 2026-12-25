@@ -61,6 +61,8 @@ const PORTALS: Record<string, Kind> = {
   '/src/app/components/songs/PersonalLayer.tsx': 'dialog',
   // Part U · U2.4: the song page (role="dialog"), over the list on a phone, beside it on two panes.
   '/src/app/components/songs/SongPage.tsx': 'dialog',
+  // Repertoire 2.0: Add song on the editor's own screen.
+  '/src/app/components/songs/editor/SongAddPage.tsx': 'dialog',
   '/src/app/views/EventsView.tsx': 'dialog',
   '/src/app/components/event/GigSetlistEditor.tsx': { via: 'SongPicker', file: '/src/app/components/ui/SongPicker.tsx' },
   '/src/app/views/SetlistManagerView.tsx': { via: 'SongPicker', file: '/src/app/components/ui/SongPicker.tsx' },
@@ -80,6 +82,8 @@ const PORTALS: Record<string, Kind> = {
   '/src/app/components/ui/PracticeFollow.tsx': { not: 'the beat light around the screen in Practice: pointer-events none, no controls' },
   // Share this gig in Laptop pose: the card preview (role="img") on the upright half; every control stays in the sheet on the Deck.
   '/src/app/components/event/ShareGigSheet.tsx': { not: 'the card preview of Share this gig in Laptop pose: a picture, no controls' },
+  // 2.0: the quote's one main button, drawn in the quote page's own bar; the confirm card stays inside the page.
+  '/src/app/components/quotes/QuoteClientLink.tsx': { not: 'the main button of the quote page, in its bar: not a layer' },
   '/src/app/components/duo/FoldSplit.tsx': { not: 'Duo fold layout of a screen, not a layer above one' },
   '/src/app/components/duo/companion.tsx': { not: 'Duo leading-page companion beside the screen' },
   '/src/app/components/chat/ChatDetailModal.tsx': { not: 'event context pane beside a chat (Duo / iPad page)' },
@@ -136,7 +140,6 @@ const IN_PLACE: Record<string, InPlace> = {
   '/src/app/components/notifications/PendingInvitesPrompt.tsx': { nonModal: 'band invite card: can arrive while a sheet is open' },
   '/src/app/components/notifications/JoinRequestsPrompt.tsx': { nonModal: 'join request card for admins: can arrive while a sheet is open' },
   '/src/app/components/notifications/InviteLinkNotice.tsx': { nonModal: 'invite link card: can arrive while a sheet is open' },
-  '/src/app/components/quotes/QuoteClientLink.tsx': { inline: 'confirm card inside the quote detail' },
   '/src/app/components/rehearsal/ProposalDeclinePanel.tsx': { inline: 'decline confirm inside the proposal' },
 };
 

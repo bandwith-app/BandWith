@@ -156,7 +156,7 @@ export const setlistDraft = defineLifecycle({
   },
   events: {
     OPEN_EVENT: { do: 'Open Rooftop Session (gig setlist) or Weekly rehearsal (focus songs).' },
-    OPEN_SONGS: { do: 'Gig: EDIT on SETLIST (the overview is a read-only preview) on phones, its tab on tablets. Rehearsal: EDIT on FOCUS SONGS.' },
+    OPEN_SONGS: { do: 'Gig: EDIT on SETLIST (the overview is a read-only preview) on phones, its tab on tablets. Rehearsal: EDIT by its songs ("SONGS FOR TOMORROW").' },
     CHANGE: { do: 'Load a setlist template.' },
     CANCEL_DRAFT: { do: 'Tap Cancel on the "Unsaved changes" bar.' },
     SAVE_DRAFT: { do: 'Tap Save on the "Unsaved changes" bar.' },

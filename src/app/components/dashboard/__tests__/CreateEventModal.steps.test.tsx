@@ -1,6 +1,6 @@
 import React from 'react';
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { render, cleanup, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 
 const band = vi.hoisted(() => ({ isAdmin: true }));
 vi.mock('@/lib/BandContext', () => ({
@@ -31,6 +31,14 @@ vi.mock('@/lib/services/pricing', async (orig) => ({
 
 // The shared setup mocks ResizeObserver with an arrow function, which
 // vitest 4 cannot call with `new`.
+// Overwritten per test: the server's count of a day, and the days marked busy.
+const free = vi.hoisted(() => ({ day: null as null | { free: number; total: number }, busy: [] as { userId: string; day: string }[] }));
+vi.mock('@/lib/bandAvailability', async (orig) => ({
+  ...(await orig<typeof import('@/lib/bandAvailability')>()),
+  useBandFreeDays: () => (free.day ? new Map([['2099-12-01', free.day]]) : null),
+}));
+vi.mock('@/lib/services/busyDays', () => ({ listBusyDays: async () => free.busy }));
+
 globalThis.ResizeObserver = class {
   observe() {}
   unobserve() {}
@@ -72,60 +80,115 @@ afterEach(() => cleanup());
 const open = (draft?: ReturnType<typeof draftAt>) =>
   render(<CreateEventModal onClose={vi.fn()} onCreate={vi.fn()} draft={draft as any} currentUserId="me" bandMembers={roster} />);
 
-describe('the phone gig wizard', () => {
-  it('has four steps, and the first is what: title, client and type', () => {
+const bar = () => screen.getByRole('button', { name: 'Create gig' });
+
+describe('the phone’s new gig: one page (2.0)', () => {
+  it('asks for a day, a time, a place, a name and who plays, with Create in sight and no steps', () => {
     open();
-    expect(screen.getByText('Step 1 of 4')).toBeTruthy();
-    expect(screen.getByRole('textbox', { name: 'Event title' })).toBeTruthy();
-    expect(screen.getByPlaceholderText('e.g. Sarah Miller or Brooklyn Bowl')).toBeTruthy();
-    expect(screen.getByText('Event type')).toBeTruthy();
-    expect(screen.queryByText('Event date')).toBeNull();
-    expect(screen.queryByText('Musicians · 2 of 2')).toBeNull();
+    expect(screen.queryByText(/^Step \d of/)).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Next' })).toBeNull();
+    const page = screen.getByTestId('gig-one-page').textContent || '';
+    const order = ['Date', 'Starts', 'Ends', 'Place', 'Name', 'Who plays', 'Add only if you need it'].map((w) => page.indexOf(w));
+    expect(order.every((n) => n >= 0)).toBe(true);
+    expect([...order].sort((a, b) => a - b)).toEqual(order);
+    expect(bar()).toBeTruthy();
   });
 
-  it('the second is when and where', () => {
-    open(draftAt(1, 4));
-    expect(screen.getByText('Step 2 of 4')).toBeTruthy();
-    expect(screen.getByText('Event date')).toBeTruthy();
-    expect(screen.getByText('Venue / location')).toBeTruthy();
-    expect(screen.queryByText('Event type')).toBeNull();
-    expect(screen.queryByText('Musicians · 2 of 2')).toBeNull();
+  it('with no day, Create says one is needed and saves nothing', () => {
+    const onCreate = vi.fn();
+    render(<CreateEventModal onClose={vi.fn()} onCreate={onCreate} currentUserId="me" bandMembers={roster} />);
+    expect(screen.getByTestId('gig-date-needed').getAttribute('role')).toBeNull();
+    fireEvent.click(bar());
+    expect(screen.getByRole('alert').textContent).toBe('Pick the day to create the gig. The rest can wait.');
+    expect(onCreate).not.toHaveBeenCalled();
   });
 
-  it('the third is who and fees; the fees are folded', () => {
-    open(draftAt(2, 4));
-    expect(screen.getByText('Step 3 of 4')).toBeTruthy();
-    expect(screen.getByText('Musicians · 2 of 2')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Customize' }).getAttribute('aria-expanded')).toBe('false');
-    expect(screen.getByRole('button', { name: /^Fees/ }).getAttribute('aria-expanded')).toBe('false');
-    expect(screen.queryByRole('button', { name: /Setlist & songs/ })).toBeNull();
-    expect(screen.queryByText('Create gig')).toBeNull();
+  it('with the day, what is missing is said and never blocks', () => {
+    const d = draftAt(0, 4);
+    d.state.details.venue = '';
+    open(d);
+    expect(screen.queryByTestId('gig-date-needed')).toBeNull();
+    expect(screen.getByTestId('gig-still-missing').textContent).toBe('Still missing: the place. You can add it later.');
+    expect((bar() as HTMLButtonElement).disabled).toBe(false);
   });
 
-  it('the last is check and create: the extras folded, then the gig as it will be saved, then Create', () => {
-    open(draftAt(3, 4));
-    expect(screen.getByText('Step 4 of 4')).toBeTruthy();
-    for (const title of [/Setlist & songs/, /Logistics, guests & setting/, /To-dos & band notes/]) {
-      expect(screen.getByRole('button', { name: title }).getAttribute('aria-expanded')).toBe('false');
+  it('everything else is there, closed, saying what it holds', () => {
+    open(draftAt(0, 4));
+    for (const [name, holds] of [[/^Client/, 'None'], [/^Kind of gig/, 'Club'], [/^Load-in and soundcheck/, 'Not set'], [/^Setlist/, 'None'], [/^To-dos & band notes/, 'None']] as const) {
+      const row = within(screen.getByTestId('gig-extras')).getByRole('button', { name });
+      expect(row.getAttribute('aria-expanded')).toBe('false');
+      expect(row.textContent).toContain(holds);
     }
-    const summary = screen.getByRole('heading', { name: 'Gig at Blue Lantern' });
-    const tasks = screen.getByRole('button', { name: /To-dos & band notes/ });
-    expect(tasks.compareDocumentPosition(summary) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(screen.getByText('Create gig')).toBeTruthy();
+    expect(screen.queryByPlaceholderText('e.g. Sarah Miller or Brooklyn Bowl')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /^Client/ }));
+    fireEvent.change(screen.getByPlaceholderText('e.g. Sarah Miller or Brooklyn Bowl'), { target: { value: 'Maya Chen' } });
+    // Folded again: what was typed stays, and its row says it.
+    fireEvent.click(screen.getByRole('button', { name: /^Client/ }));
+    expect(screen.getByRole('button', { name: /^Client/ }).textContent).toContain('Maya Chen');
   });
 
-  it('a draft from the two-step wizard opens where it was: When and where, or the last step', () => {
-    open(draftAt(0));
-    expect(screen.getByText('Step 2 of 4')).toBeTruthy();
-    cleanup();
-    open(draftAt(1));
-    expect(screen.getByText('Step 4 of 4')).toBeTruthy();
-    expect(screen.getByText('Create gig')).toBeTruthy();
+  it('who plays is folded with its count and its fees; a tap opens musicians and fees', () => {
+    open(draftAt(0, 4));
+    const row = screen.getByRole('button', { name: /^Who plays/ });
+    expect(row.getAttribute('aria-expanded')).toBe('false');
+    expect(row.textContent).toContain('2 musicians');
+    expect(row.textContent).toContain('550');
+    fireEvent.click(row);
+    expect(screen.getByRole('spinbutton', { name: 'Fee for Marta C.' })).toBeTruthy();
+    expect(screen.getByRole('spinbutton', { name: 'Extra band fee / services' })).toBeTruthy();
   });
 
-  it('a draft from the three-step wizard opens on the last step', () => {
-    open(draftAt(2));
-    expect(screen.getByText('Step 4 of 4')).toBeTruthy();
-    expect(screen.getByText('Create gig')).toBeTruthy();
+  it('a draft from any of the older wizards opens on the page with what it had', () => {
+    for (const d of [draftAt(0), draftAt(2), draftAt(1, 4), draftAt(3, 4)]) {
+      open(d);
+      expect((screen.getByLabelText('Name') as HTMLInputElement).placeholder).toBe('Gig at Blue Lantern');
+      expect(bar()).toBeTruthy();
+      cleanup();
+    }
+  });
+});
+
+describe('a day not everybody is free', () => {
+  afterEach(() => { free.day = null; free.busy = []; });
+
+  it('says who, right there', async () => {
+    free.day = { free: 1, total: 2 };
+    free.busy = [{ userId: 'u2', day: '2099-12-01' }];
+    open(draftAt(0, 4));
+    expect(await screen.findByText('1 of 2 free · Busy: Marta')).toBeTruthy();
+  });
+
+  it('a date in another calendar is counted, never named', async () => {
+    free.day = { free: 1, total: 2 };
+    open(draftAt(0, 4));
+    expect(await screen.findByText('1 of 2 free · 1 busy in another calendar')).toBeTruthy();
+  });
+});
+
+describe('only a possible date', () => {
+  it('starts a quote with what is typed, and leaves no draft of the gig behind', () => {
+    drafts.del.mockClear();
+    const onPossibleDate = vi.fn();
+    render(<CreateEventModal onClose={vi.fn()} onCreate={vi.fn()} onPossibleDate={onPossibleDate} draft={draftAt(0, 4) as any} currentUserId="me" bandMembers={roster} />);
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Rooftop party' } });
+    fireEvent.click(screen.getByTestId('gig-possible-date'));
+    expect(onPossibleDate).toHaveBeenCalledWith(expect.objectContaining({ eventDate: '2099-12-01', eventTimeStart: '20:00', eventTimeEnd: '23:30', venueName: 'Blue Lantern', eventName: 'Rooftop party' }));
+    expect(drafts.del).toHaveBeenCalledWith('draft-1');
+  });
+
+  it('keeps the gig as a draft when it holds what a quote has no place for', () => {
+    drafts.del.mockClear();
+    drafts.save.mockClear();
+    render(<CreateEventModal onClose={vi.fn()} onCreate={vi.fn()} onPossibleDate={vi.fn()} currentUserId="me" bandMembers={roster} />);
+    fireEvent.click(screen.getByRole('button', { name: /^To-dos & band notes/ }));
+    fireEvent.change(screen.getByPlaceholderText('Any details, directions, or notes for the band...'), { target: { value: 'Bring the small PA' } });
+    fireEvent.click(screen.getByTestId('gig-possible-date'));
+    expect(drafts.save).toHaveBeenCalled();
+    expect(drafts.del).not.toHaveBeenCalled();
+  });
+
+  it('is not offered to who cannot make a quote', () => {
+    open(draftAt(0, 4));
+    expect(screen.queryByTestId('gig-possible-date')).toBeNull();
   });
 });

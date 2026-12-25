@@ -7,7 +7,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'motion/react';
-import { Repeat } from '@/app/components/icons';
+import { ChevronRight, Repeat } from '@/app/components/icons';
+import { ROW_TITLE } from '@/app/components/home/HomeLabel';
 import { NavBackButton } from '@/app/components/bw/Screen';
 import { cn } from '@/app/components/ui/utils';
 import { useT } from '@/lib/i18n';
@@ -23,9 +24,11 @@ export interface ResidencyEntryProps extends Omit<ResidencyFormProps, 'onCreated
   /** The residency as typed, for the wizard's live preview; null once the form is closed. */
   onPreview?: (preview: ResidencyPreview | null) => void;
   className?: string;
+  /** One row of the new gig's optional parts (2.0), instead of the two-way choice. */
+  asRow?: boolean;
 }
 
-export const ResidencyEntry: React.FC<ResidencyEntryProps> = ({ onCreated, onPreview, className, initial, onChange, onSaving, ...form }) => {
+export const ResidencyEntry: React.FC<ResidencyEntryProps> = ({ onCreated, onPreview, className, asRow, initial, onChange, onSaving, ...form }) => {
   const t = useT();
   const [open, setOpen] = useState(false);
   // While the nights are being made the form stays: closed and opened again, it could make them twice.
@@ -54,6 +57,21 @@ export const ResidencyEntry: React.FC<ResidencyEntryProps> = ({ onCreated, onPre
 
   return (
     <>
+      {asRow ? (
+        <section data-testid="residency-entry" className={className}>
+          <button
+            type="button"
+            onClick={() => setOpen(true)}
+            className="w-full min-h-[64px] px-4 py-3 flex items-center gap-3 text-left cursor-pointer rounded-[24px] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foreground"
+          >
+            <span className="flex-1 min-w-0 flex flex-col gap-1">
+              <span className={ROW_TITLE}>{t('Repeats every week')}</span>
+              <span className="bw-body-sm text-muted-foreground">{t('No · one night')}</span>
+            </span>
+            <ChevronRight className="w-5 h-5 shrink-0 text-muted-foreground" aria-hidden />
+          </button>
+        </section>
+      ) : (
       <div data-testid="residency-entry" className={cn('flex flex-col gap-1.5', className)}>
         <Segmented
           label={t('How often')}
@@ -66,6 +84,7 @@ export const ResidencyEntry: React.FC<ResidencyEntryProps> = ({ onCreated, onPre
         />
         <p className="bw-body-sm text-muted-foreground px-1">{t('Same venue every week? A residency creates every night at once, with one invite for the lineup.')}</p>
       </div>
+      )}
       {typeof document !== 'undefined' &&
         createPortal(
           <AnimatePresence>

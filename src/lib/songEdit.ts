@@ -85,6 +85,8 @@ export type SongStep =
 
 export interface SongTarget {
   id: string;
+  /** Whose song it is, when it may not be the open band's (one of My songs, another band's). */
+  bandId?: string | null;
   step?: SongStep;
   /** The page itself, for admins too (the mini player's Lyrics). */
   page?: boolean;

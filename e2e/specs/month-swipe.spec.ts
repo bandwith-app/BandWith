@@ -1,5 +1,5 @@
 import { test, expect, type App } from '../fixtures';
-import { escapeRe, isWide, openCreate } from '../support/flows';
+import { escapeRe, openCreate } from '../support/flows';
 
 /**
  * The date picker's month moves with a swipe, like the Calendar tab, and the
@@ -11,10 +11,6 @@ import { escapeRe, isWide, openCreate } from '../support/flows';
 async function openQuoteDateSheet(app: App) {
   await openCreate(app, 'New quote');
   await app.page.getByPlaceholder(app.t('Client full name')).filter({ visible: true }).first().fill('Emma Parker');
-  if (!(await isWide(app))) {
-    await app.page.getByRole('button', { name: new RegExp(`^${escapeRe(app.t('NEXT'))}$`, 'i') }).filter({ visible: true }).last().click();
-    await app.settle();
-  }
   // A new quote has no date yet (12-20 #121): the picker opens on today's month (Nov 2026 in the demo).
   await app.button('Pick a date').first().click();
   const sheet = app.page.locator('.bw-picker').last();

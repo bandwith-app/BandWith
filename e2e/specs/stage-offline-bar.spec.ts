@@ -1,6 +1,6 @@
 import type { BrowserContext } from '@playwright/test';
 import { test, expect, type App } from '../fixtures';
-import { openEvent, eventDetail, SEED } from '../support/flows';
+import { openEvent, eventDetail, SEED, fullScreenOf } from '../support/flows';
 import { openWith } from '../support/rehearsal';
 
 /**
@@ -115,7 +115,7 @@ test.describe('No signal in Stage mode: the offline bar', () => {
     await expectBarAbove(app, cached, 'Stage mode, a song');
 
     // Full screen is the song alone (Song only), over both panes where there are two.
-    await app.button('Full screen', { exact: true }).first().click();
+    await (await fullScreenOf(app)).click();
     await app.settle();
     await expect.poll(() => app.page.evaluate(() => document.documentElement.hasAttribute('data-bw-stage-full'))).toBe(true);
     await expectBarAbove(app, cached, 'Song only');

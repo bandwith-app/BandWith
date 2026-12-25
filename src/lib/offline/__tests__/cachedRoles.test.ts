@@ -31,6 +31,18 @@ beforeEach(() => {
 });
 
 describe('syncCachedRoles', () => {
+  it('My songs are theirs whatever they are in a band: their copy stays', async () => {
+    const [place, mine, links, bands] = [getCacheKey(me, 'global', 'my_space'), getCacheKey(me, 'space-1', 'repertoire'), getCacheKey(me, 'space-1', 'song_links'), getCacheKey(me, 'b1', 'repertoire')];
+    await syncCachedRoles(me, { b1: 'admin' });
+    await setOfflineItem(place, 'space-1');
+    for (const k of [mine, links, bands]) await setOfflineItem(k, { songs: [] });
+    expect(await syncCachedRoles(me, { b1: 'member' })).toBe(true);
+    expect(await getOfflineItem(place)).toBe('space-1');
+    expect(await getOfflineItem(mine)).toBeTruthy();
+    expect(await getOfflineItem(links)).toBeTruthy();
+    expect(await getOfflineItem(bands)).toBeNull();
+  });
+
   it('admin made member: the cached client and price are dropped, identity and queue kept', async () => {
     await syncCachedRoles(me, { b1: 'admin', b2: 'member' });
     await seedCache();

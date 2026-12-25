@@ -1,0 +1,475 @@
+import React from 'react';
+import '@/styles/song-editing.css';
+import { Check, RotateCcw, X } from '@/app/components/icons';
+import { PillButton } from '@/app/components/bw';
+import { IconButton, NavBackButton } from '@/app/components/bw/Screen';
+import { SaveStatus } from '@/app/components/bw/SaveStatus';
+import { cn } from '@/app/components/ui/utils';
+import { showAppToast } from '@/lib/appToast';
+import { useSystemBack } from '@/lib/backStack';
+import { useOnlyMine } from '@/lib/songBand';
+import { useLaptopPose } from '@/app/components/duo/FoldSplit';
+import { chordAnalyzerOn } from '@/lib/chordAnalyzer/flag';
+import { useRailLayout } from '@/lib/deviceRegions';
+import { useT } from '@/lib/i18n';
+import type { Song } from '@/lib/services/songs';
+import type { SongStep } from '@/lib/songEdit';
+import type { ImportedSong } from '@/lib/songImport';
+import { AnalyzeAudioSheet } from '../AnalyzeAudio';
+import { useChordPlacer } from '../ChordEditor';
+import type { SongEdit } from '../useSongEdit';
+import { EditorChart } from './EditorChart';
+import { EditorDetails, type NewSongParts } from './EditorDetails';
+import { EditorWords } from './EditorWords';
+import { ImportSheet, type Taken } from './ImportSheet';
+import { EditorNote } from './parts';
+import { useDraftSteps } from './useDraftSteps';
+import { useWordsBox } from './useWordsBox';
+import { LostChords, SectionChords, WordsBar, WordsTools } from './WordsTools';
+
+/*
+ * The song's editor, one for everyone (Repertoire 2.0, block 3; behind
+ * song_page_v2): Details, Lyrics & chords, Chart. One draft, one Save, both
+ * useSongEdit's. A big screen shows all of it; a phone what is corrected on
+ * the go, the rest under More tools.
+ */
+
+/** A phone on its side: two bars would leave the song half of the screen. */
+const LOW = '(orientation: landscape) and (max-height: 500px) and (min-width: 560px)';
+function useLowScreen(): boolean {
+  const query = () => typeof window !== 'undefined' && !!window.matchMedia?.(LOW).matches;
+  const [low, setLow] = React.useState(query);
+  React.useEffect(() => {
+    const see = () => setLow(query());
+    see();
+    window.addEventListener('resize', see);
+    return () => window.removeEventListener('resize', see);
+  }, []);
+  return low;
+}
+
+export type EditorTab = 'details' | 'words' | 'chart';
+
+/** The phone's other tools, once opened, stay open for the visit. */
+let toolsOpen = false;
+/** Tests: a new visit. */
+export const resetMoreTools = () => {
+  toolsOpen = false;
+};
+
+interface Place {
+  tab: EditorTab;
+  /** data-editor-step to bring into view. */
+  focus?: string;
+  /** It is under More tools on a phone. */
+  more?: boolean;
+  /** It is inside Tempo & track. */
+  tempo?: boolean;
+}
+/** Where a step opens (openSongAt, a readiness warning, "Add a file"). */
+export function placeOf(step: SongStep | null | undefined): Place {
+  switch (step) {
+    case 'lyrics':
+    case 'words':
+    case 'chords':
+    case 'voices':
+      return { tab: 'words' };
+    case 'structure':
+      return { tab: 'chart' };
+    case 'recording':
+    case 'files':
+    case 'notes':
+      return { tab: 'details', focus: step };
+    case 'tempo':
+    case 'count':
+      return { tab: 'details', focus: 'tempo', tempo: true };
+    case 'changes':
+    case 'parts':
+    case 'timing':
+      return { tab: 'details', focus: step, tempo: true, more: true };
+    default:
+      return { tab: 'details' };
+  }
+}
+
+export interface EditorScreenProps {
+  edit: SongEdit;
+  pane: boolean;
+  step?: SongStep | null;
+  stepRev?: number;
+  /** Closes the editor, once nothing would be lost. */
+  onClose: () => void;
+  /** The song on the page follows what its own windows save (tempo changes, parts, timing). */
+  onSaved: (song: Song) => void;
+  liveV2: boolean;
+  isNew?: NewSongParts;
+  /** Said over the parts: work brought back, a file that waits for the signal. */
+  notice?: React.ReactNode;
+}
+
+export const EditorScreen: React.FC<EditorScreenProps> = ({ edit, pane, step, stepRev = 0, onClose, onSaved, liveV2, isNew, notice }) => {
+  const t = useT();
+  const { wide } = useRailLayout();
+  const laptop = useLaptopPose();
+  const mine = useOnlyMine();
+  const low = useLowScreen();
+  const tabsInHead = wide || low;
+  const { draft, loaded, dirty, persist } = edit;
+  const [tab, setTab] = React.useState<EditorTab>(() => placeOf(step).tab);
+  const [opened, setOpened] = React.useState(() => toolsOpen || !!placeOf(step).more);
+  const [tempoOpen, setTempoOpen] = React.useState(() => wide || !!placeOf(step).tempo);
+  const [asksTitle, setAsksTitle] = React.useState(false);
+  const [importing, setImporting] = React.useState<'all' | 'chords' | null>(null);
+  const [analyzeOpen, setAnalyzeOpen] = React.useState(false);
+  const body = React.useRef<HTMLDivElement>(null);
+  // Laptop pose: what is edited has what the Display has left under the head.
+  const root = React.useRef<HTMLDivElement>(null);
+  const top = React.useRef<HTMLDivElement>(null);
+  React.useLayoutEffect(() => {
+    const el = top.current;
+    const r = root.current;
+    if (!laptop || !el || !r || typeof ResizeObserver === 'undefined') return;
+    const see = () => r.style.setProperty('--edit-head', `${el.offsetHeight}px`);
+    see();
+    const ro = new ResizeObserver(see);
+    ro.observe(el);
+    return () => {
+      ro.disconnect();
+      r.style.removeProperty('--edit-head');
+    };
+  }, [laptop]);
+  const panelId = React.useId();
+  const more = wide || opened;
+
+  const steps = useDraftSteps(draft, edit.setDraft);
+  const placer = useChordPlacer({
+    text: draft.lyrics,
+    onChange: (lyrics) => steps.change({ lyrics }),
+    songKey: draft.key || null,
+    chart: draft.chart,
+    hint: false,
+    // Who sings is marked on the words selected.
+    voices: false,
+  });
+  const words = useWordsBox({ text: draft.lyrics, onChange: (lyrics, typing) => steps.change({ lyrics }, typing), placer, chart: draft.chart, shown: tab === 'words', onUndo: steps.undo });
+
+  const go = (to: EditorTab, first?: Parameters<typeof steps.reset>[0]) => {
+    words.stop(false);
+    if (to !== tab || first) steps.reset(first);
+    setTab(to);
+    if (to !== tab) body.current?.scrollTo?.(0, 0);
+  };
+  const { reset: resetSteps } = steps;
+
+  /** Thrown away by hand: one tap brings it back, until something else is typed. */
+  const [thrown, setThrown] = React.useState<{ loaded: Song; draft: SongEdit['draft']; now: SongEdit['draft'] | null } | null>(null);
+  const discard = () => {
+    setThrown({ loaded, draft, now: null });
+    edit.discard();
+  };
+  React.useEffect(() => {
+    // The draft after the discard is the one to compare with; any change of it is new work.
+    setThrown((x) => (!x ? x : !x.now ? { ...x, now: draft } : x.now === draft ? x : null));
+  }, [draft]);
+
+  // Asked to open at a step.
+  React.useEffect(() => {
+    if (!step) return;
+    const at = placeOf(step);
+    setTab(at.tab);
+    if (at.tempo) setTempoOpen(true);
+    if (at.more) setOpened(true);
+    if (!at.focus) return;
+    const id = window.setTimeout(() => {
+      const el = body.current?.querySelector<HTMLElement>(`[data-editor-step="${at.focus}"]`);
+      // `contents` boxes have no place of their own: what is in them does.
+      const place = el && getComputedStyle(el).display === 'contents' ? (el.firstElementChild as HTMLElement | null) : el;
+      place?.scrollIntoView?.({ block: 'start' });
+      el?.querySelector<HTMLElement>('textarea, input, button')?.focus?.({ preventScroll: true });
+    }, 60);
+    return () => window.clearTimeout(id);
+  }, [step, stepRev]);
+
+  // Discarded, a bandmate's taken, saved: another base, the steps before it are gone.
+  const base = React.useRef(loaded);
+  React.useEffect(() => {
+    if (base.current.updated_at !== loaded.updated_at || base.current.id !== loaded.id) resetSteps();
+    base.current = loaded;
+  }, [loaded, resetSteps]);
+
+  // One level at a time: the chord being picked, then the editor (its unsaved work asks first).
+  const back = () => {
+    if (words.placing) words.stop(false);
+    else edit.leave(onClose);
+  };
+  useSystemBack(true, () => {
+    back();
+    return true;
+  });
+  React.useEffect(() => {
+    const undo = (e: KeyboardEvent) => {
+      if (tab === 'details' || !(e.metaKey || e.ctrlKey) || e.shiftKey || e.altKey || e.key.toLowerCase() !== 'z') return;
+      e.preventDefault();
+      steps.undo();
+    };
+    window.addEventListener('keydown', undo);
+    return () => window.removeEventListener('keydown', undo);
+  });
+
+  const take = ({ song, score, recording }: Taken) => {
+    setImporting(null);
+    const patch = edit.importPatch(song);
+    edit.setDraft((d) => ({
+      ...d,
+      ...patch.to,
+      ...(score ? { score: { ...d.score, file: score } } : {}),
+      ...(recording ? { audio: { ...d.audio, file: recording } } : {}),
+    }));
+    // Each part goes where it is edited, and Undo there takes it out again.
+    const to: EditorTab = song.lyrics || song.times ? 'words' : song.chart ? 'chart' : 'details';
+    go(to, to === 'details' ? undefined : patch);
+    showAppToast(t('Added. Save to keep it'), 'success');
+  };
+  const paste = (song: ImportedSong) => take({ song });
+
+  const canSave = !!draft.title.trim() && (dirty || persist.state.status === 'error');
+  const save = () => {
+    if (persist.saving) return;
+    if (!draft.title.trim()) {
+      // Never a dead button: it says what is missing, where it is written.
+      if (!dirty && !isNew) return;
+      setAsksTitle(true);
+      go('details');
+      window.setTimeout(() => body.current?.querySelector<HTMLElement>('[data-editor-title]')?.focus(), 30);
+      return;
+    }
+    if (canSave) void persist.run();
+  };
+
+  const analyze = chordAnalyzerOn() ? () => setAnalyzeOpen(true) : undefined;
+  const label: Record<EditorTab, string> = { details: t('Details'), words: t('Lyrics & chords'), chart: t('Chart', { context: 'song' }) };
+  const tabs = (['details', 'words', 'chart'] as const).filter((x) => x !== 'chart' || wide || draft.chart || tab === 'chart');
+  const tablist = (
+    <div
+      role="tablist"
+      aria-label={t('Editor')}
+      data-editor-tabs
+      className={cn('flex items-center gap-1 rounded-full bg-card p-1 min-w-0 overflow-x-auto scrollbar-hide', !tabsInHead && 'w-full')}
+      onKeyDown={(e) => {
+        const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+        if (!d) return;
+        e.preventDefault();
+        const to = tabs[(tabs.indexOf(tab) + d + tabs.length) % tabs.length];
+        go(to);
+        e.currentTarget.querySelector<HTMLElement>(`[data-tab="${to}"]`)?.focus();
+      }}
+    >
+      {tabs.map((x) => (
+        <button
+          key={x}
+          type="button"
+          role="tab"
+          data-tab={x}
+          aria-selected={tab === x}
+          aria-controls={panelId}
+          tabIndex={tab === x ? 0 : -1}
+          onClick={() => go(x)}
+          className={cn(
+            'min-h-11 rounded-full bw-label-sm whitespace-nowrap',
+            tabsInHead ? 'px-4' : 'flex-auto px-3',
+            tab === x ? 'bg-surface-inverse text-surface-inverse-foreground' : 'text-muted-foreground',
+          )}
+        >
+          {label[x]}
+        </button>
+      ))}
+    </div>
+  );
+
+  const picker = tab !== 'words' ? null : words.head ? <SectionChords words={words} /> : placer.picker;
+  // Over the phone's keys while the words are written; a big screen has the tools over the page.
+  const bar = tab === 'words' && !wide && !picker && words.focused ? <WordsBar words={words} /> : null;
+  const foot = picker ? 'picker' : bar ? 'bar' : tabsInHead ? null : 'tabs';
+  const notes = (edit.keptBack || thrown || notice) && (
+      <div className={cn('flex flex-col gap-3 max-w-3xl', laptop ? 'px-4 pb-2' : 'pb-5')}>
+        {edit.keptBack && (
+          <div data-kept-edit>
+            <EditorNote
+              action={
+                <PillButton size="sm" variant="outline" fullWidth={false} onClick={discard}>
+                  {isNew ? t('Start over') : t('Discard')}
+                </PillButton>
+              }
+            >
+              {isNew ? t('The song you were adding is back.') : t('Your unsaved changes are back.')}
+              {edit.keptBack.fileLost && ` ${t('Choose the file again: it wasn’t uploaded yet.')}`}
+            </EditorNote>
+          </div>
+        )}
+        {thrown && !edit.keptBack && (
+          <EditorNote
+            action={
+              <PillButton
+                size="sm"
+                variant="outline"
+                fullWidth={false}
+                onClick={() => {
+                  edit.setLoaded(thrown.loaded);
+                  edit.setDraft(thrown.draft);
+                  setThrown(null);
+                }}
+              >
+                {t('Undo')}
+              </PillButton>
+            }
+          >
+            {t('Your changes are discarded.')}
+          </EditorNote>
+        )}
+        {notice}
+      </div>
+    );
+  return (
+    <>
+      <div ref={root} data-testid="song-editor" data-editor={tab} data-wide={wide || undefined} className="bw-song-editing relative flex-1 min-h-0 w-full flex flex-col overflow-hidden @container">
+        <div ref={top} className="shrink-0">
+          <header data-editor-head className="shrink-0 px-4 pb-2 flex flex-wrap items-center gap-x-3 gap-y-2" style={{ paddingTop: 'calc(var(--safe-top) + 8px)' }}>
+            <span className="shrink-0 flex empty:hidden">
+              <NavBackButton pane={pane} onClick={back} label={t('Close the editor')} icon={<X />} size="sm" />
+            </span>
+            <span className="flex-1 min-w-0 flex flex-col gap-0.5">
+              <h1 className="bw-h3 !leading-[1.05] line-clamp-2 [overflow-wrap:anywhere]">{draft.title.trim() || loaded.title || t('New song')}</h1>
+              <span className="bw-label-xs normal-case text-muted-foreground line-clamp-2">{mine ? t('Only you') : isNew ? t('New, for the band') : t('Editing for the band')}</span>
+            </span>
+            {tabsInHead && (
+              <span className={cn('min-w-0 flex', low ? 'shrink-0' : 'order-last basis-full @min-[760px]:order-none @min-[760px]:basis-auto @min-[760px]:flex-1')}>{tablist}</span>
+            )}
+            {/* On a big screen its place stays, so the parts don't move from under the pointer. */}
+            {(tabsInHead || tab !== 'details') && (
+              <IconButton
+                label={t('Undo')}
+                size="sm"
+                icon={<RotateCcw />}
+                aria-disabled={!steps.canUndo || undefined}
+                className={cn('aria-disabled:opacity-40', tab === 'details' && 'invisible')}
+                // The words keep the caret and the keyboard.
+                onPointerDown={(e) => e.preventDefault()}
+                onClick={steps.undo}
+              />
+            )}
+            <PillButton
+              size="sm"
+              fullWidth={false}
+              icon={<Check className="w-4 h-4" />}
+              loading={persist.saving}
+              aria-disabled={!canSave || undefined}
+              className="aria-disabled:opacity-40"
+              onClick={save}
+            >
+              {t('Save')}
+            </PillButton>
+          </header>
+          <div data-editor-strip className="px-4 pb-2 empty:pb-0">
+            <SaveStatus save={persist} />
+          </div>
+          {wide && tab === 'words' && (
+            <div className="px-4 @min-[760px]:px-6 py-3 border-t border-border">
+              <WordsTools words={words} />
+            </div>
+          )}
+          {/* The Display's part of the page ends at the fold: said with the head. */}
+          {laptop && notes}
+        </div>
+
+        <div
+          ref={body}
+          id={panelId}
+          role="tabpanel"
+          aria-label={label[tab]}
+          data-editor-body
+          className={cn('flex-1 min-h-0 overflow-y-auto overflow-x-hidden px-4', wide ? 'pt-5 border-t border-border @min-[760px]:px-6' : 'pt-3')}
+          style={{ overscrollBehavior: 'contain' }}
+        >
+          {!laptop && notes}
+          {/* Locked while saving: nothing typed meanwhile is dropped when the editor closes. */}
+          <fieldset disabled={persist.saving} className="contents">
+            {tab === 'details' && (
+              <EditorDetails
+                edit={edit}
+                wide={wide}
+                laptop={laptop && !wide}
+                more={more}
+                onMore={() => {
+                  toolsOpen = true;
+                  setOpened(true);
+                }}
+                tempoOpen={tempoOpen}
+                onTempoOpen={setTempoOpen}
+                asksTitle={asksTitle}
+                onImport={setImporting}
+                onOpen={go}
+                onPaste={paste}
+                onAnalyze={analyze}
+                onSaved={onSaved}
+                liveV2={liveV2}
+                isNew={isNew}
+              />
+            )}
+            {tab === 'words' && (
+              <EditorWords
+                edit={edit}
+                words={words}
+                onChange={(lyrics) => steps.change({ lyrics })}
+                onPaste={paste}
+                onImport={() => setImporting('all')}
+                onChart={draft.chart ? undefined : () => setImporting('chords')}
+              />
+            )}
+            {tab === 'chart' && <EditorChart edit={edit} onImport={() => setImporting('chords')} onRemove={() => steps.change({ chart: null })} onAnalyze={analyze} />}
+          </fieldset>
+        </div>
+        {edit.fileInputEl}
+
+        {foot && (
+          <div data-editor-foot={foot} className={cn('shrink-0 px-4 pt-3 flex flex-col gap-3 border-t border-border bg-background', picker && 'pt-4')}>
+            {/* The tools over a big page say it there. */}
+            {picker && !wide && <LostChords lost={words.lost} />}
+            {picker ?? bar ?? tablist}
+          </div>
+        )}
+      </div>
+      {words.ghost}
+      <ImportSheet
+        open={!!importing}
+        what={importing ?? 'all'}
+        onClose={() => setImporting(null)}
+        title={draft.title}
+        artist={draft.artist}
+        words={draft.lyrics}
+        chart={draft.chart}
+        hasScore={!!draft.score.file || !!draft.score.ref || !!draft.score.link}
+        hasRecording={!!draft.audio.file || !!draft.audio.ref || !!draft.audio.link}
+        timesFor={edit.timesFor}
+        onTake={take}
+      />
+      {analyze && (
+        <AnalyzeAudioSheet
+          open={analyzeOpen}
+          onClose={() => setAnalyzeOpen(false)}
+          title={draft.title}
+          bpm={Number(draft.bpm) > 0 ? Number(draft.bpm) : null}
+          timeSignature={draft.timeSignature || null}
+          hasChart={!!draft.chart}
+          onApply={(chart) => {
+            edit.setBeforeAnalysis((b) => b ?? { chart: draft.chart });
+            const from = { chart: draft.chart };
+            edit.set('chart', chart);
+            go('chart', { from, to: { chart } });
+          }}
+        />
+      )}
+      {edit.guard.sheet}
+      {edit.conflictSheet}
+    </>
+  );
+};

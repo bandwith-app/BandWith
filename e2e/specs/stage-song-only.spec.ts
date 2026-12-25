@@ -1,6 +1,6 @@
 import type { Locator } from '@playwright/test';
 import { test, expect, type App } from '../fixtures';
-import { openEvent, systemBack, SEED } from '../support/flows';
+import { openEvent, systemBack, SEED, fullScreenOf } from '../support/flows';
 import { openWith } from '../support/rehearsal';
 import { openWithFocusSongs, WEEKLY } from '../support/live';
 
@@ -141,8 +141,8 @@ async function expectWholeLabels(view: Locator, stepNames: string[]) {
   return labels;
 }
 
-/** The one way in: the header's Full screen (in Laptop pose the rail's). */
-const fullScreen = (app: App) => app.button('Full screen', { exact: true }).first();
+/** The one way in: Full screen, in the header (the rail's in Laptop pose, Live's Options on a phone). */
+const fullScreen = fullScreenOf;
 
 const songControls = (app: App, song: string) =>
   isLaptop() ? app.page.getByRole('region', { name: app.t('Song controls') }) : songOnly(app, song);
@@ -170,7 +170,7 @@ for (const kind of ['gig', 'rehearsal'] as const) {
       await openEvent(app, title);
       await openLiveSong(app, kind, title);
 
-      await fullScreen(app).click();
+      await (await fullScreen(app)).click();
       await app.settle();
       await expectSongOnly(app, first, firstText);
       await expect(app.button('Song only', { exact: true }).filter({ visible: true })).toHaveCount(0);
@@ -197,17 +197,17 @@ for (const kind of ['gig', 'rehearsal'] as const) {
       await app.settle();
       await expect(songOnly(app, first)).toHaveCount(0);
       await expect.poll(() => isFull(app)).toBe(false);
-      await expect(fullScreen(app)).toBeVisible();
+      await expect(app.button('Exit full screen', { exact: true })).toHaveCount(0);
 
       // System Back leaves Song only first, not the live screen.
-      await fullScreen(app).click();
+      await (await fullScreen(app)).click();
       await app.settle();
       await expectSongOnly(app, first, firstText);
       await systemBack(app);
       await app.settle();
       await expect(songOnly(app, first)).toHaveCount(0);
       await expect(liveDialog(app, kind, title)).toBeAttached();
-      await expect(fullScreen(app)).toBeVisible();
+      await expect(app.button('Exit full screen', { exact: true })).toHaveCount(0);
       await app.check(`${kind} live, after song only`);
     });
 
@@ -229,7 +229,7 @@ for (const kind of ['gig', 'rehearsal'] as const) {
       const tabs = liveDialog(app, kind, title).getByRole('tablist', { name: app.t('Setlist') }).getByRole('tab');
       await expect(tabs.first()).toHaveAttribute('aria-selected', 'true');
 
-      await fullScreen(app).click();
+      await (await fullScreen(app)).click();
       await app.settle();
       await expectSongOnly(app, first, firstText);
       const view = songOnly(app, first);

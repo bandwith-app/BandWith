@@ -1,0 +1,271 @@
+import React from 'react';
+import { useLeaveGuard } from '@/app/components/bw/LeaveGuard';
+import { dismissAppToast, showAppToast } from '@/lib/appToast';
+import { useAuth } from '@/lib/AuthContext';
+import { clearFormDraft, formDraftKey, listFormDraftKeys, readFormDraft, useFormDraft } from '@/lib/formDraft';
+import { useOnlyMine } from '@/lib/songBand';
+import { intlLocale, useT } from '@/lib/i18n';
+import { useOnline } from '@/lib/offline/useOnline';
+import { personName } from '@/lib/personName';
+import { useSaveAction } from '@/lib/saveAction';
+import { quickAddSong } from '@/lib/services/quickAddSong';
+import type { Song } from '@/lib/services/songs';
+import type { CatalogSong } from '@/lib/songCatalog';
+import { changedFields, draftChanges, draftOf, slotValue, type SongDraft } from '@/lib/songDraft';
+import { lyricsTooLong, MAX_LYRICS_LENGTH, savedLyricsLength } from '@/lib/songPayload';
+import { joinGenres } from '@/lib/songGenres';
+import { UserError } from '@/lib/userError';
+import { newUuid } from '@/lib/uuid';
+import type { KeptHow } from '../QuickAddSong';
+import { linkProblem, useDraftTools, type SongEdit } from '../useSongEdit';
+
+/** What is typed and not added yet, as kept on the device (files picked can't be). */
+interface KeptNew {
+  draft: SongDraft;
+  picked: CatalogSong | null;
+  fileLost: boolean;
+  /** The title it was opened with (the list's search). */
+  from: string;
+}
+
+/** A song that isn't one yet. A band learns a new song: Ready is said when it is. */
+const blankSong = (bandId: string): Song => ({ id: '', band_id: bandId, title: '', status: 'learning' }) as Song;
+
+/** Songs being saved right now: their draft is not offered to another opening. */
+const saving = new Set<string>();
+const same = (a: string | undefined, b: string) => (a ?? '').trim().toLowerCase() === b.trim().toLowerCase();
+
+/** "What you typed is kept on this device": it goes when Add song is open again. */
+let leftToast: string | undefined;
+
+/**
+ * Several songs can be typed and not added yet, one draft each: another song
+ * never writes over the one that waits. A title brought from the search finds
+ * its own again, no title the last one typed.
+ */
+function lastKept(form: string | null, from: string): { key: string; value: KeptNew } | null {
+  if (!form) return null;
+  const all = listFormDraftKeys(form).flatMap((key) => {
+    const d = saving.has(key) ? null : readFormDraft<KeptNew>(key);
+    return d?.value?.draft ? [{ key, ...d }] : [];
+  });
+  const mine = from.trim() ? all.filter((d) => same(d.value.draft.title, from) || same(d.value.from, from)) : all;
+  return mine.sort((a, b) => b.savedAt.localeCompare(a.savedAt))[0] ?? null;
+}
+
+/**
+ * Add song on the editor's own screen: the same draft over a song that isn't
+ * there yet, saved by quickAddSong (the duplicate check, the phone's queue
+ * with no signal, the files' upload, the band's inbox note: as before).
+ */
+export function useSongAdd({
+  bandId,
+  initialTitle,
+  duplicate,
+  onSaved,
+  onKept,
+}: {
+  bandId: string;
+  initialTitle: string;
+  /** The band has it, and this says so: adding it anyway is a choice. */
+  duplicate: boolean;
+  onSaved: (song: Song) => void;
+  /** Waiting on the phone to be sent, and/or saved after this was closed. */
+  onKept: (song: Song, how: KeptHow) => void;
+}) {
+  const t = useT();
+  const mine = useOnlyMine();
+  const { user, profile } = useAuth();
+  const online = useOnline();
+  const form = formDraftKey('song-new', user?.id, bandId);
+  const [blank] = React.useState(() => blankSong(bandId));
+  const [atOpen] = React.useState(() => lastKept(form, initialTitle));
+  React.useEffect(() => dismissAppToast(leftToast), []);
+  const [keptKey, setKeptKey] = React.useState(() => atOpen?.key ?? (form && `${form}:${newUuid()}`));
+  const empty = React.useMemo(() => draftOf(blank), [blank]);
+  const [draft, setDraft] = React.useState<SongDraft>(() => (atOpen ? { ...empty, ...atOpen.value.draft } : { ...empty, title: initialTitle }));
+  const [picked, setPicked] = React.useState<CatalogSong | null>(atOpen?.value.picked ?? null);
+  const [keptBack, setKeptBack] = React.useState<{ fileLost: boolean } | null>(() => (atOpen ? { fileLost: atOpen.value.fileLost } : null));
+  /** The band's list on the server has it: said once, Save again adds it. */
+  const [duplicateOf, setDuplicateOf] = React.useState<string | null>(null);
+  React.useEffect(() => setDuplicateOf(null), [draft.title, draft.artist]);
+  const tools = useDraftTools(draft, setDraft, bandId);
+  // Chord analyzer prototype (local dev flag), as in the song's own editor.
+  const [beforeAnalysis, setBeforeAnalysis] = React.useState<SongEdit['beforeAnalysis']>(null);
+
+  const changed = changedFields(blank, draft);
+  // The title the list's search brought isn't work to lose.
+  const dirty = changed.some((k) => k !== 'title') || (!!draft.title.trim() && !same(draft.title, initialTitle));
+  const withoutFile = (s: SongDraft['audio']) => ({ ...s, file: null });
+  const toKeep = React.useMemo<KeptNew>(
+    () => ({
+      draft: { ...draft, audio: withoutFile(draft.audio), score: withoutFile(draft.score) },
+      picked,
+      fileLost: !!draft.audio.file || !!draft.score.file || !!keptBack?.fileLost,
+      from: initialTitle,
+    }),
+    [draft, picked, keptBack, initialTitle],
+  );
+  const { clear: clearKept, store } = useFormDraft(keptKey, toKeep, dirty);
+  const wasDirty = React.useRef(dirty);
+  React.useEffect(() => {
+    if (wasDirty.current && !dirty) {
+      clearKept();
+      setKeptBack(null);
+    }
+    wasDirty.current = dirty;
+  }, [dirty, clearKept]);
+
+  const tooLong = lyricsTooLong(draft.lyrics);
+  const tooLongText = t('The lyrics are too long to save: {count} characters, the limit is {max}. Shorten them, the full text stays here.', {
+    count: savedLyricsLength(draft.lyrics).toLocaleString(intlLocale()),
+    max: MAX_LYRICS_LENGTH.toLocaleString(intlLocale()),
+  });
+  // Files need a connection: with none, the song goes now and its file later (said over the form).
+  const withoutFiles = !online && !!(draft.audio.file || draft.score.file);
+
+  const here = React.useRef(true);
+  React.useEffect(() => {
+    here.current = true;
+    return () => void (here.current = false);
+  }, []);
+
+  const persist = useSaveAction(
+    async () => {
+      if (tooLong) throw new UserError(tooLongText);
+      const badLink = linkProblem(draft, changed, t);
+      if (badLink) throw new UserError(badLink);
+      const key = keptKey;
+      if (key) saving.add(key);
+      try {
+        const cols = draftChanges(blank, draft, t('Chords'));
+        const link = (s: SongDraft['audio']) => (s.file ? null : slotValue(s));
+        const res = await quickAddSong({
+          bandId,
+          isAdmin: true,
+          userId: user?.id,
+          byName: personName(profile ? { ...profile, email: profile.email ?? user?.email } : { email: user?.email }, ''),
+          title: draft.title,
+          artist: draft.artist,
+          key: draft.key,
+          bpm: draft.bpm,
+          durationSeconds: draft.durationSeconds || undefined,
+          status: draft.status === 'ready' ? 'ready' : 'learning',
+          lyrics: draft.lyrics,
+          chordChart: draft.chart,
+          lineTimes: draft.lineTimes,
+          ...(withoutFiles ? {} : { recording: draft.audio.file, chart: draft.score.file }),
+          catalog: picked ? { title: picked.title, artist: picked.artist } : null,
+          allowDuplicate: duplicate || duplicateOf !== null,
+          more: {
+            ...(draft.genres.length ? { genre: joinGenres(draft.genres) ?? undefined } : {}),
+            ...(cols.notes ? { notes: cols.notes } : {}),
+            ...(draft.timeSignature ? { time_signature: draft.timeSignature } : {}),
+            ...(draft.countInBars !== empty.countInBars ? { count_in_bars: draft.countInBars } : {}),
+            ...(draft.pickupBeats ? { pickup_beats: draft.pickupBeats } : {}),
+            ...(draft.backingTrack ? { backing_track: true } : {}),
+            ...(cols.youtube_url ? { youtube_url: cols.youtube_url } : {}),
+            ...(cols.spotify_id ? { spotify_id: cols.spotify_id } : {}),
+            ...(link(draft.audio) ? { audio_url: link(draft.audio)! } : {}),
+            ...(link(draft.score) ? { chart_url: link(draft.score)! } : {}),
+          },
+        });
+        const late = !here.current;
+        if (res.queued || res.song) {
+          if (late) clearFormDraft(key);
+          else clearKept();
+        }
+        const unchecked = res.unchecked ? t('We couldn’t check whether it’s already in your library.') : '';
+        const say = (text: string, tone: 'success' | 'info' | 'error') => showAppToast([text, unchecked].filter(Boolean).join(' '), tone);
+        if (res.queued) {
+          say(res.timedOut ? t('No answer from the server. Saved on this device, it will be sent when the signal is back.') : t('Saved on this device, sent when you’re back online.'), 'info');
+          onKept(res.queued, { queued: true, ...(late ? { late } : {}) });
+          return;
+        }
+        if (res.song) {
+          say(t('“{title}” added.', { title: res.song.title }), 'success');
+          if (late) onKept(res.song, { late });
+          else onSaved(res.song);
+          return;
+        }
+        if (res.duplicateOf) {
+          if (late) showAppToast(t('“{title}” wasn’t added: it’s already in your library.', { title: res.duplicateOf }), 'error');
+          setDuplicateOf(res.duplicateOf);
+          throw new UserError(
+            mine
+              ? t('You already have “{title}”. Save again to add a second copy.', { title: res.duplicateOf })
+              : t('The band already has “{title}”. Save again to add a second copy.', { title: res.duplicateOf }),
+          );
+        }
+        throw res.error ?? new Error('not saved');
+      } finally {
+        if (key) saving.delete(key);
+      }
+    },
+    { fallback: t('Could not add the song.'), saved: false },
+  );
+  const errorDraft = React.useRef<SongDraft | null>(null);
+  React.useEffect(() => {
+    errorDraft.current = persist.state.status === 'error' ? (errorDraft.current ?? draft) : null;
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- when the state changes
+  }, [persist.state.status]);
+  React.useEffect(() => {
+    if (persist.state.status === 'error' && errorDraft.current && errorDraft.current !== draft) persist.reset();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- on a change of the draft
+  }, [draft]);
+
+  /** Starts empty; the song thrown away leaves the device too. */
+  const discard = () => {
+    clearKept();
+    setKeptKey(form && `${form}:${newUuid()}`);
+    setDraft(empty);
+    setPicked(null);
+    setKeptBack(null);
+    tools.setMoved(0);
+  };
+  const guard = useLeaveGuard({
+    dirty: dirty && !persist.saving,
+    title: t('Discard this song?'),
+    body: t('It isn’t added yet: what you typed and attached here goes away.'),
+    onDiscard: () => clearKept(),
+  });
+
+  /** Closed before it is added: what is typed waits on the device, and it says so. A picked file can't: that asks. */
+  const leave = (close: () => void) => {
+    // Being sent: it goes on by itself, and a toast says how it ended.
+    if (persist.saving) return close();
+    if (!dirty || draft.audio.file || draft.score.file || !keptKey || !store()) return guard.leave(close);
+    leftToast = showAppToast(t('Not added yet. What you typed is kept on this device: Add song brings it back.'), 'info');
+    close();
+  };
+  /** To the song the band has already: a title alone was only a question. */
+  const leaveForTwin = (open: () => void) => {
+    if (changed.every((k) => k === 'title' || k === 'artist')) {
+      clearKept();
+      open();
+    } else leave(open);
+  };
+
+  const edit = {
+    ...tools,
+    userId: user?.id,
+    loaded: blank,
+    setLoaded: () => {},
+    draft,
+    setDraft,
+    changed,
+    dirty: dirty || !!draft.title.trim(),
+    keptBack,
+    discard,
+    persist,
+    guard,
+    leave,
+    conflictSheet: <></>,
+    tooLong,
+    tooLongText,
+    beforeAnalysis,
+    setBeforeAnalysis,
+    timesFor: { bpm: draft.bpm, lyrics: draft.lyrics, durationSeconds: draft.durationSeconds || null, recording: draft.audio.file, timed: !!draft.lineTimes },
+  };
+  return { edit, leaveForTwin, duplicateOf, withoutFiles, setPicked, picked };
+}
