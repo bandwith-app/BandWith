@@ -562,7 +562,7 @@
   </ol>
   <ul>
     <li><b class="ui">GIGS PLAYED · {year}</b> è il totale dei propri compensi per i gig già suonati in quell'anno; <b class="ui">PAID</b>, <b class="ui">OWED</b> e <b class="ui">COMING UP</b> sono quanto si è ricevuto, quanto la band deve ancora e i gig che devono ancora arrivare. <b class="ui">NOT CONFIRMED</b> compare anche finché un pagamento attende la conferma.</li>
-    <li>Ogni gig mostra la data e il proprio compenso. Un pagamento registrato dall'admin dice chi l'ha inviato, come e quando, per esempio Sent by Mike · Zelle · Nov 14, con la nota scritta dall'admin e un pulsante <b class="ui">Received</b>: toccarlo quando i soldi sono arrivati, e la riga passa a Paid. Non è arrivato nulla? Toccare <b class="ui">I haven’t received this</b>: gli admin della band ricevono una notifica. <b class="ui">Received</b> toccato per errore? Il messaggio che segue ha <b class="ui">Undo</b>.</li>
+    <li>Ogni gig mostra la data e il proprio compenso. Un pagamento registrato dall'admin dice chi l'ha inviato, come e quando, per esempio Sent by Mike · Zelle · Nov 14, con la nota scritta dall'admin e un pulsante <b class="ui">Received</b>: toccarlo quando i soldi sono arrivati, e la riga passa a Paid. Non è arrivato nulla? Toccare <b class="ui">I haven’t received this</b>: gli admin della band ricevono una notifica. Un gig ancora <b class="ui">Owed</b> ha <b class="ui">Remind the admins</b>, che manda loro la stessa notifica. <b class="ui">Received</b> toccato per errore? Il messaggio che segue ha <b class="ui">Undo</b>.</li>
     <li><b class="ui">HOW I GET PAID</b>: il metodo e il recapito che gli admin vedono quando pagano. Toccare <b class="ui">Add</b> (o <b class="ui">Change</b>) per impostarlo. Le due etichette in alto passano da quest'anno all'anno scorso.</li>
     <li>Toccare <b class="ui">Download statement</b> (<b class="ui">Share statement</b> nelle app per telefono e tablet) per l'anno sullo schermo. Per altre date, toccare <b class="ui">Another period</b>, scegliere <b class="ui">Custom</b>, impostare <b class="ui">From</b> e <b class="ui">To</b>, poi toccare <b class="ui">Download PDF</b>.</li>
     <li>L'estratto elenca i pagamenti che la band ha registrato in BandWith; non è un documento fiscale.</li>
@@ -588,14 +588,13 @@
       <tr><td><b class="ui">Profit per gig</b></td><td>Il compenso di ogni gig meno i suoi musicisti e le sue spese.</td></tr>
       <tr><td><b class="ui">Revenue by event type</b></td><td>I gig prenotati dell'anno raggruppati per tipo (Wedding, Corporate, Private party, Festival, Club, Pub, Gig, Other), dal più alto, con numero di gig, importo e quota. Prove e gig personali sono esclusi.</td></tr>
       <tr><td><b class="ui">Payouts due</b></td><td>Una scheda per ogni gig concluso che deve ancora pagare musicisti: chi deve ricevere quanto, il totale e <b class="ui">Mark all as sent</b>.</td></tr>
-      <tr><td><b class="ui">Musicians · year totals</b></td><td>I gig di ogni musicista, il totale, il pagato e quanto resta da pagare.</td></tr>
+      <tr><td><b class="ui">Musicians</b></td><td>L’anno di ogni musicista su una riga: i gig, il totale, il pagato, quanto resta da pagare e quanto ha suonato (vedi <a data-ref="member-stats">Statistiche dei membri</a>).</td></tr>
       <tr><td><b class="ui">Exports &amp; year-end</b></td><td>File CSV per data di pagamento e i totali dell'anno per musicista (vedi <a data-ref="exports-and-year-end">Esportazioni e pacchetto di fine anno</a>).</td></tr>
-      <tr><td><b class="ui">Members</b></td><td>Statistiche annuali per membro (vedi <a data-ref="member-stats">Statistiche dei membri</a>).</td></tr>
     </tbody>
   </table>
   <aside class="note privacy">Analytics si apre da un pulsante riservato agli admin; la panoramica dei soldi, i compensi per tipo, i pagamenti e le esportazioni provengono da dati leggibili solo dagli admin.</aside>
   <div class="devnote" data-devices="tablet">Su iPad la schermata è su due colonne: a sinistra il lato del cliente, a destra il lato della band.</div>
-  <div class="devnote" data-devices="duoBook,duoLand">Con il Duo aperto, <b class="ui">Profit per gig</b>, <b class="ui">Revenue by event type</b>, <b class="ui">Payouts due</b>, <b class="ui">Musicians · year totals</b> ed <b class="ui">Exports &amp; year-end</b> passano al secondo schermo, intitolato <b class="ui">Where it comes from</b>.</div>
+  <div class="devnote" data-devices="duoBook,duoLand">Con il Duo aperto, <b class="ui">Profit per gig</b>, <b class="ui">Revenue by event type</b>, <b class="ui">Payouts due</b>, <b class="ui">Musicians</b> ed <b class="ui">Exports &amp; year-end</b> passano al secondo schermo, intitolato <b class="ui">Where it comes from</b>.</div>
   <div class="devnote" data-devices="duoLaptop">In postura laptop la panoramica dei soldi e i totali degli eventi stanno nella metà superiore.</div>
 
   <h3 id="art-money-overview" data-roles="admin">Panoramica dei soldi: confermato, incassato e utile previsto</h3>
@@ -616,8 +615,8 @@
     <li>I pagamenti registrati prima che si tenesse il giorno di pagamento stanno nella data del gig, e la scheda lo dice. Un tocco su un mese lo apre nel calendario.</li>
     <li>Una caparra trattenuta da un gig annullato in seguito resta tra le entrate, nel giorno in cui è arrivata. Se è stata restituita, aprire il preventivo, toccare <b class="ui">Change</b> accanto a <b class="ui">Deposit</b>, poi <b class="ui">Mark as not received</b>: viene tolta.</li>
     <li>I riquadri contano i gig con data nell'anno, pagati o no; il grafico e i suoi totali vanno per il giorno in cui i soldi si sono mossi, quindi <b class="ui">Expected profit</b> e <b class="ui">Left</b> possono essere diversi.</li>
-    <li><b class="ui">Profit per gig</b> è il compenso di ogni gig meno i suoi musicisti meno le sue spese: lo stesso numero della cassa della band nella scheda del compenso del gig. <b class="ui">Musicians · year totals</b> elenca i gig di ogni musicista, il totale, il pagato, quanto è inviato ma non confermato e quanto resta da pagare.</li>
-    <li><b class="ui">Clients who owe</b> elenca prima i clienti in ritardo, in rosso, con i giorni di ritardo, il numero della richiesta di saldo quando c'è e la scadenza. Su un gig nato da un preventivo accettato, <b class="ui">Ask for the balance</b> (o <b class="ui">Send a reminder</b> se già chiesto) apre il foglio del saldo finale. Niente parte mai da solo.</li>
+    <li><b class="ui">Profit per gig</b> è il compenso di ogni gig meno i suoi musicisti meno le sue spese: lo stesso numero della cassa della band nella scheda del compenso del gig. <b class="ui">Musicians</b> elenca i gig di ogni musicista, il totale, il pagato, quanto è inviato ma non confermato e quanto resta da pagare.</li>
+    <li><b class="ui">Clients who owe</b> elenca prima i clienti in ritardo, in rosso, con i giorni di ritardo, il numero della richiesta di saldo quando c'è e la scadenza. Su un gig nato da un preventivo accettato, <b class="ui">Ask for the balance</b> (o <b class="ui">Send a reminder</b> se già chiesto) apre il foglio del saldo finale; su un gig senza preventivo, <b class="ui">Remind</b> apre un messaggio da mandare per email, WhatsApp o come si preferisce. Niente parte mai da solo.</li>
   </ul>
   <div class="roles">
     <div data-role="admin">Vede tutta la panoramica.</div>

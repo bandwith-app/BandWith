@@ -40,12 +40,21 @@ describe('StatementGigList · member pay', () => {
     expect(screen.getByText(/Sent by Mike · Zelle/)).toBeTruthy();
   });
 
-  it('an owed payout reads "Owed" and can be flagged', () => {
+  it('an owed payout reads "Owed": nobody said it was sent, so the member reminds the admins', () => {
     const onFlag = vi.fn();
     render(<StatementGigList rows={[row({ eventId: 'e2' })]} today="2026-12-15" formatMoney={money} onConfirm={() => {}} notes={{}} onFlag={onFlag} />);
     expect(screen.getByText(/Owed/)).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: /I haven’t received this/ }));
+    expect(screen.queryByRole('button', { name: /I haven’t received this/ })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /^Remind the admins/ }));
     expect(onFlag).toHaveBeenCalledWith('e2');
+  });
+
+  it('a payout marked as sent can be said not received', () => {
+    const onFlag = vi.fn();
+    render(<StatementGigList rows={[row({ paidAt: '2026-12-07T15:00:00Z' })]} today="2026-12-15" formatMoney={money} onConfirm={() => {}} notes={{}} onFlag={onFlag} />);
+    expect(screen.queryByRole('button', { name: /^Remind the admins/ })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /I haven’t received this/ }));
+    expect(onFlag).toHaveBeenCalledWith('e1');
   });
 
   it('a flagged payout says the admins were told, and the button goes', () => {

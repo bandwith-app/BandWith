@@ -1,5 +1,4 @@
 import React, { useState } from 'react';
-import { ChevronRight } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
 import { BwSheet, Card } from '@/app/components/bw/Screen';
 import { FoldCard } from '@/app/components/bw/FoldCard';
@@ -18,6 +17,7 @@ import type { MoneyOverview, MusicianYear, OtherCurrencyTotals, OverviewGigLine,
 import { fetchLinkedQuote } from '@/app/components/event/QuoteSections';
 import { BalanceRequestSheet } from '@/app/components/quotes/BalanceRequestSheet';
 import { useCardOpen } from '@/app/hooks/useCardOpen';
+import { RemindClientSheet } from './RemindClientSheet';
 import { useWayBack } from '@/app/hooks/useAfterClose';
 
 /**
@@ -271,14 +271,15 @@ const BalanceLayer: React.FC<{ client: OwingClient; open: boolean; resume: numbe
 
 /**
  * A client who owes. A tap anywhere on the row opens the gig (178), where the balance is
- * asked too; "Ask for the balance" stays on a row with a quote to send it from. With no way to
- * open the gig, the row opens the balance sheet, as before.
+ * asked too. Every row can be asked from here: with a quote through its balance sheet, without
+ * one with a message (RemindClientSheet). With no way to open the gig, the row does the same.
  */
 const OwingRow: React.FC<{ c: OwingClient; first: boolean; number: string | null; onAsk: (c: OwingClient) => void; onOpenEvent?: (eventId: string) => void }> = ({ c, first, number, onAsk, onOpenEvent }) => {
   const t = useT();
   const openGig = onOpenEvent ? () => onOpenEvent(c.eventId) : undefined;
-  const card = useCardOpen(openGig ?? (c.quoteId ? () => onAsk(c) : undefined));
-  const action = c.asked ? t('Remind') : t('Ask for the balance');
+  const card = useCardOpen(openGig ?? (() => onAsk(c)));
+  // With no quote there is no balance page to send: a message of the admin's own (RemindClientSheet).
+  const action = c.asked || (c.late && !c.quoteId) ? t('Remind') : t('Ask for the balance');
   const name = c.client || c.title || t('Untitled');
   return (
     <li {...card} className="flex flex-col px-4 py-3 min-w-0" data-testid="money-owing-row" data-late={c.late ? 'true' : 'false'}>
@@ -286,9 +287,8 @@ const OwingRow: React.FC<{ c: OwingClient; first: boolean; number: string | null
         type="button"
         data-card-primary
         onClick={openGig ?? (() => onAsk(c))}
-        disabled={!openGig && !c.quoteId}
         aria-label={openGig ? `${t('Open the gig')}: ${name}, ${overviewMoney(c.due, c.currency)}` : undefined}
-        className="w-full min-w-0 min-h-11 flex items-start gap-3 text-left rounded-[16px] cursor-pointer disabled:cursor-default focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
+        className="w-full min-w-0 min-h-11 flex items-start gap-3 text-left rounded-[16px] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
       >
         <span className="flex-1 min-w-0 flex flex-col gap-1">
           <span className={cn('flex items-baseline gap-2 bw-label-xs', c.late ? 'text-destructive' : 'text-muted-foreground')}>
@@ -306,11 +306,9 @@ const OwingRow: React.FC<{ c: OwingClient; first: boolean; number: string | null
         </span>
         <span className="shrink-0 flex items-center gap-1 pt-4">
           <span className="bw-label-md whitespace-nowrap tabular-nums">{overviewMoney(c.due, c.currency)}</span>
-          {!c.quoteId && openGig && <ChevronRight className="w-5 h-5 text-muted-foreground" aria-hidden />}
         </span>
       </button>
-      {c.quoteId && (
-        <button
+      <button
           type="button"
           onClick={() => onAsk(c)}
           aria-label={`${action}: ${name}`}
@@ -321,7 +319,6 @@ const OwingRow: React.FC<{ c: OwingClient; first: boolean; number: string | null
         >
           {action}
         </button>
-      )}
     </li>
   );
 };
@@ -343,8 +340,8 @@ export const ClientsOweCard: React.FC<{
   const reopen = useWayBack<OwingClient>(`balance:owing:${bandId}`, (c) => setBalance((b) => ({ client: c, open: true, resume: (b?.client.eventId === c.eventId ? b.resume : 0) + 1 })));
   // One total per currency (180).
   const total = sumsByCurrency(owing.map((c) => ({ amount: c.due, currency: c.currency })));
-  // The one filled button: the first client that can be asked from here.
-  const asks = owing.find((c) => c.quoteId);
+  // The one filled button: the client who is latest (the list's order).
+  const asks = owing[0];
   return (
     <section className="flex flex-col gap-3 min-w-0" data-testid="money-owing" aria-label={t('Clients owe you')}>
       <MoneyHead title={t('Clients owe you')} total={owing.length > 0 ? total : null} />
@@ -360,7 +357,10 @@ export const ClientsOweCard: React.FC<{
           })}
         </ul>
       )}
-      {balance && (
+      {balance && !balance.client.quoteId && (
+        <RemindClientSheet key={balance.client.eventId} open={balance.open} onClose={() => setBalance(null)} client={balance.client} bandName={bandName} onOpenEvent={onOpenEvent} />
+      )}
+      {balance?.client.quoteId && (
         <BalanceLayer
           key={balance.client.eventId}
           client={balance.client}
@@ -382,46 +382,38 @@ export const ClientsOweCard: React.FC<{
 
 // ------------------------------------------------------------------ musicians' year totals
 
-export const MusicianTotalsCard: React.FC<{ musicians: MusicianYear[]; year: number; nameOf?: (userId: string) => string | null; fold?: boolean }> = ({ musicians, year, nameOf, fold }) => {
+/** What one musician's gigs of the year are worth: the amount beside the name. */
+export const musicianAmount = (m: MusicianYear): string => {
+  const other = otherAmounts(m);
+  // Review L7: someone paid only on gigs in other currencies gets no "$0.00 · Paid $0.00" line.
+  return onlyOther(m) ? other : overviewMoney(m.total);
+};
+const otherAmounts = (m: MusicianYear) => (Object.keys(m.other ?? {}).length > 0 ? sumsByCurrency(Object.entries(m.other).map(([currency, amount]) => ({ amount, currency }))) : '');
+const onlyOther = (m: MusicianYear) => !!otherAmounts(m) && m.total === 0 && m.paid === 0;
+
+/** One total per currency (180): the fees on gigs in other currencies apart. */
+export const musiciansTotal = (musicians: MusicianYear[]): string =>
+  sumsByCurrency(musicians.flatMap((m) => [{ amount: m.total, currency: null }, ...Object.entries(m.other ?? {}).map(([currency, amount]) => ({ amount, currency }))]));
+
+/** Under the name: paid, sent and not confirmed, still to pay; the other currencies apart. */
+export const MusicianMoneyLines: React.FC<{ m: MusicianYear }> = ({ m }) => {
   const t = useT();
-  // One total per currency (180): the fees on gigs in other currencies apart.
-  const total = sumsByCurrency(musicians.flatMap((m) => [{ amount: m.total, currency: null }, ...Object.entries(m.other ?? {}).map(([currency, amount]) => ({ amount, currency }))]));
+  const other = otherAmounts(m);
+  const only = onlyOther(m);
   return (
-    <MoneyCard title={t('Musicians · year totals')} side={musicians.length > 0 ? total : year} fold={fold} testId="money-musicians">
-      {musicians.length === 0 ? (
-        <p className="bw-body-md text-muted-foreground">{t('No musician fees on this year’s gigs yet.')}</p>
-      ) : (
-        <ul className="flex flex-col gap-3">
-          {musicians.map((m) => {
-            const other = Object.keys(m.other ?? {}).length > 0 ? sumsByCurrency(Object.entries(m.other).map(([currency, amount]) => ({ amount, currency }))) : '';
-            // Review L7: someone paid only on gigs in other currencies gets no "$0.00 · Paid $0.00" line.
-            const onlyOther = !!other && m.total === 0 && m.paid === 0;
-            return (
-              <li key={m.userId} className="flex flex-col gap-1 min-w-0" data-testid="money-musician-row">
-                <div className="flex items-baseline justify-between gap-3 min-w-0">
-                  <span className="flex items-baseline gap-2 min-w-0">
-                    <span className="bw-label-md truncate">{nameOf?.(m.userId) || m.name || t('Unknown musician')}</span>
-                    <span className="bw-body-sm text-muted-foreground shrink-0">{m.gigs === 1 ? t('{count} gig', { count: m.gigs }) : t('{count} gigs', { count: m.gigs })}</span>
-                  </span>
-                  <span className={cn('bw-label-md tabular-nums', onlyOther ? 'min-w-0 text-right [overflow-wrap:anywhere]' : 'shrink-0')}>{onlyOther ? other : overviewMoney(m.total)}</span>
-                </div>
-                {!onlyOther && (
-                  <p className="bw-body-sm text-muted-foreground [overflow-wrap:anywhere]">
-                    {m.sent > 0
-                      ? t('Paid {paid} · sent, not confirmed {sent} · still to pay {due}', { paid: overviewMoney(m.paid), sent: overviewMoney(m.sent), due: overviewMoney(m.due) })
-                      : t('Paid {paid} · still to pay {due}', { paid: overviewMoney(m.paid), due: overviewMoney(m.due) })}
-                  </p>
-                )}
-                {other && !onlyOther && (
-                  <p className="bw-body-sm text-muted-foreground [overflow-wrap:anywhere]" data-testid="money-musician-other">
-                    {t('Also on gigs in other currencies: {amounts}', { amounts: other })}
-                  </p>
-                )}
-              </li>
-            );
-          })}
-        </ul>
+    <>
+      {!only && (
+        <p className="bw-body-sm text-muted-foreground [overflow-wrap:anywhere]">
+          {m.sent > 0
+            ? t('Paid {paid} · sent, not confirmed {sent} · still to pay {due}', { paid: overviewMoney(m.paid), sent: overviewMoney(m.sent), due: overviewMoney(m.due) })
+            : t('Paid {paid} · still to pay {due}', { paid: overviewMoney(m.paid), due: overviewMoney(m.due) })}
+        </p>
       )}
-    </MoneyCard>
+      {other && !only && (
+        <p className="bw-body-sm text-muted-foreground [overflow-wrap:anywhere]" data-testid="money-musician-other">
+          {t('Also on gigs in other currencies: {amounts}', { amounts: other })}
+        </p>
+      )}
+    </>
   );
 };

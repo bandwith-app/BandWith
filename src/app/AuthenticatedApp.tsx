@@ -666,6 +666,8 @@ export default function AuthenticatedApp() {
   const [isCreateEventOpen, setIsCreateEventOpen] = useState(false);
   const [createEventType, setCreateEventType] = useState<CreateEventType>(null);
   const [createEventInitialDate, setCreateEventInitialDate] = useState<string | null>(null);
+  /** A new gig that is only a possible date yet: what was typed goes on as a quote. */
+  const [quoteFromGig, setQuoteFromGig] = useState<Partial<Quote> | null>(null);
   const putGigBackRef = React.useRef<(eventId: string) => Promise<void>>(async () => {});
   const [editingEventData, setEditingEventData] = useState<EventData | null>(null);
   /** The fees the open Edit page (`of`) has saved so far: a later step failed, and its next save starts from them. */
@@ -7389,6 +7391,7 @@ export default function AuthenticatedApp() {
                 bandMembers={memoizedBandMembers}
                 editingEvent={editingEventData}
                 onOpenPollBuilder={handleOpenPollBuilder}
+                onPossibleDate={isAdmin && !isSolo ? (start) => { setQuoteFromGig(start); setActiveEventDraft(null); setCreateEventType('quote'); } : undefined}
                 onOpenProposeRehearsal={() => {
                   setIsCreateEventOpen(false);
                   if (isSolo || !realBands || realBands.length === 0) {
@@ -7506,6 +7509,8 @@ export default function AuthenticatedApp() {
             {...newQuoteEditorProps({
               date: createEventInitialDate,
               tasks: createEventInitialTasks,
+              start: quoteFromGig,
+              setStart: setQuoteFromGig,
               setOpen: setIsCreateEventOpen,
               setDate: setCreateEventInitialDate,
               setTasks: setCreateEventInitialTasks,

@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect, useRef, useCallback } from 'react';
+import { lineupWords } from '@/lib/lineupWords';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   X,
@@ -3929,6 +3930,9 @@ const QuoteWizardForm: React.FC<
   );
 
   // ── THE ONE PAGE ────────────────────────────────────────────
+  /** No tax at all (not an exemption, which is said): the screens leave its line out. */
+  const noTax = !vatExempt && !reverseCharge && !(vatRate > 0);
+  const setsWords = numberOfSets === 1 ? t('1 set of {minutes} min', { minutes: setDuration }) : t('{sets} sets of {minutes} min', { sets: numberOfSets, minutes: setDuration });
   const PERFORMANCE_LABEL: Record<string, string> = {
     solo: t('Solo'),
     duo: t('Duo'),
@@ -3975,7 +3979,7 @@ const QuoteWizardForm: React.FC<
   const priceLedger = (
     <div className="flex flex-col gap-3" data-testid="quote-breakdown">
       <LedgerRow
-        label={t('Lineup base ({sets} × {minutes} min)', { sets: numberOfSets, minutes: setDuration })}
+        label={`${t('Lineup')} · ${setsWords}`}
         value={`${currencySymbol}${Math.round(lineupBaseAmount).toLocaleString(intlLocale())}`}
       />
       <LedgerRow
@@ -3989,10 +3993,12 @@ const QuoteWizardForm: React.FC<
       {totals.discountAmount > 0 && (
         <LedgerRow label={t('Discount')} value={`−${formatQuoteMoney(totals.discountAmount, currencySymbol, intlLocale())}`} tone="success" />
       )}
-      <LedgerRow
-        label={tax('VAT {rate}', 'Sales tax {rate}', { rate: vatExempt || reverseCharge ? t('0% (exempt)') : `${vatRate}%` })}
-        value={formatQuoteMoney(totals.vatAmount, currencySymbol, intlLocale())}
-      />
+      {!noTax && (
+        <LedgerRow
+          label={tax('VAT {rate}', 'Sales tax {rate}', { rate: vatExempt || reverseCharge ? t('0% (exempt)') : `${vatRate}%` })}
+          value={formatQuoteMoney(totals.vatAmount, currencySymbol, intlLocale())}
+        />
+      )}
       <hr className="border-0 h-px bg-border" />
       <div className="flex items-baseline justify-between gap-3">
         <span className="bw-label-sm text-foreground">
@@ -4071,10 +4077,10 @@ const QuoteWizardForm: React.FC<
           bare
           testId="quote-lineup"
           title={t('Lineup')}
-          value={[PERFORMANCE_LABEL[performanceType] || t('Lineup'), lineupCount === 1 ? t('{count} musician', { count: lineupCount }) : t('{count} musicians', { count: lineupCount })].join(' · ')}
+          value={performanceType === 'dj_set' || performanceType === 'acoustic' ? `${PERFORMANCE_LABEL[performanceType]} · ${lineupCount === 1 ? t('{count} musician', { count: lineupCount }) : t('{count} musicians', { count: lineupCount })}` : lineupWords(t, lineupCount, availableMusicians.length)}
           side={pricingLoaded ? `${currencySymbol}${(lineupBaseAmount + setsAndExtrasAmount).toLocaleString(intlLocale())}` : undefined}
           summary={[
-            t('{sets} × {minutes} min', { sets: numberOfSets, minutes: setDuration }),
+            setsWords,
             ...extrasNames,
           ].join(' · ')}
         >
@@ -4094,7 +4100,7 @@ const QuoteWizardForm: React.FC<
               {priceLedger}
             </div>
           </FoldCard>
-          <FoldCard bare testId="quote-tax" title={tax('VAT', 'Sales tax')} summary={vatExempt || reverseCharge ? tax('VAT exempt', 'Sales tax exempt') : `${vatRate}% · ${formatQuoteMoney(totals.vatAmount, currencySymbol, intlLocale())}`}>
+          <FoldCard bare testId="quote-tax" title={tax('VAT', 'Sales tax')} summary={vatExempt || reverseCharge ? tax('VAT exempt', 'Sales tax exempt') : noTax ? t('None') : `${vatRate}% · ${formatQuoteMoney(totals.vatAmount, currencySymbol, intlLocale())}`}>
             {taxField}
             {taxExemptRow}
           </FoldCard>
@@ -4262,11 +4268,11 @@ const QuoteWizardForm: React.FC<
   const estimateSubtitle = [
     vatExempt || reverseCharge
       ? tax('VAT exempt', 'Sales tax exempt')
-      : tax('VAT {rate}% {amount}', 'Sales tax {rate}% {amount}', { rate: vatRate, amount: formatQuoteMoney(totals.vatAmount, currencySymbol, intlLocale()) }),
+      : noTax ? null : tax('VAT {rate}% {amount}', 'Sales tax {rate}% {amount}', { rate: vatRate, amount: formatQuoteMoney(totals.vatAmount, currencySymbol, intlLocale()) }),
     depositRequired && depositPercentage > 0
       ? t('Deposit {amount}', { amount: formatQuoteMoney(calculateDepositAmount(totals.total, depositPercentage), currencySymbol, intlLocale()) })
       : t('No deposit'),
-  ].join(' · ');
+  ].filter(Boolean).join(' · ');
   const totalLabel = formatQuoteMoney(totals.total, currencySymbol, intlLocale());
 
   /** `inPanel`: the new quote's own dark panel holds it, with the button under it. */
@@ -4431,10 +4437,10 @@ const QuoteWizardForm: React.FC<
       timeLabel={clockRange(eventTimeStart, eventTimeEnd) || null}
       venue={venueName}
       city={venueCity}
-      lineup={`${PERFORMANCE_LABEL[performanceType] || t('Lineup')} (${bandSize}) · ${numberOfSets} × ${setDuration} min`}
+      lineup={`${PERFORMANCE_LABEL[performanceType] || t('Lineup')} (${bandSize}) · ${setsWords}`}
       lineupNames={selectedMusicians.map(m => m.name).filter(Boolean)}
       rows={[
-        { label: t('Lineup base ({sets} × {minutes} min)', { sets: numberOfSets, minutes: setDuration }), value: formatQuoteMoney(lineupBaseAmount, currencySymbol, intlLocale()) },
+        { label: `${t('Lineup')} · ${setsWords}`, value: formatQuoteMoney(lineupBaseAmount, currencySymbol, intlLocale()) },
         {
           label: `${t('Sets & extras')}${customItems.length > 0 ? ` (${customItems.length})` : ''}`,
           value: formatQuoteMoney(setsAndExtrasAmount, currencySymbol, intlLocale()),
@@ -4446,10 +4452,12 @@ const QuoteWizardForm: React.FC<
         ...(totals.discountAmount > 0
           ? [{ label: t('Discount'), value: `−${formatQuoteMoney(totals.discountAmount, currencySymbol, intlLocale())}`, tone: 'success' as const }]
           : []),
-        {
-          label: tax('VAT {rate}', 'Sales tax {rate}', { rate: vatExempt || reverseCharge ? t('0% (exempt)') : `${vatRate}%` }),
-          value: formatQuoteMoney(totals.vatAmount, currencySymbol, intlLocale()),
-        },
+        ...(noTax
+          ? []
+          : [{
+              label: tax('VAT {rate}', 'Sales tax {rate}', { rate: vatExempt || reverseCharge ? t('0% (exempt)') : `${vatRate}%` }),
+              value: formatQuoteMoney(totals.vatAmount, currencySymbol, intlLocale()),
+            }]),
       ]}
       total={formatQuoteMoney(totals.total, currencySymbol, intlLocale())}
       totalLabel={`${t('Total')}${depositRequired && depositPercentage > 0 ? ` · ${t('{percent}% deposit', { percent: depositPercentage })}` : ''}`}
@@ -4972,7 +4980,7 @@ const QuoteWizardForm: React.FC<
     const billingCard = (
       <ComposerCard n={5} title={t('Billing & terms')} done trailing={editButton('billing', t('Edit billing & terms'))}>
         <div className="flex flex-col">
-          {row(tax('VAT', 'Sales tax'), vatExempt || reverseCharge ? tax('VAT exempt', 'Sales tax exempt') : `${vatRate}%`)}
+          {row(tax('VAT', 'Sales tax'), vatExempt || reverseCharge ? tax('VAT exempt', 'Sales tax exempt') : noTax ? t('None') : `${vatRate}%`)}
           {row(t('Deposit'), depositRequired && depositPercentage > 0 ? `${depositPercentage}%` : t('No deposit'))}
           {row(t('Valid for'), t('{count} days', { count: validityDays }))}
           {row(

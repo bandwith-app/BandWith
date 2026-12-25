@@ -26,7 +26,12 @@ vi.mock('@/lib/AuthContext', () => ({ useAuth: () => ({ user: { id: 'leo' } }) }
 vi.mock('@/lib/usePlan', () => ({ usePlan: () => null }));
 vi.mock('@/app/hooks/useData', () => ({ useDashboardData: () => ({ data: null, loading: false }) }));
 vi.mock('@/app/hooks/usePayoutsDue', () => ({ usePayoutsDue: () => [] }));
-vi.mock('@/app/components/dashboard/MemberStatsCard', () => ({ MemberStatsCard: () => <div data-testid="member-stats" /> }));
+vi.mock('@/lib/services/memberStats', () => ({ getMemberStats: async () => ({ data: [], error: null }) }));
+vi.mock('@/lib/services/bands', async (orig) => ({ ...(await orig<typeof import('@/lib/services/bands')>()), getBandMembers: async () => ({ data: [], error: null }) }));
+vi.mock('@/app/components/dashboard/MemberStatsCard', async (orig) => {
+  const Real = (await orig<typeof import('@/app/components/dashboard/MemberStatsCard')>()).MemberStatsCard;
+  return { MemberStatsCard: (p: React.ComponentProps<typeof Real>) => <div data-testid="member-stats"><Real {...p} /></div> };
+});
 vi.mock('@/app/components/academy/AcademyHelpButton', () => ({ AcademyHelpButton: () => null }));
 vi.mock('@/app/components/duo/FoldSplit', () => ({ useLaptopPose: () => false }));
 vi.mock('@/lib/services/eventPrivate', () => ({ getEventPrivate: vi.fn(async () => ({ data: [], error: null })) }));

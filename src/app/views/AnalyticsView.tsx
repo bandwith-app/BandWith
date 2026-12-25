@@ -35,7 +35,7 @@ import { YearEndSheet } from '@/app/components/money/YearEndSheet';
 import { PillButton } from '@/app/components/bw/Form';
 import { LoadFailed, StaleCopyNote } from '@/app/components/bw/LoadFailed';
 import { lastSyncedAt } from '@/lib/lastSynced';
-import { ClientsOweCard, MoneyCard, MoneyHead, MoneyTilesCard, MusicianTotalsCard, ProfitPerGigCard, overviewMoney } from '@/app/components/money/MoneyOverviewCards';
+import { ClientsOweCard, MoneyCard, MoneyHead, MoneyTilesCard, ProfitPerGigCard, overviewMoney } from '@/app/components/money/MoneyOverviewCards';
 
 interface AnalyticsViewProps {
   onClose: () => void;
@@ -409,7 +409,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboard
 
   const payoutsCard =
     payoutGigs.length > 0 ? (
-      <AnalyticsPayoutsCard gigs={payoutGigs} people={payoutPeople} first={!overview?.owing.some((c) => c.quoteId)} />
+      <AnalyticsPayoutsCard gigs={payoutGigs} people={payoutPeople} first={!overview?.owing.length} />
     ) : isAdmin && payoutsRaw && bandId ? (
       <section className="flex flex-col gap-3" data-testid="money-payouts" aria-label={t('You owe musicians')}>
         <MoneyHead title={t('You owe musicians')} />
@@ -433,7 +433,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboard
   // Plan F7 (admins): CSV exports and the year-end pack, in their own sheet.
   const exportsCard =
     overview && bandId && fold ? (
-      <ToolRow title={t('Exports & year-end')} line={t('CSV files and each musician’s year totals')} onOpen={() => setExportsOpen(true)} testId="money-exports" />
+      <ToolRow title={t('Exports & year-end')} line={t('CSV files to keep or send to your accountant')} onOpen={() => setExportsOpen(true)} testId="money-exports" />
     ) : overview && bandId ? (
       <Card className="p-5 gap-3" data-testid="money-exports">
         <h2 className="bw-label-md">{t('Exports & year-end')}</h2>
@@ -445,9 +445,6 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboard
         </PillButton>
       </Card>
     ) : null;
-  const musiciansCard = overview ? (
-    <MusicianTotalsCard musicians={overview.musicians} year={overview.year} nameOf={(id) => payoutPeople[id]?.name ?? null} fold={fold} />
-  ) : null;
 
   const overline = [selectedBand?.name, now.getFullYear()].filter(Boolean).join(' · ');
   // 179: the money overview did not load. Its place says so, with Try again: never its cards
@@ -694,9 +691,18 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboard
       <MyEarningsCard bandId={String(bandId)} bandName={selectedBand?.name} userId={userId} name={payoutPeople[userId]?.name ?? t('Member')} today={toLocalDateString(now)} />
     ) : null;
 
-  // Per member this year (admins: whole band; members: themselves)
+  // Per member this year (admins: whole band; members: themselves). With the overview, one card:
+  // each musician's money and what they played.
   const memberStatsCard = bandId ? (
-    <MemberStatsCard bandId={bandId} isAdmin={isAdmin} currentUserId={user?.id} bandName={selectedBand?.name} fold={fold} />
+    <MemberStatsCard
+      bandId={bandId}
+      isAdmin={isAdmin}
+      currentUserId={user?.id}
+      bandName={selectedBand?.name}
+      fold={fold}
+      totals={overview?.musicians}
+      nameOf={(id) => payoutPeople[id]?.name ?? null}
+    />
   ) : null;
 
   // Figma "Duo · Next / Analytics": the trailing page, "Where it comes from".
@@ -719,7 +725,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboard
               {monthCard}
               {profitCard}
               {byTypeCard}
-              {musiciansCard}
+              {overview && memberStatsCard}
               {exportsCard}
             </div>
           </motion.div>,
@@ -761,9 +767,8 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboard
                 {monthCard}
                 {profitCard}
                 {byTypeCard}
-                {musiciansCard}
-                {exportsCard}
                 {memberStatsCard}
+                {exportsCard}
               </div>
             </div>
           ) : overview ? (
@@ -780,14 +785,13 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboard
                   <HomeLabel>{t('More tools')}</HomeLabel>
                   <div className="rounded-[24px] bg-card text-card-foreground overflow-hidden divide-y divide-border">
                     {monthCard}
-                    {profitCard}
-                    {byTypeCard}
-                    {musiciansCard}
-                    {memberStatsCard}
-                    {exportsCard}
                     {onOpenMoneyFlow && (
                       <ToolRow title={t('Money flow')} line={t('Every payment and expense, one by one')} onOpen={onOpenMoneyFlow} testId="money-open-flow" />
                     )}
+                    {profitCard}
+                    {byTypeCard}
+                    {memberStatsCard}
+                    {exportsCard}
                   </div>
                 </div>
               ) : (
@@ -796,9 +800,8 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboard
                   {!splitPages && monthCard}
                   {!splitPages && profitCard}
                   {!splitPages && byTypeCard}
-                  {!splitPages && musiciansCard}
+                  {!splitPages && memberStatsCard}
                   {!splitPages && exportsCard}
-                  {memberStatsCard}
                 </>
               )}
             </>

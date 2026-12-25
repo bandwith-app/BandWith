@@ -1,7 +1,11 @@
 import React, { useState, useMemo, useCallback, useEffect, useRef } from 'react';
+import { lineupWords } from '@/lib/lineupWords';
+import { useBusyDaysOn, whoIsBusy } from '@/lib/whoIsBusy';
+import type { Quote } from '@/app/data/quotes';
 import { currencySymbol as symbolFor } from '@/lib/currency';
 import { motion, AnimatePresence, useIsPresent } from 'motion/react';
 import {
+  ChevronRight,
   X,
   Minus,
   ChevronDown,
@@ -50,7 +54,7 @@ import { notNeededOf, notNeededWords, readinessName, type ReadinessKey } from '@
 import { CREATE_WIZARD_LAYOUT } from '@/lib/createWizardSteps';
 import { FoldCard } from '@/app/components/bw/FoldCard';
 import { FormCard, FormRow, ROW_FIELD, RowInput } from '@/app/components/bw/FormRow';
-import { HomeLabel } from '@/app/components/home/HomeLabel';
+import { HomeLabel, ROW_TITLE } from '@/app/components/home/HomeLabel';
 import { getSongs, getSetlists, getSetlist, setlistOrder, type Song, type Setlist } from '@/lib/services/songs';
 import { removeSongsFromSets, setsFromSetlistSongs, setSongCount } from '@/lib/setlistSets';
 import { setStartNumbers, withSetSongs } from '@/lib/setlistOrder';
@@ -156,6 +160,8 @@ interface CreateEventModalProps {
   currentUserId?: string;
   onOpenPollBuilder?: () => void;
   onOpenProposeRehearsal?: () => void;
+  /** "Only a possible date?": a new quote with what is typed here. Not given to who can't make one. */
+  onPossibleDate?: (start: Partial<Quote>) => void;
   /** Band calendar, so the date picker can mark busy days and suggest a free one. */
   existingEvents?: EventData[];
   /** Tasks preloaded from a task template ("Use this template"). */
@@ -395,6 +401,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
   editingEvent,
   onOpenPollBuilder,
   onOpenProposeRehearsal,
+  onPossibleDate,
   existingEvents,
   initialTasks,
   draft,
@@ -1529,6 +1536,28 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
     leaveForNav();
   };
 
+  /** What a quote has too goes with it; anything else typed stays here as a draft. */
+  const startPossibleDate = () => {
+    if (!onPossibleDate) return;
+    const venue = details.venue === builtinText('TBD') ? '' : details.venue;
+    const more =
+      lineupTouchedRef.current || setlist.length > 0 || tasks.length > 0 || notes.trim() || newTaskText.trim() || details.loadInTime || details.soundcheckTime || (extraBandFee && String(extraBandFee) !== '0');
+    if (draftsEnabled && isDirty && more) persistDraft();
+    else deleteEventDraft(draftIdRef.current);
+    doneRef.current = true;
+    onPossibleDate({
+      eventDate: details.date || undefined,
+      eventTimeStart: details.startTime || undefined,
+      eventTimeEnd: details.endTime || undefined,
+      eventName: details.title.trim() || undefined,
+      clientName: details.clientName.trim() || undefined,
+      venueName: venue || undefined,
+      venueAddress: details.address || undefined,
+      venueCity: details.city || undefined,
+      guestCount: details.guests || undefined,
+    });
+  };
+
   const handleDiscardDraft = () => {
     // Reopened from a draft: throwing it away removes it from Drafts too.
     deleteEventDraft(draftIdRef.current);
@@ -1565,6 +1594,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
     // The phone wizard shows the picked day's count under the date too.
     enabled: !isEditing && modalCategory === 'gig' && !!details.date,
   });
+  const busyDays = useBusyDaysOn(details.date, !isEditing && modalCategory === 'gig');
 
   // iPhone Duo book layout (Figma "Duo · 04"): the leading page shows
   // the gig as it will be saved, filling in as the user types, on every step
@@ -1974,14 +2004,46 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
       {reaskWords(t, reask)}
     </p>
   ) : null;
+  // Who isn't free, right there: by name when the band already shares it, else how many.
+  const notFree = whoIsBusy({
+    bandId: selectedBand?.id ?? '',
+    members: MEMBERS.map(m => ({ userId: m.user_id, name: m.user_id === currentUserId ? t('You') : m.name.trim().split(/\s+/)[0] || t('Member') })),
+    date: details.date,
+    start: details.startTime,
+    end: details.endTime,
+    busyDays,
+    events: existingEvents ?? [],
+    count: pickedDayFree,
+  });
   const freeNote = pickedDayFree && (
-        <p className={cn('bw-label-xs flex items-center gap-2', freeTone(pickedDayFree))} aria-live="polite">
-          <span aria-hidden className="w-1.5 h-1.5 rounded-full bg-current shrink-0" />
-          {heatLevel(pickedDayFree) === 4
-            ? t('{free} of {total} free · no conflicts', { free: pickedDayFree.free, total: pickedDayFree.total })
-            : t('{free} of {total} free', { free: pickedDayFree.free, total: pickedDayFree.total })}
-        </p>
-      );
+    <p className={cn('bw-label-sm flex items-baseline gap-2', freeTone(pickedDayFree))} aria-live="polite" data-testid="who-is-not-free">
+      <span aria-hidden className="w-1.5 h-1.5 rounded-full bg-current shrink-0 -translate-y-0.5" />
+      <span className="min-w-0 [overflow-wrap:anywhere]">
+        {heatLevel(pickedDayFree) === 4
+          ? t('{free} of {total} free · no conflicts', { free: pickedDayFree.free, total: pickedDayFree.total })
+          : [
+              t('{free} of {total} free', { free: pickedDayFree.free, total: pickedDayFree.total }),
+              notFree.names.length > 0 ? t('Busy: {names}', { names: notFree.names.join(', ') }) : null,
+              notFree.others > 0 ? t('{count} busy in another calendar', { count: notFree.others }) : null,
+            ].filter(Boolean).join(' · ')}
+      </span>
+    </p>
+  );
+  // A date that is only possible starts as a quote (178): the band is asked to keep it free.
+  const possibleDateRow = !isEditing && modalCategory === 'gig' && onPossibleDate && (
+    <button
+      type="button"
+      data-testid="gig-possible-date"
+      onClick={startPossibleDate}
+      className="w-full min-h-[64px] px-4 py-3 flex items-center gap-3 text-left cursor-pointer rounded-[24px] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foreground"
+    >
+      <span className="flex-1 min-w-0 flex flex-col gap-1">
+        <span className={ROW_TITLE}>{t('Only a possible date?')}</span>
+        <span className="bw-body-sm text-muted-foreground [overflow-wrap:anywhere]">{t('Start a quote: the band keeps the day free and says who can.')}</span>
+      </span>
+      <ChevronRight className="w-5 h-5 shrink-0 text-muted-foreground" aria-hidden />
+    </button>
+  );
   const renderDateField = () => (
     <div className="flex flex-col gap-2">
       <FieldLabel>{t('Event date')}</FieldLabel>
@@ -2327,14 +2389,6 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
   );
 
   // ── THE PHONE'S ONE PAGE ─────────────────────────────────────
-  const lineupLabel = (() => {
-    const n = selectedMembers.length;
-    if (n > 1 && n === MEMBERS.length) return t('Full band');
-    if (n === 1) return t('Solo');
-    if (n === 2) return t('Duo');
-    if (n === 3) return t('Trio');
-    return t('Custom lineup');
-  })();
 
   // What happens next (owner, Dec 15): who gets told and asked, and the fee rule.
   const nextStepLine = gigNextStepText(t, {
@@ -2468,7 +2522,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
           bare
           testId="gig-lineup"
           title={t('Who plays')}
-          value={selectedMembers.length > 0 ? [lineupLabel, musiciansText(selectedMembers.length)].join(' · ') : t('Nobody yet')}
+          value={selectedMembers.length > 0 ? lineupWords(t, selectedMembers.length, MEMBERS.length) : t('Nobody yet')}
           side={isAdmin ? (feeTbd ? t('Fee TBD') : grandTotalFee > 0 ? `${currencySymbol}${grandTotalFee.toLocaleString(intlLocale())}` : undefined) : undefined}
         >
           <div className="flex flex-col gap-4 pb-1">
@@ -2477,6 +2531,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
             {renderExtraFee()}
           </div>
         </FoldCard>
+        {possibleDateRow}
       </FormCard>
 
       <section className="flex flex-col gap-3">
@@ -2814,7 +2869,6 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
       : null;
     const whenLine = [dateShort, clockLabel(details.startTime)].filter(Boolean).join(', ');
     const addressLine = [addressWithoutCity(details.address, details.city), details.city].filter(Boolean).join(', ');
-    const dayFree = details.date ? composerFree?.get(details.date) ?? null : null;
     const feeLabel = feeTbd ? t('TBD') : grandTotalFee > 0 ? money(grandTotalFee) : null;
 
     const typeChips = (
@@ -2891,14 +2945,8 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
           </div>
         </div>
         {reaskNote}
-        {dayFree && (
-          <p className={cn('bw-label-xs flex items-center gap-2', freeTone(dayFree))} aria-live="polite">
-            <span aria-hidden className="w-1.5 h-1.5 rounded-full bg-current shrink-0" />
-            {heatLevel(dayFree) === 4
-              ? t('{free} of {total} free · no conflicts', { free: dayFree.free, total: dayFree.total })
-              : t('{free} of {total} free', { free: dayFree.free, total: dayFree.total })}
-          </p>
-        )}
+        {freeNote}
+        {possibleDateRow && <div className="rounded-[24px] bg-foreground/[0.06]">{possibleDateRow}</div>}
         {forecast && (
           <p className="bw-label-xs text-muted-foreground" aria-live="polite">
             {t('Forecast: {temp}° {sky}', { temp: toTemperature(forecast.temp), sky: skyLabel(forecast.sky) })}

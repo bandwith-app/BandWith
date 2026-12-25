@@ -31,6 +31,14 @@ vi.mock('@/lib/services/pricing', async (orig) => ({
 
 // The shared setup mocks ResizeObserver with an arrow function, which
 // vitest 4 cannot call with `new`.
+// Overwritten per test: the server's count of a day, and the days marked busy.
+const free = vi.hoisted(() => ({ day: null as null | { free: number; total: number }, busy: [] as { userId: string; day: string }[] }));
+vi.mock('@/lib/bandAvailability', async (orig) => ({
+  ...(await orig<typeof import('@/lib/bandAvailability')>()),
+  useBandFreeDays: () => (free.day ? new Map([['2099-12-01', free.day]]) : null),
+}));
+vi.mock('@/lib/services/busyDays', () => ({ listBusyDays: async () => free.busy }));
+
 globalThis.ResizeObserver = class {
   observe() {}
   unobserve() {}
@@ -137,5 +145,50 @@ describe('the phone’s new gig: one page (2.0)', () => {
       expect(bar()).toBeTruthy();
       cleanup();
     }
+  });
+});
+
+describe('a day not everybody is free', () => {
+  afterEach(() => { free.day = null; free.busy = []; });
+
+  it('says who, right there', async () => {
+    free.day = { free: 1, total: 2 };
+    free.busy = [{ userId: 'u2', day: '2099-12-01' }];
+    open(draftAt(0, 4));
+    expect(await screen.findByText('1 of 2 free · Busy: Marta')).toBeTruthy();
+  });
+
+  it('a date in another calendar is counted, never named', async () => {
+    free.day = { free: 1, total: 2 };
+    open(draftAt(0, 4));
+    expect(await screen.findByText('1 of 2 free · 1 busy in another calendar')).toBeTruthy();
+  });
+});
+
+describe('only a possible date', () => {
+  it('starts a quote with what is typed, and leaves no draft of the gig behind', () => {
+    drafts.del.mockClear();
+    const onPossibleDate = vi.fn();
+    render(<CreateEventModal onClose={vi.fn()} onCreate={vi.fn()} onPossibleDate={onPossibleDate} draft={draftAt(0, 4) as any} currentUserId="me" bandMembers={roster} />);
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Rooftop party' } });
+    fireEvent.click(screen.getByTestId('gig-possible-date'));
+    expect(onPossibleDate).toHaveBeenCalledWith(expect.objectContaining({ eventDate: '2099-12-01', eventTimeStart: '20:00', eventTimeEnd: '23:30', venueName: 'Blue Lantern', eventName: 'Rooftop party' }));
+    expect(drafts.del).toHaveBeenCalledWith('draft-1');
+  });
+
+  it('keeps the gig as a draft when it holds what a quote has no place for', () => {
+    drafts.del.mockClear();
+    drafts.save.mockClear();
+    render(<CreateEventModal onClose={vi.fn()} onCreate={vi.fn()} onPossibleDate={vi.fn()} currentUserId="me" bandMembers={roster} />);
+    fireEvent.click(screen.getByRole('button', { name: /^To-dos & band notes/ }));
+    fireEvent.change(screen.getByPlaceholderText('Any details, directions, or notes for the band...'), { target: { value: 'Bring the small PA' } });
+    fireEvent.click(screen.getByTestId('gig-possible-date'));
+    expect(drafts.save).toHaveBeenCalled();
+    expect(drafts.del).not.toHaveBeenCalled();
+  });
+
+  it('is not offered to who cannot make a quote', () => {
+    open(draftAt(0, 4));
+    expect(screen.queryByTestId('gig-possible-date')).toBeNull();
   });
 });
