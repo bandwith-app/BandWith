@@ -31,7 +31,9 @@ export const StageClickFrame: React.FC<{
   zIndex?: number;
   /** Live v2 (part T): the song and its playhead, so the click follows a track whose tempo changes (clickBeatAt). */
   follow?: ClickFollow | null;
-}> = ({ state, offset, accent, onDone, zIndex = 60, follow }) => {
+  /** At its widest, px: a page whose words start near the edge keeps them clear of it. */
+  width?: number;
+}> = ({ state, offset, accent, onDone, zIndex = 60, follow, width = 20 }) => {
   const ring = React.useRef<HTMLDivElement>(null);
   const doneRef = React.useRef(onDone);
   doneRef.current = onDone;
@@ -58,14 +60,14 @@ export const StageClickFrame: React.FC<{
         const peak = pos.downbeat ? 1 : pos.onBeat ? 0.7 : 0.28;
         const level = Math.min(1, 0.12 + peak * Math.exp(-pos.phase * 5));
         el.style.opacity = level.toFixed(3);
-        el.style.setProperty('--bw-click-width', `${pos.downbeat ? 20 : pos.onBeat ? 14 : 8}px`);
+        el.style.setProperty('--bw-click-width', `${((pos.downbeat ? 20 : pos.onBeat ? 14 : 8) * width) / 20}px`);
         if (!still) el.style.setProperty('--bw-click-turn', `${((pos.beat + pos.phase) * 45) % 360}deg`);
       }
       raf = requestAnimationFrame(draw);
     };
     raf = requestAnimationFrame(draw);
     return () => cancelAnimationFrame(raf);
-  }, [state, offset]);
+  }, [state, offset, width]);
 
   const radius = React.useMemo(screenRadius, []);
   return (
