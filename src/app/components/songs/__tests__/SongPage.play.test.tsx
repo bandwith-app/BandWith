@@ -344,6 +344,23 @@ describe('Pause is one tap away with the menus gone', () => {
   });
 });
 
+describe('with a keyboard', () => {
+  it('the focus goes with the button: Play, Stop of the count, Pause; and the menus stay', () => {
+    show();
+    fireEvent.keyDown(window, { key: 'Tab' });
+    const play = page().querySelector<HTMLElement>('[data-main-row] [data-play]')!;
+    play.focus();
+    wait(450);
+    fireEvent.click(play, { detail: 0 });
+    wait(50);
+    expect(document.activeElement?.closest('[data-song-count]')).toBeTruthy();
+    wait(COUNTED);
+    expect(document.activeElement?.getAttribute('aria-label')).toBe('Pause');
+    wait(6000);
+    expect(away()).toBe(false);
+  });
+});
+
 describe('with the band’s recording', () => {
   it('waits for the file, counts in, and starts the file on the count’s end', async () => {
     show({ song: withFile });
