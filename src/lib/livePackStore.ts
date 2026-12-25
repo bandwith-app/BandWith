@@ -810,6 +810,8 @@ const refreshQueues = new Map<string, { pending: number; tail: Promise<unknown>;
 const READ_SETLIST = 'read';
 /** refreshOnce: a newer request came, this run saved nothing. */
 const LOST = Symbol('lost');
+/** Files asked for by hand are never left to a run that waits for Wi-Fi. */
+const filesFor = (args: { withFiles?: boolean; byItself?: boolean }, run: RefreshRun) => !args.withFiles || !!args.byItself || !run.byItself;
 let unkeyed = 0;
 const refreshKey = (args: RefreshArgs) => {
   try {
@@ -861,10 +863,9 @@ function enqueueRefresh(asked: RefreshArgs, given?: Ticket, recovery = false): P
   if (!q) refreshQueues.set(qk, (q = { pending: 0, tail: takeFiles(args.userId), last: null }));
   const queue = q;
   const last = queue.last;
-  // What is asked for by hand never joins a run that waits for Wi-Fi.
-  if (!given && !args.reread && last && last.key === key && (args.byItself || !last.byItself) && canWrite(last.ticket)) return last.done;
+  if (!given && !args.reread && last && last.key === key && filesFor(args, last) && canWrite(last.ticket)) return last.done;
   // A completion at the same place doing the same: joined.
-  if (recovery && given && last && last.key === key && last.ticket.seq === given.seq && canWrite(last.ticket)) return last.done;
+  if (recovery && given && last && last.key === key && filesFor(args, last) && last.ticket.seq === given.seq && canWrite(last.ticket)) return last.done;
   const ticket = given ?? ticketFor(args.userId, id);
   // Songs given: newer content, announced now (an older run still going saves nothing). A
   // completion announces nothing: it is no newer request.
@@ -917,7 +918,7 @@ function afterLost(args: RefreshArgs, ticket: Ticket, run?: RefreshRun): Promise
   // A newer refresh doing it all is joined; not one reading the setlist when songs were given
   // (its read failing would bring nothing new: #11).
   const newer = refreshQueues.get(orderKey(args.userId, ticket.eventId))?.last;
-  if (newer && newer !== run && canWrite(newer.ticket) && (newer.withFiles || !withFiles) && !(newer.reads && l?.songs)) return newer.done;
+  if (newer && newer !== run && canWrite(newer.ticket) && (newer.withFiles || !withFiles) && filesFor(args, newer) && !(newer.reads && l?.songs)) return newer.done;
   const next: RefreshArgs = { ...args, ...(l ? { event: l.event, occurrenceDate: l.occurrenceDate, partial: l.partial } : {}), songs: l?.songs, reread: false, withFiles: withFiles && !l?.partial };
   return enqueueRefresh(next, w, true);
 }

@@ -888,6 +888,19 @@ describe('"Wi-Fi only" and what comes down by itself', () => {
     expect(isPackReady(await byHand)).toBe(true);
     expect(files.downloads).toBe(2);
   });
+  it('asked for by hand, then overtaken by an automatic run that stops for want of Wi-Fi: its files still come', async () => {
+    connectedTo('wifi');
+    let go: () => void = () => undefined;
+    files.transferGate = new Promise((r) => (go = r));
+    answers.song_personal_files = () => ({ data: [file('f1', 'song1'), file('f2', 'song1')], error: null });
+    const byHand = refreshPack({ userId: me, event: gig(), withFiles: true });
+    await new Promise((r) => setTimeout(r, 30));
+    const auto = refreshPack({ userId: me, event: gig(), songs, withFiles: true, byItself: true });
+    onMobileData();
+    go();
+    expect(isPackReady(await auto)).toBe(false);
+    expect(isPackReady(await byHand)).toBe(true);
+  });
   it('the Wi-Fi comes back while a check on mobile data still goes: what waits comes after it', async () => {
     onMobileData();
     await open(); // its words are here, its file isn't
