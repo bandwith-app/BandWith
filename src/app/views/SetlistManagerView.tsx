@@ -115,7 +115,6 @@ import { askSpot, clearSpot, spotGone, spotGoneLine, useSpotAsk, useSpotLoaded, 
 import { AddSongSheet, type ManyInfo } from '@/app/components/songs/QuickAddSong';
 import { bandFilesOf, withBandFiles } from '@/lib/mySongs/files';
 import { SongAddPage } from '@/app/components/songs/editor/SongAddPage';
-import { useSongPageV2 } from '@/lib/songPageV2';
 import { runGuarded } from '@/lib/unsavedGuard';
 import { OfflineAudioCard } from '@/app/components/event/OfflineAudioCard';
 import { SetBlocks } from '@/app/components/ui/SetBlocks';

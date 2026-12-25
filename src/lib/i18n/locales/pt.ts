@@ -8495,8 +8495,6 @@ const dict: Dictionary = {
   "Kind of gig": "Tipo de show",
   "Load-in and soundcheck": "Montagem e passagem de som",
   "Mark as received": "Marcar como recebido",
-  "More": "Mais",
-  "More tools": "Mais ferramentas",
   "Name|event": "Nome",
   "New client, not sent yet": "Cliente novo, ainda não enviado",
   "No discount": "Sem desconto",
