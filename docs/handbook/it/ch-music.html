@@ -156,7 +156,7 @@
   <p>Vengono salvati solo i campi modificati, quindi la modifica contemporanea di un altro campo da parte di un compagno di band non va persa. Il resto della band riceve un'unica push, ad esempio <b class="ui">“Song updated · Paper Boats”</b> con <b class="ui">“Leo M. changed: key, tempo.”</b></p>
   <p class="steps-title">Da sapere</p>
   <ul>
-    <li>Se il salvataggio fallisce (per esempio senza segnale), “Not saved. Nothing is lost.” compare subito sopra <b class="ui">Save</b>, con <b class="ui">Try again</b>. L'editor resta aperto con le modifiche.</li>
+    <li>Senza segnale le modifiche restano sul dispositivo e partono dopo; per un file scelto serve la connessione. Se il server rifiuta il salvataggio, “Not saved. Nothing is lost.” compare subito sopra <b class="ui">Save</b>, con <b class="ui">Try again</b>. L'editor resta aperto con le modifiche.</li>
     <li>Se un altro admin ha salvato lo stesso brano durante la modifica, le sue modifiche vengono conservate. Se entrambi hanno cambiato la stessa cosa, l'editor chiede, per esempio “Marta changed these notes”: mostra <b class="ui">Yours</b> e <b class="ui">Marta’s</b>, poi <b class="ui">Keep both</b> (per le note della band: le sue, poi le proprie), <b class="ui">Use mine</b> o <b class="ui">Use Marta’s</b>. Non si perde nulla.</li>
     <li>Ciò che serve a Live (tempo, metro, count-in) è in <b class="ui">Expert</b> › <b class="ui">Timing</b> (vedi <a data-ref="song-live-settings">Preparare un brano per il count-in</a>).</li>
   </ul>
@@ -438,7 +438,7 @@
     <li>BandWith legge gli appunti solo quando si tocca incolla. Quello che si stava scrivendo resta sul dispositivo durante la ricerca, anche se il telefono chiude l'app; un file scelto va scelto di nuovo.</li>
     <li>Un file <b class="ui">.lrc</b> ha le parole con un tempo per ogni riga. L'anteprima propone <b class="ui">Use lyrics and times</b> (testo e tempi), <b class="ui">Use only the words</b> (solo il testo) e, quando il brano ha già queste parole, <b class="ui">Add only the times</b> (solo i tempi): parole e accordi del brano restano. Dopo il salvataggio, Live accende ogni riga al suo momento senza che nessuno tocchi.</li>
     <li>Live conta in battiti, quindi ai tempi servono i BPM del brano: se mancano, l'app li chiede, o li stima dalla registrazione del brano: vanno controllati. I tempi valgono per una registrazione: se quella della band ha un'altra durata, o se le righe hanno già i loro tempi, l'anteprima lo dice prima.</li>
-    <li><b class="ui">Find lyrics</b> ha bisogno di segnale. Incollare funziona anche senza, come aggiungere un brano nuovo; per salvare una modifica a un brano serve il segnale.</li>
+    <li><b class="ui">Find lyrics</b> ha bisogno di segnale. Incollare funziona anche senza, come aggiungere un brano nuovo. Una modifica a un brano fatta senza segnale resta sul dispositivo e parte al ritorno del segnale.</li>
     <li>Da iReal Pro sul dispositivo: Share › Export › MusicXML, salvataggio in File, poi <b class="ui">From file</b>.</li>
   </ul>
   <aside class="note privacy">Testi e partiture importati sono visibili solo alla band. Vanno importati solo contenuti che si ha il diritto di usare.</aside>
@@ -663,6 +663,7 @@
   </ul>
   <p>Dopo il salvataggio i membri attivi della band ricevono un'unica push con le modifiche, ad esempio <b class="ui">“Setlist updated · Rooftop set”</b> e <b class="ui">“Leo M.: 2 songs moved, 1 added.”</b>; un cambio di nome viene segnalato solo se nessun brano è cambiato.</p>
   <p>Per ripassarla, aprire la setlist e toccare <b class="ui">Practice setlist</b>: i brani si aprono nel lettore nell’ordine della setlist (vedi <a data-ref="read-a-song">Leggere testi e accordi</a>). Possono farlo tutti i membri della band.</p>
+  <p>Si può partire anche da bandwith.fun, con il crea scalette gratuito: lì si tocca <b class="ui">Portala in BandWith</b>. Con un account nuovo i brani sono nel repertorio e la scaletta è pronta quando la band è creata. Con un account esistente l'app mostra <b class="ui">Your setlist is here</b>: da lì la si aggiunge alla propria band (serve essere admin), oppure <b class="ui">Not now</b> e la si ritrova in Songs &amp; setlists.</p>
   <aside class="note tip">Uscendo dall'editor con modifiche non salvate compare <b class="ui">“Save the setlist changes?”</b> con <b class="ui">Save</b>, <b class="ui">Discard</b> e <b class="ui">Keep editing</b>.</aside>
   <div class="roles">
     <div data-role="admin">Crea, modifica, rinomina ed elimina le setlist.</div>
@@ -1057,7 +1058,7 @@
   <ol class="steps">
     <li>Dare a ogni brano una <b class="ui">Recording</b> (un file audio) nel suo <b class="ui">Editor</b>: in <b class="ui">Easy</b>, oppure <b class="ui">Expert</b> › <b class="ui">Words</b> › <b class="ui">Files</b>. I brani senza muovono comunque la band, ma non suona niente.</li>
     <li>Il dispositivo va collegato al mixer (consigli sul cavo più sotto), con Non disturbare attivo, così le notifiche non escono dall’impianto.</li>
-    <li>Nei giorni prima, con internet, si apre il gig o le prove: sotto la scaletta, <b class="ui">Audio on this device</b> conta i brani già sul dispositivo (per esempio 3/11). <b class="ui">Download audio</b> scarica gli altri. Nell’app sul telefono parte da solo quando si apre l’app con internet nei 3 giorni prima di un gig confermato o delle prove. I file restano sul dispositivo e non finiscono nel backup del telefono.</li>
+    <li>Nei giorni prima, con internet, si apre il gig o le prove: sotto la scaletta, <b class="ui">Audio on this device</b> conta i brani già sul dispositivo (per esempio 3/11). <b class="ui">Download audio</b> scarica gli altri. Nell’app sul telefono parte da solo quando si apre l’app con internet nei 3 giorni prima di un gig confermato o delle prove. Con <b class="ui">Wi-Fi only</b> attivo aspetta il Wi-Fi, se il dispositivo sa dire su che rete è. I file restano sul dispositivo e non finiscono nel backup del telefono.</li>
     <li>Si apre il gig online, poi Live, e si tocca <b class="ui">Options</b> › <b class="ui">Stage manager: play audio here</b>. Il dispositivo scarica l’audio della serata: una barra mostra a che punto è, e l’anello attorno al ▶ di ogni brano si riempie mentre scarica.</li>
     <li>Quando <b class="ui">Audio ready</b> conta tutti i brani (per esempio 11/11), da lì suona anche senza internet. Se un brano non si scarica, la regia lo dice (vedi sotto).</li>
   </ol>
@@ -1163,6 +1164,7 @@
   <ul>
     <li>Il gig o la prova si aprono come sempre, e così <b class="ui">Open Live</b> e <b class="ui">Live</b> nella Home il giorno dell'evento, dalla copia sul dispositivo.</li>
     <li>Un'etichetta in alto indica <b class="ui">Offline · content from …</b>, con l'ora in cui la copia è stata salvata.</li>
+    <li>Nelle app per telefono e tablet funziona anche un gig mai aperto: Live lo compone dai brani della band salvati sul dispositivo, con testi e accordi. In quella copia non ci sono le proprie note e i propri file.</li>
     <li>I cambi di brano del leader arrivano comunque via Bluetooth (vedi <a data-ref="stage-bluetooth-sync">Live senza internet (Bluetooth)</a>).</li>
     <li>Note e modifiche restano in attesa sul telefono e partono quando torna il segnale (vedi <a data-ref="changes-without-signal">Le modifiche fatte senza segnale</a>).</li>
   </ul>
@@ -1175,7 +1177,7 @@
   <div class="roles">
     <div data-role="admin">Riceve la stessa domanda la prima volta e in più vede chi nella band è pronto (vedi <a data-ref="offline-members-ready">Vedere chi ha la setlist senza segnale</a>).</div>
     <div data-role="member">Dice sì una volta; poi le setlist arrivano da sole.</div>
-    <div data-role="deputy">Per i sostituti non viene conservato nulla: chi è confermato legge la setlist del gig con la connessione.</div>
+    <div data-role="deputy">Per i sostituti non si scarica nulla in anticipo: chi è confermato legge la scaletta del gig con la connessione, e può rileggere senza segnale una data già aperta.</div>
   </div>
   <div class="devnote" data-devices="web">Sul web l'app si apre anche senza segnale, su un computer dove è già stata usata. Non si scarica nulla da sé, ma un gig aperto mentre si era online viene conservato, e Live si apre da quella copia. I propri file, la sincronizzazione Bluetooth e il download automatico ci sono solo nelle app per telefono e tablet: sul palco usare quelle.</div>
   <!-- SCREENSHOT PLACEHOLDER: live-pack-consent@phone (integrated pass) -->
@@ -1186,9 +1188,10 @@
   <ol class="steps">
     <li>Dal menu si tocca <b class="ui">Settings &amp; account</b> e poi <b class="ui">Offline &amp; live</b>.</li>
     <li><b class="ui">Automatic download</b> acceso: i brani e i testi delle band e ogni setlist dei prossimi 7 giorni arrivano da soli. Spento: ogni gig chiede prima.</li>
-    <li><b class="ui">Wi-Fi only</b> acceso: i download automatici aspettano il Wi-Fi su quel dispositivo.</li>
+    <li><b class="ui">Wi-Fi only</b> acceso: i download automatici aspettano il Wi-Fi su quel dispositivo. Alcuni telefoni e tablet, e la maggior parte dei computer, non dicono all'app su che rete sono: lì i download automatici non aspettano, e <b class="ui">Download what’s missing</b> chiede prima di partire.</li>
     <li><b class="ui">Space used</b> mostra quante setlist sono conservate e quanto spazio occupano, ad es. “2 setlists · 1.4 MB”.</li>
     <li>Per liberare spazio si tocca <b class="ui">Delete all</b> e di nuovo <b class="ui">Delete all</b> per confermare. Le setlist tornano quando si apre il gig con segnale. <b class="ui">Recordings</b> mostra gli audio dei brani salvati sul dispositivo (dalla scheda <b class="ui">Audio</b> di un brano o da una setlist); <b class="ui">Delete recordings</b> li toglie solo da lì.</li>
+    <li><b class="ui">Your next 7 days</b> elenca i gig e le prove in arrivo, ognuno con ciò che c'è sul dispositivo: per esempio <b class="ui">Ready with no signal</b>, <b class="ui">Songs not downloaded yet</b> o <b class="ui">No setlist yet</b>. <b class="ui">Download what’s missing</b> scarica il resto. Con <b class="ui">Wi-Fi only</b> attivo e un Wi-Fi non certo, mostra quanto pesa e chiede: <b class="ui">Download now</b> o <b class="ui">Wait for Wi-Fi</b>.</li>
   </ol>
   <ul>
     <li><b class="ui">Automatic download</b> segue l'account su tutti i dispositivi; <b class="ui">Wi-Fi only</b> e ciò che è conservato valgono solo per quel dispositivo.</li>
@@ -1212,14 +1215,16 @@
   <aside class="note privacy">Gli admin vedono solo se un telefono è pronto, mai cosa contiene né le note di nessuno.</aside>
 
   <h3 id="art-changes-without-signal" data-roles="admin,member">Le modifiche fatte senza segnale</h3>
-  <p>Senza segnale si continua a lavorare in Live. Ciò che si scrive viene salvato subito sul telefono e inviato appena torna il segnale.</p>
-  <p class="steps-title">Cosa resta in attesa sul telefono</p>
+  <p>Senza segnale si continua a lavorare, in Live e nel resto dell'app. Ciò che si scrive viene salvato subito sul dispositivo e inviato appena torna il segnale.</p>
+  <p class="steps-title">Cosa resta in attesa sul dispositivo</p>
   <ul>
     <li>Le note personali su un brano (vedi <a data-ref="my-notes-and-files">Le mie note e i miei file su un brano</a>).</li>
     <li>Una <b class="ui">Note for the band</b> e le modifiche suggerite a un brano.</li>
     <li>Le note e i segni di prova.</li>
     <li>Il nuovo ordine della setlist deciso dal leader in Live.</li>
     <li>I brani e le setlist nuovi creati nel Repertoire, e le modifiche alle setlist: ognuno mostra <b class="ui">Waiting to send</b> nell'elenco finché non arriva alla band. I file richiedono la connessione: <b class="ui">Add without the file</b> aggiunge il brano ora e il file più tardi. Senza segnale l'app non può controllare se un brano è già in libreria, e lo dice.</li>
+    <li>Le modifiche a un brano (l'editor, gli accordi) e quelle alla scaletta fatte dalla pagina di un gig.</li>
+    <li>I voti sulle date di prova, una nuova spesa di un gig, l'annullamento o l'eliminazione di un gig e le modifiche a stage plot e canali (vedi <a data-ref="offline-mode">Usare BandWith offline</a>).</li>
   </ul>
   <p class="steps-title">Cosa si vede</p>
   <ul>
@@ -1227,6 +1232,7 @@
     <li>La barra conta queste modifiche insieme a gig e prove creati o modificati senza segnale (vedi <a data-ref="offline-mode">Usare BandWith offline</a>). I messaggi di chat non sono nel numero: ogni messaggio dice <b class="ui">Waiting for connection</b> o <b class="ui">Not sent</b> nella sua chat.</li>
     <li>Un'etichetta conta solo la parte di Live e prove, ad es. <b class="ui">2 changes waiting for signal</b>: se aspetta anche una modifica a un gig, il numero della barra è più alto. In Live l'etichetta sta nella setlist (toccare la striscia), sotto il titolo; la striscia stessa dice “Offline · content from …” con l'ora in cui i brani sono stati salvati sul dispositivo; nella pagina del gig o della prova sta sotto la setlist, nella riga dell'offline.</li>
     <li>Dopo che il leader ha trascinato un brano senza segnale, lo stato indica <b class="ui">Saved on this phone</b>, poi <b class="ui">Saved</b> quando arriva alla setlist della band.</li>
+    <li>Se si è online e dopo mezzo minuto qualcosa non è partito, la barra indica <b class="ui">Not sent yet: 1 change</b>, con <b class="ui">Send now</b>. Se intanto qualcun altro ha cambiato la stessa cosa, si sceglie: <b class="ui">Delete anyway</b> o <b class="ui">Cancel it anyway</b> per un gig, <b class="ui">Use mine</b> o <b class="ui">Keep theirs</b> per una spesa.</li>
     <li>Al ritorno del segnale la barra dice <b class="ui">Back online · sending 2 changes</b>, poi <b class="ui">Back online · up to date</b>, e l'etichetta sparisce. <b class="ui">Send now</b> nella barra invia subito entrambi i tipi. Se una modifica a un gig o a una prova aspetta un nuovo tentativo, la barra dice <b class="ui">Back online · 1 change will be sent shortly</b>. Finché il server non ha risposto, l'etichetta dice <b class="ui">2 changes waiting to send</b>.</li>
     <li>Una nota, un suggerimento o un nuovo ordine che il server rifiuta resta sul telefono: l'etichetta dice <b class="ui">1 change wasn’t saved</b>; toccandola lo si vede, con <b class="ui">Copy</b> (compare <b class="ui">Copied</b>), <b class="ui">Try again</b> e <b class="ui">Remove</b> (compare <b class="ui">Removed</b> con <b class="ui">Undo</b>).</li>
     <li>Un nuovo ordine dei brani fatto mentre qualcun altro cambiava la setlist (anche toccando Exit subito dopo uno spostamento) dice “Your new song order wasn’t saved. Someone changed the setlist.”: <b class="ui">Use my order</b> salva il proprio, tenendo dopo i brani aggiunti dall'altro; <b class="ui">Keep theirs</b> lascia perdere il proprio.</li>
@@ -1257,7 +1263,7 @@
     <dt>La band riceve una notifica per ogni brano spostato?</dt>
     <dd>No. Nulla viene inviato prima del salvataggio; poi ognuno riceve un'unica push che riassume le modifiche.</dd>
     <dt>Live funziona senza internet?</dt>
-    <dd>Sì. Nelle app per telefono e tablet, si dice sì una volta al download e le setlist dei prossimi 7 giorni restano sul telefono; il telefono del leader tiene la band sullo stesso brano via Bluetooth, con luce del tempo e count-in. Sul web non si scarica nulla da sé e non c'è la sincronizzazione Bluetooth, ma un gig aperto mentre si era online si apre comunque in Live dalla sua copia.</dd>
+    <dd>Sì. Le app per telefono e tablet conservano brani e scalette della band, così Live li ha anche senza segnale; si dice sì una volta al download per tenere anche le proprie note e i propri file dei prossimi 7 giorni. Il telefono del leader tiene la band sullo stesso brano via Bluetooth, con luce del tempo e count-in. Sul web non si scarica nulla da sé e non c'è la sincronizzazione Bluetooth, ma ciò che si è aperto online si apre comunque in Live.</dd>
     <dt>Il telefono scarica le setlist senza chiedere?</dt>
     <dd>No. La prima volta lo chiede un foglio. Con <b class="ui">Download and keep it automatic</b> le setlist successive arrivano da sole; si cambia quando si vuole in Settings › <b class="ui">Offline &amp; live</b>.</dd>
     <dt>Le setlist sul telefono contengono compensi o contratti?</dt>
