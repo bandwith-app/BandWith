@@ -106,6 +106,8 @@ export interface QuickAddInput {
   allowDuplicate?: boolean;
   /** A song waiting to be sent (317), edited: its waiting copy takes these values. */
   waitingId?: string;
+  /** The new editor's Add song (song_page_v2): the rest of what it can say at once, as the song's own columns. */
+  more?: Partial<Pick<Song, 'genre' | 'notes' | 'time_signature' | 'count_in_bars' | 'pickup_beats' | 'backing_track' | 'youtube_url' | 'spotify_id' | 'audio_url' | 'chart_url'>>;
 }
 
 export interface QuickAddResult {
@@ -182,7 +184,7 @@ async function addSong(input: QuickAddInput): Promise<QuickAddResult> {
     // No bar 1 set yet on a new song: the times count from the start of the track, as tapped lines do.
     const timing =
       input.isAdmin && input.lineTimes && lyrics && bpm > 0
-        ? timingFromLineTimes(input.lineTimes, lyrics, { bpm, meter: songMeter({ chart: input.chordChart }), firstDownbeatMs: null, tempo: null })?.timing
+        ? timingFromLineTimes(input.lineTimes, lyrics, { bpm, meter: songMeter({ timeSignature: input.more?.time_signature, chart: input.chordChart }), firstDownbeatMs: null, tempo: null })?.timing
         : null;
     const row: Partial<Song> = {
       band_id: input.bandId,
@@ -196,6 +198,7 @@ async function addSong(input: QuickAddInput): Promise<QuickAddResult> {
       ...(input.chordChart ? { chord_chart: input.chordChart as unknown as Song['chord_chart'] } : {}),
       ...(timing ? { line_timing: timing } : {}),
       ...link,
+      ...(input.more ?? {}),
       ...(audio ? { audio_url: audio } : {}),
       ...(chartRef ? { chart_url: chartRef } : {}),
       status: suggested ? 'suggested' : input.status ?? 'ready',

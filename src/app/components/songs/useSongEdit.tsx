@@ -53,6 +53,147 @@ export const fileNameOf = (ref: string): string => {
   return last.replace(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}-/i, '') || last;
 };
 
+/** What is wrong with a link typed here, in words. Only links changed here are checked: an old one stored on the song never blocks another change. */
+export function linkProblem(draft: SongDraft, changed: DraftField[], t: ReturnType<typeof useT>): string | null {
+  const bad = (k: DraftField, v: string) => changed.includes(k) && !!v.trim() && !safeHttpsUrl(v);
+  const badLink = (['audio', 'score', 'youtubeUrl', 'chordsUrl'] as const).find((k) => bad(k, k === 'audio' || k === 'score' ? draft[k].link : draft[k]));
+  if (badLink) return t('{field}: the link must start with https://', { field: labelOf(badLink, t) });
+  if (changed.includes('spotify') && draft.spotify.trim() && !linkFields(draft.spotify).spotify_id) return t('Paste a Spotify track link, like https://open.spotify.com/track/…');
+  return null;
+}
+
+/** One change to the draft: the fields it touched, before and after. */
+export interface DraftStep {
+  from: Partial<SongDraft>;
+  to: Partial<SongDraft>;
+}
+/** Back to before a step: a field changed again since then stays as it is now. */
+export const withoutStep = (d: SongDraft, { from, to }: DraftStep): SongDraft => ({
+  ...d,
+  ...Object.fromEntries(Object.entries(from).filter(([k]) => JSON.stringify(d[k as DraftField]) === JSON.stringify(to[k as DraftField]))),
+});
+
+/**
+ * What changes a song's draft besides typing: the files picked, the band's
+ * transpose, an import and its Undo, the genres to choose from. The same for a
+ * song being edited and for a new one (editor/useSongAdd).
+ */
+export function useDraftTools(draft: SongDraft, setDraft: React.Dispatch<React.SetStateAction<SongDraft>>, bandId: string) {
+  /** What an import changed, to put back (gone once the words change again). */
+  const [beforeImport, setBeforeImport] = React.useState<{ from: Partial<SongDraft>; to: Partial<SongDraft>; lyrics: string; times?: 'too' | 'only' } | null>(null);
+  const [bandGenres, setBandGenres] = React.useState<string[]>([]);
+  const [genresFailed, setGenresFailed] = React.useState(false);
+  const [genresTry, setGenresTry] = React.useState(0);
+  const [moved, setMoved] = React.useState(0);
+  const [fileError, setFileError] = React.useState<string | null>(null);
+  const set = React.useCallback(<K extends keyof SongDraft>(k: K, v: SongDraft[K]) => setDraft((d) => ({ ...d, [k]: v })), [setDraft]);
+  React.useEffect(() => {
+    let live = true;
+    setGenresFailed(false);
+    void getBandGenres(bandId)
+      .then((rows) => live && setBandGenres(genresOf(rows)))
+      .catch(() => live && setGenresFailed(true));
+    return () => {
+      live = false;
+    };
+  }, [bandId, genresTry]);
+
+  // ── Files ──
+  const fileInput = React.useRef<HTMLInputElement>(null);
+  const pickFor = React.useRef<'audio' | 'score'>('audio');
+  const pick = (which: 'audio' | 'score') => {
+    pickFor.current = which;
+    fileInput.current?.click();
+  };
+  const handleFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const f = e.target.files?.[0];
+    e.target.value = '';
+    if (!f) return;
+    const p = await prepareSongFile(f);
+    if (p.error !== null) {
+      setFileError(p.error);
+      return;
+    }
+    setFileError(null);
+    // The file goes where it belongs, whichever slot was tapped.
+    const kind = classifySongFile(p.file) ?? (pickFor.current === 'audio' ? 'audio' : 'chart');
+    if (kind === 'audio') setDraft((d) => ({ ...d, audio: { ...d.audio, file: p.file } }));
+    else setDraft((d) => ({ ...d, score: { ...d.score, file: p.file } }));
+  };
+
+  const fileInputEl = <input ref={fileInput} type="file" accept={songFileAccept()} onChange={(e) => void handleFile(e)} className="hidden" aria-hidden tabIndex={-1} data-files-input />;
+
+  // ── Chords: transpose for the band ──
+  const transpose = (by: number) => {
+    setDraft((d) => {
+      const flats = prefersFlats(d.key || keyLabel(d.chart?.key), by);
+      return {
+        ...d,
+        key: parseKey(d.key) ? transposeKey(d.key, by) : d.key,
+        chart: d.chart ? transposeChart(d.chart, by) : d.chart,
+        lyrics: d.lyrics ? transposeLyrics(d.lyrics, by, flats) : d.lyrics,
+      };
+    });
+    setMoved((n) => foldSemitones(n + by));
+  };
+  const canTranspose = !!parseKey(draft.key) || !!draft.chart || /\[[A-G][^\]\s]{0,15}\]/.test(draft.lyrics);
+
+  /** What an import would change, with what was there before it. */
+  const importPatch = (imp: ImportedSong): DraftStep => {
+    const d = draft;
+    const to: Partial<SongDraft> = {
+      // What the song has stays; what it lacks is filled.
+      ...(!d.title.trim() && imp.title ? { title: imp.title } : {}),
+      ...(!d.artist.trim() && imp.artist ? { artist: imp.artist } : {}),
+      ...(!d.bpm.trim() && imp.bpm ? { bpm: cleanBpm(String(Math.round(imp.bpm))) } : {}),
+      ...(!d.key.trim() && (imp.key || imp.chart?.key) ? { key: (imp.key ?? keyLabel(imp.chart?.key) ?? '').slice(0, 8) } : {}),
+      ...(imp.chart ? { chart: imp.chart } : {}),
+      ...(imp.lyrics ? { lyrics: imp.lyrics } : {}),
+      // Other words without times: a file's times read before are not theirs.
+      ...(imp.times || imp.lyrics ? { lineTimes: imp.times ?? null } : {}),
+    };
+    const from = Object.fromEntries((Object.keys(to) as DraftField[]).map((k) => [k, d[k]])) as Partial<SongDraft>;
+    return { from, to };
+  };
+  const handleImport = (imp: ImportedSong) => {
+    const { from, to } = importPatch(imp);
+    setBeforeImport(imp.lyrics || imp.times ? { from, to, lyrics: imp.lyrics ?? draft.lyrics, ...(imp.times ? { times: imp.lyrics ? 'too' : 'only' } : {}) } : null);
+    setDraft((now) => ({ ...now, ...to }));
+  };
+  /** The words as the import left them: it can still be undone. */
+  const importUndo =
+    beforeImport && draft.lyrics === beforeImport.lyrics
+      ? {
+          times: beforeImport.times,
+          undo: () => {
+            setDraft((d) => withoutStep(d, beforeImport));
+            setBeforeImport(null);
+          },
+        }
+      : null;
+  const handleChart = (c: SongChart | null) =>
+    setDraft((d) => ({ ...d, chart: c, key: c?.key && !d.key.trim() ? keyLabel(c.key) || '' : d.key }));
+
+  return {
+    set,
+    bandGenres,
+    genresFailed,
+    retryGenres: () => setGenresTry((n) => n + 1),
+    pick,
+    fileInputEl,
+    fileError,
+    moved,
+    setMoved,
+    transpose,
+    canTranspose,
+    importPatch,
+    handleImport,
+    handleChart,
+    importUndo,
+    setBeforeImport,
+  };
+}
+
 /**
  * The song editor without its screen: the song as loaded, the one draft, the
  * device's copy of unsaved work, the one Save, a bandmate's save meanwhile,
@@ -65,6 +206,8 @@ export function useSongEdit({
   onDone,
   onSaved,
   onSetStatus,
+  savedText,
+  keeps = false,
 }: {
   song: Song;
   /** Back on the song (after X, Discard or Save). */
@@ -72,6 +215,10 @@ export function useSongEdit({
   onSaved: (song: Song) => void;
   /** The repertoire writes the status (its storage check and files); false when it wasn't written. */
   onSetStatus: (song: Song, status: Song['status'], how?: { quiet?: boolean }) => Promise<SetStatusResult> | SetStatusResult;
+  /** Said once saved (default: "Saved", or "Chords saved"). */
+  savedText?: string;
+  /** Closed with changes: they stay on the device and it says so, with no question (the new editor). */
+  keeps?: boolean;
 }) {
   const t = useT();
   const names = useMemberNames();
@@ -83,20 +230,14 @@ export function useSongEdit({
   const [draft, setDraft] = React.useState<SongDraft>(() => atOpen?.draft ?? draftOf(asEdited(song)));
   /** Work found on the device from last time: said, until it is saved or thrown away. */
   const [keptBack, setKeptBack] = React.useState<{ fileLost: boolean } | null>(() => (atOpen ? { fileLost: atOpen.fileLost } : null));
-  /** What an import changed, to put back (gone once the words change again). */
-  const [beforeImport, setBeforeImport] = React.useState<{ from: Partial<SongDraft>; to: Partial<SongDraft>; lyrics: string; times?: 'too' | 'only' } | null>(null);
   const [conflict, setConflict] = React.useState<DraftSaveConflict | null>(null);
   const [saveAgain, setSaveAgain] = React.useState(0);
   const conflictRef = React.useRef<DraftSaveConflict | null>(null);
   conflictRef.current = conflict;
-  const [bandGenres, setBandGenres] = React.useState<string[]>([]);
-  const [genresFailed, setGenresFailed] = React.useState(false);
-  const [genresTry, setGenresTry] = React.useState(0);
-  const [moved, setMoved] = React.useState(0);
-  const [fileError, setFileError] = React.useState<string | null>(null);
   // Chord analyzer prototype (local dev flag): a chart found in the recording, into the draft.
   const [beforeAnalysis, setBeforeAnalysis] = React.useState<{ chart: SongChart | null } | null>(null);
-  const set = React.useCallback(<K extends keyof SongDraft>(k: K, v: SongDraft[K]) => setDraft((d) => ({ ...d, [k]: v })), []);
+  const tools = useDraftTools(draft, setDraft, song.band_id);
+  const { setBeforeImport, setMoved } = tools;
 
   // Another song in the same page: start over from it (or from what was left unsaved on it).
   const songShown = React.useRef(song.id);
@@ -113,17 +254,6 @@ export function useSongEdit({
     setBeforeAnalysis(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- a new song only
   }, [song.id]);
-  React.useEffect(() => {
-    let live = true;
-    setGenresFailed(false);
-    void getBandGenres(song.band_id)
-      .then((rows) => live && setBandGenres(genresOf(rows)))
-      .catch(() => live && setGenresFailed(true));
-    return () => {
-      live = false;
-    };
-  }, [song.band_id, genresTry]);
-
   const changed = changedFields(loaded, draft);
   const dirty = changed.length > 0;
   const toKeep = React.useMemo(() => keptEditOf(loaded, draft, keptBack?.fileLost), [loaded, draft, keptBack]);
@@ -158,11 +288,8 @@ export function useSongEdit({
     async (): Promise<{ saved: Song; chordsOnly: boolean; retap?: number[]; waits?: 'queued' | 'timedOut' } | null> => {
       if (!draft.title.trim()) throw new UserError(t('Song title is required'));
       if (tooLong) throw new UserError(tooLongText);
-      // Only links changed here are checked: an old link stored on the song never blocks another change.
-      const bad = (k: DraftField, v: string) => changed.includes(k) && !!v.trim() && !safeHttpsUrl(v);
-      const badLink = (['audio', 'score', 'youtubeUrl', 'chordsUrl'] as const).find((k) => bad(k, k === 'audio' || k === 'score' ? draft[k].link : draft[k]));
-      if (badLink) throw new UserError(t('{field}: the link must start with https://', { field: labelOf(badLink, t) }));
-      if (changed.includes('spotify') && draft.spotify.trim() && !linkFields(draft.spotify).spotify_id) throw new UserError(t('Paste a Spotify track link, like https://open.spotify.com/track/…'));
+      const badLink = linkProblem(draft, changed, t);
+      if (badLink) throw new UserError(badLink);
       const chordsOnly = changed.length === 1 && changed[0] === 'lyrics' && wordsOf(loaded.lyrics || '') === wordsOf(draft.lyrics);
 
       // Everything else waits on the phone with no signal; a file has to go up now.
@@ -241,7 +368,7 @@ export function useSongEdit({
         onSaved(r.saved);
         retapOwed.current = undefined;
         if (r.waits) showAppToast(keptOnPhoneText(t, r.waits === 'timedOut'), 'info');
-        else showAppToast(r.chordsOnly && !retapLineNumbers(r.saved.lyrics, r.retap).length ? t('Chords saved') : r.retap ? timingSavedText(r.saved.lyrics, r.retap) : t('Saved'), 'success');
+        else showAppToast(r.chordsOnly && !retapLineNumbers(r.saved.lyrics, r.retap).length ? (savedText ?? t('Chords saved')) : r.retap ? timingSavedText(r.saved.lyrics, r.retap) : (savedText ?? t('Saved')), 'success');
         onDone();
       },
     },
@@ -276,6 +403,14 @@ export function useSongEdit({
     saveError: persist.error,
     onDiscard: () => discard(),
   });
+
+  /** The editor's own way out. A picked file, or a device that can't keep the draft, still asks: that would be lost. */
+  const leave = (close: () => void) => {
+    if (persist.saving) return;
+    if (!keeps || !dirty || draft.audio.file || draft.score.file || !keptKey || !kept.store()) return guard.leave(close);
+    showAppToast(t('Not saved for the band yet. Your changes are kept on this device: open the editor again to go on.'), 'info');
+    close();
+  };
 
   // ── A bandmate saved meanwhile: mine or theirs, field by field ──
   const by = conflict?.by ? names.get(conflict.by) ?? null : null;
@@ -317,79 +452,6 @@ export function useSongEdit({
     return String(v ?? '');
   };
 
-  // ── Files ──
-  const fileInput = React.useRef<HTMLInputElement>(null);
-  const pickFor = React.useRef<'audio' | 'score'>('audio');
-  const pick = (which: 'audio' | 'score') => {
-    pickFor.current = which;
-    fileInput.current?.click();
-  };
-  const handleFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const f = e.target.files?.[0];
-    e.target.value = '';
-    if (!f) return;
-    const p = await prepareSongFile(f);
-    if (p.error !== null) {
-      setFileError(p.error);
-      return;
-    }
-    setFileError(null);
-    // The file goes where it belongs, whichever slot was tapped.
-    const kind = classifySongFile(p.file) ?? (pickFor.current === 'audio' ? 'audio' : 'chart');
-    if (kind === 'audio') setDraft((d) => ({ ...d, audio: { ...d.audio, file: p.file } }));
-    else setDraft((d) => ({ ...d, score: { ...d.score, file: p.file } }));
-  };
-
-  const fileInputEl = <input ref={fileInput} type="file" accept={songFileAccept()} onChange={(e) => void handleFile(e)} className="hidden" aria-hidden tabIndex={-1} data-files-input />;
-
-  // ── Chords: transpose for the band ──
-  const transpose = (by: number) => {
-    setDraft((d) => {
-      const flats = prefersFlats(d.key || keyLabel(d.chart?.key), by);
-      return {
-        ...d,
-        key: parseKey(d.key) ? transposeKey(d.key, by) : d.key,
-        chart: d.chart ? transposeChart(d.chart, by) : d.chart,
-        lyrics: d.lyrics ? transposeLyrics(d.lyrics, by, flats) : d.lyrics,
-      };
-    });
-    setMoved((n) => foldSemitones(n + by));
-  };
-  const canTranspose = !!parseKey(draft.key) || !!draft.chart || /\[[A-G][^\]\s]{0,15}\]/.test(draft.lyrics);
-
-  const handleImport = (imp: ImportedSong) => {
-    const d = draft;
-    const to: Partial<SongDraft> = {
-      // What the song has stays; what it lacks is filled.
-      ...(!d.title.trim() && imp.title ? { title: imp.title } : {}),
-      ...(!d.artist.trim() && imp.artist ? { artist: imp.artist } : {}),
-      ...(!d.bpm.trim() && imp.bpm ? { bpm: cleanBpm(String(Math.round(imp.bpm))) } : {}),
-      ...(!d.key.trim() && (imp.key || imp.chart?.key) ? { key: (imp.key ?? keyLabel(imp.chart?.key) ?? '').slice(0, 8) } : {}),
-      ...(imp.chart ? { chart: imp.chart } : {}),
-      ...(imp.lyrics ? { lyrics: imp.lyrics } : {}),
-      // Other words without times: a file's times read before are not theirs.
-      ...(imp.times || imp.lyrics ? { lineTimes: imp.times ?? null } : {}),
-    };
-    const from = Object.fromEntries((Object.keys(to) as DraftField[]).map((k) => [k, d[k]])) as Partial<SongDraft>;
-    setBeforeImport(imp.lyrics || imp.times ? { from, to, lyrics: imp.lyrics ?? d.lyrics, ...(imp.times ? { times: imp.lyrics ? 'too' : 'only' } : {}) } : null);
-    setDraft((now) => ({ ...now, ...to }));
-  };
-  /** Back to before the import: what was typed since then in another field stays. */
-  const undoOf = (d: SongDraft, { from, to }: { from: Partial<SongDraft>; to: Partial<SongDraft> }): SongDraft => ({
-    ...d,
-    ...Object.fromEntries(Object.entries(from).filter(([k]) => JSON.stringify(d[k as DraftField]) === JSON.stringify(to[k as DraftField]))),
-  });
-  /** The words as the import left them: it can still be undone. */
-  const importUndo =
-    beforeImport && draft.lyrics === beforeImport.lyrics
-      ? {
-          times: beforeImport.times,
-          undo: () => {
-            setDraft((d) => undoOf(d, beforeImport));
-            setBeforeImport(null);
-          },
-        }
-      : null;
   const timesFor: TimesFor = {
     bpm: draft.bpm,
     lyrics: draft.lyrics,
@@ -400,9 +462,6 @@ export function useSongEdit({
     timed: !!draft.lineTimes || !!validLineTiming(loaded.line_timing, loaded.lyrics) || !!validLineTiming(song.line_timing, song.lyrics),
     cut: !!trackArrangementFor((loaded as { track_arrangement?: unknown }).track_arrangement, loaded.audio_url),
   };
-  const handleChart = (c: SongChart | null) =>
-    setDraft((d) => ({ ...d, chart: c, key: c?.key && !d.key.trim() ? keyLabel(c.key) || '' : d.key }));
-
   const conflictSheet = (
     <BwSheet
       open={!!conflict}
@@ -457,28 +516,17 @@ export function useSongEdit({
     setLoaded,
     draft,
     setDraft,
-    set,
+    ...tools,
     changed,
     dirty,
     keptBack,
     discard,
     persist,
     guard,
+    leave,
     conflictSheet,
     tooLong,
     tooLongText,
-    bandGenres,
-    genresFailed,
-    retryGenres: () => setGenresTry((n) => n + 1),
-    pick,
-    fileInputEl,
-    fileError,
-    moved,
-    transpose,
-    canTranspose,
-    handleImport,
-    handleChart,
-    importUndo,
     timesFor,
     beforeAnalysis,
     setBeforeAnalysis,
