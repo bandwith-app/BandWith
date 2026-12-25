@@ -31,8 +31,10 @@ const release = read('supabase/checks/release-sources.txt').split('\n').filter((
 const files = readdirSync(`${REPO}/supabase/migrations`).filter((f) => /^\d{3}_.*\.sql$/.test(f)).sort();
 const releaseFiles = release.map((n) => files.find((f) => f.startsWith(`${n}_`))).filter(Boolean);
 const sequence = [...order, ...files.filter((f) => !order.includes(f))]
-  .filter((f) => !skip.has(f) && !release.includes(f.slice(0, 3)) && f.slice(0, 3) !== '177')
-  .concat(releaseFiles);
+  .filter((f) => !skip.has(f) && !release.includes(f.slice(0, 3)) && f.slice(0, 3) !== '177' && f <= releaseFiles.at(-1))
+  .concat(releaseFiles)
+  // Newer than the release: they patch its functions (323 reads 288's and 290's), so they come after it.
+  .concat(files.filter((f) => !skip.has(f) && f > releaseFiles.at(-1)));
 const db = new PGlite({ extensions: { pgcrypto, uuid_ossp } });
 await db.exec(STUBS);
 for (const f of sequence) {
