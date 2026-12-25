@@ -1,4 +1,5 @@
 import type { AreaText } from '../../types';
+import { DOCS_SWITCHES } from '../../switches';
 
 const basics: AreaText = {
   area: {
@@ -291,6 +292,8 @@ const basics: AreaText = {
           type: "list",
           title: "In questa versione",
           items: [
+            // Digital scores: listed while the docs switch is on.
+            ...(DOCS_SWITCHES.scores ? ["**Spartiti, una parte per ognuno**: Gli admin aggiungono uno spartito MusicXML a un brano e ognuno riceve la sua parte. In Live, quando lo spartito segue il brano, la battuta che si sta suonando si illumina (vedi [[read-a-digital-score]])."] : []),
             "**La tua band, anche senza rete**: Gig, brani e scalette si aprono, e anche le pagine che hai già visto, come formazione, rider e chat. Nelle app per telefono e tablet, Live ha i brani anche di un gig che non hai mai aperto (vedi [[offline-mode]]).",
             "**Le modifiche aspettano la rete**: Voti sulle date, nuove spese, file in chat, modifiche al palco e annullamento di un gig restano sul dispositivo e partono quando torni online. Se qualcosa non si può salvare, decidi tu (vedi [[changes-without-signal]]).",
             "**Prepara i prossimi 7 giorni**: Offline e live mostra quali gig e prove sono pronti anche senza rete, e da lì scarichi quello che manca (vedi [[offline-and-live-settings]]).",

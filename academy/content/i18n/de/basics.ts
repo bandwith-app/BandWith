@@ -1,4 +1,5 @@
 import type { AreaText } from '../../types';
+import { DOCS_SWITCHES } from '../../switches';
 
 const basics: AreaText = {
   area: {
@@ -291,6 +292,8 @@ const basics: AreaText = {
           type: "list",
           title: "In dieser Version",
           items: [
+            // Digital scores: listed while the docs switch is on.
+            ...(DOCS_SWITCHES.scores ? ["**Noten, eine Stimme für alle**: Admins fügen einem Song MusicXML-Noten hinzu, und alle bekommen ihre Stimme. In Live leuchtet der gespielte Takt auf, wenn die Noten dem Song folgen (siehe [[read-a-digital-score]])."] : []),
             "**Deine Band, auch ohne Netz**: Gigs, Songs und Setlists öffnen sich, ebenso schon gesehene Seiten wie Besetzung, Rider und Chat. In den Apps für Handy und Tablet hat Live die Songs auch für einen Gig, den du nie geöffnet hast (siehe [[offline-mode]]).",
             "**Änderungen warten aufs Netz**: Terminstimmen, neue Ausgaben, Chat-Dateien, Bühnenänderungen und die Absage eines Gigs bleiben auf deinem Gerät und werden gesendet, sobald du wieder online bist. Lässt sich etwas nicht speichern, entscheidest du (siehe [[changes-without-signal]]).",
             "**Mach deine nächsten 7 Tage bereit**: Offline & live zeigt, welche Gigs und Proben ohne Netz bereit sind, und lässt dich Fehlendes laden (siehe [[offline-and-live-settings]]).",

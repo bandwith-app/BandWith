@@ -1,0 +1,70 @@
+import type { AreaText } from '../../types';
+
+export const scoresTexts: AreaText['articles'] = [
+  {
+    id: "read-a-digital-score",
+    title: "Ler a sua parte numa partitura digital",
+    summary: "Abra uma música com partitura digital e veja a sua parte; no Live, o compasso tocado se acende.",
+    roles: ["admin","member","deputy"],
+    kind: "task",
+    keywords: ["partitura","notas","partes","MusicXML","minha parte","ler música"],
+    related: ["read-a-song","follow-the-tempo","offline-mode"],
+    body: [
+      { type: "steps", items: [
+        "Abra uma música que tenha partitura digital. Se você tem uma parte, ela está em **Partitura**.",
+        "Se o app perguntar **Qual parte você toca?**, escolha a sua.",
+        "Toque no nome da parte para abrir outra ou, se houver mais de uma, a **Partitura completa**.",
+      ] },
+      { type: "list", title: "Acompanhar a banda", items: [
+        "No Live, enquanto a música é acompanhada (veja [[follow-the-tempo]]), o compasso tocado se acende na sua parte. Numa pausa longa, você vê a contagem dos compassos.",
+        "Se os compassos da partitura não são os que a música segue, a partitura fica parada.",
+        "Sem sinal: os apps de celular e tablet guardam as partituras das setlists da banda. Prepare o show enquanto há internet e a sua parte abre no local. Na web, abra a partitura uma vez com conexão.",
+        "**Ajustes e conta** › **Offline e ao vivo** mostra o espaço que as partituras ocupam neste aparelho.",
+      ] },
+    ],
+  },
+  {
+    id: "add-a-digital-score",
+    title: "Adicionar uma partitura digital a uma música",
+    summary: "Escolha um arquivo MusicXML, confira quem toca o quê e distribua as partes.",
+    roles: ["admin"],
+    kind: "task",
+    keywords: ["adicionar partitura","importar partitura","MusicXML","mxl","MuseScore","Sibelius","Finale","Dorico","partes","arranjador"],
+    related: ["read-a-digital-score","song-menu-actions","edit-or-delete-a-song"],
+    body: [
+      { type: "steps", items: [
+        "Abra a música e, em **Arquivos**, toque em **Adicionar uma partitura digital**.",
+        "Toque em **Escolher um arquivo** e pegue um arquivo MusicXML (.musicxml ou .mxl). MuseScore, Sibelius, Finale e Dorico conseguem exportar. Os arquivos próprios deles (.mscz, .sib) não funcionam.",
+        "Confira quem toca o quê. O app preenche pelo instrumento de cada membro, e você pode mudar. Mais de uma pessoa pode dividir uma parte.",
+        "Toque em **Distribuir as partes**. Quem recebe uma parte recebe uma notificação.",
+      ] },
+      { type: "list", title: "Depois", items: [
+        "Em **Arquivos**, **Partes** muda quem toca o quê.",
+        "**Substituir o arquivo** coloca uma versão corrigida. Cada um fica com a parte que continua nela.",
+        "**Remover a partitura** a tira de toda a banda. A música fica.",
+        "Só um PDF? Adicione com **Adicionar um arquivo**. Ele não é dividido em partes e não acompanha a banda.",
+        "Um arquivo pode ter até 20 MB. Para adicionar é preciso conexão.",
+      ] },
+    ],
+  },
+  {
+    id: "lead-with-a-digital-score",
+    title: "Levar todos a um compasso da partitura",
+    summary: "Quem comanda o Live pode levar todas as partes a uma letra ou a um número de compasso.",
+    roles: ["admin","member"],
+    kind: "task",
+    keywords: ["salto","número do compasso","letra","levar todos","comandar","partitura"],
+    related: ["read-a-digital-score","follow-the-tempo"],
+    body: [
+      { type: "steps", items: [
+        "No Live, abra a sua parte da partitura.",
+        "Toque em **Levar todos para…**.",
+        "Escolha uma letra ou digite um **Número do compasso** e toque no botão para ir: a parte de todos vai para lá.",
+      ] },
+      { type: "list", title: "Bom saber", items: [
+        "Só quem comanda o Live vê **Levar todos para…**.",
+        "Funciona quando a partitura acompanha a música.",
+      ] },
+    ],
+  },
+];

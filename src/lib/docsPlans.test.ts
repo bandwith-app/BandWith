@@ -47,9 +47,9 @@ describe('docs switch plans', () => {
   });
 
   it('off: the guide leaves the plans out; on: they follow the basics articles', () => {
-    const off = applySwitches(ALL_AREAS, SWITCHED, { ...DOCS_SWITCHES, plans: false });
+    const off = applySwitches(ALL_AREAS, SWITCHED, { ...DOCS_SWITCHES, plans: false, scores: false });
     expect(ids(off).filter((id) => PLAN_IDS.includes(id))).toEqual([]);
-    const on = applySwitches(ALL_AREAS, SWITCHED, { ...DOCS_SWITCHES, plans: true });
+    const on = applySwitches(ALL_AREAS, SWITCHED, { ...DOCS_SWITCHES, plans: true, scores: false });
     const basics = on.find((m) => m.area.id === 'basics')!;
     expect(basics.articles.slice(-PLAN_IDS.length).map((a) => a.id)).toEqual(PLAN_IDS);
   });

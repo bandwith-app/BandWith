@@ -1,4 +1,5 @@
 import type { AreaText } from '../../types';
+import { DOCS_SWITCHES } from '../../switches';
 
 const basics: AreaText = {
   area: {
@@ -290,6 +291,8 @@ const basics: AreaText = {
           type: "list",
           title: "En esta versión",
           items: [
+            // Digital scores: listed while the docs switch is on.
+            ...(DOCS_SWITCHES.scores ? ["**Partituras, una parte para cada uno**: Los admins añaden una partitura MusicXML a una canción y cada uno recibe su parte. En Live, cuando la partitura sigue a la canción, el compás que suena se ilumina (consulta [[read-a-digital-score]])."] : []),
             "**Tu banda, también sin conexión**: Los conciertos, las canciones y las setlists se abren, y también las páginas que ya has visto, como la formación, el rider y el chat. En las apps de móvil y tablet, el Live tiene las canciones incluso de un concierto que nunca abriste (consulta [[offline-mode]]).",
             "**Los cambios esperan a la conexión**: Los votos de fechas, los gastos nuevos, los archivos del chat, los cambios de escenario y la cancelación de un concierto se quedan en tu dispositivo y se envían cuando vuelves a tener conexión. Si algo no se puede guardar, decides tú (consulta [[changes-without-signal]]).",
             "**Prepara tus próximos 7 días**: Sin conexión y en vivo muestra qué conciertos y ensayos están listos sin conexión, y te deja descargar lo que falta (consulta [[offline-and-live-settings]]).",

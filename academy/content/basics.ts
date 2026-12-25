@@ -1,4 +1,5 @@
 import type { AreaModule } from './types';
+import { DOCS_SWITCHES } from './switches';
 
 /**
  * Getting started & settings: first run, sign-in, bands, the app shell,
@@ -285,6 +286,8 @@ const basics: AreaModule = {
           type: "list",
           title: "In this version",
           items: [
+            // Digital scores: listed while the docs switch is on.
+            ...(DOCS_SWITCHES.scores ? ["**Sheet music, a part for every player**: Admins add a MusicXML score to a song and each player gets their own part. In Live, when the score follows the song, the bar being played lights up (see [[read-a-digital-score]])."] : []),
             "**Your band, with no signal**: Gigs, songs and setlists open, and so do pages you’ve already seen, like the lineup, the rider and the chat. In the phone and tablet apps, Live has the songs even for a gig you never opened (see [[offline-mode]]).",
             "**Changes wait for the signal**: Date votes, new expenses, chat files, stage changes and canceling a gig stay on your device and are sent when you’re back online. If one can’t be saved, you decide what happens (see [[changes-without-signal]]).",
             "**Get your next 7 days ready**: Offline & live shows which gigs and rehearsals are ready with no signal, and lets you download what’s missing (see [[offline-and-live-settings]]).",

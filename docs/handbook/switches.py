@@ -16,6 +16,8 @@ CONTENT = os.path.normpath(os.path.join(HERE, '..', '..', 'academy', 'content'))
 # switch -> the chapter fragment (<lang>/<chapter>.html) placed right after `after`,
 # and the Academy file (academy/content/<academy>.ts) that holds its English articles.
 PARTS = {
+    # first: live-v2's chapter stays right after Music when both are on
+    'scores': {'chapter': 'ch-scores', 'after': 'ch-music', 'academy': 'scores'},
     'live-v2': {'chapter': 'ch-live-v2', 'after': 'ch-music', 'academy': 'liveV2'},
     'plans': {'chapter': 'ch-plans', 'after': 'ch-basics', 'academy': 'plans'},
 }
