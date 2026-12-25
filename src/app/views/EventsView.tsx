@@ -24,6 +24,8 @@ import { IconButton, NavBackButton, Tag, SearchField, Card } from '@/app/compone
 import { useRailOwnsChrome, useRailSearch } from '@/lib/railActions';
 import { PillButton, Selector } from '@/app/components/bw/Form';
 import { cn } from '@/app/components/ui/utils';
+import { declinedRowsOf } from '@/lib/declinedDates';
+import { useGivenAnswers } from '@/lib/rowAnswer';
 import { collapseSeries, collapseSeriesRows, isSeries, seriesUpcomingDates, type SeriesEntry } from '@/lib/series';
 import { endsAfterMidnightNow } from '@/lib/upcomingList';
 import { clockRange } from '@/lib/clock';
@@ -77,6 +79,14 @@ interface EventsViewProps {
   groupedEvents: [string, EventData[]][];
   allEvents: EventData[];
   rawEvents?: EventData[];
+  /** Dates I said no to (lib/declinedDates): shown quiet, never counted or colored. */
+  declinedEvents?: EventData[];
+  /** Change my mind about one of them (the caller asks first whether my place is taken). */
+  onChangeMind?: (event: EventData) => void;
+  /** The one being asked about. */
+  changingMind?: string | null;
+  /** Takes back an answer just given. */
+  onUndoAnswer?: (eventId: string) => void;
   onEventClick: (event: EventData) => void;
   /** `bandId`: create in that band (made active), whatever the filter shows (Who's free, 110). */
   onCreateEvent?: (type: 'gig' | 'rehearsal' | 'quote', date?: string, bandId?: string) => void;
@@ -210,6 +220,10 @@ const calendarKind = (event: EventData, isPast = false): EventKind => {
   return 'gig';
 };
 
+/** A row of the coming dates; `declined`: I said no to it. */
+type ListedDate = SeriesEntry<EventData> & { declined?: boolean };
+const NO_EVENTS: EventData[] = [];
+
 const normalizeDateStr = (rawDate: string | undefined): string | null => {
   if (!rawDate) return null;
   if (/^\d{4}-\d{2}-\d{2}$/.test(rawDate)) return rawDate;
@@ -336,6 +350,10 @@ export const EventsView: React.FC<EventsViewProps> = ({
   selectedBandPill = 'all',
   onBandPillClick = () => {},
   allEvents,
+  declinedEvents = NO_EVENTS,
+  onChangeMind,
+  changingMind,
+  onUndoAnswer,
   rawEvents = [],
   onEventClick,
   onCreateEvent,
@@ -674,14 +692,19 @@ export const EventsView: React.FC<EventsViewProps> = ({
       const d = normalizeDateStr(e.date);
       if (e.seriesId && d && d >= todayStr) days.set(e.seriesId, (days.get(e.seriesId) ?? new Set()).add(parseLocalDate(d).getDay()));
     }
-    const listed = collapseSeriesRows(upcomingEvents, todayStr, {
+    const listed: ListedDate[] = collapseSeriesRows(upcomingEvents, todayStr, {
       keyOf: (e) => e.seriesId,
       dateOf: (e) => normalizeDateStr(e.date) || '9999-99-99',
       keep: (e) => !!e.eventId && residencyProblems.has(e.eventId),
     });
+    // Dates I said no to take their place among the others, by date.
+    for (const e of declinedRowsOf(declinedEvents, todayStr)) {
+      const at = listed.findIndex((x) => (normalizeDateStr(x.date) || '9999-99-99') > e.date);
+      listed.splice(at < 0 ? listed.length : at, 0, { ...e, declined: true });
+    }
     const weekdays = new Map([...days].map(([id, set]) => [id, [...set].sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7))]));
     return { listedUpcoming: listed, residencyWeekdays: weekdays };
-  }, [upcomingEvents, todayStr, residencyProblems]);
+  }, [upcomingEvents, todayStr, residencyProblems, declinedEvents]);
 
   const eyebrowLabel = useMemo(() => {
     if (eventFilter === 'All' || eventFilter === 'ALL') return 'SCHEDULE';
@@ -740,7 +763,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
               {!hasEvents && loadFailed ? (
                 <LoadFailed compact message={t('Couldn’t load your calendar')} onRetry={onRetryLoad} />
               ) : (
-                <p className="bw-body-md">{hasEvents ? t('Add an event on this day:') : t('Nothing scheduled yet. Add something for the band:')}</p>
+                <p className="bw-body-md">{hasEvents || saidNoOn(dateKey).length ? t('Add an event on this day:') : t('Nothing scheduled yet. Add something for the band:')}</p>
               )}
               <div className="grid grid-cols-3 gap-2">
                 {tiles.map((tile) => (
@@ -765,7 +788,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
           <>
             {!hasEvents && (loadFailed ? (
               <LoadFailed compact message={t('Couldn’t load your calendar')} onRetry={onRetryLoad} />
-            ) : (
+            ) : saidNoOn(dateKey).length ? null : (
               <p className="bw-body-md text-sheet-foreground/80">{t('Nothing scheduled on this day.')}</p>
             ))}
             {ahead && (onAddPersonalGig || onProposeRehearsal) && (
@@ -875,6 +898,14 @@ export const EventsView: React.FC<EventsViewProps> = ({
     () => datesMapOf((rawEvents ?? []).filter((e) => !(e.seriesId && e.cancelled) && (!isQuoteEvent(e) || (e.band_id ? adminOfBand(e.band_id) : isAdmin)))),
     [datesMapOf, rawEvents, adminOfBand, isAdmin],
   );
+  const declinedByDay = useMemo(() => datesMapOf(declinedEvents), [datesMapOf, declinedEvents]);
+  /** Dates I said no to on a day still to come ("2026-11-21"; the map's own keys count months from 0). */
+  const saidNoOn = (day: string): EventData[] => {
+    if (day < todayStr) return NO_EVENTS;
+    const [y, m, d] = day.split('-').map(Number);
+    return declinedByDay[`${y}-${m - 1}-${d}`] || NO_EVENTS;
+  };
+  const given = useGivenAnswers();
   const wholeDay = (dateKey: string): EventData[] => {
     const shown = eventDatesMap[dateKey] || [];
     const more = (wholeDates[dateKey] || []).filter((e) => !shown.some((x) => x.id === e.id || (x.eventId && x.eventId === e.eventId)));
@@ -1055,8 +1086,9 @@ export const EventsView: React.FC<EventsViewProps> = ({
 
   // A series once, on its next date, its moved / cancelled dates on their own,
   // everything else a row of its own (owner request Dec 15).
-  const renderUpcoming = (event: SeriesEntry<EventData>) => {
+  const renderUpcoming = (event: ListedDate) => {
     const domId = `bw-ev-card-${event.id}`;
+    if (event.declined) return renderDeclined(event, domId);
     if (event.holdOf) {
       return (
         <HoldRow
@@ -1086,6 +1118,82 @@ export const EventsView: React.FC<EventsViewProps> = ({
       );
     }
     return renderDateRow(event, domId);
+  };
+
+  const placeOf = (event: EventData) => event.venueName || (event.location !== 'TBD' && event.location?.split(',')[0]) || null;
+
+  /** A date I said no to: no color, not counted, one tap to change my mind (or to take the no back at once). */
+  const renderDeclined = (event: ListedDate, domId: string) => {
+    const id = event.eventId!;
+    const mine = given[id];
+    const waiting = mine?.state === 'waiting';
+    // Several nights of a residency said no to: its page answers for each.
+    const nights = event.seriesId && (event.seriesNext?.length ?? 0) > 1 ? event.seriesNext! : null;
+    const kind = calendarKind(event);
+    const day = normalizeDateStr(event.date);
+    const open = () => (nights && onOpenResidency ? onOpenResidency(event.seriesId!) : onEventClick(event));
+    return (
+      <DateRow
+        key={event.id}
+        domId={domId}
+        kind={kind}
+        neutral
+        typeLabel={kind === 'rehearsal' ? t('REHEARSAL') : kind === 'quote' ? t('QUOTE') : t('GIG')}
+        title={event.title}
+        date={day}
+        meta={[day === todayStr ? t('Today') : null, event.timeSet === false ? t('Time TBD') : clockRange(event.time, event.endTime || ''), placeOf(event)]}
+        answer={mine?.answer === 'yes' ? 'in' : 'out'}
+        action={
+          nights
+            ? { label: t('Open', { context: 'verb' }), name: `${t('Open', { context: 'verb' })}: ${event.title}`, onClick: open }
+            : waiting
+              ? { label: t('Undo'), name: `${t('Undo')}: ${event.title}`, onClick: () => onUndoAnswer?.(id) }
+              : mine?.answer === 'yes' || mine?.state === 'sending' || !onChangeMind
+                ? undefined
+                : { label: t('I can make it'), name: `${t('I can make it')}: ${event.title}`, busy: changingMind === id, onClick: () => onChangeMind(event) }
+        }
+        selected={!!selectedEventId && event.eventId === selectedEventId}
+        onOpen={open}
+        facts={
+          <>
+            {nights && <Fact>{t('then {dates}', { dates: nights.slice(1).map((d) => dateName(parseLocalDate(d), { month: 'short', day: 'numeric' })).join(', ') })}</Fact>}
+            {bands.length > 1 && event.band_name && (
+              <Fact data-band-chip className="max-w-[140px]">
+                {bandMarkOf(event) && <BandDot color={bandMarkOf(event)!.color} size={8} />}
+                <span className="min-w-0 truncate">{event.band_name}</span>
+              </Fact>
+            )}
+          </>
+        }
+      />
+    );
+  };
+
+  /** The same, under a day of the month: after what is on, never one of its events. */
+  const declinedOn = (dateKey: string, tone: 'sheet' | 'deck') => {
+    const list = saidNoOn(dateKey);
+    if (!list.length) return null;
+    return (
+      <div className="flex flex-col gap-2" data-testid="day-declined">
+        {list.map((ev) => (
+          <button
+            key={String(ev.id)}
+            type="button"
+            onClick={() => { setDayPickerEvents(null); onEventClick(ev); }}
+            className={cn('w-full min-h-14 flex items-center gap-3 rounded-[16px] p-3 text-left cursor-pointer active:scale-[0.99] transition-transform border-[1.5px]', tone === 'sheet' ? 'border-sheet-foreground/25' : 'border-foreground/25')}
+          >
+            <span className="saturate-0 opacity-70"><EventMark kind={calendarKind(ev)} size={24} /></span>
+            <span className="flex-1 min-w-0 flex flex-col gap-0.5">
+              <span className="bw-h3 line-clamp-2 [overflow-wrap:anywhere]">{ev.title}</span>
+              <span className={cn('bw-body-sm', tone === 'sheet' ? 'text-sheet-foreground/70' : 'text-muted-foreground')}>
+                {given[ev.eventId!]?.answer === 'yes' ? t("You're in") : t("You can't make it")}{ev.time ? ` · ${formatEventTime(ev.time)}` : ''}
+              </span>
+            </span>
+            <ArrowRight className="w-4 h-4 shrink-0" aria-hidden />
+          </button>
+        ))}
+      </div>
+    );
   };
 
   const renderDateRow = (event: SeriesEntry<EventData>, domId: string) => {
@@ -1682,6 +1790,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
                               );
                             })}
                           </div>
+                          {declinedOn(key, 'sheet')}
                           {dayActions(key, true, () => setDayPickerEvents(null))}
                         </div>
                       );
@@ -1724,6 +1833,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
                               <IconButton label={t('Dismiss date selection')} variant="sheet" size="sm" icon={<X />} onClick={() => setSelectedEmptyDate(null)} />
                             </div>
                           </div>
+                          {declinedOn(selectedEmptyDate, 'sheet')}
                           {dayActions(selectedEmptyDate, false, () => setSelectedEmptyDate(null))}
                         </div>
                       );
@@ -1776,7 +1886,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
             ) : loadFailed && nothingRead && upcomingEvents.length === 0 ? (
               // Said once, at the top of the page; never "Nothing scheduled" here.
               null
-            ) : upcomingEvents.length > 0 ? (
+            ) : listedUpcoming.length > 0 ? (
               listedUpcoming.map((event, i) => {
                 // A new month (or no date yet) is named once, above its first date.
                 const month = (e: EventData) => normalizeDateStr(e.date)?.slice(0, 7) ?? '';
@@ -2032,6 +2142,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
         <PlannerMode
           events={plannerEvents}
           polls={pollRows}
+          dayExtra={(date) => declinedOn(date, 'deck')}
           isAdmin={plannerShowsFees}
           selectedDate={plannerDate}
           onSelectDate={selectPlannerDate}

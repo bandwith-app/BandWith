@@ -2313,7 +2313,6 @@ const dict: Dictionary = {
   "Answer sent: you're going": "Antwort gesendet: du bist dabei",
   "Answer sent: can't make it": "Antwort gesendet: du kannst nicht",
   "You can't make it": "Du kannst nicht",
-  "You declined “{title}”, so it's not on your calendar. Ask an admin if you'd like to join after all.": "Du hast „{title}“ abgesagt, deshalb steht es nicht in deinem Kalender. Frag einen Admin, wenn du doch dabei sein willst.",
   "this event": "dieses Event",
   "This event": "Dieses Event",
   "Could not delete the notifications.": "Die Benachrichtigungen konnten nicht gelöscht werden.",
@@ -2331,7 +2330,6 @@ const dict: Dictionary = {
   "Failed to revert quote: {error}": "Angebot konnte nicht zurückgesetzt werden: {error}",
   "Failed to accept. Please check your connection and try again.": "Annehmen fehlgeschlagen. Prüfe deine Verbindung und versuch es noch mal.",
   "You're confirmed!": "Du bist dabei!",
-  "Failed to drop out. Please check your connection and try again.": "Absagen fehlgeschlagen. Prüfe deine Verbindung und versuch es noch mal.",
   "You dropped out of this event.": "Du hast für dieses Event abgesagt.",
   "No band selected": "Keine Band ausgewählt",
   "Saved offline · Will sync when connected": "Offline gespeichert · Wird bei Verbindung synchronisiert",
@@ -8150,6 +8148,15 @@ const dict: Dictionary = {
   "Who plays {part}": "Wer spielt {part}",
   "Your part": "Deine Stimme",
   "You’re offline. Try again when you have signal.": "Du bist offline. Versuch es mit Empfang noch mal.",
+  // App 2.0, Calendar: dates I said no to
+  "I can make it": "Ich kann doch",
+  "You can't make it. The band's admins will be told.": "Du kannst nicht. Die Admins der Band werden informiert.",
+  "You're in. The band's admins will be told.": "Du bist dabei. Die Admins der Band werden informiert.",
+  "If you can make it after all, say so here: the band's admins will be told.": "Wenn du doch kannst, sag es hier: Die Admins der Band werden informiert.",
+  "{name} is playing in your place. If you can make it after all, write to the admin.": "{name} spielt für dich. Wenn du doch kannst, schreib dem Admin.",
+  "The band's admins haven't been told yet.": "Die Admins der Band wissen noch nicht Bescheid.",
+  "This date has passed.": "Dieser Termin ist vorbei.",
+  "Your answer to “{title}” wasn’t saved. Check your connection and try again.": "Deine Antwort zu „{title}“ wurde nicht gespeichert. Prüfe die Verbindung und versuche es noch einmal.",
 };
 
 export default dict;

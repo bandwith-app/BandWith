@@ -80,8 +80,8 @@ test.describe('member answers a gig invitation, then opens an event at once', ()
   const ANSWERS = [
     // Case 77 (Dec 20 feedback): a yes keeps the gig open on the answer; the member leaves it.
     { button: 'ACCEPT', toast: "You're in", reopen: SEED.wedding, staysOpen: true },
-    // Out of the gig: it leaves the member's calendar, so another event.
-    { button: 'DECLINE', toast: 'Done. The band’s admins were told.', reopen: SEED.rehearsalTomorrow, staysOpen: false },
+    // Out of the gig: it stays in the calendar, quiet (App 2.0); another event is the one opened next.
+    { button: 'DECLINE', toast: "You can't make it. The band's admins will be told.", reopen: SEED.rehearsalTomorrow, staysOpen: false },
   ];
 
   for (const a of ANSWERS) {
@@ -94,7 +94,7 @@ test.describe('member answers a gig invitation, then opens an event at once', ()
       await expect(card(SEED.wedding)).toBeVisible();
       await openEventHere(app, SEED.wedding);
       await app.page.getByRole('button', { name: app.t(a.button), exact: true }).click();
-      // A no closes the gig once it is saved (271), a yes keeps it open (77); syncing goes on in the background.
+      // A no closes the gig at once and waits ten seconds for its Undo, a yes keeps it open (77); syncing goes on in the background.
       await expect(app.page.getByText(app.t(a.toast)).first()).toBeVisible();
       if (a.staysOpen) {
         await expect(eventDetail(app)).toBeVisible();

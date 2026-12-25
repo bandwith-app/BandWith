@@ -58,6 +58,8 @@ export interface PlannerModeProps {
   onWhoIsFree?: (date: string) => void;
   /** See FoldSplit. Default 70 (page level). */
   zIndex?: number;
+  /** Under the day's agenda: dates I said no to. */
+  dayExtra?: (date: string) => React.ReactNode;
   /** Filter pills shown at the top of the Deck (e.g. the band filter). */
   filters?: React.ReactNode;
   /** Rehearsal polls to answer (the page under the Planner is out of reach in this pose): in the Deck, after the day's agenda. */
@@ -155,6 +157,7 @@ export const PlannerMode: React.FC<PlannerModeProps> = ({
   unloaded,
   notice,
   polls,
+  dayExtra,
 }) => {
   const t = useT();
   const { code: bandCurrency } = useCurrency();
@@ -344,6 +347,7 @@ export const PlannerMode: React.FC<PlannerModeProps> = ({
             ))}
           </ul>
         )}
+        {dayExtra?.(selected)}
       </section>
       <div className="flex flex-wrap gap-2 empty:hidden" data-testid="planner-actions">
         {onAddGig && (

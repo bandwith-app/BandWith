@@ -215,8 +215,9 @@ test.describe('288: a member drops out, and the admins are told, or the member k
     await eventOption(app, 'Drop out of this gig');
     await app.page.getByRole('dialog', { name: app.t('Drop out?') }).getByRole('button', { name: app.t('Confirm drop'), exact: true }).click();
 
+    // App 2.0: sent once the ten seconds of Undo are over.
     const notTold = app.page.getByText(app.t("Your answer is saved. {name} wasn't told yet.", { name: 'Marta' }), { exact: true }).filter({ visible: true }).first();
-    await expect(notTold).toBeVisible();
+    await expect(notTold).toBeVisible({ timeout: 20_000 });
     await expect(app.page.getByText(app.t('You dropped out of this event.'))).toHaveCount(0);
     // The answer itself is saved; Marta has nothing yet.
     const db = await app.readDb();
