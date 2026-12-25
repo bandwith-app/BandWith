@@ -95,16 +95,16 @@ describe('Your turn: an event row carries its event colour', () => {
 
   it('RSVP to a rehearsal: rehearsal dot, not the lime "turn" dot', () => {
     render(<YourTurnList items={[rsvp('rehearsal')]} isAdmin={false} handlers={handlers()} />);
-    const dot = dotOf('Event rehearsal · Jan 7');
+    const dot = dotOf('Event rehearsal');
     expect(dot.getAttribute('data-tone')).toBe('rehearsal');
     expect(dot.className).not.toMatch(LIME);
   });
 
   it('RSVP to a gig or a wedding: gig; to a personal gig: personal', () => {
     render(<YourTurnList items={[rsvp('gig'), rsvp('other'), rsvp('personal')]} isAdmin={false} handlers={handlers()} />);
-    expect(dotOf('Event gig · Jan 7').getAttribute('data-tone')).toBe('gig');
-    expect(dotOf('Event other · Jan 7').getAttribute('data-tone')).toBe('gig');
-    expect(dotOf('Event personal · Jan 7').getAttribute('data-tone')).toBe('personal');
+    expect(dotOf('Event gig').getAttribute('data-tone')).toBe('gig');
+    expect(dotOf('Event other').getAttribute('data-tone')).toBe('gig');
+    expect(dotOf('Event personal').getAttribute('data-tone')).toBe('personal');
   });
 
   it('the section label keeps the lime "your turn" dot', () => {

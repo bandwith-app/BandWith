@@ -69,6 +69,21 @@ export const useBand = () => {
 /** Like useBand, but undefined outside a BandProvider (shared hooks, tests). */
 export const useOptionalBand = (): BandContextType | undefined => useContext(BandContext);
 
+/**
+ * The Repertoire's other places (2.0): what is inside works on this band, or
+ * on My songs, as if it were the open one, with this person's role there. The
+ * app's own band stays open around it, and `bands` stays the real ones. No
+ * band given: still loading.
+ */
+export const BandScope: React.FC<{ on: boolean; band: BandWithMembers | null; role?: MemberRole | null; children: ReactNode }> = ({ on, band, role = null, children }) => {
+  const outer = useBand();
+  const value = useMemo<BandContextType>(
+    () => (on ? { ...outer, selectedBand: band, loading: !band, error: null, isAdmin: role === 'admin', currentMemberRole: role } : outer),
+    [on, band, role, outer],
+  );
+  return <BandContext.Provider value={value}>{children}</BandContext.Provider>;
+};
+
 interface BandProviderProps {
   children: ReactNode;
 }

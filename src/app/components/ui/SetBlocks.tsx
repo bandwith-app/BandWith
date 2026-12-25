@@ -37,6 +37,10 @@ interface SetBlocksProps<S extends SortableSong> {
   /** Under the set's name, e.g. "5 songs · 19 min" (default: the song count). */
   setMeta?: (set: SetBlocksSet<S>, index: number) => string;
   renderRow?: React.ComponentProps<typeof SortableSongList<S>>['renderRow'];
+  /** Reading (not editing): a tap on a song opens it. */
+  onOpenSong?: (song: S) => void;
+  /** Reading: something of its own at the end of a song's row. */
+  songEnd?: (song: S) => React.ReactNode;
   /** Adding is not possible yet (the setlist is still loading). */
   addDisabled?: boolean;
   /** Stacking of the set menu (above the sheet that holds the list). */
@@ -56,6 +60,8 @@ export function SetBlocks<S extends SortableSong>({
   onRemoveSet,
   setMeta,
   renderRow,
+  onOpenSong,
+  songEnd,
   addDisabled,
   layerZ = 120,
   className,
@@ -119,8 +125,11 @@ export function SetBlocks<S extends SortableSong>({
                         />
                       );
                     }
-                  : undefined
+                  : !canEdit
+                    ? songEnd
+                    : undefined
               }
+              onRowClick={!canEdit ? onOpenSong : undefined}
               renderRow={renderRow}
             />
           ) : (

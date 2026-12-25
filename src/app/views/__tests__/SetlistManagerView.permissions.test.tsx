@@ -3,9 +3,10 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, cleanup, screen, fireEvent, waitFor } from '@testing-library/react';
 
 const band = vi.hoisted(() => ({ isAdmin: false }));
-vi.mock('@/lib/BandContext', () => ({
-  useBand: () => ({ selectedBand: { id: 'band-1', name: 'Velvet Static' }, isAdmin: band.isAdmin }),
-}));
+vi.mock('@/lib/BandContext', () => {
+  const useBand = () => ({ selectedBand: { id: 'band-1', name: 'Velvet Static' }, isAdmin: band.isAdmin });
+  return { useBand, useOptionalBand: useBand };
+});
 vi.mock('@/lib/supabase', () => ({ supabase: {}, isDemoMode: false }));
 vi.mock('@/lib/AuthContext', () => ({ useAuth: () => ({ user: { id: 'me' } }) }));
 vi.mock('@/lib/haptics', () => ({

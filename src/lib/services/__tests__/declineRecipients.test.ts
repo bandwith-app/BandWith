@@ -6,14 +6,14 @@
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-const db = vi.hoisted(() => ({ saved: [] as any[], admins: ['bob'], creator: 'alice' }));
+const db = vi.hoisted(() => ({ saved: [] as any[], admins: ['bob'], event: { band_id: 'band-1', created_by: 'alice' } as any }));
 vi.mock('@/lib/supabase', () => {
   const chain = (table: string): any => {
     let rows: any[] | null = null;
     const c: any = new Proxy(function () {}, {
       get: (_t, prop) => {
         if (prop === 'insert') return (r: any) => { rows = Array.isArray(r) ? r : [r]; return c; };
-        if (prop === 'maybeSingle') return () => Promise.resolve({ data: table === 'events' ? { created_by: db.creator } : null, error: null });
+        if (prop === 'maybeSingle') return () => Promise.resolve({ data: table === 'events' ? db.event : null, error: null });
         if (prop === 'then') {
           let res: any;
           if (rows) {
@@ -41,7 +41,7 @@ vi.mock('@/lib/supabase', () => {
 
 import { notifyAdminsOfAnswer, notifyMemberDeclined, notifyMemberDroppedOut, notifyMemberNote } from '../notifications';
 
-beforeEach(() => { db.saved = []; });
+beforeEach(() => { db.saved = []; db.event = { band_id: 'band-1', created_by: 'alice' }; });
 
 describe('a decline after an admin handover', () => {
   it("can't make it: the current admin is told, the former admin who created the gig is not", async () => {
@@ -104,5 +104,25 @@ describe('the notice says who answered, so their row can be lit (owner, Dec 22)'
   ])('%s', async (_, send) => {
     expect((await send()).error).toBeNull();
     expect(db.saved[0].data).toMatchObject({ event_id: 'ev-1', member_name: 'Carol', member_user_id: 'carol' });
+  });
+});
+
+// 2.0: an answer on a row whose invitation notice is gone may carry no band. It used to reach only the
+// event's creator, or nobody, and still counted as told.
+describe('an answer with no invitation notice, so no band named', () => {
+  it.each([
+    ['a yes', () => notifyAdminsOfAnswer('', 'ev-1', 'Friday gig', 'gig', 'Carol', 'carol', 'confirmed')],
+    ["can't make it", () => notifyMemberDeclined('', 'ev-1', 'Friday gig', '2026-12-18', 'Carol', 'carol')],
+    ['dropped out', () => notifyMemberDroppedOut('', 'ev-1', 'Friday gig', '2026-12-18', 'Carol', 'carol')],
+    ['a note', () => notifyMemberNote('', 'ev-1', 'Friday gig', '2026-12-18', 'Carol', 'carol', 'confirmed', 'Late by 10')],
+  ])("%s reaches the band's admins, under its band", async (_, send) => {
+    expect((await send()).error).toBeNull();
+    expect(db.saved.map((n) => [n.user_id, n.band_id])).toEqual([['bob', 'band-1']]);
+  });
+
+  it('the event can’t be read: an error, never "told"', async () => {
+    db.event = null;
+    expect((await notifyMemberDeclined('', 'ev-1', 'Friday gig', '2026-12-18', 'Carol', 'carol')).error).toBeTruthy();
+    expect(db.saved).toEqual([]);
   });
 });

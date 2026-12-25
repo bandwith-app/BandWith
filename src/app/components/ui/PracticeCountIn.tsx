@@ -22,26 +22,10 @@ const Chip: React.FC<{ on: boolean; onPress: () => void; children: React.ReactNo
   </button>
 );
 
-/**
- * Practice's count-in (case 48, 12-20): a strip at the top of the reader,
- * not a black full screen over the song. The count, the tempo it counts at
- * (case 68), Stop, and right there how many bars (off, 1, 2) and whether it
- * sounds or vibrates on this device. The song stays readable under it with
- * its first line already lit (LyricsViewer).
- */
-export const PracticeCountInStrip: React.FC<{
-  /** null: no count running (count-in off: only the choices, so it can be switched back on). */
-  state: CountInState | null;
-  /** The tempo it counts at (bar 1's: case 68). */
-  bpm: number;
-  bars: 0 | 1 | 2;
-  onBars: (bars: 0 | 1 | 2) => void;
-  onStop: () => void;
-  accent: string;
-}> = ({ state, bpm, bars, onBars, onStop, accent }) => {
+/** The count on screen now; heard and felt too, as chosen on this device (practiceCountIn.ts). */
+export function useCountNow(state: CountInState | null) {
   const t = useT();
   const prefs = usePracticeCountIn();
-  const idle = !state?.on;
   const plan = React.useMemo(() => (state ? countInPlan(state) : null), [state]);
   const [pos, setPos] = React.useState(() => (state && plan ? countInAt(plan, state, wallNow()) : { stage: 'done' as const, event: -1 }));
   const last = React.useRef(-2);
@@ -70,10 +54,38 @@ export const PracticeCountInStrip: React.FC<{
     return startAudioScheduler((from, to) => sounds.filter((s) => s.at >= from - 5 && s.at <= to));
   }, [plan, state, prefs.sound]);
 
-  if (!idle && pos.stage === 'done') return null;
-  const e = !idle && plan && pos.event >= 0 ? plan.events[pos.event] : null;
-  const total = !idle && plan ? Math.round(plan.endAt / plan.barMs) : 0;
-  const number = e ? (e.go ? t('GO') : e.label) : '';
+  const e = state?.on && plan && pos.event >= 0 ? plan.events[pos.event] : null;
+  const total = state?.on && plan ? Math.round(plan.endAt / plan.barMs) : 0;
+  return {
+    done: pos.stage === 'done',
+    number: e ? (e.go ? t('GO') : e.label) : '',
+    /** "Bar 1 of 2", or "Get ready" before the first count. */
+    note: total > 1 ? t('Bar {n} of {total}', { n: Math.min(total, (e?.bar ?? 0) + 1), total }) : e ? '' : t('Get ready'),
+  };
+}
+
+/**
+ * Practice's count-in (case 48, 12-20): a strip at the top of the reader,
+ * not a black full screen over the song. The count, the tempo it counts at
+ * (case 68), Stop, and right there how many bars (off, 1, 2) and whether it
+ * sounds or vibrates on this device. The song stays readable under it with
+ * its first line already lit (LyricsViewer).
+ */
+export const PracticeCountInStrip: React.FC<{
+  /** null: no count running (count-in off: only the choices, so it can be switched back on). */
+  state: CountInState | null;
+  /** The tempo it counts at (bar 1's: case 68). */
+  bpm: number;
+  bars: 0 | 1 | 2;
+  onBars: (bars: 0 | 1 | 2) => void;
+  onStop: () => void;
+  accent: string;
+}> = ({ state, bpm, bars, onBars, onStop, accent }) => {
+  const t = useT();
+  const prefs = usePracticeCountIn();
+  const idle = !state?.on;
+  const now = useCountNow(state);
+  if (!idle && now.done) return null;
   return (
     <div
       data-testid="practice-countin"
@@ -91,12 +103,12 @@ export const PracticeCountInStrip: React.FC<{
             aria-live="off"
             className="bw-num font-semibold leading-none tabular-nums text-[32px] min-w-[2ch] text-center"
           >
-            {number}
+            {now.number}
           </span>
           <span className="flex-1 min-w-0 flex flex-col">
             <span className="bw-label-sm truncate">{t('Count-in · {bpm} BPM', { bpm: Math.round(bpm) })}</span>
             <span className="bw-label-xs text-muted-foreground truncate">
-              {total > 1 ? t('Bar {n} of {total}', { n: Math.min(total, (e?.bar ?? 0) + 1), total }) : e ? '' : t('Get ready')}
+              {now.note}
             </span>
           </span>
           <IconButton label={t('Stop the count-in')} size="sm" icon={<Square />} onClick={onStop} />

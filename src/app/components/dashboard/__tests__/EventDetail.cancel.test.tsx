@@ -179,8 +179,8 @@ describe('#75 Cancel gig', () => {
       <EventDetail onClose={vi.fn()} isAdmin currentUserId="u-1" event={ev({ status: 'DRAFT', cancelled: true })} onDelete={vi.fn()} onCancelGig={vi.fn()} onRestoreGig={onRestoreGig} />,
     );
     const card = await screen.findByTestId('ed-gig-cancelled');
-    expect(card.textContent).toContain('This gig was cancelled');
-    expect(screen.getAllByText('CANCELLED').length).toBeGreaterThan(0);
+    expect(card.textContent).toContain('This gig was canceled');
+    expect(screen.getAllByText('CANCELED').length).toBeGreaterThan(0);
     expect(screen.queryByText('DRAFT')).toBeNull();
     const sheet = await openOptions();
     expect(rows(sheet)).toContain('restore');
@@ -198,7 +198,7 @@ describe('review B1: a cancelled gig made from a quote', () => {
       <EventDetail onClose={vi.fn()} isAdmin currentUserId="u-1" event={ev({ status: 'QUOTE', cancelled: true, quoteId: 'q-1' })} onDelete={vi.fn()} onRestoreGig={onRestoreGig} />,
     );
     const card = await screen.findByTestId('ed-gig-cancelled');
-    expect(card.textContent).toContain('This gig was cancelled');
+    expect(card.textContent).toContain('This gig was canceled');
     const sheet = await openOptions();
     expect(rows(sheet)).toContain('restore');
     expect(sheet.textContent).not.toContain('Delete this quote');

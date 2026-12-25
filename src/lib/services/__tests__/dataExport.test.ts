@@ -16,6 +16,7 @@ vi.mock('@/lib/supabase', () => {
       select: (...a: unknown[]) => { calls[table].push(['select', ...a]); return chain; },
       eq: (...a: unknown[]) => { calls[table].push(['eq', ...a]); return chain; },
       is: (...a: unknown[]) => { calls[table].push(['is', ...a]); return chain; },
+      range: (...a: unknown[]) => { calls[table].push(['range', ...a]); return chain; },
       order: (...a: unknown[]) => { calls[table].push(['order', ...a]); return chain; },
       maybeSingle: () => Promise.resolve(results[table]),
       then: (res: (v: unknown) => unknown, rej?: (e: unknown) => unknown) =>
@@ -51,6 +52,7 @@ beforeEach(() => {
   results.member_payout_prefs = { data: { method: 'venmo', handle: 'me-keys', updated_at: '2026-12-05T10:00:00Z' }, error: null };
   rpcCalls.length = 0;
   delete results['rpc:bw_payout_receipts'];
+  results['rpc:bw_my_space'] = { data: null, error: null };
 });
 
 describe('buildMyDataExport', () => {
@@ -132,6 +134,27 @@ describe('buildMyDataExport', () => {
   it('aborts on a Supabase error instead of exporting partial data', async () => {
     results.events = { data: null, error: { message: 'permission denied for table events' } };
     await expect(buildMyDataExport()).rejects.toThrow(/personal gigs: permission denied/);
+  });
+
+  it('My songs: their own songs and setlists, from their own place only', async () => {
+    results['rpc:bw_my_space'] = { data: 'place-1', error: null };
+    results.songs = { data: [{ id: 's1', band_id: 'place-1', title: 'Kitchen Radio' }], error: null };
+    results.setlists = { data: [{ id: 'l1', name: 'Solo set', setlist_songs: [{ song_id: 's1', position: 1 }] }], error: null };
+    const out = await buildMyDataExport();
+    expect(out.mySongs).toEqual([{ id: 's1', band_id: 'place-1', title: 'Kitchen Radio' }]);
+    expect(out.mySetlists).toHaveLength(1);
+    expect(calls.songs).toContainEqual(['eq', 'band_id', 'place-1']);
+    expect(calls.setlists).toContainEqual(['eq', 'band_id', 'place-1']);
+    // Looking doesn't make one.
+    expect(rpcCalls).toContainEqual(['bw_my_space', { p_create: false }]);
+    results.songs = { data: null, error: { message: 'boom' } };
+    await expect(buildMyDataExport()).rejects.toThrow(/your songs: boom/);
+  });
+
+  it('My songs never opened, or a database before 325: empty lists, the export still works', async () => {
+    expect(await buildMyDataExport()).toMatchObject({ mySongs: [], mySetlists: [] });
+    results['rpc:bw_my_space'] = { data: null, error: { code: 'PGRST202', message: 'Could not find the function public.bw_my_space(p_create) in the schema cache' } };
+    expect(await buildMyDataExport()).toMatchObject({ mySongs: [], mySetlists: [] });
   });
 
   it('requires a signed-in user', async () => {

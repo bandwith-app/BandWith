@@ -58,6 +58,28 @@ describe('SongPicker: New song', () => {
     expect(qa.quickAddSong).toHaveBeenCalledWith(expect.objectContaining({ bandId: 'band-1', isAdmin: true, title: 'Brooklyn Nights' }));
   });
 
+  it('started from the search, the new song takes a PDF too (Dec 25: only Repertoire offered it)', async () => {
+    const onSelect = vi.fn();
+    render(<SongPicker isOpen onClose={() => {}} onSelect={onSelect} />);
+    await screen.findByText('Empire State of Mind');
+    fireEvent.change(screen.getByPlaceholderText('Title or artist'), { target: { value: 'Brooklyn Nights' } });
+    fireEvent.click(screen.getByRole('button', { name: 'New song' }));
+    const sheet = await screen.findByTestId('add-song-sheet');
+    const input = sheet.querySelector<HTMLInputElement>('[data-quick-add-file]')!;
+    const opened = vi.spyOn(input, 'click').mockImplementation(() => {});
+    fireEvent.click(screen.getByRole('button', { name: /Add a file/ }));
+    expect(opened).toHaveBeenCalledTimes(1);
+    const pdf = new File(['%PDF-1.4'], 'brooklyn-nights.pdf', { type: 'application/pdf' });
+    pdf.arrayBuffer = async () => new TextEncoder().encode('%PDF-1.4').buffer as ArrayBuffer;
+    fireEvent.change(input, { target: { files: [pdf] } });
+    expect(await screen.findByText('brooklyn-nights.pdf')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Add song' }));
+    await waitFor(() => expect(onSelect).toHaveBeenCalled());
+    const sent = qa.quickAddSong.mock.lastCall![0] as { chart?: File; title: string };
+    expect(sent.title).toBe('Brooklyn Nights');
+    expect(sent.chart?.name).toBe('brooklyn-nights.pdf');
+  });
+
   it('a song already in the library is said once, like the repertoire', async () => {
     const onSelect = vi.fn();
     render(<SongPicker isOpen onClose={() => {}} onSelect={onSelect} />);

@@ -1,5 +1,7 @@
 import React from 'react';
-import { useOptionalBand } from '@/lib/BandContext';
+import { roleSongView } from '@/lib/songPage/opening';
+import { useSongPageV2 } from '@/lib/songPageV2';
+import { useSongBand } from '@/lib/songBand';
 import { useOptionalAuth } from '@/lib/AuthContext';
 import { useT } from '@/lib/i18n';
 import { transposeChord } from '@/lib/transpose';
@@ -18,6 +20,7 @@ import { ChordChartView } from './ChordChart';
 import { ScoreView } from './ScoreView';
 import { ScorePane } from '@/app/components/score/ScorePane';
 import type { SongScore } from '@/lib/score/parts';
+import { SONG_PREFS, songPrefsChanged } from '@/lib/songPage/prefs';
 import { LyricsText } from './LyricsViewer';
 import { useTranspose } from './Transpose';
 import { cn } from './utils';
@@ -45,10 +48,33 @@ const readDigital = (): 'score' | 'text' | null => {
   }
 };
 
+/** The view kept on this device, or null when nothing was picked yet. */
+export const storedSongView = readChoice;
+
+/** The views as they are kept now; call the answer to put them back (Undo). */
+export function keepSongViews(): () => void {
+  const keys = [VIEW_KEY, DIGITAL_KEY];
+  let was: (string | null)[] = [];
+  try {
+    was = keys.map((k) => localStorage.getItem(k));
+  } catch {
+    /* nothing kept */
+  }
+  return () => {
+    try {
+      keys.forEach((k, i) => (was[i] == null ? localStorage.removeItem(k) : localStorage.setItem(k, was[i]!)));
+    } catch {
+      /* per-device preference */
+    }
+    listeners.forEach((l) => l());
+  };
+}
+
 /**
  * The song view this person reads: the one they last picked on this device,
  * else the one for their instrument in the band (singers: lyrics; guitar,
- * keys, bass: chords; drums and horns: structure). Shared by the lyrics
+ * keys, bass: chords; drums and horns: structure; with the new song page, its
+ * own rule, songPage/opening.ts). Shared by the lyrics
  * reader and Stage mode, so one tap changes both.
  *
  * `digital`: the song's digital score. Who has a part in it starts on the
@@ -56,7 +82,7 @@ const readDigital = (): 'score' | 'text' | null => {
  * with a digital score, apart from the pick between the views of the text.
  */
 export function useSongViewPreference(digital?: SongScore | null): [SongView, (v: SongView) => void] {
-  const band = useOptionalBand();
+  const band = useSongBand();
   const auth = useOptionalAuth();
   const uid = auth?.user?.id;
   const instrument = band?.selectedBand?.members?.find((m) => m.user_id === uid)?.instrument ?? null;
@@ -69,7 +95,9 @@ export function useSongViewPreference(digital?: SongScore | null): [SongView, (v
       setDigitalChoice(readDigital());
     };
     listeners.add(l);
+    window.addEventListener(SONG_PREFS, l);
     return () => {
+      window.removeEventListener(SONG_PREFS, l);
       listeners.delete(l);
     };
   }, []);
@@ -83,6 +111,7 @@ export function useSongViewPreference(digital?: SongScore | null): [SongView, (v
       setDigitalChoice(v === 'score' ? 'score' : 'text');
       if (v === 'score') {
         listeners.forEach((l) => l());
+        songPrefsChanged();
         return;
       }
     }
@@ -98,9 +127,12 @@ export function useSongViewPreference(digital?: SongScore | null): [SongView, (v
     }
     setChoice(v);
     listeners.forEach((l) => l());
+    songPrefsChanged();
   }, [hasDigital]);
   const own = digital && (digitalChoice ? digitalChoice === 'score' : !!uid && !!digital.players[uid]);
-  return [own ? 'score' : choice ?? defaultSongView(instrument), set];
+  // With the new song page, Live and the reader start where the page does (opening.ts).
+  const byPage = useSongPageV2(band?.selectedBand?.id);
+  return [own ? 'score' : choice ?? (byPage ? roleSongView(instrument) : defaultSongView(instrument)), set];
 }
 
 /**
@@ -148,12 +180,13 @@ export const SongViewTabs: React.FC<{
  * Structure from the lyrics when there's no chart: each section with its
  * chord progression, as boxes.
  */
-const LyricsStructure: React.FC<{ lyrics: string; size: number; muted: string; line: string; className?: string }> = ({
+const LyricsStructure: React.FC<{ lyrics: string; size: number; muted: string; line: string; className?: string; page?: boolean }> = ({
   lyrics,
   size,
   muted,
   line,
   className,
+  page,
 }) => {
   const t = useT();
   const { semitones, flats } = useTranspose();
@@ -167,7 +200,8 @@ const LyricsStructure: React.FC<{ lyrics: string; size: number; muted: string; l
             <div className="grid grid-cols-4 gap-y-[0.5em]">
               {s.chords.map((c, j) => (
                 // Chord-level follow (chordSync.ts): box j of the section (ChordEvent.box "section:box").
-                <span key={j} data-chord={j} className={cn('border-l px-[0.4em] min-h-[1.6em] flex items-center font-semibold whitespace-nowrap', line)}>
+                // The new song page's boxes are measured, to fit the screen (useFit).
+                <span key={j} data-chord={j} data-cell={page ? `${s.index}:${j}` : undefined} className={cn('border-l px-[0.4em] min-h-[1.6em] flex items-center font-semibold whitespace-nowrap', line)}>
                   <ChordToken token={transposeChord(c, semitones, flats)} />
                 </span>
               ))}
@@ -210,7 +244,9 @@ export const SongBody: React.FC<{
   /** The song (the score's copy kept on this device, offline). */
   songId?: string | null;
   title?: string;
-}> = ({ song, view, size, muted = 'text-muted-foreground', line = 'border-border', className, chartClassName, showLegend = true, songId, title }) => {
+  /** The new song page: its chart drawing (ChordChartPage). */
+  page?: boolean;
+}> = ({ song, view, size, muted = 'text-muted-foreground', line = 'border-border', className, chartClassName, showLegend = true, songId, title, page }) => {
   const t = useT();
   const shown = resolveView(view, song);
   if (!shown) return <p className={cn('bw-body-lg', muted)}>{t('No lyrics for this song yet.')}</p>;
@@ -219,14 +255,14 @@ export const SongBody: React.FC<{
   if (shown === 'score' && song.score) return <ScoreView score={song.score} songId={songId} title={title} />;
   if (shown === 'structure') {
     return song.chart ? (
-      <ChordChartView chart={song.chart} size={size} muted={muted} line={line} className={chartClassName} showLegend={showLegend} />
+      <ChordChartView page={page} chart={song.chart} size={size} muted={muted} line={line} className={chartClassName} showLegend={showLegend} showSummary={!page} />
     ) : (
-      <LyricsStructure lyrics={song.lyrics || ''} size={size} muted={muted} line={line} className={className} />
+      <LyricsStructure lyrics={song.lyrics || ''} size={size} muted={muted} line={line} className={className} page={page} />
     );
   }
   if (shown === 'chords' && !/\[[A-G]/.test(song.lyrics || '') && song.chart) {
     // No chords in the lyrics: the chart is what there is to play.
     return <ChordChartView chart={song.chart} size={size} muted={muted} line={line} className={chartClassName} showLegend={showLegend} />;
   }
-  return <LyricsText lyrics={song.lyrics} size={size} muted={muted} className={className} hideChords={shown === 'lyrics'} showLegend={showLegend} />;
+  return <LyricsText lyrics={song.lyrics} size={size} muted={muted} className={className} hideChords={shown === 'lyrics'} showLegend={showLegend} whole={page} />;
 };

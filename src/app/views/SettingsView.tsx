@@ -1,5 +1,5 @@
 import { useSystemBack } from '@/lib/backStack';
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { readLocalPref, loadNotificationPrefs, saveNotificationPref } from '@/lib/services/notificationPrefs';
 import { exportMyData } from '@/lib/services/dataExport';
 import { Toggle, IconButton, NavBackButton, PillButton, Selector, SectionBack } from '@/app/components/bw';
@@ -202,6 +202,19 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   // resting on the fold.
   const laptop = useLaptopPose();
   const selectedSection: SettingsSection | null = twoPane ? activeSection ?? 'notifications' : activeSection;
+
+  // Every section starts at its top. The list and a section share one scrolling
+  // layer (and in two panes the sections share theirs), so without this a row
+  // low in the list opened its section halfway down. Back finds the list where it was.
+  const layerRef = useRef<HTMLDivElement>(null);
+  const detailRef = useRef<HTMLDivElement>(null);
+  const listTop = useRef(0);
+  useLayoutEffect(() => {
+    if (layerRef.current) layerRef.current.scrollTop = twoPane || !activeSection ? listTop.current : 0;
+  }, [activeSection, twoPane]);
+  useLayoutEffect(() => {
+    if (detailRef.current) detailRef.current.scrollTop = 0;
+  }, [selectedSection]);
 
   const handleBack = () => {
     if (twoPane) {
@@ -957,6 +970,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   return (
     <>
     <motion.div
+      ref={layerRef}
+      onScroll={(e) => { if (twoPane || !activeSection) listTop.current = e.currentTarget.scrollTop; }}
       {...slideUp}
       className={cn(layerClass, (twoPane || laptop) && 'bw-pane-hub')}
       style={layerStyle}
@@ -977,6 +992,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     {twoPane && selectedSection && (
       <motion.div
         key="settings-detail"
+        ref={detailRef}
         {...slideUp}
         className={cn(layerClass, 'bw-pane-detail')}
         style={layerStyle}

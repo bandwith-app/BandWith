@@ -4,6 +4,7 @@
  * ("Bb", "F#m", "C maj"). Spelling follows the target key: flats in F, Bb,
  * Eb… (and their minors), sharps elsewhere.
  */
+import { fold } from './phrase';
 import { chordTokenSymbol } from './musicSymbols';
 import type { SongChart } from './ireal';
 import { isChordToken } from './lyrics';
@@ -88,7 +89,7 @@ export function transposeChart(chart: SongChart, semitones: number): SongChart {
   return {
     ...chart,
     ...(chart.key ? { key: transposeKey(chart.key, semitones) } : {}),
-    sections: chart.sections.map((s) => ({ ...s, bars: s.bars.map((b) => ({ ...b, chords: b.chords.map((c) => transposeChord(c, semitones, flats)) })) })),
+    sections: chart.sections.map((s) => ({ ...s, bars: s.bars.map((b) => ({ ...b, chords: b.chords.map((c) => transposeChord(c, semitones, flats)), ...(b.phrase ? { phrase: { ...b.phrase, up: fold((b.phrase.up ?? 0) + semitones) } } : {}) })) })),
   };
 }
 

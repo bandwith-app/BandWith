@@ -108,7 +108,7 @@ export const DeputyGigCard: React.FC<{
 
   const status: { label: string; tone: Tone } = rehearsal
     ? gig.event_cancelled
-      ? { label: t('Rehearsal cancelled'), tone: 'off' }
+      ? { label: t('Rehearsal canceled'), tone: 'off' }
       : gig.status === 'cancelled'
         ? { label: t('Request withdrawn'), tone: 'off' }
         : gig.closed
@@ -119,7 +119,7 @@ export const DeputyGigCard: React.FC<{
               ? { label: t("You said you can't"), tone: 'no' }
               : { label: t('Waiting for your answer'), tone: 'wait' }
     : gig.event_cancelled
-    ? { label: t('Gig cancelled'), tone: 'off' }
+    ? { label: t('Gig canceled'), tone: 'off' }
     : gig.status === 'cancelled' && gig.covered
       ? { label: t('Already covered'), tone: 'off' }
       : gig.status === 'cancelled'

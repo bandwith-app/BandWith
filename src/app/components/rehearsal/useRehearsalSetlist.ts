@@ -1,3 +1,4 @@
+import { ownKeyOf, setShift } from '@/lib/songPage/setKeys';
 import { useEffect, useState } from 'react';
 import { getSetlist } from '@/lib/services/songs';
 import { useT } from '@/lib/i18n';
@@ -47,7 +48,8 @@ export const useRehearsalSetlist = (setlistId: string | undefined) => {
             id: row.id,
             title: row.song?.title || t('Untitled song'),
             artist: row.song?.artist || undefined,
-            key: row.song?.key || undefined,
+            // This setlist's own key (330), else the song's.
+            key: (row.song && setShift(row.key, ownKeyOf(row.song)) ? row.key : row.song?.key) || undefined,
             bpm: row.song?.bpm || undefined,
             duration: typeof secs === 'number' && secs > 0 ? `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}` : undefined,
           };
