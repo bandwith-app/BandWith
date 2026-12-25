@@ -9,6 +9,7 @@
  * the rows show "Waiting to send", and "Not saved" once the server refused one
  * (it is then in the not-saved list, Settings › Offline & live).
  */
+import { getIsNetworkOnline } from './networkState';
 import { t } from '@/lib/i18n';
 import { UserError } from '@/lib/userError';
 import { useEffect, useState } from 'react';
@@ -39,7 +40,7 @@ import { DRAFT_FIELDS, draftAsStored, draftOf, sameField, type SongDraft } from 
 export type { QueuedSetlistSong } from './repertoireReplay';
 export { beforeCutoff, SEND_CUTOFF_MS } from './cutoff';
 
-const offlineNow = () => typeof navigator !== 'undefined' && navigator.onLine === false;
+const offlineNow = () => !getIsNetworkOnline();
 /** No answer, a network error, or the server out of reach: kept on the phone, not an error. */
 const keepable = (err: unknown) => isOfflineError(err) || isNoAnswer(err) || isTransientSyncError(err);
 
@@ -198,6 +199,10 @@ export async function saveSetlistOrQueue(opts: {
   setlistId: string;
   bandId: string;
   name: string;
+  /** From a gig's page: the setlist's own name isn't touched (`name` says which gig, while it waits). */
+  keepName?: true;
+  /** The gig whose page it is: its lineup is told. */
+  eventId?: string;
   songs: QueuedSetlistSong[];
   /** The setlist as loaded: saved only over it (188). */
   expected?: SetlistState;
@@ -212,7 +217,9 @@ export async function saveSetlistOrQueue(opts: {
   const withThis = (m: OfflineMutation) => {
     const p = m.payload as QueuedSetlist;
     const before = { name: p.name, songs: p.songs.map(({ song_id, set_number }) => ({ song_id, set_number })) };
-    return { ...p, name, songs, mine: [...(p.mine ?? []), before] };
+    const { keepName: _keep, eventId: _gig, ...rest } = p;
+    // Its name as set in Songs & setlists stays, whoever changes the songs after.
+    return { ...(opts.keepName ? p : { ...rest, name }), songs, mine: [...(p.mine ?? []), before] };
   };
   // A new setlist still waiting: its create carries the songs.
   if (await changeQueuedMutation(isSetlistOp(setlistId, 'create_setlist'), withThis, opts.owner)) return { queued: true };
@@ -223,6 +230,7 @@ export async function saveSetlistOrQueue(opts: {
     bandId: opts.bandId,
     ...(opts.owner ? { owner: opts.owner } : {}),
     name,
+    ...(opts.keepName ? { keepName: opts.keepName, ...(opts.eventId ? { eventId: opts.eventId } : {}) } : {}),
     songs,
     ...(opts.expected ? { expected: opts.expected } : {}),
     ...(opts.previousName !== undefined ? { previousName: opts.previousName } : {}),
@@ -241,7 +249,7 @@ export async function saveSetlistOrQueue(opts: {
   if (offlineNow() || songs.some((s) => waitingSongs.has(s.song_id))) return keep(false);
   const sent = songs.map(({ title: _title, ...s }) => s);
   const answer = await beforeCutoff(
-    replaceSetlistSongs(setlistId, sent, { name, ...(opts.expected ? { expected: opts.expected } : {}) }),
+    replaceSetlistSongs(setlistId, sent, { ...(opts.keepName ? {} : { name }), ...(opts.expected ? { expected: opts.expected } : {}) }),
     cutoffAt,
   );
   // Late, it may still land: the queued copy then meets the setlist already so, and counts as saved.
@@ -341,7 +349,7 @@ export interface PendingRepertoire {
   /** New setlists waiting, with their songs. */
   setlists: KeptSetlist[];
   /** Existing setlists saved with no signal: their name and songs as saved here. */
-  saves: Record<string, { name: string; songs: QueuedSetlistSong[] }>;
+  saves: Record<string, { name?: string; songs: QueuedSetlistSong[] }>;
   /** Changes to songs of the band made with no signal, as wanted (withSongEdit). */
   edits: Record<string, QueuedSongEdit>;
   /** Ids shown as "Waiting to send". */
@@ -385,7 +393,7 @@ export async function pendingRepertoire(bandId: string, userId?: string | null):
       out.waiting.add(p.setlistId);
     } else if (m.type === 'save_setlist') {
       const p = m.payload as QueuedSetlist;
-      out.saves[p.setlistId] = { name: p.name, songs: p.songs };
+      out.saves[p.setlistId] = { ...(p.keepName ? {} : { name: p.name }), songs: p.songs };
       out.waiting.add(p.setlistId);
     } else if (m.type === 'edit_song') {
       const p = m.payload as QueuedSongEdit;

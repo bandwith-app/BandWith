@@ -1,3 +1,4 @@
+import { getIsNetworkOnline } from '@/lib/offline/networkState';
 import React from 'react';
 import { createPortal } from 'react-dom';
 import { BwSheet } from '@/app/components/bw/Screen';
@@ -56,7 +57,7 @@ export interface PersonalSong {
  * there's no signal (or the link can't be reached), else the stored file.
  */
 const openMyFile = async (f: PersonalFile) => {
-  const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
+  const offline = !getIsNetworkOnline();
   if (f.local && offline) {
     const { openPackFile } = await import('@/lib/livePackFiles');
     if (await openPackFile(f as never)) return;

@@ -342,6 +342,8 @@ export interface GigExpense {
   distance?: number | null;
   distance_unit?: 'mi' | 'km' | null;
   distance_rate?: number | null;
+  /** Added with no signal: on this device until it is sent. */
+  waiting?: true;
 }
 
 const GIG_EXPENSE_COLUMNS = 'id, title, amount, category, date, description';
@@ -377,7 +379,7 @@ export const getGigExpenses = async (eventId: string): Promise<{ data: GigExpens
  * database before 204 the distance columns are dropped: the amount and the
  * description ("120 mi × 0.76") still say it all.
  */
-export const addGigExpense = async (row: Record<string, unknown>): Promise<{ error: Error | null }> => {
+export const addGigExpense = async (row: Record<string, unknown>): Promise<{ error: Error | null; already?: true }> => {
   const { data: { user } } = await getSafeUser();
   if (!user) return { error: new Error(t('Not authenticated')) };
   const insert = (r: Record<string, unknown>) => supabase.from('transactions').insert({ ...r, created_by: user.id });
@@ -386,7 +388,9 @@ export const addGigExpense = async (row: Record<string, unknown>): Promise<{ err
     const { distance: _d, distance_unit: _u, distance_rate: _r, ...rest } = row;
     ({ error } = await insert(rest));
   }
-  return { error: error ? new Error(error.message) : null };
+  // Its own id, there already: an earlier send whose answer was lost. It is saved, once.
+  if (error?.code === '23505' && row.id) return { error: null, already: true };
+  return { error: error ? Object.assign(new Error(error.message), { code: error.code }) : null };
 };
 
 /** Its distance, its rate and the amount they make: one thing. */
@@ -427,4 +431,39 @@ export const updateGigExpense = async (
   };
   const out = await save(true);
   return isMissingDistance(out.error as { code?: string } | null) ? save(false) : out;
+};
+
+/** What of an expense is one thing: its amount goes with the distance and the rate that make it. */
+const EXPENSE_UNITS: readonly (readonly string[])[] = [['title'], ['category'], ['date'], ['amount', ...DISTANCE_KEYS]];
+
+/**
+ * An expense corrected while it waited on this device, when an `earlier` version of it had already got
+ * here. Only what I corrected is written, and only over a value of mine: what another admin corrected
+ * meanwhile stays, and the same thing corrected by both writes nothing (`changed`: the expense as it is now).
+ * `seen`: theirs, as it was when I chose mine over it. Changed again since, it is asked again.
+ */
+export const correctSentExpense = async (
+  row: Record<string, unknown> & { id: string },
+  earlier: readonly Record<string, unknown>[],
+  seen?: Record<string, unknown>,
+): Promise<{ error: Error | null; changed?: Transaction }> => {
+  const { data, error } = await supabase.from('transactions').select('*').eq('id', row.id).maybeSingle();
+  if (error) return { error };
+  const refused = { error: Object.assign(new Error('Expense not written'), { code: '42501' }) };
+  if (!data) return refused;
+  const now = data as Record<string, unknown>;
+  const clash = async (as: Transaction) => ({ error: null, changed: { ...as, currency: (await gigCurrencies([as.event_id])).get(String(as.event_id)) ?? null } });
+  const same = (unit: readonly string[], a: Record<string, unknown>, b: Record<string, unknown>) => unit.every((k) => !(k in now) || sameColumn(k, a[k], b[k]));
+  const next: Record<string, unknown> = { ...row };
+  for (const unit of EXPENSE_UNITS) {
+    if (same(unit, now, row)) continue;
+    const corrected = earlier.length === 0 || earlier.some((v) => !same(unit, v, row));
+    if (corrected && ![...earlier, ...(seen ? [seen] : [])].some((v) => same(unit, v, now))) return clash(data as Transaction);
+    // Theirs, on something I never touched: it stays.
+    if (!corrected) for (const k of unit) if (now[k] == null) delete next[k]; else next[k] = now[k];
+  }
+  const out = await updateGigExpense(data as unknown as GigExpense, next);
+  if (out.error) return { error: out.error };
+  if (out.changed) return clash(out.changed);
+  return out.data ? { error: null } : refused;
 };

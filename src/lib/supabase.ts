@@ -10,7 +10,8 @@ import { authStorageKey, supabaseClientUrl } from './supabaseEndpoint';
 import { capacitorSecureStore, createNativeSessionStorage } from './nativeSessionStorage';
 import { syncedFetch } from './lastSynced';
 import { writeDeadlineFetch } from './writeDeadline';
-import { answerNotingFetch, setServerProbe } from './offline/networkState';
+import { noteLateAnswer, patience, readDeadlineFetch } from './readDeadline';
+import { answerNotingFetch, getIsNetworkOnline, setServerProbe } from './offline/networkState';
 
 // The project host (<ref>.supabase.co): native apps connect here, and the
 // session's storage key is always derived from it.
@@ -73,8 +74,9 @@ export const supabase = isDemoMode
     // Offline phase 1: every database answer notes the time, for the offline bar (lastSynced.ts).
     // Codex review 12-13 A4: any answer from the server ends an "offline"
     // that a hung request reported (networkState.ts).
+    // Dec 24: a read with no answer on a Wi-Fi without internet ends, and the app says offline (readDeadline.ts).
     // Dec 23: a write with no answer ends after 15 s, never a form that stays closed (writeDeadline.ts).
-    global: { fetch: planAwareFetch(recoveryExchangeFetch(refreshDeadlineFetch(syncedFetch(answerNotingFetch(writeDeadlineFetch(fetch.bind(globalThis))))))) },
+    global: { fetch: planAwareFetch(recoveryExchangeFetch(refreshDeadlineFetch(syncedFetch(readDeadlineFetch(answerNotingFetch(writeDeadlineFetch(fetch.bind(globalThis)))))))) },
   }
 );
 
@@ -82,23 +84,32 @@ export const supabase = isDemoMode
 refreshWithoutBlocking(supabase.auth);
 
 // Offline after a hung request while the device is online (A4): the hook
-// asks the server now and then. Any HTTP answer counts, within 5 s.
+// asks the server now and then. Any HTTP answer counts, within 5 s; one that
+// comes later still says it is there, and the app then waits longer (readDeadline.ts).
 if (!isDemoMode && supabaseUrl) {
   setServerProbe(async () => {
     const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
-    const timer = setTimeout(() => ctrl?.abort(), 5_000);
-    try {
-      await fetch(`${supabaseUrl}/auth/v1/health`, {
+    const giveUp = setTimeout(() => ctrl?.abort(), 25_000);
+    let late = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const asked = fetch(`${supabaseUrl}/auth/v1/health`, {
         headers: { apikey: supabasePublishableKey || '' },
         cache: 'no-store',
         signal: ctrl?.signal,
-      });
-      return true;
-    } catch {
-      return false;
-    } finally {
-      clearTimeout(timer);
-    }
+      }).then(
+        () => {
+          if (late) noteLateAnswer();
+          return true;
+        },
+        () => false,
+      ).finally(() => clearTimeout(giveUp));
+    const tooLate = new Promise<boolean>((resolve) => {
+      timer = setTimeout(() => {
+        late = true;
+        resolve(false);
+      }, 5_000 * patience());
+    });
+    return Promise.race([asked, tooLate]).finally(() => clearTimeout(timer));
   });
 }
 
@@ -111,7 +122,7 @@ try {
   if (rest) {
     Object.defineProperty(rest, 'retry', {
       configurable: true,
-      get: () => (typeof navigator !== 'undefined' && navigator.onLine === false ? false : undefined),
+      get: () => (getIsNetworkOnline() ? undefined : false),
       set: () => {},
     });
   }

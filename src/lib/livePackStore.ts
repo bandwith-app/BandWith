@@ -770,7 +770,7 @@ export const resetExtrasProbe = () => {
   extrasMissingAt = null;
 };
 
-async function fetchPersonal(userId: string, songIds: string[]): Promise<Record<string, LivePackPersonal> | null> {
+export async function fetchPersonal(userId: string, songIds: string[]): Promise<Record<string, LivePackPersonal> | null> {
   if (!songIds.length) return {};
   const [n, f] = await Promise.all([
     supabase.from('song_personal_notes').select('id, song_id, anchor, body, created_at, updated_at').eq('user_id', userId).in('song_id', songIds),
@@ -949,6 +949,7 @@ async function refreshOnce(args: RefreshArgs, ticket: Ticket): Promise<LivePack 
   }
   const key = packKey(args.userId, event.band_id, event.id);
   let songs = args.songs;
+  const rowsAt = new Date().toISOString();
   if (!songs) {
     const { rows } = await fetchSetlistRows(event.setlist_id);
     if (!rows) return canWrite(ticket) ? prev : LOST;
@@ -1127,6 +1128,7 @@ async function refreshOnce(args: RefreshArgs, ticket: Ticket): Promise<LivePack 
       bandNotes,
       version: packVersion(list, personal),
       savedAt: new Date().toISOString(),
+      rowsAt,
       expiresAt: packExpiresAt(event),
       // Partial while switched off, when a part (my notes, band notes) didn't
       // load this time, and while one of my files isn't on the device.

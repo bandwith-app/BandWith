@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { onAppResume } from '@/lib/appResume';
+import { onCellular } from '@/lib/connection';
 import { LIVE_PACK_REFRESH_EVENT, packRowFromItem, upcomingOccurrences, type LivePackItem } from '@/lib/livePack';
 import { runLivePackPrefetch, type PrefetchEvent } from '@/lib/livePackStore';
 import { LIVE_PACK_CHOICE_EVENT, hasAnswered, readChoice, writeChoice } from '@/lib/livePackConsent';
@@ -9,12 +10,6 @@ import { t } from '@/lib/i18n';
 import { isFlagOn, useFlag } from '@/lib/appFlags';
 
 const isOnline = () => (typeof navigator === 'undefined' ? true : navigator.onLine !== false);
-
-/** On mobile data now (Android tells; iOS doesn't, so it counts as Wi-Fi). */
-export const onCellular = (): boolean => {
-  const c = (typeof navigator !== 'undefined' ? (navigator as { connection?: { type?: string } }).connection : undefined) ?? undefined;
-  return c?.type === 'cellular';
-};
 
 /**
  * App open, resume and back online (plan §3.2): tidy the live packs (24 h

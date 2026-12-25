@@ -109,7 +109,8 @@ describe('EventDetail · one Options sheet (U2.2 part 2)', () => {
     const ask = await screen.findByRole('dialog', { name: 'Delete Harbor Lights?' });
     expect(onDelete).not.toHaveBeenCalled();
     fireEvent.click(within(ask).getByRole('button', { name: 'Confirm delete' }));
-    expect(onDelete).toHaveBeenCalledWith();
+    expect(onDelete).toHaveBeenCalledTimes(1);
+    expect(onDelete.mock.calls[0][0]).toBeUndefined();
   });
 
   it('Add to calendar opens its own sheet with the calendar buttons', async () => {

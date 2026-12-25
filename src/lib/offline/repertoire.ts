@@ -12,10 +12,14 @@ import { getSetlists, getSongs, type Setlist, type SetlistSong, type SetlistWith
 export interface KeptSetlist extends Setlist {
   /** Its songs in order, without the song data; missing when they weren't all read. */
   rows?: SetlistSong[];
+  /** They couldn't be read last time: when these were (ms). */
+  rowsAt?: number;
 }
 export interface KeptRepertoire {
   songs: Song[];
   setlists: KeptSetlist[];
+  /** Archived songs still in a setlist: out of the repertoire, but played. */
+  archived?: Song[];
   /** When the server last gave it (ms). */
   savedAt: number;
 }
@@ -32,18 +36,29 @@ export async function keepRepertoire(userId: string | null | undefined, bandId: 
   // Signed out (or someone else) by now: nothing is left behind.
   if (!userId || (await sessionUserId()) !== userId) return;
   // A setlist whose songs couldn't be read this time keeps the ones it had here: older ones open, none don't.
-  const before = kept.setlists.some((s) => !s.rows) ? await readRepertoire(userId, bandId) : null;
-  const rowsOf = new Map(before?.setlists.map((s) => [s.id, s.rows]));
-  const setlists = before ? kept.setlists.map((s) => (s.rows || !rowsOf.get(s.id) ? s : { ...s, rows: rowsOf.get(s.id) })) : kept.setlists;
-  await setOfflineItem(keyOf(userId, bandId), { ...kept, setlists }).catch(() => undefined);
+  const before = !kept.archived || kept.setlists.some((s) => !s.rows) ? await readRepertoire(userId, bandId) : null;
+  const had = new Map(before?.setlists.map((s) => [s.id, s]));
+  const setlists = kept.setlists.map((s) => {
+    const old = s.rows ? undefined : had.get(s.id);
+    return old?.rows ? { ...s, rows: old.rows, rowsAt: old.rowsAt ?? before!.savedAt } : s;
+  });
+  await setOfflineItem(keyOf(userId, bandId), { ...kept, setlists, archived: kept.archived ?? before?.archived }).catch(() => undefined);
 }
 
+/** A setlist's rows after its order was saved: each song keeps what this setlist says of it (its note, who sings, its start). */
+export const rowsInOrder = (setlistId: string, saved: readonly Partial<SetlistSong>[], before: readonly SetlistSong[] | undefined): SetlistSong[] =>
+  saved.map((r, i) => ({ ...before?.find((x) => x.id === r.id), ...r, setlist_id: setlistId, position: i + 1 }) as SetlistSong);
+
+/** The same, with when it was sent (another admin's order may come before the answer): newer than the rest of the repertoire, and than a gig's pack downloaded before it. */
+export const savedOrder = (sl: KeptSetlist, saved: readonly Partial<SetlistSong>[] | undefined, at: number): Pick<KeptSetlist, 'rows' | 'rowsAt'> =>
+  saved ? { rows: rowsInOrder(sl.id, saved, sl.rows), rowsAt: at } : { rows: undefined, rowsAt: undefined };
+
 /** A kept setlist with its songs, as getSetlist gives it; null when it wasn't kept whole. */
-export function keptSetlist(kept: KeptRepertoire | null, setlistId: string): SetlistWithSongs | null {
+export function keptSetlist(kept: KeptRepertoire | null, setlistId: string): (SetlistWithSongs & Pick<KeptSetlist, 'rowsAt'>) | null {
   const found = kept?.setlists.find((s) => s.id === setlistId);
   if (!kept || !found?.rows) return null;
   const { rows, ...setlist } = found;
-  const songs = new Map(kept.songs.map((s) => [s.id, s]));
+  const songs = new Map([...(kept.archived ?? []), ...kept.songs].map((s) => [s.id, s]));
   return { ...setlist, songs: rows.map((r) => ({ ...r, song: songs.get(r.song_id) })) };
 }
 
@@ -57,7 +72,11 @@ export async function refreshKeptRepertoire(userId: string, bandId: string, now 
   const [songs, setlists] = await Promise.all([getSongs(bandId), getSetlists(bandId, { withRows: true })]);
   // Without a setlist's songs it wouldn't open offline: asked again at the next chance, not in 3 hours.
   if (!songs.data || !setlists.data || setlists.data.some((s) => !(s as KeptSetlist).rows)) return false;
-  await keepRepertoire(userId, bandId, { songs: songs.data, setlists: setlists.data, savedAt: now });
+  const listed = new Set(songs.data.map((s) => s.id));
+  const played = new Set((setlists.data as KeptSetlist[]).flatMap((s) => s.rows!.map((r) => r.song_id)).filter((id) => !listed.has(id)));
+  // Not read: the ones kept before stay.
+  const all = played.size > 0 ? (await getSongs(bandId, { status: 'archived' })).data : [];
+  await keepRepertoire(userId, bandId, { songs: songs.data, setlists: setlists.data, archived: all?.filter((s) => played.has(s.id)), savedAt: now });
   return true;
 }
 

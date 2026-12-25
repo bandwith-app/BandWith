@@ -48,8 +48,8 @@ export interface SaveAction<A extends unknown[], R> {
 export interface SaveActionOptions<R> {
   /** What failed, in words, already translated: "Not saved", "Band details not saved". The reason is added. */
   fallback: string;
-  /** The success text (default "Saved"); false for none. */
-  saved?: string | false;
+  /** The success text (default "Saved"); false for none. From the result: kept on this device, not saved yet. */
+  saved?: string | false | ((result: R) => string);
   /** Also show the success as the app toast: for a form that closes on save. */
   toast?: boolean;
   /** How long "Saved" stays next to the button (ms, default 4000). Errors stay. */
@@ -120,7 +120,7 @@ export function useSaveAction<A extends unknown[], R>(
     }
     ended();
     const o = optsRef.current;
-    const message = o.saved === false ? '' : o.saved ?? translate('Saved');
+    const message = o.saved === false ? '' : typeof o.saved === 'function' ? o.saved(result) : o.saved ?? translate('Saved');
     if (left()) {
       if (message) showAppToast(`${target?.name}: ${message}`, 'success');
       return true;

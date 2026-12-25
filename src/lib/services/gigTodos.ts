@@ -256,6 +256,8 @@ export interface GigTodos {
   loading: boolean;
   /** Read at least once: what is there is known. Until then (no signal) only this person's own may be here. */
   loaded: boolean;
+  /** The list is the copy kept on this device, read then (no signal). */
+  savedAt?: number | null;
   /** The list could not be read. */
   error: string | null;
   reload: () => Promise<boolean>;
@@ -273,7 +275,7 @@ export interface GigTodos {
 }
 
 export function useGigTodos(eventId: string | null | undefined, event: { date?: string | null; title: string; openedAs?: EditedAs | null }): GigTodos {
-  const { tasks: saved, loading, error, loaded, reload: read } = useEventTasks(eventId, true);
+  const { tasks: saved, loading, error, loaded, savedAt, reload: read } = useEventTasks(eventId, true);
   const reload = useCallback(async () => (eventId ? readAgain(kept(eventId)) : true), [eventId]);
   useSyncExternalStore(
     (l) => {
@@ -473,5 +475,5 @@ export function useGigTodos(eventId: string | null | undefined, event: { date?: 
     });
   }, []);
 
-  return { tasks, loading, loaded, error, reload, add, change, toggle, remove, removeNow, retry, discard };
+  return { tasks, loading, loaded, savedAt, error, reload, add, change, toggle, remove, removeNow, retry, discard };
 }

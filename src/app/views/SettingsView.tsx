@@ -34,6 +34,7 @@ import {
   WifiOff,
 } from '@/app/components/icons';
 import { CalendarSyncSection } from '@/app/components/settings/CalendarSyncSection';
+import type { NearbyDate } from '@/lib/offline/nearbyReady';
 import { OfflineLiveSection } from '@/app/components/settings/OfflineLiveSection';
 import { PlanSection } from '@/app/components/plans/PlanSection';
 import { PlanCard } from '@/app/components/plans/PlanCard';
@@ -95,6 +96,8 @@ interface SettingsViewProps {
   backLabel?: string;
   /** Bumped each time a section is asked for while Settings is open (case 28). */
   sectionAsk?: number;
+  /** The dates of the next 7 days (Offline & live says which are ready with no signal). */
+  nearby?: NearbyDate[];
 }
 
 /* Card / Icon tile building blocks: ../components/settings/rows.tsx */
@@ -107,6 +110,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   front = false,
   backLabel,
   sectionAsk = 0,
+  nearby,
 }) => {
   const { signOut, user } = useAuth();
   const appVersion = useAppVersion();
@@ -901,7 +905,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       {section === null && renderMenu()}
       {section === 'notifications' && renderNotificationsSection()}
       {section === 'calendar' && <CalendarSyncSection />}
-      {section === 'offline' && <OfflineLiveSection userId={user?.id} />}
+      {section === 'offline' && <OfflineLiveSection userId={user?.id} nearby={nearby} />}
       {section === 'plan' && <PlanSection />}
       {section === 'appearance' && renderAppearanceSection()}
       {section === 'units' && renderUnitsSection()}

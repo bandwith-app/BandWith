@@ -9,7 +9,10 @@ import { isStoredSongFile } from '@/lib/services/songFiles';
 import { asSongChart } from '@/lib/ireal';
 import { songMeter } from '@/lib/meter';
 import { readinessOfSong, type ReadinessKey } from '@/lib/liveReadiness';
-import { saveSongEdit, type SongEditPatch } from '@/lib/songEdit';
+import type { SongEditPatch } from '@/lib/songEdit';
+import { saveSongEditKept } from '@/lib/offline/songEditKept';
+import { keptOnPhoneText } from '@/lib/offline/repertoireQueue';
+import { showAppToast } from '@/lib/appToast';
 import { LIVE_TEMPO_DEFAULTS, LiveTempoFields, type LiveTempoValues } from '@/app/components/rehearsal/LiveTempoFields';
 import { TempoKeyTools } from '@/app/components/rehearsal/TempoKeyTools';
 import { TempoMapField } from './TempoMapField';
@@ -96,10 +99,11 @@ export const SongLiveSection: React.FC<{
   const save = async (which: 'tempo' | 'count', patch: SongEditPatch) => {
     setSaving(which);
     setError(null);
-    const res = await saveSongEdit(song, patch);
+    const res = await saveSongEditKept(song, patch);
     setSaving(null);
     if (res.error) setError(userMessage(res.error, t('Could not save the song.')));
     else if (res.saved) onSaved(res.saved);
+    if (res.waits) showAppToast(keptOnPhoneText(t, res.waits === 'timedOut'), 'info');
   };
 
   const bpmNum = Number(bpm) > 0 ? Number(bpm) : null;

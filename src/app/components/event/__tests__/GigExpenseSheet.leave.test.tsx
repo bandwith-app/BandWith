@@ -4,7 +4,7 @@
  * with Try again, and what was typed stays.
  */
 import React, { useState } from 'react';
-import { describe, it, expect, vi, afterEach } from 'vitest';
+import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, cleanup, within, act } from '@testing-library/react';
 import { runGuarded } from '@/lib/unsavedGuard';
 
@@ -13,6 +13,13 @@ vi.mock('@/lib/services/transactions', () => ({ addGigExpense: (row: Record<stri
 vi.mock('@/lib/haptics', () => ({ haptic: { tap: vi.fn(), medium: vi.fn(), confirm: vi.fn(), delete: vi.fn(), selection: vi.fn() } }));
 
 import { GigExpenseSheet } from '../GigExpenseSheet';
+import { setOfflineQueueUser } from '@/lib/offline/syncQueue';
+
+beforeEach(() => {
+  localStorage.clear();
+  setOfflineQueueUser('u-1');
+});
+const sending = () => waitFor(() => expect(addGigExpense).toHaveBeenCalled());
 
 afterEach(cleanup);
 const money = (n: number) => `$${n.toFixed(2)}`;
@@ -88,6 +95,7 @@ describe('gig expense: leaving and saving', () => {
     fireEvent.click(scrim());
     expect(screen.queryByRole('dialog', { name: 'Save your changes?' })).toBeNull();
     expect(screen.getByText('sheet open')).toBeTruthy();
+    await sending();
     finish({ error: null });
     await waitFor(() => expect(screen.getByText('sheet closed')).toBeTruthy());
     expect(addGigExpense).toHaveBeenCalledTimes(1);
@@ -127,6 +135,7 @@ describe('gig expense: leaving and saving', () => {
     const g = globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean };
     g.IS_REACT_ACT_ENVIRONMENT = false;
     Object.defineProperty(window, 'event', { value: undefined, configurable: true, writable: true });
+    await sending();
     answer({ error: { message: 'new row violates row-level security policy', code: '42501' } });
     await new Promise((r) => setTimeout(r, 200));
     g.IS_REACT_ACT_ENVIRONMENT = true;
@@ -152,6 +161,7 @@ describe('gig expense: leaving and saving', () => {
     const navB = vi.fn();
     act(() => runGuarded(navB));
     expect(navB).not.toHaveBeenCalled();
+    await sending();
     await act(async () => answer({ error: null }));
     await waitFor(() => expect(navB).toHaveBeenCalledTimes(1));
     expect(navA).not.toHaveBeenCalled();
@@ -173,6 +183,7 @@ describe('gig expense: leaving and saving', () => {
     // It waits for the save, without a question that would hold the whole app (review 4).
     expect(nav).not.toHaveBeenCalled();
     expect(screen.queryByRole('dialog', { name: 'Save your changes?' })).toBeNull();
+    await sending();
     await act(async () => answer({ error: null }));
     await waitFor(() => expect(screen.getByText('sheet closed')).toBeTruthy());
     // Saved and clean: the move goes on.
@@ -191,6 +202,7 @@ describe('gig expense: leaving and saving', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Add $40.00' }));
     const nav = vi.fn();
     act(() => runGuarded(nav));
+    await sending();
     await act(async () => answer({ error: { message: 'new row violates row-level security policy', code: '42501' } }));
     const q = await screen.findByRole('dialog', { name: 'Save your changes?' });
     expect(q.textContent).toContain('Only band admins can do this.');

@@ -145,9 +145,15 @@ describe('Rider & stage on a gig that goes without', () => {
     createContract.mockReset().mockImplementation(() => new Promise((r) => (made = () => r({ data: { id: 'r1' }, error: null }))));
     // A phone opens it in its own page.
     await act(async () => void fireEvent.click(screen.getByRole('button', { name: 'OPEN: RIDER & STAGE' })));
+    // Not read is not "none": a second rider is never offered before the first one is looked for again.
+    if ('down' in off) {
+      expect(screen.queryByRole('button', { name: 'CREATE RIDER' })).toBeNull();
+      await act(async () => void fireEvent.click(screen.getAllByRole('button', { name: 'Try again' })[0]));
+    }
     await act(async () => void fireEvent.click((await screen.findAllByRole('button', { name: 'CREATE RIDER' }))[0]));
     expect(createContract).toHaveBeenCalledTimes(1);
-    expect(section()).not.toBeNull();
+    // Read again, this gig really has none yet: the page behind folds until the rider is in it.
+    if (!('down' in off)) expect(section()).not.toBeNull();
     server.rider = { id: 'r1', title: 'Technical rider', version: 1, status: 'draft' };
     await act(async () => made());
     await settle();

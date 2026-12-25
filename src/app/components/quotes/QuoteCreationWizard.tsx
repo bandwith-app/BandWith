@@ -37,6 +37,7 @@ import { RailCover, useRailAction } from '@/lib/railActions';
 import { useSystemBack } from '@/lib/backStack';
 import { useLeaveGuard } from '@/app/components/bw/LeaveGuard';
 import { formDraftKey, useFormDraft } from '@/lib/formDraft';
+import { newLocalId } from '@/lib/sessionUser';
 import { showAppToast } from '@/lib/appToast';
 import { leaveQuoteDraft, openQuoteDraft } from '@/lib/quoteDraftSlots';
 import type { QuoteTemplateTask } from './newQuoteHost';
@@ -107,6 +108,7 @@ import { clockRange } from '@/lib/clock';
 import { useDeckActionsHeight } from '@/app/hooks/useDeckActionsHeight';
 import { clientInstrument, lineupName } from '@/lib/clientText';
 import { quoteBandSize } from '@/lib/quoteFacts';
+import { withThisTry } from '@/lib/quoteSaveAgain';
 
 /** The last look before sending: every page of the client's PDF (it brings the PDF code, so it loads on demand). */
 const QuoteSendPreview = lazyLayer(() => import('./QuoteSendPreview').then(m => ({ default: m.QuoteSendPreview })));
@@ -505,6 +507,15 @@ interface QuoteWizardDraft {
   feeByHand: boolean;
   validityPicked: boolean;
   templateTasks?: QuoteTemplateTask[];
+  /** The id it is saved with: the same after the app was closed, so a save whose answer was lost is found. */
+  saveAs?: SaveAs;
+}
+/** `tried`: a save with this id was sent. */
+interface SaveAs {
+  id: string;
+  tried?: boolean;
+  /** What the last tries sent. */
+  sent?: Partial<Quote>[];
 }
 
 /**
@@ -608,13 +619,17 @@ const QuoteWizardForm: React.FC<
   const restoredDraft = draftRef.current?.restored ?? null;
   const waitingDrafts = [...(draftRef.current?.others ?? [])].sort((a, b) => Number(b.key === leftKey) - Number(a.key === leftKey));
   const restored = restoredDraft?.value ?? null;
+  // Kept for every Save of this quote: one whose answer was lost is never made twice (lib/quoteSaveAgain).
+  // The draft holds this very object, so what is written in it here is in the draft too.
+  const saveAsRef = useRef<SaveAs | null>(null);
+  saveAsRef.current ??= restored?.saveAs?.id ? { ...restored.saveAs } : { id: newLocalId() };
   // A restored draft keeps its own to-do list (the parent's catches up after mount).
   const draftTasks = restored ? restored.templateTasks : templateTasks;
   useEffect(() => {
     if (restored) onDraftTasks?.(restored.templateTasks);
   }, []);
   // The device draft's clear(), set once useFormDraft below has run (a save clears it).
-  const deviceDraftRef = useRef<{ clear: () => void; moveTo: (key: string) => boolean; store: () => boolean } | null>(null);
+  const deviceDraftRef = useRef<{ clear: () => void; moveTo: (key: string) => boolean; store: (evenUntouched?: boolean) => boolean } | null>(null);
   if (discardRef) discardRef.current = () => deviceDraftRef.current?.clear();
   useEffect(
     () => () => {
@@ -2483,6 +2498,17 @@ const QuoteWizardForm: React.FC<
   const saveQuote = (sendImmediately: boolean, sendToClient: boolean) => {
     setPricingMissing(false);
     const quoteData = buildQuoteData();
+    const saveAs = saveAsRef.current!;
+    if (!quoteData.id) {
+      const sent = saveAs.sent ?? [];
+      saveAs.sent = withThisTry(sent, quoteData);
+      quoteData.sentBefore = sent;
+      quoteData.saveId = saveAs.id;
+      // A draft brought back may have been sent just before the app was closed.
+      quoteData.saveAgain = !!saveAs.tried || !!restored?.saveAs;
+      saveAs.tried = true;
+      quoteData.notKept = deviceDraftRef.current?.store(true) === false;
+    }
     const w = leaveSaveRef.current;
     if (w) w.inFlight = true;
     const pending = onCreate(quoteData, {
@@ -4589,7 +4615,7 @@ const QuoteWizardForm: React.FC<
   }
   const deviceDraft = useFormDraft<QuoteWizardDraft>(
     draftKey,
-    { quote: draftQuote, step, packageId: selectedPackageId, feeByHand: baseFeeManuallyEdited, validityPicked, templateTasks: draftTasks },
+    { quote: draftQuote, step, packageId: selectedPackageId, feeByHand: baseFeeManuallyEdited, validityPicked, templateTasks: draftTasks, saveAs: saveAsRef.current },
     typedDirty
   );
   deviceDraftRef.current = deviceDraft;

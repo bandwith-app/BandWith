@@ -1,3 +1,4 @@
+import { keepCopy, keptRead } from '@/lib/offline/keptCopy';
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { BLOCKS_CHANGED, withoutBlocked } from '@/lib/blockedPeople';
 import { chatsGone, isGone, onChatsGone, type ChatsGone } from '@/lib/chatsGone';
@@ -248,6 +249,10 @@ export const useEvents = (
           const { status: _status, ...updates } = m.payload.updates;
           updatesMap.set(m.payload.eventId, { ...prev, ...updates, _isPendingSync: true });
         });
+      // Cancelled with no signal: shown as cancelled, on this device alone.
+      mutations
+        .filter(m => m.type === 'cancel_gig')
+        .forEach(m => updatesMap.set(m.payload.eventId, { ...updatesMap.get(m.payload.eventId), status: 'cancelled', _isPendingSync: true } as Partial<eventsService.Event>));
 
       const pendingEvents = mutations
         .filter(m => m.type === 'create_event' && m.payload?.eventData)
@@ -870,6 +875,8 @@ export const useNotifications = (options?: {
   const askedRef = useRef(0);
   const shownRef = useRef(0);
   const readAtRef = useRef(0);
+  /** The list is the copy kept on this device, from then (no signal). */
+  const [savedAt, setSavedAt] = useState<number | null>(null);
 
   const fetchNotifications = useCallback(async (isBackground = false) => {
     if (!isAuthenticated) { setLoading(false); return; }
@@ -880,9 +887,20 @@ export const useNotifications = (options?: {
     }
     const turn = ++askedRef.current;
     const askedAt = Date.now();
-    const { data, error, incomplete } = await notificationsService.getNotifications(options);
+    const { data, error, incomplete, savedAt: at } = await keptRead(`notifications:${JSON.stringify([options?.limit, options?.excludeChat, options?.unreadOnly, options?.withOlderUnread])}`, null, () => notificationsService.getNotifications(options));
     if (turn < shownRef.current) return;
+    if (at) {
+      // No signal: the ones seen last on this device, unless this session has read newer ones. Never "read": readAt stays.
+      if (!hasLoadedOnce.current && data) {
+        setNotifications(userIdRef.current ? withSeen(userIdRef.current, data) : data);
+        setSavedAt(at);
+      }
+      setError(null);
+      setLoading(false);
+      return;
+    }
     if (data) {
+      setSavedAt(null);
       shownRef.current = turn;
       // A list that isn't whole says nothing to the icon, also after one that was.
       readAtRef.current = incomplete ? 0 : askedAt;
@@ -952,7 +970,7 @@ export const useNotifications = (options?: {
   const visible = useSwitchedOffHidden(notifications);
   /** When the list shown was asked of the server; 0: never read. */
   const readAt = useCallback(() => readAtRef.current, []);
-  return { notifications: visible, loading, error, refetch: fetchNotifications, setNotifications, readAt };
+  return { notifications: visible, loading, error, savedAt, refetch: fetchNotifications, setNotifications, readAt };
 };
 
 /**
@@ -977,7 +995,8 @@ export const useUnreadCount = () => {
     
     setLoading(true);
     const { data } = await notificationsService.getUnreadCount();
-    setCount(data || 0);
+    // Not read is not "none": the number stays.
+    if (data !== null) setCount(data);
     setLoading(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- livePackOn: counted again when it flips
   }, [isAuthenticated, livePackOn]);
@@ -1950,6 +1969,9 @@ export const useRehearsalPolls = (bandId: string | null, userId?: string | null,
   // are still loading must not show them on the new band's Home.
   const requestRef = useRef(0);
   const shownBandRef = useRef(bandId);
+  const freshForRef = useRef<string | null>(null);
+  /** The polls are the copy kept on this device, from then (no signal): read again when it is back. */
+  const [savedAt, setSavedAt] = useState<number | null>(null);
   const fetchPolls = useCallback(async () => {
     const request = ++requestRef.current;
     if (!isAuthenticated || !bandId) {
@@ -1965,8 +1987,14 @@ export const useRehearsalPolls = (bandId: string | null, userId?: string | null,
       setError(null);
     }
     setLoading(true);
-    const { data, error: fetchErr } = await rehearsalPollsService.getRehearsalPolls(bandId, userId, viewerIsAdmin);
+    const { data, error: fetchErr, savedAt: at } = await keptRead(`polls:${viewerIsAdmin ? 'admin' : 'member'}`, bandId, () => rehearsalPollsService.getRehearsalPolls(bandId, userId, viewerIsAdmin), () => freshForRef.current === bandId);
     if (request !== requestRef.current) return;
+    if (data && !at) {
+      freshForRef.current = bandId;
+      // Each one on its own too: its sheet opens with no signal.
+      for (const p of data) void keepCopy(`poll:${p.id}`, null, p);
+    }
+    setSavedAt(at ?? null);
     // A failed refresh keeps the polls already read.
     if (data) setPolls(data);
     setError(fetchErr);
@@ -1988,7 +2016,7 @@ export const useRehearsalPolls = (bandId: string | null, userId?: string | null,
     return unsubscribe;
   }, [isAuthenticated, bandId, fetchPolls]);
 
-  useCatchUpWhen(!!error, fetchPolls);
+  useCatchUpWhen(!!error || savedAt !== null, fetchPolls);
 
-  return { polls, loading, error, refetch: fetchPolls };
+  return { polls, loading, error, savedAt, refetch: fetchPolls };
 };

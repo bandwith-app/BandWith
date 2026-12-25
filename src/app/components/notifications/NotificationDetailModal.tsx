@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
-import { LoadFailed } from '@/app/components/bw/LoadFailed';
+import { LoadFailed, SavedCopyLine } from '@/app/components/bw/LoadFailed';
 import { askSpot, spot, spotScope } from '@/lib/spotlight';
 import { motion, AnimatePresence } from 'motion/react';
 import {
@@ -20,6 +20,7 @@ import {
   CheckCircle2,
   Poll,
   FileText,
+  Loader2,
 } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
 import { durations, easings } from '@/styles/motion';
@@ -142,6 +143,8 @@ interface NotificationDetailModalProps {
   loadFailed?: boolean;
   onRetry?: () => void;
   retrying?: boolean;
+  /** The list is the copy kept on this device, from then (no signal). */
+  savedAt?: number | null;
 }
 
 const formatTime = (dateStr: string): string => {
@@ -302,6 +305,7 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
   loadFailed,
   onRetry,
   retrying,
+  savedAt,
 }) => {
   // The invite's own event: from every event on this phone; conflicts: the calendar only (rev4 #8).
   const ownEvents = inviteEvents ?? calendarEvents;
@@ -659,8 +663,14 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
                     )}
                   </p>
 
+                  <SavedCopyLine savedAt={savedAt} />
                   {loadFailed && allNotifications.length === 0 ? (
                     <LoadFailed message={t('Couldn’t load your notifications')} onRetry={onRetry} retrying={retrying} />
+                  ) : retrying && allNotifications.length === 0 ? (
+                    // Still being read: not "No notifications yet" (a Wi-Fi that hangs).
+                    <div role="status" aria-label={t('Loading…')} className="flex justify-center py-16">
+                      <Loader2 className="w-6 h-6 animate-spin motion-reduce:animate-none text-muted-foreground" aria-hidden />
+                    </div>
                   ) : displayedNotifications.length === 0 ? (
                     /* Figma: Inbox empty — centred icon tile, no card */
                     <div className="flex flex-col items-center text-center gap-4 py-16">

@@ -492,7 +492,7 @@ export const LyricsViewer: React.FC = () => {
                 </button>
                 <PracticeTempoButton practice={practice} />
                 {canEditChords && !collapsed && (
-                  <IconButton label={tr('Edit chords')} size="sm" icon={<Music2 />} onClick={() => openChordEditor(doc.songId!)} />
+                  <IconButton label={tr('Edit chords')} size="sm" icon={<Music2 />} onClick={() => openChordEditor(doc.songId!, bandId)} />
                 )}
                 <IconButton label={tr('Smaller text')} size="sm" icon={<Minus />} onClick={() => step(-1)} disabled={min} />
                 <IconButton label={tr('Bigger text')} size="sm" icon={<Plus />} onClick={() => step(1)} disabled={max} />

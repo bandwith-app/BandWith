@@ -66,6 +66,18 @@ describe('Live v1, audit 12-15 C-1 / C-2', () => {
     expect(select).toHaveBeenCalledWith(0);
   });
 
+  // Offline study, Dec 24: "Moved the band" with no signal and nobody on Bluetooth.
+  it.each([
+    ['no signal, nobody nearby', { connected: false, bluetooth: 'off' }, /^Harbor Lights, only on this device · Undo$/],
+    ['no signal, leading over Bluetooth with nobody yet', { connected: false, bluetooth: 'leading', bluetoothFollowers: 0 }, /^Harbor Lights, only on this device · Undo$/],
+    ['no signal, two phones on Bluetooth', { connected: false, bluetooth: 'leading', bluetoothFollowers: 2 }, /^Moved the band to Harbor Lights · Undo$/],
+  ])('%s: says who really moved', (_n, link, words) => {
+    const { rerender } = stage(live({ isLeader: true, ...(link as object) }));
+    fireEvent.click(screen.getByRole('button', { name: 'Next song' }));
+    rerender(<StageMode title="Friday at the Bowery" dateLabel="Fri 27 Nov" date="2026-11-27" steps={[]} songs={songs} live={live({ isLeader: true, index: 1, ...(link as object) })} onClose={vi.fn()} />);
+    expect(screen.getByRole('button', { name: words })).toBeTruthy();
+  });
+
   it("the leader's tap on a song row offers Undo too", () => {
     const select = vi.fn();
     const { rerender } = stage(live({ isLeader: true, select }));

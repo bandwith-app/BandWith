@@ -103,7 +103,8 @@ describe('#74 Remove from archive', () => {
     expect(onDelete).not.toHaveBeenCalled();
     fireEvent.click(within(await openOptions()).getByRole('button', { name: /Remove from archive/ }));
     fireEvent.click(within(await screen.findByRole('dialog', { name: 'Delete Summer Fest?' })).getByRole('button', { name: 'Delete' }));
-    expect(onDelete).toHaveBeenCalledWith();
+    expect(onDelete).toHaveBeenCalledTimes(1);
+    expect(onDelete.mock.calls[0][0]).toBeUndefined();
   });
 
   it('an upcoming gig: the question says who is told', async () => {

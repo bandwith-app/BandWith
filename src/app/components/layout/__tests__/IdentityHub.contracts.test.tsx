@@ -48,7 +48,7 @@ import type { Band } from '@/app/data/bands';
 
 afterEach(cleanup);
 
-const renderHub = (role: 'ADMIN' | 'MEMBER') => {
+const renderHub = (role: 'ADMIN' | 'MEMBER', unread?: ('REPERTOIRE' | 'INVENTORY')[]) => {
   bandState.isAdmin = role === 'ADMIN';
   const band = { id: 1, name: 'The Band', role, initials: 'TB', members: 4, genre: '', plan: 'Free' } as Band;
   render(
@@ -58,7 +58,7 @@ const renderHub = (role: 'ADMIN' | 'MEMBER') => {
       bands={[band]}
       selectedBand={band}
       setSelectedBand={() => {}}
-      entityCounts={{ templates: 2, documents: 3, inventory: 5, repertoire: 40 }}
+      entityCounts={unread ? { templates: 2, documents: 3, inventory: 0, repertoire: 0, unread } : { templates: 2, documents: 3, inventory: 5, repertoire: 40 }}
       onEntityDetailClick={() => {}}
     />,
   );
@@ -76,6 +76,14 @@ describe('IdentityHub band assets', () => {
     renderHub('ADMIN');
     expect(screen.getByRole('button', { name: /^contracts & docs: 3 files/i })).toBeTruthy();
   });
+});
+
+// Offline study, Dec 24: with no signal the menu said "0 songs" to a band with 40.
+it('what could not be counted has no number', () => {
+  renderHub('ADMIN', ['REPERTOIRE', 'INVENTORY']);
+  expect(screen.getByRole('button', { name: 'Repertoire' })).toBeTruthy();
+  expect(screen.queryByText('songs')).toBeNull();
+  expect(screen.getByRole('button', { name: /^contracts & docs: 3 files/i })).toBeTruthy();
 });
 
 // Audit 12-15 D-20: the band's shared files had no way in from the band's places.

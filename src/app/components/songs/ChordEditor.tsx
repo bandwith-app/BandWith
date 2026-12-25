@@ -4,6 +4,7 @@ import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import { ScreenHeader, IconButton, Card } from '@/app/components/bw/Screen';
 import { FormError, PillButton } from '@/app/components/bw';
+import { SavedCopyLine } from '@/app/components/bw/LoadFailed';
 import { UnsavedChangesSheet } from '@/app/components/bw/UnsavedChanges';
 import { AlertTriangle, Check, CheckCircle2, Copy, Music2, Plus, RotateCcw, Sparkles } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
@@ -18,7 +19,13 @@ import { asSongChart, chordLabel, keyLabel, type SongChart } from '@/lib/ireal';
 import { ChordToken } from '@/app/components/ui/MusicSymbol';
 import { notifySongUpdated } from '@/lib/services/setlistNotify';
 import { openSongSection } from '@/lib/songEdit';
-import { saveSongLyricsIfUnchanged } from '@/lib/services/songs';
+import { saveSongLyricsIfUnchanged, type Song } from '@/lib/services/songs';
+import { showAppToast } from '@/lib/appToast';
+import { deviceAccount } from '@/lib/deviceAccount';
+import { isKeepable } from '@/lib/offline/keptActions';
+import { keptOnPhoneText, saveSongEditOrQueue } from '@/lib/offline/repertoireQueue';
+import { keptSongCopy, withWaitingEdit } from '@/lib/offline/songEditKept';
+import { asEdited, draftOf } from '@/lib/songDraft';
 import {
   applyKeyFix,
   chartChords,
@@ -62,14 +69,17 @@ import { useFlag } from '@/lib/appFlags';
 
 // ── Store ──
 let openId: string | null = null;
+let openBand: string | null = null;
 const listeners = new Set<() => void>();
-export const openChordEditor = (songId: string) => {
+/** `bandId`: its band, to find the song on this device when there is no signal. */
+export const openChordEditor = (songId: string, bandId?: string | null) => {
   // The song's page is behind the reader: its editor places the chords (no screen over screen).
   if (openSongSection({ id: songId, step: 'chords' })) {
     closeLyrics();
     return;
   }
   openId = songId;
+  openBand = bandId ?? null;
   listeners.forEach((l) => l());
 };
 export const closeChordEditor = () => {
@@ -101,6 +111,8 @@ interface EditedSong {
   /** songs.lyrics exactly as stored when loaded: a save is written only over this (189). */
   stored: string | null;
   chart: SongChart | null;
+  /** The whole song: what a save with no signal is kept from. */
+  row: Song;
 }
 
 type Pos = { line: number; word: number };
@@ -697,6 +709,8 @@ export const ChordEditor: React.FC = () => {
   const [song, setSong] = React.useState<EditedSong | null>(null);
   const [text, setText] = React.useState('');
   const [error, setError] = React.useState<string | null>(null);
+  /** The song is the copy kept on this device, from then (no signal). */
+  const [savedAt, setSavedAt] = React.useState<number | null>(null);
   const [saving, setSaving] = React.useState(false);
   /** "Chords saved": shown next to Save until the next change (case 37). */
   const [savedNote, setSavedNote] = React.useState(false);
@@ -757,15 +771,19 @@ export const ChordEditor: React.FC = () => {
     if (!id) return;
     let alive = true;
     void (async () => {
-      const { data, error: e } = await supabase.from('songs').select('id, band_id, title, key, lyrics, chord_chart').eq('id', id).single();
+      const { data, error: e } = await supabase.from('songs').select('*').eq('id', id).single();
+      // No answer: the song this device kept, edited here and sent later.
+      const kept = !data && e && isKeepable(e) ? await keptSongCopy(id, openBand) : null;
+      const found = (data as Song | null) ?? kept?.song ?? null;
+      const row = found && (await withWaitingEdit(found));
       if (!alive) return;
-      if (e || !data) {
+      if (!row) {
         setError(userMessage(e, t('Could not load the song.')));
         return;
       }
-      const row = data as { id: string; band_id: string; title: string; key: string | null; lyrics: string | null; chord_chart: unknown };
-      const lyrics = editableLyrics(row.lyrics);
-      setSong({ id: row.id, band_id: row.band_id, title: row.title, key: row.key, lyrics, stored: row.lyrics ?? null, chart: asSongChart(row.chord_chart) });
+      const lyrics = editableLyrics(row.lyrics ?? null);
+      setSavedAt(kept?.savedAt ?? null);
+      setSong({ id: row.id, band_id: row.band_id, title: row.title, key: row.key ?? null, lyrics, stored: row.lyrics ?? null, chart: asSongChart(row.chord_chart), row });
       setText(lyrics);
     })();
     return () => {
@@ -805,7 +823,26 @@ export const ChordEditor: React.FC = () => {
     setError(null);
     // Written only over the lyrics this editor loaded (audit 09 #6): a
     // bandmate's save meanwhile is never erased; the draft stays here.
-    const { error: e, conflict: storedNow } = await saveSongLyricsIfUnchanged(song.id, text, over);
+    const loaded = asEdited(song.row);
+    let e: Error | null = null;
+    let storedNow: string | null | undefined;
+    let waits: { timedOut?: true } | null = null;
+    try {
+      const sent = await saveSongEditOrQueue({
+        loaded,
+        draft: { ...draftOf(loaded), lyrics: text },
+        owner: deviceAccount() ?? undefined,
+        send: async () => {
+          const res = await saveSongLyricsIfUnchanged(song.id, text, over);
+          if (res.error && isKeepable(res.error)) throw res.error;
+          return res;
+        },
+      });
+      if ('queued' in sent) waits = sent;
+      else ({ error: e, conflict: storedNow } = sent.sent);
+    } catch (error) {
+      e = error as Error;
+    }
     setSaving(false);
     if (e) {
       setError(userMessage(e, t('Not saved. Nothing is lost.')));
@@ -820,15 +857,17 @@ export const ChordEditor: React.FC = () => {
       return;
     }
     setConflict(null);
-    void notifySongUpdated(song.id, ['chords']);
+    // Kept here: the band is told when it is sent.
+    if (waits) showAppToast(keptOnPhoneText(t, !!waits.timedOut), 'info');
+    else void notifySongUpdated(song.id, ['chords']);
     try {
       window.dispatchEvent(new CustomEvent(SONG_SAVED, { detail: { id: song.id, lyrics: text } }));
     } catch {
       /* no window */
     }
-    setSong({ ...song, lyrics: text, stored: text });
+    setSong({ ...song, lyrics: text, stored: text, row: { ...song.row, lyrics: text } });
     // Saved: it says so, and the editor stays (case 37). Leaving through the question goes on.
-    setSavedNote(true);
+    setSavedNote(!waits);
     if (leaving || pendingLeave.current) {
       setLeaveOpen(false);
       pendingCancel.current = null;
@@ -857,7 +896,7 @@ export const ChordEditor: React.FC = () => {
     // undo steps and conflict are not this song's to replace.
     if (openId !== id) return;
     const lyrics = editableLyrics(latest.stored);
-    setSong((cur) => (cur && cur.id === id ? { ...cur, lyrics, stored: latest.stored, key: latest.key, chart: latest.chart } : cur));
+    setSong((cur) => (cur && cur.id === id ? { ...cur, lyrics, stored: latest.stored, key: latest.key, chart: latest.chart, row: { ...cur.row, lyrics: latest.stored ?? undefined } as Song } : cur));
     setText(lyrics);
     reset();
     setConflict(null);
@@ -921,6 +960,7 @@ export const ChordEditor: React.FC = () => {
                   </div>
                 ) : (
                   <>
+                    <SavedCopyLine savedAt={savedAt} />
                     {/* The reason sits right above Save, with Try again (case 42). */}
                     {error && !leaveOpen && (
                       <div role="alert" className="flex flex-col gap-2 p-3 rounded-[16px] border-2 border-destructive text-destructive">

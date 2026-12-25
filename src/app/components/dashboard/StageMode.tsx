@@ -528,11 +528,14 @@ export const StageMode: React.FC<StageModeProps> = ({
     const from = Math.max(0, live.index);
     if (live.isLeader && to !== from && to >= 0 && to < songs.length) setSwipeUndo(startUndo(from, to, Date.now()));
   };
+  const appOffline = useAppOffline();
   useEffect(() => {
     if (!swipeUndo) return;
     const id = window.setTimeout(() => setSwipeUndo(null), Math.max(0, swipeUndo.until - Date.now()));
     return () => window.clearTimeout(id);
   }, [swipeUndo]);
+  // With no signal and nobody on Bluetooth, only this screen moved (offline study, Dec 24). The channel may still say connected for a while.
+  const bandFollows = !!live && ((live.connected && !appOffline) || live.bluetooth === 'connected' || (live.bluetooth === 'leading' && live.bluetoothFollowers !== 0));
   const undoShown = !!live?.isLeader && undoLive(swipeUndo, Date.now(), live.index) ? swipeUndo : null;
   // Leaving stops this phone's beat light, count-in and Play on every phone:
   // ask first (audit 12-15 C-10, one mis-tap mid-song stopped the band's click).
@@ -665,7 +668,6 @@ export const StageMode: React.FC<StageModeProps> = ({
 
   // Steps in order on the gig day; an end after midnight lands on the next day.
   const member = !!live && !live.isLeader && !live.canTakeLead;
-  const appOffline = useAppOffline();
   const shownSteps = useMemo(() => stageStepsFor(steps, member), [steps, member]);
   const stepDates = useMemo(() => timelineDates(date, shownSteps.map((s) => s.time)), [date, shownSteps]);
 
@@ -1948,7 +1950,7 @@ export const StageMode: React.FC<StageModeProps> = ({
             }}
             className="self-center shrink-0 min-h-14 px-5 rounded-full border border-white/30 text-white bw-button-sm"
           >
-            {t('Moved the band to {title} · Undo', { title: songs[undoShown.to]?.title ?? '' })}
+            {t(bandFollows ? 'Moved the band to {title} · Undo' : '{title}, only on this device · Undo', { title: songs[undoShown.to]?.title ?? '' })}
           </button>
         )}
         {/* Live v2, a song open: A's labelled transport (Prev · state · Next).

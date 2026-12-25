@@ -368,6 +368,8 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
   );
   // 259: the stage changed after the venue agreed (the server's mark), until the venue answers again.
   const changed = !template && !draft && !!state.changedAfterAgreed;
+  // Not read (no signal): never "create" one next to the gig's own.
+  const riderUnread = !template && !draft && !!state.settled && !state.riderRead;
   const changedNote = changed && (
     <section className="rounded-[20px] border-[1.5px] border-warning bg-warning/10 p-4 flex flex-col gap-3" aria-label={t('Changed after the venue agreed')}>
       <span className="bw-h3 normal-case">{t('Changed after the venue agreed')}</span>
@@ -402,7 +404,7 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
             {rider ? t('Technical rider · v{version}', { version: rider.version }) : t('Technical rider')}
           </span>
           <span className="bw-label-xs text-muted-foreground">
-            {draft ? (draft.riderWanted ? t('CREATED WITH THE GIG') : t('NO RIDER LINKED YET')) : changed ? t('NOT CONFIRMED') : riderMeta(rider, t)}
+            {draft ? (draft.riderWanted ? t('CREATED WITH THE GIG') : t('NO RIDER LINKED YET')) : changed ? t('NOT CONFIRMED') : riderUnread && !rider ? t('Couldn’t read the rider. Try again when you’re back online.') : riderMeta(rider, t)}
           </span>
           {/* The venue's note with its answer on the rider page (plan R8). */}
           {!draft && riderAnswerNote(rider) && <span className="bw-body-sm text-muted-foreground break-words">{riderAnswerNote(rider)}</span>}
@@ -423,7 +425,12 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
             )
           ) : (
           <>
-          {isAdmin && !rider && (
+          {riderUnread && !rider && state.reload && (
+            <PillButton size="sm" fullWidth={false} variant="outline" loading={state.loading} onClick={() => void state.reload?.()}>
+              {t('Try again')}
+            </PillButton>
+          )}
+          {isAdmin && !rider && !riderUnread && (
             <PillButton size="sm" fullWidth={false} variant="dark" loading={busy === 'create'} onClick={() => run('create', state.createRider)}>
               <Plus className="w-4 h-4" />
               {t('CREATE RIDER')}
@@ -450,6 +457,7 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
         rider={rider}
         eventTitle={eventTitle}
         changed={changed}
+        unread={riderUnread}
         action={
           <div className="flex flex-col gap-2">
             {isAdmin &&
@@ -458,6 +466,12 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
                   <Link className="w-4 h-4" />
                   {t('SHARE LINK WITH THE VENUE')}
                 </PillButton>
+              ) : riderUnread ? (
+                state.reload && (
+                  <PillButton variant="outline" size="md" loading={state.loading} onClick={() => void state.reload?.()}>
+                    {t('Try again')}
+                  </PillButton>
+                )
               ) : (
                 <PillButton variant="primary" size="md" loading={busy === 'create'} onClick={() => run('create', state.createRider)}>
                   <Plus className="w-4 h-4" />
@@ -764,6 +778,11 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
 
   const feedback = (
     <>
+      {state.waiting && (
+        <p role="status" data-testid="stage-waiting" className="bw-body-sm text-muted-foreground">
+          {t('Saved on this phone, sent when you’re back online.')}
+        </p>
+      )}
       {state.error && (
         <p role="alert" className="bw-body-sm text-destructive">
           {state.error}

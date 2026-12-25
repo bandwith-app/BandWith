@@ -47,7 +47,9 @@ export function useGigReadinessState(
 ): GigReadinessState {
   const eventId = gig?.eventId ?? null;
   const setlistId = gig?.setlist_id ?? null;
-  const { tasks, loading: tasksLoading, error: tasksError, reload: rereadTasks } = useEventTasks(eventId);
+  const { tasks, loading: tasksLoading, error: tasksUnread, savedAt: tasksFrom, reload: rereadTasks } = useEventTasks(eventId);
+  // An older copy can't say that all is done.
+  const tasksError = tasksUnread || !!tasksFrom;
   // Read again: what is known stays on screen until the new answer.
   const [docsTurn, setDocsTurn] = useState(0);
   const [songsTurn, setSongsTurn] = useState(0);

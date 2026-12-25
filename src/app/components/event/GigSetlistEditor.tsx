@@ -10,11 +10,19 @@ import { haptic } from '@/lib/haptics';
 import { useT } from '@/lib/i18n';
 import { supabase } from '@/lib/supabase';
 import { dropUnsavedPart } from '@/lib/unsavedEventParts';
-import { createSetlist, getSetlist, getSetlists, replaceSetlistSongs, type Setlist } from '@/lib/services/songs';
+import { createSetlist, getSetlist, getSetlists, replaceSetlistSongs, type Setlist, type SetlistState } from '@/lib/services/songs';
 import { diffSetlist, entriesFromRows, type SetlistEntry } from '@/lib/setlistChanges';
 import { addSongsToSet, moveSet as moveSetIn, moveSongToSet, removeSet as removeSetFrom, setNamesBySong } from '@/lib/setBlocks';
 import { notifySetlistSaved } from '@/lib/services/setlistNotify';
 import { userMessage } from '@/lib/userError';
+import { showAppToast } from '@/lib/appToast';
+import { deviceAccount } from '@/lib/deviceAccount';
+import { beforeCutoff, SEND_CUTOFF_MS } from '@/lib/offline/cutoff';
+import { keepNewGigSetlist, waitingGigSetlist } from '@/lib/offline/gigSetlistKept';
+import { isKeepable } from '@/lib/offline/keptActions';
+import { getIsNetworkOnline } from '@/lib/offline/networkState';
+import { keptOnPhoneText, saveSetlistOrQueue } from '@/lib/offline/repertoireQueue';
+import { generateClientId, isOfflineEventId } from '@/lib/offline/syncQueue';
 
 /**
  * The gig's setlist, edited right in its overview by the band admin
@@ -146,6 +154,8 @@ export function useGigSetlistDraft(opts: {
   // it holds. Every Save after that reuses it: one copy in the library.
   const unlinkedRef = useRef<{ id: string; rows: { song_id: string; set_number: number }[] } | null>(null);
   const [linkPending, setLinkPending] = useState(false);
+  /** The id of the setlist this gig gets when it has none: the same for every try, so there is one. */
+  const newIdRef = useRef<string | null>(null);
 
   const update = useCallback(
     (fn: (prev: DraftSet[]) => DraftSet[]) => {
@@ -219,28 +229,67 @@ export function useGigSetlistDraft(opts: {
     setError(null);
     const rows = rowsOf(draft);
     const after: SetlistEntry[] = rows.map((r) => ({ songId: r.song_id, setNumber: r.set_number }));
+    const name = eventTitle?.trim() ? t('{title} setlist', { title: eventTitle.trim() }) : t('Event setlist');
+    // Shown at once in the new order; the reload fills in keys and lengths.
+    const next: GigSetlistSong[] = draft
+      .filter((s) => s.songs.length > 0)
+      .flatMap((s, i) =>
+        s.songs.map((sg) => ({ ...(sg.source ?? {}), id: undefined, songId: sg.songId, setNumber: i + 1, title: sg.title, artist: sg.artist }))
+      );
+    /** Kept on this device, to be sent: the page shows it, and says so. */
+    const kept = (id: string, timedOut: boolean): true => {
+      setDraft(null);
+      baseRef.current = null;
+      unlinkedRef.current = null;
+      setLinkPending(false);
+      if (eventId) dropUnsavedPart(eventId, 'setlist');
+      haptic.confirm();
+      onSaved(next, id);
+      showAppToast(keptOnPhoneText(t, timedOut), 'info');
+      return true;
+    };
+    const titled = rows.map((r, i) => ({ ...r, title: next[i]?.title, artist: next[i]?.artist }));
     try {
       let id = setlistId || null;
       let before: SetlistEntry[] = [];
       if (id) {
         const expected = baseRef.current ?? loadedOrder(songs);
-        const { error: err, previous, conflict } = await replaceSetlistSongs(id, rows, { expected: { songs: expected } });
+        const { error: err, saved: done, conflict, queued, timedOut } = await saveSetlistOrQueue({
+          setlistId: id,
+          bandId: bandId ?? '',
+          name,
+          keepName: true,
+          eventId: eventId || undefined,
+          songs: titled.map(({ artist: _artist, ...r }) => r),
+          expected: { songs: expected } as SetlistState,
+          owner: deviceAccount() ?? undefined,
+        });
         if (err) throw err;
+        if (queued) return kept(id, !!timedOut);
         if (conflict) {
           // Nothing written: the draft stays for the admin to look at again.
           setError(t('Someone else changed this setlist while you were editing. Your changes are still here, not saved yet.'));
           return false;
         }
-        before = entriesFromRows(previous ?? []);
+        before = entriesFromRows(done?.previous ?? []);
       } else {
         // A gig without a setlist yet: create it (once) and link it to the gig.
         if (!bandId || !eventId) throw new Error(t('Could not save the setlist'));
         const plain = rows.map(({ song_id, set_number }) => ({ song_id, set_number }));
         const unlinked = unlinkedRef.current;
+        const newId = unlinked?.id ?? (newIdRef.current ??= generateClientId());
+        const keep = async (timedOut: boolean) => {
+          await keepNewGigSetlist(eventId, { bandId, name, clientId: newId, songs: titled, ...(unlinked ? { made: unlinked.rows } : {}) }, deviceAccount() ?? undefined);
+          return kept(newId, timedOut);
+        };
+        if (!getIsNetworkOnline() || isOfflineEventId(eventId) || (await waitingGigSetlist(eventId))) return await keep(false);
+        const cutoffAt = Date.now() + SEND_CUTOFF_MS;
         if (unlinked) {
           // Made by an earlier Save whose link didn't go through: the same setlist, with the songs as they are now.
           if (JSON.stringify(unlinked.rows) !== JSON.stringify(plain)) {
-            const { error: err, conflict } = await replaceSetlistSongs(unlinked.id, plain, { expected: { songs: unlinked.rows } });
+            const answer = await beforeCutoff(replaceSetlistSongs(unlinked.id, plain, { expected: { songs: unlinked.rows } }), cutoffAt);
+            if (!answer.done || (answer.value.error && isKeepable(answer.value.error))) return await keep(!answer.done);
+            const { error: err, conflict } = answer.value;
             if (err) throw err;
             if (conflict) {
               setError(t('Someone else changed this setlist while you were editing. Your changes are still here, not saved yet.'));
@@ -250,18 +299,24 @@ export function useGigSetlistDraft(opts: {
           }
           id = unlinked.id;
         } else {
-          const name = eventTitle?.trim() ? t('{title} setlist', { title: eventTitle.trim() }) : t('Event setlist');
-          const { data, error: err } = await createSetlist(
-            { band_id: bandId, name, song_count: rows.length },
-            // A new setlist: new rows, no ids from another one.
-            rows.map(({ song_id, set_number }, i) => ({ song_id, set_number, position: i + 1 }))
+          const answer = await beforeCutoff(
+            createSetlist(
+              { id: newId, band_id: bandId, name, song_count: rows.length },
+              // A new setlist: new rows, no ids from another one.
+              rows.map(({ song_id, set_number }, i) => ({ song_id, set_number, position: i + 1 }))
+            ),
+            cutoffAt,
           );
+          if (!answer.done || (answer.value.error && isKeepable(answer.value.error))) return await keep(!answer.done);
+          const { data, error: err } = answer.value;
           if (err || !data?.id) throw err || new Error(t('Could not save the setlist'));
           id = data.id;
           unlinkedRef.current = { id, rows: plain };
         }
         // Linked only when the gig's row came back: a link that touched nothing isn't saved.
-        const { data: linked, error: linkErr } = await supabase.from('events').update({ setlist_id: id }).eq('id', eventId).select('id');
+        const link = await beforeCutoff(Promise.resolve(supabase.from('events').update({ setlist_id: id }).eq('id', eventId).select('id')), cutoffAt);
+        if (!link.done || (link.value.error && isKeepable(link.value.error))) return await keep(!link.done);
+        const { data: linked, error: linkErr } = link.value;
         if (linkErr || !Array.isArray(linked) || linked.length === 0) {
           setLinkPending(true);
           setError(t('Saved, but not linked to the gig yet'));
@@ -272,12 +327,7 @@ export function useGigSetlistDraft(opts: {
         // Saved by hand: a Try again kept from the wizard must not replace it.
         dropUnsavedPart(eventId, 'setlist');
       }
-      // Shown at once in the new order; the reload fills in keys and lengths.
-      const next: GigSetlistSong[] = draft
-        .filter((s) => s.songs.length > 0)
-        .flatMap((s, i) =>
-          s.songs.map((sg) => ({ ...(sg.source ?? {}), id: undefined, songId: sg.songId, setNumber: i + 1, title: sg.title, artist: sg.artist }))
-        );
+      newIdRef.current = null;
       setDraft(null);
       baseRef.current = null;
       haptic.confirm();

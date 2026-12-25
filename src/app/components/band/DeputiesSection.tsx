@@ -1,3 +1,5 @@
+import { keptRead } from '@/lib/offline/keptCopy';
+import { useBackOnline } from '@/app/hooks/useBackOnline';
 import React from 'react';
 import { InstrumentIcon, Link, Loader2, Mail, Pencil, Phone, Plus, Trash2, Users } from '@/app/components/icons';
 import { UserError, userMessage } from '@/lib/userError';
@@ -26,7 +28,7 @@ import { deputyCoverage, type CoverageMember, instrumentText } from '@/lib/instr
 import { amountField } from '@/lib/amount';
 import { isRefusal } from '@/lib/saveAction';
 import { must, useLoad } from '@/lib/loadState';
-import { LoadFailed } from '@/app/components/bw/LoadFailed';
+import { LoadFailed, SavedCopyLine } from '@/app/components/bw/LoadFailed';
 
 const EMPTY = { name: '', instrument: '', phone: '', email: '', fee: '', notes: '' };
 
@@ -69,17 +71,24 @@ export const DeputiesSection: React.FC<{
       : { state: liveLoad.status === 'error' ? 'failed' : 'loading', gigs: [] };
   const [tellAfter, setTellAfter] = React.useState<{ deputy: Deputy; text: string } | null>(null);
 
+  /** The list is the copy kept on this device, from then (no signal); or it was never read: not "No subs yet". */
+  const [savedAt, setSavedAt] = React.useState<number | null>(null);
+  const [notRead, setNotRead] = React.useState(false);
+  const freshFor = React.useRef<string | null>(null);
   const load = React.useCallback(async () => {
-    const { data, error: e } = await listDeputies(bandId);
+    const { data, error: e, savedAt: at } = await keptRead('subs', bandId, () => listDeputies(bandId), () => freshFor.current === bandId);
+    setNotRead(!!e && !deputiesUnavailable(e));
     if (deputiesUnavailable(e)) setUnavailable(true);
-    else if (e) setError(t('Could not load the subs.'));
-    else {
+    else if (!e) {
+      if (!at) freshFor.current = bandId;
+      setSavedAt(at ?? null);
       setDeputies(data);
       onCount?.(data.length);
       setError(null);
     }
     setLoading(false);
-  }, [bandId, t, onCount]);
+  }, [bandId, onCount]);
+  useBackOnline(load, savedAt !== null || notRead);
 
   React.useEffect(() => {
     setLoading(true);
@@ -289,7 +298,8 @@ export const DeputiesSection: React.FC<{
         {!unavailable && <IconButton label={t('Add sub')} variant="outline" size="sm" icon={<Plus />} onClick={() => open('new')} />}
       </div>
 
-      {!loading && !unavailable && coverage.rows.length > 0 && (
+      <SavedCopyLine savedAt={savedAt} />
+      {!loading && !unavailable && !(notRead && deputies.length === 0) && coverage.rows.length > 0 && (
         <Card className="gap-3">
           <div className="flex flex-col gap-0.5">
             <h3 className="bw-label-md">{t('Who covers what')}</h3>
@@ -340,6 +350,8 @@ export const DeputiesSection: React.FC<{
           <p className="bw-label-md">{t('Coming with the next update')}</p>
           <p className="bw-body-sm text-muted-foreground">{t('The subs list will be available as soon as the server is updated.')}</p>
         </Card>
+      ) : notRead && deputies.length === 0 ? (
+        <LoadFailed message={t('Could not load the subs.')} onRetry={() => void load()} />
       ) : deputies.length === 0 ? (
         <Card className="items-center text-center py-6 gap-3">
           <Users className="w-8 h-8 text-muted-foreground" aria-hidden />

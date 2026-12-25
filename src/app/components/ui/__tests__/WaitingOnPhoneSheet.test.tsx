@@ -9,9 +9,11 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import { t } from '@/lib/i18n';
 
 const pending = vi.fn();
+const unread = vi.fn(async () => 0);
 vi.mock('@/lib/offline/syncQueue', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/offline/syncQueue')>()),
   getPendingMutations: () => pending(),
+  unreadableWaiting: () => unread(),
   subscribeToSyncQueue: () => () => undefined,
 }));
 vi.mock('@/lib/offline/storage', async (importOriginal) => ({
@@ -23,7 +25,7 @@ vi.mock('@/lib/liveOutbox', async (importOriginal) => ({
   readLiveOutbox: () => [{ kind: 'note', id: 'n1', songId: 's1', anchor: { type: 'song' }, body: 'capo 2', isNew: true }],
 }));
 
-import { waitingItems } from '../WaitingOnPhoneSheet';
+import { waitingItems, WaitingOnPhoneSheet } from '../WaitingOnPhoneSheet';
 import { OfflineBanner, AppOfflineBanner } from '../OfflineBanner';
 
 const MUTATIONS = [
@@ -89,4 +91,12 @@ describe('what waits on this phone (C-18)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Send now' }));
     expect(sync).toHaveBeenCalled();
   });
+});
+
+it('this device can’t read them: said, with what to do, never "Nothing is waiting any more"', async () => {
+  pending.mockResolvedValue([]);
+  unread.mockResolvedValue(2);
+  render(<WaitingOnPhoneSheet open onClose={() => {}} userId="nobody" online onSendNow={() => {}} />);
+  expect(await screen.findByText(/^This device can’t read some of your changes right now/)).toBeTruthy();
+  expect(screen.queryByText('Nothing is waiting any more')).toBeNull();
 });

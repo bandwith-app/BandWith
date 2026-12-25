@@ -130,6 +130,10 @@ export const REFUSED_LIMIT = 100;
 /** The refused list changed (Settings › Offline & live shows it). */
 export const LIVE_REFUSED_EVENT = 'bw:live-refused';
 export const refusedKey = (userId: string) => `${REFUSED_PREFIX}${userId}`;
+/** Kept apart: a web page still open on the version before can't show these, and stopped at the first. */
+const refusedActionsKey = (userId: string) => `${REFUSED_PREFIX}actions:${userId}`;
+/** A `storage` event about this account's list (null: everything was cleared). */
+export const isRefusedKey = (key: string | null, userId: string) => key === null || key === refusedKey(userId) || key === refusedActionsKey(userId);
 
 /**
  * A gig setlist edited offline (the gig wizard) that met someone else's newer
@@ -183,10 +187,26 @@ export type RefusedRepertoireChange = {
   mutation: { type: 'create_song' | 'create_setlist' | 'save_setlist' | 'edit_song'; payload: unknown };
 };
 /**
+ * A gig cancelled or deleted, an expense or a stage made with no signal, that the server did not
+ * take: no longer admin, or (`reason` changed) someone changed the same gig meanwhile, so it is
+ * asked again. `words`: an expense, to copy. `mutation`: as it was queued, to send it again.
+ */
+export type RefusedAction = {
+  kind: 'action';
+  what: 'delete' | 'cancel' | 'expense' | 'stage';
+  eventId?: string;
+  title: string;
+  words?: string;
+  /** An expense someone else corrected too: what it is now. */
+  theirs?: { words: string; row: Record<string, unknown> };
+  entry?: string;
+  mutation: { type: string; payload: unknown };
+};
+/**
  * A refused change, with its own id in the list (`rid`). `why`: refused by
  * the server, or `stuck` (it never answered, the stuck cap).
  */
-export type RefusedLiveOp = (LiveOp | RefusedGigSetlist | RefusedEventChange | RefusedRepertoireChange) & {
+export type RefusedLiveOp = (LiveOp | RefusedGigSetlist | RefusedEventChange | RefusedRepertoireChange | RefusedAction) & {
   rid?: string;
   why?: 'refused' | 'stuck';
   /**
@@ -200,12 +220,14 @@ export const refusedId = (op: RefusedLiveOp): string => op.rid ?? JSON.stringify
 
 export function readRefusedLiveOps(userId: string | null | undefined): RefusedLiveOp[] {
   if (!userId) return [];
-  try {
-    const v = JSON.parse(localStorage.getItem(refusedKey(userId)) || '[]');
-    return Array.isArray(v) ? (v as RefusedLiveOp[]) : [];
-  } catch {
-    return [];
-  }
+  return [refusedKey(userId), refusedActionsKey(userId)].flatMap((key) => {
+    try {
+      const v = JSON.parse(localStorage.getItem(key) || '[]');
+      return Array.isArray(v) ? (v as RefusedLiveOp[]) : [];
+    } catch {
+      return [];
+    }
+  });
 }
 export const refusedListFull = (userId: string | null | undefined) => readRefusedLiveOps(userId).length >= REFUSED_LIMIT;
 /**
@@ -235,7 +257,8 @@ export function refusedRehearsalNotes(userId: string | null | undefined): number
 export function discardRefusedChanges(userId: string | null | undefined): void {
   if (!userId) return;
   try {
-    localStorage.removeItem(`bw:live_refused:${userId}`);
+    localStorage.removeItem(refusedKey(userId));
+    localStorage.removeItem(refusedActionsKey(userId));
     localStorage.removeItem(`bw:rehearsal_notes_rejected:${userId}`);
   } catch {
     /* storage blocked */
@@ -251,8 +274,11 @@ export function discardRefusedChanges(userId: string | null | undefined): void {
 function writeRefused(userId: string, ops: RefusedLiveOp[], kind?: RefusedLiveOp['kind']): boolean {
   let ok = true;
   try {
-    if (ops.length) localStorage.setItem(refusedKey(userId), JSON.stringify(ops));
-    else localStorage.removeItem(refusedKey(userId));
+    const actions = ops.filter((o) => o.kind === 'action');
+    for (const [key, list] of [[refusedKey(userId), ops.filter((o) => o.kind !== 'action')], [refusedActionsKey(userId), actions]] as const) {
+      if (!list.length) localStorage.removeItem(key);
+      else if (localStorage.getItem(key) !== JSON.stringify(list)) localStorage.setItem(key, JSON.stringify(list));
+    }
   } catch {
     ok = false; /* storage full or blocked */
   }
@@ -263,7 +289,7 @@ const newRid = () => `r-${Date.now().toString(36)}-${Math.random().toString(36).
 /** Kept in the refused list; true only when really written (full list or storage: false). */
 export function keepRefused(
   userId: string,
-  op: LiveOp | RefusedGigSetlist | RefusedEventChange | RefusedRepertoireChange,
+  op: LiveOp | RefusedGigSetlist | RefusedEventChange | RefusedRepertoireChange | RefusedAction,
   why?: 'refused' | 'stuck',
   reason?: 'changed' | 'cancelled',
 ): boolean {
@@ -273,7 +299,7 @@ export function keepRefused(
   // The same song or setlist filed by two tabs (one took the other's pass over): once.
   if (op.kind === 'repertoire' && list.some((o) => o.kind === 'repertoire' && o.what === op.what && o.itemId === op.itemId && JSON.stringify(o.mutation) === JSON.stringify(op.mutation))) return true;
   // Filed before the app was closed: the newer one takes its place (it has the edits made since).
-  const again = (op.kind === 'eventChange' || op.kind === 'repertoire') && op.entry ? list.findIndex((o) => o.kind === op.kind && (o as { entry?: string }).entry === op.entry) : -1;
+  const again = (op.kind === 'eventChange' || op.kind === 'repertoire' || op.kind === 'action') && op.entry ? list.findIndex((o) => o.kind === op.kind && (o as { entry?: string }).entry === op.entry) : -1;
   if (again < 0 && list.length >= REFUSED_LIMIT) return false;
   const kept = { ...withoutTries(op as LiveOpTries & typeof op), rid: newRid(), ...(why ? { why } : {}), ...(reason ? { reason } : {}) } as RefusedLiveOp;
   if (again >= 0) return writeRefused(userId, list.map((o, i) => (i === again ? { ...kept, rid: refusedId(o) } : o)), op.kind);

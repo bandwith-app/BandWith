@@ -15,7 +15,8 @@ describe('handleEventDelete closes only the event it deleted', () => {
     expect(body).toMatch(/if \(!isOpenEvent\(deletedId\)\) return;\s+closeEveryCopy\(nav, 'event', \(e\) => \(e as EventData\)\.eventId === deletedId && \(!onlyDay \|\| \(e as EventData\)\.date === onlyDay\)\);/);
     expect(body).toMatch(/const onlyDay = scope === 'date' \? selectedEvent\.date : null;/);
     expect(body).not.toMatch(/setSelectedEvent\(null\)/);
-    expect(body.match(/closeDeleted\(\);/g)).toHaveLength(3);
+    // One date, a delete kept for later (offline), a quote with work left, the delete itself.
+    expect(body.match(/closeDeleted\(\);/g)).toHaveLength(4);
   });
 });
 

@@ -76,6 +76,8 @@ export interface EventData {
   venueName?: string;
   venueCoordinates?: { lat: number; lng: number };
   _isPendingSync?: boolean;
+  /** Opened from its live pack (no signal): no notes, fee, client or details to go by. */
+  fromPack?: boolean;
   /** A saved draft shown in the calendar (only its author sees it). */
   draftOf?: 'gig' | 'rehearsal' | 'quote';
   /** lib/wizardDrafts id, for gig and rehearsal drafts. */

@@ -68,7 +68,11 @@ export const RehearsalPollCard: React.FC<RehearsalPollCardProps> = ({
   /** "None work" tapped and not saved yet: said once it is, never before (274). */
   const noneSentRef = useRef(false);
   // Taps show at once; the writes follow, and a failure undoes them.
-  const { poll, toggleVote, markNoneWork } = useOptimisticPollVotes(fetchedPoll, currentUserId, {
+  const { poll, toggleVote, markNoneWork, waiting } = useOptimisticPollVotes(fetchedPoll, currentUserId, {
+    onKept: () => {
+      noneSentRef.current = false;
+    },
+    onSent: () => onPollUpdated?.(),
     onSaved: () => {
       if (noneSentRef.current) onShowToast?.(t('Cleared your availability for this poll.'), 'info');
       noneSentRef.current = false;
@@ -651,6 +655,11 @@ export const RehearsalPollCard: React.FC<RehearsalPollCardProps> = ({
                 })}
               </div>
 
+              {waiting && (
+                <p role="status" className="bw-body-sm">
+                  {t('Saved on this phone, sent when you’re back online.')}
+                </p>
+              )}
               <PollSubAnswers pollId={poll.id} options={poll.options || []} />
 
               {/* Admin, or the creator of a proposal: Delete Poll with Confirmation */}

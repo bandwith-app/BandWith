@@ -52,8 +52,15 @@ describe('changes waiting, in plain words', () => {
 
 describe('offline: says how old what you see is (offline phase 1)', () => {
   it('with a last update: "Offline · updated 7:05 PM" (short: one line on a closed Duo)', () => {
+    const device = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
     render(<OfflineBanner isOnline={false} wasOffline={false} lastSyncedAt={Date.now() - 60_000} />);
     expect(screen.getByText(/^Offline · updated \d{1,2}:\d{2}/)).toBeInTheDocument();
+    device.mockRestore();
+  });
+
+  it('connected to a Wi-Fi with nothing behind it: "No internet · updated 7:05 PM" (offline study, Dec 24)', () => {
+    render(<OfflineBanner isOnline={false} wasOffline={false} lastSyncedAt={Date.now() - 60_000} />);
+    expect(screen.getByText(/^No internet · updated \d{1,2}:\d{2}/)).toBeInTheDocument();
   });
 
   it('never updated on this phone: the old words', () => {

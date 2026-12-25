@@ -40,6 +40,7 @@ globalThis.ResizeObserver = class {
   disconnect() {}
 } as unknown as typeof ResizeObserver;
 
+import { listFormDraftKeys, readFormDraft } from '@/lib/formDraft';
 import { QuoteCreationWizard } from '../QuoteCreationWizard';
 import { runGuarded } from '@/lib/unsavedGuard';
 
@@ -173,5 +174,54 @@ describe('121: a new quote starts without a date', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save draft' }));
     await waitFor(() => expect(onCreate).toHaveBeenCalledTimes(1));
     expect(((onCreate as ReturnType<typeof vi.fn>).mock.calls[0] as [Record<string, unknown>])[0].eventDate).toBeUndefined();
+  });
+});
+
+// Offline study, Dec 24: Save again after a lost answer made a second quote. Every try carries the same id.
+describe('a quote keeps its id from one Save to the next', () => {
+  const save = async () => {
+    fireEvent.click(await screen.findByRole('button', { name: 'Save draft' }));
+    await settle();
+  };
+  const sent = (onCreate: ReturnType<typeof vi.fn>, n: number) => onCreate.mock.calls[n][0] as { saveId?: string; saveAgain?: boolean };
+
+  it('not saved, saved again, and after the app was closed: the same one, marked as tried', async () => {
+    const onCreate = vi.fn(async () => false);
+    const first = await openNew(onCreate);
+    fireEvent.change(screen.getByPlaceholderText('Client full name'), { target: { value: 'Emma Parker' } });
+    await save();
+    expect(sent(onCreate, 0)).toMatchObject({ saveId: expect.any(String), saveAgain: false });
+    await save();
+    expect(sent(onCreate, 1)).toMatchObject({ saveId: sent(onCreate, 0).saveId, saveAgain: true });
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 700));
+    });
+    first.unmount();
+    await openNew(onCreate);
+    await save();
+    expect(sent(onCreate, 2)).toMatchObject({ saveId: sent(onCreate, 0).saveId, saveAgain: true });
+  });
+
+  // Review of part 1: the saved quote's draft came back while the editor was closing, and saving it made a second quote.
+  it('saved: no draft is left on the device, while the editor closes and after', async () => {
+    const drafts = () => listFormDraftKeys('quote-new').filter((k) => readFormDraft(k));
+    const onCreate = vi.fn(async () => {
+      await new Promise((r) => setTimeout(r, 30));
+      return true;
+    });
+    const first = await openNew(onCreate);
+    fireEvent.change(screen.getByPlaceholderText('Client full name'), { target: { value: 'Emma Parker' } });
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 700));
+    });
+    expect(drafts()).toHaveLength(1);
+    await save();
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 700));
+    });
+    expect(onCreate).toHaveBeenCalledTimes(1);
+    expect(drafts()).toEqual([]);
+    first.unmount();
+    expect(drafts()).toEqual([]);
   });
 });

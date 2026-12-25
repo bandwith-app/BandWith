@@ -23,7 +23,10 @@
 import { getSafeUser } from './supabase';
 import { sendMessage, chatErrorMessage, type Message } from './services/chats';
 import { isNoAnswer, isOfflineError } from './offline/networkErrors';
-import { readChatOutbox, readChatOutboxAll, writeChatOutbox, deleteChatOutboxEntry, type ChatOutboxEntry } from './offline/storage';
+import { chatFilePath } from './chatFiles';
+import { removeChatFile, uploadChatFile } from './services/chatFileStorage';
+import { t } from './i18n';
+import { keepChatFile, readChatFile, readChatOutbox, readChatOutboxAll, writeChatOutbox, deleteChatOutboxEntry, type ChatOutboxEntry } from './offline/storage';
 
 export type ChatOutboxItem = ChatOutboxEntry;
 
@@ -115,6 +118,7 @@ export function putChatOutbox(userId: string | null | undefined, item: ChatOutbo
     const clean: ChatOutboxItem = { chatId: item.chatId, clientId: item.clientId, body: item.body, createdAt: item.createdAt };
     if (item.replyToId) clean.replyToId = item.replyToId;
     if (typeof item.refused === 'string') clean.refused = item.refused;
+    if (item.file) clean.file = item.file;
     writeChatOutbox(userId, [...list, clean]);
     const kept = readChatOutbox(userId).some(
       (x) => x.clientId === clean.clientId && x.body === clean.body && x.refused === clean.refused,
@@ -122,6 +126,64 @@ export function putChatOutbox(userId: string | null | undefined, item: ChatOutbo
     if (kept) forgetUnsaved(userId, [clean.clientId]);
     return kept;
   });
+}
+
+/**
+ * A photo or a file, kept with its message before it goes up: closing the app on a weak signal, or
+ * with none, loses neither. False: no room for it on this device, nothing is kept.
+ */
+export async function putChatFileOutbox(userId: string, item: ChatOutboxItem & { file: NonNullable<ChatOutboxItem['file']> }, file: Blob): Promise<boolean> {
+  if (!(await keepChatFile(userId, item.clientId, file))) return false;
+  if (await putChatOutbox(userId, item)) return true;
+  await dropChatOutbox(userId, item.clientId);
+  return false;
+}
+
+/** Try again on a kept file the server refused: it waits like the others. False: it isn't on this device any more. */
+export function chatFileAgain(userId: string, clientId: string): Promise<boolean> {
+  return inOrder(async () => {
+    const list = await readValid(userId);
+    if (!list.some((x) => x.clientId === clientId && x.file)) return false;
+    writeChatOutbox(userId, list.map(({ refused, ...x }) => (x.clientId === clientId || refused === undefined ? x : { ...x, refused })));
+    return true;
+  });
+}
+
+const rawOf = (error: unknown) => String((error as { message?: string } | null)?.message ?? '');
+/**
+ * Storage's answer to an upload under a name already used: a stored object (409, "already exists")
+ * or one a saved message carries (299's upload rule). Its message then says if it may not go at all.
+ */
+export const isChatFileNameTaken = (error: unknown): boolean =>
+  /already exists|duplicate|\b409\b|row-level security/i.test(rawOf(error));
+
+/** Not allowed there any more, or a kind or size the server doesn't take: no retry can change it. */
+export const isUploadRefused = (error: unknown): boolean => /not allowed|mime type|maximum allowed size|unauthorized/i.test(rawOf(error));
+
+/** Its file up (a name taken: an earlier try landed), then its message. */
+async function sendKeptFile(uid: string, item: ChatOutboxItem & { file: NonNullable<ChatOutboxItem['file']> }): Promise<{ data: Message | null; error: unknown; refused?: string }> {
+  const bytes = await readChatFile(uid, item.clientId);
+  if (!bytes) return { data: null, error: null, refused: t('This file isn’t on this phone any more. Attach it again.') };
+  let file = item.file;
+  for (let renewed = false; ; renewed = true) {
+    const up = await uploadChatFile(file.path, new Blob([bytes], { type: file.mime }), file.mime);
+    const landed = isChatFileNameTaken(up.error);
+    if (up.error && !landed) {
+      return { data: null, error: up.error, ...(isUploadRefused(up.error) ? { refused: '' } : {}) };
+    }
+    const { data, error } = await sendMessage(item.chatId, item.body, 'file', undefined, item.clientId, uid, { file });
+    if (!error && data) return { data, error: null };
+    // Cleaned up since it went up (a day old): once more, under a new name.
+    if (landed && !renewed && /chat_file_missing/.test(rawOf(error))) {
+      file = { ...file, path: chatFilePath(item.chatId, uid, file.name) };
+      continue;
+    }
+    if (/chat_file_/.test(rawOf(error)) || isRefusal(error)) {
+      void removeChatFile(file.path);
+      return { data: null, error, refused: chatErrorMessage(error, '') };
+    }
+    return { data: null, error };
+  }
 }
 
 /** Marks a message refused only while it is still there (a Delete or a deleted account never brings it back). */
@@ -237,6 +299,18 @@ const sendsDone = (): Promise<void> => {
   });
 };
 
+/**
+ * Files going up from the chat on screen, by client id: a big one on a weak signal takes minutes, and
+ * a flush neither sends it a second time nor makes the other messages wait. Given up after 15 minutes.
+ */
+const filesGoing = new Map<string, number>();
+const FILE_SEND_MAX_MS = 15 * 60_000;
+export function beginChatFileSend(clientId: string): () => void {
+  filesGoing.set(clientId, Date.now());
+  return () => void filesGoing.delete(clientId);
+}
+const fileGoing = (clientId: string): boolean => Date.now() - (filesGoing.get(clientId) ?? -FILE_SEND_MAX_MS) < FILE_SEND_MAX_MS;
+
 /** Tries per message in one flush before it waits for the next one (CR6 M4). */
 export const CHAT_FLUSH_TRIES = 3;
 /** Waits between those tries. */
@@ -280,16 +354,18 @@ export function flushChatOutbox(
         // Still waiting, as it reads now? (Try again or Delete may have
         // handled it meanwhile: Codex r-old B3.)
         const now = (await listChatOutbox(uid)).find((x) => x.clientId === item.clientId);
-        if (!now || now.refused !== undefined) break;
+        if (!now || now.refused !== undefined || fileGoing(item.clientId)) break;
         // The writer is passed on too: sendMessage refuses to send as anyone else.
-        const { data, error } = await sendMessage(now.chatId, now.body, 'text', now.replyToId ?? undefined, now.clientId, uid);
+        const { data, error, refused } = now.file
+          ? await sendKeptFile(uid, { ...now, file: now.file })
+          : { ...(await sendMessage(now.chatId, now.body, 'text', now.replyToId ?? undefined, now.clientId, uid)), refused: undefined };
         if (!error && data) {
           await dropChatOutbox(uid, now.clientId);
           result.sent.push({ chatId: now.chatId, clientId: now.clientId, message: data });
           break;
         }
-        if (isRefusal(error)) {
-          const reason = chatErrorMessage(error, '');
+        if (refused !== undefined || isRefusal(error)) {
+          const reason = refused ?? chatErrorMessage(error, '');
           await markRefused(uid, now.clientId, reason);
           result.refused.push({ chatId: now.chatId, clientId: now.clientId, reason, denied: isDenied(error) });
           break;

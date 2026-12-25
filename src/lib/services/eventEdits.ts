@@ -52,7 +52,7 @@ const notOnWaiting = (): { error: StaleFeeError } => {
   return { error: staleFeeError() };
 };
 
-const offlineNow = () => typeof navigator !== 'undefined' && navigator.onLine === false;
+const offlineNow = () => !getIsNetworkOnline();
 
 /**
  * Queues the change for the next sync. Only to-dos / lineup / setlist

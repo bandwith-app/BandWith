@@ -10,6 +10,7 @@ import { extrasOf, mergeExtras, remainingExtras, lineupDiff, replayEventExtras, 
 import * as eventsService from '@/lib/services/events';
 import { afterGivenUp, FEE_COLUMNS, sendFeeSave, splitFeePatch, type FeeSave, type WaitingFees } from '@/lib/services/eventFees';
 import { clashedEventChange, eventTitleOf, isEventMutation, refusedEventChange, refusedReason } from './droppedEventChange';
+import { actionKey, CHANGED_SINCE, isKeptAction, refusedAction, replayDelete, replayKeptAction, sendsSettled, setRealGigIds, trackSend, type KeptActionType, type KeptOutcome } from './keptActionReplay';
 import { sameUnit, settleClash, type EventRow, type RowEdit } from '@/lib/eventRowChange';
 import { saveEventRow } from '@/lib/services/eventRowSave';
 import { EVENT_CANCELLED, isCancelledNow } from '@/lib/services/cancelledMeanwhile';
@@ -17,7 +18,7 @@ import { supabase } from '@/lib/supabase';
 import { t } from '@/lib/i18n';
 import { occursOn } from '@/lib/recurrenceSkips';
 import type { SeriesSeen } from '@/lib/inviteWhen';
-import { isStuck, keepRefused, LIVE_REFUSED_EVENT, readRefusedLiveOps, refusedId, removeRefusedLiveOp } from '@/lib/liveOutbox';
+import { isStuck, keepRefused, LIVE_REFUSED_EVENT, readRefusedLiveOps, refusedId, removeRefusedLiveOp, type RefusedAction } from '@/lib/liveOutbox';
 import { newOfflineId } from '@/lib/uuid';
 import { takePass } from './oneTabPass';
 import { requestSync } from './syncNow';
@@ -51,8 +52,9 @@ export interface OfflineMutation {
    * repertoireReplay.ts), with ids made on the phone.
    * edit_song: changes to a song of the band made with no signal (songEditReplay.ts).
    * pack_gear: an item of a gig's gear ticked or unticked with no signal (310, useGigPacked.ts).
+   * poll_vote, add_expense, cancel_gig, save_stage: done with no signal (keptActionReplay.ts).
    */
-  type: 'create_event' | 'update_event' | 'delete_event' | 'rsvp' | 'create_song' | 'create_setlist' | 'save_setlist' | 'edit_song' | 'pack_gear';
+  type: 'create_event' | 'update_event' | 'delete_event' | 'rsvp' | 'create_song' | 'create_setlist' | 'save_setlist' | 'edit_song' | 'pack_gear' | KeptActionType;
   timestamp: number;
   payload: any;
   retryCount: number;
@@ -77,7 +79,9 @@ export interface DroppedMutation {
    */
   reason: 'max_retries' | 'orphaned' | 'refused';
   /** Refused because someone else changed the gig's fees meanwhile (282), cancelled it while it was being edited, or changed the same of its own fields (`row`: only those were refused). */
-  changed?: 'fee' | 'cancelled' | 'row';
+  changed?: 'fee' | 'cancelled' | 'row' | 'since';
+  /** `since`, an expense: what it is now, in words and as it is stored. */
+  theirs?: RefusedAction['theirs'];
   /** Filed in the not-saved list by the pass itself (a song or setlist, 317; a gig or rehearsal change). */
   kept?: boolean;
   /** `row`: the event's name as the server has it. */
@@ -203,10 +207,61 @@ export const withOfflineQueuesHeld = async <T>(fn: () => Promise<T>, waitMs = 60
   }
 };
 
+/**
+ * What a web page still open on the version before (or a site put back to it) would drop as unknown, or
+ * send without looking: kept under a key of its own that it doesn't read. The key begins as the refused
+ * list's: that version's sign-out keeps those too. An account's queue only; the rest stays in one.
+ */
+export const KEPT_QUEUE_PREFIX = 'bw:live_refused:queue:';
+const keptQueueOf = (key: string): string | null => {
+  const uid = key.startsWith(OFFLINE_QUEUE_PREFIX) ? key.slice(OFFLINE_QUEUE_PREFIX.length) : '';
+  return uid && uid !== 'anonymous' ? `${KEPT_QUEUE_PREFIX}${uid}` : null;
+};
+const isNewKind = (m: OfflineMutation): boolean => isAction(m) || (m.type === 'save_setlist' && !!m.payload?.keepName);
+
+/** The two as one list, in the order they were made. Null: nothing stored. */
+const joined = async (key: string, get: (key: string) => Promise<OfflineMutation[] | null>): Promise<OfflineMutation[] | null> => {
+  const keptKey = keptQueueOf(key);
+  const [main, all] = [await get(key), keptKey ? await get(keptKey) : null].map((x) => (Array.isArray(x) ? x : null));
+  // Moved to the first one, the app closed before it left the second (writeQueue): the first has it.
+  const inMain = new Set(main?.map((m) => m.id));
+  const kept = all?.filter((m) => !inMain.has(m.id)) ?? null;
+  if (!main || !kept?.length) return main ?? kept;
+  const out: OfflineMutation[] = [];
+  let next = 0;
+  for (const m of main) {
+    while (next < kept.length && kept[next].timestamp < m.timestamp) out.push(kept[next++]);
+    out.push(m);
+  }
+  return [...out, ...kept.slice(next)];
+};
+
+/** Stores the queue. False: not stored, and it is as it was. */
+const writeQueue = async (key: string, items: OfflineMutation[]): Promise<boolean> => {
+  const keptKey = keptQueueOf(key);
+  if (!keptKey) return setOfflineItem(key, items);
+  let had: Record<string, OfflineMutation[] | null>;
+  try {
+    had = { [key]: await getOfflineItemOrThrow<OfflineMutation[]>(key), [keptKey]: await getOfflineItemOrThrow<OfflineMutation[]>(keptKey) };
+  } catch {
+    // One of the two can't be read: nothing is written, or what it holds would go.
+    return false;
+  }
+  const next = { [key]: items.filter((m) => !isNewKind(m)), [keptKey]: items.filter(isNewKind) };
+  // The one an entry moves to goes first: closed in between, it is in both, never in none.
+  const moved = next[key].some((m) => had[keptKey]?.some((x) => x.id === m.id));
+  const [first, second] = moved ? [key, keptKey] : [keptKey, key];
+  const store = async (k: string) => (next[k].length === 0 && !had[k]?.length && k === keptKey) || setOfflineItem(k, next[k]);
+  if (!(await store(first))) return false;
+  if (await store(second)) return true;
+  if (had[first]) await setOfflineItem(first, had[first]).catch(() => false);
+  else await removeOfflineItem(first).catch(() => undefined);
+  return false;
+};
+
 const readQueue = async (key: string): Promise<OfflineMutation[] | null> => {
-  const items = await getOfflineItem<OfflineMutation[]>(key);
-  if (!Array.isArray(items)) return null;
-  noteMade(items);
+  const items = await joined(key, getOfflineItem);
+  if (items) noteMade(items);
   return items;
 };
 
@@ -214,12 +269,15 @@ const readQueue = async (key: string): Promise<OfflineMutation[] | null> => {
 const readQueueToChange = async (key: string): Promise<OfflineMutation[]> => {
   let items: unknown;
   try {
-    items = await getOfflineItemOrThrow<OfflineMutation[]>(key);
+    items = await joined(key, getOfflineItemOrThrow);
   } catch {
     throw new Error(OFFLINE_SAVE_FAILED);
   }
   return Array.isArray(items) ? items : [];
 };
+
+/** The queue to take something out of, or change: null when none is stored, or it can't all be read (then nothing is written). */
+const readWholeQueue = (key: string): Promise<OfflineMutation[] | null> => joined(key, getOfflineItemOrThrow).catch(() => null);
 
 /** Best-effort owner of a queued mutation, from fields callers already put in the payload. */
 const ownerHint = (m: OfflineMutation): string | undefined =>
@@ -249,7 +307,7 @@ const adoptOrphanQueue = async (fromKey: string, userId: string): Promise<void> 
     const key = getOfflineQueueKey(owner);
     const current = await readQueueToChange(key);
     const known = new Set(current.map((m) => m.id));
-    if (!(await setOfflineItem(key, [...current, ...items.filter((m) => !known.has(m.id))]))) return;
+    if (!(await writeQueue(key, [...current, ...items.filter((m) => !known.has(m.id))]))) return;
   }
   await removeOfflineItem(fromKey);
 };
@@ -282,6 +340,8 @@ export const setOfflineQueueUser = (userId: string | null): void => {
 };
 
 let authBound = false;
+/** Nobody will say who is signed in: not waited for. */
+let authSilent = false;
 const ensureAuthBinding = () => {
   if (authBound) return;
   authBound = true;
@@ -293,13 +353,14 @@ const ensureAuthBinding = () => {
       setOfflineQueueUser(session?.user?.id ?? null);
     });
   } catch (err) {
+    authSilent = true;
     console.warn('[SyncQueue] Could not subscribe to auth changes:', err);
   }
 };
 
 const resolveUser = async (): Promise<string | null> => {
   ensureAuthBinding();
-  if (!userResolved) {
+  if (!userResolved && !authSilent) {
     await Promise.race([
       userReady,
       new Promise<void>((resolve) => setTimeout(resolve, USER_RESOLVE_TIMEOUT_MS)),
@@ -349,10 +410,45 @@ const retryTimes = (m: OfflineMutation[]): number[] => m.flatMap((x) => (x.nextR
 const waitingNow = (mutations: OfflineMutation[]): OfflineMutation[] =>
   mutations.filter((m) => !(m.type === 'rsvp' && isAnswerSending(m.payload?.requestId)));
 
+/** How many waited when the queue could last be read: said when it can't be. */
+const seenKey = (userId: string): string => `bw:${userId}:waiting_seen`;
+const seenCount = (userId: string): number => {
+  try {
+    return Number(localStorage.getItem(seenKey(userId))) || 0;
+  } catch {
+    return 0;
+  }
+};
+/**
+ * How many changes wait in a queue this device can't read now (its storage is broken): nothing of it
+ * is sent, and that has to be seen. 0: it can be read.
+ */
+export const unreadableWaiting = async (): Promise<number> => {
+  const userId = await resolveUser();
+  if (!userId || (await joined(getOfflineQueueKey(userId), getOfflineItemOrThrow).then(() => true, () => false))) return 0;
+  return seenCount(userId);
+};
+
+/** What the bar counts, and when the refused ones go again. */
+const countWaiting = async (): Promise<[count: number, retryAt: number[]]> => {
+  const userId = currentUserId;
+  const mutations = waitingNow(await getPendingMutations());
+  const unread = await unreadableWaiting();
+  if (!unread && userId && userId === currentUserId) {
+    try {
+      if (mutations.length > 0) localStorage.setItem(seenKey(userId), String(mutations.length));
+      else localStorage.removeItem(seenKey(userId));
+    } catch {
+      // Only a count.
+    }
+  }
+  return [Math.max(mutations.length, unread), retryTimes(mutations)];
+};
+
 const notifySubscribers = async () => {
   try {
-    const mutations = waitingNow(await getPendingMutations());
-    subscribers.forEach((cb) => cb(mutations.length, retryTimes(mutations)));
+    const now = await countWaiting();
+    subscribers.forEach((cb) => cb(...now));
   } catch {
     // Ignore
   }
@@ -363,7 +459,7 @@ export const rereadSyncQueue = (): void => void notifySubscribers();
 
 export const subscribeToSyncQueue = (cb: SyncCallback): (() => void) => {
   subscribers.add(cb);
-  getPendingMutations().then((all) => { const m = waitingNow(all); cb(m.length, retryTimes(m)); }).catch(() => cb(0, []));
+  countWaiting().then((now) => cb(...now)).catch(() => cb(0, []));
   return () => subscribers.delete(cb);
 };
 
@@ -428,7 +524,8 @@ const touches: Record<EventPart, (payload: any) => boolean> = {
  * server never knew it, only the queue can turn it into the real one.
  */
 export const isOfflineEventId = (id: unknown): boolean => isTempId(id);
-const realEventId = (id: string): string => tempIdMap.get(id) ?? id;
+export const realEventId = (id: string): string => tempIdMap.get(id) ?? id;
+setRealGigIds(realEventId);
 
 /**
  * Does an earlier change of the same `parts` of this event still wait in this account's queue (or
@@ -546,16 +643,22 @@ export const enqueueMutation = async (
     }
     // An item ticked, then unticked: only how it is now is sent.
     if (type === 'pack_gear') current = current.filter((m) => !(m.type === type && m.payload?.gigId === payload.gigId && m.payload?.itemId === payload.itemId));
+    // Done again before it was sent: only the last one goes.
+    const again = actionKey(type, payload);
+    if (again) current = current.filter((m) => actionKey(m.type, m.payload) !== again);
     // A form opened on a gig made offline, sent since: kept with its real id (the map of the two is
     // lost when the app closes).
     const waiting = new Set(current.filter((m) => m.type === 'create_event').flatMap(tempIdsOf));
     const sentSince = new Map([...madeHere].filter(([t]) => !waiting.has(t)));
     const real = (m: OfflineMutation) => withRealGig(withRealEventId(withRealEventId(m), sentSince), sentSince);
-    if (opts.first) current.push(real({ ...opts.first, id: newOfflineId(), timestamp: Date.now(), retryCount: 0 }));
+    // Always after what waits already, two in the same instant or the phone's clock moved back: the order is by it.
+    const last = current.reduce((most, m) => Math.max(most, m.timestamp || 0), 0);
+    newMutation.timestamp = Math.max(newMutation.timestamp, last + 1);
+    if (opts.first) current.push(real({ ...opts.first, id: newOfflineId(), timestamp: newMutation.timestamp++, retryCount: 0 }));
     current.push(real(newMutation));
     // Nothing stored (storage full, write aborted): the caller must not say
     // "Saved offline" (Codex review 12-13 A2).
-    if (!(await setOfflineItem(key, current))) throw new Error(OFFLINE_SAVE_FAILED);
+    if (!(await writeQueue(key, current))) throw new Error(OFFLINE_SAVE_FAILED);
     noteMade([newMutation]);
   });
   notifySubscribers();
@@ -572,10 +675,10 @@ export const removeAnswerRequest = async (requestId: string, owner?: string | nu
     const userId = owner !== undefined ? owner : await resolveUser();
     await withQueueLock(async () => {
       const key = getOfflineQueueKey(userId);
-      const current = await readQueue(key);
+      const current = await readWholeQueue(key);
       if (current === null || !current.some((m) => m.type === 'rsvp' && m.payload?.requestId === requestId)) return;
       answersLeft++;
-      await setOfflineItem(key, current.filter((m) => !(m.type === 'rsvp' && m.payload?.requestId === requestId)));
+      await writeQueue(key, current.filter((m) => !(m.type === 'rsvp' && m.payload?.requestId === requestId)));
     });
     notifySubscribers();
   } catch (err) {
@@ -696,10 +799,10 @@ export const removeMutation = async (id: string): Promise<void> => {
   const userId = await resolveUser();
   await withQueueLock(async () => {
     const key = getOfflineQueueKey(userId);
-    const current = await readQueue(key);
+    const current = await readWholeQueue(key);
     if (current === null) return;
     if (current.some((m) => m.id === id && m.type === 'rsvp')) answersLeft++;
-    if (!(await setOfflineItem(key, current.filter((m) => m.id !== id)))) console.warn('[SyncQueue] could not store the queue without', id);
+    if (!(await writeQueue(key, current.filter((m) => m.id !== id)))) console.warn('[SyncQueue] could not store the queue without', id);
   });
   notifySubscribers();
 };
@@ -726,7 +829,7 @@ export const changeQueuedMutation = async (
     if (payload == null) return false;
     const next = [...current];
     next[at] = { ...current[at], payload, rev: (current[at].rev ?? 0) + 1 };
-    return setOfflineItem(key, next);
+    return writeQueue(key, next);
   });
   notifySubscribers();
   return done;
@@ -737,9 +840,9 @@ export const removeQueuedMutations = async (pick: (m: OfflineMutation) => boolea
   const userId = await resolveUser();
   await withQueueLock(async () => {
     const key = getOfflineQueueKey(userId);
-    const current = await readQueue(key);
+    const current = await readWholeQueue(key);
     if (current === null || !current.some(pick)) return;
-    await setOfflineItem(key, current.filter((m) => !pick(m)));
+    await writeQueue(key, current.filter((m) => !pick(m)));
   }).catch(() => undefined);
   notifySubscribers();
 };
@@ -752,6 +855,7 @@ export const clearOfflineQueue = async (userId?: string | null): Promise<void> =
   const target = userId !== undefined ? userId : await resolveUser();
   await withQueueLock(async () => {
     await removeOfflineItem(getOfflineQueueKey(target));
+    if (target) await removeOfflineItem(`${KEPT_QUEUE_PREFIX}${target}`);
     await removeOfflineItem(LEGACY_MUTATION_QUEUE_KEY);
   });
   tempIdMap.clear();
@@ -852,6 +956,9 @@ const extrasOnlyMutation = (from: OfflineMutation, left: ExtrasLeft): OfflineMut
   retryCount: 0,
 });
 
+/** Cancelled, deleted as it was seen, an expense, a stage: "Not saved" keeps the whole of it, to send again. */
+const isAction = (m: OfflineMutation): boolean => isKeptAction(m.type) || (m.type === 'delete_event' && !!m.payload?.asSeen);
+
 const resolveEventId = (eventId: any): { id: any; orphaned: boolean } => {
   if (!isTempId(eventId)) return { id: eventId, orphaned: false };
   const real = tempIdMap.get(eventId);
@@ -862,10 +969,10 @@ const resolveEventId = (eventId: any): { id: any; orphaned: boolean } => {
 const keepPayload = (mutation: OfflineMutation, owner: string | null, keys: readonly string[]) =>
   withQueueLock(async () => {
     const key = getOfflineQueueKey(owner);
-    const stored = await readQueue(key);
+    const stored = await readWholeQueue(key);
     if (!stored) return;
     const next = stored.map((m) => (m.id === mutation.id ? { ...m, payload: { ...m.payload, ...Object.fromEntries(keys.filter((k) => mutation.payload[k] !== undefined).map((k) => [k, mutation.payload[k]])) } } : m));
-    if (!(await setOfflineItem(key, next))) throw new Error(OFFLINE_SAVE_FAILED);
+    if (!(await writeQueue(key, next))) throw new Error(OFFLINE_SAVE_FAILED);
   });
 
 /** Who this change is about to take off its lineup is written on it first: told once it is saved, also after a restart. */
@@ -914,11 +1021,35 @@ const sendRow = async (mutation: OfflineMutation, eventId: string, owner: string
   return { ok: false, error: new Error('The event keeps changing') };
 };
 
+/** The longest a first send is waited for: a write is given up 15 s after it began (writeDeadline.ts), 4 of them gone already. */
+const FIRST_SEND_MS = 12_000;
+
+/** Sent with keptActionReplay: with no answer it waits; anything else the server says is its answer. */
+const sendKept = async (send: () => Promise<KeptOutcome>): Promise<ExecOutcome> => {
+  let error: unknown;
+  try {
+    const out = await send();
+    if (out.ok) return { ok: true };
+    if (out.refused) return { ok: false, error: out.error, refused: true };
+    error = out.error;
+  } catch (err) {
+    error = err;
+  }
+  const refused = !!(error as { refused?: unknown } | null)?.refused || !isTransientSyncError(error);
+  return { ok: false, error, ...(refused ? { refused } : {}) };
+};
+
 /** `made`: a band gig's create as it is stored, when edits made while it waited are folded into `mutation`. */
 const executeMutation = async (mutation: OfflineMutation, owner: string | null = null, clashed: DroppedMutation[] = [], made?: OfflineMutation): Promise<ExecOutcome> => {
   if (isRepertoireMutation(mutation.type)) {
     const out = await replayRepertoire(mutation.type, mutation.payload, owner);
     return out.ok ? { ok: true } : { ok: false, error: out.error, ...(out.refused ? { refused: true } : {}) };
+  }
+  if (isKeptAction(mutation.type)) {
+    const { type, payload } = mutation;
+    const target = resolveEventId(payload?.eventId);
+    if (target.orphaned) return { ok: false, orphaned: true, error: new Error(`Offline event ${payload?.eventId} no longer pending`) };
+    return sendKept(() => replayKeptAction(type, payload?.eventId ? { ...payload, eventId: target.id } : payload));
   }
   if (mutation.type === 'pack_gear') {
     // Refused: off the lineup since, or the gig or the item is gone.
@@ -1198,6 +1329,7 @@ const executeMutation = async (mutation: OfflineMutation, owner: string | null =
     if (target.orphaned) {
       return { ok: false, orphaned: true, error: new Error(`Offline event ${mutation.payload?.eventId} no longer pending`) };
     }
+    if (mutation.payload?.asSeen) return sendKept(() => replayDelete({ ...mutation.payload, eventId: target.id }));
     const { error } = await eventsService.deleteEvent(target.id);
     return error ? { ok: false, error } : { ok: true };
   }
@@ -1305,13 +1437,29 @@ const editsOfLanded = ({ create, edits }: FoldedCreate, realId: string): Offline
 /** Stores a create as it is about to be sent (FoldedCreate). False: not stored (no room, or taken out meanwhile), so it is not sent. */
 const keepAsSent = (create: OfflineMutation, edits: OfflineMutation[], key: string): Promise<boolean> =>
   withQueueLock(async () => {
-    const stored = await readQueue(key);
+    const stored = await readWholeQueue(key);
     if (!stored?.some((m) => m.id === create.id)) return false;
     const inIt = new Map(edits.map((e) => [e.id, e.rev ?? 0]));
     const next = stored
       .filter((m) => !inIt.has(m.id) || (m.rev ?? 0) > inIt.get(m.id)!)
       .map((m) => (m.id === create.id ? { ...m, payload: create.payload } : m));
-    return setOfflineItem(key, next);
+    return writeQueue(key, next);
+  });
+
+/** Sent, but with no room on the device to write it on the entry. */
+const sentUnwritten = new Set<string>();
+export const wasSent = (m: OfflineMutation): boolean => !!m.payload?.sent || sentUnwritten.has(m.id);
+
+/** A kept action is about to be sent: written on it first, so an Undo knows. False: taken back or changed since; it is looked at again. */
+const markSent = (action: OfflineMutation, key: string): Promise<boolean> =>
+  withQueueLock(async () => {
+    const stored = await readWholeQueue(key);
+    const at = stored?.findIndex((m) => m.id === action.id && (m.rev ?? 0) === (action.rev ?? 0)) ?? -1;
+    if (!stored || at < 0) return false;
+    if (stored[at].payload?.sent) return true;
+    // Not stored (the device is full): it goes all the same.
+    if (!(await writeQueue(key, stored.map((m, i) => (i === at ? { ...m, payload: { ...m.payload, sent: true } } : m))))) sentUnwritten.add(action.id);
+    return true;
   });
 
 /** The gigs made offline that still wait, by the id they have here, each with its edits so far in it. */
@@ -1408,8 +1556,15 @@ export const processSyncQueue = async (
     if (!userId) return result;
     result.owner = userId;
     const key = getOfflineQueueKey(userId);
-    const snapshot = (await getPendingMutations()) || [];
-    if (snapshot.length === 0) return result;
+    await queueLock; // let a pending orphan-queue migration land first
+    // Half of it read (the gig without its expense, or the other way round) would send the wrong things: the next pass.
+    const snapshot = (await readWholeQueue(key)) ?? [];
+    if (snapshot.length === 0) {
+      // Said as waiting after a read that failed for a moment: nothing does.
+      if (seenCount(userId) > 0) void notifySubscribers();
+      return result;
+    }
+    noteMade(snapshot);
     // All of it waits for the token: the next pass looks again.
     if (!(await signedInAs(userId))) return result;
     if (!(await findSentElsewhere(snapshot).catch(() => false))) return result;
@@ -1450,6 +1605,11 @@ export const processSyncQueue = async (
         foldedInto.delete(create.id);
         processed.add(create.id);
         processed.add(m.id);
+        // Its stage, an expense, "cancelled": they go with it.
+        const ids = tempIdsOf(create);
+        for (let i = work.length - 1; i >= 0; i--) {
+          if (isKeptAction(work[i].type) && ids.includes(work[i].payload?.eventId)) processed.add(work.splice(i, 1)[0].id);
+        }
         continue;
       }
       if (m.type === 'create_event') {
@@ -1489,8 +1649,13 @@ export const processSyncQueue = async (
      * A gig or rehearsal change refused or given up: kept in "Not saved" here, whoever runs the pass
      * (final audit M1: the sign-out's, "Send now"'s and "Try again"'s were in no list).
      */
-    const fileChange = (d: DroppedMutation): boolean =>
-      keepRefused(userId, { ...refusedEventChange(d, t, eventTitleOf), entry: d.mutation.id }, 'refused', refusedReason(d));
+    const fileChange = (d: DroppedMutation): boolean => {
+      const action = isAction(d.mutation) ? refusedAction(d.mutation, eventTitleOf) : null;
+      if (action) return keepRefused(userId, d.theirs ? { ...action, theirs: d.theirs } : action, 'refused', d.changed ? 'changed' : undefined);
+      return keepRefused(userId, { ...refusedEventChange(d, t, eventTitleOf), entry: d.mutation.id }, 'refused', refusedReason(d));
+    };
+    /** Goes to "Not saved" when it is refused. */
+    const filed = (m: OfflineMutation): boolean => isEventMutation(m.type) || (isKeptAction(m.type) && m.type !== 'poll_vote');
     /** Creates refused, and not on the server: their edits go in them again, one of them may be what makes them pass. */
     const notThere = new Set<string>();
     /** Gigs that were on the server, or are now, with edits still to go: the edits, then what goes with the gig. */
@@ -1548,12 +1713,15 @@ export const processSyncQueue = async (
       // A rehearsal for a gig that still waits goes after it: sent first, it would have no gig.
       const itsGig = forGigOf(mutation);
       if (isTempId(itsGig) && !tempIdMap.has(itsGig) && ordered.some((m) => m.type === 'create_event' && !processed.has(m.id) && tempIdsOf(m).includes(itsGig))) continue;
+      // What was done on a gig that still waits goes after it too.
+      const onGig = isAction(mutation) ? mutation.payload?.eventId : undefined;
+      if (isTempId(onGig) && !tempIdMap.has(onGig) && ordered.some((m) => m.type === 'create_event' && !processed.has(m.id) && tempIdsOf(m).includes(onGig))) continue;
       if (mutation.type === 'create_setlist' || mutation.type === 'save_setlist') {
         const gone = refusedSongIds(userId);
         const needs = ((mutation.payload as QueuedSetlist)?.songs ?? []).some((x) => songsWaiting.has(x.song_id) && !gone.has(x.song_id));
         if (needs) continue;
       }
-      if (target && (feeQueued(mutation) ? feesPending.has(target) : extrasPending.has(target) || (mutation.type === 'update_event' && rowsPending.has(target)))) {
+      if (target && (feeQueued(mutation) ? feesPending.has(target) : extrasPending.has(target) || (['update_event', 'cancel_gig', 'delete_event'].includes(mutation.type) && rowsPending.has(target)))) {
         if (carriesFees(mutation)) feesPending.add(target);
         continue;
       }
@@ -1595,9 +1763,20 @@ export const processSyncQueue = async (
         if (!(await keepAsSent(mutation, foldedInto.get(mutation.id)?.edits ?? [], key).catch(() => false))) continue;
         if (currentUserId !== userId) break;
       }
+      const kept = isAction(mutation) ? actionKey(mutation.type, mutation.payload) : null;
+      // Sent as it was: only what an earlier try left may be found done as ours.
+      const toSend = wasSent(mutation) ? { ...mutation, payload: { ...mutation.payload, sent: true } } : { ...mutation };
+      if (kept) {
+        // Its first send may still be on its way: its answer first, or the two would cross.
+        await sendsSettled(kept, FIRST_SEND_MS);
+        if (currentUserId !== userId || pass.lost()) break;
+        if (!(await markSent(mutation, key).catch(() => false))) continue;
+        // Tried again later, it is written back from here.
+        mutation.payload = { ...mutation.payload, sent: true };
+      }
       let outcome: ExecOutcome;
       try {
-        outcome = await executeMutation(mutation, userId, result.droppedMutations, made);
+        outcome = await trackSend(kept, executeMutation(kept ? toSend : mutation, userId, result.droppedMutations, made));
       } catch (err) {
         console.warn(`[SyncQueue] Error executing mutation ${mutation.id}:`, err);
         outcome = { ok: false, error: err };
@@ -1671,7 +1850,8 @@ export const processSyncQueue = async (
           continue;
         }
         const code = errorCode(outcome.error);
-        const changed = code === EVENT_CANCELLED ? 'cancelled' as const : code === FEE_CHANGED && !mutation.payload?.feeSave?.afterGivenUp ? 'fee' as const : null;
+        const changed = code === CHANGED_SINCE ? 'since' as const : code === EVENT_CANCELLED ? 'cancelled' as const : code === FEE_CHANGED && !mutation.payload?.feeSave?.afterGivenUp ? 'fee' as const : null;
+        const theirs = (outcome.error as Pick<DroppedMutation, 'theirs'> | null)?.theirs;
         // Cancelled before the retry of its lineup: only the lineup is refused, the setlist and the
         // to-dos left with it stay to send.
         const left = mutation.payload?.extrasOnly && changed === 'cancelled' ? extrasOf(mutation.payload) : undefined;
@@ -1679,8 +1859,8 @@ export const processSyncQueue = async (
         const kept: QueuedEventExtras = { ...(left?.lineup ? part(false) : {}), ...(outcome.orphaned ? {} : untoldOf(mutation)) };
         const rest = Object.keys(kept).length > 0 ? kept : null;
         const gone: OfflineMutation = rest ? { ...mutation, id: `${mutation.id}_lineup`, payload: left ? { ...mutation.payload, extras: part(true) } : withoutNotice(mutation).payload } : mutation;
-        const dropped: DroppedMutation = { mutation: gone, error: message, reason: outcome.refused ? 'refused' : 'orphaned', ...(changed ? { changed } : {}), ...(repertoire ? { kept: true } : {}) };
-        if (isEventMutation(mutation.type)) {
+        const dropped: DroppedMutation = { mutation: gone, error: message, reason: outcome.refused ? 'refused' : 'orphaned', ...(changed ? { changed } : {}), ...(theirs ? { theirs } : {}), ...(repertoire ? { kept: true } : {}) };
+        if (filed(mutation)) {
           if (!fileChange(dropped)) {
             waitForRoom(mutation, target);
             // No room in "Not saved": it waits, with what was typed (as a song or a setlist does).
@@ -1747,7 +1927,7 @@ export const processSyncQueue = async (
         }
         const untold = untoldOf(retried);
         const dropped: DroppedMutation = { mutation: untold.removal ? { ...withoutNotice(retried), id: `${retried.id}_edit` } : retried, error: message, reason: 'max_retries', ...(repertoire ? { kept: true } : {}) };
-        if (isEventMutation(retried.type)) {
+        if (filed(retried)) {
           if (!fileChange(dropped)) {
             waitForRoom(mutation, target);
             updated.set(mutation.id, { ...retried, retryCount: mutation.retryCount || 0, lastError: 'BW_REFUSED_FULL' });
@@ -1786,7 +1966,7 @@ export const processSyncQueue = async (
     }
     if (snapshot.some((m) => m.type === 'rsvp' && processed.has(m.id))) answersLeft++;
     await withQueueLock(async () => {
-      const stored = await readQueue(key);
+      const stored = await readWholeQueue(key);
       // Not read (or cleared by a sign-out meanwhile): the applied answers are told now; replayed
       // later, an answer's notice is there already (265's index, Codex rev4 of #703 #7).
       if (stored === null) return;
@@ -1832,7 +2012,7 @@ export const processSyncQueue = async (
       // Not stored: the applied ones replay next time (their client ids keep that harmless). An
       // answer sent replays as its first reply (265's request id): the admins are told then, once
       // (Codex rev3 of #703 #9), not now as well.
-      if (!(await setOfflineItem(key, next))) {
+      if (!(await writeQueue(key, next))) {
         console.warn('[SyncQueue] could not store the queue after the sync');
         result.rsvpsSent = [];
       }

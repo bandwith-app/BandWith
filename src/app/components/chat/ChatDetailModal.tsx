@@ -1,3 +1,6 @@
+import { keepCopy, readCopy, readUnanswered } from '@/lib/offline/keptCopy';
+import { SavedCopyLine } from '@/app/components/bw/LoadFailed';
+import { useBackOnline } from '@/app/hooks/useBackOnline';
 import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { 
@@ -58,7 +61,7 @@ import { useLongPress } from '@/app/hooks/useLongPress';
 import { CHAT_PAGE_SIZE, mergeLatestPage, restartFromLatest, prependOlder, appendIncoming, normalizeChatType, isReplySwipe, catchUpPage, markSendFailed, canReplyTo, markMessageErased, firstWords, newClientId, type ChatKind } from '@/lib/chatMessages';
 import { isNoAnswer, isOfflineError } from '@/lib/offline/networkErrors';
 import { offlinePermission, readChatPermission, saveChatPermission, type ChatPermission } from '@/lib/chatPermission';
-import { CHAT_OUTBOX_EVENT, beginChatSend, dropChatOutbox, flushChatOutbox, holdUnsavedChatMessage, isDenied, isRefusal, isSignedInAs, listChatOutbox, putChatOutbox, type ChatOutboxItem, type ChatOutboxResult } from '@/lib/chatOutbox';
+import { CHAT_OUTBOX_EVENT, beginChatFileSend, beginChatSend, isUploadRefused, chatFileAgain, isChatFileNameTaken, dropChatOutbox, flushChatOutbox, holdUnsavedChatMessage, isDenied, isRefusal, isSignedInAs, listChatOutbox, putChatFileOutbox, putChatOutbox, type ChatOutboxItem, type ChatOutboxResult } from '@/lib/chatOutbox';
 import { showAppToast } from '@/lib/appToast';
 import { haptic } from '@/lib/haptics';
 import { clearFormDraft, formDraftKey, readFormDraft, useFormDraft, writeFormDraft } from '@/lib/formDraft';
@@ -89,13 +92,6 @@ import { authorName, directChatName } from '@/lib/formerMember';
 import { clockLabel } from '@/lib/clock';
 
 type FullChat = NonNullable<Awaited<ReturnType<typeof getChat>>['data']>;
-
-/**
- * Storage's answer to an upload under a name already used: a stored object
- * (409, "already exists") or one a saved message carries (299's upload rule).
- */
-const isNameTaken = (error: unknown) =>
-  /already exists|duplicate|\b409\b|row-level security/i.test(String((error as { message?: unknown } | null)?.message ?? ''));
 
 /** A file send to try again: the same message (client id) under the same name, its upload done or not. */
 interface FileRetry {
@@ -245,6 +241,10 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
   const [bandAdminIds, setBandAdminIds] = useState<Set<string>>(() => new Set());
   // The thread could not be loaded (offline): not the same as an empty chat.
   const [loadError, setLoadError] = useState(false);
+  // The messages on screen are the copy kept on this device, from then (no signal). And whose messages the
+  // server gave since this chat was opened: only those are kept, as they are on screen (a deleted one leaves the copy too).
+  const [savedAt, setSavedAt] = useState<number | null>(null);
+  const freshChatRef = useRef<string | null>(null);
   // Shown above the composer when a message was not sent (the text stays).
   const [sendError, setSendError] = useState('');
   const [deleteError, setDeleteError] = useState('');
@@ -865,6 +865,8 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
       if (!live()) return;
       if (data) {
         setLoadError(false);
+        freshChatRef.current = id;
+        setSavedAt(null);
         // More than a page arrived meanwhile: fetch forward from the newest
         // message on screen so no block of history goes missing (07 #7).
         const caught = await catchUpPage(messagesRef.current, data, async (after) =>
@@ -1005,7 +1007,8 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
         chat_id: o.chatId,
         sender_id: uid,
         content: o.body,
-        message_type: 'text',
+        message_type: o.file ? 'file' : 'text',
+        ...(o.file ? { file_path: null, file_name: o.file.name, file_size: o.file.size, file_mime: o.file.mime } : {}),
         edited: false,
         deleted: false,
         created_at: o.createdAt,
@@ -1022,19 +1025,29 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
   const loadMessages = async () => {
     const id = chat.id;
     setLoading(true);
-    const { data } = await getMessages(id, { limit: CHAT_PAGE_SIZE });
+    const { data, error } = await getMessages(id, { limit: CHAT_PAGE_SIZE });
     const outbox = await listChatOutbox(user?.id);
+    const kept = !data && freshChatRef.current !== id && readUnanswered(error) ? await readCopy<Message[]>(`chat:${id}`, null) : null;
     if (chatIdRef.current !== id) return;
-    if (data) setMessages(withOutbox(data, outbox, id));
+    if (data) freshChatRef.current = id;
+    setSavedAt(kept?.savedAt ?? null);
+    if (data ?? kept) setMessages(withOutbox(data ?? kept!.value, outbox, id));
     else setMessages(prev => withOutbox(prev, outbox, id));
     // Opened online: what waited goes now.
     if (data) void flushRef.current();
-    setLoadError(!data);
+    setLoadError(!data && !kept);
     setHasOlder((data?.length ?? 0) >= CHAT_PAGE_SIZE);
     setLoading(false);
     loadedChatRef.current = id;
     if (focusPendingRef.current) void jumpToFocus(id, data ?? []);
   };
+
+  useBackOnline(loadMessages, savedAt !== null || (loadError && messages.length === 0));
+  // The last page as it is on screen: what this chat opens with when there is no signal.
+  useEffect(() => {
+    if (loading || freshChatRef.current !== chat.id) return;
+    void keepCopy(`chat:${chat.id}`, null, messages.filter((m) => !m.id.startsWith('temp-') && m.chat_id === chat.id).slice(-CHAT_PAGE_SIZE));
+  }, [messages, loading, chat.id]);
 
   const loadMessagesRef = useRef(loadMessages);
   loadMessagesRef.current = loadMessages;
@@ -1373,6 +1386,13 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
 
   const retrySend = (message: Message) => {
     if (sending || !canText) return;
+    if (message.message_type === 'file') {
+      const uid = user?.id;
+      if (!uid || !message.client_id) return;
+      setMessages(prev => prev.map(m => m.id === message.id ? { ...m, queued: true, fail_reason: undefined } : m));
+      void chatFileAgain(uid, message.client_id).then(() => flushRef.current());
+      return;
+    }
     const again = { ...message, failed: false, queued: false, fail_reason: undefined };
     setMessages(prev => prev.map(m => m.id === message.id ? again : m));
     void deliver(again, { fromQueue: true });
@@ -1446,11 +1466,7 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
       else showAppToast(t('Couldn’t send {name}.', { name }), 'error');
       return;
     }
-    if (typeof navigator !== 'undefined' && !navigator.onLine) {
-      if (onScreen()) setFileError({ text: t('No connection. Try again when you’re back online.'), retry: retry() });
-      else showAppToast(t('Couldn’t send {name}.', { name }), 'error');
-      return;
-    }
+    const offline = typeof navigator !== 'undefined' && !navigator.onLine;
     const content = t('Sent a file: {name}', { name });
     const pending: Message = {
       id: `temp-${clientId}`,
@@ -1471,11 +1487,34 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
     };
     if (onScreen()) setMessages(prev => [...prev, pending]);
     markUploading(chatId, true);
+    // On this device before it goes up: with no signal, or the app closed half way, it still goes later.
+    const sendEnds = beginChatFileSend(clientId);
+    const kept = await putChatFileOutbox(uid, { chatId, clientId, body: content, createdAt: pending.created_at, file: { path, name, size: file.size, mime: check.mime } }, file);
+    /** No signal: it waits here, and goes by itself. */
+    const waits = () => {
+      if (onScreen()) setMessages(prev => prev.map(m => (m.id === pending.id ? { ...m, uploading: false, failed: true, queued: true } : m)));
+      else showAppToast(t('{name} is sent when you’re back online.', { name }), 'info');
+    };
+    if (offline) {
+      sendEnds();
+      markUploading(chatId, false);
+      if (kept) return waits();
+      if (onScreen()) {
+        setMessages(prev => prev.filter(m => m.id !== pending.id));
+        setFileError({ text: t('No connection. Try again when you’re back online.'), retry: retry() });
+      } else showAppToast(t('Couldn’t send {name}.', { name }), 'error');
+      return;
+    }
     const drop = () => setMessages(prev => prev.filter(m => m.id !== pending.id));
     // A failure in a chat no longer on screen (another one picked, or the
     // chat closed) is said as a toast, never lost; Try again is offered only
     // where it can be tapped.
-    const fail = (text: string, withRetry: boolean) => {
+    const fail = (text: string, withRetry: boolean, error?: unknown) => {
+      if (kept && withRetry && (isOfflineError(error) || isNoAnswer(error))) return waits();
+      // The chat is closed, with no Try again to tap: only a real refusal takes the file off this device.
+      if (kept && withRetry && !onScreen() && !isRefusal(error) && !isUploadRefused(error)) return waits();
+      // Said here, with Try again: not sent by itself too.
+      if (kept) void dropChatOutbox(uid, clientId);
       if (!onScreen()) {
         showAppToast(t('Couldn’t send {name}.', { name }), 'error');
         // No Try again to tap: an upload that landed is taken back (the
@@ -1497,8 +1536,8 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
           // On Try again, "the name is taken" is the earlier upload that landed
           // (its answer lost): the message goes on, and the server says if its
           // file isn't there. Any other failure keeps its Try again.
-          if (up.error && !(again && !renewed && isNameTaken(up.error))) {
-            fail(tryAgainText(up.error), true);
+          if (up.error && !(again && !renewed && isChatFileNameTaken(up.error))) {
+            fail(tryAgainText(up.error), true, up.error);
             return;
           }
           reused = !!up.error;
@@ -1526,20 +1565,23 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
             // The server measured it over its limit (the stored file, not what
             // the app saw): its limit, with "Send a link instead".
             drop();
+            if (kept) void dropChatOutbox(uid, clientId);
             setFileNotice({ reason: 'too-big', name, limit: chatFileLimit(check.kind) });
           } else if (refused) {
             fail(chatErrorMessage(error, '') || t('Couldn’t send {name}.', { name }), false);
           } else {
-            fail(tryAgainText(error), true);
+            fail(tryAgainText(error), true, error);
           }
           return;
         }
+        if (kept) void dropChatOutbox(uid, clientId);
         if (chatIdRef.current !== chatId) return;
         setMessages(prev => (prev.some(m => m.id === data.id) ? prev.filter(m => m.id !== pending.id) : prev.map(m => (m.id === pending.id ? data : m))));
         haptic.tap();
         return;
       }
     } finally {
+      sendEnds();
       markUploading(chatId, false);
     }
   };
@@ -1896,6 +1938,7 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
           </div>
         ) : (
           <div className="flex flex-col gap-3">
+            <SavedCopyLine savedAt={savedAt} className="text-center" />
             {hasOlder && (
               <div className="flex justify-center">
                 <PillButton
@@ -2011,7 +2054,7 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
 
                           {message.deleted ? (
                             <p className="bw-body-md italic opacity-70">{t('Message deleted')}</p>
-                          ) : message.file_name && (message.file_path || message.uploading) ? (
+                          ) : message.file_name && (message.file_path || message.uploading || message.failed) ? (
                             <ChatFileRow message={message} isMe={isMe} onOpen={() => openFileOf(message)} />
                           ) : (
                             <p className="bw-body-md break-words whitespace-pre-wrap">
@@ -2323,7 +2366,7 @@ const ChatFileRow: React.FC<{ message: Message; isMe: boolean; onOpen: () => voi
       </div>
       {message.uploading ? (
         <Loader2 className="w-5 h-5 animate-spin shrink-0" aria-hidden="true" />
-      ) : (
+      ) : message.failed ? null : (
         <button
           type="button"
           onClick={onOpen}

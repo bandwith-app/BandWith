@@ -24,6 +24,7 @@ import {
   isPollVotingClosed,
   type RehearsalPoll,
 } from '@/lib/services/rehearsalPolls';
+import { keptRead } from '@/lib/offline/keptCopy';
 import { notifyProposalDeclined } from '@/lib/services/pollNotices';
 import { proposalLastDay } from '@/lib/proposalExpiry';
 import { ProposalDeclinePanel } from './ProposalDeclinePanel';
@@ -123,6 +124,7 @@ export const RehearsalPollVoteSheet: React.FC<RehearsalPollVoteSheetProps> = ({
   onPollReadRef.current = onPollRead;
   // Fetch poll data
   // `silent`: a refresh after a vote, without the loading state in between.
+  const freshFor = React.useRef<string | null>(null);
   const loadPoll = useCallback(async (opts?: { silent?: boolean }) => {
     if (!effectivePollId) {
       setLoading(false);
@@ -133,14 +135,16 @@ export const RehearsalPollVoteSheet: React.FC<RehearsalPollVoteSheetProps> = ({
       setLoading(true);
       setLoadError(null);
     }
-    const { data, error } = await getRehearsalPoll(effectivePollId, currentUserId);
+    // With no signal, the copy kept on this device: a vote on it waits here (useOptimisticPollVotes).
+    const { data, error, savedAt } = await keptRead(`poll:${effectivePollId}`, null, () => getRehearsalPoll(effectivePollId, currentUserId), () => freshFor.current === effectivePollId);
+    if (data && !savedAt) freshFor.current = effectivePollId;
     if (data) {
       setPoll(data);
     } else if (!silent && error && !isPollGone(error)) {
       // Dec 20 feedback 316: in words, never the server's own text.
       setLoadError(userMessage(error, t('Couldn’t load the poll')));
     }
-    if (data || !error || isPollGone(error)) onPollReadRef.current?.(effectivePollId, data);
+    if ((data && !savedAt) || (!data && !error) || isPollGone(error)) onPollReadRef.current?.(effectivePollId, data);
     if (!silent) setLoading(false);
   }, [effectivePollId, currentUserId, t]);
 
@@ -164,7 +168,14 @@ export const RehearsalPollVoteSheet: React.FC<RehearsalPollVoteSheetProps> = ({
   /** "None work" tapped and not saved yet. */
   const noneSentRef = React.useRef(false);
   // Taps show at once; the writes follow, and a failure undoes them.
-  const { poll, toggleVote, markNoneWork } = useOptimisticPollVotes(fetchedPoll, currentUserId, {
+  const { poll, toggleVote, markNoneWork, waiting } = useOptimisticPollVotes(fetchedPoll, currentUserId, {
+    onKept: () => {
+      noneSentRef.current = false;
+    },
+    onSent: () => {
+      onPollUpdated?.();
+      void loadPoll({ silent: true });
+    },
     onSaved: () => {
       // Said once it is saved, never before (274): a failure showed "Marked" and "Not sent" together.
       if (noneSentRef.current) onShowToast?.(t('Marked unavailable for all dates.'), 'info');
@@ -185,6 +196,12 @@ export const RehearsalPollVoteSheet: React.FC<RehearsalPollVoteSheetProps> = ({
   });
   const fetchedPollRef = React.useRef(fetchedPoll);
   fetchedPollRef.current = fetchedPoll;
+
+  const waitingLine = waiting ? (
+    <p role="status" className="bw-body-sm text-sheet-foreground/85">
+      {t('Saved on this phone, sent when you’re back online.')}
+    </p>
+  ) : null;
 
   // The stored "None work" answer (102).
   const storedDeclinedAll = !!poll?.declined_all;
@@ -583,6 +600,8 @@ export const RehearsalPollVoteSheet: React.FC<RehearsalPollVoteSheetProps> = ({
                 </span>
               </div>
 
+              {waitingLine}
+
               {poll.notes && <p className="bw-body-sm text-sheet-foreground/75">{poll.notes}</p>}
 
               <PollDetails poll={{ ...poll, total_members_count: totalMembers }} className="text-sheet-foreground/85" />
@@ -838,7 +857,7 @@ export const RehearsalPollVoteSheet: React.FC<RehearsalPollVoteSheetProps> = ({
                   {t('Try again')}
                 </button>
               </div>
-            ) : null
+            ) : waitingLine
           }
         />
       )}

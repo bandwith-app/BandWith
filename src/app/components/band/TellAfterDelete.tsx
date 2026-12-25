@@ -22,14 +22,15 @@ interface Pending {
   reason?: TellReason;
 }
 
-let armed: Pending | null = null;
+/** By gig: an Undo with no answer can fire one after another gig was deleted. */
+const armed = new Map<string, Pending>();
 let show: ((p: Pending) => void) | null = null;
 let isOn: ((eventId: string) => void) | null = null;
 
 // The subs' names and private links are for the account that asked: the sheets on screen go with
 // it (AuthenticatedApp is mounted again), and a check still under way opens nothing for the next one.
 onDeviceAccountLeaves(() => {
-  armed = null;
+  armed.clear();
 });
 
 /** The gig is on again: an "it is off" message still waiting is not true any more (of a residency ended early: that night's). */
@@ -45,16 +46,20 @@ const withoutOff = (queue: Pending[], eventId: string): Pending[] =>
   });
 
 export const armTellAfterDelete = (pending: Pending): void => {
-  armed = pending.subs.length > 0 ? pending : null;
+  if (pending.subs.length > 0) armed.set(pending.eventId, pending);
+  else armed.delete(pending.eventId);
 };
+/** Asked about another way (the queue sent it), or the gig stands after all. */
+export const disarmTellAfterDelete = (eventId: string): void => void armed.delete(eventId);
 
-export async function fireTellAfterDelete(eventId: string): Promise<void> {
-  const pending = armed;
-  if (!pending || pending.eventId !== eventId) return;
-  armed = null;
+export async function fireTellAfterDelete(eventId: string): Promise<boolean> {
+  const pending = armed.get(eventId);
+  if (!pending) return false;
+  armed.delete(eventId);
   const same = sameAccount();
   const subs = await notEmailed(pending.subs);
   if (subs.length > 0 && same()) show?.({ ...pending, subs });
+  return true;
 }
 
 /**

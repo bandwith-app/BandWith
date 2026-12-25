@@ -8,7 +8,7 @@ vi.mock('@/lib/haptics', () => ({
   haptic: { tap: vi.fn(), medium: vi.fn(), confirm: vi.fn(), delete: vi.fn(), selection: vi.fn() },
 }));
 const ME = 'u-me';
-const state = vi.hoisted(() => ({ notes: [] as unknown[], hidden: new Set<string>() }));
+const state = vi.hoisted(() => ({ notes: [] as unknown[], hidden: new Set<string>(), unread: false }));
 const practised = vi.fn();
 const hide = vi.fn((ids: string[], value: boolean) => {
   for (const id of ids) {
@@ -17,7 +17,8 @@ const hide = vi.fn((ids: string[], value: boolean) => {
   }
 });
 vi.mock('@/app/components/event/useBandNotes', () => ({
-  useBandNotes: () => ({ notes: state.notes, hidden: new Set(state.hidden), hide, loaded: true, practised, ok: vi.fn() }),
+  BAND_NOTES_CHANGED: 'bw:band-notes-changed',
+  useBandNotes: () => ({ notes: state.notes, hidden: new Set(state.hidden), hide, loaded: true, unread: state.unread, practised, ok: vi.fn() }),
 }));
 vi.mock('@/lib/AuthContext', () => ({ useOptionalAuth: () => ({ user: { id: 'u-me' } }) }));
 vi.mock('@/lib/BandContext', () => ({ useOptionalBand: () => ({ isAdmin: false, selectedBand: { id: 'b', name: 'Velvet Static' }, bands: [] }) }));
@@ -53,6 +54,7 @@ const note = (over: Partial<RehearsalNote> = {}): RehearsalNote => ({
 
 beforeEach(() => {
   state.hidden = new Set();
+  state.unread = false;
   state.notes = [
     note({ id: 'a' }),
     note({ id: 'm', scope: 'members', assignees: [{ userId: ME, practisedAt: null }] }),
@@ -122,4 +124,14 @@ describe('To practice page: the whole song card opens the song', () => {
     fireEvent.click(within(again).getAllByRole('listitem')[0]);
     expect(openSongPage).toHaveBeenCalledTimes(1);
   });
+});
+
+// Offline study, Dec 24: with no signal the page said there was nothing to practice.
+it('notes that could not be read: said so, with Try again; not "Nothing to practice"', () => {
+  state.notes = [];
+  state.unread = true;
+  render(<ToPractisePage />);
+  act(() => openToPractise());
+  expect(screen.getByText('Couldn’t load the notes from rehearsals')).toBeTruthy();
+  expect(screen.queryByText(/Nothing to practice/)).toBeNull();
 });

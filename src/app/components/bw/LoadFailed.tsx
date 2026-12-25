@@ -77,6 +77,20 @@ export const StaleCopyNote: React.FC<{ savedAt: number | null; onRetry?: () => v
 };
 
 /**
+ * What is on screen is the copy kept on this device: there is no signal (offline study, Dec 24). One quiet
+ * line above it; the page reads again by itself once back online. Nothing without `savedAt`.
+ */
+export const SavedCopyLine: React.FC<{ savedAt?: number | null; className?: string }> = ({ savedAt, className }) => {
+  const t = useT();
+  if (!savedAt) return null;
+  return (
+    <p role="status" data-bw-saved-copy="" className={cn('bw-body-sm text-muted-foreground', className)}>
+      {t('Saved copy from {when}', { when: updatedWhen(savedAt) })}
+    </p>
+  );
+};
+
+/**
  * Loading / couldn't load / empty / the content, in that order: the empty
  * state shows only for a read that worked and found nothing.
  *

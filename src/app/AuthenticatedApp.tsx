@@ -6,7 +6,7 @@ import { RehearsalSubsToTellSheet } from '@/app/components/rehearsal/RehearsalSu
 import { settleProductUpdatesDefault } from '@/lib/services/notificationPrefs';
 import { handleBackFromStack, setAppBack, type BackMode } from '@/lib/backStack';
 import type { DeputyRequestContext } from '@/app/components/band/AskDeputySheet';
-import { TellAfterDeleteHost, fireTellAfterDelete, readSubsBeforeBackOn, readSubsBeforeBackOnById, readSubsBeforeCancel } from '@/app/components/band/TellAfterDelete';
+import { TellAfterDeleteHost, disarmTellAfterDelete, fireTellAfterDelete, readSubsBeforeBackOn, readSubsBeforeBackOnById, readSubsBeforeCancel } from '@/app/components/band/TellAfterDelete';
 import { UndoDeleteToast } from '@/app/components/ui/UndoDeleteToast';
 import { allowAndroidInstalls, androidInstallMessage, openAndroidUpdate, useAndroidInstallState, useAndroidUpdate } from '@/lib/androidUpdate';
 import { askAgainIfTyped, runGuarded, type Guard } from '@/lib/unsavedGuard';
@@ -153,19 +153,21 @@ import { DeputyGigsScreen } from "@/app/components/deputy/DeputyGigsScreen";
 import { focusFirstRequest } from "@/app/components/deputy/focusFirstRequest";
 import { useDeputyClaim } from "@/lib/deputyClaim";
 import { emailActionScreen, takePendingEmailAction } from "@/lib/emailAction";
-import { listMyDeputyGigs } from "@/lib/services/deputies";
+import { listDeputyRequests, listMyDeputyGigs } from "@/lib/services/deputies";
 import { AppOfflineBanner } from "@/app/components/ui/OfflineBanner";
 import { useNetworkStatus, isOfflineError, reportNetworkStatus } from "@/lib/offline/useNetworkStatus";
 import { isNoAnswer } from "@/lib/offline/networkErrors";
 import { subscribeNetworkStatus } from "@/lib/offline/networkState";
 import { isAnswerSending, enqueueMutation, eventChangeWaiting, OFFLINE_SAVE_FAILED, rereadSyncQueue, waitingFees, waitingGigs, type QueuedRsvp } from "@/lib/offline/syncQueue";
 import { requestSync } from "@/lib/offline/syncNow";
+import { lineupForOff, openedForOff, putBackByHand, sendOrKeep, undoGigOff, undoSettled, waitingAction, type Undone } from "@/lib/offline/keptActions";
+import { setGigOffTeller } from "@/lib/offline/keptActionReplay";
 import { madeOnWaiting } from "@/lib/services/eventFees";
 import { editedAs, isCancelledNow } from "@/lib/services/cancelledMeanwhile";
 import { addedAgain, lineupMovedHere, moneySavedHere, pageLineupSave, pageMoneyChange, queuedPageLineup, type PageMoneyChange, type PageMoneySaved } from "@/lib/services/editPageSave";
 import { usePageAnswers, type PageAnswer } from '@/lib/usePageAnswers';
 import { lineupAnswerChanged, openedMembership, pageAnswerAfterDropped, pageAnswerFromServer, pendingRsvps, queueOwnInviteAnswer, newAnswerRequestId, rollBackUnsentAnswers, sendOrQueueRsvp, unhideServerAnswered, unhideUnsentDeclines, waitingSince, withServerAnswers, withWaitingAnswers } from "@/lib/offline/rsvpQueue";
-import { answersLeftCount, subscribeToSyncQueue } from "@/lib/offline/syncQueue";
+import { answersLeftCount, realEventId, subscribeToSyncQueue } from "@/lib/offline/syncQueue";
 import { answeredDate, eventStartTime, inviteWhen, isResidencyInvite, movedSinceNotice, seriesSeen, type InviteWhen } from "@/lib/inviteWhen";
 import { deleteRehearsalDate, moveRehearsalDateOnly, restoreRehearsalDate } from "@/lib/services/rehearsalSkip";
 import { withSkippedDate } from "@/lib/recurrenceSkips";
@@ -190,6 +192,7 @@ import { MyMoneySheet } from '@/app/components/money/MyMoneySheet';
 import { getActiveSymbol, useCurrency } from '@/lib/currency';
 import { moneyWithCents } from '@/lib/gigExpenses';
 import { effectiveStatus, type Contract } from '@/lib/services/contracts';
+import { keepCopy, readCopy } from '@/lib/offline/keptCopy';
 import { addDaysLocal, countDueTasks, EMPTY_ASSET_STATUS, mergeAssetCounts, type AssetCounts } from '@/lib/assetStatus';
 
 import { lazyLayer } from '@/app/components/ui/lazyLayer';
@@ -243,6 +246,7 @@ import {
   sweepHolds,
   type QuoteHoldMiss,
 } from '@/lib/quoteSaveSteps';
+import { finishEarlierQuoteSave, QuoteChangedSince, isSavedAlready, type SavedBefore } from '@/lib/quoteSaveAgain';
 import { isGigMismatchError, republishClientQuote, type QuoteMessageKind } from "@/lib/services/quoteLinks";
 import { shareStepAfterEdit } from "@/lib/quoteUpdateStep";
 import type { Quote as AppQuote } from "@/app/data/quotes";
@@ -306,6 +310,7 @@ import { useAppLockAsk, useAppLockAskOpen } from "@/app/hooks/useAppLockAsk";
 import { useAudioPrefetch } from "@/app/hooks/useAudioPrefetch";
 import { useRepertoirePrefetch } from '@/app/hooks/useRepertoirePrefetch';
 import { useLivePackPrefetch } from "@/app/hooks/useLivePackPrefetch";
+import { nearbyDates } from "@/lib/offline/nearbyReady";
 import { findPack } from "@/lib/livePackStore";
 import { isFlagOn, startAppFlags } from "@/lib/appFlags";
 import { useLiveOutboxFlush } from "@/app/hooks/useLiveOutbox";
@@ -804,6 +809,22 @@ export default function AuthenticatedApp() {
   // A gig's title by id, for an offline change the server refused (set once the events are loaded, below).
   const eventTitleRef = useRef<(id: string) => string | undefined>(() => undefined);
   useEffect(() => setEventTitles((id) => eventTitleRef.current(id)), []);
+  // A gig cancelled or deleted with no signal, now sent: the booked subs our email doesn't reach are asked for, as at once.
+  useEffect(() => {
+    setGigOffTeller(async (ctx: DeputyRequestContext) => {
+      const tell = await readSubsBeforeCancel(ctx);
+      return async () => {
+        disarmTellAfterDelete(ctx.eventId);
+        if ((await tell()) === 'unread') setSaveToast({ message: t('Couldn’t check the booked subs: tell them about the change yourself.'), type: 'info', duration: 8000 });
+      };
+    }, (ctx: DeputyRequestContext, deleted: boolean) => {
+      const ask = () => setSaveToast({ message: t('Couldn’t check the booked subs: tell them about the change yourself.'), type: 'info', duration: 8000 });
+      // A deleted gig came with its subs only when it had some; a cancelled one still has their requests.
+      if (deleted) void fireTellAfterDelete(ctx.eventId).then((armed) => { if (!armed) ask(); });
+      else void listDeputyRequests(ctx.eventId).then((r) => { if (r.error || r.data.length > 0) ask(); });
+    });
+    return () => setGigOffTeller(null);
+  }, []);
   const { isOnline, wasOffline, pendingSyncCount, retryLaterCount, triggerSync } = useNetworkStatus((msg) => {
     setSaveToast({ message: msg, type: 'success' });
     refetchEvents();
@@ -840,6 +861,11 @@ export default function AuthenticatedApp() {
       refetchEvents();
       return;
     }
+    // Votes on rehearsal dates: the admin closed the vote, or deleted it, before they could be sent.
+    if (dropped.every((d) => d.mutation.type === 'poll_vote')) {
+      setSaveToast({ message: t('Your votes weren’t sent: the vote on those rehearsal dates is closed.'), type: 'error', duration: 8000 });
+      return;
+    }
     // Gear ticked with no signal (310): off the lineup since, or the gig or the item is gone.
     if (dropped.every((d) => d.mutation.type === 'pack_gear')) {
       setSaveToast({ message: t('Your gear ticks weren’t saved: the gig or its gear changed meanwhile.'), type: 'error', duration: 8000 });
@@ -857,9 +883,20 @@ export default function AuthenticatedApp() {
     const cancelledOf = kept === dropped.length ? changedMeanwhile('cancelled', dropped, t, (id) => eventTitleRef.current(id)) : null;
     // A field someone else changed too (second audit E1): the rest is saved, that one is to pick.
     const clashOf = kept === dropped.length ? changedMeanwhile('row', dropped, t, (id) => eventTitleRef.current(id)) : null;
+    // Cancelled, deleted or drawn here while someone else changed the same gig: asked again, never done over it.
+    const asked = kept === 1 && dropped.length === 1 && dropped[0].changed === 'since' ? dropped[0].mutation : null;
+    const askedTitle = asked ? asked.payload?.title || eventTitleRef.current(asked.payload?.eventId) || t('A gig or rehearsal') : '';
     const putBackId = cancelledOf && dropped.some((d) => d.mutation.payload?.editedAs === 'gig') ? String(dropped[0].mutation.payload?.eventId) : null;
     setSaveToast({
-      message: cancelledOf
+      message: asked
+        ? asked.type === 'delete_event'
+          ? t('{title} was changed by someone else meanwhile, so it wasn’t deleted. Decide in {place}.', { title: askedTitle, place })
+          : asked.type === 'cancel_gig'
+          ? t('{title} was changed by someone else meanwhile, so it wasn’t cancelled. Decide in {place}.', { title: askedTitle, place })
+          : asked.type === 'add_expense'
+          ? t('{title} was corrected by someone else too, so yours wasn’t saved. Pick the one to keep in {place}.', { title: asked.payload?.words || askedTitle, place })
+          : t('Someone else changed the stage of {title} meanwhile. Open it to pick what to keep.', { title: askedTitle })
+        : cancelledOf
         ? t('{title} was cancelled meanwhile, so your changes weren’t saved. They’re kept in {place}.', { title: cancelledOf, place })
         : clashOf
         ? t('{title} was changed elsewhere too, so part of your changes wasn’t saved. Pick the one to keep in {place}.', { title: clashOf, place })
@@ -981,7 +1018,7 @@ export default function AuthenticatedApp() {
   const markRowsOpenedRef = useRef<(ids: string[]) => void>(() => {});
   // Opened since the app started: the pop-up at the start doesn't ask about them again before the next one.
   const openedThisVisit = useRef(new Set<string>());
-  const { notifications: realNotifications, loading: notificationsLoading, error: notificationsError, refetch: refetchNotifications, setNotifications: setRealNotifications, readAt: notificationsReadAt } = useNotifications({
+  const { notifications: realNotifications, loading: notificationsLoading, error: notificationsError, savedAt: notificationsSavedAt, refetch: refetchNotifications, setNotifications: setRealNotifications, readAt: notificationsReadAt } = useNotifications({
     // The inbox: chat messages are not in it (the Chat tab has them), so 20
     // means 20 inbox items however busy the band chat is.
     limit: 20,
@@ -1411,7 +1448,7 @@ export default function AuthenticatedApp() {
     // `next.date` / `next.seriesDate`: one date of a repeating rehearsal stays
     // on that date, and follows the series when it moves.
     setSelectedEvent(prev =>
-      prev && eventKeyOf(prev) === openEventKey ? { ...prev, ...(fresh as Partial<EventData>), date: next?.date ?? prev.date, seriesDate: next?.seriesDate ?? prev.seriesDate } : prev,
+      prev && eventKeyOf(prev) === openEventKey ? { ...prev, fromPack: undefined, ...(fresh as Partial<EventData>), date: next?.date ?? prev.date, seriesDate: next?.seriesDate ?? prev.seriesDate } : prev,
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [events, openEventKey, openEventLayerKey]);
@@ -1873,6 +1910,7 @@ export default function AuthenticatedApp() {
           if (!pack) return false;
           const item = eventToEventItem(pack.event as unknown as Event);
           item.band_id = pack.bandId;
+          item.fromPack = true;
           item.band_name = bandsByIdRef.current[pack.bandId];
           openAt(item);
           return true;
@@ -2392,6 +2430,8 @@ export default function AuthenticatedApp() {
   // App settings: a hub whose arg is the section it opens on ("main" = its list).
   const settingsLayer = layerIn(nav.top, 'settings');
   const showSettings = !!settingsLayer;
+  // Settings › Offline & live: which of the next dates are ready with no signal.
+  const nearby = useMemo(() => (showSettings && user?.id ? nearbyDates(events, user.id, isAdminOfBand) : []), [showSettings, events, user?.id, isAdminOfBand]);
   const settingsInitialSection = (settingsLayer?.arg as string | undefined) ?? "main";
   // `front`: opened over a sheet or page in front (the plan from a limit
   // message, 12-20 case 17): Settings comes in front of it and its Back
@@ -3088,6 +3128,10 @@ export default function AuthenticatedApp() {
   // Effects
   useBodyScrollLock([!!expandedCard, isIdentityOpen, isControlDeckOpen]);
 
+  // The last true numbers, for the menu with no signal ("0 songs" there was never counted).
+  useEffect(() => {
+    if (entityCounts.bandId && !entityCounts.unread?.length) void keepCopy('menu-counts', entityCounts.bandId, entityCounts);
+  }, [entityCounts]);
   useEffect(() => {
     if (!realBand?.id) return;
     const bandId = realBand.id;
@@ -3129,8 +3173,10 @@ export default function AuthenticatedApp() {
       const songsRead = repertoire === null || songsReady === null || songsLearning === null ? null : { all: repertoire, ready: songsReady, learning: songsLearning };
       // No signal: the songs kept on this phone, the ones Repertoire opens with.
       const songs = songsRead ?? (await keptSongCounts(user?.id, bandId));
+      const notRead = songs === null || [inventory, documents, templates].includes(null) || [gear, contractRows, taskRows].some(failed);
+      const kept = notRead ? await readCopy<AssetCounts>('menu-counts', bandId) : null;
       if (!alive) return; // another band is open by now
-      setEntityCounts((prev) => mergeAssetCounts(prev, bandId, {
+      setEntityCounts((prev) => mergeAssetCounts(kept && (prev.bandId !== bandId || prev.unread?.length) ? kept.value : prev, bandId, {
         REPERTOIRE: songs && { total: songs.all, status: { songsReady: songs.ready, songsLearning: songs.learning } },
         INVENTORY: inventory === null || failed(gear) ? null : {
           total: inventory,
@@ -4006,6 +4052,8 @@ export default function AuthenticatedApp() {
     // False: nothing was saved (the wizard stays open with the quote as typed).
     if (quoteSaveRunningRef.current) return false;
     let saved = false;
+    /** It was there from an earlier save, with its own gig: one made in this save goes. */
+    let savedBefore = false;
     /** The gig made for it is settled once the quote's own save is over (quoteSaveSteps). */
     let settleHold: ((saved: boolean) => Promise<void>) | null = null;
     const templateTasks = ctx.templateTasks;
@@ -4024,41 +4072,45 @@ export default function AuthenticatedApp() {
       // (An object: TypeScript keeps a `let` set in the closure below narrowed to null.)
       const hold: { miss: QuoteHoldMiss; retry: { event: Record<string, unknown>; lineup: LineupRow[] } | null } = { miss: null, retry: null };
       // 121: a quote with no day picked holds no date (no tentative event, no hold card).
-      const createdEventId = q.eventId || (!q.eventDate ? null : await (async () => {
-        const evD: Record<string, any> = {
-          band_id: realBand.id,
-          title: q.eventName || q.clientName || t('Quote Event'),
-          event_type: q.eventType || 'other',
-          status: 'tentative' as const,
-          event_date: q.eventDate || todayLocal(),
-          start_time: q.eventTimeStart || null,
-          end_time: q.eventTimeEnd || null,
-          venue_name: q.venueName || null,
-          venue: q.venueName || null,
-          venue_city: q.venueCity || null,
-          venue_address: q.venueAddress || null,
-          indoor_outdoor: q.indoorOutdoor || null,
-          fee: q.total || 0,
-          // The fee is in the quote's currency (the gig defaults to EUR).
-          ...(/^[A-Za-z]{3}$/.test(String(q.currency || '')) ? { currency: String(q.currency).toUpperCase() } : {}),
-          client_name: q.clientName || null,
-        };
-        const memberRows = Array.isArray(q.musicians)
-          ? q.musicians
-              .map((m: any) => {
-                const bandMember = realBand.members?.find((bm: any) => bm.id === m.id || bm.user_id === m.id);
-                const resolvedUserId = bandMember?.user_id || m.user_id || null;
-                if (!resolvedUserId) return null;
-                return {
-                  user_id: resolvedUserId,
-                  status: resolvedUserId === user?.id ? 'confirmed' : 'pending',
-                  fee: quoteMusicianFee(m),
-                  role: m.instrument || bandMember?.role || 'Musician',
-                };
-              })
-              .filter(Boolean)
-          : [];
-
+      const evD: Record<string, any> = {
+        band_id: realBand.id,
+        title: q.eventName || q.clientName || t('Quote Event'),
+        event_type: q.eventType || 'other',
+        status: 'tentative' as const,
+        event_date: q.eventDate || todayLocal(),
+        start_time: q.eventTimeStart || null,
+        end_time: q.eventTimeEnd || null,
+        venue_name: q.venueName || null,
+        venue: q.venueName || null,
+        venue_city: q.venueCity || null,
+        venue_address: q.venueAddress || null,
+        indoor_outdoor: q.indoorOutdoor || null,
+        fee: q.total || 0,
+        // The fee is in the quote's currency (the gig defaults to EUR).
+        ...(/^[A-Za-z]{3}$/.test(String(q.currency || '')) ? { currency: String(q.currency).toUpperCase() } : {}),
+        client_name: q.clientName || null,
+      };
+      const memberRows = Array.isArray(q.musicians)
+        ? q.musicians
+            .map((m: any) => {
+              const bandMember = realBand.members?.find((bm: any) => bm.id === m.id || bm.user_id === m.id);
+              const resolvedUserId = bandMember?.user_id || m.user_id || null;
+              if (!resolvedUserId) return null;
+              return {
+                user_id: resolvedUserId,
+                status: resolvedUserId === user?.id ? 'confirmed' : 'pending',
+                fee: quoteMusicianFee(m),
+                role: m.instrument || bandMember?.role || 'Musician',
+              };
+            })
+            .filter(Boolean)
+        : [];
+      // The gig a Try again would still have to make.
+      hold.retry = { event: evD, lineup: memberRows as LineupRow[] };
+      // A Save after one that failed: its answer may be all that was lost. Then the quote is there
+      // already, with its number and its date: it gets what is typed now, never a second one.
+      let before: SavedBefore = q.saveId && q.saveAgain ? await finishEarlierQuoteSave(q.saveId, q, realBand.id) : { quote: null, error: null };
+      const createdEventId = before.quote ? before.eventId : before.error ? null : q.eventId || (!q.eventDate ? null : await (async () => {
         // Quotes need a database number, so they can't be queued
         // offline; their tentative event isn't queued either (it would
         // hold the date with no quote behind it).
@@ -4071,7 +4123,6 @@ export default function AuthenticatedApp() {
           return await saveQuoteEventOffline();
         }
 
-        hold.retry = { event: evD, lineup: memberRows as LineupRow[] };
         const held = await holdNewQuoteDate(evD, memberRows as LineupRow[]);
         if (held.offline) return await saveQuoteEventOffline();
         settleHold = held.settle;
@@ -4079,24 +4130,44 @@ export default function AuthenticatedApp() {
         return held.eventId;
       })());
 
-      const stillOnline = isOnline && (typeof navigator === 'undefined' || navigator.onLine);
+      // Found and brought up to date: the server answered, whatever the app thought of the signal.
+      const stillOnline = !!before.quote || before.error instanceof QuoteChangedSince || (isOnline && (typeof navigator === 'undefined' || navigator.onLine));
       if (createdEventId === QUOTE_NEEDS_CONNECTION || !stillOnline) {
         // Nothing saved: the wizard stays open with the quote as typed.
         // An event saved just before the connection dropped goes too (below: now, or once it is back).
-        setSaveToast({ message: t('You’re offline. Quotes need a connection: nothing was saved, try again when you’re back online.'), type: 'error' });
-      } else {
-        const { data: savedQuote, error: quoteErr } = await createQuoteDB(
-          { ...appQuoteToDbRecord(q, realBand.id), converted_to_event_id: createdEventId || undefined },
-          appMusiciansToDb(q.musicians)
+        setSaveToast(
+          q.notKept
+            ? { message: t('This device couldn’t keep the draft: it may be out of space. Keep this open, or copy your text.'), type: 'error' }
+            : { message: t('You’re offline. This quote stays on this device as a draft: save it when you’re back online to get its number.'), type: 'info' },
         );
+      } else {
+        const made = before.quote || before.error
+          ? { data: before.quote, error: before.error }
+          : await createQuoteDB(
+              { ...appQuoteToDbRecord(q, realBand.id), ...(q.saveId ? { id: q.saveId } : {}), converted_to_event_id: createdEventId || undefined },
+              appMusiciansToDb(q.musicians)
+            );
+        // The earlier save landed while this one was on its way.
+        if (q.saveId && isSavedAlready(made.error)) before = await finishEarlierQuoteSave(q.saveId, q, realBand.id);
+        const savedQuote = before.quote ?? made.data;
+        const quoteErr = before.quote ? null : before.error ?? made.error;
+        if (before.quote) hold.miss = before.miss;
+        savedBefore = !!before.quote;
+        const gigId = before.quote ? before.eventId : createdEventId;
         if (quoteErr || !savedQuote) {
           // (Its tentative event doesn't stay without it: below.) The wizard stays open with the quote as typed.
           console.warn('[quotes] quote not saved:', quoteErr);
-          setSaveToast({ message: t('Quote not saved. Check your connection and try again.'), type: 'error' });
+          setSaveToast({
+            message: quoteErr instanceof QuoteChangedSince
+              ? t('Quote {number} is already saved, and was sent or changed since. Open it from Quotes to change it.', { number: quoteErr.number })
+              : [t('Quote not saved. Check your connection and try again.'), ...(q.notKept ? [t('This device couldn’t keep the draft: it may be out of space. Keep this open, or copy your text.')] : [])].join(' '),
+            type: 'error',
+            ...(q.notKept ? { duration: 10000 } : {}),
+          });
         } else {
           // Review (3) M3: a dated quote saved without its gig on hold (the event was not made):
           // its next save holds the date, even after Quotes was closed and opened.
-          markHoldIfEventMissing(savedQuote.id, { createdEventId, quoteEventId: q.eventId, eventDate: q.eventDate });
+          markHoldIfEventMissing(savedQuote.id, { createdEventId: gigId, quoteEventId: q.eventId, eventDate: q.eventDate });
           if (hold.miss === 'lineup') markLineupOwed(savedQuote.id);
           saved = true;
           ctx.close();
@@ -4126,19 +4197,19 @@ export default function AuthenticatedApp() {
               refetchEvents().catch(() => {});
               refetchExpandedQuotes();
             };
-            showAppToast(said.message, 'error', { label: t('Try again'), onClick: () => tryAgain(first, createdEventId || null) });
-          } else if (!templateTasks?.length || createdEventId) {
+            showAppToast(said.message, 'error', { label: t('Try again'), onClick: () => tryAgain(first, gigId || null) });
+          } else if (!templateTasks?.length || gigId) {
             // Dec 20 feedback 113: the saved quote opens from its toast.
             const savedQuoteId = String(savedQuote.id);
             setSaveToast(createdToast(t, 'quote', () => runGuarded(() => { closeLayersFor("card"); setQuoteFocus(savedQuoteId); setExpandedCard("quotes"); }), { number: savedQuote.quote_number }));
           } else {
             // Review M3: a to-do list with no date to hold it is said, not dropped in silence.
-            setSaveToast(quoteSavedNotice(savedQuote.quote_number, { tasks: templateTasks?.length ?? 0, hasEvent: !!createdEventId }));
+            setSaveToast(quoteSavedNotice(savedQuote.quote_number, { tasks: templateTasks?.length ?? 0, hasEvent: !!gigId }));
           }
           // Started from a to-do list: the quote's event gets its tasks.
-          if (templateTasks?.length && createdEventId) {
+          if (templateTasks?.length && gigId) {
             const { error: taskErr } = await syncEventTasks(
-              createdEventId,
+              gigId,
               quoteTodos(),
               q.eventDate || todayLocal(),
               [],
@@ -4165,7 +4236,7 @@ export default function AuthenticatedApp() {
     } finally {
       quoteSaveRunningRef.current = false;
       // Not saved, or an error on the way: a gig made for the quote doesn't stay without it.
-      void (settleHold as ((saved: boolean) => Promise<void>) | null)?.(saved);
+      void (settleHold as ((saved: boolean) => Promise<void>) | null)?.(saved && !savedBefore);
     }
     return saved;
   };
@@ -4351,7 +4422,7 @@ export default function AuthenticatedApp() {
     refetchDashboard?.();
   };
 
-  const handleEventDelete = async (scope?: 'date' | 'series') => {
+  const handleEventDelete = async (scope?: 'date' | 'series', subs?: DeputyRequestContext) => {
     if (!selectedEvent?.eventId) return;
     // Another event opened while this one was being deleted stays open.
     const deletedId = selectedEvent.eventId;
@@ -4383,9 +4454,52 @@ export default function AuthenticatedApp() {
         closeDeleted();
         return;
       }
-      if (!selectedEvent.band_id) {
-        const { error } = await deletePersonalGig(selectedEvent.eventId, user?.id);
-        if (error) throw error;
+      if (String(selectedEvent.status).toUpperCase() !== 'QUOTE') {
+        const { band_id: bandId, status, setlistId, title } = selectedEvent;
+        const out = await sendOrKeep(
+          'delete_event',
+          {
+            asSeen: true, eventId: deletedId, title, status, setlistId, subs,
+            opened: await openedForOff(deletedId, openedRow(selectedEvent as EditableEvent), selectedEvent.fromPack),
+            lineup: await lineupForOff(deletedId, eventMembersMap[deletedId]?.map((m) => m.userId) ?? (lineupsRead.ids.has(deletedId) ? [] : undefined)),
+            ...(bandId ? {} : { personalOf: user?.id }),
+          },
+          async () => {
+            if (bandId) return void (await deleteBandEvent({ eventId: deletedId, status, setlistId }));
+            const { error } = await deletePersonalGig(deletedId, user?.id);
+            if (error) throw error;
+          },
+          user?.id,
+          { late: () => void fireTellAfterDelete(deletedId) },
+        );
+        if ('kept' in out) {
+          setSaveToast({
+            message: t('{title} is deleted when you’re back online.', { title }),
+            type: 'info',
+            duration: 8000,
+            action: {
+              label: t('Undo'),
+              onClick: async () => {
+                const undone = await undoGigOff('delete_event', deletedId);
+                const say = (now: Undone) => {
+                  if (now === 'off') void fireTellAfterDelete(deletedId);
+                  if (now === 'back') disarmTellAfterDelete(deletedId);
+                  setSaveToast(
+                    now === 'back' ? { message: t('Not deleted. It’s back in your calendar.'), type: 'success' }
+                    : now === 'off' ? { message: t('Too late: it was already deleted.'), type: 'error' }
+                    : { message: t('No answer yet: it may be deleted already. It’s checked again as soon as the server answers.'), type: 'info', duration: 8000 },
+                  );
+                  refetchEvents();
+                };
+                say(undone);
+                if (!undone) void undoSettled('delete_event', deletedId).then((now) => now && say(now));
+              },
+            },
+          });
+          refetchEvents();
+          closeDeleted();
+          return;
+        }
       } else {
         // The quote that holds a quote date goes with it; a gig keeps its quote
         // as a record. Dec 20 feedback #114: a quote that could not go is said.
@@ -4395,7 +4509,7 @@ export default function AuthenticatedApp() {
           quoteId: selectedEvent.quoteId,
           setlistId: selectedEvent.setlistId,
         });
-        if (String(selectedEvent.status).toUpperCase() === 'QUOTE') refetchExpandedQuotes?.();
+        refetchExpandedQuotes?.();
         if (left) {
           refetchEvents();
           refetchDashboard?.();
@@ -4428,7 +4542,7 @@ export default function AuthenticatedApp() {
   // on again and the lineup is told it is back on (290).
   /** The open gig and the lists, cancelled or on again. */
   const showGigAs = (eventId: string, cancelled: boolean) => {
-    setSelectedEvent((cur) => (cur?.eventId === eventId ? { ...cur, cancelled, status: cancelled ? 'DRAFT' : 'CONFIRMED' } : cur));
+    setSelectedEvent((cur) => (cur?.eventId && realEventId(cur.eventId) === eventId ? { ...cur, cancelled, status: cancelled ? 'DRAFT' : 'CONFIRMED' } : cur));
     refetchEvents();
     refetchDashboard?.();
   };
@@ -4448,7 +4562,38 @@ export default function AuthenticatedApp() {
     }
     throw new UserError(t('Only band admins can do this.'));
   };
-  const handleGigRestore = async (eventId: string, ctx?: DeputyRequestContext) => {
+  const handleGigRestore = async (id: string, about?: DeputyRequestContext) => {
+    // Made with no signal and sent since: by its real id.
+    const eventId = realEventId(id);
+    const ctx = about && { ...about, eventId };
+    // Cancelled with no signal and not sent yet: nobody was told, it is simply not cancelled.
+    if (await waitingAction('cancel_gig', { eventId })) {
+      const undone = await undoGigOff('cancel_gig', eventId);
+      const off = (more = '') => ({ message: `${t('This gig was cancelled')}${more}`, type: 'info' as const, duration: 12000, action: { label: t('Put the gig back'), onClick: () => handleGigRestore(eventId, ctx) } });
+      const say = async (now: Undone) => {
+        // Went off with no answer, so nobody was asked about the booked subs.
+        const subs = now === 'off' ? await listDeputyRequests(eventId) : null;
+        const unasked = subs && (subs.error || subs.data.length > 0);
+        if (now === 'back') {
+          showGigAs(eventId, false);
+          setSaveToast({ message: t('Gig back on. Nobody was told it was off.'), type: 'success' });
+          return;
+        }
+        refetchEvents();
+        // Off, found later: maybe another admin's choice, so it is not put back without asking.
+        setSaveToast(
+          now === 'gone' ? { message: t('This gig was deleted meanwhile.'), type: 'info', duration: 8000 }
+          : now === 'off' ? off(unasked ? `. ${t('Couldn’t check the booked subs: tell them about the change yourself.')}` : '')
+          : { message: t('No answer yet: the gig may be off already. It’s checked again as soon as the server answers.'), type: 'info', duration: 8000 },
+        );
+      };
+      if (undone !== 'off') {
+        void say(undone);
+        if (!undone) void undoSettled('cancel_gig', eventId).then((now) => now && say(now));
+        return;
+      }
+      // It had gone off already: put back on as any other, and whoever was told hears it.
+    }
     const tellSubs = await (ctx ? readSubsBeforeBackOn(ctx) : readSubsBeforeBackOnById(eventId, (id) => realBands?.find((b) => b.id === id)?.name));
     try {
       await setGigStatus(eventId, 'confirmed');
@@ -4456,6 +4601,7 @@ export default function AuthenticatedApp() {
       setSaveToast({ message: userMessage(err, t('Could not put the gig back.')), type: 'error' });
       return;
     }
+    putBackByHand(eventId);
     showGigAs(eventId, false);
     // A booked sub our email doesn't reach would go on believing it is off: as for a cancel.
     const told = await tellSubs();
@@ -4472,9 +4618,29 @@ export default function AuthenticatedApp() {
     const ev = selectedEvent;
     if (!ev?.eventId || !ev.band_id) return;
     const eventId = ev.eventId;
-    const tellSubs = ctx ? await readSubsBeforeCancel(ctx) : null;
+    let tellSubs = null as Awaited<ReturnType<typeof readSubsBeforeCancel>> | null;
     try {
-      await setGigStatus(eventId, 'cancelled');
+      const out = await sendOrKeep(
+        'cancel_gig',
+        { eventId, title: ev.title, subs: ctx, opened: await openedForOff(eventId, openedRow(ev as EditableEvent), ev.fromPack) },
+        async () => {
+          tellSubs = ctx ? await readSubsBeforeCancel(ctx) : null;
+          await setGigStatus(eventId, 'cancelled');
+        },
+        user?.id,
+        { late: () => void tellSubs?.() },
+      );
+      if ('kept' in out) {
+        haptic.confirm();
+        showGigAs(eventId, true);
+        setSaveToast({
+          message: t('Cancelled on this phone. The lineup is told when you’re back online.'),
+          type: 'info',
+          duration: 8000,
+          action: { label: t('Undo'), onClick: () => handleGigRestore(eventId, ctx) },
+        });
+        return;
+      }
     } catch (err) {
       setSaveToast({ message: userMessage(err, t('Could not cancel the gig.')), type: 'error' });
       return;
@@ -4903,8 +5069,8 @@ export default function AuthenticatedApp() {
    * this phone by event and sent on reconnect, as the sheet says (its row is found then). False
    * when online: the caller sends it now. Throws (the sheet shows why) when it couldn't be kept.
    */
-  const answerInviteOffline = async (n: import('@/lib/services/notifications').Notification, status: 'confirmed' | 'declined', shown?: InviteWhen, note?: string): Promise<boolean> => {
-    if (isOnline && (typeof navigator === 'undefined' || navigator.onLine !== false)) return false;
+  const answerInviteOffline = async (n: import('@/lib/services/notifications').Notification, status: 'confirmed' | 'declined', shown?: InviteWhen, note?: string, keep = false): Promise<boolean> => {
+    if (!keep && isOnline && (typeof navigator === 'undefined' || navigator.onLine !== false)) return false;
     // A residency is one answer for all its nights: it needs signal (Codex rev3 of #703 #1, delta 12-17 H11).
     const residencyRefusal = residencyOfflineRefusal(n.data);
     if (residencyRefusal) throw new InviteResponseError(residencyRefusal);
@@ -4919,6 +5085,7 @@ export default function AuthenticatedApp() {
     const outcome = await queueOwnInviteAnswer({ owner: user.id, status, membershipId: mine?.memberId, meta: { ...meta, seenAt: meta.seenAt ?? null } });
     if (outcome.kind !== 'queued') throw new InviteResponseError(t('Could not send your RSVP. Please try again.'));
     showInviteAnswerKept(eventId, status, !!note);
+    if (keep) requestSync();
     return true;
   };
 
@@ -4946,12 +5113,13 @@ export default function AuthenticatedApp() {
     status: 'confirmed' | 'declined',
     note: string | undefined,
     shown: InviteWhen | undefined,
+    keep = false,
   ): Promise<{ kind: 'sent' | 'kept' | 'overtaken'; noticeFailed: NoticeFailed | null }> => {
     // The admins' notice, when it didn't go (#288): the caller says it, with Try again.
     let noticeFailed: NoticeFailed | null = null;
     const eventId = n.data?.event_id as string;
     if (!eventId || !user?.id) return { kind: 'sent', noticeFailed };
-    if (await answerInviteOffline(n, status, shown, note)) return { kind: 'kept', noticeFailed };
+    if (await answerInviteOffline(n, status, shown, note, keep)) return { kind: 'kept', noticeFailed };
     // Saved first: on failure the sheet shows why and stays open,
     // and the admins are not told about an answer that isn't there.
     // A residency is one answer for the invite's nights (263), which tells the admins itself.
@@ -6710,6 +6878,7 @@ export default function AuthenticatedApp() {
               front={settingsOver}
               backLabel={settingsOver ? settingsFront?.back ?? undefined : undefined}
               sectionAsk={settingsAsk}
+              nearby={nearby}
               isAdmin={isAdmin}
               isSolo={isSolo}
             />
@@ -7089,6 +7258,7 @@ export default function AuthenticatedApp() {
             notifications={shownSelectedNotifications}
             loadFailed={!!notificationsError && !notificationsReadAt()}
             retrying={notificationsLoading}
+            savedAt={notificationsSavedAt}
             onRetry={() => void refetchNotifications()}
             // Conflicts: the member's calendar (not declined, theirs). The invite's own event, for
             // its day and time: every event this phone has, a declined one too (Codex rev4 of #703 #8).
@@ -7333,7 +7503,7 @@ export default function AuthenticatedApp() {
             onToast={(message, type) => setSaveToast({ message, type })}
             onEdit={() => inItemBand(selectedEvent.band_id, "edit this event", handleEventEdit)}
             onAddRehearsal={((gigId?: string) => gigId ? () => inItemBand(selectedEvent.band_id, "add a rehearsal", () => void handleAddRehearsalForGig(gigId)) : undefined)(selectedEvent.eventId)}
-            onDelete={(scope) => inItemBand(selectedEvent.band_id, "delete this event", () => handleEventDelete(scope))}
+            onDelete={(scope, subs) => inItemBand(selectedEvent.band_id, "delete this event", () => handleEventDelete(scope, subs))}
             onCancelGig={(ctx) => inItemBand(selectedEvent.band_id, "cancel this gig", () => handleGigCancel(ctx))}
             onRestoreGig={(ctx) => { const id = selectedEvent.eventId; if (id) inItemBand(selectedEvent.band_id, "put this gig back", () => handleGigRestore(id, ctx)); }}
             onRestoreDate={(day) => inItemBand(selectedEvent.band_id, "restore this date", () => handleRestoreDate(day))}
@@ -7404,8 +7574,8 @@ export default function AuthenticatedApp() {
             inviteEvents={inviteEvents}
             currentUserId={user?.id}
             initialStatus={rsvpPreset}
-            onAccept={async (note, shown) => {
-              const { kind, noticeFailed } = await answerInvite(rsvpNotification, 'confirmed', note, shown);
+            onAccept={async (note, shown, keep) => {
+              const { kind, noticeFailed } = await answerInvite(rsvpNotification, 'confirmed', note, shown, keep);
               if (kind === 'kept') return;
               if (kind === 'overtaken') return setRsvpNotification(null);
               const navId = rsvpNotification.data?.event_id as string;
@@ -7426,8 +7596,8 @@ export default function AuthenticatedApp() {
               else if (navId && !openSeries) setSaveToast({ message: answerSentMessage(true, rsvpNotification.data?.event_title as string | undefined), type: 'success' });
               if (!quoteCheck && openSeries) setTimeout(() => setOpenResidency({ seriesId: openSeries.seriesId, bandId: seriesBand }), 300);
             }}
-            onDecline={async (note, shown) => {
-              const { kind, noticeFailed } = await answerInvite(rsvpNotification, 'declined', note, shown);
+            onDecline={async (note, shown, keep) => {
+              const { kind, noticeFailed } = await answerInvite(rsvpNotification, 'declined', note, shown, keep);
               if (kind === 'kept') return;
               if (kind === 'overtaken') return setRsvpNotification(null);
               const navId = rsvpNotification.data?.event_id as string;

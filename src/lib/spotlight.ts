@@ -1,3 +1,4 @@
+import { getIsNetworkOnline } from '@/lib/offline/networkState';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { t } from '@/lib/i18n';
 import { onDeviceAccountLeaves } from '@/lib/deviceAccount';
@@ -335,7 +336,7 @@ function tick() {
   if (loaded) failedSince = 0;
   else if (said.some((p) => p.loaded === 'failed')) failedSince ||= now;
   // With no signal a list may just be old: never called gone.
-  const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
+  const offline = !getIsNetworkOnline();
   if (loaded && now - loadedSince >= SPOT_GRACE_MS && !offline) return spotGone(ask.kind);
   // A list that took long still has its grace: a sheet to open, or the line to say.
   if (loaded && now - loadedSince < SPOT_GRACE_MS) return;

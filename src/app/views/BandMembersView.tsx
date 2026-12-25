@@ -1,3 +1,5 @@
+import { keptRead } from '@/lib/offline/keptCopy';
+import { useBackOnline } from '@/app/hooks/useBackOnline';
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { useBlockedIds } from '@/lib/blockedPeople';
 import { openBlock, openReport } from '@/lib/moderation';
@@ -54,7 +56,7 @@ import { PillButton, PillField } from '@/app/components/bw/Form';
 import { personFirstName, personInitials, personName } from '@/lib/personName';
 import { userMessage } from '@/lib/userError';
 import { runGuarded } from '@/lib/unsavedGuard';
-import { LoadFailed } from '@/app/components/bw/LoadFailed';
+import { LoadFailed, SavedCopyLine } from '@/app/components/bw/LoadFailed';
 import { ActionError, AskAdminHere } from '@/app/components/bw/SaveStatus';
 import { DeputiesSection } from '@/app/components/band/DeputiesSection';
 import { BandRequiredScreen } from '@/app/components/band/BandRequired';
@@ -226,6 +228,7 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
       bandShown.current = selectedBand?.id;
       setDetailId(null);
       setMembers([]);
+      setSavedAt(null);
       knownIds.current = null;
       setJustJoined(new Set());
     }
@@ -265,13 +268,27 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
 
   // The band whose roster is on screen.
   const [loadedBand, setLoadedBand] = useState<string | null>(null);
+  /** The people on screen are the copy kept on this device, from then (no signal). */
+  const [savedAt, setSavedAt] = useState<number | null>(null);
   const fetchMembers = async (quiet = false) => {
     if (!selectedBand?.id) return false;
     if (!quiet) setLoading(true);
-    const { data, error } = await getBandMembers(selectedBand.id);
+    const bandId = selectedBand.id;
+    const { data, error, savedAt: at } = await keptRead('members', bandId, () => getBandMembers(bandId));
     // Closed, or another band on screen by now: not its people.
     if (!alive.current || bandNow.current !== selectedBand.id) return false;
+    if (at && data) {
+      // Newer people already on screen stay; nobody "just joined" from a copy.
+      if (loadedBand !== bandId) {
+        setMembers(data);
+        setSavedAt(at);
+      }
+      setLoadFailed(false);
+      setLoading(false);
+      return false;
+    }
     if (data) {
+      setSavedAt(null);
       setMembers(data);
       setLoadedBand(selectedBand.id);
       const ids = new Set(data.map((m) => m.user_id));
@@ -289,6 +306,7 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
     if (data && !quiet) void refreshMembers?.();
     return !!data && !error;
   };
+  useBackOnline(() => fetchMembers(true), savedAt !== null || loadFailed);
 
   const hubShell = useHubShell();
   // "Sam joined": their row, whatever tab or search was left here.
@@ -795,6 +813,7 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
         ) : (
           <>
             {/* Phone: the counts are the line under the title (U1.3). */}
+            <SavedCopyLine savedAt={savedAt} />
 
             {showMemberList && visibleMembers.length === 0 && (
               <p className="bw-body-md text-muted-foreground py-6">{t('No matches')}</p>

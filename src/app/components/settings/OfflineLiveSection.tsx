@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useFlag } from '@/lib/appFlags';
+import { NearbyReady } from './NearbyReady';
 import { RefusedLiveChanges } from './RefusedLiveChanges';
 import { Download, Music2, Trash2, Wifi } from '@/app/components/icons';
 import { PillButton, Toggle } from '@/app/components/bw';
@@ -14,6 +15,7 @@ import { SAVED_AUDIO_CHANGED } from '@/lib/savedAudioEvent';
 import { removeAllSavedAudio, savedAudioSpace } from '@/lib/regiaAudio';
 import { RejectedNotesForUser } from '@/app/components/dashboard/RehearsalNotes';
 import { useAlive } from '@/lib/useAlive';
+import type { NearbyDate } from '@/lib/offline/nearbyReady';
 
 const CARD = 'bg-card text-card-foreground rounded-[24px]';
 const ROW = 'p-4 flex items-center gap-3 w-full text-left';
@@ -116,7 +118,7 @@ const SavedRecordings: React.FC<{ userId?: string }> = ({ userId }) => {
  * sheet, changeable anytime. Automatic follows the account (every device);
  * Wi-Fi only and what is kept are this device's.
  */
-export const OfflineLiveSection: React.FC<{ userId?: string }> = ({ userId }) => {
+export const OfflineLiveSection: React.FC<{ userId?: string; /** The dates of the next 7 days, to say which are ready with no signal. */ nearby?: NearbyDate[] }> = ({ userId, nearby = [] }) => {
   const t = useT();
   // Switched off (app_flags live_pack, docs/flags.md): nothing is downloaded
   // ahead, but what is on the device stays: its space and "Delete all" remain.
@@ -178,6 +180,7 @@ export const OfflineLiveSection: React.FC<{ userId?: string }> = ({ userId }) =>
         <AcademyHelpButton article="offline-and-live-settings" size="sm" />
       </div>
       <RefusedLiveChanges userId={userId} />
+      {livePackOn && <NearbyReady dates={nearby} userId={userId} />}
 
       {livePackOn && (
       <div className={cn(CARD, ROW)}>

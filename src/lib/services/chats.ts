@@ -1,3 +1,4 @@
+import { dropCopy } from '../offline/keptCopy';
 import { chatsGone } from '@/lib/chatsGone';
 import { supabase, getSafeUser } from '../supabase';
 import { CHAT_FILES_BUCKET } from '@/lib/chatFiles';
@@ -1558,6 +1559,8 @@ export const removeChatFromList = async (
       if (!(await isChatGone(chatId))) throw partError;
       chatsGone({ chatIds: [chatId] });
     }
+    // Its messages leave the device too: they must not come back when there is no signal.
+    await dropCopy(`chat:${chatId}`, null);
 
     return { error: null };
   } catch (error: any) {

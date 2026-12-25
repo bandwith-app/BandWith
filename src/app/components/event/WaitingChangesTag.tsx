@@ -11,15 +11,16 @@ import {
   queueLiveOp,
   readRefusedLiveOps,
   refusedId,
-  refusedKey,
+  isRefusedKey,
   removeRefusedLiveOp,
   restoreRefusedLiveOp,
   type LiveOp,
   type RefusedLiveOp,
 } from '@/lib/liveOutbox';
 import { applyMyOrder, liveOutboxApi } from '@/lib/services/liveOutboxApi';
-import { refusedText } from '@/app/components/settings/RefusedLiveChanges';
+import { actionAgain, actionLeave, actionWhy, refusedText } from '@/app/components/settings/RefusedLiveChanges';
 import { sendMineAgain } from '@/lib/offline/mineAgain';
+import { sendActionAgain } from '@/lib/offline/keptActions';
 import { ClashVersions } from '@/app/components/event/edit/ChangedMeanwhileSheet';
 import { userMessage } from '@/lib/userError';
 import { queueRefusedAgain } from '@/lib/offline/repertoireQueue';
@@ -40,7 +41,7 @@ function useLiveRefused(userId?: string | null): RefusedLiveOp[] {
     update();
     // Another tab changed the list (it removed one, or one more was refused).
     const fromOtherTab = (e: StorageEvent) => {
-      if (!userId || e.key === null || e.key === refusedKey(userId)) update();
+      if (!userId || isRefusedKey(e.key, userId)) update();
     };
     window.addEventListener(LIVE_REFUSED_EVENT, update);
     window.addEventListener('storage', fromOtherTab);
@@ -162,7 +163,7 @@ export const WaitingChangesTag: React.FC<{ userId?: string | null; stage?: boole
     setBusy(rid);
     setUndo(null);
     try {
-      await sendMineAgain(userId, item);
+      await (item.kind === 'action' ? sendActionAgain : sendMineAgain)(userId, item);
     } catch (error) {
       setSaid({ rid, text: userMessage(error, t('Couldn’t send it. Try again.')) });
     }
@@ -227,7 +228,7 @@ export const WaitingChangesTag: React.FC<{ userId?: string | null; stage?: boole
           {refused.map((item) => {
             // The words to copy (none for a new order or a deleted note: the label says it).
             const words =
-              item.kind === 'note' || item.kind === 'suggestion' || item.kind === 'gigSetlist' || item.kind === 'eventChange' || item.kind === 'repertoire'
+              item.kind === 'note' || item.kind === 'suggestion' || item.kind === 'gigSetlist' || item.kind === 'eventChange' || item.kind === 'repertoire' || item.kind === 'action'
                 ? refusedText(item, t)
                 : '';
             const what =
@@ -239,7 +240,7 @@ export const WaitingChangesTag: React.FC<{ userId?: string | null; stage?: boole
                     ? t('New song order')
                     : item.kind === 'noteDelete'
                       ? t('Deleting one of my notes')
-                      : item.kind === 'eventChange'
+                      : item.kind === 'eventChange' || item.kind === 'action'
                         ? t('Gig or rehearsal change')
                         : item.kind === 'repertoire'
                           ? item.what === 'song'
@@ -271,7 +272,9 @@ export const WaitingChangesTag: React.FC<{ userId?: string | null; stage?: boole
                     <ClashVersions clash={clash} />
                   </>
                 ) : words && <p className="bw-body [overflow-wrap:anywhere] whitespace-pre-wrap select-text">{words}</p>}
-                {changed ? (
+                {actionWhy(item, t) ? (
+                  <span className="bw-body-sm text-sheet-foreground/80">{actionWhy(item, t)}</span>
+                ) : changed ? (
                   <span className="bw-body-sm text-sheet-foreground/80">{t('Your new song order wasn’t saved. Someone changed the setlist.')}</span>
                 ) : theirs ? (
                   <span className="bw-body-sm text-sheet-foreground/80">{t('Someone changed this setlist meanwhile, so yours wasn’t saved.')}</span>
@@ -314,13 +317,18 @@ export const WaitingChangesTag: React.FC<{ userId?: string | null; stage?: boole
                           {t('Copy')}
                         </PillButton>
                       )}
+                      {actionAgain(item, t) && (
+                        <PillButton variant="outline" size="sm" fullWidth={false} className={TAP_44} loading={busy === rid} onClick={() => void keepMine(item)}>
+                          {actionAgain(item, t)}
+                        </PillButton>
+                      )}
                       {canRetry && (
                         <PillButton variant="outline" size="sm" fullWidth={false} className={TAP_44} loading={busy === rid} onClick={() => void tryAgain(item)}>
                           {t('Try again')}
                         </PillButton>
                       )}
                       <PillButton variant="ghost" size="sm" fullWidth={false} className={TAP_44} disabled={busy === rid} onClick={() => remove(item)}>
-                        {t('Remove')}
+                        {actionLeave(item, t)}
                       </PillButton>
                     </>
                   )}

@@ -1,3 +1,5 @@
+import { keptRead } from '@/lib/offline/keptCopy';
+import { useBackOnline } from '@/app/hooks/useBackOnline';
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'motion/react';
@@ -40,7 +42,7 @@ import { showAppToast } from '@/lib/appToast';
 import { AcademyHelpButton } from '@/app/components/academy/AcademyHelpButton';
 import { useAlive } from '@/lib/useAlive';
 import { useLeaveGuard } from '@/app/components/bw/LeaveGuard';
-import { LoadFailed } from '@/app/components/bw/LoadFailed';
+import { LoadFailed, SavedCopyLine } from '@/app/components/bw/LoadFailed';
 import { SaveStatus } from '@/app/components/bw/SaveStatus';
 import { isRefusal, useSaveAction } from '@/lib/saveAction';
 import { userMessage } from '@/lib/userError';
@@ -167,13 +169,20 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
   const set: SetGearField = (key, value) => setForm((f) => ({ ...f, [key]: value }));
 
   const alive = useAlive();
+  /** The gear on screen is the copy kept on this device, from then (no signal). */
+  const [savedAt, setSavedAt] = useState<number | null>(null);
+  const freshFor = useRef<string | null>(null);
   const fetchItems = useCallback(async () => {
     setLoading(true);
     setLoadError(false);
-    const { data, error } = await listInventory(bandId);
+    const { data, error, savedAt: at } = await keptRead('gear', bandId, () => listInventory(bandId), () => freshFor.current === bandId);
     if (!alive.current) return;
     if (error) setLoadError(true);
-    else setItems(data || []);
+    else {
+      if (!at) freshFor.current = bandId;
+      setSavedAt(at ?? null);
+      setItems(data || []);
+    }
     setLoading(false);
   }, [bandId]);
 
@@ -183,25 +192,32 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
     fetchItems();
   }, [fetchItems]);
 
+  const kitsFor = useRef<string | null>(null);
   const fetchKits = useCallback(async () => {
     setKitsLoading(true);
     setKitsError(false);
-    const [{ data, error }, gigRes] = await Promise.all([listBandKits(bandId), listKitGigs(bandId)]);
+    const [{ data, error, savedAt: kitsFrom }, gigRes] = await Promise.all([keptRead('kits', bandId, () => listBandKits(bandId), () => kitsFor.current === bandId), keptRead('kit-gigs', bandId, () => listKitGigs(bandId))]);
     if (!alive.current) return;
     if (error) setKitsError(true);
     else if (data) {
+      if (!kitsFrom) kitsFor.current = bandId;
       setKits(data.kits);
       setLinks(data.links);
       setUses(data.uses);
     }
     setGigs(gigRes.data ?? []);
-    setGigsFailed(!!gigRes.error);
+    // A copy can't tell what a delete affects.
+    setGigsFailed(!!gigRes.error || !!gigRes.savedAt);
     setKitsLoading(false);
   }, [bandId]);
 
   useEffect(() => {
     fetchKits();
   }, [fetchKits]);
+  useBackOnline(() => {
+    void fetchItems();
+    void fetchKits();
+  }, savedAt !== null || loadError || kitsError);
 
   const today = todayLocal();
   const inventoryById = useMemo(() => new Map(items.map((i) => [i.id, i])), [items]);
@@ -677,6 +693,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
     );
   const gearBody = (
     <>
+        <SavedCopyLine savedAt={savedAt} />
         {showKits ? (
           <>
             {/* Dec 20 feedback 313: kits without their gear would read "0 items, 0/0 READY". */}

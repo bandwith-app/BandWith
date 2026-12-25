@@ -8,6 +8,7 @@ import { cn } from '@/app/components/ui/utils';
 import { haptic } from '@/lib/haptics';
 import { PaidBadge, memberRoleLabel, type ResolvedMember } from './parts';
 import { useT } from '@/lib/i18n';
+import { SavedCopyLine } from '@/app/components/bw/LoadFailed';
 import { spot } from '@/lib/spotlight';
 import { differsFromAgreed, type AgreedAmount } from '@/lib/gigAmount';
 import type { GigExpense } from '@/lib/services/transactions';
@@ -78,6 +79,12 @@ export const FeePayoutsContent: React.FC<{
   /** Admins: statement PDFs of the musicians. */
   onStatements?: () => void;
   error?: string | null;
+  /** The fees are the copy kept on this device, read then (no signal). */
+  savedAt?: number | null;
+  /** The expenses were never read: said, and no band fund is told without them. */
+  expensesUnread?: boolean;
+  /** The expenses are the copy kept on this device, from then (no signal): one may be missing. */
+  expensesSavedAt?: number | null;
   /** Admins, a gig whose quote the client accepted (F1): the agreed amount. */
   agreed?: AgreedAmount | null;
   /** The gig amount as a number, compared with `agreed`. */
@@ -126,6 +133,9 @@ export const FeePayoutsContent: React.FC<{
   onEditPayout,
   onStatements,
   error,
+  savedAt,
+  expensesUnread = false,
+  expensesSavedAt = null,
   agreed,
   feeAmount,
   feeNote,
@@ -452,12 +462,15 @@ export const FeePayoutsContent: React.FC<{
                 )}
               </span>
             </div>
+            {e.waiting && <p className="bw-body-sm px-4">{t('Saved on this phone, sent when you’re back online.')}</p>}
             {once && (
               <p id={onceId} className="bw-body-sm px-4 [overflow-wrap:anywhere]" data-testid="expense-once">{onceWords('expense', once)}</p>
             )}
             </div>
             );
           })}
+          <SavedCopyLine savedAt={expensesSavedAt} />
+          {expensesUnread && <p className="bw-body-sm text-muted-foreground">{t('Couldn’t load the expenses. They show up when you’re back online.')}</p>}
           {expenseError && (
             <p role="alert" className="bw-body-sm text-destructive">
               {expenseError}
@@ -476,7 +489,7 @@ export const FeePayoutsContent: React.FC<{
         </div>
       )}
 
-      {isAdmin && (members.length > 0 || expenses.length > 0 || subs.length > 0) && bandFund !== 0 && !someNotRead && (
+      {isAdmin && (members.length > 0 || expenses.length > 0 || subs.length > 0) && bandFund !== 0 && !someNotRead && !expensesUnread && !expensesSavedAt && (
         <div
           className={cn(
             'flex items-center justify-between gap-3 rounded-full border-[1.5px] pl-4 pr-4 py-2 min-h-12',
@@ -490,6 +503,7 @@ export const FeePayoutsContent: React.FC<{
         </div>
       )}
 
+      <SavedCopyLine savedAt={savedAt} />
       {error && (
         <p role="alert" className="bw-body-sm text-destructive">
           {error}

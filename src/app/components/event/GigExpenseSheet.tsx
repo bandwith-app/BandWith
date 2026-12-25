@@ -17,7 +17,9 @@ import {
   type DistanceUnit,
   type GigExpenseCategory,
 } from '@/lib/gigExpenses';
-import { addGigExpense, updateGigExpense, type GigExpense } from '@/lib/services/transactions';
+import { addGigExpense, correctSentExpense, updateGigExpense, type GigExpense } from '@/lib/services/transactions';
+import { sendOrKeep, waitingAction } from '@/lib/offline/keptActions';
+import { generateClientId, isOfflineEventId } from '@/lib/offline/syncQueue';
 import { Trash2 } from '@/app/components/icons';
 
 /** Labels of the saved category ids (the ids stay English, like the ledger's). */
@@ -204,11 +206,15 @@ export const GigExpenseSheet: React.FC<{
     return num(amount);
   }, [category, mileage, commissionPct, pctTouched, expense, distance, rate, pct, amount, fee]);
 
-  // An expense isn't queued offline: no signal, the button is off and says why first (C-15).
-  const online = useOnline();
+  // A new expense waits on this device with no signal; correcting one already saved needs internet, and says so (C-15).
+  const signal = useOnline();
+  const isNew = !expense || !!expense.waiting;
+  const online = signal || (isNew && !isOfflineEventId(eventId));
+  /** The new expense's id, the same for every try: sent twice, it is there once. */
+  const newId = useRef(generateClientId());
   // Something changed: every way out asks first (Dec 20 feedback 23).
   const dirty = open && initial !== '' && snapshot(category, title, distance, rate, pct, amount) !== initial;
-  const write = async () => {
+  const write = async (): Promise<{ kept: boolean }> => {
     if (total <= 0) throw new Error('Nothing to save');
     const name = title.trim() || (commissionPct && num(pct) ? `${labels.COMMISSION} ${num(pct)}%` : labels[category]);
     // An edited expense keeps its own date.
@@ -216,29 +222,49 @@ export const GigExpenseSheet: React.FC<{
     const row = mileage
       ? expenseRow({ bandId, eventId, date: day, category, title: name, distance: num(distance), unit: distUnit, rate: num(rate) })
       : expenseRow({ bandId, eventId, date: day, category, title: name, amount: total });
-    if (expense) {
+    /** Someone else corrected it meanwhile: theirs is shown, and why mine isn't saved yet. */
+    const askOver = (opened: GigExpense, changed: object) => {
+      const now: GigExpense = { ...opened, ...(changed as GigExpense), amount: Number((changed as GigExpense).amount) || 0 };
+      takeNewer(opened, now);
+      onSaved();
+      const details = [now.title, labels[chipOf(now.category)], formatMoney(now.amount)].join(' · ');
+      return new UserError(t('Someone else changed this transaction meanwhile. It’s now {details}. Yours isn’t saved yet: save again to keep yours.', { details }));
+    };
+    // Added with no signal and corrected before it was sent; sent meanwhile, it is corrected as any other.
+    const stillWaits = !!expense?.waiting && !!(await waitingAction('add_expense', { row: { id: expense.id } }));
+    if (expense && !stillWaits) {
       // A ledger category the chips don't have stays, unless another one is picked.
       if (chipOf(expense.category) === category) row.category = expense.category ?? row.category;
       const mine = unanswered.current?.id === expense.id ? unanswered.current.values : undefined;
       const res = await updateGigExpense(expense, row, mine);
       unanswered.current = res.error && !isRefusal(res.error) ? { id: expense.id, values: { ...mine, ...res.sent } } : null;
-      if (res.changed) {
-        const now: GigExpense = { ...expense, ...(res.changed as unknown as GigExpense), amount: Number(res.changed.amount) || 0 };
-        takeNewer(expense, now);
-        onSaved();
-        const details = [now.title, labels[chipOf(now.category)], formatMoney(now.amount)].join(' · ');
-        throw new UserError(t('Someone else changed this transaction meanwhile. It’s now {details}. Yours isn’t saved yet: save again to keep yours.', { details }));
-      }
+      if (res.changed) throw askOver(expense, res.changed);
       requireWritten(res);
     } else {
-      const { error: err } = await addGigExpense(row);
-      if (err) throw err;
+      const mine = { ...row, id: expense?.id ?? newId.current };
+      const out = await sendOrKeep(
+        'add_expense',
+        { eventId, row: mine, words: `${name}: ${formatMoney(Number(row.amount) || 0)}`, ...(expense ? { edited: true as const, mine: [{ ...expense }] } : {}) },
+        async () => {
+          const { error: err, already } = await addGigExpense(mine);
+          if (err) throw err;
+          // It left the queue a moment ago, as it was before this correction.
+          if (!already || !expense) return;
+          const out = await correctSentExpense(mine, [{ ...expense }]);
+          if (out.error) throw out.error;
+          if (out.changed) throw askOver(expense, out.changed);
+        },
+      );
+      if (!expense) newId.current = generateClientId();
+      onSaved();
+      return { kept: 'kept' in out };
     }
     onSaved();
+    return { kept: false };
   };
   // The sheet closes on save: "Saved" as the app toast; a failure stays by the button.
   // Closing in onSaved: Try again closes the sheet too once it saves.
-  const persist = useSaveAction(write, { fallback: t('The expense was not saved'), toast: true, onSaved: () => onClose() });
+  const persist = useSaveAction(write, { fallback: t('The expense was not saved'), toast: true, saved: (r) => (r.kept ? t('Saved on this phone, sent when you’re back online.') : t('Saved')), onSaved: () => onClose() });
   const save = () => {
     if (total <= 0 || !online || deleting) return;
     void persist.run();

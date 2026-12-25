@@ -9,7 +9,7 @@
  * Other accounts' changes on a shared device stay.
  */
 import { unsavedOwner } from './deviceAccount';
-import { listOfflineKeys, removeOfflineItem } from './offline/storage';
+import { chatFileKey, listOfflineKeys, removeOfflineItem } from './offline/storage';
 
 export async function discardAccountWrites(userId: string | null | undefined): Promise<void> {
   if (!userId) return;
@@ -21,7 +21,7 @@ export async function discardAccountWrites(userId: string | null | undefined): P
     /* nothing stored */
   }
   try {
-    const mine = (await listOfflineKeys('bw:')).filter((k) => k.endsWith(`:${userId}`));
+    const mine = (await listOfflineKeys('bw:')).filter((k) => k.endsWith(`:${userId}`) || k.startsWith(chatFileKey(userId, '')));
     await Promise.all(mine.map((k) => removeOfflineItem(k)));
   } catch {
     /* storage blocked */

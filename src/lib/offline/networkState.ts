@@ -40,9 +40,17 @@ export const subscribeNetworkStatus = (cb: NetworkListener): (() => void) => {
   };
 };
 
-/** The server answered (any HTTP status): it can be reached, whatever a timeout said before. */
+/** The `online` event the app sends itself when only the server had been out of reach (noteServerAnswer). */
+export const SERVER_BACK = 'bw:server-back';
+
+/**
+ * The server answered (any HTTP status): it can be reached, whatever a timeout said before. The device
+ * was online all along and says nothing, so the screens that read again on `online` are told here.
+ */
 export const noteServerAnswer = () => {
-  if (!current && deviceOnline()) reportNetworkStatus(true);
+  if (current || !deviceOnline()) return;
+  reportNetworkStatus(true);
+  if (typeof window !== 'undefined' && typeof CustomEvent !== 'undefined') window.dispatchEvent(new CustomEvent('online', { detail: SERVER_BACK }));
 };
 
 /** A fetch that notes every answer from the server (noteServerAnswer). */

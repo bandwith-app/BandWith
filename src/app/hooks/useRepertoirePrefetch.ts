@@ -3,7 +3,7 @@ import { Capacitor } from '@capacitor/core';
 import { onAppResume } from '@/lib/appResume';
 import { LIVE_PACK_CHOICE_EVENT, readChoice } from '@/lib/livePackConsent';
 import { refreshKeptRepertoire } from '@/lib/offline/repertoire';
-import { onCellular } from './useLivePackPrefetch';
+import { onCellular } from '@/lib/connection';
 
 /**
  * The apps: each band's songs, lyrics and setlists are kept up to date on

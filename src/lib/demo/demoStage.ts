@@ -6,7 +6,8 @@
  * turns "venue agreed" off and marks the stage (agreed_reset_at).
  *
  * Dev builds only: window.__bwDemoWrites = { event_stage: 'fail' } makes the
- * save fail as a server error would (e2e, case 257).
+ * save fail as a server error would (e2e, case 257): said, with Try again. No answer at all is another
+ * thing: the save then waits on the device (offline-waiting.spec.ts).
  */
 import type { Row } from './seed';
 
@@ -71,7 +72,7 @@ export function demoStageRpc(fn: string, args: Row, ctx: DemoStageCtx): Out {
   const bad = Object.keys(stage).find((k) => !KEYS.includes(k));
   if (bad) return { handled: true, data: null, error: { message: `bw_save_event_stage: ${bad} can't be saved here`, code: '22023' } };
   const f = fault();
-  if (f === 'fail') return { handled: true, data: null, error: { message: 'demo: the server did not answer', code: '08006' } };
+  if (f === 'fail') return { handled: true, data: null, error: { message: 'Simulated server error', code: '500' } };
   if (!ctx.managesEvent(eventId)) return { handled: true, data: null, error: { message: 'Only band admins can edit the stage', code: '42501' } };
   const rows = ctx.table('event_stage');
   const row = rows.find((r) => r.event_id === eventId);

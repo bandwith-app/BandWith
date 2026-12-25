@@ -7,7 +7,8 @@
  * refetch or realtime update that lands mid-way can't flip the pads back. The
  * overlay is dropped once the fetched poll shows the same answers (or a while
  * after the last write, whatever it shows then). A failed write throws the
- * overlay away: the pads show the poll as fetched again.
+ * overlay away: the pads show the poll as fetched again. With no signal the
+ * answers are kept (`keep`, the offline queue sends them) and stay shown.
  */
 import type { RehearsalPoll } from '@/lib/services/rehearsalPolls';
 
@@ -34,12 +35,24 @@ export interface VoteSyncListener {
   saved?: () => void;
   /** A write failed; the overlay is gone (rolled back). */
   failed?: (step: VoteStep, error: unknown) => void;
+  /** No signal: kept on this device, sent later. */
+  kept?: () => void;
+  /** What was kept has left this device: the poll is to be read again. */
+  sent?: () => void;
 }
+
+/** Keeps the answers to send later; false when the failure isn't the signal's, or nothing could be kept. */
+export type VoteKeeper = (overlay: VoteOverlay, error: unknown) => Promise<boolean>;
 
 const EMPTY: VoteOverlay = { votes: {} };
 
 export const isOverlayEmpty = (o: VoteOverlay): boolean =>
   o.declined === undefined && Object.keys(o.votes).length === 0;
+
+const sameOverlay = (a: VoteOverlay, b: VoteOverlay): boolean => {
+  const ids = new Set([...Object.keys(a.votes), ...Object.keys(b.votes)]);
+  return a.declined === b.declined && [...ids].every((id) => a.votes[id] === b.votes[id]);
+};
 
 /** The fetched poll already shows every tapped answer. */
 export const overlayMatches = (poll: PollLike, o: VoteOverlay): boolean => {
@@ -87,8 +100,10 @@ export class PollVoteSync {
   private running = false;
   private settled = true;
   private listener: VoteSyncListener;
+  /** The answers as kept on this device, still to be sent. */
+  private keptAs: VoteOverlay | null = null;
 
-  constructor(private write: VoteWriter, listener: VoteSyncListener = {}) {
+  constructor(private write: VoteWriter, listener: VoteSyncListener = {}, private keep?: VoteKeeper) {
     this.listener = listener;
   }
 
@@ -98,6 +113,32 @@ export class PollVoteSync {
 
   get overlay(): VoteOverlay {
     return this.desired;
+  }
+
+  /** The answers wait on this device for the signal. */
+  get waiting(): boolean {
+    return this.keptAs !== null;
+  }
+
+  /** Answers kept earlier (the app was closed since): shown again until they are sent. */
+  restore(overlay: VoteOverlay) {
+    if (this.running) return;
+    // Changed from another screen of the same poll (the card, the sheet) while it waits: that is the newer one.
+    if (this.keptAs ? this.keptAs !== this.desired || sameOverlay(this.keptAs, overlay) : !isOverlayEmpty(this.desired)) return;
+    this.desired = overlay;
+    this.keptAs = overlay;
+    this.settled = false;
+    this.changed();
+  }
+
+  /** They left this device: shown until the poll read again shows them. */
+  release() {
+    if (this.running || !this.keptAs) return;
+    this.keptAs = null;
+    this.confirmed = null;
+    this.settled = true;
+    this.changed();
+    this.listener.sent?.();
   }
 
   /** Writes are in flight. */
@@ -179,6 +220,11 @@ export class PollVoteSync {
     this.settled = false;
     try {
       for (;;) {
+        // Kept already: what is tapped since goes with it, never around it.
+        if (this.keptAs) {
+          if (this.keptAs === this.desired) return;
+          if (await this.keepNow(null)) continue;
+        }
         const step = this.nextStep();
         if (!step) break;
         let error: unknown = null;
@@ -188,6 +234,10 @@ export class PollVoteSync {
           error = e ?? new Error('write failed');
         }
         if (error) {
+          if (await this.keepNow(error)) {
+            this.listener.kept?.();
+            continue;
+          }
           this.running = false;
           this.reset();
           this.listener.failed?.(step, error);
@@ -202,7 +252,16 @@ export class PollVoteSync {
     this.listener.saved?.();
   }
 
+  private async keepNow(error: unknown): Promise<boolean> {
+    const overlay = this.desired;
+    const ok = !!this.keep && (await this.keep(overlay, error).catch(() => false));
+    this.keptAs = ok ? overlay : null;
+    if (ok) this.changed();
+    return ok;
+  }
+
   private reset() {
+    this.keptAs = null;
     this.desired = EMPTY;
     this.confirmed = null;
     this.settled = true;

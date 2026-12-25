@@ -112,6 +112,7 @@ import { prefetchStageKey } from '@/lib/stageBleNative';
 import { isPackReady, packRowFromItem, songFromRow, type LiveSong } from '@/lib/livePack';
 import { fetchSetlistRows, packOpenedEvent, readPack, readPackBySetlist } from '@/lib/livePackStore';
 import { packAllowed, readChoice } from '@/lib/livePackConsent';
+import { savedLiveSongs, withKeptSongs } from '@/lib/offline/keptLiveSetlist';
 import { useLivePack, useOnline } from '@/app/components/event/useLivePack';
 import { OfflineReadyRow } from '@/app/components/event/OfflineReadyRow';
 import { RsvpWaitingLine } from '@/app/components/event/RsvpWaitingLine';
@@ -139,6 +140,9 @@ import { isGigOver, isLiveDay, wallClockIn } from '@/lib/gigTiming';
 import { liveKind } from '@/lib/liveMode';
 import { computeReadiness, hasLyricsOrChart, notNeededOf, riderReadinessInput } from '@/lib/readiness';
 import { eventContractState } from '@/lib/services/contracts';
+import { keptRead } from '@/lib/offline/keptCopy';
+import { useBackOnline } from '@/app/hooks/useBackOnline';
+import { SavedCopyLine } from '@/app/components/bw/LoadFailed';
 import { READINESS_ROW_ACTION, ReadinessSection } from '@/app/components/event/ReadinessSection';
 import { eventPrimary } from '@/lib/eventPrimary';
 import type { ReadinessKey } from '@/lib/readiness';
@@ -160,6 +164,8 @@ import { useEventStage } from '@/app/components/event/rider/useEventStage';
 import { RiderStageCard } from '@/app/components/event/rider/RiderParts';
 import { RiderStageContent, RiderStageScreen } from '@/app/components/event/rider/RiderStage';
 import { useRailLayout } from '@/lib/deviceRegions';
+import { waitingGigSetlist, withWaitingSongs } from '@/lib/offline/gigSetlistKept';
+import { subscribeToSyncQueue } from '@/lib/offline/syncQueue';
 import { GigSetlistEditor, useGigSetlistDraft } from '@/app/components/event/GigSetlistEditor';
 import { SetlistPreviewCard, SetlistReadOnly, type PreviewSong } from '@/app/components/event/SetlistPreview';
 import { UnsavedChangesBar, UnsavedChangesSheet } from '@/app/components/bw/UnsavedChanges';
@@ -205,7 +211,7 @@ interface EventDetailProps {
    * Delete. On a repeating rehearsal the admin picks: 'date' takes only this
    * date out of the series, 'series' deletes every date (audit 05 #4).
    */
-  onDelete?: (scope?: 'date' | 'series') => void;
+  onDelete?: (scope?: 'date' | 'series', subs?: DeputyRequestContext) => void;
   /**
    * Admins: "Cancel gig" (Dec 20 feedback #75): the gig stays, with its lineup,
    * money and notes; the lineup is told. Undone with onRestoreGig.
@@ -681,6 +687,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     loading: membersLoading,
     error: membersError,
     stale: membersStale,
+    savedAt: lineupSavedAt,
     payoutsOld,
     paidSupported,
     payoutDetailsSupported,
@@ -858,14 +865,43 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     return () => window.removeEventListener(SETLIST_ORDER_SAVED, onSaved);
   }, [event.setlistId]);
 
+  // Its setlist changed here with no signal: read again once that is sent (or refused).
+  const setlistWaits = useRef(false);
+  const onEventUpdatedRef = useRef(onEventUpdated);
+  onEventUpdatedRef.current = onEventUpdated;
+  useEffect(() => {
+    if (!event.eventId || isPersonalGig) return;
+    let alive = true;
+    const off = subscribeToSyncQueue(() => {
+      void waitingGigSetlist(event.eventId, event.setlistId).then((waits) => {
+        if (!alive) return;
+        if (setlistWaits.current && !waits) {
+          if (event.setlistId) setSetlistReloadKey((k) => k + 1);
+          else onEventUpdatedRef.current?.();
+        }
+        setlistWaits.current = !!waits;
+      });
+    });
+    return () => {
+      alive = false;
+      off();
+    };
+  }, [event.eventId, event.setlistId, isPersonalGig]);
+
   // Fetch setlist songs
   useEffect(() => {
+    const waiting = async (songs: LiveSong[]) =>
+      withKeptSongs(withWaitingSongs(songs, await waitingGigSetlist(event.eventId, event.setlistId)), currentUserId, event.band_id);
+    let cancelled = false;
     if (!event.setlistId || isPersonalGig) {
       setSetlistSongs([]);
       setSetlistError(false);
-      return;
+      // Its first setlist, made with no signal: on this device until it is sent.
+      if (!isPersonalGig) void waiting([]).then((songs) => { if (!cancelled && songs.length > 0) setSetlistSongs(songs); });
+      return () => {
+        cancelled = true;
+      };
     }
-    let cancelled = false;
     // A live reload keeps the songs on screen while it fetches.
     if (setlistReloadKey === 0) setSetlistLoading(true);
     const fetchSetlist = async () => {
@@ -874,11 +910,13 @@ export const EventDetail: React.FC<EventDetailProps> = ({
       // A12): at a venue the connection often hangs instead of failing, and
       // Stage mode must have the songs (and Bluetooth sync) at once. The
       // server's answer replaces them when it comes; a failure keeps them.
-      const readSaved = async () => {
+      // No pack (this gig was never opened with a signal): the setlist as the band's repertoire
+      // kept on this phone has it, with its lyrics and chords (offline study, Dec 24). So does one read after the pack.
+      const readSaved = async (): Promise<{ songs: LiveSong[]; savedAt: string } | null> => {
         try {
           const pack =
             (await readPack(currentUserId, event.band_id, event.eventId)) ?? (await readPackBySetlist(currentUserId, setlistId));
-          return pack?.setlistId === setlistId ? pack : null;
+          return await savedLiveSongs(pack, currentUserId, event.band_id ?? '', setlistId, t('Unknown Song'));
         } catch {
           return null;
         }
@@ -888,10 +926,11 @@ export const EventDetail: React.FC<EventDetailProps> = ({
       let answered = false;
       const showSaved = async () => {
         const pack = await readSaved();
+        const songs = pack ? await waiting(pack.songs) : [];
         // An empty saved setlist waits for the network (no empty flash).
-        if (cancelled || !pack?.songs.length || answered) return;
+        if (cancelled || !pack || !songs.length || answered) return;
         shownFromPack = true;
-        setSetlistSongs(pack.songs);
+        setSetlistSongs(songs);
         setSetlistError(false);
         setSongsFromPack(pack.savedAt);
         setSetlistLoading(false);
@@ -900,8 +939,9 @@ export const EventDetail: React.FC<EventDetailProps> = ({
       const fromPack = async () => {
         if (shownFromPack) return;
         const pack = await readSaved();
+        const songs = await waiting(pack?.songs ?? []);
         if (cancelled) return;
-        setSetlistSongs(pack?.songs ?? []);
+        setSetlistSongs(songs);
         setSetlistError(!pack);
         setSongsFromPack(pack ? pack.savedAt : null);
       };
@@ -919,7 +959,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
         setSongsFromPack(null);
         // An empty or failed query clears the list instead of keeping the
         // songs of the setlist shown before.
-        const songs = rows.map((r: any) => songFromRow(r, t('Unknown Song')));
+        const songs = await waiting(rows.map((r: any) => songFromRow(r, t('Unknown Song'))));
+        if (cancelled) return;
         setSetlistSongs(songs);
         if (currentUserId && event.band_id && event.eventId) {
           // Songs at once; my notes and files, band notes, the key at most
@@ -1146,13 +1187,20 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     loading: gigRehearsalsLoading,
     error: gigRehearsalsError,
     reload: reloadGigRehearsals,
+    savedAt: gigRehearsalsSavedAt,
   } = useGigRehearsals(event.eventId, showGigRehearsals);
+  const subsShown = React.useRef(false);
   const loadDeputyRequests = React.useCallback(async () => {
     if (!canSeeSubs || !event.eventId) return;
-    const { data, error } = await listDeputyRequests(event.eventId);
-    if (!error) setDeputyRequests(data);
-    setSubsRead(error ? 'failed' : true);
-  }, [canSeeSubs, event.eventId]);
+    const { data, error, savedAt } = await keptRead(`gig-subs:${event.eventId}`, event.band_id, () => listDeputyRequests(event.eventId!), () => subsShown.current);
+    if (!error) {
+      if (!savedAt) subsShown.current = true;
+      setDeputyRequests(data);
+    }
+    // The copy on this device is shown; a notification about a sub waits for the real answer.
+    setSubsRead(error || savedAt ? 'failed' : true);
+  }, [canSeeSubs, event.eventId, event.band_id]);
+  useBackOnline(loadDeputyRequests, subsRead === 'failed');
   // Reload when the lineup opens: answers arrive from the reply page.
   useEffect(() => {
     if (activeSheet === 'lineup' || activeSheet === null) void loadDeputyRequests();
@@ -1193,6 +1241,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   const riderPending = riderLeftOut && !riderStage.settled;
   const riderHidden = riderFolded || riderPending;
   // Show readiness: the gig's contract (contracts are admin-only).
+  const [contractTurn, setContractTurn] = useState(0);
+  const [contractUnread, setContractUnread] = useState(false);
   const [gigContract, setGigContract] = useState<{ signed: boolean } | null | undefined>(undefined);
   useEffect(() => {
     if (!isAdmin || !hasRiderStage || !event.eventId) {
@@ -1200,13 +1250,17 @@ export const EventDetail: React.FC<EventDetailProps> = ({
       return;
     }
     let cancelled = false;
-    eventContractState(event.eventId).then((r) => {
-      if (!cancelled) setGigContract(r.error ? undefined : r.data);
+    // Signed since? A copy can't tell, and "No contract yet" would start a second one: not known, and read again.
+    void eventContractState(event.eventId!).then((r) => {
+      if (cancelled) return;
+      setContractUnread(!!r.error);
+      setGigContract(r.error ? undefined : r.data);
     });
     return () => {
       cancelled = true;
     };
-  }, [isAdmin, hasRiderStage, event.eventId]);
+  }, [isAdmin, hasRiderStage, event.eventId, contractTurn]);
+  useBackOnline(() => setContractTurn((n) => n + 1), contractUnread);
   const lineupFirstNames = useMemo(
     () => [...new Set(activeMembers.map((m) => m.name.split(/\s+/)[0]).filter(Boolean))],
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1575,7 +1629,9 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   const deleteGig = (scope?: 'series') => {
     const ctx = deputyCtx && (scope && isRehearsal ? { ...deputyCtx, series: true } : deputyCtx);
     if (event.eventId && ctx) armTellAfterDelete({ eventId: event.eventId, ctx, subs: emailSubs.current });
-    if (scope) onDelete?.(scope);
+    // The subs are read again when it is sent, if it waits for the signal.
+    if (canTellSubs && ctx) onDelete?.(scope, ctx);
+    else if (scope) onDelete?.(scope);
     else onDelete?.();
   };
   // Dec 20 feedback #74: what goes with it, and who hears of it. A past gig leaves
@@ -1593,7 +1649,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     setSubsTold(0);
     setDeleteCheck('idle');
     // A repeating rehearsal asks which dates first: the subs are read for the series.
-    if (!canTellSubs || repeatingRehearsal || !event.eventId || !event.band_id) return setAsk('delete');
+    if (!canTellSubs || repeatingRehearsal || !event.eventId || !event.band_id || !online) return setAsk('delete');
     // N4: the sheet opens at once and waits for the read; a failed read is said, never "nobody is booked".
     const seq = ++deleteSeq.current;
     setDeleteCheck('loading');
@@ -1616,6 +1672,10 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     if (!canTellSubs || !event.eventId || !event.band_id) {
       setAsk(null);
       return onDelete?.('series');
+    }
+    if (!online) {
+      setAsk(null);
+      return deleteGig('series');
     }
     // R2-8: the sheet stays, busy, while the subs are read.
     const seq = ++deleteSeq.current;
@@ -2074,6 +2134,9 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   const feeShownValue = feeExactValue === 'TBD' ? t('TBD') : feeExactValue;
   // A fee that never loaded: no total is told, and the band fund with it.
   const feesNotRead = activeMembers.some((m) => m.feeNotRead);
+  // The expenses neither: the band fund would leave them out ("$1,200" with $400 spent).
+  // An older list of expenses may miss one: no band fund is told from it.
+  const fundNotRead = feesNotRead || gigExpenses.unread || !!gigExpenses.savedAt;
   const payoutTotal = activeMembers.reduce((sum, m) => sum + (Number(m.fee) || 0), 0);
   // Plan F2: the band fund also pays the gig's expenses (admins only), and
   // can go below zero.
@@ -2106,6 +2169,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   const expenseProps = canAddExpense
     ? {
         expenses: gigExpenses.expenses,
+        expensesUnread: gigExpenses.unread,
+        expensesSavedAt: gigExpenses.savedAt,
         countedOnce,
         onAddExpense: () => setExpenseOpen(true),
         onDeleteExpense: deleteExpense,
@@ -3073,7 +3138,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                     {...payoutProps}
                     settingPaid={settingPaid}
                     old={payoutsOld}
-                    error={markError || membersError}
+                    savedAt={lineupSavedAt}
+                    error={markError || (lineupSavedAt ? null : membersError)}
                   />
                   {paidSupported && activeMembers.length > 0 && !allPaid && !payoutsLocked && (
                     <PillButton
@@ -3233,7 +3299,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                           value={`−${formatMoneyCents(expenseTotal)}`}
                         />
                       )}
-                      {(activeMembers.length > 0 || expenseTotal > 0) && bandFund !== 0 && !feesNotRead && (
+                      {(activeMembers.length > 0 || expenseTotal > 0) && bandFund !== 0 && !fundNotRead && (
                         <KeyValueRow
                           label={bandFund < 0 ? t('Band fund · loss') : t('Band fund')}
                           value={bandFund < 0 ? `−${formatMoneyCents(-bandFund)}` : formatMoneyCents(bandFund)}
@@ -3289,7 +3355,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                   />
                   <div className="bg-card rounded-[16px] p-4 flex flex-col gap-4">
                     {/* Reading it again failed: the lineup stays, and says it is not the latest. */}
-                    {(membersError || membersStale) && dbMembers && (
+                    {lineupSavedAt && dbMembers && <SavedCopyLine savedAt={lineupSavedAt} />}
+                    {(membersError || membersStale) && !lineupSavedAt && dbMembers && (
                       <span role="status" className="bw-body-sm text-destructive">
                         {membersError || t("Couldn't load the lineup. Trying again in a moment.")}
                       </span>
@@ -3366,9 +3433,11 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                   className="flex flex-col gap-6"
                 >
                   <SectionTitle title={t('RIDER & STAGE')} actionLabel={t('OPEN')} onAction={() => setRiderOpen(true)} />
+                  <SavedCopyLine savedAt={riderStage.savedAt} />
                   <RiderStageCard
                     rider={riderStage.rider}
                     changed={!!riderStage.changedAfterAgreed}
+                    unread={!!riderStage.settled && !riderStage.riderRead}
                     stage={riderStage.stage}
                     thumb={rail}
                     onOpen={() => {
@@ -3576,6 +3645,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
               {inOverview && showGigRehearsals && (
                 <section className="flex flex-col gap-6" aria-label={t('Rehearsals for this gig')}>
                   <SectionTitle title={t('Rehearsals for this gig')} />
+                  <SavedCopyLine savedAt={gigRehearsalsSavedAt} />
                   {gigRehearsalsError ? (
                     <div role="alert" className="flex items-center justify-between gap-3">
                       <p className="bw-body-sm text-destructive">{t("Couldn't load the rehearsals.")}</p>
@@ -3622,6 +3692,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                       </span>
                     )}
                   </div>
+                  <SavedCopyLine savedAt={todos.savedAt} />
                   {eventTasksError && (
                     <div role="alert" className="flex items-center justify-between gap-3">
                       <p className="bw-body-sm text-destructive">{eventTasksError}</p>
@@ -3991,7 +4062,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                 old={payoutsOld}
                 ownPaidAt={!isAdmin && currentUserId ? dbMembers?.find((m) => m.userId === currentUserId)?.paidAt : undefined}
                 ownPayout={!isAdmin && currentUserId ? dbMembers?.find((m) => m.userId === currentUserId) : undefined}
-                error={markError || membersError}
+                savedAt={lineupSavedAt}
+                    error={markError || (lineupSavedAt ? null : membersError)}
               />
             )}
 
@@ -4329,6 +4401,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                     {t('Try again')}
                   </PillButton>
                 </div>
+              ) : !online && !isQuote ? (
+                [deleteSentence, t('You’re offline: it’s deleted when you’re back online.')].filter(Boolean).join(' ')
               ) : (
                 deleteSentence
               )

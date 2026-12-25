@@ -590,3 +590,58 @@ describe('setlist, to-dos and lineup saved offline (B5)', () => {
     expect(stored()[0].payload.extras.setlist.clientId).toBe(id);
   });
 });
+
+describe('done on a gig made with no signal (review of the offline work)', () => {
+  const expense = (eventId: string) => q.enqueueMutation('add_expense', { eventId, row: { id: 'x1', amount: 40 }, words: 'Parking: $40' });
+  it('the gig not sent yet (tried again later): what was done on it waits too, never "Not saved"', async () => {
+    await enqueueOfflineCreate('offline_ev_1');
+    await expense('offline_ev_1');
+    mocks.createEvent.mockResolvedValue({ data: null, error: pgError('XX000', 'internal') });
+    for (let i = 0; i < 2; i++) await q.processSyncQueue();
+    expect((await q.getPendingMutations()).map((m) => m.type)).toEqual(['create_event', 'add_expense']);
+    expect(localStorage.getItem(`bw:live_refused:${USER}`)).toBeNull();
+  });
+  it('a web page still open on the version before reads its own list only: nothing of the new kinds is in it', async () => {
+    await expense('g-1');
+    await q.enqueueMutation('update_event', { eventId: 'g-1', updates: { title: 'Loft' } });
+    await q.enqueueMutation('delete_event', { eventId: 'g-1', asSeen: true });
+    await q.enqueueMutation('save_setlist', { setlistId: 'sl', keepName: true, songs: [] });
+    expect(stored().map((m: any) => m.type)).toEqual(['update_event']);
+    expect((await q.getPendingMutations()).map((m) => m.type)).toEqual(['add_expense', 'update_event', 'delete_event', 'save_setlist']);
+    // That page sends what it knows and stores the rest of its list: the others are still here.
+    localStorage.setItem(queueKey(), '[]');
+    expect((await q.getPendingMutations()).map((m) => m.type)).toEqual(['add_expense', 'delete_event', 'save_setlist']);
+    await q.clearOfflineQueue(USER);
+    expect(await q.getPendingMutations()).toEqual([]);
+  });
+  it('one of its two lists can’t be read: nothing is written over the other', async () => {
+    await enqueueOfflineCreate('offline_ev_1');
+    const id = await expense('g-1');
+    const kept = `${q.KEPT_QUEUE_PREFIX}${USER}`;
+    const before = [localStorage.getItem(queueKey()), localStorage.getItem(kept)];
+    for (const broken of [queueKey(), kept]) {
+      const real = localStorage;
+      vi.stubGlobal('localStorage', new Proxy(real, { get: (o, p) => (p === 'getItem' ? (k: string) => { if (k === broken) throw new Error('unreadable'); return o.getItem(k); } : typeof o[p as never] === 'function' ? (o[p as never] as () => void).bind(o) : o[p as never]) }));
+      await q.removeMutation(id);
+      await expect(expense('g-2')).rejects.toThrow();
+      vi.stubGlobal('localStorage', real);
+      expect([localStorage.getItem(queueKey()), localStorage.getItem(kept)]).toEqual(before);
+    }
+  });
+  it('a waiting setlist moves from one list to the other: closed in between, it is there once, as changed last', async () => {
+    await q.enqueueMutation('save_setlist', { setlistId: 'sl', keepName: true, songs: [] });
+    const kept = `${q.KEPT_QUEUE_PREFIX}${USER}`;
+    const old = localStorage.getItem(kept)!;
+    await q.changeQueuedMutation((m) => m.type === 'save_setlist', ({ payload: { keepName: _k, ...rest } }) => ({ ...rest, name: 'Friday' }));
+    localStorage.setItem(kept, old);
+    expect((await q.getPendingMutations()).map((m) => m.payload.name)).toEqual(['Friday']);
+  });
+  it('the gig deleted before it was sent: what was done on it goes with it', async () => {
+    await enqueueOfflineCreate('offline_ev_1');
+    await expense('offline_ev_1');
+    await q.enqueueMutation('delete_event', { eventId: 'offline_ev_1' });
+    await q.processSyncQueue();
+    expect(await q.getPendingMutations()).toEqual([]);
+    expect(localStorage.getItem(`bw:live_refused:${USER}`)).toBeNull();
+  });
+});

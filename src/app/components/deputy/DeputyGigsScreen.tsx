@@ -1,3 +1,6 @@
+import { keepCopy, readCopy } from '@/lib/offline/keptCopy';
+import { SavedCopyLine } from '@/app/components/bw/LoadFailed';
+import { useBackOnline } from '@/app/hooks/useBackOnline';
 import React from 'react';
 import { BackButton, PillButton } from '@/app/components/bw/Form';
 import { AcademyHelpButton } from '@/app/components/academy/AcademyHelpButton';
@@ -29,14 +32,19 @@ export function deputyClaimMessage(r: DeputyClaimResult | null, t: (s: string, v
 export function useMyDeputyGigs(enabled = true) {
   const [data, setData] = React.useState<MyDeputyGigs | null>(null);
   const [error, setError] = React.useState(false);
+  /** The gigs are the copy kept on this device, from then (no signal). */
+  const [savedAt, setSavedAt] = React.useState<number | null>(null);
+  const fresh = React.useRef(false);
   const load = React.useCallback(async () => {
-    const { data: d, error: e } = await listMyDeputyGigs();
+    const { data: d, error: e, savedAt: at } = await listMyDeputyGigs(() => fresh.current);
     if (e) setError(true);
     else {
+      if (!at) fresh.current = true;
+      setSavedAt(at ?? null);
       setError(false);
       setData(d);
     }
-    return !e;
+    return !e && !at;
   }, []);
   React.useEffect(() => {
     if (!enabled) return;
@@ -52,10 +60,13 @@ export function useMyDeputyGigs(enabled = true) {
       window.removeEventListener('bw:refresh-deputy-gigs', onRefresh);
     };
   }, [enabled, load]);
+  useBackOnline(load, enabled && (savedAt !== null || error));
   const update = React.useCallback((g: DeputyGig) => {
     setData((d) => (d ? { ...d, gigs: d.gigs.map((x) => (x.id === g.id ? g : x)) } : d));
+    // The answer is in the copy too: opened again with no signal, the gig isn't asked about once more.
+    void readCopy<MyDeputyGigs>('sub-gigs', null).then((c) => c && keepCopy('sub-gigs', null, { ...c.value, gigs: c.value.gigs.map((x) => (x.id === g.id ? g : x)) }, c.savedAt));
   }, []);
-  return { data, error, reload: load, update };
+  return { data, error, savedAt, reload: load, update };
 }
 
 /**
@@ -71,10 +82,10 @@ export const DeputyGigsScreen: React.FC<{
 }> = ({ onClose, standalone = false, footer }) => {
   const t = useT();
   const { result, pending, failed, retry, dismiss } = useDeputyClaim();
-  const { data, error, reload, update } = useMyDeputyGigs(true);
+  const { data, error, savedAt, reload, update } = useMyDeputyGigs(true);
 
   // The request a notification is about: its card is lit (spot('request')).
-  useSpotRead('request', !!data && !error, reload);
+  useSpotRead('request', !!data && !error && !savedAt, reload);
   // Gone: one line. Inside the app its toast says it.
   const [gone, setGone] = React.useState<string | null>(null);
   React.useEffect(() => {
@@ -135,6 +146,7 @@ export const DeputyGigsScreen: React.FC<{
           {t('Bands that call you as a sub: {bands}', { bands: bands.join(', ') })}
         </p>
       )}
+      <SavedCopyLine savedAt={savedAt} />
       <DeputyGigsList gigs={data?.gigs ?? null} onChanged={update} error={error && !data} onRetry={() => void reload()} />
       {footer}
     </div>

@@ -115,3 +115,35 @@ describe('the offline bar counts every change waiting on this phone', () => {
     }
   });
 });
+
+describe('online, and a change that doesn’t leave', () => {
+  afterEach(() => vi.useRealTimers());
+  it('a long queue that is leaving is not "not sent yet"', () => {
+    vi.useFakeTimers();
+    const bar = (n: number) => <AppOfflineBanner userId={ME} isOnline wasOffline={false} pendingCount={n} onSyncNow={() => {}} />;
+    const { rerender } = render(bar(9));
+    for (let n = 8; n > 4; n--) {
+      act(() => void vi.advanceTimersByTime(20_000));
+      rerender(bar(n));
+    }
+    expect(screen.queryByRole('status')).toBeNull();
+    act(() => void vi.advanceTimersByTime(31_000));
+    expect(screen.getByRole('status')).toHaveTextContent('Not sent yet: 5 changes');
+  });
+  it('half a minute later the bar says it and stays, with the list and Send now; sent, it goes', () => {
+    vi.useFakeTimers();
+    const onSyncNow = vi.fn();
+    const bar = (n: number) => <AppOfflineBanner userId={ME} isOnline wasOffline={false} pendingCount={n} onSyncNow={onSyncNow} />;
+    const { rerender } = render(bar(2));
+    expect(screen.queryByRole('status')).toBeNull();
+    act(() => void vi.advanceTimersByTime(31_000));
+    expect(screen.getByRole('status')).toHaveTextContent('Not sent yet: 2 changes');
+    fireEvent.click(screen.getByRole('button', { name: 'Send now' }));
+    expect(onSyncNow).toHaveBeenCalled();
+    act(() => void vi.advanceTimersByTime(600_000));
+    expect(document.documentElement.style.getPropertyValue('--offline-h')).not.toBe('');
+    rerender(bar(0));
+    // The strip it takes from the page is given back (the slide out itself is the animation's).
+    expect(document.documentElement.style.getPropertyValue('--offline-h')).toBe('');
+  });
+});
