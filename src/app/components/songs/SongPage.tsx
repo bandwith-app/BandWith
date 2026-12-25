@@ -9,6 +9,7 @@ import {
   FileMusic,
   Guitar,
   Link as LinkIcon,
+  Loader2,
   Lock,
   MessageSquare,
   Mic,
@@ -45,7 +46,7 @@ import { startPractice } from '@/lib/practiceSession';
 import { getSongUsage, type Song } from '@/lib/services/songs';
 import { useLyricsSize } from '@/app/components/ui/LyricsViewer';
 import { SongBody, useSongViewPreference } from '@/app/components/ui/SongViews';
-import { TransposeControl, TransposeProvider, useSongTranspose } from '@/app/components/ui/Transpose';
+import { TransposeControl, TransposeProvider, useKeyInSet } from '@/app/components/ui/Transpose';
 import { keyLabel } from '@/lib/ireal';
 import { VoiceAssignmentScope } from '@/app/components/songs/WhoSingsWhat';
 import { MyNotesBar, openNoteFor, PersonalLayerScope, type HeldPlace } from '@/app/components/songs/PersonalLayer';
@@ -72,7 +73,12 @@ import { usePersonalLayer } from '@/lib/services/personalLayer';
 import { usePlaceName } from '@/app/components/songs/reading/SongPlayParts';
 import { useSongPlay } from '@/app/components/songs/reading/useSongPlay';
 import { useSayOnScreen } from '@/lib/songPage/onScreen';
+import { useSetlistStart } from '@/app/components/songs/reading/useSetlistStart';
+import type { SongInSetlist } from '@/lib/songPage/inSetlist';
+import { raiseAboveOpenPanes } from '@/lib/raiseLayer';
 import { useReadingView } from '@/app/components/songs/reading/useReadingView';
+import { drawnKey, useSetKeySpoken } from '@/app/components/songs/reading/SetKey';
+import { setShift } from '@/lib/songPage/setKeys';
 
 /** Ask an open song page to show a step (the chord editor's "Add the lyrics", openSongAt). */
 export { OPEN_SONG_SECTION };
@@ -146,6 +152,10 @@ export interface SongPageProps {
    * where there is no band to suggest to, copy from or write a note for. `action`: its row in
    * Options, right after editing. `state`: its card, first under the title, scrolling with the page.
    */
+  /** Asked for from elsewhere and not read yet: the page is there at once, and says why when the song can't be shown. */
+  waiting?: { id: string; title: string | null; inSetlist?: boolean; failed: string | null; retry?: () => void } | null;
+  /** Opened from a setlist: its place there, what comes before and after (the new page). */
+  setlist?: SongInSetlist | null;
   mySongs?: { own?: boolean; action?: SheetAction | null; state?: React.ReactNode };
 }
 
@@ -157,9 +167,11 @@ const isImage = (ref: string) => /\.(png|jpe?g|webp|gif|heic)(\?|$)/i.test(ref);
 
 export const SongPage: React.FC<SongPageProps> = (props) => {
   const { song, pane, onClose } = props;
+  const waiting = song ? null : (props.waiting ?? null);
+  const t = useT();
   // Its own band's people and role, whichever band is open.
   const band = useBandOf(song?.band_id, props.isAdmin);
-  useSystemBack(!!song, () => {
+  useSystemBack(!!song || !!waiting, () => {
     onClose();
     return true;
   });
@@ -176,9 +188,10 @@ export const SongPage: React.FC<SongPageProps> = (props) => {
   }, [song, reader]);
   return createPortal(
     <AnimatePresence>
-      {song && (
+      {(song || waiting) && (
         <motion.div
-          key={song.id}
+          // A setlist is one page: its songs change inside it.
+          key={props.setlist || waiting?.inSetlist ? 'setlist' : (song ?? waiting)!.id}
           initial={pane ? { x: '100%' } : { opacity: 0, y: 24 }}
           animate={pane ? { x: 0 } : { opacity: 1, y: 0 }}
           exit={pane ? { x: '100%' } : { opacity: 0, y: 24 }}
@@ -186,16 +199,50 @@ export const SongPage: React.FC<SongPageProps> = (props) => {
           className="bw-pane-detail bw-song-page fixed inset-0 z-[72] bg-background text-foreground flex flex-col overflow-y-auto overflow-x-hidden"
           style={{ overscrollBehaviorX: 'none', touchAction: 'pan-y' }}
           role="dialog"
-          aria-label={song.title}
+          aria-label={song?.title ?? waiting?.title ?? t('Song')}
           data-testid="song-page"
         >
-          <SongBandScope band={band}>
-            <SongPageBody {...props} song={song} isAdmin={band ? band.isAdmin : props.isAdmin} />
-          </SongBandScope>
+          {(props.setlist || waiting) && <span ref={raiseAboveOpenPanes} hidden aria-hidden />}
+          {waiting && <SongWait {...waiting} pane={pane} onClose={onClose} />}
+          {song && props.setlist && (
+            <span role="status" className="sr-only">
+              {t('{n} of {total} · {name}', { n: props.setlist.index + 1, total: props.setlist.total, name: song.title })}
+            </span>
+          )}
+          {song && <SongBandScope band={band}>
+            <SongPageBody key={props.setlist ? `${song.id}:${props.setlist.index}` : undefined} {...props} song={song} isAdmin={band ? band.isAdmin : props.isAdmin} />
+          </SongBandScope>}
         </motion.div>
       )}
     </AnimatePresence>,
     document.body,
+  );
+};
+
+/** The song on its way (or why it isn't): its own page from the first moment, with the way back. */
+const SongWait: React.FC<{ title: string | null; failed: string | null; retry?: () => void; pane: boolean; onClose: () => void }> = ({ title, failed, retry, pane, onClose }) => {
+  const t = useT();
+  return (
+    <>
+      <ScreenHeader pane={pane} onBack={onClose} backLabel={t('Back')} title={title || t('Song')} titleSize="h1" />
+      <div className="px-4 pt-6 flex flex-col items-start gap-4">
+        {failed ? (
+          <>
+            <p role="alert" className="bw-body-lg">{failed}</p>
+            {retry && (
+              <PillButton fullWidth={false} onClick={retry}>
+                {t('Try again')}
+              </PillButton>
+            )}
+          </>
+        ) : (
+          <p role="status" className="bw-body-lg text-muted-foreground flex items-center gap-3">
+            <Loader2 className="w-5 h-5 animate-spin" aria-hidden />
+            {t('Loading…')}
+          </p>
+        )}
+      </div>
+    </>
   );
 };
 
@@ -216,6 +263,7 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
   onSpotDone,
   extraActions,
   mySongs,
+  setlist,
 }) => {
   const t = useT();
   const player = usePlayer();
@@ -287,7 +335,8 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
   const readable = React.useMemo(() => ({ lyrics, chart, score, digital }), [lyrics, chart, score, digital]);
   const read = useReadingView(song.id, readable);
   // Playing, in the page itself (Repertoire 2.0): nothing of it runs on today's page, nor under the editor.
-  const play = useSongPlay({ song: current, lyrics, chart, form: digital?.form?.chart ?? null, on: reading && !(editing && isAdmin) });
+  const play = useSongPlay({ song: current, lyrics, chart, form: digital?.form?.chart ?? null, on: reading && !(editing && isAdmin), onEnd: setlist?.ended });
+  const soon = useSetlistStart(reading && !(editing && isAdmin) ? setlist : null, play, views.length > 0 || play.sources.length > 0);
   useSayOnScreen(reading ? song.id : null, editing && isAdmin ? 'editor' : 'page');
   const placeName = usePlaceName();
   const myNotes = usePersonalLayer(reading ? song.id : null).notes;
@@ -305,8 +354,11 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
   const ownView: SongView | null = textViews.includes(preferred) ? preferred : textViews.includes('chords') && preferred === 'structure' ? 'chords' : textViews[0] ?? null;
   const textView = spotView && textViews.includes(spotView) ? spotView : ownView;
   const shownView: PageView | null = reading ? read.view : (scoreView && score) || (digital && preferred === 'score' && !spotView) ? 'score' : textView ?? (score || digital ? 'score' : null);
-  const [semitones, setSemitones] = useSongTranspose(song.id);
-  const songKey = current.key || keyLabel(chart?.key) || null;
+  const ownKey = current.key || keyLabel(chart?.key) || null;
+  // In a setlist that plays it in another key (330): that one first, then mine.
+  const setKeyMoved = ownKey && setShift(setlist?.key, ownKey) ? setlist!.key : null;
+  const { mine: semitones, setMine: setSemitones, semitones: written } = useKeyInSet(song.id, setKeyMoved ?? ownKey, ownKey);
+  const songKey = setKeyMoved ?? ownKey;
   // Live-ready songs (§4): with the new Live (bar 1, the lit chord and the tempo map are its own).
   const liveV2 = useLiveV2(song.band_id);
 
@@ -435,6 +487,7 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
     [song.id, song.band_id, current.title, lyrics],
   );
   const statusLabel = current.status === 'ready' ? t('Ready') : current.status === 'learning' ? t('Learning') : t('Suggested');
+  const spokenKey = useSetKeySpoken();
   const chips = [songKey, current.bpm ? `${current.bpm} BPM` : null, current.time_signature || chart?.time || null, formatLength(current.duration_seconds)].filter(Boolean) as string[];
   const overline = [current.artist || t('Unknown artist'), setlists && setlists.length > 0 ? (setlists.length === 1 ? t('In 1 setlist') : t('In {count} setlists', { count: setlists.length })) : null]
     .filter(Boolean)
@@ -705,6 +758,7 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
           semitones={semitones}
           onSemitones={setSemitones}
           songKey={songKey}
+          written={{ key: ownKey, semitones: written }}
           hasChords={hasChords}
           statusLabel={statusLabel}
           state={mySongs?.state ?? null}
@@ -716,12 +770,13 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
           onSaved={(patch) => saved({ ...current, ...patch })}
           options={{
             overline,
-            facts: chips,
+            facts: chips.map((c) => (c === songKey ? drawnKey(c) : c)),
             status: { now: current.status as SongStatus, ...(isAdmin ? { set: (s: 'learning' | 'ready') => onSetStatus(current, s) } : {}) },
             main: [
               ...(isAdmin
               ? [{ key: 'edit', label: t('Edit song'), hint: mySongs?.own ? t('Only you see this song') : t('For the whole band'), icon: <Pencil />, more: true, onSelect: () => edit(null) }]
               : actions.filter((a) => a.key === 'suggest' && !mySongs?.own).map((a) => ({ ...a, hint: t('To the admins, for the whole band'), more: true }))),
+              ...(setlist?.changeKey && ownKey ? [{ key: 'set-key', label: t('Key in this setlist'), hint: spokenKey(ownKey, setKeyMoved), icon: <Music2 />, more: true, onSelect: setlist.changeKey }] : []),
               ...(mySongs?.action ? [mySongs.action] : []),
             ],
             notes: {
@@ -742,6 +797,8 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
           hasFiles={files.length > 0}
           filesOpen={filesOpen}
           onFilesClose={() => setFilesOpen(false)}
+          setlist={setlist}
+          soon={soon}
           parts={{ title: headRef, set: setPart }}
         />
         {copyTo.sheet}

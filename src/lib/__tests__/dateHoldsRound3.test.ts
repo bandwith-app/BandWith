@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import * as holds from '@/lib/dateHolds';
 import * as rules from '@/lib/dateHoldRules';
-import cardSrc from '@/app/components/dashboard/DateHoldCard.tsx?raw';
+import sendSrc from '@/lib/sendHoldAnswer.ts?raw';
 import useDataSrc from '@/app/hooks/useData.ts?raw';
 import wizardSrc from '@/app/components/quotes/QuoteCreationWizard.tsx?raw';
 import quotesSrc from '@/app/components/dashboard/expanded/QuotesExpanded.tsx?raw';
@@ -25,8 +25,8 @@ describe('date on hold, round 3', () => {
     expect(answerRefusal('BWD01')).toBe('changed');
     expect(answerRefusal('P0002')).toBe('gone');
     expect(answerRefusal('42501')).toBeNull();
-    expect(cardSrc).toMatch(/answerDateHold\(hold\.eventId, next, hold\)/);
-    expect(cardSrc).toMatch(/The date changed\. Check it and answer again\./);
+    expect(sendSrc).toMatch(/answerDateHold\(hold\.eventId, answer, hold\)/);
+    expect(sendSrc).toMatch(/The date changed\. Check it and answer again\./);
   });
 
   it('a gig confirmed (or cancelled, updated) reloads the holds (useData minor)', () => {

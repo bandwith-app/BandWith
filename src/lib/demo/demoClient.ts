@@ -3006,6 +3006,16 @@ const rpcOnline = (fn: string, args: Row = {}) => {
         });
       break;
     }
+    // 253/264: who is booked to play in someone's place (their lineup row, a no included, reads it).
+    case 'bw_event_booked_subs': {
+      const deps = table('band_deputies');
+      const mayRead = table('event_members').some((m) => m.event_id === args.p_event_id && m.user_id === demoUid())
+        || isDemoAdmin(table('events').find((x) => x.id === args.p_event_id)?.band_id);
+      data = table('deputy_requests')
+        .filter((r) => mayRead && r.event_id === args.p_event_id && r.status === 'available' && r.deputy_id)
+        .map((r) => ({ request_id: r.id, deputy_name: r.deputy_name, role: r.role ?? null, instrument: deps.find((x) => x.id === r.deputy_id)?.instrument ?? null, replaces_user_id: r.replaces_user_id ?? null }));
+      break;
+    }
     case 'bw_rehearsal_invite_subs': {
       const rows = table('deputy_requests');
       const ev = table('events').find((x) => x.id === args.p_event_id);

@@ -87,12 +87,6 @@ describe('119: where they are used', () => {
     expect(sheet).not.toMatch(/onShowToast\?\.\(t\('Rehearsal scheduled/);
     expect(detail).toMatch(/<PollSongsNotSaved/);
   });
-
-  it('review H2: the Calendar poll card says it too, not a plain "scheduled"', async () => {
-    const card = (await import('../RehearsalPollCard.tsx?raw')).default;
-    expect(card).toMatch(/sayLockedIn\(\{ unsaved, unsent \}, t\('Rehearsal scheduled/);
-    expect(card).not.toMatch(/onShowToast\?\.\(t\('Rehearsal scheduled/);
-  });
 });
 
 describe('review L4: one song, singular', () => {

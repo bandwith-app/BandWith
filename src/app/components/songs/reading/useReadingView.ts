@@ -3,14 +3,10 @@ import { useOptionalAuth } from '@/lib/AuthContext';
 import { useSongBand } from '@/lib/songBand';
 import { hasInlineChords, type SongContent, type SongView } from '@/lib/songFormat';
 import { chose, NONE, readHabit } from '@/lib/songPage/habit';
+import { CHORDS_KEY, HABIT_KEY, OPENS_KEY, SONG_PREFS, songPrefsChanged } from '@/lib/songPage/prefs';
 import { isSongTab, nearestTab, ROLE_VIEW, roleOf, songTabOf, songTabs, type Role, type SongTab } from '@/lib/songPage/opening';
 import { keepSongViews, storedSongView, useSongViewPreference } from '@/app/components/ui/SongViews';
 
-/** What songs open on, by this person's own choice or habit (this device). */
-export const OPENS_KEY = 'bw-song-opens';
-/** The chords over the words, on every song. */
-export const CHORDS_KEY = 'bw-song-chords';
-export const HABIT_KEY = 'bw-song-habit';
 /** "Songs now open on Chart · Undo" stays this long. */
 export const LEARNED_MS = 9000;
 
@@ -86,13 +82,30 @@ export function useReadingView(songId: string, song: SongContent): ReadingView {
   const chordsHere = tabs.includes('lyrics') && hasInlineChords(song.lyrics);
   const view: SongView | null = tab === 'lyrics' ? (chordsHere && chords ? 'chords' : 'lyrics') : tab;
 
+  // Chosen on another device meanwhile: the next songs open that way; this one stays as it is read.
+  const tabNow = React.useRef({ tab, chords });
+  tabNow.current = { tab, chords };
+  React.useEffect(() => {
+    const again = () => {
+      const { tab: t0, chords: c0 } = tabNow.current;
+      if (t0) setHere((h) => ({ tab: h.tab ?? t0, chords: h.chords ?? c0 }));
+      setOpens(storedTab());
+      setChordsKept(get(CHORDS_KEY));
+      setHabit(readHabit(get(HABIT_KEY)));
+    };
+    window.addEventListener(SONG_PREFS, again);
+    return () => window.removeEventListener(SONG_PREFS, again);
+  }, []);
+
   const keepHabit = (h: typeof habit) => {
     setHabit(h);
     put(HABIT_KEY, JSON.stringify(h));
+    songPrefsChanged();
   };
   const keepUsual = (next: SongTab) => {
     setOpens(next);
     put(OPENS_KEY, next);
+    songPrefsChanged();
     // Live and Practice read the same choice. A score is one song's, kept there only for the digital ones.
     if (next === 'score') {
       if (digital) setPreferred('score');
@@ -145,6 +158,7 @@ export function useReadingView(songId: string, song: SongContent): ReadingView {
       setHere((h) => ({ ...h, chords: undefined }));
       setChordsKept(on ? 'on' : 'off');
       put(CHORDS_KEY, on ? 'on' : 'off');
+      songPrefsChanged();
       if (usual === 'lyrics') setPreferred(on ? 'chords' : 'lyrics');
     },
     pick,
@@ -153,7 +167,8 @@ export function useReadingView(songId: string, song: SongContent): ReadingView {
     setUsual: (next) => {
       setLearned(null);
       setHere((h) => ({ ...h, tab: undefined }));
-      keepHabit(NONE);
+      // The count starts again; what they said no to stays said.
+      keepHabit({ ...NONE, no: habit.no });
       keepUsual(next);
     },
     because,

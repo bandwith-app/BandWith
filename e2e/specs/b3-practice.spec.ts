@@ -340,7 +340,7 @@ const PRACTISE_NOTES: SeedNote[] = [{ id: '20000000-0000-4000-8000-000000000b01'
 
 /** Home's Your turn (Band desk in Laptop pose) → Open: the song to practice. */
 async function openToPractise(app: App, title: string) {
-  const name = `${app.t('Open')}: ${app.t('To practice: {title}', { title })}`;
+  const name = `${app.t('Open')}: ${title}, ${app.t('To practice')}`;
   const where = isLaptop() ? app.page.getByRole('region', { name: app.t('Band desk') }).getByTestId('your-turn') : app.page.getByTestId('your-turn');
   const more = where.getByRole('button', { name: /^\d+ / }).filter({ hasText: /\d/ }).last();
   if (!(await where.getByRole('button', { name }).isVisible()) && (await more.isVisible())) await more.click();

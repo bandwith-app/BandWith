@@ -1683,7 +1683,8 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
     ...inChat.map(p => toPerson(p.id, p.name)),
   ];
   // UX audit B-6: who read one of my messages (band and gig chats).
-  const nameOf = (id: string) => chatParticipants.find(p => p.id === id)?.name || t('Member');
+  // A message that arrives live has no profile on it: the name comes from who is in the chat.
+  const nameOf = (id?: string | null) => inChat.find(p => p.id === id)?.name || t('Member');
   const readBy = readByTarget ? readersOf(readByTarget.created_at, otherParticipants) : null;
   const asPeople = (list: ChatParticipant[]) => list.map(p => toPerson(p.user_id, nameOf(p.user_id)));
   const eventKind = eventKindOf({ eventType: chat.eventType }) as ChatEventKind;
@@ -1706,7 +1707,7 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
     openReport({
       kind: 'message',
       id: m.id,
-      person: m.sender_id ? { id: m.sender_id, name: authorName(m.sender_id, m.sender, t('Member'), t('Former member')) } : null,
+      person: m.sender_id ? { id: m.sender_id, name: authorName(m.sender_id, m.sender, nameOf(m.sender_id), t('Former member')) } : null,
     });
 
   return (
@@ -2051,7 +2052,7 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
                       )}>
                         {!isMe && (chatType === 'band' || chatType === 'event') && (
                           <p className="bw-label-xs text-muted-foreground">
-                            {authorName(message.sender_id, message.sender, t('Member'), t('Former member'))}
+                            {authorName(message.sender_id, message.sender, nameOf(message.sender_id), t('Former member'))}
                             {message.sender_id && bandAdminIds.has(message.sender_id) ? ' · ' + t('Admin') : ''}
                           </p>
                         )}
@@ -2072,7 +2073,7 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
                           {replyTo && message.reply_to_id && (replyTo.content || replyTo.deleted) && (
                             <div className="flex flex-col gap-1 px-3 py-2 rounded-[20px] bg-black text-white min-w-0">
                               <p className="bw-label-xs text-accent truncate">
-                                {authorName(replyTo.sender_id, replyTo.sender, t('Unknown'), t('Former member'))}
+                                {authorName(replyTo.sender_id, replyTo.sender, nameOf(replyTo.sender_id), t('Former member'))}
                               </p>
                               <p className={cn("bw-body-sm text-white line-clamp-1", replyTo.deleted && "italic opacity-70")}>
                                 {replyTo.deleted ? t('Message deleted') : replyTo.content}
@@ -2178,7 +2179,7 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
                     <span className="w-[3px] h-7 rounded-full bg-accent shrink-0" aria-hidden="true" />
                     <div className="flex-1 min-w-0 flex flex-col">
                       <span className="bw-label-sm text-foreground truncate">
-                        {t('Replying to {name}', { name: authorName(replyingTo.sender_id, replyingTo.sender, t('Message'), t('Former member')) })}
+                        {t('Replying to {name}', { name: authorName(replyingTo.sender_id, replyingTo.sender, nameOf(replyingTo.sender_id), t('Former member')) })}
                       </span>
                       <p className="bw-body-sm text-muted-foreground line-clamp-1">{replyingTo.content}</p>
                     </div>

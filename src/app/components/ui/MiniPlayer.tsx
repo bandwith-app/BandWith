@@ -64,13 +64,14 @@ export const MiniPlayer: React.FC<{ bandName?: string | null }> = ({ bandName })
   const session = usePracticeSession();
   // Two columns: over the one it plays from, never over a gig or Home beside it.
   const side = usePlayerSide();
-  const setlist = session?.name ? session : null;
+  // Another song played while a setlist is open on its page: the player is that song's.
+  const setlist = session?.name && !(session.page && p.track && session.songs[session.index]?.id !== p.track.id) ? session : null;
   // The setlist is on a song with no recording: nothing in the player.
   const silent = setlist && !p.track && !readerOnSession(setlist, reader) ? (setlist.songs[setlist.index] ?? null) : null;
   const song = p.track ?? silent;
   // The song's own page has it too (Repertoire 2.0); its editor doesn't, nor the words one tap away.
   const onScreen = useSongOnScreen();
-  const itsPage = !!song && !setlist && onScreen?.id === song.id ? onScreen.as : null;
+  const itsPage = !!song && (!setlist || setlist.page) && onScreen?.id === song.id ? onScreen.as : null;
   // Its words, chart or score: on its page, where it goes on playing from the same point.
   const openBand = useOptionalBand()?.selectedBand?.id;
   const pages = useSongPageV2(p.track?.bandId ?? openBand);

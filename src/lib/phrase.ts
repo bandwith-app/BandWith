@@ -238,7 +238,7 @@ export function cutBars(xml: string, from: number, n: number): string {
   const read = (m: string) => { for (const a of m.match(ATTRS) ?? []) for (const x of a.match(/<(divisions|key|time|staves|clef|staff-details|transpose)[\s>][\s\S]*?<\/\1\s*>/g) ?? []) { const tag = x.match(/^<([\w-]+)/)![1]; now.set(tag + (x.match(/^<[^>]*\bnumber="(\d+)"/)?.[1] ?? ''), x); } };
   const take = all.slice(from, from + n); all.slice(0, from).forEach(read);
   // What the first bar says itself at its start wins over what came before.
-  const head = take[0]?.replace(/^<measure[^>]*>/, '').match(/^\s*(?:<print[\s\S]*?(?:\/>|<\/print\s*>)\s*|<barline[\s>][\s\S]*?<\/barline\s*>\s*)*<attributes[\s>][\s\S]*?<\/attributes\s*>/)?.[0]; if (head) read(head);
+  const head = take[0]?.replace(/^<measure[^>]*>/, '').replace(/<barline[\s>][\s\S]*?<\/barline\s*>|<print(?:\s[^>]*)?(?:\/>|>[\s\S]*?<\/print\s*>)/g, '').match(/^\s*<attributes[\s>][\s\S]*?<\/attributes\s*>/)?.[0]; if (head) read(head);
   const order = ['divisions', 'key', 'time', 'staves', 'clef', 'staff-details', 'transpose'], attrs = `<attributes>${order.flatMap((o) => [...now].filter(([k]) => k.replace(/\d+$/, '') === o).map(([, v]) => v)).join('')}</attributes>`;
   const out = take.map((m, i) => { const inner = strip(m).replace(/^<measure[^>]*>|<\/measure\s*>$/g, ''); return `<measure number="${i + 1}">${i ? inner : attrs + (head ? inner.replace(/<attributes[\s>][\s\S]*?<\/attributes\s*>/, '') : inner)}</measure>`; });
   return xml.replace(body, () => `${body.match(/^<part\s[^>]*>/)![0]}${out.join('')}</part>`);

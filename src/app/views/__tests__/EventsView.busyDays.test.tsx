@@ -5,7 +5,7 @@
  * (bw_band_free_slots counts marked days, migration 248).
  */
 import React from 'react';
-import { describe, it, expect, afterEach, vi } from 'vitest';
+import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest';
 import { render, screen, fireEvent, cleanup, waitFor } from '@testing-library/react';
 
 vi.mock('@/lib/haptics', () => ({
@@ -93,6 +93,10 @@ const renderCalendar = () =>
       onShowToast={() => {}}
     />,
   );
+beforeEach(() => {
+  // The month is open, as this person left it (App 2.0: it opens on the week).
+  localStorage.setItem('bw-calendar-month-open', '1');
+});
 const cell = () => screen.getAllByRole('button', { name: new RegExp(`^${dayName}`) }).find((b) => !(b as HTMLButtonElement).disabled)!;
 
 describe("Calendar: a day you can't make", () => {
@@ -103,7 +107,7 @@ describe("Calendar: a day you can't make", () => {
     fireEvent.click(screen.getByRole('button', { name: "I can't make this day" }));
     expect(await screen.findByText("You're busy")).toBeTruthy();
     expect(store.writes).toEqual([`busy ${ymd}`]);
-    // Crossed out in the grid, with a legend entry.
+    // Crossed out in the days, with a legend entry under the open month.
     expect(cell().getAttribute('aria-label')).toMatch(/you're busy/);
     expect(screen.getByTestId('legend-busy')).toBeTruthy();
     // Taking it back.

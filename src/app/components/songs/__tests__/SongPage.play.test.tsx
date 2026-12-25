@@ -113,6 +113,8 @@ vi.mock('@/lib/audioPlayer', async () => {
 import { SongPage, type SongPageProps } from '../SongPage';
 import { PersonalLayerSheets } from '../PersonalLayer';
 import type { Song } from '@/lib/services/songs';
+import type { SongInSetlist } from '@/lib/songPage/inSetlist';
+import { setKeyAt } from '@/lib/songPage/setKeys';
 
 const bar = (c: string) => ({ chords: [c] });
 const song = {
@@ -578,5 +580,190 @@ describe('Play from here', () => {
     fireEvent.click(within(sheet).getByRole('button', { name: /^Nobody waits here/ }));
     wait(COUNTED + 100);
     expect(place()).toBe('Chorus · Bar 3');
+  });
+});
+
+describe('opened from a setlist', () => {
+  const set = (over: Partial<SongInSetlist> = {}): SongInSetlist => ({
+    name: 'Rooftop set',
+    index: 2,
+    total: 11,
+    key: null,
+    prev: { id: 'p', title: 'Ferry Lights', key: 'Bb', bpm: 96 },
+    next: { id: 'n', title: 'Paper Boats', key: 'D', bpm: 104 },
+    go: vi.fn(),
+    ended: vi.fn(),
+    start: null,
+    goesOn: true,
+    setGoesOn: vi.fn(),
+    ...over,
+  });
+  const soon = () => page().querySelector<HTMLElement>('[data-song-soon]');
+  const swipe = (from: number, to: number, how: { pointerType?: string; to?: 'cancel' } = {}) => {
+    const el = music();
+    const at = (x: number) => ({ pointerId: 1, isPrimary: true, button: 0, pointerType: how.pointerType ?? 'touch', clientX: x, clientY: 300 });
+    el.setPointerCapture = vi.fn();
+    fireEvent.pointerDown(el, at(from));
+    fireEvent.pointerMove(el, at((from + to) / 2));
+    fireEvent.pointerMove(el, at(to));
+    fireEvent[how.to === 'cancel' ? 'pointerCancel' : 'pointerUp'](el, at(to));
+  };
+
+  it('says its place and the setlist, before and after, in the menu and at the end of the page', () => {
+    const setlist = set();
+    show({ setlist });
+    expect(page().querySelector('[data-song-head]')!.textContent).toContain('3 of 11 · Rooftop set');
+    tap(music());
+    const row = page().querySelector('[data-set-row]')!;
+    expect(row.textContent).toContain('Paper Boats');
+    tap(within(row as HTMLElement).getByRole('button', { name: 'Go on to Paper Boats' }));
+    expect(setlist.go).toHaveBeenLastCalledWith(1, false);
+    tap(within(row as HTMLElement).getByRole('button', { name: 'Go back to Ferry Lights' }));
+    expect(setlist.go).toHaveBeenLastCalledWith(-1, false);
+    tap(page().querySelector('[data-next-card] button:last-of-type')!);
+    expect(setlist.go).toHaveBeenLastCalledWith(1, false);
+  });
+
+  it('played in another key here: the title says it, the chords move, mine on top; the song alone stays as it is', () => {
+    const own = song.key!;
+    const changeKey = vi.fn();
+    show({ setlist: set({ key: setKeyAt(own, 2), changeKey, next: { id: 'n', title: 'Paper Boats', key: 'D', inSet: 'B', bpm: 104 } }) });
+    const head = page().querySelector('[data-song-head]')!;
+    expect(head.querySelector('[data-moved="2"]')!.textContent).toContain('2 semitones up from');
+    expect(page().querySelector('[data-next-card] [data-moved="-3"]')!.textContent).toContain('B, 3 semitones down from D');
+    const chords = () => [...music().querySelectorAll('[data-chord], .bw-chord')].map((x) => x.textContent).join(' ') || music().textContent!;
+    const moved = chords();
+    if (away()) tap(within(music()).getByRole('tabpanel'));
+    tap(within(page()).getByRole('button', { name: 'Options' }));
+    tap(screen.getByRole('button', { name: /^Key in this setlist/ }));
+    expect(changeKey).toHaveBeenCalledTimes(1);
+    cleanup();
+    show();
+    expect(page().querySelector('[data-moved]')).toBeNull();
+    expect(chords()).not.toBe(moved);
+  });
+
+  it('a member reads the key of the setlist, with no way to change it', () => {
+    show({ isAdmin: false, setlist: set({ key: setKeyAt(song.key!, 2) }) });
+    expect(page().querySelector('[data-song-head] [data-moved="2"]')).toBeTruthy();
+    if (away()) tap(within(music()).getByRole('tabpanel'));
+    tap(within(page()).getByRole('button', { name: 'Options' }));
+    expect(screen.queryByRole('button', { name: /^Key in this setlist/ })).toBeNull();
+  });
+
+  it('its first and last songs say so, with nowhere to go', () => {
+    const setlist = set({ prev: null, next: null, index: 0, total: 1 });
+    show({ setlist });
+    tap(music());
+    expect(page().querySelector('[data-next-card]')!.textContent).toBe('Last song of the setlist');
+    swipe(300, 80);
+    expect(setlist.go).not.toHaveBeenCalled();
+  });
+
+  it('a swipe goes on or back; from the edge, by mouse or taken back it does nothing', () => {
+    const setlist = set();
+    show({ setlist });
+    swipe(300, 80);
+    expect(setlist.go).toHaveBeenLastCalledWith(1, false);
+    swipe(100, 320);
+    expect(setlist.go).toHaveBeenLastCalledWith(-1, false);
+    vi.mocked(setlist.go).mockClear();
+    swipe(10, 320);
+    swipe(300, 80, { pointerType: 'mouse' });
+    swipe(300, 80, { to: 'cancel' });
+    expect(setlist.go).not.toHaveBeenCalled();
+  });
+
+  it('while it plays a swipe and the arrows do nothing; Next in the menu does, and that one plays too', () => {
+    const setlist = set();
+    show({ setlist });
+    fireEvent.keyDown(window, { key: 'ArrowRight' });
+    expect(setlist.go).toHaveBeenCalledTimes(1);
+    vi.mocked(setlist.go).mockClear();
+    press();
+    wait(COUNTED + 100);
+    swipe(300, 80);
+    fireEvent.keyDown(window, { key: 'ArrowRight' });
+    expect(setlist.go).not.toHaveBeenCalled();
+    tap(music());
+    tap(within(page()).getByRole('button', { name: 'Go on to Paper Boats' }));
+    expect(setlist.go).toHaveBeenLastCalledWith(1, true);
+  });
+
+  it('played to its end without a file: it says so, once', () => {
+    const setlist = set();
+    show({ setlist });
+    press();
+    wait(COUNTED + 16_000 + 1200);
+    expect(setlist.ended).toHaveBeenCalledTimes(1);
+  });
+
+  it('after the one before: a moment with its Stop, then the count, then it plays', () => {
+    show({ setlist: set({ start: { n: 1, wait: true } }) });
+    expect(soon()!.textContent).toContain('Starts by itself');
+    expect(soon()!.textContent).toContain('3 of 11 · Rooftop set');
+    wait(2900);
+    expect(soon()).toBeTruthy();
+    wait(200);
+    expect(soon()).toBeNull();
+    expect(state()).toBe('counting');
+    wait(COUNTED);
+    expect(state()).toBe('playing');
+  });
+
+  it('Stop: nothing starts, and Play is there', () => {
+    show({ setlist: set({ start: { n: 1, wait: true } }) });
+    tap(within(soon()!).getByRole('button', { name: 'Stop' }));
+    wait(20_000);
+    expect(state()).toBe('stopped');
+    expect(away()).toBe(false);
+  });
+
+  it('Play setlist: the first song is counted in at once', () => {
+    show({ setlist: set({ index: 0, prev: null, start: { n: 7, wait: false } }) });
+    wait(10);
+    expect(state()).toBe('counting');
+  });
+
+  it('nothing to play in it: it says so and goes on after a while; Stop keeps it there', () => {
+    const empty = { ...song, lyrics: '', chord_chart: null } as unknown as Song;
+    const setlist = set({ start: { n: 1, wait: true } });
+    const { unmount } = show({ song: empty, setlist });
+    expect(soon()!.textContent).toContain('Nothing to play here');
+    wait(10_100);
+    expect(setlist.go).toHaveBeenCalledWith(1, true);
+    unmount();
+    const again = set({ start: { n: 2, wait: true } });
+    show({ song: empty, setlist: again });
+    tap(within(soon()!).getByRole('button', { name: 'Stop' }));
+    wait(20_000);
+    expect(again.go).not.toHaveBeenCalled();
+  });
+
+  it('started by itself and its file can’t play: it goes on without sound; started by hand it asks', async () => {
+    audio.next = { duration: 0, error: 'Couldn’t load' };
+    show({ song: withFile, setlist: set({ start: { n: 1, wait: true } }) });
+    wait(3100);
+    await flush();
+    wait(COUNTED + 100);
+    expect(state()).toBe('playing');
+    expect(page().querySelector('[data-song-error]')).toBeNull();
+    cleanup();
+    audio.reset();
+    audio.next = { duration: 0, error: 'Couldn’t load' };
+    show({ song: withFile, setlist: set() });
+    press();
+    await flush();
+    wait(100);
+    expect(page().querySelector('[data-song-error]')).toBeTruthy();
+  });
+
+  it('My setup: the next one starts by itself, or not', () => {
+    const setlist = set();
+    show({ setlist });
+    tap(music());
+    tap(within(page()).getByRole('button', { name: 'My setup' }));
+    fireEvent.click(screen.getByRole('switch', { name: 'Next song starts by itself' }));
+    expect(setlist.setGoesOn).toHaveBeenCalledWith(false);
   });
 });

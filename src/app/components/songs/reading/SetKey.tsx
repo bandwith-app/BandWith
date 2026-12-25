@@ -1,0 +1,99 @@
+import React from 'react';
+import { BwSheet } from '@/app/components/bw/Screen';
+import { PillButton } from '@/app/components/bw/Form';
+import { AccText } from '@/app/components/ui/Accidentals';
+import { TransposeControl } from '@/app/components/ui/Transpose';
+import { cn } from '@/app/components/ui/utils';
+import { useT } from '@/lib/i18n';
+import { ownKeyOf, setKeyAt, setShift } from '@/lib/songPage/setKeys';
+import { semitoneLabel, transposeKey } from '@/lib/transpose';
+
+/** "Ebm" → "E♭m": drawn with the app's own flat and sharp. */
+export const drawnKey = (key: string) => key.replace(/^([A-G])b/, '$1♭').replace(/^([A-G])#/, '$1♯');
+
+/** "D, 2 semitones up from C": the key a setlist plays, said whole. */
+export const useSetKeySpoken = () => {
+  const t = useT();
+  return (own: string, inSet: string | null | undefined) => {
+    const n = setShift(inSet, own);
+    const v = { key: drawnKey(n ? inSet! : own), n: Math.abs(n), own: drawnKey(own) };
+    if (!n) return v.key;
+    if (v.n === 1) return n > 0 ? t('{key}, 1 semitone up from {own}', v) : t('{key}, 1 semitone down from {own}', v);
+    return n > 0 ? t('{key}, {n} semitones up from {own}', v) : t('{key}, {n} semitones down from {own}', v);
+  };
+};
+
+/** The song's key; framed, with how far it moved, when the setlist plays it in another. The band's own ink: never the color of what is only mine. */
+export const KeyTag: React.FC<{ own: string; inSet?: string | null; className?: string }> = ({ own, inSet, className }) => {
+  const spoken = useSetKeySpoken();
+  const n = setShift(inSet, own);
+  if (!n)
+    return (
+      <span className={cn('normal-case whitespace-nowrap', className)}>
+        <AccText text={drawnKey(own)} />
+      </span>
+    );
+  return (
+    <span data-moved={n} className={cn('inline-flex items-center shrink-0 rounded-full border-[1.5px] border-current px-2 min-h-6 normal-case whitespace-nowrap', className)}>
+      <span aria-hidden>
+        <AccText text={drawnKey(inSet!)} /> <b className="font-bold">({semitoneLabel(n)})</b>
+      </span>
+      <span className="sr-only">{spoken(own, inSet)}</span>
+    </span>
+  );
+};
+
+export interface SetKeySong {
+  title: string;
+  key?: string | null;
+  chord_chart?: unknown;
+  audio_url?: string | null;
+  backing_track?: boolean | null;
+  youtube_url?: string | null;
+  spotify_id?: string | null;
+  chart_url?: string | null;
+}
+
+/** The key of a song in this setlist only: it moves at once; the song, and the other setlists, stay as they are. */
+export const SetKeySheet: React.FC<{ song: SetKeySong | null; inSet: string | null; set: string; onChange: (key: string | null) => void; onClose: () => void }> = ({ song, inSet, set, onChange, onClose }) => {
+  const t = useT();
+  // The song's name stays there while the sheet goes down.
+  const last = React.useRef(song);
+  if (song) last.current = song;
+  const s = last.current;
+  const own = s && ownKeyOf(s);
+  const n = own ? setShift(inSet, own) : 0;
+  /** What can't follow a new key: it sounds, or is printed, as it is. */
+  const stays = s
+    ? [
+        ...((s.audio_url && !s.backing_track) || s.youtube_url || s.spotify_id ? [t('The recording stays in {key}.', { key: drawnKey(own ?? '') })] : []),
+        ...(s.audio_url && s.backing_track ? [t('The backing track stays in {key}.', { key: drawnKey(own ?? '') })] : []),
+        ...(s.chart_url ? [t('The pages stay in {key}.', { key: drawnKey(own ?? '') })] : []),
+      ]
+    : [];
+  return (
+    <BwSheet open={!!song} onClose={onClose} overline={s?.title} title={t('Key in this setlist')} zIndex={110} footer={<PillButton onClick={onClose}>{t('Done')}</PillButton>}>
+      {s && (
+        <div className="dark text-foreground flex flex-col gap-4 pb-2" data-set-key-sheet>
+          {own ? (
+            <>
+              <div className="flex items-center justify-between gap-3 min-h-16 px-4 py-3 rounded-[16px] bg-card text-card-foreground">
+                <span className="bw-body-lg">{t('Key')}</span>
+                <TransposeControl songKey={own} semitones={n} onChange={(to) => onChange(setKeyAt(own, to))} />
+              </div>
+              <p className="bw-body-md">{t('For the whole band, only in {setlist}. The song stays in {key}.', { setlist: set, key: drawnKey(own) })}</p>
+              <p role="status" className="bw-body-sm text-muted-foreground empty:hidden">{n ? stays.join(' ') : ''}</p>
+              {n !== 0 && (
+                <PillButton size="md" variant="outline" fullWidth={false} className="self-start normal-case" onClick={() => onChange(null)}>
+                  {t('Back to {key}', { key: drawnKey(own) })}
+                </PillButton>
+              )}
+            </>
+          ) : (
+            <p className="bw-body-md">{t('This song has no key yet. Add it in Edit song.')}</p>
+          )}
+        </div>
+      )}
+    </BwSheet>
+  );
+};

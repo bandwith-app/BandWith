@@ -7,6 +7,7 @@ import { escapeRe, eventDetail, openCreate, openEvent, SEED, systemBack } from '
 import { openLive } from '../support/live';
 import { caseShot, practise, serveTrack } from '../support/practice';
 import { expectSpot, noticeRead, seedNotice, tapInbox, tapPush, type Notice } from '../support/spot';
+import { waitingInvite } from '../support/launchAsk';
 
 /**
  * A notification opens the exact spot, lit (owner, Dec 22): every type that has one, from the
@@ -352,11 +353,11 @@ test('@smoke a to-do deleted meanwhile: one line says so, its section is lit', a
 
 /** The invitation left by the seed waits; the fixture no longer closes its pop-up. */
 const withInvitation = async (app: App) => {
-  const popup = app.page.getByRole('button', { name: app.t('Dismiss alert'), exact: true });
-  await app.page.removeLocatorHandler(popup);
   await seedSpots(app);
   await app.editDb((db) => { db.notifications = db.seed_notifications; });
-  return popup;
+  // The app opened on the Calendar: on Home the invitation is on its row, with no pop-up.
+  await waitingInvite(app);
+  return app.page.getByRole('button', { name: app.t('Dismiss alert'), exact: true });
 };
 /** Not lost: it is offered once the person leaves what the notification opened. */
 async function offeredAfterBack(app: App, popup: Locator) {
@@ -380,7 +381,7 @@ test('@smoke an invitation still to answer never comes over the spot just opened
   await offeredAfterBack(app, popup);
 });
 
-test('@smoke Home already shows the gig of the push: the invitation still waits until Back', async ({ app }) => {
+test('@smoke the gig of the push is open: the invitation still waits until Back', async ({ app }) => {
   const popup = await withInvitation(app);
   const i = await idsOf(app);
   await tapPush(app, withBand({ type: 'event_update', data: { event_id: i.rooftop, changes: ['time'] } }, i));

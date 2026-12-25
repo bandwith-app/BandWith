@@ -63,7 +63,7 @@ describe('an edit returns to what was edited', () => {
 
   it('The "Tell …" sheet of a rehearsal waits behind what a notification opens, with its notices', () => {
     const waits = block(app, 'const frontOfTell =', 'const [');
-    expect(waits).toMatch(/!!holdInSheet \|\| bandFilesOpen;/);
+    expect(waits).toMatch(/!!holdInSheet \|\| !!declinedSheet \|\| bandFilesOpen;/);
     expect(waits).toMatch(/const rehearsalTell = tellAside\.waits \? null : rehearsalTellNext;/);
     expect(waits).toMatch(/useNoNoticeOverTell\(tellAside\.back \? null : rehearsalTell/);
     expect(app).toMatch(/<TellAfterDeleteHost front=\{frontOfTell\} \/>/);

@@ -142,7 +142,7 @@ test.describe('inbox opened as Home loads', () => {
       .toBe(true);
     const inbox = page.getByRole('heading', { name: app.t('Inbox'), exact: true });
     await expect(inbox).toBeVisible();
-    await expect(page.getByText(/Vote on rehearsal dates/i).first()).toBeVisible();
+    await expect(page.locator('[data-inbox-row]').filter({ hasText: SEED.poll }).first()).toBeVisible();
     // Home's events have arrived under the inbox (its gig card is there).
     await expect(page.getByText(SEED.gigToday, { exact: false }).first()).toBeAttached();
     await app.settle();

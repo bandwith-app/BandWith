@@ -1,7 +1,7 @@
 import { test, expect, type App } from '../fixtures';
 
 /**
- * Inbox filter row: All · Unread, then Mark all read · Clear.
+ * Inbox filter row: All · Unread, then Mark all read. (2.0: Clear is beside the rows it takes.)
  *
  * Owner, Duo closed (11-30): the row did not fit, so the filters ran out of
  * their half and "Mark all read" was drawn on top of them: its check sat on
@@ -15,7 +15,7 @@ interface Box { name: string; left: number; top: number; right: number; bottom: 
 /** The row's controls, and the row itself, read in one frame. */
 const readRow = (app: App) =>
   app.page.evaluate(
-    ({ all, unread, markAll, clear }) => {
+    ({ all, unread, markAll }) => {
       const box = (name: string, el: Element | null | undefined) => {
         if (!el) return null;
         const r = el.getBoundingClientRect();
@@ -34,17 +34,16 @@ const readRow = (app: App) =>
       const row = unreadPill?.closest('[data-bw-inbox-filters]') ?? null;
       return {
         row: box('row', row),
-        controls: [box('All', pill(all)), box('Unread', unreadPill), box('Mark all read', markAllButton), box('Clear', named(clear))],
-        // The owner's report, literally: the Unread count and the check of "Mark all read".
+        controls: [box('All', pill(all)), box('Unread', unreadPill), box('Mark all read', markAllButton)],
+        // The owner's report, literally: the Unread count and "Mark all read".
         count: box('Unread count', unreadPill?.querySelector('span:last-of-type')),
-        check: box('Mark all read check', markAllButton?.querySelector('svg')),
+        action: box('Mark all read', markAllButton),
       };
     },
     {
       all: app.t('All'),
       unread: app.t('Unread'),
       markAll: app.t('Mark all read'),
-      clear: app.t('Clear all notifications'),
     },
   );
 
@@ -65,14 +64,14 @@ for (const lang of ['en', 'it', 'es'] as const) {
       await expect(page.getByRole('button', { name: app.t('Mark all read'), exact: true }).first()).toBeVisible();
       await app.settle();
 
-      const { row, controls, count, check } = await readRow(app);
+      const { row, controls, count, action } = await readRow(app);
       expect(row, 'the filter row').not.toBeNull();
-      for (const c of controls) expect(c, 'All, Unread, Mark all read and Clear are all on screen').not.toBeNull();
+      for (const c of controls) expect(c, 'All, Unread and Mark all read are all on screen').not.toBeNull();
       const boxes = controls as Box[];
 
       expect(count, 'the Unread count').not.toBeNull();
-      expect(check, 'the check of Mark all read').not.toBeNull();
-      expect(intersect(count!, check!), `${at(count!)} is under ${at(check!)}`).toBe(false);
+      expect(action, 'Mark all read').not.toBeNull();
+      expect(intersect(count!, action!), `${at(count!)} is under ${at(action!)}`).toBe(false);
 
       for (let i = 0; i < boxes.length; i++) {
         // Inside the row, so inside the sheet (half a pixel for scaled viewports).

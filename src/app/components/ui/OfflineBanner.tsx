@@ -88,9 +88,18 @@ export const OfflineBanner: React.FC<OfflineBannerProps> = ({
       root.style.setProperty('--offline-h', `${strip}px`);
     };
     measure();
-    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null;
+    // The words wrap, so the bar can grow ("1 change" → "2 changes"). Said in the next frame:
+    // said inside the observer's own call, the pages over Live resize in the same frame and the
+    // browser reports "ResizeObserver loop completed with undelivered notifications".
+    let next = 0;
+    const later = () => {
+      cancelAnimationFrame(next);
+      next = requestAnimationFrame(measure);
+    };
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(later) : null;
     ro?.observe(el);
     return () => {
+      cancelAnimationFrame(next);
       ro?.disconnect();
       root.style.removeProperty('--offline-h');
     };
@@ -129,8 +138,8 @@ export const OfflineBanner: React.FC<OfflineBannerProps> = ({
               <WifiOff className="w-[18px] h-[18px] shrink-0" aria-hidden />
               {pendingCount > 0 && onOpenWaiting ? (
                 // "3 changes waiting": which ones? A tap lists them, with Send now (audit 12-15 C-18).
-                // py-4 -my-4: a 44 px tap, the same line height as the words, so the bar keeps its height
-                // (a change of height here sets off the layout observers over Live).
+                // py-4 -my-4: a 44 px tap, the same line height as the words, so the tap adds no height
+                // to the bar (its height is published below, the next frame).
                 <button
                   type="button"
                   onClick={onOpenWaiting}

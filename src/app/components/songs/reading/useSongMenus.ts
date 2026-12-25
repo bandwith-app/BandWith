@@ -1,26 +1,10 @@
 import React from 'react';
+import { keepOpenedByHand, openedByHand } from '@/lib/songPage/prefs';
 
-/** How many times this person opened the menus themselves (this device). */
-export const MENUS_KEY = 'bw-song-menus';
 /** Opened by hand this many times: they know the way, the button that opens them no longer says it in words. */
 export const KNOWS_AFTER = 2;
 /** While the song plays they stay this long after the last touch. */
 export const PLAYING_MS = 4000;
-
-const read = (): number => {
-  try {
-    return Number(JSON.parse(localStorage.getItem(MENUS_KEY) ?? '').opened) || 0;
-  } catch {
-    return 0;
-  }
-};
-const write = (opened: number) => {
-  try {
-    localStorage.setItem(MENUS_KEY, JSON.stringify({ opened }));
-  } catch {
-    /* said in words again next time */
-  }
-};
 
 /** Opened by a keyboard or a screen reader: no finger or mouse made this click. */
 export const byAssist = (e: { detail: number }) => e.detail === 0;
@@ -31,10 +15,10 @@ export const byAssist = (e: { detail: number }) => e.detail === 0;
  * by keyboard or with a screen reader keeps them. `over` false (two columns, Laptop pose, a
  * song with nothing in it yet): the menus are simply there.
  */
-export function useSongMenus(over: boolean, /** A sheet is open: what moves under it doesn't count. */ quiet: boolean, /** The song plays: they go by themselves, and the page scrolls by itself. */ playing = false) {
-  const [open, setOpen] = React.useState(false);
-  const [opened, setOpened] = React.useState(read);
-  const [assist, setAssist] = React.useState(false);
+export function useSongMenus(over: boolean, /** A sheet is open: what moves under it doesn't count. */ quiet: boolean, /** The song plays: they go by themselves, and the page scrolls by itself. */ playing = false, /** As the page before left them (the setlist's next song). */ from0: { open?: boolean; assist?: boolean } = {}) {
+  const [open, setOpen] = React.useState(!!from0.open);
+  const [opened, setOpened] = React.useState(openedByHand);
+  const [assist, setAssist] = React.useState(!!from0.assist);
   const assisted = React.useRef(false);
   assisted.current = assist;
   /** Not the reader's scrolling: the size, the view or the key just changed and moved the page. */
@@ -72,9 +56,9 @@ export function useSongMenus(over: boolean, /** A sheet is open: what moves unde
   const show = (how?: { assist?: boolean }) => {
     if (how?.assist) setAssist(true);
     if (shown) return;
-    const n = read() + 1;
+    const n = openedByHand() + 1;
     if (n <= KNOWS_AFTER) {
-      write(n);
+      keepOpenedByHand(n);
       setOpened(n);
     }
     setOpen(true);

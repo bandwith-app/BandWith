@@ -17,16 +17,17 @@ const songsApi = vi.hoisted(() => ({
   getSetlists: vi.fn(async () => ({ data: [], error: null })),
 }));
 
-vi.mock('@/lib/BandContext', () => ({
-  useBand: () => ({
+vi.mock('@/lib/BandContext', () => {
+  const useBand = () => ({
     selectedBand: band.selectedBand,
     bands: band.selectedBand ? [band.selectedBand] : [],
     loading: band.loading,
     error: band.error,
     refreshBands: band.refreshBands,
     isAdmin: false,
-  }),
-}));
+  });
+  return { useBand, useOptionalBand: useBand };
+});
 vi.mock('@/lib/supabase', () => ({ supabase: {}, isDemoMode: false }));
 vi.mock('@/lib/AuthContext', () => ({ useAuth: () => ({ user: { id: 'me' } }) }));
 vi.mock('@/lib/haptics', () => ({

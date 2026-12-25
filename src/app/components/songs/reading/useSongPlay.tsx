@@ -20,6 +20,7 @@ import { barPlace, PRACTICE_CLIENT, practiceSongOf, recordingPlayhead, songEndsA
 import type { Song } from '@/lib/services/songs';
 import { clickForSong, nowMs, START_LEAD_MS, type ClickState } from '@/lib/stageClick';
 import { nextSeq } from '@/lib/stageLive';
+import { onDeviceAccountLeaves } from '@/lib/deviceAccount';
 import { firstBarBpm } from '@/lib/tempoMap';
 import { isFile, isOutside, sourcesOf, type PlaySource } from '@/lib/songPage/sources';
 import { useOutsidePlayer, type OutsidePlayer } from './useOutsidePlayer';
@@ -52,6 +53,10 @@ interface Steps {
   rest: number;
 }
 let last: Steps | null = null;
+// The song and the file of who has left: read again from the player, which is stopped for them.
+onDeviceAccountLeaves(() => {
+  last = null;
+});
 const steps = (): Steps => {
   const p = playerState();
   const next: Steps = { id: p.track?.id ?? null, ref: p.ref ?? null, status: p.status, duration: p.duration, error: p.error, link: p.sourceUrl, rest: p.status === 'playing' ? 0 : p.position };
@@ -130,6 +135,8 @@ export interface SongPlayArgs {
   form: SongChart | null;
   /** The page is there to play on (off: another page, the editor in its place). */
   on: boolean;
+  /** Played to its end with no file of its own (a file's end is the app's player's to say). */
+  onEnd?: () => void;
 }
 
 /**
@@ -140,7 +147,7 @@ export interface SongPlayArgs {
  * What is on screen is what is happening: with a file, the audio itself says whether it plays (a
  * call or another app that takes it leaves the page paused on that bar).
  */
-export function useSongPlay({ song, lyrics, chart: rawChart, form, on }: SongPlayArgs): SongPlay {
+export function useSongPlay({ song, lyrics, chart: rawChart, form, on, onEnd }: SongPlayArgs): SongPlay {
   const online = useOnline();
   const own = React.useMemo(() => sourcesOf(song), [song]);
   const [picked, setPicked] = React.useState<PlaySource | null>(null);
@@ -182,7 +189,9 @@ export function useSongPlay({ song, lyrics, chart: rawChart, form, on }: SongPla
   /** Without a file: the song's BPM is the clock. */
   const [tempo, setTempo] = React.useState<PlayheadState | null>(null);
   const [click, setClick] = React.useState<ClickState | null>(null);
-  const outside = useOutsidePlayer(outsideMode && on ? source : null, source === 'spotify' ? song.spotify_id : song.youtube_url);
+  const outside = useOutsidePlayer(outsideMode && on ? source : null, source === 'spotify' ? song.spotify_id : song.youtube_url, onEnd);
+  const end = React.useRef(onEnd);
+  end.current = onEnd;
 
   const phase: PlayPhase = !on
     ? 'stopped'
@@ -508,6 +517,7 @@ export function useSongPlay({ song, lyrics, chart: rawChart, form, on }: SongPla
     const id = window.setTimeout(() => {
       setTempo(null);
       setClick(null);
+      end.current?.();
     }, Math.max(0, songEndsAt(timeline, tempo) - nowMs()) + 1000);
     return () => window.clearTimeout(id);
   }, [tempo, timeline]);

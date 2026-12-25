@@ -1,6 +1,5 @@
 import { describe, it, expect } from 'vitest';
 import * as former from '../formerMember';
-import chatModal from '../../app/components/chat/ChatDetailModal.tsx?raw';
 import chats from '../services/chats.ts?raw';
 import suggestions from '../../app/components/songs/SongSuggestionsView.tsx?raw';
 import it_ from '../i18n/locales/it';
@@ -25,9 +24,9 @@ describe('former member', () => {
     expect(authorName?.('u1', { full_name: 'Dana Reyes' }, 'Member', 'Former member')).toBe('Dana Reyes');
   });
 
-  it('chat bubble, reply quote, search and song suggestions use it', () => {
-    expect(chatModal).toMatch(/authorName\(message\.sender_id, message\.sender, t\('Member'\), t\('Former member'\)\)/);
-    expect(chatModal).toMatch(/authorName\(replyTo\.sender_id, replyTo\.sender, t\('Unknown'\), t\('Former member'\)\)/);
+  // The bubble, reply quote and "Replying to" are tried on screen (ChatDetailModal.people.test),
+  // a suggestion's author in SongSuggestionsView.details.test.
+  it('message search and the suggestions list use it', () => {
     expect(chats).toMatch(/!msg\.sender_id \? t\('Former member'\)/);
     expect(suggestions.match(/authorName\(s\.created_by, s\.author, t\('Member'\), t\('Former member'\)\)/g)?.length).toBe(2);
   });

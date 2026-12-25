@@ -1,4 +1,5 @@
 import { useEffect, useSyncExternalStore } from 'react';
+import { onDeviceAccountLeaves } from '@/lib/deviceAccount';
 
 /**
  * Which song's new page is on screen (Repertoire 2.0). `page`: it has the song's player in it, so
@@ -14,6 +15,8 @@ const set = (next: SongOnScreen | null) => {
   now = next;
   listeners.forEach((l) => l());
 };
+// The song of who has left is nobody's here.
+onDeviceAccountLeaves(() => set(null));
 
 export function useSayOnScreen(id: string | null, as: SongOnScreen['as']): void {
   useEffect(() => {
