@@ -3,7 +3,7 @@
  * fingerprint of their link, which says nothing of it), so they go with the band when I leave it
  * (offline/leftBands.ts). A list per account: a change of role keeps it, a sign-out takes it.
  */
-import { getCacheKey, getOfflineItemStrict, SAVED_AUDIO_BANDS_KEY, setOfflineItem } from './offline/storage';
+import { getCacheKey, getOfflineItemStrict, REPLACED_AUDIO_KEY, SAVED_AUDIO_BANDS_KEY, setOfflineItem } from './offline/storage';
 import { sessionUserId } from './sessionUser';
 
 export type AudioBands = Record<string, string[]>;
@@ -12,18 +12,34 @@ const keyOf = (userId: string) => getCacheKey(userId, 'global', SAVED_AUDIO_BAND
 /** Throws when it can't be read: nothing is decided, or written over, on a guess. */
 export const savedAudioBands = async (userId: string): Promise<AudioBands> => (await getOfflineItemStrict<AudioBands>(keyOf(userId))) ?? {};
 
-/** One change after the other: each starts from what the one before wrote. */
+/**
+ * One change after the other: each starts from what the one before wrote. Two tabs of the web app can still
+ * cross; what is lost then is a note, and a file with no note stays.
+ */
 let last: Promise<unknown> = Promise.resolve();
-export const changeAudioBands = (userId: string, change: (all: AudioBands) => void): Promise<void> => {
+const change = <T extends object>(key: string, read: () => Promise<T>, by: (all: T) => void): Promise<void> => {
   const run = last.then(async () => {
-    const all = await savedAudioBands(userId);
+    const all = await read();
     const before = JSON.stringify(all);
-    change(all);
-    if (JSON.stringify(all) !== before) await setOfflineItem(keyOf(userId), all);
+    by(all);
+    if (JSON.stringify(all) !== before) await setOfflineItem(key, all);
   });
   last = run.catch(() => undefined);
   return run;
 };
+export const changeAudioBands = (userId: string, by: (all: AudioBands) => void): Promise<void> => change(keyOf(userId), () => savedAudioBands(userId), by);
+
+/**
+ * Recordings a band replaced after lending them to a song of mine: the one saved here, and the new one. The
+ * old one plays until the new one is on the device too (regiaAudio.ts), then it goes (offline/leftBands.ts).
+ */
+export type ReplacedAudio = Record<string, string>;
+const replacedKey = (userId: string) => getCacheKey(userId, 'global', REPLACED_AUDIO_KEY);
+export const replacedAudio = async (userId: string): Promise<ReplacedAudio> => {
+  const all = await getOfflineItemStrict<ReplacedAudio>(replacedKey(userId));
+  return all && !Array.isArray(all) ? all : {};
+};
+export const changeReplacedAudio = (userId: string, by: (all: ReplacedAudio) => void): Promise<void> => change(replacedKey(userId), () => replacedAudio(userId), by);
 
 export const noteAudioBand = (userId: string, ref: string, bandId: string): Promise<void> => noteAudioBands(userId, [[ref, bandId]]);
 export const noteAudioBands = (userId: string, pairs: readonly (readonly [ref: string, bandId: string])[]): Promise<void> =>

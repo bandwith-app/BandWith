@@ -645,9 +645,11 @@ export const MY_SPACE_KEY = 'my_space';
 /** Which band each recording saved here is of (savedAudioBands.ts), and the bands left whose copies still have to go (leftBands.ts). */
 export const SAVED_AUDIO_BANDS_KEY = 'saved_audio_bands';
 export const LEFT_BANDS_KEY = 'left_bands';
-/** Recordings a band replaced after lending them to a song of mine, still to take off this device (leftBands.ts). */
+/** Recordings a band replaced after lending them to a song of mine: the one saved here, and the new one (savedAudioBands.ts). */
 export const REPLACED_AUDIO_KEY = 'replaced_audio';
-const ROLE_NEUTRAL_KEYS = ['user_profile', 'selected_band_id', MY_SPACE_KEY, SAVED_AUDIO_BANDS_KEY, LEFT_BANDS_KEY, REPLACED_AUDIO_KEY];
+/** The recordings saved before their bands were noted have been looked at, once (leftBands.ts). */
+export const AUDIO_NOTED_KEY = 'audio_bands_noted';
+const ROLE_NEUTRAL_KEYS = ['user_profile', 'selected_band_id', MY_SPACE_KEY, SAVED_AUDIO_BANDS_KEY, LEFT_BANDS_KEY, REPLACED_AUDIO_KEY, AUDIO_NOTED_KEY];
 
 export const cachedRolesKey = (userId: string) => getCacheKey(userId, 'global', 'cache_roles');
 
