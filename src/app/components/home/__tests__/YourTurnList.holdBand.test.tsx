@@ -24,7 +24,7 @@ import { askSpot } from '@/lib/spotlight';
 afterEach(cleanup);
 
 const handlers = (): YourTurnHandlers => ({
-  onOpenEvent: vi.fn(), onOpenHold: vi.fn(), onPay: vi.fn(), onVote: vi.fn(), onBuildPoll: vi.fn(), onFollowUp: vi.fn(), onPractise: vi.fn(),
+  onOpenEvent: vi.fn(), onOpenHold: vi.fn(), onPay: vi.fn(), onVote: vi.fn(), onBuildPoll: vi.fn(), onPractise: vi.fn(),
 });
 
 describe('case 90: Home says which band asks for the date', () => {

@@ -4,7 +4,7 @@ import { DATE_HOLDS_CHANGED } from '@/lib/dateHolds';
 /**
  * A quote accepted (migration 246): the cards Home keeps until they are
  * dealt with.
- *  - 'create_gig' (admins): "Quote accepted – create the gig", until the gig
+ *  - 'create_gig' (admins): "Accepted, no gig yet", until the gig
  *    made from the quote is confirmed, or the quote is no longer accepted.
  *  - 'date_confirmed' (members): "Date confirmed" with the day, the time and
  *    the place only (never the client or money), until they tap Got it

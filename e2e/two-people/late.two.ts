@@ -72,11 +72,11 @@ test('a client late to pay', async () => {
       UPDATE events SET event_date = ${DAY} WHERE id = '${gig().id}';
       UPDATE event_members SET status = 'confirmed' WHERE event_id = '${gig().id}';`);
     for (const p of people.slice(0, 2)) await p.reopen();
-    await sees(toni, { home: [new RegExp(`^owing: still to collect .*${CLIENT}`, 'i')], noHome: [/days? late/i, /^payout/] }, note);
-    await sees(marta, { noHome: [/^owing/, new RegExp(CLIENT, 'i')], noInbox: [new RegExp(CLIENT, 'i')] }, note);
+    await sees(toni, { home: [new RegExp(`^quote: played, balance not asked .*${CLIENT}`, 'i')], noHome: [/days? late/i, /^(payout|owing)/] }, note);
+    await sees(marta, { noHome: [/^(owing|quote)/, new RegExp(CLIENT, 'i')], noInbox: [new RegExp(CLIENT, 'i')] }, note);
   });
   await step('D3 the row opens the balance; Toni sends it as a link, due a week after the gig', async () => {
-    await (await turnRow(toni, 'owing', new RegExp(CLIENT, 'i'))).locator('[data-card-primary]').first().click();
+    await (await turnRow(toni, 'quote', new RegExp(CLIENT, 'i'))).locator('[data-card-primary]').first().click();
     await expect(sheet(toni)).toBeVisible();
     await toni.settle();
     await toni.shot('ask');
@@ -115,7 +115,7 @@ test('a client late to pay', async () => {
     await expect(sheet(toni).getByText(toni.t('Balance received')).first()).toBeVisible();
     await onServer('paid', () => gig().payment_status, 'paid');
     await toni.reopen();
-    await sees(toni, { noHome: [/^owing/] }, note);
+    await sees(toni, { noHome: [/^(owing|quote)/] }, note);
     await client.page.reload();
     await expect(client.page.locator('body')).toContainText(/recorded the balance as received/);
     // D3 left her on the gig's page, which has no tabs on a phone.

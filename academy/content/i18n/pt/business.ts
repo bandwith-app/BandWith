@@ -459,7 +459,7 @@ const business: AreaText = {
           type: "steps",
           title: "Pelo orçamento",
           items: [
-            "Quando o cliente aceita na página, cada admin recebe uma push e, no Início, **Sua vez** mostra **Orçamento aceito – crie o show** até o show ser criado. Toque nela (ou em **Criar show**) para abrir o orçamento.",
+            "Quando o cliente aceita na página, cada admin recebe uma push e, no Início, **Sua vez** mostra **Aceito, ainda sem show**, ou **Aceito, show não confirmado** quando o show está só reservado. Toque na linha (ou no botão) para abrir o orçamento.",
             "No orçamento aceito, **Próximos passos** mostra em que ponto estão o sinal, o show e o saldo. Toque em **Criar show a partir do orçamento**, ou em **Criar show** na linha do show quando o sinal vem primeiro. Um show ainda não confirmado mostra **Ainda não confirmado**, e **Confirmar e abrir o show** confirma e abre o show; se a confirmação falhar, ele fica vermelho com **Tentar de novo**; se o show não puder ser confirmado (por exemplo, porque foi cancelado), a linha oferece **Abrir o show** no lugar.",
             "O show abre. Toque em **Preparar contrato** no orçamento se quiser também um contrato: veja [[create-a-contract]].",
           ],
@@ -647,7 +647,7 @@ const business: AreaText = {
           type: "list",
           title: "Os grupos, de cima para baixo",
           items: [
-            "**Sua vez**: uma pergunta para responder, uma mudança que o cliente não sabe, um orçamento expirado, um link desativado, um sim ainda sem show, um saldo para pedir.",
+            "**Sua vez**: uma pergunta para responder, uma mudança que o cliente não sabe, um show com outra data ou hora, um orçamento expirado, um link desativado, um sim ainda sem show, um saldo para pedir. O Início mostra os mesmos na sua própria **Sua vez**.",
             "**Aguardando o cliente**: enviados, abertos ou respondidos por você, ainda sem um sim ou um não. Um sinal ou um saldo que você pediu também espera aqui.",
             "**Rascunhos**: ainda não enviados. Todos os admins da banda veem; os membros, nunca.",
             "**Fechado**: aceitos, sem nada para fazer agora.",

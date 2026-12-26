@@ -459,7 +459,7 @@ const business: AreaText = {
           type: "steps",
           title: "Dal preventivo",
           items: [
-            "Quando il cliente accetta sulla pagina, ogni admin riceve una push e, nella Home, **Tocca a te** mostra **Preventivo accettato – crea il gig** finché il gig non è creato. Toccalo (o **Crea gig**) per aprire il preventivo.",
+            "Quando il cliente accetta sulla pagina, ogni admin riceve una push e, nella Home, **Tocca a te** mostra **Accettato, il gig non c’è ancora**, o **Accettato, gig da confermare** quando il gig è solo opzionato. Toccalo (o il suo pulsante) per aprire il preventivo.",
             "Nel preventivo accettato, **Prossimi passi** mostra a che punto sono l’acconto, il gig e il saldo. Tocca **Crea gig dal preventivo**, oppure **Crea gig** sulla riga del gig quando prima viene l’acconto. Un gig non ancora confermato mostra **Non ancora confermato**, e **Conferma e apri il gig** lo conferma e lo apre; se la conferma non riesce, diventa rosso con **Riprova**; se il gig non si può confermare (per esempio perché è annullato), la riga propone invece **Apri il gig**.",
             "Si apre il gig. Tocca **Prepara il contratto** sul preventivo se vuoi anche un contratto: vedi [[create-a-contract]].",
           ],
@@ -647,7 +647,7 @@ const business: AreaText = {
           type: "list",
           title: "I gruppi, dall’alto",
           items: [
-            "**Tocca a te**: una domanda a cui rispondere, una modifica che il cliente non sa, un preventivo scaduto, un link disattivato, un sì ancora senza gig, un saldo da chiedere.",
+            "**Tocca a te**: una domanda a cui rispondere, una modifica che il cliente non sa, un gig con un’altra data o ora, un preventivo scaduto, un link disattivato, un sì ancora senza gig, un saldo da chiedere. La Home mostra gli stessi sotto il suo **Tocca a te**.",
             "**In attesa del cliente**: inviati, aperti o con una tua risposta, ma ancora senza un sì o un no. Qui aspettano anche l’acconto o il saldo che hai chiesto.",
             "**Bozze**: non ancora inviati. Li vede ogni admin della band; i membri mai.",
             "**Prenotato**: accettati, senza niente da fare per ora.",

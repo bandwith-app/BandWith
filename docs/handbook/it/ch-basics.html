@@ -271,7 +271,7 @@
   <table class="grid">
     <thead><tr><th>Sezione</th><th>Admin</th><th>Membro</th></tr></thead>
     <tbody>
-      <tr><td><b class="ui">Your turn</b></td><td>Ciò che attende una risposta: le proprie risposte a gig e prove, i possibili gig, i pagamenti da saldare dopo un concerto, sondaggi e proposte di prova, i musicisti che non hanno risposto, i preventivi senza risposta, le cose da fare ricevute e i brani da studiare</td><td>Le proprie risposte a gig e prove, i possibili gig, quanto spetta al membro, i sondaggi di prova da votare, le cose da fare ricevute e i brani da studiare</td></tr>
+      <tr><td><b class="ui">Your turn</b></td><td>Ciò che attende una risposta: le proprie risposte a gig e prove, i possibili gig, i pagamenti da saldare dopo un concerto, sondaggi e proposte di prova, i musicisti che non hanno risposto, i preventivi in attesa della band o di un sollecito, le cose da fare ricevute e i brani da studiare</td><td>Le proprie risposte a gig e prove, i possibili gig, quanto spetta al membro, i sondaggi di prova da votare, le cose da fare ricevute e i brani da studiare</td></tr>
       <tr><td><b class="ui">Next up</b></td><td>Il prossimo gig o la prossima prova: data, orari, luogo, load-in e soundcheck. Per un gig, anche chi ha confermato e quanto è pronto lo show</td><td>Il prossimo gig o la prossima prova: data, orari, luogo, load-in e soundcheck, con il proprio compenso</td></tr>
       <tr><td><b class="ui">Coming up</b></td><td>Fino a 3 eventi successivi; i gig mostrano il compenso della band</td><td>Fino a 3 eventi successivi; i gig mostrano il proprio compenso</td></tr>
       <tr><td><b class="ui">Drafts</b></td><td>Gig, prove e preventivi non completati (<a data-ref="drafts">Bozze</a>)</td><td>Non presente</td></tr>
@@ -283,7 +283,7 @@
   <table class="grid">
     <thead><tr><th>Riga</th><th>Chi la vede</th><th>Il suo pulsante</th></tr></thead>
     <tbody>
-      <tr><td><b class="ui">Quote accepted – create the gig</b></td><td>Admin, quando un cliente accetta un preventivo, finché il gig non è creato</td><td><b class="ui">Create gig</b> apre il preventivo</td></tr>
+      <tr><td><b class="ui">Accepted, no gig yet</b>, <b class="ui">Accepted, gig not confirmed</b></td><td>Admin, quando un cliente accetta un preventivo, finché il gig non è confermato</td><td><b class="ui">Create gig</b> o <b class="ui">Confirm gig</b> apre il preventivo</td></tr>
       <tr><td><b class="ui">Date confirmed</b></td><td>Membri fuori formazione, quando il gig di un preventivo è confermato: la band, il giorno, l'orario e il luogo</td><td><b class="ui">Got it</b> toglie la riga, su tutti i dispositivi</td></tr>
       <tr><td><b class="ui">Are you in?</b></td><td>Chi è in formazione e non ha ancora risposto</td><td><b class="ui">Answer</b> apre il gig o la prova</td></tr>
       <tr><td><b class="ui">Possible gig</b></td><td>I musicisti a cui è stato chiesto di tenere libera una data e che non hanno risposto</td><td><b class="ui">Answer</b> apre la scheda con <b class="ui">I'm free</b> e <b class="ui">I can't</b></td></tr>
@@ -297,7 +297,8 @@
       <tr><td><b class="ui">Rehearsal proposal</b></td><td>Admin</td><td><b class="ui">Build poll</b> apre la creazione del sondaggio</td></tr>
       <tr><td><b class="ui">{count} to-dos</b></td><td>Chi ha ricevuto cose da fare su un gig o una prova: una riga per evento, con la cosa da fare stessa quando è una sola, e la scadenza</td><td><b class="ui">Open</b> apre l'evento sulla cosa da fare</td></tr>
       <tr><td><b class="ui">{name} hasn't answered</b></td><td>Admin, per gli eventi della band nei 14 giorni successivi</td><td><b class="ui">Open</b> apre l'evento</td></tr>
-      <tr><td><b class="ui">Quote: no reply</b></td><td>Admin, 3 giorni dopo l'invio o l'apertura di un preventivo</td><td><b class="ui">Follow up</b> apre i preventivi</td></tr>
+      <tr><td>Ogni altro preventivo sotto <b class="ui">Your turn</b> in Quotes: una domanda, una modifica non detta al cliente, un gig con un'altra data o ora, un preventivo scaduto, un link disattivato, un saldo da chiedere</td><td>Admin, con le stesse parole e lo stesso pulsante di Quotes</td><td>Apre il preventivo</td></tr>
+      <tr><td><b class="ui">Sent, not opened yet</b>, <b class="ui">Opened, no answer yet</b></td><td>Admin, quando un cliente tace da 3 giorni</td><td><b class="ui">Remind</b> apre il preventivo</td></tr>
       <tr><td><b class="ui">To practice: …</b></td><td>Chi ha note di prova aperte</td><td><b class="ui">Open</b> apre la pagina del brano</td></tr>
     </tbody>
   </table>
