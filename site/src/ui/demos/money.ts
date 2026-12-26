@@ -57,6 +57,8 @@ export const receivedLine = (m: Musician) => `${m.name} tapped Received · <b>Pa
 const BADGE: Record<Payout, string> = { due: 'PENDING', sent: 'SENT', paid: 'PAID' };
 const badge = (p: Payout) => `<span class="mdp__badge${p === 'paid' ? ' is-paid' : ''}">${BADGE[p]}</span>`;
 const GIG = 'Hudson Valley Wedding · Nov 21';
+/** The amount and the gig under the admin's turn: what the client owes first, then what the band is owed. */
+export const turnMeta = (s: MoneyState) => (locked(s) ? `${usd(BAND_FEE)} · ${GIG}` : `${usd(dueTotal(s))} to ${due(s).length} · ${GIG}`);
 
 /** What each role's phone holds, for the side panel. A member never gets the band's numbers. */
 export function seesList(s: MoneyState) {
@@ -89,8 +91,8 @@ function adminHtml(s: MoneyState) {
   const total = dueTotal(s);
   const lock = locked(s);
   const home = !d.length ? noTurn
-    : lock ? turn('Still to collect', `${usd(BAND_FEE)} · ${GIG}`, 'Ask for the balance')
-      : turn('Payouts due', `${usd(total)} to ${d.length} · ${GIG}`, 'Mark as sent');
+    : lock ? turn('Still to collect', turnMeta(s), 'Ask for the balance')
+      : turn('Payouts due', turnMeta(s), 'Mark as sent');
   const rows = MUSICIANS.map((m) => {
     const p = payoutOf(s, m.id);
     const sub = p === 'due' ? '' : `<small>${p === 'sent' ? 'Sent' : 'Paid'} · Nov 22</small>${p === 'sent' && m.id !== 'leo' ? '<small class="is-warn">Not confirmed yet</small>' : ''}`;

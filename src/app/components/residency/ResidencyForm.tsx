@@ -8,6 +8,7 @@
  * It needs the network: there is no offline queue for 30 gigs at once. With
  * no connection the form says so and keeps everything typed.
  */
+import { PERSON_NAME } from '@/app/components/home/HomeLabel';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Repeat } from '@/app/components/icons';
 import { PillButton, PillField, Selector } from '@/app/components/bw/Form';
@@ -98,6 +99,9 @@ export interface ResidencyPreview {
 
 /** Monday first, as the calendars in the app. */
 const WEEK = [1, 2, 3, 4, 5, 6, 0];
+
+/** New gig's card: a white panel, a line between one field and the next. */
+const CARD = 'rounded-[24px] bg-card text-card-foreground flex flex-col divide-y divide-border [&>*]:p-4';
 
 const Section: React.FC<{ label: string; htmlFor?: string; children: React.ReactNode; hint?: string }> = ({ label, htmlFor, children, hint }) => (
   <div className="flex flex-col gap-2">
@@ -261,89 +265,88 @@ export const ResidencyForm: React.FC<ResidencyFormProps> = ({
         {t('Same venue, same days, for weeks or months. Every night becomes its own gig: a sub, a fee or a setlist can change on any night.')}
       </p>
 
-      <Section label={t('Venue')} htmlFor="residency-venue">
-        <VenueAutocomplete
-          inputId="residency-venue"
-          value={venue}
-          onChange={(v) => {
-            setVenue(v);
-            setVenueAddress(null);
-            setVenueCity(null);
-          }}
-          onSelect={(place) => {
-            const f = venueFields(place);
-            setVenue(f.location);
-            setVenueAddress(f.address || null);
-            setVenueCity(place.city?.trim() || null);
-          }}
-          placeholder={t('e.g. Blue Note')}
-        />
-      </Section>
-
-      <Section label={t('Days of the week')}>
-        <div className="flex flex-wrap gap-2" role="group" aria-label={t('Days of the week')}>
-          {WEEK.map((d) => (
-            <Selector key={d} size="md" selected={weekdays.includes(d)} onClick={() => toggleDay(d)}>
-              {shortWeekday(d)}
-            </Selector>
-          ))}
-        </div>
-      </Section>
-
-      <div className="grid grid-cols-2 gap-3">
-        <Section label={t('Starts at')} htmlFor="residency-start">
-          <TimePicker id="residency-start" value={startTime} onChange={setStartTime} />
+      {/* One card with its lines, as New gig: the basics read as fields, not as loose words. */}
+      <div className={CARD} data-testid="residency-basics">
+        <Section label={t('Venue')} htmlFor="residency-venue">
+          <VenueAutocomplete
+            inputId="residency-venue"
+            value={venue}
+            onChange={(v) => {
+              setVenue(v);
+              setVenueAddress(null);
+              setVenueCity(null);
+            }}
+            onSelect={(place) => {
+              const f = venueFields(place);
+              setVenue(f.location);
+              setVenueAddress(f.address || null);
+              setVenueCity(place.city?.trim() || null);
+            }}
+            placeholder={t('e.g. Blue Note')}
+          />
         </Section>
-        <Section label={t('Ends at')} htmlFor="residency-end">
-          <TimePicker id="residency-end" value={endTime} onChange={setEndTime} allowEmpty emptyLabel={t('Not set')} />
+        <Section label={t('Days of the week')}>
+          <div className="flex flex-wrap gap-2" role="group" aria-label={t('Days of the week')}>
+            {WEEK.map((d) => (
+              <Selector key={d} size="md" selected={weekdays.includes(d)} onClick={() => toggleDay(d)}>
+                {shortWeekday(d)}
+              </Selector>
+            ))}
+          </div>
+        </Section>
+        <div className="grid grid-cols-2 gap-3">
+          <Section label={t('Starts at')} htmlFor="residency-start">
+            <TimePicker id="residency-start" value={startTime} onChange={setStartTime} />
+          </Section>
+          <Section label={t('Ends at')} htmlFor="residency-end">
+            <TimePicker id="residency-end" value={endTime} onChange={setEndTime} allowEmpty emptyLabel={t('Not set')} />
+          </Section>
+        </div>
+        <Section label={t('First night from')} htmlFor="residency-from">
+          <DatePicker id="residency-from" value={from} onChange={setFrom} placeholder={t('Pick the first date')} showShortcuts={false} />
+        </Section>
+        <Section label={t('Until')}>
+          <Segmented
+            label={t('Until')}
+            value={untilMode}
+            onChange={setUntilMode}
+            options={[
+              { value: 'date', label: t('A last date') },
+              { value: 'count', label: t('A number of nights') },
+            ]}
+          />
+          {untilMode === 'date' ? (
+            <DatePicker id="residency-until" value={until} onChange={setUntil} placeholder={t('Pick the last date')} showShortcuts={false} />
+          ) : (
+            <PillField
+              label={t('Number of nights')}
+              hideLabel
+              type="number"
+              inputMode="numeric"
+              min={1}
+              max={104}
+              value={count}
+              onChange={(e) => setCount(e.target.value)}
+              placeholder={t('e.g. 12')}
+            />
+          )}
+          {patternHint && (
+            <p role="alert" className="bw-body-sm text-destructive">
+              {patternHint}
+            </p>
+          )}
         </Section>
       </div>
-
-      <Section label={t('First night from')} htmlFor="residency-from">
-        <DatePicker id="residency-from" value={from} onChange={setFrom} placeholder={t('Pick the first date')} showShortcuts={false} />
-      </Section>
-
-      <Section label={t('Until')}>
-        <Segmented
-          label={t('Until')}
-          value={untilMode}
-          onChange={setUntilMode}
-          options={[
-            { value: 'date', label: t('A last date') },
-            { value: 'count', label: t('A number of nights') },
-          ]}
-        />
-        {untilMode === 'date' ? (
-          <DatePicker id="residency-until" value={until} onChange={setUntil} placeholder={t('Pick the last date')} showShortcuts={false} />
-        ) : (
-          <PillField
-            label={t('Number of nights')}
-            hideLabel
-            type="number"
-            inputMode="numeric"
-            min={1}
-            max={104}
-            value={count}
-            onChange={(e) => setCount(e.target.value)}
-            placeholder={t('e.g. 12')}
-          />
-        )}
-        {patternHint && (
-          <p role="alert" className="bw-body-sm text-destructive">
-            {patternHint}
-          </p>
-        )}
-      </Section>
 
       {needs}
 
       <Section label={t("Who's playing")} hint={isAdmin ? t('Fee per night. Each musician sees only their own.') : undefined}>
-        <div className="flex flex-col">
+        <div className={CARD}>
           {members.map((m) => {
             const on = selected.includes(m.user_id);
             const role = m.instrument ? instrumentText(m.instrument) : m.role === 'admin' ? t('Admin') : t('Member');
             return (
-              <div key={m.user_id} className="flex items-center gap-3 py-2 min-h-[57px]">
+              <div key={m.user_id} className="flex items-center gap-3 !py-2 min-h-[60px]">
                 <div
                   role="checkbox"
                   aria-checked={on}
@@ -359,7 +362,7 @@ export const ResidencyForm: React.FC<ResidencyFormProps> = ({
                 >
                   <DotCheckbox checked={on} inactiveColor="var(--dot-mid)" />
                   <div className="min-w-0 flex flex-col">
-                    <span className={cn('bw-label-md truncate', on ? 'text-foreground' : 'text-muted-foreground')}>{m.name}</span>
+                    <span className={cn(PERSON_NAME, on ? 'text-foreground' : 'text-muted-foreground')}>{m.name}</span>
                     <span className="bw-body-sm text-muted-foreground truncate">
                       {m.user_id === currentUserId ? t('You · {role}', { role }) : role}
                     </span>

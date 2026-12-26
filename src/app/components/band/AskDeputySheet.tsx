@@ -40,6 +40,7 @@ import { instrumentText } from '@/lib/instruments';
 import { amountField } from '@/lib/amount';
 import { currencySymbol, getActiveCurrency, getActiveSymbol } from '@/lib/currency';
 import { moneyWithCents } from '@/lib/gigExpenses';
+import { PERSON_NAME } from '@/app/components/home/HomeLabel';
 import { TellSubButtons } from './TellSubButtons';
 
 export interface DeputyRequestContext {
@@ -563,7 +564,7 @@ export const AskDeputySheet: React.FC<{
                   <div className="flex items-start gap-3 min-w-0">
                     <span className="flex-1 min-w-0 flex flex-col gap-0.5">
                       <span className="flex items-center gap-2 min-w-0">
-                        <span className="bw-label-md truncate">{d.name}</span>
+                        <span className={PERSON_NAME}>{d.name}</span>
                         {d.user_id && !noLinks && <Tag variant="accent" className="shrink-0">{t('On BandWith')}</Tag>}
                       </span>
                       <span className="flex items-center gap-1.5 min-w-0 bw-body-sm text-sheet-foreground/70">

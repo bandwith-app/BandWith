@@ -115,7 +115,7 @@ test.describe('leaving a form asks', () => {
     await app.page.reload();
     await app.settle();
     await app.tab('Home');
-    const draft = visible(app.page.getByRole('button', { name: new RegExp(`${escapeRe(app.t('Gig · Draft'))}.*Dana Whitfield`, 'i') })).first();
+    const draft = visible(app.page.getByRole('button', { name: new RegExp(`Dana Whitfield.*${escapeRe(app.t('Draft'))}`, 'i') })).first();
     await draft.scrollIntoViewIfNeeded();
     await expect(draft).toBeVisible();
     await shot(app, '24-draft-on-home');

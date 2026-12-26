@@ -15,6 +15,12 @@ describe('placeMenu', () => {
     expect(p).toMatchObject({ top: 148, right: 12, up: false });
   });
 
+  it('from a button on the left it stays whole on the screen (12-26: Calendar\'s "All bands" was cut)', () => {
+    const p = placeMenu({ top: 300, bottom: 336, right: 126, left: 16 }, 186, 390, { top: 47, bottom: 844 }, 200);
+    // Its left edge is the screen's own margin at least.
+    expect(390 - p.right - 200).toBe(8);
+  });
+
   it('near the bottom it opens upward, entirely below the top inset', () => {
     // The rider card's "…" on the emulator (412×815): 316 px of menu.
     const p = placeMenu({ top: 480, bottom: 524, right: 400 }, 316, PIXEL.w, screen);

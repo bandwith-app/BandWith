@@ -1,8 +1,8 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { X, Calendar, Clock, MapPin, CurrencyIcon, Users, Check } from '@/app/components/icons';
-import { HeaderAction, IconButton } from '@/app/components/bw/Screen';
-import { RailCover } from '@/lib/railActions';
+import { Calendar, Clock, MapPin, CurrencyIcon, Users, Check } from '@/app/components/icons';
+import { IconButton, NavBackButton } from '@/app/components/bw/Screen';
+import { EventMark } from '@/app/components/bw/EventMark';
 import { PillButton, PillField, FormError } from '@/app/components/bw/Form';
 import { DatePicker } from '@/app/components/ui/DatePicker';
 import { TimePicker } from '@/app/components/ui/TimePicker';
@@ -409,7 +409,7 @@ export const PersonalGigModal: React.FC<PersonalGigModalProps> = ({
   return (
     <>
     <AnimatePresence>
-      {/* Figma: Modal / Log personal gig — full screen, pink header block */}
+      {/* A page like New gig and New rehearsal: the same bar on top, then the form (12-26: it had a pink block of its own). */}
       <motion.div
         role="dialog"
         aria-modal="true"
@@ -424,26 +424,22 @@ export const PersonalGigModal: React.FC<PersonalGigModalProps> = ({
           {/* Laptop pose: the header holds the Display, the form starts on the Deck. */}
           <div className="bw-fold-form flex-1 overflow-y-auto">
             {/* Header block */}
-            <header
-              className="bg-accent-personal text-accent-personal-foreground px-4 pb-6 flex flex-col gap-3"
-              style={{ paddingTop: 'calc(var(--safe-top) + 8px)' }}
-            >
-              <div className="max-w-xl mx-auto w-full flex flex-col gap-3">
-                <div className="flex items-end gap-3">
-                  <div className="flex-1 min-w-0 flex flex-col gap-1">
-                    <p className="bw-label-sm opacity-80">{t('Personal gig')}</p>
-                    <h2 id="personal-gig-title" className="bw-display-lg [overflow-wrap:anywhere]">
-                      {isEditing ? t('Edit personal gig') : t('Add personal gig')}
-                    </h2>
-                  </div>
-                  <RailCover pane />
-                  <HeaderAction pane label={t('Close')} variant="event" icon={<X />} onClick={close} className="self-start" />
-                </div>
-                <p className="bw-body-md">
+            <header className="sticky top-0 z-10 bg-background px-4" style={{ paddingTop: 'var(--wizard-header-pt, var(--safe-top))' }}>
+              <div className="max-w-xl mx-auto w-full h-14 flex items-center gap-3">
+                <NavBackButton pane label={t('Close')} size="sm" onClick={close} />
+                <h2 id="personal-gig-title" className="bw-h2 flex-1 min-w-0 truncate">
+                  {isEditing ? t('Edit personal gig') : t('Add personal gig')}
+                </h2>
+              </div>
+            </header>
+            <div className="px-4 pt-2">
+              <div className="max-w-xl mx-auto w-full flex items-start gap-3">
+                <EventMark kind="personal" size={24} />
+                <p className="flex-1 min-w-0 bw-body-sm text-muted-foreground">
                   {t('Only you can see it. It blocks the date for your bands and syncs to your earnings.')}
                 </p>
               </div>
-            </header>
+            </div>
 
             <div className="px-4 pt-6 pb-6 max-w-xl mx-auto w-full flex flex-col gap-5">
               {error && <FormError>{error}</FormError>}
@@ -542,12 +538,12 @@ export const PersonalGigModal: React.FC<PersonalGigModalProps> = ({
           {/* Actions */}
           <div ref={barRef} className="shrink-0 px-4 pt-3 bg-background" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
             <div className="max-w-xl mx-auto w-full flex items-center gap-3">
-              <PillButton variant="outline" className="flex-[0_0_36%]" onClick={close}>
+              <PillButton variant="outline" className="flex-[2_2_0%] min-w-0" onClick={close}>
                 {t('Cancel')}
               </PillButton>
               <PillButton
                 type="submit"
-                className="flex-1"
+                className="flex-[3_3_0%] min-w-0 px-4 whitespace-normal leading-tight"
                 disabled={!canSubmit}
                 loading={isSubmitting}
                 icon={<Check className="w-[18px] h-[18px]" />}

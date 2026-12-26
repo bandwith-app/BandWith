@@ -3,6 +3,7 @@ import { BwSheet } from '@/app/components/bw/Screen';
 import { AcademyHelpButton } from '@/app/components/academy/AcademyHelpButton';
 import { FormError, IconButton, PillButton, PillField } from '@/app/components/bw';
 import { Check, Plus, X } from '@/app/components/icons';
+import { PERSON_NAME } from '@/app/components/home/HomeLabel';
 import { cn } from '@/app/components/ui/utils';
 import { useSongBand } from '@/lib/songBand';
 import { useT } from '@/lib/i18n';
@@ -456,7 +457,7 @@ export const WhoSingsWhatSheet: React.FC<{
                     )}
                   >
                     <span className="bw-singer-dot" aria-hidden />
-                    <span className="bw-label-md text-white">{names.get(x.id) ?? t('Former member')}</span>
+                    <span className={cn(PERSON_NAME, 'text-white')}>{names.get(x.id) ?? t('Former member')}</span>
                     <span className={cn('bw-body-sm text-white/70', !x.label && x.parts.length === 1 && voiceLabelClass(x.parts[0]))}>{partName(x)}</span>
                   </button>
                   <IconButton label={t('Remove {name}', { name: names.get(x.id) ?? t('Former member') })} size="sm" icon={<X />} onClick={() => remove(x.id)} />

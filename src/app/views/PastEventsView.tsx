@@ -5,7 +5,8 @@ import { cn } from '@/app/components/ui/utils';
 import { EventData } from '@/app/components/dashboard/EventCard';
 import { useT, dateName, intlLocale, localDecimal } from '@/lib/i18n';
 import { parseLocalDate } from '@/lib/dates';
-import { BandDot, Metric } from '@/app/components/bw';
+import { Metric } from '@/app/components/bw';
+import { ComingUpList, type ComingUpItem } from '@/app/components/home/ComingUpList';
 import type { BandColor } from '@/lib/bandColor';
 import { BackButton, Selector } from '@/app/components/bw/Form';
 import { Card } from '@/app/components/bw/Screen';
@@ -283,9 +284,9 @@ export const PastEventsView: React.FC<PastEventsViewProps> = ({
           <LoadFailed message={t('Couldn’t load your dates')} onRetry={onRetry} />
         ) : groups.length > 0 ? (
           groups.map((group) => (
-            <section key={group.key} className="flex flex-col gap-4">
+            <section key={group.key} className="flex flex-col gap-3">
               <h2 className="bw-label-md text-foreground">{group.label}</h2>
-              {group.events.map((event) => {
+              <ComingUpList data-testid="past-events" bandNames items={group.events.map((event): ComingUpItem => {
                 const status = event.status?.toUpperCase();
                 const isRehearsal = status === 'REHEARSAL';
                 const isGig = status === 'CONFIRMED' || status === 'COMPLETED';
@@ -306,58 +307,35 @@ export const PastEventsView: React.FC<PastEventsViewProps> = ({
                     : (pay.paid ? t('Received') : t('Owed', { context: 'payout' }))
                   : isGig ? '' : isRehearsal ? t('Rehearsal') : isQuote ? t('Quote') : t('Draft');
                 const norm = normalizeDateStr(event.date);
-                const d = norm ? parseLocalDate(norm) : null;
-                const valid = d && !isNaN(d.getTime());
-                const day = valid ? String(d!.getDate()).padStart(2, '0') : '--';
-                const mon = valid ? dateName(d!, { month: 'short' }) : t('TBD');
                 const fee = isGig ? feeFor(event) : 0;
-                // People in several bands: the band's dot before its name (lib/bandColor).
-                const bandColor = bands.length > 1 && event.band_id ? bands.find((b) => b.id === event.band_id)?.color : undefined;
-                const meta = [
-                  (!isAdmin || bandColor) && bands.length > 1 ? event.band_name : null,
-                  event.location?.split(',')[0] || event.clientName,
-                ]
-                  .filter(Boolean)
-                  .join(' · ');
+                // People in several bands: the band's mark and its name (lib/bandColor).
+                const band = bands.length > 1 && event.band_id ? bands.find((b) => b.id === event.band_id) : undefined;
+                const bandName = event.band_name || band?.name;
 
                 // Review L1: no currency saved: the gig's own band's, never the band on screen's.
                 const feeText = fee > 0 ? shortEuro(fee, event.band_id ? event.currency || bands.find((b) => b.id === event.band_id)?.currency : null) : '';
 
-                return (
-                  <motion.button
-                    type="button"
-                    key={event.id}
-                    initial={{ opacity: 0, y: 12 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    onClick={() => onEventClick(event)}
-                    className="w-full flex items-center gap-4 p-3 pr-4 rounded-[24px] bg-card text-card-foreground text-left active:scale-[0.99] transition-transform"
-                  >
-                    <span className="w-[52px] h-14 rounded-full bg-accent-past text-accent-past-foreground flex flex-col items-center justify-center shrink-0">
-                      <span className="bw-num">{day}</span>
-                      <span className="bw-label-xs">{mon}</span>
-                    </span>
-                    <span className="flex-1 min-w-0 flex flex-col gap-1">
-                      <span className="bw-h3 line-clamp-2 [overflow-wrap:anywhere]">{event.title}</span>
-                      {(meta || feeText) && (
-                        <span className="flex items-center gap-1.5 min-w-0 bw-body-sm">
-                          {bandColor && <BandDot color={bandColor} size={8} />}
-                          {meta && <span className="text-muted-foreground truncate">{meta}</span>}
-                          {/* The amount is never cut: a long venue gives way (12-25: "Riverside Bandshell · $…"). */}
-                          {feeText && <span className="text-muted-foreground shrink-0">{meta ? `· ${feeText}` : feeText}</span>}
-                        </span>
-                      )}
-                    </span>
-                    {pay && !isCancelledGig(event) ? (
-                      <span className="flex items-center gap-1.5 shrink-0">
+                return {
+                  key: String(event.id),
+                  kind: isRehearsal ? 'rehearsal' : isQuote ? 'quote' : isGig ? 'gig' : 'past',
+                  title: event.title,
+                  // The mark needs a color; a band without one is still named.
+                  band: band?.color && bandName ? { name: bandName, color: band.color } : undefined,
+                  meta: [!band?.color && bands.length > 1 ? bandName : null, event.location?.split(',')[0] || event.clientName].filter(Boolean).join(' · '),
+                  value: feeText,
+                  date: norm ?? undefined,
+                  note:
+                    pay && !isCancelledGig(event) ? (
+                      <>
                         <StatusDot tone={sentOnly ? 'wait' : isPaid ? 'yes' : 'no'} />
-                        <span className="bw-label-xs">{statusLabel}</span>
-                      </span>
+                        {statusLabel}
+                      </>
                     ) : statusLabel ? (
-                      <span className="bw-label-xs text-muted-foreground shrink-0">{statusLabel}</span>
-                    ) : null}
-                  </motion.button>
-                );
-              })}
+                      <span className="text-muted-foreground">{statusLabel}</span>
+                    ) : undefined,
+                  onOpen: () => onEventClick(event),
+                };
+              })} />
             </section>
           ))
         ) : (

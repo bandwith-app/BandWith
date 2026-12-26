@@ -74,6 +74,8 @@ describe('EventDetail answer bar', () => {
   it('a pending gig invite answers from a sticky bar at the bottom', () => {
     render(<EventDetail {...base} event={ev()} userResponse="pending" />);
     const b = bar();
+    // A check would say the answer is already given.
+    expect(within(b!).getByRole('button', { name: "I'm in" }).querySelector('svg')).toBeNull();
     expect(b).not.toBeNull();
     expect(b!.className).toMatch(/\bsticky\b/);
     expect(b!.className).toMatch(/\bbottom-0\b/);
