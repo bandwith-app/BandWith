@@ -103,12 +103,15 @@ describe('cards follow what is on main and switched on (owner, 29 Nov)', () => {
 });
 
 describe('this release (2.0): the look, the song, Live, no signal, then the smaller things', () => {
-  const ON = { hasBand: true, flags: { live_v2: true } };
+  const ON = { hasBand: true, flags: { live_v2: true, my_songs: true } };
   it('its cards in order, at most 7; the scores only where they are on (docsScores.test.ts); no place carries "New"', () => {
-    expect(CURRENT.items.map((i) => i.id)).toEqual(['new-look', 'song-ready', 'song-writing', 'one-play', 'works-offline', 'also-2-0']);
+    expect(CURRENT.items.map((i) => i.id)).toEqual(['new-look', 'my-songs', 'song-ready', 'song-writing', 'one-play', 'works-offline', 'also-2-0']);
     expect(CURRENT.items.length).toBeLessThanOrEqual(MAX_CARDS);
     expect(itemsFor(CURRENT, ON)).toHaveLength(CURRENT.items.length);
     expect(itemsFor(CURRENT, { hasBand: true, flags: { live_v2: false } }).map((i) => i.id)).not.toContain('one-play');
+    // My songs is the person's: with no band too, and nowhere while its flag is off.
+    expect(itemsFor(CURRENT, { hasBand: false, flags: { my_songs: true } }).map((i) => i.id)).toEqual(['new-look', 'my-songs']);
+    expect(itemsFor(CURRENT, { hasBand: true, flags: { live_v2: true } }).map((i) => i.id)).not.toContain('my-songs');
     // Every line fits the card, so the Academy page and the card say the same.
     expect(CURRENT.items[CURRENT.items.length - 1].lines!.length).toBeLessThanOrEqual(MAX_LINES);
     const who = { userId: 'u8', createdAt: OLD, now: NOW };
@@ -249,7 +252,7 @@ describe('in step with the Academy', () => {
     const listed = list && list.type === 'list' ? list.items.join('\n') : '';
     // Every card on main, or line of the smaller-things card, is listed with
     // its title (in bold), and each listed title is something on main.
-    const shown = itemsFor(CURRENT, { hasBand: true, flags: { live_v2: true, digital_scores: DOCS_SWITCHES.scores } });
+    const shown = itemsFor(CURRENT, { hasBand: true, flags: { live_v2: true, my_songs: true, digital_scores: DOCS_SWITCHES.scores } });
     const titles = shown.flatMap((i) => (i.lines ? i.lines.map((l) => l.title) : [i.title]));
     // A card on main has its guide (hub 29 Nov): the PR that ships a feature
     // flips SHIPPED and adds the article and the card's link together.

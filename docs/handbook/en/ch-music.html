@@ -58,7 +58,7 @@
   <ul>
     <li>Closing before you save loses nothing you typed: it stays on this device, and <b class="ui">Add song</b> brings it back, with <b class="ui">Start over</b> to empty the page. A file you picked is not kept, so the app asks first.</li>
     <li>With no signal the song is added on this device and sent later. Its files need a connection: add them when the signal is back.</li>
-    <li>Everyone else in the band gets a note in their inbox (no push).</li>
+    <li>Everyone else in the band gets one push. Songs that arrive together are one notice, not one each.</li>
   </ul>
   <div class="roles">
     <div data-role="admin">Adds songs straight into the band's repertoire.</div>
@@ -178,14 +178,26 @@
       <tr><td>“Changed it”, with the band's name</td><td>The band's song changed after you took it. Tap the line to see what, then take their changes or keep yours, part by part where you both changed it.</td></tr>
     </tbody>
   </table>
+  <p class="steps-title">One song, its versions</p>
+  <ul>
+    <li><b class="ui">All</b> shows every song once, yours and the bands' together: title, artist, then where it is with its key. From there your version opens, if you have one. From a band's name, a setlist or a gig, it is always the band's.</li>
+    <li>A song with more than one version says which one you are reading, under its title. Tap it to see the others and what differs.</li>
+    <li>Your version is in another key? The number after it says how many semitones it is from the band's: <b class="ui">D +2</b>.</li>
+    <li>Saving your version never changes a band's song. When yours is different, you are asked if the band should have it too: an admin updates it, a member suggests it to the admins. <b class="ui">Only my version</b> stops the question for that song; <b class="ui">Versions</b> still has the button.</li>
+    <li>With no signal the question comes too. Your answer stays on your device and goes when you're back online. If the band's song changed meanwhile, nothing is sent, and you're told.</li>
+    <li>When you and the band both changed the same part, <b class="ui">Versions</b> says so. Tap that line to pick one of the two.</li>
+  </ul>
+  <p class="steps-title">What stays yours</p>
+  <ul>
+    <li>A band's recordings and scores aren't copied: they play in <b class="ui">My songs</b> while you're in that band.</li>
+    <li>If you leave a band, the songs you took from it stay with you, with their words, chords and notes. Only the band's recordings and scores stop, and you can add your own.</li>
+    <li><b class="ui">My songs</b> is for everyone, with as many songs as you want. The files you add there count in your own storage, not in a band's.</li>
+  </ul>
   <p class="steps-title">Good to know</p>
   <ul>
-    <li>The search looks in the band's songs and in yours, and shows them in two groups, so you always know whose song it is.</li>
-    <li>A song with more than one version says which one you are reading, under its title. Tap it to see the others and what differs.</li>
-    <li>Saving your version never changes a band's song. When yours is different, you are asked if the band should have it too: an admin updates it, a member suggests it to the admins. <b class="ui">Only my version</b> stops the question for that song; <b class="ui">Versions</b> still has the button.</li>
-    <li>When you and the band both changed the same part, <b class="ui">Versions</b> says so. Tap that line to pick one of the two.</li>
+    <li>The search looks in the band's songs and in yours, and shows them in two groups, so you always know whose song it is. In <b class="ui">All</b> each song is one row.</li>
     <li>In more than one band? Tap a band's name at the top to see its songs, or <b class="ui">All</b> for every song once, yours and theirs. The rest of the app stays on your current band.</li>
-    <li>A recording or a score that belongs to the band plays from the band's own copy. If you leave the band, it is no longer there; your words, chords and notes stay. When you take the band's changes, its signs come with its words; when you suggest your version, your own signs stay in your song.</li>
+    <li>When you take the band's changes, its signs come with its words; when you suggest your version, your own signs stay in your song.</li>
   </ul>
   <aside class="note privacy">A band never sees what is in <b class="ui">My songs</b>. It sees a song only when you suggest it or add it.</aside>
   <div class="roles">
@@ -823,7 +835,7 @@
       <tr><td>A gig's setlist saved (overview or gig form)</td><td>The gig's lineup, except whoever saved</td><td>One push: <b class="ui">“Setlist updated · &lt;gig&gt;”</b> with <b class="ui">“2 songs moved, 1 added”</b></td></tr>
       <tr><td>A setlist saved in the Repertoire</td><td>The band's active members, except whoever saved</td><td>One push: <b class="ui">“Setlist updated · &lt;setlist&gt;”</b>, or that it was renamed</td></tr>
       <tr><td>A song edited (on its page or in the chord editor)</td><td>The band's active members, except whoever saved</td><td>One push: <b class="ui">“Song updated · &lt;song&gt;”</b> with the fields changed</td></tr>
-      <tr><td>A song added by an admin</td><td>The rest of the band</td><td>Inbox note, no push</td></tr>
+      <tr><td>New songs in the band, added, imported or suggested and accepted</td><td>The band's active members, except who added or suggested them</td><td>One push for all that arrive together, a couple of minutes after the last one</td></tr>
       <tr><td>A song suggested or a change suggested</td><td>The band's active admins</td><td>Push</td></tr>
       <tr><td>A suggestion reviewed</td><td>The member who suggested it</td><td>Push, with the reason</td></tr>
       <tr><td>Setlist reordered in Live</td><td>The gig's lineup, except whoever moved the songs</td><td>One push: <b class="ui">“Setlist updated · &lt;gig&gt;”</b>, as for a save in the overview</td></tr>
@@ -849,7 +861,7 @@
   </table>
   <aside class="note privacy">Admins don't see members' notes or files. Members see only their own suggestions; admins see all of them.</aside>
   <div class="roles">
-    <div data-role="deputy">A sub is not a band member: no Repertoire and no Live. Their sub gigs show the date, times, venue, role and fee offered and, once booked, the gig’s setlist and the songs of its rehearsals.</div>
+    <div data-role="deputy">A sub is not a band member: no Repertoire and no Live. Their sub gigs show the date, times, venue, role and fee offered and, once booked, the gig’s setlist and the songs of its rehearsals. Beside each key they read how many semitones it is from the song’s own, where the band plays it in another.</div>
   </div>
 
   <h2>Live</h2>

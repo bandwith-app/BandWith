@@ -118,7 +118,7 @@ const music: AreaModule = {
           items: [
             "Closing before you save loses nothing you typed: it stays on this device, and **Add song** brings it back, with **Start over** to empty the page. A file you picked is not kept, so the app asks first.",
             "With no signal the song is added on this device and sent later. Its files need a connection: add them when the signal is back.",
-            "Everyone else in the band gets a note in their inbox (no push).",
+            "Everyone else in the band gets one push. Songs that arrive together are one notice, not one each.",
           ],
         },
         {
@@ -328,14 +328,32 @@ const music: AreaModule = {
         },
         {
           type: "list",
+          title: "One song, its versions",
+          items: [
+            "**All** shows every song once, yours and the bands' together: title, artist, then where it is with its key. From there your version opens, if you have one. From a band's name, a setlist or a gig, it is always the band's.",
+            "A song with more than one version says which one you are reading, under its title. Tap it to see the others and what differs.",
+            "Your version is in another key? The number after it says how many semitones it is from the band's: **D +2**.",
+            "Saving your version never changes a band's song. When yours is different, you are asked if the band should have it too: an admin updates it, a member suggests it to the admins. **Only my version** stops the question for that song; **Versions** still has the button.",
+            "With no signal the question comes too. Your answer stays on your device and goes when you're back online. If the band's song changed meanwhile, nothing is sent, and you're told.",
+            "When you and the band both changed the same part, **Versions** says so. Tap that line to pick one of the two.",
+          ],
+        },
+        {
+          type: "list",
+          title: "What stays yours",
+          items: [
+            "A band's recordings and scores aren't copied: they play in **My songs** while you're in that band.",
+            "If you leave a band, the songs you took from it stay with you, with their words, chords and notes. Only the band's recordings and scores stop, and you can add your own.",
+            "**My songs** is for everyone, with as many songs as you want. The files you add there count in your own storage, not in a band's.",
+          ],
+        },
+        {
+          type: "list",
           title: "Good to know",
           items: [
-            "The search looks in the band's songs and in yours, and shows them in two groups, so you always know whose song it is.",
-            "A song with more than one version says which one you are reading, under its title. Tap it to see the others and what differs.",
-            "Saving your version never changes a band's song. When yours is different, you are asked if the band should have it too: an admin updates it, a member suggests it to the admins. **Only my version** stops the question for that song; **Versions** still has the button.",
-            "When you and the band both changed the same part, **Versions** says so. Tap that line to pick one of the two.",
+            "The search looks in the band's songs and in yours, and shows them in two groups, so you always know whose song it is. In **All** each song is one row.",
             "In more than one band? Tap a band's name at the top to see its songs, or **All** for every song once, yours and theirs. The rest of the app stays on your current band.",
-            "A recording or a score that belongs to the band plays from the band's own copy. If you leave the band, it is no longer there; your words, chords and notes stay. When you take the band's changes, its signs come with its words; when you suggest your version, your own signs stay in your song.",
+            "When you take the band's changes, its signs come with its words; when you suggest your version, your own signs stay in your song.",
           ],
         },
         { type: "note", tone: "privacy", text: "A band never sees what is in **My songs**. It sees a song only when you suggest it or add it." },
@@ -1549,7 +1567,7 @@ const music: AreaModule = {
             ["A gig's setlist saved (overview or gig form)", "The gig's lineup, except who saved", "One push: “Setlist updated · <gig>” with “2 songs moved, 1 added”"],
             ["A setlist saved in the Repertoire", "The band's active members, except who saved", "One push: “Setlist updated · <setlist>”, or that it was renamed"],
             ["A song edited (form or chord editor)", "The band's active members, except who saved", "One push: “Song updated · <song>” with the fields changed"],
-            ["A song added by an admin", "The rest of the band", "Inbox note, no push"],
+            ["New songs in the band, added, imported or suggested and accepted", "The band's active members, except who added or suggested them", "One push for all that arrive together, a couple of minutes after the last one"],
             ["A song suggested or a change suggested", "The band's active admins", "Push"],
             ["A suggestion reviewed", "The member who suggested it", "Push, with the reason"],
             ["Setlist reordered in Live", "The gig's lineup, except who moved the songs", "One push: “Setlist updated · <gig>”, as for a save in the overview"],
@@ -1595,7 +1613,7 @@ const music: AreaModule = {
         {
           type: "roles",
           rows: [
-            { role: "deputy", text: "A sub is not a band member: no Repertoire and no Live. Their sub gigs show the date, times, venue, role and fee offered and, once booked, the gig’s setlist and the songs of its rehearsals." },
+            { role: "deputy", text: "A sub is not a band member: no Repertoire and no Live. Their sub gigs show the date, times, venue, role and fee offered and, once booked, the gig’s setlist and the songs of its rehearsals. Beside each key they read how many semitones it is from the song’s own, where the band plays it in another." },
           ],
         },
       ],

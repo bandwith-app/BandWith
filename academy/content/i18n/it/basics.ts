@@ -281,6 +281,7 @@ const basics: AreaText = {
           title: "In questa versione",
           items: [
             "**Un nuovo aspetto, e prima il prossimo passo**: Tutta l’app è ridisegnata, con la prossima cosa da fare sempre in vista. La Home parte da quello che aspetta te, poi mostra la tua prossima data (vedi [[home-screen]]).",
+            "**I miei brani, un repertorio tutto tuo**: I tuoi brani e le tue scalette: li vedi solo tu, e restano gli stessi quando cambi band. Porta i brani dalle tue band, e suggerisci i tuoi a una band quando sono pronti (vedi [[my-songs]]).",
             "**Apri un brano e suona**: Il testo, la griglia o lo spartito, nella tua dimensione e nella tua tonalità. Suona fa il conteggio e la pagina segue il brano. Quello che scrivi con La mia matita lo vedi solo tu (vedi [[read-a-song]]).",
             "**Scrivi il brano come lo suonate**: Per gli admin: segni come Stop o Cresci, ritmi e brevi frasi sopra le battute, e i colori su uno schermo più grande. Uno spartito può essere fatto di pagine PDF e foto, nell’ordine che scegli (vedi [[chord-editor]]).",
             "**Un solo Play, e tutti seguono**: In Live l’admin tocca Play: ogni schermo fa il conteggio e segue il brano. Una scaletta può avere la sua tonalità per un brano, e Suona la setlist la ripassa prima del gig (vedi [[stage-mode]]).",

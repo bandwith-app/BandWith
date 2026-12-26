@@ -2893,8 +2893,8 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
   const whatsNewLiveV2 = useLiveV2(realBand?.id);
   const whatsNewScores = useBandFlag(realBand?.id, 'digital_scores');
   const whatsNewCtx = useMemo(
-    () => ({ hasBand: !!realBand?.id, flags: { live_v2: whatsNewLiveV2, digital_scores: whatsNewScores }, ...demoWhatsNew(isDemoMode) }),
-    [realBand?.id, whatsNewLiveV2, whatsNewScores],
+    () => ({ hasBand: !!realBand?.id, flags: { live_v2: whatsNewLiveV2, digital_scores: whatsNewScores, my_songs: mySongs }, ...demoWhatsNew(isDemoMode) }),
+    [realBand?.id, whatsNewLiveV2, whatsNewScores, mySongs],
   );
   useEffect(() => {
     if (whatsNewOpen || showAdminTour || layerOpen || siteSetlistFirst.waits || showFinanceAttention || !tourReady) return;

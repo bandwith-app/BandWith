@@ -108,7 +108,7 @@ const music: AreaText = {
           items: [
             "Se chiudi prima di salvare, quello che hai scritto non si perde: resta su questo dispositivo e **Aggiungi brano** lo riporta, con **Ricomincia** per svuotare la pagina. Un file scelto invece non resta, quindi l’app chiede prima.",
             "Senza segnale il brano si aggiunge su questo dispositivo e parte dopo. I file hanno bisogno della connessione: si aggiungono quando torna il segnale.",
-            "Gli altri della band ricevono un avviso nella posta in arrivo (nessuna push).",
+            "Gli altri della band ricevono una sola push. I brani che arrivano insieme sono un avviso solo, non uno ciascuno.",
           ],
         },
         {
@@ -318,14 +318,32 @@ const music: AreaText = {
         },
         {
           type: "list",
+          title: "Un brano, le sue versioni",
+          items: [
+            "**Tutto** mostra ogni brano una volta sola, tuoi e delle band insieme: titolo, artista, poi dove si trova con la sua tonalità. Da lì si apre la tua versione, se ce l’hai. Dal nome di una band, da una scaletta o da un concerto si apre sempre quella della band.",
+            "Un brano con più versioni dice sotto il titolo quale stai leggendo. Toccala per vedere le altre e cosa cambia.",
+            "La tua versione è in un’altra tonalità? Il numero accanto dice di quanti semitoni si sposta da quella della band: **D +2**.",
+            "Salvare la tua versione non cambia mai il brano di una band. Quando è diversa, ti viene chiesto se la band deve averla: un admin la aggiorna, un membro la suggerisce agli admin. **Solo la mia versione** ferma la domanda per quel brano; in **Versioni** il pulsante resta.",
+            "La domanda arriva anche senza segnale. La tua risposta resta sul dispositivo e parte quando torni online. Se intanto il brano della band è cambiato, non viene inviato nulla e te lo diciamo.",
+            "Quando tu e la band avete cambiato la stessa parte, **Versioni** lo dice. Tocca quella riga per scegliere una delle due.",
+          ],
+        },
+        {
+          type: "list",
+          title: "Cosa resta tuo",
+          items: [
+            "Le registrazioni e gli spartiti di una band non vengono copiati: in **I miei brani** suonano e si aprono finché sei in quella band.",
+            "Se lasci una band, i brani che hai preso restano tuoi, con parole, accordi e note. Si fermano solo le registrazioni e gli spartiti della band, e puoi aggiungere i tuoi.",
+            "**I miei brani** è per tutti, con tutti i brani che vuoi. I file che aggiungi lì contano nel tuo spazio, non in quello di una band.",
+          ],
+        },
+        {
+          type: "list",
           title: "Buono a sapersi",
           items: [
-            "La ricerca guarda nei brani della band e nei tuoi, e li mostra in due gruppi, così sai sempre di chi è un brano.",
-            "Un brano con più versioni dice sotto il titolo quale stai leggendo. Toccala per vedere le altre e cosa cambia.",
-            "Salvare la tua versione non cambia mai il brano di una band. Quando è diversa, ti viene chiesto se la band deve averla: un admin la aggiorna, un membro la suggerisce agli admin. **Solo la mia versione** ferma la domanda per quel brano; in **Versioni** il pulsante resta.",
-            "Quando tu e la band avete cambiato la stessa parte, **Versioni** lo dice. Tocca quella riga per scegliere una delle due.",
+            "La ricerca guarda nei brani della band e nei tuoi, e li mostra in due gruppi, così sai sempre di chi è un brano. In **Tutto** ogni brano è una riga sola.",
             "Suoni in più band? In alto tocca il nome di una band per vedere i suoi brani, o **Tutto** per vedere ogni brano una volta sola, tuoi e loro. Il resto dell’app resta sulla band attuale.",
-            "Una registrazione o uno spartito della band si apre dalla copia della band. Se lasci la band, non c’è più; parole, accordi e note tue restano. Quando prendi le modifiche della band, i suoi segni arrivano con le sue parole; quando suggerisci la tua versione, i tuoi segni restano nella tua canzone.",
+            "Quando prendi le modifiche della band, i suoi segni arrivano con le sue parole; quando suggerisci la tua versione, i tuoi segni restano nella tua canzone.",
           ],
         },
         { type: "note", tone: "privacy", text: "Una band non vede mai cosa c’è in **I miei brani**. Vede un brano solo quando lo suggerisci o lo aggiungi." },
@@ -1546,7 +1564,7 @@ const music: AreaText = {
             ["Scaletta di un gig salvata (panoramica o modulo del gig)", "La formazione del gig, tranne chi ha salvato", "Una push: “Scaletta aggiornata · <gig>” con “2 brani spostati, 1 aggiunto”"],
             ["Scaletta salvata nel Repertorio", "I membri attivi della band, tranne chi ha salvato", "Una push: “Scaletta aggiornata · <scaletta>”, oppure che è stata rinominata"],
             ["Brano modificato (modulo o editor degli accordi)", "I membri attivi della band, tranne chi ha salvato", "Una push: “Brano aggiornato · <brano>” con i campi cambiati"],
-            ["Brano aggiunto da un admin", "Il resto della band", "Avviso tra le notifiche, senza push"],
+            ["Brani nuovi nella band: aggiunti, importati o suggeriti e accettati", "I membri attivi della band, tranne chi li ha aggiunti o suggeriti", "Una sola push per tutti quelli che arrivano insieme, un paio di minuti dopo l’ultimo"],
             ["Brano suggerito o modifica suggerita", "Gli admin attivi della band", "Push"],
             ["Suggerimento rivisto", "Il membro che l’ha proposto", "Push, con il motivo"],
             ["Scaletta riordinata in Live", "La formazione del gig, tranne chi ha spostato i brani", "Una push: “Scaletta aggiornata · <gig>”, come per un salvataggio dalla panoramica"],
@@ -1592,7 +1610,7 @@ const music: AreaText = {
         {
           type: "roles",
           rows: [
-            { role: "deputy", text: "Un sostituto non è membro della band: niente Repertorio e niente Live. Le sue date da sostituto mostrano data, orari, locale, ruolo e compenso offerto e, una volta ingaggiato, la scaletta del gig e i brani delle sue prove." },
+            { role: "deputy", text: "Un sostituto non è membro della band: niente Repertorio e niente Live. Le sue date da sostituto mostrano data, orari, locale, ruolo e compenso offerto e, una volta ingaggiato, la scaletta del gig e i brani delle sue prove. Accanto a ogni tonalità legge di quanti semitoni è lontana da quella del brano, se la band lo suona in un’altra." },
           ],
         },
       ],
