@@ -243,6 +243,57 @@
 .bw-marker {
   z-index: -1;
 }
+/* A highlighter is light on the dark page too, and what lies on it is black, whatever its own color.
+   Words: the marker lies over them there, and they are written again on it (MyMarks). Bars: their own ink turns. */
+.bw-marker > [data-again] {
+  display: none;
+}
+.dark .bw-marker[data-over-words] {
+  z-index: auto;
+}
+.dark .bw-marker > [data-again] {
+  display: block;
+  color: #000;
+}
+.bw-marker > [data-again] > span::before {
+  content: attr(data-t);
+}
+[data-on-marker] * {
+  color: #000 !important;
+}
+/* A score is one drawing in one ink: under the marker it is turned over, white to black. */
+.bw-marker > [data-turn] {
+  display: none;
+}
+.dark .bw-marker[data-over-ink] {
+  z-index: auto;
+}
+.dark .bw-marker[data-over-ink] > * {
+  mix-blend-mode: multiply;
+}
+.dark .bw-marker[data-over-ink] > [data-turn] {
+  display: block;
+  background: #fff;
+  mix-blend-mode: difference;
+}
+/* The bar being played, on a marker: its frame has a black line inside, so that it is seen on the yellow too;
+   its chord as well. On a score it lies over the turned ink. */
+[data-follow-on] [data-marked] [data-cell][data-on-marker][data-follow-now],
+[data-follow-on] [data-marked][data-score-sheet] > [data-cell][data-on-marker][data-follow-now] {
+  box-shadow: inset 0 0 0 2px var(--bw-follow), inset 0 0 0 3.5px #000;
+}
+[data-marked] > [data-measure][data-follow-now] {
+  z-index: 1;
+}
+[data-follow-chords] [data-marked] [data-on-marker] [data-follow-chord='now'],
+[data-follow-chords] [data-marked] [data-on-marker][data-follow-chord='now'] {
+  box-shadow: 0 0 0 2px #000;
+}
+/* The part being played doesn't step aside: my marks stay where its bars are. */
+[data-follow-on] [data-marked] [data-structure-section][data-follow-now] {
+  padding-left: 0;
+  box-shadow: -3px 0 0 0 var(--bw-follow);
+}
 /* Words written under a word in the middle of a long line: its rows part. */
 [data-marks-room] {
   line-height: var(--marks-line);

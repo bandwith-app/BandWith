@@ -260,6 +260,7 @@ import {
 import { finishEarlierQuoteSave, QuoteChangedSince, isSavedAlready, type SavedBefore } from '@/lib/quoteSaveAgain';
 import { isGigMismatchError, republishClientQuote, type QuoteMessageKind } from "@/lib/services/quoteLinks";
 import { rememberSend, setUnfinishedSendsOwner } from "@/lib/unfinishedSends";
+import { useQuoteNews } from "@/app/hooks/useQuoteNews";
 import { useFinishSends } from "@/app/hooks/useFinishSends";
 import { shareStepAfterEdit } from "@/lib/quoteUpdateStep";
 import type { Quote as AppQuote } from "@/app/data/quotes";
@@ -2150,6 +2151,14 @@ export default function AuthenticatedApp() {
   // ═══ Several bands: act in the band an item belongs to ═══
   // Viewing works from any band; changing something of another band asks to
   // switch to it first, so an edit never lands in the wrong band.
+  // Q7: a notice about a quote (accepted, a question…): the quotes, Home and the Calendar are read
+  // again, whether the page is open, or opens from the notice, the card or a push.
+  const readQuotesAgain = () => {
+    refetchExpandedQuotes();
+    refetchDashboard?.();
+    refetchEvents().catch(() => {});
+  };
+  const quoteNews = useQuoteNews(realNotifications, readQuotesAgain);
   // 2.0: a quote whose Send was cut short by the app closing goes out now, and one line says so.
   const adminBandNames = useMemo(
     () => (bandsLoading || !realBands ? null : Object.fromEntries(realBands.filter((b) => isAdminOfNoticeBand(b.id)).map((b) => [b.id, b.name]))),
@@ -2400,6 +2409,8 @@ export default function AuthenticatedApp() {
         if (isAdminRef.current) {
           closeLayersFor("card");
           setQuoteFocus(d.quoteId ?? null);
+          // A push opens it before its notice is in the list here.
+          refetchExpandedQuotes();
           // One pane: the list asked for over an open quote is a step of its own (it would stay behind it); beside it on two.
           if (!d.quoteId && quote && !nav.twoPane.current) nav.openHub("card", "quotes", { step: true });
           else setExpandedCard("quotes");
@@ -7259,7 +7270,7 @@ export default function AuthenticatedApp() {
 
         <AnimatePresence>
           {expandedCard === "finance" && <FinanceExpanded key="finance-expanded" bandId={realBand?.id || selectedBand.id.toString()} onClose={() => setExpandedCard(null)} flow={financeData.flow} transactions={financeData.recentTransactions} loading={financeLoading} error={financeError} savedAt={financeSavedAt} onRefetch={refetchFinance} onTransactionAdded={() => { refetchFinance(); refetchDashboard?.(); }} />}
-          {isAdmin && expandedCard === "quotes" && <QuotesExpanded key={`quotes-expanded-${nav.top.hub?.key}`} bandId={realBand?.id || selectedBand.id.toString()} onClose={() => setExpandedCard(null)} onCreateNew={(q, opts, close, openShare, templateTasks) => saveNewQuote(q, opts, { close, openShare, templateTasks })} realQuotes={realQuotes} quoteStats={quotesStats} loading={quotesLoading} loadFailed={!!quotesError} onRetryLoad={() => void refetchExpandedQuotes()} onShowToast={(msg, type) => setSaveToast({ message: msg, type })} onQuotesChanged={() => { refetchExpandedQuotes(); refetchDashboard?.(); }} onOpenBandSettings={(afterClose) => openPricingOver('branding', afterClose)} onOpenEvent={(eventId) => { navigateToEvent(eventId); }} onPrepareContract={(prefill) => { if (!realBand || !isAdminOfBand(realBand.id)) return; setContractPrefill(prefill); setContractForEvent(null); setShowContracts(true); }} frontKey={frontKey} pageInFrontRef={quotePageInFrontRef} focusQuoteId={quoteFocus?.id ?? null} focusAskedAt={quoteFocus?.at} onFocusConsumed={() => setQuoteFocus(null)} onGigChanged={() => { void refetchEvents?.(); setMembersRefreshKey(prev => prev + 1); }} />}
+          {isAdmin && expandedCard === "quotes" && <QuotesExpanded key={`quotes-expanded-${nav.top.hub?.key}`} bandId={realBand?.id || selectedBand.id.toString()} onClose={() => setExpandedCard(null)} onCreateNew={(q, opts, close, openShare, templateTasks) => saveNewQuote(q, opts, { close, openShare, templateTasks })} realQuotes={realQuotes} quoteStats={quotesStats} loading={quotesLoading} loadFailed={!!quotesError} onRetryLoad={() => void refetchExpandedQuotes()} onShowToast={(msg, type) => setSaveToast({ message: msg, type })} newsKey={quoteNews} onQuotesChanged={readQuotesAgain} onOpenBandSettings={(afterClose) => openPricingOver('branding', afterClose)} onOpenEvent={(eventId) => { navigateToEvent(eventId); }} onPrepareContract={(prefill) => { if (!realBand || !isAdminOfBand(realBand.id)) return; setContractPrefill(prefill); setContractForEvent(null); setShowContracts(true); }} frontKey={frontKey} pageInFrontRef={quotePageInFrontRef} focusQuoteId={quoteFocus?.id ?? null} focusAskedAt={quoteFocus?.at} onFocusConsumed={() => setQuoteFocus(null)} onGigChanged={() => { void refetchEvents?.(); setMembersRefreshKey(prev => prev + 1); }} />}
           {expandedCard === "rehearsal" && currentRehearsal ? (
             <RehearsalExpanded key="rehearsal-expanded" upcomingRehearsals={upcomingRehearsals} currentRehearsal={currentRehearsal} rehearsalIndex={rehearsalIndex} setRehearsalIndex={setRehearsalIndex} rehearsalViewMode={rehearsalViewMode} setRehearsalViewMode={setRehearsalViewMode} onGoLive={() => { const id = currentRehearsal.eventId; setExpandedCard(null); if (id) handleGoLive(id); }} onClose={() => setExpandedCard(null)} onDecline={handleRehearsalDecline} />
           ) : expandedCard === "rehearsal" ? (

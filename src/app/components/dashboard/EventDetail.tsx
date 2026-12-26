@@ -735,8 +735,10 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     setLeaveAction(() => proceed);
   });
   const onClose = () => guardUnsaved(onCloseProp);
+  // The Edit page's way in: only for who may change the event, an admin or the owner of a personal gig. Who asks is
+  // here once: everything below that offers to change something has nothing to offer to anybody else.
   // A rehearsal is edited from its own page (its cards); the old Edit page is gone (234).
-  const onEdit = onEditProp && eventType !== 'rehearsal' ? () => guardUnsaved(onEditProp) : undefined;
+  const onEdit = onEditProp && (isAdmin || isPersonalGig) && eventType !== 'rehearsal' ? () => guardUnsaved(onEditProp) : undefined;
   // Android Back with changes waiting: a sheet open over them closes first, then ask.
   useSystemBack(setlistDraft.dirty, () => {
     if (activeSheet) setActiveSheet(null);
@@ -2071,7 +2073,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   // the maps link need it to find the place.
   const venueCityPart = event.venueCity && !venueAddress.toLowerCase().includes(event.venueCity.toLowerCase()) ? event.venueCity : '';
   const fullLocationQuery = [venueName !== 'TBD' ? venueName : '', venueAddress, venueCityPart].filter(Boolean).join(', ');
-  const venueShown = venueName === 'TBD' ? t('No venue yet') : venueName;
+  const venueShown = venueName === 'TBD' ? (isPast ? t('No venue') : t('No venue yet')) : venueName;
   // A personal gig never filled a place: no "TBD" line, an "Add a place" button instead (Dec 20 feedback 111).
   const personalNoPlace = isPersonalGig && !hasValidLocation;
 
@@ -3843,8 +3845,9 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   );
   // The place's name whole, on two lines if it needs them; what to do with it on the line of its address.
   const editPlace = canEditOverview ? () => openEdit('venue') : hasValidLocation ? undefined : onEdit;
-  // Nothing written yet: what to do about it is a button with its name, not a pencil alone on its line.
-  const askPlace = personalNoPlace ? onEdit : venueName === 'TBD' && !hasValidLocation ? editPlace : undefined;
+  // Nothing written yet: what to do about it is a button with its name, not a pencil alone on its line. A gig already
+  // played asks for nothing first: it says so in words, with the pencil for who may write it.
+  const askPlace = personalNoPlace ? onEdit : venueName === 'TBD' && !hasValidLocation && !isPast ? editPlace : undefined;
   const heroPlace = dayView ? null : personalNoPlace || askPlace ? (
     askPlace && (
       <button type="button" onClick={askPlace} className="relative self-start h-7 px-2.5 rounded-full border border-current inline-flex items-center gap-1 bw-label-sm cursor-pointer active:opacity-70 after:absolute after:-inset-2 after:content-['']">

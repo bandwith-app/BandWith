@@ -42,12 +42,37 @@ export const FreeLine: React.FC<{ pts: [number, number][] }> = ({ pts }) => (
 );
 
 const box = (s: Shape): React.CSSProperties => ({ left: s.x, top: s.y, width: s.w, height: s.h });
-export const Highlight: React.FC<{ d: Drawn }> = ({ d }) => (
+/** `turn`: on a score, whose white ink is turned to black under it on the dark page. */
+export const Highlight: React.FC<{ d: Drawn; turn?: boolean }> = ({ d, turn }) => (
   <>
+    {turn && d.shapes.map((s, i) => <span key={`turn ${i}`} data-turn className="absolute block rounded-[5px]" style={box(s)} />)}
     {d.shapes.map((s, i) => (
       <span key={i} data-mark="marker" className="absolute block rounded-[5px]" style={{ ...box(s), background: colorOf(d.t) }} />
     ))}
   </>
+);
+/** A piece of a word that lies on a marker: what it says, where, and how it is written. */
+export interface Letter {
+  t: string;
+  style: React.CSSProperties;
+}
+const WRITTEN = ['fontFamily', 'fontSize', 'fontWeight', 'fontStyle', 'fontFeatureSettings', 'letterSpacing', 'textTransform'] as const;
+export function letterOf(r: Range, root: HTMLElement): Letter {
+  const o = root.getBoundingClientRect();
+  const z = o.width && root.offsetWidth ? o.width / root.offsetWidth : 1;
+  const b = r.getClientRects?.()[0] ?? new DOMRect();
+  const e = r.startContainer.parentElement!;
+  const css = getComputedStyle(e);
+  return {
+    t: String(r),
+    style: { left: (b.left - o.left) / z, top: (b.top - o.top) / z, lineHeight: `${b.height / z}px`, ...Object.fromEntries(WRITTEN.map((k) => [k, css[k]])) },
+  };
+}
+/** The words on a marker, written again in black: only seen on the dark page, and never a second time by who hears it, looks for them or copies them. The line of the band's style shows under the marker by itself. */
+export const Again: React.FC<{ letters: Letter[] }> = ({ letters }) => (
+  <div data-again>
+    {letters.map((l, i) => <span key={i} data-t={l.t} className="absolute whitespace-pre" style={l.style} />)}
+  </div>
 );
 /** Everything but the highlighter. */
 export const Ink: React.FC<{ d: Drawn; px: number }> = ({ d, px }) => {

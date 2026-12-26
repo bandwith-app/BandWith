@@ -199,7 +199,7 @@ const tagLabel = (tag: string): string => {
     case 'CANCELLED': return t('CANCELED');
     case 'SENT': return t('SENT');
     case 'VIEWED': return t('VIEWED');
-    case 'NEGOTIATING': return t('NEGOTIATING');
+    case 'NEGOTIATING': return t('DISCUSSING');
     case 'ARCHIVED': return t('ARCHIVED');
     case 'ACCEPTED': return t('ACCEPTED');
     case 'DECLINED': return t('DECLINED');

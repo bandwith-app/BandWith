@@ -85,7 +85,7 @@
   --accent-personal: #FF0066;
   --accent-personal-fg: #000000;
   --accent-personal-ink: #C2004E;
-  /* My pencil's highlighter, over the words of a song */
+  /* My pencil's highlighter: the same in light and dark, what is under it is read in black (song-reading.css). */
   --marker-y: #FBF76B;
   --marker-b: #A5DCFF;
   --marker-v: #DCC4FF;
@@ -159,9 +159,6 @@
   --accent-rehearsal-ink: #6F95FF;
   --accent-quote-ink: #B3BECB;
   --accent-personal-ink: #FF4D8F;
-  --marker-y: #5A5C00;
-  --marker-b: #0D4F78;
-  --marker-v: #5A3A8C;
   --accent-past-ink: #A3A3A3;
 
   --accent: #D5FB46;

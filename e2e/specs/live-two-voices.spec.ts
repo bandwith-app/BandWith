@@ -46,7 +46,8 @@ test('@smoke Lyrics timing, Together: two lines of different voices stay lit tog
   await switches.last().click();
   await switches.last().click();
   await sheet.getByRole('button', { name: app.t('Save'), exact: true }).click();
-  await expect.poll(() => timingOf(app)).toEqual({ ...TIMING, over: [[0, 32]] });
+  // Saved with the recording it was timed to (`audio`), the times as they were.
+  await expect.poll(() => timingOf(app)).toMatchObject({ ...TIMING, over: [[0, 32]] });
   // Opened again: still on.
   await app.settle();
   await page.locator('[data-sync-lines-row]').filter({ visible: true }).click();

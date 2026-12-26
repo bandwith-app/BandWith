@@ -27,8 +27,8 @@ import { hasRoad, writtenOut } from '@/lib/songPage/play';
 import { LyricsText } from './LyricsViewer';
 import { useTranspose } from './Transpose';
 import { signsNow, tintsNow } from '@/lib/songPage/bandMarks';
-import { hasPhrases, hasSigns, withoutHolds, withoutSigns } from '@/lib/songPage/charts';
-import { SIGN, SongOverLayer, SongOverScope, useBandSigns, useSomethingOver } from './SongOver';
+import { withoutHolds, withoutSigns } from '@/lib/songPage/charts';
+import { SIGN, SongOverLayer, SongOverScope, useBandSigns } from './SongOver';
 import { signsOnBoxes } from '@/lib/songPage/bandSigns';
 import { signText } from '@/lib/songPage/signWords';
 import { StyleNamesProvider } from './VoiceParts';
@@ -270,7 +270,6 @@ export function bodyChordSource(song: SongContent, view: SongView): 'chart' | 'l
 export const SongBody: React.FC<SongBodyProps> = (p) => {
   const v2 = useSongPageV2();
   const on = useBandMarks();
-  const over = useSomethingOver();
   const { lyrics, marks } = p.song;
   const chart = p.song.chart && wholeChart(p.song.chart);
   const bare = React.useMemo(() => (v2 && !on && chart ? withoutSigns(chart) : chart), [v2, on, chart]);
@@ -282,7 +281,7 @@ export const SongBody: React.FC<SongBodyProps> = (p) => {
   return (
     <StyleNamesProvider value={v2 ? marks?.names : null}>
       <SongOverScope band={band}>
-        <SongBodyDrawn {...p} song={song} drawn={v2 && (over || hasSigns(bare) || hasPhrases(bare))} />
+        <SongBodyDrawn {...p} song={song} drawn={v2} />
       </SongOverScope>
     </StyleNamesProvider>
   );
@@ -306,7 +305,7 @@ interface SongBodyProps {
   /** The way to "Who sings what" on a song where nobody is marked yet (admins). */
   assign?: boolean;
 }
-/** `drawn`: the chart has signs or phrases, or a pencil's marks over it, which only its new drawing shows (Live and Practice too). */
+/** `drawn`: the chart as the song page draws it (Live and Practice too): one grid for a song, wherever it is read. */
 const SongBodyDrawn: React.FC<SongBodyProps & { drawn: boolean }> = ({ drawn, song, view, size, muted = 'text-muted-foreground', line = 'border-border', className, chartClassName, showLegend = true, songId, title, page, assign }) => {
   const t = useT();
   const shown = resolveView(view, song);

@@ -568,6 +568,11 @@ html.bw-holding :is(input, textarea, [contenteditable]) {
   min-height: var(--bw-deck-top);
   margin-bottom: 0;
 }
+/* A field brought into view (tapped, or reached with Tab) stops on the Deck,
+   under that header and over the answers pinned at the bottom (Sub gigs). */
+:root[data-bw-posture="tabletop"]:not([data-keyboard="open"]) .bw-fold-form.overflow-y-auto {
+  scroll-padding: calc(var(--bw-deck-top) + 8px) 0 88px;
+}
 /* The layer already keeps its bottom clear of the Deck bar (above). */
 :root[data-bw-rail-host][data-bw-posture="tabletop"] .bw-fold-form > :last-child {
   padding-bottom: 12px !important;

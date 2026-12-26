@@ -14,8 +14,16 @@ const coveredPoints = (l: import('@playwright/test').Locator) =>
   l.evaluate((el) => {
     const r = el.getBoundingClientRect();
     const out: string[] = [];
+    // A round button has no corners to press: only the points inside its shape.
+    const round = Math.min(parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0, r.width / 2, r.height / 2);
+    const inside = (x: number, y: number) => {
+      const dx = Math.max(r.left + round - x, x - (r.right - round), 0);
+      const dy = Math.max(r.top + round - y, y - (r.bottom - round), 0);
+      return Math.hypot(dx, dy) <= round;
+    };
     for (const fx of [0.1, 0.3, 0.5, 0.7, 0.9])
       for (const fy of [0.15, 0.5, 0.85]) {
+        if (!inside(r.left + r.width * fx, r.top + r.height * fy)) continue;
         const x = r.left + r.width * fx;
         const y = r.top + r.height * fy;
         const top = document.elementFromPoint(x, y);
