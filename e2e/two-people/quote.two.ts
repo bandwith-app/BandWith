@@ -182,8 +182,7 @@ test('from a quote to the stage', async () => {
     await pickDay(toni, 23, 'same');
     await btn(toni, 'Save').last().click();
     await onServer('the 23rd', () => String(quote().event_date).slice(8, 10), '23');
-    // Her page follows once its PDF is made, from Toni's phone: until then it must not be closed.
-    await onServer('her page has the new version', () => Number(link().version), 2);
+    // Closed right there, before her page has the new version: the quote goes on saying she wasn't told.
     await openQuote(toni);
     // Her question first, then the news of the change.
     await main(toni).click();
@@ -196,6 +195,7 @@ test('from a quote to the stage', async () => {
     await copyLink(toni);
     await openQuote(toni);
     await expect(state(toni)).not.toContainText(saysChanged(toni));
+    await onServer('her page has the new version, once', () => Number(link().version), 2);
     await toni.shot('told');
     await toni.reopen();
     await sees(toni, { noHome: [/^question/] }, note);
@@ -238,9 +238,14 @@ test('from a quote to the stage', async () => {
     await toni.shot('accepted-quote');
     note(`  - the quote: ${await state(toni).innerText()} · ${await main(toni).innerText()}`);
     await main(toni).click();
+    await onServer('one gig, on the 23rd, confirmed', () => gigs().map((g) => [g.status, g.event_date.slice(8, 10)]), [['confirmed', '23']]);
+    // Closed as soon as the gig is on, the rest still on its way: the quote leads to it, and nobody is left out.
+    await openQuote(toni);
+    const steps = toni.page.getByTestId('quote-next-steps').filter({ visible: true }).last();
+    await steps.getByRole('listitem').filter({ hasText: new RegExp(`^\\s*${escapeRe(toni.t('Gig'))}`) }).getByRole('button', { name: toni.t('Open', { context: 'verb' }), exact: true }).click();
     await toni.settle();
     await expect(eventDetail(toni)).toContainText(new RegExp(TITLE, 'i'));
-    await onServer('one gig, on the 23rd, confirmed', () => gigs().map((g) => [g.status, g.event_date.slice(8, 10)]), [['confirmed', '23']]);
+    await onServer('still one gig', () => gigs().length, 1);
     // Opened once, the card does not come again; the notice stays in the Inbox.
     await toni.reopen();
     await sees(toni, { inbox: [/accepted/i], calendar: [TITLE] }, note);
