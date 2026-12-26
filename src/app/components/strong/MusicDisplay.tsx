@@ -129,7 +129,7 @@ export const TimesRow: React.FC<{ times: DisplayTime[]; onEdit?: () => void; cla
       {onEdit && (
         <span className="shrink-0 h-[18px] inline-flex items-center">
           <Pencil className="w-4 h-4" aria-hidden />
-          <span className="sr-only">{t('Edit date & times')}</span>
+          <span className="sr-only">{`, ${t('Edit date & times')}`}</span>
         </span>
       )}
     </Times>
@@ -174,7 +174,7 @@ export const MusicDisplay: React.FC<{
         }}
         className={cn('w-full min-h-[58px] px-4 pb-2.5 pt-2.5 flex flex-col gap-2 text-left cursor-pointer active:opacity-80', times.length > 0 && 'border-t border-border')}
       >
-        <span className="sr-only">{t('Setlist')}</span>
+        <span className="sr-only">{`${t('Setlist')}, `}</span>
         <span className="w-full flex items-baseline gap-2">
           <span className="flex-1 min-w-0 [font-family:var(--font-display)] font-bold text-[19px] leading-[1.1] tracking-[-0.02em]">{counted ? songsWord(songs.length, t) : fact ?? '…'}</span>
           {way}
