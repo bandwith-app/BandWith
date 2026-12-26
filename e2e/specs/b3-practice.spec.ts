@@ -262,20 +262,16 @@ test.describe('@smoke block 3 Practice', () => {
     });
     await openRepertoire(app);
     await openLiveSteps(app, 'Ferry Lights');
-    const again = app.page.getByRole('group', { name: app.t('Bar 1'), exact: true }).filter({ visible: true });
-    await expect(again).toContainText('new-take.mp3');
-    await expect(again).toContainText(app.t('Tap it again for this file'));
-    await expect(app.page.locator('[data-tempo-map-row]').filter({ visible: true })).not.toContainText(app.t('Bar 1 at {time}', { time: '0:01.000' }));
-    await again.scrollIntoViewIfNeeded();
-    // Its words read on two lines at most, beside the button.
-    const words = (await again.getByText(app.t('Tap it again for this file')).boundingBox())!;
-    const button = (await again.getByRole('button', { name: app.t('Play and tap') }).boundingBox())!;
-    expect(words.height, 'the words are not squeezed').toBeLessThanOrEqual(48);
-    expect(words.x + words.width, 'the button never covers the words').toBeLessThanOrEqual(button.x + 1);
+    const start = songPage(app).locator('[data-editor-step="start"]');
+    await start.scrollIntoViewIfNeeded();
+    await expect(start.getByText(app.t('Bar 1 isn’t set'))).toBeVisible({ timeout: 20_000 });
+    // No 1 is drawn where nobody put it.
+    const one = start.getByRole('slider', { name: app.t('Bar 1 in the recording') });
+    await expect(one).toHaveCount(0);
     await caseShot(app, info.project.name, '67');
-    await again.getByRole('button', { name: app.t('Play and tap') }).click();
-    await app.settle();
-    await expect(app.page.getByRole('dialog', { name: new RegExp(app.t('Tempo changes')) }).filter({ visible: true })).toBeVisible();
+    await start.getByRole('button', { name: app.t('Hear the recording'), exact: true }).click();
+    await start.getByRole('button', { name: app.t('This is the 1'), exact: true }).click();
+    await expect(one).toBeVisible();
   });
 
   test('57 To practice offline: the copy on this phone opens; a slow network shows it loading', async ({ app, context }, info) => {

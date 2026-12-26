@@ -15,7 +15,8 @@ vi.mock('@/lib/audioDecode', async (orig) => {
     decodeMono: vi.fn(async (_data: ArrayBuffer, rate: number) => {
       // The song's track (8 kHz for the waveform): made here when a test sets it.
       if (rate === 8000) return stem.track ? { samples: stem.track, sampleRate: 8000, buffer: {} as AudioBuffer } : null;
-      if (rate !== 22050 || !stem.times.length) return null;
+      if (rate !== 22050) return null;
+      if (!stem.times.length) return { samples: new Float32Array(2000), sampleRate: 22050, buffer: {} as AudioBuffer };
       const sr = 22050;
       const out = new Float32Array(Math.ceil(((stem.times[stem.times.length - 1] + 500) * sr) / 1000));
       stem.times.forEach((t, k) => {

@@ -27,6 +27,7 @@ import { isRefusal } from '@/lib/saveAction';
 import { haptic } from '@/lib/haptics';
 import { parseLocalDate, todayLocal } from '@/lib/dates';
 import { intlLocale, useT } from '@/lib/i18n';
+import { NoteText } from '@/app/components/ui/Accidentals';
 
 export interface TodoTarget {
   id: string;
@@ -202,7 +203,7 @@ export const BandTodosView: React.FC<{
         {laptop && first && (
           <div className="bw-hub-fold flex flex-col gap-2" aria-hidden data-testid="first-todo">
             <span className="bw-label-sm text-muted-foreground">{groups?.mine.length ? t('Yours', { context: 'todos' }) : t('The rest of the band')}</span>
-            <span className="bw-display-lg [overflow-wrap:anywhere]">{first.title}</span>
+            <span className="bw-display-lg [overflow-wrap:anywhere]"><NoteText text={first.title} /></span>
             <span className="bw-label-sm text-muted-foreground">
               {[first.event.title || t('Untitled'), first.day ? whole(shortDay(first.day)) : null].filter(Boolean).join(' · ')}
             </span>

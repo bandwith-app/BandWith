@@ -9,6 +9,7 @@ import { useFocusTrap } from '@/lib/focusTrap';
 import { useSystemBack } from '@/lib/backStack';
 import { formatDayShort } from '@/app/components/event/format';
 import { parseLocalDate } from '@/lib/dates';
+import { NoteText } from '@/app/components/ui/Accidentals';
 
 /** UX audit B-15: "Urgent" only for an event within the next 7 days. */
 export function isUrgentDate(date: unknown, now: Date = new Date()): boolean {
@@ -149,7 +150,7 @@ export const UrgentNotificationPopup: React.FC<UrgentNotificationPopupProps> = (
         }}
         className="flex flex-col gap-2 min-w-0 cursor-pointer"
       >
-        <span id={titleId} className="bw-h3 [overflow-wrap:anywhere] line-clamp-2">{title}</span>
+        <span id={titleId} className="bw-h3 [overflow-wrap:anywhere] line-clamp-2"><NoteText text={title} /></span>
         <span className="bw-body-md truncate">{subtitle}</span>
       </div>
 

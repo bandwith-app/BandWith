@@ -418,8 +418,10 @@ describe('Live v2 UI on wide screens (B\'s rail, the portrait top deck)', () => 
     const deck = within(document.querySelector('[data-v2-top-deck]') as HTMLElement);
     expect(deck.getByRole('button', { name: '01 Canal Street' })).toHaveAttribute('aria-current', 'true');
     expect(deck.getByText('Leading')).toBeTruthy();
-    // The cue keeps its own letters (a chord in it is never in capitals), so it is a part of the line.
-    expect(document.querySelector('[data-v2-top-deck]')!.textContent).toContain('Next song 02 Valerie · Marcus starts: drum fill · 1 bar');
+    const cue = document.querySelector('[data-v2-top-deck] [data-v2-cue]') as HTMLElement;
+    expect(cue.textContent).toBe('Next song 02 Valerie · Marcus starts: drum fill · 1 bar');
+    // The label is in capitals, its cue is not: it can name a chord ("on Em7").
+    expect(cue.querySelector('.normal-case')).toHaveTextContent('Marcus starts: drum fill · 1 bar');
     expect(document.querySelector('[data-v2-rail]')).toBeNull();
     expect(document.querySelector('[data-stage-song-body] .columns-2')).toBeNull();
     expect(within(transport()).getByRole('button', { name: 'Options' })).toBeTruthy();

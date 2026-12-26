@@ -185,48 +185,39 @@
   </div>
   <aside class="note tip">Se la registrazione del brano è tagliata e le sue parti sono segnate (vedi <a data-ref="live-v2-track-sections">Segnare le parti del brano che suona una registrazione tagliata</a>), Live segue quelle sezioni e il dispositivo del regista fa comunque partire il file. Un ordine della band, o <b class="ui">As written</b>, vince su di esse: allora non parte nessun file.</aside>
 
-  <h3 id="art-live-v2-tempo-map" data-roles="admin">Segnare i cambi di tempo di una base</h3>
-  <p>Una base il cui tempo cambia ha bisogno dei suoi cambi di tempo segnati: dove parte la musica, e ogni accelerazione o rallentamento nel file. Con questi l'evidenziazione, gli accordi, la luce del tempo e il count-in seguono la base battuta per battuta su ogni telefono.</p>
-  <p class="steps-title">Aprire Tempo changes</p>
+  <h3 id="art-live-v2-tempo-map" data-roles="admin">Trovare il tempo di una registrazione, la battuta 1 e i cambi</h3>
+  <p>Se il brano ha una registrazione, l'app può ascoltarla e trovare il BPM, la battuta 1 e ogni accelerazione o rallentamento. L'evidenziazione, gli accordi, la luce del tempo e il count-in seguono poi la registrazione battuta per battuta su ogni telefono.</p>
+  <p class="steps-title">Trovare il tempo</p>
   <ol class="steps">
-    <li>Aprire la pagina del brano e toccare <b class="ui">Edit song</b>. In <b class="ui">Details</b>, aprire <b class="ui">Tempo &amp; track</b>: la riga è sotto <b class="ui">Following the recording</b>. Sul telefono toccare prima <b class="ui">More tools</b>, in fondo a <b class="ui">Details</b>.</li>
-    <li>Toccare <b class="ui">Tempo changes</b>. La riga mostra cosa è salvato: <b class="ui">None</b>, <b class="ui">One tempo all through</b>, il numero di cambi di tempo, oppure <b class="ui">Made for another track</b>.</li>
+    <li>Aprire la pagina del brano e toccare <b class="ui">Edit song</b>. In <b class="ui">Details</b>, aprire <b class="ui">Tempo &amp; track</b>.</li>
+    <li>Toccare <b class="ui">Find the tempo</b>. L'app ascolta sul dispositivo, anche un file appena scelto: ci mette pochi secondi, di più per un brano lungo.</li>
+    <li>Toccare <b class="ui">Listen</b>: la registrazione suona con un click. Se i click non cadono sul tempo, toccare <b class="ui">Half</b> o <b class="ui">Double</b>, oppure battere il tempo su <b class="ui">Tap</b>.</li>
+    <li>Quando una registrazione si può contare in più modi, o il brano ha già un tempo, l'app mostra tra cosa scegliere, al massimo tre, ognuno con il suo pulsante per sentirlo. <b class="ui">Use</b> ne prende uno, <b class="ui">Keep</b> lascia quello che il brano ha: prima di allora non cambia nulla.</li>
+    <li>Toccare <b class="ui">Save</b> in alto: tutto si salva con il brano.</li>
   </ol>
-  <aside class="note tip"><b class="ui">Tempo changes</b> ha bisogno di una registrazione caricata e salvata con il brano. Si aggiunge in <b class="ui">Details</b> › <b class="ui">Files</b> e si tocca prima <b class="ui">Save</b>, poi si riapre <b class="ui">Edit song</b>.</aside>
-  <p class="steps-title">Crearla da un file</p>
+  <aside class="note tip">Un link di YouTube, Spotify o altro non si può ascoltare. Si aggiunge la registrazione come file in <b class="ui">Details</b>, oppure si usa <b class="ui">Tap</b>.</aside>
+  <p class="steps-title">Impostare la battuta 1</p>
   <ol class="steps">
-    <li>Toccare <b class="ui">From a click track</b> e scegliere il click da solo, esportato dalla DAW dallo stesso inizio della base. L'app trova i click.</li>
-    <li>Oppure toccare <b class="ui">From a MIDI file</b> e scegliere un file MIDI standard con la traccia del tempo, esportato dallo stesso inizio.</li>
-    <li>Controllare l'immagine della base: le linee sottili sono le battute, le linee marcate sono i cambi di tempo e la linea bianca è la battuta 1.</li>
-    <li>Sotto <b class="ui">Bar 1 starts at</b> spostare la battuta 1 prima o dopo con − e +: quelli piccoli di 10 ms, quelli grandi di 100 ms.</li>
-    <li>Toccare <b class="ui">Listen with the click</b> per sentire la base con un click che segue i suoi cambi di tempo. <b class="ui">Stop</b> lo ferma.</li>
-    <li>Toccare <b class="ui">Save</b>.</li>
+    <li>Sotto <b class="ui">Where the song starts</b> si vede la registrazione con sopra un 1. È la battuta 1: dove finisce il conteggio e da cui si conta la musica.</li>
+    <li>Trascinare l'1, o spostarlo di un movimento alla volta con − e +.</li>
+    <li>Toccare <b class="ui">Hear bar 1</b> per sentirla con il click. Mentre suona si può anche toccare <b class="ui">This is the 1</b> proprio lì.</li>
   </ol>
-  <p class="steps-title">Correggerla a mano</p>
+  <p class="steps-title">Cambi di tempo</p>
   <ul>
-    <li>Sotto <b class="ui">Tempo changes</b>, ogni riga ha il secondo da cui parte e il suo BPM. Si possono cambiare l'uno e l'altro.</li>
-    <li><b class="ui">Add a tempo change</b> aggiunge una riga; senza righe il pulsante è <b class="ui">Add the first tempo</b>. × toglie una riga.</li>
-    <li>Ogni cambio deve venire dopo il precedente, tra 20 e 400 BPM.</li>
-    <li><b class="ui">Remove the tempo changes</b> elimina ciò che è salvato.</li>
+    <li>Sotto <b class="ui">Tempo changes</b> ogni riga dice da quando e a che velocità. <b class="ui">Hear the change</b> fa sentire il primo con il click.</li>
+    <li>La matita corregge una riga, il cestino la toglie, <b class="ui">Add a change</b> ne aggiunge una.</li>
+    <li>Se la registrazione è fatta con il click, <b class="ui">Click track</b> legge il click da solo e <b class="ui">MIDI file</b> un file MIDI standard con il tempo: sono tutti e due esatti. Vanno esportati dallo stesso inizio della registrazione.</li>
   </ul>
   <p class="steps-title">Da sapere</p>
   <ul>
-    <li>I cambi di tempo sono segnati per una sola registrazione. Se si cambia la registrazione del brano, non vengono usati finché non li si segna di nuovo.</li>
-    <li>Il count-in usa il tempo della battuta 1.</li>
+    <li>Il tempo della registrazione, la sua battuta 1 e i suoi cambi valgono per quel file. Se si cambia la registrazione del brano non si usano per quella nuova: vanno trovati di nuovo.</li>
+    <li>Se il BPM del brano è diverso da quello della registrazione l'app lo dice, e il testo segue la registrazione. Si sceglie quale dei due usare.</li>
+    <li>Il count-in usa il tempo della battuta 1. Se la registrazione conta già da sola, l'app lo dice sotto <b class="ui">Count-in</b>: <b class="ui">Use that count</b> non ci mette sopra altri click.</li>
     <li>Un brano senza cambi di tempo suona a un solo BPM. Una sezione che ha un tempo nel nome, per esempio “Bridge = 92”, suona a 92.</li>
-    <li>I cambi di tempo non vengono usati per un brano con un ordine delle sezioni proprio (vedi <a data-ref="live-v2-arrangement">Cambiare l'ordine in cui si suonano le sezioni di un brano</a>).</li>
+    <li>I cambi di tempo non si usano per un brano con un ordine delle sezioni proprio (vedi <a data-ref="live-v2-arrangement">Cambiare l'ordine in cui si suonano le sezioni di un brano</a>). Con le parti del brano segnate su una registrazione tagliata, invece, sì (vedi <a data-ref="live-v2-track-sections">Segnare le parti del brano che suona una registrazione tagliata</a>).</li>
   </ul>
-  <p class="steps-title">Battuta 1 trovata nella traccia</p>
-  <ul>
-    <li>Se il brano non ha ancora la battuta 1, l'app ascolta l'inizio della registrazione sul dispositivo. Se sente un conteggio (bacchette o un click prima della band), indica dove entra la band, per esempio <b class="ui">Count-in found: 4 hits. Bar 1 at 0:01.840, where the band comes in.</b> Se la band parte dopo un silenzio, propone il suo primo colpo.</li>
-    <li>Toccare <b class="ui">Use it</b> per spostare lì la battuta 1, poi <b class="ui">Listen with the click</b> per controllarla, e <b class="ui">Save</b>. Finché non si salva, non cambia nulla.</li>
-    <li><b class="ui">Check it by ear.</b> (controllala a orecchio) accompagna una proposta da verificare: il primo colpo della band dopo il silenzio, colpi che non sono al tempo del brano, o un brano ancora senza BPM.</li>
-    <li>La battuta 1 appartiene alla registrazione su cui è stata toccata. Dopo un cambio di registrazione, o su un brano la cui battuta 1 era stata salvata prima che questo venisse conservato, la riga dice <b class="ui">Bar 1</b> e “Tap it again for this file”: toccare <b class="ui">Play and tap</b> per impostarla di nuovo.</li>
-    <li>La battuta 1 si può salvare anche senza cambi di tempo: la riga dice allora <b class="ui">Bar 1 at</b> e il tempo.</li>
-    <li>Con le parti del brano segnate su una registrazione tagliata, i cambi di tempo si usano (vedi <a data-ref="live-v2-track-sections">Segnare le parti del brano che suona una registrazione tagliata</a>).</li>
-  </ul>
-  <figure class="shot" data-shot="live-v2-bar1-found" data-device="phone"><figcaption>Tempo changes su una traccia ancora senza battuta 1: dove parte la band, e <b class="ui">Use it</b>.</figcaption></figure>
-  <aside class="note privacy">La traccia del click e il file MIDI scelti vengono letti sul dispositivo. Non vengono caricati.</aside>
+  <figure class="shot" data-shot="live-v2-bar1-found" data-device="phone"><figcaption><b class="ui">Tempo &amp; track</b> con il tempo trovato nella registrazione: il BPM, la battuta 1 e dove cambia.</figcaption></figure>
+  <aside class="note privacy">La registrazione si ascolta sul dispositivo. Anche la traccia del click e il file MIDI scelti si leggono lì, e non vengono caricati.</aside>
 
   <h3 id="art-live-v2-ready-for-live" data-roles="admin,member">Ready for Live: cosa serve a un brano prima della data</h3>
   <p>Prima del concerto, BandWith controlla ciò che serve a Live per seguire ogni brano con la band. Nel menu del brano, la riga <b class="ui">Ready for Live</b> mostra una spunta, o quante cose ci sono da sistemare. Toccandola si vede l’elenco. Per un admin, ogni cosa da sistemare è un pulsante che apre l’editor del brano in quel punto.</p>
@@ -234,7 +225,7 @@
     <thead><tr><th style="white-space: nowrap">Controllo</th><th>Pronto quando</th><th>Come lo sistema un admin</th></tr></thead>
     <tbody>
       <tr><td><b class="ui">Tempo</b></td><td>Il brano ha un BPM. Senza, Live non può seguirlo.</td><td>“Imposta il tempo: battilo o prendilo dalla registrazione.” apre il <b class="ui">BPM</b> in <b class="ui">Details</b>.</td></tr>
-      <tr><td><b class="ui">Bar 1</b></td><td>Il brano non ha traccia, oppure la battuta 1 è impostata nella sua traccia (vedi <a data-ref="live-v2-tempo-map">Segnare i cambi di tempo di una base</a>). Senza, traccia e schermi possono sfasare di tutto il conteggio.</td><td><b class="ui">“Set where bar 1 is, under Tempo changes.”</b> apre <b class="ui">Tempo changes</b>. L'app può trovarla nella traccia.</td></tr>
+      <tr><td><b class="ui">Bar 1</b></td><td>Il brano non ha traccia, oppure la battuta 1 è impostata nella sua traccia (vedi <a data-ref="live-v2-tempo-map">Trovare il tempo di una registrazione, la battuta 1 e i cambi</a>). Senza, traccia e schermi possono sfasare di tutto il conteggio.</td><td><b class="ui">“Set where bar 1 is, under Where the song starts.”</b> apre <b class="ui">Where the song starts</b>. L'app può trovarla nella traccia.</td></tr>
       <tr><td><b class="ui">Chords</b></td><td>Il brano ha una griglia di accordi, accordi sopra le parole o righe di accordi. Con il solo testo, Live mostra il testo. Senza niente di scritto è solo un’informazione: Live suona comunque la traccia e la luce del tempo, e il brano non conta tra quelli non pronti.</td><td>Niente da sistemare. Per accendere gli accordi in Live, si scrivono sopra le parole o in righe, oppure si importa una griglia di accordi.</td></tr>
       <tr><td><b class="ui">Lyrics timing</b></td><td>Segnate (vedi <a data-ref="live-v2-sync-lines">Lyrics timing: toccare dove inizia ogni riga</a>), oppure stimate dalla durata del brano (solo un'informazione). Modificando il testo restano i tempi di ogni riga ancora presente (correggendo una parola restano tutti); una riga nuova va segnata di nuovo: è una cosa da sistemare, per esempio “Line 9 · Tap its time again”.</td><td><b class="ui">“Time the lyrics again, under Lyrics timing.”</b> apre <b class="ui">Lyrics timing</b>.</td></tr>
       <tr><td><b class="ui">Track length</b></td><td>La traccia non è molto più corta del testo, oppure le parti del brano che suona sono segnate (vedi <a data-ref="live-v2-track-sections">Segnare le parti del brano che suona una registrazione tagliata</a>). Altrimenti una versione tagliata, come un medley, spalmerebbe tutto il testo su meno tempo.</td><td><b class="ui">“Mark the song parts this track plays, under Song parts on the recording.”</b> apre <b class="ui">Song parts on the recording</b>.</td></tr>
@@ -253,7 +244,7 @@
   <p>Finché non le si segna, Live colloca le righe in base alla durata del brano. Basta un ascolto: si tocca quando inizia ogni riga e Live segue le righe dove vengono cantate. Anche le sezioni e le loro righe di accordi seguono le righe, così una strofa lunga o un ritornello corto suonano le battute che hanno davvero.</p>
   <p class="steps-title">Aprire Lyrics timing</p>
   <ol class="steps">
-    <li>Aprire la pagina del brano e toccare <b class="ui">Edit song</b>. In <b class="ui">Details</b>, aprire <b class="ui">Tempo &amp; track</b>: la riga è sotto <b class="ui">Following the recording</b>. Sul telefono toccare prima <b class="ui">More tools</b>, in fondo a <b class="ui">Details</b>.</li>
+    <li>Aprire la pagina del brano e toccare <b class="ui">Edit song</b>. In <b class="ui">Details</b>, aprire <b class="ui">Tempo &amp; track</b>: la riga è in fondo.</li>
     <li>Toccare <b class="ui">Lyrics timing</b>. La riga mostra cosa è salvato: <b class="ui">Estimated from the song’s length.</b> (stimate), <b class="ui">Synced: tapped along with the track</b> (segnate a tempo), <b class="ui">Synced: bars per line</b> (battute per riga) oppure <b class="ui">Synced: times from a .lrc file</b> (tempi da un file .lrc, vedi <a data-ref="import-chords-and-lyrics">Importare accordi e testi in un brano</a>).</li>
   </ol>
   <p class="steps-title">Toccare a tempo sulla traccia</p>
@@ -261,7 +252,7 @@
     <li>Toccare <b class="ui">Play</b>. Sul pulsante grande si vede la prossima riga da toccare. Su un dispositivo a doppio schermo piegato come un laptop le righe sono nella metà in alto e i pulsanti nella metà in basso, sotto le mani.</li>
     <li>Toccare il pulsante quando inizia ogni riga. Una riga di accordi senza nulla di cantato dopo, come un intro o un assolo, si tocca quando partono i suoi accordi; una riga con righe cantate dopo parte con loro.</li>
     <li>Toccato troppo presto? <b class="ui">Undo</b> toglie l'ultimo tocco. Perso il punto? <b class="ui">Back 5 s</b> riporta indietro la traccia e toglie le righe toccate dopo quel punto. <b class="ui">Start over</b> le toglie tutte.</li>
-    <li>Quando tutte le righe sono segnate, toccare <b class="ui">Save</b>. Il passo mostra subito <b class="ui">Done</b>.</li>
+    <li>Quando tutte le righe sono segnate, toccare <b class="ui">Done</b>, poi <b class="ui">Save</b> in alto nel brano.</li>
     <li>Serve una pausa? Chiudendo (X, Indietro o un tocco fuori) compare la domanda, per esempio “Save 12 lines?”. <b class="ui">Save and finish later</b> conserva i tocchi su questo dispositivo, e riaprendo <b class="ui">Lyrics timing</b> si riparte dalla riga successiva. <b class="ui">Keep going</b> resta, <b class="ui">Discard</b> li scarta.</li>
   </ol>
   <figure class="shot" data-shot="live-v2-sync-lines" data-device="phone"><figcaption>Lyrics timing mentre suona la traccia: tre righe segnate, la successiva sul pulsante grande.</figcaption></figure>
@@ -269,36 +260,36 @@
   <ol class="steps">
     <li>Le righe si accendono tutte un po’ troppo presto o troppo tardi? Aprire <b class="ui">Lyrics timing</b> su un brano segnato sulla sua traccia: sotto i pulsanti c’è <b class="ui">Move all lines</b>.</li>
     <li>Toccare <b class="ui">Play</b>, o una riga dell’elenco per partire da poco prima. <b class="ui">Lit in Live now</b> mostra la riga che Live accenderebbe in quel momento.</li>
-    <li>Toccare 0.1 s o 0.5 s sotto <b class="ui">Earlier</b> (prima) o <b class="ui">Later</b> (dopo) finché è giusto, poi <b class="ui">Save</b>.</li>
+    <li>Toccare 0.1 s o 0.5 s sotto <b class="ui">Earlier</b> (prima) o <b class="ui">Later</b> (dopo) finché è giusto, poi <b class="ui">Done</b>, e salvare il brano.</li>
   </ol>
   <p class="steps-title">Senza traccia: battute per riga</p>
   <ol class="steps">
     <li>Senza registrazione, con una che questo dispositivo non riesce a riprodurre, o in <b class="ui">Bars per line</b>, ogni riga ha − e + per dire quante battute dura, dalla battuta 1. Si parte dalla stima di Live.</li>
-    <li>Toccare <b class="ui">Save</b>. <b class="ui">Use the estimate</b> toglie i tempi salvati.</li>
+    <li>Toccare <b class="ui">Done</b> e salvare il brano. <b class="ui">Use the estimate</b> toglie i tempi salvati.</li>
   </ol>
   <p class="steps-title">Due voci insieme</p>
   <ol class="steps">
     <li>Quando due cantanti si sovrappongono, in <b class="ui">Bars per line</b> attivare <b class="ui">Together</b> tra le loro due righe (c’è quando due righe vicine hanno voci diverse, segnate nel testo). Restano accese tutte e due finché inizia la riga dopo o un assolo, ognuna con i suoi accordi.</li>
-    <li>Toccare <b class="ui">Save</b>. L’inizio delle righe non cambia.</li>
+    <li>Toccare <b class="ui">Done</b> e salvare il brano. L’inizio delle righe non cambia.</li>
   </ol>
-  <aside class="note tip">I tempi del testo contano dalla battuta 1 e seguono i cambi di tempo: se la traccia ha un conteggio iniziale, impostare prima la battuta 1 in <b class="ui">Tempo changes</b>. Un cambio di tempo in seguito non li perde, e nemmeno una modifica del testo: salvandolo l'app dice “Saved. Timing kept”, oppure nomina le nuove righe da segnare di nuovo. Il passo ha bisogno del testo: senza dice <b class="ui">“Needs the lyrics: add them in Words.”</b></aside>
+  <aside class="note tip">I tempi del testo contano dalla battuta 1 e seguono i cambi di tempo: se la traccia ha un conteggio iniziale, impostare prima la battuta 1 in <b class="ui">Where the song starts</b>. Un cambio di tempo in seguito non li perde, e nemmeno una modifica del testo: salvandolo l'app dice “Saved. Timing kept”, oppure nomina le nuove righe da segnare di nuovo. Il passo ha bisogno del testo: senza dice <b class="ui">“Write the lyrics first.”</b></aside>
   <aside class="note tip">Una registrazione tagliata ad alcune sezioni (vedi <a data-ref="live-v2-track-sections">Segnare le parti del brano che suona una registrazione tagliata</a>) non si può segnare a tempo: usare <b class="ui">Bars per line</b>. Le righe segnate prima di segnarne le parti del brano vanno segnate di nuovo.</aside>
 
   <h3 id="art-live-v2-track-sections" data-roles="admin">Segnare le parti del brano che suona una registrazione tagliata</h3>
   <p>Una registrazione che salta delle sezioni (una versione corta, un pezzo di medley) non corrisponde al brano come è scritto. <b class="ui">Ready for Live</b> dice allora <b class="ui">The track looks much shorter than the lyrics (a cut version?).</b> Si segnano le parti del brano che la registrazione suona, nel suo ordine: Live le segue su ogni telefono e il dispositivo del regista fa comunque partire il file, allineato battuta per battuta.</p>
   <p class="steps-title">Segnare le parti del brano</p>
   <ol class="steps">
-    <li>Aprire la pagina del brano e toccare <b class="ui">Edit song</b>. In <b class="ui">Details</b>, aprire <b class="ui">Tempo &amp; track</b>: la riga è sotto <b class="ui">Following the recording</b>. Sul telefono toccare prima <b class="ui">More tools</b>, in fondo a <b class="ui">Details</b>.</li>
-    <li>Toccare <b class="ui">Song parts on the recording</b>. La riga mostra <b class="ui">As written</b> (come scritto) o le sezioni segnate.</li>
+    <li>Aprire la pagina del brano e toccare <b class="ui">Edit song</b>. In <b class="ui">Details</b>, aprire <b class="ui">Tempo &amp; track</b>: la riga è in fondo.</li>
+    <li>Toccare <b class="ui">Song parts on the recording</b> (<b class="ui">Song parts on the track</b> se si suona con una base). La riga mostra <b class="ui">As written</b> (come scritto) o le sezioni segnate.</li>
     <li>In <b class="ui">Order</b>, togliere con × le sezioni che la registrazione salta e spostare le altre con le frecce nell'ordine della registrazione.</li>
     <li>In <b class="ui">Add a section</b>, toccare il nome di una sezione per aggiungerla in fondo, per esempio un ritornello che la registrazione ripete.</li>
-    <li>Toccare <b class="ui">Save</b>. Si salva subito sul brano.</li>
+    <li>Toccare <b class="ui">Done</b>, poi <b class="ui">Save</b> in alto nel brano.</li>
   </ol>
-  <figure class="shot" data-shot="live-v2-track-sections" data-device="phone"><figcaption>Song parts on the recording: l'ordine in cui le suona la registrazione, <b class="ui">Add a section</b>, <b class="ui">As written</b> e <b class="ui">Save</b>.</figcaption></figure>
+  <figure class="shot" data-shot="live-v2-track-sections" data-device="phone"><figcaption>Song parts on the recording: l'ordine in cui le suona la registrazione, <b class="ui">Add a section</b>, <b class="ui">As written</b> e <b class="ui">Done</b>.</figcaption></figure>
   <p class="steps-title">Buono a sapersi</p>
   <ul>
     <li>La riga c'è per un brano con una registrazione caricata e almeno due sezioni.</li>
-    <li>Le sezioni valgono per una registrazione. Se si cambia la registrazione del brano non si usano (la riga dice <b class="ui">Marked on another track</b>) finché non si segnano di nuovo.</li>
+    <li>Le sezioni valgono per una registrazione. Se si cambia la registrazione del brano non si usano finché non si segnano di nuovo.</li>
     <li><b class="ui">As written</b> le toglie: la registrazione suona il brano come è scritto.</li>
     <li>I cambi di tempo e la battuta 1 appartengono alla registrazione, quindi restano validi.</li>
     <li>Un ordine che la band imposta in Live, o <b class="ui">As written</b> lì, vince sulle sezioni della registrazione. Allora il dispositivo del regista non fa partire nessun file (vedi <a data-ref="live-v2-arrangement">Cambiare l'ordine in cui si suonano le sezioni di un brano</a>).</li>

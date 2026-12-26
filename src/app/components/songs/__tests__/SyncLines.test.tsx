@@ -491,5 +491,5 @@ it('Lyrics timing: Play looks like a button, and bar 1 is looked for under the n
   fireEvent.click(await row());
   const dialog = await screen.findByRole('dialog');
   expect(within(dialog).getByRole('button', { name: 'Play' }).className).toContain('border-');
-  expect(dialog).toHaveTextContent('set bar 1 under Tempo changes first');
+  expect(dialog).toHaveTextContent('set bar 1 under Where the song starts first');
 });

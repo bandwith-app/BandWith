@@ -12,7 +12,7 @@ import type { SongField } from '@/lib/setlistChanges';
 import type { SongDetails } from '@/lib/songDetailsSuggestion';
 import { TempoKeyTools } from '@/app/components/rehearsal/TempoKeyTools';
 import { KeyField } from './KeyField';
-import { BpmField } from './BpmField';
+import { BPM_IN_ROW, BpmField } from './BpmField';
 import { DurationField } from './DurationField';
 
 /*
@@ -220,7 +220,7 @@ export const SongInfoSheet: React.FC<{
       <PillField label={t('Original artist')} value={artist} onChange={(e) => setArtist(e.target.value)} autoComplete="off" />
       <div className="grid grid-cols-3 gap-2 items-start">
         <KeyField label={t('Key')} value={key} onChange={setKey} />
-        <BpmField value={bpm} onChange={setBpm} />
+        <BpmField className={BPM_IN_ROW} value={bpm} onChange={setBpm} />
         <DurationField seconds={duration} onChange={setDuration} />
       </div>
       <TempoKeyTools tapless bpm={bpm} onBpm={(v) => setBpm(v.slice(0, 3))} audioFile={null} storedAudio={song.audio_url || undefined} canTranspose={false} moved={0} onTranspose={() => {}} />

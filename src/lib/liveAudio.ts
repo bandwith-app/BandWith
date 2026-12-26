@@ -71,7 +71,7 @@ export function contextTimeAt(c: Pick<AudioContext, 'currentTime' | 'getOutputTi
 
 const CLICK = { bar: { hz: 1760, gain: 0.9 }, beat: { hz: 1175, gain: 0.65 }, tick: { hz: 880, gain: 0.25 } } as const;
 
-function playClick(c: AudioContext, when: number, kind: 'bar' | 'beat' | 'tick') {
+export function playClick(c: AudioContext, when: number, kind: 'bar' | 'beat' | 'tick') {
   const { hz, gain } = CLICK[kind];
   const osc = c.createOscillator();
   const g = c.createGain();

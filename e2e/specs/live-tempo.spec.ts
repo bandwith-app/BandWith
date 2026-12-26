@@ -32,8 +32,9 @@ test.describe('Song page: live mode fields', () => {
     await expect(app.page.getByText(app.t('From the chord chart.'))).toBeVisible();
     await ts('6/8').click();
     await app.page.getByRole('button', { name: app.t('2 bars'), exact: true }).click();
-    await app.button('One beat earlier', { exact: true }).click();
-    await expect(app.page.getByText(app.t('First note on beat {n}', { n: 2 }))).toBeVisible();
+    // 6/8 has two beats: a song that starts before the 1 starts on the second.
+    await app.page.getByRole('group', { name: app.t('The first note is on beat') }).getByRole('button', { name: '2', exact: true }).click();
+    await expect(app.page.getByText(app.t('It starts 1 beat before bar 1.'))).toBeVisible();
     // How you play it: the band alone, or with a track.
     await app.page.getByRole('tablist', { name: app.t('How you play it') }).getByRole('tab', { name: app.t('With a track'), exact: true }).click();
     await app.check('song editor, Timing');
