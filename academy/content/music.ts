@@ -558,7 +558,7 @@ const music: AreaModule = {
           type: "steps",
           title: "Chord shapes for guitar",
           items: [
-            "On a bigger screen, such as a tablet, tap **Shapes** in **Lyrics & chords** or in **Chart**: there is one card for each chord of the song. The arrows go through the shapes the app knows; **Draw** makes your own.",
+            "On a phone, tap a chord in **Lyrics & chords**, or its bar in **Chart**, then **Draw its shape**. On a bigger screen, such as a tablet, tap **Shapes**. There is one card for each chord of the song. The arrows go through the shapes the app knows; **Draw** makes your own.",
             "Turn on **Show them in the song** and the whole band sees them with the chords. Off, anyone can still tap a chord, over the words or in the chart, to see its shape.",
             "**Draw** is on every card: tap where the fingers go, and over a string for open or not played. **From fret** moves up the neck. **Use this** keeps your shape.",
           ],

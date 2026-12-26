@@ -21,15 +21,25 @@ export const ShapesBox: React.FC<{
   shown: boolean;
   onShown: (on: boolean) => void;
   onChange: (own: ShapeMap) => void;
-}> = ({ chords, own, shown, onShown, onChange }) => {
+  /** Opened from this chord: its strings at once. */
+  first?: string | null;
+}> = ({ chords, own, shown, onShown, onChange, first }) => {
   const t = useT();
-  const [at, setAt] = React.useState<string | null>(null);
+  const [at, setAt] = React.useState<string | null>(first ?? null);
+  const box = React.useRef<HTMLDivElement>(null);
+  // Its strings closed, its card is in sight.
+  React.useEffect(() => {
+    if (first) [...(box.current?.querySelectorAll<HTMLElement>('[data-chord-card]') ?? [])].find((x) => x.dataset.chordCard === first)?.scrollIntoView?.({ block: 'nearest' });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- as it opens
+  }, []);
   const put = (c: string, shape?: string) => {
+    // The one it has: no change to save, nor to undo.
+    if ((shape ?? shapesFor(c)[0]) === shapeOf(c, own)) return;
     const { [c]: _was, ...rest } = own;
     onChange(!shape || shape === shapesFor(c)[0] ? rest : { ...rest, [c]: shape });
   };
   return (
-    <div data-shapes-box className="flex flex-col gap-5">
+    <div ref={box} data-shapes-box className="flex flex-col gap-5">
       <label className="flex items-center gap-3 min-h-14 px-4 py-3 rounded-[16px] bg-card text-card-foreground cursor-pointer">
         <span className="flex-1 min-w-0 flex flex-col gap-0.5">
           <span className="bw-body-lg">{t('Show them in the song')}</span>
@@ -63,7 +73,7 @@ export const ShapesBox: React.FC<{
                 )}
                 <div className="self-stretch -mx-2 flex items-center justify-between">
                   {all.length > 1 ? <IconButton label={t('Shape before, {chord}', { chord })} size="sm" variant="ghost" icon={<ChevronLeft />} onClick={() => step(-1)} /> : <span className="w-9" />}
-                  <button type="button" onClick={() => setAt(c)} aria-label={t('Draw {chord} by hand', { chord })} className="min-h-11 inline-flex items-center gap-1 whitespace-nowrap bw-body-sm text-muted-foreground">
+                  <button type="button" onClick={() => setAt(c)} aria-label={t('Draw {chord} by hand', { chord })} className="min-h-11 min-w-11 inline-flex items-center justify-center gap-1 whitespace-nowrap bw-body-sm text-muted-foreground">
                     {mine ? t('Yours', { context: 'shape' }) : all.length > 1 ? `${n + 1}/${all.length}` : t('Draw', { context: 'verb' })}
                     <Pencil className="w-3 h-3" aria-hidden />
                   </button>
@@ -87,6 +97,22 @@ export const ShapesBox: React.FC<{
         }}
       />
     </div>
+  );
+};
+
+/** On a phone the way in is the chord itself: the shape it has, and its strings one tap away. */
+export const ShapeButton: React.FC<{ chord: string; own?: ShapeMap; onDraw: (chord: string) => void; className?: string }> = ({ chord, own, onDraw, className }) => {
+  const t = useT();
+  const shape = shapeOf(chord, own);
+  return (
+    <button type="button" data-draw-shape={chord} onClick={() => onDraw(chord)} className={cn('min-h-14 pl-2 pr-4 py-1.5 rounded-[14px] bg-card text-card-foreground inline-flex items-center gap-3 text-left', className)}>
+      <span className="w-9 shrink-0 flex items-center justify-center">{shape ? <ChordDiagram shape={shape} size={36} /> : <Plus className="w-5 h-5" aria-hidden />}</span>
+      <span className="bw-h3 normal-case shrink-0">
+        <ChordToken token={chord} />
+      </span>
+      <span className="min-w-0 bw-body-md">{t('Draw its shape')}</span>
+      <Pencil className="w-4 h-4 shrink-0" aria-hidden />
+    </button>
   );
 };
 
@@ -131,8 +157,9 @@ const Fretboard: React.FC<{ chord: string | null; shape?: string; app: boolean; 
     >
       <div className="flex flex-col gap-4">
         <p className="bw-body-md text-muted-foreground">{t('Tap where the fingers go. Tap over a string for open or not played.')}</p>
-        <div className="flex gap-5 items-start">
-          <div data-fretboard className="grid grid-cols-6 flex-1 max-w-[360px]">
+        {/* Side by side only where every string keeps a finger's width. */}
+        <div className="flex flex-wrap gap-x-5 gap-y-3 items-start">
+          <div data-fretboard className="grid grid-cols-6 flex-1 min-w-[min(100%,276px)] max-w-[360px]">
             {frets.map((x, s) => (
               <button
                 key={`h${s}`}
@@ -156,7 +183,7 @@ const Fretboard: React.FC<{ chord: string | null; shape?: string; app: boolean; 
                     aria-label={t('Fret {n}, string {s}', { n: r, s: 6 - s })}
                     aria-pressed={x === r}
                     onClick={() => set(s, x === r ? 0 : r)}
-                    className={cn('relative h-12 flex items-center justify-center border-b border-foreground/60', !i && (from === 1 ? 'border-t-4 border-t-foreground' : 'border-t'))}
+                    className={cn('relative h-11 flex items-center justify-center border-b border-foreground/60', !i && (from === 1 ? 'border-t-4 border-t-foreground' : 'border-t'))}
                   >
                     <span aria-hidden className="absolute inset-y-0 left-1/2 w-px bg-foreground/60" />
                     {x === r && <span className="relative w-8 h-8 rounded-full bg-foreground" />}
@@ -165,9 +192,9 @@ const Fretboard: React.FC<{ chord: string | null; shape?: string; app: boolean; 
               }),
             )}
           </div>
-          <div className="flex flex-col gap-2 pt-11">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2 sm:flex-col sm:items-start sm:pt-11">
             <span className="bw-body-sm text-muted-foreground">{t('From fret')}</span>
-            <div role="group" aria-label={t('From fret')} className="flex flex-wrap gap-2 max-w-[120px]">
+            <div role="group" aria-label={t('From fret')} className="flex flex-wrap gap-2 sm:max-w-[120px]">
               {FROM.map((n) => (
                 <Selector key={n} size="md" selected={from === n} onClick={() => setFrom(n)}>
                   {String(n)}

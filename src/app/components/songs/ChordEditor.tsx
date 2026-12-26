@@ -160,6 +160,7 @@ export function useChordPlacer({
   onSection,
   sectionPicked,
   side,
+  ofChord,
   fade,
 }: {
   text: string;
@@ -179,6 +180,8 @@ export function useChordPlacer({
   sectionPicked?: number | null;
   /** Next to "Chord on …": what else this word can take. */
   side?: React.ReactNode;
+  /** Under the song's chords: what the one picked can take. */
+  ofChord?: (chord: string) => React.ReactNode;
   /** The song's chords fade where the row goes on. */
   fade?: boolean;
 }): ChordPlacer {
@@ -699,6 +702,7 @@ export function useChordPlacer({
                       </button>
                     )}
                   </Chords>
+                  {selChord && ofChord?.(selChord)}
                   <form
                     className="flex gap-2"
                     onSubmit={(e) => {
