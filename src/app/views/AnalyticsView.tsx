@@ -689,7 +689,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboard
         <p className="bw-body-sm text-muted-foreground">
           {[
             t('By the day the money moved: client payments and other income in, musicians and expenses out.'),
-            flow.sent > 0 ? t('Money out includes {amount} sent to musicians and not confirmed yet.', { amount: overviewMoney(flow.sent) }) : null,
+            flow.sent > 0 ? t('Money out includes {amount} sent to musicians and not received yet.', { amount: overviewMoney(flow.sent) }) : null,
             flow.approx ? t('Payments with no day recorded are on the gig’s date.') : null,
             flow.check.length > 0 ? t('Some entries may be counted twice: check them in Money flow.') : null,
           ]

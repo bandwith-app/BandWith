@@ -924,12 +924,12 @@ const business: AreaText = {
           items: [
             "Tippe auf Start unter Du bist dran auf **Offene Auszahlungen** (oder auf den Button **Als gesendet markieren**). Du kannst auch den Gig öffnen und auf **GAGE & AUSZAHLUNGEN** tippen.",
             "Das Fenster **Gage & Auszahlungen** zeigt die **Band-Gage**, ob **Der Kunde** bezahlt hat, **OFFENE AUSZAHLUNGEN · {count}** mit dem Betrag und jeden Musiker mit seiner Gage. Hat der Kunde noch nicht bezahlt, erledige das zuerst, mit **RESTBETRAG** oder **Als bezahlt markieren**: Bis dahin haben die Musiker keinen Button.",
-            "Tippe neben einem Musiker auf **Als gesendet markieren**: Es wird gefragt, wie und wann ([[how-a-musician-was-paid]]). In der Zeile steht dann „Gesendet“ mit Zahlungsart und Tag, dazu **Noch nicht bestätigt**. Daraus wird „Bezahlt“, wenn der Musiker auf **Erhalten** tippt. Nach 30 Tagen ohne Antwort kannst du es selbst mit **Schließen** abschließen.",
+            "Tippe neben einem Musiker auf **Als gesendet markieren**: Es wird gefragt, wie und wann ([[how-a-musician-was-paid]]). In der Zeile steht dann „Gesendet“ mit Zahlungsart und Tag, dazu **Noch nicht erhalten**. Daraus wird „Erhalten“, wenn der Musiker auf **Erhalten** tippt. Nach 30 Tagen ohne Antwort kannst du es selbst mit **Schließen** abschließen.",
             "Oder tippe unter der Liste auf **Alle als gesendet markieren**. Das hält die Zahlung für die Musiker fest, denen etwas zusteht: die zugesagt haben, eine Gage über null haben und noch nicht bezahlt sind. Wer nicht zugesagt hat, bleibt, wie er ist.",
           ],
         },
         { type: "shot", id: "payouts-fee-sheet", caption: "Das Fenster Gage & Auszahlungen: die Band-Gage, ob der Kunde bezahlt hat, die offenen Auszahlungen und ein Button für jeden Musiker, dem noch etwas zusteht." },
-        { type: "p", text: "**Geld** hat dieselbe Liste unter **Du schuldest Musikern**, mit **Als gesendet markieren** für jeden Gig: Du siehst, wer was bekommt, gibst an, wie und wann, und **Bestätigen und Bescheid geben** hält es fest. Die Meldung danach hat **Rückgängig**. Ein bezahlter Musiker verschwindet sofort aus der Liste; auf Start bleibt **1 Gage nicht bestätigt** unter Du bist dran, bis er bestätigt. Siehe [[analytics]]." },
+        { type: "p", text: "**Geld** hat dieselbe Liste unter **Du schuldest Musikern**, mit **Als gesendet markieren** für jeden Gig: Du siehst, wer was bekommt, gibst an, wie und wann, und **Bestätigen und Bescheid geben** hält es fest. Die Meldung danach hat **Rückgängig**. Ein bezahlter Musiker verschwindet sofort aus der Liste; auf Start bleibt **1 Gage noch nicht erhalten** unter Du bist dran, bis er bestätigt. Siehe [[analytics]]." },
         {
           type: "roles",
           rows: [
@@ -1017,8 +1017,8 @@ const business: AreaText = {
           title: "Was du siehst",
           items: [
             "**GESPIELTE GIGS · {year}**: die Summe deiner Gagen für die Gigs, die in dem Jahr schon gespielt sind.",
-            "**BEZAHLT**, **OFFEN** und **DEMNÄCHST**: was du bekommen hast, was die Band dir noch schuldet und die Gigs, die noch kommen. Dazu **NICHT BESTÄTIGT**, solange eine Zahlung auf deine Bestätigung wartet.",
-            "Jeden Gig mit Datum und deiner Gage. Eine Zahlung, die der Admin festgehalten hat, sagt, wer sie geschickt hat, wie und wann, zum Beispiel Gesendet von Mike · Zelle · 14. Nov., mit der Notiz des Admins und einem Button **Erhalten**: Tippe darauf, wenn das Geld angekommen ist, und die Zeile wechselt zu Bezahlt. Nichts angekommen? Tippe auf **Nicht erhalten**: Die Admins der Band bekommen eine Benachrichtigung. **Erhalten** aus Versehen angetippt? Die Meldung danach hat **Rückgängig**.", "**So werde ich bezahlt**: die Methode und die Kennung, die die Admins sehen, wenn sie dich bezahlen. Tippe auf **Hinzufügen** (oder **Ändern**), um sie festzulegen.",
+            "**ERHALTEN**, **OFFEN** und **DEMNÄCHST**: was du bekommen hast, was die Band dir noch schuldet und die Gigs, die noch kommen. Dazu **NOCH NICHT ERHALTEN**, solange eine Zahlung auf deine Bestätigung wartet.",
+            "Jeden Gig mit Datum und deiner Gage. Eine Zahlung, die der Admin festgehalten hat, sagt, wer sie geschickt hat, wie und wann, zum Beispiel Gesendet von Mike · Zelle · 14. Nov., mit der Notiz des Admins und einem Button **Erhalten**: Tippe darauf, wenn das Geld angekommen ist, und die Zeile wechselt zu Erhalten. Nichts angekommen? Tippe auf **Nicht erhalten**: Die Admins der Band bekommen eine Benachrichtigung. **Erhalten** aus Versehen angetippt? Die Meldung danach hat **Rückgängig**.", "**So werde ich bezahlt**: die Methode und die Kennung, die die Admins sehen, wenn sie dich bezahlen. Tippe auf **Hinzufügen** (oder **Ändern**), um sie festzulegen.",
             "Die zwei Chips oben wechseln zwischen diesem und dem letzten Jahr.",
           ],
         },
@@ -1191,8 +1191,8 @@ const business: AreaText = {
           type: "list",
           title: "Jahressummen",
           items: [
-            "Jeder Musiker: seine Gigs, was im Jahr bezahlt wurde und was noch offen ist. Eine Zahlung, die der Musiker noch nicht bestätigt hat, steht getrennt, als **Gesendet, nicht bestätigt**.",
-            "Ein Musiker mit Gigs in mehr als einer Währung hat in der Datei eine Zeile pro Währung. Auf dem Bildschirm steht sein Geld in einer anderen Währung getrennt: bezahlt, noch offen und **Gesendet, nicht bestätigt**, jeweils in dieser Währung.",
+            "Jeder Musiker: seine Gigs, was im Jahr bezahlt wurde und was noch offen ist. Eine Zahlung, die der Musiker noch nicht bestätigt hat, steht getrennt, als **Gesendet, noch nicht erhalten**.",
+            "Ein Musiker mit Gigs in mehr als einer Währung hat in der Datei eine Zeile pro Währung. Auf dem Bildschirm steht sein Geld in einer anderen Währung getrennt: bezahlt, noch offen und **Gesendet, noch nicht erhalten**, jeweils in dieser Währung.",
             "„Im Jahr bezahlt“ geht nach Zahlungsdatum: Ein Gig aus dem letzten Jahr, der im Januar bezahlt wurde, zählt in diesem Jahr.",
             "Jede Vertretung: die für die Gigs des Jahres vereinbarten Gagen. Vertretungen werden in BandWith nicht als bezahlt markiert, und die Zeile sagt das.",
           ],

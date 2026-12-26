@@ -980,7 +980,7 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
           <h3 className={ROW_TITLE}>{t('What happened')}</h3>
           <ol className="flex flex-col">
             {shownHistory.map((a, i) => (
-              <li key={a.id} data-spot-around="" {...(a.id === openedRow ? spotAt('opened', answer) : {})} className={cn('flex items-baseline justify-between gap-3 py-2', i > 0 && 'border-t border-border')}>
+              <li key={a.id} data-large-stack data-spot-around="" {...(a.id === openedRow ? spotAt('opened', answer) : {})} className={cn('flex items-baseline justify-between gap-3 py-2', i > 0 && 'border-t border-border')}>
                 <span className="bw-body-sm min-w-0 [overflow-wrap:anywhere]">{activityText(a)}</span>
                 <span className="bw-label-xs text-muted-foreground shrink-0">{when(a.created_at)}</span>
               </li>

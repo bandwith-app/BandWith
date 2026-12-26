@@ -172,8 +172,8 @@ export const MemberStatsCard: React.FC<{ bandId: string; isAdmin: boolean; curre
                       {initialsOf(s.name)}
                     </span>
                     <div className="flex-1 min-w-0 flex flex-col gap-1" data-testid={fees ? 'money-musician-row' : undefined}>
-                      <div className="flex items-baseline justify-between gap-3 min-w-0">
-                        <span className="flex items-baseline gap-2 min-w-0">
+                      <div data-large-stack className="flex items-baseline justify-between gap-3 min-w-0">
+                        <span data-large-stack className="flex items-baseline gap-2 min-w-0">
                           <span className="bw-label-md truncate">{s.name}</span>
                           {s.instrument && (
                             <span className="bw-body-sm text-muted-foreground truncate">{instrumentText(s.instrument)}</span>
@@ -187,7 +187,7 @@ export const MemberStatsCard: React.FC<{ bandId: string; isAdmin: boolean; curre
                       <p className="bw-body-sm text-muted-foreground [overflow-wrap:anywhere]">{facts.join(' · ')}</p>
                       {((!fees && (owed > 0 || s.sent > 0)) || !s.is_active) && (
                         <div className="flex flex-wrap items-center gap-2">
-                          {!fees && s.sent > 0 && <Tag>{t('{amount} not confirmed', { amount: money(s.sent) })}</Tag>}
+                          {!fees && s.sent > 0 && <Tag>{t('{amount} not received yet', { amount: money(s.sent) })}</Tag>}
                           {!fees && owed > 0 && <Tag>{t('{amount} owed', { amount: money(owed) })}</Tag>}
                           {!s.is_active && <Tag>{t('Former member')}</Tag>}
                         </div>

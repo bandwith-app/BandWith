@@ -1624,7 +1624,7 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
                       key={srv.id}
                       className={cn('py-4 border-t border-border first:border-t-0 first:pt-0 flex flex-col gap-3 transition-opacity', !srv.is_active && 'opacity-60')}
                     >
-                      <div className="flex items-start gap-3 min-w-0">
+                      <div data-large-stack className="flex items-start gap-3 min-w-0">
                         <CheckDot
                           checked={srv.is_active}
                           label={srv.is_active ? t('On your quotes') : t('Hidden from your quotes')}
@@ -2243,7 +2243,7 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
                     <span className="bw-body-lg text-foreground">{t('Authorized signature (optional)')}</span>
                     <span className="bw-body-sm text-muted-foreground">{t("Appears bottom-right of the quote PDF above the signer's name.")}</span>
                   </div>
-                  <div className="flex gap-2">
+                  <div className="flex flex-wrap gap-2">
                     <Selector size="md" selected={signatureMode === 'upload'} onClick={() => setSignatureMode('upload')}>
                       {t('Upload image')}
                     </Selector>
@@ -2563,7 +2563,7 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
         <div className="px-4 max-w-2xl mx-auto w-full flex flex-col gap-3">
           {pricesReady && (
             <div data-testid="pricing-sample" className="[@media(max-height:480px)]:hidden flex flex-col gap-1">
-              <div className="flex items-center justify-between gap-3">
+              <div data-large-stack className="flex items-center justify-between gap-3">
                 <div className="flex flex-col gap-1 min-w-0">
                   <span className="bw-label-sm">{t('Sample quote')}</span>
                   <span className="bw-body-sm text-muted-foreground line-clamp-2">{sampleLabel}</span>

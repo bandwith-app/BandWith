@@ -227,7 +227,7 @@ export const AnalyticsPayoutsCard: React.FC<{
           askingGig && errorFor === askingGig.eventId
             ? refusedLocked
               ? t('The client has not paid this gig in full yet. The shares unlock when they have.')
-              : t('Could not mark the payouts as paid. Try again.')
+              : t('Could not mark the payouts as sent. Try again.')
             : null
         }
       />

@@ -84,7 +84,7 @@ const getCurrencySym = (currency?: string): string => currencySymbol(currency ||
 
 /** Figma "Event detail" key/value row: Body/MD label, Label/MD value. */
 const KeyValueRow: React.FC<{ label: React.ReactNode; value: React.ReactNode; strong?: boolean; detail?: React.ReactNode }> = ({ label, value, strong, detail }) => (
-  <div className="flex items-baseline justify-between gap-3 min-w-0">
+  <div data-large-stack className="flex items-baseline justify-between gap-3 min-w-0">
     {strong ? (
       <span className="bw-label-sm text-foreground">{label}</span>
     ) : detail ? (
