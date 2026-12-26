@@ -198,7 +198,9 @@ test('a notification about the same setlist, another app in front, a form that a
     window.dispatchEvent(new Event('blur'));
   });
   // Changes not saved: the question first, and Keep editing keeps the music.
-  await setlistPage(app).getByRole('button', { name: app.t('Edit'), exact: true }).first().click();
+  // While it plays the setlist's bar is the player: Edit is in its Options.
+  await app.page.getByRole('button', { name: app.t('Options'), exact: true }).filter({ visible: true }).last().click();
+  await app.page.getByRole('dialog').getByRole('button', { name: app.t('Edit setlist'), exact: true }).last().click();
   await app.settle();
   await setlistPage(app).getByRole('textbox').first().fill('Rooftop set, late');
   await app.page.evaluate(() => window.dispatchEvent(new CustomEvent('push-navigate', { detail: { screen: 'home' } })));
