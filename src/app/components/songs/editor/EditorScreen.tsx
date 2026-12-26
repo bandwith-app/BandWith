@@ -153,7 +153,7 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({ edit, pane, step, st
     voices: false,
   });
   const words = useWordsBox({ text: draft.lyrics, onChange: (lyrics, typing) => steps.change({ lyrics }, typing), placer, chart: draft.chart, shown: tab === 'words', onUndo: steps.undo });
-  const bars = useBars({ chart: draft.chart, words: draft.lyrics, songKey: draft.key || null, shown: tab === 'chart', wide, onChange: (chart, typing) => steps.change({ chart }, typing) });
+  const bars = useBars({ chart: draft.chart, stored: loaded.chord_chart as typeof draft.chart, words: draft.lyrics, songKey: draft.key || null, shown: tab === 'chart', wide, onChange: (chart, typing) => steps.change({ chart }, typing) });
 
   const go = (to: EditorTab, first?: Parameters<typeof steps.reset>[0]) => {
     words.stop(false);
@@ -425,12 +425,13 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({ edit, pane, step, st
                 edit={edit}
                 words={words}
                 onChange={(lyrics) => steps.change({ lyrics })}
+                onFix={(to) => steps.change(to)}
                 onPaste={paste}
                 onImport={() => setImporting('all')}
                 onChart={draft.chart ? undefined : () => setImporting('chords')}
               />
             )}
-            {tab === 'chart' && <EditorChart edit={edit} bars={bars} onChange={(chart) => steps.change({ chart })} onImport={() => setImporting('chords')} onAnalyze={analyze} />}
+            {tab === 'chart' && <EditorChart edit={edit} bars={bars} onChange={(chart) => steps.change({ chart })} onFix={(to) => steps.change(to)} onImport={() => setImporting('chords')} onAnalyze={analyze} />}
           </fieldset>
         </div>
         {edit.fileInputEl}
