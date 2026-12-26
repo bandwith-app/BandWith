@@ -36,15 +36,29 @@ test('@smoke a song’s menu: its views and Chords', async ({ app }) => {
   await openSong(app, 'Paper Boats');
   await openSongMenus(app);
   await whole(songPage(app).locator('[data-main-row]'));
+  // A phone on its side: one row at the bottom. The quick settings (they are in My setup too) had a second one, over the words.
+  if (app.page.viewportSize()!.height < 480) expect((await songPage(app).locator('[data-main-row]').boundingBox())!.height).toBeLessThan(64);
 });
 
 test('the editor: its three parts, and who sings', async ({ app }) => {
+  await openRepertoire(app);
   await openSongEditor(app, 'Paper Boats');
   await editorPart(app, 'words');
   await app.settle();
   await whole(songEditor(app).locator('[data-editor-tabs]'));
   const tabs = await songEditor(app).locator('[data-editor-tabs]').evaluate((el) => el.scrollWidth - el.clientWidth);
   expect(tabs, 'all three in sight').toBeLessThanOrEqual(1);
+  // Who sings: with the other tools over the page on a big screen; on a phone over the keys, once words are marked.
   const tools = songEditor(app).locator('[data-words-tools]');
-  if (await tools.count()) await whole(tools);
+  const bar = songEditor(app).locator('[data-words-bar]');
+  if (!(await tools.count())) {
+    await songEditor(app).locator('textarea').first().click();
+    await bar.getByRole('button', { name: app.t('Mark'), exact: true }).click();
+    await app.settle();
+  }
+  const at = (await tools.count()) ? tools : bar;
+  const parts = at.getByRole('group', { name: app.t('Styles'), exact: true }).getByRole('button');
+  await expect(parts.first()).toBeVisible();
+  expect(await parts.count(), 'the parts, and their names').toBeGreaterThan(3);
+  await whole(at);
 });

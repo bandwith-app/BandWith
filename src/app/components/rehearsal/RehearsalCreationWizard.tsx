@@ -48,11 +48,12 @@ import { useRemovedToast } from '@/app/components/ui/useSetUndo';
 import { putBack } from '@/lib/setBlocks';
 import { RehearsalReviewSetlistModal } from './RehearsalReviewSetlistModal';
 import { RehearsalSubsCard } from './RehearsalSubsCard';
-import { SavedSetlistPicker } from './SavedSetlistPicker';
+import { SavedSetlistPicker, setlistHint, unreadText } from './SavedSetlistPicker';
 import { toLocalDateString } from '../../../lib/dates';
 import { getActiveSymbol as sym, useCurrency } from '@/lib/currency';
 import { personName, personInitials } from '@/lib/personName';
 import { parseGenres } from '@/lib/songGenres';
+import { SavedCopyLine } from '@/app/components/bw/LoadFailed';
 import { t, useT, intlLocale, getLocale } from '@/lib/i18n';
 import { instrumentText } from '@/lib/instruments';
 import { useToastClear } from '@/app/hooks/useToastClear';
@@ -433,6 +434,9 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
   }, [editSetlistId]);
   const songsInSetlistSheet = !!editSetlistId && !savedSetlistEmpty;
 
+  const online = useOnline();
+  /** Songs and setlists come from the copy on this device (its day), or couldn't be read at all. */
+  const [copy, setCopy] = useState<{ savedAt?: number; unread?: boolean }>({});
   useEffect(() => {
     if (!selectedBand?.id) return;
     let live = true;
@@ -440,13 +444,15 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
       const lib = await loadRehearsalLibrary(selectedBand.id);
       if (!live) return;
       setLibrary(lib.songs.map(dbSongToRehearsalSong));
-      setTemplates(lib.setlists.map(({ setlist, songIds, keys }) => dbSetlistToTemplate(setlist, songIds, keys)));
+      setTemplates(lib.setlists.map(({ setlist, songIds, keys, unread, savedAt }) => ({ ...dbSetlistToTemplate(setlist, songIds, keys), unread, savedAt })));
+      setCopy({ savedAt: lib.savedAt, unread: lib.unread });
     };
     fetchSongData();
     return () => {
       live = false;
     };
-  }, [selectedBand?.id]);
+    // Back online: read again.
+  }, [selectedBand?.id, online]);
 
   // Saved times come back as 22:00:00; the wizard works in HH:MM.
   const [endTime, setEndTime] = useState<string>((typeof ds?.endTime === 'string' && ds.endTime) || (editingEvent ? editingEvent.endTime?.slice(0, 5) || '22:00' : proposal.end));
@@ -1216,7 +1222,6 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
   // the roster are told; you are marked as going.
   const others = data.members.filter((m) => m.id !== currentUserId && inAudience(m.id)).map((m) => m.name);
   // With no signal Create keeps it on this device and the notices leave with it, later: said as it is.
-  const online = useOnline();
   const nextStepLine =
     askedText(t, others, online) ??
     (online ? t('Only you are on this rehearsal: nobody else is told.') : t('No signal: it’s saved on this device and sent when you’re back online.'));
@@ -1689,7 +1694,7 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
             className={ROW_FIELD}
           />
           {placeSet && data.address && <p className="bw-body-sm text-muted-foreground pb-1 [overflow-wrap:anywhere]">{data.address}</p>}
-          <div role="group" aria-label={t('Recent places')} className="flex flex-wrap gap-2 pt-1 pb-2">
+          <div role="group" aria-label={t('Recent places')} className="flex flex-wrap gap-x-2 gap-y-4 pt-1 pb-2">
             {recentPlaces.filter((place) => place.name !== data.location).map((place) => (
               <Selector key={place.name} size="sm" selected={false} onClick={() => setData(prev => ({ ...prev, location: place.name, address: place.address ?? '' }))}>
                 {place.name}
@@ -1750,7 +1755,7 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
                 {t('Setlist template')}
               </PillButton>
             </div>
-            <SavedSetlistPicker templates={templates} onPick={applySavedSetlist} />
+            <SavedSetlistPicker templates={templates} savedAt={copy.savedAt} unread={copy.unread} onPick={applySavedSetlist} />
             {renderSongLists()}
           </FoldCard>
           {subsCard && (
@@ -2068,7 +2073,8 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
                 {t('New setlist')}
               </PillButton>
             </div>
-            {templates.length === 0 && <p className="bw-body-sm text-muted-foreground">{t('No saved setlists yet.')}</p>}
+            <SavedCopyLine savedAt={copy.savedAt} />
+            {templates.length === 0 && <p className="bw-body-sm text-muted-foreground">{copy.unread ? unreadText('all') : t('No saved setlists yet.')}</p>}
             <ul className="flex flex-col gap-2">
               {templates.slice(0, 4).map(template => {
                 const inQueue = queueIds.includes(template.id);
@@ -2077,12 +2083,10 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
                     <span className="flex-1 min-w-0 flex flex-col gap-0.5">
                       <span className="bw-body-md truncate">{template.name}</span>
                       <span className="bw-body-sm text-muted-foreground">
-                        {template.songIds.length === 1
-                          ? t('{count} song', { count: template.songIds.length })
-                          : t('{count} songs', { count: template.songIds.length })}
+                        {setlistHint(template)}
                       </span>
                     </span>
-                    <PillButton
+                    {!template.unread && <PillButton
                       variant={inQueue ? 'dark' : 'outline'}
                       size="sm"
                       fullWidth={false}
@@ -2090,7 +2094,7 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
                       onClick={() => handleAddToQueue(template.id)}
                     >
                       {inQueue ? t('Queued') : t('Add')}
-                    </PillButton>
+                    </PillButton>}
                   </li>
                 );
               })}

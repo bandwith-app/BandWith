@@ -36,6 +36,10 @@ export interface SetlistTemplate {
   id: string;
   name: string;
   songIds: string[]; // Order preserved
+  /** Its songs can't be read now and aren't on this device. */
+  unread?: boolean;
+  /** Its songs as kept on this device then (ms), older than the rest. */
+  savedAt?: number;
   /** By song: the key this setlist plays it in, when it has its own (330). */
   keys?: Record<string, string>;
   version: number;

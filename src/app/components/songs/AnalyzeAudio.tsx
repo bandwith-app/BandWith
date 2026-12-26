@@ -293,8 +293,8 @@ export const AnalyzeAudioSheet: React.FC<AnalyzeAudioSheetProps> = ({ open, onCl
               ))}
             </div>
             {step === 'review' && selected !== null && (
-              <div className="flex flex-col gap-2" role="group" aria-label={t('Chord for bar {bar}, beat {beat}', { bar: Math.floor(selected / 4) + 1, beat: (selected % 4) + 1 })}>
-                <div className="flex flex-wrap gap-2">
+              <div className="flex flex-col gap-4" role="group" aria-label={t('Chord for bar {bar}, beat {beat}', { bar: Math.floor(selected / 4) + 1, beat: (selected % 4) + 1 })}>
+                <div className="flex flex-wrap gap-x-2 gap-y-4">
                   {selected > 0 && cells[selected - 1].token && (
                     <Selector size="sm" selected={false} onClick={() => setCell(selected, cells[selected - 1].token as string)} className={onSheet(false)}>
                       {t('Same as before')}
@@ -305,7 +305,7 @@ export const AnalyzeAudioSheet: React.FC<AnalyzeAudioSheetProps> = ({ open, onCl
                   </Selector>
                 </div>
                 {[false, true].map((minor) => (
-                  <div key={String(minor)} className="flex flex-wrap gap-1">
+                  <div key={String(minor)} className="flex flex-wrap gap-x-1 gap-y-4">
                     {ROOTS.map((r) => {
                       const tok = minor ? `${r}-` : r;
                       return (

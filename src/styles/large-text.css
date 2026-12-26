@@ -183,6 +183,13 @@
   .bw-large-text [data-learning-line] > :first-child {
     flex-basis: min(100%, 17rem);
   }
+  /* The Duo's page, half a screen wide: the search has a line of its own, the button is under it ("Suchen" had 23 px). */
+  .bw-large-text [data-hub-find] {
+    flex-wrap: wrap;
+  }
+  .bw-large-text [data-hub-find] > * {
+    flex: 1 1 100%;
+  }
   /* The column of a tablet on its side (Songs, Setlists): a word is whole beside its count and its check. */
   .bw-large-text .bw-hub-rail > * {
     flex-shrink: 0;
@@ -394,6 +401,14 @@
   }
   .bw-large-text .flex:not(.flex-col):has(> button[data-variant]) > .flex-1 {
     flex-basis: min(100%, 14rem);
+  }
+  /* A song's last row measures itself (SongMainRow): it is on two lines only when it says so, or a phone
+     on its side kept the quick settings on a second one, over a line of the words. */
+  .bw-large-text [data-main-row]:not([data-level="3"]) {
+    flex-wrap: nowrap !important;
+  }
+  .bw-large-text [data-main-row] > [data-play] {
+    flex-shrink: 0 !important;
   }
   /* The date and time fields, and a chip with its price: as tall as their words. */
   .bw-large-text button[class~="h-[52px]"]:has(> .truncate) {

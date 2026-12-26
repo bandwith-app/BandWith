@@ -331,7 +331,7 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
             {/* Primary instrument */}
             <fieldset className="flex flex-col gap-2">
               <legend className="bw-label-sm text-muted-foreground mb-2">{tr('Instruments / roles')}</legend>
-              <div className="flex flex-wrap gap-2">
+              <div className="flex flex-wrap gap-x-2 gap-y-4">
                 {INSTRUMENT_OPTIONS.map(({ value }) => {
                   const isSelected = value === 'Other' ? showOther : parts.includes(value);
                   return (

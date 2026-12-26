@@ -48,7 +48,7 @@ const controls = {
 const regia = {
   available: true, on: true, turnOn: vi.fn(), turnOff: vi.fn(), heldBy: null, lostTo: null, dismissLost: vi.fn(),
   readiness: { withAudio: 0, ready: 0, missing: 0, noAudio: 2 }, downloading: null, cached: new Set(), audio: {}, failed: [],
-  retry: vi.fn(), nextPlayable: null, checking: false, error: null, dismissError: vi.fn(), play: vi.fn(), toggle: vi.fn(),
+  retry: vi.fn(), nextPlayable: null, checking: false, error: null, play: vi.fn(), toggle: vi.fn(),
   stop: vi.fn(), playing: false, loadedIndex: -1, output: null, outputWarning: null, playExtra: vi.fn(), keepAwake: false,
 } as unknown as StageRegia;
 

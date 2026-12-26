@@ -187,8 +187,9 @@ function cardSong(regia: StageRegia, songs: readonly CardSong[], currentIndex: n
 
 /** The card's Play has a track to play: it is the one thing in lime then, and the band's count stays calm. */
 export function regiaHasPlay(regia: StageRegia, songs: readonly CardSong[], currentIndex: number): boolean {
-  const { playNext, cantPlay } = cardSong(regia, songs, currentIndex);
-  return playNext || !cantPlay;
+  const { ended, cantPlay } = cardSong(regia, songs, currentIndex);
+  // The song shown can't play here: the next one's track is a calm button, or it would take the band past a song still to play.
+  return ended || !cantPlay;
 }
 
 /** Why a row's song can't play here; null when it can (also when its file is on the device all the same). */
@@ -227,7 +228,9 @@ export function useSmallCard(): boolean {
  * words, and a tap opens them all. Never in lime: lime is what to press.
  */
 export const RegiaMessages: React.FC<{ says: RegiaSays[]; small: boolean; lines?: number; onOpen: () => void; accent: string }> = ({ says, small, lines = 1, onOpen, accent }) => {
+  const t = useT();
   const shown = small ? says.slice(0, lines) : says;
+  const more = says.length - shown.length;
   return (
     <>
       {shown.map((m) => {
@@ -235,6 +238,14 @@ export const RegiaMessages: React.FC<{ says: RegiaSays[]; small: boolean; lines?
           <>
             {m.alert && <AlertTriangle className="w-4 h-4 shrink-0" style={{ color: accent }} aria-hidden />}
             <span className="flex-1 min-w-0 [overflow-wrap:anywhere]">{small ? m.short : m.full}</span>
+            {/* How many more are behind the tap. */}
+            {more > 0 && m === shown[shown.length - 1] && (
+              <span className="shrink-0 text-white">
+                {' '}
+                <span aria-hidden className="bw-num text-[13px] font-medium" style={MONO}>+{more}</span>
+                <span className="sr-only">{t('+{n} more', { n: more })}</span>
+              </span>
+            )}
           </>
         );
         const look = cn('w-full flex items-center gap-2 bw-body-sm text-left', m.alert ? 'text-white' : 'text-white/70');
@@ -468,39 +479,40 @@ export const RegiaBar: React.FC<BarProps> = ({ regia, songs, currentIndex, canAd
           ? t('Audio ready {ready}/{total} · {missing} need internet', { ready: readiness.ready, total: readiness.withAudio, missing: readiness.missing })
           : t('Audio ready {ready}/{total}', { ready: readiness.ready, total: readiness.withAudio });
 
+  // A song just picked that wasn't added.
+  const pick = regia.error?.kind === 'insert' ? t('The song couldn’t be added to the setlist.') : regia.error?.kind === 'changed' ? t('The setlist changed meanwhile. Pick the song again.') : null;
   // What the card says about the song shown (after Play, or before it when it is already known).
   const notice =
-    regia.error?.kind === 'insert'
-      ? t('The song couldn’t be added to the setlist.')
-      : regia.error?.kind === 'changed'
-        ? t('The setlist changed meanwhile. Pick the song again.')
-      : regia.error?.kind === 'load'
+      regia.error?.kind === 'load'
         ? `${t('“{title}” can’t be played.', { title: regia.error.title })} ${audioReasonText(regia.error.reason, t)}`
         : regia.error?.kind === 'no-audio' || (cantPlay && !shown?.audio && !nextOk)
           ? t('“{title}” has no audio: the band plays it live.', { title: regia.error?.kind === 'no-audio' ? regia.error.title : shown!.title })
           : cantPlay && shownFailed
             ? `${t('“{title}” can’t be played.', { title: shown!.title })} ${audioReasonText(shownFailed, t)}`
             : null;
-  const previous = !notice && regia.loadedId === shown?.id ? regia.previous : null;
+  const previous = !notice && !pick && regia.loadedId === shown?.id ? regia.previous : null;
   // Ready, not started with the count: said in full, with its own button (Play is the band's).
   const held = !!previous && !!regia.previousHeld;
-  // First what was just asked for and didn't work, then where the sound goes, then a song known not to play.
   const failure = notice
     ? {
         alert: true,
         full: notice,
         short:
-          regia.error?.kind === 'load' || (!regia.error && shownFailed)
+          regia.error?.kind === 'load' || (regia.error?.kind !== 'no-audio' && shownFailed)
             ? t('“{title}” can’t be played.', { title: regia.error?.kind === 'load' ? regia.error.title : shown!.title })
             : notice,
       }
     : null;
   const silence = quiet && small ? quietSays : null;
   const outputName = regia.output && !regia.outputWarning ? t('Output: {name}', { name: regia.output.name || outputKindLabel(regia.output.kind, t) }) : null;
+  // First what hurts most on stage: a song sounding from the wrong place, one that can't play, then the rest.
+  const outWarning = regia.outputWarning ? [outputSays(regia.outputWarning, t)] : [];
+  const sounding = playing || loading;
   const says: RegiaSays[] = [
-    ...(failure && regia.error ? [failure] : []),
-    ...(regia.outputWarning ? [outputSays(regia.outputWarning, t)] : []),
-    ...(failure && !regia.error ? [failure] : []),
+    ...(sounding ? outWarning : []),
+    ...(failure ? [failure] : []),
+    ...(sounding ? [] : outWarning),
+    ...(pick ? [{ alert: true, full: pick, short: pick }] : []),
     ...(silence ? [{ ...silence, row: <QuietLiveRow regia={regia} started={started} /> }] : []),
     // On a small screen its row says it, and opens it.
     ...(held && !small ? [{ status: true, full: previousRecordingText(previous!, t, true), short: '' }] : []),
@@ -510,10 +522,10 @@ export const RegiaBar: React.FC<BarProps> = ({ regia, songs, currentIndex, canAd
           : { full: outputName, short: outputName }]
       : []),
   ];
-  // Held, on a small screen: its row is what matters, the output line waits in the sheet.
+  // Held, on a small screen: its row is what matters, after what there is to do (a warning, silencing the device).
   const lines = tight || held ? 1 : 2;
-  const shownSays = held && small ? says.filter((m) => m.alert) : says;
-  const songSaid = small && tight && !!failure && shownSays[0] === failure && cantPlay && regia.status !== 'paused' && regia.error?.kind !== 'insert' && regia.error?.kind !== 'changed';
+  const shownSays = held && small ? says.filter((m) => m.alert || m.row) : says;
+  const songSaid = small && tight && !!failure && shownSays[0] === failure && cantPlay && regia.status !== 'paused';
   const listOpen = showFailed && !downloading && failed.length > 0;
 
   return (
@@ -665,9 +677,9 @@ export const RegiaBar: React.FC<BarProps> = ({ regia, songs, currentIndex, canAd
               } else void regia.toggle();
             }}
             aria-busy={loading || undefined}
-            className={cn('flex-1 min-w-0 flex items-center justify-center gap-2 min-h-14 rounded-[20px] bw-button-sm', cantPlay && !playNext ? 'bg-white/10 text-white' : 'text-black')}
-            // Nothing here has a track to play: the band's Count in is the one in lime.
-            style={cantPlay && !playNext ? undefined : { backgroundColor: accent }}
+            className={cn('flex-1 min-w-0 flex items-center justify-center gap-2 min-h-14 rounded-[20px] bw-button-sm', cantPlay && !ended ? 'bg-white/10 text-white' : 'text-black')}
+            // The song shown has no track to play here: the band's Count in is the one in lime.
+            style={cantPlay && !ended ? undefined : { backgroundColor: accent }}
           >
             {loading ? (
               <Loader2 className="w-6 h-6 shrink-0 animate-spin" aria-hidden />

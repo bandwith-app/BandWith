@@ -468,7 +468,7 @@ const people: AreaText = {
           title: "Qué ve el sustituto",
           items: [
             "«… busca un sustituto para este concierto.» con la fecha, las horas de montaje, prueba de sonido y show, la sala, la ciudad, el papel y el caché ofrecido, y «El concierto es para el primer sustituto que diga que sí.»",
-            "Tres respuestas: **Estoy**, **Aún no sé**, **No puedo**, y **Mensaje a la banda (opcional)**.",
+            "Tres respuestas: **Me apunto**, **Aún no sé**, **No puedo**, y **Mensaje a la banda (opcional)**.",
             "Después de un sí: «El puesto es tuyo.», la setlist de ese concierto, la dirección, **Abrir en Mapas** y **Añadir al calendario** (**Calendario de Apple · Outlook**, **Google Calendar** o **Suscribirse · se actualiza solo**).",
             "**Cambiar tu respuesta** sigue disponible hasta el concierto.",
             "Si la banda cambia el concierto después de la respuesta: **Algo ha cambiado** con los valores antiguos y nuevos, y **Sigue bien** o **Ya no puedo**.",
@@ -546,7 +546,7 @@ const people: AreaText = {
           items: [
             "El título del concierto y la banda, con un estado: **Esperando tu respuesta**, **El puesto es tuyo**, **Confirmarás más adelante**, **Dijiste que no puedes**, **Ya está cubierto**, **Solicitud retirada**, **Concierto cancelado** o **Concierto terminado**.",
             "Fecha, montaje, prueba de sonido, show, sala, ciudad, papel y **Caché ofrecido**. La dirección aparece después de un sí.",
-            "Para responder: **Estoy**, **Aún no sé** o **No puedo**, con un mensaje opcional. Más tarde, **Cambiar tu respuesta**.",
+            "Para responder: **Me apunto**, **Aún no sé** o **No puedo**, con un mensaje opcional. Más tarde, **Cambiar tu respuesta**.",
             "Si el concierto ha cambiado: **Algo cambió**, y luego **Sigue bien** o **Ya no puedo**.",
             "Después de un sí: **Abrir en Mapas**, **Añadir al calendario**, **Google Calendar** y **Suscribirme a mis conciertos**.",
           ],

@@ -174,7 +174,8 @@ export const SongSetupSheet: React.FC<SongSetupProps> = ({ open, onClose, read, 
         )}
         <div className="flex flex-col gap-2 pt-3">
           <span className="bw-label-sm text-muted-foreground">{t('Songs open on')}</span>
-          <SegmentedTabs label={t('Songs open on')} value={read.usual} onChange={read.setUsual} tabs={SONG_TABS.map((value) => ({ value, label: label(value) }))} />
+          {/* Each name has the room it needs: in thirds "Songtext" was cut on the smallest phones. */}
+          <SegmentedTabs className="[&>button]:flex-auto [&>button]:px-2" label={t('Songs open on')} value={read.usual} onChange={read.setUsual} tabs={SONG_TABS.map((value) => ({ value, label: label(value) }))} />
           {why && <p className="bw-body-sm text-muted-foreground">{why}</p>}
         </div>
         {goesOn && (

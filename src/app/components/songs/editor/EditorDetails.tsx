@@ -416,7 +416,7 @@ export const EditorDetails: React.FC<EditorDetailsProps> = ({ edit, wide, laptop
       {transpose}
     </>
   ) : (
-        <button type="button" data-more onClick={onMore} className="w-full min-h-14 flex items-center gap-3 px-4 py-3 rounded-[16px] border border-border text-left">
+        <button type="button" data-more onClick={onMore} className="shrink-0 w-full min-h-14 flex items-center gap-3 px-4 py-3 rounded-[16px] border border-border text-left">
           <span className="flex-1 min-w-0 flex flex-col gap-0.5">
             <span className="bw-body-lg">{t('More tools')}</span>
             <span className="bw-body-sm text-muted-foreground">

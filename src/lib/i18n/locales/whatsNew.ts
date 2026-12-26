@@ -373,7 +373,7 @@ const rows: Record<string, Record<Locale, string>> = {
   "I’m in / I’m out and poll votes right from the push.": {
     it: "Ci sono / Non ci sono e i voti ai sondaggi direttamente dalla notifica.",
     es: "Voy / No voy y los votos de encuestas directamente desde la notificación.",
-    fr: "J’y suis / Je n’y suis pas et les votes aux sondages directement depuis la notification.",
+    fr: "Je viens / Je ne peux pas et les votes aux sondages directement depuis la notification.",
     de: "Bin dabei / Bin nicht dabei und Umfrage-Stimmen direkt aus der Mitteilung.",
     pt: "Vou / Não vou e votos em enquetes direto da notificação.",
   },

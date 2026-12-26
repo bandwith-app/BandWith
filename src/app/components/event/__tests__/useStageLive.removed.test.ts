@@ -84,7 +84,9 @@ const bleStub = { status: 'off', publish: () => {}, publishLive: () => {}, burst
 // Like the real hook: a phone's publish serves a state only while that render says it leads
 // (useStageBle's `publish`: `if (!isLeader) return`). What a leading phone served, in order.
 const bleServed: { songId: string | null | undefined; from: string }[] = [];
-const bleLeading = { ...bleStub, publish: (s: { songId?: string | null; from: string }) => bleServed.push({ songId: s.songId, from: s.from }) };
+/** What went over Bluetooth on the row of a song: playheads and counts. */
+const bleLive: unknown[] = [];
+const bleLeading = { ...bleStub, publishLive: (_e: string, s: unknown) => bleLive.push(s), publish: (s: { songId?: string | null; from: string }) => bleServed.push({ songId: s.songId, from: s.from }) };
 vi.mock('../useStageBle', () => ({ useStageBle: (o: { isLeader: boolean }) => (o.isLeader ? bleLeading : bleStub) }));
 
 // Each phone's account name, read once when the phone opens Live (C-4).
@@ -96,6 +98,18 @@ vi.mock('@/lib/AuthContext', () => ({
   },
 }));
 
+const saves = vi.hoisted(() => ({ rows: [] as { id: string; set_number: number }[][], error: null as unknown }));
+vi.mock('@/lib/services/songs', async (o) => ({
+  ...(await o<object>()),
+  saveStageOrder: async (_list: string, rows: { id: string; set_number: number }[]) => {
+    saves.rows.push(rows);
+    return { data: null, error: saves.error };
+  },
+}));
+const pushes = vi.hoisted(() => ({ n: 0 }));
+vi.mock('@/lib/services/setlistNotify', () => ({ notifySetlistSaved: async () => void (pushes.n += 1), diffSetlist: () => null }));
+vi.mock('@/lib/sessionUser', () => ({ sessionUserId: async () => 'user-1' }));
+
 import { useStageLive } from '../useStageLive';
 import { startPlayhead, stopPlayhead } from '@/lib/playhead';
 import { startCountIn } from '@/lib/countIn';
@@ -106,7 +120,7 @@ import { meterOf } from '@/lib/meter';
 // later jumped one song ahead. Nothing that comes or goes moves what is being read: the song stays, on
 // every phone, until the leader moves on.
 // Made-up set for a Hoboken bar gig.
-type Row = { id: string; songId: string; title: string; artist?: string; lyrics?: string };
+type Row = { id: string; songId: string; title: string; artist?: string; lyrics?: string; setNumber?: number };
 const TITLES = ['Harbor Lights', 'Paper Boats', 'First Light', 'River Street', 'Last Train'];
 const SONGS: Row[] = TITLES.map((title, i) => ({ id: `row-${i + 1}`, songId: `song-${i + 1}`, title, artist: 'The Harbor Lights' }));
 const without = (...ids: string[]) => SONGS.filter((s) => !ids.includes(s.id));
@@ -141,6 +155,10 @@ beforeEach(() => {
   told.length = 0;
   deaf = false;
   bleServed.length = 0;
+  bleLive.length = 0;
+  saves.rows.length = 0;
+  saves.error = null;
+  pushes.n = 0;
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'Date', 'performance'] });
 });
 afterEach(() => {
@@ -322,7 +340,7 @@ describe('…and put back while the band is still on it', () => {
   const last = [...without('row-3'), BACK];
   const inPlace = [SONGS[0], SONGS[1], BACK, SONGS[3], SONGS[4]];
 
-  it.each([['last', last, null], ['in its old place', inPlace, 'row-4']] as const)('%s: everyone is on its new row, nothing says Removed, and it is listed once', (_, songs, after) => {
+  it.each([['last', last], ['in its old place', inPlace]] as const)('%s: everyone is on its new row where it was, nothing says Removed, and Next is the song that came after', (_, songs) => {
     const { lead, sax, both } = band();
     both({ songs: without('row-3') });
     both({ songs: [...songs] });
@@ -330,16 +348,118 @@ describe('…and put back while the band is still on it', () => {
       expect(at(p)).toBe('row-9');
       expect(p.result.current.removed).toBeNull();
       expect(p.result.current.songs[p.result.current.index]).toMatchObject({ title: 'First Light', artist: 'The Harbor Lights' });
-      expect(ids(p)).toEqual(songs.map((s) => s.id));
+      expect(ids(p)).toEqual(inPlace.map((s) => s.id));
       // The screen keeps its place by it.
       expect(p.result.current.rowKey('row-9')).toBe('row-3');
     }
     expect(states[states.length - 1]).toMatchObject({ songId: 'row-9', back: 'row-3' });
     expect(states[states.length - 1]).not.toHaveProperty('removed');
-    if (after) {
-      next(lead);
-      expect([at(lead), at(sax)]).toEqual([after, after]);
-    }
+    next(lead);
+    expect([at(lead), at(sax)]).toEqual(['row-4', 'row-4']);
+  });
+
+  /** The songs in two sets, the one taken out in the first; adding puts it at the end of the second. */
+  const inSets = (rows: Row[]) => rows.map((r) => ({ ...r, setNumber: ['row-1', 'row-2', 'row-3'].includes(r.id) ? 1 : 2 }));
+
+  it('its old place is saved too, in its old set, and nobody is told; another phone saves nothing', async () => {
+    const { both, lead, sax } = band();
+    both({ songs: inSets(SONGS) });
+    both({ songs: inSets(without('row-3')) });
+    both({ songs: inSets(last) });
+    expect(lead.result.current.songs.map((s) => s.setNumber)).toEqual([1, 1, 1, 2, 2]);
+    await act(() => vi.advanceTimersByTimeAsync(25_000));
+    expect(saves.rows.map((rows) => rows.map((r) => [r.id, r.set_number]))).toEqual([[['row-1', 1], ['row-2', 1], ['row-9', 1], ['row-4', 2], ['row-5', 2]]]);
+    expect(pushes.n).toBe(0);
+    expect(lead.result.current.saveState).toBe('idle');
+    // Read again as saved, then changed by someone else: theirs.
+    both({ songs: inSets(inPlace) });
+    const theirs = [SONGS[1], SONGS[0], BACK, SONGS[3], SONGS[4]];
+    both({ songs: theirs });
+    expect([ids(lead), ids(sax)]).toEqual([theirs.map((s) => s.id), theirs.map((s) => s.id)]);
+  });
+
+  it('moved by hand meanwhile by whoever put it back: their order, on every phone, and nothing is saved over it', async () => {
+    const { both, lead, sax } = band();
+    both({ songs: without('row-3') });
+    both({ songs: last });
+    wait(5_000);
+    const theirs = [SONGS[0], SONGS[1], SONGS[3], BACK, SONGS[4]];
+    lead.set({ songs: theirs });
+    wait(100);
+    sax.set({ songs: theirs });
+    expect([ids(lead), ids(sax)]).toEqual([theirs.map((s) => s.id), theirs.map((s) => s.id)]);
+    await act(() => vi.advanceTimersByTimeAsync(25_000));
+    expect(saves.rows).toEqual([]);
+    expect([at(lead), at(sax)]).toEqual(['row-9', 'row-9']);
+    next(lead);
+    expect(at(sax)).toBe('row-5');
+  });
+
+  it('its old place given back by hand, then the setlist changed again: nothing is saved over it', async () => {
+    const { both, lead } = band();
+    both({ songs: without('row-3') });
+    both({ songs: last });
+    wait(4_000);
+    both({ songs: inPlace });
+    wait(4_000);
+    const theirs = [BACK, SONGS[0], SONGS[1], SONGS[3], SONGS[4]];
+    both({ songs: theirs });
+    await act(() => vi.advanceTimersByTimeAsync(25_000));
+    expect(saves.rows).toEqual([]);
+    expect(ids(lead)).toEqual(theirs.map((s) => s.id));
+  });
+
+  it('…changed while the leader is on another removed song, or removed again for good: nothing either', async () => {
+    const { both, lead } = band();
+    both({ songs: without('row-3') });
+    both({ songs: last });
+    next(lead);
+    // Row 4, now on screen, goes; somebody moves another song.
+    both({ songs: [SONGS[1], SONGS[0], SONGS[4], BACK] });
+    await act(() => vi.advanceTimersByTimeAsync(25_000));
+    expect(saves.rows).toEqual([]);
+
+    const again = band();
+    again.both({ songs: without('row-3') });
+    again.both({ songs: last });
+    again.both({ songs: without('row-3') });
+    await act(() => vi.advanceTimersByTimeAsync(25_000));
+    expect(saves.rows).toEqual([]);
+  });
+
+  it('a song added after it before the save goes last; the save refused: Live goes on as it is, with nothing said', async () => {
+    const { both, lead } = band();
+    both({ songs: without('row-3') });
+    both({ songs: last });
+    const more = [...last, { id: 'row-8', songId: 'song-8', title: 'Ferry Home', artist: 'The Harbor Lights' }];
+    both({ songs: more });
+    saves.error = new Error('changed');
+    await act(() => vi.advanceTimersByTimeAsync(25_000));
+    expect(saves.rows.map((rows) => rows.map((r) => r.id))).toEqual([['row-1', 'row-2', 'row-9', 'row-4', 'row-5', 'row-8']]);
+    expect(ids(lead)).toEqual(['row-1', 'row-2', 'row-9', 'row-4', 'row-5', 'row-8']);
+    expect(lead.result.current.saveState).toBe('idle');
+  });
+
+  it('removed and put back twice before the save: still in its place, saved once with its last row', async () => {
+    const { both, lead } = band();
+    both({ songs: without('row-3') });
+    both({ songs: last });
+    both({ songs: without('row-3') });
+    both({ songs: [...without('row-3'), { ...BACK, id: 'row-10' }] });
+    expect(ids(lead)).toEqual(['row-1', 'row-2', 'row-10', 'row-4', 'row-5']);
+    await act(() => vi.advanceTimersByTimeAsync(25_000));
+    expect(saves.rows.map((rows) => rows.map((r) => r.id))).toEqual([['row-1', 'row-2', 'row-10', 'row-4', 'row-5']]);
+  });
+
+  // A phone that follows over Bluetooth has no new row: a playhead on it stopped its light.
+  it('the running song isn’t said again over Bluetooth on the new row', () => {
+    const { both, lead } = band();
+    play(lead, 'row-3');
+    both({ songs: without('row-3') });
+    bleLive.length = 0;
+    both({ songs: last });
+    expect(bleLive).toEqual([]);
+    expect(lead.result.current.playhead.state).toMatchObject({ on: true, songId: 'row-9' });
   });
 
   it('seen only once it is back (one save, or the first read missed): the word never shows', () => {

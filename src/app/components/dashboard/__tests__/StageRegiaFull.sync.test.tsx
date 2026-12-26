@@ -87,7 +87,7 @@ const regia = (over: Partial<StageRegia> = {}): StageRegia =>
     nextPlayable: 1,
     checking: false,
     error: null,
-    dismissError: vi.fn(),
+   
     output: null,
     outputWarning: null,
     status: 'ready',

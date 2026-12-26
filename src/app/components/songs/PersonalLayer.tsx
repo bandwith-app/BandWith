@@ -465,7 +465,7 @@ export const MyNotesBar: React.FC<{ className?: string; parts?: 'all' | 'control
           >
             <Info className="w-5 h-5" />
           </button>
-          <div className={cn('flex items-center gap-2', inOptions ? 'order-3 w-full [&>button:first-child]:flex-1' : 'ml-auto')}>
+          <div className={cn('flex items-center gap-2', inOptions ? 'order-3 w-full [&>button:first-child]:flex-1' : 'flex-wrap ml-auto')}>
             {/* Always here: adding a note turns My notes on (no need to switch them on first). */}
             <button
               type="button"
@@ -966,7 +966,7 @@ const Sheets: React.FC = () => {
         {line && base && (
           <div className="flex flex-col gap-2">
             <p className="bw-body-md text-foreground">“{lyricsLineText(line)}”</p>
-            <div className="flex flex-wrap gap-2" role="group" aria-label={t('Note on')}>
+            <div className="flex flex-wrap gap-x-2 gap-y-4" role="group" aria-label={t('Note on')}>
               <Selector selected={anchor.type === 'line'} onClick={() => setAnchor({ type: 'line', ...base })}>
                 {t('Whole line')}
               </Selector>

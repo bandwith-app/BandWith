@@ -89,7 +89,8 @@ const readWarnings = async (app: App, bar: Locator) => {
     await expect(bar.getByRole('alert').filter({ hasText: /can’t be played/ })).toBeVisible();
     return;
   }
-  const line = bar.getByRole('button', { name: app.t('Sound from this device. Plug in the mixer.') });
+  // What hurts most first, the rest behind the tap (nothing plays: the song that can't; while one plays, where it sounds).
+  const line = bar.getByRole('alert').first().getByRole('button');
   await expect(line).toBeInViewport({ ratio: 1 });
   expect(await line.evaluate((el) => el.scrollWidth <= el.clientWidth), 'the warning is cut').toBe(true);
   await line.click();
@@ -472,7 +473,8 @@ test.describe('Stage manager mode (Regia): the admin plays, the band follows', (
     await expect(stage.getByRole('region', { name: app.t('Stage manager') })).toBeVisible();
     await openSetlistView(app);
     await expect(stage.getByRole('tablist', { name: app.t('Setlist') }).getByRole('tab', { name: app.t('Song'), exact: true })).toBeVisible();
-    const rowPlays = stage.getByRole('button', { name: /^Play (?!a song not in|next)/ });
+    // The first song's button says why it can't be played: it is a row like the others.
+    const rowPlays = stage.getByRole('button', { name: /^(Why “|Play (?!a song not in|next))/ });
     for (const i of [0, 1, 2]) await expect(rowPlays.nth(i)).toBeInViewport({ ratio: 1 });
   });
 
@@ -661,8 +663,8 @@ test.describe('Stage manager mode (Regia): the admin plays, the band follows', (
     await regiaBackToAdmin(app);
     const bar = app.page.getByRole('region', { name: app.t('Stage manager'), exact: true }).filter({ visible: true });
     await bar.getByRole('button', { name: /^Play/ }).first().click();
-    // And the band's clock (the transport's Play, count-in first), as on the night.
-    await app.page.locator('[data-v2-laptop-deck] > div:last-child').getByRole('button', { name: /^Play/ }).first().click();
+    // And the band's clock (the transport's own: "Count in" while the card above has Play), as on the night.
+    await app.page.locator('[data-v2-laptop-deck] > div:last-child').getByRole('button', { name: /^(Play|Count in)/ }).first().click();
     const music = app.page.locator('[data-v2-laptop-music]').filter({ visible: true });
     await expect(music).toHaveCount(1);
     await expect(app.page.locator('[data-v2-laptop-deck]').filter({ visible: true }).getByText(/Verse 2 in \d+ bars/i)).toBeAttached({ timeout: 15_000 });

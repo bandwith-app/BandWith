@@ -148,34 +148,23 @@ test('@smoke tap along with the track: every line tapped, saved on the song in t
 /** Owner, 12-22: every line lights a touch too early or too late, and I move them all together. */
 test('@smoke Move all lines: the line lit follows, Save moves every line by the same time', async ({ app }, info) => {
   await liveV2(app);
-  await app.editDb((db) => {
-    Object.assign(db.songs.find((s) => s.title === 'Ferry Lights')!, { line_timing: null });
-  });
+  // The demo's song is timed already (a line every 4 s from bar 1, at 1 s). Lines tapped here, saved, read back and
+  // then moved are in MoveLines.test.tsx: with them this one took 42 to 60 s on GitHub, the whole time it has.
+  await home(app);
+  const starts = async () => ((await app.readDb()).songs.find((s) => s.title === 'Ferry Lights')!.line_timing as { at: number[] } | null)?.at ?? [];
+  const before = await starts();
+  expect(before.length).toBeGreaterThan(0);
   await editDetails(app, 'Ferry Lights');
-  // Timed on the track first: a line every 4 s.
   await syncRow(app).click();
   await app.settle();
   const sheet = syncSheet(app);
-  await trackReady(app);
-  for (let i = 0; i < 8; i++) {
-    await seek(app, 2 + i * 4);
-    await sheet.locator('[data-sync-tap]').click();
-  }
-  await kept(app, sheet, app.t('Synced: tapped along with the track'));
-  const starts = async () => ((await app.readDb()).songs.find((s) => s.title === 'Ferry Lights')!.line_timing as { at: number[] } | null)?.at ?? [];
-  await expect.poll(async () => (await starts())?.length).toBeGreaterThan(0);
-  const before = await starts();
-
-  await home(app);
-  await editDetails(app, 'Ferry Lights');
-  await syncRow(app).click();
-  await app.settle();
   await trackReady(app);
   const panel = sheet.locator('[data-move-lines]');
   const later = panel.getByRole('button', { name: app.t('All lines {s} s later', { s: 0.5 }), exact: true });
   await later.scrollIntoViewIfNeeded();
   await fitsScreen(app, later, '0.5 s later');
-  await seek(app, 5.9);
+  // Just before the second line of the track (5 s): it is lit already, and half a second later it no longer is.
+  await seek(app, 4.9);
   const lit = panel.locator('[data-move-lit]');
   const second = await lit.textContent();
   await later.click();

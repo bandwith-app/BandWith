@@ -315,6 +315,31 @@ describe('useStageRegia (stage manager mode)', () => {
     expect(result.current.loadedId).toBe('r2');
   });
 
+  it('what went wrong is said until the band goes on', async () => {
+    const { result, rerender } = setup();
+    act(() => result.current.turnOn());
+    rerender({ currentId: 'r3' });
+    await act(async () => {
+      await result.current.play(2);
+    });
+    expect(result.current.error).toEqual({ kind: 'no-audio', title: 'Senza audio' });
+    rerender({ currentId: 'r3' });
+    expect(result.current.error).not.toBeNull();
+    rerender({ currentId: 'r1' });
+    expect(result.current.error).toBeNull();
+  });
+
+  it('…or until it is no longer so: its audio is here, or the signal is back', async () => {
+    const { result, rerender } = setup();
+    act(() => result.current.turnOn());
+    rerender({ currentId: 'r3' });
+    await act(async () => {
+      await result.current.play(2);
+    });
+    rerender({ currentId: 'r3', songs: [SONGS[0], SONGS[1], { ...SONGS[2], audio: 'sb://song-files/b/audio/3.mp3' }] });
+    expect(result.current.error).toBeNull();
+  });
+
   describe('a recording the band replaced, and the new one doesn’t come', () => {
     const OLD = { url: 'local:before', local: true, previous: true };
     const link = (ref: string) => ({ url: `https://x/${ref}`, local: false });

@@ -115,7 +115,7 @@ const together: AreaText = {
           type: "steps",
           items: [
             "Abre el ensayo desde el **Calendario** o desde Inicio.",
-            "Toca lo que quieras cambiar: el día y las horas, el lápiz junto al lugar, **Voy**, o **EDITAR** junto a las canciones, **NOTAS PARA LA BANDA** o **COSTE DE SALA**. Las tareas se escriben en la misma página, en **TAREAS**.",
+            "Toca lo que quieras cambiar: el día y las horas, el lápiz junto al lugar, **Vienen**, o **EDITAR** junto a las canciones, **NOTAS PARA LA BANDA** o **COSTE DE SALA**. Las tareas se escriben en la misma página, en **TAREAS**.",
             "Se abre un panel solo con esa parte. **Título, fecha y horarios** tiene también **Se repite**; **Plantilla** tiene **Seleccionar todo**.",
             "Toca **Guardar**. Sigue desactivado hasta que cambies algo.",
           ],
@@ -221,7 +221,7 @@ const together: AreaText = {
             "**Live**, arriba a la derecha: las canciones con letra, acordes y la luz del pulso, con el admin al mando ([[stage-mode]]). El día del ensayo, **Abrir Live** es el botón grande de abajo; si aún no hay canciones, el admin ve ahí **Elegir canciones**.",
             "El día, las horas y cuánto dura, juntos. Los admins los tocan para cambiarlos. El lugar está bajo el título, con **MAPA**.",
             "**Cabina**, bajo las canciones (admins): un miembro puede poner el audio y mover la pantalla de todos solo en este ensayo ([[stage-manager]]).",
-            "**Voy**, **Notas** y **Tareas**: a un toque, quién viene y qué respondió, las notas de las canciones y lo que hay que preparar.",
+            "**Vienen**, **Notas** y **Tareas**: a un toque, quién viene y qué respondió, las notas de las canciones y lo que hay que preparar.",
             "Las canciones del día. Toca una para abrirla y practicar; **EDITAR** (admins) o **SETLIST** abre la lista completa.",
             "**NOTAS PARA LA BANDA**: el objetivo o la nota del ensayo, si la hay (las notas por canción están en **NOTAS DEL ENSAYO**).",
             "**TAREAS**: qué preparar, quién lo hace y cuántas están hechas. Toca una tarea para marcarla.",
@@ -234,7 +234,7 @@ const together: AreaText = {
           rows: [
             { role: "admin", text: "Ve todo lo anterior, también el **COSTE DE SALA**, y puede editar o eliminar el ensayo." },
             { role: "member", text: "Ve el ensayo solo si el admin lo incluyó: horas, lugar, quién viene, canciones, notas y tareas. El coste del estudio no se muestra a los miembros. Para salirse está **Opciones**." },
-            { role: "deputy", text: "Un sustituto reservado para el concierto ve los ensayos hechos para él: la invitación, una nueva fecha, hora o lugar y la cancelación, en la app o por correo. Si el ensayo se repite, ve cada cuánto y hasta cuándo, y todas las fechas van a su calendario. Las canciones están en su página; las canciones nuevas llegan a los sustitutos en BandWith como notificación, sin correo. Responde **Estoy** o **No puedo**. Si dijo que no y la fecha cambia, la banda puede volver a preguntarle. Si el concierto se cancela, sus ensayos también se cancelan para él; cuando el concierto se recupera, se le vuelve a preguntar por los ensayos que aún quedan antes de él. Los demás ensayos de la banda siguen ocultos." },
+            { role: "deputy", text: "Un sustituto reservado para el concierto ve los ensayos hechos para él: la invitación, una nueva fecha, hora o lugar y la cancelación, en la app o por correo. Si el ensayo se repite, ve cada cuánto y hasta cuándo, y todas las fechas van a su calendario. Las canciones están en su página; las canciones nuevas llegan a los sustitutos en BandWith como notificación, sin correo. Responde **Me apunto** o **No puedo**. Si dijo que no y la fecha cambia, la banda puede volver a preguntarle. Si el concierto se cancela, sus ensayos también se cancelan para él; cuando el concierto se recupera, se le vuelve a preguntar por los ensayos que aún quedan antes de él. Los demás ensayos de la banda siguen ocultos." },
           ],
         },
         { type: "note", tone: "privacy", text: "El coste total de la sala es dinero de la banda y queda para los admins. Durante una encuesta, los miembros solo ven su parte («$12 cada uno»)." },
@@ -253,8 +253,8 @@ const together: AreaText = {
           type: "steps",
           title: "Responde",
           items: [
-            "En Inicio, en **Te toca**, o en el buzón (la campana), toca **Estoy** o **No puedo** en la línea del ensayo. O abre el ensayo desde **Calendario**.",
-            "En su página, **¿Vienes?** está en la barra de abajo, con **Estoy** y **No puedo**. Dice hasta cuándo responder, para que el admin pueda confirmar la sala.",
+            "En Inicio, en **Te toca**, o en el buzón (la campana), toca **Me apunto** o **No puedo** en la línea del ensayo. O abre el ensayo desde **Calendario**.",
+            "En su página, **¿Vienes?** está en la barra de abajo, con **Me apunto** y **No puedo**. Dice hasta cuándo responder, para que el admin pueda confirmar la sala.",
             "Para cambiarla, toca **Cambiar** junto a **Tu respuesta** y elige de nuevo. Si la app dice que los admins aún no lo saben, tu respuesta está guardada: toca **Reintentar** para enviar el aviso.",
           ],
         },
