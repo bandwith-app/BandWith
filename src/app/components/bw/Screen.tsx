@@ -288,7 +288,8 @@ export function useCollapsingHeader(on: boolean) {
     const row = rowRef.current;
     const title = titleRef.current;
     if (!row || !title) return;
-    const check = () => setCollapsed(title.getBoundingClientRect().bottom <= row.getBoundingClientRect().bottom);
+    // 6: the space under the letters. A short page may stop there, with neither the big name nor the small one in sight.
+    const check = () => setCollapsed(title.getBoundingClientRect().bottom <= row.getBoundingClientRect().bottom + (title.offsetHeight ? 6 : 0));
     check();
     // The page scroller is the nearest scrolling ancestor (hubs scroll their own pane).
     let scroller: HTMLElement | Window = window;
