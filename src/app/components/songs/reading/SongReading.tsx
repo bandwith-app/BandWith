@@ -90,6 +90,8 @@ export interface SongReadingProps {
   files: React.ReactNode;
   hasFiles: boolean;
   filesOpen: boolean;
+  /** Opened from To practice. */
+  practise?: boolean;
   onFilesClose: () => void;
   /** Opened from a setlist: its place there, and the song about to start by itself. */
   setlist?: SongInSetlist | null;
@@ -312,7 +314,7 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
       {semitones !== 0 && ` (${semitoneLabel(semitones)})`}
     </span>
   );
-  /** Played in another key in this setlist: that one, framed; mine after the place in the setlist, which is never cut. */
+  /** Played in another key in this setlist: that one, in bold; mine after the place in the setlist, which is never cut. */
   const moved = set?.key && p.written.key && set.key !== p.written.key ? set.key : null;
   const keyFact = moved ? (
     <span className="inline-flex items-center align-middle">
@@ -554,7 +556,7 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
           <div ref={p.parts.set('notes')} className="flex flex-col gap-2 [&:not(:empty)]:pt-2 [&:not(:empty)]:pb-1">
             {p.state && <div data-song-state>{p.state}</div>}
             {p.bandNote && <BandNote text={p.bandNote} own={p.options.notes.onlyMine} />}
-            <FromRehearsalStrip compact songId={song.id} bandId={song.band_id} title={song.title} lyrics={song.lyrics} onSaved={p.onSaved} />
+            <FromRehearsalStrip compact startOpen={p.practise} songId={song.id} bandId={song.band_id} title={song.title} lyrics={song.lyrics} onSaved={p.onSaved} />
             {/* My notes on the whole song and my files, whole, where I read them. */}
             <MyNotesBar parts="content" />
           </div>
@@ -577,7 +579,8 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
                 {/* A setlist is going on by itself: nothing to press, only what comes next (SoonCard). */}
                 {going ? null : isAdmin ? (
                   <>
-                    <PillButton fullWidth={false} icon={<Plus className="w-[18px] h-[18px]" />} onClick={() => p.onEdit('lyrics')}>
+                    {/* It plays all the same: Play is the main thing then. */}
+                    <PillButton variant={p.canPlay ? 'outline' : 'primary'} fullWidth={false} icon={<Plus className="w-[18px] h-[18px]" />} onClick={() => p.onEdit('lyrics')}>
                       {t('Add lyrics & chords')}
                     </PillButton>
                     {!p.hasFiles && (
@@ -587,7 +590,7 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
                     )}
                   </>
                 ) : (
-                  <PillButton fullWidth={false} icon={<MessageSquare className="w-[18px] h-[18px]" />} onClick={p.onSuggest}>
+                  <PillButton variant={p.canPlay ? 'outline' : 'primary'} fullWidth={false} icon={<MessageSquare className="w-[18px] h-[18px]" />} onClick={p.onSuggest}>
                     {t('Suggest the lyrics')}
                   </PillButton>
                 )}
