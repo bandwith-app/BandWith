@@ -336,7 +336,7 @@ export function useBars({ chart, stored: saved, song, words, songKey, shown, wid
         pad = (
           <div data-bars-pad={now} className="flex flex-col gap-3">
             {head}
-            <div data-pad-scroll className="flex flex-col gap-3 -mx-4 px-4 py-0.5 max-h-[max(200px,calc(100dvh-340px))] overflow-y-auto overflow-x-hidden overscroll-contain">
+            <div data-pad-scroll className="flex flex-col gap-3 -mx-4 px-4 py-0.5 max-h-[max(180px,calc(100dvh-360px))] overflow-y-auto overflow-x-hidden overscroll-contain">
               <Pad chart={chart} at={[s, b]} wide={wide} song={song} change={(f, j) => put(editBar(chart, s, j ?? b, f))} onPhrase={() => setMode('phrase')} />
             </div>
             <div className="flex justify-end">{done}</div>

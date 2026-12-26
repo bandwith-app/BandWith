@@ -232,7 +232,7 @@ export const PhraseBox: React.FC<PhraseBoxProps> = ({ chart, at, score, measure,
           <div className="relative" onPointerDown={down} onPointerMove={moveTo} onPointerUp={up} onPointerCancel={() => { hold.current = null; press.current = null; setGhost(null); }}>
             {mark && <span aria-hidden data-on className="absolute rounded-[6px] bg-foreground/15" style={{ left: mark.x - 5, width: mark.w + 10, top: 0, bottom: 0 }} />}
             {nextAt != null && drawn && <span aria-hidden data-next className="absolute w-[2px] rounded-full bg-foreground opacity-45" style={{ left: nextAt - 1, top: (drawn.notes[0]?.lines[0] ?? 0) - 8, height: (drawn.notes[0] ? drawn.notes[0].lines[1] - drawn.notes[0].lines[0] : 40) + 16 }} />}
-            <PhraseStaff grow time air={wide ? 3 : 0.8} xml={sheet} semitones={fixed ? ph!.up ?? 0 : 0} zoom={wide ? 1.25 : 1} label={notes.length === 1 ? t('{name}, 1 note', { name: shownName }) : t('{name}, {count} notes', { name: shownName, count: notes.length })} onDrawn={setDrawn} />
+            <PhraseStaff grow time air={!wide ? 0.8 : window.innerHeight < 900 ? 1.2 : 3} xml={sheet} semitones={fixed ? ph!.up ?? 0 : 0} zoom={wide ? 1.25 : 1} label={notes.length === 1 ? t('{name}, 1 note', { name: shownName }) : t('{name}, {count} notes', { name: shownName, count: notes.length })} onDrawn={setDrawn} />
           </div>
         </div>
       </div>
