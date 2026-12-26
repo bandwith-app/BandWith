@@ -8172,6 +8172,7 @@ const dict: Dictionary = {
   "No signal: the search needs it. You can still import a file.": "Sin señal: la búsqueda la necesita. Aun así puedes importar un archivo.",
   "Copied from the web, an iReal Pro link, or a file.": "Copiados de la web, de un enlace de iReal Pro o de un archivo.",
   "This song has its chords.": "Esta canción ya tiene acordes.",
+  "Written for an instrument in {key}: its key and chords come in as they sound.": "Escrito para un instrumento en {key}: el tono y los acordes entran como suenan de verdad.",
   "Nothing the app can use in there.": "Ahí no hay nada que la app pueda usar.",
   "No chords in there, only words. Paste lyrics takes those.": "Ahí no hay acordes, solo letra. Para eso está Pegar la letra.",
   "Choose one file at a time.": "Elige un archivo cada vez.",
