@@ -333,6 +333,11 @@ export const buildSeed = (): DemoDB => {
     }
   }
 
+  // 178: Jazz Club Night is a possible gig: what the members answered about the date.
+  const event_hold_answers: Row[] = ([[IDS.marta, 'free'], [IDS.jonah, 'free'], [IDS.lena, 'busy']] as const).map(([user_id, answer]) => ({
+    event_id: id(604), user_id, answer, answered_at: created,
+  }));
+
   // M1 (221): how each musician wants to be paid (the demo user has not said yet).
   const member_payout_prefs: Row[] = [
     { user_id: IDS.marta, method: 'venmo', handle: 'marta-c', updated_at: created },
@@ -705,7 +710,7 @@ export const buildSeed = (): DemoDB => {
     app_flags: [{ key: 'song_pages', enabled: true, min_app_version: null }],
     plan_limits: demoPlanLimits(), plan_settings: demoPlanSettings(),
     band_deputies, deputy_requests, event_drafts: [], demo_deputy_gigs, demo_member_busy, member_busy_days,
-    profiles, bands, band_members, songs, song_suggestions, song_folders: [], setlists, setlist_songs, events, event_members,
+    profiles, bands, band_members, songs, song_suggestions, song_folders: [], setlists, setlist_songs, events, event_members, event_hold_answers,
     rehearsal_setlist, rehearsal_tasks, song_proposals, proposal_votes: [], quotes, quote_musicians: [], quote_links, quote_activity,
     transactions, chats, chat_participants, messages, notifications, rehearsal_polls, rehearsal_poll_options,
     rehearsal_poll_votes, rehearsal_poll_sub_answers, task_templates, contracts, rider_answers, event_stage, band_stage, band_stage_terms, inventory, gear_kits, gear_kit_items, event_gear_kits, event_gear_packed: [], onboarding_progress, member_invites: [],

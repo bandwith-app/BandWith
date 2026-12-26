@@ -129,11 +129,14 @@ test.describe('admin: who is free for the quote', () => {
       db.event_hold_answers = [{ event_id: ev.id, user_id: marta.id, answer: 'free', answered_at: new Date().toISOString() }];
     });
     await openEvent(app, SEED.tentativeGig);
-    const answers = eventDetail(app).getByTestId('date-hold-answers');
+    // One list: the lineup, each person's word is their answer about the date.
+    const answers = eventDetail(app).getByRole('region', { name: app.t('Lineup availability') });
     await answers.scrollIntoViewIfNeeded();
     await expect(answers).toBeVisible();
-    await expect(answers.getByTestId('hold-free')).toContainText(/Marta/);
-    await expect(answers.getByTestId('hold-none')).toContainText(/Jonah/);
+    const row = (name: RegExp) => answers.getByTestId('date-lineup-row').filter({ hasText: name });
+    await expect(row(/Marta/)).toContainText(app.t('FREE'));
+    await expect(row(/Jonah/)).toContainText(app.t('NO ANSWER'));
+    await expect(eventDetail(app).getByTestId('date-hold-answers')).toHaveCount(0);
     await app.check('quote with the hold answers');
   });
 });

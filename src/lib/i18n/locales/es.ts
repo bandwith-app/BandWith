@@ -3799,6 +3799,7 @@ const dict: Dictionary = {
   "No members to ask yet.": "Aún no hay miembros a quienes preguntar.",
   "Nobody yet": "Nadie todavía",
   "On the lineup": "En la formación",
+  "Not on the lineup": "No está en la formación",
   "Members see only the day, time and place, and keep the date free until you confirm.": "Los miembros solo ven el día, la hora y el lugar, y reservan la fecha hasta que confirmes.",
   "Free ({count})": "Libres ({count})",
   "Can't ({count})": "No pueden ({count})",

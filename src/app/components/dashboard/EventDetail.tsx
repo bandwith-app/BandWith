@@ -204,6 +204,8 @@ import { spot, spotScope, type SpotLoaded } from '@/lib/spotlight';
 import { EDIT_CARDS, type EditCard, type EditKind } from '@/lib/eventOverviewEdit';
 import { editedAs } from '@/lib/services/cancelledMeanwhile';
 import { subscribeEventEdit, takeEventEdit } from '@/lib/pendingEventEdit';
+import { useDateHoldAnswersRead } from '@/app/hooks/useDateHolds';
+import { dateLineup, type DateLineupRow } from '@/lib/dateLineup';
 import { DateHoldAnswers } from '@/app/components/dashboard/DateHoldAnswers';
 import { durationLabel } from '@/lib/gigDuration';
 import { usePosture } from '@/lib/posture';
@@ -1288,6 +1290,20 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     ),
     [dbMembers, myYesCounts, currentUserId, canSeeSubs, deputyRequests, bandCovers],
   );
+  // A possible gig (admins): one list, each person's word is their answer about the date.
+  const dateAnswers = useDateHoldAnswersRead(event.eventId, isQuote && isAdmin);
+  const dateRows: DateLineupRow[] = useMemo(
+    () => (isQuote && isAdmin ? dateLineup(resolvedMembers, dateAnswers.rows, currentUserId) : resolvedMembers),
+    [isQuote, isAdmin, resolvedMembers, dateAnswers.rows, currentUserId],
+  );
+  const dateCount = (s: ResolvedMember['status']) => dateRows.filter((m) => !m.unread && !m.leftBand && m.status === s).length;
+  const dateSays = dateAnswers.rows
+    ? [
+        dateCount('confirmed') > 0 && t('Free ({count})', { count: dateCount('confirmed') }),
+        dateCount('declined') > 0 && t("Can't ({count})", { count: dateCount('declined') }),
+        dateCount('pending') > 0 && t('No answer yet ({count})', { count: dateCount('pending') }),
+      ].filter((x): x is string => !!x)
+    : [];
   // A member said no: the admin can ask one of the band's deputies instead.
   const canFindDeputy = isAdmin && !isPast && !gigCancelled && !isRehearsal && !isPersonalGig && !!event.band_id;
   // A change or a delete tells the subs: of a gig, or of a rehearsal they are asked to.
@@ -2215,7 +2231,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     if (!isQuote || !isAdmin || isPast) return null;
     const qs = String(linkedQuote?.status || event.quoteStatus || 'draft').toLowerCase();
     // Members only see a hold card (day, time, place) and answer it: their
-    // answers are under "Who's free" (178).
+    // answers are on the lineup (178).
     const lineup = ` ${t("Members were asked to keep the date free: they see only the day, time and place.")}`;
     if (qs === 'draft')
       return {
@@ -3046,7 +3062,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
               </section>
             )}
             {/* Who can keep the date free (178): admins only. */}
-            {isAdmin && !isPast && event.eventId && (
+            {/* Only with no lineup beside it: the lineup below says it for each person. */}
+            {isAdmin && !isPast && event.eventId && memberCount === 0 && !(membersLoading && !dbMembers) && (
               <DateHoldAnswers eventId={event.eventId} />
             )}
             <QuoteSummaryCard
@@ -3074,6 +3091,12 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                   {membersLoading && !dbMembers ? (
                     <span className="bw-label-sm text-muted-foreground">{t('LOADING…')}</span>
                   ) : (
+                    <>
+                    {dateAnswers.failed ? (
+                      <p role="status" className="bw-body-sm text-muted-foreground">{t('Couldn’t load who’s free')}</p>
+                    ) : dateSays.length > 0 && (
+                      <Facts className="bw-label-sm text-muted-foreground">{dateSays.map((x) => <span key={x}>{x}</span>)}</Facts>
+                    )}
                     <button
                       type="button"
                       onClick={() => setActiveSheet('lineup')}
@@ -3081,15 +3104,21 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                       className="flex flex-col gap-4 text-left cursor-pointer"
                       aria-label={t('Open availability details')}
                     >
-                      {resolvedMembers.slice(0, LINEUP_ON_PAGE).map((m, i) => (
-                        <MemberRow key={m.userId || i} member={m} availability spotted={!(canFindDeputy && m.status === 'declined')} />
+                      {dateRows.slice(0, LINEUP_ON_PAGE).map((m, i) => (
+                        <span key={m.userId || i} data-testid="date-lineup-row" className="flex w-full min-w-0">
+                          <MemberRow member={m} availability spotted noWord={m.unread} detail={m.offLineup ? t('Not on the lineup') : undefined} />
+                        </span>
                       ))}
-                      {resolvedMembers.length > 6 && (
+                      {dateRows.length > LINEUP_ON_PAGE && (
                         <span className="bw-label-xs text-muted-foreground pl-14">
-                          {t('+ {count} MORE', { count: resolvedMembers.length - 6 })}
+                          {t('+ {count} MORE', { count: dateRows.length - LINEUP_ON_PAGE })}
                         </span>
                       )}
                     </button>
+                    </>
+                  )}
+                  {isAdmin && !isPast && (
+                    <span className="bw-body-sm text-muted-foreground">{t('Members see only the day, time and place, and keep the date free until you confirm.')}</span>
                   )}
                   <span className="bw-body-sm text-muted-foreground">
                     {t("Not confirmed yet: everyone's answer is only about the date. They get the gig when you confirm it.")}
@@ -4264,7 +4293,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
 
           <EventSpots
             eventId={event.eventId}
-            state={{ me: currentUserId, isAdmin, tabs: !!tab, members: dbMembers, canFindSub: canFindDeputy, confirmPayout: payoutToConfirm, lineupInLine }}
+            state={{ me: currentUserId, isAdmin, tabs: !!tab, members: dbMembers, canFindSub: canFindDeputy && !isQuote, subsListed: canFindDeputy, confirmPayout: payoutToConfirm, lineupInLine }}
             ready={spotsReady}
             read={spotsRead}
             failed={spotsFailed}
@@ -4604,7 +4633,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                   : // Not loaded (233): no count, "0" would say it is empty.
                     (setlistError || setlistLoading) && previewSongs.length === 0 ? t('Setlist') : t('Setlist · {count}', { count: shownSongs }))}
               {activeSheet === 'lineup' &&
-                (isQuote ? t('Availability · {count}', { count: memberCount }) : t('Lineup · {count}', { count: memberCount }))}
+                (isQuote ? t('Availability · {count}', { count: dateRows.length }) : t('Lineup · {count}', { count: memberCount }))}
               {activeSheet === 'notes' && (clientName && !isPersonalGig ? t('Client & notes') : t('Notes'))}
             </>
           }
@@ -4739,17 +4768,20 @@ export const EventDetail: React.FC<EventDetailProps> = ({
               <>
                 {resolvedMembers.length > 0 ? (
                   <div className="flex flex-col gap-2">
-                    {resolvedMembers.map((m, i) => (
+                    {isQuote && dateAnswers.failed && <p role="status" className="bw-body-sm text-muted-foreground">{t('Couldn’t load who’s free')}</p>}
+                    {dateRows.map((m, i) => (
                       <div
+                        data-testid={isQuote ? 'date-lineup-row' : undefined}
                         key={m.userId || i}
                         {...(m.userId ? { ...spot('lineup', m.userId), role: 'group', 'aria-label': m.name } : {})}
                         className="flex items-center justify-between gap-3 rounded-[16px] bg-foreground/[0.08] px-3 py-3"
                       >
-                        <MemberRow member={m} availability={isQuote} />
+                        <MemberRow member={m} availability={isQuote} noWord={m.unread} detail={m.offLineup ? t('Not on the lineup') : undefined} />
                         {(isAdmin || m.userId === currentUserId) && m.fee > 0 && m.status !== 'declined' && (
                           <span className="bw-label-md shrink-0">{formatCurrencyExact(m.fee)}</span>
                         )}
-                        {canFindDeputy && m.status === 'declined' && !coverOf(m) && (
+                        {/* Subs are asked once the gig is confirmed: the server refuses before (178). */}
+                        {canFindDeputy && !isQuote && m.status === 'declined' && !coverOf(m) && (
                           <PillButton size="sm" variant="white" fullWidth={false} className="shrink-0" onClick={() => setDeputyFor(m)}>
                             {t('Find a sub', { context: 'button' })}
                           </PillButton>

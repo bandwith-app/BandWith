@@ -148,7 +148,11 @@ export const MemberRow: React.FC<{
   availability?: boolean;
   /** A notification about this person lights this row. */
   spotted?: boolean;
-}> = ({ member, availability, spotted }) => {
+  /** In place of the instrument ("Not on the lineup"). */
+  detail?: string;
+  /** Their answer is not known: no word. */
+  noWord?: boolean;
+}> = ({ member, availability, spotted, detail, noWord }) => {
   const t = useT();
   const shownLabel: Record<string, string> = {
     CONFIRMED: t('CONFIRMED'),
@@ -180,17 +184,20 @@ export const MemberRow: React.FC<{
         {sub ? personInitials({ full_name: sub.name }) : member.initials}
       </span>
       <span className={cn('flex flex-col gap-1 flex-1 min-w-0', faded && 'opacity-60')}>
-        <span className={PERSON_NAME}>{sub ? sub.name : member.name}</span>
+        <span data-part="name" className={PERSON_NAME}>{sub ? sub.name : member.name}</span>
         <span className="bw-body-sm text-muted-foreground break-words">
-          {sub ? [memberRoleLabel(sub.role || member.role.split(' · ')[0], t), t('plays for {name}', { name: member.name })].join(' · ') : memberRoleLabel(member.role, t)}
+          {sub ? [memberRoleLabel(sub.role || member.role.split(' · ')[0], t), t('plays for {name}', { name: member.name })].join(' · ') : detail ?? memberRoleLabel(member.role, t)}
         </span>
       </span>
-      <span
-        className={cn('inline-flex items-center gap-2 bw-label-sm shrink-0', declined && 'text-destructive')}
-      >
-        <StatusDot tone={status.dot} />
-        {shownLabel[status.label] ?? status.label}
-      </span>
+      {!noWord && (
+        <span
+          data-part="word"
+          className={cn('inline-flex items-center gap-2 bw-label-sm shrink-0', declined && 'text-destructive')}
+        >
+          <StatusDot tone={status.dot} />
+          {shownLabel[status.label] ?? status.label}
+        </span>
+      )}
     </span>
   );
 };
