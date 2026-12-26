@@ -235,6 +235,7 @@ export const PendingInvitesSection: React.FC<{ bandId: string; inviterName?: str
       )}
       {error && !toCancel && <p role="alert" className="bw-body-sm text-destructive">{error}</p>}
       <BwSheet
+        tone="light"
         open={!!toCancel}
         onClose={() => setConfirmId(null)}
         portal
@@ -251,7 +252,7 @@ export const PendingInvitesSection: React.FC<{ bandId: string; inviterName?: str
           </div>
         }
       >
-        <p className="bw-body-md text-sheet-foreground/80 [overflow-wrap:anywhere]">
+        <p className="bw-body-md text-muted-foreground [overflow-wrap:anywhere]">
           {asked.current && t('Cancel the invite to {email}? The link stops working.', { email: whoOf(asked.current) })}
         </p>
         {error && <p role="alert" className="pt-3 bw-body-sm text-destructive">{error}</p>}

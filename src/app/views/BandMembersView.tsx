@@ -995,6 +995,7 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
       )}
 
       <BwSheet
+        tone="light"
         open={leaveOpen}
         onClose={() => !leaving && setLeaveOpen(false)}
         overline={selectedBand?.name}
@@ -1011,13 +1012,14 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
           </div>
         }
       >
-        <p className="bw-body-md text-sheet-foreground/80">
+        <p className="bw-body-md text-muted-foreground">
           {t("You lose access to the band's events, chats and repertoire. An admin can invite you again later.")}
         </p>
       </BwSheet>
 
       {/* Dec 20 feedback 216: alone in the band, leaving is deleting it (typed name to confirm). */}
       <BwSheet
+        tone="light"
         open={deleteOpen}
         onClose={closeDelete}
         overline={selectedBand?.name}
@@ -1040,16 +1042,15 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
       >
         <div className="flex flex-col gap-4">
           {paidPlan ? (
-            <p className="bw-body-md text-sheet-foreground/80">
+            <p className="bw-body-md text-muted-foreground">
               {t('{band} has a paid plan. End the plan in {place} first, then you can delete the band.', { place: placeOf('plan', t), band: selectedBand?.name || t('the band') })}
             </p>
           ) : (
             <>
-              <p className="bw-body-md text-sheet-foreground/80">
+              <p className="bw-body-md text-muted-foreground">
                 {t('You’re the only one in {band}, so leaving deletes it. Gigs, songs and quotes go too.', { band: selectedBand?.name || t('the band') })}
               </p>
               <PillField
-                tone="sheet"
                 label={t('Type the band’s name')}
                 value={deleteName}
                 onChange={(e) => setDeleteName(e.target.value)}
@@ -1064,8 +1065,9 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
         </div>
       </BwSheet>
 
-      {/* Invite member (Figma Sheet, Style=Dark) */}
+      {/* Invite member */}
       <BwSheet
+        tone="light"
         open={!!pendingRemoval || !!removed}
         onClose={closeRemoval}
         overline={selectedBand?.name}
@@ -1073,7 +1075,7 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
         zIndex={102}
         footer={
           removed ? (
-            <PillButton variant="white" onClick={closeRemoval}>
+            <PillButton variant="outline" onClick={closeRemoval}>
               {t('Done')}
             </PillButton>
           ) : removalGigs.state !== 'ok' ? (
@@ -1093,19 +1095,19 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
         }
       >
         {removed ? (
-          <div className="flex flex-col gap-3 bw-body-md text-sheet-foreground/80">
+          <div className="flex flex-col gap-3 bw-body-md text-muted-foreground">
             <p>{t('Their spot is open on these gigs. Find a sub on each:')}</p>
             <ul className="flex flex-col gap-2" aria-label={t('Gigs that need a sub')}>
               {removed.gigs.map((g) => (
-                <li key={g.eventId} className="flex items-center gap-3 rounded-[16px] bg-sheet-foreground/[0.08] px-3 py-2.5">
+                <li key={g.eventId} className="flex items-center gap-3 rounded-[16px] bg-card px-3 py-2.5">
                   <span className="flex-1 min-w-0 flex flex-col">
-                    <span className={cn(LIST_TITLE, 'text-sheet-foreground')}>{g.title}</span>
-                    <span className="bw-body-sm text-sheet-foreground/70 truncate">{gigLine(g)}</span>
+                    <span className={cn(LIST_TITLE, 'text-foreground')}>{g.title}</span>
+                    <span className="bw-body-sm text-muted-foreground truncate">{gigLine(g)}</span>
                   </span>
                   {onOpenEvent && (
                     <PillButton
                       size="sm"
-                      variant="white"
+                      variant="outline"
                       fullWidth={false}
                       className="shrink-0"
                       onClick={() => {
@@ -1122,7 +1124,7 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
             </ul>
           </div>
         ) : (
-          <div className="flex flex-col gap-3 bw-body-md text-sheet-foreground/80">
+          <div className="flex flex-col gap-3 bw-body-md text-muted-foreground">
             <p>
               {t("{name} loses access to the band's events, chats and repertoire. You can invite them again later.", { name: removalName })}
             </p>
@@ -1137,9 +1139,9 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
               <>
                 <ul className="flex flex-col gap-2" aria-label={t('Gigs that lose {name}', { name: removalName })}>
                   {removalGigs.gigs.map((g) => (
-                    <li key={g.eventId} className="flex flex-col rounded-[16px] bg-sheet-foreground/[0.08] px-3 py-2.5">
-                      <span className={cn(LIST_TITLE, 'text-sheet-foreground')}>{g.title}</span>
-                      <span className="bw-body-sm text-sheet-foreground/70 truncate">{gigLine(g)}</span>
+                    <li key={g.eventId} className="flex flex-col rounded-[16px] bg-card px-3 py-2.5">
+                      <span className={cn(LIST_TITLE, 'text-foreground')}>{g.title}</span>
+                      <span className="bw-body-sm text-muted-foreground truncate">{gigLine(g)}</span>
                     </li>
                   ))}
                 </ul>
@@ -1155,11 +1157,11 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
         )}
       </BwSheet>
 
-      <BwSheet open={showInvite} onClose={closeInvite} overline={selectedBand?.name} title={t('Invite member')} zIndex={102}
+      <BwSheet tone="light" open={showInvite} onClose={closeInvite} overline={selectedBand?.name} title={t('Invite member')} zIndex={102}
         footer={
           // Always there: pale until it knows who, and saying what is missing. One lime, however many people the search finds.
           <div data-keep-keyboard="" className="flex flex-col gap-2">
-            {inviteMissing && <p className="bw-body-sm text-sheet-foreground/80 text-center">{inviteMissing}</p>}
+            {inviteMissing && <p className="bw-body-sm text-muted-foreground text-center">{inviteMissing}</p>}
             <PillButton
               className={PILL_WRAPS}
               icon={<Send className="w-4 h-4 shrink-0" />}
@@ -1179,10 +1181,9 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
         {/* data-keep-keyboard: a tap on a result, a role or Invite works on the
             first touch, while typing (closing the keyboard first would drop the
             bottom sheet under the finger and the tap would miss). */}
-        <div data-keep-keyboard="" className="dark flex flex-col gap-3 text-sheet-foreground">
-          {/* The same field as every other search on a dark sheet (Add songs). */}
+        <div data-keep-keyboard="" className="flex flex-col gap-3">
+          {/* The same field as every other search in a sheet. */}
           <PillField
-            tone="sheet"
             hideLabel
             label={t('Search BandWith users')}
             icon={<Search className="w-5 h-5" />}
@@ -1198,9 +1199,9 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
             autoComplete="off"
             trailing={
               isSearching ? (
-                <Loader2 className="w-[18px] h-[18px] shrink-0 animate-spin text-white/60" />
+                <Loader2 className="w-[18px] h-[18px] shrink-0 animate-spin text-muted-foreground" />
               ) : searchQuery ? (
-                <button type="button" {...keyboardSafeTap(() => setSearchQuery(''))} aria-label={t('Clear search')} className="relative -m-2 p-2 shrink-0 text-white/70 after:absolute after:-inset-1.5">
+                <button type="button" {...keyboardSafeTap(() => setSearchQuery(''))} aria-label={t('Clear search')} className="relative -m-2 p-2 shrink-0 text-muted-foreground after:absolute after:-inset-1.5">
                   <X className="w-4 h-4" />
                 </button>
               ) : undefined
@@ -1226,7 +1227,7 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
 
           {/* Access first: chosen before the Invite button below (UX review 12-15). */}
           <section className="flex flex-col gap-3">
-            <h3 className="bw-label-sm text-sheet-foreground/70">{t('Access')}</h3>
+            <h3 className="bw-label-sm text-muted-foreground">{t('Access')}</h3>
             <div className="grid grid-cols-2 gap-2">
               {(
                 [
@@ -1243,14 +1244,14 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
                     {...keyboardSafeTap(() => setInviteRole(role.value))}
                     className={cn(
                       'flex flex-col gap-1 p-4 rounded-[24px] text-left active:scale-[0.98] transition-[transform,background-color]',
-                      selected ? 'bg-sheet-foreground text-sheet' : 'bg-sheet-foreground/[0.08] text-sheet-foreground',
+                      selected ? 'bg-foreground text-background' : 'bg-card text-foreground',
                     )}
                   >
                     <span className="bw-label-md flex items-center gap-1.5">
                       {selected && <Check className="w-4 h-4 shrink-0" aria-hidden />}
                       {role.label}
                     </span>
-                    <span className={cn('bw-body-sm', !selected && 'text-sheet-foreground/80')}>{role.desc}</span>
+                    <span className={cn('bw-body-sm', !selected && 'text-muted-foreground')}>{role.desc}</span>
                   </button>
                 );
               })}
@@ -1262,7 +1263,7 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
           {/* Results */}
           {searchResults.length > 0 && (
             <section className="flex flex-col gap-3">
-              <h3 className="bw-label-sm text-sheet-foreground/70">{t('Found in BandWith')}</h3>
+              <h3 className="bw-label-sm text-muted-foreground">{t('Found in BandWith')}</h3>
               <div role="radiogroup" aria-label={t('Found in BandWith')} className="flex flex-col gap-2">
                 {searchResults.map((user) => {
                   const picked = invitee?.id === user.id;
@@ -1275,13 +1276,13 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
                       {...keyboardSafeTap(() => setInviteeId(user.id))}
                       className={cn(
                         'flex items-center gap-3 p-3 rounded-[24px] text-left active:scale-[0.98] transition-[transform,background-color]',
-                        picked ? 'bg-sheet-foreground text-sheet' : 'bg-sheet-foreground/[0.08] text-sheet-foreground',
+                        picked ? 'bg-foreground text-background' : 'bg-card text-foreground',
                       )}
                     >
                       <Avatar src={user.avatar_url} alt={user.full_name || user.email} initials={userInitials(user)} />
                       <span className="flex-1 min-w-0 flex flex-col gap-1">
                         <span className="bw-label-md [overflow-wrap:anywhere]">{user.full_name || t('No name')}</span>
-                        <span className={cn('bw-body-sm [overflow-wrap:anywhere]', !picked && 'text-sheet-foreground/70')}>{user.email}</span>
+                        <span className={cn('bw-body-sm [overflow-wrap:anywhere]', !picked && 'text-muted-foreground')}>{user.email}</span>
                       </span>
                       {picked && <Check className="w-5 h-5 shrink-0" aria-hidden />}
                     </button>
@@ -1295,8 +1296,8 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
           {/* Not under "… is already in this band" (207), which said the opposite. */}
           {searchQuery.trim().length >= 3 && searchResults.length === 0 && !isSearching && !errorAction && (
             <div className="flex flex-col items-center gap-3 py-4 text-center">
-              <UserPlus className="w-8 h-8 text-sheet-foreground/50" />
-              <p className="bw-body-sm text-sheet-foreground/70">
+              <UserPlus className="w-8 h-8 text-muted-foreground" />
+              <p className="bw-body-sm text-muted-foreground">
                 {/* "mar@" is not an address yet: no invite until it is a whole one. */}
                 {!searchQuery.includes('@')
                   ? t('Nobody on BandWith by that name. Type their email to invite them.')
@@ -1308,7 +1309,7 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
           )}
 
           {inviteSuccess && (
-            <div role={inviteWarn ? 'alert' : 'status'} className="flex items-center gap-3 p-4 rounded-[16px] bg-sheet-foreground/[0.08]">
+            <div role={inviteWarn ? 'alert' : 'status'} className="flex items-center gap-3 p-4 rounded-[16px] bg-card">
               {inviteWarn
                 ? <AlertTriangle className="w-[18px] h-[18px] shrink-0" aria-hidden />
                 : <Check className="w-[18px] h-[18px] shrink-0 text-success" />}
@@ -1316,11 +1317,11 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
             </div>
           )}
           {inviteShare && (
-            <div className="flex flex-col gap-3 p-4 rounded-[16px] bg-sheet-foreground/[0.08]">
+            <div className="flex flex-col gap-3 p-4 rounded-[16px] bg-card">
               {/* 210: whose code this is. */}
-              <span className="bw-label-sm text-sheet-foreground/70">{t('Invite code · {name}', { name: inviteShare.name })}</span>
+              <span className="bw-label-sm text-muted-foreground">{t('Invite code · {name}', { name: inviteShare.name })}</span>
               <span className="bw-body-sm font-mono select-all [overflow-wrap:anywhere]">{inviteShare.code}</span>
-              <span className="bw-body-sm text-sheet-foreground/70">
+              <span className="bw-body-sm text-muted-foreground">
                 {inviteShare.url
                   ? t('They install BandWith, sign up and paste this code, or open the link.')
                   : t('They install BandWith, sign up and paste this code.')}
@@ -1340,7 +1341,7 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
                 </PillButton>
                 <PillButton
                   // The next person is being typed: the lime one is Invite.
-                  variant={searchQuery ? 'white' : 'primary'}
+                  variant={searchQuery ? 'outline' : 'primary'}
                   onClick={async () => {
                     const text = [
                       selectedBand?.name ? t('Join {band} on BandWith.', { band: selectedBand.name }) : t('Join our band on BandWith.'),

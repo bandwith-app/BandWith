@@ -1,5 +1,3 @@
-import fs from 'node:fs';
-import path from 'node:path';
 import React from 'react';
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, cleanup, act } from '@testing-library/react';
@@ -74,6 +72,7 @@ describe('sheets over the song', () => {
       <SongOptions
         page={page}
         go={vi.fn()}
+        overline="Song"
         title="Paper Boats"
         facts={['G', '108 BPM']}
         status={{ now: 'ready', set: vi.fn() }}
@@ -93,14 +92,13 @@ describe('sheets over the song', () => {
 
 /** Dark by default (`BwSheet`), so each one here has to say it. */
 describe('every sheet of the song says its tone', () => {
-  const ROOT = path.resolve(__dirname, '../../');
+  const SOURCES = import.meta.glob<string>(['/src/app/components/{songs,score,mysongs}/**/*.tsx', '!/src/**/__tests__/**'], { eager: true, query: '?raw', import: 'default' });
   /** Not on the song's page or in its editor: the setlist's own, and Live's "Take everyone to". */
   const ELSEWHERE = new Set(['songs/SongChecklistSheet.tsx', 'songs/reading/SetKey.tsx', 'score/ScoreJump.tsx']);
-  const files = ['songs', 'score', 'mysongs'].flatMap((d) =>
-    (fs.readdirSync(path.join(ROOT, d), { recursive: true }) as string[]).filter((f) => f.endsWith('.tsx') && !f.includes('__tests__')).map((f) => `${d}/${f}`),
-  );
+  const at = (file: string) => `/src/app/components/${file}`;
+  const files = Object.keys(SOURCES).map((f) => f.slice(at('').length));
   const silent = (file: string) => {
-    const src = fs.readFileSync(path.join(ROOT, file), 'utf8');
+    const src = SOURCES[at(file)];
     return [...src.matchAll(/<(BwSheet|ActionSheet|OptionsSheet|FormSheet)\b/g)].flatMap((m) => {
       let depth = 0;
       let end = m.index! + m[0].length;

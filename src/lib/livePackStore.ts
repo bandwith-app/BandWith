@@ -760,7 +760,7 @@ export async function fetchSetlistRows(setlistId: string): Promise<{ rows: any[]
   for (;;) {
     const extras = EXTRA_COLUMNS.filter((c) => !missingExtras.has(c));
     const { data, error } = await ask(extras.length ? `${BASE_SONG_COLUMNS}, ${extras.join(', ')}` : BASE_SONG_COLUMNS);
-    if (!error) return { rows: withMyKeys((data ?? []) as { id: string }[], asked), error: null };
+    if (!error) return { rows: withMyKeys((data ?? []) as unknown as { id: string }[], asked), error: null };
     // No signal says nothing about the columns: the next pack asks for all of them.
     if (isOfflineError(error) || isNoAnswer(error) || !extras.length) return { rows: null, error };
     const named = missingColumn(error);
