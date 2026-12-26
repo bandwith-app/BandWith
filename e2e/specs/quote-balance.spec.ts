@@ -99,7 +99,7 @@ test.describe('Final balance as admin', () => {
     await sheet.getByRole('button', { name: app.t('Mark deposit received') }).click();
 
     // Its own sheet: the amount and how it arrived (168 deposit tweaks).
-    const deposit = sheetTitled(app, app.t('Deposit received'));
+    const deposit = sheetTitled(app, app.t('Amount received'));
     await expect(deposit.getByLabel(app.t('Amount received'))).toHaveValue('960');
     await deposit.getByRole('button', { name: app.t('Cash') }).click();
     await checkWholeScreen(app, 'deposit received sheet');
