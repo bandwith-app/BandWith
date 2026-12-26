@@ -67,7 +67,7 @@ export const BringSheet: React.FC<{ open: boolean; onClose: () => void; links: S
         <span aria-hidden className={cn('w-6 h-6 shrink-0 border-2 flex items-center justify-center', kind === 'radio' ? 'rounded-full' : 'rounded-[8px]', on ? 'bg-foreground border-foreground text-background' : 'border-foreground/40')}>
           {on && <Check className="w-4 h-4" />}
         </span>
-        <span className="flex-1 min-w-0 flex flex-col gap-1">
+        <span className="flex-1 min-w-0 flex flex-col gap-1.5">
           <span className={SONG_TITLE}>{title}</span>
           {typeof detail === 'string' ? <span className="bw-label-xs text-muted-foreground">{detail}</span> : detail}
         </span>
@@ -113,7 +113,7 @@ export const BringSheet: React.FC<{ open: boolean; onClose: () => void; links: S
         ) : what === 'songs' ? (
           <ul className="flex flex-col gap-1 -mx-2" aria-label={t('Songs')}>
             {songs.map((s) =>
-              row(s.id, picked.has(s.id), s.title, have.has(s.id) ? t('You already have it') : <SongFactsRow artist={s.artist} songKey={s.key} />, have.has(s.id), 'checkbox', () =>
+              row(s.id, picked.has(s.id), s.title, <SongFactsRow on artist={s.artist} songKey={s.key} state={have.has(s.id) ? t('You already have it') : null} />, have.has(s.id), 'checkbox', () =>
                 setPicked((prev) => {
                   const next = new Set(prev);
                   if (!next.delete(s.id)) next.add(s.id);

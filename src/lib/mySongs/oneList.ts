@@ -5,6 +5,7 @@
  */
 import type { Song } from '@/lib/services/songs';
 import type { SongLink } from '@/lib/services/mySongs';
+import { keyText } from '@/lib/ireal';
 
 export interface OneSong {
   mine: Song | null;
@@ -81,3 +82,16 @@ export const opens = (row: OneSong, openBandId: string | null | undefined): Song
 
 export const versionsOf = (row: OneSong): Song[] => [...(row.mine ? [row.mine] : []), ...row.bands];
 export const rowWith = (rows: OneSong[], songId: string | null | undefined): OneSong | null => rows.find((r) => versionsOf(r).some((s) => s.id === songId)) ?? null;
+
+/**
+ * A row's versions in the order they are said, each with the key to say beside it: the same key everywhere
+ * once, on the last; else each its own, and one with no key goes last, or it would seem to have the next one's.
+ */
+export function keysSaid(row: OneSong): { song: Song; key: string | null }[] {
+  const all = versionsOf(row).map((song) => ({ song, key: keyText(song.key ?? undefined) ? song.key! : null }));
+  const said = new Set(all.map((x) => keyText(x.key ?? undefined)));
+  // "Suggested" is one band's: beside a key that is everyone's it would seem to be too.
+  const onesOwn = row.bands.length > 1 && row.bands.some((s) => s.status === 'suggested');
+  if (said.size > 1 || onesOwn) return [...all.filter((x) => x.key), ...all.filter((x) => !x.key)];
+  return all.map((x, i) => (i === all.length - 1 ? x : { ...x, key: null }));
+}

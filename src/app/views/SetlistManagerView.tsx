@@ -1,4 +1,4 @@
-import { LearningCard, SetlistDisplay, SONG_TITLE, songRow, SongFacts, SongFactsRow } from '@/app/components/strong/SongRows';
+import { LearningCard, SetlistDisplay, SONG_TITLE, songRow, SongWords } from '@/app/components/strong/SongRows';
 import { canDraw, songShape } from '@/lib/songShape';
 import { useBandMarks } from '@/lib/useBandMarks';
 import { getIsNetworkOnline } from '@/lib/offline/networkState';
@@ -2073,6 +2073,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
       : severalBands && !all && !mine && selectedBand
         ? t('New setlist for {band}', { band: selectedBand.name })
         : t('New setlist');
+  const notReady = (status: string | null | undefined) => (status === 'suggested' ? t('Suggested') : status === 'learning' ? t('Learning') : null);
   const otherPlace = mine ? (places?.band?.name ?? t('All my bands')) : t('My songs');
   const elsewhereList = elsewhere.length > 0 && (
     <section className="flex flex-col gap-4">
@@ -2084,7 +2085,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
               song={song}
               band={mine && !places?.band ? places?.nameOf(song.band_id) : undefined}
               mark={marks[song.band_id]}
-              state={mine ? undefined : <SongStateLine links={linksOf(song.id)} song={song} />}
+              where={mine ? undefined : <SongStateLine links={linksOf(song.id)} song={song} songKey={song.key} />}
               onOpen={() => (mine ? openIn({ kind: 'song', id: song.id }, song.band_id) : guardEditor(() => places?.go('mine', { open: { kind: 'song', id: song.id } })))}
             />
           </li>
@@ -2170,7 +2171,9 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
             {toLearn && (
               <LearningCard
                 title={toLearn.title}
-                line={<SongFacts artist={toLearn.artist} songKey={toLearn.key} bpm={toLearn.bpm} />}
+                artist={toLearn.artist}
+                songKey={toLearn.key}
+                bpm={toLearn.bpm}
                 seconds={toLearn.duration_seconds}
                 shape={songShape(toLearn)}
                 count={learning.length}
@@ -2269,14 +2272,16 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                             data-repertoire-row={rowState(song.id) ?? ''}
                             className={songRow(open)}
                           >
-                            <span className="flex-1 min-w-0 flex flex-col gap-1.5">
-                              <span className={SONG_TITLE}>{song.title}</span>
-                              {hubShell === 'top'
-                                ? <span className={cn('bw-label-xs', open ? 'opacity-70' : 'text-muted-foreground')}>{song.artist || t('Unknown artist')}</span>
-                                : <SongFactsRow on={open} before={song.status === 'suggested' ? t('Suggested') : song.status === 'learning' ? t('Learning') : null} artist={song.artist} songKey={song.key} bpm={song.bpm} />}
-                              {mine && <SongStateLine links={linksOf(song.id)} song={song} on={open} />}
+                            {/* In portrait the key, the tempo and the status have their own columns. */}
+                            <SongWords
+                              on={open}
+                              title={song.title}
+                              artist={song.artist}
+                              where={mine && <SongStateLine links={linksOf(song.id)} song={song} songKey={hubShell === 'top' ? null : song.key} />}
+                              {...(hubShell === 'top' ? {} : { songKey: song.key, bpm: mine ? null : song.bpm, state: notReady(song.status) })}
+                            >
                               <RowState state={rowState(song.id)} on={open} />
-                            </span>
+                            </SongWords>
                             {hubShell === 'top' && (
                               <>
                                 <span className="w-14 shrink-0 text-center bw-label-sm">{song.key ? <KeyTag own={song.key} /> : '—'}</span>
@@ -2291,12 +2296,9 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                           <div data-repertoire-row={rowState(song.id) ?? ''} className="flex items-center gap-3 py-2">
                             <IconButton label={t('Play {title}', { title: song.title })} size="sm" icon={<Play />} disabled={!canPlay} onClick={() => handlePlaySong(songHeard(song), true)} />
                             <button type="button" onClick={() => openSongRow(song, false)} data-testid="rep-song-row" className="flex-1 min-w-0 min-h-11 flex items-center gap-3 text-left active:opacity-70">
-                              <span className="flex-1 min-w-0 flex flex-col gap-1.5">
-                                <span className={SONG_TITLE}>{song.title}</span>
-                                <SongFactsRow before={song.status === 'suggested' ? t('Suggested') : song.status === 'learning' ? t('Learning') : null} artist={song.artist} songKey={song.key} bpm={song.bpm} />
-                                {mine && <SongStateLine links={linksOf(song.id)} song={song} />}
+                              <SongWords title={song.title} artist={song.artist} songKey={song.key} bpm={mine ? null : song.bpm} state={notReady(song.status)} where={mine && <SongStateLine links={linksOf(song.id)} song={song} songKey={song.key} />}>
                                 <RowState state={rowState(song.id)} />
-                              </span>
+                              </SongWords>
                               {!!song.duration_seconds && <span className="bw-label-md shrink-0">{formatClock(song.duration_seconds)}</span>}
                               <ChevronRight className="w-5 h-5 shrink-0" aria-hidden />
                             </button>

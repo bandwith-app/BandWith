@@ -8,7 +8,7 @@ import { MusicDisplay, type DisplaySong } from '../MusicDisplay';
 import { Facts } from '../Facts';
 import { MusicDots } from '../MusicDots';
 import { NextStep } from '../NextStep';
-import { LearningCard, SetlistDisplay, SongFactsRow, SongKey } from '../SongRows';
+import { LearningCard, SetlistDisplay, SongFactsRow, SongKey, SongPlace } from '../SongRows';
 
 const songs = (known: number): DisplaySong[] => Array.from({ length: 12 }, (_, i) => ({ title: `Song ${i + 1}`, seconds: i < known ? 200 : 0 }));
 /** What a screen reader gets: the names of the pictures and the words not hidden. */
@@ -68,7 +68,7 @@ describe('few lengths known: the songs are counted, nothing is drawn', () => {
     expect(container.querySelector('.bw-music-in')).not.toBeNull();
   });
   it('a song with no named sections has its name and length, and no drawing', () => {
-    const { container } = render(<LearningCard title="Superstition" line="E minor" seconds={266} shape={null} count={1} onOpen={() => {}} />);
+    const { container } = render(<LearningCard title="Superstition" songKey="Em" seconds={266} shape={null} count={1} onOpen={() => {}} />);
     expect(container.querySelector('svg.w-full')).toBeNull();
     expect(container.textContent).toContain('Superstition');
   });
@@ -127,13 +127,11 @@ describe('a song in a list', () => {
     expect(screen.getByText('E♭m').className).toContain('normal-case');
     expect(screen.getByText('F♯')).toBeTruthy();
   });
-  it('its facts are never cut: a long artist sends the key and the tempo, together, to the next line', () => {
-    render(<SongFactsRow before="Learning" artist="Marvin Gaye & Tammi Terrell" songKey="Eb" bpm={130} />);
-    expect(screen.getByText('Marvin Gaye & Tammi Terrell').className).not.toContain('truncate');
-    const rest = screen.getByText(/130 BPM/);
-    expect(rest.textContent).toBe('E♭ · 130 BPM');
-    expect(rest.className).toContain('whitespace-nowrap');
-    expect(rest.closest('.overflow-hidden')).toBe(screen.getByText('Marvin Gaye & Tammi Terrell').closest('.overflow-hidden'));
+  it('its artist is never cut, and its key and tempo, together, are on the next line', () => {
+    const { container } = render(<SongFactsRow artist="Marvin Gaye & Tammi Terrell" songKey="Eb" bpm={130} state="Learning" />);
+    expect([...container.children].map((e) => e.textContent)).toEqual(['Marvin Gaye & Tammi Terrell', 'E♭ · 130 BPMLearning']);
+    expect(container.firstElementChild!.className).not.toContain('truncate');
+    expect(screen.getByText(/130 BPM/).className).toContain('whitespace-nowrap');
   });
 });
 
@@ -166,14 +164,22 @@ describe('a day in large dots has air', () => {
   });
 });
 
-describe('the facts under a song', () => {
-  it('its state or band breaks off first; a key goes with the last word of the artist, never alone', () => {
-    const { container } = render(<SongFactsRow before="Velvet Static" artist="Marvin Gaye & Tammi Terrell" songKey="Eb" />);
-    const [first, second, ...more] = [...container.firstElementChild!.firstElementChild!.children].map((e) => e.textContent);
-    expect(more).toHaveLength(0);
-    expect(first).toBe('Velvet Static');
-    expect(second).toMatch(/^Marvin Gaye & Tammi Terrell · E/);
-    expect(container.querySelector('.inline-block')!.textContent).toMatch(/^Terrell · E/);
+describe('where a song is', () => {
+  it('the key goes with the last word of the band, never alone and never cut', () => {
+    const { container } = render(<SongPlace name="The Hudson Valley Wedding Collective" songKey="Eb" after="Suggested" />);
+    expect(container.textContent).toBe('The Hudson Valley Wedding Collective · E♭ · Suggested');
+    expect(container.querySelector('.inline-block')!.textContent).toBe('Collective · E♭ · Suggested');
+    expect(container.querySelector('[class*="truncate"], [class*="line-clamp"]')).toBeNull();
+  });
+});
+
+describe('the song being learned', () => {
+  it('title, artist, then its key and tempo', () => {
+    const { container } = render(<LearningCard title="Superstition" artist="Stevie Wonder" songKey="Ebm" bpm={100} shape={null} count={2} onOpen={() => {}} />);
+    const text = container.textContent!;
+    const at = ['Learning', 'Superstition', 'Stevie Wonder', 'E♭m · 100 BPM'].map((x) => text.indexOf(x));
+    expect(at.every((x) => x >= 0)).toBe(true);
+    expect([...at].sort((x, y) => x - y)).toEqual(at);
   });
 });
 

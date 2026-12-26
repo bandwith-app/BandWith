@@ -7,14 +7,13 @@ import { cn } from '@/app/components/ui/utils';
 import { useT } from '@/lib/i18n';
 import { BandDot } from '@/app/components/bw/BandDot';
 import type { BandMark } from '@/lib/bandColor';
-import { ROW_TITLE } from '@/app/components/home/HomeLabel';
-import { SongFactsRow, songRow } from '@/app/components/strong/SongRows';
+import { SongPlace, SongWords, songRow } from '@/app/components/strong/SongRows';
 import { useBandMarks } from '@/lib/useBandMarks';
 import { formatDuration } from '@/lib/songFields';
 import { listOf } from '@/lib/mySongs/lists';
 import { formatHoursMinutes } from '@/lib/songGenres';
 import type { Song } from '@/lib/services/songs';
-import { opens, versionsOf, type OneSong } from '@/lib/mySongs/oneList';
+import { keysSaid, opens, versionsOf, type OneSong } from '@/lib/mySongs/oneList';
 import { allSetlists, type PlaceTarget, type RepertoirePlace } from './RepertoirePlaces';
 
 /** Whose song it is, on a song's page, when the band isn't the one open in the app. */
@@ -27,42 +26,34 @@ export const SongOwnerRow: React.FC<{ name: string }> = ({ name }) => (
 const row = 'w-full min-h-16 flex items-center gap-3 px-4 py-3 rounded-[24px] text-left active:scale-[0.99] transition-transform';
 const look = (on: boolean) => cn(row, on ? 'bg-surface-inverse text-surface-inverse-foreground' : 'bg-card text-card-foreground');
 
-/** A song listed under a place that isn't the one on screen: with its band's mark and name. */
-export const PlaceSongRow: React.FC<{ song: Song; band?: string; mark?: BandMark; state?: React.ReactNode; open?: boolean; onOpen: () => void }> = ({ song, band, mark, state, open = false, onOpen }) => (
-  <button type="button" data-testid="rep-other-row" aria-current={open ? 'true' : undefined} onClick={onOpen} className={songRow(open)}>
-    <span className="flex-1 min-w-0 flex flex-col gap-1.5">
-      <span className={cn(ROW_TITLE, '[overflow-wrap:anywhere]')}>{song.title}</span>
-      <SongFactsRow on={open} before={band && <>{mark && <BandDot color={mark.color} />}<span className="min-w-0 [overflow-wrap:anywhere]">{band}</span></>} artist={song.artist} songKey={song.key} />
-      {state}
-    </span>
+const RowEnd: React.FC<{ song: Song; open: boolean }> = ({ song, open }) => (
+  <>
     {!!song.duration_seconds && <span className="bw-label-md shrink-0">{formatDuration(song.duration_seconds)}</span>}
     {open ? <Check className="w-5 h-5 shrink-0" aria-hidden /> : <ChevronRight className="w-5 h-5 shrink-0" aria-hidden />}
+  </>
+);
+
+/** A song listed under a place that isn't the one on screen: with its band's mark and name, or `where` it stands. */
+export const PlaceSongRow: React.FC<{ song: Song; band?: string; mark?: BandMark; where?: React.ReactNode; open?: boolean; onOpen: () => void }> = ({ song, band, mark, where, open = false, onOpen }) => (
+  <button type="button" data-testid="rep-other-row" aria-current={open ? 'true' : undefined} onClick={onOpen} className={songRow(open)}>
+    <SongWords title={song.title} artist={song.artist} songKey={song.key} on={open} where={where ?? (band && <SongPlace name={band} icon={mark && <BandDot color={mark.color} />} songKey={song.key} />)} />
+    <RowEnd song={song} open={open} />
   </button>
 );
 
-/** One song in "All": whose it is first, then the artist and key of the version it opens. Mine says so; only mine is only mine. */
+/** One song in "All": the artist, then my version and each band that has it, with their keys (keysSaid). Only mine is only mine. */
 const OneSongRow: React.FC<{ row: OneSong; song: Song; nameOf: (id: string) => string; marks: Record<string, BandMark | undefined>; open: boolean; onOpen: () => void }> = ({ row, song, nameOf, marks, open, onOpen }) => {
   const t = useT();
+  const where = keysSaid(row).map(({ song: s, key }) => {
+    if (s !== row.mine) return <SongPlace key={s.id} name={nameOf(s.band_id)} icon={marks[s.band_id] && <BandDot color={marks[s.band_id]!.color} />} songKey={key} after={s.status === 'suggested' ? t('Suggested') : null} />;
+    return row.bands.length
+      ? <SongPlace key={s.id} name={t('My version')} songKey={key} className={cn('px-1.5 rounded-[6px]', open ? 'bg-white/20 dark:bg-black/15' : 'bg-foreground/[0.1]')} />
+      : <SongPlace key={s.id} name={t('Only you')} icon={<Lock className="w-3.5 h-3.5 shrink-0" aria-hidden />} songKey={key} />;
+  });
   return (
     <button type="button" data-testid="rep-other-row" aria-current={open ? 'true' : undefined} onClick={onOpen} className={songRow(open)}>
-      <span className="flex-1 min-w-0 flex flex-col gap-1.5">
-        <span className={cn(ROW_TITLE, '[overflow-wrap:anywhere]')}>{song.title}</span>
-        <SongFactsRow on={open} artist={song.artist} songKey={song.key} before={<span className="inline-flex flex-wrap items-center gap-x-3 gap-y-1.5 min-w-0">
-          {row.mine && row.bands.length > 0 && <span className={cn('px-1.5 py-0.5 -my-0.5 rounded-[6px]', open ? 'bg-white/20 dark:bg-black/15' : 'bg-foreground/[0.1]')}>{t('My version')}</span>}
-          {row.bands.map((s) => (
-            <span key={s.id} className="inline-flex items-center gap-1.5 max-w-full">
-              {marks[s.band_id] && <BandDot color={marks[s.band_id]!.color} />}
-              <span className="min-w-0 [overflow-wrap:anywhere]">
-                {nameOf(s.band_id)}
-                {s.status === 'suggested' && <span className="opacity-70"> · {t('Suggested')}</span>}
-              </span>
-            </span>
-          ))}
-          {!row.bands.length && <OnlyYou />}
-        </span>} />
-      </span>
-      {!!song.duration_seconds && <span className="bw-label-md shrink-0">{formatDuration(song.duration_seconds)}</span>}
-      {open ? <Check className="w-5 h-5 shrink-0" aria-hidden /> : <ChevronRight className="w-5 h-5 shrink-0" aria-hidden />}
+      <SongWords title={song.title} artist={song.artist} on={open} where={where} />
+      <RowEnd song={song} open={open} />
     </button>
   );
 };

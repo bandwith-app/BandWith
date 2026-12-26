@@ -8,7 +8,7 @@ vi.mock('@/lib/BandContext', () => ({
 vi.mock('@/lib/supabase', () => ({ supabase: {} }));
 const songs = vi.hoisted(() => ({
   getSongs: vi.fn(async (..._args: unknown[]) => ({
-    data: [{ id: 'song-1', band_id: 'band-1', title: 'O sole mio', artist: 'Traditional', status: 'ready', priority: 'medium' }],
+    data: [{ id: 'song-1', band_id: 'band-1', title: 'O sole mio', artist: 'Traditional', key: 'Bb', genre: 'Folk', status: 'ready', priority: 'medium' }],
     error: null,
   })),
 }));
@@ -32,5 +32,13 @@ describe('SongPicker egress', () => {
     for (const call of songs.getSongs.mock.calls) {
       expect(call[1]).toMatchObject({ columns: 'list' });
     }
+  });
+});
+
+describe('a song to pick', () => {
+  it('title, artist, then its key (owner, Dec 26)', async () => {
+    render(<SongPicker isOpen onClose={() => {}} onSelect={() => {}} />);
+    const row = (await screen.findByText('O sole mio')).closest('button')!;
+    expect(row.textContent).toMatch(/^O sole mioTraditionalB♭Folk/);
   });
 });
