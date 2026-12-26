@@ -19,6 +19,11 @@ import { todayLocal } from '@/lib/dates';
 import { daysTo } from '@/lib/bandTodoList';
 import { useT } from '@/lib/i18n';
 
+/** The page back to its start: the gig just picked is on top, under a header that stays. */
+const toTop = (from: HTMLElement | null) => {
+  for (let el = from?.parentElement; el; el = el.parentElement) if (el.scrollTop > 0) el.scrollTop = 0;
+};
+
 /** Gigs to pick from, the soonest first. */
 const GIGS = 4;
 
@@ -99,7 +104,7 @@ export const NextGigGear: React.FC<{
           <p className="rounded-[24px] bg-card px-4 py-5 bw-body-md text-muted-foreground">{t('No gigs coming up. When there is one, what to take shows here.')}</p>
         )
       ) : (
-        <section ref={head} className="flex flex-col gap-4 scroll-mt-32" aria-label={t('For the next gig')} data-testid="next-gig-gear">
+        <section ref={head} className="flex flex-col gap-4" aria-label={t('For the next gig')} data-testid="next-gig-gear">
           {display ? createPortal(name, display) : name}
           {inKit.length > 0 && (
             <div role="group" aria-label={t('Fix before this gig')} className="flex flex-col gap-3 py-2" data-testid="kit-needs-look">
@@ -126,7 +131,7 @@ export const NextGigGear: React.FC<{
                 line={day(g)}
                 onClick={() => {
                   setPicked(g.id);
-                  head.current?.scrollIntoView({ block: 'start' });
+                  toTop(head.current);
                 }}
               />
             ))}

@@ -27,9 +27,14 @@ const state = {
 } as unknown as EventStageState;
 
 describe('Rider & stage page', () => {
+  it('nothing to share before there is a rider', () => {
+    render(<RiderStageScreen state={state} isAdmin={false} eventTitle="Jazz Club Night" people={[]} canEditPlot={false} onClose={vi.fn()} />);
+    expect(screen.queryByRole('button', { name: /share/i })).toBeNull();
+  });
+
   it('Back and Share stay at the top while the page scrolls, clear of the status bar', () => {
     render(
-      <RiderStageScreen state={state} isAdmin={false} eventTitle="Jazz Club Night" people={[]} canEditPlot={false} onClose={vi.fn()} />,
+      <RiderStageScreen state={{ ...state, rider: { id: 'r1', version: 1, title: 'Rider' } } as unknown as EventStageState} isAdmin={false} eventTitle="Jazz Club Night" people={[]} canEditPlot={false} onClose={vi.fn()} />,
     );
     const share = screen.getByRole('button', { name: 'Share rider PDF' });
     const top = share.closest('.sticky');

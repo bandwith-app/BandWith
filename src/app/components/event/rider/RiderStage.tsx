@@ -1333,7 +1333,8 @@ export const RiderStageScreen: React.FC<
   const controls = (
     <div className="flex items-center justify-between h-11 -mt-1 empty:hidden">
       <NavBackButton pane size="sm" onClick={onClose} />
-      {!props.template && <IconButton
+      {/* Nothing to share before there is a rider: creating it is the page's one next step. */}
+      {!props.template && state.rider && <IconButton
         label={isAdmin && state.rider ? t('Share rider link') : t('Share rider PDF')}
         icon={<Share2 />}
         size="sm"

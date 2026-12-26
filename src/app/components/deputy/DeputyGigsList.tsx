@@ -183,8 +183,9 @@ export const DeputyGigCard: React.FC<{
     if (gig.load_in_time) rows.push([t('Load-in'), clockLabel(gig.load_in_time), 'load_in']);
     if (gig.soundcheck_time) rows.push([t('Soundcheck'), clockLabel(gig.soundcheck_time), 'soundcheck']);
     if (gig.start_time && !bigDay) rows.push([rehearsal ? t('Time') : t('Show'), clockRange(gig.start_time, gig.end_time), 'start']);
-    if (gig.venue_name) rows.push([t('Venue'), gig.venue_name, 'venue']);
-    if (gig.venue_city) rows.push([t('City'), gig.venue_city, 'city']);
+    // One line for the place: the answers stay in sight without a scroll.
+    if (gig.venue_name) rows.push([t('Venue'), [gig.venue_name, gig.venue_city].filter(Boolean).join(', '), 'venue']);
+    else if (gig.venue_city) rows.push([t('City'), gig.venue_city, 'city']);
     if (address) rows.push([t('Address'), address, 'address']);
   }
   if (gig.role) rows.push([t('Role'), gig.role, null]);
@@ -282,7 +283,7 @@ export const DeputyGigCard: React.FC<{
 
       <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 bw-body-sm">
         {rows.map(([k, v, key]) => {
-          const isChanged = !!key && (gig.changes.includes(key) || (key === 'start' && gig.changes.includes('end')));
+          const isChanged = !!key && (gig.changes.includes(key) || (key === 'start' && gig.changes.includes('end')) || (key === 'venue' && gig.changes.includes('city')));
           return (
             <React.Fragment key={k}>
               <dt className="text-muted-foreground">{k}</dt>
@@ -331,20 +332,20 @@ export const DeputyGigCard: React.FC<{
             // real box (the block above is `contents`), small enough to leave
             // the tour card room on a phone; the whole card would not.
             data-tour="deputy-requests"
-            className={cn(typing ? 'relative' : 'sticky', 'z-[1] -mx-2 px-2 py-2 rounded-[20px] bg-card dark:bg-sheet grid grid-cols-1 gap-2', rehearsal ? '@min-[520px]:grid-cols-2' : '@min-[520px]:grid-cols-3')}
+            className={cn(typing ? 'relative' : 'sticky', 'z-[1] -mx-2 px-2 py-2 rounded-[20px] bg-card dark:bg-sheet flex flex-wrap gap-2')}
             // Over the app's own bottom bar where one floats on the page (index.css sets the
             // clearance); in the flow while typing, where an offset would only shift it.
             style={typing ? undefined : { bottom: 'max(calc(var(--safe-bottom, 0px) + 8px), var(--bw-hub-pinned-clear, 0px))' }}
           >
-            <PillButton size="md" variant={lead ? 'primary' : 'dark'} loading={busy === 'available'} disabled={!!busy} onClick={() => void reply('available')}>
+            <PillButton size="md" className="flex-[1_1_100%] @min-[520px]:flex-[1_1_0]" variant={lead ? 'primary' : 'dark'} loading={busy === 'available'} disabled={!!busy} onClick={() => void reply('available')}>
               {rehearsal ? t("I'll be there") : t('Yes')}
             </PillButton>
             {!rehearsal && (
-              <PillButton size="md" variant="outline" loading={busy === 'maybe'} disabled={!!busy} onClick={() => void reply('maybe')}>
+              <PillButton size="md" variant="outline" fullWidth={false} className="flex-auto @min-[520px]:flex-[1_1_0]" loading={busy === 'maybe'} disabled={!!busy} onClick={() => void reply('maybe')}>
                 {t('Not sure yet')}
               </PillButton>
             )}
-            <PillButton size="md" variant="outline" loading={busy === 'unavailable'} disabled={!!busy} onClick={() => void reply('unavailable')}>
+            <PillButton size="md" variant="outline" fullWidth={false} className="flex-auto @min-[520px]:flex-[1_1_0]" loading={busy === 'unavailable'} disabled={!!busy} onClick={() => void reply('unavailable')}>
               {rehearsal ? t("Can't make it") : t("No, I can't")}
             </PillButton>
           </div>
