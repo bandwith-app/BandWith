@@ -219,6 +219,57 @@
   }
 }
 
+/* What is picked on the words never sits at the edge: the line before it and the one after are seen too. */
+.bw-song-editing[data-editor="words"] [data-place] {
+  scroll-margin-block: calc(42px * var(--bw-text-scale, 1));
+}
+/* A phone held upright, its tools open on a word: three lines of the song stay in sight, whatever the screen
+   and the text size. The tools take what is left and scroll in themselves, the row with Done always there. */
+@media (orientation: portrait) {
+  .bw-song-editing[data-tools-open][data-editor="words"]:not([data-wide]) > [data-editor-body] {
+    min-height: calc(130px * var(--bw-text-scale, 1));
+  }
+  .bw-song-editing[data-tools-open][data-editor="words"]:not([data-wide]) > [data-editor-foot="picker"] {
+    flex: 0 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding-bottom: 0;
+  }
+  .bw-song-editing[data-tools-open][data-editor="words"]:not([data-wide]) > [data-editor-foot="picker"] > * {
+    flex-shrink: 0;
+  }
+  .bw-song-editing[data-tools-open][data-editor="words"]:not([data-wide]) > [data-editor-foot="picker"] [data-done-row] {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    padding-bottom: var(--edit-clear);
+    background: var(--color-background);
+  }
+  /* The keys are up for a new chord's name: the line itself. */
+  :root[data-keyboard="open"] .bw-song-editing[data-tools-open][data-editor="words"]:not([data-wide]) > [data-editor-body] {
+    min-height: calc(46px * var(--bw-text-scale, 1));
+  }
+  /* Large text: the head gives its room to the song, on one row. */
+  .bw-large-text .bw-song-editing[data-tools-open][data-editor="words"]:not([data-wide]) [data-editor-head] {
+    flex-wrap: nowrap !important;
+  }
+  .bw-large-text .bw-song-editing[data-tools-open][data-editor="words"]:not([data-wide]) [data-editor-head] h1 {
+    font-size: calc(18px / var(--bw-text-scale)) !important;
+  }
+  .bw-large-text .bw-song-editing[data-tools-open][data-editor="words"]:not([data-wide]) [data-editor-head] h1[data-long] {
+    font-size: calc(14px / var(--bw-text-scale)) !important;
+  }
+  .bw-large-text .bw-song-editing[data-tools-open][data-editor="words"]:not([data-wide]) :is([data-editor-head] h1 + span, [data-save-word]) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
 /* A phone on its side with the phone's largest text (textScale.ts): one row of head, and the tools
    scroll in themselves, the row with Done always in sight. The picked word keeps its place over them.
    The same screens as LOW in EditorScreen.tsx. */
@@ -227,11 +278,14 @@
     flex-wrap: nowrap !important;
   }
   .bw-large-text .bw-song-editing:not([data-wide]) [data-editor-head] h1 {
-    display: block;
-    overflow: hidden;
-    white-space: nowrap;
-    text-overflow: ellipsis;
-    font-size: 14px !important;
+    font-size: calc(17px / var(--bw-text-scale)) !important;
+  }
+  .bw-large-text .bw-song-editing:not([data-wide]) [data-editor-head] h1[data-long] {
+    font-size: calc(13px / var(--bw-text-scale)) !important;
+  }
+  /* The name has its room first; the parts go on at the side. */
+  .bw-large-text .bw-song-editing:not([data-wide]) [data-head-name] {
+    flex: 1 0 180px;
   }
   .bw-large-text .bw-song-editing:not([data-wide]) [data-head-tabs] {
     flex: 0 1 auto;
