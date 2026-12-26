@@ -28,7 +28,7 @@ import { useAfterClose } from '@/app/hooks/useAfterClose';
 import { uuidToNumericId } from '@/lib/numericId';
 import { useCurrentKey } from '@/lib/useCurrentKey';
 import { AnimatePresence, motion } from "motion/react";
-import { Loader2, MessageSquare, Music, ChevronLeft, Plus, CheckCircle2, AlertCircle, Info, X, XCircle, EyeOff } from '@/app/components/icons';
+import { Loader2, MessageSquare, CheckCircle2, AlertCircle, Info, X, XCircle, EyeOff } from '@/app/components/icons';
 import { cn } from "@/app/components/ui/utils";
 import { Capacitor } from "@capacitor/core";
 import { App } from "@capacitor/app";
@@ -132,7 +132,7 @@ import { bandMarks } from "@/lib/bandColor";
 import type { BandWithMembers } from "@/lib/services/bands";
 import { useOnlinePresence, refreshPresenceBands } from "@/lib/services/presence";
 
-import { TabName, ExpandedCardType, CreateEventType, RehearsalViewMode } from "@/app/types";
+import { TabName, ExpandedCardType, CreateEventType } from "@/app/types";
 
 import { Header } from "@/app/components/layout/Header";
 import BottomNavigation from "@/app/components/layout/BottomNavigation";
@@ -140,7 +140,6 @@ import { useRailLayout } from "@/lib/deviceRegions";
 import { syncOpenEvent } from '@/lib/openEventSync';
 import { whatChanged, type ChangesAbove, type Present } from "@/lib/whatChanged";
 import { isGigOver } from "@/lib/gigTiming";
-import { HeaderAction, NavBackButton } from "@/app/components/bw/Screen";
 import { SMALL_TOAST } from "@/app/components/bw/smallToast";
 import { useSayOverPage } from "@/app/hooks/useSayOverPage";
 import { UnsavedChangesSheet } from "@/app/components/bw/UnsavedChanges";
@@ -152,6 +151,7 @@ import { SwitchBandPopup } from "@/app/components/layout/SwitchBandPopup";
 import { HomeView } from "@/app/views/HomeView";
 import { ChatView } from "@/app/views/ChatView";
 import { EventsView } from "@/app/views/EventsView";
+import { EmptyPane } from "@/app/components/bw/EmptyPane";
 import { PastEventsView } from "@/app/views/PastEventsView";
 import { ResidencyScreen } from "@/app/components/residency/ResidencyScreen";
 import { showAppToast } from "@/lib/appToast";
@@ -237,8 +237,6 @@ import { EventDetail } from "@/app/components/dashboard/EventDetail";
 import {
   FinanceExpanded,
   QuotesExpanded,
-  RehearsalExpanded,
-  ExpandedCardWrapper,
 } from "@/app/components/dashboard/expanded";
 
 import { GuidedTour } from "@/app/components/onboarding/GuidedTour";
@@ -2682,8 +2680,6 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
   };
 
   // Rehearsal state
-  const [rehearsalIndex, setRehearsalIndex] = useState(0);
-  const [rehearsalViewMode, setRehearsalViewMode] = useState<RehearsalViewMode>("overview");
 
   const [showBandMembers, setShowBandMembers] = useLayerFlag(nav, 'members');
   const [showSetlistManager, setShowSetlistManager] = useLayerFlag(nav, 'repertoire');
@@ -3369,7 +3365,6 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
     return uniqueRehearsals.sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
   }, [events, eventMembersMap, user?.id, realBand?.id, isAdminOfBand]);
 
-  const currentRehearsal = upcomingRehearsals[rehearsalIndex] || upcomingRehearsals[0];
   // UX audit 12-15 E-4: a member who hits a plan limit is told who the admin is and can message them.
   const planLimitAdmin = useMemo(() => {
     const a = (realBand?.members || []).find((m: any) => m.role === 'admin' && m.user_id && m.user_id !== user?.id && m.is_active !== false);
@@ -3494,18 +3489,6 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
     // Recount when a library screen closes or the hub opens, so the numbers
     // follow what was just added or removed.
   }, [realBand?.id, user?.id, isAdminOfBand, isIdentityOpen, isControlDeckOpen, showInventory, showContracts, showTaskTemplates, showTodos, showSetlistManager]);
-
-  useEffect(() => {
-    if (rehearsalIndex >= upcomingRehearsals.length && upcomingRehearsals.length > 0) setRehearsalIndex(upcomingRehearsals.length - 1);
-  }, [upcomingRehearsals.length, rehearsalIndex]);
-
-  useEffect(() => {
-    if (expandedCard === "rehearsal") {
-      setRehearsalViewMode(upcomingRehearsals.length > 1 ? "index" : "overview");
-    } else {
-      setRehearsalViewMode("overview");
-    }
-  }, [expandedCard]);
 
   // Handlers
   const openIdentity = () => { setIsIdentityOpen(true); setIsControlDeckOpen(false); setIsBandSwitcherOpen(false); };
@@ -3926,17 +3909,6 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
     if (draft) setActiveEventDraft(draft);
   };
 
-  const handleRehearsalClick = () => {
-    setExpandedCard("rehearsal");
-    setRehearsalViewMode(upcomingRehearsals.length > 1 ? "index" : "overview");
-  };
-
-  const handleRehearsalDecline = () => {
-    setEvents((prev) => prev.filter((e) => e.id !== currentRehearsal?.id));
-    if (upcomingRehearsals.length <= 1) setExpandedCard(null);
-    else if (rehearsalIndex === upcomingRehearsals.length - 1) setRehearsalIndex((p) => p - 1);
-  };
-
   // Android hardware / gesture back button — hierarchical navigation
   const lastBackPressRef = useRef<number>(0);
   const backNavStateRef = useRef({
@@ -3967,7 +3939,6 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
     selectedChat,
     selectedEvent,
     expandedCard,
-    rehearsalViewMode,
     showSettings,
     showBandMembers,
     showSetlistManager,
@@ -4056,7 +4027,6 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
     selectedChat,
     selectedEvent,
     expandedCard,
-    rehearsalViewMode,
     showSettings,
     showBandMembers,
     showSetlistManager,
@@ -6791,6 +6761,17 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
   const userRole: UserRole = isAdmin ? "admin" : "member";
   const permissions = getPermissions(userRole);
   const soloWays = { onOpenMySongs: mySongs ? openMySongs : undefined, onJoinBand: () => setIsBandSwitcherOpen(true), onCreateBand: handleRequestCreateBand };
+  /** Above Home: the band just left, the first steps with no band. On the Duo's desk too, which covers the page. */
+  const aboveHome = ((left && isSolo) || startHere) && (
+    <>
+      {left && isSolo && <LeftBandLine band={left.band} songs={left.songs && mySongs} />}
+      {startHere && (
+        <div className="pb-8">
+          <SoloStart {...soloWays} onAddDate={() => { setEditingPersonalGig(null); setShowPersonalGigModal(true); }} />
+        </div>
+      )}
+    </>
+  );
 
   // Home's money tiles (lib/homeMoney, UX audit 12-15 A-1 · A-7 · D-2): the
   // member's own pay in this band this year; the band's money without the
@@ -7121,14 +7102,16 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
       {/* iPhone Duo, open: the trailing pane shows details; this fills it until
           one is open (Home has the band's day there instead). Neutral canvas like the Figma "Open" panes, so the glass
           rail (lime Create, active dots) stays legible over it. */}
-      {!dayShown && !monthShown && <div aria-hidden="true" className="bw-pane-placeholder flex-col justify-end gap-3 p-6 pb-10 bg-background text-foreground select-none">
-        <span className="bw-label-sm text-muted-foreground">{railLayout ? 'BandWith · Duo' : 'BandWith'}</span>
-        <span className="bw-display-lg">
-          {/* A hub page (members, repertoire…) fills the list side: its details come from there. */}
-          {(activeTab === 'More' || isIdentityOpen || hubOpen) ? t('Your band, side by side') : activeTab === 'Chat' ? t('Pick a chat') : t('Pick an event')}
-        </span>
-        <span className="bw-body-sm text-muted-foreground">{t('Details open on this side.')}</span>
-      </div>}
+      {!dayShown && !monthShown && (
+        <div aria-hidden="true" className="bw-pane-placeholder flex-col bg-background text-foreground select-none">
+          <EmptyPane>
+            {showPastEvents ? t('Tap a past event to open it here.')
+              // A hub page (members, repertoire…) fills the list side: its details come from there.
+              : activeTab === 'Chat' && !isIdentityOpen && !hubOpen ? t('Tap a chat to read it here.')
+              : t('Details open on this side.')}
+          </EmptyPane>
+        </div>
+      )}
       <div className="fixed inset-0 opacity-[0.03] pointer-events-none mix-blend-multiply z-[1]" style={{ backgroundImage: `url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E")` }} />
 
       <div ref={scrollContainerRef} data-bw-main-tab={activeTab} className="bw-pane-main w-full max-w-[680px] mx-auto relative flex flex-col z-10 overflow-y-auto" style={{
@@ -7168,15 +7151,10 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
             with slow answers that exit never finished ("wait" then never
             mounted the new band's home: an empty screen). HomeView re-keys its
             own content per band, so the new band still animates in. */}
-        {left && isSolo && !isMenuOpen && (activeTab === "Home" || activeTab === "More") && <LeftBandLine band={left.band} songs={left.songs && mySongs} />}
-        {startHere && !isMenuOpen && (activeTab === "Home" || activeTab === "More") && (
-          <div className="pb-8">
-            <SoloStart {...soloWays} onAddDate={() => { setEditingPersonalGig(null); setShowPersonalGigModal(true); }} />
-          </div>
-        )}
+        {!isMenuOpen && (activeTab === "Home" || activeTab === "More") && aboveHome}
         <AnimatePresence mode="wait">
           {(activeTab === "Home" || activeTab === "More") && (
-            <HomeView key={isSolo ? 'dashboard-solo' : 'dashboard'} startHere={startHere} subGigs={subs.data?.gigs} onOpenSub={openSub} ways={isSolo && !startHere && !eventsLoading && subsKnown ? <SoloWays {...soloWays} /> : undefined} newsKey={realNotifications?.[0]?.id} unread={homeUnread} onRetryUnread={retryUnread} selectedBand={selectedBand} expandedCard={expandedCard} setExpandedCard={setExpandedCard} upcomingRehearsals={upcomingRehearsals} currentRehearsal={currentRehearsal} onRehearsalClick={handleRehearsalClick} isHidden={isMenuOpen} dashboardData={computedDashboardData} dashboardLoading={dashboardLoading && !masterEventsList?.length} datesWaiting={(datesUnread === 'waiting' && !eventsError) || (isSolo && !subsKnown)} eventsLoadFailed={!!eventsError} eventsStaleSince={eventsStaleSince} onRetryEvents={() => void refetchEvents()} isAdmin={isAdmin} onViewChange={(tab) => runGuarded(() => setActiveTab(tab as TabName))} onSelectEvent={navigateToEvent} onOpenMyMoney={isSolo ? undefined : openMyMoney} onOpenResidency={(seriesId: string) => setOpenResidency({ seriesId, bandId: calendarEvents.find((e) => e.seriesId === seriesId)?.band_id })} onGoLive={handleGoLive} onReviewPayouts={handleReviewPayouts} onExtendSeries={(id) => { if (isAdminRef.current) void handleExtendSeries(id); }} onOpenBandSettings={isAdmin ? (afterClose) => openPricingOver('branding', afterClose) : undefined} onOpenQuote={(quoteId) => { if (!isAdminRef.current) return; runGuarded(() => { closeLayersFor("card"); setQuoteFocus(quoteId); setExpandedCard("quotes"); }); }} onOpenPlan={() => handleGridNav('Settings:plan')} onFilterEvents={openCalendarFiltered} onQuickAction={(action) => {
+            <HomeView key={isSolo ? 'dashboard-solo' : 'dashboard'} startHere={startHere} deskLead={aboveHome} subGigs={subs.data?.gigs} onOpenSub={openSub} ways={isSolo && !startHere && !eventsLoading && subsKnown ? <SoloWays {...soloWays} /> : undefined} newsKey={realNotifications?.[0]?.id} unread={homeUnread} onRetryUnread={retryUnread} selectedBand={selectedBand} expandedCard={expandedCard} setExpandedCard={setExpandedCard} upcomingRehearsals={upcomingRehearsals} isHidden={isMenuOpen} dashboardData={computedDashboardData} dashboardLoading={dashboardLoading && !masterEventsList?.length} datesWaiting={(datesUnread === 'waiting' && !eventsError) || (isSolo && !subsKnown)} eventsLoadFailed={!!eventsError} eventsStaleSince={eventsStaleSince} onRetryEvents={() => void refetchEvents()} isAdmin={isAdmin} onViewChange={(tab) => runGuarded(() => setActiveTab(tab as TabName))} onSelectEvent={navigateToEvent} onOpenMyMoney={isSolo ? undefined : openMyMoney} onOpenResidency={(seriesId: string) => setOpenResidency({ seriesId, bandId: calendarEvents.find((e) => e.seriesId === seriesId)?.band_id })} onGoLive={handleGoLive} onReviewPayouts={handleReviewPayouts} onExtendSeries={(id) => { if (isAdminRef.current) void handleExtendSeries(id); }} onOpenBandSettings={isAdmin ? (afterClose) => openPricingOver('branding', afterClose) : undefined} onOpenQuote={(quoteId) => { if (!isAdminRef.current) return; runGuarded(() => { closeLayersFor("card"); setQuoteFocus(quoteId); setExpandedCard("quotes"); }); }} onOpenPlan={() => handleGridNav('Settings:plan')} onFilterEvents={openCalendarFiltered} onQuickAction={(action) => {
               if (action === "View Calendar") {
                 setEventFilter("ALL");
                 setActiveTab("Events");
@@ -7332,23 +7310,6 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
         <AnimatePresence>
           {expandedCard === "finance" && <FinanceExpanded key="finance-expanded" bandId={realBand?.id || selectedBand.id.toString()} onClose={() => setExpandedCard(null)} flow={financeData.flow} transactions={financeData.recentTransactions} loading={financeLoading} error={financeError} savedAt={financeSavedAt} onRefetch={refetchFinance} onTransactionAdded={() => { refetchFinance(); refetchDashboard?.(); }} />}
           {isAdmin && expandedCard === "quotes" && <QuotesExpanded key={`quotes-expanded-${nav.top.hub?.key}`} bandId={realBand?.id || selectedBand.id.toString()} onClose={() => setExpandedCard(null)} onCreateNew={(q, opts, close, openShare, templateTasks) => saveNewQuote(q, opts, { close, openShare, templateTasks })} realQuotes={realQuotes} quoteStats={quotesStats} loading={quotesLoading} loadFailed={!!quotesError} onRetryLoad={() => void refetchExpandedQuotes()} onShowToast={(msg, type) => setSaveToast({ message: msg, type })} newsKey={quoteNews} onQuotesChanged={readQuotesAgain} onOpenBandSettings={(afterClose) => openPricingOver('branding', afterClose)} onOpenEvent={(eventId) => { navigateToEvent(eventId); }} onPrepareContract={(prefill) => { if (!realBand || !isAdminOfBand(realBand.id)) return; setContractPrefill(prefill); setContractForEvent(null); setShowContracts(true); }} frontKey={frontKey} pageInFrontRef={quotePageInFrontRef} focusQuoteId={quoteFocus?.id ?? null} focusAskedAt={quoteFocus?.at} onFocusConsumed={() => setQuoteFocus(null)} onGigChanged={() => { void refetchEvents?.(); setMembersRefreshKey(prev => prev + 1); }} />}
-          {expandedCard === "rehearsal" && currentRehearsal ? (
-            <RehearsalExpanded key="rehearsal-expanded" upcomingRehearsals={upcomingRehearsals} currentRehearsal={currentRehearsal} rehearsalIndex={rehearsalIndex} setRehearsalIndex={setRehearsalIndex} rehearsalViewMode={rehearsalViewMode} setRehearsalViewMode={setRehearsalViewMode} onGoLive={() => { const id = currentRehearsal.eventId; setExpandedCard(null); if (id) handleGoLive(id); }} onClose={() => setExpandedCard(null)} onDecline={handleRehearsalDecline} />
-          ) : expandedCard === "rehearsal" ? (
-            <ExpandedCardWrapper key="expanded-card-wrapper" backgroundColor="#3B82F6" onClose={() => setExpandedCard(null)} origin={{ top: "18%", left: "3%", right: "42%", bottom: "52%" }}>
-              <div className="sticky top-0 z-20 flex items-center justify-between px-4 py-3">
-                <NavBackButton onClick={() => setExpandedCard(null)} variant="ghost" className="w-10 h-10 bg-white/20 text-white" icon={<ChevronLeft className="w-6 h-6 text-white" />} />
-                <h1 className="text-lg font-bold text-white">{t('My Rehearsals')}</h1>
-                {isAdmin ? <HeaderAction label={t('New rehearsal')} variant="ghost" icon={<Plus />} onClick={() => { setExpandedCard(null); setEditingEventData(null); setCreateEventType("rehearsal"); setIsCreateEventOpen(true); }} className="w-10 h-10 bg-white/20 text-white" /> : <div className="w-10" />}
-              </div>
-              <div className="flex flex-col items-center justify-center flex-1 px-6 py-16">
-                <div className="w-20 h-20 bg-white/20 rounded-full flex items-center justify-center mb-6"><Music className="w-10 h-10 text-white" /></div>
-                <h2 className="bw-h2 uppercase text-white mb-2">{t('No Rehearsals')}</h2>
-                <p className="text-white/70 text-center mb-8">{isAdmin ? t('No upcoming rehearsals. Tap + to create one!') : t('No upcoming rehearsals scheduled.')}</p>
-                {isAdmin && <button onClick={() => { setExpandedCard(null); setEditingEventData(null); setCreateEventType("rehearsal"); setIsCreateEventOpen(true); }} className="bg-white text-blue-600 px-6 py-3 rounded-full font-bold">{t('Schedule Rehearsal')}</button>}
-              </div>
-            </ExpandedCardWrapper>
-          ) : null}
         </AnimatePresence>
       </div>
       {/* Home on two panes: HomeView draws the band's day here. */}
