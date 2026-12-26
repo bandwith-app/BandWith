@@ -1,6 +1,9 @@
 import React from 'react';
 import { watchSize } from '@/lib/watchSize';
 
+/** How much larger than laid out it is seen, with two fingers (ChartZoom). */
+const seenAt = (el: Element) => Number(el.querySelector<HTMLElement>('[data-chart-zoom]')?.dataset.chartZoom ?? 1) || 1;
+
 export const FIT = { min: 18, max: 34, /** On a tablet or a computer. */ wide: 52 };
 type Hunt = { key: string; lo: number; hi: number; size: number; done: boolean; none: boolean; wide: number; again: number };
 /** One step of the search: the size just drawn fits, or it doesn't. */
@@ -33,17 +36,19 @@ export function useFit(body: React.RefObject<HTMLElement | null>, on: boolean, w
   React.useLayoutEffect(() => {
     const B = body.current, el = B?.querySelector<HTMLElement>('[data-fit]'); if (!on || !B || !el || still) return;
     if (h.key !== key) { setH(start(key, 0, top(), from)); return; }
-    if (h.done) { tall.current = el.offsetHeight; found.current = what; return; }
+    if (h.done) { tall.current = el.offsetHeight / seenAt(el); found.current = what; return; }
     const lines = words ? [...el.querySelectorAll<HTMLElement>('[data-line]')] : [];
     // What comes after the words (who sings what) may be further down.
-    const end = (lines[lines.length - 1] ?? el).getBoundingClientRect().bottom - B.getBoundingClientRect().top + B.scrollTop;
+    const last = (lines[lines.length - 1] ?? el).getBoundingClientRect();
+    const large = seenAt(el);
+    const end = last.bottom - (large > 1 ? last.height * (1 - 1 / large) : 0) - B.getBoundingClientRect().top + B.scrollTop;
     const pad = clear ? parseFloat(getComputedStyle(B).paddingBottom) || 0 : 0, whole = end + Math.max(12, pad) <= B.clientHeight;
     setH(step(h, whole, words ? rows(lines, h.size) : [...el.querySelectorAll<HTMLElement>('[data-cell]')].filter((c) => c.scrollWidth > c.clientWidth + 1).length));
   }, [on, key, h, rest]);
   // A phrase is engraved a moment later and takes its room then.
   React.useEffect(() => {
     const el = body.current?.querySelector<HTMLElement>('[data-fit]'); if (!on || !el || !h.done || rest) return;
-    return watchSize(el, () => { if (Math.abs(el.offsetHeight - tall.current) > 3 && h.again < 3) setH(start(h.key, h.again + 1, top(), from)); });
+    return watchSize(el, () => { if (Math.abs(el.offsetHeight / seenAt(el) - tall.current) > 3 && h.again < 3) setH(start(h.key, h.again + 1, top(), from)); });
   }, [on, h, rest]);
   return on && !h.none ? h.size : null;
 }

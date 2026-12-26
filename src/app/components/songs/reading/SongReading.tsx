@@ -24,6 +24,9 @@ import { PencilBar } from '@/app/components/songs/pencil/PencilBar';
 import { PencilContext, usePencil } from '@/app/components/songs/pencil/usePencil';
 import { MyPencilIcon } from '@/app/components/songs/pencil/ink';
 import { PencilInHand } from '@/lib/songPage/pencilInHand';
+import { PinchSize, PinchSizeContext } from '@/app/components/ui/PinchToRead';
+import { usePageSize } from '@/lib/songPage/pageLook';
+import { usePagesWritable } from '@/lib/songPage/pagesShown';
 import { songLineRefs } from '@/lib/personalNotes';
 import { useMediaQuery } from '@/app/hooks/useMediaQuery';
 import { useToastClear } from '@/app/hooks/useToastClear';
@@ -46,7 +49,7 @@ import { hasMarks } from '@/lib/songPage/bandMarks';
 import { songVoiceParts } from '@/lib/voiceParts';
 import { voicePartLabel } from '@/app/components/ui/VoiceParts';
 import { SongMainRow, SongMenuBar, QuickRow, useTabLabel, type QuickItem, type RowMiddle } from './SongMenus';
-import { SizeControl, SongSetupSheet } from './SongSetupSheet';
+import { PageSizeControl, SizeControl, SongSetupSheet } from './SongSetupSheet';
 import { byAssist, useSongMenus } from './useSongMenus';
 import { FollowArea } from '@/app/components/dashboard/StageFollow';
 import { isOutside } from '@/lib/songPage/sources';
@@ -235,6 +238,7 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
   const fitted = fit != null && (chartHere || fit !== size);
   // An uploaded page has its own size and key.
   const paper = read.tab === 'score' && !digital;
+  const writable = usePagesWritable(paper ? content.score : null);
   const canKey = !paper && (!!songKey || p.hasChords || (read.tab === 'score' && !!digital));
 
   // The chart is already as big as its tightest bar allows: a bigger size would change nothing.
@@ -278,8 +282,8 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
     if (picking) hideMenus();
   }, [picking]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // My pencil: the song stops, the menus go, and every tap on the page writes. The pages of a file can't be written on yet.
-  const canPencil = !empty && !paper;
+  // My pencil: the song stops, the menus go, and every tap on the page writes. Not on a file the browser shows, or a link to another site.
+  const canPencil = !empty && (!paper || writable);
   const takePencil = () => {
     // Options was opened from a menu that is about to go: the sheet would give the focus to the first button of the page, and bring it into view.
     root.current?.querySelector<HTMLElement>('h1')?.focus({ preventScroll: true });
@@ -396,6 +400,10 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
     const drawn = chartHere ? body.current?.querySelector<HTMLElement>('[data-chart-size]') : null;
     step(d, drawn ? Math.round(parseFloat(getComputedStyle(drawn).fontSize)) || undefined : fitted ? shownSize : undefined);
   };
+  const resizeNow = React.useRef(resize);
+  resizeNow.current = resize;
+  /** Two fingers on the words or on the score. */
+  const bigger = React.useCallback((d: 1 | -1) => resizeNow.current(d), []);
   // The key read now, the setlist's or mine, and how far it is from the song's own.
   const keyText = songKey && <KeyTag own={p.written.key ?? songKey} inSet={transposeKey(songKey, semitones)} />;
   /** Played in another key in this setlist: that one, in bold, then mine; the setlist's name stays with the place in it. */
@@ -450,6 +458,7 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
       facts
     );
 
+  const pageSize = usePageSize(paper ? content.score : null);
   const sizeValue = fitted ? t('Fit') : shownSize;
   const barsName = useBarsName();
   const sourceName = useSourceName();
@@ -467,7 +476,9 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
             ]
           : []),
         ...(paper
-          ? []
+          ? writable && content.score
+            ? [{ id: 'page', label: t('Page', { context: 'size' }), value: `${Math.round(pageSize * 100)}%`, control: <PageSizeControl score={content.score} /> }]
+            : []
           : [
               {
                 id: 'size',
@@ -620,7 +631,10 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
   const music = React.useMemo(
     () =>
       read.tab === 'score' && digital ? (
-        <ScorePane page={{ bars: scoreBars, full: !signs, chords: scoreChords }} song={{ ...content, digital }} size={size} muted="text-muted-foreground" songId={song.id} title={song.title} />
+        <>
+          <PinchSize size={size} late />
+          <ScorePane page={{ bars: scoreBars, full: !signs, chords: scoreChords }} song={{ ...content, digital }} size={size} muted="text-muted-foreground" songId={song.id} title={song.title} />
+        </>
       ) : read.tab === 'score' && content.score ? (
         // The score on paper: its pages move with the song too.
         <ScoreView score={content.score} songId={song.id} title={song.title} song={content} still={still} />
@@ -647,7 +661,9 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
       <SongShapes content={content} view={read.tab === 'score' ? null : read.view} beside={pane && twoPane} off={live || picking}>
         <FollowArea page follow={play.follow} accent={FOLLOW_ACCENT}>
           <SongOverScope over={MARKS}>
-            <HoldToPlay>{music}</HoldToPlay>
+            <PinchSizeContext.Provider value={bigger}>
+              <HoldToPlay>{music}</HoldToPlay>
+            </PinchSizeContext.Provider>
           </SongOverScope>
         </FollowArea>
       </SongShapes>
@@ -831,6 +847,7 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
         onClose={() => setSheet(null)}
         read={read}
         size={paper ? null : { value: sizeValue, step: resize, min, max: max || full }}
+        pages={paper && writable ? content.score : null}
         fit={fits ? { on: fitOn, tooLong: fit == null, words: wordsHere, set: keepFit } : null}
         repeats={(chartHere && hasRoad(content.chart)) || (read.tab === 'score' && !!digital && hasRoad(content.chart ?? digital.form?.chart)) ? { on: signs, set: keepRepeatSigns } : null}
         phrases={chartHere && hasPhrases(content.chart) ? { on: notesOn, set: keepPhrases } : null}

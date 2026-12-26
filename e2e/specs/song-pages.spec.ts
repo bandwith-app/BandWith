@@ -1,6 +1,6 @@
 import { test, expect } from '../fixtures';
 import { caseShot, pressPlay } from '../support/practice';
-import { openRepertoire, openSongEditor, openSongMenus, saveSongSection, songPage } from '../support/songs';
+import { openRepertoire, openSongEditor, openSongMenus, openSongOptions, saveSongSection, songPage } from '../support/songs';
 
 /**
  * A score on paper (336): a PDF and a photo are the pages of a song. Shown once where each part starts,
@@ -80,6 +80,25 @@ test('@smoke @duo-book a PDF and a photo become the song’s pages, and follow P
   await expect(songPage(app).getByText(app.t('These pages stay still while it plays.'))).toHaveCount(0);
   await caseShot(app, info.project.name, 'pages-read');
   await app.check('the score of a song');
+
+  // My pencil on them: a circle pulled with one finger, and still there when the pencil is put down.
+  await (await openSongOptions(app)).locator('[data-action="pencil"]').click();
+  const hand = read.locator('[data-pencil-hand]').first();
+  await expect(hand).toBeVisible();
+  await app.settle();
+  await app.page.locator('[data-pencil-bar] [data-tool="circle"]').click();
+  const paper = (await hand.boundingBox())!;
+  await app.page.mouse.move(paper.x + paper.width * 0.3, paper.y + 60);
+  await app.page.mouse.down();
+  await app.page.mouse.move(paper.x + paper.width * 0.5, paper.y + 90, { steps: 5 });
+  await app.page.mouse.up();
+  await expect(read.locator('[data-mark="circle"]')).toHaveCount(1);
+  await caseShot(app, info.project.name, 'pages-pencil');
+  await app.check('my pencil on the pages');
+  await app.page.locator('[data-pencil-bar]').getByRole('button', { name: app.t('Done'), exact: true }).click();
+  await expect(read.locator('[data-pencil-hand]')).toHaveCount(0);
+  await expect(read.locator('[data-mark="circle"]')).toHaveCount(1);
+
   await pressPlay(app);
   await expect(read.locator('[data-lit]').first()).toBeInViewport();
   await caseShot(app, info.project.name, 'pages-play');

@@ -411,7 +411,7 @@ export const LyricsViewer: React.FC = () => {
   const hasChart = !!doc?.chart;
   // The person's view (instrument or last pick); a menu item can open another one.
   const digital = useSongScore(doc?.bandId ?? band?.selectedBand?.id, doc?.songId);
-  const [preferred, setPreferred] = useSongViewPreference(digital);
+  const [preferred, setPreferred] = useSongViewPreference(digital, doc?.score ?? null);
   const [opened, setOpened] = React.useState<SongView | null>(null);
   React.useEffect(() => {
     setOpened(doc?.view ?? null);

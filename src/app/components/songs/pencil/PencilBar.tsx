@@ -18,7 +18,8 @@ const useHelp = (p: Pencil): { text: string; bad?: boolean; act?: { label: strin
   if (p.no === 'full') return { bad: true, text: t('This device has no room left, so that wasn’t kept. Free some space, then try again.') };
   if (p.no === 'many') return { bad: true, text: t('A song holds {n} marks. Rub some out to write more.', { n: MARKS_MAX }) };
   if (p.ask) return { text: t('A word or two. Tap the page when it’s done.') };
-  if (p.rub) return { text: u?.drawn ? t('Tap a mark, or pull over several.') : t('Nothing left to rub out here.') };
+  const paper = u?.on === 'pages';
+  if (p.rub) return { text: u?.drawn ? (paper ? t('Tap a mark, or pull over several. Two fingers move the page.') : t('Tap a mark, or pull over several.')) : t('Nothing left to rub out here.') };
   // Not taken by the account: said, and never taken off the page.
   if (p.onlyHere) return { text: p.onlyHere === 1 ? t('1 mark is only on this device: your account didn’t take it.') : t('{n} marks are only on this device: your account didn’t take them.', { n: p.onlyHere }), act: { label: t('Try again'), go: p.again } };
   if (!u || (!u.places && !u.notes)) return { text: t('Nothing to write on here. Try the lyrics, the chart, or one part.') };
@@ -26,7 +27,7 @@ const useHelp = (p: Pencil): { text: string; bad?: boolean; act?: { label: strin
     const n = u.lost.length;
     const ids = new Set(u.lost.map((m) => m.id));
     return {
-      text: u.on === 'words' ? (n === 1 ? t('1 on a word that changed.') : t('{n} on words that changed.', { n })) : n === 1 ? t('1 on a bar that changed.') : t('{n} on bars that changed.', { n }),
+      text: paper ? (n === 1 ? t('1 on a page that isn’t here now.') : t('{n} on pages that aren’t here now.', { n })) : u.on === 'words' ? (n === 1 ? t('1 on a word that changed.') : t('{n} on words that changed.', { n })) : n === 1 ? t('1 on a bar that changed.') : t('{n} on bars that changed.', { n }),
       act: { label: t('Rub out'), go: () => p.change(p.marks.filter((m) => !ids.has(m.id))) },
     };
   }
@@ -37,6 +38,7 @@ const useHelp = (p: Pencil): { text: string; bad?: boolean; act?: { label: strin
   const pulled = RANGE.includes(tool);
   // The first time on a song: whose eyes it is for.
   const more = `${p.marks.length ? '' : ` ${t('Only you see it.')}`}${later}`;
+  if (paper) return { text: (pulled ? t('Pull over it. Two fingers move the page.') : t('Tap where it goes.')) + more };
   if (u.on === 'words') return { text: (pulled ? t('Tap a word, or pull over several.') : t('Tap a word.')) + more };
   if (u.on === 'score') {
     if (u.notes && !(p.whole && u.places)) return { text: (pulled ? t('Tap a note, or pull over several. It stays on this part.') : t('Tap a note. It stays on this part.')) + more };

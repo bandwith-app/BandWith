@@ -31,6 +31,7 @@ import { openSuggestChange } from '@/lib/services/songSuggestions';
 import { useConfirm } from '@/app/components/bw/Sheets';
 import { useLeaveGuard } from '@/app/components/bw/LeaveGuard';
 import { useSystemBack } from '@/lib/backStack';
+import { isPinching } from '@/lib/songPage/usePinch';
 import { scheduleDelete } from '@/lib/deferredDelete';
 
 /**
@@ -293,7 +294,7 @@ export const PickableLine: React.FC<{ refLine: LineRef; sectionName?: string | n
       const target = e.target;
       timer.current = window.setTimeout(() => {
         timer.current = null;
-        openMenu(target);
+        if (!isPinching()) openMenu(target);
       }, HOLD_MS);
     },
     // Scrolling the lyrics is not a hold.

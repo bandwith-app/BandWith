@@ -9288,6 +9288,18 @@ const dict: Dictionary = {
   "Only you see them, and they follow you in every band. When one is ready, suggest it.": "Toi seul les vois, et ils te suivent dans chaque groupe. Quand l’un est prêt, suggère-le.",
   "Chart symbols": "Symboles de la grille",
   "What each sign asks you to play": "Ce que chaque signe te demande de jouer",
+  "Page|size": "Page",
+  "Page size": "Taille de la page",
+  "Smaller page": "Page plus petite",
+  "Bigger page": "Page plus grande",
+  "Or two fingers on the page": "Ou deux doigts sur la page",
+  "Dark pages": "Pages sombres",
+  "White on black, for the stage": "Blanc sur noir, pour la scène",
+  "Pull over it. Two fingers move the page.": "Glisse dessus. Deux doigts déplacent la page.",
+  "Tap where it goes.": "Touche l’endroit où il va.",
+  "Tap a mark, or pull over several. Two fingers move the page.": "Touche une marque, ou glisse sur plusieurs. Deux doigts déplacent la page.",
+  "1 on a page that isn’t here now.": "1 sur une page qui n’est plus là.",
+  "{n} on pages that aren’t here now.": "{n} sur des pages qui ne sont plus là.",
 };
 
 export default dict;

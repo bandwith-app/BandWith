@@ -1,0 +1,93 @@
+/** 2.0: a PDF or photos in Live are read as everywhere else: on every screen of it, as large and as dark as this person wants. */
+import React from 'react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+vi.mock('@/lib/haptics', () => ({ haptic: { tap: vi.fn(), medium: vi.fn(), confirm: vi.fn(), delete: vi.fn(), selection: vi.fn() } }));
+vi.mock('@/lib/pages/store', async (orig) => ({ ...(await orig<object>()), useSongPaper: () => ({ paper: null, ready: true }), pageFile: async () => new Blob(['x']) }));
+vi.mock('@/lib/pages/draw', async (orig) => ({ ...(await orig<object>()), openPages: async () => ({ kind: 'picture', url: '', count: 1, w: 100, h: 140, close: () => {} }), drawPage: () => ({ canvas: Promise.resolve(null), cancel: () => {} }) }));
+
+import { StageMode, type StageLiveControls, type StageSong } from '../StageMode';
+import type { StageRegia } from '@/app/components/event/useStageRegia';
+import { FloorWedgeMode } from '@/app/components/duo/modes/FloorWedgeMode';
+import { ScoreView } from '@/app/components/ui/ScoreView';
+import { computePosture, SETTLE_MS, updatePosture } from '@/lib/posture';
+import { __resetPageLook } from '@/lib/songPage/pageLook';
+
+globalThis.ResizeObserver = class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+} as unknown as typeof ResizeObserver;
+
+const songs = [
+  { id: 'r1', songId: 's1', title: 'Ferry Lights', key: 'G', bpm: 88, lyrics: 'Lights on the ferry', score: 'sb://song-files/b1/chart/ferry.pdf' },
+  { id: 'r2', songId: 's2', title: 'Harbor Lights', key: 'G', bpm: 96, lyrics: 'Lights on the harbor', score: 'sb://song-files/b1/chart/harbor.pdf' },
+] as unknown as StageSong[];
+const controls = {
+  index: 0, select: vi.fn(), go: vi.fn(), following: true, setFollowing: vi.fn(), leaderSeen: true, connected: true,
+  isLeader: true, canReorder: true, move: vi.fn(), saveState: 'idle', skipped: new Set(), canStrike: true, toggleSkip: vi.fn(), v2: true,
+  click: { state: null, mine: false, offset: 0, setOn: vi.fn() },
+  countIn: { state: null, mine: false, offset: 0, set: vi.fn() },
+  playhead: { state: null, mine: false, offset: 0, set: vi.fn(), clientId: 'me' },
+} as unknown as StageLiveControls;
+const regia = {
+  available: true, on: true, turnOn: vi.fn(), turnOff: vi.fn(), heldBy: null, lostTo: null, dismissLost: vi.fn(),
+  readiness: { withAudio: 0, ready: 0, missing: 0, noAudio: 2 }, downloading: null, cached: new Set(), audio: {}, failed: [],
+  retry: vi.fn(), nextPlayable: null, checking: false, error: null, dismissError: vi.fn(), play: vi.fn(), toggle: vi.fn(),
+  stop: vi.fn(), playing: false, loadedIndex: -1, output: null, outputWarning: null, playExtra: vi.fn(), keepAwake: false,
+} as unknown as StageRegia;
+const pages = (inside: ParentNode = document) => inside.querySelector<HTMLElement>('[data-pages]');
+const wide = () => pages()!.querySelector<HTMLElement>('[data-page-box]')!.parentElement!.style.width;
+
+beforeEach(() => {
+  localStorage.clear();
+  localStorage.setItem('bw-song-page-v2', 'on');
+  // "Songs open on: Score", from the song's page.
+  localStorage.setItem('bw-song-opens', 'score');
+  __resetPageLook();
+});
+afterEach(() => {
+  cleanup();
+  act(() => void updatePosture(computePosture({ viewport: { w: 393, h: 852 } })));
+});
+
+describe('pages in Live', () => {
+  it('Options: the size of the page and dark pages take the place of the text size, which does nothing there', async () => {
+    render(<StageMode title="Gig" dateLabel="Fri" steps={[]} songs={songs} bandId="b1" live={controls} onClose={vi.fn()} />);
+    await waitFor(() => expect(pages()).toBeTruthy());
+    fireEvent.click(screen.getAllByRole('button', { name: 'Options' })[0]);
+    const sheet = within(screen.getByRole('dialog', { name: 'Options' }));
+    expect(sheet.queryByText('Text size')).toBeNull();
+    fireEvent.click(sheet.getByRole('button', { name: 'Bigger page' }));
+    expect(wide()).toBe('125%');
+    expect(sheet.getByText('125%')).toBeTruthy();
+    fireEvent.click(sheet.getByRole('switch', { name: /Dark pages/ }));
+    expect(pages()!.hasAttribute('data-dark-pages')).toBe(true);
+    // The words have their letters.
+    fireEvent.click(sheet.getByRole('radio', { name: 'Lyrics' }));
+    expect(sheet.getByText('Text size')).toBeTruthy();
+    expect(sheet.queryByText('Page size')).toBeNull();
+  });
+  it('the stage manager reads the pages of the song looked at too, not only of the one playing', async () => {
+    render(<StageMode title="Gig" dateLabel="Fri" steps={[]} songs={songs} bandId="b1" live={controls} regia={regia} onClose={vi.fn()} />);
+    const full = document.querySelector<HTMLElement>('[data-regia-full]')!;
+    fireEvent.click(within(full).getAllByRole('button', { name: 'Cue Harbor Lights' })[0]);
+    await waitFor(() => expect(pages(full)).toBeTruthy());
+  });
+  it('the Duo lying as a laptop shows them, with their size', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    act(() => void updatePosture(computePosture({ viewport: { w: 669, h: 900 }, division: { x: 0, y: 440, w: 669, h: 20 }, hinge: 'half-open' })));
+    act(() => void vi.advanceTimersByTime(SETTLE_MS));
+    vi.useRealTimers();
+    render(<FloorWedgeMode songs={songs as never} title="Gig" lyricsOn onLyricsOnChange={vi.fn()} />);
+    await waitFor(() => expect(pages()).toBeTruthy());
+    act(() => void fireEvent.click(screen.getByRole('button', { name: 'Bigger page' })));
+    expect(wide()).toBe('125%');
+    expect(screen.queryByRole('button', { name: 'Bigger text' })).toBeNull();
+  });
+  it('a score that opens outside: its button is never lime, beside it there is Play', async () => {
+    render(<ScoreView score="https://files.example/ferry" songId="s1" title="Ferry Lights" />);
+    expect((await screen.findByRole('button', { name: 'Open the score' })).className).not.toMatch(/bg-accent/);
+  });
+});

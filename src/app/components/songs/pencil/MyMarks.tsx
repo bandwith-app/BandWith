@@ -14,7 +14,7 @@ import { cn } from '@/app/components/ui/utils';
 import { Hand } from './Hand';
 import { Again, colorOf, FreeLine, Highlight, Ink, letterOf, type Letter } from './ink';
 import { useToolName } from './toolName';
-import { PencilContext } from './usePencil';
+import { PencilContext, withTyped } from './usePencil';
 import '@/styles/song-reading.css';
 
 const NONE: PencilMark[] = [];
@@ -101,13 +101,8 @@ const Layer: React.FC<LayerProps> = ({ root, lyrics, view, rev, px, notes = NO_N
 
   // Words being typed, or moved, are already in their place.
   const ask = pencil?.ask;
-  const typed = pencil?.typed ?? '';
-  const live = React.useMemo(() => {
-    if (shift) return marks.map((m) => (m.id === shift.id ? shift : m));
-    if (!ask) return marks;
-    const now = { ...ask.m, t: `${typed}|` };
-    return ask.was ? marks.map((m) => (m.id === ask.was!.id ? { ...m, t: now.t } : m)) : [...marks, now];
-  }, [marks, shift, ask, typed]);
+  const typed = pencil?.typed;
+  const live = React.useMemo(() => withTyped(marks, ask, typed, shift), [marks, shift, ask, typed]);
 
   // The lines with words or a hairpin written under theirs: they get the room for them, nothing else moves.
   const written = React.useMemo(() => {
