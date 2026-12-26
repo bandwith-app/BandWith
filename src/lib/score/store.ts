@@ -14,6 +14,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { fetchBandFlags, resolveFlag, useBandFlag } from '@/lib/flags';
+import { keepEngraver } from './engraver';
 import { getCacheKey, getOfflineItem, listOfflineKeys, MY_SPACE_KEY, removeOfflineItem, setOfflineItem } from '@/lib/offline/storage';
 import { getIsNetworkOnline } from '@/lib/offline/networkState';
 import { patience, READ_SLOW_MS, serverReachable } from '@/lib/readDeadline';
@@ -344,7 +345,7 @@ export async function keepScores(userId: string, bandId: string, songIds: string
     if (!score) continue;
     const key = fileKey(userId, score.path);
     // On the web what draws it comes down only when needed (shellWorker isOnDemandChunk): now, for a venue with no signal.
-    if (typeof navigator !== 'undefined' && navigator.serviceWorker?.controller) await import('opensheetmusicdisplay').catch(() => (all = false));
+    if (!(await keepEngraver())) all = false;
     if (!here.has(key)) {
       if (!may() || !kept()) {
         all = false;

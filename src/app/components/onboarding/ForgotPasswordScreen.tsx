@@ -116,7 +116,7 @@ export const ForgotPasswordScreen: React.FC<ForgotPasswordScreenProps> = ({
             <div className="flex-1" />
             <PillButton
               type="submit"
-              variant="dark"
+              variant="primary"
               loading={loading}
               disabled={!email}
               trailingIcon={<Send className="w-5 h-5" />}

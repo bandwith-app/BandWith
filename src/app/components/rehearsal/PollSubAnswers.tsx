@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useT } from '@/lib/i18n';
 import { shortDay } from '@/lib/pollDay';
+import { PERSON_NAME } from '@/app/components/home/HomeLabel';
 import { listPollSubAnswers, type PollSubAnswer } from '@/lib/services/rehearsalSubs';
 
 /**
@@ -53,7 +54,7 @@ export const PollSubAnswers: React.FC<{
       <ul className="flex flex-col gap-1.5 mt-1.5">
         {answers.map((a) => (
           <li key={`${a.name}-${a.role ?? ''}`} className="flex items-center gap-2 flex-wrap">
-            <span className="bw-label-md [overflow-wrap:anywhere]">{a.name}</span>
+            <span className={PERSON_NAME}>{a.name}</span>
             <span className="bw-body-sm">{said(a)}</span>
           </li>
         ))}

@@ -1,5 +1,5 @@
 import { test, expect, type App } from '../fixtures';
-import { openRepertoire, openSong, songPage } from '../support/songs';
+import { openRepertoire, openSong, PLAY, songPage } from '../support/songs';
 
 /**
  * The song page that opens on the music and plays there (Repertoire 2.0, blocks 1 and 2; flag
@@ -17,7 +17,7 @@ const open = async (app: App, title: string) => {
 const menu = (app: App, side: 'top' | 'bottom') => songPage(app).locator(`[data-menu="${side}"]`);
 /** The one button on the reading page: at the top right, it opens the menu with Play and Edit. */
 const wayIn = (app: App) => songPage(app).locator('[data-way-in]');
-const play = (app: App) => menu(app, 'bottom').locator('[data-main-row] [data-play]');
+const play = (app: App) => menu(app, 'bottom').locator(PLAY);
 
 test('the first line of the song is in the first 160 px, the menus come with a tap and move nothing', async ({ app, profileId }) => {
   test.skip(profileId !== 'phone-portrait', 'measured at 390 × 844');

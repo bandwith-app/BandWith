@@ -207,7 +207,8 @@ function render(v: ContractView | null, offline = false) {
   app.append(
     h(
       'section',
-      { class: 'card lime noprint' },
+      // White: a lime button on a lime card had no edge, and read as plain words (12-26).
+      { class: 'card noprint', 'data-testid': 'next-step' },
       h('h2', {}, signed ? S.download : S.nextTitle),
       signed ? null : h('p', {}, fill(S.nextBody, { band: v.band_name })),
       h('div', { class: 'stack' }, button),

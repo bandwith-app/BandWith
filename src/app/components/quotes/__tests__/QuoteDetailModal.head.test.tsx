@@ -4,7 +4,7 @@
  */
 import React from 'react';
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { render, cleanup, screen } from '@testing-library/react';
+import { render, cleanup, screen, fireEvent } from '@testing-library/react';
 
 const seen = vi.hoisted(() => ({ link: null as Record<string, unknown> | null }));
 vi.mock('@/lib/supabase', () => {
@@ -54,6 +54,20 @@ describe('one quote: the head of the gig page', () => {
     expect(day.compareDocumentPosition(name) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect([...screen.getByTestId('quote-facts').querySelectorAll('span span span')].map((s) => s.textContent)).toEqual(['Northwind Conferences', 'Quote', 'Discussing']);
     expect(screen.getByTestId('quote-total').textContent).toBe('$4,700');
+  });
+
+  it('Back and More are in a bar of their own that stays while the page scrolls, as on the gig', () => {
+    render(<QuoteDetailModal quote={quote} onClose={() => {}} />);
+    const bar = screen.getByTestId('quote-top-bar');
+    expect(bar.classList.contains('sticky')).toBe(true);
+    expect(bar.contains(screen.getByRole('button', { name: 'More' }))).toBe(true);
+    expect(bar.contains(screen.getByTestId('quote-day'))).toBe(false);
+    // The name joins them only once the page's own is under the bar.
+    expect(screen.queryByTestId('quote-bar-title')).toBeNull();
+    vi.spyOn(bar, 'getBoundingClientRect').mockReturnValue({ bottom: 100 } as DOMRect);
+    vi.spyOn(screen.getByTestId('quote-facts'), 'getBoundingClientRect').mockReturnValue({ top: 60 } as DOMRect);
+    fireEvent.scroll(bar.parentElement!);
+    expect(screen.getByTestId('quote-bar-title').textContent).toBe(screen.getByRole('heading', { level: 1 }).textContent);
   });
 
   it('the day is said once, and the kind of event is with the client and the event', () => {

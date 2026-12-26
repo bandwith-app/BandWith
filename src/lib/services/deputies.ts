@@ -7,6 +7,7 @@ import { deleteBandRow } from './deleteRow';
 import { nextDayOf } from '@/lib/recurrenceSkips';
 import { APP_URL } from '../appUrl';
 import type { Cover } from '../covers';
+import { coveredKey } from '@/lib/yourTurn';
 
 /**
  * Deputies: session musicians the band calls when a member can't play
@@ -273,6 +274,14 @@ export const bookedSubs = (requests: Pick<DeputyRequest, 'id' | 'status' | 'depu
   requests
     .filter((r) => r.status === 'available')
     .map((r) => ({ id: r.id, name: r.deputy_name, role: r.role, fee: Math.max(0, Number(r.fee_offered) || 0) }));
+
+/** The places subs have said yes to on these gigs ("event:member"); null when it couldn't be read. */
+export async function listCoveredPlaces(eventIds: string[]): Promise<ReadonlySet<string> | null> {
+  if (eventIds.length === 0) return new Set();
+  const { data, error } = await supabase.from('deputy_requests').select('event_id, replaces_user_id').in('event_id', eventIds).eq('status', 'available');
+  if (error) return null;
+  return new Set(((data || []) as { event_id: string; replaces_user_id: string | null }[]).flatMap((r) => (r.replaces_user_id ? [coveredKey(r.event_id, r.replaces_user_id)] : [])));
+}
 
 /**
  * 292 (case 196): a sub's request moved to another musician's spot of the same

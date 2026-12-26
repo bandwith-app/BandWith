@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   MUSICIANS, BAND_FEE, initialMoney, setClientPaid, pay, received, payoutOf, locked, due, dueTotal, paidCount, payoutsTotal, bandFund,
-  seesList, sentLine, receivedLine, type MoneyState, type Payout,
+  seesList, turnMeta, sentLine, receivedLine, type MoneyState, type Payout,
 } from '../src/ui/demos/money';
 import { makeTranslator } from '../src/i18n/translate';
 import { SAME } from '../src/i18n/same';
@@ -83,6 +83,10 @@ describe('money demo: fees and payouts', () => {
   });
 
   for (const [lang, dict] of [['it', IT], ['es', ES]] as const) {
+    it(`${lang}: the line under the admin's turn is translated, before and after the client pays`, () => {
+      const t = makeTranslator(lang, dict, SAME);
+      for (const s of [initialMoney(), open(), pay(open(), 'leo')]) expect(t.text(turnMeta(s)) ?? turnMeta(s)).not.toMatch(/Wedding|Nov/);
+    });
     it(`${lang}: every line of the log is translated, in any order of taps`, () => {
       const t = makeTranslator(lang, dict, SAME);
       const missing = lines().filter((l) => t.html(l) == null);

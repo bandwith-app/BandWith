@@ -1,4 +1,5 @@
 import { readRepertoire, REPERTOIRE_MAX_AGE_MS } from '@/lib/offline/repertoire';
+import { hasStaff, keepEngraver } from './engraver';
 import { keepScores, scoresKeptSince } from './store';
 
 /** Person:band → the songs whose scores were all here, in which copy of the repertoire, and when. */
@@ -23,6 +24,12 @@ export async function keepRepertoireScores(userId: string, bandId: string, may: 
   if (all) looked.set(key, { songs: songs.join(), copy: kept!.savedAt, at: Date.now(), kept: since });
   else looked.delete(key);
   return all;
+}
+
+/** A phrase is part of its song's chart, kept with the songs: in a browser, what draws it is kept with them. */
+export async function keepRepertoireStaff(userId: string, bandId: string): Promise<boolean> {
+  const kept = await readRepertoire(userId, bandId);
+  return !hasStaff([...(kept?.songs ?? []), ...(kept?.archived ?? [])].map((s) => s.chord_chart)) || keepEngraver();
 }
 
 /** "Delete all" stops what was asked for before it, in every band. */

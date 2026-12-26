@@ -3610,7 +3610,10 @@ export const EventDetail: React.FC<EventDetailProps> = ({
               )}
             </div>
             <SavedCopyLine savedAt={todos.savedAt} />
-            {eventTasksError && (
+            {eventTasksError && !online && (
+              <NoSignal>{eventTasks.length > 0 ? t('No signal. The other to-dos load by themselves when it’s back.') : t('No signal. This page loads by itself when it’s back.')}</NoSignal>
+            )}
+            {eventTasksError && online && (
               <div role="alert" className="flex items-center justify-between gap-3">
                 <p className="bw-body-sm text-destructive">{eventTasksError}</p>
                 <PillButton size="sm" variant="outline" fullWidth={false} onClick={() => void reloadTasks()}>
@@ -3991,9 +3994,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                   )}
                 </div>
                 <div className="grid grid-cols-2 gap-2">
-                  {/* The same two answers as on Home and in the inbox (2.0). */}
+                  {/* The same two answers as on Home and in the inbox (2.0). No check: that says an answer is given. */}
                   <PillButton variant="primary" size="md" onClick={handleAccept} disabled={isSubmitting}>
-                    <Check className="w-4 h-4" />
                     {isSubmitting ? '...' : isQuote ? t("I'm free") : t("I'm in")}
                   </PillButton>
                   <PillButton variant="white" size="md" onClick={handleDecline} disabled={isSubmitting}>
@@ -4133,7 +4135,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
             >
               <div className="flex items-center justify-between gap-3 h-11 -mt-1">
                 <IconButton label={t('Back')} icon={<ArrowLeft />} variant="event" size="sm" onClick={onClose} offlineMark />
-                {!heroUnderBar && <p className="bw-label-md flex-1 min-w-0 truncate">{event.title}</p>}
+                {!heroUnderBar && <p className="bw-h3 flex-1 min-w-0 truncate">{event.title}</p>}
                 {topBarActions}
               </div>
               {jumpTargets.length > 0 && (
@@ -4202,7 +4204,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                     </div>
                     <div className="flex flex-col gap-1.5">
                       {heroPlace}
-                      <div className="flex items-end justify-between gap-3">
+                      <div data-place-row className="flex items-end justify-between gap-3">
                         <div className="flex-1 min-w-0">{heroPlaceDo}</div>
                         <div className="shrink-0">{heroAside}</div>
                       </div>
@@ -4241,7 +4243,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
               </div>
 
               {/* Venue + date·time | weather */}
-              <div className="flex items-end justify-between gap-3">
+              <div data-place-row className="flex items-end justify-between gap-3">
                 <div className="flex-1 min-w-0 flex flex-col items-start gap-1.5">
                   {heroPlace}
                   {heroPlaceDo}
@@ -4595,7 +4597,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                   : isRehearsal ? `${t('Focus songs')} · ${shownSongs}` : t('Setlist · {count}', { count: shownSongs }))}
               {activeSheet === 'lineup' &&
                 (isQuote ? t('Availability · {count}', { count: memberCount }) : t('Lineup · {count}', { count: memberCount }))}
-              {activeSheet === 'notes' && t('Logistics & notes')}
+              {activeSheet === 'notes' && (clientName && !isPersonalGig ? t('Client & notes') : t('Notes'))}
             </>
           }
           footer={

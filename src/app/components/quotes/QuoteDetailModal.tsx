@@ -53,7 +53,9 @@ interface QuoteDetailModalProps {
   /** Opens Pricing; `afterClose` runs when it closes (183: back to the balance sheet). */
   onOpenBandSettings?: (afterClose?: () => void) => void;
   /** The client answered on the quote page (migration 099): refresh the list. */
-  onClientStatus?: (quote: Quote, status: string) => void;
+  onClientStatus?: (quote: Quote, status: string, how?: { opening: boolean; byClient: boolean }) => void;
+  /** Changes when a notice about a quote comes in: the client's page is read again at once. */
+  newsKey?: string | null;
   /** After acceptance: confirm the quote's gig (or create it) and open it. */
   onCreateGig?: (quote: Quote) => void;
   /** Opens the quote's gig as it is, or the given one (a deposit retry may have made a new gig). */
@@ -113,6 +115,7 @@ export const QuoteDetailModal: React.FC<QuoteDetailModalProps> = ({
   onSent,
   onOpenBandSettings,
   onClientStatus,
+  newsKey,
   onCreateGig,
   onOpenGig,
   creatingGig,
@@ -134,6 +137,12 @@ export const QuoteDetailModal: React.FC<QuoteDetailModalProps> = ({
   const [isShareOpen, setIsShareOpen] = useState(false);
   const [shareKind, setShareKind] = useState<QuoteMessageKind>('sent');
   const [linkRefresh, setLinkRefresh] = useState(0);
+  const newsSeen = useRef(newsKey);
+  useEffect(() => {
+    if (newsSeen.current === newsKey) return;
+    newsSeen.current = newsKey;
+    setLinkRefresh((n) => n + 1);
+  }, [newsKey]);
   // An answer or a "Try again" just ended: the gig is read again, so its row says what the answer's card says.
   const working = !!answering || !!retryingGig;
   const wasWorking = useRef(working);
@@ -153,6 +162,9 @@ export const QuoteDetailModal: React.FC<QuoteDetailModalProps> = ({
   const [bar, setBar] = useState<HTMLElement | null>(null);
   const [gigStatus, setGigStatus] = useState<string | null>(null);
   const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null);
+  const topBarRef = useRef<HTMLDivElement>(null);
+  const factsRef = useRef<HTMLDivElement>(null);
+  const [headGone, setHeadGone] = useState(false);
   const menuId = useId();
   // System Back and Escape close the quote, back to the list it was opened
   // from (12-20 case 8), not the whole Quotes page. Its own sheets, opened
@@ -382,20 +394,23 @@ export const QuoteDetailModal: React.FC<QuoteDetailModalProps> = ({
         animate={{ opacity: 1, y: 0 }}
         exit={{ opacity: 0, y: 40 }}
         {...spotScope(String(quote.id))}
+        onScroll={() => {
+          if (topBarRef.current && factsRef.current) setHeadGone(factsRef.current.getBoundingClientRect().top <= topBarRef.current.getBoundingClientRect().bottom);
+        }}
         // iPhone Duo: the quote colour runs under the rail (Figma "Event detail / Quote").
         className={cn(
-          'bw-pane-detail bw-quote-page fixed inset-0 z-[118] flex flex-col overflow-y-auto overscroll-contain scroll-pb-32 text-foreground',
+          'bw-pane-detail bw-quote-page fixed inset-0 z-[118] flex flex-col overflow-y-auto overscroll-contain scroll-pt-28 scroll-pb-32 text-foreground',
           railChrome ? 'bg-accent-quote' : 'bg-background',
         )}
       >
         {/* ═══ HERO (quote colour) ═══ */}
-        <header className="@container shrink-0 w-full bg-accent-quote text-accent-quote-foreground">
-          <div
-            className="max-w-[640px] mx-auto w-full px-4 pb-12 flex flex-col gap-3"
-            style={{ paddingTop: 'calc(var(--wizard-header-pt, max(var(--safe-top), 44px)) + 4px)' }}
-          >
+        {/* Back and More stay in reach while the page scrolls under them, as on the gig's page. */}
+        <div ref={topBarRef} className="bw-quote-bar sticky top-0 z-20 shrink-0 w-full bg-accent-quote text-accent-quote-foreground" data-testid="quote-top-bar">
+          <div className="max-w-[640px] mx-auto w-full px-4 pb-2" style={{ paddingTop: 'calc(var(--wizard-header-pt, max(var(--safe-top), 44px)) + 4px)' }}>
             <div className="flex items-center justify-between gap-2 min-h-11 empty:hidden">
               <NavBackButton pane variant="event" onClick={onClose} />
+              {/* The name once the page's own has gone under the bar, as on the gig. */}
+              {headGone && <span aria-hidden className="flex-1 min-w-0 truncate bw-h3" data-testid="quote-bar-title">{displayTitle}</span>}
               <HeaderAction
                 pane
                 label={t('More')}
@@ -412,6 +427,10 @@ export const QuoteDetailModal: React.FC<QuoteDetailModalProps> = ({
               />
             </div>
 
+          </div>
+        </div>
+        <header className="@container shrink-0 w-full bg-accent-quote text-accent-quote-foreground">
+          <div className="max-w-[640px] mx-auto w-full px-4 pt-1 pb-12 flex flex-col gap-3">
             {/* As the gig's page: the day first, the name second, the rest facts to read. The day is said once. */}
             <div className="flex flex-col gap-3 @min-[640px]:flex-row @min-[640px]:gap-8">
               <div className="@min-[640px]:w-[270px] @min-[640px]:shrink-0" data-testid="quote-day">
@@ -423,7 +442,7 @@ export const QuoteDetailModal: React.FC<QuoteDetailModalProps> = ({
               </div>
               <div className="flex-1 min-w-0 flex flex-col gap-3">
                 <FitText as="h1" text={displayTitle} sizes={[28, 24, 21]} maxLines={2} wholeWords expandable className="bw-display" />
-                <div className="-mt-1" data-testid="quote-facts">
+                <div ref={factsRef} className="-mt-1" data-testid="quote-facts">
                   <Facts className="bw-label-sm">
                     {/* Said once: with no title of its own, the client's name is the title. */}
                     {client !== displayTitle && <span className="min-w-0 [overflow-wrap:anywhere]">{client}</span>}
@@ -502,7 +521,7 @@ export const QuoteDetailModal: React.FC<QuoteDetailModalProps> = ({
                 startReply={start === 'reply'}
                 onSend={openShare}
                 refreshKey={linkRefresh}
-                onStatusSeen={(status) => onClientStatus?.(quote, status)}
+                onStatusSeen={(status, how) => onClientStatus?.(quote, status, how)}
                 onCreateGig={onCreateGig ? () => onCreateGig(quote) : undefined}
                 onOpenGig={onOpenGig ? () => onOpenGig(quote) : undefined}
                 creatingGig={creatingGig}

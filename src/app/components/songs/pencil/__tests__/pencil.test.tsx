@@ -138,6 +138,18 @@ describe('my pencil in hand', () => {
     pull(at(0, 0), at(0, 1), at(0, 2));
     expect(marksOf('song-1')).toMatchObject([{ k: 'marker', t: 'b', a: 'harbor lights are low|0|0', to: 'harbor lights are low|0|2' }]);
   });
+  it('what is on a marker is written again on it, to be read in black on the dark page: never the chord in the middle of a word; rubbed out, it goes', () => {
+    show({ song: { ...song, lyrics: '[G]Harbor lights a[D]re low\nEvery boat is home' } as Song });
+    take();
+    tool('Marker');
+    pull(at(0, 1), at(0, 2));
+    const again = () => [...page().querySelectorAll<HTMLElement>('[data-again] > span')].map((e) => e.dataset.t).join('|');
+    expect(again()).toBe('lights|a|re');
+    // Not a second time for who looks for the words, or hears them.
+    expect(page().querySelector('[data-again]')).toHaveTextContent('');
+    fireEvent.click(within(bar()).getByRole('button', { name: 'Undo' }));
+    expect(again()).toBe('');
+  });
   it('Text: typed on the page as it is written; the page tapped, it is kept; tapped again it can be changed, and emptied it goes', () => {
     show();
     take();

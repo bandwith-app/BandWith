@@ -51,6 +51,46 @@ export function wordsOf(line: Element): DOMRect[] {
   });
 }
 
+/** The letters of these words, piece by piece, each on one row: a chord in the middle of a word is never among them. */
+export function lettersOf(root: Element, lyrics: string, places: ReadonlySet<string>): Range[] {
+  const out: Range[] = [];
+  for (const l of songLineRefs(lyrics)) {
+    const at = `${l.key}|${l.occ}|`;
+    if (![...places].some((p) => p.startsWith(at))) continue;
+    const e = root.querySelector(`[data-line="${l.section}:${l.index}"]`);
+    if (!e) continue;
+    wordRanges(e).forEach((r, i) => {
+      if (!places.has(`${at}${i}`)) return;
+      const w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT);
+      while (w.nextNode()) {
+        const n = w.currentNode as Text;
+        if (!r.intersectsNode(n) || n.parentElement!.closest(ASIDE)) continue;
+        const from = n === r.startContainer ? r.startOffset : 0;
+        const to = n === r.endContainer ? r.endOffset : n.data.length;
+        if (to <= from) continue;
+        const piece = (a: number, z: number) => {
+          const x = document.createRange();
+          x.setStart(n, a);
+          x.setEnd(n, z);
+          return x;
+        };
+        const topOf = (x: Range) => x.getClientRects?.()[0]?.top ?? 0;
+        const whole = piece(from, to);
+        // A word too long for its row goes on in the next one.
+        let a = from;
+        if ((whole.getClientRects?.().length ?? 0) > 1)
+          for (let k = from + 1; k < to; k++)
+            if (Math.abs(topOf(piece(k, k + 1)) - topOf(piece(a, a + 1))) > 6) {
+              out.push(piece(a, k));
+              a = k;
+            }
+        out.push(a === from ? whole : piece(a, to));
+      }
+    });
+  }
+  return out;
+}
+
 export interface DrawnSpot {
   a: string;
   r: DOMRect;

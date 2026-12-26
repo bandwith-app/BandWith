@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { createPortal } from 'react-dom';
 import { useSystemBack } from '@/lib/backStack';
+import { useLaptopPose } from '@/app/components/duo/FoldSplit';
 import { ScreenHeader } from '@/app/components/bw/Screen';
 import { HomeLabel } from '@/app/components/home/HomeLabel';
 import { FirstAmount } from './MoneyOverviewCards';
@@ -43,6 +44,10 @@ const ALL_BANDS = 'all';
 /** What the gigs already played are worth: paid, sent and not confirmed yet, still due. */
 const played = (x: { paid: number; sent: number; due: number }): number => Math.round((x.paid + x.sent + x.due) * 100) / 100;
 
+/** One column; as a laptop its two halves are the scroller's own children (`bw-fold-form`). */
+const Page: React.FC<{ split: boolean; children: React.ReactNode }> = ({ split, children }) =>
+  split ? <>{children}</> : <div className="max-w-2xl mx-auto w-full">{children}</div>;
+
 export const MyMoneySheet: React.FC<{
   open: boolean;
   onClose: () => void;
@@ -64,6 +69,7 @@ export const MyMoneySheet: React.FC<{
   bands?: { id: string; name: string; currency?: string | null }[];
 }> = ({ open, onClose, bandId, bandName, userId, name, today, formatMoney, focusEventId, focusDate, zIndex = 110, bands }) => {
   const t = useT();
+  const laptop = useLaptopPose();
   const thisYear = Number(today.slice(0, 4));
   // The year of the gig it was opened for (a December payout confirmed in January opens last year).
   const focusYear = Number(String(focusDate || '').slice(0, 4));
@@ -294,6 +300,14 @@ export const MyMoneySheet: React.FC<{
   const factName = 'bw-body-md text-muted-foreground min-w-0';
   const factValue = 'bw-label-md tabular-nums text-right break-words min-w-0';
 
+  // First thing: what the band still owes them.
+  const owedTotal = rows && totals && (
+    <div className="flex flex-col gap-1 min-w-0" data-testid="my-money-total">
+      <h2 className="bw-label-md">{t('Owed to you')}</h2>
+      <FirstAmount total={[mainTotal, ...otherTotals].join(' · ')} otherTestId="my-money-total-other" />
+    </div>
+  );
+
   return (
     <>
       {createPortal(
@@ -310,9 +324,15 @@ export const MyMoneySheet: React.FC<{
               aria-label={t('My money')}
               data-testid="my-money"
             >
-              <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain">
+              {/* bw-fold-form: on the Duo as a laptop the title and the sum hold the upright half, the rows scroll on the flat one. */}
+              <div className="bw-fold-form flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain">
+                {/* Elsewhere one column with the rows: Back stays in reach all the way down. */}
+                <Page split={laptop}>
+                <div className={laptop ? 'max-w-2xl mx-auto w-full bg-background' : 'contents'}>
+                  <ScreenHeader pane onBack={onClose} overline={[scope === ALL_BANDS ? t('All bands') : shownBandName, year].filter(Boolean).join(' · ')} title={t('My money')} collapseTitle={laptop ? undefined : t('My money')} />
+                  {laptop && owedTotal && <div className="px-4 pt-6">{owedTotal}</div>}
+                </div>
                 <div className="max-w-2xl mx-auto w-full">
-                  <ScreenHeader pane onBack={onClose} overline={[scope === ALL_BANDS ? t('All bands') : shownBandName, year].filter(Boolean).join(' · ')} title={t('My money')} />
                   <div className="px-4 pt-4 pb-8 flex flex-col gap-5">
                     {bandList.length > 0 && (
                       // 187: one band, or all of them.
@@ -329,11 +349,7 @@ export const MyMoneySheet: React.FC<{
 
                     {rows && totals && (
                       <>
-                        {/* First thing: what the band still owes them. */}
-                        <div className="flex flex-col gap-1 min-w-0" data-testid="my-money-total">
-                          <h2 className="bw-label-md">{t('Owed to you')}</h2>
-                          <FirstAmount total={[mainTotal, ...otherTotals].join(' · ')} otherTestId="my-money-total-other" />
-                        </div>
+                        {!laptop && owedTotal}
                         {bandLines.length > 0 && (
                           <ul className="rounded-[24px] bg-card text-card-foreground divide-y divide-border" aria-label={t('Bands')}>
                             {bandLines.map((l) => (
@@ -440,6 +456,7 @@ export const MyMoneySheet: React.FC<{
                     {rows && totals && <p className="bw-body-sm text-muted-foreground">{t('Only you and the band’s admins see this.')}</p>}
                   </div>
                 </div>
+                </Page>
               </div>
               <div className="shrink-0 pt-3 bg-background" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
                 <div className="px-4 max-w-2xl mx-auto w-full flex flex-col gap-3">

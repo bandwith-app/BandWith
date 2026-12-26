@@ -2,7 +2,7 @@ import { test, expect, type App } from '../fixtures';
 import { lastTabName } from '../support/tabs';
 import type { Locator, Page } from '@playwright/test';
 import path from 'node:path';
-import { escapeRe, eventDetail, isWide, openCreate, SEED, systemBack, quoteMore } from '../support/flows';
+import { escapeRe, eventDetail, isWide, leaveForm, openCreate, SEED, systemBack, quoteMore } from '../support/flows';
 import { hubRow, openHub, openHubPage } from '../support/hub';
 import { serveTrack } from '../support/practice';
 import { openSongMenus, playersOnScreen, playOnPage, transport } from '../support/songs';
@@ -264,7 +264,7 @@ test.describe('navigation model', () => {
     await quoteMore(app, 'Edit quote');
     await app.settle();
     await expect(app.page.locator('[data-wizard-type=quote]').filter({ visible: true })).not.toHaveCount(0);
-    await app.page.getByRole('button', { name: new RegExp(`^(${app.t('Cancel')}|${app.t('Close quote wizard')})$`) }).filter({ visible: true }).first().click();
+    await leaveForm(app, 'quote');
     await app.settle();
     await expect(app.page.locator('[data-wizard-type=quote]').filter({ visible: true })).toHaveCount(0);
     await expect(paneWith(app, /Rachel Kim/i)).not.toHaveCount(0);

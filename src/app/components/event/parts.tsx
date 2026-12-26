@@ -4,6 +4,7 @@ import { StatusDot, type StatusTone } from '@/app/components/bw/StatusDot';
 import { ArrowUpRight, Pencil } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
 import { useT } from '@/lib/i18n';
+import { PERSON_NAME } from '@/app/components/home/HomeLabel';
 import { spot } from '@/lib/spotlight';
 import { coverOf, type CoveredBy } from '@/lib/covers';
 import { personInitials } from '@/lib/personName';
@@ -179,7 +180,7 @@ export const MemberRow: React.FC<{
         {sub ? personInitials({ full_name: sub.name }) : member.initials}
       </span>
       <span className={cn('flex flex-col gap-1 flex-1 min-w-0', faded && 'opacity-60')}>
-        <span className="bw-label-md [overflow-wrap:anywhere]">{sub ? sub.name : member.name}</span>
+        <span className={PERSON_NAME}>{sub ? sub.name : member.name}</span>
         <span className="bw-body-sm text-muted-foreground break-words">
           {sub ? [memberRoleLabel(sub.role || member.role.split(' · ')[0], t), t('plays for {name}', { name: member.name })].join(' · ') : memberRoleLabel(member.role, t)}
         </span>

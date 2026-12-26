@@ -8,6 +8,7 @@ import { CARD, IconTile, PRESSABLE, ROW, RowText } from '@/app/components/settin
 import { cn } from '@/app/components/ui/utils';
 import { useCloseOnNavigate } from '@/app/nav/useNav';
 import { getBlockedPeople, type BlockedPerson } from '@/lib/blockedPeople';
+import { PERSON_NAME } from '@/app/components/home/HomeLabel';
 import { useT } from '@/lib/i18n';
 
 /** Settings › Privacy & account › Blocked people: who I blocked, each with Unblock. */
@@ -77,7 +78,7 @@ export const BlockedPeople: React.FC<{ userId?: string | null }> = ({ userId }) 
                 const name = p.name ?? t('Member');
                 return (
                   <li key={p.id} className="flex flex-wrap items-center gap-3 min-h-14 px-4 py-2 rounded-[20px] bg-card text-card-foreground">
-                    <span className="flex-1 min-w-[8rem] bw-label-md [overflow-wrap:anywhere]">{name}</span>
+                    <span className={cn('flex-1 min-w-[8rem]', PERSON_NAME)}>{name}</span>
                     <button
                       type="button"
                       onClick={() => void undo(p)}

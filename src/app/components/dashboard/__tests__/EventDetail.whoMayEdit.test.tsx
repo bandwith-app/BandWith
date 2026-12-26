@@ -43,7 +43,7 @@ const gig = (day: keyof typeof DAYS, over: Partial<EventData> = {}): EventData =
   date: DAYS[day], time: '21:00', location: '', price: '$900', members: [], color: '#000', ...over,
 });
 const open = (day: keyof typeof DAYS, who: { isAdmin: boolean }, over: Partial<EventData> = {}) =>
-  render(<EventDetail event={gig(day, over)} onClose={vi.fn()} onEdit={vi.fn()} isAdmin={who.isAdmin} currentUserId="u-1" canRespond rsvpStatus="confirmed" />);
+  render(<EventDetail event={gig(day, over)} onClose={vi.fn()} onEdit={vi.fn()} isAdmin={who.isAdmin} currentUserId="u-1" canRespond userResponse="accepted" />);
 /** Everything that offers to change the event. */
 const offers = () =>
   screen.queryAllByRole('button').map((b) => b.getAttribute('aria-label') || b.textContent || '').filter((n) => /^(Add a (venue|place)|Edit\b|EDIT\b|Lineup .*edit)/i.test(n.trim()));

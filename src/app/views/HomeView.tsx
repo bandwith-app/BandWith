@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { motion } from 'motion/react';
 import { BarChart3, Box, CheckSquare, EyeOff, FileSignature, Music, Users } from '@/app/components/icons';
 import { NewBadge, useOptionalNewBadge } from '@/app/components/onboarding/NewBadge';
-import { Metric, UpcomingRow, eventKindOf, BwSheet } from '@/app/components/bw';
+import { Metric, eventKindOf, BwSheet } from '@/app/components/bw';
 import { LoadFailed, StaleCopyNote } from '@/app/components/bw/LoadFailed';
 import { cn } from '@/app/components/ui/utils';
 import { HomeSkeleton } from '@/app/components/ui/HomeSkeleton';
@@ -53,7 +53,7 @@ import { ComingUpList, type ComingUpItem } from '@/app/components/home/ComingUpL
 import { GetStarted, useBandSongCount, useWaitingInvites } from '@/app/components/home/GetStarted';
 import { feeCurrency } from '@/lib/homeMoney';
 import { HomeLabel } from '@/app/components/home/HomeLabel';
-import { useClientAsks, useSuggestionsToReview } from '@/app/components/home/useAdminAsks';
+import { useClientAsks, useCoveredPlaces, useSuggestionsToReview } from '@/app/components/home/useAdminAsks';
 import { openSongSuggestions } from '@/lib/services/songSuggestions';
 import { NumbersLine, type HomeNumber } from '@/app/components/home/NumbersLine';
 import { PollPads } from '@/app/components/answers/PollPads';
@@ -732,6 +732,12 @@ export const HomeView: React.FC<HomeViewProps> = ({
     return [...recent, ...(clientAsks?.quotes ?? []).filter((q) => !recent.some((r) => r.id === q.id))];
   }, [dashboardData?.recentQuotes, clientAsks]);
   const suggestions = useSuggestionsToReview(asksOf, newsKey);
+  // The gigs somebody can't make: a sub's yes comes in with a notice, or by the admin's hand on the gig's page.
+  const shortGigs = useMemo(
+    () => (dashboardData?.upcomingEvents ?? []).map((e) => String(e.eventId || e.id || '')).filter((id) => eventMembersMap?.[id]?.some((m) => String(m.status || '').toLowerCase() === 'declined')),
+    [dashboardData?.upcomingEvents, eventMembersMap],
+  );
+  const covered = useCoveredPlaces(asksOf, shortGigs, `${!!isHidden}:${newsKey ?? ''}`);
   // Admins: a client late to pay, asked from its row with Money's own sheet. Read again when a notice comes in ("paid").
   const { overview: money, reload: reloadMoney } = useMoneyOverview(asksOf);
   const owing = money?.owing;
@@ -759,6 +765,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
         events: dashboardData?.upcomingEvents || [],
         possible: dashboardData?.possibleEvents,
         lineups: eventMembersMap,
+        covered,
         holds: (dateHolds || []).map((h) => ({
           eventId: h.eventId,
           date: h.date,
@@ -788,7 +795,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
           .map((r) => ({ quoteId: r.quoteId, date: r.date as string, place: holdPlace(r), time: holdTime(r), bandName: r.bandName, eventId: r.eventId })),
         confirmedEventIds: confirmedIds,
       }),
-    [dueReminders, confirmedIds, todayIso, currentUserId, isAdmin, isSolo, dashboardData?.upcomingEvents, dashboardData?.possibleEvents, turnQuotes, eventMembersMap, contextBand?.members, dateHolds, payoutGigs, payoutsAwaitingReceipt, activePolls, voting, practiseGroups, myTodos, untold, clientAsks, suggestions, owing, elsewhere],
+    [dueReminders, confirmedIds, todayIso, currentUserId, isAdmin, isSolo, dashboardData?.upcomingEvents, dashboardData?.possibleEvents, turnQuotes, eventMembersMap, contextBand?.members, dateHolds, payoutGigs, payoutsAwaitingReceipt, activePolls, voting, practiseGroups, myTodos, untold, clientAsks, suggestions, owing, elsewhere, covered],
   );
   // Sent: off the list at once, whatever is still being read again.
   const turnItems = useMemo(
@@ -1189,14 +1196,6 @@ export const HomeView: React.FC<HomeViewProps> = ({
       ? (dashboardData?.recentQuotes || []).filter((q: any) => String(q?.status || '').toLowerCase() === 'draft')
       : [];
     if (eventDrafts.length === 0 && quoteDrafts.length === 0) return null;
-    const tile = (raw?: string) => {
-      const d = raw ? parseLocalDate(raw) : null;
-      const ok = d && !isNaN(d.getTime());
-      return {
-        day: ok ? d!.getDate() : '–',
-        month: ok ? dateName(d!, { month: 'short' }) : t('TBD'),
-      };
-    };
     const saved = (iso: string) => {
       const d = new Date(iso);
       return isNaN(d.getTime())
@@ -1210,35 +1209,32 @@ export const HomeView: React.FC<HomeViewProps> = ({
           <EyeOff className="w-4 h-4 shrink-0 mt-0.5" aria-hidden />
           <span>{t('Only you can see these. Members get nothing until you create them. Dated drafts are on the calendar too.')}</span>
         </p>
-        <div className="grid grid-cols-1 @min-[640px]:grid-cols-2 gap-x-6 gap-y-4 pt-2">
-          {eventDrafts.map((d) => {
-            const isReh = d.eventType === 'rehearsal';
-            return (
-              <div key={d.id} className="saturate-[0.3]">
-                <UpcomingRow
-                  kind={isReh ? 'rehearsal' : 'gig'}
-                  typeLabel={isReh ? t('Rehearsal · Draft') : t('Gig · Draft')}
-                  title={d.title || (isReh ? t('New rehearsal') : t('New gig'))}
-                  meta={[saved(d.savedAt), d.venue, d.date ? null : t('No date')].filter(Boolean).join(' · ')}
-                  {...tile(d.date)}
-                  onClick={() => onOpenEventDraft?.(d)}
-                />
-              </div>
-            );
-          })}
-          {quoteDrafts.map((q: any) => (
-            <div key={q.id} className="saturate-[0.3]">
-              <UpcomingRow
-                kind="quote"
-                typeLabel={t('Quote · Draft')}
-                title={q.event_name || q.client_name || t('New quote')}
-                meta={[q.quote_number, q.client_name].filter(Boolean).join(' · ') || t('Draft')}
-                {...tile(q.event_date)}
-                onClick={() => (onOpenQuote ? onOpenQuote(q.id) : setExpandedCard('quotes'))}
-              />
-            </div>
-          ))}
-        </div>
+        {/* The rows of "Coming up", paler: nobody else has them yet. */}
+        <ComingUpList
+          data-testid="home-drafts"
+          className="[&_[data-part=bar]]:saturate-[0.3]"
+          items={[
+            ...eventDrafts.map((d): ComingUpItem => {
+              const isReh = d.eventType === 'rehearsal';
+              return {
+                key: d.id,
+                kind: isReh ? 'rehearsal' : 'gig',
+                title: d.title || (isReh ? t('New rehearsal') : t('New gig')),
+                meta: [isReh ? t('Rehearsal') : t('Gig'), saved(d.savedAt), d.venue, d.date ? null : t('No date')].filter(Boolean).join(' · '),
+                date: d.date || undefined,
+                onOpen: () => onOpenEventDraft?.(d),
+              };
+            }),
+            ...quoteDrafts.map((q: any): ComingUpItem => ({
+              key: q.id,
+              kind: 'quote',
+              title: q.event_name || q.client_name || t('New quote'),
+              meta: [t('Quote · Draft'), q.quote_number, q.client_name].filter(Boolean).join(' · '),
+              date: q.event_date || undefined,
+              onOpen: () => (onOpenQuote ? onOpenQuote(q.id) : setExpandedCard('quotes')),
+            })),
+          ]}
+        />
       </motion.div>
     );
   })();

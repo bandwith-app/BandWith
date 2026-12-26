@@ -261,6 +261,7 @@ import {
 import { finishEarlierQuoteSave, QuoteChangedSince, isSavedAlready, type SavedBefore } from '@/lib/quoteSaveAgain';
 import { isGigMismatchError, republishClientQuote, type QuoteMessageKind } from "@/lib/services/quoteLinks";
 import { rememberSend, setUnfinishedSendsOwner } from "@/lib/unfinishedSends";
+import { useQuoteNews } from "@/app/hooks/useQuoteNews";
 import { useFinishSends } from "@/app/hooks/useFinishSends";
 import { shareStepAfterEdit } from "@/lib/quoteUpdateStep";
 import type { Quote as AppQuote } from "@/app/data/quotes";
@@ -330,7 +331,7 @@ import { readEditLineup, type LineupChanges } from "@/lib/services/editLineup";
 import { changeGigStatus } from "@/lib/services/gigStatus";
 import { newEventInvites } from "@/lib/eventLineup";
 import { EVENT_PUBLIC_COLUMNS, attachEventPrivate } from "@/lib/services/eventPrivate";
-import { bandFilterOptions, bandToActivateForCreate, filterByBand, matchesBandFilter, normalizeBandFilter } from "@/lib/bandFilter";
+import { ALL_BANDS, bandFilterOptions, bandToActivateForCreate, filterByBand, matchesBandFilter, normalizeBandFilter } from "@/lib/bandFilter";
 import { visibleEventsFor } from "@/lib/eventVisibility";
 import { installKeyboardDismissOnTouch } from "@/lib/keyboardDismiss";
 import { analyticsAskBlocked, screenNameFor, trackScreen, type ScreenOverlay } from "@/lib/appAnalytics";
@@ -923,6 +924,11 @@ export default function AuthenticatedApp() {
     // The notice of a rehearsal locked in (the app closed before it left): the server would not take it.
     if (dropped.every((d) => d.mutation.type === 'tell_locked_in')) {
       setSaveToast({ message: t('Rehearsal scheduled. The band wasn’t told.'), type: 'error', duration: 8000 });
+      return;
+    }
+    // The same for a poll published (pollNotice.ts).
+    if (dropped.every((d) => d.mutation.type === 'tell_poll')) {
+      setSaveToast({ message: t('The band wasn’t asked about the rehearsal dates. Write to them.'), type: 'error', duration: 10000 });
       return;
     }
     // The same for who a lineup saved added or took off (lineupNotice.ts).
@@ -1663,15 +1669,19 @@ export default function AuthenticatedApp() {
   }, [visibleEvents, eventFilter, eventSearch]);
 
   // ── Dates I said no to (App 2.0): the Calendar only, quiet, with a way to change my mind ──
-  const declinedEvents = useMemo(() => {
-    const q = eventSearch.trim().toLowerCase();
+  const saidNoDates = useMemo(() => {
     const all = (masterEventsList || []).map((e): EventData => {
       const item = eventToEventItem(e) as EventData;
       return { ...item, band_id: e.band_id || undefined, band_name: (e.band_id && bandLookup[e.band_id]) || undefined };
     });
-    return declinedEventsOf(all, { ...eventVisibility, band: selectedBandPill, filter: eventFilter, given: givenAnswers })
+    return declinedEventsOf(all, { ...eventVisibility, band: ALL_BANDS, filter: 'ALL', given: givenAnswers });
+  }, [masterEventsList, bandLookup, eventVisibility, givenAnswers]);
+  const declinedEvents = useMemo(() => {
+    const q = eventSearch.trim().toLowerCase();
+    return saidNoDates
+      .filter((e) => matchesBandFilter(e.band_id, selectedBandPill) && passesTypeFilter(e, eventFilter))
       .filter((e) => !q || e.title.toLowerCase().includes(q) || (e.location || '').toLowerCase().includes(q));
-  }, [masterEventsList, bandLookup, eventVisibility, selectedBandPill, eventFilter, eventSearch, givenAnswers]);
+  }, [saidNoDates, selectedBandPill, eventFilter, eventSearch]);
   /** The one opened: its sheet says what it is, and changes the answer. */
   const [declinedSheet, setDeclinedSheet] = useState<{ date: DeclinedDate; bandId?: string | null; taken?: string | null } | null>(null);
   const openDeclined = useCallback((e: Pick<EventData, 'eventId' | 'title' | 'date' | 'time' | 'endTime' | 'timeSet' | 'venueName' | 'location' | 'band_id' | 'band_name'>, taken?: string | null) => {
@@ -2160,6 +2170,14 @@ export default function AuthenticatedApp() {
   // ═══ Several bands: act in the band an item belongs to ═══
   // Viewing works from any band; changing something of another band asks to
   // switch to it first, so an edit never lands in the wrong band.
+  // Q7: a notice about a quote (accepted, a question…): the quotes, Home and the Calendar are read
+  // again, whether the page is open, or opens from the notice, the card or a push.
+  const readQuotesAgain = () => {
+    refetchExpandedQuotes();
+    refetchDashboard?.();
+    refetchEvents().catch(() => {});
+  };
+  const quoteNews = useQuoteNews(realNotifications, readQuotesAgain);
   // 2.0: a quote whose Send was cut short by the app closing goes out now, and one line says so.
   const adminBandNames = useMemo(
     () => (bandsLoading || !realBands ? null : Object.fromEntries(realBands.filter((b) => isAdminOfNoticeBand(b.id)).map((b) => [b.id, b.name]))),
@@ -2410,6 +2428,8 @@ export default function AuthenticatedApp() {
         if (isAdminRef.current) {
           closeLayersFor("card");
           setQuoteFocus(d.quoteId ?? null);
+          // A push opens it before its notice is in the list here.
+          refetchExpandedQuotes();
           // One pane: the list asked for over an open quote is a step of its own (it would stay behind it); beside it on two.
           if (!d.quoteId && quote && !nav.twoPane.current) nav.openHub("card", "quotes", { step: true });
           else setExpandedCard("quotes");
@@ -7173,7 +7193,7 @@ export default function AuthenticatedApp() {
             <ChatView key="chat" chatFilter={chatFilter} setChatFilter={setChatFilter} chatSearch={chatSearch} setChatSearch={setChatSearch} filteredChats={filteredChats} unreadCounts={chatUnreadCounts} onChatClick={(c) => { if (c.openBandId) { void openBandChat(c); return; } c.unread = 0; setSelectedChat(c); }} onStartChat={() => setShowNewChat(true)} selectedChatUuid={wideLayout && twoPane ? selectedChat?.uuid : null} loading={chatsLoading && !realChats?.length} loadFailed={!!chatsError && !realChats?.length} onRetryLoad={() => refetchChats?.()} onDeleteChat={async (c) => { if (!c.uuid) return; const { error } = await removeChatFromList(c.uuid); if (error) setSaveToast({ message: t('Could not remove the chat. Try again.'), type: 'error' }); else refetchChats?.(); }} />
           )}
           {activeTab === "Events" && (
-            <EventsView key="events" monthPane={twoPane ? { host: monthHost } : undefined} loading={eventsLoading} {...eventsLoadProps} eventFilter={eventFilter} setEventFilter={setEventFilter} eventSearch={eventSearch} setEventSearch={setEventSearch} eventView={eventView} groupedEvents={groupedEvents} allEvents={calendarEvents} rawEvents={searchableEvents} declinedEvents={declinedEvents} onChangeMind={(e) => void changeMind(e)} changingMind={changingMind} onUndoAnswer={undoGiven} onEventClick={handleEventCardClick} selectedEventId={wideLayout && twoPane ? selectedEvent?.eventId ?? null : null} eventOpen={calendarCovered} onCreateEvent={(type: 'gig' | 'rehearsal' | 'quote' = 'gig', date?: string, inBand?: string) => {
+            <EventsView key="events" monthPane={twoPane ? { host: monthHost } : undefined} loading={eventsLoading} {...eventsLoadProps} eventFilter={eventFilter} setEventFilter={setEventFilter} eventSearch={eventSearch} setEventSearch={setEventSearch} eventView={eventView} groupedEvents={groupedEvents} allEvents={calendarEvents} rawEvents={searchableEvents} declinedEvents={declinedEvents} saidNoTo={saidNoDates} onChangeMind={(e) => void changeMind(e)} changingMind={changingMind} onUndoAnswer={undoGiven} onEventClick={handleEventCardClick} selectedEventId={wideLayout && twoPane ? selectedEvent?.eventId ?? null : null} eventOpen={calendarCovered} onCreateEvent={(type: 'gig' | 'rehearsal' | 'quote' = 'gig', date?: string, inBand?: string) => {
               // Calendar showing one band: create in that band (make it active),
               // not in the active one. The buttons only show to its admins.
               // Who's free names its band (110).
@@ -7206,7 +7226,7 @@ export default function AuthenticatedApp() {
           )}
           {/* PLG: Solo mode fallback for Chat tab */}
           {activeTab === "Chat" && !chatTabShown && (
-            <EventsView key="events-solo" monthPane={twoPane ? { host: monthHost } : undefined} loading={eventsLoading} {...eventsLoadProps} eventFilter={eventFilter} setEventFilter={setEventFilter} eventSearch={eventSearch} setEventSearch={setEventSearch} eventView={eventView} groupedEvents={groupedEvents} allEvents={visuallyFilteredEvents} rawEvents={searchableEvents} declinedEvents={declinedEvents} onChangeMind={(e) => void changeMind(e)} changingMind={changingMind} onUndoAnswer={undoGiven} onEventClick={handleEventCardClick} selectedEventId={wideLayout && twoPane ? selectedEvent?.eventId ?? null : null} eventOpen={calendarCovered} onCreateEvent={(type?: string, date?: string) => { setEditingPersonalGig(date ? { id: '', title: '', eventDate: date } : null); setShowPersonalGigModal(true); }} onAddPersonalGig={(day: string) => { setEditingPersonalGig({ id: '', title: '', eventDate: day }); setShowPersonalGigModal(true); }} onOpenPastEvents={() => setShowPastEvents(true)} isAdmin={false} onDayPickerOpen={setIsDayPickerOpen} userFeeMap={userFeeMap} bands={formattedBands} bandFilterOptions={bandPillOptions} selectedBandPill={selectedBandPill} onBandPillClick={setSelectedBandPill} />
+            <EventsView key="events-solo" monthPane={twoPane ? { host: monthHost } : undefined} loading={eventsLoading} {...eventsLoadProps} eventFilter={eventFilter} setEventFilter={setEventFilter} eventSearch={eventSearch} setEventSearch={setEventSearch} eventView={eventView} groupedEvents={groupedEvents} allEvents={visuallyFilteredEvents} rawEvents={searchableEvents} declinedEvents={declinedEvents} saidNoTo={saidNoDates} onChangeMind={(e) => void changeMind(e)} changingMind={changingMind} onUndoAnswer={undoGiven} onEventClick={handleEventCardClick} selectedEventId={wideLayout && twoPane ? selectedEvent?.eventId ?? null : null} eventOpen={calendarCovered} onCreateEvent={(type?: string, date?: string) => { setEditingPersonalGig(date ? { id: '', title: '', eventDate: date } : null); setShowPersonalGigModal(true); }} onAddPersonalGig={(day: string) => { setEditingPersonalGig({ id: '', title: '', eventDate: day }); setShowPersonalGigModal(true); }} onOpenPastEvents={() => setShowPastEvents(true)} isAdmin={false} onDayPickerOpen={setIsDayPickerOpen} userFeeMap={userFeeMap} bands={formattedBands} bandFilterOptions={bandPillOptions} selectedBandPill={selectedBandPill} onBandPillClick={setSelectedBandPill} />
           )}
         </AnimatePresence>
 
@@ -7280,7 +7300,7 @@ export default function AuthenticatedApp() {
 
         <AnimatePresence>
           {expandedCard === "finance" && <FinanceExpanded key="finance-expanded" bandId={realBand?.id || selectedBand.id.toString()} onClose={() => setExpandedCard(null)} flow={financeData.flow} transactions={financeData.recentTransactions} loading={financeLoading} error={financeError} savedAt={financeSavedAt} onRefetch={refetchFinance} onTransactionAdded={() => { refetchFinance(); refetchDashboard?.(); }} />}
-          {isAdmin && expandedCard === "quotes" && <QuotesExpanded key={`quotes-expanded-${nav.top.hub?.key}`} bandId={realBand?.id || selectedBand.id.toString()} onClose={() => setExpandedCard(null)} onCreateNew={(q, opts, close, openShare, templateTasks) => saveNewQuote(q, opts, { close, openShare, templateTasks })} realQuotes={realQuotes} quoteStats={quotesStats} loading={quotesLoading} loadFailed={!!quotesError} onRetryLoad={() => void refetchExpandedQuotes()} onShowToast={(msg, type) => setSaveToast({ message: msg, type })} onQuotesChanged={() => { refetchExpandedQuotes(); refetchDashboard?.(); }} onOpenBandSettings={(afterClose) => openPricingOver('branding', afterClose)} onOpenEvent={(eventId) => { navigateToEvent(eventId); }} onPrepareContract={(prefill) => { if (!realBand || !isAdminOfBand(realBand.id)) return; setContractPrefill(prefill); setContractForEvent(null); setShowContracts(true); }} frontKey={frontKey} pageInFrontRef={quotePageInFrontRef} focusQuoteId={quoteFocus?.id ?? null} focusAskedAt={quoteFocus?.at} onFocusConsumed={() => setQuoteFocus(null)} onGigChanged={() => { void refetchEvents?.(); setMembersRefreshKey(prev => prev + 1); }} />}
+          {isAdmin && expandedCard === "quotes" && <QuotesExpanded key={`quotes-expanded-${nav.top.hub?.key}`} bandId={realBand?.id || selectedBand.id.toString()} onClose={() => setExpandedCard(null)} onCreateNew={(q, opts, close, openShare, templateTasks) => saveNewQuote(q, opts, { close, openShare, templateTasks })} realQuotes={realQuotes} quoteStats={quotesStats} loading={quotesLoading} loadFailed={!!quotesError} onRetryLoad={() => void refetchExpandedQuotes()} onShowToast={(msg, type) => setSaveToast({ message: msg, type })} newsKey={quoteNews} onQuotesChanged={readQuotesAgain} onOpenBandSettings={(afterClose) => openPricingOver('branding', afterClose)} onOpenEvent={(eventId) => { navigateToEvent(eventId); }} onPrepareContract={(prefill) => { if (!realBand || !isAdminOfBand(realBand.id)) return; setContractPrefill(prefill); setContractForEvent(null); setShowContracts(true); }} frontKey={frontKey} pageInFrontRef={quotePageInFrontRef} focusQuoteId={quoteFocus?.id ?? null} focusAskedAt={quoteFocus?.at} onFocusConsumed={() => setQuoteFocus(null)} onGigChanged={() => { void refetchEvents?.(); setMembersRefreshKey(prev => prev + 1); }} />}
           {expandedCard === "rehearsal" && currentRehearsal ? (
             <RehearsalExpanded key="rehearsal-expanded" upcomingRehearsals={upcomingRehearsals} currentRehearsal={currentRehearsal} rehearsalIndex={rehearsalIndex} setRehearsalIndex={setRehearsalIndex} rehearsalViewMode={rehearsalViewMode} setRehearsalViewMode={setRehearsalViewMode} onGoLive={() => { const id = currentRehearsal.eventId; setExpandedCard(null); if (id) handleGoLive(id); }} onClose={() => setExpandedCard(null)} onDecline={handleRehearsalDecline} />
           ) : expandedCard === "rehearsal" ? (

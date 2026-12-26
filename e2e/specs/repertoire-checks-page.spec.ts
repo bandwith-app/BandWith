@@ -1,6 +1,6 @@
 import { test, expect, type App } from '../fixtures';
 import { pressPlay, stubPlayer } from '../support/practice';
-import { backToList, openRepertoire, openSong, openSongMenus, songPage, wholeWindow } from '../support/songs';
+import { backToList, openRepertoire, openSong, openSongMenus, PLAY, songPage, wholeWindow } from '../support/songs';
 
 /**
  * The checks of the delivered Repertoire prototype that need a real browser, redone on the app:
@@ -79,7 +79,7 @@ test('@smoke @desktop the menus come and go with a tap and leave with a scroll, 
 test('@smoke playing: the menus go by themselves, stay while paused, and are back on Stop', async ({ app }) => {
   await open(app, 'Paper Boats');
   test.skip(!(await over(app)), 'the menus are always there here');
-  const play = menu(app, 'bottom').locator('[data-main-row] [data-play]');
+  const play = menu(app, 'bottom').locator(PLAY);
   const count = songPage(app).locator('[data-song-count]').filter({ visible: true });
   await wayIn(app).click();
   await play.click();

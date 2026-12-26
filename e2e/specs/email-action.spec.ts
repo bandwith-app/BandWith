@@ -1,4 +1,5 @@
 import { test, expect } from '../fixtures';
+import { openForm } from '../support/flows';
 
 /**
  * The quiet band reminder email (migration 230) has a button per step:
@@ -20,7 +21,7 @@ test('@smoke Email buttons open their step: invite, add a gig, build a setlist',
   await app.check('email: invite');
 
   await go(app, 'gig');
-  await expect(app.page.getByRole('button', { name: app.t('Close gig wizard'), exact: true }).filter({ visible: true }).first()).toBeVisible();
+  await expect(openForm(app, 'gig')).toBeVisible();
   await app.check('email: new gig');
 
   await go(app, 'setlist');

@@ -116,7 +116,7 @@ const together: AreaText = {
           items: [
             "Abre el ensayo desde el **Calendario** o desde Inicio.",
             "Toca lo que quieras cambiar: el día y las horas, el lápiz junto al lugar, **Voy**, o **EDITAR** junto a las canciones, **NOTAS PARA LA BANDA** o **COSTE DE SALA**. Las tareas se escriben en la misma página, en **TAREAS**.",
-            "Se abre un panel solo con esa parte. **Título, fecha y horarios** tiene también **Repetición**; **Plantilla** tiene **Seleccionar todo**.",
+            "Se abre un panel solo con esa parte. **Título, fecha y horarios** tiene también **Se repite**; **Plantilla** tiene **Seleccionar todo**.",
             "Toca **Guardar**. Sigue desactivado hasta que cambies algo.",
           ],
         },

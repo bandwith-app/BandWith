@@ -375,7 +375,7 @@ const music: AreaText = {
         {
           type: "note",
           tone: "tip",
-          text: "Se il testo non si può visualizzare, la pagina dice “Questo testo non può essere mostrato. Controllane il formato in Modifica testo e accordi.”",
+          text: "Se il testo non si può visualizzare, la pagina dice “Questo testo non può essere mostrato. Controllane il formato in «Modifica».”",
         },
       ],
     },

@@ -4,7 +4,6 @@
  * "can't make it" on the gig, which shows admins "Find a deputy" as for any gig.
  */
 import React, { useState } from 'react';
-import { Check } from '@/app/components/icons';
 import { PillButton } from '@/app/components/bw/Form';
 import { BwSheet } from '@/app/components/bw/Screen';
 import { DotCheckbox } from '@/app/components/ui/DotCheckbox';
@@ -120,7 +119,6 @@ export const ResidencyAnswerBar: React.FC<ResidencyAnswerBarProps> = ({ seriesId
       {/* Side by side when both labels fit, else one above the other: never past the button's edge. */}
       <div className="flex flex-wrap gap-2 [@media(max-height:480px)_and_(min-width:640px)]:flex-col [@media(max-height:480px)_and_(min-width:640px)]:shrink-0">
         <PillButton variant="primary" size="md" fullWidth={false} className="flex-1 min-w-max [@media(max-height:480px)_and_(min-width:640px)]:flex-none" onClick={() => send([])} disabled={busy}>
-          <Check className="w-4 h-4" />
           {t("I'm in for all nights")}
         </PillButton>
         <PillButton variant="white" size="md" fullWidth={false} className="flex-1 min-w-max [@media(max-height:480px)_and_(min-width:640px)]:flex-none" onClick={openPicker} disabled={busy}>

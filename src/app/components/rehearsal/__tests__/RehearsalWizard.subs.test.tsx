@@ -168,7 +168,7 @@ describe('231: start from a saved setlist', () => {
     const onClose = vi.fn();
     render(<RehearsalCreationWizard onClose={onClose} onCreate={vi.fn(async () => true)} startSongIds={['s3', 's1']} />);
     await waitFor(() => expect(screen.getByRole('button', { name: /^What to practice/ }).textContent).toContain('2 songs'));
-    fireEvent.click(screen.getByRole('button', { name: 'Close rehearsal wizard' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }));
     await waitFor(() => expect(onClose).toHaveBeenCalled());
     expect(screen.queryByText('Save this rehearsal as a draft?')).toBeNull();
   });

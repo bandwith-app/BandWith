@@ -118,9 +118,10 @@ export async function openEventHere(app: App, title: string) {
   await expectEventOpen(app, title);
 }
 
-/** The in-app Back of the top layer. */
+/** The in-app Back of the top layer ("Back, offline" while it carries the no-signal mark). */
 export async function back(app: App) {
-  await app.page.getByRole('button', { name: app.t('Back'), exact: true }).last().click();
+  const name = app.t('Back');
+  await app.page.getByRole('button', { name: new RegExp(`^(${escapeRe(name)}|${escapeRe(app.t('{name}, offline', { name }))})$`) }).last().click();
   await app.settle();
 }
 
@@ -424,3 +425,22 @@ export async function liveControl(app: App, live: Locator, name: string): Promis
 
 /** Live's Full screen: in Live's Options on a phone (2.0), a button of its own everywhere else. */
 export const fullScreenOf = (app: App) => liveControl(app, app.page.locator('[data-bw-stage]').filter({ visible: true }).last(), 'Full screen');
+
+/** An open form, a new one or an edit: the page itself, whatever its way out is called. */
+export const openForm = (app: App, kind: 'gig' | 'rehearsal' | 'quote'): Locator =>
+  app.page.locator(`[data-wizard-type=${kind}]`).filter({ visible: true }).first();
+
+/**
+ * The way out of an open form: the arrow says Back, in the form's header or in the closed Duo's rail; the X of
+ * the wide composer says Close, the Duo's two pages have Cancel. The form's own comes first: on an open Duo
+ * the rail's Back is the other page's.
+ */
+export async function leaveForm(app: App, kind: 'gig' | 'rehearsal' | 'quote'): Promise<void> {
+  const form = app.page.locator(`[data-wizard-type=${kind}]`);
+  const named = (names: string) => form.getByRole('button', { name: new RegExp(`^(${names})$`, 'i') }).filter({ visible: true });
+  const own = named(`${escapeRe(app.t('Back'))}|${escapeRe(app.t('Close'))}`);
+  const cancel = named(escapeRe(app.t('Cancel')));
+  const rail = app.page.locator('.bw-duo-rail').getByRole('button', { name: app.t('Back'), exact: true }).filter({ visible: true });
+  await expect(own.or(cancel).or(rail).first()).toBeVisible();
+  await ((await own.count()) ? own : (await cancel.count()) ? cancel : rail).first().click();
+}

@@ -63,8 +63,8 @@ const FILTERS = [
   { key: 'event' as const },
 ];
 
-/** A row reaches 12 px past the column on both sides, so the open chat's row has room around its words. */
-const ROW_ROOM = '-mx-3';
+/** A row reaches 8 px past the column on both sides, so the open chat's row has room around its words. */
+const ROW_ROOM = '-mx-2';
 
 /** Icon shown on an event chat tile, per event kind (Figma: music / mic / file). */
 const EVENT_ICON: Record<EventKind, React.ComponentType<{ className?: string }>> = {
@@ -446,11 +446,11 @@ export const ChatView: React.FC<ChatViewProps> = ({
                 aria-label={hasUnread ? t('{name}, {count} unread', { name: displayName, count: chat.unread }) : displayName}
                 aria-current={selected ? 'true' : undefined}
                 className={cn(
-                  'relative px-3 py-3.5 cursor-pointer active:scale-[0.99] transition-transform flex items-center gap-3',
+                  'relative px-2 py-3.5 cursor-pointer active:scale-[0.99] transition-transform flex items-center gap-3',
                   !(onDeleteChat && chat.uuid) && ROW_ROOM,
                   selected
                     ? 'rounded-[16px] bg-foreground/[0.08]'
-                    : i < filteredChats.length - 1 && "after:absolute after:inset-x-3 after:bottom-0 after:h-px after:bg-border after:content-['']",
+                    : i < filteredChats.length - 1 && "after:absolute after:inset-x-2 after:bottom-0 after:h-px after:bg-border after:content-['']",
                 )}
               >
                 <ChatAvatar chat={chat} />

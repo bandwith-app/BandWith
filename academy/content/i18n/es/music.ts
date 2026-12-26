@@ -364,7 +364,7 @@ const music: AreaText = {
           ],
         },
         { type: "p", text: "Los nombres de sección se escriben en inglés en el texto, pero cada persona los ve en el idioma de su app." },
-        { type: "note", tone: "tip", text: "Si la letra no se puede dibujar, la página dice «Esta letra no se puede mostrar. Revisa su formato en Editar letra y acordes.»" },
+        { type: "note", tone: "tip", text: "Si la letra no se puede dibujar, la página dice «Esta letra no se puede mostrar. Revisa su formato en «Editar tema».»" },
       ],
     },
     {

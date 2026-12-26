@@ -196,3 +196,13 @@ describe('/contract.html (12-20 review M1)', () => {
     }
   });
 });
+
+describe('/contract.html, the one thing to do', () => {
+  it('the lime button sits on a white card: on a lime one it had no edge', async () => {
+    stub(view);
+    await open(() => document.querySelector('[data-testid="download"]'));
+    const card = document.querySelector('[data-testid="next-step"]')!;
+    expect(card.classList.contains('lime')).toBe(false);
+    expect(card.querySelector('[data-testid="download"]')!.classList.contains('lime')).toBe(true);
+  });
+});

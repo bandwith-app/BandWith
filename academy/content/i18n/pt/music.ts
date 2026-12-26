@@ -375,7 +375,7 @@ const music: AreaText = {
         {
           type: "note",
           tone: "tip",
-          text: "Se a letra não puder ser desenhada, a página diz “Esta letra não pode ser exibida. Confira o formato em Editar letra e acordes.”",
+          text: "Se a letra não puder ser desenhada, a página diz “Esta letra não pode ser exibida. Confira o formato em “Editar música”.”",
         },
       ],
     },

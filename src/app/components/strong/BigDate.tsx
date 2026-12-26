@@ -6,8 +6,8 @@ import { dateName, useT } from '@/lib/i18n';
 import { parseLocalDate, showsYear } from '@/lib/dates';
 import { daysFromToday, relativeDays } from '@/app/components/duo/modes/shared';
 
-/** The words end where the number does: the line's own room over and under capital letters, taken away. */
-const WORD = 'bw-display !leading-[0.9] [margin-block:-0.09em_-0.1em]';
+/** The words end where the number does: the line's own room over and under capital letters, taken away; the second keeps its own, or at the phone's largest text the two touch. */
+const WORD = 'bw-display !leading-[0.9] [margin-block:-0.09em_-0.1em] [&:nth-child(2)]:mt-[0.04em]';
 
 /** Everything that says how the day reads: its number in dots, the weekday over the month beside it, as tall as it, and how far off it is. */
 export const BigDate: React.FC<{
@@ -33,7 +33,7 @@ export const BigDate: React.FC<{
       <DotText text={ok ? String(d!.getDate()).padStart(2, '0') : '--'} size={size} air={2} showGrid label={label ?? (ok ? dateName(d!, { weekday: 'long', month: 'long', day: 'numeric' }) : t('Date TBD'))} />
       <div className="flex-1 min-w-0 flex flex-col justify-between gap-1">
         {[ok ? dateName(d!, { weekday: 'short' }) : t('TBD'), plain && year ? `${month} ${year}` : month].filter(Boolean).map((x) => (
-          <FitText key={x} aria-hidden text={x} sizes={sizes} maxLines={1} className={WORD} />
+          <FitText key={x} data-big-word aria-hidden text={x} sizes={sizes} maxLines={1} className={WORD} style={{ '--big-word': `${plain && year ? sizes[2] : sizes[0]}px` } as React.CSSProperties} />
         ))}
         {!plain && when && <span className="bw-label-md !leading-none">{year ? `${year} · ` : ''}{when}</span>}
       </div>

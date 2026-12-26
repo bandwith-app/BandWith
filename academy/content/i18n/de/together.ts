@@ -117,7 +117,7 @@ const together: AreaText = {
           items: [
             "Öffne die Probe im **Kalender** oder auf Start.",
             "Tippe auf das, was du ändern willst: Tag und Zeiten, den Stift neben dem Ort, **Dabei** oder **ÄNDERN** neben den Songs, **NOTIZEN FÜR DIE BAND** oder **STUDIOKOSTEN**. Aufgaben schreibst du direkt auf der Seite unter **AUFGABEN**.",
-            "Es öffnet sich ein Fenster nur mit diesem Teil. **Titel, Datum & Zeiten** hat auch **Wiederholung**; **Besetzung** hat **Alle wählen**.",
+            "Es öffnet sich ein Fenster nur mit diesem Teil. **Titel, Datum & Zeiten** hat auch **Wiederholt sich**; **Besetzung** hat **Alle wählen**.",
             "Tippe auf **Speichern**. Der Button bleibt aus, bis sich etwas geändert hat.",
           ],
         },

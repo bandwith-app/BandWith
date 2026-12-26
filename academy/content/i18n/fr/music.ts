@@ -375,7 +375,7 @@ const music: AreaText = {
         {
           type: "note",
           tone: "tip",
-          text: "Si les paroles ne peuvent pas être affichées, la page indique « Ces paroles ne peuvent pas être affichées. Vérifie leur format dans Modifier paroles et accords. »",
+          text: "Si les paroles ne peuvent pas être affichées, la page indique « Ces paroles ne peuvent pas être affichées. Vérifie leur format dans « Modifier ». »",
         },
       ],
     },

@@ -1,3 +1,4 @@
+import { brokenWords, cutText } from '../support/largeText';
 import { test, expect, type App } from '../fixtures';
 import { checkWholeScreen, eventDetail, back, openEventHere, SEED, systemBack, openMonth, pickType } from '../support/flows';
 
@@ -91,12 +92,12 @@ test.describe('Home actions (admin)', () => {
   });
 
   test('a quote draft on Home opens the quote', async ({ app }) => {
-    await app.page.getByRole('button', { name: new RegExp(`Quote · Draft ${SEED.quoteDraft}`, 'i') }).first().click();
+    await app.page.getByRole('button', { name: new RegExp(`${SEED.quoteDraft}.*Quote · Draft`, 'i') }).first().click();
     await app.settle();
     await expect(app.page.getByText(/Q-2026-0012/).first()).toBeVisible();
     await app.check('quote draft');
     await systemBack(app);
-    await expect(app.page.getByRole('button', { name: new RegExp(`Quote · Draft ${SEED.quoteDraft}`, 'i') }).first()).toBeVisible();
+    await expect(app.page.getByRole('button', { name: new RegExp(`${SEED.quoteDraft}.*Quote · Draft`, 'i') }).first()).toBeVisible();
   });
 
   test('Mark as sent (Your turn) opens the payouts of the past gig', async ({ app }) => {
@@ -186,5 +187,17 @@ test.describe('Calendar', () => {
     await expect(agendaCard(app, SEED.tentativeGig)).toBeVisible();
     await expect(app.page.getByRole('button', { name: new RegExp(SEED.gigToday, 'i') })).toHaveCount(0);
     await app.check('calendar, quotes');
+  });
+});
+
+test.describe('Home in German on a narrow phone', () => {
+  test.use({ lang: 'de', viewport: { width: 360, height: 780 } });
+  test('@smoke @phone-portrait-only the payouts row: its button goes under the amount, no word is split', async ({ app }) => {
+    test.skip(test.info().project.name !== 'phone-portrait', 'one narrow phone is enough');
+    const row = app.page.getByTestId('your-turn').filter({ visible: true }).last().locator('[data-turn="payout"]').first();
+    await row.scrollIntoViewIfNeeded();
+    await expect(row.getByRole('button')).toBeVisible();
+    expect(await brokenWords(row)).toEqual([]);
+    expect(await cutText(row)).toEqual([]);
   });
 });

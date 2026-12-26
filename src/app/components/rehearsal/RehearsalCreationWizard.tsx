@@ -2487,7 +2487,7 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
         kind="rehearsal"
         title={t('New rehearsal')}
         subline={t('Schedule · the band gets an RSVP')}
-        closeLabel={t('Close rehearsal wizard')}
+        closeLabel={t('Close')}
         onClose={requestClose}
         ready={{ done: ready, total: 4 }}
         onSaveDraft={draftsEnabled ? handleSaveDraft : undefined}
@@ -2620,7 +2620,7 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
           style={{ paddingTop: 'var(--wizard-header-pt, calc(var(--safe-top) + 8px))', ...(laptopPose ? { maxHeight: 'var(--bw-display-h)' } : {}) }}
         >
           <div className="h-14 px-4 flex items-center gap-3 bw-status-clear">
-            <NavBackButton pane label={t('Close rehearsal wizard')} size="sm" onClick={requestClose} />
+            <NavBackButton pane size="sm" onClick={requestClose} />
             <h2 className="bw-h2 flex-1 min-w-0 truncate">{t('New rehearsal')}</h2>
             {draft && !ds?.carried && <span className="shrink-0 bw-label-sm text-muted-foreground">{t('Draft')}</span>}
           </div>

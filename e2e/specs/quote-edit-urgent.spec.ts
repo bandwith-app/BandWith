@@ -66,8 +66,8 @@ async function save(app: App, opts: { sent?: boolean; keepExpired?: boolean } = 
   await app.settle();
 }
 
-async function openSection(app: App, step: string) {
-  const head = wizard(app).getByRole('button', { name: new RegExp(`^${step}`) }).first();
+async function openSection(app: App, name: string) {
+  const head = wizard(app).getByRole('button', { name: new RegExp(`^${escapeRe(app.t(name))}`) }).first();
   if ((await head.getAttribute('aria-expanded')) !== 'true') await head.click();
   await app.settle();
 }
@@ -204,7 +204,7 @@ test.describe('294: a reopened quote shows its lineup ticked', () => {
       ];
     });
     await editQuote(app, BIRTHDAY);
-    await openSection(app, '03');
+    await openSection(app, 'Lineup & extra sets');
     await wizard(app).getByRole('button', { name: app.t('Customize') }).click();
     await app.settle();
 
@@ -258,7 +258,7 @@ test.describe('295 and 125: an edit that changes no price keeps the prices and t
     expect((await quoteRow(app, GALA)).valid_until).toBe(expired);
 
     await editQuote(app, GALA);
-    await openSection(app, '04');
+    await openSection(app, 'Pricing, logistics & billing');
     await wizard(app).getByLabel(new RegExp(escapeRe(app.t('Quote validity (until {date})', { date: '__' })).replace('__', '.*'))).first().selectOption('60');
     await save(app, { sent: true });
     expect((await quoteRow(app, GALA)).valid_until).toBe(await dayFromToday(app, 60));
@@ -276,7 +276,7 @@ test.describe('125, review: an expired quote is offered a renewal before it reac
     });
     const days = 21;
     await editQuote(app, GALA);
-    await openSection(app, '04');
+    await openSection(app, 'Pricing, logistics & billing');
     const renewToday = wizard(app).getByRole('button', { name: app.t('Renew from today') });
     await renewToday.scrollIntoViewIfNeeded();
     await expect(renewToday).toBeVisible();
@@ -302,7 +302,7 @@ test.describe('125, review: an expired quote is offered a renewal before it reac
 test.describe('129: a fee typed by hand stays when the lineup changes', () => {
   test('adding a musician keeps the fee and offers Recalculate @smoke', async ({ app }) => {
     await editQuote(app, GALA);
-    await openSection(app, '03');
+    await openSection(app, 'Lineup & extra sets');
     await wizard(app).getByRole('button', { name: app.t('Customize') }).click();
     await app.settle();
     await wizard(app).getByRole('checkbox', { name: /Marta C\./ }).click();
@@ -322,7 +322,7 @@ test.describe('129: a fee typed by hand stays when the lineup changes', () => {
 
   test('Recalculate puts the computed price in, only when asked', async ({ app }) => {
     await editQuote(app, GALA);
-    await openSection(app, '03');
+    await openSection(app, 'Lineup & extra sets');
     await wizard(app).getByRole('button', { name: app.t('Customize') }).click();
     await app.settle();
     await wizard(app).getByRole('checkbox', { name: /Marta C\./ }).click();

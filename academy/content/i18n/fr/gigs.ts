@@ -1752,7 +1752,7 @@ const gigs: AreaText = {
             { devices: ["tablet"], text: "Le calendrier et l’événement ouvert sont côte à côte ; l’événement ouvert est encadré dans la liste. Les concerts ont les onglets **APERÇU / SETLIST / FICHE TECHNIQUE & SCÈNE / ARGENT**. **Nouveau concert** ouvre l’éditeur." },
             { devices: ["duoLaptop"], text: "Le calendrier devient le planning. Moitié haute : le mois avec un point par type d’événement et les totaux **Concerts**, **Répétitions**, **Cachets** (admins uniquement) et **Week-ends libres**. Moitié basse : les filtres, l’**Agenda** du jour sélectionné avec **Jour précédent** et **Jour suivant**, et **+ Concert** / **+ Répétition** pour les admins, **Concert perso** et **Proposer une répétition** pour les membres, puis **Je ne suis pas dispo ce jour-là** et **Qui est libre**. Les jours vides indiquent **Rien ce jour-là.**" },
             { devices: ["duoBook", "duoLand"], text: "Le calendrier est sur la page de gauche et l’événement ouvert sur la page de droite. La recherche garde ses résultats à gauche. Pour un nouveau concert, la page de gauche montre un aperçu en direct." },
-            { devices: ["duoClosed"], text: "Retour, **Rechercher**, **Fermer l’assistant de concert**, **Ouvrir Live** et **Options** se trouvent dans le rail latéral et non dans chaque écran." },
+            { devices: ["duoClosed"], text: "Retour, **Rechercher**, **Ouvrir Live** et **Options** se trouvent dans le rail latéral et non dans chaque écran." },
           ],
         },
         { type: "note", tone: "tip", text: "Chaque écran s’adapte à chaque position. Si une feuille s’ouvre par-dessus un concert sur un appareil ouvert, le concert passe sur la page de gauche et la feuille occupe la page de droite." },

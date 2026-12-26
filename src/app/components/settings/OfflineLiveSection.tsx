@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { RowText } from '@/app/components/settings/rows';
 import { Capacitor } from '@capacitor/core';
 import { useFlag } from '@/lib/appFlags';
 import { canTellWifi } from '@/lib/connection';
@@ -26,13 +27,6 @@ const ROW = 'p-4 flex items-center gap-3 w-full text-left';
 const Tile: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   <span aria-hidden className="size-10 rounded-full bg-foreground/[0.08] flex items-center justify-center text-foreground shrink-0 [&>svg]:size-[18px]">
     {children}
-  </span>
-);
-
-const Text: React.FC<{ title: string; hint?: string }> = ({ title, hint }) => (
-  <span className="flex flex-col gap-1 min-w-0 flex-1">
-    <span className="bw-label-md text-foreground">{title}</span>
-    {hint && <span className="bw-body-sm text-muted-foreground">{hint}</span>}
   </span>
 );
 
@@ -80,7 +74,7 @@ const SavedRecordings: React.FC<{ userId?: string }> = ({ userId }) => {
         <Tile>
           <Music2 />
         </Tile>
-        <Text
+        <RowText
           title={t('Recordings')}
           hint={
             !kept
@@ -195,7 +189,7 @@ export const OfflineLiveSection: React.FC<{ userId?: string; /** The dates of th
         <Tile>
           <Download />
         </Tile>
-        <Text title={t('Automatic download')} hint={t('Every setlist of your next 7 days with its files, updated by itself')} />
+        <RowText title={t('Automatic download')} hint={t('Every setlist of your next 7 days with its files, updated by itself')} />
         <Toggle
           checked={choice.auto}
           disabled={!userId}
@@ -210,7 +204,7 @@ export const OfflineLiveSection: React.FC<{ userId?: string; /** The dates of th
         <Tile>
           <Wifi />
         </Tile>
-        <Text
+        <RowText
           title={t('Wi-Fi only')}
           hint={
             livePackOn
@@ -235,7 +229,7 @@ export const OfflineLiveSection: React.FC<{ userId?: string; /** The dates of th
           <Tile>
             <Trash2 />
           </Tile>
-          <Text title={t('Space used')} hint={kept && !notAllGone ? space : undefined} />
+          <RowText title={t('Space used')} hint={kept && !notAllGone ? space : undefined} />
         </div>
         {notAllGone && (
           <p role="alert" className="bw-body-sm text-destructive">
