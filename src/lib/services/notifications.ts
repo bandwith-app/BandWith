@@ -6,6 +6,7 @@ import { inviteKey, inviteRowId } from '@/lib/inviteIds';
 import { supabase, getSafeUser } from '../supabase';
 import { parseLocalDate } from '@/lib/dates';
 import { isDeviceAccount } from '@/lib/deviceAccount';
+import { tellBand, type BandNews } from '@/lib/tellBand';
 import { getActiveSymbol } from '@/lib/currency';
 import { LANGUAGES, intlLocale, loadLocale, translate, type Locale } from '@/lib/i18n';
 
@@ -1497,6 +1498,16 @@ export const notifySongAdded = async (
   song: { id?: string; title: string; artist?: string },
   opts: { suggested: boolean; byName?: string }
 ): Promise<{ error: Error | null }> => {
+  const send = () => sendSongAdded({ bandId, song, ...opts });
+  // Kept until the server has it: the app closed right then, it goes when it opens again (tellBand.ts).
+  return song.id && !opts.suggested
+    ? ((await tellBand({ what: 'added', bandId, song: { ...song, id: song.id }, byName: opts.byName }, send)) as { error: Error | null })
+    : send();
+};
+
+export const sendSongAdded = async (
+  { bandId, song, ...opts }: Omit<Extract<BandNews, { what: 'added' }>, 'what' | 'song'> & { song: { id?: string; title: string; artist?: string }; suggested?: boolean }
+): Promise<{ error: Error | null }> => {
   try {
     const { data: { user } } = await getSafeUser();
     const { data: members, error: membersError } = await supabase
@@ -1511,6 +1522,8 @@ export const notifySongAdded = async (
     const label = song.artist ? `"${song.title}" by ${song.artist}` : `"${song.title}"`;
     return createBulkNotifications(
       userIds.map((user_id) => ({
+        // One song, one note each, however often it is sent.
+        ...(song.id && !opts.suggested ? { id: inviteRowId(`song:${song.id}`, user_id, 'added') } : {}),
         user_id,
         type: 'song_added' as const,
         title: opts.suggested ? 'Song suggested' : 'New song in the repertoire',
@@ -1518,7 +1531,7 @@ export const notifySongAdded = async (
           ? `${who} suggested ${label}. Admins can move it to Learning or Ready.`
           : `${who} added ${label}.`,
         band_id: bandId,
-        data: { song_id: song.id, band_id: bandId, suggested: opts.suggested },
+        data: { song_id: song.id, band_id: bandId, suggested: !!opts.suggested },
       })),
       { sendPush: false }
     );

@@ -54,7 +54,7 @@ export type LiveOp = (
    */
   | { kind: 'tap'; key: string; type: string; payload: unknown; token?: string }
   /** Something deleted with Undo. `seen`: the updated_at it had: changed by somebody else since, it is asked again. */
-  | { kind: 'delete'; key: string; what: DeletedWhat; ids: string[]; title: string; seen?: string | null; token?: string }
+  | { kind: 'delete'; key: string; what: DeletedWhat; ids: string[]; title: string; seen?: string | null; todo?: DeletedTodo; token?: string }
   /** "I'm free" / "I can't" on a possible date, for the day and time its row showed. */
   | { kind: 'date'; key: string; hold: { eventId: string; date: string; startTime: string | null; endTime: string | null }; answer: 'free' | 'busy'; token?: string }
 ) &
@@ -62,7 +62,10 @@ export type LiveOp = (
     /** The page it was made on sends it, or offers its Undo: nobody else does while that page is open (heldWrites.ts). */
     held?: { tab: string; until: number };
   };
-export type DeletedWhat = 'song' | 'setlist' | 'gear' | 'kit' | 'todoList' | 'notices';
+export type DeletedWhat = 'song' | 'setlist' | 'gear' | 'kit' | 'todoList' | 'todo' | 'notices';
+/** A to-do keeps no day of its last change: it is told by what it says. `was`: as it was on screen, and as it was saved before a change of mine still on its way. */
+export type DeletedTodo = { eventId: string; was?: TodoSeen[] };
+export type TodoSeen = { title: string; is_completed: boolean; due_date: string | null; assignee_ids: string[]; required: boolean; notes: string | null };
 /** Sent from here at the next pass. */
 export const isWaitingOp = (op: LiveOp): boolean => !op.held && op.kind !== 'tap';
 
