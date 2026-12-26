@@ -4,8 +4,9 @@ import { daySteps } from '@/lib/gigDaySteps';
 import { BigDate } from '../BigDate';
 import { cardLeft, leaveCard } from '../CardGrow';
 import { MusicDisplay, type DisplaySong } from '../MusicDisplay';
+import { Facts } from '../Facts';
 import { NextStep } from '../NextStep';
-import { LearningCard, SetlistDisplay } from '../SongRows';
+import { LearningCard, SetlistDisplay, SongFacts } from '../SongRows';
 
 const songs = (known: number): DisplaySong[] => Array.from({ length: 12 }, (_, i) => ({ title: `Song ${i + 1}`, seconds: i < known ? 200 : 0 }));
 /** What a screen reader gets: the names of the pictures and the words not hidden. */
@@ -85,5 +86,23 @@ describe('the card that becomes the page', () => {
     expect(cardLeft([undefined, 'ev-1'])).not.toBeNull();
     vi.stubGlobal('matchMedia', () => ({ matches: true }));
     expect(cardLeft(['ev-1'])).toBeNull();
+  });
+});
+
+describe('Facts', () => {
+  it('puts each dot before its word, in the margin that is cut off, so a wrapped line keeps none at its end', () => {
+    render(<Facts><span>Velvet Static</span><span>Gig</span></Facts>);
+    const row = screen.getByText('Gig').parentElement!;
+    expect(row.className).toContain("before:content-['·']");
+    expect(row.className).not.toContain('after:');
+    expect(row.parentElement!.className).toContain('overflow-hidden');
+  });
+});
+
+describe('SongFacts in a list', () => {
+  it('keeps the key and the tempo whole when the artist is long', () => {
+    render(<SongFacts row artist="Marvin Gaye & Tammi Terrell" songKey="Eb" bpm={130} />);
+    expect(screen.getByText('Marvin Gaye & Tammi Terrell').className).toContain('truncate');
+    expect(screen.getByText(/130 BPM/).className).toContain('shrink-0');
   });
 });

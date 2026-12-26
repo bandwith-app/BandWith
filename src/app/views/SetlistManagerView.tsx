@@ -1,5 +1,5 @@
 import { LearningCard, SetlistDisplay, SongFacts } from '@/app/components/strong/SongRows';
-import { songShape } from '@/lib/songShape';
+import { canDraw, songShape } from '@/lib/songShape';
 import { useStrongLook } from '@/lib/strongLook';
 import { getIsNetworkOnline } from '@/lib/offline/networkState';
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
@@ -2194,7 +2194,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                                 <span className="line-clamp-2 [overflow-wrap:anywhere] [font-family:var(--font-display)] font-bold text-[20px] leading-[1.15] tracking-[-0.02em]">{song.title}</span>
                                 <span className="flex items-center gap-1.5 min-w-0 bw-label-xs text-muted-foreground">
                                   {(song.status === 'suggested' || song.status === 'learning') && <span className="shrink-0 text-foreground">{song.status === 'suggested' ? t('Suggested') : t('Learning')} ·</span>}
-                                  <span className="truncate"><SongFacts artist={song.artist} songKey={song.key} bpm={song.bpm} /></span>
+                                  <SongFacts row artist={song.artist} songKey={song.key} bpm={song.bpm} />
                                 </span>
                                 {mine && <SongStateLine links={linksOf(song.id)} song={song} />}
                                 <RowState state={rowState(song.id)} />
@@ -2806,7 +2806,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                           ? editorItems.length === 1
                             ? t('Setlist · {count} song', { count: 1 })
                             : t('Setlist · {count} songs', { count: editorItems.length })
-                          : [notOpenBand, editorSetMeta(editorItems)].filter(Boolean).join(' · ')
+                          : [notOpenBand, strongSet ? t('Setlist') : editorSetMeta(editorItems)].filter(Boolean).join(' · ')
                     }
                     title={editingSetlistName.trim() || t('Setlist')}
                     titleSize="h1"
@@ -2873,7 +2873,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                           </span>
                         )}
                       </div>
-                      {editorTotals.missing > 0 && (
+                      {editorTotals.missing > 0 && !(strongSet && !canDraw(editorDrawn)) && (
                         <p className="bw-body-sm text-muted-foreground">
                           {editorTotals.missing === 1
                             ? t('{count} song without a duration: add it with Edit for an exact total.', { count: 1 })
@@ -2925,7 +2925,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                               onClick={() => setKeyRow({ rowId: item.rowId!, songId: item.songId, setlistId: editingSetlistId, name: editingSetlistName.trim() || t('Setlist') })}
                               className="min-w-11 min-h-11 px-1 shrink-0 flex items-center justify-end bw-label-sm"
                             >
-                              {strongSet ? <span className="h-7 min-w-10 px-2 rounded-full border border-foreground inline-flex items-center justify-center">{tag}</span> : tag}
+                              {tag}
                             </button>
                           ) : (
                             <span className="min-w-11 px-1 shrink-0 flex items-center justify-end bw-label-sm">{tag}</span>
