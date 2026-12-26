@@ -1,0 +1,196 @@
+// Migration 338: what the client had paid when a gig was marked paid. On the whole real schema. Checks:
+//   1. a 1.1.0 phone's writes: marked paid, then the price changed (its own sheet, 282's function, the row): the
+//      amount of before stays; a gig marked paid before 338 too; a change of anything else says nothing;
+//   2. the writer says how much: at once, later, with a new price;
+//   3. a lower price, no price, not paid any more, paid again;
+//   4. another currency: the same number; price and currency together: nothing on record;
+//   5. a quote's gig: "Balance paid" and its undo (185);
+//   6. a copied gig and the nights of a residency start with nothing;
+//   7. who reads it: admins, in the two answers; a member and a visitor nowhere; what older apps read is the same;
+//   8. twice, the check, the rights, the undo written in 338, 212's days untouched.
+// Failing first: with /dev/null as 338 the first line fails.
+//
+//   cd <dir with @electric-sql/pglite@0.5.15> && node paid_amount.pglite.mjs <repo>
+import { PGlite } from '@electric-sql/pglite';
+import { pgcrypto } from '@electric-sql/pglite/contrib/pgcrypto';
+import { uuid_ossp } from '@electric-sql/pglite/contrib/uuid_ossp';
+import { readFileSync } from 'node:fs';
+
+const REPO = process.argv[2];
+const MIG = process.argv[3] ?? `${REPO}/supabase/migrations/338_paid_amount.sql`;
+const { fullSchema } = await import(`file://${REPO}/supabase/tests/fixtures/full-schema.mjs`);
+const { undoOf, schemaOf, schemaDiff } = await import(`file://${REPO}/supabase/tests/fixtures/undo.mjs`);
+process.on('unhandledRejection', (e) => { console.log('ERROR', e?.message ?? e); process.exit(2); });
+let fails = 0;
+const ok = (cond, msg) => { if (!cond) fails++; console.log(cond ? 'ok  ' : 'FAIL', msg); };
+
+const db = await fullSchema({ PGlite, pgcrypto, uuid_ossp }, REPO, { until: '337' });
+await db.exec(`GRANT USAGE ON SCHEMA auth, public TO authenticated, anon; GRANT INSERT, UPDATE, DELETE ON events TO authenticated`);
+const id = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+const [ANA, LEO, VISITOR, BAND, QUOTE] = [1, 2, 3, 11, 21].map(id);
+const q = async (sql, args = []) => (await db.query(sql, args)).rows;
+const one = async (sql, args = []) => (await q(sql, args))[0];
+const as = async (uid, sql, args = []) => {
+  await db.exec(`BEGIN; SET LOCAL ROLE authenticated; SET LOCAL request.jwt.claims = '${JSON.stringify({ sub: uid, role: 'authenticated' })}'`);
+  try {
+    const r = await db.query(sql, args);
+    await db.exec('COMMIT');
+    return { rows: r.rows };
+  } catch (e) {
+    await db.exec('ROLLBACK');
+    return { error: e.message, rows: [] };
+  }
+};
+for (const [u, n] of [[ANA, 'Ana'], [LEO, 'Leo'], [VISITOR, 'Vic']]) {
+  await q(`INSERT INTO auth.users (id, email) VALUES ($1, $2)`, [u, `${n.toLowerCase()}@example.com`]);
+  await q(`INSERT INTO profiles (id, full_name, email) VALUES ($1, $2, $3) ON CONFLICT (id) DO UPDATE SET full_name = excluded.full_name`, [u, n, `${n.toLowerCase()}@example.com`]);
+}
+await q(`INSERT INTO bands (id, name, created_by) VALUES ($1, 'Velvet Static', $2)`, [BAND, ANA]);
+for (const [u, role] of [[ANA, 'admin'], [LEO, 'member']]) await q(`INSERT INTO band_members (band_id, user_id, role) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING`, [BAND, u, role]);
+
+let next = 100;
+/** A gig as an app makes one. */
+const gig = async (more = {}) => {
+  const g = id(next++);
+  const f = { fee: 600, payment_status: 'pending', currency: 'USD', ...more };
+  const r = await as(ANA, `INSERT INTO events (id, band_id, title, event_type, status, event_date, date, venue_name, created_by, fee, payment_status, currency)
+    VALUES ($1, $2, 'Rooftop Session', 'gig', 'completed', '2026-03-14', '2026-03-14', 'Westlight', $3, $4, $5, $6)`, [g, BAND, ANA, f.fee, f.payment_status, f.currency]);
+  if (r.error) throw new Error(r.error);
+  return g;
+};
+const set = async (g, fields) => {
+  const keys = Object.keys(fields);
+  const r = await as(ANA, `UPDATE events SET ${keys.map((k, i) => `${k} = $${i + 2}`).join()} WHERE id = $1`, [g, ...Object.values(fields)]);
+  if (r.error) throw new Error(r.error);
+};
+const column = async () => !!(await one(`SELECT 1 FROM information_schema.columns WHERE table_name = 'events' AND column_name = 'paid_amount'`));
+const paid = async (g) => ((await column()) ? (await one(`SELECT paid_amount::float AS v FROM events WHERE id = $1`, [g])).v : undefined);
+
+// Marked paid before 338: nothing on record.
+const [old, oldSame, oldNoFee] = [await gig({ payment_status: 'paid' }), await gig({ payment_status: 'paid' }), await gig({ payment_status: 'paid', fee: null })];
+const privateOf = async (uid, g) => (await as(uid, `SELECT private FROM bw_event_private(ARRAY[$1]::uuid[])`, [g])).rows[0]?.private;
+const overviewOf = async (uid) => as(uid, `SELECT bw_money_overview($1, '2026-01-01', '2026-12-31') AS r`, [BAND]);
+const [wasPrivate, wasGig] = [await privateOf(ANA, old), (await overviewOf(ANA)).rows[0].r.gigs.find((g) => g.id === old)];
+const before = await schemaOf(db);
+const mig = readFileSync(MIG, 'utf8');
+for (let i = 0; i < 2; i++) await db.exec(mig); // twice: same result
+const has = await column();
+ok(has, 'the gig has its amount');
+if (!has) { console.log('\n1 FAILED'); process.exit(1); }
+
+// ── 1. A 1.1.0 phone ────────────────────────────────────────────────────────
+ok((await paid(old)) === null, 'a gig marked paid before is not touched');
+const a = await gig();
+ok((await paid(a)) === null, 'not paid: nothing');
+await set(a, { payment_status: 'partial', deposit_paid: true, deposit_amount: 200 });
+ok((await paid(a)) === null, 'only the deposit: nothing');
+await set(a, { payment_status: 'paid' });
+ok((await paid(a)) === 600, `marked paid: its price then (${await paid(a)})`);
+await set(a, { title: 'Rooftop Session, late', venue_name: 'The Standard' });
+await set(a, { payment_status: 'paid', fee: 600 });
+ok((await paid(a)) === 600, 'saved again with the same price: the same');
+await set(a, { fee: 700 });
+ok((await paid(a)) === 600, `raised by hand on the row: what was paid stays (${await paid(a)})`);
+await set(a, { fee: 750 });
+ok((await paid(a)) === 600, 'raised again: still that');
+await set(old, { fee: 700 });
+ok((await paid(old)) === 600, `paid before 338, raised after: the price of before (${await paid(old)})`);
+const sheet = await gig({ payment_status: 'paid' });
+const saved = await as(ANA, `SELECT bw_save_event_fees($1, gen_random_uuid(), '{"expected_fee": 600, "fee": 700}') AS r`, [sheet]);
+ok(saved.rows[0]?.r === 1 && (await paid(sheet)) === 600, `the fee sheet of 1.1.0 (282): what was paid stays (${saved.error ?? await paid(sheet)})`);
+await set(oldNoFee, { fee: 700 });
+ok((await paid(oldNoFee)) === null, 'marked paid with no price, priced later: nothing on record, so paid in full as today');
+await set(oldSame, { title: 'Same price' });
+ok((await paid(oldSame)) === null, 'and a change of something else records nothing');
+
+// ── 2. The writer says how much ─────────────────────────────────────────────
+await set(a, { paid_amount: 750 });
+ok((await paid(a)) === 750, '"it is all paid": the new price');
+await set(a, { fee: 800, paid_amount: 780 });
+ok((await paid(a)) === 780, 'with a new price in the same save: what it says');
+const b = await gig();
+await set(b, { payment_status: 'paid', paid_amount: 450 });
+ok((await paid(b)) === 450, 'said while marking it paid');
+await set(b, { paid_amount: null });
+ok((await paid(b)) === null, 'taken back: the price again');
+for (const [v, what] of [[-1, 'less than nothing'], ['NaN', 'not a number'], ['Infinity', 'without end']])
+  ok(/events_paid_amount_check/.test((await as(ANA, `UPDATE events SET paid_amount = $2 WHERE id = $1`, [b, v])).error ?? ''), `${what} is refused`);
+await set(b, { paid_amount: 100.005 });
+ok((await paid(b)) === 100.01, 'in cents');
+
+// ── 3. Lower, none, not paid any more ───────────────────────────────────────
+const c = await gig({ payment_status: 'paid' });
+ok((await paid(c)) === 600, 'made already paid: its price');
+await set(c, { fee: 500 });
+ok((await paid(c)) === 600, 'a lower price: what was paid stays what was paid');
+await set(c, { fee: 0 });
+ok((await paid(c)) === 600, 'its price taken off: the same');
+await set(c, { status: 'cancelled' });
+ok((await paid(c)) === 600, 'cancelled: the same');
+await set(c, { fee: 500, payment_status: 'pending' });
+ok((await paid(c)) === null, 'not paid any more: nothing');
+await set(c, { payment_status: 'paid' });
+ok((await paid(c)) === 500, 'paid again: the price of now');
+
+// ── 4. Another currency ─────────────────────────────────────────────────────
+await set(c, { currency: 'EUR' });
+ok((await paid(c)) === 500, 'only the currency, put right: the same number');
+await set(c, { currency: 'eur ', fee: 550 });
+ok((await paid(c)) === 500, 'the same currency written otherwise is no change');
+await set(c, { currency: 'USD', fee: 650 });
+ok((await paid(c)) === null, 'currency and price together: nothing on record');
+await set(c, { currency: 'EUR', fee: 700, paid_amount: 640 });
+ok((await paid(c)) === 640, 'unless the writer says how much');
+
+// ── 5. A gig made from a quote ──────────────────────────────────────────────
+const d = await gig({ payment_status: 'partial' });
+await db.exec(`SET session_replication_role = replica`);
+await q(`INSERT INTO quotes (id, quote_number, band_id, client_name, status, total, currency, converted_to_event_id, created_by) VALUES ($1, 'Q-338', $2, 'Dana Fields', 'accepted', 600, 'USD', $3, $4)`, [QUOTE, BAND, d, ANA]);
+await db.exec(`SET session_replication_role = origin`);
+const balance = async (yes) => { const r = await as(ANA, `SELECT bw_quote_balance_mark_paid($1, $2) AS r`, [QUOTE, yes]); if (r.error) throw new Error(r.error); };
+await balance(true);
+ok((await paid(d)) === 600, `"Balance paid" on the quote (${await paid(d)})`);
+await set(d, { fee: 700 });
+await balance(true);
+ok((await paid(d)) === 600, 'said twice, after a new price: nothing more was paid');
+await balance(false);
+ok((await paid(d)) === null, 'and undone: nothing');
+
+// ── 6. Made again ───────────────────────────────────────────────────────────
+ok((await paid(await gig({ fee: 700 }))) === null, 'a copy starts with nothing');
+const makers = await q(`SELECT p.proname FROM pg_proc p WHERE p.pronamespace = 'public'::regnamespace AND p.prosrc ~* 'insert into (public\\.)?events\\b' AND p.prosrc ~* 'paid_amount'`);
+ok(makers.length === 0, `no function that makes gigs names it (${makers.map((m) => m.proname)})`);
+
+// ── 7. Who reads it ─────────────────────────────────────────────────────────
+await set(a, { fee: 700, paid_amount: 600 });
+const now = await privateOf(ANA, a);
+ok(now?.paid_amount === 600 && now?.fee === 700, 'an admin reads it with the gig');
+const row = (await overviewOf(ANA)).rows[0].r.gigs.find((g) => g.id === a);
+ok(row?.paid_amount === 600 && row?.fee === 700 && row?.payment_status === 'paid', 'and in Money');
+ok((await overviewOf(ANA)).rows[0].r.gigs.find((g) => g.id === oldSame)?.paid_amount === null, 'nothing on record: null');
+ok((await privateOf(LEO, a)) === undefined, 'a member reads nothing of it');
+ok(/Only band admins/.test((await overviewOf(LEO)).error ?? ''), 'nor Money');
+for (const [who, u] of [['a member', LEO], ['a visitor', VISITOR], ['an admin']].map(([w, u]) => [w, u ?? ANA]))
+  ok(/permission denied/.test((await as(u, `SELECT paid_amount FROM events WHERE id = $1`, [a])).error ?? ''), `${who}: not from the gig itself`);
+ok(/permission denied/.test((await as(LEO, `SELECT id FROM events WHERE paid_amount > 0`)).error ?? ''), 'nor by asking which gigs have one');
+await as(LEO, `UPDATE events SET paid_amount = 1 WHERE id = $1`, [a]);
+ok((await paid(a)) === 600, 'a member can\'t write it');
+const theirs = await q(`SELECT p.proname FROM pg_proc p WHERE p.pronamespace = 'public'::regnamespace AND p.prosrc ~ 'paid_amount' AND p.prosrc !~ 'deposit_paid_amount' ORDER BY 1`);
+ok(theirs.map((t) => t.proname).join() === 'bw_338_lines,bw_event_private,bw_money_overview,bw_trg_event_paid_amount', `only these name it (${theirs.map((t) => t.proname)})`);
+const same = (was, is) => Object.keys(was).every((k) => JSON.stringify(was[k]) === JSON.stringify(is[k])) && Object.keys(is).filter((k) => !(k in was)).join() === 'paid_amount';
+await set(old, { fee: 600, paid_amount: null });
+ok(same(wasPrivate, await privateOf(ANA, old)), 'what an older app reads of a gig is the same, one key more');
+ok(same(wasGig, (await overviewOf(ANA)).rows[0].r.gigs.find((g) => g.id === old)), 'and of Money');
+
+// ── 8. The migration ────────────────────────────────────────────────────────
+const e = await gig({ payment_status: 'paid' });
+await q(`UPDATE events SET paid_on = '2026-04-02' WHERE id = $1`, [e]);
+await set(e, { fee: 700 });
+ok((await one(`SELECT paid_on::text AS d FROM events WHERE id = $1`, [e])).d === '2026-04-02', 'the day it was paid stays (212)');
+const check = await q(readFileSync(`${REPO}/supabase/checks/338_paid_amount.sql`, 'utf8'));
+ok(check.length === 5 && check.every((r) => r.ok === true), `its check: every row true (${check.filter((r) => !r.ok).map((r) => r.what)})`);
+await db.exec(undoOf(MIG));
+const left = schemaDiff(before, await schemaOf(db));
+ok(left.length === 0, `the undo leaves the database of before (${left.join('; ')})`);
+console.log(fails ? `\n${fails} FAILED` : '\nall ok');
+process.exit(fails ? 1 : 0);
