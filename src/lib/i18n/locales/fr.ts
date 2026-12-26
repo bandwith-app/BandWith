@@ -3411,6 +3411,9 @@ const dict: Dictionary = {
   "Open in Maps": "Ouvrir dans Plans",
   "Loading dashboard": "Chargement de l’accueil",
   "Loading events": "Chargement des événements",
+  "Loading your gigs": "Chargement de tes concerts",
+  "Loading your numbers": "Chargement de tes chiffres",
+  "Loading documents": "Chargement des documents",
   // Client documents (quote PDF + message, contract/rider PDF + message)
   "TBD|doc": "à définir",
   "Event Quote": "Devis de prestation",
@@ -7103,6 +7106,7 @@ const dict: Dictionary = {
   "Couldn’t load your money": "Impossible de charger ton argent",
   "Couldn’t load the statement": "Impossible de charger le relevé",
   "Couldn’t load the numbers": "Impossible de charger les chiffres",
+  "Couldn’t load the balance": "Impossible de charger le solde",
   "Couldn’t load the money overview": "Impossible de charger la vue d’ensemble de l’argent",
   "Transaction deleted": "Opération supprimée",
   "This quote is no longer there": "Ce devis n’existe plus",

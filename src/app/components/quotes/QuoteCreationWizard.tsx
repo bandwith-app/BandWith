@@ -37,6 +37,7 @@ import { HeaderAction, IconButton, NavBackButton } from '@/app/components/bw/Scr
 import { RailCover } from '@/lib/railActions';
 import { useSystemBack } from '@/lib/backStack';
 import { FoldCard } from '@/app/components/bw/FoldCard';
+import { SelectPill } from '@/app/components/bw/SelectPill';
 import { FormCard, FormRow, ROW_FIELD, RowInput } from '@/app/components/bw/FormRow';
 import { HomeLabel } from '@/app/components/home/HomeLabel';
 import { useLeaveGuard } from '@/app/components/bw/LeaveGuard';

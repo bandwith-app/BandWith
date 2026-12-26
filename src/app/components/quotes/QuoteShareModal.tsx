@@ -1207,7 +1207,7 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
       disabled={ch.disabled}
       data-primary={ch.primary ? 'true' : undefined}
       className={`w-full flex items-center gap-3 p-4 rounded-[16px] text-left active:scale-[0.99] transition-transform disabled:opacity-40 ${
-        ch.primary ? 'bg-accent text-accent-foreground' : 'bg-sheet text-sheet-foreground'
+        ch.primary ? 'bg-accent text-accent-foreground' : 'bg-card text-card-foreground'
       }`}
     >
       <span
@@ -1237,7 +1237,7 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
       aria-modal="true"
       aria-label={sentHero ? t('Quote sent') : t('Quote PDF ready')}
       data-bw-quote-share=""
-      className="bw-pane-detail dark fixed inset-0 z-[120] flex flex-col bg-background text-foreground"
+      className="bw-pane-detail fixed inset-0 z-[120] flex flex-col bg-background text-foreground"
     >
       <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain">
         <div

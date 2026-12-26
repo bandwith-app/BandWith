@@ -12,6 +12,7 @@ import { usePayoutWords } from './payoutWords';
 import { StatusDot, type StatusTone } from '@/app/components/bw/StatusDot';
 import { ROW_TITLE } from '@/app/components/home/HomeLabel';
 import { cn } from '@/app/components/ui/utils';
+import { SkeletonRows } from '@/app/components/ui/EmptyState';
 
 const DOT: Record<'paid' | 'sent' | 'due' | 'upcoming', StatusTone> = { paid: 'yes', sent: 'wait', due: 'wait', upcoming: 'off' };
 
@@ -240,7 +241,7 @@ export const StatementSheet: React.FC<{
         </PillButton>
       }
     >
-      <div className="dark flex flex-col gap-4">
+      <div className="flex flex-col gap-4">
         {musicians.length > 1 && (
           <div className="flex flex-wrap gap-2" role="group" aria-label={t('Musician')}>
             {musicians.map((m) => (
@@ -271,7 +272,7 @@ export const StatementSheet: React.FC<{
 
         {failed && <LoadFailed message={t('Couldn’t load the statement')} onRetry={() => setAgain((n) => n + 1)} />}
         {loadError && <p className="bw-body-sm text-muted-foreground">{loadError}</p>}
-        {!loadError && !failed && range && !rows && <p className="bw-body-sm text-muted-foreground">{t('Loading…')}</p>}
+        {!loadError && !failed && range && !rows && <SkeletonRows look="plain" />}
         {period === 'custom' && !range && <p className="bw-body-sm text-muted-foreground">{t('Pick the first and the last day.')}</p>}
 
         {rows && totals && (

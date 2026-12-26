@@ -120,6 +120,7 @@ import { LoadFailed, SavedCopyLine } from '@/app/components/bw/LoadFailed';
 import { SaveStatus } from '@/app/components/bw/SaveStatus';
 import { isRefusal, useSaveAction } from '@/lib/saveAction';
 import { clearFormDraft, formDraftKey, keepFormDraft, listFormDraftKeys, moveFormDraft, readFormDraft, useFormDraft, writeFormDraft } from '@/lib/formDraft';
+import { SkeletonRows } from '@/app/components/ui/EmptyState';
 
 /** Opens the new-contract form filled from an accepted quote (migration 099). */
 export interface ContractPrefill {
@@ -287,7 +288,6 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
   const [selectedTab, setSelectedTab] = useState<typeof TABS[number]>('All');
   /** The document whose ··· is open. */
   const [menuFor, setMenuFor] = useState<Contract | null>(null);
-  const menuButton = useRef<HTMLButtonElement | null>(null);
   const [showCreateModal, setShowCreateModal] = useState(false);
   /** Dec 22: a new document starts from its gig. Open under the form too: Back from the form returns here. */
   const [picking, setPicking] = useState<'contract' | 'rider' | null>(null);
@@ -1784,9 +1784,7 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
         {/* Documents */}
         <SavedCopyLine savedAt={savedAt} />
         {loading ? (
-          <div role="status" aria-label={t('Loading…')} className="flex items-center justify-center py-20">
-            <Loader2 className="w-8 h-8 animate-spin motion-reduce:animate-none text-muted-foreground" aria-hidden />
-          </div>
+          <SkeletonRows label={t('Loading documents')} lead="date" withAction />
         ) : loadError ? (
           <LoadFailed message={t('Couldn\'t load documents')} onRetry={loadContracts} />
         ) : contracts.length === 0 ? (
@@ -1903,7 +1901,8 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
                     <button
                       type="button"
                       onClick={(e) => {
-                        menuButton.current = e.currentTarget;
+                        // Safari gives no focus to a tapped button: what the sheet opens gives it back here.
+                        e.currentTarget.focus({ preventScroll: true });
                         setMenuFor(contract);
                       }}
                       aria-label={t('Actions for {title}', { title: contract.title })}
@@ -2176,9 +2175,7 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
           {preparing && (
             <div className="bw-pane-detail bw-fold-form fixed inset-0 z-[100] flex flex-col bg-background text-foreground" data-bw-composer="">
               <ScreenHeader pane onBack={() => stopPreparing.current()} overline={t('New document')} title={t('New contract')} titleSize="h1" />
-              <div role="status" aria-label={t('Loading…')} className="flex-1 flex items-center justify-center">
-                <Loader2 className="w-8 h-8 animate-spin motion-reduce:animate-none text-muted-foreground" aria-hidden />
-              </div>
+              <SkeletonRows label={t('Loading documents')} className="m-4 w-auto" />
             </div>
           )}
         </>,
@@ -2443,14 +2440,7 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
         onConfirm={() => confirmFollow && void followGig(confirmFollow.contract, confirmFollow.date)}
       />
 
-      <OptionsSheet open={!!menuFor} onClose={() => setMenuFor(null)} overline={menuShown.current?.title} zIndex={110} actions={(menuShown.current ? rowActions(menuShown.current) : []).map((a) => ({
-        ...a,
-        onSelect: () => {
-          // The row goes with its sheet: what opens from it gives the focus back to the card's button.
-          menuButton.current?.focus({ preventScroll: true });
-          a.onSelect();
-        },
-      }))} />
+      <OptionsSheet open={!!menuFor} onClose={() => setMenuFor(null)} overline={menuShown.current?.title} zIndex={110} actions={menuShown.current ? rowActions(menuShown.current) : []} />
 
       <DeleteChatSheet
         open={!!pendingDelete}

@@ -25,6 +25,7 @@ import {
   type ExportLabels,
   type YearEndPayee,
 } from '@/lib/moneyExports';
+import { SkeletonRows } from '@/app/components/ui/EmptyState';
 
 /**
  * "Exports & year-end" (plan F7, decision D7). Admins only: it is mounted
@@ -232,7 +233,7 @@ export const YearEndSheet: React.FC<YearEndSheetProps> = ({ open, onClose, bandI
         </PillButton>
       }
     >
-      <div className="dark flex flex-col gap-5" data-testid="year-end-sheet">
+      <div className="flex flex-col gap-5" data-testid="year-end-sheet">
         <div className="flex flex-wrap gap-2" role="group" aria-label={t('Year')}>
           {[nowYear, nowYear - 1].map((y) => (
             <Selector key={y} size="md" selected={year === y} onClick={() => setYear(y)}>
@@ -243,7 +244,7 @@ export const YearEndSheet: React.FC<YearEndSheetProps> = ({ open, onClose, bandI
 
         {failed && <LoadFailed message={t('Couldn’t load the numbers')} onRetry={() => setAgain((n) => n + 1)} />}
         {loadError && <p className="bw-body-sm text-muted-foreground">{loadError}</p>}
-        {!loadError && !failed && !rows && <p className="bw-body-sm text-muted-foreground">{t('Loading…')}</p>}
+        {!loadError && !failed && !rows && <SkeletonRows look="plain" />}
 
         {rows && pack && (
           <>
@@ -259,7 +260,7 @@ export const YearEndSheet: React.FC<YearEndSheetProps> = ({ open, onClose, bandI
                 ).map(([kind, label]) => (
                   <PillButton
                     key={kind}
-                    variant="white"
+                    variant="outline"
                     size="sm"
                     fullWidth={false}
                     loading={making === kind}

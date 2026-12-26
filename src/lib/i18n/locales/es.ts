@@ -3411,6 +3411,9 @@ const dict: Dictionary = {
   "Open in Maps": "Abrir en Mapas",
   "Loading dashboard": "Cargando el inicio",
   "Loading events": "Cargando eventos",
+  "Loading your gigs": "Cargando tus conciertos",
+  "Loading your numbers": "Cargando tus números",
+  "Loading documents": "Cargando documentos",
   // Client documents (quote PDF + message, contract/rider PDF + message)
   "TBD|doc": "por definir",
   "Event Quote": "Presupuesto del evento",
@@ -7103,6 +7106,7 @@ const dict: Dictionary = {
   "Couldn’t load your money": "No se ha podido cargar tu dinero",
   "Couldn’t load the statement": "No se ha podido cargar el extracto",
   "Couldn’t load the numbers": "No se han podido cargar los números",
+  "Couldn’t load the balance": "No se pudo cargar el saldo",
   "Couldn’t load the money overview": "No se pudo cargar el resumen de dinero",
   "Transaction deleted": "Movimiento eliminado",
   "This quote is no longer there": "Este presupuesto ya no existe",

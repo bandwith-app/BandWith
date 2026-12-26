@@ -22,6 +22,7 @@ import { usePayoutWords } from '@/app/components/event/payoutWords';
 import { PayoutPrefSheet } from './PayoutPrefSheet';
 import { buildStatementPdfReady, statementFileName } from '@/lib/services/statementPdf';
 import { StatementGigList, StatementSheet } from '@/app/components/event/StatementSheet';
+import { SkeletonRows } from '@/app/components/ui/EmptyState';
 
 /**
  * "My money" (plan F4): the signed-in member's own gigs in a band with
@@ -344,7 +345,7 @@ export const MyMoneySheet: React.FC<{
                     )}
                     {failed && <LoadFailed message={t('Couldn’t load your money')} onRetry={() => setAgain((n) => n + 1)} />}
         {loadError && <p className="bw-body-sm text-muted-foreground">{loadError}</p>}
-                    {!loadError && !failed && !rows && <p className="bw-body-sm text-muted-foreground">{t('Loading…')}</p>}
+                    {!loadError && !failed && !rows && <SkeletonRows look="card" />}
 
                     {rows && totals && (
                       <>

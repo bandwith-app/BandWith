@@ -7,7 +7,6 @@ import { AlertTriangle,
   Check,
   Copy,
   FileSignature,
-  Loader2,
   MessageSquare,
   RefreshCw,
   Receipt,
@@ -53,6 +52,7 @@ import { parseLocalDate, todayLocal } from '@/lib/dates';
 import { quoteDepositPercent } from '@/lib/services/quoteMath';
 import { noteQuoteGigStatus, useQuoteConfirmFailure } from '@/lib/quoteConfirmFailures';
 import { askSpot, spot, useSpotAsk, useSpotLoaded, type SpotAsk } from '@/lib/spotlight';
+import { SkeletonRows } from '@/app/components/ui/EmptyState';
 
 /**
  * The client's confirmation link of a quote (migration 099), in the quote
@@ -410,9 +410,7 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
       return {
         act: null,
         body: (
-          <div className="flex justify-center py-2" aria-busy="true">
-            <Loader2 className="w-4 h-4 animate-spin" />
-          </div>
+          <SkeletonRows look="plain" count={1} />
         ),
       };
     }
@@ -732,9 +730,7 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
   if (!loaded) {
     return (
       <>
-        <Card className="items-center py-6" aria-busy="true">
-          <Loader2 className="w-5 h-5 animate-spin" />
-        </Card>
+        <SkeletonRows count={2} />
         {children}
       </>
     );
