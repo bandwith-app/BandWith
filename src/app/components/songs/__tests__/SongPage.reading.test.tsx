@@ -73,8 +73,14 @@ afterEach(() => {
 });
 
 describe('the flag', () => {
-  it('off (also without a word about it): today’s page', () => {
+  it('without a word about it (2.0): the new page', () => {
     localStorage.removeItem('bw-song-page-v2');
+    render(<SongPage {...props()} />);
+    expect(screen.getByTestId('song-reading')).toBeTruthy();
+  });
+
+  it('switched off: the page from before', () => {
+    localStorage.setItem('bw-song-page-v2', 'off');
     render(<SongPage {...props()} />);
     expect(screen.queryByTestId('song-reading')).toBeNull();
     expect(screen.getByRole('button', { name: /^Practice/ })).toBeTruthy();

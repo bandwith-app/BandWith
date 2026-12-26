@@ -1,4 +1,4 @@
-// song_page_v2 off (or never named): today's editor, Easy and Expert. On: the one editor.
+// song_page_v2 switched off: the editor from before, Easy and Expert. On (2.0, for everybody): the one editor.
 import { afterEach, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 
@@ -24,7 +24,8 @@ afterEach(() => {
   localStorage.clear();
 });
 
-it('off: today’s editor', async () => {
+it('off: the editor from before', async () => {
+  localStorage.setItem('bw-song-page-v2', 'off');
   show();
   fireEvent.click(screen.getByRole('button', { name: 'Editor' }));
   const editor = await screen.findByTestId('song-editor');

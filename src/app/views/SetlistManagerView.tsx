@@ -319,7 +319,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
   const [showAddSetlist, setShowAddSetlist] = useState(false);
   const [openSongId, setOpenSongId] = useState<string | null>(null);
   // Repertoire 2.0 (song_page_v2): an admin adds a song on the editor's own screen.
-  const songPageV2 = useSongPageV2(selectedBand?.id);
+  const songPageV2 = useSongPageV2();
   const addOnPage = songPageV2 && isAdmin;
   /** Just added there: the list goes to it. */
   const [addedSongId, setAddedSongId] = useState<string | null>(null);
@@ -334,7 +334,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     // Another song opened in the list beside it: that one's Back is the list.
     if (cameFor && !cameFor.setlistId && openSongId && openSongId !== cameFor.id) setCameFor(null);
   }, [openSongId, cameFor]);
-  const songPages = useSongPageV2(selectedBand?.id);
+  const songPages = useSongPageV2();
   const practice = usePracticeSession();
   const [setPageOpen, setSetPageOpen] = useState(false);
   const [goesOn, setGoesOn] = useState(setlistGoesOn);

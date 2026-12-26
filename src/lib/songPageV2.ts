@@ -1,10 +1,10 @@
 /**
- * The song page that opens on the music (Repertoire 2.0) is behind the band
- * flag `song_page_v2` (flags.ts, OFF by default; docs/flags.md). A test
- * device can force it with localStorage `bw-song-page-v2` = 'on' | 'off',
- * whatever the band says.
+ * The song page that opens on the music (Repertoire 2.0): on for everybody.
+ * The server can turn it off for everyone (app_flags `song_page_v2`,
+ * docs/flags.md). A test device can force it with localStorage
+ * `bw-song-page-v2` = 'on' | 'off'.
  */
-import { useBandFlag } from '@/lib/flags';
+import { useFlag } from '@/lib/appFlags';
 
 export const SONG_PAGE_V2_DEVICE_KEY = 'bw-song-page-v2';
 
@@ -17,10 +17,10 @@ const deviceChoice = (): boolean | null => {
   }
 };
 
-/** The device's forced choice if any, else the band's flag. */
-export const songPageV2On = (bandFlag: boolean): boolean => deviceChoice() ?? bandFlag;
+/** The device's forced choice if any, else the server's switch. */
+export const songPageV2On = (server: boolean): boolean => deviceChoice() ?? server;
 
-/** The new song page for this band on this device. */
-export function useSongPageV2(bandId: string | null | undefined): boolean {
-  return songPageV2On(useBandFlag(bandId, 'song_page_v2'));
+/** The new song page on this device. */
+export function useSongPageV2(): boolean {
+  return songPageV2On(useFlag('song_page_v2'));
 }

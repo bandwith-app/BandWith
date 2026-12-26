@@ -1,5 +1,5 @@
 import React from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi, beforeEach } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 
 vi.mock('@/lib/supabase', () => ({ supabase: {}, isDemoMode: false }));
@@ -24,6 +24,9 @@ vi.mock('@/lib/lyrics', async (importOriginal) => ({
 
 import { SongPage, type SongPageProps } from '../SongPage';
 import type { Song } from '@/lib/services/songs';
+
+// The pages from before 2.0, still shipped behind the server's switch (app_flags song_page_v2).
+beforeEach(() => localStorage.setItem('bw-song-page-v2', 'off'));
 
 const song = {
   id: 'song-1',
@@ -123,6 +126,7 @@ describe('SongPage (Part U · U2.4)', () => {
 
   it('the Chart view has Transpose too, and the structure follows it', () => {
     localStorage.clear();
+    localStorage.setItem('bw-song-page-v2', 'off');
     render(<SongPage {...props()} />);
     fireEvent.click(screen.getByRole('tab', { name: 'Chart' }));
     const panel = screen.getByRole('tabpanel', { name: 'Chart' });
