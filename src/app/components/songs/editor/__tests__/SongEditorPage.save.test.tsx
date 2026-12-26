@@ -563,7 +563,7 @@ describe('the Chart, corrected by hand (block 8)', () => {
 const laidOut = () => {
   Range.prototype.getClientRects = function () {
     const left = this.startOffset * 10;
-    const right = this.endOffset * 10;
+    const right = (this.endContainer === this.startContainer ? this.endOffset : (this.startContainer.textContent ?? '').length) * 10;
     return [{ left, right, top: 0, bottom: 20, width: right - left, height: 20 }] as unknown as DOMRectList;
   };
 };
@@ -696,6 +696,32 @@ describe('what the band writes on the song (block 9)', () => {
     expect(w.chord_chart.sections[0].bars[1]).toEqual({ chords: ['D'], repeatEnd: true, cue: 'Stop', times: { 2: 'Build' } });
     expect(w.band_marks).toEqual({ bars: [{ s: 'verse 1', o: 0, b: 1, cue: 'Stop', times: { 2: 'Build' } }] });
     expect(w.lyrics).toBeUndefined();
+  });
+
+  it('with a chart its signs show on the words too, to be read: a tap goes to their bar', async () => {
+    laidOut();
+    const cued = { ...onBars, sections: [{ label: 'Verse 1', cue: 'Bass only', bars: [{ chords: ['G'] }, { chords: ['D'], cue: 'Soft' }] }] };
+    open({ lyrics: WORDS, chord_chart: cued, band_marks: null }, 'words');
+    expect([...document.querySelectorAll('[data-chart-sign]')].map((x) => [x.getAttribute('data-chart-sign'), x.textContent])).toEqual([['0:-1', 'Bass only'], ['1:3', 'Soft']]);
+    expect(save().getAttribute('aria-disabled')).toBe('true');
+    press('Sign: Soft. Change it on the chart');
+    expect(toast).toHaveBeenCalledWith('Change it on the chart', 'info');
+    expect(screen.getByTestId('song-editor').getAttribute('data-editor')).toBe('chart');
+    const pad = within(document.querySelector('[data-bars-pad="signs"]') as HTMLElement);
+    expect(pad.getByText(/^Bar 2/)).toBeInTheDocument();
+    expect(pad.getByRole('button', { name: 'Soft' }).getAttribute('aria-pressed')).toBe('true');
+    expect(save().getAttribute('aria-disabled')).toBe('true');
+  });
+
+  it('words typed with a chart: its signs are never written on them', async () => {
+    laidOut();
+    const cued = { ...onBars, sections: [{ label: 'Verse 1', bars: [{ chords: ['G'] }, { chords: ['D'], cue: 'Soft' }] }] };
+    open({ lyrics: WORDS, chord_chart: cued, band_marks: null }, 'words');
+    fireEvent.change(words(), { target: { value: words().value.replace('Slow, conductor', 'Slower, conductor') } });
+    const w = await saved();
+    expect(w.lyrics).toBe(WORDS.replace('Slow, conductor', 'Slower, conductor'));
+    expect(w.chord_chart).toBeUndefined();
+    expect(w.band_marks?.signs).toBeUndefined();
   });
 
   it('the chart taken away and put back: its signs go on the words, and home again', async () => {
