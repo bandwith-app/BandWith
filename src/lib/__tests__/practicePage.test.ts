@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
  * A setlist on the song page (Repertoire 2.0, block 5): the page plays each song, the session says
  * which one it is on. Nothing opens the reader; closed or with the phone locked it goes on as before.
  */
-vi.mock('../regiaAudio', () => ({ savedAudioUrl: async () => null }));
+vi.mock('../regiaAudio', () => ({ savedAudioUrl: async () => null, standInAudio: async () => null }));
 vi.mock('../services/songFiles', () => ({
   resolveSongFileUrl: async (ref: string) => `https://files.example/${ref}`,
   playableAudioUrl: (u: string) => u,

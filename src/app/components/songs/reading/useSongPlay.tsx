@@ -15,6 +15,7 @@ import { songMeter } from '@/lib/meter';
 import { useOnline } from '@/lib/offline/useOnline';
 import { barStarts, movePause, pausePlayhead, playheadAt, startPlayhead, type PlayheadState, type Timeline } from '@/lib/playhead';
 import { planPlay, planResume } from '@/lib/playSequence';
+import type { PreviousWhy } from '@/lib/previousRecording';
 import { practiceBars, setPracticeCountIn, usePracticeCountIn } from '@/lib/practiceCountIn';
 import { barPlace, PRACTICE_CLIENT, practiceSongOf, recordingPlayhead, songEndsAt, waitingPlayhead } from '@/lib/practiceFollow';
 import type { Song } from '@/lib/services/songs';
@@ -49,6 +50,8 @@ interface Steps {
   duration: number;
   error: string | null;
   link: string | null;
+  retry: boolean;
+  previous: PreviousWhy | null;
   /** Where it rests, while it doesn't play (seconds). */
   rest: number;
 }
@@ -59,7 +62,7 @@ onDeviceAccountLeaves(() => {
 });
 const steps = (): Steps => {
   const p = playerState();
-  const next: Steps = { id: p.track?.id ?? null, ref: p.ref ?? null, status: p.status, duration: p.duration, error: p.error, link: p.sourceUrl, rest: p.status === 'playing' ? 0 : p.position };
+  const next: Steps = { id: p.track?.id ?? null, ref: p.ref ?? null, status: p.status, duration: p.duration, error: p.error, link: p.sourceUrl, retry: !!p.retry, previous: p.previous ?? null, rest: p.status === 'playing' ? 0 : p.position };
   if (last && (Object.keys(next) as (keyof Steps)[]).every((k) => last![k] === next[k])) return last;
   return (last = next);
 };
@@ -122,7 +125,10 @@ export interface SongPlay {
   /** The song's file, asked for by name (its row in Files). */
   playFile: () => void;
   outside: OutsidePlayer;
-  error: { text: string | null; link: string | null } | null;
+  /** `retry`: its link doesn't answer; Play asks again. */
+  error: { text: string | null; link: string | null; retry: boolean } | null;
+  /** It is the song's previous recording that plays: why the new one doesn't. */
+  previous: PreviousWhy | null;
   /** Over everything: the beat light. */
   layer: React.ReactNode;
 }
@@ -656,7 +662,8 @@ export function useSongPlay({ song, lyrics, chart: rawChart, form, on, onEnd, go
       if (s) playWith(s);
     },
     outside,
-    error: fileMode && phase === 'error' ? { text: player.error, link: player.link } : null,
+    error: fileMode && phase === 'error' ? { text: player.error, link: player.link, retry: player.retry } : null,
+    previous: fileMode && mine ? player.previous : null,
     layer:
       silentOn && click?.on && typeof document !== 'undefined'
         ? // Over the page, never taking a tap.

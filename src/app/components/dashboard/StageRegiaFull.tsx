@@ -13,7 +13,8 @@ import { songViewLabel } from '@/app/components/ui/SongViews';
 import { FoldSplit, useLaptopPose } from '@/app/components/duo/FoldSplit';
 import { audioReasonText } from '@/app/components/event/audioReason';
 import type { StageRegia } from '@/app/components/event/useStageRegia';
-import { HoldButton, RegiaRowPlay } from './StageRegia';
+import { previousRecordingText } from '@/app/components/ui/PreviousRecording';
+import { HoldButton, RegiaRowPlay, RegiaTryAgain } from './StageRegia';
 import { usePedals, useSwipeNav } from './useSwipeNav';
 import type { Step } from '@/lib/swipeNav';
 import type { StageSong } from './StageMode';
@@ -549,11 +550,19 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
     </p>
   );
 
-  const noticeLine = notice && (
-    <p role="alert" className="bw-body-sm text-white shrink-0">
-      {notice}
+  // Under the words, over the controls: it comes and goes, and the words being read stay where they are.
+  const noticeLine = notice ? (
+    <div className="flex flex-col gap-2 shrink-0">
+      <p role="alert" className="bw-body-sm text-white">
+        {notice}
+      </p>
+      {regia.error?.kind === 'load' && regia.error.reason === 'slow' && <RegiaTryAgain regia={regia} />}
+    </div>
+  ) : isShownLoaded && regia.previous ? (
+    <p role="status" className="bw-body-sm text-white/80 shrink-0">
+      {previousRecordingText(regia.previous, t)}
     </p>
-  );
+  ) : null;
 
   const body = (ref: React.RefObject<HTMLDivElement | null>) => (
     <div ref={ref} data-regia-song className="flex-1 min-h-0 overflow-y-auto overscroll-contain">
@@ -687,7 +696,6 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
               {head}
               {tabsBar}
               {cueBar}
-              {noticeLine}
               {body(laptopContentRef)}
             </div>
           }
@@ -699,6 +707,7 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
                 <div className="flex-1 min-w-0 flex justify-end">{outputWarning}</div>
               </div>
               <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain">{rows()}</div>
+              {noticeLine}
               {dock}
             </div>
           }
@@ -713,8 +722,8 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
       {head}
       {tabsBar}
       {cueBar}
-      {noticeLine}
       {body(contentRef)}
+      {noticeLine}
       {dock}
     </section>
   );

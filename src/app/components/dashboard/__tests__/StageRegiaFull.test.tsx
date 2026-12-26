@@ -117,6 +117,22 @@ describe('Stage manager full screen (StageRegiaFull)', () => {
     expect(r.play).toHaveBeenCalledWith(1);
   });
 
+  it('the previous recording plays: said for the song on air, not for the one cued, under the words so they stay still', () => {
+    render(stage(regia({ status: 'playing', loadedId: 'r1', previous: 'slow' })));
+    const line = within(layer()).getByText('Playing the previous recording. The new one isn’t loading.');
+    const words = layer().querySelector('[data-regia-song]')!;
+    expect(words.compareDocumentPosition(line) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    fireEvent.click(within(layer()).getByRole('button', { name: 'Cue Low Tide in Red Hook' }));
+    expect(within(layer()).queryByText(/previous recording/)).toBeNull();
+  });
+
+  it('a link that doesn’t answer: Try again', () => {
+    const r = regia({ status: 'idle', loadedId: 'r1', error: { kind: 'load', title: 'Harbor Lights', reason: 'slow' }, tryAgain: vi.fn(async () => {}) });
+    render(stage(r));
+    fireEvent.click(within(layer()).getByRole('button', { name: 'Try again' }));
+    expect(r.tryAgain).toHaveBeenCalledOnce();
+  });
+
   it('while the song on air plays, the big button pauses it', () => {
     const r = regia({ status: 'playing', loadedId: 'r1' });
     render(stage(r));

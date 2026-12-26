@@ -189,6 +189,11 @@ export const PlayError: React.FC<{ play: SongPlay; className?: string }> = ({ pl
         {play.error.text}
       </p>
       <span className="flex flex-wrap gap-2">
+        {play.error.retry && (
+          <PillButton size="md" variant="outline" fullWidth={false} onClick={play.press}>
+            {t('Try again')}
+          </PillButton>
+        )}
         <PillButton size="md" variant="outline" fullWidth={false} onClick={() => play.playWith('none')}>
           {t('Play without sound')}
         </PillButton>

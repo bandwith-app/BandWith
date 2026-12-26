@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { AlertTriangle, ChevronRight, Loader2, Maximize, Pause, Play, Plus, RotateCw, Search, Square, Volume2, X } from '@/app/components/icons';
 import { haptic } from '@/lib/haptics';
+import { previousRecordingText } from '@/app/components/ui/PreviousRecording';
 import { cn } from '@/app/components/ui/utils';
 import { useT } from '@/lib/i18n';
 import { formatClock, regiaPosition } from '@/lib/stageRegia';
@@ -367,6 +368,7 @@ export const RegiaBar: React.FC<BarProps> = ({ regia, songs, currentIndex, canAd
           : cantPlay && shownFailed
             ? `${t('“{title}” can’t be played.', { title: shown!.title })} ${audioReasonText(shownFailed, t)}`
             : null;
+  const previous = !notice && regia.loadedId === shown?.id ? regia.previous : null;
   const listOpen = showFailed && !downloading && failed.length > 0;
   const playNext = !playing && ((ended && next && regia.nextIndex != null) || (cantPlay && nextOk && regia.nextPlayable != null));
 
@@ -460,6 +462,7 @@ export const RegiaBar: React.FC<BarProps> = ({ regia, songs, currentIndex, canAd
                 {notice}
               </p>
             )}
+            {regia.error?.kind === 'load' && regia.error.reason === 'slow' && <RegiaTryAgain regia={regia} />}
           </div>
         )}
         <div className="flex items-baseline gap-3 min-w-0 shrink-0">
@@ -474,7 +477,24 @@ export const RegiaBar: React.FC<BarProps> = ({ regia, songs, currentIndex, canAd
             </span>
           )}
         </div>
-        <Progress positionMs={regia.positionMs} durationMs={regia.durationMs} accent={accent} />
+        {/* Beside the line, in room it always has: the setlist and the words under the card don't move when it shows. */}
+        <div className="@container shrink-0 h-4 -my-1.5">
+          <div className="h-full flex items-center gap-3">
+            {previous && (
+              <>
+                <span aria-hidden className="@lg:hidden shrink-0 bw-label-xs text-white/80">
+                  {t('Previous recording')}
+                </span>
+                <span role="status" className="sr-only @lg:not-sr-only @lg:shrink-0 bw-body-sm text-white/80">
+                  {previousRecordingText(previous, t)}
+                </span>
+              </>
+            )}
+            <div className="flex-1 min-w-0">
+              <Progress positionMs={regia.positionMs} durationMs={regia.durationMs} accent={accent} />
+            </div>
+          </div>
+        </div>
         <div className="flex items-center gap-2 shrink-0">
           <button
             type="button"
@@ -548,6 +568,23 @@ export const RegiaBar: React.FC<BarProps> = ({ regia, songs, currentIndex, canAd
         />
       )}
     </>
+  );
+};
+
+/** The song's link didn't answer: asked again, it may. */
+export const RegiaTryAgain: React.FC<{ regia: StageRegia }> = ({ regia }) => {
+  const t = useT();
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        haptic.medium();
+        void regia.tryAgain();
+      }}
+      className="self-start shrink-0 min-h-11 px-4 rounded-full border border-white/30 text-white bw-label-xs"
+    >
+      {t('Try again')}
+    </button>
   );
 };
 
