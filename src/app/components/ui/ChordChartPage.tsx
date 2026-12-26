@@ -2,14 +2,13 @@ import React from 'react';
 import { withoutPhrases } from '@/lib/songPage/charts';
 import { usePhrases } from '@/lib/songPage/prefs';
 import { chordLabel, type ChartBar, type SongChart } from '@/lib/ireal';
-import { chordTokenSymbol, textSymbols, type MusicSymbolId } from '@/lib/musicSymbols';
+import { chordTokenSymbol, textSymbols } from '@/lib/musicSymbols';
 import { unrollChart } from '@/lib/unrollChart';
 import { cuesOf } from '@/lib/songPage/play';
 import { signText } from '@/lib/songPage/signWords';
 import { inkStyle, SongOverLayer, useBandInks } from './SongOver';
 import { useChordTap } from './ChordShapes';
 import { MusicSymbol, useMusicSymbolName } from './MusicSymbol';
-import { ChevronDown } from '@/app/components/icons';
 import { RhythmMarks } from '@/app/components/score/RhythmMarks';
 import { PhraseStrip } from '@/app/components/score/PhraseStaff';
 import { phraseAt } from '@/lib/phrase';
@@ -210,9 +209,6 @@ export function stripsOf(bars: ChartBar[]): Map<number, { on: number; from: numb
   return out;
 }
 
-/** An ending's own time, in words: "2nd" is English only. */
-const endingWords = (t: (key: string, vars?: Record<string, number>) => string, n: number): string =>
-  n === 1 ? t('Play this the first time') : n === 2 ? t('Play this the second time') : n === 3 ? t('Play this the third time') : t('Play this on time {n}', { n });
 /** A chord longer than this would make the whole chart too small to read from a stand: it shrinks by itself. */
 const SMALLEST = 0.66;
 /**
@@ -223,41 +219,12 @@ const oneSize = (chart: SongChart, size: number): string | undefined => {
   const fits = chart.sections.flatMap((s) => s.bars.flatMap((b) => b.chords.flatMap((c) => (chordTokenSymbol(c) ? [] : [chordFits(chordLabel(c), b)]))));
   return fits.length ? `max(${(size * SMALLEST).toFixed(2)}px, min(${size}px, ${Math.min(...fits).toFixed(3)}cqw))` : undefined;
 };
-/** What each sign asks, in plain words; the others keep their name. */
-const plainWords = (t: (key: string) => string): Partial<Record<MusicSymbolId, string>> => ({
-  'repeat-start': t('The repeat starts here'),
-  'repeat-end': t('Go back and play it again'),
-  segno: t('Segno: where D.S. goes back to'),
-  coda: t('Coda: jump from the first one to the second, only after D.S. or D.C.'),
-  'ds-al-coda': t('Back to the segno, then jump at the coda sign'),
-  'ds-al-fine': t('Back to the segno, stop at Fine'),
-  'dc-al-coda': t('Back to the start, then jump at the coda sign'),
-  'dc-al-fine': t('Back to the start, stop at Fine'),
-  fine: t('The song ends here, the last time'),
-});
-/** The signs this chart uses, and nothing else. */
-const usedSigns = (chart: SongChart): { id: MusicSymbolId; n?: number }[] => {
-  const out = new Map<string, { id: MusicSymbolId; n?: number }>();
-  const add = (id: MusicSymbolId, n?: number) => out.set(id + (n ?? ''), { id, n });
-  for (const s of chart.sections) for (const b of s.bars) {
-    if (b.repeatStart) add('repeat-start');
-    if (b.repeatEnd) add('repeat-end');
-    if (b.ending) add('ending', b.ending);
-    if (b.segno) add('segno');
-    if (b.coda) add('coda');
-    if (b.fermata) add('fermata');
-    for (const m of textSymbols(b.text)) if (m.id !== 'comment') add(m.id === 'to-coda' ? 'coda' : m.id, m.n);
-    for (const c of b.chords) { const id = chordTokenSymbol(c); if (id) add(id); }
-  }
-  return [...out.values()];
-};
-
 /**
  * The chart as the new song page draws it (`page` on ChordChartView): bar lines
- * as tall as the bar, ending brackets, the band's words, rhythm and phrases,
- * and a legend of the signs this chart uses.
+ * as tall as the bar, ending brackets, the band's words, rhythm and phrases.
+ * What each sign asks is in the Academy (chart-symbols), never under the music.
  */
-export const ChordChartPage: React.FC<ChordChartProps> = ({ chart: original, cells, pick, size, muted = 'text-muted-foreground', line = 'border-border', className, showSummary = true, showLegend = true }) => {
+export const ChordChartPage: React.FC<ChordChartProps> = ({ chart: original, cells, pick, size, muted = 'text-muted-foreground', line = 'border-border', className, showSummary = true }) => {
   const tr = useT();
   // Transposed for this reader (TransposeProvider), otherwise as saved.
   const { semitones } = useTranspose();
@@ -265,7 +232,6 @@ export const ChordChartPage: React.FC<ChordChartProps> = ({ chart: original, cel
   const shown = usePhrases() || !!pick;
   const chart = React.useMemo(() => transposeChart(shown ? original : withoutPhrases(original), semitones), [original, semitones, shown]);
   const summary = chartSummary(chart);
-  const nameOf = useMusicSymbolName();
   const played = React.useMemo(() => {
     const m = new Map<string, number>();
     for (const b of unrollChart(chart)) if (!b.part) m.set(`${b.section}:${b.bar}`, (m.get(`${b.section}:${b.bar}`) ?? 0) + 1);
@@ -273,8 +239,6 @@ export const ChordChartPage: React.FC<ChordChartProps> = ({ chart: original, cel
   }, [chart]);
   // The coda sign to leave from comes first; the last one is where to land.
   const codas = chart.sections.flatMap((s, i) => s.bars.flatMap((b, j) => (b.coda ? [`${i}:${j}`] : [])));
-  const signs = usedSigns(chart);
-  const plain = plainWords(tr);
   const { inks } = useBandInks('');
   return (
     <div className="w-full" style={{ containerType: 'inline-size', fontSize: size }}>
@@ -308,22 +272,6 @@ export const ChordChartPage: React.FC<ChordChartProps> = ({ chart: original, cel
           );
         })}
         <p className={cn('bw-body-sm', muted)}>{chartSource(chart, tr)}</p>
-        {showLegend && signs.length > 0 && (
-          <details className={cn('group bw-body-sm', muted)}>
-            <summary className="cursor-pointer min-h-11 inline-flex items-center gap-1.5 bw-label-sm normal-case list-none [&::-webkit-details-marker]:hidden">
-              {tr('What the symbols mean')}
-              <ChevronDown aria-hidden size={16} className="transition-transform group-open:rotate-180" />
-            </summary>
-            <dl data-legend className="grid grid-cols-[max-content_minmax(0,1fr)] gap-x-3 gap-y-2 items-center pt-2 text-[16px]">
-              {signs.map(({ id, n }) => (
-                <React.Fragment key={id + (n ?? '')}>
-                  <dt className="flex justify-center min-w-[2.5em] text-foreground"><MusicSymbol id={id} n={n} size={1.4} page decorative /></dt>
-                  <dd className={cn('bw-body-sm', muted)}>{id === 'ending' ? endingWords(tr, n ?? 1) : plain[id] ?? nameOf(id, { n })}</dd>
-                </React.Fragment>
-              ))}
-            </dl>
-          </details>
-        )}
         {!pick && <SongOverLayer lyrics="" view="chart" size={size} />}
       </div>
     </div>

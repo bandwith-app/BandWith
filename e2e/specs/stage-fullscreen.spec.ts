@@ -140,7 +140,7 @@ test.describe('Stage and Live mode full screen', () => {
     await openEvent(app, SEED.rehearsalTomorrow);
     await openLive(app, 'rehearsal', SEED.rehearsalTomorrow);
 
-    // The chart in the song view (with its legend)…
+    // The chart in the song view…
     await expectSong(app.page, 'Harbor Lights');
     // (In Laptop pose a copy lies under the two halves: the last one is on top.)
     const chart = app.page.locator('[data-chart-grid]').filter({ visible: true }).last();
@@ -157,24 +157,9 @@ test.describe('Stage and Live mode full screen', () => {
     expect(text).not.toMatch(/%|[{}<>]|\bN[12]\b|\bSegno\b/);
     await app.check('rehearsal Live mode, chart');
 
-    // The legend: every symbol sits beside its meaning, never on top of it
-    // ("D.C. al Coda" is wider than an icon). The Laptop pose's upright half is
-    // read at a glance and has none (showLegend={false}).
-    if (!isLaptop()) {
-      await sheet.getByText(app.t('What the symbols mean'), { exact: true }).first().click();
-      await expect(sheet.getByRole('definition').first()).toBeVisible();
-      const overlaps = await sheet.locator('dl').first().evaluate((dl) => {
-        const bad: string[] = [];
-        dl.querySelectorAll('dt').forEach((dt) => {
-          const dd = dt.nextElementSibling as HTMLElement;
-          const a = (dt.firstElementChild || dt).getBoundingClientRect();
-          if (!dd || a.width === 0) bad.push(`${dd?.textContent}: nothing drawn`);
-          else if (a.right > dd.getBoundingClientRect().left + 1) bad.push(`${dd.textContent}: overlaps`);
-        });
-        return bad;
-      });
-      expect(overlaps).toEqual([]);
-    }
+    // No list of what the signs mean under the music (owner, Dec 26): it went to the Academy, "Chart symbols",
+    // where academy/seo/chartSymbols.test.ts checks it. Its layout check went with it.
+    await expect(sheet.locator('details, dl')).toHaveCount(0);
 
     // …and full screen: the same song, the same named symbols, the transport still there.
     await (await fullScreenOf(app)).click();
@@ -192,11 +177,7 @@ test.describe('Stage and Live mode full screen', () => {
     for (const name of ['Repeat start', 'Segno', 'Coda', 'No chord']) {
       await expect(full.getByRole('img', { name: app.t(name), exact: true }).first()).toBeAttached();
     }
-    // (Without the legend's own words: open since before, it says what each symbol is, "Segno" among them.)
-    const words = await full.evaluate((el) => {
-      const legend = Array.from(el.querySelectorAll<HTMLElement>('dl')).map((d) => d.innerText);
-      return legend.reduce((all, l) => all.replace(l, ' '), (el as HTMLElement).innerText).replace(/\s+/g, ' ');
-    });
+    const words = (await full.innerText()).replace(/\s+/g, ' ');
     expect(words).not.toMatch(/%|[{}<>]|\bN[12]\b|\bSegno\b/);
     await app.check('rehearsal Live mode, full screen chart');
 

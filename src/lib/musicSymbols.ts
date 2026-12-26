@@ -111,31 +111,6 @@ export const MUSIC_SYMBOLS: Readonly<Record<MusicSymbolId, MusicSymbolDef>> = Ob
 
 export const musicSymbol = (id: MusicSymbolId): MusicSymbolDef => MUSIC_SYMBOLS[id];
 
-/** Every symbol shown in the legend (Academy, the chart's Symbols sheet), in reading order. */
-export const LEGEND_SYMBOLS: MusicSymbolId[] = [
-  'section',
-  'time-signature',
-  'repeat-start',
-  'repeat-end',
-  'ending',
-  'repeat-bar',
-  'repeat-two-bars',
-  'repeat-times',
-  'segno',
-  'coda',
-  'to-coda',
-  'dc-al-coda',
-  'ds-al-coda',
-  'dc-al-fine',
-  'fine',
-  'fermata',
-  'no-chord',
-  'slash',
-  'double-bar',
-  'final-bar',
-  'end',
-];
-
 // ── iReal Pro markers ──────────────────────────────────────────────────────
 
 /**

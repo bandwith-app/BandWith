@@ -21,7 +21,7 @@ const onFold = (app: App, fold: Band) =>
     const W = window.innerWidth;
     const walker = document.createTreeWalker(page, NodeFilter.SHOW_TEXT);
     for (let n = walker.nextNode(); n; n = walker.nextNode()) {
-      // What only a screen reader says ("The repeat starts here") isn't drawn.
+      // What only a screen reader says isn't drawn.
       if (!n.textContent?.trim() || n.parentElement?.closest('.sr-only')) continue;
       const range = document.createRange();
       range.selectNodeContents(n);

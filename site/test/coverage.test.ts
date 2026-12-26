@@ -27,7 +27,7 @@ const FEATURES: [string, string, RegExp[]][] = [
   ['one push when a rehearsal ends (#212)', 'rehearsals-polls', [/one push/i]],
   ['a note on a lyric line (#225)', 'songs', [/Note for me/, /Note for the band/]],
   ['From rehearsals on the song page (#211)', 'songs', [/From rehearsals/, /Set on the song/]],
-  ['music symbols in charts (#228)', 'songs', [/What the symbols mean/, /coda/i]],
+  ['music symbols in charts (#228)', 'songs', [/What each sign in a chord chart means/, /coda/i]],
   ['stage manager (#223, #243)', 'stage', [/stage manager plays the songs/i, /Audio ready/, /Now playing/]],
   ['full screen (#228)', 'stage', [/Full screen/]],
   ['pedals (#236)', 'stage', [/page-turner pedal/i]],
