@@ -2914,9 +2914,10 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   // Read and empty is "Not set up yet"; not read is not a fact (no signal).
   const riderFact =
     [
-      riderStage.rider ? t('Rider v{version}', { version: riderStage.rider.version }) : null,
+      riderStage.rider ? t('Rider v{version}', { context: 'tile', version: riderStage.rider.version }) : null,
       riderInputs ? (riderInputs === 1 ? t('1 input') : t('{count} inputs', { count: riderInputs })) : riderPlot && !riderStage.rider ? t('Stage plot') : null,
-    ].filter(Boolean).join(' · ') || (riderStage.stageRead && riderStage.riderRead ? t('Not set up yet') : riderStage.settled ? t('Not loaded') : null);
+      // On a small phone it breaks at the dot, never inside "13 inputs".
+    ].filter((x): x is string => !!x).map((x) => x.replace(/ /g, '\u00a0')).join(' · ') || (riderStage.stageRead && riderStage.riderRead ? t('Not set up yet') : riderStage.settled ? t('Not loaded') : null);
   // Nothing set up, and only an admin can: a member gets no box that leads nowhere.
   const riderShown = showRiderStage && !riderHidden && (isAdmin || !!riderStage.rider || riderInputs > 0 || riderPlot || (riderStage.settled && !(riderStage.stageRead && riderStage.riderRead)));
   // Phones (tablets have these as tabs): jump to a section of a band gig.
@@ -3306,9 +3307,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
           <section className={cn('flex flex-col', inLine ? 'gap-2' : 'gap-6')} aria-label={isRehearsal ? t('Attendance') : t('Lineup')} {...spot('lineup')} data-spot-around>
             {!inLine && (
               <SectionTitle
-                title={`${isRehearsal ? t('ATTENDANCE') : t('LINEUP')}${
-                  memberCount > 0 ? ` · ${confirmedExact}/${memberCount}` : ''
-                }`}
+                title={isRehearsal ? t('ATTENDANCE') : t('LINEUP')}
+                meta={memberCount > 0 ? `${confirmedExact}/${memberCount}` : undefined}
                 action={lineupAction?.label === t('EDIT') ? 'edit' : 'open'}
                 actionLabel={lineupAction?.label}
                 onAction={lineupAction?.run}

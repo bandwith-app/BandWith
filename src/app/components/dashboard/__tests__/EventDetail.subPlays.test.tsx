@@ -63,7 +63,7 @@ const people = [
 ];
 const sam = { id: 'r1', event_id: 'evt-a', deputy_id: 'd1', deputy_name: 'Sam Oduya', replaces_user_id: 'u-3', role: null, fee_offered: 275, currency: 'USD', token: 'x', status: 'available', reply_note: null, responded_at: null, created_at: '2099-01-01', closed_reason: null };
 const page = (over: Partial<React.ComponentProps<typeof EventDetail>>) => render(<EventDetail onClose={vi.fn()} currentUserId="u-1" userResponse="accepted" onDecline={vi.fn(async () => {})} event={ev} {...over} />);
-const heading = () => screen.getByText(/^LINEUP · /).textContent;
+const heading = () => screen.getByRole('heading', { name: /^LINEUP · / }).textContent;
 const section = () => document.querySelector('section[aria-label="Lineup"]')!;
 
 beforeEach(() => {
