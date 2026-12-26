@@ -122,3 +122,17 @@ describe('groupQuotes', () => {
     ]);
   });
 });
+
+describe('a price changed after "paid" (338)', () => {
+  const gig = { status: 'confirmed', event_date: '2026-11-01' };
+  const of = (money: Record<string, unknown>, today = '2026-11-20') =>
+    quoteTurn({ status: 'ACCEPTED', eventDate: '2026-11-01' } as never, signalsOf(null, [], gig as never, { payment_status: 'paid', deposit_paid: true, kept_amount: null, ...money } as never), today);
+  it('says what the gig, Money and Home say', () => {
+    expect(of({ fee: 700, paid_amount: 600 })).toEqual({ group: 'turn', state: 'rest_due', step: 'balance' });
+    expect(of({ fee: 700, paid_amount: 600 }, '2026-10-20')).toEqual({ group: 'booked', state: 'rest_due', step: null });
+    expect(of({ fee: 600, paid_amount: 6000 })).toEqual({ group: 'turn', state: 'not_settled', step: 'balance' });
+    expect(quoteStateText('rest_due', (x) => x)).toBe('Still to collect');
+    expect(quoteStateText('not_settled', (x) => x)).toBe('Not settled');
+    for (const m of [{ fee: 600, paid_amount: 600 }, { fee: 700, paid_amount: null }, { fee: 700 }]) expect(of(m).state).toBe('paid');
+  });
+});

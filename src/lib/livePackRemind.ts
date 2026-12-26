@@ -37,12 +37,13 @@ export type RemindState =
   /** The gig's day has passed (for the server): nothing to remind. */
   | { kind: 'closed' };
 
-export function remindState({ eventDate, now = new Date(), last }: { eventDate?: string | null; now?: Date; last?: string | null }): RemindState {
+export function remindState({ eventDate, now = new Date(), last, after }: { eventDate?: string | null; now?: Date; last?: string | null; /** A night of the same series that comes before this one. */ after?: string | null }): RemindState {
   const date = /^\d{4}-\d{2}-\d{2}/.exec(eventDate || '')?.[0];
   if (date && !Number.isNaN(dayMs(date))) {
     // The server's today: the database's current_date (UTC).
     const today = isoDay(now.getTime());
-    const from = remindOpensOn(date);
+    const next = after && !Number.isNaN(dayMs(after)) ? isoDay(dayMs(after) + DAY_MS) : '';
+    const from = next > remindOpensOn(date) ? next : remindOpensOn(date);
     if (today < from) return { kind: 'early', from };
     if (today > date) return { kind: 'closed' };
   }

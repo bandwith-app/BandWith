@@ -18,6 +18,9 @@ vi.mock('@/lib/supabase', () => ({
         : { update: (v: Record<string, unknown>) => (db.writes.push(v), { eq: () => ({ select: async () => ({ data: [{ id: 'e1' }], error: null }) }) }) },
   },
 }));
+const yes = vi.hoisted(() => ({ quote: null as unknown, version: vi.fn() }));
+vi.mock('@/app/components/event/QuoteSections', () => ({ fetchLinkedQuote: async () => yes.quote }));
+vi.mock('@/lib/services/acceptedVersion', () => ({ readAcceptedVersion: yes.version }));
 vi.mock('@/lib/services/eventPrivate', () => ({ getEventPrivate: async () => ({ data: [{ event_id: 'e1', private: db.row }], error: null }) }));
 const toast = vi.hoisted(() => vi.fn());
 vi.mock('@/lib/appToast', () => ({ showAppToast: (...a: unknown[]) => toast(...a) }));
@@ -204,5 +207,42 @@ describe('a reminder is in the client’s language', () => {
     fireEvent.click(screen.getByRole('button', { name: 'FR Français' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Write it again in Français' }));
     expect(await message()).toContain('un petit rappel');
+  });
+});
+
+describe('Remind: what the client accepted is said first', () => {
+  const client = { eventId: 'e1', title: 'Harbor wedding', client: 'Emma Carter', due: 100, currency: null, gigDate: '2026-11-28', state: 'overdue', asked: false, quoteId: 'q1', rest: true } as unknown as OwingClient;
+  const sheet = () => render(<RemindClientSheet open onClose={vi.fn()} client={client} bandId="band-1" bandName="Velvet Static" />);
+  const share = async () => (await screen.findByRole('button', { name: 'Share or copy' })) as HTMLButtonElement;
+  beforeEach(() => {
+    language.of.mockReset().mockResolvedValue('en');
+    db.row = { fee: 700, paid_amount: 600, payment_status: 'paid', client_email: '', client_phone: '' };
+    yes.quote = { id: 'q1', status: 'ACCEPTED', total: 700, currency: 'USD' };
+    yes.version.mockReset().mockResolvedValue({ snapshot: { total: 600, currency: 'USD' }, lang: 'en' });
+  });
+
+  it('they accepted $600 and the price is $700: said, and nothing leaves before it is read', async () => {
+    let done = (_: unknown) => {};
+    yes.version.mockReturnValue(new Promise((r) => (done = r)));
+    sheet();
+    expect((await share()).disabled).toBe(true);
+    await act(async () => done({ snapshot: { total: 600, currency: 'USD' }, lang: 'en' }));
+    expect((await screen.findByTestId('remind-accepted')).textContent).toBe('The client accepted $600. The gig’s price is now $700.');
+    expect((await share()).disabled).toBe(false);
+  });
+
+  it('the same amount: nothing more to read', async () => {
+    db.row = { ...db.row, fee: 600 };
+    sheet();
+    await vi.waitFor(async () => expect((await share()).disabled).toBe(false));
+    expect(screen.queryByTestId('remind-accepted')).toBeNull();
+  });
+
+  it('it can’t be read: it says so, with Try again', async () => {
+    yes.version.mockRejectedValueOnce(new Error('offline'));
+    sheet();
+    expect(await screen.findByText('Couldn’t check what the client accepted. Check the amount before you send it.')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByTestId('remind-accepted')).toBeTruthy();
   });
 });

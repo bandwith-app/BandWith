@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { acceptedView } from '@/lib/services/acceptedVersion';
-import type { QuoteDifference } from '@/lib/services/quoteVersion';
 import { PAYOUTS_CHANGED } from '@/lib/payoutsDue';
 import { GIG_PAID_CHANGED } from '@/lib/services/gigPayment';
 import { Capacitor } from '@capacitor/core';
@@ -57,6 +56,11 @@ import {
   type QuoteLinkRow,
 } from '@/lib/services/quoteLinks';
 import { useAlive } from '@/lib/useAlive';
+import { useLoad } from '@/lib/loadState';
+import { paidGigOf } from '@/lib/paidAmount';
+import { clientPaidOf, isSettled, paidWords } from '@/app/components/money/clientPaid';
+import { PaidPriceSheet } from '@/app/components/money/PaidPriceSheet';
+import { useMarkPaid } from '@/app/components/money/useMarkPaid';
 import { LoadFailed } from '@/app/components/bw/LoadFailed';
 import { SkeletonRows } from '@/app/components/ui/EmptyState';
 
@@ -313,18 +317,8 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
   const setup = balanceSetup(settings);
   const accepted = String(quote.status || '').toUpperCase() === 'ACCEPTED' || link?.status === 'accepted';
   // 2.0: the price was changed after their yes: said before the balance goes, never put back by itself.
-  const [otherPrice, setOtherPrice] = useState<QuoteDifference | null>(null);
-  useEffect(() => {
-    if (!open || !accepted) return;
-    let current = true;
-    void acceptedView(quote).then(
-      ({ apart }) => current && setOtherPrice(apart.find((d) => d.fact === 'price') ?? null),
-      () => undefined,
-    );
-    return () => {
-      current = false;
-    };
-  }, [open, accepted, quote]);
+  const theirYes = useLoad(() => acceptedView(quote), [accepted, quote], { enabled: open && accepted });
+  const otherPrice = theirYes.data?.apart.find((d) => d.fact === 'price') ?? null;
   // What the client has: the balance sent (185), never one only published.
   const prev = balanceClientHas(link);
 
@@ -361,7 +355,9 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
   };
   const plan = planBalance(facts);
   // Codex r3 #11: every send needs the client's link (the balance is published on it).
-  const canSend = plan.canSend && !otherField.invalid && !!link && !link.revoked_at;
+  const ready = plan.canSend && !otherField.invalid && !!link && !link.revoked_at;
+  // What they accepted is read first: the amount never leaves before its warning.
+  const canSend = ready && theirYes.status !== 'loading';
 
   // Other payments: what the client was told before, unless typed again.
   const otherSeeded = useRef(false);
@@ -658,7 +654,7 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
   const preview = async () => {
     if (!link || busy) return;
     let key: string | null = null;
-    if (canSend) {
+    if (ready) {
       setBusy('preview');
       const res = await previewQuoteBalance(quoteId, clientBalance(knownInvoice(), true));
       setBusy(null);
@@ -724,6 +720,18 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
     say(paid ? t('Balance marked as received') : t('Balance open again'));
   };
 
+  // The price changed after it was paid (338): the same words and answers as on the gig.
+  const paid = gig ? clientPaidOf({ ...paidGigOf(gig as unknown as Record<string, unknown>), cancelled: String(gig.status || '').toLowerCase() === 'cancelled' }) : null;
+  const gap = plan.mode === 'paid' && (paid?.gap?.owed || paid?.gap?.unsettled) ? paid.gap : null;
+  const gigMoney = (n: number) => formatQuoteMoney(n, currencySymbol(gig?.currency || currency), intlLocale());
+  const [howMuch, setHowMuch] = useState(false);
+  const readGig = async () => {
+    const g = await getBalanceGig(quoteId, gig?.id ?? eventId ?? null);
+    if (alive.current && g.data) setGig(g.data);
+    onChanged?.();
+  };
+  const payment = useMarkPaid(readGig);
+
   // "Deposit received" opens its own sheet (method, amount, gig confirmed).
   const [depositOpen, setDepositOpen] = useState(false);
 
@@ -772,6 +780,15 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
               {t('Ask the client about the change')}
             </PillButton>
           ) : undefined,
+        };
+      case 'accepted_unread':
+        return {
+          text: t('Couldn’t check what the client accepted. Check the amount before you send it.'),
+          action: (
+            <PillButton size="md" variant="outline" fullWidth={false} onClick={theirYes.retry}>
+              {t('Try again')}
+            </PillButton>
+          ),
         };
       case 'fee_mismatch':
         return {
@@ -835,7 +852,14 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
   // Most serious first: what stops the send, then what to check, then notes.
   const LEVEL = { block: 0, warn: 1, info: 2 } as const;
   const asksForMoney = plan.mode === 'send' || plan.mode === 'update' || plan.mode === 'remind';
-  const issues = (otherPrice && basis === 'quote' && asksForMoney ? [...plan.issues, { code: 'accepted_other', level: 'warn' } satisfies BalanceIssue] : plan.issues)
+  const theirs: BalanceIssue | null = !asksForMoney
+    ? null
+    : theirYes.status === 'error'
+      ? { code: 'accepted_unread', level: 'warn' }
+      : otherPrice && basis === 'quote'
+        ? { code: 'accepted_other', level: 'warn' }
+        : null;
+  const issues = (theirs ? [...plan.issues, theirs] : plan.issues)
     .filter((i) => i.code !== 'paid' && i.code !== 'nothing_due')
     .slice()
     .sort((a, b) => LEVEL[a.level] - LEVEL[b.level])
@@ -853,11 +877,23 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
   const asking = plan.mode === 'send' || plan.mode === 'update' || plan.mode === 'remind';
   const primaryLabel = plan.mode === 'remind' ? t('Send a reminder') : plan.mode === 'update' ? t('Send the update') : t('Send by email');
 
+  const undo = (
+    <PillButton variant="outline" size={gap ? 'md' : undefined} fullWidth={!gap} loading={busy === 'undo'} icon={<RotateCcw className="w-4 h-4" />} onClick={() => void setPaid(false)}>
+      {t('Undo')}
+    </PillButton>
+  );
   const footer =
-    !loaded || loadError || changed ? undefined : plan.mode === 'paid' ? (
-      <PillButton variant="outline" loading={busy === 'undo'} icon={<RotateCcw className="w-4 h-4" />} onClick={() => void setPaid(false)}>
-        {t('Undo')}
+    !loaded || loadError || changed ? undefined : gap && gig ? (
+      <PillButton
+        variant="primary"
+        loading={payment.busy === gig.id}
+        disabled={!payment.online || !!busy}
+        onClick={() => (gap.owed ? void payment.rest(gig.id) : setHowMuch(true))}
+      >
+        {gap.owed ? t('Mark the rest as paid') : t('Say how much was paid')}
       </PillButton>
+    ) : plan.mode === 'paid' ? (
+      undo
     ) : plan.mode === 'settle' ? (
       <PillButton variant="primary" loading={busy === 'paid'} icon={<Check className="w-4 h-4" />} onClick={() => void setPaid(true)}>
         {t('Mark as paid')}
@@ -904,10 +940,18 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
           ) : (
             <>
               {/* The amount */}
+              {gap ? (
+                <section className="rounded-[20px] bg-card p-4 flex flex-col gap-3" data-testid="balance-gap">
+                  <span className="bw-label-sm text-muted-foreground">{gap.owed ? t('Still to collect') : t('Not settled')}</span>
+                  {gap.owed > 0 && <span className="text-[40px] leading-none font-bold tracking-[-0.02em] tabular-nums break-all">{gigMoney(gap.owed)}</span>}
+                  <p className="bw-body-md">{t('{paid} was marked as paid, the price is now {price}.', { paid: gigMoney(gap.paid), price: gigMoney(gap.price) })}</p>
+                  {!payment.online && <p className="bw-body-sm text-muted-foreground">{t('Needs internet: you’re offline.')}</p>}
+                </section>
+              ) : (
               <section className="rounded-[20px] bg-card p-4 flex flex-col gap-3">
                 <div className="flex items-center justify-between gap-3">
                   <span className="bw-label-sm text-muted-foreground">{t('Balance due')}</span>
-                  {plan.mode === 'paid' ? <span className="bw-label-sm">{t('Paid')}</span> : link?.balance_sent_at ? <span className="bw-label-sm">{t('Asked')}</span> : null}
+                  {plan.mode === 'paid' ? <span className="bw-label-sm">{paid ? paidWords(paid, gigMoney, t) : t('Paid')}</span> : link?.balance_sent_at ? <span className="bw-label-sm">{t('Asked')}</span> : null}
                 </div>
                 <span className="text-[40px] leading-none font-bold tracking-[-0.02em] tabular-nums break-all">
                   {money(plan.mode === 'paid' ? 0 : plan.due)}
@@ -935,6 +979,7 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
                   />
                 )}
               </section>
+              )}
 
               {/* 211: the balance as a numbered invoice, its receipt once paid */}
               {prev ? (
@@ -972,9 +1017,9 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
                 </p>
               ) : null}
 
-              {plan.mode === 'paid' && (
+              {plan.mode === 'paid' && !gap && (
                 <p role="status" className="flex items-center gap-2 bw-body-sm">
-                  <Check className="w-4 h-4 shrink-0" aria-hidden />
+                  {(!paid || isSettled(paid)) && <Check className="w-4 h-4 shrink-0" aria-hidden />}
                   {link?.balance_paid_at
                     ? t('Balance received on {date}. The gig is marked paid.', {
                         date: shortDate(link.balance_paid_at),
@@ -982,6 +1027,7 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
                     : t('Balance received. The gig is marked paid.')}
                 </p>
               )}
+              {gap && undo}
               {plan.mode === 'settle' && (
                 <p role="status" className="bw-body-sm">
                   {t('Nothing left to pay. Mark the balance as received to mark the gig paid.')}
@@ -1157,6 +1203,9 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
           )}
         </div>
       </BwSheet>
+      {gap?.unsettled && gig && (
+        <PaidPriceSheet key={`${gap.paid}/${gap.price}`} eventId={gig.id} gap={gap} title={snapshot.title} open={howMuch} onClose={() => setHowMuch(false)} money={gigMoney} onChanged={() => void readGig()} />
+      )}
       <DepositReceivedSheet
         open={depositOpen}
         onClose={() => setDepositOpen(false)}

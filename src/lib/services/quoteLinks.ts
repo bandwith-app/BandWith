@@ -34,6 +34,7 @@ import type { ClientBalance, ClientQuoteChoice, ClientQuoteItem, ClientQuoteOpti
 import type { AssignedInvoice } from '@/lib/invoice';
 import { bankDetailRows, hasBankAccount, type BandPricingSettings } from '@/lib/services/pricing';
 import { safePaymentUrl } from '@/lib/quoteBalance';
+import { readAmount } from '@/lib/paidAmount';
 import { fetchBandPlan } from '@/lib/usePlan';
 import { madeWithMark } from '@/lib/planText';
 import { quoteBrandOf } from '@/lib/quoteBrand';
@@ -1043,6 +1044,10 @@ export interface BalanceGigRow {
   deposit_amount: number | null;
   deposit_paid: boolean;
   payment_status: string | null;
+  /** What the client really paid (338); absent: a database before it. */
+  paid_amount?: number | null;
+  paid_later_amount?: number | null;
+  kept_amount?: number | null;
   venue_name?: string | null;
   venue_city?: string | null;
 }
@@ -1084,6 +1089,9 @@ export async function getBalanceGig(quoteId: string, eventId?: string | null): P
       deposit_amount: num(priv.deposit_amount),
       deposit_paid: !!priv.deposit_paid,
       payment_status: (priv.payment_status as string | null) ?? null,
+      paid_amount: readAmount(priv.paid_amount),
+      paid_later_amount: readAmount(priv.paid_later_amount),
+      kept_amount: readAmount(priv.kept_amount),
     },
     error: null,
   };

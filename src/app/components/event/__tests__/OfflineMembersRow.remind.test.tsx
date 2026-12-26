@@ -21,6 +21,7 @@ vi.mock('@/lib/haptics', () => ({ haptic: { tap: vi.fn() } }));
 
 import { OfflineMembersRow } from '../OfflineMembersRow';
 import { recordRemind } from '@/lib/livePackRemind';
+import { nextDayOf } from '@/lib/recurrenceSkips';
 
 const member = (userId: string, name: string) => ({ userId, name, status: 'confirmed' }) as never;
 const lineup = [member('u-1', 'Maya Chen'), member('u-2', 'Luis Ortiz'), member('u-4', 'Ava Brooks')];
@@ -124,5 +125,29 @@ describe('Remind only when it can work (#247)', () => {
     await open();
     expect(screen.queryByRole('button', { name: /^Remind / })).toBeNull();
     expect(screen.queryByText(/Remind from/)).toBeNull();
+  });
+});
+
+describe('a rehearsal that repeats (339)', () => {
+  // Every Tuesday from December 1; now it is Sunday, January 10.
+  const nightFrom = (day: string) => nextDayOf({ event_date: '2026-12-01', is_recurring: true, recurrence_rule: { freq: 'weekly', interval: 1 } }, day);
+  const row = (eventDate: string) => render(<OfflineMembersRow eventId="ev-1" eventDate={eventDate} nightFrom={nightFrom} members={lineup} online />);
+  const copy = (userId: string, at: Date) => ({ userId, version: 'v1', downloadedAt: at.toISOString() });
+
+  it('last week’s copy is not ready for this week’s night, before the server marks it too', async () => {
+    m.status = [copy('u-1', new Date(2027, 0, 4, 20, 0)), copy('u-2', new Date(2027, 0, 6, 9, 0))];
+    row('2027-01-12');
+    fireEvent.click(await screen.findByRole('button', { name: /Offline: 1 of 3 members ready/ }));
+    expect(screen.getByRole('button', { name: 'Remind Maya Chen' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Remind Luis Ortiz' })).toBeNull();
+  });
+
+  it('opened on a later night: Remind is for the next one, so it says from when', async () => {
+    m.status = [copy('u-1', new Date(2027, 0, 6, 9, 0))];
+    vi.setSystemTime(new Date(2027, 0, 12, 12, 0));
+    row('2027-01-19');
+    fireEvent.click(await screen.findByRole('button', { name: /Offline: 0 of 3 members ready/ }));
+    expect(screen.getByText('Remind from Jan 13')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /^Remind / })).toBeNull();
   });
 });

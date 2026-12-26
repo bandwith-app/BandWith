@@ -9,6 +9,7 @@ import { render, screen, fireEvent, cleanup, waitFor } from '@testing-library/re
 
 const mocks = vi.hoisted(() => ({ record: vi.fn(), confirm: vi.fn(), gig: vi.fn() }));
 vi.mock('@/lib/supabase', () => ({ supabase: { rpc: vi.fn(), from: vi.fn(), functions: { invoke: vi.fn() } } }));
+vi.mock('@/lib/services/acceptedVersion', () => ({ acceptedView: async () => ({ patch: {}, apart: [] }) }));
 vi.mock('@/lib/nativeFiles', () => ({ openExternal: vi.fn() }));
 vi.mock('@/lib/services/pricing', async (orig) => ({
   ...(await orig<typeof import('@/lib/services/pricing')>()),

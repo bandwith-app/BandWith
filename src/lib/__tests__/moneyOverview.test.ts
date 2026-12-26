@@ -196,7 +196,7 @@ describe('musicians’ year totals', () => {
 describe('edges', () => {
   it('no rows: zeros everywhere', () => {
     const empty = moneyOverview(parseOverviewRows(null), { year: 2026, today: '2026-12-01' });
-    expect(empty.totals).toEqual({ booked: 0, collected: 0, toCollect: 0, musicians: 0, expenses: 0, gigExpenses: 0, otherExpenses: 0, net: 0 });
+    expect(empty.totals).toEqual({ booked: 0, collected: 0, toCollect: 0, musicians: 0, expenses: 0, gigExpenses: 0, otherExpenses: 0, kept: 0, net: 0 });
     expect(moneyFlow(parseOverviewRows(null), { year: 2026 })).toMatchObject({ in: 0, out: 0, left: 0, sent: 0, others: [], once: {}, check: [] });
     expect(empty.gigs).toEqual([]);
     expect(empty.owing).toEqual([]);

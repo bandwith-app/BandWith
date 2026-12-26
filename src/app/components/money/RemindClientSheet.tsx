@@ -17,6 +17,10 @@ import { DocLanguagePicker } from '@/app/components/bw/DocLanguagePicker';
 import type { OwingClient } from '@/lib/moneyOverview';
 import { overviewMoney } from './MoneyOverviewCards';
 import { useMarkPaid } from './useMarkPaid';
+import { fetchLinkedQuote } from '@/app/components/event/QuoteSections';
+import { readAcceptedVersion } from '@/lib/services/acceptedVersion';
+import { agreedFromQuote, differsFromAgreed } from '@/lib/gigAmount';
+import { useLoad } from '@/lib/loadState';
 import { SkeletonRows } from '@/app/components/ui/EmptyState';
 
 const dayIn = (ymd: string, lang: Locale) => new Date(`${ymd}T12:00:00`).toLocaleDateString(intlLocale(lang), { month: 'long', day: 'numeric' });
@@ -32,6 +36,21 @@ const reminderIn = (lang: Locale, client: OwingClient, band: string): { words: s
     subject: translate(lang, '{gig}: {amount} still open', vars),
     facts: { amount, date, gig: client.title, name: client.client ?? '' },
   };
+};
+
+/** What the client said yes to and the gig's price now, when they are not the same. Throws when it can't be read. */
+const acceptedApart = async (client: OwingClient): Promise<{ client: string; price: string } | null> => {
+  const quote = client.quoteId ? await fetchLinkedQuote(client.eventId, client.quoteId) : null;
+  const agreed = agreedFromQuote(quote);
+  if (!quote || !agreed) return null;
+  const [version, priv] = await Promise.all([readAcceptedVersion(String(quote.id)), getEventPrivate([client.eventId])]);
+  if (priv.error) throw priv.error;
+  const row = priv.data[0]?.private ?? {};
+  const price = Number(row.fee ?? row.price) || 0;
+  const total = Number(version?.snapshot?.total) || agreed.total;
+  const currency = version?.snapshot?.currency ?? agreed.currency ?? null;
+  const other = !!currency && !!client.currency && currency !== client.currency;
+  return price > 0 && (other || differsFromAgreed(price, { total })) ? { client: overviewMoney(total, currency), price: overviewMoney(price, client.currency) } : null;
 };
 
 /**
@@ -141,6 +160,8 @@ export const RemindClientSheet: React.FC<{
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once for each gig
   }, [open, client.eventId]);
 
+  // A price raised after their yes: said before the message goes, as on the balance of a quote.
+  const theirYes = useLoad(() => acceptedApart(client), [client.eventId, client.quoteId], { enabled: open });
   const subject = written?.subject ?? '';
   const share = async () => {
     try {
@@ -216,9 +237,22 @@ export const RemindClientSheet: React.FC<{
                 {failed ? t('Couldn’t read the client’s email and phone. You can still share the message.') : t('This client has no email or phone yet: add them on the gig, or share the message your way.')}
               </p>
             )}
+            {theirYes.status === 'ready' && theirYes.data && (
+              <p className="bw-body-md" role="status" data-testid="remind-accepted">
+                {t('The client accepted {client}. The gig’s price is now {price}.', theirYes.data)}
+              </p>
+            )}
+            {theirYes.status === 'error' && (
+              <span className="flex flex-wrap items-center gap-2" role="status">
+                <span className="bw-body-md">{t('Couldn’t check what the client accepted. Check the amount before you send it.')}</span>
+                <PillButton size="md" variant="outline" fullWidth={false} onClick={theirYes.retry}>
+                  {t('Try again')}
+                </PillButton>
+              </span>
+            )}
             <div className="flex flex-col gap-2">
               {ways.map((w, i) => (
-                <PillButton key={w.label} variant={i === 0 ? 'primary' : 'outline'} disabled={!text.trim()} onClick={w.run}>
+                <PillButton key={w.label} variant={i === 0 ? 'primary' : 'outline'} disabled={!text.trim() || theirYes.status === 'loading'} onClick={w.run}>
                   {w.label}
                 </PillButton>
               ))}
