@@ -8,6 +8,7 @@ import { startCatchUp, startSafetyNetPoll } from '@/lib/safetyNetPoll';
 import { createChatSync, CHAT_LIST_FALLBACK_POLL_MS } from '@/lib/chatSync';
 import { useAuth } from '@/lib/AuthContext';
 import { useFlag } from '@/lib/appFlags';
+import { noteArrived } from '@/lib/quietLive';
 import { withInserted, withUpdated } from '@/lib/inboxDuplicates';
 import { withSeen } from '@/lib/inboxSeen';
 import * as bandsService from '@/lib/services/bands';
@@ -939,6 +940,7 @@ export const useNotifications = (options?: {
       // On INSERT - add new notification
       (notification) => {
         console.log('[useNotifications] Realtime INSERT:', notification.title);
+        noteArrived(notification.data as Record<string, unknown> | null, notification.id); // counted while Live is open
         if (excludeChatRef.current && notificationsService.isChatNotificationType(notification.type)) return;
         // A re-sent invite becomes a copy of the one listed (Delete removes both).
         setNotifications(prev => withInserted(prev, notification));

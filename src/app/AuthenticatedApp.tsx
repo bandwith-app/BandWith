@@ -317,6 +317,7 @@ import type { RehearsalPoll } from "@/lib/services/rehearsalPolls";
 
 import { useBodyScrollLock } from "@/app/hooks";
 import { usePushNotifications } from "@/app/hooks/usePushNotifications";
+import { startQuietLive } from "@/lib/quietLive";
 import { useTypingFocus } from "@/lib/focusTrap";
 import { repeatDates } from '@/lib/recurrence';
 import { onePerEvent, stillOn } from '@/lib/upcomingList';
@@ -751,7 +752,9 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
   // Laptop pose: toasts rest on the Display just above the fold (index.css),
   // so they fade in place instead of sliding up from below, across the fold.
   const toastRise = usePosture().posture === 'tabletop' ? 0 : 1;
-  const [saveToast, setSaveToast] = useSaveToast();
+  // Quiet Live: what arrived meanwhile, opened from the line shown after it.
+  const [saveToast, setSaveToast] = useSaveToast((chats) => (chats ? setActiveTab("Chat") : openInboxRef.current()));
+  useEffect(() => startQuietLive(), []);
   // The answer-notice toasts (#288): a resend that told everyone may replace them.
   const [answerToasts] = useState(() => new WeakSet<object>());
   // openSettings is made further down.
@@ -834,7 +837,7 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
     // (`Event` here is the app's calendar type: the DOM one comes via EventListener.)
     const onToast: EventListener = (e) => {
       const d = (e as CustomEvent<AppToast>).detail;
-      if (d?.message) setSaveToast({ ...(d.id ? { id: d.id } : {}), message: d.message, type: d.type, duration: d.type === 'error' ? 8000 : undefined, ...(d.action ? { action: d.action } : {}) });
+      if (d?.message) setSaveToast({ ...(d.id ? { id: d.id } : {}), message: d.message, type: d.type, duration: d.type === 'error' ? 8000 : undefined, ...(d.action ? { action: d.action } : {}), ...(d.inLive ? { inLive: true } : {}) });
     };
     const onDismiss: EventListener = (e) => {
       const id = (e as CustomEvent<{ id?: string }>).detail?.id;

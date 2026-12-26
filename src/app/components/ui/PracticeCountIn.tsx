@@ -5,6 +5,7 @@ import { countInAt, countInPlan, countInSounds, type CountInState } from '@/lib/
 import { haptic } from '@/lib/haptics';
 import { useT } from '@/lib/i18n';
 import { startAudioScheduler, unlockAudio, wallNow } from '@/lib/liveAudio';
+import { useHoldSound } from '@/lib/liveMode';
 import { setPracticeCountIn, usePracticeCountIn } from '@/lib/practiceCountIn';
 import { cn } from './utils';
 
@@ -47,6 +48,7 @@ export function useCountNow(state: CountInState | null) {
     const id = window.setInterval(tick, 25);
     return () => window.clearInterval(id);
   }, [plan, state]);
+  useHoldSound(!!state?.on); // no notification over a count
   // The count out loud (on by default in Practice), on this device's speaker or headphones.
   React.useEffect(() => {
     if (!state?.on || !plan || !prefs.sound) return;

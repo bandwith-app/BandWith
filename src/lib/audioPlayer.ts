@@ -6,6 +6,7 @@ import { GIVE_UP_MS, LINK_MS, type PreviousWhy } from './previousRecording';
 import { googleDriveFileId, playableAudioUrl, resolveSongFileUrl } from './services/songFiles';
 import { t } from '@/lib/i18n';
 import { holdKeepAwake } from './keepAwake';
+import { holdSound } from './liveMode';
 import { onDeviceAccountLeaves } from './deviceAccount';
 
 /**
@@ -62,8 +63,14 @@ const listeners = new Set<() => void>();
 let releaseAwake: (() => void) | null = null;
 const set = (patch: Partial<PlayerState>) => {
   state = { ...state, ...patch };
-  if (state.status === 'playing' && !releaseAwake) releaseAwake = holdKeepAwake();
-  else if (state.status !== 'playing' && releaseAwake) {
+  if (state.status === 'playing' && !releaseAwake) {
+    const awake = holdKeepAwake();
+    const quiet = holdSound();
+    releaseAwake = () => {
+      quiet();
+      awake();
+    };
+  } else if (state.status !== 'playing' && releaseAwake) {
     releaseAwake();
     releaseAwake = null;
   }
