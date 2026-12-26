@@ -29,7 +29,7 @@ export interface SegmentedTabsProps<V extends string> {
   onChange: (value: V) => void;
   /** Name of the group, read out first ("Repertoire views"). */
   label: string;
-  /** `segmented` (equal widths, in a track) or `chips` (a scrolling row). */
+  /** `segmented` (equal widths, in a track; by their words when one opens a list of names) or `chips` (a scrolling row). */
   variant?: 'segmented' | 'chips';
   /** Each tab's panel id, when the tabs drive panels (aria-controls). */
   panelId?: (value: V) => string;
