@@ -9142,7 +9142,6 @@ const dict: Dictionary = {
   "Color of the words": "Couleur des mots",
   "Shapes": "Positions",
   "Shapes|chords": "Positions",
-  "Color": "Couleur",
   "This chord": "Cet accord",
   "All the chords": "Tous les accords",
   "Color of all the chords": "Couleur de tous les accords",

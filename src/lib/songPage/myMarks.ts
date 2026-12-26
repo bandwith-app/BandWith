@@ -63,7 +63,7 @@ const bySongSet = (ops: MarksOp[]) => {
 const readWaiting = () => {
   const me = deviceAccount();
   const ops = readLiveOutbox(me).filter((o): o is MarksOp => o.kind === 'marks');
-  const refused = refusedMarks(me);
+  const refused = refusedMarks(me ?? null);
   if (!ops.length && !waiting.size && !refused.length && !onlyHere.size) return;
   waiting = bySongSet(ops);
   onlyHere = bySongSet(refused);

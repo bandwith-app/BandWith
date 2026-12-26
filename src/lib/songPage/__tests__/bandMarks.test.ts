@@ -1,8 +1,8 @@
-import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { SongChart } from '@/lib/ireal';
 import { asBandMarks, barsOf, marksToStore, mergeMarks, moveChart, openMarks, sameMarks, signsNow, takeMarks, touchedMarks, withSigns, type BandMarks } from '../bandMarks';
 import type { Sign } from '../bandSigns';
+import takeCases from '../../../../supabase/tests/fixtures/marks-take.json?raw';
 
 const WORDS = '# Verse 1\n[C]Paper lamps on [G]Lantern Street\n[C]Playing half of [D]every song\n\n# Chorus\n[F]Hold on [G]to me\n\n# Verse 2\nRain along the platform';
 const bars = (n: number, on: Record<number, object> = {}) => Array.from({ length: n }, (_, i) => ({ chords: ['C'], ...on[i] }));
@@ -11,7 +11,7 @@ const SIGNS: Sign[] = [{ l: 0, w: -1, t: 'Guitar only' }, { l: 1, w: 1, t: 'Stop
 const marks = (signs = SIGNS, more: BandMarks = {}) => withSigns(more, WORDS, signs)!;
 
 describe('taking the band’s words (333: the same cases run in song_band_marks_take.pglite.mjs)', () => {
-  const cases = JSON.parse(readFileSync('supabase/tests/fixtures/marks-take.json', 'utf8')) as { name: string; sameWords: boolean; touched: boolean; base: BandMarks | null; mine: BandMarks | null; band: BandMarks | null; out: BandMarks | null }[];
+  const cases = JSON.parse(takeCases) as { name: string; sameWords: boolean; touched: boolean; base: BandMarks | null; mine: BandMarks | null; band: BandMarks | null; out: BandMarks | null }[];
   it.each(cases)('$name', ({ base, mine, band, out, sameWords, touched }) => {
     expect(takeMarks(base, mine, band, sameWords)).toEqual(out);
     expect(touchedMarks(base, mine, sameWords)).toBe(touched);
