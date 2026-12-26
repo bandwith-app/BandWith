@@ -47,6 +47,7 @@ globalThis.ResizeObserver = class {
 } as unknown as typeof ResizeObserver;
 
 import { QuoteCreationWizard } from '../QuoteCreationWizard';
+import { getBandPricing } from '@/lib/services/pricing';
 import { runGuarded } from '@/lib/unsavedGuard';
 
 afterEach(() => {
@@ -255,9 +256,63 @@ describe('an event date that has already passed', () => {
     await waitFor(() => expect(onCreate).toHaveBeenCalledTimes(1));
   });
 
+  it('is never sent as an offer: Preview & send says why and stays on the page', async () => {
+    render(<QuoteCreationWizard initialData={{ eventDate: '2020-06-12', clientName: 'Dana Whitfield' } as never} onClose={vi.fn()} onCreate={vi.fn()} />);
+    await screen.findByText('New quote');
+    await settle();
+    fireEvent.click(screen.getByRole('button', { name: 'Preview & send' }));
+    await settle();
+    expect(screen.getByRole('alert').textContent).toBe('This date has already passed. Change it to send the quote.');
+    expect(screen.queryByText('As the client sees it')).toBeNull();
+  });
+
   it('a date to come says nothing', async () => {
     await openNew();
     expect(screen.getByTestId('quote-row-date')).toBeTruthy();
     expect(screen.queryByTestId('quote-date-past')).toBeNull();
+  });
+});
+
+// Two-day walk, Dec 25: a new quote was a wedding by default, and four of a band of five.
+describe('a new quote says only what somebody chose', () => {
+  const five = ['Leo M.', 'Marta C.', 'Jonah R.', 'Lena P.', 'Sam O.'].map((name, i) => ({ id: `m${i}`, user_id: `u${i}`, name, role: 'member', instrument: 'Guitar', fee: '250' }));
+  const saved = async (kind?: string) => {
+    const onCreate = vi.fn();
+    render(<QuoteCreationWizard initialData={{ eventDate: '2027-06-12' } as never} bandMembers={five} onClose={vi.fn()} onCreate={onCreate} />);
+    await screen.findByText('New quote');
+    await settle();
+    fireEvent.change(screen.getByLabelText('Client'), { target: { value: 'Dana Whitfield' } });
+    if (kind) {
+      await unfold('quote-event');
+      for (const k of kind.split('+')) fireEvent.click(screen.getByRole('button', { name: k }));
+    }
+    fireEvent.click(screen.getByRole('button', { name: 'Save draft' }));
+    await waitFor(() => expect(onCreate).toHaveBeenCalledTimes(1));
+    return onCreate.mock.calls[0][0];
+  };
+  it('no kind picked: none in the title, none saved', async () => {
+    const q = await saved();
+    expect([q.eventName, q.eventType]).toEqual(['Dana Whitfield', '']);
+  });
+  it('a kind picked is said; a second tap takes it back', async () => {
+    const q = await saved('Wedding');
+    expect([q.eventName, q.eventType]).toEqual(['Wedding - Dana Whitfield', 'wedding']);
+    cleanup();
+    localStorage.clear();
+    const back = await saved('Wedding+Wedding');
+    expect([back.eventName, back.eventType]).toEqual(['Dana Whitfield', '']);
+  });
+  it('a band of five plays with five, until its price list says how many', async () => {
+    const q = await saved();
+    expect([q.musicians.length, q.musicianCount]).toEqual([5, 5]);
+    cleanup();
+    localStorage.clear();
+    const list = await vi.mocked(getBandPricing)('b1');
+    vi.mocked(getBandPricing).mockResolvedValue({ ...list, core_members_count: 4, core_members_chosen: true });
+    try {
+      expect((await saved()).musicianCount).toBe(4);
+    } finally {
+      vi.mocked(getBandPricing).mockResolvedValue(list);
+    }
   });
 });

@@ -2702,6 +2702,27 @@ const rpcOnline = (fn: string, args: Row = {}) => {
         });
       break;
     }
+    // 254: "I haven't received this" (or "Remind the admins"), kept as the server keeps it: one line per payout.
+    case 'bw_flag_payout': {
+      const row = table('event_members').find((r) => r.event_id === args.p_event_id && r.user_id === DEMO_USER.id);
+      if (!row) {
+        error = { message: 'There is no payout to report', code: 'P0002' };
+        break;
+      }
+      const at = new Date().toISOString();
+      const notes = table('payout_notes');
+      const mine = notes.find((n) => n.event_id === row.event_id && n.user_id === row.user_id);
+      if (mine) Object.assign(mine, { flagged_at: at, flag_note: args.p_note ?? null });
+      else notes.push({ event_id: row.event_id, user_id: row.user_id, paid_by: null, paid_by_name: null, flagged_at: at, flag_note: args.p_note ?? null });
+      persist();
+      data = at;
+      break;
+    }
+    case 'bw_payout_notes': {
+      const ids: string[] = Array.isArray(args.p_event_ids) ? args.p_event_ids : [];
+      data = table('payout_notes').filter((n) => ids.includes(n.event_id) && (n.user_id === DEMO_USER.id || demoManagesEvent(n.event_id)));
+      break;
+    }
     // "Received": the user's own payout of the gig.
     case 'bw_confirm_payout_received': {
       const row = table('event_members').find((r) => r.event_id === args.p_event_id && r.user_id === DEMO_USER.id && r.paid_at);

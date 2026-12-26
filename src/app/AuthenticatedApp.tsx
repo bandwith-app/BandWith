@@ -2732,6 +2732,8 @@ export default function AuthenticatedApp() {
     if (!chatTabShown && !chatsLoading && activeTab === 'Chat') setActiveTab('Events');
   }, [chatTabShown, chatsLoading, activeTab]);
   const [sharingQuote, setSharingQuote] = useState<Partial<Quote> | null>(null);
+  /** The new quote's "saved · Open", shown once its sending screen closes. */
+  const toastAfterShareRef = useRef<ReturnType<typeof createdToast> | null>(null);
   // "Send quote" in the iPad composer: the share sheet emails the client's link by itself.
   const [sharingAutoSend, setSharingAutoSend] = useState(false);
   // Point 10: "Send the update" after an edit of a quote the client already has.
@@ -4404,7 +4406,10 @@ export default function AuthenticatedApp() {
           } else if (!templateTasks?.length || gigId) {
             // Dec 20 feedback 113: the saved quote opens from its toast.
             const savedQuoteId = String(savedQuote.id);
-            setSaveToast(createdToast(t, 'quote', () => runGuarded(() => { closeLayersFor("card"); setQuoteFocus(savedQuoteId); setExpandedCard("quotes"); }), { number: savedQuote.quote_number }));
+            const savedToast = createdToast(t, 'quote', () => runGuarded(() => { closeLayersFor("card"); setQuoteFocus(savedQuoteId); setExpandedCard("quotes"); }), { number: savedQuote.quote_number });
+            // The sending screen opens over it: the toast waits for that to close, so it never covers a way to send.
+            if (wantsShare && !ctx.openShare) toastAfterShareRef.current = savedToast;
+            else setSaveToast(savedToast);
           } else {
             // Review M3: a to-do list with no date to hold it is said, not dropped in silence.
             setSaveToast(quoteSavedNotice(savedQuote.quote_number, { tasks: templateTasks?.length ?? 0, hasEvent: !!gigId }));
@@ -7302,6 +7307,7 @@ export default function AuthenticatedApp() {
               // here; "Set up payments" opens Pricing over Analytics, as from the gig, and the
               // balance sheet comes back after (183).
               onOpenEvent={(eventId) => { setCalendarFocusMonth(null); void navigateToEvent(eventId); }}
+              onOpenPayouts={(eventId) => { setCalendarFocusMonth(null); handleReviewPayouts(eventId); }}
               onOpenMoneyFlow={isAdmin ? () => setExpandedCard("finance") : undefined}
               onOpenBandSettings={isAdmin ? (afterClose) => openPricingOver('branding', afterClose) : undefined}
             />
@@ -7691,11 +7697,24 @@ export default function AuthenticatedApp() {
             {sharingQuote && (
               <QuoteShareModal
                 isOpen={!!sharingQuote}
-                onClose={() => { setSharingQuote(null); setSharingAutoSend(false); setSharingKind('sent'); }}
+                onClose={() => {
+                  setSharingQuote(null);
+                  setSharingAutoSend(false);
+                  setSharingKind('sent');
+                  const waiting = toastAfterShareRef.current;
+                  toastAfterShareRef.current = null;
+                  if (waiting) setSaveToast(waiting);
+                }}
                 quote={sharingQuote}
                 kind={sharingKind}
                 autoSendEmail={sharingAutoSend}
-                onSent={() => { refetchExpandedQuotes(); refetchDashboard?.(); }}
+                // Home's drafts come from the dashboard's own read: left alone, a quote just sent stayed there as a draft.
+                onSent={() => {
+                  refetchExpandedQuotes();
+                  refetchDashboard?.();
+                  // "Quote saved" after it left would be yesterday's news.
+                  if (toastAfterShareRef.current) toastAfterShareRef.current = { ...toastAfterShareRef.current, message: t('Quote sent') };
+                }}
                 bandId={realBand?.id ? String(realBand.id) : (selectedBand?.id ? String(selectedBand.id) : 'default')}
                 bandName={realBand?.name || selectedBand?.name || 'Band'}
                 onOpenBandSettings={() => openPricingOver('branding')}

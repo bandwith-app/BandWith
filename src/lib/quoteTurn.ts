@@ -12,7 +12,7 @@
  */
 import { shownQuoteStatus } from '@/lib/quoteExpiry';
 import { quoteDepositPercent } from '@/lib/services/quoteMath';
-import { todayLocal } from '@/lib/dates';
+import { parseLocalDate, toLocalDateString, todayLocal } from '@/lib/dates';
 import type { Quote } from '@/app/data/quotes';
 
 export type QuoteGroup = 'turn' | 'waiting' | 'drafts' | 'booked' | 'closed';
@@ -26,6 +26,7 @@ export type QuoteStateKey =
   | 'expired'
   | 'link_off'
   | 'sent'
+  | 'sent_today'
   | 'opened'
   | 'discussing'
   | 'replied'
@@ -55,6 +56,8 @@ export interface QuoteSignals {
   /** It went to another client: the new one has nothing yet. */
   newClient: boolean;
   linkOff: boolean;
+  /** The last time the band wrote to the client: a send, a reminder or a reply. */
+  toldAt: string | null;
   gig: 'none' | 'pending' | 'confirmed' | 'cancelled' | 'unknown';
   gigDate: string | null;
   depositReceived: boolean | null;
@@ -76,6 +79,8 @@ export interface QuoteLineLike {
   created_at: string;
 }
 
+const TOLD = new Set(['sent', 'resent', 'reminded', 'band_reply']);
+
 /** From the client's page, the quote's history and its gig, as they were read. */
 export function signalsOf(
   link: QuoteLinkLike | null,
@@ -88,7 +93,9 @@ export function signalsOf(
   let lastSend = -1;
   let lastUpdate = -1;
   let moved = false;
+  let toldAt: string | null = null;
   activity.forEach((a, i) => {
+    if (TOLD.has(a.kind)) toldAt = a.created_at;
     if (a.kind === 'client_message') {
       question = a.body || '';
       replied = false;
@@ -100,6 +107,7 @@ export function signalsOf(
       // The conversation was the previous client's.
       if (a.body === 'recipient_changed') {
         moved = true;
+        toldAt = null;
         question = null;
         replied = false;
       }
@@ -120,6 +128,7 @@ export function signalsOf(
     changed: !!link && link.status !== 'draft' && lastUpdate > lastSend,
     newClient: !!link && link.status === 'draft' && moved,
     linkOff: !!link?.revoked_at,
+    toldAt,
     gig: !gig ? 'none' : status === 'cancelled' || status === 'canceled' ? 'cancelled' : status === 'confirmed' || status === 'completed' ? 'confirmed' : 'pending',
     gigDate: gig?.event_date ?? null,
     depositReceived: money ? money.deposit_paid === true : null,
@@ -141,13 +150,22 @@ const ymd = (d: unknown) => {
   return /^\d{4}-\d{2}-\d{2}$/.test(s) ? s : null;
 };
 
+/** A client gets a few days to answer; a quote about to run out is worth a word sooner, never the day it was sent. */
+const REMIND_AFTER = 3;
+const RUNS_OUT_IN = 2;
+const daysBetween = (a: string, b: string) => Math.round((parseLocalDate(b).getTime() - parseLocalDate(a).getTime()) / 86_400_000);
+const dayOf = (at: unknown): string | null => {
+  const d = at ? new Date(String(at)) : null;
+  return d && !isNaN(d.getTime()) ? toLocalDateString(d) : null;
+};
+
 export function quoteTurn(q: QuoteLike, signals?: QuoteSignals | null, today: string = todayLocal()): QuoteTurn {
   const status = shownQuoteStatus(String(q.status || 'DRAFT').toUpperCase(), q.validUntil, today);
   const day = ymd(signals?.gigDate) ?? ymd(q.eventDate);
   const past = !!day && day < today;
   switch (status) {
     case 'DRAFT':
-      return { group: 'drafts', state: signals?.newClient ? 'new_client' : 'draft', step: 'send' };
+      return { group: 'drafts', state: signals?.newClient ? 'new_client' : 'draft', step: past ? 'renew' : 'send' };
     case 'DECLINED':
       return { group: 'closed', state: 'declined', step: null };
     case 'ARCHIVED':
@@ -179,10 +197,14 @@ export function quoteTurn(q: QuoteLike, signals?: QuoteSignals | null, today: st
   if (signals?.newClient) return { group: 'turn', state: 'new_client', step: 'send' };
   if (signals?.linkOff) return { group: 'turn', state: 'link_off', step: 'link' };
   if (signals?.changed) return { group: 'turn', state: 'changed', step: 'update' };
-  if (signals?.replied) return { group: 'waiting', state: 'replied', step: 'remind' };
-  if (status === 'NEGOTIATING') return { group: 'waiting', state: 'discussing', step: signals ? 'remind' : null };
-  if (status === 'VIEWED' || signals?.viewedAt) return { group: 'waiting', state: 'opened', step: 'remind' };
-  return { group: 'waiting', state: 'sent', step: 'remind' };
+  const told = dayOf(signals?.toldAt) ?? dayOf(q.sentAt);
+  const waited = told ? daysBetween(told, today) : REMIND_AFTER;
+  const ends = ymd(q.validUntil);
+  const remind = waited >= REMIND_AFTER || (waited > 0 && !!ends && daysBetween(today, ends) <= RUNS_OUT_IN) ? 'remind' : null;
+  if (signals?.replied) return { group: 'waiting', state: 'replied', step: remind };
+  if (status === 'NEGOTIATING') return { group: 'waiting', state: 'discussing', step: signals ? remind : null };
+  if (status === 'VIEWED' || signals?.viewedAt) return { group: 'waiting', state: 'opened', step: remind };
+  return { group: 'waiting', state: waited <= 0 ? 'sent_today' : 'sent', step: remind };
 }
 
 type T = (s: string, vars?: Record<string, string | number>) => string;
@@ -204,6 +226,8 @@ export function quoteStateText(state: QuoteStateKey, t: T): string {
       return t('Link turned off');
     case 'sent':
       return t('Sent, not opened yet');
+    case 'sent_today':
+      return t('Sent today, not opened yet');
     case 'opened':
       return t('Opened, no answer yet');
     case 'discussing':

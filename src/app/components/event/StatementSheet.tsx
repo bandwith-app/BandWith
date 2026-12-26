@@ -38,6 +38,7 @@ export const StatementGigList: React.FC<{
   const words = usePayoutWords();
   // One word per step (D-7): Coming up › Owed › Sent › Paid.
   const statusWord = { paid: t('Paid'), sent: t('Sent, not confirmed'), due: t('Owed', { context: 'payout' }), upcoming: t('Coming up') };
+  const firstSent = (rows.find((r) => r.eventId === focusEventId && statementStatus(r, today) === 'sent') ?? rows.find((r) => statementStatus(r, today) === 'sent'))?.eventId;
   const focusRef = React.useRef<HTMLLIElement | null>(null);
   useEffect(() => {
     if (focusEventId) focusRef.current?.scrollIntoView?.({ block: 'center' });
@@ -72,10 +73,10 @@ export const StatementGigList: React.FC<{
                   {[words.day(r.date), bandOf?.(r.eventId), moved ? movedLine(r, status) : statusWord[status]].filter(Boolean).join(' · ')}
                 </span>
                 {moved && r.note && <span className="bw-body-sm text-muted-foreground truncate">{r.note}</span>}
-                {status === 'sent' && !onConfirm && <span className="bw-body-sm text-warning truncate">{t('Not confirmed yet')}</span>}
+                {status === 'sent' && !onConfirm && <span className="bw-body-sm text-foreground truncate">{t('Not confirmed yet')}</span>}
                 {status === 'paid' && r.closedByAdmin && <span className="bw-body-sm text-muted-foreground break-words">{t('Closed by an admin, not confirmed')}</span>}
                 {canFlag && flaggedAt && (
-                  <span className="bw-body-sm text-warning break-words" data-testid="payout-flagged">
+                  <span className="bw-body-sm text-foreground break-words" data-testid="payout-flagged">
                     {status === 'sent' ? t('You told the admins it hasn’t arrived · {date}', { date: words.day(flaggedAt.slice(0, 10)) }) : t('You reminded the admins · {date}', { date: words.day(flaggedAt.slice(0, 10)) })}
                   </span>
                 )}
@@ -89,7 +90,8 @@ export const StatementGigList: React.FC<{
                   <>
                     <PillButton
                       size="sm"
-                      variant="primary"
+                      // The first one to confirm is the lime button; the others wait their turn.
+                      variant={r.eventId === firstSent ? 'primary' : 'outline'}
                       fullWidth={false}
                       loading={confirming === r.eventId}
                       disabled={!!confirming}
