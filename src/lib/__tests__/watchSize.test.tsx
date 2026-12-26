@@ -190,7 +190,6 @@ describe('every watcher of a size goes through watchSize', () => {
     'src/app/components/ui/OfflineBanner.tsx': 'tells in the next frame itself',
     // Moving to watchSize with their own page's changes: take the line out then.
     'src/app/components/songs/reading/SongReading.tsx': 'soon',
-    'src/app/components/songs/reading/SongMenus.tsx': 'soon',
     'src/app/components/songs/reading/useMenuRoom.ts': 'soon',
     'src/app/components/songs/editor/EditorScreen.tsx': 'soon',
     'src/lib/keyboardInsets.ts': 'the keyboard: before that frame is painted, or the page jumps 34 px',
