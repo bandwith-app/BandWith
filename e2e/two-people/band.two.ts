@@ -165,7 +165,8 @@ test('a new band: made, joined, and its first rehearsal agreed', async () => {
     await ada.shot('lock-in');
     await btn(ada, 'Confirm rehearsal').click();
     await onServer('the rehearsal, on that day', () => sql<{ d: string }>(`select extract(day from event_date)::int::text as d from events where title = '${REHEARSAL}'`), [{ d: two }]);
-    expect(answers(), 'who voted for the day is in, and is not asked twice').toEqual({ ada: 'confirmed', ben: 'confirmed', cleo: 'confirmed' });
+    // Its lineup is a second write, a moment after the day.
+    await onServer('who voted for the day is in, and is not asked twice', answers, { ada: 'confirmed', ben: 'confirmed', cleo: 'confirmed' });
     // Closed at once, maybe before the others are told: the app tells them when it opens again.
     await ada.reopen();
     const said = () => sql<{ body: string }>(`select body from notifications where type = 'rehearsal_poll_finalized'`).map((r) => r.body);
