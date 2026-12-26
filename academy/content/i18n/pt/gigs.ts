@@ -844,7 +844,7 @@ const gigs: AreaText = {
           type: "steps",
           title: "Escolher você mesmo (admins)",
           items: [
-            "Toque no seu avatar no alto da tela Início e depois em **Ajustes da banda**.",
+            "Na página **Banda**, toque em **Preços e orçamentos**.",
             "Toque em **Viagem e som**.",
             "Em **Rider e palco**, em **Unidades do palco**, escolha **Pés · 120 V** ou **Metros · 230 V**.",
             "Toque em **Salvar alterações**.",
@@ -1016,7 +1016,7 @@ const gigs: AreaText = {
           type: "steps",
           title: "Preparar (admins)",
           items: [
-            "Toque no seu avatar no alto da tela Início e depois em **Ajustes da banda**.",
+            "Na página **Banda**, toque em **Preços e orçamentos**.",
             "Toque em **Viagem e som**.",
             "Em **Rider e palco**, em **Rider da banda**, toque em **ABRIR RIDER DA BANDA**.",
             "Monte como o rider de um show: o mapa de palco, a lista de canais, os mixes de monitor e quem leva o quê ([[rider-and-stage]], [[monitor-mixes]]). Se ainda não há nada salvo, o BandWith sugere um palco a partir dos membros da banda: confira e salve.",
@@ -1772,7 +1772,7 @@ const gigs: AreaText = {
     { q: "Quem vê os meus rascunhos de show?", a: "Só você. Os rascunhos acompanham você nos seus outros dispositivos, mas ninguém mais os recebe até você criar o show.", roles: ["admin"] },
     { q: "Um músico disse não. Como eu o substituo?", a: "Abra **FORMAÇÃO**, toque em **Achar substituto** ao lado dele e chame um dos substitutos da banda.", roles: ["admin"] },
     { q: "Posso pôr os shows da banda no calendário do celular?", a: "Abra o show, toque em **Opções** e em **Adicionar ao calendário**. Num convite para show, você também pode tocar em **Adicionar ao calendário**. Os substitutos também podem usar **Assinar meus shows** para ter um feed de calendário ao vivo." },
-    { q: "Preciso desenhar o mapa de palco de novo a cada show?", a: "Não. Monte o rider da banda uma vez em **Ajustes da banda**, em **Viagem e som**: todo show novo parte de uma cópia dele.", roles: ["admin"] },
+    { q: "Preciso desenhar o mapa de palco de novo a cada show?", a: "Não. Prepare o rider da banda uma vez, em Preços e orçamentos na página Banda, em Viagem e som: cada show novo parte de uma cópia.", roles: ["admin"] },
     { q: "Mudei o rider da banda. O rider que eu já enviei mudou também?", a: "Não. Cada show guarda a própria cópia. **ATUALIZAR PRÓXIMOS SHOWS** pergunta show por show, e um rider já enviado vira uma nova versão para você compartilhar de novo.", roles: ["admin"] },
     { q: "Posso editar o mapa de palco no celular?", a: "Sim, em qualquer dispositivo: mantenha um item pressionado para movê-lo, ou mantenha um espaço vazio pressionado para adicionar um ali. O mapa de um show passado fica só para leitura.", roles: ["admin"] },
   ],

@@ -135,7 +135,7 @@ const BandNote: React.FC<{ text: string; own?: boolean }> = ({ text, own }) => {
 };
 
 /** Two lines before anything of the name is cut; both fit the 60 px of the bar. */
-const TITLE = 'bw-h3 !leading-[1.05] line-clamp-2 text-balance [overflow-wrap:anywhere]';
+const TITLE = 'bw-whole-words bw-h3 !leading-[1.05] line-clamp-2 text-balance [overflow-wrap:anywhere]';
 /** A browser's own smooth scroll to the top, at its longest. */
 const GLIDE_MS = 1500;
 /** The setlist's song before this one: which way it was left, and whether its menus were up (they stay up). */

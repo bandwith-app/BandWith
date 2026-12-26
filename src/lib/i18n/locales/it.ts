@@ -2183,7 +2183,7 @@ const dict: Dictionary = {
   "Try again: {text}": "Riprova: {text}",
   "Delete unsent message: {text}": "Elimina messaggio non inviato: {text}",
   "Someone": "Qualcuno",
-  "{count}m": "{count} min",
+  "{count} min": "{count} min",
   "Band Chat": "Chat della band",
   "Event Chat": "Chat dell’evento",
   "Direct messaging is only available with band admins.": "I messaggi diretti sono disponibili solo con gli admin della band.",
@@ -2278,8 +2278,6 @@ const dict: Dictionary = {
   "NO EVENTS FOUND": "NESSUN EVENTO TROVATO",
   "You can only chat in events you are participating in.": "Puoi scrivere solo negli eventi a cui partecipi.",
   "Message {name}": "Scrivi a {name}",
-  "Open {name} chat": "Apri la chat {name}",
-  "Select to continue": "Seleziona per continuare",
 
   // Notifications & toasts
   "This rehearsal": "Questa prova",
@@ -6796,6 +6794,7 @@ const dict: Dictionary = {
   "A file or a link": "Un file o un link",
   "Chart · uploads when you save": "Spartito · si carica quando salvi",
   "Remove the chart": "Rimuovi lo spartito",
+  "Remove the chart|song": "Rimuovi la griglia",
   "Or paste a link": "Oppure incolla un link",
   "Link (YouTube, Spotify or a recording)": "Link (YouTube, Spotify o una registrazione)",
   "An admin sees your suggestion and adds it to the band’s songs.": "Un admin vede il tuo suggerimento e lo aggiunge ai brani della band.",
@@ -9096,8 +9095,8 @@ const dict: Dictionary = {
   "For that, use the buttons above.": "Per questo usa i pulsanti qui sopra.",
   "That’s a repeat: it’s under Repeats.": "È un ritornello: sta sotto Ritornelli.",
   "Sign: {sign}": "Segno: {sign}",
-  "Change it on the chart": "Cambialo nella griglia",
   "Sign: {sign}. Change it on the chart": "Segno: {sign}. Cambialo nella griglia",
+  "Your own signs stay": "I tuoi segni restano",
   "Your signs stay in your song": "I tuoi segni restano nella tua canzone",
   "Chords and signs of {name}": "Accordi e segni di {name}",
   "What the band wrote on the song": "Quello che la band ha scritto sul brano",
@@ -9144,7 +9143,6 @@ const dict: Dictionary = {
   "Color of the words": "Colore delle parole",
   "Shapes": "Posizioni",
   "Shapes|chords": "Posizioni",
-  "Color": "Colore",
   "This chord": "Questo accordo",
   "All the chords": "Tutti gli accordi",
   "Color of all the chords": "Colore di tutti gli accordi",
@@ -9195,6 +9193,13 @@ const dict: Dictionary = {
   "1 more client hasn’t paid": "Un altro cliente non ha pagato",
   "{count} more clients haven’t paid": "Altri {count} clienti non hanno pagato",
   "The client hasn’t paid yet": "Il cliente non ha ancora pagato",
+  "Tell the band: {title}": "Da dire alla band: {title}",
+  "Tell the band about a rehearsal": "Dire alla band di una prova",
+  "No signal. Open Repertoire once with signal and it stays on this device.": "Nessun segnale. Apri il Repertorio una volta con il segnale e resta su questo dispositivo.",
+  "No signal. Open {band}’s repertoire once with signal and it stays on this device.": "Nessun segnale. Apri il repertorio di {band} una volta con il segnale e resta su questo dispositivo.",
+  "No signal. Open this setlist once with signal and it stays on this device.": "Nessun segnale. Apri questa scaletta una volta con il segnale e resta su questo dispositivo.",
+  "No signal. You can bring songs when it’s back.": "Nessun segnale. Potrai portare le canzoni quando torna.",
+  "No signal. Anything else waiting for you shows when it’s back.": "Nessun segnale. Se c’è altro per te, compare quando torna.",
 };
 
 export default dict;

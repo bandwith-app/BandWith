@@ -80,6 +80,28 @@ describe('SetlistManagerView: the repertoire could not be read', () => {
     await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
   });
 
+  it('no signal and nothing kept: one quiet line, no alarm, no button; read by itself when it is back', async () => {
+    const signal = (on: boolean) => act(async () => {
+      Object.defineProperty(navigator, 'onLine', { configurable: true, value: on });
+      window.dispatchEvent(new Event(on ? 'online' : 'offline'));
+    });
+    await signal(false);
+    const offline = { data: null, error: { message: 'TypeError: Failed to fetch', code: '' } };
+    svc.getSongs.mockResolvedValue(offline);
+    svc.getSetlists.mockResolvedValue(offline);
+    render(<SetlistManagerView onClose={() => {}} />);
+    expect(await screen.findByText('No signal. Open Repertoire once with signal and it stays on this device.')).toBeTruthy();
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
+    expect(screen.queryByText('No songs in library')).toBeNull();
+
+    svc.getSongs.mockResolvedValue({ data: [song], error: null });
+    svc.getSetlists.mockResolvedValue({ data: [], error: null });
+    await signal(true);
+    expect(await screen.findByText('Harbor Song')).toBeTruthy();
+    expect(screen.queryByText(/^No signal/)).toBeNull();
+  });
+
   it('only the songs failed: the setlists are there', async () => {
     svc.getSongs.mockResolvedValue(refused);
     svc.getSetlists.mockResolvedValue({ data: [{ id: 'sl-a', band_id: 'band-1', name: 'Rooftop Session', song_count: 1 }], error: null });

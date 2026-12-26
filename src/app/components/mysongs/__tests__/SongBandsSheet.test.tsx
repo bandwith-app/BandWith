@@ -90,6 +90,11 @@ describe('the bands of a song', () => {
     // The band's news: nothing of mine is sent.
     see([link('a', { song: { ...base, bpm: 80 } })], { band_marks });
     expect(said()).toBeNull();
+    // Taking theirs leaves what I wrote: said there, and only if I wrote something.
+    expect(screen.getByText('Your own signs stay').closest('ul')).toBe(screen.getByText('Tempo').closest('ul'));
+    cleanup();
+    see([link('a', { base: { ...base, band_marks }, song: { ...base, band_marks, bpm: 80 } } as never)], { band_marks });
+    expect(screen.queryByText('Your own signs stay')).toBeNull();
   });
 
   it('never proposed: each band says what it needs, a member proposes and an admin adds', () => {

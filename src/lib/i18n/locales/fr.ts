@@ -2183,7 +2183,7 @@ const dict: Dictionary = {
   "Try again: {text}": "Réessayer : {text}",
   "Delete unsent message: {text}": "Supprimer le message non envoyé : {text}",
   "Someone": "Quelqu’un",
-  "{count}m": "{count} min",
+  "{count} min": "{count} min",
   "Band Chat": "Discussion du groupe",
   "Event Chat": "Discussion de l’événement",
   "Direct messaging is only available with band admins.": "Les messages directs ne sont possibles qu’avec les admins du groupe.",
@@ -2278,8 +2278,6 @@ const dict: Dictionary = {
   "NO EVENTS FOUND": "AUCUN ÉVÉNEMENT TROUVÉ",
   "You can only chat in events you are participating in.": "Tu ne peux discuter que dans les événements auxquels tu participes.",
   "Message {name}": "Écrire à {name}",
-  "Open {name} chat": "Ouvrir la discussion {name}",
-  "Select to continue": "Sélectionne pour continuer",
 
   // Notifications & toasts
   "This rehearsal": "Cette répétition",
@@ -6796,6 +6794,7 @@ const dict: Dictionary = {
   "A file or a link": "Un fichier ou un lien",
   "Chart · uploads when you save": "Partition · envoyée à l’enregistrement",
   "Remove the chart": "Retirer la partition",
+  "Remove the chart|song": "Retirer la grille",
   "Or paste a link": "Ou colle un lien",
   "Link (YouTube, Spotify or a recording)": "Lien (YouTube, Spotify ou un enregistrement)",
   "An admin sees your suggestion and adds it to the band’s songs.": "Un admin voit ta suggestion et l’ajoute aux morceaux du groupe.",
@@ -9096,8 +9095,8 @@ const dict: Dictionary = {
   "For that, use the buttons above.": "Pour ça, utilise les boutons au-dessus.",
   "That’s a repeat: it’s under Repeats.": "C’est une reprise : elle est dans Reprises.",
   "Sign: {sign}": "Indication : {sign}",
-  "Change it on the chart": "Change-la sur la grille",
   "Sign: {sign}. Change it on the chart": "Indication : {sign}. Change-la sur la grille",
+  "Your own signs stay": "Tes propres indications restent",
   "Your signs stay in your song": "Tes indications restent dans ta chanson",
   "Chords and signs of {name}": "Accords et indications de {name}",
   "What the band wrote on the song": "Ce que le groupe a écrit sur le morceau",
@@ -9144,7 +9143,6 @@ const dict: Dictionary = {
   "Color of the words": "Couleur des mots",
   "Shapes": "Positions",
   "Shapes|chords": "Positions",
-  "Color": "Couleur",
   "This chord": "Cet accord",
   "All the chords": "Tous les accords",
   "Color of all the chords": "Couleur de tous les accords",
@@ -9195,6 +9193,13 @@ const dict: Dictionary = {
   "1 more client hasn’t paid": "1 autre client n’a pas payé",
   "{count} more clients haven’t paid": "{count} autres clients n’ont pas payé",
   "The client hasn’t paid yet": "Le client n’a pas encore payé",
+  "Tell the band: {title}": "À dire au groupe : {title}",
+  "Tell the band about a rehearsal": "Prévenir le groupe d’une répétition",
+  "No signal. Open Repertoire once with signal and it stays on this device.": "Pas de réseau. Ouvre le Répertoire une fois avec du réseau et il reste sur cet appareil.",
+  "No signal. Open {band}’s repertoire once with signal and it stays on this device.": "Pas de réseau. Ouvre le répertoire de {band} une fois avec du réseau et il reste sur cet appareil.",
+  "No signal. Open this setlist once with signal and it stays on this device.": "Pas de réseau. Ouvre cette setlist une fois avec du réseau et elle reste sur cet appareil.",
+  "No signal. You can bring songs when it’s back.": "Pas de réseau. Tu pourras importer des morceaux quand il reviendra.",
+  "No signal. Anything else waiting for you shows when it’s back.": "Pas de réseau. S’il y a autre chose pour toi, ça s’affiche quand il revient.",
 };
 
 export default dict;

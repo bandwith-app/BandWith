@@ -107,7 +107,7 @@ export const BringSheet: React.FC<{ open: boolean; onClose: () => void; links: S
         </div>
         {error && <FormError>{error}</FormError>}
         {failed ? (
-          <LoadFailed message={t('Could not load your songs and setlists')} onRetry={() => setTries((x) => x + 1)} />
+          <LoadFailed message={t('Could not load your songs and setlists')} noSignal={t('No signal. You can bring songs when it’s back.')} onRetry={() => setTries((x) => x + 1)} />
         ) : !here ? (
           <Loader2 className="w-8 h-8 animate-spin text-muted-foreground mx-auto my-8" />
         ) : what === 'songs' ? (

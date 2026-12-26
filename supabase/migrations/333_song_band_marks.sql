@@ -22,16 +22,29 @@
 -- refresh (170/215) and "not ready any more" (235) name theirs too.
 --
 -- "Take their changes" in My songs (326) is the band's version of the song, so
--- it brings what the band wrote on it, once my words are the band's words. What
--- I wrote myself since stays; where both changed the same thing, the band's.
--- song_links.base and what the app is told of the band's song now carry
--- band_marks (bw_song_fields), to tell the two apart. It is no part to propose:
--- a proposal still doesn't carry them.
+-- once my words are the band's words:
+--   I never touched the signs: the band's come, whole.
+--   I did (one sign, name, color or shape added, changed, moved or taken off):
+--   all of mine stay as they are, and nothing of the band's is added.
+-- Touched: not what song_links.base says, sign by sign: the word it is on (its
+-- line; once I changed the words, capitals and punctuation aside) and what it
+-- says. In doubt (I rewrote the very line a sign is on), touched: mine stay.
+-- For this song_links.base and what the app is told of the band's song carry
+-- band_marks (bw_song_fields); a song of mine that was linked by its name has a
+-- base with none, so the first take brings the band's. It is no part to propose:
+-- a proposal still doesn't carry them. Anything in the column that isn't as the
+-- app writes it counts as nothing there: a take never fails for it.
+-- Known: a band's change of its signs alone is no news in My songs; it comes
+-- with the next take. Once I touched mine, the band's are only on its own song.
+-- A sign I moved between two lines that differ only in punctuation, in a song
+-- whose words I changed too, reads as not moved. The same rule in the app (demo): bandMarks.ts takeMarks,
+-- one list of cases for both (supabase/tests/fixtures/marks-take.json).
 -- "Alex updated ..." (107) is unchanged: with only this changed it says that
 -- the song was updated, with no field named.
 --
--- Additive, idempotent, no row is written. Needs 215, 235, 284, 326: after
--- running one of them again, run this again, or copies silently lose the signs.
+-- Additive, idempotent, no row is written. Needs 215, 235, 284, 326, 327: after
+-- running one of them again, run this again, or copies silently lose the signs;
+-- then 334 and 335, which change some of the same functions.
 -- Before the app: without the column a song with signs could not be saved.
 -- Quiet hour; on lock timeout nothing is applied, run it again.
 --
@@ -81,7 +94,10 @@
 -- $n$),
 --     ('public.bw_trg_live_pack_stale_song()', $o$'tempo_map', 'track_arrangement'$o$, $n$'tempo_map', 'track_arrangement', 'band_marks'$n$),
 --     ('public.bw_song_fields(public.songs)', $o$'notes', s.notes)$o$, $n$'notes', s.notes, 'band_marks', s.band_marks)$n$),
---     ('public.bw_take_band_song(uuid, uuid, text[], jsonb)', $o$  UPDATE song_links SET base = v_now,$o$, $n$  v_now := public.bw_take_band_marks(p_song_id, k.base, v_now, p_parts); UPDATE song_links SET base = v_now,$n$)
+--     ('public.bw_take_band_song(uuid, uuid, text[], jsonb)', $o$  PERFORM public.bw_write_song_parts(p_song_id, v_now,$o$, $n$  v_now := public.bw_take_band_marks(p_song_id, k.base, v_now, p_parts); PERFORM public.bw_write_song_parts(p_song_id, v_now,$n$),
+--     ('public.bw_bring_songs(uuid, uuid[], uuid)', $o$v_id, public.bw_song_fields(src), src.$o$, $n$v_id, public.bw_link_base(src, v_mine), src.$n$),
+--     ('public.bw_bring_songs(uuid, uuid[], uuid)', $o$base = public.bw_song_fields(src), recording$o$, $n$base = public.bw_link_base(src, v_mine), recording$n$),
+--     ('public.bw_propose_song(uuid, uuid, text, jsonb)', $o$s.id, public.bw_song_fields(s))$o$, $n$s.id, public.bw_link_base(s, m.id))$n$)
 --   ) v(fn, old, new) LOOP
 --     v_def := pg_get_functiondef(to_regprocedure(r.fn));
 --     CONTINUE WHEN strpos(v_def, r.new) = 0 AND strpos(v_def, r.old) > 0;
@@ -90,8 +106,8 @@
 --   END LOOP;
 -- END
 -- $u$;
--- DROP FUNCTION IF EXISTS public.bw_take_band_marks(uuid, jsonb, jsonb, text[]), public.bw_merge_band_marks(jsonb, jsonb, jsonb, boolean, boolean),
---   public.bw_marks_by_word(jsonb), public.bw_merge_keys(jsonb, jsonb, jsonb);
+-- DROP FUNCTION IF EXISTS public.bw_take_band_marks(uuid, jsonb, jsonb, text[]), public.bw_link_base(public.songs, uuid),
+--   public.bw_said_marks(jsonb, boolean);
 -- UPDATE public.song_links SET base = base - 'band_marks' WHERE base ? 'band_marks';
 -- ALTER TABLE public.songs DROP COLUMN IF EXISTS band_marks;
 -- COMMIT;
@@ -109,8 +125,9 @@ BEGIN
      OR to_regprocedure('public.bw_trg_live_pack_stale_song()') IS NULL
      OR to_regprocedure('public.bw_copy_song_to_band(uuid, uuid, text, text, text, text, uuid)') IS NULL
      OR to_regprocedure('public.bw_copy_song_row(public.songs, uuid, uuid, text, boolean)') IS NULL
-     OR to_regprocedure('public.bw_take_band_song(uuid, uuid, text[], jsonb)') IS NULL THEN
-    RAISE EXCEPTION '333 needs 215, 235, 284 and 326 first';
+     OR to_regprocedure('public.bw_take_band_song(uuid, uuid, text[], jsonb)') IS NULL
+     OR to_regprocedure('public.bw_propose_song(uuid, uuid, text, jsonb)') IS NULL THEN
+    RAISE EXCEPTION '333 needs 215, 235, 284, 326 and 327 first';
   END IF;
 END
 $$;
@@ -159,84 +176,67 @@ CREATE TRIGGER bw_live_pack_song
   EXECUTE FUNCTION public.bw_trg_live_pack_song();
 
 -- ── The band's version of a song of mine (326) ──────────────────────────────
-/** Key by key: what the band changed since p_base is the band's, the rest is mine (bandMarks.ts mergeMarks). */
-CREATE OR REPLACE FUNCTION public.bw_merge_keys(p_base jsonb, p_mine jsonb, p_band jsonb)
+/** All that is said on a song, to compare: each sign and color by its word, without the line's number.
+    p_same_words: my words are still the base's, so any other place is a move; if not, capitals and punctuation don't count.
+    What isn't as the app writes it is not there. The copy of the chart's signs (bars) goes with the chart. */
+CREATE OR REPLACE FUNCTION public.bw_said_marks(p jsonb, p_same_words boolean)
 RETURNS jsonb LANGUAGE sql IMMUTABLE SET search_path TO 'public'
 AS $$
-  SELECT coalesce(jsonb_object_agg(x.k, x.v) FILTER (WHERE x.v IS NOT NULL), '{}')
-    FROM (SELECT k, CASE WHEN p_band -> k IS NOT DISTINCT FROM p_base -> k THEN p_mine -> k ELSE p_band -> k END AS v
-            FROM jsonb_object_keys(p_mine || p_band) k) x;
+  SELECT coalesce(jsonb_object_agg(x.key, x.v) FILTER (WHERE x.v NOT IN ('null', 'false', '{}', '[]')), '{}')
+    FROM (SELECT e.key, CASE
+                   WHEN e.key IN ('signs', 'tints') THEN
+                     (SELECT coalesce(jsonb_agg(o.v ORDER BY o.v), '[]')
+                        FROM (SELECT i - 'l' - 'w' || jsonb_build_object('a', CASE WHEN p_same_words THEN i ->> 'a' ELSE regexp_replace(lower(i ->> 'a'), '[^[:alnum:]|-]+', '', 'g') END) AS v
+                                FROM jsonb_array_elements(CASE WHEN jsonb_typeof(e.value) = 'array' THEN e.value ELSE '[]' END) i
+                               WHERE jsonb_typeof(i) = 'object' AND jsonb_typeof(i -> 'a') = 'string') o)
+                   WHEN e.key IN ('names', 'inks', 'shapes') AND jsonb_typeof(e.value) <> 'object' THEN 'null'
+                   ELSE e.value END AS v
+            FROM jsonb_each(CASE WHEN jsonb_typeof(p) = 'object' THEN p ELSE '{}' END) e
+           WHERE e.key <> 'bars') x;
 $$;
 
-/** A list of signs by the word each is on; two that lost their word may share a name: each is its own. */
-CREATE OR REPLACE FUNCTION public.bw_marks_by_word(p_list jsonb)
-RETURNS jsonb LANGUAGE sql IMMUTABLE SET search_path TO 'public'
-AS $$
-  SELECT coalesce(jsonb_object_agg(x.a || '#' || x.n, x.v), '{}')
-    FROM (SELECT e.v, coalesce(e.v ->> 'a', '') AS a, row_number() OVER (PARTITION BY coalesce(e.v ->> 'a', '') ORDER BY e.o) AS n
-            FROM jsonb_array_elements(CASE WHEN jsonb_typeof(p_list) = 'array' THEN p_list ELSE '[]' END) WITH ORDINALITY e(v, o)) x;
-$$;
-
-/** p_words, p_chart: mine are the band's now. A sign on a word goes with the words, the copy of a chart's signs with the chart. */
-CREATE OR REPLACE FUNCTION public.bw_merge_band_marks(p_base jsonb, p_mine jsonb, p_band jsonb, p_words boolean, p_chart boolean)
-RETURNS jsonb LANGUAGE plpgsql IMMUTABLE SET search_path TO 'public'
-AS $$
-DECLARE
-  b jsonb := CASE WHEN jsonb_typeof(p_base) = 'object' THEN p_base ELSE '{}' END - 'bars';
-  m jsonb := CASE WHEN jsonb_typeof(p_mine) = 'object' THEN p_mine ELSE '{}' END - 'bars';
-  t jsonb := CASE WHEN jsonb_typeof(p_band) = 'object' THEN p_band ELSE '{}' END - 'bars';
-  v_out jsonb := m;
-  v_bars jsonb := CASE WHEN p_chart THEN p_band -> 'bars' ELSE p_mine -> 'bars' END;
-  k text;
-  v jsonb;
-BEGIN
-  IF p_words THEN
-    v_out := public.bw_merge_keys(b, m, t);
-    -- Each name, color and shape on its own.
-    FOREACH k IN ARRAY ARRAY['names', 'inks', 'shapes'] LOOP
-      v := public.bw_merge_keys(coalesce(b -> k, '{}'), coalesce(m -> k, '{}'), coalesce(t -> k, '{}'));
-      v_out := (v_out - k) || CASE WHEN v = '{}' THEN '{}' ELSE jsonb_build_object(k, v) END;
-    END LOOP;
-    -- Each sign and each colored word, by the word it is on.
-    FOREACH k IN ARRAY ARRAY['signs', 'tints'] LOOP
-      v := public.bw_merge_keys(public.bw_marks_by_word(b -> k), public.bw_marks_by_word(m -> k), public.bw_marks_by_word(t -> k));
-      v := (SELECT jsonb_agg(x.value ORDER BY x.value -> 'l' NULLS LAST, x.key) FROM jsonb_each(v) x);
-      v_out := (v_out - k) || CASE WHEN v IS NULL THEN '{}' ELSE jsonb_build_object(k, v) END;
-    END LOOP;
-  END IF;
-  IF v_bars IS NOT NULL THEN v_out := v_out || jsonb_build_object('bars', v_bars); END IF;
-  RETURN nullif(v_out, '{}');
-END;
-$$;
-
-/** The parts are taken: the band's signs on my song too. Gives back the base to keep. */
+/** The band's signs on my song, just before the parts are written on it. Gives back the base to keep. */
 CREATE OR REPLACE FUNCTION public.bw_take_band_marks(p_song_id uuid, p_base jsonb, p_now jsonb, p_parts text[])
 RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public'
 AS $$
 DECLARE
   m public.songs%ROWTYPE;
+  v_mine jsonb;
   v_words boolean;
+  v_same boolean;
   v_marks jsonb;
+  v_bars jsonb;
   v_kept jsonb := p_now || jsonb_build_object('band_marks', p_base -> 'band_marks');
 BEGIN
   -- "Keep mine", signs included.
   IF cardinality(coalesce(p_parts, '{}')) = 0 THEN RETURN v_kept; END IF;
   SELECT * INTO m FROM songs WHERE id = p_song_id;
-  v_words := public.bw_same_song_part(public.bw_song_fields(m), p_now, 'words');
-  v_marks := public.bw_merge_band_marks(p_base -> 'band_marks', m.band_marks, p_now -> 'band_marks', v_words,
-                                        public.bw_same_song_part(public.bw_song_fields(m), p_now, 'chart'));
-  -- More than a song can hold: mine as they are, and the song is taken all the same.
+  v_mine := public.bw_song_fields(m);
+  v_words := 'words' = ANY (p_parts) OR public.bw_same_song_part(v_mine, p_now, 'words');
+  v_same := public.bw_same_song_part(p_base, v_mine, 'words');
+  v_marks := CASE WHEN v_words AND public.bw_said_marks(p_base -> 'band_marks', v_same) = public.bw_said_marks(m.band_marks, v_same) THEN p_now -> 'band_marks' ELSE m.band_marks END;
+  v_marks := CASE WHEN jsonb_typeof(v_marks) = 'object' THEN v_marks - 'bars' ELSE '{}' END;
+  v_bars := CASE WHEN 'chart' = ANY (p_parts) OR public.bw_same_song_part(v_mine, p_now, 'chart') THEN p_now -> 'band_marks' -> 'bars' ELSE m.band_marks -> 'bars' END;
+  IF jsonb_typeof(v_bars) = 'array' THEN v_marks := v_marks || jsonb_build_object('bars', v_bars); END IF;
+  -- More than a song can hold (mine and the chart's copy): mine as they are, and the song is taken all the same.
   IF octet_length(v_marks::text) > 65536 THEN RETURN v_kept; END IF;
-  UPDATE songs SET band_marks = v_marks WHERE id = p_song_id AND band_marks IS DISTINCT FROM v_marks;
+  UPDATE songs SET band_marks = nullif(v_marks, '{}') WHERE id = p_song_id AND band_marks IS DISTINCT FROM nullif(v_marks, '{}');
   RETURN CASE WHEN v_words THEN p_now ELSE v_kept END;
 END;
 $$;
 
-REVOKE ALL ON FUNCTION public.bw_merge_keys(jsonb, jsonb, jsonb), public.bw_marks_by_word(jsonb), public.bw_merge_band_marks(jsonb, jsonb, jsonb, boolean, boolean),
-  public.bw_take_band_marks(uuid, jsonb, jsonb, text[]) FROM PUBLIC, anon, authenticated;
+/** The base of a new link: the band's signs are in it only if my song has them (one linked by its name never got them). */
+CREATE OR REPLACE FUNCTION public.bw_link_base(s public.songs, p_mine uuid)
+RETURNS jsonb LANGUAGE sql STABLE SET search_path TO 'public'
+AS $$
+  SELECT public.bw_song_fields(s) || CASE WHEN m.band_marks IS DISTINCT FROM s.band_marks THEN '{"band_marks": null}' ELSE '{}' END::jsonb
+    FROM songs m WHERE m.id = p_mine;
+$$;
+
+REVOKE ALL ON FUNCTION public.bw_said_marks(jsonb, boolean), public.bw_take_band_marks(uuid, jsonb, jsonb, text[]), public.bw_link_base(public.songs, uuid) FROM PUBLIC, anon, authenticated;
 
 -- The two copies of a song and 235's "not ready any more": one name more in each list, in the live bodies.
--- 326's compared song and its "take": the marks too.
+-- 326's compared song and its "take": the marks too; the links it and 327 write: their base.
 -- Run twice: nothing to do.
 DO $do$
 DECLARE
@@ -254,7 +254,10 @@ $o$, $n$tempo_map, track_arrangement, band_marks
 $n$),
     ('public.bw_trg_live_pack_stale_song()', $o$'tempo_map', 'track_arrangement'$o$, $n$'tempo_map', 'track_arrangement', 'band_marks'$n$),
     ('public.bw_song_fields(public.songs)', $o$'notes', s.notes)$o$, $n$'notes', s.notes, 'band_marks', s.band_marks)$n$),
-    ('public.bw_take_band_song(uuid, uuid, text[], jsonb)', $o$  UPDATE song_links SET base = v_now,$o$, $n$  v_now := public.bw_take_band_marks(p_song_id, k.base, v_now, p_parts); UPDATE song_links SET base = v_now,$n$)
+    ('public.bw_take_band_song(uuid, uuid, text[], jsonb)', $o$  PERFORM public.bw_write_song_parts(p_song_id, v_now,$o$, $n$  v_now := public.bw_take_band_marks(p_song_id, k.base, v_now, p_parts); PERFORM public.bw_write_song_parts(p_song_id, v_now,$n$),
+    ('public.bw_bring_songs(uuid, uuid[], uuid)', $o$v_id, public.bw_song_fields(src), src.$o$, $n$v_id, public.bw_link_base(src, v_mine), src.$n$),
+    ('public.bw_bring_songs(uuid, uuid[], uuid)', $o$base = public.bw_song_fields(src), recording$o$, $n$base = public.bw_link_base(src, v_mine), recording$n$),
+    ('public.bw_propose_song(uuid, uuid, text, jsonb)', $o$s.id, public.bw_song_fields(s))$o$, $n$s.id, public.bw_link_base(s, m.id))$n$)
   ) v(fn, old, new) LOOP
     v_def := pg_get_functiondef(to_regprocedure(r.fn));
     CONTINUE WHEN strpos(v_def, r.new) > 0;

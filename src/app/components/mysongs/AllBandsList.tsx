@@ -51,7 +51,7 @@ export const AllBandsList: React.FC<{ places: RepertoirePlace; view: 'songs' | '
   return (
     <>
       {failed.map((b) => (
-        <LoadFailed key={b.id} message={t('Could not load {band}’s songs and setlists', { band: b.name })} onRetry={refresh} />
+        <LoadFailed key={b.id} message={t('Could not load {band}’s songs and setlists', { band: b.name })} noSignal={t('No signal. Open {band}’s repertoire once with signal and it stays on this device.', { band: b.name })} onRetry={refresh} />
       ))}
       {none && !found && (
         <Card className="items-center text-center py-10 gap-1">

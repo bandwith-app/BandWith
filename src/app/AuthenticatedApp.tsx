@@ -916,6 +916,11 @@ export default function AuthenticatedApp() {
       setSaveToast({ message: t('Your votes weren’t sent: the vote on those rehearsal dates is closed.'), type: 'error', duration: 8000 });
       return;
     }
+    // The notice of a rehearsal locked in (the app closed before it left): the server would not take it.
+    if (dropped.every((d) => d.mutation.type === 'tell_locked_in')) {
+      setSaveToast({ message: t('Rehearsal scheduled. The band wasn’t told.'), type: 'error', duration: 8000 });
+      return;
+    }
     // Gear ticked with no signal (310): off the lineup since, or the gig or the item is gone.
     if (dropped.every((d) => d.mutation.type === 'pack_gear')) {
       setSaveToast({ message: t('Your gear ticks weren’t saved: the gig or its gear changed meanwhile.'), type: 'error', duration: 8000 });
@@ -1508,11 +1513,11 @@ export default function AuthenticatedApp() {
   // Live packs (plan §3.2): tidied on open/resume, downloaded ahead once agreed.
   const myBandIds = useMemo(() => (bandsLoading ? null : (realBands ?? []).map((b) => b.id)), [bandsLoading, realBands]);
   useLivePackPrefetch(events, user?.id, myBandIds);
-  // The repertoire's lyrics and setlists, once a day (same choice), and My songs with them.
+  // The repertoire's lyrics and setlists, the band in use first, and My songs with them.
   const mySongs = useMySongsOn();
   const mySpaceId = useMySpaceId(user?.id, mySongs);
   const keptPlaces = useMemo(() => myBandIds && (mySpaceId ? [...myBandIds, mySpaceId] : myBandIds), [myBandIds, mySpaceId]);
-  useRepertoirePrefetch(user?.id, keptPlaces);
+  useRepertoirePrefetch(user?.id, keptPlaces, realBand?.id);
   // How they read their songs, the same on every device of theirs (331).
   const songPagesOn = useSongPageV2();
   useEffect(() => (songPagesOn && user?.id ? startSongPrefs(user.id) : undefined), [songPagesOn, user?.id]);
@@ -3080,7 +3085,7 @@ export default function AuthenticatedApp() {
       else if (diffDays > 1) timeStr = dateName(lastTime, { weekday: 'short' });
       else if (diffDays === 1) timeStr = t("Yesterday");
       else if (diffHours > 0) timeStr = clockTime(lastTime);
-      else if (diffMins > 0) timeStr = t("{count}m", { count: diffMins });
+      else if (diffMins > 0) timeStr = t("{count} min", { count: diffMins });
 
       const bandName = currentBandName || "";
       let subtitle = "";

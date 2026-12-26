@@ -191,10 +191,15 @@ test('a new person joins, and the band asks and answers', async () => {
     })).toBe(true);
     await btn(toni, 'Confirm rehearsal').click();
     await onServer('locked', () => sql(`select 1 from events where title = 'Extra night'`).length, 1);
-    for (const p of [toni, marta]) {
-      await p.reopen();
-      await openEvent(p, 'Extra night');
-    }
+    // Closed at once, maybe before the band is told: the app tells them when it opens again, once each.
+    await toni.reopen();
+    await openEvent(toni, 'Extra night');
+    const told = () => sql<{ email: string }>(`select p.email from notifications n join profiles p on p.id = n.user_id where n.type = 'rehearsal_poll_finalized' order by 1`).map((r) => r.email);
+    await onServer('the others are told', () => told().length > 0 && !told().includes('toni@two.test'), true);
+    await toni.reopen();
+    expect(new Set(told()).size, 'once each').toBe(told().length);
+    await marta.reopen();
+    await openEvent(marta, 'Extra night');
   });
   await step('M1 a member sees no money and no admin buttons on the gig', async () => {
     await marta.reopen();

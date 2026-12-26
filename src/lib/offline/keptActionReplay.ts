@@ -15,7 +15,7 @@ import { deleteBandEvent, EventNotDeleted } from '@/lib/services/eventDelete';
 import { getEventPrivate } from '@/lib/services/eventPrivate';
 import { deletePersonalGig } from '@/lib/services/events';
 import { changeGigStatus } from '@/lib/services/gigStatus';
-import { clearPollUnavailable, markPollUnavailable, setPollVote } from '@/lib/services/rehearsalPolls';
+import { clearPollUnavailable, markPollUnavailable, setPollVote, tellLockedInNow, type KeptLockedIn } from '@/lib/services/rehearsalPolls';
 import { addGigExpense, correctSentExpense, type Transaction } from '@/lib/services/transactions';
 import { saveEventStageChecked } from '@/lib/services/eventStage';
 import { asKept, mineFields, sameSection, STAGE_FIELDS } from '@/lib/stageMerge';
@@ -25,8 +25,9 @@ import type { RefusedAction } from '@/lib/liveOutbox';
 import { EXPENSE_LABELS } from '@/lib/gigExpenses';
 import { shortDay } from '@/lib/pollDay';
 import { beforeCutoff } from './cutoff';
+import { realGigId } from './realGigIds';
 
-export const KEPT_ACTIONS = ['poll_vote', 'add_expense', 'cancel_gig', 'save_stage'] as const;
+export const KEPT_ACTIONS = ['poll_vote', 'add_expense', 'cancel_gig', 'save_stage', 'tell_locked_in'] as const;
 export type KeptActionType = (typeof KEPT_ACTIONS)[number];
 export const isKeptAction = (type: string): type is KeptActionType => (KEPT_ACTIONS as readonly string[]).includes(type);
 
@@ -79,15 +80,11 @@ export interface KeptStage {
 }
 
 /** The same thing done again before it was sent: only the last one goes. */
-/** A gig made here, by the id it has once it is created: what waits on it may still have the one from before. */
-let realId = (id: string): string => id;
-export const setRealGigIds = (fn: (id: string) => string): void => { realId = fn; };
-
 export const actionKey = (type: string, payload: unknown): string | null => {
   const p = (payload ?? {}) as { pollId?: string; eventId?: string; row?: { id?: string } };
-  if (type === 'poll_vote') return `${type}:${p.pollId}`;
+  if (type === 'poll_vote' || type === 'tell_locked_in') return `${type}:${p.pollId}`;
   if (type === 'add_expense') return `${type}:${p.row?.id}`;
-  if (type === 'cancel_gig' || type === 'save_stage' || type === 'delete_event') return `${type}:${p.eventId && realId(p.eventId)}`;
+  if (type === 'cancel_gig' || type === 'save_stage' || type === 'delete_event') return `${type}:${p.eventId && realGigId(p.eventId)}`;
   return null;
 };
 
@@ -309,10 +306,14 @@ export async function replayKeptAction(type: KeptActionType, payload: unknown): 
       return replayCancel(payload as KeptGigOff);
     case 'save_stage':
       return replayStage(payload as KeptStage);
+    case 'tell_locked_in': {
+      const { error } = await tellLockedInNow(payload as KeptLockedIn);
+      return error ? { ok: false, error } : { ok: true };
+    }
   }
 }
 
-/** As "Not saved" keeps it: what it was, for which gig, and the whole of it to send again. Votes have nothing to keep. */
+/** As "Not saved" keeps it: what it was, for which gig, and the whole of it to send again. Votes and notices have nothing to keep. */
 export function refusedAction(mutation: { id: string; type: string; payload: unknown }, titleOf: (eventId: string) => string | undefined): RefusedAction | null {
   const { type } = mutation;
   const p = mutation.payload as KeptDelete & KeptExpense;

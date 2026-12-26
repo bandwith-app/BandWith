@@ -605,7 +605,7 @@ export const YourTurnList: React.FC<{
   const headingId = React.useId();
   const shown = all || !limit ? items : items.slice(0, limit);
   const hidden = items.length - shown.length;
-  const couldNotCheck = unread && <LoadFailed compact message={t('Couldn’t check what’s waiting for you.')} onRetry={onRetry} />;
+  const couldNotCheck = unread && <LoadFailed compact message={t('Couldn’t check what’s waiting for you.')} noSignal={t('No signal. Anything else waiting for you shows when it’s back.')} onRetry={onRetry} />;
   if (!items.length && unread) {
     return (
       <section className={cn('flex flex-col gap-3', className)} aria-labelledby={headingId} data-testid="your-turn">
