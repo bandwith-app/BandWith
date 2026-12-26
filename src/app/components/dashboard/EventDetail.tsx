@@ -117,6 +117,7 @@ import { seriesUpcomingDates } from '@/lib/series';
 import { clockLabel, clockRange } from '@/lib/clock';
 import { SeriesUpcomingDates } from '@/app/components/series/SeriesUpcomingDates';
 import { prefetchStageKey } from '@/lib/stageBleNative';
+import { getSong } from '@/lib/services/songs';
 import { isPackReady, packRowFromItem, songFromRow, type LiveSong } from '@/lib/livePack';
 import { fetchSetlistRows, packOpenedEvent, readPack, readPackBySetlist } from '@/lib/livePackStore';
 import { packAllowed, readChoice } from '@/lib/livePackConsent';
@@ -1471,8 +1472,15 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     () => (event.eventId ? { id: `${event.eventId}:${event.date}`, start: startOf(event.date, event.timeSet === false ? undefined : event.time) } : undefined),
     [event.eventId, event.date, event.timeSet, event.time],
   );
-  /** The song the stage manager's device plays now (a removed one plays to its end first). */
-  const [regiaTrack, setRegiaTrack] = useState<string | null>(null);
+  /** The band is on a song removed before this phone opened the gig: read from the repertoire, in the key it had here. */
+  const readRemoved = useCallback(
+    async (row: { id: string; songId: string; key?: string; setNumber?: number }) => {
+      const { data } = await getSong(row.songId);
+      if (!data) return null;
+      return withScore(stageSongOf(songFromRow({ id: row.id, song_id: row.songId, set_number: row.setNumber, key: row.key, song: data }, t('Unknown Song'))), scores);
+    },
+    [scores, t],
+  );
   const stageLive = useStageLive({
     eventId: isPersonalGig ? undefined : event.eventId,
     setlistId: event.setlistId,
@@ -1484,7 +1492,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     regia: regiaBridge,
     v2: liveV2,
     resume: liveResume,
-    track: regiaTrack,
+    readRemoved,
+    unread: setlistError,
   });
   // Stage manager mode: a device wired to the mixer (an admin's, or the
   // member's named for this event) plays the songs' audio; Play moves the
@@ -1519,11 +1528,6 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     // On standby (another admin leads) Play asks for the lead first (Codex audit 12-17, 03 #1).
     leads: stageLive.isLeader,
   });
-  const heardRegia = stageRegia.nowPlaying?.state;
-  const trackNow = stageRegia.on
-    ? ['loading', 'playing', 'paused'].includes(stageRegia.status) ? stageRegia.loadedId : null
-    : heardRegia?.playing ? heardRegia.songId : null;
-  useEffect(() => setRegiaTrack(trackNow), [trackNow]);
   const liveSong = stageLive.songs[stageLive.index];
   // The floor wedge's Count in (the countdown itself is Stage mode's).
   const [countStyle, setCountStyle, countStyleFailed] = useBandCountInStyle(isStageOpen ? event.band_id ?? undefined : undefined);

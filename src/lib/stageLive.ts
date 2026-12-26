@@ -28,7 +28,29 @@ export interface StageLiveState {
   order: string[] | null;
   /** Songs struck off for tonight (row ids): shown crossed out, Prev / Next skip them. */
   skipped?: string[];
+  /** The current song was removed from the setlist and the band is still on it: what a phone without its row needs to show it. */
+  removed?: RemovedSong;
 }
+
+export interface RemovedSong {
+  /** songs.id. */
+  songId: string;
+  title: string;
+  /** The key it had in this setlist. */
+  key?: string;
+  setNumber?: number;
+}
+
+const parseRemoved = (v: unknown): RemovedSong | null => {
+  const p = v as Record<string, unknown> | null;
+  if (!p || typeof p !== 'object' || typeof p.songId !== 'string' || !p.songId || typeof p.title !== 'string') return null;
+  return {
+    songId: p.songId,
+    title: p.title.slice(0, 200),
+    ...(typeof p.key === 'string' && p.key.length <= 8 ? { key: p.key } : {}),
+    ...(typeof p.setNumber === 'number' && Number.isInteger(p.setNumber) ? { setNumber: p.setNumber } : {}),
+  };
+};
 
 /** Start of the clock floor below (2024-01-01 UTC). */
 const SEQ_EPOCH_MS = Date.UTC(2024, 0, 1);
@@ -81,12 +103,14 @@ export const parseStageState = (payload: unknown): StageLiveState | null => {
   }
   const skipped =
     Array.isArray(p.skipped) && p.skipped.length <= 500 && p.skipped.every((x) => typeof x === 'string') ? (p.skipped as string[]) : null;
+  const removed = p.songId ? parseRemoved(p.removed) : null;
   return {
     seq: p.seq,
     from: p.from,
     songId: (p.songId as string | null) ?? null,
     order: (p.order as string[] | null) ?? null,
     ...(skipped && skipped.length ? { skipped } : {}),
+    ...(removed ? { removed } : {}),
   };
 };
 

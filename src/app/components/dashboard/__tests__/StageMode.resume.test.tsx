@@ -1,6 +1,6 @@
 import React from 'react';
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
-import { render, screen, cleanup, fireEvent, act } from '@testing-library/react';
+import { render, screen, cleanup, fireEvent } from '@testing-library/react';
 
 vi.mock('@/lib/haptics', () => ({
   haptic: { tap: vi.fn(), medium: vi.fn(), confirm: vi.fn(), delete: vi.fn(), selection: vi.fn() },
@@ -78,20 +78,5 @@ describe('Live opened where it was', () => {
     stage(live({ isLeader: true, index: 1, resumed: false, startOver: vi.fn() }));
     expect(screen.queryByText(/^Back at/)).toBeNull();
     expect(screen.queryByRole('button', { name: 'Start from the top' })).toBeNull();
-  });
-});
-
-describe('the song on screen was removed from the setlist by someone', () => {
-  it('one quiet line says which, for a while, with nothing to tap', () => {
-    vi.useFakeTimers();
-    try {
-      stage(live({ index: 1, removed: { title: 'First Light', at: Date.now() } }));
-      const line = screen.getByText('First Light was removed from the setlist');
-      expect(line.getAttribute('role')).toBe('status');
-      act(() => vi.advanceTimersByTime(8_100));
-      expect(screen.queryByText(/was removed from the setlist/)).toBeNull();
-    } finally {
-      vi.useRealTimers();
-    }
   });
 });

@@ -16,6 +16,8 @@ let lastKey = '';
 const skew: Record<string, number> = {};
 /** Every broadcast, by event. */
 const sent: string[] = [];
+/** What was said of the song and the order. */
+const states: Record<string, unknown>[] = [];
 /** Who told their place. */
 const told: string[] = [];
 /** The band is on 1.0.36: nobody knows the 'resume' event. */
@@ -23,6 +25,7 @@ let deaf = false;
 const bus = {
   send(from: string, topic: string, event: string, payload: unknown) {
     sent.push(event);
+    if ('order' in (payload as object)) states.push(payload as Record<string, unknown>);
     if (event === 'resume') told.push(from);
     if (event === 'resume' && deaf) return;
     // Answers to pings: the old event, and the one for members' pings on the clock topic (#283).
@@ -97,30 +100,42 @@ import { useStageLive } from '../useStageLive';
 import { startPlayhead, stopPlayhead } from '@/lib/playhead';
 
 // The current song is taken out of the setlist by someone else, mid-show (review of Live, Dec 26): the
-// deleted row stayed "current" inside, so removing an earlier song later jumped one song ahead.
+// next one showed with no word, the deleted row stayed "current" inside, and removing an earlier song
+// later jumped one song ahead. Nothing that comes or goes moves what is being read: the song stays, on
+// every phone, until the leader moves on.
 // Made-up set for a Hoboken bar gig.
-type Row = { id: string; songId: string; title: string; bpm?: number; lyrics?: string; durationSeconds?: number };
+type Row = { id: string; songId: string; title: string; artist?: string; lyrics?: string };
 const TITLES = ['Harbor Lights', 'Paper Boats', 'First Light', 'River Street', 'Last Train'];
-const SONGS: Row[] = TITLES.map((title, i) => ({ id: `row-${i + 1}`, songId: `song-${i + 1}`, title, durationSeconds: 180 }));
+const SONGS: Row[] = TITLES.map((title, i) => ({ id: `row-${i + 1}`, songId: `song-${i + 1}`, title, artist: 'The Harbor Lights' }));
 const without = (...ids: string[]) => SONGS.filter((s) => !ids.includes(s.id));
-type Props = { isLeader: boolean; songs: Row[]; track?: string | null; open?: boolean };
+type Props = { isLeader: boolean; songs: Row[]; open?: boolean; unread?: boolean; readRemoved?: (row: { id: string; songId: string }) => Promise<Row | null> };
 const phone = (name: string, isLeader: boolean, over: Partial<Props> = {}) => {
   nextName = name;
   const p: Props = { isLeader, songs: SONGS, ...over };
-  const hook = renderHook((q: Props) => useStageLive({ eventId: 'gig-1', setlistId: 'list-1', open: true, ...q }), { initialProps: p });
+  const hook = renderHook((q: Props) => useStageLive<Row>({ eventId: 'gig-1', setlistId: 'list-1', open: true, ...q }), { initialProps: p });
   return { ...hook, set: (next: Partial<Props>) => { Object.assign(p, next); hook.rerender({ ...p }); } };
 };
-const wait = (ms: number) => act(() => vi.advanceTimersByTime(ms));
-const states = () => sent.filter((e) => e === 'state').length;
 type Phone = ReturnType<typeof phone>;
+const wait = (ms: number) => act(() => vi.advanceTimersByTime(ms));
 const at = (p: Phone) => p.result.current.currentId;
+const ids = (p: Phone) => p.result.current.songs.map((s) => s.id);
+const next = (p: Phone, by = 1) => act(() => p.result.current.go(by));
 const play = (p: Phone, songId: string) =>
   act(() => p.result.current.playhead.set(startPlayhead({ from: p.result.current.clientId, songId, bpm: 120, startAt: performance.timeOrigin + performance.now() })));
+/** Leader and follower on song 3 for a while. */
+const band = (from = 2) => {
+  const lead = phone('Maya Chen', true);
+  const sax = phone('Leo Park', false);
+  act(() => lead.result.current.select(from));
+  wait(6_000);
+  return { lead, sax, both: (over: Partial<Props>) => [lead, sax].forEach((p) => p.set(over)) };
+};
 
 beforeEach(() => {
   localStorage.clear();
   phones.length = 0;
   sent.length = 0;
+  states.length = 0;
   told.length = 0;
   deaf = false;
   bleServed.length = 0;
@@ -131,188 +146,169 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-describe('the current song is removed from the setlist while Live is open', () => {
-  it('leader: the song shown is the current one, sent to the band, and says which was removed', () => {
-    const lead = phone('Maya Chen', true);
-    act(() => lead.result.current.select(2));
-    const before = states();
-    lead.set({ songs: without('row-3') });
-    expect(at(lead)).toBe('row-4');
-    expect(lead.result.current.removed?.title).toBe('First Light');
-    expect(states()).toBe(before + 1);
-    // An earlier song removed later: the song stays, it doesn't jump one ahead.
-    lead.set({ songs: without('row-3', 'row-1') });
-    expect(at(lead)).toBe('row-4');
-    act(() => lead.result.current.go(1));
-    expect(at(lead)).toBe('row-5');
+describe('the song on screen is removed from the setlist while Live is open', () => {
+  it('it stays on every phone, said in its artist’s place, until the leader moves on; then it is gone', () => {
+    const { lead, sax, both } = band();
+    both({ songs: without('row-3') });
+    wait(600_000);
+    for (const p of [lead, sax]) {
+      expect(at(p)).toBe('row-3');
+      expect(ids(p)).toEqual(['row-1', 'row-2', 'row-3', 'row-4', 'row-5']);
+      expect(p.result.current.songs[2]).toMatchObject({ title: 'First Light', artist: 'Removed from the setlist' });
+      expect(p.result.current.removed).toBe('First Light');
+      expect(p.result.current.savedSongs).toHaveLength(4);
+    }
+    next(lead);
+    for (const p of [lead, sax]) {
+      expect(at(p)).toBe('row-4');
+      expect(ids(p)).toEqual(['row-1', 'row-2', 'row-4', 'row-5']);
+      expect(p.result.current.removed).toBeNull();
+    }
   });
 
-  it('a follower stays with the leader, also when only its own setlist has caught up', () => {
-    const lead = phone('Maya Chen', true);
-    const sax = phone('Leo Park', false);
-    act(() => lead.result.current.select(2));
-    sax.set({ songs: without('row-3') });
-    expect(at(sax)).toBe('row-4');
-    expect(sax.result.current.removed?.title).toBe('First Light');
-    lead.set({ songs: without('row-3') });
-    lead.set({ songs: without('row-3', 'row-1') });
-    sax.set({ songs: without('row-3', 'row-1') });
-    expect([at(lead), at(sax)]).toEqual(['row-4', 'row-4']);
-    expect(sax.result.current.following).toBe(true);
+  it('an older app: told its place while the band is on it, then the order without it, so nothing holds back the next change', () => {
+    const { lead, both } = band();
+    both({ songs: without('row-3') });
+    const last = () => states[states.length - 1];
+    expect(last()).toMatchObject({ songId: 'row-3', order: ['row-1', 'row-2', 'row-3', 'row-4', 'row-5'] });
+    next(lead);
+    expect(last()).toMatchObject({ songId: 'row-4', order: ['row-1', 'row-2', 'row-4', 'row-5'] });
+    expect(last()).not.toHaveProperty('removed');
+    next(lead);
+    expect(last()).toMatchObject({ songId: 'row-5', order: null });
   });
 
-  it('a follower who joins later lands on the band’s song, not on the first', () => {
-    const lead = phone('Maya Chen', true);
-    act(() => lead.result.current.select(2));
-    lead.set({ songs: without('row-3') });
-    const late = phone('Leo Park', false, { songs: without('row-3') });
-    wait(3_000);
-    expect(at(late)).toBe('row-4');
-    expect(late.result.current.removed).toBeNull();
+  it('Previous starts from its old place too', () => {
+    const { lead, sax, both } = band();
+    both({ songs: without('row-3') });
+    next(lead, -1);
+    expect([at(lead), at(sax)]).toEqual(['row-2', 'row-2']);
   });
 
-  it('…also while the band still plays the removed song', () => {
-    const lead = phone('Maya Chen', true);
-    act(() => lead.result.current.select(2));
-    play(lead, 'row-3');
-    lead.set({ songs: without('row-3') });
-    const late = phone('Leo Park', false, { songs: without('row-3') });
-    wait(3_000);
-    expect(at(late)).toBe('row-4');
-  });
-
-  it('two removed in a row, and two at once', () => {
-    const lead = phone('Maya Chen', true);
-    const sax = phone('Leo Park', false);
-    act(() => lead.result.current.select(1));
-    for (const p of [lead, sax]) p.set({ songs: without('row-2') });
+  it('an earlier song removed after it: nobody jumps ahead', () => {
+    const { lead, sax, both } = band();
+    both({ songs: without('row-3') });
+    both({ songs: without('row-3', 'row-1') });
     expect([at(lead), at(sax)]).toEqual(['row-3', 'row-3']);
-    for (const p of [lead, sax]) p.set({ songs: without('row-2', 'row-3', 'row-4') });
+    next(lead);
+    both({ songs: without('row-3', 'row-1', 'row-2') });
+    expect([at(lead), at(sax)]).toEqual(['row-4', 'row-4']);
+  });
+
+  it('two in a row: the one on screen, then the one after it', () => {
+    const { lead, sax, both } = band(1);
+    both({ songs: without('row-2') });
+    both({ songs: without('row-2', 'row-3') });
+    expect([at(lead), at(sax)]).toEqual(['row-2', 'row-2']);
+    next(lead);
+    expect([at(lead), at(sax)]).toEqual(['row-4', 'row-4']);
+    both({ songs: without('row-2', 'row-3', 'row-4') });
+    expect([at(lead), at(sax)]).toEqual(['row-4', 'row-4']);
+    next(lead);
     expect([at(lead), at(sax)]).toEqual(['row-5', 'row-5']);
-    expect(lead.result.current.removed?.title).toBe('First Light');
   });
 
-  it('the last song: the one before it', () => {
-    const lead = phone('Maya Chen', true);
-    const sax = phone('Leo Park', false);
-    act(() => lead.result.current.select(4));
-    for (const p of [lead, sax]) p.set({ songs: without('row-5') });
-    expect([at(lead), at(sax)]).toEqual(['row-4', 'row-4']);
-    for (const p of [lead, sax]) p.set({ songs: without('row-5', 'row-1') });
+  it('the last song: Previous goes to the one before it', () => {
+    const { lead, sax, both } = band(4);
+    both({ songs: without('row-5') });
+    expect([at(lead), at(sax)]).toEqual(['row-5', 'row-5']);
+    next(lead, -1);
     expect([at(lead), at(sax)]).toEqual(['row-4', 'row-4']);
   });
 
-  it('the only song: nothing is current, and one added later is', () => {
-    const lead = phone('Maya Chen', true, { songs: [SONGS[0]] });
-    act(() => lead.result.current.select(0));
-    lead.set({ songs: [] });
-    expect(at(lead)).toBeNull();
-    expect(lead.result.current.removed?.title).toBe('Harbor Lights');
-    lead.set({ songs: [SONGS[3], SONGS[4]] });
-    expect(at(lead)).toBe('row-4');
-  });
-
-  it('the first song, nobody moved yet: the next one, said on screen, nothing sent', () => {
-    const lead = phone('Maya Chen', true);
-    lead.set({ songs: without('row-1') });
-    expect(at(lead)).toBe('row-2');
-    expect(lead.result.current.removed?.title).toBe('Harbor Lights');
-    expect(states()).toBe(0);
-  });
-
-  it('while it plays nothing moves, on any phone; stopped, the band goes on', () => {
-    const lead = phone('Maya Chen', true);
-    const sax = phone('Leo Park', false);
-    act(() => lead.result.current.select(2));
-    play(lead, 'row-3');
-    for (const p of [lead, sax]) p.set({ songs: without('row-3') });
-    wait(30_000);
+  it('the only song, or the whole setlist emptied: it stays; a song added later is the next', () => {
+    const { lead, sax, both } = band();
+    both({ songs: [] });
     expect([at(lead), at(sax)]).toEqual(['row-3', 'row-3']);
-    expect(lead.result.current.songs.map((s) => s.id)).toEqual(['row-1', 'row-2', 'row-3', 'row-4', 'row-5']);
-    expect(lead.result.current.savedSongs).toHaveLength(4);
-    expect(lead.result.current.removed).toBeNull();
+    expect(ids(lead)).toEqual(['row-3']);
+    both({ songs: [{ id: 'row-9', songId: 'song-9', title: 'Encore' }] });
+    expect([at(lead), at(sax)]).toEqual(['row-3', 'row-3']);
+    act(() => lead.result.current.select(ids(lead).indexOf('row-9')));
+    expect([at(lead), at(sax)]).toEqual(['row-9', 'row-9']);
+  });
+
+  it('the first song, nobody moved yet: the same', () => {
+    const lead = phone('Maya Chen', true);
+    const sax = phone('Leo Park', false);
+    wait(6_000);
+    for (const p of [lead, sax]) p.set({ songs: without('row-1') });
+    expect([at(lead), at(sax)]).toEqual(['row-1', 'row-1']);
+    next(lead);
+    expect([at(lead), at(sax)]).toEqual(['row-2', 'row-2']);
+  });
+
+  it('a count or a Play on it still works, and reaches the band', () => {
+    const { lead, sax, both } = band();
+    both({ songs: without('row-3') });
+    play(lead, 'row-3');
+    expect(sax.result.current.playhead.state).toMatchObject({ on: true, songId: 'row-3' });
+    expect([at(lead), at(sax)]).toEqual(['row-3', 'row-3']);
     act(() => lead.result.current.playhead.set(stopPlayhead(lead.result.current.playhead.state!)));
-    expect([at(lead), at(sax)]).toEqual(['row-4', 'row-4']);
-    expect(lead.result.current.songs).toHaveLength(4);
-    expect(lead.result.current.removed?.title).toBe('First Light');
+    expect([at(lead), at(sax)]).toEqual(['row-3', 'row-3']);
   });
 
-  it('played to its end: the band goes on by itself', () => {
-    const lead = phone('Maya Chen', true);
-    act(() => lead.result.current.select(2));
-    play(lead, 'row-3');
+  it('a follower who joins meanwhile gets the band’s song, its words read from the repertoire', async () => {
+    const { lead } = band();
     lead.set({ songs: without('row-3') });
-    wait(170_000);
-    expect(at(lead)).toBe('row-3');
-    wait(15_000);
-    expect(at(lead)).toBe('row-4');
-    expect(lead.result.current.playhead.state?.on).toBe(false);
+    const readRemoved = vi.fn(async (row: { id: string; songId: string }) => ({ ...SONGS[2], id: row.id, lyrics: 'Down by the river' }));
+    const late = phone('Ana Ruiz', false, { songs: without('row-3'), readRemoved });
+    expect(at(late)).toBe('row-3');
+    expect(late.result.current.songs[late.result.current.index]).toMatchObject({ title: 'First Light', artist: 'Removed from the setlist' });
+    expect(ids(late)).toEqual(['row-1', 'row-2', 'row-3', 'row-4', 'row-5']);
+    await act(async () => {});
+    expect(readRemoved).toHaveBeenCalledWith(expect.objectContaining({ id: 'row-3', songId: 'song-3' }));
+    expect(late.result.current.songs[late.result.current.index].lyrics).toBe('Down by the river');
+    next(lead);
+    expect(at(late)).toBe('row-4');
+    expect(ids(late)).toEqual(['row-1', 'row-2', 'row-4', 'row-5']);
   });
 
-  it('Next while it still plays goes to the song after it', () => {
-    const lead = phone('Maya Chen', true);
-    act(() => lead.result.current.select(2));
-    play(lead, 'row-3');
-    lead.set({ songs: without('row-3') });
-    act(() => lead.result.current.go(1));
-    expect(at(lead)).toBe('row-4');
-    expect(lead.result.current.songs).toHaveLength(4);
-  });
-
-  it('the stage manager’s track of the removed song plays to its end first', () => {
-    const lead = phone('Maya Chen', true);
-    act(() => lead.result.current.select(2));
-    lead.set({ track: 'row-3' });
-    lead.set({ songs: without('row-3') });
-    wait(60_000);
-    expect(at(lead)).toBe('row-3');
-    lead.set({ track: null });
-    expect(at(lead)).toBe('row-4');
-    expect(lead.result.current.removed?.title).toBe('First Light');
+  it('a follower on their own: their song stays too, and Follow brings back the band’s', () => {
+    const { lead, sax, both } = band();
+    next(sax);
+    act(() => sax.result.current.stayHere());
+    both({ songs: without('row-4') });
+    expect([at(lead), at(sax)]).toEqual(['row-3', 'row-4']);
+    expect(lead.result.current.removed).toBeNull();
+    both({ songs: without('row-4', 'row-3') });
+    act(() => sax.result.current.setFollowing(true));
+    expect([at(lead), at(sax)]).toEqual(['row-3', 'row-3']);
+    expect(ids(sax)).toEqual(['row-1', 'row-2', 'row-3', 'row-5']);
   });
 
   it('a song played off the setlist, its row still on the way, is left alone', () => {
-    const lead = phone('Maya Chen', true);
-    const sax = phone('Leo Park', false);
-    act(() => lead.result.current.select(1));
-    wait(6_000);
-    const order = ['row-1', 'row-2', 'row-9', 'row-3', 'row-4', 'row-5'];
-    act(() => lead.result.current.jumpTo('row-9', order));
+    const { lead, sax, both } = band(1);
+    act(() => lead.result.current.jumpTo('row-9', ['row-1', 'row-2', 'row-9', 'row-3', 'row-4', 'row-5']));
     expect([at(lead), at(sax)]).toEqual(['row-2', 'row-2']);
     expect(lead.result.current.removed).toBeNull();
-    const added = { id: 'row-9', songId: 'song-9', title: 'Encore' };
-    for (const p of [lead, sax]) p.set({ songs: [...SONGS.slice(0, 2), added, ...SONGS.slice(2)] });
+    both({ songs: [...SONGS.slice(0, 2), { id: 'row-9', songId: 'song-9', title: 'Encore' }, ...SONGS.slice(2)] });
     expect([at(lead), at(sax)]).toEqual(['row-9', 'row-9']);
   });
 
   it('an order moved tonight doesn’t hold back later changes once a song of it is removed', () => {
-    const lead = phone('Maya Chen', true);
-    const sax = phone('Leo Park', false);
-    act(() => lead.result.current.select(0));
+    const { lead, sax } = band(0);
     act(() => lead.result.current.move(4, 1));
-    const moved = [SONGS[0], SONGS[4], SONGS[1], SONGS[3]];
-    sax.set({ songs: moved });
+    sax.set({ songs: [SONGS[0], SONGS[4], SONGS[1], SONGS[3]] });
     sax.set({ songs: [SONGS[0], SONGS[1], SONGS[4], SONGS[3]] });
-    expect(sax.result.current.songs.map((s) => s.id)).toEqual(['row-1', 'row-2', 'row-5', 'row-4']);
+    expect(ids(sax)).toEqual(['row-1', 'row-2', 'row-5', 'row-4']);
   });
 
-  it('a reload that finds nothing for a moment removes no song', () => {
-    const lead = phone('Maya Chen', true);
-    act(() => lead.result.current.select(2));
-    const before = states();
-    lead.set({ songs: [] });
-    lead.set({ songs: SONGS });
+  it('a setlist that couldn’t be read removes nothing: the song stays, and nothing is said', () => {
+    const { lead } = band();
+    lead.set({ songs: [], unread: true });
     expect(at(lead)).toBe('row-3');
     expect(lead.result.current.removed).toBeNull();
-    expect(states()).toBe(before);
+    expect(lead.result.current.songs[0].artist).toBe('The Harbor Lights');
+    lead.set({ songs: SONGS, unread: false });
+    expect(at(lead)).toBe('row-3');
+    expect(ids(lead)).toHaveLength(5);
   });
 
-  it('the leader’s next move still wins', () => {
-    const lead = phone('Maya Chen', true);
-    const sax = phone('Leo Park', false);
-    act(() => lead.result.current.select(2));
-    sax.set({ songs: without('row-3') });
-    act(() => lead.result.current.select(0));
-    expect(at(sax)).toBe('row-1');
+  it('Live closed and opened again: the setlist as it is, on the song after it', () => {
+    const { lead } = band();
+    lead.set({ songs: without('row-3') });
+    lead.set({ open: false });
+    lead.set({ open: true });
+    expect(ids(lead)).toEqual(['row-1', 'row-2', 'row-4', 'row-5']);
   });
 });

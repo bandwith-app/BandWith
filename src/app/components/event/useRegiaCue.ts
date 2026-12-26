@@ -7,7 +7,7 @@
 import { useMemo } from 'react';
 import { liveArrangement } from '@/lib/arrangement';
 import type { CountInState } from '@/lib/countIn';
-import { buildTimeline, playheadAt, type PlayheadState } from '@/lib/playhead';
+import { buildTimeline, type PlayheadState } from '@/lib/playhead';
 import { audioCue, countedIn } from '@/lib/playSequence';
 import { normalizeLyrics } from '@/lib/songFormat';
 import { songTempo } from '@/lib/tempoMap';
@@ -35,8 +35,11 @@ export interface CueSong {
   trackArrangement?: unknown;
 }
 
-const cueTimeline = (song: CueSong) =>
-  buildTimeline({
+export function regiaCueOf(state: PlayheadState | null | undefined, offset: number, songs: CueSong[], countIn?: CountInState | null): RegiaCue | null {
+  if (!state?.on) return null;
+  const song = songs.find((s) => s.id && s.id === state.songId);
+  if (!song) return null;
+  const timeline = buildTimeline({
     chart: song.chart,
     form: song.form,
     lyrics: normalizeLyrics(song.lyrics),
@@ -50,23 +53,6 @@ const cueTimeline = (song: CueSong) =>
     tempoMap: songTempo(song),
     tempoMarks: true,
   });
-
-/** A song with no length and no bars to follow is over this long after bar 1. */
-const NO_LENGTH_S = 360;
-/** Bar 1 was this long ago (on the clock of who started it): a song counted in, with nothing else to say when it ends. */
-export const lengthOver = (song: Pick<CueSong, 'durationSeconds'>, startAt: number, leaderNow: number) => leaderNow > startAt + (song.durationSeconds || NO_LENGTH_S) * 1000;
-
-/** The shared playhead ran past the end of `song`. `offset`: its sender's clock minus this one's. */
-export function songOver(song: CueSong, state: PlayheadState, now: number, offset: number): boolean {
-  const timeline = cueTimeline(song);
-  return timeline ? playheadAt(timeline, state, now, offset).done : lengthOver(song, state.startAt, now + offset);
-}
-
-export function regiaCueOf(state: PlayheadState | null | undefined, offset: number, songs: CueSong[], countIn?: CountInState | null): RegiaCue | null {
-  if (!state?.on) return null;
-  const song = songs.find((s) => s.id && s.id === state.songId);
-  if (!song) return null;
-  const timeline = cueTimeline(song);
   // Arranged (S3): the band plays the sections in another order than the
   // recording; a file can't be cut on stage, so the Regia plays none. The
   // sections of a cut track (D4) are the file's own order: it plays.
