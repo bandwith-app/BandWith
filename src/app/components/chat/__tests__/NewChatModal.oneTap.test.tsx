@@ -51,3 +51,11 @@ it('two quick taps make one chat; one that failed says so and can be tapped agai
   fireEvent.click(screen.getByRole('button', { name: /Velvet Static/ }));
   await waitFor(() => expect(made).toHaveBeenCalledTimes(1));
 });
+
+it('the sheet is as light or dark as the app, not black over a light page', async () => {
+  render(<NewChatModal onClose={() => {}} onChatCreated={() => {}} />);
+  await screen.findByRole('button', { name: /Velvet Static/ });
+  const sheet = screen.getByRole('dialog');
+  expect(sheet).toHaveClass('bg-background', 'text-foreground');
+  expect(sheet.outerHTML).not.toMatch(/\bdark\b|(?:bg|text|border)-sheet|text-white\//);
+});

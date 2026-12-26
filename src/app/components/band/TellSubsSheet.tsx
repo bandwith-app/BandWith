@@ -212,6 +212,7 @@ export const TellSubsSheet: React.FC<{
   const money = (n: number, currency?: string | null) => moneyWithCents(n, currency ? currencySymbol(currency) : getActiveSymbol(), intlLocale());
   return (
     <BwSheet
+      tone="light"
       open={open}
       onClose={onClose}
       overline={`${ctx.eventTitle} · ${ctx.dateLabel}`}
@@ -221,7 +222,7 @@ export const TellSubsSheet: React.FC<{
         action ? (
           // A long label gets the whole width (phone), above Cancel.
           <div className="flex flex-col-reverse gap-2">
-            <PillButton variant="white" onClick={onClose} disabled={action.busy}>
+            <PillButton variant="outline" onClick={onClose} disabled={action.busy}>
               {t('Cancel')}
             </PillButton>
             <PillButton variant={action.danger ? 'danger' : 'primary'} loading={action.busy} onClick={action.onClick}>
@@ -229,18 +230,18 @@ export const TellSubsSheet: React.FC<{
             </PillButton>
           </div>
         ) : (
-          <PillButton variant="white" onClick={onClose}>
+          <PillButton variant="outline" onClick={onClose}>
             {t('Done')}
           </PillButton>
         )
       }
     >
-      {note && <p className="bw-body-md text-sheet-foreground/80 mb-3">{note}</p>}
-      {emailing && <p className="bw-body-md text-sheet-foreground/80 mb-3">{emailing}</p>}
+      {note && <p className="bw-body-md text-muted-foreground mb-3">{note}</p>}
+      {emailing && <p className="bw-body-md text-muted-foreground mb-3">{emailing}</p>}
       <ul className="flex flex-col gap-3" aria-label={t('Subs to tell')}>
         {subs.map(({ deputy, request, gigs, rehearsals, notEmailed: changeNotEmailed }) => (
-          <li key={request.id} className="rounded-[16px] bg-sheet-foreground/[0.08] p-3 flex flex-col gap-3">
-            <p className="bw-body-md text-sheet-foreground">
+          <li key={request.id} className="rounded-[16px] bg-card p-3 flex flex-col gap-3">
+            <p className="bw-body-md text-foreground">
               {ctx.rehearsal && reason !== 'back_on'
                 ? off
                   ? ctx.series

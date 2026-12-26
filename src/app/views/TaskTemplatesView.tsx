@@ -570,6 +570,7 @@ const BandTaskTemplates: React.FC<TaskTemplatesViewProps> = ({ onBack, bandId, o
       {/* Portal: inside this screen (its own z-70 layer, a scroller) the sheet
           sat under other layers and iOS gave its X and drag no touches. */}
       <BwSheet
+        tone="light"
         open={!!selectedTemplate}
         onClose={() => setSelectedTemplate(null)}
         portal
@@ -604,21 +605,21 @@ const BandTaskTemplates: React.FC<TaskTemplatesViewProps> = ({ onBack, bandId, o
                 <Tag variant="solid">{t('Default list')}</Tag>
               </div>
             )}
-            {selectedTemplate.description && <p className="bw-body-md text-sheet-foreground/80">{selectedTemplate.description}</p>}
+            {selectedTemplate.description && <p className="bw-body-md text-muted-foreground">{selectedTemplate.description}</p>}
             {/* What can be done with it, and by whom (240): members otherwise saw no button and no reason. */}
             {(selectedTemplate.is_default || !canEdit) && (
-              <p className="bw-body-sm text-sheet-foreground/80">
+              <p className="bw-body-sm text-muted-foreground">
                 {selectedTemplate.is_default ? t('Admins add lists to gigs. Default lists can’t be deleted.') : t('Admins add lists to gigs.')}
               </p>
             )}
-            <p className="bw-label-sm text-sheet-foreground/85">{countText(selectedTemplate.tasks.length)}</p>
+            <p className="bw-label-sm text-muted-foreground">{countText(selectedTemplate.tasks.length)}</p>
             <ol className="flex flex-col gap-2">
               {selectedTemplate.tasks.map((task, i) => {
                 const due = formatDueOffset(task.dueOffset);
                 const who = taskPeopleNames(task.who ?? [], people, { id: userId, label: t('You') });
                 return (
-                  <li key={task.id} className="flex items-center gap-3 p-4 rounded-[16px] bg-sheet-foreground/[0.08]">
-                    <span className="w-8 h-8 rounded-full border-[1.5px] border-sheet-foreground/40 flex items-center justify-center bw-label-sm shrink-0">
+                  <li key={task.id} className="flex items-center gap-3 p-4 rounded-[16px] bg-card">
+                    <span className="w-8 h-8 rounded-full border-[1.5px] border-border flex items-center justify-center bw-label-sm shrink-0">
                       {i + 1}
                     </span>
                     <div className="flex-1 min-w-0 flex flex-col gap-1">
@@ -626,12 +627,12 @@ const BandTaskTemplates: React.FC<TaskTemplatesViewProps> = ({ onBack, bandId, o
                       {(due || who || task.required) && (
                         <div className="flex items-center gap-2 flex-wrap">
                           {due && (
-                            <span className="bw-body-sm text-sheet-foreground/70 inline-flex items-center gap-1.5">
+                            <span className="bw-body-sm text-muted-foreground inline-flex items-center gap-1.5">
                               <Calendar className="w-3.5 h-3.5" />
                               {due}
                             </span>
                           )}
-                          {who && <span className="bw-body-sm text-sheet-foreground/70 [overflow-wrap:anywhere]">{who}</span>}
+                          {who && <span className="bw-body-sm text-muted-foreground [overflow-wrap:anywhere]">{who}</span>}
                           {task.required && <Tag variant="accent">{t('Required')}</Tag>}
                         </div>
                       )}

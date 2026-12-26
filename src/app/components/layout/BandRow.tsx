@@ -26,7 +26,7 @@ export const BandRow: React.FC<{
       whileTap={{ scale: 0.98 }}
       className={cn(
         'w-full text-left p-4 rounded-[16px] flex items-center gap-3',
-        active ? 'bg-sheet-foreground text-sheet' : 'bg-sheet-foreground/[0.08] text-sheet-foreground',
+        active ? 'bg-foreground text-background' : 'bg-card text-foreground',
       )}
     >
       <BandAvatar logoUrl={logoUrl} initials={initials} className="w-11 h-11 bw-h3" />
@@ -35,13 +35,13 @@ export const BandRow: React.FC<{
         <span className="bw-label-xs">{isAdmin ? t('Admin') : t('Member')}</span>
         <span className="bw-h3 truncate">{name}</span>
         {members != null && (
-          <span className={cn('bw-body-sm', !active && 'text-sheet-foreground/70')}>
+          <span className={cn('bw-body-sm', !active && 'text-muted-foreground')}>
             {members === 1 ? t('{count} member', { count: members }) : t('{count} members', { count: members })}
           </span>
         )}
       </span>
       {active && (
-        <Tag variant="subtle" className="bg-sheet text-sheet-foreground">
+        <Tag variant="subtle" className="bg-background text-foreground">
           {t('Active')}
         </Tag>
       )}

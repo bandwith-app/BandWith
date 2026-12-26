@@ -370,6 +370,7 @@ const BandFilesScreen: React.FC<{ bandId?: string | null }> = ({ bandId: forBand
       )}
       {/* The last file rests above the mini player (12-20 case 26). */}
       <BwSheet
+        tone="light"
         open={!!renaming}
         onClose={() => setRenaming(null)}
         title={t('Rename file')}
@@ -386,7 +387,7 @@ const BandFilesScreen: React.FC<{ bandId?: string | null }> = ({ bandId: forBand
           </div>
         }
       >
-        <PillField tone="sheet" label={t('Name')} value={newName} maxLength={200} readOnly={renameRefused} onChange={(e) => { setNewName(e.target.value); resetName(); }} />
+        <PillField label={t('Name')} value={newName} maxLength={200} readOnly={renameRefused} onChange={(e) => { setNewName(e.target.value); resetName(); }} />
       </BwSheet>
       <ConfirmSheet
         open={!!deleting}
