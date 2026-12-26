@@ -53,7 +53,9 @@ The old APK on GitHub is closed since Dec 9: no new one is published.
    npx supabase db query --remote=elvlzpowkohjbhxjasvd --yes -f <folder>/release-dry-run.sql
    npx supabase db query --remote=elvlzpowkohjbhxjasvd --yes -f <folder>/release-dry-run-fingerprint.sql
    ```
-   Good: no error, and the same fingerprint before and after. A lock it can't get in 3 seconds stops it, with nothing saved: run it again.
+   Good: it answers `DRY RUN OK`, and the fingerprint is the same before and after. No error but no `DRY RUN OK` either is not good: stop. A lock it can't get in 5 seconds stops it, with nothing saved: run it again.
+   - The fingerprint file goes first for a second reason: it proves that `db query` sends a file in one piece. "one_session" does not exist: stop, the dry run would save. Don't run it.
+   - Only before the first migration. Stopped half way and going on another evening, both files say `STOPPED`, and rightly: there is no dry run then. Make a new backup, run `release_migrations.sql`, and go on from the first `false` of step 1's list.
    - The last three commits are the apps still in use: 1.1.0 (Dec 23), Dec 19 and Dec 15 (Google Play 1.0.33).
    - While it runs, the tables it changes are locked: songs, setlists, bands and Storage wait. It is a few seconds, so at a quiet hour, and never during somebody's gig.
    - Once the migrations are in, the file to run is `release-dry-run-second-half.sql`, built by the same command: this release has no second half, so it applies nothing and only proves that everything is there. Each file stops if the database is anywhere else.
@@ -102,9 +104,10 @@ bw_apply() { f=$(ls supabase/migrations/$1_*.sql) && sed "s/^BEGIN;\$/BEGIN; SET
 bw_apply 323
 ```
 
-- At a quiet hour (early morning in New York). `lock_timeout`: a migration that finds a table busy stops after 3 seconds (5 where the file says so) instead of holding up the app. "canceling statement due to lock timeout" or "deadlock detected": nothing of it is saved. Wait a minute, run the same one again. Three times in a row: stop for the evening, the database is fine where it is.
+- At a quiet hour (early morning in New York). `lock_timeout`: a migration that finds a table busy stops instead of holding up the app: after 5 seconds, the files' own limit (3 where a file has none). It counts for each table: 325 takes about 60 of them one after another, and keeps those it has while it waits for the next. "canceling statement due to lock timeout" or "deadlock detected": nothing of it is saved. Wait a minute, run the same one again. Three times in a row: stop for the evening, the database is fine where it is.
 - **After each**, run `release_migrations.sql` again: its row turned `true`, and no other row changed.
 - An error saves nothing of that migration. Read it, don't skip to the next one.
+- No error, but its row or a line of its check is `false`: stop there too. Don't run the next one, and don't run it again blindly: read which line, then section 3. The apps of today work on what is in.
 
 **How to deploy one function.** From the same worktree: `npx supabase functions deploy <name> --no-verify-jwt --yes --project-ref elvlzpowkohjbhxjasvd` (without `--yes` the CLI may refuse to change a hosted project). Then `npx supabase functions list --project-ref elvlzpowkohjbhxjasvd` shows it with today's time, and its log in the dashboard has no new error.
 
@@ -125,7 +128,7 @@ All of it in one evening, before the builds go to the stores, so that whoever re
    - `npx supabase db query --remote=elvlzpowkohjbhxjasvd --yes -f supabase/checks/redefined_functions.sql`: every row `ok = true`. A `false` row means that an earlier body is live: run the migration it names again, and all the ones after it.
    - the dry run again, with `release-dry-run-second-half.sql`: OK, "every migration is in, and so is everything the apps ask for".
 
-**The database can stay like this for days.** Old apps work as before, and nobody sees anything new until step 5, but the notices: those of 323 (a gig made with its setlist tells once, hours and dates as the app writes them), and from 327 on whose correction to a song is accepted is told once, not twice.
+**The database can stay like this for days.** Old apps work as before, and nobody sees anything new until step 5, but the notices: those of 323 (a gig made with its setlist tells once, hours and dates as the app writes them), and from 327 on whose correction to a song is accepted is told once, not twice. An admin still on 1.1.0 who applies a new key, tempo or length sends that author both: the old app tells the band before it answers.
 
 **It can also stop half way**, after any of them: old apps work the same. What can't happen is the 2.0 app out before 336.
 

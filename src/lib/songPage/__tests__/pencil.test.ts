@@ -97,6 +97,15 @@ describe('a mark on a bar', () => {
     const x = (end?: number) => putOn([{ a: 'c|0:0', k: 'hold' }], { ...p, places: [{ ...p.places[0], end }] }, '').drawn[0].shapes[0].x;
     expect(x(20)).toBe(x() - 20);
   });
+  it('with "2×" or "D.S. al Coda" under its row: on the bar itself, not on what is written under it', () => {
+    const p = chart(['0:0']);
+    const shape = (k: PencilMark['k'], foot: number) => putOn([{ a: 'c|0:0', k }], { ...p, places: [{ ...p.places[0], r: { ...p.places[0].r, height: 50 + foot }, foot }] }, '').drawn[0].shapes[0];
+    for (const k of ['circle', 'hold', 'breath', 'stop'] as const) expect(shape(k, 18), k).toEqual(shape(k, 0));
+    // The bar ends at 150: the hairpin too stays over the words under it.
+    for (const k of ['louder', 'softer'] as const) expect(shape(k, 18).y + shape(k, 18).h, k).toBeLessThanOrEqual(150);
+    // Words of mine go under what is printed there.
+    expect(shape('text', 18).y).toBe(shape('text', 0).y + 18);
+  });
 });
 
 describe('a mark on a note', () => {

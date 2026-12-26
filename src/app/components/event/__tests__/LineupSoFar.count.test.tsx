@@ -31,13 +31,25 @@ describe('lineup: the gig’s line, and the avatars and rows agree with it', () 
     expect(screen.getByText('You')).toBeTruthy();
   });
 
-  it('who said no is named, not counted', () => {
+  it('who said no is named, and the place is counted and empty', () => {
     const lineup = lineupSoFar({
       rows: [{ user_id: 'me', status: 'pending' }, { user_id: 'mc', status: 'confirmed' }, { user_id: 'pp', status: 'declined' }],
       roster, viewerId: 'me', unknownName: '?',
     });
     render(<LineupSoFar lineup={lineup} />);
-    expect(screen.getByRole('heading').textContent).toBe('Lineup · 1 of 2 confirmed · Pia P. can’t be there');
+    expect(screen.getByRole('heading').textContent).toBe('Lineup · 1 of 3 confirmed · Pia P. can’t be there');
     expect(screen.getAllByRole('listitem')).toHaveLength(3);
+  });
+
+  it('a sub plays for who can’t: the row is theirs, and says for whom', () => {
+    const lineup = lineupSoFar({
+      rows: [{ user_id: 'me', status: 'pending' }, { user_id: 'mc', status: 'confirmed' }, { user_id: 'pp', status: 'declined' }],
+      roster, viewerId: 'me', unknownName: '?', covers: [{ userId: 'pp', name: 'Sam Oduya', role: 'Piano' }],
+    });
+    render(<LineupSoFar lineup={lineup} />);
+    expect(screen.getByRole('heading').textContent).toBe('Lineup · 2 of 3 confirmed · Sam Oduya plays for Pia P.');
+    expect(screen.getAllByRole('listitem').at(-1)!.textContent).toBe('SOSam Oduya · Piano · plays for Pia P.In');
+    // The chat still knows that Pia herself said no.
+    expect(lineup.people.find((p) => p.userId === 'pp')!.status).toBe('out');
   });
 });

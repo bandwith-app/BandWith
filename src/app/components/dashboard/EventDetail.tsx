@@ -2468,7 +2468,6 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     timeSet: gigTimes.start != null,
     venueSet: venueName !== 'TBD',
     lineup: resolvedMembers,
-    subsKnown: canFindDeputy,
     setlistSongs: setlistSongs.length,
     lyricsCovered: setlistSongs.filter((s) => hasLyricsOrChart(s.lyrics, s.chart, scores.get(s.songId ?? ''))).length,
     // Not read (no signal): the check stays out rather than say "No rider yet".
@@ -2491,6 +2490,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   };
 
 
+  /** Who can't, with nobody in their place yet. */
+  const emptyPlaces = resolvedMembers.filter((m) => m.status === 'declined' && !coverOf(m));
   // The places with somebody in them, a booked sub's yes included.
   const confirmedExact = resolvedMembers.filter(placeTaken).length;
   // Follows the admin's edits while they wait for Save (new songs count 0 until saved).
@@ -2930,6 +2931,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
             readiness={readiness}
             onOpen={primaryOpen}
             onNeeded={canEditOverview ? editApi.saveNeeded : undefined}
+            onFindSub={canFindDeputy ? () => (emptyPlaces.length === 1 ? setDeputyFor(emptyPlaces[0]) : setActiveSheet('lineup')) : undefined}
             residencyNight={!!event.seriesId}
             folded={dayView || detailTiles}
             // The button at the bottom says it already: this comes when it is pressed.

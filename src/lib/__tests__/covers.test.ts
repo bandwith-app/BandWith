@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { datesWithANo, withCovers } from '../covers';
+import { datesWithANo, withCovers, type CoverableMember } from '../covers';
 
-const no = [{ userId: 'g', status: 'Declined' }];
+const no: CoverableMember[] = [{ userId: 'g', status: 'Declined' }];
 
 describe('who plays for whom', () => {
   it('asks only about dates to come with a no; an event carries its day in event_date', () => {
