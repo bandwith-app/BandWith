@@ -61,11 +61,11 @@ export const ShapesBox: React.FC<{
                     <Plus className="w-6 h-6" aria-hidden />
                   </button>
                 )}
-                <div className="w-full flex items-center justify-between">
+                <div className="self-stretch -mx-2 flex items-center justify-between">
                   {all.length > 1 ? <IconButton label={t('Shape before, {chord}', { chord })} size="sm" variant="ghost" icon={<ChevronLeft />} onClick={() => step(-1)} /> : <span className="w-9" />}
-                  <button type="button" onClick={() => setAt(c)} aria-label={t('Draw {chord} by hand', { chord })} className="min-h-11 px-1 inline-flex items-center gap-1.5 bw-body-sm text-muted-foreground">
-                    {mine ? t('Yours', { context: 'shape' }) : all.length > 1 ? t('{n} of {total}', { n: n + 1, total: all.length }) : t('Draw', { context: 'verb' })}
-                    <Pencil className="w-3.5 h-3.5" aria-hidden />
+                  <button type="button" onClick={() => setAt(c)} aria-label={t('Draw {chord} by hand', { chord })} className="min-h-11 inline-flex items-center gap-1 whitespace-nowrap bw-body-sm text-muted-foreground">
+                    {mine ? t('Yours', { context: 'shape' }) : all.length > 1 ? `${n + 1}/${all.length}` : t('Draw', { context: 'verb' })}
+                    <Pencil className="w-3 h-3" aria-hidden />
                   </button>
                   {all.length > 1 ? <IconButton label={t('Next shape, {chord}', { chord })} size="sm" variant="ghost" icon={<ChevronRight />} onClick={() => step(1)} /> : <span className="w-9" />}
                 </div>
