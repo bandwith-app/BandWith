@@ -440,7 +440,7 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
   const isPollNotif = (n: NotificationData) => n.type === 'rehearsal_poll' || n.type === 'rehearsal_proposal';
   const given = useGivenAnswers();
   const untold = useUntoldAnswers(authUser?.id);
-  const { polls, reload: reloadPoll } = useInboxPolls(isOpen ? allNotifications.map(pollIdOf).filter((id): id is string => !!id) : [], authUser?.id);
+  const { polls, reload: reloadPoll } = useInboxPolls(allNotifications.filter((n) => isOpen || !n.read).map(pollIdOf).filter((id): id is string => !!id), authUser?.id, isOpen);
   const now = new Date();
   const todayIso = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
   // Case 298: an invite whose answer waits on this phone is sending, not still to answer.
@@ -1141,7 +1141,10 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
     }
   }, [shown, answerScope]);
   const answerSpot = answerScope ? { ...spotScope(answerScope), ...spot('answer'), 'data-spot-around': '' } : {};
-  const answerWord = (a: 'confirmed' | 'declined') => (a === 'confirmed' ? t('Going') : t("Can't make it"));
+  // The words of Home, the rows and the date's own page: a possible gig is "free", never "in".
+  const detailState = detailNotif ? stateOf(detailNotif) : null;
+  const possibleGig = !!detailState && ((detailState.kind === 'ask' && detailState.ask === 'possible') || (detailState.kind === 'answered' && detailState.possible));
+  const answerWord = (a: 'confirmed' | 'declined') => (a === 'declined' ? t("I can't") : possibleGig ? t("I'm free") : t("I'm in"));
   const renderDetailCta = () =>
     detailNotif && detailWaiting ? (
                 // Case 298 (and 76): kept on this phone, sent when the signal is back.
@@ -1154,7 +1157,7 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
                   </div>
                   {onOpenRSVP && (
                     <PillButton variant="outline" onClick={() => openSheet(detailNotif, detailWaiting)}>
-                      {t('Change your answer')}
+                      {t('Change')}
                     </PillButton>
                   )}
                 </div>
@@ -1187,26 +1190,22 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
                 // Side by side when they fit, stacked when they don't: "Change your answer" never
                 // runs past the edge (final total audit 12-18 proof round, phone portrait).
                 <div className="flex flex-wrap items-center gap-3" data-testid={reaskWhen ? 'reask-answer' : undefined}>
-                  <span
-                    className={cn(
-                      'inline-flex items-center justify-center gap-1.5 h-12 px-4 rounded-full bw-button-sm flex-[1_0_auto] min-w-0',
-                      myInviteAnswer === 'in' ? 'bg-success text-success-foreground'
-                        : myInviteAnswer === 'out' ? 'bg-destructive-solid text-white'
-                          : 'bg-foreground/10 text-foreground',
-                    )}
-                    aria-label={t('Your RSVP')}
-                  >
-                    {myInviteAnswer === 'in' && <Check className="w-4 h-4 shrink-0" aria-hidden />}
-                    <span className="truncate">{myInviteAnswer === 'in' ? t('Going') : myInviteAnswer === 'maybe' ? t('Maybe') : t("Can't make it")}</span>
+                  {/* Said, not a pill: only what follows is a button. */}
+                  <span className="flex flex-wrap items-center gap-x-3 gap-y-1 flex-[1_1_auto]">
+                    <span className="bw-label-sm text-muted-foreground">{t('Your answer')}</span>
+                    <span aria-label={t('Your RSVP')} data-testid="rsvp-answer" className="inline-flex items-center gap-1.5 whitespace-nowrap bw-body-md font-semibold text-foreground">
+                      {myInviteAnswer === 'in' && <Check className="w-4 h-4 shrink-0" aria-hidden />}
+                      {myInviteAnswer === 'maybe' ? t('Maybe') : answerWord(myInviteAnswer === 'in' ? 'confirmed' : 'declined')}
+                    </span>
                   </span>
                   {/* Case 115: answered in one tap, a note is one more (the sheet, with the answer kept). */}
                   {myInviteAnswer !== 'maybe' && (
-                    <PillButton variant="outline" fullWidth={false} className="flex-[1_0_auto]" onClick={() => detailNotif && openSheet(detailNotif, myInviteAnswer === 'in' ? 'confirmed' : 'declined')}>
+                    <PillButton variant="outline" size="md" fullWidth={false} className="shrink-0" onClick={() => detailNotif && openSheet(detailNotif, myInviteAnswer === 'in' ? 'confirmed' : 'declined')}>
                       {t('Add a note')}
                     </PillButton>
                   )}
-                  <PillButton variant="outline" fullWidth={false} className="flex-[1_0_auto]" onClick={() => detailNotif && openSheet(detailNotif, myInviteAnswer === 'in' ? 'confirmed' : myInviteAnswer === 'out' ? 'declined' : undefined)}>
-                    {t('Change your answer')}
+                  <PillButton variant="outline" size="md" fullWidth={false} className="shrink-0" onClick={() => detailNotif && openSheet(detailNotif, myInviteAnswer === 'in' ? 'confirmed' : myInviteAnswer === 'out' ? 'declined' : undefined)}>
+                    {t('Change')}
                   </PillButton>
                 </div>
               ) : detailNotif?.type === 'event_invite' ? (
@@ -1217,7 +1216,7 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
                     className="flex-[0_0_40%]"
                     onClick={() => (onOpenRSVP && detailNotif ? openSheet(detailNotif, 'declined') : handleAction('decline_event'))}
                   >
-                    {t("Can't make it")}
+                    {answerWord('declined')}
                   </PillButton>
                   <PillButton
                     className="flex-1"
@@ -1230,7 +1229,7 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
                       else handleAction('accept_event');
                     }}
                   >
-                    {t('Going')}
+                    {answerWord('confirmed')}
                   </PillButton>
                 </div>
               ) : isPollType ? (

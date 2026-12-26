@@ -23,19 +23,19 @@ describe('review 734: H1, H2, M1', () => {
   it('H2: Going, then the answer changed to a no in the sheet, inbox reopened: shows the no', async () => {
     const q = vi.fn(async () => true);
     const r = render(M({ isOpen: true, notification: invite, onQuickAnswer: q }));
-    fireEvent.click(screen.getByRole('button', { name: 'Going' }));
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Change your answer' })).toBeTruthy());
+    fireEvent.click(screen.getByRole('button', { name: "I'm in" }));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Change' })).toBeTruthy());
     r.rerender(M({ isOpen: false, notification: null, onQuickAnswer: q }));
     lineup.value = me('out');
     r.rerender(M({ isOpen: true, notification: invite, onQuickAnswer: q }));
     await act(async () => {});
     const got = screen.getByLabelText('Your RSVP').textContent;
-    expect(got).toContain("Can't make it");
+    expect(got).toContain("I can't");
   });
   it('H2: kept offline, then refused by the server: not shown as Going', async () => {
     const q = vi.fn(async () => true);
     const r = render(M({ isOpen: true, notification: invite, onQuickAnswer: q }));
-    fireEvent.click(screen.getByRole('button', { name: 'Going' }));
+    fireEvent.click(screen.getByRole('button', { name: "I'm in" }));
     await act(async () => {});
     r.rerender(M({ isOpen: true, notification: invite, onQuickAnswer: q, waitingAnswers: { e1: 'confirmed' } }));
     expect(screen.getByTestId('inbox-answer-waiting')).toBeTruthy();
@@ -70,7 +70,7 @@ describe('review 734: H1, H2, M1', () => {
     expect(document.body.textContent).not.toContain('Jan 15');
     expect(screen.queryByText('No schedule conflicts in your calendar')).toBeNull();
     expect(screen.getByText('Schedule conflict')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Going' }));
+    fireEvent.click(screen.getByRole('button', { name: "I'm in" }));
     await act(async () => {});
     expect(sheet).toHaveBeenCalledWith(expect.objectContaining({ id: 'n1' }), 'confirmed');
     expect(q).not.toHaveBeenCalled();
@@ -88,16 +88,16 @@ describe('review 734: H1, H2, M1', () => {
   it('H2: an answer not sent (kept or overtaken) is never shown as Going', async () => {
     const q = vi.fn(async () => 'unsent' as const);
     render(M({ isOpen: true, notification: invite, onQuickAnswer: q }));
-    fireEvent.click(screen.getByRole('button', { name: 'Going' }));
+    fireEvent.click(screen.getByRole('button', { name: "I'm in" }));
     await act(async () => {});
     expect(screen.queryByLabelText('Your RSVP')).toBeNull();
   });
   it('H2: the sheet opened after one tap: its answer is the one shown, not the tap', async () => {
     const q = vi.fn(async () => true);
     render(M({ isOpen: true, notification: invite, onQuickAnswer: q }));
-    fireEvent.click(screen.getByRole('button', { name: 'Going' }));
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Change your answer' })).toBeTruthy());
-    fireEvent.click(screen.getByRole('button', { name: 'Change your answer' }));
+    fireEvent.click(screen.getByRole('button', { name: "I'm in" }));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Change' })).toBeTruthy());
+    fireEvent.click(screen.getByRole('button', { name: 'Change' }));
     await act(async () => {});
     // The fake lineup never changed: nothing but the tap could still say Going.
     expect(screen.queryByLabelText('Your RSVP')).toBeNull();
@@ -109,10 +109,12 @@ describe('review 734: M2, the new-date notice remembers the answer', () => {
     lineup.value = me('in');
     const sheet = vi.fn();
     render(M({ isOpen: true, notification: reask, onQuickAnswer: async () => true, onOpenRSVP: sheet }));
-    expect(screen.getByLabelText('Your RSVP').textContent).toContain('Going');
+    expect(screen.getByLabelText('Your RSVP').textContent).toContain("I'm in");
+    // Said in plain words, as on the rehearsal's page: only Add a note and Change look like buttons.
+    expect(screen.getByLabelText('Your RSVP').className).not.toMatch(/\bbg-|rounded-full/);
     expect(screen.queryByRole('button', { name: 'I can play' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Still can’t' })).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Change your answer' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Change' }));
     expect(sheet).toHaveBeenCalledWith(expect.objectContaining({ id: 'n2' }), 'confirmed');
   });
   it('still out: the question stays', () => {
