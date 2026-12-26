@@ -13,6 +13,8 @@ import { t, useT, intlLocale, weekdayInitials } from '@/lib/i18n';
 import { useBandFreeDays } from '@/lib/bandAvailability';
 import { FreeHeatLegend, heatStyle, freeTone } from './FreeHeat';
 import { isCancelledGig } from '@/lib/eventStatus';
+import { daysOf } from '@/lib/recurrenceSkips';
+import { addDaysLocal as addDays } from '@/lib/assetStatus';
 
 export type DatePickerEventKind = 'gig' | 'rehearsal' | 'personal' | 'quote';
 
@@ -31,19 +33,24 @@ interface PickerSourceEvent {
   eventType?: string;
   band_id?: string;
   cancelled?: boolean;
+  is_recurring?: boolean;
+  recurrence_rule?: unknown;
 }
 
 /**
  * Maps app events to DatePicker events. Same kind rules as the calendar
  * (EventsView `calendarKind`). `excludeEventId` drops the event being edited.
+ * A repeating rehearsal is on each of its dates, a year from today: before, only
+ * its first one was marked and "next Tuesday" looked free.
  */
 export const toDatePickerEvents = (
   list: PickerSourceEvent[] | undefined,
   excludeEventId?: string,
+  today: string = getTodayStr(),
 ): DatePickerEvent[] =>
   (list || [])
     .filter(e => !!e.date && !isCancelledGig(e) && (!excludeEventId || e.eventId !== excludeEventId))
-    .map(e => {
+    .flatMap(e => {
       const s = (e.status || '').toUpperCase();
       const kind: DatePickerEventKind =
         s === 'REHEARSAL' || e.eventType === 'rehearsal'
@@ -53,7 +60,10 @@ export const toDatePickerEvents = (
             : !e.band_id
               ? 'personal'
               : 'gig';
-      return { date: String(e.date).slice(0, 10), kind };
+      const own = String(e.date).slice(0, 10);
+      if (!e.is_recurring || !e.recurrence_rule) return [{ date: own, kind }];
+      // A first date in the past keeps its mark too, unless it was deleted.
+      return daysOf(e, own < today ? own : today, addDays(today, 366)).map(date => ({ date, kind }));
     });
 
 const kindNoun = (kind: DatePickerEventKind): string => {
@@ -79,6 +89,8 @@ export interface DatePickerProps {
   value?: string; // "YYYY-MM-DD" or ""
   onChange: (value: string) => void;
   className?: string;
+  /** The day is what the page is about: written whole (it wraps, never cut), without this year's number. */
+  lead?: boolean;
   disabled?: boolean;
   placeholder?: string;
   id?: string;
@@ -125,7 +137,8 @@ export const getNextWeekendStr = (): string => {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 };
 
-export const formatDisplayDate = (dateStr: string): string => {
+/** `short`: without the year when it is this year's. */
+export const formatDisplayDate = (dateStr: string, short = false): string => {
   if (!dateStr) return '';
   const d = new Date(dateStr + 'T00:00:00');
   if (isNaN(d.getTime())) return dateStr;
@@ -137,7 +150,7 @@ export const formatDisplayDate = (dateStr: string): string => {
     weekday: 'short',
     month: 'short',
     day: 'numeric',
-    year: 'numeric',
+    ...(short && dateStr.slice(0, 4) === todayStr.slice(0, 4) ? {} : { year: 'numeric' as const }),
   });
 
   if (dateStr === todayStr) {
@@ -345,6 +358,7 @@ export const DayConflictHint: React.FC<{ value: string; events?: DatePickerEvent
 export const DatePicker: React.FC<DatePickerProps> = ({
   value = '',
   onChange,
+  lead = false,
   className,
   disabled = false,
   placeholder: placeholderProp,
@@ -528,8 +542,8 @@ export const DatePicker: React.FC<DatePickerProps> = ({
       )}
     >
       {showIcon && <Calendar className="w-5 h-5 shrink-0" aria-hidden />}
-      <span className={cn('flex-1 min-w-0 truncate', !value && 'text-muted-foreground/60')}>
-        {value ? formatDisplayDate(value) : placeholder}
+      <span className={cn('flex-1 min-w-0', !lead && 'truncate', !value && 'text-muted-foreground/60')}>
+        {value ? formatDisplayDate(value, lead) : placeholder}
       </span>
     </button>
   );

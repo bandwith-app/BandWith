@@ -53,7 +53,7 @@ import { FORM_NEEDS, knownNotNeeded, lastNotNeeded, rememberNotNeeded } from '@/
 import { notNeededOf, notNeededWords, readinessName, type ReadinessKey } from '@/lib/readiness';
 import { CREATE_WIZARD_LAYOUT } from '@/lib/createWizardSteps';
 import { FoldCard } from '@/app/components/bw/FoldCard';
-import { FormCard, FormRow, ROW_FIELD, RowInput } from '@/app/components/bw/FormRow';
+import { FormCard, FormRow, ROW_FIELD, ROW_LEAD, RowInput } from '@/app/components/bw/FormRow';
 import { HomeLabel, ROW_TITLE } from '@/app/components/home/HomeLabel';
 import { getSongs, getSetlists, getSetlist, setlistOrder, type Song, type Setlist } from '@/lib/services/songs';
 import { removeSongsFromSets, setsFromSetlistSongs, setSongCount } from '@/lib/setlistSets';
@@ -2431,7 +2431,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
   const renderPhonePage = () => (
     <div className="flex flex-col gap-6 pt-1" data-testid="gig-one-page">
       <FormCard>
-        <FormRow label={t('Date')} testId="gig-row-date">
+        <FormRow label={t('Date')} testId="gig-row-date" cue={details.date ? 'pick' : undefined}>
           {!details.date ? (
             // No date yet: the calendar is open, one tap picks the day.
             <div className="py-2">
@@ -2454,7 +2454,8 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
                 onChange={d => setDetails(prev => ({ ...prev, date: d }))}
                 accentColor={activeAccentColor}
                 placeholder={t('Select event date')}
-                className={ROW_FIELD}
+                lead
+                className={cn(ROW_FIELD, ROW_LEAD)}
                 showIcon={false}
                 events={pickerEvents}
                 availability={{ bandId: selectedBand?.id, start: details.startTime, end: details.endTime }}
@@ -2464,7 +2465,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
           )}
         </FormRow>
         <div className="grid grid-cols-2 divide-x divide-border">
-          <FormRow label={t('Starts')} htmlFor="cem-start-time">
+          <FormRow label={t('Starts')} htmlFor="cem-start-time" cue="pick">
             <TimePicker
               id="cem-start-time"
               value={details.startTime}
@@ -2476,7 +2477,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
               overline={timeOverline}
             />
           </FormRow>
-          <FormRow label={t('Ends')} htmlFor="cem-end-time" side={<span className="bw-label-sm text-muted-foreground">{calculatedDurationBadge}</span>}>
+          <FormRow label={t('Ends')} htmlFor="cem-end-time" side={<span className="bw-label-sm text-muted-foreground">{calculatedDurationBadge}</span>} cue="pick">
             <TimePicker
               id="cem-end-time"
               value={details.endTime}
@@ -2490,7 +2491,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
             />
           </FormRow>
         </div>
-        <FormRow label={t('Place')} testId="gig-row-place">
+        <FormRow label={t('Place')} testId="gig-row-place" cue="type">
           <VenueAutocomplete
             value={details.venue}
             onChange={val => setDetails(prev => ({ ...prev, venue: val }))}
@@ -2525,7 +2526,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
             </p>
           )}
         </FormRow>
-        <FormRow label={t('Name', { context: 'event' })} htmlFor="cem-title">
+        <FormRow label={t('Name', { context: 'event' })} htmlFor="cem-title" cue="type">
           <RowInput id="cem-title" value={details.title} onChange={e => handleTitleChange(e.target.value)} placeholder={getEffectiveTitle()} />
         </FormRow>
         <FoldCard
