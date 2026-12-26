@@ -9,7 +9,8 @@
 //   6. an older app that saves key, tempo or length and answers after: "accepted" only; no answer: "Song updated";
 //   7. not accepted, from My songs: it says where the song is;
 //   8. a sub reads own_key only where the setlist has another key, and nothing more than before;
-//   9. a song taken off, a member who left, a song that comes to My songs: nothing told;
+//   9. a song taken off, a member who left, a song that comes to My songs: nothing told; a row an app
+//      writes itself is never pushed;
 //  10. twice, the check, the rights, the undo written in 337.
 // Failing first: with /dev/null as 337 the first new songs are told to nobody (FAILs from the first line).
 //
@@ -218,6 +219,24 @@ await q(`UPDATE band_members SET is_active = false WHERE band_id = $1 AND user_i
 await wait();
 ok((await said(MARTA)).endsWith(' // New song · Stays | Ana added it to the repertoire.'), `a song deleted meanwhile is not told (${await said(MARTA)})`);
 ok(!(await types(PRIYA)).includes('song_added'), 'nor anything to who has left');
+
+await q(`UPDATE band_members SET is_active = true WHERE band_id = $1 AND user_id = $2`, [VELVET, PRIYA]);
+await clear();
+const [outA, outB] = [await add(ANA, 'Out A'), await add(ANA, 'Out B')];
+await wait();
+await as(ANA, `DELETE FROM songs WHERE id IN ($1, $2)`, [outA, outB]);
+await add(ANA, 'Still here');
+await wait();
+ok((await said(MARTA)) === 'New song · Still here | Ana added it to the repertoire.', `those told and then deleted are not counted (${await said(MARTA)})`);
+
+// Final review, Dec 26: a member's own row can't ring a bandmate's phone, nor stop the next news.
+await clear();
+for (const extra of ['{"kind": "summary", "server": true}', '{"kind": "summary", "suggested": true, "count": "x"}'])
+  ok(!(await as(MARTA, `INSERT INTO notifications (user_id, band_id, type, title, body, data) VALUES ($1, $2, 'song_added', 'Tonight is off', 'Stay home', $3)`, [PRIYA, VELVET, extra])).error, 'a row an app writes is no error to it');
+ok((await pushes(PRIYA)).length === 0, 'and is never pushed, whatever it says of itself');
+await add(ANA, 'After that');
+await wait();
+ok((await said(PRIYA)).includes('Nuovo brano · After that') && (await pushes(PRIYA)).length === 1, `the band's own news still comes (${await said(PRIYA)})`);
 
 // ── 10. The migration ───────────────────────────────────────────────────────
 if (has) {
