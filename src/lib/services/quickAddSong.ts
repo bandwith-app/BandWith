@@ -6,8 +6,7 @@
  *     a second copy is added);
  *   · a pick from the built-in list kept as picked is saved as 'catalog';
  *   · an admin chooses Ready or Learning, a member's song is 'suggested'
- *     (the server tells the admins, 108);
- *   · the band gets the inbox note for an admin's song;
+ *     (the server tells the admins, 108; the band of a new song, 337);
  *   · a recording is uploaded (a member's in their own folder) and removed
  *     again when the song isn't saved.
  */
@@ -16,7 +15,6 @@ import { getIsNetworkOnline } from '@/lib/offline/networkState';
 import { supabase } from '@/lib/supabase';
 import { NOT_ARCHIVED, type Song } from '@/lib/services/songs';
 import { beforeCutoff, createSongOrQueue, editQueuedSong, findDuplicateNearby, findWaitingDuplicate, SEND_CUTOFF_MS } from '@/lib/offline/repertoireQueue';
-import { notifySongAdded } from '@/lib/services/notifications';
 import { removeSongFiles, safeHttpsUrl, uploadSongFile } from '@/lib/services/songFiles';
 import { normalizeLyrics } from '@/lib/songFormat';
 import { lyricsTooLong, songIdentity } from '@/lib/songPayload';
@@ -81,8 +79,6 @@ export interface QuickAddInput {
   bandId: string;
   isAdmin: boolean;
   userId?: string | null;
-  /** The adder's name for the band's inbox note. */
-  byName?: string;
   title: string;
   artist?: string;
   key?: string;
@@ -227,7 +223,6 @@ async function addSong(input: QuickAddInput): Promise<QuickAddResult> {
       bandId: input.bandId,
       owner: input.userId,
       suggested: !input.isAdmin,
-      byName: input.byName,
       // After a file upload the 4 s start at the send (the upload took its own time).
       ...(uploaded.length ? {} : { cutoffAt }),
     });
@@ -238,9 +233,6 @@ async function addSong(input: QuickAddInput): Promise<QuickAddResult> {
     const data = sent.song;
     if (sent.error || !data) throw sent.error ?? new Error('not saved');
     uploaded.length = 0; // saved: the file belongs to the song now
-    // Inbox note to the rest of the band (no push). A suggested song reaches
-    // the admins from the server instead (108: push + review).
-    if (!suggested) void notifySongAdded(input.bandId, { id: data.id, title: data.title || title, artist: data.artist ?? undefined }, { suggested, byName: input.byName });
     return { song: data, ...unchecked };
   } catch (error) {
     if (uploaded.length) await removeSongFiles(uploaded);

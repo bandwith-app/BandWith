@@ -17,12 +17,10 @@ vi.mock('@/lib/supabase', () => {
 });
 const svc = vi.hoisted(() => ({
   createSong: vi.fn(async (row: Record<string, unknown>) => ({ data: { id: 'new', ...row }, error: null as Error | null })),
-  notifySongAdded: vi.fn(async () => ({ error: null })),
   uploadSongFile: vi.fn(async (..._a: unknown[]) => ({ ref: 'song-files/b1/rec.mp3', kind: 'audio', error: null }) as { ref: string | null; kind: string | null; error: Error | null }),
   removeSongFiles: vi.fn(async (..._a: unknown[]) => {}),
 }));
 vi.mock('@/lib/services/songs', () => ({ createSong: svc.createSong, NOT_ARCHIVED: 'x' }));
-vi.mock('@/lib/services/notifications', () => ({ notifySongAdded: svc.notifySongAdded }));
 vi.mock('@/lib/services/songFiles', () => ({
   uploadSongFile: svc.uploadSongFile,
   removeSongFiles: svc.removeSongFiles,
@@ -32,7 +30,7 @@ vi.mock('@/lib/services/songFiles', () => ({
 import { quickAddSong, linkFields, type QuickAddInput } from '../quickAddSong';
 import { setOfflineQueueUser } from '@/lib/offline/syncQueue';
 
-const base: QuickAddInput = { bandId: 'b1', isAdmin: true, userId: 'u1', byName: 'Ana', title: 'Hudson River Blues', artist: 'Velvet Static' };
+const base: QuickAddInput = { bandId: 'b1', isAdmin: true, userId: 'u1', title: 'Hudson River Blues', artist: 'Velvet Static' };
 
 beforeEach(() => {
   // The songs an earlier test left waiting count as there.
@@ -40,7 +38,6 @@ beforeEach(() => {
   setOfflineQueueUser('u1');
   db.existing = [];
   svc.createSong.mockClear();
-  svc.notifySongAdded.mockClear();
   svc.uploadSongFile.mockClear();
   svc.removeSongFiles.mockClear();
 });
@@ -56,17 +53,15 @@ describe('quickAddSong', () => {
     expect(again.song?.id).toBe(svc.createSong.mock.calls[0][0].id);
   });
 
-  it('an admin picks Ready or Learning; the band is told', async () => {
+  it('an admin picks Ready or Learning (the server tells the band, 337)', async () => {
     const { song } = await quickAddSong({ ...base, status: 'learning', key: 'Bb', bpm: '96', durationSeconds: 210 });
     expect(svc.createSong).toHaveBeenCalledWith(expect.objectContaining({ status: 'learning', key: 'Bb', bpm: 96, duration_seconds: 210, source: 'manual', band_id: 'b1' }));
     expect(song).toBeTruthy();
-    expect(svc.notifySongAdded).toHaveBeenCalledWith('b1', expect.objectContaining({ id: song?.id, title: 'Hudson River Blues' }), expect.objectContaining({ suggested: false, byName: 'Ana' }));
   });
 
   it('a member suggests: status suggested, no band notice (the server tells the admins)', async () => {
     await quickAddSong({ ...base, isAdmin: false, status: 'ready' });
     expect(svc.createSong).toHaveBeenCalledWith(expect.objectContaining({ status: 'suggested' }));
-    expect(svc.notifySongAdded).not.toHaveBeenCalled();
   });
 
   it('a catalogue pick kept as picked is saved as catalog', async () => {

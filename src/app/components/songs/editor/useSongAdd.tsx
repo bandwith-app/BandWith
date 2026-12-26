@@ -6,7 +6,6 @@ import { clearFormDraft, formDraftKey, listFormDraftKeys, readFormDraft, useForm
 import { useOnlyMine } from '@/lib/songBand';
 import { intlLocale, useT } from '@/lib/i18n';
 import { useOnline } from '@/lib/offline/useOnline';
-import { personName } from '@/lib/personName';
 import { useSaveAction } from '@/lib/saveAction';
 import { pagesOf, type PagesDraft } from '@/lib/pages/draft';
 import { quickAddSong } from '@/lib/services/quickAddSong';
@@ -157,7 +156,6 @@ export function useSongAdd({
           bandId,
           isAdmin: true,
           userId: user?.id,
-          byName: personName(profile ? { ...profile, email: profile.email ?? user?.email } : { email: user?.email }, ''),
           title: draft.title,
           artist: draft.artist,
           key: draft.key,

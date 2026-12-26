@@ -69,6 +69,9 @@ export const newsFrom = (base: SongFields, mine: SongFields, now: SongFields): P
 export const pickParts = (s: SongFields, parts: readonly SongPart[]): SongFields =>
   Object.fromEntries(parts.flatMap((p) => PART_FIELDS[p]).map((f) => [f, s[f] ?? null])) as SongFields;
 
+/** Only what goes to a band. */
+export const sharedFields = (s: SongFields): SongFields => pickParts(s, SONG_PARTS);
+
 export type LinkState =
   /** The band has exactly mine because it accepted it. */
   | 'accepted'

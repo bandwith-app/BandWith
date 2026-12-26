@@ -9294,6 +9294,9 @@ const dict: Dictionary = {
   "Only you see them, and they follow you in every band. When one is ready, suggest it.": "Solo tú las ves y te siguen en todas tus bandas. Cuando una esté lista, sugiérela.",
   "Chart symbols": "Símbolos del cuadro de acordes",
   "What each sign asks you to play": "Lo que te pide tocar cada signo",
+  "Your version of {title} for {band}": "Tu versión de {title} para {band}",
+  "The song was changed meanwhile, so nothing was sent. Open your version to check it again.": "La canción cambió mientras tanto, así que no se envió nada. Abre tu versión para revisarla.",
+  "{title} was changed meanwhile, so {band} doesn’t have your version. Open yours to check it again.": "{title} cambió mientras tanto, así que {band} no tiene tu versión. Abre la tuya para revisarla.",
 };
 
 export default dict;

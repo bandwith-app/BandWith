@@ -55,6 +55,7 @@ describe('the calm sections of the gig and rehearsal pages', () => {
       { title: 'Night Ferry', reads: 'chart' },
       { title: 'Sunnyside Jam', artist: 'Velvet Static' },
     ]} />);
+    for (const name of ['Valerie', 'The Zutons']) expect(screen.getByText(name).className, name).not.toMatch(/truncate|line-clamp/);
     const row = (title: string) => screen.getByText(title).closest('.min-h-14')!;
     expect(row('Valerie').textContent).toContain('The ZutonsLyrics');
     expect(row('Night Ferry').textContent).toContain('Chart');

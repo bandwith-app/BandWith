@@ -58,7 +58,7 @@
   <ul>
     <li>Chiudendo prima di salvare, quello che si è scritto non si perde: resta su questo dispositivo e <b class="ui">Add song</b> lo riporta, con <b class="ui">Start over</b> per svuotare la pagina. Un file scelto invece non resta, quindi l’app chiede prima.</li>
     <li>Senza segnale il brano si aggiunge su questo dispositivo e parte dopo. I file hanno bisogno della connessione: si aggiungono quando torna il segnale.</li>
-    <li>Gli altri della band ricevono un avviso nella posta in arrivo (nessuna push).</li>
+    <li>Gli altri della band ricevono una sola push. I brani che arrivano insieme sono un avviso solo, non uno ciascuno.</li>
   </ul>
   <div class="roles">
     <div data-role="admin">Aggiunge brani direttamente nel repertorio della band.</div>
@@ -178,14 +178,26 @@
       <tr><td>“L’ha cambiato”, con il nome della band</td><td>Il brano della band è cambiato dopo. Toccando la riga si vede cosa; si prendono le modifiche della band o si tengono le proprie, parte per parte dove sono cambiate entrambe.</td></tr>
     </tbody>
   </table>
+  <p class="steps-title">Un brano, le sue versioni</p>
+  <ul>
+    <li><b class="ui">All</b> mostra ogni brano una volta sola, propri e delle band insieme: titolo, artista, poi dove si trova con la sua tonalità. Da lì si apre la propria versione, se c’è. Dal nome di una band, da una scaletta o da un concerto si apre sempre quella della band.</li>
+    <li>Un brano con più versioni dice sotto il titolo quale si sta leggendo. Un tocco mostra le altre e cosa cambia.</li>
+    <li>Se la propria versione è in un’altra tonalità, il numero accanto dice di quanti semitoni si sposta da quella della band: <b class="ui">D +2</b>.</li>
+    <li>Salvare la propria versione non cambia mai il brano di una band. Quando è diversa, l’app chiede se la band deve averla: un admin la aggiorna, un membro la suggerisce agli admin. <b class="ui">Only my version</b> ferma la domanda per quel brano; in <b class="ui">Versions</b> il pulsante resta.</li>
+    <li>La domanda arriva anche senza segnale. La risposta resta sul dispositivo e parte quando torna la connessione. Se intanto il brano della band è cambiato, non viene inviato nulla e l’app lo dice.</li>
+    <li>Quando la stessa parte è cambiata sia nella propria versione sia in quella della band, <b class="ui">Versions</b> lo dice. Toccando quella riga si sceglie una delle due.</li>
+  </ul>
+  <p class="steps-title">Cosa resta proprio</p>
+  <ul>
+    <li>Le registrazioni e gli spartiti di una band non vengono copiati: in <b class="ui">My songs</b> suonano e si aprono finché si è in quella band.</li>
+    <li>Lasciando una band, i brani presi restano, con parole, accordi e note. Si fermano solo le registrazioni e gli spartiti della band, e se ne possono aggiungere di propri.</li>
+    <li><b class="ui">My songs</b> è per tutti, con tutti i brani che si vogliono. I file aggiunti lì contano nello spazio personale, non in quello di una band.</li>
+  </ul>
   <p class="steps-title">Buono a sapersi</p>
   <ul>
-    <li>La ricerca guarda nei brani della band e in quelli personali, e li mostra in due gruppi, così è sempre chiaro di chi è un brano.</li>
-    <li>Un brano con più versioni dice sotto il titolo quale si sta leggendo. Un tocco mostra le altre e cosa cambia.</li>
-    <li>Salvare la propria versione non cambia mai il brano di una band. Quando è diversa, l’app chiede se la band deve averla: un admin la aggiorna, un membro la suggerisce agli admin. <b class="ui">Only my version</b> ferma la domanda per quel brano; in <b class="ui">Versions</b> il pulsante resta.</li>
-    <li>Quando la stessa parte è cambiata sia nella propria versione sia in quella della band, <b class="ui">Versions</b> lo dice. Toccando quella riga si sceglie una delle due.</li>
+    <li>La ricerca guarda nei brani della band e in quelli personali, e li mostra in due gruppi, così è sempre chiaro di chi è un brano. In <b class="ui">All</b> ogni brano è una riga sola.</li>
     <li>Chi suona in più band tocca in alto il nome di una band per vederne i brani, o <b class="ui">All</b> per vedere ogni brano una volta sola, propri e delle band. Il resto dell’app resta sulla band attuale.</li>
-    <li>Una registrazione o uno spartito della band si apre dalla copia della band. Lasciando la band non c’è più; parole, accordi e note personali restano. Prendendo le modifiche della band, i suoi segni arrivano con le sue parole; suggerendo la propria versione, i propri segni restano nella propria canzone.</li>
+    <li>Prendendo le modifiche della band, i suoi segni arrivano con le sue parole; suggerendo la propria versione, i propri segni restano nella propria canzone.</li>
   </ul>
   <aside class="note privacy">Una band non vede mai cosa c’è in <b class="ui">My songs</b>. Vede un brano solo quando viene suggerito o aggiunto.</aside>
   <div class="roles">
@@ -823,7 +835,7 @@
       <tr><td>Salvataggio della setlist di un gig (panoramica o modulo del gig)</td><td>La formazione del gig, tranne chi ha salvato</td><td>Un'unica push: <b class="ui">“Setlist updated · &lt;gig&gt;”</b> con <b class="ui">“2 songs moved, 1 added”</b></td></tr>
       <tr><td>Salvataggio di una setlist nel Repertoire</td><td>I membri attivi della band, tranne chi ha salvato</td><td>Un'unica push: <b class="ui">“Setlist updated · &lt;setlist&gt;”</b>, oppure l'avviso del cambio di nome</td></tr>
       <tr><td>Modifica di un brano (nella sua pagina o nell'editor degli accordi)</td><td>I membri attivi della band, tranne chi ha salvato</td><td>Un'unica push: <b class="ui">“Song updated · &lt;song&gt;”</b> con i campi modificati</td></tr>
-      <tr><td>Brano aggiunto da un admin</td><td>Il resto della band</td><td>Avviso nella casella, senza push</td></tr>
+      <tr><td>Brani nuovi nella band: aggiunti, importati o suggeriti e accettati</td><td>I membri attivi della band, tranne chi li ha aggiunti o suggeriti</td><td>Una sola push per tutti quelli che arrivano insieme, un paio di minuti dopo l’ultimo</td></tr>
       <tr><td>Brano o modifica suggeriti</td><td>Gli admin attivi della band</td><td>Push</td></tr>
       <tr><td>Suggerimento esaminato</td><td>Il membro che l'ha proposto</td><td>Push, con la motivazione</td></tr>
       <tr><td>Setlist riordinata in Live</td><td>La formazione del gig, tranne chi ha spostato i brani</td><td>Un'unica push: <b class="ui">“Setlist updated · &lt;gig&gt;”</b>, come per un salvataggio dalla panoramica</td></tr>
@@ -849,7 +861,7 @@
   </table>
   <aside class="note privacy">Gli admin non vedono note e file dei membri. I membri vedono solo i propri suggerimenti; gli admin li vedono tutti.</aside>
   <div class="roles">
-    <div data-role="deputy">Il sostituto non è membro della band: niente Repertoire né Live. I suoi gig da sostituto mostrano data, orari, luogo, ruolo e compenso offerto e, una volta confermato, la setlist del gig e i brani delle sue prove.</div>
+    <div data-role="deputy">Il sostituto non è membro della band: niente Repertoire né Live. I suoi gig da sostituto mostrano data, orari, luogo, ruolo e compenso offerto e, una volta confermato, la setlist del gig e i brani delle sue prove. Accanto a ogni tonalità si legge di quanti semitoni è lontana da quella del brano, se la band lo suona in un’altra.</div>
   </div>
 
   <h2>Live</h2>

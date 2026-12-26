@@ -8,7 +8,6 @@ const mocks = vi.hoisted(() => ({
   createSong: vi.fn(),
   createSetlist: vi.fn(),
   replaceSetlistSongs: vi.fn(),
-  notifySongAdded: vi.fn(),
   notifySetlistSaved: vi.fn(),
   order: [] as string[],
   updates: [] as Record<string, unknown>[],
@@ -20,7 +19,6 @@ vi.mock('@/lib/services/songs', async (importOriginal) => ({
   createSetlist: mocks.createSetlist,
   replaceSetlistSongs: mocks.replaceSetlistSongs,
 }));
-vi.mock('@/lib/services/notifications', () => ({ notifySongAdded: mocks.notifySongAdded }));
 vi.mock('@/lib/services/setlistNotify', () => ({ notifySetlistSaved: mocks.notifySetlistSaved }));
 vi.mock('@/lib/services/events', () => ({}));
 vi.mock('@/lib/supabase', () => ({
@@ -68,7 +66,6 @@ beforeEach(async () => {
     mocks.order.push(`songs:${id}:${songs.map((s) => s.song_id).join(',')}`);
     return { error: null, previous: [] };
   });
-  mocks.notifySongAdded.mockResolvedValue({ error: null });
   mocks.notifySetlistSaved.mockResolvedValue(undefined);
   setOnline(true);
   q = await import('../syncQueue');
@@ -97,7 +94,7 @@ describe('317: a song added with no signal', () => {
     expect(pending.songs.map((s) => s.title)).toEqual(['Brooklyn Bridge Blues']);
   });
 
-  it('is sent once when the signal is back, with that id, and the band is told once', async () => {
+  it('is sent once when the signal is back, with that id (once: the server tells the band as it lands, 337)', async () => {
     setOnline(false);
     const res = await r.createSongOrQueue(song('Brooklyn Bridge Blues'), { bandId: 'band-1', owner: USER });
     setOnline(true);
@@ -106,7 +103,6 @@ describe('317: a song added with no signal', () => {
     expect(mocks.createSong).toHaveBeenCalledTimes(1);
     expect(mocks.createSong.mock.calls[0][0].id).toBe(res.queued?.id);
     expect(queued()).toEqual([]);
-    expect(mocks.notifySongAdded).toHaveBeenCalledTimes(1);
   });
 
   it('a reply lost after the server saved it: the retry meets its id (23505) and counts as saved', async () => {
@@ -120,16 +116,14 @@ describe('317: a song added with no signal', () => {
     expect(refused()).toEqual([]);
   });
 
-  it('a 23505 on another rule than its id (not its own row): not saved, listed, the band not told (review 12-21 #2)', async () => {
+  it('a 23505 on another rule than its id (not its own row): not saved, listed (review 12-21 #2)', async () => {
     setOnline(false);
     await r.createSongOrQueue(song('Twin Title'), { bandId: 'band-1', owner: USER });
     setOnline(true);
-    mocks.notifySongAdded.mockClear();
     mocks.createSong.mockResolvedValueOnce({ data: null, error: pg('23505', 'duplicate key value violates unique constraint "songs_band_title_key"') });
     await q.processSyncQueue();
     expect(queued()).toEqual([]);
     expect(refused()[0]).toMatchObject({ kind: 'repertoire', what: 'song', title: 'Twin Title' });
-    expect(mocks.notifySongAdded).not.toHaveBeenCalled();
   });
 
   it('a waiting new setlist reopened and saved again keeps no made-up row ids (review 12-21 #3)', async () => {

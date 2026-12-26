@@ -42,6 +42,8 @@ export function actionText(op: RefusedAction, t: T): string {
       return `${op.words ?? t('Expense')} · ${title}`;
     case 'stage':
       return t('Stage & inputs of {title}', { title });
+    case 'version':
+      return t('Your version of {title} for {band}', { title, band: op.words ?? '' });
   }
 }
 
@@ -55,6 +57,7 @@ export function actionWhy(op: RefusedLiveOp, t: T): string | null {
       ? t('This was changed elsewhere too, so yours wasn’t saved. Now it’s: {value}', { value: op.theirs.words })
       : t('This was changed elsewhere too, so yours wasn’t saved. Pick the one to keep.');
   }
+  if (op.what === 'version') return t('The song was changed meanwhile, so nothing was sent. Open your version to check it again.');
   return t('Someone else changed this stage too. Open the gig’s stage to pick what to keep.');
 }
 

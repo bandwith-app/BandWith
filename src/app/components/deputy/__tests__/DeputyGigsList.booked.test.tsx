@@ -51,8 +51,27 @@ describe('the first yes is booked (253)', () => {
     expect(screen.getByText("You're booked")).toBeTruthy();
     const list = screen.getByRole('list', { name: 'Setlist' });
     expect(within(list).getByText('Superstition')).toBeTruthy();
-    expect(list).toHaveTextContent('Stevie Wonder · E♭m · 100 BPM');
+    // The order of every list: title, artist on its line, then the key with the tempo.
+    expect(within(list).getByText('Stevie Wonder')).toBeTruthy();
+    expect(list.textContent).toContain('E♭m · 100 BPM');
     expect(within(list).getByText('Set 2')).toBeTruthy();
+    expect(list.querySelector('[data-moved]')).toBeNull();
+  });
+
+  it('a song the setlist plays in another key says how far it is from its own (337)', () => {
+    render(
+      <DeputyGigsList
+        gigs={[gig({ status: 'available', covered: false, setlist: [
+          { title: 'Superstition', artist: 'Stevie Wonder', key: 'D', own_key: 'C', bpm: 100, set: 1 },
+          { title: 'September', artist: null, key: 'Gm', own_key: 'A-', bpm: null, set: 1 },
+        ] })]}
+        onChanged={() => {}}
+      />,
+    );
+    const rows = within(screen.getByRole('list', { name: 'Setlist' })).getAllByRole('listitem');
+    expect(rows[0].querySelector('[data-by]')?.textContent?.trim()).toBe('+2');
+    expect(within(rows[0]).getByText('D, 2 semitones up from C')).toBeTruthy();
+    expect(rows[1].querySelector('[data-by]')?.textContent?.trim()).toBe('−2');
   });
 
   it('a request another sub took first reads "Already covered", with no answers', () => {

@@ -103,7 +103,7 @@ const music: AreaText = {
           items: [
             "Si cierras antes de guardar, no se pierde lo escrito: se queda en este dispositivo y **Añadir canción** lo recupera, con **Empezar de nuevo** para vaciar la página. Un archivo elegido no se conserva, así que la app pregunta antes.",
             "Sin señal, la canción se añade en este dispositivo y se envía después. Los archivos necesitan conexión: añádelos cuando vuelva la señal.",
-            "Los demás de la banda reciben un aviso en su buzón (sin push).",
+            "Los demás de la banda reciben una sola push. Las canciones que llegan juntas son un solo aviso, no uno por canción.",
           ],
         },
         {
@@ -313,14 +313,32 @@ const music: AreaText = {
         },
         {
           type: "list",
+          title: "Una canción, sus versiones",
+          items: [
+            "**Todo** muestra cada canción una sola vez, las tuyas y las de las bandas juntas: título, artista y después dónde está con su tono. Desde ahí se abre tu versión, si tienes una. Desde el nombre de una banda, una setlist o un concierto se abre siempre la de la banda.",
+            "Una canción con más de una versión dice bajo el título cuál estás leyendo. Tócala para ver las otras y qué cambia.",
+            "¿Tu versión está en otro tono? El número de al lado dice a cuántos semitonos está del de la banda: **D +2**.",
+            "Guardar tu versión nunca cambia la canción de una banda. Cuando es distinta, se te pregunta si la banda debe tenerla: un admin la actualiza, un miembro la sugiere a los admins. **Solo mi versión** detiene la pregunta para esa canción; en **Versiones** el botón sigue ahí.",
+            "La pregunta también sale sin señal. Tu respuesta se queda en el dispositivo y se envía cuando vuelvas a tener conexión. Si mientras tanto la canción de la banda cambió, no se envía nada y te lo decimos.",
+            "Cuando tú y la banda habéis cambiado la misma parte, **Versiones** lo dice. Toca esa línea para elegir una de las dos.",
+          ],
+        },
+        {
+          type: "list",
+          title: "Lo que sigue siendo tuyo",
+          items: [
+            "Las grabaciones y partituras de una banda no se copian: en **Mis canciones** suenan y se abren mientras estés en esa banda.",
+            "Si dejas una banda, las canciones que tomaste se quedan contigo, con su letra, sus acordes y sus notas. Solo se paran las grabaciones y partituras de la banda, y puedes añadir las tuyas.",
+            "**Mis canciones** es para todos, con todas las canciones que quieras. Los archivos que añades ahí cuentan en tu espacio, no en el de una banda.",
+          ],
+        },
+        {
+          type: "list",
           title: "Conviene saber",
           items: [
-            "La búsqueda mira en las canciones de la banda y en las tuyas, y las muestra en dos grupos, así siempre sabes de quién es cada una.",
-            "Una canción con más de una versión dice bajo el título cuál estás leyendo. Tócala para ver las otras y qué cambia.",
-            "Guardar tu versión nunca cambia la canción de una banda. Cuando es distinta, se te pregunta si la banda debe tenerla: un admin la actualiza, un miembro la sugiere a los admins. **Solo mi versión** detiene la pregunta para esa canción; en **Versiones** el botón sigue ahí.",
-            "Cuando tú y la banda habéis cambiado la misma parte, **Versiones** lo dice. Toca esa línea para elegir una de las dos.",
+            "La búsqueda mira en las canciones de la banda y en las tuyas, y las muestra en dos grupos, así siempre sabes de quién es cada una. En **Todo** cada canción es una sola fila.",
             "¿Tocas en varias bandas? Arriba, toca el nombre de una banda para ver sus canciones, o **Todo** para ver cada canción una sola vez, tuyas y suyas. El resto de la app sigue en la banda actual.",
-            "Una grabación o una partitura de la banda se abre desde la copia de la banda. Si dejas la banda, ya no está; tu letra, tus acordes y tus notas se quedan. Cuando tomas los cambios de la banda, sus señales vienen con su letra; cuando sugieres tu versión, tus señales se quedan en tu canción.",
+            "Cuando tomas los cambios de la banda, sus señales vienen con su letra; cuando sugieres tu versión, tus señales se quedan en tu canción.",
           ],
         },
         { type: "note", tone: "privacy", text: "Una banda nunca ve lo que hay en **Mis canciones**. Ve una canción solo cuando la sugieres o la añades." },
@@ -1494,7 +1512,7 @@ const music: AreaText = {
             ["Se guarda la setlist de un concierto (resumen o formulario del concierto)", "La formación del concierto, salvo quien guarda", "Una push: «Setlist actualizada · <concierto>» con «2 canciones movidas, 1 añadida»"],
             ["Se guarda una setlist en el Repertorio", "Los miembros activos de la banda, salvo quien guarda", "Una push: «Setlist actualizada · <setlist>», o que se le ha cambiado el nombre"],
             ["Se edita una canción (formulario o editor de acordes)", "Los miembros activos de la banda, salvo quien guarda", "Una push: «Canción actualizada · <canción>» con los campos cambiados"],
-            ["Un admin añade una canción", "El resto de la banda", "Aviso en la bandeja, sin push"],
+            ["Canciones nuevas en la banda: añadidas, importadas o sugeridas y aceptadas", "Los miembros activos de la banda, salvo quien las añadió o sugirió", "Una sola push para todas las que llegan juntas, un par de minutos después de la última"],
             ["Se sugiere una canción o un cambio", "Los admins activos de la banda", "Push"],
             ["Se revisa una sugerencia", "El miembro que la hizo", "Push, con el motivo"],
             ["Se reordena la setlist en el Live", "La formación del concierto, salvo quien movió las canciones", "Una push: «Setlist actualizada · <concierto>», como al guardar en el resumen"],
@@ -1533,7 +1551,7 @@ const music: AreaText = {
         {
           type: "roles",
           rows: [
-            { role: "deputy", text: "Un sustituto no es miembro de la banda: no tiene Repertorio ni el Live. Sus bolos como sustituto muestran la fecha, los horarios, la sala, el papel y el caché ofrecido y, una vez contratado, la setlist del concierto y las canciones de sus ensayos." },
+            { role: "deputy", text: "Un sustituto no es miembro de la banda: no tiene Repertorio ni el Live. Sus bolos como sustituto muestran la fecha, los horarios, la sala, el papel y el caché ofrecido y, una vez contratado, la setlist del concierto y las canciones de sus ensayos. Junto a cada tono lee a cuántos semitonos está del de la canción, si la banda la toca en otro." },
           ],
         },
       ],

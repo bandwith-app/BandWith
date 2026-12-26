@@ -38,7 +38,7 @@ export const SetRow: React.FC<{ set: SongInSetlist; onTurn: (dir: 1 | -1) => voi
       <TurnButton set={set} dir={-1} onTurn={onTurn} />
       <button type="button" tabIndex={-1} aria-hidden disabled={!next} onClick={() => onTurn(1)} className="flex-1 min-w-0 min-h-11 flex items-center justify-center gap-2">
         <span className="bw-label-xs normal-case text-muted-foreground shrink-0">{next ? t('Next', { context: 'song' }) : t('Last song')}</span>
-        {next && <span className={cn(SONG_TITLE, 'text-left')}>{next.title}</span>}
+        {next && <span className={cn(SONG_TITLE, 'line-clamp-2 text-left')}>{next.title}</span>}
         {next?.key && next.inSet && <KeyTag own={next.key} inSet={next.inSet} className="bw-label-sm" />}
       </button>
       <TurnButton set={set} dir={1} onTurn={onTurn} />
@@ -118,7 +118,7 @@ export const NextCard: React.FC<{ set: SongInSetlist; onTurn: (dir: 1 | -1) => v
           {/* Heard as Next, the name, its key; the key is drawn over the name, which has the whole width and is never cut. */}
           <span className="flex-1 min-w-0 grid grid-cols-[1fr_auto] items-baseline gap-x-3 gap-y-1">
             <span className="bw-label-xs text-muted-foreground">{t('Next', { context: 'song' })}</span>
-            <span className={cn(SONG_TITLE, 'row-start-2 col-span-2')}>{next.title}</span>
+            <span className={cn(SONG_TITLE, 'line-clamp-2 row-start-2 col-span-2')}>{next.title}</span>
             <Facts song={next} className="row-start-1 col-start-2" />
           </span>
           <SkipForward className="w-5 h-5 shrink-0" aria-hidden />

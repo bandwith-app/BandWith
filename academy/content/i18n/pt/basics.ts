@@ -281,6 +281,7 @@ const basics: AreaText = {
           title: "Nesta versão",
           items: [
             "**Um visual novo, e primeiro o seu próximo passo**: O app inteiro foi redesenhado, com a próxima coisa a fazer à vista. A tela Início começa com o que espera por você e depois mostra a sua próxima data (veja [[home-screen]]).",
+            "**Minhas músicas, um repertório só seu**: Suas músicas e setlists: só você vê, e elas continuam iguais quando você troca de banda. Traga músicas das suas bandas e sugira as suas a uma banda quando estiverem prontas (veja [[my-songs]]).",
             "**Abra uma música e toque**: A letra, a grade ou a partitura, no seu tamanho e no seu tom. Tocar faz a contagem e a página acompanha a música. O que você escreve com Meu lápis, só você vê (veja [[read-a-song]]).",
             "**Escreva a música do jeito que vocês tocam**: Para admins: sinais como Parar ou Crescer, ritmos e frases curtas sobre os compassos, e cores em uma tela maior. Uma partitura pode ter páginas de PDF e fotos, na ordem que você escolher (veja [[chord-editor]]).",
             "**Um só Play, e todo mundo acompanha**: No Live, o admin toca em Play: cada tela faz a contagem e acompanha a música. Uma setlist pode ter o próprio tom para uma música, e Tocar a setlist passa por ela antes do show (veja [[stage-mode]]).",

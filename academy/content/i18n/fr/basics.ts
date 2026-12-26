@@ -281,6 +281,7 @@ const basics: AreaText = {
           title: "Dans cette version",
           items: [
             "**Un nouveau look, et d’abord ta prochaine étape**: Toute l’app est redessinée, avec la prochaine chose à faire bien en vue. L’accueil commence par ce qui t’attend, puis montre ta prochaine date (voir [[home-screen]]).",
+            "**Mes morceaux, un répertoire rien qu’à toi**: Tes morceaux et tes setlists : tu es seul à les voir, et ils restent les mêmes quand tu changes de groupe. Apporte des morceaux de tes groupes, et suggère les tiens à un groupe quand ils sont prêts (voir [[my-songs]]).",
             "**Ouvre un morceau et joue**: Les paroles, la grille ou la partition, à ta taille et dans ta tonalité. Jouer lance le décompte et la page suit le morceau. Ce que tu écris avec Mon crayon, tu es seul à le voir (voir [[read-a-song]]).",
             "**Écris le morceau comme vous le jouez**: Pour les admins : des indications comme Stop ou Monter, des rythmes et de courtes phrases au-dessus des mesures, et des couleurs sur un écran plus grand. Une partition peut réunir des pages PDF et des photos, dans l’ordre que tu veux (voir [[chord-editor]]).",
             "**Un seul Play, et tout le monde suit**: Dans Live, l’admin touche Play : chaque écran fait le décompte et suit le morceau. Une setlist peut avoir sa propre tonalité pour un morceau, et Jouer la setlist la fait défiler avant le concert (voir [[stage-mode]]).",

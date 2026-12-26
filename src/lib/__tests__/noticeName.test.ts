@@ -13,6 +13,7 @@ describe('noticeName', () => {
     [n('song_suggestion', 'Lyrics correction · Paper Boats'), 'Lyrics correction', 'Paper Boats'],
     [n('song_suggestion', 'Correzione al testo · Paper Boats', { song_title: 'Paper Boats' }), 'Correzione al testo', 'Paper Boats'],
     [n('song_suggestion_reviewed', 'Suggestion accepted · Glass · Part 2', { song_title: 'Glass · Part 2' }), 'Suggestion accepted', 'Glass · Part 2'],
+    [n('song_added', 'New song · Paper Boats', { song_title: 'Paper Boats' }), 'New song', 'Paper Boats'],
     [n('song_updated', 'Your part · Paper Boats', { song_title: 'Paper Boats' }), 'Your part', 'Paper Boats'],
     [n('setlist_updated', 'Setlist updated · Rooftop Session'), 'Setlist updated', 'Rooftop Session'],
     [n('setlist_updated', 'Setlist updated', { setlist_name: 'Friday set' }), 'Setlist updated', 'Friday set'],

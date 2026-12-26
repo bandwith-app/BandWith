@@ -58,7 +58,6 @@ vi.mock('@/lib/supabase', () => {
     getSafeUser: async () => ({ data: { user: { id: 'me' } } }),
   };
 });
-vi.mock('@/lib/services/notifications', () => ({ notifySongAdded: vi.fn() }));
 vi.mock('@/lib/services/setlistNotify', () => ({ notifySetlistSaved: vi.fn(), notifySongUpdated: vi.fn() }));
 vi.mock('@/lib/services/events', () => ({}));
 vi.mock('@/lib/services/songFiles', async (orig) => ({ ...(await orig<object>()), removeSongFiles: vi.fn(async () => ({ error: null })) }));

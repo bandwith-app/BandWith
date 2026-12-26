@@ -47,6 +47,7 @@ test('one person, two bands, two devices', async () => {
     INSERT INTO bands (id, name, created_by) VALUES ('${OTHER_ID}', '${OTHER}', auth.uid());
     INSERT INTO band_members (band_id, user_id, role) VALUES ('${OTHER_ID}', auth.uid(), 'admin'), ('${OTHER_ID}', '${GIAN}', 'member') ON CONFLICT (band_id, user_id) DO UPDATE SET role = EXCLUDED.role;
     INSERT INTO songs (band_id, title, artist, status, added_by, bpm, key, lyrics) VALUES ('${OTHER_ID}', '${THEIR_SONG}', '${OTHER}', 'ready', auth.uid(), 92, 'D', E'# Verse 1\\n[D]Round the light we [G]go');
+    DELETE FROM song_notice_queue; -- it has always been there: no news (337)
     INSERT INTO events (id, band_id, title, event_type, event_date, start_time, end_time, status, created_by, venue, venue_name) VALUES
       ('e0000000-0000-4000-8000-000000000021', '${OTHER_ID}', '${GIG}', 'gig', ${DAY(9)}, '20:00', '23:00', 'confirmed', auth.uid(), 'Pier Hall', 'Pier Hall'),
       ('e0000000-0000-4000-8000-000000000022', '${BAND_ID}', '${REHEARSAL}', 'rehearsal', ${DAY(4)}, '19:00', '21:00', 'confirmed', auth.uid(), 'Red Hook Rehearsal Room', 'Red Hook Rehearsal Room');
