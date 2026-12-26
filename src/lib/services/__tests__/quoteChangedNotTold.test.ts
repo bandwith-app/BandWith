@@ -102,6 +102,18 @@ describe('what is saved against what the client has', () => {
     expect(await stateOf({ ...quote, ...change })).toEqual(['Changed, client not told', 'update']);
   });
 
+  // Dec 26: moved from the gig's page, the client's yes is refused ("stale", 266) and the quote said nothing.
+  it.each([
+    ['another day', { event_date: '2027-01-23' }, true],
+    ['another start', { start_time: '19:00:00' }, true],
+    ['the same day and hours', {}, false],
+    ['hours nobody set', { start_time: null, end_time: null }, false],
+    ['canceled', { event_date: '2027-01-23', status: 'cancelled' }, false],
+  ])('its gig has %s', async (_what, change, apart) => {
+    tables.rows.events = [{ id: GIG, quote_id: Q, band_id: BAND, status: 'pending', event_date: '2027-01-16', start_time: '20:00:00', end_time: '23:00:00', created_at: '2026-11-01T10:00:00Z', ...change }];
+    expect(await stateOf({ ...quote, convertedToEventId: GIG })).toEqual(apart ? ['Its gig has another date or time', 'match'] : ['You replied, no answer yet', null]);
+  });
+
   it('nobody touched it: the price list changed, or the app is newer', () => {
     // A quote that leaves the tax, the deposit and the band's size to the price list.
     const bare = { ...quote, vatRate: undefined, depositPercentage: undefined, musicianCount: undefined };

@@ -84,7 +84,7 @@ import type { SongInSetlist } from '@/lib/songPage/inSetlist';
 import { raiseAboveOpenPanes } from '@/lib/raiseLayer';
 import { useReadingView } from '@/app/components/songs/reading/useReadingView';
 import { drawnKey, useSetKeySpoken } from '@/app/components/songs/reading/SetKey';
-import { setShift } from '@/lib/songPage/setKeys';
+import { playedKeyOf, setShift } from '@/lib/songPage/setKeys';
 
 /** Ask an open song page to show a step (the chord editor's "Add the lyrics", openSongAt). */
 export { OPEN_SONG_SECTION };
@@ -407,7 +407,7 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
   const shownView: PageView | null = reading ? read.view : (scoreView && score) || (digital && preferred === 'score' && !spotView) ? 'score' : textView ?? (score || digital ? 'score' : null);
   const ownKey = current.key || keyLabel(chart?.key) || null;
   // In a setlist that plays it in another key (330): that one first, then mine.
-  const setKeyMoved = ownKey && setShift(setlist?.key, ownKey) ? setlist!.key : null;
+  const setKeyMoved = ownKey && setShift(setlist?.key, ownKey) ? playedKeyOf(setlist!.key, ownKey) : null;
   const { mine: semitones, setMine: setSemitones, semitones: written } = useKeyInSet(song.id, setKeyMoved ?? ownKey, ownKey);
   const songKey = setKeyMoved ?? ownKey;
   // Live-ready songs (§4): with the new Live (bar 1, the lit chord and the tempo map are its own).

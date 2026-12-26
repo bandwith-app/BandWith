@@ -19,7 +19,7 @@ import type { PersonalNote } from './personalNotes';
 import type { RehearsalNote } from './rehearsalNotes';
 import { occurrenceOn } from './recurrenceSkips';
 import { sha256Hex } from './sha256';
-import { setShift } from './songPage/setKeys';
+import { playedKeyOf, setShift } from './songPage/setKeys';
 
 /** Gigs and rehearsals this many days ahead come down by themselves (owner, 11-21). */
 export const LIVE_PACK_WINDOW_DAYS = 7;
@@ -167,7 +167,7 @@ export function songFromRow(row: any, unknownTitle: string): LiveSong {
   const own = out.key ?? (out.chart ? keyLabel(out.chart.key) : undefined);
   const inSet = str(row?.key);
   if (own && inSet && setShift(inSet, own)) {
-    out.key = inSet;
+    out.key = playedKeyOf(inSet, own);
     out.ownKey = own;
   }
   return out;
@@ -258,7 +258,8 @@ export interface LivePackFile {
   ref: string;
   size?: number | null;
   created_at?: string;
-  local?: { path: string; directory: string };
+  /** `whole`: known to be all here (a copy 1.1.0 made may have broken off: livePackFiles packFileCut). */
+  local?: { path: string; directory: string; whole?: boolean };
   /** Downloads that failed in a row while online (the next automatic try waits longer: livePackStore). */
   tries?: number;
   /**

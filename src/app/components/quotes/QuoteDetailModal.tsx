@@ -1,3 +1,4 @@
+import { askWhenOpen } from '@/lib/askAboutChange';
 import { useTravelCheck } from '@/lib/quoteTravelCheck';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useWayBack } from '@/app/hooks/useAfterClose';
@@ -570,6 +571,7 @@ export const QuoteDetailModal: React.FC<QuoteDetailModalProps> = ({
         onOpenBandSettings={onOpenBandSettings ? () => onOpenBandSettings() : undefined}
         onSent={() => onSent?.({ ...quote, status: 'SENT' })}
         kind={shareKind}
+        onAskClient={askWhenOpen}
         onLinkChanged={() => setLinkRefresh((n) => n + 1)}
       />
 
@@ -600,6 +602,10 @@ export const QuoteDetailModal: React.FC<QuoteDetailModalProps> = ({
           bandId={selectedBand.id}
           bandName={selectedBand.name}
           eventId={quote.convertedToEventId}
+          onAskClient={() => {
+            setIsBalanceOpen(false);
+            askWhenOpen(quote.id);
+          }}
           onOpenGig={onOpenGig ? (eventId) => { setIsBalanceOpen(false); onOpenGig(quote, eventId); } : undefined}
           resume={balanceResume}
           onOpenPricing={

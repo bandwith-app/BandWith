@@ -6,6 +6,7 @@ import { GIVE_UP_MS, LINK_MS, type PreviousWhy } from './previousRecording';
 import { googleDriveFileId, playableAudioUrl, resolveSongFileUrl } from './services/songFiles';
 import { t } from '@/lib/i18n';
 import { holdKeepAwake } from './keepAwake';
+import { downloadWhole } from './nativeDownload';
 import { onDeviceAccountLeaves } from './deviceAccount';
 
 /**
@@ -124,9 +125,15 @@ const WEB_DRIVE = () =>
 const CACHE_DIR = 'bw-player';
 /** The copy on the device of what's loaded (one at a time). */
 let copy: string | null = null;
+/** What an app closed while it played left there is gone. */
+let swept = false;
+
+let fsModule: Promise<typeof import('@capacitor/filesystem')> | null = null;
+/** The plugin, imported once (concurrent first imports would load it twice). */
+const fs = () => (fsModule ??= import('@capacitor/filesystem'));
 
 const dropFile = async (path: string) => {
-  const { Filesystem, Directory } = await import('@capacitor/filesystem');
+  const { Filesystem, Directory } = await fs();
   await Filesystem.deleteFile({ path, directory: Directory.Cache }).catch(() => undefined);
 };
 /** The object URL of a saved copy on the web: let go with the song. */
@@ -157,25 +164,28 @@ const looksLikeAudio = (h: Uint8Array) => {
  * It is all here before it plays: while bytes come, the link is answering.
  */
 async function nativeDriveCopy(url: string, id: string, token: number): Promise<string> {
-  const { Filesystem, Directory } = await import('@capacitor/filesystem');
-  const { FileTransfer } = await import('@capacitor/file-transfer');
+  const { Filesystem, Directory } = await fs();
   const path = `${CACHE_DIR}/${id.replace(/[^\w-]/g, '_')}-${token}`;
-  await Filesystem.mkdir({ path: CACHE_DIR, directory: Directory.Cache, recursive: true }).catch(() => undefined);
-  const { uri } = await Filesystem.getUri({ path, directory: Directory.Cache });
-  const coming = await FileTransfer.addListener?.('progress', (p) => {
-    if (p.url === url && linkPending(token)) waitForLink(token);
-  });
-  try {
-    await FileTransfer.downloadFile({ url, path: uri, progress: true });
-    const { data } = await Filesystem.readFile({ path, directory: Directory.Cache, offset: 0, length: 16 } as never);
-    const head = Uint8Array.from(atob(String(data)), (c) => c.charCodeAt(0));
-    if (!looksLikeAudio(head)) throw Object.assign(new Error('not audio'), { drive: true });
-  } catch (e) {
-    await dropFile(path);
-    throw e;
-  } finally {
-    void coming?.remove();
+  const at = { path, directory: Directory.Cache };
+  if (!swept) {
+    swept = true;
+    await Filesystem.rmdir({ path: CACHE_DIR, directory: Directory.Cache, recursive: true }).catch(() => undefined);
   }
+  await Filesystem.mkdir({ path: CACHE_DIR, directory: Directory.Cache, recursive: true }).catch(() => undefined);
+  let page = false;
+  await downloadWhole(url, at, {
+    onProgress: () => {
+      if (linkPending(token)) waitForLink(token);
+    },
+    ok: async (came) => {
+      const { data } = await Filesystem.readFile({ ...came, offset: 0, length: 16 } as never);
+      page = !looksLikeAudio(Uint8Array.from(atob(String(data)), (c) => c.charCodeAt(0)));
+      return !page;
+    },
+  }).catch((e: unknown) => {
+    throw page ? Object.assign(new Error('not audio'), { drive: true }) : e;
+  });
+  const { uri } = await Filesystem.getUri(at);
   if (!linkPending(token)) {
     // Stopped, or another song or recording started, while it came down.
     await dropFile(path);

@@ -8,6 +8,7 @@
  * method / date / note), like eventMemberMoney does for 071.
  */
 import { supabase } from '@/lib/supabase';
+import { isCancelledStatus } from '@/lib/eventStatus';
 import { PAYOUT_METHODS_207, asPayoutMethod, cleanPayoutNote, type PayoutDetails, type PayoutMethod, type StatementRow } from '@/lib/payouts';
 import { getEventMemberMoney, isMissingRpc, markEventPaid, type EventMemberMoney } from './eventMemberMoney';
 
@@ -196,10 +197,13 @@ export async function getMemberStatement(
   // readable by the band); a failed read fails the statement, never mixes.
   const eventIds = [...new Set((Array.isArray(data) ? (data as any[]) : []).map((r) => r?.event_id).filter(Boolean) as string[])];
   const currencyOf = new Map<string, string>();
+  // 338: a fee paid on a gig cancelled later is on it too, and the row says so.
+  const cancelled = new Set<string>();
   if (eventIds.length > 0) {
-    const cur = await supabase.from('events').select('id, currency').in('id', eventIds);
+    const cur = await supabase.from('events').select('id, currency, status').in('id', eventIds);
     if (cur.error) return { data: [], error: new Error(cur.error.message) };
-    for (const e of (cur.data ?? []) as { id: string; currency: string | null }[]) {
+    for (const e of (cur.data ?? []) as { id: string; currency: string | null; status?: string | null }[]) {
+      if (isCancelledStatus(e?.status)) cancelled.add(e.id);
       if (e?.id && /^[A-Za-z]{3}$/.test(String(e.currency || ''))) currencyOf.set(e.id, String(e.currency).toUpperCase());
     }
   }
@@ -217,6 +221,7 @@ export async function getMemberStatement(
     ...(receipts.supported ? { receivedAt: r.paid_at ? own.get(r.event_id)?.received_at ?? null : null } : {}),
     ...(r.paid_at && own.get(r.event_id)?.by_admin ? { closedByAdmin: true } : {}),
     ...(currencyOf.has(r.event_id) ? { currency: currencyOf.get(r.event_id) } : {}),
+    ...(cancelled.has(r.event_id) ? { cancelled: true } : {}),
   }));
   return { data: rows, error: null };
 }

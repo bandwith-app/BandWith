@@ -1,4 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { acceptedView } from '@/lib/services/acceptedVersion';
+import type { QuoteDifference } from '@/lib/services/quoteVersion';
 import { PAYOUTS_CHANGED } from '@/lib/payoutsDue';
 import { GIG_PAID_CHANGED } from '@/lib/services/gigPayment';
 import { Capacitor } from '@capacitor/core';
@@ -11,6 +13,7 @@ import { useT, intlLocale, LANGUAGES, loadLocale, localDecimal, useLocaleReady, 
 import { amountField, amountKeys } from '@/lib/amount';
 import { docLanguageFor } from '@/lib/i18n/docLanguage';
 import { openExternal } from '@/lib/nativeFiles';
+import { whatsappUrl } from '@/lib/whatsapp';
 import { todayLocal, parseLocalDate } from '@/lib/dates';
 import { currencySymbol } from '@/lib/currency';
 import { formatQuoteMoney } from '@/lib/services/quoteMath';
@@ -83,6 +86,8 @@ export interface BalanceRequestSheetProps {
   onOpenPricing?: () => void;
   /** The deposit step's "Open gig" (its retry may have made a new gig). */
   onOpenGig?: (eventId: string) => void;
+  /** "Ask the client about the change": the quote's conversation, with the question ready. */
+  onAskClient?: () => void;
   /**
    * 183, review M2: a new value each time the caller opens the sheet again on
    * the way back from Pricing ("Set up payments"). Only that open keeps the
@@ -112,6 +117,7 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
   onChanged,
   onOpenPricing,
   onOpenGig,
+  onAskClient,
   resume,
   zIndex = 130,
   appear,
@@ -179,7 +185,7 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
     // the quote as the band recorded it, without the package's choices (an
     // option with no price, rev 2 #7, never goes out; nothing left to choose).
     if (!row) {
-      const lang = docLanguageFor(quote.clientName);
+      const lang = docLanguageFor(quote.clientEmail || quote.clientName);
       await loadLocale(lang);
       const agreed = { ...quote, includeProposalSummary: false, quoteOptions: [] };
       // Codex loop r3 #5: only where there is still no link (version 0, as
@@ -284,7 +290,7 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
   }, [open, load, refreshPayments]);
 
   // ── The facts and the plan.
-  const lang: Locale = link?.lang ?? docLanguageFor(quote.clientName);
+  const lang: Locale = link?.lang ?? docLanguageFor(quote.clientEmail || quote.clientName);
   // The client's language may not be the app's: the snapshot re-renders once it's in.
   const langReady = useLocaleReady(lang);
   const snapshot = useMemo(
@@ -306,6 +312,19 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
   const dueDate = balanceDueDate(rule, gigDate, today, customDate);
   const setup = balanceSetup(settings);
   const accepted = String(quote.status || '').toUpperCase() === 'ACCEPTED' || link?.status === 'accepted';
+  // 2.0: the price was changed after their yes: said before the balance goes, never put back by itself.
+  const [otherPrice, setOtherPrice] = useState<QuoteDifference | null>(null);
+  useEffect(() => {
+    if (!open || !accepted) return;
+    let current = true;
+    void acceptedView(quote).then(
+      ({ apart }) => current && setOtherPrice(apart.find((d) => d.fact === 'price') ?? null),
+      () => undefined,
+    );
+    return () => {
+      current = false;
+    };
+  }, [open, accepted, quote]);
   // What the client has: the balance sent (185), never one only published.
   const prev = balanceClientHas(link);
 
@@ -595,7 +614,6 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
     }
     // Codex r9 #6: pending until the message is handed over, so a link that moved meanwhile can be put back.
     const job = publishAndRecord('whatsapp', true);
-    const phone = (quote.clientPhone || '').replace(/[^0-9+]/g, '').replace(/^\+/, '');
     // On the web the window opens in the tap and gets its address after the publish (closed if nothing went out).
     const pending = !Capacitor.isNativePlatform() ? window.open('', '_blank') : null;
     void job.then(async (r) => {
@@ -621,7 +639,7 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
           return;
         }
       }
-      const url = `https://wa.me/${phone}?text=${encodeURIComponent(message(r.token))}`;
+      const url = whatsappUrl(quote.clientPhone, message(r.token), bandId);
       if (pending) {
         try {
           pending.opener = null;
@@ -746,6 +764,15 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
             </PillButton>
           ) : undefined,
         };
+      case 'accepted_other':
+        return {
+          text: t('The client accepted {client}. This balance is worked out from {quote}.', { client: otherPrice?.client ?? '', quote: otherPrice?.quote ?? '' }),
+          action: onAskClient ? (
+            <PillButton size="md" variant="outline" fullWidth={false} className="h-auto min-h-11 py-2 whitespace-normal" onClick={onAskClient}>
+              {t('Ask the client about the change')}
+            </PillButton>
+          ) : undefined,
+        };
       case 'fee_mismatch':
         return {
           text:
@@ -807,7 +834,8 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
 
   // Most serious first: what stops the send, then what to check, then notes.
   const LEVEL = { block: 0, warn: 1, info: 2 } as const;
-  const issues = plan.issues
+  const asksForMoney = plan.mode === 'send' || plan.mode === 'update' || plan.mode === 'remind';
+  const issues = (otherPrice && basis === 'quote' && asksForMoney ? [...plan.issues, { code: 'accepted_other', level: 'warn' } satisfies BalanceIssue] : plan.issues)
     .filter((i) => i.code !== 'paid' && i.code !== 'nothing_due')
     .slice()
     .sort((a, b) => LEVEL[a.level] - LEVEL[b.level])

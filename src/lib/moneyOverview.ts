@@ -16,6 +16,8 @@
  * Money that moved for a gig cancelled later (a deposit the band kept, a
  * musician already paid) is real money: it counts on cash basis, on the day
  * it moved, and nowhere else (a cancelled gig is not booked and owes nothing).
+ * What its musicians were paid is in Musicians, their totals and the profit too,
+ * in the year it was paid: the same money as in the payouts export and the year-end pack.
  * The tiles are on booked basis (the gigs dated in the year); what came in and
  * went out, by the day it moved, is moneyFlow.ts.
  *
@@ -33,8 +35,9 @@ import type { ClientInvoice } from '@/quote/types';
 import { readClientInvoice } from '@/lib/invoice';
 import { isCancelledStatus } from '@/lib/eventStatus';
 import { feeState, type FeeState } from '@/lib/feeSet';
+import { inHandCents, moneyByMoment, paidCents, paidGap, readAmount, type PaidGig } from '@/lib/paidAmount';
 
-export interface OverviewGig {
+export interface OverviewGig extends Pick<PaidGig, 'paidAmount' | 'paidLaterAmount' | 'keptAmount'> {
   id: string;
   title: string;
   /** YYYY-MM-DD */
@@ -51,6 +54,8 @@ export interface OverviewGig {
   depositPaidOn: string | null;
   paymentStatus: string;
   paidOn: string | null;
+  /** The day of the part that came later (338). */
+  paidLaterOn?: string | null;
   quoteId: string | null;
   clientName: string | null;
   /** The balance the client was sent, if any. */
@@ -192,6 +197,10 @@ export function parseOverviewRows(raw: unknown): OverviewRows {
       depositPaidOn: day(g.deposit_paid_on),
       paymentStatus: (str(g.payment_status) ?? '').toLowerCase(),
       paidOn: day(g.paid_on),
+      paidAmount: readAmount(g.paid_amount) ?? null,
+      paidLaterAmount: readAmount(g.paid_later_amount) ?? null,
+      paidLaterOn: day(g.paid_later_on),
+      keptAmount: readAmount(g.kept_amount) ?? null,
       quoteId: str(g.quote_id),
       clientName: str(g.client_name),
       balance: b
@@ -258,21 +267,24 @@ export const countsInCash = (g: Pick<OverviewGig, 'status' | 'type'>): boolean =
 /** The gig card's "payouts": everyone on the gig who did not decline. */
 export const countsAsMusician = (p: Pick<OverviewPayout, 'status'>): boolean => p.status !== 'declined';
 
+const asPaid = (g: OverviewGig): PaidGig => ({ ...g, cancelled: isCancelledStatus(g.status) });
+
 /** The part of the fee that is the deposit received, in cents (never more than the fee; a cancelled gig's fee may be 0 by now, its deposit is not). */
 const depositCents = (g: OverviewGig): number => {
   if (!g.depositPaid) return 0;
   const got = cents(g.depositReceivedAmount ?? g.depositAmount);
-  return isCancelledStatus(g.status) ? got : Math.min(cents(g.fee), got);
+  // Marked paid: moneyByMoment never counts more than what was paid.
+  return isCancelledStatus(g.status) || paidCents(g) !== null ? got : Math.min(cents(g.fee), got);
 };
 
-/** What the client has paid for this gig, in cents. */
-const receivedCents = (g: OverviewGig): number => (g.paymentStatus === 'paid' ? cents(g.fee) : depositCents(g));
+/** What the client has paid for this gig and the band still has, in cents. */
+const receivedCents = (g: OverviewGig): number => inHandCents(asPaid(g), depositCents(g));
 
 export interface ClientPayment {
   eventId: string;
   title: string;
   client: string | null;
-  /** deposit: recorded ahead; balance: the rest of a gig with a deposit; payment: the whole fee at once. */
+  /** deposit: recorded ahead; balance: the rest of a gig with a deposit, or what came later; payment: the whole fee at once. */
   kind: 'deposit' | 'balance' | 'payment';
   /** The day it was recorded. */
   date: string;
@@ -296,11 +308,11 @@ export function clientPayments(rows: OverviewRows): ClientPayment[] {
     const paid = g.paymentStatus === 'paid';
     // A gig marked paid with no deposit asked is one payment, whatever the deposit flag says.
     const dep = paid && cents(g.depositReceivedAmount ?? g.depositAmount) <= 0 ? 0 : depositCents(g);
-    if (dep > 0) out.push({ ...base, kind: 'deposit', date: g.depositPaidOn ?? g.date, approx: !g.depositPaidOn, amount: money(dep) });
-    if (paid) {
-      const rest = cents(g.fee) - dep;
-      if (rest > 0) out.push({ ...base, kind: dep > 0 ? 'balance' : 'payment', date: g.paidOn ?? g.date, approx: !g.paidOn, amount: money(rest) });
-    }
+    const came = moneyByMoment(asPaid(g), dep);
+    if (came.deposit > 0) out.push({ ...base, kind: 'deposit', date: g.depositPaidOn ?? g.date, approx: !g.depositPaidOn, amount: money(came.deposit) });
+    if (came.rest > 0) out.push({ ...base, kind: came.deposit > 0 ? 'balance' : 'payment', date: g.paidOn ?? g.date, approx: !g.paidOn, amount: money(came.rest) });
+    const laterOn = g.paidLaterOn ?? g.paidOn;
+    if (came.later > 0) out.push({ ...base, kind: 'balance', date: laterOn ?? g.date, approx: !laterOn, amount: money(came.later) });
   }
   return out.sort((a, b) => a.date.localeCompare(b.date) || a.eventId.localeCompare(b.eventId));
 }
@@ -419,6 +431,8 @@ export interface OwingClient {
   /** The due date the client was sent; null: none was. */
   dueDate: string | null;
   state: OwingState;
+  /** Marked paid, then the price went up: only the difference is open, and the balance once sent is closed. */
+  rest?: boolean;
   /** state === 'late'. */
   late: boolean;
   /** Waiting from this day: the due date when late, else the gig's. */
@@ -428,6 +442,17 @@ export interface OwingClient {
   /** A balance request was already sent: the next send is a reminder. */
   asked: boolean;
   invoice: ClientInvoice | null;
+}
+
+/** A gig marked paid whose price is lower now: how much the client paid isn't said yet, and its price is what counts. */
+export interface UnsettledGig {
+  eventId: string;
+  title: string;
+  client: string | null;
+  currency: string | null;
+  /** What was marked as paid. */
+  paid: number;
+  price: number;
 }
 
 export interface MusicianYear {
@@ -470,6 +495,8 @@ export interface MoneyOverview {
   gigs: OverviewGigLine[];
   /** Every booked gig in the rows with something still due, of any year (review M6). */
   owing: OwingClient[];
+  /** The booked gigs, of any year, where what was paid isn't settled (338). */
+  unsettled: UnsettledGig[];
   musicians: MusicianYear[];
 }
 
@@ -502,6 +529,12 @@ export function moneyOverview(rows: OverviewRows, opts: { year: number; today: s
     if (!yearIds.has(d.eventId)) continue;
     musiciansOf.set(d.eventId, (musiciansOf.get(d.eventId) ?? 0) + cents(d.fee));
   }
+  // Paid (or sent) for a gig cancelled later: money out all the same, in the year it went out.
+  const gone = new Map(rows.gigs.filter((g) => countsInCash(g) && !isBookedGig(g)).map((g) => [g.id, g]));
+  const paidForGone = rows.payouts.flatMap((p) => {
+    const g = gone.get(p.eventId);
+    return g && p.paidAt && countsAsMusician(p) && inYear(payoutDay(p) ?? '') ? [{ p, currency: otherOf(g) }] : [];
+  });
   const expensesOf = new Map<string, number>();
   let otherExpenses = 0;
   for (const e of rows.expenses) {
@@ -510,8 +543,9 @@ export function moneyOverview(rows: OverviewRows, opts: { year: number; today: s
     else if ((!e.eventId || !bookedIds.has(e.eventId)) && inYear(e.date)) otherExpenses += cents(e.amount);
   }
 
-  const t = { booked: 0, collected: 0, musicians: 0, gigExpenses: 0 };
-  const others = new Map<string, { booked: number; collected: number; musicians: number; expenses: number }>();
+  // `due` on its own: more than the price paid on one gig doesn't pay for another.
+  const t = { booked: 0, collected: 0, due: 0, musicians: 0, gigExpenses: 0 };
+  const others = new Map<string, { booked: number; collected: number; due: number; musicians: number; expenses: number }>();
   const gigs: OverviewGigLine[] = [];
   for (const g of yearGigs) {
     const fee = cents(g.fee);
@@ -521,15 +555,17 @@ export function moneyOverview(rows: OverviewRows, opts: { year: number; today: s
     const due = Math.max(0, fee - received);
     const currency = otherOf(g);
     if (currency) {
-      const o = others.get(currency) ?? { booked: 0, collected: 0, musicians: 0, expenses: 0 };
+      const o = others.get(currency) ?? { booked: 0, collected: 0, due: 0, musicians: 0, expenses: 0 };
       others.set(currency, o);
       o.booked += fee;
       o.collected += received;
+      o.due += due;
       o.musicians += musicians;
       o.expenses += expenses;
     } else {
       t.booked += fee;
       t.collected += received;
+      t.due += due;
       t.musicians += musicians;
       t.gigExpenses += expenses;
     }
@@ -548,13 +584,23 @@ export function moneyOverview(rows: OverviewRows, opts: { year: number; today: s
       due: money(due),
     });
   }
+  for (const { p, currency } of paidForGone) {
+    if (!currency) {
+      t.musicians += cents(p.fee);
+      continue;
+    }
+    const o = others.get(currency) ?? { booked: 0, collected: 0, due: 0, musicians: 0, expenses: 0 };
+    others.set(currency, o);
+    o.musicians += cents(p.fee);
+  }
   // Clients who owe (review M6): every booked gig with something still due, whatever its year,
   // so in January December's unpaid balances are still there. Each in its gig's currency (180).
   const owing: OwingClient[] = [];
   for (const g of booked) {
     const due = Math.max(0, cents(g.fee) - receivedCents(g));
     if (due <= 0) continue;
-    const asked = !!g.balance?.sentAt;
+    const rest = paidCents(g) !== null;
+    const asked = !rest && !!g.balance?.sentAt;
     const dueDate = (asked && g.balance?.dueDate) || null;
     const state: OwingState = dueDate ? (dueDate < today ? 'late' : 'notYet') : g.date < today ? 'collect' : 'notYet';
     owing.push({
@@ -567,13 +613,18 @@ export function moneyOverview(rows: OverviewRows, opts: { year: number; today: s
       due: money(due),
       dueDate,
       state,
+      ...(rest ? { rest } : {}),
       late: state === 'late',
       since: state === 'late' ? dueDate! : g.date,
       daysLate: state === 'late' ? daysBetween(dueDate!, today) : 0,
       asked,
-      invoice: g.balance?.invoice ?? null,
+      invoice: rest ? null : g.balance?.invoice ?? null,
     });
   }
+  const unsettled: UnsettledGig[] = booked.flatMap((g) => {
+    const gap = paidGap(asPaid(g));
+    return gap?.unsettled ? [{ eventId: g.id, title: g.title, client: g.clientName, currency: otherOf(g), paid: gap.paid, price: gap.price }] : [];
+  });
   // The longest waiting first, late or only to collect; what is not due yet after them, by its day.
   const from = (c: OwingClient) => (c.state === 'notYet' ? c.dueDate ?? c.gigDate : c.since);
   owing.sort((a, b) => Number(a.state === 'notYet') - Number(b.state === 'notYet') || from(a).localeCompare(from(b)) || a.eventId.localeCompare(b.eventId));
@@ -581,12 +632,15 @@ export function moneyOverview(rows: OverviewRows, opts: { year: number; today: s
   // Per musician, on the year's gigs; their fees in other currencies apart (180).
   const currencyOfGig = new Map(yearGigs.map((g) => [g.id, otherOf(g)]));
   const people = new Map<string, { name: string | null; gigs: number; total: number; paid: number; closed: number; sent: number; other: Record<string, number> }>();
-  for (const p of rows.payouts) {
-    if (!yearIds.has(p.eventId) || !countsAsMusician(p)) continue;
+  const theirs = [
+    ...rows.payouts.filter((p) => yearIds.has(p.eventId) && countsAsMusician(p)).map((p) => ({ p, currency: currencyOfGig.get(p.eventId), played: 1 })),
+    // Not a gig they play: only the money, as in the year-end pack.
+    ...paidForGone.map((x) => ({ ...x, played: 0 })),
+  ];
+  for (const { p, currency: cur, played } of theirs) {
     const row = people.get(p.userId) ?? { name: null, gigs: 0, total: 0, paid: 0, closed: 0, sent: 0, other: {} };
     row.name = row.name ?? p.name;
-    row.gigs += 1;
-    const cur = currencyOfGig.get(p.eventId);
+    row.gigs += played;
     if (cur) row.other[cur] = (row.other[cur] ?? 0) + cents(p.fee);
     else {
       row.total += cents(p.fee);
@@ -616,7 +670,7 @@ export function moneyOverview(rows: OverviewRows, opts: { year: number; today: s
     totals: {
       booked: money(t.booked),
       collected: money(t.collected),
-      toCollect: money(t.booked - t.collected),
+      toCollect: money(t.due),
       musicians: money(t.musicians),
       expenses: money(expenses),
       gigExpenses: money(t.gigExpenses),
@@ -629,7 +683,7 @@ export function moneyOverview(rows: OverviewRows, opts: { year: number; today: s
         currency,
         booked: money(o.booked),
         collected: money(o.collected),
-        toCollect: money(o.booked - o.collected),
+        toCollect: money(o.due),
         musicians: money(o.musicians),
         expenses: money(o.expenses),
         net: money(o.booked - o.musicians - o.expenses),
@@ -637,6 +691,7 @@ export function moneyOverview(rows: OverviewRows, opts: { year: number; today: s
     noFee: gigs.filter((g) => !g.currency && g.feeState !== 'set').length,
     gigs,
     owing,
+    unsettled,
     musicians,
   };
 }

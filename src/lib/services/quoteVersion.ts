@@ -166,6 +166,19 @@ export function differenceText(d: QuoteDifference, t: T, accepted = false): stri
   return accepted ? t('Accepted: {client}. Your quote says {quote}.', vars) : t('The client has: {client}. Your quote says {quote}.', vars);
 }
 
+/** Before a contract or a PDF leaves: a sum the client accepted and the one it has now. */
+export function apartText(d: QuoteDifference, t: T, doc: 'contract' | 'pdf'): string {
+  if (d.fact === 'included') return t('What’s included is not the same as when it was accepted.');
+  const vars = { client: d.client ?? '', quote: d.quote ?? '' };
+  const pdf = doc === 'pdf';
+  if (d.fact === 'price') return pdf ? t('The client accepted {client}. This PDF says {quote}.', vars) : t('The client accepted {client}. This contract says {quote}.', vars);
+  if (!d.quote) return pdf ? t('The client accepted a deposit of {client}. This PDF has none.', vars) : t('The client accepted a deposit of {client}. This contract has none.', vars);
+  if (!d.client) return pdf ? t('The client accepted no deposit. This PDF asks for {quote}.', vars) : t('The client accepted no deposit. This contract asks for {quote}.', vars);
+  // The same amount: only its day moved.
+  if (d.client === d.quote) return t('The deposit is due on another day than the client accepted.');
+  return pdf ? t('The client accepted a deposit of {client}. This PDF says {quote}.', vars) : t('The client accepted a deposit of {client}. This contract says {quote}.', vars);
+}
+
 /** The name of a fact, for a line that only lists them ("Place, Sets"). */
 export function factName(fact: QuoteFact, t: T): string {
   switch (fact) {

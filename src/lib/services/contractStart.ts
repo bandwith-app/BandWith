@@ -4,8 +4,22 @@
  */
 import { quoteContractTerms, type QuoteTerms } from '@/lib/contractForm';
 import { getEventPrivate } from '@/lib/services/eventPrivate';
-import { asAccepted, readAcceptedVersions } from '@/lib/services/acceptedVersion';
+import { acceptedView, readAcceptedVersions } from '@/lib/services/acceptedVersion';
+import type { ClientVersion } from '@/lib/services/quoteVersion';
 import { dbQuoteToAppQuote, getQuotes } from '@/lib/services/quotes';
+import type { Quote } from '@/app/data/quotes';
+
+/**
+ * A contract's terms from an accepted quote: what the client accepted, with the quote's own sums, and which of
+ * those are not the ones they accepted. `recorded`: the deposit already received, a fact and no longer a term.
+ * Throws when what they accepted can't be read.
+ */
+export async function acceptedTerms(quote: Partial<Quote>, recorded: number | null, read?: ClientVersion | null): Promise<QuoteTerms> {
+  const { patch, apart } = await acceptedView(quote, read);
+  // The contract doesn't list what's included.
+  const lines = apart.filter((d) => d.fact === 'price' || (d.fact === 'deposit' && recorded == null));
+  return { ...quoteContractTerms({ ...quote, ...patch }, recorded), ...(lines.length && quote.id ? { apart: { quoteId: String(quote.id), lines } } : {}) };
+}
 
 /**
  * The accepted quotes' terms by gig id, the newest quote of each gig. Throws when they could not be
@@ -31,6 +45,6 @@ export async function quoteTermsByGig(bandId: string): Promise<Record<string, Qu
   }
   // What the client accepted, when the quote says something else now (2.0).
   const accepted = await readAcceptedVersions([...byGig.values()].map((q) => q.id));
-  const terms = await Promise.all([...byGig].map(async ([gig, q]) => [gig, quoteContractTerms(await asAccepted(dbQuoteToAppQuote(q), accepted[q.id] ?? null), recorded[gig] ?? null)] as const));
+  const terms = await Promise.all([...byGig].map(async ([gig, q]) => [gig, await acceptedTerms(dbQuoteToAppQuote(q), recorded[gig] ?? null, accepted[q.id] ?? null)] as const));
   return Object.fromEntries(terms);
 }

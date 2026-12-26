@@ -1,4 +1,7 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
+import indexHtml from '../../../index.html?raw';
+// The worker the 1.1.0 web app installed (src/sw/shellWorker.ts at ecbab8685, types taken off): it is on people's devices.
+import worker110 from './worker-1.1.0.txt?raw';
 import { shellWorker, shellWorkerSource, precacheList, isOnDemandChunk, type ShellWorkerConfig } from '../shellWorker';
 
 // Codex review 12-13 B6: the web app shell's service worker, driven through a
@@ -164,15 +167,31 @@ describe('the web app shell worker', () => {
     expect([...w.stores.get('bw-shell-two')!.keys()].some((k) => k.includes('/pdf-'))).toBe(false);
   });
 
-  it('online, a new release is what opens (network first), and it is kept for the next launch offline', async () => {
+  it('online, a new release is what opens (network first); if the signal goes before its own worker is ready, the whole old app opens', async () => {
     let net: (u: string) => Promise<FakeResponse> = server();
     const w = fakeScope((u) => net(u));
     shellWorker(w.scope, config());
     await w.lifecycle('install');
-    net = server({ index: 'shell v2' });
+    net = server({ index: 'shell v2 <script src="/assets/main-new.js"></script>' });
     expect((await w.request('/', { mode: 'navigate' }))?.body).toContain('shell v2');
     net = offline;
-    expect((await w.request('/', { mode: 'navigate' }))?.body).toContain('shell v2');
+    // Not the new page: its files are not on the device ("Something went wrong").
+    expect((await w.request('/', { mode: 'navigate' }))?.body).toContain('shell v1');
+    expect((await w.request('/assets/main-abc.js'))?.body).toBe('file /assets/main-abc.js');
+  });
+
+  it('the 1.1.0 worker does not keep our page without its files: offline it goes on opening 1.1.0', async () => {
+    let net: (u: string) => Promise<FakeResponse> = async (url) => {
+      const path = new URL(url, ORIGIN).pathname;
+      return path.startsWith('/assets/') ? new FakeResponse(`file ${path}`, { contentType: 'text/javascript' }) : new FakeResponse('<div id="root"></div>1.1.0');
+    };
+    const w = fakeScope((u) => net(u));
+    new Function('self', 'config', `(${worker110})(self, config)`)(w.scope, config());
+    await w.lifecycle('install');
+    net = async () => new FakeResponse(indexHtml);
+    expect((await w.request('/', { mode: 'navigate' }))?.body).toBe(indexHtml);
+    net = offline;
+    expect((await w.request('/', { mode: 'navigate' }))?.body).toContain('1.1.0');
   });
 
   it('a hanging network opens the kept shell after the deadline', async () => {

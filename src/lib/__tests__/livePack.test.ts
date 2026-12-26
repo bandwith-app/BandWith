@@ -130,6 +130,12 @@ describe('songFromRow: a key for this setlist only (330)', () => {
     const s = songFromRow(row({ key: 'F' }, { key: 'G', lyrics: '[G]Harbor lights' }), 'Unknown Song');
     expect(s).toMatchObject({ key: 'F', ownKey: 'G', lyrics: '[G]Harbor lights' });
   });
+  it('the song’s label corrected from C to Am, with the same chords: as far as before, and said as a minor key', () => {
+    expect(songFromRow(row({ key: 'D' }, { key: 'Am' }), 'Unknown Song')).toMatchObject({ key: 'Bm', ownKey: 'Am' });
+    const s = songFromRow(row({ key: 'C' }, { key: 'Am' }), 'Unknown Song');
+    expect(s.key).toBe('Am');
+    expect(s).not.toHaveProperty('ownKey');
+  });
   it('the song’s own, none, or one nobody can read: as before', () => {
     for (const key of ['G', null, undefined, 'x']) {
       const s = songFromRow(row({ key }, { key: 'G' }), 'Unknown Song');

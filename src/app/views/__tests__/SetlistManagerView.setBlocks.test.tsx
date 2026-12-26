@@ -1,6 +1,6 @@
 import React from 'react';
-import { describe, it, expect, vi, afterEach } from 'vitest';
-import { render, cleanup, screen, fireEvent, waitFor } from '@testing-library/react';
+import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
+import { act, render, cleanup, screen, fireEvent, waitFor } from '@testing-library/react';
 
 // 12-11 simpler sets: the Repertoire editor builds sets like a gig does.
 // "New set" makes Set 2 and opens the picker for it; a song picked there
@@ -29,16 +29,16 @@ vi.mock('@/app/components/ui/SongPicker', () => ({
 }));
 
 const songs = [
-  { id: 'song-a', band_id: 'band-1', title: 'Empire State of Mind', artist: 'Jay-Z', duration_seconds: 200, status: 'ready', genre: null },
+  { id: 'song-a', band_id: 'band-1', title: 'Empire State of Mind', artist: 'Jay-Z', key: 'C', duration_seconds: 200, status: 'ready', genre: null },
   { id: 'song-b', band_id: 'band-1', title: 'Brooklyn Bridge', artist: 'Trad.', duration_seconds: 180, status: 'ready', genre: null },
 ];
-const svc = vi.hoisted(() => ({ replaceSetlistSongs: vi.fn() }));
+const svc = vi.hoisted(() => ({ replaceSetlistSongs: vi.fn(), key: null as string | null }));
 vi.mock('@/lib/services/songs', () => ({
   getSongs: vi.fn(async () => ({ data: songs, error: null })),
   getSetlists: vi.fn(async () => ({ data: [{ id: 'sl-a', band_id: 'band-1', name: 'Rooftop Session', song_count: 2 }], error: null })),
   getSetlist: vi.fn(async (id: string) => ({
     data: { id, band_id: 'band-1', name: 'Rooftop Session', song_count: 2, songs: [
-      { id: 'row-1', setlist_id: id, song_id: 'song-a', position: 1, set_number: 1 },
+      { id: 'row-1', setlist_id: id, song_id: 'song-a', position: 1, set_number: 1, key: svc.key },
       { id: 'row-2', setlist_id: id, song_id: 'song-b', position: 2, set_number: 1 },
     ] },
     error: null,
@@ -55,13 +55,16 @@ globalThis.ResizeObserver = class {
 } as unknown as typeof ResizeObserver;
 
 import { SetlistManagerView } from '../SetlistManagerView';
-import { setOfflineQueueUser } from '@/lib/offline/syncQueue';
+import { APP_TOAST_DISMISS_EVENT, APP_TOAST_EVENT, type AppToast } from '@/lib/appToast';
+import { reportNetworkStatus } from '@/lib/offline/networkState';
+import { getPendingMutations, setOfflineQueueUser } from '@/lib/offline/syncQueue';
 // The signed-in account, as the app sets it (saves look at its offline queue first, 317).
 setOfflineQueueUser('me');
 
 afterEach(() => {
   cleanup();
   svc.replaceSetlistSongs.mockReset();
+  svc.key = null;
 });
 
 describe('Repertoire setlist editor: set blocks', () => {
@@ -106,5 +109,107 @@ describe('Repertoire setlist editor: set blocks', () => {
     fireEvent.click(screen.getByRole('button', { name: /save setlist/i }));
     await waitFor(() => expect(svc.replaceSetlistSongs).toHaveBeenCalledTimes(1));
     expect(svc.replaceSetlistSongs.mock.calls[0][1]).toEqual([{ id: 'row-1', song_id: 'song-a', set_number: 1 }]);
+  });
+
+  /** What a toast's Undo does, as the app shows it. */
+  const toasts: AppToast[] = [];
+  const hear = (e: Event) => toasts.push((e as CustomEvent<AppToast>).detail);
+  const closed: string[] = [];
+  const hearClosed = (e: Event) => closed.push((e as CustomEvent<{ id: string }>).detail.id);
+  beforeEach(() => {
+    toasts.length = 0;
+    closed.length = 0;
+    window.addEventListener(APP_TOAST_EVENT, hear);
+    window.addEventListener(APP_TOAST_DISMISS_EVENT, hearClosed);
+  });
+  afterEach(() => {
+    window.removeEventListener(APP_TOAST_EVENT, hear);
+    window.removeEventListener(APP_TOAST_DISMISS_EVENT, hearClosed);
+    reportNetworkStatus(true);
+  });
+  const undo = () => {
+    const last = toasts[toasts.length - 1];
+    expect(last?.action?.label).toBe('Undo');
+    act(() => last.action!.onClick());
+    return last;
+  };
+  const edit = async (key: string | null = null) => {
+    svc.key = key;
+    svc.replaceSetlistSongs.mockResolvedValueOnce({ error: null, previous: [] });
+    render(<SetlistManagerView onClose={() => {}} />);
+    fireEvent.click(await screen.findByRole('tab', { name: /^setlists/i }));
+    fireEvent.click(await screen.findByText('Rooftop Session'));
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit' }));
+    await screen.findByDisplayValue('Rooftop Session');
+  };
+  /** The first song's row, as it reads. */
+  const jay = () => screen.getByText('Empire State of Mind').closest('li')!.textContent!.replace(/\s+/g, ' ');
+  const removeFirst = () => fireEvent.click(screen.getAllByRole('button', { name: /^remove/i })[0]);
+  const addAgain = async () => {
+    fireEvent.click(screen.getByRole('button', { name: 'New set' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'picker: add Empire State of Mind' }));
+  };
+  const save = async () => fireEvent.click(await screen.findByRole('button', { name: /save setlist/i }));
+  const BACK = [
+    { id: 'row-2', song_id: 'song-b', set_number: 1 },
+    { id: 'row-1', song_id: 'song-a', set_number: 2 },
+  ];
+
+  it('a song taken out and added again before saving is the one it was: its key on the row, its row (and so its notes)', async () => {
+    await edit('E');
+    expect(jay()).toMatch(/E.*\+4/);
+    removeFirst();
+    await addAgain();
+    await screen.findByText('Empire State of Mind');
+    expect(jay()).toMatch(/E.*\+4/);
+    await save();
+    await waitFor(() => expect(svc.replaceSetlistSongs).toHaveBeenCalledTimes(1));
+    expect(svc.replaceSetlistSongs.mock.calls[0][1]).toEqual(BACK);
+  });
+
+  it('with no signal too: what waits names the row it had', async () => {
+    await edit('E');
+    reportNetworkStatus(false);
+    removeFirst();
+    await addAgain();
+    await save();
+    await waitFor(async () => expect((await getPendingMutations()).length).toBe(1));
+    const [m] = await getPendingMutations();
+    expect((m.payload as { songs: { id?: string; song_id: string; set_number: number; key?: string | null }[] }).songs.map(({ id, song_id, set_number, key }) => ({ id, song_id, set_number, key }))).toEqual(
+      BACK.map((r) => ({ ...r, key: undefined })),
+    );
+    localStorage.clear();
+  });
+
+  it('Remove song has an Undo: back at its place, nothing to save', async () => {
+    await edit('E');
+    removeFirst();
+    expect(screen.queryByText('Empire State of Mind')).toBeNull();
+    expect(undo().message).toBe('“Empire State of Mind” removed');
+    expect(jay()).toMatch(/E.*\+4/);
+    expect(screen.getByText('Empire State of Mind').compareDocumentPosition(screen.getByText('Brooklyn Bridge')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // Nothing to ask about on the way out.
+    fireEvent.click(screen.getByRole('button', { name: 'Back to repertoire' }));
+    expect(screen.queryByText('Save the setlist changes?')).toBeNull();
+  });
+
+  it('Remove set has an Undo: the whole set, at its place', async () => {
+    await edit();
+    await addAgain();
+    fireEvent.click(await screen.findByRole('button', { name: 'Set 1 options' }));
+    fireEvent.click(await screen.findByRole('button', { name: /remove set/i }));
+    await waitFor(() => expect(screen.queryByText('Brooklyn Bridge')).toBeNull());
+    expect(undo().message).toBe('Set 1 removed');
+    await save();
+    await waitFor(() => expect(svc.replaceSetlistSongs).toHaveBeenCalledTimes(1));
+    expect(svc.replaceSetlistSongs.mock.calls[0][1]).toEqual(BACK);
+  });
+
+  it('saved: the Undo is gone with the draft', async () => {
+    await edit();
+    removeFirst();
+    await save();
+    await waitFor(() => expect(svc.replaceSetlistSongs).toHaveBeenCalledTimes(1));
+    expect(closed).toContain(toasts[0].id);
   });
 });

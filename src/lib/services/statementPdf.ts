@@ -207,14 +207,14 @@ export const buildStatementPdfBytes = (input: StatementPdfInput): Uint8Array => 
       const gigW = COL_FEE_RIGHT - COL_GIG - 70;
       const nameLines = wrapText(w(r.title || tr('Untitled')), 10, gigW, true);
       const more = nameLines.length - 1;
-      const venueLines = r.venue ? wrapText(w(r.venue), 8, gigW) : [];
+      const venueLines = [r.venue, r.cancelled ? tr('The gig was canceled') : null].flatMap((x) => (x ? wrapText(w(x), 8, gigW) : []));
       const under = Math.max(more + venueLines.length + noteLines.length, statusLines.length - 1);
       const height = 16 + under * 11 + 10;
       // The last gig takes the closing words with it: they are never alone on a page.
       ensure(height + (at === input.rows.length - 1 ? aboutH + 12 : 0));
       text(w(date(r.date)), MARGIN, 9.5);
       nameLines.forEach((line, k) => textAt(line, MARGIN + COL_GIG, y - k * 11, 10, true));
-      right(w(moneyIn(input.formatMoney, r.currency, tag)(r.fee)), MARGIN + COL_FEE_RIGHT, 10);
+      right(w(Math.round((Number(r.fee) || 0) * 100) === 0 ? tr('No fee set') : moneyIn(input.formatMoney, r.currency, tag)(r.fee)), MARGIN + COL_FEE_RIGHT, 10);
       statusLines.forEach((line, k) => textAt(line, MARGIN + COL_STATUS, y - k * 11, statusSize, strong, strong ? 0 : 0.45));
       if (status === 'paid' || status === 'sent') {
         if (r.method) text(w(methods[r.method]), MARGIN + COL_PAID, 9.5);

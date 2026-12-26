@@ -61,3 +61,24 @@ describe('the only row at the bottom', () => {
     expect(views()).not.toContain('hidden');
   });
 });
+
+describe('names too long for the row (German at the phone’s largest text)', () => {
+  const draw = (names: number) => {
+    // The names take `names`; side by side with Chords and Play they have 180.
+    vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockImplementation(function (this: HTMLElement) { return this.getAttribute('role') === 'tablist' ? names : 0; });
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(function (this: HTMLElement) { return this.getAttribute('role') === 'tablist' && !this.className.includes('basis-full') ? 180 : 358; });
+    render(<SongMainRow tabs={['lyrics', 'structure', 'score']} tab="lyrics" onPick={onPick} chords={false} onChords={vi.fn()} play={{ is: 'stopped', label: 'Play', short: 'Play', icon: null, onPress: vi.fn() }} panelId="p" />);
+    return document.querySelector('[data-main-row]')!;
+  };
+  it('they get a line of their own over Chords and Play, so none is cut ("CHA")', () => {
+    const main = draw(310);
+    expect(main.getAttribute('data-level')).toBe('3');
+    expect(main.className).toContain('flex-wrap');
+    expect(screen.getByRole('tablist').className).toContain('basis-full');
+    // Same order to the eye and to the keyboard.
+    expect([...main.querySelectorAll('button')].map((b) => b.getAttribute('aria-label') ?? b.textContent)).toEqual(['Lyrics', 'Chart', 'Score', 'Chords', 'Play']);
+  });
+  it('with room they stay beside them', () => {
+    expect(draw(170).getAttribute('data-level')).toBe('0');
+  });
+});

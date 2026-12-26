@@ -1,9 +1,12 @@
+import { PICKED_MAX_BYTES } from './pickedMax';
+
 /**
  * Square, centre-cropped JPEG thumbnail as a data URL (profile photos, band
  * photos picked during onboarding). A phone photo of several MB becomes a
  * few tens of KB.
  */
 export async function resizeImageToDataUrl(file: File, maxSize: number = 256): Promise<string> {
+  if (file.size > PICKED_MAX_BYTES) throw new Error('Image too large');
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = (e) => {

@@ -25,6 +25,7 @@ export type QuoteStateKey =
   | 'changed'
   | 'expired'
   | 'link_off'
+  | 'gig_apart'
   | 'sent'
   | 'sent_today'
   | 'opened'
@@ -43,7 +44,7 @@ export type QuoteStateKey =
   | 'past'
   | 'archived';
 
-export type QuoteNextStep = 'send' | 'reply' | 'update' | 'renew' | 'link' | 'remind' | 'gig' | 'deposit' | 'balance';
+export type QuoteNextStep = 'send' | 'reply' | 'update' | 'renew' | 'link' | 'match' | 'remind' | 'gig' | 'deposit' | 'balance';
 
 export interface QuoteSignals {
   /** The client's last message, still without an answer. */
@@ -63,6 +64,8 @@ export interface QuoteSignals {
   depositReceived: boolean | null;
   balanceAsked: boolean;
   paid: boolean | null;
+  /** Its gig is on another day or at another time: the client can't accept it until they match (266). */
+  gigApart?: boolean;
 }
 
 export interface QuoteLinkLike {
@@ -196,6 +199,8 @@ export function quoteTurn(q: QuoteLike, signals?: QuoteSignals | null, today: st
   if (status === 'EXPIRED') return { group: 'turn', state: 'expired', step: 'renew' };
   if (signals?.newClient) return { group: 'turn', state: 'new_client', step: 'send' };
   if (signals?.linkOff) return { group: 'turn', state: 'link_off', step: 'link' };
+  // Before the update: nothing can go out while the two disagree.
+  if (signals?.gigApart) return { group: 'turn', state: 'gig_apart', step: 'match' };
   if (signals?.changed) return { group: 'turn', state: 'changed', step: 'update' };
   const told = dayOf(signals?.toldAt) ?? dayOf(q.sentAt);
   const waited = told ? daysBetween(told, today) : REMIND_AFTER;
@@ -224,6 +229,8 @@ export function quoteStateText(state: QuoteStateKey, t: T): string {
       return t('Expired without an answer');
     case 'link_off':
       return t('Link turned off');
+    case 'gig_apart':
+      return t('Its gig has another date or time');
     case 'sent':
       return t('Sent, not opened yet');
     case 'sent_today':
@@ -274,6 +281,8 @@ export function quoteStepLabel(turn: QuoteTurn, t: T): string | null {
       return t('Send with a new date');
     case 'link':
       return t('New link');
+    case 'match':
+      return t('Check the date');
     case 'remind':
       return t('Remind');
     case 'gig':

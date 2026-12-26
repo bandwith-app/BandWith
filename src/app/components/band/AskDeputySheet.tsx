@@ -5,6 +5,7 @@ import { Bell, InstrumentIcon, Loader2, Mail, MessageCircle, MessageSquare } fro
 import { BwSheet, Tag } from '@/app/components/bw/Screen';
 import { PillButton, PillField } from '@/app/components/bw/Form';
 import { openExternal } from '@/lib/nativeFiles';
+import { whatsappUrl } from '@/lib/whatsapp';
 import {
   cancelDeputyRequest,
   emailedRequests,
@@ -27,7 +28,6 @@ import {
   pingDeputyRequest,
   rankDeputies,
   smsUrl,
-  whatsappUrl,
   type Deputy,
   type DeputyRequest,
   type OldOffEmails,
@@ -286,7 +286,7 @@ export const AskDeputySheet: React.FC<{
           : t('{band}: sub for {event}', { band: ctx.bandName, event: ctx.eventTitle });
     const url =
       via === 'whatsapp'
-        ? whatsappUrl(d.phone || '', text)
+        ? whatsappUrl(d.phone, text, d.band_id)
         : via === 'sms'
           ? smsUrl(d.phone || '', text)
           : emailUrl(d.email || '', subject, text);
@@ -521,6 +521,7 @@ export const AskDeputySheet: React.FC<{
             <TellSubButtons
               name={tellAfter.deputy.name}
               phone={tellAfter.deputy.phone}
+              bandId={tellAfter.deputy.band_id}
               email={tellAfter.deputy.email}
               subject={t('{band}: {event}', { band: ctx.bandName, event: ctx.eventTitle })}
               text={tellAfter.text}

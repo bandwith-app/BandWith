@@ -128,8 +128,8 @@ describe('A new gig setlist is made once (case 250)', () => {
     expect(svc.replaceSetlistSongs).toHaveBeenCalledWith(
       'sl-new',
       [
-        { song_id: 'S', set_number: 1 },
-        { song_id: 'V', set_number: 1 },
+        { song_id: 'S', set_number: 1, key: null },
+        { song_id: 'V', set_number: 1, key: null },
       ],
       expect.anything(),
     );

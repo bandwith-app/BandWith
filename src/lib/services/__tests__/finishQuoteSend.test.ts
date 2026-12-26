@@ -125,13 +125,36 @@ describe('a send cut short', () => {
     ['accepted meanwhile', () => { server.quote.status = 'accepted'; }],
     ['its link turned off', () => { server.link.revoked_at = old; }],
     ['past its date', () => undefined],
-    ['told from another phone', () => { server.activity.push({ kind: 'updated', version: 2, created_at: day(1) }, { kind: 'resent', version: 2, created_at: `${day(1)}T10:00:00Z` }); }],
   ])('%s: left as it is', async (what, change) => {
     if (what === 'past its date') server.quote.valid_until = day(-3);
     tapped();
     change();
     expect((await finishQuoteSends(names))[0].result).toBe('nothing');
     expect([server.link.version, server.emails]).toEqual([1, 0]);
+  });
+
+  // Dec 26: the server's time against the phone's.
+  it.each([['right', 0], ['five hours ahead', 5], ['five hours behind', -5]])('told from another phone, this one’s clock %s: not twice', async (_clock, hours) => {
+    const real = Date.now();
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(real + hours * 3_600_000);
+    tapped();
+    const at = (min: number) => new Date(real + min * 60_000).toISOString();
+    Object.assign(server.link, { version: 2, day: server.quote.event_date, last_emailed_at: at(2) });
+    server.activity.push({ kind: 'updated', version: 2, created_at: at(1) }, { kind: 'resent', version: 2, created_at: at(2) });
+    const [r] = await finishQuoteSends(names);
+    clock.mockRestore();
+    expect(r.result).toBe('nothing');
+    expect([server.link.version, server.emails]).toEqual([2, 0]);
+  });
+  it('the last send was before the tap, this phone’s clock behind it: the change still goes', async () => {
+    const real = Date.now();
+    server.activity[0].created_at = new Date(real - 60 * 60_000).toISOString();
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(real - 5 * 3_600_000);
+    tapped();
+    const [r] = await finishQuoteSends(names);
+    clock.mockRestore();
+    expect(r.result).toBe('sent');
+    expect([server.link.version, server.emails]).toEqual([2, 1]);
   });
 
   it('the email can’t go: it is said, and the send is taken back', async () => {
