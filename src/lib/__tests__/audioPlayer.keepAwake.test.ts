@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // Owner, 12-11: practising a song outside Stage, the screen must not go to
 // sleep while its recording or backing track plays.
-vi.mock('../regiaAudio', () => ({ savedAudioUrl: async () => null }));
+vi.mock('../regiaAudio', () => ({ savedAudioUrl: async () => null, standInAudio: async () => null }));
 vi.mock('../services/songFiles', () => ({
   resolveSongFileUrl: async () => 'https://files.example/a.mp3',
   playableAudioUrl: (u: string) => u,

@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
  * nothing was lit). Stalled is the recording not moving: seeking, or waiting for data, until it
  * plays again.
  */
-vi.mock('../regiaAudio', () => ({ savedAudioUrl: async () => null }));
+vi.mock('../regiaAudio', () => ({ savedAudioUrl: async () => null, standInAudio: async () => null }));
 vi.mock('../services/songFiles', () => ({
   resolveSongFileUrl: async () => 'https://files.example/ferry.wav',
   playableAudioUrl: (u: string) => u,

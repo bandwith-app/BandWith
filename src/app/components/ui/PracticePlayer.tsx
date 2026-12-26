@@ -2,11 +2,12 @@ import React from 'react';
 import { Loader2, Pause, Play, SkipBack, SkipForward, Square, X } from '@/app/components/icons';
 import { IconButton } from '@/app/components/bw/Screen';
 import { PillButton } from '@/app/components/bw/Form';
-import { rewindPlayer, seekTo, stopPlayer, togglePlay, type PlayerState } from '@/lib/audioPlayer';
+import { retryPlayer, rewindPlayer, seekTo, stopPlayer, togglePlay, type PlayerState } from '@/lib/audioPlayer';
 import { haptic } from '@/lib/haptics';
 import { useT } from '@/lib/i18n';
 import { openSongResource } from '@/lib/services/songFiles';
 import { openLinkInApp } from '@/lib/openLink';
+import { PreviousRecording } from './PreviousRecording';
 import { cn } from './utils';
 import { spotifyEmbedUrl, youTubeEmbedUrl, youTubeWatchUrl } from '@/lib/recordingLinks';
 
@@ -97,7 +98,7 @@ export const PracticePlayerBar: React.FC<{ player: PlayerState; queue?: Practice
       {children}
       <div className="flex items-center gap-2 max-w-3xl mx-auto w-full">
         {queue && <QueueButton dir="previous" queue={queue} />}
-        {error && player.sourceUrl ? (
+        {error && player.retry ? null : error && player.sourceUrl ? (
           <IconButton label={t('Open the link')} size="sm" icon={<Play />} onClick={() => void openSongResource(player.sourceUrl)} />
         ) : (
           <IconButton
@@ -120,11 +121,19 @@ export const PracticePlayerBar: React.FC<{ player: PlayerState; queue?: Practice
           }}
         />
         {queue && <QueueButton dir="next" queue={queue} />}
-        <span className="flex-1 min-w-0 bw-label-sm tabular-nums truncate" role={error ? 'alert' : undefined}>
+        <span className={cn('flex-1 min-w-0 bw-label-sm tabular-nums', error ? 'normal-case [overflow-wrap:anywhere]' : 'truncate')} role={error ? 'alert' : undefined}>
           {error ? player.error : busy ? t('Loading…') : `${playerClockText(player.position)} / ${playerClockText(player.duration)}`}
         </span>
         <IconButton label={t('Close the player')} size="sm" icon={<X />} onClick={stopPlayer} />
       </div>
+      {error && player.retry && (
+        <div className="max-w-3xl mx-auto w-full">
+          <PillButton size="md" variant="dark" fullWidth={false} onClick={retryPlayer}>
+            {t('Try again')}
+          </PillButton>
+        </div>
+      )}
+      <PreviousRecording why={player.previous} song={player.track} className="max-w-3xl mx-auto w-full text-muted-foreground" />
       {player.duration > 0 && !error && (
         <input
           type="range"
