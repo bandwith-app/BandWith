@@ -85,6 +85,14 @@ describe('packing a gig’s kit', () => {
     expect(screen.getByRole('status')).toHaveTextContent('1 of 3 packed');
   });
 
+  it('nothing packed yet never reads "All ready", also when all the gear works', async () => {
+    const fine = [item(1, 'SM58'), item(2, 'DI box')];
+    gear.load = async () => ({ data: { kits: [kit], links: fine.map((i, position) => ({ kit_id: 'k1', inventory_id: i.id, position })), uses: [{ kit_id: 'k1', event_id: 'e1' }], inventory: fine }, error: null });
+    await show();
+    expect(screen.getByRole('status')).toHaveTextContent('0 of 2 packed');
+    expect(screen.queryByText('All ready')).toBeNull();
+  });
+
   it('a tick shows at once and is sent; the row stays under the thumb', async () => {
     await show();
     fireEvent.click(box('SM58'));

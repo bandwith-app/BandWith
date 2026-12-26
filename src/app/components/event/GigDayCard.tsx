@@ -58,16 +58,23 @@ export const GigDayCard: React.FC<{
       ? `${t('Next step')} · ${inTime(moment.minutes)}`
       : moment.kind === 'on'
         ? t('On stage now')
-        : t('Today');
+        : moment.step.key === 'end'
+          ? t('Planned end')
+          : t('Today');
+  // A time stays in one piece: "6:30" and "PM" never on two lines.
+  const big = (time: string) => formatTime(time).replace(/ /g, '\u00a0');
   const title = !moment
     ? t('No times yet')
     : moment.kind === 'next'
-      ? `${label[moment.step.key]} ${formatTime(moment.step.time)}`
+      ? `${label[moment.step.key]} ${big(moment.step.time)}`
       : moment.kind === 'on'
         ? moment.until
-          ? t('Until {time}', { time: formatTime(moment.until.time) })
-          : `${label.show} ${formatTime(steps.find((s) => s.key === 'show')!.time)}`
-        : t('Ended at {time}', { time: formatTime(moment.step.time) });
+          ? t('Until {time}', { time: big(moment.until.time) })
+          : `${label.show} ${big(steps.find((s) => s.key === 'show')!.time)}`
+        : // A show runs late: the page knows when it was due to end, not that it did.
+          moment.step.key === 'end'
+          ? big(moment.step.time)
+          : `${label[moment.step.key]} ${big(moment.step.time)}`;
   // A long name or address gets the whole line, with the way there under it.
   const long = !!venue && (venue.name.length > 26 || (venue.address?.length ?? 0) > 44);
   const nextKey = moment?.kind === 'next' ? moment.step.key : null;

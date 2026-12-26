@@ -282,7 +282,9 @@
 }
 /* On stage the bar takes Live's dark look, not the bright warning strip: it is the one offline
    message there (Live's own tags step aside while it shows), quiet on an OLED-black screen while
-   everything works from the phone (audit 12-15 C-13). Back online keeps its green moment. */
+   everything works from the phone (audit 12-15 C-13). Back online too: it comes and goes with the
+   next song (stageSong.ts), so it can stay for a whole one. */
+:root:has(.bw-stage) .bw-offline-bar.bg-success,
 :root:has(.bw-stage) .bw-offline-bar.bg-warning {
   background-color: #000;
   color: rgba(255, 255, 255, 0.8);
