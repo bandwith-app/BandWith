@@ -188,7 +188,7 @@ const business: AreaText = {
           items: [
             "Em um orçamento novo, toque em **Salvar rascunho** no alto. Ou volte: o app pergunta **Salvar este orçamento como rascunho?**",
             "Ali, **Salvar rascunho** guarda o orçamento, **Descartar** descarta o que você escreveu, e **Continuar editando** volta para ele.",
-            "Você encontra o rascunho em **Rascunhos** no Início (como **Orçamento · Rascunho**), em **Rascunhos** dentro de Orçamentos e no dia dele no calendário.",
+            "Você encontra o rascunho em **Rascunhos** no Início (como **Possível show**, **Orçamento ainda não enviado**), em **Rascunhos** dentro de Orçamentos e no dia dele no calendário.",
             "Toque nele e depois em **Enviar ao cliente** quando estiver pronto.",
           ],
         },
@@ -686,7 +686,7 @@ const business: AreaText = {
             ["**Expirado**", "Passou da data de validade.", "A página do cliente para de oferecer o aceite depois da data de validade; o orçamento mostra “Expirado” onde mostrava os dias restantes."],
           ],
         },
-        { type: "p", text: "No evento do orçamento no calendário, o status vem com uma linha que indica o próximo passo, por exemplo “Rascunho · não enviado ao cliente” ou “O cliente aceitou: confirme como show para pô-lo no calendário de todos.”" },
+        { type: "p", text: "Até ser confirmada, a data do orçamento é um **Possível show** no calendário e na página dela, com a situação do orçamento depois: por exemplo **Orçamento ainda não enviado**, **Orçamento enviado**, **Orçamento aberto** ou **Orçamento aceito**. A página também tem uma linha que indica o próximo passo, como “O cliente aceitou: confirme como show para pô-lo no calendário de todos.”" },
       ],
     },
 

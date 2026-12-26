@@ -220,7 +220,7 @@ test.describe('the only band is gone', () => {
     await expect(app.page.getByTestId('solo-start')).toHaveCount(0);
     await look(app, 'own Home, asked as a sub');
     await ask.getByRole('button').click();
-    await app.page.getByRole('button', { name: app.t('Yes'), exact: true }).filter({ visible: true }).first().click();
+    await app.page.getByRole('button', { name: app.t("I'm in"), exact: true }).filter({ visible: true }).first().click();
     await app.settle();
     await systemBack(app);
     // Answered: nothing asks any more, and the gig is the next date.

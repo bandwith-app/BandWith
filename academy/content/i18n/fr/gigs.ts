@@ -69,7 +69,7 @@ const gigs: AreaText = {
           type: "steps",
           items: [
             "Ouvre **Calendrier** et regarde en haut de **À venir**.",
-            "Touche **Tous les types** et choisis **Concerts**, **Répétitions**, **Devis** ou **Brouillons**. Les jours et la liste suivent, et le bouton dit ce que tu regardes et combien il y en a.",
+            "Touche **Tous les types** et choisis **Concerts**, **Répétitions**, **Concerts possibles** ou **Brouillons**. Les jours et la liste suivent, et le bouton dit ce que tu regardes et combien il y en a.",
             "Si tu joues dans deux groupes ou plus, touche **Tous les groupes** à côté pour n’en voir qu’un, ou **Perso** pour tes propres concerts.",
             "Choisis **Tous les types** et **Tous les groupes** pour tout revoir. Le Calendrier s’ouvre toujours sur tout ; seul un chiffre de l’accueil l’ouvre déjà filtré.",
           ],
@@ -78,7 +78,7 @@ const gigs: AreaText = {
         {
           type: "roles",
           rows: [
-            { role: "admin", text: "**Devis** et **Brouillons** sont là pour les groupes que tu gères. Pour un groupe où tu es membre, ils disparaissent, comme les cachets et les boutons de création." },
+            { role: "admin", text: "**Concerts possibles** et **Brouillons** sont là pour les groupes que tu gères. Pour un groupe où tu es membre, ils disparaissent, comme les cachets et les boutons de création." },
             { role: "member", text: "Tu vois **Tous les types**, **Concerts** et **Répétitions**." },
           ],
         },

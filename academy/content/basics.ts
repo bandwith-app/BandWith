@@ -563,7 +563,7 @@ const basics: AreaModule = {
           type: "list",
           title: "How Your turn works",
           items: [
-            "The label reads **Your turn · {count}**. Answers that others are waiting for come first, then money, then the rest. The first line's button is the filled one.",
+            "The label reads **Your turn · {count}**. What a band asks you as a sub comes first, because the first sub to say yes gets the gig. Then the answers others are waiting for, then money, then the rest. The first line's button is the filled one.",
             "A phone shows the first 5 lines; tap **{count} more** to see the rest.",
             "With nothing waiting, Home says **You’re all caught up** and **Nothing needs you right now**.",
             "**To practice · See all** under the list opens the **To practice** page ([[stage-mode]]).",
@@ -673,7 +673,7 @@ const basics: AreaModule = {
       keywords: ["draft", "unfinished", "resume", "continue editing", "saved wizard"],
       related: ["home-screen", "create-a-gig", "offline-mode"],
       body: [
-        { type: "p", text: "Close a new gig or rehearsal before you finish it and the app asks: **Save draft** keeps what you typed, **Discard** throws it away, the :x: (**Keep editing**) goes back. On a draft you reopened, **Delete draft** takes the place of **Discard**. A new gig also saves itself as a draft while you type. Quotes saved before they are sent are drafts too. They appear on Home under **Drafts**, desaturated, labeled **Gig · Draft**, **Rehearsal · Draft** or **Quote · Draft**. Drafts with a date also show on the calendar." },
+        { type: "p", text: "Close a new gig or rehearsal before you finish it and the app asks: **Save draft** keeps what you typed, **Discard** throws it away, the :x: (**Keep editing**) goes back. On a draft you reopened, **Delete draft** takes the place of **Discard**. A new gig also saves itself as a draft while you type. Quotes saved before they are sent are drafts too. They appear on Home under **Drafts**, desaturated, labeled **Gig · Draft**, **Rehearsal · Draft** or **Possible gig · Quote not sent yet**. Drafts with a date also show on the calendar." },
         {
           type: "steps",
           items: [

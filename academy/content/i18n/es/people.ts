@@ -241,7 +241,7 @@ const people: AreaText = {
             "La hoja pregunta «¿Salir de …?»: pierdes el acceso a los eventos, los chats y el repertorio de la banda. Toca **Salir de la banda** para confirmar, o **Cancelar**.",
           ],
         },
-        { type: "p", text: "Cuando sales, los demás reciben «… ha dejado …». La app te lleva a tu otra banda, o a la pantalla de inicio si no tienes ninguna. Solo puedes volver a unirte con una nueva invitación. Tus puestos en los conciertos que quedan pasan a rechazados, y los admins reciben la lista de los que necesitan a alguien." },
+        { type: "p", text: "Cuando sales, los demás reciben «… ha dejado …». La app te lleva a tu otra banda, o a tu propio Inicio si no tienes ninguna. Una línea dice ahí lo que quedó: tus canciones siguen siendo tuyas; las canciones, los conciertos, las grabaciones y las partituras de la banda ya no están. Solo puedes volver a unirte con una nueva invitación. Tus puestos en los conciertos que quedan pasan a rechazados, y los admins reciben la lista de los que necesitan a alguien." },
         { type: "note", tone: "warning", text: "Eliminar tu cuenta (Ajustes, **Eliminar cuenta**) también te saca de todas las bandas. Si eres el único admin de una banda, pásala antes a otra persona: la app te lo ofrece." },
       ],
     },
@@ -534,7 +534,8 @@ const people: AreaText = {
           type: "list",
           title: "Dónde encontrarlo",
           items: [
-            "Sin banda propia: **Bolos como sustituto** es tu pantalla de inicio. **¿También tocas en una banda?** ofrece **Crea tu banda** y **Cerrar sesión**.",
+            "Sin banda, y aún sin canciones ni fechas tuyas: **Bolos como sustituto** es tu pantalla de inicio. **¿También tocas en una banda?** ofrece **Crea tu banda** y **Cerrar sesión**.",
+            "En tu propio Inicio, una solicitud es la primera línea de **Te toca**: **Responder** la abre aquí. Un concierto al que dijiste que sí está en **Siguiente** y en **Próximamente**.",
             "Con una banda: en la página **Banda**, **Bolos como sustituto** está en **Solo tú**, con cuántas bandas te lo han pedido («Solicitudes de {count} bandas»).",
             "Al tocar una notificación de sustitución se abre en esa solicitud.",
           ],

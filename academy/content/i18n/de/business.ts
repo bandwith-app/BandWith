@@ -188,7 +188,7 @@ const business: AreaText = {
           items: [
             "Tippe im neuen Angebot oben auf **Entwurf speichern**. Oder geh zurück: Die App fragt **Dieses Angebot als Entwurf speichern?**",
             "Dort behält **Entwurf speichern** es, **Verwerfen** verwirft, was du geschrieben hast, und **Weiter bearbeiten** geht zurück zum Angebot.",
-            "Du findest den Entwurf auf Start unter **Entwürfe** (als **Angebot · Entwurf**), in den Angeboten unter **Entwürfe** und an seinem Tag im Kalender.",
+            "Du findest den Entwurf auf Start unter **Entwürfe** (als **Möglicher Gig**, **Angebot noch nicht gesendet**), in den Angeboten unter **Entwürfe** und an seinem Tag im Kalender.",
             "Tippe darauf, dann auf **An Kunden senden**, wenn er fertig ist.",
           ],
         },
@@ -686,7 +686,7 @@ const business: AreaText = {
             ["**Abgelaufen**", "Gültigkeitsdatum überschritten.", "Nach dem Gültigkeitsdatum bietet die Kundenseite kein Annehmen mehr an; das Angebot zeigt „Abgelaufen“ dort, wo sonst die verbleibenden Tage stehen."],
           ],
         },
-        { type: "p", text: "Am Kalendertermin des Angebots steht beim Status eine Zeile mit dem nächsten Schritt, zum Beispiel „Entwurf · nicht an den Kunden gesendet“ oder „Der Kunde hat zugesagt: Bestätige es als Gig, damit es in allen Kalendern steht.“" },
+        { type: "p", text: "Bis zur Bestätigung heißt der Termin des Angebots im Kalender und auf seiner Seite **Möglicher Gig**, dahinter steht der Stand des Angebots: zum Beispiel **Angebot noch nicht gesendet**, **Angebot gesendet**, **Angebot geöffnet** oder **Angebot angenommen**. Auf der Seite steht auch eine Zeile mit dem nächsten Schritt, etwa „Der Kunde hat zugesagt: Bestätige es als Gig, damit es in allen Kalendern steht.“" },
       ],
     },
 

@@ -553,7 +553,7 @@ const basics: AreaText = {
           type: "list",
           title: "Cómo funciona Te toca",
           items: [
-            "La etiqueta dice **Te toca · {count}**. Primero van las respuestas que otros esperan, luego el dinero y después el resto. El botón de la primera línea es el relleno.",
+            "La etiqueta dice **Te toca · {count}**. Primero va lo que una banda te pide como sustituto, porque el primero que dice que sí se queda el concierto. Luego las respuestas que otros esperan, el dinero y el resto. El botón de la primera línea es el relleno.",
             "Un teléfono muestra las 5 primeras líneas; toca **{count} más** para ver el resto.",
             "Cuando no hay nada esperando, Inicio dice **Estás al día** y **Ahora mismo no hay nada pendiente**.",
             "**Para practicar · Ver todo**, debajo de la lista, abre la página **Para practicar** ([[stage-mode]]).",
@@ -663,7 +663,7 @@ const basics: AreaText = {
       keywords: ["borrador", "sin terminar", "retomar", "seguir editando", "asistente guardado"],
       related: ["home-screen", "create-a-gig", "offline-mode"],
       body: [
-        { type: "p", text: "Si cierras un concierto o un ensayo nuevo antes de terminarlo, la app pregunta: **Guardar borrador** conserva lo que escribiste, **Descartar** lo descarta y :x: (**Seguir editando**) vuelve atrás. En un borrador que has reabierto, **Eliminar borrador** sustituye a **Descartar**. Un concierto nuevo también se guarda solo como borrador mientras escribes. Los presupuestos guardados antes de enviarlos también son borradores. Aparecen en Inicio en **Borradores**, con colores apagados y la etiqueta **Concierto · Borrador**, **Ensayo · Borrador** o **Presupuesto · Borrador**. Los borradores con fecha también se ven en el calendario." },
+        { type: "p", text: "Si cierras un concierto o un ensayo nuevo antes de terminarlo, la app pregunta: **Guardar borrador** conserva lo que escribiste, **Descartar** lo descarta y :x: (**Seguir editando**) vuelve atrás. En un borrador que has reabierto, **Eliminar borrador** sustituye a **Descartar**. Un concierto nuevo también se guarda solo como borrador mientras escribes. Los presupuestos guardados antes de enviarlos también son borradores. Aparecen en Inicio en **Borradores**, con colores apagados y la etiqueta **Concierto · Borrador**, **Ensayo · Borrador** o **Posible concierto · Presupuesto aún sin enviar**. Los borradores con fecha también se ven en el calendario." },
         {
           type: "steps",
           items: [

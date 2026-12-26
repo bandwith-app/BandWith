@@ -556,7 +556,7 @@ const basics: AreaText = {
           type: "list",
           title: "So funktioniert Du bist dran",
           items: [
-            "Die Überschrift lautet **Du bist dran · {count}**. Zuerst kommen Antworten, auf die andere warten, dann Geld, dann der Rest. Der Button der ersten Zeile ist der gefüllte.",
+            "Die Überschrift lautet **Du bist dran · {count}**. Zuerst kommt, was eine Band dich als Vertretung fragt, denn wer zuerst zusagt, bekommt den Gig. Dann Antworten, auf die andere warten, dann Geld, dann der Rest. Der Button der ersten Zeile ist der gefüllte.",
             "Ein Handy zeigt die ersten 5 Zeilen; tippe auf **{count} weitere**, um den Rest zu sehen.",
             "Wenn nichts wartet, zeigt Start **Du bist auf dem neuesten Stand** und **Gerade wartet nichts auf dich**.",
             "**Zum Üben · Alle ansehen** unter der Liste öffnet die Seite **Zum Üben** ([[stage-mode]]).",
@@ -666,7 +666,7 @@ const basics: AreaText = {
       keywords: ["Entwurf", "unfertig", "fortsetzen", "weiter bearbeiten", "gespeicherter Assistent"],
       related: ["home-screen", "create-a-gig", "offline-mode"],
       body: [
-        { type: "p", text: "Schließt du einen neuen Gig oder eine neue Probe, bevor du fertig bist, fragt die App: **Entwurf speichern** behält deine Eingaben, **Verwerfen** verwirft sie, :x: (**Weiter bearbeiten**) geht zurück. In einem wieder geöffneten Entwurf steht statt **Verwerfen** dann **Entwurf löschen**. Ein neuer Gig speichert sich auch beim Tippen von selbst als Entwurf. Angebote, die gespeichert, aber noch nicht verschickt sind, sind ebenfalls Entwürfe. Sie erscheinen auf Start unter **Entwürfe**, blasser dargestellt und mit **Gig · Entwurf**, **Probe · Entwurf** oder **Angebot · Entwurf** beschriftet. Entwürfe mit Datum stehen auch im Kalender." },
+        { type: "p", text: "Schließt du einen neuen Gig oder eine neue Probe, bevor du fertig bist, fragt die App: **Entwurf speichern** behält deine Eingaben, **Verwerfen** verwirft sie, :x: (**Weiter bearbeiten**) geht zurück. In einem wieder geöffneten Entwurf steht statt **Verwerfen** dann **Entwurf löschen**. Ein neuer Gig speichert sich auch beim Tippen von selbst als Entwurf. Angebote, die gespeichert, aber noch nicht verschickt sind, sind ebenfalls Entwürfe. Sie erscheinen auf Start unter **Entwürfe**, blasser dargestellt und mit **Gig · Entwurf**, **Probe · Entwurf** oder **Möglicher Gig · Angebot noch nicht gesendet** beschriftet. Entwürfe mit Datum stehen auch im Kalender." },
         {
           type: "steps",
           items: [
