@@ -9030,6 +9030,7 @@ const dict: Dictionary = {
   "sixteenth|note": "semicorchea",
   "Phrases and rhythm": "Frases y ritmo",
   "Notes and figures written on the bars": "Notas y figuras escritas en los compases",
+  "{name}, offline": "{name}, sin conexión",
   "Draft kept": "Borrador conservado",
   "Not saved for the band yet": "Aún no guardado para la banda",
   // What a band writes on a song: signs, styles, colors.

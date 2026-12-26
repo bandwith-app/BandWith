@@ -63,6 +63,19 @@ test.describe('poll builder', () => {
 
 });
 
+test('@smoke every day taken off: Publish poll is off, and the page says what to do', async ({ app }) => {
+  await openPollBuilder(app);
+  const publish = app.page.getByRole('button', { name: app.t('Publish poll'), exact: true }).filter({ visible: true }).first();
+  await expect(publish).toBeEnabled();
+  await offerNextWeek(app, []);
+  await expect(app.page.getByText(app.t('No days yet. Tap the days above to offer them.')).filter({ visible: true }).first()).toBeVisible();
+  await expect(publish).toBeDisabled();
+  await app.check('Ask the band with no day');
+  // One day back on: it can go out again.
+  await app.page.getByRole('group', { name: app.t('Days to vote on'), exact: true }).filter({ visible: true }).first().getByRole('button').nth(1).click();
+  await expect(publish).toBeEnabled();
+});
+
 test.describe('poll location', () => {
   test('the location field suggests venues while typing', async ({ app }) => {
     await openPollBuilder(app);

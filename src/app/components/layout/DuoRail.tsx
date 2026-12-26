@@ -9,6 +9,7 @@ import {
   type IconProps,
 } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
+import { OfflineDot, useOfflineNamed } from '@/app/components/bw/OfflineDot';
 import { haptic } from '@/lib/haptics';
 import { useAuth } from '@/lib/AuthContext';
 import { useRailHost, useRailSnapshot } from '@/lib/railActions';
@@ -231,6 +232,7 @@ export const DuoRail: React.FC<DuoRailProps> = ({ tabs, isPlusMenuOpen, onPlus, 
     }
     return personInitials(profile, 'ME');
   })();
+  const profileNamed = useOfflineNamed(withVisibleText(profile?.avatar_url ? null : initials, isProfileOpen ? t('Close profile') : t('Open profile')));
 
   // A newly active search opens its field when it asks to (e.g. "Search events");
   // otherwise a change of screen closes it.
@@ -467,7 +469,7 @@ export const DuoRail: React.FC<DuoRailProps> = ({ tabs, isPlusMenuOpen, onPlus, 
               onClick={() => { haptic.tap(); onProfile(); }}
               disabled={profileLocked}
               // Initials on its face (no photo) are part of its name.
-              aria-label={withVisibleText(profile?.avatar_url ? null : initials, isProfileOpen ? t('Close profile') : t('Open profile'))}
+              aria-label={profileNamed.name}
               aria-expanded={isProfileOpen}
               // The profile is the Duo's Settings item: lit while Settings is open (3).
               aria-current={isProfileOpen || profileLit ? 'page' : undefined}
@@ -486,6 +488,7 @@ export const DuoRail: React.FC<DuoRailProps> = ({ tabs, isPlusMenuOpen, onPlus, 
               ) : (
                 initials
               )}
+              {profileNamed.off && <OfflineDot />}
             </button>
           </motion.div>
         {!onDeck && <span aria-hidden style={{ flex: '1 1 0', minHeight: 'var(--bw-rail-clear-bottom, 0px)' }} />}

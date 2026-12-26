@@ -254,6 +254,9 @@ export async function openRow(app: App, name: string) {
 export const rehearsalTitle = (app: App) =>
   app.page.getByRole('textbox', { name: app.t('Name'), exact: true }).filter({ visible: true }).first();
 
+/** The title of the poll: "Ask the band" keeps it in Name and notes. */
+export const pollTitle = (app: App) => app.page.getByRole('textbox', { name: app.t('Poll title'), exact: true }).filter({ visible: true }).first();
+
 /** The place of a new rehearsal or of its poll. */
 export const rehearsalPlace = (app: App) => app.page.getByPlaceholder(app.t('Studio or address')).filter({ visible: true }).first();
 

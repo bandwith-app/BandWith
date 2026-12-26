@@ -53,7 +53,7 @@ export type TurnItem =
   | { kind: 'vote'; id: string; pollId: string; title: string; voted: number; invited: number; closesAt: string | null; bandName?: string; sortKey: string }
   /** Admins: a poll with votes in and nothing left for them to vote, to lock in a date. */
   | { kind: 'lock'; id: string; pollId: string; title: string; voted: number; invited: number; sortKey: string }
-  | { kind: 'proposal'; id: string; pollId: string; title: string; sortKey: string }
+  | { kind: 'proposal'; id: string; pollId: string; title: string; bandName?: string; sortKey: string }
   /** Admins: a repeating rehearsal whose last date is within two weeks (owner request Dec 15). */
   | { kind: 'seriesEnds'; id: string; eventId: string; title: string; lastDate: string; sortKey: string }
   | { kind: 'lineup'; id: string; event: TurnEvent; pending: string[]; sortKey: string }
@@ -74,7 +74,8 @@ export interface YourTurnInput {
   /** What the person's other bands ask: their own answer on a gig or a rehearsal, their vote (lib/otherBands). */
   elsewhere?: {
     events: Array<YourTurnInput['events'][number] & { bandName: string }>;
-    polls: Array<NonNullable<YourTurnInput['polls']>[number] & { bandName: string }>;
+    polls: Array<NonNullable<YourTurnInput['polls']>[number] & { bandName: string; admin?: boolean }>;
+    possible?: Array<YourTurnInput['events'][number] & { bandName: string }>;
   };
   /** Saved answers the admins were not told about yet (lib/answerNotice). */
   untold?: Array<{ eventId: string; title?: string; date?: string }>;
@@ -242,7 +243,8 @@ export function yourTurn(input: YourTurnInput): TurnItem[] {
   // Asked if I'm free for a gig not confirmed yet: Notifications has it under "Needs your answer", so it is here too.
   // A residency asks once here too.
   const askedNights = new Set<string>();
-  for (const e of [...(input.possible ?? [])].sort((a, b) => eventDay(a).localeCompare(eventDay(b)))) {
+  // Another band's comes under its name (an admin there: a member has a date hold).
+  for (const e of [...(input.possible ?? []).map((x) => ({ ...x, bandName: '' })), ...(input.elsewhere?.possible ?? [])].sort((a, b) => eventDay(a).localeCompare(eventDay(b)))) {
     const id = String(e.eventId || e.id || '');
     const d = eventDay(e);
     if (!userId || !id || seen.has(id) || (d && d < today) || ['cancelled', 'canceled'].includes(String(e.status || '').toLowerCase())) continue;
@@ -251,7 +253,7 @@ export function yourTurn(input: YourTurnInput): TurnItem[] {
     const sid = seriesOf(e);
     if (sid && askedNights.has(sid)) continue;
     if (sid) askedNights.add(sid);
-    items.push({ kind: 'rsvp', id: `rsvp-${id}`, event: { id, title: e.title || '', date: d || null, type: typeOf(e), ...whenWhere(e), ...(sid ? { seriesId: sid } : {}) }, possible: true, sortKey: d || '9999' });
+    items.push({ kind: 'rsvp', id: `rsvp-${id}`, event: { id, title: e.title || '', date: d || null, type: typeOf(e), ...whenWhere(e), ...(sid ? { seriesId: sid } : {}) }, possible: true, ...(e.bandName ? { bandName: e.bandName } : {}), sortKey: d || '9999' });
   }
 
   // To-dos given to me: one row per event, its Required ones first (as on its page).
@@ -356,8 +358,8 @@ export function yourTurn(input: YourTurnInput): TurnItem[] {
 
   // Rehearsal polls: vote where invited and not voted yet; then, for admins, lock in a date once
   // votes are in (the Duo's Band desk shows this list: UX audit 12-15 A-2). Proposals wait on admins.
-  // Another band's: the vote only.
-  const allPolls = [...(input.polls ?? []).map((p) => ({ ...p, bandName: '' })), ...(input.elsewhere?.polls ?? []).filter((p) => p.status === 'polling')];
+  // Another band's: the vote, and a proposal where I'm an admin.
+  const allPolls = [...(input.polls ?? []).map((p) => ({ ...p, bandName: '', admin: isAdmin })), ...(input.elsewhere?.polls ?? [])];
   for (const p of allPolls) {
     if (p.status === 'polling') {
       const voters = new Set<string>();
@@ -386,8 +388,8 @@ export function yourTurn(input: YourTurnInput): TurnItem[] {
         ...(p.bandName ? { bandName: p.bandName } : {}),
         sortKey: day(p.vote_deadline || p.vote_by) || '9999',
       });
-    } else if (p.status === 'proposed' && isAdmin && p.created_by !== userId) {
-      items.push({ kind: 'proposal', id: `proposal-${p.id}`, pollId: p.id, title: p.title || '', sortKey: '9999' });
+    } else if (p.status === 'proposed' && p.admin && p.created_by !== userId) {
+      items.push({ kind: 'proposal', id: `proposal-${p.id}`, pollId: p.id, title: p.title || '', ...(p.bandName ? { bandName: p.bandName } : {}), sortKey: '9999' });
     }
   }
 

@@ -38,7 +38,7 @@ const audio = vi.hoisted(() => {
   return {
     log: [] as string[],
     /** What the next file does when it loads. */
-    next: { duration: 100 } as { duration: number; error?: string; retry?: boolean; previous?: string },
+    next: { duration: 100 } as { duration: number; error?: string; retry?: boolean; previous?: string; /** Its length is known, its sound isn't here yet. */ slow?: boolean },
     get: () => s,
     set,
     at,
@@ -91,8 +91,14 @@ vi.mock('@/lib/audioPlayer', async () => {
       if (audio.get().status === 'playing' || audio.get().status === 'loading') audio.set({ status: 'paused' });
     },
     togglePlay: () => {
-      const on = audio.get().status !== 'playing';
+      const on = audio.get().status !== 'playing' && audio.get().status !== 'loading';
       audio.log.push(on ? 'play' : 'pause');
+      if (on && audio.next.slow) {
+        audio.next.slow = false;
+        audio.set({ status: 'loading' });
+        setTimeout(() => audio.get().status === 'loading' && audio.set({ status: 'playing' }), 60);
+        return;
+      }
       audio.set({ status: on ? 'playing' : 'paused' });
     },
     pausePlayer: () => {
@@ -368,6 +374,16 @@ describe('with a keyboard', () => {
 });
 
 describe('with the band’s recording', () => {
+  it('its length comes before its sound: Play is pressed once, and it plays', async () => {
+    audio.next = { duration: 100, slow: true };
+    show({ song: { ...withFile, backing_track: true } as Song });
+    press();
+    await flush();
+    wait(100);
+    expect(audio.log.filter((x) => x === 'play' || x === 'pause')).toEqual(['play']);
+    expect(state()).toBe('playing');
+  });
+
   it('waits for the file, counts in, and starts the file on the count’s end', async () => {
     show({ song: withFile });
     press();
