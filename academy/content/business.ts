@@ -1056,15 +1056,15 @@ const business: AreaModule = {
     // ─────────────────────────── ANALYTICS ───────────────────────────
     {
       id: 'analytics',
-      title: 'Analytics (Data insights)',
+      title: 'Money (Analytics)',
       summary: "The band's year in numbers: the money overview, events, money in and out, gig types, payouts, exports and per-member stats.",
       roles: ['admin'],
       kind: 'reference',
       keywords: ['analytics', 'statistics', 'stats', 'insights', 'revenue by type', 'money overview', 'money in and out', 'reports'],
       related: ['money-overview', 'exports-and-year-end', 'money-on-home', 'payouts-due', 'member-stats'],
       body: [
-        { type: 'p', text: 'On Home, under **Band tools**, tap **Analytics**. The screen is called **Data insights**, with the band name and the year above it. It covers the current calendar year.' },
-        { type: 'shot', id: 'analytics', caption: 'Data insights: the money overview, the event totals and the revenue change.' },
+        { type: 'p', text: 'On Home, under **Band tools**, tap **Analytics**. The screen is called **Money**, with the band name and the year above it. It covers the current calendar year.' },
+        { type: 'shot', id: 'analytics', caption: 'Money: the money overview, the event totals and the revenue change.' },
         {
           type: 'table',
           head: ['Card', 'What it shows'],
@@ -1077,9 +1077,8 @@ const business: AreaModule = {
             ['**Profit per gig**', 'Each gig’s fee minus its musicians and its expenses.'],
             ['**Revenue by event type**', 'This year\'s booked gigs grouped by type (Wedding, Corporate, Private party, Festival, Club, Pub, Gig, Other), highest first, with the number of gigs, the amount and its share. Rehearsals and personal gigs are left out.'],
             ['**Payouts due**', 'One card per gig that is over and still owes musicians: who is owed what, the total, and **Mark all as sent**.'],
-            ['**Musicians**', 'Each musician’s gigs, total, paid, sent and not confirmed, and still to pay.'],
+            ['**Musicians**', 'Each musician’s gigs, total, paid, sent and not confirmed, and still to pay. One list: what each played too, see [[member-stats]].'],
             ['**Exports & year-end**', 'CSV files by payment date and the year’s totals per musician, see [[exports-and-year-end]].'],
-            ['**Members**', 'Per-member stats for the year, see [[member-stats]].'],
           ],
         },
         { type: 'note', tone: 'privacy', text: "Analytics is opened from an admin-only button. The money overview, fees by type, payouts and exports come from data only admins can read." },
@@ -1102,7 +1101,7 @@ const business: AreaModule = {
       keywords: ['money overview', 'booked', 'collected', 'to collect', 'net', 'profit', 'expected profit', 'profit per gig', 'cash basis', 'money in', 'money out', 'clients who owe', 'overdue', 'late payment', 'year totals'],
       related: ['analytics', 'exports-and-year-end', 'invoice-and-receipt', 'final-balance', 'gig-expenses-and-mileage', 'payouts-due', 'what-members-see-of-money'],
       body: [
-        { type: 'p', text: 'On Home, under **Band tools**, tap **Analytics**. The screen opens on **Money overview**, for the current year. It is for admins only, and every amount has two decimals.' },
+        { type: 'p', text: 'On Home, under **Band tools**, tap **Analytics**. The screen opens on **Money overview**, for the current year. It is for admins only, and cents show only when there are some.' },
         {
           type: 'table',
           head: ['Tile', 'What it counts'],

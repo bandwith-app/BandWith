@@ -8,12 +8,12 @@ import { defineLifecycle } from './lifecycle.ts';
  *   DECLINE (EventDetail.tsx showRsvpCard). Once going, the member gets
  *   Options → Drop out of this gig → "Drop out?" Confirm drop / Cancel (EventDetail.tsx, U2.2 part 2).
  * - Rehearsals: RsvpChoiceCard, always shown to invited members, I'm in /
- *   I can't; answered, it shrinks to "Going" + Change (RsvpChoiceCard.tsx).
+ *   I can't; answered, it shrinks to "I'm in" + Change (RsvpChoiceCard.tsx).
  * - An answer saved as "maybe" by an older version asks for I'm in / I can't:
  *   "Your answer was Maybe. Can you say yes or no now?" (RsvpChoiceCard.tsx,
  *   EventDetail.tsx showGigMaybeRsvp for gigs).
  * - A yes keeps the event open on the answer (case 77, Dec 20 feedback): "You're in" (gig) or
- *   "You're going" (rehearsal), "Your RSVP · Going" with Change. A no closes it: "You dropped
+ *   "You're going" (rehearsal), "Your answer · I'm in" with Change. A no closes it: "You dropped
  *   out of this event." (AuthenticatedApp.tsx handleEventAccept / handleEventDecline).
  * - A member who declined no longer sees the event (src/lib/eventVisibility.ts:
  *   "band events where the user is a member: only those they are on and
@@ -43,7 +43,7 @@ export const rsvpGig = defineLifecycle({
       on: { GOING: 'going', CANT: 'out' },
     },
     going: {
-      see: 'The gig stays open with "You\'re in" and "Your RSVP · Going", and the answer is saved as confirmed.',
+      see: 'The gig stays open with "You\'re in" and "Your answer · I'm in", and the answer is saved as confirmed.',
       source: 'AuthenticatedApp.tsx handleEventAccept',
       on: { REOPEN: 'goingOpen' },
     },
@@ -111,12 +111,12 @@ export const rsvpRehearsal = defineLifecycle({
       on: { GOING: 'going', CANT: 'out' },
     },
     going: {
-      see: 'The rehearsal stays open with "You\'re going" and "Your RSVP · Going", and the answer is saved as confirmed.',
+      see: 'The rehearsal stays open with "You\'re going" and "Your answer · I'm in", and the answer is saved as confirmed.',
       source: 'AuthenticatedApp.tsx handleEventAccept',
       on: { REOPEN: 'goingOpen' },
     },
     goingOpen: {
-      see: 'The RSVP is one line: "Your RSVP · Going" with Change.',
+      see: 'The RSVP is one line: "Your answer · I'm in" with Change.',
       source: 'RsvpChoiceCard.tsx (answered)',
       on: { CHANGE: 'changing' },
     },
