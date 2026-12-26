@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Song } from '@/lib/services/songs';
-import { hasAll, oneList, opens, rowWith } from '../oneList';
+import { hasAll, keysSaid, oneList, opens, rowWith } from '../oneList';
 
 const song = (id: string, band_id: string, title: string, artist = 'Theo Castellan', more: Partial<Song> = {}) => ({ id, band_id, title, artist, ...more }) as Song;
 const mine = (id: string, title: string, artist?: string) => song(id, 'me', title, artist);
@@ -93,5 +93,13 @@ describe('when "All" is worth a chip', () => {
     expect(hasAll(1, 1)).toBe(true);
     expect(hasAll(1, 0)).toBe(false);
     expect(hasAll(0, 5)).toBe(false);
+  });
+});
+
+describe('the bands’ key beside mine', () => {
+  const said = (vs: string, no: string) => keysSaid(oneList([song('m', 'me', 'Porch Song', 'Theo Castellan', { key: 'D' })], bands({ vs: [song('v', 'vs', 'Porch Song', 'Theo Castellan', { key: vs })], no: [song('n', 'no', 'Porch Song', 'Theo Castellan', { key: no })] }), [link('m', 'vs', 'v')])[0]).find((x) => x.song.id === 'm')?.own;
+  it('one key for all of them, however it is written; C and Am are two', () => {
+    expect(said('A#', 'Bb')).toBeTruthy();
+    expect(said('C', 'Am')).toBeUndefined();
   });
 });

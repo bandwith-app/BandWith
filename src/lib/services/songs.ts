@@ -646,8 +646,8 @@ export const getSetlist = async (setlistId: string): Promise<{ data: SetlistWith
 
 export const createSetlist = async (
   setlistData: Partial<Setlist>,
-  /** `key`: only on a row that has one (330: a database without the column refuses it). */
-  songs?: { song_id: string; position: number; set_number?: number; notes?: string; key?: string }[]
+  /** `key`: sent only on a row that has one (330: a database without the column refuses it). */
+  songs?: { song_id: string; position: number; set_number?: number; notes?: string; key?: string | null }[]
 ): Promise<{ data: Setlist | null; error: Error | null }> => {
   try {
     const { data: { user } } = await getSafeUser();
@@ -670,8 +670,9 @@ export const createSetlist = async (
       const { error: songsError } = await supabase
         .from('setlist_songs')
         .insert(
-          songs.map(s => ({
+          songs.map(({ key, ...s }) => ({
             ...s,
+            ...(key ? { key } : {}),
             setlist_id: setlist.id,
           }))
         );
@@ -800,7 +801,7 @@ export const removeSongFromSetlist = async (setlistSongId: string): Promise<{ er
 export type SetlistSongInput =
   | string
   /** `id`: the row this entry is (Stage's order): it keeps that row, never matched by song. */
-  /** `key`: a song put in here from a setlist that plays it in its own key (330) keeps that one. */
+  /** `key`: the key it is played in here (330), null for the song's own: written on its row, whatever that has. Left out: the row's stays. */
   | { song_id: string; set_number?: number; notes?: string | null; id?: string; key?: string | null };
 
 type PreviousSetlistRow = { song_id: string; set_number: number | null; position: number };
@@ -816,16 +817,16 @@ export type SetlistStateSong = { song_id: string; set_number: number; id?: strin
 export type SetlistState = { name: string; songs: SetlistStateSong[] };
 
 /** A setlist's rows as a save left them, in play order (188 `rows`). */
-export type SavedSetlistRow = { id: string; song_id: string; set_number: number; position: number };
+export type SavedSetlistRow = { id: string; song_id: string; set_number: number; position: number; /** Only when this save wrote it. */ key?: string | null };
 
 /**
  * Stored rows → their running order, as SetlistState has it: each with its
  * row id, and who sings it when `withVoices` (rows read with vocal_parts).
  */
 export const setlistOrder = (
-  rows: { id?: string; song_id: string; position: number; set_number?: number | null; vocal_parts?: unknown }[],
-  opts?: { withVoices?: boolean }
-): SetlistStateSong[] =>
+  rows: { id?: string; song_id: string; position: number; set_number?: number | null; vocal_parts?: unknown; key?: string | null }[],
+  opts?: { withVoices?: boolean; /** With the key each is played in here (330). */ withKeys?: boolean }
+): (SetlistStateSong & { key?: string | null })[] =>
   [...rows]
     .sort((a, b) => (a.set_number ?? 1) - (b.set_number ?? 1) || a.position - b.position || String(a.id ?? '').localeCompare(String(b.id ?? '')))
     .map((r) => ({
@@ -833,6 +834,7 @@ export const setlistOrder = (
       song_id: r.song_id,
       set_number: r.set_number ?? 1,
       ...(opts?.withVoices ? { vocal_parts: r.vocal_parts ?? null } : {}),
+      ...(opts?.withKeys ? { key: r.key ?? null } : {}),
     }));
 
 type SetlistExpected = SetlistState | Pick<SetlistState, 'songs'>;
@@ -902,11 +904,13 @@ export const replaceSetlistSongs = async (
     if (!res?.error) {
       const out = (res?.data ?? {}) as { previous?: PreviousSetlistRow[]; conflict?: boolean; current?: SetlistState; rows?: SavedSetlistRow[] };
       if (out.conflict && out.current) return { error: null, conflict: out.current };
-      await putSetlistKeys(setlistId, songs);
+      const keys = await putSetlistKeys(setlistId, songs);
+      // Not saved whole: sent again, it finds its songs there and writes the keys.
+      if (keys.error) return { error: keys.error };
       return {
         error: null,
         previous: Array.isArray(out.previous) ? out.previous : [],
-        ...(Array.isArray(out.rows) ? { rows: out.rows } : {}),
+        ...(Array.isArray(out.rows) ? { rows: out.rows.map((r) => (keys.of.has(r.id) ? { ...r, key: keys.of.get(r.id)! } : r)) } : {}),
       };
     }
     if (!isMissingFunction(res.error)) return { error: res.error as unknown as Error };
@@ -915,26 +919,43 @@ export const replaceSetlistSongs = async (
   }
   // Database without 188 yet: the step-by-step save older builds use. The
   // name goes last, with the count, so a failed save never leaves it renamed.
-  return replaceSetlistSongsStepwise(setlistId, entries, name, expected);
+  const res = await replaceSetlistSongsStepwise(setlistId, entries, name, expected);
+  if (res.error || res.conflict) return res;
+  const keys = await putSetlistKeys(setlistId, songs);
+  return keys.error ? { error: keys.error } : res;
 };
 
-/** The keys that came with songs from another setlist (330), on their new rows; a row with a key of its own keeps it. */
-async function putSetlistKeys(setlistId: string, songs: SetlistSongInput[]): Promise<void> {
-  const keyed = songs.flatMap((s) => (typeof s !== 'string' && s.key && !s.id ? [{ song_id: s.song_id, key: s.key }] : []));
-  if (!keyed.length) return;
+/** A database without the column yet (330): every song is in its own key there. */
+const noKeyColumn = (e: unknown) => ['42703', 'PGRST204'].includes(String((e as { code?: unknown } | null)?.code ?? ''));
+
+/**
+ * The keys of a setlist just saved (330), on the row each song has now: 188 knows nothing of them, and gives a song
+ * its old row with the key it had there. The n-th time a song is in the list is its n-th row. `of`: row id → key.
+ */
+export async function putSetlistKeys(setlistId: string, songs: SetlistSongInput[]): Promise<{ error: Error | null; of: Map<string, string | null> }> {
+  const of = new Map<string, string | null>();
+  const entries = songs.map((s) => (typeof s === 'string' ? { song_id: s } : s) as Exclude<SetlistSongInput, string>);
+  if (!entries.some((s) => s.key !== undefined)) return { error: null, of };
   try {
-    const { data, error } = await supabase.from('setlist_songs').select('id, song_id, key').eq('setlist_id', setlistId);
+    const { data, error } = await supabase.from('setlist_songs').select('id, song_id, set_number, position, key').eq('setlist_id', setlistId);
     if (error) throw error;
-    const free = ((data ?? []) as { id: string; song_id: string; key: string | null }[]).filter((r) => !r.key);
-    const writes = keyed.flatMap(({ song_id, key }) => {
-      const at = free.findIndex((r) => r.song_id === song_id);
-      return at < 0 ? [] : [supabase.from('setlist_songs').update({ key }).eq('id', free.splice(at, 1)[0].id)];
-    });
+    const left = [...((data ?? []) as { id: string; song_id: string; set_number: number | null; position: number; key: string | null }[])].sort(
+      (a, b) => (a.set_number ?? 1) - (b.set_number ?? 1) || a.position - b.position,
+    );
+    const writes: PromiseLike<{ error: unknown }>[] = [];
+    for (const s of [...entries].sort((a, b) => (a.set_number ?? 1) - (b.set_number ?? 1))) {
+      const at = left.findIndex((r) => r.song_id === s.song_id);
+      const row = at < 0 ? undefined : left.splice(at, 1)[0];
+      if (!row || s.key === undefined) continue;
+      const key = s.key || null;
+      of.set(row.id, key);
+      if ((row.key ?? null) !== key) writes.push(supabase.from('setlist_songs').update({ key }).eq('id', row.id));
+    }
     const failed = (await Promise.all(writes)).find((r) => r.error)?.error;
     if (failed) throw failed;
+    return { error: null, of };
   } catch (error) {
-    // The songs are saved; they are played in their own key.
-    console.warn('Could not copy the keys of the setlist:', error);
+    return noKeyColumn(error) ? { error: null, of: new Map() } : { error: error as Error, of };
   }
 }
 
