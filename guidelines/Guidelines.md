@@ -1,5 +1,14 @@
 # BandWith Design & Architecture Guidelines
 
+## The six rules of every screen
+They hold for everything we build or change: app, site, Academy, every device. A screen that fails one goes back before anybody sees it.
+1. **Hierarchy.** One thing is first, one is second, the rest is quiet. Two large things never compete.
+2. **Next step.** In three seconds a person who has never seen the page knows what to do. One main action, in lime.
+3. **What can be touched.** A button does something, an arrow opens a page, a pencil changes that thing. Everything else is only to read and doesn't look like a button. At least 44 px.
+4. **Bold, not busy.** Size and black carry the strength, not more elements. Lime is for the action and for what is live now.
+5. **True.** It works with little data, long names, every language and no signal, and everything written is true now.
+6. **One experience.** The same thing looks, is called and behaves the same everywhere.
+
 ## 90% Viewport Rule & Peeking Elements Standard
 To eliminate "false bottoms" (the illusion of completeness where users assume there is no more content and fail to scroll):
 1. **Peeking Affordance**:

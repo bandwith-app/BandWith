@@ -32,8 +32,8 @@ stateDiagram-v2
 | `start` | Nothing open yet: the first event seeds the demo data and opens the app. |
 | `invited` | "Your RSVP · Are you coming?" with I'm in and I can't (neither chosen), the "Answer by" line, no Maybe. *(RsvpChoiceCard.tsx; EventDetail.tsx showRehearsalRsvp)* |
 | `maybePrompt` | "Your answer was Maybe. Can you say yes or no now?" with I'm in and I can't, neither chosen, no Maybe. *(RsvpChoiceCard.tsx)* |
-| `going` | The rehearsal stays open with "You're going" and "Your RSVP · Going", and the answer is saved as confirmed. *(AuthenticatedApp.tsx handleEventAccept)* |
-| `goingOpen` | The RSVP is one line: "Your RSVP · Going" with Change. *(RsvpChoiceCard.tsx (answered))* |
+| `going` | The rehearsal stays open with "You're going" and "Your answer · I'm in", and the answer is saved as confirmed. *(AuthenticatedApp.tsx handleEventAccept)* |
+| `goingOpen` | The RSVP is one line: "Your answer · I'm in" with Change. *(RsvpChoiceCard.tsx (answered))* |
 | `changing` | I'm in (chosen) and I can't again. *(RsvpChoiceCard.tsx (editing))* |
 | `out` | The rehearsal closes with "You can't make it. The band's admins will be told." and Undo, stays in the member's calendar as a quiet row ("You can't make it"), and ten seconds later the answer is saved as declined and the admins are told. *(AuthenticatedApp.tsx handleEventDecline and sendDecline; lib/rowAnswer.ts; lib/declinedDates.ts)* |
 | `backIn` | The row says "You're in" with Undo, then takes its color back; the answer is saved as confirmed. *(AuthenticatedApp.tsx changeMind; EventsView.tsx renderDeclined)* |

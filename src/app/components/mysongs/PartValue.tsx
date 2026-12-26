@@ -10,7 +10,7 @@ type T = ReturnType<typeof useT>;
 const NONE = '–';
 
 export const partLabel = (part: SongPart, t: T): string =>
-  ({ name: t('Title'), words: t('Lyrics & chords'), chart: t('Chart'), key: t('Key'), tempo: t('Tempo'), length: t('Duration'), note: t('Note') })[part];
+  ({ name: t('Title'), words: t('Lyrics & chords'), chart: t('Chord chart'), key: t('Key'), tempo: t('Tempo'), length: t('Duration'), note: t('Note') })[part];
 
 /** A part in a few characters, for the ones that fit on a line. */
 export const shortValue = (s: SongFields, part: SongPart): string => {

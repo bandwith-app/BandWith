@@ -1080,7 +1080,8 @@ export const notifyEventPendingConfirmations = async (
           event_type: eventType,
           pending_confirmations: invitedCount,
         },
-        read: false,
+        // What I've just made myself is a record, not news: no dot, no number on the bell.
+        read: true,
       });
     
     if (error) throw error;

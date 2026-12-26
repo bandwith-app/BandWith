@@ -60,3 +60,21 @@ export async function getQuoteSignals(bandId: string, quotes: readonly QuoteRef[
     return null;
   }
 }
+
+/**
+ * Which of these quotes have a client waiting for an answer: only the words, for Home (the list
+ * reads the rest). Null: it could not be read.
+ */
+export async function getClientQuestions(ids: readonly string[]): Promise<Set<string> | null> {
+  if (!ids.length) return new Set();
+  try {
+    const activity = await readInChunks<ActivityRow>([...ids], (chunk) =>
+      supabase.from('quote_activity').select('quote_id, kind, body, created_at').in('quote_id', chunk).in('kind', KINDS).order('created_at', { ascending: true }) as unknown as PromiseLike<{ data: ActivityRow[] | null; error: unknown }>, 60);
+    if (activity.error || !Array.isArray(activity.data)) return null;
+    const lines = new Map<string, ActivityRow[]>();
+    for (const a of activity.data) lines.set(a.quote_id, [...(lines.get(a.quote_id) ?? []), a]);
+    return new Set([...lines].filter(([, of]) => signalsOf(null, of, null, null).question !== null).map(([id]) => id));
+  } catch {
+    return null;
+  }
+}

@@ -13,10 +13,10 @@ import { isQuoteExpired } from './quoteExpiry';
 import { occurrenceOn } from './recurrenceSkips';
 import { seriesEndingSoon } from './seriesEnds';
 
-export type TurnKind = 'untold' | 'accepted' | 'confirmed' | 'rsvp' | 'hold' | 'received' | 'payout' | 'unconfirmed' | 'vote' | 'lock' | 'proposal' | 'todo' | 'seriesEnds' | 'lineup' | 'residency_end' | 'quote' | 'practise';
+export type TurnKind = 'untold' | 'accepted' | 'confirmed' | 'rsvp' | 'hold' | 'question' | 'received' | 'payout' | 'unconfirmed' | 'vote' | 'lock' | 'proposal' | 'todo' | 'suggestions' | 'seriesEnds' | 'lineup' | 'residency_end' | 'quote' | 'practise';
 
 /** Order of the kinds: answers others wait on first, then money, then the rest. */
-export const TURN_ORDER: TurnKind[] = ['untold', 'accepted', 'confirmed', 'rsvp', 'hold', 'received', 'payout', 'unconfirmed', 'vote', 'lock', 'proposal', 'todo', 'seriesEnds', 'lineup', 'residency_end', 'quote', 'practise'];
+export const TURN_ORDER: TurnKind[] = ['untold', 'accepted', 'confirmed', 'rsvp', 'hold', 'question', 'received', 'payout', 'unconfirmed', 'vote', 'lock', 'proposal', 'todo', 'suggestions', 'seriesEnds', 'lineup', 'residency_end', 'quote', 'practise'];
 
 export interface TurnEvent {
   id: string;
@@ -57,6 +57,10 @@ export type TurnItem =
   // 250, admins: a residency's last night is two weeks away or less: extend?
   | { kind: 'residency_end'; id: string; seriesId: string; title: string; last: string; days: number; sortKey: string }
   | { kind: 'quote'; id: string; quoteId: string; title: string; client: string; days: number; sortKey: string }
+  // Admins: a client asked something on a quote and nobody answered yet.
+  | { kind: 'question'; id: string; quoteId: string; title: string; client: string; sortKey: string }
+  // Admins: corrections, notes and new songs members suggested, still to review.
+  | { kind: 'suggestions'; id: string; count: number; sortKey: string }
   // The to-dos given to me on one event: `first` is the one its page lights.
   | { kind: 'todo'; id: string; event: TurnEvent; count: number; first: { id: string; title: string; due: string | null }; /** The first due day that has passed. */ late: string | null; sortKey: string }
   | { kind: 'practise'; id: string; songId: string; title: string; notes: number; lastDate: string; sortKey: string };
@@ -124,6 +128,10 @@ export interface YourTurnInput {
   /** Whether this person may vote in the poll (src/lib/pollPermissions canVoteInPoll). */
   canVote?: (poll: NonNullable<YourTurnInput['polls']>[number]) => boolean;
   quotes?: Array<{ id: string; status: string; client_name?: string | null; event_name?: string | null; event_date?: string | null; sent_at?: string | null; viewed_at?: string | null }>;
+  /** The quotes whose client is waiting for an answer (useClientQuestions). */
+  questions?: ReadonlySet<string>;
+  /** Members' song suggestions still to review (admins). */
+  suggestions?: number;
   practise?: Array<{ songId: string; title?: string | null; notes: unknown[]; lastDate: string }>;
   /** A quote accepted (246): the cards still due (shownReminders), formatted. */
   accepted?: Array<{ quoteId: string; client?: string | null; title?: string | null; date?: string | null }>;
@@ -416,6 +424,11 @@ export function yourTurn(input: YourTurnInput): TurnItem[] {
     const quiet = input.quoteQuietDays ?? 3;
     for (const q of input.quotes ?? []) {
       const status = String(q.status || '').toLowerCase();
+      // The Quotes list's own rule (quoteTurn): a question comes first, until the date goes by.
+      if (input.questions?.has(q.id) && ['sent', 'viewed', 'negotiating'].includes(status) && !(q.event_date && day(q.event_date) < today)) {
+        items.push({ kind: 'question', id: `question-${q.id}`, quoteId: q.id, title: q.event_name || '', client: q.client_name || '', sortKey: day(q.event_date) || '9999' });
+        continue;
+      }
       if (status !== 'sent' && status !== 'viewed') continue;
       const since = q.viewed_at || q.sent_at;
       if (!since) continue;
@@ -433,6 +446,8 @@ export function yourTurn(input: YourTurnInput): TurnItem[] {
       });
     }
   }
+
+  if (isAdmin && input.suggestions) items.push({ kind: 'suggestions', id: 'suggestions', count: input.suggestions, sortKey: '9999' });
 
   // Songs with open rehearsal notes for me.
   for (const g of input.practise ?? []) {

@@ -253,7 +253,8 @@ export function setLineVoice(line: string, voice: VoicePart, range?: { from: num
  * the parts back on the edited text. Unchanged lines get their marked line
  * back; a changed line keeps its whole-line part (a typo fixed in a backing
  * line stays backing, a backing line split in two stays backing on both
- * halves); anything else is lead. Markers typed by hand are kept.
+ * halves); anything else is lead. Markers typed by hand are kept. The server
+ * does the same when a band takes a member's words (327 bw_keep_voice_parts).
  */
 export function keepVoiceParts(original: string | null | undefined, edited: string): string {
   if (!edited || !hasVoiceMarkers(original)) return edited;
@@ -287,8 +288,8 @@ export function keepVoiceParts(original: string | null | undefined, edited: stri
   const midOld = old.slice(s, eo);
   const midLen = en - s;
   if (midOld.length === midLen) {
-    // Lines edited in place keep their part.
-    midOld.forEach((line, k) => wrap(s + k, wholeVoice(line)));
+    // Lines edited in place keep their part; one left as it was is itself, a few marked words too.
+    midOld.forEach((line, k) => (plainOld[s + k] === next[s + k] ? same(s + k, s + k) : wrap(s + k, wholeVoice(line))));
   } else if (midOld.length === 1) {
     // One line split (or grown) into several: they all keep its part.
     for (let j = s; j < en; j++) wrap(j, wholeVoice(midOld[0]));

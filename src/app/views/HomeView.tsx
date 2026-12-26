@@ -51,6 +51,8 @@ import { ComingUpList, type ComingUpItem } from '@/app/components/home/ComingUpL
 import { GetStarted, useBandSongCount, useWaitingInvites } from '@/app/components/home/GetStarted';
 import { feeCurrency } from '@/lib/homeMoney';
 import { HomeLabel } from '@/app/components/home/HomeLabel';
+import { useClientQuestions, useSuggestionsToReview } from '@/app/components/home/useAdminAsks';
+import { openSongSuggestions } from '@/lib/services/songSuggestions';
 import { NumbersLine, type HomeNumber } from '@/app/components/home/NumbersLine';
 import { PollPads } from '@/app/components/answers/PollPads';
 import { sendAnswerNow, useGivenAnswers, type RowAnswer } from '@/lib/rowAnswer';
@@ -129,6 +131,8 @@ interface HomeViewProps {
   eventsStaleSince?: number | null;
   onRetryEvents?: () => void;
   expandedCard: ExpandedCardType;
+  /** The newest notice: what waits for an admin is read again. */
+  newsKey?: string;
   setExpandedCard: (card: ExpandedCardType) => void;
   upcomingRehearsals: EventItem[];
   currentRehearsal: EventItem | null;
@@ -335,6 +339,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
   onRetryEvents,
   onOpenPlan,
   expandedCard: _expandedCard,
+  newsKey,
   setExpandedCard,
   upcomingRehearsals,
   currentRehearsal: _currentRehearsal,
@@ -595,7 +600,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
 
   // Payouts due after a show: admins see every musician, members only their own fee.
   // To practice (plan A3): open rehearsal notes for me or the band, by song.
-  const songPages = useSongPageV2(isSolo ? null : contextBand?.id);
+  const songPages = useSongPageV2();
   const notesOn = useBandFlag(isSolo ? null : contextBand?.id, 'rehearsal_notes');
   const bandNotes = useBandNotes(isSolo ? null : contextBand?.id, currentUserId, notesOn);
   // Practised is ticked on the song page (Your turn → Open); the row leaves
@@ -700,6 +705,10 @@ export const HomeView: React.FC<HomeViewProps> = ({
   const [voting, setVoting] = useState<ReadonlySet<string>>(() => new Set());
   const given = useGivenAnswers();
   const untold = useUntoldAnswers(currentUserId);
+  // Admins: what a client or a member asked. Read again when a notice comes in and when Quotes closes.
+  const asksOf = isAdmin && !isSolo ? contextBand?.id ?? null : null;
+  const questions = useClientQuestions(asksOf, dashboardData?.recentQuotes || [], `${_expandedCard ?? ''}:${newsKey ?? ''}`);
+  const suggestions = useSuggestionsToReview(asksOf, newsKey);
   const allTurnItems = useMemo(
     () =>
       yourTurn({
@@ -724,6 +733,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
         voting,
         canVote: (p) => canVoteInPoll(p as RehearsalPoll, currentUserId),
         quotes: isAdmin ? dashboardData?.recentQuotes || [] : [],
+        questions,
+        suggestions,
         practise: practiseGroups,
         todos: myTodos,
         accepted: dueReminders
@@ -734,7 +745,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
           .map((r) => ({ quoteId: r.quoteId, date: r.date as string, place: holdPlace(r), time: holdTime(r), bandName: r.bandName, eventId: r.eventId })),
         confirmedEventIds: confirmedIds,
       }),
-    [dueReminders, confirmedIds, todayIso, currentUserId, isAdmin, isSolo, dashboardData?.upcomingEvents, dashboardData?.possibleEvents, dashboardData?.recentQuotes, eventMembersMap, dateHolds, payoutGigs, payoutsAwaitingReceipt, activePolls, voting, practiseGroups, myTodos, untold],
+    [dueReminders, confirmedIds, todayIso, currentUserId, isAdmin, isSolo, dashboardData?.upcomingEvents, dashboardData?.possibleEvents, dashboardData?.recentQuotes, eventMembersMap, dateHolds, payoutGigs, payoutsAwaitingReceipt, activePolls, voting, practiseGroups, myTodos, untold, questions, suggestions],
   );
   // Sent: off the list at once, whatever is still being read again.
   const turnItems = useMemo(
@@ -789,6 +800,10 @@ export const HomeView: React.FC<HomeViewProps> = ({
     },
     // A-11: the quote itself, not the list.
     onFollowUp: (quoteId) => (onOpenQuote ? onOpenQuote(quoteId) : setExpandedCard('quotes')),
+    onReviewSuggestions: () => {
+      onQuickAction?.('Setlist & Repertoire');
+      openSongSuggestions({});
+    },
     onOpenQuote: (quoteId) => (onOpenQuote ? onOpenQuote(quoteId) : setExpandedCard('quotes')),
     onAckDate: (quoteId) => void ackDate(quoteId),
     onExtendSeries,
@@ -814,7 +829,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
   const waitingInvites = useWaitingInvites(contextBand?.id, maybeNewBand && bandMembers <= 1);
 
   // Each create button shows only when the host passes its handler (role rules live there).
-  const bandDesk = (
+  // `more`: the rest of Home, so every pose reaches the quotes, the money and the tools.
+  const bandDesk = (more?: { lead?: React.ReactNode; numbers?: React.ReactNode; rest?: React.ReactNode }) => (
     <>
     <DateHoldSheet
       hold={holdInSheet}
@@ -826,7 +842,14 @@ export const HomeView: React.FC<HomeViewProps> = ({
       nextGig={deskNextGig}
       isAdmin={!!isAdmin}
       // A-2: Home's own Your turn (same rows, same actions, "Got it" included).
-      turn={<YourTurnList items={turnItems} isAdmin={!!isAdmin} handlers={turnHandlers} unread={turnUnread} onRetry={retryTurn} />}
+      turn={
+        <>
+          {more?.lead}
+          <YourTurnList items={turnItems} isAdmin={!!isAdmin} handlers={turnHandlers} unread={turnUnread} onRetry={retryTurn} />
+          {more?.numbers}
+        </>
+      }
+      rest={more?.rest}
       // A-4: what the buttons open for this role (BottomNavigation's create menu says the same).
       gigIsPersonal={!isAdmin || isSolo}
       rehearsalIsProposal={!isAdmin && !isSolo}
@@ -847,7 +870,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
       <div className={cn("flex flex-col gap-8 sm:gap-10 relative z-10", isHidden && "opacity-0 pointer-events-none")} {...coveredProps}>
         <HomeSkeleton />
         {day?.host && !underDesk && createPortal(<HomeSkeleton />, day.host)}
-        {bandDesk}
+        {bandDesk()}
       </div>
     );
   }
@@ -1099,6 +1122,86 @@ export const HomeView: React.FC<HomeViewProps> = ({
   // No band, no rehearsals to count.
   const numbers = isSolo ? allNumbers.filter((n) => n.key !== 'rehearsals') : allNumbers;
   const numbersLine = <NumbersLine numbers={numbers} title={t('Numbers')}>{moneyNotes}</NumbersLine>;
+  const getStartedList = getStartedSteps && <GetStarted steps={getStartedSteps} main={!day?.host || underDesk || !!nextEvent || !!eventsLoadFailed} />;
+  const comingUpList = comingUp.length > 0 && (
+    <div className="flex flex-col gap-3">
+      <HomeLabel>{t('Coming up')}</HomeLabel>
+      <ComingUpList items={comingUp} />
+    </div>
+  );
+  // ═══ DRAFTS (unfinished gigs, rehearsals and quotes: their own colours, desaturated) ═══
+  const drafts = (() => {
+    const quoteDrafts = isAdmin
+      ? (dashboardData?.recentQuotes || []).filter((q: any) => String(q?.status || '').toLowerCase() === 'draft')
+      : [];
+    if (eventDrafts.length === 0 && quoteDrafts.length === 0) return null;
+    const tile = (raw?: string) => {
+      const d = raw ? parseLocalDate(raw) : null;
+      const ok = d && !isNaN(d.getTime());
+      return {
+        day: ok ? d!.getDate() : '–',
+        month: ok ? dateName(d!, { month: 'short' }) : t('TBD'),
+      };
+    };
+    const saved = (iso: string) => {
+      const d = new Date(iso);
+      return isNaN(d.getTime())
+        ? t('Draft')
+        : t('Draft · saved {date}', { date: d.toLocaleDateString(intlLocale(), { day: 'numeric', month: 'short' }) });
+    };
+    return (
+      <motion.div variants={dashboardItemVariants} className="@container flex flex-col gap-4" aria-label={t('Drafts')}>
+        <HomeLabel>{t('Drafts')}</HomeLabel>
+        <p className="bw-body-sm text-muted-foreground -mt-1 flex items-start gap-2">
+          <EyeOff className="w-4 h-4 shrink-0 mt-0.5" aria-hidden />
+          <span>{t('Only you can see these. Members get nothing until you create them. Dated drafts are on the calendar too.')}</span>
+        </p>
+        <div className="grid grid-cols-1 @min-[640px]:grid-cols-2 gap-x-6 gap-y-4 pt-2">
+          {eventDrafts.map((d) => {
+            const isReh = d.eventType === 'rehearsal';
+            return (
+              <div key={d.id} className="saturate-[0.3]">
+                <UpcomingRow
+                  kind={isReh ? 'rehearsal' : 'gig'}
+                  typeLabel={isReh ? t('Rehearsal · Draft') : t('Gig · Draft')}
+                  title={d.title || (isReh ? t('New rehearsal') : t('New gig'))}
+                  meta={[saved(d.savedAt), d.venue, d.date ? null : t('No date')].filter(Boolean).join(' · ')}
+                  {...tile(d.date)}
+                  onClick={() => onOpenEventDraft?.(d)}
+                />
+              </div>
+            );
+          })}
+          {quoteDrafts.map((q: any) => (
+            <div key={q.id} className="saturate-[0.3]">
+              <UpcomingRow
+                kind="quote"
+                typeLabel={t('Quote · Draft')}
+                title={q.event_name || q.client_name || t('New quote')}
+                meta={[q.quote_number, q.client_name].filter(Boolean).join(' · ') || t('Draft')}
+                {...tile(q.event_date)}
+                onClick={() => (onOpenQuote ? onOpenQuote(q.id) : setExpandedCard('quotes'))}
+              />
+            </div>
+          ))}
+        </div>
+      </motion.div>
+    );
+  })();
+  const tools = (list: typeof bandTools) =>
+    filteredQuickActions.length > 0 && (
+      <motion.div variants={dashboardItemVariants} className="flex flex-col gap-8">
+        <BandTools
+          title={t('Band tools')}
+          tools={list}
+          canSetUp={!!isAdmin}
+          intro={newEngine}
+          progress={setUpProgress}
+          onSeeAll={onOpenAllAssets}
+          compact={!twoCol && !day && setUpKnown && !newEngine && !(isAdmin && setUpTools.some((tool) => tool.state === 'empty'))}
+        />
+      </motion.div>
+    );
   const metricsGrid = (
     <div className={cn('grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-x-8 gap-y-8', day && '@min-[760px]:grid-cols-4')}>
         <Metric
@@ -1245,7 +1348,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
           Wide (iPad, Duo open): two columns, Your turn + Coming up | Next up + dot cards. */}
       <motion.div variants={dashboardItemVariants} ref={columnsRef} className="flex gap-8 items-start" data-home-columns={twoCol ? 2 : 1}>
         <div className="flex-1 flex flex-col gap-8 min-w-0">
-          {getStartedSteps && <GetStarted steps={getStartedSteps} main={!day?.host || underDesk || !!nextEvent || !!eventsLoadFailed} />}
+          {getStartedList}
           {/* A-9: on the day of the next gig, it comes first on one column (its Live button in sight). */}
           {/* Closer to the header and to Your turn: the first answer is in sight above the menu. */}
           {!twoCol && !day && gigDay && <div className="-mt-6 -mb-4">{nextUpSection}</div>}
@@ -1267,12 +1370,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
             </button>
           )}
           {!twoCol && !day && !gigDay && nextUpShown && nextUpSection}
-          {comingUp.length > 0 && (
-            <div className="flex flex-col gap-3">
-              <HomeLabel>{t('Coming up')}</HomeLabel>
-              <ComingUpList items={comingUp} />
-            </div>
-          )}
+          {comingUpList}
         </div>
         {twoCol && (nextUpShown || numbersShown) && (
           <div className="flex-1 flex flex-col gap-8 min-w-0">
@@ -1282,87 +1380,28 @@ export const HomeView: React.FC<HomeViewProps> = ({
         )}
       </motion.div>
 
-      {/* ═══ DRAFTS (unfinished gigs, rehearsals and quotes: their own colours, desaturated) ═══ */}
-      {(() => {
-        const quoteDrafts = isAdmin
-          ? (dashboardData?.recentQuotes || []).filter((q: any) => String(q?.status || '').toLowerCase() === 'draft')
-          : [];
-        if (eventDrafts.length === 0 && quoteDrafts.length === 0) return null;
-        const tile = (raw?: string) => {
-          const d = raw ? parseLocalDate(raw) : null;
-          const ok = d && !isNaN(d.getTime());
-          return {
-            day: ok ? d!.getDate() : '–',
-            month: ok ? dateName(d!, { month: 'short' }) : t('TBD'),
-          };
-        };
-        const saved = (iso: string) => {
-          const d = new Date(iso);
-          return isNaN(d.getTime())
-            ? t('Draft')
-            : t('Draft · saved {date}', { date: d.toLocaleDateString(intlLocale(), { day: 'numeric', month: 'short' }) });
-        };
-        return (
-          <motion.div variants={dashboardItemVariants} className="@container flex flex-col gap-4" aria-label={t('Drafts')}>
-            <HomeLabel>{t('Drafts')}</HomeLabel>
-            <p className="bw-body-sm text-muted-foreground -mt-1 flex items-start gap-2">
-              <EyeOff className="w-4 h-4 shrink-0 mt-0.5" aria-hidden />
-              <span>{t('Only you can see these. Members get nothing until you create them. Dated drafts are on the calendar too.')}</span>
-            </p>
-            <div className="grid grid-cols-1 @min-[640px]:grid-cols-2 gap-x-6 gap-y-4 pt-2">
-              {eventDrafts.map((d) => {
-                const isReh = d.eventType === 'rehearsal';
-                return (
-                  <div key={d.id} className="saturate-[0.3]">
-                    <UpcomingRow
-                      kind={isReh ? 'rehearsal' : 'gig'}
-                      typeLabel={isReh ? t('Rehearsal · Draft') : t('Gig · Draft')}
-                      title={d.title || (isReh ? t('New rehearsal') : t('New gig'))}
-                      meta={[saved(d.savedAt), d.venue, d.date ? null : t('No date')].filter(Boolean).join(' · ')}
-                      {...tile(d.date)}
-                      onClick={() => onOpenEventDraft?.(d)}
-                    />
-                  </div>
-                );
-              })}
-              {quoteDrafts.map((q: any) => (
-                <div key={q.id} className="saturate-[0.3]">
-                  <UpcomingRow
-                    kind="quote"
-                    typeLabel={t('Quote · Draft')}
-                    title={q.event_name || q.client_name || t('New quote')}
-                    meta={[q.quote_number, q.client_name].filter(Boolean).join(' · ') || t('Draft')}
-                    {...tile(q.event_date)}
-                    onClick={() => (onOpenQuote ? onOpenQuote(q.id) : setExpandedCard('quotes'))}
-                  />
-                </div>
-              ))}
-            </div>
-          </motion.div>
-        );
-      })()}
+      {drafts}
 
       {/* Dot cards (one column: after the lists; two columns: on the right). */}
       {/* A-5: a new band's four zeros wait until a step is done. */}
       {!twoCol && !day && numbersShown && <motion.div variants={dashboardItemVariants}>{numbersLine}</motion.div>}
 
       {/* ═══ BAND TOOLS ═══ */}
-      {filteredQuickActions.length > 0 && (
-        <motion.div variants={dashboardItemVariants} className="flex flex-col gap-8">
-          <BandTools
-            title={t('Band tools')}
-            tools={bandTools}
-            canSetUp={!!isAdmin}
-            intro={newEngine}
-            progress={setUpProgress}
-            onSeeAll={onOpenAllAssets}
-            compact={!twoCol && !day && setUpKnown && !newEngine && !(isAdmin && setUpTools.some((tool) => tool.state === 'empty'))}
-          />
-        </motion.div>
-      )}
+      {tools(bandTools)}
 
       {theDay}
-      {bandDesk}
+      {bandDesk({
+        lead: getStartedList,
+        numbers: numbersShown && numbersLine,
+        rest: (
+          <>
+            {comingUpList}
+            {drafts}
+            {/* Analytics is the desk's own button. */}
+            {tools(setUpTools)}
+          </>
+        ),
+      })}
 
       {/* Bottom clearance spacer ensuring last card cleanly clears floating navbar */}
       <div
