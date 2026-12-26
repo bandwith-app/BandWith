@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { ArrowUpRight, Check, Clock, Pencil } from '@/app/components/icons';
 import { FitText } from '@/app/components/bw/FitText';
+import { StepHead } from '@/app/components/strong/NextStep';
 import { PillButton } from '@/app/components/bw/Form';
 import { cn } from '@/app/components/ui/utils';
 import { dayMoment, daySteps, type DayStep } from '@/lib/gigDaySteps';
@@ -51,30 +52,23 @@ export const GigDayCard: React.FC<{
   };
   const steps = daySteps(date, times);
   const moment = dayMoment(steps, now);
-  const inTime = (minutes: number) => t('in {time}', { time: durationLabel(minutes, t) });
-  const overline = !moment
-    ? t('Today')
-    : moment.kind === 'next'
-      ? `${t('Next step')} · ${inTime(moment.minutes)}`
-      : moment.kind === 'on'
-        ? t('On stage now')
-        : moment.step.key === 'end'
-          ? t('Planned end')
-          : t('Today');
   // A time stays in one piece: "6:30" and "PM" never on two lines.
   const big = (time: string) => formatTime(time).replace(/ /g, '\u00a0');
-  const title = !moment
-    ? t('No times yet')
+  const inTime = (minutes: number) => t('in {time}', { time: durationLabel(minutes, t) });
+  /** Large: what the time is, the time, and beside them in how long. The same head as on Home (strong/NextStep). */
+  const head = !moment
+    ? null
     : moment.kind === 'next'
-      ? `${label[moment.step.key]} ${big(moment.step.time)}`
+      ? { says: label[moment.step.key], time: moment.step.time, aside: inTime(moment.minutes) }
       : moment.kind === 'on'
-        ? moment.until
-          ? t('Until {time}', { time: big(moment.until.time) })
-          : `${label.show} ${big(steps.find((s) => s.key === 'show')!.time)}`
-        : // A show runs late: the page knows when it was due to end, not that it did.
-          moment.step.key === 'end'
-          ? big(moment.step.time)
-          : `${label[moment.step.key]} ${big(moment.step.time)}`;
+        ? { says: t('On stage now'), time: (moment.until ?? steps.find((s) => s.key === 'show')!).time, aside: moment.until ? t('Until {time}', { time: formatTime(moment.until.time) }) : '' }
+        : { says: moment.step.key === 'end' ? t('Planned end') : label[moment.step.key], time: moment.step.time, aside: '' };
+  /** The same in one line of words, for who hears the page. */
+  const title = !head
+    ? t('No times yet')
+    : moment?.kind === 'on' && moment.until
+      ? `${head.says}, ${t('Until {time}', { time: big(moment.until.time) })}`
+      : `${head.says} ${big(head.time)}${head.aside ? `, ${head.aside}` : ''}`;
   // A long name or address gets the whole line, with the way there under it.
   const long = !!venue && (venue.name.length > 26 || (venue.address?.length ?? 0) > 44);
   const nextKey = moment?.kind === 'next' ? moment.step.key : null;
@@ -88,15 +82,25 @@ export const GigDayCard: React.FC<{
       className={cn('flex flex-col', !bare && 'bg-card text-card-foreground rounded-[16px]')}
     >
       <div className={cn('pb-3 flex flex-col gap-3', !bare && 'px-4 pt-4')}>
-        <div className="relative flex flex-col gap-1.5">
-          <span className="bw-label-sm text-muted-foreground pr-10">{overline}</span>
-          <FitText as="h2" text={title} sizes={TITLE_SIZES} maxLines={2} wholeWords className="bw-display" />
-          {onEditTimes && moment && (
-            <button type="button" onClick={onEditTimes} aria-label={t('Edit date & times')} title={t('Edit date & times')} className={cn(EDIT, 'absolute -top-3.5 -right-3')}>
-              <Pencil className="w-4 h-4" aria-hidden />
-            </button>
-          )}
-        </div>
+        {head ? (
+          <div className="relative">
+            {/* Heard once, as words. */}
+            <h2 className="sr-only">{title}</h2>
+            <div aria-hidden>
+              <StepHead says={head.says} time={formatTime(head.time)} aside={head.aside} />
+            </div>
+            {onEditTimes && (
+              <button type="button" onClick={onEditTimes} aria-label={t('Edit date & times')} title={t('Edit date & times')} className={cn(EDIT, 'absolute bottom-0.5 -right-3')}>
+                <Pencil className="w-4 h-4" aria-hidden />
+              </button>
+            )}
+          </div>
+        ) : (
+          <div className="flex flex-col gap-1.5">
+            <span className="bw-label-sm text-muted-foreground">{t('Today')}</span>
+            <FitText as="h2" text={title} sizes={TITLE_SIZES} maxLines={2} wholeWords className="bw-display" />
+          </div>
+        )}
         {!moment && onEditTimes && (
           <PillButton size="sm" fullWidth={false} variant="outline" className="self-start" icon={<Clock className="w-3.5 h-3.5" />} onClick={onEditTimes} data-testid="ed-set-time">
             {t('Set the time')}
@@ -111,13 +115,12 @@ export const GigDayCard: React.FC<{
                   key={s.key}
                   {...(s.key === 'loadIn' || s.key === 'soundcheck' ? spot('details', null, 'load-in / soundcheck') : s.key === 'show' ? spot('details', null, 'time') : {})}
                   aria-current={s.key === nextKey ? 'step' : undefined}
-                  className={cn('flex flex-col gap-1 pt-2 border-t-2 min-w-0', s.key === nextKey ? 'border-foreground' : 'border-border', past && 'text-muted-foreground')}
+                  className={cn('relative flex flex-col gap-1 pt-2 border-t-2 min-w-0', s.key === nextKey ? 'border-foreground' : 'border-border', past && 'text-muted-foreground')}
                 >
                   <span className="bw-label-xs text-muted-foreground [overflow-wrap:anywhere]">{label[s.key]}</span>
-                  <span className="bw-label-md inline-flex items-center gap-1 whitespace-nowrap">
-                    {formatTime(s.time)}
-                    {past && <Check className="w-3 h-3 shrink-0" aria-label={t('Done')} />}
-                  </span>
+                  <span className="bw-label-md whitespace-nowrap">{formatTime(s.time)}</span>
+                  {/* On the line, where it takes no room from the time. */}
+                  {past && <Check className={cn('absolute -top-[7px] right-0 w-3 h-3', !bare && 'bg-card')} aria-label={t('Done')} />}
                 </li>
               );
             })}

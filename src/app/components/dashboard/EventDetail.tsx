@@ -3916,7 +3916,9 @@ export const EventDetail: React.FC<EventDetailProps> = ({
 
               {strongHero ? (
                 <>
-                  <BigDate date={hasHeroDate ? event.date : null} label={hasHeroDate ? formatEventDateFull(event.date) : t('Date TBD')} size={100} />
+                  <div {...spot('details', null, 'date')} data-spot-around>
+                    <BigDate date={hasHeroDate ? event.date : null} label={hasHeroDate ? formatEventDateFull(event.date) : t('Date TBD')} size={100} />
+                  </div>
                   <FitText {...spot('details', null, 'title')} data-spot-around as="h1" text={event.title} sizes={[28, 24, 21]} maxLines={2} wholeWords expandable className="bw-display" />
                   <div className={cn('-mt-1', FACTS)}>{heroChips}</div>
                   <div className="flex flex-col gap-1.5">
@@ -3939,6 +3941,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                   <FitText {...spot('details', null, 'title')} data-spot-around as="h1" text={event.title} sizes={strongGig ? [28, 24, 21] : FIT.stage} maxLines={3} wholeWords expandable className={strongGig ? 'bw-display' : 'bw-display-lg'} />
                 </div>
 
+                {/* On the day the large thing is the time that comes next: the date is words, under the title. */}
+                {!dayView && (
                 <div
                   className="shrink-0 flex flex-col items-end gap-2"
                   style={
@@ -3955,6 +3959,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                   />
                   <span className="bw-label-sm opacity-85">{heroMonth}</span>
                 </div>
+                )}
               </div>
 
               {/* Venue + date·time | weather */}

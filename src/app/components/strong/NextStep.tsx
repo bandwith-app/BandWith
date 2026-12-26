@@ -54,7 +54,7 @@ export const NextStep: React.FC<{ steps: DayStep[]; rehearsal?: boolean; persona
     end: t('End'),
   };
   const big = moment.kind === 'on' ? moment.until ?? steps.find((s) => s.key === 'show')! : moment.step;
-  const says = moment.kind === 'next' ? label[big.key] : moment.kind === 'on' ? t('On stage now') : label[big.key];
+  const says = moment.kind === 'next' ? label[big.key] : moment.kind === 'on' ? t('On stage now') : big.key === 'end' ? t('Planned end') : label[big.key];
   const aside = moment.kind === 'next' ? t('in {time}', { time: durationLabel(moment.minutes, t) }) : moment.kind === 'on' && moment.until ? t('Until {time}', { time: clockLabel(moment.until.time) }) : '';
   // What is still to come after it, the end with the show it closes.
   const after = steps.filter((x) => x.at > big.at);

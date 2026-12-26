@@ -54,6 +54,8 @@ import type { EventData } from '../EventCard';
 const gig = { id: 1, eventId: 'evt-1', eventType: 'gig', band_id: 'band-1', title: 'Harbor Lights', status: 'CONFIRMED', date: '2099-12-12', time: '21:00', location: 'Harbor Lights Bar, Hoboken', price: '3000', members: [], color: '#000', setlistId: 'sl-1' } as unknown as EventData;
 const song = (n: number, seconds: number | null) => ({ id: `r${n}`, song_id: `s${n}`, set_number: 1, position: n, song: { title: `Song ${n}`, artist: '', duration_seconds: seconds } });
 const page = (over: Partial<React.ComponentProps<typeof EventDetail>> = {}) => render(<EventDetail onClose={vi.fn()} isAdmin currentUserId="u-1" event={gig} {...over} />);
+/** The songs are on the black display, over the tiles. */
+const setlistTile = () => screen.getByTestId('tile-setlist');
 const tiles = () => within(screen.getByRole('navigation', { name: 'Details' }));
 const tile = (name: RegExp) => tiles().getByRole('button', { name });
 
@@ -65,17 +67,17 @@ afterEach(cleanup);
 describe("a gig's details on its first screen", () => {
   it('the setlist: songs, the lengths that are known, and how many are not; one tap opens it', async () => {
     page();
-    await waitFor(() => expect(tile(/^Setlist/).textContent).toContain('3 songs'));
-    expect(tile(/^Setlist/).textContent).toContain('8 min · 1 with no length');
-    fireEvent.click(tile(/^Setlist/));
+    await waitFor(() => expect(within(setlistTile()).getByRole('img', { name: '3 songs' })).toBeTruthy());
+    expect(setlistTile().textContent).toContain('8 min · 1 with no length');
+    fireEvent.click(setlistTile());
     expect(await screen.findByRole('dialog', { name: /Setlist/ })).toBeTruthy();
   });
 
   it('every length known: just the total', async () => {
     songs.list = [song(1, 240), song(2, 210)];
     page();
-    await waitFor(() => expect(tile(/^Setlist/).textContent).toContain('8 min'));
-    expect(tile(/^Setlist/).textContent).not.toContain('no length');
+    await waitFor(() => expect(setlistTile().textContent).toContain('8 min'));
+    expect(setlistTile().textContent).not.toContain('no length');
   });
 
   it('the lineup: who is still to answer; an admin has the money', async () => {
