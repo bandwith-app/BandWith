@@ -27,7 +27,7 @@ test.describe('feature pages: more', () => {
     await expect(feats).toHaveCount(3);
     await expect(feats.nth(0).locator('h3')).toHaveText('The chord to play now');
     await expect(sec.locator('.spec > section > h3')).toHaveText(['Keeping time', 'On your own screen', 'Running the set']);
-    await expect(sec.locator('.spec dt')).toHaveCount(10);
+    await expect(sec.locator('.spec dt')).toHaveCount(12);
 
     const size = await sec.locator('.spec dd').first().evaluate((p) => parseFloat(getComputedStyle(p).fontSize));
     const [words, shot] = await feats.nth(0).evaluate((a) => [a.querySelector('.fx')!, a.querySelector('.fu')!].map((e) => { const r = e.getBoundingClientRect(); return { x: r.left, y: r.top, b: r.bottom }; }));

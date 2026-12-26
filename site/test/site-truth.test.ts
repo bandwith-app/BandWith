@@ -221,7 +221,7 @@ describe('finding 10: what the site says about the Apple app follows the ios sto
   });
 
   it('the devices answer, the footer and the first step each have both states, so the flip needs no copy edit', () => {
-    const q = ANSWERS.devices.find((x) => x.aLive)!;
+    const q = ANSWERS.devices.find((x) => x.aLive && /apps? for phones/.test(x.q))!;
     expect(q.a).toMatch(/Apple app is on its way to the App Store/);
     expect(q.aLive).toMatch(/and for Apple ones/);
     expect(read('index.html')).toMatch(/<span data-ios="soon">Web · Android · Apple soon<\/span><span data-ios="live" hidden>Web · Android · Apple<\/span>/);
@@ -233,11 +233,28 @@ describe('finding 10: what the site says about the Apple app follows the ios sto
     const html = built('faq/index.html');
     const graph = JSON.parse(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(html)![1])['@graph'] as { mainEntity?: { name: string; acceptedAnswer: { text: string } }[] }[];
     const qa = graph.flatMap((n) => n.mainEntity ?? []).find((x) => x.name === 'Is there a BandWith app for phones and tablets?')!;
-    const q = ANSWERS.devices.find((x) => x.aLive)!;
+    const q = ANSWERS.devices.find((x) => x.aLive && /apps? for phones/.test(x.q))!;
     expect(qa.acceptedAnswer.text).toBe(STORE_SWITCHES_GUESS.ios ? q.aLive : q.a);
     const full = llmsFullTxt([{ rel: 'features/devices/index.html', html: built('features/devices/index.html') }]);
     expect(full.includes('and for Apple ones')).toBe(STORE_SWITCHES_GUESS.ios);
     expect(full.includes('on its way to the App Store')).toBe(!STORE_SWITCHES_GUESS.ios);
+  });
+
+  // Do Not Disturb on Apple devices: the steps are in the Apple app, so nobody is promised them before it is out.
+  it('quiet during Live: the steps for Apple devices are promised only once the Apple app is out', () => {
+    const q = ANSWERS.stage.find((x) => /calls and notifications/.test(x.q))!;
+    expect(q.a).toMatch(/In the Android app, allow it once.*On Apple phones and tablets and on a computer, turn on Do Not Disturb yourself\. Alarms still ring\.$/);
+    expect(q.aLive).toMatch(/BandWith shows the steps to set it once/);
+    const steps = /shows the steps|shows you how/;
+    for (const rel of ['index.html', 'features/stage/index.html', 'faq/index.html']) {
+      const html = built(rel), d = new JSDOM(html).window.document;
+      const shown = [...d.querySelectorAll('[data-ios]:not([hidden])')].map((e) => e.textContent).join(' ');
+      expect(shown, rel).toMatch(STORE_SWITCHES_GUESS.ios ? steps : /In the Android app, allow it once/);
+      d.querySelectorAll('[data-ios="live"]').forEach((e) => e.remove());
+      expect(d.documentElement.textContent, rel).not.toMatch(STORE_SWITCHES_GUESS.ios ? /^$/ : steps);
+    }
+    const full = llmsFullTxt(['index.html', 'features/stage/index.html', 'faq/index.html'].map((rel) => ({ rel, html: built(rel) })));
+    expect(steps.test(full)).toBe(STORE_SWITCHES_GUESS.ios);
   });
 
   it('the browser applies the switch on every page, and the release checklist says what to flip at approval', () => {

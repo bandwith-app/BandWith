@@ -68,20 +68,30 @@ export const MINORS = Array.from({ length: 12 }, (_, n) => transposeKey('Am', n 
 export const isMinor = (key: string) => key.endsWith('m');
 export const keyPc = (key: string) => pitchClass(key.replace(/m$/, ''))!;
 
-/** What may follow the root of a chord: "m7b5", "sus4", "maj7", "(add9)". Not a word that begins with A to G. */
-const QUALITY = /^(?:maj|min|dim|aug|sus|add|alt|omit|no|m|M|[+\-^°øΔ]|[b#]?\d{1,2}|[(),])*$/;
-const CHORD = /^([A-G][b#]?)([^/]*)(?:\/([A-G][b#]?))?$/;
+/** What may follow the root of a chord: "m7b5", "sus4", "maj7", "(add9)", and "6/9", where the slash comes before a number and not a bass note. Not a word that begins with A to G. */
+const QUALITY = /^(?:maj|min|dim|aug|sus|add|alt|omit|no|ma|mi|m|M|[oh](?=7)|[+\-^°øΔ△]|\/?[b#]?\d{1,2}|[(),])*$/;
+/** Root, quality and bass note, cut where the app cuts them (transposeChord above and in src/lib/transpose.ts): "C6/9/E" is C, 6/9, E. */
+const CHORD = /^([A-G][b#]?)(.*?)(?:\/([A-G][b#]?))?$/;
 export const isChord = (s: string) => { const m = CHORD.exec(s); return !!m && QUALITY.test(m[2]); };
 
 /** What stands between two chords: spaces, bar lines, commas, a dash before the next one, the brackets around it. */
 const BETWEEN = /(\s+|[|,;:[\]–—>]|-(?=[A-Ga-g])|\((?=[A-G])|\)(?=[\s|,)]|$))/;
 
-/** Typed chords, moved: every chord in the text, whatever is not a chord left as it is. "g" counts as "G". */
-export function transposeText(text: string, key: string, semitones: number): string {
+export type Piece = { text: string; unread?: boolean };
+
+/** What a chart writes that is neither a chord nor a word: "N.C.", "%", "x2", "2x", "/". */
+const MARKS = /^(?:N\.?C\.?|[xX×]?\d+[xX×.]?|[^\p{L}]*)$/u;
+
+/** Typed chords, moved, piece by piece: every chord in the text. "g" counts as "G". What can't be read as a chord stays as typed, and says so. */
+export function transposePieces(text: string, key: string, semitones: number): Piece[] {
   const flats = prefersFlats(key, semitones);
-  return text.split(BETWEEN).map((w, i) => {
-    if (i % 2 || !w) return w ?? '';
-    const c = (w[0].toUpperCase() + w.slice(1)).replace(/♭/g, 'b').replace(/♯/g, '#').replace(/\/([a-g])/, (_, n: string) => `/${n.toUpperCase()}`);
-    return isChord(c) ? pretty(transposeChord(c, semitones, flats)) : w;
-  }).join('');
+  return text.split(BETWEEN).map((w, i): Piece => {
+    if (i % 2 || !w) return { text: w ?? '' };
+    const c = (w[0].toUpperCase() + w.slice(1)).replace(/♭/g, 'b').replace(/♯/g, '#').replace(/\/([a-g])([b#]?)$/, (_, n: string, a: string) => `/${n.toUpperCase()}${a}`);
+    if (isChord(c)) return { text: pretty(transposeChord(c, semitones, flats)) };
+    return MARKS.test(w) ? { text: w } : { text: w, unread: true };
+  }).filter((p) => p.text);
 }
+export const transposeText = (text: string, key: string, semitones: number) => transposePieces(text, key, semitones).map((p) => p.text).join('');
+/** What the calculator couldn't read, each once, in order. */
+export const unreadIn = (pieces: Piece[]) => [...new Set(pieces.filter((p) => p.unread).map((p) => p.text))];
