@@ -9,6 +9,7 @@ import { isCancelledStatus } from '@/lib/eventStatus';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import { Repeat, ArrowRight } from '@/app/components/icons';
+import { BarTitle } from '@/app/components/bw/BarTitle';
 import { BackButton, PillButton, PillField, Selector } from '@/app/components/bw/Form';
 import { BwSheet, Card, Tag } from '@/app/components/bw/Screen';
 import { SelectPill } from '@/app/components/bw/SelectPill';
@@ -469,13 +470,13 @@ const Shell: React.FC<{ front?: boolean; onClose: () => void; title: string; sum
     data-testid="residency-screen"
   >
     <header className="sticky top-0 z-30 bg-background px-4 flex flex-col" style={{ paddingTop: 'var(--safe-top)' }}>
-      <div className="h-14 flex items-center gap-3">
+      <div className="max-w-[700px] w-full mx-auto min-h-14 py-1 flex items-center gap-3">
         <BackButton onClick={onClose} />
-        <h1 className="bw-h2 flex-1 min-w-0 truncate">{title}</h1>
+        <BarTitle>{title}</BarTitle>
       </div>
       {laptop && summary && <div className="bw-hub-fold max-w-[700px] w-full mx-auto">{summary}</div>}
     </header>
-    <div className="flex-1 flex flex-col gap-4 px-4 pt-2 pb-[calc(var(--safe-bottom,0px)+32px)] max-w-[700px] w-full mx-auto">
+    <div className="flex-1 flex flex-col gap-4 px-4 pt-2 pb-[calc(var(--safe-bottom,0px)+32px)] max-w-[732px] w-full mx-auto">
       {!laptop && summary}
       {children}
     </div>

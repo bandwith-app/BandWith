@@ -106,9 +106,9 @@ export const MonitorMixesSheet: React.FC<{
   const cleaned = () => list.filter((m) => m.who.trim() || m.wants.trim() || m.itemIds.length > 0).map((m) => ({ ...m, who: m.who.trim(), wants: m.wants.trim() }));
   const dirty = open && JSON.stringify(list) !== JSON.stringify(opened);
   const fromPlot = plots.flatMap((p) => mixesFromPlot(p, inputs)).slice(0, LIMITS.mixes);
-  const field = 'h-11 rounded-full bg-sheet-foreground/[0.08] text-sheet-foreground px-4 bw-body-md outline-none focus:ring-2 focus:ring-white/60 min-w-0 w-full';
+  const field = 'h-11 rounded-full bg-sheet-foreground/[0.08] text-sheet-foreground px-4 bw-body-md outline-none focus:ring-2 focus:ring-foreground/60 min-w-0 w-full';
   const chip = (on: boolean) =>
-    cn('min-h-11 min-w-11 px-3 rounded-full bw-label-sm cursor-pointer whitespace-nowrap', on ? 'bg-white text-black' : 'border border-sheet-foreground/40 text-sheet-foreground');
+    cn('min-h-11 min-w-11 px-3 rounded-full bw-label-sm cursor-pointer whitespace-nowrap', on ? 'bg-foreground text-background' : 'border border-sheet-foreground/40 text-sheet-foreground');
   return (
     <BwSheet
       open={open}

@@ -270,16 +270,14 @@ test('@smoke @desktop the sales tax is chosen inside the quote, and a saved quot
   await wizard.getByPlaceholder(app.t('Client full name')).fill('Maya Chen');
   await pickQuoteDate(app);
   const rate = app.page.getByRole('spinbutton', { name: app.t('Sales tax rate') }).filter({ visible: true }).last();
-  // A row of its own on a phone; on a tablet, one tap from the quote.
+  // A row of its own, on a phone and on a tablet.
   await openRow(app, 'Sales tax');
-  if (!(await rate.isVisible().catch(() => false))) await wizard.getByRole('button', { name: app.t('Edit billing & terms') }).filter({ visible: true }).first().click();
   await app.settle();
   await expect(rate).toBeVisible();
   await rate.fill('8.875');
   await rate.blur();
   await app.check('the tax, inside the quote');
   await shot(app, 'm13-tax-in-quote');
-  if (await button(app, 'Done').isVisible().catch(() => false)) await button(app, 'Done').click();
   await saveDraft(app, wizard);
   const mine = async () => ((await app.readDb()).quotes as Row[]).find((q) => q.client_name === 'Maya Chen');
   await expect.poll(async () => Number((await mine())?.vat_rate ?? -1), { timeout: 15_000 }).toBe(8.875);
@@ -294,6 +292,7 @@ test('@smoke @desktop the sales tax is chosen inside the quote, and a saved quot
   await quoteMore(app, 'Edit quote');
   await expect(wizard).toBeVisible();
   await app.settle();
+  await wizard.getByRole('button', { name: new RegExp(`^${escapeRe(app.t('Kind of event and details'))}`) }).filter({ visible: true }).first().click();
   await wizard.getByLabel(app.t('Event title')).filter({ visible: true }).first().fill('Chen wedding');
   await wizard.getByRole('button', { name: app.t('Save'), exact: true }).filter({ visible: true }).last().click();
   await expect.poll(async () => (await mine())?.event_name, { timeout: 15_000 }).toBe('Chen wedding');

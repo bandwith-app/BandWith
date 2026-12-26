@@ -386,7 +386,7 @@ test.describe('Duo Laptop pose: the field being typed in stays in sight', () => 
         const field = app.page.locator('#delete-account-confirm');
         await expect(field).toBeVisible();
         await typeAnywhere(app, field);
-        await app.page.getByRole('alertdialog').getByRole('button', { name: app.t('Cancel'), exact: true }).click();
+        await app.page.getByRole('dialog', { name: app.t('Delete account?') }).getByRole('button', { name: app.t('Cancel'), exact: true }).click();
         await expect(field).toHaveCount(0);
       });
     });
@@ -459,13 +459,7 @@ test.describe('Duo Laptop pose: the field being typed in stays in sight', () => 
       const split = app.page.locator('.bw-fold-split').last();
       const summary = split.locator('.bw-fold-display');
       await expect(summary).toBeVisible();
-      const section = async (name: string) => {
-        const head = split.getByRole('button', { name: new RegExp(escapeRe(app.t(name)), 'i') }).first();
-        if ((await head.getAttribute('aria-expanded')) !== 'true') await head.click();
-        await app.settle();
-      };
-      await section('Date & venue');
-      const venue = split.getByPlaceholder(app.t('Search venue or location…')).first();
+      const venue = split.getByPlaceholder(app.t('Venue or address')).first();
       await venue.evaluate((el) => void ((window as unknown as { __venue: Element }).__venue = el));
       const kb = await showKeyboard(app, venue, { height: DUO_KEYBOARD_DECK_H });
       const inSight = async (what: string) => {

@@ -66,7 +66,7 @@ const saveEdited = async (options: QuotePackageOption[], more: Record<string, un
   await screen.findByText('Editing', undefined, { timeout: 10_000 });
   fireEvent.change(await screen.findByDisplayValue('Maya Chen'), { target: { value: 'Maya Chen-Park' } });
   if (edit) {
-    if (!screen.queryByText('Add option C')) fireEvent.click(screen.getByText('Proposal options & terms'));
+    if (!screen.queryByText('Add option C')) fireEvent.click(screen.getByTestId('quote-terms').querySelector('h3 > button')!);
     await screen.findByText('Add option C');
     edit();
   }
@@ -162,7 +162,7 @@ describe('the band size and the sets saved are the ones the client reads (Dec 22
     pricing.load = async () => settings;
     try {
       const onCreate = await saveEdited([option('opt-1', 2000), option('opt-2', 2500)], { musicianCount: count, musicians: named(names), baseFee: 2000 }, () => {
-        if (!screen.queryByText('Customize')) fireEvent.click(screen.getByText('Lineup & extra sets'));
+        if (!screen.queryByText('Customize')) fireEvent.click(screen.getByTestId('quote-lineup').querySelector('h3 > button')!);
         fireEvent.click(screen.getAllByText('Customize')[0]);
         for (const who of ['Player 0', 'Player 1']) fireEvent.click(screen.getByRole('checkbox', { name: new RegExp(who) }));
       }, named(6).map((m) => ({ ...m, user_id: m.id })));

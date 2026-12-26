@@ -42,6 +42,7 @@ import { currencySymbol } from '@/lib/currency';
 import { isUuid, sendQuote } from '@/lib/services/quotes';
 import { shareFile, openFile, openExternal } from '@/lib/nativeFiles';
 import { HeaderAction, IconButton } from '@/app/components/bw/Screen';
+import { useWordFit, WORD_FIT_STEPS } from '@/app/components/bw/useWordFit';
 import { RailCover } from '@/lib/railActions';
 import { PillButton, Selector } from '@/app/components/bw/Form';
 import { OnlineDepositLinks } from '@/app/components/quotes/OnlineDeposit';
@@ -78,6 +79,7 @@ import {
   type QuoteLinkStatus,
   type QuoteMessageKind,
 } from '@/lib/services/quoteLinks';
+import { acceptedPatch } from '@/lib/services/acceptedVersion';
 import { forgetSend, noteSendAsked, rememberSend } from '@/lib/unfinishedSends';
 import { useAlive } from '@/lib/useAlive';
 import { onTrialStarted, planLimitHit } from '@/lib/planLimit';
@@ -110,6 +112,17 @@ export interface QuoteShareModalProps {
 
 const isIOS = () =>
   Capacitor.getPlatform() === 'ios' || (typeof navigator !== 'undefined' && /iPhone|iPad|iPod/.test(navigator.userAgent));
+
+/** "Send to Northwind": a long first name on a narrow phone is drawn smaller, never cut in two. */
+const SendTitle: React.FC<{ children: string }> = ({ children }) => {
+  const ref = useRef<HTMLHeadingElement>(null);
+  const size = useWordFit(ref, WORD_FIT_STEPS.lg);
+  return (
+    <h1 ref={ref} id="quote-send-title" className="bw-display-lg [overflow-wrap:anywhere]" style={size ? { fontSize: size } : undefined}>
+      {children}
+    </h1>
+  );
+};
 
 export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
   isOpen,
@@ -148,9 +161,11 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
   const isAccepted = String(quoteIn.status || '').toUpperCase() === 'ACCEPTED';
   const [gig, setGig] = useState<QuoteGigSchedule | null>(null);
   const [acceptedSchedule, setAcceptedSchedule] = useState<QuoteGigSchedule | null>(null);
+  // 2.0: and with the lineup, sets, notes, terms and validity they accepted, when the quote says others now.
+  const [acceptedParts, setAcceptedParts] = useState<Partial<Quote>>({});
   const quote = useMemo(
-    () => (isAccepted ? withAcceptedSchedule(baseQuote, acceptedSchedule) : baseQuote),
-    [isAccepted, baseQuote, acceptedSchedule],
+    () => (isAccepted ? { ...withAcceptedSchedule(baseQuote, acceptedSchedule), ...acceptedParts } : baseQuote),
+    [isAccepted, baseQuote, acceptedSchedule, acceptedParts],
   );
   const gigMismatch = !isAccepted && gigScheduleConflict(baseQuote, gig);
   // The server doesn't look at the day: a client could still accept a date gone by.
@@ -283,7 +298,11 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
       if (!current()) return;
       if (accepted) setAcceptedSchedule(schedule);
       else setGig(schedule);
-      quoteRef.current = accepted ? withAcceptedSchedule(base, schedule) : base;
+      const asRead = accepted ? withAcceptedSchedule(base, schedule) : base;
+      const parts = accepted ? await acceptedPatch(asRead) : {};
+      if (!current()) return;
+      setAcceptedParts(parts);
+      quoteRef.current = { ...asRead, ...parts };
       setSettings(loadedSettings);
       setSettingsReady(true);
       // Paid plans §4.3: the mark when the band's plan has no branding.
@@ -1207,7 +1226,7 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
       disabled={ch.disabled}
       data-primary={ch.primary ? 'true' : undefined}
       className={`w-full flex items-center gap-3 p-4 rounded-[16px] text-left active:scale-[0.99] transition-transform disabled:opacity-40 ${
-        ch.primary ? 'bg-accent text-accent-foreground' : 'bg-sheet text-sheet-foreground'
+        ch.primary ? 'bg-accent text-accent-foreground' : 'bg-card text-card-foreground'
       }`}
     >
       <span
@@ -1237,24 +1256,24 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
       aria-modal="true"
       aria-label={sentHero ? t('Quote sent') : t('Quote PDF ready')}
       data-bw-quote-share=""
-      className="bw-pane-detail dark fixed inset-0 z-[120] flex flex-col bg-background text-foreground"
+      className="bw-pane-detail fixed inset-0 z-[120] flex flex-col bg-background text-foreground"
     >
       <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain">
         <div
-          className="max-w-xl mx-auto w-full px-4 flex flex-col gap-4"
+          className="max-w-[608px] mx-auto w-full px-4 flex flex-col gap-4"
           style={{ paddingTop: 'calc(var(--safe-top) + 16px)', paddingBottom: 24 }}
         >
           {/* Header: kicker + close, then branding / regenerate */}
           <header className="flex flex-col gap-3">
             <div className="flex items-start gap-3">
               <div className="flex-1 min-w-0 flex flex-col gap-1">
-                <p className="bw-label-sm text-muted-foreground truncate">
+                <p className="bw-label-sm text-muted-foreground [overflow-wrap:anywhere]">
                   {quote.quoteNumber || t('Draft')} · {t('Official quote')}
                 </p>
-                {!sentHero && <h1 id="quote-send-title" className="bw-display-lg [overflow-wrap:anywhere]">{heading}</h1>}
+                {!sentHero && <SendTitle>{heading}</SendTitle>}
               </div>
               <RailCover pane />
-              <HeaderAction pane label={t('Close')} variant="filled" railProminent={false} icon={<X />} onClick={onClose} />
+              <HeaderAction pane label={t('Close')} icon={<X />} onClick={onClose} />
             </div>
             {!sentHero && <div className="flex items-center gap-2">
               {openBandSettings && (
@@ -1493,7 +1512,7 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
           {shareFeedback && (
             <p
               role="status"
-              className={`self-center inline-flex items-center gap-2 min-h-9 px-4 py-2 rounded-full bw-button-sm ${
+              className={`self-center inline-flex items-center gap-2 min-h-11 px-4 py-2 rounded-full bw-button-sm ${
                 shareFeedback.tone === 'ok' ? 'bg-success text-success-foreground' : 'bg-destructive-solid text-white'
               }`}
             >

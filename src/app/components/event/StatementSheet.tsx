@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { BwSheet } from '@/app/components/bw/Screen';
 import { FormError, PillButton, PillField, Selector } from '@/app/components/bw/Form';
+import { LoadFailed } from '@/app/components/bw/LoadFailed';
 import { Download } from '@/app/components/icons';
 import { Capacitor } from '@capacitor/core';
 import { useT } from '@/lib/i18n';
@@ -11,6 +12,7 @@ import { usePayoutWords } from './payoutWords';
 import { StatusDot, type StatusTone } from '@/app/components/bw/StatusDot';
 import { ROW_TITLE } from '@/app/components/home/HomeLabel';
 import { cn } from '@/app/components/ui/utils';
+import { SkeletonRows } from '@/app/components/ui/EmptyState';
 
 const DOT: Record<'paid' | 'sent' | 'due' | 'upcoming', StatusTone> = { paid: 'yes', sent: 'wait', due: 'wait', upcoming: 'off' };
 
@@ -38,9 +40,7 @@ export const StatementGigList: React.FC<{
   focusEventId?: string | null;
   /** Several bands in one list (My money's All bands): each gig's band name (review L5). */
   bandOf?: (eventId: string) => string | null | undefined;
-  /** On a light page: the card's own ground (in a dark sheet, a lighter black). */
-  page?: boolean;
-}> = ({ rows, today, formatMoney, onConfirm, confirming, notes, onFlag, flagging, focusEventId, bandOf, page }) => {
+}> = ({ rows, today, formatMoney, onConfirm, confirming, notes, onFlag, flagging, focusEventId, bandOf }) => {
   const t = useT();
   const words = usePayoutWords();
   // One word per step (D-7): Coming up › Owed › Sent › Received.
@@ -60,7 +60,7 @@ export const StatementGigList: React.FC<{
     return [t('Sent by {name}', { name: sender }), r.method ? words.methods[r.method] : null, on ? words.day(on) : null].filter(Boolean).join(' · ');
   };
   return (
-    <ul className={cn('rounded-[24px] overflow-hidden divide-y divide-border', page ? 'bg-card text-card-foreground' : 'bg-foreground/[0.08]')} aria-label={t('Gigs')}>
+    <ul className={'rounded-[24px] overflow-hidden divide-y divide-border bg-card text-card-foreground'} aria-label={t('Gigs')}>
       {rows.map((r) => {
         const status = statementStatus(r, today);
         const moved = status === 'paid' || status === 'sent';
@@ -168,6 +168,8 @@ export const StatementSheet: React.FC<{
   const [to, setTo] = useState('');
   const [rows, setRows] = useState<StatementRow[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [again, setAgain] = useState(0);
   const [making, setMaking] = useState(false);
   const [makeError, setMakeError] = useState<string | null>(null);
 
@@ -188,21 +190,23 @@ export const StatementSheet: React.FC<{
     if (!open || !userId || !range) {
       setRows(null);
       setLoadError(null);
+    setFailed(false);
       return;
     }
     let cancelled = false;
     setRows(null);
     setLoadError(null);
+    setFailed(false);
     getMemberStatement(bandId, userId, range.from, range.to).then((res) => {
       if (cancelled) return;
-      if (res.error) setLoadError(t('The statement could not be loaded. Check your connection and try again.'));
+      if (res.error) setFailed(true);
       else if (res.unavailable) setLoadError(t('Statements arrive with the next update.'));
       else setRows(res.data);
     });
     return () => {
       cancelled = true;
     };
-  }, [open, bandId, userId, range, t]);
+  }, [open, bandId, userId, range, again, t]);
 
   const totals = useMemo(() => (rows ? statementTotals(rows, today) : null), [rows, today]);
   // Final total audit #4: one total per currency, never € and $ added up.
@@ -235,7 +239,7 @@ export const StatementSheet: React.FC<{
         </PillButton>
       }
     >
-      <div className="dark flex flex-col gap-4">
+      <div className="flex flex-col gap-4">
         {musicians.length > 1 && (
           <div className="flex flex-wrap gap-2" role="group" aria-label={t('Musician')}>
             {musicians.map((m) => (
@@ -264,24 +268,25 @@ export const StatementSheet: React.FC<{
           </div>
         )}
 
-        {loadError && <FormError>{loadError}</FormError>}
-        {!loadError && range && !rows && <p className="bw-body-sm text-muted-foreground">{t('Loading…')}</p>}
+        {failed && <LoadFailed message={t('Couldn’t load the statement')} onRetry={() => setAgain((n) => n + 1)} />}
+        {loadError && <p className="bw-body-sm text-muted-foreground">{loadError}</p>}
+        {!loadError && !failed && range && !rows && <SkeletonRows look="plain" />}
         {period === 'custom' && !range && <p className="bw-body-sm text-muted-foreground">{t('Pick the first and the last day.')}</p>}
 
         {rows && totals && (
           <>
             <div className="grid grid-cols-2 gap-2">
-              <div className="rounded-[20px] bg-foreground/[0.08] px-4 py-3 flex flex-col gap-1 min-w-0" data-testid="statement-paid">
+              <div className="rounded-[20px] bg-card px-4 py-3 flex flex-col gap-1 min-w-0" data-testid="statement-paid">
                 <span className="bw-label-xs text-muted-foreground">{t('RECEIVED', { context: 'payout' })}</span>
                 <span className="bw-label-md tabular-nums break-words">{moneyByCurrency(byCurrency, (x) => x.paid, formatMoney)}</span>
               </div>
               {totals.sent > 0 && (
-                <div className="rounded-[20px] bg-foreground/[0.08] px-4 py-3 flex flex-col gap-1 min-w-0" data-testid="statement-sent">
+                <div className="rounded-[20px] bg-card px-4 py-3 flex flex-col gap-1 min-w-0" data-testid="statement-sent">
                   <span className="bw-label-xs text-muted-foreground">{t('NOT RECEIVED YET')}</span>
                   <span className="bw-label-md tabular-nums break-words">{moneyByCurrency(byCurrency, (x) => x.sent, formatMoney)}</span>
                 </div>
               )}
-              <div className="rounded-[20px] bg-foreground/[0.08] px-4 py-3 flex flex-col gap-1 min-w-0" data-testid="statement-due">
+              <div className="rounded-[20px] bg-card px-4 py-3 flex flex-col gap-1 min-w-0" data-testid="statement-due">
                 <span className="bw-label-xs text-muted-foreground">{t('OWED', { context: 'payout' })}</span>
                 <span className="bw-label-md tabular-nums break-words">{moneyByCurrency(byCurrency, (x) => x.due, formatMoney)}</span>
               </div>

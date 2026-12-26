@@ -4,7 +4,7 @@ import { AlertCircle, Check, Download, Link, Plus, ScrollText, Share2, Trash2 } 
 import { EditAction, SectionTitle, TAP_44 } from '@/app/components/event/parts';
 import { LoadFailed } from '@/app/components/bw/LoadFailed';
 import { SkeletonRows } from '@/app/components/ui/EmptyState';
-import { BwSheet, Card, IconButton, NavBackButton, useCollapsingHeader } from '@/app/components/bw/Screen';
+import { BwSheet, Card, HeadName, IconButton, NavBackButton, useCollapsingHeader } from '@/app/components/bw/Screen';
 import { FormError, PillButton } from '@/app/components/bw/Form';
 import { showAppToast } from '@/lib/appToast';
 import { cn } from '@/app/components/ui/utils';
@@ -1212,7 +1212,7 @@ const BringsEditorSheet: React.FC<{
       agreed !== opened.venueAgreed);
   // Saved over the stage as it is now (another admin's change meanwhile stays).
   const next = (): StageData => ({ ...stage, bandBrings: lines(brings), venueProvides: lines(provides), mixer: mixer.trim(), venueAgreed: agreed });
-  const area = 'w-full min-h-[132px] rounded-[16px] bg-foreground/[0.08] p-3 bw-body-md outline-none focus:ring-2 focus:ring-white/60 resize-y';
+  const area = 'w-full min-h-[132px] rounded-[16px] bg-field border border-border p-3 bw-body-md outline-none focus:ring-2 focus:ring-foreground/60 resize-y';
   return (
     <BwSheet
       open={open}
@@ -1239,7 +1239,7 @@ const BringsEditorSheet: React.FC<{
         <label className="flex flex-col gap-2">
           <span className="bw-label-sm text-sheet-foreground/70">{t('MIXER')}</span>
           <input
-            className="h-12 rounded-full bg-foreground/[0.08] px-4 bw-body-md outline-none focus:ring-2 focus:ring-white/60"
+            className="h-12 rounded-full bg-foreground/[0.08] px-4 bw-body-md outline-none focus:ring-2 focus:ring-foreground/60"
             value={mixer}
             maxLength={60}
             placeholder="XR18"
@@ -1258,8 +1258,8 @@ const BringsEditorSheet: React.FC<{
           className="flex items-center justify-between gap-3 min-h-12 rounded-full bg-foreground/[0.08] px-4 cursor-pointer"
         >
           <span className="bw-body-md">{t('The venue agreed to this')}</span>
-          <span className={cn('w-11 h-6 rounded-full p-0.5 transition-colors', agreed ? 'bg-white' : 'bg-white/25')}>
-            <span className={cn('block w-5 h-5 rounded-full bg-black transition-transform', agreed && 'translate-x-5')} />
+          <span className={cn('w-11 h-6 rounded-full p-0.5 transition-colors', agreed ? 'bg-foreground' : 'bg-foreground/25')}>
+            <span className={cn('block w-5 h-5 rounded-full bg-background transition-transform', agreed && 'translate-x-5')} />
           </span>
         </button>}
       </div>
@@ -1337,9 +1337,7 @@ export const RiderStageScreen: React.FC<
     <div className="flex items-center gap-3 min-h-11 empty:hidden">
       <NavBackButton pane onClick={onClose} />
       {smallTitle && (
-        <span aria-hidden className={cn('flex-1 min-w-0 truncate bw-h3 transition-opacity duration-150', collapsed ? 'opacity-100' : 'opacity-0')}>
-          {pageName}
-        </span>
+        <HeadName shown={collapsed}>{pageName}</HeadName>
       )}
       {/* Nothing to share before there is a rider: creating it is the page's one next step. */}
       {!props.template && state.rider && <IconButton

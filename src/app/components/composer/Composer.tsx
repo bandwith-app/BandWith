@@ -62,7 +62,7 @@ export interface ComposerShellProps {
   subline?: React.ReactNode;
   closeLabel: string;
   onClose: () => void;
-  /** Left out, no count: the page says what is missing by itself. */
+  /** "3 of 4 ready"; a page that says what is missing in words leaves it out. */
   ready?: { done: number; total: number };
   /** Centre of the header (e.g. Schedule directly | Poll availability). */
   headerCenter?: React.ReactNode;
@@ -118,8 +118,8 @@ export const ComposerShell: React.FC<ComposerShellProps> = ({
       <header className="shrink-0 mx-auto w-full max-w-[1280px] px-8 pb-4 flex items-center gap-4 min-h-[72px] flex-wrap">
         <IconButton label={closeLabel} icon={<X />} variant="outline" size="md" onClick={onClose} offlineMark />
         <div className="flex flex-col gap-1 min-w-0 flex-1">
-          <h1 className="bw-h1 truncate">{title}</h1>
-          {subline && <p className="bw-label-xs text-muted-foreground truncate">{subline}</p>}
+          <h1 className="bw-h1 line-clamp-2 [overflow-wrap:anywhere]">{title}</h1>
+          {subline && <p className="bw-label-xs text-muted-foreground [overflow-wrap:anywhere]">{subline}</p>}
         </div>
         {headerCenter}
         {ready && <ReadinessDashes done={ready.done} total={ready.total} color={accent} />}
@@ -189,7 +189,7 @@ export const ComposerPreview: React.FC<{
       <span className="bw-label-xs text-muted-foreground truncate">{caption}</span>
     </div>
     {children}
-    {footer && <div ref={landscape ? barRef : undefined} className="mt-auto pt-2 flex flex-col gap-3">{footer}</div>}
+    {footer && <div ref={landscape ? barRef : undefined} className={cn('mt-auto pt-2 flex flex-col gap-3', landscape && 'sticky bottom-0 z-[1] bg-card -mx-5 px-5 -mb-5 pb-5 pt-3 rounded-b-[28px]')}>{footer}</div>}
   </section>
   );
 };

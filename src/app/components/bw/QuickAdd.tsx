@@ -7,8 +7,6 @@ import { ChevronDown } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
 import { PillField } from './Form';
 
-type Tone = 'default' | 'sheet';
-
 interface QuickAddFieldProps extends Omit<React.InputHTMLAttributes<HTMLInputElement>, 'onChange' | 'onPaste' | 'value'> {
   label: string;
   value: string;
@@ -19,7 +17,6 @@ interface QuickAddFieldProps extends Omit<React.InputHTMLAttributes<HTMLInputEle
   onPasteList?: (text: string) => void;
   /** Under the field: what it takes, then what was just added. Read aloud when it changes. */
   hint?: string;
-  tone?: Tone;
 }
 
 /**
@@ -27,13 +24,12 @@ interface QuickAddFieldProps extends Omit<React.InputHTMLAttributes<HTMLInputEle
  * it at once, and puts the text back if it couldn't be saved: the next one is never typed over).
  */
 export const QuickAddField = React.forwardRef<HTMLInputElement, QuickAddFieldProps>(
-  ({ value, onValue, onAdd, onPasteList, hint, tone = 'default', onKeyDown, ...rest }, ref) => {
+  ({ value, onValue, onAdd, onPasteList, hint, onKeyDown, ...rest }, ref) => {
     const hintId = React.useId();
     return (
       <div className="flex flex-col gap-2">
         <PillField
           ref={ref}
-          tone={tone}
           value={value}
           autoComplete="off"
           enterKeyHint="done"
@@ -54,7 +50,7 @@ export const QuickAddField = React.forwardRef<HTMLInputElement, QuickAddFieldPro
           }}
           {...rest}
         />
-        <p id={hintId} role="status" className={cn('bw-body-sm [overflow-wrap:anywhere]', tone === 'sheet' ? 'text-sheet-foreground/70' : 'text-muted-foreground')}>
+        <p id={hintId} role="status" className="bw-body-sm [overflow-wrap:anywhere] text-muted-foreground">
           {hint}
         </p>
       </div>
@@ -70,11 +66,9 @@ export const DetailsRow: React.FC<{
   summary?: string;
   open: boolean;
   onToggle: () => void;
-  tone?: Tone;
   children: React.ReactNode;
-}> = ({ label, summary, open, onToggle, tone = 'default', children }) => {
+}> = ({ label, summary, open, onToggle, children }) => {
   const id = React.useId();
-  const sheet = tone === 'sheet';
   return (
     <>
       <button
@@ -82,12 +76,12 @@ export const DetailsRow: React.FC<{
         aria-expanded={open}
         aria-controls={open ? id : undefined}
         onClick={onToggle}
-        className={cn('w-full min-h-14 flex items-center gap-3 px-4 py-3 rounded-[24px] text-left', sheet ? 'bg-sheet-foreground/[0.08]' : 'bg-card')}
+        className="w-full min-h-14 flex items-center gap-3 px-4 py-3 rounded-[24px] text-left bg-card"
       >
         <span className="flex-1 min-w-0 flex flex-col gap-0.5">
           <span className="bw-label-md">{label}</span>
           {!open && summary && (
-            <span className={cn('bw-body-sm line-clamp-4 [overflow-wrap:anywhere]', sheet ? 'text-sheet-foreground/70' : 'text-muted-foreground')}>{summary}</span>
+            <span className="bw-body-sm line-clamp-4 [overflow-wrap:anywhere] text-muted-foreground">{summary}</span>
           )}
         </span>
         <ChevronDown className={cn('w-5 h-5 shrink-0 transition-transform motion-reduce:transition-none', open && 'rotate-180')} aria-hidden />

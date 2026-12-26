@@ -33,8 +33,6 @@ const renderHome = (upcomingEvents: unknown[], extra: Record<string, unknown> = 
       expandedCard={null as any}
       setExpandedCard={() => {}}
       upcomingRehearsals={[]}
-      currentRehearsal={null}
-      onRehearsalClick={() => {}}
       isHidden={false}
       dashboardData={{ upcomingEvents, recentQuotes: [] } as any}
       isAdmin

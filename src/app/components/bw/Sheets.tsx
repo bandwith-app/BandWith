@@ -44,7 +44,7 @@ export interface SheetAction {
 }
 
 /** One row of an action sheet: 56 px, icon, label, optional hint. */
-const ActionRow: React.FC<{ action: SheetAction; onDone: () => void; dark: boolean; /** The one working now. */ busy: string | null; onWork: (a: SheetAction) => void }> = ({ action, onDone, dark, busy, onWork }) => (
+const ActionRow: React.FC<{ action: SheetAction; onDone: () => void; /** The one working now. */ busy: string | null; onWork: (a: SheetAction) => void }> = ({ action, onDone, busy, onWork }) => (
   <button
     type="button"
     disabled={action.disabled || !!busy}
@@ -57,11 +57,10 @@ const ActionRow: React.FC<{ action: SheetAction; onDone: () => void; dark: boole
       action.onSelect();
     }}
     className={cn(
-      'w-full min-h-14 flex items-center gap-3 px-4 py-3 rounded-[16px] text-left',
+      'w-full min-h-14 flex items-center gap-3 px-4 py-3 rounded-[16px] text-left bg-card',
       'transition-[transform,opacity] active:scale-[var(--press-scale,0.97)]',
       busy !== action.key && 'disabled:opacity-40',
       'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current',
-      dark ? 'bg-sheet-foreground/[0.08]' : 'bg-card',
       action.danger && 'text-destructive',
     )}
   >
@@ -73,7 +72,7 @@ const ActionRow: React.FC<{ action: SheetAction; onDone: () => void; dark: boole
     <span className="flex-1 min-w-0 flex flex-col gap-0.5">
       <span className="bw-body-lg font-medium">{action.label}</span>
       {action.hint && (
-        <span className={cn('bw-body-sm', action.danger ? 'text-destructive' : dark ? 'text-sheet-foreground/70' : 'text-muted-foreground')}>
+        <span className={cn('bw-body-sm', action.danger ? 'text-destructive' : 'text-muted-foreground')}>
           {(busy === action.key && action.working) || action.hint}
         </span>
       )}
@@ -90,10 +89,9 @@ export interface ActionSheetProps extends Pick<BwSheetProps, 'open' | 'onClose' 
 }
 
 /** A list of actions in a bottom sheet (a centred card on tablets). */
-export const ActionSheet: React.FC<ActionSheetProps> = ({ actions, children, onClose, tone = 'dark', ...sheet }) => {
+export const ActionSheet: React.FC<ActionSheetProps> = ({ actions, children, onClose, ...sheet }) => {
   const safe = actions.filter((a) => !a.danger);
   const danger = actions.filter((a) => a.danger);
-  const dark = tone === 'dark';
   const [busy, setBusy] = React.useState<string | null>(null);
   const [error, setError] = React.useState<string | null>(null);
   const working = React.useRef(false);
@@ -111,18 +109,18 @@ export const ActionSheet: React.FC<ActionSheetProps> = ({ actions, children, onC
     if (why) setError(why);
     else onClose();
   };
-  const row = { onDone: onClose, dark, busy, onWork: (a: SheetAction) => void onWork(a) };
+  const row = { onDone: onClose, busy, onWork: (a: SheetAction) => void onWork(a) };
   return (
-    <BwSheet {...sheet} tone={tone} onClose={() => !working.current && onClose()}>
+    <BwSheet {...sheet} onClose={() => !working.current && onClose()}>
       {children}
-      {error && <FormError className={cn('mb-3', dark && 'dark')}>{error}</FormError>}
+      {error && <FormError className="mb-3">{error}</FormError>}
       <div className="flex flex-col gap-2" role="group">
         {safe.map((a) => (
           <ActionRow key={a.key} action={a} {...row} />
         ))}
       </div>
       {danger.length > 0 && (
-        <div className={cn('flex flex-col gap-2', safe.length > 0 && 'mt-4 pt-4 border-t', dark ? 'border-sheet-foreground/15' : 'border-border')}>
+        <div className={cn('flex flex-col gap-2', safe.length > 0 && 'mt-4 pt-4 border-t border-border')}>
           {danger.map((a) => (
             <ActionRow key={a.key} action={a} {...row} />
           ))}
@@ -171,7 +169,6 @@ export const FormSheet: React.FC<FormSheetProps> = ({ primary, secondary, childr
         {secondary && (
           <PillButton
             variant={secondary.danger ? 'danger' : 'ghost'}
-            className={secondary.danger ? undefined : 'text-sheet-foreground'}
             onClick={secondary.onClick}
             disabled={secondary.disabled || primary.loading}
             loading={secondary.loading}

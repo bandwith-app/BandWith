@@ -22,7 +22,7 @@ import { expectHealthy } from '../support/health';
 
 type Pricing = Record<string, unknown>;
 const PRICES_FAILED = "Couldn't load your prices.";
-const RESET_QUESTION = 'Reset rates and services to the recommended defaults? Currency, tax, payment and band details stay as they are.';
+const RESET_QUESTION = 'Reset rates and services?';
 
 const shot = async (app: App, name: string) => {
   const dir = process.env.BW_SHOTS_DIR;
@@ -287,9 +287,10 @@ test('@smoke 131 Reset to recommended defaults resets rates and services only', 
   });
   await openPricing(app);
   await sheet(app).getByRole('button', { name: app.t('Reset to recommended defaults') }).click();
-  const question = sheet(app).getByText(app.t(RESET_QUESTION));
+  // Asked in the app's own confirm sheet, over the page (2.0).
+  const question = app.page.getByText(app.t(RESET_QUESTION));
   await expect(question).toBeVisible();
-  const confirm = sheet(app).getByRole('button', { name: app.t('Confirm reset') });
+  const confirm = app.page.getByRole('button', { name: app.t('Reset'), exact: true });
   await restOffTheFold(app, duo, 'Pricing, reset question', 'urg131-question', [question, confirm]);
   await confirm.click();
   await saveChanges(app).click();

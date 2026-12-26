@@ -122,14 +122,14 @@ export const CreateBandModal: React.FC<CreateBandModalProps> = ({
     >
       {/* The same head as New gig and New rehearsal: the arrow, then the name in small. */}
       <header className="shrink-0 bg-background" style={{ paddingTop: 'var(--wizard-header-pt, calc(var(--safe-top) + 8px))' }}>
-        <div className="h-14 px-4 max-w-xl mx-auto w-full flex items-center gap-3 bw-status-clear">
+        <div className="h-14 px-4 max-w-[608px] mx-auto w-full flex items-center gap-3 bw-status-clear">
           <NavBackButton pane onClick={close} />
           <h2 id={titleId} className="bw-h2 flex-1 min-w-0 truncate">{tr('New band')}</h2>
         </div>
       </header>
 
       <PeekingScrollContainer className="flex-1">
-        <div className="px-4 pt-4 pb-6 max-w-xl mx-auto w-full flex flex-col gap-6">
+        <div className="px-4 pt-4 pb-6 max-w-[608px] mx-auto w-full flex flex-col gap-6">
           <p className="text-[16px] leading-[1.45] tracking-[-0.003em] text-muted-foreground max-w-[340px]">
             {tr('Songs, bandmates and your first date come next, on Home.')}
           </p>

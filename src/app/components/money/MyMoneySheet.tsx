@@ -7,6 +7,7 @@ import { FoldColumn, ScreenHeader } from '@/app/components/bw/Screen';
 import { HomeLabel } from '@/app/components/home/HomeLabel';
 import { FirstAmount } from './MoneyOverviewCards';
 import { FormError, PillButton, Selector } from '@/app/components/bw/Form';
+import { LoadFailed } from '@/app/components/bw/LoadFailed';
 import { Download } from '@/app/components/icons';
 import { useT } from '@/lib/i18n';
 import { useOnline } from '@/lib/offline/useOnline';
@@ -21,6 +22,7 @@ import { usePayoutWords } from '@/app/components/event/payoutWords';
 import { PayoutPrefSheet } from './PayoutPrefSheet';
 import { buildStatementPdfReady, statementFileName } from '@/lib/services/statementPdf';
 import { StatementGigList, StatementSheet } from '@/app/components/event/StatementSheet';
+import { SkeletonRows } from '@/app/components/ui/EmptyState';
 
 /**
  * "My money" (plan F4): the signed-in member's own gigs in a band with
@@ -83,6 +85,8 @@ export const MyMoneySheet: React.FC<{
   const [dataYears, setDataYears] = useState<number[]>([]);
   const [rows, setRows] = useState<StatementRow[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [again, setAgain] = useState(0);
   const [making, setMaking] = useState(false);
   const [makeError, setMakeError] = useState<string | null>(null);
   const [otherPeriod, setOtherPeriod] = useState(false);
@@ -187,10 +191,11 @@ export const MyMoneySheet: React.FC<{
     let cancelled = false;
     setRows(null);
     setLoadError(null);
+    setFailed(false);
     const ids = scopeKey.split(',');
     void Promise.all(ids.map((id) => getMemberStatement(id, userId, range.from, range.to))).then((all) => {
       if (cancelled) return;
-      if (all.some((res) => res.error)) setLoadError(t('Your money could not be loaded. Check your connection and try again.'));
+      if (all.some((res) => res.error)) setFailed(true);
       else if (all.every((res) => res.unavailable)) setLoadError(t('Statements arrive with the next update.'));
       else {
         const of: Record<string, string> = {};
@@ -209,7 +214,7 @@ export const MyMoneySheet: React.FC<{
     return () => {
       cancelled = true;
     };
-  }, [open, scopeKey, bandList, userId, range, t]);
+  }, [open, scopeKey, bandList, userId, range, again, t]);
 
   useEffect(() => {
     if (!open || !rows) return;
@@ -338,8 +343,9 @@ export const MyMoneySheet: React.FC<{
                         ))}
                       </div>
                     )}
-                    {loadError && <FormError>{loadError}</FormError>}
-                    {!loadError && !rows && <p className="bw-body-sm text-muted-foreground">{t('Loading…')}</p>}
+                    {failed && <LoadFailed message={t('Couldn’t load your money')} onRetry={() => setAgain((n) => n + 1)} />}
+        {loadError && <p className="bw-body-sm text-muted-foreground">{loadError}</p>}
+                    {!loadError && !failed && !rows && <SkeletonRows look="card" />}
 
                     {rows && totals && (
                       <>
@@ -358,7 +364,6 @@ export const MyMoneySheet: React.FC<{
                           <p className="rounded-[24px] bg-card text-card-foreground px-4 py-4 bw-body-md text-muted-foreground">{t('No gigs in this period.')}</p>
                         ) : (
                           <StatementGigList
-                            page
                             rows={listed}
                             today={today}
                             formatMoney={formatMoney}

@@ -192,7 +192,7 @@ describe('179 review: every figure that did not load says so', () => {
   it('L7: while the months load, a spinner instead of $0 bars', async () => {
     reads.events.push(new Promise(() => {}) as never);
     open(false);
-    expect(await screen.findByRole('status', { name: 'Loading…' })).toBeTruthy();
+    expect(await screen.findByRole('status', { name: 'Loading your numbers' })).toBeTruthy();
     expect(screen.queryByRole('img', { name: /^Monthly revenue, last six months/ })).toBeNull();
   });
 

@@ -1,7 +1,7 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { motion } from 'motion/react';
-import { BarChart3, ChevronRight, Download, Loader2 } from '@/app/components/icons';
+import { BarChart3, ChevronRight, Download } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
 import { useBand } from '@/lib/BandContext';
 import { useDashboardData } from '@/app/hooks/useData';
@@ -38,6 +38,7 @@ import { LoadFailed, StaleCopyNote } from '@/app/components/bw/LoadFailed';
 import { lastSyncedAt } from '@/lib/lastSynced';
 import { canAsk } from '@/app/components/money/useAskClient';
 import { ClientsOweCard, owingTotal, MoneyCard, MoneyHead, MoneyTilesCard, ProfitPerGigCard, overviewMoney } from '@/app/components/money/MoneyOverviewCards';
+import { SkeletonRows } from '@/app/components/ui/EmptyState';
 
 interface AnalyticsViewProps {
   onClose: () => void;
@@ -385,9 +386,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboard
       {feesFailed ? (
         <LoadFailed compact message={t('Couldn’t load your numbers')} noSignal={t('Not loaded')} onRetry={retryFees} />
       ) : yearGigs === null && bandId ? (
-        <div className="flex justify-center py-4">
-          <Loader2 className="w-5 h-5 animate-spin text-muted-foreground" />
-        </div>
+        <SkeletonRows look="plain" count={3} label={t('Loading your numbers')} />
       ) : byType.rows.length === 0 ? (
         <p className="bw-body-md text-muted-foreground">{t('No booked gigs this year yet.')}</p>
       ) : (
@@ -553,9 +552,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboard
       ) : monthlyFees === null && bandId ? (
         // Review L7: the months still loading are not $0 bars. No band: nothing
         // will load, so the empty chart shows (it spun forever).
-        <div className="flex justify-center py-4" role="status" aria-label={t('Loading…')}>
-          <Loader2 className="w-5 h-5 animate-spin text-muted-foreground" aria-hidden />
-        </div>
+        <SkeletonRows look="plain" count={2} label={t('Loading your numbers')} />
       ) : (
       <div
         className="flex items-end justify-between"
@@ -780,9 +777,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboard
       <div ref={pageRef} className="w-full" aria-hidden />
       <div className={cn('px-4 pt-4 flex flex-col gap-4 mx-auto w-full', twoColumns ? 'max-w-5xl' : 'max-w-2xl')} style={{ paddingBottom: 'calc(var(--safe-bottom) + 40px)' }}>
         {loading ? (
-          <div className="flex items-center justify-center py-20">
-            <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
-          </div>
+          <SkeletonRows look="cards" label={t('Loading your numbers')} />
         ) : (
           twoColumns ? (
             // iPad: what is owed and the year on the left, the details on the right.

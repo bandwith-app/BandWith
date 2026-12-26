@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { CurrencyIcon, Users, Check } from '@/app/components/icons';
+import { BarTitle } from '@/app/components/bw/BarTitle';
 import { NavBackButton } from '@/app/components/bw/Screen';
 import { EventMark } from '@/app/components/bw/EventMark';
 import { PillButton, FormError } from '@/app/components/bw/Form';
@@ -432,11 +433,9 @@ export const PersonalGigModal: React.FC<PersonalGigModalProps> = ({
           <div className="bw-fold-form flex-1 overflow-y-auto">
             {/* Header block */}
             <header className="sticky top-0 z-10 bg-background px-4" style={{ paddingTop: 'var(--wizard-header-pt, var(--safe-top))' }}>
-              <div className="max-w-xl mx-auto w-full h-14 flex items-center gap-3">
+              <div className="max-w-xl mx-auto w-full min-h-14 py-1 flex items-center gap-3">
                 <NavBackButton pane label={t('Close')} onClick={close} />
-                <h2 id="personal-gig-title" className="bw-h2 flex-1 min-w-0 truncate">
-                  {isEditing ? t('Edit personal gig') : t('Add personal gig')}
-                </h2>
+                <BarTitle as="h2" id="personal-gig-title">{isEditing ? t('Edit personal gig') : t('Add personal gig')}</BarTitle>
               </div>
             </header>
             <div className="px-4 pt-2">
@@ -448,7 +447,7 @@ export const PersonalGigModal: React.FC<PersonalGigModalProps> = ({
               </div>
             </div>
 
-            <div className="px-4 pt-6 pb-6 max-w-xl mx-auto w-full flex flex-col gap-6">
+            <div className="px-4 pt-6 pb-6 max-w-[608px] mx-auto w-full flex flex-col gap-6">
               {error && <FormError>{error}</FormError>}
 
               {/* The same cards, rows and order as New gig (12-26: it had a column of bare fields). */}

@@ -279,7 +279,6 @@ export const SongPicker: React.FC<SongPickerProps> = ({
             <PillField
               hideLabel={laptop}
               className={laptop ? 'w-[240px] shrink-0' : undefined}
-              tone="sheet"
               label={t('Search library')}
               icon={<Search className="w-5 h-5" />}
               type="text"
@@ -334,7 +333,7 @@ export const SongPicker: React.FC<SongPickerProps> = ({
               <div role="alert" className="py-8 flex flex-col items-center gap-3 text-center">
                 <p className="bw-label-md text-sheet-foreground">{t("Couldn't load the song library")}</p>
                 <p className="bw-body-sm text-sheet-foreground/70 max-w-[280px] [overflow-wrap:anywhere]">{loadError}</p>
-                <PillButton variant="white" size="sm" fullWidth={false} onClick={() => setReloadKey(k => k + 1)}>
+                <PillButton variant="dark" size="sm" fullWidth={false} onClick={() => setReloadKey(k => k + 1)}>
                   {t('Try again')}
                 </PillButton>
               </div>

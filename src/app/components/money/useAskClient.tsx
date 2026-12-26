@@ -9,6 +9,7 @@ import { fetchLinkedQuote } from '@/app/components/event/QuoteSections';
 import { BalanceRequestSheet } from '@/app/components/quotes/BalanceRequestSheet';
 import { useWayBack } from '@/app/hooks/useAfterClose';
 import { RemindClientSheet } from './RemindClientSheet';
+import { SkeletonRows } from '@/app/components/ui/EmptyState';
 
 /** There is something to send: the balance of a quote, or a message of the admin's own once the gig has passed. */
 export const canAsk = (c: OwingClient) => !!c.quoteId || c.state !== 'notYet';
@@ -34,7 +35,7 @@ const BalanceLayer: React.FC<{ client: OwingClient; open: boolean; resume: numbe
     const gone = load.status === 'ready';
     return (
       <BwSheet open={open} onClose={onClose} closeLabel={t('Close sheet')} zIndex={130} overline={t('Admin only')} title={t('Final balance')}>
-        <div className="dark flex flex-col gap-4" aria-busy={load.status === 'loading'} data-testid="balance-loading">
+        <div className="flex flex-col gap-4" aria-busy={load.status === 'loading'} data-testid="balance-loading">
           {gone ? (
             <ActionError
               message={t('This quote is no longer there')}
@@ -43,7 +44,7 @@ const BalanceLayer: React.FC<{ client: OwingClient; open: boolean; resume: numbe
           ) : load.status === 'error' ? (
             <LoadFailed message={t('Couldn’t load the quote')} onRetry={load.retry} />
           ) : (
-            <p className="bw-label-sm text-muted-foreground">{t('Loading…')}</p>
+            <SkeletonRows look="plain" count={3} />
           )}
         </div>
       </BwSheet>

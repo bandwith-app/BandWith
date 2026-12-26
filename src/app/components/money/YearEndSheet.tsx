@@ -3,6 +3,7 @@ import { PERSON_NAME } from '@/app/components/home/HomeLabel';
 import { AlertTriangle, Download } from '@/app/components/icons';
 import { BwSheet, Tag } from '@/app/components/bw/Screen';
 import { FormError, PillButton, Selector } from '@/app/components/bw/Form';
+import { LoadFailed } from '@/app/components/bw/LoadFailed';
 import { Toggle } from '@/app/components/bw/Toggle';
 import { useT, intlLocale } from '@/lib/i18n';
 import { currencySymbol } from '@/lib/currency';
@@ -24,6 +25,7 @@ import {
   type ExportLabels,
   type YearEndPayee,
 } from '@/lib/moneyExports';
+import { SkeletonRows } from '@/app/components/ui/EmptyState';
 
 /**
  * "Exports & year-end" (plan F7, decision D7). Admins only: it is mounted
@@ -56,6 +58,8 @@ export const YearEndSheet: React.FC<YearEndSheetProps> = ({ open, onClose, bandI
   const [year, setYear] = useState(nowYear);
   const [rows, setRows] = useState<OverviewRows | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [again, setAgain] = useState(0);
   const [us, setUs] = useState(false);
   const [bandCurrency, setBandCurrency] = useState<string | null>(currency ?? null);
   const [w9, setW9] = useState<Set<string>>(new Set());
@@ -92,17 +96,18 @@ export const YearEndSheet: React.FC<YearEndSheetProps> = ({ open, onClose, bandI
     let cancelled = false;
     setRows(null);
     setLoadError(null);
+    setFailed(false);
     setError(null);
     void getMoneyOverviewRows(bandId, `${year}-01-01`, `${year}-12-31`).then((res) => {
       if (cancelled) return;
       if (res.missing) setLoadError(t('Exports arrive with the next update.'));
-      else if (res.error || !res.data) setLoadError(t('The numbers could not be loaded. Check your connection and try again.'));
+      else if (res.error || !res.data) setFailed(true);
       else setRows(res.data);
     });
     return () => {
       cancelled = true;
     };
-  }, [open, bandId, year, t]);
+  }, [open, bandId, year, again, t]);
 
   const code = (bandCurrency || rows?.gigs.find((g) => g.currency)?.currency || 'USD').toUpperCase();
   const money = (v: number) => formatMoneyExact(v, currencySymbol(code), intlLocale());
@@ -228,7 +233,7 @@ export const YearEndSheet: React.FC<YearEndSheetProps> = ({ open, onClose, bandI
         </PillButton>
       }
     >
-      <div className="dark flex flex-col gap-5" data-testid="year-end-sheet">
+      <div className="flex flex-col gap-5" data-testid="year-end-sheet">
         <div className="flex flex-wrap gap-2" role="group" aria-label={t('Year')}>
           {[nowYear, nowYear - 1].map((y) => (
             <Selector key={y} size="md" selected={year === y} onClick={() => setYear(y)}>
@@ -237,8 +242,9 @@ export const YearEndSheet: React.FC<YearEndSheetProps> = ({ open, onClose, bandI
           ))}
         </div>
 
-        {loadError && <FormError>{loadError}</FormError>}
-        {!loadError && !rows && <p className="bw-body-sm text-muted-foreground">{t('Loading…')}</p>}
+        {failed && <LoadFailed message={t('Couldn’t load the numbers')} onRetry={() => setAgain((n) => n + 1)} />}
+        {loadError && <p className="bw-body-sm text-muted-foreground">{loadError}</p>}
+        {!loadError && !failed && !rows && <SkeletonRows look="plain" />}
 
         {rows && pack && (
           <>
@@ -254,7 +260,7 @@ export const YearEndSheet: React.FC<YearEndSheetProps> = ({ open, onClose, bandI
                 ).map(([kind, label]) => (
                   <PillButton
                     key={kind}
-                    variant="white"
+                    variant="outline"
                     size="sm"
                     fullWidth={false}
                     loading={making === kind}
@@ -285,7 +291,7 @@ export const YearEndSheet: React.FC<YearEndSheetProps> = ({ open, onClose, bandI
                 </p>
               )}
               {waiting && (
-                <p className="rounded-[16px] bg-foreground/[0.06] px-4 py-3 bw-body-sm [overflow-wrap:anywhere]" role="note" data-testid="year-end-waiting">
+                <p className="rounded-[16px] bg-card px-4 py-3 bw-body-sm [overflow-wrap:anywhere]" role="note" data-testid="year-end-waiting">
                   {t('{amount} was sent and is waiting for the musician’s “Received”. It counts once they tap it.', { amount: waiting })}
                 </p>
               )}
@@ -302,7 +308,7 @@ export const YearEndSheet: React.FC<YearEndSheetProps> = ({ open, onClose, bandI
                     const other = member ? '' : otherSums(p.other.map((o) => ({ currency: o.currency, v: o.agreed })));
                     const onlyOther = (otherMember.length > 0 || !!other) && (member ? p.paid + p.due + p.unconfirmed + p.closed : p.agreed) === 0;
                     return (
-                      <li key={key} className="flex flex-col gap-2 py-3 border-t border-white/10 first:border-t-0 min-w-0" data-testid="year-end-row" data-payee={key}>
+                      <li key={key} className="flex flex-col gap-2 py-3 border-t border-border first:border-t-0 min-w-0" data-testid="year-end-row" data-payee={key}>
                         <div data-large-stack className="flex items-baseline justify-between gap-3 min-w-0">
                           <span className="flex items-baseline gap-2 min-w-0">
                             <span className={PERSON_NAME}>{p.name || t('Unknown musician')}</span>
@@ -388,7 +394,7 @@ export const YearEndSheet: React.FC<YearEndSheetProps> = ({ open, onClose, bandI
                 </ul>
               )}
               {pack.us && pack.threshold && (
-                <p className="rounded-[16px] bg-foreground/[0.06] px-4 py-3 bw-body-sm" role="note" data-testid="year-end-us-note">
+                <p className="rounded-[16px] bg-card px-4 py-3 bw-body-sm" role="note" data-testid="year-end-us-note">
                   {t('1099-NEC threshold for payments made in {year}: {amount}', { year: pack.threshold.asOf, amount: money(pack.threshold.amount) })}
                   {'. '}
                   {t('BandWith keeps only a yes or no for the W-9, never the form.')} {t('A helper for your records, not tax advice. Check with your accountant.')}

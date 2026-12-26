@@ -247,6 +247,8 @@ describe('L4: the hotel line and its cents', () => {
     render(<QuoteCreationWizard startAt="validity" initialData={saved as never} onClose={vi.fn()} onCreate={vi.fn()} />);
     await screen.findByText('Editing');
     await settle();
+    fireEvent.click(screen.getByTestId('quote-travel-sound').querySelector('h3 > button')!);
+    await settle();
     const line = () => screen.getByTestId('quote-hotel-line').textContent;
     expect(line()).toContain('3 rooms × 1 night ×');
     expect(line()).not.toContain('1 nights');
@@ -327,9 +329,10 @@ describe('L6: an option of an older quote that is exactly the app’s follows th
     );
     await screen.findByText('Editing');
     await settle();
+    await unfold('quote-price');
     setBaseFee('400');
     await settle();
-    if (!screen.queryByLabelText('Gross fee for option A')) fireEvent.click(screen.getByRole('button', { name: /proposal options & terms/i }));
+    if (!screen.queryByLabelText('Gross fee for option A')) fireEvent.click(screen.getByTestId('quote-terms').querySelector('h3 > button')!);
     expect(gross('A')).toBe(400);
     expect(gross('B')).toBe(550);
     // C was typed (900, not the app's number): it stays.

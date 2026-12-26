@@ -12,7 +12,13 @@ vi.mock('@/lib/BandContext', () => {
     useOptionalBand: () => undefined,
   };
 });
-vi.mock('@/lib/supabase', () => ({ supabase: {} }));
+vi.mock('@/lib/supabase', () => {
+  const chain: unknown = new Proxy(function () {}, {
+    get: (_t, prop) => (prop === 'then' ? (res: (v: unknown) => void) => res({ data: [], error: null }) : chain),
+    apply: () => chain,
+  });
+  return { supabase: { from: () => chain, rpc: vi.fn() } };
+});
 vi.mock('@/lib/AuthContext', () => ({ useAuth: () => ({ user: { id: 'me' }, profile: { id: 'me', full_name: 'Leo M.' } }) }));
 vi.mock('@/lib/services/bands', () => ({ getBandMembers: vi.fn(async () => ({ data: rows, error: null })), deleteBand: vi.fn(), removeMember: vi.fn(), updateMemberRole: vi.fn(), updateMemberBandDetails: vi.fn(), searchUsers: vi.fn() }));
 vi.mock('@/lib/usePlan', () => ({ usePlan: () => null }));

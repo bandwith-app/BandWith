@@ -119,7 +119,6 @@ describe('editing a quote: Android Back', () => {
   it('a new start time from the wheel: Back asks first', async () => {
     picker.props = [];
     const { onClose } = await renderEdit();
-    fireEvent.click(screen.getByRole('button', { name: /date & venue/i }));
     // Let the form settle (pricing loaded).
     await act(async () => {
       await new Promise((r) => setTimeout(r, 400));
@@ -144,7 +143,7 @@ describe('editing a quote: Android Back', () => {
     await act(async () => {
       await new Promise((r) => setTimeout(r, 500));
     });
-    fireEvent.click(screen.getByRole('button', { name: /pricing, logistics & billing/i }));
+    fireEvent.click(screen.getByTestId('quote-deposit').querySelector('h3 > button')!);
     fireEvent.change(await screen.findByLabelText('Booking deposit'), { target: { value: '50' } });
     await act(async () => arrive({ ...DEFAULT_BAND_PRICING }));
     act(() => {
@@ -178,7 +177,7 @@ describe('editing a quote: Android Back', () => {
     let arrive: (v: unknown) => void = () => {};
     pricing.load = () => new Promise((r) => (arrive = r));
     const { onClose } = await renderEdit();
-    fireEvent.click(screen.getByRole('button', { name: /pricing, logistics & billing/i }));
+    fireEvent.click(screen.getByTestId('quote-deposit').querySelector('h3 > button')!);
     const deposit = await screen.findByLabelText('Booking deposit');
     await act(async () => {
       await new Promise((r) => setTimeout(r, 500));

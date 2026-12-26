@@ -14,7 +14,7 @@ const editChart = async (app: App) => {
   const editor = songEditor(app);
   await expect(editor).toBeVisible();
   await editor.locator('[data-editor-tabs] [data-tab="chart"]').click();
-  await editor.locator('[data-cell="0:0"]').click();
+  await editor.locator('[role="button"][data-cell="0:0"]').click();
   return editor;
 };
 const onScreen = (app: App) => app.page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
@@ -33,7 +33,7 @@ test('@smoke a rhythm is built over the bar’s chord, and a tapped figure chang
   await box.locator('[data-rhythm-edit] [data-hit="0"] rect').click();
   await key('Half').click();
   await expect(written).toHaveAttribute('data-rhythm', '2 4~');
-  await expect(editor.locator('[data-cell="0:0"] svg[data-rhythm="2 4~"]')).toBeVisible();
+  await expect(editor.locator('[role="button"][data-cell="0:0"] svg[data-rhythm="2 4~"]')).toBeVisible();
   expect(await onScreen(app)).toBeLessThanOrEqual(0);
   await app.check('rhythm in the bar');
   await box.getByRole('button', { name: app.t('Clear'), exact: true }).click();

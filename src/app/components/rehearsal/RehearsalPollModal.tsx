@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { useOnline } from '@/lib/offline/useOnline';
 import { motion, AnimatePresence } from 'motion/react';
 import { X, Calendar, Clock, Sparkles, Send, ChevronLeft, ChevronRight, MapPin, Plus, Check } from '@/app/components/icons';
+import { BarTitle } from '@/app/components/bw/BarTitle';
 import { useBand } from '@/lib/BandContext';
 import { getBandRoster } from '@/lib/services/bands';
 import { PeekingScrollContainer } from '@/app/components/ui/PeekingScrollContainer';
@@ -1352,13 +1353,11 @@ export const RehearsalPollModal: React.FC<RehearsalPollModalProps> = ({
           className={cn('shrink-0 bg-background', laptopPose && 'flex flex-col')}
           style={{ paddingTop: 'var(--wizard-header-pt, calc(var(--safe-top) + 8px))', ...(laptopPose ? { maxHeight: 'var(--bw-display-h)' } : {}) }}
         >
-          <div className="h-14 px-4 flex items-center gap-3 bw-status-clear">
+          <div className="min-h-14 py-1 px-4 flex items-center gap-3 bw-status-clear">
             {/* Before the Back, so the Duo rail keeps this layer's Back. */}
             <RailCover pane />
             <NavBackButton pane label={toWizard ? t('Back') : t('Cancel')} onClick={goBack} />
-            <h1 id="poll-builder-title" className="bw-h2 flex-1 min-w-0 truncate">
-              {initialProposal ? t('Proposal to poll') : t('Ask the band')}
-            </h1>
+            <BarTitle id="poll-builder-title">{initialProposal ? t('Proposal to poll') : t('Ask the band')}</BarTitle>
           </div>
           {/* Laptop pose: what the band will be asked stands on the Display, the form on the Deck. */}
           {laptopPose && (

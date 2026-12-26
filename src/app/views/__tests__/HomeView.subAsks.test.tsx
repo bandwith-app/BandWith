@@ -47,8 +47,7 @@ const home = (subGigs: DeputyGig[], { solo = true, events = [] as unknown[], day
   const recentQuotes: unknown[] = [];
   const view = (gigs: DeputyGig[]) => (
     <HomeView
-      selectedBand={{ id: solo ? 'solo' : 'b1', name: 'Band' } as never} expandedCard={null as never} setExpandedCard={() => {}} upcomingRehearsals={NO_REHEARSALS} currentRehearsal={null}
-      onRehearsalClick={() => {}} isHidden={false} dashboardData={{ upcomingEvents: events, recentQuotes } as never} isAdmin={h.admin} isSolo={solo} currentUserId="u1"
+      selectedBand={{ id: solo ? 'solo' : 'b1', name: 'Band' } as never} expandedCard={null as never} setExpandedCard={() => {}} upcomingRehearsals={NO_REHEARSALS} isHidden={false} dashboardData={{ upcomingEvents: events, recentQuotes } as never} isAdmin={h.admin} isSolo={solo} currentUserId="u1"
       eventMembersMap={MEMBERS} subGigs={gigs} day={day} {...go}
     />
   );

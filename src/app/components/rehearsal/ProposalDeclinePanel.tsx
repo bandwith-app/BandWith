@@ -13,23 +13,20 @@ export const ProposalDeclinePanel: React.FC<{
   busy: boolean;
   onCancel: () => void;
   onConfirm: (reason: string) => void;
-  tone?: 'default' | 'sheet';
-}> = ({ id, name, busy, onCancel, onConfirm, tone = 'default' }) => {
+}> = ({ id, name, busy, onCancel, onConfirm }) => {
   const t = useT();
   const [reason, setReason] = useState('');
-  const sheet = tone === 'sheet';
   return (
     <div role="alertdialog" aria-labelledby={id} className="flex flex-col gap-3 p-4 rounded-[16px] border-2 border-destructive">
       <div className="flex flex-col gap-1">
         <span id={id} className="bw-h3 text-destructive">
           {t('Decline this proposal?')}
         </span>
-        <p className={sheet ? 'bw-body-sm text-sheet-foreground/80' : 'bw-body-sm text-muted-foreground'}>
+        <p className="bw-body-sm text-muted-foreground">
           {t('{name} gets a notice and the proposal leaves their list.', { name })}
         </p>
       </div>
       <PillField
-        tone={tone}
         label={t('Reason (optional, {name} will see it)', { name })}
         value={reason}
         onChange={(e) => setReason(e.target.value)}
