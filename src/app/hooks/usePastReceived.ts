@@ -19,7 +19,7 @@ export const paymentsKey = (
  *   amount, not the deposit asked.
  * - `ownConfirmed`: whether the viewer confirmed their own payout, by gig, for
  *   the gigs where it was sent (M1, 221): false = sent, not confirmed, which
- *   My money shows as "NOT CONFIRMED" and never as paid.
+ *   My money shows as "NOT RECEIVED YET" and never as paid.
  * - `clientReceived`: what the clients paid in the year, by band the viewer
  *   manages, on the day it came in (upcoming and cancelled gigs too): the same
  *   rows and rule as Analytics' "Money in" and the income export.

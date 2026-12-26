@@ -65,7 +65,7 @@ describe('Money, "Mark as sent" asks first (12-20 #175)', () => {
     const sheet = screen.getByRole('dialog');
     expect(within(sheet).getByText('Mark as sent?')).toBeTruthy();
     // Who gets what: the first musician, then the rest together; a tap shows them all.
-    const who = within(within(sheet).getByRole('list', { name: 'Who is paid' }));
+    const who = within(within(sheet).getByRole('list', { name: 'Who gets it' }));
     expect(who.getByText('Leo')).toBeTruthy();
     expect(who.getByText('$300')).toBeTruthy();
     const more = who.getByRole('button', { name: /4 more/ });
@@ -73,9 +73,9 @@ describe('Money, "Mark as sent" asks first (12-20 #175)', () => {
     fireEvent.click(more);
     for (const name of ['Ava', 'Sam', 'Kai', 'Mia']) expect(who.getByText(name)).toBeTruthy();
     // When; no one method for everyone (UX audit 12-15 D-5): each keeps their own.
-    expect(within(sheet).queryByRole('group', { name: 'How it was paid' })).toBeNull();
+    expect(within(sheet).queryByRole('group', { name: 'How it was sent' })).toBeNull();
     expect(within(sheet).getByText(/recorded without a method/)).toBeTruthy();
-    expect((within(sheet).getByLabelText('Paid on') as HTMLInputElement).value).toBe('2026-12-20');
+    expect((within(sheet).getByLabelText('Sent on') as HTMLInputElement).value).toBe('2026-12-20');
   });
 
   it('"Confirm and tell them" sends the date and no method (D-5); the toast offers Undo, which takes every payout back', async () => {
@@ -130,7 +130,7 @@ describe('Money, "Mark as sent" asks first (12-20 #175)', () => {
     render(<AnalyticsPayoutsCard gigs={[{ ...gig, currency: 'EUR' }]} people={people} />);
     expect(screen.getAllByText('€1,300')[0]).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: /^Mark as sent: / }));
-    const who = within(within(screen.getByRole('dialog')).getByRole('list', { name: 'Who is paid' }));
+    const who = within(within(screen.getByRole('dialog')).getByRole('list', { name: 'Who gets it' }));
     expect(who.getByText('€300')).toBeTruthy();
     expect(screen.queryByText('$300')).toBeNull();
   });
@@ -146,7 +146,7 @@ describe('Money, "Mark as sent" asks first (12-20 #175)', () => {
   it('review 12-21: "4 more" says it expands, and keyboard focus moves to the next musician', () => {
     render(<AnalyticsPayoutsCard gigs={[gig]} people={people} />);
     fireEvent.click(screen.getByRole('button', { name: /^Mark as sent: / }));
-    const who = within(within(screen.getByRole('dialog')).getByRole('list', { name: 'Who is paid' }));
+    const who = within(within(screen.getByRole('dialog')).getByRole('list', { name: 'Who gets it' }));
     const more = who.getByRole('button', { name: /4 more/ });
     expect(more.getAttribute('aria-expanded')).toBe('false');
     fireEvent.click(more);

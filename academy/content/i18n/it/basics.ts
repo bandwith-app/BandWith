@@ -546,7 +546,7 @@ const basics: AreaText = {
             ["**Possibile gig**", "I musicisti a cui è stato chiesto di tenere libera una data e che non hanno risposto", "**Rispondi** apre la scheda con **Sono libero** e **Non posso**"],
             ["**Pagamenti da fare**", "Admin, quando il cliente ha pagato tutto", "**Paga** apre compenso e pagamenti del gig"],
             ["**Compensi bloccati**", "Admin, finché il cliente non ha pagato tutto", "**Apri** apre compenso e pagamenti del gig"],
-            ["**1 compenso non confermato**", "Admin, quando un musicista non ha ancora confermato un pagamento", "**Apri** apre compenso e pagamenti del gig"],
+            ["**1 compenso non ancora ricevuto**", "Admin, quando un musicista non ha ancora confermato un pagamento", "**Apri** apre compenso e pagamenti del gig"],
             ["**Ti spettano {amount}**", "Membri", "**Apri** mostra il tuo pagamento"],
             ["**Ti hanno inviato {amount}**", "Membri pagati da un admin", "**Conferma** apre il tuo pagamento, dove tocchi **Ricevuto**"],
             ["**Scegli la data della prova**", "Chi è invitato a un sondaggio e non ha ancora votato", "**Vota** apre il sondaggio"],

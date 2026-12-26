@@ -260,7 +260,7 @@ const people: AreaText = {
           type: "list",
           items: [
             "In alto: foto, nome, strumento e ruolo.",
-            "**Gig quest’anno**: i gig suonati più quelli in arrivo, con un indicatore a pallini. **Pagato · {year}**: quanto ha ricevuto, e quanto le si deve ancora. Nella tua pagina, **I miei compensi** lì sotto apre i tuoi gig, i tuoi compensi e il tuo estratto ([[my-money]]).",
+            "**Gig quest’anno**: i gig suonati più quelli in arrivo, con un indicatore a pallini. **Ricevuto · {year}**: quanto ha ricevuto, e quanto le si deve ancora. Nella tua pagina, **I miei compensi** lì sotto apre i tuoi gig, i tuoi compensi e il tuo estratto ([[my-money]]).",
             "**Prossimi per {name}**: i suoi prossimi eventi in questa band, ognuno con la sua risposta (confermato, in attesa, rifiutato).",
             "**Contatti**: email e telefono, ognuno con un pulsante per copiarlo. Toccane uno per scrivere o chiamare.",
             "**Messaggio** apre una chat diretta. **Rendi admin** / **Rendi membro** e **Rimuovi dalla band** sono per gli admin.",
@@ -877,7 +877,7 @@ const people: AreaText = {
           rows: [
             ["Dettagli del gig (data, orari, locale, indirizzo, dress code, note, rider e stage plan)", "Tutto, più cliente, prezzo del gig, acconto, stato del pagamento, note interne e contratto", "La logistica dei gig che suona e non ha rifiutato. Mai cliente, prezzo, acconto, note interne o contratto"],
             ["Formazione del gig e risposte", "Tutti, con compensi e pagamenti", "Chi suona e le risposte, senza compensi"],
-            ["Il proprio compenso", "Sì", "Sì: il compenso per gig, pagato o no, il compenso abituale e il proprio **Pagato · {year}**"],
+            ["Il proprio compenso", "Sì", "Sì: il compenso per gig, pagato o no, il compenso abituale e il proprio **Ricevuto · {year}**"],
             ["Compensi degli altri", "Sì, per ogni membro e sostituto", "No"],
             ["Preventivi e totali dei preventivi", "Sì: crea, invia e vede tutto", "No. Un preventivo chiede loro solo di tenere libera la data, mostrando il giorno, l’orario e il luogo"],
             ["Finanze, pagamenti e statistiche della band", "Sì", "No. Solo i propri guadagni"],

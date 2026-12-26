@@ -170,8 +170,8 @@ export const FeePayoutsContent: React.FC<{
   const payoutWords = usePayoutWords();
   const ownPaidLine = !isAdmin && ownPayout ? payoutWords.line(ownPayout) : '';
   const expenseTotal = expenses.reduce((n, e) => n + (countedOnce[e.id] ? 0 : Number(e.amount) || 0), 0);
-  // Paid = confirmed by the musician (before 221: marked by the admin).
-  const paidCount = members.filter((m) => payoutState(m) === 'paid').length;
+  // Received = the musician said so (before 221: marked by the admin). One an admin closed is not: nobody said it arrived.
+  const paidCount = members.filter((m) => payoutState(m) === 'paid' && !m.closedByAdmin).length;
   // D-5: sent and waiting for "Received" is counted apart from confirmed.
   const sentCount = members.filter((m) => payoutState(m) === 'sent').length;
   const ownState = ownPayout ? payoutState(ownPayout) : null;
@@ -202,7 +202,7 @@ export const FeePayoutsContent: React.FC<{
           <IconButton label={t('Edit fee')} size="sm" icon={<Pencil />} onClick={onEditFee} />
         ))}
         {!isAdmin && paidSupported && !ownPayout?.feeNotRead && (ownPaidAt !== undefined || ownPayout) && (
-          <PaidBadge paid={ownState ? ownState === 'paid' : !!ownPaidAt} sent={ownState === 'sent'} ahead={gigAhead} />
+          <PaidBadge paid={ownState ? ownState === 'paid' : !!ownPaidAt} sent={ownState === 'sent'} closed={!!ownPayout?.closedByAdmin} ahead={gigAhead} />
         )}
       </div>
 
@@ -281,7 +281,7 @@ export const FeePayoutsContent: React.FC<{
         <div className="flex flex-col gap-0.5 rounded-[20px] bg-foreground/[0.08] px-4 py-3" data-testid="own-payout" {...(viewerId ? spot('payout', viewerId) : {})}>
           <span className="bw-label-sm">{ownPaidLine}</span>
           {ownPayout?.paidNote && <span className="bw-body-sm text-muted-foreground break-words">{ownPayout.paidNote}</span>}
-          {ownState === 'paid' && ownPayout?.closedByAdmin && <span className="bw-body-sm text-muted-foreground">{t('Closed by an admin, not confirmed')}</span>}
+          {ownState === 'paid' && ownPayout?.closedByAdmin && <span className="bw-body-sm text-muted-foreground">{t('Closed by an admin, without “Received”')}</span>}
           {ownState === 'sent' && onConfirmReceived && (
             <div className="flex flex-col gap-2 pt-2">
               <PillButton data-spot-focus variant="primary" size="md" onClick={onConfirmReceived} disabled={old} loading={confirming} icon={<Check className="w-[18px] h-[18px]" />}>
@@ -323,9 +323,9 @@ export const FeePayoutsContent: React.FC<{
               {receiptsOn
                 ? // Nobody left to confirm: no "0 sent" under "All sent".
                   sentCount === 0 && paidCount > 0
-                  ? t('MUSICIANS · {paid} CONFIRMED OF {total}', { paid: paidCount, total: withShare.length })
-                  : t('MUSICIANS · {sent} SENT · {paid} CONFIRMED OF {total}', { sent: sentCount, paid: paidCount, total: withShare.length })
-                : t('MUSICIANS · {paid} OF {total} PAID', { paid: paidCount, total: withShare.length })}
+                  ? t('MUSICIANS · {paid} RECEIVED OF {total}', { paid: paidCount, total: withShare.length })
+                  : t('MUSICIANS · {sent} SENT · {paid} RECEIVED OF {total}', { sent: sentCount, paid: paidCount, total: withShare.length })
+                : t('MUSICIANS · {paid} RECEIVED OF {total}', { paid: paidCount, total: withShare.length })}
             </span>
           )}
           <div className={LIST}>
@@ -372,7 +372,7 @@ export const FeePayoutsContent: React.FC<{
                           <span className="bw-body-sm text-muted-foreground break-words">{paidLine}</span>
                         ))}
                       {paidLine && m.paidNote && <span className="bw-body-sm text-muted-foreground break-words">{m.paidNote}</span>}
-                      {receiptsOn && state === 'sent' && !ownSent && !canClose && !flaggedAt && <span className="bw-body-sm text-foreground">{t('Not confirmed yet')}</span>}
+                      {receiptsOn && state === 'sent' && !ownSent && !canClose && !flaggedAt && <span className="bw-body-sm text-foreground">{t('Not received yet')}</span>}
                       {flaggedAt && (
                         <span className="bw-body-sm text-foreground break-words" data-testid="payout-flag">
                           {t('Says it hasn’t arrived · {date}', { date: payoutWords.day(flaggedAt.slice(0, 10)) })}
@@ -380,7 +380,7 @@ export const FeePayoutsContent: React.FC<{
                         </span>
                       )}
                       {receiptsOn && state === 'paid' && m.closedByAdmin && (
-                        <span className="bw-body-sm text-muted-foreground break-words">{t('Closed by an admin, not confirmed')}</span>
+                        <span className="bw-body-sm text-muted-foreground break-words">{t('Closed by an admin, without “Received”')}</span>
                       )}
                     </span>
                   </div>
@@ -416,7 +416,7 @@ export const FeePayoutsContent: React.FC<{
                         type="button"
                         role="switch"
                         aria-checked={paid}
-                        aria-label={t('{name} paid', { name: m.name })}
+                        aria-label={t('Received: {title}', { title: m.name })}
                         disabled={!!settingPaid || old}
                         onClick={() => {
                           haptic.tap();
@@ -435,7 +435,7 @@ export const FeePayoutsContent: React.FC<{
                 {/* 30 days with no "Received": its own line, so the words and the button fit a phone and the Duo's closed screen. */}
                 {canClose && (
                   <div className="flex items-center justify-between gap-3 pl-11" data-testid="close-unconfirmed">
-                    <span className="bw-body-sm text-foreground min-w-0">{t('Not confirmed in 30 days')}</span>
+                    <span className="bw-body-sm text-foreground min-w-0">{t('No “Received” in 30 days')}</span>
                     <PillButton
                       variant="outline"
                       size="sm"

@@ -266,7 +266,7 @@ const people: AreaModule = {
           type: 'list',
           items: [
             'At the top: photo, name, instrument and role.',
-            '**Gigs this year**: gigs played plus gigs coming up, with a dot meter. **Paid · {year}**: what they were paid, and how much is still owed. On your own page, **My money** under it opens your gigs, your fees and your statement ([[my-money]]).',
+            '**Gigs this year**: gigs played plus gigs coming up, with a dot meter. **Received · {year}**: what they were paid, and how much is still owed. On your own page, **My money** under it opens your gigs, your fees and your statement ([[my-money]]).',
             '**Next for {name}**: their upcoming events in this band, each with their answer (confirmed, pending, declined).',
             '**Contacts**: email and phone, each with a copy button. Tap one to write or call.',
             '**Message** opens a direct chat. **Make admin** / **Make member** and **Remove from band** are for admins.',
@@ -883,7 +883,7 @@ const people: AreaModule = {
           rows: [
             ['Gig details (date, times, venue, address, dress code, notes, rider and stage plan)', 'Everything, plus client, gig price, deposit, payment status, internal notes and contract', 'The logistics of the gigs they play and haven’t declined. Never the client, price, deposit, internal notes or contract'],
             ['Gig lineup and answers', 'Everyone, with fees and payouts', 'Who plays and their answers, without fees'],
-            ['Own fee', 'Yes', 'Yes: their fee per gig, paid or not, their default fee, and their own **Paid · {year}**'],
+            ['Own fee', 'Yes', 'Yes: their fee per gig, paid or not, their default fee, and their own **Received · {year}**'],
             ['Other people’s fees', 'Yes, for every member and sub', 'No'],
             ['Quotes and quote totals', 'Yes: create, send and see all', 'No. A quote only asks them to keep the date free, showing the day, the time and the place'],
             ['Band finances, payments and analytics', 'Yes', 'No. Only their own earnings'],

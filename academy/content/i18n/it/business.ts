@@ -924,12 +924,12 @@ const business: AreaText = {
           items: [
             "Nella Home, in Tocca a te, tocca **Pagamenti da fare** (o il suo pulsante **Paga**). Puoi anche aprire il gig e toccare **COMPENSI E PAGAMENTI**.",
             "Il foglio **Compensi e pagamenti** mostra il **Compenso band**, **PAGAMENTI DA FARE · {count}** con l’importo, e ogni musicista con il suo compenso. Un musicista ancora da pagare ha un pulsante **Paga**. Finché il cliente non ha pagato tutto, il foglio dice **QUOTE BLOCCATE** e **Paga** è spento.",
-            "Tocca **Paga** accanto a un musicista: un pannello chiede come e quando ([[how-a-musician-was-paid]]). La riga poi dice “Inviato” con il metodo e il giorno, e **Non ancora confermato**. Diventa “Pagato” quando il musicista tocca **Ricevuto**. Dopo 30 giorni senza risposta, puoi chiuderlo tu con **Chiudi**.",
+            "Tocca **Paga** accanto a un musicista: un pannello chiede come e quando ([[how-a-musician-was-paid]]). La riga poi dice “Inviato” con il metodo e il giorno, e **Non ancora ricevuto**. Diventa “Ricevuto” quando il musicista tocca **Ricevuto**. Dopo 30 giorni senza risposta, puoi chiuderlo tu con **Chiudi**.",
             "Oppure tocca **Segna tutti come inviati**. Registra il pagamento per i musicisti che devono essere pagati: quelli che hanno confermato, hanno un compenso sopra zero e non sono ancora pagati. Chi non ha confermato resta com’è. Il pulsante è nascosto finché le quote sono bloccate.",
           ],
         },
         { type: "shot", id: "payouts-fee-sheet", caption: "Il foglio Compensi e pagamenti: il compenso della band, i pagamenti da fare e Paga per ogni musicista ancora da pagare." },
-        { type: "p", text: "Le statistiche hanno lo stesso elenco con **Segna tutti come inviati** per ogni gig, vedi [[analytics]]. Un musicista che hai pagato esce subito dall’elenco; nella Home, **1 compenso non confermato** resta in Tocca a te finché non conferma. Nelle Statistiche, **Segna tutti come inviati** mostra prima chi riceve cosa e chiede come e quando: **Conferma e avvisali** lo registra, e il messaggio che segue ha **Annulla**." },
+        { type: "p", text: "Le statistiche hanno lo stesso elenco con **Segna tutti come inviati** per ogni gig, vedi [[analytics]]. Un musicista che hai pagato esce subito dall’elenco; nella Home, **1 compenso non ancora ricevuto** resta in Tocca a te finché non conferma. Nelle Statistiche, **Segna tutti come inviati** mostra prima chi riceve cosa e chiede come e quando: **Conferma e avvisali** lo registra, e il messaggio che segue ha **Annulla**." },
         {
           type: "roles",
           rows: [
@@ -1017,8 +1017,8 @@ const business: AreaText = {
           title: "Cosa vedi",
           items: [
             "**GIG SUONATI · {year}**: il totale dei tuoi compensi per i gig già suonati in quell’anno.",
-            "**PAGATO**, **DA RICEVERE** e **IN ARRIVO**: quanto hai ricevuto, quanto la band ti deve ancora e i gig che devono ancora arrivare. Compare anche **NON CONFERMATO** finché un pagamento aspetta la tua conferma.",
-            "Ogni gig con la data e il tuo compenso. Un pagamento registrato dall’admin dice chi l’ha inviato, come e quando, per esempio Inviato da Mike · Zelle · 14 nov, con la nota scritta dall’admin e un pulsante **Ricevuto**: toccalo quando i soldi sono arrivati, e la riga diventa Pagato. Non è arrivato niente? Tocca **Non l’ho ricevuto**: gli admin della band ricevono una notifica. Hai toccato **Ricevuto** per sbaglio? Il messaggio che segue ha **Annulla**.",
+            "**RICEVUTO**, **DA RICEVERE** e **IN ARRIVO**: quanto hai ricevuto, quanto la band ti deve ancora e i gig che devono ancora arrivare. Compare anche **NON ANCORA RICEVUTO** finché un pagamento aspetta la tua conferma.",
+            "Ogni gig con la data e il tuo compenso. Un pagamento registrato dall’admin dice chi l’ha inviato, come e quando, per esempio Inviato da Mike · Zelle · 14 nov, con la nota scritta dall’admin e un pulsante **Ricevuto**: toccalo quando i soldi sono arrivati, e la riga diventa Ricevuto. Non è arrivato niente? Tocca **Non l’ho ricevuto**: gli admin della band ricevono una notifica. Hai toccato **Ricevuto** per sbaglio? Il messaggio che segue ha **Annulla**.",
             "**COME VENGO PAGATO**: il metodo e il recapito che gli admin vedono quando ti pagano. Tocca **Aggiungi** (o **Cambia**) per impostarlo.",
             "Le due etichette in alto passano da quest’anno all’anno scorso.",
           ],
@@ -1191,8 +1191,8 @@ const business: AreaText = {
           type: "list",
           title: "Totali di fine anno",
           items: [
-            "Ogni musicista: i suoi gig, quanto è stato pagato nell’anno e quanto resta da pagare. Un pagamento che il musicista non ha ancora confermato è mostrato a parte, come **Inviato, non confermato**.",
-            "Un musicista con gig in più valute ha una riga per ogni valuta nel file. A schermo, i suoi soldi in un’altra valuta sono elencati a parte: pagato, da pagare e **Inviato, non confermato**, ciascuno in quella valuta.",
+            "Ogni musicista: i suoi gig, quanto è stato pagato nell’anno e quanto resta da pagare. Un pagamento che il musicista non ha ancora confermato è mostrato a parte, come **Inviato, non ancora ricevuto**.",
+            "Un musicista con gig in più valute ha una riga per ogni valuta nel file. A schermo, i suoi soldi in un’altra valuta sono elencati a parte: pagato, da pagare e **Inviato, non ancora ricevuto**, ciascuno in quella valuta.",
             "Il pagato nell’anno va per data di pagamento: un gig dell’anno scorso pagato a gennaio conta quest’anno.",
             "Ogni sostituto: i compensi concordati per i gig dell’anno. I sostituti non vengono segnati come pagati in BandWith, e la riga lo dice.",
           ],

@@ -276,17 +276,17 @@ export const MemberDetail: React.FC<{
                 className="flex flex-wrap items-end justify-between gap-x-4 gap-y-1 px-4 py-3 min-w-0"
                 aria-label={
                   sent > 0
-                    ? t('Paid {year}: {amount}, {sent} not confirmed, {owed} owed', { year, amount: money(paid, 'auto'), sent: money(sent, 'auto'), owed: money(owed, 'auto') })
-                    : t('Paid {year}: {amount}, {owed} owed', { year, amount: money(paid, 'auto'), owed: money(owed, 'auto') })
+                    ? t('Received {year}: {amount}, {sent} not received yet, {owed} owed', { year, amount: money(paid, 'auto'), sent: money(sent, 'auto'), owed: money(owed, 'auto') })
+                    : t('Received {year}: {amount}, {owed} owed', { year, amount: money(paid, 'auto'), owed: money(owed, 'auto') })
                 }
               >
                 <span className="flex flex-col gap-1 min-w-0">
-                  <span className="bw-label-sm text-muted-foreground">{t('Paid · {year}', { year })}</span>
+                  <span className="bw-label-sm text-muted-foreground">{t('Received · {year}', { year })}</span>
                   <span className={ROW_TITLE}>{money(paid, 'auto')}</span>
                 </span>
                 {(sent > 0 || owed > 0) && (
                   <span className="flex flex-col gap-1 bw-label-sm sm:text-right">
-                    {sent > 0 && <span data-testid="paid-tile-sent">{t('{amount} not confirmed', { amount: money(sent, 'auto') })}</span>}
+                    {sent > 0 && <span data-testid="paid-tile-sent">{t('{amount} not received yet', { amount: money(sent, 'auto') })}</span>}
                     {owed > 0 && <span>{t('{amount} owed', { amount: money(owed, 'auto') })}</span>}
                   </span>
                 )}

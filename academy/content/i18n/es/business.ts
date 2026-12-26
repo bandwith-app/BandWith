@@ -919,12 +919,12 @@ const business: AreaText = {
           items: [
             "En Inicio, en Te toca, toca **Pagos pendientes** (o su botón **Pagar**). También puedes abrir el concierto y tocar **CACHÉ Y PAGOS**.",
             "La hoja **Caché y pagos** muestra el **Caché de la banda**, **PAGOS PENDIENTES · {count}** con el importe y cada músico con su caché. Un músico al que aún se debe tiene un botón **Pagar**. Mientras el cliente no haya pagado todo, la hoja dice **PARTES BLOQUEADAS** y **Pagar** está desactivado.",
-            "Toca **Pagar** junto a un músico: un panel pregunta cómo y cuándo ([[how-a-musician-was-paid]]). La fila dice entonces «Enviado» con el método y el día, y **Aún sin confirmar**. Pasa a «Pagado» cuando el músico toca **Recibido**. Después de 30 días sin respuesta, puedes **Cerrar** el pago tú mismo.",
+            "Toca **Pagar** junto a un músico: un panel pregunta cómo y cuándo ([[how-a-musician-was-paid]]). La fila dice entonces «Enviado» con el método y el día, y **Aún no recibido**. Pasa a «Recibido» cuando el músico toca **Recibido**. Después de 30 días sin respuesta, puedes **Cerrar** el pago tú mismo.",
             "O toca **Marcar todos como enviados**. Registra el pago de los músicos a los que se debe: los que confirmaron, tienen un caché mayor que cero y aún no están pagados. Los que no han confirmado se quedan como están. El botón se oculta mientras las partes están bloqueadas.",
           ],
         },
         { type: "shot", id: "payouts-fee-sheet", caption: "La hoja Caché y pagos: el caché de la banda, los pagos pendientes y Pagar para cada músico al que aún se le debe." },
-        { type: "p", text: "Las estadísticas tienen la misma lista, con **Marcar todos como enviados** por concierto; consulta [[analytics]]. Un músico al que has pagado sale de la lista al momento; en Inicio, **1 pago sin confirmar** sigue en Te toca hasta que lo confirme. En Estadísticas, **Marcar todos como enviados** muestra antes quién recibe qué y pregunta cómo y cuándo: **Confirmar y avisarles** lo registra, y el mensaje que aparece tiene **Deshacer**." },
+        { type: "p", text: "Las estadísticas tienen la misma lista, con **Marcar todos como enviados** por concierto; consulta [[analytics]]. Un músico al que has pagado sale de la lista al momento; en Inicio, **1 pago aún no recibido** sigue en Te toca hasta que lo confirme. En Estadísticas, **Marcar todos como enviados** muestra antes quién recibe qué y pregunta cómo y cuándo: **Confirmar y avisarles** lo registra, y el mensaje que aparece tiene **Deshacer**." },
         {
           type: "roles",
           rows: [
@@ -1012,8 +1012,8 @@ const business: AreaText = {
           title: "Qué ves",
           items: [
             "**CONCIERTOS TOCADOS · {year}**: el total de tus cachés de los conciertos ya tocados ese año.",
-            "**PAGADO**, **PENDIENTE** y **PRÓXIMAMENTE**: lo que has recibido, lo que la banda aún te debe y los conciertos que faltan. También aparece **SIN CONFIRMAR** mientras un pago espera tu confirmación.",
-            "Cada concierto con su fecha y tu caché. Un pago que el admin ha registrado dice quién lo envió, cómo y cuándo, por ejemplo Enviado por Mike · Zelle · 14 nov, con la nota que escribió el admin y un botón **Recibido**: tócalo cuando haya llegado el dinero y la línea pasa a Pagado. ¿No ha llegado nada? Toca **No lo he recibido**: los admins de la banda reciben una notificación. ¿Tocaste **Recibido** sin querer? El mensaje que aparece tiene **Deshacer**.",
+            "**RECIBIDO**, **PENDIENTE** y **PRÓXIMAMENTE**: lo que has recibido, lo que la banda aún te debe y los conciertos que faltan. También aparece **AÚN NO RECIBIDO** mientras un pago espera tu confirmación.",
+            "Cada concierto con su fecha y tu caché. Un pago que el admin ha registrado dice quién lo envió, cómo y cuándo, por ejemplo Enviado por Mike · Zelle · 14 nov, con la nota que escribió el admin y un botón **Recibido**: tócalo cuando haya llegado el dinero y la línea pasa a Recibido. ¿No ha llegado nada? Toca **No lo he recibido**: los admins de la banda reciben una notificación. ¿Tocaste **Recibido** sin querer? El mensaje que aparece tiene **Deshacer**.",
             "**CÓMO ME PAGAN**: el método y el identificador que ven los admins cuando te pagan. Toca **Añadir** (o **Cambiar**) para fijarlo.",
             "Las dos etiquetas de arriba cambian entre este año y el año pasado.",
           ],
@@ -1184,8 +1184,8 @@ const business: AreaText = {
           type: "list",
           title: "Totales de fin de año",
           items: [
-            "Cada músico: sus conciertos, lo que se le pagó en el año y lo que queda por pagar. Un pago que el músico aún no ha confirmado se muestra aparte, como **Enviado, sin confirmar**.",
-            "Un músico con conciertos en más de una moneda tiene una fila por cada moneda en el archivo. En pantalla, su dinero en otra moneda aparece aparte: lo pagado, lo que queda por pagar y **Enviado, sin confirmar**, cada uno en esa moneda.",
+            "Cada músico: sus conciertos, lo que se le pagó en el año y lo que queda por pagar. Un pago que el músico aún no ha confirmado se muestra aparte, como **Enviado, aún no recibido**.",
+            "Un músico con conciertos en más de una moneda tiene una fila por cada moneda en el archivo. En pantalla, su dinero en otra moneda aparece aparte: lo pagado, lo que queda por pagar y **Enviado, aún no recibido**, cada uno en esa moneda.",
             "Lo pagado en el año va por fecha de pago: un concierto del año pasado pagado en enero cuenta este año.",
             "Cada sustituto: los cachés acordados para los conciertos del año. Los sustitutos no se marcan como pagados en BandWith, y la línea lo dice.",
           ],

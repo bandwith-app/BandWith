@@ -2362,7 +2362,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     }
     const ok = await confirm({
       title: t('Close this payout?'),
-      body: t('{name} has not confirmed {amount} in 30 days. It will count as paid, on record as closed by an admin and not confirmed by the musician.', {
+      body: t('{name} has not tapped “Received” for {amount} in 30 days. It will be closed, on record as closed by an admin, without their “Received”.', {
         name: m.name,
         amount: formatMoneyCents(Number(m.fee) || 0),
       }),

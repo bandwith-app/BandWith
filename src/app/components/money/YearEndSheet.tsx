@@ -134,7 +134,7 @@ export const YearEndSheet: React.FC<YearEndSheetProps> = ({ open, onClose, bandI
     unit: t('Unit'),
     rate: t('Rate'),
     irsRate: t('IRS mileage rate on that date'),
-    paidOn: t('Paid on'),
+    paidOn: t('Sent on'),
     musician: t('Musician'),
     method: t('Method'),
     methods: payoutMethodLabels(t),
@@ -143,10 +143,10 @@ export const YearEndSheet: React.FC<YearEndSheetProps> = ({ open, onClose, bandI
     member: t('Musician'),
     deputy: t('Sub'),
     gigs: t('Gigs'),
-    paidInYear: t('Paid in {year}', { year: '{year}' }),
-    stillToPay: t('Still to pay'),
-    unconfirmed: t('Sent, not confirmed'),
-    agreed: t('Agreed (subs are not marked paid)'),
+    paidInYear: t('Received by musicians in {year}', { year: '{year}' }),
+    stillToPay: t('Still owed'),
+    unconfirmed: t('Sent, not received yet'),
+    agreed: t('Agreed (money sent to subs is not recorded)'),
     w9: t('W-9 on file'),
     reaches1099: t('At or over the 1099-NEC threshold'),
     yes: t('Yes'),
@@ -274,11 +274,11 @@ export const YearEndSheet: React.FC<YearEndSheetProps> = ({ open, onClose, bandI
               </div>
               {waiting && (
                 <p className="rounded-[16px] bg-foreground/[0.06] px-4 py-3 bw-body-sm [overflow-wrap:anywhere]" role="note" data-testid="year-end-waiting">
-                  {t('{amount} was sent and is waiting for the musician’s “Received”. It counts as paid once they confirm.', { amount: waiting })}
+                  {t('{amount} was sent and is waiting for the musician’s “Received”. It counts once they tap it.', { amount: waiting })}
                 </p>
               )}
               {pack.payees.length === 0 ? (
-                <p className="bw-body-sm text-muted-foreground">{t('No musician was paid or booked in {year}.', { year })}</p>
+                <p className="bw-body-sm text-muted-foreground">{t('No musician was booked or received money in {year}.', { year })}</p>
               ) : (
                 <ul className="flex flex-col">
                   {pack.payees.map((p) => {
@@ -303,8 +303,8 @@ export const YearEndSheet: React.FC<YearEndSheetProps> = ({ open, onClose, bandI
                         {!onlyOther && (
                           <p className="bw-body-sm text-muted-foreground [overflow-wrap:anywhere]">
                             {member
-                              ? t('Paid in {year} · still to pay {due}', { year, due: money(p.due) })
-                              : t('Agreed for {year}. Subs are not marked paid in BandWith.', { year })}
+                              ? t('Received in {year} · still owed {due}', { year, due: money(p.due) })
+                              : t('Agreed for {year}. BandWith does not record money sent to subs.', { year })}
                           </p>
                         )}
                         {other && (
@@ -314,7 +314,7 @@ export const YearEndSheet: React.FC<YearEndSheetProps> = ({ open, onClose, bandI
                         )}
                         {member && p.unconfirmed > 0 && (
                           <p className="bw-body-sm text-foreground [overflow-wrap:anywhere]" data-testid="year-end-unconfirmed">
-                            {t('Sent, not confirmed: {amount}', { amount: money(p.unconfirmed) })}
+                            {t('Sent, not received yet: {amount}', { amount: money(p.unconfirmed) })}
                           </p>
                         )}
                         {otherMember.map((o) => (
@@ -323,13 +323,13 @@ export const YearEndSheet: React.FC<YearEndSheetProps> = ({ open, onClose, bandI
                             {(o.paid > 0 || o.due > 0) && (
                               <p className="bw-body-sm text-muted-foreground [overflow-wrap:anywhere]" data-testid="year-end-other-paid">
                                 {t('Also on gigs in other currencies: {amounts}', {
-                                  amounts: t('Paid {paid} · still to pay {due}', { paid: moneyIn(o.paid, o.currency), due: moneyIn(o.due, o.currency) }),
+                                  amounts: t('Received {paid} · still owed {due}', { paid: moneyIn(o.paid, o.currency), due: moneyIn(o.due, o.currency) }),
                                 })}
                               </p>
                             )}
                             {o.unconfirmed > 0 && (
                               <p className="bw-body-sm text-foreground [overflow-wrap:anywhere]" data-testid="year-end-unconfirmed">
-                                {t('Sent, not confirmed: {amount}', { amount: moneyIn(o.unconfirmed, o.currency) })}
+                                {t('Sent, not received yet: {amount}', { amount: moneyIn(o.unconfirmed, o.currency) })}
                               </p>
                             )}
                           </div>

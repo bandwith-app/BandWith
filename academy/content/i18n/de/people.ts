@@ -260,7 +260,7 @@ const people: AreaText = {
           type: "list",
           items: [
             "Oben: Foto, Name, Instrument und Rolle.",
-            "**Gigs dieses Jahr**: gespielte und kommende Gigs mit einer Punkteanzeige. **Bezahlt · {year}**: was die Person bekommen hat und wie viel noch offen ist. Auf deiner eigenen Seite öffnet **Mein Geld** direkt darunter deine Gigs, deine Gagen und deine Abrechnung ([[my-money]]).",
+            "**Gigs dieses Jahr**: gespielte und kommende Gigs mit einer Punkteanzeige. **Erhalten · {year}**: was die Person bekommen hat und wie viel noch offen ist. Auf deiner eigenen Seite öffnet **Mein Geld** direkt darunter deine Gigs, deine Gagen und deine Abrechnung ([[my-money]]).",
             "**Als Nächstes für {name}**: ihre kommenden Termine in dieser Band, jeweils mit ihrer Antwort (zugesagt, offen, abgesagt).",
             "**Kontakte**: E-Mail und Telefon, jeweils mit Kopier-Button. Tippe auf einen Eintrag, um zu schreiben oder anzurufen.",
             "**Nachricht** öffnet einen Direktchat. **Zum Admin machen** / **Zum Mitglied machen** und **Aus der Band entfernen** sind für Admins.",
@@ -877,7 +877,7 @@ const people: AreaText = {
           rows: [
             ["Gig-Details (Datum, Zeiten, Location, Adresse, Dresscode, Notizen, Rider und Bühnenplan)", "Alles, dazu Kunde, Preis des Gigs, Anzahlung, Zahlungsstatus, interne Notizen und Vertrag", "Die Logistik der Gigs, die die Person spielt und nicht abgesagt hat. Nie Kunde, Preis, Anzahlung, interne Notizen oder Vertrag"],
             ["Besetzung und Antworten eines Gigs", "Alle, mit Gagen und Auszahlungen", "Wer spielt und die Antworten, ohne Gagen"],
-            ["Eigene Gage", "Ja", "Ja: die eigene Gage pro Gig, bezahlt oder nicht, die Standardgage und das eigene **Bezahlt · {year}**"],
+            ["Eigene Gage", "Ja", "Ja: die eigene Gage pro Gig, bezahlt oder nicht, die Standardgage und das eigene **Erhalten · {year}**"],
             ["Gagen anderer", "Ja, für jedes Mitglied und jede Vertretung", "Nein"],
             ["Angebote und Angebotssummen", "Ja: erstellen, senden und alle sehen", "Nein. Ein Angebot bittet sie nur, sich den Termin freizuhalten, und zeigt Tag, Uhrzeit und Ort"],
             ["Bandfinanzen, Zahlungen und Statistiken", "Ja", "Nein. Nur die eigenen Einnahmen"],

@@ -546,7 +546,7 @@ const basics: AreaText = {
             ["**Possível show**", "Os músicos a quem pediram para deixar uma data livre e que não responderam", "**Responder** abre o cartão com **Estou livre** e **Não posso**"],
             ["**Pagamentos pendentes**", "Admins, depois que o cliente pagou tudo", "**Pagar** abre o cachê e os pagamentos do show"],
             ["**Pagamentos bloqueados**", "Admins, até o cliente pagar tudo", "**Abrir** abre o cachê e os pagamentos do show"],
-            ["**1 pagamento não confirmado**", "Admins, quando um músico ainda não confirmou um pagamento", "**Abrir** abre o cachê e os pagamentos do show"],
+            ["**1 pagamento ainda não recebido**", "Admins, quando um músico ainda não confirmou um pagamento", "**Abrir** abre o cachê e os pagamentos do show"],
             ["**Você tem {amount} a receber**", "Membros", "**Abrir** mostra o seu próprio pagamento"],
             ["**{amount} enviados para você**", "Membros que um admin já pagou", "**Confirmar** abre o seu pagamento, onde você toca em **Recebido**"],
             ["**Escolha a data do ensaio**", "Quem foi convidado para uma enquete e ainda não votou", "**Votar** abre a enquete"],

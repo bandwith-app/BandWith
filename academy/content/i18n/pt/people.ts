@@ -260,7 +260,7 @@ const people: AreaText = {
           type: 'list',
           items: [
             'No alto: foto, nome, instrumento e função.',
-            '**Shows este ano**: os shows tocados mais os que estão por vir, com um medidor de pontos. **Pago · {year}**: quanto a pessoa recebeu e quanto ainda falta pagar. Na sua própria página, **Meu dinheiro**, logo abaixo, abre os seus shows, os seus cachês e o seu extrato ([[my-money]]).',
+            '**Shows este ano**: os shows tocados mais os que estão por vir, com um medidor de pontos. **Recebido · {year}**: quanto a pessoa recebeu e quanto ainda falta pagar. Na sua própria página, **Meu dinheiro**, logo abaixo, abre os seus shows, os seus cachês e o seu extrato ([[my-money]]).',
             '**Próximos para {name}**: os próximos eventos dela nesta banda, cada um com a resposta (confirmado, pendente, recusado).',
             '**Contatos**: e-mail e telefone, cada um com um botão de copiar. Toque num deles para escrever ou ligar.',
             '**Mensagem** abre uma conversa direta. **Tornar admin** / **Tornar membro** e **Remover da banda** são para os admins.',
@@ -877,7 +877,7 @@ const people: AreaText = {
           rows: [
             ['Detalhes do show (data, horários, local, endereço, dress code, notas, rider e mapa de palco)', 'Tudo, mais cliente, preço do show, sinal, status do pagamento, notas internas e contrato', 'A logística dos shows que tocam e não recusaram. Nunca o cliente, o preço, o sinal, as notas internas ou o contrato'],
             ['Formação e respostas do show', 'Todos, com cachês e pagamentos', 'Quem toca e as respostas, sem cachês'],
-            ['Próprio cachê', 'Sim', 'Sim: o cachê por show, pago ou não, o cachê padrão e o próprio **Pago · {year}**'],
+            ['Próprio cachê', 'Sim', 'Sim: o cachê por show, pago ou não, o cachê padrão e o próprio **Recebido · {year}**'],
             ['Cachês dos outros', 'Sim, de todos os membros e substitutos', 'Não'],
             ['Orçamentos e totais', 'Sim: criar, enviar e ver todos', 'Não. Um orçamento só pede que deixem a data livre, mostrando o dia, a hora e o local'],
             ['Finanças, pagamentos e análises da banda', 'Sim', 'Não. Só os próprios ganhos'],

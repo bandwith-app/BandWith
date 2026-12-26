@@ -932,12 +932,12 @@ const business: AreaModule = {
           items: [
             'On Home, under Your turn, tap **Payouts due** (or its **Pay** button). You can also open the gig and tap **FEE & PAYOUTS**.',
             'The **Fee & payouts** sheet shows the **Band fee**, **PAYOUTS DUE · {count}** with the amount, and each musician with their fee. A musician still owed has a **Pay** button. While the client has not paid in full, the sheet says **SHARES LOCKED** and **Pay** is off.',
-            'Tap **Pay** next to a musician: a sheet asks how and when ([[how-a-musician-was-paid]]). The row then reads “Sent” with the method and the day, and **Not confirmed yet**. It becomes “Paid” when the musician taps **Received**. After 30 days with no answer, you can **Close** it yourself.',
+            'Tap **Pay** next to a musician: a sheet asks how and when ([[how-a-musician-was-paid]]). The row then reads “Sent” with the method and the day, and **Not received yet**. It becomes “Received” when the musician taps **Received**. After 30 days with no answer, you can **Close** it yourself.',
             'Or tap **Mark all as sent**. It records the payment for the musicians who are owed: those who confirmed, have a fee above zero and are not paid yet. Musicians who have not confirmed stay as they are. The button is hidden while the shares are locked.',
           ],
         },
         { type: 'shot', id: 'payouts-fee-sheet', caption: 'The Fee & payouts sheet: the band fee, the payouts due and a Pay button for each musician still owed.' },
-        { type: 'p', text: 'Analytics has the same list with **Mark all as sent** per gig, see [[analytics]]. A musician you paid leaves the list at once; on Home, **1 payout not confirmed** stays under Your turn until they confirm. In Analytics, **Mark all as sent** first shows who gets what and asks how and when: **Confirm and tell them** records it, and the message that follows has **Undo**.' },
+        { type: 'p', text: 'Analytics has the same list with **Mark all as sent** per gig, see [[analytics]]. A musician you paid leaves the list at once; on Home, **1 payout not received yet** stays under Your turn until they confirm. In Analytics, **Mark all as sent** first shows who gets what and asks how and when: **Confirm and tell them** records it, and the message that follows has **Undo**.' },
         {
           type: 'roles',
           rows: [
@@ -1025,8 +1025,8 @@ const business: AreaModule = {
           title: 'What you see',
           items: [
             '**GIGS PLAYED · {year}**: the total of your fees for the gigs already played that year.',
-            '**PAID**, **OWED** and **COMING UP**: what you received, what the band still owes you and the gigs still to come. **NOT CONFIRMED** shows too while a payment waits for your confirmation.',
-            'Each gig with its date and your fee. A payment the admin recorded says who sent it, how and when, such as Sent by Mike · Zelle · Nov 14, with the note the admin wrote and a **Received** button: tap it when the money has arrived, and the line turns to Paid. Nothing arrived? Tap **I haven’t received this**: the band’s admins get a notification. Tapped **Received** by mistake? The message that follows has **Undo**.',
+            '**RECEIVED**, **OWED** and **COMING UP**: what you received, what the band still owes you and the gigs still to come. **NOT RECEIVED YET** shows too while a payment waits for your confirmation.',
+            'Each gig with its date and your fee. A payment the admin recorded says who sent it, how and when, such as Sent by Mike · Zelle · Nov 14, with the note the admin wrote and a **Received** button: tap it when the money has arrived, and the line turns to Received. Nothing arrived? Tap **I haven’t received this**: the band’s admins get a notification. Tapped **Received** by mistake? The message that follows has **Undo**.',
             '**HOW I GET PAID**: the method and the handle the admins see when they pay you. Tap **Add** (or **Change**) to set it.',
             'The two chips at the top switch between this year and last year.',
           ],
@@ -1199,8 +1199,8 @@ const business: AreaModule = {
           type: 'list',
           title: 'Year-end totals',
           items: [
-            'Each musician: their gigs, what was paid in the year and what is still to pay. A payment the musician has not confirmed yet is shown apart, as **Sent, not confirmed**.',
-            'A musician with gigs in more than one currency has a row for each currency in the file. On screen, their money in another currency is listed apart: paid, still to pay and **Sent, not confirmed**, each in that currency.',
+            'Each musician: their gigs, what was paid in the year and what is still to pay. A payment the musician has not confirmed yet is shown apart, as **Sent, not received yet**.',
+            'A musician with gigs in more than one currency has a row for each currency in the file. On screen, their money in another currency is listed apart: paid, still to pay and **Sent, not received yet**, each in that currency.',
             'Paid in the year goes by payment date: a gig of last year paid in January counts this year.',
             'Each sub: the fees agreed for the year’s gigs. Subs are not marked paid in BandWith, and the line says so.',
           ],

@@ -262,7 +262,7 @@ function useRow(item: TurnItem, isAdmin: boolean, h: YourTurnHandlers): RowView 
       return {
         icon: <Wallet />,
         title: item.title || t('Untitled Event'),
-        kind: item.userIds.length === 1 ? t('1 payout not confirmed') : t('{count} payouts not confirmed', { count: item.userIds.length }),
+        kind: item.userIds.length === 1 ? t('1 payout not received yet') : t('{count} payouts not received yet', { count: item.userIds.length }),
         meta: [gigMoney(item.total, item.currency), shortDate(item.date)].filter(Boolean).join(' · '),
         tone: 'muted',
         action: t('Open', { context: 'verb' }),

@@ -362,8 +362,8 @@ export const MusicianMoneyLines: React.FC<{ m: MusicianYear }> = ({ m }) => {
       {!only && (
         <p className="bw-body-sm text-muted-foreground [overflow-wrap:anywhere]">
           {m.sent > 0
-            ? t('Paid {paid} · sent, not confirmed {sent} · still to pay {due}', { paid: overviewMoney(m.paid), sent: overviewMoney(m.sent), due: overviewMoney(m.due) })
-            : t('Paid {paid} · still to pay {due}', { paid: overviewMoney(m.paid), due: overviewMoney(m.due) })}
+            ? t('Received {paid} · sent {sent} · still owed {due}', { paid: overviewMoney(m.paid), sent: overviewMoney(m.sent), due: overviewMoney(m.due) })
+            : t('Received {paid} · still owed {due}', { paid: overviewMoney(m.paid), due: overviewMoney(m.due) })}
         </p>
       )}
       {other && !only && (

@@ -1201,8 +1201,8 @@ const gigs: AreaText = {
           title: "Die Musiker bezahlen (Admins)",
           items: [
             "Öffne den Gig und tippe auf der Gagenkarte auf **GAGE & AUSZAHLUNGEN**. (Auf einem Tablet öffne den Tab **GELD**.)",
-            "Das Fenster mit dem Hinweis **Nur Admins** zeigt die **Band-Gage**, **OFFENE AUSZAHLUNGEN · {count}** mit dem noch geschuldeten Betrag und **MUSIKER · {sent} GESENDET · {paid} BESTÄTIGT VON {total}**: „gesendet“ wartet noch auf das **Erhalten** des Musikers, „bestätigt“ hat es schon.",
-            "Bis der Kunde den Gig ganz bezahlt hat, steht im Fenster **ANTEILE GESPERRT** und **Bezahlen** ist aus: Die Anteile der Musiker werden frei, wenn die Zahlung des Kunden vollständig ist.", "Tippe neben einem Musiker, dem noch etwas zusteht, auf **Bezahlen**. Das Fenster fragt, wie und wann ([[how-a-musician-was-paid]]).", "In der Zeile steht dann zum Beispiel Gesendet · Zelle · 6. Dez., darunter **Noch nicht bestätigt**. Sie wechselt zu Bezahlt, wenn der Musiker auf **Erhalten** tippt.",
+            "Das Fenster mit dem Hinweis **Nur Admins** zeigt die **Band-Gage**, **OFFENE AUSZAHLUNGEN · {count}** mit dem noch geschuldeten Betrag und **MUSIKER · {sent} GESENDET · {paid} ERHALTEN VON {total}**: „gesendet“ wartet noch auf das **Erhalten** des Musikers, „erhalten“ hat es schon.",
+            "Bis der Kunde den Gig ganz bezahlt hat, steht im Fenster **ANTEILE GESPERRT** und **Bezahlen** ist aus: Die Anteile der Musiker werden frei, wenn die Zahlung des Kunden vollständig ist.", "Tippe neben einem Musiker, dem noch etwas zusteht, auf **Bezahlen**. Das Fenster fragt, wie und wann ([[how-a-musician-was-paid]]).", "In der Zeile steht dann zum Beispiel Gesendet · Zelle · 6. Dez., darunter **Noch nicht erhalten**. Sie wechselt zu Erhalten, wenn der Musiker auf **Erhalten** tippt.",
             "Oder tippe auf **Alle als gesendet markieren** für alle Musiker, die zugesagt haben, eine Gage haben und noch nicht bezahlt sind. Dabei wird keine Zahlungsart gespeichert: Bearbeite eine Auszahlung, um nachzutragen, wie du bezahlt hast. Der Button ist ausgeblendet, solange die Anteile gesperrt sind.",
             "Tippe auf den Stift (**Gage bearbeiten**), um die Gagen, **Gage noch offen** oder den Band-Zuschlag zu ändern.",
             "Tippe auf **Ausgabe hinzufügen** für Kosten des Gigs, etwa Fahrtkosten oder eine Miete: Sie gehen von der Bandkasse ab ([[gig-expenses-and-mileage]]).",
@@ -1232,7 +1232,7 @@ const gigs: AreaText = {
           items: [
             "Nach einem stattgefundenen Band-Gig ist jeder bestätigte Musiker mit einer Gage über null fällig, der nicht als bezahlt markiert ist. Offene und abgesagte Musiker bekommen nichts.",
             "Shows, die nach Mitternacht enden, zählen erst, wenn sie wirklich vorbei sind.",
-            "Admins sehen auf Start unter Du bist dran **Offene Auszahlungen** mit **Bezahlen**: Ein Tipp auf die Zeile öffnet den Gig in diesem Fenster. Solange der Kunde nicht alles bezahlt hat, heißt die Zeile stattdessen **Gagen gesperrt**. Eine Zahlung, die ein Musiker noch nicht bestätigt hat, erscheint als **1 Gage nicht bestätigt**.", "Mitglieder sehen **Dir stehen {amount} zu** mit **Öffnen**. Sobald ein Admin bezahlt hat, lautet die Zeile **{amount} an dich gesendet** mit **Bestätigen**.",
+            "Admins sehen auf Start unter Du bist dran **Offene Auszahlungen** mit **Bezahlen**: Ein Tipp auf die Zeile öffnet den Gig in diesem Fenster. Solange der Kunde nicht alles bezahlt hat, heißt die Zeile stattdessen **Gagen gesperrt**. Eine Zahlung, die ein Musiker noch nicht bestätigt hat, erscheint als **1 Gage noch nicht erhalten**.", "Mitglieder sehen **Dir stehen {amount} zu** mit **Öffnen**. Sobald ein Admin bezahlt hat, lautet die Zeile **{amount} an dich gesendet** mit **Bestätigen**.",
           ],
         },
         { type: "note", tone: "privacy", text: "Ein Mitglied sieht immer nur seine eigene Gage und Auszahlung. Band-Gage, Gagen anderer Musiker, Bandkasse und Anzahlung sind für Admins." },
@@ -1294,8 +1294,8 @@ const gigs: AreaText = {
           items: [
             "Öffne den Gig und tippe auf der Gagenkarte auf **GAGE & AUSZAHLUNGEN**. (Auf einem Tablet öffne den Tab **GELD**.)",
             "Tippe neben einem Musiker auf **Bezahlen**. Das Blatt **Als gesendet markieren** öffnet sich. Hat der Musiker angegeben, wie er bezahlt werden möchte, steht das oben, mit **Öffnen und bezahlen** oder **Kopieren und bezahlen**, um ihn in deiner eigenen App zu bezahlen.",
-            "Wähle unter **Wie bezahlt wurde** **Zelle**, **Venmo**, **PayPal**, **Bar**, **Scheck** oder **Überweisung**. **Weitere Methoden** zeigt die anderen.",
-            "Prüfe **Bezahlt am**: Es steht auf heute. Wähle einen früheren Tag, wenn du vorher bezahlt hast. Ein späterer Tag wird nicht angenommen.",
+            "Wähle unter **Wie gesendet wurde** **Zelle**, **Venmo**, **PayPal**, **Bar**, **Scheck** oder **Überweisung**. **Weitere Methoden** zeigt die anderen.",
+            "Prüfe **Gesendet am**: Es steht auf heute. Wähle einen früheren Tag, wenn du vorher bezahlt hast. Ein späterer Tag wird nicht angenommen.",
             "Füge eine **Notiz (optional)** mit bis zu 120 Zeichen hinzu, zum Beispiel eine Schecknummer.",
             "Tippe auf **Als gesendet markieren**. Bezahlt ist es, sobald der Musiker auf **Erhalten** tippt.",
           ],
@@ -1304,10 +1304,10 @@ const gigs: AreaText = {
           type: "list",
           title: "Danach",
           items: [
-            "In der Zeile des Musikers steht zum Beispiel Gesendet · Zelle · 6. Dez., darunter die Notiz und **Noch nicht bestätigt**.", "Der Musiker tippt auf **Erhalten**, wenn das Geld angekommen ist. In der Zeile steht dann Bezahlt · Zelle · 6. Dez.",
+            "In der Zeile des Musikers steht zum Beispiel Gesendet · Zelle · 6. Dez., darunter die Notiz und **Noch nicht erhalten**.", "Der Musiker tippt auf **Erhalten**, wenn das Geld angekommen ist. In der Zeile steht dann Erhalten · Zelle · 6. Dez.",
             "Tippe auf diese Zeile (**Auszahlung von {name} bearbeiten**), um **Details der Auszahlung** zu öffnen und Zahlungsart, Datum oder Notiz zu korrigieren. Dann tippe auf **Speichern**.",
             "**Alle als gesendet markieren** öffnet dasselbe Blatt einmal, für alle Musiker, denen etwas zusteht, ohne Zahlungsarten: Bearbeite danach eine Auszahlung, um nachzutragen, wie du bezahlt hast.",
-            "Nach 30 Tagen ohne Antwort steht in der Zeile **Seit 30 Tagen nicht bestätigt** und du kannst auf **Abschließen** tippen. Sie zählt dann als bezahlt, mit **Von einem Admin abgeschlossen, nicht bestätigt**. Hat der Musiker gesagt, dass das Geld nicht angekommen ist, steht das in der Zeile, mit Datum und seiner Notiz, und **Abschließen** fehlt: Kläre es mit ihm und erfasse die Auszahlung dann neu.", "Um eine Auszahlung zurückzunehmen, öffne **Details der Auszahlung**, tippe auf **Diese Auszahlung zurücknehmen** und bestätige. Zahlungsart, Datum, Notiz und das **Erhalten** des Musikers werden gelöscht.",
+            "Nach 30 Tagen ohne Antwort steht in der Zeile **Seit 30 Tagen kein „Erhalten“** und du kannst auf **Abschließen** tippen. Sie ist dann abgeschlossen, mit **Von einem Admin abgeschlossen, ohne „Erhalten“**. Hat der Musiker gesagt, dass das Geld nicht angekommen ist, steht das in der Zeile, mit Datum und seiner Notiz, und **Abschließen** fehlt: Kläre es mit ihm und erfasse die Auszahlung dann neu.", "Um eine Auszahlung zurückzunehmen, öffne **Details der Auszahlung**, tippe auf **Diese Auszahlung zurücknehmen** und bestätige. Zahlungsart, Datum, Notiz und das **Erhalten** des Musikers werden gelöscht.",
           ],
         },
         {
@@ -1317,7 +1317,7 @@ const gigs: AreaText = {
             "Tippe im Gagenblatt auf **Abrechnungen der Musiker**. Das Blatt **Auszahlungsübersicht** öffnet sich.",
             "Wähle den Musiker.",
             "Wähle unter **Zeitraum** **Dieses Jahr**, **Letztes Jahr** oder **Individuell**. Bei **Individuell** legst du **Von** und **Bis** fest.",
-            "Das Blatt zeigt die Summen **BEZAHLT** und **OFFEN**, dazu **NICHT BESTÄTIGT**, wenn eine Zahlung noch auf ihr **Erhalten** wartet, und die Gigs des Zeitraums.",
+            "Das Blatt zeigt die Summen **ERHALTEN** und **OFFEN**, dazu **NOCH NICHT ERHALTEN**, wenn eine Zahlung noch auf ihr **Erhalten** wartet, und die Gigs des Zeitraums.",
             "Tippe auf **PDF herunterladen** (**PDF teilen** in den Apps für Handy und Tablet).",
           ],
         },
@@ -1326,7 +1326,7 @@ const gigs: AreaText = {
           title: "Was in der Abrechnung steht",
           items: [
             "Jeder Gig mit Datum und der Gage des Musikers.",
-            "Bezahlt, gesendet und noch nicht bestätigt, offen oder demnächst, mit Zahlungsart und dem Tag der Zahlung.",
+            "Erhalten, gesendet und noch nicht erhalten, offen oder demnächst, mit Zahlungsart und dem Tag der Zahlung.",
             "Die Summen des Zeitraums.",
             "Sie listet die Auszahlungen, die die Band in BandWith festgehalten hat. Sie ist kein Steuerdokument.",
           ],
@@ -1619,12 +1619,12 @@ const gigs: AreaText = {
             "Tippe auf einen Termin, um ihn zu öffnen.",
           ],
         },
-        { type: "p", text: "Die Termine sind nach Monat gruppiert, die jüngsten zuerst. Jede Zeile zeigt Datum, Titel, Ort und einen Status: bei Gigs **Vom Kunden bezahlt** oder **Vom Kunden nicht bezahlt** (Admins) und **An dich bezahlt** oder **Noch nicht bezahlt** (Mitglieder); **Probe**, **Angebot** oder **Entwurf** bei den übrigen. Die Filter über der Liste nutzen dieselben Begriffe." },
+        { type: "p", text: "Die Termine sind nach Monat gruppiert, die jüngsten zuerst. Jede Zeile zeigt Datum, Titel, Ort und einen Status: bei Gigs **Vom Kunden bezahlt** oder **Vom Kunden nicht bezahlt** (Admins) und **Erhalten** oder **Offen** (Mitglieder); **Probe**, **Angebot** oder **Entwurf** bei den übrigen. Die Filter über der Liste nutzen dieselben Begriffe." },
         {
           type: "roles",
           rows: [
             { role: "admin", text: "**{year} erhalten** ist, was Kunden im Lauf des Jahres gezahlt haben, am Tag der Erfassung: Auch Anzahlungen für noch nicht gespielte Gigs zählen und eine Anzahlung, die du von einem abgesagten Gig behalten hast. Für eine einzelne Band ist es der Teil von **Einnahmen {year}** in den Statistiken, der von Gigs kommt: Andere von Hand eingetragene Einnahmen stehen nur dort. **Noch offen** ist der Rest, unbezahlte Gigs früherer Jahre eingeschlossen. **Vom Kunden bezahlt** und **Vom Kunden nicht bezahlt** zeigen, ob der Kunde die Band bezahlt hat." },
-            { role: "member", text: "**{year} erhalten** addiert deine eigenen Gagen aus Band-Gigs, sobald die Zahlung da ist und du sie mit **Erhalten** in Mein Geld bestätigt hast; eine gesendete, noch nicht bestätigte Zahlung bleibt offen. **Noch offen** ist der Rest, frühere Jahre eingeschlossen. **An dich bezahlt** und **Noch nicht bezahlt** zeigen, ob deine eigene Gage gesendet wurde. Angebote erscheinen nie." },
+            { role: "member", text: "**{year} erhalten** addiert deine eigenen Gagen aus Band-Gigs, sobald die Zahlung da ist und du sie mit **Erhalten** in Mein Geld bestätigt hast; eine gesendete, noch nicht bestätigte Zahlung bleibt offen. **Noch offen** ist der Rest, frühere Jahre eingeschlossen. **Erhalten** und **Offen** zeigen, ob deine eigene Gage gesendet wurde. Angebote erscheinen nie." },
           ],
         },
         { type: "p", text: "Ein Gig, der in einer anderen Währung als der der Band gespeichert ist, wird nie zu diesen Zahlen addiert: Eine Zeile darunter zeigt, was in jeder anderen Währung eingegangen und noch offen ist." },

@@ -128,7 +128,7 @@ describe('My money', () => {
     expect(items[0].textContent).toContain('Owed'); // D-7: one word for played, not sent yet
     expect(items[1].textContent).toContain('Coming up');
     expect(items[2].textContent).toContain('Private party in Montauk');
-    expect(items[2].textContent).toContain('Paid · Zelle · Nov 14');
+    expect(items[2].textContent).toContain('Received · Zelle · Nov 14');
     expect(items[2].textContent).toContain('Sent after the gig');
     expect(items[2].textContent).toContain('$250.00');
   });
@@ -202,7 +202,7 @@ describe('My money: "Received" and how I get paid', () => {
     await waitFor(() => expect(confirmPayoutReceived).toHaveBeenCalledWith('b'));
     await waitFor(() => expect(screen.getByTestId('my-money-paid').textContent).toContain('$550.00'));
     expect(screen.queryByTestId('my-money-sent')).toBeNull();
-    expect(list.getAllByRole('listitem')[0].textContent).toContain('Paid · Venmo · Nov 27');
+    expect(list.getAllByRole('listitem')[0].textContent).toContain('Received · Venmo · Nov 27');
   });
 
   // 12-20 #176: a "Received" tapped by mistake is undone from the toast.

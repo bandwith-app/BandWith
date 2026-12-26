@@ -43,8 +43,8 @@ export const StatementGigList: React.FC<{
 }> = ({ rows, today, formatMoney, onConfirm, confirming, notes, onFlag, flagging, focusEventId, bandOf, page }) => {
   const t = useT();
   const words = usePayoutWords();
-  // One word per step (D-7): Coming up › Owed › Sent › Paid.
-  const statusWord = { paid: t('Paid'), sent: t('Sent, not confirmed'), due: t('Owed', { context: 'payout' }), upcoming: t('Coming up') };
+  // One word per step (D-7): Coming up › Owed › Sent › Received.
+  const statusWord = { paid: t('Received'), sent: t('Sent, not received yet'), due: t('Owed', { context: 'payout' }), upcoming: t('Coming up') };
   const firstSent = (rows.find((r) => r.eventId === focusEventId && statementStatus(r, today) === 'sent') ?? rows.find((r) => statementStatus(r, today) === 'sent'))?.eventId;
   // The one lime button: the money to confirm, else the first still owed.
   const turn = (onConfirm && firstSent) || (onFlag ? rows.find((r) => statementStatus(r, today) === 'due' && !notes?.[r.eventId]?.flaggedAt)?.eventId : undefined);
@@ -55,7 +55,7 @@ export const StatementGigList: React.FC<{
   /** "Sent by Mike · Zelle · Dec 6": who sent it, while the member has not confirmed (D-9). */
   const movedLine = (r: StatementRow, status: string) => {
     const sender = notes?.[r.eventId]?.paidByName?.trim().split(/\s+/)[0];
-    if (status !== 'sent' || !sender) return words.line({ paidAt: r.paidAt, paidMethod: r.method, paidOn: r.paidOn, receivedAt: r.receivedAt });
+    if (status !== 'sent' || !sender) return words.line({ paidAt: r.paidAt, paidMethod: r.method, paidOn: r.paidOn, receivedAt: r.receivedAt, closedByAdmin: r.closedByAdmin });
     const on = r.paidOn || (r.paidAt ? r.paidAt.slice(0, 10) : null);
     return [t('Sent by {name}', { name: sender }), r.method ? words.methods[r.method] : null, on ? words.day(on) : null].filter(Boolean).join(' · ');
   };
@@ -84,8 +84,8 @@ export const StatementGigList: React.FC<{
                 <span className={cn(ROW_TITLE, 'line-clamp-2')}>{r.title}</span>
                 <span className="bw-label-sm text-muted-foreground [overflow-wrap:anywhere]">{[words.day(r.date), bandOf?.(r.eventId)].filter(Boolean).join(' · ')}</span>
                 {moved && r.note && <span className="bw-body-sm text-muted-foreground line-clamp-2 [overflow-wrap:anywhere]">{r.note}</span>}
-                {status === 'sent' && !onConfirm && <span className="bw-body-sm text-foreground">{t('Not confirmed yet')}</span>}
-                {status === 'paid' && r.closedByAdmin && <span className="bw-body-sm text-muted-foreground break-words">{t('Closed by an admin, not confirmed')}</span>}
+                {status === 'sent' && !onConfirm && <span className="bw-body-sm text-foreground">{t('Not received yet')}</span>}
+                {status === 'paid' && r.closedByAdmin && <span className="bw-body-sm text-muted-foreground break-words">{t('Closed by an admin, without “Received”')}</span>}
                 {canFlag && flaggedAt && (
                   <span className="bw-body-sm text-foreground break-words" data-testid="payout-flagged">
                     {status === 'sent' ? t('You told the admins it hasn’t arrived · {date}', { date: words.day(flaggedAt.slice(0, 10)) }) : t('You reminded the admins · {date}', { date: words.day(flaggedAt.slice(0, 10)) })}
@@ -272,12 +272,12 @@ export const StatementSheet: React.FC<{
           <>
             <div className="grid grid-cols-2 gap-2">
               <div className="rounded-[20px] bg-foreground/[0.08] px-4 py-3 flex flex-col gap-1 min-w-0" data-testid="statement-paid">
-                <span className="bw-label-xs text-muted-foreground">{t('PAID')}</span>
+                <span className="bw-label-xs text-muted-foreground">{t('RECEIVED', { context: 'payout' })}</span>
                 <span className="bw-label-md tabular-nums break-words">{moneyByCurrency(byCurrency, (x) => x.paid, formatMoney)}</span>
               </div>
               {totals.sent > 0 && (
                 <div className="rounded-[20px] bg-foreground/[0.08] px-4 py-3 flex flex-col gap-1 min-w-0" data-testid="statement-sent">
-                  <span className="bw-label-xs text-muted-foreground">{t('NOT CONFIRMED')}</span>
+                  <span className="bw-label-xs text-muted-foreground">{t('NOT RECEIVED YET')}</span>
                   <span className="bw-label-md tabular-nums break-words">{moneyByCurrency(byCurrency, (x) => x.sent, formatMoney)}</span>
                 </div>
               )}

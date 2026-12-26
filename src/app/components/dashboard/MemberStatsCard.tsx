@@ -187,7 +187,7 @@ export const MemberStatsCard: React.FC<{ bandId: string; isAdmin: boolean; curre
                       <p className="bw-body-sm text-muted-foreground [overflow-wrap:anywhere]">{facts.join(' · ')}</p>
                       {((!fees && (owed > 0 || s.sent > 0)) || !s.is_active) && (
                         <div className="flex flex-wrap items-center gap-2">
-                          {!fees && s.sent > 0 && <Tag>{t('{amount} not confirmed', { amount: money(s.sent) })}</Tag>}
+                          {!fees && s.sent > 0 && <Tag>{t('{amount} not received yet', { amount: money(s.sent) })}</Tag>}
                           {!fees && owed > 0 && <Tag>{t('{amount} owed', { amount: money(owed) })}</Tag>}
                           {!s.is_active && <Tag>{t('Former member')}</Tag>}
                         </div>

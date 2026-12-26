@@ -1,7 +1,7 @@
 /**
  * Block 7 (186 follow-up): a member's "Received" total counts only the payouts
  * they confirmed (My money's rule), but the gig's row said "Paid to you" as
- * soon as the band marked it sent. The row now reads "Sent, not confirmed"
+ * soon as the band marked it sent. The row now reads "Sent, not received yet"
  * until the member confirms it, so the row and the total agree.
  */
 import React from 'react';
@@ -61,26 +61,26 @@ const row = (title: string) => screen.getByRole('button', { name: new RegExp(tit
 const img = (name: RegExp) => screen.getByRole('img', { name });
 
 describe('a member’s row agrees with “Received”', () => {
-  it('sent and confirmed: “Paid to you”; sent, not confirmed: “Sent, not confirmed”; not sent: “Not paid yet”', async () => {
+  it('sent and confirmed: “Received”; sent, not confirmed: “Sent, not confirmed”; not sent: “Owed”', async () => {
     reads.receipts = [{ event_id: 'fest', user_id: 'me' }];
     renderMember();
     // Only the confirmed one is received.
     await waitFor(() => expect(img(/^Received in 2026: /).getAttribute('aria-label')).toBe('Received in 2026: $300'));
-    await waitFor(() => expect(row('Private party Montauk').textContent).toContain('Sent, not confirmed'));
-    expect(row('Private party Montauk').textContent).not.toContain('Paid to you');
-    expect(row('Summer Fest Opening').textContent).toContain('Paid to you');
-    expect(row('Club night').textContent).toContain('Not paid yet');
+    await waitFor(() => expect(row('Private party Montauk').textContent).toContain('Sent, not received yet'));
+    expect(row('Private party Montauk').textContent).not.toMatch(/(^|[^ ])Received/);
+    expect(row('Summer Fest Opening').textContent).toContain('Received');
+    expect(row('Club night').textContent).toContain('Owed');
   });
 
-  // Review M1: the filters and the "Not paid yet" count follow the same rule as the rows.
-  it('“Paid to you” lists only confirmed payouts; “Not paid yet” and its count include the ones sent, not confirmed', async () => {
+  // Review M1: the filters and the "Not received yet" count follow the same rule as the rows.
+  it('“Received” lists only confirmed payouts; “Not received yet” and its count include the ones sent, not confirmed', async () => {
     reads.receipts = [{ event_id: 'fest', user_id: 'me' }];
     renderMember();
-    await waitFor(() => expect(row('Private party Montauk').textContent).toContain('Sent, not confirmed'));
-    const unpaid = screen.getByRole('button', { name: /^Not paid yet/ });
+    await waitFor(() => expect(row('Private party Montauk').textContent).toContain('Sent, not received yet'));
+    const unpaid = screen.getByRole('button', { name: /^Not received yet/ });
     // Montauk (sent, not confirmed) and the club night (not sent).
     expect(unpaid.textContent).toContain('2');
-    fireEvent.click(screen.getByRole('button', { name: /^Paid to you/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^Received/ }));
     expect(screen.queryByRole('button', { name: /Private party Montauk/ })).toBeNull();
     expect(screen.getByRole('button', { name: /Summer Fest Opening/ })).toBeTruthy();
     fireEvent.click(unpaid);
@@ -93,7 +93,7 @@ describe('a member’s row agrees with “Received”', () => {
     reads.supported = false;
     renderMember();
     await waitFor(() => expect(img(/^Received in 2026: /).getAttribute('aria-label')).toBe('Received in 2026: $600'));
-    expect(row('Private party Montauk').textContent).toContain('Paid to you');
-    expect(screen.queryByText('Sent, not confirmed')).toBeNull();
+    expect(row('Private party Montauk').textContent).toContain('Received');
+    expect(screen.queryByText('Sent, not received yet')).toBeNull();
   });
 });

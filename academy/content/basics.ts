@@ -540,7 +540,7 @@ const basics: AreaModule = {
             ["**Possible gig**", "Musicians asked to keep a date free who haven't answered", "**Answer** opens the card with **I'm free** and **I can't**"],
             ["**Payouts due**", "Admins, once the client has paid in full", "**Pay** opens the gig's fee and payouts"],
             ["**Payouts locked**", "Admins, until the client has paid in full", "**Open** opens the gig's fee and payouts"],
-            ["**1 payout not confirmed**", "Admins, when a musician hasn't confirmed a payment yet", "**Open** opens the gig's fee and payouts"],
+            ["**1 payout not received yet**", "Admins, when a musician hasn't confirmed a payment yet", "**Open** opens the gig's fee and payouts"],
             ["**You're owed {amount}**", "Members", "**Open** shows your own payout"],
             ["**{amount} sent to you**", "Members an admin has paid", "**Confirm** opens your payout, where you tap **Received**"],
             ["**Pick a rehearsal date**", "Everyone invited to a poll who hasn't voted yet", "**Vote** opens the poll"],
