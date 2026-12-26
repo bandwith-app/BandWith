@@ -88,7 +88,7 @@ FROM (VALUES
   ('bw_live_pack_queue', '339', '170', 'AND n.night <= greatest(d.today, current_date) + 7'),
   ('bw_live_pack_remind', '339', '170, 198', 'PERFORM public.bw_live_pack_night_passed(p_event_id);'),
   ('bw_live_pack_window_events', '339', '170, 178', 'AND n.night <= greatest(d.today, current_date) + 7'),
-  ('bw_member_stats', '339', '178, 223', '-- 339: the nights that happened while they were in the band.'),
+  ('bw_member_stats', '339', '178, 223', 'SELECT kept.nights FROM kept WHERE kept.user_id = bm.user_id'),
   ('bw_save_setlist_songs', '340', '188', 'key = CASE WHEN k.has_key THEN k.key ELSE ss.key END'),
   ('bw_member_statement', '338', '207', '-- 338: a fee already paid is on it'),
   ('bw_event_private', '338', '078', '''paid_amount'', e.paid_amount,'),
