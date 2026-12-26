@@ -49,7 +49,6 @@ vi.mock('@/lib/supabase', () => {
 vi.mock('@/lib/AuthContext', () => ({ useAuth: () => ({ user: { id: 'me' }, profile: null }), useOptionalAuth: () => ({ user: { id: 'me' } }) }));
 vi.mock('@/lib/liveV2', async (orig) => ({ ...(await orig<object>()), useLiveV2: () => true }));
 vi.mock('@/lib/services/setlistNotify', () => ({ notifySetlistSaved: vi.fn(), notifySongUpdated: vi.fn() }));
-vi.mock('@/lib/services/notifications', async (orig) => ({ ...(await orig<object>()), notifySongAdded: vi.fn() }));
 const genres = vi.hoisted(() => vi.fn(async (_band: string) => [{ genre: 'Soul' }]));
 vi.mock('@/lib/services/songs', async (orig) => ({ ...(await orig<object>()), getBandGenres: genres }));
 const upload = vi.hoisted(() => vi.fn(async (_band: string, _f: File) => ({ ref: 'sb://song-files/x/audio/a.mp3', kind: 'audio', error: null })));

@@ -8174,8 +8174,8 @@ const dict: Dictionary = {
   "Transpose the band down": "Für die Band tiefer transponieren",
   "Transpose the band up": "Für die Band höher transponieren",
   "A whole playlist, with chords, key and tempo": "Eine ganze Playlist, mit Akkorden, Tonart und Tempo",
-  "Status, genre, transpose, links. Easier on a tablet or a computer.": "Status, Genre, Transponieren, Links. Bequemer auf einem Tablet oder Computer.",
-  "Status, genre, transpose, links, tempo changes, lyrics timing. Easier on a tablet or a computer.": "Status, Genre, Transponieren, Links, Tempowechsel, Text-Timing. Bequemer auf einem Tablet oder Computer.",
+  "Status, genre, transpose, links": "Status, Genre, Transponieren, Links",
+  "Status, genre, transpose, links, tempo changes, lyrics timing": "Status, Genre, Transponieren, Links, Tempowechsel, Text-Timing",
   "New": "Neu",
   "New|genre": "Neu",
   "Added. Save to keep it": "Hinzugefügt. Speichern, um es zu behalten",
@@ -9100,6 +9100,12 @@ const dict: Dictionary = {
   "This chord": "Dieser Akkord",
   "All the chords": "Alle Akkorde",
   "Color of all the chords": "Farbe aller Akkorde",
+  "MusicXML · each player gets their own part": "MusicXML · jeder bekommt seine Stimme",
+  "Remove the digital score": "Digitale Noten entfernen",
+  "Next, who plays what": "Danach: wer spielt was",
+  "Take its chart too, and they go together.": "Nimm auch sein Chart, dann laufen sie zusammen.",
+  "“{title}” is added, its digital score isn’t: open the song and add it again.": "„{title}“ ist hinzugefügt, die digitalen Noten nicht: Öffne den Song und füge sie noch einmal hinzu.",
+  "Color of the chord": "Farbe des Akkords",
   "Color of this chord": "Farbe dieses Akkords",
   "Guitar chords": "Gitarrengriffe",
   "Where the fingers go, with the words. Or tap one chord": "Wo die Finger hingehören, beim Text. Oder tippe auf einen Akkord",
@@ -9300,6 +9306,9 @@ const dict: Dictionary = {
   "Tap a mark, or pull over several. Two fingers move the page.": "Tippe auf ein Zeichen oder zieh über mehrere. Zwei Finger bewegen die Seite.",
   "1 on a page that isn’t here now.": "1 auf einer Seite, die gerade nicht da ist.",
   "{n} on pages that aren’t here now.": "{n} auf Seiten, die gerade nicht da sind.",
+  "Your version of {title} for {band}": "Deine Version von {title} für {band}",
+  "The song was changed meanwhile, so nothing was sent. Open your version to check it again.": "Der Song wurde inzwischen geändert, deshalb wurde nichts gesendet. Öffne deine Version, um sie noch einmal zu prüfen.",
+  "{title} was changed meanwhile, so {band} doesn’t have your version. Open yours to check it again.": "{title} wurde inzwischen geändert, deshalb hat {band} deine Version nicht. Öffne deine, um sie noch einmal zu prüfen.",
 };
 
 export default dict;

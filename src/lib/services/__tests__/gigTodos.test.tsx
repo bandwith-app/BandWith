@@ -42,6 +42,7 @@ vi.mock('../eventEdits', () => ({
 
 import { flushDeletes, resetDeferredDeletes, undoDelete } from '@/lib/deferredDelete';
 import { __resetDeviceAccount, setDeviceAccount } from '@/lib/deviceAccount';
+import { kept } from '@/lib/heldWrites';
 import { clearUnsavedPartsForTests, keepUnsavedParts, tasksPart, unsavedParts } from '@/lib/unsavedEventParts';
 import { clearGigTodosForTests, useGigTodos } from '../gigTodos';
 
@@ -226,6 +227,31 @@ describe('no signal', () => {
     act(() => srv.queue.forEach((cb) => cb()));
     await waitFor(() => expect(r.result.current.tasks[1].waiting).toBeFalsy());
     expect(titles(r)).toEqual(['Rent PA', 'Print setlists']);
+  });
+});
+
+describe('the app closed before it is saved (Dec 26)', () => {
+  const left = () => kept('tap').map((o) => (o.payload as { eventId: string; extras: { tasks: { drafts: unknown[]; originalIds: string[] } } }));
+  it('ticked, added, taken out: on this device from the tap, as the queue would have them; saved or undone, no more', async () => {
+    let answer!: (r: unknown) => void;
+    srv.answer = () => new Promise((r) => { answer = r; });
+    const r = await page();
+    act(() => r.result.current.toggle('pa'));
+    expect(left()).toEqual([expect.objectContaining({ eventId: 'g', extrasOnly: true, extras: { tasks: expect.objectContaining({ drafts: [expect.objectContaining({ id: 'pa', done: true })], originalIds: [] }) } })]);
+    await settle();
+    // Back as it was before the answer: the first may land, so this is said too.
+    act(() => r.result.current.toggle('pa'));
+    expect(left()[0].extras.tasks.drafts).toEqual([expect.objectContaining({ id: 'pa', done: false, was: expect.objectContaining({ done: true }) })]);
+    act(() => void r.result.current.add([{ title: 'Print setlists' }]));
+    expect(left()).toHaveLength(2);
+    srv.answer = null;
+    answer(null);
+    await settle();
+    expect(left()).toEqual([]);
+    act(() => r.result.current.remove('pa'));
+    expect(left()[0].extras.tasks).toMatchObject({ drafts: [], originalIds: ['pa'] });
+    act(() => void undoDelete('todo:pa'));
+    expect(left()).toEqual([]);
   });
 });
 

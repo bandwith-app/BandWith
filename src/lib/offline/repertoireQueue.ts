@@ -32,7 +32,7 @@ import { LIVE_REFUSED_EVENT, readRefusedLiveOps, type RefusedRepertoireChange } 
 import { songIdentity } from '@/lib/songPayload';
 import { carryLineTiming } from '@/lib/lineTimingCarry';
 import { lrcPlacedAgain, type ClockRow } from '@/lib/lrc';
-import { tellSongAdded, type QueuedSetlist, type QueuedSetlistSong, type QueuedSong } from './repertoireReplay';
+import type { QueuedSetlist, QueuedSetlistSong, QueuedSong } from './repertoireReplay';
 import { keepSentRepertoire } from './repertoireSent';
 
 import { MINE_KEPT, touchedFields, withSongEdit, type QueuedSongEdit } from './songEditReplay';
@@ -62,12 +62,11 @@ const enqueueOpts = (owner: string | null | undefined) => (owner !== undefined ?
 
 /**
  * A new song: sent now, or kept on the phone (no signal, a network error, no
- * answer by `cutoffAt`). The band is told only once it is on the server
- * (the caller tells it for `song`; the queue for `queued`).
+ * answer by `cutoffAt`). The server tells the band as it lands there (337).
  */
 export async function createSongOrQueue(
   row: Partial<Song> & { title: string },
-  opts: { bandId: string; owner?: string | null; suggested?: boolean; byName?: string; cutoffAt?: number },
+  opts: { bandId: string; owner?: string | null; suggested?: boolean; cutoffAt?: number },
 ): Promise<SongSent> {
   const id = typeof row.id === 'string' && row.id ? row.id : generateClientId();
   const full = { ...row, id } as QueuedSong['row'];
@@ -77,7 +76,6 @@ export async function createSongOrQueue(
     ...(opts.owner ? { owner: opts.owner } : {}),
     row: full,
     suggested: opts.suggested ?? row.status === 'suggested',
-    ...(opts.byName ? { byName: opts.byName } : {}),
   };
   const keep = async (timedOut: boolean): Promise<SongSent> => {
     try {
@@ -95,7 +93,6 @@ export async function createSongOrQueue(
     void sending.then(async (late) => {
       if (!late?.data || late.error) return;
       await removeQueuedMutations((m) => m.type === 'create_song' && m.payload?.clientId === id && !m.payload?.edited);
-      tellSongAdded(payload, late.data);
     });
     return keep(true);
   }

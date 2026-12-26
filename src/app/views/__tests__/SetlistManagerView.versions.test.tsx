@@ -42,6 +42,8 @@ globalThis.ResizeObserver = class {
 
 import { SetlistManagerView } from '../SetlistManagerView';
 import { isOnlyMine } from '@/lib/mySongs/onlyMine';
+import { reportNetworkStatus } from '@/lib/offline/networkState';
+import { enqueueMutation, getPendingMutations, setOfflineQueueUser } from '@/lib/offline/syncQueue';
 
 const song = (id: string, title: string, band_id = 'vs', over: object = {}) => ({ id, band_id, title, artist: 'Hudson Line', key: 'G', bpm: 100, duration_seconds: 200, status: 'ready', genre: null, lyrics: `[G]${title} words`, notes: null, ...over });
 const songs = [song('s1', 'Porch Song'), song('s2', 'Ferry Lights'), song('s3', 'Valerie')];
@@ -115,6 +117,21 @@ describe('my version, opened from a band’s setlist', () => {
 describe('after a Save of mine', () => {
   const save = (bpm: number) => React.act(() => shown().onEdited(mine, { ...mine, bpm }));
   const sheet = () => screen.queryByTestId('update-bands-sheet');
+
+  it('with no signal it asks too; a yes not sent yet is dropped when mine is changed again', async () => {
+    setOfflineQueueUser('me');
+    reportNetworkStatus(false);
+    try {
+      await openSet();
+      await toMine();
+      await enqueueMutation('share_version', { songId: 'm2', bandId: 'vs' });
+      await React.act(async () => shown().onEdited(mine, { ...mine, bpm: 108 }));
+      expect(await screen.findByTestId('update-bands-sheet')).toBeTruthy();
+      expect(await getPendingMutations()).toEqual([]);
+    } finally {
+      reportNetworkStatus(true);
+    }
+  });
 
   it('asks once: "Only my version" is remembered for that song, and Versions still has it', async () => {
     await openSet();

@@ -133,7 +133,7 @@ export const SetlistReadOnly: React.FC<{
                   <span className={SONG_TITLE}>{song.title}</span>
                   {(song.artist || song.reads) && (
                     <Facts className="bw-label-xs text-muted-foreground mt-1">
-                      {song.artist && <span className="min-w-0 max-w-full truncate">{song.artist}</span>}
+                      {song.artist && <span className="min-w-0 max-w-full [overflow-wrap:anywhere]">{song.artist}</span>}
                       {song.reads && <span className="whitespace-nowrap">{song.reads === 'lyrics' ? t('Lyrics') : t('Chart')}</span>}
                     </Facts>
                   )}

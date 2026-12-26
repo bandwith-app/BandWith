@@ -1,6 +1,7 @@
 import React from 'react';
 import { Check, ChevronDown, FileText, FileMusic, Loader2, Users } from '@/app/components/icons';
 import { ActionSheet, PillButton, type SheetAction } from '@/app/components/bw';
+import { PartName } from '@/app/components/ui/Accidentals';
 import { cn } from '@/app/components/ui/utils';
 import { ScoreView } from '@/app/components/ui/ScoreView';
 import { useTranspose } from '@/app/components/ui/Transpose';
@@ -129,7 +130,7 @@ export const ScorePane: React.FC<{
   const actions: SheetAction[] = [
     ...digital.parts.map((p) => ({
       key: p.id,
-      label: p.name,
+      label: <PartName name={p.name} />,
       hint: p.id === mine ? t('Your part') : undefined,
       icon: check(p.id) ?? <FileMusic />,
       onSelect: () => pick(p.id),
@@ -149,7 +150,7 @@ export const ScorePane: React.FC<{
           aria-label={t('Part: {name}. Change', { name })}
           className="self-start min-h-11 max-w-full inline-flex items-center gap-2 px-4 rounded-full border border-current/30 bw-label-md normal-case"
         >
-          <span className="truncate">{name}</span>
+          <span className="truncate">{part ? <PartName name={name} /> : name}</span>
           {part && part.id === mine && <span className={cn('shrink-0', muted)}>{t('Your part')}</span>}
           <ChevronDown className="w-4 h-4 shrink-0" aria-hidden />
         </button>

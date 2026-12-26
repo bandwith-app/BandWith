@@ -1,4 +1,6 @@
 import React from 'react';
+import { AccText } from '@/app/components/ui/Accidentals';
+import { drawnKey } from '@/lib/accidentalShapes';
 import { raiseAboveOpenPanes } from '@/lib/raiseLayer';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'motion/react';
@@ -1030,7 +1032,7 @@ const NewSongSummary: React.FC<{ song?: SongRow; gone: boolean }> = ({ song, gon
   if (!song) return gone ? <p className="bw-body-sm text-muted-foreground">{t('This song is no longer in the repertoire.')}</p> : null;
   const facts = [
     song.artist,
-    song.key ? t('Key {key}', { key: song.key }) : null,
+    song.key ? t('Key {key}', { key: drawnKey(song.key) }) : null,
     song.bpm ? `${song.bpm} BPM` : null,
     song.duration_seconds ? mmss(song.duration_seconds) : null,
   ].filter(Boolean);
@@ -1065,7 +1067,7 @@ const NewSongSummary: React.FC<{ song?: SongRow; gone: boolean }> = ({ song, gon
   return (
     <Card className="gap-2">
       <span className="bw-h3">{song.title}</span>
-      {facts.length > 0 && <span className="bw-body-sm text-muted-foreground">{facts.join(' · ')}</span>}
+      {facts.length > 0 && <span className="bw-body-sm text-muted-foreground"><AccText text={facts.join(' · ')} /></span>}
       {rows.length > 0 && (
         <ul className="flex flex-col -mx-2" aria-label={t('What the song has')}>
           {rows.map((r) => (
