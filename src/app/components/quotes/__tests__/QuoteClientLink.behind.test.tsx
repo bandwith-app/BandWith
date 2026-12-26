@@ -92,7 +92,8 @@ describe('an old version accepted', () => {
     render(<QuoteClientLink quote={now} onSend={() => {}} onBalance={() => {}} onDeposit={() => {}} onCreateGig={() => {}} onOpenGig={() => {}} />);
     await waitFor(() => expect(screen.getByTestId('quote-main-action').textContent).toBe('Keep what the client accepted'));
     expect(screen.getAllByRole('button', { name: 'Keep what the client accepted' })).toHaveLength(1);
-    expect(screen.getByRole('button', { name: /^Open/ })).toBeTruthy();
+    // The gig's row and the balance's.
+    expect(screen.getAllByRole('button', { name: /^Open/ })).toHaveLength(2);
   });
 
   it('a gig that followed the quote goes back too', async () => {
