@@ -425,9 +425,9 @@ const basics: AreaText = {
           title: "Créer un autre groupe",
           items: [
             "Ouvre **Changer de groupe** et touche **Nouveau groupe**, ou, dans le menu, touche **Nouveau groupe** (« Tu joues dans un autre projet ? »).",
-            "Saisis le **Nom du groupe** et, si tu veux, la **Ville d’attache** et une **Bio / slogan du groupe (facultatif)** : les mêmes champs que tu modifies ensuite dans le menu. La **Devise** est déjà choisie selon l’endroit où se trouve ton appareil : une touche suffit pour la changer.",
-            "Vérifie la ligne sous le nom : la ville, **1 membre** et la formule de départ du groupe, **Free**.",
-            "Touche **Créer un groupe**. Tu es l’admin du nouveau groupe et l’app bascule dessus.",
+            "Saisis le **Nom du groupe** et choisis ce que tu y joues : ce que dit ton profil est déjà choisi.",
+            "**Photo et devise** ouvre la photo du groupe et sa devise, déjà choisie selon l’endroit où se trouve ton appareil. La ville et la bio sont sur la page du groupe, dans le menu.",
+            "Touche **Créer le groupe**. Tu es l’admin du nouveau groupe, qui commence avec la formule **Free**, et l’app bascule dessus.",
             "Si ton compte gère déjà autant de groupes Free que la formule le permet, **Plus de place pour un autre groupe Free** s’ouvre à la place du formulaire.",
           ],
         },

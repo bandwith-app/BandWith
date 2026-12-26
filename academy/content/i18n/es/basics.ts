@@ -424,9 +424,9 @@ const basics: AreaText = {
           title: "Crea otra banda",
           items: [
             "Abre **Cambiar banda** y toca **Nueva banda**, o en el menú toca **Nueva banda** («¿Tocas en otro proyecto?»).",
-            "Escribe el **Nombre de la banda** y, si quieres, la **Ciudad de origen** y una **Bio / eslogan de la banda (opcional)**: los mismos campos que luego editas en el menú. La **Moneda** ya está elegida según dónde está tu dispositivo: la cambias con un toque.",
-            "Revisa la línea bajo el nombre: la ciudad, **1 miembro** y el plan con el que empieza la banda, **Free**.",
-            "Toca **Crear banda**. Eres el admin de la banda nueva y la app cambia a ella.",
+            "Escribe el **Nombre de la banda** y elige qué tocas en ella: lo que dice tu perfil ya está elegido.",
+            "**Foto y moneda** abre la foto de la banda y su moneda, ya elegida según dónde está tu dispositivo. La ciudad y la bio están en la página de la banda, en el menú.",
+            "Toca **Crear la banda**. Eres el admin de la banda nueva, que empieza con el plan **Free**, y la app cambia a ella.",
             "Si tu cuenta ya lleva todas las bandas Free que permite el plan, en lugar del formulario se abre **No hay sitio para otra banda Free**.",
           ],
         },
