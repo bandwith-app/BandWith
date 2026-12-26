@@ -65,7 +65,7 @@ import { addSongsToSet, moveSet, moveSongToSet, removeSet, setNamesBySong } from
 import { UnsavedChangesSheet } from '@/app/components/bw/UnsavedChanges';
 import { useLeaveGuard } from '@/app/components/bw/LeaveGuard';
 import { listEventTasks } from '@/lib/services/eventTasks';
-import { getBandPricing, hasBandRates, ratesNeverSet, unreadPricing, type BandPricingSettings } from '@/lib/services/pricing';
+import { getBandPricing, hasBandRates, ratesNeverSet, unreadPricing, usualLineupSize, type BandPricingSettings } from '@/lib/services/pricing';
 import { todayLocal } from '../../../lib/dates';
 import { userMessage } from '@/lib/userError';
 import { deleteEventDraft, newDraftId, saveEventDraft, type EventDraft } from '@/lib/wizardDrafts';
@@ -221,7 +221,7 @@ const EditAccordionCard: React.FC<{
     <div
       className={cn(
         'rounded-[24px] bg-card text-card-foreground p-4 flex flex-col',
-        hasWarning && 'ring-[1.5px] ring-inset ring-warning'
+        hasWarning && 'ring-[1.5px] ring-inset ring-foreground'
       )}
     >
       <button
@@ -235,7 +235,7 @@ const EditAccordionCard: React.FC<{
             {stepNumber && <span className="bw-label-sm text-muted-foreground">{stepNumber}</span>}
             <span className="bw-label-md text-foreground">{title}</span>
             {hasWarning && (
-              <Tag variant="outline" icon={<AlertCircle />} className="border-warning text-warning">
+              <Tag variant="outline" icon={<AlertCircle />} className="border-foreground text-foreground">
                 {warningLabel ?? t('Needs attention')}
               </Tag>
             )}
@@ -576,15 +576,15 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
     if (editingEvent.eventType) return editingEvent.eventType as EventType;
     const s = editingEvent.status?.toUpperCase();
     if (s === 'REHEARSAL') return 'rehearsal';
-    if (s === 'QUOTED' || s === 'QUOTE') return 'wedding';
-    return 'club';
+    if (s === 'QUOTED' || s === 'QUOTE') return 'other';
+    return 'gig';
   }, [editingEvent]);
 
-  // Default eventType is null for quotes unless editing or explicitly passed
+  // No kind picked = none said (2.0): a new gig is a plain gig, never a "Club" nobody chose.
   const defaultEventType: EventType | null =
     initialType && initialType !== ('quote' as any)
       ? initialType
-      : editingType || (modalCategory === 'quote' ? null : 'club');
+      : editingType || (modalCategory === 'quote' ? null : 'gig');
 
   const [eventType, setEventType] = useState<EventType | null>(() => (ds?.eventType as EventType | null | undefined) ?? defaultEventType);
   // iPhone Duo: the wizard's close sits in the system column under the clock
@@ -803,7 +803,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
         let lineup = selectedMembers;
         if (!usualLineupAppliedRef.current && !lineupTouchedRef.current && MEMBERS.length > 0) {
           usualLineupAppliedRef.current = true;
-          lineup = defaultGigLineup({ memberIds: MEMBERS.map(m => m.id), currentUserMemberId, coreCount: settings.core_members_count });
+          lineup = defaultGigLineup({ memberIds: MEMBERS.map(m => m.id), currentUserMemberId, coreCount: usualLineupSize(settings, MEMBERS.length) });
           // Not a change of the user's: an untouched form stays untouched (closing it doesn't ask to save a draft).
           setGivenMembers(lineup);
           setSelectedMembers(lineup);
@@ -1079,7 +1079,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
           ? t(EVENT_TYPE_OPTIONS.find(o => o.value === eventType)?.label ?? rawLabel)
           : t('Event');
     if (details.clientName.trim()) {
-      return `${typeLabel} - ${details.clientName.trim()}`;
+      return !eventType || eventType === 'gig' ? details.clientName.trim() : `${typeLabel} - ${details.clientName.trim()}`;
     }
     // No title, no client: the venue names the gig ("Gig at Blue Lantern"),
     // never the placeholder "New gig" (owner, Dec 15).
@@ -1263,8 +1263,8 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
             : // Urgent 12-20 #71: an edit brought to $0 saves 0, not the old fee.
               String(isEditing ? grandTotalFee : grandTotalFee || details.pay || '0'),
       },
-      eventType: (eventType || (modalCategory === 'quote' ? 'wedding' : 'club')) as EventType,
-      _originalEventType: editingEvent?.eventType || eventType || 'club',
+      eventType: (eventType || 'gig') as EventType,
+      _originalEventType: editingEvent?.eventType || eventType || 'gig',
       // The lineup this edit started from: only the change from it is
       // saved, online and from the offline queue (Codex review 12-13 A3).
       // Always, also when the lineup could not be read (re-review M1): without it
@@ -1742,11 +1742,13 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
   };
 
   // ── Shared field blocks (wizard steps and edit view) ─────────
-  const selectEventType = (value: EventType) => {
+  const selectEventType = (picked: EventType) => {
+    // A second tap takes the kind back: a plain gig again.
+    const value = picked === eventType ? 'gig' : picked;
     setEventType(value);
     if (!titleManuallyEdited) {
       const typeLabel = value.charAt(0).toUpperCase() + value.slice(1);
-      const title = details.clientName ? `${typeLabel} - ${details.clientName}` : '';
+      const title = details.clientName ? (value === 'gig' ? details.clientName : `${typeLabel} - ${details.clientName}`) : '';
       setDetails(prev => ({ ...prev, title }));
     }
   };
@@ -1754,8 +1756,8 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
   const handleClientChange = (val: string) => {
     setDetails(prev => ({ ...prev, clientName: val }));
     if (!titleManuallyEdited) {
-      const typeLabel = eventType ? eventType.charAt(0).toUpperCase() + eventType.slice(1) : 'Event';
-      const title = val ? `${typeLabel} - ${val}` : '';
+      const typeLabel = eventType && eventType !== 'gig' ? eventType.charAt(0).toUpperCase() + eventType.slice(1) : '';
+      const title = val && typeLabel ? `${typeLabel} - ${val}` : val;
       setDetails(prev => ({ ...prev, title }));
     }
   };
@@ -2554,7 +2556,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
             testId="gig-kind"
             title={t('Kind of gig')}
             summary={[
-              eventType && eventType !== 'gig' ? eventTypeLabels[eventType]?.label ?? eventType : t('Gig'),
+              eventType && eventType !== 'gig' ? eventTypeLabels[eventType]?.label ?? eventType : t('Not set'),
               setting ? settingCap(setting) : null,
               details.guests > 0 ? t('~{count} guests', { count: details.guests }) : null,
             ].filter(Boolean).join(' · ')}
@@ -3062,7 +3064,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
       <div className="flex flex-col gap-2 min-w-0">
         {dateNudge && !details.date && (
           <p role="alert" data-testid="gig-date-needed" className="bw-body-sm text-foreground flex items-center gap-2">
-            <Calendar className="w-4 h-4 shrink-0 text-warning" aria-hidden />
+            <Calendar className="w-4 h-4 shrink-0 text-foreground" aria-hidden />
             {t('Pick the gig’s date to go on. You can change it later.')}
           </p>
         )}
@@ -3331,7 +3333,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
               data-testid="gig-date-needed"
               className={cn('bw-body-sm mb-3 flex items-center gap-2', dateNudge ? 'text-foreground' : 'text-muted-foreground')}
             >
-              <Calendar className={cn('w-4 h-4 shrink-0', dateNudge && 'text-warning')} aria-hidden />
+              <Calendar className={cn('w-4 h-4 shrink-0', dateNudge && 'text-foreground')} aria-hidden />
               {t('Pick the day to create the gig. The rest can wait.')}
             </p>
           ) : !placeSet || selectedMembers.length === 0 ? (

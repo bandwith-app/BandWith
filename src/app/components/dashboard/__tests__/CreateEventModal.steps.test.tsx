@@ -127,6 +127,12 @@ describe('the phone’s new gig: one page (2.0)', () => {
     expect(screen.getByRole('button', { name: /^Client/ }).textContent).toContain('Maya Chen');
   });
 
+  // Two-day walk, Dec 25: a new gig was a "Club" gig though nobody had said it.
+  it('a new gig has no kind until somebody picks one', () => {
+    open();
+    expect(within(screen.getByTestId('gig-extras')).getByRole('button', { name: /^Kind of gig/ }).textContent).toContain('Not set');
+  });
+
   it('who plays is folded with its count and its fees; a tap opens musicians and fees', () => {
     open(draftAt(0, 4));
     const row = screen.getByRole('button', { name: /^Who plays/ });

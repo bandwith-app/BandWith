@@ -228,9 +228,9 @@ describe('#155: one rule for the pipeline, one total per currency', () => {
     renderList(ALL);
     const usd = screen.getByTestId('quotes-pipeline-USD');
     // Draft $1,900 + discussing $4,700; the accepted $3,600 and the euros are not in it.
-    expect(usd.textContent).toBe('2 open quotes$6,600');
+    expect(usd.textContent).toBe('2 open quotes·$6,600');
     const eur = screen.getByTestId('quotes-pipeline-EUR');
-    expect(eur.textContent).toBe('1 open quote€1,000');
+    expect(eur.textContent).toBe('1 open quote·€1,000');
     expect(screen.getByTestId('quotes-pipeline').textContent).not.toMatch(/deals?/);
   });
 
@@ -838,5 +838,13 @@ describe('review 3 M3 + L5', () => {
     await waitFor(() => expect(screen.queryByText('detail duplicate')).toBeNull());
     expect(screen.queryByText(/Year-End Gala/)).toBeNull();
     expect(screen.getByText('Couldn’t load your quotes')).toBeTruthy();
+  });
+});
+
+// Two-day walk, Dec 25: "Dana Whitfield / DANA WHITFIELD", and "Sent today / sent Nov 16".
+describe('a quote with no title of its own', () => {
+  it('says its client once', () => {
+    renderList([quote(9, { status: 'draft', client_name: 'Dana Whitfield', event_name: 'Dana Whitfield', event_date: `${Y}-11-28`, total: 1300 })]);
+    expect(card('Dana Whitfield').textContent!.match(/Dana Whitfield/g)).toHaveLength(1);
   });
 });

@@ -12,7 +12,6 @@ import {
 import { Card, IconButton, SearchField } from '@/app/components/bw/Screen';
 import { PillButton } from '@/app/components/bw/Form';
 import { SegmentedTabs } from '@/app/components/bw/SegmentedTabs';
-import { ROW_TITLE } from '@/app/components/home/HomeLabel';
 import { QuoteGroups } from '@/app/components/quotes/QuoteGroups';
 import { useQuoteSignals } from '@/app/components/quotes/useQuoteSignals';
 import type { QuoteTurn } from '@/lib/quoteTurn';
@@ -1235,31 +1234,32 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
           </div>
         )}
 
-        {/* 2.0: what the open quotes are worth, in one line; the chart opens under it. */}
+        {/* 2.0: what the open quotes are worth, in one calm line (what waits for you is first); the chart opens under it. */}
         {pipeline.length > 0 && !searching && (
-          <section className="rounded-[24px] bg-card text-card-foreground overflow-hidden" onClick={(e) => e.stopPropagation()}>
+          <section onClick={(e) => e.stopPropagation()}>
             <button
               type="button"
               aria-expanded={chartOpen}
               aria-controls="quotes-chart"
               onClick={() => setChartOpen((v) => !v)}
-              className="w-full min-h-[64px] px-4 py-3 flex items-center gap-3 text-left cursor-pointer focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foreground"
+              className="w-full min-h-11 flex items-center gap-3 text-left cursor-pointer focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foreground"
             >
               {/* 12-20 #155: one total per currency, never dollars and euros added up. */}
               <span className="flex-1 min-w-0 flex flex-col gap-2" data-testid="quotes-pipeline">
                 {pipeline.map((row) => (
-                  <span key={row.currency} data-testid={`quotes-pipeline-${row.currency}`} className="flex items-baseline justify-between gap-x-3 gap-y-1 flex-wrap min-w-0">
-                    <span className="bw-label-sm text-muted-foreground">
+                  <span key={row.currency} data-testid={`quotes-pipeline-${row.currency}`} className="flex items-baseline gap-x-2 gap-y-1 flex-wrap min-w-0 bw-label-sm text-muted-foreground">
+                    <span>
                       {row.count === 1 ? t('{count} open quote', { count: row.count }) : t('{count} open quotes', { count: row.count })}
                     </span>
-                    <span className={ROW_TITLE}>{formatQuoteMoney(row.total, currencySymbol(row.currency), intlLocale())}</span>
+                    <span aria-hidden>·</span>
+                    <span className="tabular-nums">{formatQuoteMoney(row.total, currencySymbol(row.currency), intlLocale())}</span>
                   </span>
                 ))}
               </span>
               <ChevronDown className={'w-5 h-5 shrink-0 text-muted-foreground transition-transform' + (chartOpen ? ' rotate-180' : '')} aria-hidden />
             </button>
             {chartOpen && (
-              <div id="quotes-chart" className="dark bg-sheet text-sheet-foreground rounded-[20px] m-1 mt-0 p-5 pt-4">
+              <div id="quotes-chart" className="dark bg-sheet text-sheet-foreground rounded-[20px] mt-1 p-5 pt-4">
           {/* One dot column per active quote: height = value, colour = likelihood */}
           {chartQuotes.length === 0 ? (
             <p className="bw-body-sm text-sheet-foreground/70 py-6 text-center">{t('No pipeline data')}</p>

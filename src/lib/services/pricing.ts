@@ -64,6 +64,8 @@ export interface BandPricingSettings {
 
   // Legacy fields kept in sync for backward compatibility
   core_members_count: number;
+  /** The band picked that size itself (2.0). Without it the app's own 4 is nobody's choice (usualLineupSize). */
+  core_members_chosen?: boolean;
   core_member_rate: number;
   session_musician_rate: number;
   ceremony_musician_fee: number;
@@ -874,6 +876,16 @@ const notAdminAnswers = new WeakSet<BandPricingSettings>();
  */
 export function hasBandRates(settings: BandPricingSettings): boolean {
   return !ratesNeverSet(settings) && !fallbackAnswers.has(settings) && !notAdminAnswers.has(settings);
+}
+
+/**
+ * How many play when nobody said otherwise. The price list starts at 4 and is saved whole, so a 4 the
+ * band never picked is not a choice: everybody plays (a band of five was sold as a "4-piece band").
+ */
+export function usualLineupSize(settings: Pick<BandPricingSettings, 'core_members_count' | 'core_members_chosen'>, members: number): number {
+  const size = settings.core_members_count;
+  const picked = !!size && (settings.core_members_chosen === true || size !== DEFAULT_BAND_PRICING.core_members_count);
+  return picked || members <= 0 ? size || members || DEFAULT_BAND_PRICING.core_members_count : members;
 }
 
 /** What a musician's fee comes from. */

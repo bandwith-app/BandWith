@@ -25,7 +25,7 @@ vi.mock('@/lib/BandContext', () => ({ useBand: () => ({ selectedBand: { id: 'ban
 vi.mock('@/lib/AuthContext', () => ({ useAuth: () => ({ user: { id: 'leo' } }) }));
 vi.mock('@/lib/usePlan', () => ({ usePlan: () => null }));
 vi.mock('@/app/hooks/useData', () => ({ useDashboardData: () => ({ data: null, loading: false }) }));
-vi.mock('@/app/hooks/usePayoutsDue', () => ({ usePayoutsDue: () => [] }));
+vi.mock('@/app/hooks/usePayoutsDue', () => ({ usePayoutsStatus: () => ({ due: [], awaiting: [] }) }));
 vi.mock('@/lib/services/memberStats', () => ({ getMemberStats: async () => ({ data: [], error: null }) }));
 vi.mock('@/lib/services/bands', async (orig) => ({ ...(await orig<typeof import('@/lib/services/bands')>()), getBandMembers: async () => ({ data: [], error: null }) }));
 vi.mock('@/app/components/dashboard/MemberStatsCard', async (orig) => {
@@ -248,5 +248,16 @@ describe('Analytics: money overview (plan F6)', () => {
     open(true);
     await screen.findByTestId('money-overview');
     expect(screen.queryByTestId('analytics-columns')).toBeNull();
+  });
+});
+
+// Owner's rules, Dec 25: one thing is first, one lime button.
+describe('Money: what comes first', () => {
+  it('what clients owe is the first number; only its first row asks in lime', async () => {
+    open(true);
+    const owing = await screen.findByTestId('money-owing');
+    expect(within(owing).getByTestId('money-head').lastElementChild!.className).toContain('bw-display-xl');
+    const lime = screen.getAllByRole('button').filter((b) => b.className.split(' ').includes('bg-accent'));
+    expect(lime.map((b) => b.textContent)).toEqual(['Remind']);
   });
 });

@@ -63,7 +63,7 @@ export const MyEarningsCard: React.FC<{ bandId: string; bandName?: string | null
 
   return (
     <section className="flex flex-col gap-3 min-w-0" data-testid="money-mine" aria-label={t('Owed to you')}>
-      <MoneyHead title={t('Owed to you')} total={moneyByCurrency(sums, (x) => x.due, format)} />
+      <MoneyHead title={t('Owed to you')} rank={3} total={moneyByCurrency(sums, (x) => x.due, format)} />
       <button
         type="button"
         onClick={() => setOpen(true)}
