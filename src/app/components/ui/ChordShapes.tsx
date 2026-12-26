@@ -9,16 +9,20 @@ import { drawing, shapesFor } from '@/lib/songPage/shapes';
 export type ShapeMap = Record<string, string>;
 export const shapeOf = (chord: string, own?: ShapeMap): string | undefined => own?.[chord] ?? shapesFor(chord)[0];
 
-/** A tap on a chord over the words, where a page shows its shape; null: a chord is only read. */
+/** A tap on a chord, where a page shows its shape; null: a chord is only read. */
 export const ChordTapContext = React.createContext<((chord: string, el: Element) => void) | null>(null);
-/** What makes the chord's name something to tap: a finger's room around it, up and at its sides, never over its word. */
-export function useChordTap() {
+const OVER_WORDS = 'before:-top-5 before:-bottom-1 before:-left-2 before:-right-2';
+/** In its bar: a finger's room, never over the next chord. */
+const IN_BAR = 'before:-inset-y-2.5 before:-inset-x-1';
+/** What makes the chord's name something to tap: a finger's room around it, up and at its sides, never over its word. `alone`: the only one of its bar. */
+export function useChordTap(bar = false) {
   const tap = React.useContext(ChordTapContext);
   const down = React.useRef(0);
-  return (chord: string): React.HTMLAttributes<HTMLElement> & { className?: string } =>
+  return (chord: string, alone = false): React.HTMLAttributes<HTMLElement> & { className?: string; 'data-tap-chord'?: true } =>
     tap
       ? {
-          className: "relative cursor-pointer before:absolute before:-top-5 before:-bottom-1 before:-left-2 before:-right-2 before:content-['']",
+          'data-tap-chord': true,
+          className: cn("relative cursor-pointer before:absolute before:content-['']", bar ? cn(IN_BAR, alone && 'before:min-w-11') : OVER_WORDS),
           onPointerDown: (e) => {
             down.current = e.timeStamp;
           },

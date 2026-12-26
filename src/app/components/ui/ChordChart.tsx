@@ -1,6 +1,7 @@
 import React from 'react';
 import { chordLabel, keyLabel, type ChartBar, type SongChart } from '@/lib/ireal';
 import { chordTokenSymbol, textSymbols } from '@/lib/musicSymbols';
+import { useChordTap } from './ChordShapes';
 import { MusicSymbol, SymbolLegend } from './MusicSymbol';
 import { ChevronDown } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
@@ -56,6 +57,7 @@ export const closingSign = (bar: ChartBar) =>
  */
 const Bar: React.FC<{ bar: ChartBar; muted: string; line: string; cell?: string; changed?: boolean }> = ({ bar, muted, line, cell, changed }) => {
   const tr = useT();
+  const tapOn = useChordTap(true);
   const closing = closingSign(bar);
   const marks = textSymbols(bar.text);
   const top = !!(bar.ending || bar.segno || bar.coda || bar.fermata);
@@ -101,9 +103,10 @@ const Bar: React.FC<{ bar: ChartBar; muted: string; line: string; cell?: string;
             );
           }
           const label = chordLabel(c);
+          const tap = tapOn(c, bar.chords.length === 1);
           return (
             // Chord-level follow (chordSync.ts): "section:bar" on the cell + the token index here.
-            <span key={i} data-chord={i} className="font-semibold whitespace-nowrap" style={{ fontSize: chordFontSize(label, bar) }}>
+            <span key={i} data-chord={i} {...tap} className={cn('font-semibold whitespace-nowrap', tap.className)} style={{ fontSize: chordFontSize(label, bar) }}>
               {label}
             </span>
           );
