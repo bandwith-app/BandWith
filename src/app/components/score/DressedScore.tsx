@@ -111,7 +111,7 @@ const Marks: React.FC<{ boxes: Box[]; host: HTMLElement; over: Map<number, Over>
     }
   }, [puts, host, boxes]);
   return (
-    <div ref={row} data-marks className="absolute inset-0 pointer-events-none">
+    <div ref={row} data-measured data-marks className="absolute inset-0 pointer-events-none">
       {puts.map(({ i, line, over: v, at, x, y, right }) =>
         at === 'a' ? (
           <span key={`${i}a${line}`} data-bar-mark="a" data-of={i} className="absolute flex items-center gap-2 whitespace-nowrap" style={{ left: x, top: y + (v.cues.length > 1 ? (line - (v.cues.length - 1)) * 4 : 0) }}>

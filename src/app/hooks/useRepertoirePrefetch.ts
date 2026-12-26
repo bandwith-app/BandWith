@@ -3,7 +3,7 @@ import { Capacitor } from '@capacitor/core';
 import { onAppResume } from '@/lib/appResume';
 import { LIVE_PACK_CHOICE_EVENT, readChoice, waitsForWifi } from '@/lib/livePackConsent';
 import { refreshKeptRepertoire } from '@/lib/offline/repertoire';
-import { keepRepertoireScores, scoresKeptSince } from '@/lib/score/ahead';
+import { keepRepertoireScores, keepRepertoireStaff, scoresKeptSince } from '@/lib/score/ahead';
 import { onConnectionChange } from '@/lib/connection';
 
 /**
@@ -49,6 +49,7 @@ export function useRepertoirePrefetch(userId: string | null | undefined, bandIds
           if (!app) await idle();
           if (!alive || waitsForWifi(userId)) return;
           await refreshKeptRepertoire(userId, id).catch(() => false);
+          if (!app && alive && !waitsForWifi(userId)) await keepRepertoireStaff(userId, id).catch(() => false);
           if (scoresMay() && kept()) await keepRepertoireScores(userId, id, () => scoresMay() && kept()).catch(() => false);
         }
       } finally {
