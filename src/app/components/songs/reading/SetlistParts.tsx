@@ -116,13 +116,11 @@ export const NextCard: React.FC<{ set: SongInSetlist; onTurn: (dir: 1 | -1) => v
       {prev && <IconButton label={t('Previous song: {title}', { title: prev.title })} className="border-border" icon={<SkipBack />} onClick={() => onTurn(-1)} />}
       {next ? (
         <button type="button" onClick={() => onTurn(1)} className="flex-1 min-w-0 min-h-14 flex items-center gap-3 px-4 py-3 rounded-[16px] bg-card text-card-foreground text-left active:scale-[var(--press-scale,0.97)] transition-transform">
-          <span className="flex-1 min-w-0 flex flex-col gap-1">
-            <span className="flex flex-wrap items-baseline justify-between gap-x-3">
-              <span className="bw-label-xs text-muted-foreground">{t('Next', { context: 'song' })}</span>
-              {/* Up here, so the name has the whole width: it is never cut at a larger text. */}
-              <Facts song={next} />
-            </span>
-            <span className={SONG_TITLE}>{next.title}</span>
+          {/* Heard as Next, the name, its key; the key is drawn over the name, which has the whole width and is never cut. */}
+          <span className="flex-1 min-w-0 grid grid-cols-[1fr_auto] items-baseline gap-x-3 gap-y-1">
+            <span className="bw-label-xs text-muted-foreground">{t('Next', { context: 'song' })}</span>
+            <span className={cn(SONG_TITLE, 'row-start-2 col-span-2')}>{next.title}</span>
+            <Facts song={next} className="row-start-1 col-start-2" />
           </span>
           <SkipForward className="w-5 h-5 shrink-0" aria-hidden />
         </button>
