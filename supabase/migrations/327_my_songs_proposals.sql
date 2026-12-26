@@ -12,21 +12,28 @@
 -- Neither writes on a band's song that changed while somebody was looking at it (as 304).
 --
 -- What never travels: my own notes and files, a recording or a sheet kept for My songs or for another
--- band, who else sings.
+-- band, who sings what: the band's own voices stay on its lines when it takes my words
+-- (bw_keep_voice_parts, the app's keepVoiceParts).
+-- What is too long is not sent: 100,000 characters of words (as 108), a megabyte in all.
+-- One push for the same song in five minutes, however often it is taken back and sent again; the
+-- admins' list always has it.
 -- Seen by the admins and by who sent it, until they say yes: a song proposed from My songs. Songs
 -- suggested as before (from_my_songs false) are seen by the whole band, as before; so is one an
--- admin has already put in a setlist, or the others would have a hole in it.
+-- admin has already put in a setlist, or the others would have a hole in it. Until then the band is
+-- not told either when an admin saves it (107).
 --
 -- Apps already installed don't know a 'version': bw_review_song_suggestion refuses it ('Update
 -- BandWith to review this') and writes nothing.
--- When a My songs place goes (its owner deletes the account), what still waits for an answer goes
--- too. What a band accepted is the band's.
+-- Out of the band, or with my song deleted, what still waits is taken back (but a song the band has in
+-- a setlist: the admins answer). When a My songs place goes (its owner deletes the account), what
+-- waits goes. What a band accepted is the band's.
 --
--- Four functions are changed in the body that is live, not copied, so nothing of 323 is undone:
+-- Five functions are changed in the body that is live, not copied, so nothing of 323 is undone:
 --   bw_trg_song_suggestion_fill    keeps what a 'version' carries
 --   bw_song_suggestion_text        two texts more, six languages
 --   bw_trg_song_suggested          the message, and that it comes from My songs
 --   bw_review_song_suggestion      refuses a 'version'
+--   bw_notify_song_updated         says nothing of a song proposed quietly
 --
 -- Additive: no row is changed. Needs 326. Run twice: same result.
 -- Undo. What still waits for an answer goes, or the whole band would see it; so do the versions, which
@@ -46,12 +53,13 @@
 --       DELETE FROM public.songs WHERE id = g.song_id AND status = 'suggested';
 --     END IF;
 --   END LOOP;
---   -- The four functions without what 327 put in them.
+--   -- The five functions without what 327 put in them.
 --   FOR r IN SELECT * FROM (VALUES
---     ('public.bw_trg_song_suggestion_fill()', $a$  ELSIF NEW\.kind = 'version' THEN\n    NULL; -- 327[^\n]*\n$a$, ''),
+--     ('public.bw_trg_song_suggestion_fill()', $a$  ELSIF NEW\.kind = 'version' THEN\n    PERFORM [^\n]* -- 327[^\n]*\n$a$, ''),
 --     ('public.bw_song_suggestion_text(text, text, jsonb)', $a$    WHEN 'version\.title' THEN [^\n]*\n    WHEN 'version\.body' THEN [^\n]*\n$a$, ''),
 --     ('public.bw_trg_song_suggested()', $a$    -- 327[^\n]*\n([^\n]*created_by), message, from_my_songs\)\n([^\n]*v_by), nullif[^\n]*\n[^\n]*\);$a$, E'\\1)\n\\2);'),
---     ('public.bw_review_song_suggestion(uuid, text, text, jsonb, boolean)', $a$  -- 327[^\n]*\n  IF g\.kind = 'version' THEN\n[^\n]*\n  END IF;\n$a$, '')
+--     ('public.bw_review_song_suggestion(uuid, text, text, jsonb, boolean)', $a$  -- 327[^\n]*\n  IF g\.kind = 'version' THEN\n[^\n]*\n  END IF;\n$a$, ''),
+--     ('public.bw_notify_song_updated(uuid, text[])', $a$  -- 327[^\n]*\n  IF public\.bw_song_proposed_quietly[^\n]*\n$a$, '')
 --   ) x(fn, added, was) LOOP
 --     v_def := pg_get_functiondef(r.fn::regprocedure);
 --     IF v_def !~ r.added THEN
@@ -62,8 +70,14 @@
 -- END
 -- $u$;
 -- DROP POLICY songs_proposed_admins_only ON public.songs;
+-- DROP POLICY song_suggestions_not_by_hand ON public.song_suggestions;
 -- DROP TRIGGER bw_my_songs_going ON public.bands;
--- DROP FUNCTION public.bw_song_proposed_quietly(uuid), public.bw_trg_my_songs_going(), public.bw_propose_song(uuid, uuid, text, jsonb),
+-- DROP TRIGGER bw_my_songs_left_band ON public.band_members;
+-- DROP TRIGGER bw_my_songs_link_gone ON public.song_links;
+-- DROP TRIGGER bw_notifications_my_songs_again ON public.notifications;
+-- DROP FUNCTION public.bw_song_proposed_quietly(uuid), public.bw_trg_my_songs_going(), public.bw_trg_my_songs_left_band(),
+--   public.bw_trg_my_songs_link_gone(), public.bw_trg_my_songs_again(), public.bw_take_back_my_proposal(uuid),
+--   public.bw_song_proposal_fits(jsonb), public.bw_keep_voice_parts(text, text), public.bw_propose_song(uuid, uuid, text, jsonb),
 --   public.bw_review_song_version(uuid, text, text[], text, jsonb), public.bw_suggest_my_song(public.songs, uuid, uuid, text),
 --   public.bw_accept_song_parts(uuid, jsonb, text[]), public.bw_pick_song_parts(jsonb, text[]);
 -- ALTER TABLE public.song_suggestions DROP COLUMN from_my_songs;
@@ -86,6 +100,10 @@ $$;
 
 ALTER TABLE public.song_suggestions ADD COLUMN IF NOT EXISTS from_my_songs boolean NOT NULL DEFAULT false;
 COMMENT ON COLUMN public.song_suggestions.from_my_songs IS '327: sent from My songs. A new song is seen by the admins and its author only, until accepted; what waits goes with the author''s account.';
+-- Only the functions below say so, and only they write a 'version'.
+DROP POLICY IF EXISTS song_suggestions_not_by_hand ON public.song_suggestions;
+CREATE POLICY song_suggestions_not_by_hand ON public.song_suggestions AS RESTRICTIVE FOR INSERT TO authenticated
+  WITH CHECK (NOT from_my_songs AND kind <> 'version');
 ALTER TABLE public.song_suggestions DROP CONSTRAINT IF EXISTS song_suggestions_kind_check;
 ALTER TABLE public.song_suggestions ADD CONSTRAINT song_suggestions_kind_check CHECK (kind IN ('new_song', 'lyrics', 'chords', 'note', 'version'));
 
@@ -99,7 +117,7 @@ BEGIN
     ('public.bw_trg_song_suggestion_fill()', $a$  ELSE
     -- new_song:$a$,
      $b$  ELSIF NEW.kind = 'version' THEN
-    NULL; -- 327: what bw_propose_song wrote (the apps' own rule lets them insert no such row)
+    PERFORM public.bw_song_proposal_fits(NEW.proposed); -- 327: what bw_propose_song wrote
   ELSE
     -- new_song:$b$),
     ('public.bw_song_suggestion_text(text, text, jsonb)', $a$    WHEN 'message.suffix' THEN$a$,
@@ -117,13 +135,17 @@ BEGIN
   IF g.kind = 'version' THEN
     RAISE EXCEPTION 'Update BandWith to review this' USING ERRCODE = '22023', HINT = 'app_update';
   END IF;
-  IF g.status IS DISTINCT FROM 'pending' THEN$b$)
+  IF g.status IS DISTINCT FROM 'pending' THEN$b$),
+    ('public.bw_notify_song_updated(uuid, text[])', $a$  -- Known fields only, in a fixed order.$a$,
+     $b$  -- 327: not the band's news until an admin says yes.
+  IF public.bw_song_proposed_quietly(p_song_id) THEN RETURN 0; END IF;
+  -- Known fields only, in a fixed order.$b$)
   ) AS x(fn, was, now)
   LOOP
     v_def := pg_get_functiondef(r.fn::regprocedure);
     CONTINUE WHEN strpos(v_def, r.now) > 0;
     IF (length(v_def) - length(replace(v_def, r.was, ''))) / length(r.was) <> 1 THEN
-      RAISE EXCEPTION '327: % is not as 108 and 267 left it', r.fn;
+      RAISE EXCEPTION '327: % is not as 107, 108 and 267 left it', r.fn;
     END IF;
     EXECUTE replace(v_def, r.was, r.now);
   END LOOP;
@@ -131,6 +153,17 @@ END
 $do$;
 
 -- ── Proposing ───────────────────────────────────────────────────────────────
+/** What may be sent: 108's limit for the words, and one for the whole (text, before the database packs it). */
+CREATE OR REPLACE FUNCTION public.bw_song_proposal_fits(p_song jsonb)
+RETURNS void LANGUAGE plpgsql IMMUTABLE SET search_path TO 'public'
+AS $$
+BEGIN
+  IF char_length(coalesce(p_song ->> 'lyrics', '')) > 100000 OR octet_length(p_song::text) > 1000000 THEN
+    RAISE EXCEPTION 'song_suggestions: song too long' USING ERRCODE = '22001';
+  END IF;
+END;
+$$;
+
 /** My song to a band. {status}:
       pending    with the admins
       added      I'm one of them: it is in (p_seen: the band's song as I was looking at it)
@@ -153,6 +186,7 @@ DECLARE
   v_parts text[];
   v_new uuid;
   v_id uuid;
+  v_again boolean;
 BEGIN
   SELECT b.name INTO v_band FROM bands b WHERE b.id = p_band_id AND b.personal_owner IS NULL;
   SELECT x.* INTO m FROM songs x JOIN bands b ON b.id = x.band_id WHERE x.id = p_song_id AND b.personal_owner = v_uid;
@@ -166,6 +200,12 @@ BEGIN
   v_admin := public.bw_is_band_admin(p_band_id, v_uid);
   v_mine := public.bw_song_fields(m);
   SELECT * INTO k FROM song_links x WHERE x.song_id = m.id AND x.band_id = p_band_id;
+
+  -- This song sent in the last five minutes, or anything of mine in the last one (108's own limit), also
+  -- if taken back since: the admins' phones are left alone (bw_trg_my_songs_again).
+  v_again := EXISTS (SELECT 1 FROM song_suggestions g
+                      WHERE g.created_by = v_uid AND g.band_id = p_band_id AND g.from_my_songs AND g.created_at > now() - interval '5 minutes'
+                        AND (g.id = k.suggestion_id OR g.song_id = k.source_song_id OR g.song_title = m.title OR g.created_at > now() - interval '1 minute'));
 
   -- The one still waiting makes room for this one: suggestion first, then song, as every review.
   FOR v_id IN SELECT g.id FROM song_suggestions g
@@ -194,7 +234,9 @@ BEGIN
     IF v_admin THEN
       v_new := public.bw_copy_song_row(m, p_band_id, v_uid, 'learning', false);
     ELSE
+      PERFORM set_config('bw.my_songs_again', CASE WHEN v_again THEN '1' ELSE '' END, true);
       v_new := public.bw_suggest_my_song(m, p_band_id, v_uid, v_message);
+      PERFORM set_config('bw.my_songs_again', '', true);
       SELECT g.id INTO v_id FROM song_suggestions g WHERE g.song_id = v_new AND g.kind = 'new_song';
     END IF;
     INSERT INTO song_links (song_id, owner_id, band_id, band_name, source_song_id, base, suggestion_id)
@@ -218,9 +260,11 @@ BEGIN
     UPDATE song_links SET base = base || public.bw_pick_song_parts(v_mine, v_parts), suggestion_id = NULL, updated_at = now() WHERE id = k.id;
     RETURN jsonb_build_object('status', 'added');
   END IF;
+  PERFORM set_config('bw.my_songs_again', CASE WHEN v_again THEN '1' ELSE '' END, true);
   INSERT INTO song_suggestions (band_id, song_id, kind, proposed, original, message, created_by, from_my_songs)
   VALUES (p_band_id, s.id, 'version', public.bw_pick_song_parts(v_mine, v_parts), public.bw_pick_song_parts(k.base, v_parts), v_message, v_uid, true)
   RETURNING id INTO v_id;
+  PERFORM set_config('bw.my_songs_again', '', true);
   UPDATE song_links SET suggestion_id = v_id, updated_at = now() WHERE id = k.id;
   RETURN jsonb_build_object('status', 'pending', 'suggestion_id', v_id);
 END;
@@ -291,11 +335,79 @@ AS $$
   SELECT coalesce(jsonb_object_agg(f, coalesce(p_from -> f, 'null')), '{}') FROM unnest(public.bw_song_part_fields(p_parts)) f;
 $$;
 
+/** New words over a band's: who sings what stays the band's, whatever p_text says of it. A line with the
+    same words is the band's own line; a changed one keeps the voice its whole line had. The app's
+    keepVoiceParts (src/lib/voiceParts.ts); one list of cases runs in both tests
+    (supabase/tests/fixtures/voice-lines.json). */
+CREATE OR REPLACE FUNCTION public.bw_keep_voice_parts(p_band text, p_text text)
+RETURNS text LANGUAGE plpgsql IMMUTABLE SET search_path TO 'public'
+AS $$
+DECLARE
+  c_mark constant text := '\{/?(v2|bv|all|sp)\}';
+  v_text text := regexp_replace(p_text, c_mark, '', 'gi');
+  v_old text[];
+  v_plain text[];
+  v_new text[];
+  v_out text[];
+  v_from integer := 1;
+  v_old_to integer;
+  v_new_to integer;
+  v_voice text;
+  o integer;
+BEGIN
+  IF coalesce(v_text, '') = '' OR coalesce(p_band, '') !~* c_mark THEN RETURN v_text; END IF;
+  v_old := string_to_array(replace(replace(p_band, E'\r\n', E'\n'), E'\r', E'\n'), E'\n');
+  v_plain := ARRAY(SELECT rtrim(regexp_replace(x, c_mark, '', 'gi')) FROM unnest(v_old) WITH ORDINALITY u(x, n) ORDER BY n);
+  v_new := ARRAY(SELECT rtrim(x) FROM unnest(string_to_array(replace(replace(v_text, E'\r\n', E'\n'), E'\r', E'\n'), E'\n')) WITH ORDINALITY u(x, n) ORDER BY n);
+  v_old_to := cardinality(v_old);
+  v_new_to := cardinality(v_new);
+  v_out := v_new;
+  -- The same at the top, the same at the end.
+  WHILE v_from <= least(v_old_to, v_new_to) AND v_plain[v_from] = v_new[v_from] LOOP
+    v_out[v_from] := v_old[v_from];
+    v_from := v_from + 1;
+  END LOOP;
+  WHILE v_old_to >= v_from AND v_new_to >= v_from AND v_plain[v_old_to] = v_new[v_new_to] LOOP
+    v_out[v_new_to] := v_old[v_old_to];
+    v_old_to := v_old_to - 1;
+    v_new_to := v_new_to - 1;
+  END LOOP;
+  IF v_old_to - v_from = v_new_to - v_from OR v_old_to = v_from THEN
+    -- Changed in place, or one line grown into several: the line's voice, if it is one from end to end.
+    FOR n IN v_from .. v_new_to LOOP
+      o := CASE WHEN v_old_to = v_from THEN v_from ELSE n END;
+      IF v_old_to = v_new_to AND v_plain[o] = v_new[n] THEN
+        v_out[n] := v_old[o];
+      ELSIF v_old[o] ~* c_mark AND v_new[n] ~ '\S' AND v_new[n] !~ '^\s{0,3}#{1,6}\s+\S' AND v_new[n] !~ '^\s*\[[^]]{1,40}\]\s*$' THEN
+        SELECT t INTO v_voice FROM unnest(ARRAY['v2', 'bv', 'all', 'sp']) t
+         WHERE regexp_replace(regexp_replace(v_old[o], '\[[^] \t]{1,16}\]', '', 'g'), '\{' || t || '\}[^{}]*(\{/' || t || '\}|$)', '', 'gi') ~ '^\s*$';
+        IF v_voice IS NOT NULL THEN
+          v_out[n] := substring(v_new[n] from '^\s*') || '{' || v_voice || '}' || ltrim(v_new[n], E' \t') || '{/' || v_voice || '}';
+        END IF;
+      END IF;
+    END LOOP;
+  ELSIF v_new_to >= v_from AND v_old_to >= v_from THEN
+    -- Lines moved, added or taken away: the same words, the same voices, one each.
+    v_out := v_out[1 : v_from - 1] || ARRAY(
+      SELECT coalesce(b.line, m.x)
+        FROM (SELECT x, i, row_number() OVER (PARTITION BY x ORDER BY i) AS nth FROM unnest(v_new[v_from : v_new_to]) WITH ORDINALITY u(x, i)) m
+        LEFT JOIN (SELECT plain, line, row_number() OVER (PARTITION BY plain ORDER BY i) AS nth
+                     FROM unnest(v_plain[v_from : v_old_to], v_old[v_from : v_old_to]) WITH ORDINALITY u(plain, line, i)) b
+               ON b.plain = m.x AND b.nth = m.nth
+       ORDER BY m.i) || v_out[v_new_to + 1 :];
+  END IF;
+  RETURN array_to_string(v_out, E'\n');
+END;
+$$;
+
 /** Written on the band's song, and the band hears about it as of any change an admin makes (107). */
 CREATE OR REPLACE FUNCTION public.bw_accept_song_parts(p_song_id uuid, p_from jsonb, p_parts text[])
 RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public'
 AS $$
 BEGIN
+  IF 'words' = ANY (p_parts) AND p_from ->> 'lyrics' IS NOT NULL THEN
+    p_from := p_from || jsonb_build_object('lyrics', (SELECT public.bw_keep_voice_parts(s.lyrics, p_from ->> 'lyrics') FROM songs s WHERE s.id = p_song_id));
+  END IF;
   PERFORM public.bw_write_song_parts(p_song_id, p_from, p_parts);
   PERFORM public.bw_notify_song_updated(p_song_id, ARRAY(
     SELECT x.said FROM (VALUES ('name', 'title'), ('name', 'artist'), ('words', 'lyrics'), ('chart', 'chords'), ('key', 'key'),
@@ -310,6 +422,7 @@ AS $$
 DECLARE
   v_new uuid;
 BEGIN
+  PERFORM public.bw_song_proposal_fits(to_jsonb(p_src));
   PERFORM set_config('bw.my_songs_message', coalesce(p_message, ''), true), set_config('bw.from_my_songs', '1', true);
   v_new := public.bw_copy_song_row(p_src, p_band_id, p_uid, 'suggested', false);
   PERFORM set_config('bw.my_songs_message', '', true), set_config('bw.from_my_songs', '', true);
@@ -318,15 +431,84 @@ END;
 $$;
 
 -- ── Seen by the admins and by who sent it ───────────────────────────────────
+/** Null for a song of a band one isn't in, as for no song at all (and null lets nobody read it). */
 CREATE OR REPLACE FUNCTION public.bw_song_proposed_quietly(p_song_id uuid)
 RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'public'
 AS $$
-  SELECT EXISTS (SELECT 1 FROM song_suggestions g WHERE g.song_id = p_song_id AND g.kind = 'new_song' AND g.status = 'pending' AND g.from_my_songs)
-     AND NOT EXISTS (SELECT 1 FROM setlist_songs x WHERE x.song_id = p_song_id);
+  SELECT EXISTS (SELECT 1 FROM song_suggestions g WHERE g.song_id = s.id AND g.kind = 'new_song' AND g.status = 'pending' AND g.from_my_songs)
+     AND NOT EXISTS (SELECT 1 FROM setlist_songs x WHERE x.song_id = s.id)
+    FROM songs s WHERE s.id = p_song_id AND public.bw_is_band_member(s.band_id);
 $$;
 DROP POLICY IF EXISTS songs_proposed_admins_only ON public.songs;
 CREATE POLICY songs_proposed_admins_only ON public.songs AS RESTRICTIVE FOR SELECT TO authenticated
   USING (status IS DISTINCT FROM 'suggested' OR added_by = auth.uid() OR public.bw_is_band_admin(band_id) OR NOT public.bw_song_proposed_quietly(id));
+
+-- ── Sent again in a moment: in the list, no push ────────────────────────────
+CREATE OR REPLACE FUNCTION public.bw_trg_my_songs_again()
+RETURNS trigger LANGUAGE plpgsql SET search_path TO 'public'
+AS $$
+BEGIN
+  IF coalesce(current_setting('bw.my_songs_again', true), '') = '1' THEN
+    NEW.data := coalesce(NEW.data, '{}') || '{"skip_push": true}';
+  END IF;
+  RETURN NEW;
+END;
+$$;
+DROP TRIGGER IF EXISTS bw_notifications_my_songs_again ON public.notifications;
+CREATE TRIGGER bw_notifications_my_songs_again BEFORE INSERT ON public.notifications
+  FOR EACH ROW WHEN (NEW.type = 'song_suggestion') EXECUTE FUNCTION public.bw_trg_my_songs_again();
+
+-- ── Out of the band, or my song deleted: what still waits is taken back ─────
+/** As bw_withdraw_song_suggestion, when nobody presses it. A song the band already has in a setlist stays for the admins to answer. */
+CREATE OR REPLACE FUNCTION public.bw_take_back_my_proposal(p_id uuid)
+RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public'
+AS $$
+DECLARE
+  g record;
+BEGIN
+  UPDATE song_suggestions x SET status = 'withdrawn', reviewed_at = now()
+   WHERE x.id = p_id AND x.status = 'pending' AND x.from_my_songs
+     AND NOT (x.kind = 'new_song' AND EXISTS (SELECT 1 FROM setlist_songs r WHERE r.song_id = x.song_id))
+  RETURNING x.kind, x.song_id INTO g;
+  IF NOT FOUND THEN RETURN; END IF;
+  DELETE FROM notifications WHERE type = 'song_suggestion' AND reference_id = p_id AND NOT coalesce(read, false);
+  IF g.kind = 'new_song' THEN
+    DELETE FROM songs WHERE id = g.song_id AND status = 'suggested';
+  END IF;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.bw_trg_my_songs_left_band()
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public'
+AS $$
+BEGIN
+  IF NOT coalesce(OLD.is_active, true) OR (TG_OP = 'UPDATE' AND coalesce(NEW.is_active, true)) OR OLD.user_id IS NULL
+     OR public.bw_is_band_member(OLD.band_id, OLD.user_id) THEN
+    RETURN NULL;
+  END IF;
+  PERFORM public.bw_take_back_my_proposal(g.id) FROM song_suggestions g
+    WHERE g.created_by = OLD.user_id AND g.band_id = OLD.band_id AND g.status = 'pending' AND g.from_my_songs;
+  RETURN NULL;
+END;
+$$;
+DROP TRIGGER IF EXISTS bw_my_songs_left_band ON public.band_members;
+CREATE TRIGGER bw_my_songs_left_band AFTER DELETE OR UPDATE OF is_active ON public.band_members
+  FOR EACH ROW EXECUTE FUNCTION public.bw_trg_my_songs_left_band();
+
+/** The link goes with my song (326). */
+CREATE OR REPLACE FUNCTION public.bw_trg_my_songs_link_gone()
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public'
+AS $$
+BEGIN
+  PERFORM public.bw_take_back_my_proposal(g.id) FROM song_suggestions g
+    WHERE g.created_by = OLD.owner_id AND g.band_id = OLD.band_id AND g.status = 'pending' AND g.from_my_songs
+      AND (g.id = OLD.suggestion_id OR (g.kind = 'version' AND g.song_id = OLD.source_song_id));
+  RETURN NULL;
+END;
+$$;
+DROP TRIGGER IF EXISTS bw_my_songs_link_gone ON public.song_links;
+CREATE TRIGGER bw_my_songs_link_gone AFTER DELETE ON public.song_links
+  FOR EACH ROW EXECUTE FUNCTION public.bw_trg_my_songs_link_gone();
 
 -- ── The place goes: what still waits goes ───────────────────────────────────
 CREATE OR REPLACE FUNCTION public.bw_trg_my_songs_going()
@@ -351,7 +533,9 @@ CREATE TRIGGER bw_my_songs_going BEFORE DELETE ON public.bands
   FOR EACH ROW WHEN (OLD.personal_owner IS NOT NULL) EXECUTE FUNCTION public.bw_trg_my_songs_going();
 
 REVOKE ALL ON FUNCTION public.bw_pick_song_parts(jsonb, text[]), public.bw_accept_song_parts(uuid, jsonb, text[]),
-  public.bw_suggest_my_song(public.songs, uuid, uuid, text), public.bw_trg_my_songs_going() FROM PUBLIC, anon, authenticated;
+  public.bw_suggest_my_song(public.songs, uuid, uuid, text), public.bw_trg_my_songs_going(), public.bw_song_proposal_fits(jsonb),
+  public.bw_keep_voice_parts(text, text), public.bw_trg_my_songs_again(), public.bw_take_back_my_proposal(uuid),
+  public.bw_trg_my_songs_left_band(), public.bw_trg_my_songs_link_gone() FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.bw_propose_song(uuid, uuid, text, jsonb), public.bw_review_song_version(uuid, text, text[], text, jsonb), public.bw_song_proposed_quietly(uuid) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.bw_propose_song(uuid, uuid, text, jsonb), public.bw_review_song_version(uuid, text, text[], text, jsonb), public.bw_song_proposed_quietly(uuid) TO authenticated;
 
