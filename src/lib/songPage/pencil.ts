@@ -195,7 +195,7 @@ export function nearest(list: Spot[], x: number, y: number, d = 32): number {
 /** With its word and its line's number, when it is on words. */
 const hooked = (m: PencilMark, lyrics: string): PencilMark => {
   if (viewOf(m) !== 'words' || m.w !== undefined) return m;
-  const at = rehook([{ a: m.a }], lyrics).on[0];
+  const at = rehook<Hook>([{ a: m.a }], lyrics).on[0];
   return at ? { ...m, a: at.a, w: at.w, l: at.l } : m;
 };
 const heldOn = (o: OnPage, on: 'place' | 'note'): Held<PencilMark>[] => o.drawn.filter((d) => d.on === on).map((d) => ({ m: d.src, from: d.from, to: d.to }));

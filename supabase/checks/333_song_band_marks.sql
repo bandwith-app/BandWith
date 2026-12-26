@@ -9,6 +9,6 @@ UNION ALL SELECT p.proname || ' knows it', (length(pg_get_functiondef(p.oid)) - 
   FROM pg_proc p WHERE p.pronamespace = 'public'::regnamespace AND p.proname IN ('bw_copy_song_to_band', 'bw_copy_song_row', 'bw_trg_live_pack_stale_song', 'bw_song_fields', 'bw_take_band_song')
 UNION ALL SELECT 'the links by My songs know what mine had', (SELECT count(*) = 2 AND bool_and(pg_get_functiondef(p.oid) LIKE '%bw_link_base(%' AND pg_get_functiondef(p.oid) NOT LIKE '%id, public.bw_song_fields(%')
          FROM pg_proc p WHERE p.pronamespace = 'public'::regnamespace AND p.proname IN ('bw_bring_songs', 'bw_propose_song'))
-UNION ALL SELECT 'its seven helpers are there, called by no app',
-       (SELECT count(*) = 7 AND bool_and(NOT has_function_privilege('authenticated', p.oid, 'EXECUTE') AND NOT has_function_privilege('anon', p.oid, 'EXECUTE'))
-          FROM pg_proc p WHERE p.pronamespace = 'public'::regnamespace AND p.proname IN ('bw_clean_marks', 'bw_mark_said', 'bw_said_marks', 'bw_new_marks', 'bw_merge_band_marks', 'bw_take_band_marks', 'bw_link_base'));
+UNION ALL SELECT 'its three helpers are there, called by no app',
+       (SELECT count(*) = 3 AND bool_and(NOT has_function_privilege('authenticated', p.oid, 'EXECUTE') AND NOT has_function_privilege('anon', p.oid, 'EXECUTE'))
+          FROM pg_proc p WHERE p.pronamespace = 'public'::regnamespace AND p.proname IN ('bw_said_marks', 'bw_take_band_marks', 'bw_link_base'));

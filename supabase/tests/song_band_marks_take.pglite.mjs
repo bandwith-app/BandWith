@@ -2,7 +2,7 @@
 // On the whole real schema. Checks:
 //   0. the rule, case by case, as the app's (fixtures/marks-take.json); a second take changes nothing;
 //   1. never touched: the band's signs, names and colors come with its words, whole;
-//   2. touched: all of mine stay, the band's new ones are added, nothing comes back;
+//   2. touched: all of mine stay, nothing is added, nothing comes back;
 //   3. my own words kept: no sign of the band on them, and they still come the day I take its words;
 //   4. "Keep mine": nothing of mine moves;
 //   5. the copy of a chart's signs goes with the chart, whoever's it is;
@@ -12,7 +12,7 @@
 //   9. a proposal doesn't carry them, and they are not a change to propose;
 //  10. 326 and 327 again, then 333, 334, 335: every check true;
 //  11. 333's own undo on the real schema: what it was, the links still there.
-// Failing first: with 333 as it was in d80703d51 parts 0, 2, 7 and 8 FAIL.
+// Failing first: with 333 as it was in d80703d51 parts 0, 2, 7 and 8 FAIL, in 33adedeb7 parts 0 and 2.
 //
 //   cd <dir with @electric-sql/pglite@0.5.15> && node song_band_marks_take.pglite.mjs <repo>
 import { PGlite } from '@electric-sql/pglite';
@@ -68,12 +68,19 @@ const set = (s, to) => q(`UPDATE songs SET ${Object.keys(to).map((k, i) => `${k}
 const take = async (parts) => { const l = await link(); return as(LEO, 'SELECT bw_take_band_song($1, $2, $3, $4) AS r', [MINE, VELVET, parts, { ...l.base, ...l.song }]); };
 
 // ── 0. The rule ─────────────────────────────────────────────────────────────
-const merge = async (b, m, t, there) => (await one('SELECT bw_merge_band_marks($1, $2, $3, $4) AS r', [b, m, t, there].map((v) => (v && typeof v === 'object' ? JSON.stringify(v) : v))).catch((e) => ({ r: e.message }))).r;
-for (const c of JSON.parse(readFileSync(`${REPO}/supabase/tests/fixtures/marks-take.json`, 'utf8'))) {
-  const out = await merge(c.base, c.mine, c.band, c.sameWords);
-  is(out, c.out ?? {}, c.name);
-  is(await merge(c.band, out, c.band, true), out, '   and taken again: the same');
+const CASES = JSON.parse(readFileSync(`${REPO}/supabase/tests/fixtures/marks-take.json`, 'utf8'));
+const start = await marks(MINE);
+for (const c of CASES) {
+  await set(MINE, { band_marks: c.mine });
+  await set(HARBOR, { band_marks: c.band });
+  await q('UPDATE song_links SET base = base || $1 WHERE song_id = $2', [JSON.stringify({ band_marks: c.base }), MINE]);
+  await take(['words']);
+  is(await marks(MINE), c.out, c.name);
+  await take(['words']);
+  is(await marks(MINE), c.out, '   and taken again: the same');
 }
+for (const s of [MINE, HARBOR]) await set(s, { band_marks: start });
+await q('UPDATE song_links SET base = base || $1 WHERE song_id = $2', [JSON.stringify({ band_marks: start }), MINE]);
 
 // ── 1. With its words ───────────────────────────────────────────────────────
 is(await marks(MINE), { signs: [HORN, FERRY], names: { bv: 'Theo' } }, 'brought: the song comes with them');
@@ -102,26 +109,39 @@ is(await marks(MINE), OWN, 'taken twice: the same');
 const MORE = 'harbor lights shine on the water';
 await set(HARBOR, { lyrics: `Before it all\n${NEW.replace('lights on', 'lights shine on')}`, band_marks: { ...THEIRS, signs: [sign(0, 'Bass only', MORE, 1), sign(1, 'Stop', MORE, 1), down(LAST), sign(3, 'Build', MORE, 1)] } });
 await take(['words']);
-is((await marks(MINE)).signs.map((x) => x.t), ['My own', 'Soft', 'Build'], 'a word more in that line: mine, and only what the band wrote new');
+is(await marks(MINE), OWN, 'a word more in that line and a new sign: mine only');
+// The reviewer's third: a sign moved to the same word further on, a take of the tempo alone in between.
+await set(HARBOR, { lyrics: 'Row row row', band_marks: { signs: [sign(0, 'Stop', 'row row row')] } });
+await set(MINE, { band_marks: null });
+await q(`UPDATE song_links SET base = base || '{"band_marks": null}'`);
+await take(['words']);
+const MOVED = { signs: [sign(1, 'Stop', 'row row row')] };
+await set(MINE, { band_marks: MOVED });
+await set(HARBOR, { bpm: 70, lyrics: 'Row row row\nSoftly' });
+await take(['tempo']);
+await set(HARBOR, { lyrics: 'Row row row\nSoftly now' });
+await take(['words']);
+is(await marks(MINE), MOVED, 'moved to a word that reads the same, the tempo taken in between: still where I put it');
 
 // ── 3. My own words ─────────────────────────────────────────────────────────
-const was3 = await marks(MINE);
+const same = async (m) => { await set(MINE, { lyrics: NEW, band_marks: m }); await set(HARBOR, { lyrics: NEW, band_marks: m }); await take(['words', 'tempo']); await q('UPDATE song_links SET base = base || $1 WHERE song_id = $2', [JSON.stringify({ band_marks: m }), MINE]); };
+await same(THEIRS);
 await set(MINE, { lyrics: 'My own words now' });
 await set(HARBOR, { bpm: 90, lyrics: `${NEW}\nOnce more`, band_marks: { signs: [sign(0, 'Stop', 'once more', 3)] } });
 await take(['tempo']);
-is(await marks(MINE), was3, 'my words kept: no sign of the band on them');
-await set(HARBOR, { bpm: 91, lyrics: `${NEW}\nOnce more tonight`, band_marks: { signs: [sign(0, 'Stop', 'once more tonight', 3)] } });
+is(await marks(MINE), THEIRS, 'my words kept: no sign of the band on them');
+const TONIGHT = { signs: [sign(0, 'Stop', 'once more tonight', 3)] };
+await set(HARBOR, { bpm: 91, lyrics: `${NEW}\nOnce more tonight`, band_marks: TONIGHT });
 await take(['words', 'tempo']);
-is((await marks(MINE)).signs.map((x) => x.t), ['My own', 'Soft', 'Build', 'Stop'], 'the band’s words taken later: its new sign comes beside mine');
+is(await marks(MINE), TONIGHT, 'the band’s words taken later: its signs as they are now');
 
 // ── 4. Keep mine ────────────────────────────────────────────────────────────
-const was4 = await marks(MINE);
 await set(HARBOR, { bpm: 92, band_marks: { signs: [LIGHTS] } });
 await take([]);
-is(await marks(MINE), was4, 'kept mine: nothing moves');
+is(await marks(MINE), TONIGHT, 'kept mine: nothing moves');
 await set(HARBOR, { bpm: 93 });
 await take(['tempo']);
-is((await marks(MINE)).signs.map((x) => x.t), ['My own', 'Soft', 'Build', 'Stop', 'Bass only'], 'taken the next time: what the band wrote meanwhile comes too');
+is(await marks(MINE), { signs: [LIGHTS] }, 'taken the next time: what the band wrote meanwhile comes too');
 
 // ── 5. The chart's own ──────────────────────────────────────────────────────
 const chart = (cue) => ({ v: 1, source: 'ireal', title: 'x', sections: [{ label: 'Verse', bars: [{ chords: ['G'], cue }] }] });
@@ -158,11 +178,12 @@ await named(30, 'Ferry Lights', 'bring');
 await named(40, 'Porch Song', 'propose');
 
 // ── 8. Written by hand ──────────────────────────────────────────────────────
+let beat = 140;
 for (const odd of [{ names: null }, { names: 'x', inks: [1], shapes: 3, signs: { a: 1 }, tints: null }, { signs: [null, 4, 'x', { t: 'Stop' }, [1]], bars: 'x' }]) {
   for (const who of [HARBOR, MINE]) {
     const keep = await marks(who);
     await set(who, { band_marks: odd });
-    await set(HARBOR, { bpm: 100 + Math.floor(Math.random() * 90) });
+    await set(HARBOR, { bpm: ++beat });
     const r = await take(['tempo', 'words']);
     ok(r.status === 'taken', `${who === MINE ? 'mine' : 'the band’s'} is ${JSON.stringify(odd)}: taken (${r.error ?? 'ok'})`);
     await set(who, { band_marks: keep });
@@ -180,7 +201,8 @@ const l7 = await link();
 const none = await as(LEO, 'SELECT bw_propose_song($1, $2, NULL, $3) AS r', [MINE, VELVET, { ...l7.base, ...l7.song }]);
 ok(/Nothing to propose/.test(none.error ?? ''), `only my signs changed: nothing to propose (${JSON.stringify(none)})`);
 await set(MINE, { bpm: 120 });
-ok((await as(LEO, 'SELECT bw_propose_song($1, $2, NULL, $3) AS r', [MINE, VELVET, { ...l7.base, ...l7.song }])).status === 'pending', 'a tempo is');
+const sent = await as(LEO, 'SELECT bw_propose_song($1, $2, NULL, $3) AS r', [MINE, VELVET, { ...l7.base, ...l7.song }]);
+ok(sent.status === 'pending', `a tempo is (${JSON.stringify(sent)})`);
 const { proposed, original } = await one('SELECT proposed, original FROM song_suggestions WHERE song_id = $1', [HARBOR]);
 ok(!('band_marks' in proposed) && !('band_marks' in original), 'the proposal has no signs in it');
 
