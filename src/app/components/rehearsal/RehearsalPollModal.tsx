@@ -4,7 +4,7 @@ import { X, Calendar, Clock, Sparkles, Send, ChevronLeft, ChevronRight, MapPin, 
 import { useBand } from '@/lib/BandContext';
 import { getBandRoster } from '@/lib/services/bands';
 import { PeekingScrollContainer } from '@/app/components/ui/PeekingScrollContainer';
-import { useLaptopPose } from '@/app/components/duo';
+import { useLaptopPose, useLeadingCompanion } from '@/app/components/duo';
 import { SongPicker, type PickedSong } from '@/app/components/ui/SongPicker';
 import { useFocusSuggestions } from './useFocusSuggestions';
 import { getActiveSymbol as sym } from '@/lib/currency';
@@ -738,7 +738,7 @@ export const RehearsalPollModal: React.FC<RehearsalPollModalProps> = ({
     return (
         <div className="flex flex-col gap-2">
           <label htmlFor={`${idp}-poll-place`} className="bw-label-sm text-muted-foreground">
-            {t('Location / studio')}
+            {t('Place')}
           </label>
           {/* `relative` here and `static` on the search: the suggestions open
               under the whole field, as wide as it, not beside the pin. */}
@@ -750,7 +750,7 @@ export const RehearsalPollModal: React.FC<RehearsalPollModalProps> = ({
               value={location}
               onChange={setLocation}
               onSelect={place => setLocation(venueFields(place).location)}
-              placeholder={t('e.g. Blackbox Studios · room 2')}
+              placeholder={t('Studio or address')}
               containerClassName="static flex-1 min-w-0"
               className="outline-none placeholder:text-muted-foreground"
             />
@@ -794,7 +794,7 @@ export const RehearsalPollModal: React.FC<RehearsalPollModalProps> = ({
   function renderSongs(chipBg: string) {
     return (
         <div className="flex flex-col gap-2">
-          <span className="bw-label-sm text-muted-foreground">{t('Focus songs')}</span>
+          <span className="bw-label-sm text-muted-foreground">{t('What to practice')}</span>
           <div className="flex flex-wrap gap-2">
             {focusSongs.map(song => (
               <span
@@ -990,6 +990,25 @@ export const RehearsalPollModal: React.FC<RehearsalPollModalProps> = ({
     </div>
   );
 
+  // What the band will be asked: on the Display of a Duo as a laptop, on the first page of one held as a book.
+  const daysAsked = (
+    <>
+      <p className="bw-label-md">{t('The band votes on')} · {effectiveSlots.length}</p>
+      <ul className="flex flex-wrap gap-x-8 gap-y-3">
+        {slotsInOrder.map((s) => (
+          <li key={s.id} className="flex flex-col">
+            <span className="bw-h1">{dayLabel(s.proposed_date, { weekday: 'short', month: 'short', day: 'numeric' })}</span>
+            <span className="bw-body-md text-muted-foreground">{clockRange(s.start_time, s.end_time)}</span>
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+  useLeadingCompanion(
+    <div data-testid="poll-beside" className="h-full overflow-y-auto overscroll-contain p-6 flex flex-col gap-3">{daysAsked}</div>,
+    isOpen && !composerOn,
+  );
+
   /** What the band is asked: each day with its hours and who is free, out with its X. */
   function renderSlotList() {
     return (
@@ -1002,11 +1021,12 @@ export const RehearsalPollModal: React.FC<RehearsalPollModalProps> = ({
               const f = slotFree.get(slotKey({ date: slot.proposed_date, start: slot.start_time, end: slot.end_time })) ?? null;
               return (
                 <li key={slot.id} className="flex items-center gap-3 min-h-11 border-t border-foreground/10">
-                  <span className="bw-body-md font-semibold shrink-0">
-                    {dayLabel(slot.proposed_date, { weekday: 'short', month: 'short', day: 'numeric' })}
-                  </span>
-                  <span className="bw-label-sm tabular-nums flex-1 min-w-0 truncate">
-                    {clockRange(slot.start_time, slot.end_time)}
+                  {/* The hours under the day: beside it they were cut on narrow screens. */}
+                  <span className="flex-1 min-w-0 py-1.5 flex flex-col gap-0.5">
+                    <span className="bw-body-md font-semibold whitespace-nowrap">
+                      {dayLabel(slot.proposed_date, { weekday: 'short', month: 'short', day: 'numeric' })}
+                    </span>
+                    <span className="bw-label-sm tabular-nums whitespace-nowrap">{clockRange(slot.start_time, slot.end_time)}</span>
                   </span>
                   {f && <FreeLabel count={f} className={freeTone(f)} />}
                   <IconButton
@@ -1329,15 +1349,7 @@ export const RehearsalPollModal: React.FC<RehearsalPollModalProps> = ({
           {/* Laptop pose: what the band will be asked stands on the Display, the form on the Deck. */}
           {laptopPose && (
             <div data-testid="poll-on-display" className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 pb-4 flex flex-col justify-center gap-2">
-              <p className="bw-label-md">{t('The band votes on')} · {effectiveSlots.length}</p>
-              <ul className="flex flex-wrap gap-x-8 gap-y-3">
-                {slotsInOrder.map((s) => (
-                  <li key={s.id} className="flex flex-col">
-                    <span className="bw-h1">{dayLabel(s.proposed_date, { weekday: 'short', month: 'short', day: 'numeric' })}</span>
-                    <span className="bw-body-md text-muted-foreground">{clockRange(s.start_time, s.end_time)}</span>
-                  </li>
-                ))}
-              </ul>
+              {daysAsked}
             </div>
           )}
         </header>
@@ -1408,7 +1420,7 @@ export const RehearsalPollModal: React.FC<RehearsalPollModalProps> = ({
                 <FoldCard bare testId="poll-vote-by" title={t('Vote by')} summary={voteBy ? `${dayLabel(voteBy, { weekday: 'short', month: 'short', day: 'numeric' })}, ${clockLabel(voteByTime)}` : t('No deadline')}>
                   {renderVoteByField('bld')}
                 </FoldCard>
-                <FoldCard bare testId="poll-songs" title={t('What to practice')} summary={focusSongs.length > 0 ? focusSongs.map((s) => s.title).join(', ') : t('None')}>
+                <FoldCard bare testId="poll-songs" title={t('What to practice')} summary={focusSongs.length > 0 ? focusSongs.map((s) => s.title).join(', ') : t('No songs yet')}>
                   {renderSongs('bg-background')}
                 </FoldCard>
                 <FoldCard bare testId="poll-gig" title={t('For a gig')} summary={pollGigTitle || t('None')} defaultOpen={!!carry?.forEventId}>

@@ -98,13 +98,13 @@ describe('236: the task typed but not added', () => {
     expect((screen.getByRole('textbox', { name: 'Add a to-do' }) as HTMLInputElement).value).toBe('');
   });
 
-  it('wide one-page form: Schedule rehearsal saves it', async () => {
+  it('wide one-page form: Create rehearsal saves it', async () => {
     document.documentElement.setAttribute('data-bw-wide', '');
     const onCreate = vi.fn(async () => true);
     render(<RehearsalCreationWizard onClose={vi.fn()} onCreate={onCreate} />);
     fireEvent.change(await screen.findByLabelText('Location / studio'), { target: { value: 'Blackbox Studios, Queens' } });
     fireEvent.change(screen.getByRole('textbox', { name: 'Add a to-do' }), { target: { value: 'Bring the fog machine' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Schedule rehearsal' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Create rehearsal' }));
     await waitFor(() => expect(onCreate).toHaveBeenCalledTimes(1));
     expect(sentTasks(onCreate).map((t) => t.text)).toEqual(['Bring the fog machine']);
   });

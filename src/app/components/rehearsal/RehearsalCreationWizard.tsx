@@ -1252,7 +1252,7 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
   };
 
   const renderLocationField = (placeholder: string) => (
-    <PillShell label={t('Location / studio')} icon={<MapPin />}>
+    <PillShell label={t('Place')} icon={<MapPin />}>
       <VenueAutocomplete
         value={data.location}
         onChange={val => setData(prev => ({ ...prev, location: val }))}
@@ -1575,7 +1575,7 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
     : t('One time');
 
   const songsText = data.setlist.length === 0
-    ? t('None')
+    ? t('No songs yet')
     : `${data.setlist.length === 1 ? t('{count} song', { count: 1 }) : t('{count} songs', { count: data.setlist.length })} · ${data.setlist.slice(0, 2).map((s) => s.title).join(', ')}`;
   const gigTitle = data.forEventId ? (forGig?.id === data.forEventId ? forGig.title : existingEvents?.find((e) => e.eventId === data.forEventId)?.title) : null;
   const roomPaid = isAdmin && data.venueType === 'paid' && costNumber > 0;
@@ -1675,7 +1675,7 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
         <HomeLabel>{t('Add only if you need it')}</HomeLabel>
         <FormCard testId="rehearsal-extras">
           <FoldCard bare testId="rehearsal-repeats" title={t('Repeats')} summary={repeatText}>
-            <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={t('Recurrence')}>
+            <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={t('Repeats')}>
               {recurrenceOptions.map((o) => (
                 <Selector key={o.value} size="md" selected={data.recurrence === o.value} onClick={() => setData(prev => ({ ...prev, recurrence: o.value }))}>
                   {o.label}
@@ -1725,7 +1725,7 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
             bare
             testId="rehearsal-todos"
             title={t('To-dos & notes')}
-            summary={[data.tasks.length > 0 ? tasksText(data.tasks.length) : null, data.notes?.trim() || null].filter(Boolean).join(' · ') || t('None')}
+            summary={[data.tasks.length > 0 ? tasksText(data.tasks.length) : null, data.notes?.trim() || null].filter(Boolean).join(' · ') || t('Nothing yet')}
           >
             {renderTodos(true, suggestions)}
             {renderNotes('rehearsal-note')}
@@ -1811,16 +1811,16 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
           warningLabel={t('Missing title')}
         >
           <PillField
-            label={t('Session title')}
+            label={t('Name', { context: 'event' })}
             value={data.title}
             onChange={e => setData(prev => ({ ...prev, title: e.target.value }))}
             placeholder={getEffectiveTitle()}
           />
           {renderTypeTiles()}
           <div className="flex flex-col gap-2">
-            <span className="bw-label-sm text-muted-foreground">{t('Recurrence')}</span>
+            <span className="bw-label-sm text-muted-foreground">{t('Repeats')}</span>
             <Segmented
-              label={t('Recurrence')}
+              label={t('Repeats')}
               value={data.recurrence}
               options={recurrenceOptions}
               onChange={(freq) => setData(prev => ({ ...prev, recurrence: freq }))}
@@ -2079,7 +2079,7 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
       <BwSheet
         open={scopeAskOpen}
         onClose={() => setScopeAskOpen(false)}
-        overline={t('Recurrence')}
+        overline={t('Repeats')}
         title={t('Move which dates?')}
         closeLabel={t('Keep editing')}
         tone="light"
@@ -2157,7 +2157,7 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
     const sessionCard = (
       <ComposerCard n={1} title={t('Session')} done>
         <PillField
-          label={t('Rehearsal title (optional)')}
+          label={t('Name', { context: 'event' })}
           hideLabel
           value={data.title}
           onChange={e => setData(prev => ({ ...prev, title: e.target.value }))}
@@ -2300,9 +2300,9 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
         {freeLine}
         {dayNote}
         <div className="flex flex-col gap-2">
-          <span className="bw-label-xs text-muted-foreground">{t('Recurrence')}</span>
+          <span className="bw-label-xs text-muted-foreground">{t('Repeats')}</span>
           <Segmented
-            label={t('Recurrence')}
+            label={t('Repeats')}
             value={data.recurrence}
             options={recurrenceOptions}
             onChange={freq => setData(prev => ({ ...prev, recurrence: freq }))}
@@ -2315,7 +2315,7 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
 
     const placeCard = (
       <ComposerCard n={3} title={isAdmin ? t('Place & cost') : t('Place')} done={!!data.location.trim()}>
-        {renderLocationField(t('Search venue or studio…'))}
+        {renderLocationField(t('Studio or address'))}
         {renderPlaceChips()}
         {data.address && <p className="bw-label-xs text-muted-foreground px-1 [overflow-wrap:anywhere]">{data.address}</p>}
         {isAdmin && (
@@ -2344,7 +2344,7 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
         done={data.setlist.length > 0 || data.tasks.length > 0 || !!data.notes?.trim()}
       >
         <div className="flex flex-col gap-2">
-          <span className="bw-label-xs text-muted-foreground">{t('Focus songs')}</span>
+          <span className="bw-label-xs text-muted-foreground">{t('What to practice')}</span>
           <div className="flex flex-wrap gap-2">
             {data.setlist.map((song, idx) => (
               <button
@@ -2382,7 +2382,7 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
         icon={<Check className="w-5 h-5" />}
         style={{ backgroundColor: 'var(--accent-gig)', color: 'var(--accent-gig-fg)' }}
       >
-        {invitesSubs ? t('Schedule and invite') : t('Schedule rehearsal')}
+        {invitesSubs ? t('Create and invite') : t('Create rehearsal')}
       </PillButton>
     );
 
