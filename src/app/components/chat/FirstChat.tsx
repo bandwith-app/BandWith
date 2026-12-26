@@ -17,7 +17,7 @@ export const FirstChat: React.FC<{ chats: ChatItem[] }> = ({ chats }) => {
       <span className="bw-label-sm text-muted-foreground">
         {[chat.unread > 0 ? t('{count} unread', { count: chat.unread }) : null, chat.time].filter(Boolean).join(' · ')}
       </span>
-      <span className="bw-display-lg line-clamp-2 [overflow-wrap:anywhere]">{chat.name}</span>
+      <span className="bw-display-lg line-clamp-3 [overflow-wrap:anywhere]">{chat.name}</span>
       <span className="text-[22px] leading-[1.3] tracking-[-0.01em] line-clamp-3 [overflow-wrap:anywhere]">{chat.lastMessage || t('No messages yet')}</span>
     </div>
   );
