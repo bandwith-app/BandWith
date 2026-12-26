@@ -709,6 +709,7 @@ export function useChordPlacer({
                     {selChord && ofChord?.(selChord)}
                   </div>
                   <form
+                    data-done-row
                     className="flex gap-2"
                     onSubmit={(e) => {
                       e.preventDefault();

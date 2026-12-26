@@ -1,6 +1,7 @@
 import { fileURLToPath } from 'node:url';
 import type { Locator, TestInfo } from '@playwright/test';
 import { test, expect, type App } from '../fixtures';
+import { largeText } from '../support/largeText';
 import { editOpenSong, editorPart, openMoreTools, openRepertoire, openSong, openSongEditor, openSongMenus, openSongOptions, openTempo, pagePlay, saveSongSection, songEditor, songPage } from '../support/songs';
 
 /**
@@ -198,6 +199,42 @@ test.describe('Block 3 · song page and editor', () => {
     await expect(app.page.getByText(app.t('Saved for the band')).first()).toBeVisible();
     await expect(songEditor(app)).toHaveCount(0);
     expect((await song(app, 'Paper Boats')).lyrics).not.toBe(before);
+  });
+
+  test('37 the largest text on a phone held sideways: one row of head, Done in reach, what is picked clear of the tools', async ({ app }, info) => {
+    test.skip(info.project.name !== 'phone-portrait', 'one phone, turned');
+    await app.page.setViewportSize({ width: 844, height: 390 });
+    await openRepertoire(app);
+    const ed = await openSongEditor(app, 'Harbor Lights', 'Chords');
+    await largeText(app);
+    const foot = ed.locator('[data-editor-foot="picker"]');
+    const done = foot.getByRole('button', { name: app.t('Done'), exact: true });
+    const fits = async (picked: Locator) => {
+      await expect(done).toBeInViewport({ ratio: 0.99 });
+      await expect(saveButton(app)).toBeInViewport({ ratio: 0.99 });
+      expect((await ed.locator('[data-editor-head]').boundingBox())!.height).toBeLessThanOrEqual(72);
+      await expect
+        .poll(() =>
+          picked.evaluate((w) => {
+            const r = w.getBoundingClientRect();
+            return [r.top + 4, r.bottom - 4].every((y) => y > 0 && !document.elementFromPoint(r.left + r.width / 2, y)?.closest('[data-editor-foot], [data-editor-top]'));
+          }),
+        )
+        .toBe(true);
+    };
+    await ed.locator('[data-chord]').nth(3).click();
+    await fits(ed.locator('[data-chord][aria-pressed="true"]').or(ed.locator('[data-place][aria-pressed="true"]')).first());
+    await expect(foot.getByRole('textbox')).toBeInViewport({ ratio: 0.99 });
+    await expect(ed.locator('[data-find-paste]')).toBeHidden();
+    await shot(app, info, '37-large-text-sideways');
+    await done.click();
+    await editorPart(app, 'chart');
+    await ed.locator('[data-cell="0:1"]').click();
+    const modes = foot.getByRole('group', { name: app.t('What to change') }).getByRole('button');
+    for (let i = 0; i < (await modes.count()); i++) {
+      await modes.nth(i).click();
+      await fits(ed.locator('[data-cell="0:1"]'));
+    }
   });
 
   test('@smoke 41 tempo, time signature and count-in are saved together; another part keeps them', async ({ app }, info) => {

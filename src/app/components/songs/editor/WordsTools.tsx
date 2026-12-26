@@ -250,7 +250,7 @@ export const PutBack: React.FC<{ words: WordsBox }> = ({ words }) => {
   return (
     <div className="flex flex-col gap-3" data-put-back>
       <p className="bw-body-md [overflow-wrap:anywhere]">{returning.w ? t('“{sign}” was on “{word}”. Tap the word it goes on now.', { sign: text, word: returning.w }) : t('Tap the word “{sign}” goes on.', { sign: text })}</p>
-      <div className="flex items-center gap-2">
+      <div data-done-row className="flex items-center gap-2">
         <PillButton size="md" variant="dark" className="flex-1 min-w-0" disabled={!sign} onClick={words.putHere}>
           {sign ? t('Put it on “{word}”', { word: sign.name }) : t('Put back')}
         </PillButton>
@@ -275,7 +275,7 @@ export const SectionChords: React.FC<{ words: WordsBox; onSigns?: () => void; /*
   const signs = onSigns && head.section.heading >= 0;
   return (
     <div className="flex flex-col gap-2" data-section-chords>
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+      <div data-done-row={!head.sources.length || undefined} className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <p className="flex-1 min-w-[88px] line-clamp-2 bw-label-sm text-muted-foreground">{head.sources.length ? t('Chords for {name}, from', { name: head.name }) : t('No other section has chords yet.')}</p>
         {signs && !chart && <ChordsOrSigns signs={false} onChange={onSigns} />}
         {signs && chart && (
@@ -286,7 +286,7 @@ export const SectionChords: React.FC<{ words: WordsBox; onSigns?: () => void; /*
         {!head.sources.length && done}
       </div>
       {head.sources.length > 0 && (
-        <div className="flex items-center gap-2">
+        <div data-done-row className="flex items-center gap-2">
           <SideRow role="group" aria-label={t('Copy chords from…')} className="flex-1 min-w-0">
             {head.sources.map((s) => (
               <button
