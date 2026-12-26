@@ -35,7 +35,7 @@ export const songsEdit = (app: App) => {
 /**
  * 2.0: on phones, and on the day of the gig, what is still open is behind one press: the page's own
  * button ("See what's open") or, when that button is something else, the row that says how many.
- * Tablets have the list on the page.
+ * Tablets have the list on the page (their button goes to it).
  */
 export async function openReadiness(app: App): Promise<Locator> {
   const list = eventDetail(app).getByRole('region', { name: app.t('Show readiness') });
@@ -45,7 +45,7 @@ export async function openReadiness(app: App): Promise<Locator> {
   if (await row.count()) {
     if ((await row.getAttribute('aria-expanded')) !== 'true') await row.click();
     await expect(row).toHaveAttribute('aria-expanded', 'true');
-  } else if (await button.count()) {
+  } else if (!(await list.count())) {
     await button.click();
     await expect(row).toHaveAttribute('aria-expanded', 'true');
   }

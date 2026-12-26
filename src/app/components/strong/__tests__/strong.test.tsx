@@ -6,7 +6,7 @@ import { cardLeft, leaveCard } from '../CardGrow';
 import { MusicDisplay, type DisplaySong } from '../MusicDisplay';
 import { Facts } from '../Facts';
 import { NextStep } from '../NextStep';
-import { LearningCard, SetlistDisplay, SongFactsRow } from '../SongRows';
+import { LearningCard, SetlistDisplay, SongFactsRow, SongKey } from '../SongRows';
 
 const songs = (known: number): DisplaySong[] => Array.from({ length: 12 }, (_, i) => ({ title: `Song ${i + 1}`, seconds: i < known ? 200 : 0 }));
 /** What a screen reader gets: the names of the pictures and the words not hidden. */
@@ -99,7 +99,21 @@ describe('Facts', () => {
   });
 });
 
+describe('a date far away says its year', () => {
+  it('next year yes, the next months no', () => {
+    const { container, unmount } = render(<BigDate date="2027-11-20" />);
+    expect(container.textContent).toContain('2027 · ');
+    unmount();
+    expect(render(<BigDate date="2027-01-20" />).container.textContent).not.toContain('2027');
+  });
+});
+
 describe('a song in a list', () => {
+  it('its key is written as a musician writes it, on every list', () => {
+    render(<><SongKey songKey="Ebm" /><SongKey songKey="F#" /></>);
+    expect(screen.getByText('E♭m').className).toContain('normal-case');
+    expect(screen.getByText('F♯')).toBeTruthy();
+  });
   it('its facts are never cut: a long artist sends the key and the tempo, together, to the next line', () => {
     render(<SongFactsRow before="Learning" artist="Marvin Gaye & Tammi Terrell" songKey="Eb" bpm={130} />);
     expect(screen.getByText('Marvin Gaye & Tammi Terrell').className).not.toContain('truncate');

@@ -63,9 +63,17 @@ describe('eventCardPatch keeps the end it was not asked to change', () => {
     const patch = eventCardPatch('rehearsal', v, base) as any;
     expect(patch.recurrence_rule).toEqual({ frequency: 'weekly', interval: 1, until: '2099-12-29' });
   });
-  it('switching a one-time rehearsal to weekly ends it after 3 months', () => {
-    open({ ...base, is_recurring: false, recurrence_rule: null });
-    fireEvent.click(screen.getByRole('radio', { name: 'Weekly' }));
-    expect(screen.getByTestId('ovw-ends-until')).toHaveProperty('value', '2100-03-01');
+  // Tuesdays from Dec 1, 2099: 3 months end on Monday, Mar 1, and the last Tuesday is Feb 23.
+  // The end is that last date itself (defaultSeriesEnd), at any time of the day.
+  it.each(['2026-12-25T10:00:00-05:00', '2026-12-25T22:00:00-05:00'])('switching a one-time rehearsal to weekly ends it on the last date within 3 months (%s)', (now) => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date(now) });
+    try {
+      open({ ...base, is_recurring: false, recurrence_rule: null });
+      fireEvent.click(screen.getByRole('radio', { name: 'Weekly' }));
+      expect(screen.getByTestId('ovw-ends-until')).toHaveProperty('value', '2100-02-23');
+      expect(screen.getByTestId('series-summary').textContent).toMatch(/13 rehearsals/i);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

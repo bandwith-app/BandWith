@@ -47,7 +47,7 @@ import { DATE_HOLDS_CHANGED } from '@/lib/dateHolds';
 import { YourTurnList, type YourTurnHandlers } from '@/app/components/home/YourTurnList';
 import { NextUpCard, NextUpEmpty, type NextUpKind } from '@/app/components/home/NextUpCard';
 import { bandMarks } from '@/lib/bandColor';
-import { calmMarks, useStrongLook } from '@/lib/strongLook';
+import { useStrongLook } from '@/lib/strongLook';
 import { ComingUpList, type ComingUpItem } from '@/app/components/home/ComingUpList';
 import { GetStarted, useBandSongCount, useWaitingInvites } from '@/app/components/home/GetStarted';
 import { feeCurrency } from '@/lib/homeMoney';
@@ -393,7 +393,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
   const { isAdmin: isAdminFromContext, selectedBand: contextBand, bands: myBands } = useBand();
   const strong = useStrongLook(contextBand?.id);
   // People in several bands: whose event it is, on Next up and Coming up (lib/bandColor).
-  const myBandMarks = useMemo(() => (strong ? calmMarks(bandMarks(myBands)) : bandMarks(myBands)), [myBands, strong]);
+  const myBandMarks = useMemo(() => bandMarks(myBands), [myBands]);
   const bandMarkOf = (event: any) => (event?.band_id ? myBandMarks[event.band_id] : undefined);
   const isAdmin = isAdminFromContext ?? _isAdminProp;
   // Laptop pose: the Band desk covers the whole screen, so the Home under it

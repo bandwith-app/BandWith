@@ -33,11 +33,13 @@ export const RsvpChoiceCard: React.FC<{
   variant?: 'card' | 'bar';
   /** The answer is still waiting on this phone: said so, never as a saved pill. */
   sending?: string | null;
-}> = ({ title, current, onChoose, caption, variant = 'card', sending }) => {
+  /** Opened by a "Change" somewhere else: the two answers at once, and this when one is saved. */
+  onDone?: () => void;
+}> = ({ title, current, onChoose, caption, variant = 'card', sending, onDone }) => {
   const t = useT();
   const [busy, setBusy] = useState<RsvpStatus | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [editing, setEditing] = useState(false);
+  const [editing, setEditing] = useState(!!onDone);
   const selected = toStatus[current];
 
   const choose = async (status: RsvpStatus) => {
@@ -47,6 +49,7 @@ export const RsvpChoiceCard: React.FC<{
     try {
       await onChoose(status);
       setEditing(false);
+      onDone?.();
     } catch (e: any) {
       // Only words written for people (188, 316): anything else is the server's own.
       setError(e instanceof UserError ? e.message : t('Could not save your answer. Please try again.'));

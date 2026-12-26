@@ -89,7 +89,7 @@ describe('Band details: the calendar color', () => {
     expect(radios).toHaveLength(BAND_COLORS.length + 1);
     expect(within(colors()).getByRole('radio', { name: 'Automatic' }).getAttribute('aria-checked')).toBe('true');
     // Each swatch is named, not a color alone, and big enough to tap.
-    for (const name of ['Violet', 'Tangerine', 'Teal', 'Orchid', 'Amber', 'Cyan', 'Emerald', 'Moss']) {
+    for (const name of ['Violet', 'Light blue', 'Teal', 'Lilac', 'Slate', 'Blue', 'Pine green', 'Lavender']) {
       expect(within(colors()).getByRole('radio', { name })).toBeTruthy();
     }
   });

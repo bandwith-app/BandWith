@@ -20,7 +20,6 @@ beforeAll(async () => {
 
 /** A color somebody chose or that names a person or a company, always beside its name: not the app's own. */
 const NOT_THE_APPS: Record<string, string> = {
-  'src/lib/bandColor.ts': 'the colors a band picks for itself',
   'src/app/components/quotes/BrandColorPicker.tsx': 'the color of the band’s own quotes',
   'src/app/components/icons/brand-icons.tsx': 'Google’s logo',
   'src/lib/songPage/paperMarks.tsx': 'the highlighter on a chart',
