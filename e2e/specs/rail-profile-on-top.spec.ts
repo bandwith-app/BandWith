@@ -1,4 +1,5 @@
 import type { Locator } from '@playwright/test';
+import { lastTabName } from '../support/tabs';
 import { test, expect, type App } from '../fixtures';
 
 /**
@@ -15,7 +16,7 @@ const railProfile = (app: App): Locator =>
   app.page.locator('.bw-duo-rail').getByRole('button', { name: new RegExp(`(^|, )${app.t('Open profile')}$`) });
 
 const whoYouAre = (app: App): Locator =>
-  app.page.getByRole('heading', { name: app.t('Who you are'), exact: true }).filter({ visible: true }).first();
+  app.page.getByRole('searchbox', { name: app.t('Find a tool or a setting') }).filter({ visible: true }).first();
 
 /** The element is the top-most thing at its own centre. */
 async function expectOnTop(el: Locator, what: string) {
@@ -97,7 +98,7 @@ test.describe('Settings tab puts the Account hub on top', () => {
   });
 
   test('@smoke from Calendar search', async ({ app }) => {
-    const tab = app.page.getByRole('button', { name: app.t('Settings'), exact: true }).filter({ visible: true });
+    const tab = app.page.getByRole('button', { name: lastTabName(app.t) }).filter({ visible: true });
     test.skip(!(await tab.count()), 'no Settings tab on this layout');
     await app.tab('Calendar');
     await app.page.getByRole('button', { name: app.t('Search events'), exact: true }).filter({ visible: true }).first().click();
@@ -106,7 +107,7 @@ test.describe('Settings tab puts the Account hub on top', () => {
     await tab.first().click();
     await app.settle();
     await expect(search).toBeHidden();
-    const row = app.page.getByRole('button', { name: new RegExp(`^${app.t('Settings & account')}`, 'i') }).first();
+    const row = app.page.getByRole('button', { name: new RegExp(`^${app.t('App settings')}`, 'i') }).first();
     await row.scrollIntoViewIfNeeded();
     await expectOnTop(row, '"Settings & account"');
   });

@@ -22,13 +22,15 @@ async function openSet(app: App, name = 'Rooftop set') {
 const place = (app: App) => songPage(app).locator('[data-set-place]').first();
 const rowKey = (app: App, title: string) => app.page.locator('[data-set-key]').and(app.page.getByRole('button', { name: new RegExp(`${title}$`) }));
 
-test('from the first song on: Play setlist counts in, Next and the arrows move, Back is the setlist', async ({ app }) => {
+test('from the first song on: Play setlist starts, Stop holds it, Next and the arrows move, Back is the setlist', async ({ app }) => {
   await openSet(app);
   const { page } = app;
   await page.getByRole('button', { name: app.t('Play setlist'), exact: true }).click();
-  await expect(songPage(app).locator('[data-song-count]')).toBeVisible();
+  // The count-in, or the word that this song has nothing to play and the next one is coming.
+  const starting = songPage(app).locator('[data-song-count], [data-song-soon]').filter({ visible: true }).first();
+  await expect(starting).toBeVisible();
   await expect(place(app)).toContainText('1');
-  await songPage(app).locator('[data-song-count] button').click();
+  await starting.getByRole('button').click();
   await songPage(app).locator('[data-set-row] [data-turn="1"]').click();
   await expect(place(app)).toContainText('2');
   await page.keyboard.press('ArrowLeft');

@@ -56,7 +56,7 @@ describe('gig gear section', () => {
     svc.load.mockResolvedValueOnce({ data: loaded, error: null });
     svc.add.mockResolvedValueOnce({ error: { message: 'new row violates row-level security policy', code: '42501' } });
     render(<GigKitSection eventId="e1" bandId="b1" canEdit />);
-    fireEvent.click(await screen.findByRole('button', { name: 'PICK A KIT: GEAR KIT' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Pick a kit' }));
     fireEvent.click(await screen.findByRole('checkbox', { name: /Club kit/ }));
     const alert = await screen.findByRole('alert');
     expect(alert.textContent).toContain('Not saved. Only band admins can do this.');

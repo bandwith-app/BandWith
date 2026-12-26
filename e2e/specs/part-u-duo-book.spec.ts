@@ -1,5 +1,5 @@
 import { test, expect, type App } from '../fixtures';
-import { openHub, openHubPage } from '../support/hub';
+import { hubRow, openHub, openHubPage } from '../support/hub';
 
 /**
  * Part U · U1.5 (d) the hubs on the iPhone Duo held as a book (designs a/19
@@ -60,7 +60,7 @@ test.describe('Duo book', () => {
 
   test('@smoke Repertoire: the songs on the left page, a setlist on the right', async ({ app }) => {
     await openHub(app);
-    await app.page.getByRole('button', { name: new RegExp(`^${app.t('Repertoire')}:`, 'i') }).filter({ visible: true }).first().click();
+    await hubRow(app, 'Repertoire').click();
     await app.settle();
     const page = await checkBook(app, 'Add song');
     await shell(app).getByRole('tab', { name: new RegExp(`^${app.t('Setlists')}`) }).click();

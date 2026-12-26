@@ -95,7 +95,7 @@ async function restOffTheFold(app: App, duo: Fold, where: string, shotName: stri
 
 async function openPricing(app: App) {
   await openHub(app);
-  await app.page.getByRole('button', { name: new RegExp(`^${escapeRe(app.t('Pricing, fees & services'))}`, 'i') }).first().click();
+  await app.page.getByRole('button', { name: new RegExp(`^${escapeRe(app.t('Prices & quotes'))}`, 'i') }).first().click();
   await expect(app.page.getByRole('button', { name: app.t('Close pricing') }).first()).toBeVisible();
 }
 
@@ -200,7 +200,7 @@ test.describe('Edit band details leaves the price list alone when it cannot be r
   const editBand = async (app: App) => {
     await openHub(app);
     const band = app.page.getByRole('region', { name: app.t('Current band') });
-    await band.getByRole('button', { name: app.t('Edit'), exact: true }).click();
+    await band.getByRole('button', { name: app.t('Edit band details'), exact: true }).click();
     const form = band.locator('form');
     await expect(form.getByRole('button', { name: app.t('Save details') })).toBeVisible();
     await expect.poll(() => form.evaluate((f) => f.getAnimations({ subtree: true }).length)).toBe(0);

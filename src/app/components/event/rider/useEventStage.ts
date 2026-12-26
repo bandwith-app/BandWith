@@ -474,7 +474,7 @@ export function useEventStage({ eventId, bandId, eventTitle, eventDate, venueNam
   const stored = useCallback(() => keptRef.current?.next ?? known.current.base, []);
 
   /** Admins: a rider document linked to this gig (Contracts & docs). */
-  const createRider = useCallback(async (): Promise<boolean> => {
+  const makeRider = useCallback(async (): Promise<EventRider | null | false> => {
     if (!eventId || !bandId) return false;
     setError(null);
     const { error: err } = await createContract({
@@ -495,8 +495,9 @@ export function useEventStage({ eventId, bandId, eventTitle, eventDate, venueNam
     const r = await getEventRider(eventId);
     setRider(r.data);
     setRiderRead(!r.error);
-    return true;
+    return r.data;
   }, [eventId, bandId, eventTitle, eventDate, venueName, units, bandTerms, t]);
+  const createRider = useCallback(async () => (await makeRider()) !== false, [makeRider]);
 
   // 12-20 #140: the link or the PDF went out but the rider is still a draft
   // (marking it failed): said on the page, with "Mark as sent".
@@ -557,6 +558,20 @@ export function useEventStage({ eventId, bandId, eventTitle, eventDate, venueNam
       return 'failed';
     }
   }, [rider, saved, shown, save, eventId, eventTitle, markSent, t]);
+
+  /**
+   * 2.0: a gig with no rider goes from nothing to the venue in one tap: its rider is made, the stage on
+   * screen is saved and the link goes out. The rider stays if the sending is given up.
+   */
+  const createAndShareRider = useCallback(async (): Promise<'shared' | 'copied' | 'cancelled' | 'failed'> => {
+    if (rider) return shareRiderLink();
+    const made = await makeRider();
+    if (!made) {
+      if (made === null) setError(t('Could not create the link.'));
+      return 'failed';
+    }
+    return shareRiderLink(made);
+  }, [rider, makeRider, shareRiderLink, t]);
 
   /**
    * Case 259: the stage changed after the venue agreed. The next rider
@@ -643,6 +658,7 @@ export function useEventStage({ eventId, bandId, eventTitle, eventDate, venueNam
     save,
     reload,
     createRider,
+    createAndShareRider,
     shareRiderLink: () => shareRiderLink(),
     shareRiderPdf,
     riderNotMarked,
@@ -685,6 +701,8 @@ export interface EventStageShape {
   /** Ends when it is read again. */
   reload: () => void | Promise<unknown>;
   createRider: () => Promise<boolean>;
+  /** 2.0: no rider yet: made, the stage saved and the link sent, in one tap. */
+  createAndShareRider?: () => Promise<'shared' | 'copied' | 'cancelled' | 'failed'>;
   shareRiderLink: () => Promise<'shared' | 'copied' | 'cancelled' | 'failed'>;
   shareRiderPdf: () => Promise<void>;
   /** 12-20 #140: the link or the PDF went out but the rider is still a draft (marking it failed). */

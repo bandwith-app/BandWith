@@ -9,7 +9,7 @@ export interface NewQuoteHost<Q, O extends { openSavedDraft?: boolean }, T> {
   date: string | null;
   tasks: T[] | undefined;
   /** What was typed on the gig form ("Only a possible date?"): belongs to that quote only too. */
-  start?: Partial<Q> | null;
+  start?: Partial<NoInfer<Q>> | null;
   setStart?: (start: null) => void;
   setOpen: (open: boolean) => void;
   setDate: (date: string | null) => void;

@@ -390,7 +390,7 @@ const TimeTile: React.FC<{ label: string; value: string; text?: boolean; onEdit?
       <span className="flex items-center justify-between gap-1 min-w-0">
         <span className="bw-label-xs text-muted-foreground truncate">{label}</span>
         {/* A 360 phone and the Duo's closed screen have room for the whole word, not for both. */}
-        {onEdit && <Pencil className="w-3 h-3 shrink-0 text-muted-foreground @max-[80px]:hidden" aria-hidden />}
+        {onEdit && <Pencil className="w-3 h-3 shrink-0 text-muted-foreground @max-[82px]:hidden" aria-hidden />}
       </span>
       {/* A word break between label and value for text readers (none on screen: flex). */}
       {' '}

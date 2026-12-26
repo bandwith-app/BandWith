@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { ChevronRight } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
 import { BwSheet, Card } from '@/app/components/bw/Screen';
 import { FoldCard } from '@/app/components/bw/FoldCard';
@@ -189,7 +190,7 @@ export const ProfitPerGigCard: React.FC<{ gigs: OverviewGigLine[]; year: number;
   const ordered = [...gigs].reverse();
   const rows = all ? ordered : ordered.slice(0, SHOWN);
   return (
-    <MoneyCard title={t('Profit per gig')} side={year} fold={fold} testId="money-profit">
+    <MoneyCard title={t('Profit per gig')} side={fold && gigs.length > 0 ? (gigs.length === 1 ? t('{count} gig', { count: 1 }) : t('{count} gigs', { count: gigs.length })) : year} fold={fold} testId="money-profit">
       {gigs.length === 0 ? (
         <p className="bw-body-md text-muted-foreground">{t('No booked gigs this year yet.')}</p>
       ) : (
@@ -269,17 +270,20 @@ const BalanceLayer: React.FC<{ client: OwingClient; open: boolean; resume: numbe
   );
 };
 
+const canAsk = (c: OwingClient) => !!c.quoteId || c.late;
+
 /**
  * A client who owes. A tap anywhere on the row opens the gig (178), where the balance is
- * asked too. Every row can be asked from here: with a quote through its balance sheet, without
- * one with a message (RemindClientSheet). With no way to open the gig, the row does the same.
+ * asked too. The button stays on a row with a quote to send the balance from, and on every late
+ * one: with no quote, a message of the admin's own (RemindClientSheet). With no way to open the
+ * gig, the row does the same.
  */
 const OwingRow: React.FC<{ c: OwingClient; first: boolean; number: string | null; onAsk: (c: OwingClient) => void; onOpenEvent?: (eventId: string) => void }> = ({ c, first, number, onAsk, onOpenEvent }) => {
   const t = useT();
   const openGig = onOpenEvent ? () => onOpenEvent(c.eventId) : undefined;
   const card = useCardOpen(openGig ?? (() => onAsk(c)));
-  // With no quote there is no balance page to send: a message of the admin's own (RemindClientSheet).
-  const action = c.asked || (c.late && !c.quoteId) ? t('Remind') : t('Ask for the balance');
+  const action = c.asked || !c.quoteId ? t('Remind') : t('Ask for the balance');
+  const asks = canAsk(c);
   const name = c.client || c.title || t('Untitled');
   return (
     <li {...card} className="flex flex-col px-4 py-3 min-w-0" data-testid="money-owing-row" data-late={c.late ? 'true' : 'false'}>
@@ -306,9 +310,10 @@ const OwingRow: React.FC<{ c: OwingClient; first: boolean; number: string | null
         </span>
         <span className="shrink-0 flex items-center gap-1 pt-4">
           <span className="bw-label-md whitespace-nowrap tabular-nums">{overviewMoney(c.due, c.currency)}</span>
+          {!asks && openGig && <ChevronRight className="w-5 h-5 text-muted-foreground" aria-hidden />}
         </span>
       </button>
-      <button
+      {asks && <button
           type="button"
           onClick={() => onAsk(c)}
           aria-label={`${action}: ${name}`}
@@ -318,7 +323,7 @@ const OwingRow: React.FC<{ c: OwingClient; first: boolean; number: string | null
           )}
         >
           {action}
-        </button>
+        </button>}
     </li>
   );
 };
@@ -340,8 +345,8 @@ export const ClientsOweCard: React.FC<{
   const reopen = useWayBack<OwingClient>(`balance:owing:${bandId}`, (c) => setBalance((b) => ({ client: c, open: true, resume: (b?.client.eventId === c.eventId ? b.resume : 0) + 1 })));
   // One total per currency (180).
   const total = sumsByCurrency(owing.map((c) => ({ amount: c.due, currency: c.currency })));
-  // The one filled button: the client who is latest (the list's order).
-  const asks = owing[0];
+  // The one filled button: the client latest to pay (the list's order).
+  const asks = owing.find(canAsk);
   return (
     <section className="flex flex-col gap-3 min-w-0" data-testid="money-owing" aria-label={t('Clients owe you')}>
       <MoneyHead title={t('Clients owe you')} total={owing.length > 0 ? total : null} />

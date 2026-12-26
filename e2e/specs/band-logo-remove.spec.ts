@@ -28,7 +28,7 @@ test('@smoke Band details: Remove logo then Save brings the initials back everyw
   const band = app.page.getByRole('region', { name: app.t('Current band') });
   await expect(band.locator('img').first()).toBeVisible();
 
-  await band.getByRole('button', { name: app.t('Edit'), exact: true }).click();
+  await band.getByRole('button', { name: app.t('Edit band details'), exact: true }).click();
   const form = band.locator('form');
   await expect(form.getByRole('button', { name: app.t('Save details') })).toBeVisible();
   // The form has finished opening and has come into view (its height animates, then it scrolls):

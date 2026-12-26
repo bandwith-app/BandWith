@@ -15,6 +15,11 @@
   padding-right: max(var(--safe-right, 0px), var(--bw-status-clear-x, 0px)) !important;
   padding-bottom: calc(var(--safe-bottom, 0px) + 16px) !important;
 }
+/* In its pane on a tablet too: the detail panes' own rule (tablet.css) took this room away, and
+   Previous / Next sat on the screen's edge, under the home indicator. */
+[data-bw-wide][data-bw-tab-nav] .bw-stage.bw-pane-detail {
+  padding-bottom: calc(var(--safe-bottom, 0px) + 16px) !important;
+}
 :root[data-bw-stage-full][data-bw-rail][data-bw-rail-edge="right"] .bw-stage.bw-stage-full.bw-pane-detail {
   padding-left: 0 !important;
   padding-right: var(--bw-rail-w) !important;

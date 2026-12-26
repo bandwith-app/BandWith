@@ -1623,7 +1623,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
   ) : (
     <LiveGigPreview
       kindLabel={modalCategory === 'quote' ? t('Quote') : t('Gig')}
-      typeLabel={eventType ? eventTypeLabels[eventType]?.label ?? eventType : null}
+      typeLabel={(eventType && eventTypeLabels[eventType]?.label) || null}
       settingLabel={setting}
       title={getEffectiveTitle()}
       dateLabel={details.date ? formattedDateStr : null}
@@ -2908,7 +2908,8 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
           accent={activeAccentColor}
           accentFg={activeAccentFg}
         />
-        <div className="grid grid-cols-2 gap-3">
+        {/* No clock in the narrow columns of a tablet on its side: "11:30 PM" was cut. */}
+        <div className="grid grid-cols-2 gap-3 lg:max-xl:[&_button_svg]:hidden">
           <div className="flex flex-col gap-2 min-w-0">
             <FieldLabel htmlFor="cmp-start-time">{t('Start time')}</FieldLabel>
             <TimePicker
@@ -3338,7 +3339,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
             onClick={() => {
               if (details.date) return void handleCreate();
               setDateNudge(true);
-              document.querySelector('[data-testid="gig-row-date"]')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+              document.querySelector('[data-testid="gig-row-date"]')?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
             }}
             disabled={!eventType}
             loading={isSaving}

@@ -21,12 +21,13 @@ const isOnline = () => (typeof navigator === 'undefined' ? true : navigator.onLi
  * data). `personal`: every other member, and a setlist in
  * Repertoire, to rehearse with no signal (partner, 12-11).
  */
-export const OfflineAudioCard: React.FC<{ songs: { title: string; audio?: string }[]; auto?: boolean; userId?: string | null; rehearsal?: boolean; personal?: boolean; className?: string }> = ({
+export const OfflineAudioCard: React.FC<{ songs: { title: string; audio?: string }[]; auto?: boolean; userId?: string | null; rehearsal?: boolean; personal?: boolean; /** One quiet line, no card: nothing is played soon. */ line?: boolean; className?: string }> = ({
   songs,
   auto = false,
   userId,
   rehearsal = false,
   personal = false,
+  line = false,
   className,
 }) => {
   const t = useT();
@@ -93,9 +94,9 @@ export const OfflineAudioCard: React.FC<{ songs: { title: string; audio?: string
   };
 
   return (
-    <div className={cn('bg-card rounded-[16px] p-4 flex flex-col gap-3', className)} aria-label={personal ? t('Audio on this device') : t('Audio for the stage manager')} role="group">
+    <div className={cn('flex flex-col gap-3', line ? 'border-t border-border pt-3' : 'bg-card rounded-[16px] p-4', className)} aria-label={personal ? t('Audio on this device') : t('Audio for the stage manager')} role="group">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
-        <span className="flex items-start gap-3 flex-1 min-w-[200px]">
+        <span className={cn('flex items-start gap-3 flex-1', line ? 'min-w-0' : 'min-w-[200px]')}>
           {allReady ? (
             <CheckCircle2 className="w-5 h-5 shrink-0 text-success mt-0.5" aria-hidden />
           ) : failed.length > 0 && !downloading ? (
@@ -104,8 +105,8 @@ export const OfflineAudioCard: React.FC<{ songs: { title: string; audio?: string
             <Download className="w-5 h-5 shrink-0 text-muted-foreground mt-0.5" aria-hidden />
           )}
           <span className="flex flex-col gap-1 min-w-0">
-            <span className="bw-body-md tabular-nums">{t('Audio on this device {ready}/{total}', { ready, total })}</span>
-            <span className="bw-body-sm text-muted-foreground">
+            <span className={cn(line ? 'bw-body-sm' : 'bw-body-md', 'tabular-nums')}>{t('Audio on this device {ready}/{total}', { ready, total })}</span>
+            <span className={cn('bw-body-sm text-muted-foreground', line && !downloading && 'sr-only')}>
               {downloading
                 ? t('Downloading {done}/{total} · {pct}%', { done: downloading.done, total: downloading.total, pct })
                 : personal
@@ -122,7 +123,7 @@ export const OfflineAudioCard: React.FC<{ songs: { title: string; audio?: string
         </span>
         {!allReady && !downloading && (
           <PillButton
-            variant={failed.length ? 'outline' : 'dark'}
+            variant={failed.length || line ? 'outline' : 'dark'}
             size="sm"
             fullWidth={false}
             onClick={start}

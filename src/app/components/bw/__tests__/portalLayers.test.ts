@@ -31,8 +31,6 @@ const PORTALS: Record<string, Kind> = {
   '/src/app/components/onboarding/GuidedTour.tsx': 'dialog',
   '/src/app/components/onboarding/WhatsNewCards.tsx': 'dialog',
   '/src/app/components/onboarding/QuickSignInOffer.tsx': 'dialog',
-  // "Ready to rock": the invite sheet, an OnboardingSheet (role="dialog").
-  '/src/app/components/onboarding/CompletionScreen.tsx': { via: 'OnboardingSheet', file: '/src/app/components/onboarding/OnboardingChrome.tsx' },
   '/src/app/components/settings/AnalyticsConsentSheet.tsx': 'dialog',
   '/src/app/components/settings/AppLockAskSheet.tsx': 'dialog',
   '/src/app/components/layout/UpdateRequired.tsx': 'dialog',
@@ -64,6 +62,8 @@ const PORTALS: Record<string, Kind> = {
   // Repertoire 2.0: Add song on the editor's own screen.
   '/src/app/components/songs/editor/SongAddPage.tsx': 'dialog',
   '/src/app/views/EventsView.tsx': 'dialog',
+  // Band page 2.0: a gig's rider, or the band's, over the list of riders.
+  '/src/app/views/RidersView.tsx': { via: 'RiderStageScreen', file: '/src/app/components/event/rider/RiderStage.tsx' },
   '/src/app/components/event/GigSetlistEditor.tsx': { via: 'SongPicker', file: '/src/app/components/ui/SongPicker.tsx' },
   '/src/app/views/SetlistManagerView.tsx': { via: 'SongPicker', file: '/src/app/components/ui/SongPicker.tsx' },
   // Home on two panes: the band's day is part of the page, drawn in the right one.
@@ -131,7 +131,6 @@ const IN_PLACE: Record<string, InPlace> = {
   '/src/app/components/event/rider/RiderStage.tsx': 'modal',
   '/src/app/components/notifications/EventRSVPSheet.tsx': 'modal',
   '/src/app/components/onboarding/WelcomeScreen.tsx': 'modal',
-  '/src/app/components/onboarding/OnboardingChrome.tsx': 'modal',
   '/src/app/views/SettingsView.tsx': 'modal',
   '/src/app/components/profile/CreateBandModal.tsx': 'modal',
   '/src/app/components/notifications/NotificationDetailModal.tsx': 'modal',
@@ -167,7 +166,7 @@ const POPOVERS: Record<string, { inline: string; controls?: true }> = {
  */
 const LAYER_NAME = /(?:Modal|Sheet|Dialog|Popup|Prompt|Notice|Overlay|Drawer)\.tsx$/;
 const SAYS_WHAT_IT_IS =
-  /role="(?:alert)?dialog"|role=\{[^}]*dialog|aria-modal=|<(?:BwSheet|FormSheet|ComposerShell|OnboardingSheet)\b|(?:Dialog|AlertDialog|Drawer|Sheet)Primitive\./;
+  /role="(?:alert)?dialog"|role=\{[^}]*dialog|aria-modal=|<(?:BwSheet|FormSheet|ComposerShell)\b|(?:Dialog|AlertDialog|Drawer|Sheet)Primitive\./;
 const NOT_A_LAYER_ABOVE_A_SHEET: Record<string, string> = {
   '/src/app/AuthenticatedApp.tsx': 'the app background, and the demo-chat notice opened from the chat list page',
   '/src/app/auth/callback.tsx': 'sign-in callback page, before the app',
@@ -184,6 +183,7 @@ const NOT_A_LAYER_ABOVE_A_SHEET: Record<string, string> = {
   '/src/app/views/AnalyticsView.tsx': 'Analytics hub page',
   '/src/app/components/score/ScoreSheet.tsx': 'sheet music drawn inside the page, not a floating layer',
   '/src/app/views/PastEventsView.tsx': 'past events hub page',
+  '/src/app/views/RidersView.tsx': 'Riders & stage hub page, opened from the Band page',
   '/src/app/components/bw/HubLayout.tsx': 'tablet hub page (Members, Repertoire…), opened from the identity hub; its scrim closes the detail beside it',
 };
 

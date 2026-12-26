@@ -1,6 +1,7 @@
 import { chordLabel, type ChartBar, type SongChart } from '@/lib/ireal';
 import { KIND, musicXmlForm } from '@/lib/musicxml';
 import { partXml, scoreParts, type ScorePart } from '@/lib/score/parts';
+import { putFor, tagsOf, without, withoutRoad } from '@/lib/score/tags';
 import { withCue } from './bandSigns';
 import { cellOf, cueAt, cuesOf, hasMark, marksOf, playOut, timesPlayed, writtenOut } from './play';
 
@@ -54,10 +55,10 @@ function harmony(tok: string): string {
   const [, r, a, q, br, ba] = m, kind = QUALITY.get(q);
   return `<harmony><root><root-step>${r}</root-step>${a ? `<root-alter>${alter(a)}</root-alter>` : ''}</root>${kind ? `<kind>${kind}</kind>` : `<kind text="${esc(chordLabel(`C${q}`).slice(1))}">other</kind>`}${br ? `<bass><bass-step>${br}</bass-step>${ba ? `<bass-alter>${alter(ba)}</bass-alter>` : ''}</bass>` : ''}</harmony>`;
 }
-const MEASURE = /<measure(?:\s[^>]*)?(?:\/>|>[\s\S]*?<\/measure\s*>)/g, NOTE = /<note[\s>][\s\S]*?<\/note\s*>/g;
 /** What the chart says better: it goes, the rest (dynamics, tempo) stays. */
-const strip = (m: string) => m.replace(/<harmony[\s>][\s\S]*?<\/harmony\s*>|<barline[\s>][\s\S]*?<\/barline\s*>|<print(?:\s[^>]*)?(?:\/>|>[\s\S]*?<\/print\s*>)/g, '')
-  .replace(/<direction(?:\s[^>]*)?>[\s\S]*?<\/direction\s*>/g, (d) => (/<(?:rehearsal|segno|coda)[\s/>]|<words[^>]*>\s*(?:d\.? ?[cs]\.?|da capo|dal segno|fine|to coda)/i.test(d) ? '' : d));
+const strip = (m: string) => withoutRoad(without(m, 'harmony', 'barline', 'print'));
+
+const attributesOf = (bar: string) => tagsOf(bar, 'attributes').map((a) => a.text);
 
 const bracket = (bs: ChartBar[], i: number) => {
   let s = i; while (s > 0 && !bs[s].ending && !bs[s - 1].repeatEnd && !bs[s - 1].final) s--;
@@ -69,7 +70,7 @@ const bracket = (bs: ChartBar[], i: number) => {
 /** One part, dressed for one reader. `full`: every bar in playing order. `room`: the filler that holds a row of signs its place. */
 export function dress(xml: string, l: Linked, part: string, o: { full: boolean; signs: boolean; room: (px: number) => string }): Sheet | null {
   const src = partXml(xml, part); if (!src) return null;
-  const { base } = l, body = src.match(/<part\s[\s\S]*?<\/part\s*>/)![0], all = body.match(MEASURE) ?? [], pitched = /<pitch>/.test(body);
+  const { base } = l, body = tagsOf(src, 'part')[0], all = tagsOf(body.inner, 'measure').map((m) => m.inner), pitched = /<pitch>/.test(body.inner);
   const starts = base.sections.map((_, i) => base.sections.slice(0, i).reduce((n, s) => n + s.bars.length, 0));
   const shown = o.full ? writtenOut(base) : { chart: base, cells: base.sections.map((s, i) => s.bars.map((_, j) => `${i}:${j}`)) };
   const P = o.full ? flat(base) : null, times = timesPlayed(base), bs = shown.chart.sections.flatMap((s) => s.bars), cells = shown.cells.flat();
@@ -77,10 +78,9 @@ export function dress(xml: string, l: Linked, part: string, o: { full: boolean; 
   let was = '';
   const silent = new Set<number>();
   shown.chart.sections.forEach((s, si) => s.bars.forEach((b, bi) => {
-    const i = out.length, p = P?.[i], m = l.measures[p ? starts[p.s] + p.b : i]; let x = strip(all[m] ?? '');
-    const inner = x.replace(/^<measure[^>]*>|<\/measure\s*>$/g, '');
-    let attrs = (inner.match(/<attributes[\s>][\s\S]*?<\/attributes\s*>/g) ?? []).join(''), rest = inner.replace(/<attributes[\s>][\s\S]*?<\/attributes\s*>/g, '');
-    if (!i && m !== l.measures[0] && !attrs) attrs = strip(all[l.measures[0]]).match(/<attributes[\s>][\s\S]*?<\/attributes\s*>/)?.[0] ?? '';
+    const i = out.length, p = P?.[i], m = l.measures[p ? starts[p.s] + p.b : i], inner = strip(all[m] ?? '');
+    let attrs = attributesOf(inner).join(''), rest = without(inner, 'attributes');
+    if (!i && m !== l.measures[0] && !attrs) attrs = attributesOf(strip(all[l.measures[0]] ?? ''))[0] ?? '';
     if (i && o.full && m === l.measures[0]) attrs = '';
     // The words of this time round only; written short, each verse's line starts with its number.
     if (p) rest = verse(rest, p.n);
@@ -110,8 +110,7 @@ export function dress(xml: string, l: Linked, part: string, o: { full: boolean; 
     if (n > 1) { const rest = `<attributes><measure-style><multiple-rest>${n}</multiple-rest></measure-style></attributes>`; out[i] = /<\/attributes>/.test(out[i]) ? out[i].replace('</attributes>', '</attributes>' + rest) : out[i].replace(/^<measure[^>]*>(?:<barline location="left">[\s\S]*?<\/barline>)?/, (x) => x + rest); }
     i += n - 1;
   }
-  const open = body.match(/^<part\s[^>]*>/)![0];
-  return { xml: src.replace(body, () => `${open}${numbered(out.join(''), o.full)}</part>`), cells, over };
+  return { xml: `${src.slice(0, body.from)}${body.open}${numbered(out.join(''), o.full)}</part>${src.slice(body.to)}`, cells, over };
 }
 const ROAD: Record<string, string> = { fine: 'Fine', dc: 'D.C.', ds: 'D.S.', 'dc-al-coda': 'D.C. al Coda', 'dc-al-fine': 'D.C. al Fine', 'ds-al-coda': 'D.S. al Coda', 'ds-al-fine': 'D.S. al Fine' };
 /** How wide the row of signs over a bar is, in px at the page's own size. */
@@ -122,26 +121,26 @@ const room = (rows: string[]) => (rows.length ? `<direction placement="above"><d
 export const ROOM = '\u2063';
 const timeOf = (n: string) => (/<chord\s*\/>|<grace/.test(n) ? 0 : Number(n.match(/<duration>(\d+)/)?.[1] ?? 0));
 /** The marks that close a bar wait for its last note. */
-const beforeLast = (rest: string, tail: string) => { if (!tail) return rest; const ns = [...rest.matchAll(NOTE)].filter((n) => !/<chord\s*\/>/.test(n[0])), at = ns[ns.length - 1]?.index ?? 0; return rest.slice(0, at) + tail + rest.slice(at); };
-const hold = (rest: string) => { const ns = [...rest.matchAll(NOTE)], n = ns[ns.length - 1]; return !n || /<fermata/.test(rest) ? rest : rest.slice(0, n.index!) + n[0].replace(/<lyric|<\/note/, (t) => `<notations><fermata type="upright"/></notations>${t}`) + rest.slice(n.index! + n[0].length); };
+const beforeLast = (rest: string, tail: string) => { if (!tail) return rest; const ns = tagsOf(rest, 'note').filter((n) => !/<chord\s*\/>/.test(n.text)), at = ns[ns.length - 1]?.from ?? 0; return rest.slice(0, at) + tail + rest.slice(at); };
+const hold = (rest: string) => { const ns = tagsOf(rest, 'note'), n = ns[ns.length - 1]; return !n || /<fermata/.test(rest) ? rest : rest.slice(0, n.from) + n.text.replace(/<lyric|<\/note/, (t) => `<notations><fermata type="upright"/></notations>${t}`) + rest.slice(n.to); };
 /** Each chord at its share of the bar: on the note that sounds there, or the next one. */
 function withChords(rest: string, chords: string[]): string {
-  const voice = rest.search(/<backup/), ns = [...rest.slice(0, voice < 0 ? undefined : voice).matchAll(NOTE)].filter((n) => !/<chord\s*\/>/.test(n[0])), total = ns.reduce((n, x) => n + timeOf(x[0]), 0);
+  const voice = rest.search(/<backup/), ns = tagsOf(rest.slice(0, voice < 0 ? undefined : voice), 'note').filter((n) => !/<chord\s*\/>/.test(n.text)), total = ns.reduce((n, x) => n + timeOf(x.text), 0);
   if (!ns.length) return rest;
   const at: [number, string][] = []; let t = 0, k = 0;
-  for (const n of ns) { let h = ''; while (k < chords.length && (k * total) / chords.length <= t + 1e-6) h += harmony(chords[k++]); if (h) at.push([n.index!, h]); t += timeOf(n[0]); }
+  for (const n of ns) { let h = ''; while (k < chords.length && (k * total) / chords.length <= t + 1e-6) h += harmony(chords[k++]); if (h) at.push([n.from, h]); t += timeOf(n.text); }
   return at.reverse().reduce((s, [i, h]) => s.slice(0, i) + h + s.slice(i), rest);
 }
-const LYRIC = /<lyric(?:\s[^>]*)?>[\s\S]*?<\/lyric\s*>/g, numOf = (l: string) => l.match(/number="(\d+)"/)?.[1] ?? '1';
-const verse = (rest: string, n: number) => { const has = [...rest.matchAll(LYRIC)].map((l) => numOf(l[0])); const want = has.includes(String(n)) ? String(n) : has.includes('1') ? '1' : ''; return rest.replace(LYRIC, (l) => (numOf(l) === want ? l.replace(/number="\d+"/, 'number="1"') : '')); };
+const numOf = (l: string) => l.match(/number="(\d+)"/)?.[1] ?? '1';
+const verse = (rest: string, n: number) => { const ls = tagsOf(rest, 'lyric'), has = ls.map((l) => numOf(l.text)); const want = has.includes(String(n)) ? String(n) : has.includes('1') ? '1' : ''; return putFor(rest, ls, (l) => (numOf(l.text) === want ? l.text.replace(/number="\d+"/, 'number="1"') : '')); };
 /** "1. Slow tide / 2. Slow tide": where a section's words change with each time, the number says which line to sing. */
 function numbered(body: string, full: boolean): string {
   if (full) return body;
   let was = '1';
-  return body.replace(MEASURE, (m) => {
-    const ns = [...new Set([...m.matchAll(LYRIC)].map((l) => numOf(l[0])))].sort(), key = ns.join(); if (!ns.length) return m;
+  return putFor(body, tagsOf(body, 'measure'), ({ text: m }) => {
+    const ls = tagsOf(m, 'lyric'), ns = [...new Set(ls.map((l) => numOf(l.text)))].sort(), key = ns.join(); if (!ns.length) return m;
     const first = key !== was && ns.length > 1; was = key; if (!first) return m;
     const done = new Set<string>();
-    return m.replace(LYRIC, (l) => { const n = numOf(l); if (done.has(n)) return l; done.add(n); return l.replace(/<text>/, `<text>${n}. `); });
+    return putFor(m, ls, ({ text: l }) => { const n = numOf(l); if (done.has(n)) return l; done.add(n); return l.replace(/<text>/, `<text>${n}. `); });
   });
 }

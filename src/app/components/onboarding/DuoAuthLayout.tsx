@@ -2,7 +2,7 @@ import React from 'react';
 import { BrandMark } from '@/app/components/bw/BrandMark';
 import { cn } from '@/app/components/ui/utils';
 import { useT } from '@/lib/i18n';
-import { brandRowNumber, type BrandPlan, type BrandRow, type BrandRowState } from './onboardingSteps';
+import { type BrandPlan, type BrandRow, type BrandRowState } from './onboardingSteps';
 import './onboarding-desktop.css';
 
 /* ─────────────────────────────────────────────────────────────────────────
@@ -31,21 +31,14 @@ export const DuoAuthBrand: React.FC<DuoAuthBrandProps> = ({ plan }) => {
   // What each row is called; the ids come from the plan.
   const rowLabel: Record<BrandRow['id'], string> = {
     account: t('Create account'),
-    intent: t('Choose your path'),
-    band: t('Name your band'),
+    band: t('Your band'),
     profile: t('About you'),
-    invite: t('Invite bandmates'),
-    songs: t('Build your repertoire'),
-    rest: t('Your setup'),
   };
-  // "Set up" + what is being set up: the account until the path is chosen.
+  // "Set up" + what is being set up: the account until it is there.
   const subject: Record<BrandPlan['subject'], string> = {
     account: t('your account.'),
     band: t('your band.'),
-    solo: t('your schedule.'),
   };
-  // One column for the numbers ("3–6" is wider than "3"), so the names line up.
-  const numberWidth = plan ? Math.max(...plan.rows.map((row) => brandRowNumber(row).length)) : 0;
   const rowTone = (state: BrandRowState) => (state === 'done' ? 'opacity-75' : state === 'upcoming' ? 'opacity-40' : '');
   return (
   <aside className="bw-auth-brand select-none" aria-hidden="true">
@@ -76,21 +69,13 @@ export const DuoAuthBrand: React.FC<DuoAuthBrandProps> = ({ plan }) => {
           >
             {/* Part U · U1.4: the current step is a ringed white dot, not lime. */}
             <span className={cn('w-2 h-2 rounded-full shrink-0 bg-white', row.state === 'current' && 'ring-2 ring-white ring-offset-2 ring-offset-black')} />
-            <span className="bw-label-md text-white whitespace-pre">{`${brandRowNumber(row).padEnd(numberWidth)}  ${rowLabel[row.id]}`}</span>
+            <span className="bw-label-md text-white whitespace-pre">{`${row.n}  ${rowLabel[row.id]}`}</span>
           </li>
         ))}
-        {/* The finish is not a step: no number, and a ring until it is reached. */}
-        <li
-          aria-current={plan.finish === 'current' ? 'step' : undefined}
-          className={cn('flex items-center gap-[10px] h-[14px]', rowTone(plan.finish))}
-        >
-          <span
-            className={cn(
-              'w-2 h-2 rounded-full shrink-0',
-              plan.finish === 'current' ? 'bg-white ring-2 ring-white ring-offset-2 ring-offset-black' : 'border-[1.5px] border-white',
-            )}
-          />
-          <span className="bw-label-md text-white whitespace-pre">{`${' '.repeat(numberWidth)}  ${t('Ready to rock')}`}</span>
+        {/* The finish is not a step: no number, and a ring. */}
+        <li className={cn('flex items-center gap-[10px] h-[14px]', rowTone('upcoming'))}>
+          <span className="w-2 h-2 rounded-full shrink-0 border-[1.5px] border-white" />
+          <span className="bw-label-md text-white whitespace-pre">{`   ${t('Home')}`}</span>
         </li>
       </ol>
     )}

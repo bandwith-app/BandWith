@@ -436,7 +436,8 @@ export const StageMode: React.FC<StageModeProps> = ({
   const lyricsSong = songs[Math.max(0, current)];
   const [savedView, setSavedView] = useSongViewPreference(lyricsSong?.digital);
   // A score that can't follow: its words for this song, the saved view untouched.
-  const wordsOnce = useWordsOnce(current);
+  const wordsKey = (song: StageSong | undefined, i: number) => song?.id ?? i;
+  const wordsOnce = useWordsOnce(wordsKey(lyricsSong, current));
   const songView = wordsOnce.words ? 'lyrics' : savedView;
   const setSongView = (v: typeof savedView) => {
     wordsOnce.end();
@@ -1114,10 +1115,11 @@ export const StageMode: React.FC<StageModeProps> = ({
   // transpose, voice parts and Follow (Big chords while the band plays it).
   const renderRegiaSong = (song: StageSong, i: number) => {
     const content = song === lyricsSong ? lyricsContent : { lyrics: normalizeLyrics(song.lyrics), chart: song.chart, digital: song.digital };
-    const songBody = (
+    const key = wordsKey(song, i);
+    const body = (
       <SongBody
         song={content}
-        view={song === lyricsSong ? (bigChords ? 'chords' : songView) : savedBig ? 'chords' : savedView}
+        view={wordsOnce.has(key) ? 'lyrics' : savedBig ? 'chords' : savedView}
         size={lyricsSize.size}
         muted="text-white/60"
         line="border-white/25"
@@ -1125,6 +1127,8 @@ export const StageMode: React.FC<StageModeProps> = ({
         chartClassName="w-full flex flex-col gap-5 pt-1 pb-6 text-white"
       />
     );
+    // "Open the words" here opens this song's words, whichever one is playing.
+    const songBody = <ScoreWordsContext.Provider value={live ? () => wordsOnce.open(key) : null}>{body}</ScoreWordsContext.Provider>;
     if (i !== Math.max(0, current) || song !== lyricsSong) return songBody;
     return (
       <TransposeProvider semitones={semitones} songKey={lyricsKey}>
@@ -1185,7 +1189,7 @@ export const StageMode: React.FC<StageModeProps> = ({
     ) : null;
 
   // A score that can't follow says so in Live, with the words one tap away (ScorePane).
-  const openWords = live ? wordsOnce.open : null;
+  const openWords = live ? () => wordsOnce.open() : null;
 
   return (
     <ScoreWordsContext.Provider value={openWords}>
@@ -2049,7 +2053,9 @@ export const StageMode: React.FC<StageModeProps> = ({
         )}
         {/* Song steps: the leader's reach the whole band. */}
         {live && songs.length > 0 && !v2Song && (
-          <div className={cn('grid gap-3 shrink-0', click && countButton ? 'grid-cols-[1fr_auto_auto_1fr]' : click || countButton ? 'grid-cols-[1fr_auto_1fr]' : 'grid-cols-2', ' [@media(max-height:520px)_and_(min-width:600px)]:col-start-1 [@media(max-height:520px)_and_(min-width:600px)]:row-start-3 [@media(max-height:520px)_and_(min-width:600px)]:self-end', split && 'col-start-1 row-start-3 self-end', split && showSide && 'row-start-4', showSide && !split && '[@media(min-width:900px)_and_(min-height:521px)]:col-start-2 [@media(min-width:900px)_and_(min-height:521px)]:row-start-3')}>
+          <div className={cn('@container shrink-0', ' [@media(max-height:520px)_and_(min-width:600px)]:col-start-1 [@media(max-height:520px)_and_(min-width:600px)]:row-start-3 [@media(max-height:520px)_and_(min-width:600px)]:self-end', split && 'col-start-1 row-start-3 self-end', split && showSide && 'row-start-4', showSide && !split && '[@media(min-width:900px)_and_(min-height:521px)]:col-start-2 [@media(min-width:900px)_and_(min-height:521px)]:row-start-3')}>
+          {/* Narrow (a 360 phone, the Duo closed): Previous is its arrow and Next, the one pressed all night, takes the room. */}
+          <div className={cn('grid gap-3', click && countButton ? 'grid-cols-[1fr_auto_auto_1fr] @max-[352px]:grid-cols-[48px_auto_auto_1fr] @max-[352px]:gap-2' : click || countButton ? 'grid-cols-[1fr_auto_1fr]' : 'grid-cols-2')}>
             <button
               type="button"
               disabled={current <= 0}
@@ -2062,7 +2068,7 @@ export const StageMode: React.FC<StageModeProps> = ({
               className="flex items-center justify-center gap-2 min-h-14 rounded-[20px] bg-white/10 text-white bw-button-sm disabled:opacity-40"
             >
               {/* Closed Duo on its side: the left column is too narrow for the words. */}
-              <ChevronLeft className="w-6 h-6 shrink-0" /> <span className="[@media(max-height:520px)_and_(min-width:600px)_and_(max-width:760px)]:sr-only">{t('Prev')}</span>
+              <ChevronLeft className="w-6 h-6 shrink-0" /> <span className={cn('[@media(max-height:520px)_and_(min-width:600px)_and_(max-width:760px)]:sr-only', click && countButton && '@max-[352px]:sr-only')}>{t('Prev')}</span>
             </button>
             {click && (
               <StageClickButton
@@ -2089,6 +2095,7 @@ export const StageMode: React.FC<StageModeProps> = ({
             >
               <span className="[@media(max-height:520px)_and_(min-width:600px)_and_(max-width:760px)]:sr-only">{t('Next')}</span> <ChevronRight className="w-6 h-6 shrink-0" />
             </button>
+          </div>
           </div>
         )}
       </div>
@@ -2290,6 +2297,7 @@ export const StageMode: React.FC<StageModeProps> = ({
           big={bigChords}
           onBig={setBigChords}
           renderSong={renderRegiaSong}
+          wordsFor={(song, i) => wordsOnce.has(wordsKey(song, i))}
           canAddSongs={live.canReorder && !!bandId}
           onAddSong={() => setExtraOpen(true)}
           onExit={() => setRegiaFullPref(false)}
@@ -2365,7 +2373,7 @@ export const StageMode: React.FC<StageModeProps> = ({
 };
 
 /** Something to read while the song is counted in: lyrics, a chart or a score. */
-const hasText = (s: StageSong | undefined) => !!s && (!!s.lyrics?.trim() || !!s.chart || !!s.score);
+const hasText = (s: StageSong | undefined) => !!s && (!!s.lyrics?.trim() || !!s.chart || !!s.score || !!s.digital);
 
 const saveLabel = (state: StageSaveState, t: ReturnType<typeof useT>) =>
   state === 'saving'

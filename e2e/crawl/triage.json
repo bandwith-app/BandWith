@@ -53,7 +53,7 @@
     "verdict": "false-positive",
     "note": "Crawler bug (fixed): the Back outcome was reused from the Sign in screen instead of clicked; Reset password's Back goes to Sign in like Android Back"
   },
-  "back-mismatch|*|Browser Back does nothing on \"What brings you here?\" (web build)": {
+  "back-mismatch|*|Browser Back does nothing on \"Your band\" (web build)": {
     "verdict": "real",
     "note": "Web build only: onboarding has no popstate handler, so the browser Back button does nothing; Escape and Android Back work"
   },
@@ -107,7 +107,7 @@
   },
   "back-mismatch|*|Browser Back does nothing on \"BANDWITH SET UP YOUR BAND. 1 CREATE ACCO\" (web build)": {
     "verdict": "real",
-    "note": "Same as \"What brings you here?\": web build only, onboarding has no popstate handler; Escape and Android Back work"
+    "note": "Same as \"Your band\": web build only, onboarding has no popstate handler; Escape and Android Back work"
   },
   "axe|*|axe critical: aria-required-parent": {
     "verdict": "real",
@@ -124,10 +124,6 @@
   "layout|*|Layout on \"Live: Rooftop Session\"": {
     "verdict": "real",
     "note": "Duo Laptop pose: the project rule is that no control sits on the hinge (see the earlier sign-in / inbox fixes); setlist rows (Go to / Strike / Reorder) sit on the hinge at first render"
-  },
-  "layout|*|Layout on \"What brings you here?\"": {
-    "verdict": "real",
-    "note": "Duo Laptop pose: the project rule is that no control sits on the hinge (see the earlier sign-in / inbox fixes); the \"Manage my band\" path card is cut by the hinge"
   },
   "back-mismatch|*|System Back ≠ \"Back\" on \"Availability check: Jazz Club Night\"": {
     "verdict": "real",

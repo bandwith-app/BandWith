@@ -195,7 +195,7 @@ describe('packing a gig’s kit', () => {
     const kits = (name: string, uses: unknown[] = []) => ({ data: { kits: [{ ...kit, name }], links: items.map((i, position) => ({ kit_id: 'k1', inventory_id: i.id, position })), uses, inventory: items }, error: null });
     gear.load = async () => kits('Club kit');
     render(<GigKitSection eventId="e1" bandId="b1" canEdit />);
-    fireEvent.click(await screen.findByRole('button', { name: /^PICK A KIT/ }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Pick a kit' }));
     gear.load = () => new Promise((r) => answers.push(r));
     act(() => void window.dispatchEvent(new Event('online')));
     vi.mocked(addKitToGig).mockResolvedValue({ error: null });

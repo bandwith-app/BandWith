@@ -66,7 +66,7 @@ export const LiveGigPreview: React.FC<LiveGigPreviewProps> = ({
       >
         <div className="flex items-center gap-2 flex-wrap">
           <Tag variant="solid">{kindLabel}</Tag>
-          {typeLabel && <span className="bw-label-xs">{typeLabel}</span>}
+          {typeLabel && typeLabel !== kindLabel && <span className="bw-label-xs">{typeLabel}</span>}
           {setting && <span className="bw-label-xs opacity-85">{setting}</span>}
         </div>
         <h2 className={compact ? 'bw-h1 line-clamp-2 [overflow-wrap:anywhere]' : 'bw-display-lg [overflow-wrap:anywhere]'}>{title}</h2>

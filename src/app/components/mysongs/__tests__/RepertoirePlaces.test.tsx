@@ -39,9 +39,9 @@ const Seen = () => {
   seen = { places: useRepertoirePlace()!, band: c.selectedBand?.id, admin: c.isAdmin };
   return null;
 };
-const ui = (open: unknown) => (
+const ui = (open: unknown, askedMine?: number) => (
   <app.Ctx.Provider value={{ selectedBand: open, bands: [A, B], isAdmin: open === A }}>
-    <RepertoirePlaces>
+    <RepertoirePlaces askedMine={askedMine}>
       <Seen />
     </RepertoirePlaces>
   </app.Ctx.Provider>
@@ -67,6 +67,17 @@ describe('whose songs the Repertoire shows', () => {
     await act(async () => seen.places.go('mine'));
     await waitFor(() => expect(seen).toMatchObject({ band: 'space', admin: true }));
     expect(seen.places.band?.id).toBe('b');
+  });
+
+  it('asked for My songs by name: it opens on them, also when the band’s are already open', async () => {
+    const first = render(ui(A, 1));
+    expect(seen.places.place).toBe('mine');
+    first.unmount();
+    const { rerender } = render(ui(A, 0));
+    expect(seen.places.place).toBe('band');
+    rerender(ui(A, 1));
+    expect(seen.places.place).toBe('mine');
+    await waitFor(() => expect(seen).toMatchObject({ band: 'space', admin: true }));
   });
 
   it('in all my bands, a song opens with its own band', async () => {

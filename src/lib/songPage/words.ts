@@ -276,6 +276,8 @@ export function change(m: Model, next: string, caret: number, { add = [], compos
   const by = ins.length - (end - p);
   const cut = end > p;
   const word = /\S/.test(ins);
+  // A chord of a line of chords doesn't need its word, but it goes with its line.
+  const stays = (t: Tok) => !!t.row && !old.slice(p, end).includes('\n');
   const replaces = new Set(add.map(kindOf));
   const from = (t: Tok) => t.soft || (space(old[t.o - 1]) && !space(old[t.o]));
 
@@ -293,9 +295,14 @@ export function change(m: Model, next: string, caret: number, { add = [], compos
     moved = (t) => {
       const at = t.soft && !t.lost ? placed({ plain: old, toks: [t] })[0].o : t.o;
       const i = was.findIndex((w) => at >= w.s && at < w.e);
-      if (i < 0) return null;
+      if (i < 0) {
+        // On its own after a word: it stays after the one that word became.
+        const k = was.findIndex((w) => w.e <= at && !/[^ \t]/.test(old.slice(w.e, at)));
+        const w = k < 0 || at < p || at >= end ? undefined : now[to[k]];
+        return w ? { ...t, o: w.e } : null;
+      }
       const w = now[to[i]];
-      if (!w) return { ...t, o: Math.min(at, p + ins.length), lost: !t.row };
+      if (!w) return { ...t, o: Math.min(at, p + ins.length), lost: !stays(t) };
       // Inside a word it keeps its letter, or the nearest one.
       const o = at === was[i].s ? w.s : at < p ? at : at >= end && at + by < w.e ? at + by : Math.min(w.s + (at - was[i].s), w.e - 1);
       return { ...t, o, soft: at === was[i].s || t.soft };
@@ -327,13 +334,13 @@ export function change(m: Model, next: string, caret: number, { add = [], compos
       if (space(old[t.o]) && !space(old[t.o - 1]) && !space(ins[0])) return { ...t, o: t.o + ins.search(/\s|$/) };
       return space(old[t.o]) ? t : { ...t, o: t.o + by, soft: from(t) };
     }
-    if (word) return { ...t, o: p };
+    if (word) return { ...t, o: p, lost: old.slice(p, end).includes('\n') };
     // On its own at the end of a line, and only what comes after the line is gone: nothing under it changed.
     if (t.o === p && old[p] === '\n' && p > 0 && old[p - 1] !== '\n') return t;
     // The front of its word is gone, or its end: what is left keeps it.
     if (!space(old[end]) && !/\s/.test(old.slice(t.o, end))) return { ...t, o: p + ins.length, soft: from(t) };
     if (!space(old[p - 1]) && !/\s/.test(old.slice(p, t.o)) && !space(old[t.o])) return { ...t, o: p - 1 };
-    return t.row && !old.slice(p, end).includes('\n') ? { ...t, o: p } : { ...t, o: p, lost: true };
+    return stays(t) ? { ...t, o: p } : { ...t, o: p, lost: true };
   }).filter((t): t is Tok => !!t);
   if (add.length) toks = [...toks, ...add];
 

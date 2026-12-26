@@ -123,6 +123,15 @@ describe('sendMessage keeps the gig chat to the current lineup', () => {
     expect(added.sort()).toEqual(['line-1', 'me', 'new-1']);
   });
 
+  // Put on the lineup later, they saw every earlier message as unread.
+  it('each with read up to when they were put on the lineup', async () => {
+    const lineup = [{ user_id: 'me', status: 'confirmed', created_at: '2026-12-01T10:00:00Z' }, { user_id: 'new-1', status: null, created_at: '2026-12-20T18:00:00Z' }];
+    h.resolve = (table, calls) => (table === 'event_members' ? { data: lineup, error: null } : resolver()(table, calls));
+    await sendMessage('ev-chat', 'Load-in at 6');
+    const rows = writes('chat_participants', 'upsert').find((r) => r.length > 1) as { user_id: string; last_read_at?: string | null }[];
+    expect(rows.map((r) => [r.user_id, r.last_read_at])).toEqual(lineup.map((r) => [r.user_id, r.created_at]));
+  });
+
   // Round 9 (main, option b): the restore path fails closed. Membership
   // that can't be read, or a gig whose band can't be read, restores nobody.
   const restored = () =>
@@ -154,6 +163,22 @@ describe('sendMessage keeps the gig chat to the current lineup', () => {
     h.resolve = resolver({ upsertError: { message: 'new row violates row-level security policy' } });
     await sendMessage('ev-chat', 'Load-in at 6');
     expect(warn.mock.calls.some((c) => String(c[0]).includes('[sendMessage]') && String(c.join(' ')).includes('row-level security'))).toBe(true);
+  });
+});
+
+// A row the send makes for someone new counted the chat's whole history on their icon.
+describe('sendMessage adds the band to its chat', () => {
+  it('with read up to the day they joined the band', async () => {
+    h.resolve = (table, calls) => {
+      if (table === 'chats' && has(calls, 'single'))
+        return { data: { id: 'band-chat', type: 'band', band_id: 'band-1', name: 'The Band', created_by: 'admin' }, error: null };
+      if (table === 'band_members' && !has(calls, 'maybeSingle'))
+        return { data: [{ user_id: 'me', joined_at: '2026-01-05T10:00:00Z' }, { user_id: 'new-1', joined_at: '2026-12-20T18:00:00Z' }, { user_id: 'old-1', joined_at: null }], error: null };
+      return resolver()(table, calls);
+    };
+    await sendMessage('band-chat', 'Load-in at 6');
+    const rows = writes('chat_participants', 'upsert').find((r) => r.length > 1) as { user_id: string; last_read_at?: string | null }[];
+    expect(rows.map((r) => [r.user_id, r.last_read_at])).toEqual([['me', '2026-01-05T10:00:00Z'], ['new-1', '2026-12-20T18:00:00Z'], ['old-1', null]]);
   });
 });
 

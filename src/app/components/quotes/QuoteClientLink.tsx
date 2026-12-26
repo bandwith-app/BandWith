@@ -782,7 +782,8 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
     >
       {m.body}
       <span className="block mt-1 bw-label-xs opacity-60">
-        {(m.kind === 'band_reply' ? t('You') : fromPrevious(m) ? t('Previous client') : recipientName) + ' · ' + when(m.created_at)}
+        {(m.kind === 'band_reply' ? t('You') : fromPrevious(m) ? t('Previous client') : recipientName) + ' · '}
+        <span className="whitespace-nowrap">{when(m.created_at)}</span>
       </span>
     </li>
   );

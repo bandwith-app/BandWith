@@ -42,10 +42,11 @@ const inView = async (el: Locator, what: string) => {
   await expect(el, what).toBeVisible();
   await expect.poll(() => seen(el), { message: what, timeout: 8000 }).toBe('seen');
 };
-const lit = async (el: Locator, what: string) => {
+const lit = async (el: Locator, what: string, offset = '3px') => {
   await expect(el, `${what} is lit`).toHaveAttribute('data-spotlight', /.*/);
   // Around it: inside, the line would run over its own words.
-  await expect(el, `${what}: the outline is around it`).toHaveCSS('outline-offset', '3px');
+  await expect(el, `${what}: the outline is around it`).toHaveCSS('outline-style', 'solid');
+  await expect(el, `${what}: the outline is around it`).toHaveCSS('outline-offset', offset);
 };
 /** Bringing it into view while its page slides in never pushes a page sideways. */
 const straight = (app: App) =>
@@ -111,7 +112,8 @@ test('@smoke a song added at the end of a setlist: its row in view, lit', async 
 test('@smoke songs moved in a setlist: that setlist, its name lit', async ({ app }) => {
   await push(app, { screen: 'repertoire', focus: { kind: 'setlist', id: await idOf(app, 'setlists', SETLIST) } });
   const title = setlistPage(app).getByRole('heading', { name: SETLIST, level: 1 });
-  await lit(title, 'the setlist’s name');
+  // A page's name: the frame tight around it, clear of the small line 4 px above (spotlight.css).
+  await lit(title, 'the setlist’s name', '0px');
   await inView(title, 'the setlist’s name');
 });
 

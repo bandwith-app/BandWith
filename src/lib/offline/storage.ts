@@ -482,11 +482,12 @@ export const deleteChatOutboxEntry = async (userId: string | null | undefined, c
 /**
  * Kept per account until the person deals with them: the changes the server
  * refused (Settings › Offline & live: Stage notes and orders, rehearsal notes
- * #296), the chat messages not sent yet (#291) and the gigs on hold still to be taken off the
- * calendar (quoteHoldFailed.ts). No bulk wipe takes them,
+ * #296), the chat messages not sent yet (#291), the gigs on hold still to be taken off the
+ * calendar (quoteHoldFailed.ts) and the answers the band's admins weren't told of yet (answerNotice.ts:
+ * they go at that account's next sign-in). No bulk wipe takes them,
  * sign-out included; only deleting the account erases them (accountWrites.ts).
  */
-export const KEEP_ON_SIGN_OUT_PREFIXES = ['bw:live_refused:', 'bw:rehearsal_notes_rejected:', CHAT_OUTBOX_PREFIX, 'bw:quote-hold:'] as const;
+export const KEEP_ON_SIGN_OUT_PREFIXES = ['bw:live_refused:', 'bw:rehearsal_notes_rejected:', CHAT_OUTBOX_PREFIX, 'bw:quote-hold:', 'bw:untold_answers:'] as const;
 export const isKeptOnSignOut = (key: string): boolean => KEEP_ON_SIGN_OUT_PREFIXES.some((p) => key.startsWith(p));
 
 /**

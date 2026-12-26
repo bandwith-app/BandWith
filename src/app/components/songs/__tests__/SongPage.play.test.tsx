@@ -613,15 +613,21 @@ describe('opened from a setlist', () => {
     const setlist = set();
     show({ setlist });
     expect(page().querySelector('[data-song-head]')!.textContent).toContain('3 of 11 · Rooftop set');
+    const card = () => page().querySelector('[data-next-card]')!;
+    if (!away()) tap(music());
+    expect(away()).toBeTruthy();
+    expect(card().className).not.toContain('invisible');
+    tap(card().querySelector('button:last-of-type')!);
+    expect(setlist.go).toHaveBeenLastCalledWith(1, false);
+    // The menu open: the same songs are in its row, so the card leaves them to it and keeps its room.
     tap(music());
+    expect(card().className).toContain('invisible');
     const row = page().querySelector('[data-set-row]')!;
     expect(row.textContent).toContain('Paper Boats');
     tap(within(row as HTMLElement).getByRole('button', { name: 'Go on to Paper Boats' }));
     expect(setlist.go).toHaveBeenLastCalledWith(1, false);
     tap(within(row as HTMLElement).getByRole('button', { name: 'Go back to Ferry Lights' }));
     expect(setlist.go).toHaveBeenLastCalledWith(-1, false);
-    tap(page().querySelector('[data-next-card] button:last-of-type')!);
-    expect(setlist.go).toHaveBeenLastCalledWith(1, false);
   });
 
   it('played in another key here: the title says it, the chords move, mine on top; the song alone stays as it is', () => {

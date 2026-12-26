@@ -13,7 +13,7 @@ import type { WordsBox } from './useWordsBox';
 const CHIP = 'h-11 px-4 rounded-full bw-label-sm shrink-0 border whitespace-nowrap flex items-center gap-2';
 const ROW = 'flex gap-2 overflow-x-auto scrollbar-hide';
 /** A tap on a tool leaves the caret, the selection and the keys where they are. */
-const STAY = { onPointerDown: (e: React.PointerEvent) => e.preventDefault(), onMouseDown: (e: React.MouseEvent) => e.preventDefault() };
+const STAY = { 'data-keep-keyboard': '', onPointerDown: (e: React.PointerEvent) => e.preventDefault(), onMouseDown: (e: React.MouseEvent) => e.preventDefault() };
 
 const ChordButton: React.FC<{ words: WordsBox }> = ({ words }) => {
   const t = useT();

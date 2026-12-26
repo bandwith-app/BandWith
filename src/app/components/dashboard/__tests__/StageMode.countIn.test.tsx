@@ -373,6 +373,11 @@ describe('Stage mode count-in (plan §6)', () => {
       cleanup();
       stage(live({ isLeader: false }, counting()).controls);
       expect(screen.getByRole('dialog', { name: /Count-in/ }).hasAttribute('data-roomy')).toBe(false);
+      cleanup();
+      // A digital score alone is something to read: in Laptop pose the big count pushed it off the display for the whole song.
+      const digital = { songId: 's1', path: 'p', fileName: 'a.musicxml', players: {}, parts: [{ id: 'P1', name: 'Trumpet', bars: 8 }], form: null } as unknown as StageSong['digital'];
+      render(<StageMode title="Gig" dateLabel="Fri" steps={[]} songs={[{ ...list[0], digital }, songs[1]]} bandId="band-1" live={live({ isLeader: false }, counting()).controls} onClose={() => {}} />);
+      expect(screen.getByRole('dialog', { name: /Count-in/ }).hasAttribute('data-roomy')).toBe(false);
     });
   });
 });
