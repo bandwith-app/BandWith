@@ -3931,7 +3931,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
               className={cn('mx-auto w-full px-4 pb-2', tab ? 'max-w-[1120px] @min-[700px]:px-8' : 'max-w-[640px]')}
               style={{ paddingTop: 'calc(var(--wizard-header-pt, max(var(--safe-top), 44px)) + 4px)' }}
             >
-              <div className="flex items-center justify-between gap-2 h-11 -mt-1">
+              <div className="flex items-center justify-between gap-3 h-11 -mt-1">
                 <IconButton label={t('Back')} icon={<ArrowLeft />} variant="event" size="sm" onClick={onClose} />
                 {!heroUnderBar && <p className="bw-label-md flex-1 min-w-0 truncate">{event.title}</p>}
                 {topBarActions}
@@ -3978,7 +3978,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
               style={{ paddingTop: 'calc(var(--wizard-header-pt, max(var(--safe-top), 44px)) + 4px)' }}
             >
               {/* Top bar: back + stage mode / options (pinned below once scrolled) */}
-              <div className={cn('bw-ed-topbar flex items-center justify-between gap-2 h-11 -mt-1 empty:hidden', pinnedBar && 'invisible')}>
+              <div className={cn('bw-ed-topbar flex items-center justify-between gap-3 h-11 -mt-1 empty:hidden', pinnedBar && 'invisible')}>
                 <NavBackButton pane variant="event" size="sm" onClick={onClose} />
                 {topBarActions}
               </div>
