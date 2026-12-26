@@ -66,7 +66,7 @@ import { useConfirm } from '@/app/components/bw/Sheets';
 import type { Song, Setlist, SetlistSong, SetlistState } from '@/lib/services/songs';
 import { diffSetlist, entriesFromRows } from '@/lib/setlistChanges';
 import { notifySetlistSaved } from '@/lib/services/setlistNotify';
-import { ScreenHeader, IconButton, SearchField, Card, Tag, BwSheet, ListRow } from '@/app/components/bw/Screen';
+import { ScreenHeader, IconButton, SearchField, Card, BwSheet, ListRow } from '@/app/components/bw/Screen';
 import { ToPractiseRow } from '@/app/components/songs/ToPractiseRow';
 import { SiteSetlistCard } from '@/app/components/setlists/SiteSetlistSheet';
 import { SITE_SETLIST_EVENT, siteAbout, siteAboutText } from '@/lib/siteSetlist';
@@ -83,7 +83,7 @@ import { useSongPageV2 } from '@/lib/songPageV2';
 import type { SongInSetlist } from '@/lib/songPage/inSetlist';
 import { ownKeyOf, setShift } from '@/lib/songPage/setKeys';
 import { useSetKeySaver } from '@/app/components/songs/reading/useSetKeySaver';
-import { KeyTag, SetKeySheet, SongLine, useSetKeySpoken } from '@/app/components/songs/reading/SetKey';
+import { KeyTag, SetKeySheet, SongLine, SongLineWrap, useSetKeySpoken } from '@/app/components/songs/reading/SetKey';
 import { closeLyricsByHand, playsFrom, stopMusicForGood, useMusicBack, useMusicList, useMusicPage } from '@/lib/musicPlace';
 import { useRailLayout } from '@/lib/deviceRegions';
 import { useToPractisePage } from '@/lib/toPractisePage';
@@ -1941,7 +1941,6 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
             ? pendingSuggestions === 1 ? t('1 waiting for the admin') : t('{count} waiting for the admin', { count: pendingSuggestions })
             : t('Corrections to lyrics or chords, notes for the band')
       }
-      trailing={isAdmin ? <Tag variant="accent">{pendingSuggestions}</Tag> : undefined}
       onClick={() => openSongSuggestions({ bandId: selectedBand?.id })}
     />
   ) : null;
@@ -2159,9 +2158,9 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                           >
                             <span className="flex-1 min-w-0 flex flex-col gap-1">
                               <span className="[font-family:var(--font-display)] font-bold text-[17px] leading-[1.15] tracking-[-0.02em] line-clamp-2">{song.title}</span>
-                              <span className={cn('bw-label-xs truncate', open ? 'opacity-70' : 'text-muted-foreground')}>
+                              <span className={cn('bw-label-xs', open ? 'opacity-70' : 'text-muted-foreground')}>
                                 {hubShell !== 'top'
-                                  ? <SongLine artist={song.artist || t('Unknown artist')} songKey={song.key} more={[song.bpm ? String(song.bpm) : null]} />
+                                  ? <SongLineWrap artist={song.artist || t('Unknown artist')} songKey={song.key} bpm={song.bpm} />
                                   : song.artist || t('Unknown artist')}
                               </span>
                               {mine && <SongStateLine links={linksOf(song.id)} song={song} />}

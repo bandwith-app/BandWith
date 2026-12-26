@@ -19,7 +19,7 @@ export interface SegmentedTab<V extends string> {
   ariaLabel?: string;
   /** Selected, a tap opens a list to choose from (`onChange` with the same value): an arrow after the label says so. */
   menu?: boolean;
-  /** A band's or a person's name: it has the room the others leave, and goes on two lines rather than be cut. */
+  /** A band's or a person's name: it has the room the others leave, and goes on more lines rather than be cut. */
   name?: boolean;
 }
 
@@ -102,7 +102,7 @@ export function SegmentedTabs<V extends string>({
             )}
           >
             {selected && <Check className="w-4 h-4 shrink-0" aria-hidden />}
-            <span className={tab.name ? 'whitespace-normal line-clamp-2 [overflow-wrap:anywhere] text-left leading-[1.15]' : 'truncate'}>{tab.label}</span>
+            <span className={tab.name ? 'whitespace-normal line-clamp-3 [overflow-wrap:anywhere] text-left leading-[1.15]' : 'truncate'}>{tab.label}</span>
             {selected && tab.menu && <ChevronDown className="w-4 h-4 shrink-0" aria-hidden />}
             {tab.count != null && (
               <span className="opacity-70" aria-hidden={false}>

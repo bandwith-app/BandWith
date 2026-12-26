@@ -43,6 +43,20 @@ export const KeyTag: React.FC<{ own: string; inSet?: string | null; /** It can b
   );
 };
 
+/** The same line in a narrow list: what doesn't fit goes to a second line whole, and no line starts or ends with a dot. */
+export const SongLineWrap: React.FC<{ artist: string; songKey?: string | null; bpm?: number | null }> = ({ artist, songKey, bpm }) => (
+  <span className="block overflow-hidden">
+    <span className="flex flex-wrap -ml-[3ch]">
+      {[artist, songKey || bpm ? <SongLine key="facts" songKey={songKey} more={[bpm ? String(bpm) : null]} /> : null].filter(Boolean).map((x, i) => (
+        <span key={i} className="flex max-w-full">
+          <span className="w-[3ch] shrink-0 text-center whitespace-pre">{' · '}</span>
+          <span className="min-w-0 line-clamp-2">{x}</span>
+        </span>
+      ))}
+    </span>
+  </span>
+);
+
 /** A song's line in a list: "Hudson Line · E♭m · 100", the key as it is written also where the line is in capitals. */
 export const SongLine: React.FC<{ artist?: string | null; songKey?: string | null; more?: React.ReactNode[] }> = ({ artist, songKey, more = [] }) => (
   <>

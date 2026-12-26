@@ -96,7 +96,7 @@ export const SongOptions: React.FC<SongOptionsProps & { page: OptionsPage | null
                   className={cn(STATUS, "relative border-sheet-foreground/60 after:absolute after:-inset-y-1 after:inset-x-0 after:content-['']")}
                 >
                   {nameOf(status.now)}
-                  <span className="underline underline-offset-4">{t('Change', { context: 'status' })}</span>
+                  <span className="opacity-70">{t('Change', { context: 'status' })}</span>
                   <ChevronDown aria-hidden className={cn('w-3.5 h-3.5 transition-transform', changing && 'rotate-180')} />
                 </button>
               ) : (
