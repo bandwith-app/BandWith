@@ -23,46 +23,36 @@ interface BandRequiredProps {
   reason?: BandRequiredReason;
   /** Opens band creation. Without it only the explanation shows. */
   onCreateBand?: () => void;
-  /** id for the title (a dialog's aria-labelledby). */
-  titleId?: string;
-  /** The dialog's title is bigger than the one inside a screen. */
-  size?: 'dialog' | 'inline';
-  children?: React.ReactNode;
 }
 
 /**
  * "Band required" (Figma "Rehearsal / No band – modal"): the one answer to
  * anything that needs a band, for an account that has none. One action:
- * "Create a band". Used by the dialog (NoBandRehearsalModal) and, inline, by
- * band screens opened with no band (Band members, Repertoire).
+ * "Create a band". For the band screens opened with no band (Band members,
+ * Repertoire); NoBandRehearsalModal says the same words in a sheet.
  */
-export const BandRequired: React.FC<BandRequiredProps> = ({ reason = 'other', onCreateBand, titleId, size = 'inline', children }) => {
+export const BandRequired: React.FC<BandRequiredProps> = ({ reason = 'other', onCreateBand }) => {
   const t = useT();
   const message = useBandRequiredMessage(reason);
   return (
     <>
-      <span aria-hidden className="bw-band-required-icon w-14 h-14 shrink-0 rounded-full bg-accent text-accent-foreground flex items-center justify-center">
+      <span aria-hidden className="w-14 h-14 shrink-0 rounded-full bg-accent text-accent-foreground flex items-center justify-center">
         <Users className="w-6 h-6" />
       </span>
 
       <div className="flex flex-col gap-2">
-        <h2 id={titleId} className={size === 'dialog' ? 'bw-h1 uppercase' : 'bw-h2 uppercase'}>
+        <h2 className="bw-h2 uppercase">
           {t('Band required')}
         </h2>
         <p className="bw-body-md text-muted-foreground">{message}</p>
       </div>
 
-      {(onCreateBand || children) && (
-        <div className="flex flex-col gap-3 pt-1 w-full">
-          {onCreateBand && (
-            <div className="flex flex-col gap-2">
-              <PillButton onClick={onCreateBand} icon={<Plus className="w-[18px] h-[18px]" />}>
-                {t('Create a band')}
-              </PillButton>
-              <p className="bw-label-xs text-muted-foreground">{t('Free, with every tool')}</p>
-            </div>
-          )}
-          {children}
+      {onCreateBand && (
+        <div className="flex flex-col gap-2 pt-1 w-full">
+          <PillButton onClick={onCreateBand} icon={<Plus className="w-[18px] h-[18px]" />}>
+            {t('Create a band')}
+          </PillButton>
+          <p className="bw-label-xs text-muted-foreground">{t('Free, with every tool')}</p>
         </div>
       )}
     </>

@@ -32,6 +32,19 @@ const open = async (extra: Record<string, unknown> = {}) => {
 };
 
 describe('propose rehearsal: leaving (107)', () => {
+  it('comes up from the bottom, its one action in reach', async () => {
+    await open({ bandName: 'Velvet Static' });
+    const sheet = screen.getByRole('dialog', { name: 'Propose rehearsal' });
+    expect(sheet.classList.contains('bw-sheet')).toBe(true);
+    expect(within(sheet).getByText('For Velvet Static')).toBeTruthy();
+    fireEvent.change(screen.getByLabelText('Topic'), { target: { value: 'Tighten the wedding set' } });
+    svc.create.mockResolvedValue({ data: { id: 'p1' }, error: null });
+    await act(async () => {
+      fireEvent.click(within(sheet).getByRole('button', { name: 'Submit to admin' }));
+    });
+    expect(svc.create).toHaveBeenCalledTimes(1);
+  });
+
   it('untouched: X closes at once', async () => {
     const { onClose } = await open();
     fireEvent.click(screen.getByRole('button', { name: 'Close' }));
