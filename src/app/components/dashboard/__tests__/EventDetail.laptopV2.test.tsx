@@ -93,6 +93,7 @@ const splits = () => document.querySelectorAll('.bw-fold-split').length;
 
 describe('EventDetail in Laptop pose', () => {
   it('live v2 off: the floor wedge, as before', async () => {
+    localStorage.setItem(LIVE_V2_DEVICE_KEY, 'off');
     tabletop();
     render(<EventDetail onClose={vi.fn()} isAdmin={false} currentUserId="u-1" event={gig('evt-a', 'sl-a')} startInStage />);
     await waitFor(() => expect(wedge()).not.toBeNull());
@@ -101,7 +102,6 @@ describe('EventDetail in Laptop pose', () => {
   });
 
   it('live v2 on: no floor wedge; Stage mode\'s own deck (one fold split only)', async () => {
-    localStorage.setItem(LIVE_V2_DEVICE_KEY, 'on');
     tabletop();
     render(<EventDetail onClose={vi.fn()} isAdmin={false} currentUserId="u-1" event={gig('evt-a', 'sl-a')} startInStage />);
     await waitFor(() => expect(v2Deck()).not.toBeNull());
