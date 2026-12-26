@@ -103,3 +103,36 @@ export function setNamesBySong<S extends BlockSong>(
   });
   return out;
 }
+
+/**
+ * Something taken out, back where it was: after what came before it, or before what came after it, among
+ * those still there. `was`: the list as it was before.
+ */
+export function putBack<T extends { uid: string }>(list: T[], item: T, was: readonly { uid: string }[]): T[] {
+  if (list.some((x) => x.uid === item.uid)) return list;
+  const at = was.findIndex((x) => x.uid === item.uid);
+  const here = (x: { uid: string }) => list.findIndex((y) => y.uid === x.uid);
+  const before = was.slice(0, Math.max(at, 0)).reverse().map(here).find((i) => i >= 0);
+  const after = at < 0 ? undefined : was.slice(at + 1).map(here).find((i) => i >= 0);
+  const to = before !== undefined ? before + 1 : after ?? list.length;
+  return [...list.slice(0, to), item, ...list.slice(to)];
+}
+
+/** Undo of Remove song: back in its set, at its place (the set comes back too if it left meanwhile). `was`: the sets before. */
+export function putSongBack<S extends BlockSong, B extends SetBlock<S>>(sets: B[], songUid: string, was: B[]): B[] {
+  const from = was.find((s) => (s.songs || []).some((sg) => sg.uid === songUid));
+  if (!from || sets.some((s) => (s.songs || []).some((sg) => sg.uid === songUid))) return sets;
+  const song = (from.songs || []).find((sg) => sg.uid === songUid)!;
+  if (!sets.some((s) => s.uid === from.uid)) return putBack(sets, { ...from, songs: [song] }, was);
+  return sets.map((s) => (s.uid === from.uid ? { ...s, songs: putBack(s.songs || [], song, from.songs || []) } : s));
+}
+
+/** Undo of Remove set: the whole set at its place, but for the songs that came back meanwhile in another one. */
+export function putSetBack<S extends BlockSong, B extends SetBlock<S>>(sets: B[], setUid: string, was: B[]): B[] {
+  const set = was.find((s) => s.uid === setUid);
+  if (!set) return sets;
+  const here = new Set(sets.flatMap((s) => (s.songs || []).map((sg) => sg.uid)));
+  const songs = (set.songs || []).filter((sg) => !here.has(sg.uid));
+  if (!sets.some((s) => s.uid === setUid)) return putBack(sets, { ...set, songs }, was);
+  return songs.reduce((out, sg) => putSongBack<S, B>(out, sg.uid, was), sets);
+}

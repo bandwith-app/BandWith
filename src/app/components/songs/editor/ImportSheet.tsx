@@ -3,7 +3,7 @@ import { Capacitor } from '@capacitor/core';
 import { ChevronDown, FileMusic, Upload } from '@/app/components/icons';
 import { PillButton, Toggle } from '@/app/components/bw';
 import { BwSheet } from '@/app/components/bw/Screen';
-import { chartSummary } from '@/app/components/ui/ChordChart';
+import { chartSummary, WrittenForNote } from '@/app/components/ui/ChordChart';
 import { LyricsText } from '@/app/components/ui/LyricsViewer';
 import { cn } from '@/app/components/ui/utils';
 import { IrealForumImport } from '@/app/components/rehearsal/IrealForumImport';
@@ -237,6 +237,7 @@ export const ImportSheet: React.FC<{
             {times && (takeTimes || timesFor.cut) && <LineTimesNotes tone="light" times={times} song={timesFor} fits={fits && !on.words} bpm={bpm} onBpm={setBpm} />}
             {timesLost && <p className="bw-body-sm text-muted-foreground">{t('This file’s times can’t be used: only the words come in.')}</p>}
             {bars && row('chart', t('Chart, by bars'), [t('{count} bars', { count: chartBarCount(bars) }), chartSummary(bars)].filter(Boolean).join(' · '), !!chart)}
+            <WrittenForNote chart={bars} />
             {found.score && row('score', t('Score'), mine ? t('A page to read') : t('A page for the whole band'), hasScore)}
             {found.parts && row('parts', t('Digital score'), [found.parts.parts.length === 1 ? t('1 part') : t('{n} parts', { n: found.parts.parts.length }), t('Next, who plays what')].join(' · '), !!withParts?.has)}
             {still && (

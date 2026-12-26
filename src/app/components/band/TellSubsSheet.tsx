@@ -269,6 +269,7 @@ export const TellSubsSheet: React.FC<{
             <TellSubButtons
               name={deputy.name}
               phone={deputy.phone}
+              bandId={deputy.band_id}
               email={deputy.email}
               subject={
                 off

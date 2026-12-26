@@ -53,6 +53,7 @@ import { closeLyrics, currentLyricsDoc, openLyrics } from '@/lib/lyrics';
 import { firstKeys } from '@/lib/services/rehearsalSubs';
 import { asSongChart } from '@/lib/ireal';
 import { LIST_TITLE } from '@/app/components/home/HomeLabel';
+import { longestWord } from '@/lib/textScale';
 import { cn } from '@/app/components/ui/utils';
 import { useBand } from '@/lib/BandContext';
 import { useAuth } from '@/lib/AuthContext';
@@ -90,7 +91,7 @@ import { playerState, playTrack, togglePlay, usePlayerStatus } from '@/lib/audio
 import { SONG_GONE, SONG_NOT_ON_PHONE, SONG_NOT_READ } from '@/lib/practiceOpen';
 import { useSongPageV2 } from '@/lib/songPageV2';
 import type { SongInSetlist } from '@/lib/songPage/inSetlist';
-import { ownKeyOf, setShift } from '@/lib/songPage/setKeys';
+import { farFrom, ownKeyOf, playedKeyOf, setShift } from '@/lib/songPage/setKeys';
 import { withMyKeys } from '@/lib/songPage/setKeyOutbox';
 import { givePlayerDock } from '@/lib/playerDock';
 import { SetGlance } from '@/app/components/songs/reading/SetGlance';
@@ -138,7 +139,8 @@ import { runGuarded } from '@/lib/unsavedGuard';
 import { OfflineAudioCard } from '@/app/components/event/OfflineAudioCard';
 import { SetBlocks } from '@/app/components/ui/SetBlocks';
 import { SongPicker, type PickedSong } from '@/app/components/ui/SongPicker';
-import { addSongsToSet, moveSet, moveSongToSet, removeSet, setNamesBySong } from '@/lib/setBlocks';
+import { addSongsToSet, moveSet, moveSongToSet, setNamesBySong } from '@/lib/setBlocks';
+import { useSetUndo } from '@/app/components/ui/useSetUndo';
 import { keepRepertoire, keptSetlist, readRepertoire, rowsInOrder, savedOrder, type KeptSetlist } from '@/lib/offline/repertoire';
 import { beforeCutoff, createSetlistOrQueue, keptOnPhoneText, saveSetlistOrQueue, saveSongEditOrQueue, SEND_CUTOFF_MS, songsWithEdits, usePendingRepertoire, waitingSongEdit } from '@/lib/offline/repertoireQueue';
 import { asEdited, draftOf } from '@/lib/songDraft';
@@ -501,6 +503,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
   /** The sets being edited, one block each (SetBlocks); an empty one lasts until Save. */
   const [editorBlocks, setEditorBlocks] = useState<EditorBlock[]>([]);
   /** Every song in play order, and each one's set number (as saved). */
+  const { removeSong: removeEditorSong, removeSet: removeEditorSet, asBefore: asBeforeInSet, forget: forgetRemoved, close: closeRemovedToast } = useSetUndo<EditorItem, EditorBlock>(editorBlocks, setEditorBlocks);
   const editorItems = useMemo(() => editorBlocks.flatMap((b) => b.songs), [editorBlocks]);
   const editorSets = useMemo(() => editorBlocks.flatMap((b, i) => b.songs.map(() => i + 1)), [editorBlocks]);
   /** The song picker for this set (SongPicker, as in the gig). */
@@ -1231,7 +1234,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
   function addToSet(items: EditorItem[], uid: string | null, index: number) {
     setEditorBlocks((prev) => {
       const into = prev.some((b) => b.uid === uid) ? uid : prev[index]?.uid ?? null;
-      return addSongsToSet<EditorItem, EditorBlock>(prev, into, items, () => ({ uid: newEditorKey(), songs: [] }));
+      return addSongsToSet<EditorItem, EditorBlock>(prev, into, asBeforeInSet(prev, items), () => ({ uid: newEditorKey(), songs: [] }));
     });
   }
 
@@ -1244,6 +1247,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
   // (a reprise) stays twice.
   function applyLoadedSetlist(setlistId: string, data: NonNullable<Awaited<ReturnType<typeof getSetlist>>['data']>) {
     setEditorLoadedId(setlistId);
+    forgetRemoved();
     const ordered = withMyKeys(data.songs)
       .slice()
       .sort((a, b) => ((a.set_number ?? 1) - (b.set_number ?? 1)) || (a.position - b.position) || String(a.id).localeCompare(String(b.id)));
@@ -1296,7 +1300,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
           title: song.title,
           artist: song.artist,
           // The key this setlist plays it in.
-          ...(setShift(item.key, ownKeyOf(song)) ? { key: item.key, moved: setShift(item.key, ownKeyOf(song)) } : { key: ownKeyOf(song) }),
+          ...(setShift(item.key, ownKeyOf(song)) ? { key: playedKeyOf(item.key, ownKeyOf(song)!), moved: setShift(item.key, ownKeyOf(song)) } : { key: ownKeyOf(song) }),
           bpm: song.bpm,
           durationSeconds: song.duration_seconds,
           setNumber: editorSets[fullIndex] ?? 1,
@@ -1311,6 +1315,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
   };
 
   const closeSetlistEditor = () => {
+    forgetRemoved();
     editorRequestRef.current += 1;
     openingRef.current += 1;
     addedMeanwhileRef.current = null;
@@ -1506,6 +1511,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     if (editorLoadedId !== editingSetlistId) return false;
     setSetlistEditorSaving(true);
     setEditorError(null);
+    closeRemovedToast();
     const name = editingSetlistName.trim();
     const sets = compactSets(editorSets);
     // Saved: on to what was tapped (from the question, or while it was being saved).
@@ -1522,7 +1528,9 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
       // Name, songs and count in one transaction (188): a failure or a lost
       // signal half-way leaves the setlist as it was, never empty.
       // Each performance names its row: the same song twice keeps each one's notes and singers.
-      const rows = editorItems.map((it, i) => ({ ...(it.rowId ? { id: it.rowId } : {}), song_id: it.songId, set_number: sets[i] ?? 1 }));
+      // The key on screen: written for a song just added (the server may give it the row, and the key, of the
+      // one taken out), and for all of them when these are saved over somebody else's. A row that stays has its own.
+      const rows = editorItems.map((it, i) => ({ ...(it.rowId ? { id: it.rowId } : {}), song_id: it.songId, set_number: sets[i] ?? 1, ...(it.rowId && !over ? {} : { key: it.key ?? null }) }));
       // Only over the setlist as loaded: another admin's songs are never dropped unseen.
       const expected = over ?? editorLoadedStateRef.current ?? undefined;
       // 317: with no signal (or no answer in 4 s, or a song of it still waiting) it waits on the phone.
@@ -1584,7 +1592,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     } finally {
       setSetlistEditorSaving(false);
     }
-  }, [editingSetlistId, editorLoadedId, editingSetlistName, editorItems, editorSets, setlistEditorSaving, editorLoadFailed, setlists, songsById, user?.id, t]);
+  }, [editingSetlistId, editorLoadedId, editingSetlistName, editorItems, editorSets, setlistEditorSaving, editorLoadFailed, setlists, songsById, user?.id, t, closeRemovedToast]);
   const handleSaveSetlist = useCallback(() => saveSetlist(), [saveSetlist]);
 
   /**
@@ -1690,7 +1698,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
   };
 
   const handleEditorRemoveSong = (setUid: string, uid: string) =>
-    setEditorBlocks((prev) => prev.map((b) => (b.uid === setUid ? { ...b, songs: b.songs.filter((it) => it.uid !== uid) } : b)));
+    removeEditorSong(setUid, uid, editorRows.find((r) => r.item.uid === uid)?.song.title ?? '');
 
   // Adding to a set: a song in another set moves here (a song is in a setlist once).
   // `opening`: the setlist it was picked for; one that ends after that was closed stays in the library only.
@@ -1967,7 +1975,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     const name = setPage.name || t('Setlist');
     const of = (i: number) => {
       const s = list[i] && (songsById.get(list[i].id) ?? list[i]);
-      return s ? { id: s.id, title: s.title, key: ownKeyOf(s), inSet: list[i].setKey, bpm: s.bpm } : null;
+      return s ? { id: s.id, title: s.title, key: ownKeyOf(s), inSet: ownKeyOf(s) ? playedKeyOf(list[i].setKey, ownKeyOf(s)!) : null, bpm: s.bpm } : null;
     };
     const { rowId, id } = list[index] ?? {};
     return {
@@ -2146,6 +2154,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                 onChange={setSearchQuery}
                 label={viewMode === 'songs' ? t('Search songs') : t('Search setlists')}
                 placeholder={viewMode === 'songs' ? t('Search songs, artists…') : t('Search setlists…')}
+                shortHint={t('Search')}
               />
             </>
           )}
@@ -2246,7 +2255,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
               ) : (
                 <>
                 {hubShell === 'top' && (
-                  <div className="flex items-center gap-4 bw-label-xs text-muted-foreground" aria-hidden>
+                  <div data-rep-head className="flex items-center gap-4 bw-label-xs text-muted-foreground" aria-hidden>
                     <span className="flex-1">{t('Title · artist')}</span>
                     <span className="w-14 text-center">{t('Key')}</span>
                     <span className="w-16 text-center">{t('Tempo')}</span>
@@ -2293,9 +2302,9 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                             </SongWords>
                             {hubShell === 'top' && (
                               <>
-                                <span className="w-14 shrink-0 text-center bw-label-sm">{song.key ? <KeyTag own={(mine && mainLink(linksOf(song.id), song)?.link.song?.key) || song.key} inSet={song.key} /> : '—'}</span>
+                                <span className="w-14 shrink-0 text-center bw-label-sm">{song.key ? <KeyTag {...farFrom(song.key, mine ? mainLink(linksOf(song.id), song)?.link.song?.key : null)} /> : '—'}</span>
                                 <span className="w-16 shrink-0 text-center bw-label-sm">{song.bpm || '—'}</span>
-                                <span className={cn('w-24 shrink-0 text-right bw-label-xs', open ? '' : song.status === 'ready' ? 'text-muted-foreground' : 'text-foreground')}>{songStatusLabel(song.status)}</span>
+                                <span data-rep-state className={cn('w-24 shrink-0 text-right bw-label-xs', open ? '' : song.status === 'ready' ? 'text-muted-foreground' : 'text-foreground')}>{songStatusLabel(song.status)}</span>
                               </>
                             )}
                             {(hubShell === 'top' || !!song.duration_seconds) && <span className={cn('bw-label-md shrink-0', hubShell === 'top' && 'w-14 text-right')}>{song.duration_seconds ? formatClock(song.duration_seconds) : '—'}</span>}
@@ -2967,7 +2976,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                   >
                     {laptop && songPages && !editMode && editorRows.length > 0 && (
                       <SetGlance
-                        songs={editorRows.map(({ item, song }) => ({ id: song.id, title: song.title, key: ownKeyOf(song), inSet: item.key, bpm: song.bpm, seconds: song.duration_seconds, sounds: !!song.audio_url }))}
+                        songs={editorRows.map(({ item, song }) => ({ id: song.id, title: song.title, key: ownKeyOf(song), inSet: ownKeyOf(song) ? playedKeyOf(item.key, ownKeyOf(song)!) : null, bpm: song.bpm, seconds: song.duration_seconds, sounds: !!song.audio_url }))}
                         index={practicedRow ? editorRows.findIndex((r) => r.item.uid === practicedRow) : null}
                         playing={practicePlays}
                       />
@@ -3060,7 +3069,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                         onAddSongs={openEditorPicker}
                         onNewSet={handleEditorNewSet}
                         onMoveSet={(uid, delta) => setEditorBlocks((prev) => moveSet(prev, uid, delta))}
-                        onRemoveSet={(uid) => setEditorBlocks((prev) => removeSet(prev, uid))}
+                        onRemoveSet={removeEditorSet}
                         setMeta={(block) => editorSetMeta(block.songs)}
                         // Reading it: a tap opens the song, with the setlist around it.
                         onOpenSong={songPages ? (item) => {
@@ -3072,13 +3081,13 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                           const song = songsById.get(item.songId);
                           const own = song && ownKeyOf(song);
                           if (!song || (!own && !canEditThis)) return null;
-                          const tag = own ? <KeyTag own={own} inSet={item.key} framed={canEditThis && !!item.rowId} /> : <span aria-hidden>–</span>;
+                          const tag = own ? <KeyTag own={own} inSet={playedKeyOf(item.key, own)} framed={canEditThis && !!item.rowId} /> : <span aria-hidden>–</span>;
                           return canEditThis && item.rowId ? (
                             <button
                               type="button"
                               data-set-key={item.rowId}
                               aria-haspopup="dialog"
-                              aria-label={t('Key in this setlist: {key}, {title}', { key: own ? spokenKey(own, item.key) : t('No key yet'), title: song.title })}
+                              aria-label={t('Key in this setlist: {key}, {title}', { key: own ? spokenKey(own, playedKeyOf(item.key, own)) : t('No key yet'), title: song.title })}
                               onClick={() => setKeyRow({ rowId: item.rowId!, songId: item.songId, setlistId: editingSetlistId, name: editingSetlistName.trim() || t('Setlist') })}
                               className="min-w-11 min-h-11 px-1 shrink-0 flex items-center justify-end bw-label-md"
                             >
@@ -3102,7 +3111,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                               )}
                               <span data-setlist-row={item.rowId} className="flex-1 min-w-0 flex">
                               {/* Reading, the key is at the end of the row (songEnd), where a tap changes it. */}
-                              <SongWords title={song?.title || t('Untitled song')} artist={song?.artist} {...(songPages && !editMode ? {} : { songKey: item.key || (song && ownKeyOf(song)), own: song && ownKeyOf(song) })}>
+                              <SongWords title={song?.title || t('Untitled song')} artist={song?.artist} {...(songPages && !editMode ? {} : { songKey: song && ownKeyOf(song) ? playedKeyOf(item.key, ownKeyOf(song)!) : null, own: song && ownKeyOf(song) })}>
                                 {fromSite?.id === editingSetlistId && item.rowId && fromSite.notes.has(item.rowId) && (
                                   <span className="bw-body-sm text-muted-foreground mt-1 [overflow-wrap:anywhere]">{fromSite.notes.get(item.rowId)}</span>
                                 )}
@@ -3269,11 +3278,12 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
             type="button"
             aria-haspopup="dialog"
             onClick={() => openSongSuggestions({ bandId: selectedBand?.id })}
-            className="w-full min-h-[52px] px-4 rounded-[18px] flex items-center gap-3 text-left transition-colors cursor-pointer hover:bg-foreground/[0.06] outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            data-rail-row
+            className="w-full shrink-0 min-h-[52px] px-4 rounded-[18px] flex items-center gap-3 text-left transition-colors cursor-pointer hover:bg-foreground/[0.06] outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <MessageSquare className="w-5 h-5 shrink-0" aria-hidden />
-            <span className="flex-1 min-w-0 bw-body-lg">{isAdmin ? t('Suggestions from members') : t('My suggestions')}</span>
-            {pendingSuggestions > 0 && <span className="font-mono text-[13px] tabular-nums">{pendingSuggestions}</span>}
+            <span data-rail-word style={{ '--rail-room': '70px', '--longest': longestWord(isAdmin ? t('Suggestions from members') : t('My suggestions')) } as React.CSSProperties} className="flex-1 min-w-0 bw-body-lg">{isAdmin ? t('Suggestions from members') : t('My suggestions')}</span>
+            {pendingSuggestions > 0 && <span data-rail-count className="font-mono text-[13px] tabular-nums">{pendingSuggestions}</span>}
           </button>
         ) : !showFilters && hubShell !== 'rail' && suggestionsPill && <div className="flex">{suggestionsPill}</div>}
       </>

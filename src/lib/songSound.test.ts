@@ -102,4 +102,25 @@ describe('playing it', () => {
     expect(source.stop).toHaveBeenCalledOnce();
     __resetLiveAudio();
   });
+
+  it('a call takes the sound: it is over, and doesn’t start again by itself after', async () => {
+    vi.useFakeTimers();
+    const node = () => ({ connect: (x: unknown) => x, disconnect: vi.fn(), start: vi.fn(), stop: vi.fn() });
+    const source = { ...node(), buffer: null };
+    const told = new Set<() => void>();
+    const ctx = {
+      state: 'running', currentTime: 0, destination: {}, resume: async () => {}, createBufferSource: () => source,
+      addEventListener: (_: string, l: () => void) => told.add(l), removeEventListener: (_: string, l: () => void) => told.delete(l),
+    };
+    vi.stubGlobal('AudioContext', function () { return ctx; });
+    const { __resetLiveAudio } = await import('./liveAudio');
+    __resetLiveAudio();
+    const end = vi.fn();
+    playSong({ clicks: [], fileAt: 0, bar1At: 0, until: 60_000 }, {} as AudioBuffer, end);
+    ctx.state = 'interrupted';
+    told.forEach((l) => l());
+    expect(end).toHaveBeenCalledOnce();
+    expect(source.stop).toHaveBeenCalledOnce();
+    __resetLiveAudio();
+  });
 });

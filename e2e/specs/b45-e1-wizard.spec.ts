@@ -58,23 +58,22 @@ test('@smoke 96 a new rehearsal on a phone: one page, a day already proposed, th
   await shot(app, '96-rehearsal');
 });
 
-/** The composer's numbered cards, by their number: the gig's five sit in two columns. */
-const cards = async (app: App) => {
-  const heads = await app.page.locator('section > div').filter({ visible: true, has: app.page.locator('h2') }).allInnerTexts();
-  return heads.map((x) => x.trim().match(/^(\d)\s+(.+)/s)).filter((m) => m !== null)
-    .sort((a, b) => Number(a[1]) - Number(b[1])).map((m) => m[2].split('\n')[0].trim());
-};
-
+// The tablet's composer: the phone's page of rows inside the columns, so the order is the phone's.
 for (const [item, order] of [
-  ['New gig', ['Event', 'Date & time', 'Venue', 'Lineup', 'Fee']],
-  ['New rehearsal', ['Session', 'Date & time', 'Place & cost']],
+  ['New gig', ['Date', 'Starts', 'Ends', 'Place', 'Name', 'Who plays', 'Add only if you need it', 'Live preview']],
+  ['New rehearsal', ['Date', 'Starts', 'Ends', 'Place', 'Name', 'Who comes', 'Not sure of the day?', 'Add only if you need it', 'Live preview']],
 ] as const) {
   test(`@smoke 96 on a tablet ${item} asks in the same order, on one screen`, async ({ app }) => {
-    test.skip(app.locale !== 'en', 'English card names');
-    test.skip(!(await isWide(app)), 'phones and the Duo ask step by step');
+    test.skip(app.locale !== 'en', 'English copy');
+    test.skip(!(await isWide(app)), 'phones and the Duo have the one page above');
     await openCreate(app, item);
-    const seen = (await cards(app)).map((x) => x.toLowerCase());
-    expect(seen.slice(0, order.length), `cards on screen: ${seen.join(' | ')}`).toEqual(order.map((name) => name.toLowerCase()));
+    const composer = app.page.locator('[data-bw-composer]').filter({ visible: true }).last();
+    await expect(next(app)).toHaveCount(0);
+    const text = (await composer.innerText()).replace(/\s+/g, ' ').toLowerCase();
+    const at: number[] = [];
+    for (const w of order) at.push(text.indexOf(w.toLowerCase(), at.length ? at[at.length - 1] + 1 : 0));
+    expect(at.every((n) => n >= 0), text).toBe(true);
+    await expect(composer.getByRole('button', { name: item.replace('New', 'Create') })).toBeInViewport();
     await shot(app, item === 'New gig' ? '96-gig' : '96-rehearsal');
   });
 }

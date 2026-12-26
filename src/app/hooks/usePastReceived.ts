@@ -7,8 +7,8 @@ import { useOptionalAuth } from '@/lib/AuthContext';
 
 /** The payments as the gigs show them: another one means the money received is read again. */
 export const paymentsKey = (
-  gigs: { eventId?: string; paymentStatus?: string; depositPaid?: boolean; depositAmount?: number; price?: string; cancelled?: boolean }[],
-): string => gigs.map((g) => [g.eventId, g.paymentStatus, g.depositPaid, g.depositAmount, g.price, g.cancelled].join(':')).sort().join(',');
+  gigs: { eventId?: string; paymentStatus?: string; depositPaid?: boolean; depositAmount?: number; price?: string; cancelled?: boolean; paidAmount?: number | null; paidLaterAmount?: number | null; keptAmount?: number | null }[],
+): string => gigs.map((g) => [g.eventId, g.paymentStatus, g.depositPaid, g.depositAmount, g.price, g.cancelled, g.paidAmount, g.paidLaterAmount, g.keptAmount].join(':')).sort().join(',');
 
 /**
  * What Past events needs to count "Received" by the same rules as the money

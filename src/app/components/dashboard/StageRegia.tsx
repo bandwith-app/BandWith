@@ -12,6 +12,7 @@ import { getSongs } from '@/lib/services/songs';
 import { useSystemBack } from '@/lib/backStack';
 import type { PlayFailure, SongAudio, StageRegia } from '@/app/components/event/useStageRegia';
 import { audioReasonText } from '@/app/components/event/audioReason';
+import { useQuietReminder } from './QuietLive';
 
 /**
  * Stage manager mode ("Regia") in Stage mode. The Regia's bar (an admin's
@@ -260,6 +261,7 @@ export const RegiaBar: React.FC<BarProps> = ({ regia, songs, currentIndex, canAd
   const [asking, setAsking] = useState(false);
   const [showFailed, setShowFailed] = useState(false);
   const playing = regia.status === 'playing';
+  const remind = useQuietReminder(regia, playing);
 
   if (!regia.available) return null;
 
@@ -464,7 +466,7 @@ export const RegiaBar: React.FC<BarProps> = ({ regia, songs, currentIndex, canAd
             ) : regia.output ? (
               <p className="bw-body-sm text-white/60 truncate shrink-0">
                 {t('Output: {name}', { name: regia.output.name || outputKindLabel(regia.output.kind, t) })}
-                {!playing ? ` · ${t('Turn on Do Not Disturb: notifications come out of the PA too.')}` : ''}
+                {remind ? ` · ${t('Turn on Do Not Disturb: notifications come out of the PA too.')}` : ''}
               </p>
             ) : null}
             {notice && (

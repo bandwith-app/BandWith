@@ -37,6 +37,35 @@ type Ctor = typeof AudioContext;
 const AudioCtor = (): Ctor | null =>
   typeof window === 'undefined' ? null : ((window.AudioContext || (window as unknown as { webkitAudioContext?: Ctor }).webkitAudioContext) ?? null);
 
+/** A tap has asked for sound here (iOS gives it to nothing else): from then on it can be asked to go on. */
+let unlocked = false;
+let wokenAt = -Infinity;
+const WAKE_AGAIN_MS = 500;
+
+/**
+ * A call or Siri takes the sound on an iPhone: the context is "interrupted", its clock stands still, and it stays so
+ * until it is asked to go on. Asked as soon as it says so, when the app is seen again, and while a count or a click is
+ * due. It makes no sound of its own, and what was stopped meanwhile stays stopped.
+ */
+function wakeAudio(): void {
+  if (!ctx || !unlocked || (ctx.state !== 'suspended' && (ctx.state as string) !== 'interrupted') || document.hidden) return;
+  void ctx.resume().catch(() => {});
+}
+const wakeSometimes = () => {
+  const now = performance.now();
+  if (now - wokenAt < WAKE_AGAIN_MS) return;
+  wokenAt = now;
+  wakeAudio();
+};
+let watching = false;
+function watchAudio() {
+  if (watching || typeof document === 'undefined') return;
+  watching = true;
+  document.addEventListener('visibilitychange', wakeAudio);
+  window.addEventListener('pageshow', wakeAudio);
+  window.addEventListener('focus', wakeAudio);
+}
+
 /** The shared AudioContext, created on first use. Null where there is no Web Audio. */
 export function audioContext(): AudioContext | null {
   if (ctx) return ctx;
@@ -44,6 +73,8 @@ export function audioContext(): AudioContext | null {
   if (!C) return null;
   try {
     ctx = new C({ latencyHint: 'interactive' });
+    ctx.addEventListener?.('statechange', wakeAudio);
+    watchAudio();
   } catch {
     ctx = null;
   }
@@ -53,6 +84,7 @@ export function audioContext(): AudioContext | null {
 /** Call from a tap: browsers start audio only after a user gesture. */
 export function unlockAudio(): void {
   const c = audioContext();
+  unlocked = !!c;
   if (c && c.state !== 'running') void c.resume().catch(() => {});
 }
 
@@ -135,14 +167,25 @@ function playSound(c: AudioContext, when: number, sound: LiveSound): () => void 
 export function startAudioScheduler(due: (from: number, to: number) => ScheduledSound[]): () => void {
   const c = audioContext();
   if (!c) return () => {};
-  const done = new Map<string, () => void>();
+  const done = new Map<string, { at: number; stop: () => void }>();
   let horizon = wallNow();
   const pump = () => {
     const now = wallNow();
     const to = now + LOOKAHEAD_MS;
+    if (c.state !== 'running') {
+      // Its clock stands still: what is laid on it would sound late, all together. Taken back, and laid again if there is still time.
+      wakeSometimes();
+      for (const [key, s] of done) {
+        if (s.at <= now) continue;
+        s.stop();
+        done.delete(key);
+      }
+      horizon = now;
+      if ((c.state as string) !== 'running') return;
+    }
     for (const s of due(Math.min(horizon, now), to)) {
       if (done.has(s.key) || s.at < now - 5 || s.at > to) continue;
-      done.set(s.key, playSound(c, Math.max(c.currentTime, contextTimeAt(c, s.at, now)), s.sound));
+      done.set(s.key, { at: s.at, stop: playSound(c, Math.max(c.currentTime, contextTimeAt(c, s.at, now)), s.sound) });
     }
     horizon = to;
   };
@@ -150,7 +193,7 @@ export function startAudioScheduler(due: (from: number, to: number) => Scheduled
   const timer = setInterval(pump, TICK_MS);
   return () => {
     clearInterval(timer);
-    done.forEach((stop) => stop());
+    done.forEach((s) => s.stop());
     done.clear();
   };
 }
@@ -158,5 +201,7 @@ export function startAudioScheduler(due: (from: number, to: number) => Scheduled
 /** Test hook: forget the context and voices. */
 export function __resetLiveAudio() {
   ctx = null;
+  unlocked = false;
+  wokenAt = -Infinity;
   voices.clear();
 }

@@ -1,3 +1,4 @@
+import { tellPriceSaved } from '@/lib/paidAmount';
 import { chatsGone } from '@/lib/chatsGone';
 import { supabase, getSafeUser } from '../supabase';
 import type { SeriesSeen } from '@/lib/inviteWhen';
@@ -49,6 +50,10 @@ export interface Event {
   deposit_amount?: number;
   deposit_paid?: boolean;
   payment_status?: 'pending' | 'partial' | 'paid' | 'tbd';
+  /** What the client had paid, the part that came later, what was kept (338, lib/paidAmount). */
+  paid_amount?: number | null;
+  paid_later_amount?: number | null;
+  kept_amount?: number | null;
   
   // Details
   dress_code?: string;
@@ -456,6 +461,7 @@ export const updateEvent = async (
       .single();
 
     if (error) throw error;
+    if (sanitizedUpdates.fee !== undefined) tellPriceSaved(eventId);
 
     return { data: { ...(data as any), ...privateFieldsOf(sanitizedUpdates as any) }, error: null };
   } catch (error: any) {
@@ -634,6 +640,8 @@ export const updatePersonalGig = async (
       const { error: memberError } = await savePersonalGigFee(eventId, effectiveUserId, personalFee);
       if (memberError) throw memberError;
     }
+
+    if (fee !== undefined) tellPriceSaved(eventId);
 
     return { data: { ...(updatedEvent as any), ...privateFieldsOf(updates as any) }, error: null };
   } catch (error: any) {

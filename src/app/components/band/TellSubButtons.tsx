@@ -3,7 +3,8 @@ import { Capacitor } from '@capacitor/core';
 import { Mail, MessageCircle, MessageSquare } from '@/app/components/icons';
 import { PillButton } from '@/app/components/bw/Form';
 import { openExternal } from '@/lib/nativeFiles';
-import { emailUrl, smsUrl, whatsappUrl } from '@/lib/services/deputies';
+import { emailUrl, smsUrl } from '@/lib/services/deputies';
+import { whatsappUrl } from '@/lib/whatsapp';
 import { useT } from '@/lib/i18n';
 
 /**
@@ -18,13 +19,15 @@ export const TellSubButtons: React.FC<{
   email?: string | null;
   subject: string;
   text: string;
+  /** The sub's band; left out, the one on screen. */
+  bandId?: string | null;
   /** Dark sheet (default) or the page. */
   tone?: 'sheet' | 'page';
-}> = ({ name, phone, email, subject, text, tone = 'sheet' }) => {
+}> = ({ name, phone, email, subject, text, bandId, tone = 'sheet' }) => {
   const t = useT();
   const send = (via: 'email' | 'whatsapp' | 'sms') => {
     const url =
-      via === 'whatsapp' ? whatsappUrl(phone || '', text) : via === 'sms' ? smsUrl(phone || '', text) : emailUrl(email || '', subject, text);
+      via === 'whatsapp' ? whatsappUrl(phone, text, bandId) : via === 'sms' ? smsUrl(phone || '', text) : emailUrl(email || '', subject, text);
     // A browser opens WhatsApp in a new tab; the rest hand over to the device.
     if (!Capacitor.isNativePlatform() && via === 'whatsapp') window.open(url, '_blank');
     else void openExternal(url);

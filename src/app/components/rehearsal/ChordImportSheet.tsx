@@ -3,7 +3,7 @@ import { Capacitor } from '@capacitor/core';
 import { ArrowUpRight, FileMusic, FileText, Loader2, Pencil, Search } from '@/app/components/icons';
 import { BwSheet, PillButton, PillField } from '@/app/components/bw';
 import { SegmentedTabs } from '@/app/components/bw/SegmentedTabs';
-import { chartSummary } from '@/app/components/ui/ChordChart';
+import { chartSummary, WrittenForNote } from '@/app/components/ui/ChordChart';
 import { LyricsText } from '@/app/components/ui/LyricsViewer';
 import { cn } from '@/app/components/ui/utils';
 import { chartBarCount, type SongChart } from '@/lib/ireal';
@@ -291,6 +291,7 @@ export const ChordImportSheet: React.FC<{
                   {[t('Chord chart'), chartSummary(preview.chart), t('{count} bars', { count: chartBarCount(preview.chart) })].filter(Boolean).join(' · ')}
                 </span>
               )}
+              <WrittenForNote chart={preview.chart} />
             </div>
             {times && timesFor && <LineTimesNotes tone="light" times={times} song={timesFor} fits={fits} bpm={bpm} onBpm={setBpm} />}
             {timesFor && preview.timesLost && <p className="bw-body-sm text-muted-foreground">{t('This file’s times can’t be used: only the words come in.')}</p>}

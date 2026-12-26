@@ -164,7 +164,7 @@ describe('editing the gig setlist (audit review, Claude MINOR 9)', () => {
     fireEvent.click(screen.getByText('Save changes'));
     await waitFor(() => expect(onCreate).toHaveBeenCalledTimes(1));
     const sent = (onCreate.mock.calls[0] as unknown[])[0] as any;
-    expect(sent._setlistExpected).toEqual({ id: 'sl-9', songs: [{ id: 'r1', song_id: 'A', set_number: 1 }, { id: 'r2', song_id: 'A', set_number: 2 }] });
+    expect(sent._setlistExpected).toEqual({ id: 'sl-9', songs: [{ id: 'r1', song_id: 'A', set_number: 1, key: null }, { id: 'r2', song_id: 'A', set_number: 2, key: null }] });
   });
 
   // Round 7 (Codex r6 B3): the gig had no setlist when opened: the save says

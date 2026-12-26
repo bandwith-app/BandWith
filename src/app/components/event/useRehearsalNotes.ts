@@ -34,7 +34,7 @@ export const newNoteId = () =>
 
 /** A tap that could be neither kept nor sent: said, as nothing else on screen would. */
 export const tellIfLost = (kept: Kept) => {
-  if (kept !== true) void kept.then((ok) => ok || showAppToast(notKeptText(), 'error'));
+  if (kept !== true) void kept.then((ok) => ok || showAppToast(notKeptText(), 'error', undefined, { inLive: true }));
 };
 
 interface Options {

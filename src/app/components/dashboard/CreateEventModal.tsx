@@ -21,6 +21,7 @@ import {
 } from '@/app/components/icons';
 import { useDraftStage } from '@/app/components/event/rider/useEventStage';
 import { gigNextStepText } from '@/lib/gigNextStep';
+import { useOnline } from '@/lib/offline/useOnline';
 import { RiderStageContent } from '@/app/components/event/rider/RiderStage';
 import { ResidencyEntry } from '@/app/components/residency/ResidencyEntry';
 import type { ResidencyFormValue, ResidencyPreview } from '@/app/components/residency/ResidencyForm';
@@ -58,9 +59,11 @@ import { setStartNumbers, withSetSongs } from '@/lib/setlistOrder';
 import { SortableSongList } from '@/app/components/ui/SortableSongList';
 import { SetBlocks } from '@/app/components/ui/SetBlocks';
 import { SavedSetlistSheet } from '@/app/components/ui/SavedSetlistSheet';
-import { addSongsToSet, moveSet, moveSongToSet, removeSet, setNamesBySong } from '@/lib/setBlocks';
+import { addSongsToSet, moveSet, moveSongToSet, setNamesBySong } from '@/lib/setBlocks';
+import { useSetUndo } from '@/app/components/ui/useSetUndo';
 import { UnsavedChangesSheet } from '@/app/components/bw/UnsavedChanges';
 import { useLeaveGuard } from '@/app/components/bw/LeaveGuard';
+import type { LoadedGigSetlist } from '@/lib/services/gigSetlistSave';
 import { listEventTasks } from '@/lib/services/eventTasks';
 import { getBandPricing, hasBandRates, ratesNeverSet, unreadPricing, usualLineupSize, type BandPricingSettings } from '@/lib/services/pricing';
 import { todayLocal } from '../../../lib/dates';
@@ -850,13 +853,14 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
   }, [selectedBand?.id, isEditing, currentUserMemberId, MEMBERS, selectedMembers]);
 
   const [setlist, setSetlist] = useState<any[]>(() => (Array.isArray(ds?.setlist) ? ds!.setlist : []));
+  const setUndo = useSetUndo<any, any>(setlist, setSetlist);
   // Editing: start from the songs already on the gig (the screen showed them,
   // the form used to open with 0). Until they have loaded, the setlist can't
   // be edited (see setlistLoad): nothing is added to a setlist nobody saw.
   const editingSetlistId: string | undefined = isEditing ? editingEvent?.setlistId : undefined;
   const savedSongCountRef = useRef(0);
   // Editing: the setlist as it loaded, so the save never overwrites a newer one (188).
-  const savedSetlistRef = useRef<{ id: string | null; songs: { song_id: string; set_number: number; id?: string }[] } | null>(null);
+  const savedSetlistRef = useRef<LoadedGigSetlist | null>(null);
   // Edit: what the form held once the saved setlist and to-dos loaded, to ask
   // before closing with changes (set below, after the snapshot).
   const editBaselineRef = useRef<string | null>(null);
@@ -913,7 +917,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
     getSetlist(editingSetlistId).then(({ data, error }) => {
       if (cancelled) return;
       if (error || !data) return failed();
-      savedSetlistRef.current = { id: editingSetlistId, songs: setlistOrder(data.songs ?? []) };
+      savedSetlistRef.current = { id: editingSetlistId, songs: setlistOrder(data.songs ?? [], { withKeys: true }) };
       setSetlistLoad('ready');
       if (!data.songs?.length) return;
       const sets = setsFromSetlistSongs(data.songs, (n) => t('Set {n}', { n }));
@@ -1607,6 +1611,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
   // In Laptop pose the same preview fills the Display under the header on
   // every step (the fields are on the Deck), like the quote wizard's desk.
   const laptopPose = useLaptopPose();
+  const online = useOnline();
   // 250: while the residency form is open, the preview shows the residency.
   const residencyNames = residencyPreview
     ? residencyPreview.memberIds.map((u) => MEMBERS.find((m) => m.user_id === u)?.name).filter((n): n is string => !!n)
@@ -1684,7 +1689,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
       songId: p.id,
     }));
   const handlePickedSong = (picked: PickedSong) => {
-    setSetlist(prev => addSongsToSet(prev, songPickerTargetSet, pickedAsSongs([picked]), newWizardSet));
+    setSetlist(prev => addSongsToSet(prev, songPickerTargetSet, setUndo.asBefore(prev, pickedAsSongs([picked])), newWizardSet));
   };
 
   const handleRemovedSongs = (songIds: string[]) => {
@@ -1695,7 +1700,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
   };
 
   const handlePickedMultipleSongs = (picked: PickedSong[]) => {
-    setSetlist(prev => addSongsToSet(prev, songPickerTargetSet, pickedAsSongs(picked), newWizardSet));
+    setSetlist(prev => addSongsToSet(prev, songPickerTargetSet, setUndo.asBefore(prev, pickedAsSongs(picked)), newWizardSet));
     setSongPickerOpen(false);
     setSongPickerTargetSet(null);
   };
@@ -1709,6 +1714,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
     setLibraryError(null);
     if (!data?.songs?.length) return;
 
+    setUndo.forget();
     setSetlist(setsFromSetlistSongs(data.songs, (n) => t('Set {n}', { n })));
   };
 
@@ -1719,15 +1725,8 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
     openSongPicker(set.uid);
   };
 
-  const removeSongFromSet = (setUid: string, songUid: string) => {
-    setSetlist(prev =>
-      prev.map(s =>
-        s.uid === setUid
-          ? { ...s, songs: (s.songs || []).filter((song: any) => song.uid !== songUid) }
-          : s
-      )
-    );
-  };
+  const removeSongFromSet = (setUid: string, songUid: string) =>
+    setUndo.removeSong(setUid, songUid, setlist.flatMap((s) => s.songs || []).find((song: any) => song.uid === songUid)?.title ?? '');
 
   // Plain values, not hooks: this code runs after the rehearsal passthrough.
   const totalSongCount = setlist.reduce((acc: number, s: any) => acc + (s.songs || []).length, 0);
@@ -2309,7 +2308,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
       onAddSongs={openSongPicker}
       onNewSet={addSet}
       onMoveSet={(uid, delta) => setSetlist(prev => moveSet(prev, uid, delta))}
-      onRemoveSet={uid => setSetlist(prev => removeSet(prev, uid))}
+      onRemoveSet={setUndo.removeSet}
     />
   );
   const savedSetlistButton = savedSetlists.length > 0 && (
@@ -2409,6 +2408,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
 
   // What happens next (owner, Dec 15): who gets told and asked, and the fee rule.
   const nextStepLine = gigNextStepText(t, {
+    online,
     others: selectedMembers
       .filter(id => id !== currentUserMemberId)
       .map(id => MEMBERS.find(m => m.id === id || m.user_id === id)?.name)

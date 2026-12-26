@@ -1,6 +1,7 @@
 import * as React from 'react';
 import { createPortal } from 'react-dom';
 import { motion } from 'motion/react';
+import { longestWord } from '@/lib/textScale';
 import { cn } from '@/app/components/ui/utils';
 import { useT } from '@/lib/i18n';
 import { useRailLayout } from '@/lib/deviceRegions';
@@ -94,13 +95,14 @@ export function useHubShell(): 'rail' | 'top' | 'book' | null {
   return twoPane && navDock === 'left' ? 'rail' : 'top';
 }
 
-const TabButton: React.FC<{ tab: HubTab; selected: boolean; onClick: () => void }> = ({ tab, selected, onClick }) => (
+const TabButton: React.FC<{ tab: HubTab; selected: boolean; /** Letters of the longest word of all of them: one size for the column (large-text.css). */ longest: number; onClick: () => void }> = ({ tab, selected, longest, onClick }) => (
   // Rail tab (a/17): a 52 px row, the selected one inverse with a check.
   <button
     type="button"
     role="tab"
     aria-selected={selected}
     onClick={onClick}
+    data-rail-row
     className={cn(
       'w-full min-h-[52px] px-4 rounded-[18px] flex items-center gap-3 text-left transition-colors cursor-pointer',
       'outline-none focus-visible:ring-2 focus-visible:ring-ring',
@@ -108,8 +110,8 @@ const TabButton: React.FC<{ tab: HubTab; selected: boolean; onClick: () => void 
     )}
   >
     {tab.icon && <span className="w-5 h-5 shrink-0 flex items-center justify-center [&_svg]:w-5 [&_svg]:h-5" aria-hidden>{tab.icon}</span>}
-    <span className="flex-1 min-w-0 truncate bw-body-lg">{tab.label}</span>
-    {tab.count !== undefined && <span className="font-mono text-[13px] tabular-nums">{tab.count}</span>}
+    <span data-rail-word style={{ '--longest': longest } as React.CSSProperties} className="flex-1 min-w-0 truncate bw-body-lg">{tab.label}</span>
+    {tab.count !== undefined && <span data-rail-count className="font-mono text-[13px] tabular-nums">{tab.count}</span>}
     {selected && <Check className="w-4 h-4 shrink-0" aria-hidden />}
   </button>
 );
@@ -153,7 +155,7 @@ export const HubLayout: React.FC<HubLayoutProps> = ({
   const tabList = tabs && tabs.length > 1 && (rail ? (
     <div role="tablist" aria-label={title} className="flex flex-col gap-1">
       {tabs.map((x) => (
-        <TabButton key={x.key} tab={x} selected={x.key === tab} onClick={() => pickTab(x.key)} />
+        <TabButton key={x.key} tab={x} longest={longestWord(tabs.map((y) => y.label).join(' '))} selected={x.key === tab} onClick={() => pickTab(x.key)} />
       ))}
     </div>
   ) : (
@@ -162,7 +164,7 @@ export const HubLayout: React.FC<HubLayoutProps> = ({
   const searchField = search && (
     // On the Duo book the search stays on the page beside the primary
     // (a/19, a/23), not in DuoRail.
-    <SearchField value={search.value} onChange={search.onChange} placeholder={search.placeholder} label={search.label ?? search.placeholder} inline={book} />
+    <SearchField value={search.value} onChange={search.onChange} placeholder={search.placeholder} label={search.label ?? search.placeholder} shortHint={t('Search')} inline={book} />
   );
   // The rail is ~210 px on an iPad and the Duo's pages are narrow too: the
   // title steps down until its longest word fits ("REPERTOIR / E", 11-29).

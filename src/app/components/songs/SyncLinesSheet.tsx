@@ -27,14 +27,15 @@ import { haptic } from '@/lib/haptics';
 import { useSystemBack } from '@/lib/backStack';
 import { useFocusTrap } from '@/lib/focusTrap';
 import { userMessage } from '@/lib/userError';
-import { asOver, liveLines, lyricsHash, type LineTiming } from '@/lib/lineTiming';
+import { asOver, liveLines, type LineTiming } from '@/lib/lineTiming';
 import { MAX_OVERLAP_BARS, overlapPairs } from '@/lib/lineOverlap';
 import { useUnsavedGuard } from '@/lib/unsavedGuard';
 import type { Meter } from '@/lib/meter';
 import type { SongChart } from '@/lib/ireal';
 import type { TempoSegment } from '@/lib/tempoMap';
 import { barsPerLineEstimate, moveLines, msOfTicks, TAP_START, tapLines, tapReducer, timingFromLineBars, timingFromTaps } from '@/lib/syncLines';
-import { MoveLines, MOVE_LIMIT_MS } from './MoveLines';
+import { draftFor, draftKeyOf, writeDraft, type SyncDraft } from '@/lib/syncLinesDraft';
+import { MoveLines } from './MoveLines';
 import { clockMs } from './TempoMapSheet';
 
 const BACK_S = 5;
@@ -43,6 +44,8 @@ const MAX_BARS = 64;
 export interface SyncLinesSheetProps {
   /** The song: taps not saved yet are kept on this device for it, to pick up later (case 38). */
   songId?: string;
+  /** The recording tapped along with (recordingKey): taps kept on another one are not picked up here. */
+  recording?: string | null;
   songTitle?: string;
   /** The song's lyrics as saved (the timing carries their hash). */
   lyrics: string;
@@ -68,48 +71,9 @@ export interface SyncLinesSheetProps {
 
 type Mode = 'tap' | 'bars';
 
-/**
- * Case 38 (12-20 feedback, DF7): lines tapped and not saved yet stay on this
- * device, per song and per words, so closing the screen never loses them and
- * opening it again picks up where I was. Gone after Save or Discard.
- */
-interface SyncDraft {
-  v: 1;
-  mode: Mode;
-  taps: number[];
-  bars?: number[];
-  /** All lines moved together and not saved, ms (moveLines), and the starts they were moved from. */
-  shift?: number;
-  from?: number[];
-  /** Two voices at once (LineTiming.over), changed and not saved. */
-  over?: [number, number][];
-}
-const DRAFT_PREFIX = 'bw:sync-lines-draft:';
-const draftKeyOf = (songId: string | undefined, lyrics: string) => (songId ? `${DRAFT_PREFIX}${songId}:${lyricsHash(lyrics)}` : null);
-function readDraft(key: string | null): SyncDraft | null {
-  if (!key) return null;
-  try {
-    const v = JSON.parse(localStorage.getItem(key) || 'null') as SyncDraft | null;
-    if (!v || v.v !== 1 || !Array.isArray(v.taps) || !v.taps.every((x) => typeof x === 'number' && Number.isFinite(x))) return null;
-    return { v: 1, mode: v.mode === 'bars' ? 'bars' : 'tap', taps: v.taps, ...(Array.isArray(v.bars) ? { bars: v.bars } : {}), ...(typeof v.shift === 'number' && Math.abs(v.shift) <= MOVE_LIMIT_MS ? { shift: v.shift, from: Array.isArray(v.from) ? v.from : [] } : {}), ...(Array.isArray(v.over) ? { over: v.over } : {}) };
-  } catch {
-    return null;
-  }
-}
-/** False: the device can't store it (full or blocked storage). */
-function writeDraft(key: string | null, draft: SyncDraft | null): boolean {
-  if (!key) return !draft;
-  try {
-    if (draft) localStorage.setItem(key, JSON.stringify(draft));
-    else localStorage.removeItem(key);
-    return true;
-  } catch {
-    return false;
-  }
-}
-
 export const SyncLinesSheet: React.FC<SyncLinesSheetProps> = ({
   songId,
+  recording,
   songTitle,
   lyrics,
   meter,
@@ -129,9 +93,13 @@ export const SyncLinesSheet: React.FC<SyncLinesSheetProps> = ({
   useKeepAwake(); // tapping along a whole song: the screen stays on
   const order = React.useMemo(() => tapLines(lyrics), [lyrics]);
   const all = React.useMemo(() => liveLines(lyrics), [lyrics]);
-  const draftKey = draftKeyOf(songId, lyrics);
+  const draftKey = draftKeyOf(songId, lyrics, recording);
   // What this device kept from the last opening (read once).
-  const [draft] = React.useState(() => readDraft(draftKey));
+  const [draft] = React.useState(() => draftFor(songId, lyrics, recording));
+  // Kept before without saying on which recording: read above for what it is still good for, and gone.
+  React.useEffect(() => {
+    if (recording) writeDraft(draftKeyOf(songId, lyrics), null);
+  }, [songId, lyrics, recording]);
   const [mode, setMode] = React.useState<Mode>(() =>
     draft ? (draft.mode === 'tap' && trackUrl ? 'tap' : 'bars') : trackUrl && stored?.mode !== 'bars' ? 'tap' : 'bars',
   );

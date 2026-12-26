@@ -92,10 +92,15 @@ describe('ci.yml E2E layout', () => {
   });
 
   it('runs the app shards and the lifecycles only when the app can be affected', () => {
-    for (const id of ['e2e', 'e2e-lifecycles']) {
+    for (const id of ['e2e', 'e2e-lifecycles', 'e2e-prod']) {
       expect(job(id)).toMatch(/needs: changes/);
       expect(job(id)).toMatch(/if: needs\.changes\.outputs\.app == 'true'/);
     }
+  });
+
+  // 2026-12-26: a worker no browser would install had passed every suite, all of them on the demo build.
+  it('tries the released build too: its worker, and the app with no signal', () => {
+    expect(job('e2e-prod')).toMatch(/pnpm e2e:prod/);
   });
 
   // A site-only change still runs them; only a push already tested in the
@@ -157,7 +162,7 @@ describe('ci.yml E2E layout', () => {
     const gate = job('e2e-gate');
     expect(gate).toMatch(/name: E2E\n/);
     expect(gate).toMatch(/if: always\(\)/);
-    expect(gate).toMatch(/needs: \[changes, e2e, e2e-lifecycles, e2e-site\]/);
+    expect(gate).toMatch(/needs: \[changes, e2e, e2e-lifecycles, e2e-site, e2e-prod\]/);
     expect(gate).toMatch(/success\|skipped\)/);
     // A failed "changes" job must not pass as "everything skipped".
     expect(gate).toMatch(/needs\.changes\.result/);

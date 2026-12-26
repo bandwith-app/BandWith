@@ -43,6 +43,7 @@ import {
 } from '@/lib/songDraft';
 import { clockText, type DraftClock } from '@/lib/songClock';
 import { saveSongDraft, type DraftSaveConflict } from '@/lib/songDraftSave';
+import { keepTapsWith, recordingKey } from '@/lib/syncLinesDraft';
 import { timingSavedText } from '@/lib/songEdit';
 import { keptEditOf, readKeptEdit, songEditorDraftKey } from '@/lib/songEditorDraft';
 import { cleanBpm } from '@/lib/songFields';
@@ -345,7 +346,10 @@ export function useSongEdit({
         const chordsLabel = t('Chords');
         const send = () => saveSongDraft(loaded, toWrite, chordsLabel, asEdited);
         const sent = pages || digital ? { sent: await send() } : await saveSongEditOrQueue({ loaded, draft: toWrite, owner: userId, chordsLabel, send });
+        // Lines tapped on a file just picked and left for later stay with it, now that it has its place.
+        const tapsStay = () => (['audio', 'track'] as const).forEach((k) => draft[k].file && keepTapsWith(loaded.id, recordingKey(draft[k].file), recordingKey(toWrite[k].ref)));
         if ('queued' in sent) {
+          tapsStay();
           return { saved: { ...loaded, ...(draftChanges(loaded, toWrite, chordsLabel) as Partial<Song>) } as Song, chordsOnly, waits: sent.timedOut ? 'timedOut' : 'queued' };
         }
         result = sent.sent;
@@ -361,6 +365,7 @@ export function useSongEdit({
           setConflict(open);
           return null;
         }
+        tapsStay();
       } catch (e) {
         if (uploaded.length) await removeSongFiles(uploaded);
         await takeBack(pageFiles);

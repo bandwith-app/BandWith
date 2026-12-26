@@ -76,7 +76,7 @@ export const OfflineBanner: React.FC<OfflineBannerProps> = ({
   }, [held, went]);
   const notLeaving = held && stuck && !showReconnected;
 
-  // It comes and goes with the next page (in Live, the next song): nothing moves under a finger
+  // It comes and goes with the next page (in Live, once it closes): nothing moves under a finger
   // or under who is playing. "Back online" alone never brings it: where it is not, it is said.
   const { shown: visible, inLive } = useHeldForPage(!isOnline || notLeaving || (showReconnected && page === undefined), page);
   // Its words over the page are gone after a few seconds: a still mark stays (offlineMark.ts).

@@ -63,13 +63,13 @@ async function finish(send: UnfinishedSend, bandName: string): Promise<FinishedS
   if (send.asked) {
     // Asked for already: the server's own time says whether it went.
     if ((await lastQuoteEmailAt(quoteId)) !== send.asked.emailedBefore) return nothing();
-  } else if (link && !awaitingNewRecipient(link, activity) && link.status !== 'draft') {
-    // Sent from somewhere else since: that is the send.
-    const told = signalsOf(link, activity, null, null);
-    if (send.kind === 'sent' || (!told.changed && Date.parse(told.toldAt ?? '') >= send.at)) return nothing();
   }
+  // Sent from somewhere else since: that is the send. Told by what the client has, never by the time: this phone's clock can be off.
+  const out = !send.asked && !!link && link.status !== 'draft' && !awaitingNewRecipient(link, activity);
+  if (out && send.kind === 'sent') return nothing();
   const pub = await publishClientVersion(quote, bandId, bandName, link && link.status !== 'draft' ? link.lang : docLanguageFor(quote.clientEmail || quote.clientName), link?.token ?? null, link?.version ?? 0);
   if (!pub.data) return navigator.onLine === false ? { result: 'later', quoteId } : done({ result: 'failed', quoteId, name });
+  if (out && pub.data.version === link!.version && !signalsOf(link, activity, null, null).changed && activity.some((a) => (a.kind === 'sent' || a.kind === 'resent') && a.version === link!.version)) return nothing();
   const linkId = link?.token === pub.data.token ? link.id : undefined;
   const wait = await getQuoteEmailWait(quoteId, linkId);
   if (wait > 0) await pause(wait);

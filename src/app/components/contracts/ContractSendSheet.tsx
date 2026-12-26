@@ -56,6 +56,8 @@ export interface ContractSendSheetProps {
   contractLink?: (contract: Contract, lang: Locale) => Promise<{ data: string | null; error: Error | null }>;
   /** Review M1: BandWith emails the client the link (the address saved on the contract first). */
   emailContract?: (contract: Contract, to: string, lang: Locale) => Promise<{ ok: boolean; code?: string; marked?: boolean }>;
+  /** 2.0: the client accepted another price than the contract says. */
+  accepted?: React.ReactNode;
   /** Dec 22: fee, date and venue as the document says them, over the ways to send it. */
   gets?: string;
   /** What its gig says now and the document doesn't. */
@@ -95,7 +97,7 @@ const canShareFiles = (): boolean => {
   }
 };
 
-export const ContractSendSheet: React.FC<ContractSendSheetProps> = ({ contract, bandName, onClose, makePdf, checkSend, markSent, onCopyRiderLink, contractLink, emailContract, emailedAndMarked, gets, changed, onSeeChanges }) => {
+export const ContractSendSheet: React.FC<ContractSendSheetProps> = ({ contract, bandName, onClose, makePdf, checkSend, markSent, onCopyRiderLink, contractLink, emailContract, emailedAndMarked, gets, changed, accepted, onSeeChanges }) => {
   const t = useT();
   const [email, setEmail] = useState('');
   const [lang, setLang] = useState<Locale>('en');
@@ -465,6 +467,7 @@ export const ContractSendSheet: React.FC<ContractSendSheetProps> = ({ contract, 
                   <span className="block bw-body-sm text-sheet-foreground/85">{isValidEmail(email) ? t('Email goes to {email}', { email: email.trim() }) : t('No email yet. A link works too.')}</span>
                 </p>
               )}
+              {accepted}
               {!!changed?.length && (
                 <ChangedCard light={false} title={t('This contract doesn’t match its gig.')} lines={changed}>
                   <PillButton size="md" variant="outline" fullWidth={false} className="border-sheet-foreground text-sheet-foreground h-auto min-h-11 py-2 whitespace-normal" onClick={onSeeChanges} disabled={!!busy}>

@@ -10,6 +10,7 @@ import { readInChunks } from '@/lib/services/allPages';
 import { getEventPrivate } from '@/lib/services/eventPrivate';
 import { LIVE_LINKS, untoldDifferences, type ClientVersion } from '@/lib/services/quoteVersion';
 import { dbQuoteToAppQuote } from '@/lib/services/quotes';
+import { gigSchedulePatch } from '@/lib/services/quoteLinks';
 import { signalsOf, type QuoteLineLike, type QuoteLinkLike, type QuoteSignals } from '@/lib/quoteTurn';
 
 type ActivityRow = QuoteLineLike & { quote_id: string };
@@ -19,6 +20,10 @@ interface GigRow {
   quote_id: string | null;
   status: string | null;
   event_date: string | null;
+  date?: string | null;
+  start_time?: string | null;
+  time?: string | null;
+  end_time?: string | null;
   created_at: string | null;
 }
 type QuoteRef = { id: string; status: string; convertedToEventId?: string | null } & Partial<Omit<Quote, 'id' | 'status' | 'convertedToEventId'>>;
@@ -56,7 +61,7 @@ export async function getQuoteSignals(bandId: string, quotes: readonly QuoteRef[
       supabase.from('quote_links').select('id, quote_id, status, first_viewed_at, revoked_at, balance_sent_at, balance_paid_at').eq('band_id', bandId),
       readInChunks<ActivityRow>(ids, (chunk) =>
         supabase.from('quote_activity').select('quote_id, kind, body, created_at').in('quote_id', chunk).in('kind', KINDS).order('created_at', { ascending: true }) as unknown as PromiseLike<{ data: ActivityRow[] | null; error: unknown }>, 60),
-      supabase.from('events').select('id, quote_id, status, event_date, created_at').eq('band_id', bandId).not('quote_id', 'is', null),
+      supabase.from('events').select('id, quote_id, status, event_date, date, start_time, time, end_time, created_at').eq('band_id', bandId).not('quote_id', 'is', null),
       // What each client has: the quote saved and never published reads "Changed" too.
       supabase.from('quote_links').select(VERSION_COLUMNS).eq('band_id', bandId).in('status', LIVE_LINKS),
     ]);
@@ -77,7 +82,8 @@ export async function getQuoteSignals(bandId: string, quotes: readonly QuoteRef[
       live.map((q) => {
         const gig = gigOf(q);
         const read = signalsOf(byQuote.get(q.id) ?? null, lines.get(q.id) ?? [], gig, gig ? priv.get(gig.id) ?? null : null);
-        const s = behind.has(q.id) ? { ...read, changed: true } : read;
+        const moved = !!gig && gigSchedulePatch(q as Partial<Quote>, { date: gig.event_date || gig.date || null, start: gig.start_time || gig.time || null, end: gig.end_time || null, status: gig.status }) !== null;
+        const s = { ...read, ...(behind.has(q.id) ? { changed: true } : {}), ...(moved ? { gigApart: true } : {}) };
         // Linked to a gig that is not in the band's rows: not "no gig yet".
         return [q.id, !gig && q.convertedToEventId ? { ...s, gig: 'unknown' as const } : s];
       }),

@@ -52,6 +52,27 @@ describe('booked subs in the band fund', () => {
     expect(screen.getByText('Band fund (25%)')).toBeTruthy();
   });
 
+  it('a sub, a musician with no fee: the words, never "−$0"', () => {
+    render(
+      <FeePayoutsContent
+        isAdmin
+        feeLabel="Band fee"
+        feeValue="$1,000"
+        members={[{ userId: 'u1', name: 'Leo M.', initials: 'LM', role: 'Drums', status: 'confirmed', fee: 0 } as never]}
+        bandFund={1000}
+        bandFundPct={100}
+        paidSupported
+        formatMoney={money}
+        subs={[{ id: 'd', name: 'Dee Park', role: null, fee: 0 }]}
+      />,
+    );
+    const block = screen.getByTestId('gig-subs');
+    expect(within(block).getByText('No fee set')).toBeTruthy();
+    expect(within(block).getByText('SUBS · 1')).toBeTruthy();
+    expect(screen.getAllByText('No fee set')).toHaveLength(2);
+    expect(document.body.textContent).not.toContain('$0');
+  });
+
   it('members never see the subs (or their fee)', () => {
     render(
       <FeePayoutsContent

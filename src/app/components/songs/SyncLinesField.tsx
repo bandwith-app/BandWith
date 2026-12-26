@@ -20,6 +20,7 @@ import { tapLines } from '@/lib/syncLines';
 import { retapLabel, retapLineNumbers } from '@/lib/lineTimingCarry';
 import { loadLineSync, saveLineTiming, type LineSyncSource } from '@/lib/services/lineTimings';
 import { playableUrl } from '@/lib/tempoFinder/listen';
+import { recordingKey } from '@/lib/syncLinesDraft';
 import { SyncLinesSheet } from './SyncLinesSheet';
 
 export const SyncLinesField: React.FC<{
@@ -112,6 +113,7 @@ export const SyncLinesField: React.FC<{
       {open && stored && stored.bpm && (
         <SyncLinesSheet
           songId={songId}
+          recording={recordingKey(audio)}
           songTitle={songTitle}
           lyrics={savedLyrics}
           meter={meter}

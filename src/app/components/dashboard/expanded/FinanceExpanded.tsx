@@ -45,7 +45,7 @@ interface FinanceExpandedProps {
 }
 
 /** Cents only when there are some, as Money prints it; in the band's currency unless given another. */
-const exactMoney = (v: number, currency?: string | null): string => (v < 0 ? '−' : '') + moneyWithCents(Math.abs(v), currency ? currencySymbol(currency) : sym(), intlLocale());
+const exactMoney = (v: number, currency?: string | null): string => (Math.round(v * 100) < 0 ? '−' : '') + moneyWithCents(Math.abs(v), currency ? currencySymbol(currency) : sym(), intlLocale());
 
 /** A row's words on as many lines as they need: with the phone's large text a title was cut to a few letters. */
 const Whole: React.FC<{ children: React.ReactNode }> = ({ children }) => <span className="block whitespace-normal [overflow-wrap:anywhere]">{children}</span>;

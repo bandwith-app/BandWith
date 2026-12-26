@@ -1,5 +1,6 @@
 import React, { useState, useMemo, useEffect, useCallback, useRef } from 'react';
 import { useOnline } from '@/lib/offline/useOnline';
+import { askedText } from '@/lib/gigNextStep';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   Calendar, Clock, MapPin, ArrowLeft, ArrowUpRight, Plus, AlertCircle,
@@ -41,6 +42,8 @@ import { useLeaveGuard } from '@/app/components/bw/LeaveGuard';
 import { FormTodos, useFormUndo } from '@/app/components/tasks/FormTodos';
 import type { FormTodo } from '@/lib/todos';
 import { RehearsalSetlistEditorModal } from './RehearsalSetlistEditorModal';
+import { useRemovedToast } from '@/app/components/ui/useSetUndo';
+import { putBack } from '@/lib/setBlocks';
 import { RehearsalReviewSetlistModal } from './RehearsalReviewSetlistModal';
 import { RehearsalSubsCard } from './RehearsalSubsCard';
 import { SavedSetlistPicker } from './SavedSetlistPicker';
@@ -474,6 +477,7 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
     return base;
   };
 
+  const removedToast = useRemovedToast();
   const [data, setData] = useState<RehearsalState>(() => withDraft({
     type: 'full_band',
     title: editingEvent?.title || '',
@@ -1189,22 +1193,18 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
   const audienceCount = data.audienceNone ? 0 : data.audienceIds.length === 0 ? data.members.length : data.audienceIds.length;
   // What happens on Create, said before it (UX review Dec 15): the others on
   // the roster are told; you are marked as going.
-  const toldCount = data.members.filter(
-    m => m.id !== currentUserId && inAudience(m.id)
-  ).length;
+  const others = data.members.filter((m) => m.id !== currentUserId && inAudience(m.id)).map((m) => m.name);
   // With no signal Create keeps it on this device and the notices leave with it, later: said as it is.
   const online = useOnline();
-  const whoIsToldLine = !online
-    ? toldCount === 0
-      ? t('No signal: it’s saved on this device and sent when you’re back online.')
-      : toldCount === 1
-        ? t('No signal: it’s saved on this device. 1 member gets a notification when you’re back online.')
-        : t('No signal: it’s saved on this device. {count} members get a notification when you’re back online.', { count: toldCount })
-    : toldCount === 0
-    ? t('Only you are on this rehearsal: nobody else is told.')
-    : toldCount === 1
-      ? t('1 member gets a notification, and the rehearsal shows up in their calendar.')
-      : t('{count} members get a notification, and the rehearsal shows up in their calendar.', { count: toldCount });
+  const nextStepLine =
+    askedText(t, others, online) ??
+    (online ? t('Only you are on this rehearsal: nobody else is told.') : t('No signal: it’s saved on this device and sent when you’re back online.'));
+  // The same line, in the same place, as New gig.
+  const renderNextStep = () => (
+    <p className="bw-body-sm text-muted-foreground" data-testid="rehearsal-next-step">
+      {nextStepLine}
+    </p>
+  );
   const costNumber = parseFloat(data.totalCost || '0') || 0;
   const perPerson = costNumber / Math.max(audienceCount, 1);
   const perPersonLabel = `${sym().trim()} ${Number.isInteger(perPerson) ? perPerson : perPerson.toFixed(2)}`;
@@ -1432,6 +1432,15 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
 
   const songRowCls = 'flex items-center gap-3 pl-4 pr-1 py-2 rounded-[16px] bg-background';
 
+  const removeSetlistSong = (idx: number) => {
+    const was = data.setlist.map((song) => ({ uid: song.id, song }));
+    const gone = was[idx];
+    if (!gone) return;
+    setData(prev => ({ ...prev, setlist: prev.setlist.filter((_, i) => i !== idx) }));
+    removedToast.song(gone.song.title, () =>
+      setData(prev => ({ ...prev, setlist: putBack(prev.setlist.map((song) => ({ uid: song.id, song })), gone, was).map((x) => x.song) })));
+  };
+
   const renderSongLists = () => (
     <>
       {renderFocusSuggestions()}
@@ -1449,7 +1458,7 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
                   icon={<X />}
                   variant="ghost"
                   size="sm"
-                  onClick={() => setData(prev => ({ ...prev, setlist: prev.setlist.filter((_, i) => i !== idx) }))}
+                  onClick={() => removeSetlistSong(idx)}
                 />
               </li>
             ))}
@@ -1752,15 +1761,17 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
     <div className="flex flex-col gap-6 pt-1" data-testid="rehearsal-one-page">
       {renderRows()}
       {renderExtras()}
+      {renderNextStep()}
     </div>
   );
-  /** Under the page, or under the preview beside it: what is still missing and who is told, then Create. */
+  /** Under the page, or under the preview beside it: what is still missing, then Create. */
   const renderCreate = () => (
     <>
-      <p className="bw-body-sm text-muted-foreground pb-3">
-        {!placeSet && <span data-testid="rehearsal-still-missing">{t('Still missing: the place. You can add it later.')} </span>}
-        {whoIsToldLine}
-      </p>
+      {!placeSet && (
+        <p className="bw-body-sm text-muted-foreground mb-3" data-testid="rehearsal-still-missing">
+          {t('Still missing: the place. You can add it later.')}
+        </p>
+      )}
       {accountErrorLine}
       <PillButton size="lg" onClick={handleSubmit} disabled={!data.date} loading={isSubmitting} icon={<Check className="w-5 h-5" />}>
         {invitesSubs ? t('Create and invite') : t('Create rehearsal')}
@@ -2184,6 +2195,7 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
         footer={<div className="flex flex-col">{renderCreate()}</div>}
       >
         {React.cloneElement(rehearsalPreview, { bare: true })}
+        {renderNextStep()}
       </ComposerPreview>
     );
     return (

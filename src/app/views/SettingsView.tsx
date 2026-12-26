@@ -75,6 +75,7 @@ import { appLockSupported, authenticateDevice, setAppLockEnabled, useAppLockEnab
 import { analyticsAvailable, setAnalyticsConsent, useAnalyticsConsent, useAnalyticsConsentSaveFailed } from '@/lib/appAnalytics';
 import { BwSheet } from '@/app/components/bw/Screen';
 import { CARD, GROUP, IconTile, PRESSABLE, ROW, RowText } from '@/app/components/settings/rows';
+import { QuietLiveSetting } from '@/app/components/dashboard/QuietLive';
 import { PasswordRow } from '@/app/components/settings/PasswordRow';
 import { CrashReportsRow } from '@/app/components/settings/CrashReportsRow';
 import { BlockedPeople } from '@/app/components/settings/BlockedPeople';
@@ -578,6 +579,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             aria-label={t('Product news emails')}
           />
         </div>
+      </div>
+
+      <div className={GROUP}>
+        <QuietLiveSetting />
       </div>
 
       {notifError && (

@@ -38,12 +38,13 @@ vi.mock('@/lib/AuthContext', () => ({ useAuth: () => ({ user: { id: 'me' } }), u
 vi.mock('@/lib/services/setlistNotify', () => ({ notifySetlistSaved: vi.fn(), notifySongUpdated: vi.fn() }));
 vi.mock('@/lib/services/songs', async (orig) => ({ ...(await orig<object>()), getBandGenres: vi.fn(async () => []) }));
 vi.mock('@/lib/services/songFiles', async (orig) => ({ ...(await orig<object>()), removeSongFiles: vi.fn(async () => ({ error: null })) }));
-const ear = vi.hoisted(() => ({ found: null as unknown, open: null as null | (() => Promise<unknown>), asked: [] as unknown[] }));
+const ear = vi.hoisted(() => ({ found: null as unknown, open: null as null | ((o?: { whole?: boolean }) => Promise<unknown>), asked: [] as unknown[] }));
 vi.mock('@/lib/tempoFinder/listen', async (orig) => {
   const real = await orig<typeof import('@/lib/tempoFinder/listen')>();
   return {
     ...real,
-    openSound: vi.fn(async () => (ear.open ? ear.open() : { samples: new Float32Array(22050 * 60).fill(0.3), sampleRate: 22050, buffer: {} })),
+    openSound: vi.fn(async (_s: unknown, o?: { whole?: boolean }) => (ear.open ? ear.open(o) : { samples: new Float32Array(22050 * 60).fill(0.3), sampleRate: 22050, buffer: {} })),
+    playableUrl: vi.fn(async () => 'https://files.test/take.mp3'),
     findIn: vi.fn(async (_s: unknown, o: { known: unknown }) => (ear.asked.push(o.known), typeof ear.found === 'function' ? ear.found(o.known) : ear.found)),
   };
 });
@@ -279,3 +280,58 @@ it('left with only the tempo of the recording changed: kept on the device like a
   expect(again.getByRole('slider', { name: 'Bar 1 in the recording' }).getAttribute('aria-valuetext')).toBe('0:02.5');
   expect(await save()).toMatchObject({ first_downbeat_ms: 2500 });
 });
+
+describe('a recording of an hour', () => {
+  /** What plays it: the phone's own player, a piece at a time, nothing decoded. */
+  const player = () => {
+    let now = 0;
+    vi.spyOn(HTMLMediaElement.prototype, 'play').mockImplementation(async function (this: HTMLMediaElement) { this.dispatchEvent(new Event('play')); });
+    const pause = vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(function (this: HTMLMediaElement) { this.dispatchEvent(new Event('pause')); });
+    vi.spyOn(HTMLMediaElement.prototype, 'currentTime', 'get').mockImplementation(() => now);
+    vi.spyOn(HTMLMediaElement.prototype, 'currentTime', 'set').mockImplementation((v) => void (now = v));
+    return { at: (s: number) => (now = s), now: () => now, pause };
+  };
+  afterEach(() => vi.restoreAllMocks());
+
+  it('its wave isn’t opened by itself: bar 1 is set by ear, a tap and small steps', async () => {
+    const p = player();
+    ear.open = async () => Promise.reject(new SoundError('long', true));
+    const at = await open({ bpm: 120 });
+    await waitFor(() => expect(at.getByText(/longer than 15 minutes/)).toBeTruthy());
+    // Nothing went wrong: no reason why not, and Find the tempo is there.
+    expect(document.querySelector('[data-not-heard]')).toBeNull();
+    expect(at.getByText('Bar 1 isn’t set')).toBeTruthy();
+    await tap(at.getByRole('button', { name: 'Hear the recording' }));
+    p.at(12.34);
+    await tap(at.getByRole('button', { name: 'This is the 1' }));
+    expect(at.getByText('Bar 1 at 0:12.3')).toBeTruthy();
+    await tap(at.getByRole('button', { name: 'A little later' }));
+    expect(at.getByText('Bar 1 at 0:12.4')).toBeTruthy();
+    // Heard from just before it.
+    await tap(at.getByRole('button', { name: 'Stop' }));
+    await tap(at.getByRole('button', { name: 'Hear bar 1' }));
+    expect(p.now()).toBeCloseTo(11.44, 1);
+    expect((await save()).first_downbeat_ms).toBe(12440);
+  });
+
+  it('Find the tempo listens to its start, and says that it is only that', async () => {
+    player();
+    ear.open = async (o) => (o?.whole ? Promise.reject(new SoundError('long', true)) : { samples: new Float32Array(22050 * 60).fill(0.3), sampleRate: 22050, buffer: {}, startOnly: true });
+    const at = await open({ bpm: 118 });
+    await waitFor(() => expect(at.getByText(/longer than 15 minutes/)).toBeTruthy());
+    await tap(at.getByRole('button', { name: 'Find the tempo' }));
+    await waitFor(() => expect(at.getByRole('img', { name: '118 BPM' })).toBeTruthy());
+    expect(at.getByText(/first 10 minutes/)).toBeTruthy();
+    expect(at.getByText('Bar 1 at 0:02.0')).toBeTruthy();
+  });
+
+  it('a kind that can’t be read in part: it says why, and bar 1 is still set by ear', async () => {
+    player();
+    ear.open = async () => Promise.reject(new SoundError('long'));
+    const at = await open({ bpm: 120 });
+    await tap(at.getByRole('button', { name: 'Find the tempo' }));
+    expect(document.querySelector('[data-not-heard="long"]')!.textContent).toMatch(/Tap the tempo/);
+    expect(at.getByRole('button', { name: 'Hear the recording' })).toBeTruthy();
+  });
+});
+

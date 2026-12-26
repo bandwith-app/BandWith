@@ -7,6 +7,7 @@ import { useT } from '@/lib/i18n';
 import { waveformPeaks } from '@/lib/audioDecode';
 import { moment } from '@/lib/songClock';
 import { listenPlan, songBeats } from '@/lib/songSound';
+import { Bar1ByEar } from './Bar1ByEar';
 import { ListenButton, ROUND, Small } from './TempoCard';
 import type { SongClock } from './useSongClock';
 import type { SongSound } from './useSongSound';
@@ -55,11 +56,11 @@ export const Bar1Wave: React.FC<{ clock: SongClock; sound: SongSound }> = ({ clo
   React.useEffect(() => {
     const el = box.current;
     if (!el) return;
-    if (typeof IntersectionObserver === 'undefined') return void open();
+    if (typeof IntersectionObserver === 'undefined') return void open(true);
     const eye = new IntersectionObserver((seen) => {
       if (!seen.some((x) => x.isIntersecting)) return;
       eye.disconnect();
-      void open();
+      void open(true);
     });
     eye.observe(el);
     return () => eye.disconnect();
@@ -155,6 +156,8 @@ export const Bar1Wave: React.FC<{ clock: SongClock; sound: SongSound }> = ({ clo
   const pct = (ms: number) => `${((ms - from) / span) * 100}%`;
   const inView = grid.filter((b) => b.at >= from && b.at <= from + span);
 
+  // Too long to be drawn: by ear, whatever the app can hear of it.
+  if (sound.long && !sound.sound && !sound.opening) return <Bar1ByEar clock={clock} sound={sound} />;
   // It can't be opened: the tempo card says why, once.
   if (sound.why) return time.bar1 != null ? <p className="bw-body-md">{t('Bar 1 at {time}', { time: moment(at) })}</p> : null;
 
@@ -246,6 +249,7 @@ export const Bar1Wave: React.FC<{ clock: SongClock; sound: SongSound }> = ({ clo
             )}
           </div>
           <Small>{set ? t('Bar 1 is where the count ends. Drag the 1 if it falls elsewhere.') : t('Play it and tap on the 1, or touch the recording where the 1 is.')}</Small>
+          {sound.long && <Small>{t('This recording is longer than 15 minutes: the app listened to its first 10 minutes.')}</Small>}
         </>
       )}
     </div>

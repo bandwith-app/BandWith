@@ -123,6 +123,9 @@ export const saysAmount = (text: string, amount: string): boolean => {
 /** The amount in "30% · $1,080"; '' when there is no deposit. */
 const depositAmount = (deposit: string): string => (/\d/.test(deposit) ? deposit.split(' · ').pop()! : '');
 export const saysDeposit = (text: string, deposit: string): boolean => !depositAmount(deposit) || saysAmount(text, depositAmount(deposit));
+/** Which of the quote's sums that aren't the accepted ones this text says. One already put right in the text is no news. */
+export const apartIn = (text: string, terms: Pick<QuoteTerms, 'apart'> | null | undefined): NonNullable<QuoteTerms['apart']>['lines'] =>
+  (terms?.apart?.lines ?? []).filter((d) => (d.quote ? saysAmount(text, d.quote) : !!d.client && !saysAmount(text, d.client)));
 /** The same money, whatever the language it was written in. */
 export const sameMoney = (a: Pick<QuoteTerms, 'fee' | 'deposit'>, b: Pick<QuoteTerms, 'fee' | 'deposit'>): boolean =>
   digits(a.fee) === digits(b.fee) && digits(a.deposit) === digits(b.deposit);

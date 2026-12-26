@@ -297,6 +297,9 @@ import { HoldNoteSheet } from "@/app/components/answers/HoldNoteSheet";
 import { sendHoldAnswer } from "@/lib/sendHoldAnswer";
 import { withoutGone } from "@/lib/heldDeletes";
 import { GIG_PAID_CHANGED } from "@/lib/services/gigPayment";
+import { readAmount } from '@/lib/paidAmount';
+import { askWhenOpen } from '@/lib/askAboutChange';
+import { PaidPriceHost } from '@/app/components/money/PaidPriceSheet';
 import { UNDO_MS, scheduleDelete } from "@/lib/deferredDelete";
 import { clockRange } from "@/lib/clock";
 import type { AnswerSeen } from "@/lib/inboxAnswerSeen";
@@ -318,6 +321,7 @@ import type { RehearsalPoll } from "@/lib/services/rehearsalPolls";
 
 import { useBodyScrollLock } from "@/app/hooks";
 import { usePushNotifications } from "@/app/hooks/usePushNotifications";
+import { startQuietLive } from "@/lib/quietLive";
 import { useTypingFocus } from "@/lib/focusTrap";
 import { repeatDates } from '@/lib/recurrence';
 import { onePerEvent, stillOn } from '@/lib/upcomingList';
@@ -427,6 +431,9 @@ const eventToEventItem = (event: Event): EventItem => {
     parentEventId: (event as any).parent_event_id || undefined,
     cancelled: isCancelledStatus(event.status) || undefined,
     paymentStatus: event.payment_status || undefined,
+    paidAmount: readAmount(event.paid_amount),
+    paidLaterAmount: readAmount(event.paid_later_amount),
+    keptAmount: readAmount(event.kept_amount),
     depositAmount: event.deposit_amount ?? undefined,
     depositPaid: event.deposit_paid ?? undefined,
     dressCode: event.dress_code || undefined,
@@ -752,7 +759,9 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
   // Laptop pose: toasts rest on the Display just above the fold (index.css),
   // so they fade in place instead of sliding up from below, across the fold.
   const toastRise = usePosture().posture === 'tabletop' ? 0 : 1;
-  const [saveToast, setSaveToast] = useSaveToast();
+  // Quiet Live: what arrived meanwhile, opened from the line shown after it.
+  const [saveToast, setSaveToast] = useSaveToast((chats) => (chats ? setActiveTab("Chat") : openInboxRef.current()));
+  useEffect(() => startQuietLive(), []);
   // The answer-notice toasts (#288): a resend that told everyone may replace them.
   const [answerToasts] = useState(() => new WeakSet<object>());
   // openSettings is made further down.
@@ -835,7 +844,7 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
     // (`Event` here is the app's calendar type: the DOM one comes via EventListener.)
     const onToast: EventListener = (e) => {
       const d = (e as CustomEvent<AppToast>).detail;
-      if (d?.message) setSaveToast({ ...(d.id ? { id: d.id } : {}), message: d.message, type: d.type, duration: d.type === 'error' ? 8000 : undefined, ...(d.action ? { action: d.action } : {}) });
+      if (d?.message) setSaveToast({ ...(d.id ? { id: d.id } : {}), message: d.message, type: d.type, duration: d.type === 'error' ? 8000 : undefined, ...(d.action ? { action: d.action } : {}), ...(d.inLive ? { inLive: true } : {}) });
     };
     const onDismiss: EventListener = (e) => {
       const id = (e as CustomEvent<{ id?: string }>).detail?.id;
@@ -6151,7 +6160,7 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
           let pos = 0;
           data.setlist.forEach((set: any, setIdx: number) => {
             for (const song of (set?.songs || [])) {
-              if (song?.songId) songs.push({ song_id: song.songId, position: pos++, set_number: setIdx + 1, ...(song.key && song.uid ? { key: song.key } : {}) });
+              if (song?.songId) songs.push({ song_id: song.songId, position: pos++, set_number: setIdx + 1, ...(song.uid ? { key: song.key || null } : {}) });
             }
           });
         }
@@ -6200,7 +6209,7 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
             // wizard loaded: someone else's newer setlist is never overwritten.
             const previous = await saveExistingGigSetlist(
               existingId,
-              songs.map(({ song_id, set_number, key }) => ({ song_id, set_number, ...(key ? { key } : {}) })),
+              songs.map(({ song_id, set_number, key }) => ({ song_id, set_number, ...(key !== undefined ? { key } : {}) })),
               data._setlistExpected
             );
             setlistChange.current = {
@@ -7102,6 +7111,8 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
       <MapsChooserHost />
       <ModerationHost userId={user?.id} />
       <UnsentTextSheet userId={user?.id} />
+      {/* A paid gig's price was changed: what the difference is, right after the save. */}
+      <PaidPriceHost gigOf={(id) => masterEventsList?.find((e) => e.id === id)} />
       {/* Paid plans P3b: the limit prompt, for every screen. */}
       <PlanLimitSheet
         bandId={realBand?.id ? String(realBand.id) : null}
@@ -7489,7 +7500,7 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
               }}
             />
           )}
-          {showContracts && realBand && isAdminOfBand(realBand.id) && <ContractsView key="contracts" onBack={closeContracts} bandId={realBand.id} prefill={contractPrefill} openForEvent={contractForEvent} stageUnits={stageUnitsFor(realBand)} />}
+          {showContracts && realBand && isAdminOfBand(realBand.id) && <ContractsView key="contracts" onBack={closeContracts} bandId={realBand.id} prefill={contractPrefill} openForEvent={contractForEvent} stageUnits={stageUnitsFor(realBand)} onAskClient={(quoteId) => { askWhenOpen(quoteId); closeContracts(); closeLayersFor("card"); setQuoteFocus(quoteId); setExpandedCard("quotes"); }} />}
           {showTodos && realBand && (
             <BandTodosView
               key="band-todos"
@@ -8412,6 +8423,7 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
                   ? "bg-zinc-900/95 text-white border-white/20"
                   : "bg-success text-success-foreground border-white/10"
               )}
+              data-toast-act={saveToast.action ? '' : undefined}
               style={{ bottom: 'var(--bw-toast-bottom)' }}
               onClick={() => !saveToast.action && setSaveToast(null)}
             >

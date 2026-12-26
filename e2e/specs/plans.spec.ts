@@ -96,9 +96,13 @@ test.describe('The plan card on the first level (owner 12-13)', () => {
     await hubRow(app, 'Settings & account').click();
     await app.settle();
     const nav = app.page.getByRole('navigation', { name: app.t('Settings sections') }).filter({ visible: true }).first();
-    await expect(nav.getByRole('button').first()).toHaveAttribute('data-testid', 'plan-card');
+    // On the Duo as a laptop the plan is on the upright half, over the sections.
+    const upright = test.info().project.name === 'duo-laptop';
+    const plan = upright ? app.page.locator('.bw-hub-fold').getByTestId('plan-card').filter({ visible: true }).last() : nav.getByTestId('plan-card');
+    if (upright) expect((await plan.boundingBox())!.y).toBeLessThan((await nav.getByRole('button').first().boundingBox())!.y);
+    else await expect(nav.getByRole('button').first()).toHaveAttribute('data-testid', 'plan-card');
     await expect(nav.getByRole('button', { name: new RegExp(`^${app.t('Plan')}\\b`) })).toHaveCount(0);
-    await nav.getByTestId('plan-card').click();
+    await plan.click();
     await app.settle();
     await expect(section(app)).toContainText(app.t('Every tool, with limits on how many.'));
     await app.check('Plan card → Plan');

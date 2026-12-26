@@ -34,6 +34,8 @@ import java.util.Map;
  */
 public class BwMessagingService extends MessagingService {
     private static final String DEFAULT_CHANNEL = "bandwith_general";
+    /** Without sound (Quiet Live): the same id as pushNotifications.ts. */
+    private static final String QUIET_CHANNEL = "bandwith_quiet";
 
     @Override
     public void onMessageReceived(@NonNull RemoteMessage message) {
@@ -91,6 +93,13 @@ public class BwMessagingService extends MessagingService {
         return DEFAULT_CHANNEL;
     }
 
+    private String quietChannel(NotificationManager manager) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && manager.getNotificationChannel(QUIET_CHANNEL) == null) {
+            manager.createNotificationChannel(new NotificationChannel(QUIET_CHANNEL, "BandWith", NotificationManager.IMPORTANCE_LOW));
+        }
+        return QUIET_CHANNEL;
+    }
+
     private void show(RemoteMessage message, Map<String, String> data) {
         NotificationManager manager = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
         if (manager == null) return;
@@ -118,7 +127,9 @@ public class BwMessagingService extends MessagingService {
         about.putString(PushShade.CHAT, data.get("chat_id") != null ? data.get("chat_id") : data.get("chatId"));
         about.putString(PushShade.MESSAGE, data.get("message_id"));
         about.putLong(PushShade.SENT, message.getSentTime() > 0 ? message.getSentTime() : System.currentTimeMillis());
-        NotificationCompat.Builder builder = new NotificationCompat.Builder(this, channelFor(manager, data.get("channel_id")))
+        // Live is open behind another app or the locked screen, or a song plays there: in the shade, no banner and no sound.
+        boolean quiet = QuietLive.live || QuietLive.sound;
+        NotificationCompat.Builder builder = new NotificationCompat.Builder(this, quiet ? quietChannel(manager) : channelFor(manager, data.get("channel_id")))
             .setSmallIcon(R.drawable.ic_stat_notification)
             .setColor(0xFF050505)
             .setContentTitle(title)
@@ -126,8 +137,9 @@ public class BwMessagingService extends MessagingService {
             .setStyle(new NotificationCompat.BigTextStyle().bigText(body))
             .setAutoCancel(true)
             .addExtras(about)
-            .setPriority(NotificationCompat.PRIORITY_HIGH)
-            .setDefaults(NotificationCompat.DEFAULT_SOUND)
+            .setPriority(quiet ? NotificationCompat.PRIORITY_LOW : NotificationCompat.PRIORITY_HIGH)
+            .setDefaults(quiet ? 0 : NotificationCompat.DEFAULT_SOUND)
+            .setSilent(quiet)
             .setContentIntent(tap);
 
         // Same collapse rule as the notification message: only a push with
