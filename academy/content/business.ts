@@ -158,11 +158,13 @@ const business: AreaModule = {
           type: 'steps',
           title: 'See who is free (admins)',
           items: [
-            'Open the quote\'s event in the calendar, or the quote itself.',
-            'Under **Who\'s free**, members are grouped as **Free ({count})**, **Can\'t ({count})** and **No answer yet ({count})**. **On the lineup** marks the ones you put on the quote.',
+            'Open the quote\'s event in the calendar.',
+            'Under **LINEUP**, each name has that person’s answer about the date: **FREE**, **CAN\'T** or **NO ANSWER**. After the lineup come the members who aren’t on it, marked **Not on the lineup**.',
+            'The quote’s own page has **Who\'s free** instead, and so does an event with no lineup yet: members are grouped as **Free ({count})**, **Can\'t ({count})** and **No answer yet ({count})**, and **On the lineup** marks the ones you put on the quote.',
+            'Someone can’t? **Find a sub** is there once the gig is confirmed. See [[find-a-deputy]].',
           ],
         },
-        { type: 'shot', id: 'quote-hold-answers', caption: "Who's free on the quote's event: who is free, who can't and who hasn't answered yet." },
+        { type: 'shot', id: 'quote-hold-answers', caption: 'The lineup of a possible gig: who is free, who can\'t and who hasn\'t answered yet.' },
         {
           type: 'list',
           title: 'What happens next',
@@ -1530,7 +1532,7 @@ const business: AreaModule = {
     },
     {
       id: 'quote-hold-answers',
-      how: "Give the quote's hold three answers (Marta C. and Sam O. free, Lena P. can't, Jonah R. none). As admin, open Jazz Club Night and scroll to Who's free.",
+      how: "Give the quote's hold three answers (Marta C. and Sam O. free, Lena P. can't, Jonah R. none). As admin, open Jazz Club Night and scroll to Lineup.",
       role: 'admin',
       viewport: 'phone',
     },

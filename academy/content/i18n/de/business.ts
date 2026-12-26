@@ -150,11 +150,13 @@ const business: AreaText = {
           type: "steps",
           title: "Sehen, wer Zeit hat (Admins)",
           items: [
-            "Öffne den Kalendertermin des Angebots oder das Angebot selbst.",
-            "Unter **Wer Zeit hat** stehen die Mitglieder in den Gruppen **Haben Zeit ({count})**, **Können nicht ({count})** und **Noch keine Antwort ({count})**. **In der Besetzung** markiert die, die du ins Angebot gesetzt hast.",
+            "Öffne den Kalendertermin des Angebots.",
+            "Unter **BESETZUNG** steht neben jedem Namen die Antwort zum Termin: **FREI**, **KANN NICHT** oder **KEINE ANTWORT**. Nach der Besetzung kommen die Mitglieder, die nicht dazugehören, mit **Nicht in der Besetzung**.",
+            "Das Angebot selbst hat stattdessen **Wer Zeit hat**, ebenso ein Termin noch ohne Besetzung: Die Mitglieder stehen in den Gruppen **Haben Zeit ({count})**, **Können nicht ({count})** und **Noch keine Antwort ({count})**, und **In der Besetzung** markiert die, die du ins Angebot gesetzt hast.",
+            "Jemand kann nicht? **Vertretung finden** erscheint, sobald der Gig bestätigt ist. Siehe [[find-a-deputy]].",
           ],
         },
-        { type: "shot", id: "quote-hold-answers", caption: "Wer Zeit hat im Kalendertermin des Angebots: wer Zeit hat, wer nicht kann und wer noch nicht geantwortet hat." },
+        { type: "shot", id: "quote-hold-answers", caption: "Die Besetzung eines möglichen Gigs: wer Zeit hat, wer nicht kann und wer noch nicht geantwortet hat." },
         {
           type: "list",
           title: "Wie es weitergeht",

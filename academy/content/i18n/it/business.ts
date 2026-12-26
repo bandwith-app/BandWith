@@ -150,11 +150,13 @@ const business: AreaText = {
           type: "steps",
           title: "Guarda chi è libero (admin)",
           items: [
-            "Apri l’evento del preventivo in calendario, oppure il preventivo stesso.",
-            "Sotto **Chi è libero**, i membri sono raggruppati in **Liberi ({count})**, **Non possono ({count})** e **Senza risposta ({count})**. **In formazione** segna quelli che hai messo nel preventivo.",
+            "Apri l’evento del preventivo in calendario.",
+            "Sotto **FORMAZIONE**, accanto a ogni nome c’è la sua risposta sulla data: **LIBERO**, **NON POSSO** o **SENZA RISPOSTA**. Dopo la formazione ci sono i membri che non ne fanno parte, con **Non in formazione**.",
+            "La pagina del preventivo ha invece **Chi è libero**, e così un evento ancora senza formazione: i membri sono raggruppati in **Liberi ({count})**, **Non possono ({count})** e **Senza risposta ({count})**, e **In formazione** segna quelli che hai messo nel preventivo.",
+            "Qualcuno non può? **Trova un sostituto** compare quando il gig è confermato. Vedi [[find-a-deputy]].",
           ],
         },
-        { type: "shot", id: "quote-hold-answers", caption: "Chi è libero nell’evento del preventivo: chi è libero, chi non può e chi non ha ancora risposto." },
+        { type: "shot", id: "quote-hold-answers", caption: "La formazione di un possibile gig: chi è libero, chi non può e chi non ha ancora risposto." },
         {
           type: "list",
           title: "Cosa succede dopo",

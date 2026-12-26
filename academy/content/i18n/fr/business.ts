@@ -150,11 +150,13 @@ const business: AreaText = {
           type: "steps",
           title: "Voir qui est libre (admins)",
           items: [
-            "Ouvre l’événement du devis dans le calendrier, ou le devis lui-même.",
-            "Sous **Qui est libre**, les membres sont regroupés en **Libres ({count})**, **Indisponibles ({count})** et **Sans réponse ({count})**. **Dans la formation** marque ceux que tu as mis sur le devis.",
+            "Ouvre l’événement du devis dans le calendrier.",
+            "Sous **LINE-UP**, chaque nom porte sa réponse sur la date : **DISPO**, **ABSENT** ou **SANS RÉPONSE**. Après le line-up viennent les membres qui n’en font pas partie, avec **Pas dans la formation**.",
+            "La page du devis a à la place **Qui est libre**, comme un événement encore sans line-up : les membres sont regroupés en **Libres ({count})**, **Indisponibles ({count})** et **Sans réponse ({count})**, et **Dans la formation** marque ceux que tu as mis sur le devis.",
+            "Quelqu’un ne peut pas ? **Trouver un remplaçant** apparaît une fois le concert confirmé. Voir [[find-a-deputy]].",
           ],
         },
-        { type: "shot", id: "quote-hold-answers", caption: "Qui est libre sur l’événement du devis : qui est libre, qui ne peut pas et qui n’a pas encore répondu." },
+        { type: "shot", id: "quote-hold-answers", caption: "Le line-up d’un concert possible : qui est libre, qui ne peut pas et qui n’a pas encore répondu." },
         {
           type: "list",
           title: "Et ensuite",

@@ -28,7 +28,7 @@
   <div class="roles">
     <div data-role="admin">Tutti gli eventi delle band che gestisce, con preventivi, bozze e i compensi della band.</div>
     <div data-role="member">I gig e le prove in cui un admin lo ha messo, più i propri gig personali. Solo il proprio compenso, mai i preventivi o le bozze degli admin.</div>
-    <div data-role="deputy">Un sostituto non è nel calendario della band. I suoi gig sono in <b class="ui">Sub gigs</b> (<a data-ref="deputies-on-a-gig">cosa vede un sostituto</a>).</div>
+    <div data-role="deputy">Un sostituto non è nel calendario della band. I suoi gig sono in <b class="ui">Sub gigs</b> e, quando ha una Home sua, anche nel suo <b class="ui">Calendar</b> (<a data-ref="deputies-on-a-gig">cosa vede un sostituto</a>).</div>
   </div>
   <p>Se le date non si caricano e non ce ne sono di salvate su questo dispositivo, la schermata dice <b class="ui">Couldn’t load your calendar</b> con <b class="ui">Try again</b>, così non sembra mai semplicemente vuota.</p>
 
@@ -685,7 +685,7 @@
     <li>Dopo un sì, un riepilogo con <b class="ui">Send recap</b> / <b class="ui">Recap in the app</b>.</li>
     <li><b class="ui">Cancel request</b> ritira una richiesta (per un sostituto che ha detto sì o che confermerà più tardi, BandWith chiede prima conferma). Cambiando data, orari o locale, BandWith manda un’email ai sostituti senza account e lo dice. Per chi l’email non raggiunge, propone un messaggio da inviare di persona (<b class="ui">Tell …</b>). Il salvataggio dice quante persone sono state avvisate nell’app. Prima di eliminare un gig con sostituti confermati senza account né email, BandWith chiede di avvisarli.</li>
   </ul>
-  <p><b class="ui">Find a sub</b> esiste solo sui gig di band in arrivo. Senza sostituti: <b class="ui">No subs yet. Add them in Band members, under Subs.</b> (<a data-ref="deputies">sostituti</a>).</p>
+  <p><b class="ui">Find a sub</b> esiste solo sui gig di band in arrivo, quando sono confermati. Senza sostituti: <b class="ui">No subs yet. Add them in Band members, under Subs.</b> (<a data-ref="deputies">sostituti</a>).</p>
 
   <h3 id="art-deputies-on-a-gig" data-roles="deputy,admin">Cosa vede un sostituto</h3>
   <p>Il sostituto non è membro della band e non apre mai la pagina del gig: vede la richiesta, dal link in un messaggio o in app in <b class="ui">Sub gigs</b> se il suo account è collegato alla band.</p>

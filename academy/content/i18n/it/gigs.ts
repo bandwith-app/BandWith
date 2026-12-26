@@ -50,7 +50,7 @@ const gigs: AreaText = {
           rows: [
             { role: "admin", text: "Tutti gli eventi delle band che gestisci, con preventivi, bozze e i compensi della band." },
             { role: "member", text: "I gig e le prove in cui un admin ti ha messo, più i tuoi gig personali. Solo il tuo compenso, mai i preventivi o le bozze degli admin." },
-            { role: "deputy", text: "Un sostituto non è nel calendario della band. I suoi gig sono in **Date da sostituto**. Vedi [[deputies-on-a-gig]]." },
+            { role: "deputy", text: "Un sostituto non è nel calendario della band. I suoi gig sono in **Date da sostituto** e, quando ha una Home sua, anche nel suo **Calendario**. Vedi [[deputies-on-a-gig]]." },
           ],
         },
         { type: "p", text: "Se le date non si caricano e non ce ne sono di salvate su questo dispositivo, la schermata dice **Impossibile caricare il calendario** con **Riprova**, così non sembra mai semplicemente vuota." },
@@ -1497,7 +1497,7 @@ const gigs: AreaText = {
             "**Annulla richiesta** ritira una richiesta (per un sostituto che ha detto sì o confermerà dopo BandWith chiede prima). Se cambi data, orari o luogo, BandWith scrive per email ai sostituti senza account e te lo dice. Per chi non riceve l’email, prepara un messaggio da mandare tu (**Avvisa …**). Il salvataggio dice quante persone sono state avvisate nell’app. Prima di eliminare un concerto con sostituti confermati senza account né email, BandWith ti chiede di avvisarli.",
           ],
         },
-        { type: "p", text: "**Trova un sostituto** è disponibile solo sui gig della band in arrivo. Se non ci sono ancora sostituti, il foglio dice **Ancora nessun sostituto. Aggiungili in Membri della band, sotto Sostituti.** Vedi [[deputies]]." },
+        { type: "p", text: "**Trova un sostituto** è disponibile solo sui gig della band in arrivo, quando sono confermati. Se non ci sono ancora sostituti, il foglio dice **Ancora nessun sostituto. Aggiungili in Membri della band, sotto Sostituti.** Vedi [[deputies]]." },
       ],
     },
     {

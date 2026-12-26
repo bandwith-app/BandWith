@@ -538,7 +538,7 @@ const people: AreaText = {
           title: "Où les trouver",
           items: [
             "Sans groupe, et encore sans morceaux ni dates à toi : **Dates de remplaçant** est ton écran d’accueil. **Tu joues aussi dans un groupe ?** propose **Crée ton groupe** et **Se déconnecter**.",
-            "Sur ton propre accueil, une demande est la première ligne de **À vous** : **Répondre** l’ouvre ici. Un concert auquel tu as dit oui est dans **À suivre** et **À venir**.",
+            "Sur ton propre accueil, une demande est la première ligne de **À vous** : **Répondre** l’ouvre ici. Un concert auquel tu as dit oui est dans **À suivre** et **À venir**. Ton **Calendrier** les montre aussi, avec le nom du groupe et ton cachet : un concert ou une répétition auxquels tu as dit oui, et une demande à laquelle tu n’as pas encore répondu, avec **Répondre**. Un jour auquel tu as dit oui compte comme pris quand tu regardes d’autres dates ; toi seul le vois.",
             "Avec un groupe : dans la page **Groupe**, **Dates de remplaçant** se trouve sous **Toi seulement**, avec le nombre de groupes qui t’ont demandé (« Demandes de {count} groupes »).",
             "Toucher une notification de remplacement l’ouvre sur cette demande.",
           ],

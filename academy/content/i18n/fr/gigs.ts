@@ -50,7 +50,7 @@ const gigs: AreaText = {
           rows: [
             { role: "admin", text: "Tous les événements des groupes que tu gères, avec les devis, les brouillons et les cachets du groupe." },
             { role: "member", text: "Les concerts et répétitions où un admin t’a mis, plus tes concerts perso. Seulement ton cachet, jamais les devis ni les brouillons des admins." },
-            { role: "deputy", text: "Un remplaçant n’est pas dans le calendrier du groupe. Ses concerts sont dans **Dates de remplaçant**. Voir [[deputies-on-a-gig]]." },
+            { role: "deputy", text: "Un remplaçant n’est pas dans le calendrier du groupe. Ses concerts sont dans **Dates de remplaçant** et, dès qu’il a son propre accueil, aussi dans son **Calendrier**. Voir [[deputies-on-a-gig]]." },
           ],
         },
         { type: "p", text: "Si les dates ne se chargent pas et qu’aucune n’est enregistrée sur cet appareil, l’écran affiche **Impossible de charger ton calendrier** avec **Réessayer** : il n’a jamais l’air simplement vide." },
@@ -1497,7 +1497,7 @@ const gigs: AreaText = {
             "**Annuler la demande** retire une demande (pour un remplaçant qui a dit oui ou confirmera plus tard, BandWith demande d’abord). Si tu changes la date, les horaires ou le lieu, BandWith écrit par e-mail aux remplaçants sans compte et te le dit. Pour ceux que l’e-mail n’atteint pas, il prépare un message à envoyer toi-même (**Prévenir …**). L’enregistrement indique combien de personnes ont été prévenues dans l’app. Avant de supprimer un concert avec des remplaçants réservés sans compte ni e-mail, BandWith te demande de les prévenir.",
           ],
         },
-        { type: "p", text: "**Trouver un remplaçant** n’est proposé que sur les concerts du groupe à venir. S’il n’y a pas encore de remplaçants, la feuille indique **Pas encore de remplaçants. Ajoute-les dans Membres du groupe, sous Remplaçants.** Voir [[deputies]]." },
+        { type: "p", text: "**Trouver un remplaçant** n’est proposé que sur les concerts du groupe à venir, une fois confirmés. S’il n’y a pas encore de remplaçants, la feuille indique **Pas encore de remplaçants. Ajoute-les dans Membres du groupe, sous Remplaçants.** Voir [[deputies]]." },
       ],
     },
     {

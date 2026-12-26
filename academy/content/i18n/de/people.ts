@@ -538,7 +538,7 @@ const people: AreaText = {
           title: "Wo du sie findest",
           items: [
             "Ohne Band und noch ohne eigene Songs oder Termine: **Vertretungs-Gigs** ist dein Startbildschirm. **Spielst du auch in einer Band?** bietet **Band einrichten** und **Abmelden** an.",
-            "Auf deinem eigenen Start ist eine Anfrage die erste Zeile unter **Du bist dran**: **Antworten** öffnet sie hier. Ein Gig, dem du zugesagt hast, steht unter **Als Nächstes** und **Demnächst**.",
+            "Auf deinem eigenen Start ist eine Anfrage die erste Zeile unter **Du bist dran**: **Antworten** öffnet sie hier. Ein Gig, dem du zugesagt hast, steht unter **Als Nächstes** und **Demnächst**. Auch dein **Kalender** zeigt beides, mit dem Namen der Band und deiner Gage: einen Gig oder eine Probe, der du zugesagt hast, und eine noch nicht beantwortete Anfrage, mit **Antworten**. Ein Tag mit Zusage gilt als belegt, wenn du andere Termine ansiehst; das siehst nur du.",
             "Mit Band: Auf der Seite **Band** steht **Vertretungs-Gigs** unter **Nur du**, mit der Zahl der Bands, die angefragt haben („Anfragen von {count} Bands“).",
             "Ein Tippen auf eine Vertretungsmitteilung öffnet sie bei dieser Anfrage.",
           ],

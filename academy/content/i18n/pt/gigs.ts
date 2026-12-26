@@ -50,7 +50,7 @@ const gigs: AreaText = {
           rows: [
             { role: "admin", text: "Todos os eventos das bandas que você administra, com orçamentos, rascunhos e os cachês da banda." },
             { role: "member", text: "Os shows e ensaios em que um admin colocou você, mais os seus shows pessoais. Só o seu cachê, nunca os orçamentos ou rascunhos dos admins." },
-            { role: "deputy", text: "Um substituto não está no calendário da banda. Os shows dele estão em **Shows como substituto**. Veja [[deputies-on-a-gig]]." },
+            { role: "deputy", text: "Um substituto não está no calendário da banda. Os shows dele estão em **Shows como substituto** e, quando ele tem um Início próprio, também no **Calendário** dele. Veja [[deputies-on-a-gig]]." },
           ],
         },
         { type: "p", text: "Se as datas não carregam e nenhuma está salva neste dispositivo, a tela diz **Não foi possível carregar sua agenda** com **Tentar de novo**, então ela nunca parece simplesmente vazia." },
@@ -1497,7 +1497,7 @@ const gigs: AreaText = {
             "**Cancelar pedido** retira um pedido (para um substituto que disse sim ou que confirma depois, o BandWith pergunta antes). Se você mudar a data, os horários ou o local, o BandWith escreve por e-mail aos substitutos sem conta e avisa você. Para quem o e-mail não alcança, prepara uma mensagem para você enviar (**Avisar …**). Ao salvar, você vê quantas pessoas foram avisadas no app. Antes de excluir um show com substitutos confirmados sem conta nem e-mail, o BandWith pede que você os avise.",
           ],
         },
-        { type: "p", text: "**Achar substituto** só aparece nos próximos shows da banda. Sem substitutos ainda, o painel diz **Nenhum substituto ainda. Adicione em Membros da banda, em Substitutos.** Veja [[deputies]]." },
+        { type: "p", text: "**Achar substituto** só aparece nos próximos shows da banda, quando estão confirmados. Sem substitutos ainda, o painel diz **Nenhum substituto ainda. Adicione em Membros da banda, em Substitutos.** Veja [[deputies]]." },
       ],
     },
     {

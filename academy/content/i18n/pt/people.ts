@@ -538,7 +538,7 @@ const people: AreaText = {
           title: 'Onde encontrar',
           items: [
             'Sem banda, e ainda sem músicas ou datas suas: **Shows como substituto** é a sua tela inicial. **Também toca em uma banda?** oferece **Crie sua banda** e **Sair**.',
-            'No seu próprio Início, um pedido é a primeira linha de **Sua vez**: **Responder** abre o pedido aqui. Um show para o qual você disse sim está em **A seguir** e em **Em breve**.',
+            'No seu próprio Início, um pedido é a primeira linha de **Sua vez**: **Responder** abre o pedido aqui. Um show para o qual você disse sim está em **A seguir** e em **Em breve**. O seu **Calendário** também mostra os dois, com o nome da banda e o seu cachê: um show ou ensaio para o qual você disse sim, e um pedido ainda sem resposta, com **Responder**. Um dia para o qual você disse sim conta como ocupado quando você olha outras datas; só você vê.',
             'Com uma banda: na página **Banda**, **Shows como substituto** fica em **Só você**, com quantas bandas pediram (“Pedidos de {count} bandas”).',
             'Tocar numa notificação de substituto abre direto naquele pedido.',
           ],
