@@ -390,7 +390,7 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
   // linkKnown (review M2): the link was read, so what the balance is is known.
   // heading (review L6): off where the section's own title already says "Next steps".
   // 2.0: the button is not drawn here but handed back: it is the page's one main button.
-  const nextSteps = ({ linkKnown = true }: { linkKnown?: boolean } = {}): { body: React.ReactNode; act: PageAct | null } => {
+  const nextSteps = ({ linkKnown = true, settle = null }: { linkKnown?: boolean; settle?: PageAct | null } = {}): { body: React.ReactNode; act: PageAct | null } => {
     const line = 'border-border';
     const muted = 'text-muted-foreground';
     const contract = onPrepareContract ? (
@@ -487,10 +487,12 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
           ? { label: t('Mark deposit received'), icon: <Receipt className="w-4 h-4" />, onClick: onDeposit, loading: false }
           : onBalance && linkKnown && !balancePaid && !balanceAsked && gigState !== 'cancelled' && gigPlayed
             ? { label: t('Ask for the balance'), icon: <Wallet className="w-4 h-4" />, onClick: onBalance, loading: false }
-            : // Nothing left to do on the quote: it leads to its gig.
-              onOpenGig && gig
-              ? { label: t('Open gig'), icon: <ArrowUpRight className="w-4 h-4" />, onClick: onOpenGig, loading: false }
-              : null;
+            : // Nothing left to do on the quote: an earlier version they accepted is settled first, else it leads to its gig.
+              settle
+              ? settle
+              : onOpenGig && gig
+                ? { label: t('Open gig'), icon: <ArrowUpRight className="w-4 h-4" />, onClick: onOpenGig, loading: false }
+                : null;
     // What the main button does has no second button on its row.
     const same = primary?.onClick === onBalance ? 'balance' : primary && (primary.onClick === onOpenGig || primary.onClick === onCreateGig) ? 'gig' : null;
     for (const r of rows) if (r.key === same) r.action = undefined;
@@ -829,7 +831,13 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
   if (asking) openedRow = (allHistory ? timeline : timeline.slice(0, HISTORY_ROWS)).find((a) => a.kind === 'viewed')?.id ?? null;
   const lastSent = activity.filter((a) => a.kind === 'sent' || a.kind === 'resent').slice(-1)[0]?.created_at ?? link.sent_at;
   const lastReplyAt = messages.filter((m) => m.kind === 'band_reply').slice(-1)[0]?.created_at ?? null;
-  const steps = status === 'accepted' ? nextSteps() : null;
+  // An earlier version accepted (2.0): what they accepted holds. One tap puts the quote back to it; or
+  // the client is asked about the change in the conversation, since their yes can't be taken back here.
+  const acceptedVersion = { snapshot: link.accepted_snapshot, lang: link.lang };
+  const keepable = acceptedOther.length > 0 && canKeep(quote, acceptedVersion, acceptedOther);
+  const keepAct: PageAct = { label: t('Keep what the client accepted'), icon: <Check className="w-4 h-4" />, onClick: () => void keepTheirs(), loading: keeping || movingGig };
+  const steps = status === 'accepted' ? nextSteps({ settle: keepable ? keepAct : null }) : null;
+  const keepInBar = steps?.act === keepAct;
 
   const act: PageAct | null = revoked && !final
     ? { label: t('Create a new link'), icon: <RefreshCw className="w-4 h-4" />, onClick: () => setConfirm('rotate') }
@@ -928,10 +936,6 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
     reloadGig();
   };
 
-  // An earlier version accepted (2.0): what they accepted holds. One tap puts the quote back to it; or
-  // the client is asked about the change in the conversation, since their yes can't be taken back here.
-  const acceptedVersion = { snapshot: link.accepted_snapshot, lang: link.lang };
-  const keepable = acceptedOther.length > 0 && canKeep(quote, acceptedVersion, acceptedOther);
   const keepTheirs = async () => {
     if (keeping) return;
     setKeeping(true);
@@ -987,13 +991,14 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
           {acceptedOther.length > 0 && (
             <Differences lines={acceptedOther.map((d) => differenceText(d, t, true))}>
               {elsewhere && !gigConfirmed && <p className="bw-body-sm text-muted-foreground">{t('The gig takes the place they accepted.')}</p>}
-              {keepable && (
+              {/* The bar has it when nothing else is due on the quote. */}
+              {keepable && !keepInBar && (
                 <PillButton size="md" variant="outline" fullWidth={false} className={WRAPS} loading={keeping} disabled={keeping || movingGig} onClick={() => void keepTheirs()}>
                   {t('Keep what the client accepted')}
                 </PillButton>
               )}
               {!spokenSince && !revoked && (
-                <PillButton size="md" variant="ghost" fullWidth={false} className={WRAPS} onClick={askClient}>
+                <PillButton size="md" variant={keepInBar ? 'outline' : 'ghost'} fullWidth={false} className={WRAPS} onClick={askClient}>
                   {t('Ask the client about the change')}
                 </PillButton>
               )}

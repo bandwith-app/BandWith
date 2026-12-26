@@ -255,3 +255,16 @@ describe('an expired quote, sent or renewed (review #1)', () => {
     expect(saved.validUntil).toBe(localDatePlus(new Date(), 30));
   });
 });
+
+describe('what a saved quote leaves out is said as missing, never as a number (Dec 26)', () => {
+  it('no lineup, no hours: "Who plays" and "Time", no "0 musicians", no length, no "0 custom items"', async () => {
+    render(<QuoteCreationWizard initialData={{ ...gala, eventTimeStart: undefined, eventTimeEnd: undefined } as never} onClose={vi.fn()} onCreate={vi.fn()} />);
+    await screen.findByText('Editing');
+    expect(screen.getByTestId('quote-lineup').textContent).toContain('Who plays');
+    const page = document.body.textContent!;
+    expect(page).not.toMatch(/\b0 musicians/);
+    expect(page).not.toMatch(/0 custom items/);
+    expect(page).not.toMatch(/Select time/);
+    expect(page).not.toMatch(/Ends45m/i);
+  });
+});

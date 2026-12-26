@@ -85,6 +85,16 @@ describe('an old version accepted', () => {
     expect(mocks.update).not.toHaveBeenCalled();
   });
 
+  it('with nothing else due on the quote it is the main button, and the gig opens from its row', async () => {
+    mocks.state.mockResolvedValue(accepted(null));
+    const g = gig('confirmed');
+    mocks.gig.mockResolvedValue({ ...g, data: { ...g.data, event_date: '2099-01-16', deposit_paid: true } });
+    render(<QuoteClientLink quote={now} onSend={() => {}} onBalance={() => {}} onDeposit={() => {}} onCreateGig={() => {}} onOpenGig={() => {}} />);
+    await waitFor(() => expect(screen.getByTestId('quote-main-action').textContent).toBe('Keep what the client accepted'));
+    expect(screen.getAllByRole('button', { name: 'Keep what the client accepted' })).toHaveLength(1);
+    expect(screen.getByRole('button', { name: /^Open/ })).toBeTruthy();
+  });
+
   it('a gig that followed the quote goes back too', async () => {
     mocks.state.mockResolvedValue(accepted(null));
     const g = gig('confirmed');

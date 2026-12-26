@@ -3780,11 +3780,11 @@ const QuoteWizardForm: React.FC<
     acoustic: t('Acoustic'),
   };
   // Who plays, in the same words as New gig; a DJ set and an acoustic one keep their name.
-  const lineupLine = performanceType === 'dj_set' || performanceType === 'acoustic' ? `${PERFORMANCE_LABEL[performanceType]} · ${lineupCount === 1 ? t('{count} musician', { count: lineupCount }) : t('{count} musicians', { count: lineupCount })}` : lineupWords(t, lineupCount, availableMusicians.length);
+  const lineupLine = lineupCount === 0 ? t('Who plays') : performanceType === 'dj_set' || performanceType === 'acoustic' ? `${PERFORMANCE_LABEL[performanceType]} · ${lineupCount === 1 ? t('{count} musician', { count: lineupCount }) : t('{count} musicians', { count: lineupCount })}` : lineupWords(t, lineupCount, availableMusicians.length);
   const extrasNames = customItems.map(it => builtinText(it.name || it.description)).filter(Boolean) as string[];
   const logisticsSummary = [
     productionTier === 'pro' ? t('Pro PA') : productionTier === 'none' ? t('Client PA') : productionTier === 'custom' ? t('Custom PA') : t('Standard PA'),
-    travelMode === 'included' ? t('travel included') : travelMode === 'separate' ? t('travel {amount}', { amount: `${currencySymbol}${travelFee}` }) : t('travel by client'),
+    travelMode === 'included' ? t('travel included') : travelMode === 'separate' ? (effectiveTravelFee > 0 ? t('travel {amount}', { amount: formatQuoteMoney(effectiveTravelFee, currencySymbol, intlLocale()) }) : null) : t('travel by client'),
     // 151: the hotel, as the total counts it.
     accommodationMode === 'separate'
       ? t('hotel {amount}', { amount: formatQuoteMoney(effectiveAccommodationFee, currencySymbol, intlLocale()) })
@@ -3887,10 +3887,10 @@ const QuoteWizardForm: React.FC<
         </FormRow>
         <div className="grid grid-cols-2 divide-x divide-border">
           <FormRow label={t('Starts')} cue="pick">
-            <TimePicker value={eventTimeStart} onChange={val => setEventTimeStart(val)} accentColor={activeAccentColor} textSize="text-[19px]" showIcon={false} className={ROW_FIELD} />
+            <TimePicker value={eventTimeStart} onChange={val => setEventTimeStart(val)} placeholder={t('Time')} accentColor={activeAccentColor} textSize="text-[19px]" showIcon={false} className={ROW_FIELD} />
           </FormRow>
           <FormRow label={t('Ends')} side={calculatedDurationBadge ? <span className="bw-label-sm text-muted-foreground">{calculatedDurationBadge}</span> : undefined} cue="pick">
-            <TimePicker value={eventTimeEnd} onChange={val => setEventTimeEnd(val)} accentColor={activeAccentColor} align="end" textSize="text-[19px]" showIcon={false} className={ROW_FIELD} />
+            <TimePicker value={eventTimeEnd} onChange={val => setEventTimeEnd(val)} placeholder={t('Time')} accentColor={activeAccentColor} align="end" textSize="text-[19px]" showIcon={false} className={ROW_FIELD} />
           </FormRow>
         </div>
         <FormRow label={t('Place')} testId="quote-row-place" cue="type">
@@ -4479,11 +4479,12 @@ const QuoteWizardForm: React.FC<
   if (isEditing) {
     // Leaving without saving is the X at the top (it asks first when something changed).
     const editActions = (
-      <div className="flex gap-2">
-        <PillButton variant="outline" fullWidth={false} className="px-5" disabled={busy} onClick={() => handleCreate(false)}>
+      // On a narrow phone with a long language they go one above the other, the main one last.
+      <div className="flex flex-wrap gap-2">
+        <PillButton variant="outline" fullWidth={false} className="px-5 flex-[1_0_auto]" disabled={busy} onClick={() => handleCreate(false)}>
           {t('Save')}
         </PillButton>
-        <PillButton className="flex-1 min-w-0" icon={<Share2 className="w-[18px] h-[18px]" />} loading={busy} onClick={() => handleCreate(true)}>
+        <PillButton className="flex-[8_0_auto] w-auto px-5" icon={<Share2 className="w-[18px] h-[18px]" />} loading={busy} onClick={() => handleCreate(true)}>
           {t('Save & share')}
         </PillButton>
       </div>

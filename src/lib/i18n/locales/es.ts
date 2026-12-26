@@ -5463,7 +5463,6 @@ const dict: Dictionary = {
   "Send by email": "Enviar por email",
   "Mark as paid": "Marcar como pagado",
   "Share on WhatsApp": "Compartir por WhatsApp",
-  "Could not load the balance. Check your connection and try again.": "No se pudo cargar el saldo. Revisa la conexión e inténtalo de nuevo.",
   "Balance due": "Saldo pendiente",
   "Asked": "Solicitado",
   "Gig fee": "Caché del concierto",

@@ -42,6 +42,7 @@ import { currencySymbol } from '@/lib/currency';
 import { isUuid, sendQuote } from '@/lib/services/quotes';
 import { shareFile, openFile, openExternal } from '@/lib/nativeFiles';
 import { HeaderAction, IconButton } from '@/app/components/bw/Screen';
+import { useWordFit, WORD_FIT_STEPS } from '@/app/components/bw/useWordFit';
 import { RailCover } from '@/lib/railActions';
 import { PillButton, Selector } from '@/app/components/bw/Form';
 import { OnlineDepositLinks } from '@/app/components/quotes/OnlineDeposit';
@@ -111,6 +112,17 @@ export interface QuoteShareModalProps {
 
 const isIOS = () =>
   Capacitor.getPlatform() === 'ios' || (typeof navigator !== 'undefined' && /iPhone|iPad|iPod/.test(navigator.userAgent));
+
+/** "Send to Northwind": a long first name on a narrow phone is drawn smaller, never cut in two. */
+const SendTitle: React.FC<{ children: string }> = ({ children }) => {
+  const ref = useRef<HTMLHeadingElement>(null);
+  const size = useWordFit(ref, WORD_FIT_STEPS.lg);
+  return (
+    <h1 ref={ref} id="quote-send-title" className="bw-display-lg [overflow-wrap:anywhere]" style={size ? { fontSize: size } : undefined}>
+      {children}
+    </h1>
+  );
+};
 
 export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
   isOpen,
@@ -1248,20 +1260,20 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
     >
       <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain">
         <div
-          className="max-w-xl mx-auto w-full px-4 flex flex-col gap-4"
+          className="max-w-[608px] mx-auto w-full px-4 flex flex-col gap-4"
           style={{ paddingTop: 'calc(var(--safe-top) + 16px)', paddingBottom: 24 }}
         >
           {/* Header: kicker + close, then branding / regenerate */}
           <header className="flex flex-col gap-3">
             <div className="flex items-start gap-3">
               <div className="flex-1 min-w-0 flex flex-col gap-1">
-                <p className="bw-label-sm text-muted-foreground truncate">
+                <p className="bw-label-sm text-muted-foreground [overflow-wrap:anywhere]">
                   {quote.quoteNumber || t('Draft')} · {t('Official quote')}
                 </p>
-                {!sentHero && <h1 id="quote-send-title" className="bw-display-lg [overflow-wrap:anywhere]">{heading}</h1>}
+                {!sentHero && <SendTitle>{heading}</SendTitle>}
               </div>
               <RailCover pane />
-              <HeaderAction pane label={t('Close')} variant="filled" railProminent={false} icon={<X />} onClick={onClose} />
+              <HeaderAction pane label={t('Close')} icon={<X />} onClick={onClose} />
             </div>
             {!sentHero && <div className="flex items-center gap-2">
               {openBandSettings && (

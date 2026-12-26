@@ -64,6 +64,8 @@ describe.each([
     for (const fold of within(tools).getAllByRole('button')) expect(fold.getAttribute('aria-expanded')).toBe('false');
     for (const old of ['Client & event', 'Lineup & rate', 'Date & venue', 'Production & travel', 'Billing & terms']) expect(within(page).queryByText(old)).toBeNull();
     expect(within(page).queryByText(/ of 5 ready/)).toBeNull();
+    // Held sideways the preview is taller than the page: its button stays at the bottom of the screen.
+    if (landscape) expect(screen.getByRole('button', { name: 'Preview & send' }).closest('.sticky.bottom-0')).toBeTruthy();
   });
 
   it('what is typed in a row is on the client’s page at once, and stays when a tool is opened and closed', async () => {

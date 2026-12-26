@@ -3380,7 +3380,7 @@ const dict: Dictionary = {
   "Open in Maps": "Apri in Mappe",
   "Loading dashboard": "Caricamento della home",
   "Loading events": "Caricamento eventi",
-  "Loading your gigs": "Caricamento dei tuoi concerti",
+  "Loading your gigs": "Caricamento dei tuoi gig",
   "Loading your numbers": "Caricamento dei tuoi numeri",
   "Loading documents": "Caricamento documenti",
   // Client documents (quote PDF + message, contract/rider PDF + message)
@@ -5463,7 +5463,6 @@ const dict: Dictionary = {
   "Send by email": "Invia per email",
   "Mark as paid": "Segna come pagato",
   "Share on WhatsApp": "Condividi su WhatsApp",
-  "Could not load the balance. Check your connection and try again.": "Impossibile caricare il saldo. Controlla la connessione e riprova.",
   "Balance due": "Saldo da pagare",
   "Asked": "Richiesto",
   "Gig fee": "Compenso del concerto",

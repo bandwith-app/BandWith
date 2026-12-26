@@ -185,7 +185,7 @@ export const ComposerPreview: React.FC<{
       <span className="bw-label-xs text-muted-foreground truncate">{caption}</span>
     </div>
     {children}
-    {footer && <div ref={landscape ? barRef : undefined} className="mt-auto pt-2 flex flex-col gap-3">{footer}</div>}
+    {footer && <div ref={landscape ? barRef : undefined} className={cn('mt-auto pt-2 flex flex-col gap-3', landscape && 'sticky bottom-0 z-[1] bg-card -mx-5 px-5 -mb-5 pb-5 pt-3 rounded-b-[28px]')}>{footer}</div>}
   </section>
   );
 };
