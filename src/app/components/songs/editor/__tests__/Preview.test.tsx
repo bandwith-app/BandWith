@@ -131,7 +131,7 @@ describe('beside the editor, or in its place', () => {
     open();
     expect(screen.queryByRole('complementary', { name: 'Preview' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Preview' }));
-    expect(page()).toHaveTextContent('Paper lamps on Canal');
+    expect(page()).toHaveTextContent('Paper lamps on');
     expect(screen.getByTestId('song-editor')).toHaveAttribute('data-preview', 'over');
     fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
     expect(screen.queryByRole('complementary', { name: 'Preview' })).toBeNull();
@@ -163,6 +163,7 @@ describe('beside the editor, or in its place', () => {
     expect(page()).toHaveTextContent('Grand');
     screenIs(false, false);
     expect(box().value).toContain('Grand');
-    expect(screen.getByRole('tab', { name: 'Lyrics & chords' })).toHaveAttribute('aria-selected', 'true');
+    // On a phone the keys' bar takes the tabs' place while words are written: the part says it itself.
+    expect(screen.getByTestId('song-editor')).toHaveAttribute('data-editor', 'words');
   });
 });

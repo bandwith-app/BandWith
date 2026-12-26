@@ -520,7 +520,6 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({ edit, pane, step, st
                 onTempoOpen={setTempoOpen}
                 asksTitle={asksTitle}
                 onImport={setImporting}
-                onOpen={go}
                 onPaste={paste}
                 onAnalyze={analyze}
                 onSaved={onSaved}

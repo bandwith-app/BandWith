@@ -333,10 +333,11 @@ describe('every entry of Expert is here', () => {
     await waitFor(() => expect(document.activeElement).toBe(screen.getAllByLabelText('BPM')[0]));
   });
 
-  it('the lines about lyrics and chords open them', () => {
+  it('Details says the song has its lyrics and chords, and leaves opening them to the tabs', () => {
     open();
-    fireEvent.click(screen.getByRole('button', { name: /^Edit the chords/ }));
-    expect(screen.getByTestId('song-editor').getAttribute('data-editor')).toBe('words');
+    expect(screen.getByText('This song has its lyrics. Pasting replaces them.')).toBeInTheDocument();
+    expect(screen.getByText('This song has its chords.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Edit the/ })).toBeNull();
   });
 
   it('Undo in Lyrics & chords takes back the last change only there', () => {

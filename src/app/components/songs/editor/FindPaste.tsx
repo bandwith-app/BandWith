@@ -9,7 +9,6 @@ import { useOnline } from '@/lib/offline/useOnline';
 import type { ImportedSong } from '@/lib/songImport';
 import { useT } from '@/lib/i18n';
 import { pasteStart } from '../LyricsTools';
-import { OpenRow } from './parts';
 
 /** A web search with the song already in it: found there, copied, pasted here. */
 /** The song has it already: looking for another is the smaller thing. */
@@ -52,12 +51,10 @@ export interface FindPasteProps {
   timesFor: TimesFor;
   /** Lyrics & chords: the short row, with Import. */
   onImport?: () => void;
-  /** Details: to the words the song has. */
-  onOpen?: () => void;
 }
 
 /** Lyrics without typing them: search, copy, come back, paste. The preview and its cleaning are the import sheet's. */
-export const FindPaste: React.FC<FindPasteProps> = ({ title, artist, has, onPaste, timesFor, onImport, onOpen }) => {
+export const FindPaste: React.FC<FindPasteProps> = ({ title, artist, has, onPaste, timesFor, onImport }) => {
   const t = useT();
   const online = useOnline();
   const [start, setStart] = React.useState<PasteStart | null>(null);
@@ -68,7 +65,6 @@ export const FindPaste: React.FC<FindPasteProps> = ({ title, artist, has, onPast
   const offline = noSignal && !online;
   return (
     <div data-find-paste className="flex flex-col gap-3">
-      {!short && has && onOpen && <OpenRow label={t('Edit the lyrics')} hint={t('This song has its lyrics. Pasting replaces them.')} onClick={onOpen} />}
       <div className="flex flex-wrap gap-2">
         <FindButton
           label={short ? t('Find lyrics and chords') : t('Find lyrics')}
@@ -101,7 +97,7 @@ export const FindPaste: React.FC<FindPasteProps> = ({ title, artist, has, onPast
       {offline ? (
         <Hint>{t('No signal: the search needs it. You can still paste lyrics you copied.')}</Hint>
       ) : (
-        !short && !(has && onOpen) && <Hint>{!named ? t('Write the title first: the search starts from it.') : t('Find them on the web, copy, come back and paste.')}</Hint>
+        !short && <Hint>{has ? t('This song has its lyrics. Pasting replaces them.') : !named ? t('Write the title first: the search starts from it.') : t('Find them on the web, copy, come back and paste.')}</Hint>
       )}
       <ChordImportSheet open={open} onClose={() => setOpen(false)} onPick={onPaste} title={title} artist={artist} hasLyrics={has} initialTab="lyrics" start={start ?? {}} timesFor={timesFor} />
     </div>
@@ -109,14 +105,13 @@ export const FindPaste: React.FC<FindPasteProps> = ({ title, artist, has, onPast
 };
 
 /** The same two steps for the chords: found on the web, or in a file. */
-export const FindChords: React.FC<{ title: string; artist: string; has: boolean; onImport: () => void; onOpen: () => void; children?: React.ReactNode }> = ({ title, artist, has, onImport, onOpen, children }) => {
+export const FindChords: React.FC<{ title: string; artist: string; has: boolean; onImport: () => void; children?: React.ReactNode }> = ({ title, artist, has, onImport, children }) => {
   const t = useT();
   const online = useOnline();
   const [noSignal, setNoSignal] = React.useState(false);
   const named = !!title.trim();
   return (
     <div data-find-chords className="flex flex-col gap-3">
-      {has && <OpenRow label={t('Edit the chords')} hint={t('This song has its chords.')} onClick={onOpen} />}
       <div className="flex flex-wrap gap-2">
         <FindButton label={t('Find chords')} quiet={has} url={named ? webSearchUrl(title, artist, 'chords') : null} onNoSignal={() => setNoSignal(true)} />
         <PillButton size="md" variant="outline" fullWidth={false} className={has ? QUIET : undefined} icon={<Upload className="w-4 h-4" />} onClick={onImport}>
@@ -127,7 +122,7 @@ export const FindChords: React.FC<{ title: string; artist: string; has: boolean;
       {noSignal && !online ? (
         <Hint>{t('No signal: the search needs it. You can still import a file.')}</Hint>
       ) : (
-        !has && <Hint>{t('Copied from the web, an iReal Pro link, or a file.')}</Hint>
+        <Hint>{has ? t('This song has its chords.') : t('Copied from the web, an iReal Pro link, or a file.')}</Hint>
       )}
     </div>
   );

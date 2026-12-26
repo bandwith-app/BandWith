@@ -5,7 +5,7 @@ import { inkStyle } from '@/app/components/ui/SongOver';
 import { SongBody } from '@/app/components/ui/SongViews';
 import { TransposeProvider } from '@/app/components/ui/Transpose';
 import { cn } from '@/app/components/ui/utils';
-import { useStyleNames, voiceClass, voicePartLabel } from '@/app/components/ui/VoiceParts';
+import { voiceClass, voicePartLabel } from '@/app/components/ui/VoiceParts';
 import { useT } from '@/lib/i18n';
 import { normalizeLyrics, resolveView, type SongContent } from '@/lib/songFormat';
 import { chordStarts } from '@/lib/songPage/bandSigns';
@@ -47,7 +47,6 @@ export const Preview: React.FC<{
   className?: string;
 }> = ({ song: now, who, onWho, line, bar, atShapes, className }) => {
   const t = useT();
-  const names = useStyleNames();
   // The words being typed come first: this page follows a moment later.
   const song = React.useDeferredValue(now);
   const lyrics = React.useMemo(() => normalizeLyrics(song.lyrics), [song.lyrics]);
@@ -98,7 +97,7 @@ export const Preview: React.FC<{
                     {styles.map((v, i) => (
                       <React.Fragment key={v}>
                         {i > 0 && ' · '}
-                        <span className={voiceClass(v)}>{voicePartLabel(v, t, names)}</span>
+                        <span className={voiceClass(v)}>{voicePartLabel(v, t, song.marks?.names)}</span>
                       </React.Fragment>
                     ))}
                   </p>
