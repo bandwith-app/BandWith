@@ -1,6 +1,6 @@
 import { LearningCard, SetlistDisplay, SONG_TITLE, songRow, SongFacts, SongFactsRow } from '@/app/components/strong/SongRows';
 import { canDraw, songShape } from '@/lib/songShape';
-import { useBandMarks } from '@/lib/strongLook';
+import { useBandMarks } from '@/lib/useBandMarks';
 import { getIsNetworkOnline } from '@/lib/offline/networkState';
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { raiseAboveOpenPanes, revealMenu, MENU_SCROLL_MARGIN } from '@/lib/raiseLayer';
@@ -2830,7 +2830,8 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                     )}
                   </ScreenHeader>
 
-                  <div className={cn('px-4 pb-8 flex flex-col gap-6 max-w-2xl mx-auto w-full', strongSet ? 'pt-3' : 'pt-6')}>
+                  {/* Under its name, on a wide pane too: never in the middle with the name at the edge. */}
+                  <div className={cn('px-4 pb-8 flex flex-col gap-6 max-w-2xl w-full', strongSet ? 'pt-3' : 'pt-6')}>
                     {editMode && (
                       <PillField
                         label={t('Setlist name')}
@@ -2978,8 +2979,8 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                 {!editMode && (editorSongs.length > 0 || canEditThis || !!editorError) && (
                   <div className="bw-setlist-bar shrink-0 px-4 pt-3 bg-background" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
                     {/* Not loaded, not deleted, not exported: said while reading too. */}
-                    {editorError && <div className="max-w-2xl mx-auto w-full pb-3"><FormError>{editorError}</FormError></div>}
-                    <div className="max-w-2xl mx-auto w-full flex items-center gap-3">
+                    {editorError && <div className="max-w-[40rem] w-full pb-3"><FormError>{editorError}</FormError></div>}
+                    <div className="max-w-[40rem] w-full flex items-center gap-3">
                       {editorSongs.length > 0 && running && (
                         <PillButton
                           className="flex-1"
@@ -3019,7 +3020,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                   </div>
                 )}
                 {editMode && <div className="bw-setlist-bar shrink-0 px-4 pt-3 bg-background" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
-                  <div className="max-w-2xl mx-auto w-full flex flex-col gap-3">
+                  <div className="max-w-[40rem] w-full flex flex-col gap-3">
                     {editorError && <FormError>{editorError}</FormError>}
                     {editorConflict ? (
                       <div className="flex flex-col gap-3">
@@ -3099,7 +3100,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     const extra = (
       <>
         {showFilters && (
-          <div className="flex flex-col gap-3">
+          <div className={cn('flex gap-3', hubShell === 'rail' ? 'flex-col' : 'flex-wrap items-center justify-between')}>
             {hubShell === 'rail' && <h2 className="bw-label-xs text-muted-foreground">{t('Filter')}</h2>}
             <div className="flex flex-wrap items-center gap-2" role="group" aria-label={t('Filter by status')}>
               {filters.map((f) => (
@@ -3108,6 +3109,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                 </Selector>
               ))}
             </div>
+            {hubShell !== 'rail' && suggestionsPill}
           </div>
         )}
         {hubShell === 'rail' && hasSuggestions ? (
@@ -3122,7 +3124,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
             <span className="flex-1 min-w-0 bw-body-lg">{isAdmin ? t('Suggestions from members') : t('My suggestions')}</span>
             {pendingSuggestions > 0 && <span className="font-mono text-[13px] tabular-nums">{pendingSuggestions}</span>}
           </button>
-        ) : hubShell !== 'rail' && suggestionsPill && <div className="flex">{suggestionsPill}</div>}
+        ) : !showFilters && hubShell !== 'rail' && suggestionsPill && <div className="flex">{suggestionsPill}</div>}
       </>
     );
     return (

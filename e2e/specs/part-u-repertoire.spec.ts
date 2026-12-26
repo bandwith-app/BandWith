@@ -46,11 +46,12 @@ test('@smoke Repertoire on a tablet: rail or top tabs, the songs, the setlist be
     expect(list.x).toBeGreaterThanOrEqual(rail.x + rail.width - 1);
     const a = (await add.boundingBox())!;
     expect(a.x + a.width).toBeLessThanOrEqual(rail.x + rail.width + 1);
-    await expect(shell(app).getByTestId('rep-stats')).toBeVisible();
+    // A narrow rail: the button's words stay inside it.
+    expect(await add.evaluate((b) => b.scrollWidth - b.clientWidth)).toBeLessThanOrEqual(0);
   } else {
     expect(list.width).toBeGreaterThan(W * 0.85);
     // The table columns.
-    for (const name of ['Key', 'Tempo', 'Status']) await expect(shell(app).getByText(app.t(name), { exact: true }).first()).toBeVisible();
+    for (const name of ['Key', 'Tempo', 'Status', 'Length']) await expect(shell(app).getByText(app.t(name), { exact: true }).first()).toBeVisible();
   }
 
   // The status filter keeps only those songs.

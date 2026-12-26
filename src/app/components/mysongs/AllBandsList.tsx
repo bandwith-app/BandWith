@@ -7,7 +7,7 @@ import { useT } from '@/lib/i18n';
 import { BandDot } from '@/app/components/bw/BandDot';
 import type { BandMark } from '@/lib/bandColor';
 import { SONG_TITLE, SongFactsRow, songRow } from '@/app/components/strong/SongRows';
-import { useBandMarks } from '@/lib/strongLook';
+import { useBandMarks } from '@/lib/useBandMarks';
 import { formatDuration } from '@/lib/songFields';
 import { listOf } from '@/lib/mySongs/lists';
 import { formatHoursMinutes } from '@/lib/songGenres';
