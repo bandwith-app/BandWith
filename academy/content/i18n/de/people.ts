@@ -474,7 +474,7 @@ const people: AreaText = {
             "Drei Antworten: **Bin dabei**, **Noch unsicher**, **Ich kann nicht**, dazu **Nachricht an die Band (optional)**.",
             "Nach einer Zusage: „Du bist gebucht.“, die Setlist dieses Gigs, die Adresse, **In Karten öffnen** und **Zum Kalender hinzufügen** (**Apple Kalender · Outlook**, **Google Kalender** oder **Abonnieren · aktualisiert sich selbst**).",
             "**Antwort ändern** bleibt bis zum Gig verfügbar.",
-            "Ändert die Band den Gig nach der Antwort: **Etwas hat sich geändert** mit alten und neuen Werten und **Passt trotzdem** oder **Ich kann nicht mehr**.",
+            "Ändert die Band den Gig nach der Antwort: **Etwas hat sich geändert** mit alten und neuen Werten und **Passt weiterhin** oder **Ich kann nicht mehr**.",
             "Nach einer Zusage oder „noch unsicher“: die Hinweise der Band zu diesem Gig, unter **Hinweise der Band**.",
             "**BandWith holen** öffnet die App und verknüpft das Konto. Siehe [[deputy-gigs]].",
           ],
