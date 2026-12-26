@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect, useCallback, useRef } from 'react';
+import { AboveButton, AboveButtonHome, AboveButtonSlot } from '@/app/components/bw/AboveButton';
 import { useOnline } from '@/lib/offline/useOnline';
 import { askedText } from '@/lib/gigNextStep';
 import { motion, AnimatePresence } from 'motion/react';
@@ -1794,9 +1795,11 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
   const renderCreate = () => (
     <>
       {!placeSet && (
-        <p className="bw-body-sm text-muted-foreground mb-3" data-testid="rehearsal-still-missing">
-          {t('Still missing: the place. You can add it later.')}
-        </p>
+        <AboveButton>
+          <p className="bw-body-sm text-muted-foreground mb-3" data-testid="rehearsal-still-missing">
+            {t('Still missing: the place. You can add it later.')}
+          </p>
+        </AboveButton>
       )}
       {accountErrorLine}
       <PillButton size="lg" onClick={handleSubmit} disabled={!data.date} loading={isSubmitting} icon={<Check className="w-5 h-5" />}>
@@ -2288,18 +2291,22 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
             </div>
           </header>
 
+          <AboveButtonHome>
           {/* Scrollable body */}
           <PeekingScrollContainer className="flex-1 px-4 pt-1 pb-6 min-h-0">
             {renderEditAccordionView()}
+            <AboveButtonSlot />
           </PeekingScrollContainer>
 
           {/* CTA bar */}
           <div ref={barRef} className="bw-edit-cta shrink-0 px-4 pt-3 bg-background" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
             {accountErrorLine}
             <div className="grid grid-cols-[2fr_3fr] gap-3">
+              <AboveButton>
               <PillButton variant="outline" onClick={requestEditClose}>
                 {t('Cancel')}
               </PillButton>
+              </AboveButton>
               <PillButton
                 onClick={handleSubmit}
                 disabled={!data.location.trim()}
@@ -2310,6 +2317,7 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
               </PillButton>
             </div>
           </div>
+          </AboveButtonHome>
         </motion.div>
         {modals}
         {editNavGuard.sheet}
@@ -2357,12 +2365,17 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
         </header>
 
         {/* Scrollable body */}
-        <PeekingScrollContainer className="flex-1 px-4 pt-2 pb-6 min-h-0">{renderPage()}</PeekingScrollContainer>
+        <AboveButtonHome>
+        <PeekingScrollContainer className="flex-1 px-4 pt-2 pb-6 min-h-0">
+          {renderPage()}
+          <AboveButtonSlot />
+        </PeekingScrollContainer>
 
         {/* CTA bar */}
         <div ref={barRef} className="shrink-0 px-4 pt-3 bg-background" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
           {renderCreate()}
         </div>
+        </AboveButtonHome>
       </motion.div>
       )}
       {modals}

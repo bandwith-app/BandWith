@@ -62,6 +62,8 @@ test('@smoke a gig on another day: the weekday and the month beside the big date
   const words = app.page.locator('[data-big-word]').filter({ visible: true });
   const [day, month] = await Promise.all([0, 1].map((i) => words.nth(i).evaluate((el) => ({ size: parseFloat(getComputedStyle(el).fontSize), top: el.getBoundingClientRect().top }))));
   expect(day.size, 'one size for both').toBe(month.size);
+  // As large as at the normal text (BigDate: 44, 36, 28 or 22 px): it had shrunk to 15.
+  expect([44, 36, 28, 22], 'the size of the normal text').toContain(Math.round(day.size));
   expect(month.top - day.top, 'the month clear of the weekday').toBeGreaterThanOrEqual(day.size * 0.8);
 });
 

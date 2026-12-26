@@ -29,7 +29,7 @@ export const BigDate: React.FC<{
   const year = ok && showsYear(d!) ? String(d!.getFullYear()) : '';
   // The weekday and the month are one title: one size for both, the one at which the longer of the two is whole.
   const words = React.useRef<HTMLDivElement>(null);
-  const fitted = useWordFit(words, sizes.slice(1));
+  const fitted = useWordFit(words, sizes, '--big-word') ?? sizes[0];
   const month = ok ? dateName(d!, { month: 'short' }) : '';
   return (
     <div data-big-date className={cn('flex items-stretch', size < 90 ? 'gap-4' : 'gap-5', className)} style={{ '--dot-off': 'color-mix(in srgb, currentColor 10%, transparent)' } as React.CSSProperties}>
@@ -40,7 +40,7 @@ export const BigDate: React.FC<{
           data-big-words
           aria-hidden
           className="bw-display [font-size:var(--big-word)] [overflow-wrap:anywhere] grow min-w-0 flex flex-col justify-between gap-1"
-          style={{ '--big-word': `${sizes[0]}px`, ...(plain && year ? { '--big-word-large': `${sizes[2]}px` } : null), fontSize: fitted } as React.CSSProperties}
+          style={{ '--big-word': `${fitted}px` } as React.CSSProperties}
         >
           {[ok ? dateName(d!, { weekday: 'short' }) : t('TBD'), plain && year ? `${month}\u00a0${year}` : month].filter(Boolean).map((x, i) => (
             <span key={i} data-big-word className={WORD}>{x}</span>
