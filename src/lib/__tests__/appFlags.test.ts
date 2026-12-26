@@ -51,7 +51,7 @@ beforeEach(() => {
 describe('app flags', () => {
   it('every feature of the release is on by default', () => {
     for (const k of Object.keys(APP_FLAG_DEFAULTS) as (keyof typeof APP_FLAG_DEFAULTS)[]) expect(isFlagOn(k)).toBe(true);
-    expect(Object.keys(APP_FLAG_DEFAULTS).sort()).toEqual(['ble_live', 'count_in', 'follow_tempo', 'live_pack', 'my_songs', 'song_page_v2', 'voice_parts']);
+    expect(Object.keys(APP_FLAG_DEFAULTS).sort()).toEqual(['ble_live', 'count_in', 'follow_tempo', 'live_pack', 'my_songs', 'song_page_v2', 'song_pages', 'voice_parts']);
   });
 
   it('a row turned off hides the feature after the next read', async () => {
