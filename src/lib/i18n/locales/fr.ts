@@ -2503,7 +2503,7 @@ const dict: Dictionary = {
   "You’re offline · {changes} will sync": "Hors ligne · {changes} en attente",
   "Offline · updated {when}": "Hors ligne · mis à jour {when}",
   "It shows up here as soon as you’re back online.": "Il s’affiche ici dès que vous êtes de nouveau en ligne.",
-  "You’re offline · showing what’s saved on this device": "Hors ligne · voici ce qui est enregistré sur cet appareil",
+  "You’re offline · showing saved info": "Hors ligne · infos enregistrées",
   "Back online · {changes} to sync": "En ligne · {changes} à synchroniser",
   "Back online · synced": "En ligne · synchronisé",
   "Back online · up to date": "De retour en ligne · tout est à jour",

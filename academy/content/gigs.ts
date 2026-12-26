@@ -1204,7 +1204,7 @@ const gigs: AreaModule = {
           title: 'What you see on the gig',
           items: [
             'Admins get a notification, and a push when pushes are on, as soon as the venue answers.',
-            'The rider card shows **LOOKS GOOD** or **NEEDS CHANGES**. Under **VENUE**, a line such as Looks good · Jane D., production manager · Dec 1, with the venue’s note. If the stage changes after the venue agreed, the card reads **NOT CONFIRMED** and offers **Send the new version**.',
+            'The rider card shows **LOOKS GOOD** or **NEEDS CHANGES**. Under it, a line such as Approved by Jane D., production manager, Dec 1, with the venue’s note. If the stage changes after the venue agreed, the card reads **NOT CONFIRMED** and offers **Send the new version**.',
             'A rider you sent, with no answer on its current version, says **Waiting for the venue**.',
             'Show readiness reads **Rider v{version} · the venue says it looks good** or **Rider v{version} · the venue asks for changes** ([[show-readiness]]). After a change to a stage the venue had agreed to, it reads **Rider v{version} · changed after the venue agreed** until the venue answers again.',
           ],

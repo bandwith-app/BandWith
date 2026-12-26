@@ -3,6 +3,7 @@ import { render, screen } from '@testing-library/react';
 import { HubRow } from '@/app/components/band/hub/HubGroup';
 import { KitCard } from '@/app/components/gear/KitParts';
 import { RiderStatusCard, VenueAgreedTag } from '@/app/components/event/rider/RiderParts';
+import { BandTools, type BandTool } from '@/app/components/home/BandTools';
 import type { EventRider } from '@/lib/services/eventStage';
 import type { KitSummary } from '@/lib/gearKits';
 
@@ -17,6 +18,20 @@ describe('band tools: words, not pills', () => {
     rerender(<HubRow title="Gear" line="16 items" onClick={vi.fn()} />);
     expect(container.querySelector('svg[data-attention]')).toBeNull();
     expect(container.querySelectorAll('svg').length).toBe(1);
+  });
+
+  it('Home: a tool that needs a look says what, with the mark, as a row and as a tile', () => {
+    const tools: BandTool[] = [
+      { key: 'gear', label: 'Gear', icon: () => <i />, state: 'filled', line: '16 items · 1 in repair', attention: '1 in repair', onOpen: vi.fn() },
+      { key: 'songs', label: 'Repertoire', icon: () => <i />, state: 'filled', line: '19 songs', onOpen: vi.fn() },
+    ];
+    const { container, rerender } = render(<BandTools title="Band tools" tools={tools} canSetUp compact />);
+    expect(screen.getByText('1 in repair')).toBeTruthy();
+    expect(container.querySelectorAll('svg[data-attention]').length).toBe(1);
+    rerender(<BandTools title="Band tools" tools={tools} canSetUp />);
+    expect(screen.getByText('16 items · 1 in repair')).toBeTruthy();
+    expect(container.querySelectorAll('svg[data-attention]').length).toBe(1);
+    expect(container.querySelector('[class*="bg-destructive"]')).toBeNull();
   });
 
   it('a kit says what is broken in words', () => {
