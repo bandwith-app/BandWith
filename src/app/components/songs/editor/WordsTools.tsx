@@ -55,7 +55,7 @@ const Voices: React.FC<{ words: WordsBox; className?: string; line?: boolean; on
           <span className={words.voice === v ? undefined : voiceClass(v)}>{voicePartLabel(v, t, names)}</span>
         </button>
       ))}
-      <IconButton label={t('Name the styles')} size="sm" variant="ghost" icon={<Pencil />} className="shrink-0 self-center" onClick={onNames} />
+      <IconButton label={t('Name the styles')} icon={<Pencil />} onClick={onNames} />
     </Box>
   );
 };

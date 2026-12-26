@@ -75,7 +75,7 @@ export const RhythmBox: React.FC<{ value?: string; staff: Staff; bpm?: number; o
         <Key label={t('Rest')} on={!!on?.rest} off={!on} onClick={() => change({ rest: !on.rest || undefined, tie: undefined })}><RestSign /></Key>
         <Key label={t('Tie to the next')} on={!!on?.tie} off={!on || !!on.rest || !!on.tri} onClick={() => change({ tie: !on.tie || undefined })}><svg viewBox="0 0 24 12" className="w-6 h-3" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden><path d="M3 3q9 9 18 0" /></svg></Key>
         <Key label={t('Delete the figure')} off={!on} onClick={drop}><Trash2 className="w-5 h-5" aria-hidden /></Key>
-        {l.length > 0 && <PillButton size="md" variant="ghost" className="col-start-5 col-span-3 justify-self-end" fullWidth={false} onClick={() => { setSel(null); put([]); }}>{t('Clear')}</PillButton>}
+        {l.length > 0 && <PillButton size="md" variant="ghost" className="col-span-2 -col-end-1 justify-self-end" fullWidth={false} onClick={() => { setSel(null); put([]); }}>{t('Clear')}</PillButton>}
       </div>
       {tooDense(l) ? (
         <div role="status" className="flex items-center flex-wrap gap-3 p-3 pl-4 rounded-[16px] bg-card text-card-foreground">

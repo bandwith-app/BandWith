@@ -13,10 +13,13 @@ import { songChords } from '@/lib/songFormat';
 import { genresOf, parseGenres } from '@/lib/songGenres';
 import type { FileSlot } from '@/lib/songDraft';
 import type { ImportedSong } from '@/lib/songImport';
-import { semitoneLabel } from '@/lib/transpose';
+import { keyLabel } from '@/lib/ireal';
+import { setShift } from '@/lib/songPage/setKeys';
+import { parseKey, semitoneLabel, transposeKey } from '@/lib/transpose';
 import { BpmField } from '../BpmField';
 import { DurationField } from '../DurationField';
 import { KeyField } from '../KeyField';
+import { drawnKey, KeyTag } from '../reading/SetKey';
 import { fileNameOf, type SongEdit } from '../useSongEdit';
 import { EditorTempo } from './EditorTempo';
 import { PagesBox } from './PagesBox';
@@ -73,6 +76,12 @@ export const EditorDetails: React.FC<EditorDetailsProps> = ({ edit, wide, laptop
   const root = React.useRef<HTMLDivElement>(null);
   const hasWords = !!draft.lyrics.trim();
   const hasChords = !!draft.chart || songChords(draft.lyrics).length > 0;
+
+  // Moved in this edit: the key it was in. Saved, the new key is the song's own, and this is gone.
+  const keyNow = draft.key.trim() || keyLabel(draft.chart?.key) || '';
+  const movedFrom = edit.moved && parseKey(keyNow) ? transposeKey(keyNow, -edit.moved) : null;
+  /** As the song writes it: "A#" stays "A#". */
+  const keyWas = movedFrom && parseKey(loaded.key) && !setShift(movedFrom, loaded.key) ? loaded.key!.trim() : movedFrom;
 
   const openWay = (way: keyof typeof ways) => {
     setWays((w) => ({ ...w, [way]: true }));
@@ -143,6 +152,13 @@ export const EditorDetails: React.FC<EditorDetailsProps> = ({ edit, wide, laptop
           <BpmField className="contents [&>*:last-child]:order-last [&>*:last-child]:col-start-2 [&>*:last-child]:col-span-2" value={draft.bpm} onChange={(v) => set('bpm', v)} />
         </div>
         <DurationField label={t('Length')} seconds={draft.durationSeconds || undefined} onChange={(v) => set('durationSeconds', v ?? 0)} />
+        {keyWas && (
+          <p data-key-was className="row-start-2 col-start-1 bw-body-sm text-muted-foreground">
+            {t('Was {key}', { key: drawnKey(keyWas) })}
+            {' · '}
+            <span className="whitespace-nowrap">{semitoneLabel(edit.moved)}</span>
+          </p>
+        )}
       </div>
       {draft.audio.file && !loaded.bpm && (
         <TempoKeyTools tapless bpm={draft.bpm} onBpm={(v) => set('bpm', v.slice(0, 3))} audioFile={draft.audio.file} canTranspose={false} moved={0} onTranspose={() => {}} />
@@ -340,12 +356,13 @@ export const EditorDetails: React.FC<EditorDetailsProps> = ({ edit, wide, laptop
         <span className="flex-1 min-w-0 flex flex-col gap-0.5">
           <span className="bw-body-lg">{t('Key and chords')}</span>
           <span className="bw-body-sm text-muted-foreground">{mine ? t('They move together') : t('They move together, for everyone')}</span>
+          {keyWas && <span className="bw-body-sm text-muted-foreground">{t('Was {key}', { key: drawnKey(keyWas) })}</span>}
         </span>
         <button type="button" aria-label={mine ? t('Transpose down') : t('Transpose the band down')} className={ROUND} onClick={() => edit.transpose(-1)}>
           <Minus className="w-5 h-5" />
         </button>
         <span className="bw-label-sm min-w-8 text-center" aria-live="polite">
-          {semitoneLabel(edit.moved)}
+          {keyWas ? <KeyTag own={keyWas} inSet={keyNow} /> : semitoneLabel(edit.moved)}
         </span>
         <button type="button" aria-label={mine ? t('Transpose up') : t('Transpose the band up')} className={ROUND} onClick={() => edit.transpose(1)}>
           <Plus className="w-5 h-5" />
