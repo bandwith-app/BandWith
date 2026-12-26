@@ -87,7 +87,7 @@ describe('M6: clients who owe, whatever the gig’s year', () => {
     expect(jan.totals.booked).toBe(0);
     // …but the clients of 2026 who have not paid still owe.
     const owed = Object.fromEntries(jan.owing.map((c) => [c.eventId, c]));
-    expect(owed.nocur).toMatchObject({ due: 500, currency: null, late: true });
+    expect(owed.nocur).toMatchObject({ due: 500, currency: null, state: 'collect', late: false });
     expect(owed.lyon).toMatchObject({ due: 1500, currency: 'EUR' });
     expect(owed.brooklyn).toBeUndefined();
   });

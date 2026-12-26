@@ -16,12 +16,13 @@ import {
   Edit3,
   FileSignature,
   ChevronDown,
-  X,
+  AlertTriangle,
 } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
-import { DotText, Toggle } from '@/app/components/bw';
-import { RailCover } from '@/lib/railActions';
-import { HeaderAction, IconButton, Tag, Card } from '@/app/components/bw/Screen';
+import { Toggle } from '@/app/components/bw';
+import { FoldCard } from '@/app/components/bw/FoldCard';
+import { DotAmount } from '@/app/components/strong/DotAmount';
+import { IconButton, ScreenHeader } from '@/app/components/bw/Screen';
 import { FormSheet } from '@/app/components/bw/Sheets';
 import { PillButton, PillField, Selector } from '@/app/components/bw/Form';
 import { VenueAutocomplete } from '@/app/components/ui/VenueAutocomplete';
@@ -50,6 +51,7 @@ import {
   uploadBandBrandingAsset,
   calculateSmartQuote,
   calculateTravelFeeFromSettings,
+  hasBankAccount,
   type BandPricingSettings,
   type CustomService,
   type CustomServiceCategory,
@@ -151,23 +153,20 @@ const inferPerformanceTypeFromCount = (count: number): PerformanceType => {
   return 'full_band';
 };
 
-/* ─────────────────────────────────────────────────────────────────────────
- * Local building blocks for the Figma "Pricing / Lineup & rates" frame.
- * Settings rows are cards (bg-card, r24, p16) with a Label/SM title and a
- * Body/SM hint; inputs are fully rounded pills on bg-field.
- * ───────────────────────────────────────────────────────────────────────── */
+/* The parts of the page's folds (2.0): plain rows on the fold's card, no card in a card. */
 
-/** Section heading: Label/SM caps + optional Body/SM hint, optional action. */
-const Section: React.FC<{ title: string; hint?: React.ReactNode; action?: React.ReactNode; children: React.ReactNode }> = ({
+/** A part of a fold: its name small, a line only where it explains, then its rows. */
+const Section: React.FC<{ title: string; hint?: React.ReactNode; action?: React.ReactNode; spot?: string; children: React.ReactNode }> = ({
   title,
   hint,
   action,
+  spot,
   children,
 }) => (
-  <section className="flex flex-col gap-3">
+  <section data-pricing-part={spot} className="flex flex-col gap-3 pt-5 border-t border-border first:pt-0 first:border-t-0">
     <div className="flex items-end justify-between gap-3">
       <div className="flex flex-col gap-1 min-w-0">
-        <h2 className="bw-label-sm text-muted-foreground">{title}</h2>
+        <h4 className="bw-label-md text-foreground [overflow-wrap:anywhere]">{title}</h4>
         {hint && <p className="bw-body-sm text-muted-foreground">{hint}</p>}
       </div>
       {action && <div className="shrink-0">{action}</div>}
@@ -176,7 +175,12 @@ const Section: React.FC<{ title: string; hint?: React.ReactNode; action?: React.
   </section>
 );
 
-/** Setting card: label + hint on the left, a control on the right. */
+/** Rows that belong together, one under the other. */
+const Group: React.FC<{ className?: string; children: React.ReactNode }> = ({ className, children }) => (
+  <div className={cn('flex flex-col gap-2', className)}>{children}</div>
+);
+
+/** One setting: its name and a line on the left, its control on the right (under it, where there's no room). */
 const SettingRow: React.FC<{
   label: React.ReactNode;
   hint?: React.ReactNode;
@@ -184,15 +188,12 @@ const SettingRow: React.FC<{
   onClick?: () => void;
   className?: string;
 }> = ({ label, hint, children, onClick, className }) => (
-  <div
-    onClick={onClick}
-    className={cn('flex items-center justify-between gap-4 p-4 rounded-[24px] bg-card text-foreground', onClick && 'cursor-pointer', className)}
-  >
-    <div className="flex flex-col gap-1 min-w-0">
-      <span className="bw-label-sm text-foreground">{label}</span>
+  <div onClick={onClick} className={cn('flex flex-wrap items-center gap-x-4 gap-y-2 py-1 min-h-11', onClick && 'cursor-pointer', className)}>
+    <div className="flex-1 basis-[140px] flex flex-col gap-1 min-w-0">
+      <span className="bw-body-lg text-foreground [overflow-wrap:anywhere]">{label}</span>
       {hint && <span className="bw-body-sm text-muted-foreground">{hint}</span>}
     </div>
-    {children && <div className="shrink-0">{children}</div>}
+    {children && <div className="shrink-0 ml-auto">{children}</div>}
   </div>
 );
 
@@ -258,7 +259,7 @@ const Stepper: React.FC<{ value: React.ReactNode; label: string; onDec: () => vo
   </div>
 );
 
-/** Figma segmented control: card track, selected option in inverse. */
+/** One of a few, side by side. */
 const Segmented = <T extends string>({
   options,
   onSelect,
@@ -268,7 +269,7 @@ const Segmented = <T extends string>({
   onSelect: (id: T) => void;
   label: string;
 }) => (
-  <div role="radiogroup" aria-label={label} className="flex gap-1 p-1 rounded-full bg-card">
+  <div role="radiogroup" aria-label={label} className="flex gap-1 p-1 rounded-[26px] bg-foreground/[0.06]">
     {options.map((opt) => (
       <button
         key={opt.id}
@@ -287,7 +288,7 @@ const Segmented = <T extends string>({
   </div>
 );
 
-/** Round check used for "active in the quote wizard" (packages, services). */
+/** Round check: on the band's quotes, or not (packages, services). */
 const CheckDot: React.FC<{ checked: boolean; onClick: () => void; label: string }> = ({ checked, onClick, label }) => (
   <button type="button" role="checkbox" aria-checked={checked} aria-label={label} title={label} onClick={onClick} className="-m-2.5 p-2.5 shrink-0">
     <span
@@ -314,7 +315,19 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
   const effectiveBandId = bandId !== 'default' ? bandId : (selectedBand?.id || 'default');
 
   const [settings, setSettings] = useState<BandPricingSettings>(DEFAULT_BAND_PRICING);
-  const [activeTab, setActiveTab] = useState<TabType>(initialTab);
+  // Each part folds to one row with what it holds now; the one asked for is open. Several can be open at once.
+  const [openParts, setOpenParts] = useState<TabType[]>([initialTab]);
+  const isPartOpen = (id: TabType) => openParts.includes(id);
+  const setPart = (id: TabType, on: boolean) => setOpenParts((now) => (on ? [...now.filter((x) => x !== id), id] : now.filter((x) => x !== id)));
+  /** Opened from elsewhere on the page (or asked for as it opens): that part, at its top. */
+  const pageRef = useRef<HTMLDivElement | null>(null);
+  const showPart = (id: TabType, part?: string) => {
+    setPart(id, true);
+    window.requestAnimationFrame(() => {
+      const el = pageRef.current?.querySelector<HTMLElement>(part ? `[data-pricing-part="${part}"]` : `[data-testid="pricing-${id}"]`);
+      el?.scrollIntoView?.({ block: 'start' });
+    });
+  };
   const [confirmingReset, setConfirmingReset] = useState(false);
   // The band's own prices: until they are read nothing can be saved, so the app's
   // defaults never replace them (12-20, case 130). Try again reads them again.
@@ -376,31 +389,15 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
   } | null>(null);
 
   useEffect(() => {
-    if (isOpen) {
-      setActiveTab(initialTab);
-    }
-  }, [isOpen, initialTab]);
-
-  // The section the sheet opens on comes first (Band settings opens on
-  // Branding & payment), then the others in their usual order. The order is
-  // set when the sheet opens and stays put while you switch sections.
-  const tabOrder = useMemo<TabType[]>(
-    () => [initialTab, ...TAB_ORDER.filter((id) => id !== initialTab)],
-    [initialTab],
-  );
-
-  // Keep the selected section in view: the strip scrolls sideways on narrow screens.
-  const tabStripRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
     if (!isOpen) return;
-    const strip = tabStripRef.current;
-    const idx = tabOrder.indexOf(activeTab);
-    const el = strip?.children[idx] as HTMLElement | undefined;
-    if (!strip || !el) return;
-    const left = el.getBoundingClientRect().left - strip.getBoundingClientRect().left + strip.scrollLeft;
-    const target = idx === 0 ? 0 : Math.max(0, left - (strip.clientWidth - el.offsetWidth) / 2);
-    strip.scrollTo({ left: target, behavior: 'auto' });
-  }, [isOpen, activeTab, tabOrder]);
+    setOpenParts([initialTab]);
+  }, [isOpen, initialTab]);
+  // Not the first part: in view once the prices are here.
+  useEffect(() => {
+    if (!isOpen || !pricesReady || initialTab === TAB_ORDER[0]) return;
+    const id = window.requestAnimationFrame(() => pageRef.current?.querySelector<HTMLElement>(`[data-testid="pricing-${initialTab}"]`)?.scrollIntoView?.({ block: 'start' }));
+    return () => window.cancelAnimationFrame(id);
+  }, [isOpen, pricesReady, initialTab]);
 
   // First setup only (the band's price list was never saved): the form fills an empty logo and
   // home base from the band's details, and Save writes them where the prices are still empty.
@@ -676,7 +673,7 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
         if (band?.logo_url && toFill.includes('band_logo_url')) fillIfEmpty.band_logo_url = band.logo_url;
         if (band?.home_base_address && toFill.includes('band_origin_address')) fillIfEmpty.band_origin_address = band.home_base_address;
       }
-      saved = await saveBandPricingChanges(effectiveBandId, changes, { fillIfEmpty, ratesShown: !servicesOnly && activeTab === 'rates' });
+      saved = await saveBandPricingChanges(effectiveBandId, changes, { fillIfEmpty, ratesShown: !servicesOnly && isPartOpen('rates') });
       originChanged = 'band_origin_address' in changes;
     } catch (err) {
       // Not saved: the edit stays here to try again, nothing says Saved.
@@ -996,15 +993,47 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
   const peakSurgePercent = Math.round(((settings.peak_season_multiplier || 1) - 1) * 100);
   const lowDiscountPercent = Math.round((1 - (settings.low_season_multiplier || 1)) * 100);
 
-  const activeServicesCount = settings.custom_services.filter((s) => s.is_active).length;
 
-  const tabs: { id: TabType; label: string; count?: number }[] = [
-    { id: 'rates', label: t('Lineup & rates') },
-    { id: 'services', label: t('Sets & add-ons'), count: pricesReady ? activeServicesCount : undefined },
-    { id: 'production', label: t('Travel & sound') },
-    { id: 'commercial', label: t('Rules & tax') },
-    { id: 'branding', label: t('Branding & payment') },
-  ];
+  const partName: Record<TabType, string> = {
+    rates: t('Lineup & rates'),
+    services: t('Sets & add-ons'),
+    production: t('Travel & sound'),
+    commercial: t('Rules & tax'),
+    branding: t('Branding & payment'),
+  };
+  const money = (n: number) => `${currencySymbol}${n.toLocaleString(intlLocale())}`;
+  const inUse = settings.custom_services.filter((x) => x.is_active);
+  const taxName = countryPreset ? t(countryPreset.taxLabel) : t('Tax');
+  const missing = { bank: !hasBankAccount(settings), signature: !settings.signature_url };
+  /** What each part holds now, read on its row while it is folded. */
+  const partSummary: Record<TabType, string> = {
+    rates: [
+      settings.pricing_mode === 'flat_packages'
+        ? (settings.lineup_packages || []).filter((x) => x.is_active).map((x) => `${builtinText(x.name) || t('Lineup')} ${money(x.flatPrice)}`).join(' · ') || t('Flat packages')
+        : t('{amount} per musician', { amount: money(settings.base_musician_rate) }),
+      settings.band_markup_type === 'percent' && settings.band_markup_value ? `+${settings.band_markup_value}%` : settings.band_markup_type === 'fixed' && settings.band_markup_value ? `+${money(settings.band_markup_value)}` : '',
+    ].filter(Boolean).join(' · '),
+    services: inUse.length
+      ? [...inUse.slice(0, 3).map((x) => builtinText(x.name)), inUse.length > 3 ? `+${inUse.length - 3}` : ''].filter(Boolean).join(' · ')
+      : t('Nothing on your quotes yet'),
+    production: [
+      `${t('Travel')}: ${settings.default_travel_included ? t('Included') : t('Separate fee')}`,
+      `${t('Sound')}: ${settings.default_production_mode === 'included' ? t('Included') : settings.default_production_mode === 'separate' ? t('Separate fee') : t('Client / venue')}`,
+    ].join(' · '),
+    commercial: [
+      countryPreset ? countryName(countryPreset) : '',
+      settings.currency || 'EUR',
+      `${taxName} ${settings.default_vat_rate}%`,
+      t('Deposit {percent}%', { percent: settings.default_deposit_rate }),
+      t('{count} days', { count: settings.default_validity_days ?? 30 }),
+    ].filter(Boolean).join(' · '),
+    branding: [settings.signer_name, missing.bank ? '' : settings.bank_name || t('Bank account'), settings.contact_email].filter(Boolean).join(' · ') || t('Logo, signature, bank account, contacts'),
+  };
+  const part = (id: TabType, children: React.ReactNode) => (
+    <FoldCard key={id} testId={`pricing-${id}`} title={partName[id]} summary={partSummary[id]} open={isPartOpen(id)} onOpenChange={(on) => setPart(id, on)}>
+      <div className="@container flex flex-col gap-6 pb-1">{children}</div>
+    </FoldCard>
+  );
 
   const sampleLabel =
     settings.pricing_mode === 'flat_packages'
@@ -1043,63 +1072,13 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
       className="bw-pane-detail fixed inset-0 z-[130] bg-background text-foreground flex flex-col overflow-hidden"
       style={{ overscrollBehaviorX: 'none', touchAction: 'pan-y' }}
     >
-      <div className="@container flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain">
-        {/* Header: kicker + close (Figma: Pricing / Lineup & rates) */}
-        <header className="px-4 pb-4" style={{ paddingTop: 'calc(var(--wizard-header-pt, max(var(--safe-top), 44px)) + 8px)' }}>
-          <div className="max-w-2xl mx-auto w-full flex items-start gap-3">
-            <div className="flex-1 min-w-0 flex flex-col gap-1">
-              <p className="bw-label-sm text-muted-foreground">{t('Band settings')}</p>
-              <h1 className="bw-display-lg text-foreground [overflow-wrap:anywhere]">{t('Pricing & services')}</h1>
-            </div>
-            <RailCover pane />
-            <HeaderAction pane label={t('Close pricing')} icon={<X />} onClick={close} />
-          </div>
-        </header>
-
-        {/* Live sample quote strip: from the band's own prices only. */}
-        {pricesReady && (
-        <div className="bg-surface-inverse text-surface-inverse-foreground px-4 py-3">
-          <div className="max-w-2xl mx-auto w-full flex items-center justify-between gap-3">
-            <div className="flex flex-col gap-1 min-w-0">
-              <span className="bw-label-sm">{t('Live sample quote')}</span>
-              <span className="bw-body-sm truncate">{sampleLabel}</span>
-              <span className="bw-label-xs opacity-60 [overflow-wrap:anywhere]">
-                {t('Lineup')} {currencySymbol}
-                {sampleQuote.coreMusiciansCost.toLocaleString(intlLocale())}
-                {sampleQuote.bandMarkupCost > 0 ? ` + ${t('extra {amount}', { amount: `${currencySymbol}${sampleQuote.bandMarkupCost.toLocaleString(intlLocale())}` })}` : ''}
-                {' · PA '}
-                {sampleQuote.productionCost > 0 ? `${currencySymbol}${sampleQuote.productionCost.toLocaleString(intlLocale())}` : t('incl.')}
-                {` · ${t('Travel')} `}
-                {sampleQuote.travelCost > 0 ? `${currencySymbol}${sampleQuote.travelCost.toLocaleString(intlLocale())}` : t('incl.')}
-              </span>
-            </div>
-            <div
-              className="shrink-0 flex flex-col items-end gap-1 max-w-[55%]"
-              style={{ '--dot-off': 'color-mix(in srgb, currentColor 18%, transparent)' } as React.CSSProperties}
-            >
-              <DotText text={sampleNet} size={28} showGrid label={t('Net {amount}', { amount: sampleNet })} />
-              <span className="bw-label-xs opacity-60 whitespace-nowrap">
-                {sampleTax ? t('Incl. {tax}', { tax: sampleTax }) : t('Total')} {currencySymbol}
-                {sampleQuote.totalWithVat.toLocaleString(intlLocale())}
-              </span>
-            </div>
-          </div>
-        </div>
-        )}
-
-        {/* Tabs */}
-        <div className="px-4 pt-4">
-          <div ref={tabStripRef} role="group" aria-label={t('Pricing sections')} className="max-w-2xl mx-auto w-full flex gap-2 overflow-x-auto scrollbar-hide">
-            {tabOrder.map((id) => tabs.find((x) => x.id === id)!).map((tab) => (
-              <Selector key={tab.id} size="md" selected={activeTab === tab.id} onClick={() => setActiveTab(tab.id)} count={tab.count}>
-                {tab.label}
-              </Selector>
-            ))}
-          </div>
+      <div ref={pageRef} className="@container flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain">
+        <div className="max-w-2xl mx-auto w-full">
+          <ScreenHeader pane onBack={close} backLabel={t('Close pricing')} overline={selectedBand?.name} title={t('Prices & quotes')} titleSize="h1" />
         </div>
 
         {/* Main content */}
-        <div className="px-4 pt-4 pb-8 flex flex-col gap-6 max-w-2xl mx-auto w-full">
+        <div className="px-4 pt-4 pb-8 flex flex-col gap-3 max-w-2xl mx-auto w-full">
           {/* The band's prices are not here yet: no form of the app's defaults to edit or save. */}
           {pricesLoad === 'loading' && (
             <p role="status" className="py-10 bw-body-md text-muted-foreground text-center">
@@ -1114,9 +1093,9 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
                 <>
                   <p className="bw-body-sm text-muted-foreground [overflow-wrap:anywhere]">
                     {t('Changed elsewhere: {sections}.', {
-                      sections: tabOrder
+                      sections: TAB_ORDER
                         .filter((id) => elsewhere.keys.some((key) => tabOfKey(key) === id))
-                        .map((id) => tabs.find((x) => x.id === id)?.label ?? id)
+                        .map((id) => partName[id])
                         .join(', '),
                     })}
                   </p>
@@ -1180,11 +1159,28 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
               </PillButton>
             </div>
           )}
-          {/* ═══ TAB 1: LINEUP & RATES ═══ */}
-          {pricesReady && activeTab === 'rates' && (
-            <div className="flex flex-col gap-6">
+          {/* What the client would miss on a quote: one line, and where to add it. */}
+          {pricesReady && (missing.bank || missing.signature) && (
+            <div data-testid="pricing-missing" className="flex flex-wrap items-center gap-x-3 gap-y-2 px-1 pb-1">
+              <p className="flex-1 basis-[180px] min-w-0 flex items-start gap-2 bw-body-md text-foreground">
+                <AlertTriangle className="w-[18px] h-[18px] shrink-0 mt-0.5" aria-hidden />
+                <span className="min-w-0">
+                  {missing.bank && missing.signature
+                    ? t('Your quotes have no bank details and no signature.')
+                    : missing.bank
+                      ? t('Your quotes have no bank details.')
+                      : t('Your quotes have no signature.')}
+                </span>
+              </p>
+              <PillButton size="md" variant="outline" fullWidth={false} onClick={() => showPart('branding', missing.bank ? 'bank' : 'signature')}>
+                {t('Add')}
+              </PillButton>
+            </div>
+          )}
+          {pricesReady && part('rates',
+            <>
               <Section
-                title={t('1. Base pricing model')}
+                title={t('Base pricing model')}
                 hint={
                   settings.pricing_mode === 'flat_packages'
                     ? t('Fixed flat prices for Solo, Duo, Trio, Full Band or custom acts.')
@@ -1258,21 +1254,21 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
                   </SettingRow>
 
                   {/* Optional collapsible external / guest musician fee */}
-                  <div className="rounded-[24px] bg-card overflow-hidden">
+                  <div className="overflow-hidden">
                     <button
                       type="button"
                       onClick={() => setIsSubRateOpen(!isSubRateOpen)}
                       aria-expanded={isSubRateOpen}
-                      className="w-full p-4 flex items-center justify-between gap-3 text-left"
+                      className="w-full min-h-11 py-1 flex items-center justify-between gap-3 text-left rounded-[12px] focus-visible:outline-2 focus-visible:outline-foreground"
                     >
                       <div className="flex flex-col gap-1 min-w-0">
                         <div className="flex items-center gap-2 flex-wrap">
-                          <span className="bw-label-sm text-foreground">{t('External / guest musician fee')}</span>
-                          <Tag variant={settings.enable_external_sub_rate ? 'solid' : 'subtle'}>
+                          <span className="bw-body-lg text-foreground">{t('External / guest musician fee')}</span>
+                          <span className="bw-label-sm text-muted-foreground">
                             {settings.enable_external_sub_rate
                               ? `${currencySymbol}${settings.external_sub_rate ?? settings.session_musician_rate}`
                               : t('Optional')}
-                          </Tag>
+                          </span>
                         </div>
                         <span className="bw-body-sm text-muted-foreground">
                           {t('Different rate for session subs or extra horn/string guests beyond your default lineup')}
@@ -1289,7 +1285,7 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
                           exit={{ height: 0, opacity: 0 }}
                           className="overflow-hidden"
                         >
-                          <div className="px-4 pb-4 pt-3 border-t border-border flex items-center justify-between gap-3">
+                          <div className="pt-3 pb-1 flex flex-wrap items-center justify-between gap-3">
                             <label className="flex items-center gap-3 min-w-0 cursor-pointer">
                               <Toggle
                                 checked={!!settings.enable_external_sub_rate}
@@ -1333,11 +1329,11 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
                   title={t('Lineup packages')}
                   hint={t('Prices apply when the base pricing model is Flat packages.')}
                 >
-                  <ul className="rounded-[24px] bg-card divide-y divide-border">
+                  <ul className="divide-y divide-border">
                     {settings.lineup_packages.map((pkg) => (
                       <li
                         key={pkg.id}
-                        className={cn('flex items-center gap-3 px-4 py-3 transition-opacity', !pkg.is_active && 'opacity-60')}
+                        className={cn('flex items-center gap-3 py-3 transition-opacity', !pkg.is_active && 'opacity-60')}
                       >
                         <div className="flex-1 min-w-0 flex flex-col gap-0.5">
                           <input
@@ -1385,11 +1381,11 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
               {/* Mode B: flat lineup packages */}
               {settings.pricing_mode === 'flat_packages' && (
                 <Section title={t('Lineup packages')}>
-                  <div className="grid grid-cols-1 @min-[520px]:grid-cols-2 gap-2">
+                  <div className="flex flex-col">
                     {settings.lineup_packages.map((pkg) => (
                       <div
                         key={pkg.id}
-                        className={cn('p-4 rounded-[24px] bg-card flex flex-col gap-3 transition-opacity', !pkg.is_active && 'opacity-60')}
+                        className={cn('py-4 border-t border-border first:border-t-0 first:pt-0 flex flex-col gap-3 transition-opacity', !pkg.is_active && 'opacity-60')}
                       >
                         <div className="flex items-center gap-3">
                           <CheckDot
@@ -1456,7 +1452,7 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
 
               {/* Extra on top of the musicians (band fund / agency cut) */}
               <Section
-                title={t('2. Extra on top of the musicians')}
+                title={t('Extra on top of the musicians')}
                 hint={t('Optional amount added to the musicians’ fees: for band savings, gear wear or an agency cut.')}
               >
                 <Segmented
@@ -1489,19 +1485,18 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
                   </SettingRow>
                 )}
               </Section>
-            </div>
+            </>,
           )}
 
-          {/* ═══ TAB 2: SETS & ADD-ONS ═══ */}
-          {pricesReady && activeTab === 'services' && (
-            <div className="flex flex-col gap-6">
+          {pricesReady && part('services',
+            <>
               <Section
                 title={t('Sets & add-ons catalog')}
-                hint={t('Active sets and extras appear as 1-tap chips in step 1 of the quote wizard.')}
+                hint={t('The ones in use are ready to tap when you write a quote.')}
                 action={
                   <PillButton
                     size="sm"
-                    variant="dark"
+                    variant="outline"
                     fullWidth={false}
                     icon={<Plus className="w-3.5 h-3.5" />}
                     onClick={() => setShowAddService(!showAddService)}
@@ -1512,7 +1507,7 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
                 }
               >
                 {/* Quick-add presets */}
-                <Card>
+                <Group>
                   <span className="bw-label-sm text-muted-foreground">{t('Quick-add starter presets')}</span>
                   <div className="flex flex-wrap gap-2">
                     <PillButton
@@ -1544,12 +1539,12 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
                     </PillButton>
                   </div>
                   {presetFeedback && (
-                    <p role="status" className="bw-body-sm text-success inline-flex items-center gap-1.5">
+                    <p role="status" className="bw-body-sm text-foreground inline-flex items-center gap-1.5">
                       <Check className="w-4 h-4" />
                       {presetFeedback}
                     </p>
                   )}
-                </Card>
+                </Group>
 
                 {/* New custom add-on form */}
                 <AnimatePresence>
@@ -1561,7 +1556,7 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
                       onSubmit={handleAddService}
                       className="overflow-hidden"
                     >
-                      <Card className="gap-4">
+                      <Group className="gap-4 pt-2">
                         <h3 className="bw-h3">{t('New set or add-on')}</h3>
                         <PillField
                           label={t('Service name')}
@@ -1617,22 +1612,22 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
                             {t('Add to catalog')}
                           </PillButton>
                         </div>
-                      </Card>
+                      </Group>
                     </motion.form>
                   )}
                 </AnimatePresence>
 
                 {/* Inline editable service rows */}
-                <div className="flex flex-col gap-2">
+                <div className="flex flex-col">
                   {settings.custom_services.map((srv) => (
                     <div
                       key={srv.id}
-                      className={cn('p-4 rounded-[16px] bg-card flex flex-col gap-3 transition-opacity', !srv.is_active && 'opacity-60')}
+                      className={cn('py-4 border-t border-border first:border-t-0 first:pt-0 flex flex-col gap-3 transition-opacity', !srv.is_active && 'opacity-60')}
                     >
                       <div className="flex items-start gap-3 min-w-0">
                         <CheckDot
                           checked={srv.is_active}
-                          label={srv.is_active ? t('Active in quote wizard') : t('Hidden in quote wizard')}
+                          label={srv.is_active ? t('On your quotes') : t('Hidden from your quotes')}
                           onClick={() => handleToggleService(srv.id)}
                         />
                         {/* 12-20 #137: tap the service to change everything, its description too. */}
@@ -1653,9 +1648,7 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
                           </span>
                           {srv.description && <span className="bw-body-sm text-muted-foreground [overflow-wrap:anywhere]">{builtinText(srv.description)}</span>}
                         </button>
-                        <Tag variant="subtle" className="mt-1.5">
-                          {categoryLabel(srv.category) || srv.category}
-                        </Tag>
+                        <span className="mt-1.5 shrink-0 bw-label-xs text-muted-foreground">{categoryLabel(srv.category) || srv.category}</span>
                       </div>
                       <div className="flex items-center justify-end gap-2">
                         <NumberPill
@@ -1692,7 +1685,7 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
                   ))}
                 </div>
               </Section>
-            </div>
+            </>,
           )}
 
           <FormSheet
@@ -1755,18 +1748,18 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
             )}
           </FormSheet>
 
-          {/* ═══ TAB 3: TRAVEL & SOUND ═══ */}
-          {pricesReady && activeTab === 'production' && (
-            <div className="flex flex-col gap-6">
-              <Section title={t('1. Travel & mileage rules')} hint={t('Home base, free local radius and mileage calculation.')}>
+          {pricesReady && part('production',
+            <>
+              <Section title={t('Travel & mileage rules')} hint={t('Home base, free local radius and mileage calculation.')}>
                 {/* Band home base */}
-                <Card>
+                <Group>
                   <div className="flex items-center justify-between gap-2 flex-wrap">
-                    <span className="bw-label-sm text-foreground">{t('Band home base')}</span>
+                    <span className="bw-body-lg text-foreground">{t('Band home base')}</span>
                     {typeof settings.band_origin_lat === 'number' && typeof settings.band_origin_lng === 'number' && (
-                      <Tag variant="solid">
+                      <span className="inline-flex items-center gap-1.5 bw-label-sm text-muted-foreground">
+                        <Check className="w-4 h-4" aria-hidden />
                         {t('Found on the map')}
-                      </Tag>
+                      </span>
                     )}
                   </div>
                   <div className="flex items-center gap-3 h-[52px] px-4 rounded-full bg-field border border-border focus-within:border-2 focus-within:border-foreground">
@@ -1808,11 +1801,11 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
                       {t("Band's home base: {address}", { address: selectedBand.home_base_address })}
                     </p>
                   )}
-                </Card>
+                </Group>
 
                 {/* Default travel policy */}
-                <Card>
-                  <span className="bw-label-sm text-foreground">{t('Default travel policy')}</span>
+                <Group>
+                  <span className="bw-body-lg text-foreground">{t('Default travel policy')}</span>
                   <Segmented
                     label={t('Default travel policy')}
                     options={[
@@ -1827,12 +1820,12 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
                       })
                     }
                   />
-                </Card>
+                </Group>
 
                 {/* Travel calculation mode */}
-                <Card>
+                <Group>
                   <div className="flex flex-col gap-1">
-                    <span className="bw-label-sm text-foreground">{t('Travel calculation mode')}</span>
+                    <span className="bw-body-lg text-foreground">{t('Travel calculation mode')}</span>
                     <span className="bw-body-sm text-muted-foreground">{t('Applied to round-trip distance beyond your free local radius')}</span>
                   </div>
                   <Segmented
@@ -1847,9 +1840,9 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
                     onSelect={(id) => setSettings({ ...settings, travel_calc_mode: id })}
                   />
                   {settings.travel_calc_mode === 'per_vehicle' && (
-                    <div className="flex items-center justify-between gap-4 pt-3 border-t border-border">
+                    <div className="flex items-center justify-between gap-4 pt-1">
                       <div className="flex flex-col gap-1 min-w-0">
-                        <span className="bw-label-sm text-foreground">{t('Number of vehicles')}</span>
+                        <span className="bw-body-lg text-foreground">{t('Number of vehicles')}</span>
                         <span className="bw-body-sm text-muted-foreground">{t('Cars or vans travelling to the venue')}</span>
                       </div>
                       <Stepper
@@ -1870,7 +1863,7 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
                       />
                     </div>
                   )}
-                </Card>
+                </Group>
 
                 <div className="@container"><div className="grid grid-cols-1 @min-[520px]:grid-cols-2 gap-2">
                   <SettingRow label={t('Free local radius')} hint={distanceUnit === 'mi' ? t('One-way miles included at {amount}', { amount: `${currencySymbol}0` }) : t('One-way km included at {amount}', { amount: `${currencySymbol}0` })}>
@@ -1906,7 +1899,7 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
                   </SettingRow>
                 </div></div>
 
-                <p className="p-4 rounded-[16px] bg-foreground/[0.08] bw-body-sm text-muted-foreground">
+                <p className="bw-body-sm text-muted-foreground">
                   {t('Example: a')} <strong className="text-foreground">{formatDistance(80, distanceUnit)}</strong>{' '}
                   {t('one-way gig ({billable} billable beyond the {radius} free radius, ×2 round-trip) comes to', {
                     billable: formatDistance(Math.max(0, 80 - (settings.free_travel_radius_km || 0)), distanceUnit),
@@ -1920,9 +1913,9 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
                 </p>
               </Section>
 
-              <Section title={t('2. Sound & lighting packages')} hint={t('Default PA policy and production package prices.')}>
-                <Card>
-                  <span className="bw-label-sm text-foreground">{t('Default production policy')}</span>
+              <Section title={t('Sound & lighting packages')} hint={t('Default PA policy and production package prices.')}>
+                <Group>
+                  <span className="bw-body-lg text-foreground">{t('Default production policy')}</span>
                   <Segmented
                     label={t('Default production policy')}
                     options={(
@@ -1946,7 +1939,7 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
                       })
                     }
                   />
-                </Card>
+                </Group>
 
                 <SettingRow label={t('Standard PA & lighting (≤150 guests)')} hint={t('Compact PA system & basic stage wash lighting')}>
                   <NumberPill
@@ -1992,9 +1985,9 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
                 </SettingRow>
               </Section>
 
-              <Section title={t('3. Rider & stage')} hint={t('Units on the stage plot, the rider PDF and the standard rider text.')}>
-                <Card>
-                  <span className="bw-label-sm text-foreground">{t('Stage units')}</span>
+              <Section title={t('Rider & stage')} hint={t('Units on the stage plot, the rider PDF and the standard rider text.')}>
+                <Group>
+                  <span className="bw-body-lg text-foreground">{t('Stage units')}</span>
                   <Segmented
                     label={t('Stage units')}
                     options={(
@@ -2005,28 +1998,27 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
                     ).map((u) => ({ id: u.id, label: u.label, active: stageUnits === u.id }))}
                     onSelect={(id) => setStageUnitsPick(id)}
                   />
-                </Card>
+                </Group>
                 {/* Plan R6: the band's own rider, the template every new gig starts from. */}
                 {effectiveBandId && effectiveBandId !== 'default' && (
-                  <Card>
-                    <span className="bw-label-sm text-foreground">{t('Band rider')}</span>
+                  <Group>
+                    <span className="bw-body-lg text-foreground">{t('Band rider')}</span>
                     <span className="bw-body-sm text-muted-foreground">
                       {t('Your usual stage plot, input list and who brings what. New gigs start from it.')}
                     </span>
                     <PillButton size="md" variant="outline" onClick={() => setBandRiderOpen(true)}>
                       {t('OPEN BAND RIDER')}
                     </PillButton>
-                  </Card>
+                  </Group>
                 )}
               </Section>
-            </div>
+            </>,
           )}
 
-          {/* ═══ TAB 4: RULES & TAX ═══ */}
-          {pricesReady && activeTab === 'commercial' && (
-            <div className="flex flex-col gap-6">
+          {pricesReady && part('commercial',
+            <>
               <Section
-                title={t('1. Country & currency')}
+                title={t('Country & currency')}
                 hint={t('Where the band invoices from. Picking a country sets the currency and its standard VAT rate; you can still change both.')}
               >
                 <div role="radiogroup" aria-label={t('Country')} className="flex flex-wrap gap-2">
@@ -2072,7 +2064,7 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
                 {countryPreset?.note && <p className="bw-body-sm text-muted-foreground">{t(countryPreset.note)}</p>}
               </Section>
 
-              <Section title={t('2. Seasonal pricing')} hint={t('Optional peak / off-peak adjustments based on the event month.')}>
+              <Section title={t('Seasonal pricing')} hint={t('Optional peak / off-peak adjustments based on the event month.')}>
                 <ToggleRow
                   label={t('Enable seasonal pricing')}
                   hint={t('Apply peak & off-peak multipliers automatically when an event date is chosen')}
@@ -2135,7 +2127,7 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
                 </AnimatePresence>
               </Section>
 
-              <Section title={t('3. Tax, deposit & validity')} hint={t('Default VAT rate, booking deposit and quote expiry window.')}>
+              <Section title={t('Tax, deposit & validity')} hint={t('Default VAT rate, booking deposit and quote expiry window.')}>
                 <SettingRow
                   label={countryPreset ? t('Default {tax} rate', { tax: t(countryPreset.taxLabel) }) : t('Default tax / VAT rate')}
                   hint={
@@ -2195,50 +2187,17 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
                   />
                 </SettingRow>
               </Section>
-
-              {/* Inline safe reset */}
-              <div className="pt-2 border-t border-border">
-                {!confirmingReset ? (
-                  <PillButton
-                    size="sm"
-                    variant="ghost"
-                    fullWidth={false}
-                    className="-ml-3 text-muted-foreground"
-                    icon={<RotateCcw className="w-3.5 h-3.5" />}
-                    onClick={() => setConfirmingReset(true)}
-                  >
-                    {t('Reset to recommended defaults')}
-                  </PillButton>
-                ) : (
-                  <div className="flex items-center justify-between w-full gap-3 py-1 flex-wrap">
-                    <span className="bw-body-sm font-medium text-destructive">{t('Reset rates and services to the recommended defaults? Currency, tax, payment and band details stay as they are.')}</span>
-                    <div className="flex items-center gap-2">
-                      <PillButton size="sm" variant="ghost" fullWidth={false} onClick={() => setConfirmingReset(false)}>
-                        {t('Cancel')}
-                      </PillButton>
-                      <button
-                        type="button"
-                        onClick={handleReset}
-                        className="h-9 px-4 rounded-full bg-destructive-solid text-white bw-button-sm active:scale-[0.97] transition-transform"
-                      >
-                        {t('Confirm reset')}
-                      </button>
-                    </div>
-                  </div>
-                )}
-              </div>
-            </div>
+            </>,
           )}
 
-          {/* ═══ TAB 5: BRANDING, SIGNATURE & PAYMENT DETAILS ═══ */}
-          {pricesReady && activeTab === 'branding' && (
-            <div className="flex flex-col gap-6">
+          {pricesReady && part('branding',
+            <>
               <Section
-                title={t('1. Band identity, logo & sign-off')}
+                title={t('Band identity, logo & sign-off')}
                 hint={t('Band name, tagline, logo and authorized signer shown in the app and on your quote PDFs.')}
               >
                 {/* Name, tagline and logo: shown here, edited in one place (the band's details). */}
-                <Card className="flex-row items-center gap-4 flex-wrap">
+                <Group className="flex-row items-center gap-4 flex-wrap">
                   <div className="w-20 h-20 rounded-[16px] bg-field border border-border flex items-center justify-center overflow-hidden shrink-0">
                     {settings.band_logo_url || selectedBand?.logo_url ? (
                       <img src={settings.band_logo_url || selectedBand?.logo_url || ''} alt={t('Band logo')} className="w-full h-full object-contain p-2" />
@@ -2255,13 +2214,13 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
                       {t('Edit band details')}
                     </PillButton>
                   )}
-                </Card>
+                </Group>
                 <p className="bw-body-sm text-muted-foreground -mt-2">{t('Name, tagline and logo are changed in one place: the band’s details. PNG, JPG or SVG logos with a transparent or white background work best on PDFs.')}</p>
 
                 {/* Quote + invoice redesign: the colour of the client's documents */}
-                <Card>
+                <Group>
                   <BrandColorPicker value={settings.brand_color} onChange={(brand_color) => setSettings({ ...settings, brand_color })} />
-                </Card>
+                </Group>
 
                 <div className="grid grid-cols-1 @min-[520px]:grid-cols-2 gap-4">
                   <PillField
@@ -2279,9 +2238,9 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
                 </div>
 
                 {/* Signature upload or draw pad */}
-                <Card>
+                <div data-pricing-part="signature" className="flex flex-col gap-3">
                   <div className="flex flex-col gap-1">
-                    <span className="bw-label-sm text-foreground">{t('Authorized signature (optional)')}</span>
+                    <span className="bw-body-lg text-foreground">{t('Authorized signature (optional)')}</span>
                     <span className="bw-body-sm text-muted-foreground">{t("Appears bottom-right of the quote PDF above the signer's name.")}</span>
                   </div>
                   <div className="flex gap-2">
@@ -2365,10 +2324,10 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
                       </div>
                     </div>
                   )}
-                </Card>
+                </div>
               </Section>
 
-              <Section title={t('2. Payment & bank account')} hint={t('Printed on quotes when bank details are enabled. Pick the format your bank uses.')}>
+              <Section spot="bank" title={t('Payment & bank account')} hint={t('Printed on quotes when bank details are enabled. Pick the format your bank uses.')}>
                 {(() => {
                   const region = bankRegionOf(settings);
                   const setRegion = (r: BankRegion) => setSettings({ ...settings, bank_region: r });
@@ -2455,7 +2414,7 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
                 />
                 {/* Card payments: the band's own Stripe payment link, offered on the final balance (168).
                     BandWith never takes the money. PayPal shows only with ONLINE_DEPOSITS_ENABLED. */}
-                <div className="flex flex-col gap-3 pt-2">
+                <div data-pricing-part="card" className="flex flex-col gap-3 pt-2">
                   <span className="bw-label-sm text-muted-foreground">{t('Card payments')}</span>
                   <PillField
                     label={t('Stripe payment link')}
@@ -2489,7 +2448,7 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
                 </div>
               </Section>
 
-              <Section title={t('3. Band contact & legal details')} hint={t('Contact details and optional fiscal information for agency or corporate quotes.')}>
+              <Section title={t('Band contact & legal details')} hint={t('Contact details and optional fiscal information for agency or corporate quotes.')}>
                 <div className="grid grid-cols-1 @min-[520px]:grid-cols-2 gap-4">
                   <PillField
                     label={t('Booking contact email')}
@@ -2533,7 +2492,7 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
               </Section>
 
               <Section
-                title={t('4. Quote PDF disclaimer')}
+                title={t('Quote PDF disclaimer')}
                 hint={t('Validity note printed beneath the event date on PDF quotes. Use {days} for the validity period.')}
                 action={
                   <PillButton
@@ -2562,14 +2521,68 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
                   />
                 </label>
               </Section>
+            </>,
+          )}
+          {/* Every rate and service, not one part's: at the end of the page. */}
+          {pricesReady && (
+            <div className="pt-3 px-1">
+              {!confirmingReset ? (
+                <PillButton
+                  size="md"
+                  variant="outline"
+                  fullWidth={false}
+                  icon={<RotateCcw className="w-3.5 h-3.5" />}
+                  onClick={() => setConfirmingReset(true)}
+                >
+                  {t('Reset to recommended defaults')}
+                </PillButton>
+              ) : (
+                <div className="flex items-center justify-between w-full gap-3 py-1 flex-wrap">
+                  <span className="bw-body-sm font-medium text-destructive">{t('Reset rates and services to the recommended defaults? Currency, tax, payment and band details stay as they are.')}</span>
+                  <div className="flex items-center gap-2">
+                    <PillButton size="md" variant="ghost" fullWidth={false} onClick={() => setConfirmingReset(false)}>
+                      {t('Cancel')}
+                    </PillButton>
+                    <button
+                      type="button"
+                      onClick={handleReset}
+                      className="h-11 px-5 rounded-full bg-destructive-solid text-white bw-button-sm active:scale-[0.97] transition-transform"
+                    >
+                      {t('Confirm reset')}
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
           )}
         </div>
       </div>
 
-      {/* Save (Figma CTA) */}
-      <div className="shrink-0 px-4 pt-3 bg-background" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
-        <div className="max-w-2xl mx-auto w-full flex flex-col gap-2">
+      {/* What a quote comes to with these prices, always in sight, and Save: the same foot as New quote. */}
+      <div className="shrink-0 pt-3 bg-background" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
+        <div className="px-4 max-w-2xl mx-auto w-full flex flex-col gap-3">
+          {pricesReady && (
+            <div data-testid="pricing-sample" className="[@media(max-height:480px)]:hidden flex flex-col gap-1">
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex flex-col gap-1 min-w-0">
+                  <span className="bw-label-sm">{t('Sample quote')}</span>
+                  <span className="bw-body-sm text-muted-foreground line-clamp-2">{sampleLabel}</span>
+                </div>
+                <div className="shrink-0 max-w-[55%]">
+                  <DotAmount text={sampleNet} size={32} label={t('Net {amount}', { amount: sampleNet })} className="bw-h2" />
+                </div>
+              </div>
+              <p className="bw-label-xs text-muted-foreground [overflow-wrap:anywhere]">
+                {t('Lineup')} {money(sampleQuote.coreMusiciansCost)}
+                {sampleQuote.bandMarkupCost > 0 ? ` + ${t('extra {amount}', { amount: money(sampleQuote.bandMarkupCost) })}` : ''}
+                {` · ${t('Sound')} `}
+                {sampleQuote.productionCost > 0 ? money(sampleQuote.productionCost) : t('incl.')}
+                {` · ${t('Travel')} `}
+                {sampleQuote.travelCost > 0 ? money(sampleQuote.travelCost) : t('incl.')}
+                {sampleTax ? ` · ${t('Incl. {tax}', { tax: sampleTax })} ${money(sampleQuote.totalWithVat)}` : ''}
+              </p>
+            </div>
+          )}
           {save.error && !savePricesFailed && <ActionError message={save.error} onRetry={() => void save.retry()} retrying={saving} />}
           {savePricesFailed && (
             <p role="alert" className="bw-body-sm text-destructive text-center">
@@ -2579,13 +2592,15 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
           {pricesReady && linkInvalid && (
             <button
               type="button"
-              className="min-h-11 bw-body-sm text-muted-foreground text-center underline-offset-2 hover:underline"
-              onClick={() => setActiveTab('branding')}
+              className="self-center min-h-11 px-4 rounded-full border-[1.5px] border-border-strong bw-button-sm text-foreground"
+              onClick={() => showPart('branding', 'card')}
             >
               {t('Fix the link to save.')}
             </button>
           )}
           <PillButton
+            // Lime once there is something to save.
+            variant={dirty || savePricesFailed ? 'primary' : 'outline'}
             onClick={() => void save.run()}
             loading={saving}
             disabled={!pricesReady || linkInvalid}

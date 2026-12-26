@@ -123,3 +123,20 @@ describe('linkFields', () => {
     await first;
   });
 });
+
+// 335: the recording and the backing track, from the start.
+describe('a backing track', () => {
+  const file = (n: string) => new File([new Uint8Array(8)], n, { type: 'audio/mpeg' });
+  it('both files: the one the band plays with in front, the track in its own folder', async () => {
+    svc.uploadSongFile.mockImplementation(async (_b: unknown, f: any, o: any) => ({ ref: `sb://song-files/b1/${o?.track ? 'track' : 'audio'}/${f.name}`, kind: 'audio', error: null }));
+    await quickAddSong({ ...base, recording: file('take.mp3'), track: file('track.mp3'), more: { backing_track: true } });
+    expect(svc.createSong).toHaveBeenCalledWith(expect.objectContaining({ audio_url: 'sb://song-files/b1/track/track.mp3', other_audio_url: 'sb://song-files/b1/audio/take.mp3', backing_track: true }));
+  });
+  it('only a track: it is the song’s file, and no second column is sent', async () => {
+    svc.uploadSongFile.mockImplementation(async (_b: unknown, f: any) => ({ ref: `sb://song-files/b1/track/${f.name}`, kind: 'audio', error: null }));
+    await quickAddSong({ ...base, track: file('track.mp3'), more: { backing_track: true } });
+    const sent = svc.createSong.mock.calls[0][0];
+    expect(sent.audio_url).toBe('sb://song-files/b1/track/track.mp3');
+    expect('other_audio_url' in sent).toBe(false);
+  });
+});

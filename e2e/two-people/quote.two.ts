@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { escapeRe, eventDetail, openCreate, openEvent, quoteMore, quotePage } from '../support/flows';
-import { openNotice, sees, turnRow } from './sees';
+import { answerOn, openNotice, sees, turnRow } from './sees';
 import { BAND_ID, asToni, diary, notices, onServer, person, sql, visitor, type Person } from './people';
 
 /**
@@ -178,6 +178,7 @@ test('from a quote to the stage', async () => {
     await expect(main(toni)).toContainText(toni.t('Reply to {name}', { name: CLIENT }));
     await quoteMore(toni, 'Edit quote');
     await toni.settle();
+    await section(toni, 'Date & venue');
     await pickDay(toni, 23, 'same');
     await btn(toni, 'Save').last().click();
     await onServer('the 23rd', () => String(quote().event_date).slice(8, 10), '23');
@@ -205,7 +206,8 @@ test('from a quote to the stage', async () => {
     const total = money(await page.getByTestId('ticket-total').innerText());
     note(`  - she reads: total ${total}; ${(await page.getByTestId('accept-deposit').allInnerTexts()).join(' ') || 'no deposit'}`);
     expect(total).toBe(Number(quote().total));
-    const accept = page.getByRole('button', { name: /^Accept/ }).last();
+    // The lime one: the bar's small "Accept" only goes to the form, and leaves once it is on screen.
+    const accept = { click: () => page.getByRole('button', { name: 'Accept the quote', exact: true }).tap() };
     await accept.click();
     await expect(page.getByText('Type your full name to accept.')).toBeVisible();
     await page.locator('#acc-name').fill(CLIENT);
@@ -237,8 +239,8 @@ test('from a quote to the stage', async () => {
     for (const p of [gian, marta]) await sees(p, { home: [new RegExp(`^rsvp:.*${TITLE}`, 'i')], calendar: [TITLE], bell: 'some' }, note);
   });
   await step('Q8 Marta can, Gian can’t, each from Home; Toni sees that somebody is missing', async () => {
-    await (await turnRow(marta, 'rsvp', new RegExp(TITLE, 'i'))).getByRole('button', { name: marta.t("I'm in"), exact: true }).first().click();
-    await (await turnRow(gian, 'rsvp', new RegExp(TITLE, 'i'))).getByRole('button', { name: gian.t("I can't"), exact: true }).first().click();
+    await answerOn(marta, await turnRow(marta, 'rsvp', new RegExp(TITLE, 'i')), "I'm in").click();
+    await answerOn(gian, await turnRow(gian, 'rsvp', new RegExp(TITLE, 'i')), "I can't").click();
     await gian.settle();
     await gian.shot('cannot');
     // Asked once more, with a word for the band, where the app does.

@@ -402,14 +402,14 @@ export const liveV2Articles: Article[] = [
         type: "steps",
         title: "Open Tempo changes",
         items: [
-          "In the Repertoire, tap the song, tap **Editor**, then **Expert** and the **Timing** tab.",
+          "Open the song's page and tap **Edit song**. In **Details**, open **Tempo & track**: the row is under **Following the recording**. On a phone, tap **More tools** first, at the end of **Details**.",
           "Tap **Tempo changes**. The row shows what is saved: **None**, **One tempo all through**, the number of tempo changes, or **Made for another track**.",
         ],
       },
       {
         type: "note",
         tone: "tip",
-        text: "**Tempo changes** needs an uploaded recording, saved with the song. Add it under **Recording** (in **Easy**, or **Expert** › **Words** › **Files**) and tap **Save** first, then open the **Editor** again.",
+        text: "**Tempo changes** needs an uploaded recording, saved with the song. Add it in **Details** › **Files** and tap **Save** first, then open **Edit song** again.",
       },
       {
         type: "steps",
@@ -474,13 +474,13 @@ export const liveV2Articles: Article[] = [
     body: [
       {
         type: "p",
-        text: "Before the gig, BandWith checks what Live needs to follow each song with the band. On the song's page, the **Ready for Live** row shows a check, or how many things there are to fix. Tap it to see the list. For an admin, each fix is a button that opens the song's **Editor** at that step.",
+        text: "Before the gig, BandWith checks what Live needs to follow each song with the band. In the song's menu, the **Ready for Live** row shows a check, or how many things there are to fix. Tap it to see the list. For an admin, each fix is a button that opens the song's editor at that step.",
       },
       {
         type: "table",
         head: ["Check", "Ready when", "How an admin fixes it"],
         rows: [
-          ["**Tempo**", "The song has a BPM. Without one, Live can't follow it.", "“Set the tempo: tap it or take it from the recording.” opens the **BPM** in **Expert** › **Timing**."],
+          ["**Tempo**", "The song has a BPM. Without one, Live can't follow it.", "“Set the tempo: tap it or take it from the recording.” opens the **BPM** in **Details**."],
           ["**Bar 1**", "The song has no track, or bar 1 is set in its track (see [[live-v2-tempo-map]]). Without it, the track and the screens can be off by the count-in.", "“Set where bar 1 is, under Tempo changes.” opens **Tempo changes**. The app can find it in the track."],
           ["**Chords**", "The song has a chord chart, chords over the words or chord rows (see [[live-v2-chords-on-the-beat]]). With words only, Live shows the words. With nothing written, it's information only: Live still plays the track and the beat light, and the song isn't counted as not ready.", "Nothing to fix. To light chords in Live, write them over the words or in rows, or import a chord chart."],
           ["**Lyrics timing**", "Timed with [[live-v2-sync-lines]], or estimated from the song's length (information only). Editing the words keeps the timing of every line still there (a word fixed keeps it all); a line that is new needs its time tapped again: that is a fix, for example “Line 9 · Tap its time again”.", "“Time the lyrics again, under Lyrics timing.” opens **Lyrics timing**."],
@@ -500,7 +500,7 @@ export const liveV2Articles: Article[] = [
       {
         type: "note",
         tone: "tip",
-        text: "Admins see how to fix each check, and each fix opens the song's **Editor** at that step. Members see the status only, with **Tell the admin** to send the admin what is missing. On a setlist they read “Your admins can fix these before the gig.”",
+        text: "Admins see how to fix each check, and each fix opens the song's editor at that step. Members see the status only, with **Tell the admin** to send the admin what is missing. On a setlist they read “Your admins can fix these before the gig.”",
       },
     ],
   },
@@ -520,7 +520,7 @@ export const liveV2Articles: Article[] = [
       {
         type: "steps",
         title: "Open Lyrics timing",
-        items: ["In the Repertoire, tap the song, tap **Editor**, then **Expert** and the **Timing** tab.", "Tap **Lyrics timing**. The row shows what is saved: **Estimated from the song’s length.**, **Synced: tapped along with the track**, **Synced: bars per line** or **Synced: times from a .lrc file** (see [[import-chords-and-lyrics]])."],
+        items: ["Open the song's page and tap **Edit song**. In **Details**, open **Tempo & track**: the row is under **Following the recording**. On a phone, tap **More tools** first, at the end of **Details**.", "Tap **Lyrics timing**. The row shows what is saved: **Estimated from the song’s length.**, **Synced: tapped along with the track**, **Synced: bars per line** or **Synced: times from a .lrc file** (see [[import-chords-and-lyrics]])."],
       },
       {
         type: "steps",
@@ -579,7 +579,7 @@ export const liveV2Articles: Article[] = [
         type: "steps",
         title: "Mark the song parts",
         items: [
-          "In the Repertoire, tap the song, tap **Editor**, then **Expert** and the **Timing** tab.",
+          "Open the song's page and tap **Edit song**. In **Details**, open **Tempo & track**: the row is under **Following the recording**. On a phone, tap **More tools** first, at the end of **Details**.",
           "Tap **Song parts on the recording**. The row shows **As written** or the sections marked.",
           "Under **Order**, take out with × the sections the recording skips, and move the others with the arrows into the recording's order.",
           "Under **Add a section**, tap a section's name to add it at the end, for example a chorus the recording plays once more.",
@@ -604,7 +604,7 @@ export const liveV2Articles: Article[] = [
         rows: [
           {
             role: "admin",
-            text: "Marks the song parts in the song's **Editor**, under **Expert** › **Timing**.",
+            text: "Marks the song parts in the song's editor, under **Tempo & track**.",
           },
           {
             role: "member",

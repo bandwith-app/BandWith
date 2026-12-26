@@ -19,6 +19,7 @@ export type Area =
   | 'event'
   | 'create'
   | 'polls'
+  | 'songs'
   | 'settings'
   | 'chat'
   | 'notifications'
@@ -32,6 +33,7 @@ export const AREA_TITLES: Record<Area, string> = {
   event: 'Event detail (gig / rehearsal / quote / personal)',
   create: 'Create',
   polls: 'Polls & proposals',
+  songs: 'Songs: the page and the editor',
   settings: 'Settings & Account hub',
   chat: 'Chat',
   notifications: 'Notifications',

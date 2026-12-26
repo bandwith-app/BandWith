@@ -24,7 +24,7 @@ export interface SongLink {
   /** The band's song now; null when it is gone, or I'm no longer in the band. */
   song: SongFields | null;
   /** The band's own files, to play while I'm in it; never saved on my song. */
-  files: { audio_url: string | null; chart_url: string | null; score: boolean } | null;
+  files: { audio_url: string | null; /** Its second file, and which one it is played with (335). */ other_audio_url?: string | null; backing_track?: boolean | null; chart_url: string | null; score: boolean } | null;
   proposal: { id: string; kind: 'new_song' | 'version'; status: 'pending' | 'accepted' | 'accepted_edited' | 'rejected' | 'withdrawn'; reason: string | null; created_at: string; reviewed_at: string | null; reviewer: string | null } | null;
 }
 

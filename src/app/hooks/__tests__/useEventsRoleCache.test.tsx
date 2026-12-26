@@ -43,7 +43,7 @@ vi.mock('@/lib/supabase', () => {
   return { supabase: { channel: () => ch, removeChannel: () => {} }, getSafeUser: async () => ({ data: { user: { id: 'me' } } }) };
 });
 
-import { useEvents, useExpandedEventsData } from '../useData';
+import { useEvents } from '../useData';
 
 const memberRow = { id: 'gig', band_id: 'b1', title: 'Rooftop Session' };
 const adminRow = { ...memberRow, client_name: 'Aurora Events', price: 1800 };
@@ -63,16 +63,6 @@ describe('event rows cached for another role', () => {
     cacheDelay = 40;
     getEvents.mockResolvedValue({ data: [adminRow], error: null });
     const { result } = renderHook(() => useEvents(BANDS));
-    await waitFor(() => expect(result.current.events[0]?.client_name).toBe('Aurora Events'));
-    await act(async () => { await new Promise((r) => setTimeout(r, 120)); });
-    expect(result.current.events[0]?.client_name).toBe('Aurora Events');
-  });
-
-  it('the same for the expanded gig lists', async () => {
-    store.set(`bw:me:b1:expanded_events_["confirmed"]`, [memberRow]);
-    cacheDelay = 40;
-    getEvents.mockResolvedValue({ data: [adminRow], error: null });
-    const { result } = renderHook(() => useExpandedEventsData('b1', ['confirmed']));
     await waitFor(() => expect(result.current.events[0]?.client_name).toBe('Aurora Events'));
     await act(async () => { await new Promise((r) => setTimeout(r, 120)); });
     expect(result.current.events[0]?.client_name).toBe('Aurora Events');

@@ -1,5 +1,31 @@
-import { describe, expect, it } from 'vitest';
-import { hqPlaceLabel, isPlaceholderVenue, pickRecentVenues, venueRouteQuery } from '../recentVenues';
+import { describe, expect, it, vi } from 'vitest';
+
+const db = vi.hoisted(() => ({ events: [] as object[], quotes: [] as object[] }));
+vi.mock('@/lib/supabase', () => ({
+  supabase: {
+    from: (table: 'events' | 'quotes') => {
+      const q: Record<string, unknown> = {};
+      for (const k of ['select', 'eq', 'neq', 'not', 'order']) q[k] = () => q;
+      q.limit = async () => ({ data: db[table], error: null });
+      return q;
+    },
+  },
+}));
+
+import { getRecentVenues, hqPlaceLabel, isPlaceholderVenue, pickRecentVenues, venueRouteQuery } from '../recentVenues';
+
+describe('getRecentVenues', () => {
+  it('a gig\u2019s "IT" is the table\u2019s own, never the place\u2019s country; a quote\u2019s country counts', async () => {
+    db.events = [
+      { venue_name: 'Dune House', venue_city: 'Montauk', venue_country: 'IT', event_date: '2026-10-28' },
+      { venue_name: 'Liberty Hall', venue_city: 'Jersey City', venue_country: 'IT', event_date: '2027-01-07' },
+    ];
+    db.quotes = [{ venue_name: 'Liberty Hall', venue_city: 'Jersey City', venue_country: 'US', event_date: '2026-12-01' }];
+    const venues = await getRecentVenues('band-1');
+    expect(venues.map((v) => [v.name, v.country])).toEqual([['Liberty Hall', 'US'], ['Dune House', undefined]]);
+    expect(venueRouteQuery(venues[1])).toBe('Dune House, Montauk');
+  });
+});
 
 describe('pickRecentVenues', () => {
   it('latest first, deduplicated by name and city, at most five', () => {

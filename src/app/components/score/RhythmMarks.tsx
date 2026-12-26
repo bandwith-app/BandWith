@@ -1,12 +1,13 @@
 import React from 'react';
+import { useT } from '@/lib/i18n';
 import { layRhythm, readRhythm, sayRhythm } from '@/lib/rhythm';
 
 const HEAD = 17, TOP = 4;
 /** Figures on one line, in the text colour. As wide as they need, narrower where there is less room. `onPick`: each one can be tapped (the editor). */
 export const RhythmMarks: React.FC<{ rhythm: string; beat?: number; height?: number; decorative?: boolean; picked?: number; onPick?: (i: number) => void; className?: string }> = ({ rhythm, beat, height = 21, decorative, picked, onPick, className }) => {
-  const l = React.useMemo(() => readRhythm(rhythm), [rhythm]), { at, width, triplets } = React.useMemo(() => layRhythm(l, beat), [l, beat]), k = height / 21;
+  const t = useT(), l = React.useMemo(() => readRhythm(rhythm), [rhythm]), { at, width, triplets } = React.useMemo(() => layRhythm(l, beat), [l, beat]), k = height / 21;
   return (
-    <svg {...(decorative ? { 'aria-hidden': true } : { role: 'img', 'aria-label': `Rhythm: ${sayRhythm(l)}` })} data-rhythm={rhythm} viewBox={`0 0 ${width} 21`} width={width * k} height={height} preserveAspectRatio="xMinYMax meet" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" className={className} style={{ maxWidth: '100%', overflow: 'visible', display: 'block' }}>
+    <svg {...(decorative ? { 'aria-hidden': true } : { role: 'img', 'aria-label': t('Rhythm: {figures}', { figures: sayRhythm(l, t) }) })} data-rhythm={rhythm} viewBox={`0 0 ${width} 21`} width={width * k} height={height} preserveAspectRatio="xMinYMax meet" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" className={className} style={{ maxWidth: '100%', overflow: 'visible', display: 'block' }}>
       {at.map(({ x, h, beam, joined, hook }, i) => {
         const s = x + 2.7, nx = at[i + 1]?.x ?? x + 8, dot = h.dot && <circle cx={x + (h.rest ? 5 : 5.4)} cy={HEAD - (h.rest ? 5 : 0.4)} r="0.95" fill="currentColor" stroke="none" />;
         const body = h.rest ? (

@@ -78,13 +78,53 @@ describe('Fee & payouts for admins: pay, sent, confirmed', () => {
     expect(onConfirm).toHaveBeenCalledTimes(1);
   });
 
-  it('client not settled: the shares are locked and nobody can be paid', () => {
+  // Dec 26: a switched-off "Mark as sent" on every line looked like something to press.
+  it('played and not paid by the client: says what to do, names and amounts only', () => {
+    const onMarkPaid = vi.fn();
+    render(<FeePayoutsContent {...base} isAdmin locked client={{ paid: false, onMarkPaid }} members={[member({}), member({ userId: 'u2', name: 'Jonah R.', initials: 'JR' })]} onSetPaid={vi.fn()} />);
+    expect(screen.queryByTestId('shares-locked')).toBeNull();
+    expect(screen.getByTestId('client-payment').textContent).toContain('The client hasn’t paid yet. Mark the payment, then pay the band.');
+    expect(screen.queryByRole('button', { name: /Mark as sent/ })).toBeNull();
+    expect(screen.getByText(/Jonah R\./)).toBeTruthy();
+    const mark = screen.getByRole('button', { name: 'Mark as paid' });
+    expect(mark.className).toContain('bg-accent');
+    fireEvent.click(mark);
+    expect(onMarkPaid).toHaveBeenCalledTimes(1);
+  });
+
+  it('paid by the client: says so, with Undo; a gig whose quote was accepted keeps its balance', () => {
+    const onUndo = vi.fn();
+    const page = render(<FeePayoutsContent {...base} isAdmin client={{ paid: true, onUndo }} members={[member({})]} onSetPaid={() => {}} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    expect(onUndo).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('button', { name: 'Mark as sent: Marta C.' })).toBeEnabled();
+    const onBalance = vi.fn();
+    page.rerender(<FeePayoutsContent {...base} isAdmin client={{ paid: true, onBalance }} members={[member({})]} onSetPaid={() => {}} />);
+    fireEvent.click(screen.getByRole('button', { name: 'BALANCE · PAID' }));
+    expect(onBalance).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull();
+  });
+
+  it('a fee never entered: said in words, no profit or loss, and the way to set it', () => {
+    const onEditFee = vi.fn();
+    render(<FeePayoutsContent {...base} isAdmin feeValue="No fee set" feeState="none" bandFund={-250} onEditFee={onEditFee} members={[member({})]} onSetPaid={() => {}} />);
+    expect(screen.queryByText(/Band fund/)).toBeNull();
+    expect(screen.getByTestId('payouts-total').textContent).toContain('$250.00');
+    fireEvent.click(screen.getByRole('button', { name: 'Set the fee' }));
+    expect(onEditFee).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('button', { name: 'Edit fee' })).toBeNull();
+  });
+
+  it('a member is never told about the client', () => {
+    render(<FeePayoutsContent {...base} isAdmin={false} client={{ paid: false, onMarkPaid: vi.fn() }} members={[]} ownPayout={member({})} />);
+    expect(screen.queryByTestId('client-payment')).toBeNull();
+  });
+
+  it('a gig still ahead: the shares are locked and nobody can be paid', () => {
     const onSetPaid = vi.fn();
-    render(<FeePayoutsContent {...base} isAdmin locked members={[member({}), member({ userId: 'u2', name: 'Jonah R.', initials: 'JR' })]} onSetPaid={onSetPaid} />);
+    render(<FeePayoutsContent {...base} isAdmin locked gigAhead members={[member({}), member({ userId: 'u2', name: 'Jonah R.', initials: 'JR' })]} onSetPaid={onSetPaid} />);
     expect(screen.getByTestId('shares-locked').textContent).toMatch(/unlock when the client has paid in full/);
-    const pay = screen.getByRole('button', { name: 'Mark as sent: Marta C.' }) as HTMLButtonElement;
-    expect(pay.disabled).toBe(true);
-    fireEvent.click(pay);
+    expect(screen.queryByRole('button', { name: /Mark as sent/ })).toBeNull();
     expect(onSetPaid).not.toHaveBeenCalled();
   });
 
@@ -93,7 +133,7 @@ describe('Fee & payouts for admins: pay, sent, confirmed', () => {
     expect(screen.getByTestId('shares-all-sent')).toHaveTextContent('ALL SENT');
     expect(screen.queryByTestId('shares-locked')).toBeNull();
     page.unmount();
-    render(<FeePayoutsContent {...base} isAdmin locked members={[member({ ...sent }), member({ userId: 'u2', name: 'Jonah R.', initials: 'JR' })]} onSetPaid={() => {}} />);
+    render(<FeePayoutsContent {...base} isAdmin locked gigAhead members={[member({ ...sent }), member({ userId: 'u2', name: 'Jonah R.', initials: 'JR' })]} onSetPaid={() => {}} />);
     expect(screen.queryByTestId('shares-all-sent')).toBeNull();
     expect(screen.getByTestId('shares-locked')).toBeTruthy();
   });

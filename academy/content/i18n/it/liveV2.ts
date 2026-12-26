@@ -397,14 +397,14 @@ export const liveV2Texts: AreaText['articles'] = [
         type: "steps",
         title: "Aprire Cambi di tempo",
         items: [
-          "Nel Repertorio, tocca il brano, poi **Editor**, **Esperto** e la scheda **Tempi**.",
+          "Apri la pagina del brano e tocca **Modifica**. In **Dettagli**, apri **Tempo e base**: la riga è sotto **Seguire la registrazione**. Sul telefono tocca prima **Altri strumenti**, in fondo a **Dettagli**.",
           "Tocca **Cambi di tempo**. La riga mostra cosa è salvato: **Nessuno**, **Un solo tempo per tutto il brano**, il numero di cambi di tempo, oppure **Fatta per un’altra base**.",
         ],
       },
       {
         type: "note",
         tone: "tip",
-        text: "**Cambi di tempo** ha bisogno di una registrazione caricata e salvata con il brano. Aggiungila in **Registrazione** (in **Facile**, oppure in **Esperto** › **Parole** › **File**) e tocca prima **Salva**, poi riapri l’**Editor**.",
+        text: "**Cambi di tempo** ha bisogno di una registrazione caricata e salvata con il brano. Aggiungila in **Dettagli** › **File** e tocca prima **Salva**, poi riapri **Modifica**.",
       },
       {
         type: "steps",
@@ -469,13 +469,13 @@ export const liveV2Texts: AreaText['articles'] = [
     body: [
       {
         type: "p",
-        text: "Prima della data BandWith controlla cosa serve a Live per seguire ogni brano con la band. Nella pagina del brano la riga **Pronto per Live** mostra una spunta, o quante cose ci sono da sistemare. Toccala per vedere l’elenco. Per un admin, ogni soluzione è un pulsante che apre l’**Editor** del brano a quel passo.",
+        text: "Prima del concerto, BandWith controlla ciò che serve a Live per seguire ogni brano con la band. Nel menu del brano, la riga **Pronto per Live** mostra una spunta, o quante cose ci sono da sistemare. Toccala per vedere l’elenco. Per un admin, ogni cosa da sistemare è un pulsante che apre l’editor del brano in quel punto.",
       },
       {
         type: "table",
         head: ["Controllo", "Pronto quando", "Come lo sistema un admin"],
         rows: [
-          ["**Tempo**", "Il brano ha un BPM. Senza, Live non può seguirlo.", "“Imposta il tempo: battilo o prendilo dalla registrazione.” apre il **BPM** in **Esperto** › **Tempi**."],
+          ["**Tempo**", "Il brano ha un BPM. Senza, Live non può seguirlo.", "“Imposta il tempo: battilo o prendilo dalla registrazione.” apre il **BPM** in **Dettagli**."],
           ["**Battuta 1**", "Il brano non ha traccia, oppure la battuta 1 è impostata nella sua traccia (vedi [[live-v2-tempo-map]]). Senza, traccia e schermi possono sfasare di tutto il conteggio.", "“Imposta dov’è la battuta 1, in Cambi di tempo.” apre **Cambi di tempo**. L’app può trovarla nella traccia."],
           ["**Accordi**", "Il brano ha una griglia di accordi, accordi sopra le parole o righe di accordi (vedi [[live-v2-chords-on-the-beat]]). Con il solo testo, Live mostra il testo. Senza niente di scritto è solo un’informazione: Live suona comunque la traccia e la luce del tempo, e il brano non conta tra quelli non pronti.", "Niente da sistemare. Per accendere gli accordi in Live, scrivili sopra le parole o in righe, oppure importa una griglia di accordi."],
           ["**Tempi del testo**", "Segnate con [[live-v2-sync-lines]], oppure stimate dalla durata del brano (solo un’informazione). Modificare il testo mantiene i tempi di ogni riga che resta (una parola corretta li tiene tutti); una riga nuova va segnata di nuovo: è una cosa da sistemare, per esempio “Riga 9 · Batti di nuovo il suo tempo”.", "“Sincronizza di nuovo il testo, in Tempi del testo.” apre **Tempi del testo**."],
@@ -495,7 +495,7 @@ export const liveV2Texts: AreaText['articles'] = [
       {
         type: "note",
         tone: "tip",
-        text: "Gli admin vedono come sistemare ogni controllo, e ogni soluzione apre l’**Editor** del brano a quel passo. I membri vedono solo lo stato, con **Avvisa l’admin** per dire all’admin cosa manca. Su una scaletta leggono “I tuoi admin possono sistemarli prima della data.”",
+        text: "Gli admin vedono come sistemare ogni controllo, e ogni pulsante apre l’editor del brano in quel punto. I membri vedono solo lo stato, con **Avvisa l’admin** per mandare all’admin ciò che manca. In una scaletta leggono “I tuoi admin possono sistemarli prima della data.”",
       },
     ],
   },
@@ -516,7 +516,7 @@ export const liveV2Texts: AreaText['articles'] = [
         type: "steps",
         title: "Aprire Tempi del testo",
         items: [
-          "Nel Repertorio, tocca il brano, poi **Editor**, **Esperto** e la scheda **Tempi**.",
+          "Apri la pagina del brano e tocca **Modifica**. In **Dettagli**, apri **Tempo e base**: la riga è sotto **Seguire la registrazione**. Sul telefono tocca prima **Altri strumenti**, in fondo a **Dettagli**.",
           "Tocca **Tempi del testo**. La riga mostra cosa è salvato: **Stimate dalla durata del brano.**, **Sincronizzate: segnate a tempo sulla traccia**, **Sincronizzate: battute per riga** oppure **Sincronizzate: tempi da un file .lrc** (vedi [[import-chords-and-lyrics]]).",
         ],
       },
@@ -586,7 +586,7 @@ export const liveV2Texts: AreaText['articles'] = [
         type: "steps",
         title: "Segna le parti del brano",
         items: [
-          "Nel Repertorio, tocca il brano, poi **Editor**, **Esperto** e la scheda **Tempi**.",
+          "Apri la pagina del brano e tocca **Modifica**. In **Dettagli**, apri **Tempo e base**: la riga è sotto **Seguire la registrazione**. Sul telefono tocca prima **Altri strumenti**, in fondo a **Dettagli**.",
           "Tocca **Parti del brano nella registrazione**. La riga mostra **Come scritto** o le sezioni segnate.",
           "In **Ordine**, togli con × le sezioni che la registrazione salta e sposta le altre con le frecce nell’ordine della registrazione.",
           "In **Aggiungi una sezione**, tocca il nome di una sezione per aggiungerla in fondo, per esempio un ritornello che la registrazione ripete.",
@@ -609,7 +609,7 @@ export const liveV2Texts: AreaText['articles'] = [
       {
         type: "roles",
         rows: [
-          { role: "admin", text: "Segna le parti del brano nell’**Editor** del brano, in **Esperto** › **Tempi**." },
+          { role: "admin", text: "Segna le parti del brano nell’editor del brano, in **Tempo e base**." },
           { role: "member", text: "Le segue in Live. Vede se il passo è fatto, con **Avvisa l’admin**." },
         ],
       },

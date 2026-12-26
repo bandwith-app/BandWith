@@ -76,7 +76,7 @@ describe('Song form › Tempo map (plan part T)', () => {
     fireEvent.click(screen.getByRole('button', { name: /Tempo changes/ }));
     fireEvent.click(await screen.findByRole('button', { name: 'Add the first tempo' }));
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
-    await waitFor(() => expect(svc.save).toHaveBeenCalledWith({ songId: 'song-1', tempoMap: { v: 1, audio: audioKey(AUDIO), source: 'tap', segments: [{ at: 0, bpm: 120 }] }, firstDownbeatMs: 0 }));
+    await waitFor(() => expect(svc.save).toHaveBeenCalledWith({ songId: 'song-1', audio: AUDIO, tempoMap: { v: 1, audio: audioKey(AUDIO), source: 'tap', segments: [{ at: 0, bpm: 120 }] }, firstDownbeatMs: 0 }));
     await waitFor(() => expect(screen.getByRole('button', { name: /Tempo changes/ })).toHaveTextContent('One tempo all through'));
   });
 });

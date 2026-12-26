@@ -61,6 +61,8 @@ const emma: OwingClient = {
   gigDate: '2026-12-06',
   due: 2520,
   dueDate: '2026-12-06',
+  state: 'notYet',
+  since: '2026-12-06',
   late: false,
   daysLate: 0,
   asked: false,
