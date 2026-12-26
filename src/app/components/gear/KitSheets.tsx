@@ -313,7 +313,7 @@ export const KitEditorSheet: React.FC<{
                 </div>
               )}
               {left.length > 0 && (
-                <ul data-keep-keyboard="" aria-label={t('Not added yet')} className="flex flex-col rounded-[24px] bg-white/[0.06] px-4 divide-y divide-white/10">
+                <ul data-keep-keyboard="" aria-label={t('Not added yet')} className="flex flex-col rounded-[24px] bg-sheet-foreground/[0.08] px-4 divide-y divide-white/10">
                   {left.map((g, i) => (
                     <li key={i} className="flex items-center gap-3 py-1.5 min-h-14">
                       <span className="flex-1 min-w-0 flex flex-col gap-0.5">
@@ -339,7 +339,7 @@ export const KitEditorSheet: React.FC<{
                 </ul>
               )}
               {(shown.length > 0 || offers.length > 0) && (
-                <ul ref={results} className="flex flex-col rounded-[24px] bg-white/[0.06] px-4 divide-y divide-white/10">
+                <ul ref={results} className="flex flex-col rounded-[24px] bg-sheet-foreground/[0.08] px-4 divide-y divide-white/10">
                   {shown.map((item) => {
                     const on = selected.has(item.id);
                     return (
@@ -433,7 +433,7 @@ export const UseKitSheet: React.FC<{
         ) : gigs.length === 0 ? (
           <p className="bw-body-md">{t('No upcoming gigs yet.')}</p>
         ) : (
-          <ul className="flex flex-col rounded-[24px] bg-white/[0.06] px-4 divide-y divide-white/10">
+          <ul className="flex flex-col rounded-[24px] bg-sheet-foreground/[0.08] px-4 divide-y divide-white/10">
             {gigs.map((gig) => {
               const on = linkedIds.has(gig.id);
               return (

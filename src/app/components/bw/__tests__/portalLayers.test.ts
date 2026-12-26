@@ -155,11 +155,8 @@ const IN_PLACE: Record<string, InPlace> = {
  */
 const POPOVERS: Record<string, { inline: string; controls?: true }> = {
   '/src/app/components/ui/VenueAutocomplete.tsx': { inline: 'venue suggestions under the field', controls: true },
-  '/src/app/components/band/PendingInvitesSection.tsx': { inline: 'invite row actions' },
   '/src/app/components/event/rider/StagePlotView.tsx': { inline: '"Add here" on the stage' },
-  '/src/app/views/BandMembersView.tsx': { inline: 'member row actions' },
-  '/src/app/components/bw/AnchoredMenu.tsx': { inline: 'a row "…" menu (Contracts & docs), on <body> beside its button' },
-  '/src/app/views/TaskTemplatesView.tsx': { inline: 'to-do list row menu' },
+  '/src/app/components/bw/AnchoredMenu.tsx': { inline: 'a row "…" menu (contracts, members, invites, to-do lists), on <body> beside its button' },
 };
 
 /**

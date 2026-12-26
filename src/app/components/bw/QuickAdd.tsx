@@ -82,7 +82,7 @@ export const DetailsRow: React.FC<{
         aria-expanded={open}
         aria-controls={open ? id : undefined}
         onClick={onToggle}
-        className={cn('w-full min-h-14 flex items-center gap-3 px-4 py-3 rounded-[24px] text-left', sheet ? 'bg-white/[0.06]' : 'bg-card')}
+        className={cn('w-full min-h-14 flex items-center gap-3 px-4 py-3 rounded-[24px] text-left', sheet ? 'bg-sheet-foreground/[0.08]' : 'bg-card')}
       >
         <span className="flex-1 min-w-0 flex flex-col gap-0.5">
           <span className="bw-label-md">{label}</span>
