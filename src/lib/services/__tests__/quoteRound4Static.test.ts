@@ -28,7 +28,8 @@ describe('accepted quote: the client stays', () => {
     expect(wizard.match(/\{acceptedNote\}/g)).toHaveLength(3);
   });
   it('the Academy explains it', () => {
-    expect(academyEn).toMatch(/An accepted quote keeps its client[^']*\*\*Duplicate\*\* it\./);
+    // 2.0: the button that copies a quote is "Make a copy" (QuoteDetailModal), no longer "Duplicate".
+    expect(academyEn).toMatch(/An accepted quote keeps its client[^']*\*\*More\*\* › \*\*Make a copy\*\*\./);
   });
   it.each([['it', it_], ['es', es], ['fr', fr], ['de', de], ['pt', pt]])('%s has the round 4 texts', (_l, src) => {
     for (const k of KEYS) expect(src).toContain(`${JSON.stringify(k)}:`);
