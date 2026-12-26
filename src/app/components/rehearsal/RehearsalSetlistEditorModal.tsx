@@ -118,6 +118,7 @@ export const RehearsalSetlistEditorModal: React.FC<Props> = ({
               id: `tpl-${Date.now()}`,
               name: asNew && initialTemplate ? `${name} (Copy)` : name,
               songIds: currentSongIds,
+              keys: initialTemplate?.keys,
               version: 1,
               updatedAt: now,
               updatedBy: currentUserInitials,
@@ -196,7 +197,7 @@ export const RehearsalSetlistEditorModal: React.FC<Props> = ({
 
         {/* The list as a gig's set: long-press to reorder, ✕ to remove, Add songs under it. */}
         <SetBlocks
-          sets={[{ uid: 'list', songs: currentSongs.map((song) => ({ uid: song.id, title: song.title, artist: song.artist, songKey: song.key })) }]}
+          sets={[{ uid: 'list', songs: currentSongs.map((song) => ({ uid: song.id, title: song.title, artist: song.artist, songKey: initialTemplate?.keys?.[song.id] ?? song.key, ownKey: song.key })) }]}
           canEdit
           layerZ={130}
           onReorder={(_uid, list) => setCurrentSongIds(list.map((it) => it.uid))}

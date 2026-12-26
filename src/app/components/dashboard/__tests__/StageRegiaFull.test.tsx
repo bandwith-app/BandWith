@@ -163,6 +163,22 @@ describe('Stage manager full screen (StageRegiaFull)', () => {
     expect(within(layer()).queryByText(/previous recording/)).toBeNull();
   });
 
+  it('only the previous recording is here and the count didn’t start it: said, with a way to play it by hand, here and on the card', () => {
+    const r = regia({ status: 'ready', loadedId: 'r1', previous: 'offline', previousHeld: true });
+    const said = 'Only the previous recording is here: it doesn’t start with the count. The new one isn’t on this device yet.';
+    render(stage(r));
+    expect(within(layer()).getByText(said)).toHaveAttribute('role', 'status');
+    fireEvent.click(within(layer()).getByRole('button', { name: 'Play it by hand' }));
+    expect(r.toggle).toHaveBeenCalledOnce();
+    cleanup();
+    localStorage.setItem('bw-regia-full-v1', '0');
+    render(stage(r));
+    const card = screen.getByRole('region', { name: 'Stage manager' });
+    expect(within(card).getByText(said)).toHaveAttribute('role', 'status');
+    fireEvent.click(within(card).getByRole('button', { name: 'Play it by hand' }));
+    expect(r.toggle).toHaveBeenCalledTimes(2);
+  });
+
   it('a link that doesn’t answer: Try again', () => {
     const r = regia({ status: 'idle', loadedId: 'r1', error: { kind: 'load', title: 'Harbor Lights', reason: 'slow' }, tryAgain: vi.fn(async () => {}) });
     render(stage(r));

@@ -157,7 +157,7 @@ export const RehearsalReviewSetlistModal: React.FC<Props> = ({
                 <span className="w-7 h-7 rounded-full border border-sheet-foreground/40 bw-label-sm flex items-center justify-center shrink-0">
                   {i + 1}
                 </span>
-                <SongWords on title={song.titleAtSnapshot ?? ''} artist={song.artistAtSnapshot} songKey={song.keyAtSnapshot} />
+                <SongWords on title={song.titleAtSnapshot ?? ''} artist={song.artistAtSnapshot} songKey={song.setKey ?? song.keyAtSnapshot} own={song.keyAtSnapshot} />
                 <span className="bw-label-md shrink-0">{song.durationAtSnapshot}</span>
                 {onUpdateSnapshot && (
                   <IconButton

@@ -62,3 +62,12 @@ describe('Laptop pose, Count-in options (the floor wedge)', () => {
     expect(open).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('Laptop pose, the next song (the floor wedge)', () => {
+  it('its key is said as everywhere: this setlist’s, and how far it is from the song’s', () => {
+    tabletop();
+    render(<FloorWedgeMode songs={[songs[0], { ...songs[1], key: 'Bb', ownKey: 'G' }]} onClose={vi.fn()} />);
+    const next = screen.getByText('Harbor Lights', { exact: false, selector: 'p' });
+    expect(next.querySelector('[data-moved="3"]')!.textContent).toContain('B♭ +3');
+  });
+});

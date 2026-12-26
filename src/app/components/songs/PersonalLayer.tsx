@@ -13,6 +13,8 @@ import { useOptionalAuth } from '@/lib/AuthContext';
 import { newLocalId } from '@/lib/sessionUser';
 import { userMessage } from '@/lib/userError';
 import { chordLabel } from '@/lib/ireal';
+import { transposeChord } from '@/lib/transpose';
+import { useTranspose } from '@/app/components/ui/Transpose';
 import { ChordToken } from '@/app/components/ui/MusicSymbol';
 import { anchorLabel, lineChords, lineKey, lineWords, lyricsLineText, placeNotes, songLineRefs, type LineRef, type NoteAnchor, type PersonalNote } from '@/lib/personalNotes';
 import {
@@ -355,6 +357,8 @@ export const PickableLine: React.FC<{ refLine: LineRef; sectionName?: string | n
 
 const NoteCard: React.FC<{ note: PersonalNote; line?: string; stage: boolean; onOpen: () => void }> = ({ note, line, stage, onOpen }) => {
   const t = useT();
+  // Kept by the chord as written; named as it is read here (the setlist's key, mine).
+  const { semitones, flats } = useTranspose();
   const label = anchorLabel(note.anchor, line);
   return (
     <button
@@ -367,7 +371,7 @@ const NoteCard: React.FC<{ note: PersonalNote; line?: string; stage: boolean; on
       style={{ color: 'var(--accent-personal-ink)' }}
     >
       <span className="min-w-0 [overflow-wrap:anywhere] whitespace-pre-wrap">
-        {label && <span className="not-italic font-bold mr-1.5">{note.anchor.type === 'chord' ? chordLabel(label) : `“${label}”`}</span>}
+        {label && <span className="not-italic font-bold mr-1.5">{note.anchor.type === 'chord' ? chordLabel(transposeChord(label, semitones, flats)) : `“${label}”`}</span>}
         {note.body}
       </span>
     </button>
