@@ -39,7 +39,7 @@ const music: AreaText = {
             "**Morceaux** et **Setlists** en haut font passer d’une liste à l’autre. Chacun indique combien il y en a.",
             "La recherche regarde dans les morceaux du groupe et dans les tiens, et dit où se trouve chacun. Dans **Setlists**, elle cherche les noms de setlist.",
             "La grande carte montre un morceau que le groupe apprend, pour le reprendre tout de suite.",
-            "Chaque ligne montre le titre, l’artiste, la tonalité, le BPM et la durée. **Suggéré** ou **À l’étude** vient en premier quand le morceau n’est pas encore prêt.",
+            "Chaque morceau tient sur trois lignes : le titre, l’artiste, puis la tonalité et le BPM. **Suggéré** ou **À l’étude** vient ensuite quand le morceau n’est pas encore prêt. La durée est à droite. Dans **Tout**, la troisième ligne donne chaque groupe qui le joue, avec sa tonalité.",
             "Sur téléphone, **Lire** à gauche de la ligne joue l’enregistrement du morceau ou ouvre son lien.",
             "Touche ailleurs sur la ligne pour ouvrir la page du morceau (voir [[song-menu-actions]]).",
             "Au-dessus des morceaux, les admins voient **Suggestions des membres** quand quelque chose attend d’être examiné ; les membres voient toujours **Mes suggestions** (voir [[review-song-suggestions]] et [[suggest-a-change-to-a-song]]). Une ligne **À travailler** s’y affiche aussi quand des morceaux ont des notes de répétition ouvertes pour toi ou pour le groupe : elle ouvre la page **À travailler**.",
@@ -66,7 +66,7 @@ const music: AreaText = {
           type: "devices",
           rows: [
             { devices: ["tablet"], text: "En paysage, une colonne à gauche contient la recherche, **Morceaux** et **Setlists**, les filtres par statut et **Ajouter le morceau** ; le morceau ou la setlist ouverts sont à côté de la liste. En portrait, les morceaux forment un tableau avec **Tonalité**, **Tempo**, **Statut** et **Durée**, et le morceau ouvert glisse par-dessus." },
-            { devices: ["duoBook", "duoLand"], text: "Le Répertoire est la page de gauche : l’en-tête, la recherche avec **Ajouter le morceau** à côté, les onglets, les filtres et la liste. Les lignes de morceau affichent artiste · tonalité · BPM sur une ligne. La page de droite montre le morceau ou la setlist ouverts ; tant que rien n’est ouvert, elle indique « Touchez un morceau pour l’écouter, ouvrir les paroles ou le modifier. »" },
+            { devices: ["duoBook", "duoLand"], text: "Le Répertoire est la page de gauche : l’en-tête, la recherche avec **Ajouter le morceau** à côté, les onglets, les filtres et la liste. La page de droite montre le morceau ou la setlist ouverts ; tant que rien n’est ouvert, elle indique « Touchez un morceau pour l’écouter, ouvrir les paroles ou le modifier. »" },
             { devices: ["duoLaptop"], text: "La carte **Répertoire du groupe** passe sur la moitié haute (l’écran d’affichage), et les listes restent sur la moitié basse." },
           ],
         },

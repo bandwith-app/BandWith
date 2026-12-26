@@ -39,7 +39,7 @@ const music: AreaText = {
             "**Brani** e **Scalette** in alto passano da un elenco all’altro. Ognuno mostra quanti elementi contiene.",
             "La ricerca guarda nei brani della band e nei tuoi, e dice dove si trova ognuno. In **Scalette** cerca i nomi delle scalette.",
             "La scheda grande mostra un brano che la band sta imparando, per riprenderlo subito.",
-            "Ogni riga mostra titolo, artista, tonalità, BPM e durata. **Suggerito** o **In studio** viene per primo quando il brano non è ancora pronto.",
+            "Ogni riga ha tre righe di testo: il titolo, l’artista, poi la tonalità e i BPM. **Suggerito** o **In studio** viene dopo, quando il brano non è ancora pronto. La durata è a destra. In **Tutto**, la terza dice ogni band che lo suona, con la sua tonalità.",
             "Sul telefono, **Riproduci** a sinistra della riga suona la registrazione del brano o apre il suo link.",
             "Tocca un altro punto della riga per aprire la pagina del brano (vedi [[song-menu-actions]]).",
             "Sopra i brani, gli admin vedono **Suggerimenti dei membri** quando c’è qualcosa da rivedere; i membri vedono sempre **I miei suggerimenti** (vedi [[review-song-suggestions]] e [[suggest-a-change-to-a-song]]). Lì compare anche una riga **Da studiare** quando ci sono brani con note di prova aperte per te o per la band: apre la pagina **Da studiare**.",
@@ -66,7 +66,7 @@ const music: AreaText = {
           type: "devices",
           rows: [
             { devices: ["tablet"], text: "In orizzontale, una colonna a sinistra tiene la ricerca, **Brani** e **Scalette**, i filtri per stato e **Aggiungi brano**; il brano o la scaletta aperti sono accanto alla lista. In verticale, i brani sono una tabella con **Tonalità**, **Tempo**, **Stato** e **Durata**, e il brano aperto ci scorre sopra." },
-            { devices: ["duoBook", "duoLand"], text: "Il Repertorio è la pagina di sinistra: l’intestazione, la ricerca con **Aggiungi brano** accanto, le schede, i filtri e l’elenco. Le righe dei brani mostrano artista · tonalità · BPM su una riga. La pagina di destra mostra il brano o la scaletta aperti; finché non ne apri uno dice “Tocca un brano per ascoltarlo, aprire il testo o modificarlo.”" },
+            { devices: ["duoBook", "duoLand"], text: "Il Repertorio è la pagina di sinistra: l’intestazione, la ricerca con **Aggiungi brano** accanto, le schede, i filtri e l’elenco. La pagina di destra mostra il brano o la scaletta aperti; finché non ne apri uno dice “Tocca un brano per ascoltarlo, aprire il testo o modificarlo.”" },
             { devices: ["duoLaptop"], text: "La scheda **Repertorio della band** passa nella metà superiore (il Display) e gli elenchi restano nella metà inferiore." },
           ],
         },

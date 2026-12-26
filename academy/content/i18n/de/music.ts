@@ -39,7 +39,7 @@ const music: AreaText = {
             "**Songs** und **Setlists** oben wechseln zwischen den beiden Listen. Jede zeigt, wie viele es gibt.",
             "Die Suche schaut in die Songs der Band und in deine und sagt, wo jeder liegt. Unter **Setlists** sucht sie nach den Namen.",
             "Die große Karte zeigt einen Song, den die Band gerade lernt, zum direkten Weitermachen.",
-            "Jede Zeile zeigt Titel, Künstler, Tonart, BPM und Länge. **Vorschlag** oder **Wird geübt** steht vorn, wenn der Song noch nicht bereit ist.",
+            "Jeder Song hat drei Zeilen: den Titel, den Interpreten, dann Tonart und BPM. **Vorschlag** oder **Wird geübt** steht dahinter, wenn der Song noch nicht bereit ist. Die Länge steht rechts. Unter **Alle** nennt die dritte Zeile jede Band, die ihn spielt, mit ihrer Tonart.",
             "Auf dem Handy spielt **Abspielen** links in der Zeile die Aufnahme des Songs ab oder öffnet seinen Link.",
             "Tippe an eine andere Stelle einer Songzeile, um die Seite des Songs zu öffnen (siehe [[song-menu-actions]]).",
             "Über den Songs sehen Admins **Vorschläge der Mitglieder**, wenn etwas auf Prüfung wartet; Mitglieder sehen immer **Meine Vorschläge** (siehe [[review-song-suggestions]] und [[suggest-a-change-to-a-song]]). Dort erscheint auch eine Zeile **Zum Üben**, wenn Songs offene Probennotizen für dich oder die Band haben: Sie öffnet die Seite **Zum Üben**.",
@@ -66,7 +66,7 @@ const music: AreaText = {
           type: "devices",
           rows: [
             { devices: ["tablet"], text: "Im Querformat stehen links in einer Spalte die Suche, **Songs** und **Setlists**, die Statusfilter und **Song hinzufügen**; der offene Song oder die offene Setlist steht neben der Liste. Im Hochformat sind die Songs eine Tabelle mit **Tonart**, **Tempo**, **Status** und **Dauer**, und der offene Song schiebt sich darüber." },
-            { devices: ["duoBook", "duoLand"], text: "Das Repertoire ist die linke Seite: die Kopfzeile, die Suche mit **Song hinzufügen** daneben, die Tabs, die Filter und die Liste. Songzeilen zeigen Interpret · Tonart · BPM in einer Zeile. Die rechte Seite zeigt den offenen Song oder die offene Setlist; solange nichts offen ist, steht dort „Tippe auf einen Song, um ihn abzuspielen, den Text zu öffnen oder ihn zu bearbeiten.“" },
+            { devices: ["duoBook", "duoLand"], text: "Das Repertoire ist die linke Seite: die Kopfzeile, die Suche mit **Song hinzufügen** daneben, die Tabs, die Filter und die Liste. Die rechte Seite zeigt den offenen Song oder die offene Setlist; solange nichts offen ist, steht dort „Tippe auf einen Song, um ihn abzuspielen, den Text zu öffnen oder ihn zu bearbeiten.“" },
             { devices: ["duoLaptop"], text: "Die Karte **Band-Repertoire** wandert in die obere Hälfte (das Display), die Listen bleiben in der unteren Hälfte." },
           ],
         },

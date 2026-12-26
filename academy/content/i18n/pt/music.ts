@@ -39,7 +39,7 @@ const music: AreaText = {
             "**Músicas** e **Setlists**, no alto, alternam entre as duas listas. Cada uma mostra quantos itens tem.",
             "A busca olha nas músicas da banda e nas suas, e diz onde está cada uma. Em **Setlists**, ela procura pelo nome da setlist.",
             "O cartão grande mostra uma música que a banda está aprendendo, para retomar na hora.",
-            "Cada linha mostra o título, o artista, o tom, o BPM e a duração. **Sugerida** ou **Aprendendo** vem primeiro quando a música ainda não está pronta.",
+            "Cada música tem três linhas: o título, o artista e depois o tom e o BPM. **Sugerida** ou **Aprendendo** vem em seguida quando a música ainda não está pronta. A duração fica à direita. Em **Tudo**, a terceira linha mostra cada banda que a toca, com o seu tom.",
             "No celular, **Reproduzir** à esquerda da linha toca a gravação da música ou abre o link dela.",
             "Toque em qualquer outro ponto da linha para abrir a página da música (veja [[song-menu-actions]]).",
             "Acima das músicas, os admins veem **Sugestões dos membros** quando há algo para revisar; os membros sempre veem **Minhas sugestões** (veja [[review-song-suggestions]] e [[suggest-a-change-to-a-song]]). Uma linha **Para praticar** também aparece ali quando há músicas com notas de ensaio abertas para você ou para a banda: ela abre a página **Para praticar**.",
@@ -66,7 +66,7 @@ const music: AreaText = {
           type: "devices",
           rows: [
             { devices: ["tablet"], text: "Na horizontal, uma coluna à esquerda tem a busca, **Músicas** e **Setlists**, os filtros por status e **Adicionar música**; a música ou a setlist aberta fica ao lado da lista. Na vertical, as músicas são uma tabela com **Tom**, **Andamento**, **Status** e **Duração**, e a música aberta desliza por cima." },
-            { devices: ["duoBook", "duoLand"], text: "O Repertório é a página da esquerda: o cabeçalho, a busca com **Adicionar música** ao lado, as abas, os filtros e a lista. As linhas de música mostram artista · tom · BPM numa linha só. A página da direita mostra a música ou a setlist aberta; até você abrir uma, ela diz “Toque em uma música para ouvi-la, abrir a letra ou editá-la.”" },
+            { devices: ["duoBook", "duoLand"], text: "O Repertório é a página da esquerda: o cabeçalho, a busca com **Adicionar música** ao lado, as abas, os filtros e a lista. A página da direita mostra a música ou a setlist aberta; até você abrir uma, ela diz “Toque em uma música para ouvi-la, abrir a letra ou editá-la.”" },
             { devices: ["duoLaptop"], text: "O cartão **Repertório da banda** vai para a metade de cima (o Display), e as listas ficam na metade de baixo." },
           ],
         },
