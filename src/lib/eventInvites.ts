@@ -82,11 +82,11 @@ export async function sendOrKeepInvites(eventId: string, ids: string[], send: Se
   return false;
 }
 
-/** These people have been told since: they are not told again. */
-function invitesSent(eventId: string, ids: string[]): void {
+/** These people (none given: all of them) have been told since: they are not told again. */
+export function invitesSent(eventId: string, ids?: string[]): void {
   const part = unsavedParts(eventId).find((p) => p.key === 'invites');
   if (!part?.ids) return;
-  const left = part.ids.filter((id) => !ids.includes(id));
+  const left = ids ? part.ids.filter((id) => !ids.includes(id)) : [];
   if (left.length === 0) dropUnsavedPart(eventId, 'invites');
   else if (left.length < part.ids.length) keepInvites(eventId, left, meta.get(part)!);
 }

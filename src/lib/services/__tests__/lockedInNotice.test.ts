@@ -58,10 +58,18 @@ vi.mock('@/lib/supabase', () => {
   };
 });
 const createEvent = vi.hoisted(() => vi.fn());
+vi.mock('../eventMemberMoney', async (orig) => ({
+  ...(await orig<object>()),
+  saveEventLineup: async (event_id: string, rows: Row[]) => {
+    db.tables.event_members.push(...rows.map((r) => ({ event_id, user_id: r.user_id, status: r.status })));
+    return { error: null };
+  },
+}));
 vi.mock('../events', async (orig) => ({ ...(await orig<object>()), createEvent }));
 
 import { finalizePollIntoRehearsal } from '../rehearsalPolls';
-import { getPendingMutations, processSyncQueue, setOfflineQueueUser, subscribeToSyncQueue } from '@/lib/offline/syncQueue';
+import { getPendingMutations, markAnswerSending, processSyncQueue, setOfflineQueueUser, subscribeToSyncQueue } from '@/lib/offline/syncQueue';
+import { inviteRowId } from '@/lib/inviteIds';
 import { __resetDeviceAccount, setDeviceAccount } from '@/lib/deviceAccount';
 
 const lockIn = () => finalizePollIntoRehearsal({ pollId: 'p1', winningOptionId: 'o1', bandId: 'b1', location: 'Red Hook Rehearsal Room', adminId: 'ada' });
@@ -71,11 +79,10 @@ const settle = () => new Promise((r) => setTimeout(r, 60));
 const closedInBetween = async () => {
   db.closed = true;
   void lockIn();
-  await vi.waitFor(() => expect(db.tables.rehearsal_polls[0].confirmed_event_id).toBe('e1'));
+  await vi.waitFor(() => expect(db.tables.rehearsal_polls[0].confirmed_event_id).toBeTruthy());
   await settle();
   db.closed = false;
   // Another start of the app knows nothing of what was being sent.
-  const { markAnswerSending } = await import('@/lib/offline/syncQueue');
   markAnswerSending('locked:p1', false);
 };
 const openAgain = () => processSyncQueue(undefined, { force: true });
@@ -95,9 +102,9 @@ beforeEach(() => {
   };
   createEvent.mockReset();
   createEvent.mockImplementation(async (ev: Row, roster: Row[]) => {
-    const row = { id: 'e1', is_recurring: false, ...ev };
+    const row = { is_recurring: false, ...ev } as Row;
     db.tables.events.push(row);
-    db.tables.event_members.push(...roster.map((r) => ({ event_id: 'e1', user_id: r.user_id, status: r.status })));
+    db.tables.event_members.push(...roster.map((r) => ({ event_id: row.id, user_id: r.user_id, status: r.status })));
     return { data: row, error: null };
   });
   setOfflineQueueUser('ada');
@@ -132,14 +139,8 @@ describe('a rehearsal locked in, and the app closed before the band was told', (
 
   it('somebody told already, their answer lost or from another device: only the others', async () => {
     db.tables.notifications = [];
-    await lockIn();
-    const [bens] = db.tables.notifications;
-    // The same lock-in on a device that never heard they were told.
-    db.tables.notifications = [bens];
-    db.tables.rehearsal_polls[0] = { ...db.tables.rehearsal_polls[0], status: 'polling', confirmed_event_id: null };
-    db.tables.events = [];
-    db.tables.event_members = [];
     await closedInBetween();
+    db.tables.notifications.push({ id: inviteRowId(db.tables.events[0].id, 'ben', 'locked:p1'), user_id: 'ben', body: 'told' });
     await openAgain();
     expect(told().map((n) => n.to)).toEqual(['ben', 'cleo']);
   });
@@ -149,7 +150,7 @@ describe('a rehearsal locked in, and the app closed before the band was told', (
     Object.assign(db.tables.events[0], { event_date: '2099-01-08', start_time: '19:30:00' });
     await openAgain();
     expect(told()[0].body).toBe('Rehearsal locked in for Thu, Jan 8 at 7:30 PM (Red Hook Rehearsal Room).');
-    expect(db.tables.notifications[0].data).toMatchObject({ event_id: 'e1', date: '2099-01-08', time: '19:30' });
+    expect(db.tables.notifications[0].data).toMatchObject({ event_id: db.tables.events[0].id, date: '2099-01-08', time: '19:30' });
   });
 
   it.each([
@@ -178,12 +179,42 @@ describe('a rehearsal locked in, and the app closed before the band was told', (
     expect(told()).toEqual([]);
   });
 
+  it('closed before the rehearsal was made: the poll opens again, and it says so', async () => {
+    const said: string[] = [];
+    const hear = (e: Event) => said.push((e as CustomEvent<{ message: string }>).detail.message);
+    window.addEventListener('bw:toast', hear);
+    createEvent.mockImplementationOnce(() => new Promise(() => {}));
+    void lockIn();
+    await vi.waitFor(() => expect(createEvent).toHaveBeenCalled());
+    expect(db.tables.rehearsal_polls[0].status).toBe('confirmed');
+    for (const m of await getPendingMutations()) markAnswerSending(m.payload.requestId, false);
+    await openAgain();
+    await openAgain();
+    window.removeEventListener('bw:toast', hear);
+    expect(db.tables.rehearsal_polls[0].status).toBe('polling');
+    expect(said).toEqual(['Your rehearsal wasn’t created. Try again.']);
+    expect([told(), await getPendingMutations()]).toEqual([[], []]);
+    // And it can be locked in now.
+    expect((await lockIn()).error).toBeNull();
+    expect(told()).toHaveLength(2);
+  });
+
+  it('closed as it was made, before its lineup and its poll were linked: both are, and they are told', async () => {
+    createEvent.mockImplementationOnce((ev: Row) => { db.tables.events.push({ is_recurring: false, ...ev }); return new Promise(() => {}); });
+    void lockIn();
+    await vi.waitFor(() => expect(db.tables.events).toHaveLength(1));
+    for (const m of await getPendingMutations()) markAnswerSending(m.payload.requestId, false);
+    await openAgain();
+    expect(db.tables.rehearsal_polls[0]).toMatchObject({ status: 'confirmed', confirmed_event_id: db.tables.events[0].id });
+    expect(told().map((n) => n.to)).toEqual(['ben', 'cleo']);
+  });
+
   it('while it is being locked in, it is not counted among what waits, nor sent by a sync', async () => {
     const counts: number[] = [];
     const off = subscribeToSyncQueue((n) => counts.push(n));
     db.closed = true;
     void lockIn();
-    await vi.waitFor(() => expect(db.tables.rehearsal_polls[0].confirmed_event_id).toBe('e1'));
+    await vi.waitFor(() => expect(db.tables.rehearsal_polls[0].confirmed_event_id).toBeTruthy());
     await settle();
     expect(await getPendingMutations()).toHaveLength(1);
     db.closed = false;

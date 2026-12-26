@@ -33,7 +33,8 @@ test('the two-phone test', async () => {
     await onServer('the gig', () => sql(`select title from events where title = '${GIG}'`).length, 1);
     // Closed as soon as it is made, maybe before its lineup is saved and asked: done when the app opens again.
     await toni.reopen();
-    await onServer('Gian is asked, once', () => sql(`select 1 from notifications where type = 'event_invite' and user_id = (select user_id from event_members m join events e on e.id = m.event_id where e.title = '${GIG}' and m.status = 'pending')`).length, 1);
+    // Everybody on it but him, by name, once each.
+    await onServer('each one on it is asked, once', () => sql<{ who: string; asked: number }>(`select split_part(p.email, '@', 1) as who, (select count(*)::int from notifications n where n.user_id = m.user_id and n.type = 'event_invite' and n.data->>'event_id' = m.event_id::text) as asked from event_members m join events e on e.id = m.event_id join profiles p on p.id = m.user_id where e.title = '${GIG}' and p.email <> 'toni@two.test' order by 1`), [{ who: 'gian', asked: 1 }, { who: 'marta', asked: 1 }]);
   });
 
   await step('0 Gian gets the invitation by itself, with nothing to reload', async () => {

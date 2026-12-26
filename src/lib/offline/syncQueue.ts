@@ -57,6 +57,7 @@ export interface OfflineMutation {
    * poll_vote, add_expense, cancel_gig, save_stage: done with no signal (keptActionReplay.ts).
    * tell_locked_in: the band to be told of a rehearsal locked in, kept before it is made (lockedInNotice.ts).
    * tell_lineup: who a lineup saved adds or takes off, kept before it is written (lineupNotice.ts).
+   * tell_poll: a poll to finish and ask the band about, kept before it is published (pollNotice.ts).
    */
   type: 'create_event' | 'update_event' | 'delete_event' | 'rsvp' | 'create_song' | 'create_setlist' | 'save_setlist' | 'edit_song' | 'pack_gear' | KeptActionType;
   timestamp: number;
