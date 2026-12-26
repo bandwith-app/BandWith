@@ -1,7 +1,7 @@
 import { test, expect, type App } from '../fixtures';
 import type { Locator } from '@playwright/test';
 import { escapeRe } from '../support/flows';
-import { openLiveSteps, openRepertoire, openSong, openSongEditor, saveSongSection, songPage } from '../support/songs';
+import { openLiveSteps, openReadyRow, openRepertoire, openSong, openSongEditor, saveSongSection, songPage } from '../support/songs';
 
 /**
  * Live-ready songs, part 4 (docs/plans/live-ready-songs.md §6): suggestions
@@ -143,7 +143,7 @@ test('@smoke a cut track: its parts marked on the song page, Ready for Live chec
   });
   await openRepertoire(app);
   await openSong(app, 'Ferry Lights');
-  const ready = songPage(app).getByTestId('live-readiness');
+  const ready = await openReadyRow(app);
   await ready.click();
   await app.settle();
   const before = dialog(app, 'Ready for Live');
@@ -152,8 +152,9 @@ test('@smoke a cut track: its parts marked on the song page, Ready for Live chec
   // The fix opens its exact step in the song's editor.
   await before.getByRole('button', { name: app.t('Mark the song parts this track plays, under Song parts on the recording.') }).click();
   await app.settle();
-  await expect(songPage(app).locator('[data-live-step="parts"][data-focused]')).toBeVisible();
-  const row = app.page.locator('[data-track-sections-row]').filter({ visible: true });
+  const row = songPage(app).locator('[data-editor-step="parts"] [data-track-sections-row]');
+  await expect(row).toBeFocused();
+  await expect(row).toBeInViewport({ ratio: 0.99 });
   await expect(row).toContainText(app.t('As written'));
   await fitsScreen(app, row, 'Song parts on the recording row');
   await row.click();
@@ -192,7 +193,7 @@ test('Ready for Live on a cut track with its sections marked: the length is chec
   await home(app);
   await openRepertoire(app);
   await openSong(app, 'Ferry Lights');
-  const ready = songPage(app).getByTestId('live-readiness');
+  const ready = await openReadyRow(app);
   await ready.click();
   await app.settle();
   const after = dialog(app, 'Ready for Live');

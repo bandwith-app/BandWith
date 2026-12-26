@@ -36,6 +36,15 @@ export async function openSongOptions(app: App) {
   return app.page.getByRole('dialog').filter({ visible: true }).last();
 }
 
+/** Ready for Live, in the song page's Options: among the first rows while there is something to fix (`fix`), else in More. */
+export async function openReadyRow(app: App, fix = true) {
+  const options = await openSongOptions(app);
+  if (fix) return options.getByRole('button', { name: starts(app.t('Ready for Live')) });
+  await options.getByRole('button', { name: starts(app.t('More', { context: 'song' })) }).click();
+  await app.settle();
+  return app.page.getByRole('dialog').filter({ visible: true }).last().getByRole('button', { name: starts(app.t('Ready for Live')) });
+}
+
 /** The status is changed where it is read: its chip in Options. */
 const STATUS: Record<string, string> = { 'Mark as ready': 'Ready', 'Back to learning': 'Learning', 'Approve · learning': 'Learning' };
 

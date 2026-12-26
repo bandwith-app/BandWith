@@ -1,12 +1,12 @@
 import { test, expect, type App } from '../fixtures';
 import type { Locator } from '@playwright/test';
 import { escapeRe, eventDetail, openEvent, SEED, systemBack } from '../support/flows';
-import { openRepertoire, openSong, songPage, songEditor, saveSongSection } from '../support/songs';
+import { openReadyRow, openRepertoire, openSong, openSongOptions, songPage, songEditor, saveSongSection } from '../support/songs';
 
 /**
  * Ready for Live (docs/plans/live-ready-songs.md §4): with the new Live on
- * (here the device override bw-live-v2), the song page has a compact "Ready
- * for Live" row (a check, or how many things to fix) and a gig's setlist a
+ * (here the device override bw-live-v2), the song page's Options have a "Ready
+ * for Live" row (how many things to fix, or Ready, then in More) and a gig's setlist a
  * line such as "3 songs aren't ready for Live". Admins see the fixes, members
  * the status only (D5). Every row fits the screen on every device.
  */
@@ -32,10 +32,9 @@ test('@smoke the song page: a ready song shows a check, a song missing its tempo
   await app.editDb(() => {});
   await openRepertoire(app);
   await openSong(app, 'Ferry Lights');
-  const row = songPage(app).getByTestId('live-readiness');
+  const row = await openReadyRow(app, false);
   await expect(row).toContainText(app.t('Ready for Live'));
-  await expect(row).toContainText(app.t('Ready'));
-  await expect(row).toHaveAttribute('data-live-ready', '');
+  await expect(row).toHaveText(new RegExp(`${escapeRe(app.t('Ready for Live'))}\\s*${escapeRe(app.t('Ready'))}$`));
   await fitsScreen(app, row, 'Ready for Live row');
   await app.check('Song page: ready for Live');
 
@@ -45,7 +44,7 @@ test('@smoke the song page: a ready song shows a check, a song missing its tempo
   });
   await openRepertoire(app);
   await openSong(app, 'Ferry Lights');
-  const fix = songPage(app).getByTestId('live-readiness');
+  const fix = await openReadyRow(app);
   await expect(fix).toContainText(app.t('{count} things to fix', { count: 2 }));
   await fix.click();
   await app.settle();
@@ -54,18 +53,18 @@ test('@smoke the song page: a ready song shows a check, a song missing its tempo
   await expect(sheet).toContainText(app.t('Set the tempo: tap it or take it from the recording.'));
   await expect(sheet).toContainText(app.t('Set where bar 1 is, under Tempo changes.'));
   await app.check('Ready for Live: what to fix');
-  // Block 3: each fix opens the song's editor at its step (the tempo: Expert › Timing).
+  // Block 3: each fix opens the song's editor at its step (the tempo: the BPM in Details, ready to type in).
   await sheet.getByRole('button', { name: app.t('Set the tempo: tap it or take it from the recording.') }).click();
   await app.settle();
   const editor = songEditor(app);
-  await expect(editor.getByRole('tab', { name: app.t('Timing'), exact: true })).toHaveAttribute('aria-selected', 'true');
-  const step = editor.locator('[data-editor-step="tempo"]');
-  await expect(step).toBeVisible();
-  await step.getByRole('textbox', { name: app.t('BPM'), exact: true }).fill('92');
+  const bpm = editor.getByRole('textbox', { name: app.t('BPM'), exact: true });
+  await expect(bpm).toBeFocused();
+  await expect(bpm).toBeInViewport({ ratio: 0.99 });
+  await bpm.fill('92');
   await saveSongSection(app);
   await expect.poll(async () => (await app.readDb()).songs.find((s) => s.title === 'Ferry Lights')!.bpm).toBe(92);
   // Saved: back on the song, one thing left.
-  await expect(songPage(app).getByTestId('live-readiness')).toContainText(app.t('1 thing to fix'));
+  await expect(await openReadyRow(app)).toContainText(app.t('1 thing to fix'));
   await app.check('Song page after the tempo is saved');
 });
 
@@ -100,11 +99,10 @@ test('@smoke a gig setlist: "3 songs aren’t ready for Live", opening those son
   await app.settle();
   await expect(app.page.getByTestId('song-editor').filter({ visible: true }).first()).toBeVisible();
   await expect(app.page.getByLabel(app.t('BPM')).filter({ visible: true }).first()).toBeVisible();
-  // The step's tab shows whole, on narrow screens too: once the editor has moved to the tempo (its field takes the focus).
+  // Whole on screen, on narrow screens too, and ready to type in.
   await expect(app.page.getByLabel(app.t('BPM')).filter({ visible: true }).first()).toBeFocused();
   await app.settle();
   await expect(app.page.getByLabel(app.t('BPM')).filter({ visible: true }).first()).toBeInViewport({ ratio: 0.99 });
-  await expect(songEditor(app).getByRole('tab', { name: app.t('Timing'), exact: true })).toBeInViewport({ ratio: 0.99 });
   await app.page.screenshot({ path: `e2e/.results/shots/248-${test.info().project.name}.png` });
 });
 
@@ -193,7 +191,7 @@ test.describe('as a member', () => {
     });
     await openRepertoire(app);
     await openSong(app, 'Ferry Lights');
-    const row = songPage(app).getByTestId('live-readiness');
+    const row = await openReadyRow(app);
     await expect(row).toContainText(app.t('1 thing to fix'));
     await row.click();
     await app.settle();
@@ -208,5 +206,9 @@ test.describe('as a member', () => {
 test('with the new Live off: no readiness row', async ({ app }) => {
   await openRepertoire(app);
   await openSong(app, 'Ferry Lights');
-  await expect(songPage(app).getByTestId('live-readiness')).toHaveCount(0);
+  const options = await openSongOptions(app);
+  await expect(options).not.toContainText(app.t('Ready for Live'));
+  await options.getByRole('button', { name: new RegExp(`^${app.t('More', { context: 'song' })}`) }).click();
+  await app.settle();
+  await expect(app.page.getByRole('dialog').filter({ visible: true }).last()).not.toContainText(app.t('Ready for Live'));
 });
