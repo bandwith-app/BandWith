@@ -161,7 +161,7 @@ export const EditorChart: React.FC<{
         </EditorNote>
       )}
       {/* One line where there is room: in Laptop pose and on a phone on its side the bars start higher. */}
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-4">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         {road && (
           <div role="group" aria-label={t('How the chart is shown')} className="self-start flex max-w-full rounded-full bg-card p-1 overflow-x-auto scrollbar-hide">
             {view(!full, t('With repeats'), false)}
@@ -170,7 +170,7 @@ export const EditorChart: React.FC<{
         )}
         <p className="bw-body-sm text-muted-foreground">{t('Tap a bar or a section’s name to change it.')}</p>
       </div>
-      <div data-bars>
+      <div data-bars className="-mt-2">
         <ChordChartView page chart={out?.chart ?? chart} cells={out?.cells} pick={out ? written(bars.pick, out.cells) : bars.pick} size={24} showSummary={false} className="w-full flex flex-col gap-6" />
       </div>
       <div role="group" aria-label={t('Add a section')} className="flex flex-col gap-2">

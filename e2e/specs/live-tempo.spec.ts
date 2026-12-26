@@ -33,7 +33,8 @@ test.describe('Song page: live mode fields', () => {
     await app.page.getByRole('button', { name: app.t('2 bars'), exact: true }).click();
     await app.button('One beat earlier', { exact: true }).click();
     await expect(app.page.getByText(app.t('First note on beat {n}', { n: 2 }))).toBeVisible();
-    await app.page.getByRole('switch', { name: app.t('Played with a backing track') }).click();
+    // How you play it: the band alone, or with a track.
+    await app.page.getByRole('tablist', { name: app.t('How you play it') }).getByRole('tab', { name: app.t('With a track'), exact: true }).click();
     await app.check('song editor, Timing');
 
     // One Save for the song (case 41).
