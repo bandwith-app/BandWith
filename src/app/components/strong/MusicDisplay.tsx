@@ -87,7 +87,7 @@ export const SongCount: React.FC<{ songs: DisplaySong[]; detail?: string; size?:
   return (
     <span className="w-full flex flex-col gap-2.5">
       <span className="w-full flex items-center gap-2.5">
-        <DotText text={n} size={size} label={`${n} ${unit}`} />
+        <DotText text={n} size={size} air={2} label={`${n} ${unit}`} />
         <span className="flex-1 min-w-0 flex flex-col gap-1">
           <span aria-hidden className="bw-display !text-[24px] !leading-none">{unit}</span>
           {detail && <span className="bw-label-xs text-muted-foreground">{detail}</span>}

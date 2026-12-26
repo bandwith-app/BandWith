@@ -13,11 +13,11 @@ const colorName = (t: T, key: BandColorKey): string => {
     case 'violet': return t('Violet');
     case 'tangerine': return t('Light blue');
     case 'teal': return t('Teal');
-    case 'orchid': return t('Lilac');
+    case 'orchid': return t('Orchid');
     case 'amber': return t('Navy');
-    case 'cyan': return t('Blue');
-    case 'emerald': return t('Mint');
-    case 'moss': return t('Lavender');
+    case 'cyan': return t('Cyan');
+    case 'emerald': return t('Emerald');
+    case 'moss': return t('Moss');
   }
 };
 
@@ -85,7 +85,7 @@ export const BandColorPicker: React.FC<{
                   )}
                   style={{ backgroundColor: c.hex }}
                 >
-                  {on && <Check className={cn('w-4 h-4', c.key === 'tangerine' || c.key === 'moss' || c.key === 'orchid' || c.key === 'emerald' ? 'text-black' : 'text-white')} aria-hidden />}
+                  {on && <Check className={cn('w-4 h-4', ['tangerine', 'moss', 'emerald', 'cyan'].includes(c.key) ? 'text-black' : 'text-white')} aria-hidden />}
                 </span>
               </button>
             );
