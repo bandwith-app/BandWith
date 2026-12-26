@@ -153,20 +153,20 @@ export function generateSetlistPdf(opts: {
       const rightW = c.measureText(right).width;
       const textX = M + 80;
       const maxW = W - M - rightW - 40 - textX;
-      // Drawn in reading order (the PDF's text follows it): title, then key · BPM · time.
+      // Drawn in reading order (the PDF's text follows it): title, artist, then key · BPM · time.
       c.fillStyle = INK;
       c.font = `700 36px ${SANS}`;
       c.fillText(fit(c, s.title || t('Untitled'), maxW), textX, y + 44);
-      c.fillStyle = MUTED;
-      c.font = `400 26px ${MONO}`;
-      c.textAlign = 'right';
-      c.fillText(right, W - M, y + 44);
-      c.textAlign = 'left';
       if (s.artist) {
         c.fillStyle = MUTED;
         c.font = `400 26px ${SANS}`;
         c.fillText(fit(c, s.artist, maxW), textX, y + 80);
       }
+      c.fillStyle = MUTED;
+      c.font = `400 26px ${MONO}`;
+      c.textAlign = 'right';
+      c.fillText(right, W - M, y + 44);
+      c.textAlign = 'left';
       y += ROW;
       c.fillStyle = LINE;
       c.fillRect(textX, y - 6, W - M - textX, 2);

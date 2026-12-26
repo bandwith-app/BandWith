@@ -1,5 +1,6 @@
 import React from 'react';
 import { cn } from '@/app/components/ui/utils';
+import { AboveButton } from './AboveButton';
 import { PillButton } from './Form';
 import { useWordFit } from './useWordFit';
 
@@ -19,7 +20,7 @@ export interface BottomActionProps extends Omit<React.ButtonHTMLAttributes<HTMLB
 
 /**
  * The page's one main action, in the bar at its bottom (2.0): one or two large words; what it is
- * about is said over it, never in the button, whole on its lines.
+ * about is said over it, never in the button, whole on its lines. With large text that line goes in the page (AboveButton).
  */
 export const BottomAction: React.FC<BottomActionProps> = ({ words, about, spoken, icon, loading, disabled, className, ...rest }) => {
   const id = React.useId();
@@ -30,9 +31,11 @@ export const BottomAction: React.FC<BottomActionProps> = ({ words, about, spoken
   return (
     <div className="w-full flex flex-col gap-2" data-bottom-action>
       {about && (
+        <AboveButton>
         <p data-bottom-about id={id} className="bw-body-md font-medium first-letter:uppercase text-center text-balance [overflow-wrap:anywhere]">
           {about}
         </p>
+        </AboveButton>
       )}
       <PillButton
         {...rest}

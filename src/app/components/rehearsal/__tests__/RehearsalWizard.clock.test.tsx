@@ -92,4 +92,18 @@ describe('rehearsal wizard clock', () => {
       layout.composer = false;
     }
   });
+
+  it('on a tablet and a computer: the phone’s card of rows in columns, no numbered boxes and no count', () => {
+    layout.composer = true;
+    try {
+      render(<RehearsalCreationWizard onClose={vi.fn()} onCreate={vi.fn()} initialDate="2099-12-08" />);
+      const composer = document.querySelector('[data-bw-composer]')!;
+      expect(composer.querySelector('[data-testid=rehearsal-rows] [data-testid=rehearsal-row-place]')).toBeTruthy();
+      expect(composer.querySelector('[data-testid=rehearsal-extras]')).toBeTruthy();
+      expect(composer.querySelector('[data-testid=rehearsal-still-missing]')).toBeTruthy();
+      expect(composer.textContent).not.toMatch(/of \d ready/);
+    } finally {
+      layout.composer = false;
+    }
+  });
 });

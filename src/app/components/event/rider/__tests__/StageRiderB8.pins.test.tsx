@@ -295,6 +295,14 @@ describe('261 and 314: the plot comes back into view after a tap at the bottom o
     expect(screen.queryByText('Layout deleted')).not.toBeNull();
     expect(seen.mock.calls).toEqual([['Stage plot']]);
   });
+  it('scrolls to a box that is always laid out: the head is empty, and hidden, with one layout left', async () => {
+    const hidden = vi.fn();
+    Element.prototype.scrollIntoView = function (this: Element) { hidden(this.className.includes('empty:hidden') && !this.childNodes.length); };
+    await open();
+    await click('Edit the stage plot');
+    await click('DELETE LAYOUT');
+    expect(hidden.mock.calls).toEqual([[false]]);
+  });
   it('New layout: with its name', async () => {
     await open();
     await click('Edit the stage plot');

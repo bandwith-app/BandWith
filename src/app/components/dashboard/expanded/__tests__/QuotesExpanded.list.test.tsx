@@ -27,6 +27,13 @@ const mocks = vi.hoisted(() => ({
   gigFromAcceptedQuote: vi.fn(),
   wizardPayload: null as any,
 }));
+const pose = vi.hoisted(() => ({ laptop: false }));
+const news = vi.hoisted(() => ({ signals: null as Record<string, unknown> | null }));
+vi.mock('@/lib/services/quoteSignals', async (orig) => {
+  const real = await orig<typeof import('@/lib/services/quoteSignals')>();
+  return { ...real, getQuoteSignals: async (...a: Parameters<typeof real.getQuoteSignals>) => (news.signals as never) ?? real.getQuoteSignals(...a) };
+});
+vi.mock('@/app/components/duo/FoldSplit', async (orig) => ({ ...(await orig<typeof import('@/app/components/duo/FoldSplit')>()), useLaptopPose: () => pose.laptop }));
 vi.mock('@/lib/supabase', () => {
   const chain: any = new Proxy(function () {}, {
     get: (_t, prop) => (prop === 'then' ? (res: (v: unknown) => void) => res({ data: null, error: null }) : chain),
@@ -97,6 +104,7 @@ globalThis.ResizeObserver = class {
   disconnect() {}
 } as unknown as typeof ResizeObserver;
 
+import { setActiveCurrency } from '@/lib/currency';
 import { QuotesExpanded } from '../QuotesExpanded';
 import type { Quote as DbQuote } from '@/lib/services/quotes';
 import { LINEUP_BY_HAND, lineupOwed, quoteHoldFailed } from '@/lib/quoteHoldFailed';
@@ -232,6 +240,46 @@ describe('#155: one rule for the pipeline, one total per currency', () => {
     const eur = screen.getByTestId('quotes-pipeline-EUR');
     expect(eur.textContent).toBe('1 open quote·€1,000');
     expect(screen.getByTestId('quotes-pipeline').textContent).not.toMatch(/deals?/);
+  });
+
+  it('on the Duo as a laptop the total is big on the upright half, with the open quotes drawn under it', () => {
+    pose.laptop = true;
+    // The band's own currency is the first, big one.
+    setActiveCurrency('USD', BAND, true);
+    renderList(ALL);
+    pose.laptop = false;
+    setActiveCurrency('EUR', BAND, true);
+    const head = screen.getByRole('heading', { level: 1, name: 'Quotes' }).closest('header')!;
+    const up = within(head).getByTestId('quotes-pipeline');
+    expect(up.textContent).toContain('2 open quotes');
+    expect(within(up).getByRole('img', { name: '$6,600' })).toBeTruthy();
+    expect(up.textContent).toContain('€1,000');
+    // Nothing to unfold: they are there, each with its amount and its day.
+    expect(up.closest('section')!.querySelector('[aria-expanded]')).toBeNull();
+    expect(within(head).getByRole('button', { name: /^Year-End Gala: / }).textContent).toBe('$4.7kDec 31');
+  });
+
+  // The black display is for music only (setlist, Live).
+  it('the chart is a light card, dots in ink; the quote waiting for you has the lime mark, like its row', async () => {
+    news.signals = { [GALA.id]: { question: 'Could you add a DJ set?', replied: false, changed: false, newClient: false, linkOff: false, gig: 'none' } };
+    for (const laptop of [false, true]) {
+      pose.laptop = laptop;
+      renderList(ALL);
+      pose.laptop = false;
+      if (!laptop) fireEvent.click(screen.getByTestId('quotes-pipeline').closest('button')!);
+      const chart = screen.getByTestId('quotes-chart');
+      expect(chart.closest('.dark, .bg-sheet')).toBeNull();
+      expect(chart.className).toContain('bg-card');
+      expect(chart.innerHTML).toContain('var(--dot-on)');
+      expect(chart.innerHTML).not.toContain('--sheet-fg');
+      // Marked here when the list has it under "Your turn", and said to who can't see the mark.
+      expect((await screen.findByTestId('quotes-turn')).textContent).toContain('Year-End Gala');
+      const marked = [...chart.querySelectorAll('button')].filter((b) => b.querySelector('.bg-accent'));
+      expect(marked).toHaveLength(1);
+      expect(marked[0].getAttribute('aria-label')).toBe('Year-End Gala: $4,700 · Asked you a question');
+      cleanup();
+    }
+    news.signals = null;
   });
 
   it('the chart tooltip shows each quote in its own currency', () => {

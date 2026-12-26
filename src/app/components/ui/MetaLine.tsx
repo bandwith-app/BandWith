@@ -25,11 +25,11 @@ export const GapDot: React.FC = () => (
  * a "·" alone at its end: each dot sits in the space before its fact, and the
  * one that would open a line is out of the box. Read and copied as one line.
  */
-export const MetaLine: React.FC<{ text: string; className?: string } & React.HTMLAttributes<HTMLSpanElement>> = ({ text, className, ...rest }) => (
+export const MetaLine: React.FC<{ text: string; className?: string; /** Counted by its longest word where a row asks how much room it needs: a button goes under it, instead of splitting it. */ wholeWords?: boolean } & React.HTMLAttributes<HTMLSpanElement>> = ({ text, className, wholeWords, ...rest }) => (
   <span {...rest} className={cn('block min-w-0 overflow-hidden', className)}>
     <span className="flex flex-wrap" style={{ marginLeft: `calc(-1 * ${DOT_GAP})` }}>
       {text.split(' · ').map((fact, i) => (
-        <span key={i} className="relative min-w-0 max-w-full [overflow-wrap:anywhere]" style={{ paddingLeft: DOT_GAP }}>
+        <span key={i} className={cn('relative min-w-0 max-w-full', wholeWords ? '[overflow-wrap:break-word]' : '[overflow-wrap:anywhere]')} style={{ paddingLeft: DOT_GAP }}>
           {i > 0 && <GapDot />}
           {fact}
         </span>

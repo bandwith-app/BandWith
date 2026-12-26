@@ -32,7 +32,7 @@ describe('words that are never cut', () => {
   });
   it('Your turn’s "0 of 4 voted" and Next up’s "2 of 5 things ready": whole, on as many lines as they take', () => {
     expect(turn).not.toMatch(/truncate|line-clamp/);
-    expect(turn).toContain('<MetaLine text={row.meta}');
+    expect(turn).toContain('<MetaLine wholeWords text={row.meta}');
     // On the gig's day the facts stand in a column beside the faces; else on a line that wraps.
     expect(nextUp).toMatch(/const readyFacts = [\s\S]{0,200}t\('\{done\} of \{total\} things ready'/);
     expect(nextUp).toContain("<MetaLine text={readyFacts.join(' · ')} />");
@@ -59,11 +59,17 @@ describe('words that are never cut', () => {
     expect(css).toMatch(/\.bw-large-text \[data-menu="top"\] > header\[data-keys\] \{\s*flex-wrap: wrap;/);
     expect(css).toMatch(/\.bw-large-text \[data-song-facts\] \{\s*max-height: none;/);
   });
-  it('large text in the quote and gig pages: a field across both columns makes no second one, and an example keeps its size', async () => {
+  it('large text in the quote and gig pages: a field across both columns makes no second one, and an example is as large as its label', async () => {
     const { readFileSync } = (await import(/* @vite-ignore */ FS)) as { readFileSync: (p: string, enc: 'utf8') => string };
     const css = readFileSync('src/styles/large-text.css', 'utf8');
     expect(css).toMatch(/:is\(\.grid-cols-2, \.grid-cols-3\) > \.col-span-2 \{\s*grid-column: auto;/);
-    expect(css).toMatch(/\.bw-large-text input::placeholder \{\s*font-size: calc\(1em \/ var\(--bw-text-scale\)\);/);
+    // Never less than the label over it (12-26: "Client full name" was tiny under a large "Client").
+    expect(css).toMatch(/\.bw-large-text input::placeholder \{\s*font-size: max\(1em \/ var\(--bw-text-scale\), 13px\);/);
+    expect(css).toMatch(/\.bw-large-text \[data-field-hint\] \{[^}]*font-size: max\(18px \/ var\(--bw-text-scale\), 13px\) !important;[^}]*white-space: normal;/);
+    // A search: its everyday size, not half the field's ("Search songs" was 13 px).
+    expect(css).toContain('font-size: calc(max(1em, 16px) / var(--bw-text-scale));');
+    // "SOUNDCHECK" whole, on a second line.
+    expect(css).toMatch(/\.bw-large-text \[data-time-label\] \{[^}]*white-space: normal;[^}]*overflow: visible;/);
   });
   it('the noun is "Load-in", as on the gig page', () => {
     expect(nextUp).toContain("t('Load-in')");

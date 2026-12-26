@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { AboveButton, AboveButtonHome, AboveButtonSlot } from '@/app/components/bw/AboveButton';
 import { useOnline } from '@/lib/offline/useOnline';
 import { motion, AnimatePresence } from 'motion/react';
 import { X, Calendar, Clock, Sparkles, Send, ChevronLeft, ChevronRight, MapPin, Plus, Check } from '@/app/components/icons';
@@ -1356,7 +1357,7 @@ export const RehearsalPollModal: React.FC<RehearsalPollModalProps> = ({
           <div className="min-h-14 py-1 px-4 flex items-center gap-3 bw-status-clear">
             {/* Before the Back, so the Duo rail keeps this layer's Back. */}
             <RailCover pane />
-            <NavBackButton pane size="sm" label={toWizard ? t('Back') : t('Cancel')} onClick={goBack} />
+            <NavBackButton pane label={toWizard ? t('Back') : t('Cancel')} onClick={goBack} />
             <BarTitle id="poll-builder-title">{initialProposal ? t('Proposal to poll') : t('Ask the band')}</BarTitle>
           </div>
           {/* Laptop pose: what the band will be asked stands on the Display, the form on the Deck. */}
@@ -1367,6 +1368,7 @@ export const RehearsalPollModal: React.FC<RehearsalPollModalProps> = ({
           )}
         </header>
 
+        <AboveButtonHome>
         <PeekingScrollContainer className="flex-1 px-4 pt-2 pb-6 min-h-0">
           <div className="w-full max-w-xl mx-auto flex flex-col gap-6">
             {(error || rosterNote) && <FormError>{error || rosterNote}</FormError>}
@@ -1450,6 +1452,7 @@ export const RehearsalPollModal: React.FC<RehearsalPollModalProps> = ({
               {renderAlreadySet()}
             </section>
           </div>
+          <AboveButtonSlot className="max-w-xl mx-auto pt-6" />
         </PeekingScrollContainer>
 
         {/* CTA bar (hidden while typing: it covered the venue suggestions) */}
@@ -1460,12 +1463,13 @@ export const RehearsalPollModal: React.FC<RehearsalPollModalProps> = ({
         >
           <div className="max-w-xl mx-auto">
             {publishErrorLine && <div className="pb-3">{publishErrorLine}</div>}
-            {(toldCount > 0 || !online) && <p className="bw-body-sm text-muted-foreground pb-3">{whoIsToldLine}</p>}
+            {(toldCount > 0 || !online) && <AboveButton><p className="bw-body-sm text-muted-foreground pb-3">{whoIsToldLine}</p></AboveButton>}
             <PillButton size="lg" onClick={handlePublish} loading={submitting} disabled={!online || rosterLoading || effectiveSlots.length === 0} icon={<Send className="w-5 h-5" />}>
               {submitting ? t('Publishing…') : online ? t('Publish poll') : t('Waiting for signal')}
             </PillButton>
           </div>
         </div>
+        </AboveButtonHome>
         {renderSongPicker(130)}
       </motion.div>
     </AnimatePresence>

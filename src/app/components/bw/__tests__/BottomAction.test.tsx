@@ -2,6 +2,7 @@
 import React from 'react';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { AboveButtonHome, AboveButtonSlot } from '../AboveButton';
 import { BottomAction } from '../BottomAction';
 
 afterEach(cleanup);
@@ -33,4 +34,21 @@ describe('the page’s main action: one or two large words, what it is about ove
     fireEvent.click(screen.getByRole('button', { name: 'Preview' }));
     expect(tap).not.toHaveBeenCalled();
   });
+});
+
+it('with the phone’s text enlarged the line scrolls with the page, the button stays, still described by it', () => {
+  document.body.classList.add('bw-large-text');
+  try {
+    render(
+      <AboveButtonHome>
+        <main><AboveButtonSlot /></main>
+        <footer><BottomAction words="Reply" about="Northwind Conferences" /></footer>
+      </AboveButtonHome>,
+    );
+    expect(screen.getByRole('main').textContent).toBe('Northwind Conferences');
+    expect(screen.getByRole('contentinfo').textContent).toBe('Reply');
+    expect(document.getElementById(screen.getByRole('button').getAttribute('aria-describedby')!)?.textContent).toBe('Northwind Conferences');
+  } finally {
+    document.body.classList.remove('bw-large-text');
+  }
 });

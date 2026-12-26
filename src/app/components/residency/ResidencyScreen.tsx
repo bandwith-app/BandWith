@@ -12,6 +12,7 @@ import { Repeat, ArrowRight } from '@/app/components/icons';
 import { BarTitle } from '@/app/components/bw/BarTitle';
 import { BackButton, PillButton, PillField, Selector } from '@/app/components/bw/Form';
 import { BwSheet, Card, Tag } from '@/app/components/bw/Screen';
+import { SelectPill } from '@/app/components/bw/SelectPill';
 import { Segmented } from '@/app/components/composer/Composer';
 import { DatePicker } from '@/app/components/ui/DatePicker';
 import { TimePicker } from '@/app/components/ui/TimePicker';
@@ -758,7 +759,7 @@ const EndSheet: React.FC<{
       <div className="flex flex-col gap-4">
         <label className="flex flex-col gap-2 bw-label-sm text-muted-foreground">
           {t('Last night')}
-          <select value={last} onChange={(e) => { setError(null); setLast(e.target.value); }} className={cn('h-12 px-4 rounded-full bg-field border border-border bw-body-md', last ? 'text-foreground' : 'text-muted-foreground')}>
+          <SelectPill size="md" value={last} onChange={(e) => { setError(null); setLast(e.target.value); }}>
             <option value="" disabled>
               {t('Pick a date')}
             </option>
@@ -767,7 +768,7 @@ const EndSheet: React.FC<{
                 {dateName(day(d), { weekday: 'short', month: 'short', day: 'numeric' })}
               </option>
             ))}
-          </select>
+          </SelectPill>
         </label>
         {plan && (
           <p className="bw-body-md" aria-live="polite" data-testid="residency-end-summary">

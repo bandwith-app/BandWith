@@ -52,6 +52,8 @@ const EXPRESSIONS: Record<string, () => Promise<string | undefined>> = {
   "Capacitor.getPlatform() === 'ios' ? undefined : [songFileAccept(), SONG_FILE_ACCEPT].filter(Boolean).join(',')": async () => undefined,
   CHAT_FILE_ACCEPT: async () => (await import('../src/lib/chatFiles')).CHAT_FILE_ACCEPT,
   BAND_FILE_ACCEPT: async () => (await import('../src/lib/services/bandFiles')).BAND_FILE_ACCEPT,
+  // Tempo changes' click track or MIDI file: one input, either kind.
+  clockAccept: async () => 'audio/*,.mid,.midi,audio/midi,audio/x-midi',
   SONG_LIST_ACCEPT: async () => (await import('../src/lib/songListImport')).SONG_LIST_ACCEPT,
 };
 

@@ -137,7 +137,8 @@ export function cutText(root: Locator): Promise<string[]> {
       let box: Element = f;
       while (box.parentElement && box.getBoundingClientRect().height >= box.parentElement.getBoundingClientRect().height - 4 && box.parentElement !== top) box = box.parentElement;
       if (box.getBoundingClientRect().height < parseFloat(c.fontSize) * 1.15 || f.clientHeight < parseFloat(c.fontSize)) say('field too low', f.value || f.placeholder);
-      if (pen && !f.value && f.placeholder && !f.matches('textarea')) {
+      // Its example is drawn beside it, on as many lines as it needs (HintField): those words are looked at above.
+      if (pen && !f.value && f.placeholder && !f.matches('textarea') && !f.parentElement?.querySelector(':scope > [data-field-hint]')) {
         // The example has a size of its own (large-text.css).
         pen.font = `${c.fontWeight} ${getComputedStyle(f, '::placeholder').fontSize || c.fontSize} ${c.fontFamily}`;
         const room = f.clientWidth - parseFloat(c.paddingLeft) - parseFloat(c.paddingRight);

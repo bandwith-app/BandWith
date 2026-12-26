@@ -239,7 +239,7 @@ describe('the Duo as a laptop', () => {
   afterEach(() => {
     pose.laptop = false;
   });
-  it('what clients owe is on the upright half, its rows open the flat one, the year comes after', async () => {
+  it('what clients owe is on the upright half, with the year under it; its rows open the flat one', async () => {
     open();
     const list = await screen.findByTestId('money-owing');
     const upright = document.querySelector('.bw-hub-fold') as HTMLElement;
@@ -250,8 +250,9 @@ describe('the Duo as a laptop', () => {
     expect(within(upright).queryByTestId('money-owing-row')).toBeNull();
     expect(within(list).getAllByTestId('money-owing-row').length).toBeGreaterThan(0);
     const year = screen.getByTestId('money-overview');
-    expect(upright.contains(year)).toBe(false);
-    expect(list.compareDocumentPosition(year) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // The first number of the page is the clients', the year's six come second; half of it isn't left empty.
+    expect(upright.contains(year)).toBe(true);
+    expect(within(upright).getByRole('img').compareDocumentPosition(year) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
   it('nobody owes: the whole part is up there, once', async () => {
     mocks.rows.mockResolvedValue({ data: { ...rows, gigs: rows.gigs.map((g) => ({ ...g, paymentStatus: 'paid' })) }, missing: false, error: null });

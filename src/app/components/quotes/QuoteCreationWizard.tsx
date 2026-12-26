@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect, useRef, useCallback } from 'react';
+import { AboveButton, AboveButtonHome, AboveButtonSlot } from '@/app/components/bw/AboveButton';
 import { MetaLine } from '@/app/components/ui/MetaLine';
 import { lineupWords } from '@/lib/lineupWords';
 import { motion, AnimatePresence } from 'motion/react';
@@ -4525,16 +4526,19 @@ const QuoteWizardForm: React.FC<
           </div>
         )}
 
+        <AboveButtonHome>
         <PeekingScrollContainer className="flex-1 px-4 pt-2 pb-6 min-h-0">
           <div className="max-w-xl mx-auto w-full">{!laptopPose && renderOnePage()}</div>
+          {!laptopPose && <AboveButtonSlot className="max-w-xl mx-auto w-full pt-6" />}
         </PeekingScrollContainer>
 
         <div ref={footRef} className="shrink-0">
-          {renderLiveEstimateBar()}
+          <AboveButton>{renderLiveEstimateBar()}</AboveButton>
           <div className="px-4 pt-4 bg-background" style={footerPadBottom}>
             <div className="max-w-xl mx-auto w-full">{!laptopPose && editActionsWithNotice}</div>
           </div>
         </div>
+        </AboveButtonHome>
         {/* Laptop pose: the same sections and actions on the Deck. Like the
             new-quote steps (and the gig wizard), the actions stay pinned to
             the Deck's bottom edge above the bar (`.bw-deck-actions`): in the
@@ -4542,10 +4546,13 @@ const QuoteWizardForm: React.FC<
             Save & share's left half closed the editor (urgent 12-20). */}
         {renderQuoteDesk(
           <>
+            <AboveButtonHome>
             {renderOnePage()}
+            <AboveButtonSlot />
             <div className="bw-deck-actions sticky bottom-0 z-[1] mt-auto -mx-4 -mb-3 px-4 py-3 bg-background">
               <div ref={deckActionsRef}>{editActionsWithNotice}</div>
             </div>
+            </AboveButtonHome>
           </>,
         )}
         {pendingOverlay(laptopPose ? 'screen' : 'pane', laptopPose)}
@@ -4799,13 +4806,15 @@ const QuoteWizardForm: React.FC<
   );
   const stepActions = (
     <div className="flex flex-col gap-3">
-      {missingLine}
+      {missingLine && <AboveButton>{missingLine}</AboveButton>}
       <div className={cn(laptopPose && 'grid grid-cols-[minmax(0,1fr)_minmax(0,1.8fr)] gap-3')}>
         {/* In the laptop pose the header with Save draft is under the quote's preview. */}
         {laptopPose && (
-          <PillButton variant="outline" className="min-w-0" disabled={busy} onClick={() => handleCreate(false)}>
-            {t('Save draft')}
-          </PillButton>
+          <AboveButton>
+            <PillButton variant="outline" className="min-w-0" disabled={busy} onClick={() => handleCreate(false)}>
+              {t('Save draft')}
+            </PillButton>
+          </AboveButton>
         )}
         <BottomAction words={t('Preview')} spoken={t('Preview & send')} icon={<Eye className="w-5 h-5" />} loading={busy} onClick={askSendPreview} />
       </div>
@@ -4850,25 +4859,31 @@ const QuoteWizardForm: React.FC<
       </header>
 
       {/* Scrollable body (on the Deck in Laptop pose, see renderQuoteDesk) */}
+      <AboveButtonHome>
       <PeekingScrollContainer className="flex-1 px-4 pt-2 pb-6 min-h-0">
         <div className="max-w-xl mx-auto w-full">{!laptopPose && stepBody}</div>
+        {!laptopPose && <AboveButtonSlot className="max-w-xl mx-auto w-full pt-6" />}
       </PeekingScrollContainer>
 
       {/* Footer: the total, always in sight, and the one main action. */}
       <div ref={footRef} className="shrink-0 bg-background">
-        {renderLiveEstimateBar()}
+        <AboveButton>{renderLiveEstimateBar()}</AboveButton>
         <div className="px-4 pt-3" style={footerPadBottom}>
           <div className="max-w-xl mx-auto w-full">{!laptopPose && stepActionsWithNotice}</div>
         </div>
       </div>
+      </AboveButtonHome>
       {renderQuoteDesk(
         <>
+          <AboveButtonHome>
           {stepBody}
+          <AboveButtonSlot />
           {/* Like the gig wizard's, the actions stay in reach on the Deck,
               pinned to its bottom edge above the bar (`.bw-deck-actions`). */}
           <div className="bw-deck-actions sticky bottom-0 z-[1] mt-auto -mx-4 -mb-3 px-4 py-3 bg-background">
             <div ref={deckActionsRef}>{stepActionsWithNotice}</div>
           </div>
+          </AboveButtonHome>
         </>,
       )}
       {pendingOverlay(laptopPose ? 'screen' : 'pane', laptopPose)}

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { LIST_TITLE } from '@/app/components/home/HomeLabel';
+import { SongWords } from '@/app/components/strong/SongRows';
 import { ListMusic, Clock, Layers, AlertCircle, GripVertical, Trash2, Check, X } from '@/app/components/icons';
 import { BwSheet, IconButton, PillButton, Tag } from '@/app/components/bw';
 import { RehearsalSetlistSnapshotFinal } from './types';
@@ -157,10 +157,7 @@ export const RehearsalReviewSetlistModal: React.FC<Props> = ({
                 <span className="w-7 h-7 rounded-full border border-sheet-foreground/40 bw-label-sm flex items-center justify-center shrink-0">
                   {i + 1}
                 </span>
-                <div className="flex-1 min-w-0 flex flex-col gap-0.5">
-                  <span className={LIST_TITLE}>{song.titleAtSnapshot}</span>
-                  <span className="bw-body-sm text-sheet-foreground/60 truncate">{song.artistAtSnapshot}</span>
-                </div>
+                <SongWords on title={song.titleAtSnapshot ?? ''} artist={song.artistAtSnapshot} songKey={song.keyAtSnapshot} />
                 <span className="bw-label-md shrink-0">{song.durationAtSnapshot}</span>
                 {onUpdateSnapshot && (
                   <IconButton

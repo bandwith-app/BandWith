@@ -22,7 +22,7 @@ const shot = async (app: App, name: string) => {
 /** Band members, straight from the quiet band email's link (230). */
 const openMembers = async (app: App) => {
   await app.page.goto(`/?go=invite&band=${BAND}`);
-  await expect(app.page.getByRole('heading', { name: app.t('Band members') }).filter({ visible: true }).first()).toBeVisible();
+  await expect(app.page.getByRole('heading', { name: app.t('Members') }).filter({ visible: true }).first()).toBeVisible();
   await app.settle();
 };
 

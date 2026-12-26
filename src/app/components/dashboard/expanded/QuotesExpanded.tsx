@@ -14,7 +14,7 @@ import { PillButton } from '@/app/components/bw/Form';
 import { SegmentedTabs } from '@/app/components/bw/SegmentedTabs';
 import { QuoteGroups } from '@/app/components/quotes/QuoteGroups';
 import { useQuoteSignals } from '@/app/components/quotes/useQuoteSignals';
-import type { QuoteTurn } from '@/lib/quoteTurn';
+import { quoteStateText, quoteTurn, type QuoteTurn } from '@/lib/quoteTurn';
 import { useLaptopPose } from '@/app/components/duo/FoldSplit';
 import { ExpandedCardWrapper, ExpandedTopBar } from './ExpandedCardWrapper';
 import { 
@@ -79,6 +79,8 @@ import { UnsavedChangesSheet } from '@/app/components/bw/UnsavedChanges';
 import { AcademyHelpButton } from '@/app/components/academy/AcademyHelpButton';
 import { isPipelineQuote, quotePipeline, type PipelineTotal } from '@/lib/quotePipeline';
 import { parseLocalDate } from '@/lib/dates';
+import { cn } from '@/app/components/ui/utils';
+import { MoneyHead } from '@/app/components/money/MoneyOverviewCards';
 import { getBandPricing, type CustomService } from '@/lib/services/pricing';
 import { showAppToast, dismissAppToast } from '@/lib/appToast';
 import { outcomeMessage, clientAnswerNotice, gigReasonText, type GigStep } from '@/lib/quoteAnswer';
@@ -1174,19 +1176,6 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
     setIsCreating(true);
   };
 
-  const getProbabilityFromStatus = (status: QuoteStatus): number => {
-    switch (status) {
-      case 'DRAFT': return 20;
-      case 'SENT': return 50;
-      case 'VIEWED': return 55;
-      case 'NEGOTIATING': return 60;
-      case 'ACCEPTED': return 100;
-      case 'DECLINED': return 0;
-      case 'EXPIRED': return 0;
-      default: return 30;
-    }
-  };
-
   // 2.0: the button on a quote's row goes straight to its next step.
   const takeStep = (q: MockQuote, turn: QuoteTurn) => {
     const share = (kind: QuoteMessageKind) => {
@@ -1221,8 +1210,67 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
   const chartMax = Math.max(12000, ...chartQuotes.map(q => q.total));
   const CHART_ROWS = 8;
 
+  const dayOf = (ymd?: string | null) => {
+    const d = ymd ? parseLocalDate(ymd) : null;
+    return d && !isNaN(d.getTime()) ? d.toLocaleDateString(intlLocale(), { month: 'short', day: 'numeric' }) : null;
+  };
+  /** One dot column per open quote: height = value, the lime mark = your turn, as in the list. `named`: each with its amount and its day (the Duo as a laptop). */
+  const chart = (named: boolean) => (
+    <>
+          {chartQuotes.length === 0 ? (
+            <p className="bw-body-sm text-muted-foreground py-6 text-center">{t('No pipeline data')}</p>
+          ) : (
+            <div className={cn('flex justify-around gap-2', !named && 'pt-6')}>
+              {chartQuotes.map((quote, qi) => {
+                const turn = quoteTurn(quote, signals?.[quote.id]);
+                const yours = turn.group === 'turn';
+                const lit = Math.max(2, Math.round(Math.min(1, quote.total / chartMax) * CHART_ROWS));
+                const isActive = activeChartId === quote.id;
+                return (
+                  <button
+                    type="button"
+                    key={quote.id}
+                    onClick={() => (named ? openQuote(quote) : setActiveChartId(isActive ? null : quote.id))}
+                    aria-label={`${quote.eventTitle || quote.clientName}: ${quoteMoney(quote)}${yours ? ` · ${quoteStateText(turn.state, t)}` : ''}`}
+                    className="relative flex flex-col gap-1 items-center cursor-pointer group"
+                  >
+                    <span
+                      className={
+                        named
+                          ? 'mb-1 bw-label-sm whitespace-nowrap'
+                          : 'absolute -top-6 left-1/2 -translate-x-1/2 h-5 px-1.5 rounded-full bg-surface-inverse text-surface-inverse-foreground bw-label-xs inline-flex items-center whitespace-nowrap pointer-events-none transition-opacity ' +
+                            (isActive ? 'opacity-100' : 'opacity-0 group-hover:opacity-100')
+                      }
+                    >
+                      {kShort(quote.total, quote.currency)}
+                    </span>
+                    {Array.from({ length: CHART_ROWS }).map((_, r) => {
+                      const fromBottom = CHART_ROWS - 1 - r;
+                      const on = fromBottom < lit;
+                      return (
+                        <span
+                          key={`${r}-${on ? 'on' : 'off'}`}
+                          className={'w-2.5 h-2.5 rounded-full block' + (on ? ' bw-dot-rise' : '')}
+                          style={{
+                            backgroundColor: on ? 'var(--dot-on)' : 'var(--dot-off)',
+                            ['--d' as string]: `${250 + qi * 60 + fromBottom * 35}ms`,
+                          }}
+                        />
+                      );
+                    })}
+                    <span className="mt-1 min-h-2 flex items-center gap-1.5 bw-label-sm text-muted-foreground whitespace-nowrap">
+                      {yours && <span aria-hidden className="w-2 h-2 rounded-full shrink-0 bg-accent" />}
+                      {named && (dayOf(quote.eventDate) ?? t('TBD'))}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+    </>
+  );
+
   /* 2.0: what the open quotes are worth, in one calm line (what waits for you is first); the chart opens under it. */
-  // Duo in Laptop pose: on the Display, above the hinge.
   const worth = pipeline.length > 0 && !searching && (
           <section className="max-w-[760px] w-full mx-auto" onClick={(e) => e.stopPropagation()}>
             <button
@@ -1247,57 +1295,30 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
               <ChevronDown className={'w-5 h-5 shrink-0 text-muted-foreground transition-transform' + (chartOpen ? ' rotate-180' : '')} aria-hidden />
             </button>
             {chartOpen && (
-              <div id="quotes-chart" className="dark bg-sheet text-sheet-foreground rounded-[20px] mt-1 p-5 pt-4">
-          {/* One dot column per active quote: height = value, colour = likelihood */}
-          {chartQuotes.length === 0 ? (
-            <p className="bw-body-sm text-sheet-foreground/70 py-6 text-center">{t('No pipeline data')}</p>
-          ) : (
-            <div className="flex justify-around gap-2 pt-6">
-              {chartQuotes.map((quote, qi) => {
-                const probability = getProbabilityFromStatus(shownStatus(quote));
-                const lit = Math.max(2, Math.round(Math.min(1, quote.total / chartMax) * CHART_ROWS));
-                const onColor = probability > 70 ? 'var(--accent)' : probability > 40 ? 'var(--sheet-fg)' : 'color-mix(in srgb, var(--sheet-fg) 45%, transparent)';
-                const isActive = activeChartId === quote.id;
-                return (
-                  <button
-                    type="button"
-                    key={quote.id}
-                    onClick={() => setActiveChartId(isActive ? null : quote.id)}
-                    aria-label={`${quote.eventTitle || quote.clientName}: ${quoteMoney(quote)}`}
-                    className="relative flex flex-col gap-1 items-center cursor-pointer group"
-                  >
-                    <span
-                      className={
-                        'absolute -top-6 left-1/2 -translate-x-1/2 h-5 px-1.5 rounded-full bg-surface-inverse text-surface-inverse-foreground bw-label-xs inline-flex items-center whitespace-nowrap pointer-events-none transition-opacity ' +
-                        (isActive ? 'opacity-100' : 'opacity-0 group-hover:opacity-100')
-                      }
-                    >
-                      {kShort(quote.total, quote.currency)}
-                    </span>
-                    {Array.from({ length: CHART_ROWS }).map((_, r) => {
-                      const fromBottom = CHART_ROWS - 1 - r;
-                      const on = fromBottom < lit;
-                      return (
-                        <span
-                          key={`${r}-${on ? 'on' : 'off'}`}
-                          className={'w-2.5 h-2.5 rounded-full block' + (on ? ' bw-dot-rise' : '')}
-                          style={{
-                            backgroundColor: on ? onColor : 'color-mix(in srgb, var(--sheet-fg) 12%, transparent)',
-                            ['--d' as string]: `${250 + qi * 60 + fromBottom * 35}ms`,
-                          }}
-                        />
-                      );
-                    })}
-                  </button>
-                );
-              })}
-            </div>
-          )}
-
-              </div>
+              <Card id="quotes-chart" data-testid="quotes-chart" className="mt-1 p-5 pt-4">
+                {chart(false)}
+              </Card>
             )}
           </section>
         );
+
+  /** The Duo as a laptop: the upright half is read from a distance, so the total is big and nothing is folded. */
+  const worthUpright = pipeline.length > 0 && !searching && (
+    <section data-bw-display className="max-w-[728px] w-full mx-auto flex flex-col gap-4" onClick={(e) => e.stopPropagation()}>
+      <div className="flex flex-col gap-3" data-testid="quotes-pipeline">
+        {pipeline.map((row, i) => (
+          <div key={row.currency} data-testid={`quotes-pipeline-${row.currency}`}>
+            <MoneyHead
+              title={row.count === 1 ? t('{count} open quote', { count: row.count }) : t('{count} open quotes', { count: row.count })}
+              total={formatQuoteMoney(row.total, currencySymbol(row.currency), intlLocale())}
+              rank={i === 0 ? 1 : 2}
+            />
+          </div>
+        ))}
+      </div>
+      {chartQuotes.length > 0 && <Card data-testid="quotes-chart">{chart(true)}</Card>}
+    </section>
+  );
 
   return (
     <ExpandedCardWrapper
@@ -1328,7 +1349,7 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
             <IconButton label={t('New quote')} variant="filled" icon={<Plus />} onClick={startNewQuote} />
           </>
         }
-        display={laptop ? worth : null}
+        display={laptop ? worthUpright : null}
       />
 
       <div

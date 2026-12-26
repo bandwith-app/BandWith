@@ -60,6 +60,9 @@ describe('ScreenHeader, pinned', () => {
     render(<ScreenHeader sticky collapseTitle="Verträge & Docs" title="Verträge & Docs" onBack={() => {}} />);
     const name = document.querySelector('.bw-head-row [aria-hidden].bw-whole-words')!;
     expect(name.textContent).toBe('Verträge & Docs');
+    // A long name takes two lines beside Back, never "ROOFTOP SE…" (12-26).
+    expect(name.classList.contains('truncate')).toBe(false);
+    expect(name.classList.contains('line-clamp-2')).toBe(true);
     expect(name.classList.contains('invisible')).toBe(true);
     under = 80;
     act(() => { window.dispatchEvent(new Event('scroll')); });

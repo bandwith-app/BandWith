@@ -104,7 +104,7 @@ export const ResidencyEntry: React.FC<ResidencyEntryProps> = ({ onCreated, onPre
               >
                 <header className="shrink-0 px-4" style={{ paddingTop: 'var(--safe-top)' }}>
                   <div className="h-14 flex items-center gap-3">
-                    <NavBackButton pane label={t('Back')} size="sm" onClick={leave} />
+                    <NavBackButton pane label={t('Back')} onClick={leave} />
                     <h2 className="bw-h2 flex-1 min-w-0 truncate">{t('New residency')}</h2>
                   </div>
                 </header>

@@ -36,7 +36,9 @@ describe('the site’s New gig demo', () => {
     const rows = labels();
     expect(rows).toEqual(['Date', 'Starts', 'Ends', 'Place', 'Name', 'Who plays', 'Client', 'Kind of gig', 'Load-in and soundcheck', 'What this gig needs']);
     // The app's page, from its first row to its last: each label is there, one after the other.
-    const page = app.slice(app.indexOf('const renderPhonePage ='), app.indexOf('ACCORDION EDIT VIEW'));
+    // The rows and, under them, the extras: phone, tablet and computer share both.
+    const page = app.slice(app.indexOf('const renderRows ='), app.indexOf('const renderPhonePage ='));
+    expect(app.slice(app.indexOf('const renderPhonePage ='), app.indexOf('const renderCreate ='))).toMatch(/renderRows\(\)[\s\S]*renderExtras\(\)/);
     const at = rows.map((r) => page.search(new RegExp(`(label|title)=\\{t\\('${r}'`)));
     expect(at.every((i) => i >= 0), JSON.stringify(rows.map((r, i) => [r, at[i]]))).toBe(true);
     expect([...at].sort((a, b) => a - b)).toEqual(at);

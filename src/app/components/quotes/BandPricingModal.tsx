@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { AboveButton, AboveButtonHome, AboveButtonSlot } from '@/app/components/bw/AboveButton';
 import { createPortal } from 'react-dom';
 import { stageUnitsFor, withStageUnits, type StageUnits } from '@/lib/stageUnits';
 import { useSystemBack } from '@/lib/backStack';
@@ -1057,6 +1058,12 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
 
   // Portaled above everything (z-130), so it also opens on top of a quote
   // detail / PDF sheet when reached from "Complete your band branding".
+  const sampleParts: [string, string][] = [
+    [t('Lineup'), `${money(sampleQuote.coreMusiciansCost)}${sampleQuote.bandMarkupCost > 0 ? ` + ${t('extra {amount}', { amount: money(sampleQuote.bandMarkupCost) })}` : ''}`],
+    [t('Sound'), sampleQuote.productionCost > 0 ? money(sampleQuote.productionCost) : t('incl.')],
+    [t('Travel'), sampleQuote.travelCost > 0 ? money(sampleQuote.travelCost) : t('incl.')],
+    ...(sampleTax ? [[t('Incl. {tax}', { tax: sampleTax }), money(sampleQuote.totalWithVat)] as [string, string]] : []),
+  ];
   // What a quote comes to with these prices.
   const sample = pricesReady && (
     <div data-testid="pricing-sample" className="[@media(max-height:480px)]:hidden flex flex-col gap-1">
@@ -1069,15 +1076,28 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
           <DotAmount text={sampleNet} size={32} label={t('Net {amount}', { amount: sampleNet })} className="bw-h2" />
         </div>
       </div>
-      <p className="bw-label-xs text-muted-foreground [overflow-wrap:anywhere]">
-        {t('Lineup')} {money(sampleQuote.coreMusiciansCost)}
-        {sampleQuote.bandMarkupCost > 0 ? ` + ${t('extra {amount}', { amount: money(sampleQuote.bandMarkupCost) })}` : ''}
-        {` · ${t('Sound')} `}
-        {sampleQuote.productionCost > 0 ? money(sampleQuote.productionCost) : t('incl.')}
-        {` · ${t('Travel')} `}
-        {sampleQuote.travelCost > 0 ? money(sampleQuote.travelCost) : t('incl.')}
-        {sampleTax ? ` · ${t('Incl. {tax}', { tax: sampleTax })} ${money(sampleQuote.totalWithVat)}` : ''}
-      </p>
+      {!laptop && (
+        <p className="bw-label-xs text-muted-foreground [overflow-wrap:anywhere]">
+          {t('Lineup')} {money(sampleQuote.coreMusiciansCost)}
+          {sampleQuote.bandMarkupCost > 0 ? ` + ${t('extra {amount}', { amount: money(sampleQuote.bandMarkupCost) })}` : ''}
+          {` · ${t('Sound')} `}
+          {sampleQuote.productionCost > 0 ? money(sampleQuote.productionCost) : t('incl.')}
+          {` · ${t('Travel')} `}
+          {sampleQuote.travelCost > 0 ? money(sampleQuote.travelCost) : t('incl.')}
+          {sampleTax ? ` · ${t('Incl. {tax}', { tax: sampleTax })} ${money(sampleQuote.totalWithVat)}` : ''}
+        </p>
+      )}
+      {/* The Duo as a laptop has room on the upright half: what the price is made of, one line each. */}
+      {laptop && (
+        <dl className="mt-3 flex flex-col">
+          {sampleParts.map(([name, value]) => (
+            <div key={name} className="flex items-baseline justify-between gap-4 py-2 border-b border-border last:border-b-0">
+              <dt className="bw-body-md min-w-0 [overflow-wrap:anywhere]">{name}</dt>
+              <dd className="bw-body-md tabular-nums shrink-0">{value}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
     </div>
   );
 
@@ -1090,6 +1110,7 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
       className="bw-pane-detail fixed inset-0 z-[130] bg-background text-foreground flex flex-col overflow-hidden"
       style={{ overscrollBehaviorX: 'none', touchAction: 'pan-y' }}
     >
+      <AboveButtonHome>
       {/* bw-fold-form: on the Duo as a laptop the title and the sample quote hold the upright half, the parts scroll on the flat one. */}
       <div ref={pageRef} className="bw-fold-form @container flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain">
         <FoldColumn split={laptop}>
@@ -2544,6 +2565,7 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
               </Section>
             </>,
           )}
+          <AboveButtonSlot />
           {/* Every rate and service, not one part's: at the end of the page. */}
           {pricesReady && (
             <div className="pt-3 px-1">
@@ -2569,7 +2591,7 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
       {/* What a quote comes to with these prices, always in sight, and Save: the same foot as New quote. */}
       <div className="shrink-0 pt-3 bg-background" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
         <div className="px-4 max-w-2xl mx-auto w-full flex flex-col gap-3">
-          {!laptop && sample}
+          {!laptop && <AboveButton>{sample}</AboveButton>}
           {save.error && !savePricesFailed && <ActionError message={save.error} onRetry={() => void save.retry()} retrying={saving} />}
           {savePricesFailed && (
             <p role="alert" className="bw-body-sm text-destructive text-center">
@@ -2597,6 +2619,7 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
           </PillButton>
         </div>
       </div>
+      </AboveButtonHome>
       {guard.sheet}
     </motion.div>,
     document.body,

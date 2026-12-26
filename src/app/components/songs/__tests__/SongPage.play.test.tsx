@@ -1000,6 +1000,7 @@ describe('beside its list, on two columns', () => {
   const back = () => within(page()).queryByRole('button', { name: 'Back to the list' });
   afterEach(() => {
     document.documentElement.removeAttribute('data-bw-two-pane');
+    document.documentElement.removeAttribute('data-bw-wide');
   });
 
   it('Play gives the song the whole window, as on a phone; Back to the list stops it there', () => {
@@ -1025,6 +1026,21 @@ describe('beside its list, on two columns', () => {
     expect(document.documentElement.hasAttribute('data-bw-song-full')).toBe(false);
     expect(state()).toBe('stopped');
     expect(away()).toBe(false);
+    expect(p.onClose).not.toHaveBeenCalled();
+  });
+
+  it('a tablet held upright: Play gives it the whole window too, Back to the list puts it beside the list again', () => {
+    document.documentElement.setAttribute('data-bw-wide', '');
+    const { p } = show({ pane: true });
+    expect(whole()).toBe(false);
+    press();
+    expect(whole()).toBe(true);
+    expect(document.documentElement.hasAttribute('data-bw-song-full')).toBe(true);
+    wait(COUNTED);
+    tap(music());
+    tap(back()!);
+    expect(whole()).toBe(false);
+    expect(state()).toBe('stopped');
     expect(p.onClose).not.toHaveBeenCalled();
   });
 

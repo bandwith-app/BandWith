@@ -1,3 +1,4 @@
+import React from 'react';
 import { watchSize } from '@/lib/watchSize';
 import { installWholeWords } from '@/lib/wholeWords';
 
@@ -10,6 +11,12 @@ import { installWholeWords } from '@/lib/wholeWords';
  */
 const PROBE_PX = 20;
 const LARGE = 1.25;
+
+const listeners = new Set<() => void>();
+const isLarge = () => document.body.classList.contains('bw-large-text');
+/** Whether the phone's text is enlarged (130% or more), for a layout that css alone can't change. */
+export const useLargeText = () =>
+  React.useSyncExternalStore((tell) => (listeners.add(tell), () => listeners.delete(tell)), isLarge, () => false);
 
 export function installTextScale(): () => void {
   if (typeof ResizeObserver === 'undefined') return () => {};
@@ -25,7 +32,10 @@ export function installTextScale(): () => void {
     const large = scale >= LARGE;
     if (large) document.body.style.setProperty('--bw-text-scale', String(scale));
     else document.body.style.removeProperty('--bw-text-scale');
-    if (document.body.classList.contains('bw-large-text') !== large) document.body.classList.toggle('bw-large-text', large);
+    if (isLarge() !== large) {
+      document.body.classList.toggle('bw-large-text', large);
+      listeners.forEach((l) => l());
+    }
     if (scale === was) return;
     was = scale;
     stopWords?.();

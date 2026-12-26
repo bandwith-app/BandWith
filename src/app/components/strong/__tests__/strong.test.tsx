@@ -8,7 +8,7 @@ import { MusicDisplay, type DisplaySong } from '../MusicDisplay';
 import { Facts } from '../Facts';
 import { MusicDots } from '../MusicDots';
 import { NextStep } from '../NextStep';
-import { LearningCard, SetlistDisplay, SongFactsRow, SongKey, SongPlace } from '../SongRows';
+import { LearningCard, SetlistDisplay, SongFactsRow, SongPlace } from '../SongRows';
 
 const songs = (known: number): DisplaySong[] => Array.from({ length: 12 }, (_, i) => ({ title: `Song ${i + 1}`, seconds: i < known ? 200 : 0 }));
 /** What a screen reader gets: the names of the pictures and the words not hidden. */
@@ -123,9 +123,9 @@ describe('a date far away says its year', () => {
 
 describe('a song in a list', () => {
   it('its key is written as a musician writes it, on every list', () => {
-    const { container } = render(<><SongKey songKey="Ebm" /><SongKey songKey="F#" /></>);
+    const { container } = render(<><SongFactsRow songKey="Ebm" /><SongFactsRow songKey="F#" /></>);
     expect([...container.children].map((e) => e.textContent)).toEqual(['E♭m', 'F♯']);
-    expect(container.firstElementChild!.className).toContain('normal-case');
+    expect([...container.children].map((e) => e.querySelector('.normal-case')?.textContent)).toEqual(['E♭m', 'F♯']);
     // The app's own flat and sharp, as beside a moved key.
     expect(container.querySelectorAll('[data-acc-glyph]')).toHaveLength(2);
   });
@@ -183,10 +183,10 @@ describe('where a song is', () => {
 });
 
 describe('a song played in another key', () => {
-  it('says by how much at the end of its row, and where it is', () => {
-    const { container, rerender } = render(<SongKey songKey="D" own="C" />);
+  it('says by how much in its row, and where it is', () => {
+    const { container, rerender } = render(<SongFactsRow songKey="D" own="C" />);
     expect(container.querySelector('[data-moved="2"]')!.textContent).toContain('D +2');
-    rerender(<SongKey songKey="D" own="D" />);
+    rerender(<SongFactsRow songKey="D" own="D" />);
     expect(container.textContent).toBe('D');
     rerender(<SongPlace name="My version" songKey="D" own="C" />);
     expect(container.textContent).toMatch(/^My version · D \+2/);

@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect, useLayoutEffect, useCallback, useRef } from 'react';
+import { AboveButton, AboveButtonHome, AboveButtonSlot } from '@/app/components/bw/AboveButton';
 import { motion, AnimatePresence, useIsPresent } from 'motion/react';
 import {
   ArrowUpRight,
@@ -44,9 +45,10 @@ import { stageUnitsFor } from '@/lib/stageUnits';
 import { agreedFromQuote, differsFromAgreed, feeNoteOf } from '@/lib/gigAmount';
 import { StatusDot } from '@/app/components/bw/StatusDot';
 import { cn } from '@/app/components/ui/utils';
+import { PERSON_NAME } from '@/app/components/home/HomeLabel';
 import { useRailAction, useRailOwnsChrome } from '@/lib/railActions';
 import { BottomAction, DotText } from '@/app/components/bw';
-import { IconButton, NavBackButton, BwSheet } from '@/app/components/bw/Screen';
+import { HeadName, IconButton, NavBackButton, BwSheet } from '@/app/components/bw/Screen';
 import { PillButton, Selector } from '@/app/components/bw/Form';
 import { PollSongsNotSaved } from '@/app/components/rehearsal/PollSongsNotSaved';
 import { usePollSongsWaiting } from '@/lib/pollSongsRetry';
@@ -2318,6 +2320,18 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   const expenseTotal = spent.reduce((n, e) => n + e.amount, 0);
   // Audit 12-15 D-15: a booked sub is paid out of the band fee too.
   const subsBooked = canSeeSubs ? bookedSubs(deputyRequests) : [];
+  /**
+   * The fee at the end of a lineup row; a sub's is the one agreed in their request. When others have theirs,
+   * a row without one says so: blank, it read as if they play for free. Never claimed of a fee that couldn't be read.
+   */
+  const feeOfRow = (m: ResolvedMember) => {
+    const sub = canSeeSubs && coverOf(m) ? deputyRequests.find((r) => r.status === 'available' && r.replaces_user_id === m.userId) : undefined;
+    if (!sub && (m.status === 'declined' || !(isAdmin || m.userId === currentUserId))) return null;
+    const fee = Number(sub ? sub.fee_offered : m.fee) || 0;
+    if (fee > 0) return <span className="bw-label-md shrink-0">{sub?.currency ? formatMoneyCentsIn(currencySymbol(sub.currency), fee) : formatCurrencyExact(fee)}</span>;
+    if (!isAdmin || isQuote || (!sub && m.feeNotRead) || !activeMembers.some((x) => x.fee > 0)) return null;
+    return <span className="bw-body-sm text-muted-foreground shrink-0">{t('No fee set')}</span>;
+  };
   const bandFund = gigBandFund(bandFeeNum, payoutTotal + subsBooked.reduce((n, s) => n + s.fee, 0), spent);
   const bandFundPct = bandFeeNum > 0 && bandFund > 0 ? Math.round((bandFund / bandFeeNum) * 100) : null;
   const canAddExpense = isAdmin && eventType === 'gig' && !isPersonalGig && !!event.band_id && !!event.eventId;
@@ -2835,7 +2849,6 @@ export const EventDetail: React.FC<EventDetailProps> = ({
       <AcademyHelpButton
         article={isPersonalGig ? 'personal-gigs' : isRehearsal ? 'the-rehearsal-page' : isQuote ? 'quotes-overview' : 'gig-workspace'}
         variant="event"
-        size="sm"
         className="ml-auto"
       />
       {/* On the day the Stage entry is the bottom primary instead (U2.2). */}
@@ -2847,7 +2860,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
             setIsStageOpen(true);
           }}
           aria-label={openStageLabel}
-          className="relative h-9 pl-2.5 pr-3.5 rounded-full border-[1.5px] border-current flex items-center justify-center gap-1 shrink-0 active:scale-[var(--press-scale)] transition-transform cursor-pointer after:absolute after:-inset-1.5 after:content-['']"
+          className="h-11 pl-3 pr-4 rounded-full border-[1.5px] border-current flex items-center justify-center gap-1 shrink-0 active:scale-[var(--press-scale)] transition-transform cursor-pointer"
           // Quiet beside Pick songs.
           style={isGigDay && primary?.kind !== 'pickSongs' ? heroChipStyle : undefined}
         >
@@ -2857,7 +2870,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
         </button>
       )}
       {/* Edit, calendar, revert, delete / drop out: one Options sheet (U2.2). */}
-      {optionActions.length > 0 && !optionsInRail && <OptionsButton variant="event" size="sm" onClick={openOptions} />}
+      {optionActions.length > 0 && !optionsInRail && <OptionsButton variant="event" onClick={openOptions} />}
     </>
   );
   // Pinned while the page is scrolled; the iPhone Duo has these in its rail.
@@ -4009,7 +4022,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
           <div role="group" aria-label={isQuote ? t('Are you free?') : isRehearsal ? t('Are you coming?') : t('Are you in?')} {...spot('answer')} data-spot-inset className="rounded-[24px] p-4">
           <div className={cn('mx-auto w-full', tab ? 'max-w-[1120px] @min-[700px]:px-4' : 'max-w-[640px]')}>
             {/* A residency checks each of its nights itself. */}
-            {!event.seriesId && <AlsoThatDay what={alsoOn(allEvents, { eventId: event.eventId, date: event.date }, t('Event'))} className="pb-2.5" />}
+            {!event.seriesId && <AboveButton><AlsoThatDay what={alsoOn(allEvents, { eventId: event.eventId, date: event.date }, t('Event'))} className="pb-2.5" /></AboveButton>}
             {showRsvpCard && event.seriesId ? (
               <ResidencyAnswerBar
                 seriesId={event.seriesId}
@@ -4024,6 +4037,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
               />
             ) : showRsvpCard ? (
               <div className="flex flex-col gap-2.5">
+                <AboveButton>
                 <div className="flex flex-col gap-1">
                   <h2 className="bw-label-md">{isQuote ? t('Are you free?') : t('Are you in?')}</h2>
                   {/* With no tile above to say it, the fee was far down the page: it is part of the question. */}
@@ -4033,6 +4047,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                     </span>
                   )}
                 </div>
+                </AboveButton>
                 <div className="grid grid-cols-2 gap-2">
                   {/* The same two answers as on Home and in the inbox (2.0). No check: that says an answer is given. */}
                   <PillButton variant="primary" size="md" onClick={handleAccept} disabled={isSubmitting}>
@@ -4063,7 +4078,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
           data-testid="ed-primary-bar"
           data-primary={primary.kind}
           aria-label={t('Next step')}
-          className={cn('@container', !tabletop && '-mt-6', 'bw-ed-primary-bar sticky bottom-0 z-10 dark bg-sheet text-sheet-foreground rounded-t-[24px] px-4 pt-3 shadow-[0_-8px_24px_rgba(0,0,0,0.18)]')}
+          className={cn('@container', !tabletop && '-mt-6', 'bw-ed-primary-bar sticky bottom-0 z-10 dark bg-sheet text-sheet-foreground rounded-t-[24px] px-4 pt-3')}
           style={{ paddingBottom: 'calc(var(--safe-bottom) + 12px)' }}
         >
           <div className={cn('mx-auto w-full', tab ? 'max-w-[1120px] @min-[700px]:px-4' : 'max-w-[640px]')}>
@@ -4184,8 +4199,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
               style={{ paddingTop: 'calc(var(--wizard-header-pt, max(var(--safe-top), 44px)) + 4px)' }}
             >
               <div className="flex items-center justify-between gap-3 h-11 -mt-1">
-                <IconButton label={t('Back')} icon={<ArrowLeft />} variant="event" size="sm" onClick={onClose} offlineMark />
-                {!heroUnderBar && <p className="bw-h3 flex-1 min-w-0 truncate">{event.title}</p>}
+                <IconButton label={t('Back')} icon={<ArrowLeft />} variant="event" onClick={onClose} offlineMark />
+                {!heroUnderBar && <HeadName shown>{event.title}</HeadName>}
                 {topBarActions}
               </div>
               {jumpTargets.length > 0 && (
@@ -4231,7 +4246,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
             >
               {/* Top bar: back + stage mode / options (pinned below once scrolled) */}
               <div className={cn('bw-ed-topbar flex items-center justify-between gap-3 h-11 -mt-1 empty:hidden', pinnedBar && 'invisible')}>
-                <NavBackButton pane variant="event" size="sm" onClick={onClose} />
+                <NavBackButton pane variant="event" onClick={onClose} />
                 {topBarActions}
               </div>
 
@@ -4328,9 +4343,12 @@ export const EventDetail: React.FC<EventDetailProps> = ({
             }}
           />
 
+          <AboveButtonHome>
           {/* ═══ CONTENT SHEET ═══ */}
           {/* A short page (a personal gig, 111) still reaches the bottom of the screen. */}
           <div className={cn('bw-ed-sheet @container relative -mt-8 grow shrink-0 flex flex-col rounded-t-[32px] bg-background', !tabletop && (showAnswerBar || (primary && primaryText)) && 'pb-6')}>
+            {/* With large text the question (or what the next step is about) is the first thing under the date, its buttons alone at the bottom. */}
+            {(showAnswerBar || (primary && primaryText)) && <AboveButtonSlot className={cn('mx-auto w-full px-4 pt-5', tab ? 'max-w-[1120px]' : 'max-w-[640px]')} />}
             <div
               className={cn(
                 // Grows on a short page: the bar under it is at the bottom of the window, not in the middle.
@@ -4593,6 +4611,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
             {tabletop && bottomBars}
           </div>
           {!tabletop && bottomBars}
+          </AboveButtonHome>
         </div>
 
         <UnsavedChangesSheet
@@ -4803,9 +4822,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                         className="flex items-center justify-between gap-3 rounded-[16px] bg-card px-3 py-3"
                       >
                         <MemberRow member={m} availability={isQuote} noWord={m.unread} detail={m.offLineup ? t('Not on the lineup') : undefined} />
-                        {(isAdmin || m.userId === currentUserId) && m.fee > 0 && m.status !== 'declined' && (
-                          <span className="bw-label-md shrink-0">{formatCurrencyExact(m.fee)}</span>
-                        )}
+                        {feeOfRow(m)}
                         {/* Subs are asked once the gig is confirmed: the server refuses before (178). */}
                         {canFindDeputy && !isQuote && m.status === 'declined' && !coverOf(m) && (
                           <PillButton size="sm" variant="dark" fullWidth={false} className="shrink-0" onClick={() => setDeputyFor(m)}>
@@ -4830,7 +4847,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                                 onClick={() => setDeputyFor(replaced || resolvedMembers.find((m) => m.status === 'declined') || null)}
                               >
                                 <span className="flex-1 min-w-0 flex flex-col gap-0.5">
-                                  <span className="bw-label-md truncate">{r.deputy_name}</span>
+                                  <span className={PERSON_NAME}>{r.deputy_name}</span>
                                   <span className="bw-body-sm text-muted-foreground truncate">
                                     {[
                                       replaced ? t('for {name}', { name: replaced.name }) : r.role,

@@ -371,7 +371,7 @@ function useRow(item: TurnItem, isAdmin: boolean, h: YourTurnHandlers): RowView 
         icon: <Users />,
         title: item.event.title || t('Untitled Event'),
         kind: item.people.length > 1 ? t("{count} can't make it", { count: item.people.length }) : one.me ? t("You can't make it") : t("{name} can't make it", { name: one.name.split(' ')[0] }),
-        meta: shortDate(item.event.date),
+        meta: [shortDate(item.event.date), clockRange(item.event.start, item.event.end), item.event.place].filter(Boolean).join(' · '),
         tone: eventTone(item.event.type),
         action: t('Find a sub', { context: 'button' }),
         onAction: () => openAt(item.event.id, { kind: 'lineup', id: one.userId, parts: [FIND_SUB] }, () => h.onOpenEvent(item.event.id, item.event.date ?? undefined)),
@@ -385,7 +385,7 @@ function useRow(item: TurnItem, isAdmin: boolean, h: YourTurnHandlers): RowView 
           item.pending.length === 1
             ? t("{name} hasn't answered", { name: item.pending[0].split(' ')[0] })
             : t("{count} haven't answered", { count: item.pending.length }),
-        meta: shortDate(item.event.date),
+        meta: [shortDate(item.event.date), clockRange(item.event.start, item.event.end), item.event.place].filter(Boolean).join(' · '),
         tone: eventTone(item.event.type),
         action: t('Open', { context: 'verb' }),
         onAction: () => openAt(item.event.id, { kind: 'lineup' }, () => h.onOpenEvent(item.event.id, item.event.date ?? undefined)),
@@ -549,7 +549,7 @@ const RowHead: React.FC<{ row: RowView; lead?: Lead }> = ({ row, lead }) => (
         <span className="min-w-0 [overflow-wrap:break-word]" data-part="kind">{row.kind}</span>
       </span>
       <span className={cn(ROW_TITLE, '[overflow-wrap:break-word]')} data-part="title">{row.title}</span>
-      {row.meta && <MetaLine text={row.meta} className="bw-label-sm text-muted-foreground" />}
+      {row.meta && <MetaLine wholeWords text={row.meta} className="bw-label-sm text-muted-foreground" />}
     </span>
   </>
 );
@@ -611,10 +611,13 @@ const TurnRow: React.FC<{ item: TurnItem; first: boolean; isAdmin: boolean; hand
         // The row's subject is in the name: "Pay: Summer Fest Opening, Payouts due".
         aria-label={`${row.action}: ${row.subject ?? row.title}, ${row.kind}`}
         className={cn(
-          'ml-auto shrink-0 min-h-11 min-w-11 px-4 rounded-full bw-label-sm whitespace-nowrap',
+          'shrink-0 min-h-11 min-w-11 px-4 rounded-full',
+          // Under the large one it is as wide as the card, as the answers are.
+          large ? 'w-full bw-button-sm' : 'ml-auto bw-label-sm whitespace-nowrap',
           'transition-transform active:scale-[var(--press-scale,0.97)]',
           'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground',
-          first ? 'bg-surface-inverse text-surface-inverse-foreground' : 'border-[1.5px] border-foreground/40 text-foreground',
+          // The page's one main action, in lime; on the day of a gig that is Live.
+          first && !calm ? 'bg-accent text-accent-foreground' : 'border-[1.5px] border-foreground/40 text-foreground',
         )}
       >
         {row.action}

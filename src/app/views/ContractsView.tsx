@@ -2316,7 +2316,7 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
             <div className="shrink-0 px-4 pt-3 bg-background" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
               <div className="max-w-[544px] w-full flex flex-col gap-2">
                 {conflict ? (
-                  <div className="flex flex-col gap-3" data-testid="contract-changed">
+                  <div className="flex flex-col gap-3" data-bar-panel data-testid="contract-changed">
                     <p role="alert" className="bw-body-md flex gap-3 items-start">
                       <AlertTriangle className="w-5 h-5 shrink-0 mt-0.5" aria-hidden />
                       <span className="min-w-0">

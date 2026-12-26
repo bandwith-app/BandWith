@@ -452,7 +452,7 @@ export function yourTurn(input: YourTurnInput): TurnItem[] {
       if (sid && inSeries.has(sid)) continue;
       if (sid) inSeries.add(sid);
       const d = eventDay(e);
-      items.push({ kind: 'out', id: `out-${id}`, event: { id, title: e.title || '', date: d || null, type, ...(sid ? { seriesId: sid } : {}) }, people, sortKey: d || '9999' });
+      items.push({ kind: 'out', id: `out-${id}`, event: { id, title: e.title || '', date: d || null, type, ...(sid ? { seriesId: sid } : {}), ...whenWhere(e) }, people, sortKey: d || '9999' });
     }
   }
 
@@ -473,7 +473,7 @@ export function yourTurn(input: YourTurnInput): TurnItem[] {
       items.push({
         kind: 'lineup',
         id: `lineup-${id}`,
-        event: { id, title: e.title || '', date: d, type: typeOf(e), ...(sid ? { seriesId: sid } : {}) },
+        event: { id, title: e.title || '', date: d, type: typeOf(e), ...(sid ? { seriesId: sid } : {}), ...whenWhere(e) },
         pending,
         sortKey: d,
       });

@@ -273,9 +273,29 @@
   padding-top: calc(var(--wizard-header-pt, max(var(--safe-top), 44px)) + 60px);
   padding-bottom: 20px;
 }
-/* The client, the day and the total rest at the Display's foot. */
-:root[data-bw-posture="tabletop"]:not([data-keyboard="open"]) .bw-quote-page > header > div > :last-child {
+/* Back and More are in the rail: the day starts at the top, as on the gig's page. */
+:root[data-bw-rail-host][data-bw-posture="tabletop"]:not([data-keyboard="open"]) .bw-quote-page > header > div {
+  padding-top: calc(var(--wizard-header-pt, max(var(--safe-top), 44px)) + 12px);
+}
+/* Only the day steps aside for the clock: the name, the price and what the client said run the full width. */
+:root[data-bw-rail-host][data-bw-posture="tabletop"] .bw-quote-page > header {
+  padding-inline: 0;
+}
+:root[data-bw-rail-host][data-bw-posture="tabletop"] .bw-quote-page > header > div {
+  margin-inline: auto !important;
+}
+:root[data-bw-rail-host][data-bw-posture="tabletop"][data-bw-status-edge="left"] .bw-quote-page .bw-quote-day {
+  padding-inline-start: max(0px, calc(var(--bw-status-clear-left, 0px) - 1rem));
+}
+/* What the client said, or where the quote is, rests at the Display's foot, over the buttons that answer it. */
+.bw-quote-said {
   margin-top: auto;
+}
+.bw-quote-said > div > div {
+  background: color-mix(in srgb, currentColor 10%, transparent);
+}
+.bw-quote-said .text-muted-foreground {
+  color: inherit;
 }
 :root[data-bw-posture="tabletop"]:not([data-keyboard="open"]) .bw-quote-page > .bw-quote-sheet {
   margin-top: 0;

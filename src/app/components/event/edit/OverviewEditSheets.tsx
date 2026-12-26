@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { AboveButton } from '@/app/components/bw/AboveButton';
 import { MapPin } from '@/app/components/icons';
 import { BwSheet } from '@/app/components/bw/Screen';
 import { FormError, PillButton, PillField, Selector } from '@/app/components/bw/Form';
@@ -177,9 +178,11 @@ const EditSheet: React.FC<{
         <div className="flex flex-col gap-2">
           {error && <FormError>{error}</FormError>}
           <div className="grid grid-cols-[2fr_3fr] gap-3">
+            <AboveButton>
             <PillButton variant="outline" size="lg" onClick={requestClose} disabled={saving}>
               {t('Cancel')}
             </PillButton>
+            </AboveButton>
             <PillButton
               variant="primary"
               size="lg"
@@ -192,9 +195,11 @@ const EditSheet: React.FC<{
             </PillButton>
           </div>
           {saveHint && dirty && !canSave && (
-            <p id={hintId} className="text-sm text-muted-foreground text-center">
-              {saveHint}
-            </p>
+            <AboveButton>
+              <p id={hintId} className="text-sm text-muted-foreground text-center">
+                {saveHint}
+              </p>
+            </AboveButton>
           )}
         </div>
       }

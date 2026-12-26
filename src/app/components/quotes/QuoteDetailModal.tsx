@@ -1,5 +1,6 @@
 import { useTravelCheck } from '@/lib/quoteTravelCheck';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { AboveButtonHome, AboveButtonSlot } from '@/app/components/bw/AboveButton';
 import { useWayBack } from '@/app/hooks/useAfterClose';
 import { measureToastClear, useToastClear } from '@/app/hooks/useToastClear';
 import { BalanceRequestSheet } from '@/app/components/quotes/BalanceRequestSheet';
@@ -21,6 +22,7 @@ import { cn } from '@/app/components/ui/utils';
 import { OptionsSheet, type SheetAction } from '@/app/components/bw/Sheets';
 import { FoldCard } from '@/app/components/bw/FoldCard';
 import { Card, HeaderAction, NavBackButton } from '@/app/components/bw/Screen';
+import { useLaptopPose } from '@/app/components/duo/FoldSplit';
 import { PillButton } from '@/app/components/bw/Form';
 import { OnlineDepositLinks } from '@/app/components/quotes/OnlineDeposit';
 import { useT, dateName, intlLocale, getLocale } from '@/lib/i18n';
@@ -164,6 +166,9 @@ export const QuoteDetailModal: React.FC<QuoteDetailModalProps> = ({
   const [isDepositOpen, setIsDepositOpen] = useState(start === 'deposit' && quote.status === 'ACCEPTED');
   // The bar at the bottom: the client section puts its one main button there.
   const [bar, setBar] = useState<HTMLElement | null>(null);
+  /** The Duo as a laptop: what the client said, or where the quote is, under the facts on the upright half. */
+  const laptop = useLaptopPose();
+  const [top, setTop] = useState<HTMLElement | null>(null);
   // The app's messages ("Quote accepted") show above the next step, never over it.
   const clearOfBar = useToastClear();
   const barRef = useCallback((el: HTMLElement | null) => {
@@ -399,6 +404,7 @@ export const QuoteDetailModal: React.FC<QuoteDetailModalProps> = ({
           railChrome ? 'bg-accent-quote' : 'bg-background',
         )}
       >
+        <AboveButtonHome>
         {/* ═══ HERO (quote colour) ═══ */}
         {/* Back and More stay in reach while the page scrolls under them, as on the gig's page. */}
         <div ref={topBarRef} className="bw-quote-top sticky top-0 z-20 shrink-0 w-full bg-accent-quote text-accent-quote-foreground" data-testid="quote-top-bar">
@@ -422,8 +428,8 @@ export const QuoteDetailModal: React.FC<QuoteDetailModalProps> = ({
         <header className="@container shrink-0 w-full bg-accent-quote text-accent-quote-foreground">
           <div className="max-w-[640px] mx-auto w-full px-4 pt-1 pb-12 flex flex-col gap-3">
             {/* As the gig's page: the day first, the name second, the rest facts to read. The day is said once. */}
-            <div className="flex flex-col gap-3 @min-[640px]:flex-row @min-[640px]:gap-8">
-              <div className="@min-[640px]:w-[270px] @min-[640px]:shrink-0" data-testid="quote-day">
+            <div className={cn('flex flex-col gap-3', !laptop && '@min-[640px]:flex-row @min-[640px]:gap-8')}>
+              <div className={cn('bw-quote-day', !laptop && '@min-[640px]:w-[270px] @min-[640px]:shrink-0')} data-testid="quote-day">
                 <BigDate
                   date={hasDate ? quote.eventDate : null}
                   label={hasDate ? dateName(eventDate!, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }) : t('Date TBD')}
@@ -454,6 +460,7 @@ export const QuoteDetailModal: React.FC<QuoteDetailModalProps> = ({
                 </div>
               </div>
             </div>
+            {laptop && <div ref={setTop} className="bw-quote-said empty:hidden" />}
           </div>
         </header>
 
@@ -508,6 +515,7 @@ export const QuoteDetailModal: React.FC<QuoteDetailModalProps> = ({
                 key={quote.id}
                 quote={quote}
                 bar={bar}
+                top={laptop ? top : null}
                 startReply={start === 'reply'}
                 onSend={openShare}
                 refreshKey={linkRefresh}
@@ -537,6 +545,8 @@ export const QuoteDetailModal: React.FC<QuoteDetailModalProps> = ({
                 {parts}
               </>
             )}
+            {/* With large text what the next step is about, its button alone at the bottom. */}
+            <AboveButtonSlot className="" />
           </div>
         </div>
 
@@ -549,6 +559,7 @@ export const QuoteDetailModal: React.FC<QuoteDetailModalProps> = ({
           className="bw-ed-primary-bar bw-quote-bar sticky bottom-0 z-10 dark bg-sheet text-sheet-foreground rounded-t-[24px] px-4 pt-3 flex flex-col items-center gap-2 empty:hidden [&>*]:w-full [&>*]:max-w-[640px]"
           style={{ paddingBottom: 'calc(var(--safe-bottom) + 12px)' }}
         />
+        </AboveButtonHome>
       </motion.div>
 
       <OptionsSheet open={optionsOpen} onClose={() => setOptionsOpen(false)} overline={displayTitle} zIndex={130} actions={options}>

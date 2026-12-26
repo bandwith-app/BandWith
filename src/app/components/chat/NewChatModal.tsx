@@ -316,7 +316,7 @@ export const NewChatModal: React.FC<NewChatModalProps> = ({ onClose, onChatCreat
       >
         {/* Sheet header: grabber, overline, title, close */}
         <div className="flex flex-col items-center gap-3 px-5 pt-3 pb-2 shrink-0" {...drag.handle}>
-          <div className="bw-grabber w-10 h-[5px] rounded-[3px] bg-foreground/85" aria-hidden="true" />
+          <div className="bw-grabber w-10 h-[5px] rounded-[3px] bg-muted-foreground/55" aria-hidden="true" />
           <div className="flex items-center gap-3 w-full">
             <div className="flex-1 min-w-0 flex flex-col gap-1">
               <span className="bw-label-sm text-foreground/85">{t('Start chat')}</span>

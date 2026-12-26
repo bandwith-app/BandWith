@@ -1,5 +1,6 @@
 import React from 'react';
 import { AlertCircle, ArrowLeft, Check, Loader2 } from '@/app/components/icons';
+import { HintField } from '@/app/components/bw/HintField';
 import { cn } from '@/app/components/ui/utils';
 import { useRailBack } from '@/lib/railActions';
 import { t, useT } from '@/lib/i18n';
@@ -96,15 +97,16 @@ export const BackButton: React.FC<{ onClick: () => void; label?: string; classNa
     type="button"
     onClick={onClick}
     aria-label={label}
-    className={cn('-m-1 p-1 rounded-full active:scale-[var(--press-scale,0.97)] transition-transform', className)}
+    className={cn('rounded-full active:scale-[var(--press-scale,0.97)] transition-transform', className)}
   >
+    {/* As NavBackButton: one round button everywhere. */}
     <span
       className={cn(
-        'flex items-center justify-center w-9 h-9 rounded-full border-[1.5px]',
+        'flex items-center justify-center w-11 h-11 rounded-full border-[1.5px]',
         tone === 'inverse' ? 'border-current' : 'border-foreground text-foreground',
       )}
     >
-      <ArrowLeft className="w-4 h-4" strokeWidth={2} />
+      <ArrowLeft className="w-5 h-5" strokeWidth={2} />
     </span>
   </button>
   );
@@ -170,6 +172,7 @@ export const PillField = React.forwardRef<HTMLInputElement, PillFieldProps>(
           )}
         >
           {icon && <span className="shrink-0 flex text-foreground">{icon}</span>}
+          <HintField hint={rest.placeholder} className="flex-1">
           <input
             ref={ref}
             id={fieldId}
@@ -182,6 +185,7 @@ export const PillField = React.forwardRef<HTMLInputElement, PillFieldProps>(
             )}
             {...rest}
           />
+          </HintField>
           {error ? (
             <AlertCircle className="w-5 h-5 shrink-0 text-destructive" aria-hidden />
           ) : (

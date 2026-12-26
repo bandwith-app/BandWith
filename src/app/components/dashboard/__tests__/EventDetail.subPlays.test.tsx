@@ -1,6 +1,6 @@
 import React from 'react';
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
-import { render, cleanup, screen, waitFor } from '@testing-library/react';
+import { render, cleanup, screen, waitFor, fireEvent } from '@testing-library/react';
 
 // Two people's day 12-26 (Q9): Sam said yes for Gian and the gig still read "LINEUP · 2/3", "Gian Ferro
 // DECLINED"; who plays was only inside Lineup details. The page says it to the whole band, never the fee.
@@ -90,6 +90,23 @@ describe('EventDetail: a sub plays for who can’t', () => {
     expect(section()).not.toHaveTextContent('DECLINED');
     // The stage suggested from the lineup has him too.
     expect(document.body).toHaveTextContent('PLAYERS3');
+  });
+
+  it('the leader’s lineup: the sub’s own fee, and “No fee set” when none was agreed', async () => {
+    lineup.rows = people.map((p) => (p.userId === 'u-1' ? { ...p, fee: 300 } : p));
+    // On the day the lineup is a tile, and its sheet has the fees.
+    const now = new Date();
+    const day = [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((n) => String(n).padStart(2, '0')).join('-');
+    const row = async (fee: number | null) => {
+      subs.requests.mockResolvedValue({ data: [{ ...sam, fee_offered: fee }], error: null });
+      page({ isAdmin: true, event: { ...ev, date: day, time: '23:59' } });
+      await waitFor(() => expect(screen.getByTestId('tile-lineup')).toHaveTextContent('3 of 3'));
+      fireEvent.click(screen.getByTestId('tile-lineup'));
+      return (await screen.findByRole('dialog', { name: /Lineup · 3/ })).querySelector('[aria-label="Gian Ferro"]');
+    };
+    expect(await row(275)).toHaveTextContent(/Sam Oduya.*\$275$/);
+    cleanup();
+    expect(await row(null)).toHaveTextContent(/Sam Oduya.*No fee set$/);
   });
 
   it('a member reads the same, and never the fee', async () => {

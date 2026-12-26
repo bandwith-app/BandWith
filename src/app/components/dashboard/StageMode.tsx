@@ -1,8 +1,10 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { StageSetEnd, StageUpNext, type CrewMember } from './StageSetlist';
+import { ArtistKey, StageSetEnd, StageUpNext, type CrewMember } from './StageSetlist';
 import { StageV2LaptopDeck, StageV2Rail, StageV2TitleRow, StageV2TopDeck, useLiveLayout } from './StageV2Wide';
 import { lyricColumns } from '@/lib/liveLayout';
 import { CloseWhenPicking, OptionsGlyph, V2LeaderTools, StageV2Options, StageV2Strip, StageV2Transport, useBigChords, useSideways, type V2Facts, type V2View } from './StageV2';
+import { SegmentedTabs } from '@/app/components/bw/SegmentedTabs';
+import { setlistLine } from '@/lib/setlistAware';
 import { DotLine, KeyTag, drawnKey, useSetKeySpoken } from '@/app/components/songs/reading/SetKey';
 import { transportState } from '@/lib/liveTransport';
 import { usePedals, useSwipeNav } from './useSwipeNav';
@@ -17,7 +19,7 @@ import { useMyMarks } from '@/lib/songPage/myMarks';
 import { SongOverScope } from '@/app/components/ui/SongOver';
 import { ScoreWordsContext } from '@/app/components/score/ScoreJump';
 import { useWordsOnce } from '@/app/components/dashboard/useWordsOnce';
-import { SongBody, SongViewTabs, bodyChordSource, songViewLabel, useSongViewPreference } from '@/app/components/ui/SongViews';
+import { SongBody, SongViewTabs, bodyChordSource, songViewLabel, useSongViewsPreference } from '@/app/components/ui/SongViews';
 import { availableViews, normalizeLyrics, resolveView } from '@/lib/songFormat';
 import type { SongChart } from '@/lib/ireal';
 import { durations, easings } from '@/styles/motion';
@@ -452,14 +454,16 @@ export const StageMode: React.FC<StageModeProps> = ({
   };
   const showLyrics = view === 'song' && hasSong;
   const lyricsSong = songs[Math.max(0, current)];
-  const [savedView, setSavedView] = useSongViewPreference(lyricsSong?.digital, lyricsSong?.score ?? null);
+  const { viewFor, pick: pickView } = useSongViewsPreference();
+  const savedViewOf = (song: StageSong | undefined) => viewFor(song?.digital, song?.score ?? null);
+  const savedView = savedViewOf(lyricsSong);
   // A score that can't follow: its words for this song, the saved view untouched.
   const wordsKey = (song: StageSong | undefined, i: number) => song?.id ?? i;
   const wordsOnce = useWordsOnce(wordsKey(lyricsSong, current));
   const songView = wordsOnce.words ? 'lyrics' : savedView;
   const setSongView = (v: typeof savedView) => {
     wordsOnce.end();
-    setSavedView(v);
+    pickView(v, lyricsSong?.digital, lyricsSong?.score ?? null);
   };
   // The score uploaded to the song is a view like the others (case 46).
   const lyricsContent = useMemo(
@@ -880,6 +884,9 @@ export const StageMode: React.FC<StageModeProps> = ({
   // Rehearsals (owner, 12-22): Pause, then Resume from the start of that bar. A gig only stops.
   const canPause = rehearsal && !!live?.v2 && live.isLeader && countUi.available && follow.available && !!follow.ctx;
   const songEnded = useSyncExternalStore(follow.store.subscribe, () => follow.store.get()?.status.kind === 'end', () => false);
+  // The last song is over and nothing of it still sounds: nothing to stop, only Live to leave.
+  const sounding = !!regia?.nowPlaying?.state.playing && regia.nowPlaying.state.songId === currentSong?.id;
+  const setFinished = songEnded && !sounding && !setlistLine(songs, Math.max(0, current), live?.skipped)?.next;
   const pausedAt = follow.paused && follow.ctx && live?.playhead?.state ? placeText(follow.ctx.timeline, live.playhead.state.bar, t) : undefined;
   const pausedHead = follow.paused ? live?.playhead?.state : null;
   // Paused: the stage manager's time stays where the file comes back in, wherever it is shown, whoever leads.
@@ -978,6 +985,7 @@ export const StageMode: React.FC<StageModeProps> = ({
     canPause,
     paused: follow.paused,
     ended: songEnded,
+    finished: setFinished,
     leaderHere: live?.leaderHere,
   });
   // No leader on the channel or linked: the strip says "On your own", not "Following" (12-14).
@@ -1188,7 +1196,7 @@ export const StageMode: React.FC<StageModeProps> = ({
     const body = (
       <SongBody
         song={content}
-        view={wordsOnce.has(key) ? 'lyrics' : savedBig ? 'chords' : savedView}
+        view={wordsOnce.has(key) ? 'lyrics' : savedBig ? 'chords' : savedViewOf(song)}
         songId={song.songId}
         title={song.title}
         size={lyricsSize.size}
@@ -1555,12 +1563,16 @@ export const StageMode: React.FC<StageModeProps> = ({
                       >
                         {String(i + 1).padStart(2, '0')}
                       </span>
-                      <span
-                        className={cn('flex-1 min-w-0 bw-label-md normal-case truncate', !isCurrent && 'text-white/80', isStruck(song) && 'line-through text-white/40')}
-                        style={isCurrent ? { color: accentColor } : undefined}
-                      >
-                        {song.title}
-                        {isStruck(song) && <span className="sr-only"> · {t('struck off')}</span>}
+                      <span className="flex-1 min-w-0 flex flex-col gap-0.5">
+                        <span
+                          className={cn('bw-label-md normal-case line-clamp-2 [overflow-wrap:anywhere]', !isCurrent && 'text-white/80', isStruck(song) && 'line-through text-white/40')}
+                          style={isCurrent ? { color: accentColor } : undefined}
+                        >
+                          {song.title}
+                          {isStruck(song) && <span className="sr-only"> · {t('struck off')}</span>}
+                        </span>
+                        {/* Title, artist, key, as in every song row. */}
+                        {!isStruck(song) && <ArtistKey song={song} className="bw-num text-[12px] font-medium leading-[1.25] text-white/70" style={MONO} />}
                       </span>
                     </button>
                   </li>
@@ -1620,34 +1632,36 @@ export const StageMode: React.FC<StageModeProps> = ({
           {!v2Song && (
           <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 shrink-0 pb-2 min-h-11">
             {views.length > 1 ? (
-              <span className="flex items-center gap-1 shrink-0" role="tablist" aria-label={t('Setlist')}>
-                {views.map((v) => (
-                  <button
-                    key={v}
-                    type="button"
-                    role="tab"
-                    aria-selected={view === v}
-                    onClick={() => {
-                      haptic.tap();
-                      setView(v);
-                    }}
-                    className={cn(
-                      'min-h-11 px-2 bw-label-sm whitespace-nowrap border-b-2',
-                      view === v ? 'text-white border-white' : 'text-white/50 border-transparent',
-                    )}
-                  >
-                    {/* Live v2: how the song is read is picked in Options; here it is just the way back to it. */}
-                    {v === 'setlist' ? t('Setlist') : overSong ? t('Song') : songViewLabel(songView, t)}
-                    {/* With tabs there is no room for the "· 1 struck off" line: a short count on the tab. */}
-                    {v === 'setlist' && !songsLoading && struckCount > 0 && (
-                      <>
-                        <span aria-hidden className="ml-1.5 bw-num text-[12px] text-white/60" style={MONO}>−{struckCount}</span>
-                        <span className="sr-only"> · {struckText}</span>
-                      </>
-                    )}
-                  </button>
-                ))}
-              </span>
+              // The app's own tabs, on black. A phone: a line of their own, the words beside them under it.
+              // Wider: both halves as wide as the longer name needs, so none is cut and the words still fit beside them.
+              <div className={cn('dark', phone ? 'basis-full' : 'shrink-0')}>
+                <SegmentedTabs
+                  className={phone ? undefined : 'inline-grid grid-flow-col auto-cols-fr'}
+                  label={t('Setlist')}
+                  value={view}
+                  onChange={(v) => {
+                    haptic.tap();
+                    setView(v);
+                  }}
+                  tabs={views.map((v) => ({
+                    value: v,
+                    // Live v2: how the song is read is picked in Options; here it is just the way back to it.
+                    label:
+                      v === 'setlist' ? (
+                        <>
+                          {t('Setlist')}
+                          {/* With tabs there is no room for the "· 1 struck off" line: a short count on the tab. */}
+                          {!songsLoading && struckCount > 0 && (
+                            <>
+                              <span aria-hidden className="ml-1.5 bw-num text-[12px] opacity-70" style={MONO}>−{struckCount}</span>
+                              <span className="sr-only"> · {struckText}</span>
+                            </>
+                          )}
+                        </>
+                      ) : overSong ? t('Song') : songViewLabel(songView, t),
+                  }))}
+                />
+              </div>
             ) : (
               <span className="flex items-baseline gap-3 min-w-0">
                 <span className="bw-label-sm text-white shrink-0">{t('Setlist')}</span>
@@ -1659,7 +1673,7 @@ export const StageMode: React.FC<StageModeProps> = ({
               </span>
             )}
             {live && songs.length > 0 && (
-              <span className="flex items-center justify-end gap-2 min-w-0 max-w-full ml-auto">
+              <span className={cn('flex items-center gap-2 min-w-0 max-w-full ml-auto', phone && views.length > 1 ? 'w-full justify-between' : 'justify-end')}>
                 {live.isLeader ? (
                   <LiveStatus
                     // Without signal nobody follows, whatever the channel still believes for a while.
@@ -1810,6 +1824,7 @@ export const StageMode: React.FC<StageModeProps> = ({
                   skipped={live.skipped}
                   onExit={handleClose}
                   accent={accentColor}
+                  sounding={sounding}
                   className="shrink-0 mb-3 sticky top-0 z-[2]"
                 />
               )}
@@ -2106,7 +2121,7 @@ export const StageMode: React.FC<StageModeProps> = ({
                 renderRow={(row, { index, overlay }) => {
                   const isCurrent = index === current;
                   const struck = isStruck(row.song);
-                  const { artist, key, ownKey, duration } = row.song;
+                  const { artist, duration } = row.song;
                   return (
                     <>
                       <span
@@ -2116,20 +2131,23 @@ export const StageMode: React.FC<StageModeProps> = ({
                         {String(index + 1).padStart(2, '0')}
                       </span>
                       <span className="flex-1 min-w-0 flex flex-col gap-1">
-                        <span
-                          className={cn('bw-h2 normal-case leading-[1.1] line-clamp-2 [overflow-wrap:anywhere]', struck && 'line-through decoration-2 text-white/40')}
-                          style={isCurrent ? { color: accentColor } : undefined}
-                        >
-                          {row.song.title}
-                          {struck && <span className="sr-only"> · {t('struck off')}</span>}
-                        </span>
-                        {/* Under the title: beside it, long titles were cut ("Superstiti…"). */}
-                        {/* Title, artist, key: the order of every song row (Dec 26). */}
-                        {(artist || key || duration) && !overlay && !struck && (
-                          <span className="bw-num text-[14px] font-medium leading-[1.25] text-white/70" style={MONO}>
-                            <DotLine facts={[artist, key && <KeyTag key="key" own={ownKey ?? key} inSet={key} />, duration]} />
+                        {/* How long it is at the right of the title, as on the setlist's own page. */}
+                        <span className="flex items-baseline gap-3">
+                          <span
+                            className={cn('flex-1 min-w-0 bw-h2 normal-case leading-[1.1] line-clamp-2 [overflow-wrap:anywhere]', struck && 'line-through decoration-2 text-white/40')}
+                            style={isCurrent ? { color: accentColor } : undefined}
+                          >
+                            {row.song.title}
+                            {struck && <span className="sr-only"> · {t('struck off')}</span>}
                           </span>
-                        )}
+                          {duration && !struck && (
+                            <span data-row-length className="bw-num text-[14px] font-medium text-white/70 shrink-0" style={MONO}>
+                              {duration}
+                            </span>
+                          )}
+                        </span>
+                        {/* Title, artist, key: the order of every song row (Dec 26). */}
+                        {!overlay && !struck && <ArtistKey song={row.song} className="bw-num text-[14px] font-medium leading-[1.25] text-white/70" style={MONO} />}
                       </span>
                     </>
                   );
@@ -2436,8 +2454,11 @@ export const StageMode: React.FC<StageModeProps> = ({
           skipped={live.skipped}
           place={place}
           offline={v2Offline ?? (live.connected ? null : t('Offline'))}
-          view={songView}
-          onView={setSongView}
+          viewOf={savedViewOf}
+          onView={(v, song) => {
+            wordsOnce.end();
+            pickView(v, song.digital, song.score ?? null);
+          }}
           bigAvailable={!!live.v2 && follow.chords && follow.canFollow && lyricsHasChordsAny}
           big={bigChords}
           onBig={setBigChords}

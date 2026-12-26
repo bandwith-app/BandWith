@@ -10,7 +10,13 @@ export async function textZoom(page: Page, factor = 2): Promise<void> {
   await page.addInitScript((k) => {
     // Sizes that follow the parent's are enlarged already.
     const follows = /^\s*(-?[\d.]+(em|%)|inherit|initial|unset|revert(-layer)?|normal)?\s*$/i;
-    const zoomed = (v: string) => (follows.test(v) || v.includes('--bw-zoomed') ? v : `calc((${v}) * var(--bw-zoomed, ${k}))`);
+    // Part of the parent's size, with px beside it: only the px grow.
+    const partly = /(^|[\s(,])-?[\d.]+(em|%)/i;
+    const zoomed = (v: string) => {
+      if (follows.test(v) || v.includes('--bw-zoomed')) return v;
+      if (partly.test(v)) return `calc(${v.replace(/([\d.]+)px\b/g, (_, n: string) => `${parseFloat(n) * k}px`)} + 0px * var(--bw-zoomed, 1))`;
+      return `calc((${v}) * var(--bw-zoomed, ${k}))`;
+    };
     const px = (v: string) => (/^\s*[\d.]+px\s*$/.test(v) ? `${parseFloat(v) * k}px` : v);
 
     const proto = CSSStyleDeclaration.prototype;
