@@ -168,7 +168,6 @@ export function useGigReadinessState(
       timeSet: !!gig.start_time,
       venueSet: !!(gig.venue_name || gig.venue_city),
       lineup: someoneDeclined && covered?.list ? withCovers(lineup, covered.list) : lineup,
-      subsKnown: someoneDeclined,
       setlistSongs: songs.count,
       lyricsCovered: songs.covered + songs.bare.filter((id) => scores.has(id)).length,
       rider: docs.rider,
