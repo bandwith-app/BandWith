@@ -1648,7 +1648,7 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
       onAskClient?.(quoteId);
     });
   /** The same, of a contract saved and not out yet. */
-  const apartOfDoc = (c: Contract) => (isRider(c) || c.status === 'signed' || !neverSent(c) || gigNow?.id !== c.event_id ? null : gigNow.terms);
+  const apartOfDoc = (c: Contract) => (isRider(c) || c.status === 'signed' || !neverSent(c) || !gigNow || gigNow.id !== c.event_id ? null : gigNow.terms);
 
   const docInfo = (c: Contract, light: boolean) => (
           <div className="flex flex-col gap-2">
