@@ -642,8 +642,8 @@ export function useSongPlay({ song, lyrics, chart: rawChart, form, on, onEnd, go
       if (at.line) bar = barForLine(ctx, at.line, near);
       if (bar == null && at.section != null) bar = barForSection(ctx, { lyric: at.section }, near);
       else if (bar == null && at.cell && ctx.timeline.source === 'chart') {
-        const [s, b] = at.cell.split(':').map(Number);
-        bar = barForCell(ctx, s, b, near);
+        const [s, b, n] = at.cell.split(':').map(Number);
+        bar = barForCell(ctx, s, b, near, n);
       }
       if (bar == null) return null;
       const to = bar;

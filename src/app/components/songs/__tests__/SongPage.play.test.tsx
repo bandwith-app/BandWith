@@ -585,6 +585,86 @@ describe('Play from here', () => {
   });
 });
 
+describe('repeat signs', () => {
+  // Verse twice, with two endings, then the chorus: G D | Em (1) | G D | C (2) | C D.
+  const turns = {
+    ...song,
+    chord_chart: {
+      ...(song.chord_chart as object),
+      sections: [
+        { label: 'Verse', bars: [{ chords: ['G'], repeatStart: true }, bar('D'), { chords: ['Em'], ending: 1, repeatEnd: true }, { chords: ['Am'], ending: 2 }] },
+        { label: 'Chorus', bars: ['C', 'F'].map(bar) },
+      ],
+    },
+  } as unknown as Song;
+  const PLAYED = ['0:0', '0:1', '0:2', '0:0:2', '0:1:2', '0:3', '1:0', '1:1'];
+  const cells = () => [...page().querySelectorAll('[data-cell]')].map((x) => x.getAttribute('data-cell'));
+  const now = () => [...page().querySelectorAll('[data-cell][data-follow-now]')].map((x) => x.getAttribute('data-cell')).join();
+  const heading = () => page().querySelector('[data-chart-section][data-follow-now] h3')?.textContent;
+  const signs = () => {
+    if (away()) tap(music());
+    tap(within(page()).getByRole('button', { name: 'My setup' }));
+    fireEvent.click(screen.getByRole('switch', { name: 'Repeat signs' }));
+    fireEvent.click(screen.getAllByRole('button', { name: 'Close' }).pop()!);
+  };
+  const open = () => {
+    localStorage.setItem('bw-song-opens', 'structure');
+    show({ song: turns });
+  };
+
+  it('off: every bar in the order it is played, each lit in its turn, with its own section', () => {
+    localStorage.setItem('bw-song-repeats', 'off');
+    open();
+    expect(cells()).toEqual(PLAYED);
+    press();
+    wait(COUNTED);
+    const seen = PLAYED.map(() => {
+      const x = [now(), heading()];
+      wait(2000);
+      return x;
+    });
+    expect(seen.map((x) => x[0])).toEqual(PLAYED);
+    expect(seen.map((x) => x[1])).toEqual([...Array(6).fill('Verse'), 'Chorus', 'Chorus']);
+  });
+
+  it('changed while it plays: the same bar goes on, in both forms', () => {
+    open();
+    expect(cells()).toEqual(['0:0', '0:1', '0:2', '0:3', '1:0', '1:1']);
+    press();
+    // The second time through the verse, its second bar.
+    wait(COUNTED + 8000);
+    expect(now()).toBe('0:1');
+    signs();
+    expect(cells()).toEqual(PLAYED);
+    expect(now()).toBe('0:1:2');
+    expect(state()).toBe('playing');
+    signs();
+    expect(now()).toBe('0:1');
+    wait(2000);
+    expect(now()).toBe('0:3');
+  });
+
+  it('a bar held in the full chart plays from that time, not from the nearest one', () => {
+    localStorage.setItem('bw-song-repeats', 'off');
+    open();
+    const el = page().querySelector('[data-cell="0:1:2"]')!;
+    fireEvent.pointerDown(el, { button: 0, pointerType: 'touch', clientX: 10, clientY: 10 });
+    wait(700);
+    fireEvent.pointerUp(el);
+    fireEvent.click(screen.getByRole('button', { name: /Play from here/ }));
+    wait(COUNTED);
+    expect(now()).toBe('0:1:2');
+  });
+
+  it('a chart with no repeats has nothing to choose', () => {
+    localStorage.setItem('bw-song-opens', 'structure');
+    show();
+    if (away()) tap(music());
+    tap(within(page()).getByRole('button', { name: 'My setup' }));
+    expect(screen.queryByRole('switch', { name: 'Repeat signs' })).toBeNull();
+  });
+});
+
 describe('opened from a setlist', () => {
   const set = (over: Partial<SongInSetlist> = {}): SongInSetlist => ({
     name: 'Rooftop set',

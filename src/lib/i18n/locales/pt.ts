@@ -8406,6 +8406,9 @@ const dict: Dictionary = {
   "The recording is in {key}": "A gravação está em {key}",
   "The setlist plays it in {key}. Yours, only on this device": "A setlist toca em {key}. O seu, só neste dispositivo",
   "No key yet": "Ainda sem tom",
+  "Repeat signs": "Sinais de repetição",
+  "Off: every bar, in the order you play it": "Desligado: todos os compassos, na ordem em que você toca",
+  "Every bar, in the order you play it": "Todos os compassos, na ordem em que você toca",
   "Hide the chords": "Ocultar os acordes",
   // A private song that couldn’t be saved
   "Not saved. This song is in another account of yours, or it was deleted.": "Não salvo. Esta música está em outra conta sua ou foi excluída.",

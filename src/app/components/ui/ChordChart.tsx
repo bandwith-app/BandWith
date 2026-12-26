@@ -7,6 +7,7 @@ import { cn } from '@/app/components/ui/utils';
 import { useT } from '@/lib/i18n';
 import { transposeChart } from '@/lib/transpose';
 import { useTranspose } from './Transpose';
+import { FULL } from '@/lib/songPage/drawnCell';
 import { ChordChartPage } from './ChordChartPage';
 
 /** Where a chart came from, shown under it: "Source: iReal Pro forum" or the file's name. */
@@ -133,7 +134,7 @@ export interface ChordChartProps {
   showLegend?: boolean;
   /** The new song page's drawing (ChordChartPage). */
   page?: boolean;
-  /** Names for the bars, when they are not "section:bar" (a chart written out in full). Only with `page`. */
+  /** Names for the bars, when they are not "section:bar" (a chart written out in full). */
   cells?: string[][];
   /** The editor: what makes a bar (by its name) or a section's heading something to pick. Only with `page`. */
   pick?: { bar: (cell: string) => ChartPick; section: (i: number) => ChartPick };
@@ -146,17 +147,17 @@ export interface ChordChartProps {
  */
 export const ChordChartView: React.FC<ChordChartProps> = (props) => (props.page ? <ChordChartPage {...props} /> : <ChordChartPlain {...props} />);
 
-const ChordChartPlain: React.FC<ChordChartProps> = ({ chart: original, size, muted = 'text-muted-foreground', line = 'border-border', className, showSummary = true, showLegend = true }) => {
+const ChordChartPlain: React.FC<ChordChartProps> = ({ chart: original, cells, size, muted = 'text-muted-foreground', line = 'border-border', className, showSummary = true, showLegend = true }) => {
   const tr = useT();
   // Transposed for this reader (TransposeProvider), otherwise as saved.
   const { semitones } = useTranspose();
   const chart = React.useMemo(() => transposeChart(original, semitones), [original, semitones]);
   const summary = chartSummary(chart);
   return (
-    <div className={className ?? 'max-w-3xl mx-auto w-full flex flex-col gap-6 pt-4'} style={{ fontSize: size, lineHeight: 1.2 }}>
+    <div {...{ [FULL]: cells ? '' : undefined }} className={className ?? 'max-w-3xl mx-auto w-full flex flex-col gap-6 pt-4'} style={{ fontSize: size, lineHeight: 1.2 }}>
       {showSummary && summary && <p className={cn('bw-label-sm normal-case', muted)}>{summary}</p>}
       {chart.sections.map((s, i) => (
-        <section key={i} data-chart-section={i} className="flex flex-col gap-2" aria-label={s.label ? tr('Section {name}', { name: s.label }) : undefined}>
+        <section key={i} data-chart-section={cells?.[i]?.[0]?.split(':')[0] ?? i} className="flex flex-col gap-2" aria-label={s.label ? tr('Section {name}', { name: s.label }) : undefined}>
           {s.label && (
             <h3 className={cn('bw-label-md uppercase flex items-center gap-2', muted)}>
               {/* A one-letter iReal mark is a rehearsal letter in a box; a name stays a heading. */}
@@ -165,7 +166,7 @@ const ChordChartPlain: React.FC<ChordChartProps> = ({ chart: original, size, mut
           )}
           <div data-chart-grid className="grid grid-cols-4 gap-y-[0.5em]" style={{ containerType: 'inline-size' }}>
             {s.bars.map((b, j) => (
-              <Bar key={j} bar={b} muted={muted} line={line} cell={`${i}:${j}`} />
+              <Bar key={j} bar={b} muted={muted} line={line} cell={cells?.[i]?.[j] ?? `${i}:${j}`} />
             ))}
           </div>
         </section>
