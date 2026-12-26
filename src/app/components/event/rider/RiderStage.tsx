@@ -1,8 +1,10 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import { AlertCircle, Check, Download, Link, Plus, ScrollText, Share2, Trash2 } from '@/app/components/icons';
-import { EditAction } from '@/app/components/event/parts';
-import { BwSheet, IconButton, NavBackButton, useCollapsingHeader } from '@/app/components/bw/Screen';
+import { EditAction, SectionTitle, TAP_44 } from '@/app/components/event/parts';
+import { LoadFailed } from '@/app/components/bw/LoadFailed';
+import { SkeletonRows } from '@/app/components/ui/EmptyState';
+import { BwSheet, Card, IconButton, NavBackButton, useCollapsingHeader } from '@/app/components/bw/Screen';
 import { PillButton } from '@/app/components/bw/Form';
 import { showAppToast } from '@/lib/appToast';
 import { cn } from '@/app/components/ui/utils';
@@ -24,7 +26,7 @@ import {
   type StageData,
   type StagePlot,
 } from '@/lib/stagePlot';
-import { CardHead, InputListTable, PlotTabs, RiderStatusCard, VenueAgreedTag, WhoBringsWhat, riderAnswerLine, riderAnswerNote, shareInputListCsv, shortDate } from './RiderParts';
+import { CardHead, InputListTable, PlotTabs, RiderStatusCard, WhoBringsWhat, riderAnswerLine, riderAnswerNote, shareInputListCsv, shortDate } from './RiderParts';
 import { StagePlotView, plotRatio } from './StagePlotView';
 import { InputListEditor } from './InputListEditor';
 import { DayOfShowCard, DayOfShowSheet, hasShowInfo } from './DayOfShow';
@@ -79,16 +81,6 @@ function useWidth<E extends HTMLElement>(): [React.RefObject<E | null>, number] 
   }, []);
   return [ref, w];
 }
-
-/** Edit action of a section, at its top right (plot, input list, who brings what). */
-/** Under a section's title: its meta (channels, venue agreed) and its edit action. */
-const SectionBar: React.FC<{ meta?: React.ReactNode; action?: React.ReactNode }> = ({ meta, action }) =>
-  meta || action ? (
-    <div className="flex items-center justify-between gap-3 min-h-9 -my-1">
-      <span className="min-w-0 bw-label-xs text-muted-foreground">{meta}</span>
-      {action}
-    </div>
-  ) : null;
 
 /**
  * Everything on the Rider & stage page, shared by the pushed screen (phone,
@@ -332,11 +324,35 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
       if (await save({ ...base, inputs: fromLineup() })) setConfirmRebuild(false);
     });
 
-  if (!stage && !isAdmin) {
+  // Whoever can only read sees what is there, and one line when nothing is.
+  const has = {
+    plot: isAdmin || plots.some((p) => p.items.length > 0),
+    inputs: isAdmin || base.inputs.length > 0,
+    brings: isAdmin || base.bandBrings.length > 0 || base.venueProvides.length > 0,
+  };
+  // Not read (no signal): never "create" one next to the gig's own.
+  const riderUnread = !template && !draft && !!state.settled && !state.riderRead;
+  const nothing = !isAdmin && !rider && !has.plot && !has.inputs && !has.brings && !base.monitorMixes?.length && !hasShowInfo(base.showInfo);
+  if (nothing) {
+    const line = state.loading ? (
+      <SkeletonRows />
+    ) : riderUnread ? (
+      <LoadFailed message={t('Could not load the rider & stage.')} onRetry={state.reload ? () => void state.reload?.() : undefined} />
+    ) : (
+      <Card className="items-center text-center py-10 gap-3">
+        <ScrollText className="w-9 h-9 text-muted-foreground" aria-hidden />
+        <p className="bw-body-md text-muted-foreground max-w-sm">{t('No rider yet. Your admins prepare it here.')}</p>
+      </Card>
+    );
+    if (!fold) return <div ref={ref}>{line}</div>;
     return (
-      <div ref={ref} className="bg-card rounded-[20px] p-5 bw-body-md text-muted-foreground">
-        {state.loading ? t('LOADING…') : t("The band hasn't set up the stage for this gig yet.")}
-      </div>
+      <FoldSplit
+        zIndex={fold.zIndex}
+        displayLabel={t('Stage plot')}
+        deckLabel={t('Rider & stage')}
+        display={<div ref={ref} className="bw-fold-pad flex flex-col gap-3 pt-3 pb-4">{fold.head}{line}</div>}
+        deck={<div className="flex flex-col gap-6 px-4 pt-3" style={{ paddingBottom: 'var(--content-bottom-clearance, 96px)' }}>{fold.controls}</div>}
+      />
     );
   }
 
@@ -356,8 +372,6 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
   );
   // 259: the stage changed after the venue agreed (the server's mark), until the venue answers again.
   const changed = !template && !draft && !!state.changedAfterAgreed;
-  // Not read (no signal): never "create" one next to the gig's own.
-  const riderUnread = !template && !draft && !!state.settled && !state.riderRead;
   // One lime at a time: what the person is in the middle of comes first, then the rider's own next step.
   const midway = !!editingPlot || !!state.riderNotMarked;
   const changedNote = changed && (
@@ -520,35 +534,40 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
 
 
   const plotEditing = editingPlot && plot && editingPlot.id === plot.id;
+  const plotEdit =
+    isAdmin && canEditPlot && !editingPlot
+      ? () => {
+          setDeleted(null);
+          setEditingPlot(plot ?? { id: newId(), name: t('Full band'), ...defaultStageSize(state.units), items: [] });
+        }
+      : undefined;
+  const plotMeta = plot ? stageSizeIn(plot, state.units) : undefined;
+  const plotTabs = (
+    <PlotTabs
+      plots={plots}
+      active={plot?.id}
+      onPick={(id) => {
+        if (!editingPlot) return setPlotId(id);
+        if (id === editingPlot.id) return;
+        // While editing, a tab edits that layout; with changes on screen it asks first (261).
+        if (plotDirty) setPlotAsk({ kind: 'tab', id });
+        else openPlot(id, plots);
+      }}
+    />
+  );
   const plotCard = (
     <section className={cn('rounded-[24px] p-4 flex flex-col gap-3', 'bg-card')} aria-label={t('Stage plot')}>
       {/* The margins keep it clear of the fixed header, with room for the Undo under it. */}
-      <div ref={plotHead} className="flex items-center justify-between gap-3 flex-wrap scroll-mb-48 scroll-mt-[calc(var(--safe-top,0px)+88px)]">
-        {layout === 'board' && <h3 className="bw-h2">{t('STAGE PLOT')}</h3>}
-        <PlotTabs
-          plots={plots}
-          active={plot?.id}
-          onPick={(id) => {
-            if (!editingPlot) return setPlotId(id);
-            if (id === editingPlot.id) return;
-            // While editing, a tab edits that layout; with changes on screen it asks first (261).
-            if (plotDirty) setPlotAsk({ kind: 'tab', id });
-            else openPlot(id, plots);
-          }}
-        />
-        <span className="flex items-center gap-2 ml-auto">
-          {plot && layout === 'stack' && <span className="bw-label-xs text-muted-foreground">{stageSizeIn(plot, state.units).toUpperCase()}</span>}
-          {isAdmin && canEditPlot && !editingPlot && (
-            <EditAction
-              label={t('EDIT')}
-              ariaLabel={t('Edit the stage plot')}
-              onClick={() => {
-                setDeleted(null);
-                setEditingPlot(plot ?? { id: newId(), name: t('Full band'), ...defaultStageSize(state.units), items: [] });
-              }}
-            />
-          )}
-        </span>
+      <div ref={plotHead} className="flex flex-col gap-3 empty:hidden scroll-mb-48 scroll-mt-[calc(var(--safe-top,0px)+88px)]">
+        {/* In the page its title is above the card; in the tablet's columns, and on the Duo's Display, it is in it. */}
+        {(layout === 'board' || fold) && (
+          <CardHead
+            title={t('STAGE PLOT')}
+            meta={plotMeta}
+            action={plotEdit && <EditAction ariaLabel={t('Edit the stage plot')} onClick={plotEdit} />}
+          />
+        )}
+        {plotTabs}
       </div>
       {deleted && (
         <div role="status" className="flex items-center gap-3 rounded-[16px] bg-foreground/[0.06] pl-4 pr-2 py-2">
@@ -620,34 +639,24 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
       setNotice(t('Could not export the input list. Try again.'));
     }
   };
-  const inputsBar = (
-    <SectionBar
-      meta={[t('{count} CH', { count: base.inputs.length }), base.mixer.toUpperCase()].filter(Boolean).join(' · ')}
-      action={
-        (isAdmin || base.inputs.length > 0) && (
-          <span className="flex items-center gap-3 shrink-0">
-            {base.inputs.length > 0 && (
-              <button
-                type="button"
-                onClick={exportCsv}
-                aria-label={t('Export the input list as CSV')}
-                className="relative after:absolute after:inset-x-0 after:-inset-y-1.5 after:content-[''] h-9 px-1 shrink-0 bw-button-sm inline-flex items-center gap-1.5 text-muted-foreground hover:text-foreground cursor-pointer"
-              >
-                <Download className="w-3.5 h-3.5" />
-                CSV
-              </button>
-            )}
-            {isAdmin && <EditAction label={t('EDIT LIST')} onClick={() => setEditingInputs(true)} />}
-          </span>
-        )
-      }
-    />
+  const inputsMeta = [t('{count} CH', { count: base.inputs.length }), base.mixer].filter(Boolean).join(' · ');
+  // The one action beside a title changes it: taking the list away is under the list.
+  const csv = base.inputs.length > 0 && (
+    <button
+      type="button"
+      onClick={exportCsv}
+      aria-label={t('Export the input list as CSV')}
+      className={cn('relative self-start mt-2 h-9 px-1 -ml-1 min-w-11 bw-button-sm inline-flex items-center gap-1.5 text-muted-foreground hover:text-foreground cursor-pointer', TAP_44)}
+    >
+      <Download className="w-4 h-4" aria-hidden />
+      CSV
+    </button>
   );
-  const bringsBar = (
-    <SectionBar
-      meta={template ? undefined : <VenueAgreedTag agreed={base.venueAgreed} />}
-      action={isAdmin && <EditAction label={t('EDIT')} ariaLabel={t('Edit who brings what')} onClick={() => setEditingBrings(true)} />}
-    />
+  const bringsMeta = template ? undefined : base.venueAgreed ? t('VENUE AGREED') : t('TO AGREE');
+  const editBtn = (name: string, open: (on: true) => void, label?: string) => isAdmin && <EditAction label={label} ariaLabel={name} onClick={() => open(true)} />;
+  /** The gig's section title, with Edit beside it. */
+  const titleOf = (title: string, name: string, open: (on: true) => void, meta?: string, label?: string) => (
+    <SectionTitle title={title} meta={meta} action="edit" actionLabel={isAdmin ? label ?? t('EDIT') : undefined} actionName={name} onAction={isAdmin ? () => open(true) : undefined} />
   );
 
   const lineupNote = offer && offer.kind !== 'none' && (
@@ -684,16 +693,12 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
     </div>
   );
 
-  const inputsCard = (
+  const inputsCard = has.inputs && (
     <section className="bg-card rounded-[24px] p-4 flex flex-col gap-1" aria-label={t('Input list')}>
-      {layout === 'board' && (
-        <>
-          <CardHead title={t('INPUT LIST')} />
-          {inputsBar}
-        </>
-      )}
+      {layout === 'board' && <CardHead title={t('INPUT LIST')} meta={inputsMeta} action={editBtn(t('EDIT LIST'), setEditingInputs, t('EDIT LIST'))} />}
       {lineupNote}
       <InputListTable inputs={base.inputs} details={base.inputDetails} limit={layout === 'stack' ? 8 : undefined} />
+      {csv}
     </section>
   );
 
@@ -701,12 +706,10 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
   // (not loaded), and from members until the band has some.
   const mixes = base.monitorMixes;
   const showMixes = mixes !== undefined && (isAdmin || mixes.length > 0);
-  const mixesEdit = isAdmin && <EditAction label={t('EDIT')} ariaLabel={t('Edit monitor mixes')} onClick={() => setEditingMixes(true)} />;
   const mixesMeta = mixes?.length ? (mixes.length === 1 ? t('1 MIX') : t('{count} MIXES', { count: mixes.length })) : undefined;
   const mixesSection = showMixes && (
     <section className="flex flex-col gap-4" aria-label={t('Monitor mixes')}>
-      <h2 className="bw-h1">{t('MONITOR MIXES')}</h2>
-      <SectionBar meta={mixesMeta} action={mixesEdit} />
+      {titleOf(t('MONITOR MIXES'), t('Edit monitor mixes'), setEditingMixes, mixesMeta)}
       <div className="bg-card rounded-[24px] p-4">
         <MonitorMixesCard mixes={mixes ?? []} isAdmin={isAdmin} />
       </div>
@@ -714,43 +717,32 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
   );
   const mixesCard = showMixes && (
     <section className="bg-card rounded-[24px] p-4 flex flex-col gap-1" aria-label={t('Monitor mixes')}>
-      <CardHead title={t('MONITOR MIXES')} />
-      <SectionBar meta={mixesMeta} action={mixesEdit} />
+      <CardHead title={t('MONITOR MIXES')} meta={mixesMeta} action={editBtn(t('Edit monitor mixes'), setEditingMixes)} />
       <MonitorMixesCard mixes={mixes ?? []} isAdmin={isAdmin} />
     </section>
   );
 
   // Day of show (plan R3): who the venue calls, doors and curfew. Members see it once the band set it.
-  const dayEdit = isAdmin && <EditAction label={t('EDIT')} ariaLabel={t('Edit day of show')} onClick={() => setEditingDay(true)} />;
   const daySection = !template && (isAdmin || hasShowInfo(base.showInfo)) && (
     <section className="flex flex-col gap-4" aria-label={t('Day of show')}>
-      <h2 className="bw-h1">{t('DAY OF SHOW')}</h2>
-      <SectionBar action={dayEdit} />
+      {titleOf(t('DAY OF SHOW'), t('Edit day of show'), setEditingDay)}
       <DayOfShowCard info={base.showInfo} isAdmin={isAdmin} />
     </section>
   );
   const dayCard = !template && (isAdmin || hasShowInfo(base.showInfo)) && (
     <section className="flex flex-col gap-2" aria-label={t('Day of show')}>
-      <div className="flex items-center justify-between gap-3 min-h-9 px-1">
-        <h3 className="bw-h2">{t('DAY OF SHOW')}</h3>
-        {dayEdit}
-      </div>
+      <CardHead title={t('DAY OF SHOW')} action={editBtn(t('Edit day of show'), setEditingDay)} />
       <DayOfShowCard info={base.showInfo} isAdmin={isAdmin} />
     </section>
   );
 
-  const bringsCard = (
+  const bringsCard = has.brings && (
     <section
       className={cn('flex flex-col gap-3', layout === 'board' && 'bg-card rounded-[24px] p-4')}
       aria-label={t('Who brings what')}
     >
-      {layout === 'board' && (
-        <div className="flex flex-col gap-1">
-          <h3 className="bw-h2">{t('WHO BRINGS WHAT')}</h3>
-          {bringsBar}
-        </div>
-      )}
-      <WhoBringsWhat stage={base} />
+      {layout === 'board' && <CardHead title={t('WHO BRINGS WHAT')} meta={bringsMeta} action={editBtn(t('Edit who brings what'), setEditingBrings)} />}
+      <WhoBringsWhat stage={base} filled={!isAdmin} />
     </section>
   );
 
@@ -986,7 +978,7 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
           <>
             {riderBlock}
             <div className="grid grid-cols-[1.15fr_1fr_1fr] gap-4 items-start">
-              <div className="min-w-0">{plotCard}</div>
+              <div className="min-w-0">{has.plot && plotCard}</div>
               <div className="flex flex-col gap-4 min-w-0">
                 {inputsCard}
                 {mixesCard}
@@ -1003,7 +995,7 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
             {riderBlock}
             <div className="grid grid-cols-2 gap-4 items-start">
               <div className="flex flex-col gap-4 min-w-0">
-                {plotCard}
+                {has.plot && plotCard}
                 {mixesCard}
                 {bringsCard}
                 {template?.after}
@@ -1018,7 +1010,7 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
           <>
             {riderBlock}
             {dayCard}
-            {plotCard}
+            {has.plot && plotCard}
             {inputsCard}
             {mixesCard}
             {bringsCard}
@@ -1030,9 +1022,9 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
     );
   }
 
-  const plotSection = (
+  const plotSection = has.plot && (
     <section className="flex flex-col gap-4">
-      <h2 className="bw-h1">{t('STAGE PLOT')}</h2>
+      <SectionTitle title={t('STAGE PLOT')} meta={plotMeta} action="edit" actionLabel={plotEdit && t('EDIT')} actionName={t('Edit the stage plot')} onAction={plotEdit} />
       {suggestionNote}
       {plotCard}
     </section>
@@ -1040,17 +1032,19 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
   const rest = (
     <>
       {daySection}
-      <section className="flex flex-col gap-4">
-        <h2 className="bw-h1">{t('INPUT LIST')}</h2>
-        {inputsBar}
-        {inputsCard}
-      </section>
+      {has.inputs && (
+        <section className="flex flex-col gap-4">
+          {titleOf(t('INPUT LIST'), t('EDIT LIST'), setEditingInputs, inputsMeta, t('EDIT LIST'))}
+          {inputsCard}
+        </section>
+      )}
       {mixesSection}
-      <section className="flex flex-col gap-4">
-        <h2 className="bw-h1 min-w-0">{t('WHO BRINGS WHAT')}</h2>
-        {bringsBar}
-        {bringsCard}
-      </section>
+      {has.brings && (
+        <section className="flex flex-col gap-4">
+          {titleOf(t('WHO BRINGS WHAT'), t('Edit who brings what'), setEditingBrings, bringsMeta)}
+          {bringsCard}
+        </section>
+      )}
       {template?.after}
       {editors}
     </>
@@ -1125,7 +1119,7 @@ const PlotEditor: React.FC<{
   // Typed in the band's units (feet for US bands), stored in meters.
   const num = (v: string) => fromDisplayLength(v, units);
   const unit = lengthUnit(units);
-  const input = 'h-9 rounded-full bg-background px-3 bw-body-sm outline-none focus:ring-2 focus:ring-foreground';
+  const input = 'h-11 rounded-full bg-background px-3 bw-body-sm outline-none focus:ring-2 focus:ring-foreground';
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-2">
@@ -1161,7 +1155,7 @@ const PlotEditor: React.FC<{
         <PillButton size="sm" fullWidth={false} variant="outline" disabled={busy} onClick={onCancel}>
           {t('CANCEL')}
         </PillButton>
-        <button type="button" onClick={onDuplicate} disabled={busy} className="h-9 px-2 bw-button-sm text-muted-foreground hover:text-foreground cursor-pointer">
+        <button type="button" onClick={onDuplicate} disabled={busy} className="min-h-11 px-2 bw-button-sm text-muted-foreground hover:text-foreground cursor-pointer">
           {t('+ NEW LAYOUT')}
         </button>
         {onDelete && (
@@ -1169,7 +1163,7 @@ const PlotEditor: React.FC<{
             type="button"
             onClick={onDelete}
             disabled={busy}
-            className="ml-auto h-9 px-2 bw-button-sm text-destructive inline-flex items-center gap-1.5 cursor-pointer"
+            className="ml-auto min-h-11 px-2 bw-button-sm text-destructive inline-flex items-center gap-1.5 cursor-pointer"
           >
             <Trash2 className="w-3.5 h-3.5" />
             {t('DELETE LAYOUT')}
