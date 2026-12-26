@@ -10,7 +10,8 @@ vi.mock('@/lib/haptics', () => ({ haptic: { tap: vi.fn(), medium: vi.fn(), confi
 
 import { SyncLinesSheet } from '../SyncLinesSheet';
 import { meterOf } from '@/lib/meter';
-import { lyricsHash, type LineTiming } from '@/lib/lineTiming';
+import { lyricsHash, validLineTiming, type LineTiming } from '@/lib/lineTiming';
+import { msOfTicks } from '@/lib/syncLines';
 
 const LYRICS = '# Verse\nLanterns on the water\nCounting every train\nHold the light';
 /** 120 BPM, bar 1 at 1 s: the lines start at 2, 6 and 10 s. */
@@ -76,6 +77,37 @@ describe('Move all lines', () => {
     press(dialog, 'Save');
     await waitFor(() => expect(onSave).toHaveBeenCalled());
     expect(onSave.mock.calls[0][0]).toEqual(timing({ at: [2.8, 10.8, 18.8] }));
+  });
+
+  it('lines just tapped, saved and read back from the song move all together, on a track that slows down', async () => {
+    const tempo = { segments: [{ at: 1000, bpm: 120 }, { at: 8000, bpm: 92 }] } as never;
+    const first = await open({ stored: null, tempo });
+    const tap = () => within(first.dialog).getByRole('button', { name: /^Tap/ });
+    await waitFor(() => expect(tap()).not.toBeDisabled());
+    for (const s of [2, 6, 10]) {
+      first.at(s);
+      fireEvent.click(tap());
+    }
+    press(first.dialog, 'Save');
+    await waitFor(() => expect(first.onSave).toHaveBeenCalled());
+    // As the database gives it back.
+    const saved = validLineTiming(JSON.parse(JSON.stringify(first.onSave.mock.calls[0][0])), LYRICS);
+    expect(saved).toEqual({ ...first.onSave.mock.calls[0][0], mode: 'tap' });
+    cleanup();
+
+    const again = await open({ stored: saved, tempo });
+    expect(within(again.dialog).getByText('Not moved.')).toBeTruthy();
+    again.at(5.75);
+    expect(lit()).toBe('Counting every train');
+    press(again.dialog, 'All lines 0.5 s later');
+    press(again.dialog, 'All lines 0.1 s earlier');
+    press(again.dialog, 'Save');
+    await waitFor(() => expect(again.onSave).toHaveBeenCalled());
+    const moved = again.onSave.mock.calls[0][0]!;
+    const clock = { bpm: 120, meter: meterOf('4/4'), firstDownbeatMs: 1000, tempo };
+    // 0.4 s of the track for each, whatever the tempo there.
+    expect(moved.at.map((x) => Math.round(msOfTicks(x, clock) / 10) / 100)).toEqual([2.4, 6.4, 10.4]);
+    expect({ ...moved, at: null }).toEqual({ ...saved, at: null });
   });
 
   it('the controls stay pinned only while tapping: over Move all lines they’d leave it no room with large text', async () => {

@@ -56,7 +56,7 @@ await base.exec(`
   INSERT INTO event_members (event_id, user_id, status) VALUES ('${id(31)}', '${LEO}', 'confirmed'), ('${id(31)}', '${MARTA}', 'pending');
   INSERT INTO songs (id, band_id, title, status) VALUES ('${id(41)}', '${VELVET}', 'Harbor Lights', 'ready');
   INSERT INTO chats (id, type, name, band_id, created_by) VALUES ('${id(51)}', 'band', 'Velvet Static', '${VELVET}', '${ADA}');
-  INSERT INTO messages (chat_id, sender_id, content) VALUES ('${id(51)}', '${ADA}', 'Load-in at 6');
+  INSERT INTO messages (chat_id, band_id, sender_id, content) VALUES ('${id(51)}', '${VELVET}', '${ADA}', 'Load-in at 6');
 `);
 const withPlaces = await base.clone();
 for (const [i, u] of PEOPLE.entries()) {

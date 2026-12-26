@@ -114,7 +114,7 @@ export const LyricsTools: React.FC<{
 export const LyricsUndo: React.FC<{ onUndo: () => void; times?: 'too' | 'only' }> = ({ onUndo, times }) => {
   const t = useT();
   return (
-    <div role="status" className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2 rounded-[20px] bg-card text-card-foreground" data-lyrics-undo>
+    <div role="status" className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-2 rounded-[20px] bg-card text-card-foreground" data-lyrics-undo>
       <span className="bw-body-md flex-1 min-w-[12ch]">{times === 'only' ? t('The line times are in.') : times ? t('The new lyrics are in, with their times.') : t('The new lyrics are in.')}</span>
       <PillButton size="sm" variant="outline" fullWidth={false} icon={<RotateCcw className="w-4 h-4" />} onClick={onUndo}>
         {t('Undo')}

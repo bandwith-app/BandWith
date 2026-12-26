@@ -9,7 +9,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const rpc = vi.fn();
 vi.mock('@/lib/supabase', () => ({ supabase: { rpc: (n: string, a: unknown) => rpc(n, a), from: vi.fn() }, getSafeUser: vi.fn() }));
 
-import { saveQuoteLineup, changedQuoteLineup, quoteLineupKey, saveQuoteWithLineup, isLineupChangedError } from '../quotes';
+import { saveQuoteLineup, changedQuoteLineup, quoteLineupKey, saveQuoteWithLineup, isLineupChangedError, isQuoteMovedError } from '../quotes';
 import AuthenticatedAppSrc from '@/app/AuthenticatedApp.tsx?raw';
 import QuotesExpandedSrc from '@/app/components/dashboard/expanded/QuotesExpanded.tsx?raw';
 
@@ -161,6 +161,34 @@ describe('round 6: saveQuoteWithLineup', () => {
     expect(isLineupChangedError(r.error)).toBe(true);
     expect((r.error as any).code).toBe('40001');
     expect(rpc).toHaveBeenCalledTimes(1);
+  });
+  it('over the version that was open: checked and saved in one call (342), and another version is refused', async () => {
+    rpc.mockResolvedValueOnce({ data: { quote: { id: QUOTE, base_fee: 380 }, lineup: { musicians: [] } }, error: null });
+    const r = await saveQuoteWithLineup(QUOTE, { base_fee: 380 } as any, edit as any, '2026-12-26T15:00:00.123456+00:00');
+    expect(rpc.mock.calls.map((c: any[]) => c[0])).toEqual(['bw_quote_save_current']);
+    expect(rpc.mock.calls[0][1]).toMatchObject({ p_quote_id: QUOTE, p_read_at: '2026-12-26T15:00:00.123456+00:00', p_updates: { base_fee: 380 } });
+    expect(r).toMatchObject({ data: { base_fee: 380 }, error: null });
+    rpc.mockResolvedValueOnce({ data: null, error: { code: '40001', hint: 'BW_QUOTE_MOVED', message: 'This quote was changed while it was open' } });
+    const moved = await saveQuoteWithLineup(QUOTE, { base_fee: 380 } as any, edit as any, '2026-12-26T15:00:00Z');
+    expect([moved.data, isQuoteMovedError(moved.error), isLineupChangedError(moved.error)]).toEqual([null, true, false]);
+    expect(rpc).toHaveBeenCalledTimes(2);
+  });
+  it('no quote to save on (deleted, or no longer mine): the editor is told to look again, never a bare error', async () => {
+    rpc.mockResolvedValueOnce({ data: null, error: { code: 'P0002', message: 'Quote not found or you do not have permission to update it' } });
+    expect(isQuoteMovedError((await saveQuoteWithLineup(QUOTE, {}, edit as any, 'v1')).error)).toBe(true);
+  });
+  it('a database before 342: the version is read just before 185’s call', async () => {
+    const { supabase } = await import('@/lib/supabase');
+    const at = (updated_at: string) => (supabase.from as any).mockReturnValue({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { updated_at }, error: null }) }) }) });
+    const missing = { data: null, error: { code: 'PGRST202', message: 'Could not find the function public.bw_quote_save_current' } };
+    at('v1');
+    rpc.mockResolvedValueOnce(missing).mockResolvedValueOnce({ data: { quote: { id: QUOTE }, lineup: {} }, error: null });
+    expect((await saveQuoteWithLineup(QUOTE, {}, edit as any, 'v1')).error).toBeNull();
+    expect(rpc.mock.calls.map((c: any[]) => c[0])).toEqual(['bw_quote_save_current', 'bw_quote_save_with_lineup']);
+    at('v2');
+    rpc.mockResolvedValueOnce(missing);
+    expect(isQuoteMovedError((await saveQuoteWithLineup(QUOTE, {}, edit as any, 'v1')).error)).toBe(true);
+    expect(rpc).toHaveBeenCalledTimes(3);
   });
   it('a database without it: the two calls of round 5', async () => {
     rpc

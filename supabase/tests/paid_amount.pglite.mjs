@@ -150,7 +150,7 @@ ok((await paid(c)) === 640, 'unless the writer says how much');
 // ── 5. A gig made from a quote ──────────────────────────────────────────────
 const d = await gig({ payment_status: 'partial' });
 await db.exec(`SET session_replication_role = replica`);
-await q(`INSERT INTO quotes (id, quote_number, band_id, client_name, status, total, currency, converted_to_event_id, created_by) VALUES ($1, 'Q-338', $2, 'Dana Fields', 'accepted', 600, 'USD', $3, $4)`, [QUOTE, BAND, d, ANA]);
+await q(`INSERT INTO quotes (id, quote_number, band_id, client_name, status, subtotal, total, currency, converted_to_event_id, created_by) VALUES ($1, 'Q-338', $2, 'Dana Fields', 'accepted', 600, 600, 'USD', $3, $4)`, [QUOTE, BAND, d, ANA]);
 await db.exec(`SET session_replication_role = origin`);
 const balance = async (yes) => { const r = await as(ANA, `SELECT bw_quote_balance_mark_paid($1, $2) AS r`, [QUOTE, yes]); if (r.error) throw new Error(r.error); };
 await balance(true);
@@ -190,7 +190,8 @@ ok(sameKeys(wasPrivate, await privateOf(ANA, old)), 'what an older app reads of 
 ok(sameKeys(wasGig, (await overviewOf(ANA)).rows[0].r.gigs.find((g) => g.id === old)), 'and of Money');
 
 // ── 8. The part that came later ─────────────────────────────────────────────
-const today = (await one(`SELECT bw_money_today()::text AS d`)).d;
+// Ana's own day: her profile's zone is not New York's, so the two differ every evening.
+const today = (await one(`SELECT (now() AT TIME ZONE timezone)::date::text AS d FROM profiles WHERE id = $1`, [ANA])).d;
 const f = await gig({ payment_status: 'paid' });
 await q(`UPDATE events SET paid_on = '2025-12-20' WHERE id = $1`, [f]);
 await set(f, { fee: 700 });
@@ -271,7 +272,7 @@ ok(/more than what the client had paid/.test(await refused(m, { kept_amount: 10 
 
 // A quote's deposit, corrected on the gig after it was received: what the client's receipt says still counts.
 const [qg, Q2] = [await gig(), id(22)];
-await q(`INSERT INTO quotes (id, quote_number, band_id, client_name, status, total, currency, converted_to_event_id, created_by) VALUES ($1, 'Q-339', $2, 'Dana Fields', 'accepted', 600, 'USD', $3, $4)`, [Q2, BAND, qg, ANA]);
+await q(`INSERT INTO quotes (id, quote_number, band_id, client_name, status, subtotal, total, currency, converted_to_event_id, created_by) VALUES ($1, 'Q-339', $2, 'Dana Fields', 'accepted', 600, 600, 'USD', $3, $4)`, [Q2, BAND, qg, ANA]);
 await q(`INSERT INTO quote_links (quote_id, band_id, snapshot, deposit_received_amount) VALUES ($1, $2, '{}', 300)`, [Q2, BAND]);
 await set(qg, { payment_status: 'partial', deposit_paid: true, deposit_amount: 200, status: 'cancelled' });
 await set(qg, { kept_amount: 300 });

@@ -260,7 +260,7 @@ export const WhoIsFreeSheet: React.FC<WhoIsFreeSheetProps> = ({ open, onClose, b
                   </p>
                 )}
                 {bandChoices && bandChoices.length > 1 && onPickBand && (
-                  <div className="flex flex-wrap gap-2" role="group" aria-label={t('Band')}>
+                  <div className="flex flex-wrap gap-x-2 gap-y-4" role="group" aria-label={t('Band')}>
                     {bandChoices.map((b) => (
                       <Selector
                         key={b.id}

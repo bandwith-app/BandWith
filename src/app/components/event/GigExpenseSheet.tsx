@@ -330,7 +330,7 @@ export const GigExpenseSheet: React.FC<{
       }
     >
       <div className="flex flex-col gap-4">
-        <div className="flex flex-wrap gap-2" role="group" aria-label={t('Kind of expense')}>
+        <div className="flex flex-wrap gap-x-2 gap-y-4" role="group" aria-label={t('Kind of expense')}>
           {GIG_EXPENSE_CATEGORIES.map((c) => (
             <Selector key={c} size="sm" selected={category === c} onClick={() => pickCategory(c)}>
               {labels[c]}

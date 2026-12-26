@@ -148,8 +148,8 @@ test('@smoke tap along with the track: every line tapped, saved on the song in t
 /** Owner, 12-22: every line lights a touch too early or too late, and I move them all together. */
 test('@smoke Move all lines: the line lit follows, Save moves every line by the same time', async ({ app }, info) => {
   await liveV2(app);
-  // The demo's song is timed already (a line every 4 s from bar 1, at 1 s). Tapping it here first, saving it and
-  // reading the app again is the test above: with it this one took 42 to 60 s on GitHub, the whole time it has.
+  // The demo's song is timed already (a line every 4 s from bar 1, at 1 s). Lines tapped here, saved, read back and
+  // then moved are in MoveLines.test.tsx: with them this one took 42 to 60 s on GitHub, the whole time it has.
   await home(app);
   const starts = async () => ((await app.readDb()).songs.find((s) => s.title === 'Ferry Lights')!.line_timing as { at: number[] } | null)?.at ?? [];
   const before = await starts();
