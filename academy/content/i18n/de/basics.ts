@@ -703,7 +703,7 @@ const basics: AreaText = {
           ],
         },
         { type: "p", text: "Die Detailseite einer Gig-Einladung zeigt **Eventdetails**: Datum, **Zeiten** (Load-in, Soundcheck, Beginn), **Location**, **Deine Gage** und einen eventuellen **Terminkonflikt** mit deinem Kalender. Tippe auf **Dabei**, um mit einem Tipp zu antworten (hast du am selben Tag einen anderen Termin, öffnet sich zuerst das Antwortfenster), auf **Kann nicht** (das Antwortfenster öffnet sich mit dieser Auswahl, für eine Notiz vor dem Senden) oder auf **Zum Kalender hinzufügen**. Probenumfragen haben **Termine abstimmen**." },
-        { type: "note", tone: "warning", text: "**Alle Benachrichtigungen löschen?** entfernt sie endgültig aus deiner Liste. Das lässt sich nicht rückgängig machen. Einladungen und Umfragen, auf die du noch antworten musst, bleiben." },
+        { type: "note", tone: "warning", text: "**Alle Mitteilungen löschen?** entfernt sie endgültig aus deiner Liste. Das lässt sich nicht rückgängig machen. Einladungen und Umfragen, auf die du noch antworten musst, bleiben." },
         { type: "note", tone: "privacy", text: "Eine Gig-Einladung zeigt nur deine eigene Gage und wer sonst in der Besetzung ist, nie deren Gagen." },
         { type: "p", text: "Eine Mitteilung aus einer anderen Band fragt zuerst, ob du die Band wechseln möchtest ([[several-bands]])." },
         {
@@ -855,7 +855,7 @@ const basics: AreaText = {
           type: "steps",
           items: [
             "Öffne das Menü, tippe auf **Einstellungen & Konto** und dann auf **Mitteilungen**.",
-            "Schalte in der App auf dem Handy **Push-Mitteilungen** (Gig-Einladungen, Umfragen, Chatnachrichten) ein oder aus. Im Web gibt es kein Push: Die Seite sagt **Push-Benachrichtigungen kommen in der App auf dem Handy.**",
+            "Schalte in der App auf dem Handy **Push-Mitteilungen** (Gig-Einladungen, Umfragen, Chatnachrichten) ein oder aus. Im Web gibt es kein Push: Die Seite sagt **Push-Mitteilungen kommen in der App auf dem Handy.**",
             "Schalte **E-Mail-Mitteilungen** (Einladungen und neue Mitglieder per E-Mail) ein oder aus.",
             "Schalte **Produktneuigkeiten** (was es Neues in BandWith gibt, ein paar Mal im Jahr) ein oder aus. Solange E-Mail-Mitteilungen aus sind, ist das ebenfalls aus. In Europa ist das anfangs aus: Schalte es ein, wenn du es möchtest.",
           ],
@@ -1213,7 +1213,7 @@ const basics: AreaText = {
       body: [
         { type: "p", text: "Auf dem Handy siehst du einen Bildschirm nach dem anderen, mit der Tab-Leiste unten. Fenster gleiten von unten herein; du schließt sie mit ihrem Schließen-Button, durch Wischen nach unten oder unter Android mit Zurück." },
         { type: "p", text: "Drehst du das Handy quer, bleibt es beim Handy-Layout: Ein Handy im Querformat ist nie breit genug für zwei Bereiche. Die Tab-Leiste verschwindet, solange die Tastatur offen ist, damit sie nicht verdeckt, was du tippst." },
-        { type: "p", text: "Solange BandWith vor dir geöffnet ist, geht der Bildschirm nie aus, auf jeder Seite und jedem Gerät. Im Hintergrund geht er wie gewohnt aus. Am Computer oder im Browser kann ein niedriger Akku ihn trotzdem ausschalten." },
+        { type: "p", text: "Solange BandWith vor dir geöffnet ist, geht der Bildschirm nie aus, auf keiner Seite und keinem Gerät. Im Hintergrund geht er wie gewohnt aus. Am Computer oder im Browser kann ein niedriger Akku ihn trotzdem ausschalten." },
         { type: "p", text: "Gibt es im Store eine neuere Version, meldet ein Fenster **Eine neue Version von BandWith ist da**, mit **Aktualisieren** und **Später**. Durch das Aktualisieren geht nichts verloren." },
       ],
     },

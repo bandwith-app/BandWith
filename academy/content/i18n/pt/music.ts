@@ -174,7 +174,7 @@ const music: AreaText = {
           items: [
             "Toque na página, ou na seta embaixo à direita (**Mostrar o menu**). O menu aparece em cima e embaixo, sobre a letra. Toque de novo na página para escondê-lo.",
             "No alto: **Voltar**, **Editar música** (admins), **Meus ajustes** e **Opções** (•••).",
-            "Embaixo: **Meu tom**, **Tamanho** e **Contagem**, depois **Letra**, **Grade** e **Partitura** (só os que a música tem), **Acordes** para mostrar ou esconder os acordes sobre a letra, e **Reproduzir**.",
+            "Embaixo: **Tom** (o seu), **Tam.** (tamanho do texto) e **Contagem**, depois **Letra**, **Grade** e **Partitura** (só os que a música tem), **Acordes** para mostrar ou esconder os acordes sobre a letra, e **Reproduzir**.",
             "Toque em **Reproduzir**: uma contagem, e a música segue a gravação ou o BPM (veja [[play-a-song-recording]]). O menu some enquanto toca; o botão embaixo à direita é **Pausar**.",
           ],
         },

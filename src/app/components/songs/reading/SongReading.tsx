@@ -144,7 +144,7 @@ const BandNote: React.FC<{ text: string; own?: boolean }> = ({ text, own }) => {
 };
 
 /** Two lines before anything of the name is cut; both fit the 60 px of the bar. */
-const TITLE = 'bw-whole-words bw-h3 !leading-[1.05] line-clamp-2 text-balance [overflow-wrap:anywhere]';
+const TITLE = 'bw-whole-words bw-h3 !leading-[1.05] line-clamp-2 max-[359px]:line-clamp-3 text-balance [overflow-wrap:anywhere]';
 /** A browser's own smooth scroll to the top, at its longest. */
 const GLIDE_MS = 1500;
 /** The setlist's song before this one: which way it was left, and whether its menus were up (they stay up). */
@@ -470,6 +470,8 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
               {
                 id: 'key',
                 label: t('My key'),
+                short: t('My key', { context: 'pill' }),
+                plain: true,
                 value: keyText || semitoneLabel(semitones),
                 control: <TransposeControl semitones={semitones} songKey={songKey} own={p.written.key} onChange={p.onSemitones} />,
               },
@@ -483,6 +485,7 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
               {
                 id: 'size',
                 label: t('Size', { context: 'text' }),
+                short: t('Size', { context: 'text pill' }),
                 value: sizeValue,
                 control: (
                   <SizeControl
@@ -506,7 +509,7 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
               {
                 id: 'count',
                 label: t('Count-in'),
-                value: barsName(play.bars),
+                value: play.bars === 0 ? barsName(0) : play.bars === 1 ? t('1 bar', { context: 'pill' }) : t('2 bars', { context: 'pill' }),
                 control: (
                   <span className="flex items-center gap-2">
                     <IconButton size="sm" className="border-border" icon={<Minus />} label={t('Fewer bars')} disabled={play.bars === 0} onClick={() => play.setBars((play.bars - 1) as 0 | 1)} />

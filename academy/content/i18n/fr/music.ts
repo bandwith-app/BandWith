@@ -174,7 +174,7 @@ const music: AreaText = {
           items: [
             "Touche la page, ou la flèche en bas à droite (**Afficher le menu**). Le menu s’affiche en haut et en bas, sur les paroles. Touche encore la page pour le cacher.",
             "En haut : **Retour**, **Modifier** (admins), **Mes réglages** et **Options** (•••).",
-            "En bas : **Ma tonalité**, **Taille** et **Décompte**, puis **Paroles**, **Grille** et **Partition** (seulement ceux que le morceau a), **Accords** pour montrer ou cacher les accords sur les paroles, et **Lire**.",
+            "En bas : **Tonalité** (la tienne), **Taille** et **Décompte**, puis **Paroles**, **Grille** et **Partition** (seulement ceux que le morceau a), **Accords** pour montrer ou cacher les accords sur les paroles, et **Lire**.",
             "Touche **Lire** : un décompte, puis le morceau suit son enregistrement ou son BPM (voir [[play-a-song-recording]]). Le menu disparaît pendant la lecture ; le bouton en bas à droite est **Pause**.",
           ],
         },
@@ -2368,7 +2368,7 @@ const music: AreaText = {
             "Le nouvel ordre de la setlist du leader dans le Live.",
             "Les morceaux et setlists créés dans Répertoire, et les modifications de setlist : chacun affiche **En attente d’envoi** dans la liste jusqu’à ce qu’il arrive au groupe. Les fichiers demandent une connexion : **Ajouter sans le fichier** ajoute le morceau maintenant et le fichier plus tard. Sans réseau, l’app ne peut pas vérifier si un morceau est déjà dans ta bibliothèque, et elle le dit.",
             "Les modifications d’un morceau (son éditeur, ses accords) et les changements de setlist faits sur la page d’un concert.",
-            "Les votes sur les dates de répétition, une nouvelle dépense d’un concert, l’annulation ou la suppression d’un concert et les changements du plan de scène et des canaux : voir [[offline-mode]].",
+            "Les votes sur les dates de répétition, une nouvelle dépense d’un concert, l’annulation ou la suppression d’un concert et les changements du plan de scène et du patch : voir [[offline-mode]].",
           ],
         },
         {

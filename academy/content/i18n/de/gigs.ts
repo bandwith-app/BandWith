@@ -1161,7 +1161,7 @@ const gigs: AreaText = {
           type: "list",
           title: "Was du im Gig siehst",
           items: [
-            "Admins bekommen eine Benachrichtigung, und eine Push-Mitteilung, wenn sie eingeschaltet sind, sobald die Location antwortet.",
+            "Admins bekommen eine Mitteilung, und eine Push-Mitteilung, wenn sie eingeschaltet sind, sobald die Location antwortet.",
             "Die Rider-Karte zeigt **PASST SO** oder **ÄNDERUNGEN NÖTIG**. Darunter steht eine Zeile wie Freigegeben von Jane D., Produktionsleitung, 1. Dez., mit der Notiz der Location. Ändert sich die Bühne nach der Zustimmung der Location, zeigt die Karte **NICHT BESTÄTIGT** und bietet **Neue Version senden** an.",
             "Ein gesendeter Rider ohne Antwort auf seine aktuelle Version zeigt **Warten auf die Location**.",
             "Die Show-Bereitschaft zeigt **Rider v{version} · für die Location passt er** oder **Rider v{version} · die Location wünscht Änderungen** ([[show-readiness]]). Nach einer Änderung an einer Bühne, der die Location zugestimmt hatte, zeigt sie **Rider v{version} · geändert, nachdem die Location zugestimmt hat**, bis die Location wieder antwortet.",
@@ -1179,7 +1179,7 @@ const gigs: AreaText = {
         {
           type: "roles",
           rows: [
-            { role: "admin", text: "Sieht die Antwort, wer sie gegeben hat und die Notiz, und bekommt die Benachrichtigung." },
+            { role: "admin", text: "Sieht die Antwort, wer sie gegeben hat und die Notiz, und bekommt die Mitteilung." },
             { role: "member", text: "Sieht, ob die Location gesagt hat, dass es passt, oder Änderungen wünscht, und wann. Name, Funktion und Notiz sind für Admins." },
           ],
         },

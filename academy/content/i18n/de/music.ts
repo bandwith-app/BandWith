@@ -174,7 +174,7 @@ const music: AreaText = {
           items: [
             "Tippe auf die Seite oder auf den Pfeil unten rechts (**Menü anzeigen**). Das Menü erscheint oben und unten über dem Text. Tippe noch einmal auf die Seite, um es auszublenden.",
             "Oben: **Zurück**, **Song ändern** (Admins), **Meine Ansicht** und **Optionen** (•••).",
-            "Unten: **Meine Tonart**, **Größe** und **Einzählen**, dann **Songtext**, **Chart** und **Noten** (nur was der Song hat), **Akkorde** zum Ein- und Ausblenden der Akkorde über dem Text und **Abspielen**.",
+            "Unten: **Tonart** (deine), **Größe** und **Einzählen**, dann **Songtext**, **Chart** und **Noten** (nur was der Song hat), **Akkorde** zum Ein- und Ausblenden der Akkorde über dem Text und **Abspielen**.",
             "Tippe auf **Abspielen**: Erst wird eingezählt, dann läuft der Song mit seiner Aufnahme oder seinem BPM-Wert (siehe [[play-a-song-recording]]). Währenddessen verschwindet das Menü; die Taste unten rechts ist **Pause**.",
           ],
         },
@@ -2066,7 +2066,7 @@ const music: AreaText = {
       related: ["stage-mode", "lead-stage-mode", "follow-in-stage-mode", "play-a-song-recording"],
       body: [
         { type: "p", text: "Der Laptop oder das Tablet eines Admins, am Mischpult angeschlossen, ist die Regie: das einzige Gerät, das das Audio der Songs abspielt. Spielt es einen Song, springen alle Bildschirme in Live zu diesem Song, auch außerhalb der Reihenfolge der Setlist. Die Handys der Mitglieder spielen nie Ton ab." },
-        { type: "p", text: "Ein Admin kann die Regie für einen einzelnen Gig oder eine einzelne Probe einem Mitglied geben: Öffne das Event, tippe unter der Setlist auf **Regie** (auf dem Tablet steht sie auch im ersten Tab), dann auf den Namen des Mitglieds: Es bekommt eine Benachrichtigung aufs Handy. Dieses Mitglied schaltet die Regie in Live ein wie ein Admin, nur für dieses Event, und verlässt ihren Bildschirm mit **Zurück zu Live**. Es spielt das Audio ab und bewegt alle Bildschirme; einen Song außerhalb der Setlist abspielen und eine neue Reihenfolge speichern bleiben bei den Admins. **Nur die Admins** nimmt sie zurück; sie geht auch an die Admins zurück, wenn dieses Mitglied die Band verlässt. Zum Ändern braucht es Internet." },
+        { type: "p", text: "Ein Admin kann die Regie für einen einzelnen Gig oder eine einzelne Probe einem Mitglied geben: Öffne das Event, tippe unter der Setlist auf **Regie** (auf dem Tablet steht sie auch im ersten Tab), dann auf den Namen des Mitglieds: Es bekommt eine Mitteilung aufs Handy. Dieses Mitglied schaltet die Regie in Live ein wie ein Admin, nur für dieses Event, und verlässt ihren Bildschirm mit **Zurück zu Live**. Es spielt das Audio ab und bewegt alle Bildschirme; einen Song außerhalb der Setlist abspielen und eine neue Reihenfolge speichern bleiben bei den Admins. **Nur die Admins** nimmt sie zurück; sie geht auch an die Admins zurück, wenn dieses Mitglied die Band verlässt. Zum Ändern braucht es Internet." },
         {
           type: "steps",
           title: "Vor dem Gig",

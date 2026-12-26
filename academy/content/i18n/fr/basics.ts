@@ -765,7 +765,7 @@ const basics: AreaText = {
             "Tes réponses aux invitations et tes votes sur les dates de répétition.",
             "Les messages, photos et fichiers des discussions : un message indique **En attente de connexion**.",
             "Les nouveaux morceaux et setlists, leurs modifications, et les changements de setlist faits sur la page d’un concert.",
-            "Pour les admins : une nouvelle dépense d’un concert, l’annulation ou la suppression d’un concert (avec **Annuler**), et les changements du plan de scène et des canaux.",
+            "Pour les admins : une nouvelle dépense d’un concert, l’annulation ou la suppression d’un concert (avec **Annuler**), et les changements du plan de scène et du patch.",
           ] },
         { type: "p", text: "La bande compte ce qui attend, par exemple **Hors ligne · 2 modifications en attente de réseau** : touche-la pour voir la liste. Quand la connexion revient, tout part et la bande indique **De retour en ligne · envoi de 2 modifications**, puis **De retour en ligne · tout est à jour**. Si tu es en ligne et que quelque chose n’est toujours pas parti après une demi-minute, elle indique **Pas encore envoyé : 1 modification**, avec **Envoyer maintenant**." },
         { type: "p", text: "Rien n’est abandonné sans te le dire. Si le serveur refuse une modification, ou si quelqu’un d’autre a changé la même chose entre-temps, tu vois **Non enregistré** et c’est toi qui décides : par exemple **Supprimer quand même** pour un concert, un morceau, une setlist ou une tâche modifiés par quelqu’un d’autre, **Garder la mienne** ou **Garder le leur** pour une dépense corrigée par deux admins, **Réessayer** pour ce qui n’a pas abouti. Tu les retrouves aussi dans **Réglages et compte** › **Hors ligne et live**." },
@@ -1213,7 +1213,7 @@ const basics: AreaText = {
       body: [
         { type: "p", text: "Sur un téléphone, tu vois un écran à la fois, avec la barre d’onglets en bas. Les feuilles montent depuis le bas ; tu les fermes avec leur bouton de fermeture, en les faisant glisser vers le bas, ou avec Retour sur Android." },
         { type: "p", text: "Si tu tournes le téléphone, la mise en page reste celle du téléphone : un téléphone en paysage n’est jamais assez large pour deux volets. La barre d’onglets se masque quand le clavier est sorti, pour ne pas cacher ce que tu tapes." },
-        { type: "p", text: "Tant que BandWith est ouvert devant toi, l’écran ne se met jamais en veille, sur toutes les pages et tous les appareils. En arrière-plan, il se met en veille comme d’habitude. Sur un ordinateur ou dans un navigateur, une batterie faible peut quand même l’éteindre." },
+        { type: "p", text: "Tant que BandWith est ouvert devant toi, l’écran ne se met jamais en veille, quels que soient la page et l’appareil. En arrière-plan, il se met en veille comme d’habitude. Sur un ordinateur ou dans un navigateur, une batterie faible peut quand même l’éteindre." },
         { type: "p", text: "Quand une version plus récente est dans la boutique, une feuille indique **Une nouvelle version de BandWith est disponible**, avec **Mettre à jour** et **Plus tard**. Mettre à jour ne fait rien perdre." },
       ],
     },

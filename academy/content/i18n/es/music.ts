@@ -169,7 +169,7 @@ const music: AreaText = {
           items: [
             "Toca la página, o la flecha de abajo a la derecha (**Mostrar el menú**). El menú aparece arriba y abajo, sobre la letra. Toca otra vez la página para ocultarlo.",
             "Arriba: **Atrás**, **Editar tema** (admins), **Mis ajustes** y **Opciones** (•••).",
-            "Abajo: **Mi tonalidad**, **Tamaño** y **Cuenta**, luego **Letra**, **Cuadro** y **Partitura** (solo los que tiene la canción), **Acordes** para mostrar u ocultar los acordes sobre la letra, y **Reproducir**.",
+            "Abajo: **Tonalidad** (la tuya), **Tamaño** y **Cuenta**, luego **Letra**, **Cuadro** y **Partitura** (solo los que tiene la canción), **Acordes** para mostrar u ocultar los acordes sobre la letra, y **Reproducir**.",
             "Toca **Reproducir**: una cuenta de entrada y la canción sigue su grabación o sus BPM (consulta [[play-a-song-recording]]). Mientras suena, el menú se va; el botón de abajo a la derecha es **Pausa**.",
           ],
         },
@@ -1326,7 +1326,7 @@ const music: AreaText = {
       summary: "Una setlist puede tener su propia tonalidad para una canción. La canción y los demás setlists se quedan como están.",
       roles: ["admin", "member"],
       kind: "task",
-      keywords: ["tonalidad del setlist", "otra tonalidad", "tonalidad solo aquí"],
+      keywords: ["tonalidad de la setlist", "otra tonalidad", "tonalidad solo aquí"],
       related: ["build-a-setlist", "transpose-and-tempo", "setlists-and-sets"],
       body: [
         {
