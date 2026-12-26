@@ -76,6 +76,8 @@ export interface BandDeskModeProps {
    * is lost when the phone is half folded.
    */
   turn?: React.ReactNode;
+  /** What else Home has (coming up, drafts, the tools): every pose reaches everything. */
+  rest?: React.ReactNode;
   /** The Gig button opens a personal gig (members, solo): it says so (A-4). */
   gigIsPersonal?: boolean;
   /** The Rehearsal button proposes one to the admins (members): it says so (A-4). */
@@ -205,6 +207,7 @@ export const BandDeskMode: React.FC<BandDeskModeProps> = ({
   isAdmin,
   actionItems = [],
   turn,
+  rest,
   gigIsPersonal,
   rehearsalIsProposal,
   loading,
@@ -300,6 +303,7 @@ export const BandDeskMode: React.FC<BandDeskModeProps> = ({
             {t('View Analytics')}
           </DeckButton>
         )}
+        {rest && <div className="flex flex-col gap-8 pt-4">{rest}</div>}
       </div>
       {children && (
         // Navigation sits on the Deck's bottom edge.

@@ -911,6 +911,10 @@ export const EventsView: React.FC<EventsViewProps> = ({
     const more = (wholeDates[dateKey] || []).filter((e) => !shown.some((x) => x.id === e.id || (x.eventId && x.eventId === e.eventId)));
     return [...shown, ...more];
   };
+  // The day stays open under the event opened from it: Back lands on it, as it is now.
+  const pickedKey = dayPickerEvents?.length ? normalizeDateStr(dayPickerEvents[0].date) : null;
+  const [pickedY, pickedM, pickedD] = (pickedKey || '').split('-').map(Number);
+  const dayOpen = pickedKey ? wholeDay(`${pickedY}-${pickedM - 1}-${pickedD}`) : [];
 
   // "Who's free" (L3): the band the free counts are for, with 2+ members.
   const bandCtx = useOptionalBand();
@@ -1027,7 +1031,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
   const weekOffsetOf = (d: Date) => Math.floor(Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() - mondayOf(0).getTime()) / 86400000) / 7);
   const monthOffsetOf = (d: Date) => (d.getFullYear() - baseDateRef.current.getFullYear()) * 12 + (d.getMonth() - baseDateRef.current.getMonth());
 
-  const pickedDay = selectedEmptyDate ?? (dayPickerEvents?.length ? normalizeDateStr(dayPickerEvents[0].date) : null);
+  const pickedDay = selectedEmptyDate ?? (dayOpen.length ? pickedKey : null);
   const closeDay = () => {
     setSelectedEmptyDate(null);
     setDayPickerEvents(null);
@@ -1185,7 +1189,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
           <button
             key={String(ev.id)}
             type="button"
-            onClick={() => { setDayPickerEvents(null); onEventClick(ev); }}
+            onClick={() => onEventClick(ev)}
             className={cn('w-full min-h-14 flex items-center gap-3 rounded-[16px] p-3 text-left cursor-pointer active:scale-[0.99] transition-transform border-[1.5px]', tone === 'sheet' ? 'border-sheet-foreground/25' : 'border-foreground/25')}
           >
             <span className="saturate-0 opacity-70"><EventMark kind={calendarKind(ev)} size={24} /></span>
@@ -1456,7 +1460,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
           const multipleEvents = eventsOnDay.length > 1;
           const isToday = year === today.getFullYear() && month === today.getMonth() && day === today.getDate();
           const isSelected = selectedEmptyDate === dateKeyStr
-            || (!!dayPickerEvents?.length && normalizeDateStr(dayPickerEvents[0].date) === dateKeyStr);
+            || (dayOpen.length > 0 && pickedKey === dateKeyStr);
           const isPastDay = dateKeyStr < todayStr;
 
           let style: React.CSSProperties = { backgroundColor: 'color-mix(in srgb, var(--fg) 8%, transparent)', color: 'var(--fg)' };
@@ -1737,7 +1741,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
 
               {/* Day with several events: pick one */}
               <AnimatePresence>
-                {dayPickerEvents && dayPickerEvents.length > 0 && (
+                {pickedKey && dayOpen.length > 0 && (
                   <motion.div
                     key="day-picker"
                     initial={{ opacity: 0, y: -8, height: 0 }}
@@ -1747,7 +1751,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
                     className="overflow-hidden"
                   >
                     {(() => {
-                      const key = normalizeDateStr(dayPickerEvents[0].date) || '';
+                      const key = pickedKey;
                       const [yy, mm, dd] = key.split('-').map(Number);
                       const sel = new Date(yy, (mm || 1) - 1, dd || 1);
                       return (
@@ -1761,18 +1765,18 @@ export const EventsView: React.FC<EventsViewProps> = ({
                               </span>
                             </div>
                             <div className="flex items-center gap-2">
-                              <Tag variant="subtle">{dayPickerEvents.length === 1 ? t('{count} event', { count: 1 }) : t('{count} events', { count: dayPickerEvents.length })}</Tag>
+                              <Tag variant="subtle">{dayOpen.length === 1 ? t('{count} event', { count: 1 }) : t('{count} events', { count: dayOpen.length })}</Tag>
                               <IconButton label={t('Close day')} variant="sheet" size="sm" icon={<X />} onClick={() => setDayPickerEvents(null)} />
                             </div>
                           </div>
                           <div className="flex flex-col gap-2">
-                            {dayPickerEvents.map((ev) => {
+                            {dayOpen.map((ev) => {
                               const kind = calendarKind(ev, key < todayStr);
                               return (
                                 <button
                                   key={String(ev.id)}
                                   type="button"
-                                  onClick={() => { setDayPickerEvents(null); onEventClick(ev); }}
+                                  onClick={() => onEventClick(ev)}
                                   className="w-full flex items-center gap-3 rounded-[16px] bg-sheet-foreground/[0.08] p-3 text-left cursor-pointer active:scale-[0.99] transition-transform"
                                 >
                                   <span className={ev.holdOf ? 'saturate-0 opacity-70' : undefined}>
