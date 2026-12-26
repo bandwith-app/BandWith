@@ -16,6 +16,7 @@ import { SavedCopyLine } from '@/app/components/bw/LoadFailed';
 import { spot } from '@/lib/spotlight';
 import type { FeeState } from '@/lib/feeSet';
 import { differsFromAgreed, type AgreedAmount } from '@/lib/gigAmount';
+import { isSettled, paidWords, type ClientPaid } from '@/app/components/money/clientPaid';
 import type { GigExpense } from '@/lib/services/transactions';
 import { onceWords, type CountedOnce } from '@/lib/moneyFlow';
 import type { SubFee } from '@/lib/services/deputies';
@@ -79,6 +80,8 @@ export const FeePayoutsContent: React.FC<{
     onUndo?: () => void;
     /** Marked paid, then the price changed (338): what was paid, and what is still to collect. */
     gap?: PaidGap | null;
+    /** Called off: how much of it was kept, as an admin said; null: not answered. */
+    kept?: number | null;
     /** The rest came in. */
     onRest?: () => void;
     /** More than the price is on record: opens "How much did the client pay?". */
@@ -206,6 +209,7 @@ export const FeePayoutsContent: React.FC<{
   // "Mark all as sent" stands under the list (the gig page draws it): the page's one lime button.
   const allIsMain = isAdmin && paidSupported && due.length > 0 && !lockedNow && !gigAhead;
   const dueTotal = due.reduce((sum, m) => sum + (Number(m.fee) || 0), 0);
+  const paid: ClientPaid | null = client?.paid ? { gap: client.gap ?? null, kept: client.kept ?? null } : null;
   return (
     <>
       <div className="flex items-end justify-between gap-3 pb-2">
@@ -257,14 +261,8 @@ export const FeePayoutsContent: React.FC<{
             <span className="flex flex-col gap-1 min-w-0">
               <span className="bw-label-xs text-muted-foreground">{t('The client')}</span>
               <span className="flex items-center gap-2 bw-label-md">
-                <StatusDot tone={client.paid && !client.gap?.owed && !client.gap?.unsettled ? 'yes' : 'wait'} />
-                {!client.paid
-                  ? t('Not paid yet')
-                  : client.gap?.owed
-                    ? t('{paid} paid, {rest} still to collect', { paid: formatMoney(client.gap.paid), rest: formatMoney(client.gap.owed) })
-                    : client.gap?.unsettled
-                      ? t('Not settled')
-                      : t('Paid')}
+                <StatusDot tone={!paid ? 'wait' : isSettled(paid) ? 'yes' : paid.kept === 0 ? 'off' : 'wait'} />
+                {paid ? paidWords(paid, formatMoney, t) : t('Not paid yet')}
               </span>
               {!!client.gap && !client.gap.owed && (
                 <span className="bw-body-sm text-muted-foreground">{t('{paid} was marked as paid, the price is now {price}.', { paid: formatMoney(client.gap.paid), price: formatMoney(client.gap.price) })}</span>
@@ -272,7 +270,7 @@ export const FeePayoutsContent: React.FC<{
             </span>
             {client.onBalance ? (
               <PillButton variant={client.paid || gigAhead ? 'outline' : 'primary'} size="md" fullWidth={false} onClick={client.onBalance}>
-                {client.paid ? t('BALANCE · PAID') : t('FINAL BALANCE')}
+                {paid && isSettled(paid) && paid.kept === null ? t('BALANCE · PAID') : t('FINAL BALANCE')}
                 <ArrowUpRight className="w-4 h-4" aria-hidden />
               </PillButton>
             ) : client.paid ? (

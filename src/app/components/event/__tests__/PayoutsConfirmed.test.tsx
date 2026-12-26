@@ -392,3 +392,18 @@ describe('the payout sheet: pay with the member’s own method', () => {
     expect(screen.queryByTestId('pay-block')).toBeNull();
   });
 });
+
+describe('the client of a cancelled gig', () => {
+  const row = (kept: number | null) => {
+    cleanup();
+    render(<FeePayoutsContent {...base} isAdmin members={[]} client={{ paid: true, online: true, onMark: vi.fn(), kept } as never} />);
+    return screen.getByTestId('client-payment');
+  };
+  it('says what was kept, and is not green when that is nothing', () => {
+    expect(row(0)).toHaveTextContent('You kept nothing.');
+    expect(row(0).querySelector('[data-status="yes"]')).toBeNull();
+    expect(row(200)).toHaveTextContent('You kept $200.00.');
+    expect(row(200).querySelector('[data-status="yes"]')).not.toBeNull();
+    expect(row(null)).toHaveTextContent('Paid');
+  });
+});
