@@ -600,7 +600,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
 
   // Payouts due after a show: admins see every musician, members only their own fee.
   // To practice (plan A3): open rehearsal notes for me or the band, by song.
-  const songPages = useSongPageV2(isSolo ? null : contextBand?.id);
+  const songPages = useSongPageV2();
   const notesOn = useBandFlag(isSolo ? null : contextBand?.id, 'rehearsal_notes');
   const bandNotes = useBandNotes(isSolo ? null : contextBand?.id, currentUserId, notesOn);
   // Practised is ticked on the song page (Your turn → Open); the row leaves
