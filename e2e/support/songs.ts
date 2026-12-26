@@ -1,11 +1,11 @@
 import { expect } from '@playwright/test';
 import type { App } from '../fixtures';
-import { openHub } from './hub';
+import { hubRow, openHub } from './hub';
 
-/** Settings → Repertoire (the hub's row "Repertoire: 17 songs…", not Home's quick action). */
+/** Settings, then Repertoire: the hub's own row (Home's tile under it has the same name). */
 export async function openRepertoire(app: App) {
   await openHub(app);
-  await app.page.getByRole('button', { name: new RegExp(`^${app.t('Repertoire')}:`, 'i') }).filter({ visible: true }).first().click();
+  await hubRow(app, 'Repertoire').click();
   await app.settle();
 }
 

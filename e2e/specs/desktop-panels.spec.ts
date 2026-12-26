@@ -1,6 +1,6 @@
 import { test, expect, type App } from '../fixtures';
 import { openRepertoire, openSong, songPage } from '../support/songs';
-import { calendarScreen, chatScreen } from '../support/tabs';
+import { calendarScreen, chatScreen, lastTabName } from '../support/tabs';
 
 /**
  * Owner 12-18 (web, desktop, three columns): "when a panel is open on the
@@ -72,13 +72,13 @@ async function inboxLeavesForSettings(app: App) {
   await bell(app).click();
   await app.settle();
   await expect(inbox(app)).toBeVisible();
-  const settings = app.page.getByRole('button', { name: app.t('Settings'), exact: true }).filter({ visible: true });
+  const settings = app.page.getByRole('button', { name: lastTabName(app.t) }).filter({ visible: true });
   test.skip(!(await settings.count()), 'no Settings tab here (the Duo rail opens the hub from its avatar)');
   test.skip(!(await reachable(settings.first())), 'the Inbox covers the tabs here (full-screen layer)');
   await settings.first().click();
   await app.settle();
   await expect(inbox(app)).toHaveCount(0);
-  const hub = app.page.getByRole('heading', { name: app.t('Who you are'), exact: true }).or(app.page.getByRole('button', { name: app.t('Close Account Hub'), exact: true }));
+  const hub = app.page.getByRole('searchbox', { name: app.t('Find a tool or a setting') }).or(app.page.getByRole('button', { name: app.t('Close Account Hub'), exact: true }));
   await expect(hub.first()).toBeVisible();
   expect(await onTop(hub), 'the Account hub is on top').toBe(true);
 }

@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs';
 
 const REPO = process.argv[2];
 const MIG = readFileSync(process.argv[3] ?? `${REPO}/supabase/migrations/331_song_page_prefs.sql`, 'utf8');
+const { undoOf, schemaOf, schemaDiff } = await import(`file://${REPO}/supabase/tests/fixtures/undo.mjs`);
 const db = new PGlite();
 process.on('unhandledRejection', (e) => { console.log('ERROR', e.message); process.exit(2); });
 let fails = 0;
@@ -15,10 +16,11 @@ const [ME, OTHER] = [1, 2].map(id);
 
 await db.exec(`
 CREATE ROLE anon; CREATE ROLE authenticated; CREATE ROLE service_role;
-CREATE SCHEMA auth; GRANT USAGE ON SCHEMA public, auth TO authenticated, anon;
+CREATE SCHEMA auth; CREATE SCHEMA storage; GRANT USAGE ON SCHEMA public, auth TO authenticated, anon;
 CREATE TABLE auth.users (id uuid PRIMARY KEY);
 CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$ SELECT (nullif(current_setting('request.jwt.claims', true), '')::json ->> 'sub')::uuid $$;
 INSERT INTO auth.users VALUES ('${ME}'), ('${OTHER}');`);
+const schemaBefore = await schemaOf(db);
 await db.exec(MIG);
 
 const as = async (who, sql) => {
@@ -42,5 +44,17 @@ await db.exec(`DELETE FROM auth.users WHERE id = '${ME}'`);
 ok((await db.query('SELECT count(*)::int AS n FROM public.song_page_prefs')).rows[0].n === 0, 'gone with the account');
 const checks = (await db.query(readFileSync(`${REPO}/supabase/checks/331_song_page_prefs.sql`, 'utf8'))).rows;
 ok(checks.length === 4 && checks.every((r) => r.ok === true), 'the check says true');
+// The undo in its header, run as the owners would, with choices saved.
+await save(OTHER, { opens: 'score' });
+const undo = undoOf(process.argv[3] ?? `${REPO}/supabase/migrations/331_song_page_prefs.sql`);
+for (const time of ['', ', and twice']) {
+  const said = await db.exec(undo).then(() => null, (e) => e.message);
+  if (said) await db.exec('ROLLBACK');
+  ok(!said, `the undo runs${time}${said ? `: ${said}` : ''}`);
+}
+const left = schemaDiff(schemaBefore, await schemaOf(db));
+ok(!left.length, `after it the schema is what it was${left.length ? `: ${left.join('; ')}` : ''}`);
+await db.exec(MIG);
+ok((await save(OTHER, { opens: 'score' }))[0]?.prefs.opens === 'score', 'and 331 can go on again');
 console.log(fails ? `${fails} FAILED` : 'all ok');
 process.exit(fails ? 1 : 0);

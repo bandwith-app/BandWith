@@ -69,6 +69,13 @@ const settings = async () => JSON.stringify((await db.query(`SELECT proname, pro
   WHERE proname IN ('bw_app_text', 'bw_trg_app_notification_text', 'bw_notify_setlist', 'bw_trg_event_changed') ORDER BY proname`)).rows);
 await db.exec('REVOKE ALL ON FUNCTION public.bw_notify_setlist(uuid) FROM PUBLIC, anon, authenticated');
 const kept = await settings();
+// The undo the migration's header gives: each function's latest definition before it.
+const UNDO = [['046_server_notifications_and_push', 'bw_notify_setlist'], ['178_date_on_hold', 'bw_date_hold_details'], ['090_app_notifications_i18n', 'bw_app_text'],
+  ['288_invite_time_tbd_poll_carry', 'bw_trg_app_notification_text'], ['290_cancel_gig_quiet_archive', 'bw_trg_event_changed'], ['088_deputy_push_i18n', 'bw_i18n_short_date'],
+  ['180_account_deletion_safety', 'bw_trg_band_member_changed'], ['116_rehearsal_roster_fees', 'bw_trg_member_fee_changed'], ['292_lineup_spots', 'bw_deputy_request_reply'],
+  ['086_deputy_in_app', 'bw_deputy_notify'], ['195_rehearsal_poll_privacy_publish', 'bw_trg_events_skip_notice'], ['164_plan_grants', 'bw_plan_ending_text']];
+const bodies = async () => Object.fromEntries((await db.query(`SELECT proname, pg_get_functiondef(oid) d FROM pg_proc WHERE proname = ANY($1)`, [UNDO.map((u) => u[1])])).rows.map((r) => [r.proname, r.d]));
+const before = await bodies();
 for (const _ of [1, 2]) await db.exec(readFileSync(MIG, 'utf8')); // twice: safe to run again
 ok(kept === (await settings()), 'the functions keep their settings and grants');
 
@@ -135,6 +142,32 @@ ok(body.includes(`replace(to_char(coalesce(ev.start_time, ev."time"), 'FMHH12:MI
   ok((await day("'en'")) === 'Sat, Dec 5' && (await day('NULL')) === 'Sat, Dec 5' && (await day("'it'")) === 'sab 5 dic' && (await day("'de'")) === 'Sa 5. Dez', `days: ${await day("'en'")}, ${await day("'it'")}`);
   const end = (await db.query(`SELECT public.bw_plan_ending_text('body.trial', 'en', 'X', '2026-12-05') d`)).rows[0].d;
   ok(end.includes('Dec 5, 2026'), end);
+}
+
+{ // A hidden Apple address and no name yet: "A member" until they type it, in the reader's language too.
+  const [APPLE, BAND3, TEO] = [65, 66, 67].map(id);
+  await db.exec('DROP FUNCTION public.bw_server_text(text, text); DROP FUNCTION public.bw_display_name(uuid)');
+  await db.exec(fnFrom('089_server_notifications_i18n.sql', 'bw_server_text'));
+  await db.exec(fnFrom('312_hidden_email_name.sql', 'bw_display_name'));
+  await db.exec(`INSERT INTO public.profiles (id, full_name, email, preferred_language) VALUES ('${APPLE}', NULL, 'x7k2@privaterelay.appleid.com', NULL), ('${TEO}', 'Teo', 'teo@x.test', 'it');
+    INSERT INTO public.bands VALUES ('${BAND3}', 'Night Shift'); INSERT INTO public.band_members VALUES ('${BAND3}', '${ANA}'), ('${BAND3}', '${TEO}'); DELETE FROM public.notifications;
+    INSERT INTO public.band_members VALUES ('${BAND3}', '${APPLE}')`);
+  // As 089 writes it for an Italian reader.
+  // (The bw_notify stand-in tells only Ana.)
+  await db.query(`INSERT INTO public.notifications (user_id, type, title, body, data) VALUES ($1, 'member_joined', 'Un membro ora è in Night Shift', 'Saluta e aggiungi Un membro alla prossima formazione.', $2)`,
+    [TEO, JSON.stringify({ member_user_id: APPLE, member_name: 'A member', band_name: 'Night Shift' })]);
+  await db.exec(`UPDATE public.profiles SET full_name = 'Dana Reed' WHERE id = '${APPLE}'`);
+  const rows = (await db.query(`SELECT user_id u, title, body FROM public.notifications WHERE type = 'member_joined'`)).rows;
+  const of = (u) => rows.find((r) => r.u === u);
+  ok(of(ANA)?.title === 'Dana Reed joined Night Shift', `hidden address: ${of(ANA)?.title}`);
+  ok(of(TEO)?.title === 'Dana Reed ora è in Night Shift' && of(TEO)?.body === 'Saluta e aggiungi Dana Reed alla prossima formazione.', `hidden address, it: ${of(TEO)?.title} ${of(TEO)?.body}`);
+}
+{ // The undo, run: every function back as it was.
+  for (const [file, name] of UNDO) await db.exec(fnFrom(`${file}.sql`, name));
+  await db.exec('DROP TRIGGER bw_joined_name ON public.profiles; DROP FUNCTION public.bw_trg_joined_name()');
+  const after = await bodies();
+  const off = UNDO.map((u) => u[1]).filter((n) => !before[n] || after[n] !== before[n]);
+  ok(off.length === 0, `undo gives back every body: ${off}`);
 }
 
 console.log(fails ? `${fails} FAILED` : 'ALL OK');

@@ -1,6 +1,7 @@
 import type { Locator } from '@playwright/test';
 import { test, expect, DB_KEY, DEMO_USER_ID, type App } from '../fixtures';
 import { escapeRe, eventDetail, gigTitle, openCreate, openEvent, openRow, pickGigDate, pickQuoteDate, quoteMore } from '../support/flows';
+import { makeBand, toYourBand as openYourBand } from '../support/arrival';
 import { openHub, analyticsName } from '../support/hub';
 import { cutText, largeText } from '../support/largeText';
 
@@ -55,25 +56,11 @@ const choice = (app: App, code: string) => picker(app).locator(`input[value="${c
 const shot = (app: App, name: string) => app.page.screenshot({ path: `e2e/.results/shots/${name}-${test.info().project.name}.png` });
 const band = async (app: App) => ((await app.readDb()).bands as Row[]).find((b) => b.name === BAND)!;
 
-async function toNameYourBand(app: App) {
+/** "Your band", its currency open. */
+async function toYourBand(app: App) {
   await asNewAccount(app);
-  await expect(heading(app, 'What brings you here?')).toBeVisible({ timeout: 30_000 });
-  await app.page.getByRole('radio', { name: new RegExp(escapeRe(app.t('Manage my band'))) }).click();
-  await button(app, 'Continue').click();
-  await expect(heading(app, 'Name your band')).toBeVisible();
-  await app.settle();
-}
-
-/** From "Tell us about you" to Home. */
-async function finishOnboarding(app: App) {
-  await button(app, 'Vocals').click();
-  await button(app, 'Continue').click();
-  await expect(heading(app, 'Invite your bandmates')).toBeVisible();
-  await button(app, 'Skip for now').click();
-  await expect(heading(app, 'Build your repertoire')).toBeVisible();
-  await button(app, 'Skip for now').click();
-  await button(app, 'Go to Home').click();
-  await expect(app.page.getByRole('button', { name: app.t('Home'), exact: true }).first()).toBeVisible({ timeout: 30_000 });
+  await openYourBand(app);
+  await app.page.getByRole('button', { name: new RegExp(`^${escapeRe(app.t('Photo and currency'))}`) }).click();
   await app.settle();
 }
 
@@ -93,16 +80,12 @@ test.describe('a new band in New York', () => {
 
   test('@smoke is in dollars, and its first gig with no money typed has no fee', async ({ app }) => {
     test.slow();
-    await toNameYourBand(app);
+    await toYourBand(app);
     await expect(choice(app, 'USD')).toBeChecked();
     await pickerIsUsable(app);
-    await shot(app, 'm1-name-your-band');
-    await app.page.getByPlaceholder('The Groovemasters').fill(BAND);
-    await button(app, 'Continue').click();
-    await expect(heading(app, 'Tell us about you')).toBeVisible({ timeout: 15_000 });
+    await shot(app, 'm1-your-band');
+    await makeBand(app, BAND, 'Vocals');
     expect(await band(app)).toMatchObject({ pricing_currency: 'USD', pricing_settings: { currency: 'USD' } });
-
-    await finishOnboarding(app);
 
     await openCreate(app, 'New gig');
     await pickGigDate(app);
@@ -124,21 +107,14 @@ test.describe('a new band in New York', () => {
     await shot(app, 'm3-home');
   });
 
-  test('back to "Name your band" with another currency: the same band, in that one', async ({ app }) => {
+  test('another currency picked there is the band’s', async ({ app }) => {
     test.skip(test.info().project.name !== 'phone-portrait', 'one size is enough');
-    await toNameYourBand(app);
-    await app.page.getByPlaceholder('The Groovemasters').fill(BAND);
-    await button(app, 'Continue').click();
-    await expect(heading(app, 'Tell us about you')).toBeVisible({ timeout: 15_000 });
-    await button(app, 'Back').click();
-    await expect(heading(app, 'Name your band')).toBeVisible();
-    await app.settle();
+    await toYourBand(app);
     // By keyboard, as a radio group.
     await choice(app, 'USD').focus();
     await app.page.keyboard.press('ArrowRight');
     await expect(choice(app, 'GBP')).toBeChecked();
-    await button(app, 'Continue').click();
-    await expect(heading(app, 'Tell us about you')).toBeVisible({ timeout: 15_000 });
+    await makeBand(app, BAND, 'Vocals');
     expect(await band(app)).toMatchObject({ pricing_currency: 'GBP', pricing_settings: { currency: 'GBP' } });
     expect(((await app.readDb()).bands as Row[]).filter((b) => b.name === BAND)).toHaveLength(1);
   });
@@ -164,11 +140,8 @@ test.describe('one new band in New York, on every page', () => {
 
   test('@smoke @desktop New gig, the gig, Home, a quote, a contract, payouts and a member say the same money', async ({ app }) => {
     test.setTimeout(300_000);
-    await toNameYourBand(app);
-    await app.page.getByPlaceholder('The Groovemasters').fill(BAND);
-    await button(app, 'Continue').click();
-    await expect(heading(app, 'Tell us about you')).toBeVisible({ timeout: 15_000 });
-    await finishOnboarding(app);
+    await toYourBand(app);
+    await makeBand(app, BAND, 'Vocals');
     // Marta has joined, with no fee of her own.
     await app.editDb((db, { me }) => {
       const id = (db.bands as Row[]).find((b) => b.name === BAND)!.id;
@@ -350,7 +323,7 @@ for (const lang of ['en', 'de'] as const) {
     test.use({ lang, timezoneId: 'America/New_York' });
     test('@smoke every word is whole', async ({ app }) => {
       test.skip(!['phone-portrait', 'android', 'duo-closed'].includes(test.info().project.name), 'phones');
-      await toNameYourBand(app);
+      await toYourBand(app);
       await largeText(app);
       await picker(app).scrollIntoViewIfNeeded();
       await app.settle();

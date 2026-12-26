@@ -25,9 +25,47 @@
 -- show the song's own key and chords, as today, and can't lose or change it.
 --
 -- Additive, idempotent. Needs 188, 202, 235, 291, 298. Can ship before the app.
+-- Quiet hour; on lock timeout nothing is applied, run it again.
+--
+-- To take it off (the keys chosen for single setlists go with it; songs keep theirs):
+-- @undo
+-- BEGIN;
+-- SET LOCAL lock_timeout = '5s';
+-- DROP TRIGGER IF EXISTS bw_live_pack_stale_setlist_songs_upd ON public.setlist_songs;
+-- CREATE TRIGGER bw_live_pack_stale_setlist_songs_upd
+--   AFTER UPDATE ON public.setlist_songs
+--   FOR EACH ROW
+--   WHEN (OLD.setlist_id IS DISTINCT FROM NEW.setlist_id
+--      OR OLD.song_id IS DISTINCT FROM NEW.song_id
+--      OR OLD.position IS DISTINCT FROM NEW.position
+--      OR OLD.set_number IS DISTINCT FROM NEW.set_number
+--      OR OLD.notes IS DISTINCT FROM NEW.notes
+--      OR OLD.start_cue IS DISTINCT FROM NEW.start_cue
+--      OR OLD.arrangement IS DISTINCT FROM NEW.arrangement)
+--   EXECUTE FUNCTION public.bw_trg_live_pack_stale_setlist_songs();
+-- DO $u$
+-- DECLARE
+--   r record;
+--   v_def text;
+-- BEGIN
+--   FOR r IN SELECT * FROM (VALUES
+--     ('bw_deputy_request_extras', $o$'key', nullif(btrim(coalesce(s.key, '')), '')$o$, $n$'key', coalesce(ss.key, nullif(btrim(coalesce(s.key, '')), ''))$n$),
+--     ('bw_deputy_request_rehearsal', $o$'key', s.key$o$, $n$'key', coalesce(ss.key, s.key)$n$)
+--   ) v(fn, old, new) LOOP
+--     v_def := pg_get_functiondef(to_regprocedure('public.' || r.fn || '(text)'));
+--     CONTINUE WHEN strpos(v_def, r.new) = 0 AND strpos(v_def, r.old) > 0;
+--     IF v_def IS NULL OR strpos(v_def, r.new) = 0 THEN RAISE EXCEPTION 'undo 330: the key is not where it was in %', r.fn; END IF;
+--     EXECUTE replace(v_def, r.new, r.old);
+--   END LOOP;
+-- END
+-- $u$;
+-- ALTER TABLE public.setlist_songs DROP COLUMN IF EXISTS key;
+-- COMMIT;
+-- @end
 -- ============================================================================
 
 BEGIN;
+SET LOCAL lock_timeout = '5s';
 
 DO $$
 BEGIN

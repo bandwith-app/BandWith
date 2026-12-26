@@ -242,7 +242,7 @@ export const pollSteps = stepsFor(poll, {
       await app.settle();
     },
     ADD_SLOTS: async ({ app }) => {
-      await app.page.getByRole('button', { name: app.t('Next week'), exact: true }).click();
+      await app.page.getByRole('group', { name: app.t('Week of'), exact: true }).getByRole('button', { name: app.t('Next week'), exact: true }).click();
       await app.page.getByRole('button', { name: app.t('Add selected days to poll') }).click();
       await app.settle();
     },

@@ -123,23 +123,23 @@ afterEach(() => {
 describe('payouts read again', () => {
   it('an admin: $250 stays $250 meanwhile, and Pay comes back with the new rows, not before', async () => {
     render(<Page />);
-    await waitFor(() => expect(button(/^Pay /)).toBeEnabled());
+    await waitFor(() => expect(button('Mark as sent: Ana Ruiz')).toBeEnabled());
     await payoutsFail();
     expect(screen.getAllByText('$250').length).toBeGreaterThan(0);
     expect(screen.queryByText('$0')).toBeNull();
     expect(screen.getByTestId('payouts-old')).toBeInTheDocument();
-    expect(button(/^Pay /)).toBeDisabled();
+    expect(button('Mark as sent: Ana Ruiz')).toBeDisabled();
 
     // Someone else paid them in cash.
     const nameArrives = await bothLand(fees(sent));
     expect(screen.getByTestId('payouts-old')).toBeInTheDocument();
-    expect(button(/^Pay /)).toBeDisabled();
+    expect(button('Mark as sent: Ana Ruiz')).toBeDisabled();
     await act(async () => void expect(await hook.setPaid('u-9', true)).toBe(false));
     expect(pay.one).not.toHaveBeenCalled();
 
     await nameArrives();
     expect(screen.queryByTestId('payouts-old')).toBeNull();
-    noButton(/^Pay /);
+    noButton('Mark as sent: Ana Ruiz');
     expect(screen.getByText(/^Sent · Cash/)).toBeInTheDocument();
     expect(screen.getAllByText('$250').length).toBeGreaterThan(0);
   });
@@ -151,7 +151,7 @@ describe('payouts read again', () => {
     await payoutsFail();
     expect(screen.getByText(/^Sent · Cash/)).toBeInTheDocument();
     expect(screen.getAllByText('$250').length).toBeGreaterThan(0);
-    noButton(/^Pay /);
+    noButton('Mark as sent: Ana Ruiz');
   });
 
   it('a member: their payout and "Received" stay on the page, off until the new rows are there', async () => {
@@ -198,7 +198,7 @@ describe('payouts read again', () => {
     await waitFor(() => expect(hook.members).toHaveLength(1));
     const nothing = () => {
       expect(screen.queryByText(/\$/)).toBeNull();
-      noButton(/^Pay /);
+      noButton('Mark as sent: Ana Ruiz');
       expect(screen.queryByText(/owed|paid|sent|confirmed|coming up/i, { ignore: '[data-testid="payouts-old"], [data-testid="payouts-old"] *' })).toBeNull();
     };
     nothing();

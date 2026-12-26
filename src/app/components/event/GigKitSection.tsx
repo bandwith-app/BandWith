@@ -14,6 +14,7 @@ import { Box, Check, Loader2 } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
 import { BwSheet, FormError, PillButton } from '@/app/components/bw';
 import { SectionTitle } from './parts';
+import { HomeLabel } from '@/app/components/home/HomeLabel';
 import { PILL_WRAPS, kitCountsLine } from '@/app/components/gear/KitParts';
 import { generateClientId } from '@/lib/offline/syncQueue';
 import { useGearForKit } from '@/app/components/gear/useAddGear';
@@ -39,13 +40,17 @@ export const GigKitSection: React.FC<{
   eventId: string;
   bandId: string;
   canEdit: boolean;
+  /** A kit went on this gig, or off it. */
+  onKits?: () => void;
+  /** On the Gear page, under the gig's name: the title is a small label, like the others there. */
+  small?: boolean;
   /** On the day of the gig: one line when no kit was picked. */
   day?: boolean;
   /** Phones: one of the page's detail tiles; a tap opens the whole kit in a sheet. */
   tile?: boolean;
   /** Played already, or canceled: what there is, not how much of it is packed. */
   over?: boolean;
-}> = ({ eventId, bandId, canEdit, day, tile, over }) => {
+}> = ({ eventId, bandId, canEdit, day, tile, over, onKits, small }) => {
   const t = useT();
   const [data, setData] = useState<GigKits | null>(null);
   // Dec 20 feedback 263, 316: a failed read keeps the section, in the app's words.
@@ -146,6 +151,7 @@ export const GigKitSection: React.FC<{
       return;
     }
     change((d) => ({ ...d, uses: linked ? d.uses.filter((u) => u.kit_id !== kitId) : [...d.uses, { kit_id: kitId, event_id: eventId }] }));
+    onKits?.();
   };
 
   // Case 264: a new kit made from this gig goes on this gig.
@@ -172,6 +178,7 @@ export const GigKitSection: React.FC<{
     newKitId.current = null;
     setMaking(false);
     void load();
+    onKits?.();
     return true;
   };
 
@@ -181,11 +188,17 @@ export const GigKitSection: React.FC<{
     setRetrying(false);
   };
   const failed = <LoadFailed compact message={t('Couldn’t load the gear')} onRetry={() => void retry()} retrying={retrying} />;
+  const heading = (title: string, onChange?: () => void) =>
+    small ? (
+      <HomeLabel as="h3" link={onChange && { label: t('CHANGE'), onClick: onChange }}>{title}</HomeLabel>
+    ) : (
+      <SectionTitle title={title} actionLabel={onChange && t('CHANGE')} onAction={onChange} />
+    );
   // 12-20 feedback 263: the gear didn't load; the section stays and says so, to members too.
   if (loadError && !making && !tile) {
     return (
-      <section className="flex flex-col gap-6" aria-label={t('Gear kit')}>
-        <SectionTitle title={t('GEAR KIT')} />
+      <section className={cn('flex flex-col', small ? 'gap-3' : 'gap-6')} aria-label={t('Gear kit')}>
+        {heading(t('GEAR KIT'))}
         {failed}
       </section>
     );
@@ -346,7 +359,7 @@ export const GigKitSection: React.FC<{
   if (noKitYet || making)
     return (
       <section className="flex flex-col gap-3" aria-label={t('Gear')}>
-        <SectionTitle title={t('GEAR KIT')} />
+        {heading(t('GEAR KIT'))}
         <div className="rounded-[16px] border-[1.5px] border-dashed border-border p-4 flex items-center gap-3 flex-wrap">
           <Box className="w-5 h-5 shrink-0 text-muted-foreground" />
           <span className="flex-1 min-w-[10rem] flex flex-col gap-1">
@@ -365,22 +378,20 @@ export const GigKitSection: React.FC<{
   if (gigKits.length === 0 && (!canEdit || data.kits.length === 0)) return null;
 
   return (
-    <section className="flex flex-col gap-6" aria-label={t('Gear kit')}>
-      <SectionTitle
-        title={gigKits.length === 0 ? t('GEAR KIT') : iBring ? t('YOU BRING') : t('THE BAND BRINGS')}
-        actionLabel={canEdit ? (gigKits.length > 0 ? t('CHANGE') : t('PICK A KIT')) : undefined}
-        onAction={canEdit ? () => setPicking(true) : undefined}
-      />
+    <section className={cn('flex flex-col', small ? 'gap-3' : 'gap-6')} aria-label={t('Gear kit')}>
+      {/* With no kit yet the one button is in the card below. */}
+      {heading(
+        gigKits.length === 0 ? t('GEAR KIT') : iBring ? t('YOU BRING') : t('THE BAND BRINGS'),
+        canEdit && gigKits.length > 0 ? () => setPicking(true) : undefined,
+      )}
 
       {gigKits.length === 0 ? (
-        <button
-          type="button"
-          onClick={() => setPicking(true)}
-          className="rounded-[16px] border-[1.5px] border-dashed border-border p-4 flex items-center gap-3 text-left text-muted-foreground hover:text-foreground"
-        >
-          <Box className="w-5 h-5 shrink-0" />
-          <span className="bw-body-sm">{t('Pick a kit from your inventory: its items go with the band on this date.')}</span>
-        </button>
+        <div className="rounded-[24px] bg-card p-5 flex flex-col gap-4">
+          <p className="bw-body-md text-muted-foreground">{t('No gear chosen for this gig yet. Its kit is the list to pack.')}</p>
+          <PillButton size="md" variant="dark" onClick={() => setPicking(true)}>
+            {t('Pick a kit')}
+          </PillButton>
+        </div>
       ) : (
         lists
       )}

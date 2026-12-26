@@ -15,6 +15,8 @@ interface JoinMyBandProps {
   error: string | null;
   /** Joined from an invite sent to this account's email (PendingInvitesPrompt). */
   onJoined: () => void;
+  /** Nobody has invited them yet: into the app meanwhile, on their own. */
+  onGoHome?: () => void;
 }
 
 /**
@@ -25,7 +27,7 @@ interface JoinMyBandProps {
  * here, as on "What brings you here?", once it is sent). Nothing here makes
  * a band.
  */
-export const JoinMyBand: React.FC<JoinMyBandProps> = ({ onBack, onSubmitCode, loading, error, onJoined }) => {
+export const JoinMyBand: React.FC<JoinMyBandProps> = ({ onBack, onSubmitCode, loading, error, onJoined, onGoHome }) => {
   const t = useT();
   const { user } = useAuth();
   const [code, setCode] = useState('');
@@ -123,6 +125,18 @@ export const JoinMyBand: React.FC<JoinMyBandProps> = ({ onBack, onSubmitCode, lo
           </PillButton>
         </div>
       </section>
+
+      {onGoHome && (
+        <section className="flex flex-col gap-3 pt-2" aria-labelledby="join-meanwhile">
+          <h2 id="join-meanwhile" className="bw-label-md text-foreground">
+            {t('In the meantime')}
+          </h2>
+          <p className="bw-body-sm text-muted-foreground">{t('Start with your own songs and dates. The invite shows up in the app when it arrives.')}</p>
+          <PillButton variant="outline" size="md" onClick={onGoHome}>
+            {t('Go to Home')}
+          </PillButton>
+        </section>
+      )}
 
       <PendingInvitesPrompt key={checkKey} userId={user?.id} onJoined={() => onJoined()} />
     </AuthScreen>

@@ -12,6 +12,7 @@ import { quickAddSong } from '@/lib/services/quickAddSong';
 import type { Song } from '@/lib/services/songs';
 import type { CatalogSong } from '@/lib/songCatalog';
 import { changedFields, draftChanges, draftOf, slotValue, type SongDraft } from '@/lib/songDraft';
+import { withoutEmptyNames } from '@/lib/songPage/shownWords';
 import { lyricsTooLong, MAX_LYRICS_LENGTH, savedLyricsLength } from '@/lib/songPayload';
 import { joinGenres } from '@/lib/songGenres';
 import { UserError } from '@/lib/userError';
@@ -151,7 +152,7 @@ export function useSongAdd({
           bpm: draft.bpm,
           durationSeconds: draft.durationSeconds || undefined,
           status: draft.status === 'ready' ? 'ready' : 'learning',
-          lyrics: draft.lyrics,
+          lyrics: withoutEmptyNames(draft.lyrics),
           chordChart: draft.chart,
           lineTimes: draft.lineTimes,
           ...(withoutFiles ? {} : { recording: draft.audio.file, chart: draft.score.file }),

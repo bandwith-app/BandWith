@@ -352,8 +352,10 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({ edit, pane, step, st
                 icon={<RotateCcw />}
                 aria-disabled={!steps.canUndo || undefined}
                 className={cn('aria-disabled:opacity-40', tab === 'details' && 'invisible')}
-                // The words keep the caret and the keyboard.
+                // The words keep the caret and the keyboard (iOS moves the focus on the mouse event; lib/keyboardDismiss).
+                data-keep-keyboard=""
                 onPointerDown={(e) => e.preventDefault()}
+                onMouseDown={(e) => e.preventDefault()}
                 onClick={steps.undo}
               />
             )}

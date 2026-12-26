@@ -80,6 +80,15 @@ vi.mock('../deferredDelete', () => ({
   },
 }));
 
+const told = vi.hoisted(() => ({ kept: [] as unknown[] }));
+vi.mock('../answerNotice', () => ({
+  untoldAnswers: () => told.kept,
+  resendUntold: async () => {
+    q.order.push('untold');
+    return { told: 1, failed: 0 };
+  },
+}));
+
 import { AuthProvider, useAuth } from '../AuthContext';
 
 describe('U2.5: logout runs the deletes waiting for Undo first', () => {
@@ -88,6 +97,7 @@ describe('U2.5: logout runs the deletes waiting for Undo first', () => {
     q.pending = [];
     q.put = [];
     q.order = [];
+    told.kept = [];
   });
 
   const mount = async () => {
@@ -111,6 +121,15 @@ describe('U2.5: logout runs the deletes waiting for Undo first', () => {
       await auth().signOut();
     });
     expect(q.order).toEqual(['flush', 'signOut']);
+  });
+
+  it('an answer the admins weren’t told of is tried once more, while the session is still valid', async () => {
+    told.kept = [{ eventId: 'e1' }];
+    const auth = await mount();
+    await act(async () => {
+      await auth().signOut();
+    });
+    expect(q.order).toEqual(['flush', 'untold', 'signOut']);
   });
 
   it('a deleted account does not run them', async () => {

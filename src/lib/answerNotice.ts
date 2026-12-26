@@ -14,6 +14,7 @@ import {
   notifyMemberDroppedOut,
   notifyMemberNote,
 } from '@/lib/services/notifications';
+import { isDeviceAccount } from '@/lib/deviceAccount';
 import type { QueuedRsvp } from '@/lib/offline/syncQueue';
 import { personFirstName } from '@/lib/personName';
 import { getOwnInviteStatus } from '@/lib/services/inviteResponse';
@@ -68,9 +69,9 @@ export async function sendAnswerNotice(r: AnswerNoticeInput, opts: { resend?: bo
 type Sent = AnswerNoticeOutcome & { error?: unknown };
 
 /**
- * Not told: kept on this device (per account, `bw:untold_answers:<uid>`, so
- * sign-out and account deletion clear it) and sent again on reconnect or the
- * next launch, so a missed Try again never leaves the admins without it (told
+ * Not told: kept on this device (per account, `bw:untold_answers:<uid>`: a
+ * sign-out tries it once more, then keeps it for that account's next sign-in;
+ * deleting the account clears it) and sent again on reconnect or the next launch, so a missed Try again never leaves the admins without it (told
  * once: the same request id). One per event: the newest answer wins, so an old
  * Going never reaches the admins after a drop out that did.
  */
@@ -167,16 +168,16 @@ export function untoldAnswers(memberUserId: string): AnswerNoticeInput[] {
  * Sends this member's kept notices again (on reconnect, at launch). How many
  * went: the app says so then; the ones that fail again stay kept.
  */
-let resending = false;
+const resending = new Set<string>();
 
 export async function resendUntold(memberUserId: string): Promise<{ told: number; failed: number }> {
-  // One at a time (launch and reconnect can come together).
-  if (resending) return { told: 0, failed: 0 };
-  resending = true;
+  // One at a time (launch and reconnect can come together), per account.
+  if (resending.has(memberUserId)) return { told: 0, failed: 0 };
+  resending.add(memberUserId);
   try {
     return await resendEach(memberUserId);
   } finally {
-    resending = false;
+    resending.delete(memberUserId);
   }
 }
 
@@ -190,6 +191,8 @@ async function resendEach(memberUserId: string): Promise<{ told: number; failed:
     // The answer moved on since (the date moved and it was asked again, or answered on another
     // device): its notice would tell the admins something no longer true. Unknown (no signal): sent.
     const now = await statusOrUnknown(kept.eventId, memberUserId);
+    // Signed out meanwhile: the rest waits for this account (its rows can't be read as anybody else).
+    if (!isDeviceAccount(memberUserId)) return { told, failed: failed + 1 };
     if (now === null || (now !== undefined && now !== kept.status)) {
       forgetUntoldFor(memberUserId, kept.eventId);
       continue;
@@ -220,6 +223,8 @@ async function sendOnce(r: AnswerNoticeInput): Promise<Sent> {
   const once = { answerRequest: r.requestId, ...(note ? { note } : {}) };
   // No event: nobody to tell. (No band given: answerRecipients reads the event's.)
   if (!r.eventId) return { kind: 'none' };
+  // Never sent as another person (Try again pressed, or a send under way, as the account changed): kept for theirs.
+  if (!isDeviceAccount(r.memberUserId)) return { kind: 'failed' };
   try {
     // The answer itself was told the first time: only a note written since is new (case 116).
     if (r.previousStatus === r.status) {

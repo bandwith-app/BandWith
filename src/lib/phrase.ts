@@ -1,3 +1,4 @@
+import { putFor, tagsOf, without, withoutRoad, type Tag } from './score/tags';
 import { parseXmlData, type XmlElement } from './xmlData';
 
 /**
@@ -228,31 +229,32 @@ export function soundOf(ph: Pick<Phrase, 'xml' | 'up'>): { t: number; d: number;
 }
 
 /* Bars cut from a file, or from the phrase itself */
-const MEASURE = /<measure[\s>][\s\S]*?<\/measure\s*>/g, ATTRS = /<attributes[\s>][\s\S]*?<\/attributes\s*>/g;
-/** What the chart says better: chords, repeats, page breaks, section names. The rest stays. */
-const strip = (m: string) => m.replace(/<harmony[\s>][\s\S]*?<\/harmony\s*>|<barline[\s>][\s\S]*?<\/barline\s*>|<print(?:\s[^>]*)?(?:\/>|>[\s\S]*?<\/print\s*>)|<sound(?:\s[^>]*)?\/>/g, '').replace(/<direction(?:\s[^>]*)?>[\s\S]*?<\/direction\s*>/g, (d) => (/<(?:rehearsal|segno|coda|metronome)[\s/>]|<words[^>]*>\s*(?:d\.? ?[cs]\.?|da capo|dal segno|fine|to coda)/i.test(d) ? '' : d)).replace(/<measure-style[\s>][\s\S]*?<\/measure-style\s*>/g, '');
+/** What the chart says better goes: chords, repeats, page breaks, section names. The rest stays. */
+const strip = (m: string) => withoutRoad(without(m, 'harmony', 'barline', 'print', 'sound', 'measure-style'), 'metronome');
+const KEPT = ['divisions', 'key', 'time', 'staves', 'clef', 'staff-details', 'transpose'];
 /** `n` bars of a one-part score, from bar `from` (0 the first), with the key, time and clef they are in. */
 export function cutBars(xml: string, from: number, n: number): string {
-  const body = xml.match(/<part\s[\s\S]*?<\/part\s*>/)?.[0]; if (!body) return xml;
-  const all = body.match(MEASURE) ?? [], now = new Map<string, string>();
-  const read = (m: string) => { for (const a of m.match(ATTRS) ?? []) for (const x of a.match(/<(divisions|key|time|staves|clef|staff-details|transpose)[\s>][\s\S]*?<\/\1\s*>/g) ?? []) { const tag = x.match(/^<([\w-]+)/)![1]; now.set(tag + (x.match(/^<[^>]*\bnumber="(\d+)"/)?.[1] ?? ''), x); } };
-  const take = all.slice(from, from + n); all.slice(0, from).forEach(read);
+  const part = tagsOf(xml, 'part')[0]; if (!part) return xml;
+  const all = tagsOf(part.inner, 'measure'), now = new Map<string, string>();
+  const read = (attributes: Tag) => { for (const x of tagsOf(attributes.inner, ...KEPT)) now.set(x.name + (x.open.match(/\bnumber="(\d+)"/)?.[1] ?? ''), x.text); };
+  const take = all.slice(from, from + n); all.slice(0, from).forEach((m) => tagsOf(m.inner, 'attributes').forEach(read));
   // What the first bar says itself at its start wins over what came before.
-  const head = take[0]?.replace(/^<measure[^>]*>/, '').replace(/<barline[\s>][\s\S]*?<\/barline\s*>|<print(?:\s[^>]*)?(?:\/>|>[\s\S]*?<\/print\s*>)/g, '').match(/^\s*<attributes[\s>][\s\S]*?<\/attributes\s*>/)?.[0]; if (head) read(head);
-  const order = ['divisions', 'key', 'time', 'staves', 'clef', 'staff-details', 'transpose'], attrs = `<attributes>${order.flatMap((o) => [...now].filter(([k]) => k.replace(/\d+$/, '') === o).map(([, v]) => v)).join('')}</attributes>`;
-  const out = take.map((m, i) => { const inner = strip(m).replace(/^<measure[^>]*>|<\/measure\s*>$/g, ''); return `<measure number="${i + 1}">${i ? inner : attrs + (head ? inner.replace(/<attributes[\s>][\s\S]*?<\/attributes\s*>/, '') : inner)}</measure>`; });
-  return xml.replace(body, () => `${body.match(/^<part\s[^>]*>/)![0]}${out.join('')}</part>`);
+  const start = without(take[0]?.inner ?? '', 'barline', 'print'), first = tagsOf(start, 'attributes')[0], head = !!first && !start.slice(0, first.from).trim(); if (head) read(first);
+  const attrs = `<attributes>${KEPT.flatMap((o) => [...now].filter(([k]) => k.replace(/\d+$/, '') === o).map(([, v]) => v)).join('')}</attributes>`;
+  const out = take.map((m, i) => { const inner = strip(m.inner); return `<measure number="${i + 1}">${i ? inner : attrs + (head ? putFor(inner, tagsOf(inner, 'attributes').slice(0, 1), () => '') : inner)}</measure>`; });
+  return `${xml.slice(0, part.from)}${part.open}${out.join('')}</part>${xml.slice(part.to)}`;
 }
+const numbered = (xml: string) => { let n = 0; return putFor(xml, tagsOf(xml, 'measure'), (m) => `<measure number="${++n}">${m.inner}</measure>`); };
 /** Bars put in or taken out under a phrase. */
 export const dropPhraseBar = (ph: Phrase, k: number): Phrase | undefined => {
   if (ph.bars < 2) return undefined;
-  const one = (from: number, n: number) => cutBars(ph.xml, from, n).match(MEASURE)!.join(''), part = ph.xml.match(/<part\s[\s\S]*?<\/part\s*>/)![0], open = part.match(/^<part\s[^>]*>/)![0];
-  const body = k ? one(0, k) + (k < ph.bars - 1 ? (part.match(MEASURE) ?? []).slice(k + 1).join('') : '') : one(1, ph.bars - 1);
-  let n = 0; return { ...ph, bars: ph.bars - 1, xml: ph.xml.replace(part, () => `${open}${body.replace(/<measure\s[^>]*>/g, () => `<measure number="${++n}">`)}</part>`) };
+  const bars = (xml: string) => tagsOf(xml, 'measure').map((m) => m.text), one = (from: number, n: number) => bars(cutBars(ph.xml, from, n)).join(''), part = tagsOf(ph.xml, 'part')[0];
+  const body = k ? one(0, k) + (k < ph.bars - 1 ? bars(part.inner).slice(k + 1).join('') : '') : one(1, ph.bars - 1);
+  return { ...ph, bars: ph.bars - 1, xml: `${ph.xml.slice(0, part.from)}${part.open}${numbered(body)}</part>${ph.xml.slice(part.to)}` };
 };
 export const addPhraseBar = (ph: Phrase, k: number): Phrase => {
-  const s = staffOf(ph.xml), div = Number(ph.xml.match(/<divisions>\s*(\d+)/)?.[1] ?? 1); let i = 0, n = 0;
-  return { ...ph, bars: ph.bars + 1, xml: ph.xml.replace(MEASURE, (m) => m + (i++ === k ? `<measure number="0"><note><rest measure="yes"/><duration>${((s ? barLen(s) : 48) / 12) * div}</duration><voice>1</voice></note></measure>` : '')).replace(/<measure\s[^>]*>/g, () => `<measure number="${++n}">`) };
+  const s = staffOf(ph.xml), div = Number(ph.xml.match(/<divisions>\s*(\d+)/)?.[1] ?? 1);
+  return { ...ph, bars: ph.bars + 1, xml: numbered(putFor(ph.xml, tagsOf(ph.xml, 'measure'), (m, i) => m.text + (i === k ? `<measure number="0"><note><rest measure="yes"/><duration>${((s ? barLen(s) : 48) / 12) * div}</duration><voice>1</voice></note></measure>` : ''))) };
 };
 
 /** How many bars a phrase can take from here: to the end of the section, or to the next phrase. */

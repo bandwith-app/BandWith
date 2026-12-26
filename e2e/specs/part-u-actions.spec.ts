@@ -1,5 +1,5 @@
 import { test, expect, type App } from '../fixtures';
-import { openHub, openHubPage, openChatTab } from '../support/hub';
+import { hubRow, openHub, openHubPage, openChatTab } from '../support/hub';
 
 /**
  * Part U · U1.1 one primary + Options: a hub has ONE add action (the worded
@@ -35,7 +35,7 @@ test('@smoke Gear: one Add gear; delete is in the row Options', async ({ app }) 
 
 test('@smoke Repertoire: one Add song; import is in Options', async ({ app }) => {
   await openHub(app);
-  await app.page.getByRole('button', { name: new RegExp(`^${app.t('Repertoire')}:`, 'i') }).filter({ visible: true }).first().click();
+  await hubRow(app, 'Repertoire').click();
   await app.settle();
   await expect(visible(app, app.t('Add song'))).toHaveCount(1);
   await expect(visible(app, app.t('Import song list'))).toHaveCount(0);
@@ -54,7 +54,7 @@ test('@smoke Setlist editor: export and delete are in Options', async ({ app }) 
   // Duo laptop: the page health check at the end also asserts no song row
   // lies across the fold (it did before the editor's laptop layout).
   await openHub(app);
-  await app.page.getByRole('button', { name: new RegExp(`^${app.t('Repertoire')}:`, 'i') }).filter({ visible: true }).first().click();
+  await hubRow(app, 'Repertoire').click();
   await app.settle();
   // A toggle on phones, a tab of the hub shell on a tablet (U1.5 b).
   const setlistsName = new RegExp(`^${app.t('Setlists')}`);

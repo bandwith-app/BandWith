@@ -1,0 +1,218 @@
+/**
+ * Riders & stage (2.0): the band's rider and, gig by gig, whether the venue has what it needs. A gig with
+ * none opens ready from its lineup, and one button saves it and sends the venue the link. The rider pages and
+ * the links are the ones of the gig (useEventStage), unchanged.
+ */
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { AnimatePresence, motion } from 'motion/react';
+import { Loader2, ScrollText } from '@/app/components/icons';
+import { Card, ScreenHeader } from '@/app/components/bw/Screen';
+import { PillButton } from '@/app/components/bw/Form';
+import { LoadFailed, SavedCopyLine } from '@/app/components/bw/LoadFailed';
+import { HubGroup, HubRow } from '@/app/components/band/hub/HubGroup';
+import { BandRiderScreen } from '@/app/components/event/rider/BandRider';
+import { RiderStageScreen } from '@/app/components/event/rider/RiderStage';
+import { riderAnswerLine, shortDate } from '@/app/components/event/rider/RiderParts';
+import { useEventStage } from '@/app/components/event/rider/useEventStage';
+import { useEventMembers } from '@/app/components/event/useEventMembers';
+import { listRiderGigs, type RiderGig } from '@/lib/services/bandRiders';
+import { keptRead } from '@/lib/offline/keptCopy';
+import { useBackOnline } from '@/app/hooks/useBackOnline';
+import type { LineupPlayer } from '@/lib/stagePlot';
+import { stageUnitsFor, type StageUnits } from '@/lib/stageUnits';
+import { parseLocalDate, todayLocal } from '@/lib/dates';
+import { daysTo } from '@/lib/bandTodoList';
+import { intlLocale, useT } from '@/lib/i18n';
+
+type Band = NonNullable<Parameters<typeof useEventMembers>[0]['selectedBand']> & { id: string; name: string };
+
+const longDay = (iso: string) => parseLocalDate(iso).toLocaleDateString(intlLocale(), { weekday: 'short', month: 'short', day: 'numeric' });
+
+/** One gig's rider, on the same page as from the gig. */
+const GigRider: React.FC<{ gig: RiderGig; band: Band; units: StageUnits; isAdmin: boolean; userId?: string; onClose: () => void }> = ({ gig, band, units, isAdmin, userId, onClose }) => {
+  const t = useT();
+  const selected = useMemo(() => [band], [band]);
+  const { members, loading } = useEventMembers({ eventId: gig.id, bandId: band.id, createdBy: gig.createdBy ?? undefined, currentUserId: userId, bands: selected, selectedBand: band });
+  const active = useMemo(() => (members ?? []).filter((m) => m.status !== 'declined'), [members]);
+  const lineup = useMemo<LineupPlayer[]>(() => active.map((m) => ({ name: m.name, instrument: m.role })), [active]);
+  const people = useMemo(() => [...new Set(active.map((m) => m.name.split(/\s+/)[0]).filter(Boolean))], [active]);
+  const state = useEventStage({
+    eventId: gig.id,
+    bandId: band.id,
+    eventTitle: gig.title,
+    eventDate: gig.date,
+    venueName: gig.venue ?? undefined,
+    lineup,
+    eventCreatedAt: gig.createdAt,
+    isAdmin,
+    units,
+    times: gig.times,
+  });
+  const reading = !state.settled || (loading && !members);
+  return (
+    <RiderStageScreen
+      state={state}
+      isAdmin={isAdmin}
+      eventTitle={gig.title}
+      dateLabel={longDay(gig.date)}
+      people={people}
+      canEditPlot
+      onClose={onClose}
+      instead={
+        reading ? (
+          <p role="status" className="bg-card rounded-[20px] p-5 bw-body-md text-muted-foreground">
+            {t('LOADING…')}
+          </p>
+        ) : undefined
+      }
+    />
+  );
+};
+
+export const RidersView: React.FC<{
+  onBack: () => void;
+  band: Band & Parameters<typeof stageUnitsFor>[0] & { members?: any[] };
+  isAdmin: boolean;
+  userId?: string;
+  askWho: string;
+  onNewGig?: () => void;
+}> = ({ onBack, band, isAdmin, userId, askWho, onNewGig }) => {
+  const t = useT();
+  const bandId = String(band.id);
+  const units = stageUnitsFor(band);
+  const [gigs, setGigs] = useState<RiderGig[] | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [savedAt, setSavedAt] = useState<number | null>(null);
+  const [openGig, setOpenGig] = useState<RiderGig | null>(null);
+  const [bandOpen, setBandOpen] = useState(false);
+  const today = todayLocal();
+
+  const load = useCallback(async () => {
+    const res = await keptRead('band-riders', bandId, () => listRiderGigs(bandId)).catch((error) => ({ data: [] as RiderGig[], error, savedAt: undefined }));
+    if (res.error) return setFailed(true);
+    setFailed(false);
+    setSavedAt(res.savedAt ?? null);
+    setGigs(res.data ?? []);
+  }, [bandId]);
+  useEffect(() => {
+    setGigs(null);
+    void load();
+  }, [load]);
+  useBackOnline(load, failed || savedAt !== null);
+
+  const lineup = useMemo<LineupPlayer[]>(
+    () =>
+      ((band.members ?? []) as any[])
+        .filter((m) => m.is_active !== false)
+        .map((m) => ({ name: m.stage_name || m.profile?.full_name || '', instrument: m.instrument || m.profile?.instrument || null }))
+        .filter((m) => m.name),
+    [band.members],
+  );
+
+  /** How it stands, and whether it asks for something. */
+  const stands = (g: RiderGig): { line: string; todo: boolean } => {
+    const r = g.rider;
+    if (!r) return g.leftOut ? { line: t('Not needed for this one'), todo: false } : { line: t('No rider yet'), todo: isAdmin };
+    if (r.answer) return { line: riderAnswerLine(r, t, true) ?? '', todo: r.answer.answer !== 'ok' };
+    if (r.sentAt) return { line: [t('Sent {date}', { context: 'rider', date: shortDate(r.sentAt) }), t('Waiting for the venue')].join(' · '), todo: false };
+    return { line: t('Ready, not sent yet'), todo: isAdmin };
+  };
+  const rows = (gigs ?? []).map((g) => ({ g, ...stands(g) }));
+  /** What to do now: the soonest gig whose venue is still waiting for something of ours. */
+  const next = isAdmin ? rows.find((r) => r.todo) : undefined;
+  const later = rows.filter((r) => r !== next);
+  const when = (g: RiderGig) => {
+    const n = daysTo(g.date, today);
+    return n === 0 ? t('Today') : n === 1 ? t('Tomorrow') : longDay(g.date);
+  };
+  const nextAction = next && (!next.g.rider ? t('Prepare the rider') : next.g.rider.answer ? t('See what the venue asks') : t('Send to the venue'));
+
+  return (
+    <motion.div
+      initial={{ x: '100%' }}
+      animate={{ x: 0 }}
+      exit={{ x: '100%' }}
+      transition={{ type: 'tween', duration: 0.3, ease: 'easeOut' }}
+      className="bw-pane-hub fixed inset-0 z-[70] bg-background text-foreground flex flex-col overflow-y-auto"
+      style={{ overscrollBehaviorX: 'none', touchAction: 'pan-y' }}
+      data-testid="band-riders"
+    >
+      <ScreenHeader sticky onBack={onBack} overline={t('What the venue needs to know')} title={t('Riders & stage')} />
+      <div className="flex-1 flex flex-col gap-8 px-4 pt-4 max-w-2xl mx-auto w-full" style={{ paddingBottom: 'calc(var(--safe-bottom) + 40px)' }}>
+        <SavedCopyLine savedAt={savedAt} />
+        {next && (
+          <section aria-label={t('Next to do')} className="rounded-[24px] bg-black text-white p-5 flex flex-col gap-4" data-testid="rider-next">
+            <div className="flex flex-col gap-1.5">
+              <span className="bw-label-sm text-white/70">{[when(next.g), next.g.venue].filter(Boolean).join(' · ')}</span>
+              <h2 className="bw-h1 normal-case [overflow-wrap:anywhere]">{next.g.title}</h2>
+              <p className="bw-body-md text-white/80">
+                {!next.g.rider
+                  ? t('No rider yet. We start from who plays: check it and send it.')
+                  : next.g.rider.answer
+                    ? next.line
+                    : t('The rider is ready. The venue hasn’t got it yet.')}
+              </p>
+            </div>
+            <PillButton onClick={() => setOpenGig(next.g)}>{nextAction}</PillButton>
+          </section>
+        )}
+        {gigs === null ? (
+          failed ? (
+            <LoadFailed message={t('Couldn’t load the riders')} onRetry={() => void load()} />
+          ) : (
+            <div className="flex items-center justify-center py-20" role="status" aria-label={t('Loading…')}>
+              <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
+            </div>
+          )
+        ) : rows.length === 0 ? (
+          <Card className="items-center text-center py-10 gap-4">
+            <ScrollText className="w-10 h-10 text-muted-foreground" />
+            <div className="flex flex-col gap-1">
+              <h2 className="bw-h3">{t('No gigs coming up')}</h2>
+              <p className="bw-body-sm text-muted-foreground max-w-xs">{t('Each gig gets its own rider, made from who plays. It shows here with what the venue answered.')}</p>
+            </div>
+            {isAdmin && onNewGig && (
+              <PillButton size="md" fullWidth={false} onClick={onNewGig}>
+                {t('New gig')}
+              </PillButton>
+            )}
+          </Card>
+        ) : later.length > 0 && (
+          <HubGroup title={t('Coming gigs')} note={isAdmin ? undefined : t('Admins prepare and send the riders: {ask}.', { ask: askWho.charAt(0).toLowerCase() + askWho.slice(1) })}>
+            {later.map(({ g, line, todo }) => (
+              <HubRow key={g.id} icon={<ScrollText />} title={g.title} line={`${when(g)} · ${line}`} attention={todo && g.rider?.answer?.answer === 'changes'} onClick={() => setOpenGig(g)} />
+            ))}
+          </HubGroup>
+        )}
+        {isAdmin && (
+          <HubGroup title={t('For every gig')}>
+            <HubRow icon={<ScrollText />} title={t('Band rider')} line={t('The one new gigs start from')} onClick={() => setBandOpen(true)} />
+          </HubGroup>
+        )}
+      </div>
+      {createPortal(
+        <AnimatePresence>
+          {openGig && (
+            <GigRider
+              key={openGig.id}
+              gig={openGig}
+              band={band}
+              units={units}
+              isAdmin={isAdmin}
+              userId={userId}
+              onClose={() => {
+                setOpenGig(null);
+                void load();
+              }}
+            />
+          )}
+          {bandOpen && <BandRiderScreen key="band-rider" bandId={bandId} bandName={band.name} lineup={lineup} units={units} onClose={() => setBandOpen(false)} />}
+        </AnimatePresence>,
+        document.body,
+      )}
+    </motion.div>
+  );
+};
+
+export default RidersView;

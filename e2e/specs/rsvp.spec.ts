@@ -20,6 +20,9 @@ async function setMyAnswer(app: App, title: string, status: string) {
         m.responded_at = status === 'pending' ? null : m.responded_at;
       }
     }
+    // Somebody to tell: Marta runs the band (as a member, Leo leaves it with no admin).
+    const marta = db.profiles.find((p) => p.full_name === 'Marta C.')!;
+    for (const m of db.band_members) if (m.user_id === marta.id) m.role = 'admin';
     // No pop-up asking about it on launch: the test opens the event itself.
     db.notifications = db.notifications.filter((n) => n.type !== 'event_invite');
   });

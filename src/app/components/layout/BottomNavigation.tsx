@@ -25,6 +25,7 @@ import { useT } from '@/lib/i18n';
 import { badgeText, unreadName } from '@/lib/a11yNames';
 import { FitText } from '@/app/components/bw/FitText';
 import { longestWord } from '@/lib/textScale';
+import { BAND_TAB_NAME } from '@/lib/bandTab';
 
 /** Tab labels on the phone: 10 px, down to 8 px for long names ("Einstellungen"). */
 const NAV_LABEL_SIZES = [10, 9, 8] as const;
@@ -379,7 +380,7 @@ export const BottomNavigation: React.FC<BottomNavigationProps> = ({
       : [{ key: 'Chat' as const, label: t('Chat'), icon: IconChat, isActive: isChatActive, badgeCount: unreadChatCount, onClick: () => handleTabClick('Chat') }]),
     {
       key: 'Settings',
-      label: t('Settings'),
+      label: BAND_TAB_NAME === 'Band' && !isSolo ? t('Band') : t('Settings'),
       icon: IconMenu,
       isActive: isSettingsActive,
       onClick: () => {

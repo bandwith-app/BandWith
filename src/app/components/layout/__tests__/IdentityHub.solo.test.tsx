@@ -101,15 +101,15 @@ const renderHub = (over: Partial<React.ComponentProps<typeof IdentityHub>> = {})
   return props;
 };
 
-const bandOnly = [/^members/i, /^repertoire:/i, /^gear & inventory:/i, /^to-do lists:/i, /^contracts & docs:/i, /^pricing, fees & services/i, /^band settings$/i, /^new band$/i];
+const bandOnly = [/^members/i, /^repertoire:/i, /^gear:/i, /^to-dos/i, /^riders & stage/i, /^contracts & docs:/i, /^prices & quotes/i, /^edit band details$/i, /^band files$/i, /^new band$/i];
 
 describe('Account hub with no band', () => {
   it('the solo path: no Members, no band assets, no band settings', () => {
     renderHub();
     for (const name of bandOnly) expect(screen.queryByRole('button', { name }), String(name)).toBeNull();
-    expect(screen.queryByText(/band assets & workflows/i)).toBeNull();
+    expect(screen.queryByRole('region', { name: /current band/i })).toBeNull();
     expect(screen.getByText(/^solo schedule$/i)).toBeTruthy();
-    expect(screen.getByRole('heading', { name: /^my calendar$/i })).toBeTruthy();
+    expect(screen.getByRole('region', { name: /^my calendar$/i })).toBeTruthy();
     // Plans are per band: no plan card without one.
     expect(screen.queryByTestId('plan-card')).toBeNull();
   });
@@ -125,7 +125,6 @@ describe('Account hub with no band', () => {
     // The stale placeholder an admin used to get: role ADMIN with no band behind it.
     renderHub({ selectedBand: { ...placeholder, name: 'My band', role: 'ADMIN' } as Band });
     for (const name of bandOnly) expect(screen.queryByRole('button', { name }), String(name)).toBeNull();
-    expect(screen.queryByRole('button', { name: /^edit$/i, expanded: false })).toBeNull();
     expect(screen.getByRole('button', { name: /^create a band$/i })).toBeTruthy();
   });
 
@@ -163,22 +162,22 @@ describe('Account hub: the band’s plan on the first level (owner 12-13)', () =
     return renderHub({ selectedBand: band, bands: [band], onOpenSettings: vi.fn() });
   };
 
-  it('an admin of a Free band: the plan card sits right under the profile, with Upgrade, and opens the plan', () => {
+  it('an admin of a Free band: the plan card is set apart after the band and yours, with Upgrade, and opens the plan', () => {
     const props = inBand('ADMIN');
     const card = screen.getByTestId('plan-card');
     expect(card).toHaveTextContent('Free');
     expect(screen.getByTestId('plan-card-upgrade')).toBeTruthy();
-    // Before the band card and the band assets: first level, at the top.
+    // First the band, then yours, then the plan (2.0): on the first level, in a card of its own.
     const profile = screen.getByRole('region', { name: /your profile/i });
     const band = screen.getByRole('region', { name: /current band/i });
     expect(profile.compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(card.compareDocumentPosition(band) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(band.compareDocumentPosition(profile) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     fireEvent.click(card);
     expect(props.onOpenSettings).toHaveBeenCalledWith('plan');
   });
 
   // UX audit 12-15, E-4 + W-5: a member gets one plain line under their band, not the card on top.
-  it('a member: the plan as one line under the band, no card, no Upgrade', () => {
+  it('a member: the plan as one line among theirs, no card, no Upgrade', () => {
     inBand('MEMBER');
     expect(screen.queryByTestId('plan-card')).toBeNull();
     expect(screen.queryByTestId('plan-card-upgrade')).toBeNull();
