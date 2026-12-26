@@ -161,6 +161,7 @@ export function useChordPlacer({
   sectionPicked,
   side,
   ofChord,
+  beside,
   fade,
 }: {
   text: string;
@@ -182,6 +183,8 @@ export function useChordPlacer({
   side?: React.ReactNode;
   /** Under the song's chords: what the one picked can take. */
   ofChord?: (chord: string) => React.ReactNode;
+  /** A phone on its side: that goes in the row of the chords, the tools no taller. */
+  beside?: boolean;
   /** The song's chords fade where the row goes on. */
   fade?: boolean;
 }): ChordPlacer {
@@ -680,29 +683,31 @@ export function useChordPlacer({
                       ))}
                     </div>
                   )}
-                  <Chords className="flex gap-2 overflow-x-auto scrollbar-hide -mx-4 px-4" role="group" aria-label={t('Chords of the song')}>
-                    {palette.map((c) => (
-                      <button
-                        key={c}
-                        type="button"
-                        onClick={() => putChord(selected, c)}
-                        aria-pressed={selChord === c}
-                        className={cn(
-                          'h-11 min-w-11 px-3 rounded-full bw-label-md normal-case shrink-0 border-[1.5px] border-foreground',
-                          selChord === c ? 'bg-foreground text-background' : '',
-                        )}
-                      >
-                        <ChordToken token={c} />
-                      </button>
-                    ))}
-                    {selChord && (
-                      <button type="button" onClick={() => putChord(selected, null)} className={cn('h-11 px-3 rounded-full bw-label-sm shrink-0', fade ? 'inline-flex items-center gap-1.5 border border-border' : 'text-destructive')}>
-                        {fade && <Trash2 className="w-4 h-4" aria-hidden />}
-                        {t('No chord')}
-                      </button>
-                    )}
-                  </Chords>
-                  {selChord && ofChord?.(selChord)}
+                  <div data-chord-row className={beside ? 'flex items-center gap-3' : 'contents'}>
+                    <Chords className={cn('flex gap-2 overflow-x-auto scrollbar-hide -ml-4 pl-4', beside ? 'flex-1 min-w-0' : '-mr-4 pr-4')} role="group" aria-label={t('Chords of the song')}>
+                      {palette.map((c) => (
+                        <button
+                          key={c}
+                          type="button"
+                          onClick={() => putChord(selected, c)}
+                          aria-pressed={selChord === c}
+                          className={cn(
+                            'h-11 min-w-11 px-3 rounded-full bw-label-md normal-case shrink-0 border-[1.5px] border-foreground',
+                            selChord === c ? 'bg-foreground text-background' : '',
+                          )}
+                        >
+                          <ChordToken token={c} />
+                        </button>
+                      ))}
+                      {selChord && (
+                        <button type="button" onClick={() => putChord(selected, null)} className={cn('h-11 px-3 rounded-full bw-label-sm shrink-0', fade ? 'inline-flex items-center gap-1.5 border border-border' : 'text-destructive')}>
+                          {fade && <Trash2 className="w-4 h-4" aria-hidden />}
+                          {t('No chord')}
+                        </button>
+                      )}
+                    </Chords>
+                    {selChord && ofChord?.(selChord)}
+                  </div>
                   <form
                     className="flex gap-2"
                     onSubmit={(e) => {

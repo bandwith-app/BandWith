@@ -207,7 +207,7 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({ edit, pane, step, st
     body.current?.scrollTo?.(0, 0);
   };
   // A phone has no room for the tools over the page: each chord has its own way in.
-  const ofChord = wide ? undefined : (c: string) => (chordTokenSymbol(c) ? null : <ShapeButton chord={chordLabel(c)} own={draft.marks?.shapes} onDraw={openShapes} className="self-start shrink-0" />);
+  const ofChord = wide ? undefined : (c: string, alone = true) => (chordTokenSymbol(c) ? null : <ShapeButton chord={chordLabel(c)} own={draft.marks?.shapes} onDraw={openShapes} beside={low} alone={alone} />);
   /** Signs, for the word or the section picked: with a chart they are on its bars. */
   const openSigns = React.useRef(() => {});
   const openBar = React.useRef((_at: [number, number, number]) => {});
@@ -221,10 +221,11 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({ edit, pane, step, st
     voices: false,
     fade: true,
     ofChord,
+    beside: low,
     side: <ChordsOrSigns signs={false} onChange={(on) => on && openSigns.current()} />,
   });
   const words = useWordsBox({ text: draft.lyrics, marks, onChange: (lyrics, typing, wrote) => steps.change({ lyrics, ...(wrote !== undefined ? { marks: wrote } : {}) }, typing), placer, chart: draft.chart, shown: tab === 'words' && !shaping, onUndo: steps.undo, onChartSign: (at) => openBar.current(at) });
-  const bars = useBars({ chart: draft.chart, stored: loaded.chord_chart as typeof draft.chart, song: { id: loaded.id, band_id: loaded.band_id, bpm: draft.bpm }, words: draft.lyrics, songKey: draft.key || null, shown: tab === 'chart' && !shaping, wide, ofChord, onChange: (chart, typing) => (chart ? steps.change({ chart }, typing) : setChart(null)) });
+  const bars = useBars({ chart: draft.chart, stored: loaded.chord_chart as typeof draft.chart, song: { id: loaded.id, band_id: loaded.band_id, bpm: draft.bpm }, words: draft.lyrics, songKey: draft.key || null, shown: tab === 'chart' && !shaping, wide, ofChord, beside: low, onChange: (chart, typing) => (chart ? steps.change({ chart }, typing) : setChart(null)) });
 
   const go = (to: EditorTab, first?: Parameters<typeof steps.reset>[0]) => {
     words.stop(false);

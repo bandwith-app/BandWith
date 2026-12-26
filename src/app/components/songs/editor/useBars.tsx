@@ -32,8 +32,8 @@ const CHIP = 'h-11 min-w-11 px-3 rounded-full shrink-0 border-[1.5px] border-for
 const ON = 'bg-foreground text-background';
 /** Many of them at once: quiet, until the bar has one. */
 const SIGN = 'px-2.5';
-const Row: React.FC<{ label: string; children: React.ReactNode }> = ({ label, children }) => (
-  <SideRow role="group" aria-label={label} className="-mx-4 px-4">
+const Row: React.FC<{ label: string; /** Something else ends the row. */ beside?: boolean; children: React.ReactNode }> = ({ label, beside, children }) => (
+  <SideRow role="group" aria-label={label} className={cn('-ml-4 pl-4', beside ? 'flex-1 min-w-0' : '-mr-4 pr-4')}>
     {children}
   </SideRow>
 );
@@ -62,7 +62,7 @@ export interface BarsBox {
   removed: SongChart | null;
 }
 
-export function useBars({ chart, stored: saved, song, words, songKey, shown, wide, ofChord, onChange }: { chart: SongChart | null; /** The song's saved chart. */ stored: SongChart | null; /** For the rhythm and the phrases: the tempo to play at, the score to take bars from. */ song?: BarMusicProps['song']; words: string; songKey: string | null; shown: boolean; wide: boolean; /** Under the bar's chords: what each of them can take. */ ofChord?: (chord: string) => React.ReactNode; /** `typing`: letters typed in one go are one step ('first': the first in this place). */ onChange: (next: SongChart | null, typing?: boolean | 'first') => void }): BarsBox {
+export function useBars({ chart, stored: saved, song, words, songKey, shown, wide, ofChord, beside, onChange }: { chart: SongChart | null; /** The song's saved chart. */ stored: SongChart | null; /** For the rhythm and the phrases: the tempo to play at, the score to take bars from. */ song?: BarMusicProps['song']; words: string; songKey: string | null; shown: boolean; wide: boolean; /** Under the bar's chords: what each of them can take. */ ofChord?: (chord: string, alone?: boolean) => React.ReactNode; /** A phone on its side: that goes in their row. */ beside?: boolean; /** `typing`: letters typed in one go are one step ('first': the first in this place). */ onChange: (next: SongChart | null, typing?: boolean | 'first') => void }): BarsBox {
   const t = useT();
   const nameOf = useMusicSymbolName();
   const [at, setAt] = React.useState<At | null>(null);
@@ -455,20 +455,22 @@ export function useBars({ chart, stored: saved, song, words, songKey, shown, wid
         pad = (
           <div data-bars-pad="chords" className="flex flex-col gap-3">
             {head}
-            <Row label={t('Chord of the bar')}>
-              <RhythmButton rhythm={bar.rhythm} onClick={() => setMode('rhythm')} />
-              {chips.map((c) => (
-                <Chip key={c} on={bar.chords.length === 1 && barText(bar.chords) === barText([c])} onClick={() => set([c])}>
-                  <ChordToken token={c} />
-                </Chip>
-              ))}
-              {before && (
-                <Chip on={bar.chords.join() === EMPTY} label={nameOf('repeat-bar')} onClick={() => set([EMPTY])}>
-                  <MusicSymbol id="repeat-bar" size={1.2} decorative />
-                </Chip>
-              )}
-            </Row>
-            {shapes.length > 0 && <SideRow className="-mx-4 px-4">{shapes.map((c) => <React.Fragment key={c}>{ofChord!(c)}</React.Fragment>)}</SideRow>}
+            <div data-chord-row className={beside ? 'flex items-center gap-3' : 'contents'}>
+              <Row label={t('Chord of the bar')} beside={beside && shapes.length > 0}>
+                <RhythmButton rhythm={bar.rhythm} onClick={() => setMode('rhythm')} />
+                {chips.map((c) => (
+                  <Chip key={c} on={bar.chords.length === 1 && barText(bar.chords) === barText([c])} onClick={() => set([c])}>
+                    <ChordToken token={c} />
+                  </Chip>
+                ))}
+                {before && (
+                  <Chip on={bar.chords.join() === EMPTY} label={nameOf('repeat-bar')} onClick={() => set([EMPTY])}>
+                    <MusicSymbol id="repeat-bar" size={1.2} decorative />
+                  </Chip>
+                )}
+              </Row>
+              {shapes.length > 0 && <SideRow className={beside ? 'shrink-0 max-w-1/2' : '-mx-4 px-4'}>{shapes.map((c) => <React.Fragment key={c}>{ofChord!(c, shapes.length === 1)}</React.Fragment>)}</SideRow>}
+            </div>
             <form
               className="flex items-start gap-2"
               onSubmit={(e) => {
