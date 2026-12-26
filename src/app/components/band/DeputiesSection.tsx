@@ -319,7 +319,7 @@ export const DeputiesSection: React.FC<{
                   <InstrumentIcon instrumentId={row.key.split('+')[0]} className="w-5 h-5" />
                 </span>
                 <span className="flex-1 min-w-0 flex flex-col gap-0.5">
-                  <span className="bw-label-sm uppercase truncate">{row.label}</span>
+                  <span className="bw-label-sm uppercase truncate">{instrumentText(row.label)}</span>
                   <span className="bw-body-sm text-muted-foreground truncate">{row.members.join(', ')}</span>
                   {row.deputies.length > 0 ? (
                     <span className="bw-body-sm truncate">{t('Subs: {names}', { names: row.deputies.map((d) => d.name).join(', ') })}</span>
@@ -332,7 +332,7 @@ export const DeputiesSection: React.FC<{
                 </span>
                 {row.deputies.length === 0 && (
                   <IconButton
-                    label={t('Add a sub for {instrument}', { instrument: row.label })}
+                    label={t('Add a sub for {instrument}', { instrument: instrumentText(row.label) })}
                     variant="outline"
                     size="sm"
                     icon={<Plus />}
