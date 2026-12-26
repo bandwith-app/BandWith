@@ -19,6 +19,7 @@ import { endPractice, openPracticeReader, practiceSides, practiceStep, readerOnS
 import { haptic } from '@/lib/haptics';
 import { useT } from '@/lib/i18n';
 import { cn } from '@/app/components/ui/utils';
+import { watchSize } from '@/lib/watchSize';
 
 const clock = (s: number) => {
   const t = Math.max(0, Math.floor(s || 0));
@@ -104,9 +105,7 @@ export const MiniPlayer: React.FC<{ bandName?: string | null }> = ({ bandName })
       root.style.setProperty('--bw-mini-player-clear', `${space}px`);
       root.setAttribute('data-bw-mini-player', '');
     };
-    measure();
-    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null;
-    ro?.observe(el);
+    const stop = watchSize(el, measure);
     // A posture or layout change moves it without resizing it, and on the Duo the window's
     // resize comes before <html> learns the new posture (closed landscape kept 0px): measure
     // again when those attributes change, and once the layout has settled after a resize.
@@ -123,7 +122,7 @@ export const MiniPlayer: React.FC<{ bandName?: string | null }> = ({ bandName })
     };
     window.addEventListener('resize', onResize);
     return () => {
-      ro?.disconnect();
+      stop();
       mo?.disconnect();
       window.clearTimeout(late);
       window.removeEventListener('resize', onResize);

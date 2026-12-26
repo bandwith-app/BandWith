@@ -6,6 +6,7 @@ import { ownOnWords, signsOnWords, type Sign, type SignsOnWords } from '@/lib/so
 import { signText, waitText } from '@/lib/songPage/signWords';
 import { wordsOf } from '@/lib/songPage/drawnWords';
 import { cn } from './utils';
+import { watchSize } from '@/lib/watchSize';
 
 /**
  * One layer over a song, whatever is written on it: the band's signs first,
@@ -144,15 +145,13 @@ export const SongOverLayer: React.FC<{ lyrics: string; view: 'words' | 'chart'; 
       setPuts((was) => (JSON.stringify(was) === JSON.stringify(out) ? was : out));
       setPlace((was) => ({ root, lyrics, view, rev: (was?.rev ?? 0) + 1 }));
     };
-    measure();
-    let seen = `${root.clientWidth}x${root.clientHeight}`;
-    const watch = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => {
+    let seen = '';
+    const unwatch = watchSize(root, () => {
       const now = `${root.clientWidth}x${root.clientHeight}`;
       if (now === seen) return;
       measure();
       seen = `${root.clientWidth}x${root.clientHeight}`;
     });
-    watch?.observe(root);
     // The words drawn again in the same room (chords shown or hidden, my part): their places are others.
     const redrawn = typeof MutationObserver === 'undefined' ? null : new MutationObserver((all) => {
       if (all.some((r) => !self.current?.contains(r.target))) measure();
@@ -162,7 +161,7 @@ export const SongOverLayer: React.FC<{ lyrics: string; view: 'words' | 'chart'; 
     void document.fonts?.ready.then(() => live && measure());
     return () => {
       live = false;
-      watch?.disconnect();
+      unwatch();
       redrawn?.disconnect();
       clear();
     };
