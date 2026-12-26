@@ -158,7 +158,7 @@ for (const f of callable) {
     }
   }
 }
-// Meant to know the place: my bands for the rules, and what goes with my account (328).
+// Meant to know the place: my bands for the rules, and what goes with my account.
 const ANSWERS_WITH_IT = /^(bw_my_band_ids|bw_my_admin_band_ids|bw_account_deletion_begin):/;
 ok(!bad.filter((x) => !ANSWERS_WITH_IT.test(x)).length, `${callable.length} functions, ${calls} calls: the same answers${bad.filter((x) => !ANSWERS_WITH_IT.test(x)).map((x) => `\n       ${x}`).join('')}`);
 ok(new Set(bad.map((x) => x.match(ANSWERS_WITH_IT)?.[1]).filter(Boolean)).size === 3, 'the three that must know the place do: my bands, my admin bands, what an account takes with it');
@@ -214,8 +214,8 @@ const WHY = Object.fromEntries([
   [['bw_billing_apply'], 'a payment names its band; none is offered for a place (bw_checkout_offer, checked in part 3), and the guard refuses its billing row'],
   [['bw_payout_note_amount'], 'writes an amount in the currency of the band it is given: counts nothing'],
   [['bw_trg_song_file_left'], 'meant for a place too: the file a song no longer uses is queued for cleaning'],
-  [['bw_my_space', 'bw_trg_personal_band'], '325 itself'],
-  [['bw_bring_songs', 'bw_my_song_links', 'bw_propose_song', 'bw_trg_my_songs_going'], '326 and 327 themselves, between a place and a band one plays in: their own suites'],
+  [['bw_my_space', 'bw_place_upload_ok', 'bw_trg_personal_band'], '325 itself'],
+  [['bw_bring_songs', 'bw_my_song_links', 'bw_propose_song'], '326 and 327 themselves, between a place and a band one plays in: their own suites'],
 ].flatMap(([names, why]) => names.map((n) => [n, why])));
 const code = (s) => s.replace(/--[^\n]*/g, ' ').replace(/\/\*[\s\S]*?\*\//g, ' ');
 const readers = fns.filter((f) => /\b(from|join|update|into)\s+(only\s+)?(public\.)?bands\b/i.test(code(f.src))).map((f) => f.n);
@@ -226,6 +226,8 @@ ok(!gone.length, `no reason kept for a function that no longer reads bands (${go
 
 // ── 5. A key for one setlist (330), in a place ──────────────────────────────
 {
+  // Supabase's own grants on these (the stubs have none): who may is up to the rules.
+  await withPlaces.exec('GRANT SELECT, UPDATE ON songs, setlists, setlist_songs TO authenticated');
   const row = `setlist_id = '${id(91)}' AND song_id = '${id(81)}'`;
   const set = (who, key) => call(withPlaces, who, `UPDATE setlist_songs SET key = '${key}' WHERE ${row} RETURNING key`, { keep: true });
   ok(/"key":"D"/.test(await set(LEO, 'D')), 'a key only for this setlist of mine');

@@ -2,7 +2,7 @@ import { test, expect, type App } from '../fixtures';
 import { openRepertoire, openSong, songPage } from '../support/songs';
 
 /**
- * My songs (Repertoire 2.0, migrations 325 to 328; flag my_songs, forced here as docs/flags.md says
+ * My songs (Repertoire 2.0, migrations 325 to 327; flag my_songs, forced here as docs/flags.md says
  * for test devices): a musician's own songs beside the bands', and what goes from one to the other.
  */
 async function open(app: App) {
