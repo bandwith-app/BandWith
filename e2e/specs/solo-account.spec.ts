@@ -4,8 +4,8 @@ import { hubRow, openHub } from '../support/hub';
 import { signUpSolo } from '../support/solo';
 
 /**
- * A solo account: signed up on the "Solo schedule" path of "What brings you
- * here?" ("Manage personal gigs, sync private rehearsals and track your
+ * A solo account: "No band yet" on "Your band", the first
+ * screen ("Manage personal gigs, sync private rehearsals and track your
  * earnings."). It has no band and no membership.
  *
  * It is never offered something that needs a band or other people (the band

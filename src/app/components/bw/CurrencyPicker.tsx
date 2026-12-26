@@ -41,7 +41,7 @@ export const CurrencyPicker: React.FC<{ value: CurrencyCode; onChange: (code: Cu
         ))}
       </div>
       <p id={`${id}-hint`} className="bw-body-sm text-muted-foreground">
-        {t('For your fees and quotes. You can change it later in Settings.')}
+        {t('For your fees and quotes. You can change it later.')}
       </p>
     </fieldset>
   );

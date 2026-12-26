@@ -1,4 +1,5 @@
 import { test, expect } from '../fixtures';
+import { lastTabName } from '../support/tabs';
 import { hubRow, openHub } from '../support/hub';
 import { escapeRe } from '../support/flows';
 
@@ -35,5 +36,5 @@ test('an Apple account: told where to remove BandWith, everything in reach, then
   await dialog.getByLabel(app.t('Type DELETE to confirm')).fill('DELETE');
   await dialog.getByRole('button', { name: app.t('Delete'), exact: true }).click();
   await expect(dialog).toBeHidden();
-  await expect(app.page.getByRole('button', { name: app.t('Settings'), exact: true })).toHaveCount(0);
+  await expect(app.page.getByRole('button', { name: lastTabName(app.t) })).toHaveCount(0);
 });

@@ -1,6 +1,6 @@
 /**
- * Dec 20 feedback 221: back on "What brings you here?" after the band was
- * made, "Just my own gigs" no longer deletes the band (its songs, the
+ * Dec 20 feedback 221: going back from "Your band" after the band was
+ * made, "No band yet" no longer deletes the band (its songs, the
  * invites already sent) in silence: it says what goes and asks.
  */
 import React from 'react';
@@ -30,25 +30,24 @@ vi.mock('@/lib/OnboardingContext', () => ({
     discardOnboardingBand: ob.discard,
     joinEarly: vi.fn(),
     resetOnboarding: vi.fn(),
+    setProfileData: vi.fn(),
+    completeOnboarding: vi.fn(async () => {}),
     loadInviteData: vi.fn(),
   }),
 }));
-vi.mock('../IntentSelector', () => ({
-  default: ({ onSelectSolo, onSelectJoin }: { onSelectSolo: () => void; onSelectJoin: () => void }) => (
-    <>
-      <button type="button" onClick={onSelectSolo}>
-        Just my own gigs
-      </button>
-      <button type="button" onClick={onSelectJoin}>
-        Join my band
-      </button>
-    </>
-  ),
-}));
+vi.mock('../YourBand', () => ({ default: ({ onBack }: { onBack: () => void }) => <button type="button" onClick={onBack}>Back from your band</button> }));
+vi.mock('@/app/hooks/useWaitingSiteSetlist', () => ({ useWaitingSiteSetlist: () => null }));
 vi.mock('../JoinMyBand', () => ({ default: () => <p>Paste your invite</p>, JoinMyBand: () => <p>Paste your invite</p> }));
 vi.mock('@/app/components/notifications/PendingInvitesPrompt', () => ({ PendingInvitesPrompt: () => null }));
 
 import { OnboardingFlow } from '../OnboardingFlow';
+
+/** A band made already opens on it: back to how to start. */
+const open = async () => {
+  render(<OnboardingFlow onComplete={() => {}} />);
+  fireEvent.click(screen.getByRole('button', { name: 'Back from your band' }));
+  await screen.findByRole('button', { name: /^No band yet/ });
+};
 
 beforeEach(() => {
   ob.discard.mockClear();
@@ -58,9 +57,9 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe('221: switching to solo asks before the band goes', () => {
-  it('says what goes; Keep the band keeps it', () => {
-    render(<OnboardingFlow onComplete={() => {}} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Just my own gigs' }));
+  it('says what goes; Keep the band keeps it', async () => {
+    await open();
+    fireEvent.click(screen.getByRole('button', { name: /^No band yet/ }));
     expect(ob.discard).not.toHaveBeenCalled();
     expect(screen.getByText('Remove Velvet Static?')).toBeTruthy();
     expect(screen.getByText(/This removes 6 songs and 2 invites too\./)).toBeTruthy();
@@ -71,8 +70,8 @@ describe('221: switching to solo asks before the band goes', () => {
   });
 
   it('Remove it removes the band and goes on as solo', async () => {
-    render(<OnboardingFlow onComplete={() => {}} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Just my own gigs' }));
+    await open();
+    fireEvent.click(screen.getByRole('button', { name: /^No band yet/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Remove it' }));
     expect(ob.discard).toHaveBeenCalled();
     await waitFor(() => expect(ob.start).toHaveBeenCalledWith('solo'));
@@ -82,8 +81,8 @@ describe('221: switching to solo asks before the band goes', () => {
   it('cannot be closed while the band is being removed', async () => {
     let answer!: (ok: boolean) => void;
     ob.discard.mockImplementationOnce(() => new Promise<boolean>((resolve) => { answer = resolve; }));
-    render(<OnboardingFlow onComplete={() => {}} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Just my own gigs' }));
+    await open();
+    fireEvent.click(screen.getByRole('button', { name: /^No band yet/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Remove it' }));
     // The sheet's own close (same label as the button), and Escape.
     fireEvent.click(screen.getAllByRole('button', { name: 'Keep the band' })[0]);
@@ -95,19 +94,19 @@ describe('221: switching to solo asks before the band goes', () => {
   // Review L6: a refused delete is told, and nothing moves on.
   it('a band that could not be removed says so and stays', async () => {
     ob.discard.mockResolvedValueOnce(false);
-    render(<OnboardingFlow onComplete={() => {}} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Just my own gigs' }));
+    await open();
+    fireEvent.click(screen.getByRole('button', { name: /^No band yet/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Remove it' }));
     expect(await screen.findByText('We couldn’t remove Velvet Static. Check your connection and try again.')).toBeTruthy();
     expect(ob.start).not.toHaveBeenCalledWith('solo');
   });
 });
 
-// Review M4: "Join my band" is the other way back from the band: it asks too.
+// Review M4: "I have an invite" is the other way back from the band: it asks too.
 describe('221: joining another band asks before this one goes', () => {
-  it('Join my band asks first; Keep the band keeps it', () => {
-    render(<OnboardingFlow onComplete={() => {}} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Join my band' }));
+  it('I have an invite asks first; Keep the band keeps it', async () => {
+    await open();
+    fireEvent.click(screen.getByRole('button', { name: /^I have an invite/ }));
     expect(screen.getByText('Remove Velvet Static?')).toBeTruthy();
     expect(screen.queryByText('Paste your invite')).toBeNull();
     const keep = screen.getAllByRole('button', { name: 'Keep the band' });
@@ -117,8 +116,8 @@ describe('221: joining another band asks before this one goes', () => {
   });
 
   it('Remove it removes the band, then the invite can be pasted', async () => {
-    render(<OnboardingFlow onComplete={() => {}} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Join my band' }));
+    await open();
+    fireEvent.click(screen.getByRole('button', { name: /^I have an invite/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Remove it' }));
     expect(ob.discard).toHaveBeenCalled();
     expect(await screen.findByText('Paste your invite')).toBeTruthy();

@@ -68,7 +68,7 @@ describe('IdentityHub band assets', () => {
   it('a member does not see contracts and documents', () => {
     renderHub('MEMBER');
     expect(screen.getByRole('button', { name: /^repertoire:/i })).toBeTruthy();
-    expect(screen.getByRole('button', { name: /^to-do lists:/i })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /^to-dos/i })).toBeTruthy();
     expect(screen.queryByRole('button', { name: /^contracts & docs:/i })).toBeNull();
   });
 

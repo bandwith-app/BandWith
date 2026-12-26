@@ -1,6 +1,6 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { motion } from 'motion/react';
-import { Check, Download, Link, Pencil, Plus, ScrollText, Share2, Trash2 } from '@/app/components/icons';
+import { Check, Download, Link, Pencil, Plus, ScrollText, Send, Share2, Trash2 } from '@/app/components/icons';
 import { BwSheet, IconButton, NavBackButton } from '@/app/components/bw/Screen';
 import { PillButton } from '@/app/components/bw/Form';
 import { showAppToast } from '@/lib/appToast';
@@ -430,8 +430,14 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
               {t('Try again')}
             </PillButton>
           )}
+          {isAdmin && !rider && !riderUnread && state.createAndShareRider && (
+            <PillButton size="sm" fullWidth={false} loading={busy === 'send'} disabled={!!busy} onClick={() => run('send', firstSendNow)}>
+              <Send className="w-4 h-4" />
+              {t('Send to the venue')}
+            </PillButton>
+          )}
           {isAdmin && !rider && !riderUnread && (
-            <PillButton size="sm" fullWidth={false} variant="dark" loading={busy === 'create'} onClick={() => run('create', state.createRider)}>
+            <PillButton size="sm" fullWidth={false} variant="outline" disabled={!!busy} loading={busy === 'create'} onClick={() => run('create', state.createRider)}>
               <Plus className="w-4 h-4" />
               {t('CREATE RIDER')}
             </PillButton>
@@ -473,10 +479,25 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
                   </PillButton>
                 )
               ) : (
-                <PillButton variant="primary" size="md" loading={busy === 'create'} onClick={() => run('create', state.createRider)}>
-                  <Plus className="w-4 h-4" />
-                  {t('CREATE RIDER')}
-                </PillButton>
+                <>
+                  {!draft && state.createAndShareRider && (
+                    <PillButton variant="primary" size="md" loading={busy === 'send'} disabled={!!busy} onClick={() => run('send', firstSendNow)}>
+                      <Send className="w-4 h-4" />
+                      {t('Send to the venue')}
+                    </PillButton>
+                  )}
+                  <PillButton
+                    variant={draft || !state.createAndShareRider ? 'primary' : 'outline'}
+                    className={draft || !state.createAndShareRider ? undefined : 'border-white text-white'}
+                    size="md"
+                    loading={busy === 'create'}
+                    disabled={!!busy}
+                    onClick={() => run('create', state.createRider)}
+                  >
+                    <Plus className="w-4 h-4" />
+                    {t('CREATE RIDER')}
+                  </PillButton>
+                </>
               ))}
             {!draft && (
               <PillButton
@@ -502,6 +523,13 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
     </>
   );
 
+  /** 2.0: nothing yet, to the venue's hands: the rider made, the stage saved, the link sent. */
+  async function firstSendNow() {
+    const res = await state.createAndShareRider?.();
+    if (res === 'copied') setNotice(t('Rider ready. Link copied. The venue sees it without an account.'));
+    else if (res === 'shared') setNotice(t('Rider ready. Link shared with the venue.'));
+    else if (res === 'cancelled') setNotice(t('Rider ready. Send it when you want.'));
+  }
   async function shareLinkNow() {
     // 259: changed after the venue agreed, the old link would show their old
     // answer: the new version goes out instead.
@@ -770,7 +798,7 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
               ? t('Suggested from the lineup. Save it and it is added when you create the gig.')
               : t('Suggested from the lineup. Check it and save it, then the band sees it.')}
       </span>
-      <PillButton size="sm" fullWidth={false} loading={busy === 'save'} onClick={() => stage && run('save', () => save(stage))}>
+      <PillButton size="sm" variant={template || draft ? 'primary' : 'outline'} fullWidth={false} loading={busy === 'save'} onClick={() => stage && run('save', () => save(stage))}>
         {t('SAVE')}
       </PillButton>
     </section>

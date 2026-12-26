@@ -77,7 +77,7 @@ const renderHub = () =>
   );
 
 const bandCard = () => within(screen.getByRole('region', { name: 'Current band' }));
-const openEdit = () => fireEvent.click(bandCard().getByRole('button', { name: /^edit$/i }));
+const openEdit = () => fireEvent.click(bandCard().getByRole('button', { name: /^edit band details$/i }));
 const colors = () => screen.getByRole('radiogroup', { name: 'Calendar color' });
 const save = () => fireEvent.click(screen.getByRole('button', { name: /save details/i }));
 
@@ -127,7 +127,7 @@ describe('Band details: the calendar color', () => {
   it('a member cannot change it', () => {
     state.isAdmin = false;
     renderHub();
-    expect(bandCard().queryByRole('button', { name: /^edit$/i })).toBeNull();
+    expect(bandCard().queryByRole('button', { name: /^edit band details$/i })).toBeNull();
     expect(screen.queryByRole('radiogroup', { name: 'Calendar color' })).toBeNull();
   });
 });

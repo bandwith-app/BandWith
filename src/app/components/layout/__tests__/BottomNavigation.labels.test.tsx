@@ -18,6 +18,7 @@ globalThis.ResizeObserver = class {
   disconnect() {}
 } as unknown as typeof ResizeObserver;
 
+import { BAND_TAB_NAME } from '@/lib/bandTab';
 import { BottomNavigation } from '../BottomNavigation';
 
 afterEach(cleanup);
@@ -42,7 +43,8 @@ describe('phone tab bar labels', () => {
       ['Home', 'Home'],
       ['Events', 'Calendar'],
       ['Chat', 'Chat'],
-      ['Settings', 'Settings'],
+      // The last tab is the band's page (2.0, lib/bandTab.ts); with no band it stays Settings.
+      ['Settings', BAND_TAB_NAME],
     ]) {
       const tab = document.querySelector(`[data-tab-key="${key}"]`) as HTMLElement;
       const label = tab.querySelector('[data-nav-label]');

@@ -73,6 +73,7 @@ import { userMessage } from '@/lib/userError';
 import { appLockSupported, authenticateDevice, setAppLockEnabled, useAppLockEnabled } from '@/lib/appLock';
 import { analyticsAvailable, setAnalyticsConsent, useAnalyticsConsent, useAnalyticsConsentSaveFailed } from '@/lib/appAnalytics';
 import { CARD, IconTile, PRESSABLE, ROW, RowText } from '@/app/components/settings/rows';
+import { PasswordRow } from '@/app/components/settings/PasswordRow';
 import { CrashReportsRow } from '@/app/components/settings/CrashReportsRow';
 import { BlockedPeople } from '@/app/components/settings/BlockedPeople';
 import { getIsNetworkOnline } from '@/lib/offline/networkState';
@@ -651,6 +652,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
   const renderPrivacySection = () => (
     <div className="flex flex-col gap-3">
+      <PasswordRow />
       {appLockAvailable && (
         <div className={cn(CARD, ROW)}>
           <IconTile>

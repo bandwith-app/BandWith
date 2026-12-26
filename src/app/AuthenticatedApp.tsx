@@ -208,8 +208,11 @@ const AnalyticsView = lazyLayer(() => import("@/app/views/AnalyticsView").then(m
 const InventoryView = lazyLayer(() => import("@/app/views/InventoryView").then(m => ({ default: m.InventoryView })));
 /** One empty list for the inbox filter (same array every render). */
 const NO_NOTIFICATIONS: never[] = [];
+const NO_TARGETS: never[] = [];
 const ContractsView = lazyLayer(() => import("@/app/views/ContractsView").then(m => ({ default: m.ContractsView })));
 import type { ContractPrefill } from "@/app/views/ContractsView";
+const BandTodosView = lazyLayer(() => import("@/app/views/BandTodosView").then(m => ({ default: m.BandTodosView })));
+const RidersView = lazyLayer(() => import("@/app/views/RidersView").then(m => ({ default: m.RidersView })));
 const TaskTemplatesView = lazyLayer(() => import("@/app/views/TaskTemplatesView").then(m => ({ default: m.TaskTemplatesView })));
 const CreateEventModal = lazyLayer(() => import("@/app/components/dashboard/CreateEventModal").then(m => ({ default: m.CreateEventModal })));
 const QuoteCreationWizard = lazyLayer(() => import("@/app/components/quotes/QuoteCreationWizard").then(m => ({ default: m.QuoteCreationWizard })));
@@ -335,6 +338,7 @@ import { findPack } from "@/lib/livePackStore";
 import { isFlagOn, startAppFlags } from "@/lib/appFlags";
 import { useLiveOutboxFlush } from "@/app/hooks/useLiveOutbox";
 import { useLayerOpen } from "@/app/hooks/useLayerOpen";
+import { SoloStart } from "@/app/components/home/SoloStart";
 import { useSiteSetlistFirst } from "@/app/hooks/useWaitingSiteSetlist";
 import { useChatOutboxFlush } from "@/app/hooks/useChatOutbox";
 import { chatEventLook } from "@/lib/chatEventLook";
@@ -1001,6 +1005,8 @@ export default function AuthenticatedApp() {
   
   const { events: masterEventsList, loading: eventsLoading, error: eventsError, staleSince: eventsStaleSince, known: eventsKnown, refetch: refetchEvents } = useEvents(allMyBandIds, undefined, !bandsLoading && !bandsError && allMyBandIds.length === 0);
   // Dec 20 feedback 87/303: a failed read says so (Calendar, Home), never "Nothing scheduled".
+  // No band and no dates yet: Home starts with "Start here", and asks for the first date only there.
+  const startHere = isSolo && !eventsLoading && !eventsError && !masterEventsList?.length;
   const eventsLoadProps = { loadFailed: !!eventsError, staleSince: eventsStaleSince, onRetryLoad: () => void refetchEvents() };
   // Back online: the dashboard reads the server again instead of the copy
   // saved on this phone (its own catch-up can run before the state flips).
@@ -1497,7 +1503,8 @@ export default function AuthenticatedApp() {
   const myBandIds = useMemo(() => (bandsLoading ? null : (realBands ?? []).map((b) => b.id)), [bandsLoading, realBands]);
   useLivePackPrefetch(events, user?.id, myBandIds);
   // The repertoire's lyrics and setlists, once a day (same choice), and My songs with them.
-  const mySpaceId = useMySpaceId(user?.id, useMySongsOn(realBand?.id));
+  const mySongs = useMySongsOn(realBand?.id);
+  const mySpaceId = useMySpaceId(user?.id, mySongs);
   const keptPlaces = useMemo(() => myBandIds && (mySpaceId ? [...myBandIds, mySpaceId] : myBandIds), [myBandIds, mySpaceId]);
   useRepertoirePrefetch(user?.id, keptPlaces);
   // How they read their songs, the same on every device of theirs (331).
@@ -1560,6 +1567,12 @@ export default function AuthenticatedApp() {
       .sort((a, b) => a.date.localeCompare(b.date))
       .slice(0, 60);
   }, [events, realBand?.id]);
+
+  /** "Ask Leo M.": who can do what a member can't. */
+  const askBandAdmin = useMemo(() => {
+    const names = (realBand?.members ?? []).filter((m) => m.role === 'admin' && m.is_active !== false).map((m) => m.stage_name || personName(m.profile, '')).filter(Boolean);
+    return names.length > 0 ? t('Ask {name}', { name: names.slice(0, 2).join(` ${t('or')} `) }) : t('Ask a band admin');
+  }, [realBand?.members]);
 
   const eventVisibility = useMemo(() => ({
     userId: user?.id,
@@ -2550,6 +2563,17 @@ export default function AuthenticatedApp() {
 
   const [showBandMembers, setShowBandMembers] = useLayerFlag(nav, 'members');
   const [showSetlistManager, setShowSetlistManager] = useLayerFlag(nav, 'repertoire');
+  // My songs asked for by name: the Repertoire opens on them, and on the band's again the next time.
+  const [askedMine, setAskedMine] = useState(0);
+  useEffect(() => {
+    if (!showSetlistManager) setAskedMine(0);
+  }, [showSetlistManager]);
+  const openMySongs = () => runGuarded(() => {
+    closeLyrics();
+    closeChordEditor();
+    setAskedMine((n) => n + 1);
+    setShowSetlistManager(true);
+  });
   // Leaving the repertoire takes its suggestions screen with it: on the iPad
   // and the open Duo it would otherwise stay in the trailing pane, over the
   // next screen.
@@ -2617,6 +2641,9 @@ export default function AuthenticatedApp() {
   // Dec 20 feedback #114: the quote left in Quotes after its date was deleted.
   const [quoteLeft, setQuoteLeft] = useState<string | null>(null);
   const [showTaskTemplates, setShowTaskTemplates] = useLayerFlag(nav, 'templates');
+  // 2.0: every to-do of the coming gigs, and every rider, each on its own page of the Band section.
+  const [showTodos, setShowTodos] = useLayerFlag(nav, 'todos');
+  const [showRiders, setShowRiders] = useLayerFlag(nav, 'riders');
   const [showPastEvents, setShowPastEvents] = useLayerFlag(nav, 'past');
   /** A residency's page (250), by series id. */
   const [openResidency, setOpenResidency] = useLayerValue<{ seriesId: string; bandId?: string }>(nav, 'residency', {
@@ -2682,6 +2709,8 @@ export default function AuthenticatedApp() {
     setShowInventory(false);
     setShowContracts(false);
     setShowTaskTemplates(false);
+    setShowTodos(false);
+    setShowRiders(false);
     setShowPricingModal(false);
   }, [isSolo]);
   // With no band, Chat is a tab only while the account has a chat to read
@@ -2787,6 +2816,8 @@ export default function AuthenticatedApp() {
     : showSetlistManager ? 'setlists'
     : showBandMembers ? 'members'
     : showTaskTemplates ? 'taskTemplates'
+    : showTodos ? 'todos'
+    : showRiders ? 'riders'
     : showPastEvents ? 'pastGigs'
     : showDeputyGigs ? 'deputyGigs'
     : null;
@@ -3347,7 +3378,7 @@ export default function AuthenticatedApp() {
     return () => { alive = false; };
     // Recount when a library screen closes or the hub opens, so the numbers
     // follow what was just added or removed.
-  }, [realBand?.id, user?.id, isAdminOfBand, isIdentityOpen, isControlDeckOpen, showInventory, showContracts, showTaskTemplates, showSetlistManager]);
+  }, [realBand?.id, user?.id, isAdminOfBand, isIdentityOpen, isControlDeckOpen, showInventory, showContracts, showTaskTemplates, showTodos, showSetlistManager]);
 
   useEffect(() => {
     if (rehearsalIndex >= upcomingRehearsals.length && upcomingRehearsals.length > 0) setRehearsalIndex(upcomingRehearsals.length - 1);
@@ -3377,7 +3408,7 @@ export default function AuthenticatedApp() {
   // A hub (members, library, gear, documents, templates, analytics,
   // settings, archive) takes the list column: the navigation model opens it
   // with no detail, and closing it brings back what was there (src/app/nav).
-  const hubOpen = showBandMembers || showSetlistManager || showInventory || showContracts || showTaskTemplates || showAnalytics || showSettings || showPastEvents || showDeputyGigs;
+  const hubOpen = showBandMembers || showSetlistManager || showInventory || showContracts || showTaskTemplates || showTodos || showRiders || showAnalytics || showSettings || showPastEvents || showDeputyGigs;
   // Switching band closes a gig of the band left behind: on the Duo and the
   // iPad it would otherwise stay in the trailing pane beside the new band's
   // home. Personal gigs (no band) stay open.
@@ -3818,6 +3849,8 @@ export default function AuthenticatedApp() {
     showInventory,
     showContracts,
     showTaskTemplates,
+    showTodos,
+    showRiders,
     showPastEvents,
     showDeputyGigs,
     isControlDeckOpen,
@@ -3905,6 +3938,8 @@ export default function AuthenticatedApp() {
     showInventory,
     showContracts,
     showTaskTemplates,
+    showTodos,
+    showRiders,
     showPastEvents,
     showDeputyGigs,
     isControlDeckOpen,
@@ -6956,9 +6991,14 @@ export default function AuthenticatedApp() {
             with slow answers that exit never finished ("wait" then never
             mounted the new band's home: an empty screen). HomeView re-keys its
             own content per band, so the new band still animates in. */}
+        {startHere && !isMenuOpen && (activeTab === "Home" || activeTab === "More") && (
+          <div className="pb-8">
+            <SoloStart onOpenMySongs={mySongs ? openMySongs : undefined} onAddDate={() => { setEditingPersonalGig(null); setShowPersonalGigModal(true); }} onJoinBand={() => setIsBandSwitcherOpen(true)} onCreateBand={handleRequestCreateBand} />
+          </div>
+        )}
         <AnimatePresence mode="wait">
           {(activeTab === "Home" || activeTab === "More") && (
-            <HomeView key={isSolo ? 'dashboard-solo' : 'dashboard'} unread={homeUnread} onRetryUnread={retryUnread} selectedBand={selectedBand} expandedCard={expandedCard} setExpandedCard={setExpandedCard} upcomingRehearsals={upcomingRehearsals} currentRehearsal={currentRehearsal} onRehearsalClick={handleRehearsalClick} isHidden={isMenuOpen} dashboardData={computedDashboardData} dashboardLoading={dashboardLoading && !masterEventsList?.length} datesWaiting={datesUnread === 'waiting' && !eventsError} eventsLoadFailed={!!eventsError} eventsStaleSince={eventsStaleSince} onRetryEvents={() => void refetchEvents()} isAdmin={isAdmin} onViewChange={(tab) => runGuarded(() => setActiveTab(tab as TabName))} onSelectEvent={navigateToEvent} onOpenMyMoney={isSolo ? undefined : openMyMoney} onOpenResidency={(seriesId: string) => setOpenResidency({ seriesId, bandId: calendarEvents.find((e) => e.seriesId === seriesId)?.band_id })} onGoLive={handleGoLive} onReviewPayouts={handleReviewPayouts} onExtendSeries={(id) => { if (isAdminRef.current) void handleExtendSeries(id); }} onOpenQuote={(quoteId) => { if (!isAdminRef.current) return; runGuarded(() => { closeLayersFor("card"); setQuoteFocus(quoteId); setExpandedCard("quotes"); }); }} onOpenPlan={() => handleGridNav('Settings:plan')} onFilterEvents={openCalendarFiltered} onQuickAction={(action) => {
+            <HomeView key={isSolo ? 'dashboard-solo' : 'dashboard'} startHere={startHere} unread={homeUnread} onRetryUnread={retryUnread} selectedBand={selectedBand} expandedCard={expandedCard} setExpandedCard={setExpandedCard} upcomingRehearsals={upcomingRehearsals} currentRehearsal={currentRehearsal} onRehearsalClick={handleRehearsalClick} isHidden={isMenuOpen} dashboardData={computedDashboardData} dashboardLoading={dashboardLoading && !masterEventsList?.length} datesWaiting={datesUnread === 'waiting' && !eventsError} eventsLoadFailed={!!eventsError} eventsStaleSince={eventsStaleSince} onRetryEvents={() => void refetchEvents()} isAdmin={isAdmin} onViewChange={(tab) => runGuarded(() => setActiveTab(tab as TabName))} onSelectEvent={navigateToEvent} onOpenMyMoney={isSolo ? undefined : openMyMoney} onOpenResidency={(seriesId: string) => setOpenResidency({ seriesId, bandId: calendarEvents.find((e) => e.seriesId === seriesId)?.band_id })} onGoLive={handleGoLive} onReviewPayouts={handleReviewPayouts} onExtendSeries={(id) => { if (isAdminRef.current) void handleExtendSeries(id); }} onOpenQuote={(quoteId) => { if (!isAdminRef.current) return; runGuarded(() => { closeLayersFor("card"); setQuoteFocus(quoteId); setExpandedCard("quotes"); }); }} onOpenPlan={() => handleGridNav('Settings:plan')} onFilterEvents={openCalendarFiltered} onQuickAction={(action) => {
               if (action === "View Calendar") {
                 setEventFilter("ALL");
                 setActiveTab("Events");
@@ -6973,7 +7013,7 @@ export default function AuthenticatedApp() {
               if (action === "Setlist & Repertoire") setShowSetlistManager(true);
               if (action === "Inventory") setShowInventory(true);
               if (action === "Contracts & Riders" && isAdminOfBand(realBand?.id)) setShowContracts(true);
-              if (action === "Task Templates") setShowTaskTemplates(true);
+              if (action === "Task Templates") setShowTodos(true);
             }} isSolo={isSolo}
             rehearsalPolls={rehearsalPolls}
             onConvertProposal={handleConvertProposal}
@@ -7068,6 +7108,8 @@ export default function AuthenticatedApp() {
             if (l === "INVENTORY") setShowInventory(true);
             if (l === "REPERTOIRE") setShowSetlistManager(true);
             if (l === "TEMPLATES") setShowTaskTemplates(true);
+            if (l === "TODOS") setShowTodos(true);
+            if (l === "RIDERS") setShowRiders(true);
             if (l === "DOCUMENTS") setShowContracts(true);
           }))}
           entityCounts={entityCounts}
@@ -7080,6 +7122,8 @@ export default function AuthenticatedApp() {
           // In front of the hub, which stays as it was with the profile beside it (21: a typed name).
           onOpenBandSettings={() => withBand(() => openPricingOver('branding'))}
           onAddEntity={handleRequestCreateBand}
+          // Every band, New band and Join with a code, in the sheet Home opens; with no band, the way in with a code.
+          onSwitchBand={() => setIsBandSwitcherOpen(true)}
           onOpenPricing={() => withBand(() => openPricingOver('rates'))}
           // Over the hub: closing them returns to it (9).
           onOpenSettings={(section) => {
@@ -7087,6 +7131,7 @@ export default function AuthenticatedApp() {
           }}
           deputyBandCount={deputyBandCount}
           onOpenMyMoney={isSolo ? undefined : () => openMyMoney()}
+          onOpenMySongs={mySongs ? openMySongs : undefined}
           // Like every other hub page: opened over the hub, so Back returns to it.
           onOpenDeputyGigs={() => runGuarded(() => {
             closeLyrics();
@@ -7216,7 +7261,7 @@ export default function AuthenticatedApp() {
                 // layers hide it. The quote editor opened from a gig's options
                 // is one: in portrait the tab bar covered its Save (urgent 12-20).
                 !!expandedCard || isBandSwitcherOpen || isDayPickerOpen || !!rsvpNotification || !!pollNotification || !!votePollId || isCreateEventOpen || !!editingLinkedQuote || showNewChat || showCreateBand || showPersonalGigModal || showProposeRehearsalModal
-              : !!expandedCard || (!twoPane && (!!selectedChat || !!selectedEvent || !!selectedNotification)) || isBandSwitcherOpen || isDayPickerOpen || !!rsvpNotification || !!pollNotification || !!votePollId || showSettings || showBandMembers || showSetlistManager || showAnalytics || showInventory || showContracts || showTaskTemplates || showPricingModal || showPastEvents || showDeputyGigs || isCreateEventOpen || !!editingLinkedQuote || showEditProfile || showNewChat
+              : !!expandedCard || (!twoPane && (!!selectedChat || !!selectedEvent || !!selectedNotification)) || isBandSwitcherOpen || isDayPickerOpen || !!rsvpNotification || !!pollNotification || !!votePollId || showSettings || showBandMembers || showSetlistManager || showAnalytics || showInventory || showContracts || showTaskTemplates || showTodos || showRiders || showPricingModal || showPastEvents || showDeputyGigs || isCreateEventOpen || !!editingLinkedQuote || showEditProfile || showNewChat
         }
         isAdmin={isAdmin}
         isSolo={isSolo}
@@ -7227,7 +7272,7 @@ export default function AuthenticatedApp() {
       <React.Suspense fallback={null}>
         <AnimatePresence>
           {showBandMembers && <BandMembersView key="band-members" onClose={() => setShowBandMembers(false)} onCreateBand={handleRequestCreateBand} onOpenEvent={(eventId) => void navigateToEvent(eventId)} />}
-          {showSetlistManager && <RepertoirePlaces key="setlist-manager"><SetlistManagerView onClose={() => setShowSetlistManager(false)} onCreateBand={handleRequestCreateBand} /></RepertoirePlaces>}
+          {showSetlistManager && <RepertoirePlaces key="setlist-manager" askedMine={askedMine}><SetlistManagerView onClose={() => setShowSetlistManager(false)} onCreateBand={handleRequestCreateBand} /></RepertoirePlaces>}
           {showSettings && (
             <SettingsView
               key="settings"
@@ -7275,6 +7320,35 @@ export default function AuthenticatedApp() {
             />
           )}
           {showContracts && realBand && isAdminOfBand(realBand.id) && <ContractsView key="contracts" onBack={closeContracts} bandId={realBand.id} prefill={contractPrefill} openForEvent={contractForEvent} stageUnits={stageUnitsFor(realBand)} />}
+          {showTodos && realBand && (
+            <BandTodosView
+              key="band-todos"
+              onBack={() => setShowTodos(false)}
+              bandId={realBand.id}
+              userId={user?.id}
+              canEdit={isAdminOfBand(realBand.id)}
+              askWho={askBandAdmin}
+              people={bandTaskPeople(realBand.members, t('Member'))}
+              targets={isAdminOfBand(realBand.id) ? templateTargetEvents : NO_TARGETS}
+              onOpenEvent={(eventId, date, todoId) => {
+                void navigateToEvent(eventId, date);
+                askSpot({ kind: 'todo', id: todoId }, { scope: eventId });
+              }}
+              onNewEvent={() => handleCreateEvent('gig')}
+              onOpenLists={() => setShowTaskTemplates(true)}
+            />
+          )}
+          {showRiders && realBand && (
+            <RidersView
+              key="band-riders"
+              onBack={() => setShowRiders(false)}
+              band={realBand}
+              isAdmin={isAdminOfBand(realBand.id)}
+              userId={user?.id}
+              askWho={askBandAdmin}
+              onNewGig={() => handleCreateEvent('gig')}
+            />
+          )}
           {showTaskTemplates && realBand && <TaskTemplatesView key="task-templates" onBack={() => setShowTaskTemplates(false)} bandId={realBand.id} userId={user?.id} canEdit={isAdminOfBand(realBand.id)} events={isAdminOfBand(realBand.id) ? templateTargetEvents : []} people={bandTaskPeople(realBand.members, t('Member'))} onNotify={(message, undo) => setSaveToast({ message, type: 'success', ...(undo ? { action: { label: t('Undo'), onClick: undo } } : {}) })} onUseTemplate={(template, kind) => {
             setShowTaskTemplates(false);
             setCreateEventInitialTasks((template.tasks || []).map((t) => ({ title: t.title, templateId: template.id, dueOffset: t.dueOffset, required: !!t.required, who: t.who?.filter((id) => (realBand.members || []).some((m: any) => m.user_id === id)) })));

@@ -14,7 +14,7 @@ import { escapeRe } from '../support/flows';
  */
 
 const editor = (app: App) => app.page.locator('.bw-identity-detail').filter({ visible: true });
-const whoYouAre = (app: App) => app.page.getByRole('heading', { name: app.t('Who you are'), exact: true });
+const whoYouAre = (app: App) => app.page.getByRole('searchbox', { name: app.t('Find a tool or a setting') });
 
 /** The Duo changes posture, as the native shell reports it (window size + display regions). */
 async function turn(app: App, w: number, h: number, regions: DuoRegions) {

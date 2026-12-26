@@ -44,6 +44,7 @@ import {
   updateMemberBandDetails,
   searchUsers,
 } from '@/lib/services/bands';
+import { canPickContact, pickContactEmail } from '@/lib/pickContact';
 import { AlreadyInBandError, inviteToBand } from '@/lib/services/invitations';
 import type { BandMember } from '@/lib/services/bands';
 import { DotText } from '@/app/components/bw';
@@ -1234,6 +1235,23 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
               )
             )}
           </label>
+
+          {canPickContact() && (
+            <PillButton
+              variant="outline"
+              size="sm"
+              icon={<Users className="w-[18px] h-[18px]" />}
+              onClick={async () => {
+                const email = await pickContactEmail();
+                if (email === null) return;
+                setErrorAction(null);
+                setError(email ? null : t('That contact has no email address.'));
+                if (email) setSearchQuery(email);
+              }}
+            >
+              {t('Import from contacts')}
+            </PillButton>
+          )}
 
           {/* Access first: chosen before the Invite button below (UX review 12-15). */}
           <section className="flex flex-col gap-3">

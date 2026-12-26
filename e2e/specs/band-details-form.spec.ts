@@ -14,7 +14,7 @@ test('@smoke Band details: the logo line is whole and the colors fill their rows
   await openHub(app);
   await app.page
     .getByRole('region', { name: app.t('Current band') })
-    .getByRole('button', { name: app.t('Edit'), exact: true })
+    .getByRole('button', { name: app.t('Edit band details'), exact: true })
     .click();
   const group = app.page.getByRole('radiogroup', { name: app.t('Calendar color') });
   await group.scrollIntoViewIfNeeded();

@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import { lastTabName } from '../support/tabs';
 import { test, expect } from '../fixtures';
 import { big, state } from '../support/liveBand';
 import { escapeRe, openEvent, SEED } from '../support/flows';
@@ -91,6 +92,6 @@ test('scores off: the account is deleted as before', async ({ app }) => {
   await dialog.getByLabel(app.t('Type DELETE to confirm')).fill('DELETE');
   await dialog.getByRole('button', { name: app.t('Delete'), exact: true }).click();
   await expect(dialog).toBeHidden();
-  await expect(app.page.getByRole('button', { name: app.t('Settings'), exact: true })).toHaveCount(0);
+  await expect(app.page.getByRole('button', { name: lastTabName(app.t) })).toHaveCount(0);
   nothingOf320(heard, 'function delete-account');
 });
