@@ -106,7 +106,7 @@ describe('Analyze audio (local dev flag)', () => {
     expect(draft.bpm).toBe('120');
   });
 
-  it('the chord choices are drawn in the dark sheet’s colors (they were dark on dark in the iOS WebView)', async () => {
+  it('the chord choices are drawn in the sheet’s own colors (they were dark on dark in the iOS WebView)', async () => {
     localStorage.setItem(CHORD_ANALYZER_KEY, '1');
     az.load.mockResolvedValue({ ok: true, samples: new Float32Array(8 * 11025), durationMs: 8000 });
     az.run.mockResolvedValue(cells);
@@ -122,10 +122,10 @@ describe('Analyze audio (local dev flag)', () => {
     fireEvent.click(screen.getByRole('gridcell', { name: 'Bar 1, beat 1: C' }));
     const picker = screen.getByRole('group', { name: 'Chord for bar 1, beat 1' });
     const chip = (name: string) => within(picker).getByRole('button', { name }).className;
-    expect(chip('No chord')).toContain('text-sheet-foreground');
-    expect(chip('D')).toContain('text-sheet-foreground');
-    expect(chip('C')).toContain('bg-sheet-foreground');
-    expect(chip('C')).toContain('text-sheet');
+    expect(chip('No chord')).toContain('text-foreground');
+    expect(chip('D')).toContain('text-foreground');
+    expect(chip('C')).toContain('bg-foreground');
+    expect(chip('C')).toContain('text-background');
   });
 
   it('someone changed the chart meanwhile: nothing saved, the editor stays open and asks which to keep', async () => {
