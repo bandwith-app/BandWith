@@ -122,7 +122,7 @@ export const SongOverLayer: React.FC<{ lyrics: string; view: 'words' | 'chart'; 
         later.push(() => {
           const g = document.createRange();
           g.selectNodeContents(h);
-          const r = g.getBoundingClientRect();
+          const r = g.getBoundingClientRect?.() ?? h.getBoundingClientRect();
           add(say(text), r.right + 8 * z, r.top + r.height / 2 - (tall / 2) * z);
         });
       }
