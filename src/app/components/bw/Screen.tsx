@@ -455,10 +455,15 @@ export interface SearchFieldProps extends Omit<React.InputHTMLAttributes<HTMLInp
    */
   inline?: boolean;
   inputRef?: React.Ref<HTMLInputElement>;
+  /** Said instead of the placeholder where that would be cut (a long language, large text): a hint can't go on two lines. */
+  shortHint?: string;
 }
 
 /** Figma "Input" used as a search: 52pt white pill, search icon, Body/LG. */
-export const SearchField: React.FC<SearchFieldProps> = ({ value, onChange, label = t('Search'), placeholder, className, inline = false, inputRef, ...rest }) => {
+export const SearchField: React.FC<SearchFieldProps> = ({ value, onChange, label = t('Search'), placeholder, className, inline = false, inputRef, shortHint, ...rest }) => {
+  const pillRef = React.useRef<HTMLLabelElement>(null);
+  const wordsRef = React.useRef<HTMLSpanElement>(null);
+  const [cut, setCut] = React.useState(false);
   // iPhone Duo: the search moves into the side rail (Figma "Duo/Rail Search Field").
   const inRail = useRailSearch(inline ? null : {
     label,
@@ -468,24 +473,41 @@ export const SearchField: React.FC<SearchFieldProps> = ({ value, onChange, label
     autoFocus: !!rest.autoFocus,
     onKeyDown: rest.onKeyDown,
   });
-  if (inRail && !inline) return null;
+  const away = inRail && !inline;
+  // The hint's own words, out of sight, against the room they have: both change with the pane and with the phone's text.
+  React.useLayoutEffect(
+    () => {
+      if (!shortHint || away) return;
+      const words = wordsRef.current;
+      const field = pillRef.current?.querySelector('input');
+      return words && field ? watchSize([field, words], () => setCut(words.offsetWidth > field.clientWidth)) : undefined;
+    },
+    [shortHint, placeholder, away],
+  );
+  if (away) return null;
   return (
   <label
+    ref={pillRef}
     className={cn(
-      'flex items-center gap-3 h-[52px] px-4 rounded-full bg-field border border-border text-foreground',
+      'relative flex items-center gap-3 h-[52px] px-4 rounded-full bg-field border border-border text-foreground',
       'focus-within:border-2 focus-within:border-foreground transition-[border-color]',
       className,
     )}
   >
     <span className="sr-only">{label}</span>
     <Search className="w-5 h-5 shrink-0" aria-hidden />
+    {shortHint && (
+      <span aria-hidden className="absolute inset-0 overflow-hidden invisible pointer-events-none">
+        <span ref={wordsRef} className="absolute left-0 top-0 whitespace-nowrap bw-body-lg">{placeholder}</span>
+      </span>
+    )}
     <input
       ref={inputRef}
       type="search"
       enterKeyHint="search"
       value={value}
       onChange={(e) => onChange(e.target.value)}
-      placeholder={placeholder}
+      placeholder={cut && shortHint ? shortHint : placeholder}
       className="flex-1 min-w-0 bg-transparent outline-none bw-body-lg placeholder:text-muted-foreground/60 [&::-webkit-search-cancel-button]:hidden"
       {...rest}
     />

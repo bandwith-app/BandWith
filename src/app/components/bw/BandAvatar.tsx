@@ -7,6 +7,8 @@ export interface BandAvatarProps {
   initials: string;
   /** Size, type and border of the circle (`w-11 h-11 bw-h3`). */
   className?: string;
+  /** The initials' own size in px: with the phone's large text they stop growing before they fill the circle. */
+  heldSize?: number;
   /** Colors of the circle when it shows the initials. */
   fallbackClassName?: string;
   /** Empty by default: the band's name is written next to its avatar. */
@@ -22,6 +24,7 @@ export const BandAvatar: React.FC<BandAvatarProps> = ({
   logoUrl,
   initials,
   className,
+  heldSize,
   fallbackClassName = 'bg-white text-black',
   alt = '',
 }) => {
@@ -29,6 +32,7 @@ export const BandAvatar: React.FC<BandAvatarProps> = ({
   const showLogo = !!logoUrl && failedUrl !== logoUrl;
   return (
     <span
+      {...(heldSize && !showLogo ? { 'data-held-size': true, style: { '--held-size': `${heldSize}px` } as React.CSSProperties } : {})}
       className={cn(
         'rounded-full shrink-0 overflow-hidden flex items-center justify-center',
         // A logo with a transparent background stays readable on any surface.

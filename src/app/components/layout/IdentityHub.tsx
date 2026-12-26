@@ -746,12 +746,12 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
   ].filter((p) => p.id !== 'duo' || foldable);
   const found = searchHub(places, query);
 
-  const searchField = <SearchField inline value={query} onChange={setQuery} label={t('Find a tool or a setting')} placeholder={t('Find a tool or a setting')} />;
+  const searchField = <SearchField inline value={query} onChange={setQuery} label={t('Find a tool or a setting')} placeholder={t('Find a tool or a setting')} shortHint={t('Search')} />;
 
   const profileFace = profile?.avatar_url ? (
     <img src={profile.avatar_url} alt="" className="w-11 h-11 rounded-full object-cover shrink-0" />
   ) : (
-    <span aria-hidden className="w-11 h-11 rounded-full bg-background/60 dark:bg-black/25 text-foreground bw-label-md flex items-center justify-center shrink-0">{displayInitials}</span>
+    <span aria-hidden data-held-size className="w-11 h-11 rounded-full bg-background/60 dark:bg-black/25 text-foreground bw-label-md [--held-size:14px] flex items-center justify-center shrink-0">{displayInitials}</span>
   );
 
   const memberFaces = rosterMembers.length > 0 && (
@@ -824,7 +824,7 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
       )}
       {isAdmin && (
         <HubRow
-          leading={<BandAvatar logoUrl={activeBandDetails?.logo_url} initials={bandInitials} alt="" className="w-11 h-11 border-[1.5px] border-border bw-label-md" />}
+          leading={<BandAvatar logoUrl={activeBandDetails?.logo_url} initials={bandInitials} alt="" className="w-11 h-11 border-[1.5px] border-border bw-label-md" heldSize={14} />}
           title={t('Band details')}
           line={activeBandDetails?.home_base_address || t('Name, logo, color, home base')}
           expanded={isEditingBandDetails}
