@@ -6,6 +6,7 @@
 import React from 'react';
 import { cleanup, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { SongWords } from '@/app/components/strong/SongRows';
 import { SetBlocks } from '@/app/components/ui/SetBlocks';
 import { SongChecklistSheet } from '@/app/components/songs/SongChecklistSheet';
 import { setsFromGigSongs } from '@/app/components/event/GigSetlistEditor';
@@ -90,4 +91,27 @@ it('songs to add or delete: the key as it is written everywhere', () => {
   const row = screen.getByRole('checkbox', { name: /Hudson Line/ });
   order(row, 'Hudson Line', 'The Night Owls', 'E');
   expect(row.textContent).not.toContain('Ebm');
+});
+
+describe('a key is never alone on a line', () => {
+  const lines = (el: React.ReactElement) => [...render(el).container.querySelector('[data-song-lines]')!.children] as HTMLElement[];
+
+  it('nothing else to say: by the artist, held to their last word, on one line fewer', () => {
+    const [, artist, ...more] = lines(<SongWords title="Copper Sky" artist="The Late Trains" songKey="Bb" own="Ab" />);
+    expect(more).toEqual([]);
+    expect(artist.textContent).toMatch(/^The Late Trains\u00a0·\u00a0B♭/);
+    // In the text, not a box: a line can't break before it.
+    expect(artist.querySelector('[data-moved="2"]')!.className).not.toMatch(/inline-flex/);
+    // Still the artist's words on their own, for whoever looks for them.
+    expect(within(artist).getByText('The Late Trains')).toBeTruthy();
+  });
+
+  it('with a tempo, a genre or a band the key opens the third line, as before', () => {
+    for (const more of [{ bpm: 96 }, { state: 'Funk' }, { where: <span>Velvet Static · G</span> }]) {
+      const all = lines(<SongWords title="Copper Sky" artist="The Late Trains" songKey="G" {...more} />);
+      expect(all).toHaveLength(3);
+      expect(all[1].textContent).toBe('The Late Trains');
+      cleanup();
+    }
+  });
 });
