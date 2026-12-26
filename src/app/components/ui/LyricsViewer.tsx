@@ -286,7 +286,7 @@ export const LyricsText: React.FC<LyricsTextProps> = (props) => {
   return (
     <ErrorBoundary
       resetKey={props.lyrics}
-      fallback={<p className={`bw-body-lg ${props.muted ?? 'text-muted-foreground'}`}>{tr('These lyrics can’t be shown. Check their format in Edit lyrics & chords.')}</p>}
+      fallback={<p className={`bw-body-lg ${props.muted ?? 'text-muted-foreground'}`}>{tr('These lyrics can’t be shown. Check their format in Edit song.')}</p>}
     >
       <LyricsSections {...props} />
     </ErrorBoundary>

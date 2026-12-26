@@ -117,7 +117,7 @@ const together: AreaText = {
           items: [
             "Ouvre la répétition depuis le **Calendrier** ou l’accueil.",
             "Touche ce que tu veux changer : le jour et les horaires, le crayon à côté du lieu, **Présent**, ou **MODIFIER** à côté des morceaux, de **NOTES POUR LE GROUPE** ou de **COÛT DU STUDIO**. Les tâches s’écrivent sur la page, dans **TÂCHES**.",
-            "Une feuille s’ouvre avec cette partie seulement. **Titre, date et horaires** a aussi **Récurrence** ; **Effectif** a **Tout sélectionner**.",
+            "Une feuille s’ouvre avec cette partie seulement. **Titre, date et horaires** a aussi **Répétition** ; **Effectif** a **Tout sélectionner**.",
             "Touche **Enregistrer**. Le bouton reste inactif tant que rien n’a changé.",
           ],
         },

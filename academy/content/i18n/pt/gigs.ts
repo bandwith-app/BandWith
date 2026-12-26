@@ -1752,7 +1752,7 @@ const gigs: AreaText = {
             { devices: ["tablet"], text: "O calendário e o evento aberto ficam lado a lado; o evento aberto fica destacado na lista. Os shows ganham as abas **VISÃO GERAL / SETLIST / RIDER E PALCO / DINHEIRO**. **Novo show** abre a tela de criação." },
             { devices: ["duoLaptop"], text: "O calendário vira o planejador. Metade de cima: o mês com um ponto por tipo de evento e as contagens **Shows**, **Ensaios**, **Cachês** (só admins) e **Fins de semana livres**. Metade de baixo: os filtros, a **Agenda** do dia selecionado com **Dia anterior** e **Próximo dia**, e **+ Show** / **+ Ensaio** para os admins, **Show pessoal** e **Propor ensaio** para os membros, e também **Neste dia não posso** e **Quem está livre**. Os dias sem nada dizem **Nada neste dia.**" },
             { devices: ["duoBook", "duoLand"], text: "O calendário fica na página da esquerda e o evento que você abre, na da direita. A busca mantém os resultados à esquerda. Num show novo, a página da esquerda mostra uma prévia ao vivo." },
-            { devices: ["duoClosed"], text: "Voltar, **Buscar**, **Fechar assistente de show**, **Abrir o Live** e **Opções** ficam na barra lateral em vez de em cada tela." },
+            { devices: ["duoClosed"], text: "Voltar, **Buscar**, **Abrir o Live** e **Opções** ficam na barra lateral em vez de em cada tela." },
           ],
         },
         { type: "note", tone: "tip", text: "Todas as telas cabem em todas as posições. Se um painel abrir sobre um show com o aparelho aberto, o show passa para a página da esquerda e o painel ocupa a da direita." },

@@ -3172,7 +3172,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
           kind={modalCategory}
           title={t('New gig')}
           subline={[draft ? t('Draft') : null, selectedBand?.name].filter(Boolean).join(' · ')}
-          closeLabel={t('Close gig wizard')}
+          closeLabel={t('Close')}
           onClose={requestClose}
           ready={{ done: ready, total: 5 }}
           onSaveDraft={landscape && draftsEnabled ? handleSaveDraft : undefined}
@@ -3310,7 +3310,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
           style={laptopPose ? { ...headerPadTop, maxHeight: 'var(--bw-display-h)' } : headerPadTop}
         >
           <div className="h-14 px-4 flex items-center gap-3 bw-status-clear">
-            <NavBackButton pane label={t('Close gig wizard')} size="sm" onClick={requestClose} />
+            <NavBackButton pane size="sm" onClick={requestClose} />
             <h2 className="bw-h2 flex-1 min-w-0 truncate">{t('New gig')}</h2>
             {draft && <span className="shrink-0 bw-label-sm text-muted-foreground">{t('Draft')}</span>}
           </div>

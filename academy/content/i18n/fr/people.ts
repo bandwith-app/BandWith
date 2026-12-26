@@ -686,7 +686,7 @@ const people: AreaText = {
             { role: "member", text: "Voit tout le matériel et tous les kits du groupe. Ajoute son propre matériel avec **Ajouter mon matériel** et ne modifie ou supprime que celui-là." },
           ],
         },
-        { type: "p", text: "Dans la page **Groupe**, la ligne **Matériel** dit où en sont les choses : « {count} en réparation », « {count} perdus » ou « Tout est en ordre »." },
+        { type: "p", text: "Dans la page **Groupe**, la ligne **Matériel** dit où en sont les choses : « {count} en réparation », « {count} manquants » ou « Tout est en ordre »." },
         { type: "shot", id: "people-gear", caption: "Le matériel du groupe : les kits et les articles." },
         {
           type: "devices",

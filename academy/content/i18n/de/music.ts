@@ -375,7 +375,7 @@ const music: AreaText = {
         {
           type: "note",
           tone: "tip",
-          text: "Lässt sich der Songtext nicht darstellen, sagt die Seite „Dieser Songtext kann nicht angezeigt werden. Prüf sein Format unter „Text & Akkorde bearbeiten“.“",
+          text: "Lässt sich der Songtext nicht darstellen, sagt die Seite „Dieser Songtext kann nicht angezeigt werden. Prüf sein Format unter „Song ändern“.“",
         },
       ],
     },

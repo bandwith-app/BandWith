@@ -385,7 +385,7 @@ const music: AreaModule = {
         {
           type: "note",
           tone: "tip",
-          text: "If the lyrics can't be drawn, the page says “These lyrics can’t be shown. Check their format in Edit lyrics & chords.”",
+          text: "If the lyrics can't be drawn, the page says “These lyrics can’t be shown. Check their format in Edit song.”",
         },
       ],
     },
