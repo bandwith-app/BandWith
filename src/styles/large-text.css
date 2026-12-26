@@ -205,6 +205,11 @@
     font-size: min(11px, 18px / var(--bw-text-scale)) !important;
   }
 
+  /* ── The line over the main button: two lines at most, the page keeps its room ── */
+  .bw-large-text [data-bottom-about] {
+    font-size: min(16px, 24px / var(--bw-text-scale)) !important;
+  }
+
   /* ── The big date: the weekday and the month are big already, and stay as tall as the number beside them ── */
   .bw-large-text [data-big-words] {
     font-size: calc(var(--big-word-large, var(--big-word)) / var(--bw-text-scale)) !important;

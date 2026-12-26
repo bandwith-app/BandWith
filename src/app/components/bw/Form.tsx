@@ -10,7 +10,7 @@ import { t, useT } from '@/lib/i18n';
  * ───────────────────────────────────────────────────────────────────────── */
 
 type PillVariant = 'primary' | 'dark' | 'outline' | 'white' | 'ghost' | 'danger';
-type PillSize = 'lg' | 'md' | 'sm';
+type PillSize = 'main' | 'lg' | 'md' | 'sm';
 
 // Outline, ghost and danger draw in the ink of the surface they sit on
 // (--bw-pill-ink / --bw-pill-danger, src/styles/theme.css): on a dark sheet,
@@ -27,6 +27,8 @@ const VARIANT: Record<PillVariant, string> = {
 };
 
 const SIZE: Record<PillSize, string> = {
+  /** The page's one main action (BottomAction): one or two large words, on two lines when they need it. */
+  main: 'min-h-14 py-2 px-5 text-[18px] leading-[1.1] tracking-[-0.01em] whitespace-normal gap-2',
   lg: 'h-14 px-5 text-[14px] gap-2',
   md: 'h-11 px-4 text-[14px] gap-2',
   // 36 px to see, 44 px to tap (U1.6): the hit area reaches 4 px above and below.

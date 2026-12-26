@@ -186,7 +186,7 @@ describe('a gig on a tablet or a computer', () => {
     page();
     fireEvent.click(await screen.findByRole('tab', { name: 'SETLIST' }));
     expect(screen.queryByRole('region', { name: 'Show readiness' })).toBeNull();
-    const button = await within(await screen.findByTestId('ed-primary-bar')).findByRole('button', { name: 'See what’s open' });
+    const button = await within(await screen.findByTestId('ed-primary-bar')).findByRole('button', { name: /^\d+ to do: See what’s open$/ });
     expect(document.getElementById(button.getAttribute('aria-describedby')!)?.textContent).toMatch(/rider/);
     fireEvent.click(button);
     const list = await screen.findByRole('region', { name: 'Show readiness' });

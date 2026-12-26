@@ -16,6 +16,7 @@ import {
   Music,
   Edit3,
   Send,
+  Eye,
   Share2,
 } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
@@ -25,7 +26,7 @@ import { PeekingScrollContainer } from '@/app/components/ui/PeekingScrollContain
 import { VenueAutocomplete } from '@/app/components/ui/VenueAutocomplete';
 import { TimePicker } from '@/app/components/ui/TimePicker';
 import { DatePicker } from '@/app/components/ui/DatePicker';
-import { DotText, Toggle } from '@/app/components/bw';
+import { BottomAction, DotText, Toggle } from '@/app/components/bw';
 import { DotAmount } from '@/app/components/strong/DotAmount';
 import { HeaderAction, IconButton, NavBackButton } from '@/app/components/bw/Screen';
 import { RailCover } from '@/lib/railActions';
@@ -4806,14 +4807,7 @@ const QuoteWizardForm: React.FC<
             {t('Save draft')}
           </PillButton>
         )}
-        <PillButton
-          className="min-w-0"
-          icon={<Send className="w-[18px] h-[18px]" />}
-          loading={busy}
-          onClick={askSendPreview}
-        >
-          {t('Preview & send')}
-        </PillButton>
+        <BottomAction words={t('Preview')} spoken={t('Preview & send')} icon={<Eye className="w-5 h-5" />} loading={busy} onClick={askSendPreview} />
       </div>
     </div>
   );

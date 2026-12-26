@@ -18,6 +18,7 @@ import { Card } from '@/app/components/bw/Screen';
 import { FoldCard } from '@/app/components/bw/FoldCard';
 import { ROW_TITLE } from '@/app/components/home/HomeLabel';
 import { quoteStateText, quoteTurn, signalsOf } from '@/lib/quoteTurn';
+import { BottomAction } from '@/app/components/bw/BottomAction';
 import { PillButton } from '@/app/components/bw/Form';
 import { NamedLabel } from '@/app/components/bw/NamedLabel';
 import { cn } from '@/app/components/ui/utils';
@@ -39,7 +40,7 @@ import {
   type QuoteMessageKind,
 } from '@/lib/services/quoteLinks';
 import { acceptedDifferences, canKeep, keepAccepted } from '@/lib/services/acceptedVersion';
-import { askAboutChange, differenceText, untoldDifferences, type QuoteDifference } from '@/lib/services/quoteVersion';
+import { acceptedWords, askAboutChange, differenceText, untoldDifferences, type QuoteDifference } from '@/lib/services/quoteVersion';
 import { samePlace } from '@/lib/services/acceptedQuote';
 import { updateEvent } from '@/lib/services/events';
 import { useAlive } from '@/lib/useAlive';
@@ -112,6 +113,8 @@ interface PageAct {
   icon: React.ReactNode;
   onClick: () => void;
   loading?: boolean;
+  /** As a BottomAction: its one or two words, what they are about, the whole sentence. */
+  big?: { words: string; about?: string; spoken: string };
 }
 
 /** How far the client's page is, and the quote as it was read. A draft, or one settled in the app, follows nothing. */
@@ -722,7 +725,9 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
   /** The page's main button: in the bar at the bottom of the quote, or here when it has none (a test, an embed). */
   const mainButton = (act: PageAct | null) => {
     if (!act) return null;
-    const button = (
+    const button = act.big ? (
+      <BottomAction {...act.big} loading={act.loading} icon={act.icon} onClick={act.onClick} data-testid="quote-main-action" />
+    ) : (
       <PillButton size="lg" loading={act.loading} disabled={act.loading} icon={act.icon} onClick={act.onClick} data-testid="quote-main-action">
         {act.label}
       </PillButton>
@@ -835,7 +840,7 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
   // the client is asked about the change in the conversation, since their yes can't be taken back here.
   const acceptedVersion = { snapshot: link.accepted_snapshot, lang: link.lang };
   const keepable = acceptedOther.length > 0 && canKeep(quote, acceptedVersion, acceptedOther);
-  const keepAct: PageAct = { label: t('Keep what the client accepted'), icon: <Check className="w-4 h-4" />, onClick: () => void keepTheirs(), loading: keeping || movingGig };
+  const keepAct: PageAct = { label: t('Keep what the client accepted'), icon: <Check className="w-4 h-4" />, onClick: () => void keepTheirs(), loading: keeping || movingGig, big: { words: t('Keep it'), about: acceptedWords(acceptedOther, t), spoken: t('Keep what the client accepted') } };
   const steps = status === 'accepted' ? nextSteps({ settle: keepable ? keepAct : null }) : null;
   const keepInBar = steps?.act === keepAct;
 
@@ -846,7 +851,7 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
       : status === 'declined'
         ? onCopy ? { label: t('Make a copy'), icon: <Copy className="w-4 h-4" />, onClick: onCopy } : null
         : asking
-          ? { label: toClient((name) => t('Reply to {name}', { name }), t('Reply to the client')), icon: <MessageSquare className="w-4 h-4" />, onClick: openReply }
+          ? { label: toClient((name) => t('Reply to {name}', { name }), t('Reply to the client')), icon: <MessageSquare className="w-4 h-4" />, onClick: openReply, big: { words: t('Reply'), spoken: clientName ? t('Reply to {name}', { name: clientName }) : t('Reply to the client') } }
           : expired
             ? onRenew ? { label: t('Send with a new date'), icon: <Send className="w-4 h-4" />, onClick: onRenew } : null
             : unannounced

@@ -183,7 +183,7 @@ test('from a quote to the stage', async () => {
     await openNotice(toni, /23rd/);
     await expect(quotePage(toni)).toBeVisible();
     await expect(toni.page.getByText('Could we do the 23rd instead?').filter({ visible: true }).first()).toBeVisible();
-    await expect(main(toni)).toContainText(toni.t('Reply to {name}', { name: CLIENT }));
+    await expect(main(toni)).toHaveAccessibleName(toni.t('Reply to {name}', { name: CLIENT }));
     await quoteMore(toni, 'Edit quote');
     await toni.settle();
     await pickDay(toni, 23, 'same');

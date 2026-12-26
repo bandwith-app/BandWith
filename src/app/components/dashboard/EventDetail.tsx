@@ -45,7 +45,7 @@ import { agreedFromQuote, differsFromAgreed, feeNoteOf } from '@/lib/gigAmount';
 import { StatusDot } from '@/app/components/bw/StatusDot';
 import { cn } from '@/app/components/ui/utils';
 import { useRailAction, useRailOwnsChrome } from '@/lib/railActions';
-import { DotText } from '@/app/components/bw';
+import { BottomAction, DotText } from '@/app/components/bw';
 import { IconButton, NavBackButton, BwSheet } from '@/app/components/bw/Screen';
 import { PillButton, Selector } from '@/app/components/bw/Form';
 import { PollSongsNotSaved } from '@/app/components/rehearsal/PollSongsNotSaved';
@@ -2662,6 +2662,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     },
   );
   if (notForMe) return null;
+  const stillOpen = readiness.items.filter((i) => !i.done);
   const primaryText = !primary
     ? null
     : primary.kind === 'live'
@@ -2701,8 +2702,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
         : {
             // The list of what is open, each with its way there (or Skip): it opens on a phone, and is on the page
             // on a tablet or a computer. The second line says what is in it.
-            title: t('See what’s open'),
-            sub: readiness.items.filter((i) => !i.done).map((i) => primaryItemName(i.key, t)).join(', '),
+            title: stillOpen.length === 1 ? t('1 to do') : t('{count} to do', { count: stillOpen.length }),
+            sub: stillOpen.map((i) => primaryItemName(i.key, t)).join(', '),
           };
   const primarySubId = `ed-primary-sub-${event.id}`;
   const answerByDate = dayBefore(event.date);
@@ -4065,6 +4066,20 @@ export const EventDetail: React.FC<EventDetailProps> = ({
           style={{ paddingBottom: 'calc(var(--safe-bottom) + 12px)' }}
         >
           <div className={cn('mx-auto w-full', tab ? 'max-w-[1120px] @min-[700px]:px-4' : 'max-w-[640px]')}>
+            {primary.kind === 'complete' ? (
+              <BottomAction
+                words={primaryText.title}
+                about={primaryText.sub}
+                spoken={t('See what’s open')}
+                icon={<ListChecks className="w-5 h-5" />}
+                onClick={() => {
+                  haptic.tap();
+                  // The list is in the overview.
+                  if (!inOverview) setGigTab('overview');
+                  setOpenListAsked((n) => n + 1);
+                }}
+              />
+            ) : (
             <button
               type="button"
               onClick={() => {
@@ -4088,11 +4103,6 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                     setGigTab('overview');
                     requestAnimationFrame(() => goBelow('todos'));
                   }
-                } else {
-                  haptic.tap();
-                  // The list is in the overview.
-                  if (!inOverview) setGigTab('overview');
-                  setOpenListAsked((n) => n + 1);
                 }
               }}
               // Named by its first line ("Open Live", as the header icon was): the
@@ -4119,6 +4129,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                 )}
               </span>
             </button>
+            )}
           </div>
         </section>
       )}
