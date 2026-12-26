@@ -105,7 +105,7 @@ export const SongChecklistSheet: React.FC<{
               <AlertCircle className="w-5 h-5 shrink-0 mt-0.5 text-destructive" aria-hidden />
               <span className="min-w-0 [overflow-wrap:anywhere]">{error}</span>
             </p>
-            <PillButton variant="white" size="sm" fullWidth={false} className="self-start" icon={<RefreshCw className="w-4 h-4" />} onClick={confirm} loading={busy} disabled={n === 0}>
+            <PillButton variant="dark" size="sm" fullWidth={false} className="self-start" icon={<RefreshCw className="w-4 h-4" />} onClick={confirm} loading={busy} disabled={n === 0}>
               {t('Try again')}
             </PillButton>
           </div>

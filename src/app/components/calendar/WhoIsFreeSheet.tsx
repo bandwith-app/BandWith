@@ -8,6 +8,7 @@
  */
 import React, { useEffect, useMemo, useState } from 'react';
 import { BwSheet, IconButton } from '@/app/components/bw/Screen';
+import { SkeletonRows } from '@/app/components/ui/EmptyState';
 import { ArrowLeft, ArrowRight, Plus, X } from '@/app/components/icons';
 import { PillButton, Selector } from '@/app/components/bw/Form';
 import { EventMark } from '@/app/components/bw';
@@ -158,7 +159,7 @@ export const WhoIsFreeSheet: React.FC<WhoIsFreeSheetProps> = ({ open, onClose, b
             }}
           />
         ) : !loaded ? (
-          <p className="bw-body-sm text-sheet-foreground/70" role="status">{t('Loading…')}</p>
+          <SkeletonRows look="plain" lead="circle" />
         ) : (
           <>
             <div className="overflow-x-auto -mx-1 px-1">

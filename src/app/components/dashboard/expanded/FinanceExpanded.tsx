@@ -655,7 +655,7 @@ export const FinanceExpanded: React.FC<FinanceExpandedProps> = ({
           )
         }
       >
-        <div className="dark flex flex-col gap-6 text-foreground">
+        <div className="flex flex-col gap-6 text-foreground">
           {txError && (
             <p role="alert" className="bw-body-sm text-destructive">{txError}</p>
           )}

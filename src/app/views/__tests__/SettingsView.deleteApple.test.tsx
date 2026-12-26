@@ -52,7 +52,7 @@ const BY_HAND = /BandWith stays in your Apple Account until you remove it/;
 const typeDelete = async () => {
   render(<><SettingsView onClose={onClose} initialSection="privacy" isAdmin /><AppleAccountNotice /></>);
   fireEvent.click(await screen.findByRole('button', { name: 'Delete account' }));
-  const dialog = await screen.findByRole('alertdialog');
+  const dialog = await screen.findByRole('dialog', { name: 'Delete account?' });
   fireEvent.change(screen.getByLabelText('Type DELETE to confirm'), { target: { value: 'DELETE' } });
   return dialog;
 };

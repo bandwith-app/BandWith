@@ -38,9 +38,7 @@ export const StatementGigList: React.FC<{
   focusEventId?: string | null;
   /** Several bands in one list (My money's All bands): each gig's band name (review L5). */
   bandOf?: (eventId: string) => string | null | undefined;
-  /** On a light page: the card's own ground (in a dark sheet, a lighter black). */
-  page?: boolean;
-}> = ({ rows, today, formatMoney, onConfirm, confirming, notes, onFlag, flagging, focusEventId, bandOf, page }) => {
+}> = ({ rows, today, formatMoney, onConfirm, confirming, notes, onFlag, flagging, focusEventId, bandOf }) => {
   const t = useT();
   const words = usePayoutWords();
   // One word per step (D-7): Coming up › Owed › Sent › Received.
@@ -60,7 +58,7 @@ export const StatementGigList: React.FC<{
     return [t('Sent by {name}', { name: sender }), r.method ? words.methods[r.method] : null, on ? words.day(on) : null].filter(Boolean).join(' · ');
   };
   return (
-    <ul className={cn('rounded-[24px] overflow-hidden divide-y divide-border', page ? 'bg-card text-card-foreground' : 'bg-foreground/[0.08]')} aria-label={t('Gigs')}>
+    <ul className={'rounded-[24px] overflow-hidden divide-y divide-border bg-card text-card-foreground'} aria-label={t('Gigs')}>
       {rows.map((r) => {
         const status = statementStatus(r, today);
         const moved = status === 'paid' || status === 'sent';
@@ -235,7 +233,7 @@ export const StatementSheet: React.FC<{
         </PillButton>
       }
     >
-      <div className="dark flex flex-col gap-4">
+      <div className="flex flex-col gap-4">
         {musicians.length > 1 && (
           <div className="flex flex-wrap gap-2" role="group" aria-label={t('Musician')}>
             {musicians.map((m) => (
@@ -271,17 +269,17 @@ export const StatementSheet: React.FC<{
         {rows && totals && (
           <>
             <div className="grid grid-cols-2 gap-2">
-              <div className="rounded-[20px] bg-foreground/[0.08] px-4 py-3 flex flex-col gap-1 min-w-0" data-testid="statement-paid">
+              <div className="rounded-[20px] bg-card px-4 py-3 flex flex-col gap-1 min-w-0" data-testid="statement-paid">
                 <span className="bw-label-xs text-muted-foreground">{t('RECEIVED', { context: 'payout' })}</span>
                 <span className="bw-label-md tabular-nums break-words">{moneyByCurrency(byCurrency, (x) => x.paid, formatMoney)}</span>
               </div>
               {totals.sent > 0 && (
-                <div className="rounded-[20px] bg-foreground/[0.08] px-4 py-3 flex flex-col gap-1 min-w-0" data-testid="statement-sent">
+                <div className="rounded-[20px] bg-card px-4 py-3 flex flex-col gap-1 min-w-0" data-testid="statement-sent">
                   <span className="bw-label-xs text-muted-foreground">{t('NOT RECEIVED YET')}</span>
                   <span className="bw-label-md tabular-nums break-words">{moneyByCurrency(byCurrency, (x) => x.sent, formatMoney)}</span>
                 </div>
               )}
-              <div className="rounded-[20px] bg-foreground/[0.08] px-4 py-3 flex flex-col gap-1 min-w-0" data-testid="statement-due">
+              <div className="rounded-[20px] bg-card px-4 py-3 flex flex-col gap-1 min-w-0" data-testid="statement-due">
                 <span className="bw-label-xs text-muted-foreground">{t('OWED', { context: 'payout' })}</span>
                 <span className="bw-label-md tabular-nums break-words">{moneyByCurrency(byCurrency, (x) => x.due, formatMoney)}</span>
               </div>

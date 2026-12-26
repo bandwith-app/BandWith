@@ -211,31 +211,30 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
               aria-labelledby="invite-sheet-title"
               {...drag.sheet}
               onPointerDown={drag.handle.onPointerDown}
-              className="touch-none fixed inset-x-0 bottom-0 z-50 bg-sheet text-sheet-foreground rounded-t-[24px] px-5 pt-2"
+              className="touch-none fixed inset-x-0 bottom-0 z-50 bw-sheet-page bg-background text-foreground rounded-t-[24px] px-5 pt-2"
               style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}
               initial={{ y: '100%' }}
               animate={{ y: 0 }}
               exit={{ y: '100%' }}
               transition={{ type: 'spring', damping: 32, stiffness: 320 }}
             >
-              <div className="mx-auto mb-5 h-1 w-10 rounded-full bg-white/40" aria-hidden />
+              <div className="mx-auto mb-5 h-1 w-10 rounded-full bg-muted-foreground/55" aria-hidden />
               <div className="flex items-start justify-between gap-4 mb-6">
                 <div className="flex flex-col gap-1">
-                  <p className="bw-label-sm text-white/70">{t('Invite code')}</p>
+                  <p className="bw-label-sm text-muted-foreground">{t('Invite code')}</p>
                   <h2 id="invite-sheet-title" className="bw-h2 text-[28px]">{t('Join a band')}</h2>
                 </div>
                 <button
                   type="button"
                   onClick={closeSheet}
                   aria-label={t('Close')}
-                  className="w-9 h-9 rounded-full border-[1.5px] border-white flex items-center justify-center active:scale-[var(--press-scale)] transition-transform"
+                  className="w-9 h-9 rounded-full border-[1.5px] border-foreground flex items-center justify-center active:scale-[var(--press-scale)] transition-transform"
                 >
                   <X className="w-4 h-4" />
                 </button>
               </div>
               <div className="flex flex-col gap-3">
                 <PillField
-                  tone="sheet"
                   label={t('Invite code or link')}
                   id="invite-code"
                   type="text"
@@ -270,7 +269,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
                   ) : (
                     <span />
                   )}
-                  <PillButton variant="ghost" size="sm" fullWidth={false} onClick={closeSheet} className="text-white -mr-3">
+                  <PillButton variant="ghost" size="sm" fullWidth={false} onClick={closeSheet} className="-mr-3">
                     {t('Cancel')}
                   </PillButton>
                 </div>

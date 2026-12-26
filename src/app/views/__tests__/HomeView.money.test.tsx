@@ -50,8 +50,6 @@ const renderHome = (props: Record<string, unknown>) =>
       expandedCard={null as any}
       setExpandedCard={() => {}}
       upcomingRehearsals={[]}
-      currentRehearsal={null}
-      onRehearsalClick={() => {}}
       isHidden={false}
       currentUserId="u1"
       eventMembersMap={{}}

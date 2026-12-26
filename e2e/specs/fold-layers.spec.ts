@@ -386,7 +386,7 @@ test.describe('Duo Laptop pose: the field being typed in stays in sight', () => 
         const field = app.page.locator('#delete-account-confirm');
         await expect(field).toBeVisible();
         await typeAnywhere(app, field);
-        await app.page.getByRole('alertdialog').getByRole('button', { name: app.t('Cancel'), exact: true }).click();
+        await app.page.getByRole('dialog', { name: app.t('Delete account?') }).getByRole('button', { name: app.t('Cancel'), exact: true }).click();
         await expect(field).toHaveCount(0);
       });
     });

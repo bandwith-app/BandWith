@@ -1,5 +1,8 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { LoadFailed, SavedCopyLine } from '@/app/components/bw/LoadFailed';
+import { SkeletonRows } from '@/app/components/ui/EmptyState';
+import { useLaptopPose } from '@/app/components/duo/FoldSplit';
+import { EmptyPane } from '@/app/components/bw/EmptyPane';
 import { askSpot, spot, spotScope } from '@/lib/spotlight';
 import { motion, AnimatePresence } from 'motion/react';
 import {
@@ -20,7 +23,6 @@ import {
   CheckCircle2,
   Poll,
   FileText,
-  Loader2,
 } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
 import { durations, easings } from '@/styles/motion';
@@ -415,6 +417,7 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
   // item, answered, on the trailing page. The first item that has a detail
   // page is shown until you pick another.
   const { twoPane } = useRailLayout();
+  const laptop = useLaptopPose();
   const split = twoPane && !notification;
   // Behind a page opened from it: one pane shows that page only (18).
   const shown = isOpen && !(behind && !split);
@@ -601,11 +604,11 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
   const detailTarget = detailNotif ? notificationTarget(detailNotif.type, detailNotif.data) : null;
 
   const renderListHeader = () => (
-            <header className="shrink-0 px-4 pb-3 bg-background" style={{ paddingTop: 'calc(var(--safe-top) + 8px)' }}>
+            <header className={cn('shrink-0 px-4 pb-3 bg-background', laptop && 'flex flex-col')} style={{ paddingTop: 'calc(var(--safe-top) + 8px)' }}>
               <div className="max-w-xl mx-auto w-full flex items-end gap-3">
                 <div className="flex-1 min-w-0 flex flex-col gap-1">
                   <p className="bw-label-sm text-muted-foreground">{t('Activity & updates')}</p>
-                  <h1 className="bw-display-lg text-foreground truncate">{t('Inbox')}</h1>
+                  <h1 className="bw-display-lg text-foreground [overflow-wrap:anywhere]">{t('Inbox')}</h1>
                 </div>
                 {split ? (
                   // One way out, not two with the same name: the rail's Back on
@@ -618,6 +621,7 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
                   </>
                 )}
               </div>
+              {laptop && renderFirst()}
             </header>
   );
   const renderDetailHeader = () => (
@@ -681,10 +685,9 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
     return { facts: [holdDay(at.date), clockRange(at.time, ev?.endTime), place].filter(Boolean).join(' · '), was, also };
   };
 
-  const renderRow = ({ row: notif, state, ids }: (typeof rows)[number]) => {
+  /** How a notice is called in the list: its small line, its title, when and where, its own words. */
+  const wordsOf = (notif: NotificationData, state: RowState) => {
     const meta = getNotificationMeta(notif.type, notif.data);
-    const IconComponent = meta.icon;
-    const waiting = waitingOf(notif);
     const { facts, was, also } = factsOf(notif, state);
     const pollId = pollIdOf(notif);
     const eventName = findCalendarEvent(ownEvents, eventIdOf(notif))?.title;
@@ -708,6 +711,14 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
     // A push subtitle names the gig ("Gig · Rooftop Session"): not again above its name.
     const typeLine = notificationTypeLine(label, bandOf(notif), named ? null : subtitleOf(notif.data));
     const text = facts ? '' : shownBody(notif);
+    // The day, the time and the place say it for a question; the notice's own words for the rest.
+    return { meta, pollId, title, typeLine, facts, was, also, body: (named ? bodyAfterName(text, named.name) : text) || undefined };
+  };
+
+  const renderRow = ({ row: notif, state, ids }: (typeof rows)[number]) => {
+    const { meta, pollId, title, typeLine, facts, was, also, body } = wordsOf(notif, state);
+    const IconComponent = meta.icon;
+    const waiting = waitingOf(notif);
     const row = (
       <InboxRow
         state={state}
@@ -718,8 +729,7 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
         title={title}
         facts={facts}
         was={was}
-        // The day, the time and the place say it for a question; the notice's own words for the rest.
-        body={(named ? bodyAfterName(text, named.name) : text) || undefined}
+        body={body}
         note={answerNote(notif.data)}
         alsoThatDay={also}
         unread={isNew(notif) && state.kind !== 'over'}
@@ -781,6 +791,20 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
       </li>
     );
   };
+  /** iPhone Duo as a laptop: the first one large on the Display, as To-dos does; its row, to answer, is on the Deck. */
+  function renderFirst() {
+    const turn = pinned[0];
+    const first = turn ?? displayedRows[0];
+    if (!first) return null;
+    const { title, typeLine, facts, body } = wordsOf(first.row, first.state);
+    return (
+      <div aria-hidden data-testid="first-notice" className="max-w-xl mx-auto w-full mt-auto flex flex-col gap-2" style={{ paddingBottom: 'calc(var(--bw-deck-top) - var(--bw-display-h) + 12px)' }}>
+        <span className="bw-label-sm text-muted-foreground">{turn ? t('Your turn') : typeLine}</span>
+        <span className="bw-display-lg line-clamp-3 [overflow-wrap:anywhere]">{title}</span>
+        {(facts || body) && <span className="bw-body-md text-muted-foreground line-clamp-2">{facts || body}</span>}
+      </div>
+    );
+  }
   const section = (title: string, list: typeof rows, action?: React.ReactNode) =>
     list.length > 0 && (
       <div role="group" className="flex flex-col gap-2" aria-label={title}>
@@ -818,9 +842,7 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
         <LoadFailed message={t('Couldn’t load your notifications')} onRetry={onRetry} retrying={retrying} />
       ) : retrying && allNotifications.length === 0 ? (
         // Still being read: not "No notifications yet" (a Wi-Fi that hangs).
-        <div role="status" aria-label={t('Loading…')} className="flex justify-center py-16">
-          <Loader2 className="w-6 h-6 animate-spin motion-reduce:animate-none text-muted-foreground" aria-hidden />
-        </div>
+        <SkeletonRows lead="circle" count={5} />
       ) : displayedRows.length === 0 ? (
         /* Figma: Inbox empty — centred icon tile, no card */
         <div className="flex flex-col items-center text-center gap-4 py-16">
@@ -1362,13 +1384,8 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
         <AnimatePresence>
       {!detailNotif && !behind && (
         // Nothing picked yet: what is picked opens here, the real page.
-        <div key="notifications-none" className="bw-pane-detail pointer-events-auto fixed inset-0 z-[101] flex flex-col items-center justify-center gap-4 px-8 text-center bg-background text-foreground">
-          <span className="w-14 h-14 rounded-[16px] bg-card flex items-center justify-center">
-            {pinned.length > 0 ? <Bell className="w-6 h-6" aria-hidden /> : <Check className="w-6 h-6" aria-hidden />}
-          </span>
-          {/* What waits says so on the list, with its answers: not again here. */}
-          {pinned.length === 0 && <p className="bw-h3">{t('All caught up')}</p>}
-          <p className="bw-body-sm text-muted-foreground max-w-xs">{t('Tap a notification to open it here.')}</p>
+        <div key="notifications-none" className="bw-pane-detail pointer-events-auto fixed inset-0 z-[101] flex flex-col bg-background text-foreground">
+          <EmptyPane>{t('Tap a notification to open it here.')}</EmptyPane>
         </div>
       )}
       {detailNotif && !behind && (

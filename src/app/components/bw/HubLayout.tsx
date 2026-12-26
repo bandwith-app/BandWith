@@ -6,6 +6,8 @@ import { useT } from '@/lib/i18n';
 import { useRailLayout } from '@/lib/deviceRegions';
 import { useLaptopPose } from '@/app/components/duo/FoldSplit';
 import { Check } from '@/app/components/icons';
+import { EmptyPane } from './EmptyPane';
+import { SegmentedTabs } from './SegmentedTabs';
 import { useWordFit, WORD_FIT_STEPS } from './useWordFit';
 import { ContextLine, NavBackButton, SearchField, SectionBack, HeadName, useCollapsingHeader, type ContextTone } from './Screen';
 
@@ -92,48 +94,25 @@ export function useHubShell(): 'rail' | 'top' | 'book' | null {
   return twoPane && navDock === 'left' ? 'rail' : 'top';
 }
 
-const TabButton: React.FC<{ tab: HubTab; selected: boolean; vertical: boolean; onClick: () => void }> = ({
-  tab,
-  selected,
-  vertical,
-  onClick,
-}) =>
-  vertical ? (
-    // Rail tab (a/17): a 52 px row, the selected one inverse with a check.
-    <button
-      type="button"
-      role="tab"
-      aria-selected={selected}
-      onClick={onClick}
-      className={cn(
-        'w-full min-h-[52px] px-4 rounded-[18px] flex items-center gap-3 text-left transition-colors cursor-pointer',
-        'outline-none focus-visible:ring-2 focus-visible:ring-ring',
-        selected ? 'bg-surface-inverse text-surface-inverse-foreground' : 'text-foreground hover:bg-foreground/[0.06]',
-      )}
-    >
-      {tab.icon && <span className="w-5 h-5 shrink-0 flex items-center justify-center [&_svg]:w-5 [&_svg]:h-5" aria-hidden>{tab.icon}</span>}
-      <span className="flex-1 min-w-0 truncate bw-body-lg">{tab.label}</span>
-      {tab.count !== undefined && <span className="font-mono text-[13px] tabular-nums">{tab.count}</span>}
-      {selected && <Check className="w-4 h-4 shrink-0" aria-hidden />}
-    </button>
-  ) : (
-    // Top tab (a/18, a/21): mono label · count, the selected one underlined with a check.
-    <button
-      type="button"
-      role="tab"
-      aria-selected={selected}
-      onClick={onClick}
-      className={cn(
-        'shrink-0 min-h-11 px-3 flex items-center gap-1.5 border-b-2 font-mono uppercase text-[12px] tracking-[0.06em] whitespace-nowrap cursor-pointer',
-        'outline-none focus-visible:ring-2 focus-visible:ring-ring',
-        selected ? 'border-foreground text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground',
-      )}
-    >
-      {selected && <Check className="w-3.5 h-3.5" aria-hidden />}
-      {tab.label}
-      {tab.count !== undefined && <span className="tabular-nums">· {tab.count}</span>}
-    </button>
-  );
+const TabButton: React.FC<{ tab: HubTab; selected: boolean; onClick: () => void }> = ({ tab, selected, onClick }) => (
+  // Rail tab (a/17): a 52 px row, the selected one inverse with a check.
+  <button
+    type="button"
+    role="tab"
+    aria-selected={selected}
+    onClick={onClick}
+    className={cn(
+      'w-full min-h-[52px] px-4 rounded-[18px] flex items-center gap-3 text-left transition-colors cursor-pointer',
+      'outline-none focus-visible:ring-2 focus-visible:ring-ring',
+      selected ? 'bg-surface-inverse text-surface-inverse-foreground' : 'text-foreground hover:bg-foreground/[0.06]',
+    )}
+  >
+    {tab.icon && <span className="w-5 h-5 shrink-0 flex items-center justify-center [&_svg]:w-5 [&_svg]:h-5" aria-hidden>{tab.icon}</span>}
+    <span className="flex-1 min-w-0 truncate bw-body-lg">{tab.label}</span>
+    {tab.count !== undefined && <span className="font-mono text-[13px] tabular-nums">{tab.count}</span>}
+    {selected && <Check className="w-4 h-4 shrink-0" aria-hidden />}
+  </button>
+);
 
 export const HubLayout: React.FC<HubLayoutProps> = ({
   title,
@@ -171,17 +150,15 @@ export const HubLayout: React.FC<HubLayoutProps> = ({
     onTab?.(key);
   };
 
-  const tabList = tabs && tabs.length > 1 && (
-    <div
-      role="tablist"
-      aria-label={title}
-      className={rail ? 'flex flex-col gap-1' : 'flex gap-2 overflow-x-auto [scrollbar-width:none] border-b border-border'}
-    >
+  const tabList = tabs && tabs.length > 1 && (rail ? (
+    <div role="tablist" aria-label={title} className="flex flex-col gap-1">
       {tabs.map((x) => (
-        <TabButton key={x.key} tab={x} selected={x.key === tab} vertical={rail} onClick={() => pickTab(x.key)} />
+        <TabButton key={x.key} tab={x} selected={x.key === tab} onClick={() => pickTab(x.key)} />
       ))}
     </div>
-  );
+  ) : (
+    <SegmentedTabs variant="fit" label={title} value={tab ?? tabs[0].key} onChange={pickTab} tabs={tabs.map((x) => ({ value: x.key, label: x.label, count: x.count }))} />
+  ));
   const searchField = search && (
     // On the Duo book the search stays on the page beside the primary
     // (a/19, a/23), not in DuoRail.
@@ -248,11 +225,8 @@ export const HubLayout: React.FC<HubLayoutProps> = ({
         {/* The trailing page while nothing is open there. */}
         {!detailOpen &&
           createPortal(
-            <div className="bw-hub-book-empty fixed z-[6] bg-background text-foreground flex items-end px-8">
-              <div className="flex flex-col gap-2">
-                <span className="bw-label-sm text-muted-foreground">{title}</span>
-                <p className="bw-h2 text-muted-foreground">{emptyDetail ?? t('Details open on this side.')}</p>
-              </div>
+            <div className="bw-hub-book-empty fixed z-[6] bg-background text-foreground flex">
+              <EmptyPane>{emptyDetail ?? t('Details open on this side.')}</EmptyPane>
             </div>,
             document.body,
           )}
@@ -314,13 +288,8 @@ export const HubLayout: React.FC<HubLayoutProps> = ({
             {listLabel && <div className="bw-label-sm text-muted-foreground px-1">{listLabel}</div>}
             {children}
           </section>
-          <div className="bw-hub-detail-slot flex-1 min-w-0 border-l border-border flex items-end px-8" style={{ paddingBottom: 'calc(var(--bw-nav-clear) + 24px)' }}>
-            {!detailOpen && (
-              <div className="flex flex-col gap-2">
-                <span className="bw-label-sm text-muted-foreground">{title}</span>
-                <p className="bw-h2 text-muted-foreground">{emptyDetail ?? t('Details open on this side.')}</p>
-              </div>
-            )}
+          <div className="bw-hub-detail-slot flex-1 min-w-0 border-l border-border flex" style={{ paddingBottom: 'var(--bw-nav-clear)' }}>
+            {!detailOpen && <EmptyPane>{emptyDetail ?? t('Details open on this side.')}</EmptyPane>}
           </div>
         </>
       ) : (

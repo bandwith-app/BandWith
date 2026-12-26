@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { motion } from 'motion/react';
-import { BarChart3, Box, CheckSquare, EyeOff, FileSignature, Music, Users } from '@/app/components/icons';
+import { BarChart3, Box, CheckSquare, EyeOff, FileSignature, Music, Play, Users } from '@/app/components/icons';
 import { NewBadge, useOptionalNewBadge } from '@/app/components/onboarding/NewBadge';
 import { Metric, eventKindOf, BwSheet } from '@/app/components/bw';
 import { LoadFailed, StaleCopyNote } from '@/app/components/bw/LoadFailed';
@@ -59,6 +59,9 @@ import { NumbersLine, type HomeNumber } from '@/app/components/home/NumbersLine'
 import { PollPads } from '@/app/components/answers/PollPads';
 import { sendAnswerNow, useGivenAnswers, type RowAnswer } from '@/lib/rowAnswer';
 import { BandTools, type BandTool } from '@/app/components/home/BandTools';
+import { PillButton } from '@/app/components/bw/Form';
+import { DeskFacts } from '@/app/components/home/DeskFacts';
+import { openMaps } from '@/app/components/ui/MapsLink';
 import { DayFirstStep, DayMine, DayNews, DayNext, Waiting, type DayChanges } from '@/app/components/home/HomeDay';
 import { daysFromToday, relativeDays } from '@/app/components/duo/modes/shared';
 import { askSpot, type SpotFocus } from '@/lib/spotlight';
@@ -141,8 +144,6 @@ interface HomeViewProps {
   newsKey?: string;
   setExpandedCard: (card: ExpandedCardType) => void;
   upcomingRehearsals: EventItem[];
-  currentRehearsal: EventItem | null;
-  onRehearsalClick: () => void;
   isHidden: boolean;
   dashboardData?: DashboardData;
   dashboardLoading?: boolean;
@@ -163,6 +164,8 @@ interface HomeViewProps {
   startHere?: boolean;
   /** In no band, with dates: the ways to their songs and to a band, under the dates (SoloWays). */
   ways?: React.ReactNode;
+  /** What the app writes above Home (the band I left, the first steps with no band): on the Duo standing like a laptop the desk covers it, so it is on the desk too. */
+  deskLead?: React.ReactNode;
   rehearsalPolls?: RehearsalPoll[];
   onConvertProposal?: (poll: RehearsalPoll) => void;
   onPollUpdated?: () => void;
@@ -361,8 +364,6 @@ export const HomeView: React.FC<HomeViewProps> = ({
   newsKey,
   setExpandedCard,
   upcomingRehearsals,
-  currentRehearsal: _currentRehearsal,
-  onRehearsalClick: _onRehearsalClick,
   isHidden,
   dashboardData,
   dashboardLoading,
@@ -377,6 +378,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
   isSolo = false,
   startHere = false,
   ways,
+  deskLead,
   rehearsalPolls = [],
   onConvertProposal,
   onPollUpdated,
@@ -692,9 +694,10 @@ export const HomeView: React.FC<HomeViewProps> = ({
       );
     // A rehearsal by its type or, on calendar items, its status.
     const isRehearsal = (e: any) => eventKindOf(e) === 'rehearsal';
-    // The next confirmed gig; with none, the next rehearsal (Figma "Band desk":
-    // the Display is never an empty grey page while something is planned).
+    // The date in Next up: half folded or open, Home shows the same one. (Before the lists are there: the
+    // next confirmed gig, or the next rehearsal.)
     const gig =
+      upcomingGigsAndRehearsals[0] ||
       upcoming.find((e: any) => !isRehearsal(e) && ['confirmed', 'completed'].includes((e.status || '').toLowerCase())) ||
       upcoming.find(isRehearsal);
     if (!gig) return null;
@@ -720,7 +723,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
       fee: !gig.sub && Number.isFinite(fee) && fee > 0 ? fee : null,
       currency: feeCurrency(gig),
     };
-  }, [dashboardData?.upcomingEvents, subDates, eventMembersMap, saidNo, t]);
+  }, [dashboardData?.upcomingEvents, upcomingGigsAndRehearsals, subDates, eventMembersMap, saidNo, t]);
 
   // ── Part U (U2.1): "Your turn", one list of what waits on me ──
   const todayIso = (() => {
@@ -902,7 +905,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
 
   // Each create button shows only when the host passes its handler (role rules live there).
   // `more`: the rest of Home, so every pose reaches the quotes, the money and the tools.
-  const bandDesk = (more?: { lead?: React.ReactNode; numbers?: React.ReactNode; rest?: React.ReactNode }) => (
+  const bandDesk = (more?: { lead?: React.ReactNode; numbers?: React.ReactNode; rest?: React.ReactNode; facts?: React.ReactNode }) => (
     <>
     <DateHoldSheet
       hold={holdInSheet}
@@ -913,9 +916,12 @@ export const HomeView: React.FC<HomeViewProps> = ({
     <BandDeskMode
       nextGig={deskNextGig}
       isAdmin={!!isAdmin}
+      facts={more?.facts}
+      onDirections={deskNextGig ? () => openMaps([deskNextGig.venue, deskNextGig.city].filter(Boolean).join(', ')) : undefined}
       // A-2: Home's own Your turn (same rows, same actions, "Got it" included).
       turn={
         <>
+          {deskLead}
           {more?.lead}
           <YourTurnList items={turnItems} isAdmin={!!isAdmin} handlers={turnHandlers} unread={turnUnread} onRetry={retryTurn} />
           {more?.numbers}
@@ -1475,11 +1481,31 @@ export const HomeView: React.FC<HomeViewProps> = ({
 
       {theDay}
       {bandDesk({
-        lead: getStartedList,
+        lead: (
+          <>
+            {gigDay && onGoLive && nextId && !nextEvent.sub && (
+              <PillButton size="lg" icon={<Play aria-hidden className="w-5 h-5" />} onClick={() => onGoLive(String(nextEvent.occurrence_of || nextId))}>{t('Live')}</PillButton>
+            )}
+            {getStartedList}
+          </>
+        ),
+        facts: nextEvent && nextId && (
+          <DeskFacts
+            key={nextId}
+            gig={isRehearsalEvent(nextEvent) ? null : { ...nextEvent, eventId: nextId }}
+            lineup={eventMembersMap?.[lineupId]}
+            runs={runsNext}
+            answer={nextIsMine ? undefined : eventMembersMap?.[lineupId]?.find((m) => m.userId === currentUserId)?.status}
+            fee={nextFee}
+            feeCurrency={feeCurrency(nextEvent)}
+            band={nextEvent.sub?.band.name}
+          />
+        ),
         numbers: numbersShown && numbersLine,
         rest: (
           <>
             {comingUpList}
+            {ways}
             {drafts}
             {/* Analytics is the desk's own button. */}
             {tools(setUpTools)}

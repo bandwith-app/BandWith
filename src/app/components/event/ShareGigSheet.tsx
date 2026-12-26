@@ -287,10 +287,8 @@ export const ShareGigSheet: React.FC<ShareGigSheetProps> = ({ open, onClose, eve
         title={t('Share this gig')}
         className="bw-sheet-roomy"
         footer={
-          // The sheet is dark in both themes: its buttons take the dark palette too (an outline in the
-          // light theme's ink was lost on it). Where the sheet is short and wide: one row, so the
-          // card and the settings keep their room.
-          <div className={cn('dark flex gap-2', oneRow ? 'flex-row' : 'flex-col')}>
+          // Where the sheet is short and wide: one row, so the card and the settings keep their room.
+          <div className={cn('flex gap-2', oneRow ? 'flex-row' : 'flex-col')}>
             <PillButton
               variant="primary"
               icon={<Share2 className="w-[18px] h-[18px]" />}
@@ -321,7 +319,7 @@ export const ShareGigSheet: React.FC<ShareGigSheetProps> = ({ open, onClose, eve
         {onDeck ? (
           // Laptop pose: the card is on the Display (below); the Deck holds everything else at once,
           // in two columns, with nothing to scroll for.
-          <div ref={bodyRef} className="dark grid grid-cols-2 items-start gap-x-6 gap-y-4">
+          <div ref={bodyRef} className="grid grid-cols-2 items-start gap-x-6 gap-y-4">
             <span className="sr-only">{cardLabel}</span>
             <div className="flex flex-col gap-4 min-w-0">
               {formats}
@@ -333,7 +331,7 @@ export const ShareGigSheet: React.FC<ShareGigSheetProps> = ({ open, onClose, eve
         ) : beside ? (
           // Short and wide: the card stays on the left, whole, with its format under it, while the
           // settings have the whole right column (the switches show without scrolling).
-          <div ref={bodyRef} className="dark grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-6">
+          <div ref={bodyRef} className="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-6">
             <div className="sticky top-0 flex min-w-0 flex-col items-center gap-3">
               {cardCanvas}
               {formats}
@@ -345,7 +343,7 @@ export const ShareGigSheet: React.FC<ShareGigSheetProps> = ({ open, onClose, eve
             </div>
           </div>
         ) : (
-          <div ref={bodyRef} className="dark flex flex-col gap-5">
+          <div ref={bodyRef} className="flex flex-col gap-5">
             {formats}
             {cardCanvas}
             {(titleField || switches) && (
@@ -362,9 +360,9 @@ export const ShareGigSheet: React.FC<ShareGigSheetProps> = ({ open, onClose, eve
       {open && onDeck && typeof document !== 'undefined' &&
         createPortal(
           <div
-            className="bw-share-display dark fixed inset-x-0 top-0 flex items-center justify-center bg-sheet text-sheet-foreground"
+            className="bw-share-display fixed inset-x-0 top-0 flex items-center justify-center bg-background text-foreground"
             style={{
-              // Down to the Deck: the fold's band is dark too, one piece with the sheet under it.
+              // Down to the Deck: the fold's band too, one piece with the sheet under it.
               height: 'var(--bw-deck-top, 50dvh)',
               paddingTop: 'calc(var(--safe-top, 0px) + 12px)',
               paddingBottom: 'calc(var(--bw-deck-top, 50dvh) - var(--bw-display-h, 50dvh) + 16px)',

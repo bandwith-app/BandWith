@@ -259,14 +259,14 @@ export const DepositReceivedSheet: React.FC<DepositReceivedSheetProps> = ({ open
 
   return (
     <BwSheet open={open} onClose={onClose} closeLabel={t('Close sheet')} zIndex={zIndex} overline={t('Admin only')} title={received ? t('Deposit received') : t('Deposit')} footer={footer}>
-      <div className="dark flex flex-col gap-4" aria-busy={!loaded}>
+      <div className="flex flex-col gap-4" aria-busy={!loaded}>
         {load.status === 'error' ? (
           <LoadFailed message={t('Couldn’t check the deposit')} onRetry={load.retry} />
         ) : !loaded ? (
           <p className="bw-label-sm text-muted-foreground">{t('Loading…')}</p>
         ) : (
           <>
-            <section className="rounded-[20px] bg-foreground/[0.06] p-4 flex flex-col gap-3">
+            <section className="rounded-[20px] bg-card p-4 flex flex-col gap-3">
               <div className="flex items-center justify-between gap-3">
                 <span className="bw-label-sm text-muted-foreground">{t('Deposit')}</span>
               </div>

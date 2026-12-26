@@ -118,8 +118,8 @@ export const ComposerShell: React.FC<ComposerShellProps> = ({
         <header className="flex items-center gap-4 min-h-[56px] flex-wrap">
           <IconButton label={closeLabel} icon={<X />} variant="outline" size="md" onClick={onClose} offlineMark />
           <div className="flex flex-col gap-1 min-w-0 flex-1">
-            <h1 className="bw-h1 truncate">{title}</h1>
-            {subline && <p className="bw-label-xs text-muted-foreground truncate">{subline}</p>}
+            <h1 className="bw-h1 line-clamp-2 [overflow-wrap:anywhere]">{title}</h1>
+            {subline && <p className="bw-label-xs text-muted-foreground [overflow-wrap:anywhere]">{subline}</p>}
           </div>
           {headerCenter}
           <ReadinessDashes done={ready.done} total={ready.total} color={accent} />

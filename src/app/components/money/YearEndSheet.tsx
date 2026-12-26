@@ -228,7 +228,7 @@ export const YearEndSheet: React.FC<YearEndSheetProps> = ({ open, onClose, bandI
         </PillButton>
       }
     >
-      <div className="dark flex flex-col gap-5" data-testid="year-end-sheet">
+      <div className="flex flex-col gap-5" data-testid="year-end-sheet">
         <div className="flex flex-wrap gap-2" role="group" aria-label={t('Year')}>
           {[nowYear, nowYear - 1].map((y) => (
             <Selector key={y} size="md" selected={year === y} onClick={() => setYear(y)}>
@@ -254,7 +254,7 @@ export const YearEndSheet: React.FC<YearEndSheetProps> = ({ open, onClose, bandI
                 ).map(([kind, label]) => (
                   <PillButton
                     key={kind}
-                    variant="white"
+                    variant="dark"
                     size="sm"
                     fullWidth={false}
                     loading={making === kind}
@@ -285,7 +285,7 @@ export const YearEndSheet: React.FC<YearEndSheetProps> = ({ open, onClose, bandI
                 </p>
               )}
               {waiting && (
-                <p className="rounded-[16px] bg-foreground/[0.06] px-4 py-3 bw-body-sm [overflow-wrap:anywhere]" role="note" data-testid="year-end-waiting">
+                <p className="rounded-[16px] bg-card px-4 py-3 bw-body-sm [overflow-wrap:anywhere]" role="note" data-testid="year-end-waiting">
                   {t('{amount} was sent and is waiting for the musician’s “Received”. It counts once they tap it.', { amount: waiting })}
                 </p>
               )}
@@ -302,7 +302,7 @@ export const YearEndSheet: React.FC<YearEndSheetProps> = ({ open, onClose, bandI
                     const other = member ? '' : otherSums(p.other.map((o) => ({ currency: o.currency, v: o.agreed })));
                     const onlyOther = (otherMember.length > 0 || !!other) && (member ? p.paid + p.due + p.unconfirmed + p.closed : p.agreed) === 0;
                     return (
-                      <li key={key} className="flex flex-col gap-2 py-3 border-t border-white/10 first:border-t-0 min-w-0" data-testid="year-end-row" data-payee={key}>
+                      <li key={key} className="flex flex-col gap-2 py-3 border-t border-border first:border-t-0 min-w-0" data-testid="year-end-row" data-payee={key}>
                         <div data-large-stack className="flex items-baseline justify-between gap-3 min-w-0">
                           <span className="flex items-baseline gap-2 min-w-0">
                             <span className={PERSON_NAME}>{p.name || t('Unknown musician')}</span>
@@ -388,7 +388,7 @@ export const YearEndSheet: React.FC<YearEndSheetProps> = ({ open, onClose, bandI
                 </ul>
               )}
               {pack.us && pack.threshold && (
-                <p className="rounded-[16px] bg-foreground/[0.06] px-4 py-3 bw-body-sm" role="note" data-testid="year-end-us-note">
+                <p className="rounded-[16px] bg-card px-4 py-3 bw-body-sm" role="note" data-testid="year-end-us-note">
                   {t('1099-NEC threshold for payments made in {year}: {amount}', { year: pack.threshold.asOf, amount: money(pack.threshold.amount) })}
                   {'. '}
                   {t('BandWith keeps only a yes or no for the W-9, never the form.')} {t('A helper for your records, not tax advice. Check with your accountant.')}

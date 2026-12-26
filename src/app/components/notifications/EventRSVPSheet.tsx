@@ -75,7 +75,7 @@ const kindOf = (e: any): 'personal gig' | 'rehearsal' | 'gig' => {
   return String(e.status || '').toUpperCase() === 'REHEARSAL' ? 'rehearsal' : 'gig';
 };
 
-/** Figma "Event / RSVP – conflict" (23:1213): dark sheet, two answers, optional note. */
+/** Figma "Event / RSVP – conflict" (23:1213): sheet, two answers, optional note. */
 export const EventRSVPSheet: React.FC<EventRSVPSheetProps> = ({
   notification,
   onAccept,
@@ -471,7 +471,7 @@ export const EventRSVPSheet: React.FC<EventRSVPSheetProps> = ({
         onClick={onClose}
       />
 
-      {/* Figma: Event / RSVP – conflict (Sheet, Style=Dark) */}
+      {/* Figma: Event / RSVP – conflict */}
       <motion.div
         ref={sheetRef}
         tabIndex={-1}
@@ -482,23 +482,23 @@ export const EventRSVPSheet: React.FC<EventRSVPSheetProps> = ({
         animate={{ y: 0 }}
         exit={{ y: '100%' }}
         transition={{ type: 'tween', duration: 0.32, ease: [0.32, 0.72, 0, 1] }}
-        className="bw-rail-sheet bw-sheet-card outline-none fixed bottom-0 left-0 right-0 z-[185] bg-sheet text-sheet-foreground rounded-t-[32px] sm:rounded-[32px] px-5 pt-3 sm:max-w-lg sm:mx-auto sm:bottom-6 max-h-[90vh] overflow-hidden flex flex-col"
+        className="bw-rail-sheet bw-sheet-card outline-none fixed bottom-0 left-0 right-0 z-[185] bw-sheet-page bg-background text-foreground rounded-t-[32px] sm:rounded-[32px] px-5 pt-3 sm:max-w-lg sm:mx-auto sm:bottom-6 max-h-[90vh] overflow-hidden flex flex-col"
         style={{ paddingBottom: 'calc(16px + var(--safe-bottom))' }}
         {...drag.sheet}
       >
         {/* Sheet header (fixed) */}
         <div className="shrink-0 flex flex-col gap-3 pb-3" {...drag.handle}>
-          <span className="bw-grabber mx-auto w-10 h-[5px] rounded-full bg-sheet-foreground/85" />
+          <span className="bw-grabber mx-auto w-10 h-[5px] rounded-full bg-muted-foreground/55" />
           <div className="flex items-start gap-3">
             <div className="flex-1 min-w-0 flex flex-col gap-1">
-              <p className="bw-label-sm text-sheet-foreground/85">{t('RSVP')}{dayLabel ? ` · ${dayLabel}` : ''}</p>
+              <p className="bw-label-sm text-muted-foreground">{t('RSVP')}{dayLabel ? ` · ${dayLabel}` : ''}</p>
               <h2 className="bw-h1 [overflow-wrap:anywhere]">{t('Can you make it?')}</h2>
               {creatorName && (
-                <p className="bw-body-sm text-sheet-foreground/70 mt-1">{t('Scheduled by {name}', { name: creatorName })}</p>
+                <p className="bw-body-sm text-muted-foreground mt-1">{t('Scheduled by {name}', { name: creatorName })}</p>
               )}
             </div>
             <RailSheet onClose={onClose} />
-            <IconButton label={t('Close')} icon={<X />} size="sm" variant="sheet" onClick={onClose} />
+            <IconButton label={t('Close')} icon={<X />} size="sm" onClick={onClose} />
           </div>
         </div>
 
@@ -512,9 +512,9 @@ export const EventRSVPSheet: React.FC<EventRSVPSheetProps> = ({
           style={maskStyle}
         >
         {/* Event details */}
-        <div className="flex flex-col gap-3 p-4 rounded-[16px] bg-sheet-foreground/[0.08]">
+        <div className="flex flex-col gap-3 p-4 rounded-[16px] bg-card">
           <div className="flex flex-col gap-1 min-w-0">
-            <span className="bw-label-xs text-sheet-foreground/70">{label}</span>
+            <span className="bw-label-xs text-muted-foreground">{label}</span>
             <span className="bw-label-md [overflow-wrap:anywhere]">{eventTitle}</span>
           </div>
           {manyNights ? (
@@ -558,7 +558,7 @@ export const EventRSVPSheet: React.FC<EventRSVPSheetProps> = ({
                   {venue || t('Venue TBD')}
                 </MapsLink>
                 {venueAddress && venueAddress !== venue && (
-                  <span className="block bw-body-sm normal-case text-sheet-foreground/70">{venueAddress}</span>
+                  <span className="block bw-body-sm normal-case text-muted-foreground">{venueAddress}</span>
                 )}
               </span>
             }
@@ -609,7 +609,7 @@ export const EventRSVPSheet: React.FC<EventRSVPSheetProps> = ({
               <AlertTriangle className="w-5 h-5 shrink-0" />
               <span className="bw-body-sm min-w-0 [overflow-wrap:anywhere]">
                 <span className="font-semibold">{t("You're already booked")}</span>
-                <span className="text-sheet-foreground/80"> · {conflictLine}</span>
+                <span className="text-muted-foreground"> · {conflictLine}</span>
               </span>
             </>
           ) : (
@@ -620,10 +620,9 @@ export const EventRSVPSheet: React.FC<EventRSVPSheetProps> = ({
           )}
         </div>
 
-        {lineup && <LineupSoFar lineup={lineup} tone="sheet" collapsible />}
+        {lineup && <LineupSoFar lineup={lineup} collapsible />}
 
         <PillField
-          tone="sheet"
           label={t('Note for the band (optional)')}
           value={note}
           maxLength={280}
@@ -632,7 +631,7 @@ export const EventRSVPSheet: React.FC<EventRSVPSheetProps> = ({
         />
         {/* Case 116: offline the note waits on this phone with the answer and goes with it. */}
         {!online && !offlineRefusal && (
-          <p className="bw-body-sm text-sheet-foreground/70" data-testid="rsvp-note-offline">
+          <p className="bw-body-sm text-muted-foreground" data-testid="rsvp-note-offline">
             {t('You’re offline: your answer and your note are saved on this device and sent together when you’re back online.')}
           </p>
         )}
@@ -643,7 +642,7 @@ export const EventRSVPSheet: React.FC<EventRSVPSheetProps> = ({
           {error && <FormError>{error}</FormError>}
           {/* In the footer, next to the Send it turns off, so it shows on every screen. */}
           {offlineRefusal && !error && (
-            <p className="bw-body-sm text-sheet-foreground/80" role="status" data-testid="rsvp-offline-refusal">
+            <p className="bw-body-sm text-muted-foreground" role="status" data-testid="rsvp-offline-refusal">
               {offlineRefusal}
             </p>
           )}
@@ -662,14 +661,14 @@ export const EventRSVPSheet: React.FC<EventRSVPSheetProps> = ({
                     'flex items-center justify-center gap-2 min-h-14 px-3 rounded-full text-center transition-colors cursor-pointer',
                     'active:scale-[var(--press-scale,0.97)] disabled:opacity-60',
                     // Part U · U1.4: the chosen answer is the inverse of the sheet, not lime.
-                    on ? 'bg-sheet-foreground text-sheet' : 'bg-sheet-foreground/[0.08]',
+                    on ? 'bg-foreground text-background' : 'bg-card',
                   )}
                 >
                   <span
                     aria-hidden
                     className={cn(
                       'w-5 h-5 rounded-full border-[1.5px] shrink-0 flex items-center justify-center',
-                      on ? 'border-current' : 'border-sheet-foreground/60',
+                      on ? 'border-current' : 'border-foreground/60',
                     )}
                   >
                     {on && <span className="w-2.5 h-2.5 rounded-full bg-current" />}
@@ -698,10 +697,10 @@ const nightsKey = (ns: Night[]): string =>
     .map((n) => `${n.id}|${String(n.date ?? '').slice(0, 10)}|${n.time ? n.time.slice(0, 5) : ''}`)
     .join(',');
 
-/** Key/value row on the dark sheet. */
+/** Key/value row on the sheet. */
 const SheetKV: React.FC<{ k: string; v: React.ReactNode; icon?: React.ReactNode }> = ({ k, v, icon }) => (
   <div className="flex items-start gap-3">
-    <span className="flex items-center gap-2 bw-body-md text-sheet-foreground/70 shrink-0">
+    <span className="flex items-center gap-2 bw-body-md text-muted-foreground shrink-0">
       {icon}
       {k}
     </span>

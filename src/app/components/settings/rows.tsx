@@ -24,6 +24,8 @@ export const RowText: React.FC<{ title: React.ReactNode; hint?: React.ReactNode;
 );
 
 export const CARD = 'bg-card text-card-foreground rounded-[24px]';
+/** Rows of one kind, together in one card with a line between them, as on the Band page. */
+export const GROUP = 'flex flex-col bg-card text-card-foreground rounded-[24px] overflow-hidden divide-y divide-border [&>*]:rounded-none';
 export const ROW = 'p-4 flex items-center gap-3 w-full text-left';
 export const PRESSABLE =
   'transition-colors hover:bg-foreground/[0.03] active:bg-foreground/[0.06] focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring';

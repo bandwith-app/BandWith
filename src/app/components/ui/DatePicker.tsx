@@ -728,7 +728,7 @@ export const InlineMonthCalendar: React.FC<InlineMonthCalendarProps> = ({
           type="button"
           aria-label={t('Previous month')}
           onClick={() => shift(-1)}
-          className="w-8 h-8 rounded-full flex items-center justify-center hover:bg-foreground/[0.08] cursor-pointer"
+          className="w-11 h-11 rounded-full flex items-center justify-center hover:bg-foreground/[0.08] cursor-pointer"
         >
           <ChevronLeft className="w-5 h-5" />
         </button>
@@ -736,7 +736,7 @@ export const InlineMonthCalendar: React.FC<InlineMonthCalendarProps> = ({
           type="button"
           aria-label={t('Next month')}
           onClick={() => shift(1)}
-          className="w-8 h-8 rounded-full flex items-center justify-center hover:bg-foreground/[0.08] cursor-pointer"
+          className="w-11 h-11 rounded-full flex items-center justify-center hover:bg-foreground/[0.08] cursor-pointer"
         >
           <ChevronRight className="w-5 h-5" />
         </button>

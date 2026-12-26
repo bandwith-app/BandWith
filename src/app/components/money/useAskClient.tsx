@@ -34,7 +34,7 @@ const BalanceLayer: React.FC<{ client: OwingClient; open: boolean; resume: numbe
     const gone = load.status === 'ready';
     return (
       <BwSheet open={open} onClose={onClose} closeLabel={t('Close sheet')} zIndex={130} overline={t('Admin only')} title={t('Final balance')}>
-        <div className="dark flex flex-col gap-4" aria-busy={load.status === 'loading'} data-testid="balance-loading">
+        <div className="flex flex-col gap-4" aria-busy={load.status === 'loading'} data-testid="balance-loading">
           {gone ? (
             <ActionError
               message={t('This quote is no longer there')}

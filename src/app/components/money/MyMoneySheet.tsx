@@ -358,7 +358,6 @@ export const MyMoneySheet: React.FC<{
                           <p className="rounded-[24px] bg-card text-card-foreground px-4 py-4 bw-body-md text-muted-foreground">{t('No gigs in this period.')}</p>
                         ) : (
                           <StatementGigList
-                            page
                             rows={listed}
                             today={today}
                             formatMoney={formatMoney}
