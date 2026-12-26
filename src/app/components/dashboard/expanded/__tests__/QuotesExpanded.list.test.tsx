@@ -27,6 +27,8 @@ const mocks = vi.hoisted(() => ({
   gigFromAcceptedQuote: vi.fn(),
   wizardPayload: null as any,
 }));
+const pose = vi.hoisted(() => ({ laptop: false }));
+vi.mock('@/app/components/duo/FoldSplit', async (orig) => ({ ...(await orig<typeof import('@/app/components/duo/FoldSplit')>()), useLaptopPose: () => pose.laptop }));
 vi.mock('@/lib/supabase', () => {
   const chain: any = new Proxy(function () {}, {
     get: (_t, prop) => (prop === 'then' ? (res: (v: unknown) => void) => res({ data: null, error: null }) : chain),
@@ -97,6 +99,7 @@ globalThis.ResizeObserver = class {
   disconnect() {}
 } as unknown as typeof ResizeObserver;
 
+import { setActiveCurrency } from '@/lib/currency';
 import { QuotesExpanded } from '../QuotesExpanded';
 import type { Quote as DbQuote } from '@/lib/services/quotes';
 import { LINEUP_BY_HAND, lineupOwed, quoteHoldFailed } from '@/lib/quoteHoldFailed';
@@ -232,6 +235,23 @@ describe('#155: one rule for the pipeline, one total per currency', () => {
     const eur = screen.getByTestId('quotes-pipeline-EUR');
     expect(eur.textContent).toBe('1 open quote·€1,000');
     expect(screen.getByTestId('quotes-pipeline').textContent).not.toMatch(/deals?/);
+  });
+
+  it('on the Duo as a laptop the total is big on the upright half, with the open quotes drawn under it', () => {
+    pose.laptop = true;
+    // The band's own currency is the first, big one.
+    setActiveCurrency('USD', BAND, true);
+    renderList(ALL);
+    pose.laptop = false;
+    setActiveCurrency('EUR', BAND, true);
+    const head = screen.getByRole('heading', { level: 1, name: 'Quotes' }).closest('header')!;
+    const up = within(head).getByTestId('quotes-pipeline');
+    expect(up.textContent).toContain('2 open quotes');
+    expect(within(up).getByRole('img', { name: '$6,600' })).toBeTruthy();
+    expect(up.textContent).toContain('€1,000');
+    // Nothing to unfold: they are there, each with its amount and its day.
+    expect(up.closest('section')!.querySelector('[aria-expanded]')).toBeNull();
+    expect(within(head).getByRole('button', { name: /^Year-End Gala: / }).textContent).toBe('$4.7kDec 31');
   });
 
   it('the chart tooltip shows each quote in its own currency', () => {

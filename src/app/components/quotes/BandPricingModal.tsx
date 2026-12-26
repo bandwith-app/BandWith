@@ -1057,6 +1057,12 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
 
   // Portaled above everything (z-130), so it also opens on top of a quote
   // detail / PDF sheet when reached from "Complete your band branding".
+  const sampleParts: [string, string][] = [
+    [t('Lineup'), `${money(sampleQuote.coreMusiciansCost)}${sampleQuote.bandMarkupCost > 0 ? ` + ${t('extra {amount}', { amount: money(sampleQuote.bandMarkupCost) })}` : ''}`],
+    [t('Sound'), sampleQuote.productionCost > 0 ? money(sampleQuote.productionCost) : t('incl.')],
+    [t('Travel'), sampleQuote.travelCost > 0 ? money(sampleQuote.travelCost) : t('incl.')],
+    ...(sampleTax ? [[t('Incl. {tax}', { tax: sampleTax }), money(sampleQuote.totalWithVat)] as [string, string]] : []),
+  ];
   // What a quote comes to with these prices.
   const sample = pricesReady && (
     <div data-testid="pricing-sample" className="[@media(max-height:480px)]:hidden flex flex-col gap-1">
@@ -1069,15 +1075,28 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
           <DotAmount text={sampleNet} size={32} label={t('Net {amount}', { amount: sampleNet })} className="bw-h2" />
         </div>
       </div>
-      <p className="bw-label-xs text-muted-foreground [overflow-wrap:anywhere]">
-        {t('Lineup')} {money(sampleQuote.coreMusiciansCost)}
-        {sampleQuote.bandMarkupCost > 0 ? ` + ${t('extra {amount}', { amount: money(sampleQuote.bandMarkupCost) })}` : ''}
-        {` · ${t('Sound')} `}
-        {sampleQuote.productionCost > 0 ? money(sampleQuote.productionCost) : t('incl.')}
-        {` · ${t('Travel')} `}
-        {sampleQuote.travelCost > 0 ? money(sampleQuote.travelCost) : t('incl.')}
-        {sampleTax ? ` · ${t('Incl. {tax}', { tax: sampleTax })} ${money(sampleQuote.totalWithVat)}` : ''}
-      </p>
+      {!laptop && (
+        <p className="bw-label-xs text-muted-foreground [overflow-wrap:anywhere]">
+          {t('Lineup')} {money(sampleQuote.coreMusiciansCost)}
+          {sampleQuote.bandMarkupCost > 0 ? ` + ${t('extra {amount}', { amount: money(sampleQuote.bandMarkupCost) })}` : ''}
+          {` · ${t('Sound')} `}
+          {sampleQuote.productionCost > 0 ? money(sampleQuote.productionCost) : t('incl.')}
+          {` · ${t('Travel')} `}
+          {sampleQuote.travelCost > 0 ? money(sampleQuote.travelCost) : t('incl.')}
+          {sampleTax ? ` · ${t('Incl. {tax}', { tax: sampleTax })} ${money(sampleQuote.totalWithVat)}` : ''}
+        </p>
+      )}
+      {/* The Duo as a laptop has room on the upright half: what the price is made of, one line each. */}
+      {laptop && (
+        <dl className="mt-3 flex flex-col">
+          {sampleParts.map(([name, value]) => (
+            <div key={name} className="flex items-baseline justify-between gap-4 py-2 border-b border-border last:border-b-0">
+              <dt className="bw-body-md min-w-0 [overflow-wrap:anywhere]">{name}</dt>
+              <dd className="bw-body-md tabular-nums shrink-0">{value}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
     </div>
   );
 
