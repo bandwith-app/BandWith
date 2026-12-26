@@ -3577,7 +3577,10 @@ export const EventDetail: React.FC<EventDetailProps> = ({
               )}
             </div>
             <SavedCopyLine savedAt={todos.savedAt} />
-            {eventTasksError && (
+            {eventTasksError && !online && (
+              <NoSignal>{eventTasks.length > 0 ? t('No signal. The other to-dos load by themselves when it’s back.') : t('No signal. This page loads by itself when it’s back.')}</NoSignal>
+            )}
+            {eventTasksError && online && (
               <div role="alert" className="flex items-center justify-between gap-3">
                 <p className="bw-body-sm text-destructive">{eventTasksError}</p>
                 <PillButton size="sm" variant="outline" fullWidth={false} onClick={() => void reloadTasks()}>

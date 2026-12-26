@@ -1300,7 +1300,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
                 <span className="truncate">{cadence}</span>
               </Fact>
             ) : event.seriesId ? (
-              <Fact data-residency-mark title={t('Residency')}>
+              <Fact data-residency-mark className="pointer-events-auto" title={t('Residency')}>
                 <Repeat className="w-2.5 h-2.5 shrink-0" aria-hidden />
                 <span className="sr-only">{t('Residency')}</span>
               </Fact>

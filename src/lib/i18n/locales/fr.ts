@@ -9278,6 +9278,7 @@ const dict: Dictionary = {
   "Ask the band about rehearsal dates": "Demander au groupe pour les dates de répétition",
   "The band wasn’t asked about the rehearsal dates. Write to them.": "Le groupe n’a pas été consulté sur les dates de répétition. Écris-leur.",
   "Your rehearsal wasn’t created. Try again.": "Ta répétition n’a pas été créée. Réessaie.",
+  "No signal. The other to-dos load by themselves when it’s back.": "Pas de réseau. Les autres tâches se chargent d’elles-mêmes à son retour.",
 };
 
 export default dict;
