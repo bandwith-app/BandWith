@@ -61,6 +61,7 @@ import { SavedSetlistSheet } from '@/app/components/ui/SavedSetlistSheet';
 import { addSongsToSet, moveSet, moveSongToSet, removeSet, setNamesBySong } from '@/lib/setBlocks';
 import { UnsavedChangesSheet } from '@/app/components/bw/UnsavedChanges';
 import { useLeaveGuard } from '@/app/components/bw/LeaveGuard';
+import type { LoadedGigSetlist } from '@/lib/services/gigSetlistSave';
 import { listEventTasks } from '@/lib/services/eventTasks';
 import { getBandPricing, hasBandRates, ratesNeverSet, unreadPricing, usualLineupSize, type BandPricingSettings } from '@/lib/services/pricing';
 import { todayLocal } from '../../../lib/dates';
@@ -856,7 +857,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
   const editingSetlistId: string | undefined = isEditing ? editingEvent?.setlistId : undefined;
   const savedSongCountRef = useRef(0);
   // Editing: the setlist as it loaded, so the save never overwrites a newer one (188).
-  const savedSetlistRef = useRef<{ id: string | null; songs: { song_id: string; set_number: number; id?: string }[] } | null>(null);
+  const savedSetlistRef = useRef<LoadedGigSetlist | null>(null);
   // Edit: what the form held once the saved setlist and to-dos loaded, to ask
   // before closing with changes (set below, after the snapshot).
   const editBaselineRef = useRef<string | null>(null);
@@ -913,7 +914,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
     getSetlist(editingSetlistId).then(({ data, error }) => {
       if (cancelled) return;
       if (error || !data) return failed();
-      savedSetlistRef.current = { id: editingSetlistId, songs: setlistOrder(data.songs ?? []) };
+      savedSetlistRef.current = { id: editingSetlistId, songs: setlistOrder(data.songs ?? [], { withKeys: true }) };
       setSetlistLoad('ready');
       if (!data.songs?.length) return;
       const sets = setsFromSetlistSongs(data.songs, (n) => t('Set {n}', { n }));

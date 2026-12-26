@@ -1,4 +1,4 @@
-import type { ChartBar, SongChart } from '@/lib/ireal';
+import { endingsOf, withEndings, type ChartBar, type SongChart } from '@/lib/ireal';
 import { DEFAULT_TIME, normalizeTime } from '@/lib/meter';
 import { textPieces, textSymbols, type TextSymbol } from '@/lib/musicSymbols';
 import { unrollChart } from '@/lib/unrollChart';
@@ -45,7 +45,7 @@ const ROAD: TextSymbol['id'][] = ['repeat-times', 'dc', 'dc-al-coda', 'dc-al-fin
 export const marksOf = (b: ChartBar) => textSymbols(b.text);
 export const hasMark = (b: ChartBar, re: RegExp) => marksOf(b).some((m) => re.test(m.id));
 const bare = (b: ChartBar): ChartBar => {
-  const { repeatStart, repeatEnd, ending, segno, coda, doubleEnd, final, end, times, text, ...x } = b, t = marksOf(b).filter((m) => !ROAD.includes(m.id)).map((m) => m.text ?? '').filter(Boolean).join(' ');
+  const { repeatStart, repeatEnd, ending, endings, segno, coda, doubleEnd, final, end, times, text, ...x } = b, t = marksOf(b).filter((m) => !ROAD.includes(m.id)).map((m) => m.text ?? '').filter(Boolean).join(' ');
   return { ...x, ...(t ? { text: t } : {}) };
 };
 export const hasRoad = (c?: SongChart | null) => !!c?.sections.some((s) => s.bars.some((b) => b.repeatStart || b.repeatEnd || b.ending || b.segno || b.coda || marksOf(b).some((m) => ROAD.includes(m.id) && m.id !== 'end')));
@@ -75,7 +75,7 @@ export function roadIssue(chart: SongChart, t: (s: string) => string = (s) => s)
   const bs = chart.sections.flatMap((s) => s.bars), some = (re: RegExp) => bs.some((b) => hasMark(b, re)), at = (f: (b: ChartBar) => unknown) => bs.findIndex(f);
   let open = false; for (const b of bs) { if (b.repeatStart) open = true; if (b.repeatEnd) open = false; }
   if (open) return t('Now tap the bar it goes back from: Repeat to here.');
-  const one = at((b) => b.ending === 1); if (one >= 0) { const two = at((b) => (b.ending ?? 0) > 1); if (!bs.slice(one, two < 0 ? undefined : two).some((b) => b.repeatEnd)) return t('The 1st ending goes back from its last bar: Repeat to here.'); if (two < 0) return t('Now tap the bar where the 2nd ending starts.'); }
+  const one = at((b) => b.ending === 1); if (one >= 0) { const two = at((b) => (b.ending ?? 0) > 1); if (!bs.slice(one, two < 0 ? undefined : two).some((b) => b.repeatEnd)) return t('The 1st ending goes back from its last bar: Repeat to here.'); if (two < 0 && endingsOf(bs[one]).length < 2) return t('Now tap the bar where the 2nd ending starts.'); }
   if (some(/^ds/) && !bs.some((b) => b.segno)) return t('D.S. goes back to a segno. Tap that bar and add it.');
   const codas = bs.filter((b) => b.coda || hasMark(b, /^to-coda$/)).length;
   if (some(/al-coda$/) && codas < 2) return codas ? t('Al Coda needs two coda signs: where to leave, and where to land.') : t('Now add the coda sign twice: where to leave, and where to land.');
@@ -87,7 +87,7 @@ export function roadIssue(chart: SongChart, t: (s: string) => string = (s) => s)
 export type RoadKey = 'start' | 'end' | 'one' | 'two' | 'segno' | 'coda' | 'fine' | 'last' | 'ds-al-coda' | 'ds-al-fine' | 'dc-al-coda' | 'dc-al-fine';
 export const JUMPS: Partial<Record<RoadKey, string>> = { 'ds-al-coda': 'D.S. al Coda', 'ds-al-fine': 'D.S. al Fine', 'dc-al-coda': 'D.C. al Coda', 'dc-al-fine': 'D.C. al Fine' };
 export const onBar = (b: ChartBar, k: RoadKey): boolean =>
-  k === 'start' ? !!b.repeatStart : k === 'end' ? !!b.repeatEnd : k === 'one' ? b.ending === 1 : k === 'two' ? b.ending === 2 : k === 'segno' ? !!b.segno : k === 'coda' ? !!b.coda || hasMark(b, /^to-coda$/) : k === 'last' ? !!b.final : marksOf(b).some((m) => m.id === k);
+  k === 'start' ? !!b.repeatStart : k === 'end' ? !!b.repeatEnd : k === 'one' ? endingsOf(b).includes(1) : k === 'two' ? endingsOf(b).includes(2) : k === 'segno' ? !!b.segno : k === 'coda' ? !!b.coda || hasMark(b, /^to-coda$/) : k === 'last' ? !!b.final : marksOf(b).some((m) => m.id === k);
 /** Some marks off, one on; the rest of what is written there keeps its letters. */
 const withText = (b: ChartBar, drop: RegExp, add?: string): ChartBar => {
   const was = textPieces(b.text), kept = was.filter((p) => !drop.test(p.mark.id)), { text = '', ...r } = b;
@@ -104,7 +104,7 @@ export function toggleRoad(b: ChartBar, k: RoadKey): ChartBar {
   switch (k) {
     case 'start': return { ...b, repeatStart: v };
     case 'end': return { ...(on ? setTimes(b, 2) : b), repeatEnd: v };
-    case 'one': case 'two': return { ...b, ending: on ? undefined : k === 'one' ? 1 : 2 };
+    case 'one': case 'two': { const n = k === 'one' ? 1 : 2; return withEndings(b, on ? endingsOf(b).filter((x) => x !== n) : [n]); }
     case 'segno': return { ...b, segno: v };
     case 'coda': return { ...withText(b, /^to-coda$/), coda: v };
     case 'last': return { ...b, final: v };

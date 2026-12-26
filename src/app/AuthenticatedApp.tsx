@@ -6151,7 +6151,7 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
           let pos = 0;
           data.setlist.forEach((set: any, setIdx: number) => {
             for (const song of (set?.songs || [])) {
-              if (song?.songId) songs.push({ song_id: song.songId, position: pos++, set_number: setIdx + 1, ...(song.key && song.uid ? { key: song.key } : {}) });
+              if (song?.songId) songs.push({ song_id: song.songId, position: pos++, set_number: setIdx + 1, ...(song.uid ? { key: song.key || null } : {}) });
             }
           });
         }
@@ -6200,7 +6200,7 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
             // wizard loaded: someone else's newer setlist is never overwritten.
             const previous = await saveExistingGigSetlist(
               existingId,
-              songs.map(({ song_id, set_number, key }) => ({ song_id, set_number, ...(key ? { key } : {}) })),
+              songs.map(({ song_id, set_number, key }) => ({ song_id, set_number, ...(key !== undefined ? { key } : {}) })),
               data._setlistExpected
             );
             setlistChange.current = {

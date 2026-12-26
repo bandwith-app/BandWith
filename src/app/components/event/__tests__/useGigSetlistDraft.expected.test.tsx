@@ -71,7 +71,7 @@ describe('useGigSetlistDraft save', () => {
     expect(ok).toBe(true);
     const [, rows] = replaceSetlistSongs.mock.calls[0];
     expect(rows).toEqual([
-      { id: 'r2', song_id: 'B', set_number: 1 }, { id: 'r3', song_id: 'A', set_number: 1 }, { song_id: 'C', set_number: 1 },
+      { id: 'r2', song_id: 'B', set_number: 1 }, { id: 'r3', song_id: 'A', set_number: 1 }, { song_id: 'C', set_number: 1, key: null },
     ]);
   });
 

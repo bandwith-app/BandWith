@@ -6,7 +6,7 @@
  * - `{ … }` plays twice ("3x" / "x4" written in the repeat: that many times);
  *   a `}` with no `{` repeats from the start, or from the last double bar;
  *   "4x" on a bar with no repeat sign repeats its section that many times.
- * - 1st / 2nd / 3rd endings: pass n plays ending n; a pass with no ending of
+ * - 1st / 2nd / 3rd endings: pass n plays ending n ("1, 2": both times); a pass with no ending of
  *   its own plays the last one.
  * - D.C. (back to the start) and D.S. (back to the segno), "al Coda" (on the
  *   way, the first coda sign — or "To Coda" — jumps to the next coda after
@@ -21,7 +21,7 @@
  * Pure: no React, no clock. A malformed road map never loops forever
  * (MAX_BARS).
  */
-import type { ChartBar, SongChart } from './ireal';
+import { endingsOf, type ChartBar, type SongChart } from './ireal';
 import { textSymbols, type TextSymbol } from './musicSymbols';
 import { DEFAULT_TIME, normalizeTime } from './meter';
 
@@ -106,7 +106,7 @@ function repeatTotal(cells: Cell[], start: number): number {
   for (let j = start; j < cells.length; j++) {
     const c = cells[j];
     if (j > start && c.data.repeatStart) break;
-    if (c.data.ending) total = Math.max(total, c.data.ending);
+    if (c.data.ending) total = Math.max(total, ...endingsOf(c.data));
     else if (closed) break;
     const n = timesOf(c);
     if (n && n >= 2) total = Math.max(total, Math.min(n, 16));
@@ -130,8 +130,9 @@ function endingFor(cells: Cell[], from: number, pass: number): number {
   for (let j = from; j < cells.length; j++) {
     const d = cells[j].data;
     if (j > from && d.repeatStart) break;
-    if (d.ending === pass) return j;
-    if (d.ending && d.ending < pass) last = j;
+    const its = endingsOf(d);
+    if (its.includes(pass)) return j;
+    if (its.length && Math.max(...its) < pass) last = j;
     // Past the last ending of this group: a bar with no ending after one that closed the repeat.
     if (!d.ending && j > from && cells[j - 1].data.repeatEnd) break;
   }
@@ -220,7 +221,7 @@ export function unrollChart(chart: SongChart | null | undefined, opts: { time?: 
 
     if (d.ending) {
       const pass = rep?.pass ?? (jump ? (jump.until === 'ending' && jump.ending ? jump.ending : 99) : 1);
-      if (d.ending !== pass) {
+      if (!endingsOf(d).includes(pass)) {
         const j = endingFor(cells, i, pass);
         if (j > i) {
           i = j;
@@ -246,7 +247,7 @@ export function unrollChart(chart: SongChart | null | undefined, opts: { time?: 
 
     // Al Fine / al ending: the song ends here.
     if (jump && (jump.until === 'fine' || jump.until === 'end') && (has(c, 'fine', 'end') || d.end) && i < jump.from) break;
-    if (jump && jump.until === 'ending' && d.ending && d.ending === jump.ending && d.final) break;
+    if (jump && jump.until === 'ending' && jump.ending && endingsOf(d).includes(jump.ending) && d.final) break;
 
     // Al Coda: the first coda sign on the way jumps to the coda after the D.C./D.S.
     if (jump?.until === 'coda' && codas.includes(i)) {

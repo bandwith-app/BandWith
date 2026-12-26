@@ -19,6 +19,7 @@ import { formValuesOf, joinChordsLink, splitChordsLink } from './songEdit';
 import { songUpdatePayload, type SongFormValues } from './songPayload';
 import { chartSectionChords, editableLyrics, parseLine, textSections } from './songFormat';
 import { isChordToken } from './lyrics';
+import { phrasesSigned } from './transpose';
 import { isStoredSongFile, safeHttpsUrl } from './services/songFiles';
 import { filesOf, placeFiles } from './songAudio';
 import { linesPlacedAgain, type ClockRow, type LineTimes } from './lrc';
@@ -188,6 +189,8 @@ export const sameField = (k: DraftField, a: SongDraft, b: SongDraft): boolean =>
   if (k === 'audio' || k === 'track' || k === 'score') return slotValue(a[k]) === slotValue(b[k]) && (a[k].file === b[k].file || (!a[k].file && !b[k].file));
   if (k === 'bandNotes' || k === 'chordsUrl') return a[k].trim() === b[k].trim();
   if (k === 'genres') return a.genres.join(',').toLowerCase() === b.genres.join(',').toLowerCase();
+  // What a phrase says of its chart is put on when it is saved, and is nobody's change.
+  if (k === 'chart') return stable(a.chart && phrasesSigned(a.chart)) === stable(b.chart && phrasesSigned(b.chart));
   // Not in the song's row: any here are changes.
   if (k === 'pages') return a.pages === b.pages || (!a.pages && !b.pages);
   if (k === 'clock') {
@@ -308,7 +311,7 @@ export function draftChanges(song: Song, draft: SongDraft, chordsLabel = 'Chords
     const next = joinChordsLink(draft.bandNotes, draft.chordsUrl, chordsLabel);
     if (next !== (song.notes || '').trim()) out.notes = next || null;
   }
-  if (!sameField('chart', opened, draft)) out.chord_chart = draft.chart;
+  if (!sameField('chart', opened, draft)) out.chord_chart = draft.chart && phrasesSigned(draft.chart);
   // The signs are found again on the words, or the bars, saved with them. A song read without the
   // column (kept on a phone by an older app) is not written as if it had none.
   const wrote = !sameField('marks', opened, draft);

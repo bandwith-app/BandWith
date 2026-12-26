@@ -1,7 +1,7 @@
 import React from 'react';
 import { withoutPhrases } from '@/lib/songPage/charts';
 import { usePhrases } from '@/lib/songPage/prefs';
-import { chordLabel, type ChartBar, type SongChart } from '@/lib/ireal';
+import { chordLabel, endingsOf, type ChartBar, type SongChart } from '@/lib/ireal';
 import { chordTokenSymbol, textSymbols } from '@/lib/musicSymbols';
 import { unrollChart } from '@/lib/unrollChart';
 import { cuesOf } from '@/lib/songPage/play';
@@ -100,7 +100,7 @@ const Bar: React.FC<{ bar: ChartBar; muted: string; line: string; cell?: string;
       )}
       {a.top && (
         <span className="absolute left-[0.35em] right-[0.2em] top-[0.22em] flex items-center gap-[0.35em] text-[0.62em] leading-none">
-          {bar.ending && <MusicSymbol id="ending" n={bar.ending} className="pl-[1px] pt-[2px] font-mono text-[12px]" />}
+          {bar.ending && <MusicSymbol id="ending" n={endingsOf(bar).join(', ')} className="pl-[1px] pt-[2px] font-mono text-[12px]" />}
           {bar.segno && <MusicSymbol id="segno" size={1.7} page />}
           {bar.coda && !a.leave && <MusicSymbol id="coda" size={1.5} page />}
           {bar.fermata && <MusicSymbol id="fermata" size={1.4} />}

@@ -107,4 +107,22 @@ describe('Repertoire setlist editor: set blocks', () => {
     await waitFor(() => expect(svc.replaceSetlistSongs).toHaveBeenCalledTimes(1));
     expect(svc.replaceSetlistSongs.mock.calls[0][1]).toEqual([{ id: 'row-1', song_id: 'song-a', set_number: 1 }]);
   });
+
+  it('a song taken out and added again says its key: 188 gives it back the row it had, in another key', async () => {
+    svc.replaceSetlistSongs.mockResolvedValueOnce({ error: null, previous: [] });
+    render(<SetlistManagerView onClose={() => {}} />);
+    fireEvent.click(await screen.findByRole('tab', { name: /^setlists/i }));
+    fireEvent.click(await screen.findByText('Rooftop Session'));
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit' }));
+    await screen.findByDisplayValue('Rooftop Session');
+    fireEvent.click(screen.getAllByRole('button', { name: /^remove/i })[0]);
+    fireEvent.click(screen.getByRole('button', { name: 'New set' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'picker: add Empire State of Mind' }));
+    fireEvent.click(await screen.findByRole('button', { name: /save setlist/i }));
+    await waitFor(() => expect(svc.replaceSetlistSongs).toHaveBeenCalledTimes(1));
+    expect(svc.replaceSetlistSongs.mock.calls[0][1]).toEqual([
+      { id: 'row-2', song_id: 'song-b', set_number: 1 },
+      { song_id: 'song-a', set_number: 2, key: null },
+    ]);
+  });
 });
