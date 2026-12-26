@@ -606,7 +606,10 @@ export const RehearsalPollVoteSheet: React.FC<RehearsalPollVoteSheetProps> = ({
               )}
               {/* Status & Summary */}
               <div className="flex items-center gap-2 flex-wrap">
-                <Tag variant="accent">{votingClosed ? t('Voting closed') : hasUserVotedAny ? t('Voted') : declinedAll ? t('None of these dates') : t('Active')}</Tag>
+                {/* What happened here, to read: no lime (that is for the button). "Active" is already above the name. */}
+                {(votingClosed || hasUserVotedAny || declinedAll) && (
+                  <Tag variant="outline" className="border-sheet-foreground/40 text-sheet-foreground">{votingClosed ? t('Voting closed') : hasUserVotedAny ? t('Voted') : t('None of these dates')}</Tag>
+                )}
                 <span className="bw-body-sm text-sheet-foreground/85">
                   {voteByLabel ? `${t('Vote by {date}', { date: voteByLabel })} · ` : ''}
                   {t('{answered} of {total} answered', { answered: answeredCount, total: totalMembers })}
@@ -675,7 +678,7 @@ export const RehearsalPollVoteSheet: React.FC<RehearsalPollVoteSheetProps> = ({
                               <span className="bw-body-lg">
                                 {dayName(option.proposed_date)}
                               </span>
-                              {isWinning && <Tag variant="accent">{t('Top pick')}</Tag>}
+                              {isWinning && <Tag variant="outline" className="border-sheet-foreground/40 text-sheet-foreground">{t('Top pick')}</Tag>}
                             </span>
                             <span className="bw-body-sm text-sheet-foreground/70">
                               {clockRange(option.start_time, option.end_time)} · {t('{count}/{total} available', { count: option.vote_count || 0, total: totalMembers })}
