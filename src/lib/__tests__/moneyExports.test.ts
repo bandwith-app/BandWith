@@ -58,7 +58,7 @@ const L: ExportLabels = {
   deposit: 'Deposit', balance: 'Balance', payment: 'Payment', approx: 'Recorded before payment dates: gig date used',
   category: 'Category', title: 'Description', distance: 'Distance', unit: 'Unit', rate: 'Rate', irsRate: 'IRS rate on that date',
   paidOn: 'Sent on', musician: 'Musician', method: 'Method', methods: { zelle: 'Zelle', venmo: 'Venmo', paypal: 'PayPal', cash: 'Cash', check: 'Check', bank: 'Bank transfer' },
-  name: 'Name', type: 'Type', member: 'Musician', deputy: 'Sub', gigs: 'Gigs', paidInYear: 'Received by musicians in {year}', stillToPay: 'Still owed', unconfirmed: 'Sent, not received yet', closed: 'Closed by the admin', agreed: 'Agreed (not marked paid)',
+  name: 'Name', type: 'Type', member: 'Musician', deputy: 'Sub', gigs: 'Gigs', paidInYear: 'Received by musicians in {year}', stillToPay: 'Still owed', unconfirmed: 'Sent, not received yet', closed: 'Closed by the admin', agreed: 'Agreed (not marked paid)', noFee: 'No fee set',
   w9: 'W-9 on file', reaches1099: 'At or over the 1099-NEC threshold', yes: 'Yes', no: 'No', total: 'Total',
   threshold: '1099-NEC threshold for payments made in {year}: {amount}', notAdvice: 'A helper for your records, not tax advice.', unknown: 'Unknown musician', untitled: 'Untitled',
 };
@@ -193,6 +193,13 @@ describe('year-end pack', () => {
     expect(out).toContain('Total,,,2350.10,550.20,400.50,USD,,');
     expect(out).toContain('"1099-NEC threshold for payments made in 2026: $2,000.00"');
     expect(out).toContain('"A helper for your records, not tax advice."');
+  });
+
+  it('a sub booked with no fee: the words in the file, never a zero', () => {
+    const free = parseOverviewRows({ gigs: [{ id: 'g', title: 'Loft party', event_date: '2026-05-02', status: 'completed', event_type: 'gig', currency: 'USD', fee: 500 }], payouts: [], deputies: [{ event_id: 'g', deputy_id: 'd-dee', name: 'Dee Park', fee: null }], expenses: [] });
+    const out = lines(yearEndCsv(yearEndPack(free, { year: 2026, us: true, currency: 'USD' }), L, 'USD'));
+    expect(out).toContain('Dee Park,Sub,1,,,No fee set,USD,No,No');
+    expect(out).toContain('Total,,,0.00,0.00,0.00,USD,,');
   });
 
   it('the CSV elsewhere: totals per musician only', () => {

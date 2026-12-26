@@ -12,10 +12,10 @@ import { RemindClientSheet } from './RemindClientSheet';
 import { SkeletonRows } from '@/app/components/ui/EmptyState';
 
 /** There is something to send: the balance of a quote, or a message of the admin's own once the gig has passed. */
-export const canAsk = (c: OwingClient) => !!c.quoteId || c.state !== 'notYet';
+export const canAsk = (c: OwingClient) => (!!c.quoteId && !c.rest) || c.state !== 'notYet';
 /** The word of the button, the same in Money and on Home. */
-export const askWord = (c: Pick<OwingClient, 'asked' | 'quoteId'>, t: ReturnType<typeof useT>) =>
-  c.asked || !c.quoteId ? t('Remind') : t('Ask for the balance');
+export const askWord = (c: Pick<OwingClient, 'asked' | 'quoteId' | 'rest'>, t: ReturnType<typeof useT>) =>
+  c.asked || !c.quoteId || c.rest ? t('Remind') : t('Ask for the balance');
 
 /**
  * Loads the gig's quote, then opens the existing final balance sheet (a reminder is sent only
@@ -51,7 +51,7 @@ const BalanceLayer: React.FC<{ client: OwingClient; open: boolean; resume: numbe
     );
   }
   // The client never accepted this quote: it has no balance to ask or to close. The admin's own message, and Mark as paid.
-  if (load.data.status !== 'ACCEPTED') return <RemindClientSheet open={open} onClose={onClose} client={client} bandName={bandName} onOpenEvent={onOpenEvent} onChanged={onChanged} />;
+  if (load.data.status !== 'ACCEPTED') return <RemindClientSheet open={open} onClose={onClose} client={client} bandId={bandId} bandName={bandName} onOpenEvent={onOpenEvent} onChanged={onChanged} />;
   return (
     <BalanceRequestSheet
       open={open}
@@ -80,7 +80,8 @@ const BalanceLayer: React.FC<{ client: OwingClient; open: boolean; resume: numbe
 
 /**
  * Asking a client who owes, from Money and from Home's "Your turn": `ask` opens the final
- * balance of the gig's quote, or, with no quote, a message of the admin's own; `layer` is
+ * balance of the gig's quote, or, with no quote (or only the rest of a price raised after it was
+ * paid: that balance is closed), a message of the admin's own; `layer` is
  * rendered by the page. `wayBack` names the page that asks: Pricing hands back to that one.
  */
 export function useAskClient({ bandId, bandName, wayBack, onChanged, onOpenEvent, onOpenBandSettings }: {
@@ -95,8 +96,8 @@ export function useAskClient({ bandId, bandName, wayBack, onChanged, onOpenEvent
   const [balance, setBalance] = useState<{ client: OwingClient; open: boolean; resume: number } | null>(null);
   const ask = (c: OwingClient) => setBalance((b) => ({ client: c, open: true, resume: b?.client.eventId === c.eventId ? b.resume : 0 }));
   const reopen = useWayBack<OwingClient>(`balance:${wayBack}:${bandId}`, (c) => setBalance((b) => ({ client: c, open: true, resume: (b?.client.eventId === c.eventId ? b.resume : 0) + 1 })));
-  const layer = !balance ? null : !balance.client.quoteId ? (
-    <RemindClientSheet key={balance.client.eventId} open={balance.open} onClose={() => setBalance(null)} client={balance.client} bandName={bandName} onOpenEvent={onOpenEvent} onChanged={onChanged} />
+  const layer = !balance ? null : !balance.client.quoteId || balance.client.rest ? (
+    <RemindClientSheet key={balance.client.eventId} open={balance.open} onClose={() => setBalance(null)} client={balance.client} bandId={bandId} bandName={bandName} onOpenEvent={onOpenEvent} onChanged={onChanged} />
   ) : (
     <BalanceLayer
       key={balance.client.eventId}

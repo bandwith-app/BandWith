@@ -137,6 +137,22 @@ describe('EventDetail: payouts paid and confirmed (221)', () => {
     expect(next.getByRole('button', { name: 'Money', hidden: true })).toBeInTheDocument();
   });
 
+  // Dec 26: marked paid, then cancelled and given back. Once the toast had gone, nothing could take it back and the
+  // whole fee stayed in the money received.
+  it('a cancelled gig marked paid keeps its Undo, also with the fee put to 0; not paid, there is nothing to mark', async () => {
+    mocks.members = lineup();
+    mocks.prefs.mockResolvedValue({ data: {}, error: null });
+    for (const price of ['1000', '0']) {
+      render(<EventDetail event={gig({ status: 'DRAFT', cancelled: true, price, paymentStatus: 'paid' })} onClose={vi.fn()} onEventUpdated={mocks.updated} isAdmin currentUserId="admin" />);
+      const sheet = await feeSheet();
+      fireEvent.click(within(sheet.getByTestId('client-payment')).getByRole('button', { name: 'Undo' }));
+      await vi.waitFor(() => expect(mocks.setGigPaid).toHaveBeenLastCalledWith('evt-a', false));
+      cleanup();
+    }
+    render(<EventDetail event={gig({ status: 'DRAFT', cancelled: true, paymentStatus: 'pending' })} onClose={vi.fn()} isAdmin currentUserId="admin" />);
+    expect((await feeSheet()).queryByTestId('client-payment')).toBeNull();
+  });
+
   it('no fee set, or to be discussed: nothing to mark as paid', async () => {
     mocks.members = lineup();
     mocks.prefs.mockResolvedValue({ data: {}, error: null });

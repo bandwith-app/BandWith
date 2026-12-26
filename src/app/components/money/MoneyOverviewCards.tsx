@@ -11,7 +11,7 @@ import { currencySymbol, getActiveSymbol } from '@/lib/currency';
 import { moneyWithCents } from '@/lib/gigExpenses';
 import { invoiceNumber } from '@/lib/invoice';
 import { getLocale } from '@/lib/i18n';
-import type { MoneyOverview, MusicianYear, OtherCurrencyTotals, OverviewGigLine, OwingClient, OverviewTotals } from '@/lib/moneyOverview';
+import type { MoneyOverview, MusicianYear, OtherCurrencyTotals, OverviewGigLine, OwingClient, UnsettledGig, OverviewTotals } from '@/lib/moneyOverview';
 import { DotAmount } from '@/app/components/strong/DotAmount';
 import { useCardOpen } from '@/app/hooks/useCardOpen';
 import { askWord, canAsk, useAskClient } from './useAskClient';
@@ -287,12 +287,39 @@ const OwingRow: React.FC<{ c: OwingClient; first: boolean; number: string | null
   );
 };
 
+/** "How much did the client pay?" is asked on the gig: this says why its money isn't sure yet, and opens it. */
+const UnsettledRow: React.FC<{ g: UnsettledGig; onOpen?: () => void }> = ({ g, onOpen }) => {
+  const t = useT();
+  const body = (
+    <>
+      <span className="flex-1 min-w-0 flex flex-col gap-1">
+        <span className="bw-label-xs text-muted-foreground">{t('Not settled')}</span>
+        <span className={cn(ROW_TITLE, 'line-clamp-2 [overflow-wrap:break-word]')}>{g.title || g.client || t('Untitled')}</span>
+        <span className="bw-body-sm text-muted-foreground [overflow-wrap:anywhere]">
+          {t('{paid} was marked as paid, the price is now {price}.', { paid: overviewMoney(g.paid, g.currency), price: overviewMoney(g.price, g.currency) })}
+        </span>
+      </span>
+      {onOpen && <ChevronRight className="w-5 h-5 text-muted-foreground shrink-0 self-center" aria-hidden />}
+    </>
+  );
+  const cls = 'w-full min-w-0 min-h-14 flex items-start gap-3 px-4 py-3 text-left';
+  return onOpen ? (
+    <button type="button" onClick={onOpen} className={cn(cls, 'focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foreground')}>
+      {body}
+    </button>
+  ) : (
+    <div className={cls}>{body}</div>
+  );
+};
+
 /** What the clients owe, one total per currency (180); nobody owes: null. */
 export const owingTotal = (owing: OwingClient[]): string | null =>
   owing.length > 0 ? sumsByCurrency(owing.map((c) => ({ amount: c.due, currency: c.currency }))) : null;
 
 export const ClientsOweCard: React.FC<{
   owing: OwingClient[];
+  /** What was paid isn't settled on these: under the clients who owe, each opens its gig. */
+  unsettled?: UnsettledGig[];
   /** Its name and total are already on screen, right above (the Duo as a laptop: on the upright half). */
   bare?: boolean;
   bandId: string;
@@ -302,7 +329,7 @@ export const ClientsOweCard: React.FC<{
   onOpenEvent?: (eventId: string) => void;
   /** Pricing → Payment, from the balance sheet's "Set up payments" (178); `afterClose` runs when Pricing closes (183). */
   onOpenBandSettings?: (afterClose?: () => void) => void;
-}> = ({ owing, bare, bandId, bandName, onChanged, onOpenEvent, onOpenBandSettings }) => {
+}> = ({ owing, unsettled = [], bare, bandId, bandName, onChanged, onOpenEvent, onOpenBandSettings }) => {
   const t = useT();
   const { ask, layer } = useAskClient({ bandId, bandName, wayBack: 'owing', onChanged, onOpenEvent, onOpenBandSettings });
   const payment = useMarkPaid(onChanged);
@@ -325,12 +352,21 @@ export const ClientsOweCard: React.FC<{
                 number={number}
                 onAsk={ask}
                 // No quote: there is no balance sheet to close it from. With one, "Mark as paid" is in it.
-                onMarkPaid={!c.quoteId && c.state !== 'notYet' && payment.online ? () => void payment.mark(c.eventId, true) : undefined}
+                onMarkPaid={(!c.quoteId || c.rest) && c.state !== 'notYet' && payment.online ? () => void (c.rest ? payment.rest(c.eventId) : payment.mark(c.eventId, true)) : undefined}
                 marking={payment.busy === c.eventId}
                 onOpenEvent={onOpenEvent}
               />
             );
           })}
+        </ul>
+      )}
+      {unsettled.length > 0 && (
+        <ul className="rounded-[24px] bg-card text-card-foreground overflow-hidden divide-y divide-border" aria-label={t('Not settled')} data-testid="money-unsettled">
+          {unsettled.map((g) => (
+            <li key={g.eventId}>
+              <UnsettledRow g={g} onOpen={onOpenEvent ? () => onOpenEvent(g.eventId) : undefined} />
+            </li>
+          ))}
         </ul>
       )}
       {layer}

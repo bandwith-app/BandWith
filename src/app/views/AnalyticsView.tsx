@@ -441,6 +441,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboard
     overview && bandId ? (
       <ClientsOweCard
         owing={overview.owing}
+        unsettled={overview.unsettled}
         bare={laptop && overview.owing.length > 0}
         bandId={String(bandId)}
         bandName={selectedBand?.name || ''}

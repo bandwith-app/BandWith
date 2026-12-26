@@ -1,0 +1,208 @@
+/**
+ * 338 on screen. A price changed after "Paid" was never asked about: the new price counted as money in. And how
+ * much was kept of a cancelled gig could not be said at all.
+ */
+import React from 'react';
+import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
+import { act, render, screen, fireEvent, cleanup, within } from '@testing-library/react';
+
+const db = vi.hoisted(() => ({ row: {} as Record<string, unknown>, writes: [] as Record<string, unknown>[], deposit: null as number | null }));
+const language = vi.hoisted(() => ({ of: vi.fn() }));
+vi.mock('@/lib/services/clientLanguage', () => ({ clientLanguage: language.of }));
+vi.mock('@/lib/supabase', () => ({
+  supabase: {
+    rpc: vi.fn(async () => ({ data: null, error: null })),
+    from: (name: string) =>
+      name === 'quote_links'
+        ? { select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { deposit_received_amount: db.deposit }, error: null }) }) }) }
+        : { update: (v: Record<string, unknown>) => (db.writes.push(v), { eq: () => ({ select: async () => ({ data: [{ id: 'e1' }], error: null }) }) }) },
+  },
+}));
+vi.mock('@/lib/services/eventPrivate', () => ({ getEventPrivate: async () => ({ data: [{ event_id: 'e1', private: db.row }], error: null }) }));
+const toast = vi.hoisted(() => vi.fn());
+vi.mock('@/lib/appToast', () => ({ showAppToast: (...a: unknown[]) => toast(...a) }));
+vi.setConfig({ testTimeout: 60_000 });
+
+import { PaidPriceHost } from '../PaidPriceSheet';
+import { KeptMoney } from '../KeptMoney';
+import { ClientsOweCard } from '../MoneyOverviewCards';
+import { RemindClientSheet } from '../RemindClientSheet';
+import { tellPriceSaved } from '@/lib/paidAmount';
+import { setActiveCurrency } from '@/lib/currency';
+import type { OwingClient } from '@/lib/moneyOverview';
+
+const money = (n: number) => `$${n}`;
+beforeEach(() => {
+  setActiveCurrency('USD', 'band-1', true);
+  localStorage.clear();
+  db.writes.length = 0;
+  db.deposit = null;
+  toast.mockClear();
+});
+afterEach(cleanup);
+
+const saved = async (row: Record<string, unknown>) => {
+  db.row = { payment_status: 'paid', deposit_paid: false, paid_later_amount: null, paid_later_on: null, kept_amount: null, ...row };
+  await act(async () => tellPriceSaved('e1'));
+};
+
+describe('the price of a paid gig is saved', () => {
+  const host = () => render(<PaidPriceHost gigOf={() => ({ title: 'Friday late set', currency: null })} />);
+
+  it('raised: is the rest still to collect; "Yes" writes nothing, and it is asked once', async () => {
+    host();
+    await saved({ fee: 700, paid_amount: 600 });
+    const ask = await screen.findByRole('dialog', { name: '$600 was paid. Is the other $100 still to collect?' });
+    expect(ask.textContent).toContain('Friday late set');
+    fireEvent.click(within(ask).getByRole('button', { name: 'Yes, still to collect' }));
+    expect(db.writes).toEqual([]);
+    await saved({ fee: 700, paid_amount: 600 });
+    await vi.waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    // Another price is another question.
+    await saved({ fee: 800, paid_amount: 600 });
+    expect(await screen.findByRole('dialog', { name: '$600 was paid. Is the other $200 still to collect?' })).toBeTruthy();
+  });
+
+  it('raised, "No, it’s all paid": the whole price is on record, with an Undo', async () => {
+    host();
+    await saved({ fee: 700, paid_amount: 600 });
+    fireEvent.click(await screen.findByRole('button', { name: 'No, it’s all paid' }));
+    await vi.waitFor(() => expect(db.writes).toEqual([{ paid_amount: 700, kept_amount: null }]));
+    await vi.waitFor(() => expect(toast).toHaveBeenCalledWith('Saved', 'success', expect.objectContaining({ label: 'Undo' })));
+  });
+
+  it('lowered (a price typed wrong): how much did the client pay, nothing chosen, any amount', async () => {
+    host();
+    await saved({ fee: 600, paid_amount: 6000 });
+    const ask = await screen.findByRole('dialog', { name: 'How much did the client pay?' });
+    expect(ask.textContent).toContain('$6,000 was marked as paid, the price is now $600.');
+    expect(within(ask).queryByRole('radio', { checked: true })).toBeNull();
+    const save = within(ask).getByRole('button', { name: 'Save' }) as HTMLButtonElement;
+    expect(save.disabled).toBe(true);
+    fireEvent.click(within(ask).getByRole('radio', { name: /Another amount/ }));
+    fireEvent.change(within(ask).getByLabelText('Amount'), { target: { value: '450' } });
+    fireEvent.click(save);
+    await vi.waitFor(() => expect(db.writes).toEqual([{ paid_amount: 450, kept_amount: null }]));
+  });
+
+  it('nothing is asked when it is settled, not paid, or on a database before 338', async () => {
+    host();
+    for (const row of [{ fee: 600, paid_amount: 600 }, { fee: 700, paid_amount: null, payment_status: 'pending' }, { fee: 700, paid_amount: undefined }]) await saved(row);
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+});
+
+describe('how much was kept of a cancelled gig', () => {
+  it('not answered until the admin says it, and nothing is chosen for them', async () => {
+    const onChanged = vi.fn();
+    render(<KeptMoney eventId="e1" received={600} kept={null} money={money} onChanged={onChanged} />);
+    expect(screen.getByTestId('kept-money').textContent).toContain('The client had paid $600. How much did you keep? Not answered yet.');
+    fireEvent.click(screen.getByRole('button', { name: 'Say how much' }));
+    const ask = screen.getByRole('dialog', { name: 'How much did you keep?' });
+    expect((within(ask).getByRole('button', { name: 'Save' }) as HTMLButtonElement).disabled).toBe(true);
+    // More than there was is refused before it is sent.
+    fireEvent.click(within(ask).getByRole('radio', { name: /Another amount/ }));
+    fireEvent.change(within(ask).getByLabelText('Amount'), { target: { value: '700' } });
+    expect((within(ask).getByRole('button', { name: 'Save' }) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(within(ask).getByRole('radio', { name: /A quarter of it/ }));
+    fireEvent.click(within(ask).getByRole('button', { name: 'Save' }));
+    await vi.waitFor(() => expect(db.writes).toEqual([{ kept_amount: 150 }]));
+    await vi.waitFor(() => expect(onChanged).toHaveBeenCalled());
+  });
+
+  it('answered: it says how much, and only a deposit counts what the quote recorded as received', async () => {
+    db.deposit = 300;
+    const { rerender } = render(<KeptMoney eventId="e1" received={200} depositOf="q1" kept={300} money={money} />);
+    expect(await screen.findByText(/The client had paid \$300\./)).toBeTruthy();
+    expect(screen.getByText('You kept $300.')).toBeTruthy();
+    rerender(<KeptMoney eventId="e1" received={200} depositOf="q1" kept={0} money={money} />);
+    expect(screen.getByText('You kept nothing.')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Change' })).toBeTruthy();
+  });
+});
+
+const owes = (o: Partial<OwingClient> = {}): OwingClient => ({
+  eventId: 'e1', currency: null, quoteId: 'q1', client: 'Harbor Room', title: 'Friday late set', gigDate: '2026-11-14', due: 100, dueDate: null, since: '2026-11-14', state: 'collect', late: false, daysLate: 0, asked: false, invoice: null, rest: true, ...o,
+} as OwingClient);
+
+describe('Money', () => {
+  it('what is left of a raised price: a reminder, and Mark as paid records only the rest, also with a quote', async () => {
+    db.row = { fee: 700, payment_status: 'paid', paid_amount: 600, paid_later_amount: null, paid_later_on: null, kept_amount: null };
+    render(<ClientsOweCard owing={[owes()]} bandId="band-1" bandName="Velvet Static" onChanged={vi.fn()} />);
+    expect(screen.getByRole('button', { name: 'Remind: Harbor Room' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Mark as paid: Harbor Room' }));
+    await vi.waitFor(() => expect(db.writes).toEqual([{ paid_amount: 700, paid_later_amount: 100, kept_amount: null }]));
+  });
+
+  it('a gig not settled is said, and opens', () => {
+    const onOpenEvent = vi.fn();
+    render(<ClientsOweCard owing={[]} unsettled={[{ eventId: 'e1', title: 'Friday late set', client: null, currency: null, paid: 6000, price: 600 }]} bandId="band-1" bandName="Velvet Static" onChanged={vi.fn()} onOpenEvent={onOpenEvent} />);
+    const list = screen.getByTestId('money-unsettled');
+    expect(list.textContent).toBe('Not settledFriday late set$6,000 was marked as paid, the price is now $600.');
+    fireEvent.click(within(list).getByRole('button'));
+    expect(onOpenEvent).toHaveBeenCalledWith('e1');
+  });
+});
+
+describe('a reminder written before a payment', () => {
+  const sheet = (due: number) => render(<RemindClientSheet open onClose={vi.fn()} client={owes({ quoteId: null, rest: false, due })} bandId="band-1" bandName="Velvet Static" />);
+  const message = () => (screen.getByLabelText('Message') as HTMLTextAreaElement).value;
+  const ready = () => screen.findByLabelText('Message');
+
+  it('has the amount of now, keeps the person’s words, and says it changed', async () => {
+    sheet(600);
+    await ready();
+    fireEvent.change(screen.getByLabelText('Message'), { target: { value: 'Hi! $600 is still open. Coffee on me next time.' } });
+    cleanup();
+    sheet(350);
+    await ready();
+    expect(message()).toBe('Hi! $350 is still open. Coffee on me next time.');
+    expect(screen.getByTestId('remind-news').textContent).toContain('$350 still open');
+  });
+
+  it('one the person never touched is written again, with nothing to say', async () => {
+    sheet(600);
+    await ready();
+    cleanup();
+    sheet(350);
+    await ready();
+    expect(message()).toContain('$350 is still open');
+    expect(screen.queryByTestId('remind-news')).toBeNull();
+  });
+});
+
+describe('a reminder is in the client’s language', () => {
+  const sheet = (over = {}) => render(<RemindClientSheet open onClose={vi.fn()} client={owes({ quoteId: null, rest: false, due: 600, ...over })} bandId="band-1" bandName="Velvet Static" />);
+  const message = async () => ((await screen.findByLabelText('Message')) as HTMLTextAreaElement).value;
+  beforeEach(() => {
+    localStorage.clear();
+    language.of.mockReset().mockResolvedValue(null);
+  });
+
+  it('known (their quote, or the last one sent): the words are in it, and nothing is asked', async () => {
+    language.of.mockResolvedValue('es');
+    sheet({ quoteId: 'q1' });
+    expect(await message()).toContain('te recordamos que quedan pendientes');
+    expect(language.of).toHaveBeenCalledWith(expect.objectContaining({ quoteId: 'q1', bandId: 'band-1' }));
+    expect(screen.queryByTestId('remind-language')).toBeNull();
+  });
+
+  it('not known: it says to check it; picked once, it is remembered and the words follow', async () => {
+    sheet();
+    expect(await message()).toContain('a reminder that');
+    expect(screen.getByTestId('remind-language').textContent).toContain('Check the language');
+    fireEvent.click(screen.getByRole('button', { name: 'IT Italiano' }));
+    await vi.waitFor(async () => expect(await message()).toContain('ti ricordiamo'));
+    expect(screen.queryByTestId('remind-language')).toBeNull();
+    expect(Object.values(JSON.parse(localStorage.getItem('bw-doc-lang-v1') || '{}'))).toEqual(['it']);
+  });
+
+  it('the person’s own words are never rewritten by another language: offered', async () => {
+    sheet();
+    await message();
+    fireEvent.change(screen.getByLabelText('Message'), { target: { value: 'See you Friday, and $600 is open.' } });
+    fireEvent.click(screen.getByRole('button', { name: 'FR Français' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Write it again in Français' }));
+    expect(await message()).toContain('un petit rappel');
+  });
+});

@@ -18,6 +18,7 @@ export const EVENT_PUBLIC_COLUMNS =
 /** Columns returned by bw_event_private() to managers only. */
 export const EVENT_PRIVATE_COLUMNS = [
   'price', 'fee', 'pay', 'deposit_amount', 'deposit_paid', 'payment_status',
+  'paid_on', 'paid_amount', 'paid_later_amount', 'paid_later_on', 'kept_amount',
   'client_name', 'client_email', 'client_phone', 'client_company',
   'internal_notes', 'contract_url', 'contract_signed',
 ] as const;
@@ -42,7 +43,8 @@ export async function getEventPrivate(
   if (error && isMissingRpc(error as any)) {
     const legacy = await supabase
       .from('events')
-      .select(`id, ${EVENT_PRIVATE_COLUMNS.join(', ')}`)
+      // The columns of 212 and 338 came long after this function.
+      .select(`id, ${EVENT_PRIVATE_COLUMNS.filter((c) => !/^(paid|kept)_/.test(c)).join(', ')}`)
       .in('id', ids);
     if (legacy.error) return { data: [], error: errorFrom(legacy.error) };
     return {

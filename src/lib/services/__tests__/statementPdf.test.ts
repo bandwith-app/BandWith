@@ -108,6 +108,12 @@ describe('statement PDF', () => {
     expect(out).toContain('not a tax form');
   });
 
+  it('a gig with no fee says so, and one cancelled after it was paid says it was canceled', () => {
+    const out = text(buildStatementPdfBytes({ ...input, rows: [{ ...rows[0], cancelled: true }, { ...rows[1], fee: 0 }] }));
+    expect(out).toContain('(No fee set) Tj');
+    expect(out).toContain('(The gig was canceled) Tj');
+  });
+
   it('no gigs in the period says so', () => {
     const out = text(buildStatementPdfBytes({ ...input, rows: [] }));
     expect(out).toContain('No gigs in this period.');

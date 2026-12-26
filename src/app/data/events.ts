@@ -67,6 +67,10 @@ bookedUserIds?: string[];
   occurrence_of?: string | number;
   /** 'tbd': the fee is still to be discussed (the date is confirmed anyway). */
   paymentStatus?: 'pending' | 'partial' | 'paid' | 'tbd';
+  /** What the client had paid, the part that came later, what was kept after a cancelled gig (338, lib/paidAmount). Absent: a database before 338. */
+  paidAmount?: number | null;
+  paidLaterAmount?: number | null;
+  keptAmount?: number | null;
   depositAmount?: number;
   depositPaid?: boolean;
   dressCode?: string;
