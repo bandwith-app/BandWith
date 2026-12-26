@@ -1708,17 +1708,17 @@ const QuoteWizardForm: React.FC<
   );
 
   const calculatedDurationBadge = useMemo(() => {
-    if (!eventTimeStart || !eventTimeEnd) return `${setDuration}m`;
+    if (!eventTimeStart || !eventTimeEnd) return '';
     const [sh, sm] = eventTimeStart.split(':').map(Number);
     const [eh, em] = eventTimeEnd.split(':').map(Number);
-    if (isNaN(sh) || isNaN(sm) || isNaN(eh) || isNaN(em)) return `${setDuration}m`;
+    if (isNaN(sh) || isNaN(sm) || isNaN(eh) || isNaN(em)) return '';
     let totalMinutes = eh * 60 + em - (sh * 60 + sm);
     if (totalMinutes < 0) totalMinutes += 24 * 60;
-    if (totalMinutes === 0) return `${setDuration}m`;
+    if (totalMinutes === 0) return '';
     const hrs = Math.floor(totalMinutes / 60);
     const mins = totalMinutes % 60;
     return mins > 0 ? `${hrs}h ${mins}m` : `${hrs}h`;
-  }, [eventTimeStart, eventTimeEnd, setDuration]);
+  }, [eventTimeStart, eventTimeEnd]);
 
   const formattedDateStr = useMemo(() => {
     if (!eventDate) return t('DATE TBD');
@@ -2554,7 +2554,7 @@ const QuoteWizardForm: React.FC<
           lowerScreen ? 'items-end pb-[22vh]' : 'items-center'
         )}
       >
-        <p className="px-5 py-3 rounded-full bg-card bw-body-md text-foreground shadow-lg">{t('Loading your price list…')}</p>
+        <p className="px-5 py-3 rounded-full bg-card border border-border bw-body-md text-foreground">{t('Loading your price list…')}</p>
       </div>
     );
     return where === 'screen' && typeof document !== 'undefined' ? createPortal(layer, document.body) : layer;
@@ -2564,7 +2564,7 @@ const QuoteWizardForm: React.FC<
     pricingMissing && typeof document !== 'undefined'
       ? createPortal(
           <div
-            className="fixed inset-x-4 top-[calc(env(safe-area-inset-top,0px)+12px)] z-[185] mx-auto max-w-md bg-background rounded-[20px] shadow-lg"
+            className="fixed inset-x-4 top-[calc(env(safe-area-inset-top,0px)+12px)] z-[185] mx-auto max-w-md bg-background rounded-[20px] border border-border"
             onClick={() => setPricingMissing(false)}
           >
             {pricingMissingNotice}
@@ -3793,7 +3793,7 @@ const QuoteWizardForm: React.FC<
         : accommodationMode === 'client_provided'
           ? t('hotel paid by the client')
           : null,
-    customItems.length === 1 ? t('{count} custom item', { count: customItems.length }) : t('{count} custom items', { count: customItems.length }),
+    !customItems.length ? null : customItems.length === 1 ? t('{count} custom item', { count: customItems.length }) : t('{count} custom items', { count: customItems.length }),
   ]
     .filter(Boolean)
     .join(' · ');

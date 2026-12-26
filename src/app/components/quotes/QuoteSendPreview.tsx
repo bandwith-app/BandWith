@@ -173,7 +173,7 @@ export const QuoteSendPreview: React.FC<QuoteSendPreviewProps> = ({
               src={src}
               aria-describedby={summaryId}
               alt={t('Page {page} of {count}', { page: i + 1, count: pages.length })}
-              className="w-full h-auto rounded-[8px] bg-white shadow-[0_4px_20px_rgba(0,0,0,0.12)]"
+              className="w-full h-auto rounded-[8px] bg-white border border-border"
             />
             {pages.length > 1 && (
               <figcaption className="bw-label-xs text-muted-foreground text-center">

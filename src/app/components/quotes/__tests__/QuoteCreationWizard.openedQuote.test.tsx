@@ -78,12 +78,20 @@ const saveNow = async (onCreate: ReturnType<typeof vi.fn>) => {
   return onCreate.mock.calls[onCreate.mock.calls.length - 1][0] as Record<string, unknown>;
 };
 
+/** The title is under "Kind of event and details" (an edit is the page of a new quote). */
+const titleField = async () => {
+  await screen.findByText('Editing');
+  const head = screen.getByTestId('quote-event').querySelector('h3 > button')!;
+  if (head.getAttribute('aria-expanded') !== 'true') fireEvent.click(head);
+  return screen.findByDisplayValue('Year-end gala');
+};
+
 describe('the editor keeps the quote it was opened on (#293)', () => {
   it('handed another quote while open, Save never writes the open fields under the other id', async () => {
     const onCreate = vi.fn();
     const { rerender } = render(<QuoteCreationWizard initialData={gala as never} onClose={vi.fn()} onCreate={onCreate} />);
     await screen.findByText('Editing');
-    fireEvent.change(await screen.findByDisplayValue('Year-end gala'), { target: { value: 'My edited title' } });
+    fireEvent.change(await titleField(), { target: { value: 'My edited title' } });
 
     rerender(<QuoteCreationWizard initialData={birthday as never} onClose={vi.fn()} onCreate={onCreate} />);
     // Still the gala, with its own number.
@@ -102,7 +110,7 @@ describe('a save that changes no price keeps the prices and the date (#295, #125
     const onCreate = vi.fn();
     render(<QuoteCreationWizard initialData={gala as never} onClose={vi.fn()} onCreate={onCreate} />);
     await screen.findByText('Editing');
-    fireEvent.change(await screen.findByDisplayValue('Year-end gala'), { target: { value: 'Year-end gala 2027' } });
+    fireEvent.change(await titleField(), { target: { value: 'Year-end gala 2027' } });
     const saved = await saveNow(onCreate);
     expect(saved.soundFee).toBe(900);
     expect(saved.baseFee).toBe(3800);
@@ -114,7 +122,7 @@ describe('a save that changes no price keeps the prices and the date (#295, #125
     const onCreate = vi.fn();
     render(<QuoteCreationWizard initialData={gala as never} onClose={vi.fn()} onCreate={onCreate} />);
     await screen.findByText('Editing');
-    fireEvent.change(await screen.findByDisplayValue('Year-end gala'), { target: { value: 'Year-end gala!' } });
+    fireEvent.change(await titleField(), { target: { value: 'Year-end gala!' } });
     const saved = await saveNow(onCreate);
     expect(saved.validUntil).toBe('2099-12-01');
   });
@@ -123,7 +131,7 @@ describe('a save that changes no price keeps the prices and the date (#295, #125
     const onCreate = vi.fn();
     render(<QuoteCreationWizard initialData={{ ...gala, validUntil: '2020-01-01' } as never} onClose={vi.fn()} onCreate={onCreate} />);
     await screen.findByText('Editing');
-    fireEvent.change(await screen.findByDisplayValue('Year-end gala'), { target: { value: 'Year-end gala!' } });
+    fireEvent.change(await titleField(), { target: { value: 'Year-end gala!' } });
     const buttons = screen.getAllByRole('button', { name: /^save$/i });
     fireEvent.click(buttons[buttons.length - 1]);
     // The client has it (Discussing): the update would go out expired, so the app asks.
@@ -156,7 +164,7 @@ describe('a save keeps what the client page shows (#295, review #5)', () => {
     const onCreate = vi.fn();
     render(<QuoteCreationWizard initialData={legacy as never} onClose={vi.fn()} onCreate={onCreate} />);
     await screen.findByText('Editing');
-    fireEvent.change(await screen.findByDisplayValue('Year-end gala'), { target: { value: 'Year-end gala 2027' } });
+    fireEvent.change(await titleField(), { target: { value: 'Year-end gala 2027' } });
     const saved = await saveNow(onCreate);
     const before = clientQuoteItems(legacy as never, 'en');
     const after = clientQuoteItems({ ...legacy, ...saved } as never, 'en');
@@ -171,7 +179,7 @@ describe('a save keeps what the client page shows (#295, review #5)', () => {
     const onCreate = vi.fn();
     render(<QuoteCreationWizard initialData={old as never} onClose={vi.fn()} onCreate={onCreate} />);
     await screen.findByText('Editing');
-    fireEvent.change(await screen.findByDisplayValue('Year-end gala'), { target: { value: 'Year-end gala 2027' } });
+    fireEvent.change(await titleField(), { target: { value: 'Year-end gala 2027' } });
     const saved = await saveNow(onCreate);
     const before = pdfTravelTerms(old as never, 'en', '$');
     expect(before).toBe('Complete travel expenses included');
@@ -186,7 +194,7 @@ describe('a quote without a start time (review #9)', () => {
     const onCreate = vi.fn();
     render(<QuoteCreationWizard initialData={{ ...gala, eventTimeStart: '' } as never} onClose={vi.fn()} onCreate={onCreate} />);
     await screen.findByText('Editing');
-    fireEvent.change(await screen.findByDisplayValue('Year-end gala'), { target: { value: 'Year-end gala!' } });
+    fireEvent.change(await titleField(), { target: { value: 'Year-end gala!' } });
     const saved = await saveNow(onCreate);
     expect(saved.eventTimeStart || null).toBeNull();
   });
@@ -196,7 +204,7 @@ describe('a quote without a start time (review #9)', () => {
     const onCreate = vi.fn();
     render(<QuoteCreationWizard initialData={{ ...gala, eventTimeEnd: undefined } as never} onClose={vi.fn()} onCreate={onCreate} />);
     await screen.findByText('Editing');
-    fireEvent.change(await screen.findByDisplayValue('Year-end gala'), { target: { value: 'Year-end gala!' } });
+    fireEvent.change(await titleField(), { target: { value: 'Year-end gala!' } });
     const saved = await saveNow(onCreate);
     expect(saved.eventTimeEnd || null).toBeNull();
     expect(saved.eventTimeStart).toBe('19:00');
@@ -205,7 +213,7 @@ describe('a quote without a start time (review #9)', () => {
     const onCreate = vi.fn();
     render(<QuoteCreationWizard initialData={{ ...gala, eventTimeEnd: '22:45' } as never} onClose={vi.fn()} onCreate={onCreate} />);
     await screen.findByText('Editing');
-    fireEvent.change(await screen.findByDisplayValue('Year-end gala'), { target: { value: 'Year-end gala!' } });
+    fireEvent.change(await titleField(), { target: { value: 'Year-end gala!' } });
     expect((await saveNow(onCreate)).eventTimeEnd).toBe('22:45');
   });
 });
