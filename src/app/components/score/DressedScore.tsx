@@ -4,6 +4,7 @@ import { sectionLabel } from '@/lib/songFormat';
 import { useT } from '@/lib/i18n';
 import { dress, ROOM, type Linked, type Over } from '@/lib/songPage/score';
 import { ScoreSheet, scoreZoom, type Box, type NoteBox } from './ScoreSheet';
+import { NoteText } from '@/app/components/ui/Accidentals';
 
 /** The filler the engraver keeps a row's place with: one "m" at this size, in px. */
 const CHAR = 18;
@@ -115,7 +116,7 @@ const Marks: React.FC<{ boxes: Box[]; host: HTMLElement; over: Map<number, Over>
       {puts.map(({ i, line, over: v, at, x, y, right }) =>
         at === 'a' ? (
           <span key={`${i}a${line}`} data-bar-mark="a" data-of={i} className="absolute flex items-center gap-2 whitespace-nowrap" style={{ left: x, top: y + (v.cues.length > 1 ? (line - (v.cues.length - 1)) * 4 : 0) }}>
-            {!line && v.label && <span className="bw-label-md uppercase text-muted-foreground">{v.label.length > 2 ? sectionLabel(v.label, tr) : v.label}</span>}
+            {!line && v.label && <span className="bw-label-md uppercase text-muted-foreground"><NoteText text={v.label.length > 2 ? sectionLabel(v.label, tr) : v.label} /></span>}
             {!line && v.symbols.map((s) => <MusicSymbol key={s} id={s} size={1.4} page />)}
             {v.cues[line] && (
               <span data-cue className="rounded-[4px] border-[1.5px] border-current bg-background px-1 text-[12px] leading-[15px] font-bold">

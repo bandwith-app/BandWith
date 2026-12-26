@@ -334,6 +334,28 @@ export function lrcPlacedAgain(timing: unknown, before: ClockRow, after: ClockRo
 }
 
 /**
+ * Lines tapped along the recording: their moments in it stay when bar 1, the way the tempo is counted (÷2, ×2) or
+ * its tempo map change, on the same file. A BPM alone, with no map, is the band's own tempo: the lines keep their
+ * beats and follow it. Bars per line are the band's bars: never moved. null: nothing to change.
+ */
+export function tapsPlacedAgain(timing: unknown, before: ClockRow, after: ClockRow): LineTiming | null {
+  const t = asLineTiming(timing);
+  if (!t || t.from || t.mode !== 'tap' || !before.audio_url || before.audio_url !== after.audio_url) return null;
+  const old = clockOf(before);
+  const now = clockOf(after);
+  if (!(old.bpm && old.bpm > 0 && now.bpm && now.bpm > 0)) return null;
+  const sameFile = (old.firstDownbeatMs ?? 0) === (now.firstDownbeatMs ?? 0) && !old.tempo && !now.tempo;
+  if (sameFile && ![0.5, 2].includes(Math.round((now.bpm / old.bpm) * 100) / 100)) return null;
+  const place = (x: number) => Math.max(MIN_LINE_TICK, Math.round(ticksOfMs(msOfTicks(x, old), now) * 100) / 100);
+  const at = t.at.map(place);
+  if (at.every((x, i) => Math.abs(x - t.at[i]) < 0.02)) return null;
+  return { ...t, at, ...(t.over ? { over: t.over.map(([i, n]) => [i, Math.max(0.01, Math.round((place(t.at[i] + n) - at[i]) * 100) / 100)] as [number, number]) } : {}) };
+}
+
+/** Whichever way the lines were timed. */
+export const linesPlacedAgain = (timing: unknown, before: ClockRow, after: ClockRow): LineTiming | null => lrcPlacedAgain(timing, before, after) ?? tapsPlacedAgain(timing, before, after);
+
+/**
  * The times as the song keeps them, for the words it is saved with: lines
  * still there keep theirs (lineTimingCarry), new ones are named to tap again.
  * null with no BPM, or when nothing of the file's words is left.

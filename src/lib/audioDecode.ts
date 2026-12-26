@@ -1,30 +1,53 @@
 /**
- * Audio for the tempo map's review screen (plan part T4): the song's track
- * (or a click stem) decoded on the device, mono, at a lower rate; its
- * waveform; and the beats a map plays, for the ticks on the waveform and
- * the preview click. Nothing is uploaded.
+ * The song's track (or a click stem) decoded on the device, mono, at a lower
+ * rate, and its waveform. Nothing is uploaded. Its beats: songSound.ts.
  */
-import { msForBeats, type TempoSegment } from './tempoMap';
 
-/** File bytes → mono samples at `rate`. Null: the platform can't decode it. Browser / WebView only. */
-export async function decodeMono(data: ArrayBuffer, rate = 22050): Promise<{ samples: Float32Array; sampleRate: number; buffer: AudioBuffer } | null> {
-  const Ctx: typeof AudioContext | undefined =
-    (globalThis as { AudioContext?: typeof AudioContext }).AudioContext ?? (globalThis as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-  if (!Ctx || typeof OfflineAudioContext === 'undefined') return null;
-  const ctx = new Ctx();
+/** A sound on the device: one channel, at a low rate, ready to look at and to play. */
+export interface MonoSound {
+  samples: Float32Array;
+  sampleRate: number;
+  buffer: AudioBuffer;
+}
+
+/** The platform decodes straight at the rate asked where it can: ten minutes at full rate are 200 MB on a phone. */
+async function decodeAt(data: ArrayBuffer, rate: number): Promise<AudioBuffer> {
+  for (const r of [rate, 22050, 44100]) {
+    let ctx: OfflineAudioContext;
+    try {
+      ctx = new OfflineAudioContext(1, 1, r);
+    } catch {
+      continue; // This rate isn't taken here (older WebViews).
+    }
+    return ctx.decodeAudioData(data);
+  }
+  throw new Error('no audio');
+}
+
+/** File bytes → mono samples near `rate` (it says at which). The bytes are used up: read them again to decode them again. Null: the platform can't decode them. */
+export async function decodeMono(data: ArrayBuffer, rate = 22050): Promise<MonoSound | null> {
+  if (typeof OfflineAudioContext === 'undefined') return null;
   try {
-    const decoded = await ctx.decodeAudioData(data.slice(0));
-    const off = new OfflineAudioContext(1, Math.max(1, Math.ceil(decoded.duration * rate)), rate);
-    const src = off.createBufferSource();
-    src.buffer = decoded;
-    src.connect(off.destination);
-    src.start(0);
-    const rendered = await off.startRendering();
-    return { samples: rendered.getChannelData(0), sampleRate: rate, buffer: decoded };
+    const decoded = await decodeAt(data, rate);
+    const n = decoded.length;
+    const channels = decoded.numberOfChannels;
+    if (channels === 1 && decoded.sampleRate < 1.5 * rate) return { samples: decoded.getChannelData(0), sampleRate: decoded.sampleRate, buffer: decoded };
+    // One channel, and down to the rate asked where the platform decoded higher.
+    const by = Math.max(1, Math.round(decoded.sampleRate / rate));
+    const sampleRate = decoded.sampleRate / by;
+    const buffer = new AudioBuffer({ length: Math.max(1, Math.floor(n / by)), numberOfChannels: 1, sampleRate });
+    const samples = buffer.getChannelData(0);
+    for (let c = 0; c < channels; c++) {
+      const from = decoded.getChannelData(c);
+      for (let i = 0; i < samples.length; i++) {
+        let v = 0;
+        for (let k = 0; k < by; k++) v += from[i * by + k] ?? 0;
+        samples[i] += v / by / channels;
+      }
+    }
+    return { samples, sampleRate, buffer };
   } catch {
     return null;
-  } finally {
-    void ctx.close().catch(() => {});
   }
 }
 
@@ -44,18 +67,5 @@ export function waveformPeaks(samples: Float32Array, buckets: number): Float32Ar
     if (m > max) max = m;
   }
   if (max > 0) for (let b = 0; b < out.length; b++) out[b] /= max;
-  return out;
-}
-
-/** Every beat the map plays from bar 1 (`from` ms) up to `until` ms, the first of each bar marked. */
-export function beatTimes(segments: TempoSegment[], from: number, beatsPerBar: number, until: number): { at: number; bar: boolean }[] {
-  if (!segments.length) return [];
-  const out: { at: number; bar: boolean }[] = [];
-  const per = Math.max(1, Math.round(beatsPerBar));
-  for (let k = 0; out.length < 20000; k++) {
-    const at = Math.round(msForBeats(segments, from, k) * 10) / 10;
-    if (at > until) break;
-    out.push({ at, bar: k % per === 0 });
-  }
   return out;
 }

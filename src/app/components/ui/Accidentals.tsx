@@ -9,7 +9,7 @@
  */
 import React from 'react';
 import { ACC_H, ACC_SPLIT, ACCIDENTALS, drawnPitches, type AccidentalChar } from '@/lib/accidentalShapes';
-import { drawnChords } from '@/lib/drawnChords';
+import { noteParts } from '@/lib/drawnChords';
 import '@/styles/accidentals.css';
 
 /** One accidental: the hidden character for text, the drawn one for the eye. */
@@ -25,8 +25,10 @@ export const Accidental: React.FC<{ kind: AccidentalChar }> = ({ kind }) => (
 /** A part's name as the file wrote it, its pitch drawn: "Trumpet in B♭". */
 export const PartName: React.FC<{ name: string }> = ({ name }) => <AccText text={drawnPitches(name)} />;
 
-/** What someone typed in a note, its chords drawn: "Bridge goes to E♭". */
-export const NoteText: React.FC<{ text: string | null | undefined }> = ({ text }) => <AccText text={text && drawnChords(text)} />;
+/** What someone typed (a note, a to-do, a section's name), its chords drawn: "Bridge goes to E♭". In a label in capitals the chord stays as it is: "VAMP Em7". */
+export const NoteText: React.FC<{ text: string | null | undefined }> = ({ text }) => (
+  <>{text && noteParts(text).map((p, i) => (p.chord ? <span key={i} className="normal-case whitespace-nowrap">{drawn(p.text)}</span> : <AccText key={i} text={p.text} />))}</>
+);
 
 const drawn = (word: string) => word.split(ACC_SPLIT).map((part, i) => (part === '♭' || part === '♯' ? <Accidental key={i} kind={part} /> : part ? <React.Fragment key={i}>{part}</React.Fragment> : null));
 

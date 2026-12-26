@@ -33,7 +33,7 @@ import { useSystemBack } from '@/lib/backStack';
 import { FoldCard } from '@/app/components/bw/FoldCard';
 import { SelectPill } from '@/app/components/bw/SelectPill';
 import { FormCard, FormRow, ROW_FIELD, RowInput } from '@/app/components/bw/FormRow';
-import { HomeLabel } from '@/app/components/home/HomeLabel';
+import { HomeLabel, ROW_TITLE } from '@/app/components/home/HomeLabel';
 import { useLeaveGuard } from '@/app/components/bw/LeaveGuard';
 import { formDraftKey, useFormDraft } from '@/lib/formDraft';
 import { newLocalId } from '@/lib/sessionUser';
@@ -2898,7 +2898,7 @@ const QuoteWizardForm: React.FC<
     </div>
   );
 
-  // Inline Travel Pill (rendered beneath the venue input when venue or distance is set)
+  // Travel, the row under Place: once there is a place or a distance.
   const showInlineTravelPill =
     (Boolean(venueName.trim()) && venueName.trim().toUpperCase() !== 'TBD' && venueName.trim() !== builtinText('TBD')) ||
     (travelDistanceKm != null && travelDistanceKm > 0);
@@ -2933,55 +2933,56 @@ const QuoteWizardForm: React.FC<
     );
   };
 
-  /** A line under the place; how travel is charged and the band HQ are in Travel, sound and hotel. */
-  const renderInlineTravelPill = () => {
-    if (!showInlineTravelPill) return null;
+  /** The distance; how travel is charged and the band HQ are in Travel, sound and hotel. */
+  const renderTravelRow = () => {
+    if (!showInlineTravelPill && !travelChangedLine) return null;
     const modeLabel =
-      travelMode === 'included'
-        ? t('Included')
-        : travelMode === 'separate'
-          ? `+${currencySymbol}${travelFee}`
-          : t('Client');
+      travelMode === 'separate' && travelFee > 0
+        ? `+${currencySymbol}${travelFee}`
+        : travelMode === 'client_provided'
+          ? t('Client')
+          : t('Included').toLocaleLowerCase(intlLocale());
+    const known = travelDistanceKm != null && travelDistanceKm > 0 && distanceTyped?.box !== 'pill';
+    const asked = distanceUnit === 'mi' ? t('One-way travel distance in miles') : t('One-way travel distance in km');
 
     return (
-      <div className="flex flex-col gap-2">
-        <div data-testid="quote-travel-pill" className="flex items-center gap-2 text-muted-foreground">
-          <div className="flex-1 min-w-0">
+      <FormRow label={t('Travel')} htmlFor={isCalculatingDistance || known ? undefined : 'quote-travel-distance'} testId="quote-row-travel">
+        {showInlineTravelPill && (
+          <div data-testid="quote-travel-pill" className="min-h-11 flex items-center gap-2 min-w-0">
             {isCalculatingDistance ? (
-              <span className="bw-label-sm">{t('Calculating travel distance…')}</span>
-            ) : travelDistanceKm != null && travelDistanceKm > 0 && distanceTyped?.box !== 'pill' ? (
-              <span className="bw-label-sm block">
-                {/* Measured from the band HQ (renderTravelOrigin). */}
+              <span className="bw-body-md text-muted-foreground">{t('Calculating travel distance…')}</span>
+            ) : known ? (
+              // Measured from the band HQ (renderTravelOrigin).
+              <span className={ROW_TITLE}>
                 {t('{distance} one way', { distance: formatDistance(travelDistanceKm, distanceUnit) })}
                 {' · '}
                 {modeLabel}
               </span>
             ) : (
-              <label className="flex items-center gap-2">
-                <span className="bw-label-sm">{t('Travel')}</span>
-                <input
-                  // No arrows of the browser: a tap in the middle of the box hit one, and 45 became 145.
+              <>
+                {/* No arrows of the browser: a tap in the middle of the box hit one, and 45 became 145. */}
+                <RowInput
+                  id="quote-travel-distance"
                   type="number"
                   min="0"
                   {...distanceInput('pill')}
-                  placeholder={distanceUnit}
-                  aria-label={distanceUnit === 'mi' ? t('One-way travel distance in miles') : t('One-way travel distance in km')}
-                  className="min-h-11 bg-field text-foreground w-20 px-3 rounded-full [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none bw-body-sm font-medium outline-none placeholder:opacity-60"
+                  placeholder={distanceUnit === 'mi' ? t('Miles one way') : t('Km one way')}
+                  aria-label={asked}
+                  className="flex-1 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
                 />
                 <NumberPickButton
-                  size="sm"
-                  className="text-current hover:text-current"
-                  label={distanceUnit === 'mi' ? t('One-way travel distance in miles') : t('One-way travel distance in km')}
+                  label={asked}
                   value={travelDistanceKm != null ? toUnit(travelDistanceKm, distanceUnit) : null}
                   options={QUOTE_PICK.distance}
                   format={d => `${d} ${distanceUnit}`}
                   onPick={d => handleManualDistanceChange(fromUnit(d, distanceUnit))}
                 />
-              </label>
+              </>
             )}
           </div>
-        </div>
-      </div>
+        )}
+        {travelChangedLine}
+      </FormRow>
     );
   };
 
@@ -3914,11 +3915,8 @@ const QuoteWizardForm: React.FC<
               <p className="bw-body-sm text-muted-foreground pb-1 [overflow-wrap:anywhere]">{[venueAddress, venueCity].filter(Boolean).join(', ')}</p>
             )
           )}
-          <div className="pt-1 pb-2 empty:hidden">
-            {renderInlineTravelPill()}
-            {travelChangedLine}
-          </div>
         </FormRow>
+        {renderTravelRow()}
         <FoldCard
           bare
           testId="quote-lineup"
@@ -4036,9 +4034,9 @@ const QuoteWizardForm: React.FC<
       <div data-large-stack className="max-w-xl mx-auto w-full flex items-center justify-between gap-3">
         <div className="flex flex-col gap-1 min-w-0">
           <span className="bw-label-sm">{t('Total estimate')}</span>
-          {/* Up to two lines. Each number stays with the word before it ("VAT 21% €220.50" whole); a long
+          {/* Never cut (the deposit went in Spanish at 320 px). Each number stays with the word before it ("VAT 21% €220.50" whole); a long
               tax name ("Impuesto sobre las ventas 8.875% $88,75" on a phone) can break between its words. */}
-          <span className="bw-body-sm line-clamp-2 text-muted-foreground">
+          <span className="bw-body-sm text-muted-foreground">
             {estimateSubtitle.split(' · ').map((part, i) => (
               <React.Fragment key={i}>
                 {i > 0 && ' · '}
@@ -4845,11 +4843,7 @@ const QuoteWizardForm: React.FC<
         <div className="max-w-xl mx-auto w-full flex flex-col gap-3">
           {/* Review L3: when Save draft leaves the title no room (a small phone, a longer language), it goes on its own line. */}
           <div ref={titleBar.row} className={cn('flex items-center gap-3 min-h-11', titleBar.below && 'flex-wrap justify-between')}>
-            <NavBackButton
-              pane
-              size="sm"
-              onClick={requestClose}
-            />
+            <NavBackButton pane onClick={requestClose} />
             <h1 data-testid="quote-wizard-title" className={cn('min-w-0 bw-h2', titleBar.below ? 'order-last basis-full' : 'flex-1 truncate')}>
               <span ref={titleBar.text} className="whitespace-nowrap">{t('New quote')}</span>
             </h1>

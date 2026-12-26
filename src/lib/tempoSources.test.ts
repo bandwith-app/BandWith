@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { meterOf } from './meter';
-import { clickBeats, guessDownbeat, midiSegments, parseMidiTempo } from './tempoSources';
+import { clickBeats, guessDownbeat, midiBar1, midiSegments, parseMidiTempo } from './tempoSources';
 
 // ── A click stem, made here: short bursts at known times over a little noise.
 function clickStem(times: number[], opts: { sr?: number; lengthMs?: number; accent?: number[]; noise?: number } = {}) {
@@ -98,6 +98,10 @@ describe('T2: the tempo track of a MIDI file from the DAW', () => {
     ]);
     // The first note, on bar 2: where the music starts in the file.
     expect(parsed.firstNoteMs).toBe(2400);
+    expect(midiBar1(parsed)).toBe(2400);
+    // A note before the 1 is in the bar it is written in; a tempo track alone doesn't say.
+    expect(midiBar1({ ...parsed, firstNoteMs: 4000 })).toBe(2400);
+    expect(midiBar1({ ...parsed, firstNoteMs: null })).toBeNull();
   });
 
   it('no tempo event: 120, as the MIDI standard says', () => {

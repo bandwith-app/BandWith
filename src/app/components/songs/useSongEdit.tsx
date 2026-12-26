@@ -35,11 +35,13 @@ import {
   hasPickedFile,
   keepBothNotes,
   slotValue,
+  timesWithFiles,
   wordsOf,
   type DraftField,
   type FileSlot,
   type SongDraft,
 } from '@/lib/songDraft';
+import { clockText, type DraftClock } from '@/lib/songClock';
 import { saveSongDraft, type DraftSaveConflict } from '@/lib/songDraftSave';
 import { timingSavedText } from '@/lib/songEdit';
 import { keptEditOf, readKeptEdit, songEditorDraftKey } from '@/lib/songEditorDraft';
@@ -165,6 +167,7 @@ export function useDraftTools(draft: SongDraft, setDraft: React.Dispatch<React.S
       ...(imp.lyrics ? { lyrics: imp.lyrics } : {}),
       // Other words without times: a file's times read before are not theirs.
       ...(imp.times || imp.lyrics ? { lineTimes: imp.times ?? null } : {}),
+      ...(imp.times ? { lines: null } : {}),
     };
     const from = Object.fromEntries((Object.keys(to) as DraftField[]).map((k) => [k, d[k]])) as Partial<SongDraft>;
     return { from, to };
@@ -337,7 +340,7 @@ export function useSongEdit({
       };
       let result: Awaited<ReturnType<typeof saveSongDraft>>;
       try {
-        const toWrite: SongDraft = { ...draft, audio: await up(draft.audio), track: await up(draft.track, true), score: await up(draft.score), pages: null, lyrics: changed.includes('lyrics') ? normalizeLyrics(keeps ? withoutEmptyNames(draft.lyrics) : draft.lyrics) : draft.lyrics };
+        const toWrite: SongDraft = timesWithFiles(draft, { ...draft, audio: await up(draft.audio), track: await up(draft.track, true), score: await up(draft.score), pages: null, lyrics: changed.includes('lyrics') ? normalizeLyrics(keeps ? withoutEmptyNames(draft.lyrics) : draft.lyrics) : draft.lyrics });
         if (pages) pageFiles = await sendPageFiles(loaded.band_id, loaded.id, pages);
         const chordsLabel = t('Chords');
         const send = () => saveSongDraft(loaded, toWrite, chordsLabel, asEdited);
@@ -352,7 +355,8 @@ export function useSongEdit({
           // Those uploads are gone again: the draft kept for the choice holds the picked files, uploaded on the next save.
           const back = (slot: FileSlot, picked: FileSlot) => (slot.ref && uploaded.includes(slot.ref) ? picked : slot);
           const kept = result.conflict.draft;
-          const open = { ...result.conflict, draft: { ...kept, audio: back(kept.audio, draft.audio), track: back(kept.track, draft.track), score: back(kept.score, draft.score), pages: draft.pages } };
+          const sameFile = <T extends { on: string | null }>(now: T | null | undefined, was: T | null | undefined): T | null => (now && was ? { ...now, on: was.on } : (now ?? null));
+          const open = { ...result.conflict, draft: { ...kept, audio: back(kept.audio, draft.audio), track: back(kept.track, draft.track), score: back(kept.score, draft.score), pages: draft.pages, clock: sameFile(kept.clock, draft.clock), lines: sameFile(kept.lines, draft.lines), parts: sameFile(kept.parts, draft.parts) } };
           conflictRef.current = open;
           setConflict(open);
           return null;
@@ -363,6 +367,7 @@ export function useSongEdit({
         throw e;
       }
       let saved = result.saved!;
+      if (result.clockLost) showAppToast(t('The song is saved, the tempo of its recording isn’t. Open it and set it again.'), 'error');
       /** The song is saved, a part of it isn't: that part stays in the draft for Try again, with what was typed meanwhile. */
       let digitalSent = !digital;
       const allBut = (left: (d: SongDraft) => Partial<SongDraft>) => {
@@ -525,6 +530,9 @@ export function useSongEdit({
     if (k === 'genres') return (v as string[]).join(', ');
     if (k === 'backingTrack') return v ? t('Yes') : t('No');
     if (k === 'pages' || k === 'digital') return '';
+    if (k === 'clock') return v ? clockText(v as DraftClock, t) : t('Set in the app');
+    if (k === 'lines') return v ? t('Set here') : t('Set in the app');
+    if (k === 'parts') return v ? t('Set here') : t('Set in the app');
     if (k === 'lineTimes') return v ? t('Times from a .lrc file') : t('Lines timed in the app');
     return String(v ?? '');
   };
@@ -591,6 +599,8 @@ export function useSongEdit({
   return {
     userId,
     loaded,
+    /** The lyrics as the database has them (loaded.lyrics is the text edited from them). */
+    storedLyrics: song.lyrics ?? null,
     setLoaded,
     draft,
     setDraft,

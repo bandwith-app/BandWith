@@ -556,10 +556,10 @@ const music: AreaText = {
           title: "Trova il BPM",
           items: [
             "In **Dettagli** nell’editor, batti **Tap** a tempo con il brano. Dopo due tocchi il BPM si compila.",
-            "Se il numero è la metà o il doppio del tempo vero, tocca ÷2 o ×2.",
+            "Se il numero è la metà o il doppio del tempo vero, tocca **Metà** o **Doppio**.",
           ],
         },
-        { type: "p", text: "Il brano accelera o rallenta? I cambi di tempo sono in **Tempo e base**: vedi [[song-live-settings]]." },
+        { type: "p", text: "Il brano ha una registrazione? **Trova il tempo**, in **Tempo e base**, prende il BPM da lì, con ogni accelerazione e rallentamento: vedi [[song-live-settings]]." },
       ],
     },
     {
@@ -1886,12 +1886,12 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Nella pagina del brano, tocca **Modifica**, poi **Tempo e base** in **Dettagli**. Il BPM è poco sopra.",
-            "Scegli il **Tempo (metro)**: 4/4, 3/4, 2/4, 5/4, 6/8, 9/8, 12/8, 5/8 o 7/8.",
+            "Nella pagina del brano, tocca **Modifica**, poi **Tempo e base** in **Dettagli**. **Trova il tempo** prende il BPM dalla registrazione; **Tap** lo prende da te.",
+            "Scegli il **Tempo (metro)**: 4/4, 3/4, 6/8, o uno degli altri: 2/4, 5/4, 9/8, 12/8, 5/8 e 7/8.",
             "In **Conteggio**, scegli **1 battuta** o **2 battute**. Due battute vanno bene per i brani lenti: la prima conta a metà tempo.",
-            "**Dove parte il brano** dice dove entra la band. **Prima nota sul tempo 1** è il primo battito della battuta. Se il brano parte prima, tocca **Un movimento prima**: in 4/4, **Prima nota sul tempo 4** è un battito prima della battuta.",
+            "**Dove parte il brano** dice dove entra la band. Sotto **La prima nota è sul movimento** tocca un movimento della battuta: 1 per quasi tutti i brani; in 4/4, 4 è un movimento prima della battuta 1.",
             "In **Come lo suonate**, scegli **Con una base** se suonate con una base, poi **Aggiungi una base**: sta accanto alla registrazione del brano, che resta per studiare. Sul palco la band segue l’ordine della base, che parte allineata alla battuta 1 dopo il conteggio.",
-            "**Seguire la registrazione** (o **Seguire la base**) ha i cambi di tempo, le parti del brano e i tempi del testo (sul telefono tocca prima **Altri strumenti**, in fondo a **Dettagli**). Ognuno ha la sua finestra e si salva subito. Per il resto tocca **Salva** in alto.",
+            "Con una registrazione ci sono anche la sua battuta 1, i cambi di tempo, le parti del brano e i tempi del testo. Tocca **Salva** in alto: tutto quello che c’è qui si salva con il brano.",
           ],
         },
         {
@@ -1910,7 +1910,7 @@ const music: AreaText = {
             { role: "member", text: "Vede il risultato in Live. Non può cambiarlo." },
           ],
         },
-        { type: "shot", id: "song-live-fields", caption: "Tempo e base nell’editor: il tempo in chiave, come lo suonate, il conteggio e dove parte il brano." },
+        { type: "shot", id: "song-live-fields", caption: "Tempo e base nell’editor: il tempo, il metro, dove parte il brano, come lo suonate e il conteggio." },
       ],
     },
     {

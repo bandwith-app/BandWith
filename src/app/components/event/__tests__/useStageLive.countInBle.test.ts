@@ -463,6 +463,23 @@ describe('count-in over Bluetooth: only the leader followed, only now, only this
     expect(member.result.current.countIn.state).toBeNull();
   });
 
+  it('the recording plays first (12-26): the count waits, and shows when its time comes; stopped meanwhile, never', () => {
+    const leader = phone(true);
+    const member = phone(false);
+    setClock(measured(leader));
+    act(() => leader.result.current.countIn.set({ ...tap(leader), startAt: nowMs() + 20_000 }));
+    pass(17_000);
+    expect(member.result.current.countIn.state).toBeNull();
+    pass(2_000);
+    expect(member.result.current.countIn.state).toMatchObject({ on: true });
+    const first = member.result.current.countIn.state!.seq;
+    act(() => leader.result.current.countIn.set({ ...tap(leader), startAt: nowMs() + 20_000 }));
+    act(() => leader.result.current.countIn.set(stopCountIn(leader.result.current.countIn.state!)));
+    pass(19_000);
+    // Still the one before, long over.
+    expect(member.result.current.countIn.state?.seq).toBe(first);
+  });
+
   it('a count for another song than the one that leader is on waits for the leader’s move, and shows with it', () => {
     const leader = phone(true);
     const member = phone(false);

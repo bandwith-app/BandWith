@@ -48,8 +48,10 @@ export const ArrangementSheet: React.FC<{
   title?: string;
   /** 'dark' (default): on stage. 'light': from the song's editor, as light or dark as the app. */
   tone?: 'dark' | 'light';
+  /** Instead of "Save": it is kept with the song, whose own Save writes it. */
+  doneLabel?: string;
   onSave: (scope: ArrangementScope, value: Arrangement | null) => Promise<{ error: unknown }>;
-}> = ({ open, onClose, songTitle, sections, order, songHas, gigHas, backingTrack: lockedByTrack, gigScope: gigScopeIn = true, trackHas, mode = 'band', title, tone = 'dark', onSave }) => {
+}> = ({ open, onClose, songTitle, sections, order, songHas, gigHas, backingTrack: lockedByTrack, gigScope: gigScopeIn = true, trackHas, mode = 'band', title, tone = 'dark', doneLabel, onSave }) => {
   const t = useT();
   const onTrack = mode === 'track';
   const backingTrack = !onTrack && lockedByTrack;
@@ -123,7 +125,7 @@ export const ArrangementSheet: React.FC<{
               {t('As written')}
             </PillButton>
             <PillButton className="flex-1 min-w-0" onClick={save} disabled={!list.length || busy}>
-              {busy ? t('Saving…') : t('Save')}
+              {busy ? t('Saving…') : doneLabel ?? t('Save')}
             </PillButton>
           </div>
         )

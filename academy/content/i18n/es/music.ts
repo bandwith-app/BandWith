@@ -544,10 +544,10 @@ const music: AreaText = {
           title: "Encuentra los BPM",
           items: [
             "En **Detalles**, en el editor, toca **Tap** al ritmo de la canción. Tras dos toques se rellenan los BPM.",
-            "Si el número es la mitad o el doble del tempo real, toca ÷2 o ×2.",
+            "Si el número es la mitad o el doble del tempo real, toca **Mitad** o **Doble**.",
           ],
         },
-        { type: "p", text: "¿La canción acelera o frena? Sus cambios de tempo están en **Tempo y pista**: consulta [[song-live-settings]]." },
+        { type: "p", text: "¿La canción tiene una grabación? **Encontrar el tempo**, en **Tempo y pista**, toma de ella los BPM, con cada vez que acelera o frena: ver [[song-live-settings]]." },
       ],
     },
     {
@@ -1821,12 +1821,12 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "En la página de la canción, toca **Editar tema** y luego **Tempo y pista** en **Detalles**. Los BPM están justo encima.",
-            "Elige el **Compás**: 4/4, 3/4, 2/4, 5/4, 6/8, 9/8, 12/8, 5/8 o 7/8.",
+            "En la página de la canción, toca **Editar tema** y luego **Tempo y pista** en **Detalles**. **Encontrar el tempo** toma los BPM de la grabación; **Tap** los toma de ti.",
+            "Elige el **Compás**: 4/4, 3/4, 6/8, o uno de los otros: 2/4, 5/4, 9/8, 12/8, 5/8 y 7/8.",
             "En **Cuenta**, elige **1 compás** o **2 compases**. Dos compases van bien para canciones lentas: el primero cuenta a medio tiempo.",
-            "**Dónde empieza la canción** dice dónde entra la banda. **Primera nota en el tiempo 1** es el primer tiempo del compás. Si la canción empieza antes, toca **Un tiempo antes**: en 4/4, **Primera nota en el tiempo 4** es un tiempo antes del compás.",
+            "**Dónde empieza la canción** dice dónde entra la banda. En **La primera nota cae en el tiempo** toca un tiempo del compás: 1 en casi todas las canciones; en 4/4, 4 es un tiempo antes del compás 1.",
             "En **Cómo la tocáis**, elige **Con una pista** si tocáis con una pista, y luego **Añadir una pista**: queda junto a la grabación de la canción, que sigue ahí para practicar. En el escenario, la banda sigue el orden de la pista, que empieza alineada con el compás 1 después de la cuenta.",
-            "**Seguir la grabación** (o **Seguir la pista**) tiene los cambios de tempo, las partes de la canción y los tiempos de la letra (en el teléfono toca antes **Más herramientas**, al final de **Detalles**). Cada uno tiene su ventana y se guarda al momento. Para lo demás, toca **Guardar** arriba.",
+            "Con una grabación están también su compás 1, sus cambios de tempo, las partes de la canción y los tiempos de la letra. Toca **Guardar** arriba: todo lo de aquí se guarda con la canción.",
           ],
         },
         {
@@ -1845,7 +1845,7 @@ const music: AreaText = {
             { role: "member", text: "Ve el resultado en el Live. No puede cambiarlo." },
           ],
         },
-        { type: "shot", id: "song-live-fields", caption: "Tempo y pista en el editor: el compás, cómo la tocáis, la cuenta y dónde empieza la canción." },
+        { type: "shot", id: "song-live-fields", caption: "Tempo y pista en el editor: el tempo, el compás, dónde empieza la canción, cómo la tocáis y la cuenta de entrada." },
       ],
     },
     {

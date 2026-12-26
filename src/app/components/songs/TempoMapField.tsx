@@ -15,7 +15,9 @@ import type { Meter } from '@/lib/meter';
 import { audioKey, tempoMapFor, type TempoMap } from '@/lib/tempoMap';
 import { bar1Marker } from '@/lib/trackBar1';
 import { loadTempoMap, saveTempoMap } from '@/lib/services/tempoMaps';
-import { isStoredSongFile, resolveSongFileUrl } from '@/lib/services/songFiles';
+import { isStoredSongFile } from '@/lib/services/songFiles';
+import { changesText, tempoLines } from '@/lib/songClock';
+import { soundBytes } from '@/lib/tempoFinder/listen';
 import { clockMs, TempoMapSheet } from './TempoMapSheet';
 
 export const TempoMapField: React.FC<{
@@ -49,12 +51,7 @@ export const TempoMapField: React.FC<{
       live = false;
     };
   }, [shown, songId]);
-  const loadTrack = React.useCallback(async () => {
-    const url = audio ? await resolveSongFileUrl(audio) : null;
-    if (!url) return null;
-    const res = await fetch(url);
-    return res.ok ? res.arrayBuffer() : null;
-  }, [audio]);
+  const loadTrack = React.useCallback(() => soundBytes(audio ?? ''), [audio]);
   if (!shown || !songId || !audio) return null;
 
   const own = stored ? tempoMapFor(stored.tempoMap, audio) : null;
@@ -69,11 +66,7 @@ export const TempoMapField: React.FC<{
     : !stored
       ? '…'
       : own
-        ? own.segments.length > 2
-          ? t('{n} tempo changes', { n: own.segments.length - 1 })
-          : own.segments.length === 2
-            ? t('1 tempo change')
-            : t('One tempo all through')
+        ? changesText(tempoLines(own.segments, bar1 ?? 0), t)
         : stored.tempoMap
           ? t('Made for another track')
           : bar1 != null

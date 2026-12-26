@@ -14,7 +14,7 @@
  * Pure: samples and bytes in, numbers out; no Web Audio here.
  */
 import type { Meter } from './meter';
-import { beatsToSegments, type TempoSegment } from './tempoMap';
+import { beatsToSegments, msForBeats, type TempoSegment } from './tempoMap';
 
 export interface Click {
   /** ms from the start of the file. */
@@ -185,4 +185,18 @@ function unitQuarters(meter: Meter): number {
 export function midiSegments(midi: MidiTempo, meter: Meter): TempoSegment[] {
   const q = unitQuarters(meter);
   return midi.tempos.map((t) => ({ at: t.at, bpm: Math.round((t.quarterBpm / q) * 1000) / 1000 }));
+}
+
+/** Where bar 1 is by the MIDI file: the bar its first note is in, by its own time signatures (null: no notes). */
+export function midiBar1(midi: MidiTempo): number | null {
+  if (midi.firstNoteMs == null) return null;
+  const first = midi.firstNoteMs + 30; // played a hair early, it is still that bar's
+  const quarters = midi.tempos.map((t) => ({ at: t.at, bpm: t.quarterBpm }));
+  for (let at = 0, n = 0; n < 5000; n++) {
+    const [num, den] = (midi.times.filter((x) => x.at <= at + 1).pop()?.time ?? '4/4').split('/').map(Number);
+    const next = msForBeats(quarters, at, (num * 4) / den);
+    if (!(next > at) || next > first) return Math.round(at);
+    at = next;
+  }
+  return null;
 }

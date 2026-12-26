@@ -118,7 +118,7 @@ describe('a private song', () => {
     await press(/^More tools/);
     await press(/^Tempo & track/);
     noBand();
-    for (const w of [/^Tempo changes/, /^Lyrics timing/, /^Song parts on the recording/]) {
+    for (const w of [/^Lyrics timing/, /^Song parts on the track/]) {
       await waitFor(() => expect((screen.getByRole('button', { name: w }) as HTMLButtonElement).disabled).toBe(false));
       await press(w);
       const sheet = await screen.findByRole('dialog', {}, { timeout: 4000 });

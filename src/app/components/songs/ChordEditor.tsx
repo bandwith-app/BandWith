@@ -50,6 +50,7 @@ import { applyVoiceSuggestions, setLineVoice, suggestVoiceParts, VOICE_PARTS, wo
 import { voiceClass, voiceLabelClass, voicePartLabel } from '@/app/components/ui/VoiceParts';
 import { useFlag } from '@/lib/appFlags';
 import { SideRow } from './editor/parts';
+import { NoteText } from '@/app/components/ui/Accidentals';
 
 /**
  * Chords on the words of a band song (`songs.lyrics`): tap a word and pick a
@@ -517,7 +518,7 @@ export function useChordPlacer({
                 </button>
               </h3>
             ) : (
-              <h3 className="bw-label-md uppercase text-muted-foreground basis-full">{s.name ? sectionLabel(s.name, t) : t('Untitled section')}</h3>
+              <h3 className="bw-label-md uppercase text-muted-foreground basis-full"><NoteText text={s.name ? sectionLabel(s.name, t) : t('Untitled section')} /></h3>
             )}
             {sources.length > 0 && (
               <PillButton size="sm" variant="outline" fullWidth={false} icon={<Copy className="w-4 h-4" />} onClick={() => setCopyTo(copyTo === si ? null : si)} aria-expanded={copyTo === si}>

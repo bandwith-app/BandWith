@@ -538,7 +538,7 @@ export const StageMode: React.FC<StageModeProps> = ({
     const track = trackArrangementFor(followSong.trackArrangement, followSong.audio);
     return { ...currentSong, arrangement: resolveArrangement(followSong.arrangement, followSong.setlistArrangement, { track }) };
   }, [currentSong, followSong]);
-  const countUi = useCountInUi({ countIn: live?.countIn, click, playhead: live?.playhead, song: countInSong, isLeader: !!live?.isLeader, regiaPlaying, style: countStyle, v2: !!live?.v2 });
+  const countUi = useCountInUi({ countIn: live?.countIn, click, playhead: live?.playhead, song: countInSong, isLeader: !!live?.isLeader, regiaPlaying, regiaOn: !!regia?.anywhere, style: countStyle, v2: !!live?.v2 });
   const [countSheet, setCountSheet] = useState(false);
   const countStopping = countUi.counting && countUi.mine;
   const countButton =

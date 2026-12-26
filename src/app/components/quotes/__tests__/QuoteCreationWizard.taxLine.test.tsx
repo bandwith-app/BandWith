@@ -185,6 +185,42 @@ describe('quote travel pill: a distance typed by hand', () => {
   }, 20_000);
 });
 
+// Dec 26: "TRAVEL [mi]" was a bare box inside the Place row.
+describe('Travel is a row of the card, as the others', () => {
+  const open = async (extra: object) => {
+    pricing.settings = { country: 'US', currency: 'USD', default_vat_rate: 0 };
+    render(<QuoteCreationWizard initialData={{ ...quote, ...extra } as never} onClose={vi.fn()} onCreate={vi.fn()} holdsDate={false} />);
+    await screen.findByText('TOTAL:', undefined, { timeout: 10_000 });
+  };
+
+  it('no distance yet: its own row after Place, with its label and what to type', async () => {
+    await open({});
+    const row = screen.getByTestId('quote-row-travel');
+    expect(screen.getByTestId('quote-row-place').contains(row)).toBe(false);
+    expect(within(row).getByText('Travel')).toBeTruthy();
+    const box = within(row).getByRole('spinbutton') as HTMLInputElement;
+    expect(box.placeholder).toBe('Miles one way');
+    expect(box.className).not.toMatch(/bg-field|rounded-full/);
+    expect(box.className).toMatch(/text-\[19px\]/);
+  }, 20_000);
+
+  it('a distance: the value in the row\'s big type, and how it is charged', async () => {
+    await open({});
+    const row = screen.getByTestId('quote-row-travel');
+    const box = within(row).getByRole('spinbutton');
+    fireEvent.change(box, { target: { value: '9' } });
+    fireEvent.blur(box);
+    const value = screen.getByTestId('quote-travel-pill');
+    expect(value.textContent).toBe('9 mi one way · included');
+    expect(value.innerHTML).toMatch(/text-\[19px\]/);
+  }, 20_000);
+
+  it('no place, no row', async () => {
+    await open({ venueName: '', venueCity: '' });
+    expect(screen.queryByTestId('quote-row-travel')).toBeNull();
+  }, 20_000);
+});
+
 describe('tablet and computer: what is missing is said beside the button that waits for it', () => {
   it('no date: Preview & send says what it waits for, and sends nothing', async () => {
     pricing.settings = { country: 'US', currency: 'USD', default_vat_rate: 0 };

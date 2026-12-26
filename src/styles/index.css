@@ -1531,3 +1531,7 @@ span.bw-voice-bv[data-voice-cont='true'] {
    12-14). A vertical drag on the row still moves the page. A row that should also
    scroll vertically says so with an overflow-y-* class. */
 .overflow-x-auto:not([class*="overflow-y-"]) { overflow-y: hidden; }
+
+/* Words typed in a form's row are as big as the ones picked beside them: index.html's
+   16 px for every input (iOS zooms under it) made "Maya Chen" smaller than "Sat, Dec 12". */
+input.bw-row-title { font-size: 19px; }
