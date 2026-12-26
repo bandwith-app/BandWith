@@ -78,6 +78,11 @@ test('the evening of a gig, and the day after', async () => {
     await marta.reopen();
     await openRepertoire(marta);
     await openSong(marta, 'Paper Boats');
+    // She sings: the words open without chords, until she asks for them. Live follows her choice.
+    await openSongMenus(marta);
+    const chordsToo = songPage(marta).locator('[data-chords]').first();
+    if ((await chordsToo.getAttribute('aria-pressed')) === 'false') await chordsToo.click();
+    await marta.settle();
     const by = songPage(marta).getByRole('group', { name: marta.t('Transpose') });
     if (!(await by.isVisible())) {
       await openSongMenus(marta);

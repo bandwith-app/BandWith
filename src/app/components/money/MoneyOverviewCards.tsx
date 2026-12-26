@@ -290,8 +290,14 @@ const OwingRow: React.FC<{ c: OwingClient; first: boolean; number: string | null
   );
 };
 
+/** What the clients owe, one total per currency (180); nobody owes: null. */
+export const owingTotal = (owing: OwingClient[]): string | null =>
+  owing.length > 0 ? sumsByCurrency(owing.map((c) => ({ amount: c.due, currency: c.currency }))) : null;
+
 export const ClientsOweCard: React.FC<{
   owing: OwingClient[];
+  /** Its name and total are already on screen, right above (the Duo as a laptop: on the upright half). */
+  bare?: boolean;
   bandId: string;
   bandName: string;
   onChanged: () => void;
@@ -299,17 +305,15 @@ export const ClientsOweCard: React.FC<{
   onOpenEvent?: (eventId: string) => void;
   /** Pricing → Payment, from the balance sheet's "Set up payments" (178); `afterClose` runs when Pricing closes (183). */
   onOpenBandSettings?: (afterClose?: () => void) => void;
-}> = ({ owing, bandId, bandName, onChanged, onOpenEvent, onOpenBandSettings }) => {
+}> = ({ owing, bare, bandId, bandName, onChanged, onOpenEvent, onOpenBandSettings }) => {
   const t = useT();
   const { ask, layer } = useAskClient({ bandId, bandName, wayBack: 'owing', onChanged, onOpenEvent, onOpenBandSettings });
   const payment = useMarkPaid(onChanged);
-  // One total per currency (180).
-  const total = sumsByCurrency(owing.map((c) => ({ amount: c.due, currency: c.currency })));
   // The one lime button of the page: the client latest to pay (the list's order).
   const asks = owing.find(canAsk);
   return (
     <section className="flex flex-col gap-3 min-w-0" data-testid="money-owing" aria-label={t('Clients owe you')}>
-      <MoneyHead title={t('Clients owe you')} total={owing.length > 0 ? total : null} />
+      {!bare && <MoneyHead title={t('Clients owe you')} total={owingTotal(owing)} />}
       {owing.length === 0 ? (
         <p className="rounded-[24px] bg-card text-card-foreground px-4 py-4 bw-body-md text-muted-foreground">{t('Nobody owes the band right now.')}</p>
       ) : (
@@ -352,7 +356,7 @@ const onlyOther = (m: MusicianYear) => !!otherAmounts(m) && m.total === 0 && m.p
 export const musiciansTotal = (musicians: MusicianYear[]): string =>
   sumsByCurrency(musicians.flatMap((m) => [{ amount: m.total, currency: null }, ...Object.entries(m.other ?? {}).map(([currency, amount]) => ({ amount, currency }))]));
 
-/** Under the name: paid, sent and not confirmed, still to pay; the other currencies apart. */
+/** Under the name: received, sent and not confirmed, still owed; what an admin closed and the other currencies apart. */
 export const MusicianMoneyLines: React.FC<{ m: MusicianYear }> = ({ m }) => {
   const t = useT();
   const other = otherAmounts(m);
@@ -364,6 +368,11 @@ export const MusicianMoneyLines: React.FC<{ m: MusicianYear }> = ({ m }) => {
           {m.sent > 0
             ? t('Received {paid} · sent {sent} · still owed {due}', { paid: overviewMoney(m.paid), sent: overviewMoney(m.sent), due: overviewMoney(m.due) })
             : t('Received {paid} · still owed {due}', { paid: overviewMoney(m.paid), due: overviewMoney(m.due) })}
+        </p>
+      )}
+      {m.closed > 0 && (
+        <p className="bw-body-sm text-muted-foreground [overflow-wrap:anywhere]" data-testid="money-musician-closed">
+          {t('{amount} closed by the admin', { amount: overviewMoney(m.closed) })}
         </p>
       )}
       {other && !only && (

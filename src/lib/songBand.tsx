@@ -1,5 +1,7 @@
 import React from 'react';
+import { useOptionalAuth } from '@/lib/AuthContext';
 import { useOptionalBand } from '@/lib/BandContext';
+import { memberInstrument } from '@/lib/bandMembership';
 
 type OpenBand = NonNullable<ReturnType<typeof useOptionalBand>>;
 /** A song's band, as its page needs it: who plays in it, and whether this person runs it. */
@@ -20,6 +22,22 @@ const Context = React.createContext<SongBand | undefined>(undefined);
 export function useSongBand(): SongBand | undefined {
   const open = useOptionalBand();
   return React.useContext(Context) ?? open;
+}
+
+/**
+ * What I play in the song on screen: my instrument in its band, or my profile's where the band has none
+ * (the one my page there shows). A song of mine alone is nobody's band: my profile's, else the open band's.
+ */
+export function useMyInstrument(): string | null {
+  const auth = useOptionalAuth();
+  const open = useOptionalBand();
+  const band = useSongBand();
+  const uid = auth?.user?.id;
+  const as = (b: SongBand | undefined) => {
+    const me = b?.selectedBand?.members?.find((m) => m.user_id === uid);
+    return me ? memberInstrument(me) : null;
+  };
+  return as(band) || auth?.profile?.instrument?.trim() || (band?.mine ? as(open) : null) || null;
 }
 
 /**

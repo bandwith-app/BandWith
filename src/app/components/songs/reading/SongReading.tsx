@@ -404,6 +404,8 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
     keyText
   );
   const mine = !!moved && semitones !== 0;
+  // The band's own pages can't follow another key, the setlist's or mine: said right after it.
+  const printed = paper && p.written.key && (moved || semitones !== 0) ? p.written.key : null;
   const placeInSet = usePlaceInSet();
   const factsOf = (previous: boolean) => [
     ...(keyFact ? [<React.Fragment key="key">{keyFact}</React.Fragment>] : []),
@@ -411,6 +413,13 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
       ? [
           <span key="mine" className="font-semibold text-foreground">
             {t('My key')} <AccText text={keyNow!} />
+          </span>,
+        ]
+      : []),
+    ...(printed
+      ? [
+          <span key="printed" data-printed-key className="whitespace-nowrap">
+            <AccText text={t('Pages in {key}', { key: drawnKey(printed) })} />
           </span>,
         ]
       : []),
@@ -424,7 +433,7 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
   ];
   const facts = factsOf(false);
   // On more lines rather than cut: a third one when the song has two keys here.
-  const line = (more: React.ReactNode[]) => <DotLine facts={more} className={cn('leading-[1.3]', mine ? 'max-h-[3.9em]' : 'max-h-[2.6em]')} />;
+  const line = (more: React.ReactNode[]) => <DotLine facts={more} className={cn('leading-[1.3]', mine || printed ? 'max-h-[3.9em]' : 'max-h-[2.6em]')} />;
 
   const sizeValue = fitted ? t('Fit') : shownSize;
   const barsName = useBarsName();
@@ -634,11 +643,11 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
   const page = (
     <div ref={root} data-testid="song-reading" data-pencil={pencil.on || undefined} data-player-beside={beside || undefined} data-whole-window={wholeWindow || undefined} className="bw-song-reading relative flex-1 min-h-0 w-full flex flex-col overflow-hidden">
       <SongMenuBar ref={top} side="top" away={away} over={over} onTouch={menus.touched}>
-        <header className="px-4 pb-1 flex items-center gap-3" style={{ paddingTop: 'var(--safe-top)', minHeight: 'calc(var(--safe-top) + 60px)' }}>
+        <header data-keys={mine || printed ? '' : undefined} className="px-4 pb-1 flex items-center gap-3" style={{ paddingTop: 'var(--safe-top)', minHeight: 'calc(var(--safe-top) + 60px)' }}>
           <span data-item style={{ ['--i' as string]: 1 }} className="shrink-0 flex empty:hidden">
             {wholeWindow && !set ? <IconButton label={t('Back to the list')} icon={<ArrowLeft />} onClick={backToList} size="sm" /> : <NavBackButton pane={pane} onClick={p.onClose} label={t('Back')} size="sm" />}
           </span>
-          <div ref={over ? undefined : p.parts.title} data-item className="flex-1 min-w-0 flex flex-col gap-0.5">
+          <div ref={over ? undefined : p.parts.title} data-item data-song-name className="flex-1 min-w-0 flex flex-col gap-0.5">
             {over ? <span className={TITLE}>{song.title}</span> : <h1 className={TITLE}>{song.title}</h1>}
             <span ref={over ? undefined : p.parts.set('details')} className="bw-label-xs normal-case text-muted-foreground min-w-0">{line([...facts, ...(song.status !== 'ready' && !(set && mine) ? [p.statusLabel] : [])])}</span>
           </div>
@@ -688,10 +697,7 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
                 {isAdmin && p.stillInLive && <p className="bw-body-sm text-muted-foreground pt-4">{t('In Live this score stays still: its bars aren’t the ones the song follows.')}</p>}
               </>
             ) : read.tab === 'score' && content.score ? (
-              <>
-                {moved && <p className="bw-body-sm text-muted-foreground py-2">{t('Printed in {own}, the setlist plays it in {key}.', { own: drawnKey(p.written.key!), key: drawnKey(moved) })}</p>}
-                {followed}
-              </>
+              followed
             ) : read.view ? (
               followed
             ) : (

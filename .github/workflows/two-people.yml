@@ -18,10 +18,14 @@ jobs:
       matrix:
         # One server each: the parts run side by side.
         # band, evening, quote, twobands, late: whole days with three people (App 2.0).
-        part: [rehearse, stage, newcomer, band, evening, quote, twobands, late]
+        # songs: a band's week on its songs, its database new too (325 to 336).
+        part: [rehearse, stage, newcomer, band, evening, quote, twobands, late, songs]
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
+      # 5432x is in the range Linux gives to outgoing connections: kept from the first step, before anything is downloaded.
+      - name: Keep the ports of Supabase free
+        run: sudo sysctl -qw net.ipv4.ip_local_reserved_ports=54320-54329
       - uses: actions/checkout@v4
       - uses: ./.github/actions/e2e-setup
       - name: Start Supabase
@@ -34,10 +38,10 @@ jobs:
           cp -R "$GITHUB_WORKSPACE/supabase/functions/_shared" "$GITHUB_WORKSPACE/supabase/functions/invite-member" supabase/functions/
           echo 'APP_URL=http://127.0.0.1:4329' > supabase/functions/.env
           printf '\n[functions.invite-member]\nverify_jwt = false\n' >> supabase/config.toml
-          sudo sysctl -qw net.ipv4.ip_local_reserved_ports=54320-54329
           start() { npx --yes supabase@2 start -x studio,imgproxy,logflare,vector,mailpit,postgres-meta,supavisor; }
-          # 5432x is in the range Linux gives to outgoing connections: one of them could hold the database's port.
-          start || { npx --yes supabase@2 stop --no-backup; sleep 5; start; }
+          # Whoever still holds the database's port is named, and its connection closed, before trying again.
+          free() { sudo ss -tanp 'sport >= :54320 and sport <= :54329' || true; sudo ss -K 'sport >= :54320 and sport <= :54329' > /dev/null || true; }
+          start || { npx --yes supabase@2 stop --no-backup; free; sleep 5; start; } || { npx --yes supabase@2 stop --no-backup; free; sleep 60; start; }
           npx --yes supabase@2 status -o env > "$RUNNER_TEMP/stack.env"
           cut -d= -f1 "$RUNNER_TEMP/stack.env"
       - name: Build the database

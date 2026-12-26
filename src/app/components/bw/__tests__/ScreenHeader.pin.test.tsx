@@ -34,7 +34,7 @@ describe('ScreenHeader, pinned', () => {
     render(<ScreenHeader sticky title="Gear & inventory" />);
     const header = screen.getByRole('banner');
     expect(header.className).toContain('sticky');
-    height = 330;
+    height = 210;
     await resized();
     expect(header.className).not.toContain('sticky');
     height = 190;

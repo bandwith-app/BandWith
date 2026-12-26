@@ -45,7 +45,7 @@ async function openMemberMenu(app: App, name: string) {
   await app.page.getByRole('button', { name: app.t('Actions for {name}', { name }) }).filter({ visible: true }).first().click();
   const menu = app.page.getByRole('menu').filter({ visible: true }).last();
   await expect(menu).toBeVisible();
-  await expect.poll(() => menu.evaluate((m) => (m.parentElement as HTMLElement).style.height)).toBe('auto');
+  await expect.poll(() => menu.evaluate((m) => getComputedStyle(m).opacity)).toBe('1');
 }
 
 /** Marta said no to the wedding; Noa (no account, phone only) is asked or booked for her spot. */

@@ -10,7 +10,7 @@ import { FormError, PillButton, Selector } from '@/app/components/bw/Form';
 import { Download } from '@/app/components/icons';
 import { useT } from '@/lib/i18n';
 import { useOnline } from '@/lib/offline/useOnline';
-import { moneyByCurrency, moneyIn, statementRange, statementStatus, statementTotals, statementTotalsByCurrency, type StatementRow } from '@/lib/payouts';
+import { moneyByCurrency, moneyIn, playedTotal, statementRange, statementStatus, statementTotals, statementTotalsByCurrency, type StatementRow } from '@/lib/payouts';
 import { confirmPayoutReceived, flagPayout, getMemberStatement, getMyPayoutPref, getPayoutNotes, undoOutcome, undoPayoutReceived, type PayoutNote, type PayoutPref } from '@/lib/services/payouts';
 import { showAppToast } from '@/lib/appToast';
 import { getMemberStatementYears } from '@/lib/services/memberStatementYears';
@@ -41,8 +41,6 @@ import { StatementGigList, StatementSheet } from '@/app/components/event/Stateme
  * one bw_member_statement per band, for themselves.
  */
 const ALL_BANDS = 'all';
-/** What the gigs already played are worth: paid, sent and not confirmed yet, still due. */
-const played = (x: { paid: number; sent: number; due: number }): number => Math.round((x.paid + x.sent + x.due) * 100) / 100;
 
 /** One column; as a laptop its two halves are the scroller's own children (`bw-fold-form`). */
 const Page: React.FC<{ split: boolean; children: React.ReactNode }> = ({ split, children }) =>
@@ -259,7 +257,7 @@ export const MyMoneySheet: React.FC<{
         ? bandList
             .map((b) => ({ band: b, rows: rows.filter((r) => bandOf[r.eventId] === b.id) }))
             .filter((x) => x.rows.length > 0)
-            .map((x) => ({ id: x.band.id, name: x.band.name, total: moneyByCurrency(statementTotalsByCurrency(x.rows, today), played, formatMoney) }))
+            .map((x) => ({ id: x.band.id, name: x.band.name, total: moneyByCurrency(statementTotalsByCurrency(x.rows, today), playedTotal, formatMoney) }))
         : [],
     [scope, rows, bandList, bandOf, today, formatMoney],
   );
@@ -397,11 +395,18 @@ export const MyMoneySheet: React.FC<{
                           <div className="rounded-[24px] bg-card text-card-foreground divide-y divide-border">
                             <div className={fact} data-testid="my-money-played">
                               <span className={factName}>{t('From gigs played')}</span>
-                              <span className={factValue}>{moneyByCurrency(byCurrency, played, formatMoney)}</span>
+                              <span className={factValue}>{moneyByCurrency(byCurrency, playedTotal, formatMoney)}</span>
                             </div>
-                            <div className={fact} data-testid="my-money-paid">
-                              <span className={factName}>{t('Received')}</span>
-                              <span className={factValue}>{moneyByCurrency(byCurrency, (x) => x.paid, formatMoney)}</span>
+                            <div className="flex flex-col gap-1 px-4 py-3 min-w-0">
+                              <div className="flex items-baseline justify-between gap-3 min-w-0" data-testid="my-money-paid">
+                                <span className={factName}>{t('Received')}</span>
+                                <span className={factValue}>{moneyByCurrency(byCurrency, (x) => x.paid, formatMoney)}</span>
+                              </div>
+                              {totals.closed > 0 && (
+                                <p className="bw-body-sm text-muted-foreground [overflow-wrap:anywhere]" data-testid="my-money-closed">
+                                  {t('{amount} closed by the admin', { amount: moneyByCurrency(byCurrency, (x) => x.closed, formatMoney) })}
+                                </p>
+                              )}
                             </div>
                             {totals.sent > 0 && (
                               <div className={fact} data-testid="my-money-sent">

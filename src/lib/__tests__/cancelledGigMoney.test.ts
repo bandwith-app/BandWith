@@ -94,7 +94,7 @@ describe('Past events with cancelled gigs', () => {
 
   it('with the band’s payments known: Received is theirs, what is due still comes from the gigs', () => {
     const m = pastYearMoney([kept, played], { ...opts, clientReceived: { b1: { USD: 3350, EUR: 200 } } });
-    expect(m).toEqual({ received: 3350, toCollect: 1500, otherReceived: { EUR: 200 }, otherToCollect: {} });
+    expect(m).toEqual({ received: 3350, toCollect: 1500, closed: 0, otherReceived: { EUR: 200 }, otherToCollect: {}, otherClosed: {} });
   });
 
   it('not known (a failed read, a personal gig): the gig’s year, the deposit kept included, nothing due', () => {

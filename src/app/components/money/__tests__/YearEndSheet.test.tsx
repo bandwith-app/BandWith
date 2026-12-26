@@ -64,6 +64,16 @@ const textOf = (blob: Blob) =>
   });
 
 describe('YearEndSheet (plan F7)', () => {
+  it('a payout an admin closed is not in “Received”: said under the total and under the musician', async () => {
+    mocks.rows.mockResolvedValue({ data: { ...rows, payouts: rows.payouts.map((p) => (p.userId === 'leo' ? { ...p, receivedAt: '2026-08-08T10:00:00Z', closedByAdmin: true } : p)) }, missing: false, error: null });
+    open();
+    await screen.findAllByTestId('year-end-row');
+    expect(screen.getByTestId('year-end-paid').textContent).toBe('$250.50');
+    expect(screen.getByTestId('year-end-closed-total').textContent).toBe('$2,000.00 closed by the admin');
+    expect(within(row('member:leo')).getByTestId('year-end-closed').textContent).toBe('$2,000.00 closed by the admin');
+    expect(within(row('member:marta')).queryByTestId('year-end-closed')).toBeNull();
+  });
+
   it('asks for the chosen year and lists the totals per musician and deputy, with two decimals', async () => {
     open();
     await screen.findAllByTestId('year-end-row');

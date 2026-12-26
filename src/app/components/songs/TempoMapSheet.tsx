@@ -338,7 +338,7 @@ export const TempoMapSheet: React.FC<TempoMapSheetProps> = ({ songTitle, audio, 
         </figure>
 
         {guess && (
-          <section data-bar1-guess={guess.kind} className="flex flex-col gap-2 rounded-[16px] bg-white/10 p-4" aria-label={t('Bar 1 found in the track')}>
+          <section data-bar1-guess={guess.kind} className="flex flex-col gap-2 rounded-[16px] bg-sheet-foreground/[0.08] p-4" aria-label={t('Bar 1 found in the track')}>
             <p className="bw-body-sm text-white">
               {guess.kind === 'count-in'
                 ? mine

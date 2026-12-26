@@ -24,7 +24,7 @@ export const OnlineDepositLinks: React.FC<{ amount?: string; tone?: 'sheet' | 'c
   return (
     <section
       aria-label={t('Online deposit')}
-      className={cn('rounded-[24px] p-4 flex flex-col gap-3', sheet ? 'bg-white/[0.06]' : 'bg-card text-card-foreground', className)}
+      className={cn('rounded-[24px] p-4 flex flex-col gap-3', sheet ? 'bg-sheet-foreground/[0.08]' : 'bg-card text-card-foreground', className)}
     >
       <span className="flex items-center gap-2 bw-label-sm">
         <CreditCard className="w-4 h-4" aria-hidden />

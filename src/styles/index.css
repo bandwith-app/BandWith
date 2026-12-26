@@ -286,6 +286,11 @@ html.bw-holding :is(input, textarea, [contenteditable]) {
 [data-bw-posture="tabletop"] .bw-pane-detail > .bw-deck-dialog .bw-band-required-icon {
   display: none;
 }
+/* A full-screen sheet touched all over (where each part of a song starts on its
+   pages): what stays on top fills the Display, so all that scrolls is on the Deck. */
+[data-bw-posture="tabletop"] .bw-sheet-head {
+  min-height: var(--bw-deck-top);
+}
 /* Toasts and alerts sit at the bottom of the Display, above the fold band. */
 [data-bw-posture="tabletop"] .bw-toast,
 [data-bw-posture="tabletop"] [data-sonner-toaster] {
@@ -578,6 +583,16 @@ html.bw-holding :is(input, textarea, [contenteditable]) {
 /* The layer already keeps its bottom clear of the Deck bar (above). */
 :root[data-bw-rail-host][data-bw-posture="tabletop"] .bw-fold-form > :last-child {
   padding-bottom: 12px !important;
+}
+/* A person's card: like a quote, its Message bar reaches the Deck's edge, the button above the rail's bar.
+   No row slides by under it, and one brought into view stops above it. */
+:root[data-bw-rail-host][data-bw-posture="tabletop"] .bw-pane-detail.bw-member-detail > .bw-sticky-cta {
+  bottom: calc(var(--content-bottom-clearance) * -1);
+  margin-bottom: calc(var(--content-bottom-clearance) * -1);
+  padding-bottom: calc(var(--content-bottom-clearance) + 12px) !important;
+}
+:root[data-bw-rail-host][data-bw-posture="tabletop"]:not([data-keyboard="open"]) .bw-member-detail.bw-fold-form.overflow-y-auto {
+  scroll-padding-bottom: calc(var(--content-bottom-clearance) + 88px);
 }
 /* Keyboard up: the web view ends at the keys but the fold stays put, so only
    a ~100 px strip of the Deck is left. A form with a header on the Display,

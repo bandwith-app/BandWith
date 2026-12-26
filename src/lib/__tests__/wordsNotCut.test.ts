@@ -11,6 +11,7 @@ import nextUp from '@/app/components/home/NextUpCard.tsx?raw';
 import parts from '@/app/components/event/parts.tsx?raw';
 import pads from '@/app/components/answers/PollPads.tsx?raw';
 
+const FS = 'node:fs';
 const lineOf = (source: string, marker: string, before = 0) => {
   const lines = source.split('\n');
   const i = lines.findIndex((l) => l.includes(marker));
@@ -26,8 +27,8 @@ describe('words that are never cut', () => {
     expect(lineOf(songPage, "t('Full screen · {bpm} BPM'")).not.toContain('truncate');
   });
   it('the role on a payout row and on the lineup', () => {
-    expect(lineOf(payouts, '{m.name} · {memberRoleLabel(m.role, t)}', 1)).not.toContain('truncate');
-    expect(lineOf(parts, '{memberRoleLabel(member.role, t)}')).not.toContain('truncate');
+    expect(lineOf(payouts, '{memberRoleLabel(m.role, t)}')).not.toContain('truncate');
+    expect(lineOf(parts, ': memberRoleLabel(member.role, t)}', 1)).not.toContain('truncate');
   });
   it('Your turn’s "0 of 4 voted" and Next up’s "2 of 5 things ready": whole, on as many lines as they take', () => {
     expect(turn).not.toMatch(/truncate|line-clamp/);
@@ -42,6 +43,27 @@ describe('words that are never cut', () => {
     expect(lineOf(nextUp, '<FitText as="h3"')).toMatch(/ wholeWords /);
     expect(lineOf(nextUp, '{personInitials(', 1)).toContain('data-held-size');
     expect(lineOf(pads, 'grid grid-cols-3')).toContain('var(--bw-text-scale)');
+  });
+  it('large text on the Duo half folded: the wide Play and the setlist’s arrows keep their height, never less than at the normal size', async () => {
+    // As written: CSS imports are stubbed in the test runner.
+    const { readFileSync } = (await import(/* @vite-ignore */ FS)) as { readFileSync: (p: string, enc: 'utf8') => string };
+    const css = readFileSync('src/styles/large-text.css', 'utf8');
+    const every = css.indexOf('.bw-large-text button[data-variant] {');
+    const deck = css.search(/\.bw-large-text \[data-deck\] button\[data-variant\] \{\s*min-height: 64px;/);
+    expect(every).toBeGreaterThan(0);
+    expect(deck).toBeGreaterThan(every);
+  });
+  it('large text on a song: two keys, and the one the pages are printed in, have the whole line and all their height', async () => {
+    const { readFileSync } = (await import(/* @vite-ignore */ FS)) as { readFileSync: (p: string, enc: 'utf8') => string };
+    const css = readFileSync('src/styles/large-text.css', 'utf8');
+    expect(css).toMatch(/\.bw-large-text \[data-menu="top"\] > header\[data-keys\] \{\s*flex-wrap: wrap;/);
+    expect(css).toMatch(/\.bw-large-text \[data-song-facts\] \{\s*max-height: none;/);
+  });
+  it('large text in the quote and gig pages: a field across both columns makes no second one, and an example keeps its size', async () => {
+    const { readFileSync } = (await import(/* @vite-ignore */ FS)) as { readFileSync: (p: string, enc: 'utf8') => string };
+    const css = readFileSync('src/styles/large-text.css', 'utf8');
+    expect(css).toMatch(/:is\(\.grid-cols-2, \.grid-cols-3\) > \.col-span-2 \{\s*grid-column: auto;/);
+    expect(css).toMatch(/\.bw-large-text input::placeholder \{\s*font-size: calc\(1em \/ var\(--bw-text-scale\)\);/);
   });
   it('the noun is "Load-in", as on the gig page', () => {
     expect(nextUp).toContain("t('Load-in')");

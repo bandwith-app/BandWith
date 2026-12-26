@@ -116,6 +116,11 @@ export const YearEndSheet: React.FC<YearEndSheetProps> = ({ open, onClose, bandI
     ? [pack.totals.unconfirmed > 0 ? money(pack.totals.unconfirmed) : '', otherSums(pack.otherTotals.map((o) => ({ currency: o.currency, v: o.unconfirmed })))].filter(Boolean).join(' · ')
     : '';
 
+  // Closed by an admin, never confirmed: said under "Received", per currency too.
+  const closed = pack
+    ? [pack.totals.closed > 0 ? money(pack.totals.closed) : '', otherSums(pack.otherTotals.map((o) => ({ currency: o.currency, v: o.closed })))].filter(Boolean).join(' · ')
+    : '';
+
   const labels = (): ExportLabels => ({
     date: t('Date'),
     gigDate: t('Gig date'),
@@ -147,6 +152,7 @@ export const YearEndSheet: React.FC<YearEndSheetProps> = ({ open, onClose, bandI
     paidInYear: t('Received by musicians in {year}', { year: '{year}' }),
     stillToPay: t('Still owed'),
     unconfirmed: t('Sent, not received yet'),
+    closed: t('Closed by the admin'),
     agreed: t('Agreed (money sent to subs is not recorded)'),
     w9: t('W-9 on file'),
     reaches1099: t('At or over the 1099-NEC threshold'),
@@ -273,6 +279,11 @@ export const YearEndSheet: React.FC<YearEndSheetProps> = ({ open, onClose, bandI
                   {[money(pack.totals.paid), otherSums(pack.otherTotals.map((o) => ({ currency: o.currency, v: o.paid })))].filter(Boolean).join(' · ')}
                 </span>
               </div>
+              {closed && (
+                <p className="bw-body-sm text-muted-foreground [overflow-wrap:anywhere]" data-testid="year-end-closed-total">
+                  {t('{amount} closed by the admin', { amount: closed })}
+                </p>
+              )}
               {waiting && (
                 <p className="rounded-[16px] bg-foreground/[0.06] px-4 py-3 bw-body-sm [overflow-wrap:anywhere]" role="note" data-testid="year-end-waiting">
                   {t('{amount} was sent and is waiting for the musician’s “Received”. It counts once they tap it.', { amount: waiting })}
@@ -287,9 +298,9 @@ export const YearEndSheet: React.FC<YearEndSheetProps> = ({ open, onClose, bandI
                     const member = p.kind === 'member';
                     // 180: their money on gigs in other currencies, each in its own; no "$0.00" for someone paid only in those.
                     // Review M3: a member's paid, still to pay and sent-not-confirmed stay apart, per currency, as in the band's currency.
-                    const otherMember = member ? p.other.filter((o) => o.paid > 0 || o.due > 0 || o.unconfirmed > 0) : [];
+                    const otherMember = member ? p.other.filter((o) => o.paid > 0 || o.due > 0 || o.unconfirmed > 0 || o.closed > 0) : [];
                     const other = member ? '' : otherSums(p.other.map((o) => ({ currency: o.currency, v: o.agreed })));
-                    const onlyOther = (otherMember.length > 0 || !!other) && (member ? p.paid + p.due + p.unconfirmed : p.agreed) === 0;
+                    const onlyOther = (otherMember.length > 0 || !!other) && (member ? p.paid + p.due + p.unconfirmed + p.closed : p.agreed) === 0;
                     return (
                       <li key={key} className="flex flex-col gap-2 py-3 border-t border-white/10 first:border-t-0 min-w-0" data-testid="year-end-row" data-payee={key}>
                         <div data-large-stack className="flex items-baseline justify-between gap-3 min-w-0">
@@ -318,6 +329,11 @@ export const YearEndSheet: React.FC<YearEndSheetProps> = ({ open, onClose, bandI
                             {t('Sent, not received yet: {amount}', { amount: money(p.unconfirmed) })}
                           </p>
                         )}
+                        {member && p.closed > 0 && (
+                          <p className="bw-body-sm text-muted-foreground [overflow-wrap:anywhere]" data-testid="year-end-closed">
+                            {t('{amount} closed by the admin', { amount: money(p.closed) })}
+                          </p>
+                        )}
                         {otherMember.map((o) => (
                           <div key={o.currency} className="flex flex-col gap-1 min-w-0" data-testid="year-end-other" data-currency={o.currency}>
                             {/* Review 12-21 (4): no "Paid 0 · still to pay 0" line when only sent money is there. */}
@@ -331,6 +347,11 @@ export const YearEndSheet: React.FC<YearEndSheetProps> = ({ open, onClose, bandI
                             {o.unconfirmed > 0 && (
                               <p className="bw-body-sm text-foreground [overflow-wrap:anywhere]" data-testid="year-end-unconfirmed">
                                 {t('Sent, not received yet: {amount}', { amount: moneyIn(o.unconfirmed, o.currency) })}
+                              </p>
+                            )}
+                            {o.closed > 0 && (
+                              <p className="bw-body-sm text-muted-foreground [overflow-wrap:anywhere]" data-testid="year-end-closed">
+                                {t('{amount} closed by the admin', { amount: moneyIn(o.closed, o.currency) })}
                               </p>
                             )}
                           </div>

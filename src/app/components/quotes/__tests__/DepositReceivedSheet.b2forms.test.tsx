@@ -58,6 +58,18 @@ describe('182 · the gig couldn’t be read', () => {
 });
 
 describe('306 · a deposit already recorded opens as it is', () => {
+  it('the title says "received" only when it is', async () => {
+    mocks.gig.mockResolvedValue(gig());
+    const { unmount } = render(<DepositReceivedSheet open onClose={() => {}} quote={quote} />);
+    await screen.findByRole('button', { name: 'Mark deposit received' });
+    expect(screen.queryByRole('heading', { name: 'Deposit received' })).toBeNull();
+    expect(screen.getByRole('heading', { name: 'Deposit' })).toBeTruthy();
+    unmount();
+    mocks.gig.mockResolvedValue(gig({ deposit_paid: true, deposit_amount: 960, payment_status: 'partial' }));
+    render(<DepositReceivedSheet open onClose={() => {}} quote={quote} />);
+    expect(await screen.findByRole('heading', { name: 'Deposit received' })).toBeTruthy();
+  });
+
   it('Received, its day and the amount, with Change', async () => {
     mocks.gig.mockResolvedValue(gig({ deposit_paid: true, deposit_amount: 960, status: 'confirmed', payment_status: 'partial' }));
     mocks.state.mockResolvedValue(receivedOn('2026-12-12T15:00:00.000Z'));

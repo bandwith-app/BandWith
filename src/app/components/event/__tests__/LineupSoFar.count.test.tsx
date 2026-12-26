@@ -48,7 +48,7 @@ describe('lineup: the gig’s line, and the avatars and rows agree with it', () 
     });
     render(<LineupSoFar lineup={lineup} />);
     expect(screen.getByRole('heading').textContent).toBe('Lineup · 2 of 3 confirmed · Sam Oduya plays for Pia P.');
-    expect(screen.getAllByRole('listitem').at(-1)!.textContent).toBe('SOSam Oduya · Piano · plays for Pia P.In');
+    expect(screen.getAllByRole('listitem').slice(-1)[0].textContent).toBe('SOSam Oduya · Piano · plays for Pia P.In');
     // The chat still knows that Pia herself said no.
     expect(lineup.people.find((p) => p.userId === 'pp')!.status).toBe('out');
   });

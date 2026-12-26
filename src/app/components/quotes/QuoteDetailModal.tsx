@@ -405,7 +405,7 @@ export const QuoteDetailModal: React.FC<QuoteDetailModalProps> = ({
       >
         {/* ═══ HERO (quote colour) ═══ */}
         {/* Back and More stay in reach while the page scrolls under them, as on the gig's page. */}
-        <div ref={topBarRef} className="bw-quote-bar sticky top-0 z-20 shrink-0 w-full bg-accent-quote text-accent-quote-foreground" data-testid="quote-top-bar">
+        <div ref={topBarRef} className="bw-quote-top sticky top-0 z-20 shrink-0 w-full bg-accent-quote text-accent-quote-foreground" data-testid="quote-top-bar">
           <div className="max-w-[640px] mx-auto w-full px-4 pb-2" style={{ paddingTop: 'calc(var(--wizard-header-pt, max(var(--safe-top), 44px)) + 4px)' }}>
             <div className="flex items-center justify-between gap-2 min-h-11 empty:hidden">
               <NavBackButton pane variant="event" onClick={onClose} />

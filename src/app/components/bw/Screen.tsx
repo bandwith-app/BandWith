@@ -306,7 +306,7 @@ function useCollapsingHeader(on: boolean) {
 }
 
 /**
- * A pinned header that takes most of the screen (a phone on its side with larger text) would
+ * A pinned header that takes more than half the screen (a phone on its side with larger text) would
  * leave the page no room: then it scrolls away with the page.
  */
 function useRoomToPin(on: boolean) {
@@ -315,7 +315,7 @@ function useRoomToPin(on: boolean) {
   React.useLayoutEffect(() => {
     const header = headerRef.current;
     if (!on || !header) return;
-    const check = () => setRoom(header.offsetHeight <= window.innerHeight * 0.6);
+    const check = () => setRoom(header.offsetHeight <= window.innerHeight * 0.5);
     const stop = watchSize(header, check);
     window.addEventListener('resize', check);
     return () => {

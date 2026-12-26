@@ -91,7 +91,6 @@
 270 #718 fix/urgent-1220 bc719d8d
 271 #718 fix/urgent-1220 d2b2d160
 273 #718 fix/urgent-1220 c99bf709
-# == first half: before the builds go to the stores (checklist, step 1)
 288 #768 b8-train-3 708f82e3
 293 #756 b45/h3-invite-e2e ef05d533
 280 #720 block7-money 949eef7d
@@ -108,15 +107,6 @@
 304 #765 b3-audit-fixes 7aea3749
 289 #734 b45/e2-answer b9e93a4a
 307 #779 train-1037 38a1515b
-# == second half: release day (checklist, step 5)
-# Until this half is in, the new app doesn't find these and copes (scripts/release-dry-run.mjs
-# stops if anything else is missing half way, or anything at all at the end):
-# until then: col events.for_event_id, col rehearsal_polls.for_event_id, col rehearsal_tasks.assignee_ids, col rehearsal_tasks.required
-# until then: rpc bw_deputy_poll_answer, rpc bw_deputy_polls, rpc bw_deputy_request_move, rpc bw_deputy_request_rehearsal, rpc bw_gig_hidden_from_subs
-# until then: rpc bw_gig_subs_for_rehearsal, rpc bw_poll_sub_answers, rpc bw_poll_subs_to_tell, rpc bw_rehearsal_date_to_tell
-# until then: rpc bw_block_user, rpc bw_my_blocks, rpc bw_report_content, rpc bw_unblock_user
-# until then: rpc bw_gear_packed, rpc bw_my_icon_number, rpc bw_pack_gear
-# until then: rpc bw_rehearsal_invite_subs, rpc bw_rehearsal_new_date_subs, rpc bw_sub_email_results, rpc bw_sub_email_stop, rpc bw_sub_email_stop_state
 292 #736 b45/h2-lineup d25502bc
 291 #770 b2-train-5 7141a7f7
 298 #770 b2-train-5 7141a7f7
@@ -133,3 +123,26 @@
 313 #788 b7-plans-shown e9161af8
 314 #787 feat/report-block-filter dccc9d02
 315 #791 fix/store-restart-band 7413b6ee
+320 #800 feat/score-parts 3338b4a3
+# == first half: before the builds go to the stores (checklist, step 1)
+# What the 2.0 app asks for that is not there before this half (it copes; the dry run checks that nothing else is missing).
+# Not seen by it, built at run time: songs.band_marks (333), and the five calls of My songs (326, 327), whose rows
+# in release_migrations.sql read their exact arguments.
+# until then: rpc bw_my_space
+# until then: col setlist_songs.key
+# until then: col song_page_prefs., col song_page_prefs.prefs, col song_page_prefs.updated_at, col song_page_prefs.user_id
+# until then: col song_personal_marks., col song_personal_marks.created_at, col song_personal_marks.id, col song_personal_marks.mark, col song_personal_marks.song_id, col song_personal_marks.user_id
+# until then: col songs.other_audio_timing, col songs.other_audio_url
+# until then: rpc bw_save_song_pages, rpc bw_song_pages_unused, col song_pages., col song_pages.band_id, col song_pages.chart_ref, col song_pages.files, col song_pages.pages, col song_pages.song_id, col song_pages.starts, col song_pages.updated_at
+323 #814 integration/2.0 e4448b02
+325 #814 integration/2.0 bd7ce21e
+326 #814 integration/2.0 bd7ce21e
+327 #814 integration/2.0 66d032b2
+330 #814 integration/2.0 cac6320f
+331 #814 integration/2.0 cac6320f
+332 #814 integration/2.0 20bb484e
+333 #814 integration/2.0 301b4bf8
+334 #814 integration/2.0 94355e7d
+335 #814 integration/2.0 896a85a2
+336 #814 integration/2.0 0e186e12
+# == second half: release day (checklist, step 5): nothing in this release

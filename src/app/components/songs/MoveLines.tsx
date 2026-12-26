@@ -60,7 +60,7 @@ export const MoveLines: React.FC<{
     onShift(shift + by);
   };
   return (
-    <section className="flex flex-col gap-3 rounded-[20px] bg-white/10 px-4 py-4" aria-label={t('Move all lines')} data-move-lines>
+    <section className="flex flex-col gap-3 rounded-[20px] bg-sheet-foreground/[0.08] px-4 py-4" aria-label={t('Move all lines')} data-move-lines>
       <p className="bw-label-md">{t('Move all lines')}</p>
       <p className="bw-body-sm text-white/70">{t('Do the lines light too early or too late? Play the track and move them all together.')}</p>
       <div className="flex flex-col gap-1 border-l-2 border-primary pl-3 min-h-12 justify-center">

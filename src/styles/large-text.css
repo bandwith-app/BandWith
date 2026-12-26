@@ -215,6 +215,21 @@
   .bw-large-text [data-menu="top"] > header {
     padding-block: calc(var(--safe-top) + 6px) 6px !important;
   }
+  /* Two keys, or the one the pages are printed in: the buttons on a row, the name and the keys whole under them. */
+  .bw-large-text [data-menu="top"] > header[data-keys] {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+  .bw-large-text [data-menu="top"] > header[data-keys] > :first-child {
+    margin-inline-end: auto;
+  }
+  .bw-large-text [data-menu="top"] > header[data-keys] > [data-song-name] {
+    order: 1;
+    flex-basis: 100%;
+  }
+  .bw-large-text [data-song-facts] {
+    max-height: none;
+  }
   .bw-large-text [data-song-head] > div:has(> [data-way-in="words"]) {
     flex-wrap: wrap;
   }
@@ -250,6 +265,12 @@
     line-height: 1.1;
     overflow-wrap: break-word;
     flex-shrink: 1;
+  }
+  /* The Duo half folded: Play and the setlist's arrows, reached without looking, as tall as at the normal size. */
+  .bw-large-text [data-deck] button[data-variant] {
+    min-height: 64px;
+    min-width: 64px;
+    border-radius: 32px;
   }
   /* Two to a row where their words fit ("WhatsApp" went past the screen), else one under the other. */
   .bw-large-text button[data-variant].min-w-fit {
@@ -309,10 +330,18 @@
     text-align: left;
     flex-shrink: 1;
   }
+  /* In a row that slides sideways they keep their size: shrunk, they fell one on the other (Gear's categories). */
+  .bw-large-text .overflow-x-auto > button[data-chip] {
+    flex-shrink: 0;
+  }
   .bw-large-text button[data-chip] .truncate {
     white-space: normal;
     overflow: visible;
     max-width: none;
+  }
+  /* A field's example keeps its everyday size: what is typed grows, a hint cut in half says nothing. */
+  .bw-large-text input::placeholder {
+    font-size: calc(1em / var(--bw-text-scale));
   }
   /* Titles are big already: they grow a little, so a long word stays whole. */
   .bw-large-text .bw-display-lg {
@@ -375,6 +404,10 @@
     }
     .bw-large-text [data-wizard-type] :is(.grid-cols-2, .grid-cols-3) {
       grid-template-columns: minmax(0, 1fr);
+    }
+    /* A field across both columns made a second one of its own, and the labels beside it ran out of theirs. */
+    .bw-large-text [data-wizard-type] :is(.grid-cols-2, .grid-cols-3) > .col-span-2 {
+      grid-column: auto;
     }
     .bw-large-text [data-wizard-type] .divide-x > * {
       border-inline-width: 0;
