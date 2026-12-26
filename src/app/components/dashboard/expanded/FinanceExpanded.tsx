@@ -630,6 +630,7 @@ export const FinanceExpanded: React.FC<FinanceExpandedProps> = ({
               <PillButton
                 onClick={handleAddTransaction}
                 loading={saving}
+                idle={!dirty && !save.unsettled}
                 disabled={!txTitle.trim() || !txAmount || deleting}
                 icon={<Check className="w-[18px] h-[18px]" />}
               >

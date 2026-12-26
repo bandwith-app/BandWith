@@ -2608,8 +2608,8 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
             </button>
           )}
           <PillButton
-            // Lime once there is something to save.
-            variant={dirty || savePricesFailed ? 'primary' : 'outline'}
+            // Rates nobody set yet, on the screen: Save says they are right as they are.
+            idle={!dirty && !savePricesFailed && !save.unsettled && !savedSuccess && !(ratesUnsetRef.current && isPartOpen('rates'))}
             onClick={() => void save.run()}
             loading={saving}
             disabled={!pricesReady || linkInvalid}

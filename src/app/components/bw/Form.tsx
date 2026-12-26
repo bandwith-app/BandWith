@@ -41,19 +41,25 @@ export interface PillButtonProps extends React.ButtonHTMLAttributes<HTMLButtonEl
   /** Icon pushed to the far edge (Figma primary CTA: label left, ↗ right). */
   trailingIcon?: React.ReactNode;
   loading?: boolean;
+  /** A Save with nothing changed yet: in its place, faded, said to a screen reader, and a tap does nothing. */
+  idle?: boolean;
   fullWidth?: boolean;
 }
 
 export const PillButton = React.forwardRef<HTMLButtonElement, PillButtonProps>(
-  ({ variant = 'primary', size = 'lg', icon, trailingIcon, loading, fullWidth = true, className, children, disabled, type = 'button', ...rest }, ref) => (
+  ({ variant = 'primary', size = 'lg', icon, trailingIcon, loading, idle = false, fullWidth = true, className, children, disabled, type = 'button', onClick, ...rest }, ref) => (
     <button
       ref={ref}
       type={type}
       disabled={disabled || loading}
+      aria-disabled={idle || undefined}
+      // Prevented, so a submit button (and Enter in its form) saves nothing either.
+      onClick={idle ? (e) => e.preventDefault() : onClick}
       data-variant={variant}
       className={cn(
         'relative inline-flex items-center rounded-full font-semibold uppercase leading-none whitespace-nowrap select-none',
         'transition-[transform,opacity] active:scale-[var(--press-scale,0.97)] disabled:opacity-40 disabled:active:scale-100',
+        idle && 'opacity-40 active:scale-100 cursor-default',
         // The focus ring in the surface's ink too (black on a dark sheet in light mode, before).
         'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--bw-pill-ink,var(--fg))]',
         VARIANT[variant],

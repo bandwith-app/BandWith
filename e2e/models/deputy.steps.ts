@@ -55,7 +55,7 @@ async function answered(app: App, label: string, status: string, street: boolean
   await expect(card.getByRole('status').first()).toHaveText(app.t(label));
   await expect(card.getByText(STREET)).toHaveCount(street ? 1 : 0);
   await expect(card.getByRole('button', { name: app.t('Change your answer') })).toBeVisible();
-  await expect(answer(app, BRUNCH, 'Yes')).toHaveCount(0);
+  await expect(answer(app, BRUNCH, "I'm in")).toHaveCount(0);
   await expect.poll(async () => (await dbDeputyGig(app, BRUNCH))?.status).toBe(status);
 }
 
@@ -135,7 +135,7 @@ export const deputySteps = stepsFor(deputy, {
       await expect(app.page.getByText(app.t("You're on {band}'s sub list", { band: BAND }))).toHaveCount(0);
       const card = gig(app, BRUNCH);
       await expect(card.getByRole('status').first()).toHaveText(app.t('Waiting for your answer'));
-      for (const n of ['Yes', 'Not sure yet', "No, I can't"]) await expect(answer(app, BRUNCH, n)).toBeVisible();
+      for (const n of ["I'm in", 'Not sure yet', "I can't"]) await expect(answer(app, BRUNCH, n)).toBeVisible();
       await expect(card.getByText(STREET)).toHaveCount(0);
       await expect(gig(app, SUMMER).getByRole('region', { name: app.t('Something changed') })).toBeVisible();
       await app.check('deputy gigs');
@@ -145,7 +145,7 @@ export const deputySteps = stepsFor(deputy, {
       await app.check('deputy said yes');
     },
     changing: async ({ app }) => {
-      for (const n of ['Yes', 'Not sure yet', "No, I can't", 'Cancel']) await expect(answer(app, BRUNCH, n)).toBeVisible();
+      for (const n of ["I'm in", 'Not sure yet', "I can't", 'Cancel']) await expect(answer(app, BRUNCH, n)).toBeVisible();
     },
     saidMaybe: async ({ app }) => {
       await answered(app, "You'll confirm later", 'maybe', false);
@@ -163,7 +163,7 @@ export const deputySteps = stepsFor(deputy, {
       await expect(app.page.getByRole('heading', { level: 1, name: app.t('Sub gigs') })).toBeVisible();
       await expect(app.page.getByText(app.t('Playing in a band too?'))).toBeVisible();
       await expect(app.page.getByRole('button', { name: app.t('Set up your band') })).toBeVisible();
-      await expect(answer(app, BRUNCH, 'Yes')).toBeVisible();
+      await expect(answer(app, BRUNCH, "I'm in")).toBeVisible();
       await app.check('deputy home (no band)');
     },
   },
@@ -206,9 +206,9 @@ export const deputySteps = stepsFor(deputy, {
     OK: async ({ app }) => {
       await app.page.getByRole('dialog', { name: app.t('Sub gigs') }).getByRole('button', { name: app.t('OK'), exact: true }).click();
     },
-    YES: ({ app }) => answer(app, BRUNCH, 'Yes').click(),
+    YES: ({ app }) => answer(app, BRUNCH, "I'm in").click(),
     NOT_SURE: ({ app }) => answer(app, BRUNCH, 'Not sure yet').click(),
-    NO: ({ app }) => answer(app, BRUNCH, "No, I can't").click(),
+    NO: ({ app }) => answer(app, BRUNCH, "I can't").click(),
     CHANGE_ANSWER: ({ app }) => gig(app, BRUNCH).getByRole('button', { name: app.t('Change your answer') }).click(),
     CANCEL_CHANGE: ({ app }) => answer(app, BRUNCH, 'Cancel').click(),
     STILL_OK: ({ app }) => gig(app, SUMMER).getByRole('button', { name: app.t('Still OK'), exact: true }).click(),

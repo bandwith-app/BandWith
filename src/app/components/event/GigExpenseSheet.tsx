@@ -312,7 +312,7 @@ export const GigExpenseSheet: React.FC<{
         <div className="flex flex-col gap-2">
           {!online && <p className="bw-body-sm text-muted-foreground text-center">{t('Needs internet: you’re offline.')}</p>}
           <SaveStatus save={persist} />
-          <PillButton variant="primary" onClick={save} disabled={total <= 0 || !online || deleting} loading={persist.saving}>
+          <PillButton variant="primary" onClick={save} idle={!!expense && !dirty && !persist.unsettled} disabled={total <= 0 || !online || deleting} loading={persist.saving}>
             {expense ? t('Save') : total > 0 ? t('Add {amount}', { amount: formatMoney(total) }) : t('Add expense')}
           </PillButton>
           {expense && onDelete && (

@@ -337,8 +337,9 @@ export const DeputyGigCard: React.FC<{
             // clearance); in the flow while typing, where an offset would only shift it.
             style={typing ? undefined : { bottom: 'max(calc(var(--safe-bottom, 0px) + 8px), var(--bw-hub-pinned-clear, 0px))' }}
           >
-            <PillButton size="md" className="flex-[1_1_100%] @min-[520px]:flex-[1_1_0]" variant={lead ? 'primary' : 'dark'} loading={busy === 'available'} disabled={!!busy} onClick={() => void reply('available')}>
-              {rehearsal ? t("I'll be there") : t('Yes')}
+            <PillButton size="md" className="flex-[1_1_100%] @min-[520px]:flex-[1_1_0]" loading={busy === 'available'} disabled={!!busy} onClick={() => void reply('available')}>
+              {/* The gig page's two answers, in its words and its lime, on every card (12-26). */}
+              {t("I'm in")}
             </PillButton>
             {!rehearsal && (
               <PillButton size="md" variant="outline" fullWidth={false} className="flex-auto @min-[520px]:flex-[1_1_0]" loading={busy === 'maybe'} disabled={!!busy} onClick={() => void reply('maybe')}>
@@ -346,7 +347,7 @@ export const DeputyGigCard: React.FC<{
               </PillButton>
             )}
             <PillButton size="md" variant="outline" fullWidth={false} className="flex-auto @min-[520px]:flex-[1_1_0]" loading={busy === 'unavailable'} disabled={!!busy} onClick={() => void reply('unavailable')}>
-              {rehearsal ? t("Can't make it") : t("No, I can't")}
+              {t("I can't")}
             </PillButton>
           </div>
           {editing && (

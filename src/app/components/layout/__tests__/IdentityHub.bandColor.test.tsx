@@ -119,6 +119,10 @@ describe('Band details: the calendar color', () => {
   it('saving without touching the color leaves the settings alone', async () => {
     renderHub();
     openEdit();
+    // Nothing changed yet: Save waits (12-26).
+    save();
+    expect(updateBand).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByLabelText('Band name'), { target: { value: 'Hudson Line NYC' } });
     save();
     await waitFor(() => expect(updateBand).toHaveBeenCalled());
     expect(updateBand.mock.calls[0][1]).not.toHaveProperty('settings');

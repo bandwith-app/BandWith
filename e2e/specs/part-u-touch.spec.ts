@@ -69,12 +69,12 @@ test.describe('as member', () => {
 });
 
 /**
- * U1.8: Deputy gigs. The answers (Yes / Not sure yet / No) stay at the bottom
+ * U1.8: Deputy gigs. The answers (I'm in / Not sure yet / I can't) stay at the bottom
  * of the screen while their gig card is on it, so a long card never hides them.
  */
 test('@smoke Deputy gigs: the answers stay in reach at the bottom of the screen', async ({ app }) => {
   await leaveBand(app, true);
-  const yes = app.page.getByRole('button', { name: app.t('Yes'), exact: true }).filter({ visible: true }).first();
+  const yes = app.page.getByRole('button', { name: app.t("I'm in"), exact: true }).filter({ visible: true }).first();
   await expect(yes).toBeVisible({ timeout: 30_000 });
   const bar = yes.locator('xpath=ancestor::*[@data-deputy-answers][1]');
   await expect(bar).toHaveCSS('position', 'sticky');

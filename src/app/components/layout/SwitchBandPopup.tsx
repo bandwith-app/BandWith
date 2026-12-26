@@ -1,12 +1,10 @@
 import React from 'react';
 import { createPortal } from 'react-dom';
 import { useRailLayout } from '@/lib/deviceRegions';
-import { motion } from 'motion/react';
 import { Link, Plus } from '@/app/components/icons';
-import { cn } from '@/app/components/ui/utils';
 import { Band, bandInitials } from '@/app/data/bands';
-import { BwSheet, Tag } from '@/app/components/bw/Screen';
-import { BandAvatar } from '@/app/components/bw/BandAvatar';
+import { BwSheet } from '@/app/components/bw/Screen';
+import { BandRow } from '@/app/components/layout/BandRow';
 import { useT } from '@/lib/i18n';
 import { parseInviteCode } from '@/lib/services/invitations';
 import { openInviteToken } from '@/lib/inviteOpen';
@@ -74,34 +72,18 @@ export const SwitchBandPopup: React.FC<SwitchBandPopupProps> = ({
 
             return (
               <li key={band.id}>
-                <motion.button
-                  type="button"
-                  aria-pressed={isActive}
+                <BandRow
+                  name={band.name}
+                  logoUrl={band.logoUrl}
+                  initials={initials}
+                  isAdmin={isAdmin}
+                  members={band.members}
+                  active={isActive}
                   onClick={() => {
                     onSelectBand(band);
                     onClose();
                   }}
-                  whileTap={{ scale: 0.98 }}
-                  className={cn(
-                    'w-full text-left p-4 rounded-[16px] flex items-center gap-3',
-                    isActive ? 'bg-sheet-foreground text-sheet' : 'bg-sheet-foreground/[0.08] text-sheet-foreground',
-                  )}
-                >
-                  <BandAvatar logoUrl={band.logoUrl} initials={initials} className="w-11 h-11 bw-h3" />
-                  <span className="flex-1 min-w-0 flex flex-col gap-1">
-                    {/* E-10: the role in words; no dot that means something else in the hub. */}
-                    <span className="bw-label-xs">{isAdmin ? t('Admin') : t('Member')}</span>
-                    <span className="bw-h3 truncate">{band.name}</span>
-                    <span className={cn('bw-body-sm', !isActive && 'text-sheet-foreground/70')}>
-                      {band.members === 1 ? t('{count} member', { count: band.members }) : t('{count} members', { count: band.members })}
-                    </span>
-                  </span>
-                  {isActive && (
-                    <Tag variant="subtle" className="bg-sheet text-sheet-foreground">
-                      {t('Active')}
-                    </Tag>
-                  )}
-                </motion.button>
+                />
               </li>
             );
           })}

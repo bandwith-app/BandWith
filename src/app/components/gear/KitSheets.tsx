@@ -235,7 +235,7 @@ export const KitEditorSheet: React.FC<{
           {/* Dec 20 feedback 270: a refusal stays by the button, in words, with Try again. */}
           {error && <ActionError message={error} refused={refused} onRetry={confirmDelete && onDelete ? onDelete : submit} />}
           {!refused && (
-            <PillButton className={PILL_WRAPS} type="submit" form="kit-form" loading={saving} disabled={!canSave || busy}>
+            <PillButton className={PILL_WRAPS} type="submit" form="kit-form" loading={saving} idle={!!kit && !dirty && !error} disabled={!canSave || busy}>
               {kit ? t('Save changes') : t('Create kit')}
             </PillButton>
           )}

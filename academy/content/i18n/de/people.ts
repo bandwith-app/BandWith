@@ -548,7 +548,7 @@ const people: AreaText = {
           items: [
             "Gig-Titel und Band mit einem Status: **Wartet auf deine Antwort**, **Du bist gebucht**, **Du sagst später Bescheid**, **Du hast abgesagt**, **Schon besetzt**, **Anfrage zurückgezogen**, **Gig abgesagt** oder **Gig vorbei**.",
             "Datum, Load-in, Soundcheck, Show, Location, Stadt, Rolle und **Angebotene Gage**. Die Adresse erscheint nach einer Zusage.",
-            "Zum Antworten: **Ja**, **Noch unsicher** oder **Nein, ich kann nicht**, mit optionaler Nachricht. Später **Antwort ändern**.",
+            "Zum Antworten: **Bin dabei**, **Noch unsicher** oder **Ich kann nicht**, mit optionaler Nachricht. Später **Antwort ändern**.",
             "Hat sich der Gig geändert: **Etwas hat sich geändert**, dann **Passt weiterhin** oder **Ich kann nicht mehr**.",
             "Nach einer Zusage: **In Karten öffnen**, **Zum Kalender hinzufügen**, **Google Kalender** und **Meine Gigs abonnieren**.",
           ],

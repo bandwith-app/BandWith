@@ -1597,8 +1597,8 @@ const gigs: AreaModule = {
           type: 'steps',
           items: [
             'Tap **Create** and pick **Add personal gig**.',
-            'Fill in **Gig title ***, **Date ***, **Start *** and **End ***.',
-            'Optionally add **Venue / location (optional)**, **My personal fee (optional)** and **Personal notes (optional)**.',
+            'Fill in **Date**, **Starts**, **Ends** and **Name**.',
+            'If you like, add **Place**, **Your fee** and **Notes**.',
             'Tap **Create personal gig**.',
           ],
         },

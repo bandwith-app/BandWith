@@ -2386,7 +2386,7 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
                     <SaveStatus save={persist} />
                     {!refused && (
                       editingId ? (
-                        <PillButton className={WRAP} onClick={() => handleSaveContract()} loading={saving} icon={<FileText className="w-[18px] h-[18px]" />}>
+                        <PillButton className={WRAP} onClick={() => handleSaveContract()} loading={saving} idle={!formDirty && !persist.unsettled} icon={<FileText className="w-[18px] h-[18px]" />}>
                           {t('Save changes')}
                         </PillButton>
                       ) : (
