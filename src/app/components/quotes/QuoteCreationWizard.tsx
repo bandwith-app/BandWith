@@ -84,6 +84,7 @@ import {
   type CustomService,
   type LineupPackagePreset,
   maskedBankAccount,
+  usualLineupSize,
 } from '@/lib/services/pricing';
 import { calculateTravelDistance, venueFields } from '@/lib/services/location';
 import { lazyLayer } from '@/app/components/ui/lazyLayer';
@@ -166,7 +167,7 @@ const EVENT_TYPE_OPTIONS: {
 
 /** Human label for a stored event type (falls back to a capitalised raw value). */
 const eventTypeLabel = (value?: string | null): string => {
-  if (!value) return t('Wedding');
+  if (!value) return '';
   const opt = EVENT_TYPE_OPTIONS.find(o => o.value === value);
   return opt ? opt.label : value.charAt(0).toUpperCase() + value.slice(1);
 };
@@ -333,7 +334,7 @@ const QuoteAccordionCard: React.FC<{
 }> = ({ isOpen, onToggle, stepNumber, title, summary, hasWarning, warningLabel, children }) => {
   const t = useT();
   return (
-    <div className={cn('rounded-[24px] bg-card overflow-hidden', hasWarning && 'ring-2 ring-warning')}>
+    <div className={cn('rounded-[24px] bg-card overflow-hidden', hasWarning && 'ring-2 ring-foreground')}>
       <button
         type="button"
         onClick={onToggle}
@@ -345,7 +346,7 @@ const QuoteAccordionCard: React.FC<{
             <span className="bw-label-sm text-muted-foreground">{stepNumber}</span>
             <span className="bw-label-sm text-foreground">{title}</span>
             {hasWarning && (
-              <Tag variant="outline" icon={<AlertCircle />} className="text-warning border-warning">
+              <Tag variant="outline" icon={<AlertCircle />} className="text-foreground border-foreground">
                 {warningLabel ?? t('Needs attention')}
               </Tag>
             )}
@@ -875,10 +876,10 @@ const QuoteWizardForm: React.FC<
     initialData?.eventName || initialData?.eventTitle || initialEventTitle || ''
   );
 
-  // Default eventType to 'wedding' so Step 1 NEXT is never blocked on load
-  const [eventType, setEventType] = useState<WizardEventType>(
-    initialData?.eventType || 'wedding'
-  );
+  // No kind picked = none said (2.0): it started as a wedding, and a client who never said so read "Wedding - Dana".
+  const [eventType, setEventType] = useState<WizardEventType | ''>(initialData?.eventType || '');
+  /** A second tap on the kind takes it back. */
+  const pickEventType = (value: WizardEventType) => setEventType(cur => (cur === value ? '' : value));
 
   const activeAccentColor = useMemo(() => getEventAccentColor(eventType, 'quote'), [eventType]);
 
@@ -1189,8 +1190,8 @@ const QuoteWizardForm: React.FC<
             if (!baseFeeManualRef.current) setBaseFee(computed.totalLineupBase);
           }
         } else {
-          // 'per_musician' mode: select first core_members_count || availableMusicians.length members
-          const desiredCount = settings.core_members_count || availableMusicians.length || 4;
+          // 'per_musician' mode: everybody, unless the band's price list says how many (usualLineupSize).
+          const desiredCount = usualLineupSize(settings, availableMusicians.length);
           const targetCount =
             availableMusicians.length > 0
               ? Math.min(desiredCount, availableMusicians.length)
@@ -1343,7 +1344,7 @@ const QuoteWizardForm: React.FC<
   const openedNames = initialData?.musicians?.length ?? 0;
   const keepsSavedSize = allMusicians.length === openedNames || (flatPackages && (initialData?.musicianCount ?? 0) > openedNames);
   const bandSize = quoteBandSize(
-    { musicians: allMusicians, musicianCount: sizePackage?.musiciansCount || (keepsSavedSize ? initialData?.musicianCount : undefined) },
+    { musicians: allMusicians, musicianCount: sizePackage?.musiciansCount || (isEditing && keepsSavedSize ? initialData?.musicianCount : 0) },
     pricingSettings.core_members_count,
   );
 
@@ -1732,7 +1733,7 @@ const QuoteWizardForm: React.FC<
     if (clientName.trim()) {
       return typeLabel
         ? `${typeLabel} - ${clientName.trim()}`
-        : t('Quote - {client}', { client: clientName.trim() });
+        : clientName.trim();
     }
     return typeLabel ? t('{type} Quote', { type: typeLabel }) : t('New Quote');
   }, [eventName, clientName, eventType, t]);
@@ -1845,7 +1846,7 @@ const QuoteWizardForm: React.FC<
   const selectPresetLineup = (type: PerformanceType) => {
     if (!pricingLoaded) return;
     setPerformanceType(type);
-    const fullCount = pricingSettings.core_members_count || availableMusicians.length || 4;
+    const fullCount = usualLineupSize(pricingSettings, availableMusicians.length);
     const countMap: Record<PerformanceType, number> = {
       solo: 1,
       duo: 2,
@@ -2221,7 +2222,7 @@ const QuoteWizardForm: React.FC<
       clientPhone: clientPhone.trim() || undefined,
       clientCompany: clientCompany.trim() || undefined,
       eventName: finalEventName,
-      eventType: (eventType || 'wedding') as QuoteEventType,
+      eventType: eventType as QuoteEventType,
       // 121: no day picked, none saved (no date on hold either).
       eventDate: eventDate || undefined,
       eventTimeStart: eventTimeStart || (isEditing ? '' : '20:00'),
@@ -3164,7 +3165,8 @@ const QuoteWizardForm: React.FC<
     if (place.country) setVenueCountry(place.country);
     pickVenueForTravel(place.fullAddress || place.address || place.name || place.city || '');
   };
-  // 121 and "already played": said under the date, never blocked.
+  // 121: said under the date. A day gone by can be saved (a record), never sent as an offer.
+  const datePassed = !isEditing && !!eventDate && eventDate < todayLocal();
   const dateNotes = (
     <>
       {!isEditing && holdsDate && !eventDate && (
@@ -3172,7 +3174,7 @@ const QuoteWizardForm: React.FC<
           {t('The band is told only when you pick a date.')}
         </span>
       )}
-      {!isEditing && !!eventDate && eventDate < todayLocal() && (
+      {datePassed && (
         <span className="bw-body-sm text-muted-foreground" role="note" data-testid="quote-date-past">
           {t('This date has already passed.')}
         </span>
@@ -4132,7 +4134,7 @@ const QuoteWizardForm: React.FC<
                 <FieldLabel>{t('Event type')}</FieldLabel>
                 <div className="flex flex-wrap gap-2">
                   {EVENT_TYPE_OPTIONS.map(opt => (
-                    <Chip key={opt.value} tone="accent" selected={eventType === opt.value} title={opt.subtitle} onClick={() => setEventType(opt.value)}>
+                    <Chip key={opt.value} tone="accent" selected={eventType === opt.value} title={opt.subtitle} onClick={() => pickEventType(opt.value)}>
                       {opt.label}
                     </Chip>
                   ))}
@@ -4177,12 +4179,12 @@ const QuoteWizardForm: React.FC<
         onToggle={() => toggleEditSection('client_event')}
         stepNumber="01"
         title={t('Client & occasion')}
-        summary={`${clientName || t('No client')} · ${eventTypeLabel(eventType)} · ${indoorOutdoor === 'indoor' ? t('indoor') : indoorOutdoor === 'outdoor' ? t('outdoor') : indoorOutdoor === 'hybrid' ? t('hybrid') : indoorOutdoor}`}
+        summary={[clientName || t('No client'), eventTypeLabel(eventType), indoorOutdoor === 'indoor' ? t('indoor') : indoorOutdoor === 'outdoor' ? t('outdoor') : indoorOutdoor === 'hybrid' ? t('hybrid') : indoorOutdoor].filter(Boolean).join(' · ')}
       >
         <div className="flex flex-col gap-4">
           <div className="flex flex-wrap gap-2">
             {EVENT_TYPE_OPTIONS.map(({ value, label }) => (
-              <Chip key={value} tone="accent" selected={eventType === value} onClick={() => setEventType(value)}>
+              <Chip key={value} tone="accent" selected={eventType === value} onClick={() => pickEventType(value)}>
                 {label}
               </Chip>
             ))}
@@ -4390,7 +4392,7 @@ const QuoteWizardForm: React.FC<
       onQuantityChange={handleDeskQuantityChange}
       onAddLine={handleDeskAddLine}
       onSend={() => handleCreate(true)}
-      sendDisabled={busy || (!isEditing && (!eventType || !eventDate))}
+      sendDisabled={busy || datePassed || (!isEditing && !eventDate)}
     />
   );
   const quoteDesk = renderQuoteDesk();
@@ -4760,7 +4762,7 @@ const QuoteWizardForm: React.FC<
                   {t('Editing')}
                 </span>
                 <Tag variant="subtle">{initialData?.quoteNumber || t('Quote')}</Tag>
-                <Tag variant="subtle">{eventTypeLabel(eventType)}</Tag>
+                {eventType && <Tag variant="subtle">{eventTypeLabel(eventType)}</Tag>}
               </div>
               <h1 className="bw-h1 [overflow-wrap:anywhere]">{getEffectiveTitle()}</h1>
               <span className="bw-body-sm text-muted-foreground">
@@ -4814,11 +4816,11 @@ const QuoteWizardForm: React.FC<
     const docTag = intlLocale(docLang);
     const money = (n: number) => formatQuoteMoney(n, currencySymbol, docTag);
     const appMoney = (n: number) => formatQuoteMoney(n, currencySymbol, intlLocale());
-    const doneClient = !!eventType && !!clientName.trim();
+    const doneClient = !!clientName.trim();
     const doneLineup = lineupBaseAmount > 0 || selectedMusicians.length > 0;
     const doneDate = !!eventDate && !!venueName.trim();
     const ready = [doneClient, doneLineup, doneDate, true, true].filter(Boolean).length;
-    const canSend = !!eventType && !!eventDate;
+    const canSend = !!eventDate && !datePassed;
     const productionAmount = effectiveSoundFee + effectiveLightsFee + effectiveBacklineFee;
     const docDate = eventDate
       ? new Date(eventDate + 'T00:00:00').toLocaleDateString(intlLocale(docLang), {
@@ -4843,7 +4845,7 @@ const QuoteWizardForm: React.FC<
     const docLines: { label: string; detail?: string; value: string }[] = [
       {
         label: tr('MAIN BAND'),
-        detail: `${lineupName(bandSize, docLang)} · ${numberOfSets} × ${setDuration} min`,
+        detail: [bandSize ? lineupName(bandSize, docLang) : '', `${numberOfSets} × ${setDuration} min`].filter(Boolean).join(' · '),
         value: money(lineupBaseAmount + legacyMomentsTotal),
       },
       ...(productionTier !== 'none'
@@ -4883,7 +4885,7 @@ const QuoteWizardForm: React.FC<
         {acceptedNote}
         <div className="flex flex-wrap gap-2" role="group" aria-label={t('Event type')}>
           {EVENT_TYPE_OPTIONS.map(opt => (
-            <Chip key={opt.value} size="md" selected={eventType === opt.value} title={opt.subtitle} onClick={() => setEventType(opt.value)}>
+            <Chip key={opt.value} size="md" selected={eventType === opt.value} title={opt.subtitle} onClick={() => pickEventType(opt.value)}>
               {opt.label}
             </Chip>
           ))}
@@ -5203,6 +5205,10 @@ const QuoteWizardForm: React.FC<
         <p role={dateNudge ? 'alert' : undefined} data-testid="quote-date-needed" className={cn('bw-body-sm', dateNudge ? 'text-foreground' : 'text-muted-foreground')}>
           {t('Pick the date to send it. You can save it as a draft without one.')}
         </p>
+      ) : datePassed ? (
+        <p role={dateNudge ? 'alert' : undefined} data-testid="quote-date-gone" className={cn('bw-body-sm', dateNudge ? 'text-foreground' : 'text-muted-foreground')}>
+          {t('This date has already passed. Change it to send the quote.')}
+        </p>
       ) : !clientName.trim() ? (
         <p data-testid="quote-still-missing" className="bw-body-sm text-muted-foreground">{t('Still missing: the client’s name.')}</p>
       ) : null}
@@ -5218,7 +5224,7 @@ const QuoteWizardForm: React.FC<
           icon={<Send className="w-[18px] h-[18px]" />}
           loading={busy}
           onClick={() => {
-            if (eventDate) return openSendPreview();
+            if (eventDate && !datePassed) return openSendPreview();
             setDateNudge(true);
             document.querySelector('[data-testid="quote-row-date"]')?.scrollIntoView?.({ block: 'center', behavior: 'smooth' });
           }}

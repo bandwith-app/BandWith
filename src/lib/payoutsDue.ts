@@ -79,6 +79,8 @@ export interface AwaitingPayout {
   paidAt: string;
   /** Sent 3 days ago or more: both sides are reminded. */
   overdue: boolean;
+  /** Admins: when the musician said "I haven't received this" (254). */
+  flaggedAt?: string;
   /** The gig's currency, when known (final total audit #4). */
   currency?: string;
 }

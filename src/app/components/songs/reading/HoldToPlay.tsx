@@ -1,6 +1,7 @@
 import React from 'react';
 import { HOLD_MS, openBarSheet, usePersonalScope } from '@/app/components/songs/PersonalLayer';
 import { haptic } from '@/lib/haptics';
+import { touchedCell } from '@/lib/songPage/drawnCell';
 
 const SLOP_PX = 10;
 
@@ -20,7 +21,7 @@ export const HoldToPlay: React.FC<{ children: React.ReactNode }> = ({ children }
     if (!scope?.song || !scope.playFrom || scope.picking || !(target instanceof Element) || target.closest('[data-line-hold]')) return false;
     const part = target.closest('[data-structure-section]')?.getAttribute('data-structure-section');
     const play = scope.playFrom({
-      cell: target.closest('[data-cell]')?.getAttribute('data-cell') ?? undefined,
+      cell: touchedCell(target),
       line: target.closest('[data-line]')?.getAttribute('data-line') ?? undefined,
       section: part != null ? Number(part) : undefined,
     });

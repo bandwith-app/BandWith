@@ -404,7 +404,8 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
         <div className="shrink-0 px-4 pt-3 bg-background" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
           <div className="max-w-xl mx-auto w-full flex flex-col gap-2">
             <SaveStatus save={persist} />
-            <PillButton onClick={handleSave} loading={saving} variant="primary" icon={<Check className="w-[18px] h-[18px]" />}>
+            {/* Lime once there is something to save: beside the Band page (wide screens) it opens untouched. */}
+            <PillButton onClick={handleSave} loading={saving} variant={dirty ? 'primary' : 'outline'} icon={<Check className="w-[18px] h-[18px]" />}>
               {tr('Save changes')}
             </PillButton>
           </div>

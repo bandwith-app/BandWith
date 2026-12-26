@@ -140,7 +140,7 @@ export const QuoteSendPreview: React.FC<QuoteSendPreviewProps> = ({
         )}
         {pages && (
           <div id={summaryId} className="sr-only" data-testid="quote-preview-summary">
-            <p>{[quote.clientName, quote.eventName].filter(Boolean).join(' · ')}</p>
+            <p>{[...new Set([quote.clientName, quote.eventName].filter(Boolean))].join(' · ')}</p>
             {options.length > 1 ? (
               <ul>
                 {options.map((o) => (

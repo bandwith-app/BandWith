@@ -1,5 +1,5 @@
 import { test, expect, type App } from '../fixtures';
-import { openHub } from '../support/hub';
+import { hubRow, openHub } from '../support/hub';
 import { escapeRe, isWide } from '../support/flows';
 
 /**
@@ -10,36 +10,19 @@ import { escapeRe, isWide } from '../support/flows';
  * and on every device (iPad rail and top tabs, the Duo's book and laptop poses).
  */
 
-// The row in the Account hub ("Repertoire: 17 songs…", "Members (5)") and
-// the page's title: the hub shell's on a tablet or the Duo, the screen
-// header's on a phone (Gear is "Gear & inventory" there).
+// The row of the Band page ("Repertoire: 17 songs…", "Members (5)") and the
+// page's title: the hub shell's on a tablet or the Duo, the screen header's on a phone.
 const HUBS = [
-  { name: 'Band members', row: 'Members ({count})', titles: ['Band members'] },
-  { name: 'Gear', row: 'Gear & inventory:', titles: ['Gear & kits', 'Gear & inventory'] },
-  { name: 'Repertoire', row: 'Repertoire:', titles: ['Repertoire'] },
-  { name: 'Contracts', row: 'Contracts & docs:', titles: ['Contracts & docs'] },
+  { name: 'Band members', row: 'Members', title: 'Band members' },
+  { name: 'Gear', row: 'Gear', title: 'Gear' },
+  { name: 'Repertoire', row: 'Repertoire', title: 'Repertoire' },
+  { name: 'Contracts', row: 'Contracts & docs', title: 'Contracts & docs' },
 ] as const;
 
 async function openHubTitle(app: App, hub: (typeof HUBS)[number]) {
   await openHub(app);
-  const [label, colon] = hub.row.endsWith(':') ? [hub.row.slice(0, -1), ':'] : [hub.row, ''];
-  const re = escapeRe(app.t(label, { count: '#' })).replace('#', '\\d+') + colon;
-  // On a tablet Home's cards can share the name ("Repertoire: 17 Songs…" in
-  // German) and stay behind the hub's pane: press the row drawn on top.
-  const rows = app.page.getByRole('button', { name: new RegExp(`^${re}`, 'i') }).filter({ visible: true });
-  const onTop = (el: HTMLElement) => {
-    const r = el.getBoundingClientRect();
-    const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
-    return !!hit && el.contains(hit);
-  };
-  let row = rows.first();
-  for (let i = 0, n = await rows.count(); i < n; i++) {
-    if (await rows.nth(i).evaluate(onTop)) {
-      row = rows.nth(i);
-      break;
-    }
-  }
-  await row.click();
+  // Inside the hub: Home's Band tools carry the same names, under it.
+  await hubRow(app, hub.row).click();
   await app.settle();
 }
 
@@ -66,7 +49,7 @@ for (const lang of ['en', 'de', 'it', 'pt'] as const) {
     for (const hub of HUBS) {
       test(`@smoke ${hub.name}: no word of the title breaks across lines`, async ({ app }) => {
         await openHubTitle(app, hub);
-        const names = hub.titles.map((x) => escapeRe(app.t(x))).join('|');
+        const names = escapeRe(app.t(hub.title));
         // The phone's "Band<br>members" has no space in its name.
         const title = app.page
           .getByRole('heading', { level: 1, name: new RegExp(`^(${names.replace(/ /g, ' ?')})$`, 'i') })

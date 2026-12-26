@@ -2805,7 +2805,8 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
 
                     {/* Setlist order: nothing to say about one that couldn't be loaded. */}
                     {!editorLoadFailed && <section className="flex flex-col gap-3">
-                      <div className="flex items-baseline justify-between gap-3">
+                      {/* The page's own line already says how many songs and how long: said once. */}
+                      <div className={songPages && !editMode && editorItems.length > 0 ? 'sr-only' : 'flex items-baseline justify-between gap-3'}>
                         <h2 className="bw-label-sm text-muted-foreground">{editorItems.length === 1 ? t('Setlist order ({count} song)', { count: 1 }) : t('Setlist order ({count} songs)', { count: editorItems.length })}</h2>
                         {editorSongs.length > 0 && (
                           <span className="bw-label-md shrink-0 text-right" aria-label={t('Total running time {duration}', { duration: formatHoursMinutes(editorTotals.seconds) })}>
@@ -2855,7 +2856,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                           const song = songsById.get(item.songId);
                           const own = song && ownKeyOf(song);
                           if (!song || (!own && !canEditThis)) return null;
-                          const tag = own ? <KeyTag own={own} inSet={item.key} /> : <span aria-hidden>–</span>;
+                          const tag = own ? <KeyTag own={own} inSet={item.key} framed={canEditThis && !!item.rowId} /> : <span aria-hidden>–</span>;
                           return canEditThis && item.rowId ? (
                             <button
                               type="button"

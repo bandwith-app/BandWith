@@ -51,7 +51,8 @@ import {
 import { nudgeTempo, syncHere, tapTempoBpm, TAP_RESET_MS, TAPS_NEEDED } from '@/lib/syncTempo';
 import { liveArrangement, sectionStep } from '@/lib/arrangement';
 import { showUpNext } from '@/lib/setlistAware';
-import { barForCell, barForLine, barForSection, posForLine, followContext, followFrame, leaderStartAt, type FollowContext, type FollowFrame, type FollowStatus } from '@/lib/followTempo';
+import { drawnCell, touchedCell } from '@/lib/songPage/drawnCell';
+import { playedCell, barForCell, barForLine, barForSection, posForLine, followContext, followFrame, leaderStartAt, type FollowContext, type FollowFrame, type FollowStatus } from '@/lib/followTempo';
 import type { SongChart } from '@/lib/ireal';
 import type { StageClickControls } from './StageClick';
 import { LineHoldFirst, usePersonalScope } from '@/app/components/songs/PersonalLayer';
@@ -495,13 +496,13 @@ export function useFollowTempo(opts: {
     if (!leader || !active || !ctx || !s || !(target instanceof Element)) return false;
     const near = frameRef.current?.bar ?? 0;
     let bar: number | null = null;
-    const cell = target.closest('[data-cell]')?.getAttribute('data-cell');
+    const cell = touchedCell(target);
     const line = target.closest('[data-line]')?.getAttribute('data-line');
     const chartSec = target.closest('[data-chart-section]')?.getAttribute('data-chart-section');
     const lyricSec = target.closest('[data-lyric-section],[data-structure-section]');
     if (cell) {
-      const [a, b] = cell.split(':').map(Number);
-      bar = barForCell(ctx, a, b, near);
+      const [a, b, n] = cell.split(':').map(Number);
+      bar = barForCell(ctx, a, b, near, n);
     } else if (line) {
       bar = barForLine(ctx, line, near);
     } else if (chartSec != null) {
@@ -520,13 +521,13 @@ export function useFollowTempo(opts: {
     if (!v2 || !leader || !active || !ctx || !mineNow() || !(target instanceof Element)) return null;
     const near = frameRef.current?.bar ?? 0;
     let at: number | null = null;
-    const cell = target.closest('[data-cell]')?.getAttribute('data-cell');
+    const cell = touchedCell(target);
     const line = target.closest('[data-line]')?.getAttribute('data-line');
     const chartSec = target.closest('[data-chart-section]')?.getAttribute('data-chart-section');
     const lyricSec = target.closest('[data-lyric-section],[data-structure-section]');
     if (cell) {
-      const [a, b] = cell.split(':').map(Number);
-      at = barForCell(ctx, a, b, near);
+      const [a, b, n] = cell.split(':').map(Number);
+      at = barForCell(ctx, a, b, near, n);
     } else if (line) {
       at = posForLine(ctx, line, near);
     } else if (chartSec != null) {
@@ -1066,7 +1067,7 @@ export const FollowArea: React.FC<{ follow: FollowTempo; accent: string; childre
       clear();
       for (const key of passing.chart) {
         const [sec, bar, i] = key.split(':');
-        root.querySelectorAll(`[data-cell="${sec}:${bar}"] [data-chord="${i}"]`).forEach((el) => el.setAttribute('data-chord-passing', 'token'));
+        root.querySelectorAll(`:is([data-cell="${sec}:${bar}"], [data-cell^="${sec}:${bar}:"]) [data-chord="${i}"]`).forEach((el) => el.setAttribute('data-chord-passing', 'token'));
       }
       for (const key of passing.lyric) {
         const [sec, line, i] = key.split(':');
@@ -1099,13 +1100,18 @@ export const FollowArea: React.FC<{ follow: FollowTempo; accent: string; childre
       root.style.paddingBottom = '';
       return;
     }
-    const mark = (sel: string) => {
-      const el = root.querySelector(sel);
+    const markIt = (el: Element | null) => {
       el?.setAttribute('data-follow-now', '');
       return el;
     };
-    const cell = frame.cell ? mark(`[data-cell="${frame.cell}"]`) : null;
-    if (frame.chartSection != null) mark(`[data-chart-section="${frame.chartSection}"]`);
+    const mark = (sel: string) => markIt(root.querySelector(sel));
+    // The same bar, whether the chart keeps its repeat signs or is written out in full.
+    const played = follow.ctx?.timeline;
+    const drawn = (name: string, way?: 1 | -1) => drawnCell(root, (played && playedCell(played, frame.bar, way && name, way)) ?? name);
+    const cell = frame.cell ? markIt(drawn(frame.cell)) : null;
+    const chartPart = cell?.closest('[data-chart-section]') ?? null;
+    if (chartPart) markIt(chartPart);
+    else if (frame.chartSection != null) mark(`[data-chart-section="${frame.chartSection}"]`);
     if (frame.lyricSection != null) mark(`[data-structure-section="${frame.lyricSection}"]`);
     const line = frame.line ? mark(`[data-line="${frame.line}"]`) : null;
     // Two voices at once: the line before is still being sung.
@@ -1117,13 +1123,10 @@ export const FollowArea: React.FC<{ follow: FollowTempo; accent: string; childre
       const chord = (key: string | null | undefined, kind: 'now' | 'next', where: 'chart' | 'lyric' | 'box') => {
         if (!key) return;
         const p = key.split(':');
-        const sel =
+        const el =
           where === 'chart'
-            ? p.length === 3 ? `[data-cell="${p[0]}:${p[1]}"] [data-chord="${p[2]}"]` : null
-            : where === 'lyric'
-              ? `[data-line="${p[0]}:${p[1]}"] [data-chord="${p[2]}"]`
-              : `[data-structure-section="${p[0]}"] [data-chord="${p[1]}"]`;
-        const el = sel ? root.querySelector(sel) : null;
+            ? p.length === 3 ? drawn(`${p[0]}:${p[1]}`, kind === 'now' ? -1 : 1)?.querySelector(`[data-chord="${p[2]}"]`) : null
+            : root.querySelector(where === 'lyric' ? `[data-line="${p[0]}:${p[1]}"] [data-chord="${p[2]}"]` : `[data-structure-section="${p[0]}"] [data-chord="${p[1]}"]`);
         // "now" wins when the next chord is drawn in the same place (a repeat sign).
         if (el && !(kind === 'next' && el.getAttribute('data-follow-chord') === 'now')) el.setAttribute('data-follow-chord', kind);
       };
@@ -1305,7 +1308,7 @@ export const FollowArea: React.FC<{ follow: FollowTempo; accent: string; childre
     // "Hide moving highlight" on this phone (new Live): no light here either.
     light: !follow.v2 || follow.on,
     firstLine: follow.fromBar === null ? null : resumedAt ? resumedAt.line : firstLine ? `${firstLine.section}:${firstLine.line}` : null,
-    firstCell: follow.fromBar === null ? null : resumedAt ? resumedAt.cell : firstBar ? `${firstBar.section}:${firstBar.bar}` : null,
+    firstCell: follow.fromBar === null ? null : resumedAt ? resumedAt.cell && playedCell(follow.ctx!.timeline, resumedAt.bar) : firstBar ? `${firstBar.section}:${firstBar.bar}` : null,
     resumed: follow.fromBar === null || !!resumedAt,
   });
 

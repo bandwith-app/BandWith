@@ -798,7 +798,7 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
         icon={<Users />}
         title={t('Members')}
         line={lineupCount === 1 ? t('{count} musician', { count: lineupCount }) : t('{count} musicians', { count: lineupCount })}
-        trailing={memberFaces}
+        faces={memberFaces}
         ariaLabel={t('Members ({count})', { count: lineupCount })}
         onClick={openMembers}
       />
@@ -1158,8 +1158,8 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
                     style={{ willChange: 'transform' }}
                     className="flex items-center gap-1.5 h-[14px] origin-top-left"
                   >
-                    <span aria-hidden className={cn('w-2.5 h-2.5 rounded-full shrink-0', isAdmin ? 'bg-destructive-solid' : 'bg-accent')} />
-                    <span className="bw-label-sm text-foreground leading-none">{isSolo ? t('Solo schedule') : isAdmin ? t('Admin') : t('Member')}</span>
+                    {/* No dot: red says "needs a look" in the rows below, lime says "live". */}
+                    <span className="bw-label-sm text-muted-foreground leading-none">{isSolo ? t('Solo schedule') : isAdmin ? t('Admin') : t('Member')}</span>
                   </motion.span>
                   {!isSolo && onSwitchBand ? (
                     <button type="button" onClick={onSwitchBand} className="text-left flex flex-col cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-[8px]">

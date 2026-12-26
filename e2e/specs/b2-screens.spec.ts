@@ -1,7 +1,7 @@
 import type { Locator } from '@playwright/test';
 import { test, expect, type App } from '../fixtures';
 import { actionError, expectNoRawServerText, expectQuestion, loadFailed, readFaultsFromStart, setReadFaults, setWriteFaults, shot, toast } from '../support/b2';
-import { sectionEdit, editSheet } from '../support/event';
+import { editSheet, openLineupEditor } from '../support/event';
 import { escapeRe, eventDetail, isWide, openCreate, openEvent, SEED, systemBack, openResidency } from '../support/flows';
 import { openHub, openHubPage } from '../support/hub';
 import { isLaptop, liveDialog } from '../support/live';
@@ -70,10 +70,7 @@ test('@smoke 60: a repertoire that didn’t load says so, not "No songs in libra
 
 test('@smoke 94: a changed lineup asks before the tab bar (or a tap outside) takes it', async ({ app }) => {
   await openEvent(app, SEED.gigToday);
-  await sectionEdit(app, 'LINEUP').click();
-  const sheet = editSheet(app, 'Lineup');
-  await expect(sheet).toBeVisible();
-  await app.settle();
+  const sheet = await openLineupEditor(app);
   const box = sheet.getByRole('checkbox', { name: SEED.members[0], exact: true });
   await box.click();
   // Where the tab bar or rail is still in reach (Duo, tablets) it is pressed;
