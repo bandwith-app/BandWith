@@ -3792,9 +3792,11 @@ export const EventDetail: React.FC<EventDetailProps> = ({
           <button
             type="button"
             onClick={handleOpenMaps}
-            aria-label={t('Open {place} in Maps', { place: fullLocationQuery })}
+            // The word on it first: who speaks to the phone says what they read.
+            aria-label={`${t('MAP')} · ${t('Open {place} in Maps', { place: fullLocationQuery })}`}
             title={t('Open {place} in Maps', { place: fullLocationQuery })}
-            className="relative shrink-0 h-7 px-2.5 rounded-full border border-current inline-flex items-center gap-1 bw-label-xs cursor-pointer active:opacity-70 after:absolute after:-inset-2 after:content-['']"
+            // 44 px to touch, more under it than over it: the place's name is right above.
+            className="relative shrink-0 h-7 px-2.5 rounded-full border border-current inline-flex items-center gap-1 bw-label-xs cursor-pointer active:opacity-70 after:absolute after:-inset-x-2 after:-top-1 after:-bottom-3 after:content-['']"
           >
             {t('MAP')}
             <ArrowUpRight className="w-2.5 h-2.5" aria-hidden />
@@ -3806,7 +3808,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
             onClick={editPlace}
             aria-label={t('Edit venue')}
             title={t('Edit venue')}
-            className="relative shrink-0 w-7 h-7 inline-flex items-center justify-center cursor-pointer active:opacity-70 after:absolute after:-inset-2 after:content-['']"
+            className="relative shrink-0 w-7 h-7 inline-flex items-center justify-center cursor-pointer active:opacity-70 after:absolute after:-inset-x-2 after:-top-1 after:-bottom-3 after:content-['']"
           >
             <Pencil className="w-4 h-4" aria-hidden />
           </button>

@@ -37,9 +37,10 @@ export const SectionTitle: React.FC<{
   /** What a tap does, told by its shape (ASPETTO, "What you can touch"): a pencil changes that thing, an arrow opens it, a button does something. */
   action?: 'edit' | 'open' | 'do';
 }> = ({ title, meta, actionLabel, onAction, action = 'do' }) => (
-  <div className="flex items-center justify-between gap-3 min-h-10">
+  // The title takes what is left beside the action; the action goes under it when not even its longest word fits (large text).
+  <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 min-h-10">
     {/* The dot hangs left of the meta: on a line of its own it is clipped, so no line starts with it. */}
-    <h2 className="bw-h1 min-w-0 [overflow-x:clip] [overflow-wrap:anywhere]">
+    <h2 className="bw-h1 grow w-min max-w-full [overflow-x:clip] [overflow-wrap:break-word]">
       {meta ? <span className="pr-3.5">{title}</span> : title}
       {meta && (
         <>
