@@ -4604,9 +4604,9 @@ const dict: Dictionary = {
   "Could not confirm the quote. Check your connection and try again.": "Impossibile confermare il preventivo. Controlla la connessione e riprova.",
   "Could not turn it back into a quote. Check your connection and try again.": "Impossibile riportarlo a preventivo. Controlla la connessione e riprova.",
   "Quote not saved. Check your connection and try again.": "Preventivo non salvato. Controlla la connessione e riprova.",
-  "This quote has been accepted: to send it to someone else, duplicate it.": "Questo preventivo è stato accettato: per mandarlo a qualcun altro, duplicalo.",
+  "This quote has been accepted: to send it to someone else, make a copy.": "Questo preventivo è stato accettato: per mandarlo a qualcun altro, fai una copia.",
   "This quote has payments recorded in {currency}, so its currency can’t be changed.": "Su questo preventivo ci sono pagamenti registrati in {currency}: la valuta non si può cambiare.",
-  "This quote has been accepted: you can correct the client’s details (a typo in the name, the phone written another way, a typo in the email until you ask for the balance), but to send it to someone else, duplicate it.": "Questo preventivo è stato accettato: puoi correggere i dati del cliente (un refuso nel nome, il telefono scritto in un altro modo, un refuso nell’email finché non chiedi il saldo), ma per mandarlo a qualcun altro duplicalo.",
+  "This quote has been accepted: you can correct the client’s details (a typo in the name, the phone written another way, a typo in the email until you ask for the balance), but to send it to someone else, make a copy.": "Questo preventivo è stato accettato: puoi correggere i dati del cliente (un refuso nel nome, il telefono scritto in un altro modo, un refuso nell’email finché non chiedi il saldo), ma per mandarlo a qualcun altro, fai una copia.",
   // Songs & Stage audit fixes
   "Bluetooth": "Bluetooth",
   "Allow Bluetooth so the band can follow you when the internet drops.": "Consenti il Bluetooth così la band ti segue anche quando cade internet.",

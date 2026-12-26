@@ -4604,9 +4604,9 @@ const dict: Dictionary = {
   "Could not confirm the quote. Check your connection and try again.": "Impossible de confirmer le devis. Vérifie ta connexion et réessaie.",
   "Could not turn it back into a quote. Check your connection and try again.": "Impossible de le repasser en devis. Vérifie ta connexion et réessaie.",
   "Quote not saved. Check your connection and try again.": "Devis non enregistré. Vérifie ta connexion et réessaie.",
-  "This quote has been accepted: to send it to someone else, duplicate it.": "Ce devis a été accepté : pour l’envoyer à quelqu’un d’autre, duplique-le.",
+  "This quote has been accepted: to send it to someone else, make a copy.": "Ce devis a été accepté : pour l’envoyer à quelqu’un d’autre, fais une copie.",
   "This quote has payments recorded in {currency}, so its currency can’t be changed.": "Ce devis a des paiements enregistrés en {currency} : sa devise ne peut pas être changée.",
-  "This quote has been accepted: you can correct the client’s details (a typo in the name, the phone written another way, a typo in the email until you ask for the balance), but to send it to someone else, duplicate it.": "Ce devis a été accepté : tu peux corriger les coordonnées du client (une faute dans le nom, le téléphone écrit autrement, une faute dans l’e-mail tant que tu n’as pas demandé le solde), mais pour l’envoyer à quelqu’un d’autre, duplique-le.",
+  "This quote has been accepted: you can correct the client’s details (a typo in the name, the phone written another way, a typo in the email until you ask for the balance), but to send it to someone else, make a copy.": "Ce devis a été accepté : tu peux corriger les coordonnées du client (une faute dans le nom, le téléphone écrit autrement, une faute dans l’e-mail tant que tu n’as pas demandé le solde), mais pour l’envoyer à quelqu’un d’autre, fais une copie.",
   // Songs & Stage audit fixes
   "Bluetooth": "Bluetooth",
   "Allow Bluetooth so the band can follow you when the internet drops.": "Autorise le Bluetooth pour que le groupe te suive quand internet coupe.",
