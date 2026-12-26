@@ -123,6 +123,19 @@
     height: calc(var(--countin-num) * 0.76);
   }
 }
+/* A tablet or a computer on its side, the Duo as a book: the name over the song is one line, so the strip is low too,
+   or the song would start far under its name. Upright the name has its deck, as tall as the full strip. */
+@media (orientation: landscape) and (min-width: 600px) and (min-height: 480px) {
+  .bw-countin-ahead,
+  .bw-countin:not([data-roomy]) {
+    --countin-num: min(14vh, 100px);
+    padding-top: calc(var(--safe-top, 0px) + 6px);
+  }
+  .bw-countin:not([data-roomy]) .bw-countin-number,
+  .bw-countin-ahead .bw-countin-number {
+    height: calc(var(--countin-num) * 0.76);
+  }
+}
 .bw-countin[data-roomy] {
   --countin-num: min(52vw, 38vh, 340px);
 }
