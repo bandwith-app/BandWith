@@ -47,6 +47,8 @@ async function titleField(app: App) {
   await openSection(app, 'Kind of event and details');
   return wizard(app).getByLabel(app.t('Event title')).filter({ visible: true }).first();
 }
+/** The rows "Client" and "Client email" (2.0). */
+const client = (app: App, row: 'Client' | 'Client email') => wizard(app).getByLabel(app.t(row), { exact: true }).filter({ visible: true }).first();
 const retitle = async (app: App, title: string) => (await titleField(app)).fill(title);
 
 /** Save. `sent`: the client already has the quote, so the sheet to send the update comes next. */
@@ -100,6 +102,9 @@ test.describe('293: a notification about another quote while one is being edited
   test('the app asks first; Keep editing stays on the open quote, Discard opens the other one with its own data @smoke', async ({ app }) => {
     await editQuote(app, GALA);
     await retitle(app, 'My edited title');
+    // The client too: nothing typed on this quote may reach the other one.
+    await client(app, 'Client').fill('Someone Else');
+    await client(app, 'Client email').fill('someone@example.com');
 
     await notifyQuote(app, BIRTHDAY);
     // One question for every way out of a form (b2 leave guard): an edited quote's changes can be saved here too.
@@ -117,6 +122,7 @@ test.describe('293: a notification about another quote while one is being edited
     await expect(ask).toBeHidden();
     // Still the gala, with what was typed.
     await expect(await titleField(app)).toHaveValue('My edited title');
+    await expect(client(app, 'Client')).toHaveValue('Someone Else');
     await expect(wizard(app)).toContainText('Q-2026-0013');
 
     await notifyQuote(app, BIRTHDAY);
@@ -127,14 +133,15 @@ test.describe('293: a notification about another quote while one is being edited
     await quoteMore(app, 'Edit quote');
     await expect(wizard(app)).toBeVisible();
     await expect(wizard(app)).toContainText('Q-2026-0012');
-    await expect(wizard(app).getByLabel(app.t('Client name')).first()).toHaveValue('Rachel Kim');
+    await expect(client(app, 'Client')).toHaveValue('Rachel Kim');
+    await expect(client(app, 'Client email')).toHaveValue('rachel.kim@example.com');
     await expect(await titleField(app)).toHaveValue('40th birthday party');
     await save(app);
 
     const birthday = await quoteRow(app, BIRTHDAY);
-    expect([birthday.client_name, birthday.event_name, birthday.base_fee]).toEqual(['Rachel Kim', '40th birthday party', 1600]);
+    expect([birthday.client_name, birthday.client_email, birthday.event_name, birthday.base_fee]).toEqual(['Rachel Kim', 'rachel.kim@example.com', '40th birthday party', 1600]);
     const gala = await quoteRow(app, GALA);
-    expect([gala.client_name, gala.event_name, gala.base_fee]).toEqual(['Northwind Conferences', 'Year-end gala', 3800]);
+    expect([gala.client_name, gala.client_email, gala.event_name, gala.base_fee]).toEqual(['Northwind Conferences', 'ops@northwind.example', 'Year-end gala', 3800]);
     // Reopened, each quote shows its own data. (The test ends on a quote, not on
     // the list: on the Duo laptop pose the bare list already puts a row on the fold.)
     await openQuote(app, GALA);
