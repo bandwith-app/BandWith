@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { Capacitor } from '@capacitor/core';
 import { onSplashGone, splashGone, splashHold, splashPark, whenSplashStill } from '@/lib/splash';
 import { setStatusBarTone } from '@/lib/systemBars';
+import { watchSize } from '@/lib/watchSize';
 import { Fingerprint, ScanFace, Lock, Eye, EyeOff, LogOut } from '@/app/components/icons';
 import { BrandMark } from '@/app/components/bw/BrandMark';
 import { FormError, PillButton, PillField } from '@/app/components/bw/Form';
@@ -76,12 +77,11 @@ export const AppLockScreen: React.FC<AppLockScreenProps> = ({ onUnlock }) => {
       if (live) splashPark({ x: r.left + r.width / 2, y: r.top + r.height / 2, side: r.width });
     };
     void whenSplashStill().then(park);
-    const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(park) : null;
-    observer?.observe(el.parentElement ?? el);
+    const unwatch = watchSize(el.parentElement ?? el, park);
     window.addEventListener('resize', park);
     return () => {
       live = false;
-      observer?.disconnect();
+      unwatch();
       window.removeEventListener('resize', park);
     };
   }, [choices, splashOn]);
