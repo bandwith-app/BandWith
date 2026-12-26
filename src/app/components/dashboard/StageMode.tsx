@@ -38,6 +38,7 @@ import { StageSongOnly } from './StageSongOnly';
 import { VoiceAssignmentScope } from '@/app/components/songs/WhoSingsWhat';
 import '@/styles/stage.css';
 import { useHeldForSong, useShowsStageSong } from '@/lib/stageSong';
+import { useBeOnStage } from '@/lib/onStage';
 import { useT } from '@/lib/i18n';
 import { useSystemBack } from '@/lib/backStack';
 import { timelineDates } from '@/lib/gigTiming';
@@ -330,6 +331,7 @@ export const StageMode: React.FC<StageModeProps> = ({
   exitRef,
   onClose,
 }) => {
+  useBeOnStage();
   const t = useT();
   const rehearsal = kind === 'rehearsal';
   const session = rehearsal && sessionProp?.enabled ? sessionProp : undefined;

@@ -321,7 +321,7 @@ export const PagesBox: React.FC<{ edit: Pick<SongEdit, 'draft' | 'setDraft' | 'l
         />
       )}
       {picker}
-      <ActionSheet open={at >= 0} onClose={() => setOpen(null)} title={t('Page {n} of {total}', { n: shown, total })} actions={actions} zIndex={170} />
+      <ActionSheet open={at >= 0} onClose={() => setOpen(null)} title={t('Page {n} of {total}', { n: shown, total })} actions={actions} tone="light" zIndex={170} />
       {pages && <PlaceStarts open={placing} onClose={() => setPlacing(false)} title={draft.title} pages={pages} files={files} run={run} starts={starts} onChange={(s) => change((d) => ({ ...d, starts: s }))} />}
     </div>
   );

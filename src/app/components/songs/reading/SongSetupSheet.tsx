@@ -100,10 +100,9 @@ export const SongSetupSheet: React.FC<SongSetupProps> = ({ open, onClose, read, 
                 ? t('The chart, because you play drums or percussion.')
                 : t('The lyrics, until you choose another.');
   return (
-    <BwSheet open={open} onClose={onClose} overline={t('Only for you')} title={t('My setup')} zIndex={110}>
+    <BwSheet open={open} onClose={onClose} overline={t('Only for you')} title={t('My setup')} tone="light" zIndex={110}>
       <CloseWhilePicking onClose={onClose} />
-      {/* A dark sheet like the app's other option sheets (Options, My notes, Live's). */}
-      <div className="dark text-foreground flex flex-col pb-2">
+      <div className="flex flex-col pb-2">
         {fit && (
           <Setting label={t('Fit the screen')} hint={fit.words ? (fit.on && fit.tooLong ? t('This song is too long: it scrolls, at your size') : t('Bigger words, when the whole song fits')) : fit.on && fit.tooLong ? t('This chart is too long: it scrolls') : t('The whole chart at once, when it fits')}>
             <Toggle aria-label={t('Fit the screen')} checked={fit.on} onCheckedChange={fit.set} />

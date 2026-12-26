@@ -135,7 +135,9 @@ describe('the pages of a score, in the editor', () => {
     await add([photo(1)], 3);
     await waitFor(() => expect(pages()[2].querySelector('img')).not.toBeNull());
     fireEvent.click(pages()[0]);
-    expect(await screen.findByRole('button', { name: 'Turn right' })).toBeTruthy();
+    const turn = await screen.findByRole('button', { name: 'Turn right' });
+    // As light or dark as the editor it opens from.
+    expect(turn.closest('[role=dialog]')!.className).toContain('bg-background');
     expect(screen.queryByRole('button', { name: /^Whiter paper/ })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Close' }));
     fireEvent.click(pages()[2]);

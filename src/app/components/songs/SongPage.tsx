@@ -913,7 +913,6 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
         {liveV2 && (
           <SongReadinessSheet
             open={liveOpen}
-            tone="dark"
             onClose={() => setLiveOpen(false)}
             song={scored}
             isAdmin={isAdmin}
@@ -1101,7 +1100,7 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
         )}
         <IconButton label={t('Options')} icon={<MoreHorizontal />} variant="outline" className="shrink-0" onClick={() => setOptionsOpen(true)} aria-haspopup="dialog" />
       </div>
-      <OptionsSheet open={optionsOpen} onClose={() => setOptionsOpen(false)} title={current.title} actions={actions} zIndex={110} />
+      <OptionsSheet open={optionsOpen} onClose={() => setOptionsOpen(false)} title={current.title} actions={actions} tone="light" zIndex={110} />
       {copyTo.sheet}
       {partsSheet}
     </PersonalLayerScope>

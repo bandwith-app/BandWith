@@ -7,6 +7,7 @@ import { Check, Copy, FileText, Info, Lock, Music2, Paperclip, Pencil, Play, Sen
 import { stripVoiceMarkers } from '@/lib/voiceParts';
 import { haptic } from '@/lib/haptics';
 import { cn } from '@/app/components/ui/utils';
+import { useSheetTone } from '@/lib/onStage';
 import { t, useT } from '@/lib/i18n';
 import { useOptionalAuth } from '@/lib/AuthContext';
 import { newLocalId } from '@/lib/sessionUser';
@@ -669,6 +670,8 @@ const Sheets: React.FC = () => {
   const uid = useOptionalAuth()?.user?.id ?? null;
   viewer = uid;
   const open = useSheet();
+  const tone = useSheetTone();
+  const ground = tone === 'dark' && 'dark';
   // Opened under another account: never shown, and dropped.
   const s = open && sheetOwner === uid ? open : null;
   React.useEffect(() => {
@@ -719,8 +722,8 @@ const Sheets: React.FC = () => {
   if (s?.kind === 'bar') {
     const { song, play } = s;
     return (
-      <BwSheet open onClose={() => setSheet(null)} overline={song.title} title={play.place} zIndex={165}>
-        <div className="dark flex flex-col gap-3">
+      <BwSheet open onClose={() => setSheet(null)} overline={song.title} title={play.place} tone={tone} zIndex={165}>
+        <div className={cn(ground, 'flex flex-col gap-3')}>
           <PlayFromChoice named play={play} onDone={() => setSheet(null)} />
           <button
             type="button"
@@ -748,8 +751,8 @@ const Sheets: React.FC = () => {
     const text = lyricsLineText(ref.text);
     const choice = HOLD_CHOICE;
     return (
-      <BwSheet open onClose={() => setSheet(null)} overline={song.title} title={play ? t('This line') : t('Note on this line')} zIndex={165}>
-        <div className="dark flex flex-col gap-3">
+      <BwSheet open onClose={() => setSheet(null)} overline={song.title} title={play ? t('This line') : t('Note on this line')} tone={tone} zIndex={165}>
+        <div className={cn(ground, 'flex flex-col gap-3')}>
           <p className="bw-body-lg text-foreground">“{text}”</p>
           {play && <PlayFromChoice play={play} onDone={() => setSheet(null)} />}
           <button
@@ -825,6 +828,7 @@ const Sheets: React.FC = () => {
         }}
         overline={t('My notes')}
         title={t('Only you see them')}
+        tone={tone}
         zIndex={165}
         footer={
           <PillButton
@@ -922,6 +926,7 @@ const Sheets: React.FC = () => {
       onClose={close}
       overline={note ? t('My note') : t('New note')}
       title={song.title}
+      tone={tone}
       zIndex={165}
       footer={
         <div className="flex flex-col gap-2">
@@ -943,7 +948,7 @@ const Sheets: React.FC = () => {
         </div>
       }
     >
-      <div className="dark flex flex-col gap-4">
+      <div className={cn(ground, 'flex flex-col gap-4')}>
         <p className="flex items-center gap-2 bw-body-sm text-muted-foreground">
           <Lock className="w-4 h-4 shrink-0" />
           {t('Only you see this note. The band’s song doesn’t change.')}

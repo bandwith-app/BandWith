@@ -171,7 +171,7 @@ interface SongReadinessProps {
 }
 
 /** What Live needs from this song, check by check. */
-export const SongReadinessSheet: React.FC<SongReadinessProps & { open: boolean; onClose: () => void; tone?: 'light' | 'dark' }> = ({ song, isAdmin, onFix, onTellAdmin, open, onClose, tone = 'light' }) => {
+export const SongReadinessSheet: React.FC<SongReadinessProps & { open: boolean; onClose: () => void }> = ({ song, isAdmin, onFix, onTellAdmin, open, onClose }) => {
   const t = useT();
   const readiness = React.useMemo(() => readinessOfSong(song), [song]);
   return (
@@ -179,10 +179,10 @@ export const SongReadinessSheet: React.FC<SongReadinessProps & { open: boolean; 
       open={open}
       onClose={onClose}
       title={t('Ready for Live')}
-      tone={tone}
+      tone="light"
       zIndex={110}
     >
-      <div className={cn(tone === 'dark' && 'dark text-foreground', 'flex flex-col gap-4 pb-2')}>
+      <div className="flex flex-col gap-4 pb-2">
         <p className="bw-body-sm text-muted-foreground">{t('What Live needs to follow this song with the band: checked before the gig.')}</p>
         <CheckList
           readiness={readiness}

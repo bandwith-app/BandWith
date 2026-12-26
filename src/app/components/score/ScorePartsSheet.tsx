@@ -172,6 +172,7 @@ export const ScorePartsSheet: React.FC<{
         onClose={onClose}
         overline={song.title}
         title={title}
+        tone="light"
         zIndex={120}
         primary={{
           label: !parts.length ? t('Choose a file') : file ? t('Share the parts') : t('Save'),
@@ -195,17 +196,17 @@ export const ScorePartsSheet: React.FC<{
               <p className="bw-body-lg">{t('Each player gets their own part, big enough to read on stage, and it follows the band bar by bar.')}</p>
               <section className="flex flex-col gap-1">
                 <h3 className="bw-body-lg font-medium">{t('The file you need')}</h3>
-                <p className="bw-body-md text-sheet-foreground/70">
+                <p className="bw-body-md text-muted-foreground">
                   {t('A MusicXML file (.musicxml or .mxl). Open the score in MuseScore, Sibelius, Finale, or Dorico and export it as MusicXML. The app’s own files (.mscz, .sib) don’t work here.')}
                 </p>
               </section>
               <section className="flex flex-col gap-1">
                 <h3 className="bw-body-lg font-medium">{t('Only a PDF or paper?')}</h3>
-                <p className="bw-body-md text-sheet-foreground/70">
+                <p className="bw-body-md text-muted-foreground">
                   {t('Add it to the song as a PDF: the band opens it there and in Live. It isn’t split into parts and doesn’t follow the band. For paper, scan the pages into one PDF first.')}
                 </p>
                 {onAddPdf && !song.chart_url && (
-                  <PillButton size="md" variant="outline" fullWidth={false} className="self-start mt-2 text-sheet-foreground border-sheet-foreground/40" icon={<FileText className="w-4 h-4" />} onClick={onAddPdf}>
+                  <PillButton size="md" variant="outline" fullWidth={false} className="self-start mt-2 text-foreground border-foreground/40" icon={<FileText className="w-4 h-4" />} onClick={onAddPdf}>
                     {t('Add a PDF')}
                   </PillButton>
                 )}
@@ -219,7 +220,7 @@ export const ScorePartsSheet: React.FC<{
             </div>
           ) : (
             <>
-              <p className="bw-body-md text-sheet-foreground/70">
+              <p className="bw-body-md text-muted-foreground">
                 {file
                   ? t('Check who plays what. We filled it in from each member’s instrument.')
                   : t('Tap a part to change who plays it. More than one person can share a part.')}
@@ -229,7 +230,7 @@ export const ScorePartsSheet: React.FC<{
                   const who = people.filter((m) => players[m.userId] === p.id);
                   const on = choosing === p.id;
                   return (
-                    <li key={p.id} className="rounded-[16px] bg-sheet-foreground/[0.08]">
+                    <li key={p.id} className="rounded-[16px] bg-card">
                       <button
                         type="button"
                         aria-expanded={on}
@@ -239,7 +240,7 @@ export const ScorePartsSheet: React.FC<{
                         <FileMusic className="w-5 h-5 shrink-0" aria-hidden />
                         <span className="flex-1 min-w-0 flex flex-col">
                           <span className="bw-body-lg font-medium truncate">{p.name}</span>
-                          <span className={cn('bw-body-sm truncate', who.length ? 'text-sheet-foreground/70' : 'text-primary')}>
+                          <span className={cn('bw-body-sm truncate', who.length ? 'text-muted-foreground' : 'text-primary')}>
                             {who.length ? who.map((m) => m.name).join(', ') : t('Choose a player')}
                           </span>
                         </span>
@@ -257,7 +258,7 @@ export const ScorePartsSheet: React.FC<{
                                 onClick={() => toggle(m.userId, p.id)}
                                 className={cn(
                                   'min-h-11 max-w-full inline-flex items-center gap-2 px-4 rounded-full bw-label-md normal-case',
-                                  here ? 'bg-primary text-primary-foreground' : 'border border-sheet-foreground/30',
+                                  here ? 'bg-primary text-primary-foreground' : 'border border-foreground/30',
                                 )}
                               >
                                 {here && <Check className="w-4 h-4 shrink-0" aria-hidden />}
@@ -272,13 +273,13 @@ export const ScorePartsSheet: React.FC<{
                 })}
               </ul>
               {empty > 0 && (
-                <p className="bw-body-sm text-sheet-foreground/70" role="status">
+                <p className="bw-body-sm text-muted-foreground" role="status">
                   {empty === 1 ? t('1 part has no player yet. Anyone can still open it.') : t('{n} parts have no player yet. Anyone can still open them.', { n: empty })}
                 </p>
               )}
-              {without.length > 0 && <p className="bw-body-sm text-sheet-foreground/70">{t('No part yet: {names}', { names: without.map((m) => m.name).join(', ') })}</p>}
+              {without.length > 0 && <p className="bw-body-sm text-muted-foreground">{t('No part yet: {names}', { names: without.map((m) => m.name).join(', ') })}</p>}
               <div className="flex flex-wrap gap-2">
-                <PillButton size="md" variant="outline" fullWidth={false} className="text-sheet-foreground border-sheet-foreground/40" icon={<Upload className="w-4 h-4" />} loading={busy === 'reading'} onClick={() => input.current?.click()}>
+                <PillButton size="md" variant="outline" fullWidth={false} className="text-foreground border-foreground/40" icon={<Upload className="w-4 h-4" />} loading={busy === 'reading'} onClick={() => input.current?.click()}>
                   {file && !score ? t('Choose another file') : t('Replace the file')}
                 </PillButton>
                 {score && !file && (
