@@ -138,7 +138,8 @@ export function cutText(root: Locator): Promise<string[]> {
       while (box.parentElement && box.getBoundingClientRect().height >= box.parentElement.getBoundingClientRect().height - 4 && box.parentElement !== top) box = box.parentElement;
       if (box.getBoundingClientRect().height < parseFloat(c.fontSize) * 1.15 || f.clientHeight < parseFloat(c.fontSize)) say('field too low', f.value || f.placeholder);
       if (pen && !f.value && f.placeholder && !f.matches('textarea')) {
-        pen.font = `${c.fontWeight} ${c.fontSize} ${c.fontFamily}`;
+        // The example has a size of its own (large-text.css).
+        pen.font = `${c.fontWeight} ${getComputedStyle(f, '::placeholder').fontSize || c.fontSize} ${c.fontFamily}`;
         const room = f.clientWidth - parseFloat(c.paddingLeft) - parseFloat(c.paddingRight);
         if (pen.measureText(f.placeholder).width > room + 1) say('field too narrow', f.placeholder);
       }
