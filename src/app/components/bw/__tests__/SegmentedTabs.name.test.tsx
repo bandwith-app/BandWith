@@ -13,4 +13,11 @@ describe('a band’s name beside a short word', () => {
     render(<SegmentedTabs label="Repertoire" value="a" onChange={vi.fn()} tabs={[{ value: 'a', label: 'Songs' }, { value: 'b', label: 'Setlists' }]} />);
     for (const tab of screen.getAllByRole('tab')) expect(tab.className).toContain('flex-1');
   });
+  it('with a count each part is as wide as its words: "Items · 16" is never cut beside "Kits · 2"', () => {
+    render(<SegmentedTabs label="Gear" value="b" onChange={vi.fn()} tabs={[{ value: 'a', label: 'Next gig' }, { value: 'b', label: 'Items', count: 16 }, { value: 'c', label: 'Kits', count: 2 }]} />);
+    for (const tab of screen.getAllByRole('tab')) {
+      expect(tab.className).toContain('flex-auto');
+      expect(tab.className).toContain('px-2');
+    }
+  });
 });

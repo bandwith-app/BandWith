@@ -247,13 +247,13 @@ export const ProposeRehearsalModal: React.FC<ProposeRehearsalModalProps> = ({
           {/* Preferred Days of the Week */}
           <fieldset className="flex flex-col gap-2">
             <legend className="bw-label-sm text-muted-foreground mb-2">{t('Preferred days (optional)')}</legend>
-            <div className="flex gap-1.5">
+            <div className="flex flex-wrap gap-x-1.5 gap-y-4">
               {DAYS_OF_WEEK.map((d) => (
                 <Selector
                   key={d.key}
                   selected={selectedDays.includes(d.key)}
                   onClick={() => toggleDay(d.key)}
-                  className="flex-1 min-w-0 justify-center px-0"
+                  className="flex-1 min-w-fit justify-center px-1"
                 >
                   {shortWeekday(d.key)}
                 </Selector>
