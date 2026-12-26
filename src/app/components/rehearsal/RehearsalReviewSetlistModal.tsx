@@ -1,9 +1,11 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { SongWords } from '@/app/components/strong/SongRows';
 import { ListMusic, Clock, Layers, AlertCircle, GripVertical, Trash2, Check, X } from '@/app/components/icons';
 import { BwSheet, IconButton, PillButton, Tag } from '@/app/components/bw';
 import { RehearsalSetlistSnapshotFinal } from './types';
 import { cn } from '@/app/components/ui/utils';
+import { useRemovedToast } from '@/app/components/ui/useSetUndo';
+import { putBack } from '@/lib/setBlocks';
 import { useT } from '@/lib/i18n';
 
 interface Props {
@@ -24,6 +26,14 @@ export const RehearsalReviewSetlistModal: React.FC<Props> = ({
   const t = useT();
   const [draggedIndex, setDraggedIndex] = useState<number | null>(null);
   const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
+
+  const removed = useRemovedToast();
+  const { close: closeRemoved } = removed;
+  useEffect(() => {
+    if (!isOpen) closeRemoved();
+  }, [isOpen, closeRemoved]);
+  const now = useRef({ snapshot, onUpdateSnapshot });
+  now.current = { snapshot, onUpdateSnapshot };
 
   if (!snapshot) return null;
 
@@ -57,10 +67,16 @@ export const RehearsalReviewSetlistModal: React.FC<Props> = ({
   };
 
   const handleRemoveSong = (index: number) => {
-    const newSongs = snapshot.songs.filter((_, i) => i !== index);
+    const was = snapshot.songs.map((song) => ({ uid: song.songId, song }));
+    const gone = was[index];
+    if (!gone) return;
     onUpdateSnapshot?.({
       ...snapshot,
-      songs: newSongs,
+      songs: snapshot.songs.filter((_, i) => i !== index),
+    });
+    removed.song(gone.song.titleAtSnapshot ?? '', () => {
+      const { snapshot: here, onUpdateSnapshot: update } = now.current;
+      if (here) update?.({ ...here, songs: putBack(here.songs.map((song) => ({ uid: song.songId, song })), gone, was).map((x) => x.song) });
     });
   };
 

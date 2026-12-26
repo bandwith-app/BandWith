@@ -5,7 +5,7 @@
  */
 import React from 'react';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/lib/supabase', async () => {
   const { createDemoClient } = await import('@/lib/demo/demoClient');
@@ -17,6 +17,7 @@ vi.mock('@/lib/haptics', () => ({ haptic: { confirm: vi.fn(), tap: vi.fn() } }))
 
 import { supabase } from '@/lib/supabase';
 import { getSetlist } from '@/lib/services/songs';
+import { APP_TOAST_DISMISS_EVENT, APP_TOAST_EVENT, type AppToast } from '@/lib/appToast';
 import { songFromRow } from '@/lib/livePack';
 import { reportNetworkStatus } from '@/lib/offline/networkState';
 import { getPendingMutations } from '@/lib/offline/syncQueue';
@@ -75,8 +76,8 @@ beforeEach(async () => {
   for (const m of await getPendingMutations()) if (m) localStorage.clear();
   await db.from('songs').delete().in('id', [X, Y]);
   await db.from('songs').insert([
-    { ...seed, id: X, title: 'Hudson Line', key: 'C', chord_chart: null },
-    { ...seed, id: Y, title: 'Paper Boats', key: 'Am', chord_chart: null },
+    { ...seed, id: X, title: 'Hudson Line', artist: 'Ferry Road', key: 'C', chord_chart: null },
+    { ...seed, id: Y, title: 'Paper Boats', artist: 'Ferry Road', key: 'Am', chord_chart: null },
   ]);
   await db.from('setlists').delete().in('id', [GIG, SAVED]);
   await db.from('setlists').insert([
@@ -145,13 +146,83 @@ describe('a saved setlist over a gig’s: the keys are the ones on screen', () =
     expect(await keysIn(GIG)).toEqual([[X, 'D'], [Y, null]]);
   });
 
-  it('a song taken out and picked again is in its own key, as its row says', async () => {
+  it('a song taken out and picked again before saving is the one it was: its key, its row and its notes', async () => {
     await put(GIG, [[X, 'E'], [Y, null]]);
+    await db.from('setlist_songs').update({ notes: 'Capo 2' }).eq('id', `${GIG}-0`);
     render(<Page songs={await asPlayed()} />);
     act(() => draft.remove(draft.sets[0].uid, draft.sets[0].songs[0].uid));
-    act(() => draft.add(draft.sets[0].uid, [{ id: X, title: 'Hudson Line', artist: null, key: 'C' }]));
+    act(() => draft.add(draft.sets[0].uid, [{ id: X, title: 'Hudson Line', artist: 'Ferry Road', key: 'C' }]));
+    expect(draft.sets[0].songs.map((s) => [s.songKey, s.ownKey])).toEqual([['Am', undefined], ['E', 'C']]);
+    await save();
+    expect(await keysIn(GIG)).toEqual([[Y, null], [X, 'E']]);
+    const { data } = await db.from('setlist_songs').select('*').eq('setlist_id', GIG);
+    expect((data as { song_id: string; id: string; notes?: string }[]).find((r) => r.song_id === X)).toMatchObject({ id: `${GIG}-0`, notes: 'Capo 2' });
+  });
+
+  it('the same with no signal, sent once it is back', async () => {
+    await put(GIG, [[X, 'E'], [Y, null]]);
+    render(<Page songs={await asPlayed()} />);
+    reportNetworkStatus(false);
+    act(() => draft.removeSet(draft.sets[0].uid));
+    act(() => draft.add(null, [{ id: X, title: 'Hudson Line', artist: 'Ferry Road', key: 'C' }]));
+    await save();
+    expect((saved.mock.calls[0][0] as GigSetlistSong[]).map((s) => s.key)).toEqual(['E']);
+    reportNetworkStatus(true);
+    const [m] = await getPendingMutations();
+    expect(await replayRepertoire('save_setlist', m.payload, null)).toEqual({ ok: true });
+    expect(await keysIn(GIG)).toEqual([[X, 'E']]);
+  });
+
+  it('another setlist loaded over it: a song picked then is a new one', async () => {
+    await put(GIG, [[X, 'E'], [Y, 'Bm']]);
+    await put(SAVED, [[Y, null]]);
+    await openAndLoad();
+    act(() => draft.add(draft.sets[0].uid, [{ id: X, title: 'Hudson Line', artist: 'Ferry Road', key: 'C' }]));
     await save();
     expect(await keysIn(GIG)).toEqual([[Y, null], [X, null]]);
+  });
+
+  describe('Undo', () => {
+    const toasts: AppToast[] = [];
+    const closed: string[] = [];
+    const hear = (e: Event) => toasts.push((e as CustomEvent<AppToast>).detail);
+    const hearClosed = (e: Event) => closed.push((e as CustomEvent<{ id: string }>).detail.id);
+    beforeEach(() => {
+      toasts.length = closed.length = 0;
+      window.addEventListener(APP_TOAST_EVENT, hear);
+      window.addEventListener(APP_TOAST_DISMISS_EVENT, hearClosed);
+    });
+    afterEach(() => {
+      window.removeEventListener(APP_TOAST_EVENT, hear);
+      window.removeEventListener(APP_TOAST_DISMISS_EVENT, hearClosed);
+    });
+    const said = () => toasts.filter((x) => x.action?.label === 'Undo');
+
+    it('Remove song and Remove set: each back where it was, in its key', async () => {
+      await put(GIG, [[X, 'E'], [Y, null]]);
+      await db.from('setlist_songs').update({ set_number: 2 }).eq('id', `${GIG}-1`);
+      render(<Page songs={await asPlayed()} />);
+      act(() => draft.remove(draft.sets[0].uid, draft.sets[0].songs[0].uid));
+      act(() => draft.removeSet(draft.sets[1].uid));
+      expect(said().map((x) => x.message)).toEqual(['“Hudson Line” removed', 'Set 2 removed']);
+      expect(draft.dirty).toBe(true);
+      act(() => said()[1].action!.onClick());
+      act(() => said()[0].action!.onClick());
+      expect(draft.sets.map((s) => s.songs.map((x) => [x.songId, x.songKey]))).toEqual([[[X, 'E']], [[Y, 'Am']]]);
+      expect(draft.dirty).toBe(false);
+    });
+
+    it('discarded or saved: no Undo is left on the screen', async () => {
+      await put(GIG, [[X, 'E'], [Y, null]]);
+      render(<Page songs={await asPlayed()} />);
+      act(() => draft.remove(draft.sets[0].uid, draft.sets[0].songs[0].uid));
+      act(() => draft.discard());
+      expect(closed).toEqual([said()[0].id]);
+      act(() => draft.removeSet(draft.sets[0].uid));
+      act(() => draft.add(null, [{ id: Y, title: 'Paper Boats', artist: 'Ferry Road', key: 'Am' }]));
+      await save();
+      expect(closed).toContain(said()[1].id);
+    });
   });
 
   it('a new order only: a key somebody else changes meanwhile is left alone', async () => {
