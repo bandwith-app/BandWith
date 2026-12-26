@@ -61,8 +61,8 @@ afterEach(() => {
   localStorage.clear();
 });
 
-const openSet = async () => {
-  render(<SetlistManagerView onClose={() => {}} />);
+const openSet = async (soonSetlists?: string[]) => {
+  render(<SetlistManagerView onClose={() => {}} soonSetlists={soonSetlists} />);
   fireEvent.click(await screen.findByRole('button', { name: /^setlists/i }));
   fireEvent.click(await screen.findByText('Rooftop set'));
   await screen.findAllByText(/^3 songs/);
@@ -84,6 +84,19 @@ describe('from the setlist', () => {
     await waitFor(() => expect(screen.queryByTestId('song-reading')).toBeNull());
     expect(practiceSession()).toBeNull();
     expect(screen.getAllByText(/^3 songs/).length).toBeGreaterThan(0);
+  });
+
+  it('its audio on this device: a line under the songs; over them when they are played in the next days', async () => {
+    svc.getSongs.mockResolvedValue({ data: songs.map((s) => (s.id === 's2' ? { ...s, audio_url: 'band-1/ferry.mp3' } : s)), error: null });
+    const under = async () => {
+      const audio = await screen.findByRole('group', { name: 'Audio on this device' });
+      return !!(screen.getByRole('button', { name: /^\d+\s*Superstition/ }).compareDocumentPosition(audio) & Node.DOCUMENT_POSITION_FOLLOWING);
+    };
+    await openSet();
+    expect(await under()).toBe(true);
+    cleanup();
+    await openSet(['sl-1']);
+    expect(await under()).toBe(false);
   });
 
   it('Play setlist: its first song starts', async () => {

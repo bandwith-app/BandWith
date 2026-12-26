@@ -327,6 +327,7 @@ import { AnalyticsConsentSheet } from "@/app/components/settings/AnalyticsConsen
 import { AppLockAskSheet } from "@/app/components/settings/AppLockAskSheet";
 import { useAppLockAsk, useAppLockAskOpen } from "@/app/hooks/useAppLockAsk";
 import { useAudioPrefetch } from "@/app/hooks/useAudioPrefetch";
+import { localToday, prefetchSetlistIds } from "@/lib/audioPrefetch";
 import { useRepertoirePrefetch } from '@/app/hooks/useRepertoirePrefetch';
 import { useMySongsOn } from '@/lib/mySongs/flag';
 import { useMySpaceId } from '@/lib/mySongs/kept';
@@ -7272,7 +7273,7 @@ export default function AuthenticatedApp() {
       <React.Suspense fallback={null}>
         <AnimatePresence>
           {showBandMembers && <BandMembersView key="band-members" onClose={() => setShowBandMembers(false)} onCreateBand={handleRequestCreateBand} onOpenEvent={(eventId) => void navigateToEvent(eventId)} />}
-          {showSetlistManager && <RepertoirePlaces key="setlist-manager" askedMine={askedMine}><SetlistManagerView onClose={() => setShowSetlistManager(false)} onCreateBand={handleRequestCreateBand} /></RepertoirePlaces>}
+          {showSetlistManager && <RepertoirePlaces key="setlist-manager" askedMine={askedMine}><SetlistManagerView onClose={() => setShowSetlistManager(false)} onCreateBand={handleRequestCreateBand} soonSetlists={prefetchSetlistIds(events, () => true, localToday())} /></RepertoirePlaces>}
           {showSettings && (
             <SettingsView
               key="settings"

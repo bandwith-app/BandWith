@@ -195,6 +195,8 @@ interface SetlistManagerViewProps {
   onClose: () => void;
   /** No band (solo schedule): "Band required" offers this. */
   onCreateBand?: () => void;
+  /** Setlists of a gig or a rehearsal in the next days: having their audio on the device comes first. */
+  soonSetlists?: readonly string[];
 }
 
 type ViewMode = 'songs' | 'setlists';
@@ -244,7 +246,7 @@ type OwnAsk = SpotAsk & { id: string };
 /** The last one opened: left and opened again by hand, the Repertoire doesn't open it once more. */
 let openedAsk = 0;
 
-export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose, onCreateBand }) => {
+export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose, onCreateBand, soonSetlists }) => {
   const t = useT();
   const { selectedBand, bands, isAdmin, refreshBands, loading: bandsLoading } = useBand();
   // No real band (src/lib/bandFeatures.ts): there is no band library to load,
@@ -1661,6 +1663,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     [editorRows, lentFiles],
   );
   /** For "Audio on this device": every song with a recording. */
+  const audioFirst = !!editingSetlistId && !!soonSetlists?.includes(editingSetlistId);
   const editorAudio = useMemo(() => editorSongs.map((s) => ({ title: s.title, audio: s.audio_url || undefined })), [editorSongs]);
 
   /** Running time of the setlist, plus songs with no duration. */
@@ -2796,8 +2799,9 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                       </div>
                     )}
 
-                    {/* Its recordings on this device, for every member (nothing without recordings). */}
-                    <OfflineAudioCard personal songs={editorAudio} />
+                    {/* Its recordings on this device, for every member (nothing without recordings): over the
+                        songs only when they are played in the next days, else a line under them. */}
+                    {audioFirst && <OfflineAudioCard personal songs={editorAudio} />}
 
                     {/* Setlist order: nothing to say about one that couldn't be loaded. */}
                     {!editorLoadFailed && <section className="flex flex-col gap-3">
@@ -2892,6 +2896,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                         }}
                       />
                     </section>}
+                    {!audioFirst && <OfflineAudioCard personal line songs={editorAudio} />}
                   </div>
                   {/* Its last songs rest above the mini player. */}
                   <MiniPlayerEndSpacer watch={editMode} />
