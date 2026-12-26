@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderHook } from '@testing-library/react';
+import { awakeEnds, holdKeepAwake, isKeptAwake } from '../keepAwake';
 import { useKeepAwake } from '../posture';
 
 // Owner, 12-11: the screen stays on while practising, never once the app is
@@ -41,5 +42,20 @@ describe('keep awake and the app in the background', () => {
     setVisibility('hidden');
     setVisibility('visible');
     expect(posts.filter((p) => p === true)).toEqual([]);
+  });
+});
+
+describe('when nobody holds the screen any more', () => {
+  it('is said when the last one lets go, and at once when nobody does', async () => {
+    const said = vi.fn();
+    const [live, player] = [holdKeepAwake(), holdKeepAwake()];
+    void awakeEnds().then(said);
+    live();
+    await Promise.resolve();
+    expect([said.mock.calls.length, isKeptAwake()]).toEqual([0, true]);
+    player();
+    await Promise.resolve();
+    expect([said.mock.calls.length, isKeptAwake()]).toEqual([1, false]);
+    await awakeEnds();
   });
 });

@@ -73,7 +73,7 @@ describe("can't make it vs dropped out", () => {
     expect(screen.queryByText(/Dropout alert/)).toBeNull();
   });
 
-  it("the inbox's Can't make it is never one tap: it opens the sheet with that answer chosen", () => {
+  it("the inbox's I can't is never one tap: it opens the sheet with that answer chosen", () => {
     const invite = {
       id: 'n2', type: 'event_invite', title: 'Gig invitation', body: '',
       data: { event_id: 'e1', event_date: '2027-03-14', event_title: 'Brooklyn Bowl' }, created_at: new Date().toISOString(), read: false,
@@ -81,10 +81,10 @@ describe("can't make it vs dropped out", () => {
     const onOpenRSVP = vi.fn();
     const onAction = vi.fn();
     render(<NotificationDetailModal isOpen onClose={() => {}} notification={invite} notifications={[]} onOpenRSVP={onOpenRSVP} onAction={onAction} />);
-    fireEvent.click(screen.getByRole('button', { name: "Can't make it" }));
+    fireEvent.click(screen.getByRole('button', { name: "I can't" }));
     expect(onOpenRSVP).toHaveBeenCalledWith(expect.objectContaining({ id: 'n2' }), 'declined');
     expect(onAction).not.toHaveBeenCalled();
-    expect(screen.getByRole('button', { name: /^Going$/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /^I'm in$/ })).toBeTruthy();
   });
 });
 

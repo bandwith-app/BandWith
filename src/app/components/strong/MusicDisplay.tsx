@@ -107,12 +107,12 @@ export interface DisplayTime {
 }
 
 /** The night's times in their order. One pencil for all of them: a tap on any time opens the same sheet, date included. */
-export const TimesRow: React.FC<{ times: DisplayTime[]; onEdit?: () => void; className?: string }> = ({ times, onEdit, className }) => {
+export const TimesRow: React.FC<{ times: DisplayTime[]; onEdit?: () => void; className?: string; /** Beside the music on a wide window: two by two. */ beside?: boolean }> = ({ times, onEdit, className, beside }) => {
   const t = useT();
   const Times = onEdit ? 'button' : 'div';
   return (
     <Times {...(onEdit ? { type: 'button' as const, onClick: onEdit, title: t('Edit date & times') } : {})} data-testid="display-times" className={cn('w-full px-4 pt-3 pb-2.5 flex items-end gap-3 text-left', onEdit && 'cursor-pointer active:opacity-80', className)}>
-      <span className="flex-1 min-w-0 flex justify-between gap-2">
+      <span className={cn('flex-1 min-w-0 flex justify-between gap-2', beside && '@min-[760px]:grid @min-[760px]:grid-cols-2 @min-[760px]:gap-y-4')}>
         {times.map((x) => {
           const [main, suffix] = timeTileParts(x.value);
           return (
@@ -149,7 +149,8 @@ export const MusicDisplay: React.FC<{
   fact: string | null;
   /** What stands beside the number of songs when they can't be drawn: "11 min · 9 with no length". */
   detail?: string;
-  onOpenSetlist: () => void;
+  /** None where the setlist is open already (a tablet's Setlist tab): then it is only to read. */
+  onOpenSetlist?: () => void;
 }> = ({ times = [], onEditTimes, songs, fact, detail, onOpenSetlist }) => {
   const t = useT();
   const drawn = canDraw(songs);
@@ -160,24 +161,28 @@ export const MusicDisplay: React.FC<{
       <ArrowUpRight className="w-[18px] h-[18px] shrink-0 text-foreground" />
     </span>
   );
+  const Music = onOpenSetlist ? 'button' : 'div';
   return (
-    <section data-testid="music-display" className={cn(DISPLAY, 'rounded-[24px] overflow-hidden')}>
+    // Wide enough, the times and the music stand side by side.
+    <section data-testid="music-display" className={cn(DISPLAY, 'rounded-[24px] overflow-hidden flex flex-col', times.length > 0 && '@min-[760px]:flex-row')}>
       {times.length > 0 && (
-        <TimesRow times={times} onEdit={onEditTimes} />
+        <TimesRow times={times} onEdit={onEditTimes} beside className="@min-[760px]:w-[32%] @min-[760px]:shrink-0 @min-[760px]:items-start" />
       )}
-      <button
-        type="button"
+      <Music
+        {...(onOpenSetlist ? {
+          type: 'button' as const,
+          onClick: () => {
+            haptic.tap();
+            onOpenSetlist();
+          },
+        } : {})}
         data-testid="tile-setlist"
-        onClick={() => {
-          haptic.tap();
-          onOpenSetlist();
-        }}
-        className={cn('w-full min-h-[58px] px-4 pb-2.5 pt-2.5 flex flex-col gap-2 text-left cursor-pointer active:opacity-80', times.length > 0 && 'border-t border-border')}
+        className={cn('w-full min-h-[58px] px-4 pb-2.5 pt-2.5 flex flex-col gap-2 text-left', onOpenSetlist && 'cursor-pointer active:opacity-80', times.length > 0 && 'border-t border-border @min-[760px]:border-t-0 @min-[760px]:border-l')}
       >
         <span className="sr-only">{`${t('Setlist')}, `}</span>
         <span className="w-full flex items-baseline gap-2">
           <span className="flex-1 min-w-0 [font-family:var(--font-display)] font-bold text-[19px] leading-[1.1] tracking-[-0.02em]">{counted ? songsWord(songs.length, t) : fact ?? '…'}</span>
-          {way}
+          {onOpenSetlist && way}
         </span>
         {drawn && <SetLines songs={songs} sweep />}
         {counted && (
@@ -186,7 +191,7 @@ export const MusicDisplay: React.FC<{
             <SetStarts songs={songs} />
           </>
         )}
-      </button>
+      </Music>
     </section>
   );
 };
