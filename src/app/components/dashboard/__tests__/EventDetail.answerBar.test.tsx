@@ -144,6 +144,17 @@ describe('EventDetail answer bar', () => {
     rect.mockRestore();
   });
 
+  it('on a tablet, with no tile saying it, the question has the fee; a phone says it once, on its tile', () => {
+    document.documentElement.setAttribute('data-bw-wide', '');
+    render(<EventDetail {...base} event={ev({ currency: 'USD' })} memberFee={200} userResponse="pending" />);
+    expect(within(bar()!).getByTestId('answer-fee').textContent).toBe('Your fee $200');
+    cleanup();
+    document.documentElement.removeAttribute('data-bw-wide');
+    render(<EventDetail {...base} event={ev({ currency: 'USD' })} memberFee={200} userResponse="pending" />);
+    expect(screen.queryByTestId('answer-fee')).toBeNull();
+    expect(screen.getByTestId('tile-money').textContent).toContain('$200');
+  });
+
   it('ACCEPT in the bar answers the invite', async () => {
     render(<EventDetail {...base} event={ev()} userResponse="pending" />);
     fireEvent.click(within(bar()!).getByRole('button', { name: "I'm in" }));
