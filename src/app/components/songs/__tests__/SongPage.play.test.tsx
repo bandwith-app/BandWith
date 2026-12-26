@@ -948,6 +948,21 @@ describe('opened from a setlist', () => {
     expect(chords()).not.toBe(moved);
   });
 
+  it('the band’s pages stay in the key they are printed in: over them my key isn’t said, over the words it is', () => {
+    localStorage.setItem(`bw-transpose:${song.id}`, '2');
+    show({ song: { ...song, chart_url: 'https://files.example/harbor-lights.png' } as Song });
+    const said = () => page().querySelector('[data-song-head]')!.textContent!;
+    const view = (name: string) => {
+      if (away()) tap(music());
+      tap(within(page()).getByRole('tab', { name }));
+    };
+    view('Lyrics');
+    expect(said()).toContain('(+2)');
+    view('Score');
+    expect(said()).not.toContain('(+2)');
+    expect(said()).toMatch(new RegExp(`^.*${song.key}`));
+  });
+
   it('with my own key on top: the key, mine, the place in the setlist, its name; mine is bold, not in another color', () => {
     localStorage.setItem(`bw-transpose:${song.id}`, '1');
     show({ setlist: set({ key: setKeyAt(song.key!, 2) }) });

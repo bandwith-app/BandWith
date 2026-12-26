@@ -16,7 +16,7 @@ export const TEXT_MAX = 28;
 /** For one person on one song (migration 334). */
 export const MARKS_MAX = 500;
 
-export interface Spot extends Place { r: Room; /** A bar closed by a repeat or an end sign: how much of it that sign takes. */ end?: number }
+export interface Spot extends Place { r: Room; /** A bar closed by a repeat or an end sign: how much of it that sign takes. */ end?: number; /** Under a chart's bar, inside its cell: the strip where "2×" and "D.S. al Coda" are printed. */ foot?: number }
 /** The page being read, in its own px. */
 export interface PencilPage {
   view: 'words' | 'chart' | 'score';
@@ -91,18 +91,21 @@ const opened = (k: Kind, rows: Shape[]): Shape[] => {
 function onPlaces(k: Kind, t: string | undefined, page: PencilPage, from: number, to: number, under: boolean): Shape[] {
   const bar = page.view !== 'words';
   const rows = rowsBetween(page.places, from, to);
+  /** The bars themselves, without what is printed under them: what goes around a chord or at its side. */
+  const own = bar ? rowsBetween(page.places.map((p) => (p.foot ? { ...p, r: { ...p.r, height: p.r.height - p.foot } } : p)), from, to) : rows;
   const f = page.px / 15;
   const { r } = page.places[from];
   // On a score a mark at the end of a bar stands over the notes that are there.
   const x1 = r.left + r.width - (page.places[from].end ?? 0);
   const top = Math.min(Infinity, ...page.notes.filter((n) => n.x < x1 && n.x + n.w > x1 - 32 && n.lines[1] > r.top && n.lines[0] < r.top + r.height).map((n) => n.ink[0]));
   const low = r.top + r.height;
+  const floor = low - (page.places[from].foot ?? 0);
   if (k === 'marker') return rows.map((q) => (bar ? { x: q.x + 2, y: q.y + 2, w: q.w - 4, h: q.h - 4 } : { x: q.x - 3, y: q.y + 1, w: q.w + 6, h: q.h - 2 }));
-  if (k === 'circle') return rows.map((q) => (bar ? { x: q.x + 2, y: q.y + q.h - Math.min(q.h, 50), w: q.w - 6, h: Math.min(q.h, 50) - 2 } : { x: q.x - 7, y: q.y - 2, w: q.w + 14, h: q.h + 3 }));
-  if (HAIR(k)) return opened(k, rows.map((q) => ({ x: q.x, y: q.y + q.h - (bar ? 6 : 2), w: Math.max(from === to ? 36 : 24, q.w - (bar ? 10 : 0)), h: from === to ? 9 : 12 })));
-  if (k === 'hold') return [bar ? { x: x1 - 26, y: Math.min(low - 54, top - 13), w: 20, h: 11 } : { x: x1 - 20 * f, y: r.top - 6 * f, w: 20 * f, h: 11 * f }];
+  if (k === 'circle') return own.map((q) => (bar ? { x: q.x + 2, y: q.y + q.h - Math.min(q.h, 50), w: q.w - 6, h: Math.min(q.h, 50) - 2 } : { x: q.x - 7, y: q.y - 2, w: q.w + 14, h: q.h + 3 }));
+  if (HAIR(k)) return opened(k, own.map((q) => ({ x: q.x, y: q.y + q.h - (page.places[from].foot ? 12 : bar ? 6 : 2), w: Math.max(from === to ? 36 : 24, q.w - (bar ? 10 : 0)), h: from === to ? 9 : 12 })));
+  if (k === 'hold') return [bar ? { x: x1 - 26, y: Math.min(floor - 54, top - 13), w: 20, h: 11 } : { x: x1 - 20 * f, y: r.top - 6 * f, w: 20 * f, h: 11 * f }];
   if (k === 'text') return [{ x: Math.max(0, Math.min(r.left, page.width - page.wide(t ?? ''))), y: low - (bar ? 8 : 2) + (under ? 9 : 0), w: page.wide(t ?? ''), h: Math.round(page.px * 1.2) }];
-  return [bar ? { x: x1 - 16, y: Math.min(low - 52, top - 15), w: 11, h: 14 } : { x: r.left - 9 * f, y: r.top - 8 * f, w: 11 * f, h: 14 * f }];
+  return [bar ? { x: x1 - 16, y: Math.min(floor - 52, top - 15), w: 11, h: 14 } : { x: r.left - 9 * f, y: r.top - 8 * f, w: 11 * f, h: 14 * f }];
 }
 /** Words written on their own spot. */
 const loose = (page: PencilPage, m: PencilMark, r: Room, bar: boolean): Shape[] => {
