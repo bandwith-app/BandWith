@@ -76,11 +76,11 @@ export async function addSounds(app: App, recording: string, track: string) {
   await expect(writing(app).getByTestId('slot-track')).toBeVisible();
 }
 /** Its pages: a PDF and a photo, and where each part starts on them (336). */
-export async function addPages(app: App, files: string[], places = true) {
+export async function addPages(app: App, files: string[], total = files.length, places = true) {
   await part(app, 'details');
   await writing(app).locator('[data-pages-input]').setInputFiles(files);
   const box = writing(app).getByTestId('slot-score');
-  await expect(box.locator('[data-page] img')).toHaveCount(3, { timeout: 30_000 });
+  await expect(box.locator('[data-page] img')).toHaveCount(total, { timeout: 30_000 });
   if (!places) return;
   await box.getByRole('button', { name: starts(app.t('Follow Play')) }).click();
   const sheet = app.page.getByRole('dialog', { name: app.t('Where each part starts') });
@@ -193,3 +193,19 @@ export async function toRepertoire(app: App) {
   }
   if (!(await row.isVisible())) await openRepertoire(app);
 }
+/** The setlists of the Repertoire, and one of them open. */
+export async function openSet(app: App, name: string) {
+  await toRepertoire(app);
+  await app.page
+    .getByRole('tab', { name: starts(app.t('Setlists')) })
+    .or(app.page.getByRole('button', { name: starts(app.t('Setlists')) }))
+    .filter({ visible: true })
+    .first()
+    .click();
+  await app.settle();
+  await app.page.getByRole('button').filter({ hasText: name, visible: true }).first().click();
+  await expect(app.page.getByRole('button', { name: app.t('Play setlist'), exact: true })).toBeVisible();
+  await app.settle();
+}
+/** The chords over the words on the song's page, in the order they are read. */
+export const chordsRead = async (app: App) => (await songPage(app).locator('[data-line] .bw-chord').filter({ visible: true }).allInnerTexts()).map((c) => c.trim());
