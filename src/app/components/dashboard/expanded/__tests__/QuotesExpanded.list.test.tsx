@@ -74,9 +74,9 @@ vi.mock('@/app/components/quotes/QuoteCreationWizard', () => ({
   ),
 }));
 vi.mock('@/app/components/quotes/QuoteDetailModal', () => ({
-  QuoteDetailModal: (p: { quote: any; onDuplicate: (q: any) => void; onEdit: (q: any) => void; onSetOutcome: (q: any, o: string) => void; onUndoOutcome?: () => void; onRetryGig?: (q: any) => void }) => (
+  QuoteDetailModal: (p: { quote: any; start?: string; onDuplicate: (q: any) => void; onEdit: (q: any) => void; onSetOutcome: (q: any, o: string) => void; onUndoOutcome?: () => void; onRetryGig?: (q: any) => void }) => (
     <>
-      <button type="button" onClick={() => p.onDuplicate(p.quote)}>
+      <button type="button" data-start={p.start ?? ''} onClick={() => p.onDuplicate(p.quote)}>
         detail duplicate
       </button>
       <button type="button" onClick={() => p.onEdit(p.quote)}>
@@ -96,7 +96,7 @@ vi.mock('@/app/components/quotes/QuoteDetailModal', () => ({
     </>
   ),
 }));
-vi.mock('@/app/components/quotes/QuoteShareModal', () => ({ QuoteShareModal: () => null }));
+vi.mock('@/app/components/quotes/QuoteShareModal', () => ({ QuoteShareModal: (p: { quote?: { id: string } | null; kind?: string; initialKind?: string }) => (p.quote ? <div data-testid="share">{p.quote.id}</div> : null) }));
 
 globalThis.ResizeObserver = class {
   observe() {}
@@ -894,5 +894,38 @@ describe('a quote with no title of its own', () => {
   it('says its client once', () => {
     renderList([quote(9, { status: 'draft', client_name: 'Dana Whitfield', event_name: 'Dana Whitfield', event_date: `${Y}-11-28`, total: 1300 })]);
     expect(card('Dana Whitfield').textContent!.match(/Dana Whitfield/g)).toHaveLength(1);
+  });
+});
+
+// Dec 26: from Home every one of these only opened the quote: "Reply" and "Open balance" did less than here.
+describe('opened from Home’s row: what the same button does here', () => {
+  const from = (q: DbQuote, turn: { state: string; step: string }) => {
+    mocks.gigFromAcceptedQuote.mockResolvedValue({ data: { eventId: 'e1', confirmed: true, created: false }, error: null });
+    renderList(ALL, { focusQuoteId: q.id, focusTurn: { group: 'turn', ...turn } });
+  };
+  it.each([
+    ['reply', GALA, 'question'],
+    ['balance', WEDDING, 'balance_due'],
+  ])('%s: the quote, on it', async (step, q, state) => {
+    from(q, { state, step });
+    expect((await screen.findByRole('button', { name: 'detail duplicate' })).dataset.start).toBe(step);
+  });
+  it.each(['send', 'update', 'remind'])('%s: the sheet that sends it', async (step) => {
+    from(LYON, { state: 'changed', step });
+    expect((await screen.findByTestId('share')).textContent).toBe(LYON.id);
+  });
+  it('a new date: the editor', async () => {
+    from(LYON, { state: 'expired', step: 'renew' });
+    expect((await screen.findByRole('button', { name: 'wizard save' })).dataset.quoteId).toBe(LYON.id);
+  });
+  it('the gig: made, once', async () => {
+    from(WEDDING, { state: 'gig_waiting', step: 'gig' });
+    await waitFor(() => expect(mocks.gigFromAcceptedQuote).toHaveBeenCalledWith(WEDDING.id));
+    await act(async () => {});
+    expect(mocks.gigFromAcceptedQuote).toHaveBeenCalledTimes(1);
+  });
+  it('no step (its notice): the quote', async () => {
+    renderList(ALL, { focusQuoteId: GALA.id });
+    expect((await screen.findByRole('button', { name: 'detail duplicate' })).dataset.start).toBe('');
   });
 });

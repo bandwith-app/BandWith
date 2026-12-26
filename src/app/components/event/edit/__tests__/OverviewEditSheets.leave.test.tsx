@@ -133,6 +133,20 @@ describe('Save off says why (93)', () => {
     expect(screen.getByText('Pick at least one person to save.')).toBeTruthy();
   });
 
+  it('with the phone’s text enlarged it stays beside Save', () => {
+    document.body.classList.add('bw-large-text');
+    try {
+      render(<Host card="lineup" api={mkApi()} />);
+      fireEvent.click(screen.getByRole('checkbox', { name: 'Leo M.' }));
+      fireEvent.click(screen.getByRole('checkbox', { name: 'Marta C.' }));
+      const why = screen.getByText('Pick at least one person to save.');
+      expect(why.closest('[data-above-button-slot]')).toBeNull();
+      expect(why.parentElement!.contains(screen.getByRole('button', { name: 'Save' }))).toBe(true);
+    } finally {
+      document.body.classList.remove('bw-large-text');
+    }
+  });
+
   it('title emptied: "Add a title to save."', () => {
     render(<Host card="event" api={mkApi()} />);
     fireEvent.change(screen.getByLabelText('Session title'), { target: { value: '' } });

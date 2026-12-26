@@ -88,9 +88,23 @@ describe('the year’s profit and "Money in and out" agree', () => {
     }
   });
 
-  it('a deposit over a price lowered later counts up to the price, in both', () => {
-    const { o, f } = both(read({ gigs: [gig({ id: 'g', fee: 200, deposit_amount: 300, deposit_paid: true, deposit_paid_on: '2026-08-01' })] }));
-    expect([o.totals.net, f.left]).toEqual([200, 200]);
+  it('a deposit over a price lowered later: asked, the price counts until it is answered, then what the client paid', () => {
+    const lowered = (over: Record<string, unknown>) => both(read({ gigs: [gig({ id: 'g', fee: 200, deposit_amount: 300, deposit_paid: true, deposit_paid_on: '2026-08-01', ...over })] }));
+    const asked = lowered({});
+    expect([asked.o.totals.net, asked.f.left, asked.o.totals.toCollect]).toEqual([200, 200, 0]);
+    expect(asked.o.unsettled).toMatchObject([{ eventId: 'g', paid: 300, price: 200 }]);
+    const kept = lowered({ kept_amount: 300 });
+    expect([kept.o.totals.net, kept.f.left, kept.o.totals.toCollect, kept.o.unsettled]).toEqual([300, 300, 0, []]);
+    const back = lowered({ kept_amount: 200 });
+    expect([back.o.totals.net, back.f.left, back.o.unsettled]).toEqual([200, 200, []]);
+    // Less than the price had come in: the rest is to collect.
+    const less = lowered({ kept_amount: 150 });
+    expect([less.o.totals.collected, less.o.totals.toCollect, less.o.unsettled]).toEqual([150, 50, []]);
+    // What the quote recorded as received is what counts; called off, how much was kept is its own question.
+    expect(lowered({ deposit_amount: 60, deposit_received_amount: 300 }).o.unsettled).toMatchObject([{ paid: 300, price: 200 }]);
+    expect(lowered({ status: 'cancelled' }).o.unsettled).toEqual([]);
+    // Marked paid before it was answered: paid at the price, and the deposit still says more.
+    expect(lowered({ payment_status: 'paid', paid_amount: 200, paid_on: '2026-10-12' }).o.unsettled).toMatchObject([{ paid: 300, price: 200 }]);
   });
 
   it('what is still to collect and still to pay is the whole difference', () => {

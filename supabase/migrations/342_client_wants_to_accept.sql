@@ -1,6 +1,6 @@
 -- ============================================================================
--- 342 · App 2.0: the client says yes and the page can't take it; and a quote saved over a newer one;
--- a first night taken out; and four functions closed to visitors (rights change: point 4).
+-- 342 · App 2.0: the client says yes and the page can't take it; a quote saved over a newer one; a first
+-- night taken out; four functions closed to visitors (rights change: point 4); and a no said again and again.
 --
 -- 1. THE CLIENT WANTS TO ACCEPT
 --
@@ -9,9 +9,10 @@
 -- that the client had tried. Now their admins get one notice, "Emma Carter wants to accept", and it opens the
 -- quote at the step that puts it right ("Use the gig's date").
 --
---   · Once per quote and per state: the gig's and the quote's dates and times of that moment, kept in
---     quote_apart_told. Tapping again tells nothing; another change of the gig and another try does. All a client
---     can do is the first tap of a state that only the band can change.
+--   · Once per quote and per state: the gig and both dates and times of that moment, kept in quote_apart_told.
+--     Tapping again tells nothing; another change of the gig and another try does. All a client can do is the
+--     first tap of a state that only the band can change. When the two agree again what was kept is forgotten
+--     (a trigger on the dates of events and quotes), so the same move made a second time is told again.
 --   · It is written where 266 refuses, with the quote and its link already locked: two taps at once tell once.
 --     266's checks before it (the token, the version, a name, not expired) are the ones of a real yes.
 --   · Type quote_message, so the push, the inbox and the 1.1.0 app know it already (they open the quote);
@@ -28,7 +29,10 @@
 -- 3. A FIRST NIGHT TAKEN OUT IS NO NIGHT
 -- 292's bw_event_next_day answers with a series' first date while it is still ahead, also when that night was taken
 -- out. The emails to a sub (withdrawn, and the gate's "is it past") and the notice about a member who left said that
--- date. They ask 339's bw_event_night_from first, and 292's when no night is left. One line in each live body.
+-- date. The two emails now say 341's day (bw_event_notice_day): the next night, or, with none left, the last one it
+-- had; and when the sub was asked for one night only and that is out, that date: the one they were given. The notice
+-- about who left lists the gigs that need someone: a series with no night left isn't one, and isn't named. One line
+-- or two in each live body.
 --
 -- 4. FOUR FUNCTIONS A VISITOR COULD CALL: **THIS BLOCK CHANGES RIGHTS**
 -- 044 and 285 revoked them FROM PUBLIC only, and Supabase's default grant to anon stayed. In production anon has
@@ -38,7 +42,18 @@
 -- Signed-in users keep the three. The app and 1.1.0 call the three only when signed in; declining from the link with
 -- no account is bw_decline_invitation_by_token (106), left as it is. The undo doesn't give these rights back.
 --
--- Additive: no row changed. Rights: the four of point 4 taken away, one new function given to signed-in users. Idempotent. Needs 044, 185, 266, 285, 292, 293 and 339.
+-- 5. THE SAME NO, SAID AGAIN
+-- With the client's link alone, declining again with another reason told every admin again, each time (120 stopped
+-- only the same reason). Now a no is told when that version of the quote wasn't declined yet. Another reason on a no
+-- already given is saved and takes the place of the first one: in the quote, in its timeline, and in the words of
+-- the notice, if it is still there. No new notice, push or email; read stays read. No reason at all changes nothing.
+--   · A new version declined is told, also with the same words as before (120 said nothing there).
+--   · Looked at, the other three things a link can do: "opened" is told once in the link's life; accepting, once (an
+--     accepted link answers no more), and refused for the dates once per state (point 1). A question is new words
+--     each time: told each time, at most 20 an hour for a link (099, 183), as before. A question on a declined quote
+--     opens it again (099), so a no after it is told: it costs one of those 20.
+--
+-- Additive: no row changed. Rights: the four of point 4 taken away, one new function given to signed-in users. Idempotent. Needs 044, 185, 266, 285, 292, 293, 339 and 341.
 -- Run 266 or 292 again: run 342 again.
 --
 -- To take it off:
@@ -51,7 +66,7 @@
 --   v_def text := pg_get_functiondef('public.bw_quote_link_respond(text,text,text,text,integer,text)'::regprocedure);
 -- BEGIN
 --   EXECUTE replace(v_def, E'      PERFORM public.bw_quote_tell_apart(v_link.quote_id); -- 342\n', '');
---   -- Taken off already: nothing to do for the nights.
+--   -- Taken off already: nothing to do for the other lines.
 --   IF to_regprocedure('public.bw_342_lines()') IS NULL THEN RETURN; END IF;
 --   FOR r IN SELECT * FROM public.bw_342_lines() LOOP
 --     v_def := pg_get_functiondef(r.fn::regprocedure);
@@ -61,7 +76,10 @@
 --   END LOOP;
 -- END
 -- $u$;
--- DROP FUNCTION IF EXISTS public.bw_quote_tell_apart(uuid), public.bw_quote_apart_text(text, text, jsonb), public.bw_quote_save_current(uuid, timestamptz, jsonb, jsonb, jsonb), public.bw_342_lines();
+-- DROP TRIGGER IF EXISTS bw_quote_apart_forget ON public.events;
+-- DROP TRIGGER IF EXISTS bw_quote_apart_forget ON public.quotes;
+-- DROP FUNCTION IF EXISTS public.bw_trg_quote_apart_forget(), public.bw_quote_apart_state(uuid), public.bw_quote_no_again(uuid, text),
+--   public.bw_quote_tell_apart(uuid), public.bw_quote_apart_text(text, text, jsonb), public.bw_quote_save_current(uuid, timestamptz, jsonb, jsonb, jsonb), public.bw_342_lines();
 -- DROP TABLE IF EXISTS public.quote_apart_told;
 -- NOTIFY pgrst, 'reload schema';
 -- COMMIT;
@@ -78,10 +96,11 @@ BEGIN
      OR to_regprocedure('public.bw_quote_gig_id(uuid)') IS NULL OR to_regprocedure('public.bw_invite_role_lang(uuid)') IS NULL
      OR to_regprocedure('public.bw_quote_save_with_lineup(uuid, jsonb, jsonb, jsonb)') IS NULL
      OR to_regprocedure('public.bw_event_night_from(date, boolean, jsonb, date)') IS NULL
+     OR to_regprocedure('public.bw_event_notice_day(date, boolean, jsonb, uuid)') IS NULL
      OR to_regprocedure('public.bw_accept_invitation(uuid, uuid)') IS NULL OR to_regprocedure('public.bw_decline_invitation(uuid)') IS NULL
      OR to_regprocedure('public.bw_my_pending_invitations()') IS NULL OR to_regprocedure('public.bw_trg_song_updated_by()') IS NULL
      OR to_regprocedure('public.bw_sub_email_withdrawn(uuid)') IS NULL OR to_regprocedure('public.bw_trg_band_member_left_spots()') IS NULL THEN
-    RAISE EXCEPTION '342 needs 044, 185, 266, 285, 292, 293 and 339';
+    RAISE EXCEPTION '342 needs 044, 185, 266, 285, 292, 293, 339 and 341';
   END IF;
 END
 $guard$;
@@ -119,6 +138,25 @@ END;
 $f$;
 REVOKE ALL ON FUNCTION public.bw_quote_apart_text(text, text, jsonb) FROM PUBLIC, anon, authenticated;
 
+-- The gig, its dates and times and the quote's, when they don't agree; null when they do (or there is no gig).
+-- 266's rule: only what the quote has counts, and a gig with no date or end says nothing.
+CREATE OR REPLACE FUNCTION public.bw_quote_apart_state(p_quote uuid)
+RETURNS text
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path TO 'public'
+AS $f$
+  SELECT concat_ws('|', e.id, coalesce(e.event_date, e.date), coalesce(e.start_time, e."time"), e.end_time, 'quote', q.event_date, q.event_time_start, q.event_time_end)
+    FROM public.quotes q
+    JOIN public.events e ON e.id = public.bw_quote_gig_id(q.id)
+   WHERE q.id = p_quote
+     AND ((q.event_date IS NOT NULL AND coalesce(e.event_date, e.date) <> q.event_date)
+       OR (q.event_time_start IS NOT NULL AND to_char(coalesce(e.start_time, e."time"), 'HH24:MI') <> to_char(q.event_time_start, 'HH24:MI'))
+       OR (q.event_time_end IS NOT NULL AND to_char(e.end_time, 'HH24:MI') <> to_char(q.event_time_end, 'HH24:MI')))
+$f$;
+REVOKE ALL ON FUNCTION public.bw_quote_apart_state(uuid) FROM PUBLIC, anon, authenticated;
+
 -- Tells the admins, once for each state. A quote and its gig that agree (the page alone was behind): nothing.
 -- Whatever goes wrong in here, the client's page answers as before.
 CREATE OR REPLACE FUNCTION public.bw_quote_tell_apart(p_quote uuid)
@@ -130,17 +168,11 @@ AS $f$
 DECLARE
   r record;
 BEGIN
-  -- 266's rule: only what the quote has counts, and a gig with no date or end says nothing.
-  SELECT q.band_id, nullif(btrim(q.client_name), '') AS client, nullif(btrim(q.event_name), '') AS title,
-         concat_ws('|', coalesce(e.event_date, e.date), coalesce(e.start_time, e."time"), e.end_time, 'quote', q.event_date, q.event_time_start, q.event_time_end) AS state
+  SELECT q.band_id, nullif(btrim(q.client_name), '') AS client, nullif(btrim(q.event_name), '') AS title, public.bw_quote_apart_state(q.id) AS state
     INTO r
     FROM public.quotes q
-    JOIN public.events e ON e.id = public.bw_quote_gig_id(q.id)
-   WHERE q.id = p_quote
-     AND ((q.event_date IS NOT NULL AND coalesce(e.event_date, e.date) <> q.event_date)
-       OR (q.event_time_start IS NOT NULL AND to_char(coalesce(e.start_time, e."time"), 'HH24:MI') <> to_char(q.event_time_start, 'HH24:MI'))
-       OR (q.event_time_end IS NOT NULL AND to_char(e.end_time, 'HH24:MI') <> to_char(q.event_time_end, 'HH24:MI')));
-  IF NOT FOUND THEN RETURN; END IF;
+   WHERE q.id = p_quote;
+  IF r.state IS NULL THEN RETURN; END IF;
   INSERT INTO public.quote_apart_told AS t (quote_id, state) VALUES (p_quote, r.state)
   ON CONFLICT (quote_id) DO UPDATE SET state = excluded.state, told_at = now() WHERE t.state <> excluded.state;
   IF NOT FOUND THEN RETURN; END IF;
@@ -157,6 +189,43 @@ EXCEPTION WHEN others THEN
 END;
 $f$;
 REVOKE ALL ON FUNCTION public.bw_quote_tell_apart(uuid) FROM PUBLIC, anon, authenticated;
+
+-- The two agree again: what was told is over. A date is saved all the same if anything goes wrong in here.
+CREATE OR REPLACE FUNCTION public.bw_trg_quote_apart_forget()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO 'public'
+AS $f$
+BEGIN
+  IF TG_TABLE_NAME = 'quotes' THEN
+    DELETE FROM public.quote_apart_told t WHERE t.quote_id = NEW.id AND public.bw_quote_apart_state(NEW.id) IS NULL;
+  ELSE
+    DELETE FROM public.quote_apart_told t USING public.quotes q
+     WHERE q.id = t.quote_id AND (q.id = NEW.quote_id OR q.converted_to_event_id = NEW.id)
+       AND public.bw_quote_apart_state(q.id) IS NULL;
+  END IF;
+  RETURN NULL;
+EXCEPTION WHEN others THEN
+  IF SQLSTATE IN ('40P01', '40001') THEN RAISE; END IF;
+  RAISE WARNING 'bw_trg_quote_apart_forget: %', SQLERRM;
+  RETURN NULL;
+END;
+$f$;
+REVOKE ALL ON FUNCTION public.bw_trg_quote_apart_forget() FROM PUBLIC, anon, authenticated;
+
+DROP TRIGGER IF EXISTS bw_quote_apart_forget ON public.events;
+CREATE TRIGGER bw_quote_apart_forget
+  AFTER UPDATE OF event_date, date, start_time, "time", end_time ON public.events
+  FOR EACH ROW
+  WHEN (ROW(OLD.event_date, OLD.date, OLD.start_time, OLD."time", OLD.end_time) IS DISTINCT FROM ROW(NEW.event_date, NEW.date, NEW.start_time, NEW."time", NEW.end_time))
+  EXECUTE FUNCTION public.bw_trg_quote_apart_forget();
+DROP TRIGGER IF EXISTS bw_quote_apart_forget ON public.quotes;
+CREATE TRIGGER bw_quote_apart_forget
+  AFTER UPDATE OF event_date, event_time_start, event_time_end ON public.quotes
+  FOR EACH ROW
+  WHEN (ROW(OLD.event_date, OLD.event_time_start, OLD.event_time_end) IS DISTINCT FROM ROW(NEW.event_date, NEW.event_time_start, NEW.event_time_end))
+  EXECUTE FUNCTION public.bw_trg_quote_apart_forget();
 
 -- One line in the live answer, right where it refuses for the dates.
 DO $do$
@@ -201,8 +270,45 @@ $f$;
 REVOKE ALL ON FUNCTION public.bw_quote_save_current(uuid, timestamptz, jsonb, jsonb, jsonb) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.bw_quote_save_current(uuid, timestamptz, jsonb, jsonb, jsonb) TO authenticated;
 
--- ── 3 ───────────────────────────────────────────────────────────────────────
--- The three lines, as they were and as they are: the migration and its undo read the same list.
+-- ── 5 ───────────────────────────────────────────────────────────────────────
+-- Another reason on a no already given for this version. Called by the client's answer, with the quote and the link locked.
+CREATE OR REPLACE FUNCTION public.bw_quote_no_again(p_link uuid, p_reason text)
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO 'public'
+AS $f$
+DECLARE
+  l public.quote_links;
+BEGIN
+  IF p_reason IS NULL THEN RETURN; END IF;
+  SELECT * INTO l FROM public.quote_links x WHERE x.id = p_link;
+  UPDATE public.quote_links x SET decline_reason = p_reason, updated_at = now() WHERE x.id = l.id;
+  UPDATE public.quotes q
+     SET status = 'declined', responded_at = coalesce(q.responded_at, now()), response_type = 'declined', rejection_reason = p_reason, updated_at = now()
+   WHERE q.id = l.quote_id;
+  -- One line in the timeline: the client's own (an admin's record of the no stays as it was written).
+  UPDATE public.quote_activity a SET body = p_reason
+   WHERE a.id = (SELECT b.id FROM public.quote_activity b
+                  WHERE b.quote_id = l.quote_id AND b.kind = 'declined' AND b.actor_id IS NULL AND b.version = l.version
+                    AND (l.responded_at IS NULL OR b.created_at >= l.responded_at)
+                  ORDER BY b.created_at DESC LIMIT 1);
+  IF NOT FOUND THEN
+    INSERT INTO public.quote_activity (quote_id, band_id, kind, body, version) VALUES (l.quote_id, l.band_id, 'declined', p_reason, l.version);
+  END IF;
+  -- The notice of this no, in its reader's language: 099's own words, with the new reason.
+  UPDATE public.notifications n
+     SET body = coalesce(nullif(n.data ->> 'eventTitle', ''), public.bw_quote_text('quote', public.bw_invite_role_lang(n.user_id)), 'Quote') || ' · "' || left(p_reason, 140) || '"',
+         data = n.data || jsonb_build_object('reason', left(p_reason, 140))
+   WHERE n.user_id IN (SELECT m.user_id FROM public.band_members m WHERE m.band_id = l.band_id)
+     AND n.type::text = 'quote_declined' AND n.created_at >= l.responded_at
+     AND n.data ->> 'quote_id' = l.quote_id::text AND n.data ->> 'source' = 'quote_link';
+END;
+$f$;
+REVOKE ALL ON FUNCTION public.bw_quote_no_again(uuid, text) FROM PUBLIC, anon, authenticated;
+
+-- ── 3 and 5: the lines in the live bodies ───────────────────────────────────
+-- As they were and as they are: the migration and its undo read the same list.
 CREATE OR REPLACE FUNCTION public.bw_342_lines()
 RETURNS TABLE (fn text, was text, now text)
 LANGUAGE sql
@@ -210,19 +316,33 @@ IMMUTABLE
 SET search_path TO 'public'
 AS $l$
 VALUES
+  ('public.bw_quote_link_respond(text,text,text,text,integer,text)',
+   $w$     AND coalesce(v_link.decline_reason, '') = coalesce(v_reason, '') THEN$w$,
+   $n$     AND coalesce(v_link.decline_reason, '') = coalesce(v_reason, '')
+     AND NOT coalesce(v_link.responded_at < v_link.version_at, false) THEN -- 342: of this version$n$),
+  ('public.bw_quote_link_respond(text,text,text,text,integer,text)',
+   $w$  ELSE
+    UPDATE public.quote_links l
+       SET status = 'declined'$w$,
+   $n$  ELSIF v_link.status = 'declined' AND NOT coalesce(v_link.responded_at < v_link.version_at, false) THEN
+    PERFORM public.bw_quote_no_again(v_link.id, v_reason); -- 342
+  ELSE
+    UPDATE public.quote_links l
+       SET status = 'declined'$n$),
   ('public.bw_sub_email_gate(uuid, text, text, date, timestamptz, jsonb, jsonb)',
    $w$public.bw_event_next_day(coalesce(e.event_date, e.date), e.is_recurring, e.recurrence_rule,
                                                   public.bw_sub_email_today(v_q.band_id))$w$,
-   $n$coalesce(public.bw_event_night_from(coalesce(e.event_date, e.date), e.is_recurring, e.recurrence_rule, public.bw_sub_email_today(v_q.band_id)), public.bw_event_next_day(coalesce(e.event_date, e.date), e.is_recurring, e.recurrence_rule,
-                                                  public.bw_sub_email_today(v_q.band_id)))$n$),
+   $n$public.bw_event_notice_day(coalesce(e.event_date, e.date), e.is_recurring, e.recurrence_rule, v_q.band_id)$n$),
   ('public.bw_sub_email_withdrawn(uuid)',
    $w$public.bw_event_next_day(coalesce(e.event_date, e.date), e.is_recurring, e.recurrence_rule,
                                            public.bw_sub_email_today(v_req.band_id))$w$,
-   $n$coalesce(public.bw_event_night_from(coalesce(e.event_date, e.date), e.is_recurring, e.recurrence_rule, public.bw_sub_email_today(v_req.band_id)), public.bw_event_next_day(coalesce(e.event_date, e.date), e.is_recurring, e.recurrence_rule,
-                                           public.bw_sub_email_today(v_req.band_id)))$n$),
+   $n$public.bw_event_notice_day(coalesce(e.event_date, e.date), e.is_recurring, e.recurrence_rule, v_req.band_id)$n$),
   ('public.bw_trg_band_member_left_spots()',
    $w$public.bw_event_next_day(coalesce(e.event_date, e.date), e.is_recurring, e.recurrence_rule, v_today) AS day$w$,
-   $n$coalesce(public.bw_event_night_from(coalesce(e.event_date, e.date), e.is_recurring, e.recurrence_rule, v_today), public.bw_event_next_day(coalesce(e.event_date, e.date), e.is_recurring, e.recurrence_rule, v_today)) AS day$n$)
+   $n$public.bw_event_night_from(coalesce(e.event_date, e.date), e.is_recurring, e.recurrence_rule, v_today) AS day, coalesce(e.event_date, e.date) AS first$n$),
+  ('public.bw_trg_band_member_left_spots()',
+   $w$FROM freed f WHERE f.kind <> 'rehearsal'$w$,
+   $n$FROM freed f WHERE f.kind <> 'rehearsal' AND (f.day IS NOT NULL OR f.first IS NULL)$n$)
 $l$;
 REVOKE ALL ON FUNCTION public.bw_342_lines() FROM PUBLIC, anon, authenticated;
 
@@ -235,7 +355,7 @@ BEGIN
     v_def := pg_get_functiondef(r.fn::regprocedure);
     CONTINUE WHEN strpos(v_def, r.now) > 0;
     IF (length(v_def) - length(replace(v_def, r.was, ''))) / length(r.was) <> 1 THEN
-      RAISE EXCEPTION '342: % is not as 292 left it', r.fn;
+      RAISE EXCEPTION '342: % is not as 266 or 292 left it', r.fn;
     END IF;
     EXECUTE replace(v_def, r.was, r.now);
   END LOOP;

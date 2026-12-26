@@ -278,6 +278,16 @@ expect(rows().map((i) => i.turn.state)).toEqual(['no_gig', 'gig_waiting', 'quest
       expect(got.filter((i) => i.kind === 'owing')).toMatchObject([{ client: { eventId: 'g2' }, more: 0 }]);
     });
 
+    it('a price raised after it was paid, the gig played: once too, on its quote’s row', () => {
+      const rest = { eventId: 'g3', quoteId: 'raised', client: 'Rachel Kim', title: '', gigDate: '2026-11-20', due: 150, currency: null, dueDate: null, state: 'collect', rest: true, late: false, since: '2026-11-20', daysLate: 0, asked: false, invoice: null } as unknown as OwingClient;
+      const got = yourTurn(base({
+        quotes: [quote('raised', { status: 'ACCEPTED', eventDate: '2026-11-20' })],
+        quoteSignals: { raised: { ...s0, gig: 'confirmed', paid: true, gap: { owed: 150, unsettled: false } as unknown as QuoteSignals['gap'] } },
+        owing: [rest],
+      }));
+      expect(got).toMatchObject([{ kind: 'quote', turn: { state: 'rest_due', step: 'balance' }, owed: { due: 150 } }]);
+    });
+
     it('an acceptance told by the server before the list knows: one row, with the same words, and none once the gig is made', () => {
       const accepted = [{ quoteId: 'q9', eventId: 'e9', client: 'Emma', title: 'Wedding', date: '2027-06-01' }];
       const stillSent = [quote('q9')];

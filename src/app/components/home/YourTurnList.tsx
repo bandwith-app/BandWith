@@ -11,7 +11,7 @@ import { moneyWithCents } from '@/lib/gigExpenses';
 import { parseLocalDate, todayLocal } from '@/lib/dates';
 import { holdDay } from '@/lib/dateHolds';
 import type { TurnEvent, TurnItem } from '@/lib/yourTurn';
-import { quoteStateText, quoteStepLabel } from '@/lib/quoteTurn';
+import { quoteStateText, quoteStepLabel, type QuoteTurn } from '@/lib/quoteTurn';
 import type { OwingClient } from '@/lib/moneyOverview';
 import { askWord } from '@/app/components/money/useAskClient';
 import type { ContextTone } from '@/app/components/bw/Screen';
@@ -56,7 +56,8 @@ export interface YourTurnHandlers {
   onAskClient?: (client: OwingClient) => void;
   onPractise: (songId: string, title?: string | null) => void;
   /** The quote itself (admins): the same place its row in Quotes opens. */
-  onOpenQuote?: (quoteId: string) => void;
+  /** With what its button says: the same step as on the quote's row in Quotes. */
+  onOpenQuote?: (quoteId: string, turn: QuoteTurn) => void;
   /** 246: "Got it" on a confirmed date (members). */
   onAckDate?: (quoteId: string) => void;
   /** A series ending in two weeks: 3 more months (admins, owner request Dec 15). */
@@ -405,7 +406,7 @@ function useRow(item: TurnItem, isAdmin: boolean, h: YourTurnHandlers): RowView 
       const { state, step } = item.turn;
       const title = item.title || item.client || t('Quote');
       return {
-        icon: state === 'question' ? <MessageCircle /> : state === 'balance_due' ? <Wallet /> : step === 'match' || step === 'renew' ? <Calendar /> : step === 'gig' ? <FileText /> : <Send />,
+        icon: state === 'question' ? <MessageCircle /> : step === 'balance' ? <Wallet /> : step === 'match' || step === 'renew' ? <Calendar /> : step === 'gig' ? <FileText /> : <Send />,
         kind: quoteStateText(state, t),
         title,
         meta: [
@@ -415,8 +416,9 @@ function useRow(item: TurnItem, isAdmin: boolean, h: YourTurnHandlers): RowView 
         ].filter(Boolean).join(' · '),
         tone: 'quote',
         action: quoteStepLabel(item.turn, t) ?? t('Open', { context: 'verb' }),
-        // The balance opens its sheet, as its button in Quotes does; the others open the quote, its next step in front.
-        onAction: () => (item.owed && h.onAskClient ? h.onAskClient(item.owed) : h.onOpenQuote?.(item.quoteId)),
+        // What the same button does in Quotes. The balance opens here; the rest of a price raised after it was paid is on the
+        // quote's own sheet (asking for it from here is a message of the admin's, under another word).
+        onAction: () => (item.owed && !item.owed.rest && h.onAskClient ? h.onAskClient(item.owed) : h.onOpenQuote?.(item.quoteId, item.turn)),
       };
     }
     case 'practise':

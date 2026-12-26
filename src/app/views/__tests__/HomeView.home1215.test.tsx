@@ -166,7 +166,7 @@ describe('Home, 12-15', () => {
       },
     });
     fireEvent.click(screen.getByRole('button', { name: /^Remind:/ }));
-    expect(onOpenQuote).toHaveBeenCalledWith('q-kessler');
+    expect(onOpenQuote).toHaveBeenCalledWith('q-kessler', expect.objectContaining({ step: 'remind' }));
   });
 
   it('band tiles: one live line each, the menu’s names, no placeholder bars', () => {

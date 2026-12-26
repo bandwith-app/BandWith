@@ -59,6 +59,20 @@ describe('words that are never cut', () => {
     expect(css).toMatch(/\.bw-large-text \[data-menu="top"\] > header\[data-keys\] \{\s*flex-wrap: wrap;/);
     expect(css).toMatch(/\.bw-large-text \[data-song-facts\] \{\s*max-height: none;/);
   });
+  it('large text: what stays beside a button is as large as a label (the page keeps its room), a tag as tall as its word, an inbox row’s kind whole', async () => {
+    const { readFileSync } = (await import(/* @vite-ignore */ FS)) as { readFileSync: (p: string, enc: 'utf8') => string };
+    const css = readFileSync('src/styles/large-text.css', 'utf8');
+    const held = (selector: string) => css.slice(css.indexOf(selector)).slice(0, 220);
+    for (const selector of ['.bw-large-text [data-picker-foot] > p', '.bw-ed-answer-bar :is([data-testid="also-that-day"], [data-testid="residency-moved"]', '[data-testid="quote-travel-changed"]']) {
+      expect(css).toContain(selector);
+      expect(held(selector)).toMatch(/font-size: min\(14px, 22px \/ var\(--bw-text-scale\)\);/);
+    }
+    // The two answers side by side where they fit whole: a full-width button never leaves its line to the other.
+    expect(css).toMatch(/\.bw-ed-answer-bar \.grid > button\[data-variant\] \{\s*width: auto;\s*flex: 1 1 max-content;/);
+    expect(css).toMatch(/\[data-testid="reask-answer"\] button\[data-variant\] \{\s*width: auto;\s*flex: 1 1 max-content;/);
+    expect(css).toMatch(/\.bw-large-text \[data-tag\] \{\s*height: auto;/);
+    expect(css).toMatch(/\[data-testid="inbox-kind-dot"\]\) \{\s*flex: 1 1 auto;\s*min-width: min-content;/);
+  });
   it('large text in the quote and gig pages: a field across both columns makes no second one, and an example is as large as its label', async () => {
     const { readFileSync } = (await import(/* @vite-ignore */ FS)) as { readFileSync: (p: string, enc: 'utf8') => string };
     const css = readFileSync('src/styles/large-text.css', 'utf8');

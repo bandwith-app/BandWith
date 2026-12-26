@@ -94,6 +94,26 @@ describe('2.0: a new quote on one page', () => {
     document.body.classList.remove('bw-large-text');
   });
 
+  it('Preview & send with no day scrolls to the date once the line is beside the button (it makes the bar taller), at every tap', async () => {
+    document.body.classList.add('bw-large-text');
+    const seen: unknown[] = [];
+    const real = Element.prototype.scrollIntoView;
+    try {
+      await open();
+      Element.prototype.scrollIntoView = function (this: Element) {
+        const line = document.querySelector('[data-testid="quote-date-needed"]')!;
+        seen.push([this.getAttribute('data-testid'), line.getAttribute('role'), !!line.closest('.overflow-y-auto')]);
+      };
+      send();
+      expect(seen).toEqual([['quote-row-date', 'alert', false]]);
+      send();
+      expect(seen).toHaveLength(2);
+    } finally {
+      Element.prototype.scrollIntoView = real;
+      document.body.classList.remove('bw-large-text');
+    }
+  });
+
   it('no day yet: it says so, Preview & send says it again and sends nothing', async () => {
     const onCreate = await open();
     const line = screen.getByTestId('quote-date-needed');

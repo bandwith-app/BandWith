@@ -22,7 +22,7 @@ vi.mock('@/lib/supabase', () => {
       select: () => q,
       order: () => q,
       limit: () => q,
-      not: () => q,
+      not: (k: string, op: string, v: any) => (op === 'is' && v === null && filters.push((r) => r[k] !== null && r[k] !== undefined), q),
       or: () => q,
       eq: (k: string, v: any) => (filters.push((r) => r[k] === v), q),
       in: (k: string, v: any[]) => (filters.push((r) => v.includes(r[k])), q),
@@ -113,6 +113,26 @@ describe('what is saved against what the client has', () => {
   ])('its gig has %s', async (_what, change, apart) => {
     tables.rows.events = [{ id: GIG, quote_id: Q, band_id: BAND, status: 'pending', event_date: '2027-01-16', start_time: '20:00:00', end_time: '23:00:00', created_at: '2026-11-01T10:00:00Z', ...change }];
     expect(await stateOf({ ...quote, convertedToEventId: GIG })).toEqual(apart ? ['Its gig has another date or time', 'match'] : ['You replied, no answer yet', null]);
+  });
+
+  // Dec 26: a quote made in the app holds its gig by converted_to_event_id alone, and the event's quote_id is empty. Read
+  // by quote_id only, the gig was "unknown": no "Played, balance not asked" anywhere, twenty days after the gig.
+  it.each([
+    ['confirmed', '2026-10-24', ['Played, balance not asked', 'balance'], 'turn'],
+    ['tentative', '2027-01-16', ['Accepted, gig not confirmed', 'gig'], 'turn'],
+  ])('a gig tied from the quote’s side only, %s', async (status, event_date, says, group) => {
+    tables.rows.events = [{ id: GIG, quote_id: null, band_id: BAND, status, event_date, start_time: '20:00:00', end_time: '23:00:00', created_at: '2026-11-01T10:00:00Z' }];
+    const q = { ...quote, status: 'ACCEPTED', eventDate: event_date, convertedToEventId: GIG };
+    expect(await stateOf(q)).toEqual(says);
+    const signals = await getQuoteSignals(BAND, [q]);
+    expect(quoteTurn(q, signals![Q], '2026-11-13').group).toBe(group);
+    const rows = yourTurn({ today: '2026-11-13', userId: 'u1', isAdmin: true, events: [], quotes: [q], quoteSignals: signals });
+    expect(rows.map((r) => r.kind)).toEqual(['quote']);
+  });
+
+  it('moved from the gig’s page, tied from the quote’s side only', async () => {
+    tables.rows.events = [{ id: GIG, quote_id: null, band_id: BAND, status: 'tentative', event_date: '2027-01-23', start_time: '20:00:00', end_time: '23:00:00', created_at: '2026-11-01T10:00:00Z' }];
+    expect(await stateOf({ ...quote, convertedToEventId: GIG })).toEqual(['Its gig has another date or time', 'match']);
   });
 
   it('nobody touched it: the price list changed, or the app is newer', () => {

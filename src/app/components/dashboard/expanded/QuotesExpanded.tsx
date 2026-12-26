@@ -126,6 +126,8 @@ interface QuotesExpandedProps {
   frontKey?: number | null;
   /** The quote's id (true: a new one's editor) while it is what the user sees, else false. */
   pageInFrontRef?: PageInFrontRef<boolean | string>;
+  /** The step the button on Home named for it: done as from its row here. */
+  focusTurn?: QuoteTurn;
   onFocusConsumed?: () => void;
   /**
    * 08 #10: a new quote takes the app's own save path (the tentative event
@@ -210,6 +212,7 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
   focusAskedAt,
   frontKey,
   pageInFrontRef,
+  focusTurn,
   onFocusConsumed,
   onCreateNew,
   onGigChanged,
@@ -438,6 +441,7 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
     },
     []
   );
+  const takeStepRef = useRef<((q: Quote, turn: QuoteTurn) => void) | null>(null);
   useEffect(() => {
     if (!focusQuoteId) {
       // Review L2: consumed: the same notification tapped again is checked again.
@@ -459,10 +463,11 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
     setPick((p) => ({ n: p.n + 1, over: focusAskedAt }));
     if (!isCreating) {
       setFocusWhileEditing(null);
-      setSelectedQuote(q);
+      if (focusTurn?.step) takeStepRef.current?.(q, focusTurn);
+      else setSelectedQuote(q);
     } else setFocusWhileEditing(editingQuote?.id && q.id === editingQuote.id ? null : q);
     onFocusConsumed?.();
-  }, [focusQuoteId, focusAskedAt, quotes, onFocusConsumed, isCreating, editingQuote?.id, loading, realQuotes, checkMissing]);
+  }, [focusQuoteId, focusAskedAt, focusTurn, quotes, onFocusConsumed, isCreating, editingQuote?.id, loading, realQuotes, checkMissing]);
 
   // 183: back from Pricing to the quote that opened it. A gig from a notification over
   // Pricing takes this page off screen, and Back draws it anew with no quote open: the
@@ -502,8 +507,11 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
   const { signals } = useQuoteSignals(currentBandId, quotes, `${!!selectedQuote}:${!!sharingQuote}:${newsKey ?? ''}`);
   // What the row's button asked the quote to open on (the reply, the deposit, the balance).
   const [start, setStart] = useState<{ quoteId: string; what: 'reply' | 'deposit' | 'balance' } | null>(null);
+  const wasOpen = useRef(false);
   useEffect(() => {
-    if (!selectedQuote) setStart(null);
+    // Closed, not only "none open yet": asked for from Home, the step comes with the page itself.
+    if (!selectedQuote && wasOpen.current) setStart(null);
+    wasOpen.current = !!selectedQuote;
   }, [selectedQuote]);
   const shownQuotes = quotes.filter((q) => quoteInFilter(shownStatus(q), listFilter) && quoteMatches(q, query));
 
@@ -1208,6 +1216,7 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
         return openQuote(q);
     }
   };
+  takeStepRef.current = takeStep;
 
   const chartQuotes = activeQuotes.slice(0, 7);
   const kShort = (amount: number, currency?: string | null) =>

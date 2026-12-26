@@ -1,5 +1,6 @@
 import React, { useState, useMemo, useEffect, useRef, useCallback } from 'react';
 import { AboveButton, AboveButtonHome, AboveButtonSlot } from '@/app/components/bw/AboveButton';
+import { useNudge } from '@/app/components/bw/useNudge';
 import { MetaLine } from '@/app/components/ui/MetaLine';
 import { lineupWords } from '@/lib/lineupWords';
 import { motion, AnimatePresence } from 'motion/react';
@@ -10,6 +11,7 @@ import {
   Phone,
   Sparkles,
   Check,
+  Copy,
   Briefcase,
   Users,
   Mic2,
@@ -42,7 +44,8 @@ import { showAppToast } from '@/lib/appToast';
 import { leaveQuoteDraft, openQuoteDraft } from '@/lib/quoteDraftSlots';
 import type { QuoteTemplateTask } from './newQuoteHost';
 import { useClientAnswerWatch } from './useClientAnswerWatch';
-import { editedFieldsOf, editOnTop, putEditBack, type QuoteEditCopy, type QuotePart } from './quoteEditCopy';
+import { editedFieldsOf, editOnTop, putEditBack, same, typedByPart, type QuoteEditCopy, type QuotePart } from './quoteEditCopy';
+import { askWhenOpen } from '@/lib/askAboutChange';
 import { dbQuoteToAppQuote, getQuote } from '@/lib/services/quotes';
 import { isTbdVenue as venueIsTbd } from '@/lib/venueTbd';
 import { useOptionalAuth } from '@/lib/AuthContext';
@@ -343,6 +346,8 @@ export interface QuoteCreationWizardProps {
       openSavedDraft?: boolean;
       /** The quote as saved now, when it is newer than the one opened: this edit is on top of it. */
       base?: Partial<Quote>;
+      /** "Ask the client about the change": once saved, the quote opens, its question ready to send. */
+      ask?: boolean;
     },
     // Resolves false when nothing was saved (the wizard stays open as typed); 'moved' when the quote is
     // no longer the one the edit started from: the wizard compares the two, and saves again or asks.
@@ -429,6 +434,9 @@ const customLineOf = (item?: QuoteCustomItem): CustomLine =>
   item
     ? { id: item.id, name: item.name || item.description || '', price: String(item.price ?? item.amount ?? ''), quantity: String(item.quantity || 1) }
     : { name: '', price: '', quantity: '1' };
+/** A long label goes on two lines on a small phone or with large text, never out of its button. */
+const TWO_LINES = 'h-auto min-h-14 py-3 whitespace-normal [overflow-wrap:anywhere] leading-tight';
+
 /** `tried`: a save with this id was sent. */
 interface SaveAs {
   id: string;
@@ -442,11 +450,12 @@ interface SaveAs {
  * now (the client's answer in it). What was changed waits on the device, offered
  * by "Continue your changes".
  */
-/** The quote as the server has it now; null when it can't be read (no signal, too slow). */
-const quoteSavedNow = async (id: string): Promise<Partial<Quote> | null> => {
+/** The quote as the server has it now; null when it can't be read (no signal, too slow); 'gone' when there is none for this person. */
+const quoteSavedNow = async (id: string): Promise<Partial<Quote> | 'gone' | null> => {
   try {
     const read = await Promise.race([getQuote(id), new Promise<null>((done) => setTimeout(() => done(null), 5000))]);
-    return read?.data ? dbQuoteToAppQuote(read.data) : null;
+    if (read?.data) return dbQuoteToAppQuote(read.data);
+    return (read?.error as { code?: string } | null | undefined)?.code === 'PGRST116' ? 'gone' : null;
   } catch {
     return null;
   }
@@ -469,7 +478,7 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = (props) =
         const saved = detached ? reloaded?.quote : (reloaded?.quote ?? props.initialData);
         if (isSavedQuote(saved)) {
           const now = saved?.id ? await quoteSavedNow(saved.id) : null;
-          const newer = now && now.updatedAt !== saved?.updatedAt ? now : null;
+          const newer = now && now !== 'gone' && now.updatedAt !== saved?.updatedAt ? now : null;
           if (newer) props.onReloaded?.(newer);
           setReloaded((prev) => ({ n: (prev?.n ?? 0) + 1, quote: newer ?? prev?.quote, openKey }));
           return;
@@ -930,7 +939,7 @@ const QuoteWizardForm: React.FC<
   // One page for a new quote and for an edit (2.0): opened on its validity (Renew), it has Terms open.
   const [termsOpen, setTermsOpen] = useState(startAt === 'validity' || !!initialData?.includeProposalSummary);
   // Preview & send pressed with no date: said by the button and on the date's row.
-  const [dateNudge, setDateNudge] = useState(false);
+  const { nudged: dateNudge, nudge: askDate, settle: dateSettled } = useNudge('quote-row-date');
 
   // Lineup bar expansion in Step 1
   const [isRosterExpanded, setIsRosterExpanded] = useState(false);
@@ -2583,19 +2592,50 @@ const QuoteWizardForm: React.FC<
    * as it is now. A part changed on both sides is never written over: the editor opens again on the newer
    * quote, says what changed, and shows what had been typed here.
    */
+  // Accepted or declined since this editor opened: the person chooses before anything is saved.
+  const [answeredSince, setAnsweredSince] = useState<{ now: Partial<Quote>; as: 'ACCEPTED' | 'DECLINED'; choose: (goOn: boolean) => void } | null>(null);
+  const answerSince = (goOn: boolean) => {
+    setAnsweredSince(null);
+    answeredSince?.choose(goOn);
+  };
+  // Deleted, or this person can no longer change it: said, and what was typed can be copied.
+  const [gone, setGone] = useState(false);
+  const [copied, setCopied] = useState<boolean | null>(null);
   const saveOnTop = async (typed: Partial<Quote>, opts: NonNullable<Parameters<typeof onCreate>[1]>): Promise<void | boolean> => {
+    let triedOn: string | undefined;
+    let asks = false;
     for (let tries = 0; savedQuote?.id && editCopyRef.current && tries < 3; tries++) {
       const now = await quoteSavedNow(String(savedQuote.id));
       if (!now) break;
-      const { quote, ask } = editOnTop(now, typed, savedQuote, editCopyRef.current, keptOverRef.current);
-      if (ask) {
+      // Refused again on the very version just read: nobody moved it, it isn't this person's to change any more.
+      if (now === 'gone' || (triedOn && now.updatedAt === triedOn)) {
+        deviceDraftRef.current?.store(true);
+        setGone(true);
+        return false;
+      }
+      const { quote, parts, answered } = editOnTop(now, typed, savedQuote, editCopyRef.current, keptOverRef.current);
+      if (answered) {
+        if (!(await new Promise<boolean>((choose) => setAnsweredSince({ now, as: answered, choose })))) return false;
+        asks = answered === 'ACCEPTED';
+        if (!parts) keptOverRef.current = now;
+        // Declined: they go on editing, and the next save is theirs to make.
+        if (!parts && !asks) {
+          setKeptOverAnswer('declined');
+          clientWatch.dismiss();
+          return false;
+        }
+      }
+      if (parts) {
         deviceDraftRef.current?.store(true);
         showAppToast(t('This quote was changed meanwhile, so nothing was saved. What you typed is kept: check it, then save again.'), 'error');
         if (draftKey) setTimeout(() => onChangedSince(now, draftKey), 0);
         return false;
       }
-      const r = await onCreate(quote, { ...opts, base: now });
-      if (r !== 'moved') return r;
+      triedOn = now.updatedAt;
+      const r = await onCreate(quote, { ...opts, base: now, ...(asks ? { ask: true, share: false, send: false } : {}) });
+      if (r === 'moved') continue;
+      if (asks && r !== false) askWhenOpen(String(savedQuote.id));
+      return r;
     }
     showAppToast(t('This quote was changed meanwhile, and it couldn’t be read again. Nothing was saved: try again in a moment.'), 'error');
     return false;
@@ -4063,7 +4103,7 @@ const QuoteWizardForm: React.FC<
           <DatePicker
             value={eventDate}
             onChange={d => {
-              setDateNudge(false);
+              dateSettled();
               setEventDate(d);
             }}
             accentColor={activeAccentColor}
@@ -4326,7 +4366,7 @@ const QuoteWizardForm: React.FC<
       onQuantityChange={handleDeskQuantityChange}
       onAddLine={handleDeskAddLine}
       onSend={() => handleCreate(true)}
-      sendDisabled={busy || datePassed || (!isEditing && !eventDate)}
+      sendDisabled={busy || gone || datePassed || (!isEditing && !eventDate)}
     />
   );
   const quoteDesk = renderQuoteDesk();
@@ -4361,8 +4401,7 @@ const QuoteWizardForm: React.FC<
   /** Preview & send, on every size: with no date to send, it goes to the date and says so. */
   const askSendPreview = () => {
     if (eventDate && !datePassed) return openSendPreview();
-    setDateNudge(true);
-    document.querySelector('[data-testid="quote-row-date"]')?.scrollIntoView?.({ block: 'center', behavior: 'smooth' });
+    askDate();
   };
   const docClientKey = clientEmail.trim() || clientName.trim();
   const [docLang, setDocLang] = useState<Locale>(() => docLanguageFor(docClientKey));
@@ -4556,20 +4595,47 @@ const QuoteWizardForm: React.FC<
     }
     editLastRef.current = editSnapshot.settled;
   }
+  // The fields of this edit: brought back from the device, and changed since.
+  const editedNow = [...new Set([...(putBack?.changed ?? []), ...changedFields, ...(validityPicked ? ['validityDays'] : [])])];
   const editDirty =
     !!editSnapshot &&
     !!editBaselineRef.current &&
-    // Changes brought back from the device are unsaved work from the start.
-    (!!restored ||
-      lineTyped ||
-      editSnapshot.own !== editBaselineRef.current.own ||
-      Object.entries(editSnapshot.settled).some(([k, v]) => editBaselineRef.current!.settled[k] !== v));
+    (lineTyped ||
+      (putBack
+        ? // Brought back from the device: unsaved work from the start, until it says what the saved quote says.
+          putBack.shown.length > 0 || editedNow.some((k) => k === 'validityDays' || !same(k, draftQuote[k as keyof Quote], savedQuote?.[k as keyof Quote]))
+        : editSnapshot.own !== editBaselineRef.current.own ||
+          Object.entries(editSnapshot.settled).some(([k, v]) => editBaselineRef.current!.settled[k] !== v)));
   const editCopy: QuoteEditCopy | undefined = savedQuote && {
-    changed: [...new Set([...(putBack?.changed ?? []), ...changedFields, ...(validityPicked ? ['validityDays'] : [])])],
+    changed: editedNow,
     opened: editedFieldsOf(savedQuote),
     ...(putBack?.shown.length ? { shown: putBack.shown } : {}),
   };
   editCopyRef.current = editCopy;
+  const goneText = t('This quote was deleted, or you can no longer change it. Copy what you typed to keep it.');
+  const typedHere = gone ? [...(putBack?.shown ?? []), ...typedByPart(draftQuote, editedNow)] : [];
+  const copyTyped = async () => {
+    try {
+      await navigator.clipboard.writeText(typedHere.map((p) => `${partName[p.part]}: ${typedWords(p.typed)}`).join('\n'));
+      setCopied(true);
+    } catch {
+      setCopied(false);
+    }
+  };
+  const goneBanner = gone ? (
+    <div role="alert" data-testid="quote-gone" className="rounded-2xl border border-border bg-muted/40 p-4 flex flex-col gap-3 bw-body-md max-h-[40vh] overflow-y-auto">
+      <p>{goneText}</p>
+      <ul className="flex flex-col gap-1">
+        {typedHere.map(({ part, typed }, i) => (
+          <li key={i} className="[overflow-wrap:anywhere]">
+            <span className="bw-label-md">{partName[part]}</span>
+            {typedWords(typed) && <span className="block select-text whitespace-pre-line">{typedWords(typed)}</span>}
+          </li>
+        ))}
+      </ul>
+      {copied === false && <p>{t('Couldn’t copy. Select the text and copy it yourself.')}</p>}
+    </div>
+  ) : null;
   const deviceDraft = useFormDraft<QuoteWizardDraft>(
     draftKey,
     {
@@ -4593,11 +4659,11 @@ const QuoteWizardForm: React.FC<
     : t('Saved as a draft quote, not sent to the client. With no date yet, the band is told nothing. Find it under Drafts on the home screen and in Quotes.');
   const guard = useLeaveGuard({
     dirty: isEditing ? editDirty : typedDirty,
-    onSave: () => saveForLeave(),
-    saveError: pricingMissing ? pricingMissingText : null,
+    onSave: gone ? undefined : () => saveForLeave(),
+    saveError: gone ? goneText : pricingMissing ? pricingMissingText : null,
     kind: isEditing ? 'changes' : 'draft',
-    title: isEditing ? t('Save your changes?') : t('Save this quote as a draft?'),
-    body: isEditing ? t('You changed this quote. Save to keep the changes, or discard them.') : draftHint,
+    title: gone ? undefined : isEditing ? t('Save your changes?') : t('Save this quote as a draft?'),
+    body: gone ? undefined : isEditing ? t('You changed this quote. Save to keep the changes, or discard them.') : draftHint,
     // Discarded: nothing comes back next time.
     onDiscard: () => deviceDraft.clear(),
     // Review H1: a Discard from navigation (a notification, the tab bar) closes the wizard too.
@@ -4612,6 +4678,57 @@ const QuoteWizardForm: React.FC<
     requestClose();
     return true;
   });
+
+  // The client answered between the opening and the save: nothing is written before the choice.
+  const answeredSheet = (
+    <BwSheet
+      open={!!answeredSince}
+      onClose={() => answerSince(false)}
+      title={
+        answeredSince?.as === 'DECLINED'
+          ? t('This quote was declined while you were editing.')
+          : t('This quote was accepted while you were editing.')
+      }
+      closeLabel={t('Cancel')}
+      tone="light"
+      zIndex={180}
+      portal
+      footer={
+        <div className="flex flex-col gap-2">
+          <PillButton
+            className={TWO_LINES}
+            onClick={() => {
+              const now = answeredSince!.now;
+              deviceDraftRef.current?.store(true);
+              answerSince(false);
+              // Once the save has ended: this editor is replaced.
+              setTimeout(() => onReloadQuote(now), 0);
+            }}
+          >
+            {answeredSince?.as === 'DECLINED' ? t('Reload the quote') : t('Keep what the client accepted')}
+          </PillButton>
+          <PillButton
+            variant="outline"
+            className={TWO_LINES}
+            onClick={() => answerSince(true)}
+          >
+            {answeredSince?.as === 'DECLINED' ? t('Keep editing') : t('Ask the client about the change')}
+          </PillButton>
+        </div>
+      }
+    >
+      <div className="flex flex-col gap-2 bw-body-md">
+        {answeredSince?.as === 'ACCEPTED' && (
+          <p>{t('Total accepted: {total}', { total: formatQuoteMoney(Number(answeredSince.now.total) || 0, symbolOf(String(answeredSince.now.currency || quoteCurrency)), intlLocale()) })}</p>
+        )}
+        <p className="text-muted-foreground">
+          {answeredSince?.as === 'DECLINED'
+            ? t('Your changes aren’t saved yet.')
+            : t('Your changes aren’t saved yet. Keep what the client accepted and they wait on this device.')}
+        </p>
+      </div>
+    </BwSheet>
+  );
 
   // Review 12-20 #1: an expired quote about to reach the client.
   const renewSheet = (
@@ -4684,7 +4801,11 @@ const QuoteWizardForm: React.FC<
 
   if (isEditing) {
     // Leaving without saving is the X at the top (it asks first when something changed).
-    const editActions = (
+    const editActions = gone ? (
+      <PillButton className={TWO_LINES} icon={copied ? <Check className="w-[18px] h-[18px]" /> : <Copy className="w-[18px] h-[18px]" />} onClick={() => void copyTyped()}>
+        {copied ? t('Copied') : t('Copy what you typed')}
+      </PillButton>
+    ) : (
       // On a narrow phone with a long language they go one above the other, the main one last.
       <div className="flex flex-wrap gap-2">
         <PillButton variant="outline" fullWidth={false} className="px-5 flex-[1_0_auto]" disabled={busy} onClick={() => handleCreate(false)}>
@@ -4726,9 +4847,9 @@ const QuoteWizardForm: React.FC<
             <HeaderAction pane label={t('Close')} icon={<X />} onClick={requestEditClose} />
           </div>
         </header>
-        {clientAnswerBanner && (
+        {(goneBanner || clientAnswerBanner) && (
           <div className="shrink-0 px-4 pb-3">
-            <div className="max-w-xl mx-auto w-full">{clientAnswerBanner}</div>
+            <div className="max-w-xl mx-auto w-full">{goneBanner || clientAnswerBanner}</div>
           </div>
         )}
 
@@ -4767,6 +4888,7 @@ const QuoteWizardForm: React.FC<
         )}
         {pendingOverlay(laptopPose ? 'screen' : 'pane', laptopPose)}
         {renewSheet}
+        {answeredSheet}
         {guard.sheet}
       </motion.div>
     );

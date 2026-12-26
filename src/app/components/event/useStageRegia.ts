@@ -21,7 +21,7 @@ import {
 import { GIVE_UP_MS, LINK_MS, type PreviousWhy } from '@/lib/previousRecording';
 import { audioStart } from '@/lib/playSequence';
 import { stopPlayer } from '@/lib/audioPlayer';
-import { currentAudioOutput, onAudioOutputChange, outputWarning, setPlaybackSession, type AudioOutput } from '@/lib/audioOutput';
+import { currentAudioOutput, onAudioInterruption, onAudioOutputChange, outputWarning, setPlaybackSession, type AudioOutput } from '@/lib/audioOutput';
 import { replaceSetlistSongs } from '@/lib/services/songs';
 import { SETLIST_ORDER_SAVED, type StageRegiaBridge } from './useStageLive';
 import { useAudioDownloads, type SongAudio } from './useAudioDownloads';
@@ -141,6 +141,21 @@ export interface RegiaCue {
 
 /** A file this far off the shared playhead is moved back to it (after a Sync here, a slow start). */
 export const CUE_DRIFT_MS = 80;
+
+/** A player that says it plays and hasn't moved for this long is silent: on iOS a call may take the sound without a word. */
+const STILL_MS = 1500;
+const LOOK_MS = 500;
+
+/** The sound taken from the song in the player: where the song was, and when (it goes on for the band). */
+interface Taken {
+  id: string;
+  posMs: number;
+  at: number;
+  /** The player has stopped since: playing again, the system gave it back. */
+  halted: boolean;
+  /** Its last position seen (or asked for). */
+  seen: number;
+}
 
 /** Why Play didn't work: a download reason, the song is still coming down (no copy to play yet), or its link doesn't answer. */
 export type PlayFailure = AudioFailure | 'pending' | 'slow';
@@ -321,6 +336,41 @@ export function useStageRegia({
   /** Live v2: the cue the file plays on, while it does (sent with the state: the band reads it on the shared clock). */
   const cueRef = useRef<RegiaCue | null>(null);
 
+  /** A call, an alarm, another app has the sound: the song goes on for the band, silent here until it is back. */
+  const takenRef = useRef<Taken | null>(null);
+  const [silenced, setSilenced] = useState(false);
+  const [, look] = useState(0);
+  const giveBack = useCallback(() => {
+    takenRef.current = null;
+    setSilenced(false);
+  }, []);
+  /** Where the song is for the band now: on the shared playhead, or on from where the sound was taken. */
+  const placeNow = useCallback((tk: Taken) => {
+    const c = cueRef.current;
+    return c && c.songId === tk.id && standInRef.current?.id !== tk.id ? clockNow() - c.zeroAt : tk.posMs + clockNow() - tk.at;
+  }, []);
+  const takeSound = useCallback((player: RegiaPlayer) => {
+    const id = loadedRef.current?.id;
+    if (!id || fileRef.current !== id || takenRef.current) return;
+    const s = player.snapshot();
+    takenRef.current = { id, posMs: s.positionMs, at: clockNow(), halted: s.status !== 'playing', seen: s.positionMs };
+    setSilenced(true);
+  }, []);
+  /** Every change of the player: the sound taken, or given back by the system (then moved to the band's place). */
+  const onPlayer = useCallback((player: RegiaPlayer) => {
+    const s = player.snapshot();
+    const tk = takenRef.current;
+    if (s.taken && !tk) takeSound(player);
+    else if (tk && s.status !== 'playing') tk.halted = true;
+    else if (tk && (tk.halted || s.positionMs - tk.seen > 250)) {
+      const want = placeNow(tk);
+      giveBack();
+      if (s.durationMs != null && want >= s.durationMs) player.pause();
+      else if (Math.abs(want - s.positionMs) > CUE_DRIFT_MS) player.seek?.(Math.max(0, want));
+    }
+    setSnap(player.snapshot());
+  }, [takeSound, placeNow, giveBack]);
+
   const stored = savedSongs ?? songs;
   const ctx = useRef({ songs, stored, pendingOrder, clearPendingOrder, rebasePendingOrder, holdOrderSaves, currentId, setlistId, myName, select, jumpTo, send, clientId, skipped });
   ctx.current = { songs, stored, pendingOrder, clearPendingOrder, rebasePendingOrder, holdOrderSaves, currentId, setlistId, myName, select, jumpTo, send, clientId, skipped };
@@ -334,10 +384,16 @@ export function useStageRegia({
     [],
   );
 
+  /** The song as the band has it: silent here, it still plays. */
+  const bandSnap = useCallback((s: RegiaPlayerSnapshot): RegiaPlayerSnapshot => {
+    const tk = takenRef.current;
+    return tk ? { ...s, status: 'playing', positionMs: Math.max(0, Math.round(placeNow(tk))) } : s;
+  }, [placeNow]);
+
   // ── Sending ──────────────────────────────────────────────────────────
   const publish = useCallback((next: Partial<RegiaState> & { on: boolean }) => {
     const { send: sendNow, clientId: from, myName: name } = ctx.current;
-    const p = playerRef.current?.snapshot() ?? IDLE;
+    const p = bandSnap(playerRef.current?.snapshot() ?? IDLE);
     const loaded = loadedRef.current;
     const seq = nextSeq(Math.max(seenSeq.current, mineRef.current?.seq ?? 0));
     seenSeq.current = seq;
@@ -355,7 +411,7 @@ export function useStageRegia({
     };
     mineRef.current = state;
     sendNow(state);
-  }, []);
+  }, [bandSnap]);
 
   /**
    * Bumped whenever what Play started no longer counts: another Play, Stage
@@ -373,10 +429,11 @@ export function useStageRegia({
     fileRef.current = null;
     // Its cue goes with it: turned on again mid-song, the file comes back in at its place.
     cueRef.current = null;
+    giveBack();
     setLoadedId(null);
     setOpening(false);
     setSnap(IDLE);
-  }, []);
+  }, [giveBack]);
 
   // ── Receiving ────────────────────────────────────────────────────────
   useEffect(() => {
@@ -405,14 +462,14 @@ export function useStageRegia({
         const mine = mineRef.current;
         if (!mine?.on) return null;
         // Late arrival: where the song is right now.
-        const p = playerRef.current?.snapshot();
+        const p = playerRef.current && bandSnap(playerRef.current.snapshot());
         return p ? { ...mine, playing: p.status === 'playing', positionMs: p.positionMs, durationMs: p.durationMs } : mine;
       },
       left: (key) => {
         if (remoteRef.current?.state.from === key) setRemote(null);
       },
     };
-  }, [bridge, disposePlayer, eventId]);
+  }, [bridge, disposePlayer, eventId, bandSnap]);
 
   // ── Turning it on and off ────────────────────────────────────────────
   const refs = useMemo(() => songs.map((s) => s.audio).filter((a): a is string => !!a), [songs]);
@@ -433,14 +490,14 @@ export function useStageRegia({
     if (!playerRef.current) {
       const player = createPlayer();
       playerRef.current = player;
-      player.subscribe(() => setSnap(player.snapshot()));
+      player.subscribe(() => playerRef.current === player && onPlayer(player));
     }
     setOn(true);
     setLostTo(null);
     writeOn(eventId, true);
     publish({ on: true });
     // The audio download starts from the effect below (on + tonight's songs).
-  }, [available, createPlayer, eventId, publish]);
+  }, [available, createPlayer, eventId, publish, onPlayer]);
 
   const turnOff = useCallback(() => {
     clearAudio();
@@ -501,7 +558,8 @@ export function useStageRegia({
   }, [on, prepare]);
 
   // While playing: tell the band where the song is every few seconds.
-  const playing = snap.status === 'playing';
+  const status = silenced ? 'playing' : snap.status;
+  const playing = status === 'playing';
   useEffect(() => {
     if (!on || !playing) return;
     const id = window.setInterval(() => publish({ on: true }), REGIA_RESEND_MS);
@@ -509,13 +567,13 @@ export function useStageRegia({
   }, [on, playing, publish]);
 
   // Play / pause / end reach the band at once.
-  const lastStatus = useRef(snap.status);
+  const lastStatus = useRef(status);
   useEffect(() => {
     const prev = lastStatus.current;
-    lastStatus.current = snap.status;
-    if (!on || prev === snap.status) return;
-    if (['playing', 'paused', 'ended', 'ready'].includes(snap.status)) publish({ on: true });
-  }, [on, snap.status, publish]);
+    lastStatus.current = status;
+    if (!on || prev === status) return;
+    if (['playing', 'paused', 'ended', 'ready'].includes(status)) publish({ on: true });
+  }, [on, status, publish]);
 
   // ── Playing ──────────────────────────────────────────────────────────
   const start = useCallback(
@@ -526,6 +584,7 @@ export function useStageRegia({
       const op = ++playOp.current;
       const current = () => playOp.current === op && playerRef.current === player;
       askedRef.current = [song, at, from];
+      giveBack();
       setError(null);
       setOpening(false);
       // Counted in again with only the previous recording here: the new one may have come.
@@ -586,10 +645,94 @@ export function useStageRegia({
         if (!current()) return false;
         player.seek?.(audioStart(at, clockNow(), from).seekMs);
       }
-      return player.play();
+      const ok = await player.play();
+      // The band is on its way and the sound isn't there to have: a call since the count.
+      if (!ok && at != null && current()) takeSound(player);
+      return ok;
     },
-    [publish],
+    [publish, giveBack, takeSound, setStandIn],
   );
+
+  /** The song went on past its end while the sound was away: over here too. */
+  const overThere = useCallback(async (player: RegiaPlayer) => {
+    giveBack();
+    playOp.current += 1;
+    const op = playOp.current;
+    await player.stop(0);
+    if (playOp.current === op && playerRef.current === player) {
+      const { durationMs } = player.snapshot();
+      setSnap({ status: 'ended', positionMs: durationMs ?? 0, durationMs });
+    }
+  }, [giveBack]);
+
+  /** The sound is back: the track goes on where the band is now. Only while the song still plays for the band; nothing else is started. */
+  const backInSync = useCallback(async () => {
+    const player = playerRef.current;
+    const tk = takenRef.current;
+    if (!player || !tk) return;
+    const { durationMs } = player.snapshot();
+    const want = placeNow(tk);
+    if (durationMs != null && want >= durationMs) {
+      await overThere(player);
+      return;
+    }
+    const asked = askedRef.current;
+    if (want < 0 && asked?.[0].id === tk.id) {
+      // Not begun yet for the band: it waits for its moment.
+      await start(...asked);
+      return;
+    }
+    const op = playOp.current;
+    tk.seen = want;
+    player.seek?.(want);
+    const ok = await player.play();
+    if (playOp.current !== op || playerRef.current !== player) return;
+    if (ok && takenRef.current === tk) giveBack();
+    else if (!ok && !takenRef.current) takeSound(player);
+  }, [placeNow, overThere, start, giveBack, takeSound]);
+
+  // Told by the system (iPhone, iPad), or the app is seen again after a call.
+  const backRef = useRef(backInSync);
+  backRef.current = backInSync;
+  useEffect(() => {
+    if (!on) return;
+    const off = onAudioInterruption((e) => {
+      if (e.state === 'ended') void backRef.current();
+      else if (playerRef.current?.snapshot().status === 'playing') takeSound(playerRef.current);
+    });
+    const seen = () => {
+      if (!document.hidden) void backRef.current();
+    };
+    document.addEventListener('visibilitychange', seen);
+    window.addEventListener('pageshow', seen);
+    return () => {
+      off();
+      document.removeEventListener('visibilitychange', seen);
+      window.removeEventListener('pageshow', seen);
+    };
+  }, [on, takeSound]);
+
+  // Playing: is it moving? Silent: is the song over by now?
+  useEffect(() => {
+    if (!on || !playing) return;
+    let last = -1;
+    let still = 0;
+    const id = window.setInterval(() => {
+      const player = playerRef.current;
+      if (!player) return;
+      const s = player.snapshot();
+      const tk = takenRef.current;
+      if (tk) {
+        if (s.durationMs != null && placeNow(tk) >= s.durationMs) void overThere(player);
+        else look((n) => n + 1);
+        return;
+      }
+      still = s.status === 'playing' && s.positionMs === last ? still + LOOK_MS : 0;
+      last = s.positionMs;
+      if (still >= STILL_MS) takeSound(player);
+    }, LOOK_MS);
+    return () => window.clearInterval(id);
+  }, [on, playing, silenced, placeNow, overThere, takeSound]);
 
   /** Play song `i` of the live order: it becomes everyone's current song, and its audio plays here. */
   const play = useCallback(
@@ -646,6 +789,10 @@ export function useStageRegia({
   const toggle = useCallback(async () => {
     const player = playerRef.current;
     if (!on || !player) return;
+    if (takenRef.current) {
+      await backInSync();
+      return;
+    }
     const s = player.snapshot().status;
     if (s === 'playing') {
       player.pause();
@@ -665,15 +812,16 @@ export function useStageRegia({
     }
     const i = Math.max(0, list.findIndex((x) => x.id === cur));
     await play(i);
-  }, [on, play, askLead, setStandIn]);
+  }, [on, play, askLead, setStandIn, backInSync]);
 
   const stop = useCallback(async () => {
     // A song still loading doesn't start after Stop either.
     playOp.current += 1;
     setOpening(false);
     cueRef.current = null;
+    giveBack();
     await playerRef.current?.stop();
-  }, []);
+  }, [giveBack]);
 
   // The song in the player has a new row: the same file, going on (before the cue on that row is read).
   useLayoutEffect(() => {
@@ -682,6 +830,7 @@ export function useStageRegia({
     if (loadedRef.current.id !== from) return;
     loadedRef.current = { ...loadedRef.current, id: to };
     if (fileRef.current === from) fileRef.current = to;
+    if (takenRef.current?.id === from) takenRef.current.id = to;
     if (cueRef.current?.songId === from) cueRef.current = { ...cueRef.current, songId: to };
     if (standInRef.current?.id === from) setStandIn({ ...standInRef.current, id: to });
     if (askedRef.current?.[0].id === from) askedRef.current = [{ ...askedRef.current[0], id: to }, askedRef.current[1], askedRef.current[2]];
@@ -945,8 +1094,11 @@ export function useStageRegia({
     /** The output isn't fit for a gig: the device's speaker, or Bluetooth. */
     outputWarning: outputWarning(output),
     /** The player on this device. */
-    status: opening ? ('loading' as const) : snap.status,
-    positionMs: snap.positionMs,
+    status: opening ? ('loading' as const) : status,
+    /** It plays for the band, and a call or another app has this device's sound: `toggle` brings it back in its place. */
+    silenced: silenced && !opening,
+    backInSync,
+    positionMs: bandSnap(snap).positionMs,
     durationMs: snap.durationMs,
     loadedId,
     nextIndex,

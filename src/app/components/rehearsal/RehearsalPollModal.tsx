@@ -1463,7 +1463,7 @@ export const RehearsalPollModal: React.FC<RehearsalPollModalProps> = ({
         >
           <div className="max-w-xl mx-auto">
             {publishErrorLine && <div className="pb-3">{publishErrorLine}</div>}
-            {(toldCount > 0 || !online) && <AboveButton><p className="bw-body-sm text-muted-foreground pb-3">{whoIsToldLine}</p></AboveButton>}
+            {(toldCount > 0 || !online) && <AboveButton stay={!online}><p className="bw-body-sm text-muted-foreground pb-3">{whoIsToldLine}</p></AboveButton>}
             <PillButton size="lg" onClick={handlePublish} loading={submitting} disabled={!online || rosterLoading || effectiveSlots.length === 0} icon={<Send className="w-5 h-5" />}>
               {submitting ? t('Publishing…') : online ? t('Publish poll') : t('Waiting for signal')}
             </PillButton>

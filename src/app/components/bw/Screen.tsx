@@ -202,6 +202,7 @@ export const Tag: React.FC<{ children: React.ReactNode; variant?: TagStyle; icon
   className,
 }) => (
   <span
+    data-tag=""
     className={cn(
       'inline-flex items-center gap-1 h-4 px-1.5 rounded-full bw-label-xs whitespace-nowrap shrink-0 [&_svg]:w-2.5 [&_svg]:h-2.5',
       TAG_STYLE[variant],

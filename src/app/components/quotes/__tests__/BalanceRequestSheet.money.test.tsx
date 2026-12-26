@@ -57,6 +57,7 @@ vi.mock('@/lib/services/quoteLinks', async (orig) => ({
   publishQuoteBalance: mocks.publish,
   previewQuoteBalance: mocks.preview,
   markQuoteBalanceSent: mocks.markSent,
+  markQuoteBalancePaid: async (_id: string, paid: boolean) => ((accepted.gig = { ...accepted.gig, payment_status: paid ? 'paid' : 'pending' }), { data: { paid, event_id: 'evt-1' }, error: null }),
   sendQuoteBalanceEmail: mocks.email,
   undoQuoteBalanceSend: mocks.undo,
 }));
@@ -66,6 +67,7 @@ vi.setConfig({ testTimeout: 30_000 });
 
 import { setLocalePref } from '@/lib/i18n';
 import { BalanceRequestSheet } from '../BalanceRequestSheet';
+import { PAYOUTS_CHANGED } from '@/lib/payoutsDue';
 
 const quote = {
   id: 'q-1', quoteNumber: 'Q-2027-0007', status: 'ACCEPTED', clientName: 'Jordan Lee', clientEmail: 'jordan@brooklynevents.example',
@@ -311,5 +313,52 @@ describe('BalanceRequestSheet: other payments and preview', () => {
     // Round 6: recorded first, then put back as the email did not go out.
     expect(mocks.markSent.mock.calls).toEqual([['q-1', 'sent', 'email', 4, true]]);
     expect(mocks.undo).toHaveBeenCalledWith('q-1', 4);
+  });
+});
+
+// Dec 26: only "Mark as paid" said it. After a send Home kept "Played, balance not asked" with the same button.
+describe('what is done here is said to the rest of the app', () => {
+  const heard = vi.fn();
+  const changed = vi.fn();
+  beforeEach(() => {
+    heard.mockReset();
+    changed.mockReset();
+    window.addEventListener(PAYOUTS_CHANGED, heard);
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: vi.fn(async () => {}) } });
+  });
+  afterEach(() => {
+    window.removeEventListener(PAYOUTS_CHANGED, heard);
+    vi.restoreAllMocks();
+  });
+  const press = async (name: string) => {
+    const b = (await screen.findByRole('button', { name })) as HTMLButtonElement;
+    await waitFor(() => expect(b.disabled).toBe(false));
+    fireEvent.click(b);
+  };
+  const sheet = () => render(<BalanceRequestSheet open onClose={() => {}} quote={{ ...quote, clientPhone: '+1 555 010 0199' }} bandId="band-1" bandName="The Night Shift" onChanged={changed} />);
+
+  it.each(['Send by email', 'WhatsApp', 'Copy link'])('%s', async (name) => {
+    vi.spyOn(window, 'open').mockReturnValue({ location: {}, close: vi.fn() } as unknown as Window);
+    sheet();
+    await press(name);
+    await waitFor(() => expect(heard).toHaveBeenCalledTimes(1));
+    expect(changed).toHaveBeenCalledTimes(1);
+  });
+
+  it('a send that did not go out says nothing', async () => {
+    mocks.email.mockResolvedValue({ ok: false, code: 'too_soon' });
+    sheet();
+    await press('Send by email');
+    await waitFor(() => expect(mocks.undo).toHaveBeenCalled());
+    await act(async () => {});
+    expect(heard).not.toHaveBeenCalled();
+  });
+
+  it('marked as paid, and its Undo', async () => {
+    sheet();
+    await press('Mark as paid');
+    await waitFor(() => expect(heard).toHaveBeenCalledTimes(1));
+    await press('Undo');
+    await waitFor(() => expect(heard).toHaveBeenCalledTimes(2));
   });
 });
