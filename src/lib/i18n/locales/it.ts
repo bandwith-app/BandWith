@@ -4176,7 +4176,6 @@ const dict: Dictionary = {
   "MIC": "MIC",
   "DI": "DI",
   "Who": "Chi",
-  "No rider for this gig yet": "Nessun rider per questo gig",
   "Create it to send the stage to the venue.": "Crealo per mandare il palco al locale.",
   "Stage layouts": "Disposizioni palco",
   "No channels yet.": "Ancora nessun canale.",

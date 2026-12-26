@@ -60,6 +60,19 @@ describe('rider and stage, a member', () => {
 });
 
 describe('rider and stage, an admin', () => {
+  it('on the tablet the suggestion is said on the plot it is about, not above the rider', () => {
+    show({ ...empty, plots: [plot('a', 'Full band')] }, true, { isSuggestion: true }, 'board');
+    const line = screen.getByText('A suggestion from your lineup, not saved yet.');
+    expect(line.closest('section[aria-label]')?.getAttribute('aria-label')).toBe('Stage plot');
+  });
+
+  it('no rider: the same words as everywhere, and one next step', () => {
+    show(empty, true);
+    const card = screen.getByRole('region', { name: 'Technical rider' });
+    expect(card.textContent).toMatch(/^Technical riderNo rider yet\. /);
+    expect(within(card).getAllByRole('button')).toHaveLength(1);
+  });
+
   it.each(['stack', 'board'] as const)('Edit is beside the title it edits (%s)', (layout) => {
     show({ ...empty, plots: [plot('a', 'Full band')], monitorMixes: [] }, true, {}, layout);
     for (const [name, title] of [['Edit the stage plot', 'STAGE PLOT'], ['EDIT LIST', 'INPUT LIST'], ['Edit who brings what', 'WHO BRINGS WHAT'], ['Edit monitor mixes', 'MONITOR MIXES'], ['Edit day of show', 'DAY OF SHOW']]) {

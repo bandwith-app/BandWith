@@ -550,6 +550,25 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
       }}
     />
   );
+  const suggestionNote = isAdmin && isSuggestion && (
+    <section className="flex items-center gap-x-3 gap-y-2 flex-wrap">
+      <span className="flex-1 min-w-[180px] bw-body-md text-foreground">
+        {template
+          ? t('A suggestion from your lineup, not saved yet.')
+          : state.suggestionFrom === 'band'
+            ? draft
+              ? t('From the band rider. Change what this gig needs: it is added when you create the gig.')
+              : t('Your band rider, not saved for this gig yet.')
+            : draft
+              ? t('Suggested from the lineup. Save it and it is added when you create the gig.')
+              : t('A suggestion from your lineup, not saved yet.')}
+      </span>
+      <PillButton size="sm" variant={template && !editingPlot ? 'primary' : draft ? 'dark' : 'outline'} fullWidth={false} loading={busy === 'save'} onClick={() => stage && run('save', () => save(stage))}>
+        {t('SAVE')}
+      </PillButton>
+    </section>
+  );
+
   const plotCard = (
     <section className={cn('rounded-[24px] p-4 flex flex-col gap-3', 'bg-card')} aria-label={t('Stage plot')}>
       {/* The margins keep it clear of the fixed header, with room for the Undo under it. */}
@@ -564,6 +583,8 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
         )}
         {plotTabs}
       </div>
+      {/* Said on the plot it is about, as on the phone. */}
+      {layout === 'board' && suggestionNote}
       {deleted && (
         <div role="status" className="flex items-center gap-3 rounded-[16px] bg-foreground/[0.06] pl-4 pr-2 py-2">
           <span className="flex-1 min-w-0 bw-body-sm font-medium">{t('Layout deleted')}</span>
@@ -738,25 +759,6 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
     >
       {layout === 'board' && <CardHead title={t('WHO BRINGS WHAT')} meta={bringsMeta} action={editBtn(t('Edit who brings what'), setEditingBrings)} />}
       <WhoBringsWhat stage={base} filled={!isAdmin} />
-    </section>
-  );
-
-  const suggestionNote = isAdmin && isSuggestion && (
-    <section className="flex items-center gap-x-3 gap-y-2 flex-wrap">
-      <span className="flex-1 min-w-[180px] bw-body-md text-foreground">
-        {template
-          ? t('A suggestion from your lineup, not saved yet.')
-          : state.suggestionFrom === 'band'
-            ? draft
-              ? t('From the band rider. Change what this gig needs: it is added when you create the gig.')
-              : t('Your band rider, not saved for this gig yet.')
-            : draft
-              ? t('Suggested from the lineup. Save it and it is added when you create the gig.')
-              : t('A suggestion from your lineup, not saved yet.')}
-      </span>
-      <PillButton size="sm" variant={template && !editingPlot ? 'primary' : draft ? 'dark' : 'outline'} fullWidth={false} loading={busy === 'save'} onClick={() => stage && run('save', () => save(stage))}>
-        {t('SAVE')}
-      </PillButton>
     </section>
   );
 
@@ -967,7 +969,6 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
     return (
       <div ref={ref} className="flex flex-col gap-4">
         {feedback}
-        {suggestionNote}
         {/* The rider and its sending actions first, then plot, inputs, who brings what. */}
         {cols === 3 ? (
           <>
@@ -1068,9 +1069,10 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
         deck={
           <div className="flex flex-col gap-6 px-4 pt-3" style={{ paddingBottom: 'var(--content-bottom-clearance, 96px)' }}>
             {fold.controls}
+            {/* Right under the plot it is about. */}
+            {suggestionNote}
             {riderBlock}
             {feedback}
-            {suggestionNote}
             {rest}
           </div>
         }
@@ -1354,7 +1356,7 @@ export const RiderStageScreen: React.FC<
   );
   const head = (
     <div className="flex flex-col gap-1">
-      <span className="bw-label-sm text-muted-foreground truncate">
+      <span className="bw-label-sm text-muted-foreground [overflow-wrap:anywhere]">
         {[eventTitle.toUpperCase(), dateLabel].filter(Boolean).join(' · ')}
       </span>
       {/* The Display is half the height: a smaller title leaves room for the plot. */}
