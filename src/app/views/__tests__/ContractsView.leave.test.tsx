@@ -8,7 +8,7 @@
  */
 import React from 'react';
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
-import { render, cleanup, screen, fireEvent, act, waitFor } from '@testing-library/react';
+import { render, cleanup, screen, fireEvent, act, waitFor, within } from '@testing-library/react';
 
 const svc = vi.hoisted(() => ({
   listLinkableEvents: vi.fn(),
@@ -165,14 +165,14 @@ describe('Contracts: leaving the form (164)', () => {
   it('changes to an existing contract ask before Back too', async () => {
     render(<ContractsView onBack={() => {}} bandId="b-1" />);
     fireEvent.click(await screen.findByRole('button', { name: 'Actions for Performance agreement' }));
-    fireEvent.click(await screen.findByRole('menuitem', { name: 'Edit' }));
+    fireEvent.click(await within(await screen.findByRole('dialog', { name: 'Options' })).findByRole('button', { name: 'Edit' }));
     expect(field('Document title *').value).toBe('Performance agreement');
     formBack();
     // Unchanged: it closes at once.
     expect(question()).toBeNull();
     await waitFor(() => expect(screen.queryByLabelText('Document title *')).toBeNull(), { timeout: 4000 });
     fireEvent.click(await screen.findByRole('button', { name: 'Actions for Performance agreement' }));
-    fireEvent.click(await screen.findByRole('menuitem', { name: 'Edit' }));
+    fireEvent.click(await within(await screen.findByRole('dialog', { name: 'Options' })).findByRole('button', { name: 'Edit' }));
     type('Document title *', 'Performance agreement v2');
     formBack();
     expect(question()).not.toBeNull();
@@ -218,7 +218,7 @@ describe('a document this person may no longer change (219)', () => {
     svc.saveContractEdits.mockResolvedValue({ data: null, error: new RefusedError('This change wasn\'t saved: only band admins can manage contracts and riders.') });
     render(<ContractsView onBack={() => {}} bandId="b-1" />);
     fireEvent.click(await screen.findByRole('button', { name: /^Actions for/ }));
-    fireEvent.click(await screen.findByRole('menuitem', { name: 'Edit' }));
+    fireEvent.click(await within(await screen.findByRole('dialog', { name: 'Options' })).findByRole('button', { name: 'Edit' }));
     await screen.findByLabelText('Document title *');
     type('Document title *', 'Festival agreement');
     // The draft is on the device already when Save is refused.
@@ -233,7 +233,7 @@ describe('a document this person may no longer change (219)', () => {
     await waitFor(() => expect(screen.queryByLabelText('Document title *')).toBeNull(), { timeout: 4000 });
     // Opened again: as saved, no draft of what was refused.
     fireEvent.click(await screen.findByRole('button', { name: /^Actions for/ }));
-    fireEvent.click(await screen.findByRole('menuitem', { name: 'Edit' }));
+    fireEvent.click(await within(await screen.findByRole('dialog', { name: 'Options' })).findByRole('button', { name: 'Edit' }));
     expect(field('Document title *').value).toBe('Performance agreement');
     expect(field('Document title *').matches(':disabled')).toBe(false);
   });
@@ -245,7 +245,7 @@ describe('a document this person may no longer change (219)', () => {
       .mockResolvedValueOnce({ data: null, error: new RefusedError('This change wasn’t saved.') });
     render(<ContractsView onBack={() => {}} bandId="b-1" />);
     fireEvent.click(await screen.findByRole('button', { name: /^Actions for/ }));
-    fireEvent.click(await screen.findByRole('menuitem', { name: 'Edit' }));
+    fireEvent.click(await within(await screen.findByRole('dialog', { name: 'Options' })).findByRole('button', { name: 'Edit' }));
     await screen.findByLabelText('Document title *');
     type('Document title *', 'Festival agreement');
     fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));

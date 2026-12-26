@@ -66,7 +66,7 @@ export const RehearsalReviewSetlistModal: React.FC<Props> = ({
 
   const hasFooter = !!(onConfirmSetlist || onDeselectSetlist);
   const footer = hasFooter ? (
-    <div className="dark flex flex-col gap-3">
+    <div className="flex flex-col gap-3">
       {isConfirmed && (
         <p className="flex items-center gap-2 bw-label-sm text-success">
           <Check className="w-4 h-4" /> {t('Setlist confirmed')}
@@ -101,7 +101,7 @@ export const RehearsalReviewSetlistModal: React.FC<Props> = ({
       footer={footer}
       zIndex={110}
     >
-      <div className="dark flex flex-col gap-5">
+      <div className="flex flex-col gap-5">
         {/* Summary */}
         <div className="flex flex-wrap gap-1.5">
           <Tag variant="outline" icon={<ListMusic />}>
@@ -125,7 +125,7 @@ export const RehearsalReviewSetlistModal: React.FC<Props> = ({
           <section className="flex flex-col gap-2">
             <h4 className="bw-label-sm text-sheet-foreground/70">{t('Built from templates')}</h4>
             {snapshot.sources.map((src, i) => (
-              <div key={i} className="flex items-center justify-between gap-3 px-4 py-3 rounded-[16px] bg-white/[0.08]">
+              <div key={i} className="flex items-center justify-between gap-3 px-4 py-3 rounded-[16px] bg-card">
                 <span className="bw-body-md truncate">{src.templateName}</span>
                 <span className="bw-label-sm text-sheet-foreground/60 shrink-0">v{src.templateVersion}</span>
               </div>
@@ -148,7 +148,7 @@ export const RehearsalReviewSetlistModal: React.FC<Props> = ({
                 onDragOver={(e) => handleDragOver(e, i)}
                 onDragEnd={handleDragEnd}
                 className={cn(
-                  'flex items-center gap-3 pl-3 pr-1 py-2 rounded-[16px] bg-white/[0.08] select-none cursor-grab active:cursor-grabbing transition-[opacity,transform,box-shadow]',
+                  'flex items-center gap-3 pl-3 pr-1 py-2 rounded-[16px] bg-card select-none cursor-grab active:cursor-grabbing transition-[opacity,transform,box-shadow]',
                   draggedIndex === i && 'opacity-40 scale-[0.97]',
                   dragOverIndex === i && draggedIndex !== null && draggedIndex !== i && 'ring-2 ring-accent'
                 )}

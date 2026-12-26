@@ -1,0 +1,143 @@
+/**
+ * 2.0: the client accepted a version behind the quote (its place, lineup, sets, notes, terms or
+ * validity had changed since, and the new version was not out yet). Nobody is refused for that:
+ * what they accepted is what they saw, and it is what the contract and the PDF say. Here: which
+ * version it is, the quote as accepted, and "Keep what the client accepted".
+ */
+import { supabase } from '@/lib/supabase';
+import { lineupName } from '@/lib/clientText';
+import { translate, loadLocale, type Locale } from '@/lib/i18n';
+import { quoteConditionRows } from '@/lib/quoteConditions';
+import { isTbdVenue } from '@/lib/venueTbd';
+import { chosenOption, quoteBandSize } from '@/lib/quoteFacts';
+import type { ClientQuoteSnapshot } from '@/lib/services/quoteLinks';
+import { clientVersionDifferences, quoteDifferences, type ClientVersion, type QuoteDifference } from '@/lib/services/quoteVersion';
+import { quoteUpdateRecord, updateQuote } from '@/lib/services/quotes';
+import type { Quote } from '@/app/data/quotes';
+
+/** Not agreements: the name of the party and how many come are said nowhere as "accepted". */
+const UNSAID = new Set<QuoteDifference['fact']>(['title', 'guests']);
+
+/**
+ * What the client accepted on their page, by quote. None for a quote with no yes yet, or with one the
+ * admin recorded (a yes to the quote as it is). Throws when it can't be read.
+ */
+export async function readAcceptedVersions(quoteIds: readonly string[]): Promise<Record<string, ClientVersion>> {
+  const out: Record<string, ClientVersion> = {};
+  for (let i = 0; i < quoteIds.length; i += 50) {
+    const ids = quoteIds.slice(i, i + 50);
+    const { data: links, error } = await supabase.from('quote_links').select('quote_id, lang, accepted_snapshot').in('quote_id', ids).eq('status', 'accepted');
+    if (error) throw error;
+    const rows = ((links ?? []) as { quote_id: string; lang?: string | null; accepted_snapshot?: Partial<ClientQuoteSnapshot> | null }[])
+      .filter((l) => l.accepted_snapshot && typeof l.accepted_snapshot === 'object');
+    if (!rows.length) continue;
+    const { data: yeses, error: yesError } = await supabase
+      .from('quote_activity').select('quote_id, actor_id, created_at').in('quote_id', rows.map((l) => l.quote_id)).eq('kind', 'accepted').order('created_at', { ascending: false });
+    if (yesError) throw yesError;
+    // The last yes is the one that counts.
+    const by = new Map<string, string | null>();
+    for (const y of (yeses ?? []) as { quote_id: string; actor_id?: string | null }[]) if (!by.has(y.quote_id)) by.set(y.quote_id, y.actor_id ?? null);
+    for (const l of rows) if (!by.get(l.quote_id)) out[l.quote_id] = { snapshot: l.accepted_snapshot, lang: l.lang ?? null };
+  }
+  return out;
+}
+
+export const readAcceptedVersion = async (quoteId: string): Promise<ClientVersion | null> => (await readAcceptedVersions([quoteId]))[quoteId] ?? null;
+
+/** Which lines of the quote are not the ones they accepted. */
+export const acceptedDifferences = async (quote: Partial<Quote>, version: ClientVersion | null): Promise<QuoteDifference[]> =>
+  version ? (await clientVersionDifferences(quote, version)).filter((d) => !UNSAID.has(d.fact)) : [];
+
+const text = (v: unknown): string | null => String(v ?? '').trim() || null;
+
+/** "Quartet", "5-piece band" back to its number, in the client's language. */
+const sizeOf = (words: string | null, lang: Locale): number | null => {
+  if (!words) return null;
+  for (let n = 1; n <= 60; n++) if (lineupName(n, lang) === words) return n;
+  return null;
+};
+/** "Includes 3 sets of 45 minutes or equivalent" back to its numbers. */
+const setsOf = (words: string | null, lang: Locale): { count: number; minutes: number } | null => {
+  const found = (words?.match(/\d+/g) ?? []).map(Number);
+  const [count, minutes] = found.length === 2 ? found : found.length === 1 ? [1, found[0]] : found.slice(-2);
+  if (!count || !minutes) return null;
+  const said = count === 1
+    ? translate(lang, '(Includes 1 set of {minutes} minutes or equivalent)', { minutes })
+    : translate(lang, '(Includes {count} sets of {minutes} minutes or equivalent)', { count, minutes });
+  return said.replace(/^[（(]|[)）]$/g, '').trim() === words?.replace(/^[（(]|[)）]$/g, '').trim() ? { count, minutes } : null;
+};
+
+/** The cancellation they accepted, as the quote keeps it: one of the band's policies, else the band's own words. */
+const cancellationOf = (had: Partial<ClientQuoteSnapshot>, lang: Locale): Partial<Quote> => {
+  const label = translate(lang, 'Cancellation');
+  const value = had.conditions?.find((c) => c.label === label)?.value;
+  if (!value) return {};
+  const policy = (['flexible', 'moderate', 'strict'] as const).find((p) => quoteConditionRows({ cancellationPolicy: p }, lang, String)[0]?.value === value);
+  return policy ? { cancellationPolicy: policy } : { cancellationPolicy: 'custom', cancellationTerms: value };
+};
+
+/**
+ * The fields of the quote as they were accepted, only the ones that are not the same. The client's
+ * language must be loaded. Day, hours and money are never behind: the server refuses those (266).
+ */
+export function acceptedFields(quote: Partial<Quote>, version: ClientVersion, differences: readonly QuoteDifference[]): Partial<Quote> {
+  const had = version.snapshot;
+  if (!had) return {};
+  const lang = (version.lang || 'en') as Locale;
+  const differs = (...facts: QuoteDifference['fact'][]) => differences.some((d) => facts.includes(d.fact));
+  const out: Partial<Quote> = {};
+  if (differs('place', 'city')) {
+    if (had.venue !== undefined) out.venueName = isTbdVenue(text(had.venue)) ? undefined : text(had.venue) ?? undefined;
+    if (had.city !== undefined) out.venueCity = text(had.city) ?? undefined;
+    // The quote's street is the other place's.
+    out.venueAddress = undefined;
+  }
+  const option = chosenOption(quote);
+  const size = differs('lineup') && !option ? sizeOf(text(had.lineup), lang) : null;
+  if (size) out.musicianCount = size;
+  const sets = differs('sets') && !option ? setsOf(text(had.sets), lang) : null;
+  if (sets) Object.assign(out, { numberOfSets: sets.count, setDuration: sets.minutes });
+  if (differs('notes')) out.clientNotes = text(had.notes) ?? undefined;
+  if (differs('terms')) {
+    out.specialTerms = text(had.terms) ?? undefined;
+    // With no terms of their own, the client would read the cancellation text as the terms (a custom one has its own row).
+    if (!text(had.terms) && quote.cancellationPolicy !== 'custom') out.cancellationTerms = undefined;
+  }
+  if (differs('included')) Object.assign(out, cancellationOf(had, lang));
+  if (differs('validUntil')) out.validUntil = text(had.validUntil)?.slice(0, 10) ?? undefined;
+  return out;
+}
+
+/** What to lay over an accepted quote so it says what the client accepted; empty when it already does. Throws when it can't be read. */
+export async function acceptedPatch(quote: Partial<Quote>, read?: ClientVersion | null): Promise<Partial<Quote>> {
+  const version = String(quote.status || '').toUpperCase() !== 'ACCEPTED' || !quote.id ? null : read !== undefined ? read : await readAcceptedVersion(String(quote.id));
+  if (!version) return {};
+  const differences = await acceptedDifferences(quote, version);
+  if (!differences.length) return {};
+  await loadLocale((version.lang || 'en') as Locale).catch(() => undefined);
+  const fields = acceptedFields(quote, version, differences);
+  // Names beyond the accepted lineup stay on the quote: only the number is said.
+  return { ...fields, ...(fields.musicianCount && quoteBandSize({ ...quote, ...fields }) !== fields.musicianCount ? { musicians: [] } : {}) };
+}
+
+/** The quote as the client accepted it: what a contract and a PDF of an accepted quote say. */
+export const asAccepted = async <T extends Partial<Quote>>(quote: T, read?: ClientVersion | null): Promise<T> => ({ ...quote, ...(await acceptedPatch(quote, read)) });
+
+/** "Keep what the client accepted": the quote goes back to it. */
+export async function keepAccepted(quote: Partial<Quote>, version: ClientVersion, differences: readonly QuoteDifference[]): Promise<{ error: Error | null }> {
+  await loadLocale((version.lang || 'en') as Locale).catch(() => undefined);
+  const fields = acceptedFields(quote, version, differences);
+  if (!Object.keys(fields).length) return { error: null };
+  // Only what changes is written; the band is never part of an edit.
+  const { error } = await updateQuote(String(quote.id), quoteUpdateRecord(fields, '', quote));
+  return { error };
+}
+
+/**
+ * Whether "Keep" makes the quote say all they accepted. Not when a price, an extra or a chosen option
+ * is not the same: those are the band's sums, never written back by themselves.
+ */
+export const canKeep = (quote: Partial<Quote>, version: ClientVersion, differences: readonly QuoteDifference[]): boolean => {
+  const fields = acceptedFields(quote, version, differences);
+  return Object.keys(fields).length > 0 && quoteDifferences({ ...quote, ...fields }, version).every((d) => UNSAID.has(d.fact));
+};

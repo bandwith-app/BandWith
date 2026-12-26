@@ -1,6 +1,7 @@
 import { useTravelCheck } from '@/lib/quoteTravelCheck';
-import React, { useEffect, useId, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useWayBack } from '@/app/hooks/useAfterClose';
+import { measureToastClear, useToastClear } from '@/app/hooks/useToastClear';
 import { BalanceRequestSheet } from '@/app/components/quotes/BalanceRequestSheet';
 import { DepositReceivedSheet } from '@/app/components/quotes/DepositReceivedSheet';
 import { AnimatePresence, motion } from 'motion/react';
@@ -17,7 +18,7 @@ import { BigDate } from '@/app/components/strong/BigDate';
 import { Facts } from '@/app/components/strong/Facts';
 import { useRailOwnsChrome } from '@/lib/railActions';
 import { cn } from '@/app/components/ui/utils';
-import { AnchoredMenu } from '@/app/components/bw/AnchoredMenu';
+import { OptionsSheet, type SheetAction } from '@/app/components/bw/Sheets';
 import { FoldCard } from '@/app/components/bw/FoldCard';
 import { Card, HeaderAction, NavBackButton } from '@/app/components/bw/Screen';
 import { PillButton } from '@/app/components/bw/Form';
@@ -69,6 +70,8 @@ interface QuoteDetailModalProps {
   onDepositChanged?: (quote: Quote, eventId: string | null, confirmed?: boolean) => void;
   /** The gig was moved to the quote's place, from the line that names the accepted one. */
   onGigMoved?: (eventId: string) => void;
+  /** The quote went back to what the client accepted: read it again. */
+  onQuoteChanged?: (quote: Quote) => void;
   /** An answer is being recorded (Accepted / Declined pressed). */
   answering?: boolean;
   /**
@@ -123,6 +126,7 @@ export const QuoteDetailModal: React.FC<QuoteDetailModalProps> = ({
   notify,
   onDepositChanged,
   onGigMoved,
+  onQuoteChanged,
   answering,
   gigStep,
   onRetryGig,
@@ -160,18 +164,21 @@ export const QuoteDetailModal: React.FC<QuoteDetailModalProps> = ({
   const [isDepositOpen, setIsDepositOpen] = useState(start === 'deposit' && quote.status === 'ACCEPTED');
   // The bar at the bottom: the client section puts its one main button there.
   const [bar, setBar] = useState<HTMLElement | null>(null);
+  // The app's messages ("Quote accepted") show above the next step, never over it.
+  const clearOfBar = useToastClear();
+  const barRef = useCallback((el: HTMLElement | null) => {
+    setBar(el);
+    clearOfBar(el);
+  }, [clearOfBar]);
   const [gigStatus, setGigStatus] = useState<string | null>(null);
-  const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null);
+  const [optionsOpen, setOptionsOpen] = useState(false);
   const topBarRef = useRef<HTMLDivElement>(null);
   const factsRef = useRef<HTMLDivElement>(null);
   const [headGone, setHeadGone] = useState(false);
-  const menuId = useId();
   // System Back and Escape close the quote, back to the list it was opened
   // from (12-20 case 8), not the whole Quotes page. Its own sheets, opened
   // later, take Back first.
   useSystemBack(true, onClose);
-  // The open menu first: Back and Escape close it, not the quote under it.
-  useSystemBack(!!menuAnchor, () => setMenuAnchor(null));
   // Editable until the client accepts or declines; a sent quote's edit is a new version of the client's page.
   const travelCheck = useTravelCheck(quote.id);
   const canEdit = ['DRAFT', 'SENT', 'VIEWED', 'NEGOTIATING'].includes(quote.status);
@@ -300,27 +307,15 @@ export const QuoteDetailModal: React.FC<QuoteDetailModalProps> = ({
   ].filter(Boolean) as { label: string; value: string }[];
 
 
-  const item = (label: string, icon: React.ReactNode, onClick: () => void, opts: { note?: string; danger?: boolean; off?: boolean } = {}) => (
-    <button
-      type="button"
-      role="menuitem"
-      disabled={opts.off}
-      onClick={() => {
-        setMenuAnchor(null);
-        onClick();
-      }}
-      className={cn(
-        'w-full min-h-11 px-3 py-2 rounded-[14px] flex items-center gap-3 text-left cursor-pointer hover:bg-foreground/[0.06] active:bg-foreground/[0.08] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foreground disabled:opacity-60 disabled:cursor-default [&_svg]:w-4 [&_svg]:h-4 [&_svg]:shrink-0',
-        opts.danger && 'text-destructive',
-      )}
-    >
-      {icon}
-      <span className="min-w-0 flex flex-col">
-        <span className="bw-label-md">{label}</span>
-        {opts.note && <span className="bw-body-sm text-muted-foreground">{opts.note}</span>}
-      </span>
-    </button>
-  );
+  const options: SheetAction[] = [
+    ...(canEdit && onEdit ? [{ key: 'edit', label: t('Edit quote'), icon: <Edit2 />, onSelect: () => onEdit(quote) }] : []),
+    ...(onUndoOutcome ? [{ key: 'undo', label: t('Undo'), icon: <RotateCcw />, onSelect: onUndoOutcome, disabled: undoing }] : []),
+    ...(onDuplicate ? [{ key: 'copy', label: t('Make a copy'), icon: <Copy />, onSelect: () => onDuplicate(quote) }] : []),
+    { key: 'share', label: t('Share quote'), icon: <Share2 />, onSelect: () => openShare('sent') },
+    // Only records the status: sending is the page's button.
+    ...(quote.status === 'DRAFT' && onSend ? [{ key: 'sent', label: t('Mark as sent'), icon: <Check />, onSelect: () => onSend(quote), hint: t('Records it as sent; doesn’t send anything.') }] : []),
+    ...(onDelete ? [{ key: 'delete', label: t('Delete this quote'), icon: <Trash2 />, onSelect: () => onDelete(quote), danger: true }] : []),
+  ];
 
   /** An answer given by phone or in person: recorded by the band, never the page's main button. */
   const byPhone = onSetOutcome && ['SENT', 'VIEWED', 'NEGOTIATING'].includes(quote.status) ? (
@@ -393,6 +388,7 @@ export const QuoteDetailModal: React.FC<QuoteDetailModalProps> = ({
         initial={{ opacity: 0, y: 40 }}
         animate={{ opacity: 1, y: 0 }}
         exit={{ opacity: 0, y: 40 }}
+        onAnimationComplete={measureToastClear}
         {...spotScope(String(quote.id))}
         onScroll={() => {
           if (topBarRef.current && factsRef.current) setHeadGone(factsRef.current.getBoundingClientRect().top <= topBarRef.current.getBoundingClientRect().bottom);
@@ -413,18 +409,12 @@ export const QuoteDetailModal: React.FC<QuoteDetailModalProps> = ({
               {headGone && <span aria-hidden className="flex-1 min-w-0 truncate bw-h3" data-testid="quote-bar-title">{displayTitle}</span>}
               <HeaderAction
                 pane
-                label={t('More')}
+                label={t('Options')}
                 variant="event"
                 size="sm"
                 icon={<MoreHorizontal />}
-                aria-haspopup="menu"
-                aria-expanded={!!menuAnchor}
-                aria-controls={menuAnchor ? menuId : undefined}
-                onClick={(e) => {
-                  // Read now: React may run the updater once the tap is over (the quote is still loading), when the event has no button any more.
-                  const button = e.currentTarget as HTMLElement;
-                  setMenuAnchor((open) => (open ? null : button));
-                }}
+                aria-haspopup="dialog"
+                onClick={() => setOptionsOpen(true)}
               />
             </div>
 
@@ -538,6 +528,7 @@ export const QuoteDetailModal: React.FC<QuoteDetailModalProps> = ({
                 answeredElsewhere={byPhone}
                 onGigStatus={setGigStatus}
                 onGigMoved={onGigMoved}
+                onQuoteChanged={onQuoteChanged ? () => onQuoteChanged(quote) : undefined}
               >
                 {parts}
               </QuoteClientLink>
@@ -552,29 +543,18 @@ export const QuoteDetailModal: React.FC<QuoteDetailModalProps> = ({
 
         {/* The one next step, always in reach */}
         <div
-          ref={setBar}
+          ref={barRef}
           role="region"
           aria-label={t('Next step')}
           data-testid="quote-bar"
-          className="bw-ed-primary-bar bw-quote-bar sticky bottom-0 z-10 dark bg-sheet text-sheet-foreground rounded-t-[24px] px-4 pt-3 shadow-[0_-8px_24px_rgba(0,0,0,0.18)] flex flex-col items-center gap-2 empty:hidden [&>*]:w-full [&>*]:max-w-[640px]"
+          className="bw-ed-primary-bar bw-quote-bar sticky bottom-0 z-10 dark bg-sheet text-sheet-foreground rounded-t-[24px] px-4 pt-3 flex flex-col items-center gap-2 empty:hidden [&>*]:w-full [&>*]:max-w-[640px]"
           style={{ paddingBottom: 'calc(var(--safe-bottom) + 12px)' }}
         />
       </motion.div>
 
-      <AnimatePresence>
-        {menuAnchor && (
-          <AnchoredMenu id={menuId} anchor={menuAnchor} onClose={() => setMenuAnchor(null)} className="min-w-[230px] max-w-[300px] rounded-[20px] bg-popover text-popover-foreground border border-border shadow-lg p-1.5 flex flex-col">
-            {editOffLine && <p className="px-3 py-2 bw-body-sm text-muted-foreground [overflow-wrap:anywhere]" data-testid="quote-edit-off">{editOffLine}</p>}
-            {canEdit && onEdit && item(t('Edit quote'), <Edit2 />, () => onEdit(quote))}
-            {onUndoOutcome && item(t('Undo'), <RotateCcw />, onUndoOutcome, { off: undoing })}
-            {onDuplicate && item(t('Make a copy'), <Copy />, () => onDuplicate(quote))}
-            {item(t('Share quote'), <Share2 />, () => openShare('sent'))}
-            {/* Only records the status: sending is the page's button. */}
-            {quote.status === 'DRAFT' && onSend && item(t('Mark as sent'), <Check />, () => onSend(quote), { note: t('Records it as sent; doesn’t send anything.') })}
-            {onDelete && item(t('Delete this quote'), <Trash2 />, () => onDelete(quote), { danger: true })}
-          </AnchoredMenu>
-        )}
-      </AnimatePresence>
+      <OptionsSheet open={optionsOpen} onClose={() => setOptionsOpen(false)} overline={displayTitle} zIndex={130} actions={options}>
+        {editOffLine && <p className="pb-3 bw-body-sm text-muted-foreground [overflow-wrap:anywhere]" data-testid="quote-edit-off">{editOffLine}</p>}
+      </OptionsSheet>
 
       <QuoteShareModal
         isOpen={isShareOpen}

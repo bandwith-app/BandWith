@@ -2,6 +2,7 @@ import React from 'react';
 import { Capacitor } from '@capacitor/core';
 import { ArrowUpRight, FileMusic, FileText, Loader2, Pencil, Search } from '@/app/components/icons';
 import { BwSheet, PillButton, PillField } from '@/app/components/bw';
+import { SegmentedTabs } from '@/app/components/bw/SegmentedTabs';
 import { chartSummary } from '@/app/components/ui/ChordChart';
 import { LyricsText } from '@/app/components/ui/LyricsViewer';
 import { cn } from '@/app/components/ui/utils';
@@ -329,7 +330,7 @@ export const ChordImportSheet: React.FC<{
             <div className="flex flex-wrap gap-2">
               {canTime && (
                 <PillButton
-                  variant={fits ? 'outline' : 'white'}
+                  variant={fits ? 'outline' : 'dark'}
                   size="md"
                   fullWidth={false}
                   className={fits ? 'text-foreground border-foreground/40' : undefined}
@@ -340,7 +341,7 @@ export const ChordImportSheet: React.FC<{
                 </PillButton>
               )}
               <PillButton
-                variant={canTime ? 'outline' : 'white'}
+                variant={canTime ? 'outline' : 'dark'}
                 size="md"
                 fullWidth={false}
                 className={canTime ? 'text-foreground border-foreground/40' : undefined}
@@ -366,26 +367,18 @@ export const ChordImportSheet: React.FC<{
           </div>
         ) : (
           <>
-            {!start && <div role="tablist" aria-label={t('Import chords and lyrics')} className="flex items-center gap-1 self-start max-w-full overflow-x-auto p-1 rounded-full bg-card">
-              {tabs.map((x) => (
-                <button
-                  key={x.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={tab === x.id}
-                  onClick={() => {
-                    reset();
-                    setTab(x.id);
-                  }}
-                  className={cn(
-                    'shrink-0 min-h-9 px-4 rounded-full bw-label-sm whitespace-nowrap transition-colors',
-                    tab === x.id ? 'bg-foreground text-background' : 'text-muted-foreground',
-                  )}
-                >
-                  {x.label}
-                </button>
-              ))}
-            </div>}
+            {!start && (
+              <SegmentedTabs
+                variant="fit"
+                label={t('Import chords and lyrics')}
+                value={tab}
+                onChange={(id) => {
+                  reset();
+                  setTab(id);
+                }}
+                tabs={tabs.map((x) => ({ value: x.id, label: x.label }))}
+              />
+            )}
 
             {tab === 'forum' && (
               <div role="tabpanel" className="flex flex-col gap-4">
@@ -483,7 +476,7 @@ export const ChordImportSheet: React.FC<{
                   {t('Copy the lyrics, then paste them here. Empty lines separate the sections; chords above the words or in [brackets] stay with them.')}
                 </p>
                 <PillButton
-                  variant={pasted.trim() ? 'outline' : 'white'}
+                  variant={pasted.trim() ? 'outline' : 'dark'}
                   size="md"
                   fullWidth={false}
                   className={cn('self-start', pasted.trim() && 'text-foreground border-foreground/40')}

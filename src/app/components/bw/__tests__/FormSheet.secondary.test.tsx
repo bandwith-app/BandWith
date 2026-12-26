@@ -16,18 +16,17 @@ import { FormSheet } from '../Sheets';
 
 afterEach(cleanup);
 
-// The sheet is dark: its quiet second action ("Cancel" under "Add 3 songs" in
-// the song list import) was drawn in the page's text color, black on black on
-// the Duo. It takes the sheet's own text color.
+// Its quiet second action ("Cancel" under "Add 3 songs" in the song list import) was once black on a black
+// sheet. It is drawn in the ink of the surface it sits on, whatever the sheet's look.
 describe('FormSheet secondary action', () => {
-  it('is drawn in the sheet text color, not the page one', () => {
+  it('is drawn in the ink of what it sits on', () => {
     render(
       <FormSheet open onClose={() => {}} title="Import song list" primary={{ label: 'Add 3 songs', onClick: () => {} }} secondary={{ label: 'Cancel', onClick: () => {} }}>
         <p>list</p>
       </FormSheet>,
     );
     const cancel = screen.getByRole('button', { name: 'Cancel' });
-    expect(cancel.className).toContain('text-sheet-foreground');
-    expect(cancel.className).not.toMatch(/(^|\s)text-foreground(\s|$)/);
+    expect(cancel.className).toContain('--bw-pill-ink');
+    expect(cancel.className).not.toMatch(/(^|\s)text-(sheet-)?foreground(\s|$)/);
   });
 });

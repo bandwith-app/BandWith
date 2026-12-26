@@ -4,6 +4,7 @@
  */
 import { quoteContractTerms, type QuoteTerms } from '@/lib/contractForm';
 import { getEventPrivate } from '@/lib/services/eventPrivate';
+import { asAccepted, readAcceptedVersions } from '@/lib/services/acceptedVersion';
 import { dbQuoteToAppQuote, getQuotes } from '@/lib/services/quotes';
 
 /**
@@ -28,5 +29,8 @@ export async function quoteTermsByGig(bandId: string): Promise<Record<string, Qu
   } catch {
     /* the quotes' own deposits */
   }
-  return Object.fromEntries([...byGig].map(([gig, q]) => [gig, quoteContractTerms(dbQuoteToAppQuote(q), recorded[gig] ?? null)]));
+  // What the client accepted, when the quote says something else now (2.0).
+  const accepted = await readAcceptedVersions([...byGig.values()].map((q) => q.id));
+  const terms = await Promise.all([...byGig].map(async ([gig, q]) => [gig, quoteContractTerms(await asAccepted(dbQuoteToAppQuote(q), accepted[q.id] ?? null), recorded[gig] ?? null)] as const));
+  return Object.fromEntries(terms);
 }

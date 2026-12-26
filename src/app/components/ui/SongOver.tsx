@@ -8,6 +8,7 @@ import { signText, waitText } from '@/lib/songPage/signWords';
 import { keepScroll, wordsOf } from '@/lib/songPage/drawnWords';
 import { inksOnLines, inkVar, type Ink, type Inks, type LineInks, type Tint } from '@/lib/songPage/inks';
 import { cn } from './utils';
+import { NoteText } from '@/app/components/ui/Accidentals';
 
 /**
  * One layer over a song, whatever is written on it: the band's signs first,
@@ -199,7 +200,7 @@ export const SongOverLayer: React.FC<{ lyrics: string; view: 'words' | 'chart'; 
         if (p.wait) {
           return (
             <span key={i} data-wait={`${p.wait.from}:${p.wait.bars}`} className="absolute right-0 flex items-center gap-2 rounded-[4px]" style={{ left: p.x, top: p.y, height: tall + 2 }}>
-              <span className={cn('shrink-0 bw-label-md uppercase', muted)}>{[p.wait.name, p.wait.bars === 1 ? t('1 bar') : t('{n} bars', { n: p.wait.bars })].filter(Boolean).join(' · ')}</span>
+              <span className={cn('shrink-0 bw-label-md uppercase', muted)}><NoteText text={[p.wait.name, p.wait.bars === 1 ? t('1 bar') : t('{n} bars', { n: p.wait.bars })].filter(Boolean).join(' · ')} /></span>
               {p.t && <span data-cue className={cn(SIGN, 'truncate')} style={{ fontSize: px, lineHeight: `${tall - 3}px` }}>{p.t}</span>}
             </span>
           );

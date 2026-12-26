@@ -74,109 +74,67 @@ test('@smoke the song page: its menus settle whatever the song length (nothing m
   await app.check('song page, menus settled');
 });
 
-test('@smoke Contracts: every item of a card\'s "…" menu can be tapped, even when it opens upward', async ({ app }) => {
+test('@smoke Contracts: every row of a document\'s Options can be tapped, on every screen', async ({ app }) => {
   await openHubPage(app, 'Contracts & docs');
   const list = app.page.getByTestId('docs-list').filter({ visible: true });
   await expect(list).toBeVisible();
   const buttons = list.getByRole('button', { name: new RegExp(`^${app.t('Actions for {title}', { title: '' })}`) });
   const count = await buttons.count();
   expect(count).toBeGreaterThan(0);
+  const sheet = app.page.getByRole('dialog', { name: app.t('Options'), exact: true }).filter({ visible: true });
   const blocked: string[] = [];
-  const phone = ['android', 'phone-portrait'].includes(test.info().project.name);
-  const size = app.page.viewportSize()!;
-  // Phones: also the emulator's 815 px (Pixel 7 with its navigation bar) and a shorter one.
-  for (const height of phone ? [size.height, 815, 700] : [size.height]) {
-    if (height !== app.page.viewportSize()!.height) await app.page.setViewportSize({ width: size.width, height });
-    for (let i = count - 1; i >= 0; i -= 1) {
-      const more = buttons.nth(i);
-      // The end of the list: the last cards' menus open upward.
-      await more.evaluate((b) => b.scrollIntoView({ block: 'end' }));
-      await app.settle();
-      await more.click();
-      const menu = app.page.getByRole('menu').filter({ visible: true });
-      await expect(menu).toBeVisible();
-      const items = menu.getByRole('menuitem');
-      const n = await items.count();
-      expect(n, 'menu items').toBeGreaterThan(1);
-      for (let j = 0; j < n; j += 1) {
-        const hit = await items.nth(j).evaluate((item) => {
-          const r = item.getBoundingClientRect();
-          const x = r.left + r.width / 2;
-          const y = r.top + r.height / 2;
-          const inView = y > 0 && y < window.innerHeight && x > 0 && x < window.innerWidth;
-          const top = inView ? document.elementFromPoint(x, y) : null;
-          return { ok: !!top && item.contains(top), label: item.textContent?.trim() ?? '' };
-        });
-        if (!hit.ok) blocked.push(`${height}px · ${await more.getAttribute('aria-label')} → ${hit.label}`);
-      }
-      if (i === count - 1 && height === size.height) await app.check('Contracts, last card menu open');
-      await expect(menu, 'the menu stays open until closed').toBeVisible();
-      await app.page.keyboard.press('Escape');
-      await expect(menu).toHaveCount(0);
+  for (let i = count - 1; i >= 0; i -= 1) {
+    const more = buttons.nth(i);
+    await more.evaluate((b) => b.scrollIntoView({ block: 'center' }));
+    await app.settle();
+    await more.click();
+    await expect(sheet).toBeVisible();
+    await app.settle();
+    const rows = sheet.locator('[data-action]');
+    const n = await rows.count();
+    expect(n, 'rows').toBeGreaterThan(1);
+    for (let j = 0; j < n; j += 1) {
+      await rows.nth(j).scrollIntoViewIfNeeded();
+      const hit = await rows.nth(j).evaluate((row) => {
+        const r = row.getBoundingClientRect();
+        const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+        return { ok: !!top && row.contains(top), label: row.textContent?.trim() ?? '' };
+      });
+      if (!hit.ok) blocked.push(`${await more.getAttribute('aria-label')} → ${hit.label}`);
     }
+    if (i === count - 1) await app.check('Contracts, a document\'s Options');
+    await app.page.keyboard.press('Escape');
+    await expect(sheet).toHaveCount(0);
   }
-  expect(blocked, 'menu items covered by something else').toEqual([]);
+  expect(blocked, 'rows covered by something else').toEqual([]);
 });
 
-test('@smoke Contracts: a second tap on "…" closes its menu, and a tap outside only closes it (gate 2, N1)', async ({ app }) => {
-  // Release gate 2 (Android): the backdrop closed the menu on pointerdown, so the click that
-  // followed landed on whatever was under the finger: "…" again reopened the menu, another
-  // card's "…" opened that one.
+test('@smoke Contracts: a tap outside the Options only closes them (gate 2, N1)', async ({ app }) => {
   await openHubPage(app, 'Contracts & docs');
   const list = app.page.getByTestId('docs-list').filter({ visible: true });
   await expect(list).toBeVisible();
-  const buttons = list.getByRole('button', { name: new RegExp(`^${app.t('Actions for {title}', { title: '' })}`) });
-  expect(await buttons.count()).toBeGreaterThan(1);
-  const menu = app.page.getByRole('menu').filter({ visible: true });
+  const sheet = app.page.getByRole('dialog', { name: app.t('Options'), exact: true }).filter({ visible: true });
+  await list.getByRole('button', { name: new RegExp(`^${app.t('Actions for {title}', { title: '' })}`) }).first().click();
+  await expect(sheet).toBeVisible();
+  await app.settle();
   // A finger where the device has one (the gate's Android): the click comes after the touch ends.
   const touch = !!test.info().project.use.hasTouch;
-  const tapAt = (p: { x: number; y: number }) => (touch ? app.page.touchscreen.tap(p.x, p.y) : app.page.mouse.click(p.x, p.y));
-  const centre = async (i: number) => {
-    const b = (await buttons.nth(i).boundingBox())!;
-    return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
-  };
-  await buttons.first().scrollIntoViewIfNeeded();
-  await app.settle();
-  await buttons.first().click();
-  await expect(menu).toBeVisible();
-  // The same "…" again (a real tap at its place: the backdrop is over it).
-  let at = await centre(0);
-  await tapAt(at);
-  await expect(menu).toHaveCount(0);
-  await app.page.waitForTimeout(300);
-  await expect(menu, 'the second tap closed it for good').toHaveCount(0);
-  // Open again, then tap another control (another card's "…" first, else any button beside the menu).
-  await buttons.first().click();
-  await expect(menu).toBeVisible();
-  const menuBox = (await menu.boundingBox())!;
-  const vp = app.page.viewportSize()!;
-  const beside = (c: { x: number; y: number }) =>
-    c.y > 0 && c.y < vp.height && c.x > 0 && c.x < vp.width && !(c.y >= menuBox.y && c.y <= menuBox.y + menuBox.height && c.x >= menuBox.x && c.x <= menuBox.x + menuBox.width);
-  const first = await centre(0);
-  const candidates = [buttons, app.page.getByRole('button')];
-  let target: { x: number; y: number; label: string } | null = null;
-  for (const all of candidates) {
-    const n = await all.count();
-    for (let i = 0; i < n && !target; i += 1) {
-      const b = all.nth(i);
-      if (!(await b.isVisible())) continue;
-      const box = await b.boundingBox();
-      if (!box) continue;
-      const c = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
-      if (Math.abs(c.x - first.x) < 2 && Math.abs(c.y - first.y) < 2) continue;
-      if (beside(c) && (await b.evaluate((el, p) => document.elementsFromPoint(p.x, p.y).includes(el), c))) target = { ...c, label: (await b.getAttribute('aria-label')) ?? (await b.innerText()) };
-    }
-    if (target) break;
-  }
-  expect(target, 'a control on screen beside the menu').not.toBeNull();
+  const at = await sheet.evaluate((el) => {
+    for (let y = 60; y < window.innerHeight; y += 20)
+      for (let x = 20; x < window.innerWidth; x += 20) {
+        const top = document.elementFromPoint(x, y);
+        if (top && top === el.previousElementSibling) return { x, y };
+      }
+    return null;
+  });
+  expect(at, 'the page behind the sheet').not.toBeNull();
   const url = app.page.url();
-  const dialogs = await app.page.getByRole('dialog').filter({ visible: true }).count();
-  await tapAt(target!);
-  await expect(menu).toHaveCount(0);
+  if (touch) await app.page.touchscreen.tap(at!.x, at!.y);
+  else await app.page.mouse.click(at!.x, at!.y);
+  await expect(sheet).toHaveCount(0);
   await app.page.waitForTimeout(300);
-  await expect(menu, `the tap outside (on "${target!.label}") opened nothing`).toHaveCount(0);
-  expect(app.page.url(), `the tap outside (on "${target!.label}") went nowhere`).toBe(url);
-  await expect(app.page.getByRole('dialog').filter({ visible: true }), 'no sheet opened').toHaveCount(dialogs);
+  await expect(sheet, 'it stays closed').toHaveCount(0);
+  expect(app.page.url(), 'and nothing under it opened').toBe(url);
 });
 
 test('@smoke Contracts on the Duo in Laptop pose: summary and filters above the fold, the list on the Deck (gate 2, N3)', async ({ app }) => {
@@ -264,48 +222,6 @@ test('@smoke Contracts after a song: its player is gone, nothing of it over the 
   });
   await app.settle();
   await app.check('Contracts, after a song, scrolled to the end');
-});
-
-test('@smoke Contracts: a card\'s "…" menu never opens over its own button, nor under the bar (gate 2, Duo Laptop)', async ({ app }) => {
-  // Release gate 2: on the Duo in Laptop pose the second card's menu fit neither under nor over
-  // its "…" on the Deck, so it rested over the button: a second tap on "…" hit one of its items.
-  await openHubPage(app, 'Contracts & docs');
-  const list = app.page.getByTestId('docs-list').filter({ visible: true });
-  await expect(list).toBeVisible();
-  const buttons = list.getByRole('button', { name: new RegExp(`^${app.t('Actions for {title}', { title: '' })}`) });
-  const count = await buttons.count();
-  expect(count).toBeGreaterThan(0);
-  const menu = app.page.getByRole('menu').filter({ visible: true });
-  const covered: string[] = [];
-  for (let i = 0; i < count; i += 1) {
-    const more = buttons.nth(i);
-    await more.scrollIntoViewIfNeeded();
-    await app.settle();
-    await more.click();
-    await expect(menu).toBeVisible();
-    await app.page.waitForTimeout(200);
-    const hit = await more.evaluate((b) => {
-      const r = b.getBoundingClientRect();
-      const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-      return top?.closest('[role="menu"]') ? (top.textContent ?? '').trim() : null;
-    });
-    if (hit !== null) covered.push(`${await more.getAttribute('aria-label')} → under "${hit}"`);
-    // And nothing lies over the menu: beside its button on the Deck it reached under the Duo's
-    // floating bar (z 190 over the menu's 168), the bar's avatar over "Delete"'s icon (sim, 12-03).
-    const hidden = await menu.evaluate((m) =>
-      Array.from(m.querySelectorAll('[role="menuitem"]')).flatMap((item) => {
-        const r = item.getBoundingClientRect();
-        return [0.12, 0.5, 0.88]
-          .map((f) => document.elementFromPoint(r.left + r.width * f, r.top + r.height / 2))
-          .filter((top) => !top || !item.contains(top))
-          .map((top) => `"${(item.textContent ?? '').trim()}" under ${top?.getAttribute('aria-label') ?? top?.tagName ?? 'nothing'}`);
-      }),
-    );
-    for (const h of hidden) covered.push(`${await more.getAttribute('aria-label')} → ${h}`);
-    await app.page.keyboard.press('Escape');
-    await expect(menu).toHaveCount(0);
-  }
-  expect(covered, 'menu items over their own "…", or under something else').toEqual([]);
 });
 
 test('@smoke a song’s page with a recording that can’t play: its end scrolls clear of the message; Home, Calendar, Chat and a gig have no player over them (gate 3, N4; owner 12-22)', async ({ app }) => {

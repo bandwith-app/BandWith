@@ -177,7 +177,7 @@ export const NearbyReady: React.FC<{ dates: NearbyDate[]; userId?: string }> = (
         zIndex={160}
         portal
         footer={
-          <div className="dark flex flex-col gap-2">
+          <div className="flex flex-col gap-2">
             <PillButton onClick={wait}>{t('Wait for Wi-Fi')}</PillButton>
             <PillButton variant="outline" icon={<Download className="w-4 h-4" />} onClick={() => void download()} disabled={!online}>
               {t('Download now')}
@@ -185,7 +185,7 @@ export const NearbyReady: React.FC<{ dates: NearbyDate[]; userId?: string }> = (
           </div>
         }
       >
-        <div className="dark flex flex-col gap-4">
+        <div className="flex flex-col gap-4">
           <div className="flex flex-col gap-1">
             <p className="bw-label-sm text-muted-foreground">{t('Size')}</p>
             <p className="bw-body-md" aria-live="polite">

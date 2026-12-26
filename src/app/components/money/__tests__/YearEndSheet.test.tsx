@@ -63,6 +63,18 @@ const textOf = (blob: Blob) =>
     reader.readAsText(blob);
   });
 
+describe('Year-end, the numbers not read', () => {
+  it('says so in the shared box, and Try again reads them', async () => {
+    mocks.rows.mockResolvedValueOnce({ data: null, missing: false, error: new Error('Failed to fetch') });
+    open();
+    const box = await screen.findByRole('alert');
+    expect(box.hasAttribute('data-bw-load-failed')).toBe(true);
+    fireEvent.click(within(box).getByRole('button', { name: 'Try again' }));
+    expect((await screen.findAllByTestId('year-end-row')).length).toBeGreaterThan(0);
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+});
+
 describe('YearEndSheet (plan F7)', () => {
   it('a payout an admin closed is not in “Received”: said under the total and under the musician', async () => {
     mocks.rows.mockResolvedValue({ data: { ...rows, payouts: rows.payouts.map((p) => (p.userId === 'leo' ? { ...p, receivedAt: '2026-08-08T10:00:00Z', closedByAdmin: true } : p)) }, missing: false, error: null });

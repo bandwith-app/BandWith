@@ -47,8 +47,8 @@ afterEach(cleanup);
 describe('QuoteDetailModal: an answered quote (12-20 #142 #144)', () => {
   /** What is not the next step is under More (2.0). */
   const more = () => {
-    fireEvent.click(screen.getByRole('button', { name: 'More' }));
-    return within(screen.getByRole('menu'));
+    fireEvent.click(screen.getByRole('button', { name: 'Options' }));
+    return within(screen.getByRole('dialog', { name: 'Options' }));
   };
 
   it('#144: an answered quote has no Edit, and the menu says why, with Make a copy and Undo', () => {
@@ -60,10 +60,10 @@ describe('QuoteDetailModal: an answered quote (12-20 #142 #144)', () => {
     expect(menu.getByTestId('quote-edit-off').textContent).toBe('To change it, undo or make a copy.');
     // One way to copy it, not two.
     expect(menu.queryByText('Duplicate')).toBeNull();
-    fireEvent.click(menu.getByRole('menuitem', { name: 'Make a copy' }));
+    fireEvent.click(menu.getByRole('button', { name: 'Make a copy' }));
     expect(onDuplicate).toHaveBeenCalledWith(quote);
     menu = more();
-    fireEvent.click(menu.getByRole('menuitem', { name: 'Undo' }));
+    fireEvent.click(menu.getByRole('button', { name: 'Undo' }));
     expect(onUndoOutcome).toHaveBeenCalled();
   });
 
@@ -115,6 +115,6 @@ describe('QuoteDetailModal: an answered quote (12-20 #142 #144)', () => {
 
   it('review M1: Undo waits for the one in flight', () => {
     render(<QuoteDetailModal quote={quote} onClose={vi.fn()} onEdit={vi.fn()} onDuplicate={vi.fn()} onUndoOutcome={vi.fn()} undoing />);
-    expect((more().getByRole('menuitem', { name: 'Undo' }) as HTMLButtonElement).disabled).toBe(true);
+    expect((more().getByRole('button', { name: 'Undo' }) as HTMLButtonElement).disabled).toBe(true);
   });
 });

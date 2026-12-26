@@ -186,7 +186,7 @@ const TermsSheet: React.FC<{ open: boolean; terms: string; onClose: () => void; 
         <span className="bw-body-sm text-sheet-foreground/70">{t("Meals, green room, parking, load-in… A new rider for a gig starts with this text.")}</span>
         <textarea
           aria-label={t('Hospitality & notes')}
-          className="w-full min-h-[200px] rounded-[16px] bg-foreground/[0.08] p-3 bw-body-md outline-none focus:ring-2 focus:ring-white/60 resize-y"
+          className="w-full min-h-[200px] rounded-[16px] bg-field border border-border p-3 bw-body-md outline-none focus:ring-2 focus:ring-foreground/60 resize-y"
           maxLength={TERMS_MAX}
           value={text}
           readOnly={saving}

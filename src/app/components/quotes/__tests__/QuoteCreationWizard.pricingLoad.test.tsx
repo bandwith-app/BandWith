@@ -108,11 +108,25 @@ const quote = {
   venueCity: 'Brooklyn',
 };
 
+/** Every folded row of the page opened (the lineup and "More tools"), as a person who looks at them all. */
+const unfold = () => {
+  for (const id of ['quote-lineup', 'quote-price', 'quote-tax', 'quote-deposit', 'quote-travel-sound', 'quote-event', 'quote-terms']) {
+    const head = document.querySelector<HTMLElement>(`[data-testid="${id}"] > h3 > button[aria-expanded="false"]`);
+    if (head) fireEvent.click(head);
+  }
+};
+/** The recent venues are under an empty Place. */
+const pickVenue = (name: string) => {
+  fireEvent.change(screen.getByPlaceholderText('Venue or address'), { target: { value: '' } });
+  fireEvent.click(screen.getByRole('button', { name }));
+};
+
 const bandService = { id: 'srv-sax', name: 'Sax on the rooftop', price: 400, unit: 'flat', is_active: true };
 
 async function openComposer(initialData: Record<string, unknown> = quote) {
   render(<QuoteCreationWizard initialData={initialData as never} onClose={vi.fn()} onCreate={vi.fn()} holdsDate={false} />);
   await screen.findByText('TOTAL:', undefined, { timeout: 10_000 });
+  unfold();
 }
 
 async function land() {
@@ -141,7 +155,7 @@ describe('quote: nothing from the price list before it has loaded', () => {
   it('a New York band with nothing cached never reads VAT while the pricing loads, then reads Sales tax', async () => {
     pricing.settings = { country: 'US', currency: 'USD', default_vat_rate: 0 };
     await openComposer();
-    fireEvent.click(await screen.findByRole('button', { name: 'Edit billing & terms' }));
+    unfold();
     expect(document.body.textContent).not.toMatch(/VAT|IVA/);
     expect(document.body.textContent).not.toMatch(/Sales tax/i);
     expect(screen.getAllByText('Tax exempt').length).toBeGreaterThan(0);
@@ -154,7 +168,7 @@ describe('quote: nothing from the price list before it has loaded', () => {
   it('a band in Italy with nothing cached reads VAT once its pricing lands (no Sales tax on the way)', async () => {
     pricing.settings = { country: 'IT', currency: 'EUR', default_vat_rate: 22 };
     await openComposer();
-    fireEvent.click(await screen.findByRole('button', { name: 'Edit billing & terms' }));
+    unfold();
     expect(document.body.textContent).not.toMatch(/Sales tax|VAT/);
     await land();
     expect((await screen.findAllByText('VAT exempt')).length).toBeGreaterThan(0);
@@ -164,7 +178,7 @@ describe('quote: nothing from the price list before it has loaded', () => {
     localStorage.setItem('bandwith_pricing_settings_b1', JSON.stringify({ country: 'US', currency: 'USD' }));
     pricing.settings = { country: 'US', currency: 'USD', default_vat_rate: 0 };
     await openComposer();
-    fireEvent.click(await screen.findByRole('button', { name: 'Edit billing & terms' }));
+    unfold();
     expect(screen.getAllByText('Sales tax exempt').length).toBeGreaterThan(0);
     expect(screen.queryAllByText('Tax exempt')).toEqual([]);
   }, 20_000);
@@ -199,14 +213,16 @@ describe('quote: nothing from the price list before it has loaded', () => {
     );
     await screen.findByText('Editing', undefined, { timeout: 10_000 });
     await new Promise((r) => setTimeout(r, 50));
-    expect(document.body.textContent).toMatch(/Net €999/);
-    expect(document.body.textContent).not.toMatch(new RegExp(`Net €${(preset.price * 4).toLocaleString('en-US')}\\b`));
+    unfold();
+    expect(document.body.textContent).toMatch(/€999/);
+    expect(document.body.textContent).not.toMatch(new RegExp(`€${(preset.price * 4).toLocaleString('en-US')}\\b`));
   }, 20_000);
 
   it('after the band’s list landed, a later offline answer (the defaults) does not replace it', async () => {
     pricing.settings = { country: 'US', currency: 'USD', custom_services: [bandService] };
     const view = render(<QuoteCreationWizard initialData={quote as never} onClose={vi.fn()} onCreate={vi.fn()} holdsDate={false} />);
     await screen.findByText('TOTAL:', undefined, { timeout: 10_000 });
+    unfold();
     await land();
     expect(await screen.findByRole('button', { name: /Sax on the rooftop/ })).toBeTruthy();
 
@@ -226,6 +242,7 @@ describe('quote: nothing from the price list before it has loaded', () => {
     const onCreate = vi.fn();
     const view = render(<QuoteCreationWizard initialData={quote as never} onClose={vi.fn()} onCreate={onCreate} holdsDate={false} />);
     await screen.findByText('TOTAL:', undefined, { timeout: 10_000 });
+    unfold();
     await land();
     fireEvent.click(await screen.findByRole('button', { name: /Sax on the rooftop/ }));
     expect(document.body.textContent).toMatch(/\$400/);
@@ -248,6 +265,7 @@ describe('quote: nothing from the price list before it has loaded', () => {
     const el = () => <QuoteCreationWizard initialData={quote as never} onClose={vi.fn()} onCreate={onCreate} holdsDate={false} />;
     const view = render(el());
     await screen.findByText('TOTAL:', undefined, { timeout: 10_000 });
+    unfold();
     await land();
     fireEvent.click(await screen.findByRole('button', { name: /Sax on the rooftop/ }));
 
@@ -268,6 +286,7 @@ describe('quote: nothing from the price list before it has loaded', () => {
     const el = () => <QuoteCreationWizard initialData={quote as never} onClose={vi.fn()} onCreate={vi.fn()} holdsDate={false} />;
     const view = render(el());
     await screen.findByText('TOTAL:', undefined, { timeout: 10_000 });
+    unfold();
     await land();
     expect(await screen.findByRole('button', { name: /Sax on the rooftop/ })).toBeTruthy();
 
@@ -292,6 +311,7 @@ describe('quote: Save and Send wait for the band’s price list', () => {
     const onCreate = vi.fn();
     render(<QuoteCreationWizard initialData={quote as never} onClose={vi.fn()} onCreate={onCreate} holdsDate={false} />);
     await screen.findByText('TOTAL:', undefined, { timeout: 10_000 });
+    unfold();
     fireEvent.click(screen.getByRole('button', { name: 'Save draft' }));
     expect(onCreate).not.toHaveBeenCalled();
 
@@ -309,6 +329,7 @@ describe('quote: Save and Send wait for the band’s price list', () => {
     const onCreate = vi.fn();
     render(<QuoteCreationWizard initialData={quote as never} onClose={vi.fn()} onCreate={onCreate} holdsDate={false} />);
     await screen.findByText('TOTAL:', undefined, { timeout: 10_000 });
+    unfold();
     await land();
     fireEvent.click(screen.getByRole('button', { name: 'Save draft' }));
     // Save asks for the list again; still offline, the answer is the defaults again.
@@ -365,7 +386,7 @@ describe('quote: lineup and production priced only from the band’s list', () =
   it('production can’t be priced from the defaults while the list loads; then the band’s own fee', async () => {
     pricing.settings = { country: 'US', currency: 'USD', production_standard_fee: 450, production_pro_fee: 900 };
     await openComposer();
-    fireEvent.click(await screen.findByRole('button', { name: 'Edit production & travel' }));
+    unfold();
     const pro = () => screen.getAllByRole('radio', { name: 'Pro PA' })[0] as HTMLButtonElement;
     expect(pro().disabled).toBe(true);
 
@@ -400,6 +421,7 @@ describe('quote: the price list sets the quote up once, from the band’s own li
     );
     const view = render(el(4));
     await screen.findByText('TOTAL:', undefined, { timeout: 10_000 });
+    unfold();
     await land();
 
     // Back online: the members' list refreshes and the band's own list lands.
@@ -422,8 +444,9 @@ describe('quote: the price list sets the quote up once, from the band’s own li
     );
     const view = render(el(4));
     await screen.findByText('TOTAL:', undefined, { timeout: 10_000 });
+    unfold();
     await land();
-    fireEvent.click(await screen.findByRole('button', { name: 'Edit billing & terms' }));
+    unfold();
     fireEvent.change(screen.getAllByLabelText('Booking deposit')[0], { target: { value: '20' } });
 
     view.rerender(el(5));
@@ -445,6 +468,7 @@ describe('quote: a waiting save is safe', () => {
     const onCreate = vi.fn();
     render(el(onCreate));
     await screen.findByText('TOTAL:', undefined, { timeout: 10_000 });
+    unfold();
     await land();
     pricing.fallback = false;
     pricing.settings = { country: 'US', currency: 'USD', default_vat_rate: 0, default_deposit_rate: 50 };
@@ -460,6 +484,7 @@ describe('quote: a waiting save is safe', () => {
     const onCreate = vi.fn();
     render(el(onCreate));
     await screen.findByText('TOTAL:', undefined, { timeout: 10_000 });
+    unfold();
     fireEvent.click(screen.getAllByRole('button', { name: 'Share' })[0]);
     fireEvent.click(screen.getByRole('button', { name: 'Save draft' }));
     await land();
@@ -473,6 +498,7 @@ describe('quote: a waiting save is safe', () => {
     const onCreate = vi.fn();
     render(el(onCreate));
     await screen.findByText('TOTAL:', undefined, { timeout: 10_000 });
+    unfold();
     fireEvent.click(screen.getByRole('button', { name: 'Save draft' }));
     fireEvent.click(screen.getAllByRole('button', { name: 'Share' })[0]);
     await land();
@@ -485,7 +511,7 @@ describe('quote: a waiting save is safe', () => {
     const onCreate = vi.fn();
     render(el(onCreate));
     await screen.findByText('TOTAL:', undefined, { timeout: 10_000 });
-    fireEvent.click(await screen.findByRole('button', { name: 'Edit production & travel' }));
+    unfold();
     fireEvent.click(screen.getAllByRole('radio', { name: 'Separate fee' }).slice(-1)[0]);
     fireEvent.change(screen.getAllByLabelText(/One-way distance in/)[0], { target: { value: '100' } });
     fireEvent.change(screen.getAllByLabelText(/^Travel fee/)[0], { target: { value: '150' } });
@@ -501,6 +527,7 @@ describe('quote: a waiting save is safe', () => {
     const onCreate = vi.fn();
     render(el(onCreate));
     await screen.findByText('TOTAL:', undefined, { timeout: 10_000 });
+    unfold();
     await land();
     expect(screen.getAllByText("Your price list isn't available offline.").length).toBeGreaterThan(0);
     pricing.fallback = false;
@@ -515,6 +542,7 @@ describe('quote: a waiting save is safe', () => {
     const onCreate = vi.fn();
     const view = render(el(onCreate));
     await screen.findByText('TOTAL:', undefined, { timeout: 10_000 });
+    unfold();
     fireEvent.click(screen.getByRole('button', { name: 'Save draft' }));
     bandState.band = { id: 'b2', name: 'Velvet Static', members: [] };
     view.rerender(el(onCreate));
@@ -528,7 +556,7 @@ describe('quote: a waiting save is safe', () => {
     const onCreate = vi.fn();
     render(el(onCreate));
     await screen.findByText('TOTAL:', undefined, { timeout: 10_000 });
-    fireEvent.click(await screen.findByRole('button', { name: 'Edit billing & terms' }));
+    unfold();
     fireEvent.change(screen.getAllByLabelText('Booking deposit')[0], { target: { value: '20' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save draft' }));
     await land();
@@ -542,7 +570,7 @@ describe('quote: a waiting save is safe', () => {
     const onCreate = vi.fn();
     render(el(onCreate));
     await screen.findByText('TOTAL:', undefined, { timeout: 10_000 });
-    fireEvent.click(await screen.findByRole('button', { name: 'Edit production & travel' }));
+    unfold();
     fireEvent.click(screen.getAllByRole('radio', { name: 'Separate fee' }).slice(-1)[0]);
     fireEvent.change(screen.getAllByLabelText(/One-way distance in/)[0], { target: { value: '100' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save draft' }));
@@ -564,6 +592,7 @@ describe('quote: while a save waits, and across bands', () => {
     const onCreate = vi.fn();
     render(<QuoteCreationWizard initialData={quote as never} onClose={vi.fn()} onCreate={onCreate} holdsDate={false} />);
     await screen.findByText('TOTAL:', undefined, { timeout: 10_000 });
+    unfold();
     const holding = () => screen.queryAllByRole('status').filter((el) => el.textContent === 'Loading your price list…');
     expect(holding()).toEqual([]);
     fireEvent.click(screen.getByRole('button', { name: 'Save draft' }));
@@ -579,8 +608,9 @@ describe('quote: while a save waits, and across bands', () => {
     const el = () => <QuoteCreationWizard initialData={quote as never} onClose={vi.fn()} onCreate={onCreate} holdsDate={false} />;
     const view = render(el());
     await screen.findByText('TOTAL:', undefined, { timeout: 10_000 });
+    unfold();
     await land();
-    fireEvent.click(await screen.findByRole('button', { name: 'Edit billing & terms' }));
+    unfold();
     fireEvent.click(screen.getAllByRole('switch', { name: 'Multi-option proposal comparison table' })[0]);
     bandState.band = { id: 'b2', name: 'Velvet Static', members: [] };
     pricing.settings = { country: 'IT', currency: 'EUR', default_vat_rate: 22 };
@@ -598,6 +628,7 @@ describe('quote: while a save waits, and across bands', () => {
     const onCreate = vi.fn();
     render(<QuoteCreationWizard initialData={quote as never} onClose={vi.fn()} onCreate={onCreate} holdsDate={false} />);
     await screen.findByText('TOTAL:', undefined, { timeout: 10_000 });
+    unfold();
     await land();
     const pickFrom = async (field: string, value: string) => {
       fireEvent.click(screen.getAllByRole('button', { name: `Pick from the list: ${field}` })[0]);
@@ -608,7 +639,7 @@ describe('quote: while a save waits, and across bands', () => {
     await pickFrom('Guest count', '200');
     await pickFrom('Number of sets', '3');
     await pickFrom('Mins per set', '90 min');
-    fireEvent.click(await screen.findByRole('button', { name: 'Edit billing & terms' }));
+    unfold();
     fireEvent.click(screen.getAllByRole('switch', { name: 'Multi-option proposal comparison table' })[0]);
     await pickFrom('Musicians for option B', '7');
     // Typing next to the chevron still works.
@@ -626,8 +657,9 @@ describe('quote: while a save waits, and across bands', () => {
     const onCreate = vi.fn();
     render(<QuoteCreationWizard initialData={quote as never} onClose={vi.fn()} onCreate={onCreate} holdsDate={false} />);
     await screen.findByText('TOTAL:', undefined, { timeout: 10_000 });
+    unfold();
     await land();
-    fireEvent.click(await screen.findByRole('button', { name: 'Edit billing & terms' }));
+    unfold();
     fireEvent.click(screen.getAllByRole('switch', { name: 'Multi-option proposal comparison table' })[0]);
     const list = screen.getAllByRole('list', { name: 'Options side by side' })[0];
     const cards = within(list).getAllByTestId('quote-option-card');
@@ -649,6 +681,7 @@ describe('quote: while a save waits, and across bands', () => {
     const onCreate = vi.fn();
     render(<QuoteCreationWizard initialData={quote as never} onClose={vi.fn()} onCreate={onCreate} holdsDate={false} />);
     await screen.findByText('TOTAL:', undefined, { timeout: 10_000 });
+    unfold();
     fireEvent.click(screen.getByRole('button', { name: 'Preview & send' }));
     // Nothing is drawn from the defaults while the band's list loads.
     await screen.findByText('Preparing the quote…', undefined, { timeout: 10_000 });
@@ -673,10 +706,11 @@ describe('quote: while a save waits, and across bands', () => {
     const onCreate = vi.fn();
     render(<QuoteCreationWizard initialData={quote as never} onClose={vi.fn()} onCreate={onCreate} holdsDate={false} />);
     await screen.findByText('TOTAL:', undefined, { timeout: 10_000 });
+    unfold();
     await land();
     // A $400 add-on: every option's gross fee must be at least that.
     fireEvent.click(await screen.findByRole('button', { name: /Sax on the rooftop/ }));
-    fireEvent.click(await screen.findByRole('button', { name: 'Edit billing & terms' }));
+    unfold();
     fireEvent.click(screen.getAllByRole('switch', { name: 'Multi-option proposal comparison table' })[0]);
     const cards = within(screen.getAllByRole('list', { name: 'Options side by side' })[0]).getAllByTestId('quote-option-card');
     fireEvent.change(within(cards[0]).getByRole('spinbutton', { name: /Gross fee for option A/ }), { target: { value: '300' } });
@@ -721,8 +755,9 @@ describe('quote: travel worked out from the venue', () => {
     const onCreate = vi.fn();
     render(<QuoteCreationWizard initialData={quote as never} onClose={vi.fn()} onCreate={onCreate} holdsDate={false} />);
     await screen.findByText('TOTAL:', undefined, { timeout: 10_000 });
+    unfold();
     await land();
-    fireEvent.click(screen.getAllByRole('button', { name: 'Teatro Dal Verme' })[0]);
+    pickVenue('Teatro Dal Verme');
     fireEvent.click(screen.getByRole('button', { name: 'Save draft' }));
     await act(async () => { await new Promise((r) => setTimeout(r, 20)); });
     expect(onCreate).not.toHaveBeenCalled();
@@ -739,8 +774,9 @@ describe('quote: travel worked out from the venue', () => {
     const onCreate = vi.fn();
     render(<QuoteCreationWizard initialData={quote as never} onClose={vi.fn()} onCreate={onCreate} holdsDate={false} />);
     await screen.findByText('TOTAL:', undefined, { timeout: 10_000 });
-    fireEvent.click(screen.getAllByRole('button', { name: 'Teatro Dal Verme' })[0]);
-    fireEvent.click(await screen.findByRole('button', { name: 'Edit production & travel' }));
+    unfold();
+    pickVenue('Teatro Dal Verme');
+    unfold();
     fireEvent.click(screen.getAllByRole('radio', { name: 'Client arranged' }).slice(-1)[0]);
     await land();
     await releaseRoute();
@@ -770,9 +806,10 @@ describe('quote: a venue’s route that is out of date', () => {
     const onCreate = vi.fn();
     render(el(onCreate));
     await screen.findByText('TOTAL:', undefined, { timeout: 10_000 });
+    unfold();
     await land();
-    fireEvent.click(screen.getAllByRole('button', { name: 'Teatro Dal Verme' })[0]);
-    fireEvent.click(await screen.findByRole('button', { name: 'Edit production & travel' }));
+    pickVenue('Teatro Dal Verme');
+    unfold();
     fireEvent.click(screen.getAllByRole('radio', { name: 'Separate fee' }).slice(-1)[0]);
     fireEvent.change(screen.getAllByLabelText(/One-way distance in/)[0], { target: { value: '50' } });
     await release();
@@ -789,8 +826,9 @@ describe('quote: a venue’s route that is out of date', () => {
     const onCreate = vi.fn();
     const view = render(el(onCreate));
     await screen.findByText('TOTAL:', undefined, { timeout: 10_000 });
+    unfold();
     await land();
-    fireEvent.click(screen.getAllByRole('button', { name: 'Teatro Dal Verme' })[0]);
+    pickVenue('Teatro Dal Verme');
     bandState.band = { id: 'b2', name: 'Velvet Static', members: [] };
     route.km = 40;
     view.rerender(el(onCreate));
@@ -808,8 +846,9 @@ describe('quote: a venue’s route that is out of date', () => {
     const onCreate = vi.fn();
     render(el(onCreate));
     await screen.findByText('TOTAL:', undefined, { timeout: 10_000 });
+    unfold();
     await land();
-    fireEvent.click(screen.getAllByRole('button', { name: 'Teatro Dal Verme' })[0]);
+    pickVenue('Teatro Dal Verme');
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     try {
       fireEvent.click(screen.getByRole('button', { name: 'Save draft' }));
@@ -829,11 +868,12 @@ describe('quote: a venue’s route that is out of date', () => {
     const onCreate = vi.fn();
     render(el(onCreate));
     await screen.findByText('TOTAL:', undefined, { timeout: 10_000 });
+    unfold();
     await land();
-    fireEvent.click(screen.getAllByRole('button', { name: 'Teatro Dal Verme' })[0]);
+    pickVenue('Teatro Dal Verme');
     await release();
     route.km = 300;
-    fireEvent.click(screen.getAllByRole('button', { name: 'Blue Note' })[0]);
+    pickVenue('Blue Note');
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     try {
       fireEvent.click(screen.getByRole('button', { name: 'Save draft' }));

@@ -9,7 +9,7 @@
 import { FIT, FitText } from '@/app/components/bw/FitText';
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { semitoneLabel } from '@/lib/transpose';
-import { AccText } from '@/app/components/ui/Accidentals';
+import { AccText, NoteText } from '@/app/components/ui/Accidentals';
 import { ChevronDown, ChevronLeft, ChevronRight, Minus, Pause, Play, Plus, Square, X } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
 import { useT } from '@/lib/i18n';
@@ -492,7 +492,7 @@ const StateButton: React.FC<{
             style={{ backgroundColor: accent }}
           >
             <Play className="w-6 h-6 shrink-0 @max-[560px]:hidden" />
-            {words(t('Resume'), place, undefined, false, true)}
+            {words(t('Resume'), place && <NoteText text={place} />, undefined, false, true)}
           </button>
           <button type="button" data-from-top onClick={press(onPlay)} className="flex-[1_1_7rem] @max-[560px]:flex-[1_1_5rem] max-w-full min-h-12 @max-[300px]:order-first @max-[300px]:col-span-full px-3 @max-[560px]:px-2 rounded-[28px] border border-white/40 text-white bw-label-xs text-center" style={MONO}>
             {t('From the top')}
@@ -744,7 +744,7 @@ export const StageV2Options: React.FC<OptionsSheetProps> = (p) => {
             <span className="flex flex-col min-w-0">
               <span className="bw-body">{t('Arrangement')}</span>
               <span className="bw-label-xs text-white/60 truncate" style={MONO}>
-                {p.arrangement.words}
+                <NoteText text={p.arrangement.words} />
               </span>
             </span>
             <ChevronRight className="w-5 h-5 shrink-0 text-white/60" />

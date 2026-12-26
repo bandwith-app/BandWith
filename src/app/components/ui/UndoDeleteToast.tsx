@@ -16,6 +16,7 @@ import {
   undoDelete,
   useDeferredDeletes,
 } from '@/lib/deferredDelete';
+import { NoteText } from '@/app/components/ui/Accidentals';
 
 const FAILURE_MS = 8_000;
 
@@ -63,7 +64,7 @@ export const UndoDeleteToast: React.FC = () => {
           style={{ bottom: 'var(--bw-toast-bottom)' }}
         >
           <span className="flex-1 min-w-0 bw-label-md line-clamp-2 [overflow-wrap:anywhere]">
-            {latest.message ?? t('Deleted “{name}”', { name: latest.label })}
+            <NoteText text={latest.message ?? t('Deleted “{name}”', { name: latest.label })} />
             {more > 0 && <span className="text-white/70"> {t('+{count} more', { count: more })}</span>}
           </span>
           <button
@@ -73,7 +74,7 @@ export const UndoDeleteToast: React.FC = () => {
               haptic.tap();
               undoDelete(latest.key);
             }}
-            className="shrink-0 h-10 min-w-11 px-4 rounded-full bg-accent text-accent-foreground bw-label-sm flex items-center gap-2 cursor-pointer active:scale-[var(--press-scale,0.97)] transition-transform"
+            className="shrink-0 h-11 min-w-11 px-4 rounded-full bg-accent text-accent-foreground bw-label-sm flex items-center gap-2 cursor-pointer active:scale-[var(--press-scale,0.97)] transition-transform"
           >
             <RotateCcw className="w-4 h-4" aria-hidden />
             {t('Undo')}

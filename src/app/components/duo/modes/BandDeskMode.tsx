@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { EventMark, type EventKind } from '@/app/components/bw';
-import { ChevronRight, Plus } from '@/app/components/icons';
+import { ChevronRight, MapPin, Plus } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
 import { money } from '@/lib/currency';
 import { haptic } from '@/lib/haptics';
@@ -31,7 +31,7 @@ export interface DeskGig {
   loadIn?: string | null;
   soundcheck?: string | null;
   start?: string | null;
-  /** Names of the musicians on the gig. */
+  /** Names, where no `facts` are given. */
   lineup?: string[];
   /** Shown to admins only. */
   fee?: number | string | null;
@@ -69,6 +69,10 @@ export interface DeskActionItem {
 export interface BandDeskModeProps {
   nextGig: DeskGig | null;
   isAdmin: boolean;
+  /** Under the poster's times: who is in and what is missing, or my answer and fee (Home's DeskFacts). */
+  facts?: React.ReactNode;
+  /** Directions to the place on the poster. */
+  onDirections?: () => void;
   /** Older desk list; ignored when `turn` is given. */
   actionItems?: DeskActionItem[];
   /**
@@ -99,11 +103,13 @@ export interface BandDeskModeProps {
   zIndex?: number;
 }
 
-export const GigPoster: React.FC<{ gig: DeskGig | null; isAdmin: boolean; loading?: boolean; onOpen?: () => void }> = ({
+export const GigPoster: React.FC<{ gig: DeskGig | null; isAdmin: boolean; loading?: boolean; onOpen?: () => void; facts?: React.ReactNode; onDirections?: () => void }> = ({
   gig,
   isAdmin,
   loading,
   onOpen,
+  facts,
+  onDirections,
 }) => {
   const t = useT();
   // The clock and Wi-Fi sit on the poster: they take its text's tone. A full-screen page over Home
@@ -176,14 +182,26 @@ export const GigPoster: React.FC<{ gig: DeskGig | null; isAdmin: boolean; loadin
           </dl>
         )}
         <div className="mt-auto flex items-end justify-between gap-4">
-          <p className="bw-body-sm min-w-0 [overflow-wrap:anywhere]">
-            {gig.lineup && gig.lineup.length > 0 ? gig.lineup.join(' · ') : <span className="opacity-60">{t('Line-up not set')}</span>}
-          </p>
+          <div className="min-w-0 flex-1">{facts ?? (gig.lineup && gig.lineup.length > 0 && <p className="bw-body-lg [overflow-wrap:anywhere]">{gig.lineup.join(' · ')}</p>)}</div>
           {fee && (
             <p className="flex flex-col items-end shrink-0">
               <span className="bw-label-sm uppercase opacity-85">{t('Fee')}</span>
               <span className="bw-value-md">{fee}</span>
             </p>
+          )}
+          {onDirections && place && (
+            // Above the poster's own tap, which opens the date.
+            <button
+              type="button"
+              onClick={() => {
+                haptic.tap();
+                onDirections();
+              }}
+              className="relative z-[1] shrink-0 min-h-12 px-5 rounded-full inline-flex items-center gap-2 bw-label-sm border-[1.5px] border-current active:scale-[var(--press-scale,0.97)] transition-transform focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current"
+            >
+              <MapPin className="w-4 h-4" aria-hidden />
+              {t('Directions')}
+            </button>
           )}
         </div>
       </div>
@@ -205,6 +223,8 @@ export const GigPoster: React.FC<{ gig: DeskGig | null; isAdmin: boolean; loadin
 export const BandDeskMode: React.FC<BandDeskModeProps> = ({
   nextGig,
   isAdmin,
+  facts,
+  onDirections,
   actionItems = [],
   turn,
   rest,
@@ -319,7 +339,7 @@ export const BandDeskMode: React.FC<BandDeskModeProps> = ({
       zIndex={zIndex}
       displayLabel={t('Next gig')}
       deckLabel={t('Band desk')}
-      display={<GigPoster gig={nextGig} isAdmin={isAdmin} loading={loading} onOpen={onOpenGig} />}
+      display={<GigPoster gig={nextGig} isAdmin={isAdmin} loading={loading} onOpen={onOpenGig} facts={facts} onDirections={onDirections} />}
       deck={deck}
     />
   );

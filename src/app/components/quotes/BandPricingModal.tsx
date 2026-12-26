@@ -10,7 +10,6 @@ import {
   Trash2,
   RotateCcw,
   MapPin,
-  Lock,
   Upload,
   Image,
   Edit3,
@@ -23,8 +22,8 @@ import { Toggle } from '@/app/components/bw';
 import { useLaptopPose } from '@/app/components/duo/FoldSplit';
 import { FoldCard } from '@/app/components/bw/FoldCard';
 import { DotAmount } from '@/app/components/strong/DotAmount';
-import { IconButton, FoldColumn, ScreenHeader } from '@/app/components/bw/Screen';
-import { FormSheet } from '@/app/components/bw/Sheets';
+import { BwSheet, IconButton, FoldColumn, ScreenHeader } from '@/app/components/bw/Screen';
+import { ConfirmSheet, FormSheet } from '@/app/components/bw/Sheets';
 import { PillButton, PillField, Selector } from '@/app/components/bw/Form';
 import { VenueAutocomplete } from '@/app/components/ui/VenueAutocomplete';
 import { useBand } from '@/lib/BandContext';
@@ -770,22 +769,15 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
 
   if (!isAdmin) {
     return (
-      <div className="fixed inset-0 z-[110] bg-black/60 flex items-center justify-center p-4">
-        <div role="alertdialog" aria-modal="true" className="bg-card text-card-foreground p-6 rounded-[24px] max-w-sm w-full text-center flex flex-col items-center gap-4">
-          <span className="w-10 h-10 rounded-full bg-foreground/[0.08] text-destructive flex items-center justify-center">
-            <Lock className="w-5 h-5" />
-          </span>
-          <div className="flex flex-col gap-1">
-            <h3 className="bw-h3 text-foreground">{t('Admin access required')}</h3>
-            <p className="bw-body-sm text-muted-foreground">
-              {t('Only band administrators can access and configure the financial and logistical formulas for this band.')}
-            </p>
-          </div>
-          <PillButton variant="dark" size="md" onClick={onClose}>
-            {t('Close')}
-          </PillButton>
-        </div>
-      </div>
+      <BwSheet
+        open
+        onClose={onClose}
+        zIndex={180}
+        title={t('Only admins')}
+        footer={<PillButton variant="outline" onClick={onClose}>{t('Close')}</PillButton>}
+      >
+        <p className="bw-body-md text-muted-foreground">{t('The band’s admins set the prices and the quotes.')}</p>
+      </BwSheet>
     );
   }
 
@@ -2555,33 +2547,19 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
           {/* Every rate and service, not one part's: at the end of the page. */}
           {pricesReady && (
             <div className="pt-3 px-1">
-              {!confirmingReset ? (
-                <PillButton
-                  size="md"
-                  variant="outline"
-                  fullWidth={false}
-                  icon={<RotateCcw className="w-3.5 h-3.5" />}
-                  onClick={() => setConfirmingReset(true)}
-                >
-                  {t('Reset to recommended defaults')}
-                </PillButton>
-              ) : (
-                <div className="flex items-center justify-between w-full gap-3 py-1 flex-wrap">
-                  <span className="bw-body-sm font-medium text-destructive">{t('Reset rates and services to the recommended defaults? Currency, tax, payment and band details stay as they are.')}</span>
-                  <div className="flex items-center gap-2">
-                    <PillButton size="md" variant="ghost" fullWidth={false} onClick={() => setConfirmingReset(false)}>
-                      {t('Cancel')}
-                    </PillButton>
-                    <button
-                      type="button"
-                      onClick={handleReset}
-                      className="h-11 px-5 rounded-full bg-destructive-solid text-white bw-button-sm active:scale-[0.97] transition-transform"
-                    >
-                      {t('Confirm reset')}
-                    </button>
-                  </div>
-                </div>
-              )}
+              <PillButton size="md" variant="outline" fullWidth={false} icon={<RotateCcw className="w-3.5 h-3.5" />} onClick={() => setConfirmingReset(true)}>
+                {t('Reset to recommended defaults')}
+              </PillButton>
+              <ConfirmSheet
+                open={confirmingReset}
+                title={t('Reset rates and services?')}
+                body={t('They go back to the recommended defaults. Currency, tax, payment and band details stay as they are.')}
+                confirmLabel={t('Reset')}
+                destructive
+                onConfirm={handleReset}
+                onCancel={() => setConfirmingReset(false)}
+                zIndex={180}
+              />
             </div>
           )}
         </div>

@@ -620,8 +620,10 @@ const Avatar: React.FC<{ initials: string }> = ({ initials }) => (
   </span>
 );
 
-const FeeInput: React.FC<{ name: string; value: string; placeholder?: string; onChange: (v: string) => void }> = ({ name, value, placeholder, onChange }) => {
+/** A fee nobody set is an empty field, not a "0" to delete before typing: only a 0 typed here reads as one. */
+const FeeInput: React.FC<{ name: string; value: string; onChange: (v: string) => void }> = ({ name, value, onChange }) => {
   const t = useT();
+  const [typed, setTyped] = useState(false);
   return (
     <label className="flex items-center gap-1 h-10 px-3 rounded-full bg-field border border-border focus-within:border-foreground shrink-0 cursor-text">
       <span className="bw-body-md text-muted-foreground">{sym()}</span>
@@ -630,9 +632,12 @@ const FeeInput: React.FC<{ name: string; value: string; placeholder?: string; on
         inputMode="decimal"
         min="0"
         aria-label={t('Fee for {name}', { name })}
-        value={value}
-        placeholder={placeholder}
-        onChange={(e) => onChange(e.target.value)}
+        value={!typed && Number(value) === 0 ? '' : value}
+        placeholder="0"
+        onChange={(e) => {
+          setTyped(true);
+          onChange(e.target.value);
+        }}
         className="w-16 bg-transparent text-right bw-label-md text-foreground placeholder:text-muted-foreground/60 focus:outline-none"
       />
     </label>
@@ -1090,7 +1095,7 @@ const FeeSheet: React.FC<SheetBase & { lineup: ResolvedMember[]; agreed?: Agreed
     >
       {kind === 'gig' && (
         <div className="flex flex-col gap-3">
-          <Selector selected={tbd} onClick={() => { edited(); setTbd((v) => !v); }}>
+          <Selector className="self-start" selected={tbd} onClick={() => { edited(); setTbd((v) => !v); }}>
             {t('Fee to be discussed (TBD)')}
           </Selector>
           {tbd && <span className="bw-body-sm text-muted-foreground">{t('The gig is confirmed on the calendar; set the fees once the deal is closed.')}</span>}
@@ -1145,7 +1150,7 @@ const FeeSheet: React.FC<SheetBase & { lineup: ResolvedMember[]; agreed?: Agreed
         </p>
       )}
       {agreed && !tbd && !feesNotRead && (
-        <div className="flex flex-col gap-3 rounded-[20px] bg-foreground/[0.06] px-4 py-3" data-testid="fee-agreed">
+        <div className="flex flex-col gap-3 rounded-[20px] bg-card px-4 py-3" data-testid="fee-agreed">
           <div className="flex items-center justify-between gap-3">
             <span className="bw-label-sm text-muted-foreground">
               {agreed.ref ? t('Accepted quote · {ref}', { ref: agreed.ref }) : t('Accepted quote')}
@@ -1161,7 +1166,7 @@ const FeeSheet: React.FC<SheetBase & { lineup: ResolvedMember[]; agreed?: Agreed
                 })}
               </span>
               {match != null ? (
-                <PillButton size="sm" variant="white" fullWidth={false} onClick={() => { edited(); setExtra(match > 0 ? String(match) : ''); }}>
+                <PillButton size="sm" variant="outline" fullWidth={false} onClick={() => { edited(); setExtra(match > 0 ? String(match) : ''); }}>
                   {t('Match the quote')}
                 </PillButton>
               ) : (

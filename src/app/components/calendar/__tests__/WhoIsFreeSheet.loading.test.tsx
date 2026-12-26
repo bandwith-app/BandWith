@@ -25,7 +25,7 @@ describe("Who's free: loading", () => {
   it('shows Loading and no Free cells while the first read is pending', () => {
     mode = 'pending';
     render(ui);
-    expect(screen.getByText('Loading…')).toBeTruthy();
+    expect(screen.getByRole('status', { name: 'Loading' })).toBeTruthy();
     expect(screen.queryByRole('table')).toBeNull();
     expect(screen.queryAllByLabelText(/: Free$/)).toHaveLength(0);
   });
@@ -48,6 +48,6 @@ describe("Who's free: loading", () => {
     const others = [{ userId: 'z', name: 'Dana Whitfield', email: 'dana@example.com' }, members[1]];
     rerender(<WhoIsFreeSheet open onClose={() => {}} bandId="b2" members={others} events={[]} startDay="2026-12-17" today="2026-12-15" currentUserId="me" />);
     expect(screen.queryByRole('table')).toBeNull();
-    expect(screen.getByText('Loading…')).toBeTruthy();
+    expect(screen.getByRole('status', { name: 'Loading' })).toBeTruthy();
   });
 });

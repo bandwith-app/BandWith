@@ -56,7 +56,7 @@ export const SuggestInput = React.forwardRef<HTMLInputElement, SuggestInputProps
               onValueChange(suggestion!.trim());
               inner.current?.focus();
             }}
-            className="absolute right-1.5 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full flex items-center justify-center bg-foreground/[0.08] text-foreground cursor-pointer active:scale-90 transition-transform"
+            className="absolute right-1.5 top-1/2 -translate-y-1/2 w-9 h-9 after:absolute after:-inset-1 after:content-[''] rounded-full flex items-center justify-center bg-foreground/[0.08] text-foreground cursor-pointer active:scale-90 transition-transform"
           >
             <Check className="w-4 h-4" aria-hidden />
           </button>
@@ -88,7 +88,7 @@ export const SuggestionAccept: React.FC<{ value: string; suggestion?: string | n
       data-testid="suggestion-accept"
       onMouseDown={(e) => e.preventDefault()}
       onClick={() => onAccept(s)}
-      className="-mr-2 w-9 h-9 shrink-0 rounded-full flex items-center justify-center bg-foreground/[0.08] text-foreground cursor-pointer active:scale-90 transition-transform"
+      className="relative -mr-2 w-9 h-9 after:absolute after:-inset-1 after:content-[''] shrink-0 rounded-full flex items-center justify-center bg-foreground/[0.08] text-foreground cursor-pointer active:scale-90 transition-transform"
     >
       <Check className="w-4 h-4" aria-hidden />
     </button>

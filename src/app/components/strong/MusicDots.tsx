@@ -2,6 +2,7 @@ import React, { useLayoutEffect, useRef, useState } from 'react';
 import { cn } from '@/app/components/ui/utils';
 import { layLine } from '@/lib/songShape';
 import { watchSize } from '@/lib/watchSize';
+import { NoteText } from '@/app/components/ui/Accidentals';
 
 const ROWS = 3;
 
@@ -60,7 +61,7 @@ export const MusicDots: React.FC<{
         {laid.map((l, i) =>
           fits[i] ? (
             <span key={i} className="absolute top-0 bw-label-xs whitespace-nowrap" style={{ left: `${(l.at / wide) * 100}%` }}>
-              {pieces[i].label}
+              <NoteText text={pieces[i].label} />
             </span>
           ) : null,
         )}

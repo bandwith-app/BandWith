@@ -180,7 +180,7 @@ describe('every watcher of a size goes through watchSize', () => {
     'src/lib/watchSize.ts': 'the helper',
     'src/app/views/HomeView.tsx': 'an empty line across the page, watched for its width alone',
     'src/app/components/chat/ChatDetailModal.tsx': 'scrolls',
-    'src/app/components/dashboard/GigTabs.tsx': 'scrolls',
+    'src/app/components/bw/SegmentedTabs.tsx': 'scrolls',
     'src/app/components/dashboard/StageFollow.tsx': 'notes that it changed',
     'src/app/components/songs/editor/useBars.tsx': 'scrolls',
     'src/app/components/songs/editor/useWordsBox.tsx': 'scrolls',

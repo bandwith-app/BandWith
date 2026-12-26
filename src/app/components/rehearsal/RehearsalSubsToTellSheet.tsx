@@ -49,7 +49,7 @@ export const RehearsalSubsToTellSheet: React.FC<RehearsalTell & { onClose: () =>
       title={toTell.length === 1 ? t('Tell {name}', { name: toTell[0].name }) : t('Tell the booked subs')}
       zIndex={120}
       footer={
-        <PillButton variant="white" onClick={onClose}>
+        <PillButton variant="dark" onClick={onClose}>
           {t('Done')}
         </PillButton>
       }
