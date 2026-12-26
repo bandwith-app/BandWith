@@ -13,7 +13,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Box, Check, Loader2 } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
 import { BwSheet, FormError, PillButton } from '@/app/components/bw';
-import { SectionTitle } from './parts';
+import { EditAction, SectionTitle } from './parts';
 import { HomeLabel } from '@/app/components/home/HomeLabel';
 import { PILL_WRAPS, kitCountsLine } from '@/app/components/gear/KitParts';
 import { generateClientId } from '@/lib/offline/syncQueue';
@@ -190,9 +190,12 @@ export const GigKitSection: React.FC<{
   const failed = <LoadFailed compact message={t('Couldn’t load the gear')} onRetry={() => void retry()} retrying={retrying} />;
   const heading = (title: string, onChange?: () => void) =>
     small ? (
-      <HomeLabel as="h3" link={onChange && { label: t('CHANGE'), onClick: onChange }}>{title}</HomeLabel>
+      <div className="flex items-center gap-3 -mb-2">
+        <HomeLabel as="h3" className="flex-1 min-w-0">{title}</HomeLabel>
+        {onChange && <EditAction ariaLabel={`${t('EDIT')}: ${title}`} onClick={onChange} />}
+      </div>
     ) : (
-      <SectionTitle title={title} actionLabel={onChange && t('CHANGE')} onAction={onChange} />
+      <SectionTitle title={title} actionLabel={onChange && t('EDIT')} onAction={onChange} action="edit" />
     );
   // 12-20 feedback 263: the gear didn't load; the section stays and says so, to members too.
   if (loadError && !making && !tile) {

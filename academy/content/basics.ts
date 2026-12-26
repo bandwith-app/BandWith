@@ -614,7 +614,7 @@ const basics: AreaModule = {
             "**Help & support**, **Export my data** and **Sign out**.",
           ],
         },
-        { type: "p", text: "Close the menu with the close button (**Close Account Hub**) or Back." },
+        { type: "p", text: "To leave, tap another tab or go Back." },
         {
           type: "devices",
           rows: [

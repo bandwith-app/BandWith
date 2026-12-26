@@ -5,7 +5,7 @@ import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import { Package, Loader2, Plus, Trash2, Check, ChevronRight, Music, Mic, Link, Box, Sun, Briefcase, Info, Volume2, Lock } from '@/app/components/icons';
-import { LIST_TITLE } from '@/app/components/home/HomeLabel';
+import { ROW_TITLE } from '@/app/components/home/HomeLabel';
 import { cn } from '@/app/components/ui/utils';
 import { ScreenHeader, IconButton, SearchField, Card, BwSheet } from '@/app/components/bw/Screen';
 import { PillButton, PillField, Selector, FormError } from '@/app/components/bw/Form';
@@ -905,7 +905,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
                     aria-current={selected ? 'true' : undefined}
                     className="flex-1 min-w-0 flex flex-col gap-1 text-left after:absolute after:inset-0 after:rounded-[24px] after:content-['']"
                   >
-                    <span className={LIST_TITLE}>
+                    <span className={ROW_TITLE}>
                       {item.name}
                       {Number(item.quantity) > 1 && <span className="opacity-70 font-normal"> ×{item.quantity}</span>}
                     </span>

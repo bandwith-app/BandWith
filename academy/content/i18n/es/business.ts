@@ -933,7 +933,7 @@ const business: AreaText = {
             { role: "deputy", text: "Solo ve el caché ofrecido en su solicitud. Los admins ven al sustituto reservado en **SUSTITUTOS · {count}** en Caché y pagos, con ese caché descontado del fondo de la banda. En BandWith los sustitutos no se marcan como pagados: págales fuera de la app." },
           ],
         },
-        { type: "devices", rows: [{ devices: ["tablet"], text: "En una tablet, el espacio de trabajo del concierto tiene una pestaña **DINERO** (solo admins) con la misma lista de cachés y pagos." }] },
+        { type: "devices", rows: [{ devices: ["tablet"], text: "En una tablet, la página del concierto tiene una pestaña **DINERO** (solo admins) con la misma lista de cachés y pagos." }] },
       ],
     },
     {

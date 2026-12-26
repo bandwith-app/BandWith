@@ -20,8 +20,8 @@ export const liveV2Texts: AreaText['articles'] = [
         type: "list",
         title: "La franja de arriba",
         items: [
-          "El lugar de la canción en la setlist y su título, por ejemplo “04/12 Superstition”. Una canción quitada por esta noche aparece tachada.",
-          "Bajo el título, **Siguiente** y el título de la canción siguiente, o **Última canción**. Las canciones quitadas por esta noche se saltan.",
+          "Arriba, en pequeño, quién guía: **Diriges tú** para el admin, **Siguiendo** y el nombre del líder para un miembro. Debajo, el lugar de la canción en el setlist y su título, por ejemplo 04/12 Superstition. Una canción saltada esta noche aparece tachada.",
+          "Bajo el título, la tonalidad y los BPM, luego **Siguiente** y el título de la siguiente canción, o **Última canción**. Las canciones saltadas esta noche no cuentan.",
           "Una barra fina con un tramo por cada sección de la canción. Mientras la banda toca, la sección que suena está encendida.",
           "Toca la franja para abrir la setlist. Mientras la lees sigues al líder.",
           "A la derecha hay dos botones redondos: **Opciones** y X (**Salir de Live**). En una pantalla muy estrecha solo está **Opciones**, con la salida dentro.",
@@ -43,7 +43,7 @@ export const liveV2Texts: AreaText['articles'] = [
         items: [
           "**A continuación**, hacia el final de la canción (ver [[live-v2-up-next]]).",
           "Tus notas sobre la canción, cuando están activadas (ver [[my-notes-and-files]]).",
-          "Cuando la última canción de la setlist ha terminado, **Fin del setlist** con el número de canciones tocadas y **Salir del directo**.",
+          "Cuando la última canción de la setlist ha terminado, **Fin del setlist** con el número de canciones tocadas y **Salir de Live**.",
         ],
       },
       {
@@ -95,7 +95,7 @@ export const liveV2Texts: AreaText['articles'] = [
             "La vista de la canción. Solo se ofrecen las vistas que esta canción tiene. **Acordes grandes** muestra el acorde que toca ahora y el siguiente en letra muy grande en lugar de la canción. Se ofrece en una canción con acordes y BPM, y la elección se guarda en este dispositivo.",
           ],
           ["**Tamaño del texto**", "− y + hacen el texto de la canción más pequeño o más grande."],
-          ["**Transponer**", "− y + bajan o suben los acordes un semitono en tu pantalla. Aparece cuando la canción tiene acordes."],
+          ["**Mi tonalidad**", "− y + bajan o suben los acordes un semitono, solo para ti. Aparece cuando la canción tiene acordes."],
           ["**Arreglo**", "Solo admins: el orden en que se tocan las secciones de la canción (ver [[live-v2-arrangement]])."],
           ["**Resaltado en movimiento**", "Activado, el acorde que toca ahora se enciende mientras la banda toca. Desactivado, lo oculta en este dispositivo (ver [[live-v2-chords-on-the-beat]])."],
           ["**Mostrar el siguiente acorde**", "**Desactivada**, **½ tiempo** o **1 tiempo**: con cuánta antelación se marca el contorno del siguiente acorde, en este dispositivo."],
@@ -106,7 +106,7 @@ export const liveV2Texts: AreaText['articles'] = [
           ["Tus notas", "El interruptor y los botones de tus notas sobre esta canción (ver [[my-notes-and-files]])."],
           ["**Cabina: audio desde aquí**", "Los admins, y el miembro elegido como cabina para el evento: hace que este dispositivo sea el que reproduce el audio de las canciones (ver [[stage-manager]]). Cuando reproduce, sus controles vuelven a la pantalla."],
           ["**Pantalla completa**", "Da al Live toda la pantalla. La franja y los botones se quedan."],
-          ["**Salir del directo**", "Cierra el Live."],
+          ["**Salir de Live**", "Cierra el Live."],
         ],
       },
     ],
@@ -187,7 +187,7 @@ export const liveV2Texts: AreaText['articles'] = [
     body: [
       {
         type: "p",
-        text: "Cuando abres el Live sigues al líder. La canción de tu pantalla cambia cuando el líder se mueve, y mientras la banda toca el resaltado avanza con la música. Un solo interruptor vale para las dos cosas: el botón del centro, **Siguiendo**.",
+        text: "Al abrir Live sigues al líder. ¿Aún no hay nadie? En el centro pone **Esperando al líder** y mueves tu pantalla tú. Cuando entra, la canción de tu pantalla cambia cuando se mueve el líder, y mientras la banda toca el resaltado sigue la música. Un interruptor vale para las dos cosas: el botón del centro, **Siguiendo**.",
       },
       {
         type: "steps",
@@ -269,7 +269,7 @@ export const liveV2Texts: AreaText['articles'] = [
     body: [
       {
         type: "p",
-        text: "Hay cuatro formas de ir a otra canción en el Live. Las canciones quitadas por esta noche se saltan.",
+        text: "Hay cuatro formas de ir a otra canción en Live. Las canciones saltadas esta noche se pasan de largo.",
       },
       {
         type: "list",
@@ -318,7 +318,7 @@ export const liveV2Texts: AreaText['articles'] = [
           "Cuando la entrada te nombra a ti, por tu cuenta o por el instrumento que tocas, la tarjeta se rellena con el color de resaltado y dice **Empiezas tú**.",
           "La setlist de un concierto puede llevar su propia entrada para una canción. Gana a la de la canción, detalle por detalle.",
           "En el último tiempo de la cuenta, **Primer acorde** muestra el acorde de la entrada, o si no el primer acorde de la canción.",
-          "Las canciones quitadas por esta noche se saltan: la tarjeta habla de la próxima canción que la banda va a tocar.",
+          "Las canciones saltadas esta noche no cuentan: la tarjeta habla de la próxima canción que tocará la banda.",
           "La última canción no tiene tarjeta. Cuando ha terminado, la pantalla dice **Fin del setlist**.",
         ],
       },

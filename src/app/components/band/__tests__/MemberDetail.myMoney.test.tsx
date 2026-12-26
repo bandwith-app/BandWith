@@ -72,7 +72,8 @@ describe('member page: the "Paid" tile counts only confirmed payouts', () => {
     const t = await tile();
     expect(within(t).getByText(/^[€$]150(\.00)? not confirmed$/)).toBeTruthy();
     // 500 earned - 250 paid - 150 sent.
-    expect(within(t).getByText(/^[€$]250(\.00)? · [€$]100(\.00)? owed$/)).toBeTruthy();
+    expect(within(t).getByText(/^[€$]250(\.00)?$/)).toBeTruthy();
+    expect(within(t).getByText(/^[€$]100(\.00)? owed$/)).toBeTruthy();
     expect(t.getAttribute('aria-label')).toMatch(/^Paid \d{4}: [€$]250(\.00)?, [€$]150(\.00)? not confirmed, [€$]100(\.00)? owed$/);
   });
 
@@ -80,7 +81,8 @@ describe('member page: the "Paid" tile counts only confirmed payouts', () => {
     render(<MemberDetail {...base} member={member('me', 'Marta C.')} viewerId="me" viewerIsAdmin={false} />);
     const t = await tile();
     expect(within(t).queryByText(/not confirmed/)).toBeNull();
-    expect(within(t).getByText(/^[€$]250(\.00)? · [€$]250(\.00)? owed$/)).toBeTruthy();
+    expect(within(t).getByText(/^[€$]250(\.00)?$/)).toBeTruthy();
+    expect(within(t).getByText(/^[€$]250(\.00)? owed$/)).toBeTruthy();
     expect(t.getAttribute('aria-label')).toMatch(/^Paid \d{4}: [€$]250(\.00)?, [€$]250(\.00)? owed$/);
   });
 });
