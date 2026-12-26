@@ -17,8 +17,8 @@ jobs:
       fail-fast: false
       matrix:
         # One server each: the parts run side by side.
-        # band, evening: whole days with three people (App 2.0).
-        part: [rehearse, stage, newcomer, band, evening]
+        # band, evening, quote: whole days with three people (App 2.0).
+        part: [rehearse, stage, newcomer, band, evening, quote]
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
