@@ -2997,7 +2997,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                     {/* Not loaded, not deleted, not exported: said while reading too. */}
                     {editorError && <div className="max-w-[40rem] w-full pb-3"><FormError>{editorError}</FormError></div>}
                     {running && songPages && <div ref={playerDock} data-player-dock className="max-w-[40rem] w-full" />}
-                    <div className={cn('max-w-[40rem] w-full flex items-center gap-3', running && songPages && !editorLoadFailed && 'hidden')}>
+                    <div className={cn('max-w-[40rem] w-full flex flex-wrap items-center gap-3', running && songPages && !editorLoadFailed && 'hidden')}>
                       {editorSongs.length > 0 && running && !songPages && (
                         <PillButton
                           className="flex-1"
