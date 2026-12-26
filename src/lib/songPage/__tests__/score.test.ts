@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { songOf as song } from './fixtures';
 import { demoScore } from './scoreFixtures';
-import { dress, fileCells, link, ownChordNames, partsOf, wordChords } from '../score';
+import { drawnChords } from '../../score/__tests__/drawnChords';
+import { dress, fileCells, link, partsOf, wordChords } from '../score';
 import { followContext } from '@/lib/followTempo';
 import { buildTimeline } from '@/lib/playhead';
 import { roomyBoxes } from '@/app/components/score/ScoreSheet';
@@ -88,11 +89,10 @@ describe('a song of words only: its chords over the notes', () => {
     const { chords } = chordsOf('[Verse]\n[Em7] | [Cmaj7] | [B7b9/D#] | [F#m]\nRain on the avenue\nand nobody home');
     expect(chords!.flat().filter((c) => c !== '/')).toEqual(['E-7', 'C^7', 'B7b9/D#', 'F#-']);
   });
-  it('a chord the engraver has no name for keeps its own', () => {
+  it('a chord the engraver has no name for keeps its own', async () => {
     const s = song('slow-tide'), xml = xmlOf('slow-tide'), said = Array.from({ length: s.bars }, (_, i) => (i === 5 ? ['B7b9/D#'] : []));
-    const l = link(xml, null, s.bars, said)!, d = dress(xml, l, l.parts[0].id, { full: true, signs: true, room })!, n = d.xml.match(/<degree-value>(\d+)/)![1];
-    expect(ownChordNames(30).find((c) => c.degrees.adds[0] === n)?.alternateName).toBe('7♭9');
-    expect(d.xml).toContain('<bass-step>D</bass-step><bass-alter>1</bass-alter>');
+    const l = link(xml, null, s.bars, said)!, d = dress(xml, l, l.parts[0].id, { full: true, signs: true, room })!;
+    expect(await drawnChords(d.xml)).toEqual(['B7♭9/D♯']);
   });
   it('chords over words nobody timed: their bars aren’t known, nothing is guessed', () => {
     expect(chordsOf('[Verse]\n[Am]Rain on the [F]avenue\nand [C]nobody home').chords).toBeNull();

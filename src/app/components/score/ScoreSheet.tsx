@@ -1,9 +1,8 @@
 import React from 'react';
 import { useT } from '@/lib/i18n';
 import type { ScoreForm } from '@/lib/score/parts';
-import { engraverChordNames, engraverRenames } from '@/lib/score/labels';
+import { namedChords, teachChords } from '@/lib/score/labels';
 import { BarsDrawnContext } from '@/lib/songPage/drawnCell';
-import { ownChordNames } from '@/lib/songPage/score';
 import { cn } from '@/app/components/ui/utils';
 
 /**
@@ -292,15 +291,9 @@ export const ScoreSheet: React.FC<{
           rules.MaximumLyricsElongationFactor = 5;
           rules.ChordSymbolTextHeight = 2.4;
         }
-        rules.resetChordAccidentalTexts?.(rules.ChordAccidentalTexts, true);
-        const kinds = lib.ChordSymbolEnum as unknown as Record<string, number>;
-        for (const [name, text] of Object.entries(engraverChordNames())) {
-          if (typeof kinds[name] === 'number') rules.ChordSymbolLabelTexts.setValue(kinds[name], text);
-        }
-        const renames = engraverRenames();
-        for (const c of (rules.CustomChords ?? []) as { alternateName: string }[]) c.alternateName = renames[c.alternateName] ?? c.alternateName;
-        if (page) rules.CustomChords = [...(rules.CustomChords ?? []), ...ownChordNames(lib.ChordSymbolEnum.Tristan)] as typeof rules.CustomChords;
-        await o.load(xml);
+        const text = namedChords(xml);
+        teachChords(lib, rules);
+        await o.load(text);
         if (!live) return;
         osmd.current = o;
         setLoaded(xml);

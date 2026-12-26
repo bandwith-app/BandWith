@@ -5,6 +5,7 @@ import { parseLyrics } from '@/lib/lyrics';
 import { normalizeLyrics } from '@/lib/songFormat';
 import { chordLabel, type ChartBar, type SongChart } from '@/lib/ireal';
 import { KIND, musicXmlForm } from '@/lib/musicxml';
+import { OWN_KIND, ownDegree } from '@/lib/score/labels';
 import { partXml, scoreParts, type ScorePart } from '@/lib/score/parts';
 import { putFor, tagsOf, without, withoutRoad } from '@/lib/score/tags';
 import { withCue } from './bandSigns';
@@ -112,16 +113,11 @@ export interface Sheet { xml: string; cells: string[]; over: Map<number, Over> }
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
 const alter = (a: string) => (a ? (a === 'b' ? -1 : 1) : 0);
 const QUALITY = new Map([...KIND].reverse().map(([k, q]) => [q, k]));
-/** Chords the engraver has no name for ("7♭9", "sus2add13"): it would draw their root alone, another chord. Named here, one number each. */
-const NAMED: string[] = [], FIRST_NAMED = 100;
-const named = (name: string) => { if (!NAMED.includes(name)) NAMED.push(name); return FIRST_NAMED + NAMED.indexOf(name); };
-/** For the engraver's own list of names (ScoreSheet): `kind`, the one these are written under. */
-export const ownChordNames = (kind: number) => NAMED.map((alternateName, i) => ({ alternateName, chordKind: kind, degrees: { adds: [String(FIRST_NAMED + i)], alts: [], subs: [] } }));
 function harmony(tok: string): string {
   const m = tok.match(/^([A-G])([b#]?)(.*?)(?:\/([A-G])([b#]?))?$/);
   if (!m) return tok === 'N.C.' ? '<harmony><root><root-step>C</root-step></root><kind text="N.C.">none</kind></harmony>' : '';
   const [, r, a, q, br, ba] = m, kind = QUALITY.get(q);
-  return `<harmony><root><root-step>${r}</root-step>${a ? `<root-alter>${alter(a)}</root-alter>` : ''}</root>${kind !== undefined ? `<kind>${kind}</kind>` : '<kind>Tristan</kind>'}${br ? `<bass><bass-step>${br}</bass-step>${ba ? `<bass-alter>${alter(ba)}</bass-alter>` : ''}</bass>` : ''}${kind !== undefined ? '' : `<degree><degree-value>${named(chordLabel(`C${q}`).slice(1))}</degree-value><degree-alter>0</degree-alter><degree-type>add</degree-type></degree>`}</harmony>`;
+  return `<harmony><root><root-step>${r}</root-step>${a ? `<root-alter>${alter(a)}</root-alter>` : ''}</root>${kind !== undefined ? `<kind>${kind}</kind>` : OWN_KIND}${br ? `<bass><bass-step>${br}</bass-step>${ba ? `<bass-alter>${alter(ba)}</bass-alter>` : ''}</bass>` : ''}${kind !== undefined ? '' : ownDegree(chordLabel(`C${q}`).slice(1))}</harmony>`;
 }
 /** What the chart says better: it goes, the rest (dynamics, tempo) stays. */
 const strip = (m: string) => withoutRoad(without(m, 'harmony', 'barline', 'print'));
