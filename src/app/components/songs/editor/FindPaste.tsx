@@ -12,7 +12,10 @@ import { pasteStart } from '../LyricsTools';
 import { OpenRow } from './parts';
 
 /** A web search with the song already in it: found there, copied, pasted here. */
-const FindButton: React.FC<{ label: string; short?: boolean; url: string | null; onNoSignal: () => void }> = ({ label, short, url, onNoSignal }) => {
+/** The song has it already: looking for another is the smaller thing. */
+const QUIET = 'border-border';
+
+const FindButton: React.FC<{ label: string; short?: boolean; quiet?: boolean; url: string | null; onNoSignal: () => void }> = ({ label, short, quiet, url, onNoSignal }) => {
   const t = useT();
   const online = useOnline();
   return (
@@ -20,6 +23,7 @@ const FindButton: React.FC<{ label: string; short?: boolean; url: string | null;
       size={short ? 'sm' : 'md'}
       variant="outline"
       fullWidth={false}
+      className={quiet ? QUIET : undefined}
       aria-label={label}
       icon={<Search className="w-4 h-4" />}
       disabled={!url}
@@ -64,18 +68,22 @@ export const FindPaste: React.FC<FindPasteProps> = ({ title, artist, has, onPast
   const offline = noSignal && !online;
   return (
     <div data-find-paste className="flex flex-col gap-3">
+      {!short && has && onOpen && <OpenRow label={t('Edit the lyrics')} hint={t('This song has its lyrics. Pasting replaces them.')} onClick={onOpen} />}
       <div className="flex flex-wrap gap-2">
         <FindButton
           label={short ? t('Find lyrics and chords') : t('Find lyrics')}
           short={short}
+          quiet={has}
           url={named ? webSearchUrl(title, artist, short ? 'lyrics chords' : 'lyrics') : null}
           onNoSignal={() => setNoSignal(true)}
         />
         <PillButton
           aria-label={short ? t('Paste lyrics and chords') : t('Paste lyrics')}
           size={short ? 'sm' : 'md'}
-          variant={has ? 'outline' : 'dark'}
+          // With no title yet, the title is the thing to do.
+          variant={has || !named ? 'outline' : 'dark'}
           fullWidth={false}
+          className={has ? QUIET : undefined}
           icon={<FileText className="w-4 h-4" />}
           onClick={async () => {
             setStart(await pasteStart());
@@ -85,7 +93,7 @@ export const FindPaste: React.FC<FindPasteProps> = ({ title, artist, has, onPast
           {short ? t('Paste', { context: 'verb' }) : t('Paste lyrics')}
         </PillButton>
         {onImport && (
-          <PillButton size="sm" variant="outline" fullWidth={false} icon={<Upload className="w-4 h-4" />} onClick={onImport}>
+          <PillButton size="sm" variant="outline" fullWidth={false} className={has ? QUIET : undefined} icon={<Upload className="w-4 h-4" />} onClick={onImport}>
             {t('Import', { context: 'verb' })}
           </PillButton>
         )}
@@ -95,7 +103,6 @@ export const FindPaste: React.FC<FindPasteProps> = ({ title, artist, has, onPast
       ) : (
         !short && !(has && onOpen) && <Hint>{!named ? t('Write the title first: the search starts from it.') : t('Find them on the web, copy, come back and paste.')}</Hint>
       )}
-      {!short && has && onOpen && <OpenRow label={t('Edit the lyrics')} hint={t('This song has its lyrics. Pasting replaces them.')} onClick={onOpen} />}
       <ChordImportSheet open={open} onClose={() => setOpen(false)} onPick={onPaste} title={title} artist={artist} hasLyrics={has} initialTab="lyrics" start={start ?? {}} timesFor={timesFor} />
     </div>
   );
@@ -109,9 +116,10 @@ export const FindChords: React.FC<{ title: string; artist: string; has: boolean;
   const named = !!title.trim();
   return (
     <div data-find-chords className="flex flex-col gap-3">
+      {has && <OpenRow label={t('Edit the chords')} hint={t('This song has its chords.')} onClick={onOpen} />}
       <div className="flex flex-wrap gap-2">
-        <FindButton label={t('Find chords')} url={named ? webSearchUrl(title, artist, 'chords') : null} onNoSignal={() => setNoSignal(true)} />
-        <PillButton size="md" variant="outline" fullWidth={false} icon={<Upload className="w-4 h-4" />} onClick={onImport}>
+        <FindButton label={t('Find chords')} quiet={has} url={named ? webSearchUrl(title, artist, 'chords') : null} onNoSignal={() => setNoSignal(true)} />
+        <PillButton size="md" variant="outline" fullWidth={false} className={has ? QUIET : undefined} icon={<Upload className="w-4 h-4" />} onClick={onImport}>
           {t('Import chords')}
         </PillButton>
         {children}
@@ -121,7 +129,6 @@ export const FindChords: React.FC<{ title: string; artist: string; has: boolean;
       ) : (
         !has && <Hint>{t('Copied from the web, an iReal Pro link, or a file.')}</Hint>
       )}
-      {has && <OpenRow label={t('Edit the chords')} hint={t('This song has its chords.')} onClick={onOpen} />}
     </div>
   );
 };

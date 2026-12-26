@@ -200,7 +200,7 @@ export const PayoutSheet: React.FC<{
     >
       <div className="dark flex flex-col gap-4">
         {old && (
-          <p role="status" className="bw-body-sm text-warning">
+          <p role="status" className="bw-body-sm text-foreground">
             {oldLine}
           </p>
         )}

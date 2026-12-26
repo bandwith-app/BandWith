@@ -412,7 +412,8 @@ export const MyNotesBar: React.FC<{ className?: string; parts?: 'all' | 'control
     <div className={cn('flex flex-col gap-2', className)}>
       {parts !== 'content' && (
         <div className="flex flex-wrap items-center gap-2">
-          <label className="flex items-center gap-2 min-h-9 cursor-pointer">
+          {/* Live is black in light mode too: the switch takes the dark look there. */}
+          <label className={cn('flex items-center gap-2 min-h-9 cursor-pointer', stage && 'dark')}>
             <Toggle checked={show} onCheckedChange={(v) => withInfo(() => setShow(v))} aria-label={t('My notes')} />
             <span className={cn('bw-label-sm', stage ? 'text-white' : 'text-foreground')}>{t('My notes')}</span>
           </label>

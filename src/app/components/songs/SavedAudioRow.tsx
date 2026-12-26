@@ -14,10 +14,10 @@ import { useT } from '@/lib/i18n';
  * it and the player has it with no internet; take it off again. Not on the
  * web for a Google Drive link: Drive doesn't let other sites fetch its files.
  */
-export const SavedAudioRow: React.FC<{ audioUrl: string }> = ({ audioUrl }) => {
+export const SavedAudioRow: React.FC<{ audioUrl: string; /** Whose recording it is: mine, or the band's that lends it. */ bandId?: string | null }> = ({ audioUrl, bandId }) => {
   const t = useT();
   const refs = useMemo(() => [audioUrl], [audioUrl]);
-  const { audio, cached, downloading, check, prepare, clear } = useAudioDownloads(refs);
+  const { audio, cached, downloading, check, prepare, clear } = useAudioDownloads(refs, bandId);
   const [looked, setLooked] = useState(false);
   useEffect(() => {
     let alive = true;

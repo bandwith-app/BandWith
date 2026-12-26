@@ -1,6 +1,6 @@
 import { test, expect, type App } from '../fixtures';
 import { addGigAbroad, ABROAD_TITLE } from '../support/abroad';
-import { analyticsName } from '../support/hub';
+import { moneyCard, openMoneyPage } from '../support/money';
 
 /**
  * Case 180 (feedback 12-20): one total per currency. The band plays one date abroad,
@@ -10,12 +10,12 @@ import { analyticsName } from '../support/hub';
  */
 const openAnalytics = async (app: App) => {
   await app.editDb((db) => addGigAbroad(db));
-  await app.page.getByRole('button', { name: analyticsName(app) }).filter({ visible: true }).first().click();
-  await app.settle();
+  await openMoneyPage(app);
 };
 
 test('@smoke Analytics: Booked in dollars and Booked in euros, never added together', async ({ app }) => {
   await openAnalytics(app);
+  await moneyCard(app, 'money-overview');
   const booked = app.page.getByTestId('money-tile-booked').filter({ visible: true }).first();
   await expect(booked).toBeVisible();
   // 2026's booked gigs in dollars: 1800 + 3200 + 4500 + 1500 + 2200, never + 2100.
@@ -28,6 +28,7 @@ test('@smoke Analytics: Booked in dollars and Booked in euros, never added toget
 
 test('the gig in euros reads its fee in euros', async ({ app }) => {
   await openAnalytics(app);
+  await moneyCard(app, 'money-profit');
   const row = app.page.getByTestId('money-profit-row').filter({ hasText: ABROAD_TITLE }).first();
   await row.scrollIntoViewIfNeeded().catch(() => {});
   // The profit card shows the latest five; the gig abroad may be behind "Show all".

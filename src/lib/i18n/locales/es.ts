@@ -6427,6 +6427,7 @@ const dict: Dictionary = {
   "Remove my preference": "Quitar mi preferencia",
   "SENT|payout": "ENVIADO",
   "Sent|payout": "Enviado",
+  "ALL SENT": "TODAS ENVIADAS",
   "SHARES LOCKED": "PARTES BLOQUEADAS",
   "Sent, not confirmed": "Enviado, sin confirmar",
   "Sent, not confirmed: {amount}": "Enviado, sin confirmar: {amount}",
@@ -8202,8 +8203,6 @@ const dict: Dictionary = {
   "The band already has {title}, by {artist}.": "La banda ya tiene {title}, de {artist}.",
   "The band already has {title}.": "La banda ya tiene {title}.",
   "Only the title is needed.": "Solo hace falta el título.",
-  "Play uses this one · tap to replace": "Reproducir usa esta · toca para reemplazarla",
-  "For the whole band · tap to replace": "Para toda la banda · toca para reemplazarla",
   "Replace the recording": "Reemplazar la grabación",
   "Replace the score": "Reemplazar la partitura",
   "Score link": "Enlace a la partitura",
@@ -8282,7 +8281,6 @@ const dict: Dictionary = {
   // My songs: a private song in the editor never names a band.
   "Song note": "Nota de la canción",
   "Only you read it": "Solo la lees tú",
-  "Tap to replace": "Toca para reemplazarla",
   "Couldn’t load your genres.": "No se pudieron cargar tus géneros.",
   "They move together": "Se mueven juntos",
   "Transpose down": "Bajar el tono",
@@ -8414,6 +8412,7 @@ const dict: Dictionary = {
   "Repeat signs": "Signos de repetición",
   "Off: every bar, in the order you play it": "Apagado: todos los compases, en el orden en que los tocas",
   "Every bar, in the order you play it": "Todos los compases, en el orden en que los tocas",
+  "Goes on in {n} s": "Sigue en {n} s",
   "Hide the chords": "Ocultar los acordes",
   // A private song that couldn’t be saved
   "Not saved. This song is in another account of yours, or it was deleted.": "No se guardó. Esta canción está en otra cuenta tuya o se eliminó.",
@@ -8425,7 +8424,7 @@ const dict: Dictionary = {
   "Done closes a note for the whole band.": "Hecho cierra una nota para toda la banda.",
   "Done for the whole band": "Hecho para toda la banda",
   "Done: closes this note for the whole band": "Hecho: cierra esta nota para toda la banda",
-  "Ended at {time}": "Terminó a las {time}",
+  'Planned end': 'Fin previsto',
   "in {time}": "en {time}",
   "No gear kit on this gig": "Ningún kit en este concierto",
   "No times yet": "Aún sin horarios",
@@ -8887,6 +8886,17 @@ const dict: Dictionary = {
   "The chords on the words sound in {found}, the song is in {expected}.": "Los acordes de la letra suenan en {found}, la canción está en {expected}.",
   "The chart is in {found}, the song is in {expected}.": "El cuadro está en {found}, la canción está en {expected}.",
   "Chart removed: {what}. Until you save, nothing is lost.": "Cuadro quitado: {what}. Hasta que guardes, no se pierde nada.",
+  "Who sings what changes on 1 line. Mark it again after you accept.": "Quién canta qué cambia en 1 línea. Vuelve a marcarlo después de aceptar.",
+  "Who sings what changes on {count} lines. Mark it again after you accept.": "Quién canta qué cambia en {count} líneas. Vuelve a marcarlo después de aceptar.",
+  "1 bar changed": "1 compás cambiado",
+  "{count} bars changed": "{count} compases cambiados",
+  // The editor: how a chord is added, and where the song goes back.
+  "Tap a chord to change it. To add one, tap a word, then Chord.": "Toca un acorde para cambiarlo. Para añadir uno, toca una palabra y luego Acorde.",
+  "To add a chord, tap a word, then Chord.": "Para añadir un acorde, toca una palabra y luego Acorde.",
+  "Go back in the song": "Volver atrás en la canción",
+  "Travel fee: check it, the place changed": "Coste del viaje: revísalo, el lugar cambió",
+  "The place changed: travel is worked out again": "El lugar cambió: el viaje se calculó de nuevo",
+  "Keep {amount}": "Dejar {amount}",
 };
 
 export default dict;

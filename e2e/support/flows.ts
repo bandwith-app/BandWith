@@ -261,6 +261,16 @@ export async function openCreate(app: App, item: string) {
   await app.settle();
 }
 
+/** The form of a quote, new or saved: its title ("Kind of event and details" on the phone's one page). */
+export async function quoteTitle(app: App): Promise<Locator> {
+  await openRow(app, 'Kind of event and details');
+  return app.page.locator('[data-wizard-type=quote]').filter({ visible: true }).last().getByLabel(app.t('Event title')).filter({ visible: true }).first();
+}
+
+/** One of an accepted quote's steps ("Deposit", "Gig", "Balance"), with its own button. */
+export const quoteStep = (app: App, step: string) =>
+  app.page.getByTestId('quote-next-steps').filter({ visible: true }).last().getByRole('listitem').filter({ hasText: new RegExp(`^${escapeRe(app.t(step))}`) });
+
 /** An open quote's page (2.0): its total is on it in every state. */
 export const quotePage = (app: App) => app.page.getByTestId('quote-total').filter({ visible: true }).last();
 

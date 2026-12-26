@@ -2,13 +2,11 @@ import { test, expect, type App } from '../fixtures';
 import { openRepertoire, openSong, songPage } from '../support/songs';
 
 /**
- * My songs (Repertoire 2.0, migrations 325 to 327; flag my_songs, forced here as docs/flags.md says
- * for test devices): a musician's own songs beside the bands', and what goes from one to the other.
+ * My songs (Repertoire 2.0, migrations 325 to 327; flag my_songs, on for everyone): a musician's own songs beside the bands', and what goes from one to the other.
  */
 async function open(app: App) {
   await app.open('/?demo-fixture=my-songs');
   await app.page.evaluate(() => {
-    localStorage.setItem('bw-my-songs', 'on');
     localStorage.setItem('bw-song-page-v2', 'on');
     localStorage.setItem('bw-song-menus', JSON.stringify({ opened: 2, songs: [] }));
   });

@@ -73,6 +73,8 @@ import {
   roundPercent,
 } from '@/lib/services/quoteMath';
 import { glueLabelToNumber } from '@/lib/glueLabelToNumber';
+import { samePlace } from '@/lib/samePlace';
+import { needsTravelCheck, setTravelCheck } from '@/lib/quoteTravelCheck';
 import {
   getBandPricing,
   isFallbackPricing,
@@ -454,6 +456,8 @@ export function quoteCurrencyFor(initialData: Partial<Quote> | undefined, bandCu
 }
 
 /** What a new quote keeps on the device while it is typed (124). */
+/** The place changed: travel was worked out again, or its fee is the person's to check. */
+type TravelNote = 'again' | 'check' | null;
 interface QuoteWizardDraft {
   quote: Partial<Quote>;
   step: number;
@@ -461,6 +465,9 @@ interface QuoteWizardDraft {
   feeByHand: boolean;
   validityPicked: boolean;
   templateTasks?: QuoteTemplateTask[];
+  /** The place its miles are for, and what is said when it changed (see settleTypedPlace). */
+  travelPlace?: string;
+  travelNote?: TravelNote;
   /** The id it is saved with: the same after the app was closed, so a save whose answer was lost is found. */
   saveAs?: SaveAs;
 }
@@ -615,6 +622,11 @@ const QuoteWizardForm: React.FC<
   const travelFeeTypedRef = useRef(false);
   // A travel mode picked since the last venue: that venue's distance then prices only the fee.
   const travelModeSinceVenueRef = useRef(false);
+  // The place the miles and the fee are for: another one typed over it can't keep them.
+  const travelPlaceRef = useRef(restored?.travelPlace ?? initialData?.venueName ?? '');
+  const [travelNote, setTravelNote] = useState<TravelNote>(restored?.travelNote ?? (needsTravelCheck(initialData?.id) ? 'check' : null));
+  // A new place's answer is on its way: 'typed' says how it went, 'picked' only when nothing was found.
+  const placeChangedRef = useRef<'typed' | 'picked' | null>(null);
   const productionTouchedRef = useRef(!!restored);
   // The band `pricingSettings` came from: after a switch they are another band's (or its
   // fallback) until this band's answer lands (Codex on #593).
@@ -1428,7 +1440,10 @@ const QuoteWizardForm: React.FC<
   // A venue picked by the user: its distance (and fee, and mode) start afresh.
   // The last venue's distance goes at once: a pick whose route fails must never
   // keep showing the distance of the venue before it (owner, Dec 15).
-  const pickVenueForTravel = (venueLoc: string) => {
+  const pickVenueForTravel = (venueLoc: string, name: string) => {
+    placeChangedRef.current = placeChangedRef.current || (travelDistanceKm ?? 0) > 0 || travelFee > 0 ? 'picked' : null;
+    travelPlaceRef.current = name;
+    setTravelNote(null);
     travelFeeTypedRef.current = false;
     travelModeSinceVenueRef.current = false;
     setTravelDistanceKm(undefined);
@@ -1437,6 +1452,9 @@ const QuoteWizardForm: React.FC<
   };
   // No venue yet (TBD): no distance, no travel fee, and no route still on the way.
   const clearVenueTravel = () => {
+    placeChangedRef.current = null;
+    travelPlaceRef.current = '';
+    setTravelNote(null);
     routeSeqRef.current += 1;
     setIsCalculatingDistance(false);
     setVenuePending(null);
@@ -1455,7 +1473,12 @@ const QuoteWizardForm: React.FC<
       pricingSettings.band_origin_address ||
       (selectedBand as any)?.location ||
       (selectedBand as any)?.address;
-    if (!venueLoc || !originAddress) return;
+    const answered = (found: boolean) => {
+      const changed = placeChangedRef.current;
+      placeChangedRef.current = null;
+      if (changed && !(found && changed === 'picked')) setTravelNote(found && !travelFeeTypedRef.current ? 'again' : 'check');
+    };
+    if (!venueLoc || !originAddress) return answered(false);
     const seq = ++routeSeqRef.current;
     setIsCalculatingDistance(true);
     try {
@@ -1469,12 +1492,63 @@ const QuoteWizardForm: React.FC<
         setTravelDistanceKm(distResult.distanceKm);
         setTravelPending(travelFeeTypedRef.current ? null : travelModeSinceVenueRef.current ? 'manual' : 'auto');
       }
+      answered(distResult != null);
+    } catch {
+      if (seq === routeSeqRef.current) answered(false);
     } finally {
       if (seq === routeSeqRef.current) setIsCalculatingDistance(false);
     }
   };
 
+  /** Travel is as the person says: for the place on the quote now, with nothing left to check. */
+  const travelChecked = () => {
+    placeChangedRef.current = null;
+    travelPlaceRef.current = venueName;
+    setTravelNote(null);
+  };
+  /**
+   * A place typed over another (the field left, or Save and Preview pressed): the first one's address, miles and
+   * fee are not this one's. The new miles are asked for; with no answer the quote says the fee is to be checked.
+   * A fee typed by hand stays. The same place written a bit differently changes nothing. True when it changed.
+   */
+  const settleTypedPlace = (): boolean => {
+    const name = venueName.trim();
+    const before = travelPlaceRef.current.trim();
+    if (name === before) return false;
+    if (venueIsTbd(before)) {
+      // Miles or a fee typed before the place had a name are for this one.
+      travelPlaceRef.current = name;
+      return false;
+    }
+    if (samePlace(name, before, [venueAddress, venueCity].filter(Boolean).join(' '))) return false;
+    setVenueAddress('');
+    setVenueCity('');
+    // A saved quote doesn't say who wrote its fee: one its miles don't explain (or can't yet) is the person's.
+    const feeByHand =
+      travelFeeTypedRef.current ||
+      (travelFee > 0 && !travelPending && (!pricingLoaded || !travelDistanceKm || travelFee !== computeTravelFeeForDistance(travelDistanceKm)));
+    travelFeeTypedRef.current = feeByHand;
+    const charged = (travelDistanceKm ?? 0) > 0 || travelFee > 0 || feeByHand || venuePending !== null || isCalculatingDistance;
+    if (venueIsTbd(name) && !feeByHand) {
+      clearVenueTravel();
+      return true;
+    }
+    travelPlaceRef.current = name;
+    if (!charged) return false;
+    setTravelNote(null);
+    setTravelDistanceKm(undefined);
+    if (!feeByHand) {
+      // Who pays for travel was agreed, not worked out: only the fee follows the new place.
+      if (travelMode === 'client_provided') travelModeSinceVenueRef.current = true;
+      setTravelPending('manual');
+    }
+    placeChangedRef.current = 'typed';
+    void handleCalculateDistance(venueIsTbd(name) ? '' : name);
+    return true;
+  };
+
   const handleManualDistanceChange = (kmVal?: number) => {
+    travelChecked();
     // A new distance is priced again, over a fee typed for the old one; a venue's
     // route still on the way doesn't overwrite it.
     routeSeqRef.current += 1;
@@ -2340,6 +2414,8 @@ const QuoteWizardForm: React.FC<
   });
   const handleCreate = (sendImmediately = true, sendToClient = false) => {
     if (submitting) return;
+    // A tap on Save can leave the keyboard, and the place field, where they were.
+    const placeChanged = settleTypedPlace();
     // Review 12-20 #1: an expired quote going to the client (shared, sent, or the update
     // of one the client has) is offered a renewal first: kept on an edit, its date had passed.
     if (
@@ -2375,7 +2451,7 @@ const QuoteWizardForm: React.FC<
       return;
     }
     // A distance still being worked out or priced: the save waits for its fee.
-    if (travelBusy) {
+    if (placeChanged || travelBusy) {
       setPendingCreate({ share: sendImmediately, send: sendToClient, bandId: currentBandId });
       return;
     }
@@ -2429,6 +2505,7 @@ const QuoteWizardForm: React.FC<
     // when nothing was saved (the wizard stays open with everything typed).
     const done = (ok: boolean) => {
       if (ok) deviceDraftRef.current?.clear();
+      if (ok) setTravelCheck(quoteData.id ?? quoteData.saveId, travelNote === 'check');
       settleLeaveSave(w, ok);
     };
     if (pending && typeof (pending as Promise<unknown>).then === 'function') {
@@ -2478,6 +2555,8 @@ const QuoteWizardForm: React.FC<
         routeSeqRef.current += 1;
         setIsCalculatingDistance(false);
         setVenuePending(null);
+        if (placeChangedRef.current) setTravelNote('check');
+        placeChangedRef.current = null;
         // The distance on the quote was the venue before's: cleared (fee 0) unless typed.
         if (!travelFeeTypedRef.current) {
           setTravelDistanceKm(undefined);
@@ -3026,6 +3105,20 @@ const QuoteWizardForm: React.FC<
     );
   };
 
+  /** Never silently: the miles are the new place's, or the fee is to be checked. */
+  const travelChangedLine = travelNote && !isCalculatingDistance && (
+    <div className="flex items-center gap-3">
+      <p role="status" data-testid="quote-travel-changed" className={cn('flex-1 min-w-0 py-1 bw-body-sm text-foreground', travelNote === 'check' && 'font-bold')}>
+        {travelNote === 'check' ? t('Travel fee: check it, the place changed') : t('The place changed: travel is worked out again')}
+      </p>
+      {travelNote === 'check' && travelFeeTypedRef.current && (
+        <PillButton size="sm" variant="outline" fullWidth={false} className="shrink-0" onClick={travelChecked}>
+          {t('Keep {amount}', { amount: formatQuoteMoney(travelFee, currencySymbol, intlLocale()) })}
+        </PillButton>
+      )}
+    </div>
+  );
+
   // 149: the quote's other details (company, indoor or outdoor, special requests,
   // meals, internal notes) were saved but had no field. Folded under More details,
   // open when one is filled in.
@@ -3153,7 +3246,7 @@ const QuoteWizardForm: React.FC<
     setVenueAddress(v.address || '');
     setVenueCity(v.city || '');
     if (v.country) setVenueCountry(v.country);
-    pickVenueForTravel(venueRouteQuery(v));
+    pickVenueForTravel(venueRouteQuery(v), v.name);
   };
 
   const selectPlace: React.ComponentProps<typeof VenueAutocomplete>['onSelect'] = place => {
@@ -3163,7 +3256,7 @@ const QuoteWizardForm: React.FC<
     setVenueAddress(isNamedPlace ? place.address || '' : '');
     if (place.city) setVenueCity(place.city);
     if (place.country) setVenueCountry(place.country);
-    pickVenueForTravel(place.fullAddress || place.address || place.name || place.city || '');
+    pickVenueForTravel(place.fullAddress || place.address || place.name || place.city || '', location);
   };
   // 121: said under the date. A day gone by can be saved (a record), never sent as an offer.
   const datePassed = !isEditing && !!eventDate && eventDate < todayLocal();
@@ -3278,7 +3371,7 @@ const QuoteWizardForm: React.FC<
         <FieldLabel>{t('Venue / location')}</FieldLabel>
         <div className={PILL_WRAP}>
           <MapPin className="w-5 h-5 shrink-0" />
-          <div className="flex-1 min-w-0">
+          <div className="flex-1 min-w-0" onBlur={settleTypedPlace}>
             <VenueAutocomplete
               value={venueName}
               onChange={val => setVenueName(val)}
@@ -3309,6 +3402,7 @@ const QuoteWizardForm: React.FC<
       {countryField}
 
       {renderInlineTravelPill()}
+      {travelChangedLine}
       {hqSettings}
 
       {/* Date */}
@@ -3663,6 +3757,7 @@ const QuoteWizardForm: React.FC<
             setTravelIncluded(id !== 'separate');
             // The mode is the user's now: a waiting distance only prices the fee.
             travelModeSinceVenueRef.current = true;
+            if (id === 'client_provided') travelChecked();
               setTravelPending(p => (p === 'auto' ? 'manual' : p));
             if (id === 'separate' && travelFee === 0 && travelDistanceKm && travelDistanceKm > 0 && !travelFeeTypedRef.current) setTravelPending('manual');
           }}
@@ -3684,6 +3779,7 @@ const QuoteWizardForm: React.FC<
                 // A fee typed by hand wins over one priced from the distance.
                 travelTouchedRef.current = true;
                 travelFeeTypedRef.current = true;
+                travelChecked();
                 setTravelPending(null);
                 setTravelFee(parseFloat(e.target.value) || 0);
               }}
@@ -4059,7 +4155,9 @@ const QuoteWizardForm: React.FC<
           </FormRow>
         </div>
         <FormRow label={t('Place')} testId="quote-row-place">
-          <VenueAutocomplete value={venueName} onChange={val => setVenueName(val)} onSelect={selectPlace} placeholder={t('Venue or address')} className={ROW_FIELD} />
+          <div onBlur={settleTypedPlace}>
+            <VenueAutocomplete value={venueName} onChange={val => setVenueName(val)} onSelect={selectPlace} placeholder={t('Venue or address')} className={ROW_FIELD} />
+          </div>
           {isTbdVenue ? (
             // The band's own recent venues (gigs and quotes, latest first), or "not known yet".
             <div role="group" aria-label={t('Recent venues')} className="flex flex-wrap gap-2 pt-1 pb-2">
@@ -4077,7 +4175,10 @@ const QuoteWizardForm: React.FC<
               <p className="bw-body-sm text-muted-foreground pb-1 [overflow-wrap:anywhere]">{[venueAddress, venueCity].filter(Boolean).join(', ')}</p>
             )
           )}
-          <div className="pt-1 pb-2 empty:hidden">{renderInlineTravelPill(true)}</div>
+          <div className="pt-1 pb-2 empty:hidden">
+            {renderInlineTravelPill(true)}
+            {travelChangedLine}
+          </div>
         </FormRow>
         <FoldCard
           bare
@@ -4419,6 +4520,7 @@ const QuoteWizardForm: React.FC<
       setPricingMissing('option');
       return;
     }
+    settleTypedPlace();
     setSendPreviewOpen(true);
   };
   const docClientKey = clientEmail.trim() || clientName.trim();
@@ -4558,7 +4660,7 @@ const QuoteWizardForm: React.FC<
   }
   const deviceDraft = useFormDraft<QuoteWizardDraft>(
     draftKey,
-    { quote: draftQuote, step: 0, packageId: selectedPackageId, feeByHand: baseFeeManuallyEdited, validityPicked, templateTasks: draftTasks, saveAs: saveAsRef.current },
+    { quote: draftQuote, step: 0, packageId: selectedPackageId, feeByHand: baseFeeManuallyEdited, validityPicked, templateTasks: draftTasks, travelPlace: travelPlaceRef.current, travelNote, saveAs: saveAsRef.current },
     typedDirty
   );
   deviceDraftRef.current = deviceDraft;
@@ -4711,6 +4813,7 @@ const QuoteWizardForm: React.FC<
       lang={docLang}
       busy={busy}
       pending={travelBusy}
+      travelCheck={travelNote === 'check'}
       onSend={() => {
         setSendPreviewOpen(false);
         handleCreate(true, true);

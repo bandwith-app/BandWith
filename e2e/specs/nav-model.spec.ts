@@ -4,6 +4,8 @@ import type { Locator, Page } from '@playwright/test';
 import path from 'node:path';
 import { escapeRe, eventDetail, isWide, openCreate, SEED, systemBack, quoteMore } from '../support/flows';
 import { hubRow, openHub, openHubPage } from '../support/hub';
+import { serveTrack } from '../support/practice';
+import { playOnPage, transport } from '../support/songs';
 
 /**
  * One navigation model (src/app/nav, Dec 20 feedback block 2): one item says
@@ -223,8 +225,8 @@ test.describe('navigation model', () => {
     await app.settle();
     await visible(app, /^Rooftop set/).click();
     await app.settle();
-    // It opens for reading (12-20 case 51): Practice setlist is its button.
-    const setlist = app.page.getByRole('button', { name: app.t('Practice setlist'), exact: true }).filter({ visible: true });
+    // It opens for reading (12-20 case 51): Play setlist is its button (Practice setlist before 2.0).
+    const setlist = app.page.getByRole('button', { name: app.t('Play setlist'), exact: true }).filter({ visible: true });
     await expect(setlist).toHaveCount(1);
     // Sideways the rail (with its tabs) folds while the setlist is open.
     const back = app.page.getByTestId('section-back');
@@ -259,7 +261,7 @@ test.describe('navigation model', () => {
 
   test('7: Cancel on a quote’s edit returns to that quote', async ({ app }) => {
     await openQuote(app);
-    await paneWith(app, /Rachel Kim/i).last().getByRole('button', { name: /^Edit/i }).first().click();
+    await quoteMore(app, 'Edit quote');
     await app.settle();
     await expect(app.page.locator('[data-wizard-type=quote]').filter({ visible: true })).not.toHaveCount(0);
     await app.page.getByRole('button', { name: new RegExp(`^(${app.t('Cancel')}|${app.t('Close quote wizard')})$`) }).filter({ visible: true }).first().click();
@@ -367,19 +369,20 @@ test.describe('navigation model', () => {
     }, root);
 
   test('26: a chat opened with a song playing has no player over it; a suggestion being heard rests above it', async ({ app }) => {
+    await serveTrack(app);
     await openHubPage(app, 'Repertoire');
     await app.page.getByTestId('rep-song-row').filter({ hasText: 'Ferry Lights', visible: true }).first().click();
     await app.settle();
-    await app.page.getByTestId('song-page').getByRole('button', { name: new RegExp(app.t('Practice')) }).filter({ visible: true }).first().click();
-    // In Practice the player is in the page (12-20 case 47)…
-    await expect(app.page.getByRole('region', { name: app.t('Practice player') })).toBeVisible({ timeout: 15_000 });
+    // The song plays on its page, its player in the page (12-20 case 47; Practice before 2.0)…
+    await playOnPage(app);
+    await expect(transport(app)).toBeVisible();
     await app.settle();
     const chat = ((await app.readDb()).chats as Array<{ id: string }>)[0].id;
     await push(app.page, { screen: 'chat', chatId: chat });
     await app.settle();
     await expect(app.page.locator('.bw-chat-detail').last()).toBeVisible();
     // …and the music stops with it (owner, 12-22). Beside the Repertoire (two columns) it goes on, its player over that list.
-    await expect(app.page.getByRole('region', { name: app.t('Practice player') })).toHaveCount(0);
+    await expect(transport(app)).toHaveCount(0);
     const beside = await app.page.evaluate(() => document.documentElement.hasAttribute('data-bw-two-pane'));
     await expect(app.page.getByRole('region', { name: app.t('Now playing') })).toHaveCount(beside ? 1 : 0);
     if (beside) expect(await coveredByPlayer(app.page, '.bw-chat-detail')).toEqual([]);

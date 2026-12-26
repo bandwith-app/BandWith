@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { keepVoiceParts, stripVoiceMarkers } from '../voiceParts';
+import { keepVoiceParts, stripVoiceMarkers, voicesLost } from '../voiceParts';
 
 // Plain text boxes (song form, a member's correction, the review) show the
 // lyrics without the {bv}…{/bv} markers; the parts stay with their lines.
@@ -69,4 +69,12 @@ describe('keepVoiceParts', () => {
     expect(random).toHaveLength(300);
     for (const [band, text, kept] of random) expect(keepVoiceParts(band, text)).toBe(kept);
   });
+
+  it.each([
+    ['a few words marked on a line that changed', 'One\nPaper {bv}(ooh){/bv} boats\n{v2}Hey{/v2}', 'One\nPaper (ooh) ships\nHo', 1],
+    ['a whole line changed keeps its voice', '{bv}Ooh{/bv}\nTwo', 'Aah\nTwo', 0],
+    ['moved, or taken away: nothing changes', 'One\nPaper {bv}(ooh){/bv} boats\n{v2}Hey{/v2}\nFour', 'Paper (ooh) boats\nOne\nFour', 0],
+    ['lines changed and one more: no place to tell by', '{bv}Ooh{/bv}\n{v2}Hey{/v2}', 'Aah\nHo\nNew', 2],
+    ['nobody marked', 'One', 'Two', 0],
+  ])('who sings changes on: %s', (_n, band, text, lines) => expect(voicesLost(band, text)).toBe(lines));
 });

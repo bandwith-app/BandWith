@@ -1,5 +1,6 @@
 import { test, expect, type App } from '../fixtures';
-import { openRepertoire, openSong, songPage } from '../support/songs';
+import { openRepertoire, openSong, playOnPage, songPage, transport } from '../support/songs';
+import { serveTrack } from '../support/practice';
 import { calendarScreen, chatScreen, lastTabName } from '../support/tabs';
 
 /**
@@ -97,29 +98,35 @@ test.describe('desktop, three columns', () => {
   });
 
   test('the player stays whole above the song in the right column', async ({ app }) => {
-    // Practice has its player in the reader (case 47).
-    const player = app.page.getByRole('region', { name: app.t('Practice player') });
+    await serveTrack(app);
     await openRepertoire(app);
     await openSong(app, 'Ferry Lights');
-    await songPage(app).getByRole('button', { name: new RegExp(app.t('Practice')) }).filter({ visible: true }).first().click();
-    await expect(player).toBeVisible({ timeout: 15_000 });
-    await app.settle();
-    const hidden = await player.evaluate((el) => {
-      const b = el.getBoundingClientRect();
-      const out: string[] = [];
-      for (const x of [b.left + 28, b.left + b.width / 4, b.left + b.width / 2, b.right - b.width / 4, b.right - 28])
-        for (const y of [b.top + 14, b.top + b.height / 2, b.bottom - 14]) {
-          const hit = document.elementFromPoint(x, y);
-          if (!el.contains(hit)) out.push(`${Math.round(x)},${Math.round(y)}`);
-        }
-      return out;
-    });
-    expect(hidden, 'no part of the player is under another layer').toEqual([]);
-    const vp = app.page.viewportSize()!;
-    const box = (await player.boundingBox())!;
-    expect(box.x + box.width).toBeLessThanOrEqual(vp.width);
-    await player.getByRole('button', { name: app.t('Close the player') }).click();
-    await expect(player).toHaveCount(0);
+    // The song plays on its own page (Repertoire 2.0): its player first, then the mini player over another song.
+    await playOnPage(app);
+    const whole = async (player: ReturnType<App['page']['locator']>) => {
+      await app.settle();
+      const hidden = await player.evaluate((el) => {
+        const b = el.getBoundingClientRect();
+        const out: string[] = [];
+        for (const x of [b.left + 28, b.left + b.width / 4, b.left + b.width / 2, b.right - b.width / 4, b.right - 28])
+          for (const y of [b.top + 14, b.top + b.height / 2, b.bottom - 14]) {
+            const hit = document.elementFromPoint(x, y);
+            if (!el.contains(hit)) out.push(`${Math.round(x)},${Math.round(y)}`);
+          }
+        return out;
+      });
+      expect(hidden, 'no part of the player is under another layer').toEqual([]);
+      const vp = app.page.viewportSize()!;
+      const box = (await player.boundingBox())!;
+      expect(box.x + box.width).toBeLessThanOrEqual(vp.width);
+    };
+    await whole(transport(app));
+    await app.page.getByTestId('rep-song-row').filter({ hasText: 'Paper Boats', visible: true }).first().click();
+    const mini = app.page.getByRole('region', { name: app.t('Now playing') });
+    await expect(mini).toBeVisible();
+    await whole(mini);
+    await mini.getByRole('button', { name: app.t('Close the player') }).click();
+    await expect(mini).toHaveCount(0);
   });
 });
 

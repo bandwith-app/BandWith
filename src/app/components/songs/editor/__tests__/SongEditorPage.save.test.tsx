@@ -407,6 +407,42 @@ describe('the Chart, corrected by hand (block 8)', () => {
     expect(pad()!.textContent).toContain('Bar 2 · Verse');
   });
 
+  it('the next key goes on to the next bar, its chords selected: a letter writes over them', () => {
+    open({ chord_chart: written });
+    tab('Chart');
+    fireEvent.click(bar(/^Bar 1, Verse 1/));
+    const input = () => field() as HTMLInputElement;
+    input().focus();
+    fireEvent.change(input(), { target: { value: 'Bm7 E' } });
+    fireEvent.submit(input().closest('form')!);
+    expect(pad()!.textContent).toContain('Bar 2 · Verse');
+    expect(input().value).not.toBe('Bm7 E');
+    expect([input().selectionStart, input().selectionEnd]).toEqual([0, input().value.length]);
+  });
+
+  it('every D.S. and D.C. is behind one button that says which one the bar has', () => {
+    open({ chord_chart: written });
+    tab('Chart');
+    fireEvent.click(bar(/^Bar 1, Verse 1/));
+    fireEvent.click(within(pad()!).getByRole('button', { name: 'Repeats' }));
+    const backs = () => within(pad()!).getByRole('button', { name: /^Go back in the song/ });
+    const shown = () => !within(pad()!).getByRole('button', { name: 'D.S. al Coda' }).className.split(' ').includes('hidden');
+    expect(backs().textContent).toBe('D.S. / D.C.');
+    expect(shown()).toBe(false);
+    fireEvent.click(backs());
+    expect(backs().getAttribute('aria-expanded')).toBe('true');
+    expect(shown()).toBe(true);
+    fireEvent.click(within(pad()!).getByRole('button', { name: 'D.S. al Coda' }));
+    // Chosen: the button carries it, the others fold away. Opened again, a tap takes it off.
+    expect(backs().textContent).toBe('D.S. al Coda');
+    expect(shown()).toBe(false);
+    expect(bar(/^Bar 1, Verse 1/).getAttribute('aria-label')).toContain('D.S. al Coda');
+    fireEvent.click(backs());
+    fireEvent.click(within(pad()!).getByRole('button', { name: 'D.S. al Coda' }));
+    expect(backs().textContent).toBe('D.S. / D.C.');
+    expect(save().getAttribute('aria-disabled')).toBe('true');
+  });
+
   it('the last section out: the song has no chart, and Undo brings it back', async () => {
     const one = { v: 1, source: 'ireal', title: 'Brooklyn Nights', sections: [{ label: 'Verse', bars: [{ chords: ['G'] }] }] };
     open({ chord_chart: one });

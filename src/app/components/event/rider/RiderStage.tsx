@@ -371,7 +371,7 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
   // Not read (no signal): never "create" one next to the gig's own.
   const riderUnread = !template && !draft && !!state.settled && !state.riderRead;
   const changedNote = changed && (
-    <section className="rounded-[20px] border-[1.5px] border-warning bg-warning/10 p-4 flex flex-col gap-3" aria-label={t('Changed after the venue agreed')}>
+    <section className="rounded-[20px] border-[1.5px] border-foreground bg-card p-4 flex flex-col gap-3" aria-label={t('Changed after the venue agreed')}>
       <span className="bw-h3 normal-case">{t('Changed after the venue agreed')}</span>
       <span className="bw-body-sm text-muted-foreground">
         {!isAdmin

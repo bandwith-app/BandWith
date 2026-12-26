@@ -88,12 +88,14 @@ export const ImportSheet: React.FC<{
     if (what === 'chords' && lyrics && there === 1 && !songChords(normalizeLyrics(lyrics)).length) return setError(t('No chords in there, only words. Paste lyrics takes those.'));
     // What the song has already is replaced only when asked, or when it is the one thing brought in.
     const only = there === 1;
-    const takeWords = !!lyrics && (only || !words.trim());
+    // Times that fit the song's own words come alone: the band's words and chords stay (a .lrc has no chords).
+    const fitting = !!times && !timesFor.cut && timesFitWords(times, words);
+    const takeWords = !!lyrics && !fitting && (only || !words.trim());
     setError(null);
     setFound(f);
     setOn({
       words: takeWords,
-      times: takeWords && !!times && !timesFor.cut && !timesFor.timed,
+      times: fitting || (takeWords && !!times && !timesFor.cut && !timesFor.timed),
       chart: !!bars && (only || !chart),
       score: !!f.score && (only || !hasScore),
       recording: !!f.recording && (only || !hasRecording),

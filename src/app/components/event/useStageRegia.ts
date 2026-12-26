@@ -68,6 +68,7 @@ const clockNow = () => performance.timeOrigin + performance.now();
 
 interface Options {
   eventId?: string;
+  bandId?: string | null;
   setlistId?: string;
   /** Stage mode is open. */
   open: boolean;
@@ -165,6 +166,7 @@ const IDLE: RegiaPlayerSnapshot = { status: 'idle', positionMs: 0, durationMs: n
  */
 export function useStageRegia({
   eventId,
+  bandId,
   setlistId,
   open,
   isAdmin,
@@ -324,7 +326,7 @@ export function useStageRegia({
   const refs = useMemo(() => songs.map((s) => s.audio).filter((a): a is string => !!a), [songs]);
 
   // Tonight's song files on this device (shared with the gig's "Audio on this device" card).
-  const { audio, audioRef, cached, downloading, prepare, clear: clearAudio } = useAudioDownloads(refs);
+  const { audio, audioRef, cached, downloading, prepare, clear: clearAudio } = useAudioDownloads(refs, bandId);
 
   const turnOn = useCallback(() => {
     if (!available) return;

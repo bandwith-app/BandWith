@@ -1,6 +1,7 @@
 import { describe, it, expect, afterEach, vi } from 'vitest';
 import { render, screen, cleanup } from '@testing-library/react';
 import { OfflineBanner } from '../OfflineBanner';
+import { useShowsStageSong } from '@/lib/stageSong';
 
 vi.stubGlobal(
   'ResizeObserver',
@@ -109,5 +110,35 @@ describe('the bar’s height, published', () => {
     expect(height()).toBe(before);
     frames.forEach((cb) => cb(0));
     expect(height()).not.toBe(before);
+  });
+});
+
+describe('in Live, the bar waits for the next song', () => {
+  const Live = ({ song }: { song: string }) => (useShowsStageSong(song), null);
+  const page = (online: boolean, song: string | null) => (
+    <>
+      <OfflineBanner isOnline={online} wasOffline={false} />
+      {song && <Live song={song} />}
+    </>
+  );
+  const pushed = () => document.documentElement.style.getPropertyValue('--offline-h');
+
+  it('signal lost in a song: nothing moves until the next one', () => {
+    const { rerender } = render(page(true, 'song 1'));
+    rerender(page(false, 'song 1'));
+    expect(screen.queryByRole('status')).toBeNull();
+    expect(pushed()).toBe('');
+    rerender(page(false, 'song 2'));
+    expect(screen.getByRole('status')).toHaveTextContent('You’re offline');
+    // Back in the middle of song 2: the bar stays where it is, with the true words.
+    rerender(page(true, 'song 2'));
+    expect(screen.getByRole('status')).toHaveTextContent('Back online');
+    expect(pushed()).not.toBe('');
+  });
+  it('out of Live it shows at once', () => {
+    const { rerender } = render(page(true, 'song 1'));
+    rerender(page(false, 'song 1'));
+    rerender(page(false, null));
+    expect(screen.getByRole('status')).toHaveTextContent('You’re offline');
   });
 });
