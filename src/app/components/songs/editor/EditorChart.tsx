@@ -17,7 +17,6 @@ import { ChordsCheck } from './ChordsCheck';
 import { EditorNote } from './parts';
 import type { BarsBox } from './useBars';
 import { NAMES } from './useWordsBox';
-import { ShapesButton } from './WordsTools';
 
 /** The song by bars, as the band reads it: a tap on a bar or a section corrects it (useBars). */
 export const EditorChart: React.FC<{
@@ -28,9 +27,9 @@ export const EditorChart: React.FC<{
   onFix: (to: Partial<SongEdit['draft']>) => void;
   onImport: () => void;
   onAnalyze?: () => void;
-  /** On a big screen: the shapes of its chords. */
-  onShapes?: () => void;
-}> = ({ edit, bars, onChange, onFix, onImport, onAnalyze, onShapes }) => {
+  /** The shapes of its chords; on a phone, how it reads too. */
+  look: React.ReactNode;
+}> = ({ edit, bars, onChange, onFix, onImport, onAnalyze, look }) => {
   const t = useT();
   const mine = useOnlyMine();
   const { draft, beforeAnalysis, setBeforeAnalysis } = edit;
@@ -172,11 +171,7 @@ export const EditorChart: React.FC<{
           </div>
         )}
         <p className="bw-body-sm text-muted-foreground">{t('Tap a bar or a section’s name to change it.')}</p>
-        {onShapes && (
-          <span className="ml-auto flex">
-            <ShapesButton onClick={onShapes} />
-          </span>
-        )}
+        <span className="@min-[560px]:ml-auto flex">{look}</span>
       </div>
       <div data-bars className="-mt-2">
         <ChordChartView page chart={out?.chart ?? chart} cells={out?.cells} pick={out ? written(bars.pick, out.cells) : bars.pick} size={24} showSummary={false} className="w-full flex flex-col gap-6" />

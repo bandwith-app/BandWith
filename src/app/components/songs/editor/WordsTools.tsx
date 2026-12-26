@@ -1,5 +1,5 @@
 import React from 'react';
-import { LayoutGrid, Music2, Pencil, Plus } from '@/app/components/icons';
+import { Eye, LayoutGrid, Music2, Pencil, Plus } from '@/app/components/icons';
 import { PillButton } from '@/app/components/bw';
 import { IconButton } from '@/app/components/bw/Screen';
 import { AcademyHelpButton } from '@/app/components/academy/AcademyHelpButton';
@@ -9,6 +9,7 @@ import { useStyleNames, voiceClass, voicePartLabel } from '@/app/components/ui/V
 import { useFlag } from '@/lib/appFlags';
 import { useT } from '@/lib/i18n';
 import { sectionLabel } from '@/lib/songFormat';
+import { inkVar, type Ink } from '@/lib/songPage/inks';
 import { signText } from '@/lib/songPage/signWords';
 import { VOICE_TAGS } from '@/lib/voiceParts';
 import { SideRow } from './parts';
@@ -81,6 +82,30 @@ const Sections: React.FC<{ words: WordsBox; onDone?: () => void; className?: str
   );
 };
 
+/** Opens the colors on a phone: the one in use is seen on it. */
+export const ColorButton: React.FC<{ label: string; now?: Ink; open?: boolean; onClick: () => void }> = ({ label, now, open, onClick }) => {
+  const t = useT();
+  return (
+    <button type="button" data-color-button aria-label={label} aria-expanded={!!open} onClick={onClick} className={cn(CHIP, 'border-foreground border-[1.5px]', open && 'bg-foreground text-background')}>
+      <span
+        aria-hidden
+        className={cn('w-5 h-5 rounded-full flex items-center justify-center', now ? open && 'outline-[1.5px] outline-offset-1 outline-background' : 'border-[1.5px] border-current text-[11px] font-semibold')}
+        style={now ? { background: inkVar(now) } : undefined}
+      >
+        {!now && 'A'}
+      </span>
+      {t('Color')}
+    </button>
+  );
+};
+
+/** The colors on one line: it goes on at the side when they don't all fit. */
+const InkRow: React.FC<{ label: string; value?: Ink; onPick: (ink?: Ink) => void }> = (p) => (
+  <SideRow className="-mx-2 flex-1 min-w-0">
+    <Swatches {...p} className="flex-nowrap" />
+  </SideRow>
+);
+
 /** What a chord that lost its word says: near the caret, wherever the page is. */
 export const lostText = (t: ReturnType<typeof useT>, lost: string[]) =>
   lost.length === 1 ? t('{chord} went with its word. Undo brings it back.', { chord: lost[0] }) : t('{chords} went with their words. Undo brings them back.', { chords: lost.join(', ') });
@@ -96,16 +121,27 @@ export const LostChords: React.FC<{ lost: string[] }> = ({ lost }) => {
 };
 
 /** Over the phone's keys, while the words are written. */
-export const WordsBar: React.FC<{ words: WordsBox; onNames: () => void }> = ({ words, onNames }) => {
+export const WordsBar: React.FC<{ words: WordsBox; onNames: () => void; /** A phone on its side: one row, the page has little room. */ low?: boolean }> = ({ words, onNames, low }) => {
   const t = useT();
   const voicesOn = useFlag('voice_parts');
+  // Open until Done: the next words can take one too.
+  const [coloring, setColoring] = React.useState(false);
+  const { ink } = words;
+  const marks = !words.selected ? null : ink && (coloring || !voicesOn) ? (
+    <InkRow label={t('Color of the words')} value={ink.now} onPick={ink.set} />
+  ) : (
+    <Voices words={words} line className="flex-1 min-w-0" onNames={onNames} />
+  );
   return (
     <div className="flex flex-col gap-2" data-words-bar {...STAY}>
       <LostChords lost={words.lost} />
+      {/* Words selected: who sings them, or their color, on a line of their own; what is under it doesn't move. */}
+      {!low && marks && <div className="flex">{marks}</div>}
       <div className="flex items-center gap-2">
         <ChordButton words={words} />
-        {words.selected ? (
-          <Voices words={words} line className="flex-1 min-w-0" onNames={onNames} />
+        {marks && ink && voicesOn && <ColorButton label={t('Color of the words')} now={ink.now} open={coloring} onClick={() => setColoring(!coloring)} />}
+        {marks ? (
+          low ? marks : <span className="flex-1" />
         ) : (
           <SideRow className="flex-1 min-w-0">
             {words.chords.list.length > 0 && (
@@ -191,20 +227,58 @@ export const ShapesButton: React.FC<{ onClick: () => void }> = ({ onClick }) => 
   );
 };
 
+/** On a phone, over the words and over the chart: how the song reads for the others, and the shapes of its chords. */
+export const LookRow: React.FC<{ onPreview: () => void; onShapes: () => void }> = ({ onPreview, onShapes }) => {
+  const t = useT();
+  return (
+    <div className="flex flex-wrap gap-2" data-look>
+      <button type="button" data-peek onClick={onPreview} className={cn(CHIP, 'border-border')}>
+        <Eye className="w-4 h-4" aria-hidden />
+        {t('Preview')}
+      </button>
+      <ShapesButton onClick={onShapes} />
+    </div>
+  );
+};
+
+/** On a phone, what the chord picked can take: its shape and its color. */
+export const OfChord: React.FC<{ shape: React.ReactNode; color: React.ReactNode; beside?: boolean }> = ({ shape, color, beside }) => (
+  <div className={cn('flex items-center gap-2', beside ? 'shrink-0' : 'flex-wrap')}>
+    {shape}
+    {color}
+  </div>
+);
+
 /** The color of the chord picked, or of all of them. */
-const ChordInks: React.FC<{ chordInk: NonNullable<WordsBox['chordInk']> }> = ({ chordInk }) => {
+export const ChordInks: React.FC<{ chordInk: NonNullable<WordsBox['chordInk']>; /** On a phone it takes the place of the chords, until this. */ onDone?: () => void }> = ({ chordInk, onDone }) => {
   const t = useT();
   const [every, setEvery] = React.useState(false);
   const all = every || !chordInk.setOne;
+  const colors = { label: all ? t('Color of all the chords') : t('Color of this chord'), value: all ? chordInk.all : chordInk.one, onPick: all ? chordInk.setAll : chordInk.setOne! };
+  const whose = chordInk.setOne ? (
+    <Segments value={all ? 'all' : 'one'} onChange={(v) => setEvery(v === 'all')} tabs={[['one', t('This chord')], ['all', t('All the chords')]]} />
+  ) : (
+    <span className="bw-label-sm">{t('All the chords')}</span>
+  );
+  if (onDone)
+    return (
+      <div className="flex flex-col gap-3" data-chord-inks>
+        <div className="flex">
+          <InkRow {...colors} />
+        </div>
+        <div data-done-row className="flex flex-wrap items-center justify-between gap-2">
+          {whose}
+          <PillButton size="md" variant="outline" fullWidth={false} className="ml-auto" onClick={onDone}>
+            {t('Done')}
+          </PillButton>
+        </div>
+      </div>
+    );
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-2" data-chord-inks>
       <span className="bw-label-sm text-muted-foreground">{t('Color')}</span>
-      {chordInk.setOne ? (
-        <Segments value={all ? 'all' : 'one'} onChange={(v) => setEvery(v === 'all')} tabs={[['one', t('This chord')], ['all', t('All the chords')]]} />
-      ) : (
-        <span className="bw-label-sm">{t('All the chords')}</span>
-      )}
-      <Swatches label={all ? t('Color of all the chords') : t('Color of this chord')} value={all ? chordInk.all : chordInk.one} onPick={all ? chordInk.setAll : chordInk.setOne!} />
+      {whose}
+      <Swatches {...colors} />
     </div>
   );
 };

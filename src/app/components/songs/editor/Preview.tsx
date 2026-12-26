@@ -1,5 +1,6 @@
 import React from 'react';
-import { Selector } from '@/app/components/bw/Form';
+import { ChevronLeft } from '@/app/components/icons';
+import { PillButton, Selector } from '@/app/components/bw/Form';
 import { ShapesRow } from '@/app/components/ui/ChordShapes';
 import { inkStyle } from '@/app/components/ui/SongOver';
 import { SongBody } from '@/app/components/ui/SongViews';
@@ -31,7 +32,7 @@ export interface PreviewSong extends Pick<SongContent, 'lyrics' | 'chart' | 'mar
 }
 
 /**
- * "How it reads" (Repertoire 2.0, block 14; big screens): the song as each one in the band will
+ * "How it reads" (Repertoire 2.0, block 14): the song as each one in the band will
  * read it, drawn from the draft while it is written. Nothing of who edits is in it: not their
  * key, their notes, nor what they hid for themselves.
  */
@@ -44,8 +45,10 @@ export const Preview: React.FC<{
   bar?: string | null;
   /** The shapes are being chosen: they are in view. */
   atShapes?: boolean;
+  /** On a phone it is a page of its own: the way back is on it. */
+  back?: { label: string; onClick: () => void };
   className?: string;
-}> = ({ song: now, who, onWho, line, bar, atShapes, className }) => {
+}> = ({ song: now, who, onWho, line, bar, atShapes, back, className }) => {
   const t = useT();
   // The words being typed come first: this page follows a moment later.
   const song = React.useDeferredValue(now);
@@ -73,7 +76,14 @@ export const Preview: React.FC<{
 
   return (
     <aside data-preview-page={view ?? 'empty'} aria-label={t('Preview')} className={cn('min-h-0 min-w-0 flex flex-col bg-background', className)}>
-      <div className="shrink-0 px-5 pt-4 pb-3 flex flex-wrap items-center gap-x-3 gap-y-2">
+      {back && (
+        <div className="shrink-0 px-4 pt-3">
+          <PillButton size="md" variant="outline" fullWidth={false} icon={<ChevronLeft className="w-4 h-4" />} onClick={back.onClick}>
+            {back.label}
+          </PillButton>
+        </div>
+      )}
+      <div className={cn('shrink-0 pt-4 pb-3 flex flex-wrap items-center gap-x-3 gap-y-2', back ? 'px-4' : 'px-5')}>
         <h2 className="bw-label-sm text-muted-foreground flex-1 whitespace-nowrap">{t('How it reads')}</h2>
         <div role="group" aria-label={t('Who reads it')} className="flex flex-wrap gap-1.5">
           {WHO.map(([x, label]) => (
@@ -83,7 +93,7 @@ export const Preview: React.FC<{
           ))}
         </div>
       </div>
-      <div ref={body} data-preview-body className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain px-5 pt-2" style={{ paddingBottom: 'calc(var(--edit-clear, 12px) + 28px)' }}>
+      <div ref={body} data-preview-body className={cn('flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain pt-2', back ? 'px-4' : 'px-5')} style={{ paddingBottom: 'calc(var(--edit-clear, 12px) + 28px)' }}>
         {song.note.trim() && <p className="bw-body-sm text-muted-foreground pb-4 whitespace-pre-wrap [overflow-wrap:anywhere]">{song.note.trim()}</p>}
         {!view ? (
           <p className="bw-body-lg text-muted-foreground pt-2">{song.onPaper ? t('This song has only its score and pages.') : t('Lyrics and chords show here as you write them.')}</p>

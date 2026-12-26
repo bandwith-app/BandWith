@@ -404,8 +404,8 @@ export const EditorDetails: React.FC<EditorDetailsProps> = ({ edit, wide, laptop
             <span className="bw-body-lg">{t('More tools')}</span>
             <span className="bw-body-sm text-muted-foreground">
               {liveV2 && !isNew
-                ? t('Status, genre, transpose, links, tempo changes, lyrics timing. Easier on a tablet or a computer.')
-                : t('Status, genre, transpose, links. Easier on a tablet or a computer.')}
+                ? t('Status, genre, transpose, links, tempo changes, lyrics timing')
+                : t('Status, genre, transpose, links')}
             </span>
           </span>
           <ChevronDown className="w-5 h-5 shrink-0" aria-hidden />
