@@ -46,7 +46,7 @@ import { StatusDot } from '@/app/components/bw/StatusDot';
 import { cn } from '@/app/components/ui/utils';
 import { useRailAction, useRailOwnsChrome } from '@/lib/railActions';
 import { DotText } from '@/app/components/bw';
-import { IconButton, NavBackButton, Tag, BwSheet } from '@/app/components/bw/Screen';
+import { IconButton, NavBackButton, BwSheet } from '@/app/components/bw/Screen';
 import { PillButton, Selector } from '@/app/components/bw/Form';
 import { PollSongsNotSaved } from '@/app/components/rehearsal/PollSongsNotSaved';
 import { usePollSongsWaiting } from '@/lib/pollSongsRetry';
@@ -180,6 +180,7 @@ import { waitingGigSetlist, withWaitingSongs } from '@/lib/offline/gigSetlistKep
 import { subscribeToSyncQueue } from '@/lib/offline/syncQueue';
 import { GigSetlistEditor, useGigSetlistDraft } from '@/app/components/event/GigSetlistEditor';
 import { GigDayCard } from '@/app/components/event/GigDayCard';
+import { BoardCards } from '@/app/components/event/BoardCards';
 import { AttendanceLine } from '@/app/components/event/AttendanceLine';
 import { RehearsalSongs } from '@/app/components/event/RehearsalSongs';
 import { SetlistPreviewCard, SetlistReadOnly, type PreviewSong } from '@/app/components/event/SetlistPreview';
@@ -2401,13 +2402,12 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   const tab = gigTabs ? ((gigTab === 'money' && !isAdmin) || (gigTab === 'rider' && riderHidden) ? 'overview' : gigTab) : null;
   const inOverview = !tab || tab === 'overview';
   const spanAll = tab === 'overview' ? '[column-span:all]' : '';
-  // A full-width row under the two columns: the gap of the last card above it is lost at the
-  // columns' end, so the row brings its own.
   // The rows above the tabs are one full-width block, there from the start: a full-width row that
   // came in later (the answer, once the lineup loads) was drawn under the columns (WebKit).
   const inHead = (rows: React.ReactNode) =>
     tab ? <div className={cn('flex flex-col gap-6 empty:hidden', spanAll)}>{rows}</div> : rows;
-  const spanUnder = cn(spanAll, tab === 'overview' && '@min-[880px]:mt-6');
+  // A full-width row under the two columns (the cards above it carry their own gap: BoardCards).
+  const spanUnder = spanAll;
 
   // Show readiness (upcoming band gigs). Shown once the lineup and setlist
   // are loaded, so it never flashes "no setlist" on the way in.
@@ -2996,6 +2996,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
               <section className="flex flex-col gap-6" aria-label={t('Lineup availability')} {...spot('lineup')} data-spot-around>
                 <SectionTitle
                   title={t('LINEUP')}
+                  action="open"
                   actionLabel={memberCount > 0 ? t('DETAILS') : undefined}
                   onAction={memberCount > 0 ? () => setActiveSheet('lineup') : undefined}
                 />
@@ -3039,17 +3040,22 @@ export const EventDetail: React.FC<EventDetailProps> = ({
               jumpRefs.current.money = isAdmin ? el : null;
             }}
             {...(payoutToConfirm ? {} : spot('fee'))}
-            className="dark bg-sheet text-sheet-foreground rounded-[16px] p-5 flex flex-col gap-4"
+            className="bg-card rounded-[16px] p-5 flex flex-col gap-4"
           >
             <div className="flex items-start justify-between gap-3">
               <div className="flex flex-col gap-1 min-w-0">
                 <span className="bw-label-sm">{feeCardLabel}</span>
-                <DotText text={feeExactValue} size={32} label={myFeeNotRead ? t("Couldn't load this") : feeShownValue} />
+                <span role={myFeeNotRead ? 'img' : undefined} aria-label={myFeeNotRead ? t("Couldn't load this") : undefined} className="bw-h1 tabular-nums">{feeExactValue}</span>
               </div>
-              {isAdmin && depositDue && <Tag variant="accent">{t('DEPOSIT DUE')}</Tag>}
-              {feeTbd && <Tag variant="subtle">{t('To be discussed')}</Tag>}
+              {isAdmin && depositDue && (
+                <span className="bw-label-sm inline-flex items-center gap-1.5 pt-0.5">
+                  <AlertCircle className="w-4 h-4 shrink-0" aria-hidden />
+                  {t('DEPOSIT DUE')}
+                </span>
+              )}
+              {feeTbd && <span className="bw-label-sm text-muted-foreground pt-0.5">{t('To be discussed')}</span>}
               {canEditOverview && lineupReady && (
-                <IconButton label={t('Edit fee')} variant="sheet" size="sm" icon={<Pencil />} onClick={() => openEdit('fee')} />
+                <IconButton label={t('Edit fee')} size="sm" icon={<Pencil />} onClick={() => openEdit('fee')} />
               )}
             </div>
             {offQuote && agreed && (
@@ -3089,7 +3095,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                 )}
               </div>
             )}
-            <PillButton variant="primary" size="md" type="button" onClick={() => setActiveSheet('fee')}>
+            {/* Outlined: the lime one is the page's main action, at the bottom. */}
+            <PillButton variant="outline" size="md" type="button" onClick={() => setActiveSheet('fee')}>
               {isAdmin ? t('FEE & PAYOUTS') : t('PAYOUT DETAILS')}
               <ArrowUpRight className="w-4 h-4" />
             </PillButton>
@@ -3101,7 +3108,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
               </button>
             )}
             {canAskBalance && (
-              <PillButton variant="white" size="md" type="button" onClick={() => setIsBalanceOpen(true)}>
+              <PillButton variant="outline" size="md" type="button" onClick={() => setIsBalanceOpen(true)}>
                 {event.paymentStatus === 'paid' ? t('BALANCE · PAID') : t('FINAL BALANCE')}
                 <ArrowUpRight className="w-4 h-4" />
               </PillButton>
@@ -3140,6 +3147,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                 title={`${isRehearsal ? t('ATTENDANCE') : t('LINEUP')}${
                   memberCount > 0 ? ` · ${confirmedExact}/${memberCount}` : ''
                 }`}
+                action={lineupAction?.label === t('EDIT') ? 'edit' : 'open'}
                 actionLabel={lineupAction?.label}
                 onAction={lineupAction?.run}
               />
@@ -3245,7 +3253,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
             }}
             className="flex flex-col gap-6"
           >
-            <SectionTitle title={t('RIDER & STAGE')} actionLabel={t('OPEN')} onAction={() => setRiderOpen(true)} />
+            <SectionTitle title={t('RIDER & STAGE')} action="open" actionLabel={t('OPEN')} onAction={() => setRiderOpen(true)} />
             <SavedCopyLine savedAt={riderStage.savedAt} />
             <RiderStageCard
               rider={riderStage.rider}
@@ -3270,6 +3278,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
           <section className="flex flex-col gap-6">
             <SectionTitle
               title={t('STUDIO COST')}
+              action="edit"
               actionLabel={canEditOverview ? t('EDIT') : undefined}
               onAction={canEditOverview ? () => openEdit('cost') : undefined}
             />
@@ -3311,6 +3320,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
             <SectionTitle
               title={t('SETLIST')}
               meta={setlistLoading || setlistUnloaded ? undefined : shownSongs === 1 ? t('{count} song', { count: 1 }) : t('{count} songs', { count: shownSongs })}
+              action="edit"
               actionLabel={canEditSetlist || (isAdmin && onEdit && !setlistUnloaded) ? t('EDIT') : undefined}
               onAction={canEditSetlist ? () => openSetlistSheet('edit') : isAdmin && onEdit && !setlistUnloaded ? onEdit : undefined}
             />
@@ -3364,7 +3374,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
           <section className="flex flex-col gap-6" {...spot('setlist')} data-spot-around>
             <SectionTitle
               title={rehearsalSongsTitle(isPast ? null : occurrenceDate(event.date) ?? null, event.time, t)}
-              actionLabel={setlistLoading ? '...' : canEditSetlist ? t('EDIT') : t('SETLIST')}
+              action={!setlistLoading && canEditSetlist ? 'edit' : 'open'}
+              actionLabel={!setlistLoading && canEditSetlist ? t('EDIT') : t('SETLIST')}
               onAction={() => setActiveSheet('setlist')}
             />
             {setlistLoading ? (
@@ -3443,6 +3454,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
           <section className="flex flex-col gap-6" aria-label={t('Notes for the band')} {...spot('notes')} data-spot-around>
             <SectionTitle
               title={t('NOTES FOR THE BAND')}
+              action="edit"
               actionLabel={canEditOverview ? t('EDIT') : undefined}
               onAction={canEditOverview ? () => openEdit('notes') : undefined}
             />
@@ -3554,6 +3566,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
           <section className="flex flex-col gap-6" {...spot('notes')} data-spot-around>
             <SectionTitle
               title={notesTitle}
+              action={canEditOverview ? 'edit' : 'open'}
               actionLabel={canEditOverview ? t('EDIT') : t('DETAILS')}
               onAction={canEditOverview ? () => openEdit('notes') : () => setActiveSheet('notes')}
             />
@@ -3795,9 +3808,11 @@ export const EventDetail: React.FC<EventDetailProps> = ({
           <button
             type="button"
             onClick={handleOpenMaps}
-            aria-label={t('Open {place} in Maps', { place: fullLocationQuery })}
+            // The word on it first: who speaks to the phone says what they read.
+            aria-label={`${t('MAP')} · ${t('Open {place} in Maps', { place: fullLocationQuery })}`}
             title={t('Open {place} in Maps', { place: fullLocationQuery })}
-            className="relative shrink-0 h-7 px-2.5 rounded-full border border-current inline-flex items-center gap-1 bw-label-xs cursor-pointer active:opacity-70 after:absolute after:-inset-2 after:content-['']"
+            // 44 px to touch, more under it than over it: the place's name is right above.
+            className="relative shrink-0 h-7 px-2.5 rounded-full border border-current inline-flex items-center gap-1 bw-label-xs cursor-pointer active:opacity-70 after:absolute after:-inset-x-2 after:-top-1 after:-bottom-3 after:content-['']"
           >
             {t('MAP')}
             <ArrowUpRight className="w-2.5 h-2.5" aria-hidden />
@@ -3809,7 +3824,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
             onClick={editPlace}
             aria-label={t('Edit venue')}
             title={t('Edit venue')}
-            className="relative shrink-0 w-7 h-7 inline-flex items-center justify-center cursor-pointer active:opacity-70 after:absolute after:-inset-2 after:content-['']"
+            className="relative shrink-0 w-7 h-7 inline-flex items-center justify-center cursor-pointer active:opacity-70 after:absolute after:-inset-x-2 after:-top-1 after:-bottom-3 after:content-['']"
           >
             <Pencil className="w-4 h-4" aria-hidden />
           </button>
@@ -4028,14 +4043,15 @@ export const EventDetail: React.FC<EventDetailProps> = ({
 
           {/* ═══ CONTENT SHEET ═══ */}
           {/* A short page (a personal gig, 111) still reaches the bottom of the screen. */}
-          <div className="bw-ed-sheet @container relative -mt-8 grow shrink-0 rounded-t-[32px] bg-background">
+          <div className="bw-ed-sheet @container relative -mt-8 grow shrink-0 flex flex-col rounded-t-[32px] bg-background">
             <div
               className={cn(
-                'mx-auto w-full px-4 flex flex-col gap-6',
+                // Grows on a short page: the bar under it is at the bottom of the window, not in the middle.
+                'mx-auto w-full grow shrink-0 px-4 flex flex-col gap-6',
                 strongGig ? 'pt-4' : 'pt-6',
                 tab ? 'max-w-[1120px] @min-[700px]:px-8' : 'max-w-[640px]',
                 // Overview on a wide window: two columns, like the design's board.
-                tab === 'overview' && '@min-[880px]:block @min-[880px]:columns-2 @min-[880px]:gap-6 @min-[880px]:[&>*]:break-inside-avoid @min-[880px]:[&>*]:mb-6',
+                tab === 'overview' && '@min-[880px]:block @min-[880px]:columns-2 @min-[880px]:gap-6 @min-[880px]:[&>*:not([data-board-card])]:mb-6',
               )}
               style={{ paddingBottom: showAnswerBar ? '24px' : 'calc(var(--safe-bottom) + 48px)' }}
             >
@@ -4118,7 +4134,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                   data-testid="ed-gig-answered"
                   {...spot('answer')}
                   aria-label={t('Your RSVP')}
-                  className={cn('dark bg-sheet text-sheet-foreground rounded-[16px] pl-5 py-3 flex items-center gap-3', canDropOut ? 'pr-3' : 'pr-5')}
+                  className={cn('bg-card rounded-[16px] pl-5 py-3 flex items-center gap-3', canDropOut ? 'pr-3' : 'pr-5')}
                 >
                   <span className="bw-label-sm min-w-0">{t('Your answer')}</span>
                   <span className="flex-1" />
@@ -4197,6 +4213,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                     title={setlistUnloaded ? t('SETLIST') : t('SETLIST · {count}', { count: shownSongs })}
                     // The list below is the editor; the Edit page only when it can't be
                     // (never while the setlist failed to load: 233, its save would replace it).
+                    action="edit"
                     actionLabel={isAdmin && onEdit && !canEditSetlist && !setlistError ? t('EDIT') : undefined}
                     onAction={isAdmin && onEdit && !canEditSetlist && !setlistError ? onEdit : undefined}
                   />
@@ -4235,7 +4252,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
               )}
 
               {tab === 'money' && (
-                <section className="dark bg-sheet text-sheet-foreground rounded-[24px] p-6 flex flex-col gap-3 w-full" aria-label={t('Fee & payouts')}>
+                <section className="bg-card rounded-[24px] p-6 flex flex-col gap-3 w-full" aria-label={t('Fee & payouts')}>
                   <span className="bw-label-xs text-muted-foreground">{t('Admin only')}</span>
                   <FeePayoutsContent
                     isAdmin
@@ -4280,7 +4297,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
               )}
 
               {sectionOrder.map((key) => (
-                <React.Fragment key={key}>{sections[key]}</React.Fragment>
+                <BoardCards key={key} board={tab === 'overview'}>{sections[key]}</BoardCards>
               ))}
             </div>
             {/* The page's end clears the mini player; the bars below stay under it (gate 3, N4). */}

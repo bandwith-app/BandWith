@@ -93,13 +93,13 @@ export async function saveSheet(app: App, sheet: Locator) {
  * The lineup's editor: its EDIT on the page, or, when a gig's day has everyone going and the lineup
  * is a tile alone (phones, 2.0), "Edit lineup" in the sheet the tile opens.
  */
-export async function openLineupEditor(app: App): Promise<Locator> {
-  const edit = sectionEdit(app, 'LINEUP');
+export async function openLineupEditor(app: App, section = 'LINEUP', title = 'Lineup'): Promise<Locator> {
+  const edit = sectionEdit(app, section);
   const tile = eventDetail(app).getByTestId('tile-lineup');
   await expect(edit.or(tile).first()).toBeVisible();
-  if (await edit.isVisible()) return openEditor(app, edit, 'Lineup');
+  if (await edit.isVisible()) return openEditor(app, edit, title);
   await tile.click();
-  return openEditor(app, app.page.getByRole('button', { name: app.t('Edit lineup'), exact: true }), 'Lineup');
+  return openEditor(app, app.page.getByRole('button', { name: app.t('Edit lineup'), exact: true }), title);
 }
 
 /** Who is in the lineup, read where everybody is listed: the sheet the page's lineup opens. */

@@ -77,7 +77,7 @@ function layOut(scroller: HTMLElement) {
   Object.defineProperty(scroller, 'scrollHeight', { configurable: true, value: 3000 });
   scroller.getBoundingClientRect = () => ({ top: 0, bottom: 800, left: 0, right: 0, width: 0, height: 800, x: 0, y: 0, toJSON: () => ({}) }) as DOMRect;
   // Money: the fee card (no title of its own); the others: the section under their title.
-  const money = scroller.querySelector('section.bg-sheet') as HTMLElement;
+  const money = Array.from(scroller.querySelectorAll('section')).find((s) => /band fee/i.test(s.textContent ?? '') && !s.querySelector('h2')) as HTMLElement;
   const titled = (title: string) =>
     Array.from(scroller.querySelectorAll('section')).find((s) => s.querySelector('h2')?.textContent?.trim().startsWith(title)) as HTMLElement;
   const place = (el: HTMLElement, abs: number, height: number) => {

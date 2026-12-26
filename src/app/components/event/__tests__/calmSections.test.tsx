@@ -1,0 +1,48 @@
+import React from 'react';
+import { describe, it, expect, afterEach, vi } from 'vitest';
+import { render, screen, cleanup } from '@testing-library/react';
+import { PaidBadge, SectionTitle, StatusWord } from '../parts';
+import { FeePayoutsContent } from '../FeePayoutsContent';
+import { RsvpChoiceCard } from '../RsvpChoiceCard';
+
+afterEach(cleanup);
+const PILL = /rounded-full|\bh-5\b|\bbg-/;
+
+// ASPETTO.md: facts are words (4), prices never in dots (2), black only for music (3).
+describe('the calm sections of the gig and rehearsal pages', () => {
+  it('a status is a dot and its word, never a pill', () => {
+    render(<><PaidBadge paid /><PaidBadge paid={false} sent /><PaidBadge paid={false} /></>);
+    for (const [word, tone] of [['PAID', 'yes'], ['SENT', 'wait'], ['OWED', 'wait']]) {
+      const said = screen.getByText(word).parentElement!;
+      expect(said.className, word).not.toMatch(PILL);
+      expect(said.querySelector('[data-status]')!.getAttribute('data-status'), word).toBe(tone);
+    }
+  });
+  it('the dot is not read out: the word says it', () => {
+    render(<StatusWord tone="wait">TO DO</StatusWord>);
+    expect(document.querySelector('[data-status]')!.getAttribute('aria-hidden')).toBe('true');
+  });
+  it('the fee is written, not drawn in dots', () => {
+    render(<FeePayoutsContent isAdmin feeLabel="Band fee" feeValue="$1,800" members={[]} bandFund={0} bandFundPct={null} formatMoney={(n) => String(n)} paidSupported />);
+    expect(screen.getByText('$1,800').className).toMatch(/bw-h1/);
+  });
+  it('my answer is on an ordinary card', () => {
+    render(<RsvpChoiceCard title="Are you coming?" current="accepted" onChoose={vi.fn(async () => {})} />);
+    expect(screen.getByRole('region', { name: 'Your RSVP' }).className).not.toMatch(/\bdark\b|bg-sheet/);
+  });
+  it('beside a title: a pencil changes it, an arrow opens it, a button does something', () => {
+    render(<>
+      <SectionTitle title="SETLIST" action="edit" actionLabel="EDIT" onAction={() => {}} />
+      <SectionTitle title="NOTES" action="open" actionLabel="DETAILS" onAction={() => {}} />
+      <SectionTitle title="GEAR" actionLabel="CHANGE" onAction={() => {}} />
+    </>);
+    const edit = screen.getByRole('button', { name: 'EDIT: SETLIST' });
+    expect(edit.textContent).toBe('');
+    expect(edit.querySelector('svg')).toBeTruthy();
+    const open = screen.getByRole('button', { name: 'DETAILS: NOTES' });
+    expect(open.textContent).toBe('DETAILS');
+    expect(open.querySelector('svg')).toBeTruthy();
+    expect(open.className).not.toMatch(/\bborder/);
+    expect(screen.getByRole('button', { name: 'CHANGE: GEAR' }).className).toMatch(/\bborder/);
+  });
+});
