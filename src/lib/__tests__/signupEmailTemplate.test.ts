@@ -18,6 +18,10 @@ const BUILD = Object.values(
   import.meta.glob('../../../supabase/email-templates/_source/build.py', { query: '?raw', import: 'default', eager: true }) as Record<string, string>,
 )[0];
 
+const README = Object.values(
+  import.meta.glob('../../../supabase/email-templates/README.md', { query: '?raw', import: 'default', eager: true }) as Record<string, string>,
+)[0];
+
 const template = (name: string): string => {
   const hit = Object.entries(HTML).find(([file]) => file.endsWith(`/${name}.html`));
   if (!hit) throw new Error(`no template ${name}.html`);
@@ -31,10 +35,19 @@ const LINK = '{{ .ConfirmationURL }}';
 describe('Confirm signup email', () => {
   const html = template('confirm-signup');
 
-  it('shows the code once, large, in its own box', () => {
-    expect(count(html, TOKEN)).toBe(1);
+  it('says the code in the subject and in the preview line, in the words phones look for', () => {
+    // The <title> is the subject to set in the dashboard (README).
+    expect(html).toContain(`<title>Your BandWith code is ${TOKEN}</title>`);
+    expect(html).toContain(`Your BandWith code is ${TOKEN}. Copy it and paste it in the app.`);
+    expect(README).toContain(`Subject in the dashboard: \`Your BandWith code is ${TOKEN}\``);
+  });
+
+  it('shows the code large, in its own box, and nowhere else in the page', () => {
+    expect(count(html, TOKEN)).toBe(3); // subject, preview line, box
+    expect(count(html, 'class="bw-code"')).toBe(1);
+    expect(html).toContain('>Your BandWith code is</div>');
     expect(html).toMatch(/class="bw-code"[^>]*>\{\{ \.Token \}\}<\/div>/);
-    expect(html).toContain('Enter this code in BandWith');
+    expect(html).toContain('Copy this code and paste it in BandWith to finish creating your account.');
   });
 
   it('keeps the confirmation link below the code, as a button and as a link to paste', () => {
@@ -43,7 +56,7 @@ describe('Confirm signup email', () => {
     expect(html).toContain('Confirm with this link');
     expect(html).not.toContain('Or use this link');
     expect(html.indexOf(TOKEN)).toBeGreaterThan(-1);
-    expect(html.indexOf(TOKEN)).toBeLessThan(html.indexOf(`href="${LINK}"`));
+    expect(html.lastIndexOf(TOKEN)).toBeLessThan(html.indexOf(`href="${LINK}"`));
   });
 
   it('still says who it is for and what to do if it was not them', () => {
@@ -68,6 +81,7 @@ describe('every other email', () => {
   it('reauthentication keeps its code and has no link', () => {
     const html = template('reauthentication');
     expect(count(html, TOKEN)).toBe(1);
+    expect(html).toContain('>Your code</div>');
     expect(html).not.toContain(LINK);
   });
 
