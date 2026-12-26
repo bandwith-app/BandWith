@@ -16,6 +16,7 @@ import { TransposeControl, TransposeProvider } from '@/app/components/ui/Transpo
 import { VoiceAssignmentScope } from '@/app/components/songs/WhoSingsWhat';
 import { FromRehearsalStrip } from '@/app/components/songs/FromRehearsalStrip';
 import { MyNotesBar, usePersonalScope } from '@/app/components/songs/PersonalLayer';
+import { useMediaQuery } from '@/app/hooks/useMediaQuery';
 import { useToastClear } from '@/app/hooks/useToastClear';
 import { useRailLayout } from '@/lib/deviceRegions';
 import { usePlayerSide } from '@/lib/musicPlace';
@@ -30,7 +31,7 @@ import { useFit } from '@/lib/songPage/useFit';
 import { wordChords } from '@/lib/songPage/score';
 import { hasRoad } from '@/lib/songPage/play';
 import { keepRepeatSigns, useRepeatSigns } from '@/lib/songPage/prefs';
-import { SongMainRow, SongMenuBar, QuickRow, useTabLabel, type QuickItem } from './SongMenus';
+import { SongMainRow, SongMenuBar, QuickRow, useTabLabel, type QuickItem, type RowMiddle } from './SongMenus';
 import { SizeControl, SongSetupSheet } from './SongSetupSheet';
 import { byAssist, useSongMenus } from './useSongMenus';
 import { FollowArea } from '@/app/components/dashboard/StageFollow';
@@ -40,7 +41,7 @@ import { useBarsName } from './ListenSettings';
 import { SongOptions, type OptionsPage, type SongOptionsProps } from './SongOptions';
 import { PlayPointSheet } from './PlayPointSheet';
 import { CountCard, OutsideFrame, PlayError, SongTransport, usePlayButton, useSourceName } from './SongPlayParts';
-import { NextCard, SetRow, SoonCard, SwipeName, usePlaceInSet } from './SetlistParts';
+import { NextCard, SetRow, SoonCard, SwipeName, TurnButtons, usePlaceInSet } from './SetlistParts';
 import { DotLine, KeyTag, drawnKey } from './SetKey';
 import { useHeadRoom, useMenuRoom } from './useMenuRoom';
 import type { SetlistStart } from './useSetlistStart';
@@ -218,10 +219,7 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
     }
     const see = () => setFull(parseFloat(getComputedStyle(el).fontSize) < shownSize - 0.5);
     see();
-    if (typeof ResizeObserver === 'undefined') return;
-    const ro = new ResizeObserver(see);
-    ro.observe(el);
-    return () => ro.disconnect();
+    return watchSize(el, see);
   }, [chartHere, shownSize, song.id]);
 
   // The page stays where it is when a size, a view or a key moves it: that isn't the reader scrolling.
@@ -455,6 +453,27 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
           : []),
       ];
 
+  // A phone on its side: one row at the bottom, the words keep the rest. What doesn't fit between the views and
+  // Play is one tap away: the quick settings in My setup, the next song's name at the end of the page.
+  const short = useMediaQuery('(max-height: 479px)') && !laptop;
+  const turns = set ? <TurnButtons set={set} onTurn={turn} /> : null;
+  const transport = !outside && (phase === 'playing' || phase === 'paused');
+  const before = <PreviousRecording why={play.previous} song={{ id: song.id, bandId: song.band_id }} className="text-muted-foreground" />;
+  const middle: RowMiddle[] | undefined = !short || counting
+    ? undefined
+    : phase === 'error'
+      ? [{ key: 'error', above: <PlayError play={play} />, node: () => turns }]
+      : transport
+        ? [
+            ...(play.previous ? [] : [{ key: 'transport', node: () => <><div className="flex-1 min-w-[300px]"><SongTransport play={play} /></div>{turns}</> }]),
+            { key: 'over', above: <><SongTransport play={play} />{before}</>, node: () => turns },
+          ]
+        : set
+          ? [{ key: 'next', node: () => <SetRow set={set} onTurn={turn} className="flex-1 min-w-[260px]" /> }, { key: 'turns', node: () => turns }]
+          : quick.length > 0
+            ? [{ key: `quick ${quick.map((q) => `${q.id}${typeof q.value === 'string' ? q.value : semitones}`).join()}`, node: (alone) => <QuickRow items={quick} inline onOpen={alone} /> }, { key: '' }]
+            : undefined;
+
   // A full page: the keyboard and the screen reader start on it, at its title, not on the list it covers.
   React.useEffect(() => {
     if (!pane && !root.current?.contains(document.activeElement)) root.current?.querySelector<HTMLElement>('h1')?.focus({ preventScroll: true });
@@ -669,19 +688,19 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
             {/* Over the words the count has its own place (data-song-dock): one card, never two while this menu goes. */}
             {counting && !(over && away) ? (
               countCard()
-            ) : counting ? null : (
+            ) : counting || middle ? null : (
               <div data-item style={{ ['--i' as string]: 1 }} className="empty:hidden">
                 {phase === 'error' ? (
                   <PlayError play={play} />
-                ) : !outside && (phase === 'playing' || phase === 'paused') ? (
+                ) : transport ? (
                   <>
                     <SongTransport play={play} />
-                    <PreviousRecording why={play.previous} song={{ id: song.id, bandId: song.band_id }} className="text-muted-foreground" />
+                    {before}
                   </>
                 ) : quick.length > 0 ? <QuickRow items={quick} /> : null}
               </div>
             )}
-            {set && !counting && <SetRow set={set} onTurn={turn} />}
+            {set && !counting && !middle && <SetRow set={set} onTurn={turn} />}
             <div data-item className={cn((counting || (empty && !p.canPlay)) && 'hidden')}>
               <SongMainRow
                 tabs={read.tabs}
@@ -691,6 +710,7 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
                 onChords={read.setChords}
                 play={playButton}
                 panelId={panelId}
+                middle={middle}
               />
             </div>
           </div>
