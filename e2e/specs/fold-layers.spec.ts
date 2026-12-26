@@ -1,6 +1,6 @@
 import type { Locator } from '@playwright/test';
 import { test, expect, type App } from '../fixtures';
-import { escapeRe, eventDetail, isWide, leaveBand, openCreate, openEvent, SEED, quoteMore, quotePage } from '../support/flows';
+import { escapeRe, eventDetail, isWide, leaveBand, openCreate, openEvent, openPollBuilder, quoteMore, quotePage, rehearsalPlace, SEED } from '../support/flows';
 import { hubRow, openHub, openHubPage } from '../support/hub';
 import { DUO_KEYBOARD_DECK_H, focusedField, showKeyboard } from '../support/keyboard';
 import { editSongSection } from '../support/songs';
@@ -50,8 +50,7 @@ test.describe('Duo Laptop pose: nothing on the fold', () => {
   });
 
   test('@laptop the poll builder stays off the fold', async ({ app }) => {
-    await openCreate(app, 'New rehearsal');
-    await app.page.getByRole('radio', { name: app.t('Poll availability') }).click();
+    await openPollBuilder(app);
     await expect(app.page.getByRole('textbox', { name: app.t('Poll title'), exact: true }).filter({ visible: true }).first()).toBeVisible();
     await app.check('poll builder');
   });
@@ -559,7 +558,7 @@ test.describe('iPad composers', () => {
 
   test('rehearsal composer: the venue field suggests venues while typing', async ({ app }) => {
     await openCreate(app, 'New rehearsal');
-    const venue = app.page.getByPlaceholder(app.t('Search venue or studio…')).filter({ visible: true }).first();
+    const venue = rehearsalPlace(app);
     await venue.fill('Blackbox');
     await expect(venueSuggestion(app, 'Blackbox').first()).toBeVisible();
     await app.check('rehearsal composer venue');

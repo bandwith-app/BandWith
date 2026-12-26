@@ -1,5 +1,5 @@
 import { test, expect, type App } from '../fixtures';
-import { escapeRe, gigTitle, isWide, openCreate, systemBack } from '../support/flows';
+import { escapeRe, gigTitle, openCreate, rehearsalTitle, systemBack } from '../support/flows';
 
 /**
  * Create wizards (gig, quote, rehearsal): leaving one half-way with
@@ -27,6 +27,7 @@ const leaveSheet = (app: App, w: Wizard) =>
 /** The wizard's first text field, by placeholder or label (the composer labels it). */
 const titleField = (app: App, w: Wizard) =>
   w.kind === 'gig' ? gigTitle(app) :
+  w.kind === 'rehearsal' ? rehearsalTitle(app) :
   app.page
     .getByPlaceholder(app.t(w.title))
     .or(app.page.getByRole('textbox', { name: app.t(w.title), exact: true }))
@@ -36,11 +37,6 @@ const titleField = (app: App, w: Wizard) =>
 async function startAndType(app: App, w: Wizard, text: string) {
   await openCreate(app, w.item);
   await titleField(app, w).fill(text);
-  // Half-way: a rehearsal's next step on phones (a gig and a quote are one page; tablets compose on one screen).
-  if (w.kind === 'rehearsal' && !(await isWide(app))) {
-    await app.page.getByRole('button', { name: new RegExp(`^${escapeRe(app.t('NEXT'))}$`, 'i') }).filter({ visible: true }).last().click();
-    await app.settle();
-  }
 }
 
 const closeWizard = (app: App, w: Wizard) =>
@@ -59,15 +55,8 @@ for (const w of WIZARDS) {
       await expect(leaveSheet(app, w)).toBeHidden();
       await expect(app.page.getByRole('button', { name: app.t(w.close), exact: true }).filter({ visible: true }).first()).toBeVisible();
 
-      // System Back never loses what was typed: it asks right away (gig,
-      // quote) or goes one step back with the text kept and asks on step 1
-      // (rehearsal).
+      // System Back never loses what was typed: one page, so it asks right away.
       await systemBack(app);
-      await app.settle();
-      if (!(await leaveSheet(app, w).isVisible())) {
-        await expect(titleField(app, w), 'system Back keeps the text').toHaveValue(name);
-        await systemBack(app);
-      }
       await expect(leaveSheet(app, w), 'system Back asks too').toBeVisible();
       await leaveSheet(app, w).getByRole('button', { name: app.t('Save draft'), exact: true }).click();
       await expect(leaveSheet(app, w)).toBeHidden();

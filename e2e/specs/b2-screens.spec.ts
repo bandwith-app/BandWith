@@ -2,7 +2,7 @@ import type { Locator } from '@playwright/test';
 import { test, expect, type App } from '../fixtures';
 import { actionError, expectNoRawServerText, expectQuestion, loadFailed, readFaultsFromStart, setReadFaults, setWriteFaults, shot, toast } from '../support/b2';
 import { sectionEdit, editSheet } from '../support/event';
-import { escapeRe, eventDetail, isWide, openCreate, openEvent, SEED, systemBack, openResidency } from '../support/flows';
+import { escapeRe, eventDetail, isWide, offerNextWeek, openCreate, openEvent, openPollBuilder, openResidency, SEED, systemBack } from '../support/flows';
 import { openHub, openHubPage } from '../support/hub';
 import { isLaptop, liveDialog } from '../support/live';
 
@@ -447,14 +447,8 @@ test('@smoke 269: a gear search with no match says so, with Clear', async ({ app
 });
 
 test('@smoke 272: a poll nobody was told about says so, with Send it again', async ({ app }) => {
-  await openCreate(app, 'New rehearsal');
-  await app.page.getByRole('radio', { name: app.t('Poll availability') }).filter({ visible: true }).first().click();
-  await app.settle();
-  await button(app, 'Next week').first().click();
-  const add = button(app, 'Add selected days to poll');
-  if (await add.count()) await add.first().click();
-  else await app.page.getByRole('group', { name: app.t('Candidate days') }).locator('button:not([disabled])').filter({ visible: true }).first().click();
-  await app.settle();
+  await openPollBuilder(app);
+  await offerNextWeek(app, [0, 2]);
   await setWriteFaults(app, { notifications: 'fail' });
   await app.page.getByRole('button', { name: new RegExp(`^${escapeRe(app.t('Publish poll'))}$`, 'i') }).filter({ visible: true }).last().click();
   const error = actionError(app, app.t('Poll saved. The band wasn’t told.'));
