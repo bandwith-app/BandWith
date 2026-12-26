@@ -47,6 +47,18 @@ const Stage = ({ c }: { c: StageLiveControls }) => (
   <StageMode kind="gig" title="Friday" dateLabel="Fri 27 Nov" date="2026-11-27" steps={[]} songs={songs} live={c} onClose={vi.fn()} />
 );
 
+/** 2.0: the strip said "Following Leo" and the button under it "The leader leads". One name in both. */
+describe('Live v2, following', () => {
+  it('says who leads by name, and "The leader leads" only without one', () => {
+    const { rerender } = render(<Stage c={live(null, 0, true, { leaderHere: true, leaderName: 'Leo' })} />);
+    const button = () => document.querySelector('[data-state="following"]');
+    expect(button()).toHaveTextContent('Leo leads');
+    expect(button()).not.toHaveTextContent('The leader leads');
+    rerender(<Stage c={live(null, 0, true, { leaderHere: true, leaderName: null })} />);
+    expect(button()).toHaveTextContent('The leader leads');
+  });
+});
+
 /**
  * 12-14 store capture: offline with no leader connected, a member's Live
  * still said "Following". It now says it waits for the leader and that the
