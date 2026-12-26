@@ -50,13 +50,6 @@ const keyAndTempo = (songKey?: string | null, bpm?: number | null, own?: string 
   return key || bpm ? <span className="whitespace-nowrap">{key && (setShift(songKey, own) ? <KeyTag own={own!} inSet={songKey} /> : <span className="normal-case"><AccText text={key} /></span>)}{key && bpm ? ' · ' : ''}{!!bpm && `${bpm} BPM`}</span> : null;
 };
 
-/** A song's key at the end of its row: "E♭m", never "Ebm" or "EBM". `own`: the song's, when this setlist may play it in another. */
-export const SongKey: React.FC<{ songKey?: string | null; own?: string | null }> = ({ songKey, own }) => {
-  const key = keyText(songKey ?? undefined);
-  if (setShift(songKey, own)) return <KeyTag own={own!} inSet={songKey} className="text-[15px]" />;
-  return key ? <span className="bw-label-md normal-case shrink-0"><AccText text={key} /></span> : null;
-};
-
 /**
  * Where a song is, with its key: "Velvet Static · G", "Only you · C". The key goes with the name's last
  * word and is never alone; a name longer than the line wraps, whole. `after`: what is said of it there.
@@ -83,7 +76,8 @@ export const SongPlace: React.FC<{ name: string; icon?: React.ReactNode; songKey
 /**
  * What stands under a song's title, always in this order (owner, Dec 26): the artist on a line; then where
  * the song is with its key, its tempo and its state. What is missing leaves no space. Whole, never cut.
- * `own`: the song's key, when this list may play it in another. `where`: its SongPlaces, which say the key; without them (one band's own list) the key opens the line.
+ * `where`: its SongPlaces, which say the key; without them (one band's own list, a gig's setlist) the key
+ * opens the line. `own`: the song's key, when it is played here in another: by how much, beside it.
  */
 export const SongFactsRow: React.FC<{ artist?: string | null; songKey?: string | null; own?: string | null; bpm?: number | null; where?: React.ReactNode; state?: string | null; /** Not on the page's own color: the lit row, a sheet. */ on?: boolean }> = ({ artist, songKey, own, bpm, where, state, on }) => {
   const facts = keyAndTempo(where ? null : songKey, bpm, own);

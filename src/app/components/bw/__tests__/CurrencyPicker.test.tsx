@@ -41,18 +41,22 @@ describe('the currency of a new band', () => {
   it.each([['America/New_York', 'USD'], ['Europe/London', 'GBP'], ['Europe/Rome', 'EUR'], ['Europe/Zurich', 'CHF'], ['America/Sao_Paulo', 'USD']])('New band in %s: %s is picked and sent', async (zone, code) => {
     inZone(zone);
     render(<CreateBandModal isOpen onClose={() => {}} />);
+    fireEvent.click(screen.getByRole('button', { name: /^Photo and currency/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Guitar' }));
     expect(screen.getByRole('radio', { name: new RegExp(code) })).toHaveProperty('checked', true);
     fireEvent.change(screen.getByLabelText('Band name'), { target: { value: 'Nina Ortiz Live' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Create band' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Create the band' }));
     await waitFor(() => expect(h.createBand).toHaveBeenCalledWith(expect.objectContaining({ currency: code })));
   });
 
   it('one tap on another one, and that is sent', async () => {
     inZone('America/New_York');
     render(<CreateBandModal isOpen onClose={() => {}} />);
+    fireEvent.click(screen.getByRole('button', { name: /^Photo and currency/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Guitar' }));
     fireEvent.change(screen.getByLabelText('Band name'), { target: { value: 'Nina Ortiz Live' } });
     fireEvent.click(screen.getByRole('radio', { name: /EUR/ }));
-    fireEvent.click(screen.getByRole('button', { name: 'Create band' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Create the band' }));
     await waitFor(() => expect(h.createBand).toHaveBeenCalledWith(expect.objectContaining({ currency: 'EUR' })));
   });
 });

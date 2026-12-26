@@ -551,6 +551,25 @@ html.bw-holding :is(input, textarea, [contenteditable]) {
   min-height: var(--bw-deck-top);
   margin-bottom: 0;
 }
+/* A message alone on its page ("Couldn't load this") lies on the Deck with its buttons. */
+[data-bw-posture="tabletop"] .bw-fold-message {
+  padding-top: var(--bw-deck-top) !important;
+}
+/* The page a quote is sent from: its title and X hold the Display, how to send it scrolls on the Deck. */
+[data-bw-posture="tabletop"]:not([data-keyboard="open"]) [data-bw-quote-share] > .overflow-y-auto {
+  scroll-padding-top: calc(var(--bw-deck-top) + 8px);
+}
+[data-bw-posture="tabletop"]:not([data-keyboard="open"]) [data-bw-quote-share] > .overflow-y-auto > div {
+  padding-top: 0 !important;
+}
+[data-bw-posture="tabletop"]:not([data-keyboard="open"]) [data-bw-quote-share] > .overflow-y-auto > div > header {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  min-height: var(--bw-deck-top);
+  padding-top: calc(var(--safe-top) + 16px);
+  background: var(--bg);
+}
 /* A field brought into view (tapped, or reached with Tab) stops on the Deck,
    under that header and over the answers pinned at the bottom (Sub gigs). */
 :root[data-bw-posture="tabletop"]:not([data-keyboard="open"]) .bw-fold-form.overflow-y-auto {
@@ -689,6 +708,9 @@ html.bw-holding :is(input, textarea, [contenteditable]) {
    across the fold (five chats put the fifth on it, emulator pass 11-28). */
 :root[data-bw-posture="tabletop"] .bw-pane-main[data-bw-main-tab="Chat"] > header:first-child {
   min-height: var(--bw-deck-top);
+  /* The first chat rests large just above the fold (FirstChat). */
+  display: flex;
+  flex-direction: column;
   background: var(--color-background);
 }
 :root[data-bw-posture="tabletop"]:not([data-keyboard="open"]) .bw-pane-main[data-bw-main-tab="Chat"] {

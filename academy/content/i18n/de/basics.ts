@@ -425,9 +425,9 @@ const basics: AreaText = {
           title: "Eine weitere Band gründen",
           items: [
             "Öffne **Band wechseln** und tippe auf **Neue Band**, oder tippe im Menü auf **Neue Band** („Spielst du noch in einer anderen Band?“).",
-            "Gib den **Bandname** ein und, wenn du magst, die **Heimatstadt** und eine **Band-Bio / Slogan (optional)**: dieselben Felder, die du später im Menü bearbeitest. Die **Währung** ist schon danach ausgewählt, wo dein Gerät ist: Ein Tipp ändert sie.",
-            "Prüfe die Zeile unter dem Namen: die Stadt, **1 Mitglied** und den Tarif, mit dem die Band startet, **Free**.",
-            "Tippe auf **Band erstellen**. Du bist Admin der neuen Band und die App wechselt zu ihr.",
+            "Gib den **Bandname** ein und wähle, was du in ihr spielst: Was in deinem Profil steht, ist schon gewählt.",
+            "**Foto und Währung** öffnet das Foto der Band und ihre Währung, schon gewählt, je nachdem, wo dein Gerät ist. Die Stadt und die Bio stehen auf der Seite der Band, im Menü.",
+            "Tippe auf **Band erstellen**. Du bist Admin der neuen Band, sie startet mit dem Tarif **Free**, und die App wechselt zu ihr.",
             "Führt dein Konto schon so viele Free-Bands, wie der Tarif erlaubt, öffnet sich statt des Formulars **Kein Platz für eine weitere Free-Band**.",
           ],
         },

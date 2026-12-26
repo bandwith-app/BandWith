@@ -195,6 +195,21 @@ describe('the draft holds the rider & stage (97)', () => {
   });
 });
 
+describe('New gig on a tablet and a computer', () => {
+  it('is the phone’s card of rows in columns: no numbered boxes, no count, one Create that says what is missing', () => {
+    layout.composer = true;
+    open();
+    const composer = document.querySelector('[data-bw-composer]') as HTMLElement;
+    const rows = within(composer).getByTestId('gig-rows');
+    expect(within(rows).getByPlaceholderText('Venue or address')).toBeTruthy();
+    expect(within(composer).getByTestId('gig-extras')).toBeTruthy();
+    expect(within(composer).getByTestId('gig-date-needed')).toBeTruthy();
+    expect(composer.textContent).not.toMatch(/of 5 ready/);
+    expect(within(composer).getAllByRole('button', { name: 'Create gig' })).toHaveLength(1);
+    expect(within(composer).getByRole('button', { name: 'Save draft' })).toBeTruthy();
+  });
+});
+
 describe('the device can’t store the gig’s draft', () => {
   it('Save draft keeps the form open, says why, and the move does not go on; Discard still leaves', async () => {
     drafts.save.mockReturnValue(null);

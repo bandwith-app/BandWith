@@ -5,6 +5,7 @@
  */
 import React from 'react';
 import { KeyTag } from '@/app/components/songs/reading/SetKey';
+import { SongPlace } from '@/app/components/strong/SongRows';
 import { AccText } from '@/app/components/ui/Accidentals';
 import { cn } from '@/app/components/ui/utils';
 import { useT } from '@/lib/i18n';
@@ -115,9 +116,18 @@ export const StageUpNext: React.FC<{
   );
 };
 
+/** Under a song's title in Live's lists: the artist, and the key with the artist's last word, so it is never alone on a line. */
+export const ArtistKey: React.FC<{ song: { artist?: string | null; key?: string | null; ownKey?: string | null }; className?: string; style?: React.CSSProperties }> = ({ song: { artist, key, ownKey }, className, style }) =>
+  artist || key ? (
+    <span data-artist-key className={cn('min-w-0', className)} style={style}>
+      {artist ? <SongPlace name={artist} songKey={key} own={ownKey ?? key} /> : <KeyTag own={ownKey ?? key!} inSet={key} />}
+    </span>
+  ) : null;
+
 /**
  * The last song played out (live v2): "End of the setlist", how many songs,
- * and Exit live. Nothing while it plays, nor when another song comes next.
+ * and Exit Live, the one thing left to do. While its track still sounds Stop
+ * comes first, so here Exit Live is plain (`sounding`). Nothing while it plays, nor when another song comes next.
  */
 export const StageSetEnd: React.FC<{
   follow: FollowTempo;
@@ -126,8 +136,9 @@ export const StageSetEnd: React.FC<{
   skipped?: ReadonlySet<string>;
   onExit: () => void;
   accent: string;
+  sounding?: boolean;
   className?: string;
-}> = ({ follow, songs, index, skipped, onExit, accent, className }) => {
+}> = ({ follow, songs, index, skipped, onExit, accent, sounding, className }) => {
   const t = useT();
   const frame = useFollowFrame(follow);
   if (!follow.v2 || frame?.status.kind !== 'end') return null;
@@ -140,7 +151,7 @@ export const StageSetEnd: React.FC<{
         <p className="text-2xl font-semibold text-white">{t('End of the setlist')}</p>
         <p className="bw-body-sm text-white/70">{played === 1 ? t('1 song played') : t('{n} songs played', { n: played })}</p>
       </div>
-      <button type="button" onClick={onExit} className="min-h-14 px-6 rounded-full text-black text-base font-semibold" style={{ backgroundColor: accent }}>
+      <button type="button" onClick={onExit} className={cn('min-h-14 px-6 rounded-full text-base font-semibold', sounding ? 'border border-white/40 text-white' : 'text-black')} style={sounding ? undefined : { backgroundColor: accent }}>
         {t('Exit Live')}
       </button>
     </div>

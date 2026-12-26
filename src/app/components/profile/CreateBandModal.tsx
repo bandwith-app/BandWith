@@ -1,20 +1,19 @@
 import React, { useId, useRef, useState } from 'react';
 import { motion } from 'motion/react';
-import { Users, Check, Plus } from '@/app/components/icons';
+import { ArrowUpRight, Check } from '@/app/components/icons';
 import { NavBackButton } from '@/app/components/bw/Screen';
 import { useFocusTrap } from '@/lib/focusTrap';
-import { PillButton, PillField, FormError } from '@/app/components/bw/Form';
-import { VenueAutocomplete } from '@/app/components/ui/VenueAutocomplete';
+import { PillButton, FormError } from '@/app/components/bw/Form';
+import { BandFormFields, playsOf, useBandForm } from '@/app/components/band/BandForm';
 import { userMessage } from '@/lib/userError';
 import { PeekingScrollContainer } from '@/app/components/ui/PeekingScrollContainer';
 import { createBand, type Band as BandRecord } from '@/lib/services/bands';
+import { storeOnboardingBandLogo } from '@/lib/onboardingBandLogo';
 import { useBand } from '@/lib/BandContext';
 import { useAuth } from '@/lib/AuthContext';
 import { t, useT } from '@/lib/i18n';
 import { useToastClear } from '@/app/hooks/useToastClear';
 import { useSystemBack } from '@/lib/backStack';
-import { CurrencyPicker } from '@/app/components/bw/CurrencyPicker';
-import { placeCurrency, type CurrencyCode } from '@/lib/currency';
 import { useLeaveGuard } from '@/app/components/bw/LeaveGuard';
 
 interface CreateBandModalProps {
@@ -30,7 +29,7 @@ export const CreateBandModal: React.FC<CreateBandModalProps> = ({
   onBandCreated
 }) => {
   const { refreshBands } = useBand();
-  const { refreshProfile } = useAuth();
+  const { profile, refreshProfile } = useAuth();
   const tr = useT();
   // A message ("Practice stopped · Resume") shows above its buttons.
   const barRef = useToastClear();
@@ -39,20 +38,17 @@ export const CreateBandModal: React.FC<CreateBandModalProps> = ({
   const layerRef = useRef<HTMLDivElement | null>(null);
   useFocusTrap(layerRef, isOpen);
 
-  const [name, setName] = useState('');
-  // The hub's band editor asks for the same three things, with the same names (UX audit 12-15 E-9).
-  const [city, setCity] = useState('');
-  const [description, setDescription] = useState('');
-  const [currency, setCurrency] = useState<CurrencyCode>(() => placeCurrency());
+  // The same form as on first arrival (Dec 26); what they play is what their profile says, until they change it.
+  const form = useBandForm({ plays: playsOf(profile?.instrument) });
   const [saving, setSaving] = useState(false);
   const [success, setSuccess] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   // Dec 20 feedback 215: something typed asks before X or Back lose it
   // ("Leave without saving?"; creating a band stays its own button).
-  const dirty = isOpen && !success && (name.trim() !== '' || city.trim() !== '' || description.trim() !== '');
+  const dirty = isOpen && !success && form.dirty;
   // While the band is being created, a way out waits for it (busy).
-  const guard = useLeaveGuard({ dirty, busy: saving, onDiscard: () => resetForm() });
+  const guard = useLeaveGuard({ dirty, busy: saving });
   const close = () => {
     if (!saving) guard.leave(onClose);
   };
@@ -66,26 +62,28 @@ export const CreateBandModal: React.FC<CreateBandModalProps> = ({
   });
 
   const handleCreate = async () => {
-    if (!name.trim()) {
-      setError(t('Band name is required'));
-      return;
-    }
+    if (saving || success) return;
+    const gap = form.gap();
+    form.show(gap);
+    if (gap) return;
 
     setSaving(true);
     setError(null);
 
     try {
       const { data, error: createError } = await createBand({
-        name: name.trim(),
-        currency,
-        ...(city.trim() ? { home_base_address: city.trim() } : {}),
-        ...(description.trim() ? { description: description.trim() } : {}),
+        name: form.name.trim(),
+        currency: form.currency,
+        logo_url: form.photo || undefined,
+        instrument: form.allPlays().join(', '),
       });
 
       if (createError) throw createError;
 
+      if (data) await storeOnboardingBandLogo(data.id, form.photo);
+
       setSuccess(true);
-      
+
       // Refresh bands list, and the profile: a solo account is now a band
       // member (trigger 034), so the app must leave solo mode.
       await Promise.all([refreshBands(), refreshProfile()]);
@@ -95,7 +93,6 @@ export const CreateBandModal: React.FC<CreateBandModalProps> = ({
           onBandCreated?.(data.id, data);
         }
         onClose();
-        resetForm();
       }, 1000);
     } catch (err) {
       // A plan refusal (161 bands_as_admin) also opens the plan prompt.
@@ -105,20 +102,8 @@ export const CreateBandModal: React.FC<CreateBandModalProps> = ({
     }
   };
 
-  const resetForm = () => {
-    setName('');
-    setCity('');
-    setDescription('');
-    setCurrency(placeCurrency());
-    setSuccess(false);
-    setError(null);
-  };
-
   if (!isOpen) return null;
 
-  const initials = name?.split(' ').filter(Boolean).map(w => w[0]).join('').slice(0, 2).toUpperCase() || '??';
-  // Every new band starts on Free (product name, stays English); Settings → Plan shows the rest.
-  const planName = 'Free';
   return (
     <motion.div
       initial={{ opacity: 0 }}
@@ -132,86 +117,32 @@ export const CreateBandModal: React.FC<CreateBandModalProps> = ({
       aria-modal="true"
       aria-labelledby={titleId}
       // Laptop pose: header on the Display, fields and Create band on the Deck (`.bw-fold-form`),
-      // so the city field never rests across the fold.
+      // so no field rests across the fold.
       className="bw-pane-detail bw-fold-form fixed inset-0 z-[115] flex flex-col overflow-hidden bg-background text-foreground outline-none"
     >
       {/* The same head as New gig and New rehearsal: the arrow, then the name in small. */}
       <header className="shrink-0 bg-background" style={{ paddingTop: 'var(--wizard-header-pt, calc(var(--safe-top) + 8px))' }}>
         <div className="h-14 px-4 max-w-[608px] mx-auto w-full flex items-center gap-3 bw-status-clear">
-          <NavBackButton pane size="sm" onClick={close} />
+          <NavBackButton pane onClick={close} />
           <h2 id={titleId} className="bw-h2 flex-1 min-w-0 truncate">{tr('New band')}</h2>
         </div>
       </header>
 
       <PeekingScrollContainer className="flex-1">
         <div className="px-4 pt-4 pb-6 max-w-[608px] mx-auto w-full flex flex-col gap-6">
-          {/* Preview card */}
-          <div className="p-5 rounded-[24px] bg-surface-inverse text-surface-inverse-foreground flex items-center gap-4">
-            <div className="w-16 h-16 rounded-full bg-accent text-accent-foreground flex items-center justify-center bw-h2 shrink-0">
-              {initials}
-            </div>
-            <div className="min-w-0 flex flex-col gap-1">
-              <h3 className="bw-h2 [overflow-wrap:anywhere]">{name || tr('Band name')}</h3>
-              <p className="bw-body-sm opacity-85 flex items-center gap-1.5">
-                <Users className="w-3.5 h-3.5 shrink-0" />
-                {[city.trim(), tr('1 member'), planName].filter(Boolean).join(' · ')}
-              </p>
-            </div>
-          </div>
-
-          {error && <FormError>{error}</FormError>}
-
-          <PillField
-            label={tr('Band name')}
-            required
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder={tr('e.g. The Jazz Collective')}
-          />
-
-          {/* Home base city with place suggestions, as in the hub's band editor. */}
-          <div className="flex flex-col gap-2 w-full">
-            <label htmlFor="new-band-city" className="bw-label-sm text-muted-foreground">
-              {tr('Home base city')}
-            </label>
-            <div className="flex items-center gap-3 h-[52px] px-4 rounded-full border bg-field border-border text-foreground focus-within:border-2 focus-within:border-foreground">
-              <VenueAutocomplete
-                inputId="new-band-city"
-                value={city}
-                onChange={setCity}
-                onSelect={(place) => setCity([place.city || place.name, place.country].filter(Boolean).join(', ') || place.name)}
-                heading={tr('Suggested places')}
-                placeholder={tr('Start typing a city')}
-                className="text-[18px] font-medium normal-case"
-              />
-            </div>
-          </div>
-
-          <PillField
-            id="new-band-bio"
-            label={tr('Band bio / tagline (optional)')}
-            type="text"
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            placeholder={tr('e.g. Live Funk, Soul & Disco Collective')}
-          />
-
-          <CurrencyPicker value={currency} onChange={setCurrency} disabled={saving} />
-
+          <p className="text-[16px] leading-[1.45] tracking-[-0.003em] text-muted-foreground max-w-[340px]">
+            {tr('Songs, bandmates and your first date come next, on Home.')}
+          </p>
+          <BandFormFields form={form} busy={saving} />
         </div>
       </PeekingScrollContainer>
 
       {/* Footer */}
       <div ref={barRef} className="shrink-0 px-4 pt-3 bg-background" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
-        <div className="max-w-xl mx-auto w-full">
-          <PillButton
-            onClick={handleCreate}
-            disabled={!name.trim()}
-            loading={saving}
-            variant={success ? 'dark' : 'primary'}
-            icon={success ? <Check className="w-[18px] h-[18px]" /> : <Plus className="w-[18px] h-[18px]" />}
-          >
-            {success ? tr('Created') : tr('Create band')}
+        <div className="max-w-xl mx-auto w-full flex flex-col gap-3">
+          {error && <FormError>{error}</FormError>}
+          <PillButton onClick={() => void handleCreate()} loading={saving} variant={success ? 'dark' : 'primary'} trailingIcon={success ? <Check className="w-5 h-5" /> : <ArrowUpRight className="w-5 h-5" />}>
+            {success ? tr('Created') : error ? tr('Try again') : tr('Create the band')}
           </PillButton>
         </div>
       </div>

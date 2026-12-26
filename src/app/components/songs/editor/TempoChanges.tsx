@@ -157,7 +157,7 @@ const LineRow: React.FC<{ line: TempoLine; first: boolean; onEdit: () => void; o
   const t = useT();
   const when = first ? t('From the start') : t('From {time}', { time: minutes(line.at) });
   return (
-    <div className="flex items-center gap-2 min-h-14">
+    <div className="flex items-center gap-2 min-h-14 py-1">
       <span className="flex-1 min-w-0 bw-body-lg">
         {when}: <span className="font-semibold whitespace-nowrap">{line.bpm}</span>
       </span>

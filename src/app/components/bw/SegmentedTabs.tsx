@@ -23,6 +23,8 @@ export interface SegmentedTab<V extends string> {
   menu?: boolean;
   /** A band's or a person's name: it has the room the others leave, and goes on more lines rather than be cut. */
   name?: boolean;
+  /** Not here now (a view this song has no words for): it keeps its place, faded. */
+  disabled?: boolean;
 }
 
 export interface SegmentedTabsProps<V extends string> {
@@ -50,7 +52,10 @@ export function SegmentedTabs<V extends string>({
   const refs = React.useRef<(HTMLButtonElement | null)[]>([]);
   const move = (from: number, dir: 1 | -1 | 'home' | 'end') => {
     const n = tabs.length;
-    const to = dir === 'home' ? 0 : dir === 'end' ? n - 1 : (from + dir + n) % n;
+    const by = dir === 'home' || dir === 1 ? 1 : -1;
+    let to = dir === 'home' ? 0 : dir === 'end' ? n - 1 : (from + dir + n) % n;
+    for (let i = 0; i < n && tabs[to].disabled; i++) to = (to + by + n) % n;
+    if (tabs[to].disabled) return;
     onChange(tabs[to].value);
     refs.current[to]?.focus();
   };
@@ -101,6 +106,7 @@ export function SegmentedTabs<V extends string>({
             }}
             type="button"
             role="tab"
+            disabled={tab.disabled}
             aria-selected={selected}
             aria-controls={panelId?.(tab.value)}
             aria-label={tab.ariaLabel}
@@ -125,6 +131,7 @@ export function SegmentedTabs<V extends string>({
                 : chips
                   ? 'border-[1.5px] border-foreground/25 text-foreground'
                   : 'text-foreground/80',
+              tab.disabled && 'opacity-40',
             )}
           >
             {selected && <Check className="w-4 h-4 shrink-0" aria-hidden />}

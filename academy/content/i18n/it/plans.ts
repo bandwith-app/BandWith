@@ -117,7 +117,7 @@ export const plansTexts: AreaText['articles'] = [
         rows: [
           ["Eventi con clienti questo mese", "**Niente spazio per un nuovo evento con un cliente questo mese**. Il preventivo o il contratto resta in bozza. Le revisioni, i nuovi invii e i documenti successivi dello stesso gig non contano mai un’altra volta."],
           ["Spazio", "**Lo spazio della band è pieno**. I file già caricati restano leggibili, riproducibili e scaricabili; un nuovo caricamento aspetta che ci sia spazio."],
-          ["Admin", "**Nessuno spazio per un altro admin**. In **Membri della band**, **Rendi admin** è disattivato, con il numero di admin che il piano prevede."],
+          ["Admin", "**Nessuno spazio per un altro admin**. In **Membri**, **Rendi admin** è disattivato, con il numero di admin che il piano prevede."],
           ["Band Free che gestisci", "**Una band Free per account**. Per gestire un’altra band, passa una delle tue a Pro, oppure lascia che la crei qualcun altro e ti inviti."],
           ["Storico dei grafici", "**Statistiche** mostra gli ultimi giorni compresi nel piano, con una riga che lo dice. Le esportazioni e la panoramica dei soldi non vengono mai tagliate."],
         ],

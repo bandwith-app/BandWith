@@ -46,7 +46,7 @@ import { StatusDot } from '@/app/components/bw/StatusDot';
 import { cn } from '@/app/components/ui/utils';
 import { useRailAction, useRailOwnsChrome } from '@/lib/railActions';
 import { DotText } from '@/app/components/bw';
-import { IconButton, NavBackButton, BwSheet } from '@/app/components/bw/Screen';
+import { HeadName, IconButton, NavBackButton, BwSheet } from '@/app/components/bw/Screen';
 import { PillButton, Selector } from '@/app/components/bw/Form';
 import { PollSongsNotSaved } from '@/app/components/rehearsal/PollSongsNotSaved';
 import { usePollSongsWaiting } from '@/lib/pollSongsRetry';
@@ -2833,7 +2833,6 @@ export const EventDetail: React.FC<EventDetailProps> = ({
       <AcademyHelpButton
         article={isPersonalGig ? 'personal-gigs' : isRehearsal ? 'the-rehearsal-page' : isQuote ? 'quotes-overview' : 'gig-workspace'}
         variant="event"
-        size="sm"
         className="ml-auto"
       />
       {/* On the day the Stage entry is the bottom primary instead (U2.2). */}
@@ -2845,7 +2844,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
             setIsStageOpen(true);
           }}
           aria-label={openStageLabel}
-          className="relative h-9 pl-2.5 pr-3.5 rounded-full border-[1.5px] border-current flex items-center justify-center gap-1 shrink-0 active:scale-[var(--press-scale)] transition-transform cursor-pointer after:absolute after:-inset-1.5 after:content-['']"
+          className="h-11 pl-3 pr-4 rounded-full border-[1.5px] border-current flex items-center justify-center gap-1 shrink-0 active:scale-[var(--press-scale)] transition-transform cursor-pointer"
           // Quiet beside Pick songs.
           style={isGigDay && primary?.kind !== 'pickSongs' ? heroChipStyle : undefined}
         >
@@ -2855,7 +2854,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
         </button>
       )}
       {/* Edit, calendar, revert, delete / drop out: one Options sheet (U2.2). */}
-      {optionActions.length > 0 && !optionsInRail && <OptionsButton variant="event" size="sm" onClick={openOptions} />}
+      {optionActions.length > 0 && !optionsInRail && <OptionsButton variant="event" onClick={openOptions} />}
     </>
   );
   // Pinned while the page is scrolled; the iPhone Duo has these in its rail.
@@ -4061,7 +4060,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
           data-testid="ed-primary-bar"
           data-primary={primary.kind}
           aria-label={t('Next step')}
-          className={cn('@container', !tabletop && '-mt-6', 'bw-ed-primary-bar sticky bottom-0 z-10 dark bg-sheet text-sheet-foreground rounded-t-[24px] px-4 pt-3 shadow-[0_-8px_24px_rgba(0,0,0,0.18)]')}
+          className={cn('@container', !tabletop && '-mt-6', 'bw-ed-primary-bar sticky bottom-0 z-10 dark bg-sheet text-sheet-foreground rounded-t-[24px] px-4 pt-3')}
           style={{ paddingBottom: 'calc(var(--safe-bottom) + 12px)' }}
         >
           <div className={cn('mx-auto w-full', tab ? 'max-w-[1120px] @min-[700px]:px-4' : 'max-w-[640px]')}>
@@ -4172,8 +4171,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
               style={{ paddingTop: 'calc(var(--wizard-header-pt, max(var(--safe-top), 44px)) + 4px)' }}
             >
               <div className="flex items-center justify-between gap-3 h-11 -mt-1">
-                <IconButton label={t('Back')} icon={<ArrowLeft />} variant="event" size="sm" onClick={onClose} offlineMark />
-                {!heroUnderBar && <p className="bw-h3 flex-1 min-w-0 truncate">{event.title}</p>}
+                <IconButton label={t('Back')} icon={<ArrowLeft />} variant="event" onClick={onClose} offlineMark />
+                {!heroUnderBar && <HeadName shown>{event.title}</HeadName>}
                 {topBarActions}
               </div>
               {jumpTargets.length > 0 && (
@@ -4219,7 +4218,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
             >
               {/* Top bar: back + stage mode / options (pinned below once scrolled) */}
               <div className={cn('bw-ed-topbar flex items-center justify-between gap-3 h-11 -mt-1 empty:hidden', pinnedBar && 'invisible')}>
-                <NavBackButton pane variant="event" size="sm" onClick={onClose} />
+                <NavBackButton pane variant="event" onClick={onClose} />
                 {topBarActions}
               </div>
 

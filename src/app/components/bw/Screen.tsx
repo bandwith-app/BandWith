@@ -309,14 +309,15 @@ export function useCollapsingHeader(on: boolean) {
 
 /**
  * The page's small name in the pinned row, once the big one has gone under it. Until then it is not there for
- * anybody (`invisible`), only its place. With the phone's text enlarged it goes on more lines, every word whole
- * (src/styles/large-text.css, lib/wholeWords.ts): "Vertr…" said nothing (12-26).
+ * anybody (`invisible`), only its place. A long one takes two lines of the row ("ROOFTOP SE…" said nothing,
+ * 12-26); with the phone's text enlarged as many as it needs, every word whole (src/styles/large-text.css,
+ * lib/wholeWords.ts).
  */
 export const HeadName: React.FC<{ shown: boolean; children: React.ReactNode }> = ({ shown, children }) => (
   <span
     aria-hidden
     className={cn(
-      'bw-head-name bw-whole-words flex-1 min-w-0 truncate bw-h3 transition-[opacity,visibility] duration-150',
+      'bw-head-name bw-whole-words flex-1 min-w-0 line-clamp-2 [overflow-wrap:anywhere] bw-h3 transition-[opacity,visibility] duration-150',
       shown ? 'opacity-100' : 'opacity-0 invisible',
     )}
   >

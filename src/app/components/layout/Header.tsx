@@ -55,6 +55,8 @@ interface HeaderProps {
   isScrolled?: boolean;
   /** The account may not use band features (`!useBandFeatures()`, src/lib/bandFeatures.ts): no band role and no band switcher. */
   isSolo?: boolean;
+  /** Under the title, on the iPhone Duo as a laptop: what fills the Display (Chat: its first chat). */
+  display?: React.ReactNode;
 }
 
 
@@ -91,6 +93,7 @@ export const Header: React.FC<HeaderProps> = ({
   isHidden,
   isScrolled = false,
   isSolo = false,
+  display,
 }) => {
   const { profile } = useAuth();
   const t = useT();
@@ -495,6 +498,7 @@ export const Header: React.FC<HeaderProps> = ({
             )}
           </div>}
         </motion.div>
+        {display}
     </motion.header>
   );
 };

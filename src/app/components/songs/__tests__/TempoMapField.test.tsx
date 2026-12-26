@@ -40,7 +40,7 @@ const field = (over: Partial<React.ComponentProps<typeof TempoMapField>> = {}) =
 describe('Song form › Tempo map (plan part T)', () => {
   it('an admin, live v2, a stored track: the row says what the song has', async () => {
     field();
-    await waitFor(() => expect(screen.getByRole('button', { name: /Tempo changes/ })).toHaveTextContent('1 tempo change'));
+    await waitFor(() => expect(screen.getByRole('button', { name: /Tempo changes/ })).toHaveTextContent('BPM · 1 tempo change'));
   });
 
   it('live v2 off, a member, a new song, or no stored track (a link): no row', () => {

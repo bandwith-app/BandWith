@@ -13,7 +13,7 @@ import { escapeRe, isWide } from '../support/flows';
 // The row of the Band page ("Repertoire: 17 songs…", "Members (5)") and the
 // page's title: the hub shell's on a tablet or the Duo, the screen header's on a phone.
 const HUBS = [
-  { name: 'Band members', row: 'Members', title: 'Band members' },
+  { name: 'Band members', row: 'Members', title: 'Members' },
   { name: 'Gear', row: 'Gear', title: 'Gear' },
   { name: 'Repertoire', row: 'Repertoire', title: 'Repertoire' },
   { name: 'Contracts', row: 'Contracts & docs', title: 'Contracts & docs' },

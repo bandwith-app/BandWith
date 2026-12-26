@@ -23,9 +23,11 @@ const KEYS = [
 ];
 
 describe('accepted quote: the client stays', () => {
-  it('the wizard says so above the client fields, in its three layouts', () => {
+  it('the page says so above the client fields, in the one form every layout shows', () => {
     expect(wizard).toMatch(/String\(initialData\?\.status \|\| ''\)\.toUpperCase\(\) === 'ACCEPTED'/);
-    expect(wizard.match(/\{acceptedNote\}/g)).toHaveLength(3);
+    // 2.0: phone, tablet and computer share one form (renderFormRows), so the note is written once.
+    expect(wizard).toMatch(/const renderFormRows = \(\) => \(\s*<>\s*\{acceptedNote\}\s*<FormCard>\s*<FormRow label=\{t\('Client'\)\}/);
+    expect(wizard.match(/\{renderFormRows\(\)\}/g)!.length).toBeGreaterThan(1);
   });
   it('the Academy explains it', () => {
     // 2.0: the button that copies a quote is "Make a copy" (QuoteDetailModal), no longer "Duplicate".
