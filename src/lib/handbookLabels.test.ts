@@ -57,7 +57,7 @@ const EXAMPLES = new Set<string>([
   'Use Face ID', 'Use Face ID for this account?', 'Switch Face ID', 'Unlock with Face ID', 'Use Fingerprint', 'Enable Fingerprint?',
   // A name, a date or an amount of the example, in a sentence of the app.
   'Leo M. invited you to join Velvet Static', 'Wedding - Emma Parker', 'This one goes out in 40 s. Keep this screen open.',
-  'Maya Chen chose Premium while you were editing. The total is now $6,200.', '+ Sound ($300)', 'New notes: Rooftop Session', 'New time: Rooftop Session', 'Tomorrow: Rooftop Session', 'Also new: venue.',
+  'Maya Chen chose Premium while you were editing. The total is now $6,200.', '+ Sound ($300)', 'New notes: Rooftop Session', 
   '“Setlist updated · <setlist>”', '“Song updated · <song>”',
   'Marta’s', 'Use Marta’s', '“Leo M. changed: key, tempo.”', '“Leo M.: 2 songs moved, 1 added.”', '“Leo M.: 1 song moved, 1 added.”', '“2 songs moved, 1 added”', '“BPM: 96 to 104”',
   'Moves from Set …', '+ Add … as a new song', 'Remind from Jan 8', 'Back online · 1 change will be sent shortly', 'Reads charts, has own gear',
@@ -66,7 +66,7 @@ const EXAMPLES = new Set<string>([
   // Two or more labels named together.
   'OVERVIEW / SETLIST / RIDER & STAGE / MONEY', 'title, venue, city, client',
   // Built from pieces, or written by the server, by an invitation page or by the site.
-  'Gig: Not confirmed yet', "The client said yes: Confirm as gig to put it on everyone's calendar.", 'This gig is not public.', 'Tap for play and edit', 'Tap for play and more',
+  'Gig: Not confirmed yet', "The client said yes: Confirm as gig to put it on everyone's calendar.",
   "isn't valid any more", 'Rehearsal updated', 'Bring it to BandWith', 'Portala in BandWith', 'Paga con carta', '•••', 'così',
   // 12-26: the way to every setting starts from Band now. Its new words wait for a decision (feat/band-paths-2-0-b).
   'Settings & account', 'Settings & account › Privacy & account › App lock',
@@ -85,6 +85,10 @@ describe('the handbook names what the app has', () => {
       for (const label of labels(html)) if (!EXAMPLES.has(label) && !known(label)) gone.add(`${file.split('/').pop()}: “${label}”`);
     }
     expect([...gone]).toEqual([]);
+  }, 60_000);
+
+  it('no exception for words the app has', () => {
+    expect([...EXAMPLES].filter(known)).toEqual([]);
   }, 60_000);
 
   it('every example is still in the book', () => {
