@@ -13,7 +13,18 @@ vi.mock('@/lib/supabase', () => ({
   getSafeUser: async () => ({ data: { user: { id: ME, email: 'demo@example.com', user_metadata: {} } } }),
 }));
 vi.mock('../notifications', () => ({ notifyEventMembersCreated: (...a: unknown[]) => notify(...a) }));
+const steps: string[] = [];
+const kept = vi.fn();
+vi.mock('@/lib/offline/lineupNotice', () => ({
+  lineupNotice: (eventId: string) => ({
+    keep: async (tell: unknown) => { steps.push('kept'); kept(eventId, tell); },
+    tell: async (_what: string, send: () => Promise<unknown>) => send(),
+    done: async (what: string) => void steps.push(`done ${what}`),
+    drop: async () => void steps.push('dropped'),
+  }),
+}));
 
+import { unsavedParts } from '@/lib/unsavedEventParts';
 import { convertQuoteToEvent, gigFromAcceptedQuote, lineupFromQuoteMusicians, recordQuoteDeposit } from '../quotes';
 
 const ME = '10000001-0000-4000-8000-000000000001';
@@ -47,6 +58,7 @@ interface Setup {
   existingEventId?: string | null;
   linkError?: unknown;
   lineupError?: unknown;
+  createError?: unknown;
   /** What bw_quote_confirm_gig answers as `confirmed` (default: true when there is a gig). */
   confirmRpc?: boolean;
   /** Status of the gig found by quote_id. */
@@ -65,6 +77,8 @@ const setup = (o: Setup = {}) => {
     if (table === 'events') {
       return query((calls) => {
         if (did(calls, 'insert')) {
+          steps.push('gig');
+          if (o.createError) return { data: null, error: o.createError };
           inserted += 1;
           existing = `e-new-${inserted}`;
           return { data: { id: existing }, error: null };
@@ -98,6 +112,8 @@ beforeEach(() => {
   rpc.mockReset();
   from.mockReset();
   notify.mockReset();
+  kept.mockReset();
+  steps.length = 0;
   vi.spyOn(console, 'warn').mockImplementation(() => {});
 });
 
@@ -200,6 +216,38 @@ describe('convertQuoteToEvent', () => {
     await convertQuoteToEvent('q1');
     const insert = log.events.flat().find((c) => c.method === 'insert');
     expect((insert?.args[0] as { title: string }).title).toBe('Gig for Rachel Kim');
+  });
+});
+
+describe('the app closes, or the notice is refused, right after a quote became a gig (journeys, Dec 26)', () => {
+  const musicians = [{ user_id: ME, instrument: 'Vocals', fee: 300 }, { user_id: U2, instrument: 'Bass', fee: 250 }];
+  it('its lineup and who to ask are kept on the device first, under the gig’s own id, and let go once done', async () => {
+    setup({ musicians });
+    await convertQuoteToEvent('q1');
+    expect(steps).toEqual(['kept', 'gig', 'done lineup', 'done invite']);
+    const [id, tell] = kept.mock.calls[0];
+    const insert = log.events.flat().find((c) => c.method === 'insert')!.args[0] as { id: string };
+    expect(insert.id).toBe(id);
+    expect(tell).toMatchObject({ lineup: [{ user_id: ME }, { user_id: U2, fee: 250 }], invite: { bandId: 'band-1', actorId: ME, ids: [U2], memberFees: { [U2]: 250 } } });
+    // A fixed id for each notice: asked again, nobody hears it twice.
+    expect(notify.mock.calls[0][9]).toMatchObject({ once: true });
+  });
+  it('not told: it says so, and the gig’s page can ask again', async () => {
+    setup({ musicians });
+    notify.mockResolvedValue({ error: new Error('no') });
+    const { data } = await convertQuoteToEvent('q1');
+    expect(data).toMatchObject({ created: true, inviteError: true });
+    expect(steps).not.toContain('done invite');
+    expect(unsavedParts(data!.eventId)).toMatchObject([{ key: 'invites', ids: [U2] }]);
+  });
+  it('the gig refused: nothing is kept; with no answer it may be there, so it stays', async () => {
+    setup({ musicians, createError: { message: 'permission denied', code: '42501' } });
+    expect((await convertQuoteToEvent('q1')).error).toBeTruthy();
+    expect(steps).toEqual(['kept', 'gig', 'dropped']);
+    steps.length = 0;
+    setup({ musicians, createError: { message: 'TypeError: Failed to fetch', code: '' } });
+    expect((await convertQuoteToEvent('q1')).error).toBeTruthy();
+    expect(steps).toEqual(['kept', 'gig']);
   });
 });
 

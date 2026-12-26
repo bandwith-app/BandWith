@@ -9250,6 +9250,7 @@ const dict: Dictionary = {
   "Tell the lineup": "Der Besetzung Bescheid geben",
   "The lineup of {title} wasn’t told. Write to them.": "Die Besetzung von {title} weiß nicht Bescheid. Schreib ihnen.",
   "The lineup wasn’t told. Write to them.": "Die Besetzung weiß nicht Bescheid. Schreib ihnen.",
+  "The gig is confirmed, but its lineup wasn’t told. Open the gig to try again.": "Der Gig ist bestätigt, aber die Besetzung weiß nicht Bescheid. Öffne den Gig, um es erneut zu versuchen.",
 };
 
 export default dict;
