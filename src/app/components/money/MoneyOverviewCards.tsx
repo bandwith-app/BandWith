@@ -15,6 +15,7 @@ import type { MoneyOverview, MusicianYear, OtherCurrencyTotals, OverviewGigLine,
 import { DotAmount } from '@/app/components/strong/DotAmount';
 import { useCardOpen } from '@/app/hooks/useCardOpen';
 import { askWord, canAsk, useAskClient } from './useAskClient';
+import { useMarkPaid } from './useMarkPaid';
 
 /**
  * The cards of the money overview in Analytics (plan F6). Admins only: they
@@ -45,12 +46,12 @@ const shortDay = (ymd: string): string => {
   return new Date(y, (m || 1) - 1, d || 1).toLocaleDateString(intlLocale(), { month: 'short', day: 'numeric' });
 };
 
-const FirstAmount: React.FC<{ total: string }> = ({ total }) => {
+export const FirstAmount: React.FC<{ total: string; otherTestId?: string }> = ({ total, otherTestId }) => {
   const [first, ...others] = total.split(' · ');
   return (
     <div className="pt-1 flex flex-col gap-2 min-w-0">
       <DotAmount text={first} size={52} className="bw-display-xl tabular-nums [overflow-wrap:anywhere]" />
-      {others.length > 0 && <span className="bw-h2 tabular-nums [overflow-wrap:anywhere]">{others.join(' · ')}</span>}
+      {others.length > 0 && <span data-testid={otherTestId} className="bw-h2 tabular-nums [overflow-wrap:anywhere]">{others.join(' · ')}</span>}
     </div>
   );
 };
@@ -136,6 +137,13 @@ export const MoneyTilesCard: React.FC<{ overview: MoneyOverview; threeAcross?: b
           ? ` ${t('Expenses: {gigs} on gigs, {other} for the band.', { gigs: overviewMoney(totals.gigExpenses), other: overviewMoney(totals.otherExpenses) })}`
           : ''}
       </p>
+      {overview.noFee > 0 && (
+        <p className="bw-body-sm text-foreground" data-testid="money-no-fee">
+          {overview.noFee === 1
+            ? t('1 gig has no fee yet: its costs are counted, its fee isn’t.')
+            : t('{count} gigs have no fee yet: their costs are counted, their fees aren’t.', { count: overview.noFee })}
+        </p>
+      )}
       {children}
     </MoneyCard>
   );
@@ -177,12 +185,15 @@ const ProfitRow: React.FC<{ g: OverviewGigLine; onOpenEvent?: (eventId: string) 
         <div className="flex items-baseline justify-between gap-3 min-w-0">
           <span className="bw-label-md line-clamp-2 [overflow-wrap:anywhere]">{title}</span>
           <span className="shrink-0 flex items-center gap-1">
-            <span className="bw-label-md tabular-nums">{m(g.profit)}</span>
+            {/* No fee entered: no profit and no loss to tell. */}
+            <span className="bw-label-md tabular-nums">{g.feeState === 'none' ? t('No fee set') : g.feeState === 'tbd' ? t('TBD') : m(g.profit)}</span>
             {onOpenEvent && <ChevronRight className="w-4 h-4 text-muted-foreground" aria-hidden />}
           </span>
         </div>
         <p className="bw-body-sm text-muted-foreground [overflow-wrap:anywhere]">
-          {shortDay(g.date)} · {t('Fee {fee} − musicians {musicians} − expenses {expenses}', { fee: m(g.fee), musicians: m(g.musicians), expenses: m(g.expenses) })}
+          {shortDay(g.date)} · {g.feeState === 'none' || g.feeState === 'tbd'
+            ? t('Musicians {musicians}, expenses {expenses}', { musicians: m(g.musicians), expenses: m(g.expenses) })
+            : t('Fee {fee} − musicians {musicians} − expenses {expenses}', { fee: m(g.fee), musicians: m(g.musicians), expenses: m(g.expenses) })}
         </p>
       </div>
     </li>
@@ -217,13 +228,15 @@ export const ProfitPerGigCard: React.FC<{ gigs: OverviewGigLine[]; year: number;
 
 // ------------------------------------------------------------------ clients who owe
 
+const ROW_ACT = 'min-h-11 px-4 rounded-full bw-label-sm transition-transform active:scale-[var(--press-scale,0.97)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground';
+
 /**
  * A client who owes. A tap anywhere on the row opens the gig (178), where the balance is
- * asked too. The button stays on a row with a quote to send the balance from, and on every late
- * one: with no quote, a message of the admin's own (RemindClientSheet). With no way to open the
- * gig, the row does the same.
+ * asked too. The button stays on a row with a quote to send the balance from, and on every one
+ * whose gig has passed: with no quote, a message of the admin's own (RemindClientSheet) and
+ * "Mark as paid". With no way to open the gig, the row does the same as its button.
  */
-const OwingRow: React.FC<{ c: OwingClient; first: boolean; number: string | null; onAsk: (c: OwingClient) => void; onOpenEvent?: (eventId: string) => void }> = ({ c, first, number, onAsk, onOpenEvent }) => {
+const OwingRow: React.FC<{ c: OwingClient; first: boolean; number: string | null; onAsk: (c: OwingClient) => void; onMarkPaid?: () => void; marking?: boolean; onOpenEvent?: (eventId: string) => void }> = ({ c, first, number, onAsk, onMarkPaid, marking, onOpenEvent }) => {
   const t = useT();
   const openGig = onOpenEvent ? () => onOpenEvent(c.eventId) : undefined;
   const card = useCardOpen(openGig ?? (() => onAsk(c)));
@@ -244,13 +257,13 @@ const OwingRow: React.FC<{ c: OwingClient; first: boolean; number: string | null
             {c.late ? <AlertTriangle aria-hidden className="w-3.5 h-3.5 shrink-0" /> : <span aria-hidden className="w-2 h-2 rounded-full shrink-0 bg-muted-foreground/60" />}
             {c.late
               ? c.daysLate === 1 ? t('{count} day late', { count: c.daysLate }) : t('{count} days late', { count: c.daysLate })
-              : t('Due {date}', { date: shortDay(c.dueDate) })}
+              : c.state === 'collect' ? t('Still to collect') : c.dueDate ? t('Due {date}', { date: shortDay(c.dueDate) }) : t('Coming up')}
             {c.asked ? ` · ${t('Asked')}` : ''}
           </span>
           <span className={cn(ROW_TITLE, 'line-clamp-2 [overflow-wrap:break-word]')}>{name}</span>
           <MetaLine
             className="bw-label-sm text-muted-foreground"
-            text={[c.client ? c.title : null, number, c.late ? t('Due {date}', { date: shortDay(c.dueDate) }) : null].filter(Boolean).join(' · ')}
+            text={[c.client ? c.title : null, number, c.late && c.dueDate ? t('Due {date}', { date: shortDay(c.dueDate) }) : c.dueDate ? null : shortDay(c.gigDate)].filter(Boolean).join(' · ')}
           />
         </span>
         <span className="shrink-0 flex items-center gap-1 pt-4">
@@ -258,17 +271,20 @@ const OwingRow: React.FC<{ c: OwingClient; first: boolean; number: string | null
           {openGig && <ChevronRight className="w-5 h-5 text-muted-foreground" aria-hidden />}
         </span>
       </button>
-      {asks && <button
-          type="button"
-          onClick={() => onAsk(c)}
-          aria-label={`${action}: ${name}`}
-          className={cn(
-            'self-end mt-2 min-h-11 px-4 rounded-full bw-label-sm transition-transform active:scale-[var(--press-scale,0.97)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground',
-            first ? 'bg-accent text-accent-foreground' : 'border-[1.5px] border-foreground/40 text-foreground',
+      {(asks || onMarkPaid) && (
+        <span className="mt-2 flex flex-wrap items-center justify-end gap-2">
+          {onMarkPaid && (
+            <button type="button" onClick={onMarkPaid} disabled={marking} aria-label={`${t('Mark as paid')}: ${name}`} className={cn(ROW_ACT, 'border-[1.5px] border-foreground/40 text-foreground disabled:opacity-60')}>
+              {t('Mark as paid')}
+            </button>
           )}
-        >
-          {action}
-        </button>}
+          {asks && (
+            <button type="button" onClick={() => onAsk(c)} aria-label={`${action}: ${name}`} className={cn(ROW_ACT, first ? 'bg-accent text-accent-foreground' : 'border-[1.5px] border-foreground/40 text-foreground')}>
+              {action}
+            </button>
+          )}
+        </span>
+      )}
     </li>
   );
 };
@@ -285,6 +301,7 @@ export const ClientsOweCard: React.FC<{
 }> = ({ owing, bandId, bandName, onChanged, onOpenEvent, onOpenBandSettings }) => {
   const t = useT();
   const { ask, layer } = useAskClient({ bandId, bandName, wayBack: 'owing', onChanged, onOpenEvent, onOpenBandSettings });
+  const payment = useMarkPaid(onChanged);
   // One total per currency (180).
   const total = sumsByCurrency(owing.map((c) => ({ amount: c.due, currency: c.currency })));
   // The one lime button of the page: the client latest to pay (the list's order).
@@ -299,7 +316,17 @@ export const ClientsOweCard: React.FC<{
           {owing.map((c) => {
             const number = invoiceNumber('invoice', c.invoice, getLocale());
             return (
-              <OwingRow key={c.eventId} c={c} first={c === asks} number={number} onAsk={ask} onOpenEvent={onOpenEvent} />
+              <OwingRow
+                key={c.eventId}
+                c={c}
+                first={c === asks}
+                number={number}
+                onAsk={ask}
+                // No quote: there is no balance sheet to close it from. With one, "Mark as paid" is in it.
+                onMarkPaid={!c.quoteId && c.state !== 'notYet' && payment.online ? () => void payment.mark(c.eventId, true) : undefined}
+                marking={payment.busy === c.eventId}
+                onOpenEvent={onOpenEvent}
+              />
             );
           })}
         </ul>

@@ -47,7 +47,7 @@ export interface Quote {
   venue_name?: string | null;
   venue_address?: string;
   venue_city?: string;
-  venue_country?: string;
+  venue_country?: string | null;
   indoor_outdoor?: 'indoor' | 'outdoor';
   
   // Performance
@@ -1314,7 +1314,7 @@ export const convertQuoteToEvent = async (quoteId: string): Promise<{ data: Quot
           venue_name: quote.venue_name,
           venue_address: quote.venue_address,
           venue_city: quote.venue_city,
-          venue_country: quote.venue_country,
+          venue_country: quote.venue_country ?? null,
           indoor_outdoor: quote.indoor_outdoor,
           fee: quote.total,
           currency: quote.currency,
@@ -1713,7 +1713,8 @@ export const appQuoteToDbRecord = (q: Partial<AppQuote>, bandId: string): Partia
     venue_name: q.venueName === undefined ? undefined : textOrNull(q.venueName),
     venue_address: textOrUndefined(q.venueAddress),
     venue_city: textOrUndefined(q.venueCity),
-    venue_country: textOrUndefined(q.venueCountry),
+    // Not picked yet: null. Left out, the table writes its own 'IT', and the draft came back as Italy.
+    venue_country: q.venueCountry === undefined ? undefined : textOrNull(q.venueCountry),
     indoor_outdoor: textOrUndefined(q.indoorOutdoor) as Quote['indoor_outdoor'],
     performance_type: textOrUndefined(q.performanceType),
     set_duration_minutes: intOrUndefined(q.setDuration),
