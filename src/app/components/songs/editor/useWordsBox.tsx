@@ -632,7 +632,8 @@ export function useWordsBox({
       for (const c of row) c.el.style.left = `${c.x}px`;
       i = j;
     }
-  }, [boxes]);
+    // Also when its tab comes back (the names are drawn anew, in the same places) and when its width changes.
+  }, [boxes, shown, rev]);
   const isPicked = (b: Box) => (b.kind === 'head' ? headAt === b.line : b.kind !== 'chord' && !!placer.picked && placer.picked.line === b.line && placer.picked.word === b.word && (b.kind === 'word' || (placer.picked.chord ?? 0) === b.n));
   const seen = React.useRef('');
   React.useEffect(() => {
