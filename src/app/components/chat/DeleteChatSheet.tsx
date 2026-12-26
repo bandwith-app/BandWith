@@ -67,15 +67,15 @@ export const DeleteChatSheet: React.FC<{
             transition={{ type: 'spring', damping: 32, stiffness: 360 }}
             {...drag.sheet}
             onPointerDown={drag.handle.onPointerDown}
-            className="bw-rail-sheet bw-sheet-card touch-none outline-none fixed bottom-0 left-0 right-0 z-[201] bg-sheet text-sheet-foreground rounded-t-[32px] sm:rounded-[32px] px-5 pt-3 sm:max-w-lg sm:mx-auto sm:bottom-6 flex flex-col gap-4"
+            className="bw-rail-sheet bw-sheet-card touch-none outline-none fixed bottom-0 left-0 right-0 z-[201] bg-background text-foreground rounded-t-[32px] sm:rounded-[32px] px-5 pt-3 sm:max-w-lg sm:mx-auto sm:bottom-6 flex flex-col gap-4"
             style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}
           >
-            <span className="bw-grabber mx-auto w-10 h-[5px] rounded-full bg-sheet-foreground/85" aria-hidden />
+            <span className="bw-grabber mx-auto w-10 h-[5px] rounded-full bg-muted-foreground/55" aria-hidden />
             <div className="flex flex-col gap-1">
               <span id="delete-chat-title" className="bw-label-md [overflow-wrap:anywhere]">
                 {title ?? (chatName ? t('Delete chat with {name}?', { name: chatName }) : t('Delete this chat?'))}
               </span>
-              <span className="bw-body-sm text-sheet-foreground/70">
+              <span className="bw-body-sm text-muted-foreground">
                 {body ??
                   (chatName
                     ? t('Every message is deleted for good, for both of you. This can\'t be undone.')
@@ -84,7 +84,7 @@ export const DeleteChatSheet: React.FC<{
             </div>
             {children}
             {error && (
-              <p role="alert" className="bw-label-sm text-sheet-foreground">
+              <p role="alert" className="bw-label-sm text-foreground">
                 {error}
               </p>
             )}
@@ -92,7 +92,7 @@ export const DeleteChatSheet: React.FC<{
               <button
                 type="button"
                 onClick={onCancel}
-                className="min-h-12 rounded-full border border-sheet-foreground/25 bw-button-sm"
+                className="min-h-12 rounded-full border border-border bw-button-sm"
               >
                 {cancelLabel ?? t('Cancel')}
               </button>
@@ -102,7 +102,7 @@ export const DeleteChatSheet: React.FC<{
                 disabled={deleting}
                 className={
                   tone === 'neutral'
-                    ? 'flex items-center justify-center gap-2 min-h-12 rounded-full bg-sheet-foreground text-sheet bw-button-sm disabled:opacity-60'
+                    ? 'flex items-center justify-center gap-2 min-h-12 rounded-full bg-foreground text-background bw-button-sm disabled:opacity-60'
                     : 'flex items-center justify-center gap-2 min-h-12 rounded-full bg-destructive-solid text-white bw-button-sm disabled:opacity-60'
                 }
               >

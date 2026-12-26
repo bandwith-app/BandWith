@@ -89,7 +89,7 @@ const hideChatKeyboard = () => {
     import('@capacitor/keyboard').then(({ Keyboard }) => Keyboard.hide()).catch(() => {});
   }
 };
-import { personName } from '@/lib/personName';
+import { personInitials, personName } from '@/lib/personName';
 import { authorName, directChatName } from '@/lib/formerMember';
 import { clockLabel } from '@/lib/clock';
 
@@ -1696,7 +1696,7 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
     answer: chatType === 'event' ? lineupAnswer.get(id) ?? null : null,
   });
   const chatPeople: ChatPerson[] = [
-    ...(user?.id ? [toPerson(user.id, t('You'), true)] : []),
+    ...(user?.id ? [{ ...toPerson(user.id, t('You'), true), initials: personInitials({ full_name: user.user_metadata?.full_name, email: user.email }, '') }] : []),
     ...inChat.map(p => toPerson(p.id, p.name)),
   ];
   // UX audit B-6: who read one of my messages (band and gig chats).

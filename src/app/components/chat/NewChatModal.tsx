@@ -297,7 +297,7 @@ export const NewChatModal: React.FC<NewChatModalProps> = ({ onClose, onChatCreat
         onClick={onClose}
       />
 
-      {/* Bottom Sheet (dark) */}
+      {/* Bottom sheet, as light or dark as the app */}
       <motion.div
         initial={{ y: '100%' }}
         animate={{ y: 0 }}
@@ -306,7 +306,7 @@ export const NewChatModal: React.FC<NewChatModalProps> = ({ onClose, onChatCreat
         role="dialog"
         aria-modal="true"
         aria-labelledby="new-chat-title"
-        className="bw-rail-sheet bw-sheet-card dark fixed bottom-0 left-0 right-0 z-[91] bg-sheet text-sheet-foreground rounded-t-[32px] flex flex-col"
+        className="bw-rail-sheet bw-sheet-card fixed bottom-0 left-0 right-0 z-[91] bg-background text-foreground rounded-t-[32px] flex flex-col"
         style={{ 
           maxHeight: '85vh',
           paddingBottom: 'calc(var(--safe-bottom) + 16px)',
@@ -323,7 +323,7 @@ export const NewChatModal: React.FC<NewChatModalProps> = ({ onClose, onChatCreat
               <h2 id="new-chat-title" className="bw-h1 text-foreground">{t('New chat')}</h2>
             </div>
             <RailSheet onClose={onClose} />
-            <IconButton label={t('Close')} variant="sheet" size="sm" icon={<X />} onClick={onClose} />
+            <IconButton label={t('Close')} variant="outline" size="sm" icon={<X />} onClick={onClose} />
           </div>
         </div>
 
@@ -347,7 +347,7 @@ export const NewChatModal: React.FC<NewChatModalProps> = ({ onClose, onChatCreat
           />
 
           {/* Search */}
-          <div className="bg-foreground/[0.08] rounded-full flex items-center px-4 gap-2 h-12 shrink-0">
+          <div className="bg-field border border-border rounded-full flex items-center px-4 gap-2 h-12 shrink-0">
             <Search className="w-[18px] h-[18px] text-foreground shrink-0" />
             <input
               type="text"

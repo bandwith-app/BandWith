@@ -19,7 +19,7 @@ export function withScore<S extends { songId?: string }>(song: S, scores: Readon
  * own) or its words. Null when those are not the score's bars: the score then
  * stays still rather than light the wrong one.
  */
-export function followedForm(score: SongScore, song: { chart?: SongChart | null; lyrics?: string | null }): ScoreForm | null {
+export function followedForm(score: Pick<SongScore, 'form'>, song: { chart?: SongChart | null; lyrics?: string | null }): ScoreForm | null {
   if (!score.form) return null;
   if (song.chart) {
     const at = scoreBarIndex(song.chart, score.form);

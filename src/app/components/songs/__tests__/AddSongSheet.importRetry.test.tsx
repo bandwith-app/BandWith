@@ -36,7 +36,6 @@ vi.mock('@/lib/supabase', async () => {
   (supabase.auth as any).getUser = async () => ({ data: { user }, error: null });
   return { supabase, isDemoMode: false, getSafeUser: () => supabase.auth.getUser(), getSessionOfflineSafe: async () => ({ session: { user }, offline: false }) };
 });
-vi.mock('@/lib/services/notifications', async (orig) => ({ ...(await orig<typeof import('@/lib/services/notifications')>()), notifySongAdded: vi.fn(async () => {}) }));
 vi.mock('@/lib/AuthContext', () => ({ useAuth: () => ({ user: { id: 'u-admin', email: 'admin@example.com' }, profile: null }) }));
 vi.mock('@/lib/haptics', () => ({ haptic: { tap: vi.fn(), success: vi.fn(), error: vi.fn(), selection: vi.fn() } }));
 vi.mock('@/lib/appToast', async (importOriginal) => ({ ...(await importOriginal<typeof import('@/lib/appToast')>()), showAppToast: toast }));

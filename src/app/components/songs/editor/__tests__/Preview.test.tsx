@@ -110,10 +110,12 @@ describe('beside the editor, or in its place', () => {
   };
   const box = () => screen.getByRole('textbox', { name: 'Lyrics', hidden: true }) as HTMLTextAreaElement;
 
-  it('a phone has neither', () => {
+  it('a phone has it in the place of the editor, one tap away (12-26: no device with less)', () => {
     open();
     expect(screen.queryByRole('complementary', { name: 'Preview' })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Preview' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Preview' }));
+    expect(page()).toHaveTextContent('Paper lamps on');
+    expect(screen.getByTestId('song-editor')).toHaveAttribute('data-preview', 'over');
   });
 
   it('on two columns it is always there, drawn from the draft; the editor has the whole window', async () => {

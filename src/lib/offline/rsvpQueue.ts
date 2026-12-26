@@ -1,5 +1,7 @@
 import { answerOwnInvite, readOwnAnswerRow, respondToEventInvite, type EventMember } from '@/lib/services/events';
 import type { SeriesSeen } from '@/lib/inviteWhen';
+import { hold, kept as keptHere, type Held, type ToHold } from '@/lib/heldWrites';
+import { deviceAccount } from '@/lib/deviceAccount';
 import { isOfflineError } from './networkErrors';
 import { beforeCutoff, SEND_CUTOFF_MS } from './cutoff';
 import {
@@ -67,6 +69,21 @@ type RsvpCode = 'BW_RSVP_DATE_MOVED' | 'BW_RSVP_SUPERSEDED' | 'BW_RSVP_REFUSED' 
 /** Errors (codes) of an answer that was not written, and why (the caller says it). */
 export const rsvpError = (code: RsvpCode) => Object.assign(new Error(code), { code });
 
+/**
+ * An answer in words this device can keep from the tap (heldWrites.ts): the app closed before it is
+ * saved, the queue takes it over with the id it was given, so the band's admins hear it once.
+ */
+export const answerOp = (membershipId: string, status: QueuedRsvp['status'], meta: RsvpMeta, requestId = newAnswerRequestId()): ToHold => ({
+  kind: 'tap', key: `answer:${meta.eventId}`, type: 'rsvp', payload: { membershipId, status, ...meta, requestId } satisfies QueuedRsvp,
+});
+/** Kept by its row already (its Undo), or from now on. */
+const holdAnswer = (owner: string, membershipId: string, status: QueuedRsvp['status'], meta: RsvpMeta): { requestId: string; held: Held | null } => {
+  const onRow = keptHere('tap').find((o) => o.key === `answer:${meta.eventId}`)?.payload as QueuedRsvp | undefined;
+  const requestId = onRow?.requestId && onRow.status === status ? onRow.requestId : newAnswerRequestId();
+  const byRow = requestId === onRow?.requestId && !meta.note;
+  return { requestId, held: byRow || deviceAccount() !== owner ? null : hold(answerOp(membershipId, status, meta, requestId)) };
+};
+
 /** Has this phone begun an answer for the event since `own` was taken (other than `requestId`)? */
 export const newerOwnAnswer = async (eventId: string, own: string[], requestId: string, owner?: string | null): Promise<boolean> =>
   (await ownAnswerRequests(eventId, owner)).some((id) => id !== requestId && !own.includes(id));
@@ -107,19 +124,22 @@ const waitingFor = async (eventId: string | undefined, membershipId?: string): P
  * kept for another one). `membershipId`: the row answered (Event Detail), or '' (the inbox: the
  * row is found by event and account).
  */
-export const sendOrQueueRsvp = async ({
-  owner,
-  membershipId,
-  status,
-  online,
-  meta,
-}: {
+export const sendOrQueueRsvp = async (answer: {
   owner: string;
   membershipId: string;
   status: QueuedRsvp['status'];
   online: boolean;
   meta: RsvpMeta;
 }): Promise<RsvpOutcome> => {
+  const { requestId, held } = holdAnswer(answer.owner, answer.membershipId, answer.status, answer.meta);
+  try {
+    return await sendOrQueue(answer, requestId);
+  } finally {
+    held?.done();
+  }
+};
+
+const sendOrQueue = async ({ owner, membershipId, status, online, meta }: Parameters<typeof sendOrQueueRsvp>[0], tapped: string): Promise<RsvpOutcome> => {
   const eventId = meta.eventId;
   // This phone's from now on, before anything is read (rev4 #1), placed after the ones begun before
   // it in one step, in the order answers are given (rev5 #2): `own`, those before it (rev3 #4 #5).
@@ -128,13 +148,13 @@ export const sendOrQueueRsvp = async ({
   let reserved: { requestId: string; before: string[] };
   try {
     reserved = await reserveOwnAnswerRequest(eventId, owner, async () => {
-    if (!online) return newAnswerRequestId();
+    if (!online) return tapped;
     waiting = await waitingFor(eventId, membershipId);
     // The same answer kept from before, its reply never came: sent again as itself, so it gets its
     // first reply (rev2 #10, rev3 #8), after a restart too.
     const last = waiting[waiting.length - 1];
     again = !!last?.requestId && last.status === status && !isAnswerSending(last.requestId);
-    return again ? last!.requestId! : newAnswerRequestId();
+    return again ? last!.requestId! : tapped;
     }, status);
   } catch (error) {
     // This phone's answers can't be read: neither sent nor kept (rev6 #5).
@@ -289,13 +309,15 @@ const keepForLater = async (
  * membership row for it, so it is kept by event and its row is found when it is sent.
  */
 export const queueOwnInviteAnswer = async (
-  { owner, status, meta, membershipId }: { owner: string; status: QueuedRsvp['status']; meta: RsvpMeta; membershipId?: string },
-): Promise<RsvpOutcome> =>
+  { owner, status, meta, membershipId, requestId: tapped }: { owner: string; status: QueuedRsvp['status']; meta: RsvpMeta; membershipId?: string; /** Tapped before the app closed: the id it was given then. */ requestId?: string },
+): Promise<RsvpOutcome> => {
+  const { requestId, held } = tapped ? { requestId: tapped, held: null } : holdAnswer(owner, membershipId || '', status, meta);
   // The row this phone has for it, if any: sent for that row only (265 'replaced' otherwise).
-  reserveOwnAnswerRequest(meta.eventId, owner, newAnswerRequestId, status).then(
-    ({ requestId, before }) => queue(owner, membershipId || '', status, meta, requestId, before),
+  return reserveOwnAnswerRequest(meta.eventId, owner, () => requestId, status).then(
+    ({ before }) => queue(owner, membershipId || '', status, meta, requestId, before),
     (error): RsvpOutcome => ({ kind: 'not_stored', error }),
-  );
+  ).finally(() => held?.done());
+};
 
 /**
  * The answers that were waiting when an answer saved online was given (M5, rev2 #8): older, sent

@@ -25,6 +25,7 @@ import { TaskTemplatesView } from '@/app/views/TaskTemplatesView';
 import { ContractsView } from '@/app/views/ContractsView';
 import { NewChatModal } from '@/app/components/chat/NewChatModal';
 import { flushDeletes, pendingDeletes, resetDeferredDeletes } from '@/lib/deferredDelete';
+import { dropHeld, kept } from '@/lib/heldWrites';
 import { __resetDeviceAccount, setDeviceAccount } from '@/lib/deviceAccount';
 
 const settle = () => act(async () => { await new Promise((r) => setTimeout(r, 60)); });
@@ -92,6 +93,14 @@ it.each([['gear', 1, 'Edit PA speakers', 'button', 'Delete item'], ['todo-lists'
   await act(() => flushDeletes());
   await settle();
   expect(inCopy()?.v).toHaveLength(1);
+  // With no signal it waits on this device: off the page, opened again too (Dec 26).
+  expect(kept('delete')).toHaveLength(1);
+  render(pages[page][1]());
+  await settle();
+  expect(screen.queryByRole('button', { name: open })).toBeNull();
+  cleanup();
+  // Not gone after all: it is there again, and deleted with signal it leaves the copy.
+  dropHeld('delete', kept('delete')[0].key);
   db.online = true;
   render(pages[page][1]());
   fireEvent.click(await screen.findByRole('button', { name: open }));

@@ -6,6 +6,7 @@ import { removeSongFiles } from './songFiles';
 import type { SongChart } from '../ireal';
 import { voicesKey } from '@/lib/voicesKey';
 import { withMyKeys } from '@/lib/songPage/setKeyOutbox';
+import { withoutGone } from '@/lib/heldDeletes';
 
 /**
  * RLS refused the write (0 rows): an error the UI maps to a translated
@@ -221,7 +222,7 @@ export const getSongs = async (
 
     // A list-columns row has no lyrics/chord_chart/notes: those fields stay undefined.
     const rows = data as unknown as Song[] | null;
-    return { data: rows, error: null };
+    return { data: rows && withoutGone('song', rows), error: null };
   } catch (error: any) {
     return { data: null, error };
   }
@@ -533,9 +534,10 @@ export const getSetlists = async (
       query = query.limit(options.limit);
     }
 
-    const { data, error } = await query;
+    const { data: found, error } = await query;
 
     if (error) throw error;
+    const data = found && withoutGone('setlist', found as Setlist[]);
 
     // Live totals: the stored song_count / total_duration_seconds can be stale
     // (the duration was never written), so count from the setlist's songs.
@@ -544,12 +546,12 @@ export const getSetlists = async (
       // Page by page: past 1,000 rows in all, no setlist was kept with its songs, so none opened offline (Dec 23).
       const asked = Date.now();
       const { data: read, error: rowsError } = await readAllPages<{ id: string }>((from, to) =>
-        supabase
+        (supabase
           .from('setlist_songs')
           .select(options?.withRows ? '*, song:songs (duration_seconds)' : 'id, setlist_id, song:songs (duration_seconds)')
           .in('setlist_id', ids)
           .order('id')
-          .range(from, to));
+          .range(from, to)) as unknown as PromiseLike<{ data: { id: string }[] | null; error: unknown }>);
       if (!rowsError && read) {
         const rows = withMyKeys(read, asked);
         const totals = new Map<string, { count: number; seconds: number }>();
@@ -633,7 +635,7 @@ export const getSetlist = async (setlistId: string): Promise<{ data: SetlistWith
       data: {
         ...setlist,
         // A key changed here and not there yet (330): as it will be.
-        songs: withMyKeys(songs || [], asked),
+        songs: withMyKeys((songs || []) as unknown as { id: string }[], asked),
       },
       error: null,
     };

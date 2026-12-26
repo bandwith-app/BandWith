@@ -37,7 +37,9 @@ export const EditorWords: React.FC<{
   naming: boolean;
   onNaming: (open: boolean) => void;
   onMarks: (marks: BandMarks | null) => void;
-}> = ({ edit, words, wide, onChange, onFix, onPaste, onImport, onChart, naming, onNaming, onMarks }) => {
+  /** On a phone: how it reads, and the shapes. */
+  look?: React.ReactNode;
+}> = ({ edit, words, wide, onChange, onFix, onPaste, onImport, onChart, naming, onNaming, onMarks, look }) => {
   const t = useT();
   const mine = useOnlyMine();
   const voicesOn = useFlag('voice_parts');
@@ -64,7 +66,9 @@ export const EditorWords: React.FC<{
     <VoiceAssignmentScope songId={loaded.id || undefined} songTitle={draft.title} lyrics={draft.lyrics} savedLyrics={loaded.lyrics}>
       <div data-editor-step="words" className="flex flex-col gap-4 max-w-3xl">
         <div className="flex flex-col gap-2">
-          <FindPaste title={draft.title} artist={draft.artist} has={has} onPaste={onPaste} timesFor={edit.timesFor} onImport={onImport} />
+          <FindPaste title={draft.title} artist={draft.artist} has={has} onPaste={onPaste} timesFor={edit.timesFor} onImport={onImport}>
+            {has && look}
+          </FindPaste>
           <p role="status" className="bw-body-sm text-muted-foreground min-h-10">
             {help.filter(Boolean).join(' ')}
           </p>
@@ -132,7 +136,7 @@ export const EditorWords: React.FC<{
           </p>
         )}
         {has && onChart && <OpenRow icon={<Upload />} label={t('Add a chart', { context: 'song' })} hint={t('To read by bars: iReal Pro or MusicXML')} onClick={onChart} />}
-        {naming && <StylesSheet names={draft.marks?.names ?? null} inks={draft.marks?.inks} colors={wide} onSet={(to) => onMarks(tidy({ ...draft.marks, ...to }))} onClose={() => onNaming(false)} />}
+        {naming && <StylesSheet names={draft.marks?.names ?? null} inks={draft.marks?.inks} onSet={(to) => onMarks(tidy({ ...draft.marks, ...to }))} onClose={() => onNaming(false)} />}
       </div>
     </VoiceAssignmentScope>
   );

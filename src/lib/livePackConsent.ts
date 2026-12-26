@@ -1,4 +1,5 @@
 import { notOnWifi } from './connection';
+import { hold } from './heldWrites';
 import { saveProfileChoice } from './livePackStatus';
 
 /**
@@ -68,32 +69,39 @@ export const hasAnswered = (choice: LivePackChoice): boolean =>
 const withEvent = (events: string[], eventId?: string) =>
   eventId ? [...events.filter((e) => e !== eventId), eventId].slice(-MAX_EVENTS) : events;
 
+/** The reminder and the other devices go by the profile: on this device until it was asked, also with the app closed or no signal. */
+const tellProfile = (userId: string, choice: { auto?: boolean; askedAt?: string }): void => {
+  const held = hold({ kind: 'tap', key: 'livePack', type: 'livePack', payload: choice });
+  if (held && typeof navigator !== 'undefined' && !navigator.onLine) return held.letGo();
+  void saveProfileChoice(userId, choice).finally(() => held?.done());
+};
+
 /** "Download and keep it automatic": this and every future setlist, silently. */
 export function chooseAutomatic(userId: string, eventId?: string, now: Date = new Date()) {
   const c = readChoice(userId);
   writeChoice(userId, { ...c, auto: true, events: withEvent(c.events, eventId), notNowAt: undefined });
-  void saveProfileChoice(userId, { auto: true, askedAt: now.toISOString() });
+  tellProfile(userId, { auto: true, askedAt: now.toISOString() });
 }
 
 /** "Only this gig". */
 export function chooseThisEvent(userId: string, eventId: string, now: Date = new Date()) {
   const c = readChoice(userId);
   writeChoice(userId, { ...c, events: withEvent(c.events, eventId), notNowAt: undefined });
-  void saveProfileChoice(userId, { askedAt: now.toISOString() });
+  tellProfile(userId, { askedAt: now.toISOString() });
 }
 
 /** "Not now": asked again at most once, the day before (server, migration 170). */
 export function chooseNotNow(userId: string, now: Date = new Date()) {
   const c = readChoice(userId);
   writeChoice(userId, { ...c, notNowAt: now.toISOString() });
-  void saveProfileChoice(userId, { askedAt: now.toISOString() });
+  tellProfile(userId, { askedAt: now.toISOString() });
 }
 
 /** Settings → Offline & live: automatic on/off. */
 export function setAutomatic(userId: string, on: boolean) {
   const c = readChoice(userId);
   writeChoice(userId, { ...c, auto: on });
-  void saveProfileChoice(userId, { auto: on });
+  tellProfile(userId, { auto: on });
 }
 
 /** "Wi-Fi only" is on and this isn't Wi-Fi: nothing downloads by itself now (what is asked for by hand does). */

@@ -8173,8 +8173,8 @@ const dict: Dictionary = {
   "Transpose the band down": "Abbassa la tonalità della band",
   "Transpose the band up": "Alza la tonalità della band",
   "A whole playlist, with chords, key and tempo": "Una playlist intera, con accordi, tonalità e tempo",
-  "Status, genre, transpose, links. Easier on a tablet or a computer.": "Stato, genere, trasposizione, link. Più comodi su tablet o computer.",
-  "Status, genre, transpose, links, tempo changes, lyrics timing. Easier on a tablet or a computer.": "Stato, genere, trasposizione, link, cambi di tempo, tempi del testo. Più comodi su tablet o computer.",
+  "Status, genre, transpose, links": "Stato, genere, trasposizione, link",
+  "Status, genre, transpose, links, tempo changes, lyrics timing": "Stato, genere, trasposizione, link, cambi di tempo, tempi del testo",
   "New": "Nuovo",
   "New|genre": "Nuovo",
   "Added. Save to keep it": "Aggiunto. Salva per tenerlo",
@@ -9099,6 +9099,12 @@ const dict: Dictionary = {
   "This chord": "Questo accordo",
   "All the chords": "Tutti gli accordi",
   "Color of all the chords": "Colore di tutti gli accordi",
+  "MusicXML · each player gets their own part": "MusicXML · a ognuno la sua parte",
+  "Remove the digital score": "Rimuovi lo spartito digitale",
+  "Next, who plays what": "Poi scegli chi suona cosa",
+  "Take its chart too, and they go together.": "Prendi anche la sua griglia e vanno insieme.",
+  "“{title}” is added, its digital score isn’t: open the song and add it again.": "“{title}” è aggiunto, il suo spartito digitale no: apri il brano e aggiungilo di nuovo.",
+  "Color of the chord": "Colore dell’accordo",
   "Color of this chord": "Colore di questo accordo",
   "Guitar chords": "Accordi per chitarra",
   "Where the fingers go, with the words. Or tap one chord": "Dove vanno le dita, con il testo. Oppure tocca un accordo",
@@ -9291,6 +9297,9 @@ const dict: Dictionary = {
   "Couldn’t read the rider": "Impossibile leggere il rider",
   "Couldn’t load your sub gigs": "Impossibile caricare le tue date da sostituto",
   "Couldn’t load the residency": "Impossibile caricare le serate fisse",
+  "Your version of {title} for {band}": "La tua versione di {title} per {band}",
+  "The song was changed meanwhile, so nothing was sent. Open your version to check it again.": "Nel frattempo il brano è cambiato, quindi non è stato inviato nulla. Apri la tua versione per ricontrollarla.",
+  "{title} was changed meanwhile, so {band} doesn’t have your version. Open yours to check it again.": "Nel frattempo {title} è cambiato, quindi {band} non ha la tua versione. Apri la tua per ricontrollarla.",
 };
 
 export default dict;

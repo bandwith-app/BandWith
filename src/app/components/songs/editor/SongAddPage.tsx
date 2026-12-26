@@ -76,7 +76,7 @@ const AddBody: React.FC<SongAddPageProps> = ({ onClose, bandId, pane, songs, onO
   // The twin is known only once there is a title, which the hook below holds: read back from it.
   const [named, setNamed] = React.useState({ title: initialTitle, artist: '' });
   const twin = React.useMemo(() => songTwin(songs.filter((s) => !s.band_id || s.band_id === bandId), named.title, named.artist), [songs, named, bandId]);
-  const { edit, leaveForTwin, duplicateOf, withoutFiles, picked, setPicked } = useSongAdd({ bandId, initialTitle, duplicate: !!twin, onSaved, onKept });
+  const { edit, leaveForTwin, duplicateOf, withoutFiles, picked, setPicked, parts, setParts } = useSongAdd({ bandId, initialTitle, duplicate: !!twin, onSaved, onKept });
   const { title, artist } = edit.draft;
   if (named.title !== title || named.artist !== artist) setNamed({ title, artist });
 
@@ -113,6 +113,7 @@ const AddBody: React.FC<SongAddPageProps> = ({ onClose, bandId, pane, songs, onO
           afterTitle: typed === 'title' ? list : null,
           afterArtist: typed === 'artist' ? list : null,
           autoFocus: !initialTitle.trim(),
+          parts: { value: parts, set: setParts },
           ...(onSavedMany ? { onMany: () => setMany(true) } : {}),
         }}
         notice={withoutFiles ? <EditorNote>{t('You’re offline: the song is added without its file. Add the file when the signal is back.')}</EditorNote> : null}

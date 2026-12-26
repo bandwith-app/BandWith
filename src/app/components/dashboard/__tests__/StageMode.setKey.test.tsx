@@ -73,6 +73,12 @@ describe('a setlist’s own key in Live', () => {
     act(() => updatePosture(computePosture({ viewport: { w: 393, h: 852 } })));
   });
 
+  it('the list of songs reads title, artist, then the key', () => {
+    render(<StageMode kind="gig" title="Rooftop Session" dateLabel="Fri 8 Jan" date="2027-01-08" steps={[]} songs={of('D')} live={live} onClose={vi.fn()} />);
+    const row = screen.getByRole('button', { name: /Paper Boats/ }).innerHTML.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ');
+    expect(row).toMatch(/Paper Boats .*Hudson Line .*D \+2/);
+  });
+
   it('says by how much in the list of songs too; a song in its own key says only that', () => {
     const list = (key: string | null) => render(<StageMode kind="gig" title="Rooftop Session" dateLabel="Fri 8 Jan" date="2027-01-08" steps={[]} songs={of(key)} live={live} onClose={vi.fn()} />);
     list('D');
