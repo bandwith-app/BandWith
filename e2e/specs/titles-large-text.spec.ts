@@ -1,3 +1,4 @@
+import type { Locator } from '@playwright/test';
 import { test, expect, type App } from '../fixtures';
 import { openEvent, SEED } from '../support/flows';
 import { openChatTab } from '../support/hub';
@@ -15,6 +16,14 @@ test.beforeEach(async ({ app }) => {
   await app.page.reload();
   await expect(app.page.locator('body')).toHaveClass(/bw-large-text/);
   await app.settle();
+});
+/** The words of a tab's title end before the first button of its header. */
+const titleClear = (head: Locator) => head.evaluate((el) => {
+  const words = document.createRange();
+  words.selectNodeContents(el.querySelector('h1')!);
+  const right = Math.max(...Array.from(words.getClientRects()).map((r) => r.right));
+  const buttons = Array.from(el.closest('header')!.querySelectorAll('button')).map((b) => b.getBoundingClientRect()).filter((r) => r.width > 0);
+  return buttons.length > 0 && buttons.every((b) => right <= b.left);
 });
 const wholeTitles = (app: App) => expect.poll(() => brokenTitles(app.page)).toEqual([]);
 
@@ -60,6 +69,15 @@ test('Calendar and Band', async ({ app }) => {
   await app.tab('Calendar');
   await app.settle();
   await wholeTitles(app);
+  // The title clear of the buttons beside it, on top and scrolled down.
+  const head = app.page.locator('[data-tab-head]').filter({ visible: true });
+  if (await head.count()) {
+    await expect.poll(() => titleClear(head.first())).toBe(true);
+    await app.page.getByTestId('date-row').filter({ visible: true }).last().scrollIntoViewIfNeeded();
+    await app.settle();
+    await expect.poll(() => titleClear(head.first())).toBe(true);
+    await app.page.locator('[data-month-name]').filter({ visible: true }).first().scrollIntoViewIfNeeded();
+  }
   const month = app.page.locator('[data-month-name]').filter({ visible: true }).first();
   await expect(month).toHaveText(/2026/);
   expect(await month.evaluate((el) => el.scrollWidth <= el.clientWidth + 1), 'the month and its year, no "…"').toBe(true);

@@ -7,7 +7,7 @@ import { PillButton, FormError } from '@/app/components/bw/Form';
 import { FormCard, FormRow, ROW_FIELD, ROW_LEAD, RowInput } from '@/app/components/bw/FormRow';
 import { HomeLabel } from '@/app/components/home/HomeLabel';
 import { cn } from '@/app/components/ui/utils';
-import { DatePicker } from '@/app/components/ui/DatePicker';
+import { DatePicker, DayConflictHint, toDatePickerEvents } from '@/app/components/ui/DatePicker';
 import { TimePicker } from '@/app/components/ui/TimePicker';
 import { VenueAutocomplete } from '@/app/components/ui/VenueAutocomplete';
 import { venueFields } from '@/lib/services/location';
@@ -114,6 +114,8 @@ interface PersonalGigModalProps {
     /** The gig's fields as it was opened: only what changed over them is saved. */
     opened?: EventRow;
   } | null;
+  /** The person's own dates, gigs as a sub too: the form says what the day holds already. It never stops the save. */
+  existingEvents?: Parameters<typeof toDatePickerEvents>[0];
   onSaved?: (event: Event) => void;
   /** Opens band creation on top of this form (the form stays open). */
   onCreateBand?: () => void;
@@ -124,6 +126,7 @@ export const PersonalGigModal: React.FC<PersonalGigModalProps> = ({
   onClose,
   userId,
   initialData,
+  existingEvents,
   onSaved,
   onCreateBand,
 }) => {
@@ -131,6 +134,7 @@ export const PersonalGigModal: React.FC<PersonalGigModalProps> = ({
   // A message ("Practice stopped · Resume") shows above its buttons.
   const barRef = useToastClear();
   const isEditing = Boolean(initialData?.id);
+  const pickerEvents = useMemo(() => toDatePickerEvents(existingEvents, initialData?.id), [existingEvents, initialData?.id]);
 
   const [title, setTitle] = useState('');
   const [eventDate, setEventDate] = useState('');
@@ -458,7 +462,10 @@ export const PersonalGigModal: React.FC<PersonalGigModalProps> = ({
                     showIcon={false}
                     lead
                     className={cn(ROW_FIELD, ROW_LEAD)}
+                    events={pickerEvents}
                   />
+                  {/* As in New gig: what the day holds already, and the next one with nothing on it. */}
+                  <DayConflictHint value={eventDate} events={pickerEvents} onPick={setEventDate} className="pt-1 pb-1" />
                 </FormRow>
                 <div className="grid grid-cols-2 divide-x divide-border">
                   <FormRow label={t('Starts')} htmlFor="pgm-start" cue="pick">

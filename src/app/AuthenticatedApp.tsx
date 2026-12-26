@@ -7663,6 +7663,7 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
               }}
               userId={user.id}
               initialData={editingPersonalGig}
+              existingEvents={myTakenDates}
               onSaved={(saved) => {
                 savedPersonalGigRef.current = saved;
                 haptic.confirm();
