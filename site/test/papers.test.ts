@@ -723,7 +723,7 @@ describe('one word for one thing', () => {
     const page = new JSDOM(englishPage('compare/onsong/index.html')).window.document.querySelector('main')!.textContent!;
     expect(page).toMatch(/For one person[^.]*OnSong costs less/);
     expect(page).toMatch(/\$19\.95/);
-    expect(page).toMatch(/web with Premium/);
+    expect(page).toMatch(/With Premium, a computer’s browser can edit the songs too/);
   });
 });
 

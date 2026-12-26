@@ -39,11 +39,11 @@ const page = `<svg class="gsm" viewBox="0 0 440 600" role="img" aria-label="A pa
 <path d="M238 330h84" stroke="#a78bfa" stroke-width="26" stroke-linecap="round" opacity=".45"/><path d="M318 404c26-16 78-10 82 14 3 24-60 34-88 18-16-10-10-26 12-36" fill="none" stroke="#ffd23f" stroke-width="4" stroke-linecap="round"/><path d="M52 520c18 22 34-16 54 4s30-14 44 2" fill="none" stroke="#6cc4ff" stroke-width="4" stroke-linecap="round"/></svg>`;
 const list = (items: string[]) => `<ul class="gy gy-k">${items.map((x) => `<li><i data-i="ck"></i><span>${esc(x)}</span></li>`).join('')}</ul>`;
 const stand = `<div class="gsd">${page}<div>${list([
-  'Dark pages, so the light of the screen stays off your face.',
-  'Two fingers make a page larger. Page size keeps it that way.',
+  'Turn on Dark pages and the light of the screen stays off your face.',
+  'Two fingers, or Page size, make the pages up to three times larger while they’re open.',
   'Everyone reads what they play from: the words, the chart or the score.',
   'What you wrote is in your account. You find it on your other devices.',
-  'In the phone and tablet apps, the scores of your next seven days’ setlists stay on the device. The venue’s Wi-Fi can fail.',
+  'In the phone and tablet apps, say yes once and the scores of your next seven days’ setlists stay on the device. The venue’s Wi-Fi can fail.',
 ])}<p class="gmore">${more('/features/stage/', 'How Live works')}</p></div></div>`;
 
 /** The formats, and what each can do. */

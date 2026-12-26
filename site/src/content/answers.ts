@@ -189,7 +189,9 @@ export const ANSWERS: Record<string, QA[]> = {
     },
     {
       q: 'How do I stop calls and notifications during a gig?',
-      a: 'Open Live: BandWith’s own notifications wait in the inbox until you close it. In the Android app, allow it once and Do Not Disturb turns on with Live and off after it, so calls and other apps stay silent. On Apple phones and tablets no app can do that: BandWith shows the steps to set it once. On a computer, turn on Do Not Disturb yourself. Alarms still ring.',
+      // The steps for Apple devices are in the Apple app only: until it is in the App Store, those readers have the web app.
+      a: 'Open Live: BandWith’s own notifications wait in the inbox until you close it. In the Android app, allow it once and Do Not Disturb turns on with Live and off after it. On Apple phones and tablets and on a computer, turn on Do Not Disturb yourself. Alarms still ring.',
+      aLive: 'Open Live: BandWith’s own notifications wait in the inbox until you close it. In the Android app, allow it once and Do Not Disturb turns on with Live and off after it, so calls and other apps stay silent. On Apple phones and tablets no app can do that: BandWith shows the steps to set it once. On a computer, turn on Do Not Disturb yourself. Alarms still ring.',
     },
     {
       q: 'Can every phone follow the song bar by bar?',
