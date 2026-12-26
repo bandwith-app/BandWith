@@ -119,7 +119,11 @@ test('a new band: made, joined, and its first rehearsal agreed', async () => {
     await offerNextWeek(ada, [1, 2, 3]);
     await ada.shot('poll-ready');
     await btn(ada, 'Publish poll').last().click();
+    // Closed as soon as it is there, maybe before its dates are saved and the band is asked: done when the app opens again.
+    await onServer('the poll', () => sql(`select 1 from rehearsal_polls where title = '${REHEARSAL}'`).length, 1);
+    await ada.reopen();
     await onServer('three dates', () => days().length, 3);
+    await onServer('the two are asked, once each', () => sql<{ who: string }>(`select split_part(p.email, '@', 1) as who from notifications n join profiles p on p.id = n.user_id where n.type = 'rehearsal_poll' order by 1`).map((r) => r.who), ['ben', 'cleo']);
     // Nothing reloaded: it arrives by itself.
     for (const p of [ben, cleo]) await sees(p, { home: [new RegExp(`^vote: .*${REHEARSAL}`, 'i')], inbox: [new RegExp(`^poll\\*?: .*${REHEARSAL}`, 'i')], bell: 'some' }, note);
     await sees(ada, { home: [new RegExp(`^(vote|lock): .*${REHEARSAL}`, 'i')] }, note);
