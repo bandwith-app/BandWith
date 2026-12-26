@@ -50,6 +50,8 @@ export function useKeptFocus(root: React.RefObject<HTMLElement | null>, layout: 
       if (!field) return false;
       field.focus();
       if (to.at) field.setSelectionRange(...to.at);
+      // Its focus came before its cursor: turned back again, this is where it was.
+      last.current = to;
       field.scrollIntoView?.({ block: 'nearest' });
       return true;
     };

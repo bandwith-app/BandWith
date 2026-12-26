@@ -146,7 +146,7 @@ describe('a private song', () => {
     editor(mine, true);
     fireEvent.change(screen.getByLabelText('Artist'), { target: { value: 'June' } });
     await press('Close the editor');
-    expect(toast.mock.calls[0][0]).toMatch(/^Not saved yet\./);
+    expect(toast.mock.calls[0][0]).toBe('Draft kept. Not saved yet.');
     await press('Save');
     await waitFor(() => expect(db.row!.artist).toBe('June'));
     expect(toast.mock.calls.map((c) => c[0]).join(' ')).not.toMatch(/\bband\b/i);

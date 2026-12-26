@@ -25,7 +25,18 @@ const onFold = (app: App, fold: Band) =>
       if (!n.textContent?.trim() || n.parentElement?.closest('.sr-only')) continue;
       const range = document.createRange();
       range.selectNodeContents(n);
-      for (const r of range.getClientRects()) {
+      // What a scroller cuts at its own edge isn't drawn past it: each half of the editor ends where its screen does.
+      let over = -Infinity;
+      let under = Infinity;
+      for (let e = n.parentElement; e && e !== page; e = e.parentElement) {
+        if (getComputedStyle(e).overflowY === 'visible') continue;
+        const box = e.getBoundingClientRect();
+        over = Math.max(over, box.top);
+        under = Math.min(under, box.bottom);
+      }
+      for (const all of range.getClientRects()) {
+        const r = { left: all.left, right: all.right, width: all.width, top: Math.max(all.top, over), bottom: Math.min(all.bottom, under), height: 0 };
+        r.height = r.bottom - r.top;
         if (r.width < 1 || r.height < 1) continue;
         if (r.bottom <= f.top + 0.5 || r.top >= f.bottom - 0.5) continue;
         const x = Math.min(Math.max((r.left + r.right) / 2, 0), W - 1);
