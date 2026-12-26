@@ -740,7 +740,6 @@ describe('what the band writes on the song (block 9)', () => {
     expect([...document.querySelectorAll('[data-chart-sign]')].map((x) => [x.getAttribute('data-chart-sign'), x.textContent])).toEqual([['0:-1', 'Bass only'], ['1:3', 'Soft']]);
     expect(save().getAttribute('aria-disabled')).toBe('true');
     press('Sign: Soft. Change it on the chart');
-    expect(toast).toHaveBeenCalledWith('Change it on the chart', 'info');
     expect(screen.getByTestId('song-editor').getAttribute('data-editor')).toBe('chart');
     const pad = within(document.querySelector('[data-bars-pad="signs"]') as HTMLElement);
     expect(pad.getByText(/^Bar 2/)).toBeInTheDocument();

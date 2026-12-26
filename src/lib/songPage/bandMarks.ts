@@ -273,6 +273,54 @@ export function mergeMarks(base: BandMarks | null, mine: BandMarks | null, their
   return { marks, clash };
 }
 
+// ── "Take their changes" in My songs ───────────────────────────────────────
+
+/** The sign itself, wherever it is: its word (a section's sign: the section's name) and what it says. */
+const itself = (m: Hook): string => {
+  const { a, w, ...rest } = m;
+  return stable({ ...rest, l: undefined, w: /\|-1$/.test(a) ? a.replace(/\|[^|]*\|-1$/, '') : w });
+};
+/** All that is said, to compare. `there`: which word counts too (the two songs have the same words). */
+const allSaid = (m: BandMarks | null, there: boolean): string => {
+  const list = (all: Hook[] = []) => all.map((x) => (there ? stable({ ...x, l: undefined }) : itself(x))).sort();
+  return stable({ ...tidy({ ...m, bars: undefined }), signs: list(m?.signs), tints: list(m?.tints) });
+};
+/** Did I touch the signs of my version of a band's song? `sameWords`: its words are still the ones I took. */
+export const touchedMarks = (base: BandMarks | null, mine: BandMarks | null, sameWords: boolean): boolean => allSaid(base, sameWords) !== allSaid(mine, sameWords);
+
+/**
+ * My version takes the band's words: signs I never touched are the band's,
+ * whole; once I did, all of mine stay and what is new in the band's is added
+ * where I have nothing. What 333's bw_merge_band_marks does: one list of cases
+ * runs in both (supabase/tests/fixtures/marks-take.json). Not the chart's own
+ * (`bars`): they go with the chart.
+ */
+export function takeMarks(base: BandMarks | null, mine: BandMarks | null, band: BandMarks | null, sameWords: boolean): BandMarks | null {
+  if (!touchedMarks(base, mine, sameWords)) return tidy({ ...band, bars: undefined });
+  const more = <M extends Hook>(b: M[] = [], m: M[] = [], t: M[] = []): M[] => {
+    const was = (x: M, all: M[]) => all.some((y) => y.a === x.a && itself(y) === itself(x));
+    // As many as before that are not where they were are only on a line that reads otherwise.
+    const gone = b.filter((x) => !was(x, t)).map(itself);
+    const fresh = t.filter((x) => {
+      if (was(x, b)) return false;
+      const i = gone.indexOf(itself(x));
+      if (i >= 0) gone.splice(i, 1);
+      return i < 0;
+    });
+    return [...m, ...fresh.filter((x) => !m.some((y) => y.a === x.a))];
+  };
+  const plus = (b: object = {}, m: object = {}, t: object = {}) => ({ ...Object.fromEntries(Object.entries(t).filter(([k, v]) => stable(v) !== stable((b as Record<string, unknown>)[k]))), ...m });
+  const rest = (x: BandMarks | null) => Object.fromEntries(Object.entries(x ?? {}).filter(([k]) => !['signs', 'tints', 'names', 'inks', 'shapes', 'bars'].includes(k)));
+  return tidy({
+    ...plus(rest(base), rest(mine), rest(band)),
+    signs: more(base?.signs, mine?.signs, band?.signs),
+    tints: more(base?.tints, mine?.tints, band?.tints),
+    names: plus(base?.names, mine?.names, band?.names) as StyleNames,
+    inks: plus(base?.inks, mine?.inks, band?.inks) as Inks,
+    shapes: plus(base?.shapes, mine?.shapes, band?.shapes) as Record<string, string>,
+  });
+}
+
 /** Is anything of the band's on the song, besides the styles in its words. */
 export const hasMarks = (song: { chart?: SongChart | null; marks?: BandMarks | null }): boolean =>
   hasSigns(song.chart) || !!song.marks?.signs?.length || !!song.marks?.tints?.length || !!song.marks?.inks || !!song.marks?.showShapes;
