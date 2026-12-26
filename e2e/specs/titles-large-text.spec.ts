@@ -98,7 +98,7 @@ test('Add personal gig: its name and its button whole', async ({ app }) => {
 
 test('New gig: its month, "3/5" whole inside each day', async ({ app }) => {
   await openCreate(app, 'New gig');
-  const days = app.page.locator('[data-bw-heatmap]').filter({ visible: true }).first();
+  const days = app.page.locator('[data-bw-heatmap]').filter({ visible: true, has: app.page.locator('.bw-heat-count') }).first();
   await expect(days.locator('.bw-heat-count').first()).toBeVisible();
   await wholeTitles(app);
   expect((await cutText(days)).filter((x) => x.startsWith('out of its button'))).toEqual([]);
