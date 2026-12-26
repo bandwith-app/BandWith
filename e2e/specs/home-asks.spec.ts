@@ -1,5 +1,5 @@
 import { test, expect, type App } from '../fixtures';
-import { SEED, openMonth } from '../support/flows';
+import { SEED, eventDetail, openMonth, pollDays, systemBack } from '../support/flows';
 
 /** Two whole days walked on the phone (Dec 25): what Home did not say, and what Back did not find again. */
 const turn = (app: App) => app.page.getByTestId('your-turn').filter({ visible: true }).last();
@@ -32,8 +32,51 @@ const nightOwlsAsk = (app: App) =>
     );
   });
 
+const TERRACE = 'e2e00000-0000-4000-8000-0000000d0262';
+const NEW_SET = 'e2e00000-0000-4000-8000-0000000f0262';
+/** The second band is mine to run: a gig not confirmed yet, and a rehearsal one of its members proposes. */
+const nightOwlsAdmin = (app: App) =>
+  app.editDb((db, { me }) => {
+    const now = new Date().toISOString();
+    const own = db.band_members.find((m) => m.user_id === me)!;
+    db.bands.push({ ...db.bands[0], id: OWLS, name: 'Night Owls', slug: 'night-owls' });
+    db.band_members.push({ ...own, id: 'e2e00000-0000-4000-8000-0000000c1261', band_id: OWLS, role: 'admin' });
+    const jazz = db.events.find((e) => e.title === 'Jazz Club Night')!;
+    db.events.push({ ...jazz, id: TERRACE, band_id: OWLS, quote_id: null, setlist_id: null, title: 'Harbor Terrace Dinner', event_date: '2026-12-09', venue_name: 'Dock Street Hall', venue_city: 'Brooklyn' });
+    db.event_members.push({ id: 'e2e00000-0000-4000-8000-0000000e0262', created_at: now, event_id: TERRACE, user_id: me, role: null, fee: 0, status: 'pending' });
+    const poll = db.rehearsal_polls[0];
+    db.rehearsal_poll_options.push(...db.rehearsal_poll_options.filter((o) => o.poll_id === poll.id).map((o, i) => ({ ...o, id: `e2e00000-0000-4000-8000-00000002026${i}`, poll_id: NEW_SET })));
+    db.rehearsal_polls.push({ ...poll, id: NEW_SET, band_id: OWLS, title: 'Run the new set', status: 'proposed', creator_role: 'member' });
+    const notice = { user_id: me, band_id: OWLS, body: '', read: false, priority: 'high', created_at: now };
+    db.notifications.push(
+      { ...notice, id: 'e2e00000-0000-4000-8000-000000110262', type: 'event_invite', title: 'Availability check: Harbor Terrace Dinner', reference_id: TERRACE, reference_type: 'event', data: { event_id: TERRACE, band_id: OWLS, event_title: 'Harbor Terrace Dinner', event_date: '2026-12-09', event_type: 'gig', tentative: true, requires_rsvp: true } },
+      { ...notice, id: 'e2e00000-0000-4000-8000-000000120262', type: 'rehearsal_proposal', title: 'Rehearsal proposed', data: { poll_id: NEW_SET, band_id: OWLS } },
+    );
+  });
+
 test.describe('admin', () => {
   test.use({ role: 'admin' });
+
+  test('@smoke a possible gig and a proposal of another band I run: rows, no pop-up, each opens its page', async ({ app }) => {
+    await nightOwlsAdmin(app);
+    await allOfThem(app);
+    const gig = turn(app).getByRole('listitem').filter({ hasText: 'Harbor Terrace Dinner' });
+    const proposal = turn(app).getByRole('listitem').filter({ hasText: 'Run the new set' });
+    await expect(gig).toContainText(`${app.t('Possible gig')} · Night Owls`);
+    await expect(proposal).toContainText(`${app.t('Rehearsal proposal')} · Night Owls`);
+    // Longer than a pop-up ever waits for its row.
+    await app.page.waitForTimeout(4000);
+    await expect(app.page.getByRole('alertdialog').filter({ visible: true })).toHaveCount(0);
+    await proposal.getByRole('button', { name: new RegExp(`^${app.t('Build poll')}: `) }).click();
+    await expect(pollDays(app)).toHaveCount(3);
+    await app.check('the poll, from the other band’s proposal');
+    await systemBack(app);
+    await expect(pollDays(app)).toHaveCount(0);
+    await gig.getByRole('button', { name: /Harbor Terrace Dinner/ }).first().click();
+    await expect(eventDetail(app)).toContainText(/Harbor Terrace Dinner/i);
+    await expect(app.page.getByRole('heading', { name: app.t('Are you free?') }).filter({ visible: true }).first()).toBeVisible();
+    await app.check('the possible gig of the other band');
+  });
 
   test('@smoke a client’s question and the songs to review are on Home; the quote opens on the question', async ({ app }) => {
     const more = turn(app).getByRole('button', { name: new RegExp(`^${app.t('{count} more', { count: '\\d+' })}$`) });

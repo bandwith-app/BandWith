@@ -48,7 +48,8 @@ describe('an edit returns to what was edited', () => {
 
   // #743 × the notification PR: only the form's own close cleared it, so after a save or a notification the next one opened filled in.
   it('"Add a rehearsal" on a gig fills only that form: closed any way, the next New rehearsal starts empty', () => {
-    expect(app).toMatch(/if \(!isCreateEventOpen\) setCreateRehearsalForGig\(null\);\s*\}, \[isCreateEventOpen\]\)/);
+    // The songs of a setlist's "New rehearsal" the same way.
+    expect(app).toMatch(/if \(isCreateEventOpen\) return;\s*setCreateRehearsalForGig\(null\);\s*setCreateRehearsalSongs\(null\);\s*\}, \[isCreateEventOpen\]\)/);
   });
 
   it('Contracts left any way: the quote it was opened from does not wait for the next opening', () => {

@@ -177,6 +177,21 @@ export const test = base.extend<Options & { app: App }>({
         (window as unknown as { __e2eErrors: string[] }).__e2eErrors = errs;
         // "ResizeObserver loop …" names nothing: keep the last observers that ran, to say who resized.
         const seen: string[] = [];
+        // What each of them was last told: at the error, the ones that are another size now are who did it.
+        const told = new Map<Element, { w: number; h: number }>();
+        const changedSince = () =>
+          [...told]
+            .filter(([el]) => el.isConnected)
+            .map(([el, was]) => {
+              const cs = getComputedStyle(el);
+              const w = el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+              const h = el.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+              return cs.display !== 'inline' && (Math.abs(w - was.w) > 1 || Math.abs(h - was.h) > 1)
+                ? `${el.tagName}.${String(el.getAttribute('class')).slice(0, 60)} ${Math.round(was.w)}x${Math.round(was.h)} > ${Math.round(w)}x${Math.round(h)}`
+                : '';
+            })
+            .filter(Boolean)
+            .slice(0, 8);
         const Native = window.ResizeObserver;
         if (Native) {
           window.ResizeObserver = class extends Native {
@@ -188,13 +203,14 @@ export const test = base.extend<Options & { app: App }>({
                     .join(', '),
                 );
                 if (seen.length > 6) seen.shift();
+                for (const x of entries) told.set(x.target, { w: x.contentRect.width, h: x.contentRect.height });
                 cb(entries, o);
               });
             }
           };
         }
         window.addEventListener('error', (e) =>
-          errs.push(`error: ${e.message}${e.message.includes('ResizeObserver loop') ? ` [last observed: ${seen.join(' | ')}]` : ''}`),
+          errs.push(`error: ${e.message}${e.message.includes('ResizeObserver loop') ? ` [last observed: ${seen.join(' | ')}] [another size since: ${changedSince().join(' | ')}]` : ''}`),
         );
         window.addEventListener('unhandledrejection', (e) =>
           errs.push(`unhandled rejection: ${String((e.reason && e.reason.message) || e.reason)}`),

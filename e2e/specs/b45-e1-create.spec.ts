@@ -286,13 +286,13 @@ test('@smoke 91 Missing info opens the missing field', async ({ app }) => {
   // Two panes side by side: the gig is already open beside the list when the chip is tapped.
   // (A tablet held upright is wide with one pane: there the gig would cover the list.)
   if (await app.page.evaluate(() => document.documentElement.hasAttribute('data-bw-two-pane'))) {
-    // The card's own button lies over its text (aria-labelledby: the whole card).
-    await card.locator(':scope > button[aria-labelledby]').click();
+    // A tap anywhere on the card opens it: here on its title.
+    await card.getByRole('heading').first().click();
     await expect(eventDetail(app)).toBeVisible();
     await app.settle();
   }
   // The chip, not the card's own button (named by the card's text, chip included).
-  await card.getByRole('button', { name: /\d+ details missing$/ }).click();
+  await card.getByRole('button', { name: /^Missing info: \d+ details missing$/ }).click();
   const pop = app.page.getByTestId('missing-info').filter({ visible: true }).first();
   await expect(pop).toBeVisible();
   // At rest first: a click that finds it still sliding in three times scrolls the page

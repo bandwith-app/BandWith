@@ -137,10 +137,18 @@ test('@smoke 104 people and cost set in New rehearsal reach the poll, and come b
   await app.page.getByRole('radio', { name: app.t('Paid') }).filter({ visible: true }).first().click();
   await app.page.getByLabel(app.t('Total studio cost')).filter({ visible: true }).first().fill('40');
   await askTheBand(app);
-  // Each on its own row, on every size.
-  await expect(app.page.getByTestId('poll-who').filter({ visible: true })).toContainText('2 musicians');
-  await expect(app.page.getByTestId('poll-cost').filter({ visible: true })).toContainText(/\$40\b/);
-  await app.page.getByTestId('poll-cost').filter({ visible: true }).scrollIntoViewIfNeeded();
+  // Each on its own row; a tablet has them open, in its cards.
+  if (await isWide(app)) {
+    await expect(app.page.getByText(/^2 of \d+$/).filter({ visible: true }).first()).toBeVisible();
+    const cost = app.page.getByLabel(app.t('Room cost'), { exact: true }).filter({ visible: true }).first();
+    await expect(cost).toHaveValue('40');
+    await cost.scrollIntoViewIfNeeded();
+  } else {
+    await expect(app.page.getByTestId('poll-who').filter({ visible: true })).toContainText('2 musicians');
+    const cost = app.page.getByTestId('poll-cost').filter({ visible: true });
+    await expect(cost).toContainText(/\$40\b/);
+    await cost.scrollIntoViewIfNeeded();
+  }
   await app.settle();
   await shot(app, '104-poll');
   // The live preview (tablets): no word of the title is cut in two.
