@@ -75,6 +75,7 @@ interface HandProps {
   setOff: (s: ReadonlySet<PencilMark> | null) => void;
   setShift: (m: PencilMark | null) => void;
 }
+const STEPS: Record<string, [number, number] | undefined> = { ArrowRight: [0.03, 0], ArrowLeft: [-0.03, 0], ArrowDown: [0, 0.02], ArrowUp: [0, -0.02] };
 const within = (n: number) => Math.max(0, Math.min(1, n));
 
 /**
@@ -230,7 +231,7 @@ const PaperHand: React.FC<HandProps> = ({ sheet, mine, pencil: p, label, dark, s
   /** With the keyboard: a point goes over the page, a line of words at a time. */
   const keys = (e: React.KeyboardEvent) => {
     if (e.target !== e.currentTarget) return;
-    const step = { ArrowRight: [0.03, 0], ArrowLeft: [-0.03, 0], ArrowDown: [0, 0.02], ArrowUp: [0, -0.02] }[e.key];
+    const step = STEPS[e.key];
     const [bx, by, bw, bh] = sheet.box ?? [0, 0, 1, 1];
     if (step) {
       e.preventDefault();
