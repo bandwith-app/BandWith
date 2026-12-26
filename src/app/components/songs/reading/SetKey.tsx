@@ -43,13 +43,16 @@ export const KeyTag: React.FC<{ own: string; inSet?: string | null; /** It can b
   );
 };
 
-/** The same line in a narrow list: what doesn't fit goes to a second line whole, and no line starts or ends with a dot. */
-export const SongLineWrap: React.FC<{ artist: string; songKey?: string | null; bpm?: number | null }> = ({ artist, songKey, bpm }) => (
-  <span className="block overflow-hidden">
+/**
+ * Facts with a dot between, on two lines when one isn't enough: each goes down whole, and no
+ * line starts or ends with a dot (the dot of the first one on a line is under the clipped edge).
+ */
+export const DotLine: React.FC<{ facts: React.ReactNode[]; className?: string }> = ({ facts, className }) => (
+  <span className={cn('block overflow-hidden', className)}>
     <span className="flex flex-wrap -ml-[3ch]">
-      {[artist, songKey || bpm ? <SongLine key="facts" songKey={songKey} more={[bpm ? String(bpm) : null]} /> : null].filter(Boolean).map((x, i) => (
+      {facts.filter(Boolean).map((x, i) => (
         <span key={i} className="flex max-w-full">
-          <span className="w-[3ch] shrink-0 text-center whitespace-pre">{' · '}</span>
+          <span className="w-[3ch] shrink-0 text-center whitespace-pre">{i > 0 ? ' · ' : ''}</span>
           <span className="min-w-0 line-clamp-2">{x}</span>
         </span>
       ))}

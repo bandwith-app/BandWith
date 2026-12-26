@@ -1,7 +1,7 @@
 import { test, expect, type App } from '../fixtures';
-import { caseShot, closeSheet, inMenus, leaveSong, nearTheEnd, openMySetup, openSetlist, playButton, playing, practise, pressPlay, scorePicture, serveTrack, setlistOf, steadyClock, stubPlayer } from '../support/practice';
+import { caseShot, closeSheet, inMenus, leaveSong, nearTheEnd, openMySetup, openSetlist, openToPractise, playButton, playing, practise, pressPlay, scorePicture, serveTrack, setlistOf, steadyClock, stubPlayer } from '../support/practice';
 import { openLiveSteps, openRepertoire, openSong, openSongMenus, songPage } from '../support/songs';
-import { FOCUS, isLaptop, openWithFocusSongs, type SeedNote } from '../support/live';
+import { FOCUS, openWithFocusSongs, type SeedNote } from '../support/live';
 
 /**
  * Block 3, Practice (12-20 feedback): each case's "Dopo" on every device project, with a screenshot saved
@@ -325,12 +325,3 @@ async function ferrySingers(app: App) {
 
 /** A note from last week's rehearsal on a song to practice, for me. */
 const PRACTISE_NOTES: SeedNote[] = [{ id: '20000000-0000-4000-8000-000000000b01', song: FOCUS[1], preset: 'tempo', body: 'Tempo: 96', forMe: true, byOther: true, daysBefore: 7 }];
-
-/** Home's Your turn (Band desk in Laptop pose) → Open: the song to practice. */
-async function openToPractise(app: App, title: string) {
-  const name = `${app.t('Open')}: ${title}, ${app.t('To practice')}`;
-  const where = isLaptop() ? app.page.getByRole('region', { name: app.t('Band desk') }).getByTestId('your-turn') : app.page.getByTestId('your-turn');
-  const more = where.getByRole('button', { name: /^\d+ / }).filter({ hasText: /\d/ }).last();
-  if (!(await where.getByRole('button', { name }).isVisible()) && (await more.isVisible())) await more.click();
-  await where.getByRole('button', { name }).click();
-}

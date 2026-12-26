@@ -83,7 +83,7 @@ import { useSongPageV2 } from '@/lib/songPageV2';
 import type { SongInSetlist } from '@/lib/songPage/inSetlist';
 import { ownKeyOf, setShift } from '@/lib/songPage/setKeys';
 import { useSetKeySaver } from '@/app/components/songs/reading/useSetKeySaver';
-import { KeyTag, SetKeySheet, SongLine, SongLineWrap, useSetKeySpoken } from '@/app/components/songs/reading/SetKey';
+import { KeyTag, DotLine, SetKeySheet, SongLine, useSetKeySpoken } from '@/app/components/songs/reading/SetKey';
 import { closeLyricsByHand, playsFrom, stopMusicForGood, useMusicBack, useMusicList, useMusicPage } from '@/lib/musicPlace';
 import { useRailLayout } from '@/lib/deviceRegions';
 import { useToPractisePage } from '@/lib/toPractisePage';
@@ -2160,7 +2160,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                               <span className="[font-family:var(--font-display)] font-bold text-[17px] leading-[1.15] tracking-[-0.02em] line-clamp-2">{song.title}</span>
                               <span className={cn('bw-label-xs', open ? 'opacity-70' : 'text-muted-foreground')}>
                                 {hubShell !== 'top'
-                                  ? <SongLineWrap artist={song.artist || t('Unknown artist')} songKey={song.key} bpm={song.bpm} />
+                                  ? <DotLine facts={[song.artist || t('Unknown artist'), song.key || song.bpm ? <SongLine songKey={song.key} more={[song.bpm ? String(song.bpm) : null]} /> : null]} />
                                   : song.artist || t('Unknown artist')}
                               </span>
                               {mine && <SongStateLine links={linksOf(song.id)} song={song} />}
@@ -2259,18 +2259,16 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                         hubShell && setlist.id === editingSetlistId ? 'bg-surface-inverse text-surface-inverse-foreground' : 'bg-card text-card-foreground',
                       )}
                     >
-                      <span className={cn('w-11 h-11 rounded-full flex items-center justify-center shrink-0', hubShell && setlist.id === editingSetlistId ? 'bg-white/15 dark:bg-black/10' : 'bg-foreground/[0.08]')}>
-                        <ListMusic className="w-5 h-5" />
-                      </span>
-                      <span className="flex-1 min-w-0 flex flex-col gap-1">
-                        <span className="flex items-center gap-2 min-w-0">
-                          <span className="bw-h3 line-clamp-2 [overflow-wrap:anywhere]">{setlist.name}</span>
+                      {/* Beside a page the column is narrow: the room goes to the names. */}
+                      {hubShell !== 'rail' && (
+                        <span className={cn('w-11 h-11 rounded-full flex items-center justify-center shrink-0', hubShell && setlist.id === editingSetlistId ? 'bg-white/15 dark:bg-black/10' : 'bg-foreground/[0.08]')}>
+                          <ListMusic className="w-5 h-5" />
                         </span>
-                        <span className={cn('bw-body-sm', hubShell && setlist.id === editingSetlistId ? 'opacity-70' : 'text-muted-foreground')}>{(setlist.song_count || 0) === 1 ? t('{count} song', { count: 1 }) : t('{count} songs', { count: setlist.song_count || 0 })}</span>
+                      )}
+                      <span className="flex-1 min-w-0 flex flex-col gap-1">
+                        <span className="bw-h3 line-clamp-2 [overflow-wrap:anywhere]">{setlist.name}</span>
+                        <span className={cn('bw-body-sm', hubShell && setlist.id === editingSetlistId ? 'opacity-70' : 'text-muted-foreground')}>{(setlist.song_count || 0) === 1 ? t('{count} song', { count: 1 }) : t('{count} songs', { count: setlist.song_count || 0 })}{setlist.total_duration_seconds ? ` · ${formatHoursMinutes(setlist.total_duration_seconds)}` : ''}</span>
                         <RowState state={rowState(setlist.id)} />
-                      </span>
-                      <span className="bw-label-md shrink-0 text-right">
-                        {setlist.total_duration_seconds ? formatHoursMinutes(setlist.total_duration_seconds) : '—'}
                       </span>
                       {hubShell && setlist.id === editingSetlistId
                         ? <Check className="w-5 h-5 shrink-0" aria-hidden />

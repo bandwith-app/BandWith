@@ -136,7 +136,7 @@ export function openSongAt(target: SongTarget): void {
   try {
     // An open Repertoire takes it at once; otherwise it opens and takes it on mount.
     window.dispatchEvent(new CustomEvent(OPEN_SONG_AT, { detail: target }));
-    if (pendingTarget) window.dispatchEvent(new CustomEvent('push-navigate', { detail: { screen: 'repertoire' } }));
+    if (pendingTarget) window.dispatchEvent(new CustomEvent('push-navigate', { detail: { screen: 'repertoire', song: target.id } }));
   } catch {
     /* no window */
   }

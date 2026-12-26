@@ -6,6 +6,7 @@ import { cn } from '@/app/components/ui/utils';
 import { useT } from '@/lib/i18n';
 import { listOf } from '@/lib/mySongs/lists';
 import { SongLine } from '@/app/components/songs/reading/SetKey';
+import { formatHoursMinutes } from '@/lib/songGenres';
 import type { Song } from '@/lib/services/songs';
 import { allSetlists, allSongs, type PlaceTarget, type RepertoirePlace } from './RepertoirePlaces';
 
@@ -77,7 +78,7 @@ export const AllBandsList: React.FC<{ places: RepertoirePlace; view: 'songs' | '
                 </span>
                 <span className="flex-1 min-w-0 flex flex-col gap-1">
                   <span className="bw-h3 line-clamp-2 [overflow-wrap:anywhere]">{s.name}</span>
-                  <span className="bw-body-sm text-muted-foreground">{(s.song_count || 0) === 1 ? t('{count} song', { count: 1 }) : t('{count} songs', { count: s.song_count || 0 })}</span>
+                  <span className="bw-body-sm text-muted-foreground">{(s.song_count || 0) === 1 ? t('{count} song', { count: 1 }) : t('{count} songs', { count: s.song_count || 0 })}{s.total_duration_seconds ? ` · ${formatHoursMinutes(s.total_duration_seconds)}` : ''}</span>
                   <BandLine name={nameOf(s.band_id!)} />
                 </span>
                 <ChevronRight className="w-5 h-5 shrink-0" aria-hidden />

@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen } from '@testing-library/react';
 import { PlaceSongRow } from '../AllBandsList';
 import { SegmentedTabs } from '@/app/components/bw/SegmentedTabs';
-import { SongLine } from '@/app/components/songs/reading/SetKey';
+import { DotLine, SongLine } from '@/app/components/songs/reading/SetKey';
 import type { Song } from '@/lib/services/songs';
 
 afterEach(cleanup);
@@ -28,5 +28,12 @@ describe('whose songs', () => {
     expect(name.className).not.toContain('truncate');
     expect(name.className).toContain('whitespace-normal');
     expect(screen.getByRole('tab', { name: 'My songs' }).className).toContain('shrink-0');
+  });
+});
+
+describe('facts on a narrow line', () => {
+  it('read in order with a dot between, none before the first, nothing for what is missing', () => {
+    const { container } = render(<DotLine facts={['Nora Whitfield', null, <SongLine key="k" songKey="Dm" more={['88']} />]} />);
+    expect(container.textContent).toBe('Nora Whitfield · Dm · 88');
   });
 });

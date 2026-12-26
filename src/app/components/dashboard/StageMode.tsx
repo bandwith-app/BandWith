@@ -41,7 +41,8 @@ import { cn } from '@/app/components/ui/utils';
 import { SortableSongList } from '@/app/components/ui/SortableSongList';
 import { TransposeControl, TransposeProvider, useKeyInSet } from '@/app/components/ui/Transpose';
 import { setShift } from '@/lib/songPage/setKeys';
-import { accidentals, chordLabel, keyLabel } from '@/lib/ireal';
+import { AccText } from '@/app/components/ui/Accidentals';
+import { accidentals, chordLabel, keyLabel, keyText } from '@/lib/ireal';
 import { firstChordOf, resolveStartCue } from '@/lib/setlistAware';
 import { transposeChord } from '@/lib/transpose';
 import { StageClickButton, StageClickFrame, useStageClickUi, type StageClickControls } from './StageClick';
@@ -1994,7 +1995,7 @@ export const StageMode: React.FC<StageModeProps> = ({
                 renderRow={(row, { index, overlay }) => {
                   const isCurrent = index === current;
                   const struck = isStruck(row.song);
-                  const meta = [row.song.key, row.song.duration].filter(Boolean).join(' · ');
+                  const meta = [keyText(row.song.key), row.song.duration].filter(Boolean).join(' · ');
                   return (
                     <>
                       <span
@@ -2014,7 +2015,7 @@ export const StageMode: React.FC<StageModeProps> = ({
                         {/* Under the title: beside it, long titles were cut ("Superstiti…"). */}
                         {meta && !overlay && !struck && (
                           <span className="bw-num text-[14px] font-medium leading-none text-white/70 truncate" style={MONO}>
-                            {meta}
+                            <AccText text={meta} />
                           </span>
                         )}
                       </span>
