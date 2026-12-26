@@ -184,7 +184,7 @@ await as(LEO, `UPDATE events SET paid_amount = 1 WHERE id = $1`, [a]);
 ok((await paid(a)) === 600, 'a member can\'t write it');
 const theirs = await q(`SELECT p.proname FROM pg_proc p WHERE p.pronamespace = 'public'::regnamespace AND p.prosrc ~ 'paid_amount' AND p.prosrc !~ 'deposit_paid_amount' ORDER BY 1`);
 ok(theirs.map((t) => t.proname).join() === 'bw_338_lines,bw_event_private,bw_money_overview,bw_trg_event_paid_amount', `only these name it (${theirs.map((t) => t.proname)})`);
-const sameKeys = (was, is) => Object.keys(was).every((k) => JSON.stringify(was[k]) === JSON.stringify(is[k])) && Object.keys(is).filter((k) => !(k in was)).sort().join() === 'kept_amount,paid_amount,paid_later_amount,paid_later_on';
+const sameKeys = (was, is) => Object.keys(was).every((k) => JSON.stringify(was[k]) === JSON.stringify(is[k])) && Object.keys(is).filter((k) => !(k in was)).sort().join() === 'kept_amount,paid_amount,paid_later_amount,paid_later_on' + (was === wasPrivate ? ',paid_on' : '');
 await set(old, { fee: 600, paid_amount: null });
 ok(sameKeys(wasPrivate, await privateOf(ANA, old)), 'what an older app reads of a gig is the same, four keys more');
 ok(sameKeys(wasGig, (await overviewOf(ANA)).rows[0].r.gigs.find((g) => g.id === old)), 'and of Money');
@@ -255,6 +255,62 @@ await set(k, { deposit_paid: false, payment_status: 'pending' });
 same(await all(k), '- - - -', 'no money in any more: nothing');
 ok(/events_paid_amount_check/.test((await as(ANA, `UPDATE events SET deposit_paid = true, kept_amount = -5 WHERE id = $1`, [k])).error ?? ''), 'less than nothing is refused');
 
+// More than what came in, or less than nothing: refused.
+const refused = async (g, fields) => { const keys = Object.keys(fields); return (await as(ANA, `UPDATE events SET ${keys.map((x, i) => `${x} = $${i + 2}`).join()} WHERE id = $1`, [g, ...Object.values(fields)])).error ?? ''; };
+const m = await gig({ payment_status: 'paid' });
+ok(/more than what the client had paid/.test(await refused(m, { kept_amount: 5000 })), '$5,000 kept of $600: refused');
+ok(/events_paid_amount_check/.test(await refused(m, { kept_amount: -1 })), 'less than nothing: refused on a paid gig too');
+await set(m, { status: 'cancelled', payment_status: 'partial', deposit_paid: true, deposit_amount: 300 });
+ok(/more than what the client had paid/.test(await refused(m, { kept_amount: 300.01 })), 'one cent more than the deposit: refused');
+await set(m, { kept_amount: 300 });
+same(await all(m), '- - - 300', 'the whole deposit: right');
+await set(m, { deposit_amount: 100 });
+same(await all(m), '- - - -', 'the deposit corrected by a phone of 1.1.0: never refused, to be answered again');
+await set(m, { deposit_amount: null });
+ok(/more than what the client had paid/.test(await refused(m, { kept_amount: 10 })), 'no amount on record: nothing to keep');
+
+// A price typed wrong ($6,000 for $600), marked paid and put right, all on 1.1.0: nothing is made up, and the answer is kept.
+const typo = await gig({ fee: 6000, payment_status: 'paid' });
+await set(typo, { fee: 600 });
+same(await all(typo), '6000 - - -', 'the price put right after "Paid": what was marked, not answered');
+await set(typo, { paid_amount: 600 });
+same(await all(typo), '600 - - -', '"$600": settled');
+await set(typo, { fee: 6000 });
+await set(typo, { fee: 500 });
+await set(typo, { kept_amount: 600 });
+same(await all(typo), '600 - - 600', '"$600 was paid", with a price of $500: answered');
+await set(typo, { title: 'Late set', status: 'completed', fee: 450 });
+same(await all(typo), '600 - - 600', 'another price: it was paid all the same');
+await set(typo, { paid_amount: 550, kept_amount: 550 });
+same(await all(typo), '550 - - 550', 'an amount in between, in one save');
+await set(typo, { status: 'cancelled' });
+same(await all(typo), '550 - - -', 'called off after: how much was kept is another question');
+
+// The day of what came later is never empty.
+const later = await gig({ payment_status: 'paid' });
+await set(later, { fee: 700 });
+await set(later, { paid_amount: 700, paid_later_amount: 100, paid_later_on: '2026-01-09' });
+await set(later, { paid_later_on: null });
+same(await all(later), `700 100 ${today} -`, 'the day taken off: today');
+
+// A payment taken off by mistake: what was on record can be written back, with its days.
+await q(`UPDATE events SET paid_on = '2025-12-20' WHERE id = $1`, [later]);
+const onRecord = await privateOf(ANA, later);
+await set(later, { payment_status: 'pending' });
+await set(later, { payment_status: 'paid', paid_on: onRecord.paid_on, paid_amount: onRecord.paid_amount, paid_later_amount: onRecord.paid_later_amount, paid_later_on: onRecord.paid_later_on, kept_amount: null });
+same(`${await all(later)} ${(await privateOf(ANA, later)).paid_on}`, `700 100 ${today} - 2025-12-20`, 'put back in one save, with its days');
+await set(later, { payment_status: 'pending' });
+await set(later, { payment_status: 'paid' });
+same(await all(later), '700 - - -', 'paid again by any app: the price of now');
+
+// Price and currency in one save, with the number already on record: it can't be told from a row written back whole.
+await set(later, { fee: 900, currency: 'EUR', paid_amount: 700 });
+same(await all(later), '- - - -', 'the same number: nothing on record');
+await set(later, { paid_amount: 700 });
+same(await all(later), '700 - - -', 'said in a save of its own: kept');
+await set(later, { fee: null });
+same(await all(later), '700 - - -', 'the price taken off: it was paid');
+
 // ── 10. The musician's statement ────────────────────────────────────────────
 const [offPaid, offOpen, on] = [await gig({ fee: 500 }), await gig({ fee: 500 }), await gig({ fee: 500 })];
 await db.exec(`SET session_replication_role = replica`);
@@ -278,7 +334,8 @@ ok((await one(`SELECT paid_on::text AS d FROM events WHERE id = $1`, [e])).d ===
 const check = await q(readFileSync(`${REPO}/supabase/checks/338_paid_amount.sql`, 'utf8'));
 ok(check.length === 5 && check.every((r) => r.ok === true), `its check: every row true (${check.filter((r) => !r.ok).map((r) => r.what)})`);
 await db.exec(undoOf(MIG));
+await db.exec(undoOf(MIG));
 const left = schemaDiff(before, await schemaOf(db));
-ok(left.length === 0, `the undo leaves the database of before (${left.join('; ')})`);
+ok(left.length === 0, `the undo, run twice, leaves the database of before (${left.join('; ')})`);
 console.log(fails ? `\n${fails} FAILED` : '\nall ok');
 process.exit(fails ? 1 : 0);

@@ -7,7 +7,7 @@ UNION ALL
 SELECT 'it is kept on every write of a gig''s payment, price or currency',
        (SELECT count(*) = 1 FROM pg_trigger t WHERE t.tgrelid = 'public.events'::regclass AND t.tgname = 'bw_event_paid_amount' AND t.tgenabled <> 'D'
           AND (SELECT array_agg(a.attname::text ORDER BY a.attname) FROM pg_attribute a WHERE a.attrelid = t.tgrelid AND a.attnum = ANY (t.tgattr::int2[]))
-              = ARRAY['currency', 'deposit_amount', 'deposit_paid', 'fee', 'kept_amount', 'paid_amount', 'paid_later_amount', 'paid_later_on', 'payment_status'])
+              = ARRAY['currency', 'deposit_amount', 'deposit_paid', 'fee', 'kept_amount', 'paid_amount', 'paid_later_amount', 'paid_later_on', 'payment_status', 'status'])
 UNION ALL
 SELECT 'its functions can''t be called by an app',
        (SELECT count(*) = 2 AND NOT bool_or(has_function_privilege('authenticated', p.oid, 'EXECUTE') OR has_function_privilege('anon', p.oid, 'EXECUTE'))
