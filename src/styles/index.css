@@ -284,6 +284,11 @@ html.bw-holding :is(input, textarea, [contenteditable]) {
 [data-bw-posture="tabletop"] .bw-pane-detail > .bw-deck-dialog .bw-band-required-icon {
   display: none;
 }
+/* A full-screen sheet touched all over (where each part of a song starts on its
+   pages): what stays on top fills the Display, so all that scrolls is on the Deck. */
+[data-bw-posture="tabletop"] .bw-sheet-head {
+  min-height: var(--bw-deck-top);
+}
 /* Toasts and alerts sit at the bottom of the Display, above the fold band. */
 [data-bw-posture="tabletop"] .bw-toast,
 [data-bw-posture="tabletop"] [data-sonner-toaster] {
