@@ -29,8 +29,10 @@
 --                                   from a row written back whole: NULL too, so the app writes it in a save of its own;
 --   not paid any more               NULL, and paid again it starts from the price of that day (an app that undoes a
 --                                   mistake writes back what it had read).
--- paid_later_on is never empty beside an amount: with no day given, or taken off, it is today in New York (211).
--- kept_amount can't be more than what was received (an error, 22023; with no amount on record there is nothing to keep:
+-- paid_later_on is never empty beside an amount: with no day given, or taken off, it is the
+-- caller's own day (bw_money_today, 211; New York only when their time zone isn't known).
+-- kept_amount can't be more than what was received (an error, 22023; a deposit is the larger of the gig's and the one
+-- recorded as received on its quote, 183, since either can be corrected later; with no amount on record there is nothing to keep:
 -- the same error) nor less than nothing (the check). It goes back to "not answered" when what it was said of changes:
 -- paid or not, the deposit received or not, its amount, what was paid, or the gig being cancelled. The gig put back on
 -- keeps it: that money is still all there is.
@@ -46,7 +48,7 @@
 -- columns. An app from before shows the row as any paid gig; the 2.0 reads the gig's status and says it was cancelled.
 --
 -- Additive: no row changed, no grant given, no new right. Idempotent. Needs 078, 081, 207, 211, 212.
--- Run 078, 207 or 212 again: run 338 again.
+-- Run 078, 207 or 212 again: run 338 again. It is never run over an earlier draft of itself: no database has one.
 --
 -- To take it off (what is in the four columns is forgotten: a paid gig is paid at its price again):
 -- @undo
@@ -167,7 +169,9 @@ BEGIN
   NEW.kept_amount := round(NEW.kept_amount, 2);
   -- More than what came in is a mistake: said, never saved. Only a save that writes it can be refused.
   IF NEW.kept_amount IS NOT NULL THEN
-    v_got := coalesce(CASE WHEN v_paid THEN coalesce(NEW.paid_amount, NEW.fee) ELSE NEW.deposit_amount END, 0);
+    v_got := coalesce(CASE WHEN v_paid THEN coalesce(NEW.paid_amount, NEW.fee) ELSE
+      greatest(NEW.deposit_amount, (SELECT max(l.deposit_received_amount) FROM public.quote_links l JOIN public.quotes q ON q.id = l.quote_id
+                                     WHERE q.band_id = NEW.band_id AND (q.id = NEW.quote_id OR q.converted_to_event_id = NEW.id))) END, 0);
     IF NEW.kept_amount > round(v_got, 2) THEN
       IF TG_OP = 'INSERT' OR NEW.kept_amount IS DISTINCT FROM OLD.kept_amount THEN
         RAISE EXCEPTION 'kept_amount is more than what the client had paid' USING ERRCODE = '22023';

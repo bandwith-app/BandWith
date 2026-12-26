@@ -636,7 +636,7 @@ marker(m, f, txt) AS (VALUES
   ('337', 'bw_song_updated_write', 'AND g.status IN (''accepted'', ''accepted_edited'') AND g.reviewed_at > p_since - interval ''1 minute'')'),
   ('337', 'bw_song_news_text', 'L’ha suggerito {who} e ora è nel repertorio.'),
   ('337', 'bw_song_notice_flush', 'HAVING max(w.queued_at) <= now() - interval ''2 minutes'' OR min(w.first_at) <= now() - interval ''10 minutes'''),
-  ('338', 'bw_trg_event_paid_amount', 'NEW.paid_later_amount := round(CASE WHEN NEW.paid_later_amount IS NOT NULL THEN least(NEW.paid_later_amount, NEW.paid_amount) END, 2);')
+  ('338', 'bw_trg_event_paid_amount', 'greatest(NEW.deposit_amount, (SELECT max(l.deposit_received_amount) FROM public.quote_links l')
 ),
 -- Where each proof comes from: the PR that owns the migration
 -- (supabase/checks/release-sources.txt; its branch head is what the markers

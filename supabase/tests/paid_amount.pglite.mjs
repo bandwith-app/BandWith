@@ -269,6 +269,15 @@ same(await all(m), '- - - -', 'the deposit corrected by a phone of 1.1.0: never 
 await set(m, { deposit_amount: null });
 ok(/more than what the client had paid/.test(await refused(m, { kept_amount: 10 })), 'no amount on record: nothing to keep');
 
+// A quote's deposit, corrected on the gig after it was received: what the client's receipt says still counts.
+const [qg, Q2] = [await gig(), id(22)];
+await q(`INSERT INTO quotes (id, quote_number, band_id, client_name, status, total, currency, converted_to_event_id, created_by) VALUES ($1, 'Q-339', $2, 'Dana Fields', 'accepted', 600, 'USD', $3, $4)`, [Q2, BAND, qg, ANA]);
+await q(`INSERT INTO quote_links (quote_id, band_id, snapshot, deposit_received_amount) VALUES ($1, $2, '{}', 300)`, [Q2, BAND]);
+await set(qg, { payment_status: 'partial', deposit_paid: true, deposit_amount: 200, status: 'cancelled' });
+await set(qg, { kept_amount: 300 });
+same(await all(qg), '- - - 300', '$300 received, $200 on the gig: all of it kept is true');
+ok(/more than what the client had paid/.test(await refused(qg, { kept_amount: 301 })), 'more than the $300: refused');
+
 // A price typed wrong ($6,000 for $600), marked paid and put right, all on 1.1.0: nothing is made up, and the answer is kept.
 const typo = await gig({ fee: 6000, payment_status: 'paid' });
 await set(typo, { fee: 600 });
