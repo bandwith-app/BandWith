@@ -10,6 +10,8 @@ import { newLocalId } from '@/lib/sessionUser';
 import type { LineupRow } from '@/lib/services/eventMemberMoney';
 import type { QueuedInvite } from './queuedInvite';
 import type { QueuedRemoval } from './queuedRemoval';
+import { isNoAnswer, isOfflineError } from './networkErrors';
+import { requestSync } from './syncNow';
 import { changeQueuedMutation, enqueueMutation, markAnswerSending, removeQueuedMutations, type OfflineMutation } from './syncQueue';
 
 export interface LineupToTell {
@@ -60,6 +62,11 @@ export function lineupNotice(eventId: string, title?: string): LineupNotice {
     tell: async (what, send) => {
       const sent = await send();
       if (!sent?.error) await done(what);
+      else if (isOfflineError(sent.error) || isNoAnswer(sent.error)) {
+        // The signal went: it waits with the rest, and goes by itself.
+        markAnswerSending(requestId, false);
+        requestSync();
+      }
       return sent;
     },
     done,

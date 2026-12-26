@@ -922,6 +922,11 @@ export default function AuthenticatedApp() {
       setSaveToast({ message: t('Rehearsal scheduled. The band wasn’t told.'), type: 'error', duration: 8000 });
       return;
     }
+    // The same for a poll published (pollNotice.ts).
+    if (dropped.every((d) => d.mutation.type === 'tell_poll')) {
+      setSaveToast({ message: t('The band wasn’t asked about the rehearsal dates. Write to them.'), type: 'error', duration: 10000 });
+      return;
+    }
     // The same for who a lineup saved added or took off (lineupNotice.ts).
     if (dropped.every((d) => d.mutation.type === 'tell_lineup')) {
       const title = dropped[0].mutation.payload?.title;

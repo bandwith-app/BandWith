@@ -9251,6 +9251,10 @@ const dict: Dictionary = {
   "The lineup of {title} wasn’t told. Write to them.": "Die Besetzung von {title} weiß nicht Bescheid. Schreib ihnen.",
   "The lineup wasn’t told. Write to them.": "Die Besetzung weiß nicht Bescheid. Schreib ihnen.",
   "The gig is confirmed, but its lineup wasn’t told. Open the gig to try again.": "Der Gig ist bestätigt, aber die Besetzung weiß nicht Bescheid. Öffne den Gig, um es erneut zu versuchen.",
+  "Ask the band: {title}": "Band fragen: {title}",
+  "Ask the band about rehearsal dates": "Band nach Probenterminen fragen",
+  "The band wasn’t asked about the rehearsal dates. Write to them.": "Die Band wurde nicht nach den Probenterminen gefragt. Schreib ihnen.",
+  "Your rehearsal wasn’t created. Try again.": "Deine Probe wurde nicht erstellt. Versuch es noch einmal.",
 };
 
 export default dict;
