@@ -312,16 +312,11 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
       {semitones !== 0 && ` (${semitoneLabel(semitones)})`}
     </span>
   );
-  /** Played in another key in this setlist: that one, framed, and mine next to it. */
+  /** Played in another key in this setlist: that one, framed; mine after the place in the setlist, which is never cut. */
   const moved = set?.key && p.written.key && set.key !== p.written.key ? set.key : null;
   const keyFact = moved ? (
-    <span className="inline-flex items-center gap-1.5 align-middle">
+    <span className="inline-flex items-center align-middle">
       <KeyTag own={p.written.key!} inSet={moved} className="text-foreground" />
-      {semitones !== 0 && (
-        <span className="font-semibold text-[color:var(--accent-personal-ink)]">
-          {t('My key')} <AccText text={keyNow!} />
-        </span>
-      )}
     </span>
   ) : (
     keyText
@@ -331,7 +326,15 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
     ...(keyFact ? [<React.Fragment key="key">{keyFact}</React.Fragment>] : []),
     ...(!keyText && !song.bpm ? [<span key="artist">{song.artist || t('Unknown artist')}</span>] : []),
     // From a setlist its place comes before the tempo: the line is cut at the end when the buttons are out.
-    ...(set ? [<span key="place" data-set-place>{placeInSet(set.index + 1, set.total)}</span>, <span key="set">{set.name}</span>] : []),
+    ...(set ? [<span key="place" data-set-place>{placeInSet(set.index + 1, set.total)}</span>] : []),
+    ...(moved && semitones !== 0
+      ? [
+          <span key="mine" className="font-semibold text-[color:var(--accent-personal-ink)]">
+            {t('My key')} <AccText text={keyNow!} />
+          </span>,
+        ]
+      : []),
+    ...(set ? [<span key="set">{set.name}</span>] : []),
     ...(song.bpm ? [<span key="bpm">{t('{bpm} BPM', { bpm: song.bpm })}</span>] : []),
   ];
   const line = (more: React.ReactNode[]) => (
@@ -473,6 +476,7 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
       </div>
     </div>
   );
+  const going = soon?.state === 'nothing';
   const countCard = (cls?: string) => (soon && set ? <SoonCard set={set} start={{ ...soon, stop: () => { soon.stop(); menus.bring(); } }} className={cls} /> : <CountCard play={play} className={cls} stays={p.written.semitones && p.written.key && play.source !== 'none' && play.source !== 'track' ? drawnKey(p.written.key) : null} />);
   const points: SheetAction | null = p.canPlay && play.timeline
     ? { key: 'points', label: t('Play from a point'), hint: t('A part, a line, or a bar'), icon: <Play />, more: true, onSelect: () => setSheet('points') }
@@ -569,8 +573,9 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
               followed
             ) : (
               <div className="flex flex-col items-start gap-4 pt-6">
-                <p className="bw-body-lg text-muted-foreground">{t('No lyrics for this song yet.')}</p>
-                {isAdmin ? (
+                <p className="bw-body-lg text-muted-foreground">{going ? t('Nothing to play here') : t('No lyrics for this song yet.')}</p>
+                {/* A setlist is going on by itself: nothing to press, only what comes next (SoonCard). */}
+                {going ? null : isAdmin ? (
                   <>
                     <PillButton fullWidth={false} icon={<Plus className="w-[18px] h-[18px]" />} onClick={() => p.onEdit('lyrics')}>
                       {t('Add lyrics & chords')}

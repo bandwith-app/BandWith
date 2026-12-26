@@ -154,6 +154,7 @@ import { ResidencyScreen } from "@/app/components/residency/ResidencyScreen";
 import { showAppToast } from "@/lib/appToast";
 import { CREATE_BAND_EVENT } from "@/lib/createBandAsk";
 import { closeLyricsToLeave, formTakesAll, useMusicCovered, useMusicHost } from "@/lib/musicPlace";
+import { onWebBack } from "@/lib/webBack";
 import { deleteBandEvent, deleteLinkedQuotes } from "@/lib/services/eventDelete";
 import { QuoteLeftSheet } from "@/app/components/event/QuoteLeftSheet";
 import { DeputyGigsScreen } from "@/app/components/deputy/DeputyGigsScreen";
@@ -4152,18 +4153,11 @@ export default function AuthenticatedApp() {
   }, [isNative]);
 
   // Web build: the browser's Back closes the top layer like Android Back,
-  // through one history entry kept on top while the app is open; with
-  // nothing left to close it leaves as usual.
+  // through the history entries webBack.ts keeps on top; with nothing left
+  // to close it leaves as usual.
   useEffect(() => {
     if (isNative) return;
-    const arm = () => window.history.pushState({ ...(window.history.state || {}), bwBack: true }, "");
-    if (!window.history.state?.bwBack) arm();
-    const onPop = () => {
-      if (backChainRef.current("web")) arm();
-      else window.history.back();
-    };
-    window.addEventListener("popstate", onPop);
-    return () => window.removeEventListener("popstate", onPop);
+    return onWebBack(() => backChainRef.current("web"));
   }, [isNative]);
 
   const handleEventEdit = async () => {
