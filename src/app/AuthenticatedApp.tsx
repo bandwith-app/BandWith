@@ -7128,7 +7128,6 @@ export default function AuthenticatedApp() {
           isOpen={isIdentityOpen}
           onClose={() => runGuarded(closeIdentity)}
           startEditingBand={identityEditBand}
-          showCloseButton
           onBandUpdated={() => {
             refetchChats?.();
             refetchEvents();

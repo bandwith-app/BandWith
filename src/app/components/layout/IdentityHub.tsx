@@ -43,13 +43,13 @@ import {
 import { requestDeleteBandSheet } from '@/app/components/notifications/InviteNoticeActions';
 import { openBandFiles } from '@/lib/bandFilesPage';
 import { BandAvatar } from '@/app/components/bw';
-import { HeaderAction, IconButton, SearchField } from '@/app/components/bw/Screen';
+import { IconButton, SearchField } from '@/app/components/bw/Screen';
 import { HubGroup, HubRow } from '@/app/components/band/hub/HubGroup';
 import { searchHub, type HubPlace } from '@/app/components/band/hub/hubSearch';
 import { appLockSupported } from '@/lib/appLock';
 import { analyticsAvailable } from '@/lib/appAnalytics';
 import { hubWords } from '@/app/components/band/hub/hubWords';
-import { useRailCover, useRailOwnsChrome } from '@/lib/railActions';
+import { useRailCover } from '@/lib/railActions';
 import { PillButton, PillField } from '@/app/components/bw/Form';
 import { VenueAutocomplete } from '@/app/components/ui/VenueAutocomplete';
 import { Band } from '@/app/data/bands';
@@ -122,7 +122,6 @@ interface NotificationGroup {
 export interface IdentityHubProps {
   isOpen: boolean;
   onClose: () => void;
-  showCloseButton?: boolean;
   bands: Band[];
   selectedBand: Band;
   setSelectedBand: (band: Band) => void;
@@ -168,7 +167,6 @@ const initialsOf = (name: string, fallback = 'BW') =>
 export const IdentityHub: React.FC<IdentityHubProps> = ({
   isOpen,
   onClose,
-  showCloseButton = false,
   selectedBand,
   entityCounts,
   onEntityDetailClick,
@@ -223,7 +221,6 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
   // iPhone Duo: the profile covers the screen beneath, so its Back/Search
   // leave the rail; the hub keeps its own close (Figma "Identity / Who you are").
   useRailCover(isOpen, false, false);
-  const railChrome = useRailOwnsChrome();
 
   const [isScrolled, setIsScrolled] = useState(false);
   const isScrolledRef = useRef(false);
@@ -1150,7 +1147,7 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
                 style={{ willChange: 'height' }}
                 className="max-w-[34rem] mx-auto w-full relative overflow-hidden"
               >
-                <div className="flex flex-col pr-14">
+                <div className="flex flex-col bw-status-clear-shift">
                   <motion.span
                     initial={false}
                     animate={{ y: isScrolled ? 4 : 0, scale: isScrolled ? 0.9 : 1 }}
@@ -1178,21 +1175,7 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
                     headTitle
                   )}
                 </div>
-                {(showCloseButton || railChrome) && (
-                  <HeaderAction
-                    label={t('Close Account Hub')}
-                    railProminent={false}
-                    icon={<X />}
-                    // Review: Discard forgets the edit too, so no guard is left behind.
-                    onClick={() =>
-                      bandGuard.leave(() => {
-                        closeBandForm();
-                        onClose();
-                      })
-                    }
-                    className="absolute top-0 right-0 bw-status-clear-shift"
-                  />
-                )}
+                {/* No X (2.0): Band is a tab, and the tabs are the way out, as on Calendar and Chat. */}
               </motion.div>
             </div>
             {laptop && (

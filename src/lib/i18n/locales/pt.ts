@@ -328,7 +328,6 @@ const dict: Dictionary = {
   "lists": "listas",
   "Identity & account": "Perfil e conta",
   "Who you are": "Quem você é",
-  "Close Account Hub": "Fechar perfil e conta",
   "Your profile": "Seu perfil",
   "No name yet": "Sem nome ainda",
   "Edit": "Editar",

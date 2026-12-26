@@ -79,7 +79,7 @@ async function inboxLeavesForSettings(app: App) {
   await settings.first().click();
   await app.settle();
   await expect(inbox(app)).toHaveCount(0);
-  const hub = app.page.getByRole('searchbox', { name: app.t('Find a tool or a setting') }).or(app.page.getByRole('button', { name: app.t('Close Account Hub'), exact: true }));
+  const hub = app.page.getByRole('searchbox', { name: app.t('Find a tool or a setting') });
   await expect(hub.first()).toBeVisible();
   expect(await onTop(hub), 'the Account hub is on top').toBe(true);
 }
