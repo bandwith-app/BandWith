@@ -347,7 +347,7 @@ export function useAddGear({ bandId, items, canEdit, myId, ownerLabel, onAdded, 
 
   const body = (light: boolean) => {
     const sub = light ? 'text-muted-foreground' : 'text-sheet-foreground/70';
-    const box = cn('flex flex-col rounded-[24px] px-4 divide-y', light ? 'bg-card divide-border' : 'bg-white/[0.06] divide-white/10');
+    const box = cn('flex flex-col rounded-[24px] px-4 divide-y', light ? 'bg-card divide-border' : 'bg-sheet-foreground/[0.08] divide-white/10');
     const row = (g: { name: string; quantity: number | string; category: string }, note?: string) => (
       <span className="grow basis-40 min-w-0 flex flex-col gap-0.5">
         <span className="bw-body-md font-semibold leading-tight [overflow-wrap:anywhere]">

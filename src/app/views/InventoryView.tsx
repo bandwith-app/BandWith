@@ -683,7 +683,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
   /** Case 266: what an item the user can't change says, to read (sheet: dark; pane: light). */
   const readOnlyBody = (item: InventoryItem, light: boolean) => (
     <div className="flex flex-col gap-5">
-      <dl className={cn('flex flex-col rounded-[24px] px-4 divide-y', light ? 'bg-card divide-border' : 'bg-white/[0.06] divide-white/10')}>
+      <dl className={cn('flex flex-col rounded-[24px] px-4 divide-y', light ? 'bg-card divide-border' : 'bg-sheet-foreground/[0.08] divide-white/10')}>
         {(
           [
             [t('Where'), item.location?.trim() || '—'],

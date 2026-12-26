@@ -357,6 +357,8 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
   const changed = !template && !draft && !!state.changedAfterAgreed;
   // Not read (no signal): never "create" one next to the gig's own.
   const riderUnread = !template && !draft && !!state.settled && !state.riderRead;
+  // One lime at a time: what the person is in the middle of comes first, then the rider's own next step.
+  const midway = !!editingPlot || !!state.riderNotMarked;
   const changedNote = changed && (
     <section className="rounded-[20px] border-[1.5px] border-foreground bg-card p-4 flex flex-col gap-3" aria-label={t('Changed after the venue agreed')}>
       <span className="flex items-start gap-2 bw-h3 normal-case">
@@ -375,7 +377,7 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
               : t('Send the new version so the venue sees the stage as it is now.')}
       </span>
       {isAdmin && state.sendNewVersion && (
-        <PillButton size="md" loading={busy === 'version'} onClick={() => run('version', sendNewVersionNow)}>
+        <PillButton size="md" variant={midway ? 'dark' : 'primary'} loading={busy === 'version'} onClick={() => run('version', sendNewVersionNow)}>
           <Share2 className="w-4 h-4" />
           {t('Send the new version')}
         </PillButton>
@@ -394,7 +396,7 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
             {rider ? t('Technical rider · v{version}', { version: rider.version }) : t('Technical rider')}
           </span>
           <span className="bw-label-xs text-muted-foreground">
-            {draft ? (draft.riderWanted ? t('CREATED WITH THE GIG') : t('NO RIDER LINKED YET')) : changed ? t('NOT CONFIRMED') : riderUnread && !rider ? t('Couldn’t read the rider. Try again when you’re back online.') : riderMeta(rider, t)}
+            {draft ? (draft.riderWanted ? t('CREATED WITH THE GIG') : t('NO RIDER YET')) : changed ? t('NOT CONFIRMED') : riderUnread && !rider ? t('Couldn’t read the rider. Try again when you’re back online.') : riderMeta(rider, t)}
           </span>
           {/* The venue's note with its answer on the rider page (plan R8). */}
           {!draft && riderAnswerNote(rider) && <span className="bw-body-sm text-muted-foreground break-words">{riderAnswerNote(rider)}</span>}
@@ -450,11 +452,12 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
         rider={rider}
         changed={changed}
         unread={riderUnread}
+        why={isAdmin && stage ? t('Create it to send the stage to the venue.') : null}
         action={
           <div className="flex flex-col gap-2">
             {isAdmin &&
               (rider ? (
-                <PillButton variant={rider.sentAt || rider.answer || changed ? 'dark' : 'primary'} size="md" loading={busy === 'link'} onClick={() => run('link', shareLinkNow)}>
+                <PillButton variant={midway || rider.sentAt || rider.answer || changed ? 'dark' : 'primary'} size="md" loading={busy === 'link'} onClick={() => run('link', shareLinkNow)}>
                   <Link className="w-4 h-4" />
                   {t('SHARE LINK WITH THE VENUE')}
                 </PillButton>
@@ -466,7 +469,7 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
                 )
               ) : (
                 // First the rider, then its link: one next step at a time.
-                <PillButton variant="primary" size="md" loading={busy === 'create'} disabled={!!busy} onClick={() => run('create', state.createRider)}>
+                <PillButton variant={midway ? 'dark' : 'primary'} size="md" loading={busy === 'create'} disabled={!!busy} onClick={() => run('create', state.createRider)}>
                   <Plus className="w-4 h-4" />
                   {t('CREATE RIDER')}
                 </PillButton>
@@ -668,6 +671,7 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
         )}
         <PillButton
           size="sm"
+          variant="dark"
           fullWidth={false}
           loading={busy === 'rebuild'}
           disabled={!!busy}
@@ -762,7 +766,7 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
               ? t('Suggested from the lineup. Save it and it is added when you create the gig.')
               : t('Suggested from the lineup. Check it and save it, then the band sees it.')}
       </span>
-      <PillButton size="sm" variant={template || draft ? 'primary' : 'outline'} fullWidth={false} loading={busy === 'save'} onClick={() => stage && run('save', () => save(stage))}>
+      <PillButton size="sm" variant={template && !editingPlot ? 'primary' : draft ? 'dark' : 'outline'} fullWidth={false} loading={busy === 'save'} onClick={() => stage && run('save', () => save(stage))}>
         {t('SAVE')}
       </PillButton>
     </section>
@@ -1027,6 +1031,7 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
   const plotSection = (
     <section className="flex flex-col gap-4">
       <h2 className="bw-h1">{t('STAGE PLOT')}</h2>
+      {suggestionNote}
       {plotCard}
     </section>
   );
@@ -1086,7 +1091,6 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
     <div ref={ref} className="flex flex-col gap-6">
       {riderBlock}
       {feedback}
-      {suggestionNote}
       {plotSection}
       {rest}
     </div>
@@ -1095,7 +1099,7 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
 
 /** "SENT TO THE VENUE 1 DEC" (whether the venue opened it isn't shown: a PDF can't tell). */
 function riderMeta(rider: EventStageState['rider'], t: T): string {
-  if (!rider) return t('NO RIDER LINKED YET');
+  if (!rider) return t('NO RIDER YET');
   // The venue answered on the rider page (plan R8): that says more than "sent".
   if (rider.answer) return (riderAnswerLine(rider, t) ?? '').toUpperCase();
   return rider.sentAt ? t('SENT TO THE VENUE {date}', { date: shortDate(rider.sentAt).toUpperCase() }) : t('NOT SENT YET');

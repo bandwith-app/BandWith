@@ -1317,7 +1317,7 @@ const business: AreaText = {
         {
           type: "steps",
           items: [
-            "In **Checklist**, tocca **+** (**Nuova checklist**).",
+            "In **Checklist**, tocca **Nuova checklist** in basso.",
             "Scrivi il **Nome della lista** (per esempio “Preparazione festival”).",
             "Sotto **Cose da fare**, scrivi in **Aggiungi una cosa da fare** (per esempio “Caricare gli in-ear”) e premi Invio o tocca **+**. Se incolli più righe, ogni riga diventa una cosa da fare.",
             "Sotto quella appena aggiunta, scegli **Chi** la fa ogni volta e **Quando**: **2 settimane prima**, **1 settimana prima**, **3 giorni prima**, **Il giorno prima**, **Il giorno stesso** o **Il giorno dopo**. Puoi anche lasciarli vuoti. Il campo è pronto per la prossima.",

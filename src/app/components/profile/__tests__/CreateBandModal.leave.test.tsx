@@ -25,18 +25,18 @@ import { createBand } from '@/lib/services/bands';
 afterEach(cleanup);
 
 describe('New band: leaving (215)', () => {
-  it('untouched: X closes at once', () => {
+  it('untouched: the arrow closes at once', () => {
     const onClose = vi.fn();
     render(<CreateBandModal isOpen onClose={onClose} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }));
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
-  it('typed: X and Back ask "Leave without saving?"; Keep editing keeps it, Discard closes', async () => {
+  it('typed: the arrow and Back ask "Leave without saving?"; Keep editing keeps it, Discard closes', async () => {
     const onClose = vi.fn();
     render(<CreateBandModal isOpen onClose={onClose} />);
     fireEvent.change(screen.getAllByRole('textbox')[0], { target: { value: 'Hudson Line' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }));
     const ask = await screen.findByRole('dialog', { name: 'Leave without saving?' });
     fireEvent.click(within(ask).getByRole('button', { name: 'Keep editing' }));
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Leave without saving?' })).toBeNull());

@@ -22,7 +22,7 @@ export const shortDate = (iso?: string | null): string =>
  */
 export function riderStatusLine(rider: EventRider | null, t: T, changed = false, unread = false): string {
   // Not read (no signal) is not "none": the rider may well be there.
-  if (!rider) return unread ? t('Couldn’t read the rider. Try again when you’re back online.') : t('No rider linked to this gig yet');
+  if (!rider) return unread ? t('Couldn’t read the rider. Try again when you’re back online.') : t('No rider for this gig yet');
   // 259: the venue's answer was for the stage before this change.
   if (changed) return t('Changed after the venue agreed');
   if (rider.answer) return riderAnswerLine(rider, t) ?? '';
@@ -233,7 +233,9 @@ export const RiderStatusCard: React.FC<{
   changed?: boolean;
   /** The rider could not be read (no signal). */
   unread?: boolean;
-}> = ({ rider, action, changed, unread }) => {
+  /** No rider yet: what making it is for. */
+  why?: string | null;
+}> = ({ rider, action, changed, unread, why }) => {
   const t = useT();
   const answerNote = riderAnswerNote(rider);
   /** Something to fix, not only to wait for. */
@@ -250,7 +252,7 @@ export const RiderStatusCard: React.FC<{
             <span className="min-w-0">{facts}</span>
           </p>
         )}
-        {!rider && <p className="bw-body-sm text-muted-foreground">{riderStatusLine(null, t, false, unread)}</p>}
+        {!rider && <p className="bw-body-sm text-muted-foreground">{[riderStatusLine(null, t, false, unread), unread ? null : why].filter(Boolean).join('. ')}</p>}
       </div>
       {rider && (rider.answer || rider.sentAt) && (
         <div role="group" aria-label={t("The venue's answer")} {...spot('rider')} className="flex flex-col gap-1 min-w-0">

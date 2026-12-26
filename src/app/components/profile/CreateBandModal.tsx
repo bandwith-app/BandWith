@@ -1,8 +1,7 @@
 import React, { useId, useRef, useState } from 'react';
 import { motion } from 'motion/react';
-import { X, Users, Check, Plus } from '@/app/components/icons';
-import { HeaderAction, IconButton } from '@/app/components/bw/Screen';
-import { RailCover } from '@/lib/railActions';
+import { Users, Check, Plus } from '@/app/components/icons';
+import { NavBackButton } from '@/app/components/bw/Screen';
 import { useFocusTrap } from '@/lib/focusTrap';
 import { PillButton, PillField, FormError } from '@/app/components/bw/Form';
 import { VenueAutocomplete } from '@/app/components/ui/VenueAutocomplete';
@@ -136,15 +135,11 @@ export const CreateBandModal: React.FC<CreateBandModalProps> = ({
       // so the city field never rests across the fold.
       className="bw-pane-detail bw-fold-form fixed inset-0 z-[115] flex flex-col overflow-hidden bg-background text-foreground outline-none"
     >
-      {/* Header (Figma: Band / Create band — Kicker + Outline close) */}
-      <header className="px-4 shrink-0 bg-background" style={{ paddingTop: 'calc(var(--safe-top) + 8px)' }}>
-        <div className="max-w-xl mx-auto w-full flex items-end gap-3">
-          <div className="flex-1 min-w-0 flex flex-col gap-1">
-            <p className="bw-label-sm text-muted-foreground">{tr('Start another band')}</p>
-            <h2 id={titleId} className="bw-display-lg text-foreground">{tr('New band')}</h2>
-          </div>
-          <RailCover pane />
-          <HeaderAction pane label={tr('Close')} icon={<X />} onClick={close} />
+      {/* The same head as New gig and New rehearsal: the arrow, then the name in small. */}
+      <header className="shrink-0 bg-background" style={{ paddingTop: 'var(--wizard-header-pt, calc(var(--safe-top) + 8px))' }}>
+        <div className="h-14 px-4 max-w-xl mx-auto w-full flex items-center gap-3 bw-status-clear">
+          <NavBackButton pane size="sm" onClick={close} />
+          <h2 id={titleId} className="bw-h2 flex-1 min-w-0 truncate">{tr('New band')}</h2>
         </div>
       </header>
 

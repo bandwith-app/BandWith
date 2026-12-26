@@ -57,18 +57,12 @@ async function expectReadable(app: App) {
   }
 }
 
-/**
- * Opens the "…" menu of a member and waits until it has grown open. The menu opens from height 0
- * (framer-motion, `height: 'auto'`) and its rows slide while it grows; on a busy runner Playwright
- * can find a row "stable" between two slow frames and click it mid-slide: press and release then
- * land on different elements, the browser sends no click to the row, and the sheet never opens
- * (CI 12-16, #657's merge group, ipad-landscape). Framer-motion leaves `height: auto` once done.
- */
+/** Opens the "…" of a member's row: the light menu beside the button, waited for until it has faded in. */
 async function openMemberMenu(app: App, name: string) {
   await app.page.getByRole('button', { name: app.t('Actions for {name}', { name }) }).filter({ visible: true }).first().click();
   const menu = app.page.getByRole('menu').filter({ visible: true }).last();
   await expect(menu).toBeVisible();
-  await expect.poll(() => menu.evaluate((m) => (m.parentElement as HTMLElement).style.height)).toBe('auto');
+  await expect.poll(() => menu.evaluate((m) => getComputedStyle(m).opacity)).toBe('1');
 }
 
 async function openMembers(app: App) {

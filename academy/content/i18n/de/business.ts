@@ -1316,7 +1316,7 @@ const business: AreaText = {
         {
           type: "steps",
           items: [
-            "Tippe in **To-dos** auf **+** (**Neue To-do-Liste**).",
+            "Tippe in **To-dos** unten auf **Neue To-do-Liste**.",
             "Gib den **Listenname** ein (zum Beispiel „Festival-Vorbereitung“).",
             "Schreib unter **Aufgaben** in **Aufgabe hinzufügen** (zum Beispiel „In-Ears laden“) und drück Enter oder tippe auf **+**. Fügst du mehrere Zeilen ein, wird jede Zeile eine Aufgabe.",
             "Wähle unter der eben hinzugefügten Aufgabe, **Wer** sie jedes Mal macht und **Wann**: **2 Wochen vorher**, **1 Woche vorher**, **3 Tage vorher**, **Am Tag davor**, **Am selben Tag** oder **Am Tag danach**. Beides kann leer bleiben. Das Feld ist bereit für die nächste.",
