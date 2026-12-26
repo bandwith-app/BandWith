@@ -253,7 +253,7 @@ import { WhatsNewCards } from "@/app/components/onboarding/WhatsNewCards";
 import { useLiveV2 } from "@/lib/liveV2";
 import { Quote } from "@/app/data/quotes";
 import { clearLineupOwed, markHoldIfEventMissing, markLineupOwed, setQuoteHoldOwner } from "@/lib/quoteHoldFailed";
-import { createQuote as createQuoteDB, updateQuote as updateQuoteDB, getQuote as getQuoteDB, appQuoteToDbRecord, quoteUpdateRecord, appMusiciansToDb, dbQuoteToAppQuote, saveQuoteWithLineup, nameOldCustomLines, isLineupChangedError, changedQuoteLineup, confirmQuoteEventAsGig, isOpenOfferError, unconfirmQuoteEvent, revertEventToQuote, type GigConfirmUndo } from "@/lib/services/quotes";
+import { createQuote as createQuoteDB, updateQuote as updateQuoteDB, getQuote as getQuoteDB, appQuoteToDbRecord, quoteUpdateRecord, appMusiciansToDb, dbQuoteToAppQuote, saveQuoteWithLineup, nameOldCustomLines, isLineupChangedError, isQuoteMovedError, changedQuoteLineup, confirmQuoteEventAsGig, isOpenOfferError, unconfirmQuoteEvent, revertEventToQuote, type GigConfirmUndo } from "@/lib/services/quotes";
 import { revertRefusalText, revertDoneText } from '@/lib/quoteAnswer';
 import {
   holdNewQuoteDate,
@@ -4552,8 +4552,9 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
   };
 
   /** Saves the quote edited from its event, and keeps the event in step. */
-  const handleLinkedQuoteSave = async (q: Partial<AppQuote>, opts?: { share?: boolean; send?: boolean }) => {
-    const editing = editingLinkedQuote;
+  const handleLinkedQuoteSave = async (q: Partial<AppQuote>, opts?: { share?: boolean; send?: boolean; base?: Partial<AppQuote> }) => {
+    // `base`: the quote as it is now, with the edit put on top of it (QuoteCreationWizard).
+    const editing = editingLinkedQuote && opts?.base ? { ...editingLinkedQuote, quote: opts.base as AppQuote } : editingLinkedQuote;
     // False: nothing was saved (the editor's leave question stays, with Try again).
     if (!editing || quoteSaveRunningRef.current) return false;
     // 12-20 #293: the fields of the quote the editor was opened on, never under another quote's id.
@@ -4571,9 +4572,11 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
       // Round 6: the quote and that lineup in one call (185): neither without the other.
       const lineupEdit = changedQuoteLineup(q.musicians, editing.quote.musicians);
       const { data, lineup, error, lineupError } = lineupEdit
-        ? await saveQuoteWithLineup(editing.quote.id, updates, lineupEdit)
-        : { ...(await updateQuoteDB(editing.quote.id, updates)), lineup: null, lineupError: null };
+        ? await saveQuoteWithLineup(editing.quote.id, updates, lineupEdit, editing.quote.updatedAt)
+        : { ...(await updateQuoteDB(editing.quote.id, updates, editing.quote.updatedAt)), lineup: null, lineupError: null };
       if (error || !data) {
+        // Changed by someone else since: the editor compares, and saves again or asks.
+        if (isQuoteMovedError(error)) return 'moved' as const;
         if (isLineupChangedError(error)) {
           // Nothing was saved: the wizard opens again on the quote and lineup as stored now.
           const fresh = await getQuoteDB(editing.quote.id);

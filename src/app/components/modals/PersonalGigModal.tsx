@@ -178,7 +178,7 @@ export const PersonalGigModal: React.FC<PersonalGigModalProps> = ({
   const form: GigForm = { title, eventDate, startTime, endTime, venueName, fee, notes };
   const dirty = isOpen && (Object.keys(form) as Array<keyof GigForm>).some((k) => form[k] !== base.form[k]);
   const typed: GigDraft = isEditing ? { ...form, from: base } : form;
-  const draft = useFormDraft(draftKey, typed, dirty);
+  const draft = useFormDraft(draftKey, typed, dirty, undefined, isOpen);
   const guard = useLeaveGuard({
     dirty,
     // The form's own save is running: ways out wait for it.

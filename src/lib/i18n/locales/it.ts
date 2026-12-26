@@ -9,6 +9,8 @@ const dict: Dictionary = {
   // Block 7 review fixes (draft banner, client answer, hotel, to-do list)
   "You have an unsaved draft from {date}.": "Hai una bozza non salvata del {date}.",
   "What you had typed here was not put back over it:": "Quello che avevi scritto qui non è stato rimesso al suo posto:",
+  "This quote was changed meanwhile, so nothing was saved. What you typed is kept: check it, then save again.": "Nel frattempo questo preventivo è stato modificato, quindi non è stato salvato niente. Quello che hai scritto c’è ancora: controllalo, poi salva di nuovo.",
+  "This quote was changed meanwhile, and it couldn’t be read again. Nothing was saved: try again in a moment.": "Nel frattempo questo preventivo è stato modificato e non siamo riusciti a rileggerlo. Non è stato salvato niente: riprova tra poco.",
   "The saved quote has changed since then: {parts}.": "Il preventivo salvato è cambiato nel frattempo: {parts}.",
   "See it as saved": "Vedi com’è salvato",
   "Continuing your changes from {date}": "Stai riprendendo le tue modifiche del {date}",

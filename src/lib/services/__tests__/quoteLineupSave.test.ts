@@ -59,7 +59,7 @@ describe('both quote editors save the lineup with the gig on hold', () => {
     const linked = AuthenticatedAppSrc.slice(AuthenticatedAppSrc.indexOf('const handleLinkedQuoteSave'));
     const body = linked.slice(0, 4000);
     expect(body).toMatch(/changedQuoteLineup\(q\.musicians, editing\.quote\.musicians\)/);
-    expect(body).toMatch(/\? await saveQuoteWithLineup\(editing\.quote\.id, updates, lineupEdit\)/);
+    expect(body).toMatch(/\? await saveQuoteWithLineup\(editing\.quote\.id, updates, lineupEdit, editing\.quote\.updatedAt\)/);
     expect(body).not.toMatch(/saveQuoteLineup\(/);
     // The lineup edit is known before anything is written.
     expect(body.indexOf('changedQuoteLineup(')).toBeLessThan(body.indexOf('updateQuoteDB('));
@@ -69,7 +69,7 @@ describe('both quote editors save the lineup with the gig on hold', () => {
     expect(body).toMatch(/if \(!fresh\.data\) \{[\s\S]{0,200}setEditingLinkedQuote\(null\);[\s\S]{0,240}could not be reloaded/);
     expect(AuthenticatedAppSrc).toMatch(/key=\{`linked-quote-wizard-\$\{editingLinkedQuote\.quote\.id\}-\$\{linkedQuoteWizardKey\}`\}/);
     expect(QuotesExpandedSrc).toMatch(/changedQuoteLineup\(quoteData\.musicians, baseline\.musicians\)/);
-    expect(QuotesExpandedSrc).toMatch(/\? await saveQuoteWithLineup\(existing\.id, updates, lineupEdit\)/);
+    expect(QuotesExpandedSrc).toMatch(/\? await saveQuoteWithLineup\(existing\.id, updates, lineupEdit, baseline\.updatedAt\)/);
     expect(QuotesExpandedSrc).not.toMatch(/saveQuoteLineup\(/);
   });
 });

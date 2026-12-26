@@ -1,4 +1,5 @@
 import type { Quote } from '@/app/data/quotes';
+import { quoteLineupKey } from '@/lib/services/quotes';
 
 /**
  * The copy of an edit kept on this device (a quote already saved, edited with no signal
@@ -40,8 +41,15 @@ export interface QuoteEditCopy {
   shown?: { part: QuotePart; typed: Partial<Quote> }[];
 }
 
-const same = (a: unknown, b: unknown) => {
-  const plain = (v: unknown) => (v === undefined || v === '' ? null : v);
+/** The same value, however it is written: "20:00:00" and "20:00", 250 and "250.00", none and empty. A lineup: the same people, parts and fees. */
+const same = (key: string, a: unknown, b: unknown) => {
+  if (key === 'musicians' && Array.isArray(a) && Array.isArray(b)) return quoteLineupKey(a) === quoteLineupKey(b);
+  const plain = (v: unknown) => {
+    if (v === undefined || v === null || v === '' || (Array.isArray(v) && v.length === 0)) return null;
+    if (typeof v !== 'string') return v;
+    if (/^\d{2}:\d{2}:\d{2}$/.test(v)) return v.slice(0, 5);
+    return /^-?\d+(\.\d+)?$/.test(v) ? Number(v) : v;
+  };
   return JSON.stringify(plain(a)) === JSON.stringify(plain(b));
 };
 
@@ -62,15 +70,36 @@ export function putEditBack(saved: Partial<Quote>, typed: Partial<Quote>, copy: 
   for (const part of NAMES) {
     const keys = PARTS[part] as string[];
     const mine = keys.filter((k) => copy.changed.includes(k));
-    const moved = keys.some((k) => !same(o[k], s[k]));
+    const moved = keys.some((k) => !same(k, o[k], s[k]));
     if (moved) theirs.push(part);
     if (!moved) {
       for (const k of mine) quote[k] = v[k];
       changed.push(...mine);
       continue;
     }
-    const lost = mine.filter((k) => !same(v[k], s[k]));
+    const lost = mine.filter((k) => !same(k, v[k], s[k]));
     if (lost.length) shown.push({ part, typed: pick(typed, lost) });
   }
   return { quote: quote as Partial<Quote>, changed, theirs, shown };
+}
+
+/**
+ * An edit about to be saved on a quote changed since it was opened. `quote`: the edit on top of the quote
+ * as it is now, only what the person's screen changed and nobody else did. `ask`: a part both changed, or
+ * the client is another one: nothing to save before the person has seen it.
+ *
+ * `opened`: the quote the editor opened on; `seen`: a newer one the person chose to go on over (the client's
+ * answer, "Keep editing").
+ */
+export function editOnTop(now: Partial<Quote>, typed: Partial<Quote>, opened: Partial<Quote>, copy: QuoteEditCopy, seen: Partial<Quote> = opened) {
+  const [n, v, o, w] = [now, typed, opened, seen] as Record<string, unknown>[];
+  const back = putEditBack(now, typed, { ...copy, opened: editedFieldsOf(seen), shown: [] });
+  const partOf = new Map(NAMES.flatMap((part) => PARTS[part].map((k) => [k as string, part] as const)));
+  const quote: Record<string, unknown> = { ...now };
+  for (const k of Object.keys(v)) {
+    if (same(k, v[k], o[k]) || !same(k, n[k], w[k]) || back.theirs.includes(partOf.get(k)!)) continue;
+    quote[k] = v[k];
+  }
+  const otherClient = PARTS.client.some((k) => !same(k, n[k], w[k]) && !same(k, n[k], v[k]));
+  return { quote: quote as Partial<Quote>, ask: otherClient || back.shown.length > 0 };
 }

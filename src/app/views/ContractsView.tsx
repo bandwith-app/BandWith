@@ -791,7 +791,7 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
   const formDirty = showCreateModal && !refused && !sameForm(formValue, formBase);
   const draftKey = showCreateModal ? draftKeyFor(draftSlot) : null;
   const draftValue: DocDraft = { ...formValue, base: formBase, terms: quoteTerms, apart: termsApart, over: writtenOver, rowId: editingId ? undefined : rowId.current };
-  const formDraft = useFormDraft(draftKey, draftValue, formDirty);
+  const formDraft = useFormDraft(draftKey, draftValue, formDirty, undefined, showCreateModal && !refused);
 
   const unsentForm = showCreateModal && formType === 'contract' && (!editingId || (canRewrite() && !!writtenOver));
   const formFacts = factsOfDocument({ date: formEventDate, client: formClientName, email: formClientEmail, text: formNotes }, writtenOver);

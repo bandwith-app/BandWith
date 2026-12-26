@@ -42,7 +42,7 @@ import { showAppToast } from '@/lib/appToast';
 import { leaveQuoteDraft, openQuoteDraft } from '@/lib/quoteDraftSlots';
 import type { QuoteTemplateTask } from './newQuoteHost';
 import { useClientAnswerWatch } from './useClientAnswerWatch';
-import { editedFieldsOf, putEditBack, type QuoteEditCopy, type QuotePart } from './quoteEditCopy';
+import { editedFieldsOf, editOnTop, putEditBack, type QuoteEditCopy, type QuotePart } from './quoteEditCopy';
 import { dbQuoteToAppQuote, getQuote } from '@/lib/services/quotes';
 import { isTbdVenue as venueIsTbd } from '@/lib/venueTbd';
 import { useOptionalAuth } from '@/lib/AuthContext';
@@ -341,9 +341,12 @@ export interface QuoteCreationWizardProps {
       send?: boolean;
       /** Saved on the way to a waiting draft ("Open it"): don't close the editor. */
       openSavedDraft?: boolean;
+      /** The quote as saved now, when it is newer than the one opened: this edit is on top of it. */
+      base?: Partial<Quote>;
     },
-    // Resolves false when nothing was saved (the wizard stays open as typed).
-  ) => void | Promise<void | boolean>;
+    // Resolves false when nothing was saved (the wizard stays open as typed); 'moved' when the quote is
+    // no longer the one the edit started from: the wizard compares the two, and saves again or asks.
+  ) => void | Promise<void | boolean | 'moved'>;
   initialEventId?: string;
   initialEventTitle?: string;
   initialClientName?: string;
@@ -474,6 +477,10 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = (props) =
         setReloaded((prev) => ({ n: (prev?.n ?? 0) + 1, openKey, detached: true }));
         props.onForgetStart?.();
       }}
+      onChangedSince={(now, openKey) => {
+        props.onReloaded?.(now);
+        setReloaded((prev) => ({ n: (prev?.n ?? 0) + 1, quote: now, openKey }));
+      }}
       onReloadQuote={(quote) => {
         props.onReloaded?.(quote);
         setReloaded((prev) => ({ n: (prev?.n ?? 0) + 1, quote, detached: prev?.detached }));
@@ -490,6 +497,8 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = (props) =
 const QuoteWizardForm: React.FC<
   Omit<QuoteCreationWizardProps, 'onForgetStart'> & {
     onReloadQuote: (quote: Partial<Quote>) => void;
+    /** Not saved: a part changed here was changed by someone else too. Opens again on the newer quote, with the edit put back over it. */
+    onChangedSince: (now: Partial<Quote>, openKey: string) => void;
     onStartOver: (leftKey: string | null) => void;
     /** The draft "Start over" just left: offered first, to undo a mis-tap. */
     leftKey?: string | null;
@@ -507,6 +516,7 @@ const QuoteWizardForm: React.FC<
   holdsDate = true,
   onAnswerSeen,
   onReloadQuote,
+  onChangedSince,
   onStartOver,
   onOpenDraft,
   freshStart,
@@ -571,6 +581,7 @@ const QuoteWizardForm: React.FC<
   }, []);
   // The device draft's clear(), set once useFormDraft below has run (a save clears it).
   const deviceDraftRef = useRef<{ clear: () => void; moveTo: (key: string) => boolean; store: (evenUntouched?: boolean) => boolean } | null>(null);
+  const editCopyRef = useRef<QuoteEditCopy | undefined>(undefined);
   if (discardRef) discardRef.current = () => deviceDraftRef.current?.clear();
   useEffect(
     () => () => {
@@ -728,6 +739,7 @@ const QuoteWizardForm: React.FC<
   }, [clientAnswer]);
   // "Keep editing" was chosen: saving now keeps the band's version over the answer (review M5).
   const [keptOverAnswer, setKeptOverAnswer] = useState<null | 'accepted' | 'declined'>(null);
+  const keptOverRef = useRef<Partial<Quote> | undefined>(undefined);
   const clientAnswerBanner = clientAnswer ? (
     <div role="status" data-testid="quote-client-answered" className="rounded-2xl border border-border bg-muted/40 p-4 flex flex-col gap-3">
       <p className="bw-body-md">
@@ -763,6 +775,7 @@ const QuoteWizardForm: React.FC<
           fullWidth={false}
           onClick={() => {
             setKeptOverAnswer(clientAnswer.kind);
+            keptOverRef.current = clientAnswer.quote;
             clientWatch.dismiss();
           }}
         >
@@ -2565,6 +2578,28 @@ const QuoteWizardForm: React.FC<
     if (w && !w.inFlight && !pendingCreate && !submitting && !renewAsk && !renewThen) settleLeaveSave(w, false);
   });
 
+  /**
+   * The quote was changed since this editor opened (another admin, the client): the edit goes on top of it
+   * as it is now. A part changed on both sides is never written over: the editor opens again on the newer
+   * quote, says what changed, and shows what had been typed here.
+   */
+  const saveOnTop = async (typed: Partial<Quote>, opts: NonNullable<Parameters<typeof onCreate>[1]>): Promise<void | boolean> => {
+    for (let tries = 0; savedQuote?.id && editCopyRef.current && tries < 3; tries++) {
+      const now = await quoteSavedNow(String(savedQuote.id));
+      if (!now) break;
+      const { quote, ask } = editOnTop(now, typed, savedQuote, editCopyRef.current, keptOverRef.current);
+      if (ask) {
+        deviceDraftRef.current?.store(true);
+        showAppToast(t('This quote was changed meanwhile, so nothing was saved. What you typed is kept: check it, then save again.'), 'error');
+        if (draftKey) setTimeout(() => onChangedSince(now, draftKey), 0);
+        return false;
+      }
+      const r = await onCreate(quote, { ...opts, base: now });
+      if (r !== 'moved') return r;
+    }
+    showAppToast(t('This quote was changed meanwhile, and it couldn’t be read again. Nothing was saved: try again in a moment.'), 'error');
+    return false;
+  };
   const saveQuote = (sendImmediately: boolean, sendToClient: boolean) => {
     setPricingMissing(false);
     const quoteData = buildQuoteData();
@@ -2581,11 +2616,13 @@ const QuoteWizardForm: React.FC<
     }
     const w = leaveSaveRef.current;
     if (w) w.inFlight = true;
-    const pending = onCreate(quoteData, {
+    const opts = {
       share: sendImmediately,
       ...(sendToClient ? { send: true } : {}),
       ...(w?.openSavedDraft ? { openSavedDraft: true } : {}),
-    });
+    };
+    const first = onCreate(quoteData, opts);
+    const pending = first && typeof first.then === 'function' ? first.then((r) => (r === 'moved' ? saveOnTop(quoteData, opts) : r)) : first;
     // Saved: the draft kept on the device goes (124). The parent answers false
     // when nothing was saved (the wizard stays open with everything typed).
     const done = (ok: boolean) => {
@@ -4532,13 +4569,16 @@ const QuoteWizardForm: React.FC<
     opened: editedFieldsOf(savedQuote),
     ...(putBack?.shown.length ? { shown: putBack.shown } : {}),
   };
+  editCopyRef.current = editCopy;
   const deviceDraft = useFormDraft<QuoteWizardDraft>(
     draftKey,
     {
       quote: draftQuote, step: 0, packageId: selectedPackageId, feeByHand: baseFeeManuallyEdited, validityPicked, templateTasks: draftTasks,
       travelPlace: travelPlaceRef.current, travelNote, saveAs: saveAsRef.current, line: lineTyped ? customDraft : null, edit: editCopy,
     },
-    isEditing ? editDirty : typedDirty
+    isEditing ? editDirty : typedDirty,
+    undefined,
+    true
   );
   deviceDraftRef.current = deviceDraft;
   // One question for every way out (b2 leave guard): X, Cancel, Back, the rail,
