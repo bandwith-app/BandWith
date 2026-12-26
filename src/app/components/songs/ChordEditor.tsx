@@ -48,6 +48,7 @@ import {
 import { applyVoiceSuggestions, setLineVoice, suggestVoiceParts, VOICE_PARTS, wordVoices, type VoicePart } from '@/lib/voiceParts';
 import { voiceClass, voiceLabelClass, voicePartLabel } from '@/app/components/ui/VoiceParts';
 import { useFlag } from '@/lib/appFlags';
+import { SideRow } from './editor/parts';
 
 /**
  * Chords on the words of a band song (`songs.lyrics`): tap a word and pick a
@@ -157,6 +158,7 @@ export function useChordPlacer({
   onSection,
   sectionPicked,
   side,
+  fade,
 }: {
   text: string;
   onChange: (next: string) => void;
@@ -175,8 +177,11 @@ export function useChordPlacer({
   sectionPicked?: number | null;
   /** Next to "Chord on …": what else this word can take. */
   side?: React.ReactNode;
+  /** The song's chords fade where the row goes on. */
+  fade?: boolean;
 }): ChordPlacer {
   const t = useT();
+  const Chords = fade ? SideRow : 'div';
   const [history, setHistory] = React.useState<string[]>([]);
   const [selected, setSelected] = React.useState<Pos | null>(null);
   const [newChord, setNewChord] = React.useState('');
@@ -670,7 +675,7 @@ export function useChordPlacer({
                       ))}
                     </div>
                   )}
-                  <div className="flex gap-2 overflow-x-auto scrollbar-hide -mx-4 px-4" role="group" aria-label={t('Chords of the song')}>
+                  <Chords className="flex gap-2 overflow-x-auto scrollbar-hide -mx-4 px-4" role="group" aria-label={t('Chords of the song')}>
                     {palette.map((c) => (
                       <button
                         key={c}
@@ -690,7 +695,7 @@ export function useChordPlacer({
                         {t('No chord')}
                       </button>
                     )}
-                  </div>
+                  </Chords>
                   <form
                     className="flex gap-2"
                     onSubmit={(e) => {

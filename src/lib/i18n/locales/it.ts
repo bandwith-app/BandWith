@@ -8202,8 +8202,6 @@ const dict: Dictionary = {
   "The band already has {title}, by {artist}.": "La band ha già {title}, di {artist}.",
   "The band already has {title}.": "La band ha già {title}.",
   "Only the title is needed.": "Serve solo il titolo.",
-  "Play uses this one · tap to replace": "Play usa questa · tocca per sostituirla",
-  "For the whole band · tap to replace": "Per tutta la band · tocca per sostituirla",
   "Replace the recording": "Sostituisci la registrazione",
   "Replace the score": "Sostituisci lo spartito",
   "Score link": "Link allo spartito",
@@ -8282,7 +8280,6 @@ const dict: Dictionary = {
   // My songs: a private song in the editor never names a band.
   "Song note": "Nota del brano",
   "Only you read it": "La leggi solo tu",
-  "Tap to replace": "Tocca per sostituirlo",
   "Couldn’t load your genres.": "Non è stato possibile caricare i tuoi generi.",
   "They move together": "Si spostano insieme",
   "Transpose down": "Abbassa la tonalità",
@@ -8892,6 +8889,10 @@ const dict: Dictionary = {
   "Who sings what changes on {count} lines. Mark it again after you accept.": "Chi canta cosa cambia in {count} righe. Segnalo di nuovo dopo aver accettato.",
   "1 bar changed": "1 battuta cambiata",
   "{count} bars changed": "{count} battute cambiate",
+  // The editor: how a chord is added, and where the song goes back.
+  "Tap a chord to change it. To add one, tap a word, then Chord.": "Tocca un accordo per cambiarlo. Per aggiungerne uno, tocca una parola, poi Accordo.",
+  "To add a chord, tap a word, then Chord.": "Per aggiungere un accordo, tocca una parola, poi Accordo.",
+  "Go back in the song": "Torna indietro nel brano",
 };
 
 export default dict;

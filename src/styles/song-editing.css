@@ -14,8 +14,12 @@
 .bw-song-editing[data-wide] > [data-editor-body]:last-of-type {
   padding-bottom: calc(max(var(--edit-clear), var(--bw-nav-clear, 0px)) + 32px);
 }
-/* Over the keys: they, not the home indicator, are under it. */
-:root[data-keyboard="open"] .bw-song-editing > [data-editor-foot] {
+/* Over the keys: they, not the home indicator, are under it. On an iPhone only
+   once they are there: while they rise the tools stay still under the finger
+   (they went down 34 px at the first sign of the keys, and a tap on Done put a
+   chord in the bar). */
+:root[data-keyboard-covers] .bw-song-editing > [data-editor-foot],
+:root[data-platform="android"][data-keyboard="open"] .bw-song-editing > [data-editor-foot] {
   padding-bottom: 12px;
 }
 /* Typing: the keys take the room of the tabs. */
@@ -150,16 +154,22 @@
   font-weight: inherit;
   -webkit-text-stroke: 0.6px currentColor;
 }
-/* A long "Add" (German, 360 px) goes under the chord being typed, never over its room. */
-.bw-song-editing > [data-editor-foot="picker"] form {
-  flex-wrap: wrap;
-}
+/* A phone: Add is its plus, so the chord being typed and Done stay on one line in every language. */
 .bw-song-editing > [data-editor-foot="picker"] form > input {
   min-width: 9rem;
 }
-/* 360 px: the whole example of a chord fits. */
-@container (max-width: 374px) {
-  .bw-song-editing > [data-editor-foot="picker"] form > button svg {
-    display: none;
+@container (max-width: 519px) {
+  .bw-song-editing > [data-editor-foot="picker"] form > button[type="submit"] {
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    font-size: 0;
+  }
+  .bw-song-editing > [data-editor-foot="picker"] form > button[type="submit"] > span {
+    gap: 0;
+  }
+  .bw-song-editing > [data-editor-foot="picker"] form > button[type="submit"] svg {
+    width: 20px;
+    height: 20px;
   }
 }

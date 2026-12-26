@@ -23,6 +23,7 @@ import { EditorDetails, type NewSongParts } from './EditorDetails';
 import { EditorWords } from './EditorWords';
 import { ImportSheet, type Taken } from './ImportSheet';
 import { EditorNote } from './parts';
+import { useSteadyTaps } from './steadyTaps';
 import { useBars } from './useBars';
 import { useDraftSteps } from './useDraftSteps';
 import { useWordsBox } from './useWordsBox';
@@ -151,6 +152,7 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({ edit, pane, step, st
     hint: false,
     // Who sings is marked on the words selected.
     voices: false,
+    fade: true,
   });
   const words = useWordsBox({ text: draft.lyrics, onChange: (lyrics, typing) => steps.change({ lyrics }, typing), placer, chart: draft.chart, shown: tab === 'words', onUndo: steps.undo });
   const bars = useBars({ chart: draft.chart, stored: loaded.chord_chart as typeof draft.chart, words: draft.lyrics, songKey: draft.key || null, shown: tab === 'chart', wide, onChange: (chart, typing) => steps.change({ chart }, typing) });
@@ -235,6 +237,7 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({ edit, pane, step, st
   };
   const paste = (song: ImportedSong) => take({ song });
 
+  const steady = useSteadyTaps();
   const canSave = !!draft.title.trim() && (dirty || persist.state.status === 'error');
   const save = () => {
     if (persist.saving) return;
@@ -334,7 +337,7 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({ edit, pane, step, st
     );
   return (
     <>
-      <div ref={root} data-testid="song-editor" data-editor={tab} data-wide={wide || undefined} className="bw-song-editing relative flex-1 min-h-0 w-full flex flex-col overflow-hidden @container">
+      <div ref={root} {...steady} data-testid="song-editor" data-editor={tab} data-wide={wide || undefined} className="bw-song-editing relative flex-1 min-h-0 w-full flex flex-col overflow-hidden @container">
         <div ref={top} className="shrink-0">
           <header data-editor-head className="shrink-0 px-4 pb-2 flex flex-wrap items-center gap-x-3 gap-y-2" style={{ paddingTop: 'calc(var(--safe-top) + 8px)' }}>
             <span className="shrink-0 flex empty:hidden">
@@ -424,6 +427,7 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({ edit, pane, step, st
               <EditorWords
                 edit={edit}
                 words={words}
+                wide={wide}
                 onChange={(lyrics) => steps.change({ lyrics })}
                 onFix={(to) => steps.change(to)}
                 onPaste={paste}
