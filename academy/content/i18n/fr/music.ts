@@ -29,7 +29,7 @@ const music: AreaText = {
           title: "Ouvrir le Répertoire",
           items: [
             "Dans la page **Groupe**, touche **Répertoire**.",
-            "En haut, choisis à qui sont les morceaux affichés : au groupe ou **Mes morceaux**, rien qu’à toi (voir [[my-songs]]). Avec plusieurs groupes, **Tous mes groupes** montre tous les morceaux ensemble.",
+            "En haut, choisis à qui sont les morceaux affichés : à un groupe, **Mes morceaux**, rien qu’à toi (voir [[my-songs]]), ou **Tout**, où un morceau que tu joues dans deux groupes tient sur une seule ligne.",
           ],
         },
         {
@@ -51,7 +51,7 @@ const music: AreaText = {
           rows: [
             ["**Prêt**", "Le groupe le joue."],
             ["**À l’étude**", "Le groupe y travaille. Les nouveaux morceaux, les suggestions approuvées et une liste importée commencent ici, sauf si on choisit **Prêt**."],
-            ["**Suggéré**", "Un membre l’a proposé. Il attend qu’un admin l’approuve ou le refuse."],
+            ["**Suggéré**", "Un membre l’a suggéré. Il attend qu’un admin l’approuve ou le refuse."],
           ],
         },
         {
@@ -195,7 +195,7 @@ const music: AreaText = {
             ["Le statut, avec **Changer**", "Choisis **À l’étude** ou **Prêt**. Sur un morceau suggéré, en choisir un l’approuve pour le groupe.", "Admins"],
             ["**Modifier**", "Ouvre l’éditeur, pour tout le groupe : voir [[edit-or-delete-a-song]].", "Admins"],
             ["**Suggérer une modification**", "Envoie aux admins une correction, une nouvelle tonalité, un nouveau tempo ou une nouvelle durée, ou une note : voir [[suggest-a-change-to-a-song]].", "Membres"],
-            ["**Ajouter à mes morceaux**", "Ta propre version, toi seul la vois. Une fois ajoutée, la ligne dit **Ouvrir dans mes morceaux** (voir [[my-songs]]).", "Tout le monde"],
+            ["**Créer ma version**", "Ta propre version, toi seul la vois. Quand tu l’as, la ligne dit **Ouvrir ma version** (voir [[my-songs]]).", "Tout le monde"],
             ["**Notes**", "La note du groupe (**Tout le groupe**) et la tienne (**Toi seulement**), chacune avec son bouton pour l’écrire. Seuls les admins changent la note du groupe.", "Tout le monde"],
             ["**Fichiers**", "L’enregistrement, la partition, la vidéo YouTube, Spotify et le lien des accords, chacun avec son bouton. **Garder sur l’appareil** garde l’enregistrement pour quand il n’y a pas d’internet. Les admins ont aussi **Ajouter un fichier**.", "Tout le monde, quand il y a des fichiers"],
             ["**Plus**", "**Jouer à partir d’un point**, **Prêt pour Live**, **Ouvrir dans Ultimate Guitar** et, pour les admins, **Copier dans mes groupes** et **Supprimer** (tu as 10 secondes pour annuler). Quand il manque quelque chose pour la scène, **Prêt pour Live** passe dans les premières lignes.", "Tout le monde"],
@@ -279,7 +279,7 @@ const music: AreaText = {
     {
       id: "my-songs",
       title: "Mes morceaux : ton propre répertoire",
-      summary: "Morceaux et setlists que toi seul vois, qui te suivent dans chaque groupe, et comment en proposer un à un groupe.",
+      summary: "Morceaux et setlists que toi seul vois, qui te suivent dans chaque groupe, et comment en suggérer un à un groupe.",
       roles: ["admin", "member"],
       kind: "task",
       keywords: ["mes morceaux", "morceaux privés", "répertoire personnel", "apporter des morceaux", "proposer un morceau"],
@@ -293,7 +293,7 @@ const music: AreaText = {
             "Dans le répertoire, touche **Mes morceaux** à côté du nom du groupe, en haut. Il est aussi sous **Toi seulement** sur la page **Groupe**.",
             "Touche **Ajouter le morceau** (**Ajouter à mes morceaux** quand la liste a déjà des morceaux) pour en écrire un nouveau : voir [[add-a-song]].",
             "Pour prendre des morceaux d’un groupe, touche **Importer d’un groupe** (ensuite, c’est dans **Options**). Choisis le groupe, coche les morceaux ou choisis une setlist entière, puis apporte-les. Un morceau que tu as déjà le dit et reste comme le tien.",
-            "Depuis un morceau d’un groupe, touche **Options**, puis **Ajouter à mes morceaux**.",
+            "Depuis un morceau d’un groupe, touche **Options**, puis **Créer ma version**.",
           ],
         },
         {
@@ -301,7 +301,7 @@ const music: AreaText = {
           title: "Donner un morceau à un groupe",
           items: [
             "Ouvre ton morceau. La ligne sous le titre dit où il en est, par exemple **Toi seul vois ce morceau**. Touche-la.",
-            "Choisis le groupe, ajoute un message si besoin, et propose-le. Les admins du groupe le trouvent dans **Suggestions des membres**. Dans un groupe où tu es admin, il n’y a personne à qui demander : tu l’ajoutes toi-même.",
+            "Choisis le groupe, ajoute un message si besoin, et suggère-le. Les admins du groupe le trouvent dans **Suggestions des membres**. Dans un groupe où tu es admin, il n’y a personne à qui demander : tu l’ajoutes toi-même.",
             "Tu peux continuer à changer le tien pendant qu’ils décident, ou toucher **Retirer la suggestion**.",
           ],
         },
@@ -310,8 +310,8 @@ const music: AreaText = {
           head: ["Ce que dit la ligne", "Signification"],
           rows: [
             ["**Toi seul vois ce morceau**", "Aucun groupe ne l’a de toi."],
-            ["« Modifié par toi », avec le nom du groupe", "Le tien diffère de celui du groupe. Propose tes changements, ou garde-les pour toi."],
-            ["« En attente de », avec le nom du groupe", "Tu l’as proposé ; les admins n’ont pas encore répondu."],
+            ["« Modifié par toi », avec le nom du groupe", "Le tien diffère de celui du groupe. Suggère tes changements, ou garde-les pour toi."],
+            ["« En attente de », avec le nom du groupe", "Tu l’as suggéré ; les admins n’ont pas encore répondu."],
             ["« A ta version », avec le nom du groupe", "Un admin l’a accepté : tout le groupe le joue maintenant à ta façon."],
             ["« L’a modifié », avec le nom du groupe", "Le morceau du groupe a changé depuis que tu l’as pris. Touche la ligne pour voir quoi, puis prends leurs changements ou garde les tiens, partie par partie là où vous avez tous deux changé."],
           ],
@@ -321,16 +321,19 @@ const music: AreaText = {
           title: "Bon à savoir",
           items: [
             "La recherche regarde dans les morceaux du groupe et dans les tiens, et les montre en deux groupes, pour que tu saches toujours à qui est un morceau.",
-            "Tu joues dans plusieurs groupes ? Touche le nom du groupe pour choisir de qui voir les morceaux, ou **Tous mes groupes** pour tous ensemble. Le reste de l’app reste sur le groupe actuel.",
-            "Un enregistrement ou une partition du groupe s’ouvre depuis la copie du groupe. Si tu quittes le groupe, il n’est plus là ; tes paroles, tes accords et tes notes restent. Quand tu prends les modifications du groupe, ses indications arrivent avec ses paroles ; quand tu proposes ta version, tes indications restent dans ta chanson.",
+            "Un morceau qui a plusieurs versions dit sous son titre laquelle tu lis. Touche-la pour voir les autres et ce qui change.",
+            "Enregistrer ta version ne change jamais le morceau d’un groupe. Quand elle est différente, on te demande si le groupe doit l’avoir aussi : un admin la met à jour, un membre la suggère aux admins. **Seulement ma version** arrête la question pour ce morceau ; dans **Versions**, le bouton reste.",
+            "Quand toi et le groupe avez changé la même partie, **Versions** le dit. Touche cette ligne pour choisir l’une des deux.",
+            "Tu joues dans plusieurs groupes ? En haut, touche le nom d’un groupe pour voir ses morceaux, ou **Tout** pour voir chaque morceau une seule fois, les tiens et les leurs. Le reste de l’app reste sur le groupe actuel.",
+            "Un enregistrement ou une partition du groupe s’ouvre depuis la copie du groupe. Si tu quittes le groupe, il n’est plus là ; tes paroles, tes accords et tes notes restent. Quand tu prends les modifications du groupe, ses indications arrivent avec ses paroles ; quand tu suggères ta version, tes indications restent dans ta chanson.",
           ],
         },
-        { type: "note", tone: "privacy", text: "Un groupe ne voit jamais ce qu’il y a dans **Mes morceaux**. Il voit un morceau seulement quand tu le proposes ou l’ajoutes." },
+        { type: "note", tone: "privacy", text: "Un groupe ne voit jamais ce qu’il y a dans **Mes morceaux**. Il voit un morceau seulement quand tu le suggères ou l’ajoutes." },
         {
           type: "roles",
           rows: [
             { role: "admin", text: "A le même **Mes morceaux** que tout le monde. Ajoute un morceau à son groupe sans demander." },
-            { role: "member", text: "Modifie librement dans **Mes morceaux** et propose un morceau aux admins du groupe." },
+            { role: "member", text: "Modifie librement dans **Mes morceaux** et suggère un morceau aux admins du groupe." },
           ],
         },
       ],
@@ -1103,7 +1106,7 @@ const music: AreaText = {
     {
       id: "suggest-a-song",
       title: "Suggérer un nouveau morceau",
-      summary: "Propose un morceau pour le répertoire ; un admin l’approuve ou le refuse.",
+      summary: "Suggère un morceau pour le répertoire ; un admin l’approuve ou le refuse.",
       roles: ["member"],
       kind: "task",
       keywords: ["proposer un morceau", "suggérer un morceau", "demande de morceau", "idée de morceau"],
@@ -1210,7 +1213,7 @@ const music: AreaText = {
     {
       id: "review-song-suggestions",
       title: "Examiner les suggestions des membres",
-      summary: "Accepte, accepte avec des modifications ou refuse ce que proposent les membres, avec un motif si tu veux.",
+      summary: "Accepte, accepte avec des modifications ou refuse ce que suggèrent les membres, avec un motif si tu veux.",
       roles: ["admin"],
       kind: "task",
       keywords: ["examiner", "approuver", "refuser", "suggestions des membres", "modérer"],
@@ -2453,7 +2456,7 @@ const music: AreaText = {
 
   glossary: [
     { term: "Répertoire", definition: "La bibliothèque de morceaux du groupe. Chaque membre actif lit tous les morceaux.", see: "repertoire-overview" },
-    { term: "Prêt / À l’étude / Suggéré", definition: "Le statut d’un morceau : joué par le groupe, en cours d’apprentissage, ou proposé par un membre et en attente d’un admin.", see: "song-menu-actions" },
+    { term: "Prêt / À l’étude / Suggéré", definition: "Le statut d’un morceau : joué par le groupe, en cours d’apprentissage, ou suggéré par un membre et en attente d’un admin.", see: "song-menu-actions" },
     { term: "Setlist", definition: "Une liste ordonnée de morceaux du groupe pour un concert ou une occasion, préparée par les admins.", see: "build-a-setlist" },
     { term: "Set", definition: "Une partie d’une setlist, par exemple avant et après une pause (Set 1, Set 2).", see: "setlists-and-sets" },
     { term: "Setlist enregistrée", definition: "Une setlist du Répertoire avec laquelle tu démarres un concert ; le concert reçoit sa propre copie.", see: "setlists-and-sets" },

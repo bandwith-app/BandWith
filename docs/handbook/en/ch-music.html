@@ -26,7 +26,7 @@
     <tbody>
       <tr><td><b class="ui">Ready</b></td><td>The band plays it.</td></tr>
       <tr><td><b class="ui">Learning</b></td><td>The band is working on it. New songs, approved suggestions and an imported song list start here, unless <b class="ui">Ready</b> is picked.</td></tr>
-      <tr><td><b class="ui">Suggested</b></td><td>A member proposed it. It waits for an admin to approve or reject it.</td></tr>
+      <tr><td><b class="ui">Suggested</b></td><td>A member suggested it. It waits for an admin to approve or reject it.</td></tr>
     </tbody>
   </table>
   <div class="roles">
@@ -110,7 +110,7 @@
       <tr><td>The status, with <b class="ui">Change</b></td><td>Pick <b class="ui">Learning</b> or <b class="ui">Ready</b>. On a suggested song, picking one approves it for the band.</td><td>Admins</td></tr>
       <tr><td><b class="ui">Edit song</b></td><td>Opens the editor, for the whole band: see <a data-ref="edit-or-delete-a-song">edit, approve or delete a song</a>.</td><td>Admins</td></tr>
       <tr><td><b class="ui">Suggest a change</b></td><td>Sends the admins a correction, a new key, tempo or length, or a note: see <a data-ref="suggest-a-change-to-a-song">suggest a change to a song</a>.</td><td>Members</td></tr>
-      <tr><td><b class="ui">Add to My songs</b></td><td>Your own version, only you see it. Once it is there, the row reads <b class="ui">Open in My songs</b> (see <a data-ref="my-songs">my songs: your own repertoire</a>).</td><td>Everyone</td></tr>
+      <tr><td><b class="ui">Make my version</b></td><td>Your own version, only you see it. Once you have it, the row reads <b class="ui">Open my version</b> (see <a data-ref="my-songs">my songs: your own repertoire</a>).</td><td>Everyone</td></tr>
       <tr><td><b class="ui">Notes</b></td><td>The band's note (<b class="ui">Everyone in the band</b>) and yours (<b class="ui">Only you</b>), each with its button to write it. Only admins change the band's note.</td><td>Everyone</td></tr>
       <tr><td><b class="ui">Files</b></td><td>The recording, the score, the YouTube video, Spotify and the chords link, each with its button. <b class="ui">Save on this device</b> keeps the recording for when there is no internet. Admins also have <b class="ui">Add a file</b>.</td><td>Everyone, when there are files</td></tr>
       <tr><td><b class="ui">More</b></td><td><b class="ui">Play from a point</b>, <b class="ui">Ready for Live</b>, <b class="ui">Open in Ultimate Guitar</b> and, for admins, <b class="ui">Copy to my bands</b> and <b class="ui">Delete</b> (you can undo for 10 seconds). When something is missing for the stage, <b class="ui">Ready for Live</b> is one of the first rows instead.</td><td>Everyone</td></tr>
@@ -160,20 +160,20 @@
     <li>In the Repertoire, tap <b class="ui">My songs</b> beside the band's name at the top. It is also under <b class="ui">Only you</b> on the <b class="ui">Band</b> page.</li>
     <li>Tap <b class="ui">Add song</b> (<b class="ui">Add to My songs</b> once the list has songs) to write a new one: see <a data-ref="add-a-song">add a song to the repertoire</a>.</li>
     <li>To take songs from a band, tap <b class="ui">Bring from a band</b> (later it is in <b class="ui">Options</b>). Pick the band, tick the songs or choose a whole setlist, then bring them in. A song you already have says so and stays as yours.</li>
-    <li>From a band's song, tap <b class="ui">Options</b>, then <b class="ui">Add to My songs</b>.</li>
+    <li>From a band's song, tap <b class="ui">Options</b>, then <b class="ui">Make my version</b>.</li>
   </ol>
   <p class="steps-title">Give a song to a band</p>
   <ol class="steps">
     <li>Open your song. The line under the title says where it stands, for example <b class="ui">Only you see this song</b>. Tap it.</li>
-    <li>Pick the band, add a message if it helps, and propose it. The band's admins find it under <b class="ui">Suggestions from members</b>. In a band where you are an admin there is nobody to ask: you add it yourself.</li>
+    <li>Pick the band, add a message if it helps, and suggest it. The band's admins find it under <b class="ui">Suggestions from members</b>. In a band where you are an admin there is nobody to ask: you add it yourself.</li>
     <li>You can keep changing yours while they decide, or tap <b class="ui">Withdraw suggestion</b>.</li>
   </ol>
   <table class="grid">
     <thead><tr><th>What the line says</th><th>Meaning</th></tr></thead>
     <tbody>
       <tr><td><b class="ui">Only you see this song</b></td><td>No band has it from you.</td></tr>
-      <tr><td>“Changed by you”, with the band's name</td><td>Yours differs from the band's. Propose your changes, or keep them for you.</td></tr>
-      <tr><td>“Waiting for”, with the band's name</td><td>You proposed it; the admins haven't answered yet.</td></tr>
+      <tr><td>“Changed by you”, with the band's name</td><td>Yours differs from the band's. Suggest your changes, or keep them for you.</td></tr>
+      <tr><td>“Waiting for”, with the band's name</td><td>You suggested it; the admins haven't answered yet.</td></tr>
       <tr><td>“Has your version”, with the band's name</td><td>An admin accepted it: the whole band now plays it your way.</td></tr>
       <tr><td>“Changed it”, with the band's name</td><td>The band's song changed after you took it. Tap the line to see what, then take their changes or keep yours, part by part where you both changed it.</td></tr>
     </tbody>
@@ -182,14 +182,15 @@
   <ul>
     <li>The search looks in the band's songs and in yours, and shows them in two groups, so you always know whose song it is.</li>
     <li>A song with more than one version says which one you are reading, under its title. Tap it to see the others and what differs.</li>
-    <li>Saving your version never changes a band's song. When yours is different, you are asked once if a band should have it too: an admin updates it, a member suggests it to the admins.</li>
+    <li>Saving your version never changes a band's song. When yours is different, you are asked if the band should have it too: an admin updates it, a member suggests it to the admins. <b class="ui">Only my version</b> stops the question for that song; <b class="ui">Versions</b> still has the button.</li>
+    <li>When you and the band both changed the same part, <b class="ui">Versions</b> says so. Tap that line to pick one of the two.</li>
     <li>In more than one band? Tap a band's name at the top to see its songs, or <b class="ui">All</b> for every song once, yours and theirs. The rest of the app stays on your current band.</li>
-    <li>A recording or a score that belongs to the band plays from the band's own copy. If you leave the band, it is no longer there; your words, chords and notes stay. When you take the band's changes, its signs come with its words; when you propose your version, your own signs stay in your song.</li>
+    <li>A recording or a score that belongs to the band plays from the band's own copy. If you leave the band, it is no longer there; your words, chords and notes stay. When you take the band's changes, its signs come with its words; when you suggest your version, your own signs stay in your song.</li>
   </ul>
-  <aside class="note privacy">A band never sees what is in <b class="ui">My songs</b>. It sees a song only when you propose it or add it.</aside>
+  <aside class="note privacy">A band never sees what is in <b class="ui">My songs</b>. It sees a song only when you suggest it or add it.</aside>
   <div class="roles">
     <div data-role="admin">Has the same <b class="ui">My songs</b> as everyone. Adds a song to their own band without asking.</div>
-    <div data-role="member">Edits freely in <b class="ui">My songs</b>, and proposes a song to the band's admins.</div>
+    <div data-role="member">Edits freely in <b class="ui">My songs</b>, and suggests a song to the band's admins.</div>
   </div>
 
   <h2>Lyrics, chords and key</h2>
@@ -619,7 +620,7 @@
   <h2>Members' suggestions</h2>
 
   <h3 id="art-suggest-a-song" data-roles="member">Suggest a new song</h3>
-  <p>A member proposes a song for the repertoire; an admin approves or rejects it.</p>
+  <p>A member suggests a song for the repertoire; an admin approves or rejects it.</p>
   <ol class="steps">
     <li>In the Repertoire, on <b class="ui">Songs</b>, tap <b class="ui">Suggest a song</b>.</li>
     <li>Type the <b class="ui">Song title *</b> (the only required field) and the <b class="ui">Original artist</b>. To let the band hear it, paste one link in <b class="ui">Link (YouTube, Spotify or a recording)</b>.</li>
@@ -669,7 +670,7 @@
   <aside class="note warning">Withdrawing a suggested new song deletes the song and the files you attached. The admins no longer see it.</aside>
 
   <h3 id="art-review-song-suggestions" data-roles="admin">Review members' suggestions</h3>
-  <p>Admins accept, accept with changes or reject what members propose, with an optional reason.</p>
+  <p>Admins accept, accept with changes or reject what members suggest, with an optional reason.</p>
   <ol class="steps">
     <li>In the Repertoire, on <b class="ui">Songs</b>, tap <b class="ui">Suggestions from members</b> (it shows <b class="ui">“… to review”</b>). You can also tap the push you received.</li>
     <li>On <b class="ui">Waiting</b>, tap a suggestion. It says who suggested it and when, with their message.</li>

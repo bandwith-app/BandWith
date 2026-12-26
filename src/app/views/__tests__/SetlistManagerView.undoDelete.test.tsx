@@ -126,7 +126,7 @@ describe('SetlistManagerView · Undo instead of confirm (U2.5)', () => {
 
   it('a setlist: Delete setlist closes the editor, leaves the list, Undo brings it back', async () => {
     render(<SetlistManagerView onClose={() => {}} />);
-    fireEvent.click(await screen.findByRole('button', { name: /^setlists/i }));
+    fireEvent.click(await screen.findByRole('tab', { name: /^setlists/i }));
     fireEvent.click(await screen.findByText('Wedding main set'));
     await screen.findByRole('button', { name: /back to repertoire/i });
     const more = await screen.findAllByRole('button', { name: /^options$/i });
@@ -178,7 +178,7 @@ describe('SetlistManagerView · Undo instead of confirm (U2.5)', () => {
   it('a setlist attached to an upcoming gig: asks first, naming the gig', async () => {
     svc.setlistGigs = [harbor];
     render(<SetlistManagerView onClose={() => {}} />);
-    fireEvent.click(await screen.findByRole('button', { name: /^setlists/i }));
+    fireEvent.click(await screen.findByRole('tab', { name: /^setlists/i }));
     fireEvent.click(await screen.findByText('Wedding main set'));
     await screen.findByRole('button', { name: /back to repertoire/i });
     const more = await screen.findAllByRole('button', { name: /^options$/i });

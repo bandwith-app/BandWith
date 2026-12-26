@@ -74,7 +74,7 @@ describe('Repertoire with no band', () => {
     expect(songsApi.getSongs).not.toHaveBeenCalled();
     // No band, so no band library to add to, suggest for or search.
     expect(screen.queryByRole('button', { name: /suggest a song|add song|new setlist/i })).toBeNull();
-    expect(screen.queryByRole('button', { name: /^setlists/i })).toBeNull();
+    expect(screen.queryByRole('tab', { name: /^setlists/i })).toBeNull();
 
     fireEvent.click(screen.getByRole('button', { name: /create a band/i }));
     expect(onCreateBand).toHaveBeenCalledTimes(1);
@@ -108,7 +108,7 @@ describe('Repertoire with no band', () => {
   it('with a band it loads that band’s songs as before', async () => {
     band.selectedBand = { id: 'band-1', name: 'Velvet Static' };
     render(<SetlistManagerView onClose={() => {}} />);
-    await screen.findByRole('button', { name: /^setlists/i });
+    await screen.findByRole('tab', { name: /^setlists/i });
     expect(songsApi.getSongs).toHaveBeenCalledWith('band-1');
     expect(screen.queryByRole('heading', { name: /band required/i })).toBeNull();
   });

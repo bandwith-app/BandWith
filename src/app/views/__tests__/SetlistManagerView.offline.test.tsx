@@ -81,7 +81,7 @@ describe('Repertoire with no signal', () => {
     svc.getSetlists.mockResolvedValue(noSignal);
     svc.getSetlist.mockResolvedValue(noSignal);
     render(<SetlistManagerView onClose={() => {}} />);
-    fireEvent.click(await screen.findByRole('button', { name: /^setlists/i }));
+    fireEvent.click(await screen.findByRole('tab', { name: /^setlists/i }));
     fireEvent.click(await screen.findByText('Rooftop Session'));
     fireEvent.click(await screen.findByRole('button', { name: 'Edit' }));
     expect(await screen.findByDisplayValue('Rooftop Session')).toBeTruthy();

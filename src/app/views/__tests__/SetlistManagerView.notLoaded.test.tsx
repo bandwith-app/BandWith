@@ -65,8 +65,8 @@ describe('SetlistManagerView: the repertoire could not be read', () => {
     expect(box.textContent).toContain('Could not load your songs and setlists');
     expect(screen.queryByText('No songs in library')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Add first song' })).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: /^setlists/i }));
-    expect(screen.getByRole('button', { name: /^setlists/i }).textContent).not.toMatch(/0/);
+    fireEvent.click(screen.getByRole('tab', { name: /^setlists/i }));
+    expect(screen.getByRole('tab', { name: /^setlists/i }).textContent).not.toMatch(/0/);
     expect(screen.queryByText('No setlists yet')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Create first setlist' })).toBeNull();
 
@@ -75,7 +75,7 @@ describe('SetlistManagerView: the repertoire could not be read', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
     // Read now: really none.
     expect(await screen.findByText('No setlists yet')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: /^songs/i }));
+    fireEvent.click(screen.getByRole('tab', { name: /^songs/i }));
     expect(await screen.findByText('Harbor Song')).toBeTruthy();
     await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
   });
@@ -107,7 +107,7 @@ describe('SetlistManagerView: the repertoire could not be read', () => {
     svc.getSetlists.mockResolvedValue({ data: [{ id: 'sl-a', band_id: 'band-1', name: 'Rooftop Session', song_count: 1 }], error: null });
     render(<SetlistManagerView onClose={() => {}} />);
     expect((await screen.findByRole('alert')).textContent).toContain('Could not load your songs and setlists');
-    await act(async () => fireEvent.click(screen.getByRole('button', { name: /^setlists/i })));
+    await act(async () => fireEvent.click(screen.getByRole('tab', { name: /^setlists/i })));
     expect(screen.getByText('Rooftop Session')).toBeTruthy();
     expect(screen.queryByRole('alert')).toBeNull();
   });
@@ -119,7 +119,7 @@ describe('SetlistManagerView: the repertoire could not be read', () => {
     expect(await screen.findByText('Harbor Song')).toBeTruthy();
     // Nor "1 song · 0 setlists" under the title.
     expect(document.body.textContent).not.toMatch(/0 setlists/);
-    fireEvent.click(screen.getByRole('button', { name: /^setlists/i }));
+    fireEvent.click(screen.getByRole('tab', { name: /^setlists/i }));
     const asked = svc.getSetlists.mock.calls.length;
     fireEvent.click(await screen.findByRole('button', { name: 'Try again' }));
     await waitFor(() => expect(svc.getSetlists.mock.calls.length).toBe(asked + 1));

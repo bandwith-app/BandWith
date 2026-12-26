@@ -68,7 +68,7 @@ describe('Repertoire setlist editor: set blocks', () => {
   it('New set → Set 2; a song added there moves from Set 1 and saves as set 2', async () => {
     svc.replaceSetlistSongs.mockResolvedValueOnce({ error: null, previous: [] });
     render(<SetlistManagerView onClose={() => {}} />);
-    fireEvent.click(await screen.findByRole('button', { name: /^setlists/i }));
+    fireEvent.click(await screen.findByRole('tab', { name: /^setlists/i }));
     fireEvent.click(await screen.findByText('Rooftop Session'));
     // Back stays in reach all the way down a long setlist, in reading and in editing.
     expect((await screen.findByRole('button', { name: 'Back to repertoire' })).parentElement!.classList.contains('sticky')).toBe(true);
@@ -94,7 +94,7 @@ describe('Repertoire setlist editor: set blocks', () => {
   it('a set removed from its ··· leaves the setlist', async () => {
     svc.replaceSetlistSongs.mockResolvedValueOnce({ error: null, previous: [] });
     render(<SetlistManagerView onClose={() => {}} />);
-    fireEvent.click(await screen.findByRole('button', { name: /^setlists/i }));
+    fireEvent.click(await screen.findByRole('tab', { name: /^setlists/i }));
     fireEvent.click(await screen.findByText('Rooftop Session'));
     fireEvent.click(await screen.findByRole('button', { name: 'Edit' }));
     await screen.findByDisplayValue('Rooftop Session');

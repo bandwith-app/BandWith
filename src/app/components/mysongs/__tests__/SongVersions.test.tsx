@@ -1,8 +1,9 @@
 import React from 'react';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SongLink } from '@/lib/services/mySongs';
 import type { BandAsk } from '@/lib/mySongs/bandAsk';
+import { isOnlyMine, keepOnlyMine } from '@/lib/mySongs/onlyMine';
 import { asksOf, UpdateBandsSheet, VersionsSheet } from '../SongVersions';
 
 const calls = vi.hoisted(() => ({ propose: vi.fn(), bring: vi.fn(), links: vi.fn(), song: vi.fn(), toast: vi.fn() }));
@@ -20,13 +21,14 @@ const NO = song('n', 'no', { key: 'A', lyrics: '[A]One\n[E]Six' });
 const link = (band_id: string, over: Partial<SongLink> = {}) => ({ id: band_id, song_id: 'm', band_id, band_name: '', source_song_id: '', base: words, member: true, song: words, files: null, proposal: null, ...over }) as SongLink;
 
 beforeEach(() => {
+  localStorage.clear();
   Object.values(calls).forEach((f) => f.mockReset());
   calls.song.mockImplementation(async (id: string) => ({ data: { m: MINE, v: VS, n: NO }[id] ?? null, error: null }));
 });
 
 describe('the versions of a song', () => {
   const show = (over: Partial<React.ComponentProps<typeof VersionsSheet>> = {}) => {
-    const on = { onClose: vi.fn(), onPick: vi.fn(), onUpdate: vi.fn() };
+    const on = { onClose: vi.fn(), onPick: vi.fn(), onUpdate: vi.fn(), onClash: vi.fn() };
     render(<VersionsSheet open versions={[MINE, NO, VS]} mine={MINE} shown={MINE} bands={BANDS} links={[link('vs')]} {...on} {...over} />);
     return on;
   };
@@ -70,25 +72,62 @@ describe('the versions of a song', () => {
     await waitFor(() => expect(on.onPick).toHaveBeenCalledWith(MINE));
     expect(calls.bring).toHaveBeenCalledWith('vs', { songIds: ['v'] });
     expect(calls.propose).not.toHaveBeenCalled();
+    expect(calls.toast).toHaveBeenCalledWith('Your version is in My songs', 'success');
+  });
+
+  it('we both changed the same thing: it says why there is no button, and leads to where one is picked', async () => {
+    const theirs = { ...words, bpm: 90 };
+    const on = show({ versions: [MINE, VS], links: [link('vs', { song: theirs })] });
+    const why = await screen.findByRole('button', { name: 'You both changed “Tempo”: see what changed' });
+    expect(screen.queryByRole('button', { name: /^(Update|Suggest)/ })).toBeNull();
+    fireEvent.click(why);
+    expect(on.onClash).toHaveBeenCalledWith('vs');
+  });
+
+  it('the words, said as the words', async () => {
+    const mine = song('m', 'me', { lyrics: '[G]One\n[D]Three' });
+    show({ versions: [mine, VS], mine, shown: mine, links: [link('vs', { song: { ...words, lyrics: '[G]One\n[D]Four' } })] });
+    expect(await screen.findByRole('button', { name: 'You both changed the words: see what changed' })).toBeTruthy();
   });
 });
 
 describe('after my version is saved', () => {
   const ASKS = asksOf(MINE, [{ song: NO, whole: null }, { song: VS, whole: null }], [link('vs'), link('no')], BANDS);
-  const show = (asks: BandAsk[] = ASKS, first?: string) => {
+  const [NIGHT, VELVET] = ASKS;
+  const show = (asks: BandAsk[] = ASKS) => {
     const onClose = vi.fn();
-    render(<UpdateBandsSheet mine={MINE} asks={asks} first={first} saved onClose={onClose} />);
+    render(<UpdateBandsSheet mine={MINE} asks={asks} saved onClose={onClose} />);
     return onClose;
   };
   const on = (name: string) => fireEvent.click(screen.getByRole('switch', { name }));
+  const button = (name: string) => screen.getByRole('button', { name }) as HTMLButtonElement;
 
-  it('no band is on, and closing sends nothing', () => {
+  it('one band where I decide: no switch, one tap', async () => {
+    calls.propose.mockResolvedValue({ data: { status: 'added' }, error: null });
+    const onClose = show([VELVET]);
+    expect(screen.queryByRole('switch')).toBeNull();
+    expect(screen.getByText('In yours: Tempo: 104 instead of 96 BPM')).toBeTruthy();
+    expect(screen.getByText('Everyone in Velvet Static will play it this way.')).toBeTruthy();
+    fireEvent.click(button('Update Velvet Static'));
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(calls.propose.mock.calls).toEqual([['m', 'vs', '', words]]);
+  });
+
+  it('one band where I am a member: suggested, and its admin decides', () => {
+    show([NIGHT]);
+    expect(screen.queryByRole('switch')).toBeNull();
+    expect(screen.getByRole('dialog', { name: 'Suggest it to the band too?' })).toBeTruthy();
+    expect(screen.getByText('The admin decides')).toBeTruthy();
+    expect(button('Suggest to Night Owls').disabled).toBe(false);
+  });
+
+  it('two bands: none is on, and closing sends nothing', () => {
     const onClose = show();
     screen.getAllByRole('switch').forEach((s) => expect(s.getAttribute('aria-checked')).toBe('false'));
-    expect((screen.getByRole('button', { name: 'Choose a band' }) as HTMLButtonElement).disabled).toBe(true);
+    expect(button('Choose a band').disabled).toBe(true);
     // The same in both: said once.
     expect(screen.getAllByText('In yours: Tempo: 104 instead of 96 BPM')).toHaveLength(1);
-    fireEvent.click(screen.getByRole('button', { name: 'Only my version' }));
+    fireEvent.click(button('Only my version'));
     expect(onClose).toHaveBeenCalled();
     expect(calls.propose).not.toHaveBeenCalled();
   });
@@ -97,16 +136,43 @@ describe('after my version is saved', () => {
     calls.propose.mockResolvedValue({ data: { status: 'added' }, error: null });
     const onClose = show();
     on('Velvet Static');
-    fireEvent.click(screen.getByRole('button', { name: 'Update Velvet Static' }));
+    fireEvent.click(button('Update Velvet Static'));
     await waitFor(() => expect(onClose).toHaveBeenCalled());
     expect(calls.propose.mock.calls).toEqual([['m', 'vs', '', words]]);
   });
 
-  it('where I am a member it is a suggestion, and the button says send', () => {
+  it('the button says what it does: suggest, update, or both', () => {
     show();
-    expect(screen.getByText('Suggest it to the admins')).toBeTruthy();
     on('Night Owls');
-    expect(screen.getByRole('button', { name: 'Send' })).toBeTruthy();
+    expect(button('Suggest')).toBeTruthy();
+    on('Velvet Static');
+    expect(button('Update and suggest')).toBeTruthy();
+    on('Night Owls');
+    expect(button('Update Velvet Static')).toBeTruthy();
+    cleanup();
+    show([VELVET, { ...NIGHT, admin: true }]);
+    on('Night Owls');
+    on('Velvet Static');
+    expect(button('Update 2 bands')).toBeTruthy();
+  });
+
+  it('"Only my version" is kept for this song; closing isn’t an answer', () => {
+    const onClose = show([VELVET]);
+    fireEvent.click(button('Close'));
+    expect(onClose).toHaveBeenCalled();
+    expect(isOnlyMine('m')).toBe(false);
+    fireEvent.click(button('Only my version'));
+    expect(isOnlyMine('m')).toBe(true);
+    expect(isOnlyMine('another')).toBe(false);
+  });
+
+  it('sent later from Versions: it may ask again', async () => {
+    keepOnlyMine('m');
+    calls.propose.mockResolvedValue({ data: { status: 'added' }, error: null });
+    const onClose = show([VELVET]);
+    fireEvent.click(button('Update Velvet Static'));
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(isOnlyMine('m')).toBe(false);
   });
 
   it('one that fails says so; the one already sent isn’t sent twice', async () => {
@@ -114,9 +180,10 @@ describe('after my version is saved', () => {
     const onClose = show();
     on('Night Owls');
     on('Velvet Static');
-    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+    fireEvent.click(button('Update and suggest'));
     expect(await screen.findByText(/^Velvet Static: The song changed/)).toBeTruthy();
     expect(onClose).not.toHaveBeenCalled();
     expect(screen.queryByRole('switch', { name: 'Night Owls' })).toBeNull();
+    expect(screen.getByRole('switch', { name: 'Velvet Static' }).getAttribute('aria-checked')).toBe('true');
   });
 });

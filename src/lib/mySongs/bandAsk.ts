@@ -26,6 +26,10 @@ export function bandAsk(mine: SongFields, link: SongLink | null, now: SongFields
   return { bandId: band.id, name: band.name, admin: band.user_role === 'admin', now: theirs, parts: parts.map((p) => p.part), waiting: link?.proposal?.status === 'pending' };
 }
 
+/** What we both changed since I took the band's song: someone picks one of the two before mine can go there. Not while they decide on mine. */
+export const clashOf = (mine: SongFields, link: SongLink | null | undefined): SongPart[] =>
+  !link?.song || !link.member || link.proposal?.status === 'pending' ? [] : changesFor(link.base, mine, link.song).filter((p) => p.clash).map((p) => p.part);
+
 /** The song brought to another's key: a whole tone up, every chord differs and not a word does. */
 export function inKeyOf(song: SongFields, other: SongFields): SongFields {
   const [from, to] = [parseKey(song.key), parseKey(other.key)];

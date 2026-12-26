@@ -16,6 +16,10 @@ const NONE = '–';
 export const partLabel = (part: SongPart, t: T): string =>
   ({ name: t('Title'), words: t('Lyrics & chords'), chart: t('Chord chart'), key: t('Key'), tempo: t('Tempo'), length: t('Duration'), note: t('Note') })[part];
 
+/** "You both changed the words: see what changed": why mine can't go there yet. */
+export const bothChanged = (parts: readonly SongPart[], t: T): string =>
+  parts.length === 1 && parts[0] === 'words' ? t('You both changed the words: see what changed') : t('You both changed “{part}”: see what changed', { part: parts.map((p) => partLabel(p, t)).join(', ') });
+
 /** A part in a few characters, for the ones that fit on a line. */
 export const shortValue = (s: SongFields, part: SongPart): string => {
   if (part === 'key') return keyText(s.key ?? undefined) || NONE;

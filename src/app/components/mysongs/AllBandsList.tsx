@@ -40,15 +40,14 @@ export const PlaceSongRow: React.FC<{ song: Song; band?: string; mark?: BandMark
   </button>
 );
 
-/** One song in "All": the version it opens, and where the song is. Mine says so; only mine is only mine. */
+/** One song in "All": whose it is first, then the artist and key of the version it opens. Mine says so; only mine is only mine. */
 const OneSongRow: React.FC<{ row: OneSong; song: Song; nameOf: (id: string) => string; marks: Record<string, BandMark | undefined>; open: boolean; onOpen: () => void }> = ({ row, song, nameOf, marks, open, onOpen }) => {
   const t = useT();
   return (
     <button type="button" data-testid="rep-other-row" aria-current={open ? 'true' : undefined} onClick={onOpen} className={songRow(open)}>
       <span className="flex-1 min-w-0 flex flex-col gap-1.5">
         <span className={cn(ROW_TITLE, '[overflow-wrap:anywhere]')}>{song.title}</span>
-        <SongFactsRow on={open} artist={song.artist} songKey={song.key} />
-        <span className="flex flex-wrap items-center gap-x-3 gap-y-1.5 bw-label-xs">
+        <SongFactsRow on={open} artist={song.artist} songKey={song.key} before={<span className="inline-flex flex-wrap items-center gap-x-3 gap-y-1.5 min-w-0">
           {row.mine && row.bands.length > 0 && <span className={cn('px-1.5 py-0.5 -my-0.5 rounded-[6px]', open ? 'bg-white/20 dark:bg-black/15' : 'bg-foreground/[0.1]')}>{t('My version')}</span>}
           {row.bands.map((s) => (
             <span key={s.id} className="inline-flex items-center gap-1.5 max-w-full">
@@ -60,7 +59,7 @@ const OneSongRow: React.FC<{ row: OneSong; song: Song; nameOf: (id: string) => s
             </span>
           ))}
           {!row.bands.length && <OnlyYou />}
-        </span>
+        </span>} />
       </span>
       {!!song.duration_seconds && <span className="bw-label-md shrink-0">{formatDuration(song.duration_seconds)}</span>}
       {open ? <Check className="w-5 h-5 shrink-0" aria-hidden /> : <ChevronRight className="w-5 h-5 shrink-0" aria-hidden />}
@@ -99,7 +98,7 @@ export const AllBandsList: React.FC<{ places: RepertoirePlace; view: 'songs' | '
         </Card>
       )}
       {(songs.length > 0 || setlists.length > 0) && (
-        <ul className={cn('flex flex-col', view === 'songs' ? 'divide-y divide-border' : 'gap-4')} aria-label={t('All')} data-testid="all-bands-list">
+        <ul className={cn('flex flex-col', view === 'songs' ? '-mt-2 divide-y divide-border' : 'gap-4')} aria-label={t('All')} data-testid="all-bands-list">
           {songs.map((r) => {
             const s = opens(r, openBand?.id);
             return (

@@ -52,7 +52,7 @@ afterEach(() => {
 });
 
 const openOptions = async () => {
-  fireEvent.click(await screen.findByRole('button', { name: /^setlists/i }));
+  fireEvent.click(await screen.findByRole('tab', { name: /^setlists/i }));
   fireEvent.click(await screen.findByText('Wedding main set'));
   await screen.findByRole('button', { name: /back to repertoire/i });
   const more = await screen.findAllByRole('button', { name: /^options$/i });

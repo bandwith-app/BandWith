@@ -24,7 +24,7 @@ const music: AreaText = {
           title: "Abre el Repertorio",
           items: [
             "En la página **Banda**, toca **Repertorio**.",
-            "Arriba eliges de quién son las canciones que ves: de la banda o **Mis canciones**, solo tuyas (consulta [[my-songs]]). Con más de una banda, **Todas mis bandas** muestra todas las canciones juntas.",
+            "Arriba eliges de quién son las canciones que ves: de una banda, **Mis canciones**, solo tuyas (consulta [[my-songs]]), o **Todo**, donde una canción que tocas en dos bandas es una sola fila.",
           ],
         },
         {
@@ -46,7 +46,7 @@ const music: AreaText = {
           rows: [
             ["**Lista**", "La banda la toca."],
             ["**Aprendiendo**", "La banda la está trabajando. Las canciones nuevas, las sugerencias aprobadas y una lista importada empiezan aquí, si no se elige **Lista**."],
-            ["**Sugerida**", "La ha propuesto un miembro. Espera a que un admin la apruebe o la rechace."],
+            ["**Sugerida**", "La ha sugerido un miembro. Espera a que un admin la apruebe o la rechace."],
           ],
         },
         {
@@ -190,7 +190,7 @@ const music: AreaText = {
             ["El estado, con **Cambiar**", "Elige **Aprendiendo** o **Lista**. En una canción sugerida, elegir uno la aprueba para la banda.", "Admins"],
             ["**Editar tema**", "Abre el editor, para toda la banda: consulta [[edit-or-delete-a-song]].", "Admins"],
             ["**Sugerir un cambio**", "Envía a los admins una corrección, una tonalidad, un tempo o una duración nuevos, o una nota: consulta [[suggest-a-change-to-a-song]].", "Miembros"],
-            ["**Añadir a mis canciones**", "Tu propia versión, solo la ves tú. Cuando ya está, la fila dice **Abrir en mis canciones** (consulta [[my-songs]]).", "Todos"],
+            ["**Crear mi versión**", "Tu propia versión, solo la ves tú. Cuando ya está, la fila dice **Abrir mi versión** (consulta [[my-songs]]).", "Todos"],
             ["**Notas**", "La nota de la banda (**Toda la banda**) y la tuya (**Solo tú**), cada una con su botón para escribirla. La nota de la banda solo la cambian los admins.", "Todos"],
             ["**Archivos**", "La grabación, la partitura, el vídeo de YouTube, Spotify y el enlace de acordes, cada uno con su botón. **Guardar en el dispositivo** guarda la grabación para cuando no haya internet. Los admins también tienen **Añadir un archivo**.", "Todos, cuando hay archivos"],
             ["**Más**", "**Tocar desde un punto**, **Lista para Live**, **Abrir en Ultimate Guitar** y, para los admins, **Copiar a mis bandas** y **Eliminar** (puedes deshacer durante 10 segundos). Cuando falta algo para el escenario, **Lista para Live** está entre las primeras filas.", "Todos"],
@@ -274,7 +274,7 @@ const music: AreaText = {
     {
       id: "my-songs",
       title: "Mis canciones: tu propio repertorio",
-      summary: "Canciones y setlists que solo ves tú, que te siguen en todas tus bandas, y cómo proponer una a una banda.",
+      summary: "Canciones y setlists que solo ves tú, que te siguen en todas tus bandas, y cómo sugerir una a una banda.",
       roles: ["admin", "member"],
       kind: "task",
       keywords: ["mis canciones", "canciones privadas", "repertorio propio", "traer canciones", "proponer una canción"],
@@ -288,7 +288,7 @@ const music: AreaText = {
             "En el repertorio, toca **Mis canciones** junto al nombre de la banda, arriba. También está en **Solo tú**, en la página **Banda**.",
             "Toca **Añadir canción** (**Añadir a mis canciones** cuando la lista ya tiene canciones) para escribir una nueva: consulta [[add-a-song]].",
             "Para traer canciones de una banda, toca **Traer de una banda** (después está en **Opciones**). Elige la banda, marca las canciones o elige un setlist entero y tráelas. Una canción que ya tienes lo dice y se queda como está.",
-            "Desde una canción de una banda, toca **Opciones** y luego **Añadir a mis canciones**.",
+            "Desde una canción de una banda, toca **Opciones** y luego **Crear mi versión**.",
           ],
         },
         {
@@ -296,7 +296,7 @@ const music: AreaText = {
           title: "Dar una canción a una banda",
           items: [
             "Abre tu canción. La línea bajo el título dice en qué punto está, por ejemplo **Solo tú ves este tema**. Tócala.",
-            "Elige la banda, añade un mensaje si ayuda y proponla. Los admins de la banda la encuentran en **Sugerencias de los miembros**. En una banda donde eres admin no hay a quién pedirlo: la añades tú.",
+            "Elige la banda, añade un mensaje si ayuda y sugiérela. Los admins de la banda la encuentran en **Sugerencias de los miembros**. En una banda donde eres admin no hay a quién pedirlo: la añades tú.",
             "Puedes seguir cambiando la tuya mientras deciden, o tocar **Retirar la sugerencia**.",
           ],
         },
@@ -305,8 +305,8 @@ const music: AreaText = {
           head: ["Qué dice la línea", "Significado"],
           rows: [
             ["**Solo tú ves este tema**", "Ninguna banda la tiene de ti."],
-            ["“Cambiada por ti”, con el nombre de la banda", "La tuya es distinta de la de la banda. Propón los cambios o quédatelos."],
-            ["“Esperando a”, con el nombre de la banda", "La propusiste; los admins aún no han respondido."],
+            ["“Cambiada por ti”, con el nombre de la banda", "La tuya es distinta de la de la banda. Sugiere los cambios o quédatelos."],
+            ["“Esperando a”, con el nombre de la banda", "La sugeriste; los admins aún no han respondido."],
             ["“Tiene tu versión”, con el nombre de la banda", "Un admin la aceptó: ahora toda la banda la toca a tu manera."],
             ["“La cambió”, con el nombre de la banda", "La canción de la banda cambió después de que la trajeras. Toca la línea para ver qué, y quédate con sus cambios o con los tuyos, parte por parte donde cambiasteis lo mismo."],
           ],
@@ -316,16 +316,19 @@ const music: AreaText = {
           title: "Conviene saber",
           items: [
             "La búsqueda mira en las canciones de la banda y en las tuyas, y las muestra en dos grupos, así siempre sabes de quién es cada una.",
-            "¿Tocas en varias bandas? Toca el nombre de la banda para elegir de quién ver las canciones, o **Todas mis bandas** para verlas todas juntas. El resto de la app sigue en la banda actual.",
-            "Una grabación o una partitura de la banda se abre desde la copia de la banda. Si dejas la banda, ya no está; tu letra, tus acordes y tus notas se quedan. Cuando tomas los cambios de la banda, sus señales vienen con su letra; cuando propones tu versión, tus señales se quedan en tu canción.",
+            "Una canción con más de una versión dice bajo el título cuál estás leyendo. Tócala para ver las otras y qué cambia.",
+            "Guardar tu versión nunca cambia la canción de una banda. Cuando es distinta, se te pregunta si la banda debe tenerla: un admin la actualiza, un miembro la sugiere a los admins. **Solo mi versión** detiene la pregunta para esa canción; en **Versiones** el botón sigue ahí.",
+            "Cuando tú y la banda habéis cambiado la misma parte, **Versiones** lo dice. Toca esa línea para elegir una de las dos.",
+            "¿Tocas en varias bandas? Arriba, toca el nombre de una banda para ver sus canciones, o **Todo** para ver cada canción una sola vez, tuyas y suyas. El resto de la app sigue en la banda actual.",
+            "Una grabación o una partitura de la banda se abre desde la copia de la banda. Si dejas la banda, ya no está; tu letra, tus acordes y tus notas se quedan. Cuando tomas los cambios de la banda, sus señales vienen con su letra; cuando sugieres tu versión, tus señales se quedan en tu canción.",
           ],
         },
-        { type: "note", tone: "privacy", text: "Una banda nunca ve lo que hay en **Mis canciones**. Ve una canción solo cuando la propones o la añades." },
+        { type: "note", tone: "privacy", text: "Una banda nunca ve lo que hay en **Mis canciones**. Ve una canción solo cuando la sugieres o la añades." },
         {
           type: "roles",
           rows: [
             { role: "admin", text: "Tiene el mismo **Mis canciones** que todos. Añade una canción a su banda sin pedirlo." },
-            { role: "member", text: "Edita libremente en **Mis canciones** y propone una canción a los admins de la banda." },
+            { role: "member", text: "Edita libremente en **Mis canciones** y sugiere una canción a los admins de la banda." },
           ],
         },
       ],
@@ -1178,7 +1181,7 @@ const music: AreaText = {
     {
       id: "review-song-suggestions",
       title: "Revisa las sugerencias de los miembros",
-      summary: "Acepta, acepta con cambios o rechaza lo que proponen los miembros, con un motivo opcional.",
+      summary: "Acepta, acepta con cambios o rechaza lo que sugieren los miembros, con un motivo opcional.",
       roles: ["admin"],
       kind: "task",
       keywords: ["revisar", "aprobar", "rechazar", "sugerencias de los miembros", "moderar"],
@@ -2385,7 +2388,7 @@ const music: AreaText = {
 
   glossary: [
     { term: "Repertorio", definition: "La biblioteca de canciones de la banda. Todos los miembros activos leen todas las canciones.", see: "repertoire-overview" },
-    { term: "Lista / Aprendiendo / Sugerida", definition: "El estado de una canción: la banda la toca, la está aprendiendo, o la ha propuesto un miembro y espera a un admin.", see: "song-menu-actions" },
+    { term: "Lista / Aprendiendo / Sugerida", definition: "El estado de una canción: la banda la toca, la está aprendiendo, o la ha sugerido un miembro y espera a un admin.", see: "song-menu-actions" },
     { term: "Setlist", definition: "Una lista ordenada de canciones de la banda para un concierto o una ocasión, que escriben los admins.", see: "build-a-setlist" },
     { term: "Set", definition: "Una parte de una setlist, por ejemplo antes y después de un descanso (Set 1, Set 2).", see: "setlists-and-sets" },
     { term: "Setlist guardada", definition: "Una setlist del Repertorio con la que empiezas un concierto; el concierto recibe su propia copia.", see: "setlists-and-sets" },

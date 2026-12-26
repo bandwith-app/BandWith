@@ -272,9 +272,9 @@ describe('after a notification, the person goes on', () => {
     await rep();
     const end = slowRead();
     act(() => askSpot({ kind: 'song', id: 'song-new' }, { scope: 'repertoire' }));
-    fireEvent.click(screen.getByRole('button', { name: /^setlists/i }));
+    fireEvent.click(screen.getByRole('tab', { name: /^setlists/i }));
     await end([ferry, canal, song('song-new', 'Harlem Nights')]);
-    fireEvent.click(screen.getByRole('button', { name: /^songs/i }));
+    fireEvent.click(screen.getByRole('tab', { name: /^songs/i }));
     await screen.findByText('Harlem Nights');
     expect(screen.queryByRole('dialog', { name: 'Harlem Nights' })).toBeNull();
     expect(lit.spotlight).not.toHaveBeenCalled();
@@ -330,7 +330,7 @@ describe('after a notification, the person goes on', () => {
     svc.getSongs.mockResolvedValueOnce({ data: null, error: new Error('boom') });
     act(() => askSpot({ kind: 'song', id: 'song-new' }, { scope: 'repertoire' }));
     await screen.findByText('Could not load this song.');
-    fireEvent.click(screen.getByRole('button', { name: /^setlists/i }));
+    fireEvent.click(screen.getByRole('tab', { name: /^setlists/i }));
     fireEvent.click(await screen.findByText('Rooftop Session'));
     await screen.findByRole('heading', { name: 'Rooftop Session', level: 1 });
     expect(screen.queryByText('Could not load this song.')).toBeNull();
@@ -358,8 +358,8 @@ describe('after a notification, the person goes on', () => {
     askSpot({ kind: 'song', id: 'song-canal' }, { scope: 'repertoire' });
     open();
     await screen.findByRole('button', { name: /try again/i });
-    fireEvent.click(screen.getByRole('button', { name: /^setlists/i }));
-    fireEvent.click(screen.getByRole('button', { name: /^songs/i }));
+    fireEvent.click(screen.getByRole('tab', { name: /^setlists/i }));
+    fireEvent.click(screen.getByRole('tab', { name: /^songs/i }));
     fireEvent.click(await screen.findByRole('button', { name: /try again/i }));
     await screen.findByText('Canal Street');
     await act(async () => {});

@@ -1,5 +1,5 @@
 import { test, expect, type App } from '../fixtures';
-import { openRepertoire, openSong, songPage } from '../support/songs';
+import { openRepertoire, openSong, openSongOptions, songPage, turnTo } from '../support/songs';
 
 /**
  * My songs (Repertoire 2.0, migrations 325 to 327; flag my_songs, on for everyone): a musician's own songs beside the bands', and what goes from one to the other.
@@ -50,21 +50,19 @@ test('a private song says so, and nothing on it speaks of a band', async ({ app,
   await expect(options).not.toContainText(app.t('For the whole band'));
 });
 
-test('a band’s song goes to My songs from its page, and is opened there', async ({ app, profileId }) => {
+test('my version of a band’s song is made on its page, and shown in its place', async ({ app, profileId }) => {
   test.skip(profileId !== 'phone-portrait', 'the same on every screen');
   await open(app);
-  const options = async () => {
-    const page = songPage(app);
-    const button = page.getByRole('button', { name: app.t('Options'), exact: true });
-    if (!(await button.isVisible())) await page.locator('[data-way-in]').click();
-    await button.click();
-    return app.page.getByRole('dialog').filter({ visible: true }).last();
-  };
   await openSong(app, 'Harbor Lights');
-  await (await options()).getByRole('button', { name: new RegExp(`^${app.t('Add to My songs')}`) }).click();
-  await expect(app.page.getByText(app.t('Added to My songs'), { exact: true })).toBeVisible();
-  await (await options()).getByRole('button', { name: new RegExp(`^${app.t('Open in My songs')}`) }).click();
+  await (await openSongOptions(app)).getByRole('button', { name: new RegExp(`^${app.t('Make my version')}`) }).click();
+  await expect(app.page.getByText(app.t('Your version is in My songs'), { exact: true })).toBeVisible();
   await expect(state(app)).toContainText(app.t('Same as {band}', { band: 'Velvet Static' }));
+  // Back on the band's, the same place opens mine: it isn't made twice.
+  await version(app).click();
+  await app.page.getByTestId('versions-sheet').getByRole('button', { name: /Velvet Static/ }).click();
+  await expect(version(app)).toContainText('Velvet Static');
+  await (await openSongOptions(app)).getByRole('button', { name: new RegExp(`^${app.t('Open my version')}`) }).click();
+  await expect(version(app)).toContainText(app.t('My version'));
 });
 
 test('what the band changed is taken over mine, part by part', async ({ app, profileId }) => {
@@ -133,4 +131,26 @@ test('my version saved: no band changes until I say so', async ({ app, profileId
   await expect(app.page.getByText(app.t('{band} has your version now.', { band: 'Velvet Static' }), { exact: true })).toBeVisible();
   await version(app).click();
   await expect(app.page.getByTestId('versions-sheet').getByRole('button', { name: /Velvet Static/ })).toContainText(app.t('Same as yours'));
+});
+
+test('in a band’s setlist my version keeps the band’s place, and Previous and Next are the band’s songs', async ({ app, profileId }) => {
+  test.skip(profileId !== 'phone-portrait', 'the same on every screen');
+  await open(app);
+  const { page } = app;
+  await page.getByRole('tab', { name: new RegExp(`^${app.t('Setlists')}`) }).filter({ visible: true }).first().click();
+  await page.getByRole('button').filter({ hasText: 'Rooftop set', visible: true }).first().click();
+  await app.settle();
+  await page.getByText('Last Train to Bay Ridge', { exact: true }).filter({ visible: true }).first().click();
+  await app.settle();
+  const at = songPage(app).locator('[data-set-place]').first();
+  const place = (await at.textContent())!;
+  await (await openSongOptions(app)).getByRole('button', { name: new RegExp(`^${app.t('Make my version')}`) }).click();
+  await expect(version(app)).toContainText(app.t('My version'));
+  await expect(at).toHaveText(place);
+  await turnTo(app, -1).click();
+  await expect(at).not.toHaveText(place);
+  await expect(songPage(app).getByText(app.t('My version'), { exact: true })).toHaveCount(0);
+  await turnTo(app, 1).click();
+  await expect(at).toHaveText(place);
+  await expect(version(app)).toContainText('Velvet Static');
 });

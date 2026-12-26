@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { SongLink } from '@/lib/services/mySongs';
-import { bandAsk, inKeyOf } from '../bandAsk';
+import { bandAsk, clashOf, inKeyOf } from '../bandAsk';
 import { changedParts } from '../versions';
 
 const song = { title: 'Porch Song', artist: 'Theo Castellan', lyrics: '[G]One [D]two\n[Em]three', key: 'G', bpm: 96 };
@@ -19,6 +19,14 @@ describe('what can go to a band after I changed mine', () => {
     expect(bandAsk({ ...song, bpm: 104 }, link({ song: { ...song, bpm: 90 } }), null, VS)).toBeNull();
     // Another part changed there is not mine to send, and is no obstacle.
     expect(bandAsk({ ...song, bpm: 104 }, link({ song: { ...song, key: 'A' } }), null, VS)?.parts).toEqual(['tempo']);
+  });
+
+  it('what we both changed is named, unless they are deciding on mine', () => {
+    const both = { song: { ...song, bpm: 90 } };
+    expect(clashOf({ ...song, bpm: 104 }, link(both))).toEqual(['tempo']);
+    expect(clashOf({ ...song, key: 'A' }, link(both))).toEqual([]);
+    expect(clashOf({ ...song, bpm: 104 }, link({ ...both, proposal: { id: 'p', status: 'pending' } as never }))).toEqual([]);
+    expect(clashOf({ ...song, bpm: 104 }, null)).toEqual([]);
   });
 
   it('nothing to a band I left, or that doesn’t have the song any more', () => {

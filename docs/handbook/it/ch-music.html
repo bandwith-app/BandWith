@@ -26,7 +26,7 @@
     <tbody>
       <tr><td><b class="ui">Ready</b></td><td>La band lo suona.</td></tr>
       <tr><td><b class="ui">Learning</b></td><td>La band ci sta lavorando. I brani nuovi, le proposte approvate e una lista importata partono da qui, se non si sceglie <b class="ui">Ready</b>.</td></tr>
-      <tr><td><b class="ui">Suggested</b></td><td>Proposto da un membro, in attesa che un admin lo approvi o lo rifiuti.</td></tr>
+      <tr><td><b class="ui">Suggested</b></td><td>Suggerito da un membro, in attesa che un admin lo approvi o lo rifiuti.</td></tr>
     </tbody>
   </table>
   <div class="roles">
@@ -110,7 +110,7 @@
       <tr><td>Lo stato, con <b class="ui">Change</b></td><td>Si sceglie <b class="ui">Learning</b> o <b class="ui">Ready</b>. Su un brano suggerito, sceglierne uno lo approva per la band.</td><td>Admin</td></tr>
       <tr><td><b class="ui">Edit song</b></td><td>Apre l’editor, per tutta la band: vedi <a data-ref="edit-or-delete-a-song">modificare, approvare o eliminare un brano</a>.</td><td>Admin</td></tr>
       <tr><td><b class="ui">Suggest a change</b></td><td>Manda agli admin una correzione, una nuova tonalità, tempo o durata, o una nota: vedi <a data-ref="suggest-a-change-to-a-song">suggerire una modifica a un brano</a>.</td><td>Membri</td></tr>
-      <tr><td><b class="ui">Add to My songs</b></td><td>Una versione personale, che nessun altro vede. Quando c’è già, la riga dice <b class="ui">Open in My songs</b> (vedi <a data-ref="my-songs">i miei brani: il tuo repertorio</a>).</td><td>Tutti</td></tr>
+      <tr><td><b class="ui">Make my version</b></td><td>Una versione personale, che nessun altro vede. Quando c’è già, la riga dice <b class="ui">Open my version</b> (vedi <a data-ref="my-songs">i miei brani: il tuo repertorio</a>).</td><td>Tutti</td></tr>
       <tr><td><b class="ui">Notes</b></td><td>La nota della band (<b class="ui">Everyone in the band</b>) e quella personale (<b class="ui">Only you</b>), ognuna con il suo pulsante per scriverla. La nota della band la cambiano solo gli admin.</td><td>Tutti</td></tr>
       <tr><td><b class="ui">Files</b></td><td>La registrazione, lo spartito, il video YouTube, Spotify e il link agli accordi, ognuno con il suo pulsante. <b class="ui">Save on this device</b> tiene la registrazione per quando non c’è internet. Gli admin hanno anche <b class="ui">Add a file</b>.</td><td>Tutti, quando ci sono file</td></tr>
       <tr><td><b class="ui">More</b></td><td><b class="ui">Play from a point</b>, <b class="ui">Ready for Live</b>, <b class="ui">Open in Ultimate Guitar</b> e, per gli admin, <b class="ui">Copy to my bands</b> e <b class="ui">Delete</b> (si può annullare per 10 secondi). Quando manca qualcosa per il palco, <b class="ui">Ready for Live</b> è tra le prime righe.</td><td>Tutti</td></tr>
@@ -160,21 +160,21 @@
     <li>Nel Repertoire, toccare <b class="ui">My songs</b> accanto al nome della band, in alto. C’è anche sotto <b class="ui">Only you</b> nella pagina <b class="ui">Band</b>.</li>
     <li>Toccare <b class="ui">Add song</b> (<b class="ui">Add to My songs</b> quando la lista ha già dei brani) per scriverne uno nuovo: vedi <a data-ref="add-a-song">aggiungere un brano al repertorio</a>.</li>
     <li>Per prendere brani da una band, toccare <b class="ui">Bring from a band</b> (poi è in <b class="ui">Options</b>). Si sceglie la band, si spuntano i brani o si prende una scaletta intera. Un brano già presente lo dice e resta com’è.</li>
-    <li>Da un brano di una band, toccare <b class="ui">Options</b>, poi <b class="ui">Add to My songs</b>.</li>
+    <li>Da un brano di una band, toccare <b class="ui">Options</b>, poi <b class="ui">Make my version</b>.</li>
   </ol>
   <p class="steps-title">Dare un brano a una band</p>
   <ol class="steps">
     <li>Aprire il proprio brano. La riga sotto il titolo dice a che punto è, per esempio <b class="ui">Only you see this song</b>. Toccarla.</li>
-    <li>Scegliere la band, aggiungere un messaggio se serve, e proporlo. Gli admin della band lo trovano in <b class="ui">Suggestions from members</b>. In una band di cui si è admin non c’è nessuno a cui chiedere: si aggiunge direttamente.</li>
+    <li>Scegliere la band, aggiungere un messaggio se serve, e suggerirlo. Gli admin della band lo trovano in <b class="ui">Suggestions from members</b>. In una band di cui si è admin non c’è nessuno a cui chiedere: si aggiunge direttamente.</li>
     <li>Mentre gli admin decidono si può continuare a cambiare il proprio, oppure toccare <b class="ui">Withdraw suggestion</b>.</li>
   </ol>
   <table class="grid">
     <thead><tr><th>Cosa dice la riga</th><th>Significato</th></tr></thead>
     <tbody>
       <tr><td><b class="ui">Only you see this song</b></td><td>Nessuna band lo ha ricevuto.</td></tr>
-      <tr><td>“Cambiato da te”, con il nome della band</td><td>Il brano personale è diverso da quello della band. Le modifiche si possono proporre, o tenere per sé.</td></tr>
-      <tr><td>“In attesa di”, con il nome della band</td><td>Il brano è stato proposto; gli admin non hanno ancora risposto.</td></tr>
-      <tr><td>“Ha la versione proposta”, con il nome della band</td><td>Un admin l’ha accettato: ora tutta la band suona quella versione.</td></tr>
+      <tr><td>“Cambiato da te”, con il nome della band</td><td>Il brano personale è diverso da quello della band. Le modifiche si possono suggerire, o tenere per sé.</td></tr>
+      <tr><td>“In attesa di”, con il nome della band</td><td>Il brano è stato suggerito; gli admin non hanno ancora risposto.</td></tr>
+      <tr><td>“Ha la tua versione”, con il nome della band</td><td>Un admin l’ha accettato: ora tutta la band suona quella versione.</td></tr>
       <tr><td>“L’ha cambiato”, con il nome della band</td><td>Il brano della band è cambiato dopo. Toccando la riga si vede cosa; si prendono le modifiche della band o si tengono le proprie, parte per parte dove sono cambiate entrambe.</td></tr>
     </tbody>
   </table>
@@ -182,14 +182,15 @@
   <ul>
     <li>La ricerca guarda nei brani della band e in quelli personali, e li mostra in due gruppi, così è sempre chiaro di chi è un brano.</li>
     <li>Un brano con più versioni dice sotto il titolo quale si sta leggendo. Un tocco mostra le altre e cosa cambia.</li>
-    <li>Salvare la propria versione non cambia mai il brano di una band. Quando è diversa, l’app chiede una volta se la band deve averla: un admin la aggiorna, un membro la propone agli admin.</li>
+    <li>Salvare la propria versione non cambia mai il brano di una band. Quando è diversa, l’app chiede se la band deve averla: un admin la aggiorna, un membro la suggerisce agli admin. <b class="ui">Only my version</b> ferma la domanda per quel brano; in <b class="ui">Versions</b> il pulsante resta.</li>
+    <li>Quando la stessa parte è cambiata sia nella propria versione sia in quella della band, <b class="ui">Versions</b> lo dice. Toccando quella riga si sceglie una delle due.</li>
     <li>Chi suona in più band tocca in alto il nome di una band per vederne i brani, o <b class="ui">All</b> per vedere ogni brano una volta sola, propri e delle band. Il resto dell’app resta sulla band attuale.</li>
-    <li>Una registrazione o uno spartito della band si apre dalla copia della band. Lasciando la band non c’è più; parole, accordi e note personali restano. Prendendo le modifiche della band, i suoi segni arrivano con le sue parole; proponendo la propria versione, i propri segni restano nella propria canzone.</li>
+    <li>Una registrazione o uno spartito della band si apre dalla copia della band. Lasciando la band non c’è più; parole, accordi e note personali restano. Prendendo le modifiche della band, i suoi segni arrivano con le sue parole; suggerendo la propria versione, i propri segni restano nella propria canzone.</li>
   </ul>
-  <aside class="note privacy">Una band non vede mai cosa c’è in <b class="ui">My songs</b>. Vede un brano solo quando viene proposto o aggiunto.</aside>
+  <aside class="note privacy">Una band non vede mai cosa c’è in <b class="ui">My songs</b>. Vede un brano solo quando viene suggerito o aggiunto.</aside>
   <div class="roles">
     <div data-role="admin">Ha lo stesso <b class="ui">My songs</b> di tutti. Aggiunge un brano alla sua band senza chiedere.</div>
-    <div data-role="member">Modifica liberamente in <b class="ui">My songs</b>, e propone un brano agli admin della band.</div>
+    <div data-role="member">Modifica liberamente in <b class="ui">My songs</b>, e suggerisce un brano agli admin della band.</div>
   </div>
 
   <h2>Testi, accordi e tonalità</h2>

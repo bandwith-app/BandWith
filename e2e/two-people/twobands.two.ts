@@ -123,8 +123,8 @@ test('one person, two bands, two devices', async () => {
     await toBand(phone, OTHER);
     await songsOf(phone, OTHER);
     await openSong(phone, THEIR_SONG);
-    await (await openSongOptions(phone)).getByRole('button', { name: new RegExp(`^${escapeRe(phone.t('Add to My songs'))}`) }).click();
-    await expect(phone.page.getByText(phone.t('Added to My songs'), { exact: true }).first()).toBeVisible();
+    await (await openSongOptions(phone)).getByRole('button', { name: new RegExp(`^${escapeRe(phone.t('Make my version'))}`) }).click();
+    await expect(phone.page.getByText(phone.t('Your version is in My songs'), { exact: true }).first()).toBeVisible();
     await onServer('his copy beside theirs', () => songsNamed(THEIR_SONG).length, 2);
     await tablet.reopen();
     await songsOf(tablet, tablet.t('My songs'));
