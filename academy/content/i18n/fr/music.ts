@@ -2134,7 +2134,7 @@ const music: AreaText = {
         {
           type: "note",
           tone: "warning",
-          text: "Si le câble se débranche, le son peut s’arrêter ou passer au haut-parleur de l’appareil. L’app affiche aussitôt un avertissement : rebranche le câble.",
+          text: "Si le câble se débranche, le son peut s’arrêter ou passer au haut-parleur de l’appareil. L’app affiche aussitôt un avertissement : rebranche le câble. Après un appel ou un câble débranché, le morceau continue pour le groupe : si la piste ne revient pas toute seule, touche **Se recaler** et elle repart là où en est le groupe.",
         },
         {
           type: "devices",

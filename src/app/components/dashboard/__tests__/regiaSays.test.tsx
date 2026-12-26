@@ -256,6 +256,48 @@ describe('the step to silence the device, on a small screen', () => {
   });
 });
 
+describe('a call takes the sound while a song plays', () => {
+  const silent = (over: Partial<StageRegia> = {}) => regia({ status: 'playing', silenced: true, loadedId: 'r1', positionMs: 20_000, durationMs: 180_000, ...over } as Partial<StageRegia>);
+
+  it('the card says it in the title’s place, and its one lime button brings the track back', () => {
+    screenOf(466, 678);
+    const r = silent();
+    render(stage(r));
+    expect(within(card()).getByRole('alert')).toHaveTextContent('No sound here. The song goes on.');
+    expect(within(card()).queryByRole('button', { name: 'Pause' })).toBeNull();
+    fireEvent.click(within(card()).getByRole('button', { name: 'Back in sync' }));
+    expect(r.toggle).toHaveBeenCalledTimes(1);
+  });
+
+  it('its messages stay as they are: nothing under the card moves', () => {
+    screenOf(466, 678);
+    const view = render(stage(silent({ silenced: false } as Partial<StageRegia>)));
+    const was = document.querySelectorAll('[data-regia-says]').length;
+    view.rerender(stage(silent()));
+    expect(document.querySelectorAll('[data-regia-says]')).toHaveLength(was);
+  });
+
+  it('its full screen on a phone in landscape: silent comes before where the sound went', () => {
+    localStorage.removeItem('bw-regia-full-v1');
+    screenOf(844, 390);
+    render(stage(silent({ outputWarning: 'speaker' })));
+    const song = within(screen.getAllByRole('dialog', { name: 'Stage manager' }).slice(-1)[0]).getByRole('region', { name: 'Song' });
+    expect(within(song).getByRole('alert')).toHaveTextContent('No sound here. The song goes on.');
+  });
+
+  it('its full screen too: said over the controls, the big button brings it back, Stop is still there', () => {
+    localStorage.setItem('bw-regia-full-v1', '1');
+    const r = silent();
+    render(stage(r));
+    const full = screen.getAllByRole('dialog', { name: 'Stage manager' }).slice(-1)[0];
+    expect(full).toHaveTextContent(/No sound here|went silent/);
+    expect(within(full).queryByText('Playing in sync')).toBeNull();
+    fireEvent.click(within(full).getByRole('button', { name: 'Back in sync' }));
+    expect(r.toggle).toHaveBeenCalledTimes(1);
+    expect(within(full).getByRole('button', { name: /^Stop/ })).toBeEnabled();
+  });
+});
+
 describe('a song that can’t play here says why', () => {
   it.each([[466, 678], [1194, 834]])('%i × %i: its warning mark opens the reason, with Try again', (w, h) => {
     screenOf(w, h);

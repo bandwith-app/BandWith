@@ -16,7 +16,7 @@ import { FoldSplit, useLaptopPose } from '@/app/components/duo/FoldSplit';
 import { audioReasonText } from '@/app/components/event/audioReason';
 import type { StageRegia } from '@/app/components/event/useStageRegia';
 import { previousRecordingText } from '@/app/components/ui/PreviousRecording';
-import { HoldButton, outputSays, RegiaMessages, RegiaPlayPrevious, RegiaRowPlay, RegiaSheet, RegiaTryAgain, rowFailure, type RegiaSays } from './StageRegia';
+import { HoldButton, outputSays, RegiaMessages, RegiaPlayPrevious, RegiaRowPlay, RegiaSheet, RegiaTryAgain, rowFailure, silencedSays, type RegiaSays } from './StageRegia';
 import { watchSize } from '@/lib/watchSize';
 import { QuietLiveRow } from './QuietLive';
 import { usePedals, useSwipeNav } from './useSwipeNav';
@@ -286,6 +286,8 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
   const playing = regia.status === 'playing';
   const loading = regia.status === 'loading' && isShownLoaded;
   const pauseHere = playing && isShownLoaded;
+  /** The song goes on for the band, and this device lost its sound: the big button brings it back. */
+  const silent = !!regia.silenced && isShownLoaded && !cued;
   const resumeHere = regia.status === 'paused' && isShownLoaded;
   // Live v2: the band follows this song on the shared playhead. Like Live's
   // transport, the big button then stops it for everyone (a pause would leave
@@ -295,6 +297,8 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
   const syncPaused = !cued && sync?.paused && sync.paused.songId === shown.id ? sync.paused : undefined;
   const playLabel = loading
     ? t('Loading…')
+    : silent
+      ? t('Back in sync')
     : syncPaused
       ? t('Resume')
     : syncHere
@@ -310,17 +314,23 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
     ? t('Everyone jumps to {n} · {title}', { n: pad2(shownIndex + 1), title: shown.title })
     : syncPaused
       ? syncPaused.place
+    : silent
+      ? null
     : pauseHere
       ? t('Playing in sync')
       : !shown.audio
         ? t('No audio')
         : null;
   // As Live's own: white while there is something to stop, lime when it starts.
-  const goes = !loading && !syncPaused && (syncHere || pauseHere);
+  const goes = !loading && !silent && !syncPaused && (syncHere || pauseHere);
   const stops = goes && syncHere && !syncPause;
   const onPlay = () => {
     haptic.medium();
     if (loading) return;
+    if (silent) {
+      void regia.toggle();
+      return;
+    }
     if (syncPaused) {
       syncPaused.resume();
       return;
@@ -360,7 +370,7 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
     <span className="inline-flex items-center gap-1.5 rounded-full border border-dashed px-2 py-0.5 bw-label-xs" style={{ borderColor: accent, color: accent }}>
       {t('Cued · not sent')}
     </span>
-  ) : pauseHere ? (
+  ) : pauseHere && !silent ? (
     <span className="inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 bw-label-xs text-black" style={{ backgroundColor: accent }}>
       <span aria-hidden className="w-1.5 h-1.5 rounded-full bg-black" />
       {t('Playing in sync')}
@@ -490,12 +500,14 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
   const warnBySong = short && !narrow && !twoPane && !laptop;
   const quietRow = <QuietLiveRow regia={regia} started={active || !!sync?.songId} />;
   const small = narrow || short;
-  const noticeSays: RegiaSays | null = notice
+  const noticeSays: RegiaSays | null = silent
+    ? silencedSays(t)
+    : notice
     ? { alert: true, full: notice, short: regia.error?.kind === 'load' ? t('“{title}” can’t be played.', { title: regia.error.title }) : notice }
     : null;
   const outSays = regia.outputWarning ? outputSays(regia.outputWarning, t) : null;
-  // While something plays, where it sounds comes first (as on the card), and always before a pick not added.
-  const outFirst = regia.status === 'playing' || loading || regia.error?.kind === 'insert' || regia.error?.kind === 'changed';
+  // While something plays, where it sounds comes first (as on the card), and always before a pick not added; no sound at all, that.
+  const outFirst = !silent && (regia.status === 'playing' || loading || regia.error?.kind === 'insert' || regia.error?.kind === 'changed');
   const says = (outFirst ? [outSays, noticeSays] : [noticeSays, outSays]).filter((m): m is RegiaSays => !!m);
   const openSays = () => setSheet('says');
   // In landscape the song's own message takes the line; the output's waits in the sheet a tap away.
@@ -676,7 +688,7 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
           className="flex-1 min-w-0 flex items-center justify-center gap-2 min-h-14 px-3 rounded-[20px] text-black"
           style={{ backgroundColor: goes ? '#fff' : accent }}
         >
-          {loading ? <Loader2 className="w-6 h-6 shrink-0 animate-spin" aria-hidden /> : syncHere && !syncPause ? <Square className="w-6 h-6 shrink-0" aria-hidden /> : syncPause || (pauseHere && !syncPaused) ? <Pause className="w-6 h-6 shrink-0" aria-hidden /> : <Play className="w-6 h-6 shrink-0" aria-hidden />}
+          {loading ? <Loader2 className="w-6 h-6 shrink-0 animate-spin" aria-hidden /> : silent ? <Play className="w-6 h-6 shrink-0" aria-hidden /> : syncHere && !syncPause ? <Square className="w-6 h-6 shrink-0" aria-hidden /> : syncPause || (pauseHere && !syncPaused) ? <Pause className="w-6 h-6 shrink-0" aria-hidden /> : <Play className="w-6 h-6 shrink-0" aria-hidden />}
           <span className="min-w-0 flex flex-col items-start leading-tight">
             <span data-play-words className="bw-button-sm truncate max-w-full">{playLabel}</span>
             {playHint && (!compactDock || syncPaused) && <span className="bw-body-sm text-black/70 truncate max-w-full">{playHint}</span>}
