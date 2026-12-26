@@ -45,6 +45,7 @@ import { nextSeq } from '@/lib/stageLive';
 import { firstBarBpm } from '@/lib/tempoMap';
 import { usePracticeSong } from './usePracticeSong';
 import { cn } from './utils';
+import { NoteText } from '@/app/components/ui/Accidentals';
 
 /** The lit line and chord: Stage's accent. */
 export const PRACTICE_ACCENT = 'var(--accent-gig, #D5FB46)';
@@ -406,7 +407,7 @@ const PracticePausedStrip: React.FC<{ place: { label: string | null; bar: number
     >
       <span className="flex-1 min-w-[8rem] flex flex-col">
         <span className="bw-label-sm">{t('Paused')}</span>
-        <span className="bw-label-xs text-muted-foreground [overflow-wrap:anywhere]">{placeName(place)}</span>
+        <span className="bw-label-xs text-muted-foreground [overflow-wrap:anywhere]"><NoteText text={placeName(place)} /></span>
       </span>
       <PillButton
         size="sm"

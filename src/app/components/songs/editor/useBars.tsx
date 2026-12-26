@@ -17,6 +17,7 @@ import { SideRow } from './parts';
 import { Segments, SignPad } from './SignPad';
 import { barText, toToken } from '@/lib/songPage/charts';
 import { counts, JUMPS, marksOf, onBar, orderOf, playOut, roadIssue, sectionPlays, setPlays, setTimes, timesOn, toggleRoad, type RoadKey } from '@/lib/songPage/play';
+import { NoteText } from '@/app/components/ui/Accidentals';
 
 /*
  * The chart's bars, corrected by hand (block 8): a tap on a bar or on a
@@ -241,7 +242,7 @@ export function useBars({ chart, stored: saved, song, words, songKey, shown, wid
         ))}
       </Row>
     );
-    const title = (text: string) => <p data-bar-name className="flex-1 min-w-[88px] line-clamp-2 [overflow-wrap:anywhere] bw-label-sm text-muted-foreground">{text}</p>;
+    const title = (text: string) => <p data-bar-name className="flex-1 min-w-[88px] line-clamp-2 [overflow-wrap:anywhere] bw-label-sm text-muted-foreground"><NoteText text={text} /></p>;
     if (whole && mode === 'signs') {
       pad = (
         <div data-bars-pad="signs" className="flex flex-col gap-3">

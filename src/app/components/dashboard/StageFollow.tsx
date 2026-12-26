@@ -67,6 +67,7 @@ import { isPinching } from '@/lib/songPage/usePinch';
 import { transposeChord } from '@/lib/transpose';
 import { songTempo } from '@/lib/tempoMap';
 import '@/styles/follow.css';
+import { NoteText } from '@/app/components/ui/Accidentals';
 
 /** useStageLive().playhead */
 export interface StageFollowPlayhead {
@@ -1495,7 +1496,7 @@ export const FollowChordReadout: React.FC<{ follow: FollowTempo; accent: string;
   }
   return (
     <div className={cn('flex items-baseline gap-4 min-w-0', className)} data-follow-chord-readout>
-      <p className="bw-display-xl font-semibold leading-none [overflow-wrap:anywhere]" style={{ color: accent, fontSize: 'clamp(40px, 9vw, 88px)' }} aria-label={nowLabel}>
+      <p className="bw-display-xl normal-case font-semibold leading-none [overflow-wrap:anywhere]" style={{ color: accent, fontSize: 'clamp(40px, 9vw, 88px)' }} aria-label={nowLabel}>
         {c.now ? show(c.now.chord) : '–'}
       </p>
       {nextText && <p className={cn('bw-label-md normal-case text-white/70', c.change!.beatsLeft <= 1 && 'text-white')}>{nextText}</p>}
@@ -1531,7 +1532,7 @@ export const FollowCountdown: React.FC<{ follow: FollowTempo; className?: string
     <div className={cn('flex flex-col justify-center gap-2 min-h-0', className)} data-follow-countdown>
       {small && <p className="bw-label-md uppercase text-white/60">{small}</p>}
       <p role="status" aria-live="polite" className="bw-display-xl text-accent [overflow-wrap:anywhere]" style={{ fontSize: 'clamp(44px, 10vw, 96px)', lineHeight: 1.05 }}>
-        {big}
+        <NoteText text={big} />
       </p>
     </div>
   );
