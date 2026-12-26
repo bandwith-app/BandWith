@@ -1029,7 +1029,9 @@ describe('beside its list, on two columns', () => {
     expect(p.onClose).not.toHaveBeenCalled();
   });
 
-  it('a tablet held upright: Play gives it the whole window too, Back to the list puts it beside the list again', () => {
+  // There the list is under the page, not beside it: one Back brings it (run 52007296477 on the upright iPad: "Back to
+  // the list" stopped the song, left its page over the dark list, and nothing offered Resume).
+  it('a tablet held upright: Play gives it the whole window too, and its arrow is Back, as on a phone', () => {
     document.documentElement.setAttribute('data-bw-wide', '');
     const { p } = show({ pane: true });
     expect(whole()).toBe(false);
@@ -1038,10 +1040,21 @@ describe('beside its list, on two columns', () => {
     expect(document.documentElement.hasAttribute('data-bw-song-full')).toBe(true);
     wait(COUNTED);
     tap(music());
-    tap(back()!);
-    expect(whole()).toBe(false);
-    expect(state()).toBe('stopped');
-    expect(p.onClose).not.toHaveBeenCalled();
+    expect(back()).toBeNull();
+    // Closed while it plays: the music stops because its page is left, and that offers Resume (musicPlace.ts).
+    tap(within(page()).getByRole('button', { name: 'Back' }));
+    expect(p.onClose).toHaveBeenCalledTimes(1);
+    expect(state()).toBe('playing');
+    act(() => void handleBackFromStack());
+    expect(p.onClose).toHaveBeenCalledTimes(2);
+  });
+
+  it('a tablet held upright: Resume opens the song playing, and it has the whole window again', () => {
+    document.documentElement.setAttribute('data-bw-wide', '');
+    audio.set({ track: { id: 'song-1', title: 'Harbor Lights' }, ref: withFile.audio_url!, status: 'playing', position: 4.5, duration: 100 });
+    show({ pane: true, song: withFile });
+    expect(state()).toBe('playing');
+    expect(whole()).toBe(true);
   });
 
   it('a tap on a line does the same without playing; the system’s Back comes out of it, then closes the song', () => {

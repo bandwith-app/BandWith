@@ -403,7 +403,8 @@ test('To practice: a song played from its list; Back is that list, and it stops;
   await expect(songPage(app)).toBeVisible();
   await pressPlay(app);
   await playing(app);
-  const whole = await wholeWindow(app);
+  // A tablet held upright has the whole window too, and its arrow is Back, as on a phone.
+  const whole = (await wholeWindow(app)) && (await twoPane(app));
   await leaveSong(app);
   await expect(list).toBeVisible();
   // A tablet on its side: "Back to the list" stopped it by hand, its page and its Play still there. Nothing to resume.
