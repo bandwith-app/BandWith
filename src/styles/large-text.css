@@ -202,8 +202,8 @@
   }
 
   /* ── The big date: the weekday and the month are big already, and stay as tall as the number beside them ── */
-  .bw-large-text [data-big-word] {
-    font-size: calc(var(--big-word) / var(--bw-text-scale)) !important;
+  .bw-large-text [data-big-words] {
+    font-size: calc(var(--big-word-large, var(--big-word)) / var(--bw-text-scale)) !important;
   }
 
   /* ── Calendar: "November 2026" whole, on two lines when it needs them ── */

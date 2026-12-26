@@ -41,6 +41,17 @@ describe('read out once, as words', () => {
   });
 });
 
+describe('the big date', () => {
+  it('one size for the weekday and the month: it is on what holds the two, neither has its own', () => {
+    const { container } = render(<BigDate date="2026-11-21" />);
+    const words = [...container.querySelectorAll<HTMLElement>('[data-big-word]')];
+    expect(words.map((w) => w.textContent)).toEqual(['Sat', 'Nov']);
+    expect(words.map((w) => w.style.fontSize)).toEqual(['', '']);
+    expect(words[0].parentElement).toBe(words[1].parentElement);
+    expect(words[0].parentElement!.hasAttribute('data-big-words')).toBe(true);
+  });
+});
+
 describe('few lengths known: the songs are counted, nothing is drawn', () => {
   it('on the gig', () => {
     render(<MusicDisplay songs={songs(3)} fact="12 songs" detail="10 min · 9 with no length" onOpenSetlist={() => {}} />);

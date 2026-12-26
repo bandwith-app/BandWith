@@ -10,6 +10,8 @@ import { useOptimisticPollVotes } from '@/app/hooks/useOptimisticPollVotes';
 
 /** Pads on the row; a poll with more dates has the rest in its sheet. */
 const ON_ROW = 6;
+const PADS = 'grid grid-cols-3 gap-2 [.bw-large-text_&]:grid-cols-[repeat(auto-fill,minmax(min(100%,calc(5.25rem*var(--bw-text-scale))),1fr))]';
+const WIDE_PILL = 'min-w-0 px-4 whitespace-normal leading-tight h-auto min-h-11 py-2';
 
 /**
  * A rehearsal poll's dates, on the row that asks (Home's Your turn, the inbox).
@@ -52,7 +54,7 @@ export const PollPads: React.FC<{
   return (
     <div className="flex flex-col gap-2 min-w-0" data-card-ignore data-testid="poll-pads">
       <p className="bw-body-sm text-muted-foreground">{t('Tap every date that works')}</p>
-      <div className="grid grid-cols-3 gap-2 [.bw-large-text_&]:grid-cols-[repeat(auto-fill,minmax(min(100%,calc(5.25rem*var(--bw-text-scale))),1fr))]" role="group" aria-label={poll.title || t('Rehearsal poll')}>
+      <div className={PADS} role="group" aria-label={poll.title || t('Rehearsal poll')}>
         {shown.map((o) => {
           const d = new Date(`${o.proposed_date}T12:00:00`);
           return (
@@ -74,7 +76,7 @@ export const PollPads: React.FC<{
         )}
       </div>
       <div className="flex flex-wrap gap-2">
-        <PillButton size="md" fullWidth={false} variant={none ? 'dark' : 'outline'} aria-pressed={none} className="flex-[1_1_auto] min-w-0 px-4 whitespace-normal leading-tight h-auto min-h-11 py-2" onClick={act(markNoneWork)}>
+        <PillButton size="md" fullWidth={false} variant={none ? 'dark' : 'outline'} aria-pressed={none} className={`flex-[1_1_auto] ${WIDE_PILL}`} onClick={act(markNoneWork)}>
           {t('None of these dates')}
         </PillButton>
         {touched && (
@@ -88,6 +90,29 @@ export const PollPads: React.FC<{
           {t('Saved on this device, sent when you’re back online.')}
         </p>
       )}
+    </div>
+  );
+};
+
+/**
+ * The dates still being read: their place, as tall as a line of them, so that when they come no row under
+ * this one moves from under the finger. Its button opens the poll meanwhile.
+ */
+export const PollPadsComing: React.FC<{ label: string; name: string; onOpen: () => void }> = ({ label, name, onOpen }) => {
+  const t = useT();
+  return (
+    <div className="flex flex-col gap-2 min-w-0" data-card-ignore data-testid="poll-pads-coming">
+      <p className="bw-body-sm text-muted-foreground">{t('Tap every date that works')}</p>
+      <div className={PADS} aria-hidden>
+        {[0, 1, 2].map((i) => (
+          <div key={i} className="min-w-0 flex rounded-[16px] bg-foreground/[0.06] [&>*]:invisible">
+            <StepPad onCard disabled day="—" date={0} time="—" />
+          </div>
+        ))}
+      </div>
+      <PillButton size="md" variant="outline" className={WIDE_PILL} onClick={onOpen} aria-label={`${label}: ${name}`}>
+        {label}
+      </PillButton>
     </div>
   );
 };

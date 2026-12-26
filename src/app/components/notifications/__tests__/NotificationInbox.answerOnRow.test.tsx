@@ -101,6 +101,18 @@ describe('the inbox, answered on its rows', () => {
     expect(row().queryByRole('button', { name: /^Vote on dates/ })).toBeNull();
   });
 
+  it('opened before the poll is read: the place of its dates is kept until they come', async () => {
+    const poll = {
+      id: 'p1', title: 'Extra rehearsal', status: 'polling', voting_deadline: null, declined_all: false,
+      options: [{ id: 'o1', proposed_date: '2099-12-04', start_time: '19:00', end_time: '22:00', votes: [], has_voted: false }],
+    };
+    pollRead.answer = { data: poll, error: null };
+    inbox([{ id: 'n-p', type: 'rehearsal_poll', title: 'Vote on rehearsal dates', body: '', created_at: at, read: false, data: { poll_id: 'p1' } }]);
+    expect(row().getByTestId('poll-pads-coming')).toBeTruthy();
+    await waitFor(() => expect(row().getByTestId('poll-pads')).toBeTruthy());
+    expect(row().queryByTestId('poll-pads-coming')).toBeNull();
+  });
+
   it('a yes to a possible gig kept with no signal says "free", not "in", also once the phone shows it as mine', () => {
     inbox([invite('e1', 'Holiday Party', { tentative: true })], [gig('e1', { status: 'QUOTE' })], {
       waitingAnswers: { e1: 'confirmed' }, myAnswers: { e1: { status: 'confirmed', respondedAt: new Date().toISOString() } },
