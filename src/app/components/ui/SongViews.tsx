@@ -21,6 +21,7 @@ import { ScoreView } from './ScoreView';
 import { ScorePane } from '@/app/components/score/ScorePane';
 import type { SongScore } from '@/lib/score/parts';
 import { SONG_PREFS, songPrefsChanged, useBandMarks, useRepeatSigns } from '@/lib/songPage/prefs';
+import { wholeChart } from '@/lib/ireal';
 import { hasRoad, writtenOut } from '@/lib/songPage/play';
 import { LyricsText } from './LyricsViewer';
 import { useTranspose } from './Transpose';
@@ -264,13 +265,14 @@ export function bodyChordSource(song: SongContent, view: SongView): 'chart' | 'l
 export const SongBody: React.FC<SongBodyProps> = (p) => {
   const v2 = useSongPageV2();
   const on = useBandMarks();
-  const { lyrics, chart, marks } = p.song;
+  const { lyrics, marks } = p.song;
+  const chart = p.song.chart && wholeChart(p.song.chart);
   const bare = React.useMemo(() => (v2 && !on && chart ? withoutSigns(chart) : chart), [v2, on, chart]);
   const signs = React.useMemo(() => (v2 && on ? signsNow(marks, lyrics).signs : []), [v2, on, marks, lyrics]);
   const tints = React.useMemo(() => (v2 && on ? tintsNow(marks, lyrics).tints : []), [v2, on, marks, lyrics]);
   const inks = v2 && on ? marks?.inks : undefined;
   const band = React.useMemo(() => (v2 && (bare || signs.length || tints.length || inks) ? { chart: on || !bare ? bare : withoutHolds(bare), signs, tints, inks } : null), [v2, on, bare, signs, tints, inks]);
-  const song = React.useMemo(() => (bare === chart ? p.song : { ...p.song, chart: bare }), [bare, chart, p.song]);
+  const song = React.useMemo(() => (bare === p.song.chart ? p.song : { ...p.song, chart: bare }), [bare, p.song]);
   return (
     <StyleNamesProvider value={v2 ? marks?.names : null}>
       <SongOverScope band={band}>

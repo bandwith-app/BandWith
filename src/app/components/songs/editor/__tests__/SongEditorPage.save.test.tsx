@@ -52,6 +52,7 @@ const toast = vi.hoisted(() => vi.fn((..._: unknown[]) => 'kept-note'));
 vi.mock('@/lib/appToast', async (orig) => ({ ...(await orig<object>()), showAppToast: toast }));
 
 import { SongEditorPage } from '../SongEditorPage';
+import { BROKEN_CHARTS } from '@/lib/__fixtures__/brokenCharts';
 import { resetMoreTools } from '../EditorScreen';
 import type { Song } from '@/lib/services/songs';
 import type { SongStep } from '@/lib/songEdit';
@@ -103,6 +104,7 @@ const STORED: [string, Row][] = [
   ['voices, chord rows, a lone bracket', { lyrics: '{bv}Ooh [Am]ooh{/bv}\n♪ [Am] | [G]\nwhat [is this\n' }],
   ['decomposed accents and smart quotes', { title: 'Cafe\u0301 “Noir” ', lyrics: 'Cafe\u0301 ’til dawn' }],
   ['no words, a chart', { lyrics: null, chord_chart: chart, time_signature: null }],
+  ...BROKEN_CHARTS.map(([name, chord_chart]): [string, Row] => [`a chart with holes: ${name}`, { chord_chart }]),
   ['notes with their own spacing', { notes: '  Capo 2 \n\n Chords: https://tabs.example.com/x \n' }],
   ['several genres, an odd key and tempo', { genre: 'soul,  Funk ,R&B', key: 'H', bpm: 187.5, duration_seconds: null, count_in_bars: 2, pickup_beats: 1, backing_track: true }],
   ['links instead of files', { audio_url: 'https://drive.example.com/demo ', chart_url: 'http://old.example.com/a.pdf', youtube_url: 'http://youtu.be/abc', spotify_id: '4uLU6hMCjMI75M1A2tKUQC' }],

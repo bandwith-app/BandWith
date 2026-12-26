@@ -11,7 +11,7 @@ import { chordRow, closeLyrics, openLyrics, parseInline, parseLyrics, splitChord
 import { useOptionalBand } from '@/lib/BandContext';
 import { useOptionalAuth } from '@/lib/AuthContext';
 import { openChordEditor, SONG_SAVED } from '@/app/components/songs/ChordEditor';
-import { keyLabel } from '@/lib/ireal';
+import { asSongChart, keyLabel, wholeChart } from '@/lib/ireal';
 import { ChordToken } from './MusicSymbol';
 import { useChordTap } from './ChordShapes';
 import { transposeChord } from '@/lib/transpose';
@@ -416,7 +416,7 @@ export const LyricsViewer: React.FC = () => {
   React.useEffect(() => {
     setOpened(doc?.view ?? null);
   }, [doc]);
-  const song = React.useMemo(() => ({ lyrics: normalizeLyrics(doc?.lyrics), chart: doc?.chart, marks: doc?.marks, score: doc?.score ?? null, digital }), [doc, digital]);
+  const song = React.useMemo(() => ({ lyrics: normalizeLyrics(doc?.lyrics), chart: doc?.chart && wholeChart(doc.chart), marks: doc?.marks, score: doc?.score ?? null, digital }), [doc, digital]);
   const view = resolveView(opened ?? preferred, song) ?? 'lyrics';
   const pick = (v: SongView) => {
     setOpened(null);
@@ -426,7 +426,7 @@ export const LyricsViewer: React.FC = () => {
   const kind = songViewLabel(view, tr);
   // Transpose on this device: only when there are chords to move.
   const [semitones, setSemitones] = useSongTranspose(doc?.songId);
-  const songKey = doc?.songKey || keyLabel(doc?.chart?.key) || null;
+  const songKey = doc?.songKey || keyLabel(asSongChart(doc?.chart)?.key) || null;
   const hasChords = hasChart || /\[[A-G][^\]\s]{0,15}\]/.test(doc?.lyrics || '');
   // My notes and files on this band song (109), only for its band's members.
   const bandId = doc?.bandId ?? band?.selectedBand?.id ?? null;
