@@ -4,6 +4,7 @@ import { PillButton } from '@/app/components/bw/Form';
 import { BwSheet } from '@/app/components/bw/Screen';
 import { Minus, Plus } from '@/app/components/icons';
 import { PhraseStaff } from '@/app/components/score/PhraseStaff';
+import { PartName } from '@/app/components/ui/Accidentals';
 import { cn } from '@/app/components/ui/utils';
 import { useT } from '@/lib/i18n';
 import type { SongChart } from '@/lib/ireal';
@@ -36,7 +37,7 @@ export const TakeSheet: React.FC<{ from: { xml: string; name?: string }; chart: 
         <div className="flex flex-col gap-4">
           <div role="group" aria-label={t('Part')} className="flex flex-wrap gap-2">
             {parts.map((p) => (
-              <button key={p.id} type="button" aria-pressed={p.id === id} onClick={() => setId(p.id)} className={cn('h-11 max-w-full px-4 rounded-full border-[1.5px] border-foreground bw-label-md normal-case truncate', p.id === id && 'bg-foreground text-background')}>{p.name}</button>
+              <button key={p.id} type="button" aria-pressed={p.id === id} onClick={() => setId(p.id)} className={cn('h-11 max-w-full px-4 rounded-full border-[1.5px] border-foreground bw-label-md normal-case truncate', p.id === id && 'bg-foreground text-background')}><PartName name={p.name} /></button>
             ))}
           </div>
           <div>

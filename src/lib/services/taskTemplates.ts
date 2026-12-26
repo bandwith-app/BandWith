@@ -1,6 +1,7 @@
 import { supabase } from '../supabase';
 import { t } from '@/lib/i18n';
 import { planRefusal, UserError } from '@/lib/userError';
+import { withoutGone } from '@/lib/heldDeletes';
 import { RefusedError } from '@/lib/saveAction';
 import { serverErrorText } from '@/lib/deletionRefusal';
 import { builtinText } from '@/lib/i18n/builtins';
@@ -32,6 +33,7 @@ export interface TaskTemplate {
   tasks: TemplateTask[];
   is_default: boolean;
   created_at: string;
+  updated_at?: string | null;
 }
 
 export interface TemplateInput {
@@ -63,6 +65,7 @@ export const normalizeTemplate = (row: any): TaskTemplate => ({
   category: CATEGORIES.includes(row.category) ? row.category : 'other',
   is_default: !!row.is_default,
   created_at: row.created_at ?? '',
+  ...(row.updated_at ? { updated_at: row.updated_at } : {}),
   tasks: (Array.isArray(row.tasks) ? row.tasks : []).map((task: any, i: number) => ({
     id: String(task?.id ?? `${row.id}-${i}`),
     title: builtinText(task?.title ?? ''),
@@ -92,7 +95,7 @@ export async function listTemplates(bandId: string): Promise<Result<TaskTemplate
     .eq('band_id', bandId)
     .order('created_at', { ascending: false });
   if (error) return { data: null, error: asError(error, t('Could not load templates.')) };
-  return { data: (data || []).map(normalizeTemplate), error: null };
+  return { data: withoutGone('todoList', (data || []).map(normalizeTemplate)), error: null };
 }
 
 export async function createTemplate(bandId: string, input: TemplateInput, isDefault = false): Promise<Result<TaskTemplate>> {

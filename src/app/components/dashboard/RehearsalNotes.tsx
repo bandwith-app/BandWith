@@ -234,6 +234,7 @@ export const NoteEditorSheet: React.FC<{
       key: `rehearsal-note:${id}`,
       label: noteHeadline(note ?? draft, t, lyrics),
       message: t('Note deleted'),
+      keep: { kind: 'tap', key: `rehearsal-note:${id}`, type: 'rehearsalNoteDelete', payload: { id } },
       run: async () => {
         const gone = await controls.remove(id);
         // The waiting delete hides it from here on; refused, it shows again (review 12-21 M2).

@@ -281,6 +281,7 @@ const basics: AreaText = {
           title: "In questa versione",
           items: [
             "**Un nuovo aspetto, e prima il prossimo passo**: Tutta l’app è ridisegnata, con la prossima cosa da fare sempre in vista. La Home parte da quello che aspetta te, poi mostra la tua prossima data (vedi [[home-screen]]).",
+            "**I miei brani, un repertorio tutto tuo**: I tuoi brani e le tue scalette: li vedi solo tu, e restano gli stessi quando cambi band. Porta i brani dalle tue band, e suggerisci i tuoi a una band quando sono pronti (vedi [[my-songs]]).",
             "**Apri un brano e suona**: Il testo, la griglia o lo spartito, nella tua dimensione e nella tua tonalità. Suona fa il conteggio e la pagina segue il brano. Quello che scrivi con La mia matita lo vedi solo tu (vedi [[read-a-song]]).",
             "**Scrivi il brano come lo suonate**: Per gli admin: segni come Stop o Cresci, ritmi e brevi frasi sopra le battute, e i colori su uno schermo più grande. Uno spartito può essere fatto di pagine PDF e foto, nell’ordine che scegli (vedi [[chord-editor]]).",
             "**Un solo Play, e tutti seguono**: In Live l’admin tocca Play: ogni schermo fa il conteggio e segue il brano. Una scaletta può avere la sua tonalità per un brano, e Suona la setlist la ripassa prima del gig (vedi [[stage-mode]]).",
@@ -767,7 +768,7 @@ const basics: AreaText = {
             "Per gli admin: una nuova spesa di un gig, l’annullamento o l’eliminazione di un gig (con **Annulla**), e le modifiche a stage plot e canali.",
           ] },
         { type: "p", text: "La striscia conta ciò che è in attesa, per esempio **Sei offline · 2 modifiche in attesa di segnale**: toccala per vedere l’elenco. Quando torna la connessione parte tutto, e la striscia dice **Di nuovo online · invio di 2 modifiche**, poi **Di nuovo online · tutto aggiornato**. Se sei online e dopo mezzo minuto qualcosa non è ancora partito, dice **Non ancora inviato: 1 modifica**, con **Invia ora**." },
-        { type: "p", text: "Niente viene scartato senza dirtelo. Se il server rifiuta una modifica, o intanto qualcun altro ha cambiato la stessa cosa, vedi **Non salvato** e decidi tu: per esempio **Elimina comunque** o **Annulla comunque** per un gig che qualcun altro ha cambiato, **Usa il mio** o **Tieni il loro** per una spesa corretta da due admin. Le trovi anche in **Impostazioni e account** › **Offline e live**." },
+        { type: "p", text: "Niente viene scartato senza dirtelo. Se il server rifiuta una modifica, o intanto qualcun altro ha cambiato la stessa cosa, vedi **Non salvato** e decidi tu: per esempio **Elimina comunque** per un gig, una canzone, una scaletta o una cosa da fare che qualcun altro ha cambiato, **Usa il mio** o **Tieni il loro** per una spesa corretta da due admin, **Riprova** per quello che non è andato a buon fine. Le trovi anche in **Impostazioni e account** › **Offline e live**." },
         { type: "list", title: "Serve la connessione per", items: [
             "Salvare un preventivo (offline resta sul dispositivo come bozza) e inviare preventivi, contratti e richieste di saldo.",
             "Pagamenti: segnare un compenso pagato o ricevuto. Modificare o togliere una spesa già salvata, e aggiungerne una a un gig creato offline.",

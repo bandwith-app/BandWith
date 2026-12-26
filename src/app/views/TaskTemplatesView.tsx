@@ -44,6 +44,7 @@ import { useAlive } from '@/lib/useAlive';
 import { TodoEditor } from '@/app/components/tasks/TodoEditor';
 import { taskPeopleNames, type TaskPerson } from '@/app/components/tasks/people';
 import { useLaptopPose } from '@/app/components/duo/FoldSplit';
+import { deleteOp, useDeleteRefused, withoutGone } from '@/lib/heldDeletes';
 import { isDeleting, pendingDeletes, scheduleDelete } from '@/lib/deferredDelete';
 import { dismissAppToast, showAppToast } from '@/lib/appToast';
 import { formDraftKey, readFormDraft, useFormDraft } from '@/lib/formDraft';
@@ -298,7 +299,7 @@ const BandTaskTemplates: React.FC<TaskTemplatesViewProps> = ({ onBack, bandId, o
       setSavedAt(at ?? null);
       // One just removed, its Undo still offered.
       const going = new Set(pendingDeletes().map((d) => d.key));
-      setTemplates((data || []).filter((tpl) => !going.has(`todo-list:${tpl.id}`)));
+      setTemplates(withoutGone('todoList', data || []).filter((tpl) => !going.has(`todo-list:${tpl.id}`)));
     }
     setLoading(false);
   }, [bandId]);
@@ -306,6 +307,7 @@ const BandTaskTemplates: React.FC<TaskTemplatesViewProps> = ({ onBack, bandId, o
   useEffect(() => {
     loadTemplates();
   }, [loadTemplates]);
+  useDeleteRefused(loadTemplates);
   useBackOnline(loadTemplates, savedAt !== null || !!loadError);
 
   const handleAddStarters = async () => {
@@ -348,6 +350,7 @@ const BandTaskTemplates: React.FC<TaskTemplatesViewProps> = ({ onBack, bandId, o
     scheduleDelete({
       key: `todo-list:${template.id}`,
       label: template.name,
+      keep: deleteOp('todoList', template, template.name),
       message: t('“{title}” removed', { title: template.name }),
       // The page may have closed by the time it is deleted.
       run: async () => {

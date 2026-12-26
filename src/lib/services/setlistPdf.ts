@@ -1,6 +1,7 @@
 import { buildTaggedPdf, recordCanvasText, type PdfTextRun } from './pdfDocument';
 import { formatHoursMinutes } from '@/lib/songGenres';
 import { getLocale, t } from '@/lib/i18n';
+import { drawnKey } from '@/lib/accidentalShapes';
 import { semitoneLabel } from '@/lib/transpose';
 
 /**
@@ -146,7 +147,8 @@ export function generateSetlistPdf(opts: {
       c.fillStyle = MUTED;
       c.font = `500 28px ${MONO}`;
       c.fillText(String(n).padStart(2, '0'), M, y + 44);
-      const right = [s.key && s.moved ? `${s.key} ${semitoneLabel(s.moved)}` : s.key, s.bpm ? `${s.bpm} BPM` : null, clock(s.durationSeconds)].filter(Boolean).join('  ·  ');
+      const key = s.key && drawnKey(s.key);
+      const right = [key && s.moved ? `${key} ${semitoneLabel(s.moved)}` : key, s.bpm ? `${s.bpm} BPM` : null, clock(s.durationSeconds)].filter(Boolean).join('  ·  ');
       c.font = `400 26px ${MONO}`;
       const rightW = c.measureText(right).width;
       const textX = M + 80;

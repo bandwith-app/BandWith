@@ -280,6 +280,7 @@ const basics: AreaText = {
           title: "En esta versión",
           items: [
             "**Un nuevo aspecto, y primero tu siguiente paso**: Toda la app está rediseñada, con lo siguiente que hay que hacer a la vista. Inicio empieza con lo que te espera y luego muestra tu próxima fecha (consulta [[home-screen]]).",
+            "**Mis canciones, un repertorio solo tuyo**: Tus canciones y tus setlists: solo tú las ves, y siguen igual cuando cambias de banda. Trae canciones de tus bandas y sugiere las tuyas a una banda cuando estén listas (consulta [[my-songs]]).",
             "**Abre una canción y toca**: La letra, el cuadro o la partitura, a tu tamaño y en tu tonalidad. Tocar hace la cuenta y la página sigue la canción. Lo que escribes con Mi lápiz solo lo ves tú (consulta [[read-a-song]]).",
             "**Escribe la canción como la tocáis**: Para admins: señales como Parar o Crecer, ritmos y frases cortas sobre los compases, y colores en una pantalla más grande. Una partitura puede ser de páginas PDF y fotos, en el orden que elijas (consulta [[chord-editor]]).",
             "**Un solo Play, y todos siguen**: En Live, el admin toca Play: cada pantalla hace la cuenta y sigue la canción. Una setlist puede tener su propia tonalidad para una canción, y Tocar la setlist la repasa antes del concierto (consulta [[stage-mode]]).",
@@ -764,7 +765,7 @@ const basics: AreaText = {
             "Para admins: un gasto nuevo de un concierto, cancelar o eliminar un concierto (con **Deshacer**) y los cambios del plano de escenario y los canales.",
           ] },
         { type: "p", text: "La franja cuenta lo que está pendiente, por ejemplo **Sin conexión · 2 cambios esperando señal**: tócala para ver la lista. Cuando vuelve la conexión se envía todo y la franja dice **De nuevo en línea · enviando 2 cambios** y después **De nuevo en línea · todo al día**. Si tienes conexión y algo sigue sin salir pasado medio minuto, dice **Aún sin enviar: 1 cambio**, con **Enviar ahora**." },
-        { type: "p", text: "Nada se descarta sin avisarte. Si el servidor rechaza un cambio, o alguien cambió lo mismo mientras tanto, ves **No guardado** y decides tú: por ejemplo **Eliminar de todos modos** o **Cancelar de todos modos** para un concierto que otra persona cambió, **Usar el mío** o **Quedarme con el suyo** para un gasto que corrigieron dos admins. También lo encuentras en **Ajustes y cuenta** › **Sin conexión y en vivo**." },
+        { type: "p", text: "Nada se descarta sin avisarte. Si el servidor rechaza un cambio, o alguien cambió lo mismo mientras tanto, ves **No guardado** y decides tú: por ejemplo **Eliminar de todos modos** para un concierto, una canción, una setlist o una tarea que otra persona cambió, **Usar el mío** o **Quedarme con el suyo** para un gasto que corrigieron dos admins, **Reintentar** para lo que no se pudo completar. También lo encuentras en **Ajustes y cuenta** › **Sin conexión y en vivo**." },
         { type: "list", title: "Necesita conexión", items: [
             "Guardar un presupuesto (sin conexión queda en tu dispositivo como borrador) y enviar presupuestos, contratos y solicitudes de saldo.",
             "Pagos: marcar un caché como pagado o recibido. Cambiar o quitar un gasto ya guardado, y añadir uno a un concierto creado sin conexión.",

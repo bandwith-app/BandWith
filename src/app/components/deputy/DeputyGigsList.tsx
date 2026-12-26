@@ -5,6 +5,8 @@ import { ArrowRight, CalendarPlus, MapPin, Loader2 } from '@/app/components/icon
 import { PillButton } from '@/app/components/bw/Form';
 import { GigDayCard } from '@/app/components/event/GigDayCard';
 import { BigDate } from '@/app/components/strong/BigDate';
+import { SongFactsRow } from '@/app/components/strong/SongRows';
+import { keyLabel } from '@/lib/ireal';
 import { dayMoment, daySteps } from '@/lib/gigDaySteps';
 import { StatusDot, type StatusTone } from '@/app/components/bw/StatusDot';
 import { cn } from '@/app/components/ui/utils';
@@ -496,17 +498,16 @@ function DeputySetlist({ songs, title }: { songs: DeputySetlistSong[]; title?: s
   return (
     <section className="flex flex-col gap-2">
       <h3 className="bw-label-md">{title ?? t('Setlist')}</h3>
-      <ol className="flex flex-col gap-1.5" aria-label={title ?? t('Setlist')}>
+      <ol className="flex flex-col gap-3" aria-label={title ?? t('Setlist')}>
         {songs.map((song, i) => {
           const n = song.set ?? 1;
           const head = many && (i === 0 || (songs[i - 1].set ?? 1) !== n);
-          const meta = [song.artist, song.key, song.bpm ? `${song.bpm} BPM` : null].filter(Boolean).join(' · ');
           return (
             <React.Fragment key={`${i}-${song.title}`}>
               {head && <li className="bw-label-sm text-muted-foreground pt-1">{t('Set {n}', { n })}</li>}
-              <li className="flex flex-col min-w-0">
+              <li className="flex flex-col gap-1 min-w-0">
                 <span className="bw-body-sm font-semibold [overflow-wrap:anywhere]">{song.title}</span>
-                {meta && <span className="bw-label-sm text-muted-foreground normal-case [overflow-wrap:anywhere]">{meta}</span>}
+                <SongFactsRow artist={song.artist} songKey={song.key} own={keyLabel(song.own_key ?? undefined)} bpm={song.bpm} />
               </li>
             </React.Fragment>
           );
