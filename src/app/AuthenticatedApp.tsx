@@ -7601,6 +7601,7 @@ export default function AuthenticatedApp() {
                 refetchEvents();
               }}
               carry={pollCarry}
+              existingEvents={events}
               onScheduleDirectly={scheduleDirectlyFromPoll}
               onShowToast={(msg, type) => setSaveToast({ message: msg, type })}
             />

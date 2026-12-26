@@ -14,7 +14,7 @@ import { parseLocalDate } from '@/lib/dates';
 /** Figma "Status": a dot + Label/XS (same colours as the item list). */
 export const GEAR_STATUS_DOT: Record<string, string> = {
   available: 'bg-success',
-  in_use: 'bg-warning',
+  in_use: 'bg-current',
   maintenance: 'bg-destructive',
   lost: 'bg-destructive',
 };

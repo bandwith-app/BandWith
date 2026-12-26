@@ -1,4 +1,6 @@
 import React from 'react';
+import { StatusDot } from '@/app/components/bw/StatusDot';
+import { cn } from '@/app/components/ui/utils';
 import { Capacitor } from '@capacitor/core';
 import { Bell, InstrumentIcon, Loader2, Mail, MessageCircle, MessageSquare } from '@/app/components/icons';
 import { BwSheet, Tag } from '@/app/components/bw/Screen';
@@ -548,21 +550,7 @@ export const AskDeputySheet: React.FC<{
                   {req && (
                     <div className="flex flex-col gap-1" role="status">
                       <span className="flex items-center gap-2 bw-label-sm">
-                        <span
-                          aria-hidden="true"
-                          className="w-2 h-2 rounded-full shrink-0"
-                          style={{
-                            background:
-                              req.status === 'available'
-                                ? 'var(--success)'
-                                : req.status === 'unavailable'
-                                  ? 'var(--destructive-solid)'
-                                  : req.status === 'cancelled'
-                                    ? 'currentColor'
-                                    : 'var(--warning)',
-                            opacity: req.status === 'cancelled' ? 0.4 : 1,
-                          }}
-                        />
+                        <StatusDot tone={req.status === 'available' ? 'yes' : req.status === 'unavailable' ? 'no' : req.status === 'cancelled' ? 'off' : 'wait'} />
                         {t(deputyStatusLabel(req))}
                       </span>
                       {req.status === 'available' && req.fee_offered != null && (

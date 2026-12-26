@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { WifiOff, Wifi, RefreshCw } from '@/app/components/icons';
 import { cn } from './utils';
+import { setStatusBarTone, toneForForeground } from '@/lib/systemBars';
 import { useT } from '@/lib/i18n';
 import { sendWaitingNow, useWaitingChanges } from '@/app/hooks/useLiveOutbox';
 import { updatedWhen, useLastSynced } from '@/lib/lastSynced';
@@ -70,6 +71,15 @@ export const OfflineBanner: React.FC<OfflineBannerProps> = ({
   // In Live it comes and goes with the next song: the page never moves under who is playing.
   const visible = useHeldForSong(!isOnline || showReconnected || notLeaving);
   const bannerRef = useRef<HTMLDivElement>(null);
+  const waits = !isOnline || notLeaving;
+
+  // The black bar runs under the phone's clock, over whatever page is open: light icons on it.
+  // On the iPhone Duo's two pages it covers only one, so the page keeps the icons.
+  useEffect(() => {
+    const el = bannerRef.current;
+    if (!visible || !el || el.getBoundingClientRect().left > 0) return;
+    return setStatusBarTone(toneForForeground(getComputedStyle(el).color), true);
+  }, [visible, waits]);
 
   // While the banner shows, publish the height of its strip below the status
   // bar as --offline-h. theme.css adds it to --safe-top, so top bars and back
@@ -131,7 +141,7 @@ export const OfflineBanner: React.FC<OfflineBannerProps> = ({
             // iPhone Duo open: only on the trailing page (bw-pane-trailing-bar).
             // bw-offline-bar: Stage mode keeps it above its own layers (src/styles/stage.css).
             'bw-offline-bar bw-rail-clear bw-pane-trailing-bar fixed inset-x-0 top-0 z-[120] flex items-center gap-3 px-4 pb-3 bw-status-clear',
-            !isOnline || notLeaving ? 'bg-warning text-warning-foreground' : 'bg-success text-success-foreground'
+            waits ? 'bg-black text-white' : 'bg-success text-success-foreground'
           )}
           style={{ paddingTop: 'calc(var(--safe-top-inset, 0px) + 12px)' }}
         >

@@ -1,5 +1,5 @@
-# Create -> New rehearsal -> Poll availability (phones: its own screen;
-# tablets: the one-screen composer).
+# Create -> New rehearsal -> Not sure of the day? (phones: Ask the band, a page of
+# its own; tablets: the one-screen composer).
 appId: ${APP_ID}
 ---
 - runFlow:
@@ -8,7 +8,10 @@ appId: ${APP_ID}
       TARGET: "Create"
       EXPECT: "(?i)new rehearsal.*"
 - tapOn: "(?i)new rehearsal.*"
-- tapOn: "(?i)poll availability.*"
+- scrollUntilVisible:
+    element: "(?i)not sure of the day.*"
+    direction: DOWN
+- tapOn: "(?i)not sure of the day.*"
 - extendedWaitUntil:
-    visible: "Poll title"
+    visible: "(?i)ask the band.*"
     timeout: 10000

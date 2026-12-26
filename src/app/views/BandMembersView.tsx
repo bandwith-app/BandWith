@@ -1346,7 +1346,7 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
           {inviteSuccess && (
             <div role={inviteWarn ? 'alert' : 'status'} className="flex items-center gap-3 p-4 rounded-[16px] bg-sheet-foreground/[0.08]">
               {inviteWarn
-                ? <AlertTriangle className="w-[18px] h-[18px] shrink-0 text-warning" aria-hidden />
+                ? <AlertTriangle className="w-[18px] h-[18px] shrink-0" aria-hidden />
                 : <Check className="w-[18px] h-[18px] shrink-0 text-success" />}
               <span className="bw-body-sm">{inviteSuccess}</span>
             </div>

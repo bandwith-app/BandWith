@@ -180,4 +180,26 @@ describe('Calendar 2.0: the month beside the dates', () => {
     expect(within(host).getByRole('button', { name: /^Wednesday, November 18.*Rooftop Session$/ })).toBeTruthy();
     host.remove();
   });
+
+  it('a canceled gig on a day with another one says so by its own name', () => {
+    const host = document.body.appendChild(document.createElement('div'));
+    Object.defineProperty(host, 'clientWidth', { value: 900 });
+    show([ev({ title: 'Hudson Valley Wedding', date: '2026-11-21', status: 'CANCELLED', cancelled: true }), ev({ title: 'Tech Summit', date: '2026-11-21' })], { monthPane: { host } });
+    const name = within(host).getByRole('button', { name: /^Saturday, November 21/ }).textContent;
+    expect(name).toMatch(/Hudson Valley Wedding, CANCELED/);
+    expect(name).not.toMatch(/Tech Summit, CANCELED/);
+    host.remove();
+  });
+});
+
+describe('Calendar 2.0: a folded Duo on its side', () => {
+  it('Full month and Who’s free share the month’s line, so the next date is in view', () => {
+    const real = window.matchMedia;
+    window.matchMedia = ((q: string) => ({ matches: /max-height: 520px/.test(q), media: q, addEventListener() {}, removeEventListener() {} })) as unknown as typeof window.matchMedia;
+    show([ev({ date: '2026-11-18' })]);
+    const line = screen.getByRole('heading', { name: /November 2026/i }).parentElement!.parentElement!;
+    expect(within(line).getByTestId('toggle-month')).toBeTruthy();
+    expect(screen.getAllByTestId('toggle-month')).toHaveLength(1);
+    window.matchMedia = real;
+  });
 });

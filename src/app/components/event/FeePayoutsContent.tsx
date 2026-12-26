@@ -257,7 +257,10 @@ export const FeePayoutsContent: React.FC<{
           {paidSupported && !someNotRead && (
             <span className="bw-label-xs text-muted-foreground pt-1">
               {receiptsOn
-                ? t('MUSICIANS · {sent} SENT · {paid} CONFIRMED OF {total}', { sent: sentCount, paid: paidCount, total: members.length })
+                ? // Nobody left to confirm: no "0 sent" under "All sent".
+                  sentCount === 0 && paidCount > 0
+                  ? t('MUSICIANS · {paid} CONFIRMED OF {total}', { paid: paidCount, total: members.length })
+                  : t('MUSICIANS · {sent} SENT · {paid} CONFIRMED OF {total}', { sent: sentCount, paid: paidCount, total: members.length })
                 : t('MUSICIANS · {paid} OF {total} PAID', { paid: paidCount, total: members.length })}
             </span>
           )}

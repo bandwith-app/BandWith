@@ -1,14 +1,17 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { useOnline } from '@/lib/offline/useOnline';
 import { motion, AnimatePresence } from 'motion/react';
 import { X, Calendar, Clock, Sparkles, Send, ChevronLeft, ChevronRight, MapPin, Plus, Check } from '@/app/components/icons';
 import { useBand } from '@/lib/BandContext';
 import { getBandRoster } from '@/lib/services/bands';
+import { PeekingScrollContainer } from '@/app/components/ui/PeekingScrollContainer';
+import { useLaptopPose, useLeadingCompanion } from '@/app/components/duo';
 import { SongPicker, type PickedSong } from '@/app/components/ui/SongPicker';
 import { useFocusSuggestions } from './useFocusSuggestions';
 import { getActiveSymbol as sym } from '@/lib/currency';
 import { pollShareLabel } from './PollDetails';
 import { cn } from '@/app/components/ui/utils';
-import { HeaderAction, IconButton, NavBackButton, PillButton, PillField, Selector, Card, FormError } from '@/app/components/bw';
+import { IconButton, NavBackButton, PillButton, PillField, FormError } from '@/app/components/bw';
 import { useLeaveGuard } from '@/app/components/bw/LeaveGuard';
 import { SuggestionAccept } from '@/app/components/bw/SuggestInput';
 import { useSystemBack } from '@/lib/backStack';
@@ -32,13 +35,19 @@ import { useToastClear } from '@/app/hooks/useToastClear';
 import { userMessage } from '@/lib/userError';
 import { ActionError } from '@/app/components/bw/SaveStatus';
 import { useBandFreeDays, useCandidateFreeCounts, slotKey } from '@/lib/bandAvailability';
-import { FreeDots, FreeHeatLegend, FreeLabel, freeTone, heatStyle } from '@/app/components/ui/FreeHeat';
+import { FreeDots, FreeLabel, freeTone } from '@/app/components/ui/FreeHeat';
 import { defaultPollWeek, pollWeekDays } from '@/lib/pollWeek';
-import { ComposerCard, ComposerPreview, ComposerShell, Segmented, useComposerLayout } from '@/app/components/composer/Composer';
+import { ComposerCard, ComposerPreview, ComposerShell, useComposerLayout } from '@/app/components/composer/Composer';
 import { clockLabel, clockRange } from '@/lib/clock';
 import type { RehearsalCarry } from './types';
 import { RehearsalSubsCard } from './RehearsalSubsCard';
 import { tellSubsNotEmailed } from '@/lib/rehearsalTell';
+import { takenBy, type PlannedEvent } from '@/lib/nextRehearsal';
+import { lineupWords } from '@/lib/lineupWords';
+import { builtinText } from '@/lib/i18n/builtins';
+import { FormCard, FormRow, ROW_FIELD, ROW_LEAD } from '@/app/components/bw/FormRow';
+import { FoldCard } from '@/app/components/bw/FoldCard';
+import { HomeLabel, ROW_TITLE } from '@/app/components/home/HomeLabel';
 
 /** What the poll keeps for the rehearsal it becomes: the to-dos and the repeat (104). */
 export function pollCarryOf(carry: RehearsalCarry | null | undefined): PollCarry | null {
@@ -82,6 +91,8 @@ interface RehearsalPollModalProps {
   onScheduleDirectly?: (carry: RehearsalCarry) => void;
   /** What was typed in "New rehearsal" before switching here (owner L1, Dec 15). */
   carry?: RehearsalCarry | null;
+  /** The calendar on this phone: a day already taken is never proposed. */
+  existingEvents?: PlannedEvent[];
 }
 
 const DAYS_META = [
@@ -104,6 +115,7 @@ export const RehearsalPollModal: React.FC<RehearsalPollModalProps> = ({
   onShowToast,
   onScheduleDirectly,
   carry,
+  existingEvents,
 }) => {
   const t = useT();
   // A message ("Practice stopped · Resume") shows above its buttons.
@@ -111,6 +123,7 @@ export const RehearsalPollModal: React.FC<RehearsalPollModalProps> = ({
   // iPad (data-bw-wide, no Duo rail): the poll opens as a one-screen composer
   // (Figma iPad · 05 "Rehearsal / New · Poll availability").
   const { composer: composerOn, landscape } = useComposerLayout();
+  const laptopPose = useLaptopPose();
   const [voteBy, setVoteBy] = useState('');
   // Place, cost & songs (097), composer only.
   const [location, setLocation] = useState('');
@@ -184,7 +197,6 @@ export const RehearsalPollModal: React.FC<RehearsalPollModalProps> = ({
   /** Offered in the empty title field, with an accept button: never typed in for the admin. */
   const titleSuggestion = initialProposal ? t('Rehearsal Availability Poll') : t('Upcoming Rehearsal Availability');
   const [notes, setNotes] = useState('');
-  const [generatorMode, setGeneratorMode] = useState<'preset' | 'custom'>('preset');
 
   // Generator preset state: Mon–Thu still ahead this week, or next week's (UX review Dec 15).
   const [defaultWeek] = useState(() => defaultPollWeek(new Date()));
@@ -210,6 +222,8 @@ export const RehearsalPollModal: React.FC<RehearsalPollModalProps> = ({
 
   // Candidate slots list
   const [timeSlots, setTimeSlots] = useState<TimeSlotDraft[]>([]);
+  // The person has chosen the days: the ones proposed at the start never come back by themselves.
+  const [daysChosen, setDaysChosen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // Dec 20 feedback 271/272: Publish's own error, shown by the Publish
@@ -286,9 +300,9 @@ export const RehearsalPollModal: React.FC<RehearsalPollModalProps> = ({
       location: location.trim() || undefined,
       notes: notes.trim() || undefined,
       // The day picked there comes back when no slot was added here (301).
-      date: first?.proposed_date || (generatorMode === 'custom' ? customDate : undefined) || carry?.date,
-      start: first?.start_time || (generatorMode === 'custom' ? customStartTime : presetStartTime),
-      end: first?.end_time || (generatorMode === 'custom' ? customEndTime : presetEndTime),
+      date: first?.proposed_date || carry?.date,
+      start: first?.start_time || presetStartTime,
+      end: first?.end_time || presetEndTime,
       audienceIds: picked,
       audienceNone: nobody ? true : undefined,
       setlist: setlist.length > 0 ? setlist : undefined,
@@ -345,13 +359,8 @@ export const RehearsalPollModal: React.FC<RehearsalPollModalProps> = ({
     to: weekDates[6],
     start: presetStartTime,
     end: presetEndTime,
-    enabled: isOpen && generatorMode === 'preset',
+    enabled: isOpen,
   });
-  const slotFree = useCandidateFreeCounts(
-    bandId,
-    timeSlots.map((s) => ({ date: s.proposed_date, start: s.start_time, end: s.end_time })),
-    isOpen
-  );
 
   // A3: songs with open rehearsal notes start picked (not for a member's proposal).
   const focusSuggest = useFocusSuggestions(bandId, isOpen && !initialProposal);
@@ -406,6 +415,7 @@ export const RehearsalPollModal: React.FC<RehearsalPollModalProps> = ({
     setTitle(start.title);
     setNotes(start.notes);
     setTimeSlots(start.timeSlots);
+    setDaysChosen(false);
     setForEventId(initialProposal ? undefined : carry?.forEventId);
     // Switched here from "New rehearsal": start from what was typed there.
     // The baseline stays the empty form, so closing still asks before it's lost.
@@ -486,24 +496,6 @@ export const RehearsalPollModal: React.FC<RehearsalPollModalProps> = ({
   };
 
   // Fast Week Preset Generation
-  const handleGenerateWeekPreset = () => {
-    if (selectedPresetDays.length === 0) {
-      setError(t('Select at least one day of the week to generate slots.'));
-      return;
-    }
-
-    setError(null);
-    const newSlots = presetSlots(timeSlots);
-
-    if (newSlots.length === 0) {
-      setError(t('These slots have already been added.'));
-      return;
-    }
-
-    setTimeSlots((prev) => [...prev, ...newSlots]);
-  };
-
-  // Add individual custom slot
   const handleAddCustomSlot = () => {
     if (!customDate || !customStartTime) {
       setError(t('Please select both a date and start time.'));
@@ -511,7 +503,7 @@ export const RehearsalPollModal: React.FC<RehearsalPollModalProps> = ({
     }
 
     setError(null);
-    const exists = timeSlots.some(
+    const exists = effectiveSlots.some(
       (s) => s.proposed_date === customDate && s.start_time === customStartTime
     );
 
@@ -527,24 +519,64 @@ export const RehearsalPollModal: React.FC<RehearsalPollModalProps> = ({
       end_time: customEndTime || '',
     };
 
-    setTimeSlots((prev) => [...prev, newSlot]);
+    // Added to the days proposed, which are then the person's own.
+    setDaysChosen(true);
+    setTimeSlots([...effectiveSlots, newSlot]);
   };
 
   const handleRemoveSlot = (id: string) => {
-    setTimeSlots((prev) => prev.filter((s) => s.id !== id));
+    setDaysChosen(true);
+    setTimeSlots(effectiveSlots.filter((s) => s.id !== id));
   };
 
-  // Days picked but not added to the list yet: Publish offers them (phone and
-  // Duo builder; the tablet composer adds a day as it is tapped).
-  const pendingSlots =
-    !composerOn && generatorMode === 'preset' && timeSlots.length === 0 && selectedPresetDays.length > 0
-      ? presetSlots([])
-      : [];
+  /** A tap on a day offers it, a second takes it out. */
+  const toggleDay = (date: string) => {
+    setError(null);
+    setDaysChosen(true);
+    setTimeSlots(
+      effectiveSlots.some((s) => s.proposed_date === date)
+        ? effectiveSlots.filter((s) => s.proposed_date !== date)
+        : [...effectiveSlots, { id: `slot-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`, proposed_date: date, start_time: presetStartTime, end_time: presetEndTime }],
+    );
+  };
+  /** The hours are the poll's: the days offered at the old ones move with them (one added with its own hours stays). */
+  const changeHours = (start: string, end: string) => {
+    setTimeSlots((prev) => prev.map((s) => (s.start_time === presetStartTime && s.end_time === presetEndTime ? { ...s, start_time: start, end_time: end } : s)));
+    setPresetStartTime(start);
+    setPresetEndTime(end);
+  };
+
+  // Nothing chosen yet: the days proposed (this week's still ahead, or next week's), those with
+  // nothing in the calendar. They stand in the strip as picked, and Publish offers them.
+  const pendingSlots = useMemo(() => {
+    if (daysChosen || timeSlots.length > 0 || selectedPresetDays.length === 0) return [];
+    const usual = presetSlots([]);
+    const free = initialProposal ? usual : usual.filter((s) => !takenBy(existingEvents, s.proposed_date));
+    if (free.length === usual.length) return usual;
+    // Some of the usual days are taken: the free ones of the same week stand in, so there is still a choice.
+    const today = toLocalDateString(new Date());
+    const standIns = weekDates.filter((d) => d > today && !usual.some((s) => s.proposed_date === d) && !takenBy(existingEvents, d));
+    return [
+      ...free,
+      ...standIns.slice(0, usual.length - free.length).map((d) => ({ id: `slot-stand-in-${d}`, proposed_date: d, start_time: presetStartTime, end_time: presetEndTime })),
+    ];
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [daysChosen, timeSlots.length, selectedPresetDays, targetMonday, weekDates, presetStartTime, presetEndTime, existingEvents, initialProposal]);
   const effectiveSlots = timeSlots.length > 0 ? timeSlots : pendingSlots;
+  const slotFree = useCandidateFreeCounts(
+    bandId,
+    effectiveSlots.map((s) => ({ date: s.proposed_date, start: s.start_time, end: s.end_time })),
+    isOpen
+  );
+  const pollGigTitle = forEventId ? existingEvents?.find((e) => e.eventId === forEventId)?.title : null;
   const effectiveTitle = title.trim() || titleSuggestion;
   // Who is asked to vote, said before Publish: everyone invited but you.
   const toldCount = (excluded.length === 0 ? roster.map((m) => m.id) : invitedIds).filter((id) => id !== adminId).length;
-  const whoIsToldLine = toldCount === 1
+  // A poll can't wait in the offline queue: with no signal the line and the button say so before the tap.
+  const online = useOnline();
+  const whoIsToldLine = !online
+    ? t('No signal: the poll can’t go out now. Keep this page open and publish it when you’re back online.')
+    : toldCount === 1
     ? t('1 member gets a notification to vote.')
     : t('{count} members get a notification to vote.', { count: toldCount });
 
@@ -637,12 +669,8 @@ export const RehearsalPollModal: React.FC<RehearsalPollModalProps> = ({
   // Dec 20 feedback 104: what came from "New rehearsal", said once at the top.
   function renderAlreadySet() {
     if (!carry || initialProposal) return null;
-    const people = excluded.length > 0 ? roster.length - excluded.length : 0;
     const taskCount = carry.tasks?.length ?? 0;
     const parts = [
-      people > 0 ? (people === 1 ? t('1 person') : t('{count} people', { count: people })) : null,
-      focusSongs.length > 0 ? (focusSongs.length === 1 ? t('{count} song', { count: 1 }) : t('{count} songs', { count: focusSongs.length })) : null,
-      parseFloat(roomCost) > 0 ? `${sym()}${parseFloat(roomCost)}` : null,
       taskCount > 0 ? (taskCount === 1 ? t('{count} to-do', { count: 1 }) : t('{count} to-dos', { count: taskCount })) : null,
       carry.recurrence === 'weekly' ? t('Weekly') : carry.recurrence === 'biweekly' ? t('Biweekly') : carry.recurrence === 'monthly' ? t('Monthly') : null,
     ].filter(Boolean);
@@ -711,12 +739,11 @@ export const RehearsalPollModal: React.FC<RehearsalPollModalProps> = ({
     );
   }
 
-  function renderPlaceFields(idp: string, members: number | undefined, chipBg: string) {
+  function renderPlaceSearch(idp: string) {
     return (
-      <>
         <div className="flex flex-col gap-2">
           <label htmlFor={`${idp}-poll-place`} className="bw-label-sm text-muted-foreground">
-            {t('Location / studio')}
+            {t('Place')}
           </label>
           {/* `relative` here and `static` on the search: the suggestions open
               under the whole field, as wide as it, not beside the pin. */}
@@ -728,12 +755,17 @@ export const RehearsalPollModal: React.FC<RehearsalPollModalProps> = ({
               value={location}
               onChange={setLocation}
               onSelect={place => setLocation(venueFields(place).location)}
-              placeholder={t('e.g. Blackbox Studios · room 2')}
+              placeholder={t('Studio or address')}
               containerClassName="static flex-1 min-w-0"
               className="outline-none placeholder:text-muted-foreground"
             />
           </div>
         </div>
+    );
+  }
+
+  function renderCost(idp: string, members: number | undefined, chipBg: string) {
+    return (
         <div className="grid grid-cols-2 gap-3">
           <div className="flex flex-col gap-2 min-w-0">
             <label htmlFor={`${idp}-poll-cost`} className="bw-label-sm text-muted-foreground">
@@ -761,8 +793,13 @@ export const RehearsalPollModal: React.FC<RehearsalPollModalProps> = ({
             </div>
           </div>
         </div>
+    );
+  }
+
+  function renderSongs(chipBg: string) {
+    return (
         <div className="flex flex-col gap-2">
-          <span className="bw-label-sm text-muted-foreground">{t('Focus songs')}</span>
+          <span className="bw-label-sm text-muted-foreground">{t('What to practice')}</span>
           <div className="flex flex-wrap gap-2">
             {focusSongs.map(song => (
               <span
@@ -792,7 +829,6 @@ export const RehearsalPollModal: React.FC<RehearsalPollModalProps> = ({
             <span className="bw-body-sm text-muted-foreground">{t('Picked from open rehearsal notes. Remove the ones you don’t need.')}</span>
           )}
         </div>
-      </>
     );
   }
 
@@ -873,15 +909,186 @@ export const RehearsalPollModal: React.FC<RehearsalPollModalProps> = ({
     );
   }
 
+  const dayLabel = (d: string, opts: Intl.DateTimeFormatOptions) => new Date(d + 'T12:00:00').toLocaleDateString(intlLocale(), opts);
+  const slotsInOrder = [...effectiveSlots].sort((a, b) => (a.proposed_date + a.start_time).localeCompare(b.proposed_date + b.start_time));
+
+  /** The week's seven days: a tap offers one, black is offered, with how many are free. */
+  function renderWeek(tileBg: string) {
+    const todayStr = toLocalDateString(new Date());
+    return (
+      <>
+        <div className="flex items-center gap-1 min-w-0">
+          <span className="flex-1 min-w-0 flex flex-col">
+            <span className="bw-body-lg font-semibold">
+              {weekOffset === 0
+                ? t('This week')
+                : weekOffset === 1
+                  ? t('Next week')
+                  : `${dayLabel(weekDates[0], { day: 'numeric', month: 'short' })} – ${dayLabel(weekDates[6], { day: 'numeric', month: 'short' })}`}
+            </span>
+            <span className="bw-label-xs text-muted-foreground">{t('From band calendars')}</span>
+          </span>
+          <IconButton
+            label={t('Previous week')}
+            icon={<ChevronLeft />}
+            variant="ghost"
+            size="sm"
+            onClick={() => setWeekOffset(w => Math.max(0, w - 1))}
+            disabled={weekOffset === 0}
+          />
+          <IconButton
+            label={t('Next week')}
+            icon={<ChevronRight />}
+            variant="ghost"
+            size="sm"
+            onClick={() => setWeekOffset(w => Math.min(8, w + 1))}
+          />
+        </div>
+        <div className="grid grid-cols-7 gap-1.5" role="group" aria-label={t('Days to vote on')}>
+          {weekDates.map(d => {
+            const past = d < todayStr;
+            const c = !past ? weekFree?.get(d) ?? null : null;
+            const on = effectiveSlots.some(s => s.proposed_date === d);
+            return (
+              <button
+                key={d}
+                type="button"
+                aria-pressed={on}
+                disabled={past}
+                aria-label={`${dayLabel(d, { weekday: 'long', day: 'numeric', month: 'long' })}${c ? `, ${t('{free} of {total} free', { free: c.free, total: c.total })}` : ''}`}
+                onClick={() => toggleDay(d)}
+                className={cn(
+                  'min-w-0 rounded-[20px] py-2.5 flex flex-col items-center gap-1 transition-colors',
+                  past
+                    ? cn(tileBg, 'text-muted-foreground opacity-50 cursor-not-allowed')
+                    : on
+                      ? 'bg-surface-inverse text-surface-inverse-foreground cursor-pointer'
+                      : cn(tileBg, 'text-foreground hover:bg-foreground/[0.06] cursor-pointer')
+                )}
+              >
+                <span className="bw-label-xs opacity-85">{dayLabel(d, { weekday: 'short' })}</span>
+                <span className="bw-h2 tabular-nums leading-none">{new Date(d + 'T12:00:00').getDate()}</span>
+                {c ? (
+                  <>
+                    <FreeDots count={c} size={5} onColor={on ? 'var(--accent-gig)' : 'var(--success)'} />
+                    <span className="bw-label-xs text-[9px] leading-tight text-center opacity-80">
+                      {c.free}/{c.total}
+                      <br />
+                      {t('free')}
+                    </span>
+                  </>
+                ) : (
+                  <span className="bw-label-xs text-[9px] opacity-60 h-[26px] flex items-center">—</span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+      </>
+    );
+  }
+
+  const hoursGrid = (
+    <div className="grid grid-cols-2 gap-3">
+      <TimeField label={t('Starts')} value={presetStartTime} onChange={(v) => changeHours(v, presetEndTime)} />
+      <TimeField label={t('Ends')} value={presetEndTime} onChange={(v) => changeHours(presetStartTime, v)} align="end" />
+    </div>
+  );
+
+  // What the band will be asked: on the Display of a Duo as a laptop, on the first page of one held as a book.
+  const daysAsked = (
+    <>
+      <p className="bw-label-md">{t('The band votes on')} · {effectiveSlots.length}</p>
+      <ul className="flex flex-wrap gap-x-8 gap-y-3">
+        {slotsInOrder.map((s) => (
+          <li key={s.id} className="flex flex-col">
+            <span className="bw-h1">{dayLabel(s.proposed_date, { weekday: 'short', month: 'short', day: 'numeric' })}</span>
+            <span className="bw-body-md text-muted-foreground">{clockRange(s.start_time, s.end_time)}</span>
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+  useLeadingCompanion(
+    <div data-testid="poll-beside" className="h-full overflow-y-auto overscroll-contain p-6 flex flex-col gap-3">{daysAsked}</div>,
+    isOpen && !composerOn,
+  );
+
+  /** What the band is asked: each day with its hours and who is free, out with its X. */
+  function renderSlotList() {
+    return (
+      <>
+        {slotsInOrder.length === 0 && <p className="bw-body-sm text-muted-foreground">{t('No days yet. Tap the days above to offer them.')}</p>}
+        {slotsInOrder.length === 1 && <p className="bw-body-sm text-muted-foreground pb-1">{t('Offer one more day, so there is something to choose.')}</p>}
+        {slotsInOrder.length > 0 && (
+          <ul className="flex flex-col" aria-label={t('The band votes on')}>
+            {slotsInOrder.map(slot => {
+              const f = slotFree.get(slotKey({ date: slot.proposed_date, start: slot.start_time, end: slot.end_time })) ?? null;
+              return (
+                <li key={slot.id} className="flex items-center gap-3 min-h-11 border-t border-foreground/10">
+                  {/* The hours under the day: beside it they were cut on narrow screens. */}
+                  <span className="flex-1 min-w-0 py-1.5 flex flex-col gap-0.5">
+                    <span className="bw-body-md font-semibold whitespace-nowrap">
+                      {dayLabel(slot.proposed_date, { weekday: 'short', month: 'short', day: 'numeric' })}
+                    </span>
+                    <span className="bw-label-sm tabular-nums whitespace-nowrap">{clockRange(slot.start_time, slot.end_time)}</span>
+                  </span>
+                  {f && <FreeLabel count={f} className={freeTone(f)} />}
+                  <IconButton
+                    label={t('Remove slot')}
+                    icon={<X />}
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => handleRemoveSlot(slot.id)}
+                  />
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </>
+    );
+  }
+
+  function renderOneDate() {
+    return (
+      <>
+                <div className="flex flex-col gap-2">
+                  <label htmlFor="poll-custom-date" className="bw-label-sm text-muted-foreground">
+                    {t('Candidate date')}
+                  </label>
+                  <div className="flex items-center gap-3 h-[52px] px-4 rounded-full bg-field border border-border focus-within:border-2 focus-within:border-foreground">
+                    <Calendar className="w-5 h-5 shrink-0" />
+                    <DatePicker
+                      id="poll-custom-date"
+                      value={customDate}
+                      onChange={setCustomDate}
+                      placeholder={t('Candidate date')}
+                      showIcon={false}
+                      className="flex-1 min-w-0 h-full"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <TimeField label={t('Starts')} value={customStartTime} onChange={setCustomStartTime} />
+                  <TimeField label={t('Ends')} value={customEndTime} onChange={setCustomEndTime} align="end" />
+                </div>
+
+                <PillButton variant="dark" size="md" onClick={handleAddCustomSlot}>
+                  {t('Add slot to poll')}
+                </PillButton>
+      </>
+    );
+  }
+
   // ── TABLET COMPOSER ───────────────────────────────────────
   // Same state and publish as the builder below; days are picked on a week
   // strip coloured by how many members are free (095), and the preview shows
   // the slots as members will vote on them.
   function renderComposer() {
     const todayStr = toLocalDateString(new Date());
-    const dayLabel = (d: string, opts: Intl.DateTimeFormatOptions) =>
-      new Date(d + 'T12:00:00').toLocaleDateString(intlLocale(), opts);
-    const sorted = [...timeSlots].sort((a, b) =>
+    const sorted = [...effectiveSlots].sort((a, b) =>
       (a.proposed_date + a.start_time).localeCompare(b.proposed_date + b.start_time)
     );
     const freeOf = (s: TimeSlotDraft) =>
@@ -893,31 +1100,15 @@ export const RehearsalPollModal: React.FC<RehearsalPollModalProps> = ({
     }, null);
     const voteByOk = voteByCheck().ok;
 
-    const toggleDay = (date: string) => {
-      setError(null);
-      const has = timeSlots.some(s => s.proposed_date === date);
-      if (has) {
-        setTimeSlots(prev => prev.filter(s => s.proposed_date !== date));
-        return;
-      }
-      setTimeSlots(prev => [
-        ...prev,
-        {
-          id: `slot-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
-          proposed_date: date,
-          start_time: presetStartTime,
-          end_time: presetEndTime,
-        },
-      ]);
-    };
-
-    const ready = [effectiveTitle.length > 0, timeSlots.length > 0, location.trim().length > 0, voteByOk].filter(Boolean).length;
+    const ready = [effectiveTitle.length > 0, effectiveSlots.length > 0, location.trim().length > 0, voteByOk].filter(Boolean).length;
     const costNumber = parseFloat(roomCost) || 0;
     const share = pollShareLabel(costNumber, memberTotal);
 
     const placeCard = (
       <ComposerCard n={3} title={t('Place, cost & songs')} done={location.trim().length > 0}>
-        {renderPlaceFields('cmp', memberTotal, 'bg-background')}
+        {renderPlaceSearch('cmp')}
+        {renderCost('cmp', memberTotal, 'bg-background')}
+        {renderSongs('bg-background')}
       </ComposerCard>
     );
 
@@ -961,108 +1152,16 @@ export const RehearsalPollModal: React.FC<RehearsalPollModalProps> = ({
     );
 
     const slotsCard = (
-      <ComposerCard n={2} title={t('Candidate slots')} done={timeSlots.length > 0}>
-        <div className="flex items-center gap-1 min-w-0">
-          <span className="bw-body-lg font-semibold shrink-0 mr-1">
-            {weekOffset === 0
-              ? t('This week')
-              : weekOffset === 1
-                ? t('Next week')
-                : `${dayLabel(weekDates[0], { day: 'numeric', month: 'short' })} – ${dayLabel(weekDates[6], { day: 'numeric', month: 'short' })}`}
-          </span>
-          <span className="bw-label-xs text-muted-foreground flex-1 min-w-0 truncate text-right">
-            {t('From band calendars')}
-          </span>
-          <IconButton
-            label={t('Previous week')}
-            icon={<ChevronLeft />}
-            variant="ghost"
-            size="sm"
-            onClick={() => setWeekOffset(w => Math.max(0, w - 1))}
-            disabled={weekOffset === 0}
-          />
-          <IconButton
-            label={t('Next week')}
-            icon={<ChevronRight />}
-            variant="ghost"
-            size="sm"
-            onClick={() => setWeekOffset(w => Math.min(8, w + 1))}
-          />
-        </div>
-        <div className="grid grid-cols-7 gap-1.5" role="group" aria-label={t('Candidate days')}>
-          {weekDates.map(d => {
-            const past = d < todayStr;
-            const c = !past ? weekFree?.get(d) ?? null : null;
-            const on = timeSlots.some(s => s.proposed_date === d);
-            return (
-              <button
-                key={d}
-                type="button"
-                aria-pressed={on}
-                disabled={past}
-                aria-label={`${dayLabel(d, { weekday: 'long', day: 'numeric', month: 'long' })}${c ? `, ${t('{free} of {total} free', { free: c.free, total: c.total })}` : ''}`}
-                onClick={() => toggleDay(d)}
-                className={cn(
-                  'min-w-0 rounded-[20px] py-2.5 flex flex-col items-center gap-1 transition-colors',
-                  past
-                    ? 'bg-background text-muted-foreground opacity-50 cursor-not-allowed'
-                    : on
-                      ? 'bg-surface-inverse text-surface-inverse-foreground cursor-pointer'
-                      : 'bg-background text-foreground hover:bg-foreground/[0.06] cursor-pointer'
-                )}
-              >
-                <span className="bw-label-xs opacity-85">{dayLabel(d, { weekday: 'short' })}</span>
-                <span className="bw-h2 tabular-nums leading-none">{new Date(d + 'T12:00:00').getDate()}</span>
-                {c ? (
-                  <>
-                    <FreeDots count={c} size={5} onColor={on ? 'var(--accent-gig)' : 'var(--success)'} />
-                    <span className="bw-label-xs text-[9px] leading-tight text-center opacity-80">
-                      {c.free}/{c.total}
-                      <br />
-                      {t('free')}
-                    </span>
-                  </>
-                ) : (
-                  <span className="bw-label-xs text-[9px] opacity-60 h-[26px] flex items-center">—</span>
-                )}
-              </button>
-            );
-          })}
-        </div>
-        <div className="grid grid-cols-2 gap-3">
-          <TimeField label={t('Start')} value={presetStartTime} onChange={setPresetStartTime} />
-          <TimeField label={t('End')} value={presetEndTime} onChange={setPresetEndTime} align="end" />
-        </div>
-        <p className="bw-label-xs text-muted-foreground">{t('Tap a day to add it with these times')}</p>
-        {initialProposal?.preferred_days && initialProposal.preferred_days.length > 0 && (
-          <PillButton variant="outline" size="sm" fullWidth={false} onClick={handleGenerateWeekPreset}>
-            {t('Add preferred days')}
+      <ComposerCard n={2} title={t('Days to vote on')} done={effectiveSlots.length > 0}>
+        {renderWeek('bg-background')}
+        {hoursGrid}
+        {renderSlotList()}
+        <FoldCard title={t('Another day or other hours')}>{renderOneDate()}</FoldCard>
+        {/* The way back to one known day (on the phone it is the page's Back). */}
+        {toWizard && (
+          <PillButton variant="outline" size="sm" fullWidth={false} onClick={toWizard}>
+            {t('Schedule directly')}
           </PillButton>
-        )}
-        {sorted.length > 0 && (
-          <ul className="flex flex-col">
-            {sorted.map(slot => {
-              const f = freeOf(slot);
-              return (
-                <li key={slot.id} className="flex items-center gap-3 min-h-11 border-t border-foreground/10">
-                  <span className="bw-body-md font-semibold w-24 shrink-0 truncate">
-                    {dayLabel(slot.proposed_date, { weekday: 'short', day: 'numeric' })}
-                  </span>
-                  <span className="bw-label-sm tabular-nums flex-1 min-w-0 truncate">
-                    {clockRange(slot.start_time, slot.end_time)}
-                  </span>
-                  {f && <FreeLabel count={f} className={freeTone(f)} />}
-                  <IconButton
-                    label={t('Remove slot')}
-                    icon={<X />}
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => handleRemoveSlot(slot.id)}
-                  />
-                </li>
-              );
-            })}
-          </ul>
         )}
       </ComposerCard>
     );
@@ -1091,11 +1190,11 @@ export const RehearsalPollModal: React.FC<RehearsalPollModalProps> = ({
         size="lg"
         onClick={handlePublish}
         loading={submitting}
-        disabled={rosterLoading || timeSlots.length === 0 || (!!voteBy && !voteByOk)}
+        disabled={!online || rosterLoading || effectiveSlots.length === 0 || (!!voteBy && !voteByOk)}
         icon={<Send className="w-5 h-5" />}
         style={{ backgroundColor: 'var(--accent-gig)', color: 'var(--accent-gig-fg)' }}
       >
-        {submitting ? t('Publishing…') : t('Publish poll')}
+        {submitting ? t('Publishing…') : online ? t('Publish poll') : t('Waiting for signal')}
       </PillButton>
     );
 
@@ -1118,7 +1217,7 @@ export const RehearsalPollModal: React.FC<RehearsalPollModalProps> = ({
         footer={
           <>
             {(error || rosterNote) && <FormError>{error || rosterNote}</FormError>}
-            {toldCount > 0 && <p className="bw-body-sm text-muted-foreground">{whoIsToldLine}</p>}
+            {(toldCount > 0 || !online) && <p className="bw-body-sm text-muted-foreground">{whoIsToldLine}</p>}
             {publishErrorLine}
             {publishButton}
           </>
@@ -1175,32 +1274,15 @@ export const RehearsalPollModal: React.FC<RehearsalPollModalProps> = ({
       </ComposerPreview>
     );
 
-    const modeSwitch = onScheduleDirectly && !initialProposal ? (
-      <div className={cn(landscape ? 'w-[340px]' : 'w-full order-last basis-full')}>
-        <Segmented
-          label={t('Scheduling mode')}
-          value="poll"
-          options={[
-            { value: 'direct', label: t('Schedule directly') },
-            { value: 'poll', label: t('Poll availability') },
-          ]}
-          onChange={v => {
-            if (v === 'direct') toWizard?.();
-          }}
-        />
-      </div>
-    ) : undefined;
-
     return (
       <ComposerShell
         kind="rehearsal-poll"
         zClassName="z-[105]"
-        title={initialProposal ? t('Proposal to poll') : t('New rehearsal')}
+        title={initialProposal ? t('Proposal to poll') : t('Ask the band')}
         subline={t('Poll · members vote on dates')}
         closeLabel={t('Close')}
         onClose={requestClose}
         ready={{ done: ready, total: 4 }}
-        headerCenter={modeSwitch}
         accent="var(--accent-gig)"
         accentFg="var(--accent-gig-fg)"
       >
@@ -1236,12 +1318,6 @@ export const RehearsalPollModal: React.FC<RehearsalPollModalProps> = ({
 
   if (!isOpen) return null;
 
-  const slotLabel = (slot: TimeSlotDraft) => {
-    const parsedDate = new Date(slot.proposed_date + 'T12:00:00');
-    const day = parsedDate.toLocaleDateString(intlLocale(), { weekday: 'short', day: 'numeric', month: 'short' });
-    return `${day} · ${clockRange(slot.start_time, slot.end_time)}`;
-  };
-
   if (composerOn) return (
     <>
       {renderComposer()}
@@ -1261,38 +1337,35 @@ export const RehearsalPollModal: React.FC<RehearsalPollModalProps> = ({
         animate={{ opacity: 1, y: 0 }}
         exit={{ opacity: 0, y: 24 }}
         transition={{ type: 'tween', duration: 0.25, ease: [0.32, 0.72, 0, 1] }}
-        className="bw-pane-detail fixed inset-0 z-[120] bg-background text-foreground flex flex-col"
+        className="bw-pane-detail bw-fold-form fixed inset-0 z-[105] bg-background text-foreground flex flex-col"
       >
-        {/* Laptop pose: the header holds the Display, the form starts on the Deck. */}
-        <div className="bw-fold-form flex-1 min-h-0 overflow-y-auto">
-          {/* Figma "Rehearsal / Poll builder": rehearsal-blue header */}
-          <header
-            className="bg-accent-rehearsal text-accent-rehearsal-foreground px-4 pb-5 flex flex-col gap-2"
-            style={{ paddingTop: 'calc(var(--safe-top) + 16px)' }}
-          >
-            <div className="flex items-center gap-3 min-h-11">
-              {/* Before the Back, so the Duo rail keeps this layer's Back. */}
-              <RailCover pane />
-              <NavBackButton
-                pane
-                label={toWizard ? t('Back') : t('Cancel')}
-                variant="sheet"
-                onClick={goBack}
-              />
-              <p className="flex-1 min-w-0 bw-label-sm truncate">{t('Members vote on dates')}</p>
-              <HeaderAction pane label={t('Close')} icon={<X />} variant="sheet" onClick={requestClose} />
-            </div>
-            <h1 id="poll-builder-title" className="bw-display-lg [overflow-wrap:anywhere]">
-              {initialProposal ? t('Proposal to poll') : t('Availability poll')}
+        <header
+          className={cn('shrink-0 bg-background', laptopPose && 'flex flex-col')}
+          style={{ paddingTop: 'var(--wizard-header-pt, calc(var(--safe-top) + 8px))', ...(laptopPose ? { maxHeight: 'var(--bw-display-h)' } : {}) }}
+        >
+          <div className="h-14 px-4 flex items-center gap-3 bw-status-clear">
+            {/* Before the Back, so the Duo rail keeps this layer's Back. */}
+            <RailCover pane />
+            <NavBackButton pane size="sm" label={toWizard ? t('Back') : t('Cancel')} onClick={goBack} />
+            <h1 id="poll-builder-title" className="bw-h2 flex-1 min-w-0 truncate">
+              {initialProposal ? t('Proposal to poll') : t('Ask the band')}
             </h1>
-          </header>
+          </div>
+          {/* Laptop pose: what the band will be asked stands on the Display, the form on the Deck. */}
+          {laptopPose && (
+            <div data-testid="poll-on-display" className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 pb-4 flex flex-col justify-center gap-2">
+              {daysAsked}
+            </div>
+          )}
+        </header>
 
-          <div className="w-full max-w-xl mx-auto px-4 pt-5 pb-6 flex flex-col gap-4">
+        <PeekingScrollContainer className="flex-1 px-4 pt-2 pb-6 min-h-0">
+          <div className="w-full max-w-xl mx-auto flex flex-col gap-6">
             {(error || rosterNote) && <FormError>{error || rosterNote}</FormError>}
 
             {/* Converting banner */}
             {initialProposal && (
-              <div className="flex items-start gap-3 p-4 rounded-[16px] bg-card">
+              <div className="flex items-start gap-3 px-1">
                 <Sparkles className="w-5 h-5 shrink-0" />
                 <div className="flex flex-col gap-1 min-w-0">
                   <p className="bw-body-sm">
@@ -1310,235 +1383,66 @@ export const RehearsalPollModal: React.FC<RehearsalPollModalProps> = ({
               </div>
             )}
 
-            {/* Title & Notes */}
-            <PillField
-              label={t('Poll title')}
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              placeholder={titleSuggestion}
-              trailing={<SuggestionAccept value={title} suggestion={titleSuggestion} onAccept={setTitle} />}
-            />
-            {renderAlreadySet()}
-            <PillField
-              label={t('Goal / notes (optional)')}
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-              placeholder={t('e.g. Focus on ending transitions')}
-            />
+            <FormCard testId="poll-page">
+              <div className="px-4 pt-3 pb-4 flex flex-col gap-3" role="group" aria-labelledby="poll-days-title">
+                <h2 id="poll-days-title" className={cn(ROW_TITLE, ROW_LEAD, 'h-auto min-h-0 pt-1')}>{t('Which days?')}</h2>
+                {renderWeek('bg-background')}
+              </div>
+              <div className="grid grid-cols-2 divide-x divide-border">
+                <FormRow label={t('Starts')} htmlFor="poll-start" cue="pick">
+                  <TimePicker id="poll-start" value={presetStartTime} onChange={(v) => changeHours(v, presetEndTime)} textSize="text-[19px]" showIcon={false} className={ROW_FIELD} />
+                </FormRow>
+                <FormRow label={t('Ends')} htmlFor="poll-end" cue="pick">
+                  <TimePicker id="poll-end" value={presetEndTime} onChange={(v) => changeHours(presetStartTime, v)} align="end" textSize="text-[19px]" showIcon={false} className={ROW_FIELD} />
+                </FormRow>
+              </div>
+              <div className="px-4 pt-3 pb-1 flex flex-col gap-1">
+                <h2 className="bw-label-sm text-muted-foreground">{t('The band votes on')} · {effectiveSlots.length}</h2>
+                {renderSlotList()}
+              </div>
+              <FoldCard bare testId="poll-one-date" title={t('Another day or other hours')}>
+                {renderOneDate()}
+              </FoldCard>
+              <FormRow label={t('Place')} htmlFor="bld-poll-place" cue="type">
+                {/* Same place search as the rehearsal and gig forms; offline it stays a plain field. */}
+                <VenueAutocomplete
+                  inputId="bld-poll-place"
+                  value={location === builtinText('TBD') ? '' : location}
+                  onChange={setLocation}
+                  onSelect={place => setLocation(venueFields(place).location)}
+                  placeholder={t('Studio or address')}
+                  className={ROW_FIELD}
+                />
+              </FormRow>
+              <FoldCard bare testId="poll-who" title={t('Who votes')} value={lineupWords(t, roster.length - excluded.length, roster.length)}>
+                {renderRoster('bg-background')}
+              </FoldCard>
+            </FormCard>
 
-            {/* Who votes (098), as in the iPad composer */}
-            {renderRoster('bg-card')}
-            {gigField}
-
-            {/* Place, cost & songs (097), as in the iPad composer */}
-            <section className="flex flex-col gap-4 pt-2" aria-labelledby="poll-builder-place">
-              <h2 id="poll-builder-place" className="bw-label-md text-foreground">
-                {t('Place, cost & songs')}
-              </h2>
-              {renderPlaceFields('bld', memberTotalOf(), 'bg-card')}
+            <section className="flex flex-col gap-3">
+              <HomeLabel>{t('Add only if you need it')}</HomeLabel>
+              <FormCard testId="poll-extras">
+                <FoldCard bare testId="poll-vote-by" title={t('Vote by')} summary={voteBy ? `${dayLabel(voteBy, { weekday: 'short', month: 'short', day: 'numeric' })}, ${clockLabel(voteByTime)}` : t('No deadline')}>
+                  {renderVoteByField('bld')}
+                </FoldCard>
+                <FoldCard bare testId="poll-songs" title={t('What to practice')} summary={focusSongs.length > 0 ? focusSongs.map((s) => s.title).join(', ') : t('No songs yet')}>
+                  {renderSongs('bg-background')}
+                </FoldCard>
+                <FoldCard bare testId="poll-gig" title={t('For a gig')} summary={pollGigTitle || t('None')} defaultOpen={!!carry?.forEventId}>
+                  {gigField}
+                </FoldCard>
+                <FoldCard bare testId="poll-cost" title={t('Room cost')} summary={parseFloat(roomCost) > 0 ? `${sym().trim()}${parseFloat(roomCost)}` : t('Free')}>
+                  {renderCost('bld', memberTotalOf(), 'bg-background')}
+                </FoldCard>
+                <FoldCard bare testId="poll-name" title={t('Name and notes')} summary={[effectiveTitle, notes.trim()].filter(Boolean).join(' · ')}>
+                  <PillField label={t('Poll title')} value={title} onChange={(e) => setTitle(e.target.value)} placeholder={titleSuggestion} />
+                  <PillField label={t('Goal / notes (optional)')} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder={t('e.g. Focus on ending transitions')} />
+                </FoldCard>
+              </FormCard>
+              {renderAlreadySet()}
             </section>
-
-            {/* Generator mode (Figma Segmented) */}
-            <div role="tablist" aria-label={t('Slot generator')} className="flex p-1 gap-1 rounded-full bg-card">
-              {([
-                ['preset', t('Days of a week')],
-                ['custom', t('One date')],
-              ] as const).map(([mode, label]) => (
-                <button
-                  key={mode}
-                  type="button"
-                  role="tab"
-                  aria-selected={generatorMode === mode}
-                  onClick={() => setGeneratorMode(mode)}
-                  className={cn(
-                    'flex-1 h-9 px-2 rounded-full bw-button-sm transition-colors',
-                    generatorMode === mode
-                      ? 'bg-surface-inverse text-surface-inverse-foreground'
-                      : 'text-muted-foreground hover:text-foreground'
-                  )}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-
-            {generatorMode === 'preset' ? (
-              <>
-                {/* Target Week */}
-                <fieldset className="flex flex-col gap-2">
-                  <legend className="bw-label-sm text-muted-foreground mb-2">{t('Week of')}</legend>
-                  <div className="flex gap-2">
-                    <Selector selected={weekOffset === 0} onClick={() => setWeekOffset(0)}>
-                      {t('This week')}
-                    </Selector>
-                    <Selector selected={weekOffset === 1} onClick={() => setWeekOffset(1)}>
-                      {t('Next week')}
-                    </Selector>
-                  </div>
-                </fieldset>
-
-                {/* Day Pills */}
-                <fieldset className="flex flex-col gap-2">
-                  <legend className="bw-label-sm text-muted-foreground mb-2">{t('Include days')}</legend>
-                  <div className="flex gap-1.5">
-                    {DAYS_META.map((d) => (
-                      <Selector
-                        key={d.dayIndex}
-                        selected={selectedPresetDays.includes(d.dayIndex)}
-                        onClick={() => {
-                          setDaysTouched(true);
-                          setSelectedPresetDays((prev) =>
-                            prev.includes(d.dayIndex)
-                              ? prev.filter((idx) => idx !== d.dayIndex)
-                              : [...prev, d.dayIndex]
-                          );
-                        }}
-                        className="flex-1 min-w-0 justify-center px-0"
-                      >
-                        {shortWeekday(d.dayIndex)}
-                      </Selector>
-                    ))}
-                  </div>
-                  {weekFree && (
-                    <>
-                      <div className="flex gap-1.5" data-bw-heatmap="">
-                        {DAYS_META.map((d, i) => {
-                          const c = weekDates[i] >= toLocalDateString(new Date()) ? weekFree.get(weekDates[i]) : undefined;
-                          return (
-                            <span
-                              key={d.dayIndex}
-                              className={cn('flex-1 min-w-0 h-7 rounded-full flex items-center justify-center bw-label-xs text-foreground', (!c || c.free === 0) && 'bg-foreground/[0.08] text-muted-foreground')}
-                              style={heatStyle(c)}
-                              role={c ? 'img' : undefined}
-                              aria-label={c ? t('{day}: {free} of {total} free', { day: shortWeekday(d.dayIndex), free: c.free, total: c.total }) : undefined}
-                            >
-                              {c ? `${c.free}/${c.total}` : '–'}
-                            </span>
-                          );
-                        })}
-                      </div>
-                      <FreeHeatLegend
-                        className="pt-1"
-                        total={weekFree.values().next().value?.total}
-                      />
-                    </>
-                  )}
-                </fieldset>
-
-                {/* Default Time range */}
-                <div className="grid grid-cols-2 gap-3">
-                  <TimeField label={t('Start')} value={presetStartTime} onChange={setPresetStartTime} />
-                  <TimeField label={t('End')} value={presetEndTime} onChange={setPresetEndTime} align="end" />
-                </div>
-
-                <PillButton variant="dark" size="md" onClick={handleGenerateWeekPreset}>
-                  {t('Add selected days to poll')}
-                </PillButton>
-              </>
-            ) : (
-              <>
-                <div className="flex flex-col gap-2">
-                  <label htmlFor="poll-custom-date" className="bw-label-sm text-muted-foreground">
-                    {t('Candidate date')}
-                  </label>
-                  <div className="flex items-center gap-3 h-[52px] px-4 rounded-full bg-field border border-border focus-within:border-2 focus-within:border-foreground">
-                    <Calendar className="w-5 h-5 shrink-0" />
-                    <DatePicker
-                      id="poll-custom-date"
-                      value={customDate}
-                      onChange={setCustomDate}
-                      placeholder={t('Candidate date')}
-                      showIcon={false}
-                      className="flex-1 min-w-0 h-full"
-                    />
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-2 gap-3">
-                  <TimeField label={t('Start')} value={customStartTime} onChange={setCustomStartTime} />
-                  <TimeField label={t('End')} value={customEndTime} onChange={setCustomEndTime} align="end" />
-                </div>
-
-                <PillButton variant="dark" size="md" onClick={handleAddCustomSlot}>
-                  {t('Add slot to poll')}
-                </PillButton>
-              </>
-            )}
-
-            {/* Candidate slots */}
-            <div className="flex items-center justify-between gap-3 min-h-9 pt-2">
-              <h2 className="bw-label-md text-foreground">{t('Candidate slots')} · {timeSlots.length}</h2>
-              {timeSlots.length > 0 && (
-                <PillButton variant="danger" size="sm" fullWidth={false} onClick={() => setTimeSlots([])}>
-                  {t('Clear all')}
-                </PillButton>
-              )}
-            </div>
-
-            {timeSlots.length === 0 ? (
-              <Card className="items-center text-center py-8">
-                <Clock className="w-6 h-6 text-muted-foreground" />
-                {pendingSlots.length > 0 ? (
-                  <>
-                    <p id="poll-pending-days" className="bw-body-sm text-muted-foreground max-w-xs">
-                      {t('Publish offers the days picked above:')}
-                    </p>
-                    {/* One line per day: a day and its time never wrap apart. */}
-                    <ul aria-labelledby="poll-pending-days" className="flex flex-col gap-1 bw-body-sm text-foreground">
-                      {[...pendingSlots]
-                        .sort((a, b) => a.proposed_date.localeCompare(b.proposed_date))
-                        .map((slot) => (
-                          <li key={slot.proposed_date} className="whitespace-nowrap">
-                            {slotLabel(slot)}
-                          </li>
-                        ))}
-                    </ul>
-                  </>
-                ) : (
-                  <p className="bw-body-sm text-muted-foreground max-w-xs">
-                    {t('No slots yet. Add days above to give the band dates to vote on.')}
-                  </p>
-                )}
-              </Card>
-            ) : (
-              <ul className="flex flex-col gap-4">
-                {timeSlots.map((slot, index) => {
-                  const free = slotFree.get(slotKey({ date: slot.proposed_date, start: slot.start_time, end: slot.end_time }));
-                  return (
-                  <li
-                    key={slot.id || index}
-                    className={cn(
-                      'flex items-center gap-3 min-h-[47px] pl-4 pr-1 bg-card',
-                      free ? 'rounded-3xl py-2' : 'rounded-full'
-                    )}
-                  >
-                    <Calendar className="w-[18px] h-[18px] shrink-0" />
-                    <span className="flex-1 min-w-0 flex flex-col gap-1">
-                      <span className="bw-body-md truncate">{slotLabel(slot)}</span>
-                      {free && (
-                        <span className={cn('flex items-center gap-2', freeTone(free))}>
-                          <FreeDots count={free} onColor="currentColor" />
-                          <FreeLabel count={free} />
-                        </span>
-                      )}
-                    </span>
-                    <IconButton
-                      label={t('Remove slot')}
-                      icon={<X />}
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => handleRemoveSlot(slot.id)}
-                    />
-                  </li>
-                  );
-                })}
-              </ul>
-            )}
-
-            {/* Vote by (058) */}
-            <div className="pt-2">{renderVoteByField('bld')}</div>
           </div>
-        </div>
+        </PeekingScrollContainer>
 
         {/* CTA bar (hidden while typing: it covered the venue suggestions) */}
         <div
@@ -1546,19 +1450,11 @@ export const RehearsalPollModal: React.FC<RehearsalPollModalProps> = ({
           className="bw-poll-cta shrink-0 px-4 pt-3 bg-background"
           style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}
         >
-          {publishErrorLine && <div className="max-w-xl mx-auto pb-3">{publishErrorLine}</div>}
-          {toldCount > 0 && <p className="max-w-xl mx-auto bw-body-sm text-muted-foreground pb-3">{whoIsToldLine}</p>}
-          <div className="max-w-xl mx-auto grid grid-cols-[2fr_3fr] gap-3">
-            <PillButton variant="outline" onClick={toWizard ? goBack : requestClose} disabled={submitting}>
-              {toWizard ? t('Back') : t('Cancel')}
-            </PillButton>
-            <PillButton
-              onClick={handlePublish}
-              loading={submitting}
-              disabled={rosterLoading || effectiveSlots.length === 0}
-              icon={<Send className="w-[18px] h-[18px]" />}
-            >
-              {submitting ? t('Publishing…') : t('Publish poll')}
+          <div className="max-w-xl mx-auto">
+            {publishErrorLine && <div className="pb-3">{publishErrorLine}</div>}
+            {(toldCount > 0 || !online) && <p className="bw-body-sm text-muted-foreground pb-3">{whoIsToldLine}</p>}
+            <PillButton size="lg" onClick={handlePublish} loading={submitting} disabled={!online || rosterLoading || effectiveSlots.length === 0} icon={<Send className="w-5 h-5" />}>
+              {submitting ? t('Publishing…') : online ? t('Publish poll') : t('Waiting for signal')}
             </PillButton>
           </div>
         </div>

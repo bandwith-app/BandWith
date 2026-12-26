@@ -1,5 +1,5 @@
 import { test, expect, type App } from '../fixtures';
-import { openEvent, eventDetail, openCreate, isWide } from '../support/flows';
+import { eventDetail, openCreate, openEvent, openRow } from '../support/flows';
 import { FOCUS, WEEKLY, isLaptop, liveDialog, openLive, openWithFocusSongs, savedNotes, sheet, type SeedNote } from '../support/live';
 
 /**
@@ -133,18 +133,7 @@ test.describe('Focus songs from open notes (097)', () => {
   test('a new rehearsal offers the songs with open notes, one tap adds one', async ({ app }) => {
     await openWithFocusSongs(app, undefined, LAST_WEEK);
     await openCreate(app, 'New rehearsal');
-    if (!(await isWide(app))) {
-      // Phone: the songs are on the last step (Check and create), in the Setlist card.
-      await app.button('Next', { exact: true }).last().click();
-      await app.page.getByPlaceholder(app.t('Search venue or studio…')).filter({ visible: true }).first().fill('Blackbox');
-      await app.page.keyboard.press('Escape');
-      await app.button('Next', { exact: true }).last().click();
-      await app.settle();
-      // Who and fees, then on.
-      await app.button('Next', { exact: true }).last().click();
-      await app.settle();
-      await app.page.getByRole('button', { name: new RegExp(`^${app.t('Setlist')}`) }).first().click();
-    }
+    await openRow(app, 'What to practice');
     const offer = app.page.getByRole('group', { name: app.t('From open rehearsal notes') }).last();
     await expect(offer).toBeVisible();
     await offer.getByRole('button', { name: app.t('Add focus song: {title}', { title: FOCUS[1] }) }).click();
