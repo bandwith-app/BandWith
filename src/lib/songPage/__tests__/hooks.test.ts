@@ -60,6 +60,49 @@ describe('a mark on a section', () => {
   it('the section gone, its name nowhere: lost', () => expect(word(SONG.replace('# Verse 2\nRain along the platform\n\n', ''), mark(6, -1))).toBeNull());
 });
 
+describe('a line that reads like its own, and was there all along', () => {
+  const TWO = '# Verse 1\nOne line to play\nAnother line to play\n\n# Chorus\nHold on to me';
+  const at = (song: string, l: number, w: number) => ({ ...hookAt(song, l, w)!, t: 'Build' });
+  const where = (song: string, m: ReturnType<typeof at>) => rehook([m], song).on.map((x) => `${placeOf(x).l}:${x.w}`)[0] ?? 'lost';
+  const m = at(TWO, 2, 2);
+
+  it('its own line written anew: never on the neighbor', () => {
+    const gone = TWO.replace('Another line to play', 'Nobody knows this one');
+    expect(rehook([m], gone)).toEqual({ on: [], lost: [m] });
+    // A line more above: the neighbor is now just where it was.
+    expect(where(gone.replace('One line', 'A new first line\nOne line'), m)).toBe('lost');
+    expect(where(TWO.replace('Another line to play\n', ''), m)).toBe('lost');
+    // It comes back: so does the sign.
+    expect(where(TWO, rehook([m], gone).lost[0])).toBe('2:to');
+  });
+  it('its own line corrected: still on it, however the lines moved', () => {
+    const fixed = TWO.replace('Another line to play', 'Another line to sing');
+    expect(where(fixed, m)).toBe('2:to');
+    expect(where(fixed.replace('One line', 'A new first line\nOne line'), m)).toBe('3:to');
+  });
+  it('one word of difference, both ways', () => {
+    const song = '# A\nI will wait for you\nI will pray for you\nI will stay for you';
+    for (const l of [1, 2, 3]) {
+      const own = song.split('\n')[l];
+      expect(where(song.replace(own, 'The river runs alone'), at(song, l, 4))).toBe('lost');
+      expect(where(song.replace(own, own.replace('for you', 'for you now')), at(song, l, 4))).toBe(`${l}:you`);
+    }
+  });
+  it('both corrected: each on its own line; its own gone and the neighbor corrected: lost', () => {
+    const song = '# A\nDown on Canal Street tonight\nDown on Canal Street again';
+    const both = song.replace(/Street/g, 'Avenue');
+    expect([where(both, at(song, 1, 4)), where(both, at(song, 2, 4))]).toEqual(['1:tonight', '2:again']);
+    expect(where('# A\nDown on Canal Avenue tonight\nNobody knows this one', at(song, 2, 0))).toBe('lost');
+  });
+  it('found again, it is saved with the lines that are like it now', () => {
+    const more = `${TWO}\nYet another line to play`;
+    const now = rehook([m], more).on[0];
+    expect(rehook([now], more.replace('\nAnother line to play', '\nNobody knows this one')).on).toEqual([]);
+    expect(rehook([now], more).on[0]).toBe(now);
+  });
+  it('a line like no other has nothing more to keep', () => expect(hookAt(TWO, 4, 0)).toEqual({ a: 'hold on to me|0|0', w: 'Hold', l: 4 }));
+});
+
 describe('never on a wrong word, never erased', () => {
   const lost = (lyrics: string, m: ReturnType<typeof mark>) => {
     const r = rehook([m], lyrics);

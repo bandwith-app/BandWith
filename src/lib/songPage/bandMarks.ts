@@ -3,7 +3,7 @@ import { asSongChart, keepHoles } from '@/lib/ireal';
 import { VOICE_TAGS, type VoiceTag } from '@/lib/voiceParts';
 import { barOf, fromBars, signAt, toBars, type Sign } from './bandSigns';
 import { hasSigns } from './charts';
-import { hookAt, placeOf, rehook, type Hook } from './hooks';
+import { hookAt, MOST_ALIKE, placeOf, rehook, type Hook } from './hooks';
 import type { Ink, Inks, Tint } from './inks';
 
 /**
@@ -46,8 +46,9 @@ const MOST = 400;
 
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 const words = (v: unknown, max: number): string | undefined => (typeof v === 'string' && v.trim() ? v.trim().slice(0, max) : undefined);
+const strings = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string').slice(0, MOST_ALIKE) : []);
 const hookOf = (o: Record<string, unknown>): Hook | null =>
-  typeof o.a === 'string' ? { a: o.a, ...(typeof o.w === 'string' ? { w: o.w } : {}), ...(Number.isInteger(o.l) ? { l: o.l as number } : {}) } : null;
+  typeof o.a === 'string' ? { a: o.a, ...(typeof o.w === 'string' ? { w: o.w } : {}), ...(Number.isInteger(o.l) ? { l: o.l as number } : {}), ...(strings(o.o).length ? { o: strings(o.o) } : {}) } : null;
 const listOf = <T>(v: unknown, one: (o: Record<string, unknown>) => T | null): T[] =>
   Array.isArray(v) ? v.filter(isObj).map(one).filter((x): x is T => !!x).slice(0, MOST) : [];
 const timesOf = (v: unknown): Record<number, string> | undefined => {
@@ -219,6 +220,9 @@ export function moveChart(marks: BandMarks | null, lyrics: string, from: SongCha
 
 // ── Saving and merging ─────────────────────────────────────────────────────
 
+/** The column takes 64 KB, spaces included. Past this the lines that read alike aren't kept: the signs come first. */
+const FULL = 48_000;
+
 /** The marks as they are stored with these words and this chart. Done twice, it changes nothing. */
 export function marksToStore(marks: BandMarks | null, lyrics: string, chart: SongChart | null): BandMarks | null {
   const again = <M extends Hook>(all: M[] | undefined): M[] | undefined => {
@@ -229,12 +233,17 @@ export function marksToStore(marks: BandMarks | null, lyrics: string, chart: Son
     let i = 0;
     return all.map((m) => (lost.has(m) ? m : r.on[i++]));
   };
-  return tidy({ ...marks, signs: again(marks?.signs), tints: again(marks?.tints), bars: barsOf(chart) });
+  const out = tidy({ ...marks, signs: again(marks?.signs), tints: again(marks?.tints), bars: barsOf(chart) });
+  if (!out || new TextEncoder().encode(JSON.stringify(out)).length <= FULL) return out;
+  const less = <M extends Hook>(all: M[] | undefined) => all?.map(({ o: _o, ...m }) => m as M);
+  return tidy({ ...out, signs: less(out.signs), tints: less(out.tints) });
 }
 
 const stable = (v: unknown): string => JSON.stringify(v ?? null, (_k, x) => (isObj(x) ? Object.fromEntries(Object.keys(x).sort().map((k) => [k, x[k]])) : x));
 export const sameMarks = (a: BandMarks | null | undefined, b: BandMarks | null | undefined): boolean => stable(a && tidy(a)) === stable(b && tidy(b));
 
+/** Without what only helps to find its word again: lines moved, or another one corrected, are no change of it. */
+const bare = (x: Hook) => ({ ...x, l: undefined, w: undefined, o: undefined });
 /**
  * Two people wrote on the same song: each sign, color, name and shape on its
  * own, like the song's fields. `clash`: the same one, changed two ways (`mine`
@@ -242,13 +251,13 @@ export const sameMarks = (a: BandMarks | null | undefined, b: BandMarks | null |
  */
 export function mergeMarks(base: BandMarks | null, mine: BandMarks | null, theirs: BandMarks | null): { marks: BandMarks | null; clash: boolean } {
   let clash = false;
-  const pick = (b: unknown, m: unknown, t: unknown): unknown => {
-    if (stable(m) === stable(b)) return t;
-    if (stable(t) !== stable(b) && stable(t) !== stable(m)) clash = true;
+  const pick = (b: unknown, m: unknown, t: unknown, say: (x: unknown) => string = stable): unknown => {
+    if (say(m) === say(b)) return t;
+    if (say(t) !== say(b) && say(t) !== say(m)) clash = true;
     return m;
   };
-  const byKey = (b: Record<string, unknown> = {}, m: Record<string, unknown> = {}, t: Record<string, unknown> = {}) => {
-    const out = Object.fromEntries([...new Set([...Object.keys(t), ...Object.keys(m), ...Object.keys(b)])].map((k) => [k, pick(b[k], m[k], t[k])] as const).filter(([, v]) => v !== undefined));
+  const byKey = (b: Record<string, unknown> = {}, m: Record<string, unknown> = {}, t: Record<string, unknown> = {}, say?: (x: unknown) => string) => {
+    const out = Object.fromEntries([...new Set([...Object.keys(t), ...Object.keys(m), ...Object.keys(b)])].map((k) => [k, pick(b[k], m[k], t[k], say)] as const).filter(([, v]) => v !== undefined));
     return Object.keys(out).length ? out : undefined;
   };
   const list = <M extends Hook>(b: M[] = [], m: M[] = [], t: M[] = []): M[] => {
@@ -257,7 +266,7 @@ export function mergeMarks(base: BandMarks | null, mine: BandMarks | null, their
       const n = new Map<string, number>();
       return Object.fromEntries(all.map((x) => [`${x.a}#${n.set(x.a, (n.get(x.a) ?? -1) + 1).get(x.a)}`, x]));
     };
-    return Object.values(byKey(keyed(b), keyed(m), keyed(t)) ?? {}) as M[];
+    return Object.values(byKey(keyed(b), keyed(m), keyed(t), (x) => stable(x && bare(x as M))) ?? {}) as M[];
   };
   const rest = (x: BandMarks | null) => Object.fromEntries(Object.entries(x ?? {}).filter(([k]) => !['signs', 'tints', 'names', 'inks', 'shapes', 'bars'].includes(k)));
   const marks = tidy({
@@ -275,9 +284,9 @@ export function mergeMarks(base: BandMarks | null, mine: BandMarks | null, their
 
 // ── "Take their changes" in My songs ───────────────────────────────────────
 
-/** All that is said, to compare: each sign and color by its word, without the line's number. `sameWords`: any other place is a move; if not, capitals and punctuation don't count. */
+/** All that is said, to compare: each sign and color by its word, without what helps to find it. `sameWords`: any other place is a move; if not, capitals and punctuation don't count. */
 const allSaid = (m: BandMarks | null, sameWords: boolean): string => {
-  const list = (all: Hook[] = []) => all.map((x) => stable({ ...x, l: undefined, w: undefined, a: sameWords ? x.a : x.a.toLowerCase().replace(/[^\p{L}\p{N}|-]+/gu, '') })).sort();
+  const list = (all: Hook[] = []) => all.map((x) => stable({ ...bare(x), a: sameWords ? x.a : x.a.toLowerCase().replace(/[^\p{L}\p{N}|-]+/gu, '') })).sort();
   return stable({ ...tidy({ ...m, bars: undefined }), signs: list(m?.signs), tints: list(m?.tints) });
 };
 /** Did I touch the signs of my version of a band's song? In doubt (the very line a sign is on was rewritten), yes. `sameWords`: its words are still the ones I took. */

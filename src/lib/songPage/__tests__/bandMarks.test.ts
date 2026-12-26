@@ -115,6 +115,33 @@ describe('a chart comes, changes and goes', () => {
   });
 });
 
+describe('two lines that read alike', () => {
+  const song = '# Verse 1\nOne line to play\nAnother line to play';
+  const mine = withSigns({}, song, [{ l: 2, w: 2, t: 'Build' }])!;
+  it('an older app writes the sign’s line anew: on no word, still kept, and back with its line', () => {
+    const lyrics = song.replace('Another line to play', 'Nobody knows this one');
+    const read = openMarks({ lyrics, chord_chart: null, band_marks: JSON.parse(JSON.stringify(mine)) } as never).marks;
+    const r = signsNow(read, lyrics);
+    expect([r.signs, r.lost.map((x) => x.t)]).toEqual([[], ['Build']]);
+    expect(signsNow(marksToStore(read, lyrics, null), song).signs).toEqual([{ l: 2, w: 2, t: 'Build' }]);
+  });
+  it('only the line next to it changed: my sign isn’t touched, and theirs taken off stays off', () => {
+    const now = marksToStore(mine, song.replace('One line', 'Our line'), null)!;
+    expect(sameMarks(now, mine)).toBe(false);
+    expect(touchedMarks(mine, now, true)).toBe(false);
+    expect(mergeMarks(mine, now, null)).toEqual({ marks: null, clash: false });
+  });
+  it('a song full of them still fits in the column', () => {
+    const lines = Array.from({ length: 80 }, (_, i) => `Every night on the long road back from Canal Street number ${i}`);
+    const full = lines.join('\n');
+    const signs = lines.flatMap((_, l) => [0, 3, 6, 9].map((w) => ({ l, w, t: 'Build' })));
+    const kept = marksToStore(withSigns({}, full, signs), full, null)!;
+    expect(kept.signs).toHaveLength(320);
+    expect(new Blob([JSON.stringify(kept)]).size).toBeLessThan(60000);
+    expect(signsNow(kept, full).signs).toHaveLength(320);
+  });
+});
+
 describe('two people wrote on it', () => {
   const base = marks([SIGNS[1]], { names: { v2: 'Theo' } });
   it('different signs and names: both stay', () => {
