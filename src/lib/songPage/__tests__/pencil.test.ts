@@ -37,6 +37,18 @@ describe('a mark on the words', () => {
     expect(after.drawn).toEqual([]);
     expect(after.lost.map((m) => m.id)).toEqual(['m0']);
   });
+  it('never jumps to a line that reads alike: its own written anew, it is lost; the line it ends on, it stops at its own', () => {
+    const song = 'One line to play\nAnother line to play';
+    const p = page({ places: [...words('one line to play', 0), ...words('another line to play', 50)] });
+    const now = 'One line to play\nNobody knows this one';
+    const after = page({ places: [...words('one line to play', 0), ...words('nobody knows this one', 50)] });
+    const on = (i: number, j: number) => ids(draw([], putOn([], p, song), p, 'circle', i, j, false, song));
+    expect(putOn(on(6, 6), after, now)).toMatchObject({ drawn: [], lost: [{ id: 'm0' }] });
+    const other = 'Nobody knows this one\nAnother line to play';
+    const swap = page({ places: [...words('nobody knows this one', 0), ...words('another line to play', 50)] });
+    expect(putOn(on(2, 6), swap, other).lost).toHaveLength(1);
+    expect(putOn(on(1, 5), after, now).drawn[0]).toMatchObject({ from: 1, to: 1 });
+  });
   it('words typed on a word go under it, in the empty they stay where they are put, and are found again there', () => {
     const p = page();
     expect(textUnder(p.places[0].a, LYRICS)).toMatchObject({ k: 'text', a: 'harbor lights are low|0|0' });
