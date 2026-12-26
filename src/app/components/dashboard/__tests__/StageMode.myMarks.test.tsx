@@ -27,7 +27,7 @@ globalThis.ResizeObserver = class {
 } as unknown as typeof ResizeObserver;
 
 const songs: StageSong[] = [
-  { id: 'r1', songId: 's1', title: 'Harbor Lights', key: 'G', bpm: 120, lyrics: '# Verse\n[G]Harbor lights are low\n[D]Every boat is home' },
+  { id: 'r1', songId: 's1', title: 'Harbor Lights', key: 'G', bpm: 120, lyrics: '# Verse\n[G]Harbor lights are low\n[D]Every boat is home', chart: { v: 1, source: 'manual', title: 'Harbor Lights', key: 'G', time: '4/4', sections: [{ name: 'Verse', bars: [{ chords: ['G'] }, { chords: ['D'] }] }] } as unknown as StageSong['chart'] },
   { id: 'r2', songId: 's2', title: 'Canal Street', key: 'C', lyrics: '[C]Walking down' },
 ];
 const live = (isLeader: boolean, state: PlayheadState | null = null): StageLiveControls => ({
@@ -62,6 +62,13 @@ describe('my pencil marks in Live', () => {
     expect(drawn()).toBe(1);
     // To be read, not written: no hand over the song, whose taps are Live's.
     expect(document.querySelector('[data-pencil-hand]')).toBeNull();
+  });
+
+  it('and on the chart, bar by bar', () => {
+    localStorage.setItem('bw-song-view', 'structure');
+    writeMarks('s1', [{ k: 'circle', a: 'c|0:1' }]);
+    render(<Live />);
+    expect(drawn()).toBe(1);
   });
 
   it('My notes switched off hides them, as on the song page', () => {
