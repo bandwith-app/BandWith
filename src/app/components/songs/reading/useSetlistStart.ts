@@ -4,7 +4,7 @@ import { t } from '@/lib/i18n';
 import { playPracticeSong } from '@/lib/practiceSession';
 import { isFile } from '@/lib/songPage/sources';
 import type { SongInSetlist } from '@/lib/songPage/inSetlist';
-import type { SongPlay } from './useSongPlay';
+import { AWAY_MS, type SongPlay } from './useSongPlay';
 
 /** Between a song's end and the next one's count: time to turn to it, and to stop it. */
 export const BETWEEN_MS = 3000;
@@ -42,25 +42,35 @@ export function useSetlistStart(set: SongInSetlist | null | undefined, play: Son
       setBegun(n);
       const now = live.current;
       if (!canPlay) return now.set?.go(1, true);
-      alone.current = !!start?.wait;
+      alone.current = !!start?.wait || !!now.set?.goesOn;
       now.play.playBar(0);
     };
     if (canPlay && !start?.wait) {
       go();
       return;
     }
-    const id = window.setTimeout(go, canPlay ? BETWEEN_MS : NOTHING_MS);
-    // The phone locked meanwhile: a count nobody sees is not given, the recording starts at once.
-    const see = () => {
-      if (document.visibilityState !== 'hidden') return;
+    let id = 0;
+    let away = 0;
+    const wait = () => {
       window.clearTimeout(id);
-      setBegun(n);
-      if (canPlay && isFile(live.current.play.source)) playPracticeSong();
+      if (document.visibilityState !== 'hidden') {
+        if (away && Date.now() - away > AWAY_MS) setStopped(n);
+        else id = window.setTimeout(go, canPlay ? BETWEEN_MS : NOTHING_MS);
+        away = 0;
+      } else if (!canPlay) go();
+      else if (isFile(live.current.play.source)) {
+        // The phone is locked: a count nobody sees is not given, the recording starts at once (a
+        // phone may stop the page's own clock as soon as nothing is heard).
+        setBegun(n);
+        alone.current = true;
+        playPracticeSong();
+      } else away = Date.now(); // Nothing to hear: it waits for somebody to read it.
     };
-    document.addEventListener('visibilitychange', see);
+    wait();
+    document.addEventListener('visibilitychange', wait);
     return () => {
       window.clearTimeout(id);
-      document.removeEventListener('visibilitychange', see);
+      document.removeEventListener('visibilitychange', wait);
     };
   }, [n, due, canPlay, nothing]); // eslint-disable-line react-hooks/exhaustive-deps
 

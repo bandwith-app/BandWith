@@ -13,6 +13,7 @@ import { useT } from '@/lib/i18n';
 import { sectionLabel } from '@/lib/songFormat';
 import { transposeChart } from '@/lib/transpose';
 import { useTranspose } from './Transpose';
+import { FULL } from '@/lib/songPage/drawnCell';
 import { chartSource, chartSummary, chordFits, chordFontSize, closingSign, type ChartPick, type ChordChartProps } from './ChordChart';
 
 /** The editor: the bar, or the section's name, whose tools are open. */
@@ -267,7 +268,7 @@ export const ChordChartPage: React.FC<ChordChartProps> = ({ chart: original, cel
   const plain = plainWords(tr);
   return (
     <div className="w-full" style={{ containerType: 'inline-size', fontSize: size }}>
-      <div className={className ?? 'max-w-3xl mx-auto w-full flex flex-col gap-6 pt-4'} style={{ fontSize: oneSize(chart, size), lineHeight: 1.2 }} data-chart-size={size}>
+      <div className={className ?? 'max-w-3xl mx-auto w-full flex flex-col gap-6 pt-4'} style={{ fontSize: oneSize(chart, size), lineHeight: 1.2 }} data-chart-size={size} {...{ [FULL]: cells ? '' : undefined }}>
         {showSummary && summary && <p className={cn('bw-label-sm normal-case', muted)}>{summary}</p>}
         {chart.sections.map((s, i) => {
           const times = Math.max(1, ...s.bars.map((_, j) => played.get(`${i}:${j}`) ?? 0));
@@ -277,7 +278,7 @@ export const ChordChartPage: React.FC<ChordChartProps> = ({ chart: original, cel
           // The standard names in the reader's language, as over the words.
           const name = s.label && s.label.length > 2 ? sectionLabel(s.label, tr) : s.label;
           return (
-            <section key={i} data-chart-section={i} className="flex flex-col gap-1" aria-label={name ? tr('Section {name}', { name }) : undefined}>
+            <section key={i} data-chart-section={cells?.[i]?.[0]?.split(':')[0] ?? i} className="flex flex-col gap-1" aria-label={name ? tr('Section {name}', { name }) : undefined}>
               {(s.label || words.length > 0 || pick) && (
                 <h3 data-chart-name={i} {...pick?.section(i)} className={cn('bw-label-md uppercase flex flex-wrap items-center gap-2', muted, pick && 'self-start min-h-11 min-w-11 -ml-2 px-2 rounded-[8px] cursor-pointer', pick?.section(i)['data-picked'] && PICKED)}>
                   {/* A one-letter iReal mark is a rehearsal letter in a box; a name stays a heading. */}

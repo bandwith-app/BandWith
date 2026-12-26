@@ -20,7 +20,8 @@ import { ChordChartView } from './ChordChart';
 import { ScoreView } from './ScoreView';
 import { ScorePane } from '@/app/components/score/ScorePane';
 import type { SongScore } from '@/lib/score/parts';
-import { SONG_PREFS, songPrefsChanged } from '@/lib/songPage/prefs';
+import { SONG_PREFS, songPrefsChanged, useRepeatSigns } from '@/lib/songPage/prefs';
+import { hasRoad, writtenOut } from '@/lib/songPage/play';
 import { LyricsText } from './LyricsViewer';
 import { useTranspose } from './Transpose';
 import { cn } from './utils';
@@ -249,20 +250,23 @@ export const SongBody: React.FC<{
 }> = ({ song, view, size, muted = 'text-muted-foreground', line = 'border-border', className, chartClassName, showLegend = true, songId, title, page }) => {
   const t = useT();
   const shown = resolveView(view, song);
+  const signs = useRepeatSigns();
+  // Without repeat signs: every bar, in the order it is played, each with the name of the bar it is written in.
+  const full = React.useMemo(() => (!signs && song.chart && hasRoad(song.chart) ? writtenOut(song.chart) : null), [signs, song.chart]);
   if (!shown) return <p className={cn('bw-body-lg', muted)}>{t('No lyrics for this song yet.')}</p>;
   if (shown === 'score' && song.digital) return <ScorePane song={{ ...song, digital: song.digital }} size={size} muted={muted} songId={songId} title={title} />;
   // The score uploaded to the song (case 46): the file itself.
   if (shown === 'score' && song.score) return <ScoreView score={song.score} songId={songId} title={title} />;
   if (shown === 'structure') {
     return song.chart ? (
-      <ChordChartView page={page} chart={song.chart} size={size} muted={muted} line={line} className={chartClassName} showLegend={showLegend} showSummary={!page} />
+      <ChordChartView page={page} chart={full?.chart ?? song.chart} cells={full?.cells} size={size} muted={muted} line={line} className={chartClassName} showLegend={showLegend} showSummary={!page} />
     ) : (
       <LyricsStructure lyrics={song.lyrics || ''} size={size} muted={muted} line={line} className={className} page={page} />
     );
   }
   if (shown === 'chords' && !/\[[A-G]/.test(song.lyrics || '') && song.chart) {
     // No chords in the lyrics: the chart is what there is to play.
-    return <ChordChartView chart={song.chart} size={size} muted={muted} line={line} className={chartClassName} showLegend={showLegend} />;
+    return <ChordChartView chart={full?.chart ?? song.chart} cells={full?.cells} size={size} muted={muted} line={line} className={chartClassName} showLegend={showLegend} />;
   }
   return <LyricsText lyrics={song.lyrics} size={size} muted={muted} className={className} hideChords={shown === 'lyrics'} showLegend={showLegend} whole={page} />;
 };
