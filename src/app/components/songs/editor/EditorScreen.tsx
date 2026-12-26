@@ -14,7 +14,9 @@ import { useRailLayout } from '@/lib/deviceRegions';
 import { useT } from '@/lib/i18n';
 import type { Song } from '@/lib/services/songs';
 import type { SongStep } from '@/lib/songEdit';
+import { normalizeLyrics } from '@/lib/songFormat';
 import type { ImportedSong } from '@/lib/songImport';
+import { replaceWords } from '@/lib/songPage/words';
 import { AnalyzeAudioSheet } from '../AnalyzeAudio';
 import { useChordPlacer } from '../ChordEditor';
 import type { SongEdit } from '../useSongEdit';
@@ -27,7 +29,7 @@ import { useSteadyTaps } from './steadyTaps';
 import { useBars } from './useBars';
 import { useDraftSteps } from './useDraftSteps';
 import { useWordsBox } from './useWordsBox';
-import { LostChords, SectionChords, WordsBar, WordsTools } from './WordsTools';
+import { LostChords, lostText, SectionChords, WordsBar, WordsTools } from './WordsTools';
 
 /*
  * The song's editor, one for everyone (Repertoire 2.0, block 3; behind
@@ -225,7 +227,10 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({ edit, pane, step, st
 
   const take = ({ song, score, recording }: Taken) => {
     setImporting(null);
-    const patch = edit.importPatch(song);
+    // The same words without chords (a page copied, a .txt): the song's chords stay on them.
+    const words = song.lyrics ? replaceWords(normalizeLyrics(draft.lyrics), normalizeLyrics(song.lyrics)) : null;
+    const lost = words?.lost ?? [];
+    const patch = edit.importPatch(words ? { ...song, lyrics: words.text } : song);
     edit.setDraft((d) => ({
       ...d,
       ...patch.to,
@@ -235,7 +240,7 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({ edit, pane, step, st
     // Each part goes where it is edited, and Undo there takes it out again.
     const to: EditorTab = song.lyrics || song.times ? 'words' : song.chart ? 'chart' : 'details';
     go(to, to === 'details' ? undefined : patch);
-    showAppToast(t('Added. Save to keep it'), 'success');
+    showAppToast(lost.length ? lostText(t, lost) : t('Added. Save to keep it'), lost.length ? 'info' : 'success');
   };
   const paste = (song: ImportedSong) => take({ song });
 
@@ -337,6 +342,7 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({ edit, pane, step, st
         {notice}
       </div>
     );
+  const name = draft.title.trim() || loaded.title || t('New song');
   return (
     <>
       <div ref={root} {...steady} data-testid="song-editor" data-editor={tab} data-wide={wide || undefined} className="bw-song-editing relative flex-1 min-h-0 w-full flex flex-col overflow-hidden @container">
@@ -346,7 +352,7 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({ edit, pane, step, st
               <NavBackButton pane={pane} onClick={back} label={t('Close the editor')} icon={<X />} size="sm" />
             </span>
             <span className="flex-1 min-w-0 flex flex-col gap-0.5">
-              <h1 className="bw-h3 !leading-[1.05] line-clamp-2 [overflow-wrap:anywhere]">{draft.title.trim() || loaded.title || t('New song')}</h1>
+              <h1 className={cn('bw-h3 !leading-[1.05] line-clamp-3 [overflow-wrap:anywhere]', name.length > 30 && '!text-[17px]')}>{name}</h1>
               <span className="bw-label-xs normal-case text-muted-foreground line-clamp-2">{mine ? t('Only you') : isNew ? t('New, for the band') : t('Editing for the band')}</span>
             </span>
             {tabsInHead && (
@@ -379,7 +385,7 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({ edit, pane, step, st
               {t('Save')}
             </PillButton>
           </header>
-          <div data-editor-strip className="px-4 pb-2 empty:pb-0">
+          <div data-editor-strip className="px-4 pt-1 pb-2 empty:py-0">
             <SaveStatus save={persist} />
           </div>
           {wide && tab === 'words' && (

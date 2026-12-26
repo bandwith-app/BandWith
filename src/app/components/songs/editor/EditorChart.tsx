@@ -109,7 +109,7 @@ export const EditorChart: React.FC<{
       <div className="flex items-center gap-2 pl-4 pr-2 py-2 rounded-[16px] bg-card text-card-foreground">
         <FileMusic className="w-5 h-5 shrink-0 mr-1" aria-hidden />
         <span className="flex-1 min-w-0 flex flex-col gap-0.5">
-          <span className="bw-body-lg truncate">{chart.title || t('Chord chart')}</span>
+          <span className="bw-body-lg line-clamp-2 [overflow-wrap:anywhere]">{chart.title || t('Chord chart')}</span>
           <span className="bw-body-sm text-muted-foreground [overflow-wrap:anywhere]">
             {countOf(count)}
             {played > count && ` · ${t('{count} played', { count: played, context: 'bars' })}`}

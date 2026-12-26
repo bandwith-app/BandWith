@@ -585,3 +585,16 @@ describe('useStageRegia (stage manager mode)', () => {
     expect(playbackMock).toHaveBeenLastCalledWith(false);
   });
 });
+
+describe('a file taken off the device elsewhere', () => {
+  it('while the stage manager is on: it is no longer counted as here', async () => {
+    cachedMock.mockResolvedValue(new Set([SONGS[0].audio, SONGS[1].audio]));
+    const { result } = setup();
+    act(() => result.current.turnOn());
+    await waitFor(() => expect(result.current.cached.size).toBe(2));
+    cachedMock.mockResolvedValue(new Set([SONGS[1].audio]));
+    act(() => void window.dispatchEvent(new Event('bw:saved-audio')));
+    await waitFor(() => expect([...result.current.cached]).toEqual([SONGS[1].audio]));
+    expect(result.current.audio[SONGS[0].audio!]).toBeUndefined();
+  });
+});

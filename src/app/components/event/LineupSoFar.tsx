@@ -1,18 +1,13 @@
 import React, { useState } from 'react';
 import { ChevronDown } from '@/app/components/icons';
+import { StatusDot, type StatusTone } from '@/app/components/bw/StatusDot';
 import { cn } from '@/app/components/ui/utils';
 import { useT } from '@/lib/i18n';
 import type { LineupPerson, LineupStatus, LineupSummary } from '@/lib/lineupSoFar';
 import { instrumentText } from '@/lib/instruments';
 import { readinessItemLabel } from '@/app/components/event/ReadinessSection';
 
-const DOT: Record<LineupStatus, string> = {
-  in: 'bg-success',
-  // Still open: an empty dot, as the answer isn't there yet.
-  maybe: 'border-[1.5px] border-current',
-  pending: 'border-[1.5px] border-current',
-  out: 'bg-destructive',
-};
+const DOT: Record<LineupStatus, StatusTone> = { in: 'yes', maybe: 'wait', pending: 'wait', out: 'no' };
 
 /** Status dot + label ("● IN", "● PENDING"). */
 export const LineupStatusTag: React.FC<{ status: LineupStatus; className?: string }> = ({ status, className }) => {
@@ -20,7 +15,7 @@ export const LineupStatusTag: React.FC<{ status: LineupStatus; className?: strin
   const label = { in: t('In', { context: 'rsvp' }), maybe: t('Maybe'), pending: t('Pending'), out: t('Declined') }[status];
   return (
     <span className={cn('flex items-center gap-1.5 shrink-0 bw-label-xs uppercase', className)}>
-      <span aria-hidden className={cn('w-2 h-2 rounded-full', DOT[status])} />
+      <StatusDot tone={DOT[status]} />
       {label}
     </span>
   );

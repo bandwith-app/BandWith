@@ -42,6 +42,7 @@ import { StageManagerRow } from '@/app/components/event/StageManagerRow';
 import { personName } from '@/lib/personName';
 import { stageUnitsFor } from '@/lib/stageUnits';
 import { agreedFromQuote, differsFromAgreed, feeNoteOf } from '@/lib/gigAmount';
+import { StatusDot } from '@/app/components/bw/StatusDot';
 import { cn } from '@/app/components/ui/utils';
 import { useRailAction, useRailOwnsChrome } from '@/lib/railActions';
 import { DotText } from '@/app/components/bw';
@@ -187,6 +188,7 @@ import { useWaitingFees } from '@/app/hooks/useWaitingFees';
 import { withWaitingFees } from '@/lib/services/eventFees';
 import { useOverviewEdit, type OverviewToast } from '@/app/components/event/edit/useOverviewEdit';
 import { EventSpots, LINEUP_ON_PAGE, oneFrame, useEventSpotsReady } from '@/app/components/event/EventSpots';
+import { AlsoThatDay, alsoOn } from '@/app/components/event/AlsoThatDay';
 import { WhyYouAreHere } from '@/app/components/notifications/WhyYouAreHere';
 import { spot, spotScope, type SpotLoaded } from '@/lib/spotlight';
 import { EDIT_CARDS, type EditCard, type EditKind } from '@/lib/eventOverviewEdit';
@@ -1460,6 +1462,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     !isPersonalGig && !isQuote && !isPast && !setlistLoading && setlistSongs.some((s) => !!s.audio) ? (
       <OfflineAudioCard
         songs={setlistSongs}
+        bandId={isPersonalGig ? undefined : event.band_id}
         rehearsal={isRehearsal}
         personal={!canLead}
         userId={currentUserId}
@@ -3014,9 +3017,12 @@ export const EventDetail: React.FC<EventDetailProps> = ({
               )}
             </div>
             {offQuote && agreed && (
-              <span className="bw-body-sm text-foreground -mt-2" data-testid="fee-card-off-quote">
-                {t('Not the {total} the client accepted', { total: formatCurrencyExact(agreed.total) })}
-                {feeNote ? ` · ${feeNote}` : ''}
+              <span className="flex items-start gap-1.5 bw-body-sm text-foreground -mt-2" data-testid="fee-card-off-quote">
+                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden />
+                <span className="min-w-0">
+                  {t('Not the {total} the client accepted', { total: formatCurrencyExact(agreed.total) })}
+                  {feeNote ? ` · ${feeNote}` : ''}
+                </span>
               </span>
             )}
             {isAdmin && (activeMembers.length > 0 || depositAmount > 0 || expenseTotal > 0 || (myResolvedFee != null && myResolvedFee > 0)) && (
@@ -3160,7 +3166,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                     {isRehearsal ? t('No one invited yet') : t('No musicians added yet')}
                   </span>
                   <span className="bw-label-xs inline-flex items-center gap-1.5 text-foreground">
-                    <span aria-hidden className="w-2 h-2 rounded-full border-[1.5px] border-current" />
+                    <StatusDot tone="wait" />
                     {t('UNASSIGNED')}
                   </span>
                 </span>
@@ -4223,6 +4229,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                 {/* Above the home indicator: what a notification lights. */}
                 <div role="group" aria-label={isQuote ? t('Are you free?') : isRehearsal ? t('Are you coming?') : t('Are you in?')} {...spot('answer')} data-spot-inset className="rounded-[24px] p-4">
                 <div className={cn('mx-auto w-full', tab ? 'max-w-[1120px] @min-[700px]:px-4' : 'max-w-[640px]')}>
+                  {/* A residency checks each of its nights itself. */}
+                  {!event.seriesId && <AlsoThatDay what={alsoOn(allEvents, { eventId: event.eventId, date: event.date }, t('Event'))} className="pb-2.5" />}
                   {showRsvpCard && event.seriesId ? (
                     <ResidencyAnswerBar
                       seriesId={event.seriesId}
@@ -4566,14 +4574,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                                   </span>
                                 </span>
                                 <span className="flex items-center gap-1.5 bw-label-sm shrink-0">
-                                  <span
-                                    aria-hidden="true"
-                                    className={cn('w-2 h-2 rounded-full', r.status !== 'available' && r.status !== 'unavailable' && 'border-[1.5px] border-current')}
-                                    style={{
-                                      background:
-                                        r.status === 'available' ? 'var(--success)' : r.status === 'unavailable' ? 'var(--destructive-solid)' : 'transparent',
-                                    }}
-                                  />
+                                  <StatusDot tone={r.status === 'available' ? 'yes' : r.status === 'unavailable' ? 'no' : 'wait'} />
                                   {t(deputyStatusLabel(r))}
                                 </span>
                               </button>

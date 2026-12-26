@@ -109,7 +109,11 @@ export function useBars({ chart, stored: saved, words, songKey, shown, wide, onC
   React.useEffect(() => {
     if (!key) return;
     const body = document.querySelector('[data-editor-body]');
-    const show = () => body?.querySelector('[data-picked]')?.scrollIntoView?.({ block: 'nearest' });
+    // Taller than the room over the tools (a phone on its side): its foot, where the chord is.
+    const show = () => {
+      const bar = body?.querySelector<HTMLElement>('[data-picked]');
+      bar?.scrollIntoView?.({ block: bar.offsetHeight > body!.clientHeight ? 'end' : 'nearest' });
+    };
     show();
     if (!body || typeof ResizeObserver === 'undefined') return;
     // The tools and the keyboard take the room after they open.
@@ -202,7 +206,7 @@ export function useBars({ chart, stored: saved, words, songKey, shown, wide, onC
   if (chart && here && sec) {
     const [s, b] = here;
     const act = (label: string, icon: React.ReactNode, go: () => void, off = false) => <IconButton label={label} size="sm" variant="outline" icon={icon} disabled={off} onClick={go} />;
-    const title = (text: string) => <p className="flex-1 min-w-[88px] truncate bw-label-sm text-muted-foreground">{text}</p>;
+    const title = (text: string) => <p className="flex-1 min-w-[88px] line-clamp-2 [overflow-wrap:anywhere] bw-label-sm text-muted-foreground">{text}</p>;
     if (whole) {
       const plays = sectionPlays(sec.bars);
       pad = (

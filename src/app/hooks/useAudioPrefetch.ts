@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { supabase } from '@/lib/supabase';
 import { cachedAudio, downloadAudio } from '@/lib/regiaAudio';
+import { noteSavedAudio } from '@/lib/savedAudioBands';
 import { onConnectionChange } from '@/lib/connection';
 import { LIVE_PACK_CHOICE_EVENT, waitsForWifi } from '@/lib/livePackConsent';
 import { localToday, prefetchSetlistIds, type PrefetchEvent } from '@/lib/audioPrefetch';
@@ -43,16 +44,25 @@ export function useAudioPrefetch(events: PrefetchEvent[], isAdmin: (bandId?: str
       try {
         const { data, error } = await supabase.from('setlist_songs').select('setlist_id, song:songs(audio_url)').in('setlist_id', idsRef.current);
         if (error || !data) return;
-        const bands = new Map<string, string | undefined>();
-        for (const r of data as { setlist_id?: string; song?: { audio_url?: string | null } | null }[]) if (r.song?.audio_url) bands.set(r.song.audio_url, bandOf.current.get(r.setlist_id));
+        /** Every band that plays it: a link can be of two. */
+        const bands = new Map<string, Set<string | undefined>>();
+        for (const r of data as { setlist_id?: string; song?: { audio_url?: string | null } | null }[]) {
+          const ref = r.song?.audio_url;
+          if (ref) bands.set(ref, (bands.get(ref) ?? new Set()).add(bandOf.current.get(r.setlist_id)));
+        }
         const refs = [...bands.keys()];
         const have = await cachedAudio(refs);
+        const note = async (ref: string) => {
+          for (const b of bands.get(ref)!) await noteSavedAudio([ref], b);
+        };
+        for (const ref of have) await note(ref);
         let offline = false;
         for (const ref of refs) {
           if (stopped) return;
           if (have.has(ref)) continue;
           if (waitsForWifi(userId)) return;
-          const result = await downloadAudio(ref, undefined, bands.get(ref));
+          const result = await downloadAudio(ref, undefined, [...bands.get(ref)!][0]);
+          if (result.ok) await note(ref);
           if (!result.ok && result.reason === 'offline') offline = true;
         }
         // Fetched (or the links are broken: the gig's card says why). Lost

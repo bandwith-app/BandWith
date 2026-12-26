@@ -121,6 +121,8 @@ export function setKeepAwake(on: boolean): void {
 }
 
 let keepAwakeUsers = 0;
+/** Someone is being played or read from: Live, a recording, a song's page. Nothing is taken off the device now. */
+export const isKeptAwake = (): boolean => keepAwakeUsers > 0;
 
 /**
  * Keeps the screen on until the returned release is called (outside React:

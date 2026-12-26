@@ -113,6 +113,16 @@ describe('the bar’s height, published', () => {
   });
 });
 
+describe('the bar’s own look', () => {
+  it('offline and not sent: black with white words, never a warning color', () => {
+    render(<OfflineBanner isOnline={false} wasOffline={false} />);
+    const bar = screen.getByRole('status');
+    expect(bar.className).toContain('bg-black text-white');
+    expect(bar.className).not.toMatch(/warning/);
+    expect(bar.querySelector('svg')).toBeTruthy();
+  });
+});
+
 describe('in Live, the bar waits for the next song', () => {
   const Live = ({ song }: { song: string }) => (useShowsStageSong(song), null);
   const page = (online: boolean, song: string | null) => (

@@ -94,4 +94,24 @@ describe('gig gear section', () => {
     render(<GigKitSection eventId="e1" bandId="b1" canEdit tile />);
     expect((await screen.findByRole('button', { name: /^You bring/ })).textContent).toContain('1 needs a look');
   });
+
+  it.each([true, false])('the band’s broken gear: an admin (%s) reads it on the tile, a member only their own', async (canEdit) => {
+    const item = (id: string, owner: string, status = 'available') => ({ id, band_id: 'b1', name: id, status, category: 'Other', quantity: 1, owner_id: owner });
+    svc.load.mockResolvedValue({
+      data: {
+        uses: [{ kit_id: 'k1', event_id: 'e1' }], kits: [kit],
+        links: ['Amp', 'PA'].map((id, i) => ({ kit_id: 'k1', inventory_id: id, position: i })),
+        inventory: [item('Amp', 'u-1'), item('PA', 'u-2', 'maintenance')],
+      },
+      error: null,
+    });
+    render(<GigKitSection eventId="e1" bandId="b1" canEdit={canEdit} tile />);
+    const tile = await screen.findByTestId('tile-kit');
+    // Never "You bring · 1 needs a look" about something that isn't theirs.
+    if (canEdit) expect(tile.textContent).toMatch(/Gear kit.*1 needs a look/);
+    else {
+      expect(tile.textContent).toContain('You bring');
+      expect(tile.textContent).not.toContain('needs a look');
+    }
+  });
 });

@@ -211,6 +211,15 @@ export const VoiceLegend: React.FC<{
     if (mine?.includes(p) && !list.includes(t('you'))) list.push(t('you'));
     return list;
   };
+  const assign = assignment?.onAssign && (
+    <button
+      type="button"
+      onClick={assignment.onAssign}
+      className={cn('min-h-9 px-3 rounded-full border border-current/30 inline-flex items-center whitespace-nowrap', muted)}
+    >
+      {t('Who sings what')}
+    </button>
+  );
   const dims = !!mine && highlight && parts.some((p) => !isMyPart(p, mine));
   return (
     <div
@@ -228,15 +237,7 @@ export const VoiceLegend: React.FC<{
           {who(p).length > 0 && <span className={muted}>· {who(p).join(', ')}</span>}
         </span>
       ))}
-      {assignment?.onAssign && (
-        <button
-          type="button"
-          onClick={assignment.onAssign}
-          className={cn('min-h-9 px-3 rounded-full border border-current/30 inline-flex items-center whitespace-nowrap', muted)}
-        >
-          {t('Who sings what')}
-        </button>
-      )}
+      {mine && assign}
       {/* Everyone / My part (case 54): every line alike, or mine bright and the others dimmed. */}
       {mine && (
         <span className="ml-auto inline-flex items-center gap-1.5">
@@ -263,7 +264,13 @@ export const VoiceLegend: React.FC<{
         </span>
       )}
       {/* Nobody to highlight: the marks themselves. */}
-      {!mine && <AcademyHelpButton article="voice-parts" size="sm" variant="event" className={cn('ml-auto', muted)} />}
+      {!mine && (
+        // Together: the ? never stands on a line of its own.
+        <span className={cn('inline-flex items-center gap-1.5', !assign && 'ml-auto')}>
+          {assign}
+          <AcademyHelpButton article="voice-parts" size="sm" variant="event" className={muted} />
+        </span>
+      )}
       {dims && !seen && (
         <p role="note" className="basis-full flex flex-wrap items-center gap-x-3 gap-y-1 font-sans bw-body-sm normal-case tracking-normal">
           <span className={muted}>{t('Lines you don’t sing are dimmed. Tap Everyone to see them all.')}</span>

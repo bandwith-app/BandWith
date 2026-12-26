@@ -74,7 +74,7 @@ export const HasRow: React.FC<{
       {icon}
     </span>
     <span className="flex-1 min-w-0 flex flex-col justify-center gap-0.5">
-      <span className="bw-body-lg truncate">{name}</span>
+      <span className="bw-body-lg line-clamp-2 [overflow-wrap:anywhere]">{name}</span>
       <span className="bw-body-sm text-muted-foreground line-clamp-2 [overflow-wrap:anywhere]">{use}</span>
     </span>
     <span className="shrink-0 flex items-center">
@@ -92,7 +92,7 @@ export const HasRow: React.FC<{
 export const EditorNote: React.FC<{ icon?: React.ReactNode; action?: React.ReactNode; children: React.ReactNode; className?: string }> = ({ icon, action, children, className }) => (
   <div role="status" className={cn('flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 rounded-[16px] bg-card text-card-foreground [&>svg]:w-5 [&>svg]:h-5 [&>svg]:shrink-0', className)}>
     {icon}
-    <p className="flex-1 min-w-[14ch] bw-body-md">{children}</p>
+    <p className="flex-1 min-w-[14ch] bw-body-md [text-wrap:balance]">{children}</p>
     {action}
   </div>
 );
