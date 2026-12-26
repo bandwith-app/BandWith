@@ -74,6 +74,8 @@ export interface KeptDelete extends KeptGigOff {
   setlistId?: string | null;
   /** Who was on its lineup, when it was known. */
   lineup?: string[];
+  /** When it was deleted here: what somebody else added to it after that is asked about. */
+  at?: string;
 }
 export interface KeptStage {
   eventId: string;
@@ -137,7 +139,7 @@ let tellLate: ((ctx: never, deleted: boolean) => void) | null = null;
 export const setGigOffTeller = (fn: TellSubs | null, late: typeof tellLate = null): void => { tellSubs = fn; tellLate = late; };
 
 const WHEN_AND_WHERE = ['event_date', 'start_time', 'venue_name', 'venue_address'];
-const ROW = 'id, status, event_type, quote_id, title, event_date, date, start_time, time, end_time, load_in_time, soundcheck_time, venue_name, venue_address, venue_city, notes, indoor_outdoor, estimated_guests, performance_minutes, not_needed, dress_code';
+const ROW = 'id, status, event_type, quote_id, setlist_id, title, event_date, date, start_time, time, end_time, load_in_time, soundcheck_time, venue_name, venue_address, venue_city, notes, indoor_outdoor, estimated_guests, performance_minutes, not_needed, dress_code';
 
 /** Where the gig stands on the server; null: it can't be asked. */
 export async function gigStanding(eventId: string): Promise<'on' | 'cancelled' | 'gone' | null> {
@@ -175,6 +177,18 @@ async function surelyGone(p: KeptGigOff): Promise<void> {
 }
 
 export const PRIVATE = ['fee', 'client_name', 'client_phone', 'client_email'];
+/** What would go with it, or be left with no gig, added by somebody else after it was deleted here: none of it changes the gig's own row. */
+const ADDED = [['event_gear_kits', 'assigned_by'], ['transactions', 'created_by'], ['contracts', 'created_by']] as const;
+async function addedSince(p: KeptDelete, row: EventRow): Promise<boolean> {
+  if (!p.at) return false;
+  if (row.setlist_id && row.setlist_id !== p.setlistId) return true;
+  const me = deviceAccount();
+  const found = await Promise.all(ADDED.map(([table, by]) => supabase.from(table).select(by).eq('event_id', p.eventId).gt('created_at', p.at!)));
+  const failed = found.find((r) => r.error);
+  if (failed) throw failed.error;
+  return found.some((r, i) => ((r.data ?? []) as unknown as Record<string, string | null>[]).some((x) => x[ADDED[i][1]] !== me));
+}
+
 /** Somebody has worked on it since it was deleted here: booked (or put back on), another fee or client, somebody added to its lineup. */
 async function workedOnSince(p: KeptDelete, row: EventRow): Promise<boolean> {
   if (!p.opened) return false;
@@ -186,6 +200,7 @@ async function workedOnSince(p: KeptDelete, row: EventRow): Promise<boolean> {
     const now = data.find((r) => r.event_id === p.eventId)?.private;
     if (now && seen.some((c) => c in now && !sameUnit(c, p.opened!, now))) return true;
   }
+  if (await addedSince(p, row)) return true;
   if (!p.lineup) return false;
   const { data, error } = await supabase.from('event_members').select('user_id').eq('event_id', p.eventId);
   if (error) throw error;

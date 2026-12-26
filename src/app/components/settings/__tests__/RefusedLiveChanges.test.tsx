@@ -262,6 +262,25 @@ describe('Settings › Offline & live: what is said over the list is true of eac
     for (const l of named(said(list))) expect(has).toContain(l);
   });
 
+  // Review of Dec 26: put on a gig, or its items changed, after it was deleted here: it says that, not only "changed".
+  const USED = 'It’s now used in {list}, so it wasn’t deleted. Check it, then decide.';
+  const INSIDE = 'Someone changed what’s in it meanwhile, so it wasn’t deleted. Check it, then decide.';
+  it.each([
+    ['put on a gig and in a setlist', { by: ['Harbor Hall (Jan 9)', 'Late set'] }, /^It’s now used in Harbor Hall \(Jan 9\) and Late set, so it wasn’t deleted\./],
+    ['its items changed', { inside: true }, /^Someone changed what’s in it meanwhile, so it wasn’t deleted\./],
+    ['its own row changed', undefined, /^Someone changed it meanwhile, so it wasn’t deleted\./],
+  ])('something to delete, %s: says why, with Delete anyway', (_name, since, why) => {
+    refuse([{ ...gone, rid: 'r1', reason: 'changed', ...(since ? { since } : {}) }]);
+    render(<OfflineLiveSection userId="u-1" />);
+    const row = within(screen.getByRole('region', { name: 'Changes not saved' }).querySelector('li')!);
+    expect(row.getByText(why)).toBeTruthy();
+    expect(row.getByRole('button', { name: /^Delete anyway/ })).toBeTruthy();
+  });
+  it.each(Object.entries({ de, es, fr, it: it_, pt }) as [string, Record<string, string>][])('%s: why it wasn’t deleted, with the list in it', (_lang, words) => {
+    expect(words[USED]).toContain('{list}');
+    expect(words[INSIDE]).toBeTruthy();
+  });
+
   it('the old sentence would not have passed', () => {
     expect(named('Copy what you need, then remove them.')).toEqual(['Copy', 'Remove']);
   });

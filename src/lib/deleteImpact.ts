@@ -11,14 +11,14 @@ export interface ImpactGig {
   date: string;
 }
 
-const gigLabel = (g: ImpactGig) => {
+export const gigLabel = (g: ImpactGig) => {
   const [y, m, d] = g.date.split('-').map(Number);
   const day = y && m && d ? dateName(new Date(y, m - 1, d), { day: 'numeric', month: 'short' }) : '';
   return day ? `${g.title} (${day})` : g.title;
 };
 
 const MAX_NAMED = 5;
-const named = (items: string[]) =>
+export const named = (items: string[]) =>
   items.length > MAX_NAMED
     ? formatList([...items.slice(0, MAX_NAMED), t('{count} more', { count: items.length - MAX_NAMED })])
     : formatList(items);

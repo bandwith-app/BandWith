@@ -4,6 +4,7 @@ import { createPortal } from 'react-dom';
 import { Pause, Play, Square, Timer, X } from '@/app/components/icons';
 import { regiaCueOf, type CueSong } from '@/app/components/event/useRegiaCue';
 import { countedIn, planPlay, planResume } from '@/lib/playSequence';
+import { onDeviceAccountLeaves } from '@/lib/deviceAccount';
 import { firstBarBpm } from '@/lib/tempoMap';
 import { cn } from '@/app/components/ui/utils';
 import { useT } from '@/lib/i18n';
@@ -69,6 +70,10 @@ const styles = new Map<string, CountInStyle>();
 // Bands whose last change couldn't be saved (shown until the next try).
 const styleErrors = new Set<string>();
 const styleListeners = new Set<() => void>();
+onDeviceAccountLeaves(() => {
+  styles.clear();
+  styleErrors.clear();
+});
 
 /**
  * The band's count-in direction (bands.count_in_style), (admins) a way to

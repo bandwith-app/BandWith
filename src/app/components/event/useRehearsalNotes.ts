@@ -87,7 +87,9 @@ export interface RehearsalNotesControls {
   mark: (m: MarkInput) => Marked;
   /** A new note (no id yet) or an edited one. `opened`: the note as the editor opened it (only what changed since is sent). */
   save: (note: RehearsalNote, opened?: RehearsalNote | null) => Kept;
-  remove: (id: string) => Kept;
+  remove: (id: string, was?: RehearsalNote[]) => Kept;
+  /** A note as it is here now, for its delete: on screen, and as last read. */
+  noteSeen?: (id: string) => RehearsalNote[];
   practised: (id: string, value: boolean) => void;
   ok: (id: string, value: boolean) => void;
   /** A blank note for this rehearsal (the composer fills it). */
@@ -277,7 +279,8 @@ export function useRehearsalNotes({ enabled, bandId, eventId, date, userId, isAd
     [draft, queue],
   );
 
-  const remove = useCallback((id: string) => queue({ kind: 'delete', id }), [queue]);
+  const noteSeen = useCallback((id: string) => [notesRef.current, saved].flatMap((list) => list.filter((n) => n.id === id)), [saved]);
+  const remove = useCallback((id: string, was?: RehearsalNote[]) => queue({ kind: 'delete', id, ...(was?.length ? { was } : {}) }), [queue]);
   const practised = useCallback(
     (id: string, value: boolean) => {
       if (userId) tellIfLost(queue({ kind: 'practised', id, userId, value }));
@@ -306,6 +309,7 @@ export function useRehearsalNotes({ enabled, bandId, eventId, date, userId, isAd
     mark,
     save,
     remove,
+    noteSeen,
     practised,
     ok,
     draft,

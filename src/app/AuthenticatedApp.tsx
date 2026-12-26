@@ -297,6 +297,7 @@ import { sendHoldAnswer } from "@/lib/sendHoldAnswer";
 import { withoutGone } from "@/lib/heldDeletes";
 import { GIG_PAID_CHANGED } from "@/lib/services/gigPayment";
 import { UNDO_MS, scheduleDelete } from "@/lib/deferredDelete";
+import { named } from "@/lib/deleteImpact";
 import { clockRange } from "@/lib/clock";
 import type { AnswerSeen } from "@/lib/inboxAnswerSeen";
 import { NotificationDetailModal } from "@/app/components/notifications/NotificationDetailModal";
@@ -782,7 +783,9 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
         const kept = readRefusedLiveOps(user?.id).filter((o) => o.kind === 'delete').pop();
         if (kept?.kind !== 'delete') return;
         setSaveToast({
-          message: kept.reason === 'changed'
+          message: kept.since?.by
+            ? t('{title} is now used in {list}, so it wasn’t deleted. Decide in {place}.', { title: kept.title, list: named(kept.since.by), place })
+            : kept.reason === 'changed'
             ? t('{title} was changed by someone else meanwhile, so it wasn’t deleted. Decide in {place}.', { title: kept.title, place })
             : t('Couldn’t delete “{name}”. It’s back.', { name: kept.title }),
           type: 'error',
@@ -4767,7 +4770,7 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
         const out = await sendOrKeep(
           'delete_event',
           {
-            asSeen: true, eventId: deletedId, title, status, setlistId, subs,
+            asSeen: true, at: new Date().toISOString(), eventId: deletedId, title, status, setlistId, subs,
             opened: await openedForOff(deletedId, openedRow(selectedEvent as EditableEvent), selectedEvent.fromPack),
             lineup: await lineupForOff(deletedId, eventMembersMap[deletedId]?.map((m) => m.userId) ?? (lineupsRead.ids.has(deletedId) ? [] : undefined)),
             ...(bandId ? {} : { personalOf: user?.id }),

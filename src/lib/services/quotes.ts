@@ -1,5 +1,6 @@
 import { chatsGone } from '@/lib/chatsGone';
 import { supabase, getSafeUser } from '../supabase';
+import { onDeviceAccountLeaves } from '../deviceAccount';
 import type {
   Quote as AppQuote,
   QuoteCustomItem,
@@ -178,6 +179,7 @@ type ServiceNames = readonly Pick<CustomService, 'id' | 'name' | 'description'>[
  */
 const bandServicesCache = new Map<string, Promise<ServiceNames | null>>();
 export const clearQuoteLineNamesCache = (): void => bandServicesCache.clear();
+onDeviceAccountLeaves(clearQuoteLineNamesCache);
 // Review 12-20 (3) L4: a saved price list is read again (a service renamed meanwhile).
 onBandPricingSaved((bandId) => { bandServicesCache.delete(bandId); });
 const bandServiceNames = (bandId: string): Promise<ServiceNames | null> => {

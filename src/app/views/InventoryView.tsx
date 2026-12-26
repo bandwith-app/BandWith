@@ -40,6 +40,7 @@ import { KitDetail } from '@/app/components/gear/KitDetail';
 import { KitEditorSheet, UseKitSheet, type KitEditorValue } from '@/app/components/gear/KitSheets';
 import { deleteOp, isGone, useDeleteRefused, withoutGone } from '@/lib/heldDeletes';
 import { flushDeletes, isDeleting, scheduleDelete } from '@/lib/deferredDelete';
+import { gearSeen, kitSeen } from '@/lib/services/deleteUses';
 import { gearDeleteText, gearUpcomingGigs, needsDeleteConfirm, type ImpactGig } from '@/lib/deleteImpact';
 import { DeleteChatSheet } from '@/app/components/chat/DeleteChatSheet';
 import { showAppToast } from '@/lib/appToast';
@@ -344,7 +345,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
     scheduleDelete({
       key: `kit:${kit.id}`,
       label: kit.name,
-      keep: deleteOp('kit', kit, kit.name),
+      keep: deleteOp('kit', kit, kit.name, kitsError || kitsLoading ? null : kitSeen(kit, kitLinks, kitUses)),
       // The page may have closed by the time it is deleted.
       run: async () => {
         const out = await deleteKit(kit.id);
@@ -528,7 +529,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
     scheduleDelete({
       key: `gear:${item.id}`,
       label: item.name,
-      keep: deleteOp('gear', item, item.name),
+      keep: deleteOp('gear', item, item.name, kitsError || kitsLoading ? null : gearSeen(item.id, links, uses)),
       // The page may have closed by the time it is deleted.
       run: async () => {
         const out = await deleteInventoryItem(item.id);

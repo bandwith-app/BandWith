@@ -309,6 +309,7 @@ export const closeSuggestChange = () => {
 onDeviceAccountLeaves(() => {
   closeSongSuggestions();
   closeSuggestChange();
+  unkeptIds.clear();
 });
 const subscribeSuggest = (l: () => void) => {
   suggestListeners.add(l);

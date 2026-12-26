@@ -74,7 +74,7 @@ export function waitingItems(mutations: readonly OfflineMutation[], live: readon
     if (op.kind === 'delete' || op.kind === 'date' || op.kind === 'tap') {
       out.push({
         key: `live-${i}`,
-        group: op.kind === 'delete' && op.what !== 'notices' ? 'repertoire' : 'event',
+        group: op.kind === 'delete' && op.what !== 'notices' && op.what !== 'rehearsalNote' ? 'repertoire' : 'event',
         text: op.kind === 'delete' ? t('Deleted: {title}', { title: op.title }) : t('Your answer to an invite'),
       });
       return;
