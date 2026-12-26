@@ -1,5 +1,4 @@
 import React from 'react';
-import { cn } from '@/app/components/ui/utils';
 import { dotIcon } from '@/app/components/icons/dots';
 import { drawnPath } from '@/lib/songPage/freehand';
 import type { Drawn, Kind } from '@/lib/songPage/pencil';
@@ -55,8 +54,6 @@ export const Highlight: React.FC<{ d: Drawn; turn?: boolean }> = ({ d, turn }) =
 /** A piece of a word that lies on a marker: what it says, where, and how it is written. */
 export interface Letter {
   t: string;
-  /** The band's style on it, for its line under the words. */
-  voice?: string;
   style: React.CSSProperties;
 }
 const WRITTEN = ['fontFamily', 'fontSize', 'fontWeight', 'fontStyle', 'fontFeatureSettings', 'letterSpacing', 'textTransform'] as const;
@@ -68,14 +65,13 @@ export function letterOf(r: Range, root: HTMLElement): Letter {
   const css = getComputedStyle(e);
   return {
     t: String(r),
-    voice: [...(e.closest('[class*="bw-voice-"]')?.classList ?? [])].find((c) => c.startsWith('bw-voice-')),
     style: { left: (b.left - o.left) / z, top: (b.top - o.top) / z, lineHeight: `${b.height / z}px`, ...Object.fromEntries(WRITTEN.map((k) => [k, css[k]])) },
   };
 }
-/** The words on a marker, written again in black: only seen on the dark page, and never a second time by who hears it, looks for them or copies them. */
+/** The words on a marker, written again in black: only seen on the dark page, and never a second time by who hears it, looks for them or copies them. The line of the band's style shows under the marker by itself. */
 export const Again: React.FC<{ letters: Letter[] }> = ({ letters }) => (
   <div data-again>
-    {letters.map((l, i) => <span key={i} data-t={l.t} className={cn('absolute whitespace-pre', l.voice)} style={l.style} />)}
+    {letters.map((l, i) => <span key={i} data-t={l.t} className="absolute whitespace-pre" style={l.style} />)}
   </div>
 );
 /** Everything but the highlighter. */

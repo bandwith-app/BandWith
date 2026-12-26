@@ -254,9 +254,6 @@
 .dark .bw-marker > [data-again] {
   display: block;
   color: #000;
-  --voice-v2: #0147ff;
-  --voice-bv: #00735a;
-  --voice-sp: #5c5c5c;
 }
 .bw-marker > [data-again] > span::before {
   content: attr(data-t);
