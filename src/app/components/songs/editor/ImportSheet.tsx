@@ -95,7 +95,7 @@ export const ImportSheet: React.FC<{
     setFound(f);
     setOn({
       words: takeWords,
-      times: fitting || (takeWords && !!times && !timesFor.cut && !timesFor.timed),
+      times: (fitting && (only || !timesFor.timed)) || (takeWords && !!times && !timesFor.cut && !timesFor.timed),
       chart: !!bars && (only || !chart),
       score: !!f.score && (only || !hasScore),
       recording: !!f.recording && (only || !hasRecording),
@@ -252,7 +252,7 @@ export const ImportSheet: React.FC<{
               >
                 <FileMusic className="w-5 h-5 shrink-0" aria-hidden />
                 <span className="flex-1 min-w-0 flex flex-col gap-0.5">
-                  <span className="bw-body-lg truncate">{received}</span>
+                  <span className="bw-body-lg line-clamp-2 [overflow-wrap:anywhere]">{received}</span>
                   <span className="bw-body-sm text-muted-foreground">{t('Opened with BandWith')}</span>
                 </span>
               </button>

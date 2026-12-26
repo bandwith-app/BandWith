@@ -105,6 +105,10 @@
   content: attr(data-empty);
   opacity: 0.7;
 }
+/* The brackets of a line of chords: there, but the chords are read first. */
+.bw-words-drawn [data-quiet] {
+  opacity: 0.3;
+}
 /* The voices as on the page, without moving a letter: the plain word keeps the
    place, the styled one lies over it. */
 .bw-words-drawn :is(.bw-voice-bv, .bw-voice-sp) {
@@ -171,5 +175,26 @@
   .bw-song-editing > [data-editor-foot="picker"] form > button[type="submit"] svg {
     width: 20px;
     height: 20px;
+  }
+}
+/* A phone on its side: what is played and Done go beside the bar's name, so the bar stays in view. */
+@media (orientation: landscape) and (max-height: 500px) and (min-width: 560px) {
+  [data-bars-pad="road"] {
+    flex-flow: row wrap;
+    align-items: center;
+    gap: 8px 12px;
+  }
+  [data-bars-pad="road"] > * {
+    flex: 1 0 100%;
+    order: 1;
+  }
+  [data-bars-pad="road"] > :first-child {
+    flex: 1 1 0;
+    order: 0;
+  }
+  [data-bars-pad="road"] > :last-child {
+    flex: 0 1 auto;
+    order: 0;
+    max-width: 45%;
   }
 }

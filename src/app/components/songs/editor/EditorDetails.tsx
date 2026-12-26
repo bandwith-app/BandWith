@@ -74,7 +74,12 @@ export const EditorDetails: React.FC<EditorDetailsProps> = ({ edit, wide, laptop
 
   const openWay = (way: keyof typeof ways) => {
     setWays((w) => ({ ...w, [way]: true }));
-    window.setTimeout(() => root.current?.querySelector<HTMLInputElement>(`[data-way="${way}"] input`)?.focus(), 30);
+    window.setTimeout(() => {
+      const at = root.current?.querySelector<HTMLElement>(`[data-way="${way}"]`);
+      at?.querySelector('input')?.focus({ preventScroll: true });
+      // Whole, with its label: a focus alone left it half under the parts at the bottom.
+      at?.scrollIntoView?.({ block: 'nearest' });
+    }, 30);
   };
   const youtube = !!draft.youtubeUrl || !!ways.youtube;
   const spotify = !!draft.spotify || !!ways.spotify;
@@ -191,7 +196,7 @@ export const EditorDetails: React.FC<EditorDetailsProps> = ({ edit, wide, laptop
       </p>
     ) : null;
   const linkField = (slot: 'audio' | 'score') => (
-    <div data-way={slot === 'audio' ? 'recordingLink' : 'scoreLink'}>
+    <div data-way={slot === 'audio' ? 'recordingLink' : 'scoreLink'} className="scroll-my-4">
       <PillField
         type="url"
         label={slot === 'audio' ? t('Recording link') : t('Score link')}
@@ -218,12 +223,12 @@ export const EditorDetails: React.FC<EditorDetailsProps> = ({ edit, wide, laptop
         {replacing(draft.audio)}
       </div>
       {youtube && (
-        <div data-way="youtube">
+        <div data-way="youtube" className="scroll-my-4">
           <PillField label={t('YouTube video')} icon={<Youtube className="w-5 h-5" />} type="url" value={draft.youtubeUrl} onChange={(e) => set('youtubeUrl', e.target.value)} placeholder="https://" autoComplete="off" />
         </div>
       )}
       {spotify && (
-        <div data-way="spotify">
+        <div data-way="spotify" className="scroll-my-4">
           <PillField label={t('Spotify')} icon={<Music2 className="w-5 h-5" />} type="url" value={draft.spotify} onChange={(e) => set('spotify', e.target.value)} placeholder="https://" autoComplete="off" />
         </div>
       )}

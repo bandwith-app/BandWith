@@ -151,11 +151,24 @@ test.describe('voice parts in Live mode', () => {
     await expect(box).toBeVisible();
     await expect(box).toHaveValue(/All the way home/);
     expect(await box.inputValue()).not.toMatch(/\{\/?(bv|v2|all|sp)\}/);
-    await expect(app.page.getByText(app.t('{n} lines have a voice part. They stay on their lines when you edit the words.', { n: 4 }))).toBeVisible();
+    // 2.0: the old editor said it in words ("4 lines have a voice part…"). Now every voice is seen on its own
+    // line while writing, with the legend over the words.
+    const drawn = (v: string) => form.locator(`.bw-words-drawn [data-voice="${v}"]`).filter({ visible: true });
+    const legend = form.getByRole('group', { name: app.t('Voice parts') });
+    for (const [key, ctx] of [['2nd voice'], ['Backing', 'voice'], ['All', 'voice'], ['Spoken']] as const)
+      await expect(legend).toContainText(app.t(key, ctx ? { context: ctx } : undefined));
+    await expect(drawn('bv')).toHaveText(['(ooh, yeah)']);
+    await expect(drawn('v2')).toHaveText(['Hudson lights are calling']);
+    await expect(drawn('all')).toHaveText(['All the way home']);
+    await expect(drawn('sp')).toHaveText(['Count it, Brooklyn']);
     await app.check('Song editor Words, voice parts kept');
 
     // Fix a word in the line everyone sings: it stays "all".
     await box.fill((await box.inputValue()).replace('All the way home', 'All the way back home'));
+    // Said at once, before it is saved: the voices are still on their lines.
+    await expect(drawn('all')).toHaveText(['All the way back home']);
+    await expect(drawn('bv')).toHaveText(['(ooh, yeah)']);
+    await expect(drawn('sp')).toHaveText(['Count it, Brooklyn']);
     await saveSongSection(app);
     await expect.poll(async () => String((await app.readDb()).songs.find((s) => s.title === 'Paper Boats')!.lyrics)).toContain('All the way back home');
     const db = await app.readDb();
