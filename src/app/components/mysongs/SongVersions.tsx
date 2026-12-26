@@ -4,6 +4,7 @@ import { FormError, PillButton } from '@/app/components/bw/Form';
 import { Toggle } from '@/app/components/bw/Toggle';
 import { Check, ChevronDown, ChevronRight, Clock, Lock, Users } from '@/app/components/icons';
 import { ROW_TITLE } from '@/app/components/home/HomeLabel';
+import { copyTranspose } from '@/app/components/ui/Transpose';
 import { cn } from '@/app/components/ui/utils';
 import { showAppToast } from '@/lib/appToast';
 import { t, useT } from '@/lib/i18n';
@@ -14,6 +15,8 @@ import { readRepertoire } from '@/lib/offline/repertoire';
 import type { BandWithMembers } from '@/lib/services/bands';
 import { bringSongs, getSongLinks, proposeSong, type SongLink } from '@/lib/services/mySongs';
 import { getSong, type Song } from '@/lib/services/songs';
+import { readLayerAhead } from '@/lib/services/personalLayer';
+import { copiedMarksHere } from '@/lib/songPage/myMarks';
 import { userMessage } from '@/lib/userError';
 import { bothChanged, versionWords } from './PartValue';
 
@@ -44,11 +47,14 @@ export const readWhole = async (song: Song, userId: string | null | undefined): 
   return kept?.songs.find((s) => s.id === song.id) ?? null;
 };
 
-/** Mine, made from a band's song: private, whole, ready to open. */
+/** Mine, made from a band's song: private, whole, ready to open. It opens in place, so what I wrote on it and my key are read before, not after. */
 export const makeMyVersion = async (song: Song): Promise<{ song: Song | null; error: string | null }> => {
   const made = await bringSongs(song.band_id, { songIds: [song.id] });
   const link = made.data && (await getSongLinks()).data?.find((l) => l.source_song_id === song.id);
-  const mine = (link && (await getSong(link.song_id)).data) || null;
+  const [whole] = link ? await Promise.all([getSong(link.song_id), copiedMarksHere(), readLayerAhead(link.song_id)]) : [];
+  const mine = whole?.data ?? null;
+  // One I had already keeps its own key.
+  if (mine && made.data?.added) copyTranspose(song.id, mine.id);
   if (mine) showAppToast(t('Your version is in My songs'), 'success');
   return { song: mine, error: mine ? null : userMessage(made.error, t('Couldn’t make your version. Try again.')) };
 };

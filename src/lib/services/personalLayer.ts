@@ -34,6 +34,7 @@ export interface PersonalFile {
 export const PERSONAL_CHANGED = 'bw:personal-layer-changed';
 export const notifyPersonalChanged = (songId: string) => changed(songId);
 const changed = (songId: string) => {
+  if (ahead?.songId === songId) ahead = null;
   try {
     window.dispatchEvent(new CustomEvent(PERSONAL_CHANGED, { detail: { songId } }));
   } catch {
@@ -65,6 +66,13 @@ export const fetchPersonalLayer = async (songId: string) => {
     files: (f.data as PersonalFile[] | null) ?? [],
     error: n.error || f.error || null,
   };
+};
+
+/** Read before its page opens, so my notes are on it from the start. */
+let ahead: { songId: string; notes: PersonalNote[]; files: PersonalFile[] } | null = null;
+export const readLayerAhead = async (songId: string): Promise<void> => {
+  const r = await fetchPersonalLayer(songId).catch(() => null);
+  if (r && !r.error) ahead = { songId, notes: r.notes, files: r.files };
 };
 
 /** A note written with no signal and not sent yet: it lives only in the outbox. */
@@ -203,7 +211,7 @@ export function usePersonalLayer(songId?: string | null) {
           return;
         }
         // No signal: my notes and files kept in a live pack (plan §3.1).
-        const kept = await packedLayer(songId);
+        const kept = (await packedLayer(songId)) ?? (ahead?.songId === songId ? ahead : null);
         if (alive) {
           if (kept) setState({ songId, notes: mine(kept.notes as PersonalNote[]), files: kept.files as PersonalFile[] });
           else setState((prev) => ({ songId, notes: mine(prev.songId === songId ? prev.notes : []), files: prev.songId === songId ? prev.files : [] }));
@@ -219,6 +227,7 @@ export function usePersonalLayer(songId?: string | null) {
       window.removeEventListener(PERSONAL_CHANGED, on);
     };
   }, [songId]);
+  if (songId && state.songId !== songId && ahead?.songId === songId) return ahead;
   return state.songId === songId ? state : { songId: songId ?? null, notes: [], files: [] };
 }
 
