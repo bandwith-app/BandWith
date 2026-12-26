@@ -287,9 +287,7 @@ export const ShareGigSheet: React.FC<ShareGigSheetProps> = ({ open, onClose, eve
         title={t('Share this gig')}
         className="bw-sheet-roomy"
         footer={
-          // The sheet is dark in both themes: its buttons take the dark palette too (an outline in the
-          // light theme's ink was lost on it). Where the sheet is short and wide: one row, so the
-          // card and the settings keep their room.
+          // Where the sheet is short and wide: one row, so the card and the settings keep their room.
           <div className={cn('flex gap-2', oneRow ? 'flex-row' : 'flex-col')}>
             <PillButton
               variant="primary"
@@ -362,9 +360,9 @@ export const ShareGigSheet: React.FC<ShareGigSheetProps> = ({ open, onClose, eve
       {open && onDeck && typeof document !== 'undefined' &&
         createPortal(
           <div
-            className="bw-share-display dark fixed inset-x-0 top-0 flex items-center justify-center bg-sheet text-sheet-foreground"
+            className="bw-share-display fixed inset-x-0 top-0 flex items-center justify-center bg-background text-foreground"
             style={{
-              // Down to the Deck: the fold's band is dark too, one piece with the sheet under it.
+              // Down to the Deck: the fold's band too, one piece with the sheet under it.
               height: 'var(--bw-deck-top, 50dvh)',
               paddingTop: 'calc(var(--safe-top, 0px) + 12px)',
               paddingBottom: 'calc(var(--bw-deck-top, 50dvh) - var(--bw-display-h, 50dvh) + 16px)',

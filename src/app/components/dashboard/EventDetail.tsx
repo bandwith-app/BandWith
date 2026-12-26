@@ -105,7 +105,7 @@ import { useRehearsalNotes } from '@/app/components/event/useRehearsalNotes';
 import { useBandNotes } from '@/app/components/event/useBandNotes';
 import type { EarlierNotes } from './FromLastTime';
 import { rehearsalSongsTitle } from '@/lib/rehearsalSongsTitle';
-import { GigTabs } from './GigTabs';
+import { SegmentedTabs } from '@/app/components/bw/SegmentedTabs';
 import { fromLastTime } from '@/lib/toPractise';
 import { useBandFlag } from '@/lib/flags';
 import { useLiveV2 } from '@/lib/liveV2';
@@ -4464,16 +4464,17 @@ export const EventDetail: React.FC<EventDetailProps> = ({
 
               {/* ─── iPad: gig workspace tabs ─── */}
               {tab && (
-                <GigTabs
+                <SegmentedTabs
+                  variant="fit"
                   label={t('Gig workspace')}
                   value={tab}
                   onChange={setGigTab}
-                  className={cn(spanAll, tab === 'overview' && 'w-fit')}
+                  className={spanAll}
                   tabs={[
-                    ['overview', t('OVERVIEW')],
-                    ['setlist', t('SETLIST')],
-                    ...(riderHidden ? [] : ([['rider', t('RIDER & STAGE')]] as [typeof gigTab, string][])),
-                    ...(isAdmin ? ([['money', t('MONEY')]] as [typeof gigTab, string][]) : []),
+                    { value: 'overview' as typeof gigTab, label: t('OVERVIEW') },
+                    { value: 'setlist' as typeof gigTab, label: t('SETLIST') },
+                    ...(riderHidden ? [] : [{ value: 'rider' as typeof gigTab, label: t('RIDER & STAGE') }]),
+                    ...(isAdmin ? [{ value: 'money' as typeof gigTab, label: t('MONEY') }] : []),
                   ]}
                 />
               )}

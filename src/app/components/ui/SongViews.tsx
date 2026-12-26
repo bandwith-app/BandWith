@@ -33,6 +33,7 @@ import { signsOnBoxes } from '@/lib/songPage/bandSigns';
 import { signText } from '@/lib/songPage/signWords';
 import { StyleNamesProvider } from './VoiceParts';
 import { cn } from './utils';
+import { SegmentedTabs } from '@/app/components/bw/SegmentedTabs';
 
 const VIEW_KEY = 'bw-song-view';
 /** On songs with a digital score: 'score', or 'text' for the view kept in VIEW_KEY. */
@@ -159,13 +160,15 @@ export const SongViewTabs: React.FC<{
   view: SongView;
   onChange: (v: SongView) => void;
   className?: string;
-  /** Classes of the selected and the other tabs (Stage mode is always dark). */
+  /** Stage only (always dark): classes of the selected and the other tabs. Elsewhere: the app's own tabs. */
   on?: string;
   off?: string;
-}> = ({ song, view, onChange, className, on = 'bg-foreground text-background', off = 'text-muted-foreground' }) => {
+}> = ({ song, view, onChange, className, on, off }) => {
   const t = useT();
   const views = availableViews(song);
   if (views.length < 2) return null;
+  const nameOf = (v: SongView) => (v === 'score' && song.digital ? t('Score', { context: 'music' }) : songViewLabel(v, t));
+  if (!on) return <SegmentedTabs variant="fit" label={t('Song view')} value={view} onChange={onChange} className={className} tabs={views.map((v) => ({ value: v, label: nameOf(v) }))} />;
   return (
     <div role="tablist" aria-label={t('Song view')} className={cn('flex items-center gap-1', className)}>
       {views.map((v) => (
@@ -177,7 +180,7 @@ export const SongViewTabs: React.FC<{
           onClick={() => onChange(v)}
           className={cn('min-h-9 px-3 rounded-full bw-label-sm transition-colors whitespace-nowrap', view === v ? on : off)}
         >
-          {v === 'score' && song.digital ? t('Score', { context: 'music' }) : songViewLabel(v, t)}
+          {nameOf(v)}
         </button>
       ))}
     </div>
