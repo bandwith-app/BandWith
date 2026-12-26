@@ -237,7 +237,7 @@ const basics: AreaText = {
             "**Añade tu primera fecha**: un concierto o un ensayo ([[create-a-gig]]).",
           ],
         },
-        { type: "note", tone: "tip", text: "¿Vienes del creador de setlists de bandwith.fun? La página muestra cuántas canciones vienen contigo, y tu nueva banda tiene ese setlist." },
+        { type: "note", tone: "tip", text: "¿Vienes del creador de setlists de bandwith.fun? La página muestra cuántas canciones vienen contigo, y tu nueva banda tiene esa setlist." },
         { type: "p", text: "La foto pasa a ser el logo de la banda: aparece en la tarjeta de la banda, en el selector de bandas y en los PDF de los presupuestos. Puedes cambiarla después ([[band-logo-and-details]]). La primera vez que entras como admin se abre el tour de bienvenida ([[welcome-tour]])." },
       ],
     },

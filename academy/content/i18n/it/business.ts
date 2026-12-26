@@ -1395,7 +1395,7 @@ const business: AreaText = {
           title: "Spuntarle (tutti)",
           items: [
             "Tocca una cosa da fare per spuntarla; toccala di nuovo per togliere la spunta.",
-            "In cima alla sezione c’è **{done} di {total} completate**. Ogni riga mostra chi la fa e **Scade il {date}**, o **Era per il {date}** quando il suo giorno è passato.",
+            "In cima alla sezione c’è **{done} su {total} completate**. Ogni riga mostra chi la fa e **Scade il {date}**, o **Era per il {date}** quando il suo giorno è passato.",
           ],
         },
         { type: "p", text: "Tutti quelli dell’evento vedono le stesse cose da fare, e le spunte si aggiornano per tutti. Quelle ancora aperte contano nella preparazione del gig, e nella pagina **Band** la riga **Cose da fare** dice quante scadono questa settimana o sono in ritardo." },
