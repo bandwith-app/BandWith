@@ -103,6 +103,20 @@ describe('the phone’s new gig: one page (2.0)', () => {
     expect(onCreate).not.toHaveBeenCalled();
   });
 
+  it('with the phone’s text enlarged the hint scrolls with the form; said after the tap, it is beside Create', () => {
+    document.body.classList.add('bw-large-text');
+    try {
+      open();
+      const inForm = () => !!screen.getByTestId('gig-date-needed').closest('.overflow-y-auto');
+      expect(inForm()).toBe(true);
+      fireEvent.click(bar());
+      expect(screen.getByRole('alert').textContent).toBe('Pick the day to create the gig. The rest can wait.');
+      expect(inForm()).toBe(false);
+    } finally {
+      document.body.classList.remove('bw-large-text');
+    }
+  });
+
   it('with the day, what is missing is said and never blocks', () => {
     const d = draftAt(0, 4);
     d.state.details.venue = '';

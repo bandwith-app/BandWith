@@ -104,6 +104,18 @@ describe('EventDetail answer bar', () => {
     expect(screen.queryByTestId('also-that-day')).toBeNull();
   });
 
+  it('with the phone’s text enlarged the question goes in the page, what else that day has stays beside the answers', () => {
+    document.body.classList.add('bw-large-text');
+    try {
+      render(<EventDetail {...base} event={ev()} allEvents={[ev(), ev({ id: 2, eventId: 'evt-b', title: 'Pier Social', time: '21:00' })]} userResponse="pending" />);
+      expect(within(bar()!).getByTestId('also-that-day')).toBeTruthy();
+      expect(within(bar()!).queryByText('Are you in?')).toBeNull();
+      expect(screen.getAllByText('Are you in?')).toHaveLength(1);
+    } finally {
+      document.body.classList.remove('bw-large-text');
+    }
+  });
+
   it('how far up it reaches is there for the toast to sit above it, and gone with the bar (271)', () => {
     const rect = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
       // 140 tall, with a tablet's 72 menu under it.
