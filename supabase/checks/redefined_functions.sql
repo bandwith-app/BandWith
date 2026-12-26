@@ -35,7 +35,8 @@
 -- 250 → 298, 253 → 298, 182 → 298, 258 → 298, 298 → 301, 182 → 301, 255 → 301, 178 → 290, 298 → 290, 183 → 302, 182 → 291, 253 → 291, 291 → 308, 298 → 308, 301 → 308,
 -- 280 → 311, 227 → 311, 311 → 313, 311 → 315,
 -- 309 → 314, 299 → 314, 194 → 314,
--- 288 → 323, 290 → 323, 326 → 327, 298 → 330, 291 → 330, 267 → 333, 284 → 333, 326 → 333, 327 → 333, 326 → 334, 197 → 335, 326 → 335, 320 → 336, 325 → 336.
+-- 288 → 323, 290 → 323, 326 → 327, 298 → 330, 291 → 330, 267 → 333, 284 → 333, 326 → 333, 327 → 333, 326 → 334, 197 → 335, 326 → 335, 320 → 336, 325 → 336,
+-- 107 → 337, 108 → 337, 308 → 337, 325 → 337, 327 → 337, 330 → 337.
 -- Soft (no raise; a wrong order leaves a wrong body, which a row here
 -- catches): 180 → 197 (bw_withdraw_song_suggestion starts from 180's body),
 -- 178 → 191 (without 178, 191's DO block does nothing), 217 → 218 (218 re-creates
@@ -55,10 +56,10 @@ SELECT v.fn AS function,
                    FROM pg_proc p
                   WHERE p.pronamespace = 'public'::regnamespace AND p.proname = v.fn), false) AS ok
 FROM (VALUES
-  -- 2.0 (323-336): most of these change a line or two in the live bodies, and leave the rest as it was:
+  -- 2.0 (323-337): most of these change a line or two in the live bodies, and leave the rest as it was:
   -- the marker is that line, and the rows further down of the same functions say that the earlier lines stay.
   -- 326 creates the functions of My songs; 333, 334 and 335 change some: 326 or 327 run again alone would
-  -- bring their first bodies back. One of these false: run 333, 334, 335 and 336 again, in this order.
+  -- bring their first bodies back. One of these false: run 333, 334, 335, 336 and 337 again, in this order.
   ('bw_accept_song_parts', '333', '327', 'THEN PERFORM public.bw_keep_bar_marks(p_song_id, true); END IF;'),
   ('bw_bring_songs', '334', '326, 333', 'FROM song_personal_marks n WHERE n.song_id = v_id AND n.user_id = v_uid'),
   ('bw_bring_songs', '333', '326', 'v_id, public.bw_link_base(src, v_mine), src.'),
@@ -78,6 +79,11 @@ FROM (VALUES
   ('bw_trg_live_pack_stale_song', '333', '235', '''tempo_map'', ''track_arrangement'', ''band_marks'''),
   ('bw_trg_song_file_left', '335', '197', 'ARRAY[OLD.audio_url, OLD.other_audio_url, OLD.chart_url]'),
   ('bw_trg_song_file_not_removed', '335', '197', 'ARRAY[NEW.audio_url, NEW.other_audio_url, NEW.chart_url]'),
+  ('bw_deputy_request_extras', '337', '253, 298, 330', '''own_key'', CASE WHEN ss.key IS NOT NULL THEN'),
+  ('bw_deputy_request_rehearsal', '337', '291, 330', '''own_key'', CASE WHEN ss.key IS NOT NULL THEN'),
+  ('bw_notify_song_suggestion_outcome', '337', '108', 'public.bw_song_news_text(''still_mine'', v_lang)'),
+  ('bw_notify_song_updated', '337', '107, 327', 'WHERE w.song_id = p_song_id AND w.user_id = u)'),
+  ('bw_trg_dispatch_push', '337', '107, 301, 308', '(''setlist_updated'', ''song_updated'', ''song_added'') AND'),
   ('bw_deputy_request_extras', '330', '253, 298', '''key'', coalesce(ss.key, nullif(btrim(coalesce(s.key, '''')), ''''))'),
   ('bw_deputy_request_rehearsal', '330', '291', '''key'', coalesce(ss.key, s.key)'),
   ('bw_account_deletion_begin', '325', '180', 'v_solo := v_solo || ARRAY(SELECT b.id FROM public.bands b WHERE b.personal_owner = p_uid);'),

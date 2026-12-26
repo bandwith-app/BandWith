@@ -8174,8 +8174,8 @@ const dict: Dictionary = {
   "Transpose the band down": "Bajar el tono de la banda",
   "Transpose the band up": "Subir el tono de la banda",
   "A whole playlist, with chords, key and tempo": "Una lista entera, con acordes, tono y tempo",
-  "Status, genre, transpose, links. Easier on a tablet or a computer.": "Estado, género, transposición, enlaces. Más cómodo en una tableta o un ordenador.",
-  "Status, genre, transpose, links, tempo changes, lyrics timing. Easier on a tablet or a computer.": "Estado, género, transposición, enlaces, cambios de tempo, tiempos de la letra. Más cómodo en una tableta o un ordenador.",
+  "Status, genre, transpose, links": "Estado, género, transposición, enlaces",
+  "Status, genre, transpose, links, tempo changes, lyrics timing": "Estado, género, transposición, enlaces, cambios de tempo, tiempos de la letra",
   "New": "Nuevo",
   "New|genre": "Nuevo",
   "Added. Save to keep it": "Añadido. Guarda para conservarlo",
@@ -9100,6 +9100,12 @@ const dict: Dictionary = {
   "This chord": "Este acorde",
   "All the chords": "Todos los acordes",
   "Color of all the chords": "Color de todos los acordes",
+  "MusicXML · each player gets their own part": "MusicXML · cada músico recibe su parte",
+  "Remove the digital score": "Quitar la partitura digital",
+  "Next, who plays what": "Después, quién toca qué",
+  "Take its chart too, and they go together.": "Toma también su cuadro y van juntos.",
+  "“{title}” is added, its digital score isn’t: open the song and add it again.": "“{title}” se ha añadido, su partitura digital no: abre la canción y añádela de nuevo.",
+  "Color of the chord": "Color del acorde",
   "Color of this chord": "Color de este acorde",
   "Guitar chords": "Acordes de guitarra",
   "Where the fingers go, with the words. Or tap one chord": "Dónde van los dedos, con la letra. O toca un acorde",
@@ -9288,6 +9294,9 @@ const dict: Dictionary = {
   "Only you see them, and they follow you in every band. When one is ready, suggest it.": "Solo tú las ves y te siguen en todas tus bandas. Cuando una esté lista, sugiérela.",
   "Chart symbols": "Símbolos del cuadro de acordes",
   "What each sign asks you to play": "Lo que te pide tocar cada signo",
+  "Your version of {title} for {band}": "Tu versión de {title} para {band}",
+  "The song was changed meanwhile, so nothing was sent. Open your version to check it again.": "La canción cambió mientras tanto, así que no se envió nada. Abre tu versión para revisarla.",
+  "{title} was changed meanwhile, so {band} doesn’t have your version. Open yours to check it again.": "{title} cambió mientras tanto, así que {band} no tiene tu versión. Abre la tuya para revisarla.",
 };
 
 export default dict;

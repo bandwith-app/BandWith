@@ -1,5 +1,5 @@
 /**
- * What the band hears after a save: a setlist changed, a song changed or added. On this device until
+ * What the band hears after a save: a setlist or a song changed (a new song: the server tells, 337). On this device until
  * the server has it (heldWrites.ts), so the app closed right then, or no signal, never leaves the band
  * without it: it goes when the app opens again, or the signal is back, once and by the account that saved.
  *
@@ -19,8 +19,7 @@ type Placed = { song_id: string; set_number?: number | null };
 /** `want`, `seen`: kept before the save was answered. It is told only if the save is found on the server. */
 export type BandNews =
   | { what: 'setlist'; setlistId: string; eventId?: string | null; change: SetlistChange | null; renamed?: boolean; want?: { songs: Placed[]; name?: string } }
-  | { what: 'song'; songId: string; fields: SongField[]; seen?: string }
-  | { what: 'added'; bandId: string; song: { id: string; title: string; artist?: string }; byName?: string };
+  | { what: 'song'; songId: string; fields: SongField[]; seen?: string };
 
 export const NEWS_KEEP_MS = 24 * 60 * 60 * 1000;
 const TYPE = 'bandNews';
@@ -66,12 +65,7 @@ export const sendSetlistSaved = (n: Extract<BandNews, { what: 'setlist' }>): Pro
 export const sendSongUpdated = (n: Extract<BandNews, { what: 'song' }>): PromiseLike<Sent> =>
   supabase.rpc('bw_notify_song_updated', { p_song_id: n.songId, p_fields: n.fields });
 
-async function send(news: BandNews): Promise<Sent> {
-  if (news.what === 'setlist') return sendSetlistSaved(news);
-  if (news.what === 'song') return sendSongUpdated(news);
-  const { sendSongAdded } = await import('./services/notifications');
-  return sendSongAdded(news);
-}
+const send = (news: BandNews): PromiseLike<Sent> => (news.what === 'setlist' ? sendSetlistSaved(news) : sendSongUpdated(news));
 
 const inOrder = (songs: Placed[]) => songs.map((s, i) => [s.set_number ?? 1, i, s.song_id] as const).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(([set, , id]) => `${set}:${id}`).join(' ');
 const today = () => {
@@ -97,14 +91,12 @@ async function stillNews(news: BandNews, userId: string): Promise<boolean> {
     if (named.error) throw named.error;
     return (named.data as { name?: string } | null)?.name === news.want.name;
   }
-  const id = news.what === 'song' ? news.songId : news.song.id;
-  if (news.what === 'song' && !news.seen) return true;
-  const { data, error } = await supabase.from('songs').select('updated_at, updated_by').eq('id', id).maybeSingle();
+  if (!news.seen) return true;
+  const { data, error } = await supabase.from('songs').select('updated_at, updated_by').eq('id', news.songId).maybeSingle();
   if (error) throw error;
   const row = data as { updated_at?: string | null; updated_by?: string | null } | null;
-  if (!row || news.what === 'added') return !!row;
   // Not written, or somebody else's change since: theirs was told.
-  return Date.parse(row.updated_at ?? '') !== Date.parse(news.seen!) && (!row.updated_by || row.updated_by === userId);
+  return !!row && Date.parse(row.updated_at ?? '') !== Date.parse(news.seen) && (!row.updated_by || row.updated_by === userId);
 }
 
 export const isBandNews = (o: HeldOp): boolean => o.kind === 'tap' && o.type === TYPE;

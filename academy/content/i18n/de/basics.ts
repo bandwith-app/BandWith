@@ -281,6 +281,7 @@ const basics: AreaText = {
           title: "In dieser Version",
           items: [
             "**Ein neuer Look, und zuerst dein nächster Schritt**: Die ganze App ist neu gestaltet, und was als Nächstes dran ist, siehst du sofort. Start beginnt mit dem, was auf dich wartet, und zeigt dann deinen nächsten Termin (siehe [[home-screen]]).",
+            "**Meine Songs, dein eigenes Repertoire**: Deine eigenen Songs und Setlists: Nur du siehst sie, und sie bleiben gleich, wenn du die Band wechselst. Hol Songs aus deinen Bands dazu, und schlag deine einer Band vor, wenn sie fertig sind (siehe [[my-songs]]).",
             "**Song öffnen und losspielen**: Text, Chart oder Noten, in deiner Größe und deiner Tonart. Spielen zählt ein, und die Seite folgt dem Song. Was du mit Mein Stift schreibst, siehst nur du (siehe [[read-a-song]]).",
             "**Schreib den Song so, wie ihr ihn spielt**: Für Admins: Zeichen wie Stopp oder Steigern, Rhythmen und kurze Phrasen über den Takten und Farben auf einem größeren Bildschirm. Noten können aus PDF-Seiten und Fotos bestehen, in deiner Reihenfolge (siehe [[chord-editor]]).",
             "**Ein Play, und alle folgen**: In Live tippt der Admin auf Play: Jeder Bildschirm zählt ein und folgt dem Song. Eine Setlist kann für einen Song ihre eigene Tonart haben, und Setlist spielen geht sie vor dem Gig durch (siehe [[stage-mode]]).",

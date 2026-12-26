@@ -32,6 +32,8 @@ const api: LiveOutboxApi = {
   marks: async () => ({ error: null }),
   setKey: async () => ({ error: null }),
   order: async () => ({ error: null }),
+  delete: async () => ({ error: null }),
+  date: async () => ({ error: null }),
 };
 
 describe('an edit kept on this phone never overwrites a newer one', () => {

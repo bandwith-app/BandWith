@@ -18,12 +18,6 @@ vi.mock('@/lib/supabase', () => {
       select: () => q, order: () => q, limit: () => q,
       eq: (c: string, v: unknown) => (where.push([c, v]), q),
       maybeSingle: () => ((one = true), q),
-      insert: (rows: Row[]) => {
-        const there = server.tables[table] ??= [];
-        if (rows.some((r) => there.some((x) => x.id === r.id))) return Promise.resolve({ error: { code: '23505' } });
-        there.push(...rows);
-        return Promise.resolve(server.answer());
-      },
       then: (ok: (r: unknown) => unknown) => {
         const rows = (server.tables[table] ?? []).filter((r) => where.every(([c, v]) => r[c] === v));
         return Promise.resolve({ data: one ? rows[0] ?? null : rows, error: null }).then(ok);
@@ -46,13 +40,13 @@ const online = (on: boolean) => Object.defineProperty(navigator, 'onLine', { con
 async function open(user = 'u1') {
   vi.resetModules();
   locksHeld = new Set();
-  const [account, writes, over, news, notify, notices] = await Promise.all([
-    import('../deviceAccount'), import('../heldWrites'), import('../offline/handOver'), import('../tellBand'), import('../services/setlistNotify'), import('../services/notifications'),
+  const [account, writes, over, news, notify] = await Promise.all([
+    import('../deviceAccount'), import('../heldWrites'), import('../offline/handOver'), import('../tellBand'), import('../services/setlistNotify'),
   ]);
   account.setDeviceAccount(user);
   server.session = user;
   return {
-    writes, news, ...notify, notices,
+    writes, news, ...notify,
     start: async () => {
       await writes.freeHeld(user);
       await over.handOver(user);
@@ -71,7 +65,7 @@ beforeEach(() => {
   localStorage.clear();
   online(true);
   Object.assign(server, {
-    tables: { events: [{ id: 'ev1', event_date: day(3) }], songs: [{ id: 's1', updated_at: '2026-12-26T10:00:00Z', updated_by: 'u1' }], setlists: [{ id: 'sl1', name: 'Friday' }], band_members: [{ user_id: 'u1', band_id: 'b1', is_active: true }, { user_id: 'u2', band_id: 'b1', is_active: true }] },
+    tables: { events: [{ id: 'ev1', event_date: day(3) }], songs: [{ id: 's1', updated_at: '2026-12-26T10:00:00Z', updated_by: 'u1' }], setlists: [{ id: 'sl1', name: 'Friday' }] },
     told: [], answer: () => ({ error: null }), session: 'u1',
   });
   Object.defineProperty(navigator, 'locks', {
@@ -98,18 +92,6 @@ describe('the app closed while the band was being told', () => {
       { name: 'bw_notify_setlist_saved', args: { p_setlist_id: 'sl1', p_event_id: 'ev1', p_moved: 2, p_added: 1, p_removed: 0, p_renamed: false } },
       { name: 'bw_notify_song_updated', args: { p_song_id: 's1', p_fields: ['key'] } },
     ]);
-  });
-
-  it('a song added: the note may be there already, and nobody gets a second one', async () => {
-    server.answer = never;
-    const a = await open();
-    void a.notices.notifySongAdded('b1', { id: 's1', title: 'Paper Boats' }, { suggested: false, byName: 'Sam' });
-    await vi.waitFor(() => expect(server.tables.notifications).toHaveLength(1));
-    server.answer = () => ({ error: null });
-    const b = await open();
-    await b.start();
-    expect(server.tables.notifications).toEqual([expect.objectContaining({ user_id: 'u2', type: 'song_added' })]);
-    expect(b.writes.kept('tap', 'u1')).toEqual([]);
   });
 
   it('answered, or refused: nothing is left to tell', async () => {
@@ -218,11 +200,5 @@ describe('the app closed before the save itself was answered', () => {
     server.tables.songs[0].updated_by = 'u1';
     await (await open()).start();
     expect(server.told).toHaveLength(1);
-  });
-
-  it('a song added that never reached the server: nobody is told', async () => {
-    (await open()).news.newsBefore({ what: 'added', bandId: 'b1', song: { id: 's9', title: 'Never Sent' } });
-    await (await open()).start();
-    expect(server.tables.notifications ?? []).toEqual([]);
   });
 });
