@@ -39,6 +39,7 @@ test('@smoke a song’s menu: its views and Chords', async ({ app }) => {
 });
 
 test('the editor: its three parts, and who sings', async ({ app }) => {
+  await openRepertoire(app);
   await openSongEditor(app, 'Paper Boats');
   await editorPart(app, 'words');
   await app.settle();

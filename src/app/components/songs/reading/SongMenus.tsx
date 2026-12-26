@@ -133,12 +133,13 @@ export const SongMainRow: React.FC<{
   const words = tabs.map(label).join('  ') + (chords === undefined ? '' : `  ${t('Chords')}`);
   const [room, setRoom] = React.useState('');
   const [fit, setFit] = React.useState({ room: '', level: 0 });
-  const level = fit.room === room ? fit.level : 0;
   const midRoom = `${room}|${middle?.map((m) => m.key).join('|') ?? ''}|${play?.is ?? ''}`;
   const [mid, setMid] = React.useState({ room: '', at: 0 });
   const last = Math.max(0, (middle?.length ?? 0) - 1);
   const at = Math.min(mid.room === midRoom ? mid.at : 0, last);
   const chosen = middle?.[at];
+  // Something else to try first: on one line, or a value that changes (Size: 24) would bring the quick settings back on two.
+  const level = at === last && fit.room === room ? fit.level : 0;
   const [alone, setAlone] = React.useState(false);
   const only = alone && !!chosen?.node;
   React.useLayoutEffect(() => {

@@ -489,9 +489,9 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({ edit, pane, step, st
     <StyleNamesProvider value={marks?.names ?? null}>
       <div ref={root} {...steady} data-testid="song-editor" data-editor={tab} data-tools-open={foot === 'picker' || undefined} data-tools-tall={(tab === 'chart' && !shaping && bars.tall) || undefined} data-wide={wide || undefined} data-preview={beside ? 'beside' : peeking ? 'over' : wide && !laptop ? 'off' : undefined} data-inked={!!marks?.inks?.chords || undefined} style={inkStyle(marks?.inks)} className="bw-song-editing relative flex-1 min-h-0 w-full flex flex-col overflow-hidden @container">
         <div ref={top} data-editor-top className="shrink-0">
-          <header data-editor-head className="shrink-0 px-4 pb-2 flex flex-wrap items-center gap-x-3 gap-y-2" style={{ paddingTop: 'calc(var(--safe-top) + 8px)' }}>
+          <header data-editor-head className="shrink-0 px-4 pb-2 flex flex-wrap items-center gap-x-2 @min-[360px]:gap-x-3 gap-y-2" style={{ paddingTop: 'calc(var(--safe-top) + 8px)' }}>
             <span className="shrink-0 flex empty:hidden">
-              <NavBackButton pane={pane} onClick={back} label={t('Close the editor')} icon={<X />} size="sm" />
+              <NavBackButton pane={pane} onClick={back} label={t('Close the editor')} icon={<X />} />
             </span>
             <span data-head-name className="flex-1 min-w-[88px] flex flex-col gap-0.5">
               {/* Never cut: a long name is smaller, on the lines it needs. */}
@@ -502,7 +502,7 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({ edit, pane, step, st
               <span data-head-tabs className={cn('min-w-0 flex', low ? 'shrink-0' : 'order-last basis-full @min-[900px]:order-none @min-[900px]:basis-auto @min-[900px]:flex-1')}>{tablist}</span>
             )}
             {canPeek && wide && (
-              <PillButton size="sm" variant="outline" fullWidth={false} data-peek icon={peeking ? <Pencil className="w-4 h-4" /> : <Eye className="w-4 h-4" />} onClick={peeking ? () => setPeek(false) : openPeek}>
+              <PillButton size="sm" variant="outline" fullWidth={false} data-peek className="h-11" icon={peeking ? <Pencil className="w-4 h-4" /> : <Eye className="w-4 h-4" />} onClick={peeking ? () => setPeek(false) : openPeek}>
                 {peeking ? t('Edit') : t('Preview')}
               </PillButton>
             )}
@@ -510,7 +510,6 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({ edit, pane, step, st
             {(tabsInHead || tab !== 'details') && (
               <IconButton
                 label={t('Undo')}
-                size="sm"
                 icon={<RotateCcw />}
                 aria-disabled={!steps.canUndo || undefined}
                 className={cn('aria-disabled:opacity-40', (tab === 'details' || peeking) && 'invisible')}
@@ -527,7 +526,7 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({ edit, pane, step, st
               icon={<Check className="w-4 h-4" />}
               loading={persist.saving}
               aria-disabled={!canSave || undefined}
-              className="aria-disabled:opacity-40"
+              className="h-11 min-w-11 aria-disabled:opacity-40"
               onClick={save}
             >
               <span data-save-word>{t('Save')}</span>

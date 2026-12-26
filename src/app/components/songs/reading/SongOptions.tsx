@@ -82,12 +82,13 @@ export const SongOptions: React.FC<SongOptionsProps & { page: OptionsPage | null
           {/* Facts are words on one line; only the status, where it can be changed, is a button. */}
           <ul className="flex flex-wrap items-center gap-y-2 bw-label-sm normal-case text-foreground" aria-label={t('Song details')}>
             {facts.map((c, i) => (
-              <li key={c}>
+              // The space before the status is after the last fact: on a line of its own the status starts at the left.
+              <li key={c} className={cn(status.set && i === facts.length - 1 && 'mr-3')}>
                 <span>{c}</span>
                 {(i < facts.length - 1 || !status.set) && <span aria-hidden className="px-2 text-muted-foreground">·</span>}
               </li>
             ))}
-            <li className={cn('flex', status.set && facts.length > 0 && 'ml-3')}>
+            <li className="flex">
               {status.set ? (
                 <button
                   type="button"
@@ -96,7 +97,7 @@ export const SongOptions: React.FC<SongOptionsProps & { page: OptionsPage | null
                   aria-expanded={changing}
                   aria-controls={pick}
                   onClick={() => setChanging((x) => !x)}
-                  className={cn(STATUS, "relative border-foreground/60 after:absolute after:-inset-y-1 after:inset-x-0 after:content-['']")}
+                  className={cn(STATUS, "relative border-foreground/60 after:absolute after:-inset-y-1.5 after:inset-x-0 after:content-['']")}
                 >
                   {nameOf(status.now)}
                   <span className="opacity-70">{t('Change', { context: 'status' })}</span>

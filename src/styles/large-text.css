@@ -183,6 +183,13 @@
   .bw-large-text [data-learning-line] > :first-child {
     flex-basis: min(100%, 17rem);
   }
+  /* The Duo's page, half a screen wide: the search has a line of its own, the button is under it ("Suchen" had 23 px). */
+  .bw-large-text [data-hub-find] {
+    flex-wrap: wrap;
+  }
+  .bw-large-text [data-hub-find] > * {
+    flex: 1 1 100%;
+  }
   /* The column of a tablet on its side (Songs, Setlists): a word is whole beside its count and its check. */
   .bw-large-text .bw-hub-rail > * {
     flex-shrink: 0;

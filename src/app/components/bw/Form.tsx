@@ -31,8 +31,8 @@ const VARIANT: Record<PillVariant, string> = {
 const SIZE: Record<PillSize, string> = {
   lg: 'h-14 px-5 text-[14px] gap-2',
   md: 'h-11 px-4 text-[14px] gap-2',
-  // 36 px to see, 44 px to tap (U1.6): the hit area reaches 4 px above and below.
-  sm: "h-9 px-3 text-[12px] tracking-[0.02em] gap-2 after:absolute after:-inset-y-1 after:inset-x-0 after:content-['']",
+  // 36 px to see, 44 px to tap (U1.6): the hit area reaches 6 px above and below (it starts inside the border; 4 px gave 41).
+  sm: "h-9 px-3 text-[12px] tracking-[0.02em] gap-2 after:absolute after:-inset-y-1.5 after:inset-x-0 after:content-['']",
 };
 
 export interface PillButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {

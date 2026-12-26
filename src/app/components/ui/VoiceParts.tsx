@@ -227,7 +227,7 @@ export const VoiceLegend: React.FC<{
     <button
       type="button"
       onClick={assignment.onAssign}
-      className={cn('min-h-9 px-3 rounded-full border border-current/30 inline-flex items-center whitespace-nowrap', muted)}
+      className={cn("relative min-h-9 px-3 rounded-full border border-current/30 inline-flex items-center whitespace-nowrap after:absolute after:-inset-y-1.5 after:inset-x-0 after:content-['']", muted)}
     >
       {t('Who sings what')}
     </button>
