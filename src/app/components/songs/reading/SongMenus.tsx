@@ -106,7 +106,7 @@ export interface RowMiddle {
 /**
  * The last row: the views, the chords' button and Play. It is laid out by the room there is, not
  * by the width of the screen: where a language or the phone's text size is too long, Play keeps only its icon,
- * then the views get closer, then they scroll. Chords and Play are always whole.
+ * then the views get closer, then they have a line of their own over Chords and Play. No name is ever cut.
  */
 export const SongMainRow: React.FC<{
   tabs: SongTab[];
@@ -150,7 +150,7 @@ export const SongMainRow: React.FC<{
   }, [midRoom, at, last, only]);
   React.useLayoutEffect(() => {
     const l = list.current;
-    if (l && at === last && level < 2 && l.scrollWidth > l.clientWidth + 1) setFit({ room, level: level + 1 });
+    if (l && at === last && level < 3 && l.scrollWidth > l.clientWidth + 1) setFit({ room, level: level + 1 });
   }, [room, level, words, at, last]);
   // The view being read is in sight when the names scroll.
   React.useLayoutEffect(() => {
@@ -166,13 +166,13 @@ export const SongMainRow: React.FC<{
   return (
     <>
       {chosen?.above && <div className="pb-1.5">{chosen.above}</div>}
-      <div ref={row} data-main-row data-level={level} data-middle={middle ? at : undefined} className="relative flex items-center gap-2 min-h-11">
+      <div ref={row} data-main-row data-level={level} data-middle={middle ? at : undefined} className={cn('relative flex items-center gap-2 min-h-11', level >= 3 && 'flex-wrap gap-y-1')}>
         <span ref={ruler} aria-hidden className="absolute invisible whitespace-pre bw-label-sm pointer-events-none">
           {words}
         </span>
-        <div className={cn('items-center gap-1', only ? 'hidden' : 'flex', at < last ? 'shrink-0' : 'flex-1 min-w-0')}>
+        <div className={cn('items-center gap-1', only ? 'hidden' : level >= 3 ? 'contents' : 'flex', at < last ? 'shrink-0' : 'flex-1 min-w-0')}>
           {tabs.length > 0 && (
-            <div ref={list} role="tablist" aria-label={t('Song view')} className="relative min-w-0 flex items-center gap-0.5 overflow-x-auto scrollbar-hide">
+            <div ref={list} role="tablist" aria-label={t('Song view')} className={cn('relative min-w-0 flex items-center gap-0.5 overflow-x-auto scrollbar-hide', level >= 3 && 'basis-full')}>
               {tabs.map((v, i) => (
                 <button
                   key={v}
@@ -219,7 +219,7 @@ export const SongMainRow: React.FC<{
         {chosen?.node?.(setAlone)}
         {play && (
           // Playing, its icon says it all, and the views keep their room.
-          <PillButton data-play={play.is} size="md" fullWidth={false} aria-label={play.label} title={play.label} className={cn('shrink-0', (level >= 1 || play.is === 'playing' || play.is === 'loading') && 'w-11 px-0')} icon={play.icon} onClick={play.onPress}>
+          <PillButton data-play={play.is} size="md" fullWidth={false} aria-label={play.label} title={play.label} className={cn('shrink-0', level >= 3 && 'ml-auto', (level >= 1 || play.is === 'playing' || play.is === 'loading') && 'w-11 px-0')} icon={play.icon} onClick={play.onPress}>
             {level >= 1 || play.is === 'playing' || play.is === 'loading' ? null : play.short}
           </PillButton>
         )}

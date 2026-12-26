@@ -384,6 +384,7 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({ edit, pane, step, st
       role="tablist"
       aria-label={t('Editor')}
       data-editor-tabs
+      style={{ '--tab-letters': tabs.reduce((n, x) => n + label[x].length, 0) } as React.CSSProperties}
       className={cn('flex items-center gap-1 rounded-full bg-card p-1 min-w-0 overflow-x-auto scrollbar-hide', !low && 'w-full', wide && '@min-[900px]:w-auto')}
       onKeyDown={(e) => {
         const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;

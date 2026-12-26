@@ -52,6 +52,7 @@ import { openLinkInApp } from '@/lib/openLink';
 import { closeLyrics, currentLyricsDoc, openLyrics } from '@/lib/lyrics';
 import { asSongChart } from '@/lib/ireal';
 import { LIST_TITLE } from '@/app/components/home/HomeLabel';
+import { longestWord } from '@/lib/textScale';
 import { cn } from '@/app/components/ui/utils';
 import { useBand } from '@/lib/BandContext';
 import { useAuth } from '@/lib/AuthContext';
@@ -2152,6 +2153,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
           )}
         </div>
         {/* A row with an arrow, as it opens a page: not one more chip beside the two choices above. */}
+                shortHint={t('Search')}
         {!hubShell && hasSuggestions && (
           <button
             type="button"
@@ -2247,7 +2249,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
               ) : (
                 <>
                 {hubShell === 'top' && (
-                  <div className="flex items-center gap-4 bw-label-xs text-muted-foreground" aria-hidden>
+                  <div data-rep-head className="flex items-center gap-4 bw-label-xs text-muted-foreground" aria-hidden>
                     <span className="flex-1">{t('Title · artist')}</span>
                     <span className="w-14 text-center">{t('Key')}</span>
                     <span className="w-16 text-center">{t('Tempo')}</span>
@@ -2296,7 +2298,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                               <>
                                 <span className="w-14 shrink-0 text-center bw-label-sm">{song.key ? <KeyTag {...farFrom(song.key, mine ? mainLink(linksOf(song.id), song)?.link.song?.key : null)} /> : '—'}</span>
                                 <span className="w-16 shrink-0 text-center bw-label-sm">{song.bpm || '—'}</span>
-                                <span className={cn('w-24 shrink-0 text-right bw-label-xs', open ? '' : song.status === 'ready' ? 'text-muted-foreground' : 'text-foreground')}>{songStatusLabel(song.status)}</span>
+                                <span data-rep-state className={cn('w-24 shrink-0 text-right bw-label-xs', open ? '' : song.status === 'ready' ? 'text-muted-foreground' : 'text-foreground')}>{songStatusLabel(song.status)}</span>
                               </>
                             )}
                             {(hubShell === 'top' || !!song.duration_seconds) && <span className={cn('bw-label-md shrink-0', hubShell === 'top' && 'w-14 text-right')}>{song.duration_seconds ? formatClock(song.duration_seconds) : '—'}</span>}
@@ -3270,11 +3272,12 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
             type="button"
             aria-haspopup="dialog"
             onClick={() => openSongSuggestions({ bandId: selectedBand?.id })}
-            className="w-full min-h-[52px] px-4 rounded-[18px] flex items-center gap-3 text-left transition-colors cursor-pointer hover:bg-foreground/[0.06] outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            data-rail-row
+            className="w-full shrink-0 min-h-[52px] px-4 rounded-[18px] flex items-center gap-3 text-left transition-colors cursor-pointer hover:bg-foreground/[0.06] outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <MessageSquare className="w-5 h-5 shrink-0" aria-hidden />
-            <span className="flex-1 min-w-0 bw-body-lg">{isAdmin ? t('Suggestions from members') : t('My suggestions')}</span>
-            {pendingSuggestions > 0 && <span className="font-mono text-[13px] tabular-nums">{pendingSuggestions}</span>}
+            <span data-rail-word style={{ '--rail-room': '70px', '--longest': longestWord(isAdmin ? t('Suggestions from members') : t('My suggestions')) } as React.CSSProperties} className="flex-1 min-w-0 bw-body-lg">{isAdmin ? t('Suggestions from members') : t('My suggestions')}</span>
+            {pendingSuggestions > 0 && <span data-rail-count className="font-mono text-[13px] tabular-nums">{pendingSuggestions}</span>}
           </button>
         ) : !showFilters && hubShell !== 'rail' && suggestionsPill && <div className="flex">{suggestionsPill}</div>}
       </>
