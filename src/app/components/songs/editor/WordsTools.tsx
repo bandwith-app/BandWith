@@ -1,15 +1,18 @@
 import React from 'react';
-import { Music2, Plus } from '@/app/components/icons';
+import { Music2, Pencil, Plus } from '@/app/components/icons';
 import { PillButton } from '@/app/components/bw';
+import { IconButton } from '@/app/components/bw/Screen';
 import { AcademyHelpButton } from '@/app/components/academy/AcademyHelpButton';
 import { ChordToken } from '@/app/components/ui/MusicSymbol';
 import { cn } from '@/app/components/ui/utils';
-import { voiceClass, voicePartLabel } from '@/app/components/ui/VoiceParts';
+import { useStyleNames, voiceClass, voicePartLabel } from '@/app/components/ui/VoiceParts';
 import { useFlag } from '@/lib/appFlags';
 import { useT } from '@/lib/i18n';
 import { sectionLabel } from '@/lib/songFormat';
+import { signText } from '@/lib/songPage/signWords';
 import { VOICE_TAGS } from '@/lib/voiceParts';
 import { SideRow } from './parts';
+import { Segments, SignPad } from './SignPad';
 import type { WordsBox } from './useWordsBox';
 
 const CHIP = 'h-11 px-4 rounded-full bw-label-sm shrink-0 border whitespace-nowrap flex items-center gap-2';
@@ -33,23 +36,25 @@ const ChordButton: React.FC<{ words: WordsBox }> = ({ words }) => {
   );
 };
 
-const Voices: React.FC<{ words: WordsBox; className?: string; line?: boolean }> = ({ words, className, line }) => {
+const Voices: React.FC<{ words: WordsBox; className?: string; line?: boolean; onNames: () => void }> = ({ words, className, line, onNames }) => {
   const t = useT();
+  const names = useStyleNames();
   const Box = line ? SideRow : 'div';
   return (
-    <Box role="group" aria-label={t('Voice')} className={className}>
+    <Box role="group" aria-label={t('Styles')} className={className}>
       {VOICE_TAGS.map((v) => (
         <button
           key={v}
           type="button"
           aria-pressed={words.voice === v}
-          disabled={!words.selected || words.placing}
+          disabled={!words.hasWords || words.placing}
           onClick={() => words.setVoice(v)}
           className={cn('h-11 px-3.5 rounded-full shrink-0 border-[1.5px] border-border text-[15px] font-medium whitespace-nowrap disabled:opacity-40', words.voice === v && 'bg-foreground text-background border-foreground')}
         >
-          <span className={words.voice === v ? undefined : voiceClass(v)}>{voicePartLabel(v, t)}</span>
+          <span className={words.voice === v ? undefined : voiceClass(v)}>{voicePartLabel(v, t, names)}</span>
         </button>
       ))}
+      <IconButton label={t('Name the styles')} size="sm" variant="ghost" icon={<Pencil />} className="shrink-0 self-center" onClick={onNames} />
     </Box>
   );
 };
@@ -90,7 +95,7 @@ export const LostChords: React.FC<{ lost: string[] }> = ({ lost }) => {
 };
 
 /** Over the phone's keys, while the words are written. */
-export const WordsBar: React.FC<{ words: WordsBox }> = ({ words }) => {
+export const WordsBar: React.FC<{ words: WordsBox; onNames: () => void }> = ({ words, onNames }) => {
   const t = useT();
   const voicesOn = useFlag('voice_parts');
   return (
@@ -99,7 +104,7 @@ export const WordsBar: React.FC<{ words: WordsBox }> = ({ words }) => {
       <div className="flex items-center gap-2">
         <ChordButton words={words} />
         {words.selected ? (
-          <Voices words={words} line className="flex-1 min-w-0" />
+          <Voices words={words} line className="flex-1 min-w-0" onNames={onNames} />
         ) : (
           <SideRow className="flex-1 min-w-0">
             {words.chords.list.length > 0 && (
@@ -138,7 +143,7 @@ export const WordsBar: React.FC<{ words: WordsBox }> = ({ words }) => {
 };
 
 /** On a big screen the tools stay over the page. */
-export const WordsTools: React.FC<{ words: WordsBox }> = ({ words }) => {
+export const WordsTools: React.FC<{ words: WordsBox; onNames: () => void }> = ({ words, onNames }) => {
   const t = useT();
   const voicesOn = useFlag('voice_parts');
   const [adding, setAdding] = React.useState(false);
@@ -153,7 +158,7 @@ export const WordsTools: React.FC<{ words: WordsBox }> = ({ words }) => {
         {/* Who sings, together: on a narrow pane they are the second row. */}
         {voicesOn && (
           <div className="flex flex-wrap items-center gap-2">
-            <Voices words={words} className="flex flex-wrap gap-2" />
+            <Voices words={words} className="flex flex-wrap gap-2" onNames={onNames} />
             <AcademyHelpButton article="mark-voice-parts" size="sm" />
           </div>
         )}
@@ -164,35 +169,101 @@ export const WordsTools: React.FC<{ words: WordsBox }> = ({ words }) => {
   );
 };
 
-/** A section's chords, taken from the chart or from another section. */
-export const SectionChords: React.FC<{ words: WordsBox }> = ({ words }) => {
+/** Chords or signs, for the word or the section picked. */
+export const ChordsOrSigns: React.FC<{ signs: boolean; onChange: (signs: boolean) => void }> = ({ signs, onChange }) => {
   const t = useT();
-  const { head } = words;
-  if (!head) return null;
+  return <Segments value={signs ? 'signs' : 'chords'} onChange={(v) => onChange(v === 'signs')} tabs={[['chords', t('Chords')], ['signs', t('Signs', { context: 'band' })]]} />;
+};
+
+/** What the band reads on a word, or on a whole section. */
+export const WordSigns: React.FC<{ words: WordsBox }> = ({ words }) => {
+  const t = useT();
+  const { sign } = words;
+  if (!sign) return null;
+  const whole = sign.word < 0;
   return (
-    <div className="flex flex-col gap-2" data-section-chords>
-      <div className="flex items-center gap-3">
-        <p className="flex-1 min-w-0 bw-label-sm text-muted-foreground">{head.sources.length ? t('Chords for {name}, from', { name: head.name }) : t('No other section has chords yet.')}</p>
-        <PillButton size="sm" variant="outline" fullWidth={false} onClick={() => words.stop()}>
+    <div className="flex flex-col gap-3" data-sign-pad>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <p className="flex-1 min-w-[88px] line-clamp-2 [overflow-wrap:anywhere] bw-label-sm text-muted-foreground">{whole ? t('Signs on {name}', { name: sign.name }) : t('Sign on “{word}”', { word: sign.name })}</p>
+        <ChordsOrSigns signs onChange={words.setSigning} />
+      </div>
+      <SignPad
+        key={`${sign.line}:${sign.word}`}
+        whole={whole}
+        t={sign.t}
+        hold={sign.hold}
+        road={t('Repeats change the order played. Write the part out in the lyrics.')}
+        onSet={(x) => sign.set({ t: x })}
+        onHold={() => sign.set({ hold: !sign.hold })}
+        onDone={() => words.stop()}
+      />
+    </div>
+  );
+};
+
+/** A sign that lost its word, going back on the one picked. */
+export const PutBack: React.FC<{ words: WordsBox }> = ({ words }) => {
+  const t = useT();
+  const { returning, sign } = words;
+  if (!returning) return null;
+  const text = signText([returning.t, returning.hold ? 'Hold' : ''].filter(Boolean).join(' · '), t);
+  return (
+    <div className="flex flex-col gap-3" data-put-back>
+      <p className="bw-body-md [overflow-wrap:anywhere]">{returning.w ? t('“{sign}” was on “{word}”. Tap the word it goes on now.', { sign: text, word: returning.w }) : t('Tap the word “{sign}” goes on.', { sign: text })}</p>
+      <div className="flex items-center gap-2">
+        <PillButton size="md" variant="dark" className="flex-1 min-w-0" disabled={!sign} onClick={words.putHere}>
+          {sign ? t('Put it on “{word}”', { word: sign.name }) : t('Put back')}
+        </PillButton>
+        <PillButton size="md" variant="outline" fullWidth={false} onClick={() => words.stop()}>
           {t('Done')}
         </PillButton>
       </div>
+    </div>
+  );
+};
+
+/** A section's chords, taken from the chart or from another section; and the way to its signs. */
+export const SectionChords: React.FC<{ words: WordsBox; onSigns?: () => void; /** The signs are on the bars of its chart. */ chart?: boolean }> = ({ words, onSigns, chart }) => {
+  const t = useT();
+  const { head } = words;
+  if (!head) return null;
+  const done = (
+    <PillButton size="sm" variant="outline" fullWidth={false} className="shrink-0" onClick={() => words.stop()}>
+      {t('Done')}
+    </PillButton>
+  );
+  const signs = onSigns && head.section.heading >= 0;
+  return (
+    <div className="flex flex-col gap-2" data-section-chords>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <p className="flex-1 min-w-[88px] line-clamp-2 bw-label-sm text-muted-foreground">{head.sources.length ? t('Chords for {name}, from', { name: head.name }) : t('No other section has chords yet.')}</p>
+        {signs && !chart && <ChordsOrSigns signs={false} onChange={onSigns} />}
+        {signs && chart && (
+          <PillButton size="sm" variant="outline" fullWidth={false} onClick={onSigns}>
+            {t('Signs, on the chart')}
+          </PillButton>
+        )}
+        {!head.sources.length && done}
+      </div>
       {head.sources.length > 0 && (
-        <SideRow role="group" aria-label={t('Copy chords from…')} className="-mx-4 px-4">
-          {head.sources.map((s) => (
-            <button
-              key={s.key}
-              type="button"
-              onClick={() => {
-                s.use();
-                words.stop();
-              }}
-              className={cn(CHIP, 'border-foreground border-[1.5px]')}
-            >
-              {s.name}
-            </button>
-          ))}
-        </SideRow>
+        <div className="flex items-center gap-2">
+          <SideRow role="group" aria-label={t('Copy chords from…')} className="flex-1 min-w-0">
+            {head.sources.map((s) => (
+              <button
+                key={s.key}
+                type="button"
+                onClick={() => {
+                  s.use();
+                  words.stop();
+                }}
+                className={cn(CHIP, 'border-foreground border-[1.5px]')}
+              >
+                {s.name}
+              </button>
+            ))}
+          </SideRow>
+          {done}
+        </div>
       )}
     </div>
   );

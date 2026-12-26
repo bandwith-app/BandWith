@@ -8,12 +8,14 @@ import { normalizeLyrics } from '@/lib/songFormat';
 import { applyVoiceSuggestions, songVoiceParts } from '@/lib/voiceParts';
 import type { ImportedSong } from '@/lib/songImport';
 import { useOnlyMine } from '@/lib/songBand';
+import { tidy, type BandMarks } from '@/lib/songPage/bandMarks';
 import type { SongEdit } from '../useSongEdit';
 import { useVoiceSuggestions } from '../useVoiceSuggestions';
 import { VoiceAssignmentScope } from '../WhoSingsWhat';
 import { ChordsCheck } from './ChordsCheck';
 import { FindPaste } from './FindPaste';
 import { EditorNote, OpenRow } from './parts';
+import { StylesSheet } from './StylesSheet';
 import type { WordsBox } from './useWordsBox';
 
 const letters = (s: string) => s.replace(/\s+/g, '');
@@ -31,7 +33,11 @@ export const EditorWords: React.FC<{
   onImport: () => void;
   /** The song has no chart: one can be added from here. */
   onChart?: () => void;
-}> = ({ edit, words, wide, onChange, onFix, onPaste, onImport, onChart }) => {
+  /** The sheet with the names of the styles is open. */
+  naming: boolean;
+  onNaming: (open: boolean) => void;
+  onMarks: (marks: BandMarks | null) => void;
+}> = ({ edit, words, wide, onChange, onFix, onPaste, onImport, onChart, naming, onNaming, onMarks }) => {
   const t = useT();
   const mine = useOnlyMine();
   const voicesOn = useFlag('voice_parts');
@@ -45,10 +51,11 @@ export const EditorWords: React.FC<{
   const hints = useVoiceSuggestions(text, hintOff);
   const parts = React.useMemo(() => songVoiceParts(normalizeLyrics(text)), [text]);
   const untidy = React.useMemo(() => letters(normalizeLyrics(text)) !== letters(text), [text]);
+  const strays = words.strays.length;
   const help = !has
     ? [t('Chords in the text go on their words.')]
     : words.placing
-      ? [words.head ? null : t('Tap another word to put a chord there. Done goes back to writing.')]
+      ? [words.head || words.returning ? null : words.signing ? t('Tap another word to put a sign there. Done goes back to writing.') : t('Tap another word to put a chord there. Done goes back to writing.')]
       : wide
         ? [words.hasChords ? t('Tap a chord to change it.') : t('Chord puts one on a word.'), voicesOn && (mine ? t('Select words to mark who sings them.') : t('Select words to mark them for the band.'))]
         : // On a phone Chord comes with the keys: how to get there is said, marking has its button there.
@@ -102,6 +109,22 @@ export const EditorWords: React.FC<{
             {t('The first lines have no chords.')}
           </EditorNote>
         )}
+        {strays > 0 && !words.returning && (
+          <EditorNote
+            action={
+              <span className="flex flex-wrap gap-2">
+                <PillButton size="sm" variant="dark" fullWidth={false} onClick={words.putBack}>
+                  {t('Put back')}
+                </PillButton>
+                <PillButton size="sm" variant="outline" fullWidth={false} onClick={words.dropStrays}>
+                  {t('Remove')}
+                </PillButton>
+              </span>
+            }
+          >
+            {strays === 1 ? t('1 mark lost its word: the lyrics changed.') : t('{n} marks lost their word: the lyrics changed.', { n: strays })}
+          </EditorNote>
+        )}
         {words.box}
         {edit.tooLong && (
           <p role="alert" className="bw-body-sm text-destructive">
@@ -109,6 +132,7 @@ export const EditorWords: React.FC<{
           </p>
         )}
         {has && onChart && <OpenRow icon={<Upload />} label={t('Add a chart', { context: 'song' })} hint={t('To read by bars: iReal Pro or MusicXML')} onClick={onChart} />}
+        {naming && <StylesSheet names={draft.marks?.names ?? null} onNames={(names) => onMarks(tidy({ ...draft.marks, names }))} onClose={() => onNaming(false)} />}
       </div>
     </VoiceAssignmentScope>
   );

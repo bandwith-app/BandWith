@@ -60,6 +60,8 @@ export interface SongSetupProps {
   fit: { on: boolean; tooLong: boolean; set: (on: boolean) => void } | null;
   /** The chart on the page has repeat signs. */
   repeats?: { on: boolean; set: (on: boolean) => void } | null;
+  /** The band wrote something on this song: signs, styles, colors. */
+  band?: { on: boolean; hint: string; set: (on: boolean) => void } | null;
   songKey: { key: string | null; semitones: number; set: (n: number) => void; /** The song's own key, when this setlist plays it in another. */ own?: string | null } | null;
   /** Null: nothing to play. */
   play: SongPlay | null;
@@ -70,7 +72,7 @@ export interface SongSetupProps {
 }
 
 /** My setup: how this person reads, on this device. Nothing here changes the band's song. */
-export const SongSetupSheet: React.FC<SongSetupProps> = ({ open, onClose, read, size, fit, repeats, songKey, play, isAdmin, hasBpm, goesOn }) => {
+export const SongSetupSheet: React.FC<SongSetupProps> = ({ open, onClose, read, size, fit, repeats, band, songKey, play, isAdmin, hasBpm, goesOn }) => {
   const t = useT();
   const label = useTabLabel();
   const opensOn = nearestTab(read.tabs, read.usual);
@@ -116,6 +118,11 @@ export const SongSetupSheet: React.FC<SongSetupProps> = ({ open, onClose, read, 
         {repeats && (
           <Setting label={t('Repeat signs')} hint={repeats.on ? t('Off: every bar, in the order you play it') : t('Every bar, in the order you play it')}>
             <Toggle aria-label={t('Repeat signs')} checked={repeats.on} onCheckedChange={repeats.set} />
+          </Setting>
+        )}
+        {band && (
+          <Setting label={t('Band marks')} hint={band.hint}>
+            <Toggle aria-label={t('Band marks')} checked={band.on} onCheckedChange={band.set} />
           </Setting>
         )}
         {read.chordsHere && (

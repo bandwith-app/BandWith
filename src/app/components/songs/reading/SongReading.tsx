@@ -26,7 +26,10 @@ import type { LineTiming } from '@/lib/lineTiming';
 import { semitoneLabel, transposeKey } from '@/lib/transpose';
 import { useFit } from '@/lib/songPage/useFit';
 import { hasRoad } from '@/lib/songPage/play';
-import { keepRepeatSigns, useRepeatSigns } from '@/lib/songPage/prefs';
+import { keepBandMarks, keepRepeatSigns, useBandMarks, useRepeatSigns } from '@/lib/songPage/prefs';
+import { hasMarks } from '@/lib/songPage/bandMarks';
+import { songVoiceParts } from '@/lib/voiceParts';
+import { voicePartLabel } from '@/app/components/ui/VoiceParts';
 import { SongMainRow, SongMenuBar, QuickRow, useTabLabel, type QuickItem } from './SongMenus';
 import { SizeControl, SongSetupSheet } from './SongSetupSheet';
 import { byAssist, useSongMenus } from './useSongMenus';
@@ -175,6 +178,8 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
   };
   const chartHere = read.tab === 'structure';
   const signs = useRepeatSigns();
+  const bandOn = useBandMarks();
+  const styles = React.useMemo(() => songVoiceParts(content.lyrics).filter((v) => v !== 'lead'), [content.lyrics]);
   const fit = useFit(body, fitOn && chartHere, `${song.id}|${signs}|${p.written.semitones}|${song.updated_at ?? ''}`, false, over);
   const shownSize = chartHere && fit != null ? fit : size;
   // An uploaded page has its own size and key.
@@ -657,6 +662,7 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
         size={paper ? null : { value: sizeValue, step: resize, min, max: max || full }}
         fit={chartHere ? { on: fitOn, tooLong: fit == null, set: keepFit } : null}
         repeats={chartHere && hasRoad(content.chart) ? { on: signs, set: keepRepeatSigns } : null}
+        band={styles.length > 0 || hasMarks(content) ? { on: bandOn, set: keepBandMarks, hint: styles.length > 0 && !chartHere && !paper ? styles.map((v) => voicePartLabel(v, t, content.marks?.names)).join(' · ') : t('What the band wrote on the song') } : null}
         songKey={canKey ? { key: songKey, semitones, set: p.onSemitones, own: moved ? p.written.key : null } : null}
         play={p.canPlay ? play : null}
         isAdmin={isAdmin}

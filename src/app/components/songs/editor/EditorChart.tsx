@@ -129,7 +129,7 @@ export const EditorChart: React.FC<{
               fullWidth={false}
               icon={<RotateCcw className="w-4 h-4" />}
               onClick={() => {
-                edit.set('chart', beforeAnalysis.chart);
+                onChange(beforeAnalysis.chart);
                 setBeforeAnalysis(null);
               }}
             >

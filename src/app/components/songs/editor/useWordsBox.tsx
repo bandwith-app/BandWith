@@ -8,11 +8,16 @@ import { boxInset } from '@/lib/boxInset';
 import { useT } from '@/lib/i18n';
 import type { SongChart } from '@/lib/ireal';
 import { chartSectionChords, copySectionChords, matchChartSection, normalizeLyrics, parseLine, proposeChordsFromChart, textSections, type TextSection } from '@/lib/songFormat';
+import { sameMarks, signsNow, tintsNow, withSigns, withTints, type BandMarks, type SignMark } from '@/lib/songPage/bandMarks';
+import { said, signAt, signsOf, signToks, withSign, type Sign } from '@/lib/songPage/bandSigns';
+import { tintsOf, tintToks } from '@/lib/songPage/inks';
 import { caretAt, emptyName, hide, isName as isHead, settle } from '@/lib/songPage/shownWords';
-import { change, compose, open, ownLines, paste, placed, section, taken, voicesOf, type Edited, type Model } from '@/lib/songPage/words';
+import { signText } from '@/lib/songPage/signWords';
+import { change, compose, open, ownLines, paste, placed, section, taken, voicesOf, type Edited, type Model, type Tok } from '@/lib/songPage/words';
 import { setWordChordAt } from '@/lib/songFormat';
 import { setLineVoice, type VoicePart, type VoiceTag } from '@/lib/voiceParts';
 import type { ChordPlacer } from '../ChordEditor';
+import { SIGN } from '@/app/components/ui/SongOver';
 import { tapRoom } from './tapRoom';
 
 /*
@@ -29,8 +34,8 @@ interface Spot {
 }
 interface Box extends Spot {
   key: string;
-  /** chord: tapped and dragged. word, row (a chord of a line of chords), add (one more there): tapped while a chord is placed. head: a section's name. */
-  kind: 'chord' | 'word' | 'row' | 'add' | 'head';
+  /** sign: what the band wrote on a word, or on a section's name (word -1). chord: tapped and dragged. word, row (a chord of a line of chords), add (one more there): tapped while a chord is placed. head: a section's name. */
+  kind: 'chord' | 'word' | 'row' | 'add' | 'head' | 'sign';
   /** Which chord of the word, or of the line. */
   n: number;
   label: string;
@@ -44,7 +49,7 @@ interface Box extends Spot {
 const LINE = 42;
 export const NAMES = ['Verse', 'Chorus', 'Pre-chorus', 'Bridge', 'Intro', 'Solo', 'Outro'] as const;
 /** The chords copied or cut here with their words, for the paste that brings the same words back. */
-let clip: { plain: string; text: string } | null = null;
+let clip: { plain: string; text: string; over: Tok[] } | null = null;
 /** How far down the screen this letter is drawn. */
 const letterTop = (el: HTMLElement | null, at: number): number | null => {
   if (!el) return null;
@@ -63,6 +68,20 @@ const letterTop = (el: HTMLElement | null, at: number): number | null => {
   return null;
 };
 const oneEnd = (s: string) => s.replace(/\r\n?/g, '\n');
+/** The words with what sits on them: chords, voices, the band's signs and colors. */
+const load = (text: string, marks: BandMarks | null | undefined): Model => {
+  const m = open(text);
+  if (!marks?.signs && !marks?.tints) return m;
+  return { ...m, toks: [...m.toks, ...signToks(m.plain, signsNow(marks, text).signs), ...tintToks(m.plain, tintsNow(marks, text).tints)] };
+};
+/** What the band wrote, on the words as they are now. The ones that had lost their word before stay so. */
+const marksOn = (m: Model, text: string, marks: BandMarks | null, lost: BandMarks | null): BandMarks | null => {
+  const at = placed(m);
+  return withTints(withSigns(marks, text, signsOf(m, at), lost?.signs), text, tintsOf(m, at), lost?.tints);
+};
+const lostOf = (text: string, marks: BandMarks | null | undefined): BandMarks => ({ signs: signsNow(marks, text).lost, tints: tintsNow(marks, text).lost });
+/** The signs and the colors of a selection: they go where its words are pasted. */
+const overIn = (m: Model, a: number, b: number): Tok[] => placed(m).filter((k) => (k.sign || k.tint) && k.o >= a && k.o < b).map((k) => ({ ...k, o: k.o - a }));
 
 export interface WordsBox {
   /** The box itself, for the page. */
@@ -79,7 +98,7 @@ export interface WordsBox {
   bareStart: (() => void) | null;
   hasWords: boolean;
   hasChords: boolean;
-  /** Chords whose word was deleted: gone, unless another word is typed there. */
+  /** Chords and signs whose word was deleted: gone, unless another word is typed there. */
   lost: string[];
   /** Whole words are selected: a voice can be put on them. */
   selected: boolean;
@@ -94,14 +113,40 @@ export interface WordsBox {
   toggleChord: () => void;
   /** The song's chords, one tap from the word at the caret; `on`: the one it has. `put` null: no word there. */
   chords: { list: string[]; on: string | null; put: ((chord: string) => void) | null };
+  /** What the picked word, or section, can say to the band; null: a place with no words. */
+  sign: SignPlace | null;
+  /** The signs' pad is open, not the chords'. */
+  signing: boolean;
+  setSigning: (on: boolean) => void;
+  /** Signs whose word isn't in the song any more (it changed elsewhere): not shown, kept until someone decides. */
+  strays: SignMark[];
+  /** One of them being put back: which word it goes on is being picked. */
+  returning: SignMark | null;
+  putBack: () => void;
+  /** On the word picked. */
+  putHere: () => void;
+  dropStrays: () => void;
   /** Ends placing. `write`: back in the words, where the chord was, if it started there. */
   stop: (write?: boolean) => void;
   /** Leaves the words: the keys go down. */
   done: () => void;
 }
 
+export interface SignPlace {
+  /** The line of the text, and its word (-1: the section's name). `nth`: the line as the signs count it, without the empty ones. */
+  line: number;
+  nth: number;
+  word: number;
+  /** The word, or the section's name. */
+  name: string;
+  t?: string;
+  hold?: boolean;
+  set: (to: Partial<Sign>) => void;
+}
+
 export function useWordsBox({
   text,
+  marks = null,
   onChange,
   placer,
   chart,
@@ -109,8 +154,10 @@ export function useWordsBox({
   onUndo,
 }: {
   text: string;
-  /** `typing`: letters; those close together are one Undo step. */
-  onChange: (next: string, typing?: boolean) => void;
+  /** What the band wrote on the words (songs.band_marks). */
+  marks?: BandMarks | null;
+  /** `typing`: letters; those close together are one Undo step. `marks`: given when the band wrote something. */
+  onChange: (next: string, typing?: boolean, marks?: BandMarks | null) => void;
   placer: ChordPlacer;
   chart: SongChart | null;
   /** Its page is on screen. */
@@ -123,7 +170,7 @@ export function useWordsBox({
   const area = React.useRef<HTMLTextAreaElement>(null);
   const drawn = React.useRef<HTMLDivElement>(null);
   const layer = React.useRef<HTMLDivElement>(null);
-  const session = React.useRef<{ text: string; m: Model } | null>(null);
+  const session = React.useRef<{ text: string; marks: BandMarks | null; m: Model } | null>(null);
   const caret = React.useRef<number | null>(null);
   const [, redraw] = React.useReducer((n: number) => n + 1, 0);
   const [focused, setFocused] = React.useState(false);
@@ -132,16 +179,16 @@ export function useWordsBox({
   const [held, setHeld] = React.useState<string | null>(null);
   const [headAt, setHeadAt] = React.useState<number | null>(null);
 
-  if (!session.current || session.current.text !== text) {
+  if (!session.current || session.current.text !== text || session.current.marks !== marks) {
     // Another text (Undo, a paste, a chord placed): the caret goes where it changed.
-    const m = open(text);
+    const m = load(text, marks);
     const was = session.current?.m.plain;
     if (was !== undefined && was !== m.plain && focused) {
       let s = 0;
       while (s < Math.min(was.length, m.plain.length) && was[was.length - 1 - s] === m.plain[m.plain.length - 1 - s]) s++;
       caret.current = m.plain.length - s;
     }
-    session.current = { text, m };
+    session.current = { text, marks, m };
   }
   const { m } = session.current;
   const lines = React.useMemo(() => m.plain.split('\n'), [m.plain]);
@@ -164,13 +211,17 @@ export function useWordsBox({
   const sections = React.useMemo(() => textSections(oneEnd(text)), [text]);
   const hasWords = parsed.some((p) => p && (p.words.length > 0 || p.row));
   const hasChords = chords.length > 0 || parsed.some((p) => p?.row);
+  const signs = placed(m).filter((k) => k.sign);
 
   const take = (r: Edited, { typing = false, keepLost = true } = {}) => {
     const next: Model = { plain: r.plain, toks: keepLost ? r.toks : r.toks.filter((k) => !k.lost) };
     const out = compose(text, m, next);
-    session.current = { text: out, m: next };
-    if (out === text) redraw();
-    else onChange(out, typing);
+    const wrote = marks?.signs || marks?.tints || next.toks.some((k) => k.sign || k.tint);
+    const found = wrote ? marksOn(next, out, marks, lostOf(text, marks)) : marks;
+    const over = sameMarks(found, marks) ? marks : found;
+    session.current = { text: out, marks: over, m: next };
+    if (out === text && over === marks) redraw();
+    else onChange(out, typing, wrote ? over : undefined);
   };
   React.useLayoutEffect(() => {
     if (caret.current == null) return;
@@ -286,8 +337,12 @@ export function useWordsBox({
   };
   const last = React.useRef<Spot | null>(null);
   const quiet = React.useRef(false);
+  const [signing, setSigning] = React.useState(false);
+  const [returning, setReturning] = React.useState<SignMark | null>(null);
   const stop = (write = true) => {
+    setReturning(null);
     if (!placing) return;
+    setSigning(false);
     quiet.current = !write;
     setHeadAt(null);
     placer.unpick();
@@ -306,6 +361,41 @@ export function useWordsBox({
     const to = all.find((x) => x.line >= i && x.e >= sel[0]) ?? all[all.length - 1];
     if (to) pick(to, 'words');
   };
+
+  // ── The band's signs ──
+  const nth = (i: number) => lines.slice(0, i).filter((l) => l.trim()).length;
+  const now = React.useMemo(() => signsNow(marks, text), [marks, text]);
+  const putSign = (line: number, word: number, to: Partial<Sign>, lost = now.lost) => onChange(text, false, withSigns(marks, text, withSign(now.signs, nth(line), word, to), lost));
+  const signPlace = (line: number, word: number, name: string): SignPlace => {
+    const at = signAt(now.signs, nth(line), word);
+    return { line, nth: nth(line), word, name, t: at?.t, hold: at?.hold, set: (to) => putSign(line, word, to) };
+  };
+  const onWord = placer.picked && placer.picked.word >= 0 && !parsed[placer.picked.line]?.row ? placer.picked : null;
+  const sign = onWord
+    ? signPlace(onWord.line, onWord.word, wordAt(onWord.line)[onWord.word]?.text ?? '')
+    : headed && headed.heading >= 0
+      ? signPlace(headed.heading, -1, nameOf(headed))
+      : null;
+  /** The nearest word to where a sign was. */
+  const putBack = () => {
+    const s = now.lost[0];
+    if (!s) return;
+    const all = lines.flatMap((l, i) => (parsed[i] && !parsed[i]!.row && wordAt(i).length ? [i] : []));
+    if (!all.length) return;
+    const near = all.reduce((a, b) => (Math.abs(nth(b) - (s.l ?? 0)) < Math.abs(nth(a) - (s.l ?? 0)) ? b : a));
+    setReturning(s);
+    pick({ kind: 'word', line: near, word: 0, n: 0 });
+  };
+  const putHere = () => {
+    if (!returning || !sign) return;
+    const left = now.lost.filter((x) => JSON.stringify(x) !== JSON.stringify(returning));
+    // A word that says something already: both, as they are read.
+    const both = sign.t && returning.t && sign.t !== returning.t ? `${sign.t} · ${returning.t}` : (returning.t ?? sign.t);
+    putSign(sign.line, sign.word, { ...(both ? { t: both } : {}), ...(returning.hold || sign.hold ? { hold: true } : {}) }, left);
+    if (left.length) setReturning(left[0]);
+    else stop(false);
+  };
+
   const pickedLine = placer.picked?.line ?? head?.section.heading ?? null;
   const pickedWord = placer.picked?.word ?? null;
   React.useEffect(() => {
@@ -335,24 +425,28 @@ export function useWordsBox({
   }, [pickedLine, pickedWord]);
 
   // ── The voices ──
-  const picks =
-    voicesOn && sel[1] > sel[0]
+  const wordsIn = ([a, z]: [number, number]) =>
+    voicesOn && z > a
       ? lines.flatMap((l, i) => {
-          if (!parsed[i] || parsed[i]!.row || !l.trim() || starts[i] + l.length <= sel[0] || starts[i] >= sel[1]) return [];
-          const on = wordAt(i).flatMap((w, k) => (w.s < sel[1] && w.e > sel[0] ? [k] : []));
+          if (!parsed[i] || parsed[i]!.row || !l.trim() || starts[i] + l.length <= a || starts[i] >= z) return [];
+          const on = wordAt(i).flatMap((w, k) => (w.s < z && w.e > a ? [k] : []));
           if (!on.length) return [];
           const [from, to] = [on[0], on[on.length - 1]];
           return [{ i, from, to, now: wordAt(i).slice(from, to + 1).map((_, k) => voices[i]?.[from + k] ?? 'lead') }];
         })
       : [];
-  const voice = picks.length && picks.every((p) => p.now.every((v) => v === picks[0].now[0])) ? picks[0].now[0] : null;
+  const picks = wordsIn(sel);
+  const voiceOf = (all: typeof picks) => (all.length && all.every((p) => p.now.every((v) => v === all[0].now[0])) ? all[0].now[0] : null);
+  const voice = voiceOf(picks);
   const setVoice = (v: VoiceTag) => {
-    const to: VoicePart = voice === v ? 'lead' : v;
+    // Nothing selected: the line, or the section from its name, as Mark does.
+    const on = picks.length ? picks : wordsIn(selectHere());
+    const to: VoicePart = voiceOf(on) === v ? 'lead' : v;
     const next = ownLines(text);
-    for (const p of picks) next[p.i] = setLineVoice(next[p.i], to, { from: p.from, to: p.to });
+    for (const p of on) next[p.i] = setLineVoice(next[p.i], to, { from: p.from, to: p.to });
     onChange(next.join('\n'));
   };
-  const selectHere = () => {
+  const selectHere = (): [number, number] => {
     const i = lineAt(sel[0]);
     let from = i;
     let to = i;
@@ -365,6 +459,7 @@ export function useWordsBox({
     area.current?.focus({ preventScroll: true });
     area.current?.setSelectionRange(...range);
     setSel(range);
+    return range;
   };
   const addSection = (name: string) => {
     const a = area.current;
@@ -389,7 +484,7 @@ export function useWordsBox({
       ro.disconnect();
     };
   }, [shown]);
-  const chordKey = chords.map((k) => `${k.o}${k.c}`).join();
+  const chordKey = [...chords.map((k) => `${k.o}${k.c}`), ...signs.map((k) => `${k.o}${said(k.sign!)}`)].join();
   React.useLayoutEffect(() => {
     const el = drawn.current;
     if (!shown || !el || typeof document.createRange !== 'function' || !('getClientRects' in Range.prototype)) return;
@@ -473,6 +568,12 @@ export function useWordsBox({
           if (q) out.push({ key: `chord${i}:${own.word}:${own.n}`, kind: 'chord', line: i, word: own.word, n: own.n, label: chords[c].c, x: w ? q.x : q.r + 6, y: q.y - 25, w: 0, h: 28 });
           c++;
         }
+        for (const k of signs) {
+          if (k.o < starts[i] || k.o > end || !l.trim()) continue;
+          const w = isHead(l) ? -1 : Math.max(0, words.findIndex((x) => k.o < x.e));
+          const q = w < 0 ? rect(starts[i], end) : words[w] ? rect(words[w].s, words[w].e) : null;
+          if (q) out.push({ key: `sign${i}:${w}`, kind: 'sign', line: i, word: w, n: 0, label: signText(said(k.sign!), t), x: w < 0 ? q.r + 6 : q.x, y: w < 0 ? q.y - 2 : q.y - 25, w: 0, h: 28 });
+        }
       });
     }
     setBoxes((was) => (JSON.stringify(was) === JSON.stringify(out) ? was : out));
@@ -483,7 +584,7 @@ export function useWordsBox({
   React.useLayoutEffect(() => {
     const L = layer.current;
     if (!L) return;
-    const els = [...L.querySelectorAll<HTMLElement>('[data-chord]')].map((el) => ({ el, x: Number(el.dataset.x), y: Number(el.dataset.y), w: el.offsetWidth }));
+    const els = [...L.querySelectorAll<HTMLElement>('[data-chord], [data-sign]')].map((el) => ({ el, x: Number(el.dataset.x), y: Number(el.dataset.y), w: el.offsetWidth })).sort((a, b) => a.y - b.y);
     const max = L.offsetWidth;
     for (let i = 0; i < els.length; ) {
       let j = i;
@@ -563,7 +664,7 @@ export function useWordsBox({
   const writingRow = parsed[caretLine]?.row ? caretLine : -1;
   const face = cn(
     'm-0 p-0 text-[20px] font-medium tracking-[-0.005em] whitespace-pre-wrap [overflow-wrap:break-word] [word-break:normal]',
-    hasChords || placing ? 'leading-[42px]' : 'leading-[32px]',
+    hasChords || signs.length || placing ? 'leading-[42px]' : 'leading-[32px]',
   );
   const words = React.useMemo(
     () =>
@@ -678,14 +779,14 @@ export function useWordsBox({
         onCopy={(e) => {
           const { selectionStart: a, selectionEnd: b } = e.currentTarget;
           if (b <= a) return;
-          clip = { plain: m.plain.slice(a, b), text: taken(m, a, b) };
+          clip = { plain: m.plain.slice(a, b), text: taken(m, a, b), over: overIn(m, a, b) };
           e.clipboardData.setData('text/plain', clip.plain);
           e.preventDefault();
         }}
         onCut={(e) => {
           const { selectionStart: a, selectionEnd: b } = e.currentTarget;
           if (b <= a) return;
-          clip = { plain: m.plain.slice(a, b), text: taken(m, a, b) };
+          clip = { plain: m.plain.slice(a, b), text: taken(m, a, b), over: overIn(m, a, b) };
           e.clipboardData.setData('text/plain', clip.plain);
           e.preventDefault();
           const r = change(m, m.plain.slice(0, a) + m.plain.slice(b), a);
@@ -695,13 +796,14 @@ export function useWordsBox({
         }}
         onPaste={(e) => {
           const got = oneEnd(e.clipboardData.getData('text/plain'));
-          const same = clip?.plain === got ? clip.text : null;
+          const own = clip?.plain === got ? clip : null;
+          const same = own?.text ?? null;
           if (!got || (same === null && !/[\n[]/.test(got))) return;
           e.preventDefault();
           const { selectionStart: a, selectionEnd: b } = e.currentTarget;
           // Another place's format becomes the song's; the ends of its lines stay ends.
           const tidy = same ?? (got.includes('\n') ? `${normalizeLyrics(got)}${/\n\s*$/.test(got) ? '\n' : ''}` : got);
-          const r = paste(m, a, b, tidy);
+          const r = paste(m, a, b, tidy, own?.over);
           caret.current = r.caret;
           take(r);
         }}
@@ -740,10 +842,33 @@ export function useWordsBox({
                 }}
                 onPointerCancel={() => setDrag(null)}
                 onClick={() => {
-                  if (!dropped.current) pick(b);
+                  if (dropped.current) return;
+                  setSigning(false);
+                  pick(b);
                 }}
               >
                 <ChordToken token={b.label} />
+              </button>
+            );
+          if (b.kind === 'sign')
+            return (
+              <button
+                key={b.key}
+                type="button"
+                data-sign={`${b.line}:${b.word}`}
+                data-x={b.x}
+                data-y={b.y}
+                aria-label={t('Sign: {sign}', { sign: b.label })}
+                tabIndex={-1}
+                className="absolute pointer-events-auto flex items-center h-7 px-0.5 whitespace-nowrap rounded-[6px] hover:bg-foreground/10 before:absolute before:-inset-y-2 before:inset-x-0 before:content-['']"
+                style={{ left: b.x, top: b.y }}
+                onClick={() => {
+                  setSigning(true);
+                  pick({ ...b, kind: b.word < 0 ? 'head' : 'word' });
+                }}
+              >
+                {/* No taller than the row of the chords: never over the words, nor the line above. */}
+                <span className={cn(SIGN, 'text-[12px] leading-[14px]')}>{b.label}</span>
               </button>
             );
           const on = isPicked(b);
@@ -756,11 +881,11 @@ export function useWordsBox({
                 {placing && (
                   <button type="button" data-place aria-pressed={on} aria-label={name} tabIndex={on ? 0 : -1} onKeyDown={(e) => walkBoxes(e, '[data-place]')} onClick={() => pick(b)} className={cn(PLACE, on && ON)} style={{ left: b.x, top: b.y, width: b.w, height: b.h }} />
                 )}
-                {s && withWords(s) && (wants || sourcesOf(s).length > 0) && (
+                {s && !!s.name && (
                   <button
                     type="button"
                     data-section-menu={b.line}
-                    aria-label={wants ? t('Copy chords to {name}', { name }) : t('Chords of {name}', { name })}
+                    aria-label={wants ? t('Copy chords to {name}', { name }) : t('Chords and signs of {name}', { name })}
                     aria-expanded={headAt === b.line}
                     onPointerDown={(e) => e.preventDefault()}
                     onMouseDown={(e) => e.preventDefault()}
@@ -821,7 +946,15 @@ export function useWordsBox({
     bareStart,
     hasWords,
     hasChords,
-    lost: m.toks.filter((k) => k.c && k.lost).map((k) => k.c),
+    lost: m.toks.filter((k) => k.lost && (k.c || k.sign)).map((k) => k.c || signText(said(k.sign!), t)),
+    sign,
+    signing: signing && !!sign,
+    setSigning,
+    strays: now.lost,
+    returning,
+    putBack,
+    putHere,
+    dropStrays: () => onChange(text, false, withSigns(marks, text, now.signs)),
     selected: picks.length > 0,
     voice,
     setVoice,

@@ -555,3 +555,127 @@ describe('the Chart, corrected by hand (block 8)', () => {
     expect(onDone).not.toHaveBeenCalled();
   });
 });
+
+describe('what the band writes on the song (block 9)', () => {
+  const WORDS = '# Verse 1\n[G]Paper lamps on [D]Canal\nSlow, conductor, slow';
+  const onBars = { v: 1, source: 'ireal', title: 'Brooklyn Nights', key: 'G', time: '4/4', sections: [{ label: 'Verse 1', bars: [{ chords: ['G'], repeatStart: true }, { chords: ['D'], repeatEnd: true }] }] };
+  const words = () => screen.getByRole('textbox', { name: 'Lyrics' }) as HTMLTextAreaElement;
+  const at = (word: string) => {
+    const box = words();
+    act(() => box.focus());
+    const i = box.value.indexOf(word) + 1;
+    act(() => box.setSelectionRange(i, i));
+    fireEvent.keyUp(box);
+  };
+  const press = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
+  const pressed = (name: string) => screen.getByRole('button', { name }).getAttribute('aria-pressed');
+  const saved = async () => {
+    await pressSave();
+    await waitFor(() => expect(db.writes).toHaveLength(1));
+    return db.writes[0];
+  };
+
+  it('a sign on a word: saved with its word, one tap more takes it off', async () => {
+    open({ lyrics: WORDS, band_marks: null }, 'words');
+    at('lamps');
+    press('Chord');
+    press('Signs');
+    expect(screen.getByText('Sign on “lamps”')).toBeInTheDocument();
+    press('Build');
+    press('Hold');
+    expect([pressed('Build'), pressed('Hold')]).toEqual(['true', 'true']);
+    press('Soft');
+    expect([pressed('Build'), pressed('Soft')]).toEqual(['false', 'true']);
+    press('Soft');
+    press('Done');
+    expect(await saved()).toEqual({ band_marks: { signs: [{ a: 'paper lamps on canal|0|1', w: 'lamps', l: 1, hold: true }] } });
+  });
+
+  it('the band’s own words; a repeat is no sign', async () => {
+    open({ lyrics: WORDS, band_marks: null }, 'words');
+    at('conductor');
+    press('Chord');
+    press('Signs');
+    const own = screen.getByRole('textbox', { name: 'Your own words' });
+    fireEvent.change(own, { target: { value: 'D.S. al Coda' } });
+    press('Set');
+    expect(screen.getByText('Repeats change the order played. Write the part out in the lyrics.')).toBeInTheDocument();
+    expect(save().getAttribute('aria-disabled')).toBe('true');
+    fireEvent.change(own, { target: { value: 'drums only' } });
+    press('Set');
+    expect((await saved()).band_marks.signs).toEqual([{ a: 'slow, conductor, slow|0|1', w: 'conductor,', l: 2, t: 'drums only' }]);
+  });
+
+  it('a whole section, from its name', async () => {
+    open({ lyrics: WORDS, band_marks: null }, 'words');
+    at('Verse');
+    press('Chord');
+    press('Signs');
+    expect(screen.getByText('Signs on Verse 1')).toBeInTheDocument();
+    press('Bass only');
+    expect((await saved()).band_marks.signs).toEqual([expect.objectContaining({ a: 'verse 1|0|-1', t: 'Bass only' })]);
+  });
+
+  it('with a chart they are on its bars: the word opens its bar, for every time or for one', async () => {
+    open({ lyrics: WORDS, chord_chart: onBars, band_marks: null }, 'words');
+    at('Canal');
+    press('Chord');
+    press('Signs');
+    expect(screen.getByRole('tab', { name: 'Chart' }).getAttribute('aria-selected')).toBe('true');
+    const pad = () => within(document.querySelector('[data-bars-pad="signs"]') as HTMLElement);
+    expect(pad().getByText(/^Bar 2/)).toBeInTheDocument();
+    fireEvent.click(pad().getByRole('button', { name: 'Every time' }));
+    fireEvent.click(pad().getByRole('button', { name: 'Stop' }));
+    fireEvent.click(pad().getByRole('button', { name: '2nd' }));
+    expect(pad().getByRole('button', { name: 'Stop' }).getAttribute('aria-pressed')).toBe('false');
+    fireEvent.click(pad().getByRole('button', { name: 'Build' }));
+    const w = await saved();
+    expect(w.chord_chart.sections[0].bars[1]).toEqual({ chords: ['D'], repeatEnd: true, cue: 'Stop', times: { 2: 'Build' } });
+    expect(w.band_marks).toEqual({ bars: [{ s: 'verse 1', o: 0, b: 1, cue: 'Stop', times: { 2: 'Build' } }] });
+    expect(w.lyrics).toBeUndefined();
+  });
+
+  it('the chart taken away and put back: its signs go on the words, and home again', async () => {
+    const cued = { ...onBars, sections: [{ label: 'Verse 1', bars: [{ chords: ['G'] }, { chords: ['D'], cue: 'Soft' }] }] };
+    open({ lyrics: WORDS, chord_chart: cued, band_marks: null });
+    tab('Chart');
+    press('Remove the chart');
+    fireEvent.click(screen.getAllByRole('button', { name: 'Undo' })[0]);
+    expect(save().getAttribute('aria-disabled')).toBe('true');
+    press('Remove the chart');
+    const w = await saved();
+    expect(w.chord_chart).toBeNull();
+    expect(w.band_marks.signs).toEqual([{ a: 'paper lamps on canal|0|3', w: 'canal', l: 1, t: 'Soft' }]);
+  });
+
+  it('one whose word went away elsewhere: never on another word, put back by hand', async () => {
+    open({ lyrics: WORDS, band_marks: { signs: [{ a: 'we rode the last train|0|2', w: 'last', l: 40, t: 'Build' }] } }, 'words');
+    expect(screen.getByText('1 mark lost its word: the lyrics changed.')).toBeInTheDocument();
+    expect(save().getAttribute('aria-disabled')).toBe('true');
+    press('Put back');
+    expect(screen.getByText('“Build” was on “last”. Tap the word it goes on now.')).toBeInTheDocument();
+    fireEvent.click(document.querySelector('[data-place="1:1"]')!);
+    press('Put it on “lamps”');
+    expect(screen.queryByText('1 mark lost its word: the lyrics changed.')).toBeNull();
+    expect((await saved()).band_marks).toEqual({ signs: [{ a: 'paper lamps on canal|0|1', w: 'lamps', l: 1, t: 'Build' }] });
+  });
+
+  it('a style takes the band’s own name for this song; empty, it is the app’s again', async () => {
+    open({ lyrics: WORDS, band_marks: { names: { sp: 'Whispered' } } }, 'words');
+    at('lamps');
+    press('Name the styles');
+    fireEvent.change(screen.getByRole('textbox', { name: 'Name of Backing' }), { target: { value: 'Theo ' } });
+    fireEvent.change(screen.getByRole('textbox', { name: 'Name of Spoken' }), { target: { value: '' } });
+    fireEvent.click(within(screen.getByRole('dialog', { name: 'Styles' })).getByRole('button', { name: 'Done' }));
+    expect(within(screen.getByRole('group', { name: 'Styles' })).getByRole('button', { name: 'Theo' })).toBeInTheDocument();
+    expect((await saved()).band_marks).toEqual({ names: { bv: 'Theo' } });
+  });
+
+  it('the names looked at and closed: nothing to save', () => {
+    open({ lyrics: WORDS, band_marks: { names: { sp: 'Whispered' } } }, 'words');
+    at('lamps');
+    press('Name the styles');
+    fireEvent.click(within(screen.getByRole('dialog', { name: 'Styles' })).getByRole('button', { name: 'Done' }));
+    expect(save().getAttribute('aria-disabled')).toBe('true');
+  });
+});

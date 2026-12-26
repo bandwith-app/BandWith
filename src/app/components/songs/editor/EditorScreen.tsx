@@ -4,6 +4,7 @@ import { Check, RotateCcw, X } from '@/app/components/icons';
 import { PillButton } from '@/app/components/bw';
 import { IconButton, NavBackButton } from '@/app/components/bw/Screen';
 import { SaveStatus } from '@/app/components/bw/SaveStatus';
+import { StyleNamesProvider } from '@/app/components/ui/VoiceParts';
 import { cn } from '@/app/components/ui/utils';
 import { showAppToast } from '@/lib/appToast';
 import { useSystemBack } from '@/lib/backStack';
@@ -12,10 +13,13 @@ import { useLaptopPose } from '@/app/components/duo/FoldSplit';
 import { chordAnalyzerOn } from '@/lib/chordAnalyzer/flag';
 import { useRailLayout } from '@/lib/deviceRegions';
 import { useT } from '@/lib/i18n';
+import type { SongChart } from '@/lib/ireal';
 import type { Song } from '@/lib/services/songs';
 import type { SongStep } from '@/lib/songEdit';
 import { normalizeLyrics } from '@/lib/songFormat';
 import type { ImportedSong } from '@/lib/songImport';
+import { moveChart, signsNow, tintsNow, withSigns, withTints, type BandMarks } from '@/lib/songPage/bandMarks';
+import { barOf } from '@/lib/songPage/bandSigns';
 import { replaceWords } from '@/lib/songPage/words';
 import { AnalyzeAudioSheet } from '../AnalyzeAudio';
 import { useChordPlacer } from '../ChordEditor';
@@ -31,7 +35,7 @@ import { useBars } from './useBars';
 import { useDraftSteps } from './useDraftSteps';
 import { useKeptFocus } from './useKeptFocus';
 import { useWordsBox } from './useWordsBox';
-import { LostChords, lostText, SectionChords, WordsBar, WordsTools } from './WordsTools';
+import { ChordsOrSigns, LostChords, lostText, PutBack, SectionChords, WordSigns, WordsBar, WordsTools } from './WordsTools';
 
 /*
  * The song's editor, one for everyone (Repertoire 2.0, block 3; behind
@@ -154,6 +158,20 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({ edit, pane, step, st
   });
 
   const steps = useDraftSteps(draft, edit.setDraft);
+  const marks = draft.marks ?? null;
+  /** The chart comes, goes or is another one: the band's signs go with it, from the words to its bars and back. */
+  const withChart = (to: SongChart | null, lyrics = draft.lyrics, from: BandMarks | null = marks) => {
+    const r = moveChart(from, lyrics, draft.chart, to);
+    return { patch: { chart: r.chart, ...(r.marks || draft.marks ? { marks: r.marks } : {}) }, lost: r.lost };
+  };
+  const noBar = (n: number) => (n === 1 ? t('1 sign has no bar in it') : t('{n} signs have no bar in it', { n }));
+  const setChart = (to: SongChart | null) => {
+    const { patch, lost } = withChart(to);
+    steps.change(patch);
+    if (lost) showAppToast(noBar(lost), 'info');
+  };
+  /** Signs, for the word or the section picked: with a chart they are on its bars. */
+  const openSigns = React.useRef(() => {});
   const placer = useChordPlacer({
     text: draft.lyrics,
     onChange: (lyrics) => steps.change({ lyrics }),
@@ -163,9 +181,10 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({ edit, pane, step, st
     // Who sings is marked on the words selected.
     voices: false,
     fade: true,
+    side: <ChordsOrSigns signs={false} onChange={(on) => on && openSigns.current()} />,
   });
-  const words = useWordsBox({ text: draft.lyrics, onChange: (lyrics, typing) => steps.change({ lyrics }, typing), placer, chart: draft.chart, shown: tab === 'words', onUndo: steps.undo });
-  const bars = useBars({ chart: draft.chart, stored: loaded.chord_chart as typeof draft.chart, words: draft.lyrics, songKey: draft.key || null, shown: tab === 'chart', wide, onChange: (chart, typing) => steps.change({ chart }, typing) });
+  const words = useWordsBox({ text: draft.lyrics, marks, onChange: (lyrics, typing, wrote) => steps.change({ lyrics, ...(wrote !== undefined ? { marks: wrote } : {}) }, typing), placer, chart: draft.chart, shown: tab === 'words', onUndo: steps.undo });
+  const bars = useBars({ chart: draft.chart, stored: loaded.chord_chart as typeof draft.chart, words: draft.lyrics, songKey: draft.key || null, shown: tab === 'chart', wide, onChange: (chart, typing) => (chart ? steps.change({ chart }, typing) : setChart(null)) });
 
   const go = (to: EditorTab, first?: Parameters<typeof steps.reset>[0]) => {
     words.stop(false);
@@ -173,6 +192,16 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({ edit, pane, step, st
     setTab(to);
     if (to !== tab) body.current?.scrollTo?.(0, 0);
   };
+  openSigns.current = () => {
+    const { sign } = words;
+    if (!sign) return;
+    if (!draft.chart) return words.setSigning(true);
+    const to = barOf(draft.chart, draft.lyrics, sign.nth, sign.word);
+    if (!to) return void showAppToast(t('These words have no bar in the chart'), 'info');
+    go('chart');
+    bars.open([to[0], to[1]], 'signs', to[2]);
+  };
+  const [naming, setNaming] = React.useState(false);
   const { reset: resetSteps } = steps;
 
   /** Thrown away by hand: one tap brings it back, until something else is typed. */
@@ -230,6 +259,23 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({ edit, pane, step, st
     const words = song.lyrics ? replaceWords(normalizeLyrics(draft.lyrics), normalizeLyrics(song.lyrics)) : null;
     const lost = words?.lost ?? [];
     const patch = edit.importPatch(words ? { ...song, lyrics: words.text } : song);
+    // Other words: what the band wrote on the ones that are still there stays on them; the rest goes, and Undo brings it back.
+    let left = 0;
+    if (marks || patch.to.chart) {
+      const text = patch.to.lyrics ?? draft.lyrics;
+      let kept = marks;
+      if (patch.to.lyrics !== undefined && kept) kept = withTints(withSigns(kept, text, signsNow(kept, text).signs), text, tintsNow(kept, text).tints);
+      if (patch.to.chart) {
+        const moved = withChart(patch.to.chart, text, kept);
+        patch.to.chart = moved.patch.chart;
+        kept = moved.patch.marks ?? kept;
+        left = moved.lost;
+      }
+      if (kept !== marks) {
+        patch.from.marks = draft.marks;
+        patch.to.marks = kept;
+      }
+    }
     edit.setDraft((d) => ({
       ...d,
       ...patch.to,
@@ -239,7 +285,7 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({ edit, pane, step, st
     // Each part goes where it is edited, and Undo there takes it out again.
     const to: EditorTab = song.lyrics || song.times ? 'words' : song.chart ? 'chart' : 'details';
     go(to, to === 'details' ? undefined : patch);
-    showAppToast(lost.length ? lostText(t, lost) : t('Added. Save to keep it'), lost.length ? 'info' : 'success');
+    showAppToast(lost.length ? lostText(t, lost) : left ? `${t('Added.')} ${noBar(left)}` : t('Added. Save to keep it'), lost.length || left ? 'info' : 'success');
   };
   const paste = (song: ImportedSong) => take({ song });
 
@@ -298,9 +344,15 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({ edit, pane, step, st
     </div>
   );
 
-  const picker = tab === 'chart' ? bars.pad : tab !== 'words' ? null : words.head ? <SectionChords words={words} /> : placer.picker;
+  const picker =
+    tab === 'chart' ? bars.pad
+    : tab !== 'words' ? null
+    : words.returning ? <PutBack words={words} />
+    : words.signing ? <WordSigns words={words} />
+    : words.head ? <SectionChords words={words} chart={!!draft.chart} onSigns={() => openSigns.current()} />
+    : placer.picker;
   // Over the phone's keys while the words are written; a big screen has the tools over the page.
-  const bar = tab === 'words' && !wide && !picker && words.focused ? <WordsBar words={words} /> : null;
+  const bar = tab === 'words' && !wide && !picker && words.focused ? <WordsBar words={words} onNames={() => setNaming(true)} /> : null;
   const foot = picker ? 'picker' : bar ? 'bar' : tabsInHead ? null : 'tabs';
   const notes = (edit.keptBack || thrown || notice) && (
       <div className={cn('flex flex-col gap-3 max-w-3xl', laptop ? 'px-4 pb-2' : 'pb-5')}>
@@ -343,7 +395,7 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({ edit, pane, step, st
     );
   const name = draft.title.trim() || loaded.title || t('New song');
   return (
-    <>
+    <StyleNamesProvider value={marks?.names ?? null}>
       <div ref={root} {...steady} data-testid="song-editor" data-editor={tab} data-wide={wide || undefined} className="bw-song-editing relative flex-1 min-h-0 w-full flex flex-col overflow-hidden @container">
         <div ref={top} className="shrink-0">
           <header data-editor-head className="shrink-0 px-4 pb-2 flex flex-wrap items-center gap-x-3 gap-y-2" style={{ paddingTop: 'calc(var(--safe-top) + 8px)' }}>
@@ -389,7 +441,7 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({ edit, pane, step, st
           </div>
           {wide && tab === 'words' && (
             <div className="px-4 @min-[760px]:px-6 py-3 border-t border-border">
-              <WordsTools words={words} />
+              <WordsTools words={words} onNames={() => setNaming(true)} />
             </div>
           )}
           {/* The Display's part of the page ends at the fold: said with the head. */}
@@ -440,9 +492,12 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({ edit, pane, step, st
                 onPaste={paste}
                 onImport={() => setImporting('all')}
                 onChart={draft.chart ? undefined : () => setImporting('chords')}
+                naming={naming}
+                onNaming={setNaming}
+                onMarks={(to) => steps.change({ marks: to })}
               />
             )}
-            {tab === 'chart' && <EditorChart edit={edit} bars={bars} onChange={(chart) => steps.change({ chart })} onFix={(to) => steps.change(to)} onImport={() => setImporting('chords')} onAnalyze={analyze} />}
+            {tab === 'chart' && <EditorChart edit={edit} bars={bars} onChange={setChart} onFix={(to) => steps.change(to)} onImport={() => setImporting('chords')} onAnalyze={analyze} />}
           </fieldset>
         </div>
         {edit.fileInputEl}
@@ -479,14 +534,16 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({ edit, pane, step, st
           hasChart={!!draft.chart}
           onApply={(chart) => {
             edit.setBeforeAnalysis((b) => b ?? { chart: draft.chart });
-            const from = { chart: draft.chart };
-            edit.set('chart', chart);
-            go('chart', { from, to: { chart } });
+            const { patch, lost } = withChart(chart);
+            const from = { chart: draft.chart, ...('marks' in patch ? { marks: draft.marks } : {}) };
+            edit.setDraft((d) => ({ ...d, ...patch }));
+            go('chart', { from, to: patch });
+            if (lost) showAppToast(noBar(lost), 'info');
           }}
         />
       )}
       {edit.guard.sheet}
       {edit.conflictSheet}
-    </>
+    </StyleNamesProvider>
   );
 };

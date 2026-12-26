@@ -39,7 +39,7 @@ import { ScorePane } from '@/app/components/score/ScorePane';
 import { ScorePartsSheet } from '@/app/components/score/ScorePartsSheet';
 import { useSystemBack } from '@/lib/backStack';
 import { closeLyrics, useLyricsDoc } from '@/lib/lyrics';
-import { asSongChart } from '@/lib/ireal';
+import { openMarks } from '@/lib/songPage/bandMarks';
 import { hasInlineChords, normalizeLyrics, availableViews, type SongView } from '@/lib/songFormat';
 import { togglePlay, usePlayer } from '@/lib/audioPlayer';
 import { startPractice } from '@/lib/practiceSession';
@@ -328,8 +328,8 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
   }, [song.id]);
 
   const lyrics = normalizeLyrics(current.lyrics);
-  const chart = asSongChart(current.chord_chart);
-  const content = React.useMemo(() => ({ lyrics, chart }), [lyrics, chart]);
+  const { chart, marks } = React.useMemo(() => openMarks({ chord_chart: current.chord_chart, band_marks: current.band_marks }), [current.chord_chart, current.band_marks]);
+  const content = React.useMemo(() => ({ lyrics, chart, marks }), [lyrics, chart, marks]);
   const textViews = availableViews(content);
   const hasChords = !!chart || hasInlineChords(current.lyrics);
   // The band's recording and sheet, on a song of mine that has none: only to play and read. `current` is what is saved.
@@ -353,7 +353,7 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
   const [scoreView, setScoreView] = React.useState(false);
   // The page that opens on the music picks its view its own way.
   const reading = useSongPageV2();
-  const readable = React.useMemo(() => ({ lyrics, chart, score, digital }), [lyrics, chart, score, digital]);
+  const readable = React.useMemo(() => ({ lyrics, chart, marks, score, digital }), [lyrics, chart, marks, score, digital]);
   const read = useReadingView(song.id, readable);
   // Playing, in the page itself (Repertoire 2.0): nothing of it runs on today's page, nor under the editor.
   const play = useSongPlay({ song: heard, lyrics, chart, form: digital?.form?.chart ?? null, on: reading && !(editing && isAdmin), onEnd: setlist?.ended, goesOn: !!setlist?.goesOn });

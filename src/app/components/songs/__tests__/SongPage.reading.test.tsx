@@ -261,6 +261,16 @@ describe('the song opens on the music', () => {
     expect(note.textContent).toBe('Capo 2 on acoustic.\nDrums out until the second chorus.');
     expect(note.querySelector('button, .truncate')).toBeNull();
   });
+
+  it('the band’s signs, saved on the song, are on its words', () => {
+    known();
+    const band_marks = { signs: [{ a: 'harbor lights are burning low|0|3', w: 'burning', l: 1, t: 'Soft' }] };
+    render(<SongPage {...props({ song: { ...song, band_marks } as Song })} />);
+    expect([...page().querySelectorAll('[data-cue]')].map((x) => x.textContent)).toEqual(['Soft']);
+    cleanup();
+    render(<SongPage {...props()} />);
+    expect(page().querySelector('[data-cue]')).toBeNull();
+  });
 });
 
 describe('the views', () => {
