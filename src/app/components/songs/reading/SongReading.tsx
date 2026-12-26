@@ -184,13 +184,15 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
   const voice = read.role === 'sings';
   const pencil = usePencil(song.id, voice ? 'breath' : 'circle');
   // Back to two columns: the song stops, and its menus are there again. In a setlist the arrow is Back, as on
-  // a phone: it closes the song on its setlist, which goes on playing.
+  // a phone: it closes the song on its setlist, which goes on playing. On a tablet held upright it is Back too:
+  // the list is under this page, not beside it.
+  const listBeside = wholeWindow && twoPane && !set;
   const backToList = () => {
     if (live || phase === 'paused') play.stop();
     soon?.stop();
     setSongFull(false);
   };
-  useSystemBack(wholeWindow && !set, () => {
+  useSystemBack(listBeside, () => {
     backToList();
     return true;
   });
@@ -354,6 +356,10 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
     return () => window.removeEventListener('keydown', key);
   }, [inSet]);
 
+  // Opened while it plays already (Resume), on a tablet held upright: the whole window, as when it started.
+  React.useEffect(() => {
+    if (live && canFull && !twoPane) setSongFull(true);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   // Playing, the page is the song's: the menus go, and come back when it stops.
   const phaseWas = React.useRef(phase);
   const quietly = React.useRef(false);
@@ -677,7 +683,7 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
       <SongMenuBar ref={top} side="top" away={away} over={over} onTouch={menus.touched}>
         <header data-keys={mine || printed ? '' : undefined} className="px-4 pb-1 flex items-center gap-3" style={{ paddingTop: 'var(--safe-top)', minHeight: 'calc(var(--safe-top) + 60px)' }}>
           <span data-item style={{ ['--i' as string]: 1 }} className="shrink-0 flex empty:hidden">
-            {wholeWindow && !set ? <IconButton label={t('Back to the list')} icon={<ArrowLeft />} onClick={backToList} size="sm" /> : <NavBackButton pane={pane} onClick={p.onClose} label={t('Back')} size="sm" />}
+            {listBeside ? <IconButton label={t('Back to the list')} icon={<ArrowLeft />} onClick={backToList} size="sm" /> : <NavBackButton pane={pane} onClick={p.onClose} label={t('Back')} size="sm" />}
           </span>
           <div ref={over ? undefined : p.parts.title} data-item data-song-name className="flex-1 min-w-0 flex flex-col gap-0.5">
             {over ? <span className={TITLE}>{song.title}</span> : <h1 className={TITLE}>{song.title}</h1>}

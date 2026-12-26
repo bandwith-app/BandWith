@@ -2,7 +2,8 @@
  * Two columns (tablet on its side, computer): the song read beside its list, or the whole window for it
  * (3.35). Play, or a tap on the page, gives it the window; "Back to the list" takes it back. Kept outside
  * the page: in a setlist the next song is another page, and it stays full.
- * A tablet held upright: the song slides over its list; playing, it has the whole window there too.
+ * A tablet held upright: the song slides over its list; playing, it has the whole window there too, and its
+ * arrow is Back: the list is one tap away.
  */
 import React from 'react';
 import { useFoldPanes, useRailLayout } from '@/lib/deviceRegions';
