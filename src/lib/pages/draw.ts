@@ -37,15 +37,16 @@ const loadPicture = (url: string) =>
     i.src = url;
   });
 
-/** Opens a file for drawing. Throws 'password' or 'unreadable'. */
+/** Opens a file for drawing. Throws 'password', 'unreadable', or 'missing': what reads PDFs isn't on this device yet, and there is no signal. */
 export async function openPages(file: Blob): Promise<PageSource> {
   if (await isPdf(file)) {
-    const { openPdf } = await import('./pdf');
+    const { openPdf } = await import('./pdf').catch(() => Promise.reject(new Error('missing')));
     let open: Awaited<ReturnType<typeof openPdf>>;
     try {
       open = await openPdf(await bytesOf(file));
     } catch (e) {
-      throw new Error((e as { name?: string })?.name === 'PasswordException' ? 'password' : 'unreadable');
+      const { name, message } = (e ?? {}) as { name?: string; message?: string };
+      throw new Error(name === 'PasswordException' ? 'password' : message === 'missing' ? 'missing' : 'unreadable');
     }
     try {
       const first = (await open.doc.getPage(1)).getViewport({ scale: 1 });
