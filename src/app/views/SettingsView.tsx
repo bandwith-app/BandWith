@@ -479,12 +479,12 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   const renderMenu = () => (
     <nav aria-label={t('Settings sections')} className="flex flex-col gap-3">
       {/* The band's plan: first for whoever manages or pays for it (owner 12-13). */}
-      {!memberPlan && bandGroup}
+      {!memberPlan && !laptop && bandGroup}
       {groupHeader(t('Your account'))}
       <div className={GROUP}>{sectionRows('account').map(renderSectionRow)}</div>
       {groupHeader(t('This device'))}
       <div className={GROUP}>{sectionRows('phone').map(renderSectionRow)}</div>
-      {memberPlan && bandGroup}
+      {memberPlan && !laptop && bandGroup}
       <div aria-hidden className="h-1" />
       <div className={GROUP}>{sectionRows(undefined).map(renderSectionRow)}</div>
     </nav>
@@ -693,6 +693,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       )}
       <CrashReportsRow />
       </div>
+      <div className={GROUP}>
       <BlockedPeople userId={user?.id} />
       {/* Personal gigs are private by design (only their creator can read them,
           migration 056): bands never see their title or venue. */}
@@ -705,7 +706,6 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           hint={t('Only you see their title and venue. Bands only see that you’re busy.')}
         />
       </div>
-
       <button
         type="button"
         onClick={handleExport}
@@ -719,6 +719,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         <RowText title={t('Export my data')} hint={exporting ? t('Preparing your file…') : t('Download a JSON copy')} />
         <ChevronRight aria-hidden className="w-[18px] h-[18px] text-foreground shrink-0" />
       </button>
+      </div>
       {exportError && (
         <p role="alert" className="bw-body-sm text-destructive">
           {exportError}
@@ -932,17 +933,26 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   );
 
   /* Figma: Top Bar — back circle + H2 title. On the Duo, Back is in the rail. */
-  const renderTopBar = (title: string, withBack: boolean) => (
+  const renderTopBar = (title: string, withBack: boolean, fold?: React.ReactNode) => (
     <div
-      className="bw-hub-head px-4 shrink-0 bg-[var(--bg)] sticky top-0 z-30 bw-status-clear"
+      className={cn('bw-hub-head px-4 shrink-0 bg-[var(--bg)] sticky top-0 z-30', !laptop && 'bw-status-clear')}
       style={{
         paddingTop: 'calc(var(--safe-top) + 8px)',
       }}
     >
-      <div className="max-w-xl mx-auto w-full min-h-14 py-1 flex items-center gap-3">
+      {/* As a laptop the title keeps the column of the cards and stops before the clock. */}
+      <div
+        className="max-w-xl mx-auto w-full min-h-14 py-1 flex items-center gap-3"
+        style={laptop ? { paddingRight: 'max(0px, calc(var(--bw-status-clear-x, 0px) - (100vw - 36rem) / 2))' } : undefined}
+      >
         {withBack && (backLabel ? <SectionBack label={backLabel} full onClick={handleBack} /> : <NavBackButton size="sm" onClick={handleBack} />)}
         <BarTitle>{title}</BarTitle>
       </div>
+      {fold && (
+        <div className="bw-hub-fold absolute left-0 right-0 bottom-0 px-4" style={{ paddingBottom: 'calc(var(--bw-deck-top) - var(--bw-display-h) + 12px)' }}>
+          <div className="max-w-xl mx-auto w-full flex flex-col gap-3">{fold}</div>
+        </div>
+      )}
     </div>
   );
 
@@ -977,7 +987,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       className={cn(layerClass, (twoPane || laptop) && 'bw-pane-hub')}
       style={layerStyle}
     >
-      {renderTopBar(twoPane ? getSectionTitle(leadingSection) : getSectionTitle(), true)}
+      {/* iPhone Duo as a laptop: the band's plan rests on the Display, the rows are on the Deck. */}
+      {renderTopBar(twoPane ? getSectionTitle(leadingSection) : getSectionTitle(), true, laptop && !activeSection ? bandGroup : undefined)}
 
       {/* Content */}
       <div className="px-4 pt-3 pb-2 max-w-[608px] mx-auto w-full flex flex-col gap-3">

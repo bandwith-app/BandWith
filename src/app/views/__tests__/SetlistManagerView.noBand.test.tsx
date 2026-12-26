@@ -52,7 +52,7 @@ globalThis.ResizeObserver = class {
 
 import { SetlistManagerView } from '../SetlistManagerView';
 
-const loader = () => document.querySelector('.animate-spin');
+const loader = () => screen.queryByRole('status', { name: 'Loading' });
 
 beforeEach(() => {
   places.value = null;
