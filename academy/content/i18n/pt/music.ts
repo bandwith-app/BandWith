@@ -548,7 +548,7 @@ const music: AreaText = {
           type: "steps",
           title: "Posições de acordes para violão e guitarra",
           items: [
-            "Em uma tela maior, como a de um tablet, toque em **Posições** em **Letra e acordes** ou em **Grade**: há um cartão para cada acorde da música. As setas passam pelas posições que o app conhece; **Desenhar** cria a sua.",
+            "No celular, toque em um acorde em **Letra e acordes**, ou no compasso dele em **Grade**, e depois em **Desenhar a posição**. Em uma tela maior, como a de um tablet, toque em **Posições**. Há um cartão para cada acorde da música. As setas passam pelas posições que o app conhece; **Desenhar** cria a sua.",
             "Ative **Mostrar na música** e toda a banda as vê com os acordes. Desligado, qualquer um ainda pode tocar em um acorde, sobre a letra ou na grade, para ver a posição.",
             "**Desenhar** está em cada cartão: toque onde vão os dedos, e acima de uma corda para dizer se é solta ou não tocada. **A partir da casa** sobe pelo braço. **Usar esta** guarda a sua posição.",
           ],
