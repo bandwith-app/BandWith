@@ -5,6 +5,8 @@ import { dueDateFor, todosChanged } from '@/lib/todos';
 import { t } from '@/lib/i18n';
 import { serverErrorText } from '@/lib/deletionRefusal';
 import { UserError } from '@/lib/userError';
+import { withoutGone } from '@/lib/heldDeletes';
+import type { DeletedTodo, TodoSeen } from '@/lib/liveOutbox';
 import type { QueuedTasks } from '@/lib/offline/eventExtras';
 import { changeCopy, keptRead, renewCopy } from '@/lib/offline/keptCopy';
 import { useBackOnline } from '@/app/hooks/useBackOnline';
@@ -157,7 +159,8 @@ const waitingTasks = (left: QueuedTasks | undefined, eventId: string): EventTask
 
 /** A saved list with this person's own changes that still wait to be sent (oldest first). */
 export function withWaitingTasks(saved: EventTask[], waiting: QueuedTasks[], eventId: string): EventTask[] {
-  let list = saved;
+  // Taken out with Undo and not sent yet (heldDeletes.ts): off every list.
+  let list = withoutGone('todo', saved);
   for (const change of waiting) {
     const kept = new Set(change.drafts.map((d) => d.id ?? d.clientId));
     const out = new Set(change.originalIds.filter((id) => !kept.has(id)));
@@ -358,6 +361,38 @@ export async function syncEventTasks(
   }
   // Also what waited, sent with the event's page closed: its copy is still the list from before.
   void renewCopy(copyOf(eventId), null, () => readRows(eventId));
+  todosChanged();
+  return { error: null };
+}
+
+export const todoSeen = ({ title, is_completed, due_date, assignee_ids, required, notes }: EventTask): TodoSeen => ({ title, is_completed, due_date, assignee_ids, required, notes });
+const sameTodo = (a: TodoSeen, b: TodoSeen): boolean =>
+  a.title === b.title && a.is_completed === b.is_completed && a.required === b.required && (a.due_date ?? null) === (b.due_date ?? null) && (a.notes || null) === (b.notes || null) && samePeople(a.assignee_ids, b.assignee_ids);
+
+/** One to-do taken out, over what was on screen only: changed by somebody else since (BW_CHANGED_SINCE), it stays and is asked about. */
+export async function deleteTodo(id: string, of: DeletedTodo): Promise<{ error: Error | null }> {
+  const read = (columns: string) => supabase.from('rehearsal_tasks').select(columns).eq('id', id);
+  let res = await read(COLUMNS);
+  if (before291(res.error)) res = await read(OLD_COLUMNS);
+  if (res.error) return { error: asError(res.error, t('Could not remove the to-dos.')) };
+  const row = (res.data as unknown[] | null)?.[0];
+  if (row) {
+    const now = todoSeen(normalizeTask(row));
+    if (of.was && !of.was.some((x) => sameTodo(x, now))) {
+      // The lists have it again once this delete has left the device.
+      setTimeout(todosChanged, 0);
+      return { error: Object.assign(new Error('Changed since.'), { code: 'BW_CHANGED_SINCE' }) };
+    }
+    const { error } = await supabase.from('rehearsal_tasks').delete().eq('id', id).select('id');
+    if (error) return { error: asError(error, t('Could not remove the to-dos.')) };
+    const left = await supabase.from('rehearsal_tasks').select('id').eq('id', id);
+    if (left.error) return { error: asError(left.error, t('Could not remove the to-dos.')) };
+    if (left.data && left.data.length > 0) {
+      setTimeout(todosChanged, 0);
+      return { error: Object.assign(notAllowed(), { code: '42501' }) };
+    }
+  }
+  void renewCopy(copyOf(of.eventId), null, () => readRows(of.eventId));
   todosChanged();
   return { error: null };
 }

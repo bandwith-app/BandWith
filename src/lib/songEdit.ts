@@ -14,6 +14,8 @@
 import { onDeviceAccountLeaves } from '@/lib/deviceAccount';
 import { saveSongIfChartUnchanged, saveSongLyricsIfUnchanged, updateSong, type Song } from '@/lib/services/songs';
 import { notifySongUpdated } from '@/lib/services/setlistNotify';
+import { songNewsBefore } from '@/lib/tellBand';
+import type { Held } from '@/lib/heldWrites';
 import { isStoredSongFile, removeSongFiles } from '@/lib/services/songFiles';
 import { songFieldsChanged, type SongField } from '@/lib/setlistChanges';
 import { replacedFiles, songUpdatePayload, type SongChanges, type SongFormValues } from '@/lib/songPayload';
@@ -295,7 +297,12 @@ export function timingSavedText(words: string | null | undefined, retap: readonl
   return lines.length ? `${translate('Saved.')} ${retapLabel(lines, translate)}` : translate('Saved. Timing kept');
 }
 
-export async function saveSongEdit(
+export async function saveSongEdit(...args: Parameters<typeof saveEdit>): Promise<SongEditResult> {
+  const news: { held?: Held | null } = {};
+  return saveEdit(args[0], args[1], args[2], news).finally(() => news.held?.done());
+}
+
+async function saveEdit(
   song: Song,
   patch: SongEditPatch,
   /** chartBase: the chord chart the sheet opened with; the save then lands only over it (saveSongIfChartUnchanged). */
@@ -305,6 +312,7 @@ export async function saveSongEdit(
     /** Called instead of telling the band: whoever saves tells it later (after a suggestion's answer, or its author hears twice). */
     tell?: (fields: SongField[]) => void;
   } = {},
+  news: { held?: Held | null } = {},
 ): Promise<SongEditResult> {
   const changes: SongChanges = songEditChanges(song, patch);
   if (Object.keys(changes).length === 0) return { saved: song };
@@ -315,6 +323,8 @@ export async function saveSongEdit(
     if (placed) changes.line_timing = placed;
     const others = await otherTimesAfter(song, changes);
     if (others) (changes as Record<string, unknown>).other_audio_timing = others;
+    // Closed before its answer: the band still hears of it, if it was saved.
+    if (!opts.tell) news.held = songNewsBefore(song, changes as Record<string, unknown>);
     if (opts.chartBase !== undefined && 'chord_chart' in changes) {
       const lyricsBase = 'lyrics' in changes ? (opts.lyricsBase !== undefined ? opts.lyricsBase : song.lyrics ?? null) : undefined;
       const res = await saveSongIfChartUnchanged(song.id, changes as SongChanges, { chart: opts.chartBase, lyrics: lyricsBase });

@@ -301,6 +301,58 @@ describe('a delete with Undo', () => {
   });
 });
 
+describe('a to-do taken out with Undo', () => {
+  const todo = { id: 'td1', event_id: 'ev1', title: 'Bring the PA', is_completed: false, due_date: '2027-01-07', assigned_to: 'u2', assignee_ids: ['u2'], required: false, notes: null };
+  const later = async (a: Awaited<ReturnType<typeof open>>) => {
+    const tasks = await import('../services/eventTasks');
+    a.writes.hold({ kind: 'delete', key: 'todo:td1', what: 'todo', ids: ['td1'], title: todo.title, todo: { eventId: 'ev1', was: [tasks.todoSeen(todo)] } });
+    return tasks;
+  };
+  beforeEach(() => {
+    server.rows.rehearsal_tasks = [{ ...todo }] as never;
+  });
+
+  it('closed before the ten seconds are over: off every list as the app opens, and deleted once', async () => {
+    const a = await open();
+    await later(a);
+    close();
+    const b = await open();
+    const { withWaitingTasks } = await import('../services/eventTasks');
+    expect(withWaitingTasks([todo], [], 'ev1')).toEqual([]);
+    await b.start();
+    await b.start();
+    expect(server.deleted).toEqual(['rehearsal_tasks:td1']);
+  });
+
+  it.each([['ticked', { is_completed: true }], ['given to somebody else', { assignee_ids: ['u3'], assigned_to: 'u3' }], ['its day moved', { due_date: '2027-01-05' }], ['renamed', { title: 'Bring the big PA' }]])('%s by somebody else meanwhile: it stays, asked about, and goes only when said again', async (_what, change) => {
+    const a = await open();
+    await later(a);
+    close();
+    Object.assign(server.rows.rehearsal_tasks[0], change);
+    const b = await open();
+    await b.start();
+    expect(server.deleted).toEqual([]);
+    expect(b.gone.isGone('todo', 'td1')).toBe(false);
+    const [asked] = b.outbox.readRefusedLiveOps('u1');
+    expect(asked).toMatchObject({ kind: 'delete', title: 'Bring the PA', reason: 'changed' });
+    await b.api.sendDeleteAgain('u1', asked);
+    expect(server.deleted).toEqual(['rehearsal_tasks:td1']);
+    expect(b.outbox.readRefusedLiveOps('u1')).toEqual([]);
+  });
+
+  it('gone already: nothing to say', async () => {
+    const a = await open();
+    await later(a);
+    close();
+    server.rows.rehearsal_tasks = [];
+    const b = await open();
+    await b.start();
+    expect(server.deleted).toEqual([]);
+    expect(b.outbox.readRefusedLiveOps('u1')).toEqual([]);
+    expect(b.outbox.readLiveOutbox('u1')).toEqual([]);
+  });
+});
+
 describe('a tap still being saved', () => {
   it('closed before the answer: a to-do, a gig canceled and a vote wait in the queue, once each', async () => {
     const a = await open();

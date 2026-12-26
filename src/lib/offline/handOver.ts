@@ -9,6 +9,7 @@ import { kept, type HeldOp } from '../heldWrites';
 import { queueLiveOp, readLiveOutbox, writeLiveOutbox } from '../liveOutbox';
 import { saveProfileChoice } from '../livePackStatus';
 import { queueNoteOp } from '../rehearsalNotesOutbox';
+import { isBandNews, tellKept } from '../tellBand';
 import type { CountInStyle } from '../countIn';
 import { setCountInStyle } from '../services/countInStyle';
 import { isNoAnswer, isOfflineError } from './networkErrors';
@@ -61,7 +62,7 @@ let going: Promise<void> | null = null;
 export function handOver(userId: string): Promise<void> {
   going ??= (async () => {
     let queued = false;
-    for (const op of kept('tap', userId).filter((o) => !o.held)) {
+    for (const op of kept('tap', userId).filter((o) => !o.held && !isBandNews(o))) {
       if (deviceAccount() !== userId) break;
       try {
         queued = (await take(op, userId)) || queued;
@@ -72,6 +73,8 @@ export function handOver(userId: string): Promise<void> {
       const same = JSON.stringify(op);
       writeLiveOutbox(userId, readLiveOutbox(userId).filter((o) => JSON.stringify(o) !== same));
     }
+    // What the band was still to hear: nothing waits for it.
+    void tellKept(userId);
     if (queued) requestSync();
   })().finally(() => (going = null));
   return going;

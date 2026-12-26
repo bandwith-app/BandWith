@@ -92,8 +92,10 @@ import { updateLinkedQuoteEvent, linkedQuoteSaveToast } from "@/lib/services/lin
 import { readRefusedLiveOps, LIVE_REFUSED_EVENT, keepRefused } from "@/lib/liveOutbox";
 import { keyWhy } from "@/app/components/settings/RefusedLiveChanges";
 import { changedMeanwhile, eventChangeText, notSavedOnGig, refusedEventChange, setEventTitles, setlistNotSavedOnGig } from "@/lib/offline/droppedEventChange";
-import { diffSetlist, entriesFromRows, type SetlistChange } from "@/lib/setlistChanges";
+import { diffSetlist, entriesFromRows, hasSetlistChange, type SetlistChange } from "@/lib/setlistChanges";
 import { notifySetlistSaved } from "@/lib/services/setlistNotify";
+import { newsBefore } from "@/lib/tellBand";
+import type { Held } from "@/lib/heldWrites";
 import { bandChatRows } from "@/lib/chatBandRows";
 import { eventChatInList } from "@/lib/chatEventOpen";
 import { receiptFor, removeChatFromList, createChat as createChatService, chatErrorMessage } from "@/lib/services/chats";
@@ -6209,7 +6211,12 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
       // ...because the setlist has songs (the Edit rehearsal page never showed them).
       let setlistConflictSongs = false;
       // Edit: what the save changed in the setlist, for the lineup's one notification (107).
-      const setlistChange: { current: { id: string; change: SetlistChange } | null } = { current: null };
+      const setlistChange: { current: { id: string; change: SetlistChange; held?: Held | null } | null } = { current: null };
+      // Told at the end, after the lineup: kept from here, should the app close in between.
+      const keepSetlistNews = () => {
+        const s = setlistChange.current;
+        if (s && hasSetlistChange(s.change)) s.held = newsBefore({ what: 'setlist', setlistId: s.id, eventId: data._editingEventId, change: s.change });
+      };
       const persistSetlist = async (): Promise<string | null> => {
         const songs = setlistSongs();
         // No songs: leave the setlist as it is, unless the user removed every
@@ -6240,6 +6247,7 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
                 songs.map(({ song_id, set_number }) => ({ songId: song_id, setNumber: set_number }))
               ),
             };
+            keepSetlistNews();
             return existingId;
           }
         }
@@ -6247,6 +6255,7 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
         const { data: sl, error: slErr } = await createSetlist({ band_id: realBand.id, name, song_count: songs.length }, songs);
         if (slErr) throw slErr;
         if (data._editing && sl?.id) setlistChange.current = { id: sl.id, change: { moved: 0, added: songs.length, removed: 0 } };
+        keepSetlistNews();
         return sl?.id || null;
       };
 
@@ -6574,6 +6583,7 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
           await tellRemovedOnEdit(removedOnEdit);
           // One push to the lineup with what changed in the setlist (the gig now points at it).
           if (setlistChange.current) void notifySetlistSaved({ setlistId: setlistChange.current.id, eventId: data._editingEventId, change: setlistChange.current.change });
+          setlistChange.current?.held?.done();
           // Dec 20 feedback 79: what did not save stays ready on the page, with Try again.
           const unsavedOnEdit: UnsavedPart[] = [];
           if (lineup && lineupSaved?.error) {
