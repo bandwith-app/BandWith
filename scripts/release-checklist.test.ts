@@ -658,6 +658,8 @@ const markerBody = (sql: string, fn: string) => {
   for (const m of sql.matchAll(re)) body = m[2];
   return body;
 };
+/** What a migration leaves in a function, to look for a marker: its body, or, when it changes a line of the live one (patched), the file that writes that line. */
+const writes = (sql: string, fn: string) => markerBody(sql, fn) ?? (definedFns(sql).get(fn)?.how === 'patched' ? sql.split('\n').filter((l) => !/^--/.test(l)).join('\n') : '');
 /** What a migration defines, EXECUTE / DO definitions included (scripts/sql-functions.mjs). */
 const definedFns = (sql: string) => definedFunctions(sql) as Map<string, { how: string; conditional: boolean }>;
 const unquote = (s: string) => s.replace(/''/g, "'");
@@ -668,8 +670,8 @@ const releaseOrder = () => sourceParts.flat();
 
 describe('every proof takes a marker from the final body (Codex, review #278)', () => {
   it('each migration with a function is proven by at least one body marker, not by its objects alone', () => {
-    // 172: already live. 173 and 170 (frozen on main): one version only, their tables. 177: no function (a bucket flag). 171: its trigger (below). 262: no function, 090's trigger re-created (its WHEN, read with pg_get_triggerdef).
-    const objectsOnly = new Set(['170', '171', '172', '173', '177', '199', '200', '201', '202', '203', '204', '205', '206', '207', '208', '210', '215', '221', '247', '262', '307']);
+    // 172: already live. 173 and 170 (frozen on main): one version only, their tables. 177: no function (a bucket flag). 171: its trigger (below). 262: no function, 090's trigger re-created (its WHEN, read with pg_get_triggerdef). 330 (a line in two live bodies, read in its row), 331 and 332: no function of their own.
+    const objectsOnly = new Set(['170', '171', '172', '173', '177', '199', '200', '201', '202', '203', '204', '205', '206', '207', '208', '210', '215', '221', '247', '262', '307', '330', '331', '332']);
     for (const n of releaseOrder().filter((x) => !objectsOnly.has(x))) {
       expect(markers.filter((k) => k.m === n).length, `${n} has a body marker`).toBeGreaterThan(0);
     }
@@ -808,7 +810,7 @@ END $do$;`;
   it('each marker is in the final body and in none of the bodies it replaces (files on main)', () => {
     for (const r of rows) {
       const f = migrationFile(r.final);
-      if (f) expect(markerBody(read(`${MIGRATIONS}/${f}`), r.fn) ?? '', `${r.final} ${r.fn}`).toContain(r.mark);
+      if (f) expect(writes(read(`${MIGRATIONS}/${f}`), r.fn), `${r.final} ${r.fn}`).toContain(r.mark);
       for (const old of r.replaces) {
         const o = migrationFile(old);
         if (!o) continue;
@@ -822,7 +824,7 @@ END $do$;`;
           if (f) expect(squash(fnBody(read(`${MIGRATIONS}/${f}`), r.fn)), `${r.fn}: ${r.final} = ${old}`).toBe(squash(fnBody(read(`${MIGRATIONS}/${o}`), r.fn)));
           continue;
         }
-        expect(markerBody(read(`${MIGRATIONS}/${o}`), r.fn) ?? '', `${old} ${r.fn}`).not.toContain(r.mark);
+        expect(writes(read(`${MIGRATIONS}/${o}`), r.fn), `${old} ${r.fn}`).not.toContain(r.mark);
       }
     }
   });
