@@ -55,6 +55,46 @@ $do$;`);
     expect(d.get('bw_stage_verify_key')).toEqual({ how: 'patched', conditional: true });
   });
 
+  it('a DO block that rewrites a list of live bodies: from its own VALUES, from a function of lines, by name (2.0)', () => {
+    const values = `DO $do$
+DECLARE r record; v_def text;
+BEGIN
+  FOR r IN SELECT * FROM (VALUES
+    ('public.bw_one(uuid)', $a$old
+    -- a comment of the body$a$, $b$new public.bw_called(x)$b$),
+    ('public.bw_two(uuid)', $a$old$a$, $b$new$b$)
+  ) AS x(fn, was, now) LOOP
+    v_def := pg_get_functiondef(r.fn::regprocedure);
+    CONTINUE WHEN strpos(v_def, r.now) > 0;
+    EXECUTE replace(v_def, r.was, r.now);
+  END LOOP;
+END $do$;`;
+    const d = definedFunctions(values);
+    expect([...d.keys()]).toEqual(['bw_one', 'bw_two']);
+    expect(d.get('bw_one')).toEqual({ how: 'patched', conditional: false });
+    expect(names(`DO $do$ DECLARE r record; v_def text; BEGIN
+  FOR r IN SELECT * FROM (VALUES ('bw_extras', $o$a$o$, $n$b$n$), ('bw_page', $o$c$o$, $n$d$n$)) v(fn, old, new) LOOP
+    v_def := pg_get_functiondef(to_regprocedure('public.' || r.fn || '(text)'));
+    EXECUTE replace(v_def, r.old, r.new);
+  END LOOP; END $do$;`)).toEqual(['bw_extras', 'bw_page']);
+    expect(names(`CREATE OR REPLACE FUNCTION public.bw_9_lines() RETURNS TABLE (fn text, was text, now text) LANGUAGE sql AS $f$
+  VALUES ('public.bw_three(uuid)', $a$old$a$, $b$new$b$), ('public.bw_four()', 'x', 'y');
+$f$;
+DO $do$ DECLARE r record; v_def text; BEGIN
+  FOR r IN SELECT * FROM public.bw_9_lines() LOOP
+    v_def := pg_get_functiondef(r.fn::regprocedure);
+    EXECUTE replace(v_def, r.was, r.now);
+  END LOOP; END $do$;`)).toEqual(['bw_9_lines', 'bw_four', 'bw_three']);
+    expect(names(`DO $do$ DECLARE r record; v_def text; BEGIN
+  FOR r IN SELECT p.oid FROM pg_proc p WHERE p.proname IN ('bw_five', 'bw_six') LOOP
+    v_def := pg_get_functiondef(r.oid);
+    EXECUTE replace(v_def, 'a', 'b');
+  END LOOP; END $do$;`)).toEqual(['bw_five', 'bw_six']);
+    const once = definedFunctions(`DO $do$ DECLARE v_fn constant regprocedure := to_regprocedure('public.bw_seven(uuid)'); v_def text := pg_get_functiondef(v_fn);
+BEGIN IF strpos(v_def, 'b') > 0 THEN RETURN; END IF; EXECUTE replace(v_def, 'a', 'b'); END $do$;`);
+    expect(once.get('bw_seven')).toEqual({ how: 'patched', conditional: true });
+  });
+
   it('a name the SQL builds at run time (format %I / %s): the file must name it in a "-- defines:" line', () => {
     const dynamic = `DO $$ BEGIN
   EXECUTE format('CREATE OR REPLACE FUNCTION public.%I() RETURNS int LANGUAGE sql AS $f$ SELECT 1 $f$', 'bw_x_' || 'one');

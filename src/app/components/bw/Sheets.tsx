@@ -264,6 +264,8 @@ export interface FullScreenSheetProps {
   closeLabel?: string;
   /** Buttons beside the close (e.g. Options). */
   headerAction?: React.ReactNode;
+  /** Stays under the title while the body scrolls. In laptop pose the title and this are the upper half, the body the lower one: for a body that is touched all over. */
+  top?: React.ReactNode;
   /** Pinned bottom area: the composer's primary action. */
   footer?: React.ReactNode;
   children?: React.ReactNode;
@@ -283,6 +285,7 @@ export const FullScreenSheet: React.FC<FullScreenSheetProps> = ({
   overline,
   closeLabel,
   headerAction,
+  top,
   footer,
   children,
   zIndex = 120,
@@ -314,16 +317,19 @@ export const FullScreenSheet: React.FC<FullScreenSheetProps> = ({
           className={cn('bw-pane-detail fixed inset-0 flex flex-col bg-background text-foreground outline-none', className)}
           style={{ zIndex }}
         >
-          <header className="shrink-0 px-4 pb-3 flex items-start gap-3" style={{ paddingTop: 'calc(var(--safe-top) + 12px)' }}>
-            <div className="flex-1 min-w-0 flex flex-col gap-1">
-              {overline && <p className="bw-label-sm text-muted-foreground">{overline}</p>}
-              <h2 id={titleId} className="bw-h1 [overflow-wrap:anywhere]">
-                {title}
-              </h2>
-            </div>
-            {headerAction}
-            <IconButton label={closeLabel ?? t('Close')} icon={<X />} onClick={onClose} />
-          </header>
+          <div className={cn('shrink-0', top && 'bw-sheet-head')}>
+            <header className="shrink-0 px-4 pb-3 flex items-start gap-3" style={{ paddingTop: 'calc(var(--safe-top) + 12px)' }}>
+              <div className="flex-1 min-w-0 flex flex-col gap-1">
+                {overline && <p className="bw-label-sm text-muted-foreground">{overline}</p>}
+                <h2 id={titleId} className="bw-h1 [overflow-wrap:anywhere]">
+                  {title}
+                </h2>
+              </div>
+              {headerAction}
+              <IconButton label={closeLabel ?? t('Close')} icon={<X />} onClick={onClose} />
+            </header>
+            {top}
+          </div>
           <div className="flex-1 min-h-0 overflow-y-auto px-4 pb-4" tabIndex={0}>
             {children}
           </div>
