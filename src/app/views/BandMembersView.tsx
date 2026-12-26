@@ -1180,33 +1180,32 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
             first touch, while typing (closing the keyboard first would drop the
             bottom sheet under the finger and the tap would miss). */}
         <div data-keep-keyboard="" className="dark flex flex-col gap-3 text-sheet-foreground">
-          {/* Search (white pill) */}
-          <label className="flex items-center gap-3 h-12 px-4 rounded-full bg-white text-black">
-            <span className="sr-only">{t('Search BandWith users')}</span>
-            <Search className="w-[18px] h-[18px] shrink-0" aria-hidden />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => {
-                setSearchQuery(e.target.value);
-                // "Marta is already in this band" was about the text before (207).
-                setError(null);
-                setErrorAction(null);
-              }}
-              placeholder={t('Name or email address…')}
-              autoComplete="off"
-              className="flex-1 min-w-0 bg-transparent outline-none bw-body-lg placeholder:text-black/40"
-            />
-            {isSearching ? (
-              <Loader2 className="w-[18px] h-[18px] shrink-0 animate-spin text-black/50" />
-            ) : (
-              searchQuery && (
-                <button type="button" {...keyboardSafeTap(() => setSearchQuery(''))} aria-label={t('Clear search')} className="-m-2 p-2 shrink-0 text-black/50">
+          {/* The same field as every other search on a dark sheet (Add songs). */}
+          <PillField
+            tone="sheet"
+            hideLabel
+            label={t('Search BandWith users')}
+            icon={<Search className="w-5 h-5" />}
+            type="text"
+            value={searchQuery}
+            onChange={(e) => {
+              setSearchQuery(e.target.value);
+              // "Marta is already in this band" was about the text before (207).
+              setError(null);
+              setErrorAction(null);
+            }}
+            placeholder={t('Name or email address…')}
+            autoComplete="off"
+            trailing={
+              isSearching ? (
+                <Loader2 className="w-[18px] h-[18px] shrink-0 animate-spin text-white/60" />
+              ) : searchQuery ? (
+                <button type="button" {...keyboardSafeTap(() => setSearchQuery(''))} aria-label={t('Clear search')} className="relative -m-2 p-2 shrink-0 text-white/70 after:absolute after:-inset-1.5">
                   <X className="w-4 h-4" />
                 </button>
-              )
-            )}
-          </label>
+              ) : undefined
+            }
+          />
 
           {canPickContact() && (
             <PillButton
