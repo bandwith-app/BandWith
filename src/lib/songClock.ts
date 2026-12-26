@@ -168,11 +168,15 @@ type T = (key: string, vars?: TranslateVars) => string;
 export const changesText = (lines: readonly TempoLine[], t: T): string =>
   lines.length > 2 ? t('{n} tempo changes', { n: lines.length - 1 }) : lines.length === 2 ? t('1 tempo change') : lines.length ? t('Steady, {bpm} BPM', { bpm: lines[0].bpm }) : t('None');
 
+/** A song's tempo summed up, its BPM first: "118 BPM · 1 tempo change". `bpm`: the song's own, where it is known. */
+export const tempoText = (lines: readonly TempoLine[], t: T, bpm: number | null = null): string =>
+  lines.length > 1 ? `${bpm ?? lines[0].bpm} BPM · ${changesText(lines, t)}` : changesText(lines, t);
+
 /** In words: "Steady, 118 BPM · Bar 1 at 0:02". */
 export function clockText(time: RecordingTime, t: T): string {
   const lines = tempoLines(time.segments, time.bar1 ?? 0);
   return [
-    lines.length ? changesText(lines, t) : null,
+    lines.length ? tempoText(lines, t) : null,
     time.bar1 != null ? t('Bar 1 at {time}', { time: minutes(time.bar1) }) : null,
   ]
     .filter(Boolean)

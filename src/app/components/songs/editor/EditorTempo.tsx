@@ -9,7 +9,7 @@ import { useT } from '@/lib/i18n';
 import { COMMON_TIMES, DEFAULT_TIME, meterOf, normalizeTime } from '@/lib/meter';
 import { hasTwoFiles } from '@/lib/services/songs';
 import type { FileSlot } from '@/lib/songDraft';
-import { changesText, tempoLines } from '@/lib/songClock';
+import { tempoLines, tempoText } from '@/lib/songClock';
 import { startPlan } from '@/lib/songSound';
 import { bpmAt, firstBarBpm } from '@/lib/tempoMap';
 import { useOnlyMine } from '@/lib/songBand';
@@ -105,7 +105,7 @@ export const EditorTempo: React.FC<{
   /** Clicks counted in the track before bar 1: the app needs none of its own. */
   const heardCount = finder.state.is === 'found' && draft.backingTrack && !inTrack ? finder.state.countIn : 0;
   const { lines } = clock;
-  const facts = [lines.length > 1 && clock.bpm ? changesText(lines, t) : clock.bpm ? `${clock.bpm} BPM` : null, summary].filter(Boolean).join(' · ');
+  const facts = [lines.length > 1 && clock.bpm ? tempoText(lines, t, clock.bpm) : clock.bpm ? `${clock.bpm} BPM` : null, summary].filter(Boolean).join(' · ');
   /** As Live gives it: the count, the track where there is one, the first bars. */
   const hearStart = () =>
     clock.bpm

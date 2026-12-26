@@ -16,7 +16,7 @@ import { audioKey, tempoMapFor, type TempoMap } from '@/lib/tempoMap';
 import { bar1Marker } from '@/lib/trackBar1';
 import { loadTempoMap, saveTempoMap } from '@/lib/services/tempoMaps';
 import { isStoredSongFile } from '@/lib/services/songFiles';
-import { changesText, tempoLines } from '@/lib/songClock';
+import { tempoLines, tempoText } from '@/lib/songClock';
 import { soundBytes } from '@/lib/tempoFinder/listen';
 import { clockMs, TempoMapSheet } from './TempoMapSheet';
 
@@ -66,7 +66,7 @@ export const TempoMapField: React.FC<{
     : !stored
       ? '…'
       : own
-        ? changesText(tempoLines(own.segments, bar1 ?? 0), t)
+        ? tempoText(tempoLines(own.segments, bar1 ?? 0), t)
         : stored.tempoMap
           ? t('Made for another track')
           : bar1 != null
