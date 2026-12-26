@@ -161,7 +161,7 @@ const gigs: AreaText = {
       keywords: ["Verfügbarkeit", "freie Termine", "Heatmap", "Konflikt", "beschäftigt", "Doppelbuchung", "wer hat Zeit"],
       related: ["create-a-gig", "answer-a-gig-invitation", "personal-gigs"],
       body: [
-        { type: "p", text: "Wählt ein Admin im Gig-Assistenten ein Datum, zählt die Datumsauswahl, wie viele aktive Mitglieder der Band an diesem Tag in keinem ihrer Kalender etwas anderes haben. Sie zeigt nur Zahlen: nie, wer beschäftigt ist oder warum." },
+        { type: "p", text: "Wählt ein Admin das Datum eines Gigs, zählt die Datumsauswahl, wie viele aktive Mitglieder der Band an diesem Tag in keinem ihrer Kalender etwas anderes haben. Sie zeigt nur Zahlen: nie, wer beschäftigt ist oder warum." },
         {
           type: "list",
           title: "In der Datumsauswahl (**Eventdatum**)",
@@ -329,7 +329,7 @@ const gigs: AreaText = {
           type: "list",
           title: "Wettervorhersage und Logistik",
           items: [
-            "Bei einem Gig in den nächsten sieben Tagen mit eingetragener Stadt zeigt der Assistent **Vorhersage: {temp}° {sky}** mit der Uhrzeit des Sonnenuntergangs. Auch der Kopfbereich des Gigs zeigt das Wetter, bis der Tag vorbei ist.",
+            "Bei einem Gig in den nächsten sieben Tagen mit eingetragener Stadt zeigt der neue Gig **Vorhersage: {temp}° {sky}** mit der Uhrzeit des Sonnenuntergangs. Auch der Kopfbereich des Gigs zeigt das Wetter, bis der Tag vorbei ist.",
             "**Ort**: **Drinnen** oder **Draußen**. Beim Bearbeiten eines Gigs bleibt der gespeicherte Ort (auch **HYBRID** aus Angeboten), solange du ihn nicht änderst.",
             "**Geschätzte Gäste**: Tippe eine Zahl ein oder tippe auf 50, 100, 150, 200 oder 300. Jeder Musiker sieht sie beim Gig unter **NOTIZEN**.",
             "**Spieldauer**, in Minuten: Sie beginnt mit der Zeit von Beginn bis Ende (20 bis 23:30 Uhr sind 210, 3 Std. 30) und folgt den Zeiten, bis du sie änderst. Ist sie länger, sagt es eine Zeile darunter.",
@@ -1070,7 +1070,7 @@ const gigs: AreaText = {
           ],
         },
         { type: "note", tone: "tip", text: "Ein Rider, den du schon gesendet hast, ändert sich nie von selbst: Die Location antwortet immer auf die Version, die sie gesehen hat." },
-        { type: "shot", id: "band-rider", caption: "Der Band-Rider in den Band-Einstellungen: der übliche Bühnenplan, oben mit „Anstehende Gigs aktualisieren“." },
+        { type: "shot", id: "band-rider", caption: "Der Band-Rider in Preise & Angebote: der übliche Bühnenplan, oben mit „Anstehende Gigs aktualisieren“." },
       ],
     },
     {
@@ -1620,7 +1620,7 @@ const gigs: AreaText = {
             "Tippe auf einen Termin, um ihn zu öffnen.",
           ],
         },
-        { type: "p", text: "Die Termine sind nach Monat gruppiert, die jüngsten zuerst. Jede Zeile zeigt Datum, Titel, Ort und einen Status: bei Gigs **Vom Kunden bezahlt** oder **Vom Kunden nicht bezahlt** (Admins) und **Erhalten** oder **Offen** (Mitglieder); **Probe**, **Angebot** oder **Entwurf** bei den übrigen. Die Filter über der Liste nutzen dieselben Begriffe." },
+        { type: "p", text: "Die Termine sind nach Monat gruppiert, die jüngsten zuerst. Jede Zeile zeigt Datum, Titel, Ort und einen Status: bei Gigs **Vom Kunden bezahlt** oder **Vom Kunden nicht bezahlt** (Admins) und **Erhalten** oder **Offen** (Mitglieder); **Probe**, **Angebot** oder **Entwurf** bei den übrigen. Die Filter über der Liste nutzen dieselben Begriffe; bei Mitgliedern steht unter **Noch nicht erhalten**, was offen ist und was gesendet wurde." },
         {
           type: "roles",
           rows: [
@@ -1746,7 +1746,7 @@ const gigs: AreaText = {
           rows: [
             { devices: ["tablet"], text: "Kalender und geöffneter Termin stehen nebeneinander; der geöffnete Termin ist in der Liste umrandet. Gigs bekommen die Tabs **ÜBERSICHT / SETLIST / RIDER & BÜHNE / GELD**. **Neuer Gig** öffnet den Editor." },
             { devices: ["duoLaptop"], text: "Der Kalender wird zum Planer. Obere Hälfte: der Monat mit einem Punkt pro Terminart und den Zahlen **Gigs**, **Proben**, **Gagen** (nur Admins) und **Freie Wochenenden**. Untere Hälfte: die Filter, die **Agenda** des gewählten Tages mit **Vorheriger Tag** und **Nächster Tag**, **+ Gig** / **+ Probe** für Admins, **Privater Gig** und **Probe vorschlagen** für Mitglieder, dazu **An dem Tag kann ich nicht** und **Wer Zeit hat**. Tage ohne Termine zeigen **An diesem Tag nichts.**" },
-            { devices: ["duoBook", "duoLand"], text: "Der Kalender steht auf der linken Seite, der geöffnete Termin auf der rechten. Die Suche behält ihre Ergebnisse links. Im Gig-Assistenten zeigt die linke Seite eine Live-Vorschau." },
+            { devices: ["duoBook", "duoLand"], text: "Der Kalender steht auf der linken Seite, der geöffnete Termin auf der rechten. Die Suche behält ihre Ergebnisse links. Bei einem neuen Gig zeigt die linke Seite eine Live-Vorschau." },
             { devices: ["duoClosed"], text: "Zurück, **Suchen**, **Gig-Assistent schließen**, **Live öffnen** und **Optionen** sitzen in der seitlichen Leiste statt auf jedem Bildschirm." },
           ],
         },

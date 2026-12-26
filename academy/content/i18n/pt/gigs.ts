@@ -161,7 +161,7 @@ const gigs: AreaText = {
       keywords: ["disponibilidade", "horários livres", "mapa de calor", "conflito", "ocupado", "data dupla", "quem está livre"],
       related: ["create-a-gig", "answer-a-gig-invitation", "personal-gigs"],
       body: [
-        { type: "p", text: "Quando um admin escolhe uma data no assistente de show, o seletor de datas conta quantos membros ativos da banda não têm nenhum outro compromisso nesse dia, em nenhum dos seus calendários. Ele mostra só números: nunca quem está ocupado nem por quê." },
+        { type: "p", text: "Quando um admin escolhe a data de um show, o seletor de datas conta quantos membros ativos da banda não têm nenhum outro compromisso nesse dia, em nenhum dos seus calendários. Ele mostra só números: nunca quem está ocupado nem por quê." },
         {
           type: "list",
           title: "No seletor de datas (**Data do evento**)",
@@ -329,7 +329,7 @@ const gigs: AreaText = {
           type: "list",
           title: "Previsão do tempo e logística",
           items: [
-            "Para um show nos próximos sete dias com cidade definida, o assistente mostra **Previsão: {temp}° {sky}** com o horário do pôr do sol. O cabeçalho do show também mostra o tempo até o dia passar.",
+            "Para um show nos próximos sete dias com cidade definida, o show novo mostra **Previsão: {temp}° {sky}** com o horário do pôr do sol. O cabeçalho do show também mostra o tempo até o dia passar.",
             "**Ambiente**: **Interno** ou **Externo**. Ao editar um show, o ambiente salvo (inclusive **MISTO**, vindo dos orçamentos) é mantido, a menos que você o mude.",
             "**Convidados estimados**: digite um número ou toque em 50, 100, 150, 200 ou 300. Cada músico vê isso no show, em **NOTAS**.",
             "**Duração da apresentação**, em minutos: começa como o tempo entre o início e o fim (das 20h às 23h30 são 210, 3 h 30) e segue os horários até você mudá-la. Se for mais longa, uma linha abaixo avisa.",
@@ -389,7 +389,7 @@ const gigs: AreaText = {
           title: "Salvar um rascunho",
           items: [
             "Feche um show novo com o X ou Voltar depois de escrever algo.",
-            "Em **Salvar este show como rascunho?**, toque em **Salvar rascunho**. **Descartar** joga fora o que você digitou, :x: (**Continuar editando**) volta ao assistente.",
+            "Em **Salvar este show como rascunho?**, toque em **Salvar rascunho**. **Descartar** joga fora o que você digitou, :x: (**Continuar editando**) volta ao show.",
           ],
         },
         {
@@ -1070,7 +1070,7 @@ const gigs: AreaText = {
           ],
         },
         { type: "note", tone: "tip", text: "Um rider que você já enviou nunca muda sozinho: o local sempre responde à versão que viu." },
-        { type: "shot", id: "band-rider", caption: "O rider da banda nos ajustes da banda: o mapa de palco de sempre, com Atualizar próximos shows no alto." },
+        { type: "shot", id: "band-rider", caption: "O rider da banda em Preços e orçamentos: o mapa de palco de sempre, com Atualizar próximos shows no alto." },
       ],
     },
     {
@@ -1625,7 +1625,7 @@ const gigs: AreaText = {
             "Toque num evento para abri-lo.",
           ],
         },
-        { type: "p", text: "Os eventos ficam agrupados por mês, do mais recente ao mais antigo. Cada linha mostra a data, o título, o lugar e um status: nos shows, **Pago pelo cliente** ou **Não pago pelo cliente** (admins) e **Recebido** ou **A receber** (membros); **Ensaio**, **Orçamento** ou **Rascunho** para o resto. Os filtros acima da lista usam as mesmas palavras." },
+        { type: "p", text: "Os eventos ficam agrupados por mês, do mais recente ao mais antigo. Cada linha mostra a data, o título, o lugar e um status: nos shows, **Pago pelo cliente** ou **Não pago pelo cliente** (admins) e **Recebido** ou **A receber** (membros); **Ensaio**, **Orçamento** ou **Rascunho** para o resto. Os filtros acima da lista usam as mesmas palavras; para os membros, **Ainda não recebido** reúne o que é devido e o que foi enviado." },
         {
           type: "roles",
           rows: [
@@ -1751,7 +1751,7 @@ const gigs: AreaText = {
           rows: [
             { devices: ["tablet"], text: "O calendário e o evento aberto ficam lado a lado; o evento aberto fica destacado na lista. Os shows ganham as abas **VISÃO GERAL / SETLIST / RIDER E PALCO / DINHEIRO**. **Novo show** abre a tela de criação." },
             { devices: ["duoLaptop"], text: "O calendário vira o planejador. Metade de cima: o mês com um ponto por tipo de evento e as contagens **Shows**, **Ensaios**, **Cachês** (só admins) e **Fins de semana livres**. Metade de baixo: os filtros, a **Agenda** do dia selecionado com **Dia anterior** e **Próximo dia**, e **+ Show** / **+ Ensaio** para os admins, **Show pessoal** e **Propor ensaio** para os membros, e também **Neste dia não posso** e **Quem está livre**. Os dias sem nada dizem **Nada neste dia.**" },
-            { devices: ["duoBook", "duoLand"], text: "O calendário fica na página da esquerda e o evento que você abre, na da direita. A busca mantém os resultados à esquerda. No assistente de show, a página da esquerda mostra uma prévia ao vivo." },
+            { devices: ["duoBook", "duoLand"], text: "O calendário fica na página da esquerda e o evento que você abre, na da direita. A busca mantém os resultados à esquerda. Num show novo, a página da esquerda mostra uma prévia ao vivo." },
             { devices: ["duoClosed"], text: "Voltar, **Buscar**, **Fechar assistente de show**, **Abrir o Live** e **Opções** ficam na barra lateral em vez de em cada tela." },
           ],
         },

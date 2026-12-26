@@ -170,7 +170,7 @@ const gigs: AreaModule = {
       keywords: ['availability', 'free slots', 'heatmap', 'conflict', 'busy', 'double booking', 'who is free'],
       related: ['create-a-gig', 'answer-a-gig-invitation', 'personal-gigs'],
       body: [
-        { type: 'p', text: 'When an admin picks a date in the gig wizard, the date picker counts how many active members of the band have nothing else on that day, in any of their calendars. It shows counts only: never who is busy or why.' },
+        { type: 'p', text: 'When an admin picks a date for a gig, the date picker counts how many active members of the band have nothing else on that day, in any of their calendars. It shows counts only: never who is busy or why.' },
         {
           type: 'list',
           title: 'In the date picker (**Event date**)',
@@ -338,7 +338,7 @@ const gigs: AreaModule = {
           type: 'list',
           title: 'Forecast and logistics',
           items: [
-            'For a gig in the next seven days with a city, the wizard shows **Forecast: {temp}° {sky}** with the sunset time. The gig’s header shows the weather too, until the day has passed.',
+            'For a gig in the next seven days with a city, the new gig shows **Forecast: {temp}° {sky}** with the sunset time. The gig’s header shows the weather too, until the day has passed.',
             '**Setting**: **Indoor** or **Outdoor**. Editing a gig keeps the saved setting (also **HYBRID** from quotes) unless you change it.',
             '**Estimated guests**: type a number or tap 50, 100, 150, 200 or 300. Every musician sees it on the gig, under **NOTES**.',
             '**Performance duration**, in minutes: it starts as the time from start to end (8 PM to 11:30 PM is 210, 3 h 30) and follows the times until you change it. If it is longer than that, a line under it says so.',
@@ -1634,7 +1634,7 @@ const gigs: AreaModule = {
             'Tap an event to open it.',
           ],
         },
-        { type: 'p', text: 'Events are grouped by month, most recent first. Each row shows the date, title, place and a status: for gigs **Client paid** or **Client unpaid** (admins) and **Received** or **Owed** (members); **Rehearsal**, **Quote** or **Draft** for the rest. The filters above the list use the same words.' },
+        { type: 'p', text: 'Events are grouped by month, most recent first. Each row shows the date, title, place and a status: for gigs **Client paid** or **Client unpaid** (admins) and **Received** or **Owed** (members); **Rehearsal**, **Quote** or **Draft** for the rest. The filters above the list use the same words; for members, **Not received yet** holds what is owed and what was sent.' },
         {
           type: 'roles',
           rows: [
@@ -1760,7 +1760,7 @@ const gigs: AreaModule = {
           rows: [
             { devices: ['tablet'], text: 'The calendar and the open event sit side by side; the open event is outlined in the list. Gigs get the **OVERVIEW / SETLIST / RIDER & STAGE / MONEY** tabs. **New gig** opens the composer.' },
             { devices: ['duoLaptop'], text: 'The calendar turns into the Planner. Top half: the month with a dot per kind of event and the counts **Gigs**, **Rehearsals**, **Fees** (admins only) and **Free weekends**. Bottom half: the filters, the selected day’s **Agenda** with **Previous day** and **Next day**, and **+ Gig** / **+ Rehearsal** for admins, **Personal gig** and **Propose rehearsal** for members, then **I can’t make this day** and **Who’s free**. Days with nothing read **Nothing on this day.**' },
-            { devices: ['duoBook', 'duoLand'], text: 'The calendar is on the left page and the event you open on the right page. Search keeps its results on the left. In the gig wizard the left page shows a live preview.' },
+            { devices: ['duoBook', 'duoLand'], text: 'The calendar is on the left page and the event you open on the right page. Search keeps its results on the left. For a new gig the left page shows a live preview.' },
             { devices: ['duoClosed'], text: 'Back, **Search**, **Close gig wizard**, **Open Live** and **Options** live in the side rail instead of each screen.' },
           ],
         },

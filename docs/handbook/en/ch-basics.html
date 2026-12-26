@@ -13,14 +13,14 @@
     <li>For the email form, type your <b class="ui">Full name</b>, your <b class="ui">Email</b> and a <b class="ui">Password</b> of at least 8 characters (the hint says <b class="ui">Min 8 characters</b>).</li>
     <li>Tap <b class="ui">Continue</b> at the bottom. Continuing means you accept the <b class="ui">Terms</b> and the <b class="ui">Privacy Policy</b>; both open from the links under the form.</li>
     <li>If the app shows <b class="ui">Check your email</b>, type the 6-digit code from that email to confirm your address (see <a data-ref="confirm-your-email">Confirm your email address</a>).</li>
-    <li>On <b class="ui">What brings you here?</b>, pick <b class="ui">Manage my band</b> or <b class="ui">Solo schedule</b> and tap <b class="ui">Continue</b> (see <a data-ref="solo-and-band-mode">Solo schedule and band mode</a>).</li>
+    <li>On <b class="ui">How do you start?</b>, pick <b class="ui">I have an invite</b>, <b class="ui">Create a band</b> or <b class="ui">No band yet</b>. You can do the others later too (see <a data-ref="solo-and-band-mode">solo schedule and band mode</a>).</li>
   </ol>
   <aside class="note tip">If you typed the address of an account that already exists, the app tells you <b class="ui">This email is already registered. Try signing in.</b> Use <a data-ref="sign-in">Sign in</a> instead.</aside>
-  <p>Signed in with the wrong Google account? <b class="ui">What brings you here?</b> shows <b class="ui">Signed in as</b> with your address and a <b class="ui">Sign out</b> button, so you can start again before any band exists.</p>
+  <p>Signed in with the wrong Google account? <b class="ui">How do you start?</b> says which address you are signed in with and has <b class="ui">Sign out</b>, so you can start again before any band exists.</p>
   <div class="devnote" data-devices="duoBook,duoLand">On the open dual-screen phone, the left page shows the BandWith brand page with the named onboarding steps; the form is on the right page.</div>
   <div class="devnote" data-devices="tablet">Sign-up, onboarding and lock screens stay in a readable column in the middle of the window instead of stretching across it.</div>
   <div class="devnote" data-devices="web">Google and Apple sign-in open in the same tab and bring you back to the app. In the phone app they open an in-app browser; closing it without signing in makes the buttons work again.</div>
-  <div class="devnote" data-devices="duoLaptop">In Laptop pose the title and the Google / Apple buttons stay on the upper half and the email form starts on the lower half. On <b class="ui">What brings you here?</b> the choices are on the lower half: scroll down to <b class="ui">Continue</b>.</div>
+  <div class="devnote" data-devices="duoLaptop">In Laptop pose the title and Google / Apple stay on the upper half and the email form starts on the lower half. On <b class="ui">How do you start?</b> the choices are on the lower half.</div>
 
   <h3 id="art-confirm-your-email" data-roles="admin,member,deputy">Confirm your email address</h3>
   <p>When email confirmation is on, the account exists only once you confirm the address with the 6-digit code we email you. Until then the app shows <b class="ui">Check your email</b>.</p>
@@ -103,18 +103,22 @@
   <h2>Your band: set-up, invites and several bands</h2>
 
   <h3 id="art-create-your-band" data-roles="admin">Set up your band (first run)</h3>
-  <p>After you create an account and pick <b class="ui">Manage my band</b>, a short five-step wizard sets up your band. The top bar shows <b class="ui">Step N of M</b> and a back button on each step.</p>
+  <p>After you create your account, tap <b class="ui">Create a band</b> on <b class="ui">How do you start?</b>. One page is all it takes.</p>
   <ol class="steps">
-    <li>On <b class="ui">Name your band</b>, type the <b class="ui">Band name</b> (at least 2 characters). Under <b class="ui">Currency</b>, check the one already picked: it follows where the device is. Tap the round photo to add a <b class="ui">Band avatar</b>, or skip it. The preview card shows how members and clients will see it. Tap <b class="ui">Continue</b>: your band is created now.</li>
-    <li>On <b class="ui">Tell us about you</b>, the name you gave when you signed up is already there (tap <b class="ui">Change</b> to edit it). Tap at least one instrument under <b class="ui">Your instrument</b>. Tap <b class="ui">Other…</b> to type one that isn’t listed. The card <b class="ui">You’re the band admin</b> confirms you have full control. Tap <b class="ui">Continue</b>.</li>
-    <li>On <b class="ui">Invite your bandmates</b>, type an <b class="ui">Email address</b> and tap the add button. In <b class="ui">Invite details</b>, add a <b class="ui">Name (optional)</b>, their <b class="ui">Instrument</b> and their <b class="ui">Access</b>: <b class="ui">Member</b> (sees gigs, rehearsals and songs, and only their own fee) or <b class="ui">Admin</b> (edits everything, sees clients and money). Tap <b class="ui">Add to list</b>. Repeat for everyone, then tap the send button, which counts them (<b class="ui">Send 3 invites</b>), or <b class="ui">Skip for now</b>. An email typed but not added yet goes too. Each person gets an email with a link to join.</li>
-    <li><b class="ui">Build your repertoire</b>: tap songs under <b class="ui">Popular songs</b>, use <b class="ui">+ Add song</b> to type your own (title, artist, key, BPM and length) or <b class="ui">Import</b> to load a CSV or TXT file, paste a list or bring songs in from iReal Pro. Tap <b class="ui">Continue</b>, or <b class="ui">Skip for now</b>. If you came from the setlist maker on bandwith.fun, its songs are already there, and your finished band has that setlist.</li>
-    <li>On <b class="ui">Ready to rock.</b>, check the counts of members and songs. If you are the only member, <b class="ui">Invite your bandmates</b> is the main button: type an email and tap <b class="ui">Send invite</b>, then <b class="ui">Share link</b> to send the invite in a chat too. Tap <b class="ui">Go to Home</b> when you are done. Until they join, the people you invited show as Invited in <b class="ui">Band members</b>.</li>
+    <li>Type the <b class="ui">Band name</b> (at least 2 characters).</li>
+    <li>If the app asks, type <b class="ui">Your name</b>, the one your bandmates will read. It does not ask when it already knows it.</li>
+    <li>Under <b class="ui">What do you play?</b>, tap at least one instrument. <b class="ui">Other…</b> is for one that isn’t listed.</li>
+    <li><b class="ui">Photo and currency</b> can wait: the currency is already picked from where your device is. Tap the line to change it or to add the band’s photo or logo.</li>
+    <li>Tap <b class="ui">Create the band</b>. If something is missing, the page says what and takes you there. Then Home opens.</li>
   </ol>
-  <aside class="note tip">Each step is saved as you go: invites are sent when you leave <b class="ui">Invite your bandmates</b>, songs when you leave <b class="ui">Build your repertoire</b>. If the app closes or the page reloads halfway, it opens again on the step you were on, with your band already there.</aside>
-  <p>The avatar becomes your band logo: it shows on the band card, the band switcher and quote PDFs, and you can change it later (<a data-ref="band-logo-and-details">Change the band name, logo and home base</a>). On your first time in as an admin, the <a data-ref="welcome-tour">welcome tour</a> opens.</p>
-  <div class="devnote" data-devices="android">On the invite step, <b class="ui">Import from contacts</b> picks bandmates from your address book.</div>
-  <div class="devnote" data-devices="phone,tablet">On iPhone and iPad the contacts button is hidden, because the system doesn’t offer a contact picker to apps like this: type the addresses.</div>
+  <p class="steps-title">What comes next, on Home</p>
+  <ol class="steps">
+    <li><b class="ui">Add your songs</b>: import a list, or start with a few (<a data-ref="import-a-song-list">import a song list</a>).</li>
+    <li><b class="ui">Invite the band</b>: send the band code or an email (<a data-ref="invite-members">invite someone to the band</a>).</li>
+    <li><b class="ui">Add your first date</b>: a gig or a rehearsal (<a data-ref="create-a-gig">create a gig</a>).</li>
+  </ol>
+  <aside class="note tip">Coming from the setlist maker on bandwith.fun? The page shows how many songs come with it, and your new band has that setlist.</aside>
+  <p>The photo becomes your band logo: it shows on the band card, the band switcher and quote PDFs. You can change it later (<a data-ref="band-logo-and-details">change the band name, logo and home base</a>). On your first time in as an admin, the welcome tour opens (<a data-ref="welcome-tour">the guided tour</a>).</p>
 
   <h3 id="art-welcome-tour" data-roles="admin,member,deputy">The guided tour</h3>
   <p>The first time you open BandWith, a small card points at one control at a time, with a ring around it: the tabs, <b class="ui">+</b>, Settings. Everything around it keeps working, and tapping the ringed control counts as <b class="ui">Next</b>. Move with <b class="ui">Next</b> and <b class="ui">Back</b>.</p>
@@ -140,7 +144,7 @@
   <aside class="note tip">New accounts get the guided tour instead: for them everything is new.</aside>
 
   <h3 id="art-solo-and-band-mode" data-roles="admin,member,deputy">Solo schedule and band mode</h3>
-  <p>On <b class="ui">What brings you here?</b> you choose how you start. <b class="ui">Solo schedule</b> (badge <b class="ui">Free</b>) is your own calendar: personal gigs and your earnings. <b class="ui">Manage my band</b> (badge <b class="ui">Admin</b>) creates a band you run. You can change this later.</p>
+  <p>On <b class="ui">How do you start?</b> you choose. <b class="ui">Create a band</b> makes a band you run. <b class="ui">I have an invite</b> is for a band that invited you (or will): paste the link or the code, or ask your bandleader to invite your email. <b class="ui">No band yet</b> is your own songs and dates: personal gigs and your earnings. You can do the others later too.</p>
   <table class="grid">
     <thead><tr><th></th><th>Solo schedule</th><th>In a band</th></tr></thead>
     <tbody>
@@ -164,6 +168,7 @@
   </ol>
   <aside class="note tip">Use the address the invite was sent to. An invite for another address can’t be accepted from your account.</aside>
   <aside class="note tip">You are in the band as soon as your account is ready. If you close the app before the last screen, the band is already there when you open it again.</aside>
+  <p>Signed up without the link? On <b class="ui">How do you start?</b>, tap <b class="ui">I have an invite</b>. Paste the code or link into <b class="ui">Invite code or link</b> and tap <b class="ui">Join band</b>. No invite yet: <b class="ui">Ask my bandleader</b> sends them your email, and <b class="ui">Check again</b> looks for the invite.</p>
   <p>If joining fails (an expired invite, a different email), the app stays on the last screen, says why, and the button becomes <b class="ui">Try again</b>.</p>
   <p>Instead of an email, an admin can share a code: on <b class="ui">Band members</b>, the invite offers <b class="ui">Copy code</b> and <b class="ui">Share invite</b>. The person installs BandWith, signs up and pastes the code.</p>
 
@@ -172,7 +177,7 @@
     <li>On the welcome screen, tap <b class="ui">Join my band (invite or email)</b>, then <b class="ui">No code? Find my invite by email</b>.</li>
     <li>On <b class="ui">Find your invite</b>, type the <b class="ui">Email</b> where the invitation was sent and tap <b class="ui">Find invite</b>.</li>
     <li>If the app shows <b class="ui">Invite found</b>, tap <b class="ui">Create account</b>, or <b class="ui">I already have an account</b> to sign in. Use that same address.</li>
-    <li>Once you are in, the invite card on <b class="ui">What brings you here?</b> (or on Home) shows the band: tap <b class="ui">Join band</b> (<a data-ref="accept-a-band-invite">Accept an invite when you already have an account</a>).</li>
+    <li>Once you are in, the invite shows the band: tap <b class="ui">Join band</b> (<a data-ref="accept-a-band-invite">accept an invite when you already have an account</a>).</li>
   </ol>
   <aside class="note privacy">Anyone can type an address here, so the lookup only says whether an invite is waiting. Which band sent it appears only after you sign in with that address.</aside>
   <p class="steps-title">No invites found</p>
@@ -263,7 +268,7 @@
       <tr><td><b class="ui">Next up</b></td><td>The next gig or rehearsal: date, times, place, load-in and soundcheck. For a gig, also who is in and how ready the show is</td><td>The next gig or rehearsal: date, times, place, load-in and soundcheck, with your own fee</td></tr>
       <tr><td><b class="ui">Coming up</b></td><td>Up to 3 events after that; gigs show the band fee</td><td>Up to 3 events after that; gigs show your own fee</td></tr>
       <tr><td><b class="ui">Drafts</b></td><td>Your unfinished gigs, rehearsals and quotes (<a data-ref="drafts">Drafts</a>)</td><td>Not shown</td></tr>
-      <tr><td>Number cards (2 × 2)</td><td><b class="ui">CONFIRMED GIGS</b>, <b class="ui">UPCOMING REHEARSALS</b>, <b class="ui">ACTIVE QUOTES</b>, <b class="ui">BOOKED · {year}</b></td><td><b class="ui">CONFIRMED GIGS</b>, <b class="ui">UPCOMING REHEARSALS</b>, <b class="ui">PAY COMING UP</b>, <b class="ui">PLAYED · {year}</b> (your own fees only; both open <b class="ui">My money</b>)</td></tr>
+      <tr><td><b class="ui">Numbers</b></td><td><b class="ui">Gigs</b> and <b class="ui">Rehearsals</b> still to come, open <b class="ui">Quotes</b>, and <b class="ui">Booked {year}</b>: what this year’s gigs are worth</td><td><b class="ui">Gigs</b> and <b class="ui">Rehearsals</b> still to come, and your own fees: <b class="ui">Coming up</b> and <b class="ui">Played {year}</b></td></tr>
       <tr><td><b class="ui">Band tools</b></td><td><b class="ui">Repertoire</b>, <b class="ui">Members</b>, <b class="ui">Gear</b>, <b class="ui">To-dos</b>, <b class="ui">Contracts &amp; docs</b>, <b class="ui">Analytics</b></td><td><b class="ui">Repertoire</b>, <b class="ui">Members</b>, <b class="ui">Gear</b>, <b class="ui">To-dos</b></td></tr>
     </tbody>
   </table>
@@ -277,7 +282,7 @@
       <tr><td><b class="ui">Possible gig</b></td><td>Musicians asked to keep a date free who haven't answered</td><td><b class="ui">Answer</b> opens the card with <b class="ui">I'm free</b> and <b class="ui">I can't</b></td></tr>
       <tr><td><b class="ui">Payouts due</b></td><td>Admins, once the client has paid in full</td><td><b class="ui">Mark as sent</b> opens the gig's fee and payouts</td></tr>
       <tr><td><b class="ui">Still to collect</b></td><td>Admins, when a client hasn’t paid for a gig already played. It counts the days late only after a due date you sent</td><td><b class="ui">Ask for the balance</b> or <b class="ui">Remind</b> (<a data-ref="money-overview">money overview: booked, collected and expected profit</a>)</td></tr>
-      <tr><td><b class="ui">1 payout not confirmed</b></td><td>Admins, when a musician hasn't confirmed a payment yet</td><td><b class="ui">Open</b> opens the gig's fee and payouts</td></tr>
+      <tr><td><b class="ui">1 payout not received yet</b></td><td>Admins, when a musician hasn't confirmed a payment yet</td><td><b class="ui">Open</b> opens the gig's fee and payouts</td></tr>
       <tr><td><b class="ui">You're owed {amount}</b></td><td>Members</td><td><b class="ui">Open</b> shows your own payout</td></tr>
       <tr><td><b class="ui">{amount} sent to you</b></td><td>Members an admin has paid</td><td><b class="ui">Confirm</b> opens your payout, where you tap <b class="ui">Received</b></td></tr>
       <tr><td><b class="ui">Pick a rehearsal date</b></td><td>Everyone invited to a poll who hasn't voted yet</td><td><b class="ui">Vote</b> opens the poll</td></tr>
@@ -302,13 +307,13 @@
     <li>A tap anywhere on the <b class="ui">Next up</b> card, or on <b class="ui">Open</b>, opens the event; <b class="ui">Directions</b> opens its place in your maps app. A show that runs past midnight stays there, marked <b class="ui">Until {time}</b>, until it ends.</li>
     <li>On the day of the event the card says <b class="ui">Today</b> and its big button is <b class="ui">Live</b>, which opens the event in Live (<a data-ref="stage-mode">Live</a>).</li>
     <li>A row in <b class="ui">Coming up</b> opens that event.</li>
-    <li><b class="ui">CONFIRMED GIGS</b> and <b class="ui">UPCOMING REHEARSALS</b> open the calendar filtered to that kind. For admins, <b class="ui">ACTIVE QUOTES</b> opens the quotes card and <b class="ui">BOOKED · {year}</b> opens <b class="ui">Analytics</b>.</li>
+    <li>Under <b class="ui">Numbers</b>, <b class="ui">Gigs</b> and <b class="ui">Rehearsals</b> open the calendar with only those. For admins, <b class="ui">Quotes</b> opens the quotes and <b class="ui">Booked {year}</b> opens <b class="ui">Analytics</b>. For members, <b class="ui">Coming up</b> and <b class="ui">Played {year}</b> open <b class="ui">My money</b>.</li>
     <li><b class="ui">Band tools</b> is where you set the band up: songs, members, gear, to-do lists and contracts. A tool with nothing in it says what it is for, and admins see <b class="ui">Set up</b>; after that its line has the count, such as 19 songs · 1 learning. <b class="ui">See all</b> opens every band tool.</li>
   </ul>
   <aside class="note privacy">Members never see other people’s fees, quote totals or the band’s revenue on Home: their money cards count only their own fees.</aside>
   <p>No dates ahead? Under <b class="ui">Next up</b>, admins see <b class="ui">No upcoming dates</b> with <b class="ui">New gig</b> and <b class="ui">New quote</b> (members are asked to keep the date free while you wait for the client); members see <b class="ui">No new dates yet</b>.</p>
   <p>A new band with nothing planned shows its admin <b class="ui">Get started</b> with three steps: <b class="ui">Add your songs</b>, <b class="ui">Invite the band</b> and <b class="ui">Add your first date</b>; tap a step to do it. The steps leave once the band has songs and a second member, or a first date.</p>
-  <div class="devnote" data-devices="tablet">When Home has the window to itself (a tablet in portrait, for example), it has two columns: <b class="ui">Your turn</b> and <b class="ui">Coming up</b> on the left, <b class="ui">Next up</b> and the number cards on the right, and <b class="ui">Your turn</b> shows every line. Where the window has two panes (a tablet on its side, a computer), Home keeps one column and the right side is about the next date: its times in order, its address, and for admins <b class="ui">Lineup</b> (who can’t be there, who hasn’t answered) and <b class="ui">Still missing</b>; members see <b class="ui">For you</b>, with their answer, their fee and the songs to practice. Below come <b class="ui">What changed</b> in the last 7 days and <b class="ui">Numbers</b>. What you tap opens there; close it and the next date is back.</div>
+  <div class="devnote" data-devices="tablet">When Home has the window to itself (a tablet in portrait, for example), it has two columns: <b class="ui">Your turn</b> and <b class="ui">Coming up</b> on the left, <b class="ui">Next up</b> and <b class="ui">Numbers</b> on the right, and <b class="ui">Your turn</b> shows every line. Where the window has two panes (a tablet on its side, a computer), Home keeps one column and the right side is about the next date: its times in order, its address, and for admins <b class="ui">Lineup</b> (who can’t be there, who hasn’t answered) and <b class="ui">Still missing</b>; members see <b class="ui">For you</b>, with their answer, their fee and the songs to practice. Below come <b class="ui">What changed</b> in the last 7 days and <b class="ui">Numbers</b>. What you tap opens there; close it and the next date is back.</div>
   <div class="devnote" data-devices="duoBook,duoLand">With two pages, Home keeps one column on the left page and the right page is about the next date, as on a wide tablet: its times, who is in, what is still missing, what changed and the numbers. When the open display counts as one page, Home has the two columns.</div>
   <div class="devnote" data-devices="duoClosed">Closed, Home is the same as on a phone: one column and the first 5 lines of <b class="ui">Your turn</b>.</div>
   <div class="devnote" data-devices="duoLaptop">Home becomes the Band desk: the next gig as a poster on the upper half (or the next rehearsal when no gig is confirmed), and on the lower half the same <b class="ui">Your turn</b> list as Home (with its buttons, such as <b class="ui">Confirm</b> or <b class="ui">Got it</b>) plus the create buttons. Members get <b class="ui">Personal gig</b> and <b class="ui">Propose</b>. Admins also find <b class="ui">View Analytics</b> there.</div>
@@ -342,18 +347,18 @@
     <li>Another tab goes back to Home.</li>
     <li>On Home with nothing open, Android asks <b class="ui">Tap again to exit</b>; a second Back closes the app.</li>
   </ol>
-  <p>Unsaved changes ask before they are thrown away. A gig, rehearsal or quote wizard asks whether to keep what you typed as a draft (<a data-ref="drafts">Drafts</a>).</p>
+  <p>Unsaved changes ask before they are thrown away. A new gig, rehearsal or quote asks whether to keep what you typed as a draft (<a data-ref="drafts">Drafts</a>).</p>
   <div class="devnote" data-devices="android">The system Back button and the back gesture follow the order above.</div>
   <div class="devnote" data-devices="phone">iPhone has no system Back: use the back button at the top left of each screen, or swipe a sheet down.</div>
   <div class="devnote" data-devices="web,tablet">Escape on a hardware keyboard closes the top layer; Escape typed in a field belongs to the field. On the web, the browser’s Back works like Android Back but never closes the app: from Home it leaves the site. While you set up your account, it goes back one onboarding step at a time.</div>
   <div class="devnote" data-devices="duoClosed,duoBook,duoLand,duoLaptop">Back lives in the side rail, not in each screen’s top bar.</div>
 
   <h3 id="art-drafts" data-roles="admin,member">Drafts</h3>
-  <p>Close a gig or rehearsal wizard before you finish it and the app asks: <b class="ui">Save draft</b> keeps what you typed, <b class="ui">Discard</b> throws it away, <b class="ui">Keep editing</b> goes back. A new gig also saves itself as a draft while you type. Quotes saved before they are sent are drafts too. They appear on Home under <b class="ui">Drafts</b>, desaturated, labeled <b class="ui">Gig · Draft</b>, <b class="ui">Rehearsal · Draft</b> or <b class="ui">Quote · Draft</b>. Drafts with a date also show on the calendar.</p>
+  <p>Close a new gig or rehearsal before you finish it and the app asks: <b class="ui">Save draft</b> keeps what you typed, <b class="ui">Discard</b> throws it away, <b class="ui">Keep editing</b> goes back. A new gig also saves itself as a draft while you type. Quotes saved before they are sent are drafts too. They appear on Home under <b class="ui">Drafts</b>, desaturated, labeled <b class="ui">Gig · Draft</b>, <b class="ui">Rehearsal · Draft</b> or <b class="ui">Quote · Draft</b>. Drafts with a date also show on the calendar.</p>
   <ol class="steps">
     <li>On Home, under <b class="ui">Drafts</b>, tap the draft.</li>
     <li>The sheet shows the date (<b class="ui">No date yet</b> if none), the venue (<b class="ui">No venue yet</b>) and when it was saved.</li>
-    <li><b class="ui">Continue editing</b> reopens the wizard where you left it.</li>
+    <li><b class="ui">Continue editing</b> opens it again where you left it.</li>
     <li>Or tap <b class="ui">Delete draft</b>, then <b class="ui">Delete</b> on <b class="ui">Delete this draft?</b>.</li>
   </ol>
   <aside class="note privacy">Only you can see a draft: members aren’t notified and it isn’t on their calendar until you create the gig, rehearsal or quote.</aside>
@@ -578,12 +583,12 @@
   <p class="steps-title">Set up the band (about 4 minutes)</p>
   <ol class="steps">
     <li>Tap <b class="ui">Get started</b> on the welcome screen and create your account (<a data-ref="create-an-account">Create your BandWith account</a>).</li>
-    <li>On <b class="ui">What brings you here?</b>, tap <b class="ui">Manage my band</b>, then <b class="ui">Continue</b>.</li>
-    <li>Type the <b class="ui">Band name</b>, add a photo for the logo and tap <b class="ui">Continue</b> (<a data-ref="create-your-band">Set up your band</a>).</li>
+    <li>On <b class="ui">How do you start?</b>, tap <b class="ui">Create a band</b>.</li>
+    <li>Type the <b class="ui">Band name</b>, tap what you play and tap <b class="ui">Create the band</b> (<a data-ref="create-your-band">set up your band (first run)</a>).</li>
     <li>Type <b class="ui">Your name</b>, pick your instrument and tap <b class="ui">Continue</b>.</li>
-    <li>On <b class="ui">Invite your bandmates</b>, add each bandmate’s email with <b class="ui">Member</b> permission, then tap the send button (<b class="ui">Send 3 invites</b>). You can also do this later on <b class="ui">Band members</b> with <b class="ui">Invite member</b> (<a data-ref="invite-members">Invite members</a>).</li>
-    <li>Tap a few <b class="ui">Popular songs</b> or <b class="ui">Import</b> your song list, then <b class="ui">Continue</b> and <b class="ui">Go to Home</b>.</li>
-    <li>The guided tour opens: go through it with <b class="ui">Next</b>. Its last step has <b class="ui">Create your first gig</b>. Before you send a quote, set your musician fees and client rates in <b class="ui">Pricing, fees &amp; services</b> (<a data-ref="pricing-sheet">Pricing sheet</a>).</li>
+    <li>On Home, tap <b class="ui">Invite the band</b> and send the band code or an email to each bandmate (<a data-ref="invite-members">invite someone to the band</a>).</li>
+    <li>Tap <b class="ui">Add your songs</b> to import your song list or start with a few (<a data-ref="import-a-song-list">import a song list</a>).</li>
+    <li>The guided tour opens the first time: go through it with <b class="ui">Next</b>. Before you send a quote, set your musician fees and client rates on the <b class="ui">Band</b> page, in <b class="ui">Prices &amp; quotes</b> (<a data-ref="pricing-sheet">the price list (Prices & quotes)</a>).</li>
   </ol>
   <p class="steps-title">Create the gig (about 4 minutes)</p>
   <ol class="steps">
