@@ -745,6 +745,15 @@ html.bw-holding :is(input, textarea, [contenteditable]) {
   .bw-mini-player[data-setlist] .bw-mini-end {
     order: 2;
   }
+  [data-docked] .bw-mini-rows {
+    flex-direction: row;
+    align-items: center;
+    gap: 12px;
+  }
+  [data-docked] :is(.bw-mini-head, .bw-mini-transport) {
+    flex: 1 1 0;
+    min-width: 0;
+  }
 }
 
 /* The song page (`.bw-song-page`) is one scroller too: in Laptop pose its

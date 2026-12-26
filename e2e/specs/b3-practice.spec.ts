@@ -136,7 +136,10 @@ test.describe('@smoke block 3 Practice', () => {
     test.slow();
     await serveTrack(app);
     await steadyClock(app);
-    await rooftopOfThree(app);
+    // Superstition has nothing to play here; the other two have a recording.
+    await setlistOf(app, 'Rooftop set', ['Superstition', 'Ferry Lights', 'Valerie'], (of) => {
+      of('Valerie').audio_url = of('Ferry Lights').audio_url;
+    });
     const panel = await openSetlist(app, 'Rooftop set');
     await panel.getByRole('button', { name: app.t('Play setlist'), exact: true }).click();
     const page = songPage(app);

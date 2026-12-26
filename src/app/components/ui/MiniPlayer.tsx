@@ -11,10 +11,13 @@ import { useOptionalBand } from '@/lib/BandContext';
 import { openSongAt } from '@/lib/songEdit';
 import { useSongOnScreen } from '@/lib/songPage/onScreen';
 import { useSongPageV2 } from '@/lib/songPageV2';
+import { usePlayerDock } from '@/lib/playerDock';
+import { PillButton } from '@/app/components/bw/Form';
 import { startMediaControls } from '@/lib/mediaControls';
-import { endPractice, openPracticeReader, practiceSides, practiceStep, readerOnSession, usePracticeSession } from '@/lib/practiceSession';
+import { endPractice, openPracticeReader, practiceSides, practiceStep, readerOnSession, resumePractice, usePracticeSession } from '@/lib/practiceSession';
 import { haptic } from '@/lib/haptics';
 import { useT } from '@/lib/i18n';
+import { cn } from '@/app/components/ui/utils';
 
 const clock = (s: number) => {
   const t = Math.max(0, Math.floor(s || 0));
@@ -31,6 +34,8 @@ const clock = (s: number) => {
  * A setlist practiced with its lyrics closed (owner, 12-22): where it is ("2 of 3 · Rooftop
  * set"), Previous and Next, on a row of their own so the title keeps its room on a phone. It
  * stays up on a song with no recording too: the way on to the next one.
+ *
+ * On that setlist's own page it is the page's bar (playerDock.ts), wide, with Pause in words.
  *
  * It belongs to the page the song was started from: left, the music stops and it goes (musicPlace.ts).
  *
@@ -78,6 +83,9 @@ export const MiniPlayer: React.FC<{ bandName?: string | null }> = ({ bandName })
   const pages = useSongPageV2();
   const toPage = usePlayerFromSongs() && pages;
   const shown = !!song && !inReader && itsPage !== 'page';
+  // The setlist's page is in front: the player is its bar.
+  const dock = usePlayerDock();
+  const docked = shown && !!setlist && dock?.setlistId === setlist.setlistId && side !== 'lead' && !onScreen ? dock!.el : null;
   const sides = setlist && shown ? practiceSides(setlist, reader) : null;
   React.useLayoutEffect(() => {
     const root = document.documentElement;
@@ -85,7 +93,8 @@ export const MiniPlayer: React.FC<{ bandName?: string | null }> = ({ bandName })
       root.removeAttribute('data-bw-mini-player');
       root.style.removeProperty('--bw-mini-player-clear');
     };
-    if (!shown || !el) return clear();
+    // In the page's bar it takes its own room.
+    if (!shown || !el || docked) return clear();
     const measure = () => {
       // Off the page its offsetTop is 0, as if it took the whole screen.
       if (!el.isConnected) return;
@@ -119,7 +128,7 @@ export const MiniPlayer: React.FC<{ bandName?: string | null }> = ({ bandName })
       window.removeEventListener('resize', onResize);
       clear();
     };
-  }, [shown, el]);
+  }, [shown, el, docked]);
 
   if (typeof document === 'undefined') return null;
   const step = (delta: 1 | -1) => {
@@ -139,6 +148,25 @@ export const MiniPlayer: React.FC<{ bandName?: string | null }> = ({ bandName })
         onClick={togglePlay}
       />
     );
+  const time = p.duration > 0 && p.status !== 'error' ? `${clock(p.position)} / ${clock(p.duration)}` : null;
+  const playing = p.status === 'playing' || busy;
+  /** Its page's one main button: Pause, Resume, and after a recording that failed, once more. */
+  const pagePlay = (
+    <PillButton
+      className="flex-1 min-w-0"
+      size="md"
+      variant={playing ? 'white' : 'primary'}
+      loading={busy}
+      icon={playing ? <Pause className="w-[18px] h-[18px]" aria-hidden /> : <Play className="w-[18px] h-[18px]" aria-hidden />}
+      onClick={() => {
+        haptic.tap();
+        if (playing) togglePlay();
+        else resumePractice();
+      }}
+    >
+      {playing ? tr('Pause') : p.status === 'error' ? tr('Try again') : tr('Resume')}
+    </PillButton>
+  );
   const stopButton = p.status !== 'error' && (
     <IconButton label={tr('Stop')} variant="sheet" size="sm" icon={<Square />} disabled={busy} onClick={rewindPlayer} />
   );
@@ -146,16 +174,20 @@ export const MiniPlayer: React.FC<{ bandName?: string | null }> = ({ bandName })
     <AnimatePresence>
       {shown && song && (
         <motion.div
-          key="mini-player"
+          key={docked ? 'docked' : 'mini-player'}
           ref={box}
           role="region"
           aria-label={tr('Now playing')}
-          initial={{ y: 24, opacity: 0 }}
+          initial={docked ? false : { y: 24, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
           exit={{ y: 24, opacity: 0 }}
           transition={{ type: 'spring', damping: 30, stiffness: 340 }}
-          className="bw-mini-player bw-rail-clear bw-pane-float dark fixed left-3 right-3 z-[96] mx-auto max-w-[460px] rounded-[24px] bg-sheet text-sheet-foreground shadow-[0_8px_32px_rgba(0,0,0,0.35)] px-3 py-2.5 flex flex-col gap-2"
-          style={{ bottom: 'calc(var(--safe-bottom) + 92px)' }}
+          className={cn(
+            'dark rounded-[24px] bg-sheet text-sheet-foreground px-3 py-2.5 flex flex-col gap-2',
+            docked ? 'w-full' : 'bw-mini-player bw-rail-clear bw-pane-float fixed left-3 right-3 z-[96] mx-auto max-w-[460px] shadow-[0_8px_32px_rgba(0,0,0,0.35)]',
+          )}
+          style={docked ? undefined : { bottom: 'calc(var(--safe-bottom) + 92px)' }}
+          data-docked={docked ? '' : undefined}
           data-keep-keyboard=""
           data-setlist={setlist ? '' : undefined}
           data-side={side ?? undefined}
@@ -209,16 +241,18 @@ export const MiniPlayer: React.FC<{ bandName?: string | null }> = ({ bandName })
             {setlist && (
               <div className="bw-mini-transport flex items-center gap-3">
                 {sides && <IconButton label={tr('Previous song')} variant="sheet" size="sm" icon={<SkipBack />} disabled={!sides.previous} onClick={() => step(-1)} />}
-                {!silent && playButton}
+                {docked ? pagePlay : !silent && playButton}
                 {sides && <IconButton label={tr('Next song')} variant="sheet" size="sm" icon={<SkipForward />} disabled={!sides.next} onClick={() => step(1)} />}
-                {!silent && stopButton}
-                <span className="flex-1 min-w-0 bw-label-sm text-right tabular-nums truncate text-sheet-foreground/70">
-                  {silent ? (silent.audio_url ? null : tr('No recording')) : p.status === 'error' ? null : busy ? tr('Loading…') : p.duration > 0 ? `${clock(p.position)} / ${clock(p.duration)}` : null}
-                </span>
+                {docked && p.status === 'error' && p.sourceUrl ? playButton : !silent && stopButton}
+                {!docked && <span className="flex-1 min-w-0 bw-label-sm text-right tabular-nums truncate text-sheet-foreground/70">
+                  {silent ? (silent.audio_url ? null : tr('No recording')) : p.status === 'error' ? null : busy ? tr('Loading…') : time}
+                </span>}
               </div>
             )}
           </div>
-          {p.duration > 0 && p.status !== 'error' && (
+          {docked && silent && !silent.audio_url && <span className="bw-body-sm text-sheet-foreground/70">{tr('No recording')}</span>}
+          {time && (
+            <div className="flex items-center gap-3">
             <input
               type="range"
               aria-label={tr('Position')}
@@ -227,13 +261,16 @@ export const MiniPlayer: React.FC<{ bandName?: string | null }> = ({ bandName })
               step={1}
               value={Math.round(p.position)}
               onChange={(e) => seekTo(Number(e.target.value))}
-              className="w-full h-1 accent-[var(--accent)]"
+              className="flex-1 min-w-0 h-1 accent-[var(--accent)]"
               style={{ background: `linear-gradient(to right, var(--accent) ${pct}%, rgba(255,255,255,0.2) ${pct}%)` }}
             />
+            {docked && <span className="shrink-0 bw-label-sm tabular-nums text-sheet-foreground/70">{time}</span>}
+            </div>
           )}
         </motion.div>
       )}
     </AnimatePresence>,
-    document.body,
+    docked ?? document.body,
+    docked ? 'docked' : 'floating',
   );
 };
