@@ -103,6 +103,7 @@ export const RehearsalSubsToTellSheet: React.FC<RehearsalTell & { onClose: () =>
                 <TellSubButtons
                   name={sub.name}
                   phone={deputy?.phone}
+                  bandId={bandId}
                   email={deputy?.email}
                   subject={news.subject}
                   text={[

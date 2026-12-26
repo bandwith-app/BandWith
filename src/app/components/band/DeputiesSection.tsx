@@ -466,6 +466,7 @@ export const DeputiesSection: React.FC<{
             <TellSubButtons
               name={tellAfter.deputy.name}
               phone={tellAfter.deputy.phone}
+              bandId={tellAfter.deputy.band_id}
               email={tellAfter.deputy.email}
               subject={bandName || t('Gig')}
               text={tellAfter.text}
