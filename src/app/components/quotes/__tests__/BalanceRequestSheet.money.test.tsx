@@ -162,6 +162,7 @@ describe('BalanceRequestSheet: other payments and preview', () => {
     expect(gap.textContent).toMatch(/€600(.00)? was marked as paid, the price is now €700/);
     expect(screen.queryByText('Paid')).toBeNull();
     expect(screen.getByRole('button', { name: 'Undo' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /^Use the/ })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Mark the rest as paid' }));
     await waitFor(() => expect(screen.queryByTestId('balance-gap')).toBeNull());
     expect(accepted.rest).toEqual(['evt-1']);

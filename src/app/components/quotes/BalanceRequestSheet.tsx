@@ -796,8 +796,9 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
             basis === 'gig'
               ? t('Asking from the gig fee ({fee}), not the accepted quote ({total}).', { fee: money(gigFee ?? 0), total: money(snapshot.total) })
               : t('The gig fee ({fee}) is not the accepted quote total ({total}).', { fee: money(gigFee ?? 0), total: money(snapshot.total) }),
+          // Already paid: nothing is asked any more, so there is no amount to choose.
           action:
-            gigFee != null ? (
+            gigFee != null && plan.mode !== 'paid' ? (
               <PillButton size="sm" variant="outline" fullWidth={false} onClick={() => { touch(); setBasis(basis === 'gig' ? 'quote' : 'gig'); }}>
                 {basis === 'gig' ? t('Use the quote total') : t('Use the gig fee')}
               </PillButton>
