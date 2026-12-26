@@ -11,6 +11,7 @@ import nextUp from '@/app/components/home/NextUpCard.tsx?raw';
 import parts from '@/app/components/event/parts.tsx?raw';
 import pads from '@/app/components/answers/PollPads.tsx?raw';
 
+const FS = 'node:fs';
 const lineOf = (source: string, marker: string, before = 0) => {
   const lines = source.split('\n');
   const i = lines.findIndex((l) => l.includes(marker));
@@ -42,6 +43,15 @@ describe('words that are never cut', () => {
     expect(lineOf(nextUp, '<FitText as="h3"')).toMatch(/ wholeWords /);
     expect(lineOf(nextUp, '{personInitials(', 1)).toContain('data-held-size');
     expect(lineOf(pads, 'grid grid-cols-3')).toContain('var(--bw-text-scale)');
+  });
+  it('large text on the Duo half folded: the wide Play and the setlist’s arrows keep their height, never less than at the normal size', async () => {
+    // As written: CSS imports are stubbed in the test runner.
+    const { readFileSync } = (await import(/* @vite-ignore */ FS)) as { readFileSync: (p: string, enc: 'utf8') => string };
+    const css = readFileSync('src/styles/large-text.css', 'utf8');
+    const every = css.indexOf('.bw-large-text button[data-variant] {');
+    const deck = css.search(/\.bw-large-text \[data-deck\] button\[data-variant\] \{\s*min-height: 64px;/);
+    expect(every).toBeGreaterThan(0);
+    expect(deck).toBeGreaterThan(every);
   });
   it('the noun is "Load-in", as on the gig page', () => {
     expect(nextUp).toContain("t('Load-in')");

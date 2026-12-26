@@ -216,6 +216,12 @@
     overflow-wrap: break-word;
     flex-shrink: 1;
   }
+  /* The Duo half folded: Play and the setlist's arrows, reached without looking, as tall as at the normal size. */
+  .bw-large-text [data-deck] button[data-variant] {
+    min-height: 64px;
+    min-width: 64px;
+    border-radius: 32px;
+  }
   .bw-large-text button[data-variant] > span:first-child {
     min-width: 0;
     max-width: 100%;
