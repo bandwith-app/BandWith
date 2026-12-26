@@ -35,7 +35,7 @@ const people: AreaText = {
             "Eine Zeile unter dem Titel mit der Größe der Band, zum Beispiel „5 Mitglieder · 1 Admin“. Ein wie ein Laptop gefaltetes Dual-Screen-Handy zeigt stattdessen drei Zähler: **Gesamt**, **Admins** und **Mitglieder**.",
             "Eine Zeile pro Person: Foto oder Initialen, Name (der Künstlername, falls einer gesetzt ist), Instrument und Rolle (**Admin** oder **Mitglied**).",
             "Tippe auf eine Zeile, um die Seite der Person zu öffnen. Siehe [[member-detail]].",
-            "Tippe in einer Zeile auf **⋯** (**Aktionen für {name}**) für ein kurzes Menü: **E-Mail**; in deiner eigenen Zeile **Band verlassen**; für Admins in den Zeilen anderer **Zum Admin machen** oder **Zum Mitglied machen** und **Aus der Band entfernen**.",
+            "Tippe auf eine Zeile, um die Seite der Person zu öffnen: **Nachricht**, ihre E-Mail und auf deiner eigenen **Band verlassen**. Admins haben in jeder Zeile außerdem **⋯** (**Aktionen für {name}**), das **Optionen** öffnet: **E-Mail**; in der eigenen Zeile **Band verlassen**; in den Zeilen anderer **Zum Admin machen** oder **Zum Mitglied machen** und **Aus der Band entfernen**.",
             "Admins sehen außerdem unten den Button **Mitglied einladen** und unter der Liste den Bereich **Vertretungen**. Siehe [[deputies]].",
           ],
         },
@@ -238,7 +238,7 @@ const people: AreaText = {
           type: "steps",
           items: [
             "Öffne **Bandmitglieder** dieser Band.",
-            "Tippe in deiner eigenen Zeile auf **⋯** und dann auf **Band verlassen**. (Du kannst auch auf deine Zeile tippen und unten **Band verlassen** nutzen.)",
+            "Tippe auf deine eigene Zeile und dann unten auf **Band verlassen**. (Admins können auch **⋯** in der Zeile nutzen.)",
             "Das Fenster fragt „{band} verlassen?“: Du verlierst den Zugriff auf Events, Chats und Repertoire der Band. Tippe zum Bestätigen auf **Band verlassen** oder auf **Abbrechen**.",
           ],
         },
@@ -325,7 +325,7 @@ const people: AreaText = {
             "Tippe unter **Die Band** auf **Banddaten**.",
             "Tippe unter **Band-Logo** auf **Hochladen** (oder **Ändern**) und wähle ein Bild. Tippe auf den Papierkorb (**Logo entfernen**), um es zu entfernen.",
             "Ändere **Bandname**, **Heimatstadt** (wähle einen der **Vorgeschlagene Orte**, damit Fahrtkosten seine Lage nutzen können) und **Band-Bio / Slogan (optional)**.",
-            "Tippe auf **Speichern**. Tippst du mit ungespeicherten Änderungen auf **Abbrechen** oder **Schließen**, fragt zuerst **Änderungen speichern?**.",
+            "Tippe auf **Änderungen sichern**. Gehst du mit ungespeicherten Änderungen zurück, fragt zuerst **Änderungen speichern?**.",
           ],
         },
         { type: "p", text: "Das Logo erscheint auf der Bandkarte, in der Bandauswahl und auf Angebots-PDFs. Die Heimatstadt wird außerdem zum Startpunkt für die Fahrtkosten in deinen Preisen. Ändert ein anderer Admin dieselben Angaben, während du sie bearbeitest, sagt dir das Formular Bescheid." },
@@ -674,10 +674,10 @@ const people: AreaText = {
           type: "list",
           title: "Was du siehst",
           items: [
-            "Zwei Tabs: **Teile** und **Kits** ([[gear-kits]]).",
+            "Drei Tabs: **Nächster Gig**, **Teile** und **Kits** ([[gear-kits]]).",
             "Ein Suchfeld (**Suchen**), das Namen, Kategorien und Orte findet, und Chips mit Zahlen: **Alle**, **Prüfen**, wenn etwas in Reparatur ist oder fehlt, dann die Kategorien, in denen die Band Equipment hat, auch ihre eigenen.",
             "Jedes Teil: Name, Anzahl und eine Zeile mit „Persönlich · {name}“ bei eigenem Equipment einer Person, der Kategorie und dem Ort. Nur was **Im Einsatz** oder **In Reparatur** ist oder **Fehlt**, sagt es auch.",
-            "Teile, die du ändern darfst, haben ein Menü **⋯** mit **Ändern** und **Teil löschen**. Teile, die du nicht ändern darfst, zeigen ein Schloss: Tippe auf eines, um es zu lesen (**Wo**, **Notizen**, Menge, Status, wem es gehört). Ein Hinweis unter der Liste sagt, wer sie ändern darf.",
+            "Tippe auf ein Teil, das du ändern darfst, um es zu ändern; **Teil löschen** ist darin. Teile, die du nicht ändern darfst, zeigen ein Schloss: Tippe auf eines, um es zu lesen (**Wo**, **Notizen**, Menge, Status, wem es gehört). Ein Hinweis unter der Liste sagt, wer sie ändern darf.",
           ],
         },
         {
@@ -913,7 +913,7 @@ const people: AreaText = {
 
   faq: [
     { q: "Sehen Mitglieder, was die anderen bekommen?", a: "Nein. Ein Mitglied sieht nur die eigene Gage bei jedem Gig und die eigenen Jahressummen. Admins sehen die aller." },
-    { q: "Wie verlasse ich eine Band?", a: "Tippe bei **Bandmitglieder** in deiner eigenen Zeile auf **⋯**, dann auf **Band verlassen** und bestätige. Ein Admin kann gehen, solange die Band einen weiteren Admin hat. Siehe [[leave-a-band]].", roles: ["admin", "member"] },
+    { q: "Wie verlasse ich eine Band?", a: "Tippe bei **Bandmitglieder** auf deine eigene Zeile, dann unten auf **Band verlassen** und bestätige. Ein Admin kann gehen, solange die Band einen weiteren Admin hat. Siehe [[leave-a-band]].", roles: ["admin", "member"] },
     { q: "Warum kann ich den letzten Admin nicht entfernen?", a: "Jede Band braucht mindestens einen Admin. Mach zuerst jemand anderen zum Admin und ändere oder entferne dann den ersten.", roles: ["admin"] },
     { q: "Wie lange gilt eine Einladung?", a: "7 Tage. An Tag 7 wird sie einmal von selbst um weitere 7 Tage verlängert, mit einer Erinnerung an die eingeladene Adresse. Lädst du dieselbe Adresse noch einmal ein, wird sie ebenfalls verlängert.", roles: ["admin"] },
     { q: "Die eingeladene Person sagt, die Einladung funktioniert nicht.", a: "Sie muss sich mit genau der E-Mail-Adresse anmelden, die du eingeladen hast. Ist die Einladung abgelaufen, lade sie noch einmal ein.", roles: ["admin"] },

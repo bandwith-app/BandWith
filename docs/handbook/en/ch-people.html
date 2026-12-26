@@ -16,7 +16,7 @@
     <li>A line under the title with the size of the band, such as <b class="ui">5 members · 1 admin</b>. A dual-screen phone folded like a laptop shows three counters instead: <b class="ui">Total</b>, <b class="ui">Admins</b> and <b class="ui">Members</b>.</li>
     <li>One row per person: photo or initials, name (the stage name when one is set), instrument and role (<b class="ui">Admin</b> or <b class="ui">Member</b>).</li>
     <li>Tap a row to open that person's page (<a data-ref="member-detail">a member's page</a>).</li>
-    <li>The <b class="ui">⋯</b> button (<b class="ui">Actions for {name}</b>) on each row opens a short menu: <b class="ui">Email</b>; on your own row <b class="ui">Leave band</b>; for admins, on other people's rows, <b class="ui">Make admin</b> or <b class="ui">Make member</b> and <b class="ui">Remove from band</b>.</li>
+    <li>A tap on a row opens that person's page: <b class="ui">Message</b>, their email, and <b class="ui">Leave band</b> on your own. Admins also have a <b class="ui">⋯</b> button (<b class="ui">Actions for {name}</b>) on each row, which opens <b class="ui">Options</b>: <b class="ui">Email</b>; on your own row <b class="ui">Leave band</b>; on other people's rows, <b class="ui">Make admin</b> or <b class="ui">Make member</b> and <b class="ui">Remove from band</b>.</li>
     <li>Admins also see the <b class="ui">Invite member</b> button at the bottom and, under the list, the <b class="ui">Subs</b> section (<a data-ref="deputies">subs</a>).</li>
   </ul>
   <div class="roles">
@@ -123,7 +123,7 @@
   </div>
   <ol class="steps">
     <li>Open <b class="ui">Band members</b> for that band.</li>
-    <li>Tap <b class="ui">⋯</b> on your own row, then <b class="ui">Leave band</b> (or open your own row and use <b class="ui">Leave band</b> at the bottom).</li>
+    <li>Tap your own row, then <b class="ui">Leave band</b> at the bottom (an admin can also use <b class="ui">⋯</b> on the row).</li>
     <li>The <b class="ui">Leave {band}?</b> sheet warns that you lose access to the band's events, chats and repertoire. <b class="ui">Leave band</b> confirms, <b class="ui">Cancel</b> backs out.</li>
   </ol>
   <p>The others get <b class="ui">{name} left {band}</b>. The app moves you to your other band or, if you have none, to your own Home. One line there says what stayed: your own songs are still yours, the band's songs, gigs, recordings and scores are gone. You can join again only with a new invite. Your spots on gigs still to come are marked as declined, and the admins are told which gigs need someone.</p>
@@ -168,7 +168,7 @@
     <li>Under <b class="ui">The band</b>, tap <b class="ui">Band details</b>.</li>
     <li>Under <b class="ui">Band logo</b>, tap <b class="ui">Upload</b> (or <b class="ui">Change</b>) and pick an image; the bin (<b class="ui">Remove logo</b>) takes it off.</li>
     <li>Change <b class="ui">Band name</b>, <b class="ui">Home base city</b> (pick one of the <b class="ui">Suggested places</b> so travel fees can use its location) and <b class="ui">Band bio / tagline (optional)</b>.</li>
-    <li>Tap <b class="ui">Save details</b>. If you tap <b class="ui">Cancel</b> or <b class="ui">Close</b> with changes not saved, <b class="ui">Save your changes?</b> asks first.</li>
+    <li>Tap <b class="ui">Save changes</b>. If you go back with changes not saved, <b class="ui">Save your changes?</b> asks first.</li>
   </ol>
   <p>The logo shows on the band card, in the band switcher and on quote PDFs. The home base city also becomes the starting point for travel fees in your pricing. If another admin changes the same details while you edit, the form tells you.</p>
   <p><b class="ui">Prices &amp; quotes</b>, on the same page, holds the band’s rates, bank account and quote style: see <a data-ref="pricing-sheet">the price list (Prices & quotes)</a>. Its <b class="ui">Edit band details</b> brings you back here: this is the one place to change the name, the tagline and the logo.</p>
@@ -371,10 +371,10 @@
   </ol>
   <p class="steps-title">What you see</p>
   <ul>
-    <li>Two tabs: <b class="ui">Items</b> and <b class="ui">Kits</b> (<a data-ref="gear-kits">kits</a>).</li>
+    <li>Three tabs: <b class="ui">Next gig</b>, <b class="ui">Items</b> and <b class="ui">Kits</b> (<a data-ref="gear-kits">kits</a>).</li>
     <li>A search field (<b class="ui">Search</b>) that finds a name, a category or a place, and chips with counts: <b class="ui">All</b>, <b class="ui">Needs a look</b> when something is in repair or missing, then the categories the band has gear in, its own included.</li>
     <li>Each item: name, how many, and a line with “Personal · {name}” for someone's own gear, the category and the location. Only what is <b class="ui">In use</b>, <b class="ui">In repair</b> or <b class="ui">Missing</b> says so.</li>
-    <li>Items you may change have a <b class="ui">⋯</b> menu with <b class="ui">Edit</b> and <b class="ui">Delete item</b>. Items you can’t change show a lock: tap one to read it (<b class="ui">Where</b>, <b class="ui">Notes</b>, quantity, status, who it belongs to). A note under the list says who can change them.</li>
+    <li>A tap on an item you may change edits it; <b class="ui">Delete item</b> is inside. Items you can’t change show a lock: tap one to read it (<b class="ui">Where</b>, <b class="ui">Notes</b>, quantity, status, who it belongs to). A note under the list says who can change them.</li>
   </ul>
   <div class="roles">
     <div data-role="admin">Adds, edits and deletes any item, the band's and the members' personal gear, and manages kits.</div>

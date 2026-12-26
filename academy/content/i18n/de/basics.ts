@@ -432,7 +432,7 @@ const basics: AreaText = {
         },
         { type: "p", text: "Alles, was du siehst, gehört zur Band, in der du gerade bist: Start, die Setlists, Mitglieder und Ressourcen. Der Kalender kann mit seinem Bandfilter alle deine Bands auf einmal zeigen ([[filter-the-calendar]])." },
         { type: "p", text: "Eine Mitteilung aus einer anderen Band fragt zuerst: **Das gehört zu …** mit der Band, dazu **Zu … wechseln**, **Nur ansehen** (öffnet sie ohne Wechsel, wenn sie sich ansehen lässt) oder **Abbrechen**." },
-        { type: "note", tone: "tip", text: "Um eine Band zu verlassen, öffne ihre **Bandmitglieder** und tippe im Menü **⋯** deiner eigenen Zeile auf **Band verlassen** ([[leave-a-band]])." },
+        { type: "note", tone: "tip", text: "Um eine Band zu verlassen, öffne ihre **Bandmitglieder** und tippe auf deine eigene Zeile, dann auf **Band verlassen** ([[leave-a-band]])." },
       ],
     },
     {
@@ -454,7 +454,7 @@ const basics: AreaText = {
             "Ändere bei Bedarf den **Bandname**.",
             "Tippe den Anfang in **Heimatstadt** ein und wähle den Ort aus **Vorgeschlagene Orte**. Von hier aus werden die Reisekosten in Angeboten berechnet.",
             "Ergänze eine **Band-Bio / Slogan (optional)**.",
-            "Tippe auf **Speichern** oder **Abbrechen**.",
+            "Tippe auf **Änderungen sichern**, oder geh zurück, um alles zu lassen, wie es war.",
           ],
         },
         { type: "p", text: "Das Logo ist auf der Seite **Band** zu sehen, beim Wechseln der Band und auf den Angebots-PDFs." },

@@ -432,7 +432,7 @@ const basics: AreaText = {
         },
         { type: "p", text: "Tout ce que tu vois appartient au groupe où tu te trouves : l’accueil, les setlists, les membres et les ressources. Le calendrier peut afficher tous tes groupes à la fois grâce à son filtre de groupe ([[filter-the-calendar]])." },
         { type: "p", text: "Une notification d’un autre groupe demande d’abord : **Ceci appartient à** suivi du groupe, avec **Passer à** ce groupe, **Juste regarder** (l’ouvre sans changer de groupe, quand c’est possible) ou **Annuler**." },
-        { type: "note", tone: "tip", text: "Pour quitter un groupe, ouvre ses **Membres du groupe** et touche **Quitter le groupe** dans le menu **⋯** de ta propre ligne ([[leave-a-band]])." },
+        { type: "note", tone: "tip", text: "Pour quitter un groupe, ouvre ses **Membres du groupe** et touche ta propre ligne, puis **Quitter le groupe** ([[leave-a-band]])." },
       ],
     },
     {
@@ -454,7 +454,7 @@ const basics: AreaText = {
             "Change le **Nom du groupe** si besoin.",
             "Commence à saisir la **Ville d’attache** et choisis le lieu dans **Lieux suggérés**. Les frais de déplacement des devis sont calculés à partir d’ici.",
             "Ajoute une **Bio / slogan du groupe (facultatif)**.",
-            "Touche **Enregistrer**, ou **Annuler**.",
+            "Touche **Enregistrer les modifications**, ou reviens en arrière pour tout laisser comme avant.",
           ],
         },
         { type: "p", text: "Le logo se voit dans la page **Groupe**, là où tu changes de groupe, et sur les PDF de devis." },
