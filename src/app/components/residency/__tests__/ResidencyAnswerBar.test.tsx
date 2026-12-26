@@ -10,6 +10,7 @@ vi.mock('@/lib/services/residency', () => ({
   loadResidency: (...a: unknown[]) => loadResidency(...a),
 }));
 
+import { AboveButtonHome, AboveButtonSlot } from '@/app/components/bw/AboveButton';
 import { ResidencyAnswerBar } from '../ResidencyAnswerBar';
 
 const night = (id: string, date: string, status = 'confirmed', withLeo = true) => ({
@@ -147,4 +148,22 @@ describe('ResidencyAnswerBar', () => {
     await waitFor(() => expect(onAnswered).toHaveBeenCalledWith({ in: 4, out: 0, cant: [] }));
     expect(answerResidency).toHaveBeenLastCalledWith('s1', [], '2026-12-15', { n1: '2027-01-16' });
   });
+});
+
+it('with the phone’s text enlarged the question goes in the page, a night that moved is said beside the answers', async () => {
+  answerResidency.mockResolvedValueOnce({ data: { nights: 0, in: 0, out: 0, moved: [{ id: 'n1', date: '2027-01-16', was: '2027-01-15' }] }, error: null });
+  document.body.classList.add('bw-large-text');
+  try {
+    render(
+      <AboveButtonHome>
+        <main><AboveButtonSlot /></main>
+        <ResidencyAnswerBar seriesId="s1" currentUserId="u-leo" onAnswered={vi.fn()} shownNight={{ id: 'n1', date: '2027-01-15' }} today="2026-12-15" />
+      </AboveButtonHome>,
+    );
+    expect(screen.getByRole('main').textContent).toMatch(/^Are you in for the residency\?/);
+    fireEvent.click(screen.getByRole('button', { name: "I'm in for all nights" }));
+    expect((await screen.findByTestId('residency-moved')).closest('[data-testid=residency-answer]')).not.toBeNull();
+  } finally {
+    document.body.classList.remove('bw-large-text');
+  }
 });

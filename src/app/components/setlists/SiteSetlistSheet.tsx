@@ -334,7 +334,7 @@ export const SiteSetlistSheet: React.FC<SiteSetlistSheetProps> = ({ userId, band
         <div className="flex flex-col gap-2">
           {error && <FormError>{error}</FormError>}
           {done && !undone && (undoSays || !online) && (
-            <AboveButton><p className="bw-body-sm text-sheet-foreground/80 text-center">{online ? undoSays : t('Undo needs internet: you’re offline.')}</p></AboveButton>
+            <AboveButton stay={!online}><p className="bw-body-sm text-sheet-foreground/80 text-center">{online ? undoSays : t('Undo needs internet: you’re offline.')}</p></AboveButton>
           )}
           {undone ? (
             <PillButton onClick={close}>{t('Done')}</PillButton>

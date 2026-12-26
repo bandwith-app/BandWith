@@ -87,6 +87,10 @@ describe('2.0: a new quote on one page', () => {
     document.body.classList.add('bw-large-text');
     await open();
     expect(together()).toEqual([true, true, false]);
+    // Said again after a tap: beside the button that was tapped, not at the end of the form.
+    send();
+    expect(screen.getByTestId('quote-date-needed').getAttribute('role')).toBe('alert');
+    expect(together()).toEqual([true, false, false]);
     document.body.classList.remove('bw-large-text');
   });
 
