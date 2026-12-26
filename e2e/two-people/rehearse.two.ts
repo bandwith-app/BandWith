@@ -31,6 +31,9 @@ test('the two-phone test', async () => {
     await toni.shot('new-gig');
     await toni.page.getByRole('button', { name: new RegExp(escapeRe(toni.t('Create gig')), 'i') }).filter({ visible: true }).last().click();
     await onServer('the gig', () => sql(`select title from events where title = '${GIG}'`).length, 1);
+    // Closed as soon as it is made, maybe before its lineup is saved and asked: done when the app opens again.
+    await toni.reopen();
+    await onServer('Gian is asked, once', () => sql(`select 1 from notifications where type = 'event_invite' and user_id = (select user_id from event_members m join events e on e.id = m.event_id where e.title = '${GIG}' and m.status = 'pending')`).length, 1);
   });
 
   await step('0 Gian gets the invitation by itself, with nothing to reload', async () => {

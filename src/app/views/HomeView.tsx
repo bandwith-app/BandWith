@@ -53,7 +53,7 @@ import { ComingUpList, type ComingUpItem } from '@/app/components/home/ComingUpL
 import { GetStarted, useBandSongCount, useWaitingInvites } from '@/app/components/home/GetStarted';
 import { feeCurrency } from '@/lib/homeMoney';
 import { HomeLabel } from '@/app/components/home/HomeLabel';
-import { useClientQuestions, useSuggestionsToReview } from '@/app/components/home/useAdminAsks';
+import { useClientAsks, useSuggestionsToReview } from '@/app/components/home/useAdminAsks';
 import { openSongSuggestions } from '@/lib/services/songSuggestions';
 import { NumbersLine, type HomeNumber } from '@/app/components/home/NumbersLine';
 import { PollPads } from '@/app/components/answers/PollPads';
@@ -725,7 +725,12 @@ export const HomeView: React.FC<HomeViewProps> = ({
   const untold = useUntoldAnswers(currentUserId);
   // Admins: what a client or a member asked. Read again when a notice comes in and when Quotes closes.
   const asksOf = isAdmin && !isSolo ? contextBand?.id ?? null : null;
-  const questions = useClientQuestions(asksOf, dashboardData?.recentQuotes || [], `${_expandedCard ?? ''}:${newsKey ?? ''}`);
+  const clientAsks = useClientAsks(asksOf, `${_expandedCard ?? ''}:${newsKey ?? ''}:${(dashboardData?.recentQuotes ?? []).map((q) => `${q.id}${q.status}`).join()}`);
+  // Home's own list has the last few quotes only: one that waits for an answer is here whatever its age.
+  const turnQuotes = useMemo(() => {
+    const recent = dashboardData?.recentQuotes ?? [];
+    return [...recent, ...(clientAsks?.quotes ?? []).filter((q) => !recent.some((r) => r.id === q.id))];
+  }, [dashboardData?.recentQuotes, clientAsks]);
   const suggestions = useSuggestionsToReview(asksOf, newsKey);
   // Admins: a client late to pay, asked from its row with Money's own sheet. Read again when a notice comes in ("paid").
   const { overview: money, reload: reloadMoney } = useMoneyOverview(asksOf);
@@ -768,8 +773,9 @@ export const HomeView: React.FC<HomeViewProps> = ({
         elsewhere: elsewhere ?? undefined,
         voting,
         canVote: (p) => canVoteInPoll(p as RehearsalPoll, currentUserId),
-        quotes: isAdmin ? dashboardData?.recentQuotes || [] : [],
-        questions,
+        quotes: isAdmin ? turnQuotes : [],
+        questions: clientAsks?.questions,
+        toTell: clientAsks?.toTell,
         suggestions,
         owing,
         practise: practiseGroups,
@@ -782,7 +788,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
           .map((r) => ({ quoteId: r.quoteId, date: r.date as string, place: holdPlace(r), time: holdTime(r), bandName: r.bandName, eventId: r.eventId })),
         confirmedEventIds: confirmedIds,
       }),
-    [dueReminders, confirmedIds, todayIso, currentUserId, isAdmin, isSolo, dashboardData?.upcomingEvents, dashboardData?.possibleEvents, dashboardData?.recentQuotes, eventMembersMap, contextBand?.members, dateHolds, payoutGigs, payoutsAwaitingReceipt, activePolls, voting, practiseGroups, myTodos, untold, questions, suggestions, owing, elsewhere],
+    [dueReminders, confirmedIds, todayIso, currentUserId, isAdmin, isSolo, dashboardData?.upcomingEvents, dashboardData?.possibleEvents, turnQuotes, eventMembersMap, contextBand?.members, dateHolds, payoutGigs, payoutsAwaitingReceipt, activePolls, voting, practiseGroups, myTodos, untold, clientAsks, suggestions, owing, elsewhere],
   );
   // Sent: off the list at once, whatever is still being read again.
   const turnItems = useMemo(

@@ -25,7 +25,7 @@ const people: AreaText = {
           title: "L’ouvrir",
           items: [
             "Sur l’accueil, sous **Outils du groupe**, touche **Membres**.",
-            "Ou touche ton avatar en haut à droite pour ouvrir ton espace compte, puis **Membres** dans la carte du groupe actuel.",
+            "Ou, dans la page **Groupe**, touche **Membres**.",
           ],
         },
         {
@@ -263,7 +263,7 @@ const people: AreaText = {
             "**Concerts cette année** : les concerts joués plus ceux à venir, avec une jauge à points. **Payé · …** : ce qui lui a été payé, et combien reste dû. Sur ta propre page, **Mon argent**, juste en dessous, ouvre tes concerts, tes cachets et ton relevé ([[my-money]]).",
             "**À venir pour …** : ses prochains événements dans ce groupe, chacun avec sa réponse (confirmé, en attente, refusé).",
             "**Contacts** : e-mail et téléphone, chacun avec un bouton de copie. Touches-en un pour écrire ou appeler.",
-            "**Message** ouvre une discussion privée. **Nommer admin** / **Rendre membre** et **Retirer du groupe** sont réservés aux admins.",
+            "**Message**, en bas, ouvre une discussion directe. Pour les admins, sur les pages des autres : **Dans le groupe** contient l’instrument et le cachet habituel, **Accès** contient **Nommer admin** ou **Rendre membre**, et **Plus** contient **Retirer du groupe**.",
           ],
         },
         {
@@ -293,7 +293,7 @@ const people: AreaText = {
       keywords: ["cachet habituel", "cachet par défaut", "tarif", "instrument", "rôle", "paie"],
       related: ["who-sees-what", "deputies", "gig-workspace"],
       body: [
-        { type: "p", text: "Chaque personne d’un groupe peut avoir un cachet habituel. Quand un admin l’ajoute à un nouveau concert ou devis, son cachet est prérempli avec ce montant (les répétitions n’ont pas de cachet) ; sans cachet habituel, c’est le tarif membre du groupe dans **Tarifs, cachets et prestations** qui s’applique. Si le groupe n’a pas enregistré ses tarifs, un nouveau concert commence sans cachet. L’admin peut changer le cachet sur chaque concert." },
+        { type: "p", text: "Chaque personne d’un groupe peut avoir un cachet habituel. Quand un admin l’ajoute à un nouveau concert ou devis, son cachet est prérempli avec ce montant (les répétitions n’ont pas de cachet) ; sans cachet habituel, c’est le tarif par membre de **Tarifs et devis** qui s’applique. Si le groupe n’a pas enregistré ses tarifs, un nouveau concert démarre sans cachet. L’admin peut changer le cachet sur chaque concert." },
         {
           type: "steps",
           title: "Admins : changer l’instrument ou le cachet habituel d’un membre",
@@ -304,7 +304,7 @@ const people: AreaText = {
           ],
         },
         { type: "p", text: "Un membre qui ouvre sa propre ligne voit « Ton cachet habituel dans ce groupe : {fee} » s’il en a un." },
-        { type: "p", text: "Ton instrument principal se trouve dans ton profil : touche ton avatar, puis **Modifier** sur ta carte de profil, et choisis-le sous **Instruments / rôles**. Il s’affiche sur la carte de ton espace compte." },
+        { type: "p", text: "Ton instrument principal se trouve dans ton profil : dans la page **Groupe**, touche ton nom sous **Toi seulement**, puis choisis-le sous **Instruments / rôles**. La page l’affiche à côté de ton nom." },
         { type: "p", text: "L’instrument à côté de chaque nom sur **Membres du groupe** est celui enregistré pour cette personne dans ce groupe. La carte **Qui remplace qui** des remplaçants regroupe le groupe selon ces instruments. Une petite icône montre chaque instrument (guitare, basse, batterie, chant, claviers, sax, trompette, violon, violoncelle, percussions et une note pour tout le reste) sur les lignes des membres, la page de chaque membre, les listes de remplaçants et **Trouver un remplaçant**." },
         { type: "note", tone: "privacy", text: "Les cachets habituels suivent la règle de l’argent : les admins voient ceux de tout le monde, un membre ne voit que le sien." },
       ],
@@ -312,7 +312,7 @@ const people: AreaText = {
     {
       id: "band-details",
       title: "Changer le nom, le logo, la ville et la bio du groupe",
-      summary: "Modifie la carte du groupe dans ton espace compte ; le logo apparaît aussi sur les PDF de devis.",
+      summary: "Modifie les infos du groupe dans la page Groupe ; le logo apparaît aussi sur les PDF de devis.",
       roles: ["admin"],
       kind: "task",
       keywords: ["nom du groupe", "logo", "photo du groupe", "ville d’attache", "ville", "slogan", "bio", "renommer le groupe"],
@@ -322,7 +322,7 @@ const people: AreaText = {
           type: "steps",
           items: [
             "Ouvre la page **Groupe**.",
-            "Dans la carte du groupe, touche **Infos du groupe**.",
+            "Sous **Le groupe**, touche **Infos du groupe**.",
             "Sous **Logo du groupe**, touche **Importer** (ou **Changer**) et choisis une image. Touche la corbeille (**Retirer le logo**) pour l’enlever.",
             "Change le **Nom du groupe**, la **Ville d’attache** (choisis l’un des **Lieux suggérés** pour que les frais de déplacement puissent utiliser sa position) et la **Bio / slogan du groupe (facultatif)**.",
             "Touche **Enregistrer**. Si tu touches **Annuler** ou **Fermer** sans avoir enregistré, **Enregistrer les modifications ?** demande d’abord.",
@@ -538,7 +538,7 @@ const people: AreaText = {
           title: "Où les trouver",
           items: [
             "Sans groupe à toi : **Dates de remplaçant** est ton écran d’accueil. **Tu joues aussi dans un groupe ?** propose **Crée ton groupe** et **Se déconnecter**.",
-            "Avec un groupe : touche ton avatar, puis **Dates de remplaçant** (« Demandes de {count} groupes ») en haut de ton espace compte.",
+            "Avec un groupe : dans la page **Groupe**, **Dates de remplaçant** se trouve sous **Toi seulement**, avec le nombre de groupes qui t’ont demandé (« Demandes de {count} groupes »).",
             "Toucher une notification de remplacement l’ouvre sur cette demande.",
           ],
         },
@@ -638,7 +638,7 @@ const people: AreaText = {
       keywords: ["fichiers du groupe", "fichiers partagés", "documents", "chargement", "plan de scène", "w-9", "photos presse", "pdf", "envoyer", "télécharger", "nouveaux fichiers", "notification"],
       related: ["contracts-and-docs", "who-sees-what"],
       body: [
-        { type: "p", text: "Ouvre ton profil et touche **Fichiers du groupe** parmi les ressources du groupe. Touche un fichier pour l’ouvrir : il n’est téléchargé qu’à ce moment-là, jamais juste parce que la liste est ouverte." },
+        { type: "p", text: "Dans la page **Groupe**, touche **Fichiers du groupe**. Touche un fichier pour l’ouvrir : il ne se télécharge qu’à ce moment-là, jamais parce que la liste est ouverte." },
         { type: "list", items: ["Les admins touchent **Ajouter des fichiers** et en choisissent un ou plusieurs : un PDF, une image, un enregistrement, un fichier texte ou un document Word, jusqu’à 25 Mo chacun.", "Quand des fichiers sont ajoutés, le reste du groupe reçoit une seule ligne dans les alertes, par exemple « 2 nouveaux fichiers du groupe » avec les noms des fichiers. Les fichiers ajoutés en moins de 30 minutes rejoignent la même ligne non lue. Pas de push. La toucher ouvre **Fichiers du groupe** pour ce groupe.", "Les admins peuvent renommer un fichier (le crayon) ou toucher **Supprimer**. Le supprimer le retire pour tout le groupe et c’est définitif.", "Hors ligne, la page affiche la dernière liste vue sur cet appareil ; les fichiers s’ouvrent et s’envoient à nouveau quand tu retrouves du réseau."] },
         {
           type: "roles",
@@ -666,7 +666,7 @@ const people: AreaText = {
           title: "L’ouvrir",
           items: [
             "Sur l’accueil, sous **Outils du groupe**, touche **Matériel**.",
-            "Ou touche ton avatar, puis la tuile **Matériel** sous **Le groupe**.",
+            "Ou, dans la page **Groupe**, touche **Matériel**.",
           ],
         },
         {
@@ -686,7 +686,7 @@ const people: AreaText = {
             { role: "member", text: "Voit tout le matériel et tous les kits du groupe. Ajoute son propre matériel avec **Ajouter mon matériel** et ne modifie ou supprime que celui-là." },
           ],
         },
-        { type: "p", text: "La tuile de l’espace compte affiche le nombre d’éléments et une ligne d’état : « {count} en réparation », « {count} perdus » ou « Tout est en ordre »." },
+        { type: "p", text: "Dans la page **Groupe**, la ligne **Matériel** dit où en sont les choses : « {count} en réparation », « {count} perdus » ou « Tout est en ordre »." },
         { type: "shot", id: "people-gear", caption: "Le matériel du groupe : les kits et les articles." },
         {
           type: "devices",
@@ -741,7 +741,7 @@ const people: AreaText = {
     {
       id: "gear-status",
       title: "Statut et emplacement du matériel",
-      summary: "Ce que veulent dire Dispo, Utilisé, En réparation et Manquant, et comment ils alimentent les compteurs des kits et de l’espace compte.",
+      summary: "Ce que veulent dire Dispo, Utilisé, En réparation et Manquant, et comment ils se voient dans les kits et dans la page Groupe.",
       roles: ["admin", "member"],
       kind: "reference",
       keywords: ["statut", "en réparation", "entretien", "perdu", "manquant", "emplacement", "qui l’a"],
@@ -921,7 +921,7 @@ const people: AreaText = {
     { q: "La mauvaise personne a ouvert un lien de remplaçant. Que faire ?", a: "Ouvre le remplaçant sur Membres du groupe, touche Dissocier le compte et confirme (pour un remplaçant sans compte, Révoquer les liens envoyés). Tous les anciens liens cessent de fonctionner ; envoie la prochaine demande par message.", roles: ["admin"] },
     { q: "Les membres peuvent-ils ajouter du matériel ?", a: "Oui, leur propre matériel perso avec Ajouter mon matériel. Ils ne peuvent modifier ou supprimer que celui-là. Le matériel du groupe est géré par les admins.", roles: ["member"] },
     { q: "Les membres voient-ils les remplaçants ?", a: "Non. La liste des remplaçants et les demandes sont réservées aux admins." },
-    { q: "Où changer le logo du groupe ?", a: "Espace compte, carte du groupe actuel, Modifier, Logo du groupe. Il apparaît aussi sur tes PDF de devis.", roles: ["admin"] },
+    { q: "Où changer le logo du groupe ?", a: "Dans la page Groupe, touche Infos du groupe, puis Logo du groupe. Il apparaît aussi sur tes PDF de devis.", roles: ["admin"] },
     { q: "Où régler le cachet habituel d’un membre ?", a: "Sur **Membres du groupe**, touche la personne, puis **Dans le groupe** : **Cachet habituel** et **Enregistrer**. Il s’applique aux nouveaux concerts.", roles: ["admin"] },
     { q: "Qui voit les fichiers du groupe ?", a: "Chaque membre du groupe peut les ouvrir ; seuls les admins les ajoutent, renomment ou suppriment. Les remplaçants et les autres groupes ne voient rien. Voir [[band-files]].", roles: ["admin", "member"] },
   ],

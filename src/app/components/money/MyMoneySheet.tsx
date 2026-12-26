@@ -384,12 +384,12 @@ export const MyMoneySheet: React.FC<{
                               <span className={factValue}>{moneyByCurrency(byCurrency, played, formatMoney)}</span>
                             </div>
                             <div className={fact} data-testid="my-money-paid">
-                              <span className={factName}>{t('Paid')}</span>
+                              <span className={factName}>{t('Received')}</span>
                               <span className={factValue}>{moneyByCurrency(byCurrency, (x) => x.paid, formatMoney)}</span>
                             </div>
                             {totals.sent > 0 && (
                               <div className={fact} data-testid="my-money-sent">
-                                <span className={factName}>{t('Sent, not confirmed')}</span>
+                                <span className={factName}>{t('Sent, not received yet')}</span>
                                 <span className={factValue}>{moneyByCurrency(byCurrency, (x) => x.sent, formatMoney)}</span>
                               </div>
                             )}

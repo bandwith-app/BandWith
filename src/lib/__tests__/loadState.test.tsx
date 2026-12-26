@@ -4,7 +4,7 @@
  */
 import React from 'react';
 import { describe, it, expect, afterEach, vi } from 'vitest';
-import { render, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, render, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { must, useLoad } from '../loadState';
 import { LoadFailed, Loadable, StaleCopyNote } from '@/app/components/bw/LoadFailed';
 
@@ -71,6 +71,50 @@ describe('useLoad + Loadable', () => {
     fireEvent.click(screen.getByRole('button', { name: 'again' }));
     await waitFor(() => expect(screen.getByTestId('status')).toHaveTextContent('error'));
     expect(screen.getByTestId('data')).toHaveTextContent('a');
+  });
+});
+
+const signal = (on: boolean) =>
+  act(async () => {
+    Object.defineProperty(navigator, 'onLine', { configurable: true, value: on });
+    window.dispatchEvent(new Event(on ? 'online' : 'offline'));
+  });
+
+describe('LoadFailed with no signal', () => {
+  afterEach(() => signal(true));
+
+  it('everywhere, with no words of its own: quiet, no alarm, no button; read again by itself, once', async () => {
+    await signal(false);
+    const onRetry = vi.fn();
+    render(<LoadFailed message="Couldn’t load your gear" onRetry={onRetry} />);
+    expect(screen.getByRole('status')).toHaveTextContent('No signal. This page loads by itself when it’s back.');
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.queryByRole('button')).toBeNull();
+    expect(onRetry).not.toHaveBeenCalled();
+    await signal(true);
+    expect(onRetry).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('a place with better words keeps them; one that can’t read again promises nothing', async () => {
+    await signal(false);
+    const view = render(<LoadFailed message="Couldn’t load" noSignal="No signal. Open Gear once." onRetry={() => {}} />);
+    expect(screen.getByRole('status')).toHaveTextContent('No signal. Open Gear once.');
+    view.rerender(<LoadFailed message="Couldn’t load the song" />);
+    expect(screen.getByRole('status')).toHaveTextContent('Couldn’t load the song');
+    expect(screen.queryByText(/by itself/)).toBeNull();
+  });
+
+  it('read by itself and failed again with signal: the alarm and Try again', async () => {
+    await signal(false);
+    const read = vi.fn(async (): Promise<string[]> => { throw new Error('x'); });
+    render(<Files read={read} />);
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent(/^No signal/));
+    const before = read.mock.calls.length;
+    await signal(true);
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Couldn’t load your files'));
+    expect(read.mock.calls.length).toBe(before + 1);
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy();
   });
 });
 

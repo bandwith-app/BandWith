@@ -121,17 +121,18 @@ export const payoutDay = (p: PaidLike): string | null => {
 };
 
 /**
- * "Paid · Zelle · Dec 6": the line under a paid musician. Sent and not
- * confirmed yet (221): "Sent · Zelle · Dec 6", when `words.sent` is given.
+ * "Received · Zelle · Dec 6": the line under a musician whose money arrived. Sent and not
+ * confirmed yet (221): "Sent · Zelle · Dec 6", when `words.sent` is given. Closed by an admin, who
+ * never says it arrived: `words.closed`.
  * Not paid: ''.
  */
 export const paidSummary = (
-  p: PaidLike & { receivedAt?: string | null },
-  words: { paid: string; sent?: string; methods: Record<PayoutMethod, string>; day: (isoDay: string) => string },
+  p: PaidLike & { receivedAt?: string | null; closedByAdmin?: boolean },
+  words: { paid: string; sent?: string; closed?: string; methods: Record<PayoutMethod, string>; day: (isoDay: string) => string },
 ): string => {
   if (!p.paidAt) return '';
   const on = payoutDay(p);
-  const lead = words.sent && payoutState(p) === 'sent' ? words.sent : words.paid;
+  const lead = words.sent && payoutState(p) === 'sent' ? words.sent : words.closed && p.closedByAdmin ? words.closed : words.paid;
   return [lead, p.method ? words.methods[p.method] : null, on ? words.day(on) : null].filter(Boolean).join(' · ');
 };
 

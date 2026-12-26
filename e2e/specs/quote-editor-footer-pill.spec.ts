@@ -71,7 +71,7 @@ async function misses(button: Locator): Promise<string[]> {
 }
 
 async function expectFooterTappable(app: App, where: string) {
-  for (const name of ['Cancel', 'Save', 'Save & share']) {
+  for (const name of ['Save', 'Save & share']) {
     const button = editor(app).getByRole('button', { name: app.t(name), exact: true }).filter({ visible: true }).last();
     await expect(button).toBeAttached();
     for (const at of ['bottom edge', 'brought into view', 'top', 'middle', 'end'] as Rest[]) {

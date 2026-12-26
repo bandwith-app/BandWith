@@ -12,6 +12,10 @@ import { withoutRetryWords } from '@/lib/userError';
  * A read that failed (Dec 20 feedback 60-313): "Couldn't load your files"
  * with Try again, in place of the list and of its empty state. Never
  * "No files yet". `message` says what did not load, translated.
+ *
+ * With no signal and nothing kept on this device nothing went wrong: one
+ * quiet line, with no button that can't help, and it is read again by itself
+ * when the signal is back. The alarm is for a read that failed with signal.
  */
 export const LoadFailed: React.FC<{
   message: string;
@@ -20,15 +24,18 @@ export const LoadFailed: React.FC<{
   /** One line, for a section inside a page (a gig's gear, a sheet's table). */
   compact?: boolean;
   className?: string;
-  /**
-   * With no signal and nothing kept on this device, nothing went wrong: these words in one quiet line,
-   * with no button that can't help. Read again by itself when the signal is back.
-   */
+  /** The words for no signal, where the page can say something more useful. */
   noSignal?: string;
 }> = ({ message, onRetry, retrying, compact, className, noSignal }) => {
   const t = useT();
-  const quiet = useNoSignal(noSignal ? onRetry : undefined);
-  if (quiet && noSignal) return <NoSignal className={cn(compact ? 'py-1' : 'py-4', className)}>{noSignal}</NoSignal>;
+  const quiet = useNoSignal(onRetry);
+  if (quiet) {
+    return (
+      <NoSignal className={cn(compact ? 'py-1' : 'py-4', className)}>
+        {noSignal ?? (onRetry ? t('No signal. This page loads by itself when it’s back.') : message)}
+      </NoSignal>
+    );
+  }
   return (
     <div
       role="alert"
@@ -62,7 +69,7 @@ export const LoadFailed: React.FC<{
 
 /** Nothing kept on this device and no signal to read it: said quietly, it is nobody's fault. */
 export const NoSignal: React.FC<{ children: React.ReactNode; className?: string }> = ({ children, className }) => (
-  <p role="status" data-bw-no-signal="" className={cn('flex items-start gap-3 bw-body-lg text-muted-foreground', className)}>
+  <p role="status" data-bw-no-signal="" className={cn('flex items-start gap-3 bw-body-lg opacity-70', className)}>
     <WifiOff aria-hidden className="w-5 h-5 shrink-0 mt-0.5" />
     <span className="min-w-0 [overflow-wrap:anywhere]">{children}</span>
   </p>

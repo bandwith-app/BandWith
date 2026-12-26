@@ -110,6 +110,17 @@ describe('yourTurn', () => {
     expect(yourTurn(base({ quotes, questions, isAdmin: false }))).toEqual([]);
   });
 
+  it('a quote changed and its client not told is the admins’ turn, after a question', () => {
+    const quotes = [
+      { id: 'q1', status: 'negotiating', client_name: 'Northwind', event_name: 'Year-end gala', event_date: '2027-01-07' },
+      { id: 'q2', status: 'sent', client_name: 'Dana', event_name: 'Wedding', event_date: '2027-06-01', sent_at: '2026-11-01T10:00:00Z' },
+      { id: 'q3', status: 'sent', client_name: 'Late', event_name: 'Out of date', event_date: '2027-06-01', valid_until: '2026-01-01' },
+      { id: 'q4', status: 'accepted', client_name: 'Emma', event_name: 'Booked', event_date: '2027-06-01' },
+    ];
+    const toTell = new Set(['q1', 'q2', 'q3', 'q4']);
+    expect(yourTurn(base({ quotes, toTell, questions: new Set(['q1']) })).filter((i) => i.kind !== 'quote').map((i) => i.id)).toEqual(['question-q1', 'changed-q2']);
+  });
+
   it('songs members suggested are one row, for admins only', () => {
     expect(yourTurn(base({ suggestions: 3 }))).toMatchObject([{ kind: 'suggestions', count: 3 }]);
     expect(yourTurn(base({ suggestions: 0 }))).toEqual([]);

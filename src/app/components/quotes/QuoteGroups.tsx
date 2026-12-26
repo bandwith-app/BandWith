@@ -56,6 +56,7 @@ const QuoteRow = <Q extends Quote>({ quote, turn, first, signals, money, busy, o
       <button
         type="button"
         onClick={onOpen}
+        data-large-stack
         className="w-full min-w-0 min-h-11 flex items-start gap-3 text-left rounded-[16px] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
       >
         {/* The gig's day, as in the calendar's rows. */}
@@ -78,7 +79,7 @@ const QuoteRow = <Q extends Quote>({ quote, turn, first, signals, money, busy, o
           <span className={cn(ROW_TITLE, 'line-clamp-2 [overflow-wrap:break-word]')} data-part="title">{title}</span>
           {meta && <MetaLine text={meta} className="bw-label-sm text-muted-foreground" />}
         </span>
-        <span className="shrink-0 flex items-center gap-1 pt-4">
+        <span className="shrink-0 flex items-center gap-1 pt-4 ml-auto">
           <span className="bw-label-md whitespace-nowrap">{money(quote)}</span>
           <ChevronRight className="w-5 h-5 text-muted-foreground" aria-hidden />
         </span>

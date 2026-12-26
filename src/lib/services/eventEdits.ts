@@ -21,6 +21,7 @@ import { isCancelledNow, type EditedAs } from './cancelledMeanwhile';
 import { enqueueMutation, eventChangeWaiting, isOfflineEventId, rereadSyncQueue, waitingFees } from '@/lib/offline/syncQueue';
 import { requestSync } from '@/lib/offline/syncNow';
 import { madeOnWaiting, newFeeSave, sendFeeSave, splitFeePatch, type FeeSave, type FeeSheetSave } from './eventFees';
+import { lineupNotice } from '@/lib/offline/lineupNotice';
 import { addedAgain, lineupLeavers, newLineupLeaving, type LineupLeaving } from './editPageSave';
 import { isNoAnswer, isOfflineError } from '@/lib/offline/networkErrors';
 import { getIsNetworkOnline } from '@/lib/offline/networkState';
@@ -243,7 +244,10 @@ export async function saveLineupEdit(
     saved = { feesSaved: true };
   }
 
-  const leavers = lineupLeavers(ctx.eventId, wanted.map((r) => r.user_id), loadedIds, ctx.actorId);
+  // Who is to be told is kept on the device before the lineup is written, in case the app closes in between.
+  const notice = lineupNotice(ctx.eventId, ctx.title);
+  const keepLeaving = (ids: string[]) => notice.keep({ removal: newQueuedRemoval({ ...from, ids }) });
+  const leavers = lineupLeavers(ctx.eventId, wanted.map((r) => r.user_id), loadedIds, ctx.actorId, keepLeaving);
   const told = new Set<string>();
   /**
    * Who has left is told, whatever happens to the rest of the save: tried again, they are not on the
@@ -258,7 +262,7 @@ export async function saveLineupEdit(
     to.forEach((id) => told.add(id));
     try {
       if (lost) await leavers.handOver(from);
-      if (to.length > 0) await notifyEventMembersRemoved(ctx.bandId, ctx.eventId, ctx.title || 'Event', ctx.date, ctx.eventType, ctx.actorId, ctx.actorName, to, memo.noticeId);
+      if (to.length > 0) await notice.tell('removal', () => notifyEventMembersRemoved(ctx.bandId, ctx.eventId, ctx.title || 'Event', ctx.date, ctx.eventType, ctx.actorId, ctx.actorName, to, memo.noticeId));
     } catch (err) {
       console.error('Notify error:', err);
     }
@@ -282,16 +286,6 @@ export async function saveLineupEdit(
   const rows = diff.rows
     .filter((r) => !onlyNew || !statusOf.has(r.user_id))
     .map((r) => (r.role === undefined ? { ...r, role: roleOf.get(r.user_id) ?? null } : r));
-  const { error: upErr } = await saveEventLineup(ctx.eventId, rows);
-  if (upErr) {
-    await tellLeft();
-    return { error: upErr, ...none, ...saved };
-  }
-
-  // The fee that follows the lineup. Refused, the people are saved all the
-  // same: they are told now, then the error goes back (#742 R1).
-  const patchError = eventPatch && Object.keys(eventPatch).length > 0 ? (await updateEvent(ctx.eventId, eventPatch as any)).error : null;
-
   // Told as on the Edit page: not the admin who edits, not who had declined.
   // Someone this editor added who is already on the lineup with an unanswered
   // invite was written by an earlier try of this same save that then failed
@@ -300,6 +294,21 @@ export async function saveLineupEdit(
   const added = diff.rows
     .map((r) => r.user_id)
     .filter((id) => id !== ctx.actorId && (!statusOf.has(id) || (!!loaded && !loaded.has(id) && statusOf.get(id) === 'pending')));
+  if (added.length > 0) {
+    await notice.keep({ invite: { bandId: ctx.bandId, eventType: ctx.eventType, actorId: ctx.actorId, actorName: ctx.actorName, ids: added, memberFees: feesOf(), feeTbd: !!ctx.feeTbd } });
+  }
+  const { error: upErr } = await saveEventLineup(ctx.eventId, rows);
+  if (upErr) {
+    // With no answer they may be on it: still kept.
+    if (!isOfflineError(upErr) && !isNoAnswer(upErr)) await notice.done('invite');
+    await tellLeft();
+    return { error: upErr, ...none, ...saved };
+  }
+
+  // The fee that follows the lineup. Refused, the people are saved all the
+  // same: they are told now, then the error goes back (#742 R1).
+  const patchError = eventPatch && Object.keys(eventPatch).length > 0 ? (await updateEvent(ctx.eventId, eventPatch as any)).error : null;
+
   let invitesFailed = false;
   if (added.length > 0) {
     const memberFees = feesOf();
@@ -308,14 +317,15 @@ export async function saveLineupEdit(
       ctx.eventId,
       added,
       (ids, now) =>
-        notifyEventMembersCreated(ctx.bandId, ctx.eventId, now?.title ?? (ctx.title || 'Event'), now?.date ?? ctx.date, now ? now.time : ctx.time || null, ctx.eventType, ctx.actorId, ctx.actorName, ids, {
+        notice.tell('invite', () => notifyEventMembersCreated(ctx.bandId, ctx.eventId, now?.title ?? (ctx.title || 'Event'), now?.date ?? ctx.date, now ? now.time : ctx.time || null, ctx.eventType, ctx.actorId, ctx.actorName, ids, {
           venue: now ? now.venue : ctx.venue,
           ...inviteFees(memberFees, !!ctx.feeTbd, now),
           once: true,
-        }),
+        })),
       ctx.actorId,
       { epoch },
     ));
+    if (!invitesFailed) await notice.done('invite');
   }
   await tellLeft();
   // Added by another admin meanwhile, with their fee: it stays, and the sheet says so.

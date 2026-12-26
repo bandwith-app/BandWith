@@ -86,6 +86,8 @@ const PORTALS: Record<string, Kind> = {
   '/src/app/components/event/ShareGigSheet.tsx': { not: 'the card preview of Share this gig in Laptop pose: a picture, no controls' },
   // 2.0: the quote's one main button, drawn in the quote page's own bar; the confirm card stays inside the page.
   '/src/app/components/quotes/QuoteClientLink.tsx': { not: 'the main button of the quote page, in its bar: not a layer' },
+  // The phrase's "Next: quarter, bar 2" line, drawn beside Done in the bar's tools on a phone.
+  '/src/app/components/songs/editor/PhraseBox.tsx': { not: 'one line of text beside Done, in the same box: no controls' },
   '/src/app/components/duo/FoldSplit.tsx': { not: 'Duo fold layout of a screen, not a layer above one' },
   '/src/app/components/duo/companion.tsx': { not: 'Duo leading-page companion beside the screen' },
   '/src/app/components/chat/ChatDetailModal.tsx': { not: 'event context pane beside a chat (Duo / iPad page)' },
@@ -175,6 +177,7 @@ const NOT_A_LAYER_ABOVE_A_SHEET: Record<string, string> = {
   '/src/app/AuthenticatedApp.tsx': 'the app background, and the demo-chat notice opened from the chat list page',
   '/src/app/auth/callback.tsx': 'sign-in callback page, before the app',
   '/src/app/components/ui/ErrorBoundary.tsx': 'error page in place of the app',
+  '/src/app/components/pages/PageSheet.tsx': 'a page of a score, on paper: page content, not a layer',
   '/src/app/components/dashboard/StageClick.tsx': 'aria-hidden click flash of Stage mode, no controls',
   '/src/app/components/bw/AnchoredMenu.tsx': 'aria-hidden backdrop of a row menu: a tap outside closes the menu, no controls',
   '/src/app/components/chat/ChatDetailModal.tsx': 'chat page, opened from the chat list page',

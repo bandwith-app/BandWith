@@ -66,7 +66,7 @@ export function BrandColorPicker({ value, onChange }: { value?: string | null; o
       >
         <div className="min-w-0">
           <div className="text-[11px] font-mono uppercase tracking-[0.08em]" style={{ color: theme.quote.accent }}>{t('Quote')}</div>
-          <div className="text-lg font-extrabold uppercase leading-tight truncate">{t('Your client sees this')}</div>
+          <div className="text-lg font-extrabold uppercase leading-tight [overflow-wrap:break-word]">{t('Your client sees this')}</div>
         </div>
         <span className="text-[11px] font-mono uppercase tracking-[0.08em] rounded-full px-3 py-2 shrink-0" style={{ background: theme.action.bg, color: theme.action.fg }}>{t('Accept')}</span>
       </div>

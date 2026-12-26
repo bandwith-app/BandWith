@@ -240,7 +240,7 @@ describe('review L3 and L7: the musicians card', () => {
     expect(nina.textContent).not.toContain('$');
     // Leo has both: his dollars, and his euros apart.
     const leo = within(card).getAllByTestId('money-musician-row').find((r) => r.textContent?.includes('Leo M.'))!;
-    expect(leo.textContent).toContain('Paid $0 · still to pay $300');
+    expect(leo.textContent).toContain('Received $0 · still owed $300');
     expect(leo.textContent).toContain('€250');
   });
 

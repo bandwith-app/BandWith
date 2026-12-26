@@ -96,7 +96,7 @@ export const DayLineup: React.FC<{
     <section className="flex flex-col gap-3 min-w-0" data-testid="day-lineup">
       <HomeLabel as="h3" meta={lineup.length > 0 && !unread ? t('{done} of {total} in', places) : undefined}>{t('Lineup')}</HomeLabel>
       {/* Above the names: they are the last answers known, not today's. */}
-      {unread === 'failed' && <LoadFailed compact message={lineup.length > 0 ? t('Couldn’t update. This is a saved copy.') : t('Couldn’t load the lineup')} onRetry={onRetry} />}
+      {unread === 'failed' && <LoadFailed compact message={lineup.length > 0 ? t('Couldn’t update. This is a saved copy.') : t('Couldn’t load the lineup')} noSignal={lineup.length > 0 ? t('Couldn’t update. This is a saved copy.') : t('Not loaded')} onRetry={onRetry} />}
       {(lineup.length > 0 || !unread) && <ul className={cn(LIST, '@container')}>
         {lineup.length === 0 && <Row icon={<UserPlus className="w-4 h-4" />} title={t('No musicians on the lineup yet')} onOpen={() => onOpen({ kind: 'lineup' })} />}
         {open.map((m, i) => (
@@ -158,7 +158,7 @@ export const DayMissing: React.FC<{ state: GigReadinessState; onOpen: (focus: Sp
           )}
         </ul>
       )}
-      {failed && <LoadFailed compact message={t('Couldn’t check everything for this gig')} onRetry={reread} />}
+      {failed && <LoadFailed compact message={t('Couldn’t check everything for this gig')} noSignal={t('Not loaded')} onRetry={reread} />}
     </section>
   );
 };
@@ -189,7 +189,7 @@ export const DayNext: React.FC<{
   // A rehearsal with no lineup of its own is for the whole band: nobody was asked by name.
   const people = lineup && (gig || lineup.length > 0) ? lineup : null;
   if (!lineup) {
-    return unread === 'failed' ? <LoadFailed compact message={t('Couldn’t load the lineup')} onRetry={onRetryLineup} /> : <Waiting label={t('Loading…')} />;
+    return unread === 'failed' ? <LoadFailed compact message={t('Couldn’t load the lineup')} noSignal={t('Not loaded')} onRetry={onRetryLineup} /> : <Waiting label={t('Loading…')} />;
   }
   if (!people && !gig) return null;
   return (
@@ -302,7 +302,7 @@ export const DayNews: React.FC<{ changes: DayChanges; above: ChangesAbove | null
           ))}
         </ul>
       ) : (
-        <LoadFailed compact message={t('Couldn’t load what changed')} onRetry={changes.onRetry} />
+        <LoadFailed compact message={t('Couldn’t load what changed')} noSignal={t('Not loaded')} onRetry={changes.onRetry} />
       )}
     </section>
   );

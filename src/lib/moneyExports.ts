@@ -86,10 +86,10 @@ export interface ExportLabels {
   member: string;
   deputy: string;
   gigs: string;
-  /** "Paid in {year}" */
+  /** "Received by musicians in {year}" */
   paidInYear: string;
   stillToPay: string;
-  /** "Sent, not confirmed": the column appears only when a payout is waiting (M1). */
+  /** "Sent, not received yet": the column appears only when a payout is waiting (M1). */
   unconfirmed: string;
   agreed: string;
   w9: string;
@@ -501,7 +501,7 @@ export function yearEndPack(rows: OverviewRows, opts: { year: number; us: boolea
 export function yearEndCsv(pack: YearEndPack, l: ExportLabels, currency: string, formatMoney?: (v: number) => string): string {
   const cur = currency || '';
   const yn = (v: boolean | null) => (v === null ? null : v ? l.yes : l.no);
-  // "Sent, not confirmed" only when something is waiting: a pack with every payout confirmed keeps its columns.
+  // "Sent, not received yet" only when something is waiting: a pack with every payout confirmed keeps its columns.
   const waiting = pack.totals.unconfirmed > 0 || (pack.otherTotals ?? []).some((o) => o.unconfirmed > 0);
   const head: CsvCell[] = [l.name, l.type, l.gigs, l.paidInYear.replace('{year}', String(pack.year)), l.stillToPay, ...(waiting ? [l.unconfirmed] : []), l.agreed, l.currency];
   if (pack.us) head.push(l.w9, l.reaches1099);

@@ -112,7 +112,7 @@ afterEach(() => {
 const feeSheet = async () => {
   fireEvent.click(screen.getByRole('button', { name: /fee & payouts/i }));
   // UX audit 12-15 D-5: with receipts on the header counts sent and confirmed apart.
-  const header = /^MUSICIANS · (\d SENT · 0 CONFIRMED OF 2|0 OF 2 PAID)$/;
+  const header = /^MUSICIANS · (\d SENT · )?0 RECEIVED OF 2$/;
   await screen.findByText(header);
   const found = screen.getAllByRole('dialog').find((d) => within(d).queryByText(header));
   if (!found) throw new Error('No Fee & payouts sheet');
@@ -188,14 +188,14 @@ describe('EventDetail: payouts paid and confirmed (221)', () => {
     mocks.prefs.mockResolvedValue({ data: {}, error: null });
     render(<EventDetail event={gig({ paymentStatus: 'paid', date: '2026-01-03' })} onClose={vi.fn()} isAdmin currentUserId="admin" />);
     const sheet = await feeSheet();
-    expect(sheet.getByText('Not confirmed in 30 days')).toBeTruthy();
+    expect(sheet.getByText('No “Received” in 30 days')).toBeTruthy();
     fireEvent.click(sheet.getByRole('button', { name: 'Close the payout of Sam Ortiz' }));
     // Nothing is closed by one tap.
     expect(mocks.closeUnconfirmed).not.toHaveBeenCalled();
     await screen.findByText('Close this payout?');
     const ask = within(screen.getAllByRole('dialog').find((d) => within(d).queryByText('Close this payout?')) as HTMLElement);
     expect(ask.getByText('Close this payout?')).toBeTruthy();
-    expect(ask.getByText(/Sam Ortiz has not confirmed [€$]250(\.00)? in 30 days/)).toBeTruthy();
+    expect(ask.getByText(/Sam Ortiz has not tapped “Received” for [€$]250(\.00)? in 30 days/)).toBeTruthy();
     expect(ask.getByText(/closed by an admin/)).toBeTruthy();
     await act(async () => {
       fireEvent.click(ask.getByRole('button', { name: 'Close payout' }));
@@ -229,7 +229,7 @@ describe('EventDetail: payouts paid and confirmed (221)', () => {
     render(<EventDetail event={gig({ paymentStatus: 'partial' })} onClose={vi.fn()} isAdmin currentUserId="admin" />);
     const sheet = await feeSheet();
     expect(sheet.queryByTestId('shares-locked')).toBeNull();
-    expect(sheet.getByRole('switch', { name: 'Sam Ortiz paid' })).toBeTruthy();
+    expect(sheet.getByRole('switch', { name: 'Received: Sam Ortiz' })).toBeTruthy();
     expect(screen.getAllByRole('button', { name: 'Mark all as sent' }).length).toBeGreaterThan(0);
   });
 });

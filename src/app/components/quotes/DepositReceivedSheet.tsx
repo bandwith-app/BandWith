@@ -194,6 +194,7 @@ export const DepositReceivedSheet: React.FC<DepositReceivedSheetProps> = ({ open
       return;
     }
     clearQuoteConfirmFailed(quote.id);
+    if (data.inviteError) return setFlash({ text: t('The gig is confirmed, but its lineup wasn’t told. Open the gig to try again.'), tone: 'error' });
     setFlash({
       text: data.created ? t('Deposit recorded. The gig was created from the quote and is confirmed.') : t('Deposit recorded. The gig is confirmed.'),
       tone: 'ok',
@@ -226,6 +227,8 @@ export const DepositReceivedSheet: React.FC<DepositReceivedSheetProps> = ({ open
     setFlash(
       res.data.lineupError
         ? { text: withoutLineup(res.data.created), tone: 'error' }
+        : res.data.inviteError
+        ? { text: t('The gig is confirmed, but its lineup wasn’t told. Open the gig to try again.'), tone: 'error' }
         : { text: t('Deposit recorded. The gig is confirmed.'), tone: 'ok' },
     );
   };
