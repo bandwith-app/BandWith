@@ -21,6 +21,7 @@ import { installDuoLayout } from "./lib/deviceRegions";
 import { installKeyboardInsets } from "./lib/keyboardInsets";
 import { installSelectOnFocus } from "./lib/selectOnFocus";
 import { installTextScale } from "./lib/textScale";
+import { keepAppAwake } from "./lib/keepAwake";
 import { initAppAnalytics } from "./lib/appAnalytics";
 import { installCrashReports } from "./lib/crashReports";
 import { installStaleBuildReload } from "./lib/staleBuildReload";
@@ -62,6 +63,8 @@ installSelectOnFocus();
 installDuoLayout();
 // The phone's larger text: Home, its header and the bottom bar make room (src/lib/textScale.ts).
 installTextScale();
+// While BandWith is open in front, no device goes to sleep (src/lib/keepAwake.ts).
+keepAppAwake();
 
 import "@fontsource/inter/400.css";
 import "@fontsource/inter/500.css";

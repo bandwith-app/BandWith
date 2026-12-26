@@ -493,7 +493,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboard
       {dashFailedNote ?? (
         <div data-large-stack className="flex gap-2">
           <StatCard inside={!!overview} label={t('Total events')} value={totalEvents} delay={0.1} />
-          <StatCard inside={!!overview} label={t('Confirmed')} value={confirmed} delay={0.15} />
+          <StatCard inside={!!overview} label={t('Confirmed', { context: 'count' })} value={confirmed} delay={0.15} />
           <StatCard inside={!!overview} label={t('Upcoming')} value={upcoming} delay={0.2} />
         </div>
       )}
@@ -538,7 +538,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboard
         <StatCard label={t('Total events')} value={totalEvents} delay={0.1} />
       </div>
       <div data-large-stack className="flex gap-2">
-        <StatCard label={t('Confirmed')} value={confirmed} delay={0.15} />
+        <StatCard label={t('Confirmed', { context: 'count' })} value={confirmed} delay={0.15} />
         <StatCard label={t('Upcoming')} value={upcoming} delay={0.2} />
       </div>
       {otherTotalNote}

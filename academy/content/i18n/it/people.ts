@@ -202,7 +202,7 @@ const people: AreaText = {
           type: "steps",
           items: [
             "In **Membri**, tocca **⋯** sulla riga della persona e poi **Rimuovi dalla band**. Oppure apri la sua pagina e tocca **Rimuovi dalla band** in fondo.",
-            "Leggi il foglio **Rimuovere dalla band?**: elenca i concerti in arrivo che la perdono. Tocca **Rimuovi**, o **Annulla** per tenerla. Dopo, ognuno di quei concerti ha **Sostituisci** e gli altri admin ricevono una notifica con l’elenco.",
+            "Leggi il foglio **Rimuovere dalla band?**: elenca i gig in arrivo che la perdono. Tocca **Rimuovi**, o **Annulla** per tenerla. Dopo, ognuno di quei gig ha **Sostituisci** e gli altri admin ricevono una notifica con l’elenco.",
           ],
         },
         {
@@ -353,7 +353,7 @@ const people: AreaText = {
             "Quando un membro rifiuta un gig, l’admin tocca **Trova un sostituto** nella formazione del gig e manda una richiesta via WhatsApp, SMS o email ([[ask-a-deputy]]).",
             "Il messaggio contiene un link privato a una pagina di risposta. Il sostituto risponde lì con un tocco, senza account ([[deputy-reply-page]]).",
             "Gli admin ricevono una notifica con la risposta.",
-            "Se il sostituto apre BandWith da quel link e accede, il suo account viene collegato alla sua voce nell’elenco della band. Da quel momento la band può usare **Chiedi nell'app** e il sostituto risponde in **Date da sostituto** ([[deputy-gigs]]).",
+            "Se il sostituto apre BandWith da quel link e accede, il suo account viene collegato alla sua voce nell’elenco della band. Da quel momento la band può usare **Chiedi nell'app** e il sostituto risponde in **Gig da sostituto** ([[deputy-gigs]]).",
           ],
         },
         {
@@ -392,7 +392,7 @@ const people: AreaText = {
           items: [
             "Tocca il sostituto nell’elenco.",
             "Cambia i campi e tocca **Salva**.",
-            "Per eliminarlo, tocca **Elimina sostituto**. Il foglio elenca i concerti per cui è confermato o richiesto e chi lo avvisa: l’app per un sostituto su BandWith, la nostra email per chi ha solo l’email e ha risposto; per chi ha solo il telefono, BandWith prepara il messaggio. Tocca **Elimina e avvisa …** (o **Tieni**). Se quell’email non può partire, BandWith lo dice e prepara il messaggio.",
+            "Per eliminarlo, tocca **Elimina sostituto**. Il foglio elenca i gig per cui è confermato o richiesto e chi lo avvisa: l’app per un sostituto su BandWith, la nostra email per chi ha solo l’email e ha risposto; per chi ha solo il telefono, BandWith prepara il messaggio. Tocca **Elimina e avvisa …** (o **Tieni**). Se quell’email non può partire, BandWith lo dice e prepara il messaggio.",
           ],
         },
         {
@@ -435,7 +435,7 @@ const people: AreaText = {
           items: [
             "Il primo sostituto che dice sì è ingaggiato. Gli altri a cui hai chiesto lo stesso posto leggono “Posto già coperto, grazie.” e qui mostrano **Coperto da un altro sostituto**.",
             "Dopo un sì, i pulsanti mandano invece il riepilogo (**Invia riepilogo**, **Riepilogo nell'app**) con l’indirizzo completo e il link al calendario.",
-            "Se cambi data, orari o locale dopo la sua risposta, il sostituto viene segnalato con “La data è cambiata dopo la sua risposta: mandagli l’aggiornamento.” I pulsanti mandano l’aggiornamento (**Invia aggiornamento**, **Aggiornamento nell'app**).",
+            "Se cambi data, orari o locale dopo la sua risposta, il sostituto viene segnalato con “Il gig è cambiato dopo la sua risposta: mandagli l’aggiornamento.” I pulsanti mandano l’aggiornamento (**Invia aggiornamento**, **Aggiornamento nell'app**).",
             "BandWith avvisa anche i sostituti da sé. Un sostituto su BandWith riceve un push quando cambiano data, orari o locale, anche prima di rispondere. Un sostituto senza account riceve un’email, all’indirizzo salvato per lui, quando cambiano data, orari o locale, quando il gig viene annullato e il giorno prima del gig se ha detto sì. Dopo un sì o un “non so ancora”, il suo link mostra anche le note della band.",
             "**Copia link** copia il link di risposta. **Annulla richiesta** la ritira: un sostituto collegato riceve una notifica, e chi ha solo l’email e ha risposto riceve la nostra email. Per un sostituto che ha detto sì o confermerà dopo, BandWith chiede prima (**Annullare la prenotazione di …?**); per chi ha solo il telefono, poi il messaggio è pronto. Il compenso concordato resta com’era finché non annulli. Se quell’email non può partire, BandWith lo dice e prepara il messaggio.",
             "Il foglio della formazione elenca tutte le richieste aperte sotto **Sostituti contattati**.",
@@ -470,7 +470,7 @@ const people: AreaText = {
           type: "list",
           title: "Cosa vede il sostituto",
           items: [
-            "“{band} cerca un sostituto per questa data.” con data, orari di carico, soundcheck e show, locale, città, ruolo e compenso offerto, e “La data va al primo sostituto che dice sì.”",
+            "“{band} cerca un sostituto per questa data.” con data, orari di carico, soundcheck e show, locale, città, ruolo e compenso offerto, e “Il gig va al primo sostituto che dice sì.”",
             "Tre risposte: **Ci sono**, **Non so ancora**, **Non posso**, più **Messaggio alla band (facoltativo)**.",
             "Dopo un sì: “Il posto è tuo.”, la scaletta di quel gig, l’indirizzo, **Apri in Mappe** e **Aggiungi al calendario** (**Calendario Apple · Outlook**, **Google Calendar** oppure **Iscriviti · si aggiorna da solo**).",
             "**Cambia risposta** resta disponibile fino al gig.",
@@ -496,7 +496,7 @@ const people: AreaText = {
     {
       id: "deputy-in-the-app",
       title: "Rispondi alle richieste da sostituto nell’app",
-      summary: "Collega il tuo account BandWith all’elenco dei sostituti di una band dal link di risposta, poi rispondi in Date da sostituto.",
+      summary: "Collega il tuo account BandWith all’elenco dei sostituti di una band dal link di risposta, poi rispondi in Gig da sostituto.",
       roles: ["deputy"],
       kind: "task",
       keywords: ["account sostituto", "collegare", "collegare account", "scaricare BandWith", "app per sostituti"],
@@ -508,7 +508,7 @@ const people: AreaText = {
             "Apri il link di risposta che ti ha mandato una band e tocca **Scarica BandWith**.",
             "Nell’app, crea un account o accedi. La schermata di benvenuto dice “{band} ti chiama come sostituto.”",
             "Aspetta “Collego il tuo account alla band…”. Poi vedi “Sei tra i sostituti di {band}”.",
-            "Tocca **OK**. Le richieste di quella band sono elencate in **Date da sostituto**.",
+            "Tocca **OK**. Le richieste di quella band sono elencate in **Gig da sostituto**.",
           ],
         },
         {
@@ -526,20 +526,20 @@ const people: AreaText = {
     },
     {
       id: "deputy-gigs",
-      title: "Date da sostituto",
+      title: "Gig da sostituto",
       summary: "Tutte le richieste che le band ti hanno mandato come sostituto, con le tue risposte, l’indirizzo dopo un sì e i link al calendario.",
       roles: ["deputy"],
       kind: "reference",
-      keywords: ["date da sostituto", "le mie richieste da sostituto", "feed calendario", "iscriversi", "webcal"],
+      keywords: ["gig da sostituto", "date da sostituto", "le mie richieste da sostituto", "feed calendario", "iscriversi", "webcal"],
       related: ["deputy-in-the-app", "deputy-notifications", "deputy-reply-page"],
       body: [
         {
           type: "list",
           title: "Dove trovarle",
           items: [
-            "Senza una band, e ancora senza brani o date tue: **Date da sostituto** è la tua schermata Home. **Suoni anche in una band?** offre **Crea la tua band** ed **Esci**.",
+            "Senza una band, e ancora senza brani o date tue: **Gig da sostituto** è la tua schermata Home. **Suoni anche in una band?** offre **Crea la tua band** ed **Esci**.",
             "Nella tua Home, una richiesta è la prima riga di **Tocca a te**: **Rispondi** la apre qui. Un gig a cui hai detto sì è in **A seguire** e in **In arrivo**. Anche il tuo **Calendario** li mostra, con il nome della band e il tuo compenso: un gig o una prova a cui hai detto sì, e una richiesta a cui non hai ancora risposto, con **Rispondi**. Un giorno a cui hai detto sì conta come occupato quando guardi altre date; lo vedi solo tu.",
-            "Con una band: nella pagina **Band**, **Date da sostituto** è sotto **Solo tu**, con quante band ti hanno scritto (“Richieste da {count} band”).",
+            "Con una band: nella pagina **Band**, **Gig da sostituto** è sotto **Solo tu**, con quante band ti hanno scritto (“Richieste da {count} band”).",
             "Toccando una notifica da sostituto si apre direttamente quella richiesta.",
           ],
         },
@@ -547,16 +547,16 @@ const people: AreaText = {
           type: "list",
           title: "Ogni richiesta",
           items: [
-            "Il titolo del gig e la band, con uno stato: **In attesa della tua risposta**, **Il posto è tuo**, **Confermerai più avanti**, **Hai detto che non puoi**, **Posto già coperto**, **Richiesta ritirata**, **Gig annullato** o **Data passata**.",
+            "Il titolo del gig e la band, con uno stato: **In attesa della tua risposta**, **Il posto è tuo**, **Confermerai più avanti**, **Hai detto che non puoi**, **Posto già coperto**, **Richiesta ritirata**, **Gig annullato** o **Gig finito**.",
             "Data, carico, soundcheck, show, locale, città, ruolo e **Compenso offerto**. L’indirizzo compare dopo un sì.",
             "Per rispondere: **Ci sono**, **Non so ancora** o **Non posso**, con un messaggio facoltativo. Più tardi, **Cambia risposta**.",
             "Se il gig è cambiato: **Qualcosa è cambiato**, poi **Va ancora bene** o **Non posso più**.",
-            "Dopo un sì: **Apri in Mappe**, **Aggiungi al calendario**, **Google Calendar** e **Iscriviti alle mie date**.",
+            "Dopo un sì: **Apri in Mappe**, **Aggiungi al calendario**, **Google Calendar** e **Iscriviti ai miei gig**.",
           ],
         },
         { type: "p", text: "Le richieste aperte vengono prima; quelle chiuse sono sotto **Passate e chiuse**. Compaiono le richieste degli ultimi 30 giorni in poi. La riga in alto elenca le “Band che ti chiamano come sostituto”." },
-        { type: "p", text: "**Iscriviti alle mie date** aggiunge un feed di calendario con le tue date confermate con quella band. Segue ogni modifica e segna le date annullate, così il tuo calendario resta aggiornato senza aprire BandWith." },
-        { type: "shot", id: "people-deputy-gigs", caption: "Date da sostituto: una richiesta di un’altra band in attesa di risposta." },
+        { type: "p", text: "**Iscriviti ai miei gig** aggiunge un feed di calendario con i tuoi gig confermati con quella band. Segue ogni modifica e segna i gig annullati, così il tuo calendario resta aggiornato senza aprire BandWith." },
+        { type: "shot", id: "people-deputy-gigs", caption: "Gig da sostituto: una richiesta di un’altra band in attesa di risposta." },
         {
           type: "devices",
           rows: [
@@ -587,7 +587,7 @@ const people: AreaText = {
           type: "list",
           title: "Cosa succede",
           items: [
-            "Quell’account smette di ricevere richieste nell’app e non vede più i gig di questa band in **Date da sostituto**.",
+            "Quell’account smette di ricevere richieste nell’app e non vede più i gig di questa band in **Gig da sostituto**.",
             "Tutti i link già mandati a questo sostituto vengono sostituiti. Le vecchie pagine di risposta, i feed di calendario e i link all’app smettono di funzionare.",
             "Le sue risposte restano come sono.",
             "Manda la prossima richiesta via messaggio. Aprendo il nuovo link dall’app si collega di nuovo l’account giusto.",
@@ -625,7 +625,7 @@ const people: AreaText = {
             ["La nostra email a un sostituto non parte", "Tutti gli admin attivi", "“Non siamo riusciti a scrivere a {name}”, con il messaggio pronto da inviare"],
           ],
         },
-        { type: "p", text: "Le notifiche degli admin aprono il gig. Quelle dei sostituti aprono **Date da sostituto** su quella richiesta. Le email a un sostituto senza account aprono la sua pagina di risposta. Per tutto il resto, mandalo tu da **Trova un sostituto**." },
+        { type: "p", text: "Le notifiche degli admin aprono il gig. Quelle dei sostituti aprono **Gig da sostituto** su quella richiesta. Le email a un sostituto senza account aprono la sua pagina di risposta. Per tutto il resto, mandalo tu da **Trova un sostituto**." },
         { type: "note", tone: "tip", text: "Le raffiche vengono unite: la stessa richiesta, lo stesso riepilogo o lo stesso avviso di modifica arriva a un sostituto al massimo una volta ogni 2 minuti." },
       ],
     },
@@ -917,7 +917,7 @@ const people: AreaText = {
     { q: "Perché non posso rimuovere l’ultimo admin?", a: "Ogni band ha bisogno di almeno un admin. Prima rendi admin qualcun altro, poi cambia o rimuovi il primo.", roles: ["admin"] },
     { q: "Per quanto tempo vale un invito?", a: "7 giorni. Il giorno 7 si rinnova da solo una volta per altri 7 giorni, con un promemoria all’indirizzo invitato. Anche invitare di nuovo lo stesso indirizzo lo rinnova.", roles: ["admin"] },
     { q: "La persona che ho invitato dice che l’invito non funziona.", a: "Deve accedere con esattamente l’indirizzo email che hai invitato. Se l’invito è scaduto, invitala di nuovo.", roles: ["admin"] },
-    { q: "Un sostituto ha bisogno dell’app?", a: "No. Il link della richiesta apre una pagina web dove risponde con un tocco. Con l’app riceve le notifiche e vede tutte le sue richieste in Date da sostituto. Senza app, BandWith gli manda un’email quando cambiano data, orari o locale o il gig viene annullato, e il giorno prima se ha detto sì." },
+    { q: "Un sostituto ha bisogno dell’app?", a: "No. Il link della richiesta apre una pagina web dove risponde con un tocco. Con l’app riceve le notifiche e vede tutte le sue richieste in Gig da sostituto. Senza app, BandWith gli manda un’email quando cambiano data, orari o locale o il gig viene annullato, e il giorno prima se ha detto sì." },
     { q: "Un sostituto può vedere il prezzo del gig o il cliente?", a: "No. Un sostituto vede solo la logistica, il suo ruolo e il compenso che gli viene offerto. L’indirizzo compare dopo che ha detto sì." },
     { q: "Il link da sostituto l’ha aperto la persona sbagliata. Cosa faccio?", a: "Apri il sostituto in Membri, tocca Scollega account e conferma (per un sostituto senza account, Revoca link inviati). Tutti i vecchi link smettono di funzionare; manda la prossima richiesta via messaggio.", roles: ["admin"] },
     { q: "I membri possono aggiungere attrezzatura?", a: "Sì, la propria attrezzatura personale con Aggiungi la mia attrezzatura. Possono cambiare o eliminare solo quella. L’attrezzatura della band la gestiscono gli admin.", roles: ["member"] },
@@ -934,7 +934,7 @@ const people: AreaText = {
     { term: "Sostituto", definition: "Un musicista esterno alla band che suona al posto di un membro che non può. Detto anche turnista.", see: "deputies" },
     { term: "Link di risposta", definition: "Il link privato in una richiesta al sostituto. Apre una pagina web dove il sostituto risponde senza account.", see: "deputy-reply-page" },
     { term: "Su BandWith", definition: "Un sostituto il cui account BandWith è collegato alla sua voce nell’elenco della band. La band può chiedergli le date nell’app.", see: "deputy-in-the-app" },
-    { term: "Date da sostituto", definition: "La schermata in cui un sostituto vede e risponde a tutte le richieste delle band che lo chiamano.", see: "deputy-gigs" },
+    { term: "Gig da sostituto", definition: "La schermata in cui un sostituto vede e risponde a tutte le richieste delle band che lo chiamano.", see: "deputy-gigs" },
     { term: "Scollega", definition: "Togliere il collegamento all’account di un sostituto. Tutti i suoi vecchi link smettono di funzionare.", see: "unlink-a-deputy" },
     { term: "Chi copre cosa", definition: "La scheda nell’elenco dei sostituti che mostra, per ogni strumento, i membri e i sostituti che lo suonano.", see: "add-a-deputy" },
     { term: "Attrezzatura personale", definition: "L’attrezzatura che un membro aggiunge come sua. Tutta la band la vede; la cambiano solo il proprietario e gli admin.", see: "add-gear" },

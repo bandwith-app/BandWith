@@ -20,7 +20,7 @@ export const liveV2Texts: AreaText['articles'] = [
         type: "list",
         title: "A faixa no alto",
         items: [
-          "No alto, em letra pequena, quem conduz: **Você conduz** para o admin, **Seguindo** e o nome do líder para um membro. Abaixo, a posição da música no setlist e o título, por exemplo 04/12 Superstition. Uma música pulada hoje aparece riscada.",
+          "No alto, em letra pequena, quem conduz: **Você conduz** para o admin, **Seguindo** e o nome do líder para um membro. Abaixo, a posição da música na setlist e o título, por exemplo 04/12 Superstition. Uma música pulada hoje aparece riscada.",
           "Sob o título, o tom e o BPM, depois **Próximo** e o título da próxima música, ou **Última música**. Músicas puladas hoje não contam.",
           "Uma barra fina com um trecho para cada seção da música. Enquanto a banda toca, a seção que está tocando fica acesa.",
           "Toque na faixa para abrir a setlist. Você continua seguindo o líder enquanto lê.",
@@ -43,7 +43,7 @@ export const liveV2Texts: AreaText['articles'] = [
         items: [
           "**A seguir**, perto do fim da música (veja [[live-v2-up-next]]).",
           "As suas notas sobre a música, quando estão ativadas (veja [[my-notes-and-files]]).",
-          "Quando a última música da setlist termina, **Fim do setlist** com o número de músicas tocadas e **Sair do Live**.",
+          "Quando a última música da setlist termina, **Fim da setlist** com o número de músicas tocadas e **Sair do Live**.",
         ],
       },
       {
@@ -109,7 +109,7 @@ export const liveV2Texts: AreaText['articles'] = [
           ["**Meu tom**", "− e + descem ou sobem os acordes um semitom, só para você. Aparece quando a música tem acordes."],
           ["**Arranjo**", "Só admins: a ordem em que as seções da música são tocadas (veja [[live-v2-arrangement]])."],
           ["**Destaque em movimento**", "Ativado, o acorde a tocar agora acende enquanto a banda toca. Desativado, fica oculto neste aparelho (veja [[live-v2-chords-on-the-beat]])."],
-          ["**Mostrar o próximo acorde**", "**Desativada**, **½ tempo** ou **1 tempo**: com quanta antecedência o próximo acorde ganha contorno, neste aparelho."],
+          ["**Mostrar o próximo acorde**", "**Não**, **½ tempo** ou **1 tempo**: com quanta antecedência o próximo acorde ganha contorno, neste aparelho."],
           ["**Acordes simplificados**", "Ativada, os acordes de passagem (um tempo ou menos) saem da grade de acordes e da letra neste aparelho; o acorde anterior continua. Começa desativada."],
           ["**Conexão**", "**Internet** e **Bluetooth**: um ponto aceso quer dizer que essa ligação com a banda funciona agora."],
           ["**Para ensaios**", "**Luz do tempo** liga ou desliga a luz do tempo. **Contagem** abre as opções da contagem (veja [[stage-click]] e [[count-in]])."],
@@ -240,7 +240,7 @@ export const liveV2Texts: AreaText['articles'] = [
     body: [
       {
         type: "p",
-        text: "Enquanto a banda toca uma música, o acorde a tocar agora acende no seu tempo, na cifra e nos acordes sobre a letra. O compasso em que ele está mantém um destaque suave. A linha que está sendo cantada fica colorida, com uma barra fina ao longo da borda esquerda, para você achar seu lugar num relance. Nada na tela se mexe ou muda de tamanho.",
+        text: "Enquanto a banda toca uma música, o acorde a tocar agora acende no seu tempo, na grade e nos acordes sobre a letra. O compasso em que ele está mantém um destaque suave. A linha que está sendo cantada fica colorida, com uma barra fina ao longo da borda esquerda, para você achar seu lugar num relance. Nada na tela se mexe ou muda de tamanho.",
       },
       { type: "shot", id: "live-v2-chords-lit", caption: "G aceso no seu tempo na linha de acordes da estrofe, a linha levemente acesa e a linha cantada colorida, com a barra na borda." },
       {
@@ -250,7 +250,7 @@ export const liveV2Texts: AreaText['articles'] = [
           "Uma linha sem nada cantado depois, como uma introdução ou um solo, toca seus compassos tantas vezes quanto diz seu “x2”, “(x3)” ou “repeat”. Palavras como “to top” ou “D.C.” aparecem, mas não são tocadas.",
           "Uma parte escrita sem acordes próprios, como uma segunda estrofe, toca a linha da última parte do mesmo tipo. O acorde aparece em **Acordes grandes** e ao lado da música em telas largas; nada acende na outra parte.",
           "O próximo acorde ganha contorno um pouco antes, para você ver a mudança chegando. Uma repetição do acorde que está tocando não ganha contorno.",
-          "Escolha a antecedência em **Opções**, em **Mostrar o próximo acorde**: **Desativada**, **½ tempo** ou **1 tempo**. Começa em **½ tempo**.",
+          "Escolha a antecedência em **Opções**, em **Mostrar o próximo acorde**: **Não**, **½ tempo** ou **1 tempo**. Começa em **½ tempo**.",
           "**Acordes simplificados** em **Opções** oculta os acordes de passagem, de um tempo ou menos, na grade de acordes e na letra neste aparelho. O acorde anterior continua sendo o que se toca. Começa desativada.",
           "**Destaque em movimento** em **Opções** oculta o destaque neste aparelho. Começa ativado.",
           "As duas escolhas ficam no aparelho, não na sua conta.",
@@ -330,7 +330,7 @@ export const liveV2Texts: AreaText['articles'] = [
           "A setlist de um show pode ter uma entrada própria para uma música. Ela vale no lugar da entrada da música, detalhe por detalhe.",
           "No último tempo da contagem, **Primeiro acorde** mostra o acorde da entrada, ou então o primeiro acorde da música.",
           "As músicas puladas hoje não contam: o cartão fala da próxima música que a banda vai tocar.",
-          "A última música não tem cartão. Quando ela termina, a tela diz **Fim do setlist**.",
+          "A última música não tem cartão. Quando ela termina, a tela diz **Fim da setlist**.",
         ],
       },
       {
@@ -460,7 +460,7 @@ export const liveV2Texts: AreaText['articles'] = [
   {
     id: "live-v2-ready-for-live",
     title: "Pronta para o Live: o que uma música precisa antes do show",
-    summary: "Em uma música e em um setlist, veja o que o Live precisa para acompanhar cada música com a banda e, como admin, como corrigir.",
+    summary: "Em uma música e em uma setlist, veja o que o Live precisa para acompanhar cada música com a banda e, como admin, como corrigir.",
     roles: ["admin", "member"],
     kind: "reference",
     keywords: ["pronta para o live", "compasso 1", "andamento", "linhas de acordes", "duração da faixa", "coisas para corrigir", "setlist", "medley"],
@@ -476,7 +476,7 @@ export const liveV2Texts: AreaText['articles'] = [
         rows: [
           ["**Andamento**", "A música tem um BPM. Sem ele, o Live não consegue acompanhá-la.", "“Defina o andamento: toque junto ou pegue da gravação.” abre o **BPM** em **Detalhes**."],
           ["**Compasso 1**", "A música não tem faixa, ou o compasso 1 está definido na faixa (veja [[live-v2-tempo-map]]). Sem ele, a faixa e as telas podem ficar defasadas pela contagem.", "“Defina onde está o compasso 1, em Onde a música começa.” abre **Onde a música começa**. O app pode encontrá-lo na faixa."],
-          ["**Acordes**", "A música tem cifra, acordes sobre a letra ou linhas de acordes (veja [[live-v2-chords-on-the-beat]]). Só com a letra, o Live mostra a letra. Sem nada escrito, é só uma informação: o Live toca a faixa e a luz do tempo mesmo assim, e a música não conta como não pronta.", "Nada a corrigir. Para acender acordes no Live, escreva-os sobre a letra ou em linhas, ou importe uma cifra."],
+          ["**Acordes**", "A música tem grade, acordes sobre a letra ou linhas de acordes (veja [[live-v2-chords-on-the-beat]]). Só com a letra, o Live mostra a letra. Sem nada escrito, é só uma informação: o Live toca a faixa e a luz do tempo mesmo assim, e a música não conta como não pronta.", "Nada a corrigir. Para acender acordes no Live, escreva-os sobre a letra ou em linhas, ou importe uma grade."],
           ["**Tempo da letra**", "Sincronizadas com [[live-v2-sync-lines]], ou estimadas pela duração da música (só informação). Editar a letra mantém o tempo de cada linha que continua lá (uma palavra corrigida mantém tudo); uma linha nova precisa do tempo de novo: isso é para corrigir, por exemplo “Linha 9 · Toque o tempo dela de novo”.", "“Sincronize a letra de novo, em Tempo da letra.” abre **Tempo da letra**."],
           ["**Duração da faixa**", "A faixa não é muito mais curta que a letra, ou as partes da música que ela toca estão marcadas (veja [[live-v2-track-sections]]). Senão uma versão cortada, como um medley, espalharia toda a letra em menos tempo.", "“Marque as partes da música que esta faixa toca, em Partes da música na gravação.” abre **Partes da música na gravação**."],
         ],
@@ -484,13 +484,13 @@ export const liveV2Texts: AreaText['articles'] = [
       { type: "shot", id: "live-v2-ready-song", caption: "Pronta para o Live numa música cuja faixa ainda não tem compasso 1: cada verificação, e como um admin corrige." },
       {
         type: "list",
-        title: "Em um setlist",
+        title: "Em uma setlist",
         items: [
-          "O setlist de um show ou de um ensaio mostra uma linha como “3 músicas não estão prontas para o Live”. Toque nela para ver essas músicas e o que falta em cada uma.",
+          "A setlist de um show ou de um ensaio mostra uma linha como “3 músicas não estão prontas para o Live”. Toque nela para ver essas músicas e o que falta em cada uma.",
           "Quando todas as músicas estão prontas, a linha diz **Todas as músicas estão prontas para o Live**.",
         ],
       },
-      { type: "shot", id: "live-v2-ready-setlist", caption: "O setlist de hoje à noite: a linha embaixo das músicas diz que uma música não está pronta para o Live." },
+      { type: "shot", id: "live-v2-ready-setlist", caption: "A setlist de hoje à noite: a linha embaixo das músicas diz que uma música não está pronta para o Live." },
       {
         type: "note",
         tone: "tip",

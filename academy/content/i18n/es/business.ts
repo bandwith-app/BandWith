@@ -493,8 +493,8 @@ const business: AreaText = {
       related: ["invoice-and-receipt", "quote-to-gig", "client-quote-page", "branding-and-payment", "money-overview", "what-members-see-of-money"],
       body: [
         { type: "steps", title: "Envía el saldo", items: [
-          "Abre el gig creado desde el presupuesto aceptado y toca **SALDO FINAL** en la tarjeta del caché (o, en el presupuesto aceptado, **Pedir el saldo** o **Abrir** en la fila del saldo).",
-          "Revisa el importe: el total aceptado, menos el anticipo recibido, menos **Otros pagos recibidos**. Si el caché del gig no coincide con el presupuesto, toca **Usar el caché del concierto** o **Usar el total del presupuesto**.",
+          "Abre el concierto creado desde el presupuesto aceptado y toca **SALDO FINAL** en la tarjeta del caché (o, en el presupuesto aceptado, **Pedir el saldo** o **Abrir** en la fila del saldo).",
+          "Revisa el importe: el total aceptado, menos el anticipo recibido, menos **Otros pagos recibidos**. Si el caché del concierto no coincide con el presupuesto, toca **Usar el caché del concierto** o **Usar el total del presupuesto**.",
           "Elige la fecha límite: **El día del concierto**, **7 días después**, **14 días después** o **Elegir una fecha**.",
           "Elige las formas de pago: **Transferencia**, **Tarjeta · enlace de Stripe** y **Efectivo**, con una nota opcional.",
           "Toca **Enviar por email**, o envíalo por **WhatsApp** o con **Copiar enlace**. **Vista previa** abre la página del cliente.",
@@ -505,11 +505,11 @@ const business: AreaText = {
           "Sin datos bancarios ni enlace de Stripe: solo se ofrece efectivo, y **Configurar pagos** abre **Precios y presupuestos**, donde los añades.",
           "Ya solicitado: sin cambios, enviarlo otra vez es un recordatorio (**Enviar un recordatorio**); con cambios, pasa a **Enviar la actualización**.",
           "Nada por pagar: ninguna solicitud, solo **Marcar como pagado**.",
-          "Gig cancelado: no hay botón **SALDO FINAL**. Sin email del cliente: comparte el enlace.",
-          "Un enlace de Stripe con precio fijo, un gig en otra moneda o una fecha límite ya pasada: te lo dice antes de enviar.",
+          "Concierto cancelado: no hay botón **SALDO FINAL**. Sin email del cliente: comparte el enlace.",
+          "Un enlace de Stripe con precio fijo, un concierto en otra moneda o una fecha límite ya pasada: te lo dice antes de enviar.",
         ] },
         { type: "p", text: "El primer envío da al saldo un número de la serie propia de tu banda, y cuando está pagado el mismo documento es el recibo: consulta [[invoice-and-receipt]]." },
-        { type: "p", text: "Cuando llegue el dinero, toca **Marcar como pagado**: el gig figura como pagado (pagos a músicos, preparación del show y estadísticas se actualizan) y la página del cliente da las gracias. **Deshacer** lo vuelve a abrir." },
+        { type: "p", text: "Cuando llegue el dinero, toca **Marcar como pagado**: el concierto figura como pagado (pagos a músicos, preparación del show y estadísticas se actualizan) y la página del cliente da las gracias. **Deshacer** lo vuelve a abrir." },
         { type: "note", tone: "tip", text: "Añade tu **Enlace de pago de Stripe** en la página **Banda**: **Precios y presupuestos** y luego **Marca y pago**. BandWith nunca cobra pagos: el dinero va directamente del cliente a la banda." },
         { type: "roles", rows: [
           { role: "admin", text: "Envía el saldo y lo marca como pagado." },
@@ -707,7 +707,7 @@ const business: AreaText = {
           items: [
             "**Buscar documentos** por título, cliente o evento.",
             "Las pestañas **Todo**, **Contratos** y **Riders**, cada una con su número.",
-            "**Total docs**, **Firmado** y **Pendientes** (borrador, enviado o visto).",
+            "**Total docs**, **Firmado** y **Pendiente** (borrador, enviado o visto).",
             "Una tarjeta por documento dice con palabras en qué punto está, con el cliente, la fecha del evento y el concierto vinculado. Ábrela para ver las fechas de envío, vista y firma, qué hacer ahora, el documento y un botón lima para ese paso; **⋯** tiene sus acciones.",
             "**Nuevo contrato** abajo; en la pestaña Riders pone **Nuevo rider**.",
           ],

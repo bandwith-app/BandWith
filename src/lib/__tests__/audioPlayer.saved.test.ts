@@ -2,9 +2,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // Partner, 12-11: offline the player said "This recording's link isn't
 // valid." without looking at the copy saved on the device.
-const m = vi.hoisted(() => ({ saved: null as string | null, earlier: null as string | null, newer: false, asked: [] as unknown[][], resolve: vi.fn(async () => 'https://files.example/a.mp3' as string | null) }));
+const m = vi.hoisted(() => ({ saved: null as string | null, cut: null as string | null, earlier: null as string | null, newer: false, asked: [] as unknown[][], resolve: vi.fn(async () => 'https://files.example/a.mp3' as string | null) }));
 vi.mock('../regiaAudio', () => ({
-  savedAudioUrl: async () => m.saved,
+  // A cut one only when the link failed.
+  savedAudioUrl: async (_ref: string, linkFailed?: boolean) => m.saved ?? (linkFailed ? m.cut : null),
   standInAudio: async (...a: unknown[]) => (m.asked.push(a), m.earlier ? { url: m.earlier, previous: !m.newer } : null),
 }));
 vi.mock('../services/songFiles', () => ({ resolveSongFileUrl: m.resolve, playableAudioUrl: (u: string) => u, googleDriveFileId: () => null }));
@@ -18,7 +19,7 @@ let online = true;
 beforeEach(() => {
   src = [];
   online = true;
-  Object.assign(m, { saved: null, earlier: null, newer: false, asked: [] });
+  Object.assign(m, { saved: null, cut: null, earlier: null, newer: false, asked: [] });
   m.resolve.mockReset().mockResolvedValue('https://files.example/a.mp3');
   vi.spyOn(navigator, 'onLine', 'get').mockImplementation(() => online);
   Object.defineProperty(HTMLMediaElement.prototype, 'src', { configurable: true, get: () => src[src.length - 1] ?? '', set: (v: string) => void src.push(v) });
@@ -50,6 +51,14 @@ describe('the player and the recordings saved on this device', () => {
   it('online and not saved: streamed as before', async () => {
     await playTrack(track, 'sb://song-files/x.mp3');
     expect(src).toEqual(['https://files.example/a.mp3']);
+  });
+
+  it('its copy here is cut and the link fails: what there is of it plays, not silence', async () => {
+    m.cut = 'capacitor://localhost/_capacitor_file_/half';
+    m.resolve.mockResolvedValueOnce(null);
+    await playTrack(track, 'sb://song-files/x.mp3');
+    expect(src).toEqual([m.cut]);
+    expect(renderHook(() => usePlayer()).result.current.status).not.toBe('error');
   });
 
   const player = () => renderHook(() => usePlayer()).result.current;

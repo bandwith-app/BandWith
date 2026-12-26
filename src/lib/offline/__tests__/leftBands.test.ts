@@ -16,6 +16,8 @@ const h = vi.hoisted(() => ({
   space: null as string | null,
   asked: 0,
   audio: new Set<string>(),
+  /** Here, but half of it (what 1.1.0 left). */
+  cut: new Set<string>(),
   stays: null as string | null,
   packs: [] as string[],
   onRemove: null as null | ((ref: string) => void),
@@ -45,7 +47,8 @@ vi.mock('../../supabase', () => {
 vi.mock('../../sessionUser', () => ({ sessionUserId: async () => h.who }));
 vi.mock('../../services/mySongs', () => ({ getMySpace: async () => (h.fails === 'space' ? { data: null, error: new Error('no answer') } : { data: h.space ? { id: h.space } : null, error: null }) }));
 vi.mock('../../regiaAudio', () => ({
-  cachedAudio: async (refs: string[]) => new Set(refs.filter((r) => h.audio.has(r))),
+  cachedAudio: async (refs: string[]) => new Set(refs.filter((r) => h.audio.has(r) && !h.cut.has(r))),
+  audioHere: async (refs: string[]) => new Set(refs.filter((r) => h.audio.has(r))),
   removeSavedAudio: async (ref: string) => ref !== h.stays && (h.onRemove?.(ref), h.audio.delete(ref), true),
   audioBandsNow: () => undefined,
   stopAudioOf: (bands: Iterable<string>) => (h.stopped.push(...bands), !h.coming),
@@ -92,7 +95,7 @@ beforeEach(async () => {
   data.clear();
   localStorage.clear();
   localStorage.setItem('bw-device-account', ME);
-  Object.assign(h, { who: ME, members: [VELVET, OWLS], me: true, fails: null, space: SPACE, asked: 0, stays: null, packs: [], short: 0, coming: false, stopped: [], onRemove: null, onPage: null, songs: [has(VELVET, ref(VELVET, 'one')), has(OWLS, ref(OWLS, 'two')), has(SPACE, ref(SPACE, 'mine'))], audio: new Set([ref(VELVET, 'one'), ref(OWLS, 'two'), ref(SPACE, 'mine')]) });
+  Object.assign(h, { who: ME, members: [VELVET, OWLS], me: true, fails: null, space: SPACE, asked: 0, stays: null, packs: [], short: 0, coming: false, stopped: [], onRemove: null, onPage: null, cut: new Set(), songs: [has(VELVET, ref(VELVET, 'one')), has(OWLS, ref(OWLS, 'two')), has(SPACE, ref(SPACE, 'mine'))], audio: new Set([ref(VELVET, 'one'), ref(OWLS, 'two'), ref(SPACE, 'mine')]) });
   data.set(key('global', 'cache_roles'), { [VELVET]: 'member', [OWLS]: 'member' });
   data.set(key('global', 'my_space'), SPACE);
   data.set(key(VELVET, 'repertoire'), { songs: [song(VELVET, 'one')], setlists: [], savedAt: 1 });
@@ -115,6 +118,12 @@ describe('a band I am no longer in', () => {
     h.asked = 0;
     await read([OWLS]);
     expect(h.asked).toBe(0); // nothing left to ask about
+  });
+  it('a recording that is cut goes too, though it isn’t ready to play', async () => {
+    h.cut.add(ref(VELVET, 'one'));
+    h.members = [OWLS];
+    await read([OWLS]);
+    expect([...h.audio]).toEqual([ref(OWLS, 'two'), ref(SPACE, 'mine')]);
   });
   it('my last band: no bands at all is believed only beside my own profile', async () => {
     h.members = [];

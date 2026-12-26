@@ -53,8 +53,8 @@ const rows: Record<string, Record<Locale, string>> = {
   },
   'Write a song the way you play it': {
     it: 'Scrivi il brano come lo suonate',
-    es: 'Escribe la canción como la tocáis',
-    fr: 'Écris le morceau comme vous le jouez',
+    es: 'Escribe la canción como la tocas',
+    fr: 'Écris le morceau comme tu le joues',
     de: 'Schreib den Song so, wie ihr ihn spielt',
     pt: 'Escreva a música do jeito que vocês tocam',
   },
@@ -73,7 +73,7 @@ const rows: Record<string, Record<Locale, string>> = {
     pt: 'Um só Play, e todo mundo acompanha',
   },
   'In Live, the admin taps Play: every screen counts in and follows the song. A setlist can have its own key for a song, and Play setlist runs through it before the gig.': {
-    it: 'In Live l’admin tocca Play: ogni schermo fa il conteggio e segue il brano. Una scaletta può avere la sua tonalità per un brano, e Suona la setlist la ripassa prima del gig.',
+    it: 'In Live l’admin tocca Play: ogni schermo fa il conteggio e segue il brano. Una scaletta può avere la sua tonalità per un brano, e Suona la scaletta la ripassa prima del gig.',
     es: 'En Live, el admin toca Play: cada pantalla hace la cuenta y sigue la canción. Una setlist puede tener su propia tonalidad para una canción, y Tocar la setlist la repasa antes del concierto.',
     fr: 'Dans Live, l’admin touche Play : chaque écran fait le décompte et suit le morceau. Une setlist peut avoir sa propre tonalité pour un morceau, et Jouer la setlist la fait défiler avant le concert.',
     de: 'In Live tippt der Admin auf Play: Jeder Bildschirm zählt ein und folgt dem Song. Eine Setlist kann für einen Song ihre eigene Tonart haben, und Setlist spielen geht sie vor dem Gig durch.',
@@ -168,14 +168,14 @@ const rows: Record<string, Record<Locale, string>> = {
     es: 'Trae tu setlist desde nuestra web',
     fr: 'Apporte ta setlist depuis notre site',
     de: 'Bring deine Setlist von unserer Website mit',
-    pt: 'Traga seu setlist do nosso site',
+    pt: 'Traga sua setlist do nosso site',
   },
   'Made one with the free setlist maker on bandwith.fun? Tap Bring it to BandWith there: its songs and setlist can go straight into your band.': {
     it: 'Ne hai fatta una con il crea scalette gratuito di bandwith.fun? Lì tocca Portala in BandWith: brani e scaletta possono entrare subito nella tua band.',
     es: '¿Hiciste una con el creador de setlists gratuito de bandwith.fun? Toca allí Llévalo a BandWith: sus canciones y la setlist pueden entrar directamente en tu banda.',
     fr: 'Tu en as fait une avec le créateur de setlists gratuit de bandwith.fun ? Touches-y Bring it to BandWith : ses morceaux et la setlist peuvent aller droit dans ton groupe.',
     de: 'Mit dem kostenlosen Setlist-Tool auf bandwith.fun eine erstellt? Tippe dort auf Bring it to BandWith: Songs und Setlist können direkt in deine Band.',
-    pt: 'Fez uma com o criador de setlists gratuito do bandwith.fun? Toque lá em Bring it to BandWith: as músicas e o setlist podem ir direto para a sua banda.',
+    pt: 'Fez uma com o criador de setlists gratuito do bandwith.fun? Toque lá em Bring it to BandWith: as músicas e a setlist podem ir direto para a sua banda.',
   },
   // Cards and badge
   New: { it: 'Novità', es: 'Nuevo', fr: 'Nouveau', de: 'Neu', pt: 'Novo' },
@@ -218,10 +218,10 @@ const rows: Record<string, Record<Locale, string>> = {
   },
   "One Play starts the song for the whole band, with a count-in. Follow keeps up even without signal (over Bluetooth), chords change right on the beat, and on iPad and Duo the full screen keeps the setlist next to the song.": {
     it: "Un solo Play fa partire il brano per tutta la band, con il conteggio. Segui il leader resta al passo anche senza campo (via Bluetooth), gli accordi cambiano esattamente sul tempo e su iPad e Duo lo schermo intero tiene la scaletta accanto al brano.",
-    es: "Un solo Play arranca la canción para toda la banda, con cuenta. Seguir al líder sigue el ritmo incluso sin señal (por Bluetooth), los acordes cambian justo a tiempo y en iPad y Duo la pantalla completa deja el setlist junto a la canción.",
+    es: 'Un solo Play arranca la canción para toda la banda, con cuenta. Seguir al líder sigue el ritmo incluso sin señal (por Bluetooth), los acordes cambian justo a tiempo y en iPad y Duo la pantalla completa deja la setlist junto a la canción.',
     fr: "Un seul Play lance le morceau pour tout le groupe, avec un décompte. Suivre le leader suit même sans réseau (en Bluetooth), les accords changent pile sur le temps, et sur iPad et Duo le plein écran garde la setlist à côté du morceau.",
     de: "Ein Play startet den Song für die ganze Band, mit Einzählen. Leader folgen bleibt auch ohne Netz dran (über Bluetooth), Akkorde wechseln genau auf dem Schlag, und auf iPad und Duo zeigt der Vollbildmodus die Setlist neben dem Song.",
-    pt: "Um só Play começa a música para a banda toda, com contagem. Seguir o líder acompanha mesmo sem sinal (por Bluetooth), os acordes mudam bem no tempo e no iPad e no Duo a tela cheia mantém o setlist ao lado da música.",
+    pt: 'Um só Play começa a música para a banda toda, com contagem. Seguir o líder acompanha mesmo sem sinal (por Bluetooth), os acordes mudam bem no tempo e no iPad e no Duo a tela cheia mantém a setlist ao lado da música.',
   },
   "Your turn, at the top of Home": {
     it: "Tocca a te, in cima alla Home",
@@ -274,10 +274,10 @@ const rows: Record<string, Record<Locale, string>> = {
   },
   "Delete a song, a setlist or a piece of gear and Undo stays on screen for 10 seconds. Anything an upcoming gig uses still asks first.": {
     it: "Elimina un brano, una scaletta o un’attrezzatura e Annulla resta sullo schermo per 10 secondi. Quello che serve a un gig in arrivo chiede ancora prima.",
-    es: "Elimina una canción, un setlist o un equipo y Deshacer se queda en pantalla 10 segundos. Lo que usa un próximo bolo sigue preguntando antes.",
+    es: 'Elimina una canción, una setlist o un equipo y Deshacer se queda en pantalla 10 segundos. Lo que usa un próximo concierto sigue preguntando antes.',
     fr: "Supprime un morceau, une setlist ou du matériel et Annuler reste à l’écran 10 secondes. Ce qu’utilise un concert à venir demande toujours d’abord.",
     de: "Lösch einen Song, eine Setlist oder ein Equipment, und Rückgängig bleibt 10 Sekunden auf dem Bildschirm. Was ein kommender Gig braucht, fragt weiterhin vorher.",
-    pt: "Exclua uma música, um setlist ou um equipamento e Desfazer fica na tela por 10 segundos. O que um show próximo usa ainda pergunta antes.",
+    pt: 'Exclua uma música, uma setlist ou um equipamento e Desfazer fica na tela por 10 segundos. O que um show próximo usa ainda pergunta antes.',
   },
   "Smaller things": {
     it: "Cose più piccole",

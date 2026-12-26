@@ -2,13 +2,18 @@ import { useEffect } from 'react';
 import { Capacitor, registerPlugin } from '@capacitor/core';
 
 /**
- * Keep awake: Stage, the floor wedge, the song reader, a song's page and a
- * recording while it plays keep the screen on; the app in the background
- * never does.
+ * Keep awake: while BandWith is open in front, no device goes to sleep
+ * (owner, Dec 26), on every page; the app in the background never holds it.
+ *
+ * Two things, kept apart: `keepAppAwake` holds the screen for the whole app,
+ * and `useKeepAwake` / `holdKeepAwake` count who is played or read from (Live,
+ * the song reader, a recording): what waits for the end of the music asks
+ * `isKeptAwake`, never whether the screen is on.
  */
 
 interface WakeLockSentinelLike {
   release: () => Promise<void>;
+  addEventListener?: (type: 'release', listener: () => void) => void;
 }
 let wakeLock: WakeLockSentinelLike | null = null;
 let wantAwake = false;
@@ -53,7 +58,13 @@ async function requestWebWakeLock() {
     if (!wantAwake) {
       void wakeLock.release().catch(() => {});
       wakeLock = null;
+      return;
     }
+    // The system may take it back on its own (low battery): the next touch asks again.
+    const mine = wakeLock;
+    mine.addEventListener?.('release', () => {
+      if (wakeLock === mine) wakeLock = null;
+    });
   } catch {
     wakeLock = null;
   }
@@ -100,15 +111,21 @@ function hookVisibility(): void {
       applyKeepAwake(false);
     }
   });
+  // Some browsers give the lock only after a touch, or take it back: every touch without one asks again.
+  const again = () => {
+    if (wantAwake && !wakeLock && !nativeKeepAwake() && !isAndroidShell()) void requestWebWakeLock();
+  };
+  document.addEventListener('pointerdown', again, { passive: true });
+  document.addEventListener('keydown', again);
 }
 
 /**
  * Keeps the screen on (or lets it sleep again). Native iOS: the shell's
  * `bwKeepAwake` handler toggles the idle timer. Android: the BwKeepAwake
  * plugin keeps the window on. Elsewhere: the Screen Wake Lock API when the
- * browser has it. Prefer `useKeepAwake` or `holdKeepAwake`, which count users.
+ * browser has it.
  */
-export function setKeepAwake(on: boolean): void {
+function setKeepAwake(on: boolean): void {
   if (typeof document === 'undefined') return;
   wantAwake = on;
   const root = document.documentElement;
@@ -120,7 +137,17 @@ export function setKeepAwake(on: boolean): void {
   applyKeepAwake(on);
 }
 
+let appAwake = false;
 let keepAwakeUsers = 0;
+/** The whole app: the screen stays on while it is in front, on every page. Returns what lets it go. */
+export function keepAppAwake(): () => void {
+  appAwake = true;
+  setKeepAwake(true);
+  return () => {
+    appAwake = false;
+    if (!keepAwakeUsers) setKeepAwake(false);
+  };
+}
 const atRest = new Set<() => void>();
 /** Someone is being played or read from: Live, a recording, a song's page. Nothing is taken off the device now. */
 export const isKeptAwake = (): boolean => keepAwakeUsers > 0;
@@ -133,14 +160,14 @@ export const awakeEnds = (): Promise<void> => (keepAwakeUsers ? new Promise((don
  */
 export function holdKeepAwake(): () => void {
   keepAwakeUsers += 1;
-  if (keepAwakeUsers === 1) setKeepAwake(true);
+  if (keepAwakeUsers === 1 && !appAwake) setKeepAwake(true);
   let held = true;
   return () => {
     if (!held) return;
     held = false;
     keepAwakeUsers = Math.max(0, keepAwakeUsers - 1);
     if (keepAwakeUsers > 0) return;
-    setKeepAwake(false);
+    if (!appAwake) setKeepAwake(false);
     atRest.forEach((done) => done());
     atRest.clear();
   };

@@ -211,7 +211,7 @@ export const JoinerWelcomeBand: React.FC<JoinerWelcomeBandProps> = ({
             {bandmates.map((member) => (
               <div
                 key={member.id}
-                title={`${member.name} · ${member.role}`}
+                title={`${member.name} · ${instrumentText(member.role)}`}
                 className="w-11 h-11 -mr-2 last:mr-0 rounded-full bg-white text-black border-[1.5px] border-border flex items-center justify-center shrink-0"
               >
                 <span className="bw-h3" aria-hidden>
@@ -219,7 +219,7 @@ export const JoinerWelcomeBand: React.FC<JoinerWelcomeBandProps> = ({
                 </span>
                 <span className="sr-only">
                   {member.name}, {member.isAdmin ? `${t('admin')}, ` : ''}
-                  {member.role}
+                  {instrumentText(member.role)}
                 </span>
               </div>
             ))}

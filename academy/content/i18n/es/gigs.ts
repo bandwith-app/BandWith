@@ -49,7 +49,7 @@ const gigs: AreaText = {
           rows: [
             { role: "admin", text: "Todos los eventos de las bandas que gestionas, con presupuestos, borradores y los cachés de la banda." },
             { role: "member", text: "Los conciertos y ensayos en los que te puso un admin, más tus conciertos personales. Solo tu propio caché, nunca los presupuestos ni los borradores de los admins." },
-            { role: "deputy", text: "Un sustituto no está en el calendario de la banda. Sus conciertos están en **Bolos como sustituto** y, cuando tiene su propio Inicio, también en su **Calendario**. Consulta [[deputies-on-a-gig]]." },
+            { role: "deputy", text: "Un sustituto no está en el calendario de la banda. Sus conciertos están en **Conciertos como sustituto** y, cuando tiene su propio Inicio, también en su **Calendario**. Consulta [[deputies-on-a-gig]]." },
           ],
         },
         { type: "p", text: "Si las fechas no se cargan y no hay ninguna guardada en este dispositivo, la pantalla dice **No se pudo cargar tu calendario** con **Reintentar**, así nunca parece simplemente vacía." },
@@ -230,7 +230,7 @@ const gigs: AreaText = {
           items: [
             "**Cliente**, y **Tipo de concierto** con **Espacio**, **Invitados estimados** y **Duración de la actuación**.",
             "**Montaje y prueba de sonido**: a qué hora tiene que estar la banda ([[gig-times-and-venue]]).",
-            "**Setlist**: **Empezar con un setlist guardado**, o **Añadir canciones** de tu repertorio ([[build-a-setlist]]).",
+            "**Setlist**: **Empezar con una setlist guardada**, o **Añadir canciones** de tu repertorio ([[build-a-setlist]]).",
             "**Tareas y notas para la banda**: quién hace qué, y las indicaciones para la banda ([[event-tasks]]).",
             "**Qué necesita este concierto**: apaga **Rider y escenario** o **Contrato** si este concierto no los necesita. El siguiente empezará igual.",
             "**Se repite cada semana**: el mismo local cada semana, todas las noches de una vez ([[gig-residency]]).",
@@ -597,7 +597,7 @@ const gigs: AreaText = {
             "**TAREAS**: quién hace qué, y para cuándo ([[event-tasks]]).",
             "**FORMACIÓN**: quién toca y sus respuestas. Los admins tocan **EDITAR** o **AÑADIR MÚSICO**.",
             "**CLIENTE Y NOTAS** (para un miembro, **NOTAS**): vestimenta, invitados y las notas para la banda.",
-            "**Ensayos para este bolo**, luego **SETLIST** ([[gig-setlist]]), y una línea que dice si sus canciones están listas para Live y sin cobertura.",
+            "**Ensayos para este concierto**, luego **SETLIST** ([[gig-setlist]]), y una línea que dice si sus canciones están listas para Live y sin cobertura.",
             "**RIDER Y ESCENARIO** ([[rider-and-stage]]), luego **DINERO** para los admins, **DETALLES** para los miembros.",
             "**CHAT DEL EVENTO**, para los admins y para quien dijo que sí ([[event-and-rehearsal-chats]]).",
           ],
@@ -646,7 +646,7 @@ const gigs: AreaText = {
         {
           type: "roles",
           rows: [
-            { role: "admin", text: "Al tocar una línea se abre su sitio: la formación, el setlist (también desde la línea de las letras), el rider o **Contratos y docs**. **Aún no hay contrato** abre un contrato nuevo ya relleno para este concierto: título, evento, cliente, correo y fecha. Léelo y toca **Enviar**. Atrás vuelve al concierto." },
+            { role: "admin", text: "Al tocar una línea se abre su sitio: la formación, la setlist (también desde la línea de las letras), el rider o **Contratos y docs**. **Aún no hay contrato** abre un contrato nuevo ya relleno para este concierto: título, evento, cliente, correo y fecha. Léelo y toca **Enviar**. Atrás vuelve al concierto." },
             { role: "member", text: "No ve esta lista: lo que falta ahí les toca a los admins. El botón al final del concierto muestra las tareas del miembro, o **Repasa las canciones**." },
           ],
         },
@@ -671,7 +671,7 @@ const gigs: AreaText = {
             "Una barra muestra **Cambios sin guardar**. Toca **Guardar**, o **Cancelar** para deshacer.",
           ],
         },
-        { type: "shot", id: "gig-setlist-preview", caption: "La sección SETLIST de un bolo: una vista previa de solo lectura de las primeras canciones, con EDITAR para los admins." },
+        { type: "shot", id: "gig-setlist-preview", caption: "La sección SETLIST de un concierto: una vista previa de solo lectura de las primeras canciones, con EDITAR para los admins." },
         { type: "p", text: "Al guardar, la formación recibe un único aviso con lo que ha cambiado, por ejemplo «2 canciones movidas, 1 añadida». Si sales del concierto con cambios sin guardar, la app pregunta **¿Guardar los cambios de la setlist?**. Si otra persona cambió la setlist mientras la editabas, no se guarda nada encima de la suya: la app lo dice y tus cambios siguen en pantalla." },
         {
           type: "list",
@@ -686,7 +686,7 @@ const gigs: AreaText = {
         {
           type: "roles",
           rows: [
-            { role: "admin", text: "Edita la setlist con **EDITAR**: reordena, **Añadir canciones** a un set, **Nuevo set**, o **Empezar con un setlist guardado** (también en un concierto pasado; uno sin canciones lo dice). En una tablet, la pestaña **SETLIST** es el propio editor. Si la setlist se guardó pero el concierto aún no la muestra, el editor dice “Guardada, pero aún no vinculada al concierto” con **Reintentar**, que vincula esa misma setlist." },
+            { role: "admin", text: "Edita la setlist con **EDITAR**: reordena, **Añadir canciones** a un set, **Nuevo set**, o **Empezar con una setlist guardada** (también en un concierto pasado; uno sin canciones lo dice). En una tablet, la pestaña **SETLIST** es el propio editor. Si la setlist se guardó pero el concierto aún no la muestra, el editor dice “Guardada, pero aún no vinculada al concierto” con **Reintentar**, que vincula esa misma setlist." },
             { role: "member", text: "Ve la vista previa y la setlist entera, en modo solo lectura. Si no hay: **El admin de la banda aún no ha añadido una setlist.**" },
           ],
         },
@@ -910,7 +910,7 @@ const gigs: AreaText = {
           items: [
             "Abre el concierto y toca **ABRIR** junto a **RIDER Y ESCENARIO**.",
             "Junto a **DÍA DEL SHOW**, toca **EDITAR**.",
-            "Escribe el **Nombre del contacto**, el **Rol (p. ej. líder de la banda)** y el **Teléfono**: la persona a la que llama el local ese día.",
+            "Escribe el **Nombre del contacto**, el **Rol (p. ej. líder)** y el **Teléfono**: la persona a la que llama el local ese día.",
             "Fija **Apertura de puertas** y **Hora límite**. Los horarios de montaje, prueba de sonido y show salen del propio concierto ([[gig-times-and-venue]]).",
             "Toca **GUARDAR**.",
           ],
@@ -1196,7 +1196,7 @@ const gigs: AreaText = {
           title: "Paga a los músicos (admins)",
           items: [
             "Abre el concierto y toca **DINERO** en la tarjeta del caché. (En una tablet, abre la pestaña **DINERO**).",
-            "La hoja, marcada **Solo admins**, muestra el **Caché de la banda**, **PAGOS PENDIENTES · {count}** con el importe que aún se debe, y **MÚSICOS · {sent} ENVIADOS · {paid} RECIBIDOS DE {total}**: «enviados» esperan el **Recibido** del músico, «recibidos» ya lo tienen.",
+            "La hoja, marcada **Solo admins**, muestra el **Caché de la banda**, **PAGOS PENDIENTES · {count}** con el importe que aún se debe, y **PAGOS · {sent} ENVIADOS · {paid} DE {total} RECIBIDOS**: «enviados» esperan el **Recibido** del músico, «recibidos» ya lo tienen.",
             "Justo debajo del caché, **El cliente** dice **Pagado** o **Aún sin pagar**. Cuando llega el dinero, abre **SALDO FINAL** si el concierto viene de un presupuesto aceptado ([[final-balance]]), o toca **Marcar como pagado** si no tiene presupuesto (**Deshacer** lo deshace).",
             "A los músicos se les paga después del cliente. Antes del concierto, el panel dice **PARTES BLOQUEADAS** hasta que el cliente lo haya pagado todo. Después dice «El cliente aún no ha pagado. Marca el pago y luego paga a la banda.»",
             "Toca **Marcar como enviado** junto a un músico al que aún se debe: el botón aparece cuando el cliente ha pagado. El panel pregunta cómo y cuándo ([[how-a-musician-was-paid]]).",
@@ -1221,7 +1221,7 @@ const gigs: AreaText = {
           title: "Qué muestra la tarjeta del caché",
           items: [
             "Admins: el **Caché de la banda**, **Pagos a músicos ({count})**, los gastos, el **Fondo de la banda** (lo que se queda la banda, después de los pagos y los gastos) y el **Anticipo** con su parte y **pagado**. Etiquetas: **FALTA ANTICIPO** y **Por hablar** (caché por definir).",
-            "Miembros: **Tu caché** y **DETALLES**, que abre **Tu caché** con tu pago: **PRÓXIMAMENTE** antes del concierto, **PENDIENTE** después. Cuando un admin te ha pagado, muestra cómo y cuándo, con un botón **Recibido**: tócalo cuando haya llegado el dinero.",
+            "Miembros: **Tu caché** y **DETALLES**, que abre **Tu caché** con tu pago: **TRAS EL CONCIERTO** antes del concierto, **PENDIENTE** después. Cuando un admin te ha pagado, muestra cómo y cuándo, con un botón **Recibido**: tócalo cuando haya llegado el dinero.",
           ],
         },
         {
@@ -1364,7 +1364,7 @@ const gigs: AreaText = {
           type: "steps",
           title: "Míralo antes",
           items: [
-            "Toca la línea para abrir el concierto: cuándo, dónde, **Tu caché**, quién más toca y el setlist.",
+            "Toca la línea para abrir el concierto: cuándo, dónde, **Tu caché**, quién más toca y la setlist.",
             "Si ese día ya tienes algo, la app lo dice antes de que respondas.",
             "En la barra de abajo, **¿Te apuntas?**, toca **Estoy** o **No puedo**.",
           ],
@@ -1414,7 +1414,7 @@ const gigs: AreaText = {
       keywords: ["residencia", "residency", "cada viernes", "bolo semanal", "bolo recurrente", "banda de la casa", "local fijo"],
       related: ["create-a-gig", "gig-lineup-and-fees", "find-a-deputy", "fee-and-payouts-on-a-gig"],
       body: [
-        { type: "p", text: "Una residencia es una serie de bolos en el mismo local los mismos días, por ejemplo cada viernes y sábado en el Blue Note del 19 de diciembre al 28 de marzo. Cada noche es un bolo de verdad, con su formación, su setlist y su pago: puedes cambiar una noche sin tocar las demás." },
+        { type: "p", text: "Una residencia es una serie de conciertos en el mismo local los mismos días, por ejemplo cada viernes y sábado en el Blue Note del 19 de diciembre al 28 de marzo. Cada noche es un concierto de verdad, con su formación, su setlist y su pago: puedes cambiar una noche sin tocar las demás." },
         {
           type: "steps",
           title: "Crea una residencia (admins)",
@@ -1423,7 +1423,7 @@ const gigs: AreaText = {
             "Busca la **Sala**, elige los días (por ejemplo viernes y sábado) y pon la hora de inicio y de fin.",
             "La primera noche empieza hoy; cambia **Desde** si hace falta. Luego elige cuándo termina: **Una última fecha** o **Un número de noches**.",
             "En **¿Qué necesita este concierto?**, desactiva **Rider y escenario** o **Contrato** si las noches no los necesitan. Vale para todas las noches, también para las que añadas después con **Extender**.",
-            "La formación empieza con la habitual de la banda, como en un nuevo gig; marca quién toca y revisa el pago por noche de cada músico. Los admins también pueden indicar cuánto paga el local por noche.",
+            "La formación empieza con la habitual de la banda, como en un concierto nuevo; marca quién toca y revisa el pago por noche de cada músico. Los admins también pueden indicar cuánto paga el local por noche.",
             "Revisa el resumen, por ejemplo “29 noches · cada vie y sáb · 19 dic – 27 mar · Blue Note”, y toca el botón que crea todas las noches.",
           ],
         },
@@ -1433,7 +1433,7 @@ const gigs: AreaText = {
           title: "Qué ve la banda",
           items: [
             "Cada músico de la formación recibe una sola invitación para todas las noches, solo con su propio pago.",
-            "Responde una vez: **Estoy en todas las noches**, o **Algunas noches no puedo** para marcar las que no puede. En esas noches los admins ven cómo buscar un sustituto, como en cualquier bolo ([[find-a-deputy]]).",
+            "Responde una vez: **Estoy en todas las noches**, o **Algunas noches no puedo** para marcar las que no puede. En esas noches los admins ven cómo buscar un sustituto, como en cualquier concierto ([[find-a-deputy]]).",
             "La lista del calendario muestra la residencia como una sola tarjeta: “Residencia”, sus días (vie y sáb) con el icono de repetición, la próxima noche y las dos siguientes. El Inicio solo muestra su próxima noche. Una noche que necesita atención (alguien fuera, sin sustituto todavía) aparece aparte. Cada noche lleva el icono de repetición en el calendario.",
           ],
         },
@@ -1501,7 +1501,7 @@ const gigs: AreaText = {
       keywords: ["vista del sustituto", "bolos como sustituto", "caché ofrecido", "suscribir calendario", "webcal"],
       related: ["find-a-deputy", "deputies", "what-members-see-on-a-gig"],
       body: [
-        { type: "p", text: "Un sustituto no es miembro de la banda. Nunca abre la página del concierto. Ve la petición: desde el enlace de un mensaje, o en la app en **Bolos como sustituto** si su cuenta está vinculada a la banda." },
+        { type: "p", text: "Un sustituto no es miembro de la banda. Nunca abre la página del concierto. Ve la petición: desde el enlace de un mensaje, o en la app en **Conciertos como sustituto** si su cuenta está vinculada a la banda." },
         {
           type: "list",
           title: "Qué muestra la petición",
@@ -1509,7 +1509,7 @@ const gigs: AreaText = {
             "La banda y el título del concierto.",
             "**Fecha**, **Montaje**, **Prueba de sonido**, **Show** (inicio y fin), **Sala** y **Ciudad**.",
             "Su **Rol** y el **Caché ofrecido**.",
-            "Después de decir que sí: la **Dirección**, **Abrir en Mapas** y los botones de calendario, con un calendario de todos sus bolos con esa banda. Hasta entonces la solicitud solo muestra la sala y la ciudad.",
+            "Después de decir que sí: la **Dirección**, **Abrir en Mapas** y los botones de calendario, con un calendario de todos sus conciertos con esa banda. Hasta entonces la solicitud solo muestra la sala y la ciudad.",
           ],
         },
         {
@@ -1520,7 +1520,7 @@ const gigs: AreaText = {
             "El estado pasa a **El puesto es tuyo**, **Confirmarás más adelante** o **Dijiste que no puedes**. **Cambiar tu respuesta** le permite cambiarla.",
             "Si la banda cambia después la fecha, los horarios o el lugar, la petición muestra **Algo cambió** con los valores antiguos y nuevos, y pregunta **Sigue bien**. El sustituto también recibe el aviso: un push en la app, o un email si no tiene cuenta.",
             "El día antes del concierto, un sustituto que dijo que sí recibe un recordatorio con la carga, la hora de inicio y el lugar (por email si no tiene cuenta).",
-            "Un concierto eliminado muestra **Concierto cancelado**; una petición retirada, **Solicitud retirada**; un concierto que ya ha pasado, **Actuación terminada**.",
+            "Un concierto eliminado muestra **Concierto cancelado**; una petición retirada, **Solicitud retirada**; un concierto que ya ha pasado, **Concierto terminado**.",
           ],
         },
         { type: "note", tone: "privacy", text: "Un sustituto solo ve su propio caché y la logística. Nunca ve el cliente, el caché de la banda, los cachés de los demás músicos ni las finanzas de la banda." },
@@ -1758,12 +1758,12 @@ const gigs: AreaText = {
     { q: "¿Por qué desapareció un concierto de mi calendario?", a: "Un admin te quitó de la formación o eliminó el concierto. Un concierto que vuelve a ser presupuesto también sale de los calendarios de los miembros. Un concierto que rechazaste no desaparece: se queda en la lista en gris, con **No puedes ir**. Si se cancela después de tu no, también sale.", roles: ["member"] },
     { q: "Mi show acaba a las 2:00. ¿Aparecerá como pasado a medianoche?", a: "No. Un concierto cuya hora de fin es anterior a la de inicio pasa de medianoche y sigue entre los próximos en Inicio, en la lista del Calendario y en su propia página hasta que termina el show. Solo el archivo de eventos pasados se guía por la fecha." },
     { q: "¿Cómo confirmo la fecha antes de acordar el caché?", a: "En un concierto nuevo, toca **Quién toca** y activa **Caché por definir**. El concierto queda confirmado y las invitaciones dicen que el caché está por hablar. Pon los cachés después con el lápiz de la tarjeta del caché (**Editar caché**).", roles: ["admin"] },
-    { q: "¿Puedo duplicar un concierto?", a: "De momento no. Crea un concierto nuevo y carga la misma setlist desde **Empezar con un setlist guardado** y las mismas tareas desde una lista, en **O usa una lista**. Para conservar las tareas del primer concierto como lista, toca **Guardar como lista** en su página.", roles: ["admin"] },
+    { q: "¿Puedo duplicar un concierto?", a: "De momento no. Crea un concierto nuevo y carga la misma setlist desde **Empezar con una setlist guardada** y las mismas tareas desde una lista, en **O usa una lista**. Para conservar las tareas del primer concierto como lista, toca **Guardar como lista** en su página.", roles: ["admin"] },
     { q: "¿Cómo cancelo un concierto?", a: "Abre el concierto, toca **Opciones** y luego **Cancelar concierto**. Se avisa a la formación y el concierto conserva su dinero y sus notas; **Deshacer** o **Recuperar el concierto** lo vuelve a poner en pie. Si vuelve con otra fecha, se pregunta de nuevo a todos. **Eliminar este concierto**, en cambio, lo quita con todo. Si vuelve a estar en negociación, usa **Volver a presupuesto** (también en **Opciones**).", roles: ["admin"] },
     { q: "¿Mi banda ve mis conciertos personales?", a: "No. Solo ven que estás ocupado ese día en los números de disponibilidad." },
     { q: "¿Quién ve mis borradores de concierto?", a: "Solo tú. Los borradores te siguen a tus otros dispositivos, pero nadie más los recibe hasta que creas el concierto.", roles: ["admin"] },
     { q: "Un músico ha dicho que no. ¿Cómo lo sustituyo?", a: "Abre **FORMACIÓN**, toca **Buscar sustituto** junto a él y pregunta a uno de los sustitutos de la banda.", roles: ["admin"] },
-    { q: "¿Puedo añadir los conciertos de la banda al calendario del móvil?", a: "Abre el concierto, toca **Opciones** y **Añadir al calendario**. Desde una invitación a concierto también puedes tocar **Añadir al calendario**. Los sustitutos también pueden usar **Suscribirme a mis bolos** para tener un calendario que se actualiza solo." },
+    { q: "¿Puedo añadir los conciertos de la banda al calendario del móvil?", a: "Abre el concierto, toca **Opciones** y **Añadir al calendario**. Desde una invitación a concierto también puedes tocar **Añadir al calendario**. Los sustitutos también pueden usar **Suscribirme a mis conciertos** para tener un calendario que se actualiza solo." },
     { q: "¿Tengo que dibujar el plano de escenario otra vez en cada concierto?", a: "No. Prepara el rider de la banda una vez, en Precios y presupuestos en la página Banda, en Viaje y sonido: cada concierto nuevo parte de una copia.", roles: ["admin"] },
     { q: "He cambiado el rider de la banda. ¿Ha cambiado también el rider que ya envié?", a: "No. Cada concierto guarda su propia copia. **ACTUALIZAR PRÓXIMOS CONCIERTOS** pregunta concierto por concierto, y un rider ya enviado pasa a ser una versión nueva para que la compartas otra vez.", roles: ["admin"] },
     { q: "¿Puedo editar el plano de escenario en el móvil?", a: "Sí, en todos los dispositivos: mantén pulsado un elemento para moverlo, o un sitio vacío para añadir uno ahí. El plano de un concierto pasado es de solo lectura.", roles: ["admin"] },

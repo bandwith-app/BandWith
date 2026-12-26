@@ -69,6 +69,7 @@ import { getBandPricing, hasBandRates, ratesNeverSet, unreadPricing, usualLineup
 import { todayLocal } from '../../../lib/dates';
 import { userMessage } from '@/lib/userError';
 import { deleteEventDraft, newDraftId, saveEventDraft, type EventDraft } from '@/lib/wizardDrafts';
+import { useAutosavedDraft } from '@/app/hooks/useAutosavedDraft';
 import { addressWithoutCity } from '@/lib/eventAddress';
 import { useSystemBack } from '@/lib/backStack';
 import { useUnsavedGuard } from '@/lib/unsavedGuard';
@@ -1432,12 +1433,6 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
     if (!leaveOpen) setDraftNotStored(false);
   }, [leaveOpen]);
 
-  // Dec 20 feedback 24: the draft keeps itself while the gig is typed (a
-  // moment after each change, and at once when the page is hidden or
-  // reloaded), so a reload or the phone closing the app finds it on Home.
-  const autosavedRef = useRef(false);
-  /** Created, saved as a draft or discarded: nothing more is kept. */
-  const doneRef = useRef(false);
   // Navigation that asked (runGuarded): where to go after Save draft or Discard.
   const navLeaveRef = useRef<WaitingMove | null>(null);
 
@@ -1446,7 +1441,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
     else {
       // Typed and then put back as it was: no autosaved draft of a half-way state.
       if (draftsEnabled && autosavedRef.current && !doneRef.current) {
-        if (draft) persistRef.current();
+        if (draft) persistDraft();
         else deleteEventDraft(draftIdRef.current);
       }
       onClose();
@@ -1475,42 +1470,8 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
     }) !== null;
   };
 
-  const persistRef = useRef(persistDraft);
-  persistRef.current = persistDraft;
-  const autosave = () => {
-    if (doneRef.current) return;
-    persistRef.current();
-    autosavedRef.current = true;
-  };
-  const autosaveRef = useRef(autosave);
-  autosaveRef.current = autosave;
   const keepDraft = draftsEnabled && isDirty;
-  useEffect(() => {
-    if (!keepDraft) return;
-    const timer = setTimeout(() => autosaveRef.current(), 800);
-    return () => clearTimeout(timer);
-  }, [keepDraft, typedSnapshot]);
-  useEffect(() => {
-    if (!keepDraft) return;
-    const flush = () => autosaveRef.current();
-    const onHide = () => {
-      if (document.visibilityState === 'hidden') flush();
-    };
-    // The browser asks before a reload or closing the tab (and the draft is kept).
-    const onBeforeUnload = (e: BeforeUnloadEvent) => {
-      flush();
-      e.preventDefault();
-      e.returnValue = '';
-    };
-    window.addEventListener('pagehide', flush);
-    window.addEventListener('beforeunload', onBeforeUnload);
-    document.addEventListener('visibilitychange', onHide);
-    return () => {
-      window.removeEventListener('pagehide', flush);
-      window.removeEventListener('beforeunload', onBeforeUnload);
-      document.removeEventListener('visibilitychange', onHide);
-    };
-  }, [keepDraft]);
+  const { doneRef, autosavedRef } = useAutosavedDraft({ on: keepDraft, typed: typedSnapshot, persist: persistDraft });
   // The tab bar, a notification, another row: the same question first.
   useUnsavedGuard(keepDraft, (proceed, cancel) => {
     navLeaveRef.current?.cancel();
@@ -1667,6 +1628,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
         editingEvent={editingEvent}
         onOpenPollBuilder={onOpenPollBuilder}
         existingEvents={existingEvents}
+        currentUserId={currentUserId}
         draft={draft}
         initialTasks={initialTasks}
         initialDate={initialDate}
@@ -2592,7 +2554,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
             bare
             testId="gig-setlist"
             title={t('Setlist')}
-            summary={totalSongCount === 0 && setlist.length === 0 ? t('None') : `${setsText(setlist.length)} · ${songsText(totalSongCount)}`}
+            summary={totalSongCount === 0 && setlist.length === 0 ? t('None', { context: 'setlist' }) : `${setsText(setlist.length)} · ${songsText(totalSongCount)}`}
           >
             {renderSetlistEditor()}
           </FoldCard>
@@ -2606,7 +2568,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
             >
               <span className="flex-1 min-w-0 flex flex-col gap-1">
                 <span className={ROW_TITLE}>{t('Rider & stage')}</span>
-                <span className="bw-body-sm text-muted-foreground">{draftStage.edited || draftStage.riderWanted ? t('Ready') : t('None')}</span>
+                <span className="bw-body-sm text-muted-foreground">{draftStage.edited || draftStage.riderWanted ? t('Ready', { context: 'stage' }) : t('None', { context: 'stage' })}</span>
               </span>
               <ChevronRight className="w-5 h-5 shrink-0 text-muted-foreground" aria-hidden />
             </button>
@@ -2616,7 +2578,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
             bare
             testId="gig-todos"
             title={t('To-dos & band notes')}
-            summary={[tasks.length > 0 ? tasksText(tasks.length) : null, notes.trim() || null].filter(Boolean).join(' · ') || t('None')}
+            summary={[tasks.length > 0 ? tasksText(tasks.length) : null, notes.trim() || null].filter(Boolean).join(' · ') || t('None', { context: 'to-dos' })}
           >
             {renderTasksEditor()}
           </FoldCard>

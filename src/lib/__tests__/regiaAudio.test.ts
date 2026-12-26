@@ -166,15 +166,28 @@ import { changeReplacedAudio } from '../savedAudioBands';
 /** A tiny in-memory IndexedDB (jsdom has none): one database, one store, the calls regiaAudio makes. */
 const idbData = new Map<string, Map<IDBValidKey, unknown>>();
 function fakeIndexedDb() {
-  const req = <R>(run: () => R) => {
+  type Tx = { error: Error | null; oncomplete: null | (() => void); onabort: null | (() => void); onerror: null | (() => void) };
+  /** As a real one: the request succeeds, and what it wrote is kept when its transaction completes. */
+  const req = <R>(tx: Tx, run: () => R, write?: () => void) => {
     const r = { result: undefined as R | undefined, error: null, onsuccess: null as null | (() => void), onerror: null };
     setTimeout(() => {
       r.result = run();
       r.onsuccess?.();
+      setTimeout(() => {
+        if (write && self.full) {
+          tx.error = new DOMException('full', 'QuotaExceededError');
+          tx.onabort?.();
+          return;
+        }
+        write?.();
+        tx.oncomplete?.();
+      }, 0);
     }, 0);
     return r;
   };
   const self = {
+    /** The storage is full: a write succeeds and then its transaction is undone. */
+    full: false,
     failDelete: false,
     blockDelete: false,
     /** While set, every delete waits for it (a slow cleanup). */
@@ -191,27 +204,36 @@ function fakeIndexedDb() {
         const fresh = !idbData.has(name);
         if (fresh) idbData.set(name, new Map());
         const data = idbData.get(name)!;
-        const store = {
-          get: (k: IDBValidKey) => req(() => data.get(k)),
-          getKey: (k: IDBValidKey) => req(() => (data.has(k) ? k : undefined)),
-          getAllKeys: () => req(() => [...data.keys()]),
-          put: (v: unknown, k: IDBValidKey) => req(() => (data.set(k, v), k)),
+        const storeOf = (tx: Tx) => ({
+          get: (k: IDBValidKey) => req(tx, () => data.get(k)),
+          getKey: (k: IDBValidKey) => req(tx, () => (data.has(k) ? k : undefined)),
+          getAllKeys: () => req(tx, () => [...data.keys()]),
+          put: (v: unknown, k: IDBValidKey) => req(tx, () => k, () => data.set(k, v)),
           delete: (k: IDBValidKey) => {
             if (self.failDelete) {
               const r = { error: new Error('UnknownError'), onsuccess: null as null | (() => void), onerror: null as null | (() => void) };
-              setTimeout(() => r.onerror?.(), 0);
+              setTimeout(() => {
+                r.onerror?.();
+                tx.onerror?.();
+                tx.onabort?.();
+              }, 0);
               return r;
             }
             const r = { result: undefined, error: null, onsuccess: null as null | (() => void), onerror: null };
             void (self.gate ?? Promise.resolve()).then(() => {
               data.delete(k);
               r.onsuccess?.();
+              tx.oncomplete?.();
             });
             return r;
           },
-          clear: () => req(() => void data.clear()),
+          clear: () => req(tx, () => undefined, () => data.clear()),
+        });
+        const transaction = () => {
+          const tx: Tx = { error: null, oncomplete: null, onabort: null, onerror: null };
+          return Object.assign(tx, { objectStore: () => storeOf(tx) });
         };
-        r.result = { createObjectStore: () => store, transaction: () => ({ objectStore: () => store }), close: () => {} };
+        r.result = { createObjectStore: () => undefined, transaction, close: () => {} };
         if (fresh) r.onupgradeneeded?.();
         r.onsuccess?.();
       }, 0);
@@ -364,6 +386,20 @@ describe('audit 06 #2: sign-out leaves no private recording on this device', () 
     await signOutHere();
     expect(storedSongs()).toBe(0);
     expect(await cachedAudio([DRIVE])).toEqual(new Set());
+    vi.unstubAllGlobals();
+  });
+
+  it('web, the storage full: the browser undoes the write after saying it went well; not said to be saved', async () => {
+    web();
+    const full = fakeIndexedDb();
+    full.full = true;
+    Object.defineProperty(globalThis, 'indexedDB', { value: full, configurable: true, writable: true });
+    vi.stubGlobal('fetch', vi.fn(async () => audioResponse()));
+    expect(await downloadAudio(DRIVE)).toEqual({ ok: false, reason: 'failed' });
+    expect(await cachedAudio([DRIVE])).toEqual(new Set());
+    full.full = false;
+    expect(await downloadAudio(DRIVE)).toEqual({ ok: true });
+    expect(await cachedAudio([DRIVE])).toEqual(new Set([DRIVE]));
     vi.unstubAllGlobals();
   });
 

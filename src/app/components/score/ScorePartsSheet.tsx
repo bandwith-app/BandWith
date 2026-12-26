@@ -8,6 +8,7 @@ import { useMemberNames } from '@/app/components/ui/VoiceParts';
 import { useOptionalAuth } from '@/lib/AuthContext';
 import { useSongBand } from '@/lib/songBand';
 import { useT } from '@/lib/i18n';
+import { instrumentText } from '@/lib/instruments';
 import { byMember, byPart, type DigitalDraft } from '@/lib/score/draft';
 import { scoreProblemText } from '@/lib/score/problem';
 import { carryPlayers, suggestPlayers } from '@/lib/score/players';
@@ -271,7 +272,7 @@ export const ScorePartsSheet: React.FC<{
                                 )}
                               >
                                 {here && <Check className="w-4 h-4 shrink-0" aria-hidden />}
-                                <span className="truncate">{m.instrument ? `${m.name} · ${m.instrument}` : m.name}</span>
+                                <span className="truncate">{m.instrument ? `${m.name} · ${instrumentText(m.instrument)}` : m.name}</span>
                               </button>
                             );
                           })}

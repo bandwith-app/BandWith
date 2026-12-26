@@ -758,7 +758,7 @@ const basics: AreaText = {
       keywords: ["offline", "keine Verbindung", "synchronisieren", "Flugmodus", "zwischengespeichert", "Sync"],
       related: ["drafts", "sign-in", "sign-out", "live-mode-offline", "changes-without-signal"],
       body: [
-        { type: "p", text: "Deine Bands, Gigs, Songs und Setlists bleiben auch ohne Verbindung verfügbar: Die App zeigt, was sie zuletzt auf diesem Gerät geladen hat. Ein Streifen unter der Statusleiste sagt **Offline · gespeicherte Infos**. Sobald die App einmal mit Verbindung geladen hat, sagt er stattdessen, von wann: **Offline · Stand 19:05** (oder **gestern 19:05**, oder das Datum). In einem Netz ohne Internet dahinter steht **Kein Internet · aktualisiert 19:05**. Wenn der Empfang zurück ist, aktualisiert sich alles von selbst." },
+        { type: "p", text: "Deine Bands, Gigs, Songs und Setlists bleiben auch ohne Verbindung verfügbar: Die App zeigt, was sie zuletzt auf diesem Gerät geladen hat. Ein Streifen unter der Statusleiste sagt **Offline · letzter geladener Stand**. Sobald die App einmal mit Verbindung geladen hat, sagt er stattdessen, von wann: **Offline · Stand 19:05** (oder **gestern 19:05**, oder das Datum). In einem Netz ohne Internet dahinter steht **Kein Internet · aktualisiert 19:05**. Wenn der Empfang zurück ist, aktualisiert sich alles von selbst." },
         { type: "p", text: "Schon geöffnete Seiten kannst du wieder lesen: Besetzung, Rider, Bühnenplan, Aufgaben, Proben und Ausgaben eines Gigs, die neuesten Nachrichten eines Chats, deine Mitteilungen, die Bandmitglieder, Vertretungen, Equipment, Aufgabenlisten, Verträge und Probenumfragen, und für Vertretungen ihre Vertretungs-Gigs. Eine gespeicherte Seite sagt, von wann sie ist, zum Beispiel **Gespeicherte Kopie: 19:05**. Eine Seite, die du 60 Tage nicht geöffnet hast, wird nicht behalten. In den Apps für Handy und Tablet bleiben Songs und Setlists auch dann, wenn du sie nie geöffnet hast; im Web öffne das Repertoire einmal mit Verbindung. Auch Start, Kalender, Geldfluss und die Liste der Banddateien zeigen ihre letzte Kopie; zum Öffnen einer Banddatei braucht es eine Verbindung." },
         { type: "list", title: "Wartet auf deinem Gerät und wird dann gesendet", items: [
             "Ein neuer Gig oder eine neue Probe und Änderungen daran. Die App sagt **Offline gespeichert · Wird bei Verbindung synchronisiert**.",
@@ -1213,7 +1213,7 @@ const basics: AreaText = {
       body: [
         { type: "p", text: "Auf dem Handy siehst du einen Bildschirm nach dem anderen, mit der Tab-Leiste unten. Fenster gleiten von unten herein; du schließt sie mit ihrem Schließen-Button, durch Wischen nach unten oder unter Android mit Zurück." },
         { type: "p", text: "Drehst du das Handy quer, bleibt es beim Handy-Layout: Ein Handy im Querformat ist nie breit genug für zwei Bereiche. Die Tab-Leiste verschwindet, solange die Tastatur offen ist, damit sie nicht verdeckt, was du tippst." },
-        { type: "p", text: "Live, der Bodenmonitor und die Seite eines Songs halten den Bildschirm wach, solange sie offen sind, ebenso eine Aufnahme, während sie läuft. Im Hintergrund geht der Bildschirm wie gewohnt aus." },
+        { type: "p", text: "Solange BandWith vor dir geöffnet ist, geht der Bildschirm nie aus, auf jeder Seite und jedem Gerät. Im Hintergrund geht er wie gewohnt aus. Am Computer oder im Browser kann ein niedriger Akku ihn trotzdem ausschalten." },
         { type: "p", text: "Gibt es im Store eine neuere Version, meldet ein Fenster **Eine neue Version von BandWith ist da**, mit **Aktualisieren** und **Später**. Durch das Aktualisieren geht nichts verloren." },
       ],
     },
@@ -1364,7 +1364,7 @@ const basics: AreaText = {
             "Die Zurück-Taste des Systems und die Zurück-Geste schließen zuerst die oberste Ebene; auf Start erscheint **Zum Beenden erneut tippen**, ein zweites Zurück schließt dann die App ([[back-behaviour]]).",
             "Die Schnellanmeldung nutzt deinen Fingerabdruck (oder die Iris, wenn das Handy das kann). Die App-Sperre kann auch auf PIN oder Muster des Handys zurückgreifen.",
             "Im Einladungsschritt der Einrichtung wählst du mit **Aus Kontakten importieren** Mitmusiker aus deinem Adressbuch.",
-            "Live hält den Bildschirm an.",
+            "Solange BandWith geöffnet ist, bleibt der Bildschirm an.",
             "Push-Mitteilungen kommen über die Google-Play-Dienste ([[push-notifications]]).",
           ],
         },

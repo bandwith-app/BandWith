@@ -317,7 +317,7 @@ export const GigKitSection: React.FC<{
     const look = over ? 0 : counted.filter((i) => !isItemReady(i.status) && !packing.markOf(i.id).packed).length;
     const value =
       gigKits.length === 0
-        ? t('None yet')
+        ? t('None yet', { context: 'kit' })
         : look > 0
           ? look === 1 ? t('1 needs a look') : t('{count} need a look', { count: look })
         : packing.may && !over

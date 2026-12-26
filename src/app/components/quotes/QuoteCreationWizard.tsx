@@ -3491,7 +3491,7 @@ const QuoteWizardForm: React.FC<
           >
             {Array.from(new Set([0, 20, 30, 50, depositPercentage])).sort((a, b) => a - b).map(pct => (
               <option key={pct} value={pct}>
-                {pct === 0 ? t('None') : `${pct}%`}
+                {pct === 0 ? t('None', { context: 'deposit' }) : `${pct}%`}
               </option>
             ))}
           </SelectPill>
@@ -4100,7 +4100,7 @@ const QuoteWizardForm: React.FC<
               {priceLedger}
             </div>
           </FoldCard>
-          <FoldCard bare testId="quote-tax" title={tax('VAT', 'Sales tax')} summary={vatExempt || reverseCharge ? tax('VAT exempt', 'Sales tax exempt') : noTax ? t('None') : `${vatRate}% · ${formatQuoteMoney(totals.vatAmount, currencySymbol, intlLocale())}`}>
+          <FoldCard bare testId="quote-tax" title={tax('VAT', 'Sales tax')} summary={vatExempt || reverseCharge ? tax('VAT exempt', 'Sales tax exempt') : noTax ? t('None', { context: 'tax' }) : `${vatRate}% · ${formatQuoteMoney(totals.vatAmount, currencySymbol, intlLocale())}`}>
             {taxField}
             {taxExemptRow}
           </FoldCard>
@@ -4108,7 +4108,7 @@ const QuoteWizardForm: React.FC<
             bare
             testId="quote-deposit"
             title={t('Deposit')}
-            summary={depositRequired && depositPercentage > 0 ? `${depositPercentage}% · ${formatQuoteMoney(calculateDepositAmount(totals.total, depositPercentage), currencySymbol, intlLocale())}` : t('None')}
+            summary={depositRequired && depositPercentage > 0 ? `${depositPercentage}% · ${formatQuoteMoney(calculateDepositAmount(totals.total, depositPercentage), currencySymbol, intlLocale())}` : t('None', { context: 'deposit' })}
           >
             {depositField}
             {bankDetailsRow}
