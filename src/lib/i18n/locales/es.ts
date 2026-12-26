@@ -4605,9 +4605,9 @@ const dict: Dictionary = {
   "Could not confirm the quote. Check your connection and try again.": "No se ha podido confirmar el presupuesto. Revisa tu conexión e inténtalo de nuevo.",
   "Could not turn it back into a quote. Check your connection and try again.": "No se ha podido volver a convertir en presupuesto. Revisa tu conexión e inténtalo de nuevo.",
   "Quote not saved. Check your connection and try again.": "Presupuesto no guardado. Revisa tu conexión e inténtalo de nuevo.",
-  "This quote has been accepted: to send it to someone else, duplicate it.": "Este presupuesto ya fue aceptado: para enviarlo a otra persona, duplícalo.",
+  "This quote has been accepted: to send it to someone else, make a copy.": "Este presupuesto ya fue aceptado: para enviarlo a otra persona, haz una copia.",
   "This quote has payments recorded in {currency}, so its currency can’t be changed.": "Este presupuesto tiene pagos registrados en {currency}: no se puede cambiar su moneda.",
-  "This quote has been accepted: you can correct the client’s details (a typo in the name, the phone written another way, a typo in the email until you ask for the balance), but to send it to someone else, duplicate it.": "Este presupuesto ya fue aceptado: puedes corregir los datos del cliente (una errata en el nombre, el teléfono escrito de otra forma, una errata en el email hasta que pidas el saldo), pero para enviarlo a otra persona, duplícalo.",
+  "This quote has been accepted: you can correct the client’s details (a typo in the name, the phone written another way, a typo in the email until you ask for the balance), but to send it to someone else, make a copy.": "Este presupuesto ya fue aceptado: puedes corregir los datos del cliente (una errata en el nombre, el teléfono escrito de otra forma, una errata en el email hasta que pidas el saldo), pero para enviarlo a otra persona, haz una copia.",
   // Songs & Stage audit fixes
   "Bluetooth": "Bluetooth",
   "Allow Bluetooth so the band can follow you when the internet drops.": "Permite el Bluetooth para que la banda te siga cuando se caiga internet.",

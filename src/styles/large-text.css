@@ -216,6 +216,10 @@
     overflow-wrap: break-word;
     flex-shrink: 1;
   }
+  /* Two to a row where their words fit ("WhatsApp" went past the screen), else one under the other. */
+  .bw-large-text button[data-variant].min-w-fit {
+    min-width: min-content;
+  }
   .bw-large-text button[data-variant] > span:first-child {
     min-width: 0;
     max-width: 100%;
@@ -228,6 +232,19 @@
   }
   .bw-large-text .flex:not(.flex-col):has(> button[data-variant]) > .flex-1 {
     flex-basis: min(100%, 14rem);
+  }
+  /* The date and time fields, and a chip with its price: as tall as their words. */
+  .bw-large-text button[class~="h-[52px]"]:has(> .truncate) {
+    height: auto;
+    min-height: 52px;
+    padding-block: 10px;
+    border-radius: 28px;
+  }
+  .bw-large-text [data-wizard-type] button.whitespace-nowrap:not([data-variant]) {
+    flex-wrap: wrap;
+    max-width: 100%;
+    white-space: normal;
+    text-align: start;
   }
   /* One of a few: as many to a line as fit whole. */
   .bw-large-text :is([role="radiogroup"], [role="tablist"]).flex:not(.overflow-x-auto, .flex-col) {
