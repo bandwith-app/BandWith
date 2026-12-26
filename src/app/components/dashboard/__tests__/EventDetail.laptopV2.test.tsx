@@ -109,16 +109,20 @@ describe('EventDetail in Laptop pose', () => {
     expect(splits()).toBe(1);
   });
 
-  it('on the gig\'s day its times are said once, in the day\'s card; another day they are on the Display', () => {
+  it('the head of a gig is the one of every screen, and its times are said once, on its day and before', () => {
     const now = new Date();
     const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-    const inHero = () => document.querySelector('.bw-ed-times-hero');
+    const loadIns = () => screen.queryAllByText('LOAD-IN').length;
     tabletop();
     const { unmount } = render(<EventDetail onClose={vi.fn()} isAdmin={false} currentUserId="u-1" event={{ ...gig('evt-a', 'sl-a'), date: today, time: '23:59' }} />);
     expect(document.querySelector('[data-testid="gig-day-card"]')).not.toBeNull();
-    expect(inHero()).toBeNull();
+    expect(document.querySelector('.bw-ed-times-hero')).toBeNull();
+    expect(loadIns()).toBeLessThanOrEqual(1);
     unmount();
     render(<EventDetail onClose={vi.fn()} isAdmin={false} currentUserId="u-1" event={gig('evt-a', 'sl-a')} />);
-    expect(inHero()).not.toBeNull();
+    // Another day: the big date, as on a phone, and the times once, with the setlist on the flat half.
+    expect(document.querySelector('.bw-ed-hero [data-big-date], .bw-ed-hero [aria-label*="2099"]')).not.toBeNull();
+    expect(document.querySelector('.bw-ed-times-hero')).toBeNull();
+    expect(loadIns()).toBe(1);
   });
 });

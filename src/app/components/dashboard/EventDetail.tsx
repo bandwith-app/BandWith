@@ -1947,9 +1947,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     }
   });
 
-  if (!isAdmin && !isPersonalGig && (eventType === 'quote' || userResponse === 'declined')) {
-    return null;
-  }
+  // Nothing to show to this person: returned after the last hook, below.
+  const notForMe = !isAdmin && !isPersonalGig && (eventType === 'quote' || userResponse === 'declined');
 
   // Display labels for the event kind (eventType stays the logic value).
   const typeLabels: Record<EventCategory, string> = {
@@ -2567,7 +2566,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   // iPhone Duo: Live joins the rail's Side Actions, unless it is the page's own button at the
   // bottom, as on every other device (2.0: on the day a play sign with no words was all there was).
   const stageInRail = useRailAction(
-    canStage && primary?.kind !== 'live'
+    canStage && !notForMe && primary?.kind !== 'live'
       ? () => {
           haptic.medium();
           setIsStageOpen(true);
@@ -2580,6 +2579,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
       prominent: isGigDay,
     },
   );
+  if (notForMe) return null;
   const primaryText = !primary
     ? null
     : primary.kind === 'live'
@@ -2715,7 +2715,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   // Played: a time nobody wrote down is not to be written any more.
   const pastTimes = isPast && eventType === 'gig' && !isPersonalGig ? 1 + (event.loadInTime ? 1 : 0) + (event.soundcheckTime ? 1 : 0) : 3;
   const timeCols = pastTimes === 1 ? 'grid-cols-1' : pastTimes === 2 || (isPersonalGig && !personalCall) ? 'grid-cols-2' : 'grid-cols-3';
-  const timeTiles = !isQuote ? (
+  const timeTiles = !isQuote && !isRehearsal ? (
     <div {...spot('details')} data-spot-around className={cn('grid gap-2', timeCols)}>
       {isPersonalGig ? (
         <>
@@ -2728,19 +2728,6 @@ export const EventDetail: React.FC<EventDetailProps> = ({
           {(!isPast || event.loadInTime) && <TimeTile part="load-in / soundcheck" label={t('LOAD-IN')} value={loadInTime} onEdit={editTimes} editLabel={t('Edit date & times')} />}
           {(!isPast || event.soundcheckTime) && <TimeTile part="load-in / soundcheck" label={t('SOUNDCHECK')} value={soundCheckTime} onEdit={editTimes} editLabel={t('Edit date & times')} />}
           <TimeTile part="time" label={t('SHOW')} value={showTimeShown} onEdit={editTimes} editLabel={t('Edit date & times')} />
-        </>
-      ) : isRehearsal ? (
-        <>
-          <TimeTile part="time" label={t('START')} value={showTimeShown} onEdit={editTimes} editLabel={t('Edit date & times')} />
-          <TimeTile part="time" label={t('END')} value={endTimeFormatted || t('TBD')} onEdit={editTimes} editLabel={t('Edit date & times')} />
-          {/* The place has its own card: the third tile is how long it runs. */}
-          <TimeTile
-            label={t('LENGTH')}
-            value={rehearsalHours != null ? `${formatHours(rehearsalHours)} h` : t('TBD')}
-            text
-            onEdit={editTimes}
-            editLabel={t('Edit date & times')}
-          />
         </>
       ) : (
         <>
@@ -4199,7 +4186,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                 </>
               )}
               {/* A band's gig and a rehearsal say them elsewhere: the day's card, the setlist's display, beside the answer. */}
-              {timeTiles && !strongGig && !strongHero && <div className="bw-ed-times-hero">{timeTiles}</div>}
+              {timeTiles && !strongGig && !isRehearsal && !dayView && <div className="bw-ed-times-hero">{timeTiles}</div>}
             </div>
           </header>
 
@@ -4349,7 +4336,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
 
               {tab && musicDisplay}
               {/* ─── TIME TILES (a rehearsal's are the hero's one line, the day of a gig its card) ─── */}
-              {timeTiles && !dayView && !isRehearsal && !showMusic && (strongGig ? (
+              {timeTiles && !dayView && !showMusic && (strongGig ? (
                 <div {...spot('details')} data-spot-around>
                   <TimesRow times={nightTimes} onEdit={editTimes} className="rounded-[16px] bg-card text-card-foreground" />
                 </div>
