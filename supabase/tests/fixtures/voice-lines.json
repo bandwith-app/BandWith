@@ -8,7 +8,7 @@
     { "name": "a backing line split in two", "band": "One\n{v2}All the way home{/v2}\nThree", "text": "One\nAll the way\nhome\nThree", "kept": "One\n{v2}All the way{/v2}\n{v2}home{/v2}\nThree" },
     { "name": "a line added at the top, one changed at the end", "band": "{bv}Ooh{/bv}\nTwo\n{all}Hey{/all}\nFour", "text": "New\nOoh\nTwo\nHey\nQuattro", "kept": "New\n{bv}Ooh{/bv}\nTwo\n{all}Hey{/all}\nQuattro" },
     { "name": "the same line twice, sung by two", "band": "{bv}Ooh{/bv}\nOne\n{v2}Ooh{/v2}\nTwo", "text": "Start\nOoh\nUno\nOoh\nTwo more\nEnd", "kept": "Start\n{bv}Ooh{/bv}\nUno\n{v2}Ooh{/v2}\nTwo more\nEnd" },
-    { "name": "chords, a heading and an empty line", "band": "# Chorus\n{all}[C]Harbor [G]lights{/all}\n\n[Am]{bv}ooh{/bv}\nLast", "text": "# Chorus\n[C]Harbor [F]lights\n\n[Am]ooh\nLast one", "kept": "# Chorus\n{all}[C]Harbor [F]lights{/all}\n\n[Am]{bv}ooh{/bv}\nLast one" },
+    { "name": "chords, a heading and an empty line", "band": "# Chorus\n{all}[C]Harbor [G]lights{/all}\n\n{bv}[Am]ooh{/bv}\nLast", "text": "# Chorus\n[C]Harbor [F]lights\n\n[Am]ooh\nLast one", "kept": "# Chorus\n{all}[C]Harbor [F]lights{/all}\n\n{bv}[Am]ooh{/bv}\nLast one" },
     { "name": "a line taken away", "band": "One\n{bv}Ooh{/bv}\nThree\n{sp}Count it{/sp}", "text": "One\nThree\nCount it", "kept": "One\nThree\n{sp}Count it{/sp}" },
     { "name": "the band marks nobody", "band": "One\nTwo", "text": "One\nDue", "kept": "One\nDue" }
   ]

@@ -12,11 +12,14 @@ import { type SongSuggestion } from '@/lib/songSuggestions';
 import { reviewSongVersion } from '@/lib/services/mySongs';
 import { PART_FIELDS, SONG_PARTS, samePart, type SongFields, type SongPart } from '@/lib/mySongs/versions';
 import { SongDiff } from './SongDiff';
+import { ChartPair, canDraw } from './ChartPair';
 
 /**
  * A member's own version of a band's song, for the admins: only the parts that
  * differ, each to take or leave. A part the band changed meanwhile has no
  * answer until the admin gives one, so nothing newer is ever written over.
+ * Nothing is taken unseen: words and charts are drawn, and a chart that can't
+ * be is left out unless the admin says so.
  */
 export const VersionReview: React.FC<{ s: SongSuggestion; song: SongFields; onBack: () => void; onDone: () => void }> = ({ s, song: loaded, onBack, onDone }) => {
   const t = useT();
@@ -29,7 +32,9 @@ export const VersionReview: React.FC<{ s: SongSuggestion; song: SongFields; onBa
   // What needs an answer comes first.
   const parts = [...differ.filter(clash), ...differ.filter((p) => !clash(p))];
   const [take, setTake] = React.useState<Partial<Record<SongPart, boolean>>>({});
-  const answer = (p: SongPart): boolean | undefined => take[p] ?? (clash(p) ? undefined : true);
+  const [undrawn, setUndrawn] = React.useState(false);
+  const chartSeen = !undrawn && canDraw(theirs.chord_chart) && canDraw(now.chord_chart);
+  const answer = (p: SongPart): boolean | undefined => take[p] ?? (clash(p) ? undefined : p !== 'chart' || chartSeen);
   const open = parts.filter((p) => answer(p) === undefined);
   const taken = parts.filter((p) => answer(p));
   const [declining, setDeclining] = React.useState(false);
@@ -95,6 +100,7 @@ export const VersionReview: React.FC<{ s: SongSuggestion; song: SongFields; onBa
                   <SongDiff from={now.lyrics} to={theirs.lyrics} />
                 </div>
               )}
+              {p === 'chart' && <ChartPair band={now.chord_chart} theirs={theirs.chord_chart} name={name} drawn={chartSeen} onFail={() => setUndrawn(true)} />}
               {(p === 'note' || p === 'name') && <p className="bw-body-md whitespace-pre-wrap [overflow-wrap:anywhere]">{shortValue(theirs, p)}</p>}
             </Card>
           );
