@@ -100,12 +100,20 @@ export const ShapesBox: React.FC<{
   );
 };
 
-/** On a phone the way in is the chord itself: the shape it has, and its strings one tap away. */
-export const ShapeButton: React.FC<{ chord: string; own?: ShapeMap; onDraw: (chord: string) => void; className?: string }> = ({ chord, own, onDraw, className }) => {
+/** On a phone the way in is the chord itself: the shape it has, and its strings one tap away. `beside`: in the row of the chords, no taller than they are; with others there (`alone` false), by its name. */
+export const ShapeButton: React.FC<{ chord: string; own?: ShapeMap; onDraw: (chord: string) => void; beside?: boolean; alone?: boolean }> = ({ chord, own, onDraw, beside, alone = true }) => {
   const t = useT();
   const shape = shapeOf(chord, own);
+  if (beside)
+    return (
+      <button type="button" data-draw-shape={chord} aria-label={alone ? undefined : t('Draw {chord} by hand', { chord })} onClick={() => onDraw(chord)} className="h-11 shrink-0 pl-2 pr-3 rounded-[14px] bg-card text-card-foreground inline-flex items-center gap-2 whitespace-nowrap">
+        {shape ? <ChordDiagram shape={shape} size={32} /> : <Plus className="w-5 h-5" aria-hidden />}
+        {alone ? <span className="bw-body-md">{t('Draw its shape')}</span> : <span className="bw-label-md normal-case"><ChordToken token={chord} /></span>}
+        <Pencil className="w-4 h-4 shrink-0" aria-hidden />
+      </button>
+    );
   return (
-    <button type="button" data-draw-shape={chord} onClick={() => onDraw(chord)} className={cn('min-h-14 pl-2 pr-4 py-1.5 rounded-[14px] bg-card text-card-foreground inline-flex items-center gap-3 text-left', className)}>
+    <button type="button" data-draw-shape={chord} onClick={() => onDraw(chord)} className="min-h-14 pl-2 pr-4 py-1.5 rounded-[14px] bg-card text-card-foreground inline-flex items-center gap-3 text-left self-start shrink-0">
       <span className="w-9 shrink-0 flex items-center justify-center">{shape ? <ChordDiagram shape={shape} size={36} /> : <Plus className="w-5 h-5" aria-hidden />}</span>
       <span className="bw-h3 normal-case shrink-0">
         <ChordToken token={chord} />

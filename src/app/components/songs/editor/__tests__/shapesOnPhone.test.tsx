@@ -80,3 +80,23 @@ it('from a chord over the words', () => {
   fireEvent.click(way('G'));
   expect(sheet().getByRole('button', { name: 'Use this' })).toBeTruthy();
 });
+
+it('on a phone held sideways it is beside the chords, so the tools are no taller', () => {
+  const was = window.matchMedia;
+  window.matchMedia = ((q: string) => ({ matches: /max-height/.test(q), media: q, addEventListener: () => {}, removeEventListener: () => {}, addListener: () => {}, removeListener: () => {} })) as unknown as typeof window.matchMedia;
+  try {
+    open({ lyrics: '# Verse 1\n[G]Paper boats' });
+    const beside = (chord: string, row: string) => within(way(chord).closest<HTMLElement>('[data-chord-row]')!).getByRole('group', { name: row });
+    bar('0:1');
+    expect(beside('Am7', 'Chord of the bar')).toBeTruthy();
+    expect(way('D')).toHaveAccessibleName('Draw D by hand');
+    fireEvent.click(screen.getByRole('tab', { name: 'Lyrics & chords' }));
+    fireEvent.click(document.querySelector('[data-chord="1:0:0"]')!);
+    expect(beside('G', 'Chords of the song')).toBeTruthy();
+    expect(way('G')).toHaveTextContent('Draw its shape');
+    fireEvent.click(way('G'));
+    expect(sheet().getByRole('button', { name: 'Use this' })).toBeTruthy();
+  } finally {
+    window.matchMedia = was;
+  }
+});
