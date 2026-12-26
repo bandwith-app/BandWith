@@ -29,4 +29,14 @@ describe('an amount in dots', () => {
     expect(svg.style.maxWidth).toBe('100%');
     expect(svg.style.height).toBe('auto');
   });
+
+  it('the thin space of French is narrow, not a missing digit', () => {
+    const width = (text: string) => {
+      render(<DotAmount text={text} size={64} />);
+      const w = Number(screen.getByRole('img').getAttribute('width'));
+      cleanup();
+      return w;
+    };
+    expect(width('$10\u202f040')).toBeLessThanOrEqual(width('$10,040'));
+  });
 });

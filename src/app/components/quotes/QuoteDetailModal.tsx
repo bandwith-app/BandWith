@@ -388,7 +388,7 @@ export const QuoteDetailModal: React.FC<QuoteDetailModalProps> = ({
         {/* ═══ HERO (quote colour) ═══ */}
         <header className="@container shrink-0 w-full bg-accent-quote text-accent-quote-foreground">
           <div
-            className="max-w-[720px] mx-auto w-full px-4 pb-12 flex flex-col gap-3"
+            className="max-w-[640px] mx-auto w-full px-4 pb-12 flex flex-col gap-3"
             style={{ paddingTop: 'calc(var(--wizard-header-pt, max(var(--safe-top), 44px)) + 4px)' }}
           >
             <div className="flex items-center justify-between gap-2 min-h-11 empty:hidden">

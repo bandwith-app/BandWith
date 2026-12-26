@@ -3395,11 +3395,8 @@ const QuoteWizardForm: React.FC<
             />
           </div>
         </div>
-        {/* TBD + the band's own recent venues (gigs and quotes, latest first). */}
+        {/* The band's own recent venues (gigs and quotes, latest first), then "not known yet", as on a phone. */}
         <div role="group" aria-label={t('Recent venues')} className="flex flex-wrap gap-2">
-          <Chip selected={isTbdVenue} onClick={pickTbdVenue}>
-            {t('TBD')}
-          </Chip>
           {recentVenues.map(v => (
             <Chip
               key={`${v.name}|${v.city || ''}`}
@@ -3410,6 +3407,9 @@ const QuoteWizardForm: React.FC<
               <span className="truncate max-w-[200px]">{v.name}</span>
             </Chip>
           ))}
+          <Chip selected={isTbdVenue} onClick={pickTbdVenue}>
+            {t('TBD')}
+          </Chip>
         </div>
       </div>
 
@@ -4921,7 +4921,7 @@ const QuoteWizardForm: React.FC<
   // ── TABLET COMPOSER (Figma iPad · 06 "Quote / New") ─────────
   // What is still missing, never in the way: only the day is needed to send. On every layout, above the button that waits.
   const missingLine = !eventDate ? (
-    <p role={dateNudge ? 'alert' : undefined} data-testid="quote-date-needed" className={cn('bw-body-sm', dateNudge ? 'text-foreground' : 'text-muted-foreground')}>
+    <p role={dateNudge ? 'alert' : undefined} data-testid="quote-date-needed" className={cn('bw-body-sm [text-wrap:balance]', dateNudge ? 'text-foreground' : 'text-muted-foreground')}>
       {t('Pick the date to send it. You can save it as a draft without one.')}
     </p>
   ) : datePassed ? (

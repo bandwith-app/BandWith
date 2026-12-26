@@ -20,6 +20,7 @@ import { FoldCard } from '@/app/components/bw/FoldCard';
 import { ROW_TITLE } from '@/app/components/home/HomeLabel';
 import { quoteStateText, quoteTurn, signalsOf } from '@/lib/quoteTurn';
 import { PillButton } from '@/app/components/bw/Form';
+import { NamedLabel } from '@/app/components/bw/NamedLabel';
 import { cn } from '@/app/components/ui/utils';
 import { clockTime, useT, intlLocale } from '@/lib/i18n';
 import { openExternal } from '@/lib/nativeFiles';
@@ -98,7 +99,7 @@ const POLL_MS = 20_000;
 
 /** The page's one main button. */
 interface PageAct {
-  label: string;
+  label: React.ReactNode;
   icon: React.ReactNode;
   onClick: () => void;
   loading?: boolean;
@@ -659,7 +660,7 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
   // ── 2.0: where it stands, then its one next step ──────────────────────────
   const clientName = (quote.clientCompany || quote.clientName || '').trim();
   // Each text is written out where it is used, so the check of the translations sees it.
-  const toClient = (named: (name: string) => string, plain: string) => (clientName ? named(clientName) : plain);
+  const toClient = (named: (name: string) => string, plain: string) => (clientName ? <NamedLabel named={named(clientName)} plain={plain} /> : plain);
 
   /** The page's main button: in the bar at the bottom of the quote, or here when it has none (a test, an embed). */
   const mainButton = (act: PageAct | null) => {
