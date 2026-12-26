@@ -12,6 +12,7 @@ vi.mock('@/lib/services/countInStyle', () => ({
 
 import { StageMode, type StageLiveControls, type StageSong } from '../StageMode';
 import { __resetCountInStyles } from '../StageCountIn';
+import { __setAppFlagsForTest } from '@/lib/appFlags';
 import { meterOf } from '@/lib/meter';
 import { countInPlan, startCountIn, type CountInState } from '@/lib/countIn';
 import { nowMs } from '@/lib/stageClick';
@@ -62,9 +63,12 @@ const IN_CHORUS_2 = 5 * 2_000 + 1_100;
 
 const sent: PlayheadState[] = [];
 const counts: CountInState[] = [];
+/** The song the leader takes everyone to. */
+const selected = vi.fn();
 beforeEach(() => {
   sent.length = 0;
   counts.length = 0;
+  selected.mockClear();
 });
 const last = () => sent[sent.length - 1];
 
@@ -79,8 +83,8 @@ function Live({ start, kind = 'rehearsal', leader = true, regia, session, v2 = t
   const live: StageLiveControls = {
     v2,
     index: 0,
-    select: vi.fn(),
-    go: vi.fn(),
+    select: selected,
+    go: selected,
     following: true,
     followMode: leader ? undefined : 'following',
     setFollowing: vi.fn(),
@@ -398,17 +402,113 @@ describe('the rehearsal clock has a Pause of its own', () => {
   });
 });
 
+const regia = (over: Partial<StageRegia> = {}): StageRegia =>
+  ({
+    available: true, on: true, turnOn: vi.fn(), turnOff: vi.fn(), heldBy: null, lostTo: null, dismissLost: vi.fn(),
+    readiness: { withAudio: 1, ready: 1, missing: 0, noAudio: 1 }, downloading: null, cached: new Set(), audio: {}, failed: [], retry: vi.fn(),
+    nextPlayable: 1, checking: false, error: null, dismissError: vi.fn(), output: null, outputWarning: null, status: 'playing', positionMs: 0,
+    durationMs: null, loadedId: 'r1', nextIndex: 1, play: vi.fn(), toggle: vi.fn(), stop: vi.fn(), playExtra: vi.fn(), nowPlaying: null, ...over,
+  }) as StageRegia;
+const layer = () => within(screen.getByRole('dialog', { name: 'Stage manager' }));
+
+// Two phones on the real server, Dec 26: Stop did nothing in a song with a tempo and no words, chart or score.
+// Every control that needs a place in the song: it works, or it isn't there.
 describe('a song with a tempo and nothing to read', () => {
   const bare: StageSong = { ...songs[0], lyrics: null, chart: null };
+  const list = [bare, songs[1]];
+  const stops = () => screen.getAllByRole('button', { name: /^Stop/ });
+  const options = () => {
+    fireEvent.click(screen.getAllByRole('button', { name: 'Options' })[0]);
+    return within(screen.getByRole('dialog', { name: 'Options' }));
+  };
+  afterEach(() => act(() => __setAppFlagsForTest({ follow_tempo: true })));
+
   it.each([
-    ['gig', 'in a setlist with words', [bare, songs[1]]],
-    ['rehearsal', 'in a setlist with words', [bare, songs[1]]],
+    ['gig', 'in a setlist with words', list],
+    ['rehearsal', 'in a setlist with words', list],
     ['gig', 'in a setlist with none', [bare]],
-  ] as ['gig' | 'rehearsal', string, StageSong[]][])('%s, %s: Play, then Stop stops it', (kind, _where, list) => {
-    show({ start: playing(IN_CHORUS_2), kind, list });
-    fireEvent.click(screen.getAllByRole('button', { name: /^Stop/ })[0]);
+    ['rehearsal', 'in a setlist with none', [bare]],
+  ] as ['gig' | 'rehearsal', string, StageSong[]][])('%s, %s: Stop stops it', (kind, _where, l) => {
+    show({ start: playing(IN_CHORUS_2), kind, list: l });
+    fireEvent.click(stops()[0]);
     expect(last()).toMatchObject({ on: false, songId: 'r1' });
     expect(screen.queryByRole('button', { name: /^Stop/ })).toBeNull();
+  });
+
+  it('Stop in the count-in, and Stop from the stage manager’s screen', () => {
+    show({ start: null, list });
+    fireEvent.click(big());
+    wait(300);
+    fireEvent.click(big());
+    expect(counts[counts.length - 1].on).toBe(false);
+    expect(last().on).toBe(false);
+    cleanup();
+    render(<Live start={playing(IN_CHORUS_2)} regia={regia()} list={list} />);
+    fireEvent.click(layer().getAllByRole('button', { name: 'Stop' })[0]);
+    expect(last().on).toBe(false);
+  });
+
+  it('Follow the tempo switched off for everyone: Stop works on a song with words too', () => {
+    act(() => __setAppFlagsForTest({ follow_tempo: false }));
+    show({ start: playing(IN_CHORUS_2), kind: 'gig' });
+    fireEvent.click(stops()[0]);
+    expect(last().on).toBe(false);
+  });
+
+  it('a rehearsal: no Pause, there is no bar to go back to', () => {
+    show({ start: playing(IN_CHORUS_2), list });
+    expect(screen.queryByRole('button', { name: /^Pause/ })).toBeNull();
+    expect(big()).toHaveTextContent('Stop');
+  });
+
+  it('paused, and its words taken away meanwhile: no Resume; Play starts it from the top', () => {
+    show({ start: pausePlayhead(playing(IN_CHORUS_2), nowMs(), buildTimeline({ chart, lyrics, bpm: 120, timeSignature: '4/4' })!), list });
+    expect(screen.queryByRole('button', { name: /Resume|From the top/ })).toBeNull();
+    fireEvent.click(big());
+    expect(last()).toMatchObject({ on: true, bar: 0 });
+  });
+
+  it('Options while it plays: no Hold, no Tap tempo, no Moving highlight', () => {
+    show({ start: playing(IN_CHORUS_2), list });
+    const o = options();
+    for (const name of [/^Hold/, /^Let go/, /^Go on/, /^Tap/]) expect(o.queryByRole('button', { name })).toBeNull();
+    expect(o.queryByRole('switch', { name: /^Moving highlight/ })).toBeNull();
+  });
+
+  it('the pedal: there is no next section, so the next song', () => {
+    const before = sent.length;
+    show({ start: playing(IN_CHORUS_2), list });
+    fireEvent.keyDown(window, { key: 'PageDown' });
+    expect(sent.length).toBe(before);
+    expect(selected).toHaveBeenCalled();
+  });
+});
+
+describe('a song with words and no tempo', () => {
+  const still: StageSong = { ...songs[0], bpm: null, chart: null };
+  const list = [still, songs[1]];
+
+  it('no Play, Pause, Resume or Stop: the band has nothing to start on', () => {
+    show({ start: null, list });
+    expect(screen.queryByRole('button', { name: /^(Play|Pause|Resume|Stop)/ })).toBeNull();
+    expect(document.querySelector('[data-line]')).toHaveTextContent(/Walking/);
+  });
+
+  it('a line held: nobody is asked to sync', () => {
+    show({ start: null, list });
+    const line = document.querySelector('[data-line]')!;
+    fireEvent.pointerDown(line, { clientX: 10, clientY: 10 });
+    wait(SYNC_PRESS_MS + 10);
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    expect(sent).toHaveLength(0);
+  });
+
+  it('Options: no Hold, no Tap tempo, no Moving highlight', () => {
+    show({ start: null, list });
+    fireEvent.click(screen.getAllByRole('button', { name: 'Options' })[0]);
+    const o = within(screen.getByRole('dialog', { name: 'Options' }));
+    for (const name of [/^Hold/, /^Tap/]) expect(o.queryByRole('button', { name })).toBeNull();
+    expect(o.queryByRole('switch', { name: /^Moving highlight/ })).toBeNull();
   });
 });
 
@@ -532,14 +632,6 @@ describe('paused while two lines are lit', () => {
 });
 
 describe('the stage manager’s full screen in a rehearsal', () => {
-  const regia = (over: Partial<StageRegia> = {}): StageRegia =>
-    ({
-      available: true, on: true, turnOn: vi.fn(), turnOff: vi.fn(), heldBy: null, lostTo: null, dismissLost: vi.fn(),
-      readiness: { withAudio: 1, ready: 1, missing: 0, noAudio: 1 }, downloading: null, cached: new Set(), audio: {}, failed: [], retry: vi.fn(),
-      nextPlayable: 1, checking: false, error: null, dismissError: vi.fn(), output: null, outputWarning: null, status: 'playing', positionMs: 0,
-      durationMs: null, loadedId: 'r1', nextIndex: 1, play: vi.fn(), toggle: vi.fn(), stop: vi.fn(), playExtra: vi.fn(), nowPlaying: null, ...over,
-    }) as StageRegia;
-  const layer = () => within(screen.getByRole('dialog', { name: 'Stage manager' }));
   it('Pause, then Resume from that bar or From the top', () => {
     const r = regia();
     render(<Live start={playing(IN_CHORUS_2)} regia={r} />);

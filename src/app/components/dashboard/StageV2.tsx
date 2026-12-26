@@ -97,16 +97,27 @@ export const StageV2SectionBar: React.FC<{ follow: FollowTempo; accent: string; 
  * Who leads, or "Offline" ("Offline · band via Bluetooth", "Offline · content from 21:40"), in the one place
  * that is always there: when the signal drops only the words change, and the song under them stays where it is.
  */
-export const LiveStatus: React.FC<{ text: string; offline: boolean; lit: boolean; accent: string; className?: string; room?: string }> = ({ text, offline, lit, accent, className, room }) => (
-  <span data-v2-status {...(offline ? { 'data-v2-offline': '' } : {})} className={cn('inline-flex items-center gap-1.5 min-w-0 max-w-full bw-label-xs whitespace-nowrap text-white/80', className)} style={MONO}>
-    <span aria-hidden className="w-2 h-2 rounded-full shrink-0" style={lit && !offline ? { backgroundColor: accent } : { boxShadow: 'inset 0 0 0 1.5px rgba(255,255,255,0.7)' }} />
-    {/* `room`: as wide as the longest of its words, so nothing wraps when they change. */}
-    <span className="grid min-w-0">
-      <span className="truncate [grid-area:1/1]">{text}</span>
-      {room && <span aria-hidden data-room={room} className="invisible h-0 overflow-hidden [grid-area:1/1] after:content-[attr(data-room)]" />}
+export const LiveStatus: React.FC<{ text: string; offline: boolean; lit: boolean; accent: string; className?: string; room?: string }> = ({ text, offline, lit, accent, className, room }) => {
+  const words = (
+    <>
+      <span aria-hidden className="w-2 h-2 rounded-full shrink-0" style={lit && !offline ? { backgroundColor: accent } : { boxShadow: 'inset 0 0 0 1.5px rgba(255,255,255,0.7)' }} />
+      <span className="truncate min-w-0">{text}</span>
+    </>
+  );
+  return (
+    <span data-v2-status {...(offline ? { 'data-v2-offline': '' } : {})} className={cn('min-w-0 max-w-full bw-label-xs whitespace-nowrap text-white/80', room ? 'inline-grid items-center' : 'inline-flex items-center gap-1.5', className)} style={MONO}>
+      {room ? (
+        <>
+          {/* As wide as the longest of its words, so nothing wraps when they change; what is said stands at the right edge. */}
+          <span className="inline-flex items-center gap-1.5 min-w-0 justify-self-end max-w-full [grid-area:1/1]">{words}</span>
+          <span aria-hidden data-room={room} className="invisible h-0 overflow-hidden pl-3.5 [grid-area:1/1] after:content-[attr(data-room)]" />
+        </>
+      ) : (
+        words
+      )}
     </span>
-  </span>
-);
+  );
+};
 
 /** What is said beside the song's name: "E♭m · 120 BPM", "D (+2) · 120 BPM" in another key for this setlist, "My key D · …" when I moved it. */
 export interface V2Facts {
