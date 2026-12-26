@@ -162,7 +162,8 @@ export const Hand: React.FC<HandProps> = ({ root, page, shown, lyrics, pencil: p
       if (was === undefined) return;
       fingers.current.set(e.pointerId, e.clientY);
       if (fingers.current.size > 1) {
-        root.closest('[data-song-body]')?.scrollBy(0, (was - e.clientY) / fingers.current.size);
+        // On a chart two fingers also make it larger, and move it (PinchToRead.tsx).
+        if (!root.querySelector('[data-pinch-chart]')) root.closest('[data-song-body]')?.scrollBy(0, (was - e.clientY) / fingers.current.size);
         return;
       }
       const f = g.current;

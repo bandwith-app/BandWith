@@ -12,7 +12,8 @@ it('draws the flat and the sharp, and says them', () => {
 });
 
 it('the songs of a sub’s gig are written with it', () => {
-  expect(page).toMatch(/song\.key && drawnKey\(song\.key\)/);
-  expect(page).toMatch(/\.\.\.accidentalNodes\(meta\)/);
+  // The key is said as in the app (playedKey), and both its places draw the signs: played as written, and moved.
+  expect(page).toContain('playedKey(song, S)');
+  expect(page.match(/\.\.\.accidentalNodes\(key\.key\)/g)).toHaveLength(2);
   expect(page).toContain("import './styles/accidentals.css'");
 });

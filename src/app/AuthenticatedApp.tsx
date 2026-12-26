@@ -92,8 +92,10 @@ import { updateLinkedQuoteEvent, linkedQuoteSaveToast } from "@/lib/services/lin
 import { readRefusedLiveOps, LIVE_REFUSED_EVENT, keepRefused } from "@/lib/liveOutbox";
 import { keyWhy } from "@/app/components/settings/RefusedLiveChanges";
 import { changedMeanwhile, eventChangeText, notSavedOnGig, refusedEventChange, setEventTitles, setlistNotSavedOnGig } from "@/lib/offline/droppedEventChange";
-import { diffSetlist, entriesFromRows, type SetlistChange } from "@/lib/setlistChanges";
+import { diffSetlist, entriesFromRows, hasSetlistChange, type SetlistChange } from "@/lib/setlistChanges";
 import { notifySetlistSaved } from "@/lib/services/setlistNotify";
+import { newsBefore } from "@/lib/tellBand";
+import type { Held } from "@/lib/heldWrites";
 import { bandChatRows } from "@/lib/chatBandRows";
 import { eventChatInList } from "@/lib/chatEventOpen";
 import { receiptFor, removeChatFromList, createChat as createChatService, chatErrorMessage } from "@/lib/services/chats";
@@ -994,6 +996,8 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
           ? t('{title} was changed by someone else meanwhile, so it wasn’t canceled. Decide in {place}.', { title: askedTitle, place })
           : asked.type === 'add_expense'
           ? t('{title} was corrected by someone else too, so yours wasn’t saved. Pick the one to keep in {place}.', { title: asked.payload?.words || askedTitle, place })
+          : asked.type === 'share_version'
+          ? t('{title} was changed meanwhile, so {band} doesn’t have your version. Open yours to check it again.', { title: asked.payload.title, band: asked.payload.band })
           : t('Someone else changed the stage of {title} meanwhile. Open it to pick what to keep.', { title: askedTitle })
         : cancelledOf
         ? t('{title} was canceled meanwhile, so your changes weren’t saved. They’re kept in {place}.', { title: cancelledOf, place })
@@ -2914,8 +2918,8 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
   const whatsNewLiveV2 = useLiveV2(realBand?.id);
   const whatsNewScores = useBandFlag(realBand?.id, 'digital_scores');
   const whatsNewCtx = useMemo(
-    () => ({ hasBand: !!realBand?.id, flags: { live_v2: whatsNewLiveV2, digital_scores: whatsNewScores }, ...demoWhatsNew(isDemoMode) }),
-    [realBand?.id, whatsNewLiveV2, whatsNewScores],
+    () => ({ hasBand: !!realBand?.id, flags: { live_v2: whatsNewLiveV2, digital_scores: whatsNewScores, my_songs: mySongs }, ...demoWhatsNew(isDemoMode) }),
+    [realBand?.id, whatsNewLiveV2, whatsNewScores, mySongs],
   );
   useEffect(() => {
     if (whatsNewOpen || showAdminTour || layerOpen || siteSetlistFirst.waits || showFinanceAttention || !tourReady) return;
@@ -6207,7 +6211,12 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
       // ...because the setlist has songs (the Edit rehearsal page never showed them).
       let setlistConflictSongs = false;
       // Edit: what the save changed in the setlist, for the lineup's one notification (107).
-      const setlistChange: { current: { id: string; change: SetlistChange } | null } = { current: null };
+      const setlistChange: { current: { id: string; change: SetlistChange; held?: Held | null } | null } = { current: null };
+      // Told at the end, after the lineup: kept from here, should the app close in between.
+      const keepSetlistNews = () => {
+        const s = setlistChange.current;
+        if (s && hasSetlistChange(s.change)) s.held = newsBefore({ what: 'setlist', setlistId: s.id, eventId: data._editingEventId, change: s.change });
+      };
       const persistSetlist = async (): Promise<string | null> => {
         const songs = setlistSongs();
         // No songs: leave the setlist as it is, unless the user removed every
@@ -6238,6 +6247,7 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
                 songs.map(({ song_id, set_number }) => ({ songId: song_id, setNumber: set_number }))
               ),
             };
+            keepSetlistNews();
             return existingId;
           }
         }
@@ -6245,6 +6255,7 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
         const { data: sl, error: slErr } = await createSetlist({ band_id: realBand.id, name, song_count: songs.length }, songs);
         if (slErr) throw slErr;
         if (data._editing && sl?.id) setlistChange.current = { id: sl.id, change: { moved: 0, added: songs.length, removed: 0 } };
+        keepSetlistNews();
         return sl?.id || null;
       };
 
@@ -6572,6 +6583,7 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
           await tellRemovedOnEdit(removedOnEdit);
           // One push to the lineup with what changed in the setlist (the gig now points at it).
           if (setlistChange.current) void notifySetlistSaved({ setlistId: setlistChange.current.id, eventId: data._editingEventId, change: setlistChange.current.change });
+          setlistChange.current?.held?.done();
           // Dec 20 feedback 79: what did not save stays ready on the page, with Try again.
           const unsavedOnEdit: UnsavedPart[] = [];
           if (lineup && lineupSaved?.error) {

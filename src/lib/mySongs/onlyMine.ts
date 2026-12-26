@@ -1,6 +1,6 @@
 /**
  * Songs I keep for me: I answered "Only my version" after a Save, so saving them again doesn't ask. On this device;
- * Versions still offers it, and sending one from there makes the question possible again.
+ * Versions still offers it, and tapping Suggest or Update there makes the question possible again.
  */
 const KEY = 'bw-only-my-version';
 const MOST = 500;

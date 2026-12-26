@@ -20,7 +20,8 @@ BEGIN
     ('334 song_personal_marks', to_regclass('public.song_personal_marks') IS NOT NULL),
     ('335 songs.other_audio_url', EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'songs' AND column_name = 'other_audio_url')),
     ('336 song_pages', to_regclass('public.song_pages') IS NOT NULL),
-    ('336 its switch on', EXISTS (SELECT 1 FROM public.app_flags WHERE key = 'song_pages' AND enabled))
+    ('336 its switch on', EXISTS (SELECT 1 FROM public.app_flags WHERE key = 'song_pages' AND enabled)),
+    ('337 song_notice_queue', to_regclass('public.song_notice_queue') IS NOT NULL)
   ) v(what, there) WHERE NOT there;
   IF missing IS NOT NULL THEN RAISE EXCEPTION 'Not in the database: %', missing; END IF;
 END $$;

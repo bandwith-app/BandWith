@@ -42,6 +42,8 @@ export function actionText(op: RefusedAction, t: T): string {
       return `${op.words ?? t('Expense')} · ${title}`;
     case 'stage':
       return t('Stage & inputs of {title}', { title });
+    case 'version':
+      return t('Your version of {title} for {band}', { title, band: op.words ?? '' });
   }
 }
 
@@ -55,6 +57,7 @@ export function actionWhy(op: RefusedLiveOp, t: T): string | null {
       ? t('This was changed elsewhere too, so yours wasn’t saved. Now it’s: {value}', { value: op.theirs.words })
       : t('This was changed elsewhere too, so yours wasn’t saved. Pick the one to keep.');
   }
+  if (op.what === 'version') return t('The song was changed meanwhile, so nothing was sent. Open your version to check it again.');
   return t('Someone else changed this stage too. Open the gig’s stage to pick what to keep.');
 }
 
@@ -138,7 +141,7 @@ export function refusedText(op: LiveOp | RefusedLiveOp, t: T, titles: Record<str
 /**
  * Changes made on this phone that the server refused for this account (the
  * note was gone, no longer allowed, the setlist changed meanwhile): kept on
- * the phone, never deleted unseen. Copy what you need, then remove them.
+ * the phone, never deleted unseen. Each row has what can be done with it.
  * Settings › Offline & live.
  */
 export const RefusedLiveChanges: React.FC<{ userId?: string | null }> = ({ userId }) => {
@@ -276,13 +279,15 @@ export const RefusedLiveChanges: React.FC<{ userId?: string | null }> = ({ userI
   const pill = 'flex items-center min-h-11 px-3 rounded-full bw-label-sm whitespace-nowrap border border-border text-foreground';
 
   return (
-    <section aria-label={t('Changes not sent')} className="bg-card text-card-foreground rounded-[24px] p-4 flex flex-col gap-2 min-w-0">
-      {/* Static text: read once as a status, not an alert. */}
-      <span className="bw-label-sm" role="status">
-        {t("These changes weren't sent: the band didn't accept them. Copy what you need, then remove them.")}
-      </span>
+    <section aria-label={t('Changes not saved')} className="bg-card text-card-foreground rounded-[24px] p-4 flex flex-col gap-2 min-w-0">
+      {/* Static text: read once as a status, not an alert. True of every row: it names no button, each has its own. */}
+      {ops.length > 0 && (
+        <span className="bw-label-sm" role="status">
+          {t('These changes weren’t saved: someone changed the same thing, or they didn’t go through. Choose what to do with each one.')}
+        </span>
+      )}
       {ops.length >= REFUSED_LIMIT && (
-        <span className="bw-body-sm text-destructive">{t('This list is full. Copy and remove some changes so new ones can be kept.')}</span>
+        <span className="bw-body-sm text-destructive">{t('This list is full. Choose what to do with some of them, so new ones can be kept.')}</span>
       )}
       {/* "Copied" is said out loud, not only drawn on the button. */}
       <span className="sr-only" aria-live="polite">

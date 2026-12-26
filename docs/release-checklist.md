@@ -115,9 +115,9 @@ bw_apply 323
 
 All of it in one evening, before the builds go to the stores, so that whoever reviews them finds a database that knows them.
 
-1. **First half**, in this order: 323, 325, 326, 327, 330, 331, 332, 333, 334, 335, 336
+1. **First half**, in this order: 323, 325, 326, 327, 330, 331, 332, 333, 334, 335, 336, 337
    - It is the whole release: there is no second half. 320 is in since Dec 24.
-   - After each, its row in `release_migrations.sql` and its own check, where it has one: `npx supabase db query --remote=elvlzpowkohjbhxjasvd --yes -f supabase/checks/<file>` with `323_told_once.sql`, `325_my_songs.sql`, `326_my_songs_links.sql`, `327_my_songs_proposals.sql`, `330_setlist_song_key.sql`, `331_song_page_prefs.sql`, `333_song_band_marks.sql`, `334_song_personal_marks.sql`, `335_song_two_files.sql`, `336_song_pages.sql`: every row `ok = true`. 332 has only its row.
+   - After each, its row in `release_migrations.sql` and its own check, where it has one: `npx supabase db query --remote=elvlzpowkohjbhxjasvd --yes -f supabase/checks/<file>` with `323_told_once.sql`, `325_my_songs.sql`, `326_my_songs_links.sql`, `327_my_songs_proposals.sql`, `330_setlist_song_key.sql`, `331_song_page_prefs.sql`, `333_song_band_marks.sql`, `334_song_personal_marks.sql`, `335_song_two_files.sql`, `336_song_pages.sql`, `337_song_news_once.sql`: every row `ok = true`. 332 has only its row.
    - **Never run one of these again alone** later: 325, 326 and 327 write functions that a later one changes. If it happens, run all the ones after it again, in this order: run twice, each leaves things as they are.
    - **Never run 292 again alone** either: it brings back two triggers that 298 removes, and every cancel would send two emails. If it happens, run 298 again right after it, then 290.
 2. Two functions:
@@ -128,9 +128,9 @@ All of it in one evening, before the builds go to the stores, so that whoever re
    - `npx supabase db query --remote=elvlzpowkohjbhxjasvd --yes -f supabase/checks/redefined_functions.sql`: every row `ok = true`. A `false` row means that an earlier body is live: run the migration it names again, and all the ones after it.
    - the dry run again, with `release-dry-run-second-half.sql`: OK, "every migration is in, and so is everything the apps ask for".
 
-**The database can stay like this for days.** Old apps work as before, and nobody sees anything new until step 5, but the notices: those of 323 (a gig made with its setlist tells once, hours and dates as the app writes them), and from 327 on whose correction to a song is accepted is told once, not twice. An admin still on 1.1.0 who applies a new key, tempo or length sends that author both: the old app tells the band before it answers.
+**The database can stay like this for days.** Old apps work as before, and nobody sees anything new until step 5, but the notices: those of 323 (a gig made with its setlist tells once, hours and dates as the app writes them), from 327 on whose correction to a song is accepted is told once, not twice (with a new key, tempo or length applied by an admin still on 1.1.0, from 337), and from 337 the members are told of new songs, once for all that arrive together.
 
-**It can also stop half way**, after any of them: old apps work the same. What can't happen is the 2.0 app out before 336.
+**It can also stop half way**, after any of them: old apps work the same. What can't happen is the 2.0 app out before 337.
 
 **Way back**: leave the migrations in, old apps don't mind them. A function: section 3.
 
@@ -316,7 +316,7 @@ Details and more queries: [crash-reports.md](crash-reports.md).
 Code that stays only for older builds. Remove it once `min_version` (section 3) is past the release that made it unnecessary, on every platform:
 
 - **A database without 291.** What the new app does when it doesn't find it (`before291` in `src/lib/services/rehearsalSubs.ts`, and the same for a rehearsal's gig in `events.ts` and for to-dos in `eventTasks.ts`) goes in the release after 1.1.0: the database has it for everyone by then.
-- **A database without 325-336.** The same for My songs, the pages, the second file and the marks (what the 2.0 app does when a table, a column or a function isn't there) goes in the release after 2.0.
+- **A database without 325-337.** The same for My songs, the pages, the second file and the marks (what the 2.0 app does when a table, a column or a function isn't there) goes in the release after 2.0.
 - **177, quotes bucket private.** Not applied in the release that brought it: builds before it share the quote PDF's public storage URL (WhatsApp, email, copied text), and those links stop opening once the bucket is private. Apply it only when both hold:
   - `min_version` (section 3) is raised past every build that shares public URLs, on every platform, so nobody can still send one;
   - the read-only query in the header of `supabase/migrations/177_quotes_bucket_private.sql` (#281), run right before applying, returns no rows, where `:t` is the moment `min_version` passed every build that shares public URLs: no live quote link (not revoked, not expired), of every status, drafts included, was created or shared before `:t`. Expired is the client page's rule (not accepted, and its `validUntil` more than a day ago); a link republished later with a new date is live again, hence right before. Stored `pdf_url` values keep the public format (they only locate the file for the gate), so they can't be the test. One live link left means wait, or revoke it, or re-send it from the app ("Re-send the quote from the app to get a fresh link."), then run the query again.

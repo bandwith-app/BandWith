@@ -225,7 +225,7 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({ edit, pane, step, st
     voices: false,
     fade: true,
     // With its color: only the words have one for each chord.
-    ofChord: ofChord && ((c, alone) => <OfChord shape={ofChord(c, alone)} color={<ColorButton label={t('Color of the chord')} now={inkNow.current} tight={!low} onClick={() => setInking(true)} />} beside={low} />),
+    ofChord: ofChord && ((c: string) => <OfChord shape={ofChord(c)} color={<ColorButton label={t('Color of the chord')} now={inkNow.current} tight={!low} onClick={() => setInking(true)} />} beside={low} />),
     beside: low,
     side: <ChordsOrSigns signs={false} onChange={(on) => on && openSigns.current()} />,
   });

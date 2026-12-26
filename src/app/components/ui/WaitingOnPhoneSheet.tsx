@@ -40,6 +40,8 @@ export function waitingItems(mutations: readonly OfflineMutation[], live: readon
     } else if (m.type === 'delete_event') {
       const title = titleOf(m.payload?.title);
       out.push({ key: m.id, group: 'event', text: title ? t('Deleted: {title}', { title }) : t('A gig or rehearsal deleted') });
+    } else if (m.type === 'share_version') {
+      out.push({ key: m.id, group: 'repertoire', text: t('Your version of {title} for {band}', { title: titleOf(m.payload?.title), band: titleOf(m.payload?.band) }) });
     } else if (isKeptAction(m.type)) {
       const title = titleOf(m.payload?.title);
       out.push({

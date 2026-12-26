@@ -21,7 +21,7 @@ import { useChordTap } from './ChordShapes';
 import { ScoreView } from './ScoreView';
 import { ScorePane } from '@/app/components/score/ScorePane';
 import type { SongScore } from '@/lib/score/parts';
-import { SONG_PREFS, songPrefsChanged, useBandMarks, useRepeatSigns } from '@/lib/songPage/prefs';
+import { OPENS_KEY, SONG_PREFS, songPrefsChanged, useBandMarks, useRepeatSigns } from '@/lib/songPage/prefs';
 import { wholeChart } from '@/lib/ireal';
 import { hasRoad, writtenOut } from '@/lib/songPage/play';
 import { LyricsText } from './LyricsViewer';
@@ -31,6 +31,7 @@ import { withoutHolds, withoutSigns } from '@/lib/songPage/charts';
 import { SIGN, SongOverLayer, SongOverScope, useBandSigns } from './SongOver';
 import { signsOnBoxes } from '@/lib/songPage/bandSigns';
 import { signText } from '@/lib/songPage/signWords';
+import { ChartZoom, PinchSize } from './PinchToRead';
 import { StyleNamesProvider } from './VoiceParts';
 import { cn } from './utils';
 
@@ -54,6 +55,15 @@ const readDigital = (): 'score' | 'text' | null => {
     return v === 'score' || v === 'text' ? v : null;
   } catch {
     return null;
+  }
+};
+
+/** "Songs open on: Score", chosen or learned (songPage/prefs.ts). */
+const readOpensOnScore = (): boolean => {
+  try {
+    return localStorage.getItem(OPENS_KEY) === 'score';
+  } catch {
+    return false;
   }
 };
 
@@ -89,18 +99,25 @@ export function keepSongViews(): () => void {
  * `digital`: the song's digital score. Who has a part in it starts on the
  * score; a pick between the score and the text is then kept for every song
  * with a digital score, apart from the pick between the views of the text.
+ *
+ * `paper`: the song's PDF or photos (null: none). Who chose "Songs open on: Score" starts there in Live and in
+ * Practice too. Picked here, it lasts while the songs go by, and a song without one keeps the view of its text.
  */
-export function useSongViewPreference(digital?: SongScore | null): [SongView, (v: SongView) => void] {
+export function useSongViewPreference(digital?: SongScore | null, paper?: string | null): [SongView, (v: SongView) => void] {
   const auth = useOptionalAuth();
   const uid = auth?.user?.id;
   const instrument = useMyInstrument();
   const [choice, setChoice] = React.useState<SongView | null>(readChoice);
   const [digitalChoice, setDigitalChoice] = React.useState(readDigital);
+  const [opensOnScore, setOpensOnScore] = React.useState(readOpensOnScore);
+  const [paperPicked, setPaperPicked] = React.useState<boolean | null>(null);
   const hasDigital = !!digital;
+  const knowsPaper = paper !== undefined;
   React.useEffect(() => {
     const l = () => {
       setChoice(readChoice());
       setDigitalChoice(readDigital());
+      setOpensOnScore(readOpensOnScore());
     };
     listeners.add(l);
     window.addEventListener(SONG_PREFS, l);
@@ -123,6 +140,10 @@ export function useSongViewPreference(digital?: SongScore | null): [SongView, (v
         return;
       }
     }
+    if (knowsPaper && !hasDigital) {
+      setPaperPicked(v === 'score');
+      if (v === 'score') return;
+    }
     // The score belongs to the one song that has it: not kept as the view for every other song (review M9).
     if (v === 'score') {
       setChoice(v);
@@ -136,11 +157,12 @@ export function useSongViewPreference(digital?: SongScore | null): [SongView, (v
     setChoice(v);
     listeners.forEach((l) => l());
     songPrefsChanged();
-  }, [hasDigital]);
+  }, [hasDigital, knowsPaper]);
   const own = digital && (digitalChoice ? digitalChoice === 'score' : !!uid && !!digital.players[uid]);
   // With the new song page, Live and the reader start where the page does (opening.ts).
   const byPage = useSongPageV2();
-  return [own ? 'score' : choice ?? (byPage ? roleSongView(instrument) : defaultSongView(instrument)), set];
+  const onPaper = !!paper && (paperPicked ?? (byPage && opensOnScore));
+  return [own || onPaper ? 'score' : choice ?? (byPage ? roleSongView(instrument) : defaultSongView(instrument)), set];
 }
 
 /**
@@ -312,19 +334,39 @@ const SongBodyDrawn: React.FC<SongBodyProps & { drawn: boolean }> = ({ drawn, so
   // Without repeat signs: every bar, in the order it is played, each with the name of the bar it is written in.
   const full = React.useMemo(() => (!signs && song.chart && hasRoad(song.chart) ? writtenOut(song.chart) : null), [signs, song.chart]);
   if (!shown) return <p className={cn('bw-body-lg', muted)}>{t('No lyrics for this song yet.')}</p>;
-  if (shown === 'score' && song.digital) return <ScorePane song={{ ...song, digital: song.digital }} size={size} muted={muted} songId={songId} title={title} />;
+  if (shown === 'score' && song.digital)
+    return (
+      <>
+        <PinchSize size={size} late />
+        <ScorePane song={{ ...song, digital: song.digital }} size={size} muted={muted} songId={songId} title={title} />
+      </>
+    );
   // The score uploaded to the song (case 46): the file itself.
   if (shown === 'score' && song.score) return <ScoreView score={song.score} songId={songId} title={title} song={song} />;
   if (shown === 'structure') {
     return song.chart ? (
-      <ChordChartView page={page || drawn} chart={full?.chart ?? song.chart} cells={full?.cells} size={size} muted={muted} line={line} className={chartClassName} showSummary={!page} />
+      <ChartZoom chart={song.chart}>
+        <ChordChartView page={page || drawn} chart={full?.chart ?? song.chart} cells={full?.cells} size={size} muted={muted} line={line} className={chartClassName} showSummary={!page} />
+      </ChartZoom>
     ) : (
-      <LyricsStructure lyrics={song.lyrics || ''} size={size} muted={muted} line={line} className={className} page={page || drawn} />
+      <>
+        <PinchSize size={size} />
+        <LyricsStructure lyrics={song.lyrics || ''} size={size} muted={muted} line={line} className={className} page={page || drawn} />
+      </>
     );
   }
   if (shown === 'chords' && !/\[[A-G]/.test(song.lyrics || '') && song.chart) {
     // No chords in the lyrics: the chart is what there is to play.
-    return <ChordChartView page={drawn} chart={full?.chart ?? song.chart} cells={full?.cells} size={size} muted={muted} line={line} className={chartClassName} />;
+    return (
+      <ChartZoom chart={song.chart}>
+        <ChordChartView page={drawn} chart={full?.chart ?? song.chart} cells={full?.cells} size={size} muted={muted} line={line} className={chartClassName} />
+      </ChartZoom>
+    );
   }
-  return <LyricsText lyrics={song.lyrics} size={size} muted={muted} className={className} hideChords={shown === 'lyrics'} showLegend={showLegend} assign={assign} whole={page} />;
+  return (
+    <>
+      <PinchSize size={size} />
+      <LyricsText lyrics={song.lyrics} size={size} muted={muted} className={className} hideChords={shown === 'lyrics'} showLegend={showLegend} assign={assign} whole={page} />
+    </>
+  );
 };

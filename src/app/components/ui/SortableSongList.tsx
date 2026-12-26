@@ -86,7 +86,7 @@ const SongRowBody: React.FC<{ number: string; title: string; artist?: string }> 
     <span className="bw-label-sm text-muted-foreground min-w-5 shrink-0 tabular-nums">{number}</span>
     <span className="flex-1 min-w-0 flex flex-col">
       <span className={cn(LIST_TITLE, 'text-[17px] text-foreground')}>{title}</span>
-      {artist && <span className="bw-label-xs text-muted-foreground truncate mt-1">{artist}</span>}
+      {artist && <span className="bw-label-xs text-muted-foreground mt-1 [overflow-wrap:anywhere]">{artist}</span>}
     </span>
   </>
 );

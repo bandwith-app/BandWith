@@ -5,6 +5,7 @@
 import { TEMPO_TEST_AUDIO, TEMPO_TEST_MAP } from './fixtures/tempoTestSong';
 import { lyricsHash } from '../lineTiming';
 import { withSigns } from '../songPage/bandMarks';
+import { transposeKey } from '../transpose';
 export type Row = Record<string, any>;
 export type DemoDB = Record<string, Row[]>;
 
@@ -644,7 +645,7 @@ export const buildSeed = (): DemoDB => {
       event_date: day(16), start_time: '19:00:00', end_time: '21:00:00', load_in_time: null, soundcheck_time: null,
       venue_name: 'Blackbox Studios', venue_city: 'Queens', venue_address: '48 Ingraham St', event_cancelled: false,
       changes: [], before: {}, closed: false, for_title: 'Summer Wedding',
-      setlist: [...songs.slice(0, 3), bayRidge].map((x) => ({ title: x.title, artist: x.artist, key: x.key, bpm: x.bpm, set: 1 })),
+      setlist: [...songs.slice(0, 3), bayRidge].map((x, i) => ({ title: x.title, artist: x.artist, key: x.key, bpm: x.bpm, set: 1, ...(i === 1 && x.key ? { key: transposeKey(x.key as string, -2), own_key: x.key } : {}) })), // 337: one of them two semitones down
     },
   ];
 

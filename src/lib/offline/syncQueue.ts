@@ -54,7 +54,7 @@ export interface OfflineMutation {
    * repertoireReplay.ts), with ids made on the phone.
    * edit_song: changes to a song of the band made with no signal (songEditReplay.ts).
    * pack_gear: an item of a gig's gear ticked or unticked with no signal (310, useGigPacked.ts).
-   * poll_vote, add_expense, cancel_gig, save_stage: done with no signal (keptActionReplay.ts).
+   * poll_vote, add_expense, cancel_gig, save_stage, share_version: done with no signal (keptActionReplay.ts).
    * tell_locked_in: the band to be told of a rehearsal locked in, kept before it is made (lockedInNotice.ts).
    * tell_lineup: who a lineup saved adds or takes off, kept before it is written (lineupNotice.ts).
    * tell_poll: a poll to finish and ask the band about, kept before it is published (pollNotice.ts).
@@ -962,6 +962,9 @@ const extrasOnlyMutation = (from: OfflineMutation, left: ExtrasLeft): OfflineMut
 });
 
 /** Cancelled, deleted as it was seen, an expense, a stage: "Not saved" keeps the whole of it, to send again. */
+/** A song of mine being made or changed. */
+export const isSongSave = (m: OfflineMutation, songId: string): boolean =>
+  (m.type === 'edit_song' && m.payload?.songId === songId) || (m.type === 'create_song' && m.payload?.clientId === songId);
 const isAction = (m: OfflineMutation): boolean => isKeptAction(m.type) || (m.type === 'delete_event' && !!m.payload?.asSeen);
 
 const resolveEventId = (eventId: any): { id: any; orphaned: boolean } => {
@@ -1743,6 +1746,8 @@ export const processSyncQueue = async (
       if (currentUserId !== userId) break;
       // Another tab took the queue over (this one took too long): it sends the rest.
       if (pass.lost()) break;
+      // My version goes to a band after the changes it is made of.
+      if (mutation.type === 'share_version' && ordered.some((m) => isSongSave(m, mutation.payload?.songId) && !processed.has(m.id))) continue;
       // The lock-in is still being made here: it tells the band itself.
       if (isKeptNotice(mutation.type) && isAnswerSending(mutation.payload?.requestId)) continue;
       if (mutation.type === 'rsvp') {
