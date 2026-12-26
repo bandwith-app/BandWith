@@ -36,8 +36,9 @@ export function wordRanges(line: Element): Range[] {
 /** Each with its place on screen (a word broken over two lines: its first piece). */
 export function wordsOf(line: Element): DOMRect[] {
   return wordRanges(line).map((r) => {
-    const rs = [...r.getClientRects()].filter((x) => x.width > 0);
-    const f = rs[0] ?? r.getBoundingClientRect();
+    const rs = [...(r.getClientRects?.() ?? [])].filter((x) => x.width > 0);
+    // Not drawn (a test, a page put away): at the line's own corner.
+    const f = rs[0] ?? r.getBoundingClientRect?.() ?? line.getBoundingClientRect();
     const same = rs.filter((x) => Math.abs(x.bottom - f.bottom) < 6);
     return new DOMRect(f.left, f.top, Math.max(...same.map((x) => x.right), f.right) - f.left, f.height);
   });
