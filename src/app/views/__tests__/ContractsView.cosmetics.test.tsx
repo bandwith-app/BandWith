@@ -64,6 +64,16 @@ describe('Contracts & docs', () => {
     expect(list.className.split(/\s+/)).toContain('isolate');
   });
 
+  // Run 10 (axe, label-content-name-mismatch): the name was put together from pieces, in another order than what is seen.
+  it('a document is called by its own words, the title first', async () => {
+    render(<ContractsView onBack={() => {}} bandId="b-1" />);
+    const list = await screen.findByRole('list', { name: 'Documents (1)' });
+    const row = list.querySelector('li button')!;
+    expect(row.getAttribute('aria-labelledby')).toBeNull();
+    expect(row.getAttribute('aria-label')).toBeNull();
+    expect(row.textContent).toMatch(/^Technical rider/);
+  });
+
   it('a card\'s "…" menu is on <body>, outside the list, so nothing in the page can cover it (gate 12-03)', async () => {
     render(<ContractsView onBack={() => {}} bandId="b-1" />);
     const list = await screen.findByRole('list', { name: 'Documents (1)' });

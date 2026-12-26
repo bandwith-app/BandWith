@@ -20,6 +20,7 @@ import {
 } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
 import { Toggle } from '@/app/components/bw';
+import { useLaptopPose } from '@/app/components/duo/FoldSplit';
 import { FoldCard } from '@/app/components/bw/FoldCard';
 import { DotAmount } from '@/app/components/strong/DotAmount';
 import { IconButton, ScreenHeader } from '@/app/components/bw/Screen';
@@ -311,6 +312,7 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
   onEditBandDetails,
 }) => {
   const t = useT();
+  const laptop = useLaptopPose();
   const { isAdmin, selectedBand, refreshBands } = useBand();
   const effectiveBandId = bandId !== 'default' ? bandId : (selectedBand?.id || 'default');
 
@@ -1063,6 +1065,30 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
 
   // Portaled above everything (z-130), so it also opens on top of a quote
   // detail / PDF sheet when reached from "Complete your band branding".
+  // What a quote comes to with these prices.
+  const sample = pricesReady && (
+    <div data-testid="pricing-sample" className="[@media(max-height:480px)]:hidden flex flex-col gap-1">
+      <div data-large-stack className="flex items-center justify-between gap-3">
+        <div className="flex flex-col gap-1 min-w-0">
+          <span className="bw-label-sm">{t('Sample quote')}</span>
+          <span className="bw-body-sm text-muted-foreground line-clamp-2">{sampleLabel}</span>
+        </div>
+        <div className="shrink-0 max-w-[55%]">
+          <DotAmount text={sampleNet} size={32} label={t('Net {amount}', { amount: sampleNet })} className="bw-h2" />
+        </div>
+      </div>
+      <p className="bw-label-xs text-muted-foreground [overflow-wrap:anywhere]">
+        {t('Lineup')} {money(sampleQuote.coreMusiciansCost)}
+        {sampleQuote.bandMarkupCost > 0 ? ` + ${t('extra {amount}', { amount: money(sampleQuote.bandMarkupCost) })}` : ''}
+        {` · ${t('Sound')} `}
+        {sampleQuote.productionCost > 0 ? money(sampleQuote.productionCost) : t('incl.')}
+        {` · ${t('Travel')} `}
+        {sampleQuote.travelCost > 0 ? money(sampleQuote.travelCost) : t('incl.')}
+        {sampleTax ? ` · ${t('Incl. {tax}', { tax: sampleTax })} ${money(sampleQuote.totalWithVat)}` : ''}
+      </p>
+    </div>
+  );
+
   return createPortal(
     <motion.div
       initial={{ x: '100%' }}
@@ -1072,9 +1098,11 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
       className="bw-pane-detail fixed inset-0 z-[130] bg-background text-foreground flex flex-col overflow-hidden"
       style={{ overscrollBehaviorX: 'none', touchAction: 'pan-y' }}
     >
-      <div ref={pageRef} className="@container flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain">
-        <div className="max-w-2xl mx-auto w-full">
+      {/* bw-fold-form: on the Duo as a laptop the title and the sample quote hold the upright half, the parts scroll on the flat one. */}
+      <div ref={pageRef} className="bw-fold-form @container flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain">
+        <div className="max-w-2xl mx-auto w-full bg-background">
           <ScreenHeader pane onBack={close} backLabel={t('Close pricing')} overline={selectedBand?.name} title={t('Prices & quotes')} titleSize="h1" />
+          {laptop && <div className="px-4 pt-6">{sample}</div>}
         </div>
 
         {/* Main content */}
@@ -2561,28 +2589,7 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
       {/* What a quote comes to with these prices, always in sight, and Save: the same foot as New quote. */}
       <div className="shrink-0 pt-3 bg-background" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
         <div className="px-4 max-w-2xl mx-auto w-full flex flex-col gap-3">
-          {pricesReady && (
-            <div data-testid="pricing-sample" className="[@media(max-height:480px)]:hidden flex flex-col gap-1">
-              <div data-large-stack className="flex items-center justify-between gap-3">
-                <div className="flex flex-col gap-1 min-w-0">
-                  <span className="bw-label-sm">{t('Sample quote')}</span>
-                  <span className="bw-body-sm text-muted-foreground line-clamp-2">{sampleLabel}</span>
-                </div>
-                <div className="shrink-0 max-w-[55%]">
-                  <DotAmount text={sampleNet} size={32} label={t('Net {amount}', { amount: sampleNet })} className="bw-h2" />
-                </div>
-              </div>
-              <p className="bw-label-xs text-muted-foreground [overflow-wrap:anywhere]">
-                {t('Lineup')} {money(sampleQuote.coreMusiciansCost)}
-                {sampleQuote.bandMarkupCost > 0 ? ` + ${t('extra {amount}', { amount: money(sampleQuote.bandMarkupCost) })}` : ''}
-                {` · ${t('Sound')} `}
-                {sampleQuote.productionCost > 0 ? money(sampleQuote.productionCost) : t('incl.')}
-                {` · ${t('Travel')} `}
-                {sampleQuote.travelCost > 0 ? money(sampleQuote.travelCost) : t('incl.')}
-                {sampleTax ? ` · ${t('Incl. {tax}', { tax: sampleTax })} ${money(sampleQuote.totalWithVat)}` : ''}
-              </p>
-            </div>
-          )}
+          {!laptop && sample}
           {save.error && !savePricesFailed && <ActionError message={save.error} onRetry={() => void save.retry()} retrying={saving} />}
           {savePricesFailed && (
             <p role="alert" className="bw-body-sm text-destructive text-center">
