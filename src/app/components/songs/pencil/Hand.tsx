@@ -268,7 +268,8 @@ export const Hand: React.FC<HandProps> = ({ root, page, shown, lyrics, pencil: p
           if (!g.current) setAim(null);
         }}
         onContextMenu={(e) => e.preventDefault()}
-        className="absolute pointer-events-auto cursor-crosshair select-none [-webkit-touch-callout:none] rounded-[12px] outline-none focus-visible:outline-2 focus-visible:outline-[color:var(--ring)]"
+        // Over a bar with a sign on it, which stands over its neighbors (ChordChartPage, z-[1]).
+        className="absolute z-[2] pointer-events-auto cursor-crosshair select-none [-webkit-touch-callout:none] rounded-[12px] outline-none focus-visible:outline-2 focus-visible:outline-[color:var(--ring)]"
         // Up and down still scrolls; a line drawn by hand goes anywhere, and two fingers move the page.
         style={{ inset: `-${TOP}px -${EDGE}px -${EDGE}px`, touchAction: free ? 'none' : 'pan-y' }}
       >
