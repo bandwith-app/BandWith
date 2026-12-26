@@ -153,7 +153,7 @@ export const ConfirmEmailCode: React.FC<ConfirmEmailCodeProps> = ({
   useEffect(() => {
     const back = () => {
       // (Not under the sheet that asks which mail app.)
-      if (document.visibilityState !== 'visible' || document.activeElement?.closest('[role="dialog"]')) return;
+      if (document.visibilityState !== 'visible' || document.activeElement?.closest('[role=dialog]')) return;
       fieldRef.current?.focus({ preventScroll: true });
     };
     document.addEventListener('visibilitychange', back);
