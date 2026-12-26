@@ -432,7 +432,7 @@ const basics: AreaText = {
     {
       id: "band-logo-and-details",
       title: "Mudar o nome, o logo e a cidade-base da banda",
-      summary: "Os admins editam o logo, o nome, a cidade-base e o slogan da banda pelo menu.",
+      summary: "Os admins editam o logo, o nome, a cidade-base e o slogan da banda na página Banda.",
       roles: ["admin"],
       kind: "task",
       keywords: ["logo", "foto da banda", "renomear banda", "cidade-base", "slogan", "bio"],
@@ -441,8 +441,8 @@ const basics: AreaText = {
         {
           type: "steps",
           items: [
-            "Abra o menu (a última aba, ou a sua foto no canto superior direito da tela Início).",
-            "No cartão da banda atual, toque em **Editar**.",
+            "Abra a página **Banda** (a última aba, ou a sua foto no alto à direita da tela Início).",
+            "Em **A banda**, toque em **Dados da banda**.",
             "Em **Logo da banda**, toque em **Enviar** (ou **Trocar**) e escolha uma imagem. Toque no botão de remover (**Remover logo**) para tirá-lo.",
             "Em **Cor no calendário**, deixe **Automática** ou toque em uma das cores. Ela marca os eventos da banda no calendário e no Início para quem toca em mais de uma banda ([[calendar-overview]]).",
             "Mude o **Nome da banda**, se precisar.",
@@ -451,10 +451,10 @@ const basics: AreaText = {
             "Toque em **Salvar dados** ou em **Cancelar**.",
           ],
         },
-        { type: "p", text: "O logo aparece no cartão da banda, no seletor de bandas e nos PDFs de orçamento. A cidade-base e o slogan aparecem abaixo do nome da banda no menu." },
+        { type: "p", text: "O logo aparece na página **Banda**, onde você troca de banda, e nos PDFs dos orçamentos." },
         { type: "roles", rows: [
-          { role: "admin", text: "Vê **Editar** e **Ajustes da banda** no cartão da banda." },
-          { role: "member", text: "Vê o cartão da banda sem **Editar**. Pode abrir **Membros** para ver a formação." },
+          { role: "admin", text: "Vê **Dados da banda** e **Preços e orçamentos** na página **Banda**." },
+          { role: "member", text: "Não tem essas duas linhas. Pode abrir **Membros** para ver a formação." },
         ] },
       ],
     },
@@ -1131,9 +1131,9 @@ const basics: AreaText = {
           title: "Crie o show (uns 4 minutos)",
           items: [
             "Toque em **+** no meio da barra de abas e depois em **Novo show** ([[create-a-gig]]).",
-            "Em **Quando e onde**, defina a data, os horários e o **Nome do local**.",
-            "Em **Quem e cachês**, toque nos músicos que vão tocar em **Ajustar** e digite o **Cachê** de cada um, ou abra **Cachês** e marque **Cachê a definir** ([[gig-lineup-and-fees]]).",
-            "Adicione músicas em **Setlist e músicas** ([[build-a-setlist]]) e toque em **Criar show**.",
+            "Escolha **Data**, confira **Começa** e **Termina** e busque o **Local**.",
+            "Toque em **Quem toca** para escolher os músicos e digitar o **Cachê** de cada um ([[gig-lineup-and-fees]]).",
+            "Adicione músicas em **Setlist** ([[build-a-setlist]]) e toque em **Criar show**.",
           ],
         },
         {

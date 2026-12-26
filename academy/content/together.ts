@@ -1036,13 +1036,13 @@ const together: AreaModule = {
   shots: [
     {
       id: 'shot-rehearsal-wizard',
-      how: 'Home. Tap Create (the + in the bottom bar), then New rehearsal. Stay on step 1 (SESSION & ROSTER) with Full Band selected.',
+      how: 'Home. Tap Create (the + in the bottom bar), then New rehearsal: the one page, with the whole band coming.',
       role: 'admin',
       viewport: 'phone',
     },
     {
       id: 'shot-poll-builder',
-      how: 'Home. Tap Create (the + in the bottom bar), then New rehearsal. In Scheduling mode tap Poll availability. In Days of a week tap Add selected days to poll, then scroll so Candidate slots is visible.',
+      how: 'Home. Tap Create (the + in the bottom bar), then New rehearsal. Tap Not sure of the day?, then pick the days to ask about.',
       role: 'admin',
       viewport: 'phone',
     },

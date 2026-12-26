@@ -388,7 +388,7 @@
   <h2>Contratti e rider</h2>
 
   <h3 id="art-contracts-and-docs" data-roles="admin">Contracts &amp; docs</h3>
-  <p>Qui la band conserva accordi di esibizione e rider tecnici. Si apre da Home con <b class="ui">Contracts &amp; docs</b> in <b class="ui">Band tools</b>, oppure dal pannello account con <b class="ui">Contracts &amp; docs</b>.</p>
+  <p>Qui la band conserva accordi di esibizione e rider tecnici. Si apre da Home con <b class="ui">Contracts &amp; docs</b> in <b class="ui">Band tools</b>, oppure dalla pagina <b class="ui">Band</b> con <b class="ui">Contracts &amp; docs</b>.</p>
   <figure class="shot" data-shot="contracts-list" data-device="phone"><figcaption>Contracts &amp; docs: ricerca, schede, totali e documenti.</figcaption></figure>
   <ul>
     <li><b class="ui">Search documents</b> per titolo, cliente o evento.</li>
@@ -480,7 +480,7 @@
     </tbody>
   </table>
   <p><b class="ui">Changed since you sent it</b>: un contratto modificato dopo l'invio. Il cliente ha ancora la versione inviata prima: toccare <b class="ui">Send again</b>. Il PDF del cliente non mostra mai lo stato, solo la data in cui è stato creato.</p>
-  <p>Il pannello account conta i documenti ancora da firmare e le bozze.</p>
+  <p>Nella pagina <b class="ui">Band</b>, la riga <b class="ui">Contracts &amp; docs</b> dice quanti sono ancora da firmare e quante sono le bozze.</p>
 
   <h2>Il denaro della band</h2>
 
@@ -566,7 +566,7 @@
   <p><b class="ui">My money</b> è il conto di ogni membro con la band: ogni gig con il proprio compenso, e se è stato pagato. Ce l'ha ogni membro, admin compresi.</p>
   <ol class="steps">
     <li>Su Home, toccare <b class="ui">Coming up</b> o <b class="ui">Played {year}</b>.</li>
-    <li>Oppure toccare l’avatar, poi <b class="ui">My money</b>.</li>
+    <li>Oppure, nella pagina <b class="ui">Band</b>, toccare <b class="ui">My money</b> sotto <b class="ui">Only you</b>.</li>
     <li>Oppure, in <b class="ui">Your turn</b>, toccare <b class="ui">Open</b> su <b class="ui">You're owed {amount}</b>: My money si apre su quel gig.</li>
   </ol>
   <ul>
@@ -665,14 +665,14 @@
   <figure class="shot" data-shot="exports-year-end" data-device="phone"><figcaption>Exports &amp; year-end: i tre file CSV, i totali dell'anno per musicista e W-9 on file.</figcaption></figure>
 
   <h3 id="art-member-stats" data-roles="admin,member">Statistiche dei membri</h3>
-  <p>La scheda <b class="ui">Members</b> in fondo ad Analytics elenca ogni musicista con una riga come <b class="ui">{count} played · {count} coming up · {count} rehearsals</b>, più rifiuti e <b class="ui">awaiting reply</b> quando presenti, i guadagni e un'etichetta <b class="ui">{amount} not paid yet</b> se la band gli deve ancora del denaro.</p>
+  <p>La scheda <b class="ui">Members</b> in fondo ad Analytics elenca ogni musicista con una riga come “{count} played · {count} coming up · {count} rehearsals”, più rifiuti e “awaiting reply” quando presenti, i compensi dell’anno, e quanto ha ricevuto, quanto gli è stato inviato e quanto la band gli deve ancora.</p>
   <p class="steps-title">Come si conta</p>
   <ul>
     <li>Suonati: gig della band dell'anno, confermati o completati, confermati dal musicista e già passati; il loro compenso conta come guadagnato.</li>
     <li>In arrivo: gli stessi, ancora da svolgersi.</li>
     <li>Prove: prove passate che il musicista ha confermato, non annullate.</li>
     <li>Rifiuti: tutti gli eventi a cui ha detto no. In attesa di risposta: eventi futuri a cui non ha risposto.</li>
-    <li>Non ancora pagato: guadagnato meno quanto segnato come pagato.</li>
+    <li>Ancora da ricevere: i compensi dell’anno meno quanto è stato inviato o ricevuto.</li>
   </ul>
   <p>L'utente corrente compare per primo, poi i membri attivi per numero di gig. Chi ha lasciato la band è in fondo con <b class="ui">Former member</b>. Un tocco sulla propria riga, o su <b class="ui">My money</b> al suo interno, apre i propri gig, i compensi e l'estratto (<a data-ref="my-money">I miei compensi</a>).</p>
   <div class="roles">
@@ -694,7 +694,7 @@
   </ul>
   <div class="roles">
     <div data-role="admin">Crea, cambia, duplica, elimina e usa le liste, e scrive le cose da fare sugli eventi.</div>
-    <div data-role="member">Apre To-do lists dal pannello account e le legge, senza <b class="ui">+</b> né <b class="ui">⋯</b>: una riga nella lista dice che sono gli admin ad aggiungere le liste ai gig. Sugli eventi spunta le cose da fare.</div>
+    <div data-role="member">Apre le Checklist dalla pagina <b class="ui">Band</b>, in <b class="ui">To-dos</b>, e le legge, senza <b class="ui">+</b> né <b class="ui">⋯</b>: una riga nella checklist dice che sono gli admin ad aggiungere le liste ai gig. Sugli eventi spunta le cose da fare.</div>
     <div data-role="deputy">Nessuna lista di cose da fare.</div>
   </div>
   <aside class="note tip">Le liste iniziali sono scritte in inglese e mostrate nella lingua dell'app finché non vengono modificate.</aside>
@@ -745,7 +745,7 @@
     <li>Toccare una cosa da fare per spuntarla; toccarla di nuovo per togliere la spunta.</li>
     <li>In cima alla sezione c'è <b class="ui">{done} of {total} done</b>. Ogni riga mostra chi la fa e <b class="ui">Due {date}</b>, o <b class="ui">Was due {date}</b> quando il suo giorno è passato.</li>
   </ol>
-  <p>Tutti i partecipanti all'evento vedono le stesse cose da fare e le spunte si aggiornano per tutti. Quelle aperte contano nella prontezza dello spettacolo del gig, e il pannello account conta quelle in scadenza questa settimana e quelle scadute.</p>
+  <p>Tutti quelli dell’evento vedono le stesse cose da fare, e le spunte si aggiornano per tutti. Quelle ancora aperte contano nella preparazione del gig, e nella pagina <b class="ui">Band</b> la riga <b class="ui">To-dos</b> dice quante scadono questa settimana o sono in ritardo.</p>
   <p>Chi riceve una cosa da fare ha una notifica, e la trova nella Home in <b class="ui">Your turn</b> (<a data-ref="home-screen">La schermata Home</a>). Se ne riceve diverse in pochi minuti, arrivano in una sola: <b class="ui">3 to-dos for you</b>. Darne una a sé stessi non manda nulla. Su un preventivo, i membri vengono avvisati quando è confermato.</p>
   <p>Senza segnale, una cosa da fare dice <b class="ui">Waiting for connection</b> e parte da sola quando il segnale torna. Se non è stato possibile salvarla, resta nella pagina con <b class="ui">Try again</b>.</p>
   <div class="roles">

@@ -699,7 +699,7 @@ const business: AreaText = {
       keywords: ["contratos", "documentos", "acordo", "riders", "jurídico"],
       related: ["create-a-contract", "send-a-contract", "contract-riders", "contract-statuses"],
       body: [
-        { type: "p", text: "Na tela Início, toque em **Contratos e docs** em **Ferramentas da banda**, ou abra o seu perfil e conta e toque em **Contratos e docs**." },
+        { type: "p", text: "Na tela Início, toque em **Contratos e docs** em **Ferramentas da banda**, ou toque em **Contratos e docs** na página **Banda**." },
         { type: "shot", id: "contracts-list", caption: "Contratos e docs: busca, abas, totais e os documentos." },
         {
           type: "list",
@@ -857,7 +857,7 @@ const business: AreaText = {
           ],
         },
         { type: "p", text: "**Alterado depois do envio**: um contrato que você mudou depois de enviar. O cliente ainda tem a versão enviada antes: toque em **Enviar de novo**. O PDF do cliente nunca mostra o status, só a data em que foi feito." },
-        { type: "p", text: "O seu perfil e conta conta os documentos que ainda faltam assinar e os rascunhos." },
+        { type: "p", text: "Na página **Banda**, a linha **Contratos e docs** diz quantos ainda faltam assinar e quantos são rascunhos." },
       ],
     },
 
@@ -1018,7 +1018,7 @@ const business: AreaText = {
           title: "Abrir",
           items: [
             "Na tela Início, toque em **Em breve** ou **Tocado {year}**.",
-            "Ou toque no seu avatar e depois em **Meu dinheiro**.",
+            "Ou, na página **Banda**, toque em **Meu dinheiro** em **Só você**.",
             "Ou, em **Sua vez**, toque em **Abrir** em **Você tem {amount} a receber**: Meu dinheiro abre nesse show.",
           ],
         },
@@ -1247,7 +1247,7 @@ const business: AreaText = {
       keywords: ["estatísticas por membro", "presença", "shows tocados", "ganho", "a receber", "antigo membro"],
       related: ["analytics", "payouts-due", "my-money"],
       body: [
-        { type: "p", text: "O cartão **Membros**, no fim das estatísticas, lista cada músico com uma linha como “{count} tocados · {count} a seguir · {count} ensaios”, mais as recusas e “por responder” quando houver, os ganhos, uma etiqueta “{amount} a receber” quando a banda ainda deve algo a ele e uma etiqueta “{amount} não confirmado” enquanto um pagamento espera a confirmação dele." },
+        { type: "p", text: "O cartão **Membros**, no fim das estatísticas, lista cada músico com uma linha como “{count} tocados · {count} a seguir · {count} ensaios”, mais as recusas e “por responder” quando houver, os cachês do ano, e quanto ele recebeu, quanto foi enviado e quanto a banda ainda deve a ele." },
         {
           type: "list",
           title: "Como conta",
@@ -1256,7 +1256,7 @@ const business: AreaText = {
             "A seguir: os mesmos, ainda por acontecer.",
             "Ensaios: ensaios passados que ele confirmou, não cancelados.",
             "Recusados: todos os eventos a que ele disse não. Por responder: próximos eventos que ele ainda não respondeu.",
-            "Por pagar: o ganho menos o que foi marcado como pago.",
+            "Ainda a receber: os cachês do ano menos o que foi enviado ou recebido.",
           ],
         },
         { type: "p", text: "Você aparece primeiro, depois os membros ativos por número de shows. Quem saiu da banda aparece por último com **Antigo membro**." },
@@ -1297,7 +1297,7 @@ const business: AreaText = {
           type: "roles",
           rows: [
             { role: "admin", text: "Cria, muda, duplica, exclui e usa listas, e escreve as tarefas nos eventos." },
-            { role: "member", text: "Abre as listas de tarefas pelo perfil e conta e as lê, sem **+** nem **⋯**: uma linha na lista diz que os admins adicionam as listas aos shows. Nos eventos, marca tarefas como feitas." },
+            { role: "member", text: "Abre as listas de tarefas pela página **Banda**, em **Tarefas**, e as lê, sem **+** nem **⋯**: uma linha na lista diz que os admins adicionam as listas aos shows. Nos eventos, marca tarefas como feitas." },
             { role: "deputy", text: "Sem listas de tarefas." },
           ],
         },
@@ -1394,7 +1394,7 @@ const business: AreaText = {
             "No topo da seção aparece **{done} de {total} feitas**. Cada linha mostra quem faz e **Prazo {date}**, ou **Era para {date}** quando o dia dela já passou.",
           ],
         },
-        { type: "p", text: "Todos no evento veem as mesmas tarefas e as marcações se atualizam para todo mundo. As tarefas em aberto contam na preparação do show, e o perfil e conta mostra quantas vencem nesta semana e quantas estão atrasadas." },
+        { type: "p", text: "Todos no evento veem as mesmas tarefas, e as marcações se atualizam para todos. As tarefas em aberto contam na preparação do show, e na página **Banda** a linha **Tarefas** diz quantas vencem nesta semana ou estão atrasadas." },
         { type: "p", text: "Quem recebe uma tarefa ganha uma notificação e a encontra na tela Início, em **Sua vez** ([[home-screen]]). Várias dadas em poucos minutos chegam em uma só: “3 tarefas para você”. Dar uma a si mesmo não envia nada. Num orçamento, os membros são avisados quando ele é confirmado." },
         { type: "p", text: "Sem sinal, uma tarefa mostra **Aguardando conexão** e é enviada sozinha quando o sinal volta. Se não foi possível salvá-la, ela continua na página, com **Tentar de novo**." },
         {

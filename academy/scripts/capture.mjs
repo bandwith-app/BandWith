@@ -171,7 +171,7 @@ const SEEDS = {
       vocal_parts: { lead: [who('Lena')], v2: [who('Marta')], bv: [who('Sam'), me] },
     });
   }`),
-  // The wedding's client has paid in full: the musicians' shares are unlocked (M1, 221), so "Pay" is on.
+  // The wedding's client has paid in full: the musicians' shares are unlocked (M1, 221), so "Mark as sent" is on.
   settled: dbSeed(`(db) => {
     db.events.find((e) => e.title === 'Hudson Valley Wedding').payment_status = 'paid';
   }`),
@@ -322,8 +322,8 @@ const MILES_120 = "js:(() => { const d = [...document.querySelectorAll('[role=di
 /** The wedding's Rider & stage (a tab of the gig on tablet and web). */
 const RIDER = ['click:Calendar', 'click:Hudson Valley Wedding', 'wait:1200', 'click:Open: Rider & stage', 'wait:1500'];
 const RIDER_WIDE = ['click:Calendar', 'click:Hudson Valley Wedding', 'wait:1200', 'click:Rider & stage', 'wait:1500'];
-/** "Pay" for Lena P. (M1): her own method on top (PayPal, from the demo), and a note. */
-const PAY_LENA = ['click:Pay Lena P.', 'wait:1000', 'fill:[role=dialog] textarea, [role=dialog] input[maxlength="120"]|Sent after the show', 'wait:400'];
+/** "Mark as sent" for Lena P. (M1): her own method on top (PayPal, from the demo), and a note. */
+const PAY_LENA = ['click:Mark as sent: Lena P.', 'wait:1000', 'fill:[role=dialog] textarea, [role=dialog] input[maxlength="120"]|Sent after the show', 'wait:400'];
 /** The band rider (plan R6): the avatar, Prices & quotes, Travel & sound, OPEN BAND RIDER. */
 const BAND_RIDER = ['click:LM, Open', 'wait:1200', 'click:Prices & quotes', 'wait:1500', 'click:Travel & sound', 'wait:1000', 'click:OPEN BAND RIDER', 'wait:2000'];
 /** The new contract page, from "No contract yet" on Rooftop Session: on the day the checks are behind "3 things still open". */

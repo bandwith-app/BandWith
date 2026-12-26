@@ -432,7 +432,7 @@ const basics: AreaText = {
     {
       id: "band-logo-and-details",
       title: "Changer le nom, le logo et la ville d’attache du groupe",
-      summary: "Les admins modifient le logo, le nom, la ville d’attache et le slogan du groupe depuis le menu.",
+      summary: "Les admins modifient le logo, le nom, la ville de base et le slogan du groupe dans la page Groupe.",
       roles: ["admin"],
       kind: "task",
       keywords: ["logo", "photo du groupe", "renommer le groupe", "ville d’attache", "slogan", "bio"],
@@ -441,8 +441,8 @@ const basics: AreaText = {
         {
           type: "steps",
           items: [
-            "Ouvre le menu (le dernier onglet, ou ta photo en haut à droite de l’accueil).",
-            "Sur la carte du groupe actuel, touche **Modifier**.",
+            "Ouvre la page **Groupe** (le dernier onglet, ou ta photo en haut à droite de l’accueil).",
+            "Sous **Le groupe**, touche **Infos du groupe**.",
             "Sous **Logo du groupe**, touche **Importer** (ou **Changer**) et choisis une image. Touche le bouton de suppression (**Retirer le logo**) pour l’enlever.",
             "Sous **Couleur dans le calendrier**, laisse **Automatique** ou touche l’une des couleurs. Elle repère les événements du groupe dans le calendrier et sur l’accueil pour les membres qui jouent dans plusieurs groupes ([[calendar-overview]]).",
             "Change le **Nom du groupe** si besoin.",
@@ -451,10 +451,10 @@ const basics: AreaText = {
             "Touche **Enregistrer**, ou **Annuler**.",
           ],
         },
-        { type: "p", text: "Le logo apparaît sur la carte du groupe, le sélecteur de groupe et les devis en PDF. La ville d’attache et le slogan s’affichent sous le nom du groupe dans le menu." },
+        { type: "p", text: "Le logo se voit dans la page **Groupe**, là où tu changes de groupe, et sur les PDF de devis." },
         { type: "roles", rows: [
-          { role: "admin", text: "Voit **Modifier** et **Réglages du groupe** sur la carte du groupe." },
-          { role: "member", text: "Voit la carte du groupe sans **Modifier**. Peut ouvrir **Membres** pour voir le line-up." },
+          { role: "admin", text: "Voit **Infos du groupe** et **Tarifs et devis** dans la page **Groupe**." },
+          { role: "member", text: "N’a pas ces deux lignes. Peut ouvrir **Membres** pour voir le line-up." },
         ] },
       ],
     },
@@ -1131,9 +1131,9 @@ const basics: AreaText = {
           title: "Créer le concert (environ 4 minutes)",
           items: [
             "Touche **+** au milieu de la barre d’onglets, puis **Nouveau concert** ([[create-a-gig]]).",
-            "Sur **Quand et où**, indique la date, les horaires et le **Nom de la salle**.",
-            "Sur **Qui et cachets**, touche les musiciens qui jouent sous **Modifier** et saisis le **Cachet** de chacun, ou ouvre **Cachets** et coche **Cachet à définir** ([[gig-lineup-and-fees]]).",
-            "Ajoute des morceaux sous **Setlist et morceaux** ([[build-a-setlist]]), puis touche **Créer le concert**.",
+            "Choisis **Date**, vérifie **Début** et **Fin**, et cherche le **Lieu**.",
+            "Touche **Qui joue** pour choisir les musiciens et saisir le **Cachet** de chacun ([[gig-lineup-and-fees]]).",
+            "Ajoute les chansons sous **Setlist** ([[build-a-setlist]]), puis touche **Créer le concert**.",
           ],
         },
         {

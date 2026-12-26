@@ -699,7 +699,7 @@ const business: AreaText = {
       keywords: ["contratti", "documenti", "accordo", "rider", "legale"],
       related: ["create-a-contract", "send-a-contract", "contract-riders", "contract-statuses"],
       body: [
-        { type: "p", text: "Nella Home, tocca **Contratti & doc** sotto **Strumenti della band**, oppure apri il tuo profilo e tocca **Contratti & doc**." },
+        { type: "p", text: "Nella Home, tocca **Contratti & doc** sotto **Strumenti della band**, oppure tocca **Contratti & doc** nella pagina **Band**." },
         { type: "shot", id: "contracts-list", caption: "Contratti e documenti: ricerca, schede, totali e documenti." },
         {
           type: "list",
@@ -857,7 +857,7 @@ const business: AreaText = {
           ],
         },
         { type: "p", text: "**Modificato dopo l’invio**: un contratto che hai modificato dopo averlo inviato. Il cliente ha ancora la versione inviata prima: tocca **Invia di nuovo**. Il PDF del cliente non mostra mai lo stato, solo la data in cui è stato creato." },
-        { type: "p", text: "Il tuo profilo conta i documenti ancora da firmare e le bozze." },
+        { type: "p", text: "Nella pagina **Band**, la riga **Contratti & doc** dice quanti sono ancora da firmare e quante sono le bozze." },
       ],
     },
 
@@ -1018,7 +1018,7 @@ const business: AreaText = {
           title: "Aprirlo",
           items: [
             "Nella Home, tocca **In arrivo** o **Suonato {year}**.",
-            "Oppure tocca il tuo avatar, poi **I miei compensi**.",
+            "Oppure, nella pagina **Band**, tocca **I miei compensi** sotto **Solo tu**.",
             "Oppure, sotto **Tocca a te**, tocca **Apri** su **Ti spettano {amount}**: I miei compensi si apre su quel gig.",
           ],
         },
@@ -1247,7 +1247,7 @@ const business: AreaText = {
       keywords: ["statistiche membri", "presenze", "gig suonati", "guadagnato", "dovuto", "ex membro"],
       related: ["analytics", "payouts-due", "my-money"],
       body: [
-        { type: "p", text: "La scheda **Membri** in fondo alle statistiche elenca ogni musicista con una riga come “{count} suonati · {count} in arrivo · {count} prove”, più i rifiuti e le risposte “in attesa” quando ce ne sono, i guadagni, un’etichetta “{amount} da ricevere” quando la band gli deve ancora dei soldi e un’etichetta “{amount} non confermati” finché un pagamento aspetta la sua conferma." },
+        { type: "p", text: "La scheda **Membri** in fondo alle statistiche elenca ogni musicista con una riga come “{count} suonati · {count} in arrivo · {count} prove”, più i rifiuti e le risposte “in attesa” quando ce ne sono, i compensi dell’anno, e quanto ha ricevuto, quanto gli è stato inviato e quanto la band gli deve ancora." },
         {
           type: "list",
           title: "Come conta",
@@ -1256,7 +1256,7 @@ const business: AreaText = {
             "In arrivo: gli stessi, ancora da venire.",
             "Prove: le prove passate che ha confermato, non annullate.",
             "Rifiutati: ogni evento a cui ha detto no. In attesa: gli eventi in arrivo a cui non ha risposto.",
-            "Ancora da pagare: il guadagnato meno quanto è stato segnato come pagato.",
+            "Ancora da ricevere: i compensi dell’anno meno quanto è stato inviato o ricevuto.",
           ],
         },
         { type: "p", text: "Prima ci sei tu, poi i membri attivi in base al numero di gig. Chi ha lasciato la band compare in fondo con **Ex membro**." },
@@ -1297,7 +1297,7 @@ const business: AreaText = {
           type: "roles",
           rows: [
             { role: "admin", text: "Crea, cambia, duplica, elimina e usa le checklist, e scrive le cose da fare sugli eventi." },
-            { role: "member", text: "Apre le Checklist dal profilo e le legge, senza **+** né **⋯**: una riga nella checklist dice che sono gli admin ad aggiungere le liste ai gig. Sugli eventi spunta le cose da fare." },
+            { role: "member", text: "Apre le Checklist dalla pagina **Band**, in **Cose da fare**, e le legge, senza **+** né **⋯**: una riga nella checklist dice che sono gli admin ad aggiungere le liste ai gig. Sugli eventi spunta le cose da fare." },
             { role: "deputy", text: "Nessuna checklist." },
           ],
         },
@@ -1394,7 +1394,7 @@ const business: AreaText = {
             "In cima alla sezione c’è **{done} di {total} completate**. Ogni riga mostra chi la fa e **Scade il {date}**, o **Era per il {date}** quando il suo giorno è passato.",
           ],
         },
-        { type: "p", text: "Tutti quelli dell’evento vedono le stesse cose da fare e le spunte si aggiornano per tutti. Quelle aperte contano nella preparazione allo show del gig, e il profilo conta quelle in scadenza questa settimana e quelle scadute." },
+        { type: "p", text: "Tutti quelli dell’evento vedono le stesse cose da fare, e le spunte si aggiornano per tutti. Quelle ancora aperte contano nella preparazione del gig, e nella pagina **Band** la riga **Cose da fare** dice quante scadono questa settimana o sono in ritardo." },
         { type: "p", text: "Chi riceve una cosa da fare ha una notifica, e la trova nella Home sotto **Tocca a te** ([[home-screen]]). Se ne riceve diverse in pochi minuti, arrivano in una sola: “3 cose da fare per te”. Darne una a sé stessi non manda nulla. Su un preventivo, i membri vengono avvisati quando è confermato." },
         { type: "p", text: "Senza segnale, una cosa da fare dice **In attesa di connessione** e parte da sola quando il segnale torna. Se non è stato possibile salvarla, resta nella pagina con **Riprova**." },
         {

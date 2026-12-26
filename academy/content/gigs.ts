@@ -724,7 +724,7 @@ const gigs: AreaModule = {
           title: 'Set it up (admins)',
           items: [
             'Open the gig and tap **OPEN** next to **RIDER & STAGE**.',
-            'Under **Technical rider**, tap **CREATE RIDER** if the gig has none.',
+            'Under **Technical rider**, tap **CREATE RIDER** if the gig has none. The buttons to send it come after this.',
             'Under **Stage plot**, tap **EDIT**. Under the plot, the first row of chips (**Add a musician**) adds an instrument: Vocals, Guitar, Bass, Keys, Drums, Percussion, Sax or Trumpet. The second row (**Add gear**) adds **Other musician**, a wedge, a speaker or a DI box, and a riser, a power drop, a mic stand or an IEM pack ([[stage-plot-risers-and-power]]). Hold an empty spot to get the same choices right there.',
             'Hold an item until it lifts, then drag it and let go; a quick swipe still scrolls the page. Tap an item to change its short code and caption, or to remove it. An **Other musician** starts with no code: the field shows ?? in gray until you type one. With a keyboard: Tab to an item, Enter to edit it, arrow keys to move it. Set **Layout name** and the stage’s width and depth, in your band’s [[stage-units|stage units]], then **SAVE PLOT**. **+ NEW LAYOUT** and **DELETE LAYOUT** manage several layouts. A new layout starts as a copy with a name of its own (Trio, then Trio 2), which you can change. With changes not saved yet, **+ NEW LAYOUT** and the other layouts’ tabs ask first (**Save your changes?**); while you edit, a tab opens that layout. After **DELETE LAYOUT**, tap **Undo** to put it back.',
             'Saving the plot fills the input list for you: each instrument adds its usual channels in desk order (Drums: Kick, Snare, OH L and OH R; Bass: one DI channel; a DI box: its own line). Removing an item removes its channels.',
@@ -1823,7 +1823,7 @@ const gigs: AreaModule = {
     },
     {
       id: 'gig-wizard-step1',
-      how: 'Open the web demo. Tap **Create** (the + in the bottom bar), then **New gig**. Type "Emma Parker" in **Client / promoter**, and pick **Wedding**: step 1 of the wizard.',
+      how: 'Open the web demo. Tap **Create** (the + in the bottom bar), then **New gig**. Type "Emma Parker" in **Client / promoter**, and pick **Wedding**: the one page.',
       role: 'admin',
       viewport: 'phone',
     },
@@ -1865,7 +1865,7 @@ const gigs: AreaModule = {
     },
     {
       id: 'payout-how-paid',
-      how: 'Open the web demo with the client of Hudson Valley Wedding marked as paid in full (capture.mjs sets it: until then the musicians’ shares are locked). Tap **Calendar**, then **Hudson Valley Wedding**, then **FEE & PAYOUTS** (on tablet, the **MONEY** tab). Tap **Pay** next to Lena P. and type a note.',
+      how: 'Open the web demo with the client of Hudson Valley Wedding marked as paid in full (capture.mjs sets it: until then the musicians’ shares are locked). Tap **Calendar**, then **Hudson Valley Wedding**, then **FEE & PAYOUTS** (on tablet, the **MONEY** tab). Tap **Mark as sent** next to Lena P. and type a note.',
       role: 'admin',
       viewport: 'phone',
     },

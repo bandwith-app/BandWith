@@ -439,7 +439,7 @@ const basics: AreaModule = {
     {
       id: "band-logo-and-details",
       title: "Change the band name, logo and home base",
-      summary: "Admins edit the band's logo, name, home base city and tagline from the menu.",
+      summary: "Admins edit the band’s logo, name, home base city and tagline on the Band page.",
       roles: ["admin"],
       kind: "task",
       keywords: ["logo", "band photo", "rename band", "home base", "tagline", "bio"],
@@ -448,8 +448,8 @@ const basics: AreaModule = {
         {
           type: "steps",
           items: [
-            "Open the menu (the last tab, or your photo at the top right of Home).",
-            "On the current band card, tap **Edit**.",
+            "Open the **Band** page (the last tab, or your photo at the top right of Home).",
+            "Under **The band**, tap **Band details**.",
             "Under **Band logo**, tap **Upload** (or **Change**) and pick an image. Tap the remove button (**Remove logo**) to take it off.",
             "Under **Calendar color**, leave **Automatic** or tap one of the colors. It marks the band's events on the calendar and on Home for members who play in more than one band ([[calendar-overview]]).",
             "Change the **Band name** if needed.",
@@ -458,10 +458,10 @@ const basics: AreaModule = {
             "Tap **Save details**, or **Cancel**.",
           ],
         },
-        { type: "p", text: "The logo shows on the band card, the band switcher and quote PDFs. The home base and tagline show under the band name in the menu." },
+        { type: "p", text: "The logo shows on the **Band** page, where you switch band, and on quote PDFs." },
         { type: "roles", rows: [
-          { role: "admin", text: "Sees **Edit** and **Band settings** on the band card." },
-          { role: "member", text: "Sees the band card without **Edit**. Can open **Members** to see the lineup." },
+          { role: "admin", text: "Sees **Band details** and **Prices & quotes** on the **Band** page." },
+          { role: "member", text: "Has neither of the two rows. Can open **Members** to see the lineup." },
         ] },
       ],
     },
@@ -1138,9 +1138,9 @@ const basics: AreaModule = {
           title: "Create the gig (about 4 minutes)",
           items: [
             "Tap **+** in the middle of the tab bar, then **New gig** ([[create-a-gig]]).",
-            "On **When and where**, set the date, times and **Venue name**.",
-            "On **Who and fees**, tap the musicians who play under **Customize** and type each one's **Fee**, or open **Fees** and tick **Fee to be discussed (TBD)** ([[gig-lineup-and-fees]]).",
-            "Add songs under **Setlist & songs** ([[build-a-setlist]]), then tap **Create gig**.",
+            "Pick the **Date**, check **Starts** and **Ends**, and search the **Place**.",
+            "Tap **Who plays** to choose the musicians and type each one’s **Fee** ([[gig-lineup-and-fees]]).",
+            "Add songs under **Setlist** ([[build-a-setlist]]), then tap **Create gig**.",
           ],
         },
         {

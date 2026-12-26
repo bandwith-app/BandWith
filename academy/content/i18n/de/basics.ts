@@ -432,7 +432,7 @@ const basics: AreaText = {
     {
       id: "band-logo-and-details",
       title: "Bandname, Logo und Heimatstadt ändern",
-      summary: "Admins bearbeiten im Menü Logo, Namen, Heimatstadt und Slogan der Band.",
+      summary: "Admins ändern Logo, Name, Heimatstadt und Slogan der Band auf der Seite Band.",
       roles: ["admin"],
       kind: "task",
       keywords: ["Logo", "Bandfoto", "Band umbenennen", "Heimatstadt", "Slogan", "Bio"],
@@ -441,8 +441,8 @@ const basics: AreaText = {
         {
           type: "steps",
           items: [
-            "Öffne das Menü (den letzten Tab oder dein Foto oben rechts auf Start).",
-            "Tippe auf der Karte der aktuellen Band auf **Ändern**.",
+            "Öffne die Seite **Band** (der letzte Tab oder dein Foto oben rechts auf Start).",
+            "Tippe unter **Die Band** auf **Banddaten**.",
             "Tippe unter **Band-Logo** auf **Hochladen** (oder **Ändern**) und wähle ein Bild. Mit dem Entfernen-Button (**Logo entfernen**) nimmst du es wieder heraus.",
             "Lass unter **Kalenderfarbe** **Automatisch** stehen oder tippe eine der Farben an. Sie kennzeichnet die Termine der Band im Kalender und auf Start für alle, die in mehr als einer Band spielen ([[calendar-overview]]).",
             "Ändere bei Bedarf den **Bandname**.",
@@ -451,10 +451,10 @@ const basics: AreaText = {
             "Tippe auf **Speichern** oder **Abbrechen**.",
           ],
         },
-        { type: "p", text: "Das Logo erscheint auf der Bandkarte, im Band-Wechsler und auf Angebots-PDFs. Heimatstadt und Slogan stehen im Menü unter dem Bandnamen." },
+        { type: "p", text: "Das Logo ist auf der Seite **Band** zu sehen, beim Wechseln der Band und auf den Angebots-PDFs." },
         { type: "roles", rows: [
-          { role: "admin", text: "Sieht auf der Bandkarte **Ändern** und **Band-Einstellungen**." },
-          { role: "member", text: "Sieht die Bandkarte ohne **Ändern**. Kann **Mitglieder** öffnen, um die Besetzung zu sehen." },
+          { role: "admin", text: "Sieht **Banddaten** und **Preise & Angebote** auf der Seite **Band**." },
+          { role: "member", text: "Hat diese beiden Zeilen nicht. Kann **Mitglieder** öffnen, um die Besetzung zu sehen." },
         ] },
       ],
     },
@@ -1131,9 +1131,9 @@ const basics: AreaText = {
           title: "Den Gig erstellen (etwa 4 Minuten)",
           items: [
             "Tippe auf **+** in der Mitte der Tab-Leiste und dann auf **Neuer Gig** ([[create-a-gig]]).",
-            "Lege bei **Wann und wo** Datum, Zeiten und **Name der Location** fest.",
-            "Tippe bei **Wer und Gagen** unter **Anpassen** die Musiker an, die spielen, und gib für jeden die **Gage** ein, oder öffne **Gagen** und hak **Gage noch offen** an ([[gig-lineup-and-fees]]).",
-            "Füge unter **Setlist & Songs** Songs hinzu ([[build-a-setlist]]) und tippe auf **Gig erstellen**.",
+            "Wähle das **Datum**, prüfe **Beginnt** und **Endet** und such den **Ort**.",
+            "Tippe auf **Wer spielt**, um die Musiker zu wählen und bei jedem **Gage** einzugeben ([[gig-lineup-and-fees]]).",
+            "Füge unter **Setlist** Songs hinzu ([[build-a-setlist]]) und tippe dann auf **Gig erstellen**.",
           ],
         },
         {

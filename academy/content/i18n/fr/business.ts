@@ -699,7 +699,7 @@ const business: AreaText = {
       keywords: ["contrats", "documents", "accord", "fiches techniques", "rider", "juridique"],
       related: ["create-a-contract", "send-a-contract", "contract-riders", "contract-statuses"],
       body: [
-        { type: "p", text: "Sur l’accueil, touche **Contrats & docs** sous **Outils du groupe**, ou ouvre ton profil et touche **Contrats & docs**." },
+        { type: "p", text: "Sur l’accueil, touche **Contrats & docs** sous **Outils du groupe**, ou touche **Contrats & docs** dans la page **Groupe**." },
         { type: "shot", id: "contracts-list", caption: "Contrats et documents : recherche, onglets, totaux et documents." },
         {
           type: "list",
@@ -857,7 +857,7 @@ const business: AreaText = {
           ],
         },
         { type: "p", text: "**Modifié depuis l’envoi** : un contrat que tu as modifié après l’avoir envoyé. Le client a encore la version envoyée avant : touche **Renvoyer**. Le PDF du client n’affiche jamais l’état, seulement la date à laquelle il a été créé." },
-        { type: "p", text: "Ton profil compte les documents encore à signer et les brouillons." },
+        { type: "p", text: "Dans la page **Groupe**, la ligne **Contrats & docs** dit combien sont encore à signer et combien sont des brouillons." },
       ],
     },
 
@@ -1018,7 +1018,7 @@ const business: AreaText = {
           title: "L’ouvrir",
           items: [
             "Sur l’accueil, touche **À venir** ou **Joué {year}**.",
-            "Ou touche ton avatar, puis **Mon argent**.",
+            "Ou, dans la page **Groupe**, touche **Mon argent** sous **Toi seulement**.",
             "Ou, sous **À vous**, touche **Ouvrir** sur **On te doit {amount}** : Mon argent s’ouvre sur ce concert.",
           ],
         },
@@ -1247,7 +1247,7 @@ const business: AreaText = {
       keywords: ["statistiques par membre", "présence", "concerts joués", "gagné", "dû", "ancien membre"],
       related: ["analytics", "payouts-due", "my-money"],
       body: [
-        { type: "p", text: "La carte **Membres** en bas des statistiques liste chaque musicien avec une ligne comme « {count} joués · {count} à venir · {count} répétitions », plus les refus et « sans réponse » s’il y en a, ses gains, une étiquette « {amount} dû » quand le groupe lui doit encore de l’argent, et une étiquette « {amount} non confirmé » tant qu’un paiement attend sa confirmation." },
+        { type: "p", text: "La carte **Membres** en bas des statistiques liste chaque musicien avec une ligne comme « {count} joués · {count} à venir · {count} répétitions », plus les refus et « sans réponse » s’il y en a, ses cachets de l’année, et ce qu’il a reçu, ce qui a été envoyé et ce que le groupe lui doit encore." },
         {
           type: "list",
           title: "Comment c’est compté",
@@ -1256,7 +1256,7 @@ const business: AreaText = {
             "À venir : la même chose, encore à venir.",
             "Répétitions : les répétitions passées qu’il a confirmées, non annulées.",
             "Refusés : chaque événement auquel il a dit non. Sans réponse : les événements à venir auxquels il n’a pas répondu.",
-            "Pas encore payé : le gagné moins ce qui a été marqué payé.",
+            "Encore dû : les cachets de l’année moins ce qui a été envoyé ou reçu.",
           ],
         },
         { type: "p", text: "Tu apparais en premier, puis les membres actifs par nombre de concerts. Les personnes qui ont quitté le groupe sont listées en dernier avec **Ancien membre**." },
@@ -1297,7 +1297,7 @@ const business: AreaText = {
           type: "roles",
           rows: [
             { role: "admin", text: "Crée, modifie, duplique, supprime et utilise les listes, et écrit les tâches des événements." },
-            { role: "member", text: "Ouvre les listes de tâches depuis son profil et les consulte, sans **+** ni **⋯** : une ligne dans la liste indique que ce sont les admins qui ajoutent les listes aux concerts. Sur les événements, il coche les tâches." },
+            { role: "member", text: "Ouvre les listes de tâches depuis la page **Groupe**, sous **Tâches**, et les consulte, sans **+** ni **⋯** : une ligne dans la liste indique que ce sont les admins qui ajoutent les listes aux concerts. Sur les événements, il coche les tâches." },
             { role: "deputy", text: "Pas de listes de tâches." },
           ],
         },
@@ -1394,7 +1394,7 @@ const business: AreaText = {
             "Le haut de la section indique **{done} sur {total} faites**. Chaque ligne montre qui s’en charge et **Échéance {date}**, ou **C’était pour le {date}** quand son jour est passé.",
           ],
         },
-        { type: "p", text: "Toutes les personnes de l’événement voient les mêmes tâches et les coches se mettent à jour pour tous. Les tâches ouvertes comptent dans la préparation du show du concert, et le profil compte celles dues cette semaine et en retard." },
+        { type: "p", text: "Tout le monde sur l’événement voit les mêmes tâches, et les coches se mettent à jour pour tous. Les tâches ouvertes comptent dans la préparation du concert, et dans la page **Groupe** la ligne **Tâches** dit combien arrivent à échéance cette semaine ou sont en retard." },
         { type: "p", text: "La personne à qui tu confies une tâche reçoit une notification, et la trouve sur l’accueil sous **À vous** ([[home-screen]]). Plusieurs tâches confiées en quelques minutes arrivent en une seule : « 3 tâches pour toi ». T’en confier une à toi n’envoie rien. Sur un devis, les membres sont prévenus une fois qu’il est confirmé." },
         { type: "p", text: "Sans réseau, une tâche indique **En attente de connexion** et part toute seule quand le réseau revient. Si elle n’a pas pu être enregistrée, elle reste sur la page, avec **Réessayer**." },
         {

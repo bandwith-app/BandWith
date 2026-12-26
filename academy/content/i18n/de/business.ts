@@ -699,7 +699,7 @@ const business: AreaText = {
       keywords: ["Verträge", "Dokumente", "Vereinbarung", "Rider", "rechtlich"],
       related: ["create-a-contract", "send-a-contract", "contract-riders", "contract-statuses"],
       body: [
-        { type: "p", text: "Tippe auf Start unter **Band-Werkzeuge** auf **Verträge & Docs** oder öffne dein Konto und tippe auf **Verträge & Docs**." },
+        { type: "p", text: "Tippe auf Start unter **Band-Werkzeuge** auf **Verträge & Docs** oder auf der Seite **Band** auf **Verträge & Docs**." },
         { type: "shot", id: "contracts-list", caption: "Verträge & Docs: Suche, Tabs, Summen und die Dokumente." },
         {
           type: "list",
@@ -857,7 +857,7 @@ const business: AreaText = {
           ],
         },
         { type: "p", text: "**Seit dem Senden geändert**: ein Vertrag, den du nach dem Senden bearbeitet hast. Der Kunde hat noch die zuvor gesendete Version: Tippe auf **Erneut senden**. Das PDF des Kunden zeigt nie den Status, nur das Datum, an dem es erstellt wurde." },
-        { type: "p", text: "Dein Konto zählt die Dokumente, die noch unterschrieben werden müssen, und die Entwürfe." },
+        { type: "p", text: "Auf der Seite **Band** sagt die Zeile **Verträge & Docs**, wie viele noch unterschrieben werden müssen und wie viele Entwürfe sind." },
       ],
     },
 
@@ -1018,7 +1018,7 @@ const business: AreaText = {
           title: "Öffnen",
           items: [
             "Tippe auf Start auf **Demnächst** oder **Gespielt {year}**.",
-            "Oder tippe auf deinen Avatar und dann auf **Mein Geld**.",
+            "Oder tippe auf der Seite **Band** unter **Nur du** auf **Mein Geld**.",
             "Oder tippe unter **Du bist dran** bei **Dir stehen {amount} zu** auf **Öffnen**: Mein Geld öffnet sich bei diesem Gig.",
           ],
         },
@@ -1246,7 +1246,7 @@ const business: AreaText = {
       keywords: ["Mitgliederstatistik", "Anwesenheit", "gespielte Gigs", "verdient", "geschuldet", "ehemaliges Mitglied"],
       related: ["analytics", "payouts-due", "my-money"],
       body: [
-        { type: "p", text: "Die Karte **Mitglieder** unten in den Statistiken listet jeden Musiker mit einer Zeile wie „{count} gespielt · {count} anstehend · {count} Proben“, dazu Absagen und „ohne Antwort“, falls es welche gibt, seine Einnahmen, ein Tag „{amount} offen“, wenn die Band ihm noch etwas schuldet, und ein Tag „{amount} nicht bestätigt“, solange eine Zahlung auf seine Bestätigung wartet." },
+        { type: "p", text: "Die Karte **Mitglieder** unten in den Statistiken listet jeden Musiker mit einer Zeile wie „{count} gespielt · {count} anstehend · {count} Proben“, dazu Absagen und „ohne Antwort“, falls es welche gibt, seine Gagen des Jahres und was er erhalten hat, was gesendet wurde und was die Band ihm noch schuldet." },
         {
           type: "list",
           title: "Wie gezählt wird",
@@ -1255,7 +1255,7 @@ const business: AreaText = {
             "Anstehend: dasselbe, aber noch bevorstehend.",
             "Proben: vergangene, nicht abgesagte Proben, denen er zugesagt hat.",
             "Abgesagt: jeder Termin, zu dem er Nein gesagt hat. Ohne Antwort: anstehende Termine, auf die er nicht geantwortet hat.",
-            "Noch nicht bezahlt: verdient minus das, was als bezahlt markiert ist.",
+            "Noch offen: die Gagen des Jahres minus das Gesendete oder Erhaltene.",
           ],
         },
         { type: "p", text: "Du stehst zuerst, dann die aktiven Mitglieder nach Zahl der Gigs. Wer die Band verlassen hat, steht zuletzt, mit **Ehemaliges Mitglied**." },
@@ -1296,7 +1296,7 @@ const business: AreaText = {
           type: "roles",
           rows: [
             { role: "admin", text: "Erstellt, ändert, dupliziert, löscht und verwendet Listen und schreibt die Aufgaben in Terminen." },
-            { role: "member", text: "Öffnet die To-do-Listen über das Konto und liest sie, ohne **+** oder **⋯**: Eine Zeile in der Liste sagt, dass Admins Listen zu Gigs hinzufügen. In Terminen hakt es Aufgaben ab." },
+            { role: "member", text: "Öffnet die To-do-Listen auf der Seite **Band** unter **Aufgaben** und liest sie, ohne **+** oder **⋯**: Eine Zeile in der Liste sagt, dass Admins Listen zu Gigs hinzufügen. In Terminen hakt es Aufgaben ab." },
             { role: "deputy", text: "Keine To-do-Listen." },
           ],
         },
@@ -1393,7 +1393,7 @@ const business: AreaText = {
             "Oben im Abschnitt steht **{done} von {total} erledigt**. Jede Zeile zeigt, wer sie macht, und **Fällig {date}** oder **War fällig am {date}**, wenn ihr Tag vorbei ist.",
           ],
         },
-        { type: "p", text: "Alle im Termin sehen dieselben Aufgaben, und die Haken aktualisieren sich für alle. Offene Aufgaben zählen in der Show-Bereitschaft des Gigs, und das Konto zählt die, die diese Woche fällig oder überfällig sind." },
+        { type: "p", text: "Alle im Termin sehen dieselben Aufgaben, und die Häkchen werden für alle aktualisiert. Offene Aufgaben zählen zur Vorbereitung des Gigs, und auf der Seite **Band** sagt die Zeile **Aufgaben**, wie viele diese Woche fällig oder überfällig sind." },
         { type: "p", text: "Wer eine Aufgabe bekommt, wird benachrichtigt und findet sie auf Start unter **Du bist dran** ([[home-screen]]). Mehrere innerhalb weniger Minuten kommen als eine Mitteilung: „3 Aufgaben für dich“. Gibst du dir selbst eine, wird nichts gesendet. Bei einem Angebot erfahren Mitglieder davon, sobald es bestätigt ist." },
         { type: "p", text: "Ohne Netz steht bei einer Aufgabe **Warte auf Verbindung**, und sie wird von selbst gesendet, sobald du wieder Netz hast. Eine, die sich nicht speichern ließ, bleibt auf der Seite, mit **Erneut versuchen**." },
         {

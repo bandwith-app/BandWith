@@ -707,7 +707,7 @@ const business: AreaModule = {
       keywords: ['contracts', 'documents', 'agreement', 'riders', 'legal'],
       related: ['create-a-contract', 'send-a-contract', 'contract-riders', 'contract-statuses'],
       body: [
-        { type: 'p', text: 'On Home, tap **Contracts & docs** under **Band tools**, or open your account hub and tap **Contracts & docs**.' },
+        { type: 'p', text: 'On Home, tap **Contracts & docs** under **Band tools**, or tap **Contracts & docs** on the **Band** page.' },
         { type: 'shot', id: 'contracts-list', caption: 'Contracts & docs: search, tabs, totals and the documents.' },
         {
           type: 'list',
@@ -865,7 +865,7 @@ const business: AreaModule = {
           ],
         },
         { type: 'p', text: '**Changed since you sent it**: a contract you edited after sending it. The client still has the version sent before: tap **Send again**. The client\'s PDF never shows the status, only the date it was made.' },
-        { type: 'p', text: 'Your account hub counts the documents still to sign and the drafts.' },
+        { type: 'p', text: 'On the **Band** page, the **Contracts & docs** row says how many are still to sign and how many are drafts.' },
       ],
     },
 
@@ -1026,7 +1026,7 @@ const business: AreaModule = {
           title: 'Open it',
           items: [
             'On Home, tap **Coming up** or **Played {year}**.',
-            'Or tap your avatar, then **My money**.',
+            'Or, on the **Band** page, tap **My money** under **Only you**.',
             "Or, under **Your turn**, tap **Open** on **You're owed {amount}**: My money opens on that gig.",
           ],
         },
@@ -1255,7 +1255,7 @@ const business: AreaModule = {
       keywords: ['member stats', 'attendance', 'gigs played', 'earned', 'owed', 'former member'],
       related: ['analytics', 'payouts-due', 'my-money'],
       body: [
-        { type: 'p', text: 'The **Members** card at the bottom of Analytics lists every musician with a line like "{count} played · {count} coming up · {count} rehearsals", plus declines and "awaiting reply" when there are any, their earnings, a "{amount} owed" tag when the band still owes them for gigs already played, and a "{amount} not confirmed" tag while a payment waits for their confirmation.' },
+        { type: 'p', text: 'The **Members** card at the bottom of Analytics lists every musician with a line like "{count} played · {count} coming up · {count} rehearsals", plus declines and "awaiting reply" when there are any, their fees for the year, and how much they received, what was sent and what the band still owes them.' },
         {
           type: 'list',
           title: 'How it counts',
@@ -1264,7 +1264,7 @@ const business: AreaModule = {
             'Coming up: the same, still to come.',
             'Rehearsals: past rehearsals they confirmed, not canceled.',
             'Declined: every event they said no to. Awaiting reply: upcoming events they have not answered.',
-            'Not paid yet: earned minus what was marked paid.',
+            'Still owed: the year’s fees minus what was sent or received.',
           ],
         },
         { type: 'p', text: 'You come first, then active members by number of gigs. People who left the band are listed last with **Former member**.' },
@@ -1305,7 +1305,7 @@ const business: AreaModule = {
           type: 'roles',
           rows: [
             { role: 'admin', text: 'Creates, changes, duplicates, deletes and uses lists, and writes the to-dos on events.' },
-            { role: 'member', text: 'Opens To-do lists from the account hub and reads them, without **+** or **⋯**: a line in the list says admins add lists to gigs. On events they tick to-dos off.' },
+            { role: 'member', text: 'Opens To-do lists from the **Band** page, under **To-dos**, and reads them, without **+** or **⋯**: a line in the list says admins add lists to gigs. On events they tick to-dos off.' },
             { role: 'deputy', text: 'No to-do lists.' },
           ],
         },
@@ -1402,7 +1402,7 @@ const business: AreaModule = {
             'The top of the section says **{done} of {total} done**. Each row shows who does it and **Due {date}**, or **Was due {date}** when its day has passed.',
           ],
         },
-        { type: 'p', text: 'Everyone on the event sees the same to-dos, and the ticks update for everyone. Open to-dos count in the gig’s show readiness, and the account hub counts the ones due this week and overdue.' },
+        { type: 'p', text: 'Everyone on the event sees the same to-dos, and the ticks update for everyone. Open to-dos count in the gig’s show readiness, and on the **Band** page the **To-dos** row says how many are due this week or overdue.' },
         { type: 'p', text: 'Whoever is given a to-do gets a notification, and finds it on Home under **Your turn** ([[home-screen]]). Several given within a few minutes arrive as one: "3 to-dos for you". Giving one to yourself sends nothing. On a quote, members are told once it is confirmed.' },
         { type: 'p', text: 'With no signal, a to-do says **Waiting for connection** and is sent by itself when the signal is back. One that could not be saved stays on the page, with **Try again**.' },
         {
@@ -1457,25 +1457,25 @@ const business: AreaModule = {
   shots: [
     {
       id: 'payouts-fee-sheet',
-      how: 'Open the web demo with the client of Hudson Valley Wedding marked as paid in full (capture.mjs sets it). Tap **Calendar**, then **Hudson Valley Wedding**, then **FEE & PAYOUTS** (on tablet, the **MONEY** tab): the band fee, **PAYOUTS DUE** and **Pay** on each musician still owed.',
+      how: 'Open the web demo with the client of Hudson Valley Wedding marked as paid in full (capture.mjs sets it). Tap **Calendar**, then **Hudson Valley Wedding**, then **FEE & PAYOUTS** (on tablet, the **MONEY** tab): the band fee, **PAYOUTS DUE** and **Mark as sent** on each musician still owed.',
       role: 'admin',
       viewport: 'phone',
     },
     {
       id: 'quote-wizard-review',
-      how: 'Home > tap + (Create) in the bottom bar > New quote > type "Rachel Kim" in Client name > Next > pick a date > Next. Capture step 3 (REVIEW & CONFIRM) with the Billing drawer open.',
+      how: 'Home > tap + (Create) in the bottom bar > New quote > type "Rachel Kim" in Client name > pick a date. Capture the one page with the total at the bottom.',
       role: 'admin',
       viewport: 'phone',
     },
     {
       id: 'quote-share',
-      how: 'Home > tap ACTIVE QUOTES > tap the "40th birthday party" draft > Share quote. Wait for the PDF preview, then scroll so Client language and Email are visible.',
+      how: 'Home > tap Quotes under Numbers > tap the "40th birthday party" draft > Send to client. Wait for the PDF preview, then scroll so Client language and Email are visible.',
       role: 'admin',
       viewport: 'phone',
     },
     {
       id: 'quote-client-confirmation',
-      how: 'Home > tap ACTIVE QUOTES > tap "Year-end gala" (Northwind, Discussing) > scroll to Client confirmation with the client message in Conversation.',
+      how: 'Home > tap Quotes under Numbers > tap "Year-end gala" (Northwind, Discussing). The client message in Conversation and the big Reply button in view.',
       role: 'admin',
       viewport: 'phone',
     },
@@ -1499,7 +1499,7 @@ const business: AreaModule = {
     },
     {
       id: 'my-money',
-      how: 'Open the web demo. Tap **PLAYED · {year}** (or the avatar, then **My money**): one gig paid by Zelle, one due, three coming up.',
+      how: 'Open the web demo. Tap **Played {year}** under Numbers: one gig paid by Zelle, one due, three coming up.',
       role: 'admin',
       viewport: 'phone',
     },
@@ -1511,7 +1511,7 @@ const business: AreaModule = {
     },
     {
       id: 'money-overview',
-      how: 'Home > Band tools > Analytics. Scroll to **Money in and out**: the six months by payment date and **Clients who owe**, with the late client first.',
+      how: 'Home > Band tools > Analytics. Scroll to **Money in and out**: the six months by payment date. At the top, **Clients owe you**, with the late client first.',
       role: 'admin',
       viewport: 'phone',
     },
