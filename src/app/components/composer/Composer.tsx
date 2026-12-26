@@ -116,7 +116,7 @@ export const ComposerShell: React.FC<ComposerShellProps> = ({
     >
       <div className="mx-auto w-full max-w-[1280px] px-8 flex flex-col gap-5">
         <header className="flex items-center gap-4 min-h-[56px] flex-wrap">
-          <IconButton label={closeLabel} icon={<X />} variant="outline" size="md" onClick={onClose} />
+          <IconButton label={closeLabel} icon={<X />} variant="outline" size="md" onClick={onClose} offlineMark />
           <div className="flex flex-col gap-1 min-w-0 flex-1">
             <h1 className="bw-h1 truncate">{title}</h1>
             {subline && <p className="bw-label-xs text-muted-foreground truncate">{subline}</p>}

@@ -415,6 +415,15 @@ export const RehearsalPollModal: React.FC<RehearsalPollModalProps> = ({
     setTitle(start.title);
     setNotes(start.notes);
     setTimeSlots(start.timeSlots);
+    // The week shown is the one of the first day proposed, not this one.
+    const firstDay = start.timeSlots.map((x) => x.proposed_date).sort()[0];
+    if (firstDay) {
+      const monday = new Date();
+      monday.setHours(12, 0, 0, 0);
+      monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7));
+      const weeks = Math.floor((new Date(`${firstDay}T12:00:00`).getTime() - monday.getTime()) / (7 * 86_400_000) + 0.02);
+      setWeekOffset(Math.min(8, Math.max(0, weeks)));
+    }
     setDaysChosen(false);
     setForEventId(initialProposal ? undefined : carry?.forEventId);
     // Switched here from "New rehearsal": start from what was typed there.

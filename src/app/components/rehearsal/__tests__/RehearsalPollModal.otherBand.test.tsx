@@ -77,6 +77,21 @@ describe("an admin opens another band's proposal", () => {
   });
 });
 
+describe('the days shown', () => {
+  it('open on the week of the first day proposed, not on this one', async () => {
+    const day = new Date();
+    day.setHours(12, 0, 0, 0);
+    // Thursday, two weeks on.
+    day.setDate(day.getDate() - ((day.getDay() + 6) % 7) + 14 + 3);
+    const iso = `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}`;
+    render(<RehearsalPollModal isOpen onClose={() => {}} bandId="bB" adminId="admin" initialProposal={{ ...proposal, options: [{ id: 'o1', proposed_date: iso, start_time: '20:00', end_time: '22:00' }] }} />);
+    await act(async () => {});
+    const days = within(screen.getAllByRole('group', { name: 'Days to vote on' })[0]).getAllByRole('button');
+    expect(days.map((d) => d.getAttribute('aria-pressed'))).toEqual(['false', 'false', 'false', 'true', 'false', 'false', 'false']);
+    expect(days[3].textContent).toContain(String(day.getDate()));
+  });
+});
+
 describe('Publish waits for that band to load (Claude #297 round 3)', () => {
   const withSlot = { ...proposal, options: [{ id: 'o1', proposed_date: '2099-12-07', start_time: '20:00', end_time: '22:00' }] };
   const publishButtons = () => screen.getAllByRole('button', { name: /Publish poll/ }) as HTMLButtonElement[];

@@ -87,8 +87,9 @@ test('@smoke Quotes: one total per currency, gig dates, search and filters (#150
 
 test('Home counts the same open quotes as the list (#155)', async ({ app }) => {
   await app.editDb((db) => addQuoteInEuros(db as Record<string, Row[]>));
-  // Draft, discussing and the one in euros: the accepted wedding is settled.
-  await expect(app.page.getByRole('button', { name: new RegExp(`^${escapeRe(app.t('ACTIVE QUOTES'))}: 3 ${escapeRe(app.t('Quotes'))}$`, 'i') }).filter({ visible: true }).first()).toBeVisible();
+  // Draft, discussing and the one in euros: the accepted wedding is settled. (A card where there is room,
+  // the line of numbers on a phone: only there the word under the number is in the name too.)
+  await expect(app.page.getByRole('button', { name: new RegExp(`^${escapeRe(app.t('ACTIVE QUOTES'))}: 3( ${escapeRe(app.t('Quotes'))})?$`, 'i') }).filter({ visible: true }).first()).toBeVisible();
   await openQuotes(app);
   const open = app.page.getByTestId('quotes-pipeline').filter({ visible: true }).first();
   await expect(open).toContainText(app.t('{count} open quotes', { count: 2 }));

@@ -300,7 +300,7 @@ test('@smoke @desktop offline: the day stays, and the app says it is offline', a
   if (!(await twoPane(app.page))) return;
   await plan(app);
   await app.page.context().setOffline(true);
-  await expect(app.page.getByRole('status').filter({ hasText: /offline/i }).first()).toBeVisible();
+  await expect(app.page.getByRole('status').getByText(/offline/i).first()).toBeVisible();
   await expect(day(app).getByTestId('next-up')).toContainText('Rooftop Session');
   await shot(app, 'day-offline');
   await app.page.context().setOffline(false);
@@ -475,7 +475,7 @@ test('@smoke @desktop a solo account: its own dates and pay, nobody else', async
   await shot(app, 'day-solo-empty');
   // The signal goes: there are still none, as read before, and one can be added.
   await app.page.context().setOffline(true);
-  await expect(app.page.getByRole('status').filter({ hasText: /offline/i }).first()).toBeVisible();
+  await expect(app.page.getByRole('status').getByText(/offline/i).first()).toBeVisible();
   await app.settle();
   await expect(firstDate).toBeVisible();
   await expect(own).not.toContainText(app.t('Couldn’t load your dates'));

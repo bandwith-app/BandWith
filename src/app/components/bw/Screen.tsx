@@ -5,6 +5,7 @@ import { ArrowLeft, ChevronRight, Search, X } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
 import { t } from '@/lib/i18n';
 import { RailHeaderActions, useRailAction, useRailBack, useRailHeaderSlot, useRailOwnsChrome, useRailSearch } from '@/lib/railActions';
+import { MARK_AT_THE_EDGE, OfflineDot, useOfflineNamed } from '@/app/components/bw/OfflineDot';
 import { useSheetDrag } from '@/app/components/bw/useSheetDrag';
 import { useWordFit, WORD_FIT_STEPS } from '@/app/components/bw/useWordFit';
 import { useRailLayout } from '@/lib/deviceRegions';
@@ -44,6 +45,8 @@ export interface IconButtonProps extends React.ButtonHTMLAttributes<HTMLButtonEl
   railIcon?: React.ReactNode;
   /** Unread count shown on the button in the iPhone Duo rail. */
   railBadge?: number;
+  /** The page's way back, or the last button of the top bar: with no signal and no bar it says so. */
+  offlineMark?: boolean | 'edge';
   /** Filled disc in the rail (defaults to the Filled variant). Closes never are. */
   railProminent?: boolean;
 }
@@ -84,12 +87,14 @@ export const IconButton = React.forwardRef<HTMLButtonElement, IconButtonProps>((
 IconButton.displayName = 'IconButton';
 
 const PlainIconButton = React.forwardRef<HTMLButtonElement, Omit<IconButtonProps, 'railIcon' | 'railBadge' | 'railProminent'>>(
-  ({ label, icon, variant = 'outline', size = 'md', className, type = 'button', ...rest }, ref) => (
+  ({ label, icon, variant = 'outline', size = 'md', className, type = 'button', offlineMark = false, ...rest }, ref) => {
+    const { name, off } = useOfflineNamed(label, !!offlineMark);
+    return (
     <button
       ref={ref}
       type={type}
-      aria-label={label}
-      title={label}
+      aria-label={name}
+      title={name}
       className={cn(
         'relative inline-flex items-center justify-center rounded-full shrink-0 transition-[transform,opacity]',
         'active:scale-[var(--press-scale,0.97)] disabled:opacity-40',
@@ -103,8 +108,10 @@ const PlainIconButton = React.forwardRef<HTMLButtonElement, Omit<IconButtonProps
       {...rest}
     >
       {icon}
+      {off && <OfflineDot className={cn(offlineMark === 'edge' && MARK_AT_THE_EDGE, variant === 'event' && 'bg-black text-white')} />}
     </button>
-  ),
+    );
+  },
 );
 PlainIconButton.displayName = 'PlainIconButton';
 
@@ -136,7 +143,7 @@ export const NavBackButton: React.FC<
 > = ({ label = t('Back'), onClick, icon, pane = false, keepTabs = false, ...rest }) => {
   const inRail = useRailBack(onClick, label, true, pane, false, keepTabs);
   if (inRail) return null;
-  return <IconButton label={label} icon={icon ?? <ArrowLeft />} onClick={onClick} {...rest} />;
+  return <IconButton label={label} icon={icon ?? <ArrowLeft />} onClick={onClick} offlineMark {...rest} />;
 };
 
 /**
@@ -388,7 +395,7 @@ export const ScreenHeader: React.FC<ScreenHeaderProps> = ({
         className={cn('bw-head-row flex items-center gap-3 min-h-11', collapse && 'sticky top-0 z-30 px-4 pb-2 bg-background')}
         style={collapse ? { paddingTop: 'calc(var(--safe-top) + 8px)' } : undefined}
       >
-        {showBack && <IconButton label={backLabel} icon={<ArrowLeft />} onClick={onBack} />}
+        {showBack && <IconButton label={backLabel} icon={<ArrowLeft />} onClick={onBack} offlineMark />}
         {collapse ? (
           <span
             aria-hidden
