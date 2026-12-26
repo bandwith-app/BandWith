@@ -42,6 +42,7 @@ import { StageManagerRow } from '@/app/components/event/StageManagerRow';
 import { personName } from '@/lib/personName';
 import { stageUnitsFor } from '@/lib/stageUnits';
 import { agreedFromQuote, differsFromAgreed, feeNoteOf } from '@/lib/gigAmount';
+import { StatusDot } from '@/app/components/bw/StatusDot';
 import { cn } from '@/app/components/ui/utils';
 import { useRailAction, useRailOwnsChrome } from '@/lib/railActions';
 import { DotText } from '@/app/components/bw';
@@ -187,6 +188,7 @@ import { useWaitingFees } from '@/app/hooks/useWaitingFees';
 import { withWaitingFees } from '@/lib/services/eventFees';
 import { useOverviewEdit, type OverviewToast } from '@/app/components/event/edit/useOverviewEdit';
 import { EventSpots, LINEUP_ON_PAGE, oneFrame, useEventSpotsReady } from '@/app/components/event/EventSpots';
+import { AlsoThatDay, alsoOn } from '@/app/components/event/AlsoThatDay';
 import { WhyYouAreHere } from '@/app/components/notifications/WhyYouAreHere';
 import { spot, spotScope, type SpotLoaded } from '@/lib/spotlight';
 import { EDIT_CARDS, type EditCard, type EditKind } from '@/lib/eventOverviewEdit';
@@ -1414,6 +1416,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   const stageRegia = useStageRegia({
     cue: regiaCue,
     eventId: isPersonalGig ? undefined : event.eventId,
+    bandId: isPersonalGig ? undefined : event.band_id,
     setlistId: event.setlistId,
     open: isStageOpen,
     isAdmin: canLead,
@@ -2472,7 +2475,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   const setlistLoadErrorCard = (
     <div className="bg-card rounded-[16px] p-4 flex flex-wrap items-center justify-between gap-3" role="alert">
       <span className="bw-body-md inline-flex items-center gap-2 min-w-0">
-        <AlertCircle className="w-4 h-4 shrink-0" />
+        <AlertCircle className="w-4 h-4 text-foreground shrink-0" />
         {t("Couldn't load the setlist")}
       </span>
       <PillButton variant="outline" size="sm" fullWidth={false} icon={<RotateCcw className="w-4 h-4" />} onClick={retrySetlist}>
@@ -3013,7 +3016,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
               )}
             </div>
             {offQuote && agreed && (
-              <span className="flex items-start gap-1.5 bw-body-sm -mt-2" data-testid="fee-card-off-quote">
+              <span className="flex items-start gap-1.5 bw-body-sm text-foreground -mt-2" data-testid="fee-card-off-quote">
                 <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden />
                 <span className="min-w-0">
                   {t('Not the {total} the client accepted', { total: formatCurrencyExact(agreed.total) })}
@@ -3161,8 +3164,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                   <span className="bw-body-sm text-muted-foreground">
                     {isRehearsal ? t('No one invited yet') : t('No musicians added yet')}
                   </span>
-                  <span className="bw-label-xs inline-flex items-center gap-1.5">
-                    <span aria-hidden className="w-2 h-2 rounded-full bw-dot-wait" />
+                  <span className="bw-label-xs inline-flex items-center gap-1.5 text-foreground">
+                    <StatusDot tone="wait" />
                     {t('UNASSIGNED')}
                   </span>
                 </span>
@@ -3286,7 +3289,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                   <span className="bw-label-sm text-muted-foreground">{t('LOADING SETLIST…')}</span>
                 ) : (
                   <span className="flex items-center justify-between gap-3 w-full">
-                    <span className="bw-label-sm inline-flex items-center gap-1.5">
+                    <span className="bw-label-sm text-foreground inline-flex items-center gap-1.5">
                       <AlertCircle className="w-3.5 h-3.5" />
                       {t('NO SETLIST ASSIGNED')}
                     </span>
@@ -4138,28 +4141,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                       <GigSetlistEditor draft={setlistDraft} templatesBandId={event.band_id} ownSetlistId={event.setlistId} onOpenSong={openSongPage} />
                     </div>
                   ) : numSongs > 0 ? (
-                    <ol className="bg-card rounded-[16px] px-4 py-1 flex flex-col">
-                      {setlistSongs.map((song, i) => {
-                        const open = openSongPage && song.songId ? () => openSongPage(song.songId!) : undefined;
-                        const Row = open ? 'button' : 'div';
-                        return (
-                          <li key={song.id || i} data-setlist-song={song.songId} className={cn(i > 0 && 'border-t border-border')}>
-                            <Row {...(open ? { type: 'button' as const, onClick: open } : {})} className="w-full flex items-center gap-4 py-3 text-left">
-                              <span className="bw-label-sm text-muted-foreground w-6 shrink-0 tabular-nums">{String(i + 1).padStart(2, '0')}</span>
-                              <span className="flex-1 min-w-0 flex flex-col">
-                                <span className="bw-body-md truncate">{song.title}</span>
-                                {song.artist && <span className="bw-label-xs text-muted-foreground truncate mt-1">{song.artist}</span>}
-                              </span>
-                              {song.key && <span className="bw-label-sm normal-case text-muted-foreground shrink-0">{song.key}</span>}
-                              {hasLyricsOrChart(song.lyrics, song.chart) && (
-                                <span className="bw-label-xs text-muted-foreground shrink-0">{t('LYRICS')}</span>
-                              )}
-                              {song.duration && <span className="bw-label-sm tabular-nums shrink-0 w-12 text-right">{song.duration}</span>}
-                            </Row>
-                          </li>
-                        );
-                      })}
-                    </ol>
+                    // The same list as on phones: its sets, and an arrow where a song opens.
+                    <SetlistReadOnly songs={previewSongs} onOpenSong={openSongPage} />
                   ) : (
                     <p className="bw-body-md text-muted-foreground">{t('No setlist yet')}</p>
                   )}
@@ -4245,6 +4228,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                 {/* Above the home indicator: what a notification lights. */}
                 <div role="group" aria-label={isQuote ? t('Are you free?') : isRehearsal ? t('Are you coming?') : t('Are you in?')} {...spot('answer')} data-spot-inset className="rounded-[24px] p-4">
                 <div className={cn('mx-auto w-full', tab ? 'max-w-[1120px] @min-[700px]:px-4' : 'max-w-[640px]')}>
+                  {/* A residency checks each of its nights itself. */}
+                  {!event.seriesId && <AlsoThatDay what={alsoOn(allEvents, { eventId: event.eventId, date: event.date }, t('Event'))} className="pb-2.5" />}
                   {showRsvpCard && event.seriesId ? (
                     <ResidencyAnswerBar
                       seriesId={event.seriesId}
@@ -4495,7 +4480,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                   // may well exist, so never "No setlist assigned", and no way to
                   // the Edit page, whose save would replace it with what it holds.
                   <div className="py-8 flex flex-col items-center justify-center text-center gap-3" role="alert">
-                    <AlertCircle className="w-8 h-8" />
+                    <AlertCircle className="w-8 h-8 text-foreground" />
                     <p className="bw-h3">{t("Couldn't load the setlist")}</p>
                     <PillButton
                       variant="outline"
@@ -4510,7 +4495,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                   </div>
                 ) : (
                   <div className="py-8 flex flex-col items-center justify-center text-center gap-3">
-                    <AlertCircle className="w-8 h-8" />
+                    <AlertCircle className="w-8 h-8 text-foreground" />
                     <p className="bw-h3">{t('No setlist assigned')}</p>
                     <p className="bw-body-sm text-muted-foreground max-w-[260px]">
                       {isAdmin
@@ -4588,10 +4573,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                                   </span>
                                 </span>
                                 <span className="flex items-center gap-1.5 bw-label-sm shrink-0">
-                                  <span
-                                    aria-hidden="true"
-                                    className={cn('w-2 h-2 rounded-full', r.status === 'available' ? 'bg-success' : r.status === 'unavailable' ? 'bg-destructive-solid' : 'bw-dot-wait')}
-                                  />
+                                  <StatusDot tone={r.status === 'available' ? 'yes' : r.status === 'unavailable' ? 'no' : 'wait'} />
                                   {t(deputyStatusLabel(r))}
                                 </span>
                               </button>

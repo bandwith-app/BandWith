@@ -221,9 +221,10 @@ export async function cachedAudio(refs: string[]): Promise<Set<string>> {
 /**
  * Download one song file onto the device, reporting progress (0–1, or null
  * when the size is unknown). A link that gives a web page instead of audio
- * (a private Drive file) is not kept.
+ * (a private Drive file) is not kept. `bandId`: whose it is, so it goes when I
+ * leave that band (offline/leftBands.ts).
  */
-export function downloadAudio(ref: string, onProgress?: (fraction: number | null) => void): Promise<DownloadResult> {
+export function downloadAudio(ref: string, onProgress?: (fraction: number | null) => void, bandId?: string | null): Promise<DownloadResult> {
   let run = inflight.get(ref);
   if (!run) {
     const listeners = new Set<(fraction: number | null) => void>();
@@ -239,10 +240,20 @@ export function downloadAudio(ref: string, onProgress?: (fraction: number | null
   }
   if (onProgress) run.listeners.add(onProgress);
   const listeners = run.listeners;
-  return run.promise.finally(() => {
-    if (onProgress) listeners.delete(onProgress);
-  });
+  return run.promise
+    .then(async (r) => {
+      if (r.ok && bandId) await noteBand(ref, bandId).catch(() => undefined);
+      return r;
+    })
+    .finally(() => {
+      if (onProgress) listeners.delete(onProgress);
+    });
 }
+
+const noteBand = async (ref: string, bandId: string) => {
+  const me = await sessionUserId();
+  if (me) await (await import('./savedAudioBands')).noteAudioBand(me, ref, bandId);
+};
 
 /** Downloads running now, by song file reference (one per song, whoever asked). */
 const inflight = new Map<string, { promise: Promise<DownloadResult>; listeners: Set<(fraction: number | null) => void> }>();

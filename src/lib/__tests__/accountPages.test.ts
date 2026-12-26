@@ -229,9 +229,11 @@ const NOT_PERSONAL: Record<string, string> = {
   'src/lib/posture.ts': 'device posture',
   'src/lib/practiceCountIn.ts': 'device setting',
   'src/lib/quoteConfirmFailures.ts': 'clears itself on the auth event',
+  'src/lib/quoteTravelCheck.ts': 'quote ids: the warning holds for whoever may open that quote',
   'src/lib/railActions.ts': 'mounted screens',
   'src/lib/signOutWipeState.ts': 'the sign-out itself',
   'src/lib/stageChrome.ts': 'screen state',
+  'src/lib/stageSong.ts': 'the song on the open Live, gone when it closes',
   'src/lib/units.ts': 'device setting',
   'src/app/components/event/useRehearsalSession.ts': 'reads whose session it is: the account is in its key',
 };

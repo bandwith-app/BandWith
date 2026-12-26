@@ -29,6 +29,7 @@ import {
   AlertTriangle,
   ChevronRight,
 } from '@/app/components/icons';
+import { StatusDot, type StatusTone } from '@/app/components/bw/StatusDot';
 import { cn } from '@/app/components/ui/utils';
 import { todayLocal } from '@/lib/dates';
 import { shareLink, openFile } from '@/lib/nativeFiles';
@@ -142,14 +143,8 @@ interface ContractsViewProps {
   stageUnits?: StageUnits;
 }
 
-/** Figma "Status": dot colour + Label/XS. */
-const STATUS_DOT: Record<ContractStatus, string> = {
-  draft: 'bg-accent-past',
-  sent: 'bg-info',
-  viewed: 'bw-dot-wait',
-  signed: 'bg-success',
-  expired: 'bg-destructive',
-};
+/** Out and not signed yet waits: an empty dot, read or not (the words say which). */
+const STATUS_DOT: Record<ContractStatus, StatusTone> = { draft: 'off', sent: 'wait', viewed: 'wait', signed: 'yes', expired: 'no' };
 
 /**
  * Status label for display (the status itself stays the stored value).
@@ -175,10 +170,7 @@ const useStatusLabel = (rider = false) => {
 /** Dec 22: where it stands in words ("Viewed Nov 14 · not signed yet"), the dot beside them. 12-20 #168: edited after it went out, it says so. */
 const StatusLine: React.FC<{ contract: Contract; status: ContractStatus; words: string }> = ({ contract, status, words }) => (
   <p className="flex items-start gap-2 bw-body-sm font-medium" data-testid="doc-status">
-    <span
-      className={cn('w-2 h-2 mt-1.5 rounded-full shrink-0', changedAfterSending(contract) ? 'bw-dot-wait' : STATUS_DOT[isRider(contract) && status === 'viewed' ? 'sent' : status] ?? 'bg-muted-foreground')}
-      aria-hidden
-    />
+    <StatusDot tone={changedAfterSending(contract) ? 'wait' : STATUS_DOT[status] ?? 'off'} className="mt-1.5" />
     <span className="min-w-0 [overflow-wrap:anywhere]">{words}</span>
   </p>
 );

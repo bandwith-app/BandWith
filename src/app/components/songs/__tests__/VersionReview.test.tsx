@@ -62,3 +62,17 @@ describe('a version with another chart', () => {
     expect(document.querySelectorAll('[data-bar]')).toHaveLength(4);
   });
 });
+
+describe('a version with other words', () => {
+  const words = 'One\nPaper {bv}(ooh){/bv} boats\n{v2}Hey{/v2}';
+  const showWords = (lyrics: string) =>
+    render(<VersionReview s={version({ lyrics }, { lyrics: words })} song={{ ...song, lyrics: words }} onBack={vi.fn()} onDone={vi.fn()} />);
+  it('says on how many lines who sings what is lost', () => {
+    showWords('One\nPaper (ooh) ships\nHey');
+    expect(screen.getByText('Who sings what changes on 1 line. Mark it again after you accept.')).toBeTruthy();
+  });
+  it('nothing lost, nothing said', () => {
+    showWords('Uno\nPaper (ooh) boats\nHo');
+    expect(screen.queryByText(/Who sings what/)).toBeNull();
+  });
+});

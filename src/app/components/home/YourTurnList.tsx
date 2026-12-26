@@ -238,6 +238,16 @@ function useRow(item: TurnItem, isAdmin: boolean, h: YourTurnHandlers): RowView 
         action: t('Confirm'),
         onAction: () => h.onPay(item.eventId, item.date ?? undefined),
       };
+    case 'notArrived':
+      return {
+        icon: <Wallet />,
+        title: item.name || t('Member'),
+        kind: t('Says it hasn’t arrived · {date}', { date: shortDate(item.since.slice(0, 10)) }),
+        meta: [gigMoney(item.amount, item.currency), item.title || t('Untitled Event')].join(' · '),
+        tone: 'muted',
+        action: t('Open', { context: 'verb' }),
+        onAction: () => h.onPay(item.eventId, item.date ?? undefined),
+      };
     case 'unconfirmed':
       return {
         icon: <Wallet />,

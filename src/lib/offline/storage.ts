@@ -642,9 +642,12 @@ export type BandRoles = Record<string, string>;
  * rows carry no client, price or colleagues' fees) and is dropped.
  */
 export const MY_SPACE_KEY = 'my_space';
-const ROLE_NEUTRAL_KEYS = ['user_profile', 'selected_band_id', MY_SPACE_KEY];
+/** Which band each recording saved here is of (savedAudioBands.ts), and the bands left whose copies still have to go (leftBands.ts). */
+export const SAVED_AUDIO_BANDS_KEY = 'saved_audio_bands';
+export const LEFT_BANDS_KEY = 'left_bands';
+const ROLE_NEUTRAL_KEYS = ['user_profile', 'selected_band_id', MY_SPACE_KEY, SAVED_AUDIO_BANDS_KEY, LEFT_BANDS_KEY];
 
-const cachedRolesKey = (userId: string) => getCacheKey(userId, 'global', 'cache_roles');
+export const cachedRolesKey = (userId: string) => getCacheKey(userId, 'global', 'cache_roles');
 
 type RolesChangedListener = (userId: string) => void;
 const rolesChangedListeners = new Set<RolesChangedListener>();

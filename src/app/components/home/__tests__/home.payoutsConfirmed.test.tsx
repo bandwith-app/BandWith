@@ -93,6 +93,19 @@ describe('Your turn: payouts sent and confirmed', () => {
     expect(h.onPay).toHaveBeenCalledWith('e1', '2026-12-06');
   });
 
+  it('an admin: a musician who says it hasn’t arrived, by name, opens that gig’s payouts', () => {
+    const h = handlers();
+    const items: TurnItem[] = [{ kind: 'notArrived', id: 'n1', eventId: 'e1', userId: 'a', name: 'Sam O.', title: 'Hudson Valley Wedding', date: '2026-12-06', amount: 250, since: '2026-12-09T10:00:00Z', sortKey: 'a' }];
+    render(<YourTurnList items={items} isAdmin handlers={h} />);
+    const row = screen.getByRole('listitem');
+    expect(row.textContent).toContain('Sam O.');
+    expect(row.textContent).toMatch(/Says it hasn’t arrived · Dec\s9/);
+    expect(row.textContent).toMatch(/250.*Hudson Valley Wedding/);
+    expect(row.textContent).not.toContain('not confirmed');
+    fireEvent.click(within(row).getByRole('button', { name: /^Open: Sam O\./ }));
+    expect(h.onPay).toHaveBeenCalledWith('e1', '2026-12-06');
+  });
+
   it('an admin: a locked gig says what it waits for instead of "Mark as sent"', () => {
     const h = handlers();
     const items: TurnItem[] = [{ kind: 'payout', id: 'p1', eventId: 'e1', title: 'Fall Fest', date: '2026-11-20', total: 1800, people: 4, locked: true, sortKey: 'a' }];

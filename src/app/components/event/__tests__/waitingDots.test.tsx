@@ -12,20 +12,20 @@ afterEach(cleanup);
 describe('what waits is told without its color', () => {
   it.each(['pending', 'maybe'] as const)('an answer still open (%s) has an empty ring and its word, a yes a full dot', (status) => {
     const { container, rerender } = render(<LineupStatusTag status={status} />);
-    expect(container.querySelector('.bw-dot-wait')).toBeTruthy();
+    expect(container.querySelector('[data-status="wait"].border-current')).toBeTruthy();
     expect(container.textContent).toBe(status === 'maybe' ? 'Maybe' : 'Pending');
     rerender(<LineupStatusTag status="in" />);
-    expect(container.querySelector('.bw-dot-wait')).toBeNull();
+    expect(container.querySelector('[data-status="wait"].border-current')).toBeNull();
     expect(container.textContent).toBe('In');
   });
 
   it('the gig’s lineup: the same', () => {
     const member = { id: 'm1', name: 'June', role: 'Bass', initials: 'J', status: 'pending' } as unknown as ResolvedMember;
     const { container, rerender } = render(<MemberRow member={member} />);
-    expect(container.querySelector('.bw-dot-wait')).toBeTruthy();
+    expect(container.querySelector('[data-status="wait"].border-current')).toBeTruthy();
     expect(screen.getByText('PENDING')).toBeTruthy();
     rerender(<MemberRow member={{ ...member, status: 'confirmed' }} />);
-    expect(container.querySelector('.bw-dot-wait')).toBeNull();
+    expect(container.querySelector('[data-status="wait"].border-current')).toBeNull();
   });
 
   it('a tile with something wrong has its icon; one in order has none', () => {

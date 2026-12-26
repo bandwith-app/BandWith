@@ -324,7 +324,7 @@ export const DayConflictHint: React.FC<{ value: string; events?: DatePickerEvent
   if (!conflict) return null;
   return (
     <p role="status" className={cn('flex items-start gap-2 bw-body-sm text-foreground', className)}>
-      <AlertTriangle className="w-4 h-4 shrink-0 mt-px" aria-hidden />
+      <AlertTriangle className="w-4 h-4 shrink-0 mt-px text-foreground" aria-hidden />
       <span>
         {dayHasKind(conflict.day, conflict.kind)}
         {conflict.nextFree && conflict.nextFreeLabel && (

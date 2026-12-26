@@ -200,7 +200,7 @@ export const PayoutSheet: React.FC<{
     >
       <div className="dark flex flex-col gap-4">
         {old && (
-          <p role="status" className="flex items-start gap-2 bw-body-sm">
+          <p role="status" className="flex items-start gap-2 bw-body-sm text-foreground">
             <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden />
             <span className="min-w-0">{oldLine}</span>
           </p>

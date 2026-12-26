@@ -74,9 +74,7 @@ describe('no orange among the elements', () => {
   });
 
   it('nothing tells itself apart by the warning color: it is the ink', () => {
-    // Fee & payouts still names it (its own branch changes it): the same ink as the words around it.
     const found = src
-      .filter(({ path }) => path !== 'src/app/components/event/FeePayoutsContent.tsx')
       .flatMap(({ path, text }) => [...text.matchAll(/\b(bg|text|border|ring|fill|stroke)-warning\b|var\(--(warning|amber)\)/g)].map((m) => `${path}: ${m[0]}`))
       .filter((f) => !f.startsWith('src/styles/theme.css'));
     expect(found).toEqual([]);

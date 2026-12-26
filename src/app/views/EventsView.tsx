@@ -1263,6 +1263,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
         value={live && feeNum > 0 && badge !== 'REHEARSAL' ? { label: getFeeLabel(event) === 'YOUR FEE' ? t('YOUR FEE') : t('FEE'), text: getDisplayFee(event) } : undefined}
         label={draftOf ? t('{title}, draft, only you can see it', { title: event.title }) : undefined}
         selected={!!selectedEventId && event.eventId === selectedEventId}
+        raised={issues.length > 0 && warningPopoverId === event.id}
         onOpen={() => (residency && onOpenResidency ? onOpenResidency(event.seriesId!) : onEventClick(event))}
         facts={
           <>
@@ -1349,7 +1350,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
                       onEventClick(event);
                     }}
                   >
-                    <span className="w-1.5 h-1.5 rounded-full bg-current shrink-0" />
+                    <span aria-hidden className="w-1.5 h-1.5 rounded-full bg-foreground shrink-0" />
                     <span className="bw-body-sm flex-1">{w.label}</span>
                     {canEdit && <ArrowUpRight className="w-3 h-3 shrink-0 text-muted-foreground" aria-hidden />}
                   </button>

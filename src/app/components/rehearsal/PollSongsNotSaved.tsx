@@ -33,7 +33,7 @@ export const PollSongsNotSaved: React.FC<{ eventId: string | null | undefined; o
     <div className="bg-card rounded-[16px] p-4 flex flex-col gap-3" role="status">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <span className="bw-body-md inline-flex items-center gap-2 min-w-0">
-          <AlertCircle className="w-4 h-4 shrink-0" />
+          <AlertCircle className="w-4 h-4 text-foreground shrink-0" />
           {waiting.songIds.length === 1 ? t('1 song not saved yet') : t('{count} songs not saved yet', { count: waiting.songIds.length })}
         </span>
         <PillButton variant="outline" size="sm" fullWidth={false} loading={saving} icon={<RotateCcw className="w-4 h-4" />} onClick={tryAgain}>

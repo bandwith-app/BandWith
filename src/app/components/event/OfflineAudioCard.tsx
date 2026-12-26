@@ -100,7 +100,7 @@ export const OfflineAudioCard: React.FC<{ songs: { title: string; audio?: string
           {allReady ? (
             <CheckCircle2 className="w-5 h-5 shrink-0 text-success mt-0.5" aria-hidden />
           ) : failed.length > 0 && !downloading ? (
-            <AlertTriangle className="w-5 h-5 shrink-0 mt-0.5" aria-hidden />
+            <AlertTriangle className="w-5 h-5 shrink-0 text-foreground mt-0.5" aria-hidden />
           ) : (
             <Download className="w-5 h-5 shrink-0 text-muted-foreground mt-0.5" aria-hidden />
           )}

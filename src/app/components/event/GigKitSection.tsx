@@ -335,7 +335,7 @@ export const GigKitSection: React.FC<{
           onClose={() => setOpen(false)}
           title={name}
           zIndex={110}
-          footer={canEdit ? <PillButton variant="white" onClick={() => setPicking(true)}>{t('Change the kit')}</PillButton> : undefined}
+          footer={canEdit ? <PillButton variant="outline" onClick={() => setPicking(true)}>{t('Change the kit')}</PillButton> : undefined}
         >
           <div className="dark flex flex-col gap-4">{gigKits.length > 0 ? lists : <p className="bw-body-md text-muted-foreground">{t('No gear kit on this gig')}</p>}</div>
         </BwSheet>

@@ -338,14 +338,6 @@ html.is-native:not(.is-android)[data-keyboard="open"][data-keyboard-covers] {
   --ease-in-out: var(--ease-in-out);
 }
 
-/* ═══ Waiting ═══
-   The dot of something that waits (no answer yet, maybe, sent and not confirmed): an empty ring in
-   the color of the words beside it, never told from a full dot by its color alone. */
-.bw-dot-wait {
-  background-color: transparent;
-  box-shadow: inset 0 0 0 1.5px currentColor;
-}
-
 /* ═══ Pill ink and error red, by surface ═══
    Outline, ghost and danger pills (PillButton) draw in --bw-pill-ink and
    --bw-pill-danger, falling back to foreground and destructive. A dark sheet

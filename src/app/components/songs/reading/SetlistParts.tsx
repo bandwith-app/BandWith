@@ -70,11 +70,23 @@ export const NextCard: React.FC<{ set: SongInSetlist; onTurn: (dir: 1 | -1) => v
   );
 };
 
+/** The seconds left until `until`, for a wait that is read from a music stand. */
+const useSecondsLeft = (until: number, on: boolean) => {
+  const [, again] = React.useReducer((n: number) => n + 1, 0);
+  React.useEffect(() => {
+    if (!on) return;
+    const id = window.setInterval(again, 250);
+    return () => window.clearInterval(id);
+  }, [on]);
+  return Math.max(1, Math.ceil((until - Date.now()) / 1000));
+};
+
 /** Between two songs: the one that is about to start, and the way to stop it, where the count's own Stop comes next. */
 export const SoonCard: React.FC<{ set: SongInSetlist; start: SetlistStart; className?: string }> = ({ set, start, className }) => {
   const t = useT();
   const place = usePlaceInSet();
   const nothing = start.state === 'nothing';
+  const left = useSecondsLeft(start.until, nothing);
   const title = nothing ? t('Nothing to play here') : t('Starts by itself');
   return (
     <div data-song-soon={start.state} role="group" aria-label={title} className={cn('rounded-[20px] border border-border bg-card text-card-foreground pl-3 pr-2 h-16 flex items-center gap-3', className)}>
@@ -82,7 +94,7 @@ export const SoonCard: React.FC<{ set: SongInSetlist; start: SetlistStart; class
         {nothing ? <SkipForward className="w-6 h-6" /> : <Play className="w-6 h-6" />}
       </span>
       <span className="flex-1 min-w-0 flex flex-col gap-0.5">
-        <span className="bw-label-md normal-case truncate">{title}</span>
+        <span className="bw-label-md normal-case truncate">{nothing ? t('Goes on in {n} s', { n: left }) : title}</span>
         <span className="bw-body-sm text-muted-foreground truncate">{nothing && set.next ? t('Next: {title}', { title: set.next.title }) : `${place(set.index + 1, set.total)} · ${set.name}`}</span>
       </span>
       <IconButton label={t('Stop')} icon={<Square />} className="border-border" onClick={start.stop} />

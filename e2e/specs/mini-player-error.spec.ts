@@ -1,5 +1,5 @@
 import { test, expect, type App } from '../fixtures';
-import { openRepertoire, openSong, songPage, playRecording } from '../support/songs';
+import { openRepertoire, openSong, openSongMenus, playRecording, songPage } from '../support/songs';
 
 /**
  * Owner 12-02 (iPad, three panes): the mini player's error read "Can't play
@@ -7,6 +7,9 @@ import { openRepertoire, openSong, songPage, playRecording } from '../support/so
  * 403 to an <audio> from any other site, so in a browser a Drive recording
  * can't play: the whole message shows, wrapped, inside the screen, and on a
  * two-page Duo the player stays on one page, never across the fold.
+ *
+ * Repertoire 2.0: on the song's own page the message is on the page (the mini
+ * player stays out of the way there); leaving the page, the mini player says it.
  */
 
 const DRIVE = 'https://drive.google.com/file/d/1abcdefghijklmnopqrstu/view';
@@ -35,8 +38,20 @@ test('@smoke a Drive recording that can’t play: the whole message, inside the 
   await openSong(app, 'Paper Boats');
   await playRecording(app);
 
-  const player = app.page.getByRole('region', { name: app.t('Now playing') });
   const msg = app.t("Google Drive doesn't let other sites play its files. Open it in Drive, or upload the recording (MP3, M4A…) to the song.");
+  const player = app.page.getByRole('region', { name: app.t('Now playing') });
+  // On its page: the whole message, and the link.
+  await openSongMenus(app);
+  const said = songPage(app).locator('[data-song-error]');
+  await expect(said.getByRole('alert')).toHaveText(msg, { timeout: 15_000 });
+  await app.settle();
+  expect(await said.getByRole('alert').evaluate((el) => el.scrollWidth <= el.clientWidth + 1 && getComputedStyle(el).textOverflow !== 'ellipsis')).toBe(true);
+  await expect(said.getByRole('button', { name: app.t('Open the link') })).toBeInViewport({ ratio: 0.99 });
+  await expect(player).toHaveCount(0);
+  await app.check('song page, Drive error');
+  await songPage(app).getByRole('button', { name: app.t('Back'), exact: true }).first().click();
+  await app.settle();
+  await expect(songPage(app)).toHaveCount(0);
   const alert = player.getByRole('alert');
   await expect(alert).toHaveText(msg, { timeout: 15_000 });
   await app.settle();

@@ -725,7 +725,7 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
           ))}
         </ul>
       )}
-      {heard.audio_url && isStoredSongFile(heard.audio_url) && <SavedAudioRow key={heard.audio_url} audioUrl={heard.audio_url} />}
+      {heard.audio_url && isStoredSongFile(heard.audio_url) && <SavedAudioRow key={heard.audio_url} audioUrl={heard.audio_url} bandId={current.audio_url ? current.band_id : lent?.recordingBandId} />}
       {isAdmin && (
         <PillButton size="md" variant="outline" fullWidth={false} className="self-start" icon={<Plus className="w-4 h-4" />} onClick={() => edit('files')}>
           {t('Add a file')}
@@ -742,7 +742,12 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
     </>
   );
   const partsSheet = isAdmin && (scoresOn || ownDigital) && (
-    <ScorePartsSheet open={partsOpen} onClose={() => setPartsOpen(false)} song={current} score={ownDigital} onSongChanged={saved} onAdded={() => (reading ? read.show('score') : pickView('score'))} onAddPdf={() => {
+    <ScorePartsSheet open={partsOpen} onClose={() => setPartsOpen(false)} song={current} score={ownDigital} onSongChanged={saved} onAdded={() => {
+      if (!reading) return pickView('score');
+      // Out of Files, to the part just added.
+      setFilesOpen(false);
+      read.show('score');
+    }} onAddPdf={() => {
       setPartsOpen(false);
       edit('files');
     }} />

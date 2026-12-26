@@ -4,7 +4,7 @@ import { test, expect, type App } from '../fixtures';
 import { openEvent, SEED } from '../support/flows';
 import { cutText, largeText } from '../support/largeText';
 import { becomeMember, secondDevice } from '../support/twoDevices';
-import { openRepertoire, openSong, songPage } from '../support/songs';
+import { editorPart, openRepertoire, openSongEditor } from '../support/songs';
 
 /**
  * Lyrics in two taps (owner, 12-22): Find lyrics opens a web search with the
@@ -53,23 +53,18 @@ async function fits(app: App) {
   expect(await app.page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
 }
 
+/** The words part of the editor, for a song with none yet. */
 async function openEditorEmpty(app: App) {
   await openRepertoire(app);
-  await openSong(app, 'Superstition');
-  await songPage(app).getByRole('button', { name: app.t('Editor'), exact: true }).click();
-  await app.settle();
-  await editor(app).getByRole('group', { name: app.t('Editor mode') }).getByRole('button', { name: app.t('Easy'), exact: true }).click();
+  await openSongEditor(app, 'Superstition', 'Words');
 }
 
+/** The editor as it opens: Details, with Find lyrics and Paste lyrics for the words (Repertoire 2.0). */
 async function openEditor(app: App, title = 'Paper Boats') {
   await openRepertoire(app);
-  await openSong(app, title);
-  await songPage(app).getByRole('button', { name: app.t('Editor'), exact: true }).click();
-  await app.settle();
-  await expect(editor(app)).toBeVisible();
-  await editor(app).getByRole('group', { name: app.t('Editor mode') }).getByRole('button', { name: app.t('Easy'), exact: true }).click();
-  await editor(app).getByRole('button', { name: app.t('Edit the words'), exact: true }).click();
+  await openSongEditor(app, title);
 }
+const wordsBox = (app: App) => editor(app).getByRole('textbox', { name: app.t('Lyrics'), exact: true });
 
 /**
  * Every line as Live lights it: seen in a frame at `to`, not yet three frames before, at `from`. On a quiet machine
@@ -106,8 +101,10 @@ test.describe('Find and paste lyrics', () => {
     await openEditor(app);
     await stub(app, COPIED);
     const ed = editor(app);
-    const words = ed.getByRole('textbox', { name: app.t('Lyrics'), exact: true });
+    const words = wordsBox(app);
+    await editorPart(app, 'words');
     const before = await words.inputValue();
+    await editorPart(app, 'details');
 
     const find = ed.getByRole('button', { name: app.t('Find lyrics'), exact: true });
     await find.scrollIntoViewIfNeeded();
@@ -132,7 +129,8 @@ test.describe('Find and paste lyrics', () => {
     await expect(words).toHaveValue(/^# Verse 1\nHarbor lanterns[\s\S]*# Chorus\nHold the light[\s\S]*# Verse 2\nSilver[\s\S]*# Chorus\nHold the light[^\n]*\nTill the morning comes again$/);
     await shot(app, info, 'lyrics-in');
 
-    await app.page.locator('[data-lyrics-undo]').filter({ visible: true }).getByRole('button', { name: app.t('Undo'), exact: true }).click();
+    // The editor's Undo, over the words, takes the pasted ones out again.
+    await ed.getByRole('button', { name: app.t('Undo'), exact: true }).click();
     await expect(words).toHaveValue(before);
   });
 
@@ -144,7 +142,7 @@ test.describe('Find and paste lyrics', () => {
     await app.page.keyboard.type('Morning on the river line', { delay: 20 });
     await expect(box).toBeFocused();
     await expect(box).toHaveValue('Morning on the river line');
-    await editor(app).getByRole('button', { name: app.t('Place chords'), exact: true }).click();
+    await editor(app).locator('[data-chord-button]').filter({ visible: true }).click();
     await expect(editor(app).getByRole('button', { name: 'Morning', exact: true })).toBeVisible();
   });
 
@@ -166,8 +164,7 @@ test.describe('Find and paste lyrics', () => {
     await app.page.reload();
     await app.settle();
     await openRepertoire(app);
-    await openSong(app, 'Paper Boats');
-    await songPage(app).getByRole('button', { name: app.t('Editor'), exact: true }).click();
+    await openSongEditor(app, 'Paper Boats');
     await expect(editor(app).getByLabel(app.t('Title'), { exact: true })).toHaveValue('Paper Boats (live)');
     await expect(app.page.locator('[data-kept-edit]').filter({ visible: true })).toBeVisible();
     await shot(app, info, 'lyrics-kept');
@@ -180,7 +177,7 @@ test.describe('Find and paste lyrics', () => {
     await openEditor(app);
     await stub(app, COPIED);
     await largeText(app);
-    expect(await cutText(editor(app).locator('[data-lyrics-tools]')), 'the buttons over the words').toEqual([]);
+    expect(await cutText(editor(app).locator('[data-find-paste]')), 'the buttons for the words').toEqual([]);
     await editor(app).getByRole('button', { name: app.t('Paste lyrics'), exact: true }).click();
     const sheet = app.page.getByRole('dialog', { name: app.t('Paste lyrics') });
     await expect(sheet.locator('[data-lyrics-preview]')).toBeVisible();
@@ -227,14 +224,17 @@ async function timedSong(app: App, over: Record<string, unknown> = {}) {
   await app.open();
 }
 
-/** Picks the .lrc in the editor; the preview shows its times. */
-async function pickLrc(app: App) {
+/** The sheet of Import: what it found in the file, each part taken or left. */
+const importSheet = (app: App) => app.page.getByRole('dialog').filter({ has: app.page.getByTestId('import-sheet') }).last();
+
+/** Picks the .lrc from Import, in Lyrics & chords; the preview shows its times. */
+async function pickLrc(app: App, body = LRC, name = 'superstition.lrc') {
+  await editor(app).getByRole('button', { name: app.t('Import', { context: 'verb' }), exact: true }).click();
+  const sheet = importSheet(app);
   const chosen = app.page.waitForEvent('filechooser');
-  await editor(app).getByRole('button', { name: app.t('From a file'), exact: true }).click();
-  const sheet = app.page.getByRole('dialog', { name: app.t('Import chords and lyrics') });
   await sheet.getByRole('button', { name: app.t('Choose a file'), exact: true }).click();
-  await (await chosen).setFiles({ name: 'superstition.lrc', mimeType: 'application/octet-stream', buffer: Buffer.from(LRC) });
-  await expect(sheet.getByText(app.t('{n} lines with their times: Live lights them by itself.', { n: 4 }))).toBeVisible();
+  await (await chosen).setFiles({ name, mimeType: 'application/octet-stream', buffer: Buffer.from(body) });
+  await expect(sheet.locator('[data-line-times]')).toContainText(app.t('{n} lines with their times: Live lights them by itself.', { n: body.match(/^\[\d\d:\d\d\.\d\d\]./gm)!.length }));
   return sheet;
 }
 const savedSong = async (app: App) => (await app.readDb()).songs.find((s) => s.title === 'Superstition')! as Record<string, unknown>;
@@ -244,13 +244,14 @@ test.describe('A .lrc file', () => {
     test.slow();
     await timedSong(app);
     const before = (await savedSong(app)).lyrics;
-    await openEditor(app, 'Superstition');
+    await openRepertoire(app);
+    await openSongEditor(app, 'Superstition', 'Words');
     const sheet = await pickLrc(app);
     await expect(sheet.getByText(app.t('The song has these words already: add only the times, and your words and chords stay as they are.'))).toBeVisible();
     await shot(app, info, 'lrc-preview');
     await fits(app);
-    await sheet.getByRole('button', { name: app.t('Add only the times'), exact: true }).click();
-    await expect(app.page.locator('[data-lyrics-undo]').filter({ visible: true })).toContainText(app.t('The line times are in.'));
+    await sheet.getByRole('button', { name: app.t('Add to the song'), exact: true }).click();
+    await expect(app.page.getByText(app.t('Added. Save to keep it'))).toBeVisible();
     await shot(app, info, 'lrc-in');
     await editor(app).getByRole('button', { name: app.t('Save'), exact: true }).click();
     await expect.poll(async () => (await savedSong(app)).line_timing as object | null).toMatchObject({ at: [4, 6, 18, 24], from: 'lrc' });
@@ -285,12 +286,8 @@ test.describe('A .lrc file', () => {
     const lrc = at.map((s, i) => `[00:${s.toFixed(2).padStart(5, '0')}]${words[i]}`).join('\n');
     await timedSong(app, { lyrics: '', duration_seconds: 32, audio_url: ferry.audio_url, tempo_map: ferry.tempo_map, first_downbeat_ms: ferry.first_downbeat_ms });
     await openEditorEmpty(app);
-    const chosen = app.page.waitForEvent('filechooser');
-    await editor(app).getByRole('button', { name: app.t('From a file'), exact: true }).click();
-    const sheet = app.page.getByRole('dialog', { name: app.t('Import chords and lyrics') });
-    await sheet.getByRole('button', { name: app.t('Choose a file'), exact: true }).click();
-    await (await chosen).setFiles({ name: 'song.lrc', mimeType: 'application/octet-stream', buffer: Buffer.from(lrc) });
-    await sheet.getByRole('button', { name: app.t('Use lyrics and times'), exact: true }).click();
+    const sheet = await pickLrc(app, lrc, 'song.lrc');
+    await sheet.getByRole('button', { name: app.t('Add to the song'), exact: true }).click();
     await editor(app).getByRole('button', { name: app.t('Save'), exact: true }).click();
     await expect.poll(async () => (await savedSong(app)).line_timing as object | null).toMatchObject({ from: 'lrc', ms: at.map((s) => s * 1000) });
 
@@ -348,10 +345,10 @@ test.describe('A .lrc file', () => {
     await timedSong(app, { bpm: null, lyrics: '' });
     await openEditorEmpty(app);
     const sheet = await pickLrc(app);
-    const use = sheet.getByRole('button', { name: app.t('Use lyrics and times'), exact: true });
-    await expect(use).toBeDisabled();
+    const use = sheet.getByRole('button', { name: app.t('Add to the song'), exact: true });
+    await expect(use).toHaveAttribute('aria-disabled', 'true');
     await sheet.getByLabel('BPM', { exact: true }).fill('120');
-    await expect(use).toBeEnabled();
+    await expect(use).not.toHaveAttribute('aria-disabled');
     await largeText(app);
     await shot(app, info, 'lrc-large');
     expect(await cutText(sheet)).toEqual([]);
@@ -365,14 +362,16 @@ test.describe('A .lrc file', () => {
     await openRepertoire(app);
     await app.button('Add song').first().click();
     await app.settle();
-    const sheet = app.page.getByTestId('add-song-sheet');
-    await sheet.locator('[data-quick-add-file]').setInputFiles({ name: 'ferry.lrc', mimeType: '', buffer: Buffer.from(LRC.replace('Superstition', 'Ferry by night')) });
-    await expect(sheet.getByLabel(app.t('Song title'))).toHaveValue('Ferry by night');
-    const ask = sheet.locator('[data-times-need-bpm]');
-    await ask.getByLabel('BPM', { exact: true }).fill('120');
+    // Add song is the editor's own page, empty: the file comes in from Import.
+    const add = app.page.getByTestId('song-add-page');
+    await add.locator('[data-editor-tabs] [data-tab="words"]').click();
+    const sheet = await pickLrc(app, LRC.replace('Superstition', 'Ferry by night'), 'ferry.lrc');
+    await sheet.getByLabel('BPM', { exact: true }).fill('120');
     await shot(app, info, 'lrc-add');
     await fits(app);
-    await app.page.getByRole('dialog').filter({ visible: true }).last().getByRole('button', { name: app.t('Add song'), exact: true }).click();
+    await sheet.getByRole('button', { name: app.t('Add to the song'), exact: true }).click();
+    await expect(add.getByRole('heading', { level: 1 })).toHaveText('Ferry by night');
+    await add.getByRole('button', { name: app.t('Save'), exact: true }).click();
     await expect.poll(async () => (await app.readDb()).songs.find((s) => s.title === 'Ferry by night')?.line_timing as object | null).toMatchObject({ at: [4, 6, 18, 24], from: 'lrc' });
   });
 });

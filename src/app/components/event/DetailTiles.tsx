@@ -35,9 +35,10 @@ export const DetailTile: React.FC<{
         <span className="bw-label-xs text-muted-foreground min-w-0 [overflow-wrap:anywhere]">{label}</span>
         <Arrow className="w-3.5 h-3.5 shrink-0 -mt-0.5 text-muted-foreground" aria-hidden />
       </span>
-      <span className={cn('[font-family:var(--font-display)] font-bold text-[17px] leading-[1.1] tracking-[-0.02em] [overflow-wrap:anywhere] @max-[80px]:text-[15px]', warn && 'flex items-start gap-1.5')}>
-        {warn && value && <AlertCircle className="w-4 h-4 shrink-0 mt-px" aria-hidden />}
-        {warn ? <span className="min-w-0">{value ?? '…'}</span> : (value ?? '…')}
+      <span className={cn('[font-family:var(--font-display)] font-bold text-[17px] leading-[1.1] tracking-[-0.02em] [overflow-wrap:anywhere] @max-[80px]:text-[15px]')}>
+        {/* What needs a look says so in words, with the mark beside it: no color of its own. */}
+        {warn && <AlertCircle className="inline-block w-4 h-4 mr-1 -mt-0.5 align-middle" aria-hidden />}
+        {value ?? '…'}
       </span>
     </button>
   );

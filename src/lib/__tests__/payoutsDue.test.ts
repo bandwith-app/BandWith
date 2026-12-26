@@ -180,6 +180,16 @@ describe('M1: paid but not confirmed', () => {
     const later = yourTurn({ today: '2026-12-17', userId: 'me', isAdmin: true, events: [], awaiting: payoutsAwaiting({ ...input, now: new Date(2026, 11, 17, 12, 0) }) });
     expect(later[0]).toMatchObject({ kind: 'unconfirmed', total: 810, userIds: ['marta', 'omar'] });
   });
+  it('"Your turn": who says it hasn’t arrived comes first, by name, and at once; not among the ones only waiting', () => {
+    const awaiting = payoutsAwaiting({ ...input, now: new Date(2026, 11, 17, 12, 0) }).map((a) => (a.userId === 'omar' ? { ...a, flaggedAt: '2026-12-14T09:00:00Z', name: 'Omar B.' } : a));
+    const items = yourTurn({ today: '2026-12-17', userId: 'me', isAdmin: true, events: [], awaiting });
+    expect(items.map((i) => i.kind)).toEqual(['notArrived', 'unconfirmed']);
+    expect(items[0]).toMatchObject({ kind: 'notArrived', eventId: 'g1', userId: 'omar', name: 'Omar B.', amount: 360, since: '2026-12-14T09:00:00Z' });
+    expect(items[1]).toMatchObject({ kind: 'unconfirmed', total: 450, userIds: ['marta'] });
+    // Said the day it was sent: no three days to wait.
+    const today = payoutsAwaiting(input).map((a) => (a.userId === 'omar' ? { ...a, flaggedAt: '2026-12-14T09:00:00Z' } : a));
+    expect(yourTurn({ today: '2026-12-14', userId: 'me', isAdmin: true, events: [], awaiting: today })[0]).toMatchObject({ kind: 'notArrived', userId: 'omar' });
+  });
 });
 
 // Final total audit #4: Home's payout rows say the gig's own currency.

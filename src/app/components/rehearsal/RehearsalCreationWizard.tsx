@@ -337,7 +337,7 @@ const RehearsalAccordionCard: React.FC<{
           <span className="bw-h3">{title}</span>
           {optional && <Tag variant="outline">{t('Optional')}</Tag>}
           {hasWarning && (
-            <Tag variant="outline" icon={<AlertCircle />} className="border-foreground text-foreground">
+            <Tag className="bg-foreground text-background" icon={<AlertCircle />}>
               {warningLabel}
             </Tag>
           )}
@@ -1739,9 +1739,9 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
         {/* Warnings */}
         {editingWarnings.length > 0 && (
           <div role="alert" className="flex items-start gap-3 p-4 rounded-[20px] border-2 border-foreground">
-            <AlertCircle className="w-5 h-5 shrink-0" />
+            <AlertCircle className="w-5 h-5 text-foreground shrink-0" />
             <div className="flex flex-col gap-1">
-              <span className="bw-label-sm">
+              <span className="bw-label-sm text-foreground">
                 {editingWarnings.length === 1
                   ? t('{count} field needs attention', { count: editingWarnings.length })
                   : t('{count} fields need attention', { count: editingWarnings.length })}

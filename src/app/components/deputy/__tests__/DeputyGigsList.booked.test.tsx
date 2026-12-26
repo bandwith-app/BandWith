@@ -77,7 +77,7 @@ describe('the day of the gig', () => {
     render(<DeputyGigsList gigs={[gig(day)]} onChanged={() => {}} />);
     const card = screen.getByTestId('gig-day-card');
     expect(within(card).getByText(/Next step/).textContent).toMatch(/2 h/);
-    expect(within(card).getByRole('heading', { name: /LOAD-IN 5 ?PM/i })).toBeTruthy();
+    expect(within(card).getByRole('heading', { name: /LOAD-IN 5\s?PM/i })).toBeTruthy();
     expect(within(card).getByText('1301 Sinatra Dr, Hoboken')).toBeTruthy();
     expect(within(card).getByRole('button', { name: /Directions/ })).toBeTruthy();
     expect(screen.queryByRole('button', { name: /Open in Maps/ })).toBeNull();

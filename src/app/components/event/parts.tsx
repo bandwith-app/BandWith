@@ -1,5 +1,6 @@
 import React from 'react';
 import type { PayoutMethod } from '@/lib/payouts';
+import { StatusDot, type StatusTone } from '@/app/components/bw/StatusDot';
 import { cn } from '@/app/components/ui/utils';
 import { Tag } from '@/app/components/bw/Screen';
 import { useT } from '@/lib/i18n';
@@ -89,11 +90,11 @@ export interface ResolvedMember {
   leftBand?: boolean;
 }
 
-export const MEMBER_STATUS: Record<ResolvedMember['status'], { label: string; dot: string }> = {
-  confirmed: { label: 'CONFIRMED', dot: 'bg-success' },
-  pending: { label: 'PENDING', dot: 'bw-dot-wait' },
-  maybe: { label: 'MAYBE', dot: 'bw-dot-wait' },
-  declined: { label: 'DECLINED', dot: 'bg-destructive-solid' },
+export const MEMBER_STATUS: Record<ResolvedMember['status'], { label: string; dot: StatusTone }> = {
+  confirmed: { label: 'CONFIRMED', dot: 'yes' },
+  pending: { label: 'PENDING', dot: 'wait' },
+  maybe: { label: 'MAYBE', dot: 'wait' },
+  declined: { label: 'DECLINED', dot: 'no' },
 };
 
 /** A quote's availability check: the answer is about the date only. */
@@ -131,7 +132,7 @@ export const MemberRow: React.FC<{
   };
   const base = MEMBER_STATUS[member.status] || MEMBER_STATUS.pending;
   const status = member.leftBand
-    ? { label: t('NOT IN THE BAND'), dot: 'bg-muted-foreground' }
+    ? { label: t('NOT IN THE BAND'), dot: 'off' as const }
     : availability
       ? { ...base, label: AVAILABILITY_LABEL[member.status] || base.label }
       : base;
@@ -154,7 +155,7 @@ export const MemberRow: React.FC<{
       <span
         className={cn('inline-flex items-center gap-2 bw-label-sm shrink-0', declined && 'text-destructive')}
       >
-        <span aria-hidden className={cn('w-2 h-2 rounded-full', status.dot)} />
+        <StatusDot tone={status.dot} />
         {shownLabel[status.label] ?? status.label}
       </span>
     </span>
@@ -170,7 +171,9 @@ export const PaidBadge: React.FC<{ paid: boolean; sent?: boolean; ahead?: boolea
   const t = useT();
   if (sent && !paid) return <Tag variant="outline">{t('SENT', { context: 'payout' })}</Tag>;
   if (paid) return <Tag variant="accent">{t('PAID')}</Tag>;
-  return <Tag variant="outline">{ahead ? t('COMING UP') : t('OWED', { context: 'payout' })}</Tag>;
+  // Nothing to do about it yet: words, not a pill like a button's.
+  if (ahead) return <span className="bw-label-xs text-muted-foreground">{t('COMING UP')}</span>;
+  return <Tag variant="outline">{t('OWED', { context: 'payout' })}</Tag>;
 };
 
 export const initialsOf = (name: string): string =>
