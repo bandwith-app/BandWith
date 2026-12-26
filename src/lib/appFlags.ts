@@ -34,6 +34,8 @@ export const APP_FLAG_DEFAULTS = {
   song_page_v2: true,
   /** 2.0: each musician's own songs beside the bands', with a band or without. */
   my_songs: true,
+  /** 2.0: photos and PDFs added to a song's score, and where its parts start on them. OFF with no row: it needs 336. */
+  song_pages: false,
 } as const satisfies Record<string, boolean>;
 
 export type AppFlagKey = keyof typeof APP_FLAG_DEFAULTS;

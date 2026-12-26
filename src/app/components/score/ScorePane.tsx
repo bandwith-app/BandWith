@@ -185,7 +185,7 @@ export const ScorePane: React.FC<{
           </ul>
         </section>
       ) : shown === UPLOADED && song.score ? (
-        <ScoreView score={song.score} songId={songId} title={title} />
+        <ScoreView score={song.score} songId={songId} title={title} song={song} />
       ) : drawn && linked && shown !== FULL ? (
         <DressedScore
           xml={text!}

@@ -8,7 +8,9 @@ import { intlLocale, useT } from '@/lib/i18n';
 import { useOnline } from '@/lib/offline/useOnline';
 import { personName } from '@/lib/personName';
 import { useSaveAction } from '@/lib/saveAction';
+import { pagesOf, type PagesDraft } from '@/lib/pages/draft';
 import { quickAddSong } from '@/lib/services/quickAddSong';
+import { savePages, sendPageFiles } from '@/lib/services/songPages';
 import type { Song } from '@/lib/services/songs';
 import type { CatalogSong } from '@/lib/songCatalog';
 import { changedFields, draftChanges, draftOf, hasPickedFile, slotValue, type SongDraft } from '@/lib/songDraft';
@@ -53,6 +55,12 @@ function lastKept(form: string | null, from: string): { key: string; value: Kept
   const mine = from.trim() ? all.filter((d) => same(d.value.draft.title, from) || same(d.value.from, from)) : all;
   return mine.sort((a, b) => b.savedAt.localeCompare(a.savedAt))[0] ?? null;
 }
+
+/** The other pages of a song just added: they need the song to be there. False: none of them is. */
+const addPages = (userId: string | undefined, song: Song, pages: PagesDraft): Promise<boolean> =>
+  sendPageFiles(song.band_id, song.id, pages)
+    .then((sent) => savePages(userId, { id: song.id, band_id: song.band_id, chart_url: song.chart_url! }, pages, sent))
+    .then((r) => !r.conflict, () => false);
 
 /**
  * Add song on the editor's own screen: the same draft over a song that isn't
@@ -100,7 +108,7 @@ export function useSongAdd({
   const withoutFile = (s: SongDraft['audio']) => ({ ...s, file: null });
   const toKeep = React.useMemo<KeptNew>(
     () => ({
-      draft: { ...draft, audio: withoutFile(draft.audio), track: withoutFile(draft.track), score: withoutFile(draft.score) },
+      draft: { ...draft, audio: withoutFile(draft.audio), track: withoutFile(draft.track), score: withoutFile(draft.score), pages: null },
       picked,
       fileLost: hasPickedFile(draft) || !!keptBack?.fileLost,
       from: initialTitle,
@@ -184,7 +192,10 @@ export function useSongAdd({
           return;
         }
         if (res.song) {
-          say(t('“{title}” added.', { title: res.song.title }), 'success');
+          const rest = withoutFiles ? null : pagesOf(draft);
+          const all = !rest || !res.song.chart_url || (await addPages(user?.id, res.song, rest));
+          if (all) say(t('“{title}” added.', { title: res.song.title }), 'success');
+          else say(t('“{title}” is added with its first file. The other pages didn’t go up: open the song and add them again.', { title: res.song.title }), 'error');
           if (late) onKept(res.song, { late });
           else onSaved(res.song);
           return;

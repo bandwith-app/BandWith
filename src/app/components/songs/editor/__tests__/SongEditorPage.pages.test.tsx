@@ -1,0 +1,210 @@
+// The pages of a score in the editor (336), over the real save: what stops halfway leaves the song as it was,
+// nothing in storage, the pages still here, and words that say what to do.
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+
+type Row = Record<string, any>;
+const db = vi.hoisted(() => ({ row: {} as Row, writes: [] as Row[], pages: null as Row | null, answer: 'saved' as 'saved' | 'conflict' | 'error', calls: [] as Row[], stored: new Set<string>(), stopAt: 0, uploads: 0 }));
+vi.mock('@/lib/supabase', () => {
+  const from = (table: string) => {
+    let fields: Row | null = null;
+    const run = async () => {
+      if (table === 'song_pages') return { data: db.pages ? [db.pages] : [], error: null };
+      if (table !== 'songs') return { data: [], error: null };
+      if (!fields) return { data: { ...db.row }, error: null };
+      db.writes.push(fields);
+      db.row = { ...db.row, ...fields, updated_at: `t${db.writes.length + 1}` };
+      return { data: [{ ...db.row }], error: null };
+    };
+    const chain: any = new Proxy({}, {
+      get: (_, k: string) => {
+        if (k === 'then') return (yes: any, no: any) => run().then(yes, no);
+        if (k === 'maybeSingle' || k === 'single') return run;
+        if (k === 'update') return (f: Row) => ((fields = f), chain);
+        return () => chain;
+      },
+    });
+    return chain;
+  };
+  const storage = {
+    from: (bucket: string) => ({
+      upload: async (path: string) => {
+        db.uploads++;
+        db.stored.add(`${bucket}/${path}`);
+        return { data: { path }, error: db.uploads === db.stopAt ? { message: 'Failed to fetch' } : null };
+      },
+      remove: async (paths: string[]) => (paths.forEach((p) => db.stored.delete(`${bucket}/${p}`)), { data: [], error: null }),
+      download: async () => ({ data: new Blob(['%PDF-'], { type: 'application/pdf' }), error: null }),
+    }),
+  };
+  const rpc = async (fn: string, args: Row) => {
+    if (fn !== 'bw_save_song_pages') return { data: null, error: null };
+    db.calls.push(args);
+    if (db.answer === 'error') return { data: null, error: { message: 'no' } };
+    if (db.answer === 'conflict') return { data: { status: 'conflict' }, error: null };
+    return { data: { status: 'saved', updated_at: 'p2', unused: [] }, error: null };
+  };
+  return { isDemoMode: false, supabase: { from, rpc, storage, auth: { onAuthStateChange: () => ({ data: { subscription: { unsubscribe: () => {} } } }) } }, getSafeUser: async () => ({ data: { user: { id: 'me' } } }) };
+});
+const band = vi.hoisted(() => ({ selectedBand: { id: 'band-1', name: 'Velvet Static', members: [] }, isAdmin: true }));
+vi.mock('@/lib/BandContext', async () => ({ default: (await import('react')).createContext(undefined), useBand: () => band, useOptionalBand: () => band }));
+vi.mock('@/lib/AuthContext', () => ({ useAuth: () => ({ user: { id: 'me' } }), useOptionalAuth: () => ({ user: { id: 'me' } }) }));
+vi.mock('@/lib/services/setlistNotify', () => ({ notifySetlistSaved: vi.fn(), notifySongUpdated: vi.fn() }));
+vi.mock('@/lib/services/songs', async (orig) => ({ ...(await orig<object>()), getBandGenres: vi.fn(async () => []) }));
+vi.mock('@/lib/services/lineTimings', async (orig) => ({ ...(await orig<object>()), loadLineSync: vi.fn(async () => ({ source: null })) }));
+vi.mock('@/lib/planNudge', () => ({ notePlanUse: async () => undefined }));
+const flags = vi.hoisted(() => ({ pages: true }));
+vi.mock('@/lib/appFlags', async (orig) => {
+  const real = await orig<{ isFlagOn: (k: string) => boolean; useFlag: (k: string) => boolean }>();
+  const on = (k: string) => (k === 'song_pages' ? flags.pages : real.isFlagOn(k));
+  return { ...real, isFlagOn: on, useFlag: on };
+});
+// jsdom draws nothing: a PDF of two pages, a photo of one.
+vi.mock('@/lib/pages/draw', async (orig) => ({
+  ...(await orig<object>()),
+  openPages: async (f: Blob) => ({ kind: 'picture', url: '', count: f.type === 'application/pdf' ? 2 : 1, w: 100, h: 140, close: () => {} }),
+  lookAt: async () => ({ thumb: 'data:image/jpeg;base64,', w: 100, h: 140 }),
+  drawPage: () => ({ canvas: Promise.resolve(null), cancel: () => {} }),
+}));
+vi.mock('@/lib/chatPhoto', () => ({ prepareChatPhoto: async (f: File) => f }));
+
+import { SongEditorPage } from '../SongEditorPage';
+import { resetPages } from '@/lib/pages/store';
+import type { Song } from '@/lib/services/songs';
+import { setOfflineQueueUser } from '@/lib/offline/syncQueue';
+
+const CHART = 'sb://song-files/band-1/chart/one.pdf';
+const SONG: Row = { id: 'song-1', band_id: 'band-1', title: 'Ferry Lights', status: 'ready', lyrics: '# Verse\nFerry lights\n\n# Chorus\nHold the rail', chart_url: CHART, audio_url: null, chord_chart: null, line_timing: null, updated_at: 't1' };
+const onDone = vi.fn();
+const open = (over: Row = {}) => {
+  db.row = { ...SONG, ...over };
+  return render(<SongEditorPage song={{ ...db.row } as unknown as Song} pane={false} step={null} stepRev={0} onDone={onDone} onSaved={vi.fn()} onSetStatus={vi.fn(async () => true)} liveV2={false} />);
+};
+const setOnline = (on: boolean) => Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => on });
+const photo = (n: number) => new File([`photo ${n}`], `page ${n}.jpg`, { type: 'image/jpeg' });
+const pages = () => screen.queryAllByRole('button', { name: /^Page \d+ of \d+$/ });
+const add = async (files: File[], total: number) => {
+  await act(async () => {
+    fireEvent.change(document.querySelector('[data-pages-input]')!, { target: { files } });
+  });
+  await waitFor(() => expect(pages()).toHaveLength(total));
+};
+const save = async () => {
+  await act(async () => {
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+  });
+};
+
+beforeEach(() => {
+  localStorage.clear();
+  Object.assign(db, { writes: [], pages: null, answer: 'saved', calls: [], stopAt: 0, uploads: 0 });
+  db.stored.clear();
+  resetPages();
+  flags.pages = true;
+  onDone.mockClear();
+  setOnline(true);
+  setOfflineQueueUser('me');
+});
+afterEach(() => {
+  cleanup();
+  setOnline(true);
+});
+
+describe('the pages of a score, in the editor', () => {
+  it('opened and looked at: nothing to save', async () => {
+    open();
+    await waitFor(() => expect(pages()).toHaveLength(2));
+    expect(screen.getByRole('button', { name: 'Save' }).getAttribute('aria-disabled')).toBe('true');
+    expect(db.calls).toEqual([]);
+  });
+  it('photos added after the PDF are saved beside the song, whose first file stays the same', async () => {
+    open();
+    await waitFor(() => expect(pages()).toHaveLength(2));
+    await add([photo(1), photo(2)], 4);
+    await save();
+    await waitFor(() => expect(onDone).toHaveBeenCalled());
+    expect(db.writes).toEqual([]);
+    expect(db.calls).toHaveLength(1);
+    expect(db.calls[0]).toMatchObject({ p_chart_ref: CHART, p_seen: null });
+    expect(db.calls[0].p_pages.map((p: Row) => (p.file ? 'photo' : p.n))).toEqual([1, 2, 'photo', 'photo']);
+    expect([...db.stored].sort()).toEqual(db.calls[0].p_files.map((f: Row) => `song-pages/${f.path}`).sort());
+  });
+  it('an upload that stops halfway leaves nothing behind, changes nothing and says what to do', async () => {
+    db.stopAt = 2;
+    open();
+    await waitFor(() => expect(pages()).toHaveLength(2));
+    fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'Ferry Lights (slow)' } });
+    await add([photo(1), photo(2), photo(3)], 5);
+    await save();
+    expect(await screen.findByText(/The connection stopped at file 2 of 3\. Nothing was changed, your pages are still here/)).toBeTruthy();
+    expect([...db.stored]).toEqual([]);
+    expect([db.writes, db.calls]).toEqual([[], []]);
+    expect(onDone).not.toHaveBeenCalled();
+    // Still there: Save again is all there is to do.
+    expect(pages()).toHaveLength(5);
+    db.stopAt = 0;
+    await save();
+    await waitFor(() => expect(onDone).toHaveBeenCalled());
+    expect(db.row.title).toBe('Ferry Lights (slow)');
+    expect(db.stored.size).toBe(3);
+  });
+  it('changed by someone else meanwhile: said, mine kept, and Save again puts mine there', async () => {
+    db.pages = { song_id: 'song-1', band_id: 'band-1', chart_ref: CHART, files: [], pages: [{ id: '2', n: 2, w: 1, h: 1 }, { id: '1', n: 1, w: 1, h: 1 }], starts: [], updated_at: 'p1' };
+    open();
+    await waitFor(() => expect(pages()).toHaveLength(2));
+    await add([photo(1)], 3);
+    db.answer = 'conflict';
+    db.pages = { ...db.pages, updated_at: 'p9' };
+    await save();
+    expect(await screen.findByText(/Someone changed the pages of this song meanwhile/)).toBeTruthy();
+    expect([...db.stored]).toEqual([]);
+    expect(pages()).toHaveLength(3);
+    db.answer = 'saved';
+    await save();
+    await waitFor(() => expect(onDone).toHaveBeenCalled());
+    expect(db.calls.map((c) => c.p_seen)).toEqual(['p1', 'p9']);
+  });
+  it('with no signal the pages stay here and it says so; the song is not queued without them', async () => {
+    open();
+    await waitFor(() => expect(pages()).toHaveLength(2));
+    fireEvent.click(pages()[0]);
+    fireEvent.click(await screen.findByRole('button', { name: 'Move after' }));
+    setOnline(false);
+    await save();
+    expect(await screen.findByText(/You’re offline\. The pages need a connection/)).toBeTruthy();
+    expect(db.calls).toEqual([]);
+    expect(JSON.parse(localStorage.getItem('bw:offline_queue:me') || '[]')).toEqual([]);
+  });
+  it('a page is turned, moved, taken out; the last one takes the score with it', async () => {
+    open();
+    await waitFor(() => expect(pages()).toHaveLength(2));
+    const act1 = async (page: number, name: string) => {
+      fireEvent.click(pages()[page]);
+      const sheet = await screen.findByRole('dialog', { name: /^Page \d of \d$/ });
+      fireEvent.click(within(sheet).getByRole('button', { name }));
+    };
+    await act1(0, 'Remove page');
+    await waitFor(() => expect(pages()).toHaveLength(1));
+    await act1(0, 'Remove page');
+    await waitFor(() => expect(screen.getByText('PDF or photos · max 20 MB each')).toBeTruthy());
+    await save();
+    await waitFor(() => expect(onDone).toHaveBeenCalled());
+    expect(db.row.chart_url).toBeNull();
+    expect(db.calls).toEqual([]);
+  });
+  it('more than a song holds: none comes in, and it says so', async () => {
+    open();
+    await waitFor(() => expect(pages()).toHaveLength(2));
+    await act(async () => {
+      fireEvent.change(document.querySelector('[data-pages-input]')!, { target: { files: Array.from({ length: 39 }, (_, i) => photo(i)) } });
+    });
+    expect(await screen.findByText('A song holds 40 pages. Take some out, or add fewer.')).toBeTruthy();
+    expect(pages()).toHaveLength(2);
+  });
+  it('on a server without 336 the score is one file, as before', async () => {
+    flags.pages = false;
+    open();
+    expect(screen.queryByText('Add pages')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Replace the score' })).toBeTruthy();
+  });
+});

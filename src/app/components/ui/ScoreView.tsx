@@ -7,6 +7,10 @@ import { useOptionalAuth } from '@/lib/AuthContext';
 import { resolveSongFileUrl } from '@/lib/services/songFiles';
 import { openBandChart, CHART_OFFLINE_MISSING } from '@/lib/bandChartOpen';
 import { getIsNetworkOnline } from '@/lib/offline/networkState';
+import { useSongPageV2 } from '@/lib/songPageV2';
+import type { SongContent } from '@/lib/songFormat';
+import { PagesView } from '@/app/components/pages/PagesView';
+import type { FileTrouble } from '@/app/components/pages/usePageFiles';
 import { cn } from './utils';
 
 /** What the score file is, from its name: a picture shows as one, anything else as a document. */
@@ -42,12 +46,47 @@ async function scoreUrl(ref: string, userId: string | null | undefined, songId: 
   return Capacitor.convertFileSrc(uri);
 }
 
+export interface ScoreViewProps {
+  score: string;
+  songId?: string | null;
+  title?: string;
+  className?: string;
+  /** The song's chart and words: the pages move with them. */
+  song?: Pick<SongContent, 'chart' | 'lyrics'>;
+  /** On the song's own page (PagesView `still`). */
+  still?: { onPlace?: () => void };
+}
+
+/** Only the band's own files are drawn in the page: a link to another site opens outside (audit of #725, L2). */
+const isOwnFile = (score: string) => score.startsWith('sb://') || OWN_STORAGE.some((base) => score.startsWith(base));
+
 /**
  * The score uploaded to a song (songs.chart_url), as a view next to Lyrics,
  * Lyrics & chords and the Chord chart (case 46): in Practice, Live and the
- * rehearsal page alike (SongBody).
+ * rehearsal page alike (SongBody). Its pages are drawn one under the other
+ * (PagesView); a file that can't be is shown by the browser, or opened outside.
  */
-export const ScoreView: React.FC<{ score: string; songId?: string | null; title?: string; className?: string }> = ({ score, songId, title, className }) => {
+export const ScoreView: React.FC<ScoreViewProps> = (p) => {
+  const v2 = useSongPageV2();
+  const { score } = p;
+  const [failed, setFailed] = React.useState<{ score: string; why: FileTrouble } | null>(null);
+  const why = failed?.score === score ? failed.why : null;
+  // Not on this device, and no signal: tried again once there is.
+  React.useEffect(() => {
+    if (why !== 'missing') return;
+    const on = () => setFailed(null);
+    window.addEventListener('online', on);
+    return () => window.removeEventListener('online', on);
+  }, [why]);
+  if (!v2 || why || !isOwnFile(score)) return <ScoreFile {...p} />;
+  return (
+    <div data-testid="score-view" className={cn('w-full pt-4', p.className)}>
+      <PagesView score={score} songId={p.songId} title={p.title} song={p.song} still={p.still} onFail={(w) => setFailed({ score, why: w })} />
+    </div>
+  );
+};
+
+const ScoreFile: React.FC<ScoreViewProps> = ({ score, songId, title, className }) => {
   const t = useT();
   const userId = useOptionalAuth()?.user?.id ?? null;
   const [state, setState] = React.useState<{ ref: string; url: string | null } | null>(null);
@@ -61,8 +100,7 @@ export const ScoreView: React.FC<{ score: string; songId?: string | null; title?
     };
   }, [score, userId, songId]);
   const kind = scoreKind(score);
-  // Only the band's own files are drawn in the page: a link to another site opens outside (audit of #725, L2).
-  const ownFile = score.startsWith('sb://') || OWN_STORAGE.some((base) => score.startsWith(base));
+  const ownFile = isOwnFile(score);
   const open = async () => {
     setProblem(null);
     const r = songId ? await openBandChart(userId, { id: songId, chart_url: score }) : 'failed';
