@@ -14,6 +14,7 @@ import React from 'react';
 import { AlertCircle, CheckCircle2, ChevronRight, Info, MessageSquare } from '@/app/components/icons';
 import { BwSheet } from '@/app/components/bw/Screen';
 import { PillButton } from '@/app/components/bw/Form';
+import { SongWords } from '@/app/components/strong/SongRows';
 import { cn } from '@/app/components/ui/utils';
 import { useT } from '@/lib/i18n';
 import {
@@ -295,7 +296,7 @@ export function SetlistReadinessRow<T extends LiveSongLike>({
               return (
                 <li key={i} className="flex flex-col gap-3">
                   <span className="flex items-center gap-3">
-                    <span className="flex-1 min-w-0 bw-body-md font-medium [overflow-wrap:anywhere]">{song.title}</span>
+                    <SongWords title={song.title} artist={song.artist} songKey={song.key} own={song.ownKey} />
                     {onOpen && first && (
                       <PillButton
                         size="sm"

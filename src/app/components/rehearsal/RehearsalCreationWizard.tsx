@@ -75,6 +75,7 @@ import { lineupWords } from '@/lib/lineupWords';
 import { FormCard, FormRow, ROW_FIELD, ROW_LEAD, RowInput } from '@/app/components/bw/FormRow';
 import { FoldCard } from '@/app/components/bw/FoldCard';
 import { HomeLabel, ROW_TITLE } from '@/app/components/home/HomeLabel';
+import { SongWords } from '@/app/components/strong/SongRows';
 import { LiveGigPreview } from '@/app/components/duo/previews/LiveGigPreview';
 import { useLaptopPose, useLeadingCompanion } from '@/app/components/duo';
 
@@ -96,7 +97,8 @@ function dbSongToRehearsalSong(song: Song): RehearsalSong {
   return {
     id: song.id,
     title: song.title,
-    artist: song.artist || 'Unknown',
+    artist: song.artist || '',
+    key: song.key,
     duration: secs > 0 ? `${m}:${String(s).padStart(2, '0')}` : '0:00',
     priority: song.priority || 'medium',
     type: 'song',
@@ -946,6 +948,7 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
       id: picked.id,
       title: picked.title,
       artist: picked.artist,
+      key: picked.key,
       duration: picked.duration_seconds
         ? `${Math.floor(picked.duration_seconds / 60)}:${String(picked.duration_seconds % 60).padStart(2, '0')}`
         : '0:00',
@@ -1023,6 +1026,7 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
               songId: sid,
               titleAtSnapshot: song.title,
               artistAtSnapshot: song.artist,
+              keyAtSnapshot: song.key,
               durationAtSnapshot: song.duration,
               sourceTemplateId: tpl.id
             });
@@ -1429,10 +1433,7 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
             {data.setlist.map((song, idx) => (
               <li key={`${song.id}-${idx}`} className={songRowCls}>
                 <span className="bw-label-sm text-muted-foreground w-5 shrink-0">{idx + 1}</span>
-                <div className="flex-1 min-w-0 flex flex-col gap-0.5">
-                  <span className="bw-body-md truncate">{song.title}</span>
-                  {song.artist && <span className="bw-body-sm text-muted-foreground truncate">{song.artist}</span>}
-                </div>
+                <SongWords title={song.title} artist={song.artist} songKey={song.key} />
                 <span className="bw-label-sm text-muted-foreground shrink-0">{song.duration}</span>
                 <IconButton
                   label={t('Remove {title}', { title: song.title })}

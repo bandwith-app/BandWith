@@ -194,6 +194,10 @@ export const readinessOfSong = (s: SongRowLike) =>
 /** A setlist song as live mode loads it (livePack.LiveSong): its length is "m:ss". */
 export interface LiveSongLike {
   title: string;
+  /** Said with the title, as in every list of songs. */
+  artist?: string;
+  key?: string;
+  ownKey?: string;
   bpm?: number;
   lyrics?: string;
   chart?: SongChart;

@@ -4,6 +4,7 @@ import { AlertTriangle, ChevronRight, Loader2, Maximize, Pause, Play, Plus, Rota
 import { haptic } from '@/lib/haptics';
 import { previousRecordingText } from '@/app/components/ui/PreviousRecording';
 import { cn } from '@/app/components/ui/utils';
+import { SongWords } from '@/app/components/strong/SongRows';
 import { useT } from '@/lib/i18n';
 import { formatClock, regiaPosition } from '@/lib/stageRegia';
 import { nowMs } from '@/lib/stageClick';
@@ -791,7 +792,7 @@ const FailedSheet: React.FC<{ failed: { title: string; reason: PlayFailure }[]; 
 export const RegiaExtraSheet: React.FC<ExtraProps> = ({ open, bandId, inSetlist, notice, onPick, onClose, accent }) => {
   const t = useT();
   const [query, setQuery] = useState('');
-  const [songs, setSongs] = useState<{ id: string; title: string; artist?: string; audio_url?: string }[] | null>(null);
+  const [songs, setSongs] = useState<{ id: string; title: string; artist?: string; key?: string; audio_url?: string }[] | null>(null);
   const [failed, setFailed] = useState(false);
   useSystemBack(open, onClose);
 
@@ -862,10 +863,7 @@ export const RegiaExtraSheet: React.FC<ExtraProps> = ({ open, bandId, inSetlist,
                   }}
                   className="flex w-full min-w-0 items-center gap-3 min-h-14 py-2 text-left"
                 >
-                  <span className="flex-1 min-w-0 flex flex-col">
-                    <span className="bw-label-md normal-case text-white truncate">{s.title}</span>
-                    {s.artist && <span className="bw-body-sm text-white/60 truncate">{s.artist}</span>}
-                  </span>
+                  <SongWords on title={s.title} artist={s.artist} songKey={s.key} />
                   <span className="bw-label-xs shrink-0" style={{ color: s.audio_url ? accent : 'rgba(255,255,255,0.5)' }}>
                     {s.audio_url ? t('Play') : t('No audio')}
                   </span>

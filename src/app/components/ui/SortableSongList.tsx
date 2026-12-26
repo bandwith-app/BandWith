@@ -18,7 +18,7 @@ import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-
 import { CSS } from '@dnd-kit/utilities';
 import { GripVertical, X } from '@/app/components/icons';
 import { IconButton } from '@/app/components/bw/Screen';
-import { LIST_TITLE } from '@/app/components/home/HomeLabel';
+import { SongWords } from '@/app/components/strong/SongRows';
 import { cn } from '@/app/components/ui/utils';
 import { haptic } from '@/lib/haptics';
 import { useT } from '@/lib/i18n';
@@ -40,6 +40,10 @@ export interface SortableSong {
   uid: string;
   title?: string;
   artist?: string;
+  /** The key it is played in here. */
+  songKey?: string | null;
+  /** The song's own key, when this list may play it in another ("D +2"). */
+  ownKey?: string | null;
   songId?: string;
 }
 
@@ -55,7 +59,7 @@ interface SortableSongListProps<S extends SortableSong> {
   className?: string;
   /** Called with the old and new index of a moved song (instead of onReorder's full list). */
   onMove?: (from: number, to: number) => void;
-  /** Custom row content (number, title, details); the default is number, title and artist. */
+  /** Custom row content (number, title, details); the default is number, title, artist and key. */
   renderRow?: (song: S, row: { index: number; number: string; overlay: boolean }) => React.ReactNode;
   /** Tap on a row (ignored right after a drag). */
   onRowClick?: (song: S, index: number) => void;
@@ -81,13 +85,10 @@ const OVERLAY_Z = 150;
 
 const verticalOnly: Modifier = ({ transform }) => ({ ...transform, x: 0 });
 
-const SongRowBody: React.FC<{ number: string; title: string; artist?: string }> = ({ number, title, artist }) => (
+const SongRowBody: React.FC<{ number: string; title: string; song: SortableSong }> = ({ number, title, song }) => (
   <>
     <span className="bw-label-sm text-muted-foreground min-w-5 shrink-0 tabular-nums">{number}</span>
-    <span className="flex-1 min-w-0 flex flex-col">
-      <span className={cn(LIST_TITLE, 'text-[17px] text-foreground')}>{title}</span>
-      {artist && <span className="bw-label-xs text-muted-foreground mt-1 [overflow-wrap:anywhere]">{artist}</span>}
-    </span>
+    <SongWords title={title} artist={song.artist} songKey={song.songKey} own={song.ownKey} />
   </>
 );
 
@@ -117,7 +118,7 @@ const RowContent: React.FC<{ view: RowView }> = ({ view }) =>
       {view.body}
     </button>
   ) : (
-    <span className={cn('flex flex-1 min-w-0 items-center', view.custom ? 'gap-4 py-3' : 'gap-3')}>{view.body}</span>
+    <span className={cn('flex flex-1 min-w-0 items-center', view.custom ? 'gap-4 py-3' : 'gap-3 py-2')}>{view.body}</span>
   );
 
 function SortableRow({
@@ -338,7 +339,7 @@ export function SortableSongList<S extends SortableSong>({
     body: renderRow ? (
       renderRow(song, { index, number, overlay })
     ) : (
-      <SongRowBody number={number} title={song.title || t('Untitled song')} artist={song.artist} />
+      <SongRowBody number={number} title={song.title || t('Untitled song')} song={song} />
     ),
     label: rowLabel?.(song, index),
     current: isCurrent?.(song, index),

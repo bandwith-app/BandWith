@@ -5,7 +5,7 @@ import { ArrowRight, CalendarPlus, MapPin } from '@/app/components/icons';
 import { PillButton } from '@/app/components/bw/Form';
 import { GigDayCard } from '@/app/components/event/GigDayCard';
 import { BigDate } from '@/app/components/strong/BigDate';
-import { SongFactsRow } from '@/app/components/strong/SongRows';
+import { SongWords } from '@/app/components/strong/SongRows';
 import { keyLabel } from '@/lib/ireal';
 import { dayMoment, daySteps } from '@/lib/gigDaySteps';
 import { StatusDot, type StatusTone } from '@/app/components/bw/StatusDot';
@@ -498,9 +498,8 @@ function DeputySetlist({ songs, title }: { songs: DeputySetlistSong[]; title?: s
           return (
             <React.Fragment key={`${i}-${song.title}`}>
               {head && <li className="bw-label-sm text-muted-foreground pt-1">{t('Set {n}', { n })}</li>}
-              <li className="flex flex-col gap-1 min-w-0">
-                <span className="bw-body-sm font-semibold [overflow-wrap:anywhere]">{song.title}</span>
-                <SongFactsRow artist={song.artist} songKey={song.key} own={keyLabel(song.own_key ?? undefined)} bpm={song.bpm} />
+              <li className="flex min-w-0">
+                <SongWords title={song.title} artist={song.artist} songKey={song.key} own={keyLabel(song.own_key ?? undefined)} bpm={song.bpm} />
               </li>
             </React.Fragment>
           );

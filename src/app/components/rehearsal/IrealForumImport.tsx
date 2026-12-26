@@ -1,10 +1,9 @@
 import React from 'react';
-import { LIST_TITLE } from '@/app/components/home/HomeLabel';
+import { SongWords } from '@/app/components/strong/SongRows';
 import { Check, FileText, Globe, Search, X } from '@/app/components/icons';
 import { PillButton, PillField } from '@/app/components/bw';
-import { chartSummary } from '@/app/components/ui/ChordChart';
 import { cn } from '@/app/components/ui/utils';
-import { parseIrealLink, type SongChart } from '@/lib/ireal';
+import { keyLabel, parseIrealLink, type SongChart } from '@/lib/ireal';
 import { browseIrealForum, canBrowseForumInApp, closeForumWindow, irealLinkFrom } from '@/lib/irealForum';
 import { useT } from '@/lib/i18n';
 
@@ -202,7 +201,6 @@ export const IrealForumImport: React.FC<{
           <ul className="grid grid-cols-1 gap-1 -mx-2" aria-label={list.name || t('Playlist')}>
             {matches.slice(0, LIST_MAX).map(({ s, i }) => {
               const on = checked.has(i);
-              const detail = [s.composer, chartSummary(s)].filter(Boolean).join(' · ');
               return (
                 <li key={`${s.title}-${i}`}>
                   <button
@@ -229,10 +227,7 @@ export const IrealForumImport: React.FC<{
                         {on && <Check className="w-4 h-4" />}
                       </span>
                     )}
-                    <span className="flex-1 min-w-0 flex flex-col">
-                      <span className={LIST_TITLE}>{s.title}</span>{' '}
-                      {detail && <span className={cn('bw-body-sm truncate', soft)}>{detail}</span>}
-                    </span>
+                    <SongWords on title={s.title} artist={s.composer} songKey={keyLabel(s.key)} bpm={s.bpm} state={[s.style, s.time].filter(Boolean).join(' · ')} />
                   </button>
                 </li>
               );
