@@ -55,13 +55,26 @@ describe('Audio on this device (gig setlist)', () => {
     expect(downloadAudio).toHaveBeenCalledTimes(1);
   });
 
-  it('nothing played soon: one line with the same download, and what it is for still read out', async () => {
+  it('a setlist to read: one row, what is missing and Download; what it is for still read out; gone when done', async () => {
+    store.add('a1');
     render(<OfflineAudioCard personal line songs={songs} />);
     const line = await screen.findByRole('group', { name: 'Audio on this device' });
     expect(line.className).not.toContain('bg-card');
+    expect(screen.getByText('1 recording not on this device')).toBeTruthy();
     expect(screen.getByText('Download it now: the songs play with no internet.').className).toContain('sr-only');
-    fireEvent.click(screen.getByRole('button', { name: 'Download audio' }));
-    expect(await screen.findByText('Audio on this device 2/2')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Download' }));
+    await waitFor(() => expect(screen.queryByRole('group')).toBeNull());
+    expect(downloadAudio).toHaveBeenCalledTimes(1);
+  });
+
+  it('a setlist to read with nothing on the device: how many; one that fails stays, with why and Try again', async () => {
+    fail.set('a2', 'link');
+    render(<OfflineAudioCard personal line songs={songs} />);
+    expect(await screen.findByText('2 recordings not on this device')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Download' }));
+    expect(await screen.findByRole('button', { name: 'Try again' })).toBeTruthy();
+    expect(screen.getByText('Azzurro')).toBeTruthy();
+    expect(screen.getByText('1 recording not on this device')).toBeTruthy();
   });
 
   it('shows the progress while downloading', async () => {

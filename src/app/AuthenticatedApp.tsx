@@ -265,7 +265,8 @@ import type { Quote as AppQuote } from "@/app/data/quotes";
 import { quoteMusicianFee } from "@/lib/services/quoteMath";
 import { declinedEventsOf, passesTypeFilter } from "@/lib/declinedDates";
 import { whoPlaysForMe } from "@/lib/services/deputies";
-import { DATE_HOLDS_CHANGED, holdPlace, isDateHoldType, isQuoteStageEvent, type DateHold } from "@/lib/dateHolds";
+import { missingEventWords, missingWhy } from "@/lib/missingEvent";
+import { DATE_HOLDS_CHANGED, fetchMyDateHolds, holdPlace, isDateHoldType, isQuoteStageEvent, type DateHold } from "@/lib/dateHolds";
 import { possibleGigs } from "@/lib/yourTurn";
 
 import { ChatDetailModal, NewChatModal } from "@/app/components/chat";
@@ -279,6 +280,10 @@ import { useBandFeatures } from "@/lib/bandFeatures";
 import { ChooseBandProposalModal, type BandOption } from "@/app/components/modals/ChooseBandProposalModal";
 import { giveAnswer, givenAnswers as givenNow, sendAnswerNow, undoAnswer, useGivenAnswers, type RowAnswer } from "@/lib/rowAnswer";
 import { useLaunchAsk, useOffHome } from "@/lib/homeAsks";
+import { otherBandEvents, otherBandPolls, type OtherBands } from "@/lib/otherBands";
+import { useInboxPolls } from "@/app/hooks/useInboxPolls";
+import { toLocalDateString } from "@/lib/dates";
+import { usePageLayers } from "@/lib/pageLayers";
 import { eventTypeOf, rowInviteOf } from "@/lib/rowInvite";
 import { HoldNoteSheet } from "@/app/components/answers/HoldNoteSheet";
 import { sendHoldAnswer } from "@/lib/sendHoldAnswer";
@@ -1106,7 +1111,7 @@ export default function AuthenticatedApp() {
   );
 
   // Money news for admins (partner feedback 12-02, #1): a client accepted a
-  // quote, another admin recorded a payment. Shown once on its own card
+  // quote. Shown once on its own card (a payment recorded is in the inbox only, 2.0)
   // (FinanceAttentionPopup), after the pop-ups that need an answer.
   const [financeSeenTick, setFinanceSeenTick] = useState(0);
   const financeNews = useMemo(
@@ -1124,6 +1129,8 @@ export default function AuthenticatedApp() {
   // A setlist brought from the website opens its own sheet (App.tsx): What's new comes after it.
   const siteSetlistFirst = useSiteSetlistFirst(user?.id);
   const anyLayer = useLayerOpen(!!urgentNotification || financePending.length > 0 || analyticsAsk.due || siteSetlistFirst.seen);
+  // Every full page over another: announced, what is behind out of reach, the focus back on closing.
+  usePageLayers();
   // A page just opened from a notification counts as one: nothing comes up by itself over what was tapped.
   const { inFront: noticeInFront, mark: markNoticeInFront, clear: clearNoticeInFront } = useNoticeInFront(nav);
   const layerOpen = anyLayer || noticeInFront;
@@ -1874,6 +1881,7 @@ export default function AuthenticatedApp() {
       // Deleted: name it from the notifications the user got about it.
       let info: Record<string, any> = {};
       let cancelled = false;
+      let deleted = false;
       if (userId) {
         const { data: notes } = await supabase
           .from('notifications')
@@ -1884,24 +1892,34 @@ export default function AuthenticatedApp() {
           .limit(10);
         for (const n of notes || []) {
           const d = (n.data || {}) as Record<string, any>;
-          if (n.type === 'event_cancelled' || d.deleted) cancelled = true;
+          if (n.type === 'event_cancelled') cancelled = true;
+          if (d.deleted) deleted = true;
           info = { ...d, ...info, event_title: info.event_title || d.event_title, event_date: info.event_date || d.event_date };
         }
       }
+      // A possible date of mine (178): no row to read, but its card asks if I'm free.
+      let hidden: boolean | null = null;
+      if (!cancelled && !deleted) {
+        const { data: holds } = await fetchMyDateHolds();
+        if (holds.some((h) => h.eventId === eventDbId)) {
+          if (isCurrent && !isCurrent()) return;
+          eventPendingUntilRef.current = 0;
+          setHoldSheetEventId(eventDbId);
+          window.dispatchEvent(new CustomEvent(DATE_HOLDS_CHANGED));
+          return;
+        }
+        // Not confirmed, or gone? Only that (178), nothing of the quote.
+        const { data: asked, error: askedErr } = await supabase.rpc('bw_event_quote_hidden', { p_event_id: eventDbId });
+        if (!askedErr && typeof asked === 'boolean') hidden = asked;
+      }
+      const why = missingWhy({ cancelled, deleted, hidden });
       const isRehearsal = info.event_type === 'rehearsal';
       const name = info.event_title ? `“${info.event_title}”` : isRehearsal ? t('This rehearsal') : t('This gig');
       const day = dayOf(info.event_date);
       report({
         id: eventDbId,
         kind: 'gone',
-        title: cancelled ? (isRehearsal ? t('Rehearsal canceled') : t('Gig canceled')) : isRehearsal ? t('Rehearsal removed') : t('Event removed'),
-        message: cancelled
-          ? day
-            ? t("{name} on {day} was canceled by an admin, so it's no longer on the calendar. Nothing else to do.", { name, day })
-            : t("{name} was canceled by an admin, so it's no longer on the calendar. Nothing else to do.", { name })
-          : day
-            ? t("{name} on {day} was deleted by an admin, so it's no longer on the calendar. Nothing else to do.", { name, day })
-            : t("{name} was deleted by an admin, so it's no longer on the calendar. Nothing else to do.", { name }),
+        ...missingEventWords({ why, rehearsal: isRehearsal, name, day }, t),
       });
       return;
     }
@@ -5103,6 +5121,17 @@ export default function AuthenticatedApp() {
     if (livePackOnOpen && selectedEvent?.eventId === livePackOnOpen) setLivePackOnOpen(null);
   }, [stageOnOpen, feeOnOpen, livePackOnOpen, selectedEvent]);
 
+  // The offline bar pushes the page down: it comes and goes with the next one. With two pages side by
+  // side, the one on the left: a row tapped there opens the other and stays where it is.
+  const barPage = placeKey(twoPane ? { ...nav.top, detail: null, aside: null } : nav.top);
+  const saidOverPage = useRef<string | null>(null);
+  const sayOverPage = useCallback((message: string | null) => {
+    const last = saidOverPage.current;
+    saidOverPage.current = message;
+    if (message) setSaveToast({ message, type: 'info', minimal: true, duration: 6000 });
+    else setSaveToast((now) => (now?.message === last ? null : now));
+  }, [setSaveToast]);
+
   const toPractise = useToPractisePage();
   const toPractiseOpen = !!toPractise;
   const bandFiles = useBandFilesPage();
@@ -6754,6 +6783,13 @@ export default function AuthenticatedApp() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- t and refetch are stable per language
   }, [masterEventsList, optimisticallyHiddenEventIds, eventMembersMap, user?.id, isAdmin, isSolo, realBand, inboxNotifications, realNotifications, notificationsLoading, notificationsError, dayShown, dayNameOf, lineupsOf]);
 
+  // 2.0: what the other bands ask has its row on Home too, under their name.
+  const otherPollBands = useMemo(() => otherBandPolls(inboxNotifications, realBand?.id), [inboxNotifications, realBand?.id]);
+  const { polls: otherPolls, reload: reloadOtherPoll } = useInboxPolls(Object.keys(otherPollBands), user?.id, false);
+  const askedElsewhere = useMemo<OtherBands>(() => ({
+    events: otherBandEvents((masterEventsList || []).filter((e) => !optimisticallyHiddenEventIds.includes(e.id)), realBand?.id, bandLookup, toLocalDateString(new Date())),
+    polls: Object.entries(otherPollBands).flatMap(([id, band]) => (otherPolls[id] && bandLookup[band] ? [{ ...otherPolls[id]!, bandName: bandLookup[band] }] : [])),
+  }), [masterEventsList, optimisticallyHiddenEventIds, realBand?.id, bandLookup, otherPollBands, otherPolls]);
   const computedDashboardData = useMemo(() => {
     const now = new Date();
     const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
@@ -6946,6 +6982,8 @@ export default function AuthenticatedApp() {
         pendingCount={pendingSyncCount}
         retryLaterCount={retryLaterCount}
         onSyncNow={triggerSync}
+        page={barPage}
+        onSay={sayOverPage}
       />
       <div className="fixed inset-0 z-0 bg-background" />
       {/* iPhone Duo, open: the trailing pane shows details; this fills it until
@@ -7005,7 +7043,7 @@ export default function AuthenticatedApp() {
         )}
         <AnimatePresence mode="wait">
           {(activeTab === "Home" || activeTab === "More") && (
-            <HomeView key={isSolo ? 'dashboard-solo' : 'dashboard'} startHere={startHere} newsKey={realNotifications?.[0]?.id} unread={homeUnread} onRetryUnread={retryUnread} selectedBand={selectedBand} expandedCard={expandedCard} setExpandedCard={setExpandedCard} upcomingRehearsals={upcomingRehearsals} currentRehearsal={currentRehearsal} onRehearsalClick={handleRehearsalClick} isHidden={isMenuOpen} dashboardData={computedDashboardData} dashboardLoading={dashboardLoading && !masterEventsList?.length} datesWaiting={datesUnread === 'waiting' && !eventsError} eventsLoadFailed={!!eventsError} eventsStaleSince={eventsStaleSince} onRetryEvents={() => void refetchEvents()} isAdmin={isAdmin} onViewChange={(tab) => runGuarded(() => setActiveTab(tab as TabName))} onSelectEvent={navigateToEvent} onOpenMyMoney={isSolo ? undefined : openMyMoney} onOpenResidency={(seriesId: string) => setOpenResidency({ seriesId, bandId: calendarEvents.find((e) => e.seriesId === seriesId)?.band_id })} onGoLive={handleGoLive} onReviewPayouts={handleReviewPayouts} onExtendSeries={(id) => { if (isAdminRef.current) void handleExtendSeries(id); }} onOpenQuote={(quoteId) => { if (!isAdminRef.current) return; runGuarded(() => { closeLayersFor("card"); setQuoteFocus(quoteId); setExpandedCard("quotes"); }); }} onOpenPlan={() => handleGridNav('Settings:plan')} onFilterEvents={openCalendarFiltered} onQuickAction={(action) => {
+            <HomeView key={isSolo ? 'dashboard-solo' : 'dashboard'} startHere={startHere} newsKey={realNotifications?.[0]?.id} unread={homeUnread} onRetryUnread={retryUnread} selectedBand={selectedBand} expandedCard={expandedCard} setExpandedCard={setExpandedCard} upcomingRehearsals={upcomingRehearsals} currentRehearsal={currentRehearsal} onRehearsalClick={handleRehearsalClick} isHidden={isMenuOpen} dashboardData={computedDashboardData} dashboardLoading={dashboardLoading && !masterEventsList?.length} datesWaiting={datesUnread === 'waiting' && !eventsError} eventsLoadFailed={!!eventsError} eventsStaleSince={eventsStaleSince} onRetryEvents={() => void refetchEvents()} isAdmin={isAdmin} onViewChange={(tab) => runGuarded(() => setActiveTab(tab as TabName))} onSelectEvent={navigateToEvent} onOpenMyMoney={isSolo ? undefined : openMyMoney} onOpenResidency={(seriesId: string) => setOpenResidency({ seriesId, bandId: calendarEvents.find((e) => e.seriesId === seriesId)?.band_id })} onGoLive={handleGoLive} onReviewPayouts={handleReviewPayouts} onExtendSeries={(id) => { if (isAdminRef.current) void handleExtendSeries(id); }} onOpenBandSettings={isAdmin ? (afterClose) => openPricingOver('branding', afterClose) : undefined} onOpenQuote={(quoteId) => { if (!isAdminRef.current) return; runGuarded(() => { closeLayersFor("card"); setQuoteFocus(quoteId); setExpandedCard("quotes"); }); }} onOpenPlan={() => handleGridNav('Settings:plan')} onFilterEvents={openCalendarFiltered} onQuickAction={(action) => {
               if (action === "View Calendar") {
                 setEventFilter("ALL");
                 setActiveTab("Events");
@@ -7024,7 +7062,9 @@ export default function AuthenticatedApp() {
             }} isSolo={isSolo}
             rehearsalPolls={rehearsalPolls}
             onConvertProposal={handleConvertProposal}
+            elsewhere={askedElsewhere}
             onPollUpdated={() => {
+              Object.keys(otherPollBands).forEach((id) => void reloadOtherPoll(id));
               refetchRehearsalPolls();
               refetchEvents();
             }}

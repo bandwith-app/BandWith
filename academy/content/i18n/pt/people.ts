@@ -666,7 +666,7 @@ const people: AreaText = {
           title: 'Abrir',
           items: [
             'Na tela Início, em **Ferramentas da banda**, toque em **Equipamento**.',
-            'Ou toque no seu avatar e depois no bloco **Equipamento** em **Ferramentas da banda**.',
+            'Ou toque no seu avatar e depois no bloco **Equipamento** em **A banda**.',
           ],
         },
         {

@@ -83,6 +83,11 @@ describe('the site’s New gig demo', () => {
     for (const n of [1, 2, 3, 4, 5]) expect(lineupWords(n)).toBe(appLineupWords(en, n, 5));
   });
 
+  // The member's phone writes "Fee · to be discussed": it stayed in English on the Italian and Spanish pages.
+  it('what a musician’s phone says about a fee not agreed is translated', () => {
+    for (const dict of [IT, ES]) expect((dict as Record<string, string>)['to be discussed']).toBeTruthy();
+  });
+
   it('writes its words as text: every &, <, > and quote is escaped, not only the first', () => {
     expect(esc('Rider & stage & lights')).toBe('Rider &amp; stage &amp; lights');
     expect(esc('<b title="x">1 < 2 & 3 > 2</b>')).toBe('&lt;b title=&quot;x&quot;&gt;1 &lt; 2 &amp; 3 &gt; 2&lt;/b&gt;');

@@ -234,7 +234,7 @@ export const FloorWedgeMode: React.FC<FloorWedgeModeProps> = ({
       // keys are its own. Space on its Copy button must press Copy, never move
       // the band to the next song. Stage mode's own dialog (data-bw-stage) lies
       // under the wedge: focus resting there still turns the page.
-      const layer = el?.closest?.('[role="dialog"], [role="alertdialog"], [aria-modal="true"]');
+      const layer = el?.closest?.('[role="dialog"]:not([data-bw-page="added"]), [role="alertdialog"], [aria-modal="true"]:not([data-bw-page="added"])');
       if (layer && !layer.hasAttribute('data-bw-stage')) return;
       if (['ArrowRight', 'ArrowDown', 'PageDown', ' '].includes(e.key)) {
         e.preventDefault();

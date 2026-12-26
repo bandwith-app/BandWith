@@ -7,8 +7,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 
 const online = vi.hoisted(() => ({ is: true }));
+const people = vi.hoisted(() => ({ are: [] as { user_id: string }[] }));
 vi.mock('@/lib/BandContext', () => {
-  const ctx = () => ({ selectedBand: { id: 'band-1', name: 'Velvet Static', members: [] }, bands: [{ id: 'band-1', name: 'Velvet Static' }], isAdmin: true });
+  const ctx = () => ({ selectedBand: { id: 'band-1', name: 'Velvet Static', members: people.are }, bands: [{ id: 'band-1', name: 'Velvet Static' }], isAdmin: true });
   return { useBand: ctx, useOptionalBand: ctx };
 });
 vi.mock('@/lib/supabase', () => ({ supabase: {}, isDemoMode: false }));
@@ -55,13 +56,16 @@ globalThis.ResizeObserver = class {
 } as unknown as typeof ResizeObserver;
 
 import { SetlistManagerView } from '../SetlistManagerView';
+import { MiniPlayer } from '@/app/components/ui/MiniPlayer';
 import { openSongAt, takeSongTarget } from '@/lib/songEdit';
 import { __resetPracticeSession, practiceSession, returnToPractice, startPractice } from '@/lib/practiceSession';
 import { currentLyricsDoc } from '@/lib/lyrics';
+import { handleBackFromStack } from '@/lib/backStack';
 
 vi.setConfig({ testTimeout: 20_000 });
 beforeEach(() => {
   online.is = true;
+  people.are = [{ user_id: 'me' }, { user_id: 'nora' }];
   saveSetlistKey.mockReset().mockResolvedValue({ error: null });
   localStorage.setItem('bw-song-page-v2', 'on');
   svc.getSongs.mockResolvedValue({ data: songs, error: null });
@@ -110,6 +114,9 @@ describe('from the setlist', () => {
     };
     await openSet();
     expect(await under()).toBe(true);
+    // One row, and the songs' names are the lists' own.
+    expect(screen.getByText('1 recording not on this device')).toBeTruthy();
+    expect(screen.getByText('Superstition').className).toContain('var(--font-display)');
     cleanup();
     await openSet(['sl-1']);
     expect(await under()).toBe(false);
@@ -120,6 +127,30 @@ describe('from the setlist', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Play setlist' }));
     expect((await page()).textContent).toContain('1 of 3 · Rooftop set');
     await waitFor(async () => expect((await page()).querySelector('[data-song-count]')).toBeTruthy());
+  });
+
+  it('while it plays its bar is the player, with one main button; Edit is in Options; closed, Play setlist is back', async () => {
+    render(<MiniPlayer />);
+    await openSet();
+    // Its song's page was closed: it goes on here.
+    act(() => returnToPractice({ songs: ['s2', 's1', 's3'].map((id) => songs.find((s) => s.id === id)!), index: 0, name: 'Rooftop set', setlistId: 'sl-1', page: true, closed: true }, () => {}));
+    const bar = await waitFor(() => {
+      const el = document.querySelector<HTMLElement>('[data-player-dock] [data-docked]');
+      expect(el).toBeTruthy();
+      return el!;
+    });
+    expect(bar.textContent).toContain('Ferry Lights');
+    expect(bar.textContent).toContain('1 of 3 · Rooftop set');
+    for (const name of ['Previous song', 'Next song', 'Resume']) expect(within(bar).getByRole('button', { name })).toBeTruthy();
+    expect(screen.getAllByRole('button', { name: /^(Pause|Resume)$/ })).toHaveLength(1);
+    expect(document.querySelector('.bw-mini-player')).toBeNull();
+    // It takes its own room: nothing is lifted above it.
+    expect(document.documentElement.hasAttribute('data-bw-mini-player')).toBe(false);
+    fireEvent.click(screen.getByRole('button', { name: 'Options' }));
+    expect(await screen.findByRole('button', { name: 'Edit setlist' })).toBeTruthy();
+    fireEvent.click(within(bar).getByRole('button', { name: 'Close the player' }));
+    expect(await screen.findByRole('button', { name: 'Play setlist' })).toBeTruthy();
+    expect(document.querySelector('[data-docked]')).toBeNull();
   });
 
   it('two columns: the setlist tapped in the list while one of its songs is open shows the setlist, the song goes', async () => {
@@ -201,6 +232,22 @@ describe('two columns, a gig opened over the page', () => {
     });
     // The setlist, arrived last, isn't lifted over its own song (its level is the class's).
     expect(set.style.zIndex).toBe('');
+    // Android's Back (and Escape) closes the song first, then the setlist.
+    act(() => void handleBackFromStack());
+    await waitFor(() => expect(screen.queryByTestId('song-page')).toBeNull());
+    expect(screen.getAllByText(/^3 songs/).length).toBeGreaterThan(0);
+  });
+
+  it('…and its own Back closes it the same way', async () => {
+    Element.prototype.getClientRects = () => [{}] as unknown as DOMRectList;
+    render(<SetlistManagerView onClose={() => {}} />);
+    await screen.findAllByTestId('rep-song-row');
+    act(() => {
+      music.back('setlist:sl-1');
+      startPractice(['s2', 's1', 's3'].map((id) => songs.find((s) => s.id === id)!), 1, { name: 'Rooftop set', setlistId: 'sl-1', page: true });
+      returnToPractice(practiceSession()!, () => {});
+    });
+    await waitFor(() => expect(document.querySelector('[data-under-song]')?.textContent).toContain('3 songs'));
     fireEvent.click(within(await page()).getByRole('button', { name: 'Back', hidden: true }));
     await waitFor(() => expect(document.querySelector('[data-under-song]')).toBeNull());
     expect(document.querySelector('[data-repertoire-row]')).toBeTruthy();
@@ -239,6 +286,21 @@ describe('a key only for this setlist', () => {
     fireEvent.click(within(sheet).getByRole('button', { name: 'Done' }));
     fireEvent.click(screen.getByRole('button', { name: /Superstition.*Hudson Line/ }));
     expect((await page()).querySelector('[data-song-head] [data-moved="1"]')).toBeTruthy();
+  });
+
+  it('members on an older app: said while the key is another one, never to who plays alone', async () => {
+    const said = 'Members need BandWith 2.0 or later to see this key.';
+    await openSet();
+    fireEvent.click(keyButton());
+    expect(screen.queryByText(said)).toBeNull();
+    up();
+    expect(screen.getByText(said)).toBeTruthy();
+    cleanup();
+    people.are = [{ user_id: 'me' }];
+    await openSet();
+    fireEvent.click(keyButton());
+    up();
+    expect(screen.queryByText(said)).toBeNull();
   });
 
   it('not written: it goes back, and says so', async () => {

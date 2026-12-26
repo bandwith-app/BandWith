@@ -2,6 +2,7 @@ import React from 'react';
 import { useT } from '@/lib/i18n';
 import type { ScoreForm } from '@/lib/score/parts';
 import { engraverChordNames, engraverRenames } from '@/lib/score/labels';
+import { BarsDrawnContext } from '@/lib/songPage/drawnCell';
 import { cn } from '@/app/components/ui/utils';
 
 /**
@@ -152,7 +153,7 @@ export const ScoreSheet: React.FC<{
   names?: boolean;
   /** The score's form, when the song follows it. */
   form?: ScoreForm | null;
-  /** The chart cell each measure is, when `form` can't say it (a score written out in playing order). */
+  /** The chart cell each measure is, when `form` can't say it (a score written out in playing order); several with a space between. */
   cells?: string[];
   /** The new song page's engraving: closer lines, ink that follows the text colour. */
   page?: boolean;
@@ -298,6 +299,12 @@ export const ScoreSheet: React.FC<{
     return out;
   }, [form, named]);
 
+  // Drawn after the bar being played was looked for: it lights now, on a paused song too.
+  const barsDrawn = React.useContext(BarsDrawnContext);
+  React.useEffect(() => {
+    if (boxes.length) barsDrawn?.();
+  }, [boxes, cells, barsDrawn]);
+
   const ready = boxes.length > 0 && !failed;
   return (
     <div ref={root} data-score-sheet={failed ? 'error' : ready ? 'ready' : 'loading'} className={cn('relative w-full min-w-0', className)}>
@@ -306,7 +313,8 @@ export const ScoreSheet: React.FC<{
         <span
           key={b.measure}
           aria-hidden
-          data-cell={cells.get(b.measure)}
+          data-cell={cells.get(b.measure)?.split(' ')[0] || undefined}
+          data-cells={cells.get(b.measure)?.includes(' ') ? cells.get(b.measure) : undefined}
           data-measure={b.measure}
           // The bars of a long rest lie one on the other: held, it is its first bar.
           className={cn('absolute rounded-[6px]', b.rest && b.rest[0] > 1 && 'pointer-events-none')}

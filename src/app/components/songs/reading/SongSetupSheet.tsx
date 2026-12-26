@@ -57,7 +57,7 @@ export interface SongSetupProps {
   read: ReadingView;
   /** Null: the size does nothing here (an uploaded score). */
   size: { value: React.ReactNode; step: (d: 1 | -1) => void; min: boolean; max: boolean } | null;
-  fit: { on: boolean; tooLong: boolean; set: (on: boolean) => void } | null;
+  fit: { on: boolean; tooLong: boolean; /** The lyrics, not a chart. */ words?: boolean; set: (on: boolean) => void } | null;
   /** The chart on the page has repeat signs. */
   repeats?: { on: boolean; set: (on: boolean) => void } | null;
   /** The band wrote something on this song: signs, styles, colors. */
@@ -101,7 +101,7 @@ export const SongSetupSheet: React.FC<SongSetupProps> = ({ open, onClose, read, 
       {/* A dark sheet like the app's other option sheets (Options, My notes, Live's). */}
       <div className="dark text-foreground flex flex-col pb-2">
         {fit && (
-          <Setting label={t('Fit the screen')} hint={fit.on && fit.tooLong ? t('This chart is too long: it scrolls') : t('The whole chart at once, when it fits')}>
+          <Setting label={t('Fit the screen')} hint={fit.words ? (fit.on && fit.tooLong ? t('This song is too long: it scrolls, at your size') : t('Bigger words, when the whole song fits')) : fit.on && fit.tooLong ? t('This chart is too long: it scrolls') : t('The whole chart at once, when it fits')}>
             <Toggle aria-label={t('Fit the screen')} checked={fit.on} onCheckedChange={fit.set} />
           </Setting>
         )}

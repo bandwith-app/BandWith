@@ -126,6 +126,10 @@
 .bw-song-reading [data-song-foot] {
   padding-bottom: var(--song-clear);
 }
+/* The lit line's tint ends a little after its last word, also when Fit fills the width. */
+.bw-song-reading [data-song-body] [data-line] {
+  padding-right: 4px;
+}
 .bw-song-reading [data-song-body][data-dock] {
   padding-bottom: calc(var(--song-clear) + 24px);
 }

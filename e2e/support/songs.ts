@@ -172,10 +172,10 @@ export const playersOnScreen = (app: App) =>
       const hit = r.width && r.height ? document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) : null;
       return !!hit && el.contains(hit);
     };
-    return [...document.querySelectorAll('[data-song-transport], .bw-mini-player')].filter(reached).map((el) => {
+    return [...document.querySelectorAll('[data-song-transport], .bw-mini-player, [data-docked]')].filter(reached).map((el) => {
       const page = el.closest('[data-testid="song-page"]');
       return page
         ? { song: page.querySelector('h1')?.textContent ?? '', sounds: !!page.querySelector('[data-main-row] [data-play="playing"]') }
-        : { song: el.querySelector('.bw-label-md')?.textContent ?? '', sounds: [...el.querySelectorAll('button')].some((b) => b.getAttribute('aria-label') === pause) };
+        : { song: el.querySelector('.bw-label-md')?.textContent ?? '', sounds: [...el.querySelectorAll('button')].some((b) => (b.getAttribute('aria-label') ?? b.textContent?.trim()) === pause) };
     });
   }, app.t('Pause'));

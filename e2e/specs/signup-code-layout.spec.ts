@@ -40,12 +40,19 @@ async function asNewPerson(app: App) {
 
 const heading = (app: App, source: string) => app.page.getByRole('heading', { name: new RegExp(app.t(source), 'i') }).first();
 const codeField = (app: App) => app.page.getByLabel(app.t('Confirmation code'), { exact: true });
+const paste = (app: App) => app.page.getByRole('button', { name: app.t('Paste code'), exact: true });
+const openMail = (app: App) => app.page.getByRole('button', { name: app.t('Open mail'), exact: true });
 const verify = (app: App) => app.page.getByRole('button', { name: app.t('Verify'), exact: true });
 const refusal = (app: App) => app.page.getByRole('alert').filter({ hasText: app.t(WRONG) });
 
 /** Create account → Continue: lands on "Check your email". */
 async function signUp(app: App) {
   await asNewPerson(app);
+  // Everything the page can show: a clipboard to paste from, and mail apps to open.
+  await app.page.addInitScript(() => {
+    localStorage.setItem('bw-demo-mail-apps', 'Mail,Gmail');
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { readText: async () => '' } });
+  });
   await app.page.goto('/?start=signup');
   await expect(heading(app, 'Create account')).toBeVisible();
   await app.page.getByPlaceholder(app.t('Your name'), { exact: true }).fill(NAME);
@@ -144,6 +151,9 @@ test('@smoke keyboard up: the code field, a refused code’s message and Verify 
 
   await expectInSight(app, codeField(app), 'the code field');
   await expectInSight(app, verify(app), 'Verify');
+  // What to do next, with nothing to scroll for: open the mail, paste the code.
+  await expectInSight(app, paste(app), 'Paste code');
+  await expectInSight(app, openMail(app), 'Open mail');
 
   // A refused code: its message shows too, not behind Verify.
   await codeField(app).fill('000000');
@@ -195,6 +205,8 @@ for (const [name, height] of [['strip of the Deck', DUO_KEYBOARD_H], ['keys over
     };
     await offFold(codeField(app), 'the code field');
     await offFold(verify(app), 'Verify');
+    await offFold(paste(app), 'Paste code');
+    await offFold(openMail(app), 'Open mail');
     // A short code: Verify waits for the last digit, in sight.
     await codeField(app).pressSequentially('123');
     await expect(verify(app)).toBeDisabled();

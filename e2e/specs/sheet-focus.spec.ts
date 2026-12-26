@@ -1,5 +1,5 @@
 import { test, expect, type App } from '../fixtures';
-import { isWide, openCreate } from '../support/flows';
+import { SEED, isWide, openCreate } from '../support/flows';
 import { openHub, openHubPage } from '../support/hub';
 import { isLaptop } from '../support/live';
 import type { Locator } from '@playwright/test';
@@ -17,7 +17,10 @@ const focusInside = (layer: Locator) =>
 async function cycle(app: App, layer: Locator, key: 'Tab' | 'Shift+Tab', presses: number) {
   for (let i = 0; i < presses; i++) {
     await app.page.keyboard.press(key);
-    expect(await focusInside(layer), `${key} #${i + 1} stays in the layer`).toBe(true);
+    const inside = await focusInside(layer);
+    // Where it went, when it left: seen once on Android and not reproduced.
+    const went = inside ? '' : await app.page.evaluate(() => `${document.activeElement?.tagName} "${(document.activeElement?.getAttribute('aria-label') || document.activeElement?.textContent || '').slice(0, 60)}"`);
+    expect(inside, `${key} #${i + 1} stays in the layer${went && `, focus went to ${went}`}`).toBe(true);
   }
 }
 
@@ -39,6 +42,23 @@ test('@smoke Tab and Shift+Tab stay inside the Create sheet', async ({ app }) =>
   await cycle(app, sheet, 'Tab', stops + 2);
   await app.page.keyboard.press('Escape');
   await expect(sheet).toBeHidden();
+});
+
+test('@smoke a gig opened from Home: Tab stays on its page, Back gives the focus to its row', async ({ app }) => {
+  const row = app.page.getByRole('button', { name: new RegExp(SEED.wedding) }).filter({ visible: true }).first();
+  await row.focus();
+  await app.page.keyboard.press('Enter');
+  const page = app.page.getByRole('dialog', { name: new RegExp(SEED.wedding) }).filter({ visible: true }).last();
+  await expect(page).toBeVisible();
+  await expect.poll(() => focusInside(page), 'focus moves into the page').toBe(true);
+  // Beside Home (tablet, computer, Duo open) both pages can be reached.
+  if ((await page.getAttribute('aria-modal')) === 'true') await cycle(app, page, 'Tab', 12);
+  const back = page.getByRole('button', { name: app.t('Back'), exact: true }).filter({ visible: true }).first();
+  if (!(await back.isVisible())) return;
+  await back.focus();
+  await app.page.keyboard.press('Enter');
+  await expect(page).toHaveCount(0);
+  await expect(row).toBeFocused();
 });
 
 test('@smoke a card arriving under the Create sheet (a band invite) leaves focus in the sheet', async ({ app }) => {

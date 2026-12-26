@@ -47,7 +47,12 @@ test('@smoke 96 a new rehearsal on a phone: one page, a day already proposed, th
   const at: number[] = [];
   for (const w of order) at.push(text.indexOf(w.toLowerCase(), at.length ? at[at.length - 1] : 0));
   expect(at.every((n) => n >= 0), text).toBe(true);
-  // A day is there already: only the place is missing, and it can be created without it.
+  // A day is there already, and the place the band usually rehearses in: nothing is missing. Without
+  // the place it says so, and the rehearsal can still be created.
+  const place = page.getByPlaceholder(app.t('Studio or address'));
+  await expect(place).not.toHaveValue('');
+  await expect(app.page.getByTestId('rehearsal-still-missing')).toHaveCount(0);
+  await place.fill('');
   await expect(app.page.getByTestId('rehearsal-still-missing').filter({ visible: true })).toHaveText(/^Still missing: the place/);
   await expect(app.page.getByRole('button', { name: /^Create (rehearsal|and invite)$/ }).filter({ visible: true }).last()).toBeEnabled();
   await shot(app, '96-rehearsal');
@@ -132,18 +137,10 @@ test('@smoke 104 people and cost set in New rehearsal reach the poll, and come b
   await app.page.getByRole('radio', { name: app.t('Paid') }).filter({ visible: true }).first().click();
   await app.page.getByLabel(app.t('Total studio cost')).filter({ visible: true }).first().fill('40');
   await askTheBand(app);
-  if (await isWide(app)) {
-    const already = app.page.getByTestId('poll-already-set').filter({ visible: true }).first();
-    await expect(already).toContainText(app.t('Already set'));
-    await expect(already).toContainText('2 people');
-    await expect(already).toContainText(/\$40\b/);
-    await already.scrollIntoViewIfNeeded();
-  } else {
-    // One page: each on its own row.
-    await expect(app.page.getByTestId('poll-who').filter({ visible: true })).toContainText('2 musicians');
-    await expect(app.page.getByTestId('poll-cost').filter({ visible: true })).toContainText(/\$40\b/);
-    await app.page.getByTestId('poll-cost').filter({ visible: true }).scrollIntoViewIfNeeded();
-  }
+  // Each on its own row, on every size.
+  await expect(app.page.getByTestId('poll-who').filter({ visible: true })).toContainText('2 musicians');
+  await expect(app.page.getByTestId('poll-cost').filter({ visible: true })).toContainText(/\$40\b/);
+  await app.page.getByTestId('poll-cost').filter({ visible: true }).scrollIntoViewIfNeeded();
   await app.settle();
   await shot(app, '104-poll');
   // The live preview (tablets): no word of the title is cut in two.

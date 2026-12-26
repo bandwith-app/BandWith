@@ -745,6 +745,15 @@ html.bw-holding :is(input, textarea, [contenteditable]) {
   .bw-mini-player[data-setlist] .bw-mini-end {
     order: 2;
   }
+  [data-docked] .bw-mini-rows {
+    flex-direction: row;
+    align-items: center;
+    gap: 12px;
+  }
+  [data-docked] :is(.bw-mini-head, .bw-mini-transport) {
+    flex: 1 1 0;
+    min-width: 0;
+  }
 }
 
 /* The song page (`.bw-song-page`) is one scroller too: in Laptop pose its
@@ -1160,7 +1169,7 @@ html.bw-holding :is(input, textarea, [contenteditable]) {
 .bw-dot-in   { animation: bw-dot-in 380ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards; animation-delay: var(--d, 0ms); }
 .bw-dot-rise { animation: bw-dot-rise 420ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards; animation-delay: var(--d, 0ms); }
 .bw-dot-pop  { animation: bw-dot-pop 520ms cubic-bezier(0.3, 1.5, 0.5, 1) backwards; animation-delay: var(--d, 0ms); }
-/* The stronger look (strong_look): a line of music lights up once, in steps like the numerals. */
+/* The stronger look: a line of music lights up once, in steps like the numerals. */
 @keyframes bw-music-in {
   from { clip-path: inset(0 100% 0 0); }
   to   { clip-path: inset(0 0 0 0); }
@@ -1282,6 +1291,11 @@ html[data-keyboard="open"] .bw-poll-cta {
   .bw-edit-head .bw-h1 {
     font-size: 24px !important;
     line-height: 1.1 !important;
+    /* A long name takes two lines here, not the whole of a low screen. */
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
   }
   .bw-edit-head .bw-edit-sub {
     display: none !important;
@@ -1316,6 +1330,30 @@ html[data-keyboard="open"] .bw-poll-cta {
     flex: 0 1 auto;
   }
   .bw-rep-find > :last-child {
+    min-width: 130px;
+  }
+}
+
+/* Bring from a band there: the bands, Songs or Setlists and the search share one row too. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .bw-bring-find {
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+  }
+  .bw-bring-find > * {
+    flex: 0 1 auto;
+    min-width: 0;
+  }
+  .bw-bring-find > [role="group"] {
+    margin-inline: 0;
+    padding-inline: 0;
+  }
+  .bw-bring-find > .bw-rep-kind {
+    flex: none;
+  }
+  .bw-bring-find > :last-child {
+    flex: 1 1 0;
     min-width: 130px;
   }
 }
@@ -1365,7 +1403,7 @@ html[data-keyboard="open"] .bw-poll-cta {
     max-width: calc(var(--rep-add) - 16px);
     height: auto;
     min-height: 48px;
-    padding-inline: 20px;
+    padding-inline: 16px;
     pointer-events: auto;
   }
 }
@@ -1445,6 +1483,11 @@ span.bw-voice-bv[data-voice-cont='true'] {
 [data-card-open]:has([data-card-primary]:focus-visible) {
   outline: 2px solid var(--ring);
   outline-offset: 2px;
+}
+/* A page that opened takes the focus itself: no ring around the whole screen. */
+[data-bw-page]:focus,
+[data-bw-page]:focus-visible {
+  outline: none !important;
 }
 /* Rows inside a rounded, clipped list: the ring sits inside the row. */
 :is(li, tr)[data-card-open]:focus-visible,

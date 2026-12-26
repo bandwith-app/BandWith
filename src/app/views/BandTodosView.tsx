@@ -207,7 +207,7 @@ export const BandTodosView: React.FC<{
           </div>
         )}
       </ScreenHeader>
-      <div className="flex-1 flex flex-col gap-8 px-4 pt-4 max-w-2xl mx-auto w-full" style={{ paddingBottom: add ? 0 : 'calc(var(--safe-bottom) + 40px)' }}>
+      <div className="flex-1 flex flex-col gap-8 px-4 pt-4 max-w-2xl mx-auto w-full" style={{ paddingBottom: add ? 0 : 'calc(max(var(--safe-bottom), var(--bw-hub-end-clear, 0px)) + 40px)' }}>
         <SavedCopyLine savedAt={savedAt} />
         {!groups ? (
           failed ? (

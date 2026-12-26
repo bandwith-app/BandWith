@@ -189,7 +189,7 @@ export function readPageInBrowser(opts: ReadOptions): PageRead {
     if (/(^|\s)bw-pane-detail(\s|$)/.test(c)) return 'detail';
     if (/(^|\s)bw-(pane-hub|hub-shell)(\s|$)/.test(c)) return 'hub';
     if (/(^|\s)bw-sheet(\s|$)/.test(c)) return 'sheet';
-    if (e.matches('[role=dialog],[role=alertdialog],[aria-modal=true],.bw-pane-float,.bw-pane-dialog')) return 'dialog';
+    if (e.matches('[role=dialog]:not([data-bw-page="added"]),[role=alertdialog],[aria-modal=true]:not([data-bw-page="added"]),.bw-pane-float,.bw-pane-dialog')) return 'dialog';
     return 'layer';
   };
   const nameOf = (e: Element) =>

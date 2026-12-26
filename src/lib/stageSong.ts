@@ -33,3 +33,32 @@ export function useHeldForSong(value: boolean): boolean {
   }
   return held.value;
 }
+
+/** Counts the times the app came back to the front: nobody has a finger on it then. */
+function useTimesInFront(): number {
+  const [times, setTimes] = useState(0);
+  useEffect(() => {
+    const seen = () => document.visibilityState === 'visible' && setTimes((n) => n + 1);
+    document.addEventListener('visibilitychange', seen);
+    return () => document.removeEventListener('visibilitychange', seen);
+  }, []);
+  return times;
+}
+
+/**
+ * The same everywhere else: the value as it was when this page came on screen, or the app came
+ * back to the front. What pushes the page never does it under a finger. In Live the song holds
+ * it, whatever happens to the page or the phone. No `page`: the value itself, outside Live.
+ */
+export function useHeldForPage(value: boolean, page?: string): { shown: boolean; inLive: boolean } {
+  const song = useSyncExternalStore(subscribe, () => showing, () => null);
+  const times = useTimesInFront();
+  const inLive = song !== null;
+  const key = inLive ? `song ${song}` : page === undefined ? null : `page ${times} ${page}`;
+  const [held, setHeld] = useState({ key, value });
+  if (held.key !== key || (key === null && held.value !== value)) {
+    setHeld({ key, value });
+    return { shown: value, inLive };
+  }
+  return { shown: held.value, inLive };
+}

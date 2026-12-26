@@ -54,7 +54,7 @@ const toRect = (r: DOMRect): Rect => ({ x: r.left, y: r.top, w: r.width, h: r.he
 
 /** Another modal layer is on screen (sheet, hub, dialog): the tour waits. */
 function otherLayerOpen(): boolean {
-  for (const el of document.querySelectorAll<HTMLElement>('[aria-modal="true"], .bw-pane-hub')) {
+  for (const el of document.querySelectorAll<HTMLElement>('[aria-modal="true"]:not([data-bw-page]), .bw-pane-hub')) {
     if (el.closest('[data-guided-tour]')) continue;
     if (el.getClientRects().length) return true;
   }

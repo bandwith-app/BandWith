@@ -8,9 +8,11 @@ import { useOptionalAuth } from '@/lib/AuthContext';
 import { useT } from '@/lib/i18n';
 import { followedForm } from '@/lib/score/stage';
 import { partXml } from '@/lib/score/parts';
+import { fileCells, link } from '@/lib/songPage/score';
 import { scoreText, type SongScore } from '@/lib/score/store';
 import type { SongContent } from '@/lib/songFormat';
 import { ScoreJumpContext, ScoreJumpSheet, ScoreWordsContext } from './ScoreJump';
+import { DressedScore } from './DressedScore';
 import { ScoreSheet } from './ScoreSheet';
 
 /** What the Score view shows: a part's id, the whole score, or the PDF or picture the song also has. */
@@ -37,7 +39,12 @@ export const ScorePane: React.FC<{
   muted: string;
   songId?: string | null;
   title?: string;
-}> = ({ song, size, muted, songId, title }) => {
+  /**
+   * The song's page (2.0): the notes on the song's own repeats, chords, parts and signs. `bars`: how
+   * many the song plays (null: not known). `full`: every bar in playing order, no repeat signs.
+   */
+  page?: { bars: number | null; full: boolean };
+}> = ({ song, size, muted, songId, title, page }) => {
   const t = useT();
   const userId = useOptionalAuth()?.user?.id ?? null;
   const { digital } = song;
@@ -91,7 +98,19 @@ export const ScorePane: React.FC<{
   const text = xml?.path === digital.path ? xml.text : null;
   const drawn = React.useMemo(() => (!text || !shown ? null : shown === FULL ? text : partXml(text, shown)), [text, shown]);
   const form = React.useMemo(() => followedForm(digital, song), [digital, song]);
+  /** What the song runs on: its chart, or the score's own when it has nothing else. */
+  const own = song.chart ?? (song.lyrics?.trim() ? null : (digital.form?.chart ?? null));
+  const paged = !!page;
+  const plays = page?.bars ?? null;
+  const linked = React.useMemo(() => (paged && text ? link(text, own, plays ?? 0) : null), [paged, text, own, plays]);
+  const whole = React.useMemo(() => (linked?.follows ? fileCells(linked) : undefined), [linked]);
 
+  const gone = (
+    // The file no longer has this part.
+    <p role="alert" className="bw-body-md py-4">
+      {t('This part isn’t in the score any more. Choose another one.')}
+    </p>
+  );
   const part = digital.parts.find((p) => p.id === shown);
   const name = shown === FULL ? t('Full score') : shown === UPLOADED ? t('Uploaded score') : (part?.name ?? t('Choose a part'));
   const check = (what: string) => (shown === what ? <Check /> : undefined);
@@ -131,6 +150,9 @@ export const ScorePane: React.FC<{
       )}
       </div>
       {/* The score's bars don't light while the song has words and no chart (followedForm): said here. */}
+      {linked && !linked.follows && plays && shown !== UPLOADED ? (
+        <p className={cn('bw-body-sm', muted)}>{t('{bars} bars, the song plays {song}: this score doesn’t follow Play.', { bars: linked.bars, song: plays })}</p>
+      ) : null}
       {openWords && shown && shown !== UPLOADED && digital.form && !song.chart && !!song.lyrics?.trim() && (
         <p className={cn('bw-body-sm flex flex-wrap items-center gap-x-3 gap-y-1', muted)}>
           {t('The score doesn’t follow on this song. The words do.')}
@@ -154,6 +176,19 @@ export const ScorePane: React.FC<{
         </section>
       ) : shown === UPLOADED && song.score ? (
         <ScoreView score={song.score} songId={songId} title={title} />
+      ) : drawn && linked && shown !== FULL ? (
+        <DressedScore
+          xml={text!}
+          linked={linked}
+          part={shown}
+          size={size}
+          semitones={semitones}
+          full={!!page?.full}
+          follows={linked.follows}
+          label={(bars) => t('Score: {title}, {part}, {bars} bars', { title: title ?? digital.fileName ?? '', part: name, bars })}
+          muted={muted}
+          gone={gone}
+        />
       ) : drawn ? (
         <ScoreSheet
           xml={drawn}
@@ -161,14 +196,13 @@ export const ScorePane: React.FC<{
           size={shown === FULL ? size * 0.65 : size}
           names={shown === FULL}
           semitones={semitones}
-          form={form}
+          form={linked ? null : form}
+          cells={linked ? whole : undefined}
+          page={paged}
           muted={muted}
         />
       ) : text ? (
-        // The file no longer has this part.
-        <p role="alert" className="bw-body-md py-4">
-          {t('This part isn’t in the score any more. Choose another one.')}
-        </p>
+        gone
       ) : failed ? (
         <div role="alert" className="flex flex-col items-start gap-3 py-4">
           <p className="bw-body-md">{t('This score isn’t on this device yet. It opens as soon as you’re online.')}</p>

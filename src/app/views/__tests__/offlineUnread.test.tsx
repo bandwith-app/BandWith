@@ -73,7 +73,7 @@ const home = (extra: Record<string, unknown> = {}) => {
   ).container;
 };
 /** One of Home's numbers, by its accessible name ("Label: value"). */
-const metric = (label: string) => document.querySelector(`[data-testid="home-numbers"] [aria-label^="${label}:"]`)!.getAttribute('aria-label')!.slice(label.length + 2);
+const metric = (label: string) => document.querySelector(`[data-testid="home-numbers"] [aria-label^="${label}:"]`)!.getAttribute('aria-label')!.slice(label.length + 2).split(' ')[0];
 
 describe('Home', () => {
   it('numbers that were not read show —, not 0', () => {

@@ -5,6 +5,7 @@ import { escapeRe, liveOptions, openEvent, SEED } from '../support/flows';
 import { settle } from '../support/settle';
 import { pressItself, tabScreenUp, type TabName } from '../support/tabs';
 import { openLiveSteps, saveSongSection } from '../support/songs';
+import { liveTransport, PLAY } from '../support/live';
 
 /**
  * Live mode: Follow the tempo and the count-in (plan live-offline-and-tempo
@@ -109,12 +110,9 @@ async function openStage(app: App) {
   await app.settle();
 }
 
-/** The Count in button on screen (Stage mode's, or the floor wedge's in Laptop pose). */
+/** Play: the band is counted in, then the song starts. */
 async function countIn(app: App) {
-  const buttons = app.page.getByRole('button', { name: app.t('Count in the band'), exact: true });
-  await expect(buttons.first()).toBeAttached();
-  // The floor wedge covers Stage mode in Laptop pose: its own button is the last one.
-  await buttons.last().click();
+  await liveTransport(app.page).getByRole('button', { name: app.t(PLAY), exact: true }).click();
 }
 
 const METERS: { time: string; bpm: number; labels: string[]; ms: number }[] = [
@@ -159,18 +157,17 @@ test.describe('Count-in: every meter', () => {
     expect((await counted(app.page)).map((s) => s.text)).toEqual(['1', '2', '1', '2', '3', app.t('GO')]);
   });
 
-  test('@smoke a backing-track song: no Count in, but Count-in options still counts in anyway (Laptop pose: the wedge’s own)', async ({ app }) => {
+  test('@smoke a backing-track song is counted in by the same Play, and the count-in\'s options are in Options', async ({ app }) => {
     await openWithCount(app, { bpm: 120, time: '4/4', backing: true });
     await openStage(app);
-    await expect(app.page.getByRole('button', { name: app.t('Count in the band'), exact: true })).toHaveCount(0);
-    // The one on top: the floor wedge covers Stage mode's setlist row in Laptop pose.
-    // 2.0: in Live's Options, "Count in anyway" right there; the wedge keeps its count-in sheet.
-    if (await app.page.getByRole('button', { name: app.t('Count-in options'), exact: true }).filter({ visible: true }).count()) {
-      await app.page.getByRole('button', { name: app.t('Count-in options'), exact: true }).last().click();
-    } else await liveOptions(app, app.page.locator('[data-bw-stage]')).click();
-    // Nothing on the fold (Laptop pose: the title on the Display, the options on the Deck).
+    await liveOptions(app, app.page.locator('[data-bw-stage]')).click();
+    await app.page.getByRole('dialog', { name: app.t('Options') }).last().getByRole('button', { name: app.t('Count-in'), exact: true }).click();
+    const options = app.page.getByRole('dialog', { name: app.t('Count-in options') }).filter({ visible: true }).last();
+    await expect(options).toBeVisible();
     await app.check('count-in options, backing-track song');
-    await app.page.getByRole('button', { name: app.t('Count in anyway'), exact: true }).click();
+    await app.page.keyboard.press('Escape');
+    await expect(options).toHaveCount(0);
+    await countIn(app);
     await expect(countDialog(app.page, app)).toBeVisible();
     await expect(countDialog(app.page, app)).toBeHidden({ timeout: 15_000 });
   });
@@ -193,7 +190,7 @@ test.describe('Count-in on two devices, one clock', () => {
     await other.button('Open Live', { exact: true }).first().click();
     await settle(page);
     // Members don't count in; the leader does.
-    await expect(page.getByRole('button', { name: app.t('Count in the band'), exact: true })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: app.t(PLAY), exact: true })).toHaveCount(0);
     await recordCount(app.page);
     await recordCount(page);
     await countIn(app);
@@ -211,10 +208,12 @@ test.describe('Count-in on two devices, one clock', () => {
     onItsBeat(lead);
     onItsBeat(member);
 
+    // The song started with the count: the leader stops it, on both.
+    await liveTransport(app.page).getByRole('button', { name: app.t('Stop the song for everyone'), exact: true }).click();
     // Stop during the count: gone on both.
     await countIn(app);
     await expect(countDialog(page, app)).toBeVisible({ timeout: 5_000 });
-    // The leader's one Stop is the transport's (the floor wedge's is on the Deck).
+    // The leader's one Stop is the transport's.
     await app.page.getByRole('button', { name: app.t('Stop the count-in'), exact: true }).filter({ visible: true }).last().click();
     await expect(countDialog(app.page, app)).toBeHidden();
     await expect(countDialog(page, app)).toBeHidden({ timeout: 5_000 });

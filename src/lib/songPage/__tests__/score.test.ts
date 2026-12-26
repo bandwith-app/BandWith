@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { songOf as song } from './fixtures';
 import { demoScore } from './scoreFixtures';
-import { dress, link, partsOf } from '../score';
-import { foldChart, playOut, writtenOut } from '../play';
+import { dress, fileCells, link, partsOf } from '../score';
+import { cellOf, foldChart, playOut, writtenOut } from '../play';
 import type { SongChart } from '@/lib/ireal';
 
 const o = { full: false, signs: true, room: () => 'm' };
+const room = o.room;
 const xmlOf = (id: string) => { const s = song(id); return demoScore(id, s.t, s.own!)!; };
 const count = (x: string, re: RegExp) => (x.match(re) ?? []).length;
 
@@ -43,4 +44,28 @@ describe('the score on the song', () => {
     expect(link(xmlOf('lantern-street'), foldChart(full), s.bars)!.follows).toBe(true);
   });
   it('another number of bars: it stays still', () => { const s = song('lantern-street'); expect(link(xmlOf('slow-tide'), s.own, s.bars)!.follows).toBe(false); expect(partsOf('nope')).toEqual([]); });
+});
+
+describe('the bars as the song calls them', () => {
+  const at = (cells: string[]) => cells.flatMap((c) => c.split(' '));
+  it('written another way: each bar answers to every name the song has for it, short and in full', () => {
+    const s = song('lantern-street'), full = writtenOut(s.own!).chart, names = playOut(full).flatMap((p) => p.bars).map(cellOf), l = link(xmlOf('lantern-street'), full, s.bars)!;
+    const inFull = dress(xmlOf('lantern-street'), l, l.parts[0].id, { full: true, signs: true, room })!, short = dress(xmlOf('lantern-street'), l, l.parts[0].id, { full: false, signs: true, room })!;
+    expect(inFull.cells).toEqual(names);
+    expect(at(short.cells).sort()).toEqual([...names].sort());
+    expect(short.cells.length).toBeLessThan(names.length);
+    expect(at(fileCells(l)).filter(Boolean).sort()).toEqual([...names].sort());
+  });
+  it('words and no chart: by their place, when there are as many', () => {
+    const s = song('slow-tide'), l = link(xmlOf('slow-tide'), null, s.bars)!;
+    expect(l.follows).toBe(true);
+    expect(dress(xmlOf('slow-tide'), l, l.parts[0].id, { full: true, signs: true, room })!.cells).toEqual(Array.from({ length: s.bars }, (_, i) => `@${i}`));
+    expect(link(xmlOf('slow-tide'), null, s.bars + 4)!.follows).toBe(false);
+  });
+  it('a trumpet reads its chords where its notes are, a bass an octave away reads them as they are', () => {
+    const s = song('slow-tide'), l = link(xmlOf('slow-tide'), s.own, s.bars)!, id = l.parts.find((p) => p.name === 'Bass')!.id;
+    const roots = (transpose: number) => [...dress(xmlOf('slow-tide'), { ...l, parts: l.parts.map((p) => (p.id === id ? { ...p, transpose } : p)) }, id, { full: false, signs: true, room })!.xml.matchAll(/<root-step>(\w)<\/root-step>(?:<root-alter>(-?\d)<\/root-alter>)?/g)].map((m) => 'C D EF G A B'.indexOf(m[1]) + Number(m[2] ?? 0));
+    expect(roots(-12)).toEqual(roots(0));
+    expect(roots(-2)).toEqual(roots(0).map((n) => (n + 2) % 12));
+  });
 });

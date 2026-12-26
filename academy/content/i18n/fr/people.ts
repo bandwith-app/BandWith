@@ -665,8 +665,8 @@ const people: AreaText = {
           type: "steps",
           title: "L’ouvrir",
           items: [
-            "Sur l’accueil, sous **Outils du groupe**, touche **Matériel & stock**.",
-            "Ou touche ton avatar, puis la tuile **Matériel & stock** sous **Outils du groupe**.",
+            "Sur l’accueil, sous **Outils du groupe**, touche **Matériel**.",
+            "Ou touche ton avatar, puis la tuile **Matériel** sous **Le groupe**.",
           ],
         },
         {
@@ -709,7 +709,7 @@ const people: AreaText = {
         {
           type: "steps",
           items: [
-            "Sur **Matériel & stock**, touche **Ajouter du matériel** (admins) ou **Ajouter mon matériel** (membres).",
+            "Sur **Matériel**, touche **Ajouter du matériel** (admins) ou **Ajouter mon matériel** (membres).",
             "Sous **Qu’est-ce que c’est ?**, écris le nom et appuie sur Entrée, ou touche **Ajouter**. Le champ est aussitôt prêt pour l’élément suivant.",
             "Plusieurs ? Écris combien après le nom, par exemple « Shure SM58 x4 ». Une ligne sous le champ dit comment c’est lu, et **Garder tel quel** le remet comme avant.",
             "Tu as déjà une liste ? Colle-la, un élément par ligne. Vérifie les lignes, retire ce que tu ne veux pas, puis touche **Ajouter {count} éléments**.",
@@ -774,7 +774,7 @@ const people: AreaText = {
         {
           type: "steps",
           items: [
-            "Sur **Matériel & stock**, ouvre l’onglet **Kits** et touche **Nouveau kit**.",
+            "Sur **Matériel**, ouvre l’onglet **Kits** et touche **Nouveau kit**.",
             "Saisis le **Nom du kit** (80 caractères max).",
             "Sous **Ce qu’il contient**, écris dans **Chercher ou ajouter du matériel** et coche ce que le groupe a déjà. Ce qu’il n’a pas encore, tu l’ajoutes là : ça va à la fois dans le matériel et dans le kit.",
             "**Détails** a une place pour les **Notes**, par exemple comment il se range.",

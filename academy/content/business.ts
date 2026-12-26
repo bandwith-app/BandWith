@@ -1279,7 +1279,7 @@ const business: AreaModule = {
       related: ['create-a-todo-list', 'use-a-todo-list', 'event-tasks'],
       body: [
         { type: 'p', text: 'A to-do list is a set of to-dos with a name, written once and used many times: what to do, who does it and when, counted from the event’s day. Using a list on a gig, a rehearsal or a quote copies its to-dos onto that event, with real dates. From then on they belong to the event: changing them there doesn’t change the list.' },
-        { type: 'p', text: 'Open **To-do lists** from Home > **Band tools** > **To-do lists**, or from your account hub. Above the title it says **Ready for every gig**.' },
+        { type: 'p', text: 'Open **To-do lists** from Home > **Band tools** > **To-dos** > **To-do lists**, or from the **Band** page > **To-dos**. Above the title it says **Ready for every gig**.' },
         {
           type: 'list',
           items: [

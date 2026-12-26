@@ -1,13 +1,14 @@
 import { test, expect, type App } from '../fixtures';
 import { openEvent, systemBack, SEED, fullScreenOf } from '../support/flows';
 import { openWith } from '../support/rehearsal';
+import { expectSong, liveTransport } from '../support/live';
 
 /**
  * Real full screen for gig Stage mode and rehearsal Live mode
  * (src/lib/stageChrome.ts), asked by the band after rehearsals: one tap hides
  * the app's chrome (Duo rail, list pane, nav) and the system bars, and Exit
  * full screen or system Back leaves it. With lyrics or charts in the setlist
- * Full screen is the song alone (Song only, stage-song-only.spec.ts); the
+ * Live opens on the song and full screen keeps it, with its own controls; the
  * chrome-less setlist below is for setlists with none. Every chart draws its markers as named symbols
  * (src/lib/musicSymbols.ts), never raw "%", "{" or "N1".
  */
@@ -56,7 +57,7 @@ test.describe('Stage and Live mode full screen', () => {
   test('@smoke gig Stage mode: Full screen hides the app chrome and keeps the setlist; system Back and the button leave it; the choice is remembered', async ({ app }) => {
     test.slow();
     // The chrome-less setlist is full screen for a setlist with nothing to read: with
-    // lyrics or a chart, Full screen is Song only (stage-song-only.spec). The demo's
+    // lyrics or a chart, Live is the song's own screen (the next case). The demo's
     // closing original has lyrics, so they come off here.
     await openWith(app, (db) => {
       for (const s of db.songs) if (s.title === 'Last Train to Bay Ridge') s.lyrics = null;
@@ -127,13 +128,9 @@ test.describe('Stage and Live mode full screen', () => {
     await openLive(app, 'rehearsal', SEED.rehearsalTomorrow);
 
     // The chart in the song view (with its legend)…
-    if (isLaptop()) {
-      await app.page.getByRole('region', { name: app.t('Song controls') }).getByRole('button', { name: app.t('Lyrics'), exact: true }).click();
-    } else {
-      await liveDialog(app, 'rehearsal', SEED.rehearsalTomorrow).getByRole('tablist', { name: app.t('Setlist') }).getByRole('tab').nth(1).click();
-    }
-    await app.settle();
-    const chart = app.page.locator('[data-chart-grid]').filter({ visible: true }).first();
+    await expectSong(app.page, 'Harbor Lights');
+    // (In Laptop pose a copy lies under the two halves: the last one is on top.)
+    const chart = app.page.locator('[data-chart-grid]').filter({ visible: true }).last();
     await expect(chart).toBeVisible();
     // On a short screen (a phone sideways) the chart still gets room: scroll to it and it is on screen.
     await chart.scrollIntoViewIfNeeded();
@@ -148,7 +145,7 @@ test.describe('Stage and Live mode full screen', () => {
     await app.check('rehearsal Live mode, chart');
 
     // The legend: every symbol sits beside its meaning, never on top of it
-    // ("D.C. al Coda" is wider than an icon). The Laptop pose's floor wedge is
+    // ("D.C. al Coda" is wider than an icon). The Laptop pose's upright half is
     // read at a glance and has none (showLegend={false}).
     if (!isLaptop()) {
       await sheet.getByText(app.t('What the symbols mean'), { exact: true }).first().click();
@@ -166,13 +163,17 @@ test.describe('Stage and Live mode full screen', () => {
       expect(overlaps).toEqual([]);
     }
 
-    // …and full screen, where the song is all there is (Song only): the same named symbols.
+    // …and full screen: the same song, the same named symbols, the transport still there.
     await (await fullScreenOf(app)).click();
     await app.settle();
     await expect.poll(() => isFull(app)).toBe(true);
-    const full = isLaptop()
-      ? app.page.getByRole('region', { name: app.t('Now playing') })
-      : app.page.getByRole('dialog', { name: app.t('Song only: {title}', { title: 'Harbor Lights' }) });
+    await app.page.getByRole('dialog', { name: app.t('Options') }).getByRole('button', { name: app.t('Close'), exact: true }).click();
+    await app.settle();
+    await expect(app.page.locator('.bw-duo-rail').filter({ visible: true })).toHaveCount(0);
+    await expect(app.page.locator('.bw-nav-bar').filter({ visible: true })).toHaveCount(0);
+    await expect(liveTransport(app.page)).toBeInViewport({ ratio: 1 });
+    await expectSong(app.page, 'Harbor Lights');
+    const full = app.page.locator('[data-stage-song-body], [data-v2-laptop-song]').filter({ visible: true }).last();
     const fullChart = full.locator('[data-chart-grid]').first();
     await expect(fullChart).toBeVisible();
     for (const name of ['Repeat start', 'Segno', 'Coda', 'No chord']) {
@@ -181,9 +182,10 @@ test.describe('Stage and Live mode full screen', () => {
     expect((await full.innerText()).replace(/\s+/g, ' ')).not.toMatch(/%|[{}<>]|\bN[12]\b|\bSegno\b/);
     await app.check('rehearsal Live mode, full screen chart');
 
+    // System Back leaves full screen, not Live: the switch in Options says so.
     await systemBack(app);
     await app.settle();
-    await expect.poll(() => isFull(app)).toBe(false);
-    await expect(liveDialog(app, 'rehearsal', SEED.rehearsalTomorrow)).toBeAttached();
+    await expectSong(app.page, 'Harbor Lights');
+    await expect(await fullScreenOf(app)).not.toBeChecked();
   });
 });

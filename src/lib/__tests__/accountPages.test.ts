@@ -235,6 +235,7 @@ const NOT_PERSONAL: Record<string, string> = {
   'src/lib/signOutWipeState.ts': 'the sign-out itself',
   'src/lib/stageChrome.ts': 'screen state',
   'src/lib/stageSong.ts': 'the song on the open Live, gone when it closes',
+  'src/lib/playerDock.ts': 'the place of a mounted page and its setlist id, given back when the page closes',
   'src/lib/units.ts': 'device setting',
   'src/app/components/event/useRehearsalSession.ts': 'reads whose session it is: the account is in its key',
 };

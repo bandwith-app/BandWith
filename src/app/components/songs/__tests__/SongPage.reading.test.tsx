@@ -372,7 +372,7 @@ describe('Options', () => {
     return screen.getByRole('dialog', { name: 'More' });
   };
 
-  it('admins: the song’s details, and four rows; what is rare is in More, and its row says what is inside', async () => {
+  it('admins: the song’s details, and a few rows (what Live still misses among them); what is rare is in More, and its row says what is inside', async () => {
     known();
     const p = props();
     render(<SongPage {...p} />);
@@ -380,7 +380,7 @@ describe('Options', () => {
     const chips = within(sheet).getByRole('list', { name: 'Song details' }).textContent;
     for (const c of ['E♭m', '88 BPM', '4/4', '3:48', 'Learning']) expect(chips).toContain(c);
     await waitFor(() => expect(sheet.textContent).toContain('Nora Whitfield · In 2 setlists'));
-    expect(rows(sheet)).toEqual(['edit', 'notes', 'files', 'more']);
+    expect(rows(sheet)).toEqual(['edit', 'live', 'notes', 'files', 'more']);
     expect(within(sheet).getByRole('button', { name: /^More/ }).textContent).toBe('MorePlay from a point · Open in Ultimate Guitar · Delete');
     const rest = more(sheet);
     expect(rows(rest)).toEqual(['points', 'ug', 'delete']);
@@ -448,7 +448,7 @@ describe('Options', () => {
     const p = props({ isAdmin: false });
     render(<SongPage {...p} />);
     const sheet = await options();
-    expect(rows(sheet)).toEqual(['suggest', 'notes', 'files', 'more']);
+    expect(rows(sheet)).toEqual(['suggest', 'live', 'notes', 'files', 'more']);
     expect(within(sheet).getByRole('list', { name: 'Song details' }).textContent).toContain('Learning');
     expect(within(sheet).queryByRole('button', { name: /status/ })).toBeNull();
     fireEvent.click(within(sheet).getByRole('button', { name: /^Suggest a change/ }));
@@ -477,7 +477,7 @@ describe('Options', () => {
     const card = within(music()).getByRole('button', { name: 'Only you' });
     expect(card.compareDocumentPosition(within(music()).getByRole('note')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     const sheet = await options();
-    expect(rows(sheet)).toEqual(['edit', 'mine', 'notes', 'files', 'more']);
+    expect(rows(sheet)).toEqual(['edit', 'mine', 'live', 'notes', 'files', 'more']);
     expect(within(sheet).getByRole('button', { name: /^Edit song/ }).textContent).toContain('Only you see this song');
     expect(sheet.textContent).not.toMatch(/whole band|band note|suggest/i);
     // One note left: no page in between.
@@ -519,7 +519,7 @@ describe('a song with nothing in it yet', () => {
     const { unmount } = render(<SongPage {...props({ song: bare })} />);
     expect(bar('top').hasAttribute('data-away')).toBe(false);
     expect(within(page()).getByRole('button', { name: 'Back' })).toBeTruthy();
-    expect(within(page()).getByRole('button', { name: 'Add lyrics & chords' })).toBeTruthy();
+    expect(within(page()).getByRole('button', { name: 'Add lyrics' })).toBeTruthy();
     expect(within(page()).queryByRole('button', { name: 'Play' })).toBeNull();
     unmount();
     const p = props({ song: bare, isAdmin: false });

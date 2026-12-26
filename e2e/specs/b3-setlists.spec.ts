@@ -176,9 +176,11 @@ test.describe('rehearsal notes', () => {
     const toast = app.page.getByTestId('undo-delete-toast');
     await expect(toast).toContainText(app.t('Note deleted'));
     await expect(toast.getByRole('button', { name: app.t('Undo'), exact: true })).toBeVisible();
-    await shot(app, '62');
+    // Undo is there for 10 s: tapped first. The picture used to come before it, and on a slow runner
+    // (settle, then the screenshot) the toast was gone by the time of the tap.
     await toast.getByRole('button', { name: app.t('Undo'), exact: true }).click();
     await expect(notes).toContainText('Slower intro, 96');
+    await shot(app, '62');
   });
 
   test('@smoke 64 a key set from a rehearsal note: Saved, and the song shows it at once', async ({ app }) => {

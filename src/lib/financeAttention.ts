@@ -1,9 +1,9 @@
 /**
  * Money news an admin should not miss (partner feedback 12-02, #1): a client
- * accepted a quote, or another admin recorded a payment. On the next open of
- * the app it gets a card of its own, once: what happened, how much, and the
- * next step. Low-value news (the client opened the quote, a message) stays in
- * the inbox only.
+ * accepted a quote. On the next open of the app it gets a card of its own, once:
+ * what happened, how much, and the next step. News with nothing to do (the client
+ * opened the quote, a message, 2.0: a payment another admin recorded) is in the
+ * inbox only.
  *
  * "Once" is per person and device: the ids shown are kept in localStorage,
  * so the card never comes back, read or not. Reading it in the inbox first
@@ -11,11 +11,9 @@
  */
 import type { Notification } from '@/lib/services/notifications';
 import { notificationBandId } from '@/lib/notificationRouting';
-import { currencySymbol } from '@/lib/currency';
-import { formatMoneyExact } from '@/lib/services/quoteMath';
-import { intlLocale, t } from '@/lib/i18n';
+import { t } from '@/lib/i18n';
 
-export const FINANCE_ATTENTION_TYPES = ['quote_accepted', 'payment_received'] as const;
+export const FINANCE_ATTENTION_TYPES = ['quote_accepted'] as const;
 
 /** Older news is left to the inbox: the card is about what just happened. */
 export const FINANCE_ATTENTION_MAX_AGE_DAYS = 30;
@@ -56,10 +54,6 @@ export function markFinanceSeen(userId: string, ids: string[], s: Storage | null
 }
 
 const str = (v: unknown): string | undefined => (typeof v === 'string' && v.trim() ? v.trim() : undefined);
-const num = (v: unknown): number | undefined => {
-  const n = typeof v === 'number' ? v : typeof v === 'string' ? Number(v) : NaN;
-  return Number.isFinite(n) ? n : undefined;
-};
 
 /** Is this one of the money events that get the card (for this admin)? */
 export function isFinanceAttention(
@@ -68,10 +62,6 @@ export function isFinanceAttention(
   now = Date.now(),
 ): boolean {
   if (n.read || !(FINANCE_ATTENTION_TYPES as readonly string[]).includes(n.type)) return false;
-  const data = (n.data || {}) as Record<string, unknown>;
-  // payment_received also goes to the gig's lineup, without the amount: that
-  // one is a heads-up for members, not money for the admin to act on.
-  if (n.type === 'payment_received' && num(data.amount) === undefined) return false;
   if (!isAdminOfBand(notificationBandId(n))) return false;
   const at = Date.parse(n.created_at);
   if (Number.isFinite(at) && now - at > FINANCE_ATTENTION_MAX_AGE_DAYS * 86_400_000) return false;
@@ -91,7 +81,7 @@ export function pendingFinanceAttention(
 }
 
 export interface FinanceAttentionView {
-  /** Small label above: QUOTE ACCEPTED / PAYMENT RECEIVED. */
+  /** Small label above: QUOTE ACCEPTED. */
   eyebrow: string;
   /** What happened, in words: "Pinuccio accepted the quote". */
   headline: string;
@@ -106,19 +96,6 @@ export interface FinanceAttentionView {
 /** What the card says for one notification (in the app's language). */
 export function financeAttentionView(n: Notification): FinanceAttentionView {
   const data = (n.data || {}) as Record<string, unknown>;
-  if (n.type === 'payment_received') {
-    const amount = num(data.amount);
-    const cur = str(data.currency);
-    // Server body: "302.50 EUR · Wedding Rossi".
-    const what = str(n.body?.split(' · ').slice(1).join(' · '));
-    return {
-      eyebrow: t('PAYMENT RECEIVED'),
-      headline: t('A payment was recorded'),
-      amount: amount !== undefined ? formatMoneyExact(amount, currencySymbol(cur), intlLocale()) : undefined,
-      context: what,
-      cta: t('Open finance'),
-    };
-  }
   const name = str(data.accepted_name);
   // Server body: "Wedding Rossi · €302.50"; data.total is the same label.
   const bodyParts = (n.body || '').split(' · ');

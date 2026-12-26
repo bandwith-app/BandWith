@@ -529,6 +529,49 @@ describe('spotlight', () => {
     expect(lift()).toBe(at);
   });
 
+  // Run 5, phone on its side: "Marked as received" over the date, no room above it. The page went up
+  // (the message over it) and down (the head over it) until the light was out.
+  it('a message over an item at the top of the page: it goes under it, and the page stays still', async () => {
+    const H = window.innerHeight;
+    let y = 0;
+    const moves: number[] = [];
+    const rect = (top: number, height: number) => ({ top, bottom: top + height, left: 0, right: 400, width: 400, height }) as DOMRect;
+    render(
+      <>
+        <div id="scroller" style={{ overflowY: 'auto' }}><b id="item" {...spot('transaction', 'a')}>a</b></div>
+        <div id="head" style={{ position: 'fixed' }} />
+        <div id="message" className="bw-toast" style={{ position: 'fixed' }} />
+      </>,
+    );
+    const [item, head, message] = ['item', 'head', 'message'].map((id) => document.getElementById(id)!);
+    Object.defineProperties(document.getElementById('scroller')!, {
+      scrollHeight: { value: 4000 },
+      clientHeight: { value: H },
+      scrollTop: { get: () => y, set: (v: number) => { y = Math.max(0, v); moves.push(y); } },
+    });
+    const lift = () => parseFloat(message.style.getPropertyValue('--bw-toast-lift')) || 0;
+    item.getBoundingClientRect = () => rect(72 - y, 135);
+    // The head is lower once the page has scrolled (its tabs come in).
+    head.getBoundingClientRect = () => rect(0, y > 0 ? 100 : 56);
+    message.getBoundingClientRect = () => rect(180 - lift(), 66);
+    item.scrollIntoView = () => {};
+    const doc = document as { elementFromPoint?: unknown };
+    doc.elementFromPoint = (_x: number, py: number) => [head, message].find((e) => py >= e.getBoundingClientRect().top && py <= e.getBoundingClientRect().bottom) ?? item;
+    try {
+      act(() => askSpot({ kind: 'transaction', id: 'a' }));
+      await wait(900);
+      expect(lit()).toEqual(['a']);
+      const [i, m] = [item.getBoundingClientRect(), message.getBoundingClientRect()];
+      expect(m.top).toBeGreaterThanOrEqual(i.bottom + 8);
+      expect(i.top).toBeGreaterThanOrEqual(head.getBoundingClientRect().bottom);
+      moves.length = 0;
+      await wait(700);
+      expect(moves).toEqual([]);
+    } finally {
+      delete doc.elementFromPoint;
+    }
+  });
+
   it('a player over a corner of the row: the row goes above it', async () => {
     const H = window.innerHeight;
     let y = 0;

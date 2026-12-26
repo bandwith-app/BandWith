@@ -268,9 +268,11 @@ interface SongBodyProps {
   title?: string;
   /** The new song page: its chart drawing (ChordChartPage). */
   page?: boolean;
+  /** The way to "Who sings what" on a song where nobody is marked yet (admins). */
+  assign?: boolean;
 }
 /** `drawn`: the chart has signs or phrases, which only its new drawing shows (Live and Practice too). */
-const SongBodyDrawn: React.FC<SongBodyProps & { drawn: boolean }> = ({ drawn, song, view, size, muted = 'text-muted-foreground', line = 'border-border', className, chartClassName, showLegend = true, songId, title, page }) => {
+const SongBodyDrawn: React.FC<SongBodyProps & { drawn: boolean }> = ({ drawn, song, view, size, muted = 'text-muted-foreground', line = 'border-border', className, chartClassName, showLegend = true, songId, title, page, assign }) => {
   const t = useT();
   const shown = resolveView(view, song);
   const signs = useRepeatSigns();
@@ -291,5 +293,5 @@ const SongBodyDrawn: React.FC<SongBodyProps & { drawn: boolean }> = ({ drawn, so
     // No chords in the lyrics: the chart is what there is to play.
     return <ChordChartView page={drawn} chart={full?.chart ?? song.chart} cells={full?.cells} size={size} muted={muted} line={line} className={chartClassName} showLegend={showLegend} />;
   }
-  return <LyricsText lyrics={song.lyrics} size={size} muted={muted} className={className} hideChords={shown === 'lyrics'} showLegend={showLegend} whole={page} />;
+  return <LyricsText lyrics={song.lyrics} size={size} muted={muted} className={className} hideChords={shown === 'lyrics'} showLegend={showLegend} assign={assign} whole={page} />;
 };
