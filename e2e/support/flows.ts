@@ -139,6 +139,15 @@ export const usd = (n: number) => `$${n.toLocaleString('en-US')}`;
  * Escape typed inside a field belongs to the field (src/lib/backStack.ts),
  * so the focus leaves the field first, as it does when Back is pressed.
  */
+/** Home's "Your turn" with nothing behind "5 more" (a phone shows the first five; the demo's requests as a sub come first). */
+export async function wholeTurn(app: App) {
+  const list = app.page.getByTestId('your-turn').filter({ visible: true }).last();
+  await expect(list.getByRole('listitem').first()).toBeVisible();
+  const more = list.getByRole('button', { name: new RegExp(`^${app.t('{count} more', { count: '\\d+' })}$`) });
+  if (await more.isVisible()) await more.click();
+  return list;
+}
+
 export async function systemBack(app: App) {
   await app.page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur?.());
   await app.page.keyboard.press('Escape');

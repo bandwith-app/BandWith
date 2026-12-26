@@ -43,6 +43,8 @@ const gigMoney = (n: number, currency?: string): string => (currency ? moneyWith
 export interface YourTurnHandlers {
   onOpenEvent: (eventId: string, date?: string) => void;
   onOpenHold: (eventId: string) => void;
+  /** Another band's request to me as a sub: Sub gigs, on it. */
+  onOpenSub?: (requestId: string) => void;
   /** With the gig's date: My money opens on its year (final total audit #13). */
   onPay: (eventId: string, date?: string) => void;
   onVote: (pollId: string) => void;
@@ -128,6 +130,17 @@ interface RowView {
 function useRow(item: TurnItem, isAdmin: boolean, h: YourTurnHandlers): RowView {
   const t = useT();
   switch (item.kind) {
+    case 'sub':
+      return {
+        icon: <Users />,
+        kind: [item.changed ? t('Something changed') : t('Are you in?'), item.bandName].join(' · '),
+        title: item.event.title || t('Untitled Event'),
+        meta: [item.event.date ? holdDay(item.event.date) : '', clockRange(item.event.start, item.event.end), item.event.place].filter(Boolean).join(' · '),
+        tone: eventTone(item.event.type),
+        action: t('Answer'),
+        subject: item.event.title,
+        onAction: () => h.onOpenSub?.(item.requestId),
+      };
     case 'untold':
       return {
         icon: <AlertTriangle />,
@@ -450,6 +463,7 @@ function useRow(item: TurnItem, isAdmin: boolean, h: YourTurnHandlers): RowView 
 type Lead = { day: string } | null;
 const leadOf = (item: TurnItem): Lead => {
   switch (item.kind) {
+    case 'sub':
     case 'rsvp':
     case 'out':
     case 'lineup':

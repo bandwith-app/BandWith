@@ -1,5 +1,5 @@
 import { test, expect, type App } from '../fixtures';
-import { isWide, offerNextWeek, openPollBuilder, rehearsalPlace, rehearsalTitle, SEED, systemBack } from '../support/flows';
+import { isWide, offerNextWeek, openPollBuilder, rehearsalPlace, rehearsalTitle, SEED, systemBack, wholeTurn } from '../support/flows';
 
 /**
  * Rehearsal polls (#175): the poll builder's Back paths and discard sheet,
@@ -103,6 +103,7 @@ test.describe('poll on Home', () => {
   // Part U: Home lists the poll in "Your turn"; a tap on its name opens it in its sheet.
   const openFromHome = async (app: App) => {
     // 2.0: the dates are on the row; its name opens the whole poll.
+    await wholeTurn(app);
     await app.page.locator('[data-turn="vote"] [data-card-primary]').filter({ visible: true }).first().click();
     await expect(app.page.getByRole('dialog').getByText(SEED.poll, { exact: false }).first()).toBeVisible();
   };

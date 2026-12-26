@@ -1,6 +1,6 @@
 import path from 'node:path';
 import { test, expect, type App } from '../fixtures';
-import { SEED, back, eventDetail, openEvent, openEventHere, pickType, typeFilter } from '../support/flows';
+import { SEED, back, eventDetail, openEvent, openEventHere, pickType, typeFilter, wholeTurn } from '../support/flows';
 import { editSheet, openEditor, saveSheet, sectionEdit } from '../support/event';
 
 /**
@@ -151,6 +151,7 @@ test.describe('E4 home and calendar (admin)', () => {
       (window as unknown as { __bwDemoWrites?: Record<string, string> }).__bwDemoWrites = { setlists: 'refuse' };
     });
     // 2.0: the row has its dates; a tap on its name opens the poll.
+    await wholeTurn(app);
     await app.page.locator('[data-turn="vote"] [data-card-primary]').filter({ visible: true }).last().click();
     // "Lock in" then its confirm (the Laptop pose sheet says "Lock Wed, Nov 25").
     const confirm = app.page

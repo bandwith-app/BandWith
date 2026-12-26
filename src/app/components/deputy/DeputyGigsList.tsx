@@ -1,4 +1,5 @@
 import React from 'react';
+import { subWaits } from '@/lib/subHome';
 import { spot } from '@/lib/spotlight';
 import { ArrowRight, CalendarPlus, MapPin, Loader2 } from '@/app/components/icons';
 import { PillButton } from '@/app/components/bw/Form';
@@ -456,7 +457,7 @@ export const DeputyGigsList: React.FC<{
     );
   }
   const { open, closed } = sortDeputyGigs(gigs);
-  const lead = open.find((g) => !['available', 'maybe', 'unavailable'].includes(g.status) || (g.status !== 'unavailable' && g.changes.length > 0));
+  const lead = open.find(subWaits);
   if (open.length === 0 && closed.length === 0) {
     return <p data-tour="deputy-requests" className="bw-body-md text-muted-foreground py-6">{t('No requests right now. When a band asks you to play, it shows up here and you get a notification.')}</p>;
   }
