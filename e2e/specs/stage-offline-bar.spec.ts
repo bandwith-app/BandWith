@@ -109,7 +109,7 @@ test.describe('No signal in Stage mode: the offline bar', () => {
     await context.setOffline(false);
   });
 
-  test('@smoke signal lost in the middle of a song: nothing moves until the next one', async ({ app, context }) => {
+  test('@smoke signal lost in the middle of a song: nothing moves, not even at the next one', async ({ app, context }) => {
     test.slow();
     await openWith(app, (db) => {
       db.songs.find((s) => s.title === 'Superstition')!.lyrics = '[Verse]\n[Ebm]Neon on the corner, [Ab7]shoes across the floor';
@@ -126,7 +126,10 @@ test.describe('No signal in Stage mode: the offline bar', () => {
     await expect(bar(app, app.t('You’re offline · showing saved info').split('·')[0].trim())).toHaveCount(0);
     expect((await line.boundingBox())!.y, 'the words stay where they were').toBe(before);
     await liveTransport(app.page).getByRole('button', { name: app.t('Next song'), exact: true }).click();
-    await expect(app.page.getByRole('status').filter({ hasText: /offline|internet/i }).first(), 'with the next song, the bar').toBeVisible();
+    await app.settle();
+    // On stage the next song is read at once too: Live goes on saying it on its own line, no bar pushes it down.
+    await expect(app.page.locator('[data-v2-offline]').filter({ visible: true }).last()).toContainText(app.t('Offline'));
+    await expect(app.page.locator('.bw-offline-bar')).toHaveCount(0);
     await context.setOffline(false);
   });
 

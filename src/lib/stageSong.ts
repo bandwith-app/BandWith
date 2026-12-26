@@ -3,7 +3,7 @@ import { useEffect, useState, useSyncExternalStore } from 'react';
 /**
  * Live, while a song is on screen: nothing may move under who is reading it.
  * Live says which song (and which of its screens) is showing; what would push
- * the screen down (the offline bar) waits for the next one.
+ * the screen down waits for the next one; the offline bar, for the end of Live.
  */
 let showing: string | null = null;
 const heard = new Set<() => void>();
@@ -37,6 +37,9 @@ export function useHeldForSong(value: boolean): boolean {
   return held.value;
 }
 
+/** The value as it was when Live opened, until it closes: the app's offline bar neither comes nor goes in between. */
+export const useHeldInLive = (value: boolean): boolean => useHeldForPage(value).shown;
+
 /** Counts the times the app came back to the front: nobody has a finger on it then. */
 function useTimesInFront(): number {
   const [times, setTimes] = useState(0);
@@ -50,14 +53,15 @@ function useTimesInFront(): number {
 
 /**
  * The same everywhere else: the value as it was when this page came on screen, or the app came
- * back to the front. What pushes the page never does it under a finger. In Live the song holds
- * it, whatever happens to the page or the phone. No `page`: the value itself, outside Live.
+ * back to the front. What pushes the page never does it under a finger. Live holds it from its
+ * opening to its end, whatever happens to the song, the page or the phone: on stage the next song
+ * is being read at once. No `page`: the value itself, outside Live.
  */
 export function useHeldForPage(value: boolean, page?: string): { shown: boolean; inLive: boolean } {
   const song = useSyncExternalStore(subscribe, () => showing, () => null);
   const times = useTimesInFront();
   const inLive = song !== null;
-  const key = inLive ? `song ${song}` : page === undefined ? null : `page ${times} ${page}`;
+  const key = inLive ? 'live' : page === undefined ? null : `page ${times} ${page}`;
   const [held, setHeld] = useState({ key, value });
   if (held.key !== key || (key === null && held.value !== value)) {
     setHeld({ key, value });

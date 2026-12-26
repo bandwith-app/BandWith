@@ -40,7 +40,7 @@ import { FoldSplit, useLaptopPose } from '@/app/components/duo/FoldSplit';
 import { StageSongOnly } from './StageSongOnly';
 import { VoiceAssignmentScope } from '@/app/components/songs/WhoSingsWhat';
 import '@/styles/stage.css';
-import { useHeldForSong, useShowsStageSong } from '@/lib/stageSong';
+import { useHeldForSong, useHeldInLive, useShowsStageSong } from '@/lib/stageSong';
 import { useBeOnStage } from '@/lib/onStage';
 import { useT } from '@/lib/i18n';
 import { useSystemBack } from '@/lib/backStack';
@@ -811,9 +811,9 @@ export const StageMode: React.FC<StageModeProps> = ({
   const laptop = useLaptopPose();
   // Live v2 has no Song only layer (its Full screen keeps the live screen).
   const songOnly = songOnlyOn && showLyrics && !!lyricsSong && !live?.v2;
-  // The offline bar pushes the page down: it waits for the next song or screen, and until then the top line says it.
+  // The offline bar pushes the page down: in Live it neither comes nor goes, and where it isn't the top line says it.
   useShowsStageSong(`${currentSong?.id ?? ''}|${showLyrics}|${songOnly}`);
-  const barUp = useHeldForSong(appOffline);
+  const barUp = useHeldInLive(appOffline);
   const packTag = useHeldForSong(!!offlineFrom && !appOffline);
   // Live v2 (plan part D): with a song open, the strip, the transport and one Options sheet.
   const v2Song = !!live?.v2 && showLyrics && !!lyricsSong;
