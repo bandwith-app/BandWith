@@ -490,11 +490,13 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
   const points: SheetAction | null = p.canPlay && play.timeline
     ? { key: 'points', label: t('Play from a point'), hint: t('A part, a line, or a bar'), icon: <Play />, more: true, onSelect: () => setSheet('points') }
     : null;
+  /** How many bars the song plays: its score lights with it when it has as many. */
+  const scoreBars = play.timeline?.bars.length ?? null;
   // The words, the chart or the score: drawn again when they change, not at every bar that lights in them.
   const music = React.useMemo(
     () =>
       read.tab === 'score' && digital ? (
-        <ScorePane song={{ ...content, digital }} size={size} muted="text-muted-foreground" songId={song.id} title={song.title} />
+        <ScorePane page={{ bars: scoreBars, full: !signs }} song={{ ...content, digital }} size={size} muted="text-muted-foreground" songId={song.id} title={song.title} />
       ) : read.view ? (
         <VoiceAssignmentScope songId={song.id} songTitle={song.title} lyrics={content.lyrics}>
           <div data-fit={fits || undefined}>
@@ -511,7 +513,7 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
           </div>
         </VoiceAssignmentScope>
       ) : null,
-    [read.tab, read.view, digital, content, size, shownSize, chartHere, fits, live, song.id, song.title],
+    [read.tab, read.view, digital, scoreBars, signs, content, size, shownSize, chartHere, fits, live, song.id, song.title],
   );
   const followed = (
     <TransposeProvider semitones={p.written.semitones} songKey={p.written.key}>
@@ -675,7 +677,7 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
         read={read}
         size={paper ? null : { value: sizeValue, step: resize, min, max: max || full }}
         fit={fits ? { on: fitOn, tooLong: fit == null, words: wordsHere, set: keepFit } : null}
-        repeats={chartHere && hasRoad(content.chart) ? { on: signs, set: keepRepeatSigns } : null}
+        repeats={(chartHere && hasRoad(content.chart)) || (read.tab === 'score' && !!digital && hasRoad(content.chart ?? digital.form?.chart)) ? { on: signs, set: keepRepeatSigns } : null}
         songKey={canKey ? { key: songKey, semitones, set: p.onSemitones, own: moved ? p.written.key : null } : null}
         play={p.canPlay ? play : null}
         isAdmin={isAdmin}
