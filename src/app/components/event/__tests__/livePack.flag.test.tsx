@@ -21,6 +21,7 @@ vi.mock('@/lib/livePackStore', () => ({
     return 0;
   },
   refreshPack: async () => true,
+  resetFileRetries: () => undefined,
   LIVE_PACK_CHANGED: 'bw:live-pack-changed',
 }));
 vi.mock('@/lib/livePackStatus', () => ({

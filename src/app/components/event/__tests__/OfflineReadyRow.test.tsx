@@ -1,9 +1,12 @@
 import React from 'react';
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { render, cleanup, screen } from '@testing-library/react';
+import { act, render, cleanup, screen } from '@testing-library/react';
 
 vi.mock('../LivePackConsentSheet', () => ({ downloadPackNow: vi.fn(async () => true) }));
 vi.mock('../WaitingChangesTag', () => ({ WaitingChangesTag: () => null }));
+
+const m = vi.hoisted(() => ({ toCome: { bytes: 0, unknown: 0 } }));
+vi.mock('@/lib/pages/store', () => ({ scoresToCome: async () => m.toCome, resetScoreTries: () => undefined, LARGE_SCORE_BYTES: 5 * 1024 * 1024 }));
 
 import { noteDeviceFull } from '@/lib/deviceRoom';
 import { OfflineReadyRow } from '../OfflineReadyRow';
@@ -38,6 +41,22 @@ describe('Offline ready only with every file of mine', () => {
     render(<OfflineReadyRow pack={pack([file('f2', 'Bass.pdf')]) as never} userId="u1" event={{ id: 'e1' }} online />);
     expect(screen.getByText(/^Offline ready/)).toBeTruthy();
     expect(screen.queryByText(/^Except/)).toBeNull();
+  });
+});
+
+describe('Scores that wait for a yes', () => {
+  const scored = () => ({ ...pack([]), partial: true, songs: [{ id: 'ss1', songId: 's1', setNumber: 1, title: 'Paper Boats', score: 'sb://band-files/b1/one.pdf' }] });
+  afterEach(() => void (m.toCome = { bytes: 0, unknown: 0 }));
+  it('it says how much they are before the tap', async () => {
+    m.toCome = { bytes: 23_000_000, unknown: 0 };
+    render(<OfflineReadyRow pack={scored() as never} userId="u1" event={{ id: 'e1' }} online />);
+    expect(await screen.findByText(/The scores to download are about 23\.0 MB\./)).toBeTruthy();
+  });
+  it('small ones, or ready: nothing about it', async () => {
+    m.toCome = { bytes: 300_000, unknown: 0 };
+    render(<OfflineReadyRow pack={scored() as never} userId="u1" event={{ id: 'e1' }} online />);
+    await act(async () => undefined);
+    expect(screen.queryByText(/The scores to download/)).toBeNull();
   });
 });
 

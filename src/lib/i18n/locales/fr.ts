@@ -8104,6 +8104,7 @@ const dict: Dictionary = {
   "Wait for Wi-Fi": "Attendre le Wi-Fi",
   "Download now": "Télécharger maintenant",
   "About {size} MB.": "Environ {size} Mo.",
+  "The scores to download are about {size} MB.": "Les partitions à télécharger font environ {size} Mo.",
   "At least {size} MB: some files don’t say their size.": "Au moins {size} Mo : certains fichiers n’indiquent pas leur taille.",
   "These files don’t say their size.": "Ces fichiers n’indiquent pas leur taille.",
   "This device can’t tell if you’re on Wi-Fi.": "Cet appareil ne peut pas savoir si tu es en Wi-Fi.",

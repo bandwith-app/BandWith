@@ -22,6 +22,7 @@ import {
   bandChartFile,
   packFileList,
   EXTRA_SONG_COLUMNS,
+  isOwnFile,
   isPackExpired,
   legacyPacksFrom,
   packEventFrom,
@@ -44,8 +45,9 @@ import { fetchStageKey, forgetStageKeys, stageBleAvailable } from './stageBleNat
 import { forgetSignedMemory } from './stageSignedMemory';
 import { onDeviceAccountChange } from './deviceAccount';
 import { hasStaff, keepEngraver } from './score/engraver';
-import { dropScores, keepScores } from './score/store';
-import { keepPages, pagesMissing } from './pages/store';
+import { dropScores, keepScores, lineStalls, loadScores, scoresMissing, scoresOn } from './score/store';
+import { keepPages, loadPapers, pagesMissing } from './pages/store';
+import { retryWait } from './retryWait';
 import { withMyKeys } from './songPage/setKeyOutbox';
 
 export const LIVE_PACK_CHANGED = 'bw:live-pack-changed';
@@ -87,11 +89,24 @@ const loaded = (p: LivePack): LivePack => {
 
 const scoresOf = (songs: readonly LiveSong[]) => songs.flatMap((s) => (s.songId ? [{ songId: s.songId, chart: s.score }] : []));
 
+const songIdsOf = (songs: readonly LiveSong[]) => [...new Set(songs.map((s) => s.songId).filter((x): x is string => !!x))];
+
+/** A score of these songs, on paper or digital, that should be on the device and isn't. */
+const missesScores = async (userId: string, bandId: string, songs: readonly LiveSong[]): Promise<boolean> =>
+  (await pagesMissing(userId, scoresOf(songs))).length > 0 || (await scoresMissing(userId, bandId, songIdsOf(songs)));
+
 /** `loaded`, and partial too when a score of its songs isn't on the device now, whatever was true when it was saved. */
 const checked = async (stored: LivePack): Promise<LivePack> => {
   const p = loaded(stored);
-  return !p.partial && (await pagesMissing(p.userId, scoresOf(p.songs))).length ? { ...p, partial: true } : p;
+  return !p.partial && (await missesScores(p.userId, p.bandId, p.songs)) ? { ...p, partial: true } : p;
 };
+
+/** Are the scores of this pack still the band's? Adding or correcting one sends no push: it is asked. */
+async function scoresAreCurrent(p: LivePack): Promise<boolean> {
+  const charts = p.songs.flatMap((s) => (s.score && isOwnFile(s.score) ? [s.score] : []));
+  const digital = !(await scoresOn(p.bandId)) || (await loadScores(p.userId, p.bandId, songIdsOf(p.songs), () => !waitsForWifi(p.userId)));
+  return digital && (await loadPapers(p.userId, charts)) && !(await missesScores(p.userId, p.bandId, p.songs));
+}
 
 /** Every pack of this user on the device (expired ones are removed on the way). */
 export async function listPacks(userId: string | null | undefined, now: Date = new Date()): Promise<LivePack[]> {
@@ -327,6 +342,21 @@ function withUserLock<T>(userId: string, job: () => Promise<T>): Promise<T> {
   });
   return run;
 }
+/**
+ * `job` with the songs of every gig kept here, while none is saved or removed. One that can't be read: an error, and
+ * no job (it could take away what that gig needs).
+ */
+export const withPackSongs = <T>(userId: string, job: (songs: LiveSong[]) => Promise<T>): Promise<T> =>
+  withUserLock(userId, async () => {
+    const songs: LiveSong[] = [];
+    for (const k of (await listOfflineKeys(`bw:${userId}:`, { strict: true })).filter(isPackKey)) {
+      const p = await getOfflineItemStrict<LivePack>(k);
+      if (p == null) continue;
+      if (!valid(p)) throw new Error('an offline setlist could not be read');
+      if (!isPackExpired(p)) songs.push(...p.songs);
+    }
+    return job(songs);
+  });
 const userOfKey = (key: string) => key.split(':')[1] ?? '';
 
 /** Right before saving: a file of mine no longer on the device loses its place (false: one went). */
@@ -629,6 +659,8 @@ type SaveSongsArgs = {
   partial?: boolean;
   /** The setlist editor's rows (see packOpenedEvent): the server's are read back to complete it. */
   optimistic?: boolean;
+  /** A refresh is bringing the rest: it says how it ended, not this. */
+  underWay?: boolean;
 };
 
 export function savePackSongs(args: SaveSongsArgs): Promise<LivePack | null> {
@@ -709,7 +741,7 @@ async function saveSongs(args: SaveSongsArgs, given?: Ticket, ifAbsent = false, 
   });
   if (!pack) return null;
   await removeLeftovers(args.userId);
-  if (pack.partial) reportPartial(pack);
+  if (pack.partial && !args.underWay) reportPartial(pack);
   return pack;
 }
 
@@ -952,12 +984,9 @@ function afterLost(args: RefreshArgs, ticket: Ticket, run?: RefreshRun): Promise
  * reconnect and every refresh (app open, resume, a push: runLivePackPrefetch)
  * try again at once.
  */
-const FILE_RETRY_MS = 2 * 60 * 1000;
-const FILE_RETRY_MAX_MS = 60 * 60 * 1000;
 /** user:file:link → when it may be tried again (in memory: an app start is a refresh anyway). */
 const fileRetryAt = new Map<string, number>();
 const retryKey = (userId: string, f: LivePackFile) => `${userId}:${f.id}:${f.ref}`;
-const retryWait = (tries: number) => Math.min(FILE_RETRY_MS * 2 ** Math.max(0, tries - 1), FILE_RETRY_MAX_MS);
 /** Try every failed file again at once. */
 export const resetFileRetries = () => fileRetryAt.clear();
 try {
@@ -993,8 +1022,13 @@ async function refreshOnce(args: RefreshArgs, ticket: Ticket): Promise<LivePack 
     return canWrite(ticket) ? null : LOST;
   }
   const list = songs;
-  const songIds = [...new Set(songs.map((s) => s.songId).filter((x): x is string => !!x))];
+  const songIds = songIdsOf(songs);
   const heldPersonal = prev?.setlistId === event.setlist_id ? prev.personal : {};
+  // New songs, or new words: kept first. The files can take minutes, and the signal can go meanwhile.
+  if (!args.partial && (prev?.setlistId !== event.setlist_id || prev.version !== packVersion(list, heldPersonal))) {
+    const brings: Announced = { event: args.event, occurrenceDate: args.occurrenceDate, partial: args.partial, songs: args.songs };
+    await saveSongs({ userId: args.userId, event: args.event, occurrenceDate: args.occurrenceDate, songs: list, partial: true, underWay: true }, ticket, false, brings);
+  }
   // Switched off: only the songs whose notes or files are already held are asked
   // about (an event not held yet: nothing is asked, songs only).
   const askIds = args.partial ? songIds.filter((id) => heldPersonal[id]) : songIds;
@@ -1100,10 +1134,11 @@ async function refreshOnce(args: RefreshArgs, ticket: Ticket): Promise<LivePack 
   // The digital scores (320): my part opens with no signal. Off for the band: nothing asked. On a
   // phone their files come down like mine, with the same yes; in a browser with the songs.
   if (!args.partial && event.band_id && canWrite(ticket)) {
-    const mayScores = () => mayDownload() && (filesWanted || !packFilesAvailable());
+    const stalls = lineStalls();
+    const mayScores = () => mayDownload() && (filesWanted || !packFilesAvailable()) && lineStalls() === stalls;
     if (!(await keepScores(args.userId, event.band_id, songIds, mayScores).catch(() => false))) complete = false;
-    // The scores on paper (336): the pages added to them, and in a browser their first file.
-    if (!(await keepPages(args.userId, scoresOf(list), mayScores).catch(() => false))) complete = false;
+    // The scores on paper (336): the pages added to them, and in a browser their first file. Large ones with the yes only.
+    if (!(await keepPages(args.userId, scoresOf(list), mayScores, !!args.withFiles).catch(() => false))) complete = false;
   }
 
   // A phrase is in the chart, kept with the song: in a browser, what draws it too.
@@ -1157,6 +1192,7 @@ async function refreshOnce(args: RefreshArgs, ticket: Ticket): Promise<LivePack 
     }
     // Right before saving: one removed meanwhile is missing.
     if (!(await filesStillThere(personal, bandCharts))) fileMissing = true;
+    if (await missesScores(args.userId, event.band_id, list)) complete = false;
     const next: LivePack = {
       v: 1,
       eventId: event.id,
@@ -1514,7 +1550,7 @@ async function prefetchOnce({
     if (!force.includes(e.eventId) || o.removed || !l || String(l.event.setlist_id ?? '') !== String(e.row.setlist_id ?? '')) return null;
     return { row: l.event, date: l.occurrenceDate };
   };
-  // Every refresh tries my failed files again at once (see FILE_RETRY_MS).
+  // Every refresh tries my failed files again at once (see fileRetryAt).
   resetFileRetries();
   await tidyFolder(userId);
   await migrateLegacySetlists(userId, events, rows, isFlagOn('live_pack'), generation);
@@ -1578,7 +1614,7 @@ async function prefetchOnce({
     const prev = await readPack(userId, e.bandId, e.eventId);
     const date = serverDates.get(e.eventId) ?? e.date;
     const fresh = prev && !prev.partial && prev.event.event_date === date && now.getTime() - new Date(prev.savedAt).getTime() < FRESH_MS;
-    if (fresh && !force.includes(e.eventId)) continue;
+    if (fresh && !force.includes(e.eventId) && (await scoresAreCurrent(prev))) continue;
     if (!go() || waitsForWifi(userId)) break;
     // The yes asked again right before (taken back while the lineup was asked about: #13).
     const r = rowFor(e);

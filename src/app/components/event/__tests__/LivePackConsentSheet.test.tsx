@@ -7,8 +7,11 @@ const m = vi.hoisted(() => ({
   chooseAutomatic: vi.fn(),
   chooseThisEvent: vi.fn(),
   chooseNotNow: vi.fn(),
+  toCome: vi.fn(async () => ({ bytes: 0, unknown: 0 })),
+  reset: vi.fn(),
 }));
-vi.mock('@/lib/livePackStore', () => ({ refreshPack: m.refreshPack }));
+vi.mock('@/lib/pages/store', () => ({ scoresToCome: m.toCome, resetScoreTries: m.reset }));
+vi.mock('@/lib/livePackStore', () => ({ refreshPack: m.refreshPack, resetFileRetries: () => undefined }));
 vi.mock('@/lib/livePackConsent', () => ({
   chooseAutomatic: m.chooseAutomatic,
   chooseThisEvent: m.chooseThisEvent,
@@ -92,5 +95,22 @@ describe('downloadPackNow (review #273 round 6)', () => {
     expect(await downloadPackNow(args)).toBe(false);
     m.refreshPack.mockRejectedValueOnce(new Error('offline'));
     expect(await downloadPackNow(args)).toBe(false);
+  });
+
+  it('the scores on paper weigh most: their size is in what it says', async () => {
+    const scored = { songs: [{ id: 's1', songId: 'one', title: 'Harbor Lights', score: 'sb://band-files/b-1/one.pdf' }] as never[] };
+    m.toCome.mockResolvedValueOnce({ bytes: 42_000_000, unknown: 0 });
+    render(<LivePackConsentSheet {...props()} {...scored} />);
+    expect(screen.getByText('Checking…')).toBeTruthy();
+    expect(await screen.findByText('About 42.0 MB, plus your own files.')).toBeTruthy();
+    cleanup();
+    m.toCome.mockResolvedValueOnce({ bytes: 42_000_000, unknown: 1 });
+    render(<LivePackConsentSheet {...props()} {...scored} />);
+    expect(await screen.findByText('At least 42.0 MB: some files don’t say their size.')).toBeTruthy();
+  });
+
+  it('asked by hand: a score that just failed is tried again at once', async () => {
+    await downloadPackNow({ userId: 'u-1', event: { id: 'ev-1' }, unknownTitle: '?' });
+    expect(m.reset).toHaveBeenCalled();
   });
 });

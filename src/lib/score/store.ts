@@ -13,7 +13,7 @@
  */
 import { useEffect, useMemo, useState } from 'react';
 import { supabase } from '@/lib/supabase';
-import { fetchBandFlags, resolveFlag, useBandFlag } from '@/lib/flags';
+import { fetchBandFlags, knownFlags, resolveFlag, useBandFlag } from '@/lib/flags';
 import { keepEngraver } from './engraver';
 import { getCacheKey, getOfflineItem, listOfflineKeys, MY_SPACE_KEY, removeOfflineItem, setOfflineItem } from '@/lib/offline/storage';
 import { getIsNetworkOnline } from '@/lib/offline/networkState';
@@ -88,6 +88,18 @@ export const scoresKeptSince = (userId: string, bandId = '*'): (() => boolean) =
 /** Is this file of the song on the device? */
 const hasFile = async (userId: string | null | undefined, score: SongScore) =>
   (await listOfflineKeys(getCacheKey(userId, score.bandId, `score_file:${score.bandId}/${score.songId}/`))).includes(fileKey(userId, score.path));
+
+/** One of these songs has a score, as far as this device knows, and its file isn't here. */
+export async function scoresMissing(userId: string, bandId: string, songIds: readonly string[]): Promise<boolean> {
+  if (!resolveFlag('digital_scores', knownFlags(bandId))) return false;
+  const files = new Set(await listOfflineKeys(getCacheKey(userId, bandId, `score_file:${bandId}/`)));
+  for (const id of new Set(songIds)) {
+    const k = seen(userId, id);
+    const score = known.has(k) ? known.get(k) : await getOfflineItem<SongScore>(rowKey(userId, bandId, id));
+    if (score && !files.has(fileKey(userId, score.path))) return true;
+  }
+  return false;
+}
 
 /**
  * Reads these songs' scores: the device's own first (a venue's signal can hang
@@ -266,6 +278,10 @@ async function download(path: string): Promise<Blob | null> {
   return patiently((signal) => supabase.storage.from(SCORE_BUCKET).download(path, {}, { signal }).then(({ data, error }) => (error ? null : data)));
 }
 
+let givenUp = 0;
+/** How many files were given up on a line that stalls: one more meanwhile, and the next ones would wait as long for nothing. */
+export const lineStalls = (): number => givenUp;
+
 /** Asks for a file, and gives it up as a read is: over at once with no signal, and when the server can't be reached. */
 export async function patiently<T>(ask: (signal: AbortSignal) => Promise<T | null>, wait = FILE_WAIT_MS): Promise<T | null> {
   // No signal: over at once. Asked all the same: when the server answers, `online` has it read again.
@@ -282,7 +298,10 @@ export async function patiently<T>(ask: (signal: AbortSignal) => Promise<T | nul
       void serverReachable().then((ok) => {
         if (over) return;
         if (ok && Date.now() < until) timer = setTimeout(check, Math.min(READ_SLOW_MS * 2, until - Date.now()));
-        else resolve(null);
+        else {
+          givenUp++;
+          resolve(null);
+        }
       });
     timer = setTimeout(check, READ_SLOW_MS * patience());
   });
