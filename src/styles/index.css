@@ -13,6 +13,11 @@
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+  /* A title that finds its own size takes it at once: over 0.01 ms it was still the
+     old one for a frame, and jumped (FitText, useWordFit). */
+  [data-fit-tier], [data-fit-tier] *, [data-word-fit], [data-word-fit] * {
+    transition-property: none !important;
+  }
 }
 
 /* A chat message held by a finger (src/lib/holdSelection.ts): iOS never starts

@@ -60,6 +60,11 @@ afterEach(() => {
   Object.defineProperty(HTMLElement.prototype, 'offsetTop', offsetTop);
 });
 
+/** The browser tells them; they answer in the coming frame (lib/watchSize). */
+const look = (all: typeof watched) => act(async () => {
+  [...all].forEach((w) => w.look());
+  await new Promise((r) => requestAnimationFrame(r));
+});
 const players = () => [...document.querySelectorAll('.bw-mini-player')];
 /** The copies on the page change, with the player up all along. */
 const change = (view: ReturnType<typeof render>, now: number[]) => {
@@ -69,7 +74,7 @@ const change = (view: ReturnType<typeof render>, now: number[]) => {
 };
 
 describe('the small player back just as it had left', () => {
-  it('the page follows the one on screen, not the one gone', () => {
+  it('the page follows the one on screen, not the one gone', async () => {
     const view = render(<MiniPlayer />);
     expect(clearance()).toBe('192px');
     const [old] = players();
@@ -79,27 +84,27 @@ describe('the small player back just as it had left', () => {
     change(view, [2]);
     expect(old.isConnected).toBe(false);
     // The browser says the size of what it watches changed: the old one, taken away, is now 0 by 0.
-    act(() => [...watched].forEach((w) => w.look()));
+    await look(watched);
     expect(clearance()).toBe('192px');
     expect(watched.map((w) => w.el)).toEqual(players());
 
     // Said late, about the one gone: never measured.
-    act(() => oldLooks.forEach((w) => w.look()));
+    await look(oldLooks);
     expect(clearance()).toBe('192px');
     // The new one is followed: an error makes it taller.
     top = 700;
-    act(() => [...watched].forEach((w) => w.look()));
+    await look(watched);
     expect(clearance()).toBe('227px');
   });
 
-  it('the old one going after the new one came leaves the new one its room', () => {
+  it('the old one going after the new one came leaves the new one its room', async () => {
     const view = render(<MiniPlayer />);
     const [old] = players();
     change(view, [1, 2]);
     change(view, [2]);
     expect(old.isConnected).toBe(false);
     expect(players()).toHaveLength(1);
-    act(() => [...watched].forEach((w) => w.look()));
+    await look(watched);
     expect(root.hasAttribute('data-bw-mini-player')).toBe(true);
     expect(clearance()).toBe('192px');
     expect(watched.map((w) => w.el)).toEqual(players());

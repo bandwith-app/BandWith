@@ -2,7 +2,7 @@
  * A color per band, for people who play in several: it marks whose event is
  * whose on the calendar and on Home (partner's request, 12-06).
  *
- * The calendar already speaks in colors (lime gig, blue rehearsal, taupe
+ * The calendar already speaks in colors (lime gig, blue rehearsal, slate
  * quote, pink personal, gray past), so the band color is never a fill: it is
  * a small ringed dot next to the band's name (`BandDot`). The ring takes the
  * text color of the surface, black or white, so the dot reads on every one of
@@ -26,7 +26,7 @@ export const BAND_COLORS = [
   { key: 'teal', hex: '#00807D' },
   { key: 'orchid', hex: '#863CA5' },
   { key: 'amber', hex: '#223385' },
-  { key: 'cyan', hex: '#41A1B3' },
+  { key: 'cyan', hex: '#32AAD7' },
   { key: 'emerald', hex: '#74E5B6' },
   { key: 'moss', hex: '#A8B394' },
 ] as const;

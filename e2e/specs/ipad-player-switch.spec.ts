@@ -1,7 +1,7 @@
 import { test, expect, type App } from '../fixtures';
-import { openRepertoire, openSong, pagePlay, playOnPage, songPage, transport } from '../support/songs';
+import { backToList, openRepertoire, openSong, openSongMenus, pagePlay, playOnPage, songPage, transport, wholeWindow } from '../support/songs';
 import { isWide } from '../support/flows';
-import { serveTrack } from '../support/practice';
+import { inMenus, serveTrack } from '../support/practice';
 
 /**
  * Owner 12-18 (store build, iPad landscape, Repertoire's three columns):
@@ -41,33 +41,44 @@ const covered = (app: App) =>
 
 async function playerOfThePage(app: App) {
   await playFerryLights(app);
+  await openSongMenus(app);
   expect(await covered(app)).toEqual([]);
-  // Beside the list the menus stay: the words end above them, nothing of the song is under the player.
-  const words = (await songPage(app).locator('[data-song-body]').boundingBox())!;
-  const menu = (await songPage(app).locator('[data-menu="bottom"]').boundingBox())!;
-  expect(words.y + words.height).toBeLessThanOrEqual(menu.y + 1);
-  const vp = app.page.viewportSize()!;
   const box = (await transport(app).boundingBox())!;
+  // Beside the list (the Duo's two pages) the menus stay: the words end above them, nothing of the song is under
+  // the player. With the whole window they come with a tap and lie over the words, as on a phone.
+  if (!(await wholeWindow(app))) {
+    const words = (await songPage(app).locator('[data-song-body]').boundingBox())!;
+    const menu = (await songPage(app).locator('[data-menu="bottom"]').boundingBox())!;
+    expect(words.y + words.height).toBeLessThanOrEqual(menu.y + 1);
+  }
+  const vp = app.page.viewportSize()!;
   expect(box.x).toBeGreaterThanOrEqual(0);
   expect(box.x + box.width).toBeLessThanOrEqual(vp.width + 1);
   expect(box.y + box.height).toBeLessThanOrEqual(vp.height + 1);
   // One player on screen: the mini player stays out of the way of the page that has its own.
   await expect(mini(app)).toHaveCount(0);
   // Stop goes back to the start and the page stays (case 47). The X of the old player closed it: here there is nothing to close.
-  await transport(app).getByRole('button', { name: app.t('Stop'), exact: true }).click();
+  await inMenus(app, () => transport(app).getByRole('button', { name: app.t('Stop'), exact: true }).click({ timeout: 3_000 }));
   await expect(pagePlay(app)).toHaveAttribute('data-play', 'stopped');
   await expect(transport(app)).toHaveCount(0);
+  // The list it had taken the place of comes back.
+  await backToList(app);
+  await expect(row(app, 'Paper Boats')).toBeVisible();
 }
 
 async function tapAnotherSong(app: App) {
   await playFerryLights(app);
+  // 3.35: playing, the song had the whole window. "Back to the list" stops it there, and the next song is one tap.
+  const whole = await wholeWindow(app);
+  await backToList(app);
   await row(app, 'Paper Boats').click();
   await expect(songPage(app)).toHaveCount(1);
   await expect(songPage(app)).toHaveAttribute('aria-label', 'Paper Boats');
   await expect(row(app, 'Paper Boats')).toHaveAttribute('aria-current', 'true');
   // The recording keeps playing, now in the mini player (the page that had it is closed).
-  await expect(mini(app)).toBeVisible();
-  await expect(mini(app)).toContainText('Ferry Lights');
+  // Not after the whole window: the way back to the list has stopped it.
+  if (whole) await expect(mini(app)).toHaveCount(0);
+  else await expect(mini(app)).toContainText('Ferry Lights');
   // And again.
   await row(app, 'Last Train to Bay Ridge').click();
   await expect(songPage(app)).toHaveCount(1);

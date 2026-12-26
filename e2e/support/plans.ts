@@ -1,5 +1,6 @@
 import { expect, FIXED_NOW, type App } from '../fixtures';
 import { openHub } from './hub';
+import { pressItself } from './tabs';
 
 /**
  * Paid plans in the demo (src/lib/demo/demoClient.ts answers
@@ -44,7 +45,8 @@ export const planCard = (app: App) => app.page.getByTestId('plan-card').filter({
 /** Settings tab → hub → the plan card at its top (owner 12-13: first level). */
 export async function openPlan(app: App) {
   await openHub(app);
-  await planCard(app).click();
+  // Pressed itself, like the tabs: the urgent pop-up can come up between the mouse going down and up (CI 12-25, ipad-landscape).
+  await pressItself(planCard(app));
   await app.settle();
   await expect(planSection(app)).toBeVisible();
 }

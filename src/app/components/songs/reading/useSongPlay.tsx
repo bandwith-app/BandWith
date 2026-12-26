@@ -393,14 +393,17 @@ export function useSongPlay({ song, lyrics, chart: rawChart, form, on, onEnd, go
   const beginRef = React.useRef(begin);
   beginRef.current = begin;
 
-  // The file is here (or late: then it joins when it comes).
+  // The file is here (or late: then it joins when it comes). Told to play once: its length comes before its
+  // sound, and the page is drawn again in between.
+  const told = React.useRef<typeof ask>(null);
   React.useEffect(() => {
-    if (!ask) return;
+    if (!ask || told.current === ask) return;
     if (!mine || player.status === 'error' || player.status === 'playing') {
       setAsk(null);
       return;
     }
     const start = () => {
+      told.current = ask;
       setAsk(null);
       goFileRef.current(ask.bar);
     };

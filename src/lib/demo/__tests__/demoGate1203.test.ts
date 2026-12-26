@@ -20,7 +20,7 @@ describe('demo seed, gate 12-03', () => {
     expect(isFinanceAttention({ ...n, read: false }, () => true)).toBe(true);
     const view = financeAttentionView(n);
     expect(view.headline).toBe('Emma Parker accepted the quote');
-    expect(view.amount).toBe('$3,600.00');
+    expect(view.amount).toBe('$3,200.00');
     expect(view.context).toBe('Hudson Valley Wedding · Q-2026-0014');
   });
 
@@ -37,6 +37,17 @@ describe('demo seed, gate 12-03', () => {
     expect(t(quote.responded_at)).toBeLessThan(t(contract.signed_at));
     expect(t(contract.signed_at)).toBeLessThan(t(`${wedding.deposit_paid_on}T23:59:59`));
     expect(t(`${wedding.deposit_paid_on}T00:00:00`)).toBeLessThan(t(`${wedding.event_date}T00:00:00`));
+  });
+
+  it('the wedding has one balance: the quote, the gig and the contract say the same money', () => {
+    const quote = seed.quotes.find((q) => q.event_name === 'Hudson Valley Wedding')!;
+    const wedding = seed.events.find((e) => e.title === 'Hudson Valley Wedding')!;
+    const contract = seed.contracts.find((c) => c.title === 'Wedding performance agreement')!;
+    expect(quote.total).toBe(wedding.fee);
+    expect(wedding.deposit_amount).toBe((quote.total * quote.deposit_percentage) / 100);
+    const balance = `$${(quote.total - wedding.deposit_amount).toLocaleString('en-US')}`;
+    expect(balance).toBe('$2,240');
+    expect(contract.content).toContain(`the balance of ${balance}`);
   });
 
   it('the band chat writes times the American way (5 PM, not 17:00)', () => {

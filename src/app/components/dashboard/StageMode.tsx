@@ -82,6 +82,7 @@ import { ConfirmSheet } from '@/app/components/bw/Sheets';
 import { ArrangementSheet } from './ArrangementSheet';
 import { clockLabel } from '@/lib/clock';
 import { getIsNetworkOnline, subscribeNetworkStatus } from '@/lib/offline/networkState';
+import { watchSize } from '@/lib/watchSize';
 
 export interface StageStep {
   label: string;
@@ -1144,12 +1145,10 @@ export const StageMode: React.FC<StageModeProps> = ({
     const el = stageRef.current;
     if (!el) return;
     const measure = () => setInNarrowPane(el.getBoundingClientRect().width < 900);
-    measure();
-    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null;
-    ro?.observe(el);
+    const stop = watchSize(el, measure);
     window.addEventListener('resize', measure);
     return () => {
-      ro?.disconnect();
+      stop();
       window.removeEventListener('resize', measure);
     };
   }, [twoPane, layoutFull]);

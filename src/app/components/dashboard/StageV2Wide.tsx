@@ -30,6 +30,7 @@ import { placeText, useFollowFrame, statusText, type FollowTempo } from './Stage
 import { LiveStatus, type V2Facts } from './StageV2';
 import { useWholeOrHidden } from './wholeOrHidden';
 import { cueWords, type CrewMember } from './StageSetlist';
+import { watchSize } from '@/lib/watchSize';
 
 const MONO: React.CSSProperties = { fontFamily: 'var(--font-mono)' };
 type T = ReturnType<typeof useT>;
@@ -64,11 +65,10 @@ export function useLiveLayout(ref: React.RefObject<HTMLElement | null>): { layou
         return now.width === was.width && now.height === was.height ? was : now;
       });
     on();
-    const ro = typeof ResizeObserver !== 'undefined' && ref.current ? new ResizeObserver(on) : null;
-    if (ro && ref.current) ro.observe(ref.current);
+    const stop = watchSize(ref.current, on);
     window.addEventListener('resize', on);
     return () => {
-      ro?.disconnect();
+      stop();
       window.removeEventListener('resize', on);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps

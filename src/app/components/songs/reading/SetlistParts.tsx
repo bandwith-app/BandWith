@@ -29,21 +29,37 @@ const Facts: React.FC<{ song: SongName; className?: string }> = ({ song, classNa
 };
 
 /** In the menu at the bottom: the song before, the one after by name, always in the same place. */
-export const SetRow: React.FC<{ set: SongInSetlist; onTurn: (dir: 1 | -1) => void }> = ({ set, onTurn }) => {
+export const SetRow: React.FC<{ set: SongInSetlist; onTurn: (dir: 1 | -1) => void; className?: string }> = ({ set, onTurn, className }) => {
   const t = useT();
-  const { prev, next } = set;
+  const { next } = set;
   return (
-    <div data-set-row role="group" aria-label={set.name} className="flex items-center gap-2 min-h-11">
-      <IconButton data-turn="-1" label={prev ? t('Go back to {title}', { title: prev.title }) : t('First song')} size="sm" variant="ghost" disabled={!prev} icon={<SkipBack />} onClick={() => onTurn(-1)} />
+    <div data-set-row role="group" aria-label={set.name} className={cn('flex items-center gap-2 min-h-11', className)}>
+      <TurnButton set={set} dir={-1} onTurn={onTurn} />
       <button type="button" tabIndex={-1} aria-hidden disabled={!next} onClick={() => onTurn(1)} className="flex-1 min-w-0 min-h-11 flex items-center justify-center gap-2">
         <span className="bw-label-xs normal-case text-muted-foreground shrink-0">{next ? t('Next', { context: 'song' }) : t('Last song')}</span>
         {next && <span className={cn(SONG_TITLE, 'text-left')}>{next.title}</span>}
         {next?.key && next.inSet && <KeyTag own={next.key} inSet={next.inSet} className="bw-label-sm" />}
       </button>
-      <IconButton data-turn="1" label={next ? t('Go on to {title}', { title: next.title }) : t('Last song')} size="sm" variant="ghost" disabled={!next} icon={<SkipForward />} onClick={() => onTurn(1)} />
+      <TurnButton set={set} dir={1} onTurn={onTurn} />
     </div>
   );
 };
+
+/** The song before (-1) or after (1). */
+const TurnButton: React.FC<{ set: SongInSetlist; dir: 1 | -1; onTurn: (dir: 1 | -1) => void }> = ({ set, dir, onTurn }) => {
+  const t = useT();
+  const to = dir < 0 ? set.prev : set.next;
+  const label = dir < 0 ? (to ? t('Go back to {title}', { title: to.title }) : t('First song')) : to ? t('Go on to {title}', { title: to.title }) : t('Last song');
+  return <IconButton data-turn={dir} label={label} size="sm" variant="ghost" disabled={!to} icon={dir < 0 ? <SkipBack /> : <SkipForward />} onClick={() => onTurn(dir)} />;
+};
+
+/** The same two on their own, where the name doesn't fit beside the views (a phone on its side). */
+export const TurnButtons: React.FC<{ set: SongInSetlist; onTurn: (dir: 1 | -1) => void }> = ({ set, onTurn }) => (
+  <div data-set-row role="group" aria-label={set.name} className="shrink-0 ml-auto flex items-center">
+    <TurnButton set={set} dir={-1} onTurn={onTurn} />
+    <TurnButton set={set} dir={1} onTurn={onTurn} />
+  </div>
+);
 
 /**
  * At the end of the page: who has read to the bottom goes on from there. With the menu open the same

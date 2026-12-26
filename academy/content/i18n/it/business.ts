@@ -938,7 +938,7 @@ const business: AreaText = {
             { role: "deputy", text: "Vede solo il compenso offerto nella sua richiesta. Gli admin vedono il sostituto prenotato sotto **SOSTITUTI · {count}** in Compensi e pagamenti, con quel compenso tolto dalla cassa della band. In BandWith i sostituti non vengono segnati come pagati: pagali fuori dall’app." },
           ],
         },
-        { type: "devices", rows: [{ devices: ["tablet"], text: "Su un tablet lo spazio di lavoro del gig ha una scheda **SOLDI** (solo admin) con lo stesso elenco di compensi e pagamenti." }] },
+        { type: "devices", rows: [{ devices: ["tablet"], text: "Su un tablet la pagina del gig ha una scheda **SOLDI** (solo admin) con lo stesso elenco di compensi e pagamenti." }] },
       ],
     },
     {

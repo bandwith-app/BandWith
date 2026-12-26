@@ -620,7 +620,7 @@ const basics: AreaText = {
             "**Aiuto e assistenza**, **Esporta i miei dati** ed **Esci**.",
           ],
         },
-        { type: "p", text: "Chiudi il menu con il pulsante di chiusura (**Chiudi profilo e account**) o con Indietro." },
+        { type: "p", text: "Per uscire, tocca un’altra scheda o torna Indietro." },
         {
           type: "devices",
           rows: [

@@ -328,7 +328,6 @@ const dict: Dictionary = {
   "lists": "liste",
   "Identity & account": "Profilo e account",
   "Who you are": "Chi sei",
-  "Close Account Hub": "Chiudi profilo e account",
   "Your profile": "Il tuo profilo",
   "No name yet": "Nessun nome",
   "Edit": "Modifica",
@@ -5603,6 +5602,7 @@ const dict: Dictionary = {
   "Deposit recorded. The gig was created, but its lineup was not added: add the musicians in the gig.": "Acconto registrato. Il concerto è stato creato, ma la formazione non è stata aggiunta: aggiungi i musicisti nel concerto.",
   "Deposit recorded. The gig is confirmed, but its lineup was not added: add the musicians in the gig.": "Acconto registrato. Il concerto è confermato, ma la formazione non è stata aggiunta: aggiungi i musicisti nel concerto.",
   "Deposit recorded. The gig was created from the quote and is confirmed.": "Acconto registrato. Il concerto è stato creato dal preventivo ed è confermato.",
+  "This also confirms the gig.": "Conferma anche il concerto.",
   "Deposit recorded. The gig is confirmed.": "Acconto registrato. Il concerto è confermato.",
   "Received": "Ricevuto",
   "The quote asks for {amount}.": "Il preventivo chiede {amount}.",
@@ -6070,7 +6070,6 @@ const dict: Dictionary = {
   "Your band’s plan has no room for this. {name}, the admin, looks after the plan.": "Il piano della band non ha spazio per questo. Del piano si occupa {name}, l’admin.",
   "Your pay vs previous period": "La tua paga rispetto al periodo precedente",
   "Mark all as sent": "Segna tutti come inviati",
-  "Mark all as paid": "Segna tutti come pagati",
   "MUSICIANS · {paid} CONFIRMED OF {total}": "MUSICISTI · {paid} CONFERMATI SU {total}",
   "MUSICIANS · {sent} SENT · {paid} CONFIRMED OF {total}": "MUSICISTI · {sent} INVIATI · {paid} CONFERMATI SU {total}",
   "Each musician’s payout is recorded without a method: edit one to add how you paid it.": "Il pagamento di ogni musicista viene registrato senza metodo: modificane uno per aggiungere come l’hai pagato.",
@@ -8432,6 +8431,7 @@ const dict: Dictionary = {
   "Bigger words, when the whole song fits": "Parole più grandi, quando il brano ci sta tutto",
   "Members need BandWith 2.0 or later to see this key.": "I membri vedono questa tonalità solo con BandWith 2.0 o successivo.",
   "{bars} bars, the song plays {song}: this score doesn’t follow Play.": "{bars} battute, il brano ne suona {song}: questo spartito non segue la riproduzione.",
+  "Back to the list": "Torna all’elenco",
   "Hide the chords": "Nascondi gli accordi",
   // A private song that couldn’t be saved
   "Not saved. This song is in another account of yours, or it was deleted.": "Non salvato. Questo brano è in un altro tuo account, oppure è stato eliminato.",
@@ -8948,6 +8948,7 @@ const dict: Dictionary = {
   "{name} on {day} isn't confirmed. If an admin confirms it, it comes back to your calendar by itself.": "{name} del {day} non è confermato. Se un admin lo conferma, torna da solo nel tuo calendario.",
   "{name} isn't confirmed. If an admin confirms it, it comes back to your calendar by itself.": "{name} non è confermato. Se un admin lo conferma, torna da solo nel tuo calendario.",
   "{name} isn't on your calendar now. Ask an admin if you expected it.": "{name} ora non è nel tuo calendario. Se te lo aspettavi, chiedi a un admin.",
+  "{name}, offline": "{name}, offline",
   "Draft kept": "Bozza conservata",
   "Not saved for the band yet": "Non ancora salvata per la band",
   // What a band writes on a song: signs, styles, colors.
@@ -9000,6 +9001,7 @@ const dict: Dictionary = {
   "Soft|sign": "Piano",
   "Drums out|sign": "Senza batteria",
   "Bass only|sign": "Solo basso",
+  "{date} works for more people: {count} of {total}": "{date} va bene a più persone: {count} su {total}",
 };
 
 export default dict;

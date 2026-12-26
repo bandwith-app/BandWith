@@ -1,7 +1,7 @@
 import React from 'react';
 import { AlertCircle, ChevronRight } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
-import { HomeLabel, LIST_TITLE } from '@/app/components/home/HomeLabel';
+import { HomeLabel, ROW_TITLE } from '@/app/components/home/HomeLabel';
 
 /**
  * The Band page's building blocks (2.0): a small mono label over one card of rows, the same rows as
@@ -55,7 +55,7 @@ export const HubRow: React.FC<HubRowProps> = ({ icon, leading, title, line, atte
         </span>
       )}
       <span className={cn('flex flex-col gap-1', faces ? 'grow shrink-0' : 'flex-1 min-w-0')}>
-        <span className={LIST_TITLE}>{title}</span>
+        <span className={ROW_TITLE}>{title}</span>
         {line && (
           <span className={cn('flex items-baseline gap-2 bw-label-sm', attention ? 'text-foreground' : 'text-muted-foreground')}>
             {attention && <AlertCircle aria-hidden data-attention className="w-4 h-4 shrink-0 -my-0.5 translate-y-[3px]" />}
