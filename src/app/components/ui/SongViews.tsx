@@ -20,10 +20,14 @@ import { ChordChartView } from './ChordChart';
 import { ScoreView } from './ScoreView';
 import { ScorePane } from '@/app/components/score/ScorePane';
 import type { SongScore } from '@/lib/score/parts';
-import { SONG_PREFS, songPrefsChanged, useRepeatSigns } from '@/lib/songPage/prefs';
+import { SONG_PREFS, songPrefsChanged, useBandMarks, useRepeatSigns } from '@/lib/songPage/prefs';
 import { hasRoad, writtenOut } from '@/lib/songPage/play';
 import { LyricsText } from './LyricsViewer';
 import { useTranspose } from './Transpose';
+import { signsNow } from '@/lib/songPage/bandMarks';
+import { hasPhrases, hasSigns, withoutSigns } from '@/lib/songPage/charts';
+import { SongOverScope } from './SongOver';
+import { StyleNamesProvider } from './VoiceParts';
 import { cn } from './utils';
 
 const VIEW_KEY = 'bw-song-view';
@@ -231,8 +235,25 @@ export function bodyChordSource(song: SongContent, view: SongView): 'chart' | 'l
   return null;
 }
 
-/** A song in the chosen view (or the nearest one it has). */
-export const SongBody: React.FC<{
+/** A song in the chosen view (or the nearest one it has), with what the band wrote on it (unless "Band marks" is off). */
+export const SongBody: React.FC<SongBodyProps> = (p) => {
+  const v2 = useSongPageV2();
+  const on = useBandMarks();
+  const { lyrics, chart, marks } = p.song;
+  const bare = React.useMemo(() => (v2 && !on && chart ? withoutSigns(chart) : chart), [v2, on, chart]);
+  const signs = React.useMemo(() => (v2 && on ? signsNow(marks, lyrics).signs : []), [v2, on, marks, lyrics]);
+  const band = React.useMemo(() => (v2 && (bare || signs.length) ? { chart: bare, signs } : null), [v2, bare, signs]);
+  const song = React.useMemo(() => (bare === chart ? p.song : { ...p.song, chart: bare }), [bare, chart, p.song]);
+  return (
+    <StyleNamesProvider value={v2 ? marks?.names : null}>
+      <SongOverScope band={band}>
+        <SongBodyDrawn {...p} song={song} drawn={v2 && (hasSigns(bare) || hasPhrases(bare))} />
+      </SongOverScope>
+    </StyleNamesProvider>
+  );
+};
+
+interface SongBodyProps {
   song: SongContent;
   view: SongView;
   size: number;
@@ -249,7 +270,9 @@ export const SongBody: React.FC<{
   page?: boolean;
   /** The way to "Who sings what" on a song where nobody is marked yet (admins). */
   assign?: boolean;
-}> = ({ song, view, size, muted = 'text-muted-foreground', line = 'border-border', className, chartClassName, showLegend = true, songId, title, page, assign }) => {
+}
+/** `drawn`: the chart has signs or phrases, which only its new drawing shows (Live and Practice too). */
+const SongBodyDrawn: React.FC<SongBodyProps & { drawn: boolean }> = ({ drawn, song, view, size, muted = 'text-muted-foreground', line = 'border-border', className, chartClassName, showLegend = true, songId, title, page, assign }) => {
   const t = useT();
   const shown = resolveView(view, song);
   const signs = useRepeatSigns();
@@ -261,14 +284,14 @@ export const SongBody: React.FC<{
   if (shown === 'score' && song.score) return <ScoreView score={song.score} songId={songId} title={title} />;
   if (shown === 'structure') {
     return song.chart ? (
-      <ChordChartView page={page} chart={full?.chart ?? song.chart} cells={full?.cells} size={size} muted={muted} line={line} className={chartClassName} showLegend={showLegend} showSummary={!page} />
+      <ChordChartView page={page || drawn} chart={full?.chart ?? song.chart} cells={full?.cells} size={size} muted={muted} line={line} className={chartClassName} showLegend={showLegend} showSummary={!page} />
     ) : (
       <LyricsStructure lyrics={song.lyrics || ''} size={size} muted={muted} line={line} className={className} page={page} />
     );
   }
   if (shown === 'chords' && !/\[[A-G]/.test(song.lyrics || '') && song.chart) {
     // No chords in the lyrics: the chart is what there is to play.
-    return <ChordChartView chart={full?.chart ?? song.chart} cells={full?.cells} size={size} muted={muted} line={line} className={chartClassName} showLegend={showLegend} />;
+    return <ChordChartView page={drawn} chart={full?.chart ?? song.chart} cells={full?.cells} size={size} muted={muted} line={line} className={chartClassName} showLegend={showLegend} />;
   }
   return <LyricsText lyrics={song.lyrics} size={size} muted={muted} className={className} hideChords={shown === 'lyrics'} showLegend={showLegend} assign={assign} whole={page} />;
 };

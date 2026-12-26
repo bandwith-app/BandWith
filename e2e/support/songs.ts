@@ -100,12 +100,14 @@ export async function openTempo(app: App) {
   return tempo;
 }
 
-/** Edit song, from the page that is open. */
+/** Edit song, from the page that is open, on its Details. */
 export async function editOpenSong(app: App) {
   const options = await openSongOptions(app);
   await options.getByRole('button', { name: starts(app.t('Edit song')) }).first().click();
   await app.settle();
   await expect(songEditor(app)).toBeVisible();
+  // It opens on what was being read (the words, the chart): Details, for what every test starts from.
+  await songEditor(app).locator('[data-tab="details"]').click();
   return songEditor(app);
 }
 

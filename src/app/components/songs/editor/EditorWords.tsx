@@ -52,7 +52,7 @@ export const EditorWords: React.FC<{
       : wide
         ? [words.hasChords ? t('Tap a chord to change it.') : t('Chord puts one on a word.'), voicesOn && (mine ? t('Select words to mark who sings them.') : t('Select words to mark them for the band.'))]
         : // On a phone Chord comes with the keys: how to get there is said, marking has its button there.
-          [words.hasChords ? t('Tap a chord to change it. To add one, tap a word, then Chord.') : t('To add a chord, tap a word, then Chord.')];
+          [words.hasChords ? t('Tap a chord to change it. To add one, tap a word, then the chord.') : t('To add a chord, tap a word, then Chord.')];
   return (
     <VoiceAssignmentScope songId={loaded.id || undefined} songTitle={draft.title} lyrics={draft.lyrics} savedLyrics={loaded.lyrics}>
       <div data-editor-step="words" className="flex flex-col gap-4 max-w-3xl">

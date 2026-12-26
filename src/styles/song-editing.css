@@ -116,51 +116,8 @@
 .bw-words-drawn [data-unseen] {
   opacity: 0;
 }
-/* The voices as on the page, without moving a letter: the plain word keeps the
-   place, the styled one lies over it. */
-.bw-words-drawn :is(.bw-voice-bv, .bw-voice-sp) {
-  position: relative;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  font-style: inherit;
-  font-variant-caps: inherit;
-  letter-spacing: inherit;
-}
-.bw-words-drawn :is(.bw-voice-bv, .bw-voice-sp) [data-w] {
-  position: relative;
-  -webkit-text-fill-color: transparent;
-}
-.bw-words-drawn :is(.bw-voice-bv, .bw-voice-sp) [data-w]::after {
-  content: attr(data-w);
-  position: absolute;
-  left: 0;
-  top: 0;
-  line-height: normal;
-  white-space: pre;
-  -webkit-text-fill-color: currentColor;
-}
-.bw-words-drawn .bw-voice-bv [data-w]::after {
-  font-style: italic;
-}
-.bw-words-drawn .bw-voice-sp [data-w]::after {
-  font-variant-caps: all-small-caps;
-  letter-spacing: 0.02em;
-}
-.bw-words-drawn .bw-voice-bv [data-w]:first-child::before {
-  content: "";
-  position: absolute;
-  left: -0.4em;
-  top: 0.1em;
-  bottom: 0.05em;
-  width: 0.15em;
-  background: var(--voice-bv);
-}
-/* Inside a line it has only the space between two words. */
-.bw-words-drawn .bw-voice-bv[data-inline] [data-w]:first-child::before {
-  left: -0.12em;
-  width: 0.09em;
-}
+/* The band's styles as on the page (band-styles.css), without moving a letter: "All" is
+   thicker, not wider. */
 .bw-words-drawn .bw-voice-all {
   font-weight: inherit;
   -webkit-text-stroke: 0.6px currentColor;
