@@ -312,12 +312,13 @@ test.describe('another band, made in London', () => {
     await expect(name).toBeVisible();
     await app.settle();
     await name.fill(BAND);
+    await app.page.getByRole('button', { name: new RegExp(`^${escapeRe(app.t('Photo and currency'))}`) }).filter({ visible: true }).last().click();
     await expect(choice(app, 'GBP')).toBeChecked();
     await pickerIsUsable(app);
     await shot(app, 'm4-new-band');
     await picker(app).locator('label').filter({ hasText: 'EUR' }).click();
     await expect(choice(app, 'EUR')).toBeChecked();
-    await button(app, 'Create band').click();
+    await button(app, 'Create the band').click();
     await expect.poll(async () => (await band(app))?.pricing_currency, { timeout: 15_000 }).toBe('EUR');
   });
 });
