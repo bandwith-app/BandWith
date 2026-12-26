@@ -73,13 +73,19 @@ export const keepOpenedByHand = (opened: number) => {
   songPrefsChanged();
 };
 
+/** Drawn as the band set it, whatever the person at this screen chose for themselves (the editor's preview). */
+export const AsTheBand = React.createContext(false);
+
 const repeatSigns = () => get(REPEATS_KEY) !== 'off';
 const onPrefs = (l: () => void) => {
   window.addEventListener(SONG_PREFS, l);
   return () => window.removeEventListener(SONG_PREFS, l);
 };
 /** Charts keep their repeat signs (the usual way); off: written out in full, here, in Practice and in Live. */
-export const useRepeatSigns = (): boolean => React.useSyncExternalStore(onPrefs, repeatSigns, () => true);
+export const useRepeatSigns = (): boolean => {
+  const mine = React.useSyncExternalStore(onPrefs, repeatSigns, () => true);
+  return React.useContext(AsTheBand) || mine;
+};
 export const keepRepeatSigns = (on: boolean) => {
   put(REPEATS_KEY, on ? null : 'off');
   songPrefsChanged();
@@ -88,7 +94,10 @@ export const keepRepeatSigns = (on: boolean) => {
 
 const bandMarks = () => get(BAND_MARKS_KEY) !== 'off';
 /** The band's signs, styles and colors on the songs, here, in Practice and in Live. */
-export const useBandMarks = (): boolean => React.useSyncExternalStore(onPrefs, bandMarks, () => true);
+export const useBandMarks = (): boolean => {
+  const mine = React.useSyncExternalStore(onPrefs, bandMarks, () => true);
+  return React.useContext(AsTheBand) || mine;
+};
 export const keepBandMarks = (on: boolean) => {
   put(BAND_MARKS_KEY, on ? null : 'off');
   songPrefsChanged();

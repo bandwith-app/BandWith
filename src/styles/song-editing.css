@@ -14,6 +14,55 @@
 .bw-song-editing[data-wide] > [data-editor-body]:last-of-type {
   padding-bottom: calc(max(var(--edit-clear), var(--bw-nav-clear, 0px)) + 32px);
 }
+/* A big screen: the editor's columns, and how the song reads beside them (38%, at most 460 px) or,
+   on a tablet held upright, in their place. Nothing is taken down for it: the caret, what is picked
+   and where the page was are still there. */
+.bw-song-editing[data-preview] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+}
+.bw-song-editing[data-preview="beside"] {
+  grid-template-columns: minmax(0, 1fr) min(38%, 460px);
+}
+.bw-song-editing[data-preview] > [data-editor-top] {
+  grid-column: 1 / -1;
+  grid-row: 1;
+}
+.bw-song-editing[data-preview] > [data-editor-tools] {
+  grid-column: 1;
+  grid-row: 2;
+}
+.bw-song-editing[data-preview] > [data-editor-body] {
+  grid-column: 1;
+  grid-row: 3;
+}
+.bw-song-editing[data-preview] > [data-editor-foot] {
+  grid-column: 1;
+  grid-row: 4;
+}
+.bw-song-editing[data-preview] > [data-preview-page] {
+  grid-column: -2;
+  grid-row: 2 / -1;
+}
+.bw-song-editing[data-preview="over"] > :is([data-editor-tools], [data-editor-body], [data-editor-foot]) {
+  visibility: hidden;
+}
+/* The editor has the window up to the app's menu; the list it was opened from waits under it. The
+   class is said more than once so it wins over every column rule (index.css, tablet.css). */
+:root[data-bw-wide] .bw-pane-detail.bw-pane-detail.bw-pane-detail.bw-pane-detail[data-editor-room] {
+  left: var(--bw-nav-left, 0px) !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  width: auto !important;
+  max-width: none !important;
+  padding-left: 0 !important;
+  border-radius: 0;
+  box-shadow: none;
+}
+:root[data-bw-wide] body:has(.bw-pane-detail[data-editor-room]) .bw-hub-shell {
+  visibility: hidden;
+}
 /* Over the keys: they, not the home indicator, are under it. On an iPhone only
    once they are there: while they rise the tools stay still under the finger
    (they went down 34 px at the first sign of the keys, and a tap on Done put a

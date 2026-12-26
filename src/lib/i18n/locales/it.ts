@@ -9033,6 +9033,12 @@ const dict: Dictionary = {
   "Olive|color": "Oliva",
   "Gray|color": "Grigio",
   "No shape for this chord yet": "Ancora nessuna posizione per questo accordo",
+  // How the song reads, beside the editor (Repertoire 2.0, block 14).
+  "How it reads": "Come si legge",
+  "Who reads it": "Chi legge",
+  "Singer": "Voce",
+  "This song has only its score and pages.": "Questo brano ha solo lo spartito e le pagine.",
+  "Lyrics and chords show here as you write them.": "Testo e accordi compaiono qui mentre li scrivi.",
 };
 
 export default dict;

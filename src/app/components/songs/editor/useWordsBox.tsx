@@ -5,6 +5,7 @@ import { ChordToken } from '@/app/components/ui/MusicSymbol';
 import { voiceClass } from '@/app/components/ui/VoiceParts';
 import { useFlag } from '@/lib/appFlags';
 import { boxInset } from '@/lib/boxInset';
+import { watchSize } from '@/lib/watchSize';
 import { useT } from '@/lib/i18n';
 import type { SongChart } from '@/lib/ireal';
 import { chartSectionChords, copySectionChords, matchChartSection, normalizeLyrics, parseLine, proposeChordsFromChart, textSections, type TextSection } from '@/lib/songFormat';
@@ -84,6 +85,8 @@ const lostOf = (text: string, marks: BandMarks | null | undefined): BandMarks =>
 const overIn = (m: Model, a: number, b: number): Tok[] => placed(m).filter((k) => (k.sign || k.tint) && k.o >= a && k.o < b).map((k) => ({ ...k, o: k.o - a }));
 
 export interface WordsBox {
+  /** The written line worked on: the word or the section picked, else the caret's (blank ones not counted). */
+  line: number;
   /** The box itself, for the page. */
   box: React.ReactNode;
   /** The chord under the finger: drawn outside anything that contains `fixed`. */
@@ -499,14 +502,13 @@ export function useWordsBox({
   const [rev, moved] = React.useReducer((n: number) => n + 1, 0);
   React.useEffect(() => {
     const el = drawn.current;
-    if (!shown || !el || typeof ResizeObserver === 'undefined') return;
+    if (!shown || !el) return;
     let live = true;
-    const ro = new ResizeObserver(moved);
-    ro.observe(el);
+    const stop = watchSize(el, moved);
     void document.fonts?.ready.then(() => live && moved());
     return () => {
       live = false;
-      ro.disconnect();
+      stop();
     };
   }, [shown]);
   const chordKey = [...chords.map((k) => `${k.o}${k.c}`), ...signs.map((k) => `${k.o}${said(k.sign!)}`)].join();
@@ -971,6 +973,7 @@ export function useWordsBox({
     ) : null,
     focused,
     placing,
+    line: nth(placer.picked?.line ?? headed?.heading ?? lineAt(sel[0])),
     head,
     bareStart,
     hasWords,

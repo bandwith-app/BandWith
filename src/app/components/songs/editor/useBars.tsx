@@ -481,7 +481,7 @@ export function useBars({ chart, stored: saved, words, songKey, shown, wide, onC
       }
     }
   }
-  return { pick, pad, picked: !!here, open, stop, removed: chart ? null : (gone ?? asSongChart(saved)), remove: () => put(null, null) };
+  return { pick, pad, picked: !!here, /** "section:bar", as the chart names its bars. */ at: here ? `${here[0]}:${Math.max(0, here[1])}` : null, open, stop, removed: chart ? null : (gone ?? asSongChart(saved)), remove: () => put(null, null) };
 }
 
 /** The chords to tap: the chart's own as they are stored, then those over the words. */

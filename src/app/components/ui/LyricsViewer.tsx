@@ -32,7 +32,7 @@ import { isMyPart, lineVoice, singersOf, songVoiceParts, stripVoiceMarkers, voic
 import { SingerTag, useLineSingers, useMyVoicePart, useVoiceAssignment, useVoiceHighlight, voiceClass, VoiceLegend, type LineSinger } from './VoiceParts';
 import { useFlag } from '@/lib/appFlags';
 import { useSongPageV2 } from '@/lib/songPageV2';
-import { useBandMarks } from '@/lib/songPage/prefs';
+import { AsTheBand, useBandMarks } from '@/lib/songPage/prefs';
 import { inkVar, inWords, LINE_START, type LineInks, type WordAt } from '@/lib/songPage/inks';
 import { inkStyle, SongOverLayer, useBandInks } from './SongOver';
 import { useKeepAwake, usePosture } from '@/lib/posture';
@@ -317,7 +317,10 @@ const LyricsSections: React.FC<LyricsTextProps> = ({
   const voicesOn = voicesFlag && (bandMarks || !pageV2);
   const parts = React.useMemo(() => (voicesOn ? songVoiceParts(normalizeLyrics(lyrics)) : []), [lyrics, voicesOn]);
   const myPart = useMyVoicePart();
-  const [highlight, setHighlight] = useVoiceHighlight();
+  // The editor's preview: nobody's own part.
+  const forAll = React.useContext(AsTheBand);
+  const [kept, setHighlight] = useVoiceHighlight();
+  const highlight = kept && !forAll;
   // Who sings each line (case 54): their color and name, once the song says who sings what.
   const singerOf = useLineSingers();
   const whoOf = voicesOn && singerOf ? singerOf : null;
@@ -331,7 +334,7 @@ const LyricsSections: React.FC<LyricsTextProps> = ({
   const byName = !!whoOf && highlight && !!legendMine;
   const dimmedOf = (w: LineSinger | null | undefined) => (byName && w ? !(w.everyone || (!!uid && w.ids.includes(uid))) : undefined);
   // The legend stands above the words only when it says something about them (marks or singers).
-  const legendOnTop = parts.length > 0 || (showLegend && !!whoOf);
+  const legendOnTop = !forAll && (parts.length > 0 || (showLegend && !!whoOf));
   // An admin still reaches "Who sings what" on a song with neither (review H3), under the words:
   // above them it pushed the lines under the pinned buttons of a short screen. Not in Live.
   const colors = useBandInks(lyrics ?? '');

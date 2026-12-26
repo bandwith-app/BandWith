@@ -1,6 +1,6 @@
 import React from 'react';
 import '@/styles/song-editing.css';
-import { Check, ChevronLeft, RotateCcw, X } from '@/app/components/icons';
+import { Check, ChevronLeft, Eye, Pencil, RotateCcw, X } from '@/app/components/icons';
 import { PillButton } from '@/app/components/bw';
 import { IconButton, NavBackButton } from '@/app/components/bw/Screen';
 import { SaveStatus } from '@/app/components/bw/SaveStatus';
@@ -14,6 +14,7 @@ import { useLaptopPose } from '@/app/components/duo/FoldSplit';
 import { chordAnalyzerOn } from '@/lib/chordAnalyzer/flag';
 import { useRailLayout } from '@/lib/deviceRegions';
 import { useT } from '@/lib/i18n';
+import { watchSize } from '@/lib/watchSize';
 import type { SongChart } from '@/lib/ireal';
 import type { Song } from '@/lib/services/songs';
 import type { SongStep } from '@/lib/songEdit';
@@ -21,6 +22,7 @@ import { normalizeLyrics } from '@/lib/songFormat';
 import type { ImportedSong } from '@/lib/songImport';
 import { moveChart, signsNow, tidy, tintsNow, withSigns, withTints, type BandMarks } from '@/lib/songPage/bandMarks';
 import { barOf } from '@/lib/songPage/bandSigns';
+import type { Role } from '@/lib/songPage/opening';
 import { chordsUsed } from '@/lib/songPage/shapes';
 import { replaceWords } from '@/lib/songPage/words';
 import { AnalyzeAudioSheet } from '../AnalyzeAudio';
@@ -32,6 +34,7 @@ import { EditorWords } from './EditorWords';
 import { ImportSheet, type Taken } from './ImportSheet';
 import { landOn } from './landOn';
 import { EditorNote } from './parts';
+import { Preview, type PreviewSong } from './Preview';
 import { useSteadyTaps } from './steadyTaps';
 import { ShapesBox } from './ShapesBox';
 import { useBars } from './useBars';
@@ -124,11 +127,20 @@ export interface EditorScreenProps {
 
 export const EditorScreen: React.FC<EditorScreenProps> = ({ edit, pane, step, stepRev = 0, onClose, onSaved, liveV2, isNew, notice }) => {
   const t = useT();
-  const { wide } = useRailLayout();
+  const { wide, twoPane } = useRailLayout();
   const laptop = useLaptopPose();
   const mine = useOnlyMine();
   const low = useLowScreen();
   const tabsInHead = wide || low;
+  /** How it reads: beside the editor on two columns, in its place on a tablet held upright. */
+  const beside = wide && twoPane && !laptop;
+  const canPeek = wide && !twoPane && !laptop;
+  const [peek, setPeek] = React.useState(false);
+  const peeking = peek && canPeek;
+  const [reader, setReader] = React.useState<Role>('plays');
+  React.useEffect(() => {
+    if (!canPeek) setPeek(false);
+  }, [canPeek]);
   const { draft, loaded, dirty, persist } = edit;
   const [tab, setTab] = React.useState<EditorTab>(() => placeOf(step).tab);
   const [opened, setOpened] = React.useState(() => toolsOpen || !!placeOf(step).more);
@@ -143,16 +155,22 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({ edit, pane, step, st
   React.useLayoutEffect(() => {
     const el = top.current;
     const r = root.current;
-    if (!laptop || !el || !r || typeof ResizeObserver === 'undefined') return;
+    if (!laptop || !el || !r) return;
     const see = () => r.style.setProperty('--edit-head', `${el.offsetHeight}px`);
     see();
-    const ro = new ResizeObserver(see);
-    ro.observe(el);
+    const stop = watchSize(el, see);
     return () => {
-      ro.disconnect();
+      stop();
       r.style.removeProperty('--edit-head');
     };
   }, [laptop]);
+  // A big screen is the editor's, whole: the list it was opened from comes back with the song.
+  React.useLayoutEffect(() => {
+    const page = root.current?.closest('.bw-pane-detail');
+    if (!wide || !page) return;
+    page.setAttribute('data-editor-room', '');
+    return () => page.removeAttribute('data-editor-room');
+  }, [wide]);
   const panelId = React.useId();
   const more = wide || opened;
   useKeptFocus(root, wide, () => {
@@ -196,6 +214,7 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({ edit, pane, step, st
     if (to !== tab || first) steps.reset(first);
     setTab(to);
     setShaping(false);
+    setPeek(false);
     if (to !== tab) body.current?.scrollTo?.(0, 0);
   };
   const openShapes = () => {
@@ -234,6 +253,7 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({ edit, pane, step, st
     const at = placeOf(step);
     setTab(at.tab);
     setShaping(false);
+    setPeek(false);
     if (at.tempo) setTempoOpen(true);
     if (at.more) setOpened(true);
     if (!at.focus) return;
@@ -249,7 +269,8 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({ edit, pane, step, st
 
   // One level at a time: the chord or the bar being picked, then the editor (its unsaved work asks first).
   const back = () => {
-    if (shaping) setShaping(false);
+    if (peeking) setPeek(false);
+    else if (shaping) setShaping(false);
     else if (words.placing) words.stop(false);
     else if (bars.picked) bars.stop();
     else edit.leave(onClose);
@@ -260,7 +281,7 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({ edit, pane, step, st
   });
   React.useEffect(() => {
     const undo = (e: KeyboardEvent) => {
-      if (tab === 'details' || !(e.metaKey || e.ctrlKey) || e.shiftKey || e.altKey || e.key.toLowerCase() !== 'z') return;
+      if (tab === 'details' || peeking || !(e.metaKey || e.ctrlKey) || e.shiftKey || e.altKey || e.key.toLowerCase() !== 'z') return;
       e.preventDefault();
       steps.undo();
     };
@@ -327,7 +348,7 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({ edit, pane, step, st
       role="tablist"
       aria-label={t('Editor')}
       data-editor-tabs
-      className={cn('flex items-center gap-1 rounded-full bg-card p-1 min-w-0 overflow-x-auto scrollbar-hide', !tabsInHead && 'w-full')}
+      className={cn('flex items-center gap-1 rounded-full bg-card p-1 min-w-0 overflow-x-auto scrollbar-hide', !low && 'w-full', wide && '@min-[900px]:w-auto')}
       onKeyDown={(e) => {
         const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
         if (!d) return;
@@ -349,7 +370,7 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({ edit, pane, step, st
           onClick={() => go(x)}
           className={cn(
             'min-h-11 rounded-full bw-label-sm whitespace-nowrap',
-            tabsInHead ? 'px-4' : 'flex-auto px-3',
+            low ? 'px-4' : 'flex-auto px-3', wide && '@min-[900px]:flex-none @min-[900px]:px-4',
             tab === x ? 'bg-surface-inverse text-surface-inverse-foreground' : 'text-muted-foreground',
           )}
         >
@@ -410,10 +431,17 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({ edit, pane, step, st
       </div>
     );
   const name = draft.title.trim() || loaded.title || t('New song');
+  const onPaper = !!draft.score.file || !!draft.score.ref || !!draft.score.link;
+  const seen = React.useMemo((): PreviewSong => ({ lyrics: draft.lyrics, chart: draft.chart, marks: draft.marks, note: draft.bandNotes, onPaper }), [draft.lyrics, draft.chart, draft.marks, draft.bandNotes, onPaper]);
+  const tools = wide && tab === 'words' && !shaping && (
+    <div data-editor-tools className="shrink-0 px-4 @min-[760px]:px-6 py-3 border-t border-border">
+      <WordsTools words={words} onNames={() => setNaming(true)} onShapes={openShapes} />
+    </div>
+  );
   return (
     <StyleNamesProvider value={marks?.names ?? null}>
-      <div ref={root} {...steady} data-testid="song-editor" data-editor={tab} data-wide={wide || undefined} data-inked={!!marks?.inks?.chords || undefined} style={inkStyle(marks?.inks)} className="bw-song-editing relative flex-1 min-h-0 w-full flex flex-col overflow-hidden @container">
-        <div ref={top} className="shrink-0">
+      <div ref={root} {...steady} data-testid="song-editor" data-editor={tab} data-wide={wide || undefined} data-preview={beside ? 'beside' : peeking ? 'over' : wide && !laptop ? 'off' : undefined} data-inked={!!marks?.inks?.chords || undefined} style={inkStyle(marks?.inks)} className="bw-song-editing relative flex-1 min-h-0 w-full flex flex-col overflow-hidden @container">
+        <div ref={top} data-editor-top className="shrink-0">
           <header data-editor-head className="shrink-0 px-4 pb-2 flex flex-wrap items-center gap-x-3 gap-y-2" style={{ paddingTop: 'calc(var(--safe-top) + 8px)' }}>
             <span className="shrink-0 flex empty:hidden">
               <NavBackButton pane={pane} onClick={back} label={t('Close the editor')} icon={<X />} size="sm" />
@@ -423,7 +451,12 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({ edit, pane, step, st
               <span className="bw-label-xs normal-case text-muted-foreground line-clamp-2">{mine ? t('Only you') : isNew ? t('New, for the band') : t('Editing for the band')}</span>
             </span>
             {tabsInHead && (
-              <span className={cn('min-w-0 flex', low ? 'shrink-0' : 'order-last basis-full @min-[760px]:order-none @min-[760px]:basis-auto @min-[760px]:flex-1')}>{tablist}</span>
+              <span className={cn('min-w-0 flex', low ? 'shrink-0' : 'order-last basis-full @min-[900px]:order-none @min-[900px]:basis-auto @min-[900px]:flex-1')}>{tablist}</span>
+            )}
+            {canPeek && (
+              <PillButton size="sm" variant="outline" fullWidth={false} data-peek icon={peeking ? <Pencil className="w-4 h-4" /> : <Eye className="w-4 h-4" />} onClick={() => setPeek(!peeking)}>
+                {peeking ? t('Edit') : t('Preview')}
+              </PillButton>
             )}
             {/* On a big screen its place stays, so the parts don't move from under the pointer. */}
             {(tabsInHead || tab !== 'details') && (
@@ -432,7 +465,7 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({ edit, pane, step, st
                 size="sm"
                 icon={<RotateCcw />}
                 aria-disabled={!steps.canUndo || undefined}
-                className={cn('aria-disabled:opacity-40', tab === 'details' && 'invisible')}
+                className={cn('aria-disabled:opacity-40', (tab === 'details' || peeking) && 'invisible')}
                 // The words keep the caret and the keyboard (iOS moves the focus on the mouse event; lib/keyboardDismiss).
                 data-keep-keyboard=""
                 onPointerDown={(e) => e.preventDefault()}
@@ -455,14 +488,11 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({ edit, pane, step, st
           <div data-editor-strip className="px-4 pt-1 pb-2 empty:py-0">
             <SaveStatus save={persist} />
           </div>
-          {wide && tab === 'words' && !shaping && (
-            <div className="px-4 @min-[760px]:px-6 py-3 border-t border-border">
-              <WordsTools words={words} onNames={() => setNaming(true)} onShapes={openShapes} />
-            </div>
-          )}
-          {/* The Display's part of the page ends at the fold: said with the head. */}
+          {/* The Display's part of the page ends at the fold: the tools and the notes with the head. */}
+          {laptop && tools}
           {laptop && notes}
         </div>
+        {!laptop && tools}
 
         <div
           ref={body}
@@ -470,7 +500,7 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({ edit, pane, step, st
           role="tabpanel"
           aria-label={label[tab]}
           data-editor-body
-          className={cn('flex-1 min-h-0 overflow-y-auto overflow-x-hidden px-4', wide ? 'pt-5 border-t border-border @min-[760px]:px-6' : 'pt-3')}
+          className={cn('flex-1 min-h-0 overflow-y-auto overflow-x-hidden px-4', wide ? '@container pt-5 border-t border-border @min-[760px]:px-6' : 'pt-3')}
           style={{ overscrollBehavior: 'contain' }}
         >
           {!laptop && notes}
@@ -533,11 +563,14 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({ edit, pane, step, st
         {edit.fileInputEl}
 
         {foot && (
-          <div data-editor-foot={foot} className={cn('shrink-0 px-4 pt-3 flex flex-col gap-3 border-t border-border bg-background', wide && '@min-[760px]:px-6', picker && 'pt-4')}>
+          <div data-editor-foot={foot} className={cn('shrink-0 px-4 pt-3 flex flex-col gap-3 border-t border-border bg-background', wide && '@container @min-[760px]:px-6', picker && 'pt-4')}>
             {/* The tools over a big page say it there. */}
             {picker && !wide && tab === 'words' && <LostChords lost={words.lost} />}
             {picker ?? bar ?? tablist}
           </div>
+        )}
+        {(beside || peeking) && (
+          <Preview song={seen} who={reader} onWho={setReader} line={tab === 'words' ? words.line : null} bar={tab === 'chart' ? bars.at : null} atShapes={shaping} className={cn('border-t border-border', beside && 'border-l')} />
         )}
       </div>
       {words.ghost}
