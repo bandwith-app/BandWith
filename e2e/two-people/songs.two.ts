@@ -617,11 +617,17 @@ test('a song, from the admin who writes it to the member who makes it hers', asy
     const onHers = sql(`select 1 from song_personal_marks where song_id = '${hers.id}'`).length;
     note(`  - her marks left on the band's song: ${marksOf(MARTA).length}; on hers: ${onHers}`);
     expect(onHers).toBe(4);
+    // Told at once, on her own Home; at the next opening the line is gone and Home stays.
+    const gone = marta.t('You’re no longer in {band}. Your own songs are still here; the band’s recordings and scores aren’t.', { band: BAND });
+    await expect(marta.page.getByText(gone).filter({ visible: true }).first()).toBeVisible();
+    await marta.shot('left-the-band');
   });
   await step('E2 in no band now, her songs are still hers, and say what is gone', async () => {
     await marta.reopen();
+    await expect(marta.page.getByRole('heading', { name: marta.t('How do you start?') })).toHaveCount(0);
     await marta.shot('home-with-no-band');
-    await toRepertoire(marta);
+    await marta.page.getByRole('button', { name: new RegExp(`^${marta.t('My songs')}`) }).filter({ visible: true }).first().click();
+    await marta.settle();
     await marta.shot('repertoire-with-no-band');
     const tab = places(marta, marta.t('My songs'));
     if (await tab.count()) await tab.click();
