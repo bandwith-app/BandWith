@@ -316,3 +316,170 @@ describe('every entry of Expert is here', () => {
     expect(save().getAttribute('aria-disabled')).toBe('true');
   });
 });
+
+describe('the Chart, corrected by hand (block 8)', () => {
+  const written = {
+    v: 1, source: 'ireal', title: 'Brooklyn Nights', key: 'G', time: '4/4', style: 'Soul',
+    sections: [
+      { label: 'Verse 1', bars: [{ chords: ['G'], repeatStart: true }, { chords: ['E-7', 'D/F#'], text: '  <4x>  ' }, { chords: ['%'] }, { chords: ['C'], repeatEnd: true, text: '3x' }] },
+      { label: null, cue: 'soft', bars: [{ chords: ['%%'], span: 2 }, { chords: ['A-7'], time: '2/4', fermata: true, final: true }] },
+    ],
+  };
+  const bars = () => screen.getAllByRole('button', { name: /^Bar \d+, / });
+  const bar = (name: RegExp) => screen.getByRole('button', { name });
+  const field = () => screen.getByRole('textbox', { name: 'Chords in this bar' }) as HTMLInputElement;
+  const pad = () => document.querySelector('[data-bars-pad]') as HTMLElement | null;
+
+  it('every bar and section opened, each tool looked at: nothing to save, nothing written', async () => {
+    open({ chord_chart: written }, 'chords' as SongStep);
+    tab('Chart');
+    const was = JSON.stringify(db.row);
+    for (let i = 0; i < bars().length; i++) {
+      fireEvent.click(bars()[i]);
+      fireEvent.focus(field());
+      fireEvent.change(field(), { target: { value: `${field().value} ` } });
+      fireEvent.blur(field());
+      for (const m of ['Repeats', 'Bar', 'Chords']) fireEvent.click(within(pad()!).getByRole('button', { name: m }));
+      fireEvent.click(within(pad()!).getByRole('button', { name: 'Done' }));
+    }
+    for (const s of screen.getAllByRole('button', { name: /^Whole section/ })) {
+      fireEvent.click(s);
+      const name = screen.getByRole('textbox', { name: 'Section name' }) as HTMLInputElement;
+      fireEvent.change(name, { target: { value: `${name.value} ` } });
+      fireEvent.blur(name);
+      fireEvent.click(within(pad()!).getByRole('button', { name: 'Done' }));
+    }
+    fireEvent.click(screen.getByRole('button', { name: 'Every bar' }));
+    fireEvent.click(screen.getByRole('button', { name: 'With repeats' }));
+    expect(save().getAttribute('aria-disabled')).toBe('true');
+    await pressSave();
+    expect(db.writes).toEqual([]);
+    expect(JSON.stringify(db.row)).toBe(was);
+  });
+
+  it('a chord typed in one bar: Save writes that bar only, and Undo takes it back whole', async () => {
+    open({ chord_chart: written });
+    tab('Chart');
+    fireEvent.click(bar(/^Bar 1, Verse 1/));
+    for (const x of ['B', 'Bm', 'Bm7']) fireEvent.change(field(), { target: { value: x } });
+    fireEvent.click(within(screen.getByTestId('song-editor')).getByRole('button', { name: 'Undo' }));
+    expect(field().value).toBe('G');
+    expect(save().getAttribute('aria-disabled')).toBe('true');
+    fireEvent.change(field(), { target: { value: 'Bm7' } });
+    await pressSave();
+    await waitFor(() => expect(onDone).toHaveBeenCalled());
+    const want = JSON.parse(JSON.stringify(written));
+    want.sections[0].bars[0].chords = ['B-7'];
+    expect(JSON.stringify(db.writes)).toBe(JSON.stringify([{ chord_chart: want }]));
+  });
+
+  it('Enter goes to the next bar; what is no chord is said and never saved', () => {
+    open({ chord_chart: written });
+    tab('Chart');
+    fireEvent.click(bar(/^Bar 1, Verse 1/));
+    fireEvent.change(field(), { target: { value: 'Em' } });
+    fireEvent.submit(field().form!);
+    expect(field().value).toBe('Em7 D/F#');
+    fireEvent.change(field(), { target: { value: 'hello there' } });
+    fireEvent.submit(field().form!);
+    expect(screen.getByText('Up to 4 chords, like C G/B.')).toBeTruthy();
+    expect(bar(/^Bar 2, Verse 1/).getAttribute('aria-label')).toMatch(/Em7 D\/F[#♯]/);
+    expect(bar(/^Bar 1, Verse 1/).getAttribute('aria-label')).toContain('Em');
+  });
+
+  it('a repeat put in, then the chart written out: its bars still open the bar they come from', () => {
+    const plain = { v: 1, source: 'ireal', title: 'Brooklyn Nights', sections: [{ label: 'Verse', bars: [{ chords: ['G'] }, { chords: ['C'] }] }] };
+    open({ chord_chart: plain });
+    tab('Chart');
+    expect(screen.queryByRole('button', { name: 'Every bar' })).toBeNull();
+    fireEvent.click(bar(/^Bar 1, Verse/));
+    fireEvent.click(within(pad()!).getByRole('button', { name: 'Repeats' }));
+    fireEvent.click(within(pad()!).getByRole('button', { name: 'Repeat from here' }));
+    expect(pad()!.textContent).toContain('Repeat to here');
+    fireEvent.click(bar(/^Bar 2, Verse/));
+    fireEvent.click(within(pad()!).getByRole('button', { name: 'Repeat to here' }));
+    expect(pad()!.textContent).toContain('Plays 4 bars');
+    fireEvent.click(screen.getByRole('button', { name: 'Every bar' }));
+    expect(bars()).toHaveLength(4);
+    fireEvent.click(bars()[2]);
+    expect(pad()!.textContent).toContain('Bar 1 · Verse');
+    fireEvent.click(bars()[3]);
+    expect(pad()!.textContent).toContain('Bar 2 · Verse');
+  });
+
+  it('the last section out: the song has no chart, and Undo brings it back', async () => {
+    const one = { v: 1, source: 'ireal', title: 'Brooklyn Nights', sections: [{ label: 'Verse', bars: [{ chords: ['G'] }] }] };
+    open({ chord_chart: one });
+    tab('Chart');
+    fireEvent.click(bar(/^Whole section: Verse/));
+    fireEvent.click(within(pad()!).getByRole('button', { name: 'Delete the section' }));
+    expect(screen.getByRole('button', { name: 'Write it by hand' })).toBeTruthy();
+    expect(pad()).toBeNull();
+    fireEvent.click(within(screen.getByTestId('song-editor')).getAllByRole('button', { name: 'Undo' })[0]);
+    expect(bars()).toHaveLength(1);
+    expect(save().getAttribute('aria-disabled')).toBe('true');
+  });
+
+  it('the whole chart removed by a tap: said, and one tap brings it back, also from another tab or a kept draft', async () => {
+    open({ chord_chart: written });
+    tab('Chart');
+    const back = () => within(screen.getByText(/^Chart removed: Brooklyn Nights, 6 bars/).closest('[role="status"]') as HTMLElement).getByRole('button', { name: 'Undo' });
+    fireEvent.click(screen.getByRole('button', { name: 'Remove the chart' }));
+    tab('Details');
+    tab('Chart');
+    fireEvent.click(back());
+    expect(save().getAttribute('aria-disabled')).toBe('true');
+    // Corrected first, then removed: what comes back is the corrected one.
+    fireEvent.click(bar(/^Bar 1, Verse 1/));
+    fireEvent.change(field(), { target: { value: 'Bm7' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Remove the chart' }));
+    fireEvent.click(back());
+    expect(bar(/^Bar 1, Verse 1/).getAttribute('aria-label')).toContain('Bm7');
+    fireEvent.click(screen.getByRole('button', { name: 'Remove the chart' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Close the editor' }));
+    cleanup();
+    open({ chord_chart: written });
+    tab('Chart');
+    fireEvent.click(back());
+    expect(bars().length).toBeGreaterThan(3);
+    expect(save().getAttribute('aria-disabled')).toBe('true');
+  });
+
+  it('a chart added and taken back with Undo was never there: nothing says "removed"', () => {
+    open({});
+    tab('Chart');
+    fireEvent.click(screen.getByRole('button', { name: 'Write it by hand' }));
+    fireEvent.click(within(screen.getByTestId('song-editor')).getByRole('button', { name: 'Undo' }));
+    expect(screen.queryByText(/^Chart removed/)).toBeNull();
+  });
+
+  it('the words, or the chart, in another key: that is said with Transpose, not a list of chords', () => {
+    const G = { v: 1, source: 'ireal', title: 'Brooklyn Nights', key: 'G', sections: [{ label: 'A', bars: ['G', 'D', 'E-', 'C'].map((c) => ({ chords: [c] })) }] };
+    const lyrics = '# Verse 1\n[A]Lights [E]on the [F#m]bridge [D]tonight';
+    open({ key: 'G', lyrics, chord_chart: G });
+    tab('Chart');
+    expect(screen.queryByText(/not in the chart/)).toBeNull();
+    screen.getByText('The chords on the words sound in A, the song is in G.');
+    fireEvent.click(screen.getByRole('button', { name: 'Transpose −2' }));
+    expect(screen.queryByText(/another key|sound in|not in the chart/)).toBeNull();
+    cleanup();
+    localStorage.clear();
+    open({ key: 'A', lyrics, chord_chart: G });
+    tab('Chart');
+    screen.getByText('The chart is in G, the song is in A.');
+    fireEvent.click(screen.getByRole('button', { name: 'Transpose +2' }));
+    expect(bars()[0].getAttribute('aria-label')).toContain('A');
+    expect(screen.queryByText(/The chart is in|not in the chart/)).toBeNull();
+  });
+
+  it('no chart: from the chords on the words, or by hand; Back closes the bar before the editor', () => {
+    open({});
+    tab('Chart');
+    fireEvent.click(screen.getByRole('button', { name: 'From the chords on the words' }));
+    expect(bars()).toHaveLength(2);
+    expect(field().value).toBe('Bb');
+    fireEvent.click(screen.getByRole('button', { name: 'Close the editor' }));
+    expect(pad()).toBeNull();
+    expect(onDone).not.toHaveBeenCalled();
+  });
+});

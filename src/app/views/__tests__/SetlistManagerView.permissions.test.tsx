@@ -1,5 +1,5 @@
 import React from 'react';
-import { describe, it, expect, vi, afterEach } from 'vitest';
+import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import { render, cleanup, screen, fireEvent, waitFor } from '@testing-library/react';
 
 const band = vi.hoisted(() => ({ isAdmin: false }));
@@ -33,6 +33,9 @@ globalThis.ResizeObserver = class {
 } as unknown as typeof ResizeObserver;
 
 import { SetlistManagerView } from '../SetlistManagerView';
+
+// The pages from before 2.0, still shipped behind the server's switch (app_flags song_page_v2).
+beforeEach(() => localStorage.setItem('bw-song-page-v2', 'off'));
 
 afterEach(cleanup);
 

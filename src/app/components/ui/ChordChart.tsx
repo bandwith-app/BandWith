@@ -11,7 +11,9 @@ import { ChordChartPage } from './ChordChartPage';
 
 /** Where a chart came from, shown under it: "Source: iReal Pro forum" or the file's name. */
 export const chartSource = (chart: SongChart, tr: (s: string, v?: Record<string, string | number>) => string) =>
-  chart.source === 'musicxml'
+  chart.made
+    ? tr('Source: written in the app')
+    : chart.source === 'musicxml'
     ? tr('Source: {file}', { file: chart.file || tr('MusicXML file') })
     : chart.source === 'audio-analysis'
       ? tr('Source: chords found in a recording, checked by hand')
@@ -116,6 +118,9 @@ const Bar: React.FC<{ bar: ChartBar; muted: string; line: string; cell?: string 
   );
 };
 
+/** The button a bar or a heading becomes in the editor. */
+export type ChartPick = Pick<React.HTMLAttributes<HTMLElement>, 'role' | 'tabIndex' | 'aria-label' | 'aria-pressed' | 'onClick' | 'onKeyDown'> & { 'data-picked'?: true };
+
 export interface ChordChartProps {
   chart: SongChart;
   size: number;
@@ -130,6 +135,8 @@ export interface ChordChartProps {
   page?: boolean;
   /** Names for the bars, when they are not "section:bar" (a chart written out in full). Only with `page`. */
   cells?: string[][];
+  /** The editor: what makes a bar (by its name) or a section's heading something to pick. Only with `page`. */
+  pick?: { bar: (cell: string) => ChartPick; section: (i: number) => ChartPick };
 }
 
 /**

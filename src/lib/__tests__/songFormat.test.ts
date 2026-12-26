@@ -4,6 +4,7 @@ import {
   attachChords,
   availableViews,
   canonicalSectionName,
+  checkChartKey,
   checkKey,
   chordsMissingFromChart,
   copySectionChords,
@@ -148,6 +149,16 @@ describe('checks', () => {
     expect(applyKeyFix('[D]a [A]b [Bm]c [G]d', fix!)).toBe('[C]a [G]b [Am]c [F]d');
     expect(checkKey('[C]a [G]b [Am]c [F]d', 'C')).toBeNull();
     expect(checkKey('[Am]a [F]b [C]c [G]d [Am]e', 'Am')).toBeNull();
+  });
+  it('the chart alone in another key: how far to move it, and only if that brings it closer to the words', () => {
+    const chart = { v: 1, source: 'ireal', title: 'x', key: 'G', sections: [{ label: null, bars: ['G', 'D', 'E-', 'C'].map((c) => ({ chords: [c] })) }] } as SongChart;
+    expect(checkChartKey('[A]a [E]b [F#m]c [D]d', 'A', chart)).toEqual({ found: 'G', expected: 'A', semitones: 2 });
+    // The same chords: only the key written on the chart is odd.
+    expect(checkChartKey('[G]a [D]b [Em]c [C]d', 'A', chart)).toBeNull();
+    // Really other chords, in the same key.
+    expect(checkChartKey('[G]a [Bb]b', 'G', chart)).toBeNull();
+    expect(checkChartKey('[A]a', null, chart)).toBeNull();
+    expect(checkChartKey('[A]a', 'A', null)).toBeNull();
   });
 });
 

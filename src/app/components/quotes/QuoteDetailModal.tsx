@@ -201,7 +201,7 @@ export const QuoteDetailModal: React.FC<QuoteDetailModalProps> = ({
   };
 
   const displayTitle = quote.eventTitle || quote.eventName || t('Untitled');
-  const eventTypeLabel = quote.eventType ? getEventTypeLabel(quote.eventType) : '';
+  const eventTypeLabel = quote.eventType ? t(getEventTypeLabel(quote.eventType)) : '';
   // 156: the status the list shows (an open quote past its date is Expired), never another one here.
   const shownStatus = shownQuoteStatus(quote.status, quote.validUntil);
   const statusLabel = STATUS_LABEL[shownStatus] || shownStatus;
@@ -519,7 +519,7 @@ export const QuoteDetailModal: React.FC<QuoteDetailModalProps> = ({
           role="region"
           aria-label={t('Next step')}
           data-testid="quote-bar"
-          className="bw-ed-primary-bar sticky bottom-0 z-10 dark bg-sheet text-sheet-foreground rounded-t-[24px] px-4 pt-3 shadow-[0_-8px_24px_rgba(0,0,0,0.18)] flex flex-col items-center gap-2 empty:hidden [&>*]:w-full [&>*]:max-w-[640px]"
+          className="bw-ed-primary-bar bw-quote-bar sticky bottom-0 z-10 dark bg-sheet text-sheet-foreground rounded-t-[24px] px-4 pt-3 shadow-[0_-8px_24px_rgba(0,0,0,0.18)] flex flex-col items-center gap-2 empty:hidden [&>*]:w-full [&>*]:max-w-[640px]"
           style={{ paddingBottom: 'calc(var(--safe-bottom) + 12px)' }}
         />
       </motion.div>

@@ -302,6 +302,12 @@ html.bw-holding :is(input, textarea, [contenteditable]) {
 :root[data-bw-rail-host][data-bw-posture="tabletop"] .bw-pane-detail {
   padding-bottom: var(--content-bottom-clearance) !important;
 }
+/* A quote's own bar reaches the Deck's edge, its button above the rail's bar: nothing scrolls by under it. */
+:root[data-bw-rail-host][data-bw-posture="tabletop"] .bw-quote-bar {
+  bottom: calc(var(--content-bottom-clearance) * -1);
+  margin-bottom: calc(var(--content-bottom-clearance) * -1);
+  padding-bottom: var(--content-bottom-clearance) !important;
+}
 :root[data-bw-rail-host][data-bw-posture="tabletop"] .bw-rail-sheet,
 :root[data-bw-rail-host][data-bw-posture="tabletop"] .bw-rail-clear {
   right: 0 !important;

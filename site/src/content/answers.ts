@@ -35,7 +35,7 @@ export const HOME_ANSWERS: QA[] = [
   },
   {
     q: 'How does a band share one calendar?',
-    a: 'In BandWith, gigs, rehearsals and quotes share one month calendar for the whole band. An admin books a gig in four steps, and every musician on the lineup gets the date, the venue, the call times and their own fee.',
+    a: 'In BandWith, gigs, rehearsals and quotes share one month calendar for the whole band. An admin books a gig on one page, and every musician on the lineup gets the date, the venue, the call times and their own fee.',
   },
   {
     q: 'Can band members see each other’s fees?',
@@ -55,7 +55,7 @@ export const ANSWERS: Record<string, QA[]> = {
   'calendar-gigs': [
     {
       q: 'How do I book a gig for the whole band?',
-      a: 'In BandWith, tap Create, then New gig. Step 1 says what it is, step 2 the date and the venue, step 3 the lineup and each musician’s fee, step 4 reviews it. Tap Create gig and every musician gets an invitation with the date, the call times and their own fee.',
+      a: 'In BandWith, tap Create, then New gig. It’s one page: pick the day, then the times, the place and who plays, with each musician’s fee. Only the day is needed now; the rest can wait. Tap Create gig and every musician gets an invitation with the date, the call times and their own fee.',
     },
     {
       q: 'How do I find a date when every member is free?',
@@ -91,7 +91,7 @@ export const ANSWERS: Record<string, QA[]> = {
     },
     {
       q: 'Can a gig be confirmed before the fee is agreed?',
-      a: 'Yes. Tick Fee to be discussed (TBD) in the gig wizard: the date is confirmed now and the money later. Invitations say the fee is to be discussed until an admin sets it.',
+      a: 'Yes. On the new gig, under Who plays, tap Fee to be discussed (TBD): the date is confirmed now and the money later. Invitations say the fee is to be discussed until an admin sets it.',
     },
     {
       q: 'Which currencies does BandWith support?',

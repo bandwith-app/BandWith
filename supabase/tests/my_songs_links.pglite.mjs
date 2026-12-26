@@ -136,7 +136,8 @@ const sl = await one(`SELECT * FROM setlists WHERE id = $1`, [set.setlist_id]);
 ok(sl.band_id === place && sl.name === 'Friday set' && sl.song_count === 3 && sl.total_duration_seconds === 424 && sl.created_by === LEO, 'in my place, with its count and length');
 ok((await bring(LEO, VELVET, null, SET)).setlist_id === set.setlist_id && (await q(`SELECT 1 FROM setlists WHERE band_id = $1`, [place])).length === 1, 'sent again: the same setlist');
 await q(`INSERT INTO setlists (id, band_id, name) VALUES ($1, $2, 'Private night')`, [GIGSET, VELVET]);
-for (const d of [clean, db]) await d.exec(`CREATE OR REPLACE FUNCTION bw_setlist_quote_hidden(p_setlist_id uuid, p_user_id uuid DEFAULT auth.uid()) RETURNS boolean LANGUAGE sql STABLE AS $f$ SELECT p_setlist_id = '${GIGSET}' $f$`);
+await q(`INSERT INTO events (id, band_id, title, status, event_type, created_by, event_date, start_time, setlist_id) VALUES ($1, $2, 'Private night', 'quote', 'gig', $3, current_date + 9, '20:00', $4)`, [id(61), VELVET, PRIYA, GIGSET]);
+ok((await one(`SELECT bw_setlist_quote_hidden($1, $2) AS hidden, bw_setlist_quote_hidden($3, $2) AS other`, [GIGSET, LEO, SET])).hidden === true, 'the set of a gig still being quoted: hidden from who isn\'t an admin (178)');
 ok(/Not your setlist/.test((await bring(LEO, VELVET, null, GIGSET)).error), 'the set of a gig only the admins see is not mine to take');
 ok(/Not your setlist/.test((await bring(LEO, OWLS, null, SET)).error), 'nor a setlist of another band');
 

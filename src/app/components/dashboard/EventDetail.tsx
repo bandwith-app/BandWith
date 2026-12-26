@@ -4434,6 +4434,11 @@ export const EventDetail: React.FC<EventDetailProps> = ({
               >
                 {receiptsOn ? t('Mark all as sent') : t('Mark all as paid')}
               </PillButton>
+            ) : activeSheet === 'lineup' && lineupAction?.label === t('EDIT') ? (
+              // Behind a tile alone (a gig today with everyone going): the lineup is edited from here.
+              <PillButton variant="primary" icon={<Pencil className="w-[18px] h-[18px]" />} onClick={() => { setActiveSheet(null); lineupAction.run(); }}>
+                {t('Edit lineup')}
+              </PillButton>
             ) : undefined
           }
         >

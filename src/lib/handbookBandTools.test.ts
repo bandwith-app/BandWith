@@ -61,7 +61,7 @@ describe('Handbook: app lock and the gig wizard', () => {
     expect(section).not.toMatch(/Step \d|Passo \d|four steps|quattro passi/);
     for (const row of ['Date', 'Starts', 'Ends', 'Place', 'Name', 'Who plays', 'Client', 'Kind of gig', 'Load-in and soundcheck', 'Setlist', 'To-dos & band notes', 'What this gig needs', 'Create gig']) {
       expect(app, row).toContain(`'${row}'`);
-      expect(section, row).toContain(`<b class="ui">${row.replace('&', '&amp;')}</b>`);
+      expect(section, row).toContain(`<b class="ui">${row.replace(/&/g, '&amp;')}</b>`);
     }
     expect(section).toContain('<b class="ui">Repeats every week</b>');
   });
