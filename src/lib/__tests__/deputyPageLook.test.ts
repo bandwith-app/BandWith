@@ -19,7 +19,7 @@ describe("the sub's reply page", () => {
   });
 
   it("answers in the app's own words, in every language", () => {
-    const words = { yes: "I'm in", maybe: 'Not sure yet', no: "I can't" } as const;
+    const words = { yes: "I'm in", maybe: 'Not sure yet', no: "I can't", stillOk: 'Still OK', cantNow: "I can't anymore", change: 'Change your answer' } as const;
     for (const lang of Object.keys(DEPUTY_STRINGS) as DeputyLang[]) {
       for (const [key, en] of Object.entries(words) as [keyof typeof words, string][]) {
         const app = lang === 'en' ? en : DICTIONARIES[lang][en];

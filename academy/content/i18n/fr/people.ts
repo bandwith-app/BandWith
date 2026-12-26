@@ -473,7 +473,7 @@ const people: AreaText = {
             "« {band} cherche un remplaçant pour cette date. » avec la date, les horaires d’installation, de balance et de concert, la salle, la ville, le rôle et le cachet proposé, et « La date revient au premier remplaçant qui dit oui. »",
             "Trois réponses : **J'y suis**, **Pas encore sûr**, **Je ne peux pas**, et **Message au groupe (facultatif)**.",
             "Après un oui : « La place est à toi. », la setlist de ce concert, l’adresse, **Ouvrir dans Plans** et **Ajouter à ton agenda** (**Calendrier Apple · Outlook**, **Google Agenda**, ou **S'abonner · se met à jour tout seul**).",
-            "**Changer de réponse** reste disponible jusqu’au concert.",
+            "**Modifier ta réponse** reste disponible jusqu’au concert.",
             "Si le groupe modifie le concert après la réponse : **Quelque chose a changé** avec les anciennes et les nouvelles valeurs, et **Toujours OK** ou **Je ne peux plus**.",
             "Après un oui ou un « pas encore sûr » : les notes du groupe pour ce concert, sous **Notes du groupe**.",
             "**Télécharger BandWith** ouvre l’app et relie le compte. Voir [[deputy-gigs]].",

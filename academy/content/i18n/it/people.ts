@@ -474,7 +474,7 @@ const people: AreaText = {
             "Tre risposte: **Ci sono**, **Non so ancora**, **Non posso**, più **Messaggio alla band (facoltativo)**.",
             "Dopo un sì: “Il posto è tuo.”, la scaletta di quel gig, l’indirizzo, **Apri in Mappe** e **Aggiungi al calendario** (**Calendario Apple · Outlook**, **Google Calendar** oppure **Iscriviti · si aggiorna da solo**).",
             "**Cambia risposta** resta disponibile fino al gig.",
-            "Se la band cambia il gig dopo la risposta: **Qualcosa è cambiato** con i valori vecchi e nuovi, e **Va bene lo stesso** o **Ora non posso più**.",
+            "Se la band cambia il gig dopo la risposta: **Qualcosa è cambiato** con i valori vecchi e nuovi, e **Va ancora bene** o **Non posso più**.",
             "Dopo un sì o un “non so ancora”: le note della band per quel gig, sotto **Note della band**.",
             "**Scarica BandWith** apre l’app e collega l’account. Vedi [[deputy-gigs]].",
           ],
