@@ -57,3 +57,13 @@ it('a stage that is only a suggestion says so in one plain line, not in a dashed
   expect(note).not.toContain('border-dashed');
   expect(note).toContain('A suggestion from your lineup, not saved yet.');
 });
+
+it.each([
+  'components/deputy/DeputyGigsList.tsx',
+  'components/residency/ResidencyScreen.tsx',
+  'components/event/rider/RiderStage.tsx',
+  'components/band/AskDeputySheet.tsx',
+  'components/rehearsal/RehearsalSubsSection.tsx',
+])('%s: not read says so the shared way, with Try again', (file) => {
+  expect(read(file)).toMatch(/<LoadFailed\b[^>]*onRetry=/);
+});

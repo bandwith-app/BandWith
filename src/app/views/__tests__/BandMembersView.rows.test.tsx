@@ -48,6 +48,8 @@ describe('member rows', () => {
     for (const row of list) {
       const svgs = Array.from(row.querySelectorAll('svg'));
       expect(svgs[svgs.length - 1].innerHTML).toBe(drawing);
+      // With large text the initials stay inside their circle.
+      expect(row.querySelector('.rounded-full.overflow-hidden')?.hasAttribute('data-held-size')).toBe(true);
     }
     expect(screen.queryAllByRole('button', { name: /^Actions for/ })).toHaveLength(admin ? 2 : 0);
   });

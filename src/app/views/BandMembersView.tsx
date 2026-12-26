@@ -104,6 +104,9 @@ const Avatar: React.FC<{ src?: string | null; alt: string; initials: string; acc
   className,
 }) => (
   <span
+    // Large text: the initials stay inside their circle.
+    data-held-size
+    style={{ '--held-size': '18px' } as React.CSSProperties}
     className={cn(
       'w-11 h-11 rounded-full flex items-center justify-center shrink-0 overflow-hidden bw-h3',
       accent ? 'bg-accent text-accent-foreground' : 'bg-white text-black',
@@ -860,6 +863,7 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
                       </div>
                       </button>
                       {/* The row opens the person: the arrow says so. "…" is the admins' shortcut; a member's email and Leave band are on the page. */}
+                      <div className="flex items-center shrink-0">
                       {isAdmin && <RowMenu
                         label={t('Actions for {name}', { name })}
                         name={name}
@@ -884,7 +888,8 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
                             : []),
                         ]}
                       />}
-                      {hubShell && detailId === member.id ? <Check className="w-5 h-5 shrink-0" aria-hidden /> : <ChevronRight className="w-5 h-5 shrink-0 text-muted-foreground" aria-hidden />}
+                      {hubShell && detailId === member.id ? <Check className="w-5 h-5 shrink-0" aria-hidden /> : <ChevronRight className="w-5 h-5 shrink-0" aria-hidden />}
+                      </div>
                     </div>
                   </motion.li>
                 );

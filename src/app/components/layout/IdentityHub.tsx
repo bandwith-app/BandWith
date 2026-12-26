@@ -696,8 +696,8 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
               <h2 id="band-details-title" className="bw-h2 text-foreground min-w-0 [overflow-wrap:anywhere]">{t('Edit band details')}</h2>
             </div>
           </header>
-          <div className="flex-1 overflow-y-auto">
-            <div className="px-4 pt-6 pb-6 max-w-xl mx-auto w-full flex flex-col gap-6">
+          <div className="flex-1 overflow-y-auto px-4">
+            <div className="pt-6 pb-6 max-w-xl mx-auto w-full flex flex-col gap-6">
               {/* Refused for good (219): the saved details, read-only. */}
               <fieldset disabled={bandSave.refused} className="contents">
                 {/* Logo row: in a narrow pane (phone, closed Duo) the buttons go under the text instead of cutting it. */}
