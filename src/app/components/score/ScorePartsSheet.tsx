@@ -2,37 +2,24 @@ import React from 'react';
 import { Check, ChevronDown, FileMusic, FileText, Loader2, Trash2, Upload } from '@/app/components/icons';
 import { FormSheet, PillButton, useConfirm } from '@/app/components/bw';
 import { PartName } from '@/app/components/ui/Accidentals';
+import { drawnPitches } from '@/lib/accidentalShapes';
 import { cn } from '@/app/components/ui/utils';
 import { useMemberNames } from '@/app/components/ui/VoiceParts';
 import { useOptionalAuth } from '@/lib/AuthContext';
 import { useSongBand } from '@/lib/songBand';
 import { useT } from '@/lib/i18n';
+import { byMember, byPart, type DigitalDraft } from '@/lib/score/draft';
+import { scoreProblemText } from '@/lib/score/problem';
 import { carryPlayers, suggestPlayers } from '@/lib/score/players';
 import type { ScorePart, SongScore } from '@/lib/score/parts';
 import { assignParts, readScoreFile, removeScore, saveScore, type readScoreText, type ScoreFile, type ScorePlayers, type ScoreProblem, type ScoreSource } from '@/lib/services/songScores';
 import { updateSong, type Song, type SongChanges } from '@/lib/services/songs';
 
-const problemText = (p: ScoreProblem, t: ReturnType<typeof useT>): string =>
-  ({
-    'not-musicxml': t('This isn’t a MusicXML file. Open the score in your notation app, export it as MusicXML, then choose that file.'),
-    'too-large': t('This file is too big: max 20 MB.'),
-    'no-parts': t('There are no parts in this file.'),
-    offline: t('You’re offline. Try again when you have signal.'),
-    refused: t('Only the band’s admins can change this.'),
-    failed: t('It didn’t save. Try again.'),
-  })[p];
-
-/** member → part, as part → members. */
-const byPart = (players: Record<string, string>): ScorePlayers => {
-  const out: ScorePlayers = {};
-  for (const [user, part] of Object.entries(players)) (out[part] ??= []).push(user);
-  return out;
-};
-
-/** A score read from a file, with who plays what, not saved yet. */
-export interface PartsToAdd {
-  file: ScoreFile;
-  players: ScorePlayers;
+/** In the song's editor: it is handed over, and goes up with Save. */
+export interface PartsDraft {
+  value: Pick<DigitalDraft, 'file' | 'players'> | null;
+  set: (file: ScoreFile | null, players: ScorePlayers) => void;
+  remove: () => void;
 }
 
 /**
@@ -52,8 +39,8 @@ export const ScorePartsSheet: React.FC<{
   onAddPdf?: () => void;
   /** A file read already (Import): who plays what is the first thing seen. */
   start?: ScoreFile | null;
-  /** A song that isn't added yet: the parts are handed over and go up with it. */
-  waiting?: { value: PartsToAdd | null; set: (parts: PartsToAdd | null) => void };
+  /** The song's editor: nothing is saved here. */
+  waiting?: PartsDraft;
 }> = ({ open, onClose, song, score, onSongChanged, onAdded, onAddPdf, start, waiting }) => {
   const t = useT();
   const userId = useOptionalAuth()?.user?.id ?? null;
@@ -81,7 +68,7 @@ export const ScorePartsSheet: React.FC<{
     setChoosing(null);
     setProblem(null);
     if (ready) take({ file: ready, problem: null }, 'file');
-    if (!start && waiting?.value) setPlayers(Object.fromEntries(Object.entries(waiting.value.players).flatMap(([part, users]) => users.map((u) => [u, part]))));
+    if (!start && waiting?.value) setPlayers(byMember(waiting.value.players));
     // eslint-disable-next-line react-hooks/exhaustive-deps -- when it opens
   }, [open]);
 
@@ -130,7 +117,7 @@ export const ScorePartsSheet: React.FC<{
       return;
     }
     if (waiting) {
-      if (file) waiting.set({ file, players: byPart(players) });
+      waiting.set(file, byPart(players));
       return onClose();
     }
     setBusy('saving');
@@ -158,6 +145,10 @@ export const ScorePartsSheet: React.FC<{
   };
 
   const remove = async () => {
+    if (waiting) {
+      waiting.remove();
+      return onClose();
+    }
     if (!score) return;
     const ok = await confirm({
       title: t('Remove the digital score?'),
@@ -193,7 +184,7 @@ export const ScorePartsSheet: React.FC<{
         tone="light"
         zIndex={120}
         primary={{
-          label: !parts.length ? t('Choose a file') : file ? (waiting ? t('Add to the song') : t('Share the parts')) : t('Save'),
+          label: !parts.length ? t('Choose a file') : file ? (waiting ? t('Add to the song') : t('Share the parts')) : waiting ? t('Done') : t('Save'),
           icon: !parts.length ? <Upload /> : undefined,
           onClick: () => void save(),
           loading: busy === 'saving' || busy === 'reading',
@@ -265,7 +256,7 @@ export const ScorePartsSheet: React.FC<{
                         <ChevronDown className={cn('w-5 h-5 shrink-0 transition-transform', on && 'rotate-180')} aria-hidden />
                       </button>
                       {on && (
-                        <div role="group" aria-label={t('Who plays {part}', { part: p.name })} className="flex flex-wrap gap-2 px-4 pb-4 pt-1">
+                        <div role="group" aria-label={t('Who plays {part}', { part: drawnPitches(p.name) })} className="flex flex-wrap gap-2 px-4 pb-4 pt-1">
                           {people.map((m) => {
                             const here = players[m.userId] === p.id;
                             return (
@@ -310,7 +301,7 @@ export const ScorePartsSheet: React.FC<{
           )}
           {problem && (
             <p role="alert" className="bw-body-md text-destructive">
-              {problemText(problem, t)}
+              {scoreProblemText(problem, t)}
             </p>
           )}
         </div>

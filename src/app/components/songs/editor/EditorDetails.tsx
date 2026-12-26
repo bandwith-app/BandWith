@@ -25,7 +25,6 @@ import { useSongClock } from './useSongClock';
 import { PagesBox } from './PagesBox';
 import { FindChords, FindPaste } from './FindPaste';
 import { Group, HasRow, OpenRow } from './parts';
-import type { WaitingParts } from './ScoreParts';
 
 /** What a new song's Details have more than a song's: Add song (SongAddPage). */
 export interface NewSongParts {
@@ -37,8 +36,6 @@ export interface NewSongParts {
   /** Several songs at once, from iReal Pro. */
   onMany?: () => void;
   autoFocus?: boolean;
-  /** A digital score that goes up with the song. */
-  parts?: WaitingParts;
 }
 
 export interface EditorDetailsProps {

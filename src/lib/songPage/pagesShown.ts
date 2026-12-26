@@ -28,3 +28,8 @@ export function useDrawsPages(score: string, draws: boolean) {
 }
 
 export const usePagesShown = (score: string | null | undefined) => useSyncExternalStore(subscribe, () => !!score && drawn.has(score), () => false);
+
+/** The pages that can be written on: drawn by the app one by one, not a file shown by the browser. */
+const onPaper = (score: string) => `written on ${score}`;
+export const useWritesOnPages = (score: string, writes: boolean) => useDrawsPages(onPaper(score), writes);
+export const usePagesWritable = (score: string | null | undefined) => usePagesShown(score ? onPaper(score) : null);

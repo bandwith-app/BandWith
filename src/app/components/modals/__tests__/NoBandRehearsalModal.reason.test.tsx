@@ -32,11 +32,16 @@ describe('Band required', () => {
     expect(screen.getByRole('dialog', { name: /band required/i }).textContent).toMatch(/proposing a rehearsal is only available when you’re in a band/i);
   });
 
+  it('comes up from the bottom, as every question does', () => {
+    render(<NoBandRehearsalModal isOpen onClose={() => {}} onOpenUpgrade={() => {}} />);
+    expect(screen.getByRole('dialog', { name: /band required/i }).classList.contains('bw-sheet')).toBe(true);
+  });
+
   it('"Create a band" closes it and opens band creation; "Maybe later" only closes it', () => {
     const onClose = vi.fn();
     const onOpenUpgrade = vi.fn();
     render(<NoBandRehearsalModal isOpen reason="chat" onClose={onClose} onOpenUpgrade={onOpenUpgrade} />);
-    fireEvent.click(screen.getByRole('button', { name: /maybe later/i }));
+    fireEvent.click(screen.getByText(/maybe later/i));
     expect(onClose).toHaveBeenCalledTimes(1);
     expect(onOpenUpgrade).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: /create a band/i }));

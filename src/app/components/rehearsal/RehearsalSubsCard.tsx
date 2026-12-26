@@ -1,8 +1,8 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { PERSON_NAME } from '@/app/components/home/HomeLabel';
 import { cn } from '@/app/components/ui/utils';
-import { PillButton } from '@/app/components/bw';
 import { SelectPill } from '@/app/components/bw/SelectPill';
+import { LoadFailed } from '@/app/components/bw/LoadFailed';
 import { t, intlLocale } from '@/lib/i18n';
 import { personInitials } from '@/lib/personName';
 import { listGigSubsForRehearsal, listUpcomingGigs, type GigSub, type UpcomingGig } from '@/lib/services/rehearsalSubs';
@@ -132,12 +132,7 @@ export const RehearsalSubsCard: React.FC<RehearsalSubsCardProps> = ({ bandId, fi
         </SelectPill>
         )}
         {gigsFailed && (
-          <p className="bw-body-sm text-muted-foreground flex items-center gap-2 flex-wrap">
-            {t('Couldn’t load your gigs.')}
-            <button type="button" className="bw-label-sm underline" onClick={() => setGigsTick((n) => n + 1)}>
-              {t('Try again')}
-            </button>
-          </p>
+          <LoadFailed compact message={t('Couldn’t load your gigs.')} onRetry={() => setGigsTick((n) => n + 1)} />
         )}
       </div>
 
@@ -145,15 +140,11 @@ export const RehearsalSubsCard: React.FC<RehearsalSubsCardProps> = ({ bandId, fi
         <div role="group" aria-label={t('Subs')} className="flex flex-col gap-1">
           <span className="bw-label-sm text-muted-foreground">{t('Subs')}</span>
           {subsFailed ? (
-            <div className="flex items-center gap-2 flex-wrap">
-              <p className="bw-body-sm text-muted-foreground">
-                {t('Couldn’t load the gig’s subs.')}
-                {!askAll && ` ${t('You can also ask them later from the rehearsal’s page.')}`}
-              </p>
-              <PillButton variant="ghost" size="sm" fullWidth={false} onClick={() => setSubsTick((n) => n + 1)}>
-                {t('Try again')}
-              </PillButton>
-            </div>
+            <LoadFailed
+              compact
+              message={`${t('Couldn’t load the gig’s subs.')}${askAll ? '' : ` ${t('You can also ask them later from the rehearsal’s page.')}`}`}
+              onRetry={() => setSubsTick((n) => n + 1)}
+            />
           ) : subs === null ? (
             <p className="bw-body-sm text-muted-foreground">{t('Loading…')}</p>
           ) : subs.length === 0 ? (

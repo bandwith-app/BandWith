@@ -1,7 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { useLaptopPose } from '@/app/components/duo/FoldSplit';
-import { useRevealOnOpen } from '@/app/hooks/useRevealOnOpen';
-import { useDockAway } from '@/app/hooks/useDockAway';
 import { readLocalPref, loadNotificationPrefs } from '@/lib/services/notificationPrefs';
 import { exportMyData } from '@/lib/services/dataExport';
 import { holdPushStateOnFailure, restorePushStateAfterWipe } from '@/lib/pushRevocation';
@@ -11,7 +10,6 @@ import { cn } from '@/app/components/ui/utils';
 import { motion, AnimatePresence } from 'motion/react';
 import { HEADER_SPRING } from '@/styles/motion';
 import {
-  X,
   Plus,
   ArrowUpRight,
   LogOut,
@@ -26,7 +24,6 @@ import {
   Download,
   IconSettings,
   Check,
-  Edit3,
   Upload,
   Trash2,
   Folder,
@@ -43,7 +40,7 @@ import {
 import { requestDeleteBandSheet } from '@/app/components/notifications/InviteNoticeActions';
 import { openBandFiles } from '@/lib/bandFilesPage';
 import { BandAvatar } from '@/app/components/bw';
-import { IconButton, SearchField } from '@/app/components/bw/Screen';
+import { IconButton, NavBackButton, SearchField } from '@/app/components/bw/Screen';
 import { HubGroup, HubRow } from '@/app/components/band/hub/HubGroup';
 import { searchHub, type HubPlace } from '@/app/components/band/hub/hubSearch';
 import { appLockSupported } from '@/lib/appLock';
@@ -245,8 +242,6 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
   };
 
   const [isEditingBandDetails, setIsEditingBandDetails] = useState(false);
-  // The form opens inside the band's card: it comes into view, clear of the tab bar.
-  const bandFormRef = useRevealOnOpen<HTMLFormElement>(isEditingBandDetails);
   const [editBandName, setEditBandName] = useState('');
   const [editBandDescription, setEditBandDescription] = useState('');
   const [editBandCity, setEditBandCity] = useState('');
@@ -512,8 +507,8 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
     saveError: bandSave.error,
     onLeave: closeBandForm,
   });
-  useSystemBack(bandFormDirty, () => {
-    bandGuard.leave(closeBandForm);
+  useSystemBack(isOpen && isEditingBandDetails && !isSolo && (isBandAdmin || selectedBand.role === 'ADMIN'), () => {
+    if (!savingBandDetails) bandGuard.leave(closeBandForm);
     return true;
   });
   const handleSaveBandIdentity = (e: React.FormEvent) => {
@@ -626,10 +621,6 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
   const roleLabel = selectedBand.role || (profile?.role ? profile.role.toUpperCase() : 'MEMBER');
   // Admin of a band: with no band there is nothing to run (no Edit, settings or pricing).
   const isAdmin = !isSolo && (isBandAdmin || roleLabel === 'ADMIN');
-  // The band form is open: the dock is away, so no field of it waits under it.
-  // Only while the hub is open: closed with the form open, the tab bar
-  // stayed away on every screen (12-20 case 27).
-  useDockAway(isOpen && isEditingBandDetails && isAdmin);
 
   const rosterMembers = activeBandDetails?.members || [];
   const lineupCount =
@@ -683,7 +674,181 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
     .filter(Boolean);
   const askAdmin = adminNames.length > 0 ? t('Ask {name}', { name: adminNames.slice(0, 2).join(` ${t('or')} `) }) : t('Ask a band admin');
 
-  const toggleBandForm = () => (isEditingBandDetails ? bandGuard.leave(closeBandForm) : setIsEditingBandDetails(true));
+  const leaveBandForm = () => {
+    if (!savingBandDetails) bandGuard.leave(closeBandForm);
+  };
+  // The band's details on their own page, as Edit profile.
+  const bandDetailsPage = createPortal(
+    <AnimatePresence>
+      {isOpen && isEditingBandDetails && isAdmin && (
+        <motion.form
+          key="band-details"
+          aria-labelledby="band-details-title"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          onSubmit={handleSaveBandIdentity}
+          className="bw-pane-detail bw-identity-detail bw-fold-form fixed inset-0 z-[100] flex flex-col overflow-hidden bg-background text-foreground"
+        >
+          <header className="px-4 shrink-0 bg-background" style={{ paddingTop: 'calc(var(--safe-top) + 8px)' }}>
+            <div className="max-w-xl mx-auto w-full flex items-center gap-3 min-h-11">
+              <NavBackButton label={t('Go back')} onClick={leaveBandForm} />
+              <h2 id="band-details-title" className="bw-h2 text-foreground min-w-0 [overflow-wrap:anywhere]">{t('Edit band details')}</h2>
+            </div>
+          </header>
+          <div className="flex-1 overflow-y-auto px-4">
+            <div className="pt-6 pb-6 max-w-xl mx-auto w-full flex flex-col gap-6">
+              {/* Refused for good (219): the saved details, read-only. */}
+              <fieldset disabled={bandSave.refused} className="contents">
+                {/* Logo row: in a narrow pane (phone, closed Duo) the buttons go under the text instead of cutting it. */}
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+                  <div className="w-12 h-12 rounded-full bg-white text-black border-[1.5px] border-border flex items-center justify-center overflow-hidden shrink-0">
+                    {editBandLogoUrl ? (
+                      <img
+                        src={editBandLogoUrl}
+                        alt={t('Band logo')}
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <span className="bw-label-md">{bandInitials}</span>
+                    )}
+                  </div>
+                  <div className="flex flex-col min-w-0 flex-1 basis-[8rem] gap-0.5">
+                    <span className="bw-label-md text-foreground whitespace-nowrap">{t('Band logo')}</span>
+                    <span className="bw-body-sm text-muted-foreground">
+                      {t('Band card, switcher & quote PDFs')}
+                    </span>
+                  </div>
+
+                  <input
+                    ref={bandLogoInputRef}
+                    type="file"
+                    accept="image/*"
+                    onChange={handleBandLogoFileChange}
+                    className="hidden"
+                  />
+                  <div className="flex items-center gap-1.5 shrink-0 ml-auto">
+                    <PillButton
+                      size="sm"
+                      variant="outline"
+                      fullWidth={false}
+                      onClick={() => bandLogoInputRef.current?.click()}
+                      loading={uploadingBandLogo}
+                      // The save closes the form: a picture picked now would be lost.
+                      disabled={savingBandDetails}
+                      icon={<Upload aria-hidden className="w-3.5 h-3.5" />}
+                    >
+                      {editBandLogoUrl ? t('Change') : t('Upload')}
+                    </PillButton>
+                    {editBandLogoUrl && (
+                      <IconButton
+                        label={t('Remove logo')}
+                        variant="ghost"
+                        size="sm"
+                        icon={<Trash2 aria-hidden />}
+                        onClick={() => setEditBandLogoUrl('')}
+                        className="text-destructive"
+                      />
+                    )}
+                  </div>
+                </div>
+
+                {bandLogoError && (
+                  <ActionError
+                    message={bandLogoError}
+                    action={{ label: t('Choose another'), onClick: () => bandLogoInputRef.current?.click() }}
+                  />
+                )}
+
+                <BandColorPicker value={editBandColor} onChange={setEditBandColor} automatic={automaticBandColor} />
+
+                <PillField
+                  id="hub-band-name"
+                  label={t('Band name')}
+                  type="text"
+                  required
+                  value={editBandName}
+                  onChange={(e) => setEditBandName(e.target.value)}
+                  placeholder={t('e.g. Bandazz')}
+                />
+
+                {/* Home base city with place suggestions (same search as venues). */}
+                <div className="flex flex-col gap-2 w-full">
+                  <label htmlFor="hub-band-city" className="bw-label-sm text-muted-foreground">
+                    {t('Home base city')}
+                  </label>
+                  <div className="flex items-center gap-3 h-[52px] px-4 rounded-full border bg-field border-border text-foreground focus-within:border-2 focus-within:border-foreground">
+                    <VenueAutocomplete
+                      inputId="hub-band-city"
+                      value={editBandCity}
+                      onChange={(val) => {
+                        setEditBandCity(val);
+                        setEditBandCoords(null);
+                      }}
+                      onSelect={(place) => {
+                        setEditBandCity(
+                          [place.city || place.name, place.country].filter(Boolean).join(', ') || place.name,
+                        );
+                        setEditBandCoords(
+                          typeof place.latitude === 'number' && typeof place.longitude === 'number'
+                            ? { lat: place.latitude, lng: place.longitude }
+                            : null,
+                        );
+                      }}
+                      heading={t('Suggested places')}
+                      placeholder={t('Start typing a city')}
+                      className="text-[18px] font-medium normal-case"
+                    />
+                  </div>
+                </div>
+
+                <PillField
+                  id="hub-band-bio"
+                  label={t('Band bio / tagline (optional)')}
+                  type="text"
+                  value={editBandDescription}
+                  onChange={(e) => setEditBandDescription(e.target.value)}
+                  placeholder={t('e.g. Live Funk, Soul & Disco Collective')}
+                />
+                </fieldset>
+
+                {bandChangedElsewhere.length > 0 && (
+                  <p role="status" className="bw-body-sm text-muted-foreground">
+                    {bandChangedElsewhere.length > 1
+                      ? t('Another admin just changed these details.')
+                      : bandChangedElsewhere[0] === 'name'
+                        ? t('Another admin just changed the name.')
+                        : bandChangedElsewhere[0] === 'city'
+                          ? t('Another admin just changed the city.')
+                          : bandChangedElsewhere[0] === 'logo'
+                            ? t('Another admin just changed the logo.')
+                            : t('Another admin just changed the bio.')}
+                  </p>
+                )}
+            </div>
+          </div>
+          <div className="shrink-0 px-4 pt-3 bg-background" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
+            <div className="max-w-xl mx-auto w-full flex flex-col gap-2">
+              <SaveStatus save={bandSave} />
+              {!bandSave.refused && (
+                <PillButton
+                  type="submit"
+                  loading={savingBandDetails}
+                  idle={!bandFormDirty && !bandSave.unsettled}
+                  disabled={!editBandName.trim() || uploadingBandLogo}
+                  icon={<Check aria-hidden className="w-[18px] h-[18px]" />}
+                >
+                  {t('Save changes')}
+                </PillButton>
+              )}
+            </div>
+          </div>
+        </motion.form>
+      )}
+    </AnimatePresence>,
+    document.body,
+  );
+
   const openMembers = () => onEditBand?.();
   const openTool = (id: string) => onEntityDetailClick?.(id);
   const openFiles = () => activeBandDetails?.id && openBandFiles(activeBandDetails.id);
@@ -827,181 +992,9 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
           leading={<BandAvatar logoUrl={activeBandDetails?.logo_url} initials={bandInitials} alt="" className="w-11 h-11 border-[1.5px] border-border bw-label-md" heldSize={14} />}
           title={t('Band details')}
           line={activeBandDetails?.home_base_address || t('Name, logo, color, home base')}
-          expanded={isEditingBandDetails}
-          arrow={isEditingBandDetails ? <X className="w-5 h-5 shrink-0" aria-hidden /> : <Edit3 className="w-5 h-5 shrink-0" aria-hidden />}
-          ariaLabel={isEditingBandDetails ? t('Close band details') : t('Edit band details')}
-          onClick={toggleBandForm}
-        >
-              {/* Inline Edit Band Name & Details Drawer */}
-              <AnimatePresence initial={false}>
-                {isEditingBandDetails && isAdmin && (
-                  <motion.form
-                    ref={bandFormRef}
-                    initial={{ height: 0, opacity: 0 }}
-                    animate={{ height: 'auto', opacity: 1 }}
-                    exit={{ height: 0, opacity: 0 }}
-                    transition={{ duration: 0.22, ease: 'easeInOut' }}
-                    onSubmit={handleSaveBandIdentity}
-                    className="overflow-hidden px-4"
-                  >
-                    <div className="mb-4 p-4 rounded-[16px] bg-foreground/[0.08] flex flex-col gap-4">
-                      {/* Refused for good (219): the saved details, read-only. */}
-                      <fieldset disabled={bandSave.refused} className="contents">
-                      {/* Logo row: in a narrow pane (phone, closed Duo) the buttons go under the text instead of cutting it. */}
-                      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-                        <div className="w-12 h-12 rounded-full bg-white text-black border-[1.5px] border-border flex items-center justify-center overflow-hidden shrink-0">
-                          {editBandLogoUrl ? (
-                            <img
-                              src={editBandLogoUrl}
-                              alt={t('Band logo')}
-                              className="w-full h-full object-cover"
-                            />
-                          ) : (
-                            <span className="bw-label-md">{bandInitials}</span>
-                          )}
-                        </div>
-                        <div className="flex flex-col min-w-0 flex-1 basis-[8rem] gap-0.5">
-                          <span className="bw-label-md text-foreground whitespace-nowrap">{t('Band logo')}</span>
-                          <span className="bw-body-sm text-muted-foreground">
-                            {t('Band card, switcher & quote PDFs')}
-                          </span>
-                        </div>
-
-                        <input
-                          ref={bandLogoInputRef}
-                          type="file"
-                          accept="image/*"
-                          onChange={handleBandLogoFileChange}
-                          className="hidden"
-                        />
-                        <div className="flex items-center gap-1.5 shrink-0 ml-auto">
-                          <PillButton
-                            size="sm"
-                            variant="outline"
-                            fullWidth={false}
-                            onClick={() => bandLogoInputRef.current?.click()}
-                            loading={uploadingBandLogo}
-                            // The save closes the form: a picture picked now would be lost.
-                            disabled={savingBandDetails}
-                            icon={<Upload aria-hidden className="w-3.5 h-3.5" />}
-                          >
-                            {editBandLogoUrl ? t('Change') : t('Upload')}
-                          </PillButton>
-                          {editBandLogoUrl && (
-                            <IconButton
-                              label={t('Remove logo')}
-                              variant="ghost"
-                              size="sm"
-                              icon={<Trash2 aria-hidden />}
-                              onClick={() => setEditBandLogoUrl('')}
-                              className="text-destructive"
-                            />
-                          )}
-                        </div>
-                      </div>
-
-                      {bandLogoError && (
-                        <ActionError
-                          message={bandLogoError}
-                          action={{ label: t('Choose another'), onClick: () => bandLogoInputRef.current?.click() }}
-                        />
-                      )}
-
-                      <BandColorPicker value={editBandColor} onChange={setEditBandColor} automatic={automaticBandColor} />
-
-                      <PillField
-                        id="hub-band-name"
-                        label={t('Band name')}
-                        type="text"
-                        required
-                        value={editBandName}
-                        onChange={(e) => setEditBandName(e.target.value)}
-                        placeholder={t('e.g. Bandazz')}
-                      />
-
-                      {/* Home base city with place suggestions (same search as venues). */}
-                      <div className="flex flex-col gap-2 w-full">
-                        <label htmlFor="hub-band-city" className="bw-label-sm text-muted-foreground">
-                          {t('Home base city')}
-                        </label>
-                        <div className="flex items-center gap-3 h-[52px] px-4 rounded-full border bg-field border-border text-foreground focus-within:border-2 focus-within:border-foreground">
-                          <VenueAutocomplete
-                            inputId="hub-band-city"
-                            value={editBandCity}
-                            onChange={(val) => {
-                              setEditBandCity(val);
-                              setEditBandCoords(null);
-                            }}
-                            onSelect={(place) => {
-                              setEditBandCity(
-                                [place.city || place.name, place.country].filter(Boolean).join(', ') || place.name,
-                              );
-                              setEditBandCoords(
-                                typeof place.latitude === 'number' && typeof place.longitude === 'number'
-                                  ? { lat: place.latitude, lng: place.longitude }
-                                  : null,
-                              );
-                            }}
-                            heading={t('Suggested places')}
-                            placeholder={t('Start typing a city')}
-                            className="text-[18px] font-medium normal-case"
-                          />
-                        </div>
-                      </div>
-
-                      <PillField
-                        id="hub-band-bio"
-                        label={t('Band bio / tagline (optional)')}
-                        type="text"
-                        value={editBandDescription}
-                        onChange={(e) => setEditBandDescription(e.target.value)}
-                        placeholder={t('e.g. Live Funk, Soul & Disco Collective')}
-                      />
-                      </fieldset>
-
-                      {bandChangedElsewhere.length > 0 && (
-                        <p role="status" className="bw-body-sm text-muted-foreground">
-                          {bandChangedElsewhere.length > 1
-                            ? t('Another admin just changed these details.')
-                            : bandChangedElsewhere[0] === 'name'
-                              ? t('Another admin just changed the name.')
-                              : bandChangedElsewhere[0] === 'city'
-                                ? t('Another admin just changed the city.')
-                                : bandChangedElsewhere[0] === 'logo'
-                                  ? t('Another admin just changed the logo.')
-                                  : t('Another admin just changed the bio.')}
-                        </p>
-                      )}
-
-                      <SaveStatus save={bandSave} />
-
-                      <div className="flex items-center gap-3">
-                        <PillButton
-                          size="md"
-                          variant="outline"
-                          className="flex-1 min-w-0"
-                          // Cancel forgets the edit, a picked place included; with changes it asks first.
-                          onClick={() => bandGuard.leave(closeBandForm)}
-                        >
-                          {bandSave.refused ? t('Close') : t('Cancel')}
-                        </PillButton>
-                        {!bandSave.refused && <PillButton
-                          type="submit"
-                          size="md"
-                          className="flex-1 min-w-0"
-                          loading={savingBandDetails}
-                          idle={!bandFormDirty && !bandSave.unsettled}
-                          disabled={!editBandName.trim() || uploadingBandLogo}
-                          icon={<Check aria-hidden className="w-4 h-4" />}
-                        >
-                          {t('Save details')}
-                        </PillButton>}
-                      </div>
-                    </div>
-                  </motion.form>
-                )}
-              </AnimatePresence>
-        </HubRow>
+          ariaLabel={t('Edit band details')}
+          onClick={() => setIsEditingBandDetails(true)}
+        />
       )}
       {/* 216: alone in the band, it can be deleted from here too (the
           Delete sheet on Band members: name typed, paid plan checked). */}
@@ -1123,6 +1116,9 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
   );
 
   return (
+    <>
+    {bandDetailsPage}
+    {bandGuard.sheet}
     <AnimatePresence>
       {isOpen && (
         <motion.div
@@ -1237,7 +1233,6 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
                 </p>
               </>
             )}
-            {bandGuard.sheet}
 
             {/* Bottom clearance spacer ensuring the footer cleanly clears the floating navbar */}
             <div className="shrink-0 pointer-events-none" style={{ height: 'var(--content-bottom-clearance, 136px)' }} aria-hidden="true" />
@@ -1245,5 +1240,6 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
         </motion.div>
       )}
     </AnimatePresence>
+    </>
   );
 };

@@ -1,6 +1,7 @@
 import React from 'react';
 import { HOLD_MS, openBarSheet, usePersonalScope } from '@/app/components/songs/PersonalLayer';
 import { haptic } from '@/lib/haptics';
+import { isPinching } from '@/lib/songPage/usePinch';
 import { touchedCell } from '@/lib/songPage/drawnCell';
 
 const SLOP_PX = 10;
@@ -39,7 +40,7 @@ export const HoldToPlay: React.FC<{ children: React.ReactNode }> = ({ children }
         end();
         if (e.pointerType === 'mouse' && e.button !== 0) return;
         const target = e.target;
-        press.current = { x: e.clientX, y: e.clientY, timer: window.setTimeout(() => openRef.current(target), HOLD_MS) };
+        press.current = { x: e.clientX, y: e.clientY, timer: window.setTimeout(() => !isPinching() && openRef.current(target), HOLD_MS) };
       }}
       onPointerMove={(e) => {
         if (press.current && Math.hypot(e.clientX - press.current.x, e.clientY - press.current.y) > SLOP_PX) end();

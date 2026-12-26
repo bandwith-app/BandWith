@@ -35,7 +35,7 @@ const people: AreaText = {
             "Une ligne sous le titre avec la taille du groupe, par exemple « 5 membres · 1 admin ». Un téléphone à double écran plié comme un ordinateur portable affiche à la place trois compteurs : **Total**, **Admins** et **Membres**.",
             "Une ligne par personne : photo ou initiales, nom (le nom de scène s’il y en a un), instrument et rôle (**Admin** ou **Membre**).",
             "Touche une ligne pour ouvrir la page de la personne. Voir [[member-detail]].",
-            "Touche **⋯** (**Actions pour …**) sur une ligne pour un petit menu : **E-mail** ; sur ta propre ligne **Quitter le groupe** ; pour les admins, sur la ligne des autres, **Nommer admin** ou **Rendre membre** et **Retirer du groupe**.",
+            "Touche une ligne pour ouvrir la page de la personne : **Message**, son e-mail et, sur la tienne, **Quitter le groupe**. Les admins ont aussi **⋯** (**Actions pour …**) sur chaque ligne, qui ouvre **Options** : **E-mail** ; sur leur propre ligne **Quitter le groupe** ; sur la ligne des autres, **Nommer admin** ou **Rendre membre** et **Retirer du groupe**.",
             "Les admins voient aussi le bouton **Inviter un membre** en bas et, sous la liste, la section **Remplaçants**. Voir [[deputies]].",
           ],
         },
@@ -238,7 +238,7 @@ const people: AreaText = {
           type: "steps",
           items: [
             "Ouvre **Membres du groupe** pour ce groupe.",
-            "Touche **⋯** sur ta propre ligne et touche **Quitter le groupe**. (Tu peux aussi toucher ta ligne et utiliser **Quitter le groupe** en bas.)",
+            "Touche ta propre ligne, puis **Quitter le groupe** en bas. (Un admin peut aussi utiliser **⋯** sur la ligne.)",
             "La feuille demande « Quitter {band} ? » : tu perds l’accès aux événements, aux discussions et au répertoire du groupe. Touche **Quitter le groupe** pour confirmer, ou **Annuler**.",
           ],
         },
@@ -325,7 +325,7 @@ const people: AreaText = {
             "Sous **Le groupe**, touche **Infos du groupe**.",
             "Sous **Logo du groupe**, touche **Importer** (ou **Changer**) et choisis une image. Touche la corbeille (**Retirer le logo**) pour l’enlever.",
             "Change le **Nom du groupe**, la **Ville d’attache** (choisis l’un des **Lieux suggérés** pour que les frais de déplacement puissent utiliser sa position) et la **Bio / slogan du groupe (facultatif)**.",
-            "Touche **Enregistrer**. Si tu touches **Annuler** ou **Fermer** sans avoir enregistré, **Enregistrer les modifications ?** demande d’abord.",
+            "Touche **Enregistrer les modifications**. Si tu reviens en arrière sans avoir enregistré, **Enregistrer les modifications ?** demande d’abord.",
           ],
         },
         { type: "p", text: "Le logo s’affiche sur la carte du groupe, dans le sélecteur de groupe et sur les PDF de devis. La ville d’attache devient aussi le point de départ des frais de déplacement dans tes tarifs. Si un autre admin change les mêmes infos pendant que tu les modifies, le formulaire te le dit." },
@@ -674,10 +674,10 @@ const people: AreaText = {
           type: "list",
           title: "Ce que tu vois",
           items: [
-            "Deux onglets : **Éléments** et **Kits** ([[gear-kits]]).",
+            "Trois onglets : **Prochain concert**, **Articles** et **Kits** ([[gear-kits]]).",
             "Un champ de recherche (**Rechercher**) qui trouve un nom, une catégorie ou un lieu, et des puces avec leur nombre : **Tout**, **À vérifier** quand quelque chose est en réparation ou manquant, puis les catégories où le groupe a du matériel, les siennes comprises.",
             "Chaque élément : nom, combien il y en a, et une ligne avec « Perso · {name} » pour le matériel de quelqu’un, la catégorie et l’emplacement. Seul ce qui est **Utilisé**, **En réparation** ou **Manquant** le dit.",
-            "Les éléments que tu peux changer ont un menu **⋯** avec **Modifier** et **Supprimer l’élément**. Ceux que tu ne peux pas changer affichent un cadenas : touche-en un pour le lire (**Où**, **Notes**, quantité, statut, à qui il appartient). Une note sous la liste dit qui peut les modifier.",
+            "Touche un élément que tu peux changer pour le modifier ; **Supprimer l’élément** est dedans. Ceux que tu ne peux pas changer affichent un cadenas : touche-en un pour le lire (**Où**, **Notes**, quantité, statut, à qui il appartient). Une note sous la liste dit qui peut les modifier.",
           ],
         },
         {
@@ -913,7 +913,7 @@ const people: AreaText = {
 
   faq: [
     { q: "Les membres voient-ils combien les autres sont payés ?", a: "Non. Un membre ne voit que son propre cachet sur chaque concert et ses propres totaux annuels. Les admins voient ceux de tout le monde." },
-    { q: "Comment quitter un groupe ?", a: "Sur **Membres du groupe**, touche **⋯** sur ta propre ligne, puis **Quitter le groupe** et confirme. Un admin peut partir tant que le groupe a un autre admin. Voir [[leave-a-band]].", roles: ["admin", "member"] },
+    { q: "Comment quitter un groupe ?", a: "Sur **Membres du groupe**, touche ta propre ligne, puis **Quitter le groupe** en bas et confirme. Un admin peut partir tant que le groupe a un autre admin. Voir [[leave-a-band]].", roles: ["admin", "member"] },
     { q: "Pourquoi je ne peux pas retirer le dernier admin ?", a: "Chaque groupe a besoin d’au moins un admin. Nomme d’abord quelqu’un d’autre admin, puis change ou retire le premier.", roles: ["admin"] },
     { q: "Combien de temps une invitation est-elle valable ?", a: "7 jours. Au 7e jour, elle se renouvelle une fois toute seule pour 7 jours de plus, avec un rappel à l’adresse invitée. Inviter de nouveau la même adresse la renouvelle aussi.", roles: ["admin"] },
     { q: "La personne que j’ai invitée dit que l’invitation ne marche pas.", a: "Elle doit se connecter avec exactement l’adresse e-mail que tu as invitée. Si l’invitation a expiré, invite-la de nouveau.", roles: ["admin"] },

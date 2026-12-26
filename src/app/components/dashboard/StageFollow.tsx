@@ -63,6 +63,7 @@ import { useFlag } from '@/lib/appFlags';
 import { ANTICIPATION_BEATS, buildChordSync, chordFrame, chordSyncFrom, passingChords, sameChordFrame, simplifyChordSync, type Anticipation, type ChordFrame } from '@/lib/chordSync';
 import { overlapPlayed } from '@/lib/lineOverlap';
 import { useTranspose } from '@/app/components/ui/Transpose';
+import { isPinching } from '@/lib/songPage/usePinch';
 import { transposeChord } from '@/lib/transpose';
 import { songTempo } from '@/lib/tempoMap';
 import '@/styles/follow.css';
@@ -1349,7 +1350,7 @@ export const FollowArea: React.FC<{ follow: FollowTempo; accent: string; childre
               endPress();
               const target = e.target;
               const p = { timer: 0, x: e.clientX, y: e.clientY, fired: false };
-              p.timer = window.setTimeout(() => askAtRef.current(target), SYNC_PRESS_MS);
+              p.timer = window.setTimeout(() => !isPinching() && askAtRef.current(target), SYNC_PRESS_MS);
               press.current = p;
             }
           : () => {

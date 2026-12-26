@@ -15,6 +15,9 @@ import { keyLabel, type SongChart } from '@/lib/ireal';
 import { validLineTiming } from '@/lib/lineTiming';
 import { retapLineNumbers } from '@/lib/lineTimingCarry';
 import { keptOnPhoneText, saveSongEditOrQueue } from '@/lib/offline/repertoireQueue';
+import { saveDigital } from '@/lib/score/draft';
+import { heldScore } from '@/lib/score/store';
+import { scoreProblemText } from '@/lib/score/problem';
 import { safeDecode } from '@/lib/safeDecode';
 import { pagesOf, withoutFiles } from '@/lib/pages/draft';
 import { NotSavedError, useSaveAction } from '@/lib/saveAction';
@@ -321,6 +324,10 @@ export function useSongEdit({
       if (pages && navigator.onLine === false) {
         throw new UserError(t('You’re offline. The pages need a connection: nothing is lost, save again when you’re back online.'));
       }
+      const digital = changed.includes('digital') ? (draft.digital ?? null) : null;
+      if (digital && navigator.onLine === false) {
+        throw new UserError(t('You’re offline. The digital score needs a connection: nothing is lost, save again when you’re back online.'));
+      }
       let pageFiles: Sent = new Map();
       // Picked files go up first; the song then points at them (removed again if the save fails).
       const uploaded: string[] = [];
@@ -337,7 +344,7 @@ export function useSongEdit({
         if (pages) pageFiles = await sendPageFiles(loaded.band_id, loaded.id, pages);
         const chordsLabel = t('Chords');
         const send = () => saveSongDraft(loaded, toWrite, chordsLabel, asEdited);
-        const sent = pages ? { sent: await send() } : await saveSongEditOrQueue({ loaded, draft: toWrite, owner: userId, chordsLabel, send });
+        const sent = pages || digital ? { sent: await send() } : await saveSongEditOrQueue({ loaded, draft: toWrite, owner: userId, chordsLabel, send });
         if ('queued' in sent) {
           return { saved: { ...loaded, ...(draftChanges(loaded, toWrite, chordsLabel) as Partial<Song>) } as Song, chordsOnly, waits: sent.timedOut ? 'timedOut' : 'queued' };
         }
@@ -362,6 +369,7 @@ export function useSongEdit({
       let saved = result.saved!;
       if (result.clockLost) showAppToast(t('The song is saved, the tempo of its recording isn’t. Open it and set it again.'), 'error');
       /** The song is saved, a part of it isn't: that part stays in the draft for Try again, with what was typed meanwhile. */
+      let digitalSent = !digital;
       const allBut = (left: (d: SongDraft) => Partial<SongDraft>) => {
         // Which lines to tap again is said by the save that ends well.
         if (result.timing) retapOwed.current = result.timing.retap;
@@ -370,7 +378,7 @@ export function useSongEdit({
         setDraft((d) => {
           const now = draftOf(saved);
           const typed = Object.fromEntries(DRAFT_FIELDS.filter((k) => d[k] !== draft[k]).map((k) => [k, d[k]]));
-          return { ...now, ...typed, ...left(d) };
+          return { ...now, ...typed, ...(digitalSent ? {} : { digital: d.digital }), ...left(d) };
         });
         onSaved(asKept(saved));
       };
@@ -397,6 +405,20 @@ export function useSongEdit({
           if (were.length) throw new UserError(t('Someone changed the pages of this song meanwhile and deleted your pages {pages}. Save again to keep the rest of yours, or discard to keep theirs.', { pages: were.join(', ') }));
           throw new UserError(t('Someone changed the pages of this song meanwhile. Save again to keep yours, or discard to keep theirs.'));
         }
+      }
+      if (digital) {
+        const problem = await saveDigital(userId, saved, digital);
+        if (problem === 'changed') {
+          // A file of mine can still take its place, asked again; players or a removal were of the other one.
+          const on = heldScore(userId, saved.id)?.path ?? null;
+          allBut((d) => ({ status: d.status, digital: digital.file ? { ...digital, on } : null }));
+          throw new UserError(digital.file ? t('The digital score of this song changed meanwhile. Save again to put yours in its place, or discard to keep it.') : t('The digital score of this song changed meanwhile: look at who plays what again. The rest is saved.'));
+        }
+        if (problem) {
+          allBut((d) => ({ status: d.status }));
+          throw new UserError(`${t('The digital score isn’t saved, the rest is.')} ${scoreProblemText(problem, t)}`);
+        }
+        digitalSent = true;
       }
       let waits: 'queued' | 'timedOut' | undefined;
       // The status only when I changed it (a bandmate's status, taken in the merge, is never put back).
@@ -507,7 +529,7 @@ export function useSongEdit({
     if (k === 'status') return v === 'ready' ? t('Ready') : v === 'learning' ? t('Learning') : t('Suggested');
     if (k === 'genres') return (v as string[]).join(', ');
     if (k === 'backingTrack') return v ? t('Yes') : t('No');
-    if (k === 'pages') return '';
+    if (k === 'pages' || k === 'digital') return '';
     if (k === 'clock') return v ? clockText(v as DraftClock, t) : t('Set in the app');
     if (k === 'lines') return v ? t('Set here') : t('Set in the app');
     if (k === 'parts') return v ? t('Set here') : t('Set in the app');

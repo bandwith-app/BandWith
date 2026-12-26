@@ -9,8 +9,7 @@ import { useOnline } from '@/lib/offline/useOnline';
 import { useSaveAction } from '@/lib/saveAction';
 import { pagesOf, type PagesDraft } from '@/lib/pages/draft';
 import { quickAddSong } from '@/lib/services/quickAddSong';
-import { saveScore } from '@/lib/services/songScores';
-import type { PartsToAdd } from '@/app/components/score/ScorePartsSheet';
+import { digitalToKeep, saveDigital } from '@/lib/score/draft';
 import { savePages, sendPageFiles } from '@/lib/services/songPages';
 import type { Song } from '@/lib/services/songs';
 import type { CatalogSong } from '@/lib/songCatalog';
@@ -86,8 +85,6 @@ export function useSongAdd({
   const t = useT();
   const mine = useOnlyMine();
   const { user, profile } = useAuth();
-  /** A digital score with who plays what: it goes up once the song is there. */
-  const [parts, setParts] = React.useState<PartsToAdd | null>(null);
   const online = useOnline();
   const form = formDraftKey('song-new', user?.id, bandId);
   const [blank] = React.useState(() => blankSong(bandId));
@@ -107,16 +104,16 @@ export function useSongAdd({
 
   const changed = changedFields(blank, draft);
   // The title the list's search brought isn't work to lose.
-  const dirty = !!parts || changed.some((k) => k !== 'title') || (!!draft.title.trim() && !same(draft.title, initialTitle));
+  const dirty = changed.some((k) => k !== 'title') || (!!draft.title.trim() && !same(draft.title, initialTitle));
   const withoutFile = (s: SongDraft['audio']) => ({ ...s, file: null });
   const toKeep = React.useMemo<KeptNew>(
     () => ({
-      draft: { ...draft, audio: withoutFile(draft.audio), track: withoutFile(draft.track), score: withoutFile(draft.score), pages: null, ...timesToKeep(draft) },
+      draft: { ...draft, audio: withoutFile(draft.audio), track: withoutFile(draft.track), score: withoutFile(draft.score), pages: null, digital: digitalToKeep(draft), ...timesToKeep(draft) },
       picked,
-      fileLost: !!parts || hasPickedFile(draft) || !!keptBack?.fileLost,
+      fileLost: hasPickedFile(draft) || !!keptBack?.fileLost,
       from: initialTitle,
     }),
-    [draft, picked, keptBack, initialTitle, parts],
+    [draft, picked, keptBack, initialTitle],
   );
   const { clear: clearKept, store } = useFormDraft(keptKey, toKeep, dirty);
   const wasDirty = React.useRef(dirty);
@@ -134,7 +131,7 @@ export function useSongAdd({
     max: MAX_LYRICS_LENGTH.toLocaleString(intlLocale()),
   });
   // Files need a connection: with none, the song goes now and its file later (said over the form).
-  const withoutFiles = !online && (hasPickedFile(draft) || !!parts);
+  const withoutFiles = !online && hasPickedFile(draft);
 
   const here = React.useRef(true);
   React.useEffect(() => {
@@ -201,7 +198,8 @@ export function useSongAdd({
         if (res.song) {
           const rest = withoutFiles ? null : pagesOf(draft);
           const all = !rest || !res.song.chart_url || (await addPages(user?.id, res.song, rest));
-          const scored = !parts || withoutFiles || !(await saveScore(user?.id, res.song.band_id, res.song.id, parts.file, { source: 'file', players: parts.players })).problem;
+          // Once the song is there.
+          const scored = !draft.digital || withoutFiles || !(await saveDigital(user?.id, res.song, draft.digital));
           if (!scored) say(t('“{title}” is added, its digital score isn’t: open the song and add it again.', { title: res.song.title }), 'error');
           else if (all) say(t('“{title}” added.', { title: res.song.title }), 'success');
           else say(t('“{title}” is added with its first file. The other pages didn’t go up: open the song and add them again.', { title: res.song.title }), 'error');
@@ -241,7 +239,6 @@ export function useSongAdd({
     setKeptKey(form && `${form}:${newUuid()}`);
     setDraft(empty);
     setPicked(null);
-    setParts(null);
     setKeptBack(null);
     tools.setMoved(0);
   };
@@ -256,7 +253,7 @@ export function useSongAdd({
   const leave = (close: () => void) => {
     // Being sent: it goes on by itself, and a toast says how it ended.
     if (persist.saving) return close();
-    if (!dirty || parts || hasPickedFile(draft) || !keptKey || !store()) return guard.leave(close);
+    if (!dirty || hasPickedFile(draft) || !keptKey || !store()) return guard.leave(close);
     leftToast = showAppToast(t('Not added yet. What you typed is kept on this device: Add song brings it back.'), 'info');
     close();
   };
@@ -290,5 +287,5 @@ export function useSongAdd({
     setBeforeAnalysis,
     timesFor: { bpm: draft.bpm, lyrics: draft.lyrics, durationSeconds: draft.durationSeconds || null, recording: draft.audio.file, timed: !!draft.lineTimes },
   };
-  return { edit, leaveForTwin, duplicateOf, withoutFiles, setPicked, picked, parts, setParts };
+  return { edit, leaveForTwin, duplicateOf, withoutFiles, setPicked, picked };
 }

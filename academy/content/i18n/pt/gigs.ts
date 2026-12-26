@@ -730,7 +730,7 @@ const gigs: AreaText = {
           items: [
             "Toque em **COMPARTILHAR** (no tablet, **COMPARTILHAR LINK COM O LOCAL**), ou em **Compartilhar link do rider**, e envie como de costume. Um palco que ainda é só sugestão é salvo antes (**Palco salvo. Link compartilhado**), assim o local vê o mapa e os canais que você vê.",
             "Ou toque em **PDF** / **Compartilhar PDF do rider** para ter um arquivo. A primeira página dele é o tech pack ([[tech-pack-and-day-of-show]]).",
-            "Para a mesa do técnico de som, toque em **CSV** ao lado de **Lista de canais**.",
+            "Para a mesa do técnico de som, toque em **CSV** embaixo de **Lista de canais**.",
             "O rider mostra **ENVIADO** com a data (no tablet, **ENVIADO AO LOCAL {date}**). A preparação passa para **Rider v{version} · enviado ao local**. Compartilhar o PDF também conta como envio; salvá-lo no celular, não.",
           ],
         },
@@ -749,7 +749,7 @@ const gigs: AreaText = {
           type: "roles",
           rows: [
             { role: "admin", text: "Cria e edita tudo, inclusive o mapa de palco, em qualquer dispositivo, e compartilha o link. O mapa de um show passado fica só para leitura. Se outro admin salvou o palco enquanto você editava, nada é escrito por cima: o app mostra quem mudou, com **Ver os dois** e **Usar o meu** (suas alterações por cima das dele)." },
-            { role: "member", text: "Vê o rider, o mapa, a lista de canais e quem leva o quê só para leitura, e pode usar **Compartilhar PDF do rider**. Antes de qualquer preparação: **A banda ainda não preparou o palco deste show.**" },
+            { role: "member", text: "Vê o rider, o mapa, a lista de canais e quem leva o quê só para leitura, e pode usar **Compartilhar PDF do rider**. Só aparece o que está preenchido. Antes disso: **Ainda não há rider. Seus admins preparam aqui.**" },
           ],
         },
         {
@@ -798,7 +798,7 @@ const gigs: AreaText = {
           title: "Enviar para a mesa",
           items: [
             "Abra **RIDER E PALCO** no show.",
-            "Ao lado de **Lista de canais**, toque em **CSV**.",
+            "Embaixo de **Lista de canais**, toque em **CSV**.",
             "Envie o arquivo como de costume, ou salve-o. Ele leva o nome do show e tem uma linha por canal: canal, fonte, microfone ou DI, pedestal, 48V, quem e notas. O técnico o abre numa planilha ou o carrega na mesa.",
           ],
         },
@@ -819,7 +819,7 @@ const gigs: AreaText = {
           ],
         },
         { type: "note", tone: "privacy", text: "O local lê as notas na página dele e no PDF: não coloque cachês nem observações particulares nelas." },
-        { type: "shot", id: "rider-input-list", caption: "A lista de canais de um show: pedestais, 48V e notas para o técnico, com CSV ao lado de EDITAR LISTA." },
+        { type: "shot", id: "rider-input-list", caption: "A lista de canais de um show: pedestais, 48V e notas para o técnico, com EDITAR LISTA ao lado do título." },
       ],
     },
     {

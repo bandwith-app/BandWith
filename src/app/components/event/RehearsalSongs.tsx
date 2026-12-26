@@ -7,6 +7,7 @@ import type { LiveSong } from '@/lib/livePack';
 import { haptic } from '@/lib/haptics';
 import { canMarkOk, isForMe, type RehearsalNote } from '@/lib/rehearsalNotes';
 import { EarlierRow, type EarlierNotes } from '@/app/components/dashboard/FromLastTime';
+import { NoteText } from '@/app/components/ui/Accidentals';
 import { noteHeadline } from '@/app/components/dashboard/RehearsalNotes';
 
 /** Songs on the page before "+ 4 more songs". */
@@ -63,8 +64,8 @@ export const RehearsalSongs: React.FC<{
                   {before.map((n) => earlier && <EarlierRow key={n.id} note={n} earlier={earlier} />)}
                   {own.map((n) => (
                     <p key={n.id} className="bw-body-md min-w-0 py-1 [overflow-wrap:anywhere]">
-                      {noteHeadline(n, t, song.lyrics)}
-                      {n.body && n.preset && <span className="block bw-body-sm text-muted-foreground">{n.body}</span>}
+                      <NoteText text={noteHeadline(n, t, song.lyrics)} />
+                      {n.body && n.preset && <span className="block bw-body-sm text-muted-foreground"><NoteText text={n.body} /></span>}
                     </p>
                   ))}
                 </div>

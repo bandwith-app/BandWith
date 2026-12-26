@@ -452,7 +452,7 @@ export const StageMode: React.FC<StageModeProps> = ({
   };
   const showLyrics = view === 'song' && hasSong;
   const lyricsSong = songs[Math.max(0, current)];
-  const [savedView, setSavedView] = useSongViewPreference(lyricsSong?.digital);
+  const [savedView, setSavedView] = useSongViewPreference(lyricsSong?.digital, lyricsSong?.score ?? null);
   // A score that can't follow: its words for this song, the saved view untouched.
   const wordsKey = (song: StageSong | undefined, i: number) => song?.id ?? i;
   const wordsOnce = useWordsOnce(wordsKey(lyricsSong, current));
@@ -1183,12 +1183,14 @@ export const StageMode: React.FC<StageModeProps> = ({
   // The stage manager's screen: any song in the view picked; the band's song with its
   // transpose, voice parts and Follow (Big chords while the band plays it).
   const renderRegiaSong = (song: StageSong, i: number) => {
-    const content = song === lyricsSong ? lyricsContent : { lyrics: normalizeLyrics(song.lyrics), chart: song.chart, digital: song.digital, marks: song.bandMarks };
+    const content = song === lyricsSong ? lyricsContent : { lyrics: normalizeLyrics(song.lyrics), chart: song.chart, score: song.score ?? null, digital: song.digital, marks: song.bandMarks };
     const key = wordsKey(song, i);
     const body = (
       <SongBody
         song={content}
         view={wordsOnce.has(key) ? 'lyrics' : savedBig ? 'chords' : savedView}
+        songId={song.songId}
+        title={song.title}
         size={lyricsSize.size}
         muted="text-white/60"
         line="border-white/25"

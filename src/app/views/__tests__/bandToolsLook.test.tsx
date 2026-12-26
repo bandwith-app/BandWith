@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { HubRow } from '@/app/components/band/hub/HubGroup';
 import { KitCard } from '@/app/components/gear/KitParts';
-import { RiderStatusCard, VenueAgreedTag } from '@/app/components/event/rider/RiderParts';
+import { RiderStatusCard } from '@/app/components/event/rider/RiderParts';
 import { BandTools, type BandTool } from '@/app/components/home/BandTools';
 import type { EventRider } from '@/lib/services/eventStage';
 import type { KitSummary } from '@/lib/gearKits';
@@ -52,8 +52,6 @@ describe('band tools: words, not pills', () => {
     expect(container.querySelector('svg[data-attention]')).toBeTruthy();
     rerender(<RiderStatusCard rider={rider({ sentAt: null })} />);
     expect(screen.getByText('NOT SENT YET')).toBeTruthy();
-    expect(pills(container)).toEqual([]);
-    rerender(<VenueAgreedTag agreed />);
     expect(pills(container)).toEqual([]);
   });
 });

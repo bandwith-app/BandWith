@@ -7,6 +7,7 @@ import { isRehearsalOff } from '@/lib/rehearsalRefusal';
 import { openRehearsalTell, rehearsalWhen } from '@/lib/rehearsalTell';
 import { inviteRehearsalSubs, listGigSubsForRehearsal, listNewDateSubs, readRehearsalGig, type GigSub } from '@/lib/services/rehearsalSubs';
 import { listDeputyRequests } from '@/lib/services/deputies';
+import { LoadFailed } from '@/app/components/bw/LoadFailed';
 import { useT } from '@/lib/i18n';
 
 /**
@@ -75,12 +76,7 @@ export const RehearsalSubsSection: React.FC<{ eventId: string; bandId: string; d
     <section className="flex flex-col gap-3" aria-label={t('Subs for this rehearsal')}>
       <SectionTitle title={t('Subs for this rehearsal')} />
       {failed ? (
-        <div role="alert" className="flex items-center justify-between gap-3">
-          <p className="bw-body-sm text-destructive">{t('Couldn’t load the gig’s subs.')}</p>
-          <PillButton size="sm" variant="outline" fullWidth={false} onClick={reload}>
-            {t('Try again')}
-          </PillButton>
-        </div>
+        <LoadFailed compact message={t('Couldn’t load the gig’s subs.')} onRetry={reload} />
       ) : (
         <ul className="flex flex-col gap-2">
           {state!.missing.map((sub) => (

@@ -244,7 +244,7 @@ test.describe('the only band is gone', () => {
     await app.page.getByRole('button', { name: /Leo M\./ }).filter({ visible: true }).last().click();
     await app.settle();
     const leave = app.t('Leave band');
-    await app.page.getByRole('button', { name: leave }).or(app.page.getByRole('menuitem', { name: leave })).filter({ visible: true }).first().click();
+    await app.page.getByRole('button', { name: leave }).filter({ visible: true }).first().click();
     await app.settle();
     await app.page.getByRole('dialog').last().getByRole('button', { name: leave, exact: true }).click();
     await expect(app.page.getByTestId('left-band')).toHaveText(

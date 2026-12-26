@@ -18,7 +18,22 @@
         } catch (e) {}
       })();
     </script>
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <script>
+      // Two fingers enlarge any page in a browser. Not in the installed app: its bars and buttons are pinned to the
+      // screen's edges, and a window enlarged as a whole pushes them out of reach. There what is read listens for the
+      // two fingers itself (src/lib/songPage/usePinch.ts): pages and charts grow, words and scores get larger letters.
+      (function() {
+        try {
+          var cap = window.Capacitor;
+          var native = !!(cap && cap.isNativePlatform && cap.isNativePlatform());
+          var ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+          // On an iPhone or iPad this only keeps the page from growing by itself when a field is tapped: two fingers still enlarge it.
+          var limits = native ? ', maximum-scale=1.0, user-scalable=no' : ios ? ', maximum-scale=1.0' : '';
+          if (limits) document.querySelector('meta[name="viewport"]').content += limits;
+        } catch (e) {}
+      })();
+    </script>
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />

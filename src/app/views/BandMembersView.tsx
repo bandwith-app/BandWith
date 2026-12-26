@@ -22,6 +22,7 @@ import {
   Loader2,
   UserPlus,
   Check,
+  ChevronRight,
   Send,
   Search,
   X,
@@ -53,7 +54,7 @@ import { LIST_TITLE, ROW_TITLE } from '@/app/components/home/HomeLabel';
 import { HandOverSheet } from '@/app/components/band/HandOverSheet';
 import { handOverCandidates, type HandOverCandidate } from '@/lib/services/handOver';
 import { createChat, chatErrorMessage } from '@/lib/services/chats';
-import { ScreenHeader, Card, Tag, BwSheet } from '@/app/components/bw/Screen';
+import { ScreenHeader, Card, BwSheet } from '@/app/components/bw/Screen';
 import { RowMenu } from '@/app/components/bw/AnchoredMenu';
 import { PillButton, PillField } from '@/app/components/bw/Form';
 import { PILL_WRAPS } from '@/app/components/gear/KitParts';
@@ -61,6 +62,7 @@ import { personFirstName, personInitials, personName } from '@/lib/personName';
 import { userMessage } from '@/lib/userError';
 import { runGuarded } from '@/lib/unsavedGuard';
 import { LoadFailed, SavedCopyLine } from '@/app/components/bw/LoadFailed';
+import { SkeletonRows } from '@/app/components/ui/EmptyState';
 import { ActionError, AskAdminHere } from '@/app/components/bw/SaveStatus';
 import { DeputiesSection } from '@/app/components/band/DeputiesSection';
 import { BandRequiredScreen } from '@/app/components/band/BandRequired';
@@ -102,6 +104,9 @@ const Avatar: React.FC<{ src?: string | null; alt: string; initials: string; acc
   className,
 }) => (
   <span
+    // Large text: the initials stay inside their circle.
+    data-held-size
+    style={{ '--held-size': '18px' } as React.CSSProperties}
     className={cn(
       'w-11 h-11 rounded-full flex items-center justify-center shrink-0 overflow-hidden bw-h3',
       accent ? 'bg-accent text-accent-foreground' : 'bg-white text-black',
@@ -781,9 +786,7 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
           <ActionError message={memberAlert.message} onRetry={memberAlert.retry} />
         )}
         {loading ? (
-          <div className="flex items-center justify-center py-20">
-            <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
-          </div>
+          <SkeletonRows look="cards" lead="circle" />
         ) : loadFailed && members.length === 0 ? (
           <LoadFailed message={t('Couldn’t load your band')} onRetry={() => void fetchMembers()} />
         ) : members.length === 0 ? (
@@ -859,13 +862,15 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
                         </span>
                       </div>
                       </button>
-                      {hubShell && detailId === member.id && <Check className="w-5 h-5 shrink-0" aria-hidden />}
-                      <RowMenu
+                      {/* The row opens the person: the arrow says so. "…" is the admins' shortcut; a member's email and Leave band are on the page. */}
+                      <div className="flex items-center shrink-0">
+                      {isAdmin && <RowMenu
                         label={t('Actions for {name}', { name })}
+                        name={name}
                         actions={[
                           ...(member.profile?.email ? [{ label: t('Email'), icon: <Mail />, run: () => handleEmailMember(member.profile!.email) }] : []),
                           ...(isMe ? [{ label: aloneInBand ? t('Delete band') : t('Leave band'), icon: aloneInBand ? <Trash2 /> : <LogOut />, danger: true, run: handleLeave }] : []),
-                          ...(isAdmin && !isMe
+                          ...(!isMe
                             ? [
                                 member.role === 'admin'
                                   ? { label: t('Make member'), icon: <UserCog />, run: () => void handleToggleRole(member) }
@@ -882,7 +887,9 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
                               ]
                             : []),
                         ]}
-                      />
+                      />}
+                      {hubShell && detailId === member.id ? <Check className="w-5 h-5 shrink-0" aria-hidden /> : <ChevronRight className="w-5 h-5 shrink-0" aria-hidden />}
+                      </div>
                     </div>
                   </motion.li>
                 );

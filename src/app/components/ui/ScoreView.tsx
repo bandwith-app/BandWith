@@ -144,7 +144,7 @@ const ScoreFile: React.FC<ScoreViewProps> = ({ score, songId, title, className }
           <p className="bw-body-md">
             {url && !ownFile ? t('This score is a link to another site.') : url ? t('This device shows PDF scores in its own viewer.') : getIsNetworkOnline() ? t('Could not open the chart. Try again.') : t(CHART_OFFLINE_MISSING)}
           </p>
-          <PillButton size="md" fullWidth={false} onClick={() => void open()}>
+          <PillButton size="md" variant="outline" fullWidth={false} onClick={() => void open()}>
             {t('Open the score')}
           </PillButton>
         </div>

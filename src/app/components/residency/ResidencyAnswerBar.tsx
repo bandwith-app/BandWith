@@ -4,6 +4,7 @@
  * "can't make it" on the gig, which shows admins "Find a deputy" as for any gig.
  */
 import React, { useState } from 'react';
+import { SkeletonRows } from '@/app/components/ui/EmptyState';
 import { PillButton } from '@/app/components/bw/Form';
 import { BwSheet } from '@/app/components/bw/Screen';
 import { DotCheckbox } from '@/app/components/ui/DotCheckbox';
@@ -135,7 +136,7 @@ export const ResidencyAnswerBar: React.FC<ResidencyAnswerBarProps> = ({ seriesId
           <div className="flex flex-col gap-4">
             <p className="bw-body-md text-muted-foreground">{t('Tick them: the band finds a sub for those. You play all the others.')}</p>
             {nights === null && !error ? (
-              <p className="bw-body-md text-muted-foreground">{t('Loading…')}</p>
+              <SkeletonRows look="plain" count={3} lead="box" />
             ) : (
               <ul className="flex flex-col divide-y divide-border">
                 {(nights ?? []).map((n) => (

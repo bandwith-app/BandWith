@@ -730,7 +730,7 @@ const gigs: AreaText = {
           items: [
             "Touche **PARTAGER** (sur une tablette, **PARTAGER LE LIEN AVEC LA SALLE**), ou **Partager le lien de la fiche**, et envoie-le comme d’habitude. Une scène encore seulement suggérée est d’abord enregistrée (**Scène enregistrée. Lien partagé**), pour que la salle voie le plan et les voies que tu vois.",
             "Ou touche **PDF** / **Partager le PDF de la fiche** pour un fichier. Sa première page est le tech pack ([[tech-pack-and-day-of-show]]).",
-            "Pour la console de l’ingé son, touche **CSV** à côté de **Patch**.",
+            "Pour la console de l’ingé son, touche **CSV** sous **Patch**.",
             "La fiche affiche **ENVOYÉ** avec la date (sur une tablette, **ENVOYÉE À LA SALLE {date}**). La préparation passe à **Fiche technique v{version} · envoyée à la salle**. Partager le PDF compte aussi comme envoi ; l’enregistrer sur le téléphone, non.",
           ],
         },
@@ -749,7 +749,7 @@ const gigs: AreaText = {
           type: "roles",
           rows: [
             { role: "admin", text: "Crée et modifie tout, plan de scène compris, sur chaque appareil, et partage le lien. Le plan d’un concert passé est en lecture seule. Si un autre admin a enregistré la scène pendant ta modification, rien n’est écrit par-dessus : l’app montre qui l’a changée, avec **Voir les deux** et **Garder la mienne** (tes modifications par-dessus les siennes)." },
-            { role: "member", text: "Voit la fiche technique, le plan, le patch et qui apporte quoi en lecture seule, et peut utiliser **Partager le PDF de la fiche**. Tant que rien n’est préparé : **Le groupe n'a pas encore préparé la scène de ce concert.**" },
+            { role: "member", text: "Voit la fiche technique, le plan, le patch et qui apporte quoi en lecture seule, et peut utiliser **Partager le PDF de la fiche**. Seul ce qui est rempli s’affiche. Tant qu’il n’y a rien : **Pas encore de fiche technique. Tes admins la préparent ici.**" },
           ],
         },
         {
@@ -798,7 +798,7 @@ const gigs: AreaText = {
           title: "L’envoyer à la console",
           items: [
             "Ouvre **FICHE TECHNIQUE & SCÈNE** dans le concert.",
-            "À côté de **Patch**, touche **CSV**.",
+            "Sous **Patch**, touche **CSV**.",
             "Envoie le fichier comme d’habitude, ou enregistre-le. Il porte le nom du concert et contient une ligne par voie : voie, source, micro ou DI, pied, 48V, qui et notes. L’ingé son l’ouvre dans un tableur ou le charge sur la console.",
           ],
         },
@@ -819,7 +819,7 @@ const gigs: AreaText = {
           ],
         },
         { type: "note", tone: "privacy", text: "La salle lit les notes sur sa page et dans le PDF : n’y mets ni cachets ni remarques privées." },
-        { type: "shot", id: "rider-input-list", caption: "Le patch d’un concert : pieds, 48V et notes pour l’ingé son, avec CSV à côté de MODIFIER LA LISTE." },
+        { type: "shot", id: "rider-input-list", caption: "Le patch d’un concert : pieds, 48V et notes pour l’ingé son, avec MODIFIER LA LISTE à côté du titre." },
       ],
     },
     {

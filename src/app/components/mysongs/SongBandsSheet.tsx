@@ -126,11 +126,12 @@ export const SongBandsSheet: React.FC<{
   };
   const send = async () => {
     if (!at || busy) return;
+    // No longer only mine, from the tap: the app may close before the answer comes, and the band has it.
+    mayAskAgain(song.id);
     const data = await run(proposeSong(song.id, at.id, message, link?.song ?? null), t('Couldn’t send it. Try again.'));
     if (!data) return;
     if (data.status === 'conflict') return stale();
     if (data.status === 'linked') return setError(t('{band} already has a song with this title. Look at what’s different, then send yours.', { band: at.name }));
-    mayAskAgain(song.id);
     showAppToast(data.status === 'added' ? t('{band} has your version now.', { band: at.name }) : t('Sent to {band}’s admins.', { band: at.name }), 'success');
     onClose();
   };

@@ -432,7 +432,7 @@ const basics: AreaText = {
         },
         { type: "p", text: "Todo lo que ves pertenece a la banda en la que estás: Inicio, los setlists, los miembros y los recursos. El calendario puede mostrar todas tus bandas a la vez con su filtro de bandas ([[filter-the-calendar]])." },
         { type: "p", text: "Una notificación de otra banda pregunta primero: **Esto es de** seguido de la banda, con **Cambiar a** esa banda, **Solo ver** (la abre sin cambiar, cuando se puede ver) o **Cancelar**." },
-        { type: "note", tone: "tip", text: "Para salir de una banda, abre sus **Miembros de la banda** y toca **Salir de la banda** en el menú **⋯** de tu propia fila ([[leave-a-band]])." },
+        { type: "note", tone: "tip", text: "Para salir de una banda, abre sus **Miembros de la banda** y toca tu propia fila y luego **Salir de la banda** ([[leave-a-band]])." },
       ],
     },
     {
@@ -454,7 +454,7 @@ const basics: AreaText = {
             "Cambia el **Nombre de la banda** si hace falta.",
             "Empieza a escribir en **Ciudad de origen** y elige el lugar en **Lugares sugeridos**. Los gastos de desplazamiento de los presupuestos se calculan desde aquí.",
             "Añade una **Bio / eslogan de la banda (opcional)**.",
-            "Toca **Guardar datos**, o **Cancelar**.",
+            "Toca **Guardar cambios**, o vuelve atrás para dejarlo como estaba.",
           ],
         },
         { type: "p", text: "El logo se ve en la página **Banda**, donde cambias de banda, y en los PDF de los presupuestos." },

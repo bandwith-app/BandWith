@@ -4,7 +4,7 @@ import { useBackOnline } from '@/app/hooks/useBackOnline';
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'motion/react';
-import { Package, Loader2, Plus, Trash2, Check, ChevronRight, Music, Mic, Link, Box, Sun, Briefcase, Info, Volume2, Lock } from '@/app/components/icons';
+import { Package, Plus, Trash2, Check, ChevronRight, Music, Mic, Link, Box, Sun, Briefcase, Info, Volume2, Lock } from '@/app/components/icons';
 import { ROW_TITLE } from '@/app/components/home/HomeLabel';
 import { cn } from '@/app/components/ui/utils';
 import { ScreenHeader, IconButton, SearchField, Card, BwSheet } from '@/app/components/bw/Screen';
@@ -47,6 +47,8 @@ import { AcademyHelpButton } from '@/app/components/academy/AcademyHelpButton';
 import { useAlive } from '@/lib/useAlive';
 import { useLeaveGuard } from '@/app/components/bw/LeaveGuard';
 import { LoadFailed, SavedCopyLine } from '@/app/components/bw/LoadFailed';
+import { SkeletonRows } from '@/app/components/ui/EmptyState';
+import { SegmentedTabs } from '@/app/components/bw/SegmentedTabs';
 import { SaveStatus } from '@/app/components/bw/SaveStatus';
 import { isRefusal, useSaveAction } from '@/lib/saveAction';
 import { userMessage } from '@/lib/userError';
@@ -779,9 +781,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
             {loadError ? (
               <LoadFailed message={t('Couldn’t load your gear')} onRetry={fetchItems} />
             ) : (kitsLoading && kits.length === 0) || loading ? (
-              <div className="flex items-center justify-center py-20">
-                <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
-              </div>
+              <SkeletonRows look="cards" />
             ) : kitsError ? (
               <LoadFailed message={t('Couldn’t load your kits')} onRetry={fetchKits} />
             ) : kits.length === 0 ? (
@@ -839,9 +839,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
 
         {/* Inventory list */}
         {loading ? (
-          <div className="flex items-center justify-center py-20">
-            <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
-          </div>
+          <SkeletonRows />
         ) : loadError ? (
           <LoadFailed message={t('Couldn’t load your gear')} onRetry={fetchItems} />
         ) : filteredItems.length === 0 && items.length > 0 && searchQuery.trim() ? (
@@ -1191,29 +1189,20 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
           </>
         }
       >
-        {/* Figma "Items 32 | Kits 3" segment. */}
-        <div role="tablist" aria-label={t('Gear')} className="flex flex-wrap p-1 gap-1 rounded-[26px] bg-card">
-          {(['next', 'items', 'kits'] as const).map((id) => (
-            <button
-              key={id}
-              type="button"
-              role="tab"
-              aria-selected={tab === id}
-              onClick={() => {
-                tabPicked.current = true;
-                setTab(id);
-                if (id !== 'kits') setOpenKitId(null);
-              }}
-              className={cn(
-                'flex-1 min-h-11 px-3 rounded-full bw-label-sm inline-flex items-center justify-center gap-2 transition-colors',
-                tab === id ? 'bg-foreground text-background' : 'text-foreground',
-              )}
-            >
-              {id === 'next' ? t('Next gig') : id === 'items' ? t('Items') : t('Kits')}
-              {id !== 'next' && tabCount[id] !== undefined && <span className="opacity-60">{tabCount[id]}</span>}
-            </button>
-          ))}
-        </div>
+        <SegmentedTabs
+          label={t('Gear')}
+          tabs={(['next', 'items', 'kits'] as const).map((id) => ({
+            value: id,
+            label: id === 'next' ? t('Next gig') : id === 'items' ? t('Items') : t('Kits'),
+            count: id === 'next' ? undefined : tabCount[id],
+          }))}
+          value={tab}
+          onChange={(id) => {
+            tabPicked.current = true;
+            setTab(id);
+            if (id !== 'kits') setOpenKitId(null);
+          }}
+        />
         {laptop && showNext && <div ref={setDisplay} className="bw-hub-fold" />}
       </ScreenHeader>
 

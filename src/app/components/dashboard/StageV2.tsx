@@ -19,6 +19,7 @@ import { setlistLine } from '@/lib/setlistAware';
 import { availableViews, type SongContent, type SongView } from '@/lib/songFormat';
 import type { TransportState } from '@/lib/liveTransport';
 import { songViewLabel } from '@/app/components/ui/SongViews';
+import { keepDarkPages, useDarkPages, usePageSize, useReadSize } from '@/lib/songPage/pageLook';
 import { peekSecondsLeft } from '@/lib/followPeek';
 import { FollowLeaderButtons, useChordAnticipation, useFollowFrame, useSimplifiedChords, type FollowTempo } from './StageFollow';
 import { usePersonalScope } from '@/app/components/songs/PersonalLayer';
@@ -618,6 +619,10 @@ export const StageV2Options: React.FC<OptionsSheetProps> = (p) => {
   const t = useT();
   const [anticipation, setAnticipation] = useChordAnticipation();
   const [simple, setSimple] = useSimplifiedChords();
+  // A PDF or photos: the letters are the paper's, so what changes is the page.
+  const { paper, ...page } = useReadSize(p.song, p.view, p.size);
+  const pageSize = usePageSize(paper);
+  const darkPages = useDarkPages();
   const views: V2View[] = [...availableViews(p.song), ...(p.bigChords ? (['big'] as const) : [])];
   const viewLabel = (v: V2View) => (v === 'big' ? t('Big chords') : songViewLabel(v, t));
   const row = 'flex items-center justify-between gap-3 min-h-14 border-b border-white/10';
@@ -666,6 +671,38 @@ export const StageV2Options: React.FC<OptionsSheetProps> = (p) => {
             ))}
           </div>
         )}
+        {paper ? (
+          <>
+            <div className={row}>
+              <span className="flex flex-col min-w-0">
+                <span className="bw-body">{t('Page size')}</span>
+                <span className="bw-label-xs text-white/60" style={MONO}>
+                  {t('Or two fingers on the page')}
+                </span>
+              </span>
+              <span className="flex items-center gap-3">
+                <button type="button" disabled={page.min} onClick={() => page.step(-1)} aria-label={t('Smaller page')} className={round}>
+                  <Minus className="w-5 h-5" />
+                </button>
+                <span className="bw-num min-w-12 text-center" aria-live="polite" style={MONO}>
+                  {Math.round(pageSize * 100)}%
+                </span>
+                <button type="button" disabled={page.max} onClick={() => page.step(1)} aria-label={t('Bigger page')} className={round}>
+                  <Plus className="w-5 h-5" />
+                </button>
+              </span>
+            </div>
+            <button type="button" role="switch" aria-checked={darkPages} onClick={() => keepDarkPages(!darkPages)} className={cn(row, 'text-left')}>
+              <span className="flex flex-col">
+                <span className="bw-body">{t('Dark pages')}</span>
+                <span className="bw-label-xs text-white/60" style={MONO}>
+                  {t('White on black, for the stage')}
+                </span>
+              </span>
+              <Toggle on={darkPages} accent={p.accent} />
+            </button>
+          </>
+        ) : (
         <div className={row}>
           <span className="bw-body">{t('Text size')}</span>
           <span className="flex items-center gap-3">
@@ -680,6 +717,7 @@ export const StageV2Options: React.FC<OptionsSheetProps> = (p) => {
             </button>
           </span>
         </div>
+        )}
         {p.transpose && (
           <div className={row}>
             <span className="flex flex-col min-w-0">

@@ -440,7 +440,7 @@ const basics: AreaModule = {
         },
         { type: "p", text: "Everything you see belongs to the band you are in: Home, the setlists, members and assets. The calendar can show all your bands at once with its band filter ([[filter-the-calendar]])." },
         { type: "p", text: "A notification from another band asks first: **This is from** followed by the band, with **Switch to** that band, **Just view** (opens it without switching, when it can be viewed) or **Cancel**." },
-        { type: "note", tone: "tip", text: "To leave a band, open its **Band members** and tap **Leave band** in the **⋯** menu of your own row ([[leave-a-band]])." },
+        { type: "note", tone: "tip", text: "To leave a band, open its **Band members** and tap your own row, then **Leave band** ([[leave-a-band]])." },
       ],
     },
     {
@@ -462,7 +462,7 @@ const basics: AreaModule = {
             "Change the **Band name** if needed.",
             "Start typing in **Home base city** and pick the place from **Suggested places**. Travel fees in quotes are worked out from here.",
             "Add a **Band bio / tagline (optional)**.",
-            "Tap **Save details**, or **Cancel**.",
+            "Tap **Save changes**, or go back to leave it as it was.",
           ],
         },
         { type: "p", text: "The logo shows on the **Band** page, where you switch band, and on quote PDFs." },
