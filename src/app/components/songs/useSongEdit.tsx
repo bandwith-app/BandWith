@@ -531,11 +531,11 @@ export function useSongEdit({
             <div key={c.field} className="flex flex-col gap-2">
               <span className="bw-label-sm opacity-70">{mine && c.field === 'bandNotes' ? t('Song note') : labelOf(c.field, t)}</span>
               <div className="grid grid-cols-2 gap-2">
-                <div className="rounded-[16px] bg-white/10 px-3 py-2 flex flex-col gap-1 min-w-0">
+                <div className="rounded-[16px] bg-sheet-foreground/[0.08] px-3 py-2 flex flex-col gap-1 min-w-0">
                   <span className="bw-label-xs opacity-70">{mine ? t('This device') : t('Yours')}</span>
                   <span className="bw-body-md whitespace-pre-wrap [overflow-wrap:anywhere] line-clamp-6">{shown(c.field, c.mine)}</span>
                 </div>
-                <div className="rounded-[16px] bg-white/10 px-3 py-2 flex flex-col gap-1 min-w-0">
+                <div className="rounded-[16px] bg-sheet-foreground/[0.08] px-3 py-2 flex flex-col gap-1 min-w-0">
                   <span className="bw-label-xs opacity-70">{mine ? t('The other device') : by ? t('{name}’s', { name: by }) : t('Theirs')}</span>
                   <span className="bw-body-md whitespace-pre-wrap [overflow-wrap:anywhere] line-clamp-6">{shown(c.field, c.theirs)}</span>
                 </div>

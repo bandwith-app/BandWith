@@ -8,7 +8,7 @@ import React from 'react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, cleanup, waitFor, fireEvent } from '@testing-library/react';
 
-const reads = vi.hoisted(() => ({ receipts: [] as { event_id: string; user_id: string }[], supported: true }));
+const reads = vi.hoisted(() => ({ receipts: [] as { event_id: string; user_id: string; by_admin?: boolean }[], supported: true }));
 vi.mock('@/app/components/academy/AcademyHelpButton', () => ({ AcademyHelpButton: () => null }));
 vi.mock('@/lib/supabase', () => ({
   supabase: { from: () => ({ select: () => ({ in: async () => ({ data: [], error: null }) }) }) },
@@ -87,6 +87,19 @@ describe('a member’s row agrees with “Received”', () => {
     expect(screen.getByRole('button', { name: /Private party Montauk/ })).toBeTruthy();
     expect(screen.getByRole('button', { name: /Club night/ })).toBeTruthy();
     expect(screen.queryByRole('button', { name: /Summer Fest Opening/ })).toBeNull();
+  });
+
+  it('closed by an admin: not in “Received”, not still to receive, and said on its own line', async () => {
+    reads.receipts = [{ event_id: 'fest', user_id: 'me' }, { event_id: 'montauk', user_id: 'me', by_admin: true }];
+    renderMember();
+    await waitFor(() => expect(img(/^Received in 2026: /).getAttribute('aria-label')).toBe('Received in 2026: $300'));
+    expect(img(/^Still to collect: /).getAttribute('aria-label')).toBe('Still to collect: $200');
+    expect(screen.getByTestId('past-closed').textContent).toBe('$300 closed by the admin');
+    expect(row('Private party Montauk').textContent).toContain('Closed by the admin');
+    for (const name of [/^Not received yet/, /^Received/]) {
+      fireEvent.click(screen.getByRole('button', { name }));
+      expect(screen.queryByRole('button', { name: /Private party Montauk/ })).toBeNull();
+    }
   });
 
   it('receipts not known (older server): rows as before, as the total counts them', async () => {

@@ -339,6 +339,10 @@
     overflow: visible;
     max-width: none;
   }
+  /* A field's example keeps its everyday size: what is typed grows, a hint cut in half says nothing. */
+  .bw-large-text input::placeholder {
+    font-size: calc(1em / var(--bw-text-scale));
+  }
   /* Titles are big already: they grow a little, so a long word stays whole. */
   .bw-large-text .bw-display-lg {
     font-size: min(44px, calc(46px / var(--bw-text-scale)));
@@ -400,6 +404,10 @@
     }
     .bw-large-text [data-wizard-type] :is(.grid-cols-2, .grid-cols-3) {
       grid-template-columns: minmax(0, 1fr);
+    }
+    /* A field across both columns made a second one of its own, and the labels beside it ran out of theirs. */
+    .bw-large-text [data-wizard-type] :is(.grid-cols-2, .grid-cols-3) > .col-span-2 {
+      grid-column: auto;
     }
     .bw-large-text [data-wizard-type] .divide-x > * {
       border-inline-width: 0;

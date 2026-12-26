@@ -83,6 +83,8 @@ export const ReadinessSection: React.FC<{
   onOpen?: Partial<Record<ReadinessKey, () => void>>;
   /** Admins: a check this gig goes without (false), or asks for again (true). False when it wasn't saved. */
   onNeeded?: (key: ReadinessKey, needed: boolean, on?: NeededOn) => Promise<NeededSaved>;
+  /** Admins: a place is empty, and this looks for who plays it. */
+  onFindSub?: () => void;
   /** A night of a residency: Skip and Bring back ask "This night" or "All upcoming nights". */
   residencyNight?: boolean;
   /** On the day of the gig: one row, "3 things still open", that opens to the same list. */
@@ -94,7 +96,7 @@ export const ReadinessSection: React.FC<{
   openAsked?: number;
   /** That list is on the page now. */
   onAskedShown?: (el: HTMLElement | null) => void;
-}> = ({ readiness, onOpen, onNeeded, residencyNight, folded: oneRow, itemName, quiet, openAsked = 0, onAskedShown }) => {
+}> = ({ readiness, onOpen, onNeeded, onFindSub, residencyNight, folded: oneRow, itemName, quiet, openAsked = 0, onAskedShown }) => {
   const t = useT();
   const [unfolded, setUnfolded] = useState(false);
   const [showSkipped, setShowSkipped] = useState(false);
@@ -203,6 +205,7 @@ export const ReadinessSection: React.FC<{
         {rows.map((item, i) => {
           const skipped = isSkipped(item);
           const canAct = !!onNeeded && canSkip(item);
+          const findSub = item.key === 'lineup' && item.cannot?.length ? onFindSub : undefined;
           const open = skipped ? undefined : onOpen?.[item.key];
           const content = (
             <>
@@ -233,11 +236,11 @@ export const ReadinessSection: React.FC<{
                       {readinessItemLabel(item, t)}
                       {item.done && open && <span className="sr-only">. {t('Done')}</span>}
                     </span>
-                    {canAct && <StatusWord tone="wait" className="text-foreground">{t('To do')}</StatusWord>}
+                    {(canAct || findSub) && <StatusWord tone="wait" className="text-foreground">{t('To do')}</StatusWord>}
                   </>
                 )}
               </span>
-              {!item.done && !skipped && !canAct && <StatusWord tone="wait" className="text-foreground">{t('To do')}</StatusWord>}
+              {!item.done && !skipped && !canAct && !findSub && <StatusWord tone="wait" className="text-foreground">{t('To do')}</StatusWord>}
             </>
           );
           return (
@@ -248,6 +251,11 @@ export const ReadinessSection: React.FC<{
                 </button>
               ) : (
                 <div className="flex-1 min-w-0 flex items-center gap-3 py-3">{content}</div>
+              )}
+              {findSub && (
+                <button type="button" onClick={findSub} className={READINESS_ROW_ACTION}>
+                  {t('Find a sub', { context: 'button' })}
+                </button>
               )}
               {canAct && (
                 // One button for both, so the focus stays on it: Skip, then Undo.

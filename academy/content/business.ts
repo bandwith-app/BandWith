@@ -1325,7 +1325,7 @@ const business: AreaModule = {
         {
           type: 'steps',
           items: [
-            'In **To-do lists**, tap **+** (**New to-do list**).',
+            'In **To-do lists**, tap **New to-do list** at the bottom.',
             'Type the **List name** (for example "Festival preparation").',
             'Under **To-dos**, type in **Add a to-do** (for example "Charge in-ears") and press Enter or tap **+**. Pasting several lines adds one to-do per line.',
             'Under the one you just added, pick **Who** does it each time and **When**: **2 weeks before**, **1 week before**, **3 days before**, **The day before**, **On the day** or **The day after**. Both can stay empty. The field is ready for the next one.',

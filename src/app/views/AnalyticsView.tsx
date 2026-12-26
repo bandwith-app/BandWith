@@ -37,7 +37,7 @@ import { PillButton } from '@/app/components/bw/Form';
 import { LoadFailed, StaleCopyNote } from '@/app/components/bw/LoadFailed';
 import { lastSyncedAt } from '@/lib/lastSynced';
 import { canAsk } from '@/app/components/money/useAskClient';
-import { ClientsOweCard, MoneyCard, MoneyHead, MoneyTilesCard, ProfitPerGigCard, overviewMoney } from '@/app/components/money/MoneyOverviewCards';
+import { ClientsOweCard, owingTotal, MoneyCard, MoneyHead, MoneyTilesCard, ProfitPerGigCard, overviewMoney } from '@/app/components/money/MoneyOverviewCards';
 
 interface AnalyticsViewProps {
   onClose: () => void;
@@ -442,6 +442,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboard
     overview && bandId ? (
       <ClientsOweCard
         owing={overview.owing}
+        bare={laptop && overview.owing.length > 0}
         bandId={String(bandId)}
         bandName={selectedBand?.name || ''}
         onChanged={mo.reload}
@@ -501,10 +502,10 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboard
   );
   const headline = overview || moFailed ? (
     <div className="flex flex-col gap-2">
-      {/* Three across only on the Duo Laptop display (full width); a column of the iPad layout fits two. */}
+      {/* Three across only on the Duo as a laptop (full width); a column of the iPad layout fits two. */}
       {overview ? (
         <div className={fold ? 'rounded-[24px] bg-card text-card-foreground' : 'contents'}>
-          <MoneyTilesCard overview={overview} threeAcross={laptop} fold={fold}>{yearFacts}</MoneyTilesCard>
+          <MoneyTilesCard overview={overview} threeAcross={laptop && !twoColumns} fold={fold}>{yearFacts}</MoneyTilesCard>
         </div>
       ) : (
         <>
@@ -712,6 +713,13 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboard
       <MyEarningsCard bandId={String(bandId)} bandName={selectedBand?.name} userId={userId} name={payoutPeople[userId]?.name ?? t('Member')} today={toLocalDateString(now)} failureSaid={allFailed} retry={mineRetry} />
     ) : null;
 
+  // The Duo as a laptop keeps the same order: the first part of the page is on the upright half. The clients'
+  // list never fits there whole: its name and its total do, and its rows open the flat half.
+  const mineFirst = !isAdmin && !!mineCard;
+  const upright = overview && bandId
+    ? overview.owing.length > 0 ? <MoneyHead title={t('Clients owe you')} total={owingTotal(overview.owing)} /> : owingCard
+    : mineFirst ? mineCard : headline;
+
   // Per member this year (admins: whole band; members: themselves). With the overview, one card:
   // each musician's money and what they played.
   const memberStatsCard = bandId ? (
@@ -766,7 +774,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboard
       style={{ overscrollBehaviorX: 'none', touchAction: 'pan-y' }}
     >
       <ScreenHeader sticky collapseTitle={t('Money')} onBack={onClose} overline={overline} actions={<AcademyHelpButton article="analytics" />} title={t('Money')}>
-        {laptop && !loading && <div className="bw-hub-fold">{headline}</div>}
+        {laptop && !loading && <div className="bw-hub-fold">{upright}</div>}
       </ScreenHeader>
 
       <div ref={pageRef} className="w-full" aria-hidden />
@@ -780,10 +788,10 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboard
             // iPad: what is owed and the year on the left, the details on the right.
             <div className="grid grid-cols-2 gap-4 items-start" data-testid="analytics-columns">
               <div className="flex flex-col gap-6 min-w-0">
-                {owingCard}
+                {upright !== owingCard || !laptop ? owingCard : null}
                 {payoutsCard}
                 {mineCard}
-                {!laptop && headline}
+                {headline}
               </div>
               <div className="flex flex-col gap-4 min-w-0">
                 {monthCard}
@@ -796,11 +804,10 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboard
           ) : overview ? (
             <>
               <div className="flex flex-col gap-8">
-                {owingCard}
+                {upright !== owingCard || !laptop ? owingCard : null}
                 {payoutsCard}
                 {mineCard}
-                {/* Duo Laptop: the year's numbers sit on the Display. */}
-                {!laptop && headline}
+                {headline}
                 {/* Folded, the months would hide it: why the numbers stop there is said with them. */}
                 {fold && windowNote}
               </div>
@@ -832,8 +839,8 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboard
           ) : (
             // A member, or an overview that did not load.
             <>
-              {!isAdmin && mineCard}
-              {!laptop && headline}
+              {mineFirst && !laptop && mineCard}
+              {(!laptop || upright !== headline) && headline}
               {payoutsCard}
               {isAdmin && mineCard}
               {!isAdmin && memberStatsCard}

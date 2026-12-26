@@ -238,7 +238,7 @@ export const GigKitSection: React.FC<{
     >
       <div className="flex flex-col gap-4">
         {pickError && <FormError>{pickError}</FormError>}
-        <ul className="flex flex-col rounded-[24px] bg-white/[0.06] px-4 divide-y divide-white/10">
+        <ul className="flex flex-col rounded-[24px] bg-sheet-foreground/[0.08] px-4 divide-y divide-white/10">
           {(data?.kits ?? []).map((kit) => {
             const on = linkedIds.has(kit.id);
             const s = summaries.get(kit.id)!;

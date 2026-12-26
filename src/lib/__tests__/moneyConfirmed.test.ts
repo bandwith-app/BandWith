@@ -35,7 +35,7 @@ const L: ExportLabels = {
   date: 'Date', gigDate: 'Gig date', gig: 'Gig', client: 'Client', kind: 'Type', amount: 'Amount', currency: 'Currency', note: 'Note',
   deposit: 'Deposit', balance: 'Balance', payment: 'Payment', approx: 'approx', category: 'Category', title: 'Description', distance: 'Distance', unit: 'Unit', rate: 'Rate', irsRate: 'IRS rate',
   paidOn: 'Sent on', musician: 'Musician', method: 'Method', methods: { zelle: 'Zelle', venmo: 'Venmo', cashapp: 'Cash App' },
-  name: 'Name', type: 'Type', member: 'Musician', deputy: 'Sub', gigs: 'Gigs', paidInYear: 'Received by musicians in {year}', stillToPay: 'Still owed', unconfirmed: 'Sent, not received yet', agreed: 'Agreed',
+  name: 'Name', type: 'Type', member: 'Musician', deputy: 'Sub', gigs: 'Gigs', paidInYear: 'Received by musicians in {year}', stillToPay: 'Still owed', unconfirmed: 'Sent, not received yet', closed: 'Closed by the admin', agreed: 'Agreed',
   w9: 'W-9 on file', reaches1099: 'At or over the 1099-NEC threshold', yes: 'Yes', no: 'No', total: 'Total',
   threshold: 'threshold {year}: {amount}', notAdvice: 'not tax advice', unknown: 'Unknown musician', untitled: 'Untitled',
 };
@@ -83,6 +83,28 @@ describe('the year-end pack: paid = confirmed', () => {
     expect(waiting.find((l) => l.startsWith('Total'))).toBe('Total,,,2200.00,1200.00,800.00,0.00,USD,,');
     const all = yearEndPack(withReceipts(rows, null), { year: 2026, us: false });
     expect(lines(yearEndCsv(all, L, 'USD'))[0]).toBe('Name,Type,Gigs,Received by musicians in 2026,Still owed,Agreed,Currency');
+  });
+});
+
+// Dec 26: "Received" adds up only what the musician confirmed; what an admin closed is said apart.
+describe('a payout an admin closed', () => {
+  const shut = withReceipts(rows, [receipts[0], { ...receipts[1], by_admin: true }, { event_id: 'wedding', user_id: 'leo', received_at: '2027-01-09T09:00:00Z', by_admin: true }]);
+  it('is never received, and nothing is owed for it: the year per musician', () => {
+    const o = moneyOverview(shut, { year: 2026, today: '2026-12-10' });
+    expect(o.musicians.find((m) => m.userId === 'leo')).toMatchObject({ total: 2100, paid: 1300, closed: 800, sent: 0, due: 0 });
+    expect(o.musicians.find((m) => m.userId === 'marta')).toMatchObject({ paid: 0, closed: 900, due: 1200 });
+    // It went out of the band's money all the same.
+    expect(moneyFlow(shut, { year: 2026 })).toMatchObject({ out: 3000, sent: 0 });
+  });
+  it('the year-end pack and its CSV say it apart, and the 1099 check still counts it', () => {
+    const pack = yearEndPack(shut, { year: 2026, us: true });
+    expect(pack.payees.find((p) => p.id === 'leo')).toMatchObject({ paid: 1300, closed: 800, due: 0, reaches1099: true });
+    expect(pack.payees.find((p) => p.id === 'marta')).toMatchObject({ paid: 0, closed: 900, due: 1200 });
+    expect(pack.totals).toMatchObject({ paid: 1300, closed: 1700, unconfirmed: 0 });
+    const out = lines(yearEndCsv(pack, L, 'USD'));
+    expect(out[0]).toBe('Name,Type,Gigs,Received by musicians in 2026,Still owed,Closed by the admin,Agreed,Currency,W-9 on file,At or over the 1099-NEC threshold');
+    expect(out[1]).toBe('Leo M.,Musician,2,1300.00,0.00,800.00,,USD,No,Yes');
+    expect(out.find((l) => l.startsWith('Total'))).toBe('Total,,,1300.00,1200.00,1700.00,0.00,USD,,');
   });
 });
 

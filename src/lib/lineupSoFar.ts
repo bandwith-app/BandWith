@@ -4,6 +4,8 @@
  * answered. Names, instruments and status only: never a fee.
  */
 
+import type { Cover, CoveredBy } from './covers';
+
 export type LineupStatus = 'in' | 'maybe' | 'pending' | 'out';
 
 export interface LineupRow {
@@ -25,6 +27,8 @@ export interface LineupPerson {
   instrument: string | null;
   status: LineupStatus;
   isViewer: boolean;
+  /** Who plays in their place, when they can't. */
+  coveredBy?: CoveredBy | null;
 }
 
 export interface LineupSummary {
@@ -56,6 +60,11 @@ export const lineupInitials = (name: string): string => {
   return (parts[0][0] + parts[1][0]).toUpperCase();
 };
 
+const coveredByOf = (row: LineupRow, covers: readonly Cover[] = []): { coveredBy?: CoveredBy } => {
+  const c = lineupStatus(row.status) === 'out' ? covers.find((x) => x.userId === row.user_id) : undefined;
+  return c ? { coveredBy: { name: c.name, role: c.role } } : {};
+};
+
 export function lineupSoFar(input: {
   rows: LineupRow[];
   roster: Map<string, LineupRosterEntry>;
@@ -63,6 +72,8 @@ export function lineupSoFar(input: {
   extraNames?: Map<string, string>;
   viewerId?: string | null;
   unknownName: string;
+  /** Who plays for whom, once read. */
+  covers?: readonly Cover[];
 }): LineupSummary {
   const seen = new Set<string>();
   const people: LineupPerson[] = [];
@@ -80,6 +91,7 @@ export function lineupSoFar(input: {
       instrument,
       status: lineupStatus(row.status),
       isViewer: !!input.viewerId && row.user_id === input.viewerId,
+      ...coveredByOf(row, input.covers),
     });
   }
   // Stable: answer order first, then the order the band added them.
@@ -87,6 +99,7 @@ export function lineupSoFar(input: {
   indexed.sort((a, b) => ORDER.indexOf(a.p.status) - ORDER.indexOf(b.p.status) || a.i - b.i);
   const sorted = indexed.map((x) => x.p);
   const counts: Record<LineupStatus, number> = { in: 0, maybe: 0, pending: 0, out: 0 };
-  for (const p of sorted) counts[p.status] += 1;
+  // A sub's yes is a yes: the place is taken.
+  for (const p of sorted) counts[p.coveredBy ? 'in' : p.status] += 1;
   return { people: sorted, others: sorted.filter((p) => !p.isViewer), total: sorted.length, counts };
 }

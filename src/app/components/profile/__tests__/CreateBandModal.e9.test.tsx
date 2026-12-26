@@ -34,10 +34,11 @@ afterEach(() => {
 });
 
 describe('New band (E-9)', () => {
-  it('says "New band", overline "Start another band"', () => {
+  it('says "New band" beside the arrow, as New gig and New rehearsal', () => {
     render(<CreateBandModal isOpen onClose={() => {}} />);
     expect(screen.getByRole('dialog', { name: 'New band' })).toBeTruthy();
-    expect(screen.getByText('Start another band')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Back' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Close' })).toBeNull();
     expect(screen.queryByText(/New entity/)).toBeNull();
   });
 

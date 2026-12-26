@@ -220,10 +220,13 @@ test('the two-phone test', async () => {
     await klein.reopen();
     await openEvent(klein, GIG);
     await btn(klein, new RegExp(escapeRe(klein.t('FEE & PAYOUTS')), 'i')).first().click();
-    const role = klein.page.getByRole('dialog').getByText(/Toni Reyes · /).first();
+    // The name, and what they do under it: both whole.
+    const row = klein.page.getByRole('dialog').getByRole('group', { name: 'Toni Reyes', exact: true });
+    const role = row.getByText(/ · /).first();
     await role.scrollIntoViewIfNeeded();
     await klein.settle();
     await klein.shot('360-payouts');
+    await whole(row.getByText('Toni Reyes', { exact: true }).first());
     await whole(role);
     await klein.reopen();
     await openEvent(klein, GIG);

@@ -16,7 +16,7 @@ export interface ReadinessItem {
   done: boolean;
   /** For lineup, setlist, lyrics and to-dos: how many of how many. */
   count?: { done: number; total: number };
-  /** Lineup: who said no, by name. They are not in the count. */
+  /** Lineup: who said no and has no sub, by name: their place is counted, and empty. */
   cannot?: string[];
   /** Lineup: the subs booked, and whose place each one takes. They are in the count. */
   covers?: { sub: string; name: string }[];
@@ -32,13 +32,6 @@ export interface ReadinessInput {
   venueSet: boolean;
   /** Event members with their RSVP status. */
   lineup: (CoverableMember & { name?: string | null })[];
-  /**
-   * Who plays for whom was read (lineup's coveredBy), and an empty place is this
-   * person's to fill (admins). A member who said no and has no sub is an empty
-   * place: the lineup stays to do until a sub says yes or they take the member
-   * off the gig. A sub's yes counts as the member's, for everyone.
-   */
-  subsKnown?: boolean;
   setlistSongs: number;
   /** Setlist songs with lyrics or a chord chart (only counted with a setlist). */
   lyricsCovered?: number;
@@ -119,20 +112,19 @@ export const riderReadinessInput = (
 
 const NEXT_ORDER: ReadinessKey[] = ['time', 'venue', 'lineup', 'setlist', 'contract', 'deposit', 'rider', 'lyrics', 'tasks'];
 
-/** Who is waited for and how many of them said yes: someone who said no is not, unless a sub plays for them. The same count for everyone. */
+/**
+ * The places on the gig and how many have somebody: a yes, or a sub who plays for who can't. A "no" nobody
+ * covers is an empty place, until a sub says yes or the member is taken off the lineup. The same count for
+ * everyone and everywhere (the gig's page, its readiness, Home, the Calendar's row).
+ */
 export function lineupPlaces(lineup: ReadinessInput['lineup']): { done: number; total: number } {
-  return {
-    done: lineup.filter(placeTaken).length,
-    total: lineup.filter((m) => (m.status || '').toLowerCase() !== 'declined' || !!coverOf(m)).length,
-  };
+  return { done: lineup.filter(placeTaken).length, total: lineup.length };
 }
 
 export function computeReadiness(input: ReadinessInput): Readiness {
   const places = lineupPlaces(input.lineup);
   const covers = input.lineup.flatMap((m) => { const c = coverOf(m); return c ? [{ sub: c.name, name: m.name || '' }] : []; });
   const declined = input.lineup.filter((m) => (m.status || '').toLowerCase() === 'declined' && !coverOf(m));
-  // Admins: a "no" nobody is covering leaves a place to fill.
-  const empty = input.subsKnown ? declined.length : 0;
   const tasksDone = input.tasks.filter((task) => task.is_completed).length;
 
   // Time and venue show on the gig's header: they only count while missing.
@@ -160,7 +152,7 @@ export function computeReadiness(input: ReadinessInput): Readiness {
   }
   every.push({
     key: 'lineup',
-    done: places.total > 0 && places.done === places.total && empty === 0,
+    done: places.total > 0 && places.done === places.total,
     count: places,
     ...(covers.length ? { covers } : {}),
     ...(declined.length ? { cannot: declined.map((m) => m.name || '') } : {}),

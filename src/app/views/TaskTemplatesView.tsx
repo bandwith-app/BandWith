@@ -12,7 +12,6 @@ import {
   LayoutTemplate,
   CheckSquare,
   Copy,
-  MoreHorizontal,
   Edit2,
   Trash2,
   Loader2,
@@ -21,8 +20,10 @@ import {
 } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
 import { LIST_TITLE } from '@/app/components/home/HomeLabel';
-import { ScreenHeader, IconButton, SearchField, Card, Tag, BwSheet } from '@/app/components/bw/Screen';
+import { RowMenu } from '@/app/components/bw/AnchoredMenu';
+import { ScreenHeader, SearchField, Card, Tag, BwSheet } from '@/app/components/bw/Screen';
 import { PillButton, PillField, Selector, FormError } from '@/app/components/bw/Form';
+import { PILL_WRAPS } from '@/app/components/gear/KitParts';
 import {
   createTemplate,
   deleteTemplate,
@@ -118,9 +119,7 @@ const BandTaskTemplates: React.FC<TaskTemplatesViewProps> = ({ onBack, bandId, o
   /** "Use this list" choices (new gig / rehearsal / quote, or add to one). */
   const [usingTemplate, setUsingTemplate] = useState<TaskTemplate | null>(null);
   const [showCreateModal, setShowCreateModal] = useState(false);
-  const [menuOpenId, setMenuOpenId] = useState<string | null>(null);
   // A row's menu is the top layer: Back and Escape close just the menu.
-  useSystemBack(!!menuOpenId, () => setMenuOpenId(null));
 
   // Create / edit form state (`editingId` set = editing an existing row)
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -329,7 +328,6 @@ const BandTaskTemplates: React.FC<TaskTemplatesViewProps> = ({ onBack, bandId, o
   );
 
   const handleDuplicate = async (template: TaskTemplate) => {
-    setMenuOpenId(null);
     if (busyId) return;
     setBusyId(template.id);
     setListError(null);
@@ -344,7 +342,6 @@ const BandTaskTemplates: React.FC<TaskTemplatesViewProps> = ({ onBack, bandId, o
 
   // Off the page at once, with Undo; the band loses it when the time for Undo is over.
   const handleDelete = (template: TaskTemplate) => {
-    setMenuOpenId(null);
     const at = templates.findIndex((tpl) => tpl.id === template.id);
     setTemplates((prev) => prev.filter((tpl) => tpl.id !== template.id));
     setSelectedTemplate((cur) => (cur && cur.id === template.id ? null : cur));
@@ -371,7 +368,6 @@ const BandTaskTemplates: React.FC<TaskTemplatesViewProps> = ({ onBack, bandId, o
     takeDraft(template.id, base.current);
     persist.reset();
     setShowCreateModal(true);
-    setMenuOpenId(null);
   };
 
   // A default list is kept as it is: "Edit a copy" duplicates it and opens the copy (240).
@@ -436,6 +432,7 @@ const BandTaskTemplates: React.FC<TaskTemplatesViewProps> = ({ onBack, bandId, o
   };
   const countText = (n: number) => (n === 1 ? t('{count} to-do', { count: n }) : t('{count} to-dos', { count: n }));
   const detailsText = [formCategory !== 'other' ? categoryLabel[formCategory] : null, formDescription.trim() || null].filter(Boolean).join(' · ');
+  const adds = canEdit && !loading && !loadError && templates.length > 0;
   const nameInput = (
     <PillField
       ref={nameField}
@@ -462,15 +459,10 @@ const BandTaskTemplates: React.FC<TaskTemplatesViewProps> = ({ onBack, bandId, o
         onBack={onBack}
         overline={t('Ready for every gig')}
         title={t('To-do lists')}
-        actions={
-          <>
-            <AcademyHelpButton article="todo-and-task-templates" />
-            {canEdit && <IconButton label={t('New to-do list')} variant="filled" icon={<Plus />} onClick={openCreate} />}
-          </>
-        }
+        actions={<AcademyHelpButton article="todo-and-task-templates" />}
       />
 
-      <div className="flex-1 flex flex-col gap-4 px-4 pt-4 max-w-2xl mx-auto w-full" style={{ paddingBottom: 'calc(var(--safe-bottom) + 40px)' }}>
+      <div className="flex-1 flex flex-col gap-4 px-4 pt-4 max-w-2xl mx-auto w-full" style={{ paddingBottom: adds ? 0 : 'calc(var(--safe-bottom) + 40px)' }}>
         {templates.length > 6 && <SearchField value={searchQuery} onChange={setSearchQuery} label={t('Search to-do lists')} placeholder={t('Search to-do lists…')} />}
 
         {listError && <FormError>{listError}</FormError>}
@@ -538,64 +530,38 @@ const BandTaskTemplates: React.FC<TaskTemplatesViewProps> = ({ onBack, bandId, o
                         <h3 className={cn(LIST_TITLE, 'text-foreground')}>{template.name}</h3>
                         <p className="bw-body-sm text-muted-foreground line-clamp-2">{summary}</p>
                       </button>
-                      {canEdit && <button
-                        type="button"
-                        onClick={() => setMenuOpenId(menuOpenId === template.id ? null : template.id)}
-                        aria-label={t('Actions for {name}', { name: template.name })}
-                        aria-expanded={menuOpenId === template.id}
-                        disabled={busyId === template.id}
-                        className="relative z-10 -mr-3 w-11 h-11 flex items-center justify-center shrink-0 self-start text-foreground"
-                      >
-                        {busyId === template.id ? (
-                          <Loader2 className="w-[18px] h-[18px] animate-spin" />
-                        ) : (
-                          <MoreHorizontal className="w-[18px] h-[18px]" />
-                        )}
-                      </button>}
+                      {canEdit && (
+                        <RowMenu
+                          label={t('Actions for {name}', { name: template.name })}
+                          busy={busyId === template.id}
+                          className="-mr-3 self-start text-foreground"
+                          actions={[
+                            { label: t('Use on a gig'), icon: <CheckSquare />, run: () => setUsingTemplate(template) },
+                            // A default list stays as it is: changes go on a copy (240).
+                            ...(template.is_default
+                              ? [{ label: t('Edit a copy'), icon: <Edit2 />, run: () => void handleEditCopy(template) }]
+                              : [
+                                  { label: t('Edit'), icon: <Edit2 />, run: () => handleEdit(template) },
+                                  { label: t('Duplicate'), icon: <Copy />, run: () => void handleDuplicate(template) },
+                                  { label: t('Delete'), icon: <Trash2 />, danger: true, run: () => void handleDelete(template) },
+                                ]),
+                          ]}
+                        />
+                      )}
                     </div>
                   </Card>
-
-                  <AnimatePresence>
-                    {menuOpenId === template.id && (
-                      <motion.div
-                        initial={{ opacity: 0, scale: 0.95 }}
-                        animate={{ opacity: 1, scale: 1 }}
-                        exit={{ opacity: 0, scale: 0.95 }}
-                        className="absolute right-3 top-11 z-20 min-w-[168px] p-1 rounded-[16px] bg-popover text-popover-foreground shadow-lg border border-border origin-top-right"
-                        role="menu"
-                      >
-                        {[
-                          { label: t('Use on a gig'), icon: <CheckSquare className="w-4 h-4" />, run: () => { setMenuOpenId(null); setUsingTemplate(template); } },
-                          // A default list stays as it is: changes go on a copy (240).
-                          ...(template.is_default
-                            ? [{ label: t('Edit a copy'), icon: <Edit2 className="w-4 h-4" />, run: () => { setMenuOpenId(null); void handleEditCopy(template); } }]
-                            : [
-                                { label: t('Edit'), icon: <Edit2 className="w-4 h-4" />, run: () => handleEdit(template) },
-                                { label: t('Duplicate'), icon: <Copy className="w-4 h-4" />, run: () => handleDuplicate(template) },
-                                { label: t('Delete'), icon: <Trash2 className="w-4 h-4" />, run: () => handleDelete(template), danger: true },
-                              ]),
-                        ].map((item) => (
-                          <button
-                            key={item.label}
-                            type="button"
-                            role="menuitem"
-                            onClick={item.run}
-                            className={cn(
-                              'w-full h-11 px-3 flex items-center gap-3 rounded-[12px] bw-body-sm font-medium text-left hover:bg-foreground/[0.06]',
-                              'danger' in item && item.danger ? 'text-destructive' : 'text-foreground',
-                            )}
-                          >
-                            {item.icon}
-                            {item.label}
-                          </button>
-                        ))}
-                      </motion.div>
-                    )}
-                  </AnimatePresence>
                 </motion.li>
               );
             })}
           </ul>
+        )}
+        {/* As on Gear and Band members: the way to add one is the lime button at the bottom. An empty list has it on its card. */}
+        {adds && (
+          <div className="bw-sticky-cta sticky bottom-0 z-20 mt-auto -mx-4 px-4 pt-3 bg-background" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
+            <PillButton className={PILL_WRAPS} icon={<Plus className="w-[18px] h-[18px] shrink-0" />} onClick={openCreate}>
+              {t('New to-do list')}
+            </PillButton>
+          </div>
         )}
       </div>
 

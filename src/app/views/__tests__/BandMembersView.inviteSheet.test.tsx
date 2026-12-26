@@ -9,6 +9,7 @@ import { render, cleanup, screen, fireEvent, act } from '@testing-library/react'
  * what happens next, and each access says what that person sees.
  */
 const band = { id: 'b1', name: 'Velvet Static' };
+const { found } = vi.hoisted(() => ({ found: vi.fn(async (..._a: unknown[]) => ({ data: [] as unknown[], error: null })) }));
 vi.mock('@/lib/BandContext', () => ({
   useBand: () => ({
     selectedBand: band,
@@ -34,7 +35,7 @@ vi.mock('@/lib/services/bands', () => ({
   removeMember: vi.fn(),
   updateMemberRole: vi.fn(),
   updateMemberBandDetails: vi.fn(),
-  searchUsers: vi.fn(async () => ({ data: [], error: null })),
+  searchUsers: (...a: unknown[]) => found(...a),
 }));
 vi.mock('@/app/components/band/DeputiesSection', () => ({ DeputiesSection: () => null }));
 vi.mock('@/app/components/band/PendingInvitesSection', () => ({ PendingInvitesSection: () => null }));
@@ -69,5 +70,29 @@ describe('Invite member sheet', () => {
     const member = screen.getByRole('button', { name: /^Member/ });
     // The access choice comes first in the sheet, then the Invite button.
     expect(member.compareDocumentPosition(invite) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('the Invite button is always there, quiet until it knows who, and says what is missing', async () => {
+    render(<BandMembersView onClose={() => {}} />);
+    fireEvent.click(await screen.findByRole('button', { name: /invite member/i }));
+    const quiet = screen.getByRole('button', { name: 'Invite' }) as HTMLButtonElement;
+    expect(quiet.disabled).toBe(true);
+    expect(screen.getByText('Type a name or an email.')).toBeTruthy();
+  });
+
+  it('more people found: pick one, and the one button carries the name', async () => {
+    found.mockResolvedValue({ data: [
+      { id: 'u-nina', full_name: 'Nina Diaz', email: 'nina@example.com' },
+      { id: 'u-nino', full_name: 'Nino Park', email: 'nino@example.com' },
+    ], error: null });
+    render(<BandMembersView onClose={() => {}} />);
+    fireEvent.click(await screen.findByRole('button', { name: /invite member/i }));
+    fireEvent.change(screen.getByPlaceholderText('Name or email address…'), { target: { value: 'nin' } });
+    expect(await screen.findByText('Pick who to invite.')).toBeTruthy();
+    expect((screen.getByRole('button', { name: 'Invite' }) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(screen.getByRole('radio', { name: /Nino Park/ }));
+    expect((screen.getByRole('button', { name: 'Invite Nino Park' }) as HTMLButtonElement).disabled).toBe(false);
+    expect(screen.queryByText('Pick who to invite.')).toBeNull();
+    found.mockResolvedValue({ data: [], error: null });
   });
 });
