@@ -247,8 +247,6 @@ export const CONFIRMED_GIGS: ConfirmedGig[] = [
   },
 ];
 
-export const EVENT_FILTERS = ["All", "Confirmed", "Rehearsal"];
-
 // Helper function to get timeline icons
 export const getTimelineIcons = () => ({
   Play,
