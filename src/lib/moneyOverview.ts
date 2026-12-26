@@ -267,15 +267,10 @@ export const countsInCash = (g: Pick<OverviewGig, 'status' | 'type'>): boolean =
 /** The gig card's "payouts": everyone on the gig who did not decline. */
 export const countsAsMusician = (p: Pick<OverviewPayout, 'status'>): boolean => p.status !== 'declined';
 
-const asPaid = (g: OverviewGig): PaidGig => ({ ...g, cancelled: isCancelledStatus(g.status) });
+const asPaid = (g: OverviewGig): PaidGig => ({ ...g, cancelled: isCancelledStatus(g.status), deposit: g.depositPaid ? g.depositReceivedAmount ?? g.depositAmount : null });
 
-/** The part of the fee that is the deposit received, in cents (never more than the fee; a cancelled gig's fee may be 0 by now, its deposit is not). */
-const depositCents = (g: OverviewGig): number => {
-  if (!g.depositPaid) return 0;
-  const got = cents(g.depositReceivedAmount ?? g.depositAmount);
-  // Marked paid: moneyByMoment never counts more than what was paid.
-  return isCancelledStatus(g.status) || paidCents(g) !== null ? got : Math.min(cents(g.fee), got);
-};
+/** The deposit received, in cents: how much of it counts is inHandCents' rule. */
+const depositCents = (g: OverviewGig): number => (g.depositPaid ? cents(g.depositReceivedAmount ?? g.depositAmount) : 0);
 
 /** What the client has paid for this gig and the band still has, in cents. */
 const receivedCents = (g: OverviewGig): number => inHandCents(asPaid(g), depositCents(g));

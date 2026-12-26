@@ -131,6 +131,12 @@ describe('a price changed after "paid" (338)', () => {
     expect(of({ fee: 700, paid_amount: 600 })).toEqual({ group: 'turn', state: 'rest_due', step: 'balance' });
     expect(of({ fee: 700, paid_amount: 600 }, '2026-10-20')).toEqual({ group: 'booked', state: 'rest_due', step: null });
     expect(of({ fee: 600, paid_amount: 6000 })).toEqual({ group: 'turn', state: 'not_settled', step: 'balance' });
+    // Only a deposit came in, more than the price is now: the quote's own record of it comes first.
+    const deposit = { payment_status: 'partial', paid_amount: null, deposit_paid: true, fee: 200, deposit_amount: 60 };
+    expect(of({ ...deposit, deposit_amount: 300 })).toEqual({ group: 'turn', state: 'not_settled', step: 'balance' });
+    expect(of(deposit).state).not.toBe('not_settled');
+    expect(of({ ...deposit, deposit_received: 300 }).state).toBe('not_settled');
+    expect(of({ ...deposit, deposit_received: 300, kept_amount: 300 }).state).not.toBe('not_settled');
     expect(quoteStateText('rest_due', (x) => x)).toBe('Still to collect');
     expect(quoteStateText('not_settled', (x) => x)).toBe('Not settled');
     for (const m of [{ fee: 600, paid_amount: 600 }, { fee: 700, paid_amount: null }, { fee: 700 }]) expect(of(m).state).toBe('paid');

@@ -56,7 +56,7 @@ export async function getQuoteSignals(bandId: string, quotes: readonly QuoteRef[
   const ids = live.map((q) => q.id);
   try {
     const [links, activity, gigs, versions] = await Promise.all([
-      supabase.from('quote_links').select('id, quote_id, status, first_viewed_at, revoked_at, balance_sent_at, balance_paid_at').eq('band_id', bandId),
+      supabase.from('quote_links').select('id, quote_id, status, first_viewed_at, revoked_at, balance_sent_at, balance_paid_at, deposit_received_amount').eq('band_id', bandId),
       readInChunks<ActivityRow>(ids, (chunk) =>
         supabase.from('quote_activity').select('quote_id, kind, body, created_at').in('quote_id', chunk).in('kind', KINDS).order('created_at', { ascending: true }) as unknown as PromiseLike<{ data: ActivityRow[] | null; error: unknown }>, 60),
       supabase.from('events').select('id, quote_id, status, event_date, date, start_time, time, end_time, created_at').eq('band_id', bandId).not('quote_id', 'is', null),
@@ -64,7 +64,7 @@ export async function getQuoteSignals(bandId: string, quotes: readonly QuoteRef[
       supabase.from('quote_links').select(VERSION_COLUMNS).eq('band_id', bandId).in('status', LIVE_LINKS),
     ]);
     if (links.error || activity.error || gigs.error || !Array.isArray(links.data) || !Array.isArray(activity.data) || !Array.isArray(gigs.data)) return null;
-    const byQuote = new Map((links.data as unknown as (QuoteLinkLike & { quote_id: string })[]).map((l) => [l.quote_id, l]));
+    const byQuote = new Map((links.data as unknown as (QuoteLinkLike & { quote_id: string; deposit_received_amount?: number | string | null })[]).map((l) => [l.quote_id, l]));
     const lines = byQuoteId(activity.data);
     const behind = await notTold(live, versions.error || !Array.isArray(versions.data) ? [] : (versions.data as unknown as VersionRow[]));
     const events = gigs.data as unknown as GigRow[];
@@ -76,10 +76,14 @@ export async function getQuoteSignals(bandId: string, quotes: readonly QuoteRef[
     const accepted = live.filter((q) => String(q.status).toUpperCase() === 'ACCEPTED');
     const money = await getEventPrivate(accepted.map((q) => gigOf(q)?.id).filter((id): id is string => !!id));
     const priv = new Map(money.data.map((m) => [m.event_id, m.private as Record<string, unknown>]));
+    const moneyOf = (quoteId: string, gigId?: string) => {
+      const row = gigId ? priv.get(gigId) : undefined;
+      return row ? { ...row, deposit_received: byQuote.get(quoteId)?.deposit_received_amount } : null;
+    };
     return Object.fromEntries(
       live.map((q) => {
         const gig = gigOf(q);
-        const read = signalsOf(byQuote.get(q.id) ?? null, lines.get(q.id) ?? [], gig, gig ? priv.get(gig.id) ?? null : null);
+        const read = signalsOf(byQuote.get(q.id) ?? null, lines.get(q.id) ?? [], gig, moneyOf(q.id, gig?.id));
         const moved = !!gig && gigSchedulePatch(q as Partial<Quote>, { date: gig.event_date || gig.date || null, start: gig.start_time || gig.time || null, end: gig.end_time || null, status: gig.status }) !== null;
         const s = { ...read, ...(behind.has(q.id) ? { changed: true } : {}), ...(moved ? { gigApart: true } : {}) };
         // Linked to a gig that is not in the band's rows: not "no gig yet".

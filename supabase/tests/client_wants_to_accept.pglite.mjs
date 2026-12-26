@@ -2,16 +2,19 @@
 //   1. the page refuses as before (stale, nothing written) and the band's admins, and nobody else, get one notice,
 //      each in their language, that opens the quote; its push is on its way;
 //   2. tapping again, from two pages too, tells nothing more; another state of the gig does, once; the gig back in
-//      line: accepted, with the usual notice;
+//      line: accepted, with the usual notice; put right and moved the same way again: told again;
 //   3. nothing at all for: a page that is only behind, a wrong token, an old version, no name, a decline, an expired quote;
 //   4. no price, date or word of the client in it; the closed table; something broken in there never stops the page;
 //   5. two admins save the same quote and its lineup: the second, from the version of before, is refused and nothing of
 //      theirs is written; the current version is saved; a member, a visitor, no version: refused as 185's own save;
 //   6. a series whose first night, still ahead, was taken out: the sub's email, its gate and the notice of a member who
-//      left say the next one; without nights taken out, and with none left, as before;
+//      left say the next one; with none left the emails say the last one it had, or the only one it was for, and the
+//      notice, which is about gigs that need someone, doesn't name it;
 //   7. as in production, a visitor can call the three invitation functions and a song's trigger one: no more; who is
 //      signed in still can, and a saved song still says who changed it;
-//   8. twice, the check, the rights, the undo.
+//   8. the same no with other reasons: one notice, whose words follow; a new version, or a question in between: told;
+//      the other things a link can do don't tell more than once, or more than 20 an hour;
+//   9. twice, the check, the rights, the undo.
 // Failing first: with /dev/null as 342 the first lines fail.
 //
 //   cd <dir with @electric-sql/pglite@0.5.15> && node client_wants_to_accept.pglite.mjs <repo>
@@ -93,8 +96,8 @@ const quote = async ({ client = 'Emma Carter', title = 'Carter wedding' } = {}) 
   await db.exec(`SET session_replication_role = origin`);
   return { Q, G, token };
 };
-const accept = async (token, { name = 'Emma Carter', version = 1, action = 'accept' } = {}) =>
-  (await as('anon', null, `SELECT bw_quote_link_respond($1, $2, $3, NULL, $4, NULL) AS v`, [token, action, name, version]))[0];
+const accept = async (token, { name = 'Emma Carter', version = 1, action = 'accept', reason = null } = {}) =>
+  (await as('anon', null, `SELECT bw_quote_link_respond($1, $2, $3, $4, $5, NULL) AS v`, [token, action, name, reason, version]))[0];
 const moveGig = async (G, set) => { await db.exec(`SET session_replication_role = replica; UPDATE events SET ${set} WHERE id = '${G}'; SET session_replication_role = origin`); };
 const told = (Q, kind = 'gig_apart') => q(`SELECT user_id, type, title, body, data FROM notifications WHERE data ->> 'quote_id' = $1 AND data ->> 'kind' = $2 ORDER BY user_id`, [Q, kind]);
 
@@ -121,6 +124,30 @@ const told = (Q, kind = 'gig_apart') => q(`SELECT user_id, type, title, body, da
   await moveGig(G, `start_time = '19:00', end_time = NULL`);
   const yes = await accept(token);
   same([yes.error ?? yes.v?.status, yes.v?.stale ?? false, (await told(Q)).length, (await told(Q, 'accepted')).length], ['accepted', false, 12, 6], 'back in line: accepted, with the usual notice');
+}
+{
+  // The band moves it, puts it right, and moves it the same way again: from the app, with every trigger on.
+  const { Q, G, token } = await quote({ title: 'Pier party' });
+  const move = async (sql) => { const r = (await as('postgres', ADMINS[0], sql))[0]; if (r?.error) ok(false, r.error); };
+  const sunday = `UPDATE events SET event_date = '${SUN}', date = '${SUN}' WHERE id = '${G}'`;
+  await move(sunday);
+  await accept(token);
+  same((await told(Q)).length, 6, 'the gig moved to Sunday: told');
+  await move(`UPDATE events SET start_time = '20:00' WHERE id = '${G}'`);
+  await move(`UPDATE events SET start_time = '19:00' WHERE id = '${G}'`);
+  await accept(token);
+  same((await told(Q)).length, 6, 'still on Sunday, its time changed and put back: they never agreed, nothing more');
+  await move(`UPDATE events SET event_date = '${SAT}', date = '${SAT}' WHERE id = '${G}'`);
+  await move(sunday);
+  await accept(token);
+  await accept(token);
+  same((await told(Q)).length, 12, 'put right, then moved to Sunday again: told again, once');
+  // Put right from the quote ("Use the gig's date"), then the quote goes back to Saturday.
+  await move(`UPDATE quotes SET event_date = '${SUN}' WHERE id = '${Q}'`);
+  await move(`UPDATE quotes SET event_date = '${SAT}' WHERE id = '${Q}'`);
+  await move(sunday);
+  await accept(token);
+  same((await told(Q)).length, 18, 'put right on the quote’s side: the same');
 }
 // ── 3. nothing to tell ─────────────────────────────────────────────────────
 {
@@ -221,13 +248,13 @@ const told = (Q, kind = 'gig_apart') => q(`SELECT user_id, type, title, body, da
   const [FIRST, NEXT] = [await day(3), await day(10)];
   await q(`INSERT INTO auth.users (id, email) VALUES ($1, 'leaver@example.com')`, [id(20)]);
   await q(`INSERT INTO profiles (id, full_name, email) VALUES ($1, 'Jo Kim', 'leaver@example.com') ON CONFLICT (id) DO UPDATE SET full_name = excluded.full_name`, [id(20)]);
-  const says = async (rule) => {
+  const says = async (rule, first = FIRST) => {
     const [E, D, R] = [id(next++), id(next++), id(next++)];
     await db.exec(`SET session_replication_role = replica`);
     await q(`DELETE FROM sub_email_outbox`);
     await q(`DELETE FROM notifications`);
     await q(`INSERT INTO band_members (band_id, user_id, role) VALUES ($1, $2, 'member')`, [BAND, id(20)]);
-    await q(`INSERT INTO events (id, band_id, title, event_type, status, event_date, date, is_recurring, recurrence_rule, created_by) VALUES ($1, $2, 'Friday residency', 'gig', 'confirmed', $3, $3, true, $4, $5)`, [E, BAND, FIRST, JSON.stringify(rule), ADMINS[0]]);
+    await q(`INSERT INTO events (id, band_id, title, event_type, status, event_date, date, is_recurring, recurrence_rule, created_by) VALUES ($1, $2, 'Friday residency', 'gig', 'confirmed', $3, $3, true, $4, $5)`, [E, BAND, first, JSON.stringify(rule), ADMINS[0]]);
     await q(`INSERT INTO event_members (event_id, user_id, status) VALUES ($1, $2, 'accepted')`, [E, id(20)]);
     await q(`INSERT INTO band_deputies (id, band_id, name, email) VALUES ($1, $2, 'Sam Ortiz', 'sam@example.com')`, [D, BAND]);
     await q(`INSERT INTO deputy_requests (id, band_id, event_id, deputy_id, deputy_name, role, status, token, created_by, responded_at, answered_email) VALUES ($1, $2, $3, $4, 'Sam Ortiz', 'Drums', 'available', $5, $6, now(), 'sam@example.com')`, [R, BAND, E, D, R.replace(/-/g, '').padEnd(64, 'a'), ADMINS[0]]);
@@ -239,13 +266,15 @@ const told = (Q, kind = 'gig_apart') => q(`SELECT user_id, type, title, body, da
     await q(`DELETE FROM band_members WHERE band_id = $1 AND user_id = $2`, [BAND, id(20)]);
     const notice = JSON.stringify(await q(`SELECT title, body, data FROM notifications WHERE user_id = $1 AND body LIKE '%Friday residency%'`, [ADMINS[0]]));
     const short = async (d) => (await one(`SELECT to_char($1::date, 'FMMon FMDD') AS d`, [d])).d + ')';
-    const inNotice = notice.includes(await short(NEXT)) ? NEXT : notice.includes(await short(FIRST)) ? FIRST : notice;
+    const inNotice = notice === '[]' ? 'not named' : notice.includes(await short(NEXT)) ? NEXT : notice.includes(await short(FIRST)) ? FIRST : notice;
     await db.exec(`SET session_replication_role = replica; DELETE FROM events WHERE id = '${E}'; SET session_replication_role = origin`);
     return [email, gate, inNotice];
   };
   same(await says({ freq: 'weekly', count: 6 }), [FIRST, FIRST, FIRST], 'the first night is on: its date, in the email, its gate and the notice of who left');
   same(await says({ freq: 'weekly', count: 6, skip_dates: [FIRST] }), [NEXT, NEXT, NEXT], 'taken out while still ahead: the next night in all three');
-  same(await says({ freq: 'weekly', until: FIRST, skip_dates: [FIRST] }), [FIRST, FIRST, FIRST], 'no night left: the date it had, as before');
+  same(await says({ freq: 'weekly', until: FIRST, skip_dates: [FIRST] }), [FIRST, FIRST, 'not named'], 'its only night taken out: the sub reads the date they were given; no gig needs someone, so the notice of who left doesn’t name it');
+  same(await says({ freq: 'weekly', until: FIRST, skip_dates: [FIRST] }, await day(-11)), [await day(-4), await day(-4), 'not named'], 'two nights played and the last one taken out: the last one it had, not its first, nor the one taken out');
+  same(await says({ freq: 'weekly', until: FIRST }, await day(-11)), [FIRST, FIRST, FIRST], 'the same with that night on: that night');
 }
 
 // ── 7. the rights ───────────────────────────────────────────────────────────
@@ -263,13 +292,70 @@ const told = (Q, kind = 'gig_apart') => q(`SELECT user_id, type, title, body, da
   same((await one(`SELECT updated_by FROM songs WHERE id = $1`, [id(901)])).updated_by, ADMINS[1], 'a song saved by an admin still says who changed it');
 }
 
-// ── 8. twice, the check, the rights, the undo ──────────────────────────────
+// ── 8. the same no, again and again ────────────────────────────────────────
+{
+  const { Q, token } = await quote({ title: 'Garden party' });
+  const no = (reason, version = 1) => accept(token, { action: 'decline', name: null, reason, version });
+  const kept = async () => {
+    const l = await one(`SELECT l.decline_reason AS link, q.rejection_reason AS quote, q.status::text AS status, (SELECT jsonb_agg(a.body ORDER BY a.created_at) FROM quote_activity a WHERE a.quote_id = q.id AND a.kind = 'declined') AS line
+                            FROM quote_links l JOIN quotes q ON q.id = l.quote_id WHERE q.id = $1`, [Q]);
+    return [l.status, l.link, l.quote, l.line];
+  };
+  await no('Too far');
+  const first = await told(Q, 'declined');
+  same([first.length, first.map((n) => n.body)], [6, Array(6).fill('Garden party · "Too far"')], 'a no is told to the six admins');
+  await q(`UPDATE notifications SET read = true WHERE user_id = $1`, [ADMINS[1]]);
+  await q(`DELETE FROM notifications WHERE user_id = $1 AND data ->> 'quote_id' = $2`, [ADMINS[2], Q]);
+  for (let i = 1; i <= 4; i++) await no(`Reason ${i}`);
+  await no('We found another band');
+  const n = await q(`SELECT user_id, title, body, read, data ->> 'reason' AS reason FROM notifications WHERE data ->> 'quote_id' = $1 AND type::text = 'quote_declined' ORDER BY user_id`, [Q]);
+  same([n.length, [...new Set(n.map((x) => x.body))], [...new Set(n.map((x) => x.reason))]], [5, ['Garden party · "We found another band"'], ['We found another band']], 'five more reasons: no new notice; the ones still there say the last reason, the one deleted stays deleted');
+  same([n.find((x) => x.user_id === ADMINS[1])?.read, n.find((x) => x.user_id === ADMINS[1])?.title], [true, first[1].title], 'one already read stays read, in its language');
+  same(await kept(), ['declined', 'We found another band', 'We found another band', ['We found another band']], 'the reason is saved on the link and the quote, and the timeline has one line');
+  await no(null);
+  await no('  ');
+  same([(await kept())[1], (await told(Q, 'declined')).length], ['We found another band', 5], 'tapped again with no reason: nothing changes');
+
+  // A new version, declined with the very same words.
+  await db.exec(`UPDATE quote_links SET version = 2, version_at = now() WHERE quote_id = '${Q}'`);
+  same([(await no('We found another band')).v?.stale, (await told(Q, 'declined')).length], [true, 5], 'the page of the version before: nothing');
+  await no('We found another band', 2);
+  same([(await told(Q, 'declined')).length, (await kept())[3].length], [11, 2], 'a new version declined, also with the same words: told as the first time');
+  await no('Too late', 2);
+  const all = (await told(Q, 'declined')).map((x) => x.body);
+  same([all.length, all.filter((b) => b.includes('Too late')).length, await kept()], [11, 6, ['declined', 'Too late', 'Too late', ['We found another band', 'Too late']]], 'another reason: only this version’s notice and line change');
+
+  // A question opens it again, so the next no is news; 20 questions an hour at most.
+  const ask = async (t) => (await as('anon', null, `SELECT bw_quote_link_message($1, $2) AS v`, [token, t]))[0];
+  await ask('And on Sunday?');
+  await no('No, thanks', 2);
+  same((await told(Q, 'declined')).length, 17, 'a question, then a no: told');
+  const refused = [];
+  for (let i = 0; i < 24; i++) refused.push(!!(await ask(`Question ${i}`)).error);
+  same([refused.filter((x) => !x).length, (await told(Q, 'message')).length], [19, 120], 'questions: each is told, twenty an hour and no more');
+  for (let i = 0; i < 5; i++) await as('anon', null, `SELECT bw_quote_link_seen($1)`, [token]);
+  same((await told(Q, 'viewed')).length, 6, 'opened five times: told once');
+
+  // No name on the event, and a no an admin recorded by hand.
+  const b = await quote({ title: null });
+  await accept(b.token, { action: 'decline', name: null });
+  await accept(b.token, { action: 'decline', name: null, reason: 'Too loud' });
+  same((await told(b.Q, 'declined')).map((x) => x.body), ['Quote', 'Preventivo', 'Presupuesto', 'Devis', 'Angebot', 'Orçamento'].map((w) => `${w} · "Too loud"`), 'the reason given later, with no event name: in the six languages');
+  const c = await quote({ title: 'Loft night' });
+  await as('authenticated', ADMINS[0], `SELECT bw_quote_link_set_outcome($1, 'declined', 'Said on the phone')`, [c.Q]);
+  await accept(c.token, { action: 'decline', name: null, reason: 'Budget' });
+  await accept(c.token, { action: 'decline', name: null, reason: 'Budget cut' });
+  same([(await told(c.Q, 'declined')).length, (await q(`SELECT body FROM quote_activity WHERE quote_id = $1 AND kind = 'declined' ORDER BY created_at`, [c.Q])).map((r) => r.body)], [0, ['Said on the phone', 'Budget cut']], 'a no an admin had recorded: the client’s own reason joins the timeline, nobody is told what they know');
+  ok(/permission denied/.test((await as('anon', null, `SELECT bw_quote_no_again($1, 'x')`, [Q]))[0]?.error ?? ''), 'the client can’t call it on its own');
+}
+
+// ── 9. twice, the check, the rights, the undo ──────────────────────────────
 const mine = await schemaOf(db);
 await db.exec(readFileSync(MIG, 'utf8'));
 same(schemaDiff(mine, await schemaOf(db)), [], 'run twice: the same');
 const check = async () => q(readFileSync(`${REPO}/supabase/checks/342_client_wants_to_accept.sql`, 'utf8'));
 const rows = await check();
-ok(rows.length === 7 && rows.every((r) => r.ok === true), `its check: every row true (${rows.filter((r) => !r.ok).map((r) => r.what)})`);
+ok(rows.length === 8 && rows.every((r) => r.ok === true), `its check: every row true (${rows.filter((r) => !r.ok).map((r) => r.what)})`);
 await db.exec(undoOf(MIG));
 await db.exec(undoOf(MIG));
 // The undo gives no rights back to a visitor.

@@ -4551,8 +4551,10 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
     return saved;
   };
 
+  // The editor that just saved to ask the client: its close leaves the quote on screen, not the gig.
+  const linkedQuoteAskedRef = useRef<typeof editingLinkedQuote>(null);
   /** Saves the quote edited from its event, and keeps the event in step. */
-  const handleLinkedQuoteSave = async (q: Partial<AppQuote>, opts?: { share?: boolean; send?: boolean; base?: Partial<AppQuote> }) => {
+  const handleLinkedQuoteSave = async (q: Partial<AppQuote>, opts?: { share?: boolean; send?: boolean; base?: Partial<AppQuote>; ask?: boolean }) => {
     // `base`: the quote as it is now, with the edit put on top of it (QuoteCreationWizard).
     const editing = editingLinkedQuote && opts?.base ? { ...editingLinkedQuote, quote: opts.base as AppQuote } : editingLinkedQuote;
     // False: nothing was saved (the editor's leave question stays, with Try again).
@@ -4634,7 +4636,13 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
       const saved = { ...q, ...dbQuoteToAppQuote(data as any), musicians: roster } as AppQuote;
       setEditingLinkedQuote(null);
       // 12-20 case 7: saved, its gig shows again (updated as the list catches up).
-      returnToEvent(editing.eventId);
+      if (opts?.ask) {
+        // "Ask the client about the change": the quote, with its question ready.
+        linkedQuoteAskedRef.current = editingLinkedQuote;
+        closeLayersFor('card');
+        setQuoteFocus(editing.quote.id);
+        setExpandedCard('quotes');
+      } else returnToEvent(editing.eventId);
       setSaveToast(linkedQuoteSaveToast({ eventError: eventErr, lineupKept: gigConfirmed, heldBack }, t));
       // Already sent with the client link: the page shows the new version.
       // Point 10: then the next step, once it does: the update sheet for a
@@ -7842,7 +7850,7 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
                 onClose={() => {
                   const back = editingLinkedQuote.eventId;
                   setEditingLinkedQuote(null);
-                  returnToEvent(back);
+                  if (linkedQuoteAskedRef.current !== editingLinkedQuote) returnToEvent(back);
                 }}
                 onCreate={handleLinkedQuoteSave}
                 discardRef={linkedQuoteDiscardRef}
