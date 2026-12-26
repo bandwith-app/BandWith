@@ -48,5 +48,24 @@ describe('loadRehearsalLibrary (rehearsal wizard)', () => {
       ['Main', ['s2', 's1'], {}],
       ['Encore', ['s1'], { s1: 'D' }],
     ]);
+    // It says how old it is.
+    expect(lib.savedAt).toBe(1);
+  });
+
+  it('no signal: a setlist whose songs were never kept says so, not "0 songs"; an older copy of one, its day', async () => {
+    svc.getSongs.mockResolvedValueOnce({ data: null, error: new TypeError('Failed to fetch') } as never);
+    svc.getSetlists.mockResolvedValueOnce({ data: null, error: new TypeError('Failed to fetch') } as never);
+    svc.getSetlistSongIds.mockResolvedValueOnce({ data: new Map(), error: null } as never);
+    kept.v = { savedAt: 9, songs: [], setlists: [{ id: 'sl-1', name: 'Main' }, { id: 'sl-2', name: 'Encore', rowsAt: 4, rows: [{ id: 'r3', song_id: 's1' }] }] };
+    const lib = await loadRehearsalLibrary('band-1');
+    expect(lib.setlists.map((s) => [s.setlist.name, s.unread, s.savedAt])).toEqual([['Main', true, undefined], ['Encore', undefined, 4]]);
+  });
+
+  it('nothing read and nothing kept: said, never an empty repertoire', async () => {
+    svc.getSongs.mockResolvedValueOnce({ data: null, error: new TypeError('Failed to fetch') } as never);
+    svc.getSetlists.mockResolvedValueOnce({ data: null, error: new TypeError('Failed to fetch') } as never);
+    kept.v = null;
+    expect(await loadRehearsalLibrary('band-1')).toEqual({ unread: true, songs: [], setlists: [] });
+    expect((await loadRehearsalLibrary('band-1')).unread).toBeUndefined();
   });
 });

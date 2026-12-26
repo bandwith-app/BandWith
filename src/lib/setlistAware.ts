@@ -96,11 +96,15 @@ function moveChords(text: string, by: number, flats: boolean): string {
   const plain = (x: string) => x.replace(/♭/g, 'b').replace(/♯/g, '#');
   const isChord = (x: string) => isChordToken(plain(x));
   const moved = (x: string) => (isChord(x) ? transposeChord(plain(x), by, flats) : x);
+  // "D.C.", "D.S.", "N.C.": signs of the score, not chords. A chord at the end of a sentence is one.
+  const isSign = (x: string) => /^\(*[A-Z]\.[A-Z]\b/.test(x);
   return text.replace(/\S+/g, (run) =>
-    isChord(run)
+    isSign(run)
+      ? run
+      : isChord(run)
       ? moved(run)
       : run
-          .split(/([,;:.|·>→–—()[\]]+)/)
+          .split(/([,;:.|·>\u2192–—()[\]]+)/)
           .map((piece) => {
             // "E-G", but not "E-Bow": a hyphen or a slash may be inside a name.
             const parts = piece.split(/([-/+]+)/);
