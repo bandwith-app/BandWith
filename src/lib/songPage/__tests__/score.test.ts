@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { songOf as song } from './fixtures';
 import { demoScore } from './scoreFixtures';
-import { dress, fileCells, link, partsOf } from '../score';
+import { dress, fileCells, link, ownChordNames, partsOf, wordChords } from '../score';
+import { followContext } from '@/lib/followTempo';
+import { buildTimeline } from '@/lib/playhead';
+import { roomyBoxes } from '@/app/components/score/ScoreSheet';
 import { cellOf, foldChart, playOut, writtenOut } from '../play';
 import type { SongChart } from '@/lib/ireal';
 
@@ -67,5 +70,56 @@ describe('the bars as the song calls them', () => {
     const roots = (transpose: number) => [...dress(xmlOf('slow-tide'), { ...l, parts: l.parts.map((p) => (p.id === id ? { ...p, transpose } : p)) }, id, { full: false, signs: true, room })!.xml.matchAll(/<root-step>(\w)<\/root-step>(?:<root-alter>(-?\d)<\/root-alter>)?/g)].map((m) => 'C D EF G A B'.indexOf(m[1]) + Number(m[2] ?? 0));
     expect(roots(-12)).toEqual(roots(0));
     expect(roots(-2)).toEqual(roots(0).map((n) => (n + 2) % 12));
+  });
+});
+
+describe('a song of words only: its chords over the notes', () => {
+  const chordsOf = (lyrics: string, more: object = {}) => {
+    const timeline = buildTimeline({ lyrics, timeSignature: '4/4', bpm: 100, ...more })!;
+    return { chords: wordChords(followContext(timeline, lyrics), lyrics), bars: timeline.bars.length };
+  };
+  it('chord rows say how many bars each part has: every bar has its own', () => {
+    const { chords, bars } = chordsOf('[Verse]\n[Am] | [F] | [C] [G] | [Am]\nRain on the avenue\nand nobody home');
+    expect(bars).toBe(4);
+    expect(chords!.map((c) => c.filter((x) => x !== '/').join(' '))).toEqual(['Am', 'F', 'C G', 'Am']);
+    expect(chords![2]).toEqual(['C', '/', 'G', '/']);
+  });
+  it('a chord as typed over the words is written whole on the score: Em7 is never E', () => {
+    const { chords } = chordsOf('[Verse]\n[Em7] | [Cmaj7] | [B7b9/D#] | [F#m]\nRain on the avenue\nand nobody home');
+    expect(chords!.flat().filter((c) => c !== '/')).toEqual(['E-7', 'C^7', 'B7b9/D#', 'F#-']);
+  });
+  it('a chord the engraver has no name for keeps its own', () => {
+    const s = song('slow-tide'), xml = xmlOf('slow-tide'), said = Array.from({ length: s.bars }, (_, i) => (i === 5 ? ['B7b9/D#'] : []));
+    const l = link(xml, null, s.bars, said)!, d = dress(xml, l, l.parts[0].id, { full: true, signs: true, room })!, n = d.xml.match(/<degree-value>(\d+)/)![1];
+    expect(ownChordNames(30).find((c) => c.degrees.adds[0] === n)?.alternateName).toBe('7♭9');
+    expect(d.xml).toContain('<bass-step>D</bass-step><bass-alter>1</bass-alter>');
+  });
+  it('chords over words nobody timed: their bars aren’t known, nothing is guessed', () => {
+    expect(chordsOf('[Verse]\n[Am]Rain on the [F]avenue\nand [C]nobody home').chords).toBeNull();
+  });
+  it('they stand on the score when it has as many bars, and never when it has not', () => {
+    const s = song('slow-tide'), xml = xmlOf('slow-tide'), said = Array.from({ length: s.bars }, (_, i) => (i === 5 ? ['F#m7'] : []));
+    const l = link(xml, null, s.bars, said)!, d = dress(xml, l, l.parts[0].id, { full: true, signs: true, room })!;
+    expect(count(d.xml, /<harmony/g)).toBe(1);
+    expect(d.xml).toMatch(/<root-step>F<\/root-step><root-alter>1<\/root-alter>/);
+    const own = link(xml, null, s.bars)!.base;
+    expect(link(xml, null, s.bars, said.slice(1))!.base).toBe(own);
+    expect(link(xml, null, s.bars, null)!.base).toBe(own);
+  });
+});
+
+describe('the frame of the bar that plays', () => {
+  const bar = (left: number, top: number) => ({ left, top, width: 100, height: 60 }) as Parameters<typeof roomyBoxes>[0][number];
+  const name = (left: number, top: number) => ({ left, right: left + 10, top, bottom: top + 16 });
+  it('goes around the chord above the bar, one height for its line, with air before the first number', () => {
+    const [a, b, c] = roomyBoxes([bar(20, 50), bar(120, 50), bar(20, 200)], { names: [name(130, 38), name(30, 170)], notes: [name(140, 101), name(30, 60)] });
+    expect([a.top, b.top]).toEqual([39, 39]);
+    // Down to a note far under the lines.
+    expect(a.top + a.height).toBe(120);
+    expect(b.left).toBe(120);
+    expect(a.left).toBe(15);
+    expect(a.left + a.width).toBe(120);
+    // What stands well above the line isn't this bar's.
+    expect(c.top).toBe(200);
   });
 });

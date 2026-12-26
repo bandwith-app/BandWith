@@ -25,6 +25,7 @@ import type { Song } from '@/lib/services/songs';
 import type { LineTiming } from '@/lib/lineTiming';
 import { semitoneLabel, transposeKey } from '@/lib/transpose';
 import { useFit } from '@/lib/songPage/useFit';
+import { wordChords } from '@/lib/songPage/score';
 import { hasRoad } from '@/lib/songPage/play';
 import { keepRepeatSigns, useRepeatSigns } from '@/lib/songPage/prefs';
 import { SongMainRow, SongMenuBar, QuickRow, useTabLabel, type QuickItem } from './SongMenus';
@@ -492,11 +493,15 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
     : null;
   /** How many bars the song plays: its score lights with it when it has as many. */
   const scoreBars = play.timeline?.bars.length ?? null;
+  /** A song of words and no chart: its chords stand over the notes too, when their bars are known. */
+  const onScore = read.tab === 'score' && !!digital && !content.chart;
+  const ctx = play.follow.ctx;
+  const scoreChords = React.useMemo(() => (onScore ? wordChords(ctx, content.lyrics) : null), [onScore, ctx, content.lyrics]);
   // The words, the chart or the score: drawn again when they change, not at every bar that lights in them.
   const music = React.useMemo(
     () =>
       read.tab === 'score' && digital ? (
-        <ScorePane page={{ bars: scoreBars, full: !signs }} song={{ ...content, digital }} size={size} muted="text-muted-foreground" songId={song.id} title={song.title} />
+        <ScorePane page={{ bars: scoreBars, full: !signs, chords: scoreChords }} song={{ ...content, digital }} size={size} muted="text-muted-foreground" songId={song.id} title={song.title} />
       ) : read.view ? (
         <VoiceAssignmentScope songId={song.id} songTitle={song.title} lyrics={content.lyrics}>
           <div data-fit={fits || undefined}>
@@ -513,7 +518,7 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
           </div>
         </VoiceAssignmentScope>
       ) : null,
-    [read.tab, read.view, digital, scoreBars, signs, content, size, shownSize, chartHere, fits, live, song.id, song.title],
+    [read.tab, read.view, digital, scoreBars, scoreChords, signs, content, size, shownSize, chartHere, fits, live, song.id, song.title],
   );
   const followed = (
     <TransposeProvider semitones={p.written.semitones} songKey={p.written.key}>
