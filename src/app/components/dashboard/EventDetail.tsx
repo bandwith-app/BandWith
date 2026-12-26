@@ -423,7 +423,7 @@ const TimeTile: React.FC<{ label: string; value: string; text?: boolean; onEdit?
 const HeroWhen: React.FC<React.HTMLAttributes<HTMLElement> & { onEdit?: () => void }> = ({ onEdit, children, ...rest }) => {
   const t = useT();
   const look = 'min-h-5 bw-label-xs max-w-full text-left';
-  if (!onEdit) return <span {...rest} className={cn(look, 'inline-block')}>{children}</span>;
+  if (!onEdit) return <span {...rest} className={cn(look, 'inline-flex items-center')}><span>{children}</span></span>;
   return (
     <button
       {...rest}
@@ -1667,23 +1667,6 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     });
     return () => cancelAnimationFrame(frame);
   }, [setlistAt, setlistLoading]);
-  // iPhone Duo: Stage mode joins the rail's Side Actions; on gig day it is
-  // the screen's primary action (filled).
-  const stageInRail = useRailAction(
-    canStage
-      ? () => {
-          haptic.medium();
-          setIsStageOpen(true);
-        }
-      : undefined,
-    {
-      label: openStageLabel,
-      icon: <Play />,
-      pane: true,
-      prominent: isGigDay,
-    },
-  );
-
   // ─── OPTIONS ("…", U2.2 part 2): everything secondary, for every role ───
   // A date deleted from its series, opened from the "Rehearsal cancelled"
   // push: shown as cancelled, with no RSVP or calendar (Claude #297 r5 minor 6).
@@ -2562,11 +2545,12 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   const myTodos = !isAdmin && currentUserId ? eventTasks.filter((x) => !x.is_completed && x.assignee_ids?.includes(currentUserId)) : [];
   // A cancelled gig (#75) has nothing next to do: its card offers Put the gig back.
   const noSongsYet = numSongs === 0 && !setlistLoading && !setlistError;
-  const primary = gigCancelled ? null : eventPrimary({
+  // A setlist changed and not saved: its own bar has the page's one thing to do, Save (Live is in the head meanwhile).
+  const setlistUnsaved = setlistDraft.dirty && activeSheet !== 'setlist';
+  const primary = gigCancelled || setlistUnsaved ? null : eventPrimary({
     past: isPast,
     liveDay: isGigDay,
-    // The iPhone Duo has the Stage entry in its rail already.
-    canStage: canStage && !stageInRail,
+    canStage,
     isAdmin,
     bandGig: eventType === 'gig' && !isPersonalGig && !!event.band_id,
     readiness: showReadiness && readinessLoaded ? readiness : null,
@@ -2580,6 +2564,22 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     answerPending: showAnswerBar,
     pickSongs: isRehearsal && noSongsYet && shownSongs === 0 && canEditSetlist && !pollSongsLeft,
   });
+  // iPhone Duo: Live joins the rail's Side Actions, unless it is the page's own button at the
+  // bottom, as on every other device (2.0: on the day a play sign with no words was all there was).
+  const stageInRail = useRailAction(
+    canStage && primary?.kind !== 'live'
+      ? () => {
+          haptic.medium();
+          setIsStageOpen(true);
+        }
+      : undefined,
+    {
+      label: openStageLabel,
+      icon: <Play />,
+      pane: true,
+      prominent: isGigDay,
+    },
+  );
   const primaryText = !primary
     ? null
     : primary.kind === 'live'
@@ -4514,7 +4514,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
         />
 
         {/* Setlist changes waiting for Save (the setlist sheet shows its own). */}
-        {setlistDraft.dirty && activeSheet !== 'setlist' && (
+        {setlistUnsaved && (
           <UnsavedChangesBar
             onCancel={setlistDraft.discard}
             onSave={() => void setlistDraft.save()}

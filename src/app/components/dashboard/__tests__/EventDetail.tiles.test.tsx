@@ -4,7 +4,7 @@
  */
 import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, renderHook, screen, waitFor, within } from '@testing-library/react';
 
 const band = { id: 'band-1', name: 'Test Band', logoGlyphIndex: 1, accent: 'lime' };
 const songs = vi.hoisted(() => ({ list: [] as unknown[] }));
@@ -51,6 +51,7 @@ globalThis.ResizeObserver = class {
 } as unknown as typeof ResizeObserver;
 
 import { EventDetail } from '../EventDetail';
+import { useRailHost, useRailSnapshot } from '@/lib/railActions';
 import type { EventData } from '../EventCard';
 
 const gig = { id: 1, eventId: 'evt-1', eventType: 'gig', band_id: 'band-1', title: 'Harbor Lights', status: 'CONFIRMED', date: '2099-12-12', time: '21:00', location: 'Harbor Lights Bar, Hoboken', price: '3000', members: [], color: '#000', setlistId: 'sl-1' } as unknown as EventData;
@@ -110,6 +111,20 @@ describe('Open Live says who follows whom, on the day', () => {
   ])('with songs (admin: %s)', async (isAdmin, words) => {
     page({ isAdmin, event: { ...gig, date: today, time: '23:59' } as EventData });
     await waitFor(() => expect(sub()).toBe(words));
+  });
+  it('on the iPhone Duo too: the button with words, not a play sign in the rail alone', async () => {
+    layout.rail = true;
+    const Rail = () => (useRailHost(), null);
+    const rail = renderHook(() => useRailSnapshot());
+    try {
+      render(<Rail />);
+      page({ event: { ...gig, date: today, time: '23:59' } as EventData });
+      await waitFor(() => expect(sub()).toBe('The band follows your screen'));
+      await act(async () => {});
+      expect(rail.result.current.actions.map((a) => a.label)).not.toContain('Open Live');
+    } finally {
+      layout.rail = false;
+    }
   });
   it('with none: No songs yet', async () => {
     songs.list = [];
