@@ -16,7 +16,7 @@
 import React, { useEffect, useState } from 'react';
 import { ChevronDown, ChevronUp, X } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
-import { BwSheet } from '@/app/components/bw/Screen';
+import { BwSheet, PillButton } from '@/app/components/bw';
 import { useT } from '@/lib/i18n';
 import { haptic } from '@/lib/haptics';
 import { arrangementOf, type Arrangement } from '@/lib/arrangement';
@@ -115,24 +115,12 @@ export const ArrangementSheet: React.FC<{
       footer={
         backingTrack ? null : (
           <div className="flex gap-2">
-            <button
-              type="button"
-              onClick={() => setList(written)}
-              disabled={asWritten}
-              className="flex-1 min-h-14 rounded-[20px] border border-white/40 text-white bw-button-sm disabled:opacity-40"
-              style={MONO}
-            >
+            <PillButton variant="outline" className="flex-1 min-w-0" onClick={() => setList(written)} disabled={asWritten}>
               {t('As written')}
-            </button>
-            <button
-              type="button"
-              onClick={save}
-              disabled={!list.length || busy}
-              className="flex-1 min-h-14 rounded-[20px] bg-white text-black bw-button-sm disabled:opacity-40"
-              style={MONO}
-            >
+            </PillButton>
+            <PillButton className="flex-1 min-w-0" onClick={save} disabled={!list.length || busy}>
               {busy ? t('Saving…') : t('Save')}
-            </button>
+            </PillButton>
           </div>
         )
       }

@@ -1,4 +1,5 @@
 import React from 'react';
+import { LIST_TITLE } from '@/app/components/home/HomeLabel';
 import { FormSheet, SearchField } from '@/app/components/bw';
 import { AlertCircle, AlertTriangle, Check, RefreshCw } from '@/app/components/icons';
 import { PillButton } from '@/app/components/bw/Form';
@@ -147,7 +148,7 @@ export const SongChecklistSheet: React.FC<{
                     {on && <Check className="w-4 h-4" />}
                   </span>
                   <span className="flex-1 min-w-0 flex flex-col">
-                    <span className="bw-label-md truncate">{r.title}</span>
+                    <span className={LIST_TITLE}>{r.title}</span>
                     {r.detail && <span className="bw-body-sm text-sheet-foreground/70 truncate">{r.detail}</span>}
                   </span>
                 </button>

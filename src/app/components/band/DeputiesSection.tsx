@@ -28,7 +28,8 @@ import { deputyCoverage, type CoverageMember, instrumentText } from '@/lib/instr
 import { amountField } from '@/lib/amount';
 import { isRefusal } from '@/lib/saveAction';
 import { must, useLoad } from '@/lib/loadState';
-import { PERSON_NAME } from '@/app/components/home/HomeLabel';
+import { cn } from '@/app/components/ui/utils';
+import { LIST_TITLE, PERSON_NAME } from '@/app/components/home/HomeLabel';
 import { LoadFailed, SavedCopyLine } from '@/app/components/bw/LoadFailed';
 
 const EMPTY = { name: '', instrument: '', phone: '', email: '', fee: '', notes: '' };
@@ -486,7 +487,7 @@ export const DeputiesSection: React.FC<{
                   {liveGigs.gigs.map((g) => (
                     <li key={g.requestId} className="flex items-center gap-3 rounded-[16px] bg-sheet-foreground/[0.08] px-3 py-2.5">
                       <span className="flex-1 min-w-0 flex flex-col">
-                        <span className="bw-label-md text-sheet-foreground truncate">{g.title}</span>
+                        <span className={cn(LIST_TITLE, 'text-sheet-foreground')}>{g.title}</span>
                         <span className="bw-body-sm text-sheet-foreground/70">{gigDay(g.date)}</span>
                       </span>
                       <Tag variant={g.status === 'available' ? 'accent' : 'outline'} className="shrink-0">
