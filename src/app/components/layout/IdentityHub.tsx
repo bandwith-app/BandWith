@@ -990,6 +990,7 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
                           size="md"
                           className="flex-1 min-w-0"
                           loading={savingBandDetails}
+                          idle={!bandFormDirty && !bandSave.unsettled}
                           disabled={!editBandName.trim() || uploadingBandLogo}
                           icon={<Check aria-hidden className="w-4 h-4" />}
                         >

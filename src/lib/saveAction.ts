@@ -35,6 +35,8 @@ export interface SaveAction<A extends unknown[], R> {
    * again and its fields can't be changed. Any other failure keeps what was typed.
    */
   refused: boolean;
+  /** A save failed and none has gone through since: it may be in, so Save is needed even with the old values typed back. */
+  unsettled: boolean;
   /** Shows a failure met outside `run` (the leave question's own save). */
   fail: (error: unknown) => void;
   /** Runs the save. Never throws: resolves true when it saved, false when it failed (or one was already running). */
@@ -82,6 +84,7 @@ export function useSaveAction<A extends unknown[], R>(
   const [held, setHeld] = useState<{ n: number; state: SaveState }>({ n: 0, state: IDLE });
   const state = held.n === turn.current.n ? held.state : IDLE;
   const setState = useCallback((state: SaveState) => setHeld({ n: turn.current.n, state }), []);
+  const [failedTurn, setFailedTurn] = useState<number | null>(null);
   const fnRef = useRef(fn);
   fnRef.current = fn;
   const optsRef = useRef(options);
@@ -115,7 +118,10 @@ export function useSaveAction<A extends unknown[], R>(
     } catch (e) {
       ended();
       if (left()) showAppToast(`${target?.name}: ${userMessage(e, optsRef.current.fallback)}`, 'error');
-      else if (alive.current) setState(failed(e, optsRef.current.fallback));
+      else if (alive.current) {
+        setState(failed(e, optsRef.current.fallback));
+        setFailedTurn(n);
+      }
       return false;
     }
     ended();
@@ -125,7 +131,10 @@ export function useSaveAction<A extends unknown[], R>(
       if (message) showAppToast(`${target?.name}: ${message}`, 'success');
       return true;
     }
-    if (alive.current) setState(message ? { status: 'saved', message } : { status: 'idle' });
+    if (alive.current) {
+      setState(message ? { status: 'saved', message } : { status: 'idle' });
+      setFailedTurn(null);
+    }
     if (message && o.toast) showAppToast(message, 'success');
     // Outside the try: a screen's own follow-up never turns a real save into "Not saved".
     o.onSaved?.(result);
@@ -133,7 +142,10 @@ export function useSaveAction<A extends unknown[], R>(
   }, [setState]);
 
   const retry = useCallback(() => run(...((lastArgs.current ?? []) as A)), [run]);
-  const fail = useCallback((e: unknown) => setState(failed(e, optsRef.current.fallback)), [setState]);
+  const fail = useCallback((e: unknown) => {
+    setState(failed(e, optsRef.current.fallback));
+    setFailedTurn(turn.current.n);
+  }, [setState]);
   const reset = useCallback(
     () => setHeld((h) => (h.n === turn.current.n && (h.state.status === 'saving' || h.state.status === 'idle') ? h : { n: turn.current.n, state: IDLE })),
     [],
@@ -151,6 +163,7 @@ export function useSaveAction<A extends unknown[], R>(
     saving: state.status === 'saving',
     error: state.status === 'error' ? state.message : null,
     refused: state.status === 'error' && !!state.refused,
+    unsettled: failedTurn === turn.current.n,
     fail,
     run,
     retry,

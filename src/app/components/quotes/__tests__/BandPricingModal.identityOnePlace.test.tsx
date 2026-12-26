@@ -75,6 +75,7 @@ describe('Band settings › Branding: name, tagline and logo in one place', () =
   it('Save writes no name, tagline or logo to the band', async () => {
     render(<BandPricingModal isOpen onClose={() => {}} bandId="band-1" initialTab="branding" />);
     await screen.findByText('The Hudson Line');
+    fireEvent.change(screen.getAllByRole('textbox')[0], { target: { value: 'Thank you' } });
     fireEvent.click(screen.getByRole('button', { name: /save changes/i }));
     await screen.findByRole('button', { name: /^saved$/i });
     // Nothing changed here for the band: its row is not written at all.

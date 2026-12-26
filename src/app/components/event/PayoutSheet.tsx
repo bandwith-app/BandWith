@@ -195,7 +195,7 @@ export const PayoutSheet: React.FC<{
       overline={t('Admin only')}
       title={editing ? t('Payout details') : title ?? markLabel}
       footer={
-        <PillButton variant="primary" onClick={confirm} disabled={!dateOk || old} loading={saving}>
+        <PillButton variant="primary" onClick={confirm} idle={editing && !dirty && !error} disabled={!dateOk || old} loading={saving}>
           {editing ? t('Save') : confirmLabel ?? markLabel}
         </PillButton>
       }

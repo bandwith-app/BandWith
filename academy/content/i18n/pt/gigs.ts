@@ -1588,8 +1588,8 @@ const gigs: AreaText = {
           type: "steps",
           items: [
             "Toque em **Criar** e escolha **Adicionar show pessoal**.",
-            "Preencha **Título do show ***, **Data ***, **Início *** e **Fim ***.",
-            "Se quiser, adicione **Local / endereço (opcional)**, **Meu cachê pessoal (opcional)** e **Notas pessoais (opcional)**.",
+            "Preencha **Data**, **Começa**, **Termina** e **Nome**.",
+            "Se quiser, adicione **Local**, **Seu cachê** e **Notas**.",
             "Toque em **Criar show pessoal**.",
           ],
         },

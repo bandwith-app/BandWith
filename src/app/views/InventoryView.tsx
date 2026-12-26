@@ -633,7 +633,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
         <SaveStatus save={persist} />
         {!refused && (
           <>
-            <PillButton className={PILL_WRAPS} type="submit" form={light ? 'gear-form-pane' : 'gear-form'} loading={saving} disabled={!formValid}>
+            <PillButton className={PILL_WRAPS} type="submit" form={light ? 'gear-form-pane' : 'gear-form'} loading={saving} idle={!dirty && !persist.unsettled} disabled={!formValid}>
               {t('Save changes')}
             </PillButton>
             <PillButton
@@ -1175,6 +1175,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
         backLabel={t('Go back')}
         overline={t('Equipment & assets')}
         title={t('Gear')}
+        collapseTitle={t('Gear')}
         actions={
           <>
             <AcademyHelpButton article={showKits ? 'gear-kits' : 'gear-inventory'} />

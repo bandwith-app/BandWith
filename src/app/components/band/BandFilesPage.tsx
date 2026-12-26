@@ -379,7 +379,7 @@ const BandFilesScreen: React.FC<{ bandId?: string | null }> = ({ bandId: forBand
           <div className="flex flex-col gap-2">
             <SaveStatus save={persistName} />
             {!renameRefused && (
-              <PillButton variant="primary" onClick={saveName} disabled={!newName.trim() || busy} loading={persistName.saving}>
+              <PillButton variant="primary" onClick={saveName} idle={!nameDirty && !persistName.unsettled} disabled={!newName.trim() || busy} loading={persistName.saving}>
                 {t('Save')}
               </PillButton>
             )}

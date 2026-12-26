@@ -124,7 +124,6 @@ const IN_PLACE: Record<string, InPlace> = {
   // A chat file (#224): over the chat it came from, Close or Back returns to it.
   '/src/app/components/chat/ChatFileViewer.tsx': 'modal',
   '/src/app/components/modals/PersonalGigModal.tsx': 'modal',
-  '/src/app/components/modals/ChooseBandProposalModal.tsx': 'modal',
   '/src/app/components/modals/NoBandRehearsalModal.tsx': 'modal',
   '/src/app/components/rehearsal/RehearsalPollVoteSheet.tsx': 'modal',
   '/src/app/components/rehearsal/ProposeRehearsalModal.tsx': 'modal',

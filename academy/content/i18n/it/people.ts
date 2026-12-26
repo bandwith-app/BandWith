@@ -548,7 +548,7 @@ const people: AreaText = {
           items: [
             "Il titolo del gig e la band, con uno stato: **In attesa della tua risposta**, **Il posto è tuo**, **Confermerai più avanti**, **Hai detto che non puoi**, **Posto già coperto**, **Richiesta ritirata**, **Gig annullato** o **Data passata**.",
             "Data, carico, soundcheck, show, locale, città, ruolo e **Compenso offerto**. L’indirizzo compare dopo un sì.",
-            "Per rispondere: **Sì**, **Non so ancora** o **No, non posso**, con un messaggio facoltativo. Più tardi, **Cambia risposta**.",
+            "Per rispondere: **Ci sono**, **Non so ancora** o **Non posso**, con un messaggio facoltativo. Più tardi, **Cambia risposta**.",
             "Se il gig è cambiato: **Qualcosa è cambiato**, poi **Va ancora bene** o **Non posso più**.",
             "Dopo un sì: **Apri in Mappe**, **Aggiungi al calendario**, **Google Calendar** e **Iscriviti alle mie date**.",
           ],

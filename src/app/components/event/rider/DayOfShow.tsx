@@ -122,7 +122,7 @@ export const DayOfShowSheet: React.FC<{
       title={t('Day of show')}
       footer={
         // Same cleaning as what is read back (trimmed, times as HH:MM).
-        <SheetSaveFooter saving={sheet.saving} failed={sheet.failed} onSave={() => void sheet.save(asShowInfo(form))} />
+        <SheetSaveFooter saving={sheet.saving} failed={sheet.failed} idle={!dirty && !sheet.unsettled} onSave={() => void sheet.save(asShowInfo(form))} />
       }
     >
       <div className="flex flex-col gap-4">

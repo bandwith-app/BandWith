@@ -545,7 +545,7 @@ const people: AreaText = {
           items: [
             "El título del concierto y la banda, con un estado: **Esperando tu respuesta**, **El puesto es tuyo**, **Confirmarás más adelante**, **Dijiste que no puedes**, **Ya está cubierto**, **Solicitud retirada**, **Concierto cancelado** o **Actuación terminada**.",
             "Fecha, montaje, prueba de sonido, show, sala, ciudad, papel y **Caché ofrecido**. La dirección aparece después de un sí.",
-            "Para responder: **Sí**, **Aún no sé** o **No, no puedo**, con un mensaje opcional. Más tarde, **Cambiar tu respuesta**.",
+            "Para responder: **Estoy**, **Aún no sé** o **No puedo**, con un mensaje opcional. Más tarde, **Cambiar tu respuesta**.",
             "Si el concierto ha cambiado: **Algo cambió**, y luego **Sigue bien** o **Ya no puedo**.",
             "Después de un sí: **Abrir en Mapas**, **Añadir al calendario**, **Google Calendar** y **Suscribirme a mis bolos**.",
           ],

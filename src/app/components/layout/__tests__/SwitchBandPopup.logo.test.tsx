@@ -83,6 +83,20 @@ describe('the other band pickers', () => {
     expect(rowOf(/hudson line/i).querySelector('img')?.getAttribute('src')).toBe(LOGO);
   });
 
+  // 12-26: it was a light box in the middle of the screen.
+  it('"Choose band" is the dark sheet, with the same rows; X closes it', () => {
+    const onClose = vi.fn();
+    const onSelectBand = vi.fn();
+    const band = real({ logo_url: LOGO });
+    render(<ChooseBandProposalModal isOpen onClose={onClose} bands={[band]} onSelectBand={onSelectBand} />);
+    const sheet = screen.getByRole('dialog', { name: /choose band/i });
+    expect(sheet.querySelector('.bg-background')).toBeNull();
+    fireEvent.click(rowOf(/hudson line/i));
+    expect(onSelectBand).toHaveBeenCalledWith(band);
+    fireEvent.click(screen.getAllByRole('button', { name: 'Close' })[0]);
+    expect(onClose).toHaveBeenCalled();
+  });
+
   // The three lists in the app shell (header, identity hub, switcher) were
   // three copies of one mapping, each without the logo.
   it('the app shell builds every band list with toUiBand', () => {

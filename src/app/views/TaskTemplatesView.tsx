@@ -765,7 +765,7 @@ const BandTaskTemplates: React.FC<TaskTemplatesViewProps> = ({ onBack, bandId, o
                       {t('Use on a gig')}
                     </PillButton>
                   ) : (
-                    <PillButton onClick={handleSaveTemplate} loading={saving}>
+                    <PillButton onClick={handleSaveTemplate} loading={saving} idle={!!editingId && !formDirty && !persist.unsettled}>
                       {editingId ? t('Save changes') : t('Save list')}
                     </PillButton>
                   ))}

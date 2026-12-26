@@ -74,6 +74,10 @@ describe('Fee & payouts for admins: pay, sent, confirmed', () => {
     expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Undo this payout' })).toBeDisabled();
     page.rerender(<PayoutSheet {...sheet} editing />);
+    // Nothing changed yet: Save waits (12-26).
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(onConfirm).not.toHaveBeenCalled();
+    fireEvent.change(screen.getAllByRole('textbox')[0], { target: { value: 'Paid after the show' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
     expect(onConfirm).toHaveBeenCalledTimes(1);
   });

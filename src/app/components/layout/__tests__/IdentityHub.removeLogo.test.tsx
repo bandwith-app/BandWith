@@ -201,6 +201,7 @@ describe('Band details: the logo', () => {
   it('saving without touching the logo keeps it, and leaves the price list alone', async () => {
     renderHub();
     openEdit();
+    fireEvent.change(screen.getByLabelText('Band name'), { target: { value: 'Hudson Line NYC' } });
     save();
     await waitFor(() => expect(updateBand).toHaveBeenCalled());
     expect(updateBand.mock.calls[0][1]).toMatchObject({ logo_url: 'https://cdn.example.com/hudson.png' });
@@ -215,6 +216,7 @@ describe('Band details: the logo', () => {
     renderHub();
     openEdit();
     expect(screen.queryByRole('button', { name: 'Remove logo' })).toBeNull();
+    fireEvent.change(screen.getByLabelText('Band name'), { target: { value: 'Hudson Line NYC' } });
     save();
     await waitFor(() => expect(updateBand).toHaveBeenCalled());
     expect(saveBandPricing).not.toHaveBeenCalled();
@@ -554,6 +556,7 @@ describe('Band details: saved only when saved (Dec 20 feedback)', () => {
       await act(async () => { slow.done('https://cdn.example.com/hudson-new.png'); });
       await settle();
       expect(document.querySelector('img[src*="hudson-new"]')).toBeNull();
+      fireEvent.change(field(), { target: { value: 'Velvet Static NYC' } });
       save();
       await waitFor(() => expect(updateBand).toHaveBeenCalled());
       expect(JSON.stringify(updateBand.mock.calls)).not.toContain('hudson-new');

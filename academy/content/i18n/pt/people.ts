@@ -548,7 +548,7 @@ const people: AreaText = {
           items: [
             'O título do show e a banda, com um status: **Aguardando sua resposta**, **A vaga é sua**, **Você vai confirmar depois**, **Você disse que não pode**, **Já está coberto**, **Pedido retirado**, **Show cancelado** ou **Show encerrado**.',
             'Data, montagem, passagem de som, show, local, cidade, função e **Cachê oferecido**. O endereço aparece depois de um sim.',
-            'Para responder: **Sim**, **Ainda não sei** ou **Não, não posso**, com uma mensagem opcional. Depois, **Mudar sua resposta**.',
+            'Para responder: **Estou dentro**, **Ainda não sei** ou **Não posso**, com uma mensagem opcional. Depois, **Mudar sua resposta**.',
             'Se o show mudou: **Algo mudou**, depois **Ainda posso** ou **Não posso mais**.',
             'Depois de um sim: **Abrir no Mapas**, **Adicionar ao calendário**, **Google Agenda** e **Assinar meus shows**.',
           ],

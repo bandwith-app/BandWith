@@ -1583,8 +1583,8 @@ const gigs: AreaText = {
           type: "steps",
           items: [
             "Tippe auf **Erstellen** und wähle **Privaten Gig hinzufügen**.",
-            "Füll **Gig-Titel ***, **Datum ***, **Beginn *** und **Ende *** aus.",
-            "Ergänze bei Bedarf **Location / Ort (optional)**, **Meine Gage (optional)** und **Private Notizen (optional)**.",
+            "Füll **Datum**, **Beginnt**, **Endet** und **Name** aus.",
+            "Ergänze bei Bedarf **Ort**, **Deine Gage** und **Notizen**.",
             "Tippe auf **Gig erstellen**.",
           ],
         },

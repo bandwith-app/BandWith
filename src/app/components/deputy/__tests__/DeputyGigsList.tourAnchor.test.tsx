@@ -63,10 +63,10 @@ describe('deputy tour anchor', () => {
     expect(document.querySelector('[data-tour="deputy-requests"]')).toBeNull();
   });
 
-  it('the last button focuses the first answer, Yes', () => {
+  it('the last button focuses the first answer, I\'m in', () => {
     render(<DeputyGigsList gigs={[gig()]} onChanged={() => {}} />);
     Element.prototype.scrollIntoView = vi.fn();
     focusFirstRequest();
-    expect(document.activeElement).toBe(screen.getAllByRole('button', { name: 'Yes' })[0]);
+    expect(document.activeElement).toBe(screen.getAllByRole('button', { name: "I'm in" })[0]);
   });
 });

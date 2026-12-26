@@ -68,8 +68,8 @@ describe('Prices & quotes header and branding hints', () => {
     await screen.findByTestId('pricing-sample');
     const save = () => screen.getByRole('button', { name: 'Save changes' });
     await waitFor(() => expect((save() as HTMLButtonElement).disabled).toBe(false));
-    expect(save().getAttribute('data-variant')).toBe('outline');
+    expect(save().getAttribute('aria-disabled')).toBe('true');
     fireEvent.change(screen.getAllByRole('spinbutton')[0], { target: { value: '275' } });
-    expect(save().getAttribute('data-variant')).toBe('primary');
+    expect(save().getAttribute('aria-disabled')).toBeNull();
   });
 });

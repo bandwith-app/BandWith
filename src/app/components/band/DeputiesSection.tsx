@@ -448,7 +448,7 @@ export const DeputiesSection: React.FC<{
             </PillButton>
           ) : (
             <div className="flex flex-col gap-2">
-              <PillButton disabled={!canSave} loading={saving} onClick={save}>
+              <PillButton disabled={!canSave} loading={saving} idle={editing !== 'new' && !dirty && !error} onClick={save}>
                 {editing === 'new' ? t('Add sub') : t('Save')}
               </PillButton>
               {editing && editing !== 'new' && (

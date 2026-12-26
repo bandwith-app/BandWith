@@ -213,10 +213,11 @@ describe('Money: two admins edit the same movement', () => {
     await waitFor(() => expect(updateTransaction).toHaveBeenLastCalledWith(strings.id, { amount: 45 }, { amount: 60, type: 'expense' }));
   });
 
-  it('nothing changed: nothing is written, the sheet closes', async () => {
+  // 12-26: it closed the sheet as if it had saved.
+  it('nothing changed: Save waits, nothing is written', async () => {
     const { sheet } = await open();
+    expect(within(sheet).getByRole('button', { name: 'Save' }).getAttribute('aria-disabled')).toBe('true');
     save(sheet);
-    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Edit transaction' })).toBeNull(), { timeout: 5000 });
     expect(updateTransaction).not.toHaveBeenCalled();
   });
 

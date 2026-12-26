@@ -10,6 +10,8 @@ import { useT } from '@/lib/i18n';
 export function useSheetSave<T>(onSave: (value: T) => Promise<boolean>) {
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState(false);
+  /** Not saved, as far as this device knows, and no save since: Save is needed even with the old values typed back. */
+  const [unsettled, setUnsettled] = useState(false);
   const save = async (value: T) => {
     setSaving(true);
     setFailed(false);
@@ -21,9 +23,10 @@ export function useSheetSave<T>(onSave: (value: T) => Promise<boolean>) {
     }
     setSaving(false);
     setFailed(!ok);
+    setUnsettled(!ok);
     return ok;
   };
-  return { saving, failed, save, edited: () => setFailed(false), reset: () => setFailed(false) };
+  return { saving, failed, unsettled, save, edited: () => setFailed(false), reset: () => setFailed(false) };
 }
 
 /**
@@ -41,11 +44,11 @@ export function useOnOpen(open: boolean, init: () => void) {
   });
 }
 
-export const SheetSaveFooter: React.FC<{ saving: boolean; failed: boolean; onSave: () => void }> = ({ saving, failed, onSave }) => {
+export const SheetSaveFooter: React.FC<{ saving: boolean; failed: boolean; /** Nothing changed yet. */ idle?: boolean; onSave: () => void }> = ({ saving, failed, idle, onSave }) => {
   const t = useT();
   if (!failed) {
     return (
-      <PillButton loading={saving} onClick={onSave}>
+      <PillButton loading={saving} idle={idle} onClick={onSave}>
         {t('SAVE')}
       </PillButton>
     );

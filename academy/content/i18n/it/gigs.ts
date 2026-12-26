@@ -1588,8 +1588,8 @@ const gigs: AreaText = {
           type: "steps",
           items: [
             "Tocca **Crea** e scegli **Aggiungi gig personale**.",
-            "Compila **Titolo del gig ***, **Data ***, **Inizio *** e **Fine ***.",
-            "Se vuoi, aggiungi **Locale / luogo (facoltativo)**, **Il mio compenso (facoltativo)** e **Note personali (facoltative)**.",
+            "Compila **Data**, **Inizia**, **Termina** e **Nome**.",
+            "Se vuoi, aggiungi **Luogo**, **Il tuo compenso** e **Note**.",
             "Tocca **Crea gig personale**.",
           ],
         },

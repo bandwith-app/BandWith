@@ -1580,8 +1580,8 @@ const gigs: AreaText = {
           type: "steps",
           items: [
             "Toca **Crear** y elige **Añadir concierto personal**.",
-            "Rellena **Título del concierto ***, **Fecha ***, **Inicio *** y **Fin ***.",
-            "Si quieres, añade **Sala / ubicación (opcional)**, **Mi caché personal (opcional)** y **Notas personales (opcional)**.",
+            "Rellena **Fecha**, **Empieza**, **Termina** y **Nombre**.",
+            "Si quieres, añade **Lugar**, **Tu caché** y **Notas**.",
             "Toca **Crear concierto**.",
           ],
         },

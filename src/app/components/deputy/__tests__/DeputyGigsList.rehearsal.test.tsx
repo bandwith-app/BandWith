@@ -1,7 +1,7 @@
 /**
  * 191 (block 5, H1): a sub booked for a gig is asked to that gig's rehearsal.
  * In the app (Sub gigs) the rehearsal reads as a rehearsal: "New rehearsal",
- * the gig it is for, its songs, and "I'll be there" / "Can't make it" (no fee,
+ * the gig it is for, its songs, and "I'm in" / "I can't" (no fee,
  * no "first yes gets the gig"). Made-up band, New York.
  */
 import { describe, expect, it, vi } from 'vitest';
@@ -55,10 +55,11 @@ describe('191: a rehearsal for a gig, as the sub sees it', () => {
     expect(screen.queryByText('Show')).toBeNull();
   });
 
-  it('one lime at a time: the first request to answer', () => {
-    render(<DeputyGigsList gigs={[rehearsal(), { ...rehearsal(), id: 'second', token: 'second' }]} onChanged={() => {}} />);
-    const yes = screen.getAllByRole('button', { name: "I'll be there" });
-    expect(yes.map((b) => b.className.includes('bg-accent'))).toEqual([true, false]);
+  // 12-26: the same answer had two looks (lime, black) and two words (Yes, I'll be there).
+  it('the same yes on every card, gig or rehearsal: the gig page\'s word and lime', () => {
+    render(<DeputyGigsList gigs={[rehearsal(), { ...rehearsal(), id: 'second', token: 'second', event_type: 'gig' }]} onChanged={() => {}} />);
+    const yes = screen.getAllByRole('button', { name: "I'm in" });
+    expect(yes.map((b) => b.className.includes('bg-accent'))).toEqual([true, true]);
   });
 
   it('says new rehearsal, for which gig, and lists its songs', () => {
@@ -70,13 +71,13 @@ describe('191: a rehearsal for a gig, as the sub sees it', () => {
     expect(screen.queryByText('The first sub to say yes gets the gig.')).toBeNull();
   });
 
-  it("answers with I'll be there / Can't make it", async () => {
+  it("answers with I'm in / I can't", async () => {
     answer.mockResolvedValue({ data: { ...rehearsal(), status: 'available' }, error: null });
     const onChanged = vi.fn();
     render(<DeputyGigsList gigs={[rehearsal()]} onChanged={onChanged} />);
-    expect(screen.getByRole('button', { name: "Can't make it" })).toBeTruthy();
+    expect(screen.getByRole('button', { name: "I can't" })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Not sure yet' })).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: "I'll be there" }));
+    fireEvent.click(screen.getByRole('button', { name: "I'm in" }));
     await waitFor(() => expect(answer).toHaveBeenCalledWith('t1', 'available', ''));
     await waitFor(() => expect(onChanged).toHaveBeenCalled());
   });

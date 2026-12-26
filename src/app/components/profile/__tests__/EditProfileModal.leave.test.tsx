@@ -69,10 +69,10 @@ describe('Edit profile: leaving (21)', () => {
 describe('Edit profile: Save is the main button only with something to save', () => {
   it('quiet as it opens, lime after a change', () => {
     render(<EditProfileModal isOpen onClose={vi.fn()} />);
-    const save = () => screen.getByRole('button', { name: 'Save changes' }).getAttribute('data-variant');
-    expect(save()).toBe('outline');
+    const save = () => screen.getByRole('button', { name: 'Save changes' }).getAttribute('aria-disabled');
+    expect(save()).toBe('true');
     typeName();
-    expect(save()).toBe('primary');
+    expect(save()).toBeNull();
   });
 });
 

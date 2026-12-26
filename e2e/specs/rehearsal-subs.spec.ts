@@ -11,7 +11,7 @@ import { isLaptop } from '../support/live';
  * 189 New rehearsal has a "Subs" group: the gig's booked sub is ticked.
  * 190 the gig lists its rehearsals ("Ivo M. invited") and adds one, filled in.
  * 191 the sub (on BandWith) reads the rehearsal: for which gig, its songs,
- *     "I'll be there" / "Can't make it".
+ *     "I'm in" / "I can't".
  * 231 New rehearsal starts from a saved setlist: its songs enter.
  * 234 a rehearsal is edited on its own page, never on the old Edit page.
  * 285 the sub answers the rehearsal poll for the gig; the admin picks the gig
@@ -68,7 +68,7 @@ test('191: the sub reads the rehearsal for the gig and answers it (285 poll) @sm
   const card = app.page.getByRole('article').filter({ hasText: app.t('New rehearsal') }).first();
   await card.scrollIntoViewIfNeeded();
   await expect(card).toContainText(app.t('For {gig}', { gig: 'Summer Wedding' }));
-  await expect(card.getByRole('button', { name: app.t("I'll be there") })).toBeVisible();
+  await expect(card.getByRole('button', { name: app.t("I'm in") })).toBeVisible();
   await app.check('sub: rehearsal card');
   await shot(app, '191-sub');
   const poll = app.page.getByRole('group', { name: app.t('When can you rehearse?') }).first();
@@ -248,7 +248,7 @@ test('the sub’s page says a rehearsal repeats and that it is a new date (#743)
   await app.page.goto('/deputy.html?t=demo&l=en');
   await expect(app.page.getByText(/^Every week until /)).toBeVisible();
   await expect(app.page.getByText('This is a new date. Can you make this one?')).toBeVisible();
-  await expect(app.page.getByRole('button', { name: "I'll be there" })).toBeVisible();
+  await expect(app.page.getByRole('button', { name: "I'm in" })).toBeVisible();
   // A rehearsal has a time, not a show.
   await expect(app.page.getByText('Time', { exact: true })).toBeVisible();
   await expect(app.page.getByText('Show', { exact: true })).toHaveCount(0);

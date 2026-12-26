@@ -2,7 +2,7 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import { AlertCircle, Check, Download, Link, Plus, ScrollText, Share2, Trash2 } from '@/app/components/icons';
 import { EditAction } from '@/app/components/event/parts';
-import { BwSheet, IconButton, NavBackButton } from '@/app/components/bw/Screen';
+import { BwSheet, IconButton, NavBackButton, useCollapsingHeader } from '@/app/components/bw/Screen';
 import { PillButton } from '@/app/components/bw/Form';
 import { showAppToast } from '@/lib/appToast';
 import { cn } from '@/app/components/ui/utils';
@@ -31,6 +31,7 @@ import { DayOfShowCard, DayOfShowSheet, hasShowInfo } from './DayOfShow';
 import { BandRiderNote } from './BandRiderNote';
 import { MonitorMixesCard, MonitorMixesSheet } from './MonitorMixes';
 import { SheetSaveFooter, useOnOpen, useSheetSave } from './SheetSave';
+import { useRailOwnsChrome } from '@/lib/railActions';
 import { StageConflictSheet } from './StageConflict';
 import { FoldSplit, useLaptopPose } from '@/app/components/duo/FoldSplit';
 import { defaultStageSize, fromDisplayLength, lengthUnit, stageSizeIn, toDisplayLength, type StageUnits } from '@/lib/stageUnits';
@@ -964,6 +965,7 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
         open={editingBrings}
         stage={base}
         template={!!template}
+        suggested={state.isSuggestion}
         onClose={() => setEditingBrings(false)}
         onSave={async (next) => {
           const ok = await save(next);
@@ -1184,9 +1186,11 @@ const BringsEditorSheet: React.FC<{
   stage: StageData;
   /** The band rider: "the venue agreed" belongs to one gig. */
   template?: boolean;
+  /** Not saved yet: Save keeps it as it is. */
+  suggested?: boolean;
   onClose: () => void;
   onSave: (next: StageData) => Promise<boolean>;
-}> = ({ open, stage, template, onClose, onSave }) => {
+}> = ({ open, stage, template, suggested, onClose, onSave }) => {
   const t = useT();
   const [brings, setBrings] = useState('');
   const [provides, setProvides] = useState('');
@@ -1231,7 +1235,7 @@ const BringsEditorSheet: React.FC<{
       overline={t('Rider & stage')}
       title={t('Who brings what')}
       footer={
-        <SheetSaveFooter saving={sheet.saving} failed={sheet.failed} onSave={() => void sheet.save(next())} />
+        <SheetSaveFooter saving={sheet.saving} failed={sheet.failed} idle={!dirty && !suggested && !sheet.unsettled} onSave={() => void sheet.save(next())} />
       }
     >
       <div className="flex flex-col gap-4">
@@ -1334,9 +1338,20 @@ export const RiderStageScreen: React.FC<
       setBusy(false);
     }
   };
+  const pageName = props.template ? t('Band rider') : t('Rider & stage');
+  // Scrolled, the page keeps its name small beside Back, as the other pages do.
+  const foldLayout = laptop && !instead;
+  // On the open Duo, Back is in the rail and the row goes away (ScreenHeader does the same).
+  const smallTitle = !useRailOwnsChrome() && !foldLayout;
+  const { rowRef, titleRef, collapsed } = useCollapsingHeader(smallTitle);
   const controls = (
-    <div className="flex items-center justify-between h-11 -mt-1 empty:hidden">
+    <div className="flex items-center gap-3 h-11 -mt-1 empty:hidden">
       <NavBackButton pane size="sm" onClick={onClose} />
+      {smallTitle && (
+        <span aria-hidden className={cn('flex-1 min-w-0 truncate bw-h3 transition-opacity duration-150', collapsed ? 'opacity-100' : 'opacity-0')}>
+          {pageName}
+        </span>
+      )}
       {/* Nothing to share before there is a rider: creating it is the page's one next step. */}
       {!props.template && state.rider && <IconButton
         label={isAdmin && state.rider ? t('Share rider link') : t('Share rider PDF')}
@@ -1355,10 +1370,10 @@ export const RiderStageScreen: React.FC<
         {[eventTitle.toUpperCase(), dateLabel].filter(Boolean).join(' · ')}
       </span>
       {/* The Display is half the height: a smaller title leaves room for the plot. */}
-      <h1 className={laptop ? 'bw-h1' : 'bw-display-lg'}>{heading ?? t('RIDER & STAGE')}</h1>
+      <h1 ref={titleRef} className={laptop ? 'bw-h1' : 'bw-display-lg'}>{heading ?? t('RIDER & STAGE')}</h1>
     </div>
   );
-  if (laptop && !instead) return <RiderStageContent {...props} layout="stack" fold={{ zIndex, head, controls }} />;
+  if (foldLayout) return <RiderStageContent {...props} layout="stack" fold={{ zIndex, head, controls }} />;
   return (
     <motion.div
       initial={{ opacity: 0, x: 32 }}
@@ -1370,7 +1385,7 @@ export const RiderStageScreen: React.FC<
       data-state="open"
       role="dialog"
       aria-modal="true"
-      aria-label={props.template ? t('Band rider') : t('Rider & stage')}
+      aria-label={pageName}
     >
       <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain">
         <div
@@ -1380,6 +1395,8 @@ export const RiderStageScreen: React.FC<
           {/* Back and Share stay at the top, and the page scrolls under them,
               not under the status bar. */}
           <div
+            ref={rowRef}
+            data-collapsed={collapsed}
             className="bw-rider-top sticky top-0 z-10 -mx-4 px-4 pb-1 bg-background"
             style={{ paddingTop: 'calc(max(var(--safe-top), 44px) + 4px)' }}
           >
