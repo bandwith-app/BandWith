@@ -1,7 +1,7 @@
 import React from 'react';
 import { roleSongView } from '@/lib/songPage/opening';
 import { useSongPageV2 } from '@/lib/songPageV2';
-import { useSongBand } from '@/lib/songBand';
+import { useMyInstrument } from '@/lib/songBand';
 import { useOptionalAuth } from '@/lib/AuthContext';
 import { useT } from '@/lib/i18n';
 import { transposeChord } from '@/lib/transpose';
@@ -91,10 +91,9 @@ export function keepSongViews(): () => void {
  * with a digital score, apart from the pick between the views of the text.
  */
 export function useSongViewPreference(digital?: SongScore | null): [SongView, (v: SongView) => void] {
-  const band = useSongBand();
   const auth = useOptionalAuth();
   const uid = auth?.user?.id;
-  const instrument = band?.selectedBand?.members?.find((m) => m.user_id === uid)?.instrument ?? null;
+  const instrument = useMyInstrument();
   const [choice, setChoice] = React.useState<SongView | null>(readChoice);
   const [digitalChoice, setDigitalChoice] = React.useState(readDigital);
   const hasDigital = !!digital;
