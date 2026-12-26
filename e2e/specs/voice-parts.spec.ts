@@ -51,10 +51,16 @@ test.describe('voice parts in Live mode', () => {
     // Shape, not only colour.
     const line = (v: string) => area.locator(`p[data-voice="${v}"]`).filter({ visible: true }).first();
     await expect(line('bv')).toContainText('ooh');
-    expect(await line('bv').evaluate((el) => [getComputedStyle(el).fontStyle, parseFloat(getComputedStyle(el).borderLeftWidth) > 0])).toEqual(['italic', true]);
-    expect(await line('v2').evaluate((el) => getComputedStyle(el).textDecorationLine)).toContain('underline');
-    expect(Number(await line('all').evaluate((el) => getComputedStyle(el).fontWeight))).toBeGreaterThanOrEqual(700);
-    expect(await line('sp').evaluate((el) => getComputedStyle(el).fontVariantCaps)).toBe('all-small-caps');
+    // 2.0: the line under the words says whose they are (band-styles.css): solid, dashed, heavier and solid, dotted. No two alike.
+    const under = (v: string) =>
+      line(v).evaluate((el) => {
+        const s = getComputedStyle(el);
+        return [s.textDecorationLine, s.textDecorationStyle, Number(s.fontWeight) >= 700 ? 'heavy' : 'plain'];
+      });
+    expect(await under('v2')).toEqual(['underline', 'solid', 'plain']);
+    expect(await under('bv')).toEqual(['underline', 'dashed', 'plain']);
+    expect(await under('all')).toEqual(['underline', 'solid', 'heavy']);
+    expect(await under('sp')).toEqual(['underline', 'dotted', 'plain']);
 
     // My part (backing, from my instrument) bright; lead, 2nd and spoken dimmed; "all" is everyone's.
     // Everyone / My part (case 54): My part is on for someone with a part.
