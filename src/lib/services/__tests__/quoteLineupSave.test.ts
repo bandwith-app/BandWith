@@ -81,7 +81,7 @@ describe('the calendar quote editor and another quote (review #2)', () => {
     const open = AuthenticatedAppSrc.slice(AuthenticatedAppSrc.indexOf("if (evType === 'quote' && selectedEvent.eventId)"));
     const body = open.slice(0, open.indexOf('let memberUserIds'));
     expect(body).toMatch(/if \(!editingLinkedQuote\) setEditingLinkedQuote\(next\);\s*else if \(editingLinkedQuote\.quote\.id !== next\.quote\.id\) setLinkedQuoteAsk\(next\);/);
-    expect(AuthenticatedAppSrc).toMatch(/open=\{!!linkedQuoteAsk\}[\s\S]{0,600}onDiscard=\{\(\) => \{[\s\S]{0,120}setEditingLinkedQuote\(next\)/);
+    expect(AuthenticatedAppSrc).toMatch(/open=\{!!linkedQuoteAsk\}[\s\S]{0,600}onDiscard=\{\(\) => \{[\s\S]{0,60}linkedQuoteDiscardRef\.current\?\.\(\);[\s\S]{0,80}setEditingLinkedQuote\(next\)/);
   });
 });
 

@@ -287,6 +287,18 @@ for (const [rule, rounds, what] of [[null, ['1', '2'], 'a rehearsal that does no
     }
   }
   {
+    // The memory can't be written: the phone's own row is saved all the same.
+    const e = await series(first, rule);
+    await invited(e, first, 5);
+    await q(`CREATE FUNCTION test_refuse() RETURNS trigger LANGUAGE plpgsql AS $x$ BEGIN RAISE EXCEPTION 'refused'; END $x$`);
+    await q(`CREATE TRIGGER test_refuse BEFORE UPDATE ON notifications FOR EACH ROW EXECUTE FUNCTION test_refuse()`);
+    const wrote = await phone(e, first, 4).catch((x) => x.message);
+    await q(`DROP TRIGGER test_refuse ON notifications`);
+    await q(`DROP FUNCTION test_refuse()`);
+    same([wrote, (await q(`SELECT 1 AS y FROM live_pack_status WHERE event_id = $1 AND user_id = $2`, [e, LEO])).length], [[{ y: 1 }], 1], 'an error while remembering it: the phone saves its row all the same');
+    await gone(e);
+  }
+  {
     // A gig that does not repeat: nothing is written on its invitation.
     const e = await series(await day(2), null);
     await sweep();

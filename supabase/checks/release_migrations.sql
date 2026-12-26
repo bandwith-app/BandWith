@@ -1642,6 +1642,7 @@ FROM (VALUES
           AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_live_pack_mark_stale' AND strpos(src, 'bw_event_night_from') > 0)
           AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_live_pack_invite_row' AND strpos(src, '''night''') > 0)
           AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_live_pack_invite_sweep' AND strpos(src, 'r.first_night') > 0)
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_live_pack_downloaded' AND strpos(src, 'EXCEPTION WHEN others') > 0)
           AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgrelid = to_regclass('public.live_pack_status') AND tg.tgenabled <> 'D' AND tg.tgname = 'bw_live_pack_status_told')
           AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_live_pack_remind' AND strpos(src, 'bw_live_pack_night_passed') > 0)
           AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_member_stats' AND strpos(src, 'bw_event_nights') > 0),

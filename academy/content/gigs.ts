@@ -1659,7 +1659,7 @@ const gigs: AreaModule = {
             '**Next up** shows your next gig or rehearsal: when, where, the load-in and the soundcheck, and how many are in. Admins also see how much of it is ready and what is missing. A show that runs past midnight stays here until it ends.',
             'On the day of the gig the big button is **Live**, which opens the gig straight in Live, with **Directions** next to it. On other days **Open** opens the gig, as does a tap on the card.',
             '**Your turn** lists **Payouts due** for admins or **You\'re owed {amount}** for members. See [[fee-and-payouts-on-a-gig]].',
-            '**Drafts** (admins): your unfinished gigs, rehearsals and quotes. **Only you can see these.**',
+            '**Drafts** (admins): your unfinished gigs, rehearsals and quotes. Gigs and rehearsals are seen only by you, a quote also by the band’s other admins.',
           ],
         },
         {

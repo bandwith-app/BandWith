@@ -1642,7 +1642,7 @@ const gigs: AreaText = {
             "**Siguiente** muestra tu próximo concierto o ensayo: cuándo, dónde, la carga y la prueba, y cuántos van. Los admins también ven cuánto está listo y qué falta. Un concierto que pasa de medianoche se queda aquí hasta que termina.",
             "El día del concierto el botón grande es **Live**, que abre el concierto directamente en Live, con **Cómo llegar** al lado. Los demás días, **Abrir** abre el concierto, igual que tocar la tarjeta.",
             "**Te toca** muestra **Pagos pendientes** a los admins o **Te deben {amount}** a los miembros. Consulta [[fee-and-payouts-on-a-gig]].",
-            "**Borradores** (admins): tus conciertos, ensayos y presupuestos sin terminar. **Solo tú los ves.**",
+            "**Borradores** (admins): tus conciertos, ensayos y presupuestos sin terminar. Los conciertos y ensayos solo los ves tú; un presupuesto, también los otros admins de la banda.",
           ],
         },
         {

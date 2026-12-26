@@ -505,6 +505,7 @@ const dict: Dictionary = {
   "Draft · saved {date}": "Borrador · guardado el {date}",
   "Drafts": "Borradores",
   "Only you can see these. Members get nothing until you create them. Dated drafts are on the calendar too.": "Solo tú los ves. Los miembros no reciben nada hasta que los crees. Los borradores con fecha también están en el calendario.",
+  "Members get nothing until you create or send these. The band’s other admins see the quotes too. Dated drafts are on the calendar too.": "Los miembros no reciben nada hasta que los crees o envíes. Los presupuestos también los ven los otros admins de la banda. Los borradores con fecha también están en el calendario.",
   "Rehearsal · Draft": "Ensayo · Borrador",
   "Gig · Draft": "Concierto · Borrador",
   "No date": "Sin fecha",

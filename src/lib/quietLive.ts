@@ -18,6 +18,7 @@ import { Capacitor, registerPlugin, type PluginListenerHandle } from '@capacitor
 import { setQuietAudio, type AudioOutput } from './audioOutput';
 import { onQuietChange, soundNow } from './liveMode';
 import { onStageChange, onStageNow } from './onStage';
+import { onDeviceAccountLeaves } from './deviceAccount';
 import { t } from './i18n';
 
 /** What the Android rule says about itself. */
@@ -277,6 +278,8 @@ export const useQuietRow = (o: { mixer: boolean; started: boolean }): QuietRow =
 /* ── What arrived during Live: one quiet line after it ── */
 
 let arrived = new Map<string, boolean>();
+// What came for one person is never told to the next one on this device.
+onDeviceAccountLeaves(() => void (arrived = new Map()));
 /** A notification or a chat message came. Counted while Live is open, once however many ways it comes. */
 export function noteArrived(data: Record<string, unknown> | null | undefined, id?: string): void {
   if (!onStageNow()) return;

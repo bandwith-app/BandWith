@@ -1650,7 +1650,7 @@ const gigs: AreaText = {
             "**A seguir** mostra o seu próximo show ou ensaio: quando, onde, a chegada e a passagem de som, e quantos vão. Os admins também veem quanto está pronto e o que falta. Um show que passa da meia-noite fica aqui até terminar.",
             "No dia do show, o botão grande é **Live**, que abre o show direto no Live, com **Rotas** ao lado. Nos outros dias, **Abrir** abre o show, assim como tocar no cartão.",
             "**Sua vez** lista **Pagamentos pendentes** para os admins ou **Você tem {amount} a receber** para os membros. Veja [[fee-and-payouts-on-a-gig]].",
-            "**Rascunhos** (admins): seus shows, ensaios e orçamentos inacabados. **Só você vê.**",
+            "**Rascunhos** (admins): seus shows, ensaios e orçamentos inacabados. Shows e ensaios só você vê; um orçamento, também os outros admins da banda.",
           ],
         },
         {

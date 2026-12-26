@@ -154,6 +154,10 @@ BEGIN
        AND NEW.downloaded_at > o.created_at - interval '1 hour';
   END IF;
   RETURN NULL;
+EXCEPTION WHEN others THEN
+  -- The phone's row is what counts: it is saved whatever happens here.
+  RAISE WARNING 'bw_live_pack_downloaded: %', SQLERRM;
+  RETURN NULL;
 END;
 $f$;
 REVOKE ALL ON FUNCTION public.bw_live_pack_downloaded() FROM PUBLIC, anon, authenticated;
