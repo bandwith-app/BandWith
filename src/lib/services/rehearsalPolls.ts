@@ -1,4 +1,5 @@
 import { supabase } from '../supabase';
+import { todayLocal } from '@/lib/dates';
 import { englishWhen } from '@/lib/noticeText';
 import { lockedInRepeat, repeatNoticeText, type PollRepeat } from '@/lib/pollRepeat';
 import { keepPollSongs, lockedInMessage } from '@/lib/pollSongsRetry';
@@ -12,6 +13,8 @@ import { t } from '@/lib/i18n';
 import { builtinText } from '@/lib/i18n/builtins';
 import { pollNotifyTargets } from '@/lib/pollPermissions';
 import { isProposalExpired } from '@/lib/proposalExpiry';
+import { inviteRowId } from '@/lib/inviteIds';
+import { dropLockedInNotice, keepLockedInNotice, leaveLockedInNotice, lockedInMade } from '@/lib/offline/lockedInNotice';
 import { newUuid } from '@/lib/uuid';
 import { showAppToast, type AppToast } from '@/lib/appToast';
 import { mergeRecurrenceRule } from '@/lib/recurrenceSkips';
@@ -1083,6 +1086,71 @@ export const pollLockedInBody = (date: string, time: string | null | undefined, 
   // The English clock ("at 8 PM", 309), the day alone without a time.
   `Rehearsal locked in for ${englishWhen(date, time)} (${venue}).${repeat ? repeatNoticeText(repeat) : ''}`;
 
+/** Who is to be told that a poll became a rehearsal, kept on the device until they are (lockedInNotice.ts). */
+export interface KeptLockedIn {
+  pollId: string;
+  bandId: string;
+  /** Who locked it in: never told of their own action. */
+  adminId: string;
+  title?: string;
+  /** Who voted, or was asked to, when it was locked in. */
+  to: string[];
+  /** The rehearsal repeats. */
+  repeat?: PollRepeat | null;
+  /** The rehearsal, once it is made. */
+  eventId?: string;
+}
+
+/** One notice per person and lock-in, whoever sends it and however often. */
+const lockedInRows = (p: KeptLockedIn & { eventId: string }, to: readonly string[], when: { date: string; time: string | null | undefined; venue: string }) =>
+  to.map((userId) => ({
+    id: inviteRowId(p.eventId, userId, `locked:${p.pollId}`),
+    user_id: userId,
+    band_id: p.bandId,
+    type: 'rehearsal_poll_finalized' as const,
+    title: 'Rehearsal Confirmed!',
+    body: pollLockedInBody(when.date, when.time, when.venue, p.repeat),
+    data: {
+      event_id: p.eventId,
+      poll_id: p.pollId,
+      band_id: p.bandId,
+      date: when.date,
+      time: when.time,
+      ...(p.repeat ? { repeat: p.repeat } : {}),
+    },
+  }));
+
+/**
+ * The band told of a rehearsal locked in earlier, when the app was closed (or lost its signal) before
+ * they were. As it is now: its day today, only who is still on it, and nothing for one canceled,
+ * deleted or gone by, nor when no rehearsal was made.
+ */
+export async function tellLockedInNow(p: KeptLockedIn): Promise<{ error: unknown }> {
+  let eventId = p.eventId;
+  if (!eventId) {
+    const { data: poll, error } = await supabase.from('rehearsal_polls').select('confirmed_event_id').eq('id', p.pollId).maybeSingle();
+    if (error) return { error };
+    eventId = (poll as { confirmed_event_id?: string | null } | null)?.confirmed_event_id ?? undefined;
+    if (!eventId) return { error: null };
+  }
+  const { data: row, error } = await supabase.from('events').select('event_date, start_time, venue_name, status, is_recurring').eq('id', eventId).maybeSingle();
+  if (error) return { error };
+  const ev = row as { event_date: string; start_time?: string | null; venue_name?: string | null; status?: string | null; is_recurring?: boolean | null } | null;
+  if (!ev || String(ev.status ?? '').toLowerCase() === 'cancelled') return { error: null };
+  if (!ev.is_recurring && ev.event_date < todayLocal()) return { error: null };
+  const { data: lineup, error: lineupError } = await supabase.from('event_members').select('user_id, status').eq('event_id', eventId);
+  if (lineupError) return { error: lineupError };
+  // Off it since, or already said no: nothing to tell them.
+  const on = new Set(((lineup || []) as { user_id: string; status?: string | null }[]).filter((m) => m.status !== 'declined').map((m) => m.user_id));
+  const to = p.to.filter((id) => id !== p.adminId && on.has(id));
+  if (to.length === 0) return { error: null };
+  const kept = { ...p, eventId, repeat: ev.is_recurring ? p.repeat : null };
+  return createBulkNotifications(
+    lockedInRows(kept, to, { date: ev.event_date, time: ev.start_time?.slice(0, 5) ?? null, venue: ev.venue_name || builtinText('TBD') }),
+    { sendPush: true },
+  );
+}
+
 /** The poll was locked in (or cancelled) meanwhile, e.g. by another admin. */
 export const POLL_CLOSED = 'poll_closed';
 const pollClosedError = () =>
@@ -1111,6 +1179,8 @@ export const finalizePollIntoRehearsal = async ({
   // Whose lock-in it is: what it can't save waits for that account only.
   const account = deviceAccount();
   const epoch = accountEpoch();
+  // Kept until the band is told: closed in between, the app tells them when it opens again.
+  let kept = false;
   try {
     // 1. Fetch winning option
     const { data: option, error: optError } = await supabase
@@ -1203,6 +1273,14 @@ export const finalizePollIntoRehearsal = async ({
     // 4. Claim the poll before creating anything: two admins (or two devices)
     // locking it in at once must not create two rehearsals. Only one update
     // finds it still open.
+    // Not the admin who locked it in: it is pushed now (b8 12-20 #286), and
+    // nobody is told of their own action.
+    const toTell = uniqueBandMembers.map((m: any) => m.user_id as string).filter((id: string) => id !== adminId);
+    const notice: KeptLockedIn = { pollId, bandId, adminId, title: poll.title?.trim() || undefined, to: toTell, repeat };
+    if (toTell.length > 0) {
+      kept = true;
+      await keepLockedInNotice(notice);
+    }
     const { data: claimed, error: claimError } = await supabase
       .from('rehearsal_polls')
       .update({ status: 'confirmed', updated_at: new Date().toISOString() })
@@ -1272,6 +1350,10 @@ export const finalizePollIntoRehearsal = async ({
       throw eventError || new Error('Failed to create rehearsal event');
     }
 
+    // From here on there is something to tell, whatever fails.
+    if (kept) await lockedInMade(pollId, newEvent.id);
+    kept = false;
+
     if (songsNotSaved > 0) keepPollSongs(newEvent.id, { bandId, name: setlistName, songIds: focusIds }, account);
 
     const carriedTasks: EventTaskDraft[] = (carried?.tasks ?? [])
@@ -1329,27 +1411,20 @@ export const finalizePollIntoRehearsal = async ({
     // rehearsal; the screen says the band wasn't told (Dec 20 feedback 272).
     let unsent: UnsentNotices | null = null;
     try {
-      // Not the admin who locked it in: it is pushed now (b8 12-20 #286), and
-      // nobody is told of their own action.
-      const toTell = (uniqueBandMembers || []).filter((m: any) => m.user_id !== adminId);
       if (toTell.length > 0) {
-        const notifPayload = toTell.map((m: any) => ({
-          user_id: m.user_id,
-          band_id: bandId,
-          type: 'rehearsal_poll_finalized' as const,
-          title: 'Rehearsal Confirmed!',
-          body: pollLockedInBody(option.proposed_date, option.start_time, venueName, repeat),
-          data: {
-            event_id: newEvent.id,
-            poll_id: pollId,
-            band_id: bandId,
-            date: option.proposed_date,
-            time: option.start_time,
-            ...(repeat ? { repeat } : {}),
-          },
-        }));
-
-        unsent = await sendNotices(notifPayload);
+        const rows = lockedInRows({ ...notice, eventId: newEvent.id }, toTell, { date: option.proposed_date, time: option.start_time, venue: venueName });
+        unsent = await sendNotices(rows);
+        if (unsent) {
+          const { retry } = unsent;
+          unsent = {
+            retry: async () => {
+              const told = await retry();
+              if (told) await dropLockedInNotice(pollId);
+              return told;
+            },
+          };
+          leaveLockedInNotice(pollId);
+        } else await dropLockedInNotice(pollId);
       }
     } catch (notifErr) {
       console.warn('Failed to send finalization notifications:', notifErr);
@@ -1358,6 +1433,8 @@ export const finalizePollIntoRehearsal = async ({
     return { data: newEvent, error: null, unsaved: { songs: songsNotSaved, link: linkFailed, ...(tasksNotSaved > 0 ? { tasks: tasksNotSaved } : {}), ...(subsNotAsked ? { subs: true } : {}) }, ...(unsent ? { unsent } : {}) };
   } catch (error: any) {
     console.error('Failed to finalize poll into rehearsal:', error);
+    // Kept here, and no rehearsal was made: nothing to tell.
+    if (kept) await dropLockedInNotice(pollId);
     return { data: null, error };
   }
 };

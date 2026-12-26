@@ -1,9 +1,10 @@
 import React from 'react';
-import { AlertCircle, RefreshCw } from '@/app/components/icons';
+import { AlertCircle, RefreshCw, WifiOff } from '@/app/components/icons';
 import { PillButton } from '@/app/components/bw/Form';
 import { cn } from '@/app/components/ui/utils';
 import { useT } from '@/lib/i18n';
 import { updatedWhen } from '@/lib/lastSynced';
+import { useOnline } from '@/lib/offline/useOnline';
 import type { LoadState } from '@/lib/loadState';
 import { withoutRetryWords } from '@/lib/userError';
 
@@ -19,8 +20,15 @@ export const LoadFailed: React.FC<{
   /** One line, for a section inside a page (a gig's gear, a sheet's table). */
   compact?: boolean;
   className?: string;
-}> = ({ message, onRetry, retrying, compact, className }) => {
+  /**
+   * With no signal and nothing kept on this device, nothing went wrong: these words in one quiet line,
+   * with no button that can't help. Read again by itself when the signal is back.
+   */
+  noSignal?: string;
+}> = ({ message, onRetry, retrying, compact, className, noSignal }) => {
   const t = useT();
+  const quiet = useNoSignal(noSignal ? onRetry : undefined);
+  if (quiet && noSignal) return <NoSignal className={cn(compact ? 'py-1' : 'py-4', className)}>{noSignal}</NoSignal>;
   return (
     <div
       role="alert"
@@ -51,6 +59,33 @@ export const LoadFailed: React.FC<{
     </div>
   );
 };
+
+/** Nothing kept on this device and no signal to read it: said quietly, it is nobody's fault. */
+export const NoSignal: React.FC<{ children: React.ReactNode; className?: string }> = ({ children, className }) => (
+  <p role="status" data-bw-no-signal="" className={cn('flex items-start gap-3 bw-body-lg text-muted-foreground', className)}>
+    <WifiOff aria-hidden className="w-5 h-5 shrink-0 mt-0.5" />
+    <span className="min-w-0 [overflow-wrap:anywhere]">{children}</span>
+  </p>
+);
+
+/** No signal now, or just back and being read again: `again` runs once, and a failure after that is one. */
+export function useNoSignal(again?: () => void): boolean {
+  const online = useOnline();
+  const [reading, setReading] = React.useState(false);
+  const was = React.useRef(online);
+  const retry = React.useRef(again);
+  retry.current = again;
+  React.useEffect(() => {
+    const back = online && !was.current;
+    was.current = online;
+    if (!back || !retry.current) return;
+    setReading(true);
+    retry.current();
+    const timer = setTimeout(() => setReading(false), 5000);
+    return () => clearTimeout(timer);
+  }, [online]);
+  return !online || reading;
+}
 
 /**
  * An older copy on screen because the new read failed (case 303): says how
