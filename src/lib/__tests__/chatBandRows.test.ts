@@ -46,4 +46,10 @@ describe('chatEventGroups (B-4)', () => {
     expect(upcoming.map((e) => e.id)).toEqual(['today', 'sat', 'next']);
     expect(past.map((e) => e.id)).toEqual(['nov', 'old']);
   });
+  it('one that repeats is among those to come, on its next day; ended, among the past', () => {
+    const weekly = { ...ev('tuesdays', '2026-11-03', '19:00'), is_recurring: true, recurrence_rule: { frequency: 'weekly', interval: 1 } };
+    const { upcoming, past } = chatEventGroups([ev('sat', '2026-12-19'), weekly, { ...weekly, id: 'ended', recurrence_rule: { frequency: 'weekly', until: '2026-12-01' } }], '2026-12-15');
+    expect(upcoming.map((e) => `${e.id} ${e.event_date}`)).toEqual(['tuesdays 2026-12-15', 'sat 2026-12-19']);
+    expect(past.map((e) => e.id)).toEqual(['ended']);
+  });
 });

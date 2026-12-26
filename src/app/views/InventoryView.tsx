@@ -27,7 +27,7 @@ import { useSystemBack } from '@/lib/backStack';
 import { useRailLayout } from '@/lib/deviceRegions';
 import { todayLocal } from '@/lib/dates';
 import { addDaysLocal } from '@/lib/assetStatus';
-import { isItemReady, summarizeKit, type EventGearKit, type GearKit, type GearKitItemLink, type KitGig } from '@/lib/gearKits';
+import { isItemReady, kitGigsToCome, summarizeKit, type EventGearKit, type GearKit, type GearKitItemLink, type KitGig } from '@/lib/gearKits';
 import { createKit, deleteKit, listBandKits, listKitGigs, removeKitFromGig, updateKit, addKitToGig } from '@/lib/services/gearKits';
 import { GearStatus, KitCard, PILL_WRAPS, gearCategoryLabel, gearStatusLabel, kitGigDate } from '@/app/components/gear/KitParts';
 import { BUILT_IN_CATEGORIES, GearFields, GearStatusField, type SetGearField } from '@/app/components/gear/GearFields';
@@ -116,7 +116,10 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
   const [kits, setKits] = useState<GearKit[]>([]);
   const [links, setLinks] = useState<GearKitItemLink[]>([]);
   const [uses, setUses] = useState<EventGearKit[]>([]);
-  const [gigs, setGigs] = useState<KitGig[] | null>(null);
+  const [gigsRead, setGigs] = useState<KitGig[] | null>(null);
+  const today = todayLocal();
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- today: the day changed with the page open
+  const gigs = useMemo(() => gigsRead && kitGigsToCome(gigsRead), [gigsRead, today]);
   /** The upcoming gigs couldn't be loaded: a delete can't tell what it affects. */
   const [gigsFailed, setGigsFailed] = useState(false);
   // Dec 20 feedback 316: a failed read says so in the app's words, never the server's.
@@ -261,11 +264,10 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
     lastTab.current = tab;
   }, [tab, fetchKits]);
 
-  const today = todayLocal();
   const inventoryById = useMemo(() => new Map(items.map((i) => [i.id, i])), [items]);
   const kitSummaries = useMemo(
-    () => new Map(kits.map((k) => [k.id, summarizeKit(k.id, links, inventoryById, uses, gigs ?? [], today)])),
-    [kits, links, inventoryById, uses, gigs, today],
+    () => new Map(kits.map((k) => [k.id, summarizeKit(k.id, links, inventoryById, uses, gigs ?? [])])),
+    [kits, links, inventoryById, uses, gigs],
   );
   const openKit = kits.find((k) => k.id === openKitId) ?? null;
   const openSummary = openKit ? kitSummaries.get(openKit.id) : undefined;

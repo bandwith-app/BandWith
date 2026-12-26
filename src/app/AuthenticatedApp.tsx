@@ -142,7 +142,6 @@ import { useRailLayout } from "@/lib/deviceRegions";
 import { syncOpenEvent } from '@/lib/openEventSync';
 import { tabOwnsSecondPage } from '@/lib/secondPage';
 import { whatChanged, type ChangesAbove, type Present } from "@/lib/whatChanged";
-import { isGigOver } from "@/lib/gigTiming";
 import { SMALL_TOAST } from "@/app/components/bw/smallToast";
 import { useSayOverPage } from "@/app/hooks/useSayOverPage";
 import { UnsavedChangesSheet } from "@/app/components/bw/UnsavedChanges";
@@ -298,6 +297,8 @@ import { withoutGone } from "@/lib/heldDeletes";
 import { GIG_PAID_CHANGED } from "@/lib/services/gigPayment";
 import { UNDO_MS, scheduleDelete } from "@/lib/deferredDelete";
 import { named } from "@/lib/deleteImpact";
+import { dayBefore, nextNight, NIGHT_COLUMNS, type NightRow } from "@/lib/nextNight";
+import { todoTargets } from "@/lib/todoTargets";
 import { clockRange } from "@/lib/clock";
 import type { AnswerSeen } from "@/lib/inboxAnswerSeen";
 import { NotificationDetailModal } from "@/app/components/notifications/NotificationDetailModal";
@@ -373,7 +374,7 @@ import { inviteFees, sendOrKeepInvites } from '@/lib/eventInvites';
 import { lineupNotice } from '@/lib/offline/lineupNotice';
 import { linkSetlistIfNone } from '@/lib/services/linkSetlist';
 import { lineupRetry, readLineup } from '@/lib/lineupRetry';
-import { mapEventStatus, isQuoteRow, isCancelledGig, isCancelledStatus } from '@/lib/eventStatus';
+import { mapEventStatus, isQuoteRow, isCancelledStatus } from '@/lib/eventStatus';
 import { homeQuoteStats } from '@/lib/quotePipeline';
 import { placeOf, setTabHasNoBand } from '@/lib/bandTab';
 
@@ -1496,7 +1497,7 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
       setLineupsRead({ ids: new Set(masterEventsList.map((e) => String(e.id))), failed: false });
       setOfflineItem(membersMapCacheKey, map).catch(() => {});
       // Someone can't: a sub may play for them, and then the place is not empty (dates to come).
-      const withANo = datesWithANo(masterEventsList, map, todayLocal());
+      const withANo = datesWithANo(masterEventsList, map, new Date());
       if (withANo.length === 0) return;
       const covers = await listCoversOf(withANo);
       if (superseded || covers.size === 0) return;
@@ -1632,21 +1633,7 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
   // ═══ INSTANT CLIENT-SIDE FILTERING (band pill + status + search + optimistic) ═══
   // To-do lists → "Add to an existing one": the band's upcoming gigs,
   // rehearsals and quotes (saved online, so they have tasks).
-  const templateTargetEvents = useMemo(() => {
-    const today = todayLocal();
-    return (events || [])
-      .filter((e: any) => (!realBand?.id || e.band_id === realBand.id) && !e._isPendingSync && !isCancelledGig(e))
-      .map((e: any) => {
-        const id = String(e.eventId || e.id || '');
-        const date = String(e.date || '').slice(0, 10);
-        const kind: 'gig' | 'rehearsal' | 'quote' =
-          e.eventType === 'rehearsal' || e.status === 'REHEARSAL' ? 'rehearsal' : e.status === 'TENTATIVE' || e.status === 'QUOTE' || e.eventType === 'quote' ? 'quote' : 'gig';
-        return { id, title: e.title || t('Untitled'), date, kind };
-      })
-      .filter((e) => /^[0-9a-f-]{36}$/i.test(e.id) && (!e.date || e.date >= today))
-      .sort((a, b) => a.date.localeCompare(b.date))
-      .slice(0, 60);
-  }, [events, realBand?.id]);
+  const templateTargetEvents = useMemo(() => todoTargets(events || [], realBand?.id), [events, realBand?.id]);
 
   /** "Ask Leo M.": who can do what a member can't. */
   const askBandAdmin = useMemo(() => {
@@ -3351,9 +3338,9 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
         if (freq) {
           const until = rule.until ? new Date(rule.until) : new Date(now.getFullYear(), now.getMonth() + 4, 0);
           const maxCount = rule.count || 24;
-          repeatDates(normDate, rule, until, maxCount, todayStr).forEach((cursor) => {
+          repeatDates(normDate, rule, until, maxCount, dayBefore(now)).forEach((cursor) => {
             const occDate = `${cursor.getFullYear()}-${String(cursor.getMonth() + 1).padStart(2, '0')}-${String(cursor.getDate()).padStart(2, '0')}`;
-            if (occDate >= todayStr && occDate !== normDate && !isSkippedOccurrence(e, occDate)) {
+            if ((occDate >= todayStr || stillOn({ ...e, event_date: occDate, date: occDate }, now)) && occDate !== normDate && !isSkippedOccurrence(e, occDate)) {
               rehearsals.push({
                 ...e,
                 // Keyed by the date, not its place in the list: deleting one
@@ -3471,7 +3458,7 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
         // Open tasks due by next week, with their event to keep this band's upcoming gigs only.
         supabase
           .from('rehearsal_tasks')
-          .select('due_date, events!inner(band_id, event_date)')
+          .select(`due_date, events!inner(band_id, ${NIGHT_COLUMNS})`)
           .eq('is_completed', false)
           .not('due_date', 'is', null)
           .lte('due_date', addDaysLocal(today, 7)),
@@ -3479,10 +3466,10 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
       const failed = (r: unknown) => !!(r as { error?: unknown }).error;
       const gearRows = (gear.data || []) as { status: string }[];
       const contracts = ((contractRows as { data?: unknown }).data || []) as Pick<Contract, 'status' | 'expires_at' | 'event_date'>[];
-      const tasks = ((taskRows.data || []) as { due_date: string | null; events: { band_id: string; event_date: string | null } | { band_id: string; event_date: string | null }[] | null }[])
+      const tasks = ((taskRows.data || []) as unknown as { due_date: string | null; events: (NightRow & { band_id: string }) | (NightRow & { band_id: string })[] | null }[])
         .map((r) => ({ due_date: r.due_date, ev: Array.isArray(r.events) ? r.events[0] : r.events }))
         .filter((r) => r.ev?.band_id === bandId)
-        .map((r) => ({ due_date: r.due_date, event_date: r.ev?.event_date ?? null }));
+        .map((r) => ({ ...(r.ev as NightRow), due_date: r.due_date }));
       const { due, overdue } = countDueTasks(tasks, today);
       const songsRead = repertoire === null || songsReady === null || songsLearning === null ? null : { all: repertoire, ready: songsReady, learning: songsLearning };
       // No signal: the songs kept on this phone, the ones Repertoire opens with.
@@ -6901,7 +6888,7 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
           status: e.status,
           setlistId: e.setlist_id,
           currency: feeCurrency(e),
-          over: !e.is_recurring && isGigOver({ date, start: e.start_time ?? null, end: e.end_time ?? null }),
+          over: nextNight(e) === null,
         };
       },
       // Who answered what is told to the admins (a notice from when someone was one stays in their list).
@@ -6987,16 +6974,16 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
         liveUpcomingEvents.push(e);
       }
 
-      // Expand recurring rehearsals if any
-      if (isRehearsal && (e as any).is_recurring && (e as any).recurrence_rule && d) {
+      // What repeats is on each of its dates
+      if ((e as any).is_recurring && (e as any).recurrence_rule && d) {
         const rule = (e as any).recurrence_rule;
         const freq = (rule.freq || rule.frequency || '').toLowerCase();
         if (freq) {
           const until = rule.until ? new Date(rule.until) : new Date(now.getFullYear(), now.getMonth() + 4, 0);
           const maxCount = rule.count || 24;
-          for (const cursor of repeatDates(d, rule, until, maxCount, todayStr)) {
+          for (const cursor of repeatDates(d, rule, until, maxCount, dayBefore(now))) {
             const occDate = `${cursor.getFullYear()}-${String(cursor.getMonth() + 1).padStart(2, '0')}-${String(cursor.getDate()).padStart(2, '0')}`;
-            if (occDate >= todayStr && occDate !== d && !isSkippedOccurrence(e as any, occDate)) {
+            if ((occDate >= todayStr || stillOn({ ...e, event_date: occDate, date: occDate }, now)) && occDate !== d && !isSkippedOccurrence(e as any, occDate)) {
               liveUpcomingEvents.push({
                 ...e,
                 id: `${e.id}-occ-${occDate}`,

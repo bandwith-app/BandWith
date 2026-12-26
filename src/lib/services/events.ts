@@ -7,6 +7,7 @@ import { EVENT_MEMBER_COLUMNS, getEventMemberMoney, withMoney, readWithMoney } f
 import { EVENT_PUBLIC_COLUMNS, attachEventPrivate, getEventPrivate, privateFieldsOf } from './eventPrivate';
 import { readAllPages } from './allPages';
 import { todayLocal, toLocalDateString } from '../dates';
+import { byNextNight, nextNight, NIGHT_COLUMNS, toCome } from '../nextNight';
 import { t } from '@/lib/i18n';
 import { errorFrom, isOfflineError, isServerUnreachable } from '@/lib/offline/networkErrors';
 import { mergeRecurrenceRule, sameCadence, sameEnd } from '../recurrenceSkips';
@@ -259,8 +260,6 @@ export const getUpcomingEvents = async (
   limit: number = 10
 ): Promise<{ data: Event[] | null; error: Error | null }> => {
   try {
-    const today = todayLocal();
-    
     let query = supabase
       .from('events')
       .select(`
@@ -271,10 +270,10 @@ export const getUpcomingEvents = async (
           logo_url
         )
       `)
-      .gte('event_date', today)
+      .or(toCome())
       .neq('status', 'cancelled')
       .order('event_date', { ascending: true })
-      .limit(limit);
+      .limit(500);
 
     if (bandId) {
       query = query.eq('band_id', bandId);
@@ -284,7 +283,10 @@ export const getUpcomingEvents = async (
 
     if (error) throw error;
 
-    return { data: await attachEventPrivate((data || []) as any[]), error: null };
+    // One that repeats is on its next night, and marked so: it is not repeated from there again.
+    const coming = byNextNight((data || []) as any[]).slice(0, limit)
+      .map(({ night, ...e }) => (night && night !== String(e.event_date).slice(0, 10) ? { ...e, event_date: night, occurrence_of: e.id } : e));
+    return { data: await attachEventPrivate(coming as any[]), error: null };
   } catch (error: any) {
     return { data: null, error };
   }
@@ -947,7 +949,6 @@ export const getEventStats = async (
     const currentYear = year || new Date().getFullYear();
     const startOfYear = `${currentYear}-01-01`;
     const endOfYear = `${currentYear}-12-31`;
-    const today = todayLocal();
     
     const now = new Date();
     const currentMonth = now.getMonth();
@@ -957,14 +958,16 @@ export const getEventStats = async (
     const prevMonthStart = toLocalDateString(new Date(now.getFullYear(), currentMonth - 1, 1));
     const prevMonthEnd = toLocalDateString(new Date(now.getFullYear(), currentMonth, 0));
 
-    const { data: rows, error } = await supabase
+    // What repeats may have begun in a year before: it is still to come.
+    const { data: read, error } = await supabase
       .from('events')
-      .select('id, status, event_date, event_type, currency')
+      .select(`id, status, event_type, currency, ${NIGHT_COLUMNS}`)
       .eq('band_id', bandId)
-      .gte('event_date', startOfYear)
-      .lte('event_date', endOfYear);
+      .or(`and(event_date.gte.${startOfYear},event_date.lte.${endOfYear}),is_recurring.eq.true`);
 
     if (error) throw error;
+    const rows = ((read || []) as any[]).filter((r) => r.event_date >= startOfYear && r.event_date <= endOfYear);
+    const toBePlayed = byNextNight((read || []) as any[], now).filter((r) => r.night >= startOfYear && r.night <= endOfYear);
     // Codex rev 2 #6: sums in the band's currency; a gig in another one apart.
     const bandCurrency = bandCurrencyIfActive(bandId)
       ?? ((await supabase.from('bands').select('pricing_currency').eq('id', bandId).maybeSingle()).data as { pricing_currency?: string | null } | null)?.pricing_currency
@@ -1001,7 +1004,7 @@ export const getEventStats = async (
     }
 
     // Upcoming confirmed gigs only (exclude past gigs & rehearsals)
-    const upcomingConfirmedGigs = confirmedGigs.filter(e => e.event_date >= today);
+    const upcomingConfirmedGigs = toBePlayed.filter(e => (e.status === 'confirmed' || e.status === 'completed') && e.event_type !== 'rehearsal');
 
     const stats = {
       totalEvents: events?.length || 0,
@@ -1009,7 +1012,7 @@ export const getEventStats = async (
       totalRevenue: yearFees.total,
       otherRevenue: yearFees.other,
       currency: bandCurrency,
-      upcomingEvents: events?.filter(e => e.event_date >= today && e.status !== 'cancelled').length || 0,
+      upcomingEvents: toBePlayed.filter(e => e.status !== 'cancelled').length,
       revenueChange,
     };
 
@@ -1050,7 +1053,7 @@ export const getMemberPersonalStats = async (
     // Query user's event_memberships
     let query = supabase
       .from('event_members')
-      .select('event_id, status, events!inner(band_id, event_date, status, event_type, created_by, currency)')
+      .select(`event_id, status, events!inner(band_id, status, event_type, created_by, currency, ${NIGHT_COLUMNS})`)
       .eq('user_id', userId);
 
     if (year) {
@@ -1081,6 +1084,8 @@ export const getMemberPersonalStats = async (
       r.events?.event_type !== 'rehearsal'
     );
     const upcomingConfirmed = confirmed.filter(r => (r.events?.event_date || '') >= today);
+    // One that repeats is still to come; its fee is the row's, on its own day.
+    const stillToCome = confirmed.filter(r => r.events?.event_date && nextNight(r.events, now));
     const pastConfirmed = confirmed.filter(r => (r.events?.event_date || '') < today);
 
     // Review M3 (180): sums in the band's currency, as getEventStats; a band gig saved in another
@@ -1102,7 +1107,7 @@ export const getMemberPersonalStats = async (
     if (prevMonth > 0) revenueChange = Math.round(((curMonth - prevMonth) / prevMonth) * 100);
     else if (curMonth > 0) revenueChange = 100;
 
-    return { data: { totalEarned, confirmedFee, pendingFee, revenueChange, confirmedCount: upcomingConfirmed.length, otherEarned: earned.other }, error: null };
+    return { data: { totalEarned, confirmedFee, pendingFee, revenueChange, confirmedCount: stillToCome.length, otherEarned: earned.other }, error: null };
   } catch (error: any) {
     return { data: null, error };
   }

@@ -7,7 +7,8 @@ import { supabase } from '../supabase';
 import { gigLabel } from '../deleteImpact';
 import { isGone } from '../heldDeletes';
 import { t } from '../i18n';
-import { todayLocal } from '../dates';
+import { isCancelledStatus } from '../eventStatus';
+import { nextNight, NIGHT_COLUMNS, toCome, type NightRow } from '../nextNight';
 import type { DeletedUses, DeletedWhat, UsedSince } from '../liveOutbox';
 import type { EventGearKit, GearKit, GearKitItemLink } from '../gearKits';
 
@@ -46,22 +47,20 @@ const str = (v: unknown): string => (typeof v === 'string' ? v : '');
 async function coming(column: 'id' | 'setlist_id', ids: string[]): Promise<UsesNow> {
   const out: UsesNow = { by: [], names: {} };
   const unique = [...new Set(ids)];
-  const today = todayLocal();
   for (let i = 0; i < unique.length; i += 100) {
     const found = await rows(
       supabase
         .from('events')
-        .select('id, title, event_date, status, is_recurring, recurrence_rule')
+        .select(`id, title, status, ${NIGHT_COLUMNS}`)
         .in(column, unique.slice(i, i + 100))
-        .or(`event_date.gte.${today},event_date.is.null,is_recurring.eq.true`),
+        .or(`${toCome()},event_date.is.null`),
     );
     for (const e of found) {
-      const day = str(e.event_date).slice(0, 10);
-      const until = e.is_recurring ? str((e.recurrence_rule as { until?: unknown } | null)?.until).slice(0, 10) || today : day || today;
-      if (/^cancell?ed$/i.test(str(e.status)) || (day < today && until < today)) continue;
+      const night = nextNight(e as NightRow);
+      if (night === null || isCancelledStatus(str(e.status))) continue;
       const key = `gig:${str(e.id)}`;
       out.by.push(key);
-      out.names[key] = gigLabel({ title: str(e.title) || t('Untitled'), date: e.is_recurring ? '' : day });
+      out.names[key] = gigLabel({ title: str(e.title) || t('Untitled'), date: night });
     }
   }
   return out;

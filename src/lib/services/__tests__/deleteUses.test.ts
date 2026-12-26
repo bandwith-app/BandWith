@@ -66,7 +66,7 @@ beforeEach(() => {
       { id: 'g1', title: 'Harbor Hall', event_date: '2099-01-09', status: 'confirmed', setlist_id: null },
       { id: 'g0', title: 'Last summer', event_date: '2020-07-04', status: 'confirmed', setlist_id: null },
       { id: 'gx', title: 'Called off', event_date: '2099-02-01', status: 'cancelled', setlist_id: null },
-      { id: 'gr', title: 'Weekly rehearsal', event_date: '2020-07-04', status: 'confirmed', is_recurring: true, recurrence_rule: { freq: 'weekly', until: '2099-06-01' }, setlist_id: null },
+      { id: 'gr', title: 'Weekly rehearsal', event_date: '2020-07-04', status: 'confirmed', is_recurring: true, recurrence_rule: { frequency: 'weekly', until: '2099-06-01' }, setlist_id: null },
     ],
   };
 });
@@ -80,7 +80,7 @@ const CASES: [string, DeletedWhat, string, () => Promise<DeletedUses | null> | D
   ['a song whose setlist is put on a gig', 'song', 's1', () => usesSeen('song', 's1'), () => (event('g1').setlist_id = 'sl1'), { by: ['Harbor Hall (Jan 9)'] }],
   ['a song given its score', 'song', 's1', () => usesSeen('song', 's1'), () => (db.t.song_scores = [{ song_id: 's1', path: 'b1/s1/a.mxl', updated_at: T0 }]), { inside: true }],
   ['a setlist put on a gig', 'setlist', 'sl1', () => usesSeen('setlist', 'sl1'), () => (event('g1').setlist_id = 'sl1'), { by: ['Harbor Hall (Jan 9)'] }],
-  ['a setlist put on a rehearsal that goes on', 'setlist', 'sl1', () => usesSeen('setlist', 'sl1'), () => (event('gr').setlist_id = 'sl1'), { by: ['Weekly rehearsal'] }],
+  ['a setlist put on a rehearsal that goes on', 'setlist', 'sl1', () => usesSeen('setlist', 'sl1'), () => (event('gr').setlist_id = 'sl1'), { by: [expect.stringMatching(/^Weekly rehearsal \(/)] }],
   ['a setlist with a song in another key', 'setlist', 'sl1', () => usesSeen('setlist', 'sl1'), () => (db.t.setlist_songs[0].key = 'Bb'), { inside: true }],
   ['a kit put on a gig', 'kit', 'k1', () => kitSeen(kit, links, []), () => db.t.event_gear_kits.push({ kit_id: 'k1', event_id: 'g1' }), { by: ['Harbor Hall (Jan 9)'] }],
   ['a kit with one more item', 'kit', 'k1', () => kitSeen(kit, links, []), () => db.t.gear_kit_items.push({ kit_id: 'k1', inventory_id: 'i2' }), { inside: true }],

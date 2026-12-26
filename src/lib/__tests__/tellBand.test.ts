@@ -170,6 +170,16 @@ describe('too late to be of use', () => {
     await (await open()).start();
     expect(server.told).toEqual([]);
   });
+  it('a rehearsal that repeats, begun last month: still news; not once the series is over', async () => {
+    Object.assign(server.tables.events[0], { event_date: day(-30), is_recurring: true, recurrence_rule: { frequency: 'weekly', interval: 1 } });
+    await closed();
+    await (await open()).start();
+    expect(server.told).toHaveLength(1);
+    server.tables.events[0].recurrence_rule = { frequency: 'weekly', until: day(-8) };
+    await closed();
+    await (await open()).start();
+    expect(server.told).toEqual([]);
+  });
 });
 
 describe('the app closed before the save itself was answered', () => {

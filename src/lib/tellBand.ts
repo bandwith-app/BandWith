@@ -9,6 +9,7 @@
  */
 import { deviceAccount, isDeviceAccount } from './deviceAccount';
 import { dropHeld, hold, kept, type Held, type HeldOp, type ToHold } from './heldWrites';
+import { nextNight, NIGHT_COLUMNS, type NightRow } from './nextNight';
 import { isNoAnswer, isOfflineError, isServerUnreachable } from './offline/networkErrors';
 import { sessionUserId } from './sessionUser';
 import { songFieldsChanged, type SetlistChange, type SongField } from './setlistChanges';
@@ -68,19 +69,14 @@ export const sendSongUpdated = (n: Extract<BandNews, { what: 'song' }>): Promise
 const send = (news: BandNews): PromiseLike<Sent> => (news.what === 'setlist' ? sendSetlistSaved(news) : sendSongUpdated(news));
 
 const inOrder = (songs: Placed[]) => songs.map((s, i) => [s.set_number ?? 1, i, s.song_id] as const).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(([set, , id]) => `${set}:${id}`).join(' ');
-const today = () => {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-};
 
 /** Read before it goes: saved at all, the song still there, the gig not over. Throws: it can't be read now. */
 async function stillNews(news: BandNews, userId: string): Promise<boolean> {
   if (news.what === 'setlist') {
     if (news.eventId) {
-      const { data, error } = await supabase.from('events').select('event_date').eq('id', news.eventId).maybeSingle();
+      const { data, error } = await supabase.from('events').select(NIGHT_COLUMNS).eq('id', news.eventId).maybeSingle();
       if (error) throw error;
-      const day = (data as { event_date?: string | null } | null)?.event_date;
-      if (!data || (day && String(day).slice(0, 10) < today())) return false;
+      if (!data || nextNight(data as NightRow) === null) return false;
     }
     if (!news.want) return true;
     const { data, error } = await supabase.from('setlist_songs').select('song_id, set_number, position').eq('setlist_id', news.setlistId).order('set_number', { ascending: true }).order('position', { ascending: true });

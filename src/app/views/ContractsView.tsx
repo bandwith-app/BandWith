@@ -41,11 +41,13 @@ import {
   contractOfGig,
   contractClient,
   gigFill,
+  gigOnNight,
   gigWithClient,
   gigMovedTo,
   moveDateInTextChecked,
   relinkGig,
   riderOfGig,
+  type GigDate,
   type GigFill,
   type QuoteTerms,
 } from '@/lib/contractForm';
@@ -358,7 +360,7 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
   /** "Keep it as it is" is on the device, not in the state: this shows it. */
   const [, setKeptTick] = useState(0);
   /** 12-20 #170: the linked gigs' dates (gig id → date). */
-  const [gigDates, setGigDates] = useState<Record<string, string | null>>({});
+  const [gigDates, setGigDates] = useState<Record<string, GigDate>>({});
   /** 12-20 #166: the signed copy being attached (contract id). */
   const [attachingId, setAttachingId] = useState<string | null>(null);
   const attachInput = React.useRef<HTMLInputElement>(null);
@@ -381,7 +383,8 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
     sendingContract ? `send:${sendingContract.id}` : showCreateModal ? `form:${editingId ?? draftSlot ?? ''}` : viewingContract ? `view:${viewingContract.id}` : null,
   );
   const listedGig = linkableEvents.find((e) => e.id === formEventId) ?? null;
-  const formGig = (gigNow && gigNow.id === formEventId ? gigNow.gig : null) ?? listedGig;
+  const formGigNow = (gigNow && gigNow.id === formEventId ? gigNow.gig : null) ?? listedGig;
+  const formGig = formGigNow && gigOnNight(formGigNow, formEventDate);
   /** "Keep this date" was chosen on this document for the day its gig has now: that isn't asked again, nor put in. Another date or gig picked here ends it, as saving does. */
   const keptDate = (() => {
     const row = editingId ? editingRow.current : null;
@@ -1583,7 +1586,7 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
   /** What a saved contract's gig or quote says now and it doesn't, in words; its date alone has its own card (#170). */
   const docChanges = (c: Contract): string[] => {
     if (isRider(c) || c.status === 'signed' || !gigNow || gigNow.id !== c.event_id) return [];
-    const now = gigNow.gig ? factsOfGig(gigNow.gig, gigNow.terms) : null;
+    const now = gigNow.gig ? factsOfGig(gigOnNight(gigNow.gig, c.event_date), gigNow.terms) : null;
     const text = c.content ?? '';
     const known = overOf(c);
     const was = overOrText(c);
@@ -1615,7 +1618,7 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
           fullWidth={false}
           className={cn(WRAP_MD, light ? undefined : 'text-sheet-foreground')}
           onClick={() => {
-            keepOver(userId, bandId, c.id, { ...overOrText(c), relinked: undefined, textDate: undefined, otherFee: undefined, ...(gigNow?.gig ? factsOfGig(gigNow.gig, gigNow.terms) : {}), ...(gigNow?.terms ? { fee: gigNow.terms.fee, deposit: gigNow.terms.deposit } : {}) });
+            keepOver(userId, bandId, c.id, { ...overOrText(c), relinked: undefined, textDate: undefined, otherFee: undefined, ...(gigNow?.gig ? factsOfGig(gigOnNight(gigNow.gig, c.event_date), gigNow.terms) : {}), ...(gigNow?.terms ? { fee: gigNow.terms.fee, deposit: gigNow.terms.deposit } : {}) });
             setKeptTick((n) => n + 1);
           }}
         >
