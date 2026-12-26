@@ -450,14 +450,27 @@ export function useStageRegia({
           publish({ on: true, playing: false, positionMs: 0, durationMs: null });
           return false;
         }
-        const src = await playableUrl(song.audio);
+        // The row says which song it is; one off the setlist is the song itself.
+        const songId = ctx.current.songs.find((s) => s.id === song.id)?.songId ?? song.id;
+        let src = await playableUrl(song.audio, songId);
         if (!current()) {
           // Nobody takes the copy kept in memory: let it go (a whole recording).
           if (src?.url.startsWith('blob:')) URL.revokeObjectURL(src.url);
           return false;
         }
-        const ok = !!src && (await player.load(src.url));
+        let ok = !!src && (await player.load(src.url));
         if (!current()) return false;
+        // Nothing came from the link: the song's other recording saved here, if its band replaced it.
+        const other = !ok && src && !src.local ? await playableUrl(song.audio, songId, true) : null;
+        if (!current()) {
+          if (other?.url.startsWith('blob:')) URL.revokeObjectURL(other.url);
+          return false;
+        }
+        if (other?.local) {
+          src = other;
+          ok = await player.load(other.url);
+          if (!current()) return false;
+        }
         if (ok) fileRef.current = song.id;
         if (!ok) {
           const known = audioRef.current[song.audio];

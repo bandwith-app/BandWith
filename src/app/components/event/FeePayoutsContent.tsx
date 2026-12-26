@@ -1,6 +1,5 @@
 import React from 'react';
 import { Check, FileText, Lock, Pencil, Plus, X } from '@/app/components/icons';
-import { DotText } from '@/app/components/bw';
 import { IconButton } from '@/app/components/bw/Screen';
 import { PillButton } from '@/app/components/bw/Form';
 import { canCloseUnconfirmed, payoutState } from '@/lib/payouts';
@@ -173,9 +172,9 @@ export const FeePayoutsContent: React.FC<{
       <div className="flex items-end justify-between gap-3 pb-2">
         <div className="flex flex-col gap-1 min-w-0">
           <span className="bw-label-sm">{feeLabel}</span>
-          <DotText text={feeValue} size={32} label={ownPayout?.feeNotRead && feeValue === '-' ? t("Couldn't load this") : feeValue} />
+          <span role={ownPayout?.feeNotRead && feeValue === '-' ? 'img' : undefined} aria-label={ownPayout?.feeNotRead && feeValue === '-' ? t("Couldn't load this") : undefined} className="bw-h1 tabular-nums">{feeValue}</span>
         </div>
-        {isAdmin && onEditFee && <IconButton label={t('Edit fee')} variant="sheet" size="sm" icon={<Pencil />} onClick={onEditFee} />}
+        {isAdmin && onEditFee && <IconButton label={t('Edit fee')} size="sm" icon={<Pencil />} onClick={onEditFee} />}
         {!isAdmin && paidSupported && !ownPayout?.feeNotRead && (ownPaidAt !== undefined || ownPayout) && (
           <PaidBadge paid={ownState ? ownState === 'paid' : !!ownPaidAt} sent={ownState === 'sent'} ahead={gigAhead} />
         )}
@@ -246,7 +245,7 @@ export const FeePayoutsContent: React.FC<{
       )}
 
       {isAdmin && paidSupported && members.length > 0 && dueTotal > 0 && !someNotRead && (
-        <div className={cn('flex items-center justify-between gap-3 rounded-[20px] px-4 py-3', gigAhead ? 'bg-foreground/[0.08]' : 'bg-accent text-accent-foreground')} data-testid="payouts-total">
+        <div className="flex items-center justify-between gap-3 rounded-[20px] px-4 py-3 bg-foreground/[0.08]" data-testid="payouts-total">
           <span className="bw-label-sm">{gigAhead ? `${t('COMING UP')} · ${due.length}` : t('PAYOUTS DUE · {count}', { count: due.length })}</span>
           <span className="bw-label-md tabular-nums">{formatMoney(dueTotal)}</span>
         </div>

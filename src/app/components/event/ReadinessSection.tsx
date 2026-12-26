@@ -1,7 +1,6 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { Check, ChevronDown, Minus } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
-import { Tag } from '@/app/components/bw/Screen';
 import { DotCheckbox } from '@/app/components/ui/DotCheckbox';
 import { useT } from '@/lib/i18n';
 import { haptic } from '@/lib/haptics';
@@ -10,7 +9,7 @@ import { spot, useSpotAsk } from '@/lib/spotlight';
 import { getIsNetworkOnline } from '@/lib/offline/useNetworkStatus';
 import { ActionSheet } from '@/app/components/bw/Sheets';
 import type { NeededOn, NeededSaved } from './edit/useOverviewEdit';
-import { SectionTitle } from './parts';
+import { SectionTitle, StatusWord } from './parts';
 
 type T = ReturnType<typeof useT>;
 
@@ -235,11 +234,11 @@ export const ReadinessSection: React.FC<{
                       {readinessItemLabel(item, t)}
                       {item.done && open && <span className="sr-only">. {t('Done')}</span>}
                     </span>
-                    {canAct && <Tag variant="accent">{t('To do')}</Tag>}
+                    {canAct && <StatusWord tone="wait" className="text-foreground">{t('To do')}</StatusWord>}
                   </>
                 )}
               </span>
-              {!item.done && !skipped && !canAct && <Tag variant="accent">{t('To do')}</Tag>}
+              {!item.done && !skipped && !canAct && <StatusWord tone="wait" className="text-foreground">{t('To do')}</StatusWord>}
             </>
           );
           return (

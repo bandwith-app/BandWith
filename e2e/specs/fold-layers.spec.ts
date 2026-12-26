@@ -116,10 +116,11 @@ test.describe('Duo Laptop pose: screens off the fold', () => {
       });
       await app.page.getByRole('button', { name: app.t('Change'), exact: true }).first().click();
       await app.page.getByRole('radio', { name: app.t("I can't"), exact: true }).first().click();
-      const dismiss = app.page.getByRole('button', { name: app.t('Dismiss notification') });
-      await expect(dismiss).toBeVisible();
+      // 2.0: an answer can be taken back, so its toast has Undo where it had the X.
+      const undo = app.page.locator('.bw-toast').getByRole('button', { name: app.t('Undo'), exact: true });
+      await expect(undo).toBeVisible();
       await app.page.waitForTimeout(600);
-      await dismiss.click();
+      await undo.click();
       await expect(app.page.locator('.bw-toast')).toHaveCount(0);
       const frames = await app.page.evaluate(() => {
         const w = window as unknown as { __toastFrames: number[][]; __toastStop?: boolean };

@@ -86,7 +86,7 @@ const SectionEdit: React.FC<{ label: string; ariaLabel?: string; onClick: () => 
     type="button"
     onClick={onClick}
     aria-label={ariaLabel}
-    className="h-9 px-1 shrink-0 bw-button-sm inline-flex items-center gap-1.5 text-muted-foreground hover:text-foreground cursor-pointer"
+    className="relative after:absolute after:inset-x-0 after:-inset-y-1.5 after:content-[''] h-9 px-1 shrink-0 bw-button-sm inline-flex items-center gap-1.5 text-muted-foreground hover:text-foreground cursor-pointer"
   >
     <Pencil className="w-3.5 h-3.5" />
     {label}
@@ -434,7 +434,8 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
             </PillButton>
           )}
           {isAdmin && !rider && !riderUnread && state.createAndShareRider && (
-            <PillButton size="sm" fullWidth={false} loading={busy === 'send'} disabled={!!busy} onClick={() => run('send', firstSendNow)}>
+            // Black: lime is the page's own button, at its bottom (ASPETTO, "What to do").
+            <PillButton size="sm" fullWidth={false} variant="dark" loading={busy === 'send'} disabled={!!busy} onClick={() => run('send', firstSendNow)}>
               <Send className="w-4 h-4" />
               {t('Send to the venue')}
             </PillButton>
@@ -451,7 +452,7 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
               {t('SHARE')}
             </PillButton>
           )}
-          <PillButton size="sm" fullWidth={false} variant="dark" loading={busy === 'pdf'} onClick={() => run('pdf', state.shareRiderPdf)}>
+          <PillButton size="sm" fullWidth={false} variant="outline" loading={busy === 'pdf'} onClick={() => run('pdf', state.shareRiderPdf)}>
             <Download className="w-4 h-4" />
             {t('PDF')}
           </PillButton>
@@ -663,7 +664,7 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
                 type="button"
                 onClick={exportCsv}
                 aria-label={t('Export the input list as CSV')}
-                className="h-9 px-1 shrink-0 bw-button-sm inline-flex items-center gap-1.5 text-muted-foreground hover:text-foreground cursor-pointer"
+                className="relative after:absolute after:inset-x-0 after:-inset-y-1.5 after:content-[''] h-9 px-1 shrink-0 bw-button-sm inline-flex items-center gap-1.5 text-muted-foreground hover:text-foreground cursor-pointer"
               >
                 <Download className="w-3.5 h-3.5" />
                 CSV
