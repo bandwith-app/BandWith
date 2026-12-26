@@ -54,6 +54,14 @@ export const InboxRow: React.FC<InboxRowProps> = ({
 }) => {
   const t = useT();
   const card = useCardOpen(onOpen);
+  // A button that turns into something else under the keyboard (the poll's dates, once read; an answer
+  // given) would drop the focus out of the inbox: it stays on the row.
+  const row = React.useRef<HTMLDivElement>(null);
+  const held = !!row.current?.contains(document.activeElement);
+  React.useLayoutEffect(() => {
+    if (!held || !row.current || row.current.contains(document.activeElement)) return;
+    (row.current.querySelector<HTMLElement>('[data-row-answers] button:not([disabled])') ?? row.current.querySelector<HTMLElement>('[data-card-primary]'))?.focus({ preventScroll: true });
+  });
   const over: Record<OverWhy, string> = {
     cancelled: t('Canceled'),
     past: t('This date has passed'),
@@ -81,6 +89,7 @@ export const InboxRow: React.FC<InboxRowProps> = ({
   return (
     <div
       {...card}
+      ref={row}
       data-inbox-row={state.kind}
       className={cn(
         '@container w-full rounded-[24px] text-foreground',
@@ -135,7 +144,7 @@ export const InboxRow: React.FC<InboxRowProps> = ({
           </div>
         )}
         {asking && (
-          <div className="min-w-0 @min-[560px]:w-[280px] @min-[560px]:shrink-0">
+          <div data-row-answers className="min-w-0 @min-[560px]:w-[280px] @min-[560px]:shrink-0">
             {state.kind === 'ask' ? (
               <AnswerPair ask={state.ask} subject={title} given={given} onAnswer={onAnswer} onUndo={onUndo} onNote={onNote} />
             ) : state.kind === 'poll' && state.poll && poll ? (
