@@ -62,8 +62,8 @@ export const page: ChannelPage = {
       {
         title: 'One-screen composers',
         tag: 'Tablet',
-        body: 'A new gig, rehearsal or quote is one screen of numbered cards with a live preview beside them.',
-        ui: { shot: 'ipad-gig-composer', device: 'tablet', region: [0.03, 0.6, 0, 0.5], alt: 'A new gig on a tablet: numbered cards for the event, the date and time, the venue and the lineup on one screen' },
+        body: 'A new gig, rehearsal or quote is one screen: the form, the extras and a live preview, side by side.',
+        ui: { shot: 'ipad-gig-composer', device: 'tablet', region: [0.03, 0.6, 0, 0.5], alt: 'A new gig on a tablet: the event, the date and time, the venue and the lineup on one screen' },
       },
     ],
     groups: [
@@ -78,7 +78,7 @@ export const page: ChannelPage = {
         label: 'How it behaves',
         items: [
           { title: 'Back does what you expect', line: 'Android’s Back closes the top layer first. On the web, Escape and the browser’s Back do the same.' },
-          { title: 'What still needs signal', line: 'Quotes, contracts, invites, payments, new song files. A chat message typed offline waits: Waiting for connection.' },
+          { title: 'What still needs signal', line: 'Quotes, contracts, invites, payments, polls, song files. A chat message typed offline waits: Waiting for connection.' },
         ],
       },
     ],

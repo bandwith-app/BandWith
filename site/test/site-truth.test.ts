@@ -136,7 +136,7 @@ describe('findings 2, 3, 4: Home says Your turn, payouts go Mark as sent, Sent, 
     const old = /Action center|MARK ALL AS PAID|Mark all as paid|Review payouts|View payout|View Analytics|tick(s|ed)? (each|them|off)|togglePaid|markAllPaid/;
     for (const [what, s] of Object.entries({ money, moneyDemo, answers, home, channels: JSON.stringify(CHANNELS), hero: read('src/content/heroUi.ts') })) expect(s, what).not.toMatch(old);
     expect(money).toMatch(/Your turn on Home shows Payouts due/);
-    expect(money).toMatch(/Sent until the musician taps Received, then Paid/);
+    expect(money).toMatch(/Sent until the musician taps Received\./);
     // The client pays first: nobody can be marked as paid before (12-26, 2.0).
     expect(money).toMatch(/Until the client has paid, Home says Still to collect/);
     expect(money + moneyDemo).not.toMatch(/Payouts locked|SHARES LOCKED|shares stay locked/);

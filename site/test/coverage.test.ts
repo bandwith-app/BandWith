@@ -39,7 +39,7 @@ const FEATURES: [string, string, RegExp[]][] = [
   ['final balance (#229)', 'quotes-contracts', [/FINAL BALANCE/, /Mark deposit received/, /Mark as paid/, /Stripe/]],
   ['opt-in usage statistics in the apps (#238)', 'privacy', [/Anonymous usage statistics/]],
   // Release d3515141 (11-22). Labels as the app shows them (src/lib/i18n, English source).
-  ['the click over Bluetooth (#274)', 'stage', [/same click over Bluetooth/]],
+  ['the beat light over Bluetooth (#274)', 'stage', [/same beat light over Bluetooth/]],
   ['live without signal: say yes once (#267, #269)', 'stage', [/Say yes once/, /next 7 days/]],
   ['who is ready offline, Remind (#269)', 'stage', [/Offline: 4 of 5 members ready/, /Remind/]],
   ['changes wait for signal (#270, #271)', 'devices', [/changes waiting for signal/, /Settings › Offline & live/, /next 7 days/, /Wi-Fi only/]],

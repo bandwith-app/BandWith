@@ -35,7 +35,7 @@ export const HOME_ANSWERS: QA[] = [
   },
   {
     q: 'How does a band share one calendar?',
-    a: 'In BandWith, gigs, rehearsals and quotes share one month calendar for the whole band. An admin books a gig on one page, and every musician on the lineup gets the date, the venue, the call times and their own fee.',
+    a: 'In BandWith, gigs, rehearsals and quotes share one calendar for the whole band. An admin books a gig on one page, and every musician on the lineup gets the date, the venue, the call times and their own fee.',
   },
   {
     q: 'Can band members see each other’s fees?',
@@ -69,7 +69,7 @@ export const ANSWERS: Record<string, QA[]> = {
   'quotes-contracts': [
     {
       q: 'How do I send a quote for a gig?',
-      a: 'In BandWith, tap Create, then New quote: client and event type, the lineup from your pricing sheet, then date and venue. Save & share builds the PDF and sends a personal link by WhatsApp, text message or email.',
+      a: 'In BandWith, tap Create, then New quote: client and event type, the lineup from your pricing sheet, then date and venue. Look over the PDF, page by page, and send a personal link by email, WhatsApp or text message.',
     },
     {
       q: 'Does the client need an account to accept a quote?',
@@ -83,11 +83,15 @@ export const ANSWERS: Record<string, QA[]> = {
       q: 'Do band members know about a gig before the client confirms?',
       a: 'They see a hold, not the quote. When an admin saves a quote in BandWith, every member gets a Possible gig row under Your turn on Home. Answer opens the card, Possible gig – keep the date free, with the day, time and place, and I’m free or I can’t. No client and no fee. If the quote falls through, they’re told the date is free again.',
     },
+    {
+      q: 'What if I change a quote after the client accepted it?',
+      a: 'BandWith keeps what the client accepted and shows you what is different now. You can keep the accepted version, or ask the client about the change with the same link. Until they answer, the PDF and the contract carry what they said yes to.',
+    },
   ],
   money: [
     {
       q: 'How do I keep track of what the band owes each musician?',
-      a: 'In BandWith you set each musician’s fee on the gig, or Fee to be discussed until it’s agreed. After the show, once the client has paid in full, Home lists Payouts due: the admin taps Mark as sent, the payout reads Sent, and it is Paid when the musician taps Received.',
+      a: 'In BandWith you set each musician’s fee on the gig, or Fee to be discussed until it’s agreed. After the show, once the client has paid in full, Home lists Payouts due: the admin taps Mark as sent, and the payout reads Sent until the musician taps Received.',
     },
     {
       q: 'Can a gig be confirmed before the fee is agreed?',
@@ -155,11 +159,11 @@ export const ANSWERS: Record<string, QA[]> = {
     },
     {
       q: 'Does Live work without internet?',
-      a: 'Yes. Say yes once and the BandWith phone apps keep the setlists of your next 7 days on the phone, with lyrics, chords and your notes. With no signal, the leader’s phone keeps the band on the same song, the same count-in and the same visual click over Bluetooth, with no pairing. The web app has no Bluetooth and no automatic download: a browser keeps a gig you opened readable, and the band’s sync needs the internet.',
+      a: 'Yes. Say yes once and the BandWith phone apps keep the setlists of your next 7 days on the phone, with lyrics, chords and your notes. With no signal, the leader’s phone keeps the band on the same song, the same count-in and the same beat light over Bluetooth, with no pairing. The web app has no Bluetooth and no automatic download: a browser keeps a gig you opened readable, and the band’s sync needs the internet.',
     },
     {
-      q: 'Is the Live click an audible metronome?',
-      a: 'No. The BandWith click is visual only: a glow flashes around the edge of every phone on the beat, brighter on one, as a tempo reference. It isn’t meant for in-ear monitors. It lives in Options, for rehearsals. To start a song there is the count-in, which can add a click sound in headphones.',
+      q: 'Does Live have a metronome?',
+      a: 'It has one you see, not one you hear. The beat light in BandWith Live is a glow around the edge of every phone on the beat, brighter on one, as a tempo reference. It isn’t meant for in-ear monitors. It lives in Options, for rehearsals. To start a song there is the count-in, which can add a click sound in headphones.',
     },
     {
       q: 'How does the band count in a song?',
@@ -195,7 +199,7 @@ export const ANSWERS: Record<string, QA[]> = {
     },
     {
       q: 'How do I invite musicians to the band?',
-      a: 'In BandWith, open Band members and tap Invite member, then type a name or an email. Anyone not on BandWith gets an email, a link and a code, valid for seven days and renewed once for seven more. Nobody joins without saying yes.',
+      a: 'In BandWith, open Members and tap Invite member, then type a name or an email. Anyone not on BandWith gets an email, a link and a code, valid for seven days and renewed once for seven more. Nobody joins without saying yes.',
     },
     {
       q: 'Can BandWith track the band’s gear?',
@@ -209,7 +213,7 @@ export const ANSWERS: Record<string, QA[]> = {
     },
     {
       q: 'What does a sub see?',
-      a: 'A BandWith sub sees only the request: date, times, venue, city, role and the fee offered. The street address arrives after they say yes. Nothing else of the band.',
+      a: 'A BandWith sub sees only the request: date, times, venue, city, role and the fee offered. After they say yes, they also get the street address, that gig’s setlist and the rehearsals made for it. Nothing else of the band.',
     },
     {
       q: 'Can I export or delete my data?',
