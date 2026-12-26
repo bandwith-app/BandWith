@@ -86,7 +86,7 @@ test('@smoke Band details: no field or button rests under the dock', async ({ ap
   await openHub(app);
   const band = app.page.getByRole('region', { name: app.t('Current band') });
   await band.getByRole('button', { name: app.t('Edit band details'), exact: true }).click();
-  const form = app.page.getByRole('form', { name: app.t('Edit band details') });
+  const form = app.page.getByRole('dialog', { name: app.t('Edit band details') });
   await expect(form.getByRole('button', { name: app.t('Save changes') })).toBeVisible();
   await app.page.evaluate(() => document.fonts.ready);
   // The page has finished opening.

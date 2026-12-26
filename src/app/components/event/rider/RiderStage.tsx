@@ -161,7 +161,7 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
   const [deleted, setDeleted] = useState<DeletedLayout | null>(null);
   // Delete and New layout sit at the bottom of a tall editor: what they show
   // (Undo, the new name) is at its top, so the card's head comes into view.
-  const plotHead = useRef<HTMLDivElement>(null);
+  const plotHead = useRef<HTMLSpanElement>(null);
   const [plotShown, setPlotShown] = useState(0);
   const showPlot = () => setPlotShown((n) => n + 1);
   useLayoutEffect(() => {
@@ -570,9 +570,12 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
   );
 
   const plotCard = (
-    <section className={cn('rounded-[24px] p-4 flex flex-col gap-3', 'bg-card')} aria-label={t('Stage plot')}>
-      {/* The margins keep it clear of the fixed header, with room for the Undo under it. */}
-      <div ref={plotHead} className="flex flex-col gap-3 empty:hidden scroll-mb-48 scroll-mt-[calc(var(--safe-top,0px)+88px)]">
+    <section className={cn('relative rounded-[24px] p-4 flex flex-col gap-3', 'bg-card')} aria-label={t('Stage plot')}>
+      {/* Where the card starts, always laid out: with one layout left the head below is empty, and so hidden,
+          and a hidden box can't be scrolled to. The margins keep it clear of the fixed header, with room for
+          the head and the Undo under it. */}
+      <span ref={plotHead} aria-hidden data-plot-top className="absolute top-0 left-0 w-px h-px scroll-mb-60 scroll-mt-[calc(var(--safe-top,0px)+88px)]" />
+      <div className="flex flex-col gap-3 empty:hidden">
         {/* In the page its title is above the card; in the tablet's columns, and on the Duo's Display, it is in it. */}
         {(layout === 'board' || fold) && (
           <CardHead
