@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { BwSheet } from '@/app/components/bw/Screen';
 import { FormError, PillButton, PillField, Selector } from '@/app/components/bw/Form';
 import { useT } from '@/lib/i18n';
-import { ArrowUpRight, Copy } from '@/app/components/icons';
+import { AlertCircle, ArrowUpRight, Copy } from '@/app/components/icons';
 import { PAYOUT_METHODS, PAYOUT_METHODS_207, PAYOUT_NOTE_MAX, asPayoutMethod, cleanPayoutNote, type PayoutDetails, type PayoutMethod } from '@/lib/payouts';
 import { payAction, payAmount } from '@/lib/payLinks';
 import { openExternal } from '@/lib/nativeFiles';
@@ -200,8 +200,9 @@ export const PayoutSheet: React.FC<{
     >
       <div className="dark flex flex-col gap-4">
         {old && (
-          <p role="status" className="bw-body-sm text-warning">
-            {oldLine}
+          <p role="status" className="flex items-start gap-2 bw-body-sm">
+            <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden />
+            <span className="min-w-0">{oldLine}</span>
           </p>
         )}
         {lines && lines.length > 0 ? (

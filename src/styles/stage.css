@@ -280,11 +280,10 @@
 :root:has(.bw-stage) .bw-offline-bar {
   z-index: 187;
 }
-/* On stage the bar takes Live's dark look, not the bright warning strip: it is the one offline
+/* On stage the black bar goes quieter, with a hairline under it: it is the one offline
    message there (Live's own tags step aside while it shows), quiet on an OLED-black screen while
    everything works from the phone (audit 12-15 C-13). Back online keeps its green moment. */
-:root:has(.bw-stage) .bw-offline-bar.bg-warning {
-  background-color: #000;
+:root:has(.bw-stage) .bw-offline-bar.bg-black {
   color: rgba(255, 255, 255, 0.8);
   box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.15);
 }

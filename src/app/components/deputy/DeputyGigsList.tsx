@@ -48,11 +48,11 @@ const feedUrl = (key: string | null | undefined, kind: 'gig' | 'feed') =>
   deputyCalendarUrl(SUPABASE_URL, key, getLocale(), kind);
 
 type Tone = 'yes' | 'wait' | 'no' | 'off';
-const TONE_COLOR: Record<Tone, string> = {
-  yes: 'var(--success)',
-  wait: 'var(--warning)',
-  no: 'var(--destructive-solid)',
-  off: 'currentColor',
+const TONE_DOT: Record<Tone, string> = {
+  yes: 'bg-success',
+  wait: 'bw-dot-wait',
+  no: 'bg-destructive-solid',
+  off: 'bg-current opacity-40',
 };
 
 /**
@@ -229,7 +229,7 @@ export const DeputyGigCard: React.FC<{
         </h2>
         {rehearsal && forTitle && <p className="bw-body-sm text-muted-foreground">{t('For {gig}', { gig: forTitle })}</p>}
         <p className="flex items-center gap-2 bw-label-sm" role="status">
-          <span aria-hidden="true" className="w-2 h-2 rounded-full shrink-0" style={{ background: TONE_COLOR[status.tone], opacity: status.tone === 'off' ? 0.4 : 1 }} />
+          <span aria-hidden="true" className={cn('w-2 h-2 rounded-full shrink-0', TONE_DOT[status.tone])} />
           {status.label}
         </p>
       </div>

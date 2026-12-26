@@ -146,7 +146,7 @@ interface ContractsViewProps {
 const STATUS_DOT: Record<ContractStatus, string> = {
   draft: 'bg-accent-past',
   sent: 'bg-info',
-  viewed: 'bg-warning',
+  viewed: 'bw-dot-wait',
   signed: 'bg-success',
   expired: 'bg-destructive',
 };
@@ -176,7 +176,7 @@ const useStatusLabel = (rider = false) => {
 const StatusLine: React.FC<{ contract: Contract; status: ContractStatus; words: string }> = ({ contract, status, words }) => (
   <p className="flex items-start gap-2 bw-body-sm font-medium" data-testid="doc-status">
     <span
-      className={cn('w-2 h-2 mt-1.5 rounded-full shrink-0', changedAfterSending(contract) ? 'bg-warning' : STATUS_DOT[isRider(contract) && status === 'viewed' ? 'sent' : status] ?? 'bg-muted-foreground')}
+      className={cn('w-2 h-2 mt-1.5 rounded-full shrink-0', changedAfterSending(contract) ? 'bw-dot-wait' : STATUS_DOT[isRider(contract) && status === 'viewed' ? 'sent' : status] ?? 'bg-muted-foreground')}
       aria-hidden
     />
     <span className="min-w-0 [overflow-wrap:anywhere]">{words}</span>
@@ -1644,7 +1644,7 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
                   className={cn('flex flex-col gap-3 p-4 rounded-[16px] min-w-0', light ? 'bg-card text-card-foreground' : 'bg-sheet-foreground/[0.08]')}
                 >
                   <p className="flex items-start gap-2 bw-body-md [overflow-wrap:anywhere]">
-                    <AlertTriangle className="w-[18px] h-[18px] shrink-0 mt-0.5 text-warning" aria-hidden />
+                    <AlertTriangle className="w-[18px] h-[18px] shrink-0 mt-0.5" aria-hidden />
                     {t('The gig moved to {date}.', { date: formatContractDate(moved, intlLocale()) })}
                   </p>
                   {/* Review H2: long labels (de, es, fr, it) wrap instead of running out at 320 px. */}
@@ -1667,7 +1667,7 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
             {/* 12-20 #168: edited after the client got it. */}
             {changedAfterSending(c) && (
               <p data-testid="changed-after-sending" className={cn('flex items-start gap-2 p-4 rounded-[16px] bw-body-md [overflow-wrap:anywhere]', light ? 'bg-card text-card-foreground' : 'bg-sheet-foreground/[0.08]')}>
-                <AlertTriangle className="w-[18px] h-[18px] shrink-0 mt-0.5 text-warning" aria-hidden />
+                <AlertTriangle className="w-[18px] h-[18px] shrink-0 mt-0.5" aria-hidden />
                 {t('Changed after sending: the client still has the version sent before.')}
               </p>
             )}
@@ -1881,7 +1881,7 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
                       <StatusLine contract={contract} status={status} words={statusWords(contract, today, t)} />
                       {moved && (
                         <p className="flex items-center gap-1.5 bw-body-sm font-medium">
-                          <AlertTriangle className="w-4 h-4 shrink-0 text-warning" aria-hidden />
+                          <AlertTriangle className="w-4 h-4 shrink-0" aria-hidden />
                           {t('The gig moved to {date}.', { date: formatContractDate(moved, intlLocale()) })}
                         </p>
                       )}

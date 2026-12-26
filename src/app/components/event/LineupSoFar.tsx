@@ -8,8 +8,8 @@ import { readinessItemLabel } from '@/app/components/event/ReadinessSection';
 
 const DOT: Record<LineupStatus, string> = {
   in: 'bg-success',
-  maybe: 'bg-warning',
-  pending: 'bg-warning',
+  maybe: 'bw-dot-wait',
+  pending: 'bw-dot-wait',
   out: 'bg-destructive',
 };
 

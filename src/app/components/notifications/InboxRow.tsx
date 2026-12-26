@@ -111,7 +111,7 @@ export const InboxRow: React.FC<InboxRowProps> = ({
             )}
             {alsoThatDay && (
               <span className="flex items-start gap-1.5 bw-body-sm text-foreground" data-testid="inbox-conflict">
-                <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-warning" aria-hidden />
+                <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden />
                 <span className="min-w-0">{t('Also that day: {what}', { what: alsoThatDay })}</span>
               </span>
             )}
@@ -126,7 +126,7 @@ export const InboxRow: React.FC<InboxRowProps> = ({
         {onTellAdmins && (
           <div className="flex flex-wrap items-center justify-between gap-3 min-w-0" data-card-ignore data-testid="inbox-untold">
             <span className="flex items-start gap-2 bw-body-sm text-foreground min-w-0">
-              <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-warning" aria-hidden />
+              <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden />
               <span className="min-w-0">{t('The admins weren’t told yet')}</span>
             </span>
             <PillButton size="md" variant="outline" fullWidth={false} className="ml-auto" onClick={onTellAdmins} aria-label={`${t('Try again')}: ${title}`}>

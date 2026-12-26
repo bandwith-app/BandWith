@@ -122,65 +122,6 @@ export interface ConfirmedGig {
   timeline: { loadIn: string; soundCheck: string; show: string };
 }
 
-// Events data
-export const EVENTS_DATA: EventItem[] = [
-  { 
-    id: 1, 
-    title: "Corporate Gala", 
-    status: "TENTATIVE", 
-    date: "2026-01-20", 
-    time: "19:00", 
-    location: "Hilton Milan", 
-    price: "500", 
-    members: ["GB", "CE"],
-    color: "bg-yellow-100 text-yellow-700"
-  },
-  { 
-    id: 2, 
-    title: "Wedding - Trs", 
-    status: "QUOTE", 
-    date: "2026-01-26", 
-    time: "15:30", 
-    location: "Villa Erba", 
-    price: "4,840", 
-    members: [],
-    color: "bg-blue-100 text-blue-700"
-  },
-  { 
-    id: 3, 
-    title: "Private Party", 
-    status: "TENTATIVE", 
-    date: "2026-01-26", 
-    time: "16:00", 
-    location: "Terrazza Aperol", 
-    price: "2,000", 
-    members: ["GB", "CE"],
-    color: "bg-yellow-100 text-yellow-700"
-  },
-  { 
-    id: 4, 
-    title: "Vino Tasting", 
-    status: "TENTATIVE", 
-    date: "2026-01-26", 
-    time: "15:30", 
-    location: "Tarallucci", 
-    price: "500", 
-    members: ["GB", "CE"],
-    color: "bg-yellow-100 text-yellow-700"
-  },
-  { 
-    id: 5, 
-    title: "Jazz Night", 
-    status: "CONFIRMED", 
-    date: "2026-02-26", 
-    time: "21:00", 
-    location: "Blue Note", 
-    price: "2,000", 
-    members: ["CE", "GB", "JT"],
-    color: "bg-green-100 text-green-700"
-  },
-];
-
 export const PENDING_EVENTS_BY_DATE: PendingEventGroup[] = [
   {
     date: "2026-01-20",

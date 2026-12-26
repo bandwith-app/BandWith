@@ -89,11 +89,11 @@ export interface ResolvedMember {
   leftBand?: boolean;
 }
 
-export const MEMBER_STATUS: Record<ResolvedMember['status'], { label: string; color: string }> = {
-  confirmed: { label: 'CONFIRMED', color: 'var(--success)' },
-  pending: { label: 'PENDING', color: 'var(--warning)' },
-  maybe: { label: 'MAYBE', color: 'var(--warning)' },
-  declined: { label: 'DECLINED', color: 'var(--destructive-solid)' },
+export const MEMBER_STATUS: Record<ResolvedMember['status'], { label: string; dot: string }> = {
+  confirmed: { label: 'CONFIRMED', dot: 'bg-success' },
+  pending: { label: 'PENDING', dot: 'bw-dot-wait' },
+  maybe: { label: 'MAYBE', dot: 'bw-dot-wait' },
+  declined: { label: 'DECLINED', dot: 'bg-destructive-solid' },
 };
 
 /** A quote's availability check: the answer is about the date only. */
@@ -131,7 +131,7 @@ export const MemberRow: React.FC<{
   };
   const base = MEMBER_STATUS[member.status] || MEMBER_STATUS.pending;
   const status = member.leftBand
-    ? { label: t('NOT IN THE BAND'), color: 'var(--muted-foreground)' }
+    ? { label: t('NOT IN THE BAND'), dot: 'bg-muted-foreground' }
     : availability
       ? { ...base, label: AVAILABILITY_LABEL[member.status] || base.label }
       : base;
@@ -154,7 +154,7 @@ export const MemberRow: React.FC<{
       <span
         className={cn('inline-flex items-center gap-2 bw-label-sm shrink-0', declined && 'text-destructive')}
       >
-        <span className="w-2 h-2 rounded-full" style={{ backgroundColor: status.color }} />
+        <span aria-hidden className={cn('w-2 h-2 rounded-full', status.dot)} />
         {shownLabel[status.label] ?? status.label}
       </span>
     </span>

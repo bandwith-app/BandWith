@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowUpRight, ChevronDown } from '@/app/components/icons';
+import { AlertCircle, ArrowUpRight, ChevronDown } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
 import { haptic } from '@/lib/haptics';
 import { useT } from '@/lib/i18n';
@@ -35,8 +35,9 @@ export const DetailTile: React.FC<{
         <span className="bw-label-xs text-muted-foreground min-w-0 [overflow-wrap:anywhere]">{label}</span>
         <Arrow className="w-3.5 h-3.5 shrink-0 -mt-0.5 text-muted-foreground" aria-hidden />
       </span>
-      <span className={cn('[font-family:var(--font-display)] font-bold text-[17px] leading-[1.1] tracking-[-0.02em] [overflow-wrap:anywhere] @max-[80px]:text-[15px]', warn && 'text-warning')}>
-        {value ?? '…'}
+      <span className={cn('[font-family:var(--font-display)] font-bold text-[17px] leading-[1.1] tracking-[-0.02em] [overflow-wrap:anywhere] @max-[80px]:text-[15px]', warn && 'flex items-start gap-1.5')}>
+        {warn && value && <AlertCircle className="w-4 h-4 shrink-0 mt-px" aria-hidden />}
+        {warn ? <span className="min-w-0">{value ?? '…'}</span> : (value ?? '…')}
       </span>
     </button>
   );

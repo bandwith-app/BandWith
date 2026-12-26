@@ -1289,7 +1289,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
               <Fact data-testid="date-going">{t('{done} of {total} in', { done: event.goingCount ?? 0, total })}</Fact>
             )}
             {event._isPendingSync && (
-              <span className="bw-label-xs h-5 px-2 rounded-full inline-flex items-center gap-1 bg-warning text-warning-foreground">
+              <span className="bw-label-xs h-5 px-2 rounded-full inline-flex items-center gap-1 bg-[color-mix(in_srgb,currentColor_12%,transparent)]">
                 <RefreshCw className="w-2.5 h-2.5 animate-spin" aria-hidden /> {t('Sync')}
               </span>
             )}
@@ -1332,7 +1332,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
               onClick={(e) => { e.stopPropagation(); setWarningPopoverId(null); onEventClick(event); }}
             >
               <div className="flex items-center justify-between gap-1.5 mb-2 pb-1.5 border-b border-border">
-                <span className="bw-label-xs text-warning">{t('Missing info')}</span>
+                <span className="bw-label-xs">{t('Missing info')}</span>
                 <span className="bw-label-xs text-muted-foreground flex items-center gap-0.5">{t('Edit')} <ArrowUpRight className="w-3 h-3" /></span>
               </div>
               <div className="flex flex-col gap-0.5">
@@ -1349,7 +1349,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
                       onEventClick(event);
                     }}
                   >
-                    <span className="w-1.5 h-1.5 rounded-full bg-warning shrink-0" />
+                    <span className="w-1.5 h-1.5 rounded-full bg-current shrink-0" />
                     <span className="bw-body-sm flex-1">{w.label}</span>
                     {canEdit && <ArrowUpRight className="w-3 h-3 shrink-0 text-muted-foreground" aria-hidden />}
                   </button>

@@ -111,3 +111,13 @@ describe('the bar’s height, published', () => {
     expect(height()).not.toBe(before);
   });
 });
+
+describe('the bar’s own look', () => {
+  it('offline and not sent: black with white words, never a warning color', () => {
+    render(<OfflineBanner isOnline={false} wasOffline={false} />);
+    const bar = screen.getByRole('status');
+    expect(bar.className).toContain('bg-black text-white');
+    expect(bar.className).not.toMatch(/warning/);
+    expect(bar.querySelector('svg')).toBeTruthy();
+  });
+});

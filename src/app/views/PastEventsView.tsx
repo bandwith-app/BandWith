@@ -348,7 +348,7 @@ export const PastEventsView: React.FC<PastEventsViewProps> = ({
                     </span>
                     {pay && !isCancelledGig(event) ? (
                       <span className="flex items-center gap-1.5 shrink-0">
-                        <span className={cn('w-2 h-2 rounded-full', sentOnly ? 'bg-warning' : isPaid ? 'bg-success' : 'bg-destructive')} aria-hidden />
+                        <span className={cn('w-2 h-2 rounded-full', sentOnly ? 'bw-dot-wait' : isPaid ? 'bg-success' : 'bg-destructive')} aria-hidden />
                         <span className="bw-label-xs">{statusLabel}</span>
                       </span>
                     ) : statusLabel ? (

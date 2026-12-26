@@ -1,4 +1,5 @@
 import React from 'react';
+import { cn } from '@/app/components/ui/utils';
 import { Capacitor } from '@capacitor/core';
 import { Bell, InstrumentIcon, Loader2, Mail, MessageCircle, MessageSquare } from '@/app/components/icons';
 import { BwSheet, Tag } from '@/app/components/bw/Screen';
@@ -550,18 +551,10 @@ export const AskDeputySheet: React.FC<{
                       <span className="flex items-center gap-2 bw-label-sm">
                         <span
                           aria-hidden="true"
-                          className="w-2 h-2 rounded-full shrink-0"
-                          style={{
-                            background:
-                              req.status === 'available'
-                                ? 'var(--success)'
-                                : req.status === 'unavailable'
-                                  ? 'var(--destructive-solid)'
-                                  : req.status === 'cancelled'
-                                    ? 'currentColor'
-                                    : 'var(--warning)',
-                            opacity: req.status === 'cancelled' ? 0.4 : 1,
-                          }}
+                          className={cn(
+                            'w-2 h-2 rounded-full shrink-0',
+                            req.status === 'available' ? 'bg-success' : req.status === 'unavailable' ? 'bg-destructive-solid' : req.status === 'cancelled' ? 'bg-current opacity-40' : 'bw-dot-wait',
+                          )}
                         />
                         {t(deputyStatusLabel(req))}
                       </span>
