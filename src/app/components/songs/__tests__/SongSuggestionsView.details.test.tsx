@@ -42,7 +42,7 @@ describe('a key / tempo / length suggestion, for the admin', () => {
     const onDone = vi.fn();
     render(<SuggestionDetail s={suggestion} song={song} isAdmin isMine={false} onBack={vi.fn()} onDone={onDone} />);
     const rows = screen.getByRole('list', { name: 'Key, tempo or length' });
-    expect(rows.textContent).toContain('Bb');
+    expect(rows.textContent).toContain('B♭');
     expect(rows.textContent).toContain('C');
     expect(rows.textContent).toContain('96');
     expect(screen.getByText('Since the spring')).toBeTruthy();

@@ -1,4 +1,6 @@
 import React from 'react';
+import { AccText } from '@/app/components/ui/Accidentals';
+import { drawnKey } from '@/lib/accidentalShapes';
 import { subWaits } from '@/lib/subHome';
 import { spot } from '@/lib/spotlight';
 import { ArrowRight, CalendarPlus, MapPin, Loader2 } from '@/app/components/icons';
@@ -500,13 +502,13 @@ function DeputySetlist({ songs, title }: { songs: DeputySetlistSong[]; title?: s
         {songs.map((song, i) => {
           const n = song.set ?? 1;
           const head = many && (i === 0 || (songs[i - 1].set ?? 1) !== n);
-          const meta = [song.artist, song.key, song.bpm ? `${song.bpm} BPM` : null].filter(Boolean).join(' · ');
+          const meta = [song.artist, song.key && drawnKey(song.key), song.bpm ? `${song.bpm} BPM` : null].filter(Boolean).join(' · ');
           return (
             <React.Fragment key={`${i}-${song.title}`}>
               {head && <li className="bw-label-sm text-muted-foreground pt-1">{t('Set {n}', { n })}</li>}
               <li className="flex flex-col min-w-0">
                 <span className="bw-body-sm font-semibold [overflow-wrap:anywhere]">{song.title}</span>
-                {meta && <span className="bw-label-sm text-muted-foreground normal-case [overflow-wrap:anywhere]">{meta}</span>}
+                {meta && <span className="bw-label-sm text-muted-foreground normal-case [overflow-wrap:anywhere]"><AccText text={meta} /></span>}
               </li>
             </React.Fragment>
           );

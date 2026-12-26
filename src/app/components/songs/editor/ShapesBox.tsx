@@ -113,12 +113,13 @@ export const ShapeButton: React.FC<{ chord: string; own?: ShapeMap; onDraw: (cho
       </button>
     );
   return (
-    <button type="button" data-draw-shape={chord} onClick={() => onDraw(chord)} className="min-h-14 pl-2 pr-4 py-1.5 rounded-[14px] bg-card text-card-foreground inline-flex items-center gap-3 text-left self-start shrink-0">
+    <button type="button" data-draw-shape={chord} onClick={() => onDraw(chord)} className="min-h-14 pl-2 pr-4 py-1.5 rounded-[14px] bg-card text-card-foreground inline-flex items-center gap-3 text-left self-start shrink-0 max-w-full">
       <span className="w-9 shrink-0 flex items-center justify-center">{shape ? <ChordDiagram shape={shape} size={36} /> : <Plus className="w-5 h-5" aria-hidden />}</span>
       <span className="bw-h3 normal-case shrink-0">
         <ChordToken token={chord} />
       </span>
-      <span className="min-w-0 bw-body-md">{t('Draw its shape')}</span>
+      {/* Big text on a phone: the pencil says it, and Color stays beside it. */}
+      <span className="min-w-0 bw-body-md [.bw-large-text_&]:sr-only">{t('Draw its shape')}</span>
       <Pencil className="w-4 h-4 shrink-0" aria-hidden />
     </button>
   );

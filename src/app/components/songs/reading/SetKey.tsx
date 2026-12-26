@@ -4,12 +4,12 @@ import { PillButton } from '@/app/components/bw/Form';
 import { AccText } from '@/app/components/ui/Accidentals';
 import { TransposeControl } from '@/app/components/ui/Transpose';
 import { cn } from '@/app/components/ui/utils';
+import { drawnKey } from '@/lib/accidentalShapes';
 import { useT } from '@/lib/i18n';
 import { ownKeyOf, setKeyAt, setShift } from '@/lib/songPage/setKeys';
 import { semitoneLabel, transposeKey } from '@/lib/transpose';
 
-/** "Ebm" → "E♭m": drawn with the app's own flat and sharp. */
-export const drawnKey = (key: string) => key.replace(/^([A-G])b/, '$1♭').replace(/^([A-G])#/, '$1♯');
+export { drawnKey };
 
 /** "D, 2 semitones up from C": the key a setlist plays, said whole. */
 export const useSetKeySpoken = () => {

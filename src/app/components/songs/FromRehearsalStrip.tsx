@@ -11,6 +11,8 @@ import { useBandNotes } from '@/app/components/event/useBandNotes';
 import { PractiseNoteRow, shortDay } from '@/app/components/dashboard/ToPractiseCard';
 import { noteHeadline } from '@/app/components/dashboard/RehearsalNotes';
 import { openSuggestChange } from '@/lib/services/songSuggestions';
+import { AccText } from '@/app/components/ui/Accidentals';
+import { drawnKey } from '@/lib/accidentalShapes';
 import { updateSong } from '@/lib/services/songs';
 import { lrcTimesFor, SONG_SAVED } from '@/lib/songEdit';
 import type { LineTiming } from '@/lib/lineTiming';
@@ -19,7 +21,7 @@ import { openToPractise } from '@/lib/toPractisePage';
 import { ChevronDown, ChevronRight } from '@/app/components/icons';
 
 const changeLabel = (c: SongChange, t: ReturnType<typeof useT>) =>
-  c.kind === 'tempo' ? t('{bpm} BPM', { bpm: c.bpm }) : t('Key: {key}', { key: c.key });
+  c.kind === 'tempo' ? t('{bpm} BPM', { bpm: c.bpm }) : t('Key: {key}', { key: drawnKey(c.key) });
 
 /**
  * The song page (plan A3): "From rehearsals", the band's open notes on this
@@ -106,11 +108,13 @@ export const FromRehearsalStrip: React.FC<{
                     onClick={() => change(n, c)}
                     className="min-h-11 px-3 rounded-full bw-label-sm border border-border disabled:opacity-60"
                   >
-                    {state === 'done'
-                      ? t('Saved: {what}', { what: changeLabel(c, t) })
-                      : isAdmin
-                        ? t('Set on the song: {what}', { what: changeLabel(c, t) })
-                        : t('Suggest to the band: {what}', { what: changeLabel(c, t) })}
+                    <AccText
+                      text={state === 'done'
+                        ? t('Saved: {what}', { what: changeLabel(c, t) })
+                        : isAdmin
+                          ? t('Set on the song: {what}', { what: changeLabel(c, t) })
+                          : t('Suggest to the band: {what}', { what: changeLabel(c, t) })}
+                    />
                   </button>
                   {state === 'error' && <span className="bw-body-sm text-destructive">{t('Not saved')}</span>}
                   <span className="sr-only">{noteHeadline(n, t, lyrics)}</span>

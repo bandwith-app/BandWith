@@ -51,7 +51,7 @@ describe('the first yes is booked (253)', () => {
     expect(screen.getByText("You're booked")).toBeTruthy();
     const list = screen.getByRole('list', { name: 'Setlist' });
     expect(within(list).getByText('Superstition')).toBeTruthy();
-    expect(within(list).getByText('Stevie Wonder · Ebm · 100 BPM')).toBeTruthy();
+    expect(list).toHaveTextContent('Stevie Wonder · E♭m · 100 BPM');
     expect(within(list).getByText('Set 2')).toBeTruthy();
   });
 

@@ -51,7 +51,10 @@ export const SideRow: React.FC<React.HTMLAttributes<HTMLDivElement>> = ({ classN
   React.useEffect(look);
   // The one in use comes whole into view, clear of the fades.
   const [on, setOn] = React.useState('');
-  React.useEffect(() => setOn(row.current?.querySelector('[aria-pressed="true"]')?.textContent ?? ''));
+  React.useEffect(() => {
+    const el = row.current?.querySelector('[aria-pressed="true"]');
+    setOn(el?.getAttribute('aria-label') ?? el?.textContent ?? '');
+  });
   React.useEffect(() => {
     const el = row.current;
     const chip = on && el?.querySelector('[aria-pressed="true"]');
