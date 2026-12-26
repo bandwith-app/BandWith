@@ -102,7 +102,8 @@ describe('Live v2 in Laptop pose (the Duo folded like a laptop): the song up, th
     const d = within(deck()!);
     expect(deck()!.querySelector('[data-v2-now-next]')).not.toBeNull();
     expect(deck()!.querySelector('[data-v2-section-map]')).not.toBeNull();
-    expect(d.getByText('Next song 02 Valerie · Drums starts: drum fill · 1 bar')).toBeTruthy();
+    expect(d.getByText('02 Valerie')).toBeTruthy();
+    expect(d.getByText('Drums starts: drum fill · 1 bar')).toBeTruthy();
     expect(deck()!.querySelector('[data-v2-transport]')).not.toBeNull();
     // One transport only: the deck's (none left under the fold split).
     expect(document.querySelectorAll('[data-v2-transport]')).toHaveLength(1);
@@ -111,6 +112,23 @@ describe('Live v2 in Laptop pose (the Duo folded like a laptop): the song up, th
     const lit = display()!.querySelector('[data-follow-chord="now"] .bw-chord')?.textContent?.trim();
     expect(lit).toBeTruthy();
     expect(deck()!.querySelector('[data-v2-now-next] [aria-label^="Now:"]')).toHaveAttribute('aria-label', `Now: ${lit}`);
+  });
+
+  it('the next song is read from the floor: large, whole, always just over the transport', () => {
+    tabletop();
+    const { rerender } = render(<StageMode title="Gig" dateLabel="Fri" steps={[]} songs={songs} bandId="band-1" live={controls(null)} onClose={vi.fn()} />);
+    const next = () => within(deck()!).getByText('02 Valerie');
+    const stopped = next();
+    expect(stopped.className).toMatch(/bw-h2/);
+    expect(stopped.className).not.toMatch(/truncate/);
+    // In the transport's own block at the bottom: nothing that comes and goes with Play is between them.
+    const bottom = () => deck()!.querySelector('[data-v2-deck-bottom]') as HTMLElement;
+    expect(bottom()).toContainElement(stopped);
+    expect(bottom()).toContainElement(deck()!.querySelector('[data-v2-transport]') as HTMLElement);
+    // Before Play the first chord is there already: the map under it does not jump.
+    expect(deck()!.querySelector('[data-v2-now-next] [data-v2-next-chord]')).toHaveTextContent('C');
+    rerender(<StageMode title="Gig" dateLabel="Fri" steps={[]} songs={songs} bandId="band-1" live={controls(playing(2_500))} onClose={vi.fn()} />);
+    expect(bottom()).toContainElement(next());
   });
 
   it('a song that ran to its end: the place reads as it did before pause in rehearsals', () => {

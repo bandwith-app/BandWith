@@ -1,0 +1,48 @@
+import { test, expect, type App } from '../fixtures';
+import { SEED } from '../support/flows';
+import { openChatTab } from '../support/hub';
+import { brokenTitles, cutText } from '../support/largeText';
+import { openRepertoire, openSong, openSongMenus, songPage } from '../support/songs';
+import { textZoom } from '../support/textZoom';
+
+/**
+ * The phone's text at its largest, enlarged the way the Android app does it (support/textZoom.ts): a title goes
+ * on a new line between its words, never inside one ("SUPERS / TITION"); it gets smaller instead.
+ */
+test.beforeEach(async ({ app }) => {
+  // The app is open already: from here on every page load has the larger text.
+  await textZoom(app.page, 2);
+  await app.page.reload();
+  await expect(app.page.locator('body')).toHaveClass(/bw-large-text/);
+  await app.settle();
+});
+const wholeTitles = (app: App) => expect.poll(() => brokenTitles(app.page)).toEqual([]);
+
+test('@smoke Repertoire and a song page: names whole, the open menu too', async ({ app }) => {
+  await openRepertoire(app);
+  await wholeTitles(app);
+  await openSong(app, 'Superstition');
+  await expect(songPage(app)).toBeVisible();
+  await wholeTitles(app);
+  await openSongMenus(app);
+  await wholeTitles(app);
+});
+
+test('@smoke Chat: the title clear of its buttons, a chat with its name whole', async ({ app }) => {
+  await openChatTab(app);
+  await wholeTitles(app);
+  const head = app.page.locator('[data-tab-head]').filter({ visible: true });
+  if (await head.count()) expect(await cutText(head.first())).toEqual([]);
+  await app.page.getByRole('button', { name: new RegExp(`^${SEED.gigToday}(,|$)`) }).filter({ visible: true }).first().click();
+  await expect(app.page.locator('[data-chat-name]')).toHaveText(SEED.gigToday);
+  await wholeTitles(app);
+});
+
+test('Calendar and Band', async ({ app }) => {
+  await app.tab('Calendar');
+  await app.settle();
+  await wholeTitles(app);
+  await app.tab('Settings');
+  await app.settle();
+  await wholeTitles(app);
+});

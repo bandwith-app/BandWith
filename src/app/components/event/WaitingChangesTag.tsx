@@ -60,7 +60,7 @@ const TAP_44 = "relative after:absolute after:-inset-y-1.5 after:inset-x-0 after
 
 /** The change as it was queued, without what the refused list added to it. */
 function asLiveOp(item: RefusedLiveOp): LiveOp | null {
-  if (item.kind !== 'note' && item.kind !== 'noteDelete' && item.kind !== 'suggestion' && item.kind !== 'order') return null;
+  if (item.kind !== 'note' && item.kind !== 'noteDelete' && item.kind !== 'marks' && item.kind !== 'suggestion' && item.kind !== 'order') return null;
   const { rid: _rid, why: _why, reason: _reason, ...op } = item as RefusedLiveOp & { kind: LiveOp['kind'] };
   return op as LiveOp;
 }
@@ -228,7 +228,7 @@ export const WaitingChangesTag: React.FC<{ userId?: string | null; stage?: boole
           {refused.map((item) => {
             // The words to copy (none for a new order or a deleted note: the label says it).
             const words =
-              item.kind === 'note' || item.kind === 'suggestion' || item.kind === 'gigSetlist' || item.kind === 'eventChange' || item.kind === 'repertoire' || item.kind === 'action'
+              item.kind === 'note' || item.kind === 'marks' || item.kind === 'suggestion' || item.kind === 'gigSetlist' || item.kind === 'eventChange' || item.kind === 'repertoire' || item.kind === 'action'
                 ? refusedText(item, t)
                 : '';
             const what =
@@ -240,6 +240,8 @@ export const WaitingChangesTag: React.FC<{ userId?: string | null; stage?: boole
                     ? t('New song order')
                     : item.kind === 'noteDelete'
                       ? t('Deleting one of my notes')
+                      : item.kind === 'marks'
+                      ? t('Your pencil on a song')
                       : item.kind === 'eventChange' || item.kind === 'action'
                         ? t('Gig or rehearsal change')
                         : item.kind === 'repertoire'

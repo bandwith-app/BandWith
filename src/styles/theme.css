@@ -85,6 +85,10 @@
   --accent-personal: #FF0066;
   --accent-personal-fg: #000000;
   --accent-personal-ink: #C2004E;
+  /* My pencil's highlighter, over the words of a song */
+  --marker-y: #FFE45C;
+  --marker-b: #A5DCFF;
+  --marker-v: #DCC4FF;
   --accent-past: #5C5C5C;
   --accent-past-fg: #FFFFFF;
   --accent-past-ink: #5C5C5C;
@@ -155,6 +159,9 @@
   --accent-rehearsal-ink: #6F95FF;
   --accent-quote-ink: #B3BECB;
   --accent-personal-ink: #FF4D8F;
+  --marker-y: #6B5A00;
+  --marker-b: #0D4F78;
+  --marker-v: #5A3A8C;
   --accent-past-ink: #A3A3A3;
 
   --accent: #D5FB46;

@@ -279,6 +279,8 @@ export const ScoreSheet: React.FC<{
         // Every bit of a phone's width is for the notes; a piano's brace needs a little.
         rules.PageLeftMargin = 1.5;
         rules.PageRightMargin = 0.5;
+        // The whole score: the first part's name stands over the first staff, whole.
+        if (page && names) rules.PageTopMargin = 4;
         if (page) {
           // Two bars and more on a phone's line: less air between notes and between lines.
           rules.VoiceSpacingMultiplierVexflow = 0.65;

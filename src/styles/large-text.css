@@ -144,4 +144,61 @@
   .bw-large-text [data-setlist-row] + * {
     margin-left: 56px;
   }
+
+  /* ── The Chat and Calendar header: as tall as its words, the button beside them ── */
+  .bw-large-text [data-tab-head] {
+    container-type: inline-size;
+    height: auto !important;
+    min-height: 72px;
+  }
+  .bw-large-text [data-tab-head] [data-head-part] {
+    height: auto !important;
+    transform: none !important;
+  }
+  /* What the "?" and New chat leave it. */
+  .bw-large-text [data-chat-title] {
+    font-size: calc(min(44px, (100cqi - 212px) / (var(--longest) * 0.7)) / var(--bw-text-scale)) !important;
+  }
+  .bw-large-text [data-new-chat] {
+    height: auto;
+    min-height: 44px;
+    padding-block: 6px;
+    font-size: min(16px, 21px / var(--bw-text-scale)) !important;
+  }
+
+  /* ── A song's page: its name has the whole line, how to open the menu goes under it ── */
+  .bw-large-text [data-song-head] > div {
+    height: auto !important;
+    min-height: max(60px, calc(var(--head-h, 0px) - var(--safe-top)));
+    padding-block: 6px;
+    row-gap: 6px;
+  }
+  /* Taller than the menu that opens over it: nothing of it shows under the menu's edge. */
+  .bw-large-text [data-song-head][aria-hidden="true"] {
+    visibility: hidden;
+  }
+  .bw-large-text [data-menu="top"] > header {
+    padding-block: calc(var(--safe-top) + 6px) 6px !important;
+  }
+  .bw-large-text [data-song-head] > div:has(> [data-way-in="words"]) {
+    flex-wrap: wrap;
+  }
+  .bw-large-text [data-song-head] > div:has(> [data-way-in="words"]) > :first-child {
+    flex-basis: 100%;
+  }
+  .bw-large-text [data-way-in="words"] {
+    height: auto;
+    min-height: 44px;
+    max-width: 100%;
+    padding-block: 6px;
+  }
+  .bw-large-text [data-way-in="words"] > span {
+    max-width: none;
+  }
+
+  /* ── A title with a word too long for its line (src/lib/wholeWords.ts): smaller, the word whole ── */
+  .bw-large-text [data-whole][data-whole][data-whole] {
+    font-size: var(--bw-whole) !important;
+    transition-property: none;
+  }
 }
