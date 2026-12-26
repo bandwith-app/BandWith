@@ -221,6 +221,7 @@ export const EditorTempo: React.FC<{
                   </div>
                   <div data-editor-step="parts" className="contents">
                     <TrackSectionsField
+                      onTrack={onTrack}
                       bandId={loaded.band_id}
                       isAdmin
                       songId={loaded.id}

@@ -79,6 +79,7 @@ describe('delete-account: round 2', () => {
     expect(folders).toEqual(expect.arrayContaining([
       { bucket: 'song-files', prefix: 'b1' },
       { bucket: 'song-scores', prefix: 'b1' },
+      { bucket: 'song-pages', prefix: 'b1' }, // 336
       { bucket: 'band-branding', prefix: 'b1' },
       { bucket: 'quotes', prefix: 'quotes/b1' },
       { bucket: 'avatars', prefix: 'quotes/b1' },
