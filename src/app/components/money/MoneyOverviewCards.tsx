@@ -1,13 +1,10 @@
 import React, { useState } from 'react';
 import { AlertTriangle, ChevronRight } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
-import { BwSheet, Card } from '@/app/components/bw/Screen';
+import { Card } from '@/app/components/bw/Screen';
 import { FoldCard } from '@/app/components/bw/FoldCard';
 import { ROW_TITLE } from '@/app/components/home/HomeLabel';
 import { MetaLine } from '@/app/components/ui/MetaLine';
-import { LoadFailed } from '@/app/components/bw/LoadFailed';
-import { ActionError } from '@/app/components/bw/SaveStatus';
-import { useLoad } from '@/lib/loadState';
 import { PillButton } from '@/app/components/bw/Form';
 import { useT, intlLocale } from '@/lib/i18n';
 import { currencySymbol, getActiveSymbol } from '@/lib/currency';
@@ -15,11 +12,8 @@ import { moneyWithCents } from '@/lib/gigExpenses';
 import { invoiceNumber } from '@/lib/invoice';
 import { getLocale } from '@/lib/i18n';
 import type { MoneyOverview, MusicianYear, OtherCurrencyTotals, OverviewGigLine, OwingClient, OverviewTotals } from '@/lib/moneyOverview';
-import { fetchLinkedQuote } from '@/app/components/event/QuoteSections';
-import { BalanceRequestSheet } from '@/app/components/quotes/BalanceRequestSheet';
 import { useCardOpen } from '@/app/hooks/useCardOpen';
-import { RemindClientSheet } from './RemindClientSheet';
-import { useWayBack } from '@/app/hooks/useAfterClose';
+import { askWord, canAsk, useAskClient } from './useAskClient';
 
 /**
  * The cards of the money overview in Analytics (plan F6). Admins only: they
@@ -213,67 +207,6 @@ export const ProfitPerGigCard: React.FC<{ gigs: OverviewGigLine[]; year: number;
 // ------------------------------------------------------------------ clients who owe
 
 /**
- * Loads the gig's quote, then opens the existing final balance sheet (a reminder is sent only
- * from there, by hand). "Set up payments" as on the gig (178): the sheet closes, Pricing opens,
- * and (183, review M1) the sheet opens again when Pricing closes, saved or not. While Pricing is
- * open the sheet stays mounted, closed, so what was typed (other payments, note, cash note, due
- * date, ways) is still there on the way back; `resume` tells the sheet it is that way back.
- */
-const BalanceLayer: React.FC<{ client: OwingClient; open: boolean; resume: number; bandId: string; bandName: string; onClose: () => void; onChanged: () => void; onOpenBandSettings?: (afterClose?: () => void) => void; onHide: () => void; onReopen: () => void; onOpenEvent?: (eventId: string) => void }> = ({ client, open, resume, bandId, bandName, onClose, onChanged, onOpenBandSettings, onHide, onReopen, onOpenEvent }) => {
-  const t = useT();
-  // 177: the sheet opens at once. It says it is loading, then shows the balance (in the same
-  // place, review L4), or that the quote did not load, with Try again (never nothing, never
-  // stuck until the page is left). A quote no longer there (deleted, or not visible) says so,
-  // with the gig to open instead (review L5): trying again would not bring it back.
-  const load = useLoad(() => fetchLinkedQuote(client.eventId, client.quoteId ?? undefined), [client.eventId, client.quoteId]);
-  if (load.status !== 'ready' || !load.data) {
-    const gone = load.status === 'ready';
-    return (
-      <BwSheet open={open} onClose={onClose} closeLabel={t('Close sheet')} zIndex={130} overline={t('Admin only')} title={t('Final balance')}>
-        <div className="dark flex flex-col gap-4" aria-busy={load.status === 'loading'} data-testid="balance-loading">
-          {gone ? (
-            <ActionError
-              message={t('This quote is no longer there')}
-              action={onOpenEvent ? { label: t('Open the gig'), onClick: () => { onClose(); onOpenEvent(client.eventId); } } : undefined}
-            />
-          ) : load.status === 'error' ? (
-            <LoadFailed message={t('Couldn’t load the quote')} onRetry={load.retry} />
-          ) : (
-            <p className="bw-label-sm text-muted-foreground">{t('Loading…')}</p>
-          )}
-        </div>
-      </BwSheet>
-    );
-  }
-  return (
-    <BalanceRequestSheet
-      open={open}
-      // The loading sheet was in this place: the balance shows there, without rising again.
-      // Back from Pricing it rises as any sheet.
-      appear={resume > 0}
-      onClose={onClose}
-      quote={load.data}
-      bandId={bandId}
-      bandName={bandName}
-      eventId={client.eventId}
-      onChanged={onChanged}
-      onOpenGig={onOpenEvent ? (eventId) => { onClose(); onOpenEvent(eventId); } : undefined}
-      resume={resume}
-      onOpenPricing={
-        onOpenBandSettings
-          ? () => {
-              onHide();
-              onOpenBandSettings(onReopen);
-            }
-          : undefined
-      }
-    />
-  );
-};
-
-const canAsk = (c: OwingClient) => !!c.quoteId || c.late;
-
-/**
  * A client who owes. A tap anywhere on the row opens the gig (178), where the balance is
  * asked too. The button stays on a row with a quote to send the balance from, and on every late
  * one: with no quote, a message of the admin's own (RemindClientSheet). With no way to open the
@@ -283,7 +216,7 @@ const OwingRow: React.FC<{ c: OwingClient; first: boolean; number: string | null
   const t = useT();
   const openGig = onOpenEvent ? () => onOpenEvent(c.eventId) : undefined;
   const card = useCardOpen(openGig ?? (() => onAsk(c)));
-  const action = c.asked || !c.quoteId ? t('Remind') : t('Ask for the balance');
+  const action = askWord(c, t);
   const asks = canAsk(c);
   const name = c.client || c.title || t('Untitled');
   return (
@@ -340,10 +273,7 @@ export const ClientsOweCard: React.FC<{
   onOpenBandSettings?: (afterClose?: () => void) => void;
 }> = ({ owing, bandId, bandName, onChanged, onOpenEvent, onOpenBandSettings }) => {
   const t = useT();
-  // Review M1: the client whose balance sheet is mounted, whether it shows (closed while Pricing is open), and the way back from Pricing.
-  const [balance, setBalance] = useState<{ client: OwingClient; open: boolean; resume: number } | null>(null);
-  const ask = (c: OwingClient) => setBalance((b) => ({ client: c, open: true, resume: b?.client.eventId === c.eventId ? b.resume : 0 }));
-  const reopen = useWayBack<OwingClient>(`balance:owing:${bandId}`, (c) => setBalance((b) => ({ client: c, open: true, resume: (b?.client.eventId === c.eventId ? b.resume : 0) + 1 })));
+  const { ask, layer } = useAskClient({ bandId, bandName, wayBack: 'owing', onChanged, onOpenEvent, onOpenBandSettings });
   // One total per currency (180).
   const total = sumsByCurrency(owing.map((c) => ({ amount: c.due, currency: c.currency })));
   // The one lime button of the page: the client latest to pay (the list's order).
@@ -363,25 +293,7 @@ export const ClientsOweCard: React.FC<{
           })}
         </ul>
       )}
-      {balance && !balance.client.quoteId && (
-        <RemindClientSheet key={balance.client.eventId} open={balance.open} onClose={() => setBalance(null)} client={balance.client} bandName={bandName} onOpenEvent={onOpenEvent} />
-      )}
-      {balance?.client.quoteId && (
-        <BalanceLayer
-          key={balance.client.eventId}
-          client={balance.client}
-          open={balance.open}
-          resume={balance.resume}
-          bandId={bandId}
-          bandName={bandName}
-          onClose={() => setBalance(null)}
-          onChanged={onChanged}
-          onOpenBandSettings={onOpenBandSettings}
-          onHide={() => setBalance((b) => (b ? { ...b, open: false } : b))}
-          onReopen={() => reopen(balance.client)}
-          onOpenEvent={onOpenEvent}
-        />
-      )}
+      {layer}
     </section>
   );
 };

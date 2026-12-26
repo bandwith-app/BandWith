@@ -23,7 +23,7 @@ const coveredByNav = (app: App) =>
     document
       .querySelectorAll('button,[role=button],a[href],input,textarea,select,[role=tab],[role=option],li')
       .forEach((e) => {
-        if (nav.contains(e) || e.closest('[role=dialog]')) return;
+        if (nav.contains(e) || e.closest('[role=dialog]:not([data-bw-page])')) return;
         const s = getComputedStyle(e);
         if (s.visibility === 'hidden' || s.display === 'none' || Number(s.opacity) === 0) return;
         const r = e.getBoundingClientRect();

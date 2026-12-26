@@ -41,7 +41,7 @@ export interface FindADateModeProps {
   /** Admin: confirm the best option as the rehearsal. */
   onLock?: (optionId: string) => void;
   locking?: boolean;
-  /** "None work": the member can't make any date (Laptop pose: the sheet's own button is under the split). */
+  /** "None of these dates": the member can't make any date (Laptop pose: the sheet's own button is under the split). */
   onNoneWork?: () => void;
   noneWorkOn?: boolean;
   /** A write that failed (273/274): said above the pads, with Try again. */
@@ -245,7 +245,7 @@ export const FindADateMode: React.FC<FindADateModeProps> = ({
           <div className={cn('grid gap-2', showNoneWork && poll && onDetails ? 'grid-cols-2' : 'grid-cols-1')}>
             {showNoneWork && (
               <DeckButton tone="outline" aria-pressed={!!noneWorkOn} onClick={() => { haptic.selection(); onNoneWork?.(); }}>
-                {t('None work')}
+                {t('None of these dates')}
               </DeckButton>
             )}
             {poll && onDetails && (

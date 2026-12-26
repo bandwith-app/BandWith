@@ -1475,6 +1475,11 @@ span.bw-voice-bv[data-voice-cont='true'] {
   outline: 2px solid var(--ring);
   outline-offset: 2px;
 }
+/* A page that opened takes the focus itself: no ring around the whole screen. */
+[data-bw-page]:focus,
+[data-bw-page]:focus-visible {
+  outline: none !important;
+}
 /* Rows inside a rounded, clipped list: the ring sits inside the row. */
 :is(li, tr)[data-card-open]:focus-visible,
 :is(li, tr)[data-card-open]:has([data-card-primary]:focus-visible) { outline-offset: -2px; }

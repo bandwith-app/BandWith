@@ -62,9 +62,9 @@ const payment = (over: Partial<Notification> = {}): Notification =>
   }) as Notification;
 
 describe('which notifications get the money card', () => {
-  it('an accepted quote and a recorded payment do; opened, viewed and messages stay in the inbox', () => {
+  it('an accepted quote does; a payment recorded (2.0: news, nothing to do), opened, viewed and messages stay in the inbox', () => {
     expect(isFinanceAttention(accepted(), admin, NOW)).toBe(true);
-    expect(isFinanceAttention(payment(), admin, NOW)).toBe(true);
+    expect(isFinanceAttention(payment(), admin, NOW)).toBe(false);
     for (const type of ['quote_viewed', 'quote_message', 'quote_declined', 'quote_received', 'event_invite'])
       expect(isFinanceAttention(accepted({ type: type as Notification['type'] }), admin, NOW), type).toBe(false);
   });
@@ -75,15 +75,11 @@ describe('which notifications get the money card', () => {
     expect(isFinanceAttention(accepted({ created_at: ago(24 * (FINANCE_ATTENTION_MAX_AGE_DAYS + 1)) }), admin, NOW)).toBe(false);
   });
 
-  it("the lineup's payment heads-up (no amount) is not one", () => {
-    expect(isFinanceAttention(payment({ data: { event_id: 'e1' } }), admin, NOW)).toBe(false);
-  });
-
   it('shown once: closed or opened, it never comes back on this device', () => {
-    const list = [accepted(), payment()];
-    expect(pendingFinanceAttention(list, { userId: 'me', isAdminOfBand: admin, now: NOW }).map((n) => n.id)).toEqual(['n-pay', 'n-acc']);
-    markFinanceSeen('me', ['n-pay', 'n-acc']);
-    expect([...readFinanceSeen('me')]).toEqual(['n-pay', 'n-acc']);
+    const list = [accepted(), payment(), accepted({ id: 'n-new', created_at: ago(0.5) })];
+    expect(pendingFinanceAttention(list, { userId: 'me', isAdminOfBand: admin, now: NOW }).map((n) => n.id)).toEqual(['n-new', 'n-acc']);
+    markFinanceSeen('me', ['n-new', 'n-acc']);
+    expect([...readFinanceSeen('me')]).toEqual(['n-new', 'n-acc']);
     expect(pendingFinanceAttention(list, { userId: 'me', isAdminOfBand: admin, now: NOW })).toEqual([]);
     // Per person: someone else signing in on the same phone still gets theirs.
     expect(pendingFinanceAttention(list, { userId: 'other', isAdminOfBand: admin, now: NOW })).toHaveLength(2);
@@ -99,10 +95,6 @@ describe('what the card says', () => {
       context: 'Wedding Rossi · Q-2026-0014',
       cta: 'Open the quote',
     });
-  });
-
-  it('a recorded payment: amount in the band currency, the gig, Open finance', () => {
-    expect(financeAttentionView(payment())).toMatchObject({ eyebrow: 'PAYMENT RECEIVED', amount: '$450.00', context: 'Rooftop Party', cta: 'Open finance' });
   });
 
   it('an older notification without the details still reads (amount from the body)', () => {
@@ -133,13 +125,13 @@ describe('the money card', () => {
 
   it('several: one card listing them, each opens its own; the rest wait in the inbox', () => {
     const onOpen = vi.fn();
-    const many = [payment(), accepted(), ...[1, 2, 3].map((i) => accepted({ id: `n-${i}`, data: { accepted_name: `Client ${i}`, total: `€${i}00.00` } }))];
+    const many = [accepted({ id: 'n-0' }), accepted(), ...[1, 2, 3].map((i) => accepted({ id: `n-${i}`, data: { accepted_name: `Client ${i}`, total: `€${i}00.00` } }))];
     render(<Host items={many} onOpen={onOpen} />);
     expect(screen.getByRole('alertdialog', { name: 'While you were away' })).toBeTruthy();
     expect(screen.getByText('5 MONEY UPDATES')).toBeTruthy();
     expect(screen.getAllByRole('listitem')).toHaveLength(4);
     expect(screen.getByText('+1 more in your inbox')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: /^Pinuccio accepted the quote · €302.50/ }));
+    fireEvent.click(screen.getAllByRole('button', { name: /^Pinuccio accepted the quote · €302.50/ })[1]);
     expect(onOpen).toHaveBeenCalledWith(expect.objectContaining({ id: 'n-acc' }));
   });
 

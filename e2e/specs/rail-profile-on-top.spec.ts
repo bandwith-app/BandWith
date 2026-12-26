@@ -58,18 +58,17 @@ test.describe('Duo rail: Open profile puts the Account hub on top', () => {
 
   test('@smoke from a notification', async ({ app }) => {
     await app.editDb((db, { me }) => {
+      // News with no page to open but its own (2.0: the others open the gig, the poll).
       const wedding = db.events.find((e) => e.title === SEED.wedding)!;
-      for (const m of db.event_members) if (m.event_id === wedding.id && m.user_id === me) Object.assign(m, { status: 'pending', responded_at: null });
       db.notifications.push({
-        id: 'e2e00000-0000-4000-8000-0000000f0d58', user_id: me, band_id: wedding.band_id, type: 'event_invite', title: `Gig invitation: ${SEED.wedding}`, body: '',
-        data: { event_id: wedding.id, event_title: SEED.wedding, event_type: 'gig', requires_rsvp: true }, read: false, priority: 'normal', reference_id: wedding.id, reference_type: 'event', created_at: new Date().toISOString(),
+        id: 'e2e00000-0000-4000-8000-0000000f0d58', user_id: me, band_id: wedding.band_id, type: 'event_update', title: 'You are off the lineup: Harbor Social', body: 'An admin took you off this gig.',
+        data: { kind: 'lineup_removed', event_title: 'Harbor Social', event_date: '2026-12-11' }, read: false, priority: 'normal', reference_id: null, reference_type: null, created_at: new Date().toISOString(),
       });
     });
     await openInbox(app);
     // A notification's detail: its own page, or (Book) the page beside the list.
     const detail = app.page.getByRole('button', { name: app.t('Delete notification'), exact: true }).filter({ visible: true });
-    // A gig invitation opens its detail page (the others open their screen).
-    await app.page.locator('[data-inbox-row] [data-card-primary]').filter({ hasText: SEED.wedding, visible: true }).first().click();
+    await app.page.locator('[data-inbox-row] [data-card-primary]').filter({ hasText: 'Harbor Social', visible: true }).first().click();
     await app.settle();
     await expect(detail.first()).toBeVisible();
     await openProfileFromRail(app);
