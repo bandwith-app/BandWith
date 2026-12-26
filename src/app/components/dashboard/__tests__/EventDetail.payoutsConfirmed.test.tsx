@@ -131,8 +131,10 @@ describe('EventDetail: payouts paid and confirmed (221)', () => {
     await vi.waitFor(() => expect(mocks.setGigPaid).toHaveBeenCalledWith('evt-a', true));
     await vi.waitFor(() => expect(mocks.updated).toHaveBeenCalled());
     expect(screen.queryByRole('button', { name: 'Mark all as sent' })).toBeNull();
-    // Nor is paying them the next thing to do on the gig.
-    expect(screen.queryByTestId('ed-primary-bar')).toBeNull();
+    // Nor is paying them the next thing to do on the gig: the client's payment is.
+    const next = within(screen.getByTestId('ed-primary-bar'));
+    expect(next.queryByText('Mark as sent')).toBeNull();
+    expect(next.getByRole('button', { name: 'Fee & payouts', hidden: true })).toBeInTheDocument();
   });
 
   it('no fee set, or to be discussed: nothing to mark as paid', async () => {
