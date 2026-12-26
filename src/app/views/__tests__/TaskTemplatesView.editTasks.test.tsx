@@ -9,7 +9,7 @@
  */
 import React from 'react';
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { render, cleanup, screen, fireEvent, waitFor, act } from '@testing-library/react';
+import { render, cleanup, screen, fireEvent, waitFor, act, within } from '@testing-library/react';
 
 vi.mock('@/lib/supabase', () => ({ supabase: {} }));
 vi.mock('@/lib/haptics', () => ({
@@ -72,7 +72,7 @@ describe('238: a task is corrected and moved', () => {
   it('tap the text to correct it, move Soundcheck up, Save keeps both', async () => {
     render(<TaskTemplatesView onBack={() => {}} bandId="band-1" />);
     fireEvent.click(await screen.findByRole('button', { name: 'Actions for Wedding' }));
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Edit' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
 
     fireEvent.click(await screen.findByRole('button', { name: 'Who and when: Pack teh truck' }));
     const first = screen.getByRole('textbox', { name: 'To-do' }) as HTMLInputElement;
@@ -110,7 +110,7 @@ describe('240: default lists explain themselves', () => {
   it('its menu never changes the original', async () => {
     render(<TaskTemplatesView onBack={() => {}} bandId="band-1" />);
     fireEvent.click(await screen.findByRole('button', { name: 'Actions for Club gig' }));
-    expect(screen.getAllByRole('menuitem').map((x) => x.textContent)).toEqual(['Use on a gig', 'Edit a copy']);
+    expect(within(await screen.findByRole('dialog', { name: 'Options' })).getAllByRole('button').map((x) => x.textContent).filter(Boolean)).toEqual(['Use on a gig', 'Edit a copy']);
   });
 
   it('a member reads the explanation instead of nothing', async () => {
@@ -166,7 +166,7 @@ describe('a list deleted', () => {
   it('goes at once, with Undo; nothing is deleted until its time is over', async () => {
     render(<TaskTemplatesView onBack={() => {}} bandId="band-1" />);
     fireEvent.click(await screen.findByRole('button', { name: 'Actions for Wedding' }));
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Delete' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
     expect(screen.queryByRole('heading', { name: 'Wedding' })).toBeNull();
     act(() => void undoDelete('todo-list:tt-wed'));
     expect(screen.getAllByRole('heading', { level: 3 }).map((x) => x.textContent)).toEqual(['Club gig', 'Wedding']);

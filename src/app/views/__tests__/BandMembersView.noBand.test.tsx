@@ -53,7 +53,7 @@ globalThis.ResizeObserver = class {
 
 import { BandMembersView } from '../BandMembersView';
 
-const loader = () => document.querySelector('.animate-spin');
+const loader = () => document.querySelector('[data-bw-loading]');
 
 beforeEach(() => {
   band.selectedBand = null;

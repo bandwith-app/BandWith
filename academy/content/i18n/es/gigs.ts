@@ -725,7 +725,7 @@ const gigs: AreaText = {
           items: [
             "Toca **COMPARTIR** (en una tablet, **COMPARTIR ENLACE CON EL LOCAL**), o **Compartir enlace del rider**, y envíalo como siempre. Un escenario que aún es una sugerencia se guarda antes (**Escenario guardado. Enlace compartido**), así el local ve el plano y los canales que ves tú.",
             "O toca **PDF** / **Compartir PDF del rider** para tener un archivo. Su primera página es el tech pack ([[tech-pack-and-day-of-show]]).",
-            "Para la mesa del técnico de sonido, toca **CSV** junto a **Lista de canales**.",
+            "Para la mesa del técnico de sonido, toca **CSV** debajo de **Lista de canales**.",
             "El rider muestra **ENVIADO** con la fecha (en una tablet, **ENVIADO AL LOCAL {date}**). La preparación pasa a **Rider v{version} · enviado al local**. Compartir el PDF también cuenta como envío; guardarlo en el teléfono, no.",
           ],
         },
@@ -744,7 +744,7 @@ const gigs: AreaText = {
           type: "roles",
           rows: [
             { role: "admin", text: "Crea y edita todo, también el plano de escenario, en todos los dispositivos, y comparte el enlace. El plano de un concierto pasado es de solo lectura. Si otro admin guardó el escenario mientras editabas, nada se escribe encima: la app muestra quién lo cambió, con **Ver ambos** y **Usar el mío** (tus cambios sobre los suyos)." },
-            { role: "member", text: "Ve el rider, el plano, la lista de canales y quién trae qué en modo solo lectura, y puede usar **Compartir PDF del rider**. Antes de que haya nada preparado: **La banda aún no ha preparado el escenario de este bolo.**" },
+            { role: "member", text: "Ve el rider, el plano, la lista de canales y quién trae qué en modo solo lectura, y puede usar **Compartir PDF del rider**. Solo aparece lo que está rellenado. Antes de que haya algo: **Aún no hay rider. Tus admins lo preparan aquí.**" },
           ],
         },
         {
@@ -793,7 +793,7 @@ const gigs: AreaText = {
           title: "Envíala a la mesa",
           items: [
             "Abre **RIDER Y ESCENARIO** en el concierto.",
-            "Junto a **Lista de canales**, toca **CSV**.",
+            "Debajo de **Lista de canales**, toca **CSV**.",
             "Envía el archivo como siempre, o guárdalo. Lleva el nombre del concierto y tiene una fila por canal: canal, fuente, micro o DI, pie, 48V, quién y notas. El técnico lo abre en una hoja de cálculo o lo carga en la mesa.",
           ],
         },
@@ -814,7 +814,7 @@ const gigs: AreaText = {
           ],
         },
         { type: "note", tone: "privacy", text: "El local lee las notas en su página y en el PDF: no pongas en ellas cachés ni comentarios privados." },
-        { type: "shot", id: "rider-input-list", caption: "La lista de canales de un concierto: pies, 48V y notas para el técnico, con CSV junto a EDITAR LISTA." },
+        { type: "shot", id: "rider-input-list", caption: "La lista de canales de un concierto: pies, 48V y notas para el técnico, con EDITAR LISTA junto al título." },
       ],
     },
     {

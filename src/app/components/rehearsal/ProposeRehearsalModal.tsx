@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
-import { X, Clock, Mail, Send, Loader2 } from '@/app/components/icons';
-import { HeaderAction, IconButton, PillButton, PillField, Selector, Tag, Card, FormError } from '@/app/components/bw';
-import { RailCover } from '@/lib/railActions';
+import { Clock, Mail, Send } from '@/app/components/icons';
+import { PillButton, PillField, Selector, Tag, Card, FormError } from '@/app/components/bw';
+import { BwSheet } from '@/app/components/bw/Screen';
+import { SkeletonRows } from '@/app/components/ui/EmptyState';
 import {
   checkMemberProposalEligibility,
   createMemberRehearsalProposal,
@@ -11,9 +11,7 @@ import {
 } from '@/lib/services/rehearsalPolls';
 import { useT, intlLocale, shortWeekday } from '@/lib/i18n';
 import { userMessage } from '@/lib/userError';
-import { useLeaveGuard } from '@/app/components/bw/LeaveGuard';
 import { ActionError } from '@/app/components/bw/SaveStatus';
-import { useSystemBack } from '@/lib/backStack';
 
 const DAYS_OF_WEEK = [
   { key: 'Mon', label: 'Mon' },
@@ -66,12 +64,6 @@ export const ProposeRehearsalModal: React.FC<ProposeRehearsalModalProps> = ({
 
   // Dec 20 feedback 107: X and Back ask before what was typed is lost.
   const dirty = isOpen && !unsent && (title.trim() !== '' || selectedDays.length > 0 || notes.trim() !== '');
-  const guard = useLeaveGuard({ dirty, busy: submitting, onLeave: onClose });
-  const close = () => guard.leave(onClose);
-  useSystemBack(isOpen, () => {
-    close();
-    return true;
-  });
 
   const sent = () => {
     onShowToast?.(t('Proposal sent to band admin.'), 'success');
@@ -171,161 +163,125 @@ export const ProposeRehearsalModal: React.FC<ProposeRehearsalModalProps> = ({
     }
   };
 
-  if (!isOpen) return null;
+  const asks = !loadingEligibility && eligibility.canPropose;
 
   return (
-    <>
-    <AnimatePresence>
-      <motion.div
-        key="propose-rehearsal"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="propose-rehearsal-title"
-        initial={{ opacity: 0, y: 24 }}
-        animate={{ opacity: 1, y: 0 }}
-        exit={{ opacity: 0, y: 24 }}
-        transition={{ type: 'tween', duration: 0.25, ease: [0.32, 0.72, 0, 1] }}
-        className="bw-pane-detail bw-fold-form fixed inset-0 z-[120] bg-background text-foreground flex flex-col overflow-y-auto"
-      >
-        {/* Figma "Rehearsal / Propose – member": rehearsal-blue header */}
-        <header
-          className="shrink-0 bg-accent-rehearsal text-accent-rehearsal-foreground px-4 pb-5 flex flex-col gap-2"
-          style={{ paddingTop: 'calc(var(--safe-top) + 16px)' }}
-        >
-          <div className="flex items-center gap-3 min-h-11">
-            <p className="flex-1 min-w-0 bw-label-sm truncate">{bandName ? t('For {band}', { band: bandName }) : t('Member request')}</p>
-            <RailCover pane />
-            <HeaderAction pane label={t('Close')} icon={<X />} variant="sheet" onClick={close} />
-          </div>
-          <h1 id="propose-rehearsal-title" className="bw-display-lg [overflow-wrap:anywhere]">
-            {t('Propose rehearsal')}
-          </h1>
-        </header>
-
-        <div
-          className="flex-1 w-full max-w-xl mx-auto px-4 pt-5 flex flex-col gap-4"
-          style={{ paddingBottom: 'calc(var(--safe-bottom) + 24px)' }}
-        >
-          {loadingEligibility ? (
-            <div className="py-16 flex flex-col items-center justify-center gap-3">
-              <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
-              <p className="bw-label-sm text-muted-foreground">{t('Checking weekly proposal quota…')}</p>
-            </div>
-          ) : !eligibility.canPropose ? (
-            // LOCKED STATE: 1 per 7 days reached
-            <div className="flex flex-col gap-4">
-              <Card className="items-start gap-4">
-                <span className="w-14 h-14 rounded-full bg-accent-rehearsal text-accent-rehearsal-foreground flex items-center justify-center">
-                  <Clock className="w-6 h-6" />
-                </span>
-                <div className="flex flex-col gap-2">
-                  <h2 className="bw-h1">{t('Weekly limit reached')}</h2>
-                  <p className="bw-body-md text-muted-foreground">
-                    {t('Band members can send one rehearsal proposal every 7 days, to keep band scheduling focused.')}
-                  </p>
-                </div>
-              </Card>
-
-              {eligibility.nextAvailableDate && (
-                <Card>
-                  <p className="bw-label-sm text-muted-foreground">{t('Next available proposal')}</p>
-                  <div className="flex items-center justify-between gap-3">
-                    <span className="bw-h3">
-                      {eligibility.nextAvailableDate.toLocaleDateString(intlLocale(), {
-                        weekday: 'long',
-                        month: 'short',
-                        day: 'numeric',
-                      })}
-                    </span>
-                    {eligibility.daysRemaining != null && (
-                      <Tag variant="rehearsal">
-                        {eligibility.daysRemaining === 1 ? t('In {count} day', { count: eligibility.daysRemaining }) : t('In {count} days', { count: eligibility.daysRemaining })}
-                      </Tag>
-                    )}
-                  </div>
-                </Card>
-              )}
-
-              <PillButton variant="outline" onClick={onClose} className="mt-2">
-                {t('Close')}
-              </PillButton>
-            </div>
-          ) : (
-            // PROPOSAL FORM
-            <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-
-              {/* Topic / Purpose */}
-              <PillField
-                label={t('Topic')}
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                placeholder={t('e.g. Practice new setlist transitions')}
-                maxLength={100}
-                autoFocus
+    <BwSheet
+      open={isOpen}
+      onClose={onClose}
+      zIndex={120}
+      tone="light"
+      overline={bandName ? t('For {band}', { band: bandName }) : t('Member request')}
+      title={t('Propose rehearsal')}
+      leaveGuard={{ dirty, busy: submitting }}
+      footer={
+        asks ? (
+          // Its error is right above the action (Dec 20 feedback 271).
+          <div className="flex flex-col gap-3">
+            {error && <FormError>{error}</FormError>}
+            {unsent ? (
+              <ActionError
+                message={t('Proposal saved. The admin wasn’t told.')}
+                action={{ label: t('Send it again'), onClick: () => void sendAgain() }}
+                retrying={resending}
               />
+            ) : (
+              <PillButton type="submit" form="propose-rehearsal" loading={submitting} icon={<Send className="w-[18px] h-[18px]" />}>
+                {submitting ? t('Submitting…') : t('Submit to admin')}
+              </PillButton>
+            )}
+          </div>
+        ) : undefined
+      }
+    >
+      {loadingEligibility ? (
+        <SkeletonRows look="plain" count={3} label={t('Checking weekly proposal quota…')} />
+      ) : !eligibility.canPropose ? (
+        // LOCKED STATE: 1 per 7 days reached
+        <div className="flex flex-col gap-4">
+          <Card className="items-start gap-4">
+            <span className="w-14 h-14 rounded-full bg-accent-rehearsal text-accent-rehearsal-foreground flex items-center justify-center">
+              <Clock className="w-6 h-6" />
+            </span>
+            <div className="flex flex-col gap-2">
+              <h2 className="bw-h1">{t('Weekly limit reached')}</h2>
+              <p className="bw-body-md text-muted-foreground">
+                {t('Band members can send one rehearsal proposal every 7 days, to keep band scheduling focused.')}
+              </p>
+            </div>
+          </Card>
 
-              {/* Preferred Days of the Week */}
-              <fieldset className="flex flex-col gap-2">
-                <legend className="bw-label-sm text-muted-foreground mb-2">{t('Preferred days (optional)')}</legend>
-                <div className="flex gap-1.5">
-                  {DAYS_OF_WEEK.map((d) => (
-                    <Selector
-                      key={d.key}
-                      selected={selectedDays.includes(d.key)}
-                      onClick={() => toggleDay(d.key)}
-                      className="flex-1 min-w-0 justify-center px-0"
-                    >
-                      {shortWeekday(d.key)}
-                    </Selector>
-                  ))}
-                </div>
-              </fieldset>
-
-              {/* Optional Notes */}
-              <label className="flex flex-col gap-2 p-4 rounded-[24px] bg-field border border-border focus-within:border-2 focus-within:border-foreground transition-[border-color]">
-                <span className="bw-label-sm text-muted-foreground">{t('Notes or songs (optional)')}</span>
-                <textarea
-                  value={notes}
-                  onChange={(e) => setNotes(e.target.value)}
-                  placeholder={t('e.g. The two new songs and the set endings')}
-                  className="w-full bg-transparent outline-none bw-body-lg text-foreground placeholder:text-muted-foreground/60 min-h-[72px] resize-none"
-                  maxLength={400}
-                />
-              </label>
-
-              {/* Notice */}
-              <div className="flex items-start gap-3 p-4 rounded-[16px] bg-card">
-                <Mail className="w-5 h-5 shrink-0" />
-                <p className="bw-body-sm">
-                  {t('Your proposal goes straight to the band admin. 1 proposal per week.')}
-                </p>
+          {eligibility.nextAvailableDate && (
+            <Card>
+              <p className="bw-label-sm text-muted-foreground">{t('Next available proposal')}</p>
+              <div className="flex items-center justify-between gap-3">
+                <span className="bw-h3">
+                  {eligibility.nextAvailableDate.toLocaleDateString(intlLocale(), {
+                    weekday: 'long',
+                    month: 'short',
+                    day: 'numeric',
+                  })}
+                </span>
+                {eligibility.daysRemaining != null && (
+                  <Tag variant="rehearsal">
+                    {eligibility.daysRemaining === 1 ? t('In {count} day', { count: eligibility.daysRemaining }) : t('In {count} days', { count: eligibility.daysRemaining })}
+                  </Tag>
+                )}
               </div>
-
-              {/* Submit; its error right above it (Dec 20 feedback 271). */}
-              {error && <FormError className="mt-5">{error}</FormError>}
-              {unsent ? (
-                <ActionError
-                  className="mt-5"
-                  message={t('Proposal saved. The admin wasn’t told.')}
-                  action={{ label: t('Send it again'), onClick: () => void sendAgain() }}
-                  retrying={resending}
-                />
-              ) : (
-                <PillButton
-                  type="submit"
-                  loading={submitting}
-                  icon={<Send className="w-[18px] h-[18px]" />}
-                  className="mt-5"
-                >
-                  {submitting ? t('Submitting…') : t('Submit to admin')}
-                </PillButton>
-              )}
-            </form>
+            </Card>
           )}
         </div>
-      </motion.div>
-    </AnimatePresence>
-    {guard.sheet}
-    </>
+      ) : (
+        // PROPOSAL FORM
+        <form id="propose-rehearsal" onSubmit={handleSubmit} className="flex flex-col gap-4">
+          {/* Topic / Purpose */}
+          <PillField
+            label={t('Topic')}
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            placeholder={t('e.g. Practice new setlist transitions')}
+            maxLength={100}
+            autoFocus
+          />
+
+          {/* Preferred Days of the Week */}
+          <fieldset className="flex flex-col gap-2">
+            <legend className="bw-label-sm text-muted-foreground mb-2">{t('Preferred days (optional)')}</legend>
+            <div className="flex flex-wrap gap-x-1.5 gap-y-4">
+              {DAYS_OF_WEEK.map((d) => (
+                <Selector
+                  key={d.key}
+                  selected={selectedDays.includes(d.key)}
+                  onClick={() => toggleDay(d.key)}
+                  className="flex-1 min-w-fit justify-center px-1"
+                >
+                  {shortWeekday(d.key)}
+                </Selector>
+              ))}
+            </div>
+          </fieldset>
+
+          {/* Optional Notes */}
+          <label className="flex flex-col gap-2 p-4 rounded-[24px] bg-field border border-border focus-within:border-2 focus-within:border-foreground transition-[border-color]">
+            <span className="bw-label-sm text-muted-foreground">{t('Notes or songs (optional)')}</span>
+            <textarea
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              placeholder={t('e.g. The two new songs and the set endings')}
+              className="w-full bg-transparent outline-none bw-body-lg text-foreground placeholder:text-muted-foreground/60 min-h-[72px] resize-none"
+              maxLength={400}
+            />
+          </label>
+
+          {/* Notice */}
+          <div className="flex items-start gap-3 p-4 rounded-[16px] bg-card">
+            <Mail className="w-5 h-5 shrink-0" />
+            <p className="bw-body-sm">
+              {t('Your proposal goes straight to the band admin. 1 proposal per week.')}
+            </p>
+          </div>
+        </form>
+      )}
+    </BwSheet>
   );
 };

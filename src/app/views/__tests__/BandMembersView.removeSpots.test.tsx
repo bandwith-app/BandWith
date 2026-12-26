@@ -73,7 +73,7 @@ afterEach(cleanup);
 
 const askRemove = async () => {
   fireEvent.click(await screen.findByRole('button', { name: 'Actions for Jonah R.' }));
-  fireEvent.click(await screen.findByRole('menuitem', { name: /Remove from band/ }));
+  fireEvent.click(await screen.findByRole('button', { name: /Remove from band/ }));
 };
 
 describe('192: removing a member shows the gigs that lose them', () => {
@@ -120,7 +120,7 @@ describe('192: removing a member shows the gigs that lose them', () => {
     await askRemove();
     fireEvent.click(await screen.findByRole('button', { name: 'Cancel' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Actions for Marta C.' }));
-    fireEvent.click(await screen.findByRole('menuitem', { name: /Remove from band/ }));
+    fireEvent.click(await screen.findByRole('button', { name: /Remove from band/ }));
     expect(await screen.findByRole('button', { name: 'Remove' })).toBeTruthy();
     await act(async () => {
       answerJonah({ data: [{ eventId: 'e1', title: 'Club night', date: '2027-01-15', role: 'Bass' }], error: null });

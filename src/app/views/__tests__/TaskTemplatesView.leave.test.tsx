@@ -155,7 +155,7 @@ describe('a list this person may no longer change (219)', () => {
     render(<TaskTemplatesView onBack={vi.fn()} bandId="band-1" />);
     await screen.findByText('Club gig');
     fireEvent.click(screen.getByRole('button', { name: /^Actions for/ }));
-    fireEvent.click(await screen.findByRole('menuitem', { name: 'Edit' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit' }));
     fireEvent.change(await screen.findByLabelText('List name'), { target: { value: 'Festival' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
     return screen.findByRole('alert');

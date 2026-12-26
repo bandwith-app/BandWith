@@ -1,7 +1,7 @@
 import React from 'react';
 import { subWaits } from '@/lib/subHome';
 import { spot } from '@/lib/spotlight';
-import { ArrowRight, CalendarPlus, MapPin, Loader2 } from '@/app/components/icons';
+import { ArrowRight, CalendarPlus, MapPin } from '@/app/components/icons';
 import { PillButton } from '@/app/components/bw/Form';
 import { GigDayCard } from '@/app/components/event/GigDayCard';
 import { BigDate } from '@/app/components/strong/BigDate';
@@ -10,6 +10,8 @@ import { keyLabel } from '@/lib/ireal';
 import { dayMoment, daySteps } from '@/lib/gigDaySteps';
 import { StatusDot, type StatusTone } from '@/app/components/bw/StatusDot';
 import { cn } from '@/app/components/ui/utils';
+import { LoadFailed } from '@/app/components/bw/LoadFailed';
+import { SkeletonRows } from '@/app/components/ui/EmptyState';
 import { dateName, getLocale, intlLocale, useT } from '@/lib/i18n';
 import { parseLocalDate } from '@/lib/dates';
 import { addressWithoutCity } from '@/lib/eventAddress';
@@ -445,18 +447,9 @@ export const DeputyGigsList: React.FC<{
   const t = useT();
   if (gigs == null) {
     return error ? (
-      <div className="flex flex-col gap-3 py-6">
-        <p role="alert" className="bw-body-md text-destructive">{t('Could not load your sub gigs. Try again.')}</p>
-        {onRetry && (
-          <PillButton size="md" variant="outline" fullWidth={false} onClick={onRetry}>
-            {t('Try again')}
-          </PillButton>
-        )}
-      </div>
+      <LoadFailed message={t('Couldn’t load your sub gigs')} onRetry={onRetry} />
     ) : (
-      <div className="flex justify-center py-10">
-        <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" aria-label={t('Loading')} />
-      </div>
+      <SkeletonRows look="cards" lead="date" />
     );
   }
   const { open, closed } = sortDeputyGigs(gigs);

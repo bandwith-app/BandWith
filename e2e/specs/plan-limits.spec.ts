@@ -152,7 +152,7 @@ test.describe('Upgrade nudges (admin)', () => {
     await app.page.getByRole('button', { name: new RegExp(`^${escapeRe(app.t('Members'))} \\(\\d+\\)`) }).first().click();
     await app.settle();
     await app.page.getByRole('button', { name: app.t('Actions for {name}', { name: 'Marta C.' }) }).filter({ visible: true }).first().click();
-    const makeAdmin = app.page.getByRole('menuitem', { name: new RegExp(escapeRe(app.t('Make admin'))) }).filter({ visible: true });
+    const makeAdmin = app.page.getByRole('button', { name: new RegExp(escapeRe(app.t('Make admin'))) }).filter({ visible: true });
     await expect(makeAdmin).toBeEnabled();
     await expect(makeAdmin).toContainText(app.t('Your band’s plan has room for one admin.'));
     await makeAdmin.click();

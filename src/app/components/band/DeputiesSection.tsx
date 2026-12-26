@@ -2,6 +2,7 @@ import { keptRead } from '@/lib/offline/keptCopy';
 import { useBackOnline } from '@/app/hooks/useBackOnline';
 import React from 'react';
 import { AlertCircle, InstrumentIcon, Link, Loader2, Mail, Pencil, Phone, Plus, Trash2, Users } from '@/app/components/icons';
+import { SkeletonRows } from '@/app/components/ui/EmptyState';
 import { UserError, userMessage } from '@/lib/userError';
 import { BwSheet, Card, IconButton, Tag } from '@/app/components/bw/Screen';
 import { ActionError } from '@/app/components/bw/SaveStatus';
@@ -347,9 +348,7 @@ export const DeputiesSection: React.FC<{
       )}
 
       {loading ? (
-        <div className="flex justify-center py-6">
-          <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
-        </div>
+        <SkeletonRows look="cards" lead="circle" count={2} />
       ) : unavailable ? (
         <Card className="gap-1">
           <p className="bw-label-md">{t('Coming with the next update')}</p>

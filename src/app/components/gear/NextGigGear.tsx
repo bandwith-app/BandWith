@@ -5,9 +5,10 @@
  */
 import React, { useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ArrowUpRight, Box, Calendar, Loader2 } from '@/app/components/icons';
+import { ArrowUpRight, Box, Calendar } from '@/app/components/icons';
 import { FitText } from '@/app/components/bw/FitText';
 import { LoadFailed } from '@/app/components/bw/LoadFailed';
+import { SkeletonRows } from '@/app/components/ui/EmptyState';
 import { BigDate } from '@/app/components/strong/BigDate';
 import { HubRow } from '@/app/components/band/hub/HubGroup';
 import { HomeLabel } from '@/app/components/home/HomeLabel';
@@ -94,9 +95,7 @@ export const NextGigGear: React.FC<{
   return (
     <div className="flex flex-col gap-8 pb-4">
       {loading ? (
-        <div className="flex items-center justify-center py-20" role="status" aria-label={t('Loading…')}>
-          <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
-        </div>
+        <SkeletonRows lead="box" />
       ) : !gig ? (
         failed ? (
           <LoadFailed message={t('Couldn’t load your gigs')} onRetry={onRetry} />

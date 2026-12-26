@@ -196,6 +196,7 @@ export const PendingInvitesSection: React.FC<{ bandId: string; inviterName?: str
                   </span>
                   <RowMenu
                     label={t('Actions for {email}', { email: whoOf(inv) })}
+                    name={whoOf(inv)}
                     busy={busy}
                     actions={[
                       { label: inv.status === 'waiting' ? t('Send again') : t('Invite again'), icon: <Send />, run: () => void sendAgain(inv) },

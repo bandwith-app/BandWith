@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { LoadFailed } from '@/app/components/bw/LoadFailed';
 import { useT } from '@/lib/i18n';
 import { shortDay } from '@/lib/pollDay';
 import { PERSON_NAME } from '@/app/components/home/HomeLabel';
@@ -34,12 +35,9 @@ export const PollSubAnswers: React.FC<{
   }, [pollId, tick]);
   if (failed) {
     return (
-      <p className={className}>
-        <span className="bw-body-sm">{t('Couldn’t load the subs’ answers.')}</span>{' '}
-        <button type="button" className="bw-label-sm underline" onClick={() => setTick((n) => n + 1)}>
-          {t('Try again')}
-        </button>
-      </p>
+      <div className={className}>
+        <LoadFailed compact message={t('Couldn’t load the subs’ answers.')} onRetry={() => setTick((n) => n + 1)} />
+      </div>
     );
   }
   if (answers.length === 0) return null;
