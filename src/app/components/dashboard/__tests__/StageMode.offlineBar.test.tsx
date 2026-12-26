@@ -40,8 +40,25 @@ describe('Live under the app offline bar (C-13)', () => {
   it('online, songs from the saved pack: Live still says where they come from', () => {
     stage();
     expect(screen.getByText(/Offline · content from/)).toBeTruthy();
+    // Signal lost in the song: the tag stays where it is, nothing moves.
     act(() => reportNetworkStatus(false));
-    expect(screen.queryByText(/Offline · content from/)).toBeNull();
+    expect(screen.getByText(/Offline · content from/)).toBeTruthy();
+  });
+
+  it('signal lost in a song: the top line says Offline in its place, nothing is added above the song', () => {
+    render(<StageMode title="Rooftop Session" dateLabel="Fri 27 Nov" date="2026-11-27" steps={[]} songs={songs} live={live} onClose={vi.fn()} />);
+    expect(screen.getByText(/^Live · Fri 27 Nov/)).toBeTruthy();
+    act(() => reportNetworkStatus(false));
+    expect(screen.getByText('Offline · Fri 27 Nov')).toBeTruthy();
+    expect(screen.queryByText(/^Live · Fri 27 Nov/)).toBeNull();
+  });
+
+  it('the leader with no signal is not told "the band follows you"', () => {
+    render(<StageMode title="Rooftop Session" dateLabel="Fri 27 Nov" date="2026-11-27" steps={[]} songs={songs} live={{ ...live, connected: true, isLeader: true }} onClose={vi.fn()} />);
+    expect(screen.getByText(/^Leading/)).toBeTruthy();
+    act(() => reportNetworkStatus(false));
+    expect(screen.queryByText(/^Leading/)).toBeNull();
+    expect(screen.getByText('Offline')).toBeTruthy();
   });
 
   it('on stage the bar takes the dark look, not the warning yellow', async () => {

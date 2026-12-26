@@ -677,6 +677,8 @@ export const FollowTempoSwitch: React.FC<{ follow: FollowTempo; accent: string; 
   const t = useT();
   if (!follow.available) return null;
   const disabled = !follow.canFollow;
+  // No lines or chart to light: a switch that can't be used, with no reason beside it, isn't shown.
+  if (disabled && !follow.needsBpm) return null;
   const checked = follow.on && !disabled;
   return (
     <span className={cn('flex items-center gap-2 min-w-0', className)}>

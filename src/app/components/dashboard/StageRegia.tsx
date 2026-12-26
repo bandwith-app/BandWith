@@ -310,7 +310,7 @@ export const RegiaBar: React.FC<BarProps> = ({ regia, songs, currentIndex, canAd
       );
     }
     return (
-      <div className={cn('flex items-center gap-3 shrink-0', className)}>
+      <div className={cn('flex flex-wrap items-center gap-x-3 gap-y-1.5 shrink-0', className)}>
         <button
           type="button"
           onClick={() => {
@@ -318,12 +318,12 @@ export const RegiaBar: React.FC<BarProps> = ({ regia, songs, currentIndex, canAd
             if (regia.heldBy !== null) setAsking(true);
             else regia.turnOn();
           }}
-          className="flex items-center gap-2 min-h-11 px-3 rounded-full border border-white/40 text-white bw-label-xs whitespace-nowrap"
+          className="flex items-center gap-2 min-h-11 px-3 py-1 rounded-full border border-white/40 text-white text-left bw-label-xs"
         >
           <Volume2 className="w-4 h-4 shrink-0" aria-hidden />
           {t('Stage manager: play audio here')}
         </button>
-        <span className="bw-body-sm text-white/60 min-w-0 truncate">
+        <span className="bw-body-sm text-white/60 min-w-0 [overflow-wrap:anywhere]">
           {regia.heldBy !== null ? (regia.heldBy ? t('Stage manager: {name}', { name: regia.heldBy }) : t('Another device is the stage manager')) : t('Cable to the mixer')}
         </span>
       </div>
