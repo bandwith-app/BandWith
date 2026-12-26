@@ -398,7 +398,6 @@ export function useAddGear({ bandId, items, canEdit, myId, ownerLabel, onAdded, 
             <QuickAddField
               ref={field}
               autoFocus
-              tone={light ? 'default' : 'sheet'}
               autoCorrect="off" // a phone "corrects" brands and model names
               spellCheck={false}
               label={t('What is it?')}
@@ -426,7 +425,7 @@ export function useAddGear({ bandId, items, canEdit, myId, ownerLabel, onAdded, 
             )}
           </div>
         )}
-        <DetailsRow label={t('Details')} summary={summary} open={open} onToggle={() => setOpen((v) => !v)} tone={light ? 'default' : 'sheet'}>
+        <DetailsRow label={t('Details')} summary={summary} open={open} onToggle={() => setOpen((v) => !v)}>
           <GearFields light={light} form={{ ...form, category: item.category, quantity: item.quantity }} set={set} items={items} canEdit={canEdit} myId={myId} minQuantity={1} showPrivate shared={!!list} />
           <GearStatusField light={light} value={form.status} onChange={(s) => set('status', s)} />
         </DetailsRow>

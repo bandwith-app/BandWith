@@ -487,7 +487,6 @@ export const AskDeputySheet: React.FC<{
         </p>
         {ranked.length > 0 && (
           <PillField
-            tone="sheet"
             label={t('Fee offered')}
             inputMode="decimal"
             autoComplete="off"

@@ -95,7 +95,7 @@ export const RemindClientSheet: React.FC<{
 
   return (
     <BwSheet open={open} onClose={onClose} closeLabel={t('Close sheet')} zIndex={130} overline={client.client ? client.title : undefined} title={t('Remind {name}', { name: client.client || client.title })}>
-      <div className="dark flex flex-col gap-4" data-testid="remind-client">
+      <div className="flex flex-col gap-4" data-testid="remind-client">
         <div className="flex flex-col gap-2">
           <label htmlFor="remind-text" className="bw-label-sm text-muted-foreground">{t('Message')}</label>
           <textarea

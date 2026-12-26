@@ -228,7 +228,7 @@ export const YearEndSheet: React.FC<YearEndSheetProps> = ({ open, onClose, bandI
         </PillButton>
       }
     >
-      <div className="dark flex flex-col gap-5" data-testid="year-end-sheet">
+      <div className="flex flex-col gap-5" data-testid="year-end-sheet">
         <div className="flex flex-wrap gap-2" role="group" aria-label={t('Year')}>
           {[nowYear, nowYear - 1].map((y) => (
             <Selector key={y} size="md" selected={year === y} onClick={() => setYear(y)}>
@@ -254,7 +254,7 @@ export const YearEndSheet: React.FC<YearEndSheetProps> = ({ open, onClose, bandI
                 ).map(([kind, label]) => (
                   <PillButton
                     key={kind}
-                    variant="white"
+                    variant="dark"
                     size="sm"
                     fullWidth={false}
                     loading={making === kind}
@@ -302,7 +302,7 @@ export const YearEndSheet: React.FC<YearEndSheetProps> = ({ open, onClose, bandI
                     const other = member ? '' : otherSums(p.other.map((o) => ({ currency: o.currency, v: o.agreed })));
                     const onlyOther = (otherMember.length > 0 || !!other) && (member ? p.paid + p.due + p.unconfirmed + p.closed : p.agreed) === 0;
                     return (
-                      <li key={key} className="flex flex-col gap-2 py-3 border-t border-white/10 first:border-t-0 min-w-0" data-testid="year-end-row" data-payee={key}>
+                      <li key={key} className="flex flex-col gap-2 py-3 border-t border-border first:border-t-0 min-w-0" data-testid="year-end-row" data-payee={key}>
                         <div data-large-stack className="flex items-baseline justify-between gap-3 min-w-0">
                           <span className="flex items-baseline gap-2 min-w-0">
                             <span className={PERSON_NAME}>{p.name || t('Unknown musician')}</span>

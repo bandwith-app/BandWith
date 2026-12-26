@@ -91,7 +91,7 @@ test('scores off: the account is deleted as before', async ({ app }) => {
   await app.page.getByRole('button', { name: new RegExp(`^${escapeRe(app.t('Privacy & account'))}`) }).filter({ visible: true }).first().click();
   await app.settle();
   await app.page.getByRole('button', { name: app.t('Delete account'), exact: true }).filter({ visible: true }).first().click();
-  const dialog = app.page.getByRole('alertdialog');
+  const dialog = app.page.getByRole('dialog', { name: app.t('Delete account?') });
   await dialog.getByLabel(app.t('Type DELETE to confirm')).fill('DELETE');
   await dialog.getByRole('button', { name: app.t('Delete'), exact: true }).click();
   await expect(dialog).toBeHidden();

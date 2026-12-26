@@ -1049,7 +1049,6 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
                 {t('You’re the only one in {band}, so leaving deletes it. Gigs, songs and quotes go too.', { band: selectedBand?.name || t('the band') })}
               </p>
               <PillField
-                tone="sheet"
                 label={t('Type the band’s name')}
                 value={deleteName}
                 onChange={(e) => setDeleteName(e.target.value)}
@@ -1182,7 +1181,6 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
         <div data-keep-keyboard="" className="dark flex flex-col gap-3 text-sheet-foreground">
           {/* The same field as every other search on a dark sheet (Add songs). */}
           <PillField
-            tone="sheet"
             hideLabel
             label={t('Search BandWith users')}
             icon={<Search className="w-5 h-5" />}

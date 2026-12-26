@@ -200,7 +200,7 @@ export const PayoutSheet: React.FC<{
         </PillButton>
       }
     >
-      <div className="dark flex flex-col gap-4">
+      <div className="flex flex-col gap-4">
         {old && (
           <p role="status" className="flex items-start gap-2 bw-body-sm text-foreground">
             <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden />
@@ -256,7 +256,7 @@ export const PayoutSheet: React.FC<{
               <>
                 <span className="bw-label-md break-all">{action?.recipient ? `${methods[pay.pref.method]} · ${action.recipient}` : methods[pay.pref.method]}</span>
                 {action?.way === 'open' && (
-                  <PillButton variant="white" onClick={openAndPay} disabled={old} trailingIcon={<ArrowUpRight className="w-4 h-4" />}>
+                  <PillButton variant="dark" onClick={openAndPay} disabled={old} trailingIcon={<ArrowUpRight className="w-4 h-4" />}>
                     {t('Open and pay')}
                   </PillButton>
                 )}
@@ -272,7 +272,7 @@ export const PayoutSheet: React.FC<{
                   </p>
                 )}
                 {action?.way === 'copy' && (
-                  <PillButton variant="white" onClick={copyAndPay} disabled={old} icon={<Copy className="w-4 h-4" />}>
+                  <PillButton variant="dark" onClick={copyAndPay} disabled={old} icon={<Copy className="w-4 h-4" />}>
                     {t('Copy and pay')}
                   </PillButton>
                 )}

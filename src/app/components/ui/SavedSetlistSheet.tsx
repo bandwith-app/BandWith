@@ -84,10 +84,9 @@ export const SavedSetlistSheet: React.FC<{
       portal
       picker
     >
-      <div className="dark flex flex-col gap-3">
+      <div className="flex flex-col gap-3">
         {count >= SEARCH_FROM && (
           <PillField
-            tone="sheet"
             label={t('Search setlists')}
             hideLabel
             icon={<Search className="w-5 h-5" />}

@@ -72,7 +72,8 @@ import { useT, useLocalePref, setLocalePref, getLocale, deviceLocale, formatList
 import { userMessage } from '@/lib/userError';
 import { appLockSupported, authenticateDevice, setAppLockEnabled, useAppLockEnabled } from '@/lib/appLock';
 import { analyticsAvailable, setAnalyticsConsent, useAnalyticsConsent, useAnalyticsConsentSaveFailed } from '@/lib/appAnalytics';
-import { CARD, IconTile, PRESSABLE, ROW, RowText } from '@/app/components/settings/rows';
+import { BwSheet } from '@/app/components/bw/Screen';
+import { CARD, GROUP, IconTile, PRESSABLE, ROW, RowText } from '@/app/components/settings/rows';
 import { PasswordRow } from '@/app/components/settings/PasswordRow';
 import { CrashReportsRow } from '@/app/components/settings/CrashReportsRow';
 import { BlockedPeople } from '@/app/components/settings/BlockedPeople';
@@ -397,8 +398,6 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     setDeleteError(null);
     setAppleNotConfirmed(false);
   };
-  // Android Back and Escape cancel the delete confirm before leaving the section.
-  useSystemBack(showDeleteConfirm, closeDeleteConfirm);
 
   const deleteTyped = deleteText.trim().toUpperCase() === 'DELETE';
   const handleDeleteAccount = async (withoutApple = false) => {
@@ -481,12 +480,12 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       {/* The band's plan: first for whoever manages or pays for it (owner 12-13). */}
       {!memberPlan && bandGroup}
       {groupHeader(t('Your account'))}
-      {sectionRows('account').map(renderSectionRow)}
+      <div className={GROUP}>{sectionRows('account').map(renderSectionRow)}</div>
       {groupHeader(t('This device'))}
-      {sectionRows('phone').map(renderSectionRow)}
+      <div className={GROUP}>{sectionRows('phone').map(renderSectionRow)}</div>
       {memberPlan && bandGroup}
       <div aria-hidden className="h-1" />
-      {sectionRows(undefined).map(renderSectionRow)}
+      <div className={GROUP}>{sectionRows(undefined).map(renderSectionRow)}</div>
     </nav>
   );
   function renderSectionRow(sec: (typeof SECTIONS)[number]) {
@@ -498,7 +497,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             type="button"
             onClick={() => setActiveSection(sec.id)}
             aria-current={selected ? 'page' : undefined}
-            className={cn(CARD, ROW, PRESSABLE, 'min-h-[72px]', selected && 'ring-[1.5px] ring-inset ring-foreground')}
+            className={cn(ROW, PRESSABLE, 'min-h-[72px]', selected && 'bg-foreground/[0.08]')}
           >
             <IconTile>
               <Icon />
@@ -515,13 +514,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
   const renderNotificationsSection = () => (
     <div className="flex flex-col gap-3">
-      <div
-        role="status"
-        className="dark bg-sheet text-sheet-foreground rounded-full px-5 py-4 flex items-center gap-3"
-      >
-        <Bell aria-hidden className="w-[22px] h-[22px] text-accent shrink-0" />
-        <span className="bw-label-md">{notificationStatus}</span>
-      </div>
+      {/* What is on now, to read: it was a black band that looked like a button. */}
+      <p role="status" className="bw-label-md px-1">{notificationStatus}</p>
 
       {devicePushOff && (
         <button type="button" onClick={fixDevicePush} className={cn(CARD, ROW, PRESSABLE)}>
@@ -540,49 +534,49 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         </button>
       )}
 
-      {/* 12-20 #230: push reaches only the phone app; on the web no switch pretends it works here. */}
-      {phoneApp ? (
-        <div className={cn(CARD, ROW)}>
+      <div className={GROUP}>
+        {/* 12-20 #230: push reaches only the phone app; on the web no switch pretends it works here. */}
+        {phoneApp ? (
+          <div className={ROW}>
+            <IconTile>
+              <Bell />
+            </IconTile>
+            <RowText title={t('Push notifications')} hint={t('Gig invites, polls, chat messages')} />
+            <Toggle
+              checked={pushEnabled}
+              onCheckedChange={handleTogglePush}
+              aria-label={t('Push notifications')}
+            />
+          </div>
+        ) : (
+          <p className="bw-body-sm text-muted-foreground p-4">{t('Push works in the phone app.')}</p>
+        )}
+        <div className={ROW}>
           <IconTile>
-            <Bell />
+            <Mail />
           </IconTile>
-          <RowText title={t('Push notifications')} hint={t('Gig invites, polls, chat messages')} />
+          <RowText title={t('Email notifications')} hint={t('Invites and new members by email')} />
           <Toggle
-            checked={pushEnabled}
-            onCheckedChange={handleTogglePush}
-            aria-label={t('Push notifications')}
+            checked={emailEnabled}
+            onCheckedChange={handleToggleEmail}
+            aria-label={t('Email notifications')}
           />
         </div>
-      ) : (
-        <p className="bw-body-sm text-muted-foreground px-1">{t('Push works in the phone app.')}</p>
-      )}
-
-      <div className={cn(CARD, ROW)}>
-        <IconTile>
-          <Mail />
-        </IconTile>
-        <RowText title={t('Email notifications')} hint={t('Invites and new members by email')} />
-        <Toggle
-          checked={emailEnabled}
-          onCheckedChange={handleToggleEmail}
-          aria-label={t('Email notifications')}
-        />
-      </div>
-
-      <div className={cn(CARD, ROW)}>
-        <IconTile>
-          <Sparkles />
-        </IconTile>
-        <RowText
-          title={t('Product news')}
-          hint={emailEnabled ? t('What’s new in BandWith, a few times a year') : t('Off while email notifications are off')}
-        />
-        <Toggle
-          checked={emailEnabled && productUpdatesEnabled}
-          disabled={!emailEnabled}
-          onCheckedChange={handleToggleProductUpdates}
-          aria-label={t('Product news emails')}
-        />
+        <div className={ROW}>
+          <IconTile>
+            <Sparkles />
+          </IconTile>
+          <RowText
+            title={t('Product news')}
+            hint={emailEnabled ? t('What’s new in BandWith, a few times a year') : t('Off while email notifications are off')}
+          />
+          <Toggle
+            checked={emailEnabled && productUpdatesEnabled}
+            disabled={!emailEnabled}
+            onCheckedChange={handleToggleProductUpdates}
+            aria-label={t('Product news emails')}
+          />
+        </div>
       </div>
 
       {notifError && (
@@ -652,6 +646,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
   const renderPrivacySection = () => (
     <div className="flex flex-col gap-3">
+      <div className={GROUP}>
       <PasswordRow />
       {appLockAvailable && (
         <div className={cn(CARD, ROW)}>
@@ -696,6 +691,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         </div>
       )}
       <CrashReportsRow />
+      </div>
       <BlockedPeople userId={user?.id} />
       {/* Personal gigs are private by design (only their creator can read them,
           migration 056): bands never see their title or venue. */}
@@ -773,10 +769,11 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   // offline, and is the same page on the web. So does the Academy (academy/).
   const renderHelpSection = () => (
     <>
+      <div className={GROUP}>
       <button
         type="button"
         onClick={() => setAcademy({ role })}
-        className={cn(CARD, ROW, PRESSABLE)}
+        className={cn(ROW, PRESSABLE)}
       >
         <IconTile>
           <BookOpen />
@@ -792,7 +789,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             tourBadge.seen();
             window.dispatchEvent(new CustomEvent<StartTourDetail>(START_TOUR_EVENT, { detail: { role: tourRole } }));
           }}
-          className={cn(CARD, ROW, PRESSABLE)}
+          className={cn(ROW, PRESSABLE)}
         >
           <IconTile>
             <RotateCcw />
@@ -805,7 +802,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       <button
         type="button"
         onClick={() => setLegalDoc('help')}
-        className={cn(CARD, ROW, PRESSABLE)}
+        className={cn(ROW, PRESSABLE)}
       >
         <IconTile>
           <Mail />
@@ -814,6 +811,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         <RowText title={t('Contact & FAQ')} hint={t('Write to us, and quick answers')} />
         <ChevronRight aria-hidden className="w-[18px] h-[18px] text-foreground shrink-0" />
       </button>
+      </div>
       <LegalSheet doc={legalDoc} onClose={() => setLegalDoc(null)} />
       <AcademySheet target={academy} onClose={() => setAcademy(undefined)} />
     </>
@@ -1007,170 +1005,152 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       </motion.div>
     )}
 
-      {/* Delete Confirm Modal (Figma: Account / Delete – confirm) */}
-      <AnimatePresence>
-        {showDeleteConfirm && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className={cn('bw-pane-dialog fixed inset-0 bg-black/65 flex items-center justify-center p-6', front ? 'z-[160]' : 'z-[80]')}
-            onClick={closeDeleteConfirm}
-          >
-            <motion.div
-              role="alertdialog"
-              aria-modal="true"
-              aria-labelledby="delete-account-title"
-              aria-describedby={appleAccount && !blocked ? 'delete-account-desc delete-account-apple' : 'delete-account-desc'}
-              initial={{ scale: 0.95, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.95, opacity: 0 }}
-              onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-[342px] max-h-full overflow-y-auto overscroll-contain rounded-[24px] bg-[var(--bg)] text-foreground p-6 flex flex-col gap-4"
+      {/* Delete account, asked from the bottom like every other question (12-26: it was a red box in the middle). */}
+      <BwSheet
+        open={showDeleteConfirm}
+        onClose={closeDeleteConfirm}
+        title={t('Delete account?')}
+        describedBy={appleAccount && !blocked ? 'delete-account-desc delete-account-apple' : 'delete-account-desc'}
+        zIndex={front ? 160 : 80}
+        footer={
+          <div className="flex gap-3">
+            <PillButton variant="outline" className="flex-1" onClick={closeDeleteConfirm} disabled={deleting}>
+              {blocked ? t('Close') : t('Cancel')}
+            </PillButton>
+            {!blocked && (
+            <PillButton
+              variant="dark"
+              className="flex-1 bg-destructive-solid text-white"
+              onClick={() => void handleDeleteAccount()}
+              disabled={deleting || !deleteTyped}
+              aria-busy={deleting}
+              loading={deleting}
+              icon={<Trash2 aria-hidden className="w-5 h-5" />}
             >
-              <div className="w-14 h-14 rounded-full bg-destructive-solid text-white flex items-center justify-center shrink-0">
-                <AlertCircle aria-hidden className="w-6 h-6" />
-              </div>
-              <h2 id="delete-account-title" className="bw-h1 text-foreground">
-                {t('Delete account?')}
-              </h2>
-              <p id="delete-account-desc" className="bw-body-md text-muted-foreground">
-                {t("This can't be undone. Your profile, personal gigs and direct messages will be deleted. Your messages in band, gig and group chats stay, shown as from a former member.")}
-              </p>
-              {blocked ? (
-                <div className="flex flex-col gap-3" role="group" aria-label={t('Hand over first')}>
-                  {deleteCheck!.blockers.map((b) => (
-                    <div key={b.id} className="flex flex-col gap-2 rounded-2xl border border-destructive p-3">
-                      <p className="bw-body-md text-foreground">
-                        {t('You’re the only admin of {band}. Hand it over before you delete your account.', { band: b.name })}
-                      </p>
-                      <PillButton variant="outline" size="sm" icon={<Crown aria-hidden className="w-4 h-4" />} onClick={() => setHandOverBand(b)}>
-                        {t('Hand over {band}', { band: b.name })}
-                      </PillButton>
-                    </div>
-                  ))}
+              {deleting ? t('Deleting…') : t('Delete')}
+            </PillButton>
+            )}
+          </div>
+        }
+      >
+        <div className="flex flex-col gap-4">
+          <p id="delete-account-desc" className="bw-body-md text-muted-foreground">
+            {t("This can't be undone. Your profile, personal gigs and direct messages will be deleted. Your messages in band, gig and group chats stay, shown as from a former member.")}
+          </p>
+          {blocked ? (
+            <div className="flex flex-col gap-3" role="group" aria-label={t('Hand over first')}>
+              {deleteCheck!.blockers.map((b) => (
+                <div key={b.id} className="flex flex-col gap-2 rounded-2xl border border-destructive p-3">
+                  <p className="bw-body-md text-foreground">
+                    {t('You’re the only admin of {band}. Hand it over before you delete your account.', { band: b.name })}
+                  </p>
+                  <PillButton variant="outline" size="sm" icon={<Crown aria-hidden className="w-4 h-4" />} onClick={() => setHandOverBand(b)}>
+                    {t('Hand over {band}', { band: b.name })}
+                  </PillButton>
                 </div>
-              ) : (
-                deleteCheck && (deleteCheck.paid.length > 0 || deleteCheck.alone.length > 0 || deleteCheck.planUnknown) && (
-                  <div className="flex flex-col gap-2">
-                    {deleteCheck.paid.map((p) => (
-                      <div key={p.id} className="flex flex-col gap-2 rounded-2xl bg-field p-3">
-                        <p className="bw-body-md text-foreground">
-                          {p.source === 'paddle'
-                            ? t('Your Pro plan for {band} is canceled with your account. {band} goes back to Free.', { band: p.name })
-                            : p.source === 'apple'
-                              ? t('You pay for Pro on {band} through the App Store. Cancel it there first, or it keeps renewing. {band} goes back to Free.', { band: p.name })
-                              : Capacitor.getPlatform() === 'ios'
-                                ? // An iOS app names no other platform's store (App Review 2.3.10).
-                                  t('You pay for Pro on {band} through another app store. Cancel it there first, or it keeps renewing. {band} goes back to Free.', { band: p.name })
-                                : t('You pay for Pro on {band} through Google Play. Cancel it there first, or it keeps renewing. {band} goes back to Free.', { band: p.name })}
-                        </p>
-                        {p.source !== 'paddle' && (
-                          <PillButton variant="outline" size="sm" onClick={() => void openStoreManage(p.source as 'apple' | 'google')}>
-                            {t('Manage subscription')}
-                          </PillButton>
-                        )}
-                      </div>
-                    ))}
-                    {deleteCheck.planUnknown && deleteCheck.paid.length === 0 && (
-                      <p className="bw-body-sm text-muted-foreground">
-                        {t('If you pay for Pro in an app store, cancel it there too: deleting your account doesn’t stop it.')}
-                      </p>
-                    )}
-                    {deleteCheck.alone.length > 0 && (
-                      <p className="bw-body-sm text-muted-foreground">
-                        {t('Bands where you’re the only member are deleted too: {bands}.', { bands: formatList(deleteCheck.alone.map((a) => a.name)) })}
-                      </p>
+              ))}
+            </div>
+          ) : (
+            deleteCheck && (deleteCheck.paid.length > 0 || deleteCheck.alone.length > 0 || deleteCheck.planUnknown) && (
+              <div className="flex flex-col gap-2">
+                {deleteCheck.paid.map((p) => (
+                  <div key={p.id} className="flex flex-col gap-2 rounded-2xl bg-field p-3">
+                    <p className="bw-body-md text-foreground">
+                      {p.source === 'paddle'
+                        ? t('Your Pro plan for {band} is canceled with your account. {band} goes back to Free.', { band: p.name })
+                        : p.source === 'apple'
+                          ? t('You pay for Pro on {band} through the App Store. Cancel it there first, or it keeps renewing. {band} goes back to Free.', { band: p.name })
+                          : Capacitor.getPlatform() === 'ios'
+                            ? // An iOS app names no other platform's store (App Review 2.3.10).
+                              t('You pay for Pro on {band} through another app store. Cancel it there first, or it keeps renewing. {band} goes back to Free.', { band: p.name })
+                            : t('You pay for Pro on {band} through Google Play. Cancel it there first, or it keeps renewing. {band} goes back to Free.', { band: p.name })}
+                    </p>
+                    {p.source !== 'paddle' && (
+                      <PillButton variant="outline" size="sm" onClick={() => void openStoreManage(p.source as 'apple' | 'google')}>
+                        {t('Manage subscription')}
+                      </PillButton>
                     )}
                   </div>
-                )
-              )}
-              {appleAccount && !blocked && (
-                <p id="delete-account-apple" className="bw-body-sm text-muted-foreground">
-                  {appleSheet
-                    ? t('If Apple asks, confirm: BandWith is then removed from your Apple Account too.')
-                    : t('BandWith stays in your Apple Account until you remove it: account.apple.com › Sign-In & Security › Sign in with Apple.')}
-                </p>
-              )}
-              {!blocked && (
-              <div className="flex flex-col gap-2">
-                <label htmlFor="delete-account-confirm" className="bw-label-sm text-muted-foreground">
-                  {t('Type DELETE to confirm')}
-                </label>
-                <div
-                  className={cn(
-                    'h-[52px] rounded-full bg-field px-4 flex items-center gap-3 transition-colors',
-                    deleteError ? 'border-2 border-destructive' : 'border border-border focus-within:border-2 focus-within:border-foreground'
-                  )}
-                >
-                  <input
-                    id="delete-account-confirm"
-                    type="text"
-                    autoComplete="off"
-                    autoCapitalize="characters"
-                    autoFocus
-                    value={deleteText}
-                    onChange={(e) => setDeleteText(e.target.value)}
-                    onKeyDown={(e) => { if (e.key === 'Enter') void handleDeleteAccount(); }}
-                    disabled={deleting}
-                    aria-invalid={!!deleteError}
-                    className="flex-1 min-w-0 bg-transparent bw-body-lg text-foreground placeholder:text-muted-foreground/60 focus:outline-none"
-                  />
-                  {deleteError && (
-                    <AlertCircle aria-hidden className="w-5 h-5 text-destructive shrink-0" />
-                  )}
-                </div>
-                {deleteError && (
-                  <p role="alert" className="bw-body-sm text-destructive">
-                    {deleteError}
+                ))}
+                {deleteCheck.planUnknown && deleteCheck.paid.length === 0 && (
+                  <p className="bw-body-sm text-muted-foreground">
+                    {t('If you pay for Pro in an app store, cancel it there too: deleting your account doesn’t stop it.')}
                   </p>
                 )}
-                {appleNotConfirmed && (
-                  <>
-                    <p role="alert" className="bw-body-sm text-destructive">
-                      {t('Apple didn’t confirm, so nothing was deleted. Try again, or go on without Apple.')}
-                    </p>
-                    <PillButton
-                      variant="outline"
-                      size="sm"
-                      onClick={() => void handleDeleteAccount(true)}
-                      disabled={deleting || !deleteTyped}
-                    >
-                      {t('Delete without Apple')}
-                    </PillButton>
-                  </>
+                {deleteCheck.alone.length > 0 && (
+                  <p className="bw-body-sm text-muted-foreground">
+                    {t('Bands where you’re the only member are deleted too: {bands}.', { bands: formatList(deleteCheck.alone.map((a) => a.name)) })}
+                  </p>
                 )}
               </div>
+            )
+          )}
+          {appleAccount && !blocked && (
+            <p id="delete-account-apple" className="bw-body-sm text-muted-foreground">
+              {appleSheet
+                ? t('If Apple asks, confirm: BandWith is then removed from your Apple Account too.')
+                : t('BandWith stays in your Apple Account until you remove it: account.apple.com › Sign-In & Security › Sign in with Apple.')}
+            </p>
+          )}
+          {!blocked && (
+          <div className="flex flex-col gap-2">
+            <label htmlFor="delete-account-confirm" className="bw-label-sm text-muted-foreground">
+              {t('Type DELETE to confirm')}
+            </label>
+            <div
+              className={cn(
+                'h-[52px] rounded-full bg-field px-4 flex items-center gap-3 transition-colors',
+                deleteError ? 'border-2 border-destructive' : 'border border-border focus-within:border-2 focus-within:border-foreground'
               )}
-              <div className="flex gap-3">
-                <PillButton variant="outline" className="flex-1" onClick={closeDeleteConfirm} disabled={deleting}>
-                  {blocked ? t('Close') : t('Cancel')}
-                </PillButton>
-                {!blocked && (
+            >
+              <input
+                id="delete-account-confirm"
+                type="text"
+                autoComplete="off"
+                autoCapitalize="characters"
+                autoFocus
+                value={deleteText}
+                onChange={(e) => setDeleteText(e.target.value)}
+                onKeyDown={(e) => { if (e.key === 'Enter') void handleDeleteAccount(); }}
+                disabled={deleting}
+                aria-invalid={!!deleteError}
+                className="flex-1 min-w-0 bg-transparent bw-body-lg text-foreground placeholder:text-muted-foreground/60 focus:outline-none"
+              />
+              {deleteError && (
+                <AlertCircle aria-hidden className="w-5 h-5 text-destructive shrink-0" />
+              )}
+            </div>
+            {deleteError && (
+              <p role="alert" className="bw-body-sm text-destructive">
+                {deleteError}
+              </p>
+            )}
+            {appleNotConfirmed && (
+              <>
+                <p role="alert" className="bw-body-sm text-destructive">
+                  {t('Apple didn’t confirm, so nothing was deleted. Try again, or go on without Apple.')}
+                </p>
                 <PillButton
-                  variant="dark"
-                  className="flex-1 bg-destructive-solid text-white"
-                  onClick={() => void handleDeleteAccount()}
+                  variant="outline"
+                  size="sm"
+                  onClick={() => void handleDeleteAccount(true)}
                   disabled={deleting || !deleteTyped}
-                  aria-busy={deleting}
-                  loading={deleting}
-                  icon={<Trash2 aria-hidden className="w-5 h-5" />}
                 >
-                  {deleting ? t('Deleting…') : t('Delete')}
+                  {t('Delete without Apple')}
                 </PillButton>
-                )}
-              </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+              </>
+            )}
+          </div>
+          )}
+        </div>
+      </BwSheet>
       {handOverBand && (
         <HandOverSheet
           open
           bandId={handOverBand.id}
           bandName={handOverBand.name}
           candidates={handOverBand.candidates}
-          zIndex={120}
+          zIndex={front ? 170 : 120}
           onClose={() => setHandOverBand(null)}
           onDone={() => {
             setHandOverBand(null);

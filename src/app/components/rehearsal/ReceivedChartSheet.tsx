@@ -138,7 +138,7 @@ export const ReceivedChartSheet: React.FC = () => {
                 ? t('This file has no chords or lyrics.')
                 : t('This file couldn’t be read. Open a MusicXML score (.musicxml, .mxl or .xml).')}
           </p>
-          <PillButton variant="white" size="md" fullWidth={false} onClick={dismiss}>
+          <PillButton variant="dark" size="md" fullWidth={false} onClick={dismiss}>
             {t('OK')}
           </PillButton>
         </div>
@@ -170,7 +170,7 @@ export const ReceivedChartSheet: React.FC = () => {
           <div className="flex flex-wrap gap-2">
             {!suggested && (
             <PillButton
-              variant="white"
+              variant="dark"
               size="md"
               fullWidth={false}
               onClick={() => {
@@ -208,7 +208,6 @@ export const ReceivedChartSheet: React.FC = () => {
           {t('Choose the song it belongs to. For a new song, add the song first: the file waits in Import chords and lyrics › From file.')}
         </p>
         <PillField
-          tone="sheet"
           label={t('Find a song')}
           hideLabel
           icon={<Search className="w-5 h-5" />}
@@ -237,7 +236,7 @@ export const ReceivedChartSheet: React.FC = () => {
                 <span className="bw-body-sm font-normal text-sheet-foreground/80">{t('Check your connection and try again.')}</span>
               </span>
             </p>
-            <PillButton variant="white" size="sm" fullWidth={false} className="self-start" icon={<RefreshCw className="w-4 h-4" />} onClick={() => setLoadTry((n) => n + 1)}>
+            <PillButton variant="dark" size="sm" fullWidth={false} className="self-start" icon={<RefreshCw className="w-4 h-4" />} onClick={() => setLoadTry((n) => n + 1)}>
               {t('Try again')}
             </PillButton>
           </div>

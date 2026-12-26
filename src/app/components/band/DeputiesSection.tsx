@@ -574,10 +574,9 @@ export const DeputiesSection: React.FC<{
               </p>
             )}
             <fieldset disabled={refused} className="contents">
-            <PillField tone="sheet" label={t('Name')} value={form.name} onChange={set('name')} maxLength={120} autoComplete="off" required />
-            <PillField tone="sheet" label={t('Instrument')} value={form.instrument} onChange={set('instrument')} maxLength={60} placeholder={t('Bass, drums…')} />
+            <PillField label={t('Name')} value={form.name} onChange={set('name')} maxLength={120} autoComplete="off" required />
+            <PillField label={t('Instrument')} value={form.instrument} onChange={set('instrument')} maxLength={60} placeholder={t('Bass, drums…')} />
             <PillField
-              tone="sheet"
               label={t('Phone (WhatsApp)')}
               icon={<Phone className="w-5 h-5" />}
               value={form.phone}
@@ -588,7 +587,6 @@ export const DeputiesSection: React.FC<{
               placeholder={t('(201) 555-0142')}
             />
             <PillField
-              tone="sheet"
               label={t('Email')}
               icon={<Mail className="w-5 h-5" />}
               value={form.email}
@@ -600,7 +598,6 @@ export const DeputiesSection: React.FC<{
               error={emailInvalid ? t('Check the email address.') : null}
             />
             <PillField
-              tone="sheet"
               label={t('Usual fee')}
               value={form.fee}
               onChange={set('fee')}
@@ -608,7 +605,7 @@ export const DeputiesSection: React.FC<{
               placeholder={t('Optional')}
               error={feeInvalid ? t('Use a number, like 150.') : null}
             />
-            <PillField tone="sheet" label={t('Notes')} value={form.notes} onChange={set('notes')} maxLength={1000} placeholder={t('Reads charts, has own gear…')} />
+            <PillField label={t('Notes')} value={form.notes} onChange={set('notes')} maxLength={1000} placeholder={t('Reads charts, has own gear…')} />
             </fieldset>
             {/* 198, 219: next to the fields, with the way forward (Try again, or Ask an admin). */}
             {error && <ActionError message={error} refused={refused} onRetry={() => void save()} retrying={saving} />}

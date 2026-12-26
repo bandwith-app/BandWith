@@ -205,7 +205,7 @@ export const RehearsalPollVoteSheet: React.FC<RehearsalPollVoteSheetProps> = ({
   fetchedPollRef.current = fetchedPoll;
 
   const waitingLine = waiting ? (
-    <p role="status" className="bw-body-sm text-sheet-foreground/85">
+    <p role="status" className="bw-body-sm text-muted-foreground">
       {t('Saved on this device, sent when you’re back online.')}
     </p>
   ) : null;
@@ -416,7 +416,7 @@ export const RehearsalPollVoteSheet: React.FC<RehearsalPollVoteSheetProps> = ({
         onClick={onClose}
       />
 
-      {/* Figma "Rehearsal / Poll vote sheet": dark sheet + Sheet Header */}
+      {/* Figma "Rehearsal / Poll vote sheet": sheet + Sheet Header */}
       <motion.div
         ref={sheetRef}
         tabIndex={-1}
@@ -431,21 +431,21 @@ export const RehearsalPollVoteSheet: React.FC<RehearsalPollVoteSheetProps> = ({
         // iPhone Duo open: a rehearsal detail on the trailing page moves to the
         // leading page while you vote (Figma "Open · Event detail / Rehearsal |
         // Rehearsal / Poll vote sheet").
-        className="bw-rail-sheet bw-sheet-card bw-picker dark outline-none fixed bottom-0 left-0 right-0 z-[185] bg-sheet text-sheet-foreground rounded-t-[32px] max-h-[88vh] flex flex-col sm:max-w-lg sm:mx-auto sm:bottom-6 sm:rounded-[32px] sm:max-h-[82vh]"
+        className="bw-rail-sheet bw-sheet-card bw-picker outline-none fixed bottom-0 left-0 right-0 z-[185] bw-sheet-page bg-background text-foreground rounded-t-[32px] max-h-[88vh] flex flex-col sm:max-w-lg sm:mx-auto sm:bottom-6 sm:rounded-[32px] sm:max-h-[82vh]"
         {...drag.sheet}
       >
         {/* Sheet Header */}
         <div className="shrink-0 px-5 pt-3 pb-2 flex flex-col gap-3" {...drag.handle}>
-          <span className="bw-grabber mx-auto w-10 h-[5px] rounded-full bg-sheet-foreground/85" />
+          <span className="bw-grabber mx-auto w-10 h-[5px] rounded-full bg-muted-foreground/55" />
           <div className="flex items-start gap-3">
             <div className="flex-1 min-w-0 flex flex-col gap-1">
-              <p className="bw-label-sm text-sheet-foreground/85">{overline}</p>
+              <p className="bw-label-sm text-muted-foreground">{overline}</p>
               <h2 id="poll-vote-title" className="bw-h1 [overflow-wrap:anywhere]">
                 {poll?.title || notification?.title || t('Rehearsal availability')}
               </h2>
             </div>
             <RailSheet onClose={onClose} />
-            <IconButton label={t('Close')} icon={<X />} size="sm" variant="sheet" onClick={onClose} />
+            <IconButton label={t('Close')} icon={<X />} size="sm" onClick={onClose} />
           </div>
         </div>
 
@@ -455,8 +455,8 @@ export const RehearsalPollVoteSheet: React.FC<RehearsalPollVoteSheetProps> = ({
         >
           {loading ? (
             <div className="flex flex-col items-center justify-center py-12 gap-3">
-              <Loader2 className="w-7 h-7 animate-spin text-sheet-foreground/70" />
-              <span className="bw-label-sm text-sheet-foreground/70">{t('Loading poll details…')}</span>
+              <Loader2 className="w-7 h-7 animate-spin text-muted-foreground" />
+              <span className="bw-label-sm text-muted-foreground">{t('Loading poll details…')}</span>
             </div>
           ) : !poll && loadError ? (
             <ErrorState
@@ -468,7 +468,7 @@ export const RehearsalPollVoteSheet: React.FC<RehearsalPollVoteSheetProps> = ({
             />
           ) : !poll ? (
             <div className="flex flex-col gap-4">
-              <p className="bw-body-md text-sheet-foreground/80">
+              <p className="bw-body-md text-muted-foreground">
                 {t('This rehearsal poll or proposal could not be found or has expired.')}
               </p>
               <PillButton variant="outline" onClick={onClose}>
@@ -478,12 +478,12 @@ export const RehearsalPollVoteSheet: React.FC<RehearsalPollVoteSheetProps> = ({
           ) : isProposed ? (
             /* PROPOSAL VIEW */
             <div className="flex flex-col gap-4">
-              <div className="flex flex-col gap-3 p-4 rounded-[16px] bg-sheet-foreground/[0.08]">
+              <div className="flex flex-col gap-3 p-4 rounded-[16px] bg-card">
                 <div className="flex items-center gap-2">
                   <Sparkles className="w-4 h-4 shrink-0" />
-                  <p className="bw-body-sm text-sheet-foreground/80">
+                  <p className="bw-body-sm text-muted-foreground">
                     {t('Proposed by')}{' '}
-                    <span className="text-sheet-foreground font-semibold">
+                    <span className="text-foreground font-semibold">
                       {personName(poll.creator_profile, t('Band member'))}
                     </span>
                   </p>
@@ -491,7 +491,7 @@ export const RehearsalPollVoteSheet: React.FC<RehearsalPollVoteSheetProps> = ({
 
                 {poll.preferred_days && poll.preferred_days.length > 0 && (
                   <div className="flex items-center gap-1.5 flex-wrap">
-                    <span className="bw-label-sm text-sheet-foreground/70 mr-1">{t('Preferred days')}</span>
+                    <span className="bw-label-sm text-muted-foreground mr-1">{t('Preferred days')}</span>
                     {poll.preferred_days.map((day) => (
                       <Tag key={day} variant="outline">
                         {shortWeekday(day)}
@@ -501,11 +501,11 @@ export const RehearsalPollVoteSheet: React.FC<RehearsalPollVoteSheetProps> = ({
                 )}
 
                 {cleanNotesWithoutDays(poll.notes) && (
-                  <p className="bw-body-md text-sheet-foreground/85">{cleanNotesWithoutDays(poll.notes)}</p>
+                  <p className="bw-body-md text-muted-foreground">{cleanNotesWithoutDays(poll.notes)}</p>
                 )}
 
                 {proposalOpenUntil && (
-                  <p className="bw-body-sm text-sheet-foreground/70">
+                  <p className="bw-body-sm text-muted-foreground">
                     {t('Open until {date}', {
                       date: dateName(new Date(proposalOpenUntil + 'T12:00:00'), { weekday: 'short', day: 'numeric', month: 'short' }),
                     })}
@@ -529,7 +529,6 @@ export const RehearsalPollVoteSheet: React.FC<RehearsalPollVoteSheetProps> = ({
                     <ProposalDeclinePanel
                       id="proposal-decline-title"
                       name={personName(poll.creator_profile, t('Band member'))}
-                      tone="sheet"
                       busy={isDeclining}
                       onCancel={() => setShowDeclineConfirm(false)}
                       onConfirm={handleDecline}
@@ -537,7 +536,7 @@ export const RehearsalPollVoteSheet: React.FC<RehearsalPollVoteSheetProps> = ({
                   )}
                 </>
               ) : (
-                <p className="bw-body-sm text-sheet-foreground/70">
+                <p className="bw-body-sm text-muted-foreground">
                   {t('This proposal is waiting for the band admin to turn it into an availability poll.')}
                 </p>
               )}
@@ -556,7 +555,7 @@ export const RehearsalPollVoteSheet: React.FC<RehearsalPollVoteSheetProps> = ({
                       <span id="proposal-withdraw-title" className="bw-h3 text-destructive">
                         {t('Withdraw your proposal?')}
                       </span>
-                      <p className="bw-body-sm text-sheet-foreground/80">{t('The admins will no longer see it.')}</p>
+                      <p className="bw-body-sm text-muted-foreground">{t('The admins will no longer see it.')}</p>
                     </div>
                     <div className="flex items-center justify-end gap-2">
                       <PillButton variant="ghost" size="sm" fullWidth={false} disabled={isDeleting} onClick={() => setShowWithdrawConfirm(false)}>
@@ -572,12 +571,12 @@ export const RehearsalPollVoteSheet: React.FC<RehearsalPollVoteSheetProps> = ({
           ) : isConfirmed ? (
             /* CONFIRMED VIEW */
             <div className="flex flex-col gap-4">
-              <div className="flex flex-col items-start gap-3 p-4 rounded-[16px] bg-sheet-foreground/[0.08]">
+              <div className="flex flex-col items-start gap-3 p-4 rounded-[16px] bg-card">
                 <span className="w-12 h-12 rounded-full bg-accent text-accent-foreground flex items-center justify-center">
                   <Check className="w-6 h-6" />
                 </span>
                 <h3 className="bw-h2">{t('Rehearsal confirmed')}</h3>
-                <p className="bw-body-sm text-sheet-foreground/75">
+                <p className="bw-body-sm text-muted-foreground">
                   {t('This poll has been finalized into a confirmed rehearsal on your band calendar.')}
                 </p>
               </div>
@@ -609,9 +608,9 @@ export const RehearsalPollVoteSheet: React.FC<RehearsalPollVoteSheetProps> = ({
               <div className="flex items-center gap-2 flex-wrap">
                 {/* What happened here, to read: no lime (that is for the button). "Active" is already above the name. */}
                 {(votingClosed || hasUserVotedAny || declinedAll) && (
-                  <Tag variant="outline" className="border-sheet-foreground/40 text-sheet-foreground">{votingClosed ? t('Voting closed') : hasUserVotedAny ? t('Voted') : t('None of these dates')}</Tag>
+                  <Tag variant="outline" className="border-foreground/40">{votingClosed ? t('Voting closed') : hasUserVotedAny ? t('Voted') : t('None of these dates')}</Tag>
                 )}
-                <span className="bw-body-sm text-sheet-foreground/85">
+                <span className="bw-body-sm text-muted-foreground">
                   {voteByLabel ? `${t('Vote by {date}', { date: voteByLabel })} · ` : ''}
                   {t('{answered} of {total} answered', { answered: answeredCount, total: totalMembers })}
                 </span>
@@ -619,9 +618,9 @@ export const RehearsalPollVoteSheet: React.FC<RehearsalPollVoteSheetProps> = ({
 
               {waitingLine}
 
-              {poll.notes && <p className="bw-body-sm text-sheet-foreground/75">{poll.notes}</p>}
+              {poll.notes && <p className="bw-body-sm text-muted-foreground">{poll.notes}</p>}
 
-              <PollDetails poll={{ ...poll, total_members_count: totalMembers }} className="text-sheet-foreground/85" />
+              <PollDetails poll={{ ...poll, total_members_count: totalMembers }} className="text-muted-foreground" />
 
               <p className="bw-label-sm">
                 {votingClosed ? t('Voting has closed. An admin will lock in a date.') : canVote ? t('Select the dates that work for you') : t("You're not on this poll's invite list, so you can't vote.")}
@@ -650,7 +649,7 @@ export const RehearsalPollVoteSheet: React.FC<RehearsalPollVoteSheetProps> = ({
                   })}
                 </div>
               ) : (
-                <p className="bw-body-sm text-sheet-foreground/70">
+                <p className="bw-body-sm text-muted-foreground">
                   {t('No candidate time slots have been added to this poll yet.')}
                 </p>
               )}
@@ -658,11 +657,11 @@ export const RehearsalPollVoteSheet: React.FC<RehearsalPollVoteSheetProps> = ({
               {/* Responses (+ admin lock-in) */}
               {poll.options && poll.options.length > 0 && (isAdmin || anyVotes) && (
                 <section className="flex flex-col gap-2 pt-2">
-                  <h3 className="bw-label-sm text-sheet-foreground/70">
+                  <h3 className="bw-label-sm text-muted-foreground">
                     {isAdmin ? t('Responses · Lock in a date') : t('Responses')}
                   </h3>
                   {isAdmin && noneWorkNames.length > 0 && (
-                    <p className="bw-body-sm text-sheet-foreground/75">
+                    <p className="bw-body-sm text-muted-foreground">
                       {t('No date works for {names}', { names: formatList(noneWorkNames) })}
                     </p>
                   )}
@@ -672,16 +671,16 @@ export const RehearsalPollVoteSheet: React.FC<RehearsalPollVoteSheetProps> = ({
                     if (!isAdmin && !(option.votes && option.votes.length > 0)) return null;
 
                     return (
-                      <div key={option.id} className="flex flex-col gap-3 p-4 rounded-[16px] bg-sheet-foreground/[0.08]">
+                      <div key={option.id} className="flex flex-col gap-3 p-4 rounded-[16px] bg-card">
                         <div className="flex items-center gap-3">
                           <div className="flex-1 min-w-0 flex flex-col gap-1">
                             <span className="flex items-center gap-2 flex-wrap">
                               <span className="bw-body-lg">
                                 {dayName(option.proposed_date)}
                               </span>
-                              {isWinning && <Tag variant="outline" className="border-sheet-foreground/40 text-sheet-foreground">{t('Top pick')}</Tag>}
+                              {isWinning && <Tag variant="outline" className="border-foreground/40">{t('Top pick')}</Tag>}
                             </span>
-                            <span className="bw-body-sm text-sheet-foreground/70">
+                            <span className="bw-body-sm text-muted-foreground">
                               {clockRange(option.start_time, option.end_time)} · {t('{count}/{total} available', { count: option.vote_count || 0, total: totalMembers })}
                             </span>
                           </div>
@@ -705,7 +704,7 @@ export const RehearsalPollVoteSheet: React.FC<RehearsalPollVoteSheetProps> = ({
                               <span
                                 key={v.id}
                                 title={personName(v.profile)}
-                                className="w-7 h-7 rounded-full border border-sheet-foreground/40 bw-label-xs flex items-center justify-center shrink-0 overflow-hidden"
+                                className="w-7 h-7 rounded-full border border-foreground/40 bw-label-xs flex items-center justify-center shrink-0 overflow-hidden"
                               >
                                 {v.profile?.avatar_url ? (
                                   <img src={v.profile.avatar_url} alt={v.profile?.full_name || t('Voter')} className="w-full h-full object-cover" />
@@ -726,7 +725,6 @@ export const RehearsalPollVoteSheet: React.FC<RehearsalPollVoteSheetProps> = ({
                             className="flex flex-col gap-3 scroll-mb-4"
                           >
                             <PillField
-                              tone="sheet"
                               label={t('Rehearsal location')}
                               icon={<MapPin className="w-5 h-5" />}
                               value={finalLocation}
@@ -752,7 +750,7 @@ export const RehearsalPollVoteSheet: React.FC<RehearsalPollVoteSheetProps> = ({
                               {t('Confirm rehearsal')}
                             </PillButton>
                             {totalMembers > 1 && (
-                              <p className="bw-body-sm text-sheet-foreground/75">
+                              <p className="bw-body-sm text-muted-foreground">
                                 {totalMembers - 1 === 1
                                   ? t('1 invited member gets the rehearsal in their calendar.')
                                   : t('{count} invited members get the rehearsal in their calendar.', { count: totalMembers - 1 })}
@@ -795,7 +793,7 @@ export const RehearsalPollVoteSheet: React.FC<RehearsalPollVoteSheetProps> = ({
                         <span id="poll-delete-title" className="bw-h3 text-destructive">
                           {t('Delete rehearsal poll?')}
                         </span>
-                        <p className="bw-body-sm text-sheet-foreground/80">
+                        <p className="bw-body-sm text-muted-foreground">
                           {t('All proposed dates and member votes will be permanently deleted. This cannot be undone.')}
                         </p>
                       </div>
@@ -841,7 +839,7 @@ export const RehearsalPollVoteSheet: React.FC<RehearsalPollVoteSheetProps> = ({
                 fullWidth={false}
                 disabled={votingClosed}
                 aria-pressed={declinedAll}
-                className={cn('grow', declinedAll && 'bg-sheet-foreground/[0.12]')}
+                className={cn('grow', declinedAll && 'bg-foreground/10')}
                 onClick={handleNoneWork}
               >
                 {t('None of these dates')}

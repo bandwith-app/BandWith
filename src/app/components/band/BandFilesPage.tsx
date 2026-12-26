@@ -386,7 +386,7 @@ const BandFilesScreen: React.FC<{ bandId?: string | null }> = ({ bandId: forBand
           </div>
         }
       >
-        <PillField tone="sheet" label={t('Name')} value={newName} maxLength={200} readOnly={renameRefused} onChange={(e) => { setNewName(e.target.value); resetName(); }} />
+        <PillField label={t('Name')} value={newName} maxLength={200} readOnly={renameRefused} onChange={(e) => { setNewName(e.target.value); resetName(); }} />
       </BwSheet>
       <ConfirmSheet
         open={!!deleting}

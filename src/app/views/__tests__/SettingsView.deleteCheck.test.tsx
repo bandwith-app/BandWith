@@ -37,7 +37,7 @@ const member = (user_id: string, role: 'admin' | 'member', name: string) => ({
 const openDelete = async () => {
   render(<SettingsView onClose={() => {}} initialSection="privacy" isAdmin />);
   fireEvent.click(await screen.findByRole('button', { name: 'Delete account' }));
-  return screen.findByRole('alertdialog');
+  return screen.findByRole('dialog', { name: 'Delete account?' });
 };
 
 beforeEach(() => {

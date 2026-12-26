@@ -256,7 +256,7 @@ export const KitEditorSheet: React.FC<{
         }}
       >
         <fieldset disabled={refused || keeping} className="contents">
-        <PillField tone="sheet" label={t('Kit name')} required maxLength={80} placeholder={t('Club PA')} value={name} onChange={(e) => setName(e.target.value)} />
+        <PillField label={t('Kit name')} required maxLength={80} placeholder={t('Club PA')} value={name} onChange={(e) => setName(e.target.value)} />
         <fieldset className="flex flex-col gap-3">
           <legend className="bw-label-sm text-sheet-foreground/70 mb-2 flex w-full">
             <span className="flex-1">{t('What goes in it')}</span>
@@ -378,7 +378,7 @@ export const KitEditorSheet: React.FC<{
             </>
           )}
         </fieldset>
-        <DetailsRow label={t('Details')} summary={notes.trim() || t('Notes')} open={more} onToggle={() => setMore((v) => !v)} tone="sheet">
+        <DetailsRow label={t('Details')} summary={notes.trim() || t('Notes')} open={more} onToggle={() => setMore((v) => !v)}>
         <div className="flex flex-col gap-2">
           <label htmlFor="kit-notes" className="bw-label-sm text-sheet-foreground/70">
             {t('Notes')}

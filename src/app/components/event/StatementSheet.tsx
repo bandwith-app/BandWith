@@ -235,7 +235,7 @@ export const StatementSheet: React.FC<{
         </PillButton>
       }
     >
-      <div className="dark flex flex-col gap-4">
+      <div className="flex flex-col gap-4">
         {musicians.length > 1 && (
           <div className="flex flex-wrap gap-2" role="group" aria-label={t('Musician')}>
             {musicians.map((m) => (

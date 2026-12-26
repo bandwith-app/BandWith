@@ -4673,7 +4673,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
             ) : undefined
           }
         >
-          <div className="dark flex flex-col gap-3" {...spotScope(event.eventId)}>
+          <div className="flex flex-col gap-3" {...spotScope(event.eventId)}>
             {activeSheet === 'fee' && (
               <FeePayoutsContent
                 isAdmin={isAdmin}
@@ -4785,7 +4785,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                         )}
                         {/* Subs are asked once the gig is confirmed: the server refuses before (178). */}
                         {canFindDeputy && !isQuote && m.status === 'declined' && !coverOf(m) && (
-                          <PillButton size="sm" variant="white" fullWidth={false} className="shrink-0" onClick={() => setDeputyFor(m)}>
+                          <PillButton size="sm" variant="dark" fullWidth={false} className="shrink-0" onClick={() => setDeputyFor(m)}>
                             {t('Find a sub', { context: 'button' })}
                           </PillButton>
                         )}

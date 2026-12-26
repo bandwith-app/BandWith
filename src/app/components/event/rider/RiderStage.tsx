@@ -1223,7 +1223,7 @@ const BringsEditorSheet: React.FC<{
       agreed !== opened.venueAgreed);
   // Saved over the stage as it is now (another admin's change meanwhile stays).
   const next = (): StageData => ({ ...stage, bandBrings: lines(brings), venueProvides: lines(provides), mixer: mixer.trim(), venueAgreed: agreed });
-  const area = 'w-full min-h-[132px] rounded-[16px] bg-foreground/[0.08] p-3 bw-body-md outline-none focus:ring-2 focus:ring-white/60 resize-y';
+  const area = 'w-full min-h-[132px] rounded-[16px] bg-foreground/[0.08] p-3 bw-body-md outline-none focus:ring-2 focus:ring-foreground/60 resize-y';
   return (
     <BwSheet
       open={open}
@@ -1250,7 +1250,7 @@ const BringsEditorSheet: React.FC<{
         <label className="flex flex-col gap-2">
           <span className="bw-label-sm text-sheet-foreground/70">{t('MIXER')}</span>
           <input
-            className="h-12 rounded-full bg-foreground/[0.08] px-4 bw-body-md outline-none focus:ring-2 focus:ring-white/60"
+            className="h-12 rounded-full bg-foreground/[0.08] px-4 bw-body-md outline-none focus:ring-2 focus:ring-foreground/60"
             value={mixer}
             maxLength={60}
             placeholder="XR18"
@@ -1269,8 +1269,8 @@ const BringsEditorSheet: React.FC<{
           className="flex items-center justify-between gap-3 min-h-12 rounded-full bg-foreground/[0.08] px-4 cursor-pointer"
         >
           <span className="bw-body-md">{t('The venue agreed to this')}</span>
-          <span className={cn('w-11 h-6 rounded-full p-0.5 transition-colors', agreed ? 'bg-white' : 'bg-white/25')}>
-            <span className={cn('block w-5 h-5 rounded-full bg-black transition-transform', agreed && 'translate-x-5')} />
+          <span className={cn('w-11 h-6 rounded-full p-0.5 transition-colors', agreed ? 'bg-foreground' : 'bg-foreground/25')}>
+            <span className={cn('block w-5 h-5 rounded-full bg-background transition-transform', agreed && 'translate-x-5')} />
           </span>
         </button>}
       </div>

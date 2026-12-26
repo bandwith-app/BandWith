@@ -2899,7 +2899,6 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
         }
       >
         <PillField
-          tone="sheet"
           label={t('Setlist name *')}
           value={newSetlistName}
           onChange={(e) => setNewSetlistName(e.target.value)}
