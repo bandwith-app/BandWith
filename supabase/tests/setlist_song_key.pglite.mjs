@@ -9,6 +9,7 @@ import { readFileSync } from 'node:fs';
 const REPO = process.argv[2];
 const file = (f) => readFileSync(`${REPO}/supabase/migrations/${f}`, 'utf8');
 const MIG = process.argv[3] ? readFileSync(process.argv[3], 'utf8') : file('330_setlist_song_key.sql');
+const { undoOf, schemaOf, schemaDiff } = await import(`file://${REPO}/supabase/tests/fixtures/undo.mjs`);
 const db = new PGlite();
 process.on('unhandledRejection', (e) => { console.log('ERROR', e.message); process.exit(2); });
 let fails = 0;
@@ -24,7 +25,7 @@ const TOKEN2 = 'b'.repeat(64);
 
 await db.exec(`
 CREATE ROLE anon; CREATE ROLE authenticated;
-CREATE SCHEMA auth;
+CREATE SCHEMA auth; CREATE SCHEMA storage;
 GRANT USAGE ON SCHEMA public, auth TO authenticated, anon;
 CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$
   SELECT (nullif(current_setting('request.jwt.claims', true), '')::json ->> 'sub')::uuid $$;
@@ -85,6 +86,9 @@ await db.exec('ROLLBACK').catch(() => {});
 ok(/bw_deputy_request_extras/.test(without298), `and without 298's page too (${without298.slice(0, 60)})`);
 await db.exec(fn('298_every_change_told_once.sql', 'bw_deputy_request_extras'));
 const before = JSON.stringify((await db.query('SELECT id, song_id, position, notes FROM setlist_songs ORDER BY id')).rows);
+// 235's trigger as it is today, for the undo to bring back.
+await db.exec(file('235_live_pack_stale.sql').match(/CREATE TRIGGER bw_live_pack_stale_setlist_songs_upd[\s\S]*?;\n/)[0]);
+const schemaBefore = await schemaOf(db);
 await db.exec(MIG);
 await db.exec(MIG); // twice: safe to run again
 ok(before === JSON.stringify((await db.query('SELECT id, song_id, position, notes FROM setlist_songs ORDER BY id')).rows), 'no row is changed by it');
@@ -136,6 +140,24 @@ ok(of(reh.songs, 'Harbor Lights') === 'D' && of(reh.songs, 'Paper Boats') === 'G
 await save([{ song_id: S2 }]);
 await save([{ song_id: S2 }, { song_id: S1 }]);
 ok((await db.query('SELECT key FROM setlist_songs WHERE setlist_id = $1 AND song_id = $2', [SL, S1])).rows[0].key === null, 'a song taken out takes its key with it');
+
+// The undo in its header, run as the owners would, with keys chosen: the schema as it was, songs and order untouched.
+await setKey(ADMIN, R4, 'E');
+const rows = async () => JSON.stringify((await db.query('SELECT id, song_id, position, notes FROM setlist_songs ORDER BY id')).rows);
+const kept = await rows();
+const undo = undoOf(process.argv[3] ?? `${REPO}/supabase/migrations/330_setlist_song_key.sql`);
+for (const time of ['', ', and twice']) {
+  const said = await db.exec(undo).then(() => null, (e) => e.message);
+  if (said) await db.exec('ROLLBACK');
+  ok(!said, `the undo runs${time}${said ? `: ${said}` : ''}`);
+}
+const left = schemaDiff(schemaBefore, await schemaOf(db));
+ok(!left.length, `after it the schema is what it was${left.length ? `: ${left.join('; ')}` : ''}`);
+ok((await rows()) === kept, 'the setlists keep their songs and order');
+const back = (await db.query('SELECT public.bw_deputy_request_extras($1) AS r', [TOKEN])).rows[0].r;
+ok(of(back.setlist, 'Harbor Lights') === 'C', 'a sub reads the song’s own key again');
+await db.exec(MIG);
+ok((await setKey(ADMIN, R4, 'E')).length === 1, 'and 330 can go on again');
 
 console.log(fails ? `${fails} FAILED` : 'all ok');
 process.exit(fails ? 1 : 0);
