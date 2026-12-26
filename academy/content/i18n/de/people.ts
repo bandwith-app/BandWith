@@ -321,15 +321,15 @@ const people: AreaText = {
         {
           type: "steps",
           items: [
-            "Tippe oben rechts auf deinen Avatar, um Profil und Konto zu öffnen.",
-            "Tippe in der Karte der aktuellen Band auf **Ändern**.",
+            "Öffne die Seite **Band**.",
+            "Tippe auf der Karte der Band auf **Banddaten**.",
             "Tippe unter **Band-Logo** auf **Hochladen** (oder **Ändern**) und wähle ein Bild. Tippe auf den Papierkorb (**Logo entfernen**), um es zu entfernen.",
             "Ändere **Bandname**, **Heimatstadt** (wähle einen der **Vorgeschlagene Orte**, damit Fahrtkosten seine Lage nutzen können) und **Band-Bio / Slogan (optional)**.",
             "Tippe auf **Speichern**. Tippst du mit ungespeicherten Änderungen auf **Abbrechen** oder **Schließen**, fragt zuerst **Änderungen speichern?**.",
           ],
         },
         { type: "p", text: "Das Logo erscheint auf der Bandkarte, in der Bandauswahl und auf Angebots-PDFs. Die Heimatstadt wird außerdem zum Startpunkt für die Fahrtkosten in deinen Preisen. Ändert ein anderer Admin dieselben Angaben, während du sie bearbeitest, sagt dir das Formular Bescheid." },
-        { type: "p", text: "**Band-Einstellungen** unter der Bandkarte öffnet Branding und Preise der Band (Bankkonto, Musikersätze, Leistungen für Angebote). Siehe [[pricing-sheet]]. Dort stehen Name, Beschreibung und Logo der Band mit **Banddaten bearbeiten**, das dich hierher zurückbringt: Diese Karte ist die einzige Stelle, um sie zu ändern." },
+        { type: "p", text: "**Preise & Angebote** auf derselben Seite enthält Preise, Bankkonto und den Stil der Angebote: siehe [[pricing-sheet]]. **Banddaten bearbeiten** bringt dich von dort hierher zurück: Name, Beschreibung und Logo werden nur hier geändert." },
         { type: "note", tone: "privacy", text: "Mitglieder sehen Name, Logo, Stadt und Bio der Band, nie ihre Bank-, Steuer- oder Preisangaben." },
       ],
     },

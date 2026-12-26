@@ -321,15 +321,15 @@ const people: AreaText = {
         {
           type: 'steps',
           items: [
-            'Toque no seu avatar no canto superior direito para abrir o perfil e conta.',
-            'No cartão da banda atual, toque em **Editar**.',
+            'Abra a página **Banda**.',
+            'No cartão da banda, toque em **Dados da banda**.',
             'Em **Logo da banda**, toque em **Enviar** (ou **Trocar**) e escolha uma imagem. Toque na lixeira (**Remover logo**) para tirá-lo.',
             'Mude **Nome da banda**, **Cidade-base** (escolha um dos **Lugares sugeridos** para que as taxas de deslocamento possam usar a localização) e **Bio / slogan da banda (opcional)**.',
             'Toque em **Salvar dados**. Se você tocar em **Cancelar** ou **Fechar** com mudanças não salvas, antes aparece **Salvar as alterações?**.',
           ],
         },
         { type: 'p', text: 'O logo aparece no cartão da banda, no seletor de bandas e nos PDFs dos orçamentos. A cidade-base também vira o ponto de partida das taxas de deslocamento nos seus preços. Se outro admin mudar os mesmos dados enquanto você edita, o formulário avisa.' },
-        { type: 'p', text: '**Ajustes da banda**, embaixo do cartão da banda, abre a identidade visual e os preços da banda (conta bancária, valores dos músicos, serviços do orçamento). Veja [[pricing-sheet]]. Mostra o nome, a descrição e o logo da banda com **Editar os dados da banda**, que traz você de volta aqui: este cartão é o único lugar para mudá-los.' },
+        { type: 'p', text: '**Preços e orçamentos**, na mesma página, guarda as tarifas, a conta bancária e o estilo dos orçamentos: veja [[pricing-sheet]]. O **Editar os dados da banda** de lá traz você de volta para cá: nome, descrição e logo só mudam neste lugar.' },
         { type: 'note', tone: 'privacy', text: 'Os membros veem o nome, o logo, a cidade e a bio da banda, nunca os dados bancários, fiscais ou de preços.' },
       ],
     },

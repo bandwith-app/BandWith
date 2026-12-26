@@ -201,21 +201,21 @@ const business: AreaText = {
     },
     {
       id: "pricing-sheet",
-      title: "La grille tarifaire (Tarifs et services)",
+      title: "La grille tarifaire (Tarifs et devis)",
       summary: "Les tarifs, formules, options, trajets, son, taxes et l’image de ton groupe : les valeurs de départ de chaque nouveau devis.",
       roles: ["admin"],
       kind: "reference",
       keywords: ["tarifs", "moteur de devis", "réglages du groupe", "formules", "catalogue", "kilométrage", "tarifs saisonniers", "majoration", "caisse du groupe"],
       related: ["create-a-quote", "quote-price-lines", "branding-and-payment", "currency-and-tax"],
       body: [
-        { type: "p", text: "Ouvre-la depuis ton profil : touche ton avatar en haut de l’accueil, puis **Réglages du groupe** (elle s’ouvre sur **Image et paiement** ; touche **Line-up et tarifs** pour les tarifs). Depuis l’écran de partage d’un devis, **Image et paiement** l’ouvre aussi. La feuille s’appelle **Tarifs et services**, sous « Réglages du groupe »." },
-        { type: "p", text: "La bande sombre en haut, **Devis exemple en direct**, chiffre un concert type avec tes réglages actuels au fur et à mesure que tu les changes. Touche **Enregistrer** en bas pour garder tes changements. Fermer avec des changements non enregistrés demande d’abord **Enregistrer les modifications ?**. Si quelqu’un d’autre enregistre les prix pendant que tu modifies, **Les prix ont changé ailleurs.** te le dit quand tu reviens dans l’app, et garde tes changements ; **Comparer** montre ce qui a changé." },
+        { type: "p", text: "Dans la page **Groupe**, touche **Tarifs et devis** : il y a cinq parties, et chacune s’ouvre en la touchant. Depuis l’écran de partage d’un devis, **Image et paiement** l’ouvre aussi. Si tes devis n’ont pas encore de coordonnées bancaires ou de signature, une ligne en haut le dit, et **Ajouter** t’y emmène." },
+        { type: "p", text: "En bas, **Exemple de devis** chiffre un exemple de concert avec tes valeurs pendant que tu les changes. Touche **Enregistrer les modifications** pour les garder. Si tu fermes sans enregistrer, l’appli demande d’abord. Si quelqu’un d’autre enregistre les tarifs pendant que tu modifies, **Les prix ont changé ailleurs.** le dit et garde tes changements ; **Comparer** montre ce qui a changé." },
         {
           type: "table",
           head: ["Onglet", "Ce que tu règles"],
           rows: [
             ["**Line-up et tarifs**", "**Modèle de tarif de base** : **Tarif par musicien** (un **Cachet par défaut par musicien**, éventuellement **Utiliser le cachet de chaque membre** d’après le profil de chacun dans l’effectif, une **Taille du line-up par défaut**, et un **Tarif musicien externe / remplaçant** séparé) ou **Forfaits** (tes **Formules line-up** avec un prix chacune ; **Ajouter une formule**, masque-la ou retire-la). **Supplément en plus des musiciens** : **Aucun**, un montant **Fixe {symbol}** par concert ou un **Pourcentage des cachets des musiciens**."],
-            ["**Sets et extras**", "Le **Catalogue sets et extras** : les options qui apparaissent comme pastilles à toucher à l’étape 1 du devis. **Ajouter un extra** avec un **Nom du service**, un **Prix**, une **Catégorie** et une **Unité** (**Forfait**, **Par musicien**, **Par heure**, par km ou par mile). **Presets de départ rapides** ajoute des ensembles **Mariage**, **Club / Show** ou **Entreprise / AV**. Chaque élément peut être actif ou masqué dans l’assistant, ou supprimé. Touche un élément pour changer son **Nom du service**, sa **Description**, son **Prix**, son **Unité** et sa **Catégorie**, puis **Enregistrer**."],
+            ["**Sets et extras**", "Le **Catalogue sets et extras** : les options que tu ajoutes à un devis en les touchant. **Ajouter un extra** avec un **Nom du service**, un **Prix**, une **Catégorie** et une **Unité** (**Forfait**, **Par musicien**, **Par heure**, par km ou par mile). **Presets de départ rapides** ajoute des ensembles **Mariage**, **Club / Show** ou **Entreprise / AV**. Chaque élément peut apparaître dans les devis ou être masqué, ou supprimé. Touche un élément pour changer son **Nom du service**, sa **Description**, son **Prix**, son **Unité** et sa **Catégorie**, puis **Enregistrer**."],
             ["**Trajet et son**", "**Règles de trajet et kilométrage** : le **Point de départ du groupe**, la **Règle de trajet par défaut**, le **Calcul du trajet** (**Par véhicule**, **Par musicien**, forfait au km ou au mile), le **Nombre de véhicules**, le **Rayon local gratuit** et le tarif au km ou au mile, avec un exemple chiffré. **Formules son et lumière** : la **Règle de production par défaut** et les prix des formules standard et pro et d’une zone de son supplémentaire. **Fiche technique & scène** : les **Unités de la scène** du groupe ([[stage-units]])."],
             ["**Règles et taxes**", "**Pays et devise**, **Tarifs saisonniers** (majoration haute saison et remise basse saison), **Taxes, acompte et validité** (taux de TVA par défaut, **Acompte de réservation**, **Validité par défaut** en jours). **Rétablir les valeurs conseillées** demande confirmation avant de réinitialiser tous les tarifs et services ; la devise, les taxes, le paiement et les infos du groupe restent inchangés."],
             ["**Image et paiement**", "Logo, signataire et signature, compte bancaire, conditions de paiement, contact et infos légales, et la mention du PDF. Voir [[branding-and-payment]]."],
@@ -243,8 +243,8 @@ const business: AreaText = {
         {
           type: "steps",
           items: [
-            "Ouvre la grille tarifaire sur **Image et paiement** (profil > **Réglages du groupe**, ou **Image et paiement** sur l’écran de partage d’un devis).",
-            "Sous **Identité, logo et signature du groupe**, vérifie le nom, la description et le logo du groupe. Pour les changer, touche **Modifier les infos du groupe** : ils se changent à un seul endroit, la carte du groupe dans le hub du compte ([[band-details]]).",
+            "Dans la page **Groupe**, touche **Tarifs et devis**, puis **Image et paiement**. Depuis l’écran de partage d’un devis, touche **Image et paiement**.",
+            "Sous **Identité, logo et signature du groupe**, vérifie le nom, la description et le logo du groupe. Pour les changer, touche **Modifier les infos du groupe** : ils se changent à un seul endroit, **Infos du groupe** dans la page **Groupe** ([[band-details]]).",
             "Saisis le **Nom complet du signataire** et, si tu veux, le **Rôle / titre du signataire (facultatif)**. Pour la **Signature autorisée (facultative)**, touche **Importer une image** ou **Dessiner la signature** et signe au-dessus de la ligne (**Effacer** pour recommencer).",
             "Sous **Paiement et compte bancaire**, choisis le **Format du compte** (**Europe · IBAN**, **États-Unis · ABA**, **Autre · SWIFT**), puis le **Titulaire du compte** et les coordonnées du compte.",
             "Saisis tes **Conditions de paiement par défaut**, par exemple « Acompte à la réservation, solde le jour de l’événement ».",
@@ -953,7 +953,7 @@ const business: AreaText = {
         {
           type: "steps",
           items: [
-            "Ouvre la grille tarifaire et touche **Règles et taxes**.",
+            "Dans la page **Groupe**, touche **Tarifs et devis**, puis **Règles et taxes**.",
             "Sous **Pays et devise**, touche ton **Pays**. Il fixe la devise et son taux de TVA standard (par exemple États-Unis, USD, 0 % : la taxe de vente dépend de l’État). Choisis **Autre** si le tien n’est pas dans la liste.",
             "Change la **Devise** si besoin : EUR €, USD $, GBP £ ou CHF.",
             "Sous **Taxes, acompte et validité**, ajuste le **Taux de TVA par défaut**. Les spectacles vivants peuvent bénéficier d’un taux réduit.",
@@ -1421,7 +1421,7 @@ const business: AreaText = {
     { term: "Lien client", definition: "Le lien web personnel où le client accepte, refuse ou écrit à propos d’un devis, sans compte.", see: "client-quote-page" },
     { term: "Version", definition: "Chaque modification d’un devis envoyé publie une nouvelle version sur la page du client ; une acceptation est liée à la version que le client a vue.", see: "client-confirmation" },
     { term: "Date en option", definition: "Une date que les membres sont invités à garder libre tant qu’un concert est encore un devis. Ils voient le jour, l’heure et le lieu, et répondent Je suis libre ou Je ne peux pas.", see: "ask-lineup-availability" },
-    { term: "Grille tarifaire", definition: "Tarifs et services : les tarifs, formules, options, trajets, son, taxes et l’image du groupe dont partent les nouveaux devis.", see: "pricing-sheet" },
+    { term: "Grille tarifaire", definition: "Tarifs et devis dans la page Groupe : tarifs, formules, options, trajets, son, taxes et image du groupe, dont partent les nouveaux devis.", see: "pricing-sheet" },
     { term: "Supplément en plus des musiciens", definition: "Un montant fixe ou un pourcentage facultatif ajouté aux cachets des musiciens pour l’épargne du groupe, le matériel ou une commission d’agence.", see: "pricing-sheet" },
     { term: "Forfaits", definition: "Modèle de tarif avec un prix fixe par formation (solo, duo, trio, groupe complet…), au lieu d’un cachet par musicien.", see: "pricing-sheet" },
     { term: "Acompte", definition: "La part du total que le client paie pour réserver la date.", see: "quote-billing-and-terms" },
