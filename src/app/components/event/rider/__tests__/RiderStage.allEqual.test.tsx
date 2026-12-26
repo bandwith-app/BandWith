@@ -21,7 +21,7 @@ globalThis.ResizeObserver = class {
 afterEach(cleanup);
 
 const empty: StageData = { plots: [], inputs: [], mixer: '', bandBrings: [], venueProvides: [], venueAgreed: false };
-const plot = (id: string, name: string) => ({ id, name, widthM: 9, depthM: 6, items: [{ id: `${id}-1`, kind: 'musician' as const, label: 'VOX', x: 0.5, y: 0.5 }] });
+const plot = (id: string, name: string) => ({ id, name, widthM: 9, depthM: 6, items: [{ id: `${id}-1`, kind: 'player' as const, label: 'VOX', x: 0.5, y: 0.5 }] });
 const show = (stage: StageData | null, isAdmin: boolean, over: Record<string, unknown> = {}, layout: 'stack' | 'board' = 'stack') =>
   render(
     <RiderStageContent
