@@ -10,7 +10,8 @@ export interface Under {
   lost: PencilMark[];
   once: number;
   moved: number;
-  on: 'words' | 'bars' | 'score';
+  /** `pages`: a PDF's or photos, where a mark goes anywhere. */
+  on: 'words' | 'bars' | 'score' | 'pages';
   /** What there is to write on: a score has its notes, and its bars when they are the song's. */
   places: boolean;
   notes: boolean;
@@ -20,6 +21,13 @@ export interface Asked {
   was: PencilMark | null;
 }
 const UNDO_MAX = 50;
+/** The marks with the words being typed, or the one being moved, already in their place. */
+export function withTyped(marks: PencilMark[], ask: Asked | null | undefined, typed: string | undefined, shift: PencilMark | null): PencilMark[] {
+  if (shift) return marks.map((m) => (m.id === shift.id ? shift : m));
+  if (!ask) return marks;
+  const t = `${typed ?? ''}|`;
+  return ask.was ? marks.map((m) => (m.id === ask.was!.id ? { ...m, t } : m)) : [...marks, { ...ask.m, t }];
+}
 
 /** The pencil in hand on a song's page: which tool, what was done with it, what is being typed. */
 export function usePencil(songId: string, start: Kind) {

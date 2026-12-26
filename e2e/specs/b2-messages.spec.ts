@@ -33,8 +33,8 @@ test.describe('band details save refused', () => {
     await openHub(app);
     const band = app.page.getByRole('region', { name: app.t('Current band') });
     await band.getByRole('button', { name: app.t('Edit band details'), exact: true }).click();
-    const form = band.locator('form');
-    await expect(form.getByRole('button', { name: app.t('Save details') })).toBeVisible();
+    const form = app.page.getByRole('form', { name: app.t('Edit band details') });
+    await expect(form.getByRole('button', { name: app.t('Save changes') })).toBeVisible();
     await app.settle();
     return form;
   };
@@ -43,7 +43,7 @@ test.describe('band details save refused', () => {
     const form = await editBand(app);
     await form.locator('#hub-band-name').fill('Velvet Static NYC');
     await setWriteFaults(app, { bands: 'zero' });
-    await form.getByRole('button', { name: app.t('Save details') }).click();
+    await form.getByRole('button', { name: app.t('Save changes') }).click();
     await expect(actionError(app, /not saved/i, form)).toBeVisible();
     // All of it on screen: it opens above Save, and was cut at the bottom of the tablet and the open Duo.
     await expect(form.getByRole('button', { name: app.t('Try again'), exact: true })).toBeInViewport({ ratio: 1 });

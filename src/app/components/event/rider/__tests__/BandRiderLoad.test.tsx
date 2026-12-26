@@ -24,7 +24,7 @@ const lineup = [{ name: 'Leo M.', instrument: 'drums' }, { name: 'Ana P.', instr
 const read = { data: { stage: asStageData({ plots: [{ id: 'p1', name: 'Our big stage', items: [] }], inputs: [] }), terms: '' }, error: null, available: true, mixes: true };
 const offline = new Error('Failed to fetch');
 const page = (bandId = 'b1') => <BandRiderScreen bandId={bandId} bandName="The Hudson Line" lineup={lineup} units="imperial" onClose={vi.fn()} />;
-const SUGGESTED = /Suggested from your band's lineup/;
+const SUGGESTED = /A suggestion from your lineup, not saved yet/;
 const nothingToSave = () => {
   expect(screen.queryByText(SUGGESTED)).toBeNull();
   expect(screen.queryByRole('button', { name: 'SAVE' })).toBeNull();

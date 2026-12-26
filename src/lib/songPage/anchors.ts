@@ -3,9 +3,10 @@
  * "line words|occurrence|word": a word of the song. "c|section:bar": a bar, on the chart and on everyone's score.
  * "n|part|section:bar|time": a note of one part, by its time in the bar, so it stays there in any key, size or screen.
  * A bar played more than once, written in full, adds which time ("1:3:2"); without it, every time.
- * "p|page|x,y": a point of a PDF's page or of a photo, as parts of its width and height. `to` is the other end of a stroke, `d` a drawn line.
+ * "p|page|x,y": a point of a PDF's page or of a photo, as parts of its width and height (paperMarks.tsx); `f` is the file.
+ * `to` is the other end of a stroke, `d` a drawn line.
  */
-export interface Mark { a: string; k: string; t?: string; /** The last word, bar or note of a stroke over several. */ to?: string; d?: string }
+export interface Mark { a: string; k: string; t?: string; /** The last word, bar or note of a stroke over several. */ to?: string; d?: string; /** Which of the song's files its page is of. */ f?: string }
 export interface Place { a: string }
 const CELL = /^(c\||n\|[^|]*\|)(\d+:\d+)(?::(\d+))?/;
 /** The same place, whichever time it is played. */

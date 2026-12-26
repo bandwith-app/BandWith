@@ -106,7 +106,7 @@ export const FromRehearsalStrip: React.FC<{
                     type="button"
                     disabled={state === 'saving' || state === 'done'}
                     onClick={() => change(n, c)}
-                    className="min-h-11 px-3 rounded-full bw-label-sm border border-border disabled:opacity-60"
+                    className="min-h-11 px-3 rounded-full bw-label-sm normal-case border border-border disabled:opacity-60"
                   >
                     <AccText
                       text={state === 'done'

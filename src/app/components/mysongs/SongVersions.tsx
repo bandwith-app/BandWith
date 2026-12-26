@@ -226,6 +226,8 @@ export const UpdateBandsSheet: React.FC<{ mine: Song | null; asks: VersionAsk[];
   };
   const send = async () => {
     if (busy || !picked.length) return;
+    // From the tap: the app may close before the answer comes.
+    mayAskAgain(mine!.id);
     setBusy(true);
     setError(null);
     let waits = false;
@@ -237,7 +239,6 @@ export const UpdateBandsSheet: React.FC<{ mine: Song | null; asks: VersionAsk[];
       }
       waits ||= out === 'kept';
       setDone((d) => new Set(d).add(a.bandId));
-      mayAskAgain(mine!.id);
     }
     setBusy(false);
     const [a] = picked;

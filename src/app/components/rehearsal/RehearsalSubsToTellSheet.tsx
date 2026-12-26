@@ -4,6 +4,8 @@ import { PillButton } from '@/app/components/bw/Form';
 import { TellSubButtons } from '@/app/components/band/TellSubButtons';
 import { deputyReplyUrl, listDeputies, type Deputy } from '@/lib/services/deputies';
 import type { RehearsalTell } from '@/lib/rehearsalTell';
+import { LoadFailed } from '@/app/components/bw/LoadFailed';
+import { SkeletonRows } from '@/app/components/ui/EmptyState';
 import { useT } from '@/lib/i18n';
 
 /**
@@ -53,14 +55,9 @@ export const RehearsalSubsToTellSheet: React.FC<RehearsalTell & { onClose: () =>
       }
     >
       {failed ? (
-        <div className="flex items-center gap-2 flex-wrap">
-          <p className="bw-body-md text-sheet-foreground">{t('Couldn’t load the gig’s subs.')}</p>
-          <PillButton variant="dark" size="sm" fullWidth={false} onClick={() => setTick((n) => n + 1)}>
-            {t('Try again')}
-          </PillButton>
-        </div>
+        <LoadFailed message={t('Couldn’t load the gig’s subs.')} onRetry={() => setTick((n) => n + 1)} />
       ) : deputies === null ? (
-        <p className="bw-body-md text-sheet-foreground">{t('Loading…')}</p>
+        <SkeletonRows look="plain" count={3} />
       ) : (
         <ul className="flex flex-col gap-3" aria-label={t('Subs to tell')}>
           {toTell.map((sub) => {

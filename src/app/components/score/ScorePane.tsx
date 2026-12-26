@@ -2,6 +2,7 @@ import React from 'react';
 import { Check, ChevronDown, FileText, FileMusic, Loader2, Users } from '@/app/components/icons';
 import { ActionSheet, PillButton, type SheetAction } from '@/app/components/bw';
 import { PartName } from '@/app/components/ui/Accidentals';
+import { drawnPitches } from '@/lib/accidentalShapes';
 import { cn } from '@/app/components/ui/utils';
 import { ScoreView } from '@/app/components/ui/ScoreView';
 import { useTranspose } from '@/app/components/ui/Transpose';
@@ -147,7 +148,7 @@ export const ScorePane: React.FC<{
           type="button"
           onClick={() => setOpen(true)}
           aria-haspopup="dialog"
-          aria-label={t('Part: {name}. Change', { name })}
+          aria-label={t('Part: {name}. Change', { name: part ? drawnPitches(name) : name })}
           className="self-start min-h-11 max-w-full inline-flex items-center gap-2 px-4 rounded-full border border-current/30 bw-label-md normal-case"
         >
           <span className="truncate">{part ? <PartName name={name} /> : name}</span>
@@ -221,7 +222,8 @@ export const ScorePane: React.FC<{
       ) : failed ? (
         <div role="alert" className="flex flex-col items-start gap-3 py-4">
           <p className="bw-body-md">{t('This score isn’t on this device yet. It opens as soon as you’re online.')}</p>
-          <PillButton size="md" fullWidth={false} onClick={() => setAgain((n) => n + 1)}>
+          {/* Never lime: beside it there is Play, the first thing on the page. */}
+          <PillButton size="md" variant="outline" fullWidth={false} onClick={() => setAgain((n) => n + 1)}>
             {t('Try again')}
           </PillButton>
         </div>

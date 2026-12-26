@@ -1,5 +1,5 @@
 /**
- * A row's "…" menu, on <body> and placed by its button (release gate 12-03,
+ * A small menu, on <body> and placed by its button (release gate 12-03,
  * D2). Inside the list it shared the list's stacking context: opening upward
  * near the end of Contracts & docs, its first items (View, Download PDF) sat
  * under the page title and could not be tapped. Here nothing in the page can
@@ -24,7 +24,7 @@ import { motion } from 'motion/react';
 import { cn } from '@/app/components/ui/utils';
 import { Loader2, MoreHorizontal } from '@/app/components/icons';
 import { getPosture, type FoldBands } from '@/lib/posture';
-import { useSystemBack } from '@/lib/backStack';
+import { OptionsSheet } from './Sheets';
 
 /** Space kept free at the top (status bar) and the bottom (home indicator, tab bar). */
 const EDGE = 8;
@@ -205,69 +205,51 @@ export interface RowMenuAction {
   run: () => void;
 }
 
-/** The "…" at the end of a row, with its menu: the same light one on every list. */
+/** The "…" at the end of a row: it opens the Options sheet, as every other "…" does. */
 export const RowMenu: React.FC<{
   /** "Actions for Marta C." */
   label: string;
+  /** What the actions are for ("Marta C."): over the sheet's title. */
+  name: string;
   actions: RowMenuAction[];
   busy?: boolean;
   className?: string;
-}> = ({ label, actions, busy = false, className }) => {
-  const id = React.useId();
-  const [anchor, setAnchor] = React.useState<HTMLElement | null>(null);
-  // Back and Escape close the menu first, not the page under it.
-  useSystemBack(!!anchor, () => setAnchor(null));
+}> = ({ label, name, actions, busy = false, className }) => {
+  const [open, setOpen] = React.useState(false);
+  const button = React.useRef<HTMLButtonElement | null>(null);
   if (actions.length === 0) return null;
   return (
     <>
       <button
+        ref={button}
         type="button"
-        onClick={(e) => {
-          const button = e.currentTarget;
-          setAnchor((open) => (open ? null : button));
-        }}
+        onClick={() => setOpen(true)}
         aria-label={label}
-        aria-haspopup="menu"
-        aria-expanded={!!anchor}
-        aria-controls={anchor ? id : undefined}
+        aria-haspopup="dialog"
+        aria-expanded={open}
         disabled={busy}
         className={cn('relative z-10 w-11 h-11 shrink-0 flex items-center justify-center rounded-full', className)}
       >
         {busy ? <Loader2 className="w-[18px] h-[18px] animate-spin" aria-hidden /> : <MoreHorizontal className="w-[18px] h-[18px]" aria-hidden />}
       </button>
-      {anchor && (
-        <AnchoredMenu
-          id={id}
-          anchor={anchor}
-          onClose={() => setAnchor(null)}
-          className="min-w-[180px] max-w-[min(320px,calc(100vw-16px))] p-1 rounded-[16px] bg-popover text-popover-foreground shadow-lg border border-border"
-        >
-          {actions.map((a) => (
-            <button
-              key={a.label}
-              type="button"
-              role="menuitem"
-              disabled={a.disabled}
-              onClick={() => {
-                // The item goes with its menu: what opens from it gives the focus back to the row.
-                anchor.focus({ preventScroll: true });
-                setAnchor(null);
-                a.run();
-              }}
-              className={cn(
-                'w-full min-h-11 px-3 py-2 flex items-center gap-3 rounded-[12px] bw-body-sm font-medium text-left hover:bg-foreground/[0.06] disabled:opacity-50',
-                a.danger ? 'text-destructive' : 'text-foreground',
-              )}
-            >
-              <span className="shrink-0 flex [&_svg]:w-4 [&_svg]:h-4" aria-hidden>{a.icon}</span>
-              <span className="min-w-0 flex flex-col gap-0.5">
-                <span>{a.label}</span>
-                {a.hint && <span className="bw-body-sm font-normal text-muted-foreground">{a.hint}</span>}
-              </span>
-            </button>
-          ))}
-        </AnchoredMenu>
-      )}
+      <OptionsSheet
+        open={open}
+        onClose={() => setOpen(false)}
+        overline={name}
+        actions={actions.map((a) => ({
+          key: a.label,
+          label: a.label,
+          hint: a.hint,
+          icon: a.icon,
+          danger: a.danger,
+          disabled: a.disabled,
+          onSelect: () => {
+            // The row goes with its sheet: what opens from it gives the focus back to the "…".
+            button.current?.focus({ preventScroll: true });
+            a.run();
+          },
+        }))}
+      />
     </>
   );
 };

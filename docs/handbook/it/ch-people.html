@@ -16,7 +16,7 @@
     <li>Sotto il titolo, una riga con le dimensioni della band, come <b class="ui">5 members · 1 admin</b>. Un telefono a doppio schermo piegato come un portatile mostra invece tre contatori: <b class="ui">Total</b>, <b class="ui">Admins</b> e <b class="ui">Members</b>.</li>
     <li>Una riga per persona: foto o iniziali, nome (il nome d'arte, se impostato), strumento e ruolo (<b class="ui">Admin</b> o <b class="ui">Member</b>).</li>
     <li>Toccando una riga si apre la pagina della persona (<a data-ref="member-detail">la pagina del membro</a>).</li>
-    <li>Il pulsante <b class="ui">⋯</b> (<b class="ui">Actions for {name}</b>) su ogni riga apre un breve menu: <b class="ui">Email</b>; sulla propria riga <b class="ui">Leave band</b>; per gli admin, sulle righe degli altri, <b class="ui">Make admin</b> o <b class="ui">Make member</b> e <b class="ui">Remove from band</b>.</li>
+    <li>Un tocco su una riga apre la pagina della persona: <b class="ui">Message</b>, la sua email e, sulla propria, <b class="ui">Leave band</b>. Gli admin hanno anche il pulsante <b class="ui">⋯</b> (<b class="ui">Actions for {name}</b>) su ogni riga, che apre <b class="ui">Options</b>: <b class="ui">Email</b>; sulla propria riga <b class="ui">Leave band</b>; sulle righe degli altri, <b class="ui">Make admin</b> o <b class="ui">Make member</b> e <b class="ui">Remove from band</b>.</li>
     <li>Gli admin vedono anche il pulsante <b class="ui">Invite member</b> in fondo e, sotto l'elenco, la sezione <b class="ui">Subs</b> (<a data-ref="deputies">i sostituti</a>).</li>
   </ul>
   <div class="roles">
@@ -123,7 +123,7 @@
   </div>
   <ol class="steps">
     <li>Si apre <b class="ui">Band members</b> per quella band.</li>
-    <li>Si tocca <b class="ui">⋯</b> sulla propria riga e poi <b class="ui">Leave band</b> (oppure si apre la propria riga e si usa <b class="ui">Leave band</b> in fondo).</li>
+    <li>Si tocca la propria riga e poi <b class="ui">Leave band</b> in fondo (un admin può usare anche <b class="ui">⋯</b> sulla riga).</li>
     <li>Il pannello <b class="ui">Leave {band}?</b> avverte che si perde l'accesso a eventi, chat e repertorio della band. <b class="ui">Leave band</b> conferma, <b class="ui">Cancel</b> annulla.</li>
   </ol>
   <p>Gli altri ricevono <b class="ui">{name} left {band}</b>. L'app passa all'altra band dell'utente o, se non ne ha, alla sua Home. Una riga dice che cosa è rimasto: i suoi brani ci sono ancora, i brani, i gig, le registrazioni e gli spartiti della band no. Per rientrare serve un nuovo invito. I propri posti nei gig ancora da fare risultano rifiutati e gli admin vengono avvisati di quali gig hanno bisogno di qualcuno.</p>
@@ -168,7 +168,7 @@
     <li>Sotto <b class="ui">The band</b>, toccare <b class="ui">Band details</b>.</li>
     <li>In <b class="ui">Band logo</b> tocca <b class="ui">Upload</b> (o <b class="ui">Change</b>) e sceglie un'immagine; il cestino (<b class="ui">Remove logo</b>) la toglie.</li>
     <li>Modifica <b class="ui">Band name</b>, <b class="ui">Home base city</b> (scegliendo uno dei <b class="ui">Suggested places</b>, così le spese di trasferta possono usarne la posizione) e <b class="ui">Band bio / tagline (optional)</b>.</li>
-    <li>Toccare <b class="ui">Save details</b>. Toccando <b class="ui">Cancel</b> o <b class="ui">Close</b> con modifiche non salvate, prima compare <b class="ui">Save your changes?</b>.</li>
+    <li>Toccare <b class="ui">Save changes</b>. Tornando indietro con modifiche non salvate, prima compare <b class="ui">Save your changes?</b>.</li>
   </ol>
   <p>Il logo compare sulla scheda della band, nel selettore delle band e nei PDF dei preventivi. La città di riferimento diventa anche il punto di partenza per le spese di trasferta del listino. Se un altro admin cambia gli stessi dati durante la modifica, il modulo lo segnala.</p>
   <p><b class="ui">Prices &amp; quotes</b>, nella stessa pagina, contiene tariffe, conto bancario e stile dei preventivi: vedi <a data-ref="pricing-sheet">il listino prezzi (Prezzi e preventivi)</a>. Il suo <b class="ui">Edit band details</b> riporta qui: nome, motto e logo si cambiano solo in questo posto.</p>
@@ -371,10 +371,10 @@
   </ol>
   <p class="steps-title">Cosa contiene</p>
   <ul>
-    <li>Due schede: <b class="ui">Items</b> e <b class="ui">Kits</b> (<a data-ref="gear-kits">i kit</a>).</li>
+    <li>Tre schede: <b class="ui">Next gig</b>, <b class="ui">Items</b> e <b class="ui">Kits</b> (<a data-ref="gear-kits">i kit</a>).</li>
     <li>Un campo di ricerca (<b class="ui">Search</b>) che trova un nome, una categoria o un posto, e i filtri con i conteggi: <b class="ui">All</b>, <b class="ui">Needs a look</b> quando qualcosa è in riparazione o mancante, poi le categorie in cui la band ha attrezzatura, comprese le sue.</li>
     <li>Per ogni oggetto: nome, quantità e una riga con “Personal · {name}” per l'attrezzatura personale, la categoria e la posizione. Solo ciò che è <b class="ui">In use</b>, <b class="ui">In repair</b> o <b class="ui">Missing</b> lo indica.</li>
-    <li>Gli oggetti modificabili hanno un menu <b class="ui">⋯</b> con <b class="ui">Edit</b> e <b class="ui">Delete item</b>. Quelli non modificabili mostrano un lucchetto: toccarne uno per leggerlo (<b class="ui">Where</b>, <b class="ui">Notes</b>, quantità, stato, a chi appartiene). Una nota sotto l'elenco spiega chi può modificarli.</li>
+    <li>Un tocco su un oggetto modificabile lo apre per modificarlo; <b class="ui">Delete item</b> è lì dentro. Quelli non modificabili mostrano un lucchetto: toccarne uno per leggerlo (<b class="ui">Where</b>, <b class="ui">Notes</b>, quantità, stato, a chi appartiene). Una nota sotto l'elenco spiega chi può modificarli.</li>
   </ul>
   <div class="roles">
     <div data-role="admin">Aggiunge, modifica ed elimina qualsiasi oggetto, sia della band sia personale dei membri, e gestisce i kit.</div>

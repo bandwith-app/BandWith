@@ -217,8 +217,8 @@ test.describe('Edit band details leaves the price list alone when it cannot be r
     await openHub(app);
     const band = app.page.getByRole('region', { name: app.t('Current band') });
     await band.getByRole('button', { name: app.t('Edit band details'), exact: true }).click();
-    const form = band.locator('form');
-    await expect(form.getByRole('button', { name: app.t('Save details') })).toBeVisible();
+    const form = app.page.getByRole('form', { name: app.t('Edit band details') });
+    await expect(form.getByRole('button', { name: app.t('Save changes') })).toBeVisible();
     await expect.poll(() => form.evaluate((f) => f.getAnimations({ subtree: true }).length)).toBe(0);
     await app.settle();
     return form;
@@ -230,7 +230,7 @@ test.describe('Edit band details leaves the price list alone when it cannot be r
     await app.open();
     const form = await editBand(app);
     await form.locator('#hub-band-name').fill('Velvet Static NYC');
-    await form.getByRole('button', { name: app.t('Save details') }).click();
+    await form.getByRole('button', { name: app.t('Save changes') }).click();
     await expect(form).toBeHidden({ timeout: 15_000 });
     await expect.poll(async () => (await bandOf(app)).name).toBe('Velvet Static NYC');
     expect(await pricingOf(app)).toEqual(before);
@@ -253,7 +253,7 @@ test.describe('Edit band details leaves the price list alone when it cannot be r
     await app.open();
     const form = await editBand(app);
     await form.getByRole('button', { name: app.t('Remove logo'), exact: true }).click();
-    await form.getByRole('button', { name: app.t('Save details') }).click();
+    await form.getByRole('button', { name: app.t('Save changes') }).click();
 
     await expect(form.getByRole('alert').filter({ hasText: app.t(PRICES_FAILED) })).toBeVisible();
     await expect(form.getByRole('button', { name: app.t('Try again'), exact: true })).toBeVisible();

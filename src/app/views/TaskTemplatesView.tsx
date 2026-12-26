@@ -14,11 +14,11 @@ import {
   Copy,
   Edit2,
   Trash2,
-  Loader2,
   Calendar,
   Sparkles,
 } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
+import { SkeletonRows } from '@/app/components/ui/EmptyState';
 import { LIST_TITLE } from '@/app/components/home/HomeLabel';
 import { RowMenu } from '@/app/components/bw/AnchoredMenu';
 import { ScreenHeader, SearchField, Card, Tag, BwSheet } from '@/app/components/bw/Screen';
@@ -473,9 +473,7 @@ const BandTaskTemplates: React.FC<TaskTemplatesViewProps> = ({ onBack, bandId, o
         <SavedCopyLine savedAt={savedAt} />
 
         {loading ? (
-          <div className="flex items-center justify-center py-20">
-            <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
-          </div>
+          <SkeletonRows look="cards" withAction={canEdit} />
         ) : loadError ? (
           <LoadFailed message={t("Couldn't load the to-do lists")} onRetry={loadTemplates} />
         ) : filteredTemplates.length === 0 ? (
@@ -537,6 +535,7 @@ const BandTaskTemplates: React.FC<TaskTemplatesViewProps> = ({ onBack, bandId, o
                       {canEdit && (
                         <RowMenu
                           label={t('Actions for {name}', { name: template.name })}
+                          name={template.name}
                           busy={busyId === template.id}
                           className="-mr-3 self-start text-foreground"
                           actions={[

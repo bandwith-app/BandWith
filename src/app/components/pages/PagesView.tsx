@@ -1,6 +1,5 @@
 import React from 'react';
 import '@/styles/pages.css';
-import { Loader2 } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
 import { useT } from '@/lib/i18n';
 import { useFlag } from '@/lib/appFlags';
@@ -8,13 +7,17 @@ import { useOptionalAuth } from '@/lib/AuthContext';
 import { BarsDrawnContext } from '@/lib/songPage/drawnCell';
 import { heightOf, ownPages, pointIn, runOf, startsOn, stripsOf, type Page, type Run, type Start } from '@/lib/pages/paper';
 import { useSongPaper } from '@/lib/pages/store';
+import { sheetOf } from '@/lib/songPage/paperMarks';
+import { PAGE_SIZE, pageSizeOf, setPageSize, useDarkPages, usePageSize } from '@/lib/songPage/pageLook';
+import { useWritesOnPages } from '@/lib/songPage/pagesShown';
+import { usePinch } from '@/lib/songPage/usePinch';
+import { PageMarks, usePagesPencil } from '@/app/components/songs/pencil/PaperMarks';
 import { watchSize } from '@/lib/watchSize';
 import type { SongContent } from '@/lib/songFormat';
 import { PageSheet, scrollerOf } from './PageSheet';
 import { troubleOf, usePageFiles, type FileTrouble } from './usePageFiles';
 
-const MOST_ZOOM = 3;
-const LINK = 'min-h-11 bw-label-md normal-case text-foreground underline underline-offset-4';
+const LINK = 'min-h-11 bw-label-md normal-case text-inherit underline underline-offset-4';
 /** Between two pages. */
 const GAP = 8;
 /** A part this tall, of what can be read, stays still while it plays: its top near the top. */
@@ -120,74 +123,45 @@ export const PagesView: React.FC<{
     }));
   }, [shown]);
 
-  // ── Larger, with two fingers (or a trackpad's) ──
-  const [zoom, setZoom] = React.useState(1);
-  React.useEffect(() => setZoom(1), [score]);
-  const now = React.useRef(zoom);
-  now.current = zoom;
+  // ── Larger, with two fingers (or a trackpad's), or "Page size" ──
+  const zoom = usePageSize(score);
+  // As wide as the screen the next time.
+  React.useEffect(() => () => setPageSize(score, 1), [score]);
   /** The point under the fingers stays there while the size changes. */
   const keep = React.useRef<{ x: number; y: number; cx: number; cy: number } | null>(null);
-  React.useEffect(() => {
-    const el = root.current;
-    if (!shown || !el) return;
-    const scroller = scrollerOf(el);
-    let g: { d: number; z: number; x: number; y: number } | null = null;
-    const two = (e: TouchEvent) => {
-      const [a, b] = [e.touches[0], e.touches[1]];
-      return { d: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) || 1, x: (a.clientX + b.clientX) / 2, y: (a.clientY + b.clientY) / 2 };
-    };
-    const to = (z: number, cx: number, cy: number) => {
+  const from = React.useRef(1);
+  usePinch(() => root.current, shown, {
+    start: () => {
+      from.current = pageSizeOf(score);
+    },
+    move: ({ ratio, x, y, dx, dy }) => {
       const s = side.current;
-      const next = Math.max(1, Math.min(MOST_ZOOM, z));
-      if (!s || Math.abs(next - now.current) < 0.01) return;
+      const scroller = scrollerOf(root.current);
+      if (s) s.scrollLeft -= dx;
+      if (scroller) scroller.scrollTop -= dy;
+      const next = Math.max(PAGE_SIZE.min, Math.min(PAGE_SIZE.max, from.current * ratio));
+      if (!s || Math.abs(next - pageSizeOf(score)) < 0.01) return;
       const r = s.getBoundingClientRect();
-      keep.current = { x: (cx - r.left + s.scrollLeft) / s.scrollWidth, y: (cy - r.top) / r.height, cx, cy };
-      now.current = next;
-      setZoom(next);
-    };
-    const start = (e: TouchEvent) => {
-      if (e.touches.length !== 2) return;
-      g = { ...two(e), z: now.current };
-      e.preventDefault();
-    };
-    const move = (e: TouchEvent) => {
-      if (!g || e.touches.length !== 2) return;
-      e.preventDefault();
-      const at = two(e);
-      if (side.current) side.current.scrollLeft -= at.x - g.x;
-      if (scroller) scroller.scrollTop -= at.y - g.y;
-      g.x = at.x;
-      g.y = at.y;
-      to((g.z * at.d) / g.d, at.x, at.y);
-    };
-    const stop = () => {
-      g = null;
-    };
-    const wheel = (e: WheelEvent) => {
-      if (!e.ctrlKey) return;
-      e.preventDefault();
-      to(now.current * Math.exp(-e.deltaY / 100), e.clientX, e.clientY);
-    };
-    el.addEventListener('touchstart', start, { passive: false });
-    el.addEventListener('touchmove', move, { passive: false });
-    el.addEventListener('touchend', stop);
-    el.addEventListener('touchcancel', stop);
-    el.addEventListener('wheel', wheel, { passive: false });
-    return () => {
-      el.removeEventListener('touchstart', start);
-      el.removeEventListener('touchmove', move);
-      el.removeEventListener('touchend', stop);
-      el.removeEventListener('touchcancel', stop);
-      el.removeEventListener('wheel', wheel);
-    };
-  }, [shown]);
+      keep.current = { x: (x - r.left + s.scrollLeft) / s.scrollWidth, y: (y - r.top) / r.height, cx: x, cy: y };
+      setPageSize(score, next);
+    },
+  });
+  const was = React.useRef(zoom);
   React.useLayoutEffect(() => {
-    const k = keep.current;
     const s = side.current;
-    keep.current = null;
-    if (!k || !s) return;
+    const by = zoom / was.current;
+    was.current = zoom;
+    if (!s || by === 1) return;
     const scroller = scrollerOf(root.current);
     const r = s.getBoundingClientRect();
+    let k = keep.current;
+    keep.current = null;
+    if (!k) {
+      // From "Page size": what is in the middle of the screen stays there.
+      const v = (scroller ?? s).getBoundingClientRect();
+      const [cx, cy] = [r.left + r.width / 2, Math.max(r.top, v.top + v.height / 2)];
+      k = { x: Math.min(1, ((r.width / 2 + s.scrollLeft) * by) / s.scrollWidth), y: r.height ? Math.min(1, ((cy - r.top) * by) / r.height) : 0, cx, cy };
+    }
     s.scrollLeft = k.x * s.scrollWidth - (k.cx - r.left);
     if (scroller) scroller.scrollTop += r.top + k.y * r.height - k.cy;
   }, [zoom]);
@@ -211,20 +185,27 @@ export const PagesView: React.FC<{
     if (laid) drawn?.();
   }, [laid, drawn]);
 
+  // ── My pencil on them ──
+  const sheets = React.useMemo(() => pages?.map((p) => sheetOf(p, score)) ?? null, [pages, score]);
+  const mine = usePagesPencil(sheets);
+  useWritesOnPages(score, shown);
+  const dark = useDarkPages();
+
   if (!pages) {
     return (
-      <div className={cn('flex items-center justify-center py-16', className)} role="status" aria-label={t('Loading…')}>
-        <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
+      // A sheet of paper where the first page will be: nothing jumps when it comes.
+      <div className={cn('w-full flex flex-col', className)} role="status" aria-label={t('Loading…')}>
+        <div className={cn('w-full rounded-[8px] motion-safe:animate-pulse', dark ? 'bg-black' : 'bg-white')} style={{ aspectRatio: '1 / 1.414' }} />
       </div>
     );
   }
   const total = pages.length;
   const quiet = !!still && canPlace && run.names.length > 0 && !(!!starts && startsOn(pages, starts).length > 0);
   return (
-    <div ref={root} data-pages data-testid="score-pages" className={cn('w-full flex flex-col gap-3', className)}>
+    <div ref={root} data-pages data-dark-pages={dark || undefined} data-testid="score-pages" className={cn('w-full flex flex-col gap-3', className)}>
       {(quiet || outside) && (
-        <div className="-my-2 bw-body-sm text-muted-foreground flex flex-wrap items-center gap-x-4">
-          {quiet && <span>{t('These pages stay still while it plays.')}</span>}
+        <div className="-my-2 bw-body-sm flex flex-wrap items-center gap-x-4">
+          {quiet && <span className="text-muted-foreground">{t('These pages stay still while it plays.')}</span>}
           {quiet && still?.onPlace && (
             <button type="button" onClick={still.onPlace} className={LINK}>
               {t('Show where each part starts')}
@@ -244,11 +225,15 @@ export const PagesView: React.FC<{
       )}
       <div ref={side} className="w-full overflow-x-auto overflow-y-hidden scrollbar-hide" style={{ overscrollBehaviorX: 'contain' }}>
         <div className="flex flex-col" style={{ gap: GAP, width: `${zoom * 100}%` }}>
-          {pages.map((p, i) => (
-            <PageSheet key={p.id} page={p} files={files} width={width} label={total > 1 ? t('Page {n} of {total}', { n: i + 1, total }) : (title ? t('Score · {title}', { title }) : t('Score'))}>
-              {laid && <Laying page={p} laid={laid[i]} kind={run.kind} />}
-            </PageSheet>
-          ))}
+          {pages.map((p, i) => {
+            const label = total > 1 ? t('Page {n} of {total}', { n: i + 1, total }) : title ? t('Score · {title}', { title }) : t('Score');
+            return (
+              <PageSheet key={p.id} page={p} files={files} width={width} label={label} className={dark ? 'bg-black text-white' : undefined}>
+                {laid && <Laying page={p} laid={laid[i]} kind={run.kind} />}
+                <PageMarks sheet={sheets![i]} on={mine} label={label} dark={dark} />
+              </PageSheet>
+            );
+          })}
         </div>
       </div>
     </div>

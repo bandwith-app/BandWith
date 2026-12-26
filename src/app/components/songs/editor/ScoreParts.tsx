@@ -1,25 +1,17 @@
 import React from 'react';
 import { FileMusic } from '@/app/components/icons';
-import { useConfirm } from '@/app/components/bw';
-import { ScorePartsSheet, type PartsToAdd } from '@/app/components/score/ScorePartsSheet';
+import { PillButton } from '@/app/components/bw/Form';
+import { ScorePartsSheet } from '@/app/components/score/ScorePartsSheet';
 import { useMemberNames } from '@/app/components/ui/VoiceParts';
-import { useOptionalAuth } from '@/lib/AuthContext';
 import { useBandFlag } from '@/lib/flags';
 import { useT } from '@/lib/i18n';
-import { useSongBand } from '@/lib/songBand';
+import { byMember, withDigital, type DigitalDraft } from '@/lib/score/draft';
+import { useOnlyMine, useSongBand } from '@/lib/songBand';
 import { followedForm } from '@/lib/score/stage';
 import { useSongScore } from '@/lib/score/store';
-import { removeScore, type ScoreFile } from '@/lib/services/songScores';
-import type { Song } from '@/lib/services/songs';
-import { asEdited, draftOf } from '@/lib/songDraft';
+import type { ScoreFile } from '@/lib/services/songScores';
 import type { SongEdit } from '../useSongEdit';
-import { HasRow, OpenRow } from './parts';
-
-/** The parts of a song that isn't added yet: they go up with it. */
-export interface WaitingParts {
-  value: PartsToAdd | null;
-  set: (parts: PartsToAdd | null) => void;
-}
+import { EditorNote, HasRow, OpenRow } from './parts';
 
 export interface ScoreParts {
   /** The song has a score with parts, saved or waiting. */
@@ -30,57 +22,36 @@ export interface ScoreParts {
   sheet: React.ReactNode;
 }
 
+const same = (a: Record<string, string>, b: Record<string, string>) => Object.keys(a).length === Object.keys(b).length && Object.entries(a).every(([k, v]) => b[k] === v);
+
 /**
  * The digital score in the editor: a part for each player, from a MusicXML
- * file. The same sheet as on the song's page, which saves what it changes; a
- * new song's parts wait for the song. Null: this band, or this person, doesn't
- * have it.
+ * file. The same sheet as on the song's page; here what it changes is in the
+ * draft and goes with Save. Null: this band, or this person, doesn't have it.
  */
-export function useScoreParts({ edit, waiting, onSaved }: { edit: SongEdit; waiting?: WaitingParts; onSaved: (song: Song) => void }): ScoreParts | null {
+export function useScoreParts({ edit }: { edit: SongEdit }): ScoreParts | null {
   const t = useT();
-  const { draft, setDraft, loaded, setLoaded } = edit;
-  const userId = useOptionalAuth()?.user?.id;
+  const { draft, setDraft, loaded } = edit;
   const isAdmin = !!useSongBand()?.isAdmin;
+  const mine = useOnlyMine();
   const on = useBandFlag(loaded.band_id, 'digital_scores');
   const score = useSongScore(loaded.band_id, loaded.id || undefined);
   const names = useMemberNames();
   const [open, setOpen] = React.useState(false);
   const [start, setStart] = React.useState<ScoreFile | null>(null);
-  const [failed, setFailed] = React.useState(false);
-  const [confirmNode, confirm] = useConfirm();
-  if (!isAdmin || (!on && !score) || (!loaded.id && !waiting)) return null;
+  const digital = draft.digital ?? null;
+  if (!isAdmin || (!on && !score)) return null;
 
-  const parts = score?.parts ?? waiting?.value?.file.parts ?? null;
-  const taken = new Set(
-    score
-      ? Object.entries(score.players).flatMap(([user, part]) => (!names.size || names.has(user) ? [part] : []))
-      : Object.entries(waiting?.value?.players ?? {}).flatMap(([part, users]) => (users.length ? [part] : [])),
-  );
-  const form = score?.form ?? waiting?.value?.file.form ?? null;
+  const gone = !!digital?.gone;
+  const parts = digital?.file?.parts ?? (gone ? null : (score?.parts ?? null));
+  const players = digital ? byMember(digital.players) : (score?.players ?? {});
+  const taken = new Set(Object.entries(players).flatMap(([user, part]) => ((!names.size || names.has(user)) && parts?.some((p) => p.id === part) ? [part] : [])));
+  const form = digital?.file?.form ?? (gone ? null : (score?.form ?? null));
+  const put = (next: DigitalDraft | null) => setDraft((d) => withDigital(d, next));
+  const made = { on: score?.path ?? null };
   const show = (file: ScoreFile | null = null) => {
-    setFailed(false);
     setStart(file);
     setOpen(true);
-  };
-  /** The song took its tempo or time signature from the score: the draft follows, where nothing was typed. */
-  const follow = (song: Song) => {
-    const patch = { bpm: song.bpm, time_signature: song.time_signature } as Partial<Song>;
-    const next = asEdited({ ...loaded, ...patch } as Song);
-    const [was, now] = [draftOf(loaded), draftOf(next)];
-    setLoaded((l) => asEdited({ ...l, ...patch } as Song));
-    setDraft((d) => ({ ...d, ...(d.bpm === was.bpm ? { bpm: now.bpm } : {}), ...(d.timeSignature === was.timeSignature ? { timeSignature: now.timeSignature } : {}) }));
-    onSaved({ ...loaded, ...patch } as Song);
-  };
-  const remove = async () => {
-    if (!score) return waiting?.set(null);
-    const ok = await confirm({
-      title: t('Remove the digital score?'),
-      body: t('Everyone in the band loses their part of this song. It can’t be undone.'),
-      confirmLabel: t('Remove the score'),
-      destructive: true,
-      zIndex: 130,
-    });
-    if (ok) setFailed(!!(await removeScore(userId, score)));
   };
 
   return {
@@ -94,7 +65,7 @@ export function useScoreParts({ edit, waiting, onSaved }: { edit: SongEdit; wait
           name={t('Digital score')}
           use={[parts.length === 1 ? t('1 part') : t('{n} parts', { n: parts.length }), t('{n} of {total} with a player', { n: taken.size, total: parts.length })].join(' · ')}
           act={{ text: t('Parts'), label: t('Who plays what'), onClick: () => show() }}
-          onRemove={() => void remove()}
+          onRemove={() => put(score ? { file: null, players: {}, gone: true, ...made } : null)}
           removeLabel={t('Remove the digital score')}
         />
         {form && !followedForm({ form }, draft) && (
@@ -102,32 +73,40 @@ export function useScoreParts({ edit, waiting, onSaved }: { edit: SongEdit; wait
             {t('In Live this score stays still: its bars aren’t the ones the song follows.')}
           </p>
         )}
-        {failed && (
-          <p role="alert" className="bw-body-sm text-destructive">
-            {t('It didn’t save. Try again.')}
-          </p>
-        )}
       </>
+    ) : gone ? (
+      // It can't be brought back after Save: said here, with the way back.
+      <EditorNote
+        icon={<FileMusic />}
+        action={
+          <PillButton size="sm" variant="outline" fullWidth={false} onClick={() => put(null)}>
+            {t('Keep it')}
+          </PillButton>
+        }
+      >
+        {mine ? t('When you save, the digital score goes, with its parts.') : t('When you save, the digital score goes: everyone in the band loses their part.')}
+      </EditorNote>
     ) : (
       <OpenRow icon={<FileMusic />} label={t('Add a digital score')} hint={t('MusicXML · each player gets their own part')} onClick={() => show()} />
     ),
     sheet: (
-      <>
-        <ScorePartsSheet
-          open={open}
-          onClose={() => setOpen(false)}
-          song={{ ...loaded, title: draft.title.trim() || loaded.title || t('New song') }}
-          score={score}
-          start={start}
-          waiting={score ? undefined : loaded.id ? undefined : waiting}
-          onSongChanged={follow}
-          onAddPdf={() => {
-            setOpen(false);
-            edit.pick('score');
-          }}
-        />
-        {confirmNode}
-      </>
+      <ScorePartsSheet
+        open={open}
+        onClose={() => setOpen(false)}
+        song={{ ...loaded, title: draft.title.trim() || loaded.title || t('New song') }}
+        score={score}
+        start={start}
+        waiting={{
+          value: gone ? null : digital,
+          // The same players again: nothing changed.
+          set: (file, to) => put(!file && !digital?.file && same(byMember(to), score?.players ?? {}) ? null : { file, players: to, ...made }),
+          remove: () => put(score ? { file: null, players: {}, gone: true, ...made } : null),
+        }}
+        onAddPdf={() => {
+          setOpen(false);
+          edit.pick('score');
+        }}
+      />
     ),
   };
 }

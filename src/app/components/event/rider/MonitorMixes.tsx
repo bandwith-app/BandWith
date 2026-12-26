@@ -108,7 +108,7 @@ export const MonitorMixesSheet: React.FC<{
   const fromPlot = plots.flatMap((p) => mixesFromPlot(p, inputs)).slice(0, LIMITS.mixes);
   const field = 'h-11 rounded-full bg-sheet-foreground/[0.08] text-sheet-foreground px-4 bw-body-md outline-none focus:ring-2 focus:ring-foreground/60 min-w-0 w-full';
   const chip = (on: boolean) =>
-    cn('h-8 px-3 rounded-full bw-label-sm cursor-pointer whitespace-nowrap', on ? 'bg-foreground text-background' : 'border border-sheet-foreground/40 text-sheet-foreground');
+    cn('min-h-11 min-w-11 px-3 rounded-full bw-label-sm cursor-pointer whitespace-nowrap', on ? 'bg-foreground text-background' : 'border border-sheet-foreground/40 text-sheet-foreground');
   return (
     <BwSheet
       open={open}
@@ -163,7 +163,7 @@ export const MonitorMixesSheet: React.FC<{
                   type="button"
                   aria-label={t('Remove mix {n}', { n })}
                   onClick={() => setList((l) => l.filter((x) => x.id !== m.id))}
-                  className="w-8 h-8 rounded-full inline-flex items-center justify-center text-sheet-foreground/70 hover:text-sheet-foreground cursor-pointer"
+                  className="w-11 h-11 rounded-full inline-flex items-center justify-center text-sheet-foreground/70 hover:text-sheet-foreground cursor-pointer"
                 >
                   <Trash2 className="w-4 h-4" />
                 </button>

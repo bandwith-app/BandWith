@@ -43,9 +43,8 @@ async function openMembers(app: App) {
 
 async function openMemberMenu(app: App, name: string) {
   await app.page.getByRole('button', { name: app.t('Actions for {name}', { name }) }).filter({ visible: true }).first().click();
-  const menu = app.page.getByRole('menu').filter({ visible: true }).last();
-  await expect(menu).toBeVisible();
-  await expect.poll(() => menu.evaluate((m) => getComputedStyle(m).opacity)).toBe('1');
+  await expect(app.page.getByRole('dialog', { name: app.t('Options') }).filter({ visible: true }).last()).toBeVisible();
+  await app.settle();
 }
 
 /** Marta said no to the wedding; Noa (no account, phone only) is asked or booked for her spot. */
@@ -95,7 +94,7 @@ async function findSubFor(app: App, name: string): Promise<Locator> {
 test('192: removing Jonah lists his gigs, then Find a sub opens each one over Band members @smoke', async ({ app }) => {
   await openMembers(app);
   await openMemberMenu(app, 'Jonah R.');
-  await app.page.getByRole('menuitem', { name: new RegExp(`^${escapeRe(app.t('Remove'))}`) }).filter({ visible: true }).first().click();
+  await app.page.getByRole('button', { name: new RegExp(`^${escapeRe(app.t('Remove'))}`) }).filter({ visible: true }).first().click();
   const sheet = dialog(app, 'Remove from band?');
   const gigs = sheet.getByRole('list', { name: app.t('Gigs that lose {name}', { name: 'Jonah R.' }) });
   await expect(gigs).toContainText(SEED.wedding);

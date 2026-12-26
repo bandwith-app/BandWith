@@ -14,14 +14,12 @@ export interface DurationFieldProps {
   /** Seconds; undefined = no length. */
   seconds: number | undefined;
   onChange: (seconds: number | undefined) => void;
-  /** The onboarding sheet: the field on its dark surface. */
-  tone?: 'default' | 'sheet';
   hideLabel?: boolean;
   className?: string;
   id?: string;
 }
 
-export const DurationField: React.FC<DurationFieldProps> = ({ label, seconds, onChange, tone = 'default', hideLabel, className, id }) => {
+export const DurationField: React.FC<DurationFieldProps> = ({ label, seconds, onChange, hideLabel, className, id }) => {
   const t = useT();
   const [text, setText] = React.useState(() => formatDuration(seconds));
   const [bad, setBad] = React.useState(false);
@@ -51,7 +49,6 @@ export const DurationField: React.FC<DurationFieldProps> = ({ label, seconds, on
       id={id}
       label={label ?? t('Duration')}
       hideLabel={hideLabel}
-      tone={tone}
       className={className}
       type="text"
       // The decimal pad has a "." on phones: "3.30" works as well as "330".

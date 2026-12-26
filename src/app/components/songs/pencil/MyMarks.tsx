@@ -2,6 +2,7 @@ import React from 'react';
 import { useT } from '@/lib/i18n';
 import { numbered } from '@/lib/songPage/anchors';
 import { keepScroll, lettersOf, spotsOf, wordsOf } from '@/lib/songPage/drawnWords';
+import { widthOf } from '@/lib/songPage/inkWidth';
 import { useMyMarks } from '@/lib/songPage/myMarks';
 import { rowsOf, type NoteSpot, type Rect, type Shape } from '@/lib/songPage/noteShapes';
 import { putOn, rowsBetween, type PencilMark, type PencilPage } from '@/lib/songPage/pencil';
@@ -13,23 +14,12 @@ import { cn } from '@/app/components/ui/utils';
 import { Hand } from './Hand';
 import { Again, colorOf, FreeLine, Highlight, Ink, letterOf, type Letter } from './ink';
 import { useToolName } from './toolName';
-import { PencilContext } from './usePencil';
+import { PencilContext, withTyped } from './usePencil';
 import '@/styles/song-reading.css';
 
 const NONE: PencilMark[] = [];
 const PINK = 'color-mix(in srgb, var(--accent-personal-ink) 22%, transparent)';
 
-let pad: CanvasRenderingContext2D | null | undefined;
-const widthOf = (px: number) => (text: string) => {
-  try {
-    pad ??= document.createElement('canvas').getContext('2d');
-  } catch {
-    pad = null;
-  }
-  if (!pad?.measureText) return Math.ceil(text.length * px * 0.55);
-  pad.font = `italic 600 ${px}px ${getComputedStyle(document.body).fontFamily}`;
-  return Math.ceil(pad.measureText(text).width) + 2;
-};
 const fontOf = (el: Element) => parseFloat(getComputedStyle(el).fontSize) || 16;
 
 /** The marks as they were while `still`: what comes in from my other device meanwhile waits. Another song shows its own. */
@@ -111,13 +101,8 @@ const Layer: React.FC<LayerProps> = ({ root, lyrics, view, rev, px, notes = NO_N
 
   // Words being typed, or moved, are already in their place.
   const ask = pencil?.ask;
-  const typed = pencil?.typed ?? '';
-  const live = React.useMemo(() => {
-    if (shift) return marks.map((m) => (m.id === shift.id ? shift : m));
-    if (!ask) return marks;
-    const now = { ...ask.m, t: `${typed}|` };
-    return ask.was ? marks.map((m) => (m.id === ask.was!.id ? { ...m, t: now.t } : m)) : [...marks, now];
-  }, [marks, shift, ask, typed]);
+  const typed = pencil?.typed;
+  const live = React.useMemo(() => withTyped(marks, ask, typed, shift), [marks, shift, ask, typed]);
 
   // The lines with words or a hairpin written under theirs: they get the room for them, nothing else moves.
   const written = React.useMemo(() => {

@@ -739,7 +739,7 @@ const gigs: AreaModule = {
           items: [
             'Tap **SHARE** (on a tablet, **SHARE LINK WITH THE VENUE**), or **Share rider link**, and send it the usual way. A stage that is still a suggestion is saved first (**Stage saved. Link shared**), so the venue sees the plot and inputs you see.',
             'Or tap **PDF** / **Share rider PDF** for a file. Its first page is the tech pack ([[tech-pack-and-day-of-show]]).',
-            'For the sound engineer’s console, tap **CSV** next to **Input list**.',
+            'For the sound engineer’s console, tap **CSV** under **Input list**.',
             'The rider shows **SENT** with the date (on a tablet, **SENT TO THE VENUE {date}**). Readiness turns to **Rider v{version} · sent to the venue**. Sharing the PDF counts as sent too; saving it to the phone does not.',
           ],
         },
@@ -758,7 +758,7 @@ const gigs: AreaModule = {
           type: 'roles',
           rows: [
             { role: 'admin', text: 'Creates and edits everything, the stage plot included, on every device, and shares the link. The plot of a past gig is read-only. If another admin saved the stage while you were editing, nothing is written over it: the app shows who changed it, with **See both** and **Use mine** (your changes over theirs).' },
-            { role: 'member', text: 'Sees the rider, plot, input list and who brings what read-only, and can **Share rider PDF**. Before anything is set up: **The band hasn\'t set up the stage for this gig yet.**' },
+            { role: 'member', text: 'Sees the rider, plot, input list and who brings what read-only, and can **Share rider PDF**. Only what is filled in shows. Before anything is: **No rider yet. Your admins prepare it here.**' },
           ],
         },
         {
@@ -807,7 +807,7 @@ const gigs: AreaModule = {
           title: 'Send it to the console',
           items: [
             'Open **RIDER & STAGE** on the gig.',
-            'Next to **Input list**, tap **CSV**.',
+            'Under **Input list**, tap **CSV**.',
             'Send the file the usual way, or save it. It is named after the gig and has one row per channel: channel, source, mic or DI, stand, 48V, who and notes. The engineer opens it in a spreadsheet or loads it at the console.',
           ],
         },
@@ -828,7 +828,7 @@ const gigs: AreaModule = {
           ],
         },
         { type: 'note', tone: 'privacy', text: 'The venue reads the notes on its page and in the PDF: keep fees and private remarks out of them.' },
-        { type: 'shot', id: 'rider-input-list', caption: 'The input list of a gig: stands, 48V and notes for the engineer, with CSV next to EDIT LIST.' },
+        { type: 'shot', id: 'rider-input-list', caption: 'The input list of a gig: stands, 48V and notes for the engineer, with EDIT LIST beside the title.' },
       ],
     },
     {
@@ -1835,7 +1835,7 @@ const gigs: AreaModule = {
     },
     {
       id: 'rider-input-list',
-      how: 'Open the web demo. Tap **Calendar**, then **Hudson Valley Wedding**, then **OPEN** next to **RIDER & STAGE**. Scroll to **Input list**: stands, 48V and the notes on Kick and Guitar, with **CSV** and **EDIT LIST** above.',
+      how: 'Open the web demo. Tap **Calendar**, then **Hudson Valley Wedding**, then **OPEN** next to **RIDER & STAGE**. Scroll to **Input list**: stands, 48V and the notes on Kick and Guitar, with **EDIT LIST** beside the title and **CSV** under the list.',
       role: 'admin',
       viewport: 'phone',
     },

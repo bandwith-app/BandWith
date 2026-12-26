@@ -433,7 +433,7 @@ const basics: AreaText = {
         },
         { type: "p", text: "Tutto quello che vedi appartiene alla band in cui ti trovi: la Home, le scalette, i membri e le risorse. Il calendario può mostrare tutte le tue band insieme con il suo filtro per band ([[filter-the-calendar]])." },
         { type: "p", text: "Una notifica da un’altra band ti chiede prima cosa fare: **Questo è di** seguito dalla band, con **Passa a** quella band, **Guarda soltanto** (la apre senza cambiare band, quando si può visualizzare) o **Annulla**." },
-        { type: "note", tone: "tip", text: "Per lasciare una band, apri i suoi **Membri della band** e tocca **Esci dalla band** nel menu **⋯** della tua riga ([[leave-a-band]])." },
+        { type: "note", tone: "tip", text: "Per lasciare una band, apri i suoi **Membri della band** e tocca la tua riga, poi **Esci dalla band** ([[leave-a-band]])." },
       ],
     },
     {
@@ -455,7 +455,7 @@ const basics: AreaText = {
             "Cambia il **Nome della band**, se serve.",
             "Inizia a scrivere in **Città di base** e scegli il luogo tra i **Luoghi suggeriti**. Le spese di viaggio nei preventivi si calcolano da qui.",
             "Aggiungi **Bio / slogan della band (facoltativo)**.",
-            "Tocca **Salva dettagli** oppure **Annulla**.",
+            "Tocca **Salva modifiche**, oppure torna indietro per lasciare tutto com’era.",
           ],
         },
         { type: "p", text: "Il logo si vede nella pagina **Band**, dove cambi band, e nei PDF dei preventivi." },

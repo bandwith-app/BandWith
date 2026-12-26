@@ -93,6 +93,7 @@ const PORTALS: Record<string, Kind> = {
   '/src/app/components/chat/ChatDetailModal.tsx': { not: 'event context pane beside a chat (Duo / iPad page)' },
   '/src/app/views/AnalyticsView.tsx': { not: 'Duo trailing page of Analytics' },
   '/src/app/views/TaskTemplatesView.tsx': { not: 'to-do list form, opened from its hub page' },
+  '/src/app/components/layout/IdentityHub.tsx': { not: 'Edit band details: a form page, opened from the Band page' },
   '/src/app/views/ContractsView.tsx': { not: 'document form, opened from its hub page' },
   '/src/app/views/InventoryView.tsx': { not: 'kit detail, opened from the gear hub page' },
   // Gear 2.0, Laptop pose: the next gig's name and date on the upright half.
@@ -124,9 +125,7 @@ const IN_PLACE: Record<string, InPlace> = {
   // A chat file (#224): over the chat it came from, Close or Back returns to it.
   '/src/app/components/chat/ChatFileViewer.tsx': 'modal',
   '/src/app/components/modals/PersonalGigModal.tsx': 'modal',
-  '/src/app/components/modals/NoBandRehearsalModal.tsx': 'modal',
   '/src/app/components/rehearsal/RehearsalPollVoteSheet.tsx': 'modal',
-  '/src/app/components/rehearsal/ProposeRehearsalModal.tsx': 'modal',
   // Laptop pose only: its Deck dialog reaches <body> through FoldSplit's portal.
   '/src/app/components/songs/SyncLinesSheet.tsx': 'modal',
   '/src/app/components/rehearsal/RehearsalPollModal.tsx': 'modal',
@@ -161,13 +160,13 @@ const POPOVERS: Record<string, { inline: string; controls?: true }> = {
  * Every layer: a file named like one (…Modal, …Sheet, …Dialog, …Popup,
  * …Prompt, …Notice, …Overlay, …Drawer) or with a full-screen fixed element
  * (`fixed inset-0`). It must say what it is to the trap: a dialog (role,
- * aria-modal="true", or a dialog component such as BwSheet or FormSheet, which renders one) or explicitly
+ * aria-modal="true", or a dialog component such as BwSheet, FormSheet or ConfirmSheet, which renders one) or explicitly
  * not modal (aria-modal="false"). Otherwise it is listed here with the reason
  * it never opens above a sheet. A new layer fails until it is one of these.
  */
 const LAYER_NAME = /(?:Modal|Sheet|Dialog|Popup|Prompt|Notice|Overlay|Drawer)\.tsx$/;
 const SAYS_WHAT_IT_IS =
-  /role="(?:alert)?dialog"|role=\{[^}]*dialog|aria-modal=|<(?:BwSheet|FormSheet|ComposerShell)\b|(?:Dialog|AlertDialog|Drawer|Sheet)Primitive\./;
+  /role="(?:alert)?dialog"|role=\{[^}]*dialog|aria-modal=|<(?:BwSheet|FormSheet|ConfirmSheet|ComposerShell)\b|(?:Dialog|AlertDialog|Drawer|Sheet)Primitive\./;
 const NOT_A_LAYER_ABOVE_A_SHEET: Record<string, string> = {
   '/src/app/AuthenticatedApp.tsx': 'the app background, and the demo-chat notice opened from the chat list page',
   '/src/app/auth/callback.tsx': 'sign-in callback page, before the app',

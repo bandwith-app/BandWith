@@ -1,5 +1,3 @@
-import fs from 'node:fs';
-import path from 'node:path';
 import React from 'react';
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, cleanup, screen } from '@testing-library/react';
@@ -77,9 +75,8 @@ describe('a sheet takes the look of where it opens', () => {
 });
 
 describe('no sheet in the app is black by itself', () => {
-  const ROOT = path.resolve(__dirname, '../../../');
-  const files = (fs.readdirSync(ROOT, { recursive: true }) as string[]).filter((f) => f.endsWith('.tsx') && !f.includes('__tests__'));
-  const src = Object.fromEntries(files.map((f) => [f, fs.readFileSync(path.join(ROOT, f), 'utf8')]));
+  const src = Object.fromEntries(Object.entries(import.meta.glob<string>(['/src/app/**/*.tsx', '!/src/**/__tests__/**'], { eager: true, query: '?raw', import: 'default' })).map(([f, code]) => [f.replace('/src/app/', ''), code]));
+  const files = Object.keys(src);
   /** Only Live asks for black. */
   const LIVE = /^components\/dashboard\/(Stage|countIn)/;
 

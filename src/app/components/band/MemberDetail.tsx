@@ -27,7 +27,6 @@ import type { BandMember } from '@/lib/services/bands';
 import { clockLabel } from '@/lib/clock';
 import { instrumentText } from '@/lib/instruments';
 import { memberInstrument, parseFeeInput } from '@/lib/bandMembership';
-import { useRailLayout } from '@/lib/deviceRegions';
 
 /**
  * Member detail (Figma "Phone · Next / Band / Member detail – stats",
@@ -82,7 +81,6 @@ export const MemberDetail: React.FC<{
   actionError?: { message: string; onRetry?: () => void } | null;
 }> = ({ member, bandId, bandName, viewerId, viewerIsAdmin, initials, onClose, onMessage, onToggleRole, onRemove, onLeave, leaveDeletesBand, onHandOver, onSaveBandDetails, canBeAdmin, adminLimit, onReport, onBlock, onUnblock, actionError }) => {
   const t = useT();
-  const { twoPane } = useRailLayout();
   const isSelf = !!viewerId && member.user_id === viewerId;
   const canSeeMoney = viewerIsAdmin || isSelf;
   const year = new Date().getFullYear();
@@ -243,7 +241,9 @@ export const MemberDetail: React.FC<{
     >
       {/* Who. On the Duo in Laptop pose it holds the Display and the rest scrolls on the Deck: no row across the fold. */}
       <div className="shrink-0 bg-background">
-        <ScreenHeader pane onBack={() => guard.leave(onClose)} overline={t('Member')} title={null} />
+        <div className="w-full max-w-2xl mx-auto">
+          <ScreenHeader pane onBack={() => guard.leave(onClose)} overline={t('Member')} title={null} />
+        </div>
         <div className="px-4 pt-2 w-full max-w-2xl mx-auto">
           <div className="flex items-center gap-4 min-w-0">
             <span className="w-[76px] h-[76px] rounded-full bg-white text-black flex items-center justify-center overflow-hidden shrink-0 bw-h2" aria-hidden>
@@ -455,12 +455,12 @@ export const MemberDetail: React.FC<{
       </div>
       {/* The one thing to do here, always in reach; what didn't work is said by it, whichever row it was (211). */}
       {(onMessage || actionError) && (
-        <div className="bw-sticky-cta sticky bottom-0 mt-auto px-4 pt-3 bg-background" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
-          <div className="w-full max-w-2xl mx-auto flex flex-col gap-3">
+        <div className="bw-sticky-cta sticky bottom-0 mt-auto pt-3 bg-background" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
+          <div className="w-full max-w-2xl mx-auto px-4 flex flex-col gap-3">
             {actionError && <ActionError message={actionError.message} onRetry={actionError.onRetry} />}
             {onMessage && (
               // Beside the list, that page's own button is the lime one.
-              <PillButton variant={twoPane ? 'dark' : 'primary'} icon={<MessageCircle className="w-[18px] h-[18px]" />} onClick={onMessage}>
+              <PillButton icon={<MessageCircle className="w-[18px] h-[18px]" />} onClick={onMessage}>
                 {t('Message')}
               </PillButton>
             )}

@@ -814,7 +814,7 @@ export const RehearsalPollModal: React.FC<RehearsalPollModalProps> = ({
             {focusSongs.map(song => (
               <span
                 key={song.id}
-                className={cn('inline-flex items-center gap-1 h-9 pl-3 pr-1 rounded-full bw-label-sm max-w-full', chipBg)}
+                className={cn('inline-flex items-center gap-1 min-h-11 pl-3 pr-1 rounded-full bw-label-sm max-w-full', chipBg)}
               >
                 <span className="truncate">{song.title}</span>
                 <IconButton
@@ -829,7 +829,7 @@ export const RehearsalPollModal: React.FC<RehearsalPollModalProps> = ({
             <button
               type="button"
               onClick={() => setSongPickerOpen(true)}
-              className="inline-flex items-center gap-1.5 h-9 px-3 rounded-full border border-foreground/30 bw-label-sm cursor-pointer hover:bg-foreground/[0.06]"
+              className="inline-flex items-center gap-1.5 min-h-11 px-4 rounded-full border border-foreground/30 bw-label-sm cursor-pointer hover:bg-foreground/[0.06]"
             >
               <Plus aria-hidden className="w-4 h-4" />
               {t('Add')}

@@ -8,6 +8,7 @@ import { useKeepAwake } from '@/lib/posture';
 import { FoldSplit } from '../FoldSplit';
 import { DeckButton, clock, durationSeconds } from './shared';
 import { useLyricsSize } from '@/app/components/ui/LyricsViewer';
+import { useReadSize } from '@/lib/songPage/pageLook';
 import { MyNotesBar, PersonalLayerScope } from '@/app/components/songs/PersonalLayer';
 import { SongBody, SongViewTabs, useSongViewPreference } from '@/app/components/ui/SongViews';
 import { VoiceAssignmentScope } from '@/app/components/songs/WhoSingsWhat';
@@ -62,6 +63,8 @@ export interface WedgeSong extends WithScore {
   lyrics?: string | null;
   /** songs.chord_chart (also the time signature for the click's accent). */
   chart?: SongChart | null;
+  /** songs.chart_url: the score on paper, a view like the others. */
+  score?: string;
   /** Follow the tempo (171): songs.time_signature and songs.line_timing. */
   timeSignature?: string | null;
   lineTiming?: unknown;
@@ -257,7 +260,7 @@ export const FloorWedgeMode: React.FC<FloorWedgeModeProps> = ({
   // Song view as in Stage mode (Lyrics / Chords / Structure, transpose, My
   // notes): the same per-device preference and per-song transpose, so folding
   // from Book keeps what the player picked there.
-  const hasLyrics = songs.some((s) => !!s.lyrics?.trim() || !!s.chart || !!s.digital);
+  const hasLyrics = songs.some((s) => !!s.lyrics?.trim() || !!s.chart || !!s.score || !!s.digital);
   const [ownLyricsOn, setOwnLyricsOn] = useState(false);
   const lyricsOn = lyricsOnProp ?? ownLyricsOn;
   const setLyricsOn = (on: boolean) => {
@@ -275,9 +278,10 @@ export const FloorWedgeMode: React.FC<FloorWedgeModeProps> = ({
     if (!barHidden) void exitBrowserFullScreen();
   };
   const lyricsSize = useLyricsSize();
-  const [songView, setSongView] = useSongViewPreference(song?.digital);
-  const content = useMemo(() => ({ lyrics: normalizeLyrics(song?.lyrics), chart: song?.chart ?? undefined, digital: song?.digital, marks: song?.bandMarks }), [song?.lyrics, song?.chart, song?.digital, song?.bandMarks]);
+  const [songView, setSongView] = useSongViewPreference(song?.digital, song?.score ?? null);
+  const content = useMemo(() => ({ lyrics: normalizeLyrics(song?.lyrics), chart: song?.chart ?? undefined, score: song?.score ?? null, digital: song?.digital, marks: song?.bandMarks }), [song?.lyrics, song?.chart, song?.score, song?.digital, song?.bandMarks]);
   const shownView = resolveView(songView, content);
+  const readSize = useReadSize(content, shownView, lyricsSize);
   const { semitones, songKey, mine: myShift, setMine: setMyShift, key: keyHere } = useKeyInSet(
     song?.songId,
     song?.key || keyLabel(song?.chart?.key) || null,
@@ -353,6 +357,8 @@ export const FloorWedgeMode: React.FC<FloorWedgeModeProps> = ({
           <SongBody
             song={content}
             view={songView}
+              songId={song.songId}
+              title={song.title}
             size={lyricsSize.size}
             muted="text-white/60"
             line="border-white/25"
@@ -386,6 +392,8 @@ export const FloorWedgeMode: React.FC<FloorWedgeModeProps> = ({
             <SongBody
               song={content}
               view={songView}
+              songId={song.songId}
+              title={song.title}
               size={lyricsSize.size}
               muted="text-white/60"
               line="border-white/25"
@@ -641,18 +649,18 @@ export const FloorWedgeMode: React.FC<FloorWedgeModeProps> = ({
               </button>
               <button
                 type="button"
-                disabled={lyricsSize.min}
-                onClick={() => lyricsSize.step(-1)}
-                aria-label={t('Smaller text')}
+                disabled={readSize.min}
+                onClick={() => readSize.step(-1)}
+                aria-label={readSize.paper ? t('Smaller page') : t('Smaller text')}
                 className="w-11 h-11 flex items-center justify-center rounded-full border border-white/30 shrink-0 disabled:opacity-30"
               >
                 <Minus className="w-5 h-5" />
               </button>
               <button
                 type="button"
-                disabled={lyricsSize.max}
-                onClick={() => lyricsSize.step(1)}
-                aria-label={t('Bigger text')}
+                disabled={readSize.max}
+                onClick={() => readSize.step(1)}
+                aria-label={readSize.paper ? t('Bigger page') : t('Bigger text')}
                 className="w-11 h-11 flex items-center justify-center rounded-full border border-white/30 shrink-0 disabled:opacity-30"
               >
                 <Plus className="w-5 h-5" />
