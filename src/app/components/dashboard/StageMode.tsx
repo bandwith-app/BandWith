@@ -1625,7 +1625,8 @@ export const StageMode: React.FC<StageModeProps> = ({
           <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 shrink-0 pb-2 min-h-11">
             {views.length > 1 ? (
               // The app's own tabs, on black. A phone: a line of their own, the words beside them under it.
-              <div className={cn('dark', phone ? 'basis-full' : 'shrink-0')}>
+              // Wider: room for both names whole (equal halves of a track that only hugs its words cut the longer one).
+              <div className={cn('dark', phone ? 'basis-full' : 'shrink-0 w-[22rem] max-w-full')}>
                 <SegmentedTabs
                   label={t('Setlist')}
                   value={view}
