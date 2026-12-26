@@ -9,7 +9,7 @@ import { playableChart } from '@/lib/practiceFollow';
 type Chart = SongChart | null | undefined;
 
 /** No chart is something to show too; a broken one isn't. */
-export const canDraw = (chart: Chart) => !chart || !!playableChart(chart);
+export const canDraw = (chart: Chart) => !chart || (!!playableChart(chart) && chart.sections.every((s) => s.bars.every((b) => b.ending == null || typeof b.ending === 'number')));
 
 /** It broke while it was being drawn: whoever shows it hears of it. */
 const Failed: React.FC<{ onFail: () => void }> = ({ onFail }) => {
