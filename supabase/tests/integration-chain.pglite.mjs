@@ -144,7 +144,6 @@ const mentioned = [...bridge.order, ...bridge.skip, ...bridge.subs.map((s) => s.
 {
   const db = await fresh();
   await db.exec('CREATE TABLE public.plan_settings (key text PRIMARY KEY, value jsonb)'); // 160's: the check reads a row of it
-  await db.exec('CREATE TABLE public.app_flags (key text PRIMARY KEY, enabled boolean, note text)'); // 173's: the check reads the rows of 332 and 336 in it
   let rel = [];
   let red = [];
   try {
@@ -161,9 +160,7 @@ const mentioned = [...bridge.order, ...bridge.skip, ...bridge.subs.map((s) => s.
   }
   const listed = new Set(rel.map((r) => r.migration));
   ok(sources.every((s) => listed.has(s.n)), `release_migrations.sql has a row for every migration of release-sources.txt (missing: ${sources.filter((s) => !listed.has(s.n)).map((s) => s.n).join(', ') || 'none'})`);
-  // 173's proof is that table: only it may read as in here.
-  const early = rel.filter((r) => r.applied && r.migration !== '173').map((r) => r.migration);
-  ok(rel.length > 0 && !early.length, `stubs only: no migration reads as in (${early.join(', ') || 'none'})`);
+  ok(rel.length > 0 && rel.every((r) => r.applied === false), `stubs only: no migration reads as in (${rel.filter((r) => r.applied).map((r) => r.migration).join(', ') || 'none'})`);
   ok(red.length > 0 && red.every((r) => r.ok === false), `stubs only: no redefined function reads as ok (${red.filter((r) => r.ok).map((r) => r.function).join(', ') || 'none'})`);
   ok(rel.every((r) => /^#\d+$/.test(r.source ?? '') || ALREADY_LIVE.includes(r.migration) || NOT_IN_RELEASE.has(r.migration)), 'every row names its source PR');
 }

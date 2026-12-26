@@ -228,6 +228,9 @@ body(n, src) AS (
   SELECT p.proname::text, p.prosrc FROM pg_proc p WHERE p.pronamespace = 'public'::regnamespace
 ),
 -- One row per marker: migration, function, a line of its final body.
+-- The rows of app_flags (173), read as text: naming the table would stop the whole check on a database without it.
+flag AS (SELECT CASE WHEN to_regclass('public.app_flags') IS NULL THEN '{}'::text[]
+                     ELSE xpath('//key/text()', query_to_xml('SELECT key FROM public.app_flags', true, false, ''))::text[] END AS keys),
 marker(m, f, txt) AS (VALUES
   ('209', 'bw_rider_view', '''monitor_mixes'', s.monitor_mixes,'),
   ('209', 'bw_rider_view', 'WHEN b.settings ->> ''stage_units'' IN (''metric'', ''imperial'') THEN b.settings ->> ''stage_units'''),
@@ -1539,7 +1542,7 @@ FROM (VALUES
           AND (SELECT count(*) = 1 FROM pg_policies p WHERE p.schemaname = 'public' AND p.tablename = 'song_page_prefs' AND strpos(p.qual, 'auth.uid()') > 0 AND strpos(p.with_check, 'auth.uid()') > 0),
           'table song_page_prefs, its owner only'),
   -- 332 (2.0): the two switches (no function: its rows; on or off, they are there).
-  ('332', (SELECT count(*) = 2 FROM public.app_flags f WHERE f.key IN ('song_page_v2', 'my_songs')),
+  ('332', (SELECT keys @> ARRAY['song_page_v2', 'my_songs'] FROM flag),
           'app_flags rows song_page_v2 and my_songs'),
   -- 333 (2.0): what a band writes on a song. The live bodies it changes: redefined_functions.sql.
   ('333', (SELECT count(*) = 1 FROM pg_attribute a WHERE a.attrelid = to_regclass('public.songs') AND a.attname IN ('band_marks') AND NOT a.attisdropped
@@ -1588,7 +1591,7 @@ FROM (VALUES
           AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_plan_storage_ok' AND strpos(src, '''song-files'', ''song-pages'',') > 0)
           AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_place_upload_ok' AND strpos(src, '''song-pages''') > 0)
           AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_personal_band_tables' AND strpos(src, '''song_pages''') > 0)
-          AND EXISTS (SELECT 1 FROM public.app_flags f WHERE f.key = 'song_pages'),
+          AND (SELECT keys @> ARRAY['song_pages'] FROM flag),
           'tables song_pages (read by signed-in users, written by its function) and song_page_files_left (closed); private bucket song-pages with its three policies, counted in the band''s storage; app_flags row song_pages'),
   -- 290 (Dec 20 feedback #74, #75): a past gig removed from the archive tells nobody; a cancelled
   -- gig put back tells its lineup and subs (the proof is its lines, markers above).
