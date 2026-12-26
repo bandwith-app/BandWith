@@ -57,7 +57,7 @@ test('a client late to pay', async () => {
     people.push(client);
     await client.page.locator('#acc-name').fill(CLIENT);
     await client.page.locator('#acc-check').check();
-    await client.page.getByRole('button', { name: /^Accept/ }).last().click();
+    await client.page.getByRole('button', { name: 'Accept the quote', exact: true }).tap();
     await expect(client.page.getByText('Accepted. Thank you!').first()).toBeVisible();
     await toni.reopen();
     await toni.page.evaluate((id) => window.dispatchEvent(new CustomEvent('push-navigate', { detail: { screen: 'quotes', quoteId: id } })), sql<{ id: string }>(`select id from quotes where band_id = '${BAND_ID}'`)[0].id);

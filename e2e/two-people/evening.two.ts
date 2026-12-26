@@ -229,8 +229,7 @@ test('the evening of a gig, and the day after', async () => {
     await toni.shot('who-has-it');
     // Gian said he has it, Marta hasn't yet.
     const money = toni.page.getByRole('dialog').filter({ hasText: new RegExp(toni.t('Fee & payouts'), 'i') }).last();
-    await expect(money).toContainText(new RegExp(toni.t('Received'), 'i'));
-    await expect(money).toContainText(new RegExp(toni.t('Sent'), 'i'));
+    await expect(money).toContainText(new RegExp(`Gian Ferro.*${toni.t('Paid')}.*Marta Cole.*${toni.t('Not confirmed yet')}`, 'i'));
     note(`  - he reads: ${(await money.innerText()).replace(/\s+/g, ' ')}`);
   });
   notices();

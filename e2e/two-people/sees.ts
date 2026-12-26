@@ -35,6 +35,12 @@ export async function turnRows(p: Person): Promise<Locator> {
 /** One row by its kind and its words. */
 export const turnRow = async (p: Person, kind: string, words: string | RegExp) => (await turnRows(p)).and(p.page.locator(`[data-turn="${kind}"]`)).filter({ hasText: words });
 
+/** "I'm in" or "I can't" on a row. With more than one row its name says which date too. */
+export const answerOn = (p: Person, row: Locator, word: "I'm in" | "I can't") => {
+  const name = new RegExp(`^${escapeRe(p.t(word))}(:|$)`);
+  return row.getByRole('radio', { name }).or(row.getByRole('button', { name })).first();
+};
+
 export async function openInbox(p: Person) {
   await p.tab('Home');
   await bellOf(p).click();
