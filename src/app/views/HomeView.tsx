@@ -159,6 +159,8 @@ interface HomeViewProps {
   isSolo?: boolean;  // PLG: Solo mode hides collaborative features
   /** "Start here" (alone, no date yet) is above: the first date is added from there, not from an empty Next up too. */
   startHere?: boolean;
+  /** In no band, with dates: the ways to their songs and to a band, under the dates (SoloWays). */
+  ways?: React.ReactNode;
   rehearsalPolls?: RehearsalPoll[];
   onConvertProposal?: (poll: RehearsalPoll) => void;
   onPollUpdated?: () => void;
@@ -369,6 +371,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
   isAdmin: _isAdminProp = true,
   isSolo = false,
   startHere = false,
+  ways,
   rehearsalPolls = [],
   onConvertProposal,
   onPollUpdated,
@@ -1422,6 +1425,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
           )}
           {!twoCol && !day && !gigDay && nextUpShown && nextUpSection}
           {comingUpList}
+          {twoCol && ways}
         </div>
         {twoCol && (nextUpShown || numbersShown) && (
           <div className="flex-1 flex flex-col gap-8 min-w-0">
@@ -1436,6 +1440,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
       {/* Dot cards (one column: after the lists; two columns: on the right). */}
       {/* A-5: a new band's four zeros wait until a step is done. */}
       {!twoCol && !day && numbersShown && <motion.div variants={dashboardItemVariants}>{numbersLine}</motion.div>}
+
+      {!twoCol && ways}
 
       {/* ═══ BAND TOOLS ═══ */}
       {tools(bandTools)}

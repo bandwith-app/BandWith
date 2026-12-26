@@ -14,6 +14,7 @@ import { CREATE_BAND_EVENT } from "@/lib/createBandAsk";
 import { START_PARAM, dropUrlParams } from "@/lib/authCallback";
 import { useOnboarding } from "@/lib/OnboardingContext";
 import { loadOnboardingResume, shouldResumeOnboarding } from '@/lib/onboardingResume';
+import { useOwnPlace } from '@/lib/useOwnPlace';
 import {
   claimPendingDeputyToken,
   deputyTokenFromUrl,
@@ -83,7 +84,7 @@ const isAuthCallback = (): boolean => {
 };
 
 export default function App() {
-  const { isAuthenticated, loading: authLoading, userMode, profile, isPasswordRecovery, user, signOut } = useAuth();
+  const { isAuthenticated, loading: authLoading, userMode, profile, isPasswordRecovery, user, signOut, refreshProfile } = useAuth();
   // 180: the server says this account is being deleted: the same sign-out.
   useDeletionSignOut(signOut);
   // The server writes some pushes (deputies) in the language of the app.
@@ -251,7 +252,16 @@ export default function App() {
 
   // An account with no band of its own but with deputy gigs lands on
   // "Sub gigs" instead of the band set-up (it can still start one).
-  const isSolo = userMode === 'solo' || profile?.user_mode === 'solo';
+  // So does one with something of their own (songs, dates), or whose only band has just gone: their
+  // own Home, as after "No band yet" (useOwnPlace.ts).
+  const choseSolo = userMode === 'solo' || profile?.user_mode === 'solo';
+  const ownPlace = useOwnPlace({
+    userId: isAuthenticated && !authLoading ? user?.id : undefined,
+    bands: bandsLoading || (bandsError && bands.length === 0) ? null : bands,
+    solo: choseSolo,
+    onKept: refreshProfile,
+  });
+  const isSolo = choseSolo || ownPlace.place === 'own';
   const [deputyHome, setDeputyHome] = useState<boolean>(() => readDeputyHome(user?.id));
   const [skipDeputyHome, setSkipDeputyHome] = useState(false);
   useBackOnline(refreshBands, isAuthenticated && !!bandsError && bands.length === 0 && deputyHome);
@@ -312,8 +322,11 @@ export default function App() {
     // The band list couldn't be loaded: that is not "no bands" (render shows a retry screen).
     if (bandsError && bands.length === 0) return;
     
+    // Not known yet whether anything is theirs.
+    if (ownPlace.place === 'asking' || ownPlace.place === 'unread') return;
+
     // PLG: If user is in solo mode, skip onboarding entirely
-    if (userMode === 'solo' || profile?.user_mode === 'solo') {
+    if (isSolo) {
       onboardingCompletedRef.current = true;
       setShowOnboarding(false);
       return;
@@ -342,7 +355,7 @@ export default function App() {
     // Default logic: show onboarding if no bands exist
     setShowOnboarding(bands.length === 0);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `bands` is read through its length and ids
-  }, [isAuthenticated, authLoading, bandsLoading, bands.length, bandsError, userMode, profile?.user_mode, joinedEarly, onboardingMidway, user?.id, resumeOnboarding]);
+  }, [isAuthenticated, authLoading, bandsLoading, bands.length, bandsError, isSolo, ownPlace.place, joinedEarly, onboardingMidway, user?.id, resumeOnboarding]);
 
   // Add an effect to warn if we bypass onboarding but have no bands
   useEffect(() => {
@@ -394,13 +407,18 @@ export default function App() {
     return <BlackScreen />;
   }
 
+  // In no band: is anything here theirs? Neither Home nor "How do you start?" before the answer.
+  if (isAuthenticated && ownPlace.place === 'asking') {
+    return <BlackScreen />;
+  }
+
   // Signed in but the band list didn't load: never send the user into
   // onboarding (it would offer solo mode and hide the bands they have).
   if (
     isAuthenticated &&
     !bandsLoading &&
     bands.length === 0 &&
-    bandsError &&
+    (bandsError || ownPlace.place === 'unread') &&
     !isSolo &&
     // An account that only plays as a sub: its gigs are on this device (no signal), not "your bands haven't been saved".
     !(deputyHome && !skipDeputyHome) &&
@@ -408,7 +426,7 @@ export default function App() {
   ) {
     return (
       <Suspense fallback={<BlackScreen />}>
-        <BandsLoadError onRetry={refreshBands} onSignOut={() => void signOut()} />
+        <BandsLoadError onRetry={bandsError ? refreshBands : ownPlace.askAgain} onSignOut={() => void signOut()} />
       </Suspense>
     );
   }
@@ -442,7 +460,8 @@ export default function App() {
   }
 
   // Show onboarding for unauthenticated users or existing users who haven't completed
-  if ((!isAuthenticated || showOnboarding) && !onboardingCompletedRef.current) {
+  // (`showOnboarding` is a drawing behind: with a Home of their own it is never even for one frame).
+  if ((!isAuthenticated || (showOnboarding && !isSolo)) && !onboardingCompletedRef.current) {
     return (
       <Suspense fallback={<BlackScreen />}>
         <OnboardingFlow
@@ -466,7 +485,7 @@ export default function App() {
   // Default: show the main authenticated app
   return (
     <Suspense fallback={<BlackScreen />}>
-      <AuthenticatedApp key={screensOf.current} />
+      <AuthenticatedApp key={screensOf.current} left={ownPlace.left} />
       {/* "Enable Face ID?" after a password sign-in that worked (E-17). */}
       <QuickSignInOffer />
       {/* A setlist from the website waits on this device (an invite comes first). */}

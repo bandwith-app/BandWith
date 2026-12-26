@@ -1,6 +1,7 @@
-import { test, expect, DEMO_USER_ID, type App } from '../fixtures';
+import { test, expect, DB_KEY, DEMO_USER_ID, type App } from '../fixtures';
+import { howToStart, onHome } from '../support/arrival';
 import { escapeRe } from '../support/flows';
-import { hubRow, openHub } from '../support/hub';
+import { hubRow, openHub, openHubPage } from '../support/hub';
 import { signUpSolo } from '../support/solo';
 
 /**
@@ -150,5 +151,77 @@ test.describe('solo account: nothing band-only is offered', () => {
     await expect(anyButton(app, 'BandWith Academy').first()).toBeVisible();
     await expect(anyButton(app, 'Show the tour again').first()).toBeVisible();
     await look(app, 'solo Help & support');
+  });
+});
+
+/** Leo in one band only, as a member; `own`: a song in his own place. */
+async function inOneBand(app: App, own: boolean) {
+  await app.page.addInitScript(
+    ({ k, me, own }) => {
+      if (sessionStorage.getItem('bw-e2e-one-band')) return;
+      sessionStorage.setItem('bw-e2e-one-band', '1');
+      const d = JSON.parse(localStorage.getItem(k) || '{}');
+      const band = d.bands.find((b: { name: string }) => b.name === 'Velvet Static').id;
+      d.band_members = d.band_members.filter((m: { user_id: string; band_id: string }) => m.user_id !== me || m.band_id === band);
+      for (const m of d.band_members) if (m.band_id === band) m.role = m.user_id === me ? 'member' : 'admin';
+      d.events = d.events.filter((e: { band_id: string | null }) => e.band_id);
+      d.demo_deputy_gigs = [];
+      d.notifications = d.notifications.filter((n: { user_id?: string }) => n.user_id !== me);
+      if (own) {
+        const place = 'e2e00000-0000-4000-8000-0000000c0001';
+        d.bands.push({ id: place, name: 'My songs', is_personal: true, personal_owner: me, created_at: new Date().toISOString() });
+        d.songs.push({ ...d.songs[0], id: 'e2e00000-0000-4000-8000-0000000c0002', band_id: place, title: 'Pier Lights' });
+      }
+      for (const p of d.profiles) if (p.id === me) p.user_mode = 'member';
+      localStorage.setItem(k, JSON.stringify(d));
+      for (const key of Object.keys(localStorage)) if (key.startsWith('bw:')) localStorage.removeItem(key);
+      indexedDB.deleteDatabase('bandwith_offline_db');
+    },
+    { k: DB_KEY, me: DEMO_USER_ID, own },
+  );
+  await app.page.reload();
+  await onHome(app);
+}
+
+test.describe('the only band is gone', () => {
+  // The Duo's laptop posture has its own Home: the next date and what to answer, nothing else.
+  test.beforeEach(() => test.skip(test.info().project.name === 'duo-laptop', 'Home there is the next date only'));
+  test('@smoke left while the app was closed: songs of his own open his own Home, not "How do you start?"', async ({ app }) => {
+    await inOneBand(app, true);
+    await app.page.goto('/favicon.svg');
+    await app.page.evaluate(({ k, me }) => {
+      const d = JSON.parse(localStorage.getItem(k) || '{}');
+      d.band_members = d.band_members.filter((m: { user_id: string }) => m.user_id !== me);
+      localStorage.setItem(k, JSON.stringify(d));
+      // Another device: nothing kept here.
+      for (const key of Object.keys(localStorage)) if (key.startsWith('bw:')) localStorage.removeItem(key);
+      indexedDB.deleteDatabase('bandwith_offline_db');
+    }, { k: DB_KEY, me: DEMO_USER_ID });
+    await app.page.goto('/');
+    const start = app.page.getByTestId('solo-start');
+    await expect(start).toBeVisible({ timeout: 30_000 });
+    for (const way of ['My songs', 'Join a band', 'Create a band']) await expect(start.getByRole('button', { name: new RegExp(`^${escapeRe(app.t(way))}`) })).toBeVisible();
+    await expect(howToStart(app)).toHaveCount(0);
+    await look(app, 'own Home, on another device');
+    const me = ((await app.readDb()).profiles || []).find((p) => p.id === DEMO_USER_ID);
+    expect(me?.user_mode, 'kept for every device').toBe('solo');
+  });
+
+  test('left from the app: his own Home says what stayed and what didn’t, and nothing of the band is on it', async ({ app }) => {
+    await inOneBand(app, true);
+    await openHubPage(app, 'Members');
+    await app.page.getByRole('button', { name: /Leo M\./ }).filter({ visible: true }).last().click();
+    await app.settle();
+    const leave = app.t('Leave band');
+    await app.page.getByRole('button', { name: leave }).or(app.page.getByRole('menuitem', { name: leave })).filter({ visible: true }).first().click();
+    await app.settle();
+    await app.page.getByRole('dialog').last().getByRole('button', { name: leave, exact: true }).click();
+    await expect(app.page.getByTestId('left-band')).toHaveText(
+      app.t('You’re no longer in {band}. Your own songs are still here; the band’s recordings and scores aren’t.', { band: 'Velvet Static' }),
+      { timeout: 30_000 },
+    );
+    await expect(howToStart(app)).toHaveCount(0);
+    await expect(app.page.getByRole('button', { name: app.t('Live'), exact: true }).filter({ visible: true })).toHaveCount(0);
+    await look(app, 'own Home, right after the band');
   });
 });

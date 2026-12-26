@@ -1037,7 +1037,8 @@ export const useUnreadCount = () => {
 // COMBINED DASHBOARD HOOK
 // ============================================
 
-export const useDashboardData = (bandId: string | null, userId?: string | null) => {
+/** `noBand`: in no band at all, not "not known yet": nothing kept of a band they were in is theirs to see. */
+export const useDashboardData = (bandId: string | null, userId?: string | null, noBand = false) => {
   const { isAuthenticated, user } = useAuth();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
@@ -1268,7 +1269,11 @@ export const useDashboardData = (bandId: string | null, userId?: string | null) 
     };
   }, [bandId, fetchData]);
 
-  return { data, loading, error, refetch: fetchData, membersNews };
+  const shown = useMemo(
+    () => (noBand && !bandId ? { ...data, eventStats: null, quoteStats: null, memberStats: data.bandId ? null : data.memberStats, upcomingEvents: [], recentQuotes: [] } : data),
+    [data, noBand, bandId],
+  );
+  return { data: shown, loading, error, refetch: fetchData, membersNews };
 };
 
 // ============================================
