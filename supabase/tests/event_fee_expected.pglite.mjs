@@ -172,6 +172,13 @@ for (const b of bad) codes.push((await save(ADMIN, GIG, b)).code);
 const noId = await save(ADMIN, GIG, { expected_fee: 1000, fee: 5 }, null);
 ok(codes.every((c) => c === '22023') && noId.code === '22023' && (await fee(GIG)) === 1000, `a fee with no expected one, another column, a wrong shape, no id: refused (${[...codes, noId.code].join(' ')})`);
 
+// "Mark as paid" twice, the app closed before the first answer: paid, and nothing else touched.
+await reset();
+const paid1 = await save(ADMIN, GIG, { members: [], payment_status: 'paid' });
+const once = JSON.stringify(await gig(GIG));
+const paid2 = await save(ADMIN, GIG, { members: [], payment_status: 'paid' });
+ok(paid1.n === 1 && paid2.n === 1 && (await gig(GIG)).payment_status === 'paid' && JSON.stringify(await gig(GIG)) === once, `marked paid twice is once (${paid1.n}, ${paid2.n})`);
+
 await db.exec(`SELECT set_config('request.jwt.claims', '', false);`);
 const anon = await db.query(`SET ROLE anon; SELECT public.bw_save_event_fees('${GIG}', '${id(999)}', '{"expected_fee":1000,"fee":5}')`).then(() => null, (e) => e.message);
 await db.exec('RESET ROLE;');

@@ -633,6 +633,7 @@ marker(m, f, txt) AS (VALUES
   ('336', 'bw_song_pages_unused', 'RAISE EXCEPTION ''Only band admins can tidy the pages'' USING ERRCODE = ''42501'';'),
   ('337', 'bw_trg_song_news', 'WHERE u IS DISTINCT FROM auth.uid() AND u IS DISTINCT FROM NEW.added_by'),
   ('337', 'bw_song_updated_write', 'AND g.status IN (''accepted'', ''accepted_edited'') AND g.reviewed_at > p_since - interval ''1 minute'')'),
+  ('337', 'bw_song_news_text', 'L’ha suggerito {who} e ora è nel repertorio.'),
   ('337', 'bw_song_notice_flush', 'HAVING max(w.queued_at) <= now() - interval ''2 minutes'' OR min(w.first_at) <= now() - interval ''10 minutes''')
 ),
 -- Where each proof comes from: the PR that owns the migration

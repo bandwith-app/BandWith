@@ -3,13 +3,18 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 // Codex delta 12-17 H10: an invite's answer names the nights it covers, and
 // goes to 263's bw_answer_gig_series_invite, which changes only those nights.
 // (250's whole-series answer confirmed every other waiting night of the series.)
-const db = vi.hoisted(() => ({ rpc: vi.fn(), markRead: vi.fn() }));
-vi.mock('@/lib/supabase', () => ({ supabase: { rpc: (...a: unknown[]) => db.rpc(...a) } }));
+const db = vi.hoisted(() => ({ rpc: vi.fn(), markRead: vi.fn(), nights: null as unknown[] | null }));
+vi.mock('@/lib/supabase', () => {
+  // My rows on the residency's nights; null: they can't be read.
+  const q = { select: () => q, eq: () => q, gte: () => Promise.resolve({ data: db.nights, error: db.nights ? null : { message: 'no' } }) };
+  return { supabase: { rpc: (...a: unknown[]) => db.rpc(...a), from: () => q } };
+});
+vi.mock('@/lib/sessionUser', () => ({ sessionUserId: async () => 'u1' }));
 vi.mock('@/lib/services/notifications', () => ({ markAsRead: (...a: unknown[]) => db.markRead(...a) }));
 
 import { respondToOwnResidencyInvite, InviteResponseError } from '../inviteResponse';
 
-beforeEach(() => { db.rpc.mockReset(); db.markRead.mockReset(); db.markRead.mockResolvedValue({ error: null }); });
+beforeEach(() => { db.nights = null; db.rpc.mockReset(); db.markRead.mockReset(); db.markRead.mockResolvedValue({ error: null }); });
 
 describe("a residency invite's answer covers the invite's nights only", () => {
   it('declining "2 more nights" sends those 2 nights as the scope and as out', async () => {
@@ -86,5 +91,28 @@ describe('a residency answer for the night as it was shown', () => {
     db.rpc.mockResolvedValueOnce({ data: { nights: 2, in: 2, out: 0 }, error: null });
     await expect(respondToOwnResidencyInvite('s1', ['n1', 'n2'], [], '2026-12-17', undefined, { n1: '2027-01-16' })).resolves.toEqual({ nights: 2, in: 2, out: 0 });
     expect(db.rpc).toHaveBeenLastCalledWith('bw_answer_gig_series_invite', { p_series_id: 's1', p_event_ids: ['n1', 'n2'], p_cant: [], p_today: '2026-12-17' });
+  });
+});
+
+describe('answered, and the app closed before it heard so (Dec 26)', () => {
+  const night = (event_id: string, status: string, over = {}) => ({ event_id, status, events: { event_date: '2027-01-08', status: 'confirmed', ...over } });
+
+  it('the same answer again: nothing is sent, so the admins are not told twice', async () => {
+    db.nights = [night('n1', 'confirmed'), night('n2', 'declined'), night('n3', 'pending')];
+    await expect(respondToOwnResidencyInvite('s1', ['n1', 'n2'], ['n2'], '2026-12-26')).resolves.toEqual({ nights: 2, in: 1, out: 1 });
+    expect(db.rpc).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['one still to answer', [night('n1', 'confirmed'), night('n2', 'pending')], ['n2'], undefined],
+    ['another answer', [night('n1', 'confirmed'), night('n2', 'confirmed')], ['n2'], undefined],
+    ['a night on another day since', [night('n1', 'confirmed'), night('n2', 'declined')], ['n2'], { n1: '2027-01-07' }],
+    ['Going on nights all declined before', [night('n1', 'declined'), night('n2', 'declined')], [], undefined],
+    ['none left', [night('n1', 'confirmed', { status: 'cancelled' })], ['n2'], undefined],
+  ])('%s: it goes to the server', async (_what, nights, cant, seen) => {
+    db.nights = nights;
+    db.rpc.mockResolvedValue({ data: { nights: 2, in: 1, out: 1 }, error: null });
+    await respondToOwnResidencyInvite('s1', ['n1', 'n2'], cant, '2026-12-26', undefined, seen);
+    expect(db.rpc).toHaveBeenCalledTimes(1);
   });
 });

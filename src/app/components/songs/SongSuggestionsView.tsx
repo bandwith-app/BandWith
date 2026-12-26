@@ -21,6 +21,7 @@ import { personName } from '@/lib/personName';
 import { openReport } from '@/lib/moderation';
 import { authorName } from '@/lib/formerMember';
 import { notifySongUpdated } from '@/lib/services/setlistNotify';
+import { newsBefore } from '@/lib/tellBand';
 import type { SongField } from '@/lib/setlistChanges';
 import { userMessage } from '@/lib/userError';
 import { useAskBeforeUnload, useUnsavedGuard } from '@/lib/unsavedGuard';
@@ -682,12 +683,17 @@ export const SuggestionDetail: React.FC<{
   };
 
   // The band hears of a change made in Song info after the answer: its author has just read "accepted" (327).
-  const news = React.useRef<SongField[] | null>(null);
+  const news = React.useRef<{ fields: SongField[]; held: ReturnType<typeof newsBefore> } | null>(null);
+  // Saved, the answer still to go: kept, should the app close in between.
+  const keepNews = (fields: SongField[]) => {
+    if (s.song_id) news.current = { fields, held: newsBefore({ what: 'song', songId: s.song_id, fields }) };
+  };
   const answerThenTell = async (kind: 'apply' | 'edit') => {
     await run(kind);
-    const fields = news.current;
+    const told = news.current;
     news.current = null;
-    if (fields && s.song_id) void notifySongUpdated(s.song_id, fields);
+    if (told && s.song_id) void notifySongUpdated(s.song_id, told.fields);
+    told?.held?.done();
   };
 
   const withdraw = async () => {
@@ -943,7 +949,7 @@ export const SuggestionDetail: React.FC<{
           song={song as unknown as Song}
           initial={details.proposed}
           overline={t('Suggested by {name}', { name: author })}
-          onTell={(fields) => (news.current = fields)}
+          onTell={keepNews}
           onSaved={() => {
             setApplyOpen(false);
             void answerThenTell('apply');
@@ -957,7 +963,7 @@ export const SuggestionDetail: React.FC<{
           open={editSong}
           onClose={() => setEditSong(false)}
           song={song as unknown as Song}
-          onTell={(fields) => (news.current = fields)}
+          onTell={keepNews}
           onSaved={() => {
             setEditSong(false);
             void answerThenTell('edit');
