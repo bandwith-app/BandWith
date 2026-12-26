@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect, useCallback, useRef } from 'react';
+import { useOnline } from '@/lib/offline/useOnline';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   Calendar, Clock, MapPin, ArrowLeft, ArrowUpRight, Plus, AlertCircle,
@@ -1171,7 +1172,15 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
   const toldCount = data.members.filter(
     m => m.id !== currentUserId && inAudience(m.id)
   ).length;
-  const whoIsToldLine = toldCount === 0
+  // With no signal Create keeps it on this device and the notices leave with it, later: said as it is.
+  const online = useOnline();
+  const whoIsToldLine = !online
+    ? toldCount === 0
+      ? t('No signal: it’s saved on this device and sent when you’re back online.')
+      : toldCount === 1
+        ? t('No signal: it’s saved on this device. 1 member gets a notification when you’re back online.')
+        : t('No signal: it’s saved on this device. {count} members get a notification when you’re back online.', { count: toldCount })
+    : toldCount === 0
     ? t('Only you are on this rehearsal: nobody else is told.')
     : toldCount === 1
       ? t('1 member gets a notification, and the rehearsal shows up in their calendar.')
@@ -1306,7 +1315,7 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
       </PillShell>
 
       <div className="grid grid-cols-2 gap-3">
-        <PillShell label={t('Start time')} htmlFor="rehearsal-start" icon={<Clock />}>
+        <PillShell label={t('Starts')} htmlFor="rehearsal-start" icon={<Clock />}>
           <TimePicker
             id="rehearsal-start"
             value={data.time}
@@ -1318,7 +1327,7 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
           />
         </PillShell>
         <PillShell
-          label={t('End time')}
+          label={t('Ends')}
           htmlFor="rehearsal-end"
           icon={<Clock />}
           aside={<span className="bw-label-sm text-foreground">{data.duration}</span>}
@@ -2193,10 +2202,13 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
     const dateCard = (
       <ComposerCard n={2} title={t('Date & time')} done={!!(data.date && data.time && endTime)}>
         <div className="flex items-center gap-1 min-w-0">
-          <span className="bw-body-lg font-semibold shrink-0 mr-1">
-            {stripFrom === todayStr ? t('Next 7 days') : `${dateLong(stripDays[0], { day: 'numeric', month: 'short' })} – ${dateLong(stripDays[6], { day: 'numeric', month: 'short' })}`}
+          {/* Where the counts come from on a line of its own: beside the week it was cut. */}
+          <span className="flex-1 min-w-0 flex flex-col">
+            <span className="bw-body-lg font-semibold">
+              {stripFrom === todayStr ? t('Next 7 days') : `${dateLong(stripDays[0], { day: 'numeric', month: 'short' })} – ${dateLong(stripDays[6], { day: 'numeric', month: 'short' })}`}
+            </span>
+            <span className="bw-label-xs text-muted-foreground">{t('From band calendars')}</span>
           </span>
-          <span className="bw-label-xs text-muted-foreground flex-1 min-w-0 truncate text-right">{t('From band calendars')}</span>
           <IconButton label={t('Previous week')} icon={<ChevronLeft />} variant="ghost" size="sm" onClick={() => shiftStrip(-7)} disabled={stripFrom <= todayStr} />
           <IconButton label={t('Next week')} icon={<ChevronRight />} variant="ghost" size="sm" onClick={() => shiftStrip(7)} />
         </div>
@@ -2240,7 +2252,7 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
           })}
         </div>
         <div className="grid grid-cols-2 gap-3">
-          <PillShell label={t('Start time')} htmlFor="cmp-reh-start" icon={<Clock />}>
+          <PillShell label={t('Starts')} htmlFor="cmp-reh-start" icon={<Clock />}>
             <TimePicker
               id="cmp-reh-start"
               value={data.time}
@@ -2252,7 +2264,7 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
             />
           </PillShell>
           <PillShell
-            label={t('End time')}
+            label={t('Ends')}
             htmlFor="cmp-reh-end"
             icon={<Clock />}
             aside={<span className="bw-label-sm text-foreground">{data.duration}</span>}
@@ -2403,7 +2415,12 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
         <div className="flex flex-col gap-1.5">
           <span className="bw-body-md flex items-center gap-2">
             <Calendar aria-hidden className="w-4 h-4 shrink-0" />
-            {dateLine}, {clockRange(data.time, endTime)}
+            {dateLine}
+          </span>
+          {/* The hours on their own line: "9:30 / PM" never breaks. */}
+          <span className="bw-body-md flex items-center gap-2">
+            <Clock aria-hidden className="w-4 h-4 shrink-0" />
+            <span className="whitespace-nowrap">{clockRange(data.time, endTime)}</span>
           </span>
           <span className="bw-body-md flex items-center gap-2 min-w-0">
             <MapPin aria-hidden className="w-4 h-4 shrink-0" />
@@ -2411,8 +2428,8 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
           </span>
         </div>
         <div className="flex gap-2">
-          {tile(t('Start'), clockLabel(data.time) || '—')}
-          {tile(t('End'), clockLabel(endTime) || '—')}
+          {tile(t('Starts'), clockLabel(data.time) || '—')}
+          {tile(t('Ends'), clockLabel(endTime) || '—')}
           {isPaid && tile(t('Each'), perPersonLabel)}
         </div>
       </div>
@@ -2436,17 +2453,12 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
       </div>
     );
 
-    const checklist = (
+    // Who is told, and when, is the line over the button, as on the phone: nothing is said as done before it is.
+    const checklist = isPaid && (
       <ul className="flex flex-col gap-2">
-        <ComposerCheck done={audienceCount > 0}>
-          {audienceCount === 1 ? t('{count} musician invited', { count: audienceCount }) : t('{count} musicians invited', { count: audienceCount })}
+        <ComposerCheck done>
+          {t('Room {cost} · split {each} each', { cost: `${sym().trim()}${data.totalCost}`, each: perPersonLabel })}
         </ComposerCheck>
-        {isPaid && (
-          <ComposerCheck done>
-            {t('Room {cost} · split {each} each', { cost: `${sym().trim()}${data.totalCost}`, each: perPersonLabel })}
-          </ComposerCheck>
-        )}
-        <ComposerCheck done={canCreate}>{t("Added to everyone's calendar")}</ComposerCheck>
       </ul>
     );
 
@@ -2455,7 +2467,7 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
         label={t('Live preview')}
         caption={t('As the band sees it')}
         className={landscape ? 'sticky top-0 min-h-[min(720px,calc(100dvh-140px))]' : undefined}
-        footer={<>{accountErrorLine}{createButton}</>}
+        footer={<>{accountErrorLine}<p className="bw-body-sm text-muted-foreground">{whoIsToldLine}</p>{createButton}</>}
       >
         {previewCard}
         {rsvpCard}

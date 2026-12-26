@@ -3425,7 +3425,7 @@ const QuoteWizardForm: React.FC<
       {/* Start / end (no clock in the narrow columns of a tablet on its side: "11:30 PM" was cut) */}
       <div className="grid grid-cols-2 gap-3 lg:max-xl:[&_button_svg]:hidden">
         <div className="flex flex-col gap-2 min-w-0">
-          <FieldLabel>{t('Start')}</FieldLabel>
+          <FieldLabel>{t('Starts')}</FieldLabel>
           <TimePicker
             value={eventTimeStart}
             onChange={val => setEventTimeStart(val)}
@@ -3437,7 +3437,7 @@ const QuoteWizardForm: React.FC<
         </div>
         <div className="flex flex-col gap-2 min-w-0">
           <div className="flex items-center justify-between gap-2">
-            <FieldLabel>{t('End')}</FieldLabel>
+            <FieldLabel>{t('Ends')}</FieldLabel>
             {calculatedDurationBadge && <span className="bw-label-xs text-muted-foreground truncate">{calculatedDurationBadge}</span>}
           </div>
           <TimePicker

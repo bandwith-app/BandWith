@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { useOnline } from '@/lib/offline/useOnline';
 import { motion, AnimatePresence } from 'motion/react';
 import { X, Calendar, Clock, Sparkles, Send, ChevronLeft, ChevronRight, MapPin, Plus, Check } from '@/app/components/icons';
 import { useBand } from '@/lib/BandContext';
@@ -571,7 +572,11 @@ export const RehearsalPollModal: React.FC<RehearsalPollModalProps> = ({
   const effectiveTitle = title.trim() || titleSuggestion;
   // Who is asked to vote, said before Publish: everyone invited but you.
   const toldCount = (excluded.length === 0 ? roster.map((m) => m.id) : invitedIds).filter((id) => id !== adminId).length;
-  const whoIsToldLine = toldCount === 1
+  // A poll can't wait in the offline queue: with no signal the line and the button say so before the tap.
+  const online = useOnline();
+  const whoIsToldLine = !online
+    ? t('No signal: the poll can’t go out now. Keep this page open and publish it when you’re back online.')
+    : toldCount === 1
     ? t('1 member gets a notification to vote.')
     : t('{count} members get a notification to vote.', { count: toldCount });
 
@@ -913,15 +918,15 @@ export const RehearsalPollModal: React.FC<RehearsalPollModalProps> = ({
     return (
       <>
         <div className="flex items-center gap-1 min-w-0">
-          <span className="bw-body-lg font-semibold shrink-0 mr-1">
-            {weekOffset === 0
-              ? t('This week')
-              : weekOffset === 1
-                ? t('Next week')
-                : `${dayLabel(weekDates[0], { day: 'numeric', month: 'short' })} – ${dayLabel(weekDates[6], { day: 'numeric', month: 'short' })}`}
-          </span>
-          <span className="bw-label-xs text-muted-foreground flex-1 min-w-0 truncate text-right">
-            {t('From band calendars')}
+          <span className="flex-1 min-w-0 flex flex-col">
+            <span className="bw-body-lg font-semibold">
+              {weekOffset === 0
+                ? t('This week')
+                : weekOffset === 1
+                  ? t('Next week')
+                  : `${dayLabel(weekDates[0], { day: 'numeric', month: 'short' })} – ${dayLabel(weekDates[6], { day: 'numeric', month: 'short' })}`}
+            </span>
+            <span className="bw-label-xs text-muted-foreground">{t('From band calendars')}</span>
           </span>
           <IconButton
             label={t('Previous week')}
@@ -1066,8 +1071,8 @@ export const RehearsalPollModal: React.FC<RehearsalPollModalProps> = ({
                 </div>
 
                 <div className="grid grid-cols-2 gap-3">
-                  <TimeField label={t('Start')} value={customStartTime} onChange={setCustomStartTime} />
-                  <TimeField label={t('End')} value={customEndTime} onChange={setCustomEndTime} align="end" />
+                  <TimeField label={t('Starts')} value={customStartTime} onChange={setCustomStartTime} />
+                  <TimeField label={t('Ends')} value={customEndTime} onChange={setCustomEndTime} align="end" />
                 </div>
 
                 <PillButton variant="dark" size="md" onClick={handleAddCustomSlot}>
@@ -1185,11 +1190,11 @@ export const RehearsalPollModal: React.FC<RehearsalPollModalProps> = ({
         size="lg"
         onClick={handlePublish}
         loading={submitting}
-        disabled={rosterLoading || effectiveSlots.length === 0 || (!!voteBy && !voteByOk)}
+        disabled={!online || rosterLoading || effectiveSlots.length === 0 || (!!voteBy && !voteByOk)}
         icon={<Send className="w-5 h-5" />}
         style={{ backgroundColor: 'var(--accent-gig)', color: 'var(--accent-gig-fg)' }}
       >
-        {submitting ? t('Publishing…') : t('Publish poll')}
+        {submitting ? t('Publishing…') : online ? t('Publish poll') : t('Waiting for signal')}
       </PillButton>
     );
 
@@ -1212,7 +1217,7 @@ export const RehearsalPollModal: React.FC<RehearsalPollModalProps> = ({
         footer={
           <>
             {(error || rosterNote) && <FormError>{error || rosterNote}</FormError>}
-            {toldCount > 0 && <p className="bw-body-sm text-muted-foreground">{whoIsToldLine}</p>}
+            {(toldCount > 0 || !online) && <p className="bw-body-sm text-muted-foreground">{whoIsToldLine}</p>}
             {publishErrorLine}
             {publishButton}
           </>
@@ -1332,7 +1337,7 @@ export const RehearsalPollModal: React.FC<RehearsalPollModalProps> = ({
         animate={{ opacity: 1, y: 0 }}
         exit={{ opacity: 0, y: 24 }}
         transition={{ type: 'tween', duration: 0.25, ease: [0.32, 0.72, 0, 1] }}
-        className="bw-pane-detail bw-fold-form fixed inset-0 z-[120] bg-background text-foreground flex flex-col"
+        className="bw-pane-detail bw-fold-form fixed inset-0 z-[105] bg-background text-foreground flex flex-col"
       >
         <header
           className={cn('shrink-0 bg-background', laptopPose && 'flex flex-col')}
@@ -1447,9 +1452,9 @@ export const RehearsalPollModal: React.FC<RehearsalPollModalProps> = ({
         >
           <div className="max-w-xl mx-auto">
             {publishErrorLine && <div className="pb-3">{publishErrorLine}</div>}
-            {toldCount > 0 && <p className="bw-body-sm text-muted-foreground pb-3">{whoIsToldLine}</p>}
-            <PillButton size="lg" onClick={handlePublish} loading={submitting} disabled={rosterLoading || effectiveSlots.length === 0} icon={<Send className="w-5 h-5" />}>
-              {submitting ? t('Publishing…') : t('Publish poll')}
+            {(toldCount > 0 || !online) && <p className="bw-body-sm text-muted-foreground pb-3">{whoIsToldLine}</p>}
+            <PillButton size="lg" onClick={handlePublish} loading={submitting} disabled={!online || rosterLoading || effectiveSlots.length === 0} icon={<Send className="w-5 h-5" />}>
+              {submitting ? t('Publishing…') : online ? t('Publish poll') : t('Waiting for signal')}
             </PillButton>
           </div>
         </div>

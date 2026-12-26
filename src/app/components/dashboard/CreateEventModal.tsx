@@ -2097,7 +2097,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
     <div className="flex flex-col gap-4">
     <div className="grid grid-cols-2 gap-3">
       <div className="flex flex-col gap-2 min-w-0">
-        <FieldLabel htmlFor="cem-start-time">{t('Start time')}</FieldLabel>
+        <FieldLabel htmlFor="cem-start-time">{t('Starts')}</FieldLabel>
         <TimePicker
           id="cem-start-time"
           value={details.startTime}
@@ -2113,7 +2113,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
       </div>
       <div className="flex flex-col gap-2 min-w-0">
         <FieldLabel htmlFor="cem-end-time" trailing={<span className="bw-label-sm text-foreground">{calculatedDurationBadge}</span>}>
-          {t('End time')}
+          {t('Ends')}
         </FieldLabel>
         <TimePicker
           id="cem-end-time"
@@ -2925,7 +2925,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
         {/* No clock in the narrow columns of a tablet on its side: "11:30 PM" was cut. */}
         <div className="grid grid-cols-2 gap-3 lg:max-xl:[&_button_svg]:hidden">
           <div className="flex flex-col gap-2 min-w-0">
-            <FieldLabel htmlFor="cmp-start-time">{t('Start time')}</FieldLabel>
+            <FieldLabel htmlFor="cmp-start-time">{t('Starts')}</FieldLabel>
             <TimePicker
               id="cmp-start-time"
               value={details.startTime}
@@ -2943,7 +2943,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
               htmlFor="cmp-end-time"
               trailing={<span className="bw-label-sm text-foreground">{calculatedDurationBadge}</span>}
             >
-              {t('End time')}
+              {t('Ends')}
             </FieldLabel>
             <TimePicker
               id="cmp-end-time"

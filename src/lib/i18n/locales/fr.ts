@@ -8918,6 +8918,10 @@ const dict: Dictionary = {
   "Travel fee: check it, the place changed": "Frais de trajet : à vérifier, le lieu a changé",
   "The place changed: travel is worked out again": "Le lieu a changé : le trajet a été recalculé",
   "Keep {amount}": "Garder {amount}",
+  "No signal: it’s saved on this device and sent when you’re back online.": "Pas de réseau : elle est enregistrée sur cet appareil et envoyée à ton retour en ligne.",
+  "No signal: it’s saved on this device. 1 member gets a notification when you’re back online.": "Pas de réseau : elle est enregistrée sur cet appareil. 1 membre reçoit une notification à ton retour en ligne.",
+  "No signal: it’s saved on this device. {count} members get a notification when you’re back online.": "Pas de réseau : elle est enregistrée sur cet appareil. {count} membres reçoivent une notification à ton retour en ligne.",
+  "No signal: the poll can’t go out now. Keep this page open and publish it when you’re back online.": "Pas de réseau : le sondage ne peut pas partir maintenant. Garde cette page ouverte et publie-le à ton retour en ligne.",
 };
 
 export default dict;
