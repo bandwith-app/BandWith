@@ -23,6 +23,7 @@ import { EditorDetails, type NewSongParts } from './EditorDetails';
 import { EditorWords } from './EditorWords';
 import { ImportSheet, type Taken } from './ImportSheet';
 import { EditorNote } from './parts';
+import { useBars } from './useBars';
 import { useDraftSteps } from './useDraftSteps';
 import { useWordsBox } from './useWordsBox';
 import { LostChords, SectionChords, WordsBar, WordsTools } from './WordsTools';
@@ -152,6 +153,7 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({ edit, pane, step, st
     voices: false,
   });
   const words = useWordsBox({ text: draft.lyrics, onChange: (lyrics, typing) => steps.change({ lyrics }, typing), placer, chart: draft.chart, shown: tab === 'words', onUndo: steps.undo });
+  const bars = useBars({ chart: draft.chart, words: draft.lyrics, songKey: draft.key || null, shown: tab === 'chart', wide, onChange: (chart, typing) => steps.change({ chart }, typing) });
 
   const go = (to: EditorTab, first?: Parameters<typeof steps.reset>[0]) => {
     words.stop(false);
@@ -197,9 +199,10 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({ edit, pane, step, st
     base.current = loaded;
   }, [loaded, resetSteps]);
 
-  // One level at a time: the chord being picked, then the editor (its unsaved work asks first).
+  // One level at a time: the chord or the bar being picked, then the editor (its unsaved work asks first).
   const back = () => {
     if (words.placing) words.stop(false);
+    else if (bars.picked) bars.stop();
     else edit.leave(onClose);
   };
   useSystemBack(true, () => {
@@ -248,7 +251,7 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({ edit, pane, step, st
 
   const analyze = chordAnalyzerOn() ? () => setAnalyzeOpen(true) : undefined;
   const label: Record<EditorTab, string> = { details: t('Details'), words: t('Lyrics & chords'), chart: t('Chart', { context: 'song' }) };
-  const tabs = (['details', 'words', 'chart'] as const).filter((x) => x !== 'chart' || wide || draft.chart || tab === 'chart');
+  const tabs = ['details', 'words', 'chart'] as const;
   const tablist = (
     <div
       role="tablist"
@@ -286,7 +289,7 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({ edit, pane, step, st
     </div>
   );
 
-  const picker = tab !== 'words' ? null : words.head ? <SectionChords words={words} /> : placer.picker;
+  const picker = tab === 'chart' ? bars.pad : tab !== 'words' ? null : words.head ? <SectionChords words={words} /> : placer.picker;
   // Over the phone's keys while the words are written; a big screen has the tools over the page.
   const bar = tab === 'words' && !wide && !picker && words.focused ? <WordsBar words={words} /> : null;
   const foot = picker ? 'picker' : bar ? 'bar' : tabsInHead ? null : 'tabs';
@@ -427,7 +430,7 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({ edit, pane, step, st
                 onChart={draft.chart ? undefined : () => setImporting('chords')}
               />
             )}
-            {tab === 'chart' && <EditorChart edit={edit} onImport={() => setImporting('chords')} onRemove={() => steps.change({ chart: null })} onAnalyze={analyze} />}
+            {tab === 'chart' && <EditorChart edit={edit} bars={bars} onChange={(chart) => steps.change({ chart })} onImport={() => setImporting('chords')} onAnalyze={analyze} />}
           </fieldset>
         </div>
         {edit.fileInputEl}
@@ -435,7 +438,7 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({ edit, pane, step, st
         {foot && (
           <div data-editor-foot={foot} className={cn('shrink-0 px-4 pt-3 flex flex-col gap-3 border-t border-border bg-background', picker && 'pt-4')}>
             {/* The tools over a big page say it there. */}
-            {picker && !wide && <LostChords lost={words.lost} />}
+            {picker && !wide && tab === 'words' && <LostChords lost={words.lost} />}
             {picker ?? bar ?? tablist}
           </div>
         )}

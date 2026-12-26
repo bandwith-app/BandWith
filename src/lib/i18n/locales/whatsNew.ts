@@ -328,12 +328,12 @@ const rows: Record<string, Record<Locale, string>> = {
     de: "Eine kurze Tour durch die App",
     pt: "Um tour rápido pelo app",
   },
-  "Settings › Help & support › Show the tour again: a few steps that point at the main controls.": {
-    it: "Impostazioni › Aiuto e assistenza › Rivedi il tour: pochi passi che indicano i comandi principali.",
-    es: "Ajustes › Ayuda y soporte › Ver el tour otra vez: unos pocos pasos que señalan los controles principales.",
-    fr: "Réglages › Aide et assistance › Revoir la visite : quelques étapes qui montrent les commandes principales.",
-    de: "Einstellungen › Hilfe & Support › Tour erneut ansehen: ein paar Schritte, die auf die wichtigsten Bedienelemente zeigen.",
-    pt: "Ajustes › Ajuda e suporte › Ver o tour outra vez: alguns passos que mostram os controles principais.",
+  "Help & support › Show the tour again: a few steps that point at the main controls.": {
+    it: "Aiuto e assistenza › Rivedi il tour: pochi passi che indicano i comandi principali.",
+    es: "Ayuda y soporte › Ver el tour otra vez: unos pocos pasos que señalan los controles principales.",
+    fr: "Aide et assistance › Revoir la visite : quelques étapes qui montrent les commandes principales.",
+    de: "Hilfe & Support › Tour erneut ansehen: ein paar Schritte, die auf die wichtigsten Bedienelemente zeigen.",
+    pt: "Ajuda e suporte › Ver o tour outra vez: alguns passos que mostram os controles principais.",
   },
 
   // December 2026: to-dos, gear, contracts, pause

@@ -82,6 +82,9 @@ import { SetlistManagerView } from '../SetlistManagerView';
 import { deleteSetlist, getSong, getSetlist, getSetlists, getSongs } from '@/lib/services/songs';
 import { flushDeletes } from '@/lib/deferredDelete';
 
+// The pages from before 2.0, still shipped behind the server's switch (app_flags song_page_v2).
+beforeEach(() => localStorage.setItem('bw-song-page-v2', 'off'));
+
 vi.setConfig({ testTimeout: 20_000 });
 const failed = { data: null, error: new Error('nope') } as never;
 beforeEach(() => {

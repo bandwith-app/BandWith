@@ -9,6 +9,7 @@ import { sendReport, type ReportKind, type ReportReason, type ReportTarget } fro
 import { notePersonBlocked } from '@/lib/blockedPeople';
 import { isNoAnswer, isOfflineError } from '@/lib/offline/networkErrors';
 import { newUuid } from '@/lib/uuid';
+import { placeOf } from '@/lib/bandTab';
 
 type T = ReturnType<typeof useT>;
 
@@ -109,7 +110,7 @@ export const ReportSheet: React.FC<{
           <p className="bw-body-lg">{t('Thanks. We look at every report within 24 hours.')}</p>
           {sent.blocked && person && (
             <p className="bw-body-md text-muted-foreground">
-              {t('You blocked {name}. To undo it: Settings › Privacy & account › Blocked people.', { name: person.name })}
+              {t('You blocked {name}. To undo it: {place}.', { place: placeOf('blocked', t), name: person.name })}
             </p>
           )}
         </div>

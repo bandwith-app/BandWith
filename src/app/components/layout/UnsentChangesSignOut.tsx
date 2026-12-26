@@ -16,6 +16,7 @@ import { sendWaitingNow } from '@/app/hooks/useLiveOutbox';
 import { deleteChatOutboxEntry, readChatOutboxAll, readChatOutboxCount, type ChatOutboxEntry } from '@/lib/offline/storage';
 import { isAppLockedNow } from '@/lib/appLock';
 import { useT } from '@/lib/i18n';
+import { placeOf } from '@/lib/bandTab';
 
 /**
  * The ids of the chats the person is in now, or null when the list can't be
@@ -98,7 +99,7 @@ export const UnsentChangesSignOut: React.FC = () => {
   const sendingRef = useRef(false);
   sendingRef.current = sending;
 
-  const place = `${t('Settings & account')} › ${t('Offline & live')}`;
+  const place = placeOf('offline', t);
   // Rehearsal notes among them: not listed in Settings before #296, so no place.
   const refusedText = (n: number, notes: number) =>
     notes > 0

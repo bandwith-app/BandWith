@@ -66,7 +66,7 @@ describe('Report', () => {
     fireEvent.click(await screen.findByRole('radio', { name: 'Harassment or threats' }));
     fireEvent.click(screen.getByRole('switch', { name: 'Also block Jonah P.' }));
     fireEvent.click(screen.getByRole('button', { name: 'Send report' }));
-    expect(await screen.findByText(/^You blocked Jonah P\. To undo it: Settings/)).toBeTruthy();
+    expect(await screen.findByText(/^You blocked Jonah P\. To undo it: Band › Privacy & account › Blocked people\./)).toBeTruthy();
     expect(reports()[0].p_block).toBe(true);
     // Reported again: they are blocked already, nothing to offer.
     act(() => openReport(message));

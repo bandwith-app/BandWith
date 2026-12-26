@@ -80,7 +80,7 @@ import { LiveGigPreview } from '@/app/components/duo/previews/LiveGigPreview';
 import { useT, intlLocale, getLocale } from '@/lib/i18n';
 import { useToastClear } from '@/app/hooks/useToastClear';
 import { ComposerCard, ComposerCheck, ComposerPreview, ComposerShell, Segmented, useComposerLayout } from '@/app/components/composer/Composer';
-import { InlineMonthCalendar } from '@/app/components/ui/DatePicker';
+import { DayConflictHint, InlineMonthCalendar } from '@/app/components/ui/DatePicker';
 import { useBandFreeDays } from '@/lib/bandAvailability';
 import { heatLevel } from '@/lib/freeSlots';
 import { freeTone } from '@/app/components/ui/FreeHeat';
@@ -100,6 +100,7 @@ import { getRecentVenues, type RecentVenue } from '@/lib/recentVenues';
 import { asksLineupAgain, reaskNote as reaskWords } from '@/lib/dateReask';
 import { newRowKey } from '@/lib/uuid';
 import { isOfflineEventId, waitingGigExtras } from '@/lib/offline/syncQueue';
+import { placeOf } from '@/lib/bandTab';
 
 export interface BandMember {
   id: string;
@@ -1897,7 +1898,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
       {/* Nobody set this band's rates: said where the fees go, until one is typed. */}
       {isAdmin && !feeTbd && ratesNeverSet(pricingSettings) && selectedMembers.length > 0 && totalPayout === 0 && (
         <p className="bw-body-sm text-muted-foreground pt-1" data-testid="no-fees-yet">
-          {t('No fees yet. Type them here, or set your usual rates in Settings.')}
+          {t('No fees yet. Type them here, or set your usual rates in {place}.', { place: placeOf('prices', t) })}
         </p>
       )}
     </div>
@@ -2015,7 +2016,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
     events: existingEvents ?? [],
     count: pickedDayFree,
   });
-  const freeNote = pickedDayFree && (
+  const freeLine = pickedDayFree && (
     <p className={cn('bw-label-sm flex items-baseline gap-2', freeTone(pickedDayFree))} aria-live="polite" data-testid="who-is-not-free">
       <span aria-hidden className="w-1.5 h-1.5 rounded-full bg-current shrink-0 -translate-y-0.5" />
       <span className="min-w-0 [overflow-wrap:anywhere]">
@@ -2028,6 +2029,13 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
             ].filter(Boolean).join(' · ')}
       </span>
     </p>
+  );
+  // What the day holds already, and the next one with nothing on it.
+  const freeNote = (
+    <>
+      {freeLine}
+      <DayConflictHint value={details.date} events={pickerEvents} onPick={d => setDetails(prev => ({ ...prev, date: d }))} className="pt-1" />
+    </>
   );
   // A date that is only possible starts as a quote (178): the band is asked to keep it free.
   const possibleDateRow = !isEditing && modalCategory === 'gig' && onPossibleDate && (
@@ -2050,6 +2058,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
       {!details.date && !isEditing ? (
         // No date yet: the calendar is open, one tap picks the day.
         <InlineMonthCalendar
+          availability={{ bandId: selectedBand?.id, start: details.startTime, end: details.endTime }}
           value={details.date}
           onChange={d => {
             setDateNudge(false);
@@ -2427,6 +2436,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
             // No date yet: the calendar is open, one tap picks the day.
             <div className="py-2">
               <InlineMonthCalendar
+                availability={{ bandId: selectedBand?.id, start: details.startTime, end: details.endTime }}
                 value={details.date}
                 onChange={d => {
                   setDateNudge(false);
@@ -2899,6 +2909,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
     const dateCard = (
       <ComposerCard n={2} title={t('Date & time')} done={doneDate}>
         <InlineMonthCalendar
+          availability={{ bandId: selectedBand?.id, start: details.startTime, end: details.endTime }}
           value={details.date}
           onChange={d => {
             setDateNudge(false);

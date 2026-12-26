@@ -12,17 +12,12 @@ vi.mock('@/lib/audioPlayer', () => ({
   togglePlay: vi.fn(),
 }));
 vi.mock('@/lib/services/songFiles', () => ({ openSongResource: vi.fn() }));
-const from = vi.hoisted(() => ({ songs: true, asked: [] as unknown[], openLyrics: vi.fn(), openSongAt: vi.fn() }));
+const from = vi.hoisted(() => ({ songs: true, openLyrics: vi.fn(), openSongAt: vi.fn() }));
 vi.mock('@/lib/musicPlace', () => ({ usePlayerSide: () => null, usePlayerFromSongs: () => from.songs }));
 vi.mock('@/lib/lyrics', () => ({ openLyrics: from.openLyrics, useLyricsDoc: () => null }));
 vi.mock('@/lib/songEdit', () => ({ openSongAt: from.openSongAt }));
 vi.mock('@/lib/BandContext', () => ({ useOptionalBand: () => ({ selectedBand: { id: 'band-1' } }) }));
-vi.mock('@/lib/songPageV2', () => ({
-  useSongPageV2: (id: unknown) => {
-    from.asked.push(id);
-    return true;
-  },
-}));
+vi.mock('@/lib/songPageV2', () => ({ useSongPageV2: () => true }));
 // Gone is gone: its way out is not what is looked at here.
 vi.mock('motion/react', async (original) => ({ ...(await original<typeof import('motion/react')>()), AnimatePresence: ({ children }: { children: React.ReactNode }) => <>{children}</> }));
 
@@ -36,7 +31,6 @@ const Page: React.FC<{ id: string; as?: 'page' | 'editor' }> = ({ id, as = 'page
 const shown = () => !!document.querySelector('.bw-mini-player');
 beforeEach(() => {
   from.songs = true;
-  from.asked.length = 0;
   from.openLyrics.mockClear();
   from.openSongAt.mockClear();
 });
@@ -54,12 +48,11 @@ describe('the mini player and the song’s own page', () => {
     expect(screen.queryByRole('button', { name: 'Open the song' })).toBeNull();
   });
 
-  it('its book opens the page, never the reader; the song’s own band decides', () => {
+  it('its book opens the page, never the reader, with the song’s own band', () => {
     render(<MiniPlayer />);
     fireEvent.click(screen.getByRole('button', { name: 'Open the song' }));
     expect(from.openSongAt).toHaveBeenCalledWith({ id: 's1', bandId: 'band-2', page: true });
     expect(from.openLyrics).not.toHaveBeenCalled();
-    expect(new Set(from.asked)).toEqual(new Set(['band-2']));
   });
 
   it('started somewhere else (a gig, an event): the reader, as today', () => {

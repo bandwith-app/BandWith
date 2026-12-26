@@ -60,7 +60,7 @@ export const RepertoirePlaces: React.FC<{
 }> = ({ children, askedMine = 0 }) => {
   const { selectedBand, bands: all } = useBand();
   const { user } = useAuth();
-  const on = useMySongsOn(selectedBand?.id);
+  const on = useMySongsOn();
   const bands = React.useMemo(() => all.filter(isRealBand), [all]);
   const openBand = selectedBand && isRealBand(selectedBand) ? selectedBand : null;
   const [mine, setMine] = React.useState(askedMine > 0);
