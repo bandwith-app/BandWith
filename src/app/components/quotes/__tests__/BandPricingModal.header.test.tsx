@@ -71,6 +71,8 @@ describe('Prices & quotes header and branding hints', () => {
     expect(form.firstElementChild!.contains(sample)).toBe(true);
     expect(form.firstElementChild!.contains(screen.getByRole('heading', { name: 'Prices & quotes' }))).toBe(true);
     expect(form.firstElementChild!.contains(screen.getByTestId('pricing-rates'))).toBe(false);
+    // There is room up there: each part of the price on its own line, then the total.
+    expect([...sample.querySelectorAll('dt')].map((d) => d.textContent)).toEqual(['Lineup', 'Sound', 'Travel', 'Incl. Sales tax 21%']);
     laptop.mockReturnValue(false);
   });
 

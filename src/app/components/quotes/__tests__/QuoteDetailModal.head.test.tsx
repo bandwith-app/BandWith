@@ -26,6 +26,8 @@ vi.mock('@/app/components/quotes/QuoteClientLink', () => ({
     return null;
   },
 }));
+const pose = vi.hoisted(() => ({ laptop: false }));
+vi.mock('@/app/components/duo/FoldSplit', async (orig) => ({ ...(await orig<typeof import('@/app/components/duo/FoldSplit')>()), useLaptopPose: () => pose.laptop }));
 vi.mock('@/app/components/dashboard/DateHoldAnswers', () => ({ DateHoldAnswers: () => null }));
 vi.setConfig({ testTimeout: 60_000 });
 
@@ -83,5 +85,17 @@ describe('one quote: the head of the gig page', () => {
     const { container } = render(<QuoteDetailModal quote={{ ...quote, eventTitle: 'Dana Wells', clientCompany: '', eventDate: '', venueName: '', venueCity: '' }} onClose={() => {}} />);
     expect(container.querySelector('header')!.textContent!.match(/Dana Wells/g)).toHaveLength(1);
     expect(screen.getByRole('img', { name: 'Date TBD' })).toBeTruthy();
+  });
+
+  it('on the Duo as a laptop the upright half has a place for what the client said, under the facts', () => {
+    render(<QuoteDetailModal quote={quote} onClose={() => {}} />);
+    expect(seen.link!.top).toBeNull();
+    cleanup();
+    pose.laptop = true;
+    const { container } = render(<QuoteDetailModal quote={quote} onClose={() => {}} />);
+    pose.laptop = false;
+    const top = seen.link!.top as HTMLElement;
+    expect(container.ownerDocument.querySelector('.bw-quote-page > header')!.contains(top)).toBe(true);
+    expect(screen.getByTestId('quote-total').compareDocumentPosition(top) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 });
