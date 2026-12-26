@@ -108,9 +108,10 @@ export async function noteLent(userId: string, before: readonly SongLink[], now:
   if (!swaps.length) return false;
   await changeReplacedAudio(userId, (all) => {
     for (const { link, was, is } of swaps) {
-      // Kept by link, so one song's recording never stands in for another's; one another link still plays starts anew.
-      const shared = now.some((n) => n.id !== link.id && n.files?.audio_url === was);
-      const olds = new Set([was, ...(shared ? [] : (all[link.id]?.was ?? []))]);
+      // Kept by link, and only what no other song has now: another song's file, attached here by mistake, is no
+      // previous recording of this one. Two songs that do share a file go without.
+      const others = new Set(now.flatMap((n) => (n.id !== link.id && n.files?.audio_url ? [n.files.audio_url] : [])));
+      const olds = new Set([was, ...(all[link.id]?.was ?? [])].filter((ref) => !others.has(ref)));
       olds.delete(is); // back to one it had: that one is the recording again
       if (olds.size) all[link.id] = { songs: [link.song_id, link.source_song_id].filter((s): s is string => !!s), was: [...olds], is };
       else delete all[link.id];
