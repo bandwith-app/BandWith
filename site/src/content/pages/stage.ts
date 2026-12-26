@@ -92,7 +92,7 @@ export const page: ChannelPage = {
         label: 'Running the set',
         items: [
           { title: 'Skip a song tonight', line: 'Tap Skip a song in the setlist, then the song. Every phone jumps over it; the gig’s setlist keeps it.' },
-          { title: 'The screen stays awake', line: 'For as long as Live is open. Keep the leader’s phone unlocked.' },
+          { title: 'Awake, and quiet', line: 'The screen stays on while Live is open, and BandWith’s notifications wait. Android silences calls too once you allow it.' },
           { title: 'A secret key per gig', line: 'Only the band’s active members get it, and only their phones find the leader over Bluetooth.' },
           { title: 'Rehearsals too', line: 'On a rehearsal Live has the rehearsal’s songs, chords and the beat light, plus the timer and notes.' },
         ],

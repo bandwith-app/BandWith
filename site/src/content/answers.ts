@@ -188,6 +188,10 @@ export const ANSWERS: Record<string, QA[]> = {
       a: 'In BandWith Live the leader taps Play and every phone shows the same countdown, with the song readable under it, one or two bars in the song’s meter, then GO. Stop ends it on every phone; in a rehearsal, Pause keeps the place. Each player can add vibration or a click in headphones. With no internet it reaches the phone and tablet apps over Bluetooth, if the gig was opened once online before; in a browser it needs the internet.',
     },
     {
+      q: 'How do I stop calls and notifications during a gig?',
+      a: 'Open Live: BandWith’s own notifications wait in the inbox until you close it. In the Android app, allow it once and Do Not Disturb turns on with Live and off after it, so calls and other apps stay silent. On Apple phones and tablets no app can do that: BandWith shows the steps to set it once. On a computer, turn on Do Not Disturb yourself. Alarms still ring.',
+    },
+    {
       q: 'Can every phone follow the song bar by bar?',
       a: 'Yes. When the leader taps Play in BandWith Live, the chord to play lights up on its beat and the line being sung is tinted on every phone that follows, and Up next names the next song. Each player can turn Moving highlight off in Options. The leader can repeat a section or stop. The song needs a BPM.',
     },
