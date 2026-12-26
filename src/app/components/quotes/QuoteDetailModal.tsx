@@ -65,6 +65,8 @@ interface QuoteDetailModalProps {
   notify?: (text: string, tone?: 'ok' | 'error') => void;
   /** 168: the deposit was recorded (the quote may have a gig now). */
   onDepositChanged?: (quote: Quote, eventId: string | null, confirmed?: boolean) => void;
+  /** The gig was moved to the quote's place, from the line that names the accepted one. */
+  onGigMoved?: (eventId: string) => void;
   /** An answer is being recorded (Accepted / Declined pressed). */
   answering?: boolean;
   /**
@@ -117,6 +119,7 @@ export const QuoteDetailModal: React.FC<QuoteDetailModalProps> = ({
   onPrepareContract,
   notify,
   onDepositChanged,
+  onGigMoved,
   answering,
   gigStep,
   onRetryGig,
@@ -514,6 +517,7 @@ export const QuoteDetailModal: React.FC<QuoteDetailModalProps> = ({
                 onCopy={onDuplicate ? () => onDuplicate(quote) : undefined}
                 answeredElsewhere={byPhone}
                 onGigStatus={setGigStatus}
+                onGigMoved={onGigMoved}
               >
                 {parts}
               </QuoteClientLink>
