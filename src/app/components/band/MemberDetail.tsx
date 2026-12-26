@@ -4,7 +4,7 @@ import { motion } from 'motion/react';
 import { ArrowUpRight, Ban, Copy, Check, ChevronRight, Crown, Flag, InstrumentIcon, LogOut, Mail, MessageCircle, Phone, Trash2, UserCog } from '@/app/components/icons';
 import { DotText, PillButton, PillField } from '@/app/components/bw';
 import { HubGroup, HubRow } from '@/app/components/band/hub/HubGroup';
-import { LIST_TITLE, ROW_TITLE } from '@/app/components/home/HomeLabel';
+import { ROW_TITLE } from '@/app/components/home/HomeLabel';
 import { Facts } from '@/app/components/strong/Facts';
 import { ScreenHeader } from '@/app/components/bw/Screen';
 import { useLeaveGuard } from '@/app/components/bw/LeaveGuard';
@@ -299,12 +299,12 @@ export const MemberDetail: React.FC<{
         {/* Next for … */}
         {next && next.length > 0 && (
           <section className="flex flex-col gap-3" aria-label={t('Next for {name}', { name: firstName })}>
-            <h2 className="bw-h1 uppercase">{t('Next for {name}', { name: firstName })}</h2>
+            <h2 className="bw-h1 uppercase [overflow-wrap:anywhere]">{t('Next for {name}', { name: firstName })}</h2>
             <ul className="flex flex-col px-4 rounded-[24px] bg-card text-card-foreground divide-y divide-border">
               {next.map((e) => (
                 <li key={e.eventId} className="flex items-center gap-3 py-3 min-w-0">
                   <span className="flex-1 min-w-0 flex flex-col gap-1">
-                    <span className={LIST_TITLE}>{e.title || t('Event')}</span>
+                    <span className={ROW_TITLE}>{e.title || t('Event')}</span>
                     <span className="relative pl-4 bw-label-sm text-muted-foreground [overflow-wrap:anywhere]">
                       <span aria-hidden className="absolute left-0 top-[0.35em] w-2 h-2 rounded-full" style={{ backgroundColor: `var(--accent-${kindVar(e.eventType, e.eventStatus)})` }} />
                       {[dayLabel(e.day), clockLabel(e.start), e.part && e.part.toLowerCase() !== instrument.toLowerCase() ? e.part : null].filter(Boolean).join(' · ')}
@@ -320,7 +320,7 @@ export const MemberDetail: React.FC<{
         {/* In the band: admins edit, a member sees their own default fee */}
         {onSaveBandDetails ? (
           <section className="flex flex-col gap-3" aria-label={t('In the band')}>
-            <h2 className="bw-h1 uppercase">{t('In the band')}</h2>
+            <h2 className="bw-h1 uppercase [overflow-wrap:anywhere]">{t('In the band')}</h2>
             <form
               className="flex flex-col gap-3 p-4 rounded-[24px] bg-card text-card-foreground"
               onSubmit={(e) => {
@@ -367,7 +367,7 @@ export const MemberDetail: React.FC<{
         {/* Contacts */}
         {(email || phone) && (
           <section className="flex flex-col gap-3" aria-label={t('Contacts')}>
-            <h2 className="bw-h1 uppercase">{t('Contacts')}</h2>
+            <h2 className="bw-h1 uppercase [overflow-wrap:anywhere]">{t('Contacts')}</h2>
             <ul className="flex flex-col px-4 rounded-[24px] bg-card text-card-foreground divide-y divide-border">
               {[email && { v: email, icon: <Mail className="w-4 h-4" />, href: `mailto:${email}` }, phone && { v: phone, icon: <Phone className="w-4 h-4" />, href: `tel:${phone}` }]
                 .filter(Boolean)

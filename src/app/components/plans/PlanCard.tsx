@@ -41,15 +41,13 @@ export const PlanCard: React.FC<PlanCardProps> = ({ bandId, bandName, onOpen, se
         className,
       )}
     >
-      {/* The label never cuts; a long band name does. */}
-      <span className="flex items-baseline gap-1.5 min-w-0 bw-label-sm text-muted-foreground">
-        <span className="shrink-0">{t('Your band’s plan')}</span>
-        <span aria-hidden className="shrink-0">·</span>
-        <span className="truncate">{bandName}</span>
+      {/* Whole, on as many lines as the band's name takes. */}
+      <span className="bw-label-sm text-muted-foreground [overflow-wrap:anywhere]">
+        {t('Your band’s plan')} · {bandName}
       </span>
       <span className="flex items-center gap-2 min-w-0">
         <Crown aria-hidden className="w-[22px] h-[22px] shrink-0" />
-        <span className="bw-h3 truncate flex-1 min-w-0">{planName(ent)}</span>
+        <span className="bw-h3 flex-1 min-w-0 [overflow-wrap:anywhere]">{planName(ent)}</span>
         {!upgrade && <ChevronRight aria-hidden className="w-[18px] h-[18px] shrink-0" />}
       </span>
       <span className="bw-body-sm text-muted-foreground">{planLine(ent, new Date())}</span>

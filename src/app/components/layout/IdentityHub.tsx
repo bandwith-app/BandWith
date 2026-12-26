@@ -50,6 +50,7 @@ import { appLockSupported } from '@/lib/appLock';
 import { analyticsAvailable } from '@/lib/appAnalytics';
 import { hubWords } from '@/app/components/band/hub/hubWords';
 import { useRailCover } from '@/lib/railActions';
+import { longestWord } from '@/lib/textScale';
 import { PillButton, PillField } from '@/app/components/bw/Form';
 import { VenueAutocomplete } from '@/app/components/ui/VenueAutocomplete';
 import { Band } from '@/app/data/bands';
@@ -1109,13 +1110,14 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
   const headTall = !isSolo && onSwitchBand ? 92 : 72;
   const headTitle = (
     <motion.span
+      data-head-part
       initial={false}
       animate={{ scale: isScrolled ? 0.52 : 1, y: isScrolled ? 6 : 5 }}
       transition={HEADER_SPRING}
       style={{ willChange: 'transform' }}
       className="block origin-top-left"
     >
-      <FitText as="h1" text={headName} sizes={FIT.header} maxLines={1} className="bw-display text-foreground" />
+      <FitText as="h1" text={headName} sizes={FIT.header} maxLines={1} className="bw-display text-foreground" data-head-name="" style={{ '--longest': longestWord(headName) } as React.CSSProperties} />
     </motion.span>
   );
 
@@ -1137,6 +1139,7 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
           {/* ═══ STICKY HEADER (Expanded -> Compact Morph, Zero Layout Shift) ═══ */}
           <div
             className="bw-hub-head sticky top-0 z-30 shrink-0 pointer-events-none select-none"
+            data-band-head={laptop ? undefined : ''}
             style={{ height: `calc(${topInset} + ${headTall}px)`, overflowAnchor: 'none' }}
           >
             <div className="absolute top-0 left-0 right-0 px-4 pointer-events-auto bg-background" style={{ paddingTop: topInset }}>
@@ -1144,11 +1147,13 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
                 initial={false}
                 animate={{ height: isScrolled ? 54 : headTall }}
                 transition={HEADER_SPRING}
-                style={{ willChange: 'height' }}
+                data-home-head=""
+                style={{ willChange: 'height', '--head-room': '0px' } as React.CSSProperties}
                 className="max-w-[34rem] mx-auto w-full relative overflow-hidden"
               >
                 <div className="flex flex-col bw-status-clear-shift">
                   <motion.span
+                    data-head-part
                     initial={false}
                     animate={{ y: isScrolled ? 4 : 0, scale: isScrolled ? 0.9 : 1 }}
                     transition={HEADER_SPRING}
@@ -1162,6 +1167,8 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
                     <button type="button" onClick={onSwitchBand} className="text-left flex flex-col cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-[8px]">
                       {headTitle}
                       <motion.span
+                        data-head-part
+                        data-head-chevron
                         initial={false}
                         animate={{ y: isScrolled ? -14 : 11, opacity: isScrolled ? 0 : 1 }}
                         transition={HEADER_SPRING}
